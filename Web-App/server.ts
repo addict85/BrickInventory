@@ -7,7 +7,7 @@ import type { Db } from './db/database';
 import { errorMessage, logAndContinue } from './src/infra/error';
 import { startBans, startWarnings } from './src/infra/config';
 import { hintWithoutBaseUrl } from './src/infra/baseUrl';
-import { prepareDatabaseBefore, StartRefused } from './startup/database';
+import { prepareDatabase, StartRefused } from './startup/database';
 import { startJobs, stopJobs, type JobsRun } from './startup/jobsProcess';
 import { wireProcess, type Services } from './startup/wiring';
 import { buildApp } from './startup/app';
@@ -66,7 +66,7 @@ function sessionSecret(): string {
  * Without an orderly end every deploy would cut running responses off. */
 const SHUTDOWN_TIMEOUT_MS = 8000;
 
-/** What the start holds and the shutdown needs; a second signal finds `endedBecomes`. */
+/** What the start holds and the shutdown needs; a second signal finds `ending` set. */
 interface Run {
   ending: boolean;
   jobs: JobsRun | null;
@@ -109,7 +109,6 @@ async function shutdown(
   }
 }
 
-/** One process per role (ROLE=web|jobs|beides); initSchemaOnce lets only one migrate. */
 /** Bans end the start in operation; warnings, renamed and dropped variables only go to the log. */
 function startChecks(k: ReturnType<typeof config>, web: boolean): void {
   if (k.operation) {
@@ -148,6 +147,7 @@ async function startListeners(services: Services, web: boolean): Promise<void> {
   if (web) services.settings.listenForGlobalChanges();
 }
 
+/** One process per role (ROLE=web|jobs|both); several may start at once, initSchemaOnce lets one migrate. */
 async function start(): Promise<void> {
   const k = config();
   const web = k.role !== 'jobs',
@@ -161,7 +161,7 @@ async function start(): Promise<void> {
 
   try {
     // Migrations, first start and re-keying go across all accounts.
-    await inSystemContext('start', () => prepareDatabaseBefore(access, services, { jobs }));
+    await inSystemContext('start', () => prepareDatabase(access, services, { jobs }));
   } catch (e) {
     if (e instanceof StartRefused) {
       log.error(e.message);

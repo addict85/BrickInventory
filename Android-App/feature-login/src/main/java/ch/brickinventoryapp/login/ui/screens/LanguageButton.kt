@@ -24,22 +24,19 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.ui.components.appLanguageOptions
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.theme.Spacing
 
 /**
- * The app language before any account exists: a phone in French or Italian falls back to English,
- * and the settings are only reachable after signing in. The label names both languages so it is
- * found whichever one is showing; the choice is the same as in the settings (AppearanceActions).
+ * The app language before any account exists: the settings are only reachable after signing in,
+ * and a phone's language need not be the user's. The label names two languages so it is found
+ * whichever one is showing; the choice is the same as in the settings (AppearanceActions).
  */
 @Composable
 internal fun LanguageButton(chosen: String, onChoice: (String) -> Unit, modifier: Modifier = Modifier) {
     var open by rememberSaveable { mutableStateOf(false) }
-    val options = listOf(
-        "system" to stringResource(R.string.settings_language_system),
-        "en" to stringResource(R.string.settings_language_en),
-        "de" to stringResource(R.string.settings_language_de),
-    )
+    val options = appLanguageOptions()
     Box(modifier) {
         TextButton(onClick = { open = true }, modifier = Modifier.heightIn(min = 48.dp)) {
             Icon(Icons.Default.Translate, null, Modifier.size(withFont(18.dp)))

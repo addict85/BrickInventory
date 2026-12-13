@@ -13,7 +13,7 @@ git: `git show 83d65e5d:Web-App/docs/ops/UPGRADE.md`; ältere Stände mit
 
 ```bash
 sh scripts/check-image.sh      # prüft die Signatur, trägt BRICK_IMAGE, CADDY_IMAGE und POSTGRES_IMAGE als Digest ein
-docker compose up -d           # db-rolle, migration, db-grants, dann app und jobs
+docker compose up -d           # db-roles, migration, db-grants, dann app und jobs
 ```
 
 **Server und Android-App immer zusammen aktualisieren**: Die App spricht nur
@@ -30,7 +30,7 @@ siehe [Stichtag 0050](#stichtag-0050).
 | App-, Caddy- und PostgreSQL-Image als signaturgeprüfter Digest | `.env`: `BRICK_IMAGE`, `CADDY_IMAGE`, `POSTGRES_IMAGE` | [Images](#image-digest) |
 | Passwörter als Docker-Secrets | `./geheimnisse/` (700, Dateien 444) | [Geheimnisse](#geheimnisse) |
 | Datenschlüssel ausserhalb von `data/` | `./keys/data-key` (Ordner: `DATA_KEY_DIR`) oder Secret `data_key` | [Datenschlüssel](#datenschluessel-ort) |
-| Fünf Datenbankrollen: Migration, Laufzeit, Jobs, System, Web-System | `postgres/app-role.sh` im PostgreSQL-Image (Dienste `db-rolle`, `db-grants`) | [Rollen](#eigene-datenbankrolle) |
+| Fünf Datenbankrollen: Migration, Laufzeit, Jobs, System, Web-System | `postgres/app-role.sh` im PostgreSQL-Image (Dienste `db-roles`, `db-grants`) | [Rollen](#eigene-datenbankrolle) |
 | Migrationen nur über den Dienst `migration` | `compose.yaml` | [Migrationsrolle](#migrationsrolle) |
 | Zertifikat aus eigener, auf `BRICK_HOST` beschränkter CA oder Let's Encrypt | `./caddy/ca/` bzw. `BRICK_TLS=acme` | [CA](#ca-einrichten) |
 | `UPSTREAM_PROXY` gesetzt (`none` oder Adresse) | `.env` | [Proxy](#vorgelagerter-proxy) |
@@ -74,7 +74,7 @@ Protokoll, wenn:
   Namen oder in `data/` und `keys/` verschieden liegt, oder das angegebene
   Docker-Secret fehlt ([Datenschlüssel](#datenschluessel-ort)).
 
-Der Dienst `schluessel` legt keinen neuen Schlüssel an, solange `./data` schon
+Der Dienst `keys` legt keinen neuen Schlüssel an, solange `./data` schon
 Daten enthält ([Schlüsselordner](#schluessel-ordner)); dann starten auch `app`
 und `jobs` nicht.
 
@@ -87,8 +87,8 @@ seinem alten Namen `datenschluessel`.
 <a id="image-digest"></a>
 ### Images als geprüfter Digest
 
-`compose.yaml` zieht `app`, `jobs`, `schluessel` über `BRICK_IMAGE`, `caddy`
-über `CADDY_IMAGE` und `postgres`, `db-rolle`, `db-grants` über
+`compose.yaml` zieht `app`, `jobs`, `keys`, `data-permissions` und `migration` über `BRICK_IMAGE`, `caddy`
+über `CADDY_IMAGE` und `postgres`, `db-roles`, `db-grants` über
 `POSTGRES_IMAGE` aus `.env`, alle als Digest. `sh scripts/check-image.sh`
 prüft mit `cosign verify` die Signaturen gegen `docker-publish.yml` auf `main`,
 trägt erst dann alle drei Digests ein und zieht die Images; scheitert eine
@@ -129,7 +129,7 @@ ins Repository, nicht neben die Sicherungen.
 
 Der Schlüssel der verschlüsselten Werte (API-Schlüssel, SMTP-Passwort,
 Gutscheine, zweiter Faktor) liegt in `./keys/data-key`; der Ordner ist
-`DATA_KEY_DIR` in `.env` (Vorgabe `./keys`). Der Dienst `schluessel` legt ihn
+`DATA_KEY_DIR` in `.env` (Vorgabe `./keys`). Der Dienst `keys` legt ihn
 beim ersten Start an, solange `./data` leer ist. Liegt noch einer in
 `data/.datenschluessel`, nimmt der Start ihn und warnt. Umzug:
 
@@ -157,19 +157,19 @@ echo 'DATA_KEY_DIR=./schluessel' >> .env            # b) Ordner behalten
 docker compose up -d
 ```
 
-Beim nächsten Start benennt der Dienst `schluessel` `datenschluessel` in
+Beim nächsten Start benennt der Dienst `keys` `datenschluessel` in
 `data-key` und `datenschluessel.alt` in `data-key.old` um (der Inhalt bleibt
 Byte für Byte derselbe). Wer keines von beiden tut, bekommt einen leeren
-Ordner `./keys`: Der Dienst `schluessel` bricht dann ab, weil `./data` Daten
+Ordner `./keys`: Der Dienst `keys` bricht dann ab, weil `./data` Daten
 enthält, und `app` und `jobs` starten nicht — `docker compose logs
-schluessel` nennt die beiden Wege. Den leeren Ordner dann zuerst mit `rmdir keys`
-entfernen, sonst schiebt `mv` `schluessel` in ihn hinein. Der Dienstname
-`schluessel` bleibt, damit eigene Overrides und Containernamen gelten.
+keys` nennt die beiden Wege. Den leeren Ordner dann zuerst mit `rmdir keys`
+entfernen, sonst schiebt `mv` `schluessel` in ihn hinein. Bis Dezember 2026 hiess
+der Dienst selbst `schluessel` ([Alte Dienstnamen](COMPOSE.md#alte-dienstnamen)).
 
 Ein **eigenes compose-File**, das `./schluessel:/app/schluessel` einhängt und
 `DATA_KEY_FILE=/app/schluessel/datenschluessel` (und
 `DATA_KEY_ALT_FILE=/app/schluessel/datenschluessel.alt`) ausdrücklich setzt,
-läuft mit dem neuen Image unverändert weiter: Der Dienst `schluessel` sieht
+läuft mit dem neuen Image unverändert weiter: Der Dienst `keys` sieht
 dort nur `/app/schluessel`, behält die alten Namen und benennt nichts um;
 `scripts/rotate-data-key.sh` und `scripts/backup.sh` finden `./schluessel`
 ebenfalls. Umstellen ist freiwillig: Ordner wie oben umbenennen, dann im eigenen
@@ -218,7 +218,7 @@ Gespeicherte Idempotenz-Antworten werden dabei verworfen.
 | `brickinventory_system` | `jobs` (und Aufträge) | wie app, mit `BYPASSRLS` |
 | `brickinventory_system_web` | `app` | `BYPASSRLS`, nur Zugangs-, Verwaltungs- und kontolose Tabellen |
 
-Der einmalige Dienst `db-rolle` (`postgres/app-role.sh`) legt die Rollen bei
+Der einmalige Dienst `db-roles` (`postgres/app-role.sh`) legt die Rollen bei
 jedem `docker compose up -d` an, setzt ihre Passwörter aus `./geheimnisse/`
 und richtet die Rechte nach. Sicherungen laufen als Superuser,
 `scripts/restore.sh` richtet danach Migrationen und Rechte erneut ein.
@@ -356,8 +356,8 @@ root, Beispiel im Kopf von `scripts/backup.sh`).
 <a id="heimnetz-sperre"></a>
 ### Kein Weg ins Heimnetz (optional)
 
-`postgres`, `db-rolle` und `migration` hängen nur am internen Netz `db-net`;
-`schluessel`, `daten-rechte` und `caddy-rechte` laufen ohne Netz. `app`,
+`postgres`, `db-roles` und `migration` hängen nur am internen Netz `db-net`;
+`keys`, `data-permissions` und `caddy-permissions` laufen ohne Netz. `app`,
 `jobs` und `caddy` brauchen das Internet; den Ausgang ins LAN sperrt eine
 Regel in `DOCKER-USER`. Das Netz von `app`, `jobs` und `caddy` ist fest
 `172.28.73.0/24`. Als root, mit der Adresse des eigenen Routers:
@@ -393,10 +393,10 @@ sie von 100 auf 101 verschoben. Was der Server mit `umask 077` geschrieben hat
 mit Modus 0600 und ist für den Server nicht lesbar: In der Finanzansicht und
 anderswo fehlten viele Bilder.
 
-Der Dienst `daten-rechte` repariert das beim Start (`BRICKINV_CHOWN=auto`).
+Der Dienst `data-permissions` repariert das beim Start (`BRICKINV_CHOWN=auto`).
 Liegt `./data` auf **NFS mit `root_squash`** oder **SMB/CIFS**, darf root im
 Container den Eigentümer nicht ändern; der Start meldet dann
-`[daten-rechte] WARNUNG: … Einträge gehoeren weiterhin nicht brickinv` mit dem
+`[data-permissions] WARNUNG: … Einträge gehoeren weiterhin nicht brickinv` mit dem
 Befehl für den Host. Einmal auf dem NAS bzw. dem Host ausführen und neu
 starten:
 
@@ -406,7 +406,7 @@ docker compose up -d
 ```
 
 Wer die Reparatur erzwingen will (Laufwerk erlaubt chown):
-`BRICKINV_CHOWN=always docker compose run --rm daten-rechte`, danach
+`BRICKINV_CHOWN=always docker compose run --rm data-permissions`, danach
 `docker compose up -d`. Bei SMB/CIFS mit fest eingestelltem Besitzer
 (`BRICKINV_CHOWN=never`) gehören in die Einhängeoptionen `uid=101,gid=102`.
 
@@ -421,6 +421,15 @@ Prozess zählt nur die Kontoschranke für gleichzeitige Uploads.
 Ab Migration 0050; eine Zeile je Änderung, die von Hand etwas verlangt oder
 eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
 
+<a id="dienste-englisch"></a>
+- **Dienste englisch benannt (Dezember 2026):** `schluessel` → `keys`,
+  `daten-rechte` → `data-permissions`, `caddy-rechte` → `caddy-permissions`,
+  `db-rolle` → `db-roles`. `docker compose up -d` genügt; Daten, Ordner, Volumes
+  und `.env` bleiben. Die beendeten Container mit den alten Namen laufen nicht
+  und stören nicht; weg mit `docker rm brickinventory-schluessel
+  brickinventory-daten-rechte brickinventory-caddy-rechte brickinventory-db-rolle`. Eigene Override-Dateien und Skripte, die die alten Namen nennen,
+  laden weiter, wirken dort aber nicht mehr: auf die neuen Namen umstellen
+  ([Alte Dienstnamen](COMPOSE.md#alte-dienstnamen)).
 <a id="stichtag-0050"></a>
 - **Stichtag Migration 0050.** Eine Datenbank älter als
   `0050-teilezaehler-nur-bestehende-konten.sql` startet nicht. Zuerst auf eine

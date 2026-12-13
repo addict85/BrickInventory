@@ -180,7 +180,7 @@ class DevicesProtectionTest {
     }
 
     /**
-     * The wiring for M1 (pruef6): the server clients listen in here (di/ServerClient.followsTheServer).
+     * The wiring for M1 (pruef6): the server clients listen in here (client/ServerClient.followsTheServer).
      * A different path on the same host is a different server.
      */
     @Test

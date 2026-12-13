@@ -178,7 +178,8 @@ public class EntryViewModel @Inject constructor(
                         }
                     }
                     is Outcome.Failure -> {
-                        messages.show(messages.messageForSnackbar(r))
+                        val unavailable = catalogUnavailable(r.code)
+                        messages.show(unavailable?.let { messages.text(it, setNum) } ?: messages.messageForSnackbar(r))
                         _barcodeState.update { it.copy(requestManualEntry = true) }
                     }
                 }
@@ -422,4 +423,16 @@ private fun SavedStateHandle.pendingScan(): BarcodeUiState? {
         pieces = v[6] as Int?, theme = v[7] as String?, minifigs = v[8] as Int?, ownershipQuantity = v[9] as Int,
         unsafe = v[10] as Boolean,
     )
+}
+
+/**
+ * The server could not ask its catalog source: the app names why, in its own language, since the number may
+ * well be right and is entered by hand next. catalog_not_loaded is what servers before the Rebrickable codes say.
+ */
+internal fun catalogUnavailable(code: ErrorCode?): Int? = when (code) {
+    ErrorCode.REBRICKABLE_KEY_MISSING -> R.string.vm_catalog_key_missing
+    ErrorCode.REBRICKABLE_THROTTLED -> R.string.vm_catalog_throttled
+    ErrorCode.REBRICKABLE_UNREACHABLE -> R.string.vm_catalog_unreachable
+    ErrorCode.CATALOG_NOT_LOADED -> R.string.vm_catalog_not_loaded
+    else -> null
 }

@@ -12,6 +12,7 @@ import ch.brickinventoryapp.app.testing.HiltTestActivity
 import ch.brickinventoryapp.app.testing.RegisterHiltTestActivity
 import ch.brickinventoryapp.app.testing.TestApp
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.state.ui.AppLink
 import ch.brickinventoryapp.ui.testing.driveUntil
 import org.junit.After
 import org.junit.Assert.assertFalse
@@ -79,7 +80,7 @@ class ColdStartTest {
         compose.activity.viewModels = before.viewModels
         tester.setContent { current.Themed { BrickInventoryRoute(current.activity, current.images) } }
         idle(before)
-        compose.runOnUiThread { before.activity.app.setFromMessageRequest("75192-1") }
+        compose.runOnUiThread { before.activity.app.requestLink(AppLink.SetDetail("75192-1")) }
         idle(before)
         assertTrue("the set page opened", onSet())
         // A new process: a new session that has not read the store yet.
@@ -102,7 +103,7 @@ class ColdStartTest {
             app.Themed { LockGate(locked) { nav -> BrickInventoryRoute(app.activity, app.images, nav) } }
         }
         idle(app)
-        compose.runOnUiThread { app.activity.app.setFromMessageRequest("75192-1") }
+        compose.runOnUiThread { app.activity.app.requestLink(AppLink.SetDetail("75192-1")) }
         idle(app)
         assertTrue("the set page opened", onSet())
         locked = true

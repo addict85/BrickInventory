@@ -327,7 +327,7 @@ export async function moveSource(
   kind: AcquisitionKind,
   acqId: number,
 ): Promise<number> {
-  const owner = await repo.ownerTheEntry(k.db, k.readContract, kind, acqId);
+  const owner = await repo.entryOwner(k.db, k.readContract, kind, acqId);
   if (owner === null || !(await mayWriteFor(k, actorId, owner))) failDomain('not_found', 'purchase_price_not_found');
   return owner;
 }

@@ -1,6 +1,6 @@
-import { stored } from './js/storage.js';
-import { emit } from './js/events.js';
-import { SafeHtml } from './js/escaping.js';
+import { stored } from './js/core/storage.js';
+import { emit } from './js/core/events.js';
+import { SafeHtml } from './js/core/escaping.js';
 import { COLOR_WORDS_DE, COLOR_PREFIX_DE } from './color-words.js';
 import { CATEGORY_WORDS_DE, CATEGORY_PREFIX_DE } from './category-words.js';
 
@@ -22,7 +22,7 @@ if (window.I18N_EN) I18N.en = window.I18N_EN;
  * @returns {Promise<void>}
  */
 function loadLang(lang) {
-  if (I18N[lang]) return Promise.resolve();
+  if (I18N[lang] || !LANGUAGES.includes(lang)) return Promise.resolve();
   return new Promise(resolve => {
     const s = document.createElement('script');
     s.src = '/locales/' + lang + '.js?v=' + (window.__APP_VERSION || '');
@@ -38,7 +38,13 @@ function loadLang(lang) {
 
 // Active language – loaded from localStorage first (instant), then from server
 const _browserLang = navigator.language?.toLowerCase().startsWith('de') ? 'de' : 'en';
-export let LANG = stored.get('bim_lang') || _browserLang;
+
+// The language goes into a script URL (loadLang) and comes from localStorage or the account: only known values.
+const LANGUAGES = ['de', 'en'];
+/** @param {unknown} lang */
+const knownLang = lang => (typeof lang === 'string' && LANGUAGES.includes(lang) ? lang : _browserLang);
+
+export let LANG = knownLang(stored.get('bim_lang'));
 
 /**
  * Translate a key. Supports {placeholder} substitution. Falls back to the key itself if not found.
@@ -70,7 +76,7 @@ export function locale() {
 }
 
 /**
- * Escape HTML special characters — twin of esc() from js/escaping.js.
+ * Escape HTML special characters — twin of esc() from js/core/escaping.js.
  *
  * Deliberately duplicated here and not imported: i18n.js is loaded BEFORE the core modules (see the
  * script order in index.html), so esc() does not exist yet at the time of the first t() calls.
@@ -291,11 +297,28 @@ function markNewTab(a) {
 }
 
 /**
+ * Rewrite the statically translated places under root: the page at a language switch, a template
+ * from views/ when a part mounts it (generic/templates.js).
+ * @param {ParentNode} root
+ */
+export function translateWithin(root) {
+  /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll('[data-i18n]')).forEach(writeI18n);
+  // A second attribute per element, usually the name of a field next to its placeholder.
+  /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll('[data-i18n-aria]')).forEach(el => {
+    el.setAttribute('aria-label', tRaw(el.dataset.i18nAria ?? ''));
+  });
+  // Static links into a new tab get the same marker as rendered ones (newTabHint in js/generic/dom.js);
+  // the pass runs after data-i18n because that replaces the link's children.
+  /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll('a[target="_blank"]')).forEach(markNewTab);
+}
+
+/**
  * Apply the language and rewrite all statically translated places.
  * @param {string} lang 'de' or 'en'
  * @param {boolean} persist also save it on the account
  */
 export function applyLang(lang, persist) {
+  lang = knownLang(lang);
   // Language not loaded yet: load it and start over. A silent return would mean that clicking
   // English does nothing. Synchronous, so that the roughly twenty call sites stay as they are.
   if (!I18N[lang]) {
@@ -313,17 +336,7 @@ export function applyLang(lang, persist) {
   // Update <html lang="..."> for accessibility / browser spellcheck
   document.documentElement.lang = lang;
 
-  // Re-render all elements that carry a data-i18n attribute
-  /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-i18n]')).forEach(writeI18n);
-
-  // A second attribute per element, usually the name of a field next to its placeholder.
-  /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-i18n-aria]')).forEach(el => {
-    el.setAttribute('aria-label', tRaw(el.dataset.i18nAria ?? ''));
-  });
-
-  // Static links into a new tab get the same marker as rendered ones (newTabHint in js/dom.js);
-  // the pass runs after data-i18n because that replaces the link's children.
-  /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('a[target="_blank"]')).forEach(markNewTab);
+  translateWithin(document);
 
   // Re-render nav tab labels
   /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.ntab[data-i18n-tab]')).forEach(el => {
@@ -350,5 +363,5 @@ export function applyLang(lang, persist) {
  * @param {string} lang
  */
 export function setLangValue(lang) {
-  LANG = lang;
+  LANG = knownLang(lang);
 }

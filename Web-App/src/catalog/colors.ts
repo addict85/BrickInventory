@@ -1,7 +1,7 @@
 /** At Rebrickable 0 is black; a missing color is therefore KEINE_FARBE
  * (9999), never 0, otherwise "not specified" turns into a black part. */
 
-import { NO_COLOR } from '../infra/validate';
+import { NO_COLOR } from '../contract/input';
 import { attempts } from '../infra/result';
 import type { CatalogContext } from './context';
 

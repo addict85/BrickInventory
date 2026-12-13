@@ -115,7 +115,7 @@ export async function waitOnLegacyStock(d: Services, tick = 2000): Promise<void>
  * buffer). Here and not in db/: the database layer knows no jobs.
  * Re-encryption only with `jobs`: only its system role reaches the vouchers.
  */
-export async function prepareDatabaseBefore(db: Db, d: Services, o: { jobs?: boolean } = {}): Promise<void> {
+export async function prepareDatabase(db: Db, d: Services, o: { jobs?: boolean } = {}): Promise<void> {
   // At startup instead of at the first encryption: a wrong or old
   // location of the key should appear in the startup log.
   dataKey();

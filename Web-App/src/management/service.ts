@@ -217,7 +217,7 @@ export async function queueCatalogImages(kx: ManagementContext, allAgain: boolea
 
   const candidates = await kx.management.catalogImageCandidates();
 
-  // The same naming rule as setBildHerunterladen(), otherwise the comparison would find nothing.
+  // The same naming rule as downloadSetImage(), otherwise the comparison would find nothing.
   const fileName = (sn: string) => String(sn).replace(/[^a-z0-9-]/gi, '_');
   const openSets: string[] = [];
   const openUrls: string[] = [];

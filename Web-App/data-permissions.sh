@@ -1,11 +1,11 @@
 #!/bin/sh
-# Prepares ./data for brickinv and ends. Runs as root in its own service daten-rechte
+# Prepares ./data for brickinv and ends. Runs as root in its own service data-permissions
 # (compose.yaml) before app and jobs, without network and with only ./data mounted: a
 # symlink the service leaves under /app/data points at most into the read-only image here,
 # never at keys or secrets.
 set -e
 
-echo "[daten-rechte] Datenverzeichnisse werden vorbereitet …"
+echo "[data-permissions] Datenverzeichnisse werden vorbereitet …"
 
 ZIEL_UID=$(id -u brickinv)
 ZIEL_GID=$(id -g brickinv)
@@ -25,9 +25,9 @@ MARKE=/app/data/.eigentuemer
 # volume, chown -h changes only the entry itself.
 berichtige() {
   anzahl=$(find /app/data -xdev ! -uid "$ZIEL_UID" -print 2>/dev/null | grep -c '' || true)
-  echo "[daten-rechte] $anzahl Eintraege mit fremdem Eigentuemer; Eigentuemer wird gesetzt — das kann bei vielen Bildern einige Minuten dauern."
+  echo "[data-permissions] $anzahl Eintraege mit fremdem Eigentuemer; Eigentuemer wird gesetzt — das kann bei vielen Bildern einige Minuten dauern."
   if find /app/data -xdev ! -uid "$ZIEL_UID" -exec chown -h brickinv:brickinv {} + 2>/dev/null; then
-    echo "[daten-rechte] Eigentuemer berichtigt."
+    echo "[data-permissions] Eigentuemer berichtigt."
     return 0
   fi
   # NFS with root_squash and SMB/CIFS refuse root's chown: only the host can repair it, so
@@ -35,10 +35,10 @@ berichtige() {
   rest=$(find /app/data -xdev ! -uid "$ZIEL_UID" -print 2>/dev/null | grep -c '' || true)
   [ "$rest" = 0 ] && return 0
   WARNUNG=1
-  echo "[daten-rechte] WARNUNG: $rest Eintraege gehoeren weiterhin nicht brickinv (UID $ZIEL_UID, GID $ZIEL_GID)." >&2
-  echo "[daten-rechte] Liegt ./data auf NFS (root_squash) oder SMB/CIFS, darf root im Container den Eigentuemer nicht aendern." >&2
-  echo "[daten-rechte] Einmal auf dem Host bzw. dem NAS ausfuehren:  chown -R $ZIEL_UID:$ZIEL_GID <Pfad zu ./data>" >&2
-  echo "[daten-rechte] Danach neu starten (docker compose up -d). Siehe UPGRADE.md, Eigentuemer der Daten." >&2
+  echo "[data-permissions] WARNUNG: $rest Eintraege gehoeren weiterhin nicht brickinv (UID $ZIEL_UID, GID $ZIEL_GID)." >&2
+  echo "[data-permissions] Liegt ./data auf NFS (root_squash) oder SMB/CIFS, darf root im Container den Eigentuemer nicht aendern." >&2
+  echo "[data-permissions] Einmal auf dem Host bzw. dem NAS ausfuehren:  chown -R $ZIEL_UID:$ZIEL_GID <Pfad zu ./data>" >&2
+  echo "[data-permissions] Danach neu starten (docker compose up -d). Siehe UPGRADE.md, Eigentuemer der Daten." >&2
   return 1
 }
 
@@ -50,10 +50,10 @@ setzeMarke() {
 
 case "${BRICKINV_CHOWN:-auto}" in
   never)
-    echo "[daten-rechte] Eigentuemerpruefung uebersprungen (BRICKINV_CHOWN=never)"
+    echo "[data-permissions] Eigentuemerpruefung uebersprungen (BRICKINV_CHOWN=never)"
     ;;
   always)
-    echo "[daten-rechte] Vollstaendiger Lauf erzwungen (BRICKINV_CHOWN=always)."
+    echo "[data-permissions] Vollstaendiger Lauf erzwungen (BRICKINV_CHOWN=always)."
     if berichtige; then setzeMarke; fi
     ;;
   *)
@@ -62,11 +62,11 @@ case "${BRICKINV_CHOWN:-auto}" in
       # keeps growing; a file written later under another UID (an old container during an update,
       # a restore as root) stays unreadable with mode 0600. Read-only search, no writes.
       if [ -n "$(find /app/data/images /app/data/instructions /app/data/vouchers /app/data/uploads -xdev ! -uid "$ZIEL_UID" -print -quit 2>/dev/null)" ]; then
-        echo "[daten-rechte] Fremde Eigentuemer in Bildern, Anleitungen, Belegen oder Uploads gefunden."
+        echo "[data-permissions] Fremde Eigentuemer in Bildern, Anleitungen, Belegen oder Uploads gefunden."
         berichtige || true
       fi
     elif [ -n "$(find /app/data -xdev ! -uid "$ZIEL_UID" -print -quit 2>/dev/null)" ]; then
-      echo "[daten-rechte] Fremde Eigentuemer gefunden."
+      echo "[data-permissions] Fremde Eigentuemer gefunden."
       if berichtige; then setzeMarke; fi
     else
       setzeMarke
@@ -87,10 +87,10 @@ su-exec brickinv mkdir -p \
   /app/data/images/sets \
   /app/data/images/parts \
   /app/data/images/minifigs \
-  || echo "[daten-rechte] WARNUNG: Datenverzeichnisse liessen sich als brickinv nicht anlegen (Eigentuemer des Datenordners?)." >&2
+  || echo "[data-permissions] WARNUNG: Datenverzeichnisse liessen sich als brickinv nicht anlegen (Eigentuemer des Datenordners?)." >&2
 
 if [ "$WARNUNG" = 1 ]; then
-  echo "[daten-rechte] fertig, mit WARNUNG (siehe oben)."
+  echo "[data-permissions] fertig, mit WARNUNG (siehe oben)."
 else
-  echo "[daten-rechte] fertig."
+  echo "[data-permissions] fertig."
 fi

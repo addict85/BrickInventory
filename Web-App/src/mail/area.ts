@@ -25,6 +25,8 @@ export function createMail(a: MailDependencies, inspect?: Inspect<MailContext>) 
     mailRegistrationAttempt: bound(k)(mailer.sendRegistrationAttemptMail),
     mailVerification: bound(k)(mailer.sendVerificationMail),
     sendSmtpTest: bound(k)(mailer.sendSmtpTest),
+    mailShareInvite: bound(k)(mailer.sendShareInviteMail),
+    mailShareCode: bound(k)(mailer.sendShareCodeMail),
   };
   // No access of its own: inside a transaction the sender reads the settings through it.
   return Object.assign(services, {

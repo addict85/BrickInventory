@@ -28,7 +28,7 @@ export function createForeignSources(a: ForeignSourcesDependencies, inspect?: In
     quotaStatus: bound(k)(apiQuotaService.quotaOverview),
     quotaFree: bound(k)(apiQuotaService.quotaFree),
     setQuotaBack: bound(k)(apiQuotaService.setQuotaBack),
-    quotaLimit: bound(k)(apiQuotaService.limitTheSource),
+    quotaLimit: bound(k)(apiQuotaService.sourceLimit),
   };
   const clients: ClientsAccess = {
     key: async name => (await k.settings.globalValue(name)) || '',

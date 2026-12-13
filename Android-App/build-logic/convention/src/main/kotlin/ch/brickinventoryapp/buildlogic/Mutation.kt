@@ -46,8 +46,8 @@ internal fun summarize(module: String, report: File) {
         println("pitest $line")
         return
     }
-    if (summary.length() == 0L || !summary.readText().contains("| Modul | getötet |")) {
-        summary.appendText("| Modul | getötet | erreicht | Mutanten | Teststärke | Punktzahl |\n|---|---:|---:|---:|---:|---:|\n")
+    if (summary.length() == 0L || !summary.readText().contains("| Module | killed |")) {
+        summary.appendText("| Module | killed | covered | mutants | test strength | score |\n|---|---:|---:|---:|---:|---:|\n")
     }
     summary.appendText(line + "\n")
 }

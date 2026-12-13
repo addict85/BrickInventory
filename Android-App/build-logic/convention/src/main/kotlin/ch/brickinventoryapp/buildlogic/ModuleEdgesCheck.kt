@@ -28,11 +28,18 @@ abstract class ModuleEdgesCheck : DefaultTask() {
     /** The ViewModel classes declared in the main sources (checked for core-state only). */
     @get:Input abstract val viewModels: ListProperty<String>
 
+    /** For the app: per main source „file name“, each implementation-module name it uses ([ModuleEdges.appWiringViolations]). */
+    @get:Input abstract val implementationNames: ListProperty<String>
+
     @TaskAction
     fun check() {
         val all = edges.get().map { val (configuration, after) = it.split(" "); ModuleEdge(module.get(), configuration, after) }
         val violations = ModuleEdges.violations(all) + ModuleEdges.packageViolations(module.get(), packageRoots.get()) +
-            if (module.get() == "core-state") ModuleEdges.stateViewModelViolations(viewModels.get()) else emptyList()
+            (if (module.get() == "core-state") ModuleEdges.stateViewModelViolations(viewModels.get()) else emptyList()) +
+            ModuleEdges.appWiringViolations(
+                implementationNames.get().map { it.substringBefore(' ') to it.substringAfter(' ') }
+                    .groupBy({ it.first }, { it.second }),
+            )
         if (violations.isNotEmpty()) throw GradleException("module edges violated:\n  " + violations.joinToString("\n  "))
     }
 }
@@ -64,6 +71,14 @@ internal fun Project.moduleEdgesCheck() {
         t.viewModels.set(provider {
             file("src/main").walkTopDown().filter { it.isFile && it.extension == "kt" }
                 .flatMap { VIEW_MODEL.findAll(it.readText()).map { m -> m.groupValues[1] } }.toList().sorted()
+        })
+        // The app's screens and the wiring share one module, so a Gradle edge cannot tell them apart; the names can.
+        val appRoot = file("src/main/java/ch/brickinventoryapp/app")
+        t.implementationNames.set(provider {
+            if (name != "app") return@provider emptyList()
+            appRoot.walkTopDown().filter { it.isFile && it.extension == "kt" }.flatMap { f ->
+                ModuleEdges.implementationNames(f.readText()).map { "${f.relativeTo(appRoot).invariantSeparatorsPath} $it" }
+            }.toList().sorted()
         })
     }
     tasks.matching { it.name == "check" }.configureEach { it.dependsOn(task) }

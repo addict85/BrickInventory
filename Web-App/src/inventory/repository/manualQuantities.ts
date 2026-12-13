@@ -5,7 +5,7 @@ export type ManualKind = 'part' | 'fig';
 const ERF = { part: 'part_acquisitions', fig: 'minifig_acquisitions' } as const;
 const KEYS = { part: 'part_number=$2 AND color_id=$3', fig: 'fig_number=$2' } as const;
 
-export async function sumTheEntries(
+export async function sumEntries(
   db: DbInterface,
   kind: ManualKind,
   uid: number,

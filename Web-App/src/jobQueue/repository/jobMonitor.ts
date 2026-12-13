@@ -31,7 +31,7 @@ export interface WaitingRow {
 }
 
 /** Waiting and running jobs of a kind, by due time. */
-export function waitingTheKind(db: DbInterface, kind: string) {
+export function waitingByKind(db: DbInterface, kind: string) {
   return db.all<WaitingRow>(
     `SELECT payload, due_at, error_message, created_at FROM jobs
       WHERE type = $1 AND status IN ('pending', 'running') ORDER BY due_at, id`,
@@ -39,7 +39,7 @@ export function waitingTheKind(db: DbInterface, kind: string) {
   );
 }
 
-export function numbersTheKind(db: DbInterface, kind: string) {
+export function countsByKind(db: DbInterface, kind: string) {
   return db.get<{ waiting: number; due: number }>(
     `SELECT COUNT(*)::int AS waiting, COUNT(*) FILTER (WHERE due_at <= NOW())::int AS due
        FROM jobs WHERE type = $1 AND status IN ('pending', 'running')`,

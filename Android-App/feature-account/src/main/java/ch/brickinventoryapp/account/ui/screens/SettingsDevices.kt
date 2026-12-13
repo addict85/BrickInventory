@@ -13,6 +13,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.account.ui.DevicesUiState
+import ch.brickinventoryapp.dataapi.session.BindingState
 import ch.brickinventoryapp.model.domain.DeviceView
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.ErrorMessage
@@ -41,6 +42,7 @@ internal fun DevicesCard(
     onQuestion: (tokenId: String?) -> Unit,
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
+    onRelogin: () -> Unit,
 ) {
     SettingsCard(title = stringResource(R.string.tokens_title), icon = Icons.Default.Devices) {
         Text(
@@ -49,6 +51,7 @@ internal fun DevicesCard(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(bottom = Spacing.medium)
         )
+        BindingNotice(uiState.binding, onRelogin)
 
         when {
             uiState.fetch.loading && uiState.devices.isEmpty() ->
@@ -109,6 +112,30 @@ internal fun DevicesCard(
             onCancel = onCancel,
             symbol = Icons.AutoMirrored.Outlined.Logout,
         )
+    }
+}
+
+/** Only a new sign-in binds this device once the server's window passed, so the notice offers it right here. */
+@Composable
+private fun BindingNotice(binding: BindingState, onRelogin: () -> Unit) {
+    when (binding) {
+        BindingState.NONE -> Unit
+        BindingState.PENDING -> Text(
+            stringResource(R.string.tokens_binding_pending),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(bottom = Spacing.medium)
+        )
+        BindingState.FAILED -> Column(Modifier.padding(bottom = Spacing.medium)) {
+            Text(
+                stringResource(R.string.tokens_binding_failed),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+            OutlinedButton(onClick = onRelogin, colors = secondaryButtonColors(), border = secondaryButtonRand()) {
+                Text(stringResource(R.string.tokens_binding_relogin))
+            }
+        }
     }
 }
 

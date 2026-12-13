@@ -48,7 +48,7 @@ export async function readMinifigs(
     conditions: conditionsFromAcquisitions(condition(f)?.acq_count, condition(f)?.used_count),
   }));
 
-  // With a total count for infinite scroll, as with setsLesen.
+  // With a total count for infinite scroll, as with readSets.
   return {
     figs: await k.household.attachOwners(uids, mappedFigs),
     total: figCount ? figCount.c : mappedFigs.length,

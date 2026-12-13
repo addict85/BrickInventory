@@ -15,6 +15,7 @@ import { createWanted, wantedFinanceReadModel } from '../src/wanted';
 import { createVouchers } from '../src/vouchers';
 import { createCollection } from '../src/collection';
 import { createManagement } from '../src/management';
+import { createShares } from '../src/shares';
 import { createCatalog } from '../src/catalog';
 import { createCatalogSync } from '../src/catalogSync';
 import { createInstructions } from '../src/instructions';
@@ -283,6 +284,10 @@ function buildAreas(db: Db, components: Assigned): Services {
     },
     show('management'),
   );
+  const shares = createShares(
+    { db, clock, config, throttle, settings, mail, finances, sets, parts, minifigs, wanted },
+    show('shares'),
+  );
   return {
     ...foundation,
     config,
@@ -296,6 +301,7 @@ function buildAreas(db: Db, components: Assigned): Services {
     vouchers,
     collection,
     management,
+    shares,
   };
 }
 

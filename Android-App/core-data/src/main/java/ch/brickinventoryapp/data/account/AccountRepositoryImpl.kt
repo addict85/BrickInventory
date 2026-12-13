@@ -77,7 +77,7 @@ internal class AccountRepositoryImpl @Inject constructor(
     private val json: Json = BrickJson,
 ) : AccountRepository {
 
-    // No Authorization header here: the OkHttp interceptor in di/ServerClient.kt
+    // No Authorization header here: the OkHttp interceptor in client/ServerClient.kt
     // sets "Bearer <token>" for all requests to our server (from the
     // in-memory mirror of the TokenStore), also for the SSE streams.
 

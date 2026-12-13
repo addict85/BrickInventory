@@ -131,6 +131,8 @@ import java.util.concurrent.ConcurrentHashMap
  *   AJ asSetupCheck() without the transient branch → red “an unreachable address can be saved anyway …”
  *      (Failed instead of NotFound; seen red)
  *   AK PasswordSignIn back to failed(r) for every failure → red “a 404 at sign-in says …” (seen red)
+ *   AL newTrust() without the remembered-pin check → red "a code's keys are a new permanent trust only while the
+ *      address has no pin"
  *
  * Counter-checks, measured red as patches (patch since removed):
  *   qr-first-contact-without-retry  after the yes to the first contact the QR sign-in is not repeated
@@ -532,6 +534,18 @@ class LoginViewModelTest {
         assertTrue("signed in", t.session.state.value.isLoggedIn)
         assertEquals(fp, store.pins["brick.example.org:443"])
         assertFalse("The confirmed pin applies to the next code without typing off", vm.pins.mustTypeIn("https://brick.example.org/", fp))
+    }
+
+    @Test
+    fun `a code's keys are a new permanent trust only while the address has no pin`() {
+        val vm = vm(roots = setOf(fpOld))
+        val url = "https://brick.example.org/"
+        assertTrue("a system root from the code: pinned without typing", vm.pins.newTrust(url, fpOld, null))
+        assertTrue("only the server key: pinned after the first contact", vm.pins.newTrust(url, null, fp))
+        assertFalse("without keys nothing is pinned", vm.pins.newTrust(url, null, null))
+        assertFalse("http has no certificate", vm.pins.newTrust("http://brick.example.org/", fpOld, fp))
+        store.pins["brick.example.org:443"] = fpOld
+        assertFalse("an address already pinned gains no new trust", vm.pins.newTrust(url, fpOld, fp))
     }
 
     @Test

@@ -17,11 +17,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.*
 import ch.brickinventoryapp.BuildConfig
+import ch.brickinventoryapp.account.csv.CsvImportViewModel
 import ch.brickinventoryapp.account.ui.screens.SecondFactorRequiredMask
 import ch.brickinventoryapp.account.ui.screens.StartPasswordMask
 import ch.brickinventoryapp.account.ui.viewmodel.ProfileViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.SecondFactorViewModel
-import ch.brickinventoryapp.app.csv.CsvImportViewModel
 import ch.brickinventoryapp.app.nav.ActivityState
 import ch.brickinventoryapp.app.ui.components.CertificateDialog
 import ch.brickinventoryapp.app.ui.components.CodeScan
@@ -30,16 +30,18 @@ import ch.brickinventoryapp.app.widget.CollectionWidget
 import ch.brickinventoryapp.auth.AppLock
 import ch.brickinventoryapp.auth.DevicesStepProtection
 import ch.brickinventoryapp.auth.SecretClipboard
+import ch.brickinventoryapp.auth.UnlockTexts
 import ch.brickinventoryapp.auth.unlockWithDevicesLock
-import ch.brickinventoryapp.data.util.LocalizedLanguage
+import ch.brickinventoryapp.dataapi.alarm.PriceAlertRepository
 import ch.brickinventoryapp.login.ui.screens.CertificateQrScanner
 import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.model.util.AppVersion
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.network.util.AppLog
+import ch.brickinventoryapp.resources.LocalizedLanguage
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.services.alarm.PriceAlertRepository
-import ch.brickinventoryapp.state.ui.MessageInbox
+import ch.brickinventoryapp.share.ui.ShareLinks
+import ch.brickinventoryapp.state.ui.LinkInbox
 import ch.brickinventoryapp.state.ui.viewmodel.AppViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.TrustViewModel
@@ -75,6 +77,7 @@ class MainActivity : OnlyLauncherStart() {
         appLanguage = appLanguage,
         stepGuard = stepGuard,
         addressRules = addressRules,
+        shareLinks = shareLinks,
     )
 
     // Only for the mandatory forms (start password, second factor) that lie above everything.
@@ -92,8 +95,8 @@ class MainActivity : OnlyLauncherStart() {
     /** Optional, default off: after N minutes in the background continue only after the device lock. */
     @Inject lateinit var appLock: AppLock
 
-    /** The target of a tapped notification; stored only by the non-exported MessageEntryPoint. */
-    @Inject lateinit var messageInbox: MessageInbox
+    /** The target of a notification, app link or shortcut; stored only by the entry activities. */
+    @Inject lateinit var linkInbox: LinkInbox
 
     @Inject lateinit var priceAlarms: PriceAlertRepository
 
@@ -103,9 +106,12 @@ class MainActivity : OnlyLauncherStart() {
     /** For the screens that check a server address or open a link (ActivityState.addressRules). */
     @Inject lateinit var addressRules: AddressRules
 
+    /** A share link's token waits here for its code step, not in the route. */
+    @Inject lateinit var shareLinks: ShareLinks
+
     /**
-     * A tapped notification while the app is already running (singleTop). The
-     * target lies in the MessageInbox; OnlyLauncherStart has already removed extras and data
+     * A notification, link or shortcut while the app is already running (singleTop). The
+     * target lies in the LinkInbox; OnlyLauncherStart has already removed extras and data
      * of the intent, because any app can start this activity.
      */
     override fun onNewIntent(intent: Intent) {
@@ -114,9 +120,9 @@ class MainActivity : OnlyLauncherStart() {
         adoptMessageTarget()
     }
 
-    /** Carries the stored set into the state — the NavHost picks it up there. */
+    /** Carries the stored target into the state — the NavHost picks it up there. */
     private fun adoptMessageTarget() {
-        vm.setFromMessageRequest(messageInbox.pickUp())
+        vm.requestLink(linkInbox.pickUp())
     }
 
     /**
@@ -168,7 +174,7 @@ class MainActivity : OnlyLauncherStart() {
         installSplashScreen().setKeepOnScreenCondition { !vm.loginKnown.value }
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        // The app was closed: the MessageEntryPoint stored the target before the start.
+        // The app was closed: an entry activity stored the target before the start.
         adoptMessageTarget()
         // Only after a fresh sign-in: the server accepts a key just then, and a new attempt
         // replaces the Keystore key a bound access already uses.
@@ -210,8 +216,11 @@ class MainActivity : OnlyLauncherStart() {
                         val texts = appLanguage.localizedContext(this@MainActivity)
                         unlockWithDevicesLock(
                             this@MainActivity,
-                            texts.getString(R.string.app_lock_locked),
-                            texts.getString(R.string.step_subtitle)
+                            UnlockTexts(
+                                texts.getString(R.string.app_lock_locked),
+                                texts.getString(R.string.step_subtitle),
+                                texts.getString(R.string.app_lock_new_key),
+                            )
                         ) {
                             appLock.unlocked()
                         drawWidgetNew()

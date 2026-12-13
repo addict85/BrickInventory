@@ -6,9 +6,11 @@ import ch.brickinventoryapp.account.ui.DevicesPrompt
 import ch.brickinventoryapp.account.ui.DevicesUiState
 import ch.brickinventoryapp.dataapi.account.AccountRepository
 import ch.brickinventoryapp.dataapi.message.MessageChannel
+import ch.brickinventoryapp.dataapi.session.RequestBinding
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.session.SessionRepository
 import ch.brickinventoryapp.state.ui.errorMessage
 import ch.brickinventoryapp.state.ui.loadError
 import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
@@ -34,6 +36,8 @@ import javax.inject.Inject
 public class DevicesViewModel @Inject constructor(
     private val account: AccountRepository,
     private val messages: MessageChannel,
+    private val sessionService: SessionRepository,
+    private val binding: RequestBinding = RequestBinding.NONE,
 ) : ViewModel(), DevicesActions {
 
     private val _devicesState = MutableStateFlow(DevicesUiState())
@@ -42,7 +46,7 @@ public class DevicesViewModel @Inject constructor(
 
     override fun loadDevices() {
         viewModelScope.launch {
-            _devicesState.update { it.copy(fetch = Load.Loads) }
+            _devicesState.update { it.copy(fetch = Load.Loads, binding = binding.state()) }
             when (val r = account.getTokens()) {
                 is Outcome.Success -> _devicesState.update { it.copy(fetch = Load.Data(Unit), devices = r.data) }
                 is Outcome.Failure -> _devicesState.update { it.copy(fetch = loadError(r)) }
@@ -68,6 +72,10 @@ public class DevicesViewModel @Inject constructor(
             }
         }
         _devicesState.update { it.copy(prompt = DevicesPrompt(tokenId), fetch = Load.Data(Unit)) }
+    }
+
+    override fun relogin() {
+        sessionService.logout()
     }
 
     override fun cancelRedeem(): Unit = _devicesState.update { it.copy(prompt = null) }

@@ -1,0 +1,99 @@
+package ch.brickinventoryapp.data.share
+
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.core.content.edit
+import ch.brickinventoryapp.security.GuestVault
+import ch.brickinventoryapp.security.TokenEncryption
+import ch.brickinventoryapp.security.VaultFinding
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
+import java.io.IOException
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * One confirmed share: the guest credential and what labels it in the list. [linkHash] (SHA-256 of the share token)
+ * finds the same share again when it is confirmed anew; the token itself is not kept.
+ */
+@Serializable
+internal data class GuestRecord(
+    val id: String,
+    val host: String,
+    val fingerprint: String? = null,
+    val linkHash: String,
+    val guestToken: String,
+    val ownerName: String,
+    val views: List<String>,
+    val showPurchasePrices: Boolean,
+    val expiresAt: String,
+)
+
+/**
+ * The guest credentials, as one ciphertext under the guest vault: the token never reaches the preferences in
+ * plaintext, and neither do the owners' names. Read on first use and kept in memory; a locked vault reads nothing
+ * and refuses to write, so a locked moment cannot overwrite the list with an empty one.
+ */
+@Singleton
+internal class GuestShareStore(
+    private val prefs: Lazy<SharedPreferences>,
+    private val vault: TokenEncryption,
+) {
+    @Inject constructor(@ApplicationContext ctx: Context, @GuestVault vault: TokenEncryption) :
+        this(lazy { ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE) }, vault)
+
+    private val store by prefs
+    private val records = MutableStateFlow<List<GuestRecord>?>(null)
+
+    /** Empty until [load] has read the disk. */
+    val all: StateFlow<List<GuestRecord>?> = records.asStateFlow()
+
+    /** Reads the ciphertext once; blocking (preferences and Keystore), call off the main thread. */
+    @Synchronized
+    fun load(): List<GuestRecord> {
+        records.value?.let { return it }
+        val saved = store.getString(KEY, null)
+        val read = if (saved == null) {
+            emptyList()
+        } else {
+            when (val f = vault.open(saved)) {
+                is VaultFinding.Readable -> runCatching { JSON.decodeFromString(LIST, f.plaintext) }.getOrDefault(emptyList())
+                // The key is gone: nothing here can be opened again.
+                VaultFinding.Gone -> emptyList()
+                VaultFinding.LockedState -> throw IOException("guest vault locked")
+            }
+        }
+        records.value = read
+        return read
+    }
+
+    fun find(id: String): GuestRecord? = load().firstOrNull { it.id == id }
+
+    @Synchronized
+    fun put(record: GuestRecord) = write(listOf(record) + load().filterNot { it.id == record.id })
+
+    @Synchronized
+    fun delete(id: String) = write(load().filterNot { it.id == id })
+
+    private fun write(list: List<GuestRecord>) {
+        if (list.isEmpty()) {
+            store.edit(commit = true) { remove(KEY) }
+        } else {
+            val cipher = vault.encrypt(JSON.encodeToString(LIST, list))
+            store.edit(commit = true) { putString(KEY, cipher) }
+        }
+        records.value = list
+    }
+
+    companion object {
+        const val FILE = "guest_shares"
+        private const val KEY = "records"
+        private val LIST = ListSerializer(GuestRecord.serializer())
+        private val JSON = Json { ignoreUnknownKeys = true }
+    }
+}

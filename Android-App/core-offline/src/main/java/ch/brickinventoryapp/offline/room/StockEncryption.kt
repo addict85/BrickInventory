@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.offline.room
 
+import android.app.KeyguardManager
 import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
@@ -37,10 +38,13 @@ internal class EncryptedInventoryFactory(
     private val store: StoreKey,
     private val lockWipe: LockWipe,
     private val gate: StockGate = StockGate(),
+    private val deviceLocked: (() -> Boolean)? = null,
 ) : SupportSQLiteOpenHelper.Factory {
     override fun create(configuration: SupportSQLiteOpenHelper.Configuration): SupportSQLiteOpenHelper {
         val file = context.getDatabasePath(configuration.name ?: InventoryDatabase.NAME)
-        val helper = LaterOpened(configuration.name, { store.state }, gate) {
+        val keyguard = context.getSystemService(KeyguardManager::class.java)
+        val locked = deviceLocked ?: { keyguard?.isDeviceLocked != false }
+        val helper = LaterOpened(configuration.name, { store.state }, gate, locked) {
             System.loadLibrary("sqlcipher")
             val password = sqlcipherPassword(store.forTarget(PURPOSE))
             prepare(file, password, store.newCreated)
@@ -94,6 +98,7 @@ internal class LaterOpened(
     override val databaseName: String?,
     private val state: () -> Long,
     private val gate: StockGate = StockGate(),
+    private val deviceLocked: () -> Boolean = { true },
     private val generate: () -> SupportSQLiteOpenHelper,
 ) : SupportSQLiteOpenHelper {
     @Volatile private var wal: Boolean? = null
@@ -110,7 +115,7 @@ internal class LaterOpened(
         inner.get()?.takeIf { it.first == state() }?.let { return it.second }
         synchronized(this) {
             inner.get()?.takeIf { it.first == state() }?.let { return it.second }
-            if (locked) throw StockLocked()
+            if (stillLocked()) throw StockLocked()
             val before = state()
             val newValue = generate().also { h -> wal?.let(h::setWriteAheadLoggingEnabled) }
             inner.getAndSet(before to newValue)?.second?.close()
@@ -135,19 +140,23 @@ internal class LaterOpened(
         gate.open.value = true
     }
 
+    // ACTION_USER_PRESENT reaches a cached process late (or never): the device's own lock state decides.
+    private fun stillLocked(): Boolean {
+        if (locked && !deviceLocked()) unlock()
+        return locked
+    }
+
     /** A new operation on the closed file while locked would reopen it: it fails instead. */
     private fun enter() = synchronized(guard) {
-        if (locked && !isOpen) throw StockLocked()
+        if (!isOpen && stillLocked()) throw StockLocked()
         running++
     }
 
     private fun leave() = synchronized(guard) {
         running--
-        if (running == 0 && locked) closer.schedule(::closeIfIdle, CLOSE_AFTER_MS, TimeUnit.MILLISECONDS)
-    }
-
-    private fun closeIfIdle() = synchronized(guard) {
-        if (running == 0 && locked) shutDown()
+        if (running == 0 && locked) {
+            closer.schedule({ synchronized(guard) { if (running == 0 && locked) shutDown() } }, CLOSE_AFTER_MS, TimeUnit.MILLISECONDS)
+        }
     }
 
     /** For a count that outlives the call (transaction, cursor, statement): only a failed start gives it back. */

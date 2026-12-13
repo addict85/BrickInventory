@@ -4,7 +4,7 @@
  * readContract.ts and get it injected (startup/wiring.ts). Without `accounts` all accounts apply. */
 import type { DbInterface } from '../../db/database';
 import { onAccounts, type AccountFilter } from '../../db/accounts';
-import { colorId } from '../infra/validate';
+import { colorId } from '../contract/input';
 
 const only = (accounts?: AccountFilter) => (accounts ? ` WHERE ${onAccounts('user_id', accounts)}` : '');
 
@@ -173,7 +173,7 @@ export function subsetFrom(basis: string, _kind: StockKind, alias = 'tm'): strin
 /**
  * The quantity of ONE manual item — as a number, not as a snippet.
  */
-export async function quantityThePosition(
+export async function positionQuantity(
   kind: StockKind,
   userId: number,
   keys: (string | number | null)[],

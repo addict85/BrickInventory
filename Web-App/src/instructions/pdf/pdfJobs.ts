@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import { PDF_JOB_DIR } from '../../infra/appPaths';
 import { reportError, withoutMissingFile } from '../../infra/error';
-import { DomainError, failDomain, notFound } from '../../infra/errorTexts';
+import { DomainError, failDomain, notFound, type Language } from '../../infra/errorTexts';
 import type { PayloadInput } from '../../jobQueue';
 import { withVersion } from '../../contract/setNumber';
 import type { InstructionsContext } from '../context';
@@ -122,6 +122,7 @@ export async function startPdfJob(
   uid: number,
   sets: PayloadInput<'pdf'>['sets'],
   parts: PayloadInput<'pdf'>['parts'],
+  language: Language,
 ): Promise<{ jobId: string } | { running: number }> {
   const runningJobs = await k.jobQueue.countRunning('pdf', uid, PDF_JOB_TTL / 1000);
   if (runningJobs >= MAX_JOBS_PER_USER) return { running: runningJobs };
@@ -131,7 +132,7 @@ export async function startPdfJob(
   const missingImages = await countMissingImages(k, sets, parts);
   await k.jobQueue.placeJobOne(
     'pdf',
-    { job_id: jobId, user_id: uid, sets, parts: withoutImages },
+    { job_id: jobId, user_id: uid, sets, parts: withoutImages, language },
     {
       userId: uid,
       maxAttempts: 2,

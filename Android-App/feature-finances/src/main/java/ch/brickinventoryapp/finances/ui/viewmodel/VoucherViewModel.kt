@@ -14,6 +14,7 @@ import ch.brickinventoryapp.model.local.Local
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.Session
+import ch.brickinventoryapp.state.ui.PageState
 import ch.brickinventoryapp.state.ui.StepUpGate
 import ch.brickinventoryapp.state.ui.confirmWithPasskey
 import ch.brickinventoryapp.state.ui.stepUpKind
@@ -61,7 +62,7 @@ public class VoucherViewModel @Inject constructor(
     /** Revealing asks for a proof once per window (server: revealRelease.ts); a passkey works next to the password. */
     internal val gate = StepUpGate(viewModelScope, passkeyWithPassword = true) { account.stepUpKind() }
     internal val stepUp: StateFlow<StepUpPrompt?> = gate.prompt
-    private val page = VoucherPage(repo, texts, messages, _state, viewModelScope, gate)
+    private val page = VoucherPage(repo, texts, messages, PageState(_state), viewModelScope, gate)
 
     internal val form = VoucherEditing(page, reader, saved) { state.value.vouchers }
     internal val plaintext = VoucherPlaintext(_state) { step, id -> steps.request(step, id) }

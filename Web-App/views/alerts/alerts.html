@@ -1,0 +1,37 @@
+    <!-- ══ PRICE ALERTS (menu) ══ -->
+    <div class="tab" id="tab-alerts">
+      <div class="ph"><div><h1 class="ptitle"><span class="ptitle-icon"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg></span><span data-i18n="alerts.group">Preisalarme</span></h1>
+        <p class="ptitle-sub" data-i18n="page.sub.alerts">Du wirst benachrichtigt, sobald ein Preis den Grenzpreis über- oder unterschreitet.</p></div></div>
+
+      <!-- All price alerts in one place; the set detail only shows the one of its set. -->
+      <div class="ssec space-bottom-125" id="alerts-card">
+        <div class="sform">
+          <h2 class="stit" data-ico="alert" data-i18n="alerts.list_title">Deine Preisalarme</h2>
+          <div class="text-medium" data-i18n="alerts.intro">Alle Grenzpreise, die du gesetzt hast. Der Wert lässt sich hier ändern, der Alarm entfernen. Gemeldet wird einmal je Übergang — erst wenn der Preis wieder auf die andere Seite wechselt, kann derselbe Alarm erneut auslösen.</div>
+
+          <!-- Filled by loadAlertOverview() -->
+          <div class="text-3" id="alerts-list"></div>
+        </div>
+      </div>
+      <div class="ssec space-bottom-125" id="alerts-new-card">
+        <form class="sform only-content" data-submit="alert-new-button">
+          <h2 class="stit" data-ico="plus" data-i18n="alerts.new_title">Preisalarm anlegen</h2>
+          <div class="profile-grid">
+            <div class="fg"><label for="alert-new-set" data-i18n="alerts.new_set">Setnummer</label>
+              <input type="text" id="alert-new-set" list="alert-new-sets" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="z. B. 75192-1" data-i18n="alerts.set_ph" data-i18n-attr="placeholder" /></div>
+            <div class="fg"><label for="alert-new-state" data-i18n="common.condition">Zustand</label>
+              <select id="alert-new-state"><option value="N" data-i18n="common.condition_new">Neuware</option><option value="U" data-i18n="common.condition_used">Gebraucht</option></select></div>
+            <div class="fg"><label for="alert-new-direction" data-i18n="alerts.new_dir">Melden, wenn der Preis</label>
+              <select id="alert-new-direction"><option value="below" data-i18n="detail.alert_below">fällt unter</option><option value="above" data-i18n="detail.alert_above">steigt über</option></select></div>
+            <div class="fg"><label for="alert-new-price" data-i18n="alerts.new_price">Grenzpreis</label>
+              <input type="text" id="alert-new-price" inputmode="decimal" autocomplete="off" /></div>
+          </div>
+          <datalist id="alert-new-sets"></datalist>
+          <div class="account-footer"><button type="button" class="btn bp" id="alert-new-button" data-click="createAlert" data-i18n="alerts.new_add" data-ico="alert">Alarm anlegen</button></div>
+        </form>
+        <div class="row gap-8 items-center space-top-075 divider-top-13">
+            <label class="btn bs cursor-pointer"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg><span data-i18n="import.csv_read">CSV-Datei einlesen</span><input type="file" id="alerts-csv-file" aria-label="CSV-Datei" data-i18n="import.csv_file" data-i18n-attr="aria-label" accept=".csv,.txt" class="file-hidden" data-change="importAlertsCsv" /></label>
+            <span class="text-medium" id="alerts-csv-status" role="status"></span>
+          </div>
+      </div>
+    </div>

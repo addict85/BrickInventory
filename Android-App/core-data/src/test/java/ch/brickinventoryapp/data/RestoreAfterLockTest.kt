@@ -9,8 +9,8 @@ import ch.brickinventoryapp.data.device.DevicesStore
 import ch.brickinventoryapp.data.testing.testTrustCipher
 import ch.brickinventoryapp.data.token.TokenStatus
 import ch.brickinventoryapp.data.token.TokenStore
+import ch.brickinventoryapp.model.util.DeviceLock
 import ch.brickinventoryapp.model.util.LockWipe
-import ch.brickinventoryapp.security.DeviceLock
 import ch.brickinventoryapp.security.TokenEncryption
 import ch.brickinventoryapp.security.VaultFinding
 import kotlinx.coroutines.CoroutineScope
@@ -30,6 +30,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 // A guard against a hang, not a measurement: each wait polls for its condition. Under a loaded
@@ -50,6 +52,9 @@ private const val PATIENCE_MS = 120_000L
  *     is locked …“ (mirror was "")
  *   token mirror reports readToken's "" as is (no LockedState marker) → red „a disk change read
  *     while locked …“ (mirror was "")
+ *   restoreAfterLock() back to a single-flight flag that drops requests during a run (Dec 12,
+ *     2026) → red „a restore while the keystore is locked …“: the unlock, held to arrive while the
+ *     restore decides, was dropped; waitFor("tok-a") timed out with the mirror at TOKEN_WIPED
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -63,12 +68,17 @@ class RestoreAfterLockTest {
         /** Disk reads counted at the moment of the n-th LockedState answer for a ciphertext. */
         val readsAtLocked = ConcurrentHashMap<Pair<String, Int>, Int>()
         var reads: () -> Int = { 0 }
+
+        /** The n-th LockedState answer for a ciphertext is held back until [release] opens. */
+        @Volatile var holdAt: Pair<String, Int>? = null
+        val release = CountDownLatch(1)
         override fun encrypt(plaintext: String) = "ENC($plaintext)"
         override fun decrypt(saved: String) = saved.removePrefix("ENC(").removeSuffix(")")
         override fun open(saved: String): VaultFinding {
             if (!locked) return VaultFinding.Readable(decrypt(saved))
             val n = lockedAnswers.getOrPut(saved) { AtomicInteger() }.incrementAndGet()
             readsAtLocked[saved to n] = reads()
+            if (holdAt == saved to n) release.await(PATIENCE_MS, TimeUnit.MILLISECONDS)
             return VaultFinding.LockedState
         }
         fun lockedCount(saved: String) = lockedAnswers[saved]?.get() ?: 0
@@ -134,6 +144,7 @@ class RestoreAfterLockTest {
         // ACTION_USER_PRESENT → LockWipe.restore().
         vault.locked = false
         wipe.restore()
+        vault.release.countDown()
         waitFor(p, token)
         assertEquals(token, runBlocking { p.tokenNow() })
     }
@@ -145,6 +156,9 @@ class RestoreAfterLockTest {
 
         // A request while locked (ServerClient.token()). Five LockedState answers until readToken
         // reports "", the sixth is the restore's own check; then it has decided without writing.
+        // That sixth answer is held until the unlock below has arrived: the unlock always lands
+        // while this restore is still running, the window a loaded runner hit by chance.
+        vault.holdAt = "ENC(tok-a)" to 6
         p.restoreAfterLock()
         runBlocking {
             withTimeout(PATIENCE_MS) {

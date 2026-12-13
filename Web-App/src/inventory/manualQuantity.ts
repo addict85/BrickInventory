@@ -2,7 +2,7 @@
  * concurrent "+1" yield +2, an absolute quantity from an old state
  * would overwrite the other access. */
 import { inventoryKey } from '../../db/txLock';
-import { inventoryQuantity } from '../infra/validate';
+import { inventoryQuantity } from '../contract/input';
 import { failDomain } from '../infra/errorTexts';
 import { Degradations } from '../infra/result';
 import { addPurchaseAtTag } from './acquisitions';
@@ -41,7 +41,7 @@ export async function quantityMarketPrice(
   marketPrice: () => Promise<number | null>,
   ab = new Degradations(),
 ): Promise<number | null> {
-  const upfront = await k.manualQuantities.sumTheEntries(kind, uid, key);
+  const upfront = await k.manualQuantities.sumEntries(kind, uid, key);
   return target(wish, upfront) > upfront ? ab.orElse('purchase-price', marketPrice, null) : null;
 }
 

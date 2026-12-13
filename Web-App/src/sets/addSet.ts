@@ -217,7 +217,7 @@ async function fetchCatalog(sk: SetsContext, sn: string, withBrickset: boolean, 
   return { name, disrupted: !rbResult.ok, image: !!local };
 }
 
-/** What setErfassen(sk) left open; idempotent, so that stream and job do not
+/** What acquireSet(sk) left open; idempotent, so that stream and job do not
  * disturb each other. Throws as long as Rebrickable is disrupted: the job tries again later. */
 export async function setSupplement(
   sk: SetsContext,

@@ -7,7 +7,7 @@ export interface SetMaster {
   minifigs?: number | null;
   image_url: string | null;
   image_local: string | null;
-  /** Created by setErfassen without a catalog: only says that some account captured the number. */
+  /** Created by acquireSet without a catalog: only says that some account captured the number. */
   placeholder?: boolean;
 }
 export interface ListedPart {

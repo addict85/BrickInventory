@@ -31,7 +31,7 @@ import org.junit.Test
  * Addresses and store run against a test server; the order on the More page runs in the app
  * (MorePageTest). What the routes DO — who may see which voucher,
  * how the three values come out of the PDF — is checked by the server against a real
- * database (Web-App/test/vouchers-db.test.js) and needs no
+ * database (Web-App/test/vouchers/vouchers-db.test.js) and needs no
  * second, weaker version here.
  *
  * Here stands the one statement that is provable ONLY on this side: that

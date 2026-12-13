@@ -61,6 +61,20 @@ import ch.brickinventoryapp.contract.FinanceOverviewResponse
 import ch.brickinventoryapp.contract.ForgotPasswordResponse
 import ch.brickinventoryapp.contract.GenericAdminResponse
 import ch.brickinventoryapp.contract.GenericResponse
+import ch.brickinventoryapp.contract.GuestClient
+import ch.brickinventoryapp.contract.GuestFinancesResponse
+import ch.brickinventoryapp.contract.GuestFinancesResponseHistoryEntry
+import ch.brickinventoryapp.contract.GuestMinifig
+import ch.brickinventoryapp.contract.GuestMinifigsResponse
+import ch.brickinventoryapp.contract.GuestPart
+import ch.brickinventoryapp.contract.GuestPartsResponse
+import ch.brickinventoryapp.contract.GuestSet
+import ch.brickinventoryapp.contract.GuestSetsResponse
+import ch.brickinventoryapp.contract.GuestShare
+import ch.brickinventoryapp.contract.GuestShareResponse
+import ch.brickinventoryapp.contract.GuestValuedSet
+import ch.brickinventoryapp.contract.GuestWanted
+import ch.brickinventoryapp.contract.GuestWantedResponse
 import ch.brickinventoryapp.contract.Health
 import ch.brickinventoryapp.contract.Heartbeat
 import ch.brickinventoryapp.contract.HoldingCleared
@@ -117,6 +131,7 @@ import ch.brickinventoryapp.contract.MinifigStats
 import ch.brickinventoryapp.contract.MinifigStatsResponse
 import ch.brickinventoryapp.contract.MinifigsResponse
 import ch.brickinventoryapp.contract.MoveSetResponse
+import ch.brickinventoryapp.contract.NewShare
 import ch.brickinventoryapp.contract.OthersEnded
 import ch.brickinventoryapp.contract.OverviewCards
 import ch.brickinventoryapp.contract.OverviewChange
@@ -131,6 +146,7 @@ import ch.brickinventoryapp.contract.OverviewSection
 import ch.brickinventoryapp.contract.OverviewSections
 import ch.brickinventoryapp.contract.OverviewXTick
 import ch.brickinventoryapp.contract.OverviewYTick
+import ch.brickinventoryapp.contract.POSTApiV2ShareLogout
 import ch.brickinventoryapp.contract.ParsedVoucher
 import ch.brickinventoryapp.contract.Part
 import ch.brickinventoryapp.contract.PartColorResponse
@@ -205,6 +221,14 @@ import ch.brickinventoryapp.contract.SetupSources
 import ch.brickinventoryapp.contract.SetupState
 import ch.brickinventoryapp.contract.SetupStateCa
 import ch.brickinventoryapp.contract.SetupStateStepsEntry
+import ch.brickinventoryapp.contract.Share
+import ch.brickinventoryapp.contract.ShareAccess
+import ch.brickinventoryapp.contract.ShareCodeSent
+import ch.brickinventoryapp.contract.ShareConfirmed
+import ch.brickinventoryapp.contract.ShareResponse
+import ch.brickinventoryapp.contract.ShareStatus
+import ch.brickinventoryapp.contract.ShareView
+import ch.brickinventoryapp.contract.SharesResponse
 import ch.brickinventoryapp.contract.SmtpProbe
 import ch.brickinventoryapp.contract.StartupStatus
 import ch.brickinventoryapp.contract.StatsResponse
@@ -462,6 +486,7 @@ fun testAppToken(
     scope: String = "",
     ipRange: String? = null,
     rotatedAt: String = "",
+    requestBound: Boolean = false,
 ): AppToken = AppToken(
     tokenId = tokenId,
     label = label,
@@ -475,6 +500,7 @@ fun testAppToken(
     scope = scope,
     ipRange = ipRange,
     rotatedAt = rotatedAt,
+    requestBound = requestBound,
 )
 
 fun testBackup(
@@ -1191,6 +1217,208 @@ fun testGenericResponse(
     deleted = deleted,
 )
 
+fun testGuestFinancesResponse(
+    success: Boolean = false,
+    currency: String = "",
+    asOf: String = "",
+    marketValue: Double = 0.0,
+    costBasis: Double? = null,
+    pnlAmount: Double? = null,
+    pnlPercent: Double? = null,
+    history: List<GuestFinancesResponseHistoryEntry> = emptyList(),
+    total: Int = 0,
+    page: Int = 0,
+    pageSize: Int = 0,
+    sets: List<GuestValuedSet> = emptyList(),
+): GuestFinancesResponse = GuestFinancesResponse(
+    success = success,
+    currency = currency,
+    asOf = asOf,
+    marketValue = marketValue,
+    costBasis = costBasis,
+    pnlAmount = pnlAmount,
+    pnlPercent = pnlPercent,
+    history = history,
+    total = total,
+    page = page,
+    pageSize = pageSize,
+    sets = sets,
+)
+
+fun testGuestFinancesResponseHistoryEntry(
+    date: String = "",
+    value: Double = 0.0,
+): GuestFinancesResponseHistoryEntry = GuestFinancesResponseHistoryEntry(
+    date = date,
+    value = value,
+)
+
+fun testGuestMinifig(
+    figNumber: String = "",
+    figName: String? = null,
+    quantity: Int = 0,
+    condition: String? = null,
+    image: String? = null,
+): GuestMinifig = GuestMinifig(
+    figNumber = figNumber,
+    figName = figName,
+    quantity = quantity,
+    condition = condition,
+    image = image,
+)
+
+fun testGuestMinifigsResponse(
+    success: Boolean = false,
+    total: Int = 0,
+    figs: List<GuestMinifig> = emptyList(),
+): GuestMinifigsResponse = GuestMinifigsResponse(
+    success = success,
+    total = total,
+    figs = figs,
+)
+
+fun testGuestPart(
+    partNumber: String = "",
+    partName: String? = null,
+    colorId: Int = 0,
+    colorName: String? = null,
+    colorHex: String? = null,
+    quantity: Int = 0,
+    image: String? = null,
+): GuestPart = GuestPart(
+    partNumber = partNumber,
+    partName = partName,
+    colorId = colorId,
+    colorName = colorName,
+    colorHex = colorHex,
+    quantity = quantity,
+    image = image,
+)
+
+fun testGuestPartsResponse(
+    success: Boolean = false,
+    total: Int = 0,
+    page: Int = 0,
+    pageSize: Int = 0,
+    parts: List<GuestPart> = emptyList(),
+): GuestPartsResponse = GuestPartsResponse(
+    success = success,
+    total = total,
+    page = page,
+    pageSize = pageSize,
+    parts = parts,
+)
+
+fun testGuestSet(
+    setNumber: String = "",
+    name: String? = null,
+    year: Int? = null,
+    theme: String? = null,
+    pieces: Int? = null,
+    minifigs: Int? = null,
+    quantity: Int = 0,
+    condition: String? = null,
+    image: String? = null,
+): GuestSet = GuestSet(
+    setNumber = setNumber,
+    name = name,
+    year = year,
+    theme = theme,
+    pieces = pieces,
+    minifigs = minifigs,
+    quantity = quantity,
+    condition = condition,
+    image = image,
+)
+
+fun testGuestSetsResponse(
+    success: Boolean = false,
+    total: Int = 0,
+    sets: List<GuestSet> = emptyList(),
+): GuestSetsResponse = GuestSetsResponse(
+    success = success,
+    total = total,
+    sets = sets,
+)
+
+fun testGuestShare(
+    ownerName: String = "",
+    views: List<ShareView> = emptyList(),
+    showPurchasePrices: Boolean = false,
+    expiresAt: String = "",
+): GuestShare = GuestShare(
+    ownerName = ownerName,
+    views = views,
+    showPurchasePrices = showPurchasePrices,
+    expiresAt = expiresAt,
+)
+
+fun testGuestShareResponse(
+    success: Boolean = false,
+    share: GuestShare = testGuestShare(),
+): GuestShareResponse = GuestShareResponse(
+    success = success,
+    share = share,
+)
+
+fun testGuestValuedSet(
+    setNumber: String = "",
+    name: String? = null,
+    year: Int? = null,
+    quantity: Int = 0,
+    condition: String = "",
+    marketPrice: Double? = null,
+    valueTotal: Double? = null,
+    purchasePrice: Double? = null,
+    purchaseTotal: Double? = null,
+    image: String? = null,
+): GuestValuedSet = GuestValuedSet(
+    setNumber = setNumber,
+    name = name,
+    year = year,
+    quantity = quantity,
+    condition = condition,
+    marketPrice = marketPrice,
+    valueTotal = valueTotal,
+    purchasePrice = purchasePrice,
+    purchaseTotal = purchaseTotal,
+    image = image,
+)
+
+fun testGuestWanted(
+    setNumber: String = "",
+    name: String? = null,
+    year: Int? = null,
+    pieces: Int? = null,
+    condition: String = "",
+    marketPrice: Double? = null,
+    image: String? = null,
+): GuestWanted = GuestWanted(
+    setNumber = setNumber,
+    name = name,
+    year = year,
+    pieces = pieces,
+    condition = condition,
+    marketPrice = marketPrice,
+    image = image,
+)
+
+fun testGuestWantedResponse(
+    success: Boolean = false,
+    total: Int = 0,
+    page: Int = 0,
+    pageSize: Int = 0,
+    currency: String = "",
+    items: List<GuestWanted> = emptyList(),
+): GuestWantedResponse = GuestWantedResponse(
+    success = success,
+    total = total,
+    page = page,
+    pageSize = pageSize,
+    currency = currency,
+    items = items,
+)
+
 fun testHealth(
     status: String = "",
     startup: StartupStatus? = null,
@@ -1881,6 +2109,24 @@ fun testMoveSetResponse(
     toUserId = toUserId,
 )
 
+fun testNewShare(
+    email: String = "",
+    inviteeName: String = "",
+    ownerName: String? = null,
+    views: List<ShareView> = emptyList(),
+    showPurchasePrices: Boolean = false,
+    validDays: Int = 0,
+    language: String = "",
+): NewShare = NewShare(
+    email = email,
+    inviteeName = inviteeName,
+    ownerName = ownerName,
+    views = views,
+    showPurchasePrices = showPurchasePrices,
+    validDays = validDays,
+    language = language,
+)
+
 fun testOthersEnded(
     success: Boolean = false,
     deleted: Int = 0,
@@ -2041,6 +2287,12 @@ fun testOverviewYTick(
 ): OverviewYTick = OverviewYTick(
     value = value,
     frac = frac,
+)
+
+fun testPOSTApiV2ShareLogout(
+    success: Boolean = false,
+): POSTApiV2ShareLogout = POSTApiV2ShareLogout(
+    success = success,
 )
 
 fun testParsedVoucher(
@@ -3221,6 +3473,84 @@ fun testSetupStateStepsEntry(
     id = id,
     ok = ok,
     required = required,
+)
+
+fun testShare(
+    id: Int = 0,
+    email: String = "",
+    inviteeName: String = "",
+    ownerName: String = "",
+    views: List<ShareView> = emptyList(),
+    showPurchasePrices: Boolean = false,
+    language: String = "",
+    createdAt: String = "",
+    expiresAt: String = "",
+    revokedAt: String? = null,
+    lastOpenedAt: String? = null,
+    status: ShareStatus = ShareStatus.ACTIVE,
+    devices: Int = 0,
+    recent: List<ShareAccess> = emptyList(),
+): Share = Share(
+    id = id,
+    email = email,
+    inviteeName = inviteeName,
+    ownerName = ownerName,
+    views = views,
+    showPurchasePrices = showPurchasePrices,
+    language = language,
+    createdAt = createdAt,
+    expiresAt = expiresAt,
+    revokedAt = revokedAt,
+    lastOpenedAt = lastOpenedAt,
+    status = status,
+    devices = devices,
+    recent = recent,
+)
+
+fun testShareAccess(
+    occurredAt: String = "",
+    event: String = "",
+    client: GuestClient = GuestClient.WEB,
+): ShareAccess = ShareAccess(
+    occurredAt = occurredAt,
+    event = event,
+    client = client,
+)
+
+fun testShareCodeSent(
+    success: Boolean = false,
+    sent: Boolean = false,
+): ShareCodeSent = ShareCodeSent(
+    success = success,
+    sent = sent,
+)
+
+fun testShareConfirmed(
+    success: Boolean = false,
+    share: GuestShare = testGuestShare(),
+    guestToken: String = "",
+): ShareConfirmed = ShareConfirmed(
+    success = success,
+    share = share,
+    guestToken = guestToken,
+)
+
+fun testShareResponse(
+    success: Boolean = false,
+    share: Share = testShare(),
+): ShareResponse = ShareResponse(
+    success = success,
+    share = share,
+)
+
+fun testSharesResponse(
+    success: Boolean = false,
+    mailReady: Boolean = false,
+    shares: List<Share> = emptyList(),
+): SharesResponse = SharesResponse(
+    success = success,
+    mailReady = mailReady,
+    shares = shares,
 )
 
 fun testSmtpProbe(

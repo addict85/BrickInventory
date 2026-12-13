@@ -1,0 +1,103 @@
+<div class="ph"><div><h1 class="ptitle"><span class="ptitle-icon"><svg class="ico" aria-hidden="true"><use href="#i-voucher"/></svg></span><span data-i18n="vouchers.group">Gutscheine</span></h1>
+  <p class="ptitle-sub" data-i18n="page.sub.vouchers">Gutscheine und Guthaben, die du beim Kauf einsetzen kannst.</p></div></div>
+
+<!-- ── VOUCHERS ───────────────────────────────────────────────────── -->
+<!-- LEGO vouchers in the own profile … -->
+
+<div class="ssec space-bottom-125" id="vouchers-card">
+  <h2 class="stit" data-ico="voucher" data-i18n="vouchers.mine">Meine Gutscheine</h2>
+  <div class="sform">
+
+    <!-- Das Ausgabeland. -->
+    <div class="admin-only voucher-country" hidden>
+      <div class="fg max-17rem">
+        <label for="voucher-country"><span data-i18n="vouchers.country">Ausgabeland</span> <span class="rb rv" data-i18n="vouchers.for_all">für alle Konten</span></label>
+        <select id="voucher-country" data-change="saveVoucherCountry">
+          <option value="de-CH" data-i18n="vouchers.country_de_ch">Schweiz</option>
+          <option value="de-DE" data-i18n="vouchers.country_de_de">Deutschland</option>
+          <option value="de-AT" data-i18n="vouchers.country_de_at">Österreich</option>
+          <option value="fr-FR" data-i18n="vouchers.country_fr_fr">Frankreich</option>
+          <option value="it-IT" data-i18n="vouchers.country_it_it">Italien</option>
+          <option value="nl-NL" data-i18n="vouchers.country_nl_nl">Niederlande</option>
+          <option value="en-GB" data-i18n="vouchers.country_en_gb">Grossbritannien</option>
+          <option value="en-US" data-i18n="vouchers.country_en_us">USA</option>
+        </select>
+      </div>
+      <p class="text-small voucher-country-hint"><span data-i18n="vouchers.country_hint">Eine Karte gilt nur im Shop ihres Ausgabelandes. Die Einstellung gilt für alle Konten.</span> <span id="voucher-country-currency"></span></p>
+    </div>
+
+    <div id="vouchers-list" class="voucher-list"></div>
+    <div class="voucher-total-row" data-only-with-vouchers>
+      <span class="color-mut" data-i18n="vouchers.total">Total</span>
+      <strong id="vouchers-total"></strong>
+    </div>
+
+    <!-- ── QUERY BALANCE AT LEGO ────────────────────────────────── -->
+    <!-- The switch belongs to the query: both only with cards, in one block. -->
+    <div class="space-top-075" data-only-with-vouchers>
+      <div class="row gap-8 items-center flex-wrap">
+        <button class="btn bs" type="button" data-click="queryAllBalances"
+                data-i18n="vouchers.balance_all" data-ico="refresh">Guthaben aller Karten abfragen</button>
+        <span class="text-medium" id="vouchers-balance-status" role="status"></span>
+      </div>
+      <label class="row items-center gap-8 cursor-pointer space-top-075">
+        <input class="w-auto" type="checkbox" id="vouchers-remove-empty" data-change="saveRemoveEmpty" />
+        <span data-i18n="vouchers.remove_empty">Leere Gutscheine entfernen</span></label>
+      <p class="text-small" data-i18n="vouchers.remove_empty_hint">Gutscheine ohne Restguthaben werden nach jeder Abfrage entfernt (auch nachts).</p>
+    </div>
+
+
+    <!-- The export. -->
+    <div class="row gap-8 items-center flex-wrap space-top-075" data-only-with-vouchers>
+      <button class="btn bs" type="button" data-click="exportVouchers"
+              data-i18n="vouchers.export" data-ico="file">Alle Gutscheine als PDF exportieren</button>
+    </div>
+
+  </div>
+</div>
+<div class="ssec space-bottom-125" id="voucher-form-card">
+  <div class="sform">
+    <div>
+      <h2 class="stit" id="vouchers-form-title" data-ico="plus" data-i18n="vouchers.add">Gutschein hinzufügen</h2>
+
+      <div class="sgrid2 gap-075 voucher-fields">
+        <div class="fg">
+          <label for="v-number" data-i18n="vouchers.number">Gutscheinnummer *</label>
+          <input type="text" id="v-number" inputmode="numeric" autocomplete="off" aria-required="true" aria-describedby="v-required-hint" />
+        </div>
+        <div class="fg">
+          <label for="v-pin" data-i18n="vouchers.pin">PIN</label>
+          <input type="text" id="v-pin" inputmode="numeric" autocomplete="off" />
+        </div>
+      </div>
+
+      <div class="sgrid2 gap-075 voucher-fields">
+        <div class="fg">
+          <label for="v-amount" data-i18n="vouchers.amount">Betrag *</label>
+          <input type="text" autocomplete="off" id="v-amount" inputmode="decimal" aria-required="true" aria-describedby="v-required-hint" />
+        </div>
+        <div class="fg">
+          <label for="v-currency" data-i18n="settings.currency">Währung</label>
+          <select id="v-currency" aria-describedby="v-currency-hint" data-change="checkCurrency" data-currencies></select>
+          <p class="text-small voucher-deviation-hint" id="v-currency-hint" hidden></p>
+        </div>
+      </div>
+
+      <!-- The PDF path. When a file is chosen, the SERVER reads the three … -->
+      <div class="fg voucher-fields">
+        <span class="field-title" id="v-pdf-title" data-i18n="vouchers.pdf_label">PDF des Gutscheins (optional)</span>
+        <div class="row gap-05 items-center flex-wrap">
+          <label class="btn bs cursor-pointer"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg><span data-i18n="vouchers.pdf_choose">PDF wählen</span><input type="file" id="v-pdf" accept="application/pdf" class="file-hidden" aria-label="PDF des Gutscheins (optional)" data-i18n="vouchers.pdf_label" data-i18n-attr="aria-label" data-change="voucherFileSelected" /></label>
+          <span class="text-small" id="v-pdf-name" data-i18n="vouchers.pdf_none">Keine Datei gewählt</span>
+        </div>
+        <div class="text-small space-top-3" data-i18n="vouchers.pdf_hint">Die Werte werden daraus gelesen. Was du selbst einträgst, gilt. Ein PDF mit mehreren Seiten ergibt mehrere Gutscheine.</div>
+      </div>
+
+      <p class="text-small" id="v-required-hint" data-i18n="vouchers.required_hint">* Pflichtfeld, ausser ein gewähltes PDF enthält den Wert.</p>
+      <div class="account-footer">
+        <button class="btn" id="v-cancel" data-click="cancelVoucher" hidden data-i18n="common.cancel">Abbrechen</button>
+        <button class="btn bp btn-save" data-click="saveVoucher" data-i18n="settings.save" data-ico="save">Speichern</button>
+      </div>
+    </div>
+  </div>
+</div>

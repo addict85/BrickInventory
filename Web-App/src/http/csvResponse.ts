@@ -1,5 +1,5 @@
 import type { Response } from 'express';
-import { toCsv } from '../infra/csvExport';
+import { toCsv } from '../contract/csvFormat';
 
 export function sendCsv(res: Response, fileName: string, header: string[], rows: Record<string, unknown>[]): void {
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');

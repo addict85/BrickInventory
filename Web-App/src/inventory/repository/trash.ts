@@ -25,7 +25,7 @@ const TABLES: Record<PaperKind, { table: string; where: string }[]> = {
   ],
 };
 
-export const tablesTheKind = (kind: PaperKind): string[] => TABLES[kind].map(t => t.table);
+export const kindTables = (kind: PaperKind): string[] => TABLES[kind].map(t => t.table);
 
 export async function inventoryRows(
   tx: DbInterface,

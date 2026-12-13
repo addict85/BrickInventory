@@ -2,14 +2,14 @@
  * instead of code in the routes, because both UIs and several entry paths
  * need the same rules. */
 import type { Viewer } from '../household';
-import * as V from '../infra/validate';
+import * as V from '../contract/input';
 import { failDomain } from '../infra/errorTexts';
-import { moneyInput } from '../infra/money';
+import { moneyInput } from '../contract/money';
 import { publicError } from '../infra/error';
 import { Degradations } from '../infra/result';
 import { forSet } from '../catalog';
 import { imageIfPresent } from '../images';
-import { toCsv, csvRowsFromRequest, csvDate, csvFirst } from '../infra/csvExport';
+import { toCsv, csvRowsFromRequest, csvDate, csvFirst } from '../contract/csvFormat';
 import { possibleSetNumber, withVersion, normalizeSetNumber } from '../contract/setNumber';
 import type { WantedContext } from './context';
 import { DEFAULT_CURRENCY } from '../contract/currencies';
@@ -201,7 +201,7 @@ export async function wantedItemsOf(
   });
 }
 
-/** Via setErfassen(): without network, so with removing the wanted item in one
+/** Via acquireSet(): without network, so with removing the wanted item in one
  * transaction; the job fills in the catalog and an estimated price. */
 export async function fulfillWantedItem(
   k: WantedContext,

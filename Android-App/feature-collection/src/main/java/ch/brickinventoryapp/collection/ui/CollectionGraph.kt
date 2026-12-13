@@ -10,6 +10,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
@@ -42,6 +43,18 @@ public interface CollectionNavigation : AreaEnvironment {
 
     /** All price alerts live in the settings (account area). */
     public fun openPriceAlerts()
+}
+
+/**
+ * The gallery's add form for a start from outside (app link, shortcut): the same path as "type number" in
+ * the scanner, so the form opens through the gallery's own entry flow and survives process death.
+ */
+public fun NavController.openAddSet() {
+    navigate(CollectionTarget.Gallery) {
+        popUpTo<CollectionTarget.Gallery>()
+        launchSingleTop = true
+    }
+    getBackStackEntry<CollectionTarget.Gallery>().savedStateHandle.storeTypeIn(ScannerOrigin.GALLERY)
 }
 
 /** Gallery, set detail, purchases, watchlist, scanner and price comparison. */

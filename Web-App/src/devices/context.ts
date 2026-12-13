@@ -23,11 +23,11 @@ const WITHOUT_ACCOUNT = 'Sign-in or token check: there is no account yet for row
 export const access = (db: Db, l: DevicesReadContract) => ({
   deviceKeys: {
     familyOfTokens: bound(l)(asSystem(db, WITHOUT_ACCOUNT, deviceKey.familyOfTokens)),
-    keyThe: asSystem(db, WITHOUT_ACCOUNT, deviceKey.keyThe),
-    entryThe: asSystem(db, WITHOUT_ACCOUNT, deviceKey.entryThe),
+    familyKey: asSystem(db, WITHOUT_ACCOUNT, deviceKey.familyKey),
+    familyKeyEntry: asSystem(db, WITHOUT_ACCOUNT, deviceKey.familyKeyEntry),
     createKey: bound(l)(asSystem(db, WITHOUT_ACCOUNT, deviceKey.createKey)),
     createNonce: bound(l)(asSystem(db, WITHOUT_ACCOUNT, deviceKey.createNonce)),
-    qrNonceThe: asSystem(db, WITHOUT_ACCOUNT, deviceKey.qrNonceThe),
+    familyQrNonce: asSystem(db, WITHOUT_ACCOUNT, deviceKey.familyQrNonce),
     takeNonce: asSystem(db, WITHOUT_ACCOUNT, deviceKey.takeNonce),
     createChallenge: asSystem(db, WITHOUT_ACCOUNT, deviceKey.createChallenge),
     takeChallenge: asSystem(db, WITHOUT_ACCOUNT, deviceKey.takeChallenge),
@@ -35,7 +35,8 @@ export const access = (db: Db, l: DevicesReadContract) => ({
     useRelease: asSystem(db, WITHOUT_ACCOUNT, deviceKey.useRelease),
   },
   requestKeys: {
-    requestKeyThe: asSystem(db, WITHOUT_ACCOUNT, requestKey.requestKeyThe),
+    familyRequestKey: asSystem(db, WITHOUT_ACCOUNT, requestKey.familyRequestKey),
+    boundFamilies: bound(db)(requestKey.boundFamilies),
     createRequestKey: bound(l)(asSystem(db, WITHOUT_ACCOUNT, requestKey.createRequestKey)),
     takeProofNonce: asSystem(db, WITHOUT_ACCOUNT, requestKey.takeProofNonce),
     cleanupProofNonces: asSystem(db, 'Cleanup across all accounts', requestKey.cleanupProofNonces),

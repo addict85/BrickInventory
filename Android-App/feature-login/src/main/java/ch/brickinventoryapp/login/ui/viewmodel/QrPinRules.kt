@@ -4,11 +4,11 @@ import ch.brickinventoryapp.dataapi.session.LoginStore
 import ch.brickinventoryapp.model.address.AddressError
 import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.model.outcome.Outcome
+import ch.brickinventoryapp.model.trust.Transcript
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.security.CertificateQuestion
 import ch.brickinventoryapp.security.PinStore
 import ch.brickinventoryapp.security.SystemRoots
-import ch.brickinventoryapp.security.Transcript
 import ch.brickinventoryapp.security.pinKey
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
@@ -67,6 +67,16 @@ internal class QrPinRules @Inject constructor(
         val key = pinKey(addresses.normalize(serverUrl)) ?: return false
         val wanted = store.rememberedPin(key)
         return if (wanted != null) wanted != fingerprint else !systemRoots.contains(fingerprint)
+    }
+
+    /**
+     * Does adopting the code make the app trust this server for good? With no pin yet, a code's `fp` or `leaf`
+     * becomes the pin without a typed fingerprint once the server shows exactly that key, so the dialog must say so.
+     */
+    fun newTrust(serverUrl: String, fingerprint: String?, leaf: String?): Boolean {
+        if (fingerprint == null && leaf == null) return false
+        val key = pinKey(addresses.normalize(serverUrl)) ?: return false
+        return store.rememberedPin(key) == null
     }
 
     /**

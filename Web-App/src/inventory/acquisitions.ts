@@ -2,8 +2,8 @@
  * purchases of one day are added up. */
 import { priceColumn, keyColumns } from './readPort';
 import * as repo from './repository/purchaseAcquisitions';
-import { conditionOf } from '../infra/validate';
-import { inTenThousandths, toCents } from '../infra/money';
+import { conditionOf } from '../contract/input';
+import { inTenThousandths, toCents } from '../contract/money';
 import type { InventoryContext } from './context';
 
 export type AcquisitionKind = 'set' | 'part' | 'fig';

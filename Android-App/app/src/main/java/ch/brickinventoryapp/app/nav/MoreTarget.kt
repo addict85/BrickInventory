@@ -33,7 +33,7 @@ internal fun NavGraphBuilder.moreTarget(u: TargetEnvironment) {
                 onTarget = { target ->
                     // The server administration lives in the web app; its own address, https only.
                     if (target == ServerAdministration) {
-                        openExtern(ctx, addresses.external(addresses.own(state.serverUrl, "/#/einstellungen")))
+                        openExtern(ctx, addresses.external(addresses.own(state.serverUrl, "/#/verwaltung")))
                     } else {
                         navController.openOfMore(target)
                     }

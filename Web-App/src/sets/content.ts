@@ -2,7 +2,7 @@
 import { proxyImageUrl } from '../images';
 import { type RbSetPart, firstBlNumber } from '../externalSources';
 import { findSetInScope } from './addSet';
-import { isSparePart } from '../infra/validate';
+import { isSparePart } from '../contract/input';
 import { withVersion, withoutVersion } from '../contract/setNumber';
 import { failDomain } from '../infra/errorTexts';
 import * as repo from './repository/setDetail';

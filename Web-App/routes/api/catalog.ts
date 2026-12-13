@@ -2,7 +2,6 @@ import { guardFor } from '../../src/account/http/inbox';
 import { pageQueue } from '../../src/account/http/requestLimits';
 import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
-import { notFound } from '../../src/infra/errorTexts';
 
 export function buildCatalogRouter(d: Pick<Services, 'account' | 'catalog'>) {
   const { requireToken } = guardFor(d.account);
@@ -42,7 +41,8 @@ export function buildCatalogRouter(d: Pick<Services, 'account' | 'catalog'>) {
 
   router.endpoint('GET /api/v2/catalog/sets/:setNumber', requireToken, async req => {
     const set = await d.catalog.catalogSet(req.apiUser.user_id, req.pathArgs.setNumber);
-    if (!set) notFound((await d.catalog.catalogLoaded()) ? 'set_not_in_catalog' : 'catalog_not_loaded');
+    // `set: null`: Rebrickable knows the number, the local catalog does not have it yet.
+    if (!set) await d.catalog.checkMissingSet(req.pathArgs.setNumber);
     return { set };
   });
 

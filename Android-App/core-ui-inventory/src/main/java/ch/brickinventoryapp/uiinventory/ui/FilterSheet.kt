@@ -126,15 +126,15 @@ private fun SearchAndButtons(value: String, onValue: (String) -> Unit, placehold
             ) { buttons() }
         }
         } else {
+            // The field flush with the grid's left edge, the buttons with its right edge: right after a
+            // capped field they floated in the middle of a wide window and lined up with nothing.
             Row(
                 Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Start,
+                horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
             ) {
-            // Flush with the grid's left edge, the buttons right after the field: centered, the bar
-            // floated over the tiles on the tablet and lined up with nothing.
             SearchField(value = value, onValue = onValue, placeholder = placeholder, modifier = Modifier.searchFieldWidth(this))
-            buttons()
+            Row(verticalAlignment = Alignment.CenterVertically) { buttons() }
         }
         }
     }

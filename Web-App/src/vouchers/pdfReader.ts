@@ -19,8 +19,9 @@ export async function readUploadedPdf(data: Buffer): Promise<PdfReadResult> {
   try {
     pages = (await PdfLibDocument.load(data, { updateMetadata: false })).getPageCount();
   } catch {
+    // What pdf-lib cannot load, valuesFromPdf still reads as text.
     pages = 1;
-  } // What pdf-lib cannot load, valuesFromPdf still reads as text.
+  }
   if (pages > MAX_PAGES) return { kind: 'zu_viele_seiten', pages: pages };
   const batch = await pagesOrNone(data);
   let single: ParsedVoucher | 'too_large' | 'error';

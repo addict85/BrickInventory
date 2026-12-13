@@ -27,7 +27,13 @@ const OUT_REL = 'js/app.bundle.js';
 /** Chunks of the parts main.js loads with import() (on-demand.js); their names carry the content hash. */
 const CHUNKS_REL = 'js/chunks';
 /** Entries of those parts: what they import belongs to the module graph as much as main.js's imports. */
-const PART_ENTRIES = ['admin-entry.js', 'setup-entry.js'];
+const PART_ENTRIES = ['admin-entry.js', 'setup-entry.js', 'vouchers-entry.js'];
+/** The guest page of a share (public/share.html): its own small bundle, none of the app's views. */
+const SHARE_ENTRY = 'js/share-main.js';
+const SHARE_OUT_REL = 'js/share.bundle.js';
+/** The page's markup: views/index.html with its fragments, written to public/index.html (not in git). */
+const VIEWS = path.join(ROOT, 'views');
+const PAGE_OUT = path.join(PUBLIC, 'index.html');
 /** The single-file bundle for jsdom, which runs no ES modules; import() is inlined there. */
 const TEST_BUNDLE = path.join(ROOT, 'dist', 'ui-test', 'app.bundle.js');
 
@@ -43,115 +49,52 @@ const STANDALONE = new Set([
   'main.js', // the entry point itself
   ...PART_ENTRIES,
   path.basename(OUT_REL),
+  path.basename(SHARE_ENTRY),
+  path.basename(SHARE_OUT_REL),
 ]);
 
 /**
- * Layers of the UI. The file name says what a module does, not where it lives; the layer is
- * therefore listed here, and .dependency-cruiser.cjs checks the direction: core < generic <
- * components < views. Everything not listed is a view.
+ * Layers of the UI, one directory each: core < generic < components < views. The directory is the
+ * layer, so a module states its place by where it lives; .dependency-cruiser.cjs checks the
+ * direction. Entries and standalone scripts stay directly in public/js.
  */
-const CORE = [
-  'on-demand.js',
-  'styles.js',
-  'roving-grid.js',
-  'escaping.js',
-  'events.js',
-  'view-hooks.js',
-  'view-state.js',
-  'targets.js',
-  'state.js',
-  'load-guard.js',
-  'registry.js',
-  'storage.js',
-  'theme-boot.js',
-];
-/** Tools without knowledge of sets, parts or money: page, server, forms, dialogs, navigation, chart axes. */
-const GENERIC = [
-  'actions.js',
-  'dom.js',
-  'format.js',
-  'currencies.js',
-  'messages.js',
-  'connection.js',
-  'api.js',
-  'images.js',
-  'form.js',
-  'dialogs.js',
-  'confirm-prompt.js',
-  'router.js',
-  'error-capture.js',
-  'menus.js',
-  'scrollbar.js',
-  'zoom-gestures.js',
-  'lightbox.js',
-  'pdfviewer.js',
-  'qr-loader.js',
-  'import-stream.js',
-  'progress-steps.js',
-  'crosshair.js',
-  'time-axis.js',
-  'chart-axes.js',
-];
-/** Domain widgets that several views share (cards, rows, dialogs, filters); no tab of their own. */
-const COMPONENTS = [
-  'components.js',
-  'account.js',
-  'account-filter.js',
-  'account-locations.js',
-  'detail-fields.js',
-  'entry-state.js',
-  'purchase-price-display.js',
-  'purchase-dialogs.js',
-  'manual-items.js',
-  'manual-acquisitions.js',
-  'set-suggest.js',
-  'set-commands.js',
-  'set-cards.js',
-  'set-quantity.js',
-  'set-instructions.js',
-  'sets-table.js',
-  'catalog-card.js',
-  'catalog-pages.js',
-  'brick-colors.js',
-  'parts-filter.js',
-  'parts-cards.js',
-  'fig-cards.js',
-  'wanted-list.js',
-  'wanted-xml-table.js',
-  'bricklink-xml.js',
-  'build-list-state.js',
-  'voucher-list.js',
-  'price-alert-field.js',
-  'finance-rows.js',
-  'finance-metrics.js',
-  'value-curve.js',
-  'charts.js',
-  'portfolio-chart.js',
-  'metrics.js',
-  'trash.js',
-  'deletion.js',
-  'progress.js',
-  'job-names.js',
-  'job-list.js',
-  'text-parts.js',
-  'monitor.js',
-  // The login mask (session.js) shows these; they have no screen of their own.
-  'login-panels.js',
-  'mail-link.js',
-  'start-box.js',
-  'setup-status.js',
-  'app-shell.js',
-];
-
+const TIERS = ['core', 'generic', 'components', 'views'];
+/** UI modules of a layer, as paths relative to public/js (`core/state.js`). @param {string} tier */
+function tierModules(tier) {
+  const dir = path.join(PUBLIC, 'js', tier);
+  if (!fs.existsSync(dir)) return [];
+  return fs
+    .readdirSync(dir, { recursive: true, encoding: 'utf8' })
+    .filter(f => f.endsWith('.js'))
+    .map(f => `${tier}/${f.split(path.sep).join('/')}`)
+    .sort();
+}
 /** Outside the app modules: entry point, bundle and the standalone scripts without relation to the bundle. */
-const NO_APP_MODULE = new Set(['main.js', ...PART_ENTRIES, path.basename(OUT_REL), 'logviewer.js', 'pdfjs-boot.js']);
+const NO_APP_MODULE = new Set([
+  'main.js',
+  ...PART_ENTRIES,
+  path.basename(OUT_REL),
+  path.basename(SHARE_ENTRY),
+  path.basename(SHARE_OUT_REL),
+  'logviewer.js',
+  'pdfjs-boot.js',
+]);
 
-/** Whether a file name under public/js is a module of the UI (core, generic, components, views). */
-const isAppModule = (/** @type {string} */ f) => f.endsWith('.js') && !NO_APP_MODULE.has(f);
+/** Whether a path under public/js is a module of the UI (core, generic, components, views). */
+const isAppModule = (/** @type {string} */ f) =>
+  f.endsWith('.js') && !NO_APP_MODULE.has(f) && TIERS.includes(f.split('/')[0] ?? '');
 
-/** The UI modules under public/js, sorted. */
+/** The UI modules under public/js, sorted, as paths relative to it. */
 function appModule() {
-  return fs.readdirSync(path.join(PUBLIC, 'js')).filter(isAppModule).sort();
+  return TIERS.flatMap(tierModules);
+}
+
+/** Every .js under public/js except the build products, as paths relative to it. */
+function allScripts() {
+  return fs
+    .readdirSync(path.join(PUBLIC, 'js'), { recursive: true, encoding: 'utf8' })
+    .map(f => f.split(path.sep).join('/'))
+    .filter(f => f.endsWith('.js') && !f.startsWith(`${path.basename(CHUNKS_REL)}/`) && !f.startsWith('.build-'));
 }
 
 /**
@@ -160,27 +103,108 @@ function appModule() {
  * A newly created .js that nobody imports would otherwise silently be missing.
  */
 function checkComplete() {
-  const missing = [...CORE, ...GENERIC, ...COMPONENTS].filter(f => !fs.existsSync(path.join(PUBLIC, 'js', f)));
-  if (missing.length) {
-    console.error(`[build-frontend] CORE/GENERIC/COMPONENTS name missing files: ${missing.join(', ')}`);
+  const stray = allScripts().filter(f => f.includes('/') && !isAppModule(f));
+  if (stray.length) {
+    console.error(`[build-frontend] Not in a layer directory (${TIERS.join(', ')}): ${stray.join(', ')}`);
+    process.exit(1);
+  }
+  const used = new Set();
+  assemblePage(used);
+  const parts = partTemplates();
+  const missingPart = parts.filter(f => !fs.existsSync(path.join(VIEWS, f)));
+  if (missingPart.length) {
+    console.error(`[build-frontend] Parts import missing templates: ${missingPart.join(', ')}`);
+    process.exit(1);
+  }
+  const twice = parts.filter(f => used.has(f));
+  if (twice.length) {
+    console.error(`[build-frontend] Templates both in the page and in a part: ${twice.join(', ')}`);
+    process.exit(1);
+  }
+  const unused = viewTemplates().filter(f => !used.has(f) && !parts.includes(f));
+  if (unused.length) {
+    console.error(`[build-frontend] Templates under views/ that nothing includes: ${unused.join(', ')}`);
     process.exit(1);
   }
   // Transitively from main.js: a part's modules hang off its entry, which main.js loads with import().
   const imported = new Set();
-  const pending = [path.basename(ENTRY)];
+  const pending = [path.basename(ENTRY), path.basename(SHARE_ENTRY)];
   while (pending.length) {
     const f = /** @type {string} */ (pending.pop());
     if (imported.has(f) || !fs.existsSync(path.join(PUBLIC, 'js', f))) continue;
     imported.add(f);
     const s = fs.readFileSync(path.join(PUBLIC, 'js', f), 'utf8');
-    for (const m of s.matchAll(/from\s+'\.\/([^']+)'|import\s*\(?\s*'\.\/([^']+)'/g)) pending.push(m[1] || m[2] || '');
+    for (const m of s.matchAll(/from\s+'(\.{1,2}\/[^']+)'|import\s*\(?\s*'(\.{1,2}\/[^']+)'/g))
+      pending.push(path.posix.join(path.posix.dirname(f), m[1] || m[2] || ''));
   }
-  const actual = fs.readdirSync(path.join(PUBLIC, 'js')).filter(f => f.endsWith('.js'));
-  const orphans = actual.filter(f => !STANDALONE.has(f) && !imported.has(f) && f !== 'registry.js');
+  const orphans = allScripts().filter(f => !STANDALONE.has(f) && !imported.has(f) && f !== 'core/registry.js');
   if (orphans.length) {
     console.error(`[build-frontend] Nicht im Modulgraphen: ${orphans.join(', ')}`);
     console.error('[build-frontend] Import it in js/main.js or list it in STANDALONE.');
     process.exit(1);
+  }
+}
+
+/** Every template under views/, relative to it. */
+function viewTemplates() {
+  return fs
+    .readdirSync(VIEWS, { recursive: true, encoding: 'utf8' })
+    .map(f => f.split(path.sep).join('/'))
+    .filter(f => f.endsWith('.html'))
+    .sort();
+}
+
+/**
+ * Templates a part imports instead of the page (generic/templates.js), relative to views/: they
+ * travel in the part's chunk, not in index.html.
+ */
+function partTemplates() {
+  const found = new Set();
+  for (const f of allScripts()) {
+    const s = fs.readFileSync(path.join(PUBLIC, 'js', f), 'utf8');
+    for (const m of s.matchAll(/from\s+'(\.{1,2}\/[^']+\.html)'/g))
+      found.add(
+        path
+          .relative(VIEWS, path.resolve(PUBLIC, 'js', path.dirname(f), m[1] ?? ''))
+          .split(path.sep)
+          .join('/'),
+      );
+  }
+  return [...found].sort();
+}
+
+/** The page and every part template: all markup the build checks. */
+function allMarkup() {
+  return [assemblePage(), ...partTemplates().map(f => fs.readFileSync(path.join(VIEWS, f), 'utf8'))];
+}
+
+/**
+ * The page: views/index.html with every `<!-- include x.html -->` line replaced by that fragment
+ * (relative to views/). Fragments keep their own indentation, so the page reads like one file.
+ * @param {Set<string>} [used] collects the templates taken in
+ */
+function assemblePage(used = new Set()) {
+  /** @param {string} rel @param {string[]} chain @returns {string} */
+  const take = (rel, chain) => {
+    if (chain.includes(rel)) throw new Error(`[build-frontend] include cycle: ${[...chain, rel].join(' → ')}`);
+    const abs = path.join(VIEWS, rel);
+    if (!fs.existsSync(abs)) throw new Error(`[build-frontend] ${chain.at(-1) ?? 'views'} includes missing ${rel}`);
+    used.add(rel);
+    return fs
+      .readFileSync(abs, 'utf8')
+      .replace(/^[ \t]*<!-- include (\S+\.html) -->\n/gm, (_, inc) => take(inc, [...chain, rel]));
+  };
+  return take('index.html', []);
+}
+
+/** Writes public/index.html via a temporary file, so the server never reads half of it. */
+function buildPage() {
+  const temp = `${PAGE_OUT}.${process.pid}.tmp`;
+  try {
+    fs.writeFileSync(temp, assemblePage());
+    fs.renameSync(temp, PAGE_OUT);
+  } finally {
+    fs.rmSync(temp, { force: true });
   }
 }
 
@@ -212,11 +236,14 @@ function checkActions() {
   const own = new Set(['loadLogs', 'renderLogs', 'toggleAuto', 'toggleLevel']);
   const named = new Set();
   const registered = new Set();
-  for (const f of ['index.html', ...appModule().map(m => `js/${m}`)]) {
-    const s = fs
-      .readFileSync(path.join(PUBLIC, f), 'utf8')
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/(^|[^:])\/\/[^\n]*/g, '$1');
+  const texts = [
+    ...allMarkup(),
+    ...['share.html', ...appModule().map(m => `js/${m}`), SHARE_ENTRY].map(f =>
+      fs.readFileSync(path.join(PUBLIC, f), 'utf8'),
+    ),
+  ];
+  for (const text of texts) {
+    const s = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1');
     for (const m of s.matchAll(/data-(?:click|change|input|blur|keydown)="([A-Za-z_$][\w$]*)"/g)) named.add(m[1]);
     for (const m of s.matchAll(/registerActions\(\{/g))
       for (const k of objectKeys(s, (m.index ?? 0) + m[0].length - 1)) registered.add(k);
@@ -229,12 +256,15 @@ function checkActions() {
 }
 
 /**
- * The CSP drops style attributes, and js/styles.js no longer turns data-style into one: such an
+ * The CSP drops style attributes, and js/core/styles.js no longer turns data-style into one: such an
  * attribute would silently do nothing. Visibility goes through `hidden`, layout through classes.
  */
 function checkNoInlineStyle() {
-  const files = ['index.html', ...appModule().map(m => `js/${m}`)];
-  const found = files.filter(f => /\bdata-style=/.test(fs.readFileSync(path.join(PUBLIC, f), 'utf8')));
+  const files = appModule().map(m => `js/${m}`);
+  const found = [
+    ...(allMarkup().some(m => /\bdata-style=/.test(m)) ? ['views/'] : []),
+    ...files.filter(f => /\bdata-style=/.test(fs.readFileSync(path.join(PUBLIC, f), 'utf8'))),
+  ];
   if (found.length) {
     console.error(`[build-frontend] data-style has no effect (use hidden or a class): ${found.join(', ')}`);
     process.exit(1);
@@ -242,13 +272,25 @@ function checkNoInlineStyle() {
 }
 
 /** @param {string[]} args */
-function esbuild(args) {
+function esbuild(args, entry = ENTRY) {
   // Local esbuild instead of npx — see the reasoning in scripts/build-ts.js.
   const local = path.join(ROOT, 'node_modules', '.bin', process.platform === 'win32' ? 'esbuild.cmd' : 'esbuild');
   const [cmd, prefix] = fs.existsSync(local) ? [local, []] : ['npx', ['--yes', `esbuild@${ESBUILD_VERSION}`]];
-  execFileSync(cmd, [...prefix, path.join(PUBLIC, ENTRY), '--bundle', '--charset=utf8', ...args], {
-    stdio: ['ignore', 'ignore', 'inherit'],
-  });
+  execFileSync(
+    cmd,
+    [
+      ...prefix,
+      path.join(PUBLIC, entry),
+      '--bundle',
+      '--charset=utf8',
+      '--loader:.html=text',
+      '--log-level=warning',
+      ...args,
+    ],
+    {
+      stdio: ['ignore', 'ignore', 'inherit'],
+    },
+  );
 }
 
 /**
@@ -288,6 +330,8 @@ function buildDelivery(jsDir = path.join(PUBLIC, 'js')) {
     for (const f of fresh) fs.renameSync(path.join(temp, path.basename(CHUNKS_REL), f), path.join(chunksDir, f));
     fs.renameSync(path.join(temp, path.basename(OUT_REL)), path.join(jsDir, path.basename(OUT_REL)));
     for (const f of fs.readdirSync(chunksDir)) if (!fresh.includes(f)) fs.rmSync(path.join(chunksDir, f));
+    esbuild(['--format=esm', '--minify', `--outfile=${path.join(temp, path.basename(SHARE_OUT_REL))}`], SHARE_ENTRY);
+    fs.renameSync(path.join(temp, path.basename(SHARE_OUT_REL)), path.join(jsDir, path.basename(SHARE_OUT_REL)));
   } finally {
     fs.rmSync(temp, { recursive: true, force: true });
   }
@@ -314,16 +358,16 @@ function startupFiles(jsDir = path.join(PUBLIC, 'js')) {
   return { startup: [...startup], onDemand: all.filter(f => !startup.has(f)) };
 }
 
-/** Most recent change to everything the bundle is built from (also index.html, which the checks read). */
+/** Most recent change to everything the bundle and the page are built from. */
 function newestSource() {
   const files = [
-    ...fs
-      .readdirSync(path.join(PUBLIC, 'js'))
-      .filter(f => f.endsWith('.js') && f !== path.basename(OUT_REL))
+    ...allScripts()
+      .filter(f => f !== path.basename(OUT_REL) && f !== path.basename(SHARE_OUT_REL))
       .map(f => path.join(PUBLIC, 'js', f)),
     ...fs.readdirSync(path.join(PUBLIC, 'locales')).map(f => path.join(PUBLIC, 'locales', f)),
     path.join(PUBLIC, 'i18n.js'),
-    path.join(PUBLIC, 'index.html'),
+    ...viewTemplates().map(f => path.join(VIEWS, f)),
+    path.join(PUBLIC, 'share.html'),
     __filename,
   ];
   return Math.max(...files.map(f => fs.statSync(f).mtimeMs));
@@ -335,6 +379,7 @@ function newestSource() {
  * @param {string} [outAbs]
  */
 function placeBundleSafe(outAbs = TEST_BUNDLE) {
+  placePageSafe();
   if (fs.existsSync(outAbs) && fs.statSync(outAbs).mtimeMs >= newestSource()) return false;
   fs.mkdirSync(path.dirname(outAbs), { recursive: true });
   const temp = `${outAbs}.${process.pid}.tmp`;
@@ -347,10 +392,18 @@ function placeBundleSafe(outAbs = TEST_BUNDLE) {
   return true;
 }
 
+/** public/index.html, rebuilt when a template is newer: tests and the server read the file. */
+function placePageSafe() {
+  if (fs.existsSync(PAGE_OUT) && fs.statSync(PAGE_OUT).mtimeMs >= newestSource()) return;
+  buildPage();
+}
+
 /** The delivered bundle, rebuilt only when a source is newer; true if a build happened. */
 function placeDeliverySafe() {
+  placePageSafe();
   const entry = path.join(PUBLIC, OUT_REL);
-  if (fs.existsSync(entry) && fs.statSync(entry).mtimeMs >= newestSource()) return false;
+  const fresh = (/** @type {string} */ f) => fs.existsSync(f) && fs.statSync(f).mtimeMs >= newestSource();
+  if (fresh(entry) && fresh(path.join(PUBLIC, SHARE_OUT_REL))) return false;
   buildDelivery();
   return true;
 }
@@ -364,12 +417,13 @@ function main() {
     return;
   }
 
-  // --outfile=…: only bundle, to a different place (test/bundle-built.test.js).
+  // --outfile=…: only bundle, to a different place (test/ops/bundle-built.test.js).
   const target = process.argv.find(a => a.startsWith('--outfile='))?.slice('--outfile='.length);
   if (target) {
     buildBundle(path.resolve(target));
     return;
   }
+  buildPage();
   buildDelivery();
   const jsDir = path.join(PUBLIC, 'js');
   const kb = (/** @type {string[]} */ files) =>
@@ -393,14 +447,14 @@ module.exports = {
   CHUNKS_REL,
   TEST_BUNDLE,
   STANDALONE,
-  CORE,
-  GENERIC,
-  COMPONENTS,
+  TIERS,
   isAppModule,
   appModule,
   buildBundle,
   buildDelivery,
   startupFiles,
+  assemblePage,
+  buildPage,
   placeBundleSafe,
   placeDeliverySafe,
   newestSource,

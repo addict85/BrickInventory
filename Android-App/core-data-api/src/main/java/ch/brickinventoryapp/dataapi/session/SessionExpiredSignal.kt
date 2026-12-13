@@ -10,7 +10,11 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 public interface SessionExpiredSignal {
     public val expired: StateFlow<Boolean>
-    public fun notifyExpired()
+
+    /** Why the last 401 signed out; read together with [expired]. */
+    public val reason: ExpiryReason
+
+    public fun notifyExpired(reason: ExpiryReason = ExpiryReason.TOKEN)
 
     /** The consumer has reacted; a further 401 reports again. */
     public fun acknowledge()
@@ -21,10 +25,25 @@ public interface SessionExpiredSignal {
     }
 }
 
+/** The person needs to know whether signing in again is all, or whether the server wants this device bound. */
+public enum class ExpiryReason {
+    TOKEN,
+
+    /** The server wants a request proof this device cannot give (`request_proof_required` / `_invalid`). */
+    DEVICE_UNBOUND,
+}
+
 internal class ExpiredState : SessionExpiredSignal {
     private val _expired = MutableStateFlow(false)
     override val expired: StateFlow<Boolean> = _expired.asStateFlow()
 
-    override fun notifyExpired() { _expired.value = true }
+    @Volatile override var reason: ExpiryReason = ExpiryReason.TOKEN
+        private set
+
+    override fun notifyExpired(reason: ExpiryReason) {
+        this.reason = reason
+        _expired.value = true
+    }
+
     override fun acknowledge() { _expired.value = false }
 }

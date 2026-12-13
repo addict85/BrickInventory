@@ -2,7 +2,7 @@ import { viewOf, guardFor } from '../../src/account/http/inbox';
 import { accountGate } from '../../src/account/http/requestLimits';
 import { normalizeLocation } from '../../src/inventory';
 import { csvReceive } from '../../src/http/fileUpload';
-import type { CsvImportReport } from '../../src/infra/csvExport';
+import type { CsvImportReport } from '../../src/contract/csvFormat';
 import { pageFrom } from '../../src/infra/page';
 import { Degradations } from '../../src/infra/result';
 import { contractRouter, ifMatchOf } from '../../src/http/contractRouter';

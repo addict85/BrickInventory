@@ -53,7 +53,7 @@ export async function takeLocationOn(tx: DbInterface, ids: number[], location: s
   );
 }
 
-export function locationsTheAccounts(db: DbInterface, userIds: number[]) {
+export function accountLocations(db: DbInterface, userIds: number[]) {
   return db.all<{ id: number; user_id: number; name: string }>(
     `SELECT id, user_id, name FROM storage_locations
       WHERE user_id = ANY($1) ORDER BY lower(name)`,

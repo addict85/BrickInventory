@@ -205,7 +205,7 @@ function buildAndRequire() {
   _dataFactory = ownDb;
   return rel => {
     const m = withContext(rel, require(path.join(ROOT, 'dist', rel)));
-    return rel.startsWith('routes/') ? withAccountTheRequest(m) : m;
+    return rel.startsWith('routes/') ? withRequestAccount(m) : m;
   };
 }
 
@@ -279,7 +279,7 @@ function ownerAccess(dbModule, testDb, firstStart) {
 
 /** Like startup/app.ts (rememberRequest before all routes): a router from routes/ that a test
  * mounts itself runs in the account of its request, otherwise it would see nothing under row security. */
-function withAccountTheRequest(m) {
+function withRequestAccount(m) {
   const isRouter = x => typeof x === 'function' && Array.isArray(x.stack) && typeof x.handle === 'function';
   if (!isRouter(m)) return m;
   const { asRequest } = require(path.join(ROOT, 'dist', 'src/infra/accountContext.js'));
@@ -302,7 +302,7 @@ function routerFrom(_req, rel) {
   const m = _req(rel);
   const build = Object.entries(m).find(([n, f]) => /^build\w*Router$/.test(n) && typeof f === 'function');
   // Like startup/app.ts: the built router runs in the account of its request.
-  return build ? withAccountTheRequest(build[1](testServices())) : m;
+  return build ? withRequestAccount(build[1](testServices())) : m;
 }
 
 /** The access from createDb() that the wired services of this test file also
@@ -417,7 +417,7 @@ function mounting(name) {
 function mountRouters(/** @type {import('express').Express} */ app) {
   buildDist();
   for (const r of Object.values(require(path.join(ROOT, 'dist', 'startup', 'app.js')).ROUTERS))
-    app.use(r.mount, withAccountTheRequest(r.build(testServices())));
+    app.use(r.mount, withRequestAccount(r.build(testServices())));
 }
 
 /** A configuration that reads config() on every access: a test that changes a value with

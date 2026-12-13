@@ -1,0 +1,28 @@
+<!-- Set Detail Modal -->
+<div class="ovl" id="add-part-modal" role="dialog" aria-modal="true" aria-labelledby="add-part-tit">
+  <div class="modal max-720">
+    <div class="mhd"><h2 class="mtit" id="add-part-tit" data-i18n="parts.add_title">Teil hinzufügen</h2><button class="btn bs btn-sm" data-click="closeCapture" data-arg="part" data-dialog-close aria-label="Schliessen" data-i18n="common.close" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    <form id="add-part-inline" data-submit="btn-add-part" novalidate>
+        <p class="text-small text-mut required-note" data-i18n="form.required_note">* Pflichtfeld</p>
+          <div class="grid-160">
+            <div class="fg"><label for="ap-num-inline" data-i18n="parts.num_label">Teilenummer *</label><input type="text" id="ap-num-inline" autocapitalize="off" autocorrect="off" spellcheck="false" data-first-focus placeholder="z. B. 3001" data-i18n="parts.num_ph" data-i18n-attr="placeholder" aria-required="true" /></div>
+            <div class="fg"><label for="ap-color-select" data-i18n="parts.color_label">Farbe</label>
+              <div class="row gap-6 items-center">
+                <div id="ap-color-dot"></div>
+                <select id="ap-color-select" data-change="updateColorDot">
+                  <option value="" data-i18n="parts.add.no_color">Keine Farbe</option>
+                </select>
+              </div>
+            </div>
+            <div class="fg"><label for="ap-qty-inline" data-i18n="parts.add.qty">Anzahl</label><input class="height-38" inputmode="numeric" type="number" id="ap-qty-inline" value="1" min="1" /></div>
+            <div class="fg"><label for="ap-price-inline" data-i18n="parts.add.price">Kaufpreis je Stück (optional)</label><input class="height-38" inputmode="decimal" type="text" autocomplete="off" id="ap-price-inline" aria-describedby="ap-price-hint" placeholder="Leer = Marktpreis" data-i18n="parts.add.price_placeholder" data-i18n-attr="placeholder" />
+              <div class="text-small space-top-3" id="ap-price-hint" data-i18n="gallery.add.price_hint">Leer lassen: Der heutige Marktpreis gilt als Kaufpreis, falls einer bekannt ist; sonst bleibt der Kaufpreis unbekannt.</div></div>
+            <div class="fg"><label for="ap-condition" data-i18n="common.condition">Zustand</label><select class="selection-compact height-38" id="ap-condition"><option value="N" data-i18n="common.condition_new">Neuware</option><option value="U" data-i18n="common.condition_used">Gebraucht</option></select></div>
+            <div class="fg"><label for="ap-date" data-i18n="capture.bought_am">Gekauft am</label><input class="height-38" type="date" id="ap-date" data-today data-date-echo /></div>
+            <div class="fg max-150" id="ap-owner-box" hidden><label for="ap-owner" data-i18n="household.for_account">Konto</label><select class="selection-compact height-38" id="ap-owner"></select></div><div class="fg max-220" id="ap-storage-box"><span class="field-title" id="ap-storage-label" data-i18n="detail.storage">Lagerort</span><span class="row gap-6 items-center" id="ap-storage-slot"></span></div>
+            <div class="fg bottom-aligned"><button type="button" class="btn bs full-wide height-38" data-click="closeCapture" data-arg="part" data-i18n="common.cancel">Abbrechen</button></div><div class="fg bottom-aligned"><button type="button" class="btn bp full-wide height-38" id="btn-add-part" data-writing data-i18n="gallery.add.submit">Hinzufügen</button></div>
+          </div>
+          <div class="text-2 space-top-05 status-row" id="ap-inline-result" role="status"></div>
+        </form>
+  </div>
+</div>

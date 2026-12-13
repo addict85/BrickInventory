@@ -3,7 +3,32 @@
 Wo was hingehört. Die Regeln selbst prüfen Werkzeuge: Importe und Schichten
 `.dependency-cruiser.cjs` mit der Rangfolge aus `scripts/layers.js` (`npm run deps`),
 Verbote im Code Biome (`biome.json`, `biome/*.grit`), Typen `tsc` (streng), Freigabe-
-und Workflow-Eigenschaften `.github/scripts/release-guard.js`.
+und Workflow-Eigenschaften `.github/scripts/release-guard.js`. `npm run lint` prüft
+dazu, dass die Gegenproben der Tests (`scripts/check-counter-checks.js`) und die in
+Kommentaren genannten Namen (`scripts/check-comment-symbols.js`) noch existieren.
+
+## Sprachen und Typprüfung
+
+| Teil | Sprache | Geprüft durch | Gebaut durch |
+|---|---|---|---|
+| Server (`server.ts`, `src/`, `routes/`, `jobs/`, `db/`, `clients/`, `startup/`) | TypeScript | `npm run typecheck` (`tsconfig.json`, streng) | `scripts/build-ts.js` (esbuild) nach `dist/` |
+| Oberfläche (`public/js/`, `public/i18n.js`) | JavaScript mit JSDoc-Typen, ES-Module | `npm run typecheck:frontend` (`tsconfig.frontend.json`, `checkJs`, streng; die zwei klassischen Skripte über `tsconfig.frontend-scripts.json`) | `scripts/build-frontend.js` (esbuild) zum Bündel |
+| Tests (`test/`) | JavaScript, CommonJS | `npm run typecheck:tests` (`tsconfig.test.json`, `checkJs`, streng ohne `noImplicitAny` und `strictNullChecks`) | laufen gegen `dist/` (`buildAndRequire`) |
+| Werkzeuge (`scripts/`) | JavaScript, CommonJS | Biome; die von der Oberfläche geladenen über `tsconfig.frontend-scripts.json` | — |
+
+Die Typen des API-Vertrags kommen für alle drei aus einer Quelle: `src/contract`
+(zod) für den Server, das daraus erzeugte `frontend-types/contract.d.ts` für
+Oberfläche und Tests. Eigene Typen der Oberfläche stehen in `frontend-types/ui.d.ts`
+und `api.d.ts`, Ergänzungen fremder Pakete in `types/augmentations.d.ts`.
+
+**Warum die Oberfläche JavaScript bleibt:** Der Browser lädt genau den Code, den
+jsdom und Chrome in den Tests ausführen; esbuild bündelt nur. JSDoc mit `checkJs`
+gibt dieselbe Strenge wie TypeScript (unbenutzte Parameter und fehlende Rückgaben
+sind Fehler), ohne einen zweiten Übersetzungsschritt zwischen Quelle und dem, was
+die Tests prüfen. Eine Umstellung auf TypeScript bringt erst dann
+etwas, wenn Typen vorkommen, die JSDoc nicht ausdrückt; bisher ist das nicht so.
+Die Tests bleiben aus demselben Grund JavaScript: Sie laden die gebauten Module
+wie der Betrieb.
 
 ## Prozesse
 
@@ -11,7 +36,7 @@ und Workflow-Eigenschaften `.github/scripts/release-guard.js`.
 |---|---|
 | `web` | HTTP: Oberfläche (`public/`), API unter `/api/v2`, Bild-Proxy, `/metrics` |
 | `jobs` | Hintergrundarbeit aus der Tabelle `jobs`, Zeitpläne |
-| `both` | beides in einem Prozess (Entwicklung, kleine Installationen); der alte Wert `beides` gilt weiter |
+| `both` | beides in einem Prozess (Entwicklung, kleine Installationen); der alte Wert `beides` gilt weiter; im Betrieb warnt der Start ohne `ROLE_COMBINED_CONFIRMED=1` |
 
 Prozesse sprechen über PostgreSQL miteinander (Tabellen, `LISTEN/NOTIFY` über
 `db/pgNotify.ts`), nicht über Speicher; mehrere Web-Prozesse auf einer Datenbank
@@ -30,16 +55,18 @@ jobs/             Auftrags-Worker und Bearbeitertabelle, keine Fachlogik
 src/<bereich>/    Dienste (Fachlogik), repository (SQL), http/ (HTTP-Seiten des Bereichs)
 db/, clients/     Datenbank und Aussenwelt
 src/http/         HTTP-Hülle: Fehlerantwort, Upload, Drossel, Metriken, Vertragsrouter
-src/contract/     der API-Vertrag (zod) und die Wertformate, die er mit den Bereichen teilt (Setnummer, Gutscheinnummer)
-src/infra/        Technik ohne Fachwissen: Fehler, Konfiguration, Protokoll, Abruf nach draussen, CSV, Uhr
-src/i18n/         unterste Stufe: die Fehlertexte Deutsch/Englisch, nur Daten
+src/contract/     der API-Vertrag (zod) und die Wertformate, die er mit den Bereichen teilt (Setnummer,
+                  Gutscheinnummer, Geldbetrag money.ts, Eingaben input.ts, CSV-Format csvFormat.ts)
+src/infra/        Technik ohne Fachwissen: Fehler, Konfiguration, Protokoll, Abruf nach draussen, Uhr,
+                  einfache Lesehilfen für Anfragewerte (validate.ts: IDs, JSON, Adressen, Schalter)
+src/i18n/         unterste Stufe: Fehler-, Mail- und PDF-Texte Deutsch/Englisch, nur Daten
 ```
 
 - Ein Bereich importiert nur Bereiche tieferer Stufen (`LEVELS` in
   `scripts/layers.js`), andere nur über seine `index.ts`.
 - `src/infra` kennt keinen Bereich (`infra-knows-no-domain`). Ein Format, das
-  Klienten und tiefe Bereiche mit dem Vertrag teilen (Setnummer, Gutscheinwerte),
-  steht in `src/contract`; was nur ein Bereich braucht (Passwortregel,
+  Klienten und tiefe Bereiche mit dem Vertrag teilen (Setnummer, Gutscheinwerte,
+  Geldbeträge, Teilenummern und Farben, das CSV-Format), steht in `src/contract`; was nur ein Bereich braucht (Passwortregel,
   Startpasswort), bei ihm.
 - Jeder Bereich hat eine Fabrik (`createX` in `area.ts`) und einen Kontext
   (`context.ts`): gebundene Repositories, Dienste tieferer Bereiche,
@@ -86,6 +113,13 @@ ist die Warteschlange selbst; ihr `jobs.ts` ist das Verzeichnis aller Nutzlasten
 nicht eine Auftragsart. `src/infra`, `src/http`, `src/contract` und `src/i18n` sind
 keine Bereiche, sondern die Stufen darunter.
 
+Ein grosser Bereich darf Teilbereiche mit eigener `index.ts` bilden, wenn ein Teil eine
+eigene Aufgabe hat, aber Kontext und Repositories mit dem Rest teilt: im Konto
+`account/session/` (Browser-Sitzungen) und `account/deviceAuth/` (App-Zugang, Token,
+QR-Kopplung). Der Rest des Bereichs erreicht sie nur über ihre `index.ts`
+(`account-session-only-via-index`, `account-deviceAuth-only-via-index`);
+Repositories und HTTP-Seite bleiben in `account/repository/` und `account/http/`.
+
 ## Aufrufrahmen
 
 „Wer fragt“ steht an einer Stelle, im Aufrufrahmen (`src/infra/accountContext.ts`,
@@ -125,7 +159,10 @@ mit Kontodaten sieht die Laufzeitrolle nur Zeilen des Kontos, das die Datenbank 
 dieser Transaktion selbst nachgewiesen hat (Migration 0150), und dessen direkten
 Unterkonten; Zugangsdaten (Passkeys, zweiter Faktor, Tokens, Geräteschlüssel) nur
 das Konto selbst. Eingeschleustes SQL wählt kein anderes Konto: Es bräuchte den
-Klartext einer gültigen Sitzung oder eines Tokens. Ohne Zeilenschutz sind `users`, `admin_log`, `rate_limit_attempts`,
+Klartext einer gültigen Sitzung oder eines Tokens. Der Gast einer Freigabe weist
+statt eines Kontos seine Gastsitzung nach (`prove_share`, Migration 0156): Dann
+bleibt `row_security_account()` leer, und nur die Regeln `share_read` (nur
+`SELECT`, je Bereich) öffnen die Zeilen des Besitzers ([`sharing.md`](sharing.md)). Ohne Zeilenschutz sind `users`, `admin_log`, `rate_limit_attempts`,
 `global_settings`, Kataloge und Zwischenspeicher; dort schützen der Filter im
 Repository und die Rechte der Rolle (`postgres/app-role.sh`: kein `password_hash`,
 keine `user_sessions`). Die Systemrolle (`BYPASSRLS`) sieht alles; was im
@@ -136,7 +173,9 @@ Systemrahmen läuft, prüft die Berechtigung selbst. Mehr in [`docs/SICHERHEIT.m
 Die Wahrheit sind die Migrationen in `db/migrations/`. Daraus erzeugt (nie von
 Hand geändert, jeweils von einem Test gegen die Datenbank geprüft):
 `db/base.sql` (Abbild für den Erststart), `db/schema-snapshot.sql` (Lesefassung
-für Reviews), `db/rows.ts` (Zeilentypen für die Repositories).
+für Reviews), `db/rows.ts` (Zeilentypen für die Repositories). Welcher Test welches
+Abbild prüft und die Lücke beim `pg_dump`-Versionsvergleich: `docs/ops/MIGRATIONS.md`,
+„Zwei Schema-Abbilder“.
 
 ## Tabellen und Besitzer
 
@@ -184,6 +223,7 @@ Transaktionen, Zeilentypen, SQL-Helfer ohne Tabelle). dependency-cruiser hält d
 | `src/parts` | `parts_catalog_pending`, `parts_summary`, `parts_summary_state`, `parts_version_user` |
 | `src/wanted` | `wanted` |
 | `src/vouchers` | `voucher_balance_throttle`, `vouchers`, `pdf_tickets` |
+| `src/shares` | `shares`, `share_codes`, `share_sessions`, `share_access_log` |
 
 ## API-Vertrag
 
@@ -211,6 +251,33 @@ Solche Felder markiert `outdated()` als `deprecated`: die Kotlin-Typen tragen da
 `@deprecated`, und `scripts/check-deprecated.js` (in `typecheck:frontend`) lässt die
 Oberfläche sie nicht lesen. Der Server sendet sie bis API-Version 3 weiter.
 
+### Ablaufplan: Papierkorb-Arten `teil` und `figur`
+
+Der Papierkorb speichert die Art eines Eintrags als `set`, `teil` oder `figur`
+(Spalte `trash.type`, CHECK in der Datenbank), und die veröffentlichte App
+(android-v2026.11.30) vergleicht diese Werte (`TrashMappings.kt`). Englisch werden
+sie in drei Schritten; gespeicherte Zeilen bleiben in jedem Schritt gültig.
+
+1. **Server (umgesetzt, API-Version 2):** Der Vertrag kennt beide Schreibweisen
+   (`TrashKind` in `src/contract/inventory.ts`). Der Server antwortet mit `part`
+   und `minifig`, wenn der Client `X-App-Api` ab `ENGLISH_TRASH_KINDS_FROM` (3)
+   sendet, sonst mit den gespeicherten Werten (`kindForClient()` in
+   `src/inventory/trash.ts`, `GET /api/v2/trash` und das Wiederherstellen).
+   Die Oberfläche versteht beide (`ICON` in `public/js/components/trash.js`).
+   Geprüft: `test/collection/trash-kinds-db.test.js`.
+2. **App (umgesetzt, nächste App-Fassung):** Die App liest beide Schreibweisen
+   (`TRASH_KINDS` in `TrashMappings.kt`, geprüft in `TrashLabelTest`) und sendet
+   `X-App-Api: 3` (`APP_API_VERSION` in `ApiVersion.kt`); ab da bekommt sie Englisch.
+   Mit einem Server, der noch API-Version 2 meldet, arbeitet sie weiter: Den Hinweis
+   „Server zu alt“ misst sie an `SERVER_API_MIN` (2), nicht an der eigenen Version
+   (`ApiVersionTest`).
+3. **Offen: wenn `API_MIN_APP` auf 3 steigt** (die Fassung aus Schritt 2 ist
+   veröffentlicht und die älteste, die noch arbeiten darf): `kindForClient()`
+   antwortet immer englisch, auch dem Browser; `teil` und `figur` fallen aus dem
+   Vertrag. Eine Migration schreibt dann `trash.type` um und ersetzt den CHECK;
+   bis dahin übersetzt der Server nur auf der Leitung. Weil Einträge nach 30 Tagen
+   verfallen, betrifft sie nur die Zeilen des letzten Monats.
+
 ## Deutsche Namen, die bleiben
 
 Der Code ist englisch (CLAUDE.md, „Sprache“). Deutsch bleiben nur Werte, die
@@ -220,36 +287,51 @@ bräche dort etwas:
 | Wert | Wo | Warum er bleibt |
 |---|---|---|
 | `X-Token-Rotation: faellig` | `markRotationDue()` | die veröffentlichte App vergleicht den Wert |
-| `/anmeldung-freigeben`, `/email-nicht-ich`, `/uebernahme-abbrechen`, `/konto-sperren` | Mail-Links (`src/mail/mailer.ts`), `public/js/mail-link.js` | Links in schon versandten Mails |
+| `/anmeldung-freigeben`, `/email-nicht-ich`, `/uebernahme-abbrechen`, `/konto-sperren` | Mail-Links (`src/mail/mailer.ts`), `public/js/components/mail-link.js` | Links in schon versandten Mails |
 | Drosselschlüssel (`login-tag\|konto:…`, `login-bekannt`, `login-freigabe`, `login-freigabe-benutzt`, `konto-sperren-benutzt`, `passwort-bestaetigen`, `faktor-bestaetigen`, `faktor-anmeldung-konto`, `zweiter-faktor-code`, `freigabe-mail`, `profil-vergabe`, `sperr-hinweis`, `bestaetigung-erneut`, `email-vorschau`, `haushalt-pruefen`, `anleitung-neu` …) und HMAC-Kontexte (`anmeldename`, `anmeldeadresse`, `anmeldefreigabe`) | `src/account/loginLimiter.ts`, `loginCheck.ts`, `changeProfile.ts` | in `rate_limit_attempts` gespeichert (bis 30 Tage); ein neuer Kontext vergässe bekannte Adressen |
 | `einrichtung_erledigt` | `global_settings` | gespeicherte Einstellung |
 | `attestation_widerruf`, Auftragsarten `zweit`, `neu`, `csv`, `ergaenzen` | Auftragszustand, Auftragsdaten | in `jobs`/`run_state` gespeichert |
 | AAD-Kontext `gutschein-pdf` | `src/vouchers/voucherFiles.ts` | Teil der Verschlüsselung gespeicherter Gutschein-PDFs |
 | `zeit`, `ergebnis` in `run_state.imgqueue_last_run` | `src/images/imageDemandRun.ts`, `src/management/jobMonitor.ts` | in `run_state` gespeichert |
 | Kacheltexte `label`, `sub` (`GET /api/v2/admin/jobs`) und `progress.text`, `progress.step` der Aufträge | `src/management/tiles.ts`, `jobMonitor.ts`, Aufträge mit Fortschritt | die veröffentlichte App (android-v2026.11.30) zeigt sie; im Vertrag veraltet, Clients lesen `sub_parts`/`parts` (Codes), fallen mit API-Version 3 |
-| Kanal `token_widerrufen` | `src/account/tokenCache.ts` | beim Update laufen alte und neue Prozesse nebeneinander |
+| Kanal `token_widerrufen` | `src/account/deviceAuth/tokenCache.ts` | beim Update laufen alte und neue Prozesse nebeneinander |
 | Sitzungsfelder `angemeldetAm`, `sitzungsVersion` | `establishSession()` | im Sitzungsspeicher |
 | Dateinamen der Migrationen | `db/migrations/` | in der Migrationstabelle verbucht |
 | Nachlaufschritte `geheimnisse`, `vorschauen`, `katalog`, `anleitungen`, `set_bilder`, `kaufpreise` (Feld `schritt`), Auftragsschlüssel `images:…:nur` | `src/management/startFollowUpRuns.ts`, `src/minifigs/service.ts` | in `jobs` gespeichert |
 | `vorschauen_eingepasst`, `preis_job_stand` samt seinen Feldern (`lastRun`, `lastDuration` …) | `src/images/fitPreviews.ts`, `src/finances/priceRun.ts` | in `run_state` gespeichert; `GET /api/v2/admin/job-status` nennt die Felder auf der Leitung `snake_case` |
 | Sperrgründe `konto`, `abstand`, `botschutz` der Guthabenabfrage | `src/vouchers/balanceThrottle.ts`, `routes/api/vouchers.ts` | die veröffentlichte App vergleicht `reason` |
 | Signierter Text `BrickInventory-Schritt/1` | `src/devices/deviceChallenge.ts` | die App signiert genau diesen Text |
+| Papierkorb-Arten `teil`, `figur` | `trash.type`, `src/inventory/repository/trash.ts` | gespeichert, und die veröffentlichte App vergleicht sie; Ablaufplan oben |
 | `isWarning` in Importergebnissen | `src/jobQueue/importJob.ts` | in den Ergebnissen abgeschlossener Importe gespeichert |
 | `backup-recipients.txt`, `vars.ANDROID_SIGNIERWEG`, Artefakte `apk-unsigniert`, `signiert-<Tag>` | Betrieb, Release | vom Betreiber angelegt bzw. in `docs/ANDROID-RELEASE.md` beschrieben |
 
 ## Oberfläche
 
-`public/` ist eine Seite (`index.html`) mit einem Bündel: `scripts/build-frontend.js`
+`public/` ist eine Seite (`index.html`) mit einem Bündel (dazu die Gastseite einer Freigabe,
+`share.html`, mit eigenem kleinem Bündel `js/share.bundle.js` aus `js/share-main.js`): `scripts/build-frontend.js`
 (esbuild) baut aus `public/js/main.js` `public/js/app.bundle.js` (ein Erzeugnis, nicht
 in git). Ausserhalb des Bündels laufen nur `theme-boot.js`, die Wörterbücher in
 `public/locales/`, `pdfjs-boot.js` und `logviewer.js`.
 
-| Schicht | Dateien | Regel |
+Auch `public/index.html` ist ein Erzeugnis: `buildPage()` setzt sie aus `views/` zusammen.
+`views/index.html` ist der Rahmen (Kopf, Startgerüst, Leiste, Reihenfolge der Teile); jede
+Zeile `<!-- include <ansicht>/<teil>.html -->` steht für eine Vorlage, ein Tab oder ein Dialog
+je Datei, im Ordner der Ansicht, die ihn zeigt (`views/gallery/set-detail.html`), Geteiltes in
+`views/shell/`. Eine Vorlage, die nichts einbindet, bricht den Build ab.
+
+Die Schicht eines Moduls ist sein Verzeichnis unter `public/js/` (`TIERS` in
+`scripts/build-frontend.js`); direkt in `public/js/` stehen nur die Einstiege (`main.js`,
+`admin-entry.js`, `setup-entry.js`, `share-main.js`) und die klassischen Skripte.
+
+| Schicht | Verzeichnis | Regel |
 |---|---|---|
-| Kern | `CORE` in `scripts/build-frontend.js` (`state.js`, `view-state.js`, `events.js` …), `public/i18n.js` | importiert nur Kern (`ui-core-imports-only-core`), kennt also auch keine Ansicht |
-| Allgemein | `GENERIC` (`api.js`, `dom.js`, `format.js`, `dialogs.js` …) | ohne Fachwissen; kennt keine Komponente (`ui-generic-imports-no-component`) und keine Ansicht; `api.js` ist der einzige Weg zum Server; `actions.js` ist nur der Verteiler, Fach-Handler meldet ihr Modul an |
-| Komponenten | `COMPONENTS` (`set-cards.js`, `finance-rows.js`, `trash.js` …) | geteilte Fach-Bausteine ohne eigenen Tab; kennen keine Ansicht |
-| Ansichten | alle übrigen | Kern, Allgemein und Komponenten, keine andere Ansicht (`ui-view-to-view`) |
+| Kern | `core/` (`state.js`, `view-state.js`, `events.js` …), dazu `public/i18n.js` | importiert nur Kern (`ui-core-imports-only-core`), kennt also auch keine Ansicht |
+| Allgemein | `generic/` (`api.js`, `dom.js`, `format.js`, `dialogs.js` …) | ohne Fachwissen; kennt keine Komponente (`ui-generic-imports-no-component`) und keine Ansicht; `api.js` ist der einzige Weg zum Server; `actions.js` ist nur der Verteiler, Fach-Handler meldet ihr Modul an |
+| Komponenten | `components/` (`set-cards.js`, `finance-rows.js`, `trash.js` …) | geteilte Fach-Bausteine ohne eigenen Tab; kennen keine Ansicht (`ui-core-imports-no-view`) |
+| Ansichten | `views/<ansicht>/` (`gallery/`, `catalog/`, `admin/` …) | Kern, Allgemein, Komponenten und Module des eigenen Ordners, keine andere Ansicht (`ui-view-to-view`) |
+
+Kein Modul einer Schicht importiert einen Einstieg (`ui-no-entry-import`); die Gastseite
+(`share-main.js`) nimmt nur Kern und Allgemein (`ui-share-page-no-app-view`).
 
 - **Zustand:** Geteilter Zustand steht in `state.js` (mit Settern), der eigene
   Zustand eines Moduls in einem `viewState()` (`view-state.js`); lose Modul-`let`
@@ -261,10 +343,28 @@ in git). Ausserhalb des Bündels laufen nur `theme-boot.js`, die Wörterbücher 
 - **Ansichten untereinander:** Ereignisse (`events.js`), Haken der Navigation
   (`view-hooks.js`), Sprungziele (`targets.js`).
 - **Nachladen:** Das Bündel ist ein ES-Modul; Verwaltung (`admin-entry.js`),
-  Einrichtung (`setup-entry.js`) und Barcode-Leser lädt `main.js` per `import()`
-  als eigene Chunks (`js/chunks/`, Name mit Inhaltshash). `on-demand.js` lädt einen
-  Teil, wenn seine Ansicht öffnet oder ein Ziel/eine Aktion ihn braucht. jsdom
-  kennt keine Module und bekommt ein klassisches Einzelskript (`TEST_BUNDLE`).
+  Einrichtung (`setup-entry.js`), Gutscheine (`vouchers-entry.js`) und Barcode-Leser lädt
+  `main.js` per `import()` als eigene Chunks (`js/chunks/`, Name mit Inhaltshash).
+  `on-demand.js` lädt einen Teil, wenn seine Ansicht öffnet oder ein Ziel/eine Aktion ihn
+  braucht; die Einrichtung lädt die Anmeldeseite erst auf den Prüfknopf, nach der Anmeldung
+  nur für Verwalter (Assistent). jsdom kennt keine Module und bekommt ein klassisches
+  Einzelskript (`TEST_BUNDLE`), in dem `import()` erst beim Aufruf auswertet.
+  Auch das Markup solcher Teile (Einstellungs- und Monitor-Tab der Verwaltung,
+  Passwortdialog der Benutzerverwaltung, die zwei Einrichtungsdialoge, der Gutschein-Tab)
+  steht nicht in `index.html`: die Seite behält einen leeren Platzhalter,
+  `views/<teil>/markup.js` importiert die Vorlage als Text und füllt ihn mit
+  `mountTemplate()` (`generic/templates.js`), bevor die Module des Teils laufen. Andere
+  Module greifen nie auf Felder eines solchen Teils zu, sondern rufen sein Ziel nach
+  `viewReady()` (`sourceSettings`, `settingsPath`, `setupStatus` in `targets.js`) oder
+  hören auf `templateMounted`; der Router kennt den Abschnitt der Verwaltung nur als
+  Pfad, den ihm der Teil meldet (`reportSection`). Nur so
+  eingebundenes Markup gilt wie das der Seite als eigenes (`core/static-markup.js`,
+  `ui-static-markup-importers`); `templateHtml()` nimmt nur den Typ `ViewTemplate` eines
+  `.html`-Imports.
+- **Grössenbudget:** `scripts/check-bundle-size.js` (in `npm run lint`) baut in ein
+  temporäres Verzeichnis und vergleicht die gzip-Grössen von Seite, Start-JavaScript,
+  grösstem Chunk, Gastseite, Stylesheets und grösstem Wörterbuch mit
+  `scripts/bundle-budget.json`.
 - **Markup:** Tag `html` (maskiert jeden Wert), nur über `setHtml()`/`insertHtml()`
   in die Seite (`biome/ui-markup.grit`). Sichtbarkeit über das `hidden`-Attribut,
   Aussehen über Klassen (`biome/ui-inline-style.grit`); nur Laufzeitwerte (Breite,

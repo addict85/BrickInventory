@@ -1,0 +1,182 @@
+// The startup box in front of the app: server startup progress and whether the session is still valid. Both
+// show their reason in the same box above the startup scaffold.
+import { tRaw } from '../../i18n.js';
+import { apiRaw } from '../generic/api.js';
+import { G } from '../generic/dom.js';
+import { viewState } from '../core/view-state.js';
+import { textFromParts } from './text-parts.js';
+
+/** The static startup scaffold from index.html gives way once login, app or startup progress show up. */
+export function removeStartupScaffold() {
+  G('start-skeleton')?.remove();
+}
+
+/** Main bar of the startup screen. @param {NonNullable<Awaited<ReturnType<typeof startupStatus>>>} s the startup status */
+function showStartupMain(s) {
+  const pct = s.total > 0 ? Math.round((s.progress / s.total) * 100) : 0;
+  const stepEl = G('startup-step');
+  const barEl = G('startup-bar');
+  const pctEl = G('startup-pct');
+  if (stepEl) stepEl.textContent = textFromParts(s.step_parts) || tRaw('startup.loading');
+  if (barEl) barEl.style.width = pct + '%';
+  if (pctEl) pctEl.textContent = pct + '%';
+}
+
+/** Sub bar: a percentage in the sub-status fills it, any other text stands in place of the number.
+ * @param {{ step_parts?: { code: string, values?: Record<string, string | number> }[], sub?: string | null }} s */
+function showStartupSub(s) {
+  const subVal = s.sub || '';
+  const subWrap = G('startup-sub-wrap');
+  const subLabel = G('startup-sub-label');
+  if (!subWrap) return;
+  subWrap.hidden = !subVal;
+  if (subLabel) subLabel.hidden = !subVal;
+  if (!subVal) return;
+  const subBar = G('startup-sub-bar');
+  const subPctEl = G('startup-sub-pct');
+  const subEl = G('startup-sub');
+  const subPct = subVal.match(/(\d+)%/);
+  if (subBar) subBar.style.width = subPct ? subPct[1] + '%' : '0%';
+  if (subPctEl) subPctEl.textContent = subPct ? subPct[1] + '%' : subVal;
+  if (subEl) subEl.textContent = textFromParts(s.step_parts);
+}
+
+/** One status poll; null while the server has no status yet. */
+async function startupStatus() {
+  const r = await apiRaw('GET', '/v2/startup-status?_=' + Date.now(), {
+    cache: 'no-store',
+    headers: { 'Cache-Control': 'no-cache' },
+  });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+
+/** Only show progress once the server is actually still starting up. @param {HTMLElement | null} ss */
+function showStartupScreen(ss) {
+  if (ss?.hidden) {
+    removeStartupScaffold();
+    ss.hidden = false;
+  }
+}
+
+export async function waitForStartup() {
+  const ss = G('startup-screen');
+  // No hard overall timeout: downloading/importing the Rebrickable CSVs on a fresh install can take many
+  // minutes. Instead only give up once progress has not changed at all for a while (server stuck) — as long
+  // as progress keeps being reported, waiting continues.
+  const STALL_TIMEOUT = 180000; // 3 min without any status change → give up
+  let lastChangeAt = Date.now();
+  let lastSig = '';
+  // If the server does not answer at all, the page says so after six seconds and offers a retry instead of
+  // a grey scaffold forever; the poll keeps running regardless.
+  let errorSince = 0;
+  /** @type {() => void} */
+  let retryNow = () => {};
+  const button = G('start-again');
+  if (button) button.onclick = () => retryNow();
+  while (true) {
+    try {
+      const s = await startupStatus();
+      errorSince = 0;
+      showOffline(false);
+      if (!s) {
+        await new Promise(r => setTimeout(r, 600));
+        continue;
+      }
+      showStartupMain(s);
+      showStartupSub(s);
+      // Detect progress: once step, percent or sub-status change, startup counts as active and the stall
+      // timer resets.
+      const sig = `${JSON.stringify(s.step_parts)}|${s.progress}|${s.total}|${s.sub || ''}`;
+      if (sig !== lastSig) {
+        lastSig = sig;
+        lastChangeAt = Date.now();
+      }
+      if (s.ready) break;
+      showStartupScreen(ss);
+      if (Date.now() - lastChangeAt > STALL_TIMEOUT) {
+        console.warn('[startup] stalled — no progress');
+        break;
+      }
+    } catch (e) {
+      console.warn('[startup] poll error:', e instanceof Error ? e.message : e);
+      errorSince ||= Date.now();
+      if (Date.now() - errorSince >= 6000) showOffline(true);
+    }
+    await new Promise(r => {
+      retryNow = () => r(undefined);
+      setTimeout(r, errorSince ? 2000 : 600);
+    });
+  }
+  showOffline(false);
+  if (ss) ss.hidden = true;
+}
+/**
+ * Box above the startup scaffold. Without texts the default "server unreachable"; startup progress and the
+ * unresolved session share the box, so each caller sets its own texts.
+ * @param {boolean} on @param {{ title?: string, text?: string }} [o]
+ */
+export function showOffline(on, o = {}) {
+  const el = G('start-offline');
+  if (!el) return;
+  if (on) {
+    G('start-offline-title').textContent = o.title || tRaw('startup.offline_title');
+    G('start-offline-text').textContent = o.text || tRaw('startup.offline_text');
+  }
+  if (el.hidden === on) el.hidden = !on;
+}
+
+/** The session check, with Retry-After: api() does not pass the response headers through.
+ * @returns {Promise<{ d: import('../../../frontend-types/api').ApiResponse<'GET', '/v2/auth/me'>, waitSec: number }>} */
+export async function checkSession() {
+  try {
+    const r = await apiRaw('GET', '/v2/auth/me', { cache: 'no-store' });
+    let d = null;
+    try {
+      d = await r.json();
+    } catch (_) {
+      console.warn('[auth/me] response is not JSON (status ' + r.status + ')');
+    }
+    const error = r.ok ? '' : tRaw('api.server_error', { status: r.status });
+    return { d: { error, ...d, status: r.status }, waitSec: Number(r.headers.get('Retry-After')) || 0 };
+  } catch (_) {
+    return { d: { success: false, error: tRaw('api.unreachable'), networkError: true, status: 0 }, waitSec: 0 };
+  }
+}
+
+const startBoxState = viewState(() => ({
+  /** @type {ReturnType<typeof setInterval> | undefined} */
+  sessionTimer: undefined,
+}));
+/**
+ * Startup scaffold with reason and "retry", while it's still open whether the session is valid. Throttled,
+ * the next attempt waits out the server's deadline: an earlier version only counted again against the budget.
+ * @param {{ error?: unknown, status?: number }} d @param {number} waitSec @param {() => unknown} retry
+ */
+export function sessionUnresolved(d, waitSec, retry) {
+  clearInterval(startBoxState.sessionTimer);
+  let remaining = d.status === 429 ? Math.max(5, waitSec || 60) : 15;
+  // Throttled, the server's message names minutes while the box counts seconds: two time statements for
+  // the same wait. Then only the counter shows, under a title that names the reason.
+  const throttled = d.status === 429;
+  // One sentence and the countdown; the status code only as a small detail for whoever reports it.
+  const title = throttled ? 'startup.throttled_title' : d.status ? 'startup.session_open' : 'startup.offline_title';
+  const code = !throttled && d.status ? ` ${tRaw('startup.error_code', { code: d.status })}` : '';
+  const render = () =>
+    showOffline(true, {
+      title: tRaw(title),
+      text: throttled
+        ? tRaw('startup.throttled_text', { sek: remaining })
+        : `${tRaw('startup.session_open_text')} ${tRaw('startup.next_attempt', { sek: remaining })}${code}`,
+    });
+  const retryAgain = () => {
+    clearInterval(startBoxState.sessionTimer);
+    retry();
+  };
+  render();
+  G('start-again').onclick = retryAgain;
+  startBoxState.sessionTimer = setInterval(() => {
+    if (--remaining <= 0) retryAgain();
+    else render();
+  }, 1000);
+}

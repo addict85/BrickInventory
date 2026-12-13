@@ -1,5 +1,5 @@
 /** Individual steps instead of one run: a failing step does not hold up the others. */
-import { tokensCleanup } from './deviceToken';
+import { tokensCleanup } from './deviceAuth';
 import { reportPendingAddresses, reportInvalidAddresses, cleanOpenRegistrationsOn } from './accounts';
 import { cleanLoginCounterOn } from './loginLimiter';
 import { runDueTakeoversFrom } from './adminActions';

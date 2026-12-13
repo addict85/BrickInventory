@@ -6,10 +6,10 @@ import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.state.ui.PageState
 import ch.brickinventoryapp.state.ui.errorMessage
 import ch.brickinventoryapp.state.ui.loadError
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -21,7 +21,7 @@ internal class MonitoringPage(
     val admin: ManagementRepository,
     val account: AccountRepository,
     val messages: MessageChannel,
-    val state: MutableStateFlow<MonitoringUiState>,
+    val state: PageState<MonitoringUiState>,
     val scope: CoroutineScope,
 ) {
     /** A failure names its cause: a switch that silently flips back looks like a bug in the app. */

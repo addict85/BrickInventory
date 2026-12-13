@@ -4,7 +4,7 @@
  * services, services without an account) runs in the system context, i.e.
  * via the system role past row security. HTTP requests leave it
  * (asRequest) and run as in production. The number of these files may only sink
- * (test/roles-separation-db.test.js); a converted file sets the account itself (asRequest).
+ * (test/db/roles-separation-db.test.js); a converted file sets the account itself (asRequest).
  */
 const Module = /** @type {any} */ (require('node:module'));
 const path = require('node:path');

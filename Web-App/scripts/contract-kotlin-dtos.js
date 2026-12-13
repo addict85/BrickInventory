@@ -377,8 +377,11 @@ function responseType(kind, f) {
 
 /** Response shapes with a required field: they have no empty value `Form()`. */
 let STRICT = new Set();
+/** Enumerations → their first constant. An enum has no `Form()` and no neutral value; an optional field of it
+ * reads as null, and a test builder takes the first constant. @type {Map<string, string>} */
+let ENUMS = new Map();
 /** @param {Typ} t @returns {t is Typ & { form: 'class', name: string }} */
-const withoutEmptyValue = t => t.form === 'class' && STRICT.has(t.name);
+const withoutEmptyValue = t => t.form === 'class' && (STRICT.has(t.name) || ENUMS.has(t.name));
 
 /** @param {Form} f @returns {string} */
 function kind(f) {
@@ -419,7 +422,13 @@ function sample(f) {
     const key = `${f.name}.${x.json}`;
     const name = Z.PROPERTIES[key] ?? property(x.json);
     const t = responseType(f.name, x);
-    const value = withoutEmptyValue(t) && !t.nullable ? `test${t.name}()` : (Z.DEFAULTS[key] ?? emptyValue(t));
+    const first = withoutEmptyValue(t) ? ENUMS.get(t.name) : undefined;
+    const value =
+      withoutEmptyValue(t) && !t.nullable
+        ? first
+          ? `${t.name}.${first}`
+          : `test${t.name}()`
+        : (Z.DEFAULTS[key] ?? emptyValue(t));
     return { name, decl: `    ${name}: ${kotlin(t)} = ${value},` };
   });
   const args = params.map(p => `    ${p.name} = ${p.name},`).join('\n');
@@ -435,6 +444,12 @@ function files(doc, mapping = STANDARD) {
   try {
     const shapes = [...unite(collect(doc)).values()].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
     STRICT = new Set(shapes.filter(f => !f.isRequest && f.fields.some(x => x.required)).map(f => f.name));
+    ENUMS = new Map(
+      shapes.flatMap(f => {
+        const first = f.enumValues?.[0];
+        return first === undefined ? [] : [/** @type {[string, string]} */ ([f.name, constant(first)])];
+      }),
+    );
     /** @type {Map<string, Form[]>} */
     const byTag = new Map();
     for (const f of shapes) byTag.set(fileTag(f.tags), [...(byTag.get(fileTag(f.tags)) ?? []), f]);

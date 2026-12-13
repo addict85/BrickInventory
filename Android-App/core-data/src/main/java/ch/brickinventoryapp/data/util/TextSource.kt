@@ -2,6 +2,7 @@ package ch.brickinventoryapp.data.util
 
 import android.content.Context
 import ch.brickinventoryapp.model.util.TextSource
+import ch.brickinventoryapp.resources.LocalizedLanguage
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 

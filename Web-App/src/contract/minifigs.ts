@@ -11,7 +11,7 @@ import {
   type Route,
 } from './base';
 import { z } from 'zod';
-import { input } from '../infra/validate';
+import { input } from './input';
 import {
   CsvImportResult,
   DEGRADED,

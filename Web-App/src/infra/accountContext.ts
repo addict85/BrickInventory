@@ -12,6 +12,9 @@ export interface AccountSource {
    * (prove_account, migration 0150). Never logged, never in a message. */
   sessionID?: string | undefined;
   headers?: { authorization?: string | undefined } | undefined;
+  /** A guest of a read-only share (src/shares): the database proves the session itself
+   * (prove_share, migration 0156) and opens the owner's rows for reading only. */
+  guest?: { owner: number; share: number; secret: string } | undefined;
 }
 
 /** What the guards know about the open transaction (db/transaction.ts fills it): the guard
@@ -71,10 +74,15 @@ export function rowsContext(): { system: boolean; web: boolean; account: number 
 /** How the database learns the account of this frame: a request shows its secret, a job names the
  * account (only the jobs role may, migration 0150). A request without a secret for its account gets
  * `secret: null`, which proves nothing; the database layer then refuses instead of guessing. */
-export type AccountProof = { account: number; secret: string | null } | { account: number; job: true };
+export type AccountProof =
+  | { account: number; secret: string | null }
+  | { account: number; job: true }
+  | { account: number; share: number; secret: string };
 
 export function accountProof(): AccountProof | null {
   const r = now();
+  const guest = r.source?.guest;
+  if (!r.system && r.web && guest) return { account: guest.owner, share: guest.share, secret: guest.secret };
   const account = currentAccount()?.id;
   if (r.system || account === undefined) return null;
   if (!r.web) return { account, job: true };

@@ -80,7 +80,7 @@ internal fun PartsFilterSheet(filter: PartsFilterContext, onClose: () -> Unit) {
 /** The parts' key figures — first row of the grid, it scrolls along. */
 @Composable
 internal fun PartsMetrics(stats: PartsMetricsView) {
-    MetricsSeries {
+    MetricsSeries(collapsible = true) {
         GalleryStatChip(stats.uniqueParts, R.plurals.parts_stat_types)
         GalleryStatChip(stats.uniqueColors, R.plurals.parts_stat_colors)
         GalleryStatChip(

@@ -38,7 +38,7 @@ function nameOrError(v: unknown): string {
 
 /** Who may see whose list is decided by the household; the IDs come along. */
 export async function locationsOf(k: InventoryContext, userIds: number[]): Promise<Storage[]> {
-  const rows = await places.locationsTheAccounts(k.db, userIds);
+  const rows = await places.accountLocations(k.db, userIds);
   type Row = { id: string | number; user_id: string | number; name: string };
   return ((rows as Row[]) || []).map(r => ({
     id: parseInt(String(r.id), 10),

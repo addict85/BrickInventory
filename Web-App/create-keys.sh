@@ -27,9 +27,9 @@ case "$FILE" in
 esac
 
 fail() {
-  echo "[schluessel] FEHLER: $1" >&2
+  echo "[keys] FEHLER: $1" >&2
   shift
-  for line in "$@"; do echo "[schluessel]   $line" >&2; done
+  for line in "$@"; do echo "[keys]   $line" >&2; done
   exit 1
 }
 
@@ -46,7 +46,7 @@ take_over() {
       "Den gültigen als $2 behalten, den anderen entfernen (UPGRADE.md#schluessel-ordner)."
     rm -f "$1"
   fi
-  echo "[schluessel] $1 heisst jetzt $2."
+  echo "[keys] $1 heisst jetzt $2."
 }
 
 if [ "$(basename "$FILE")" = data-key ]; then
@@ -55,10 +55,10 @@ if [ "$(basename "$FILE")" = data-key ]; then
 fi
 
 if [ -s "$FILE" ]; then
-  echo "[schluessel] Datenschlüssel vorhanden."
+  echo "[keys] Datenschlüssel vorhanden."
 elif [ -e "$LEGACY_DATA_KEY" ]; then
   # Two keys would be a start error; the server explains the move.
-  echo "[schluessel] Alter Schlüssel in data/ gefunden — kein neuer angelegt (UPGRADE.md, Datenschlüssel)."
+  echo "[keys] Alter Schlüssel in data/ gefunden — kein neuer angelegt (UPGRADE.md, Datenschlüssel)."
   exit 0
 else
   for other in "$LEGACY_DIR/datenschluessel" "$DIR/datenschluessel" "$DIR/data-key"; do
@@ -80,7 +80,7 @@ else
   umask 077
   head -c 32 /dev/urandom | base64 > "$FILE.new"
   mv "$FILE.new" "$FILE"
-  echo "[schluessel] Neuer Datenschlüssel angelegt: $FILE — getrennt von data/ sichern."
+  echo "[keys] Neuer Datenschlüssel angelegt: $FILE — getrennt von data/ sichern."
 fi
 
 # A Docker secret belongs to the host's file; its owner and mode are set there.

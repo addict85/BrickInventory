@@ -2,7 +2,7 @@
 // is matched as in Express: placeholders as ${string}, the query after
 // "?" does not count. If several routes match, the most specific applies; if none matches
 // (path assembled at runtime), the response is unchecked (any).
-import type { Route, Strom } from '../frontend-types/contract';
+import type { Route, StreamRoute } from '../frontend-types/contract';
 
 type WithoutQuery<P extends string> = P extends `${infer B}?${string}` ? B : P;
 type Exact<M, P, R = Route> = R extends { m: M; p: infer Q } ? (P extends Q ? R : never) : never;
@@ -70,7 +70,7 @@ export type ApiData<M extends string, P extends string> = [Match<M, P>] extends 
   : Match<M, P>['a'] | null;
 
 /** stream(): an event according to the contract; a path outside stays unknown. */
-type StreamMatch<P extends string, S = Strom> = S extends { p: infer Q; e: infer E }
+type StreamMatch<P extends string, S = StreamRoute> = S extends { p: infer Q; e: infer E }
   ? WithoutQuery<P> extends Q
     ? E
     : never

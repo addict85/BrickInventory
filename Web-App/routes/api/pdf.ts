@@ -5,8 +5,8 @@ import { streamFileToResponse } from '../../src/http/httpResponse';
 import { guardFor } from '../../src/account/http/inbox';
 import { accountGate } from '../../src/account/http/requestLimits';
 import { openStream, type Stream } from '../../src/account/http/stream';
-import { pdfKey } from '../../src/instructions';
-import { failDomain, notFound } from '../../src/infra/errorTexts';
+import { pdfKey, pdfTexts } from '../../src/instructions';
+import { failDomain, notFound, responseLanguage } from '../../src/infra/errorTexts';
 import type { Request, Response } from 'express';
 import { inShell, contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
@@ -62,8 +62,7 @@ function deliverAndCleanOn(
   pdfPath: string,
 ) {
   res.setHeader('Content-Type', 'application/pdf');
-  // biome-ignore lint/plugin/german-names: file name the user keeps
-  res.setHeader('Content-Disposition', 'attachment; filename="teileliste.pdf"');
+  res.setHeader('Content-Disposition', `attachment; filename="${pdfTexts(responseLanguage(req)).fileName}"`);
   const cleanUp = () => {
     d.instructions.pdf.remove(jobId, uid).catch((e: unknown) => reportError('pdf:delete-job', e));
   };
@@ -79,7 +78,7 @@ export function buildPdfRouter(d: Pick<Services, 'jobQueue' | 'instructions' | '
     const { sets = [], parts = [] } = req.input;
     if (!parts.length) failDomain('invalid', 'no_parts');
 
-    const r = await d.instructions.pdf.start(uid, sets, parts);
+    const r = await d.instructions.pdf.start(uid, sets, parts, responseLanguage(req));
     if ('running' in r) {
       failDomain('too_many', 'pdf_job_running', { count: r.running });
     }

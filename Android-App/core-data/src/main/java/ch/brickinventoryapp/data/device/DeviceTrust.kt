@@ -39,7 +39,7 @@ internal class DeviceTrust(
         adoptPinNames()
     }
 
-    /** After switching the user CAs and before a pin from the code: new TLS context, open connections gone (di/ServerClient). */
+    /** After switching the user CAs and before a pin from the code: new TLS context, open connections gone (client/ServerClient). */
     override fun onUserCaSwitch(listener: () -> Unit) { userCaListener += listener }
 
     /**

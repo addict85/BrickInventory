@@ -17,6 +17,10 @@ import org.junit.Test
  *      „the same violation is reported once“
  *   g) stateViewModelViolations without the second half → red „a listed ViewModel must exist“
  *   h) core-data-api removed from jvmOnly → red „the shared plain-Kotlin modules refuse Android“
+ *   i) appWiringViolations without the `di/` branch → red „only the app's di and its Hilt root …“;
+ *      `startsWith("di/")` as `contains("di/")` → red there too (nav/di/ must not count)
+ *   j) the name pattern without `\b` and the trailing `\.` → red „implementation names in a source …“
+ *      (dataapi and xch.brickinventoryapp were taken for core-data)
  */
 class ModuleEdgesTest {
 
@@ -129,6 +133,56 @@ class ModuleEdgesTest {
         assertEquals(
             listOf("core-ui-inventory: src/main/java/ch/brickinventoryapp/ui lies outside the package stem ch.brickinventoryapp.uiinventory"),
             ModuleEdges.packageViolations("core-ui-inventory", listOf("main/java/ch/brickinventoryapp/uiinventory", "main/java/ch/brickinventoryapp/ui")),
+        )
+    }
+
+    @Test
+    fun `only the app's di and its Hilt root name implementation modules`() {
+        assertEquals(
+            emptyList<String>(),
+            ModuleEdges.appWiringViolations(
+                mapOf(
+                    "di/AppModule.kt" to listOf("ch.brickinventoryapp.data.device.StartDestination"),
+                    "BrickInventoryApp.kt" to listOf("ch.brickinventoryapp.services.alarm.PriceAlarmWorker"),
+                    "MainActivity.kt" to listOf("ch.brickinventoryapp.network.util.AppLog", "ch.brickinventoryapp.network.util.AppLog.warning"),
+                ),
+            ),
+        )
+        assertEquals(
+            listOf(
+                "app/csv/CsvImportViewModel.kt names ch.brickinventoryapp.data.stream.CsvImportRepository from core-data: " +
+                    "implementation modules only in app/di/ (ModuleEdges.appWiring)",
+                "app/nav/di/Hidden.kt names ch.brickinventoryapp.security.Transcript from core-security: " +
+                    "implementation modules only in app/di/ (ModuleEdges.appWiring)",
+                "app/MainActivity.kt names ch.brickinventoryapp.network.util.AppLogger from core-network: " +
+                    "implementation modules only in app/di/ (ModuleEdges.appWiring)",
+            ),
+            ModuleEdges.appWiringViolations(
+                mapOf(
+                    "csv/CsvImportViewModel.kt" to listOf("ch.brickinventoryapp.data.stream.CsvImportRepository"),
+                    "nav/di/Hidden.kt" to listOf("ch.brickinventoryapp.security.Transcript"),
+                    "MainActivity.kt" to listOf("ch.brickinventoryapp.network.util.AppLogger"),
+                ),
+            ),
+        )
+    }
+
+    @Test
+    fun `implementation names in a source, imports and inline`() {
+        val source = """
+            import ch.brickinventoryapp.dataapi.device.TrustRepository
+            import ch.brickinventoryapp.data.util.cleanOldPartListOn
+            import xch.brickinventoryapp.data.Foreign
+            val lock = ch.brickinventoryapp.security.DeviceLock { false }
+            val worker = ch.brickinventoryapp.services.alarm.PriceAlarmWorker.NAME.
+        """.trimIndent()
+        assertEquals(
+            listOf(
+                "ch.brickinventoryapp.data.util.cleanOldPartListOn",
+                "ch.brickinventoryapp.security.DeviceLock",
+                "ch.brickinventoryapp.services.alarm.PriceAlarmWorker.NAME",
+            ),
+            ModuleEdges.implementationNames(source),
         )
     }
 }

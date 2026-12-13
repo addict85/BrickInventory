@@ -1,0 +1,28 @@
+BrickInventory Manager è l’app per il tuo server BrickInventory. La tua collezione resta da te: l’app parla solo con il server che gestisci tu – nessun account da noi, nessuna pubblicità, nessun tracciamento.
+
+COLLEZIONE
+• Aggiungi set tramite codice a barre o numero del set; se lo scanner non trova nulla, digiti il numero
+• Pezzi e minifigure accanto ai set, con ubicazione e stato (nuovo o usato)
+• Ricerca, filtri per tema, anno e ubicazione, ordinamento
+• Consultabile anche offline; le modifiche attendono e arrivano al server alla prossima connessione
+
+VALORE E PREZZI
+• Valore di mercato dell’intera collezione e di ogni set, con andamento dei prezzi
+• Registra i prezzi d’acquisto e vedi guadagno o perdita
+• Avvisi di prezzo: una notifica quando un set scende sotto o sale sopra il tuo prezzo limite
+• Confronto prezzi e buoni con saldo residuo
+
+LISTA DEI DESIDERI E STRUMENTI
+• Lista dei desideri per i set che ti mancano ancora
+• Lista di montaggio: quali pezzi ti mancano per un set?
+• Importazione CSV ed esportazione PDF
+• Nucleo domestico: guarda insieme le collezioni di più persone
+
+SICUREZZA
+• Accesso con password, passkey e secondo fattore
+• Blocco dell’app facoltativo con il blocco del dispositivo
+• Dati cifrati sul dispositivo; confermi i certificati autofirmati del server con codice QR o impronta
+
+Per tablet con lista e dettaglio affiancati, con modalità scura, caratteri grandi e TalkBack.
+
+Requisito: un server BrickInventory in funzione (web app). Le e-mail e i messaggi del server sono in tedesco o in inglese. LEGO® è un marchio del Gruppo LEGO, che non sponsorizza, autorizza né approva questa app.

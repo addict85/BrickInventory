@@ -5,7 +5,7 @@ import { logAndContinue, reportError } from '../infra/error';
 import path from 'node:path';
 import fs from 'node:fs';
 import { PART_IMAGES_DIR as IMG_DIR } from '../infra/appPaths';
-import { NO_COLOR } from '../infra/validate';
+import { NO_COLOR } from '../contract/input';
 import type { CatalogSyncContext } from './context';
 import { log } from '../infra/log';
 /** The part image on disk, downloaded if missing; null without an image or after a failed download. */

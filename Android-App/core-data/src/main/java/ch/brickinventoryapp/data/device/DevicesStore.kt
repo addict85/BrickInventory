@@ -11,6 +11,7 @@ import ch.brickinventoryapp.dataapi.device.AppearanceStore
 import ch.brickinventoryapp.dataapi.device.ChartPeriodStore
 import ch.brickinventoryapp.dataapi.device.DevicesSettings
 import ch.brickinventoryapp.dataapi.device.PrewarmNetwork
+import ch.brickinventoryapp.dataapi.device.WidgetStatusStore
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.appearance.brightnessApplies
 import ch.brickinventoryapp.model.domain.CurrencyCode
@@ -94,7 +95,7 @@ WidgetStatusStore,
 
         public val CURRENCY: Preferences.Key<String>     = stringPreferencesKey("currency")
 
-        // "system" (follows the OS language), "en" or "de"
+        // "system" (follows the OS language), "en", "de", "fr" or "it"
         public val LANGUAGE: Preferences.Key<String>     = stringPreferencesKey("language")
 
         /**

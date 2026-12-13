@@ -1,7 +1,7 @@
 /** ONE logged-in route for all images under /images/: own uploads must not
  * go out without login, a foreign set image answers like a missing one. */
 import type { Request, Response } from 'express';
-import { userIdTheRequest } from '../../account/http/login';
+import { imageUser } from './imageUser';
 import { safeDataPath } from '../../infra/dataPath';
 import { errorText, responseLanguage } from '../../infra/errorTexts';
 import { pathSegments } from '../../http/httpResponse';
@@ -68,7 +68,7 @@ function originalInsteadOfPreview(res: Response, segments: string[], next: () =>
 }
 
 export async function deliverImage(d: ImageServices, req: Request, res: Response) {
-  const imgUserId = await userIdTheRequest(d.account, req);
+  const imgUserId = await imageUser(d, req, res);
   if (!imgUserId)
     return res
       .status(401)

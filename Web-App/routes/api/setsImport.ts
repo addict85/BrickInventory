@@ -4,7 +4,7 @@ import { publicError } from '../../src/infra/error';
 import { guardFor } from '../../src/account/http/inbox';
 import { accountGate } from '../../src/account/http/requestLimits';
 import { csvReceive } from '../../src/http/fileUpload';
-import { skippedHint } from '../../src/infra/csvExport';
+import { skippedHint } from '../../src/contract/csvFormat';
 import { sendCsv } from '../../src/http/csvResponse';
 import { responseLanguage, failDomain } from '../../src/infra/errorTexts';
 import { openStream, StreamClosed, type Stream } from '../../src/account/http/stream';
@@ -62,7 +62,7 @@ export function buildSetsImportRouter(d: Pick<Services, 'account' | 'sets'>) {
     res.json(await d.sets.csvImportState(signedInUserId(req), req));
   });
 
-  // Open streams per account are counted by kontoSchranke('stream') for all streams together.
+  // Open streams per account are counted by accountGate('stream') for all streams together.
   router.endpoint('GET /api/v2/sets/import/csv/stream', stateGuard, accountGate('stream'), async (req, res) => {
     const uid = signedInUserId(req);
     const stream = openStream(d.account, req, res, { onlyChanges: true, backpressure: `csv-import ${uid}` });

@@ -1,6 +1,6 @@
 'use strict';
 /**
- * postgres/app-role.sh against one database as the base's superuser, as the services db-rolle and
+ * postgres/app-role.sh against one database as the base's superuser, as the services db-roles and
  * db-grants run it. db/base.sql carries no grants, so a schema a test builds anew gets the rights of
  * the web system role and the read role only from here, like production after the migrations.
  */

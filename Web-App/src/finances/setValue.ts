@@ -1,7 +1,7 @@
 /** Per acquisition with the price of its condition, because mixed inventories would otherwise
  * get a wrong average. */
-import { inTenThousandths, toCents, asText, rowValue } from '../infra/money';
-import { conditionOf } from '../infra/validate';
+import { inTenThousandths, toCents, asText, rowValue } from '../contract/money';
+import { conditionOf } from '../contract/input';
 import type { FinancesContext } from './context';
 
 export interface SetValue {

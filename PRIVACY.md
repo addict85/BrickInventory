@@ -2,7 +2,7 @@
 
 *English version below.*
 
-Stand: 8. Dezember 2026
+Stand: 12. Dezember 2026
 
 ## Verantwortlich und Kontakt
 
@@ -28,6 +28,8 @@ Die App enthält **keine Werbung, kein Tracking, keine Analyse- und keine Abstur
 | Gutscheine (Nummer, PIN, Betrag, PDF) | Gutscheinverwaltung | verschlüsselt auf deinem Server; auf dem Gerät nur kurzzeitig zur Anzeige |
 | Anmelde-Token, Server-Adresse, Geräteschlüssel | angemeldet bleiben, Gerät freigeben | verschlüsselt im Android-Keystore des Geräts |
 | Passkeys | Anmeldung ohne Passwort | im Passwort-Manager des Geräts (Android/Google) |
+| Freigaben: E-Mail-Adresse und Name der eingeladenen Person, der in der Einladung genannte eigene Name, gewählte Bereiche, Zugriffe (Zeit, Browser oder App, ohne Adresse) | einer Person ohne Konto Teile der Sammlung zum Ansehen zeigen | auf deinem Server; Link, Code und Gastsitzung nur als SHA-256-Wert |
+| Als Gast einer Freigabe: Gastzugang, Server-Adresse | geteilte Sammlung ansehen | Gastzugang verschlüsselt auf dem Gerät; die gezeigten Daten nur im Speicher, nicht auf dem Gerät gespeichert |
 
 ## Berechtigungen
 
@@ -76,8 +78,8 @@ Daten zur IP-Adresse speichert der Server nur zum Schutz der Anmeldung und nur b
 - **Bekannte Anmeldeorte:** ein Schlüsselwert (HMAC) aus Adresse und Konto, aus dem sich die
   Adresse nicht zurückrechnen lässt; gelöscht 30 Tage nach der letzten Anmeldung von dort.
 - **Bekannte Geräte (Web-Oberfläche):** Bei der Anmeldung im Browser setzt der Server ein
-  Cookie `__Host-device` (ohne HTTPS `device`) mit einer Zufallszahl, nur für diesen Server,
-  400 Tage gültig. Gespeichert wird nur ihr SHA-256-Wert mit Zeit der ersten und letzten
+  Cookie `__Host-device` (ohne HTTPS `device`) mit einer verschlüsselten Zufallszahl, nur für
+  diesen Server, 400 Tage gültig. Gespeichert wird nur ihr SHA-256-Wert mit Zeit der ersten und letzten
   Anmeldung, damit eine Anmeldung von einem neuen Gerät per Mail gemeldet werden kann. Der Wert
   wird 400 Tage nach der letzten Anmeldung mit diesem Gerät gelöscht; übrig bleibt nur der
   Vermerk, dass sich das Konto schon einmal angemeldet hat.
@@ -85,6 +87,13 @@ Daten zur IP-Adresse speichert der Server nur zum Schutz der Anmeldung und nur b
   „Firefox · Linux“ oder der Name des App-Zugangs) und Zeitpunkt; gelöscht nach 90 Tagen.
 - **App-Zugänge und QR-Kopplungen:** nur der Adressbereich (/24 bzw. /48), solange der
   Zugang besteht; eine QR-Kopplung wird eine Stunde nach Ablauf gelöscht.
+- **Freigaben:** Die eingeladene Adresse bekommt die Einladung und beim ersten Öffnen je Gerät einen
+  Code (15 Minuten gültig). Eine Gastsitzung endet mit Widerruf oder Ablauf der Freigabe und nach
+  30 Tagen ohne Nutzung; im Browser liegt sie verschlüsselt in einem Cookie `__Host-bim.share`
+  (ohne HTTPS `bim.share`). Je Freigabe bleiben die letzten 50 Zugriffe (Zeit und Art, keine Adresse). Eine
+  beendete Freigabe wird mit Adresse, Sitzungen und Zugriffen 90 Tage nach ihrem Ende gelöscht,
+  sobald der Besitzer seine Freigaben öffnet. Die Zähler gegen Missbrauch (Code anfordern und
+  bestätigen) enthalten die IP-Adresse wie oben.
 - **Protokoll:** Anmeldeereignisse mit Adresse stehen im Server-Protokoll; die Kopie in der
   Datenbank (Verwaltung → Protokoll) wird nach 48 Stunden gelöscht. Das Zugriffsprotokoll
   des vorgeschalteten Caddy enthält Adresse, Pfad und Status, aber keine Abfrageparameter,
@@ -104,7 +113,7 @@ der oben genannten Adresse.
 
 # Privacy Policy – BrickInventory
 
-Last updated: 8 December 2026
+Last updated: 12 December 2026
 
 ## Controller and contact
 
@@ -130,6 +139,8 @@ The app contains **no ads, no tracking, no analytics and no crash-reporting serv
 | Vouchers (number, PIN, amount, PDF) | voucher management | encrypted on your server; on the device only briefly for display |
 | Sign-in token, server address, device key | staying signed in, device approval | encrypted in the device's Android Keystore |
 | Passkeys | password-less sign-in | in the device's password manager (Android/Google) |
+| Shares: e-mail address and name of the invited person, the own name given in the invitation, chosen areas, accesses (time, browser or app, no address) | showing parts of the collection to a person without an account, view only | on your server; link, code and guest session only as SHA-256 values |
+| As the guest of a share: guest access, server address | viewing a shared collection | guest access encrypted on the device; the data shown only in memory, not stored on the device |
 
 ## Permissions
 
@@ -177,8 +188,8 @@ The server keeps IP-related data only to protect sign-in, and only for a limited
 - **Known sign-in places:** a keyed hash (HMAC) of address and account from which the address
   cannot be recovered; deleted 30 days after the last sign-in from there.
 - **Known devices (web interface):** when you sign in with a browser, the server sets a cookie
-  `__Host-device` (`device` without HTTPS) holding a random number, for this server only and
-  valid for 400 days. Only its SHA-256 value is stored, with the time of the first and last
+  `__Host-device` (`device` without HTTPS) holding an encrypted random number, for this server
+  only and valid for 400 days. Only its SHA-256 value is stored, with the time of the first and last
   sign-in, so that a sign-in from a new device can be reported by mail. The value is deleted 400
   days after the last sign-in with that device; only the note that the account has signed in
   before remains.
@@ -186,6 +197,13 @@ The server keeps IP-related data only to protect sign-in, and only for a limited
   name of the app token) and time; deleted after 90 days.
 - **App tokens and QR pairings:** only the address range (/24 or /48), as long as the token
   exists; a QR pairing is deleted one hour after it expires.
+- **Shares:** the invited address gets the invitation and, the first time it is opened on a device,
+  a code (valid for 15 minutes). A guest session ends when the share is revoked or expires and
+  after 30 days without use; in a browser it is an encrypted cookie `__Host-bim.share` (`bim.share`
+  without HTTPS). Per share the last 50 accesses are kept (time and kind, no address). An ended share is
+  deleted with its address, sessions and accesses 90 days after its end, as soon as the owner opens
+  their shares. The abuse counters (requesting and confirming a code) contain the IP address as
+  above.
 - **Logs:** sign-in events with the address are in the server log; the copy in the database
   (Administration → Log) is deleted after 48 hours. The access log of the Caddy in front
   contains address, path and status, but no query parameters, cookies or tokens; Docker keeps at most 5 × 10 MB of it

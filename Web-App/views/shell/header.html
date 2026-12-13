@@ -1,0 +1,59 @@
+  <header>
+    <div class="logo"><svg width="28" height="28" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" class="logo-image" aria-hidden="true" focusable="false">
+  <rect x="18" y="38" width="84" height="68" rx="3" fill="#e63329"/>
+  <polygon points="18,38 30,20 102,20 102,38" fill="#cc2a21"/>
+  <polygon points="102,20 118,30 118,86 102,106" fill="#b5231c"/>
+  <ellipse cx="43" cy="20" rx="6" ry="3" fill="#cc2a21"/>
+  <rect x="37" y="17" width="12" height="3" fill="#cc2a21"/>
+  <ellipse cx="43" cy="17" rx="6" ry="3" fill="#b5231c"/>
+  <ellipse cx="58" cy="20" rx="6" ry="3" fill="#cc2a21"/>
+  <rect x="52" y="17" width="12" height="3" fill="#cc2a21"/>
+  <ellipse cx="58" cy="17" rx="6" ry="3" fill="#b5231c"/>
+  <ellipse cx="73" cy="20" rx="6" ry="3" fill="#cc2a21"/>
+  <rect x="67" y="17" width="12" height="3" fill="#cc2a21"/>
+  <ellipse cx="73" cy="17" rx="6" ry="3" fill="#b5231c"/>
+  <ellipse cx="88" cy="20" rx="6" ry="3" fill="#cc2a21"/>
+  <rect x="82" y="17" width="12" height="3" fill="#cc2a21"/>
+  <ellipse cx="88" cy="17" rx="6" ry="3" fill="#b5231c"/>
+  <rect x="24" y="54" width="72" height="40" rx="2" fill="#fff"/>
+  <rect x="29" y="58" width="46" height="15" rx="2" fill="#f5a800"/>
+  <text x="52" y="69" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="11" fill="#3b2600">BIM</text>
+  <rect x="29" y="78" width="62" height="5" rx="1" fill="#e5e7eb"/>
+  <rect x="29" y="86" width="42" height="5" rx="1" fill="#e5e7eb"/>
+  <rect x="80" y="78" width="16" height="13" rx="2" fill="#f5a800"/>
+  <text x="88" y="88" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="9" fill="#3b2600">6+</text>
+</svg><p class="brand">Brick<wbr>Inventory <span>Manager</span></p><span class="header-view" id="header-view" hidden></span></div>
+    <div class="hright">
+      <!-- Inline CSV import progress -->
+      <div id="global-import-bar" class="import-bar" hidden>
+        <span class="text-1"><svg class="ico" aria-hidden="true"><use href="#i-set"/></svg></span>
+        <div class="import-bar-bar" data-click="gibToggle">
+          <div id="gib-fill" class="bar-fill"></div>
+        </div>
+        <span id="gib-text" data-click="gibToggle">0%</span>
+        <span id="gib-chevron" data-click="gibToggle">▾</span>
+      </div>
+      <div class="umenu">
+        <!-- ── THE MENU IN THE USER NAME ── -->
+        <div class="umenu-wrap">
+          <button class="ubadge ubadge-button" id="btn-umenu" data-click="userMenu"
+                  aria-haspopup="true" aria-expanded="false"
+                  aria-controls="umenu-pop"><svg class="ico ubadge-ico" aria-hidden="true"><use href="#i-profile"/></svg><span class="ubadge-name" id="ubadge">—</span><span class="ubadge-stripes" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></span><span class="vh" data-i18n="menu.open">Menü</span></button>
+          <div class="umenu-pop" id="umenu-pop" role="menu" aria-labelledby="btn-umenu" hidden>
+            <!-- Only the account: tools and stock live on "Mehr", which is always in the bar; "Mehr" does not repeat this group. -->
+            <div class="umenu-group-title" id="umenu-gr-account" role="presentation" data-i18n="more.group_account">Konto</div>
+            <div class="umenu-group" role="group" aria-labelledby="umenu-gr-account">
+            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="profile" data-click="openView" data-arg="profile"><svg class="ico" aria-hidden="true"><use href="#i-profile"/></svg><span data-i18n="more.profile">Konto &amp; Einstellungen</span></button>
+            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="household" data-click="openView" data-arg="household"><svg class="ico" aria-hidden="true"><use href="#i-household"/></svg><span data-i18n="more.household">Haushalt</span></button>
+            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="shares" data-click="openView" data-arg="shares"><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg><span data-i18n="more.shares">Freigaben</span></button>
+            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="app" data-click="openView" data-arg="app"><svg class="ico" aria-hidden="true"><use href="#i-app"/></svg><span data-i18n="more.app">Android-App</span></button>
+            </div>
+            <a class="umenu-item" id="umenu-source" role="menuitem" tabindex="-1" data-source-link href="https://github.com/addict85/BrickInventory" target="_blank" rel="noopener noreferrer"><svg class="ico" aria-hidden="true"><use href="#i-extern"/></svg><span data-i18n="footer.source">Quellcode (AGPL-3.0)</span></a>
+            <hr class="umenu-divider">
+            <button class="umenu-item umenu-logout" role="menuitem" tabindex="-1" id="btn-logout"><svg class="ico" aria-hidden="true"><use href="#i-logout"/></svg><span data-i18n="settings.logout">Abmelden</span></button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </header>

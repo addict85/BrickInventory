@@ -2,11 +2,12 @@ import { Cache } from '../infra/cache';
 /** First the own data (CSV tables, cache), then the client:
  * the quota is scarce. The client only queries; storing is done by this service. */
 import type { Sources } from '../externalSources';
-import { isSparePart } from '../infra/validate';
+import { isSparePart } from '../contract/input';
 import { withVersion } from '../contract/setNumber';
 import { newestInventory } from './rbInventory';
 
 import { attempts } from '../infra/result';
+import { reportError } from '../infra/error';
 import type { CatalogContext } from './context';
 
 /** A broken entry counts as none. */
@@ -14,7 +15,9 @@ function fromCache<T>(json: string | undefined): T | undefined {
   if (!json) return undefined;
   try {
     return JSON.parse(json) as T;
-  } catch {
+  } catch (e) {
+    // The caller fetches anew and overwrites the entry; the log shows that the cache held garbage.
+    reportError('catalog:cache-entry', e);
     return undefined;
   }
 }

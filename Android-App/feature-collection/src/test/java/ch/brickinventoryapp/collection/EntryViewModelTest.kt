@@ -70,6 +70,8 @@ import org.junit.Test
  *   M  in the error branch of resolveBarcode() again always „nicht gefunden“ →
  *      red “a server error on scan does not mean …”; the code not
  *      checked (always the message) → red “an unsuccessful scan …”
+ *   O  catalogUnavailable() always null → red “a catalog that cannot answer is named …” (503 case);
+ *      CATALOG_NOT_LOADED left out → red at its 404 case
  *   N  storePendingScan() writes nothing (patch entry-scan-not-saved) → red “a scanned
  *      set waiting for confirmation survives a process death”
  *
@@ -389,6 +391,35 @@ class EntryViewModelTest {
             gone()
             until(name) { vm.barcodeState.value.requestManualEntry }
             until("$name: check display gone") { vm.entryState.value.check == null }
+        }
+    }
+
+    /**
+     * 200 with `set: null` is an unknown number; 503/502 say the server could not ask Rebrickable, and
+     * 404 catalog_not_loaded is the same from servers before those codes. Then the app names the reason itself.
+     */
+    @Test
+    fun `a catalog that cannot answer is named, the number is entered by hand`() {
+        paths.responses["/api/v2/sets/exists/10294-1"] = """{"success":true,"exists":false,"set_number":"10294-1"}"""
+        val vm = vm()
+        fun refused(code: String) = """{"success":false,"error":"x","code":"$code"}"""
+        fun said(text: Int) = "t$text|10294-1"
+        val cases = listOf(
+            Triple(200, """{"success":true,"set":null}""", said(R.string.vm_barcode_not_found)),
+            Triple(503, refused("rebrickable_key_missing"), said(R.string.vm_catalog_key_missing)),
+            Triple(503, refused("rebrickable_throttled"), said(R.string.vm_catalog_throttled)),
+            Triple(502, refused("rebrickable_unreachable"), said(R.string.vm_catalog_unreachable)),
+            Triple(404, refused("catalog_not_loaded"), said(R.string.vm_catalog_not_loaded)),
+            Triple(500, """{"success":false,"error":"x"}""", "fehler"),
+        )
+        for ((status, body, said) in cases) {
+            vm.acknowledgeManualEntry()
+            t.messages.acknowledge()
+            paths.codes["/api/v2/catalog/sets/10294-1"] = status
+            paths.responses["/api/v2/catalog/sets/10294-1"] = body
+            vm.useScannedSetNumber("10294")
+            until("$status $body: said") { t.messages.text == said }
+            until("$status: manual entry") { vm.barcodeState.value.requestManualEntry }
         }
     }
 

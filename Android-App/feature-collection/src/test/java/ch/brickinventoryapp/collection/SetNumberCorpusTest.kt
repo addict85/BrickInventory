@@ -30,7 +30,7 @@ import java.io.File
  *
  * The cases live in shared/set-number-corpus.json, along with the reasoning for each case.
  * A new case is entered ONCE and from then on checks both apps.
- * The counter-check on the other side is Web-App/test/set-number-corpus.test.js.
+ * The counter-check on the other side is Web-App/test/catalog/set-number-corpus.test.js.
  *
  * Self-proof via minimum counts: if the reading in went wrong, the
  * loop would be empty and the test green, without having checked anything.

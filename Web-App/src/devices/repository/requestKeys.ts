@@ -2,12 +2,20 @@ import type { DbInterface } from '../../../db/database';
 import type { DevicesReadContract } from '../readContract';
 import type { Family } from './deviceKeys';
 
-export async function requestKeyThe(db: DbInterface, f: Family): Promise<string | null> {
+export async function familyRequestKey(db: DbInterface, f: Family): Promise<string | null> {
   const z = await db.get<{ public_key: string }>(
     'SELECT public_key FROM request_keys WHERE user_id = $1 AND token_family = $2::timestamptz',
     [f.uid, f.since],
   );
   return z?.public_key ?? null;
+}
+
+/** The `since` of every family of the account with a request key, to the millisecond as Family carries it. */
+export async function boundFamilies(db: DbInterface, uid: number): Promise<string[]> {
+  const rows = await db.all<{ since: Date }>('SELECT token_family AS since FROM request_keys WHERE user_id = $1', [
+    uid,
+  ]);
+  return rows.map(r => new Date(r.since).toISOString());
 }
 
 /** Only for a living, young family and never over an existing key: a family stays bound to its first key.

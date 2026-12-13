@@ -116,7 +116,7 @@ private fun InstructionRow(
     // No `?token=` in the address: the session token would otherwise sit in the
     // back stack, as text under the manual and in the access log. The
     // in-app viewer loads via the shared client, which sets the
-    // Authorization header (di/ServerClient.kt).
+    // Authorization header (client/ServerClient.kt).
     val own = instr.localPath?.let { addresses.own(serverUrl, it) }
     val openUrl = own ?: instr.url
 

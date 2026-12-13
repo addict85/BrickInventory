@@ -1,0 +1,35 @@
+<!-- Catalog set detail modal -->
+<div class="ovl" id="cat-modal" role="dialog" aria-modal="true" aria-labelledby="cat-m-tit">
+  <div class="modal max-520">
+    <div class="mhd">
+      <div>
+        <h2 class="mtit" id="cat-m-tit">—</h2>
+        <div class="text-small space-top-2" id="cat-m-sub"></div>
+      </div>
+      <button class="btn bs btn-sm" data-click="closeCatModal" data-dialog-close aria-label="Schliessen" data-i18n="common.close" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <button type="button" class="zoom-button" aria-label="Bild vergrössern" data-i18n="common.zoom_image" data-i18n-attr="aria-label" data-zoom-click="openImageLightboxFromEl" aria-hidden="true" disabled><img id="cat-m-img" alt="" class="mimg zoombar" referrerpolicy="no-referrer" data-orig="/assets/set-placeholder.svg" /></button>
+    <div id="cat-m-det"></div>
+    <div class="mfooter spread flex-wrap gap-8">
+      <div class="row gap-8 items-end flex-wrap">
+        <div class="fg max-150" id="cat-m-owner-box" hidden><label for="cat-m-owner" data-i18n="household.for_account">Konto</label><select class="selection-compact" id="cat-m-owner"></select></div><div class="fg max-220" id="cat-m-storage-box"><span class="field-title" id="cat-m-storage-label" data-i18n="detail.storage">Lagerort</span><span class="row gap-6 items-center" id="cat-m-storage-slot"></span></div>
+        <div class="fg max-74"><label for="cat-m-qty" data-i18n="gallery.add.qty">Anzahl</label><input inputmode="numeric" type="number" id="cat-m-qty" value="1" min="1" /></div>
+        <div class="fg max-110"><label for="cat-m-price" data-i18n="gallery.add.price">Kaufpreis (optional)</label><input inputmode="decimal" type="text" autocomplete="off" id="cat-m-price" placeholder="—" /></div>
+        <div class="fg max-110"><label for="cat-m-cond" data-i18n="common.condition">Zustand</label><select class="selection-compact" id="cat-m-cond"><option value="N" data-i18n="common.condition_new">Neuware</option><option value="U" data-i18n="common.condition_used">Gebraucht</option></select></div>
+      </div>
+      <!-- Price alert when adding to the wanted list, including condition … -->
+      <div class="row gap-8 items-end flex-wrap">
+        <div class="fg max-120"><label for="cat-m-alert-dir" data-i18n="detail.alert">Preisalarm</label><select class="selection-compact" id="cat-m-alert-dir"><option value="below" data-i18n="detail.alert_below">fällt unter</option><option value="above" data-i18n="detail.alert_above">steigt über</option></select></div>
+        <div class="fg max-110"><label for="cat-m-alert-val" data-i18n="wanted.threshold">Grenzpreis (optional)</label><input inputmode="decimal" type="text" autocomplete="off" id="cat-m-alert-val" placeholder="—" /></div>
+      </div>
+      <!-- BrickLink one row higher, the two … -->
+      <div class="catalog-detail-buttons">
+        <a class="btn bs button-filled" id="cat-m-bricklink" href="#" target="_blank" rel="noopener" data-i18n="catalog.buy_bricklink" data-ico="basket">Auf BrickLink kaufen</a>
+      </div>
+      <div class="catalog-detail-row">
+        <button class="btn bs button-filled" id="cat-m-wish" data-click="catalogToWanted" data-i18n="wanted.add.submit" data-ico="plus">Auf die Merkliste</button>
+        <button class="btn bp button-filled" id="cat-m-add" data-writing data-i18n="catalog.add_to_gallery" data-ico="plus">Zur Sammlung hinzufügen</button>
+      </div>
+    </div>
+  </div>
+</div>

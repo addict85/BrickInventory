@@ -4,7 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import ch.brickinventoryapp.data.device.DevicesStore
-import ch.brickinventoryapp.security.DeviceLock
+import ch.brickinventoryapp.model.util.DeviceLock
 import ch.brickinventoryapp.security.VaultFinding
 import ch.brickinventoryapp.security.readPatient
 import kotlinx.coroutines.ExperimentalCoroutinesApi

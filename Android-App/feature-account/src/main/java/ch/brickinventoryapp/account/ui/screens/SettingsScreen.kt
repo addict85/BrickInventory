@@ -47,6 +47,7 @@ import ch.brickinventoryapp.ui.components.SegmentChoice
 import ch.brickinventoryapp.ui.components.SelectionField
 import ch.brickinventoryapp.ui.components.SettingsCard
 import ch.brickinventoryapp.ui.components.ToggleRow
+import ch.brickinventoryapp.ui.components.appLanguageOptions
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
 import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.components.withFont
@@ -252,11 +253,7 @@ private fun DesignChoiceFields(design: DesignChoice?, error: Message?, onChoice:
 private fun DisplaySettings(uiState: SettingsState, appearance: AppearanceActions) {
     SelectionField(
         stringResource(R.string.settings_language),
-        listOf(
-            "system" to stringResource(R.string.settings_language_system),
-               "en" to stringResource(R.string.settings_language_en),
-               "de" to stringResource(R.string.settings_language_de)
-        ),
+        appLanguageOptions(),
         chosen = uiState.appState.language,
         onChoice = { appearance.setLanguage(it) },
         modifier = Modifier.fillMaxWidth(),

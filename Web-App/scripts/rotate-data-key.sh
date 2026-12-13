@@ -5,7 +5,7 @@
 #   sudo sh scripts/rotate-data-key.sh           start
 #   sudo sh scripts/rotate-data-key.sh finish    delete the previous key
 #
-# Start: the current key becomes data-key.old, the `schluessel` service creates a
+# Start: the current key becomes data-key.old, the `keys` service creates a
 # new one, and app and jobs rewrite at start whatever only the old one opens
 # (DATA_KEY_ALT_FILE in compose.yaml). The old subcommands beginnen/abschliessen stay
 # accepted, the docs and the owner's notes name them.

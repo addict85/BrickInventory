@@ -13,10 +13,10 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
+import ch.brickinventoryapp.account.ui.AccountTarget
 import ch.brickinventoryapp.app.testing.HiltTestActivity
 import ch.brickinventoryapp.app.testing.RegisterHiltTestActivity
 import ch.brickinventoryapp.app.testing.TestApp
-import ch.brickinventoryapp.finances.ui.FinanceTarget
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.testing.driveUntil
 import org.json.JSONObject
@@ -32,11 +32,12 @@ import org.robolectric.annotation.Config
 import java.util.Locale
 
 /**
- * The vouchers are the first entry of “More”, so one finds them at the checkout; the sections
+ * “More” leads with the most used entry, the price alerts (as on the web page); the sections
  * live there and nowhere else — the settings do not lead to them a second time.
  *
  * Counter-checks (run here):
- *   the vouchers entry moved behind the price alerts in MoreScreen → red “the vouchers are the first …”;
+ *   the vouchers entry moved before the price alerts in MoreScreen → red “the first entry … opens the price alerts”
+ *     and “More shows the groups …”;
  *   a „Lagerorte verwalten“ entry (storage_manage) added to SettingsScreen → red “the settings lead …”;
  *   the „Konto“ entry back on More → red “the account page opens from the settings …”;
  *   onAccount in AccountGraph without navigating → red the same check (account page not shown);
@@ -58,12 +59,12 @@ class MorePageTest {
     @After fun tearDown() = app.close()
 
     @Test
-    fun `the vouchers are the first entry of the More page`() {
+    fun `the first entry of the More page opens the price alerts`() {
         val opened = mutableListOf<Any>()
         compose.setContent { MoreScreen(onTarget = { opened += it }, isAdmin = true, onLogout = {}) }
         compose.waitForIdle()
         compose.onAllNodes(hasClickAction()).onFirst().performClick()
-        assertEquals(listOf<Any>(FinanceTarget.Vouchers), opened)
+        assertEquals(listOf<Any>(AccountTarget.PriceAlarms), opened)
     }
 
     @Test

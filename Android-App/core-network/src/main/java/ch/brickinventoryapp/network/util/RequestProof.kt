@@ -36,7 +36,7 @@ public class ServerClock(private val local: () -> Long = System::currentTimeMill
 /**
  * The proof of Web-App/src/devices/requestProof.ts: method, path with query, time, nonce, digest of the exact
  * body bytes and of the token, signed with the request key. The path is the one the server sees, below the
- * base path a reverse proxy strips.
+ * base path a reverse proxy strips. Version 2 signs the Content-Type too, so the same bytes cannot be re-labelled.
  */
 internal object RequestProof {
     const val HEADER: String = "X-Request-Proof"
@@ -55,11 +55,24 @@ internal object RequestProof {
         val ts = clock.nowSeconds()
         val nonce = URL.encodeToString(ByteArray(NONCE_BYTES).also(random::nextBytes))
         val body = URL.encodeToString(sha256(Buffer().also { request.body?.writeTo(it) }.readByteArray()))
-        val lines = listOf(VERSION, request.method, target(request, basePath), ts, nonce, body, hex(sha256(token.toByteArray())))
+        val lines = listOf(
+            "BrickInventory-Request/$VERSION",
+            request.method,
+            target(request, basePath),
+            ts,
+            nonce,
+            body,
+            hex(sha256(token.toByteArray())),
+            contentType(request),
+        )
         val signature = signer.sign(lines.joinToString("\n").toByteArray(Charsets.UTF_8)) ?: return request
-        val proof = "ts=$ts;nonce=$nonce;body=$body;sig=${Base64.getEncoder().encodeToString(signature)}"
+        val proof = "v=$VERSION;ts=$ts;nonce=$nonce;body=$body;sig=${Base64.getEncoder().encodeToString(signature)}"
         return request.newBuilder().header(HEADER, proof).build()
     }
+
+    /** As OkHttp sends the header: from the body, trimmed and lower-cased like the server reads it; "" without one. */
+    private fun contentType(request: Request): String =
+        (request.body?.contentType()?.toString() ?: request.header("Content-Type")).orEmpty().trim().lowercase()
 
     /** As on the request line, without the base path the proxy in front of the server removes. */
     internal fun target(request: Request, basePath: String): String {
@@ -72,7 +85,7 @@ internal object RequestProof {
 
     private fun hex(bytes: ByteArray): String = bytes.joinToString("") { "%02x".format(it) }
 
-    private const val VERSION = "BrickInventory-Request/1"
+    private const val VERSION = 2
     private const val NONCE_BYTES = 18
     private val URL = Base64.getUrlEncoder().withoutPadding()
     private val random = SecureRandom()

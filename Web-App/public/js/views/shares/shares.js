@@ -1,0 +1,140 @@
+import { genuine, registerActions } from '../../core/registry.js';
+import { t, tRaw } from '../../../i18n.js';
+import { api } from '../../generic/api.js';
+import { G, setHtml } from '../../generic/dom.js';
+import { toast, showError } from '../../generic/messages.js';
+import { fieldError, responseError } from '../../generic/form.js';
+import { html, joinHtml } from '../../core/escaping.js';
+import { confirmDelete } from '../../generic/confirm-prompt.js';
+import { fmtDate } from '../../generic/format.js';
+import { registerView } from '../../core/view-hooks.js';
+// Menu → Freigaben: read-only access for people without an account (src/shares, docs/sharing.md). The
+// server mails link and code; this page never sees either.
+
+/** Refusals that concern one field stand at it. */
+const FIELDS = {
+  share_email_invalid: 'share-email',
+  share_name_required: 'share-invitee',
+  share_views_required: 'share-email',
+};
+
+export async function loadShares() {
+  const d = await api('GET', '/v2/shares');
+  if (!d.success) {
+    showError(d);
+    return;
+  }
+  // Without mail the code cannot reach the guest: the form stays, but disabled and explained.
+  G('shares-mail-missing').hidden = d.mail_ready;
+  G('shares-form').disabled = !d.mail_ready;
+  for (const o of document.querySelectorAll('#share-days option'))
+    o.textContent = tRaw('shares.days', { n: o.getAttribute('value') });
+  renderShares(d.shares);
+}
+
+/** @param {import('../../../../frontend-types/contract').SharesResponse['shares']} shares */
+function renderShares(shares) {
+  const list = G('shares-list');
+  if (!shares.length) {
+    setHtml(list, html`<p class="text-mut">${t('shares.none')}</p>`);
+    return;
+  }
+  setHtml(
+    list,
+    html`<ul class="household-list">${shares.map(s => {
+      const active = s.status === 'active';
+      const views = s.views.map(v => tRaw(`share.view.${v}`)).join(', ');
+      const opened = s.last_opened_at
+        ? t('shares.last_opened', { date: fmtDate(s.last_opened_at, 'datetime') })
+        : t('shares.never_opened');
+      return html`<li class="contents">
+        <span class="household-name"><strong>${s.invitee_name}</strong> · ${s.email}
+          <br><span class="text-mut">${views}${s.views.includes('finances') && s.show_purchase_prices ? html` · ${t('shares.with_prices')}` : html``}</span>
+          <br><span class="text-mut">${t(`shares.status.${s.status}`)} · ${t('shares.created', { date: fmtDate(s.created_at) })} · ${t('shares.expires', { date: fmtDate(s.expires_at) })} · ${opened} · ${t('shares.devices', { n: s.devices })}</span></span>
+        <span class="household-action">${
+          s.status === 'revoked'
+            ? html``
+            : joinHtml([
+                html`<button class="btn bs btn-sm" data-click="extendShare" data-arg="${s.id}">${t('shares.extend')}</button>`,
+                active
+                  ? html`<button class="btn bs btn-sm" data-click="resendShare" data-arg="${s.id}" data-arg2="${s.email}">${t('shares.resend')}</button>`
+                  : html``,
+                html`<button class="btn bs btn-sm" data-click="revokeShare"${genuine()} data-arg="${s.id}" data-arg2="${s.invitee_name}">${t('shares.revoke')}</button>`,
+              ])
+        }</span>
+      </li>`;
+    })}</ul>`,
+  );
+}
+
+export async function createShare() {
+  const email = G('share-email').value.trim();
+  const invitee = G('share-invitee').value.trim();
+  const views = [...document.querySelectorAll('input[name="share-view"]:checked')].map(
+    el => /** @type {HTMLInputElement} */ (el).value,
+  );
+  if (!email) return fieldError('share-email', tRaw('shares.email_missing'));
+  if (!invitee) return fieldError('share-invitee', tRaw('shares.name_missing'));
+  if (!views.length) return toast(tRaw('shares.views_missing'), 'error');
+  const owner = G('share-owner').value.trim();
+  const d = await api('POST', '/v2/shares', {
+    email,
+    invitee_name: invitee,
+    ...(owner ? { owner_name: owner } : {}),
+    views: /** @type {any} */ (views),
+    show_purchase_prices: G('share-prices').checked,
+    valid_days: Number(G('share-days').value) || 90,
+  });
+  if (!d.success) {
+    responseError(d, FIELDS, tRaw('settings.error'));
+    return;
+  }
+  G('share-email').value = '';
+  G('share-invitee').value = '';
+  toast(tRaw('shares.invited', { email }), 'success');
+  loadShares();
+}
+
+/** @param {string} id */
+export async function extendShare(id) {
+  const d = await api('POST', `/v2/shares/${Number(id)}/extend`, { valid_days: 90 });
+  if (!d.success) {
+    showError(d);
+    return;
+  }
+  toast(tRaw('shares.extended', { date: fmtDate(d.share.expires_at) }), 'success');
+  loadShares();
+}
+
+/** @param {string} id @param {string} email */
+export async function resendShare(id, email) {
+  const d = await api('POST', `/v2/shares/${Number(id)}/resend`, {});
+  if (!d.success) {
+    showError(d);
+    return;
+  }
+  toast(tRaw('shares.resent', { email }), 'success');
+  loadShares();
+}
+
+/** @param {string} id @param {string} name */
+export async function revokeShare(id, name) {
+  if (
+    !(await confirmDelete(tRaw('shares.revoke_title', { name }), tRaw('shares.revoke_text'), 'link', {
+      button: 'shares.revoke',
+      kind: 'bd',
+    }))
+  )
+    return;
+  const d = await api('POST', `/v2/shares/${Number(id)}/revoke`, {});
+  if (!d.success) {
+    showError(d);
+    return;
+  }
+  toast(tRaw('shares.revoked'), 'success');
+  loadShares();
+}
+
+registerActions({ createShare, extendShare, resendShare, revokeShare });
+
+registerView('shares', { open: loadShares });

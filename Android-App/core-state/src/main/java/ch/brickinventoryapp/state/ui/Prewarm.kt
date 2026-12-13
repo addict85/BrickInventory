@@ -94,7 +94,9 @@ private suspend fun <A, T> list(
  * scope, not the screen's: a rotation should neither abort the round nor start a
  * second one through the same images.
  */
-@Suppress("LongParameterList") // Hilt fills the collaborators; each one is a step of this class, not a separate concern.
+// One round reads sets, parts and figures of the account in view: three warmers would compete for the
+// same image slots instead of filling them in turn.
+@Suppress("LongParameterList")
 @Singleton
 public class CollectionWarmUp @Inject constructor(
     private val prewarmer: PreviewWarming,

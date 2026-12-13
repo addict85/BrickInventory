@@ -176,6 +176,30 @@ export const MAIL_EN: typeof MAIL_DE = {
     note: 'If this was not you, sign in, change your password and leave the household under Menu → Household — or ask the administrator.',
   },
 
+  share: {
+    invite: {
+      subject: (owner: string) => `${owner} is sharing a collection with you`,
+      title: 'View a collection',
+      said: (owner: string, views: string, until: string) =>
+        `${owner} has shared part of their collection in BrickInventory Manager with you (${views}). You can view it until ${until}; you cannot change anything.`,
+      button: 'Open the collection',
+      note: 'The first time you open it on a device, we send a code to this address. Please do not pass the link on: it is meant for you.',
+    },
+    code: {
+      subject: 'Your code for the shared collection',
+      title: 'Code for viewing',
+      said: (owner: string) => `someone wants to open the collection ${owner} is sharing with you. Your code:`,
+      note: 'The code is valid for 15 minutes. If you did not just open the link, ignore this email; without the code the link opens nothing.',
+    },
+    views: {
+      sets: 'sets',
+      parts: 'parts',
+      minifigs: 'minifigures',
+      wanted: 'wanted list',
+      finances: 'finances',
+    } as Record<string, string>,
+  },
+
   alert: {
     hello: 'Hi',
     marketPrice: 'Market price',

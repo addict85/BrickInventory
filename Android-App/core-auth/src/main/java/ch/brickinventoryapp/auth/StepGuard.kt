@@ -11,6 +11,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import ch.brickinventoryapp.model.step.StepAction
 import ch.brickinventoryapp.model.step.StepBinding
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -44,6 +45,8 @@ public fun StepGuard.forTarget(action: StepAction): StepGuard {
  */
 public class DevicesStepProtection(
     private val activity: FragmentActivity,
+    /** Where the attested key is generated: seconds of Keystore work, never on the main thread. */
+    private val keystore: CoroutineDispatcher,
     private val noKey: () -> Unit = {},
     private val binding: StepBinding = StepBinding.WITHOUT,
     /** The server rejected it; null: no response. */
@@ -66,7 +69,7 @@ public class DevicesStepProtection(
     public fun bindToServer() {
         if (activity.getSystemService<KeyguardManager>()?.isDeviceSecure != true) return
         activity.lifecycleScope.launch {
-            when (val a = KeyBinding(binding, DevicesKey).bind()) {
+            when (val a = KeyBinding(binding, DevicesKey, keystore).bind()) {
                 KeyBinding.Verdict.Bound -> Unit
                 KeyBinding.Verdict.WithoutAttestation -> withoutAttestation()
                 is KeyBinding.Verdict.Rejected -> a.message?.let(declined)

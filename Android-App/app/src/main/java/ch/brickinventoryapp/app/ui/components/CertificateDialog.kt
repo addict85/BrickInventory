@@ -16,6 +16,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -38,10 +39,10 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import ch.brickinventoryapp.model.trust.CertificateUnresolved
 import ch.brickinventoryapp.model.trust.CodeCheck
+import ch.brickinventoryapp.model.trust.Transcript
+import ch.brickinventoryapp.model.trust.fingerprintReadable
+import ch.brickinventoryapp.model.trust.fingerprintStart
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.security.Transcript
-import ch.brickinventoryapp.security.fingerprintReadable
-import ch.brickinventoryapp.security.fingerprintStart
 import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.FingerprintField
 import ch.brickinventoryapp.ui.components.OverlayGuard
@@ -187,13 +188,16 @@ private fun QuestionDialog(
     )
 }
 
-/** „Ohne QR-Code“ folds the field in and out; TalkBack hears the state and both actions. */
+/**
+ * The way without a code folds the field in and out. Outlined and full width right under the scan, so it
+ * reads as the second way rather than a footnote; TalkBack hears the state and both actions.
+ */
 @Composable
 private fun ManualToggle(open: Boolean, onToggle: () -> Unit) {
     val state = stringResource(if (open) R.string.state_expanded else R.string.state_collapsed)
-    TextButton(
+    OutlinedButton(
         onClick = onToggle,
-        modifier = Modifier.semantics {
+        modifier = Modifier.fillMaxWidth().semantics {
         stateDescription = state
         if (open) {
             collapse {
@@ -208,7 +212,7 @@ private fun ManualToggle(open: Boolean, onToggle: () -> Unit) {
         }
     }
     ) {
-        Text(stringResource(R.string.cert_manual_compare))
+        Text(stringResource(R.string.cert_manual_compare), modifier = Modifier.weight(1f))
         Icon(if (open) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null)
     }
 }

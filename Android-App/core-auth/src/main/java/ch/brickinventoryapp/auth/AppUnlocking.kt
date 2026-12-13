@@ -15,12 +15,14 @@ import java.security.Signature
  * lock ([AppUnlocking]), not the callback alone. Without a screen lock there is no such key and
  * nothing to ask; then it just continues.
  */
-public fun unlockWithDevicesLock(activity: FragmentActivity, title: String, subtitle: String, next: () -> Unit) {
+public fun unlockWithDevicesLock(activity: FragmentActivity, texts: UnlockTexts, next: () -> Unit) {
     if (activity.getSystemService<KeyguardManager>()?.isDeviceSecure != true) return next()
-    // Since minSdk 30 the key can authorize both (KeystoreKey).
-    val info = BiometricPrompt.PromptInfo.Builder().setTitle(title).setSubtitle(subtitle)
-        .setAllowedAuthenticators(BIOMETRIC_STRONG or DEVICE_CREDENTIAL).build()
-    AppUnlocking(AppLockKey) { signature, response ->
+    AppUnlocking(AppLockKey) { signature, credentialOnly, response ->
+        // Since minSdk 30 the key can authorize both (KeystoreKey); a fresh one only the screen lock.
+        val info = BiometricPrompt.PromptInfo.Builder().setTitle(texts.title)
+            .setSubtitle(if (credentialOnly) texts.newKey else texts.subtitle)
+            .setAllowedAuthenticators(if (credentialOnly) DEVICE_CREDENTIAL else BIOMETRIC_STRONG or DEVICE_CREDENTIAL)
+            .build()
         val callback = object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) =
                 response(result.cryptoObject?.signature)
@@ -30,21 +32,32 @@ public fun unlockWithDevicesLock(activity: FragmentActivity, title: String, subt
     }.unlock(next)
 }
 
+/** The prompt's lines; [newKey] says why a fresh key asks for the screen lock instead of the fingerprint. */
+public class UnlockTexts(public val title: String, public val subtitle: String, public val newKey: String)
+
 /** What the app lock needs from the Keystore; the test provides a software key for it. */
 internal interface UnlockKey {
     fun signature(): Signature
     fun public(): PublicKey
     fun discard()
+
+    /** A fresh key that opens only with the screen lock, not yet with a fingerprint. */
+    fun credentialOnly(): Boolean
+
+    /** After the screen lock opened a fresh key: from now on biometrics count again. */
+    fun renew()
 }
 
 /**
  * The app lock only lifts after a crypto operation: the signature released by the prompt must sign a fresh random
  * number matching the public key — a hooked-up success callback without a real release fails at sign(). If it can't
- * sign (key invalid in the meantime), a new one is created and exactly one more follow-up question.
+ * sign (key invalid in the meantime), a new one is created and exactly one more follow-up question. A fresh key asks
+ * for the screen lock once: a fingerprint enrolled since the last unlock invalidated the old key and must not open the new one.
  */
 internal class AppUnlocking(
     private val key: UnlockKey,
-    private val question: (Signature, (Signature?) -> Unit) -> Unit,
+    /** The prompt for [Signature]; the flag asks for the screen lock only. */
+    private val question: (Signature, Boolean, (Signature?) -> Unit) -> Unit,
 ) {
     private val approval = StepApproval(key::public)
 
@@ -53,9 +66,13 @@ internal class AppUnlocking(
     private fun attempts(next: () -> Unit, again: Boolean) {
         // Without a key, the app stays locked; the button on the lock screen asks again.
         val signature = runCatching { key.signature() }.getOrNull() ?: return
-        question(signature) { released ->
+        val credentialOnly = runCatching { key.credentialOnly() }.getOrDefault(false)
+        question(signature, credentialOnly) { released ->
             when {
-                approval.applies(released) -> next()
+                approval.applies(released) -> {
+                    if (credentialOnly) runCatching { key.renew() }
+                    next()
+                }
                 released != null && again -> {
                     runCatching { key.discard() }
                     attempts(next, again = false)

@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <!-- Fonts are self-hosted (public/vendor/fonts/) — no third-party host … -->
+  <link rel="preload" as="font" type="font/woff2" crossorigin
+        href="/vendor/fonts/files/plus-jakarta-sans-latin-wght-normal.woff2">
+  <link rel="preload" as="font" type="font/woff2" crossorigin
+        href="/vendor/fonts/files/jetbrains-mono-latin-wght-normal.woff2">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#14181d" media="(prefers-color-scheme: dark)">
+  <title>BrickInventory Manager</title>
+  <!-- Start skeleton: header, bar and tiles as placeholders until styles, language … -->
+  <style id="start-style">
+#start-skeleton{--sg-bg:#f6f7f9;--sg-sur:#fff;--sg-bdr:#e3e6ea;--sg-ph:#eceff3;--sg-txt:#1e293b;--sg-accent:#2563eb;--sg-band:#eff6ff;position:fixed;inset:0;z-index:2;overflow:hidden;background:var(--sg-bg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+[data-theme=brick] #start-skeleton{--sg-bg:#c9d5e2;--sg-sur:#e6ecf2;--sg-bdr:#b7c6d8;--sg-ph:#d3deea}
+[data-dark] #start-skeleton,[data-theme=werkbank] #start-skeleton{--sg-bg:#14181d;--sg-sur:#1b2027;--sg-bdr:#2f3843;--sg-ph:#262d36;--sg-txt:#e6e9ee;--sg-accent:#93c5fd;--sg-band:#1a2433}
+.sg-header{display:flex;align-items:center;gap:9px;height:58px;padding:0 1.5rem;background:var(--sg-sur);border-bottom:1px solid var(--sg-bdr);color:var(--sg-txt);font-weight:800;font-size:17px}
+[data-theme=brick] .sg-header{background:#3d5a80;color:#fff}
+[data-theme=brick][data-dark] .sg-header{background:#273849}
+[data-theme=brick] .sg-header{border:0;border-radius:16px;margin:14px 16px 0}
+[data-signed-out] #start-skeleton>*{display:none}
+#start-skeleton .sg-extra{color:var(--sg-accent);margin-left:-4px}
+[data-theme=brick] #start-skeleton .sg-extra{color:inherit}
+.sg-bar{display:flex;gap:28px;height:44px;align-items:center;padding:0 1.5rem;background:var(--sg-sur);border-bottom:1px solid var(--sg-bdr)}
+.sg-band{display:none;height:45px;background:var(--sg-band);border-bottom:1px solid var(--sg-bdr)}
+[data-rb-band] .sg-band{display:block}
+.sg-bar i,.sg-content i{display:block;background:var(--sg-ph);border-radius:8px}
+.sg-bar i{width:84px;height:12px}
+.sg-content{max-width:1720px;margin:0 auto;padding:2rem}
+.sg-ph{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1.5rem}
+.sg-ph div{display:grid;gap:13px;flex:1}
+.sg-path{width:120px;height:12px}.sg-title{width:160px;height:32px}.sg-sub{width:min(360px,80%);height:14px}
+.sg-content .sg-choice{width:304px;height:45px;flex:none}
+.sg-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1rem;margin-bottom:1.5rem}
+.sg-content .sg-cards i,.sg-content .sg-tiles i{height:95px;background:var(--sg-sur);border:1px solid var(--sg-bdr)}
+.sg-buttons{display:flex;gap:8px;margin-bottom:1.5rem}.sg-buttons i{width:155px;height:39px}
+.sg-content .sg-search{height:40px;margin-bottom:1.5rem}
+.sg-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(11.5rem,1fr));gap:1rem}
+.sg-content .sg-tiles i{height:28rem}
+@media (max-width:640px){#start-skeleton .sg-header{height:53px;padding:0 .75rem}.sg-extra{display:none}.sg-bar{position:fixed;bottom:0;left:0;right:0;height:56px;justify-content:space-around;border:0;border-top:1px solid var(--sg-bdr);padding:0}.sg-bar i{width:44px}.sg-band{height:53px}.sg-content{padding:12px 1rem}.sg-ph div,.sg-buttons{display:none}.sg-content .sg-choice{width:100%;height:52px}.sg-cards{display:block;margin-bottom:12px}.sg-content .sg-cards i{width:60%;height:20px;border:0;background:var(--sg-ph)}.sg-cards i+i{display:none}.sg-content .sg-search{height:44px}.sg-tiles{grid-template-columns:repeat(2,1fr);gap:12px}.sg-content .sg-tiles i{height:25rem}}
+@media (prefers-reduced-motion:no-preference){.sg-content i{animation:sg-puls 1.4s ease-in-out infinite alternate}}
+@keyframes sg-puls{from{opacity:1}to{opacity:.55}}
+#start-offline{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:3;width:min(26rem,calc(100% - 2rem));padding:1.25rem 1.5rem;border-radius:12px;background:#fff;color:#1e293b;border:1px solid #e3e6ea;box-shadow:0 8px 28px rgba(0,0,0,.18);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center}
+[data-dark] #start-offline,[data-theme=werkbank] #start-offline{background:#1b2027;color:#e6e9ee;border-color:#2f3843;box-shadow:0 8px 28px rgba(0,0,0,.5)}
+#start-offline[hidden]{display:none}
+#start-offline p{margin:0 0 .5rem}
+#start-offline button{min-height:44px;padding:.5rem 1.25rem;border-radius:8px;border:0;background:#1d4ed8;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+  </style>
+</head>
+<body>
+<a class="skip-link" href="#content" data-i18n="a11y.skip_to_content">Zum Inhalt springen</a>
+<div id="start-skeleton" aria-hidden="true">
+  <div class="sg-header"><svg width="28" height="28" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><rect x="18" y="38" width="84" height="68" rx="3" fill="#e63329"/><polygon points="18,38 30,20 102,20 102,38" fill="#cc2a21"/><polygon points="102,20 118,30 118,86 102,106" fill="#b5231c"/><rect x="24" y="54" width="72" height="40" rx="2" fill="#fff"/><rect x="29" y="58" width="46" height="15" rx="2" fill="#f5a800"/></svg>BrickInventory <span class="sg-extra">Manager</span></div>
+  <div class="sg-bar"><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="sg-band"></div>
+  <div class="sg-content"><div class="sg-ph"><div><i class="sg-path"></i><i class="sg-title"></i><i class="sg-sub"></i></div><i class="sg-choice"></i></div><div class="sg-cards"><i></i><i></i><i></i><i></i></div><div class="sg-buttons"><i></i><i></i></div><i class="sg-search"></i><div class="sg-tiles"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+</div>
+<div id="start-offline" role="alert" hidden>
+  <p><strong id="start-offline-title" data-i18n="startup.offline_title">Server nicht erreichbar</strong></p>
+  <p id="start-offline-text" data-i18n="startup.offline_text">Ein neuer Versuch läuft von selbst.</p>
+  <button type="button" id="start-again" data-i18n="startup.offline_button">Erneut versuchen</button>
+</div>
+<!-- Only after the start skeleton: styles and the theme script only hold up the rest of the page. -->
+  <link rel="stylesheet" href="/vendor/fonts/fonts.css?v=2026.10.27.1901">
+  <!-- Shared colour tokens, GENERATED from shared/design-tokens.json. First … -->
+  <link rel="stylesheet" href="/tokens.css?v=2026.10.27.1901">
+  <link rel="stylesheet" href="/styles.css?v=2026.10.27.1901">
+  <!-- Themes: only the active one loads. The server takes it from the template, theme-boot.js the others on a switch. -->
+  <template id="theme-styles">
+  <link rel="stylesheet" href="/themes/brick.css?v=2026.10.27.1901" data-themes="brick">
+  <link rel="stylesheet" href="/themes/werkbank.css?v=2026.10.27.1901" data-themes="werkbank">
+  <link rel="stylesheet" href="/themes/farbfaecher.css?v=2026.10.27.1901" data-themes="farbfaecher">
+  <link rel="stylesheet" href="/themes/noppe.css?v=2026.10.27.1901" data-themes="noppe hochglanz">
+  <link rel="stylesheet" href="/themes/hochglanz.css?v=2026.10.27.1901" data-themes="hochglanz">
+  </template>
+  <!-- Responsive rules, loaded after the themes: the layout is the same in every theme, so the rules apply to all. -->
+  <link rel="stylesheet" href="/mobile.css?v=2026.10.27.1901">
+  <!-- Sets data-theme from the localStorage cache before login or app … -->
+  <script src="/js/theme-boot.js?v=2026.10.27.1901"></script>
+<!-- include shell/icons.html -->
+
+<!-- import-detail-panel removed — clicking bar reopens overlay -->
+<div id="import-detail-panel" hidden><span id="gib-stats"></span><span id="gib-panel-set"></span><div id="gib-prog-wrap"><div id="gib-panel-fill"></div><div id="gib-panel-footer"></div></div><div id="gib-log"></div></div>
+
+<!-- include login/startup.html -->
+
+<!-- include login/login.html -->
+
+<!-- include shell/progress.html -->
+
+<!-- APP -->
+<div id="app" hidden>
+  <div class="offline-band" id="offline-band" role="status" hidden></div>
+  <!-- include shell/header.html -->
+
+  <!-- include shell/nav.html -->
+
+  <div class="hint-band" id="rb-hint" role="region" aria-labelledby="rb-hint-text" hidden>
+    <svg class="ico" aria-hidden="true"><use href="#i-info"/></svg>
+    <span id="rb-hint-text"><span class="hint-long" data-i18n="rb_key.banner">Ohne Rebrickable-Schlüssel kommen keine neuen Sets, Teile und Bilder dazu.</span><span class="hint-short" data-i18n="rb_key.banner_short">Rebrickable-Schlüssel fehlt</span></span>
+    <button type="button" class="btn bp btn-sm" data-click="openRbHint" aria-label="Schlüssel eintragen" data-i18n-aria="rb_key.banner_link"><span class="hint-long" data-i18n="rb_key.banner_link">Schlüssel eintragen</span><span class="hint-short" data-i18n="rb_key.banner_link_short">Eintragen</span></button>
+    <button type="button" class="btn bs btn-sm hint-close" data-click="dismissRbHint" aria-label="Hinweis ausblenden" data-i18n="rb_key.banner_close" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
+  </div>
+  <main id="content" tabindex="-1">
+    <div id="match-live" class="vh" role="status" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- include gallery/gallery.html -->
+
+    <!-- include catalog/catalog.html -->
+
+    <!-- include wanted/wanted.html -->
+
+    <!-- include parts/parts.html -->
+    <div id="tab-manual-parts" hidden><!-- redirected --></div>
+
+    <!-- include minifigs/minifigs.html -->
+
+    <!-- include finances/finances.html -->
+
+    <!-- include partslist/partslist.html -->
+
+    <!-- include more/more.html -->
+
+    <!-- Content: views/admin/settings.html, mounted when the admin part loads (on-demand.js). -->
+    <div class="tab" id="tab-settings"></div>
+
+    <!-- include profile/profile.html -->
+
+    <!-- Content: views/vouchers/vouchers.html, mounted when the vouchers part loads (on-demand.js). -->
+    <div class="tab" id="tab-vouchers"></div>
+
+    <!-- include alerts/alerts.html -->
+
+    <!-- include locations/locations.html -->
+
+    <!-- include household/household.html -->
+
+    <!-- include shares/shares.html -->
+
+    <!-- include data/data.html -->
+
+
+    <!-- include trash/trash.html -->
+
+
+    <!-- include comparison/comparison.html -->
+
+    <!-- include app/app.html -->
+
+
+
+    <!-- MONITOR TAB -->
+    <!-- Content: views/admin/monitor.html, mounted when the admin part loads (on-demand.js). -->
+    <div class="tab" id="tab-monitor"></div>
+  </main>
+</div>
+
+<!-- include shell/confirm.html -->
+
+<!-- include shell/step-up.html -->
+
+<!-- include parts/add-part.html -->
+<!-- include minifigs/add-fig.html -->
+<!-- include gallery/add-set.html -->
+<!-- include gallery/set-detail.html -->
+
+<!-- include wanted/wanted-detail.html -->
+
+<!-- include wanted/wanted-take.html -->
+
+<!-- include catalog/catalog-detail.html -->
+
+<!-- include wanted/wanted-xml.html -->
+
+<!-- include parts/manual-detail.html -->
+
+<!-- include gallery/set-item.html -->
+
+<!-- include shell/pdf-viewer.html -->
+
+<!-- include shell/acquisitions.html -->
+
+<!-- include shell/lightbox.html -->
+
+<!-- Content: views/setup/setup-status.html, mounted when the setup part loads (on-demand.js). -->
+<div class="ovl" id="setup-status-modal" role="dialog" aria-modal="true" aria-labelledby="es-title"></div>
+
+<!-- Setup: status before login (js/setup-status.js) and assistant on first start (js/setup.js) -->
+<!-- Content: views/setup/setup.html, mounted when the setup part loads (on-demand.js). -->
+<div class="ovl" id="setup-modal" role="dialog" aria-modal="true" aria-labelledby="wiz-title"></div>
+
+<!-- Reset PW Modal -->
+<!-- Content: views/admin/password.html, mounted when the admin part loads (on-demand.js). -->
+<div class="ovl" id="pw-modal" role="dialog" aria-modal="true" aria-labelledby="pw-tit"></div>
+
+<!-- Screen readers hear every message; errors interrupt (role="alert" on the entry). -->
+<button id="to-top" class="to-top" type="button" hidden data-click="toTop" aria-label="Nach oben" data-i18n="common.to_top" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-up"/></svg><span class="to-top-tip" aria-hidden="true" data-i18n="common.to_top">Nach oben</span></button>
+<section id="toasts" aria-label="Meldungen" data-i18n="toasts.region" data-i18n-attr="aria-label"></section>
+<div id="announcement-status" class="vh" role="status" aria-live="polite" aria-atomic="true"></div>
+<div id="announcement-error" class="vh" role="alert" aria-atomic="true"></div>
+
+<!-- Active language file. Blocking and BEFORE the bundle, because i18n.js on … -->
+  <script src="/locales/de.js?v=2026.10.27.1901" data-i18n-locale></script>
+<template id="pdfjs-source"><script type="module" src="/js/pdfjs-boot.js?v=2026.10.27.1901"></script></template>
+<template id="qrcode-source"><script src="/vendor/qrcode/qrcode.min.js"></script></template>
+<!-- One ES module; administration, setup, vouchers and the barcode scanner follow from js/chunks/ when needed. -->
+<script type="module" src="/js/app.bundle.js?v=2026.10.27.1901"></script>
+<!-- Known locations — ONE list for all input fields (set detail, … -->
+<datalist id="locations"></datalist>
+
+<!-- The own scroll bar (#app-scrollbar) is CREATED by js/scrollbar.js, … -->
+</body>
+</html>
+

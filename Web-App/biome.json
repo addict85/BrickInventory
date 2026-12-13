@@ -111,22 +111,43 @@
     },
     {
       "path": "./biome/view-state.grit",
-      "includes": ["public/js/**", "!public/js/state.js", "!public/js/app.bundle.js", "!public/js/logviewer.js"]
+      "includes": [
+        "public/js/**",
+        "!public/js/core/state.js",
+        "!public/js/app.bundle.js",
+        "!public/js/share.bundle.js",
+        "!public/js/logviewer.js"
+      ]
     },
     {
       "path": "./biome/ui-inline-style.grit",
-      "includes": ["public/js/**", "!public/js/styles.js", "!public/js/app.bundle.js", "!public/js/logviewer.js"]
+      "includes": [
+        "public/js/**",
+        "!public/js/core/styles.js",
+        "!public/js/app.bundle.js",
+        "!public/js/share.bundle.js",
+        "!public/js/logviewer.js"
+      ]
     },
     {
       "path": "./biome/ui-markup.grit",
-      "includes": ["public/js/**", "!public/js/dom.js", "!public/js/monitor.js", "!public/js/logviewer.js"]
+      "includes": [
+        "public/js/**",
+        "!public/js/generic/dom.js",
+        "!public/js/components/monitor.js",
+        "!public/js/logviewer.js"
+      ]
+    },
+    {
+      "path": "./biome/ui-raw-html.grit",
+      "includes": ["public/js/**"]
     },
     {
       "path": "./biome/ui-api-wrapper.grit",
       "includes": [
         "public/js/**",
-        "!public/js/api.js",
-        "!public/js/state.js",
+        "!public/js/generic/api.js",
+        "!public/js/core/state.js",
         "!public/js/theme-boot.js",
         "!public/js/logviewer.js"
       ]
@@ -144,7 +165,26 @@
         "public/js/**",
         "public/i18n.js",
         "!public/js/app.bundle.js",
+        "!public/js/share.bundle.js",
         "!src/i18n/**"
+      ]
+    },
+    {
+      "path": "./biome/genitive-names.grit",
+      "includes": [
+        "server.ts",
+        "src/**",
+        "jobs/**",
+        "routes/**",
+        "db/**",
+        "startup/**",
+        "clients/**",
+        "scripts/**",
+        "test/**",
+        "public/js/**",
+        "public/i18n.js",
+        "!public/js/app.bundle.js",
+        "!public/js/share.bundle.js"
       ]
     },
     {
@@ -152,9 +192,10 @@
       "includes": [
         "public/js/**",
         "public/i18n.js",
-        "!public/js/storage.js",
+        "!public/js/core/storage.js",
         "!public/js/theme-boot.js",
-        "!public/js/app.bundle.js"
+        "!public/js/app.bundle.js",
+        "!public/js/share.bundle.js"
       ]
     }
   ],
@@ -175,6 +216,7 @@
       "public/i18n.js",
       "public/locales/**",
       "!public/js/app.bundle.js",
+      "!public/js/share.bundle.js",
       "!public/js/chunks",
       "!**/*.json",
       "!**/*.css",
@@ -350,7 +392,12 @@
       }
     },
     {
-      "includes": ["public/js/charts.js", "public/js/logviewer.js", "public/js/mobile.js", "public/js/theme-boot.js"],
+      "includes": [
+        "public/js/components/charts.js",
+        "public/js/logviewer.js",
+        "public/js/views/shell/mobile.js",
+        "public/js/theme-boot.js"
+      ],
       "linter": {
         "rules": {
           "complexity": {
@@ -365,7 +412,7 @@
       }
     },
     {
-      "includes": ["public/js/actions.js"],
+      "includes": ["public/js/generic/actions.js"],
       "linter": {
         "rules": {
           "complexity": {

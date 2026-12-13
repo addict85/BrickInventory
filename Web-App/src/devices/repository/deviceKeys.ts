@@ -14,7 +14,7 @@ export async function familyOfTokens(db: DbInterface, l: DevicesReadContract, ha
   return z ? { uid: z.uid, since: new Date(z.since).toISOString() } : null;
 }
 
-export async function keyThe(db: DbInterface, f: Family, unconfirmedUntil: Date): Promise<string | null> {
+export async function familyKey(db: DbInterface, f: Family, unconfirmedUntil: Date): Promise<string | null> {
   const z = await db.get<{ public_key: string }>(
     `SELECT public_key FROM device_keys WHERE user_id = $1 AND token_family = $2::timestamptz
        AND (attested OR NOW() < $3)`,
@@ -23,7 +23,10 @@ export async function keyThe(db: DbInterface, f: Family, unconfirmedUntil: Date)
   return z?.public_key ?? null;
 }
 
-export async function entryThe(db: DbInterface, f: Family): Promise<{ public_key: string; attested: boolean } | null> {
+export async function familyKeyEntry(
+  db: DbInterface,
+  f: Family,
+): Promise<{ public_key: string; attested: boolean } | null> {
   return (
     (await db.get<{ public_key: string; attested: boolean }>(
       'SELECT public_key, attested FROM device_keys WHERE user_id = $1 AND token_family = $2::timestamptz',
@@ -79,7 +82,7 @@ export async function createNonce(
 }
 
 /** The nonce issued at the QR pickup, as long as it is valid. */
-export async function qrNonceThe(db: DbInterface, f: Family): Promise<{ nonce: string; expires_at: Date } | null> {
+export async function familyQrNonce(db: DbInterface, f: Family): Promise<{ nonce: string; expires_at: Date } | null> {
   return (
     (await db.get<{ nonce: string; expires_at: Date }>(
       `SELECT nonce, expires_at FROM device_nonces WHERE user_id = $1 AND token_family = $2::timestamptz AND from_qr

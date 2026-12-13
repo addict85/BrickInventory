@@ -13,12 +13,19 @@ import io.gitlab.arturbosch.detekt.api.config
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtClass
+import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
+import org.jetbrains.kotlin.psi.KtExpression
+import org.jetbrains.kotlin.psi.KtIfExpression
 import org.jetbrains.kotlin.psi.KtLambdaExpression
+import org.jetbrains.kotlin.psi.KtLoopExpression
+import org.jetbrains.kotlin.psi.KtNameReferenceExpression
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtParameter
 import org.jetbrains.kotlin.psi.KtProperty
+import org.jetbrains.kotlin.psi.KtTryExpression
 import org.jetbrains.kotlin.psi.KtTypeAlias
+import org.jetbrains.kotlin.psi.KtWhenExpression
 import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
 import org.jetbrains.kotlin.psi.psiUtil.getStrictParentOfType
 
@@ -28,7 +35,8 @@ public class BrickInventoryRules : RuleSetProvider {
 
     override fun instance(config: Config): RuleSet =
         RuleSet(ruleSetId, listOf(StateWidth(config), MoneyAsDouble(config), RepositoryArea(config),
-            LoadInComposable(config), ServiceLocal(config), RunCatchingSuspend(config)))
+            LoadInComposable(config), ServiceLocal(config), RunCatchingSuspend(config), LogicInModule(config),
+            InjectedDispatchers(config), LifecycleCollect(config), MutableStateExposed(config), NavControllerInGraph(config)))
 }
 
 /**
@@ -225,5 +233,128 @@ public class RunCatchingSuspend(config: Config = Config.empty) : Rule(config) {
     private companion object {
         val BUILDERS = setOf("launch", "async", "withContext", "runBlocking", "runTest", "coroutineScope", "supervisorScope",
             "withTimeout", "withTimeoutOrNull", "flow", "channelFlow", "callbackFlow", "LaunchedEffect", "produceState")
+    }
+}
+
+/**
+ * A Hilt module is read as a list of what the graph holds; a branch, loop or coroutine there runs only when
+ * Hilt builds the graph, which no unit test does. Such logic goes into a class or function beside it
+ * (data/cache/PreviewCacheInterceptor, data/client/ServerClient) where a test can call it.
+ */
+public class LogicInModule(config: Config = Config.empty) : Rule(config) {
+    override val issue: Issue = Issue(javaClass.simpleName, Severity.Maintainability,
+        "A @Module only provides and binds; logic belongs in a class a test can build.", Debt.TWENTY_MINS)
+
+    override fun visitClassOrObject(classOrObject: KtClassOrObject) {
+        super.visitClassOrObject(classOrObject)
+        if (classOrObject.annotationEntries.none { it.shortName?.asString() == "Module" }) return
+        val body = classOrObject.body ?: return
+        val branches = body.collectDescendantsOfType<KtExpression> {
+            it is KtIfExpression || it is KtWhenExpression || it is KtTryExpression || it is KtLoopExpression
+        }
+        val coroutines = body.collectDescendantsOfType<KtCallExpression> { it.calleeExpression?.text in COROUTINES }
+        for (found in branches + coroutines) {
+            val what = (found as? KtCallExpression)?.calleeExpression?.text ?: found.firstChild.text
+            report(CodeSmell(issue, Entity.from(found),
+                "$what in the module ${classOrObject.name}: move it into a class or function a test can call."))
+        }
+    }
+
+    private companion object {
+        val COROUTINES = setOf("launch", "async", "runBlocking")
+    }
+}
+
+/**
+ * Dispatchers come injected (@Dispatcher, CoroutinesModule): a test swaps them for its own scheduler and sees
+ * the work finish, and one place decides which pool a kind of work runs on. A hard-coded Dispatchers.IO
+ * escapes the test's clock. detekt.yml excludes CoroutinesModule and the tests.
+ */
+public class InjectedDispatchers(config: Config = Config.empty) : Rule(config) {
+    override val issue: Issue = Issue(javaClass.simpleName, Severity.Maintainability,
+        "Dispatchers are injected (@Dispatcher), not named.", Debt.FIVE_MINS)
+
+    override fun visitDotQualifiedExpression(expression: KtDotQualifiedExpression) {
+        super.visitDotQualifiedExpression(expression)
+        if (expression.receiverExpression.text.substringAfterLast('.') != "Dispatchers") return
+        report(CodeSmell(issue, Entity.from(expression),
+            "${expression.text}: inject the dispatcher (@Dispatcher(BrickDispatchers.IO or .Default)) so a test can replace it."))
+    }
+}
+
+/**
+ * collectAsState keeps collecting while the app is in the background: a flow of the store or the server keeps
+ * working for a screen nobody sees. collectAsStateWithLifecycle stops at onStop and resumes with the last value.
+ */
+public class LifecycleCollect(config: Config = Config.empty) : Rule(config) {
+    override val issue: Issue = Issue(javaClass.simpleName, Severity.Performance,
+        "Collect with collectAsStateWithLifecycle, not collectAsState.", Debt.FIVE_MINS)
+
+    override fun visitCallExpression(expression: KtCallExpression) {
+        super.visitCallExpression(expression)
+        if (expression.calleeExpression?.text != "collectAsState") return
+        report(CodeSmell(issue, Entity.from(expression), "collectAsState(): use collectAsStateWithLifecycle()."))
+    }
+}
+
+/**
+ * A MutableStateFlow handed out lets any holder write the state its owner believes it alone decides. Owners keep
+ * it private and hand out a StateFlow, or PageState to the collaborators of one page. [allowed] names the
+ * exceptions as `Class.property`, each with its reason in detekt.yml.
+ */
+public class MutableStateExposed(config: Config = Config.empty) : Rule(config) {
+    override val issue: Issue = Issue(javaClass.simpleName, Severity.Maintainability,
+        "A MutableStateFlow stays private to its owner.", Debt.TWENTY_MINS)
+
+    private val allowed: List<String> by config(emptyList())
+
+    override fun visitProperty(property: KtProperty) {
+        super.visitProperty(property)
+        if (property.isLocal) return
+        val initializer = (property.initializer as? KtCallExpression)?.calleeExpression?.text
+        check(property, property.typeReference?.text, initializer)
+    }
+
+    override fun visitParameter(parameter: KtParameter) {
+        super.visitParameter(parameter)
+        if (parameter.hasValOrVar()) check(parameter, parameter.typeReference?.text, null)
+    }
+
+    private fun check(declaration: org.jetbrains.kotlin.psi.KtNamedDeclaration, type: String?, initializer: String?) {
+        if (declaration.hasModifier(KtTokens.PRIVATE_KEYWORD)) return
+        val mutable = MUTABLE.any { type?.startsWith(it) == true || initializer == it }
+        if (!mutable) return
+        val owner = declaration.getStrictParentOfType<KtClassOrObject>()?.name
+        val name = "$owner.${declaration.name}"
+        if (name in allowed) return
+        report(CodeSmell(issue, Entity.atName(declaration),
+            "$name exposes a mutable flow: keep it private and hand out a StateFlow (or PageState), " +
+                "or name it under MutableStateExposed.allowed with its reason."))
+    }
+
+    private companion object {
+        val MUTABLE = listOf("MutableStateFlow", "MutableSharedFlow")
+    }
+}
+
+/**
+ * Only an area's *Graph.kt knows the NavController: a screen that navigates itself cannot be shown in a
+ * test or a preview without a NavHost, and two screens would decide the same back stack.
+ */
+public class NavControllerInGraph(config: Config = Config.empty) : Rule(config) {
+    override val issue: Issue = Issue(javaClass.simpleName, Severity.Maintainability,
+        "Only the area's *Graph.kt navigates; screens get callbacks.", Debt.TWENTY_MINS)
+
+    override fun visitReferenceExpression(expression: org.jetbrains.kotlin.psi.KtReferenceExpression) {
+        super.visitReferenceExpression(expression)
+        val name = (expression as? KtNameReferenceExpression)?.getReferencedName() ?: return
+        if (name !in NAMES) return
+        if (expression.containingKtFile.name.endsWith("Graph.kt")) return
+        report(CodeSmell(issue, Entity.from(expression),
+            "$name outside a *Graph.kt: pass the screen a callback, the graph navigates."))
+    }
+
+    private companion object {
+        val NAMES = setOf("navController", "NavController", "NavHostController", "rememberNavController")
     }
 }

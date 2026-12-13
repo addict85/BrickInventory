@@ -159,7 +159,7 @@ export async function sendMail(
   try {
     transporter = await getTransporter(k);
   } catch (e) {
-    // Exception: the response carries the failure (success: false); smtpErrorText gives the text without credentials.
+    // Exception: the response carries the failure (success: false); smtpFailure() gives the text without credentials.
     const f = smtpFailure(e);
     log.error(`📧 SMTP error (${maskAddress(to, k.config.mailConsoleWithToken)}):`, f.text);
     return { success: false, code: f.code, vars: f.vars, mode: 'smtp' };

@@ -44,6 +44,7 @@ include(":app")
 // knows another, and an area sees the data layer only through core-data-api. Among the core
 // modules: core-services → core-data → core-data-api, core-offline → core-security → core-network →
 // core-model; core-navigation → core-state → core-session → core-data-api; core-purchases → core-state; core-ui → core-auth, core-ui-state → core-model.
+// Inside app only app/di (and the Hilt root BrickInventoryApp) names the implementation modules.
 // The rule: build-logic/…/edges/ModuleEdges.kt (task moduleEdgesCheck).
 include(":core-model")
 include(":core-ui-state")
@@ -69,5 +70,6 @@ include(":feature-parts")
 include(":feature-finances")
 include(":feature-account")
 include(":feature-management")
+include(":feature-share")
 // Drives the built app on an emulator to generate its Baseline Profile; ships nothing.
 include(":baselineprofile")

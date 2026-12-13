@@ -1,0 +1,208 @@
+package ch.brickinventoryapp.data.share
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import ch.brickinventoryapp.dataapi.share.ShareResult
+import ch.brickinventoryapp.dataapi.share.SharedView
+import ch.brickinventoryapp.model.json.BrickJson
+import ch.brickinventoryapp.security.TokenEncryption
+import ch.brickinventoryapp.security.spkiFingerprint
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
+import okhttp3.Dns
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.File
+import java.net.InetAddress
+import java.security.KeyFactory
+import java.security.KeyStore
+import java.security.cert.CertificateFactory
+import java.security.cert.X509Certificate
+import java.security.spec.PKCS8EncodedKeySpec
+import java.util.Base64
+import java.util.concurrent.TimeUnit
+import javax.net.ssl.KeyManagerFactory
+import javax.net.ssl.SSLContext
+import javax.net.ssl.TrustManagerFactory
+import javax.net.ssl.X509ExtendedTrustManager
+
+/**
+ * A guest share against a real TLS server: the code step, the stored credential, the lists, the end of a share
+ * and a certificate that does not carry the link's fingerprint. The server's chain is a home server's own CA (the
+ * fixed certificates of OldServerPinTest); the "system" knows that CA only where a test says so.
+ *
+ * Counter-checks (each alone, then reverted):
+ *   A  GuestShareStore.write() stores the JSON instead of vault.encrypt(...) → red „confirm stores the guest token
+ *      encrypted …“ (token and owner name readable in shared_prefs)
+ *   B  ShareClients without the fingerprint (always system trust) → red „a certificate without the link's root is
+ *      refused …“ (the request reaches the server)
+ *   C  call() without the certificate branch (every IOException is Network) → red „a certificate without …“
+ *      (Network instead of CertificateRejected)
+ *   D  refusal() without the 410 branch → red „a revoked share ends …“ (Failed instead of Ended)
+ *   E  ShareClients with an OkHttp disk cache in the app's cacheDir → red „the lists stay in memory …“ (the set name
+ *      in a cached response)
+ *   F  causes() following only getCause(), not the suppressed failures → red „a refused pin stays a certificate
+ *      problem when another address …“ (Network: the refused 127.0.0.2 is thrown, the pin refusal suppressed)
+ *   G  shares as store.all.map { … }.stateIn(scope) → red „a revoked share ends …“ in CI on 0c09d319 (the list
+ *      still held the share right after remove(); the mapping ran later on the IO scope)
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class ShareRepositoryTest {
+
+    private val ctx: Context = ApplicationProvider.getApplicationContext()
+    private val server = MockWebServer()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** Reversible, but never the plaintext: a reader of the preferences file must not find the token. */
+    private val vault = object : TokenEncryption {
+        override fun encrypt(plaintext: String) = "v1:" + Base64.getEncoder().encodeToString(plaintext.reversed().toByteArray())
+        override fun decrypt(saved: String) = String(Base64.getDecoder().decode(saved.removePrefix("v1:"))).reversed()
+    }
+
+    private fun repository(system: X509ExtendedTrustManager = trusting(CADDY_ROOT), dns: Dns = Dns.SYSTEM) = ShareRepositoryImpl(
+        GuestShareStore(lazy { ctx.getSharedPreferences(GuestShareStore.FILE, Context.MODE_PRIVATE) }, vault),
+        ShareClients({ system }, BrickJson, dns),
+        Dispatchers.IO,
+        scope,
+    )
+
+    @After
+    fun tearDown() {
+        server.shutdown()
+        scope.cancel()
+    }
+
+    private fun start(vararg bodies: Pair<Int, String>) {
+        val ks = KeyStore.getInstance("PKCS12").apply { load(null) }
+        val key = KeyFactory.getInstance("EC").generatePrivate(PKCS8EncodedKeySpec(Base64.getDecoder().decode(ROOT_SHEET_KEY)))
+        ks.setKeyEntry("k", key, PW, arrayOf(cert(ROOT_SHEET), cert(CADDY_ROOT)))
+        val kmf = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm()).apply { init(ks, PW) }
+        server.useHttps(SSLContext.getInstance("TLS").apply { init(kmf.keyManagers, null, null) }.socketFactory, false)
+        for ((status, body) in bodies) server.enqueue(MockResponse().setResponseCode(status).setBody(body))
+        server.start()
+    }
+
+    private fun host() = "localhost:${server.port}"
+
+    private suspend fun confirmed(repo: ShareRepositoryImpl, fp: String? = null): String {
+        assertEquals(ShareResult.Ok(Unit), repo.requestCode(host(), fp, LINK))
+        val r = repo.confirm(host(), fp, LINK, " 12345678 ")
+        assertTrue("confirm: $r", r is ShareResult.Ok)
+        return (r as ShareResult.Ok).value.id
+    }
+
+    @Test
+    fun `confirm stores the guest token encrypted and sends it as the Share header`() = runBlocking {
+        start(200 to SENT, 200 to CONFIRMED, 200 to SETS)
+        val repo = repository()
+        val id = confirmed(repo)
+        val open = server.takeRequest(1, TimeUnit.SECONDS)!!
+        assertEquals("/api/v2/share/open", open.path)
+        assertTrue(open.body.readUtf8().contains("\"client\":\"app\""))
+        val confirm = server.takeRequest(1, TimeUnit.SECONDS)!!.body.readUtf8()
+        assertTrue(confirm, confirm.contains("\"code\":\"12345678\"") && confirm.contains("\"client\":\"app\""))
+
+        val shared = repo.shares.value.single()
+        assertEquals("Anna" to setOf(SharedView.SETS, SharedView.FINANCES), shared.ownerName to shared.views)
+        val prefs = File(ctx.applicationInfo.dataDir, "shared_prefs").listFiles().orEmpty().joinToString("\n") { it.readText() }
+        assertTrue("no guest record written", prefs.contains("v1:"))
+        for (secret in listOf(GUEST, "Anna", LINK)) assertFalse("$secret in plaintext preferences", prefs.contains(secret))
+
+        assertTrue(repo.sets(id, "", 1) is ShareResult.Ok)
+        assertEquals("Share $GUEST", server.takeRequest(1, TimeUnit.SECONDS)!!.getHeader("Authorization"))
+    }
+
+    @Test
+    fun `the lists stay in memory, nothing of the owner's collection reaches the disk`() = runBlocking {
+        start(200 to SENT, 200 to CONFIRMED, 200 to SETS, 200 to FINANCES)
+        val repo = repository()
+        val id = confirmed(repo)
+        val sets = repo.sets(id, "", 1) as ShareResult.Ok
+        assertEquals("Geteiltes Set", sets.value.rows.single().name)
+        val finances = repo.finances(id) as ShareResult.Ok
+        assertEquals(null, finances.value.sets.single().purchasePrice)
+        assertTrue("a database was created: ${ctx.databaseList().toList()}", ctx.databaseList().isEmpty())
+        val written = File(ctx.applicationInfo.dataDir).walkTopDown().filter { it.isFile }.toList()
+        for (f in written) assertFalse("${f.name} holds the owner's data", f.readText().contains("Geteiltes Set"))
+    }
+
+    @Test
+    fun `a revoked share ends with the server's reason and can be removed`() = runBlocking {
+        start(200 to SENT, 200 to CONFIRMED, 410 to EXPIRED, 200 to LOGGED_OUT)
+        val repo = repository()
+        val id = confirmed(repo)
+        assertEquals(ShareResult.Ended(expired = true), repo.sets(id, "", 1))
+        repo.remove(id)
+        assertTrue(repo.shares.value.isEmpty())
+        repeat(3) { server.takeRequest() }
+        assertEquals("/api/v2/share/logout", server.takeRequest(1, TimeUnit.SECONDS)!!.path)
+    }
+
+    @Test
+    fun `a certificate without the link's root is refused before any request`() = runBlocking {
+        start(200 to SENT)
+        // The system trusts the server's CA, but the link names another root: the pin wins.
+        val repo = repository(trusting(CADDY_ROOT))
+        val wrongRoot = spkiFingerprint(cert(ROOT))
+        assertEquals(ShareResult.CertificateRejected(pinned = true), repo.requestCode(host(), wrongRoot, LINK))
+        assertEquals("no request may reach the server", 0, server.requestCount)
+        // The right root passes even where the system does not know the CA.
+        val pinned = repository(trusting(ROOT))
+        assertEquals(ShareResult.Ok(Unit), pinned.requestCode(host(), spkiFingerprint(cert(CADDY_ROOT)), LINK))
+    }
+
+    @Test
+    fun `a refused pin stays a certificate problem when another address of the host failed first`() = runBlocking {
+        start(200 to SENT)
+        // As on a runner with "::1 localhost": the first address refuses, the second presents the wrong chain.
+        // OkHttp then throws the first failure and only suppresses the pin refusal.
+        val firstRefuses = Dns { listOf(InetAddress.getByName("127.0.0.2"), InetAddress.getByName("127.0.0.1")) }
+        val repo = repository(trusting(CADDY_ROOT), firstRefuses)
+        assertEquals(ShareResult.CertificateRejected(pinned = true), repo.requestCode(host(), spkiFingerprint(cert(ROOT)), LINK))
+        assertEquals("no request may reach the server", 0, server.requestCount)
+    }
+
+    private companion object {
+        val PW = "test".toCharArray()
+        val LINK = "L".repeat(43)
+        const val GUEST = "guest-token-0123456789"
+        const val EXPIRED = """{"success":false,"code":"share_expired","error":"abgelaufen"}"""
+        const val LOGGED_OUT = """{"success":true}"""
+        const val SENT = """{"success":true,"sent":true}"""
+        const val SHARE = """{"owner_name":"Anna","views":["sets","finances"],"show_purchase_prices":false,"expires_at":"2027-03-12T10:00:00Z"}"""
+        val CONFIRMED = """{"success":true,"share":$SHARE,"guest_token":"$GUEST"}"""
+        const val SETS = """{"success":true,"total":1,"sets":[{"set_number":"75001-1","name":"Geteiltes Set","year":2020,"theme":"Probe",""" +
+            """"pieces":50,"minifigs":0,"quantity":1,"condition":"new","image":"/images/sets/75001-1.jpg"}]}"""
+        const val FINANCES = """{"success":true,"currency":"CHF","as_of":"2026-12-12","market_value":120.5,"cost_basis":null,""" +
+            """"pnl_amount":null,"pnl_percent":null,"history":[],"total":1,"page":1,"page_size":60,"sets":[{"set_number":"75001-1",""" +
+            """"name":"Geteiltes Set","year":2020,"quantity":1,"condition":"new","market_price":120.5,"value_total":120.5,""" +
+            """"purchase_price":null,"purchase_total":null,"image":null}]}"""
+
+        fun cert(b64: String): X509Certificate = CertificateFactory.getInstance("X.509")
+            .generateCertificate(Base64.getDecoder().decode(b64).inputStream()) as X509Certificate
+
+        fun trusting(root: String): X509ExtendedTrustManager {
+            val ks = KeyStore.getInstance("PKCS12").apply { load(null) }
+            ks.setCertificateEntry("w", cert(root))
+            return TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
+                .apply { init(ks) }.trustManagers.filterIsInstance<X509ExtendedTrustManager>().first()
+        }
+
+        const val ROOT = "MIIBlTCCATugAwIBAgIUCbgn7Upu9fEAMGToKKauXo+baGUwCgYIKoZIzj0EAwIwFzEVMBMGA1UEAwwMQnJpY2sgV3VyemVsMCAXDTI2MTAzMDE1NDI1OFoYDzIxMjYxMDA2MTU0MjU4WjAXMRUwEwYDVQQDDAxCcmljayBXdXJ6ZWwwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAR8FJcl3BEyvVpJgfQ/T5qw/+pweuS6179KUZKyiCZGxiBp5q11Lyk/Z/qZ3lYWC8vf5F1vn/BNqU7bbKB3HhkPo2MwYTAdBgNVHQ4EFgQUXGDtWh02N49g+YF9OEkqvnoC1EgwHwYDVR0jBBgwFoAUXGDtWh02N49g+YF9OEkqvnoC1EgwDwYDVR0TAQH/BAUwAwEB/zAOBgNVHQ8BAf8EBAMCAQYwCgYIKoZIzj0EAwIDSAAwRQIhALnFIf/TxItrcCD4WHUT6D3XfqsMqHQ8Rx7Qjc7304s4AiADtT8yG+NtvZHTDM/cmC/eJWf/LsA1xnJTA5yXuGlxzg=="
+        const val CADDY_ROOT = "MIIBlTCCATugAwIBAgIUWfsD4SFXkS/uYDWYXA+OWZbAS0owCgYIKoZIzj0EAwIwFzEVMBMGA1UEAwwMQ2FkZHkgV3VyemVsMCAXDTI2MTAzMDIyMjg0NFoYDzIxMjYxMDA2MjIyODQ0WjAXMRUwEwYDVQQDDAxDYWRkeSBXdXJ6ZWwwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAASudcnAk+7NFzlNgXJlzLpv1WNLgSrYkYdxzHKOI9CAGktSDWCmqhJfXKbJezy/XJtJhb8No+g98CcCX+K4RZ7wo2MwYTAdBgNVHQ4EFgQULpDKa+iFWhIS/Vl4s94pdZYH43QwHwYDVR0jBBgwFoAULpDKa+iFWhIS/Vl4s94pdZYH43QwDwYDVR0TAQH/BAUwAwEB/zAOBgNVHQ8BAf8EBAMCAQYwCgYIKoZIzj0EAwIDSAAwRQIgDuvgqOOE7zjj0LE3ZMADdJ6CbM9zLc9uZyPLXQIcJ24CIQDvseM//f4Ymtat2eDiE0guayf6MFBXQwVmUEAs/h5jsA=="
+        const val ROOT_SHEET = "MIIBwjCCAWigAwIBAgIUJ5bQK16akXTtVJGiddkeeCeimhAwCgYIKoZIzj0EAwIwFzEVMBMGA1UEAwwMQ2FkZHkgV3VyemVsMCAXDTI2MTAzMDIyMjg0NFoYDzIxMjYxMDA2MjIyODQ0WjAUMRIwEAYDVQQDDAlsb2NhbGhvc3QwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAQkCXdFDKqjNGrBKlNNRxL4eL+CDWRzYEeNTxLPedxdqAmZELd0QILkTpIU3gnrMSNC92sr9JqJMj6bI6rbtqwHo4GSMIGPMAwGA1UdEwEB/wQCMAAwDgYDVR0PAQH/BAQDAgeAMBMGA1UdJQQMMAoGCCsGAQUFBwMBMBoGA1UdEQQTMBGCCWxvY2FsaG9zdIcEfwAAATAdBgNVHQ4EFgQUAZczQX6xjqiWuzi8ceAiL8aMRSgwHwYDVR0jBBgwFoAULpDKa+iFWhIS/Vl4s94pdZYH43QwCgYIKoZIzj0EAwIDSAAwRQIhAIDDuQsj3wEuClpl1bZMDbJQ1fnXG3pDWbfkcK9Nbkj1AiAoe+I71U9V5jog/wz5Y5bOc2YbEAw1q+grLMsqMP1jUA=="
+        const val ROOT_SHEET_KEY = "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgqZs7tPJIE6CpMc2pY0PdwG3yxUHoNpKYXMHNMTymB+KhRANCAAQkCXdFDKqjNGrBKlNNRxL4eL+CDWRzYEeNTxLPedxdqAmZELd0QILkTpIU3gnrMSNC92sr9JqJMj6bI6rbtqwH"
+    }
+}

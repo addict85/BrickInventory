@@ -5,7 +5,7 @@
  * Writes frontend-types/contract.d.ts from docs/openapi-v2.json (API v2): the response
  * of every route as a TypeScript type, so that tsc checks the UI's api() calls
  * against the contract. The file is checked in;
- * test/contract-frontend-types.test.js checks that it matches openapi-v2.json.
+ * test/contract/contract-frontend-types.test.js checks that it matches openapi-v2.json.
  *
  *   npm run contract
  */
@@ -102,8 +102,8 @@ function create(doc) {
     streams.push(`  | { p: ${p}; e: ${type(schema, '  ')} }`);
   }
   from.push(
-    '/** Per event stream (GET): path and one event, as strom() in js/api.js delivers it. */',
-    'export type Strom =',
+    '/** Per event stream (GET): path and one event, as stream() in js/generic/api.js delivers it. */',
+    'export type StreamRoute =',
     ...streams.map((z, i) => (i === streams.length - 1 ? z + ';' : z)),
     '',
   );

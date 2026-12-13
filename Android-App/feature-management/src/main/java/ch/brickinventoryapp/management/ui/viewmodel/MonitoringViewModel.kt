@@ -18,6 +18,7 @@ import ch.brickinventoryapp.model.domain.ScheduleView
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.state.ui.PageState
 import ch.brickinventoryapp.state.ui.errorMessage
 import ch.brickinventoryapp.state.ui.loadError
 import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
@@ -84,7 +85,7 @@ public class MonitoringViewModel @Inject constructor(
 ) : ViewModel(), MonitoringActions {
 
     private val _state = MutableStateFlow(MonitoringUiState())
-    private val page = MonitoringPage(admin, account, messages, _state, viewModelScope)
+    private val page = MonitoringPage(admin, account, messages, PageState(_state), viewModelScope)
 
     internal val settings = MonitoringSettings(page)
     internal val defaults = MonitoringDefaults(page)

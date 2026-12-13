@@ -62,5 +62,5 @@ if [ -d "$SECRETS" ] && { [ ! -s "$SECRETS/db_system_password" ] || [ ! -s "$SEC
   [ ! -s "$SECRETS/db_jobs_password" ]; }; then
   sh "$(dirname "$0")/setup-secrets.sh"
 fi
-docker compose pull postgres db-rolle db-grants schluessel daten-rechte migration app jobs caddy-rechte caddy
+docker compose pull postgres db-roles db-grants keys data-permissions migration app jobs caddy-permissions caddy
 echo "[image] done. Start or update: docker compose up -d"

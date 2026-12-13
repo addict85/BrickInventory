@@ -1,6 +1,6 @@
 /** BrickLink numbers for Rebrickable parts and colours, cached for minutes: a price run asks
  * for the same few thousand again and again. */
-import { NO_COLOR } from '../../infra/validate';
+import { NO_COLOR } from '../../contract/input';
 import { attempts } from '../../infra/result';
 import type { FinancesContext } from '../context';
 import type { Clock } from '../../infra/clock';
@@ -9,7 +9,7 @@ import type { Clock } from '../../infra/clock';
 // a valuation; per part the query would otherwise cost most of the time.
 const SUPPLEMENT_TTL_MS = 10 * 60 * 1000;
 // When exceeded it is cleared instead of evicted one by one: a handful of
-// users, small tables (like _tokenCache in src/account/tokenCache.ts).
+// users, small tables (like _tokenCache in src/account/deviceAuth/tokenCache.ts).
 const SUPPLEMENT_MAX = 5000;
 
 /** A `null` (nothing found) is not remembered. */

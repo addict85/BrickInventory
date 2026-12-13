@@ -189,6 +189,7 @@ CREATE TRIGGER trg_parts_catalog_ins AFTER INSERT ON bl_mapping_custom REFERENCI
 CREATE TRIGGER trg_parts_catalog_upd AFTER UPDATE ON bl_mapping_custom REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_both();
 ALTER TABLE bl_mapping_custom ENABLE ROW LEVEL SECURITY;
 CREATE POLICY row_security ON bl_mapping_custom USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
+CREATE POLICY share_read ON bl_mapping_custom FOR SELECT USING ((user_id = ( SELECT row_security_share_owner(ARRAY['sets'::text, 'parts'::text, 'minifigs'::text, 'finances'::text]) AS row_security_share_owner)));
 
 CREATE TABLE catalog_cache (
   set_number text NOT NULL,
@@ -412,6 +413,7 @@ CREATE TRIGGER minifig_acquisitions_day BEFORE INSERT OR UPDATE ON minifig_acqui
 CREATE TRIGGER minifig_acquisitions_entry_version AFTER INSERT OR DELETE OR UPDATE ON minifig_acquisitions FOR EACH ROW EXECUTE FUNCTION minifig_entry_version_from_acquisition();
 ALTER TABLE minifig_acquisitions ENABLE ROW LEVEL SECURITY;
 CREATE POLICY row_security ON minifig_acquisitions USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
+CREATE POLICY share_read ON minifig_acquisitions FOR SELECT USING ((user_id = ( SELECT row_security_share_owner(ARRAY['minifigs'::text, 'finances'::text]) AS row_security_share_owner)));
 
 CREATE TABLE minifig_custom (
   user_id integer NOT NULL,
@@ -424,6 +426,7 @@ CREATE TABLE minifig_custom (
 );
 ALTER TABLE minifig_custom ENABLE ROW LEVEL SECURITY;
 CREATE POLICY row_security ON minifig_custom USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
+CREATE POLICY share_read ON minifig_custom FOR SELECT USING ((user_id = ( SELECT row_security_share_owner(ARRAY['minifigs'::text, 'finances'::text]) AS row_security_share_owner)));
 
 CREATE TABLE minifig_parts_cache (
   fig_number text NOT NULL,
@@ -493,6 +496,7 @@ CREATE TRIGGER minifigs_entry_version BEFORE UPDATE ON minifigs FOR EACH ROW EXE
 CREATE TRIGGER minifigs_set_number BEFORE INSERT OR UPDATE OF set_number ON minifigs FOR EACH ROW EXECUTE FUNCTION set_number_normalize();
 ALTER TABLE minifigs ENABLE ROW LEVEL SECURITY;
 CREATE POLICY row_security ON minifigs USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
+CREATE POLICY share_read ON minifigs FOR SELECT USING ((user_id = ( SELECT row_security_share_owner(ARRAY['minifigs'::text, 'finances'::text]) AS row_security_share_owner)));
 
 CREATE TABLE minifigs_catalog (
   fig_number text NOT NULL,
@@ -530,6 +534,7 @@ CREATE TRIGGER part_acquisitions_day BEFORE INSERT OR UPDATE ON part_acquisition
 CREATE TRIGGER part_acquisitions_entry_version AFTER INSERT OR DELETE OR UPDATE ON part_acquisitions FOR EACH ROW EXECUTE FUNCTION part_entry_version_from_acquisition();
 ALTER TABLE part_acquisitions ENABLE ROW LEVEL SECURITY;
 CREATE POLICY row_security ON part_acquisitions USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
+CREATE POLICY share_read ON part_acquisitions FOR SELECT USING ((user_id = ( SELECT row_security_share_owner(ARRAY['parts'::text, 'finances'::text]) AS row_security_share_owner)));
 
 CREATE TABLE part_catalog (
   part_number text NOT NULL,
@@ -575,6 +580,7 @@ CREATE TRIGGER trg_parts_catalog_ins AFTER INSERT ON part_color_custom REFERENCI
 CREATE TRIGGER trg_parts_catalog_upd AFTER UPDATE ON part_color_custom REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_both();
 ALTER TABLE part_color_custom ENABLE ROW LEVEL SECURITY;
 CREATE POLICY row_security ON part_color_custom USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
+CREATE POLICY share_read ON part_color_custom FOR SELECT USING ((user_id = ( SELECT row_security_share_owner(ARRAY['parts'::text, 'finances'::text]) AS row_security_share_owner)));
 
 CREATE TABLE part_custom (
   user_id integer NOT NULL,
@@ -590,6 +596,7 @@ CREATE TRIGGER trg_parts_catalog_ins AFTER INSERT ON part_custom REFERENCING NEW
 CREATE TRIGGER trg_parts_catalog_upd AFTER UPDATE ON part_custom REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_both();
 ALTER TABLE part_custom ENABLE ROW LEVEL SECURITY;
 CREATE POLICY row_security ON part_custom USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
+CREATE POLICY share_read ON part_custom FOR SELECT USING ((user_id = ( SELECT row_security_share_owner(ARRAY['parts'::text, 'finances'::text]) AS row_security_share_owner)));
 
 CREATE TABLE part_price_cache (
   id integer NOT NULL DEFAULT nextval('part_price_cache_id_seq'::regclass),
@@ -658,6 +665,7 @@ CREATE TRIGGER trg_bump_parts_version_ins AFTER INSERT ON parts REFERENCING NEW 
 CREATE TRIGGER trg_bump_parts_version_upd AFTER UPDATE ON parts REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION bump_parts_version_upd();
 ALTER TABLE parts ENABLE ROW LEVEL SECURITY;
 CREATE POLICY row_security ON parts USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
+CREATE POLICY share_read ON parts FOR SELECT USING ((user_id = ( SELECT row_security_share_owner(ARRAY['parts'::text, 'finances'::text]) AS row_security_share_owner)));
 
 CREATE TABLE parts_catalog_pending (
   id bigint NOT NULL DEFAULT nextval('parts_katalog_offen_id_seq'::regclass),
@@ -692,6 +700,7 @@ CREATE INDEX idx_psum_name_trgm ON parts_summary USING gin (part_name gin_trgm_o
 CREATE INDEX idx_psum_number_trgm ON parts_summary USING gin (part_number gin_trgm_ops) WITH (fastupdate=off);
 ALTER TABLE parts_summary ENABLE ROW LEVEL SECURITY;
 CREATE POLICY row_security ON parts_summary USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
+CREATE POLICY share_read ON parts_summary FOR SELECT USING ((user_id = ( SELECT row_security_share_owner(ARRAY['parts'::text, 'finances'::text]) AS row_security_share_owner)));
 
 CREATE TABLE parts_summary_state (
   user_id integer NOT NULL,
@@ -702,6 +711,7 @@ CREATE TABLE parts_summary_state (
 );
 ALTER TABLE parts_summary_state ENABLE ROW LEVEL SECURITY;
 CREATE POLICY row_security ON parts_summary_state USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
+CREATE POLICY share_read ON parts_summary_state FOR SELECT USING ((user_id = ( SELECT row_security_share_owner(ARRAY['parts'::text, 'finances'::text]) AS row_security_share_owner)));
 
 CREATE TABLE parts_version_user (
   user_id integer NOT NULL,
@@ -711,6 +721,7 @@ CREATE TABLE parts_version_user (
 );
 ALTER TABLE parts_version_user ENABLE ROW LEVEL SECURITY;
 CREATE POLICY row_security ON parts_version_user USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
+CREATE POLICY share_read ON parts_version_user FOR SELECT USING ((user_id = ( SELECT row_security_share_owner(ARRAY['parts'::text, 'finances'::text]) AS row_security_share_owner)));
 
 CREATE TABLE passkeys (
   id integer NOT NULL DEFAULT nextval('passkeys_id_seq'::regclass),
@@ -1015,6 +1026,7 @@ CREATE TRIGGER trg_bump_parts_version_ins AFTER INSERT ON set_acquisitions REFER
 CREATE TRIGGER trg_bump_parts_version_upd AFTER UPDATE ON set_acquisitions REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION bump_parts_version_acquisition_upd();
 ALTER TABLE set_acquisitions ENABLE ROW LEVEL SECURITY;
 CREATE POLICY row_security ON set_acquisitions USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
+CREATE POLICY share_read ON set_acquisitions FOR SELECT USING ((user_id = ( SELECT row_security_share_owner(ARRAY['sets'::text, 'finances'::text]) AS row_security_share_owner)));
 
 CREATE TABLE set_aliases (
   alias text NOT NULL,
@@ -1092,6 +1104,62 @@ CREATE TRIGGER trg_bump_parts_version_ins AFTER INSERT ON sets REFERENCING NEW T
 CREATE TRIGGER trg_bump_parts_version_upd AFTER UPDATE ON sets REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION bump_parts_version_upd();
 ALTER TABLE sets ENABLE ROW LEVEL SECURITY;
 CREATE POLICY row_security ON sets USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
+CREATE POLICY share_read ON sets FOR SELECT USING ((user_id = ( SELECT row_security_share_owner(ARRAY['sets'::text, 'finances'::text]) AS row_security_share_owner)));
+
+CREATE TABLE share_access_log (
+  id bigint NOT NULL,
+  share_id integer NOT NULL,
+  occurred_at timestamp with time zone NOT NULL DEFAULT now(),
+  event text NOT NULL,
+  client text NOT NULL,
+  CONSTRAINT share_access_log_client_check CHECK ((client = ANY (ARRAY['web'::text, 'app'::text]))),
+  CONSTRAINT share_access_log_event_check CHECK ((event = ANY (ARRAY['code_sent'::text, 'confirmed'::text, 'opened'::text]))),
+  CONSTRAINT share_access_log_pkey PRIMARY KEY (id),
+  CONSTRAINT share_access_log_share_id_fkey FOREIGN KEY (share_id) REFERENCES shares(id) ON DELETE CASCADE
+);
+CREATE INDEX share_access_log_share ON share_access_log USING btree (share_id, occurred_at);
+ALTER TABLE share_access_log ENABLE ROW LEVEL SECURITY;
+CREATE POLICY owner_read ON share_access_log FOR SELECT USING ((share_id IN ( SELECT s.id
+   FROM shares s
+  WHERE (s.user_id = ( SELECT row_security_account() AS row_security_account)))));
+
+CREATE TABLE share_codes (
+  share_id integer NOT NULL,
+  code_hash text NOT NULL,
+  expires_at timestamp with time zone NOT NULL,
+  attempts integer NOT NULL DEFAULT 0,
+  CONSTRAINT share_codes_attempts_check CHECK ((attempts >= 0)),
+  CONSTRAINT share_codes_code_hash_check CHECK ((code_hash ~ '^[0-9a-f]{64}$'::text)),
+  CONSTRAINT share_codes_pkey PRIMARY KEY (share_id),
+  CONSTRAINT share_codes_share_id_fkey FOREIGN KEY (share_id) REFERENCES shares(id) ON DELETE CASCADE
+);
+ALTER TABLE share_codes ENABLE ROW LEVEL SECURITY;
+CREATE POLICY owner_delete ON share_codes FOR DELETE USING ((share_id IN ( SELECT s.id
+   FROM shares s
+  WHERE (s.user_id = ( SELECT row_security_account() AS row_security_account)))));
+CREATE POLICY owner_read ON share_codes FOR SELECT USING ((share_id IN ( SELECT s.id
+   FROM shares s
+  WHERE (s.user_id = ( SELECT row_security_account() AS row_security_account)))));
+
+CREATE TABLE share_sessions (
+  session_hash text NOT NULL,
+  share_id integer NOT NULL,
+  client text NOT NULL,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  last_used_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT share_sessions_client_check CHECK ((client = ANY (ARRAY['web'::text, 'app'::text]))),
+  CONSTRAINT share_sessions_pkey PRIMARY KEY (session_hash),
+  CONSTRAINT share_sessions_session_hash_check CHECK ((session_hash ~ '^[0-9a-f]{64}$'::text)),
+  CONSTRAINT share_sessions_share_id_fkey FOREIGN KEY (share_id) REFERENCES shares(id) ON DELETE CASCADE
+);
+CREATE INDEX share_sessions_share ON share_sessions USING btree (share_id);
+ALTER TABLE share_sessions ENABLE ROW LEVEL SECURITY;
+CREATE POLICY owner_delete ON share_sessions FOR DELETE USING ((share_id IN ( SELECT s.id
+   FROM shares s
+  WHERE (s.user_id = ( SELECT row_security_account() AS row_security_account)))));
+CREATE POLICY owner_read ON share_sessions FOR SELECT USING ((share_id IN ( SELECT s.id
+   FROM shares s
+  WHERE (s.user_id = ( SELECT row_security_account() AS row_security_account)))));
 
 CREATE TABLE shared_instructions (
   id integer NOT NULL DEFAULT nextval('shared_instructions_id_seq'::regclass),
@@ -1103,6 +1171,34 @@ CREATE TABLE shared_instructions (
   CONSTRAINT shared_instructions_pkey PRIMARY KEY (id),
   CONSTRAINT shared_instructions_set_number_url_key UNIQUE (set_number, url)
 );
+
+CREATE TABLE shares (
+  id integer NOT NULL,
+  user_id integer NOT NULL,
+  email text NOT NULL,
+  invitee_name text NOT NULL,
+  owner_name text NOT NULL,
+  views text[] NOT NULL,
+  show_purchase_prices boolean NOT NULL DEFAULT true,
+  language text NOT NULL DEFAULT 'de'::text,
+  token_hash text NOT NULL,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  expires_at timestamp with time zone NOT NULL DEFAULT (now() + '90 days'::interval),
+  revoked_at timestamp with time zone,
+  last_opened_at timestamp with time zone,
+  CONSTRAINT shares_email_check CHECK (((length(email) >= 3) AND (length(email) <= 254))),
+  CONSTRAINT shares_invitee_name_check CHECK (((length(invitee_name) >= 1) AND (length(invitee_name) <= 80))),
+  CONSTRAINT shares_language_check CHECK ((language = ANY (ARRAY['de'::text, 'en'::text]))),
+  CONSTRAINT shares_owner_name_check CHECK (((length(owner_name) >= 1) AND (length(owner_name) <= 80))),
+  CONSTRAINT shares_pkey PRIMARY KEY (id),
+  CONSTRAINT shares_token_hash_check CHECK ((token_hash ~ '^[0-9a-f]{64}$'::text)),
+  CONSTRAINT shares_token_hash_key UNIQUE (token_hash),
+  CONSTRAINT shares_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT shares_views_check CHECK (((cardinality(views) > 0) AND (views <@ ARRAY['sets'::text, 'parts'::text, 'minifigs'::text, 'wanted'::text, 'finances'::text])))
+);
+CREATE INDEX shares_account ON shares USING btree (user_id, created_at);
+ALTER TABLE shares ENABLE ROW LEVEL SECURITY;
+CREATE POLICY row_security ON shares USING ((user_id = ( SELECT row_security_account() AS row_security_account))) WITH CHECK ((user_id = ( SELECT row_security_account() AS row_security_account)));
 
 CREATE TABLE sign_in_notices (
   id bigint NOT NULL,
@@ -1207,6 +1303,7 @@ CREATE TABLE user_settings (
 );
 ALTER TABLE user_settings ENABLE ROW LEVEL SECURITY;
 CREATE POLICY row_security ON user_settings USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
+CREATE POLICY share_read ON user_settings FOR SELECT USING (((key = ANY (ARRAY['currency'::text, 'price_guide_type'::text])) AND (user_id = ( SELECT row_security_share_owner(ARRAY['sets'::text, 'parts'::text, 'minifigs'::text, 'wanted'::text, 'finances'::text]) AS row_security_share_owner))));
 
 CREATE TABLE users (
   id integer NOT NULL DEFAULT nextval('users_id_seq'::regclass),
@@ -1295,6 +1392,7 @@ CREATE INDEX idx_wanted_user ON wanted USING btree (user_id, created_at DESC);
 CREATE TRIGGER wanted_set_number BEFORE INSERT OR UPDATE OF set_number ON wanted FOR EACH ROW EXECUTE FUNCTION set_number_normalize();
 ALTER TABLE wanted ENABLE ROW LEVEL SECURITY;
 CREATE POLICY row_security ON wanted USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
+CREATE POLICY share_read ON wanted FOR SELECT USING ((user_id = ( SELECT row_security_share_owner(ARRAY['wanted'::text]) AS row_security_share_owner)));
 
 CREATE TABLE webauthn_challenges (
   challenge text NOT NULL,
@@ -1336,6 +1434,9 @@ BEGIN
     RAISE EXCEPTION 'pg_temp.account_proof does not belong to %', current_user USING ERRCODE = '42501';
   END IF;
   DELETE FROM pg_temp.account_proof;
+  IF to_regclass('pg_temp.share_proof') IS NOT NULL THEN
+    PERFORM share_proof_record(NULL, NULL, NULL);
+  END IF;
   IF account IS NOT NULL THEN
     INSERT INTO pg_temp.account_proof (account) VALUES (account);
   END IF;
@@ -1676,6 +1777,31 @@ BEGIN
   RETURN found;
 END $function$;
 
+CREATE OR REPLACE FUNCTION prove_share(secret text)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+DECLARE
+  digest text := encode(sha256(convert_to(COALESCE(secret, ''), 'UTF8')), 'hex');
+  owner integer;
+  share integer;
+  views text[];
+BEGIN
+  PERFORM account_proof_record(NULL);
+  IF COALESCE(secret, '') <> '' THEN
+    SELECT sh.user_id, sh.id, sh.views INTO owner, share, views
+      FROM share_sessions s
+      JOIN shares sh ON sh.id = s.share_id
+      JOIN users u ON u.id = sh.user_id
+     WHERE s.session_hash = digest AND s.last_used_at > now() - interval '30 days'
+       AND sh.revoked_at IS NULL AND sh.expires_at > now() AND u.is_active;
+  END IF;
+  PERFORM share_proof_record(owner, share, views);
+  RETURN owner;
+END $function$;
+
 CREATE OR REPLACE FUNCTION rate_per_eur(w text, t date)
  RETURNS numeric
  LANGUAGE sql
@@ -1762,6 +1888,40 @@ AS $function$
     FROM (SELECT row_security_account() AS id) k
 $function$;
 
+CREATE OR REPLACE FUNCTION row_security_share()
+ RETURNS integer
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+DECLARE
+  t regclass := to_regclass('pg_temp.share_proof');
+  found integer;
+BEGIN
+  IF t IS NULL OR (SELECT pg_get_userbyid(c.relowner) FROM pg_class c WHERE c.oid = t) <> current_user THEN
+    RETURN NULL;
+  END IF;
+  SELECT p.share INTO found FROM pg_temp.share_proof p;
+  RETURN found;
+END $function$;
+
+CREATE OR REPLACE FUNCTION row_security_share_owner(wanted text[])
+ RETURNS integer
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+DECLARE
+  t regclass := to_regclass('pg_temp.share_proof');
+  found integer;
+BEGIN
+  IF t IS NULL OR (SELECT pg_get_userbyid(c.relowner) FROM pg_class c WHERE c.oid = t) <> current_user THEN
+    RETURN NULL;
+  END IF;
+  SELECT p.owner INTO found FROM pg_temp.share_proof p WHERE p.views && wanted;
+  RETURN found;
+END $function$;
+
 CREATE OR REPLACE FUNCTION set_num_normalize()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1785,6 +1945,27 @@ CREATE OR REPLACE FUNCTION set_number_with_version(n text)
  LANGUAGE sql
  IMMUTABLE
 AS $function$ SELECT CASE WHEN n IS NULL OR n ~ '-[0-9]+$' THEN n ELSE n || '-1' END $function$;
+
+CREATE OR REPLACE FUNCTION share_proof_record(owner integer, share integer, views text[])
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+DECLARE
+  t regclass := to_regclass('pg_temp.share_proof');
+BEGIN
+  IF t IS NULL THEN
+    CREATE TEMPORARY TABLE share_proof (owner integer NOT NULL, share integer NOT NULL, views text[] NOT NULL)
+      ON COMMIT DELETE ROWS;
+  ELSIF (SELECT pg_get_userbyid(c.relowner) FROM pg_class c WHERE c.oid = t) <> current_user THEN
+    RAISE EXCEPTION 'pg_temp.share_proof does not belong to %', current_user USING ERRCODE = '42501';
+  END IF;
+  DELETE FROM pg_temp.share_proof;
+  IF owner IS NOT NULL THEN
+    INSERT INTO pg_temp.share_proof (owner, share, views) VALUES (owner, share, views);
+  END IF;
+END $function$;
 
 CREATE OR REPLACE FUNCTION sign_in_cleanup()
  RETURNS integer

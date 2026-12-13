@@ -5,16 +5,17 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.core.data.BuildConfig
 import ch.brickinventoryapp.data.cache.PreviewMemory
+import ch.brickinventoryapp.data.client.NetworkStores
+import ch.brickinventoryapp.data.client.buildInterceptorClient
+import ch.brickinventoryapp.data.client.buildRedemptionBase
+import ch.brickinventoryapp.data.client.serverConnectionSpecs
 import ch.brickinventoryapp.data.device.DevicesStore
 import ch.brickinventoryapp.data.di.NetworkModule
-import ch.brickinventoryapp.data.di.NetworkStores
-import ch.brickinventoryapp.data.di.buildInterceptorClient
-import ch.brickinventoryapp.data.di.buildRedemptionBase
-import ch.brickinventoryapp.data.di.serverConnectionSpecs
 import ch.brickinventoryapp.data.testing.testTrustCipher
 import ch.brickinventoryapp.data.token.TokenStore
 import ch.brickinventoryapp.data.token.TokenSwap
 import ch.brickinventoryapp.data.util.AppCompatLanguage
+import ch.brickinventoryapp.dataapi.session.ExpiryReason
 import ch.brickinventoryapp.dataapi.session.SessionExpiredSignal
 import ch.brickinventoryapp.network.di.ServerGuard
 import ch.brickinventoryapp.network.util.ImageHostGuard
@@ -66,8 +67,10 @@ import java.util.concurrent.TimeUnit
  * Counter-checks: server-tls-modern  RESTRICTED_TLS back to
  * MODERN_TLS → red “every server client …”; sign-out-tls-unrestricted  the sign-out client without
  * connectionSpecs → red, the same test.
- * Counter-checks (run here): previewTap no longer hooked in → red “… a preview comes from the preview
- * store”. previewTap behind the offline fallback stays green: the tap then catches the connection error itself.
+ * Counter-checks (run here): PreviewCacheInterceptor no longer hooked in → red “… a preview comes from the preview
+ * store”. PreviewCacheInterceptor behind the offline fallback stays green: the tap then catches the connection error itself.
+ * Counter-check (run here): expiryReason() answering TOKEN for every code → red "a refused request proof is reported
+ * as an unbound device …".
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -162,6 +165,34 @@ class ServerClientsTest {
 
     private fun fetch(client: OkHttpClient, address: String) =
         client.newCall(Request.Builder().url(address).build()).execute().use { it.code to it.body.string() }
+
+    @Test
+    fun `a refused request proof is reported as an unbound device, another 401 as expired`() = runBlocking {
+        val store = PreferenceDataStoreFactory.create { File(ctx.filesDir, "unbound-${System.nanoTime()}.preferences_pb") }
+        val device = DevicesStore(ctx, store, testTrustCipher())
+        val token = TokenStore(store, PlainVault, device, area).also { it.waitOnStart() }
+        token.saveServerUrl(server.url("/").toString())
+        token.saveAuthToken("token-brickfan")
+        val signal = SessionExpiredSignal()
+        val client = buildInterceptorClient(
+            NetworkStores(token, device),
+            isApiClient = true,
+            sessionExpired = signal,
+            ctx = ctx,
+            appLanguage = AppCompatLanguage(),
+            question = CertificateQuestion(),
+        )
+        fun refused(code: String): ExpiryReason {
+            signal.acknowledge()
+            // Without a device key nothing is signed, so the guard does not try a refused proof a second time.
+            server.enqueue(MockResponse().setResponseCode(401).setBody("""{"success":false,"code":"$code","error":"x"}"""))
+            client.newCall(Request.Builder().url(server.url("/api/v2/sets")).build()).execute().close()
+            assertTrue("$code signs out", signal.expired.value)
+            return signal.reason
+        }
+        assertEquals(ExpiryReason.DEVICE_UNBOUND, refused("request_proof_required"))
+        assertEquals(ExpiryReason.TOKEN, refused("token_invalid"))
+    }
 
     @Test
     fun `no server client follows a redirect itself`() {

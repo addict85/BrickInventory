@@ -25,7 +25,6 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ProvidableCompositionLocal
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +42,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowInfoTracker
 import ch.brickinventoryapp.resources.R
@@ -95,7 +95,7 @@ public fun ListAndDetail(
 private fun rememberHinge(): Rect? {
     val activity = LocalActivity.current ?: return null
     val layout by remember(activity) { WindowInfoTracker.getOrCreate(activity).windowLayoutInfo(activity) }
-        .collectAsState(initial = null)
+        .collectAsStateWithLifecycle(initialValue = null)
     val fold = layout?.displayFeatures?.filterIsInstance<FoldingFeature>()?.firstOrNull {
         it.orientation == FoldingFeature.Orientation.VERTICAL &&
             (it.isSeparating || it.occlusionType == FoldingFeature.OcclusionType.FULL)

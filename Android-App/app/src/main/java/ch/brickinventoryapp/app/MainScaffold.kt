@@ -34,13 +34,13 @@ import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.compose.*
+import ch.brickinventoryapp.account.csv.CsvImportBanner
+import ch.brickinventoryapp.account.csv.CsvImportUiState
+import ch.brickinventoryapp.account.csv.CsvProgress
 import ch.brickinventoryapp.account.ui.AccountTarget
-import ch.brickinventoryapp.app.csv.CsvImportUiState
 import ch.brickinventoryapp.app.nav.AppTarget
 import ch.brickinventoryapp.app.nav.Tab
 import ch.brickinventoryapp.app.nav.TargetEnvironment
-import ch.brickinventoryapp.app.ui.components.CsvImportBanner
-import ch.brickinventoryapp.app.ui.components.CsvProgress
 import ch.brickinventoryapp.collection.ui.CollectionTarget
 import ch.brickinventoryapp.management.ui.ManagementTarget
 import ch.brickinventoryapp.parts.ui.PartsTarget

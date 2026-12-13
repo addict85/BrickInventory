@@ -1,0 +1,27 @@
+<div class="ovl" id="add-set-modal" role="dialog" aria-modal="true" aria-labelledby="add-set-tit">
+  <div class="modal max-620">
+    <div class="mhd"><h2 class="mtit" id="add-set-tit" data-i18n="gallery.add.title">Set hinzufügen</h2><button class="btn bs btn-sm" data-click="closeCapture" data-arg="set" data-dialog-close aria-label="Schliessen" data-i18n="common.close" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    <!-- A two-column grid: labels and fields line up, the button closes at the bottom right. -->
+    <form class="capture-grid" data-submit="btn-add" novalidate>
+      <p class="text-small text-mut required-note" data-i18n="form.required_note">* Pflichtfeld</p>
+      <div class="fg"><label for="add-num" data-i18n="gallery.add.number">Set (Nummer oder Name) *</label><span class="suggest-anchor"><input type="text" id="add-num" autocapitalize="off" autocorrect="off" spellcheck="false" data-first-focus placeholder="z. B. 75192-1" data-i18n="gallery.add.number_ph" data-i18n-attr="placeholder" aria-required="true" aria-describedby="add-num-hint" autocomplete="off" /><ul class="suggest-list" id="add-num-list" hidden></ul></span><span class="text-small text-mut" id="add-num-hint" data-i18n="gallery.add.number_hint">Nummer oder Name, z. B. «Falcon»</span><button type="button" class="btn bs btn-sm add-scan-btn" id="btn-add-scan" hidden><svg class="ico" aria-hidden="true"><use href="#i-scan"/></svg><span data-i18n="gallery.add.scan">Barcode scannen</span></button></div>
+      <!-- Camera preview for the barcode; only shown while a scan runs (barcode-scan.js). -->
+      <div class="add-scan-box" id="add-scan-box" hidden><video id="add-scan-video" muted playsinline aria-label="Kamerabild für den Barcode" data-i18n="gallery.add.scan_video" data-i18n-attr="aria-label"></video><button type="button" class="btn bs btn-sm" id="btn-add-scan-stop" data-i18n="gallery.add.scan_stop">Scannen beenden</button></div>
+      <!-- The chosen set's image, as in the app's scan dialog; set-add.js shows it once a set is picked or typed in full. -->
+      <div class="add-preview" id="add-preview" hidden><img id="add-preview-img" alt="" data-orig="/assets/set-placeholder.svg" /></div>
+      <div class="fg"><label for="add-qty" data-i18n="gallery.add.qty">Anzahl</label><input inputmode="numeric" type="number" id="add-qty" value="1" min="1" /></div>
+      <div class="fg"><label for="add-price" data-i18n="gallery.add.price">Kaufpreis (optional)</label>
+        <span class="price-with-currency"><input inputmode="decimal" type="text" autocomplete="off" id="add-price" aria-describedby="add-price-hint" placeholder="z. B. 79,99" data-i18n="gallery.add.price_ph" data-i18n-attr="placeholder" data-i18n-amount="79.99" />
+        <select id="add-currency" class="selection-compact" aria-label="Währung des Kaufpreises" data-i18n="capture.currency" data-i18n-attr="aria-label" data-currencies></select></span>
+        <div class="text-small space-top-3" id="add-price-hint" data-i18n="gallery.add.price_hint">Leer lassen: Der heutige Marktpreis gilt als Kaufpreis, falls einer bekannt ist; sonst bleibt der Kaufpreis unbekannt.</div></div>
+      <div class="fg"><label for="add-condition" data-i18n="common.condition">Zustand</label><select class="selection-compact" id="add-condition"><option value="N" data-i18n="common.condition_new">Neuware</option><option value="U" data-i18n="common.condition_used">Gebraucht</option></select></div>
+      <div class="fg"><label for="add-date" data-i18n="capture.bought_am">Gekauft am</label><input class="height-38" type="date" id="add-date" data-today data-date-echo /></div>
+      <!-- Account choice: only visible in a household (see loadHouseholdMembers) -->
+      <div class="fg" id="add-owner-box" hidden><label for="add-owner" data-i18n="household.for_account">Konto</label><select class="selection-compact" id="add-owner"></select></div>
+      <div class="fg" id="add-storage-box"><span class="field-title" id="add-storage-label" data-i18n="detail.storage">Lagerort</span><span class="row gap-6 items-center" id="add-storage-slot"></span></div>
+      <div class="hint-warning capture-unknown" id="add-unknown" role="status" hidden><span id="add-unknown-text"></span> <button type="button" class="btn btn-sm bs" id="add-unknown-key" data-click="enterRbKeyFromAdd" hidden><svg class="ico" aria-hidden="true"><use href="#i-key"/></svg><span data-i18n="rb_key.banner_link">Schlüssel eintragen</span></button></div>
+      <div class="capture-footer"><button type="button" class="btn bs" data-click="closeCapture" data-arg="set" data-i18n="common.cancel">Abbrechen</button><button type="button" class="btn bp" id="btn-add" data-writing><span id="btn-add-text" data-i18n="gallery.add.submit">Hinzufügen</span></button></div>
+    </form>
+    <div class="space-top-8 text-2" id="add-status" role="status"></div>
+  </div>
+</div>

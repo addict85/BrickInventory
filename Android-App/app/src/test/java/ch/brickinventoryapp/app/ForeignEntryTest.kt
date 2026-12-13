@@ -14,11 +14,13 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.ComposeNavigator
 import androidx.navigation.compose.composable
 import androidx.navigation.createGraph
+import ch.brickinventoryapp.app.link.LinkEntryPoint
 import ch.brickinventoryapp.app.ui.components.UserCaDialog
 import ch.brickinventoryapp.data.service.PartListsProvider
+import ch.brickinventoryapp.dataapi.alarm.PRICE_ALERT_SET_EXTRA
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.services.alarm.PriceAlarmWorker
-import ch.brickinventoryapp.state.ui.MessageInbox
+import ch.brickinventoryapp.state.ui.AppLink
+import ch.brickinventoryapp.state.ui.LinkInbox
 import ch.brickinventoryapp.ui.components.OverlayGuard
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.Assert.assertEquals
@@ -30,6 +32,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowDialog
 
 /**
@@ -53,6 +56,8 @@ import org.robolectric.shadows.ShadowDialog
  *       a foreign deep link …” and “a foreign start …”
  *   (g) PartListsProvider.selection() returns the view without createChooser → red
  *       “the parts list goes out only via the system's chooser” (patch part-list-without-selection)
+ *   (h) LinkEntryPoint.onCreate without finish() → red “the entry activities hand the target on …”
+ *       („the link entry closes“)
  */
 @RunWith(RobolectricTestRunner::class)
 class ForeignEntryTest {
@@ -71,17 +76,41 @@ class ForeignEntryTest {
 
     @Test
     fun `the own notification opens its set, the app gets no extras`() {
-        val inbox = MessageInbox()
-        val next = forwardMessage(ctx, Intent().putExtra(PriceAlarmWorker.EXTRA_SET, "75192-1"), inbox)
+        val inbox = LinkInbox()
+        val next = forwardMessage(ctx, Intent().putExtra(PRICE_ALERT_SET_EXTRA, "75192-1"), inbox)
         assertEquals(MainActivity::class.java.name, next.component?.className)
         assertNull("MainActivity reads no extras; there are none either", next.extras)
-        assertEquals("75192-1", inbox.pickUp())
+        assertEquals(AppLink.SetDetail("75192-1"), inbox.pickUp())
+    }
+
+    /** The two entry activities as the system starts them: they store the target, start the app and close. */
+    @Test
+    fun `the entry activities hand the target on, start the app without data and close`() {
+        val link = Robolectric.buildActivity(
+            LinkEntryPoint::class.java,
+            Intent(Intent.ACTION_VIEW, "brickinventory://wanted".toUri()),
+        ).create().get()
+        val linkNext = shadowOf(link).nextStartedActivity
+        assertEquals(MainActivity::class.java.name, linkNext.component?.className)
+        assertNull("MainActivity gets no data", linkNext.data)
+        assertTrue("the link entry closes", link.isFinishing)
+        assertEquals(AppLink.Wanted, link.inbox.pickUp())
+
+        val message = Robolectric.buildActivity(
+            MessageEntryPoint::class.java,
+            Intent().putExtra(PRICE_ALERT_SET_EXTRA, "75192-1"),
+        ).create().get()
+        val messageNext = shadowOf(message).nextStartedActivity
+        assertEquals(MainActivity::class.java.name, messageNext.component?.className)
+        assertNull("MainActivity gets no extras", messageNext.extras)
+        assertTrue("the notification entry closes", message.isFinishing)
+        assertEquals(AppLink.SetDetail("75192-1"), message.inbox.pickUp())
     }
 
     @Test
     fun `an invalid or missing target opens nothing, the app starts anyway`() {
-        val inbox = MessageInbox()
-        for (arrival in listOf(null, Intent(), Intent().putExtra(PriceAlarmWorker.EXTRA_SET, "1/../konto"))) {
+        val inbox = LinkInbox()
+        for (arrival in listOf(null, Intent(), Intent().putExtra(PRICE_ALERT_SET_EXTRA, "1/../konto"))) {
             val next = forwardMessage(ctx, arrival, inbox)
             assertEquals(MainActivity::class.java.name, next.component?.className)
             assertNull(inbox.pickUp())

@@ -1,0 +1,21 @@
+<!-- PROGRESS OVERLAY -->
+<div id="progress-overlay" class="ovl" role="dialog" aria-modal="true" aria-labelledby="prog-title-txt">
+  <div class="prog-box pos-relative">
+    <button type="button" data-click="hideProgress" data-dialog-close aria-label="Minimieren" title="Minimieren" data-i18n="prog.minimize" data-i18n-attr="title" data-i18n-aria="prog.minimize" class="hover-row prog-minimize" >&#8722;</button>
+    <div class="prog-title"><svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg> <span id="prog-title-txt" data-i18n="prog.processing">Wird verarbeitet…</span></div>
+    <div class="prog-set-name" id="prog-set-name"></div>
+    <div class="prog-steps" id="prog-steps">
+      <div class="prog-step" id="ps-meta"><span class="step-icon"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg></span><span class="step-txt" data-i18n="prog.step_meta">Set-Informationen abrufen</span></div>
+      <div class="prog-step" id="ps-image"><span class="step-icon"><svg class="ico" aria-hidden="true"><use href="#i-image"/></svg></span><span class="step-txt" data-i18n="prog.step_image">Bild herunterladen</span></div>
+    </div>
+    <div class="prog-hint" id="prog-hint" data-i18n="prog.hint_background">Teile, Anleitungen, Teilbilder und Preise werden danach im Hintergrund geladen.</div>
+    <div class="prog-bar-wrap" id="prog-bar-wrap" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="prog-title-txt"><div class="prog-bar" id="prog-bar"></div></div>
+    <div class="prog-footer" id="prog-footer" role="status" data-i18n="common.please_wait">Bitte warten…</div>
+    <div id="csv-log" class="csv-log" hidden></div>
+    <div class="button-row-center">
+      <button class="btn bs btn-sm" id="btn-failed-rows" hidden data-click="downloadFailedRows" data-i18n="csv.failed_rows" data-ico="import">Fehler als CSV</button>
+      <button class="btn bd btn-sm" id="btn-cancel-import" data-writing hidden data-i18n="csv.cancel" data-ico="close">Abbrechen</button>
+      <button class="btn bp btn-sm" id="btn-close-import" hidden data-click="closeImportProgress" data-i18n="csv.close" data-ico="ok">Schliessen</button>
+    </div>
+  </div>
+</div>

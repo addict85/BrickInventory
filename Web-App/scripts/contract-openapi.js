@@ -3,7 +3,7 @@
 
 /**
  * How docs/openapi-v2.json is written from the contract in src/contract/; scripts/contract.js
- * writes it (npm run contract) and test/contract-openapi.test.js compares with the same text.
+ * writes it (npm run contract) and test/contract/contract-openapi.test.js compares with the same text.
  */
 const path = require('node:path');
 

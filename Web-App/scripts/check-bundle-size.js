@@ -1,0 +1,67 @@
+#!/usr/bin/env node
+'use strict';
+
+/**
+ * Size budget of what the browser loads, gzip-compressed as it travels: the page, the JavaScript at
+ * startup, the largest on-demand chunk, the guest page's bundle, the stylesheet and the largest
+ * dictionary. Builds into a temporary directory, so it needs no prior build; `npm run lint` runs it.
+ * A budget only grows on purpose: raise it in scripts/bundle-budget.json in the same change and say
+ * why in the commit message.
+ */
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const zlib = require('node:zlib');
+const { assemblePage, buildDelivery, startupFiles } = require('./build-frontend');
+
+const ROOT = path.join(__dirname, '..');
+const PUBLIC = path.join(ROOT, 'public');
+const DEFAULT_BUDGET = path.join(__dirname, 'bundle-budget.json');
+
+const gzip = (/** @type {string | Buffer} */ data) => zlib.gzipSync(data, { level: 9 }).length;
+const gzipFile = (/** @type {string} */ f) => gzip(fs.readFileSync(f));
+
+/** Compressed bytes per budget entry, from a fresh build in a temporary directory. */
+function measure() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bundle-size-'));
+  try {
+    buildDelivery(dir);
+    const { startup, onDemand } = startupFiles(dir);
+    const locales = fs.readdirSync(path.join(PUBLIC, 'locales')).map(f => path.join(PUBLIC, 'locales', f));
+    return {
+      page: gzip(assemblePage()),
+      startupJs: startup.reduce((n, f) => n + gzipFile(path.join(dir, f)), 0),
+      largestChunk: Math.max(0, ...onDemand.map(f => gzipFile(path.join(dir, f)))),
+      shareBundle: gzipFile(path.join(dir, 'share.bundle.js')),
+      styles: gzipFile(path.join(PUBLIC, 'styles.css')) + gzipFile(path.join(PUBLIC, 'mobile.css')),
+      largestLocale: Math.max(...locales.map(gzipFile)),
+    };
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/** The entries over budget, and the budget entries without a measurement. @param {Record<string, number>} sizes @param {Record<string, number>} budget */
+function overBudget(sizes, budget) {
+  const over = Object.entries(sizes)
+    .filter(([k, v]) => v > (budget[k] ?? 0))
+    .map(([k]) => k);
+  const unknown = Object.keys(budget).filter(k => !(k in sizes));
+  return [...over, ...unknown];
+}
+
+function main() {
+  const at = process.argv.indexOf('--budget');
+  const file = at > 0 ? path.resolve(process.argv[at + 1] ?? '') : DEFAULT_BUDGET;
+  const { $comment: _, ...budget } = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const sizes = measure();
+  const kb = (/** @type {number | undefined} */ n) => (n === undefined ? '—' : `${(n / 1024).toFixed(1)} KB`);
+  for (const [k, v] of Object.entries(sizes)) console.log(`[bundle-size] ${k}: ${kb(v)} of ${kb(budget[k])} (gzip)`);
+  const bad = overBudget(sizes, budget);
+  if (bad.length) {
+    console.error(`[bundle-size] over budget or without one: ${bad.join(', ')} (${path.relative(ROOT, file)})`);
+    process.exit(1);
+  }
+}
+
+main();

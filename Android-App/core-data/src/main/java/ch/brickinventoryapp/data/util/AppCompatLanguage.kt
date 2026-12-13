@@ -2,16 +2,18 @@ package ch.brickinventoryapp.data.util
 
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
+import ch.brickinventoryapp.dataapi.language.AppLanguage
+import ch.brickinventoryapp.resources.LocalizedLanguage
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Applies the saved language preference ("system", "en", "de") via AppCompatDelegate.setApplicationLocales().
+ * Applies the saved language preference ("system" or a code such as "fr") via AppCompatDelegate.setApplicationLocales().
  * AppCompatDelegate saves the choice itself and recreates the activity; an own context wrapper would be
  * duplicate work.
  */
 @Singleton
-internal class AppCompatLanguage @Inject constructor() : LocalizedLanguage {
+internal class AppCompatLanguage @Inject constructor() : AppLanguage, LocalizedLanguage {
 
     /** Called at app start (Application.onCreate) from the saved value. */
     override fun applyLanguage(languageCode: String) {

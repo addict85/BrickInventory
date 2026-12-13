@@ -16,6 +16,7 @@ import * as wanted from './wanted';
 import * as sets from './sets';
 import * as parts from './parts';
 import * as management from './management';
+import * as shares from './shares';
 
 export const AREAS = {
   inventory,
@@ -31,6 +32,7 @@ export const AREAS = {
   sets,
   parts,
   management,
+  shares,
 };
 
 export const CONTRACT = {
@@ -47,6 +49,7 @@ export const CONTRACT = {
   ...sets.routes,
   ...parts.routes,
   ...management.routes,
+  ...shares.routes,
 };
 
 export type Key = keyof typeof CONTRACT;

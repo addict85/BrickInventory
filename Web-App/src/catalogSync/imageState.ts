@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { APP_ROOT, IMAGES_DIR } from '../infra/appPaths';
-import { NO_COLOR } from '../infra/validate';
+import { NO_COLOR } from '../contract/input';
 import { attempts } from '../infra/result';
 import type { CatalogSyncContext } from './context';
 import { log } from '../infra/log';

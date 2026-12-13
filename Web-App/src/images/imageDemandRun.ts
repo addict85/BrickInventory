@@ -239,7 +239,7 @@ async function workRow(k: ImagesContext, r: ImageRequest, st: StackStatus): Prom
   const fetch = await attempts('image-job:download-set-image', k.imageWorker.loadSetImage(r.url, r.set_number, info));
   const local = fetch.ok ? fetch.value : null;
   if (!local) return (await afterFailure(k, r.set_number, info, st)) ? 'stop' : 'next';
-  // The preview is NOT created in setBildHerunterladen(); without this call it would stay at the large
+  // The preview is NOT created in downloadSetImage(); without this call it would stay at the large
   // original file.
   await createPreview(k, local, preview);
   // Only the entry makes the UI load the file instead of the proxy.

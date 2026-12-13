@@ -219,6 +219,17 @@ public data class MinifigsResponse(
 )
 
 @Serializable
+public data class NewShare(
+    @SerialName("email") val email: String,
+    @SerialName("invitee_name") val inviteeName: String,
+    @SerialName("owner_name") val ownerName: String? = null,
+    @SerialName("views") val views: List<ShareView>,
+    @SerialName("show_purchase_prices") val showPurchasePrices: Boolean = false,
+    @SerialName("valid_days") val validDays: Int = 0,
+    @SerialName("language") val language: String = "",
+)
+
+@Serializable
 public data class Part(
     @SerialName("part_number") val partNumber: String,
     @SerialName("bl_part_number") val blPartNumber: String?,

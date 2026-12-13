@@ -16,7 +16,7 @@ import { access, type JobsDependencies, type JobsContext } from './context';
 
 export type { JobsDependencies, JobsContext } from './context';
 
-/** The kinds are registered by the wiring (reportKindAn); until then the queue accepts none. */
+/** The kinds are registered by the wiring (registerKind); until then the queue accepts none. */
 export function createJobs(a: Omit<JobsDependencies, 'compartments' | 'kinds'>, inspect?: Inspect<JobsContext>) {
   const kinds = new Kinds();
   return buildArea(
@@ -80,14 +80,14 @@ export function createJobs(a: Omit<JobsDependencies, 'compartments' | 'kinds'>, 
       dailyTimeOfDay: bound(k)(schedule.dailyTimeOfDay),
       registerProcess: bound(k)(process.registerProcess),
       deregisterProcess: bound(k)(process.deregisterProcess),
-      ...fromTheTable(k),
+      ...fromTable(k),
     }),
     inspect,
   );
 }
 
 /** What is passed through from table and run state without a rule of its own. */
-function fromTheTable(k: JobsContext) {
+function fromTable(k: JobsContext) {
   return {
     // Lease, claim and return for the worker (jobs/jobWorker.ts).
     heartbeat: k.jobs.heartbeat,

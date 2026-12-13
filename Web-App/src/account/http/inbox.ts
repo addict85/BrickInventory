@@ -7,7 +7,7 @@ import { DomainError, failDomain } from '../../infra/errorTexts';
 import { guard } from '../../http/contractRouter';
 import type { Viewer } from '../../household';
 import type { AccountServices } from '../area';
-import { loginOrTokenGuard, userIdTheRequest, sendTokenRejection, secondFactorRequired } from './login';
+import { loginOrTokenGuard, requestUserId, sendTokenRejection, secondFactorRequired } from './login';
 import { requireRelease } from './stepGuard';
 import { proofRefusal } from './requestProof';
 
@@ -24,7 +24,7 @@ export function bearerToken(req: { headers: { authorization?: string | undefined
 
 /** Everything else requires login right at the entrance: a new route that forgets its own protection is thereby closed,
  * not open. Exact paths instead of patterns, so the Caddyfile (`@anmeldung`) and the app's sign-in screens can be held
- * against this list (test/public-entrance-db.test.js). */
+ * against this list (test/security/public-entrance-db.test.js). */
 export const PUBLIC_ROUTES: ReadonlyArray<string> = [
   'GET /settings/theme',
   // The login page uses it to check what is still missing before the first account.
@@ -50,6 +50,16 @@ export const PUBLIC_ROUTES: ReadonlyArray<string> = [
   'POST /auth/lock-account',
   'POST /auth/passkey/login',
   'POST /auth/passkey/login/options',
+  // The guest of a read-only share has no account; the routes check the guest session themselves.
+  'POST /share/open',
+  'POST /share/confirm',
+  'POST /share/logout',
+  'GET /share/info',
+  'GET /share/sets',
+  'GET /share/parts',
+  'GET /share/minifigs',
+  'GET /share/wanted',
+  'GET /share/finances',
 ];
 const PUBLIC = new Set(PUBLIC_ROUTES);
 
@@ -94,7 +104,7 @@ function inboxFor(account: AccountServices) {
       };
     } else {
       // A read error is not an invalid login: a 401 would sign the app out.
-      const uid = await userIdTheRequest(account, req);
+      const uid = await requestUserId(account, req);
       if (!uid) return sendTokenRejection(req, res);
       req.tokenUserId = uid;
     }

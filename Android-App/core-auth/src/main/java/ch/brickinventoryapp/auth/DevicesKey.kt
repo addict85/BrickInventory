@@ -1,8 +1,10 @@
 package ch.brickinventoryapp.auth
 
 import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyInfo
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
+import java.security.KeyFactory
 import java.security.KeyPairGenerator
 import java.security.KeyStore
 import java.security.PrivateKey
@@ -13,27 +15,46 @@ import java.security.spec.ECGenParameterSpec
 /** The key behind the step guard; the server knows its public part. */
 internal object DevicesKey : KeystoreKey("schrittschutz")
 
-/** The key behind the app lock; its own, so discarding it doesn't affect the server's. */
-internal object AppLockKey : KeystoreKey("app_sperre")
+/**
+ * The key behind the app lock; its own, so discarding it doesn't affect the server's. A new one opens only with the
+ * screen lock: it replaces one a newly enrolled fingerprint invalidated, and that fingerprint must not open it unasked.
+ */
+internal object AppLockKey : KeystoreKey("app_sperre", credentialFirst = true)
 
 /**
  * A Keystore key EC P-256 that only signs per use after strong biometrics or
  * the screen lock (validity 0). A newly enrolled fingerprint invalidates it;
- * then a new one is created — setting it up already required the screen lock.
+ * then a new one is created.
  */
-internal open class KeystoreKey(private val alias: String) : UnlockKey, AttestableKey {
+internal open class KeystoreKey(
+    private val alias: String,
+    /** A fresh key accepts only the screen lock until [renew] after its first use. */
+    private val credentialFirst: Boolean = false,
+) : UnlockKey, AttestableKey {
     private fun memory() = KeyStore.getInstance(KEYSTORE).apply { load(null) }
 
     /** A signature prepared for signing; it can only sign after the release. */
     override fun signature(): Signature {
         val ks = memory()
-        val key = ks.getKey(alias, null) as? PrivateKey ?: generate()
+        val key = ks.getKey(alias, null) as? PrivateKey ?: generate(credentialOnly = credentialFirst)
         return try {
             Signature.getInstance(StepApproval.SIGNATURE_SCHEME).apply { initSign(key) }
         } catch (_: KeyPermanentlyInvalidatedException) {
             ks.deleteEntry(alias)
-            Signature.getInstance(StepApproval.SIGNATURE_SCHEME).apply { initSign(generate()) }
+            Signature.getInstance(StepApproval.SIGNATURE_SCHEME).apply { initSign(generate(credentialOnly = credentialFirst)) }
         }
+    }
+
+    /** Read from the key itself, so the state survives the process without a store of its own. */
+    override fun credentialOnly(): Boolean = runCatching {
+        val key = memory().getKey(alias, null) as? PrivateKey ?: return false
+        val info = KeyFactory.getInstance(key.algorithm, KEYSTORE).getKeySpec(key, KeyInfo::class.java)
+        info.userAuthenticationType == KeyProperties.AUTH_DEVICE_CREDENTIAL
+    }.getOrDefault(false)
+
+    override fun renew() {
+        memory().deleteEntry(alias)
+        generate()
     }
 
     override fun public(): PublicKey = memory().getCertificate(alias).publicKey
@@ -48,14 +69,19 @@ internal open class KeystoreKey(private val alias: String) : UnlockKey, Attestab
         return ks.getCertificateChain(alias)?.map { it.encoded }.orEmpty()
     }
 
-    private fun generate(challenge: ByteArray? = null): PrivateKey = strongBoxFirst { strongBox ->
+    private fun generate(challenge: ByteArray? = null, credentialOnly: Boolean = false): PrivateKey = strongBoxFirst { strongBox ->
         val gen = KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, KEYSTORE)
+        val unlock = if (credentialOnly) {
+            KeyProperties.AUTH_DEVICE_CREDENTIAL
+        } else {
+            KeyProperties.AUTH_BIOMETRIC_STRONG or KeyProperties.AUTH_DEVICE_CREDENTIAL
+        }
         gen.initialize(
             KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN)
                 .setAlgorithmParameterSpec(ECGenParameterSpec("secp256r1"))
                 .setDigests(KeyProperties.DIGEST_SHA256)
                 .setUserAuthenticationRequired(true)
-                .setUserAuthenticationParameters(0, KeyProperties.AUTH_BIOMETRIC_STRONG or KeyProperties.AUTH_DEVICE_CREDENTIAL)
+                .setUserAuthenticationParameters(0, unlock)
                 .setIsStrongBoxBacked(strongBox)
                 .apply { if (challenge != null) setAttestationChallenge(challenge) }
                 .build()

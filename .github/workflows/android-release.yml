@@ -172,6 +172,8 @@ jobs:
         run: |
           set -euo pipefail
           S="$RUNNER_TEMP/play"; b64url() { base64 -w0 | tr '+/' '-_' | tr -d '='; }; NOW=$(date +%s)
+          # A failing curl ends the step with set -e; the key must not outlive it on the runner.
+          trap 'rm -f "$S/key.pem" "$S/account.json"' EXIT
           HEADER=$(printf '{"alg":"RS256","typ":"JWT"}' | b64url)
           CLAIMS=$(jq -cn --arg iss "$(jq -r .client_email "$S/account.json")" --arg aud "$(jq -r .token_uri "$S/account.json")" \
             --argjson iat "$NOW" --argjson exp "$((NOW + 600))" \
@@ -194,3 +196,8 @@ jobs:
             | curl -sS --fail-with-body -X PUT -H "$AUTH" -H 'Content-Type: application/json' --data @- "$API/edits/$EDIT/tracks/$TRACK" | jq -c .
           curl -sS --fail-with-body -X POST -H "$AUTH" "$API/edits/$EDIT:commit" | jq -c '{id}'
           printf '## Google Play\nversionCode %s im Track `%s` (Status `%s`) eingeliefert.\n' "$CODE" "$TRACK" "$STATUS" >> "$GITHUB_STEP_SUMMARY"
+      # The trap above only runs when the delivery starts; a cancelled or skipped delivery leaves the files here.
+      - name: Play-Schlüssel entfernen
+        id: play_key_cleanup
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/play"

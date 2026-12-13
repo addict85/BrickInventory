@@ -1604,6 +1604,146 @@
       "body_fields": []
     },
     {
+      "method": "POST",
+      "path": "/api/v2/share/confirm",
+      "type": "ShareConfirmed",
+      "query": [],
+      "body": "ShareConfirmRequest",
+      "body_fields": [
+        "client",
+        "code",
+        "token"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/share/finances",
+      "type": "GuestFinancesResponse",
+      "query": [
+        {
+          "name": "page",
+          "required": true
+        },
+        {
+          "name": "page_size",
+          "required": true
+        }
+      ],
+      "body": null,
+      "body_fields": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/share/info",
+      "type": "GuestShareResponse",
+      "query": [],
+      "body": null,
+      "body_fields": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/share/logout",
+      "type": "POSTApiV2ShareLogout",
+      "query": [],
+      "body": null,
+      "body_fields": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/share/minifigs",
+      "type": "GuestMinifigsResponse",
+      "query": [
+        {
+          "name": "search",
+          "required": false
+        },
+        {
+          "name": "page",
+          "required": true
+        },
+        {
+          "name": "page_size",
+          "required": true
+        }
+      ],
+      "body": null,
+      "body_fields": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/share/open",
+      "type": "ShareCodeSent",
+      "query": [],
+      "body": "ShareOpenRequest",
+      "body_fields": [
+        "client",
+        "token"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/share/parts",
+      "type": "GuestPartsResponse",
+      "query": [
+        {
+          "name": "search",
+          "required": false
+        },
+        {
+          "name": "page",
+          "required": true
+        },
+        {
+          "name": "page_size",
+          "required": true
+        }
+      ],
+      "body": null,
+      "body_fields": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/share/sets",
+      "type": "GuestSetsResponse",
+      "query": [
+        {
+          "name": "search",
+          "required": false
+        },
+        {
+          "name": "page",
+          "required": true
+        },
+        {
+          "name": "page_size",
+          "required": true
+        }
+      ],
+      "body": null,
+      "body_fields": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/share/wanted",
+      "type": "GuestWantedResponse",
+      "query": [
+        {
+          "name": "search",
+          "required": false
+        },
+        {
+          "name": "page",
+          "required": true
+        },
+        {
+          "name": "page_size",
+          "required": true
+        }
+      ],
+      "body": null,
+      "body_fields": []
+    },
+    {
       "method": "GET",
       "path": "/api/v2/startup-status",
       "type": "StartupStatus",

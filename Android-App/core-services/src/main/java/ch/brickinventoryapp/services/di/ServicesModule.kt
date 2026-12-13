@@ -1,10 +1,10 @@
 package ch.brickinventoryapp.services.di
 
+import ch.brickinventoryapp.dataapi.alarm.PriceAlertRepository
+import ch.brickinventoryapp.dataapi.collection.CsvImportRunner
 import ch.brickinventoryapp.dataapi.device.AlarmPlanner
 import ch.brickinventoryapp.services.alarm.PriceAlertPass
-import ch.brickinventoryapp.services.alarm.PriceAlertRepository
 import ch.brickinventoryapp.services.alarm.WorkManagerAlarmPlanner
-import ch.brickinventoryapp.services.service.CsvImportRunner
 import ch.brickinventoryapp.services.service.WorkManagerCsvImportRunner
 import dagger.Binds
 import dagger.Module

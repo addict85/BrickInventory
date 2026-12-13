@@ -80,7 +80,7 @@ export function errorCode(e: unknown): string | undefined {
 }
 
 /** split() always delivers a first element; TypeScript does not know that. */
-export function beforeThe(s: string, separator: string): string {
+export function textBefore(s: string, separator: string): string {
   return s.split(separator)[0] ?? '';
 }
 

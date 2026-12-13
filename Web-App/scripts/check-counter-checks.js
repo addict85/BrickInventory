@@ -112,6 +112,15 @@ function quotedParts(text, own) {
   return parts;
 }
 
+/** Test files under dir, relative with forward slashes. @param {string} dir */
+function testFiles(dir) {
+  return fs
+    .readdirSync(dir, { recursive: true, encoding: 'utf8' })
+    .map(f => f.split(path.sep).join('/'))
+    .filter(f => f.endsWith('.test.js'))
+    .sort();
+}
+
 /** @param {string} dir @returns {string[]} one line per quote that names nothing */
 function staleQuotes(dir = TEST_DIR) {
   /** @type {Map<string, string[]>} */
@@ -125,7 +134,7 @@ function staleQuotes(dir = TEST_DIR) {
     if (!k) {
       const own = strings(read(f));
       // Messages of the helpers the file requires count as its own (shared view lists, checks).
-      const helpers = [...read(f).matchAll(/require\(['"]\.\/(helpers\/[\w-]+)(?:\.js)?['"]\)/g)].flatMap(
+      const helpers = [...read(f).matchAll(/require\(['"](?:\.\.?\/)+(helpers\/[\w-]+)(?:\.js)?['"]\)/g)].flatMap(
         h => strings(read(`${h[1]}.js`)).all,
       );
       k = [...own.names, ...own.all, ...helpers];
@@ -134,12 +143,21 @@ function staleQuotes(dir = TEST_DIR) {
     return k;
   };
   const out = [];
-  const files = fs.readdirSync(dir).filter(n => n.endsWith('.test.js'));
-  for (const f of files.sort()) {
+  const files = testFiles(dir);
+  // A header names another file by its name alone, so a name may stand only once in the tree.
+  /** @type {Map<string, string>} */
+  const byName = new Map();
+  for (const f of files) {
+    const seen = byName.get(path.posix.basename(f));
+    if (seen) out.push(`${f}: the name is taken by ${seen}; a counter-check could not tell them apart`);
+    else byName.set(path.posix.basename(f), f);
+  }
+  for (const f of files) {
     for (const { file, quote } of quotedParts(header(read(f)), f)) {
+      const target = file === f ? f : (byName.get(file) ?? file);
       const q = norm(quote);
-      if (q.length >= 3 && !known(file).some(n => matches(q, n)))
-        out.push(`${f}: “${q}” is no test or message in ${file}`);
+      if (q.length >= 3 && !known(target).some(n => matches(q, n)))
+        out.push(`${f}: “${q}” is no test or message in ${target}`);
     }
   }
   return out;

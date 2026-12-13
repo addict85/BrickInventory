@@ -2,26 +2,32 @@ package ch.brickinventoryapp.app
 
 import android.content.Context
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
-import ch.brickinventoryapp.app.nav.AppTarget
 import ch.brickinventoryapp.app.testing.Examples
 import ch.brickinventoryapp.collection.ui.CollectionTarget
+import ch.brickinventoryapp.collection.ui.screens.GalleryAndDetail
 import ch.brickinventoryapp.collection.ui.screens.GalleryRoute
+import ch.brickinventoryapp.collection.ui.screens.SetDetailRoute
 import ch.brickinventoryapp.collection.ui.screens.WantedRoute
 import ch.brickinventoryapp.finances.ui.FinanceTarget
 import ch.brickinventoryapp.finances.ui.screens.FinanceRoute
 import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.testing.ContextTexts
+import ch.brickinventoryapp.ui.listAndDetail
 import ch.brickinventoryapp.ui.testing.PhotoStudio
 import ch.brickinventoryapp.ui.testing.SampleImages
 import ch.brickinventoryapp.ui.testing.driveUntil
@@ -83,7 +89,6 @@ class PlayStorePhotoTest {
                 composable<CollectionTarget.Gallery> { Box { content() } }
                 composable<FinanceTarget.Finance> { Box { content() } }
                 composable<CollectionTarget.Wanted> { Box { content() } }
-                composable<AppTarget.More> { Box { content() } }
             }
         }
     }
@@ -94,10 +99,13 @@ class PlayStorePhotoTest {
         dark: Boolean = false,
         ready: () -> Boolean,
         condition: () -> Any?,
+        /** Brings the part worth showing into view before the photo. */
+        arrange: () -> Unit = {},
                      content: @Composable () -> Unit
     ) {
         assumeTrue("only with -Pplaystore=true", System.getProperty("playstore") == "true")
         studio.show(file, dark = dark, device = device, ready = ready, condition = condition, content = content)
+        arrange()
         studio.pause()
         compose.onRoot().captureRoboImage(
             "../playstore/${device.removePrefix("store-")}/$file.png",
@@ -116,7 +124,14 @@ class PlayStorePhotoTest {
             condition = { vm.galleryState.value }
         ) {
             Framed(CollectionTarget.Gallery, R.string.nav_collection) {
-                GalleryRoute(vm = vm, entryVm = entry, imageLoader = images, onScanBarcode = {}, onSetClick = {})
+                // As in CollectionGraph: on a wide window the gallery with its detail pane.
+                BoxWithConstraints {
+                    if (listAndDetail(maxWidth.value)) {
+                        GalleryAndDetail(vm, entry, images, open = null, onSetClick = {}, onScanBarcode = {}) {}
+                    } else {
+                        GalleryRoute(vm = vm, entryVm = entry, imageLoader = images, onScanBarcode = {}, onSetClick = {})
+                    }
+                }
             }
         }
     }
@@ -150,10 +165,37 @@ class PlayStorePhotoTest {
         }
     }
 
-    private fun more(device: String, file: String) =
-        take(file, device, dark = true, ready = { true }, condition = { null }) {
-            Framed(AppTarget.More, R.string.nav_more) { MoreScreen(onTarget = {}, isAdmin = true, onLogout = {}) }
+    /** A set with market value, purchase price and price history: what the app knows beyond a list. */
+    private fun setDetail(device: String, file: String, dark: Boolean = false) {
+        val vm = world.setDetail()
+        take(
+            file,
+            device,
+            dark,
+            ready = {
+                vm.setDetailState.value.let { s ->
+                    s.setDetail != null && s.setPrice != null && s.priceHistory != null &&
+                        !s.detailFetch.loading && !s.priceFetch.loading && !s.historyFetch.loading
+                }
+            },
+            condition = { vm.setDetailState.value },
+            // Values and price history are the point of this photo: they start at the top.
+            arrange = {
+                compose.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, DETAIL_SCROLL) }
+                compose.waitForIdle()
+            },
+        ) {
+            SetDetailRoute(
+                setNumber = Examples.SET,
+                vm = vm,
+                serverUrl = "",
+                imageLoader = images,
+                onBack = {},
+                onDelete = {},
+                addresses = NetworkAddressRules
+            )
         }
+    }
 
     @Test fun phoneCollection() = collection(PHONE, "1-collection")
 
@@ -165,7 +207,7 @@ class PlayStorePhotoTest {
 
     @Test fun phoneFinancesDark() = finances(PHONE, "5-finances-dark", dark = true)
 
-    @Test fun phoneMoreDark() = more(PHONE, "6-more-dark")
+    @Test fun phoneSetDetailDark() = setDetail(PHONE, "6-set-detail-dark", dark = true)
 
     @Test fun tablet7Collection() = collection(TABLET_7, "1-collection")
 
@@ -183,5 +225,8 @@ class PlayStorePhotoTest {
         const val PHONE = "store-phone"
         const val TABLET_7 = "store-tablet7"
         const val TABLET_10 = "store-tablet10"
+
+        /** Pixels the set detail scrolls before its photo: about the height of the set's image card. */
+        const val DETAIL_SCROLL = 760f
     }
 }

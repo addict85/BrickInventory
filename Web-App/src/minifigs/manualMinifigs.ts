@@ -3,12 +3,12 @@
 import type { Viewer } from '../household';
 import { publicError } from '../infra/error';
 import { Degradations, attempts } from '../infra/result';
-import { csvSharedFields, csvRowsFromRequest, csvFirst, type CsvRow } from '../infra/csvExport';
+import { csvSharedFields, csvRowsFromRequest, csvFirst, type CsvRow } from '../contract/csvFormat';
 import { quantityRequest, stillAt, withVersionCheck, type IfMatch } from '../inventory';
 import { inventoryKey } from '../../db/txLock';
 import type { Sources } from '../externalSources';
-import * as V from '../infra/validate';
-import { moneyInput } from '../infra/money';
+import * as V from '../contract/input';
+import { moneyInput } from '../contract/money';
 import { failDomain } from '../infra/errorTexts';
 import type { MinifigsContext } from './context';
 import { readManualMinifigs } from './queries';
@@ -42,7 +42,7 @@ async function manualMinifigPurchase(
   };
 }
 
-/** Twin of manuellesTeilAnlegen — one implementation for webapp and app. */
+/** Twin of addManualPart — one implementation for webapp and app. */
 export async function addManualMinifig(k: MinifigsContext, uid: number, body: Record<string, unknown>) {
   // Without a given location, the account's default location applies.
   const location = await k.inventory.locationService.locationForNewEntry(uid, body?.storage);

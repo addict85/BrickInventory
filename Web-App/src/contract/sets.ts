@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { input, LARGEST_ID } from '../infra/validate';
+import { LARGEST_ID } from '../infra/validate';
+import { input } from './input';
 import { AccountName, type Route, time, whole, WITHOUT_BODY, IDENTIFIER, CONDITION, TEXT, query, Q } from './base';
 import {
   BrickLinkRef,
@@ -120,7 +121,7 @@ export const SetItem = z.looseObject({
   condition: z.string().nullable(),
   storage: z.string().nullable(),
   conditions: z.array(z.string()),
-  /** Only in the household (besitzerAnhaengen); alone there are no owners to name. */
+  /** Only in the household (attachOwners); alone there are no owners to name. */
   owners: z.array(AccountName).optional(),
   max_purchase_price: z.number().nullable(),
   avg_purchase_price: z.number().nullable(),

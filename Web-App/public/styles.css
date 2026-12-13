@@ -323,7 +323,7 @@
     /* Detail panel */
 
     .csv-log{max-height:260px;overflow-y:auto;background:var(--s50);border:1px solid var(--bdr);border-radius:8px;padding:8px;font-size:var(--fs-1);font-family:var(--mono);margin-top:.75rem}
-    .csv-log-line{padding:2px 0;border-bottom:1px solid var(--bdr);overflow-wrap:anywhere}
+    .csv-log-line{display:flex;gap:6px;align-items:baseline;padding:2px 0;border-bottom:1px solid var(--bdr);overflow-wrap:anywhere}.csv-log-line>.ico{flex:none;width:1em;height:1em;align-self:center}.csv-log-line>span:last-child{min-width:0}
     .csv-log-line.ok{color:var(--g700)}.csv-log-line.er{color:var(--r700)}.csv-log-line.warn{color:var(--txt);border-left:3px solid var(--a500);padding-left:6px}
 
     /* GALLERY */
@@ -426,6 +426,7 @@
     .acq-table input.acq-price{width:7em;text-align:right;font-weight:600}
     .acq-date{display:inline-flex;flex-direction:column;gap:2px;min-width:0;max-width:100%}
     .acq-date-text{font-size:var(--fs-1);color:var(--txt)}
+    .date-echo{display:block;margin-top:.25rem;font-size:var(--fs-1);color:var(--txt)}.date-echo[hidden]{display:none}
     .acq-action{text-align:right;white-space:nowrap}
     .acq-ok{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-1);font-weight:600;color:var(--profit,var(--g700));margin-right:6px}
     /* Keeps its place while hidden, so the row does not jump when "Gespeichert" appears. */
@@ -687,7 +688,12 @@
       #wanted-xml-table{max-height:none!important}
       /* A label wider than the dialog wraps instead of leaving the frame; the phone has its own rules. */
       @media (min-width:641px){ .modal .btn{white-space:normal;max-width:100%} } }
-    .il{margin-top:1rem}
+    .il{margin-top:.5rem}
+    .m-section{margin-top:1rem;border-top:1px solid var(--bdr);padding-top:.25rem}
+    .m-section-title{display:flex;align-items:center;gap:.4rem;min-height:44px;cursor:pointer;font-size:var(--fs-3);font-weight:700;color:var(--txt)}
+    .m-section-title::before{content:"";width:.5rem;height:.5rem;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s;flex:none}
+    .m-section[open]>.m-section-title::before{transform:rotate(45deg)}
+    .m-section-title::-webkit-details-marker{display:none}
     .ii{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;padding:4px 6px 4px 10px;background:var(--s50);border:1px solid var(--bdr);border-radius:7px;margin-bottom:5px;font-size:var(--fs-2)}
     /* Link and delete button are tap targets: 24 px here, 44 px in mobile.css. */
     .ii a{color:var(--b600);font-weight:600;text-decoration:none;flex:1 1 10rem;min-height:24px;display:inline-flex;align-items:center;gap:4px}

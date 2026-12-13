@@ -8,6 +8,8 @@ hingehört: [`docs/architecture.md`](docs/architecture.md).
 
 ## Docker (empfohlen)
 
+Was jeder Dienst in `compose.yaml` tut und warum: [`docs/ops/COMPOSE.md`](docs/ops/COMPOSE.md).
+
 Im Ordner mit `compose.yaml`, Schritt für Schritt:
 
 ```bash
@@ -36,8 +38,8 @@ entsteht und warum:
    Caddy nur mit `BRICK_TLS=acme` (öffentlicher Name, Let's Encrypt) oder dem
    ausdrücklichen Schalter `CA_WITHOUT_NAME_CONSTRAINTS=yes` (UPGRADE.md,
    Abschnitt 33). Die App selbst veröffentlicht keinen Port.
-4. **Das Image** `addict85/brickinventory` gilt für `app`, `jobs` und
-   `schluessel`. `scripts/check-image.sh` prüft mit `cosign verify` die
+4. **Das Image** `addict85/brickinventory` gilt für `app`, `jobs`, `keys`,
+   `data-permissions` und `migration`. `scripts/check-image.sh` prüft mit `cosign verify` die
    Signatur des Tags (`BRICK_TAG`, Vorgabe `latest`), trägt den geprüften
    Digest als `BRICK_IMAGE` in `.env` ein und zieht ihn; ohne `BRICK_IMAGE`
    startet compose nicht. cosign muss dafür installiert sein (UPGRADE.md,
@@ -142,7 +144,7 @@ ausgesperrt.
 Caddy nicht. Alles steht in `.env`; `compose.yaml` bleibt unverändert:
 
 ```
-CADDY_ENABLED=0                        # Caddy und caddy-rechte starten nicht
+CADDY_ENABLED=0                        # Caddy und caddy-permissions starten nicht
 BRICK_NETWORK_NAME=brickinventory-net  # fester Netzname, dem der Proxy beitritt
 PROXY_IP=172.28.73.10                  # feste Adresse des Proxys in diesem Netz
 APP_BASE_URL=https://lego.example.org  # die Adresse, unter der der Proxy die App ausliefert
@@ -193,7 +195,7 @@ alles.
 
 ### Datenbankpasswörter
 `scripts/setup-secrets.sh` legt in `./geheimnisse/` je eine Datei an:
-`db_password` (Superuser `brickinventory`, nur `postgres`, `db-rolle` und `db-grants`),
+`db_password` (Superuser `brickinventory`, nur `postgres`, `db-roles` und `db-grants`),
 `db_app_password` (Laufzeitrolle `brickinventory_app`, mit der sich die App
 verbindet: nur Zeilen lesen und schreiben, und Kontozeilen nur mit der Sitzung
 oder dem Token des Kontos), `db_jobs_password` (Jobs-Rolle
@@ -208,7 +210,7 @@ Vorhandene Dateien bleiben; fehlende übernimmt es aus einer alten `.env`
 (`DB_PASSWORD`, `DB_APP_PASSWORD`, `SESSION_SECRET`) oder
 erzeugt sie zufällig. Eine **bestehende** Datenbank behält ihr Passwort aus dem
 ersten Start: Liegt `./pgdata18` schon da und steht kein `DB_PASSWORD` in
-`.env`, bricht das Skript ab, statt ein unpassendes zu erzeugen. `db-rolle`
+`.env`, bricht das Skript ab, statt ein unpassendes zu erzeugen. `db-roles`
 setzt die Passwörter von Laufzeit-, Jobs-, System- und Migrationsrolle bei jedem
 `docker compose up` neu; zum Wechseln genügt es, die Datei zu ersetzen.
 
@@ -226,7 +228,9 @@ ab — Preise, Anleitungen, Bilder, PDF, Importe, Katalogabgleich, Aufräumen.
 Alles davon steht als Auftrag in der Tabelle `jobs`, auch die Zeitpläne;
 „Monitoring → Hintergrundarbeiten“ zeigt sie samt Fehlern und lässt sie
 abbrechen, wiederholen oder vorziehen. Ohne Compose (`npm start`) gilt
-`ROLE=both`: ein Prozess für alles. Ein Update von einer Fassung mit
+`ROLE=both`: ein Prozess für alles. Im Betrieb warnt der Start dann laut, denn
+derselbe Prozess beantwortet Anfragen und hält Jobs- und Systemrolle der Datenbank;
+wer das bewusst so betreibt, setzt `ROLE_COMBINED_CONFIRMED=1`. Ein Update von einer Fassung mit
 Cluster beschreibt UPGRADE.md#mehrere-web-prozesse.
 
 Mehrere `app`-Prozesse auf derselben Datenbank sind erlaubt (etwa
@@ -444,7 +448,7 @@ Sitzungen, Schlüssel des zweiten Faktors und Einstellungswerte.
 
 ```bash
 PGWEB=ja sh scripts/setup-secrets.sh   # einmal: Passwort der Leserolle
-docker compose up -d db-rolle                    # setzt es
+docker compose up -d db-roles                    # setzt es
 docker compose exec postgres psql -h 127.0.0.1 -U brickinventory_lesen -d brickinventory
 ```
 
@@ -459,6 +463,7 @@ Sitzung oder Token des Kontos), am Schema nur als `brickinventory_migration`.
 | Variable | Wirkung |
 |---|---|
 | `APP_BASE_URL` | Die Adresse, unter der der Server von **aussen** erreichbar ist (z. B. `https://lego.example.org`). Sie steckt in den Links der E-Mails und im **QR-Code zur Verknüpfung der App**. Ohne sie gehen **keine Links per Mail** hinaus (die Adresse wird nie aus dem Host-Header abgeleitet — ein gefälschter bekäme sonst den Reset-Link), Passwort-vergessen antwortet 503; der QR-Code wird **gar nicht erst erzeugt** — er trüge sonst die Adresse aus der Browserzeile, und die App fände den Server ausserhalb des Heimnetzes nie wieder. Ist sie gesetzt, antwortet die App nur unter diesem Namen (sonst 421; frei bleiben `localhost`, App-Token, `/ca.crt` und die Gesundheitspfade). |
+| `ROLE_COMBINED_CONFIRMED` | Nur `1`: bestätigt, dass ein Prozess mit `ROLE=both` (Vorgabe ohne Compose) bewusst Anfragen und Hintergrundarbeit zugleich übernimmt; ohne sie warnt der Start im Betrieb mit `[start] ROLE=both`. `compose.yaml` trennt `web` und `jobs` und braucht sie nicht. |
 | `APP_BASE_URL_MISSING_OK` | Nur `1`: Im Betrieb (`NODE_ENV=production`) startet der Web-Prozess ohne `APP_BASE_URL` sonst nicht, weil der Host-Filter fehlte. `compose.yaml` setzt `APP_BASE_URL` immer. |
 | `TRUST_PROXY` | Wem der Server `X-Forwarded-For`/`-Proto` glaubt — nur **ausdrücklich genannten** Adressen. `compose.yaml` setzt die feste Adresse von Caddy (`172.28.73.10`). Ohne Angabe (ausserhalb von Compose) **nur Loopback** (`127.0.0.0/8`, `::1`). Steht ein Proxy davor, seine **feste** Adresse eintragen: im Compose-Netz `brickinventory-net` (`172.28.73.0/24`) z. B. `172.28.73.10` per `ipv4_address`, auf einem anderen Rechner z. B. `192.168.1.5`. Mehrere durch Komma; Netze nur bis 8 Adressen (IPv4 ab `/29`, IPv6 ab `/120`), weitere bis `/16` bzw. `/64` nur mit `PROXY_NETWORK_CONFIRMED=1` (gilt auch für `UPSTREAM_PROXY`). `false` schaltet es ganz ab. `docker`, `true` und Hop-Zahlen verweigern den Start: Damit könnte jeder Container oder Client im Netz seine Absenderadresse selbst angeben und die Anmeldesperre umgehen. |
 | `UPSTREAM_PROXY` | Pflicht mit `compose.yaml`, nur für Caddy: `none` (Caddy direkt erreichbar, glaubt keinem `X-Forwarded-For`) oder die Adresse(n) eines Proxys **vor** Caddy (z. B. Nginx Proxy Manager), durch Leerzeichen getrennt. Siehe „Proxy vor Caddy“. |
@@ -466,7 +471,7 @@ Sitzung oder Token des Kontos), am Schema nur als `brickinventory_migration`.
 | `DATA_KEY` | Schlüssel (32 Byte, Base64) für die verschlüsselten Geheimnisse in der Datenbank: `openssl rand -base64 32`. Geht `DATA_KEY_FILE` vor. |
 | `DATA_KEY_FILE` | Datei mit dem Schlüssel, ausserhalb von `data/` (compose.yaml: `/app/keys/data-key`, Vorgabe `<APP_ROOT>/keys/data-key`). Fehlt sie, nimmt der Server dieselbe Datei unter ihrem alten Namen `datenschluessel` (mit Warnung); fehlt auch die, legt der erste Start sie an (nur für den Besitzer lesbar). |
 | `DATA_KEY_DIR` | Nur `compose.yaml`: Ordner auf dem Rechner mit dem Datenschlüssel (Vorgabe `./keys`, im Container `/app/keys`). Ältere Installationen setzen `./schluessel` oder benennen den Ordner um (UPGRADE.md#schluessel-ordner). |
-| `DATA_KEY_CREATE` | Nur `compose.yaml`, nur `1`: Der Dienst `schluessel` legt einen neuen Schlüssel an, obwohl `./data` schon Daten enthält — nur wenn der Schlüssel in `DATA_KEY` steht oder verloren ist. |
+| `DATA_KEY_CREATE` | Nur `compose.yaml`, nur `1`: Der Dienst `keys` legt einen neuen Schlüssel an, obwohl `./data` schon Daten enthält — nur wenn der Schlüssel in `DATA_KEY` steht oder verloren ist. |
 | `ADMIN_PASSWORD` | Passwort des beim ersten Start angelegten Admins (nur `npm start`; `compose.yaml` reicht es nicht durch). Sonst wird ein Zufallspasswort erzeugt und in `data/admin-startpasswort.txt` (Rechte 0600) abgelegt; das Log nennt nur den Pfad, die Datei verschwindet mit dem ersten Passwortwechsel. |
 | `SESSION_SECRET` | Pflicht in Produktion (der Start bricht sonst ab). Mit Docker als Datei: `SESSION_SECRET_FILE` (setzt `compose.yaml`). |
 | `NODE_ENV` | Nur `development` und `test` lockern die Regeln (Startverbote, Superuser-Verbot, Fehlertexte, sicheres Cookie). **Ohne Angabe gelten die Regeln des Betriebs** wie mit `production`. |
@@ -477,6 +482,7 @@ Sitzung oder Token des Kontos), am Schema nur als `brickinventory_migration`.
 | `CA_CERTIFICATE` | Pfad zum Wurzelzertifikat der internen CA (setzt `compose.yaml`). Daraus kommen `/ca.crt` und der Fingerabdruck `fp` im QR-Code. |
 | `TOKEN_IDLE_DAYS` | Tage ohne Nutzung, nach denen ein Gerätezugang (Token) verfällt (Vorgabe `90`, mindestens `1`). Jede Nutzung schiebt die Frist nach; geschrieben wird höchstens einmal je Tag. Daneben endet jeder Zugang spätestens nach `TOKEN_MAX_DAYS`. |
 | `TOKEN_MAX_DAYS` | Höchstdauer eines Gerätezugangs ab der Anmeldung in Tagen (Vorgabe `90`, `1` bis `365`). Der Tausch (Rotation) verlängert sie nicht; danach meldet sich die App neu an. Einen Zugang ohne Ablauf gibt es nicht. |
+| `REQUEST_PROOF_REQUIRED_FROM` | Ab diesem Tag (`JJJJ-MM-TT`, UTC) muss jeder App-Zugang seine Anfragen mit dem Geräteschlüssel signieren. Ein Zugang ohne Anfrageschlüssel (App vor der Anfragesignatur, Gerät ohne Key Attestation, über die API angelegter Token) bekommt zehn Minuten nach seiner Anmeldung — beim Tausch wie bei jeder Anfrage — `401 request_proof_required` und muss sich mit einer aktuellen App neu anmelden. Leer (Vorgabe): solche Zugänge arbeiten weiter unsigniert. Ob ein Zugang gebunden ist, zeigt die Geräteliste im Konto. |
 | `SESSION_IDLE_MINUTES` | Minuten ohne Betrieb, nach denen eine **Webapp-Sitzung** abgemeldet wird (Vorgabe `240`, also vier Stunden). Betrifft nur den Browser — die Android-App kommt mit Bearer-Token und ohne Cookie, für sie gilt `TOKEN_IDLE_DAYS`. Die Frist GLEITET: Solange jemand arbeitet, läuft sie nicht ab; sie zählt ab der letzten Anfrage. `0` schaltet die Frist **nicht** ab. |
 | `SESSION_MAX_HOURS` | Stunden ab der Anmeldung, nach denen eine **Webapp-Sitzung** endet, auch wenn sie benutzt wird (Vorgabe `168`, eine Woche). Anders als `SESSION_IDLE_MINUTES` gleitet diese Frist nicht. Ein ungültiger Wert fällt mit einer Logzeile auf die Vorgabe zurück. |
 | `SESSION_ADMIN_IDLE_MINUTES`, `SESSION_ADMIN_MAX_HOURS` | Kürzere Fristen für **Verwaltersitzungen** im Browser: Leerlauf in Minuten (Vorgabe `30`) und Höchstdauer ab der Anmeldung in Stunden (Vorgabe `12`). Höchstens so lang wie `SESSION_IDLE_MINUTES` bzw. `SESSION_MAX_HOURS`. Jede Anfrage der offenen Seite zählt als Betrieb. |
@@ -502,7 +508,9 @@ set_number,quantity
 ```bash
 export TEST_DATABASE_URL=postgres://tester:tester@127.0.0.1:5432/cattest
 REQUIRE_DB=1 npm test                         # ganze Suite, parallel
-REQUIRE_DB=1 npm test -- test/qr-address.test.js  # einzelne Dateien, gleicher Aufbau
+REQUIRE_DB=1 npm test -- test/devices/qr-address.test.js  # einzelne Dateien, gleicher Aufbau
+REQUIRE_DB=1 npm test -- test/qr-address.test.js  # dasselbe: ein Name findet die Datei in ihrem Ordner
+REQUIRE_DB=1 npm test -- test/devices         # alle Dateien eines Bereichs
 npm run test:serial                          # alles nacheinander auf der Basis-DB
 npm run test:unit                            # nur Dateien ohne Datenbank und Browser
 ```
@@ -533,19 +541,38 @@ eingeordnete Datei wird also rot statt übersprungen.
 | `CHROME_BIN` | Pfad zu Chrome/Chromium, falls nicht unter `/usr/bin/google-chrome` oder `/usr/bin/chromium`. |
 | `CADDY_BIN` | Pfad zu `caddy` für die Caddyfile-Tests; ohne ihn übersprungen. |
 | `REQUIRE_CADDY=1` | Ein fehlender Caddy ist ein Fehler. In der CI gesetzt (Caddy aus dem Image in `compose.yaml`). |
+| `REQUIRE_BASE_TEXT=1` | Der Textvergleich von `db/base.sql` ist rot statt übersprungen, wenn `pg_dump` eine andere Hauptversion hat als die im Kopf der Datei. In der CI gesetzt. |
 | `TEST_PARALLEL_BROWSER` | Browser-Dateien gleichzeitig (Vorgabe 1; je Datei eigene Datenbank, Port und Chrome-Profil). In der CI 2. |
 | `TEST_NACHLAUF=aus` | Eine Fristüberschreitung ist rot. Sonst läuft die Datei einzeln nach und erscheint als Warnung am Ende des Laufs. |
 
 Ohne `REQUIRE_DB=1` (bzw. mit `SKIP_BROWSER=1`) ist ein grüner Lauf kein Beleg:
 Die betroffenen Dateien überspringen sich dann selbst.
 
-**Aufbau** (flach in `test/`):
+**Aufbau:** Die Testdateien liegen in Ordnern nach Bereich, wie `src/` und
+`views/` gegliedert; die Art steht im Namen. Ein Dateiname kommt im Baum nur
+einmal vor (`scripts/check-counter-checks.js` prüft das), damit ein Verweis
+`x.test.js` in einer Gegenprobe eindeutig bleibt.
+
+| Ordner | Inhalt |
+|---|---|
+| `account`, `login`, `session`, `devices` | Konten und Verwaltung der Konten, Anmeldung samt Passwort, zweitem Faktor und Passkeys, Sitzungen und Geräte-Token, Geräte (Kopplung, Attestierung, Anfragesignatur) |
+| `household`, `shares` | Haushalt, Freigaben |
+| `collection`, `parts`, `wanted`, `catalog` | Sets, Erfassungen, Lagerorte, CSV-Import und -Export; Teile, Minifiguren, Bauliste; Wunschliste; Katalog und Barcode |
+| `finances`, `vouchers` | Finanzen, Preise, Preisalarme; Gutscheine |
+| `images`, `instructions`, `jobs`, `mail` | Bilder und Bild-Proxy, Anleitungen und PDF, Hintergrundaufträge, Mail |
+| `clients` | ausgehende Abrufe (`clients/`, Weiterleitungen, Grenzen) |
+| `management` | Einstellungen, Einrichtung, Verwaltungsseite, Monitor, Datenexport |
+| `security` | Zugriffsschutz quer über die Bereiche (fremde Konten, CSRF, Grenzen, Drosselung, Idempotenz, Geheimnisse) |
+| `db` | Schema, Migrationen, Transaktionen, Rollen, Zeilenschutz |
+| `contract` | API-Vertrag, OpenAPI, erzeugte Typen |
+| `ui`, `layout` | Oberfläche allgemein (jsdom und Chrome); Masse in allen Designs, Breiten und Schriftgrössen |
+| `ops` | Betrieb und Werkzeuge: Compose, Caddy, Sicherung, Schlüssel, Start, CI-Skripte, Bündel, Abdeckung, Strukturregeln |
 
 | Art | Woran erkennbar |
 |---|---|
 | mit Datenbank | Name endet auf `-db.test.js` |
 | im echten Chrome (Layout, Tastatur, CSP) | Name endet auf `-browser.test.js`, `helpers/app-browser` |
-| Oberfläche in jsdom | `helpers/oberflaeche` (Antworten gegen den API-Vertrag geprüft) |
+| Oberfläche in jsdom | Name endet meist auf `-ui.test.js`, `helpers/ui` (Antworten gegen den API-Vertrag geprüft) |
 
 **Abdeckung:** `npm run coverage` (= `npm test -- --coverage`) misst Server
 (`dist/`) und Oberfläche (über ein Mess-Bündel mit Sourcemap bis `public/js/`)
@@ -554,11 +581,17 @@ und schreibt `coverage/lcov.info`, `coverage-final.json`, `coverage-summary.json
 Bereiche mit `scripts/coverage-limits.json`.
 
 **In der CI** läuft die Suite in vier Teilen (`npm test -- --shard i/4 --summary
-<datei>`; die Dateien werden nach dem Hash ihres Pfads verteilt, Browser-,
-`@serial`- und übrige Dateien je für sich). Der Pflicht-Job `test` wartet auf alle
-Teile und die Prüfungen, gibt mit `node scripts/test-run.js --aggregate <ordner>`
-die gemeinsame Abschlusszeile samt Übersprungenen aus und prüft die mit
-`node scripts/coverage.js merge <ordner>` zusammengeführte Abdeckung.
+<datei>`). Die Dateien werden nach ihrer gemessenen Laufzeit verteilt
+(`scripts/test-durations.json`): die längste zuerst auf den Teil mit der wenigsten
+Arbeit, Browser-, `@serial`- und übrige Dateien nach ihrer Parallelität gewichtet;
+eine ungemessene Datei zählt mit dem Median ihrer Art. Der Pflicht-Job `test`
+wartet auf alle Teile und die Prüfungen, gibt mit `node scripts/test-run.js
+--aggregate <ordner>` die gemeinsame Abschlusszeile samt Sekunden je Teil aus und
+prüft die mit `node scripts/coverage.js merge <ordner>` zusammengeführte
+Abdeckung. Als Artefakt `test-durations` legt er die Laufzeiten dieses Laufs über
+die eingecheckten; laufen die Teile auseinander, ersetzt diese Datei
+`scripts/test-durations.json`. Lokal schreibt `npm test -- --durations
+scripts/test-durations.json` dieselbe Messung.
 
 Die API gibt es nur unter `/api/v2/`. Ihr Vertrag (zod-Schemata in
 `src/contract/`) wird im Testlauf an jeder Antwort geprüft; der Abgleich

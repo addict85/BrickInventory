@@ -58,6 +58,8 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
+import ch.brickinventoryapp.account.csv.CsvImportBanner
+import ch.brickinventoryapp.account.csv.CsvProgress
 import ch.brickinventoryapp.account.ui.SecondFactorUiState
 import ch.brickinventoryapp.account.ui.screens.SecondFactorRequiredMask
 import ch.brickinventoryapp.account.ui.screens.SettingsExits
@@ -65,8 +67,6 @@ import ch.brickinventoryapp.account.ui.screens.SettingsScreen
 import ch.brickinventoryapp.account.ui.screens.SettingsState
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
 import ch.brickinventoryapp.app.testing.Examples
-import ch.brickinventoryapp.app.ui.components.CsvImportBanner
-import ch.brickinventoryapp.app.ui.components.CsvProgress
 import ch.brickinventoryapp.catalog.ui.screens.CatalogSetCard
 import ch.brickinventoryapp.collection.ui.screens.SetCard
 import ch.brickinventoryapp.data.testing.testAccountRepository

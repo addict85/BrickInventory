@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import { logAndContinue, reportAndDeliver } from '../infra/error';
 import { mailBasisUrl } from '../infra/baseUrl';
 import { inSystemContext } from '../infra/accountContext';
-import { tokenDigest } from './deviceToken';
+import { tokenDigest } from './deviceAuth';
 import { computeHowRegistration, register } from './accounts';
 import { targetThrottled } from './targetThrottle';
 import { asDuplicate } from '../infra/errorTexts';

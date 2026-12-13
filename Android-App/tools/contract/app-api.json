@@ -2938,6 +2938,212 @@
         }
       ],
       "file": "VouchersApi.kt"
+    },
+    {
+      "name": "ShareApi",
+      "file": "ShareApi.kt",
+      "visibility": "internal",
+      "extends": [],
+      "doc": [
+        "/**",
+        " * Read-only shares as a guest (ShareRepository): a client per share server, no account token;",
+        " * the guest session goes as `Authorization: Share <guest_token>`.",
+        " */"
+      ],
+      "functions": [
+        {
+          "name": "requestShareCode",
+          "route": "POST /api/v2/share/open",
+          "params": [
+            {
+              "in": "body",
+              "name": "body"
+            }
+          ]
+        },
+        {
+          "name": "confirmShare",
+          "route": "POST /api/v2/share/confirm",
+          "params": [
+            {
+              "in": "body",
+              "name": "body"
+            }
+          ]
+        },
+        {
+          "name": "logoutShare",
+          "route": "POST /api/v2/share/logout",
+          "params": [
+            {
+              "in": "header",
+              "wire": "Authorization",
+              "name": "auth",
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "getShareInfo",
+          "route": "GET /api/v2/share/info",
+          "params": [
+            {
+              "in": "header",
+              "wire": "Authorization",
+              "name": "auth",
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "getShareSets",
+          "route": "GET /api/v2/share/sets",
+          "params": [
+            {
+              "in": "header",
+              "wire": "Authorization",
+              "name": "auth",
+              "type": "String"
+            },
+            {
+              "in": "query",
+              "wire": "search",
+              "name": "search",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "page",
+              "name": "page",
+              "type": "Int"
+            },
+            {
+              "in": "query",
+              "wire": "page_size",
+              "name": "pageSize",
+              "type": "Int"
+            }
+          ]
+        },
+        {
+          "name": "getShareParts",
+          "route": "GET /api/v2/share/parts",
+          "params": [
+            {
+              "in": "header",
+              "wire": "Authorization",
+              "name": "auth",
+              "type": "String"
+            },
+            {
+              "in": "query",
+              "wire": "search",
+              "name": "search",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "page",
+              "name": "page",
+              "type": "Int"
+            },
+            {
+              "in": "query",
+              "wire": "page_size",
+              "name": "pageSize",
+              "type": "Int"
+            }
+          ]
+        },
+        {
+          "name": "getShareMinifigs",
+          "route": "GET /api/v2/share/minifigs",
+          "params": [
+            {
+              "in": "header",
+              "wire": "Authorization",
+              "name": "auth",
+              "type": "String"
+            },
+            {
+              "in": "query",
+              "wire": "search",
+              "name": "search",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "page",
+              "name": "page",
+              "type": "Int"
+            },
+            {
+              "in": "query",
+              "wire": "page_size",
+              "name": "pageSize",
+              "type": "Int"
+            }
+          ]
+        },
+        {
+          "name": "getShareWanted",
+          "route": "GET /api/v2/share/wanted",
+          "params": [
+            {
+              "in": "header",
+              "wire": "Authorization",
+              "name": "auth",
+              "type": "String"
+            },
+            {
+              "in": "query",
+              "wire": "search",
+              "name": "search",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "page",
+              "name": "page",
+              "type": "Int"
+            },
+            {
+              "in": "query",
+              "wire": "page_size",
+              "name": "pageSize",
+              "type": "Int"
+            }
+          ]
+        },
+        {
+          "name": "getShareFinances",
+          "route": "GET /api/v2/share/finances",
+          "params": [
+            {
+              "in": "header",
+              "wire": "Authorization",
+              "name": "auth",
+              "type": "String"
+            },
+            {
+              "in": "query",
+              "wire": "page",
+              "name": "page",
+              "type": "Int"
+            },
+            {
+              "in": "query",
+              "wire": "page_size",
+              "name": "pageSize",
+              "type": "Int"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

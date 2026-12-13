@@ -12,6 +12,7 @@ public enum class ErrorCode(public val identifier: String) {
     DEVICE_KEY_MISSING("device_key_missing"),
     DEVICE_KEY_EXISTS("device_key_exists"),
     DEVICE_KEY_DEADLINE("device_key_deadline"),
+    DEVICE_KEY_ATTESTATION("device_key_attestation"),
     BARCODE_NO_SET("barcode_not_a_set"),
     BALANCE_SPACING("balance_interval"),
     BALANCE_BOT_GUARD("balance_bot_protection"),
@@ -30,7 +31,17 @@ public enum class ErrorCode(public val identifier: String) {
     SECOND_FACTOR_WRONG("second_factor_wrong"),
     SECOND_FACTOR_NEEDED("second_factor_required"),
     SECOND_FACTOR_REQUIRED("second_factor_mandatory"),
-    EDIT_CONFLICT("edit_conflict");
+    EDIT_CONFLICT("edit_conflict"),
+    CATALOG_NOT_LOADED("catalog_not_loaded"),
+    REBRICKABLE_KEY_MISSING("rebrickable_key_missing"),
+    REBRICKABLE_THROTTLED("rebrickable_throttled"),
+    REBRICKABLE_UNREACHABLE("rebrickable_unreachable"),
+    SHARE_REVOKED("share_revoked"),
+    SHARE_EXPIRED("share_expired"),
+    SHARE_SESSION_INVALID("share_session_invalid"),
+    SHARE_VIEW_NOT_ALLOWED("share_view_not_allowed"),
+    SHARE_CODE_INVALID("share_code_invalid"),
+    SHARE_LINK_INVALID("share_link_invalid");
 
     public companion object {
         private val afterId = entries.associateBy { it.identifier }

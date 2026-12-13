@@ -9,10 +9,10 @@ const { complete } = require('./contract-fill');
 const { emptyOverview } = require('./overview');
 
 const ROOT = path.join(__dirname, '..', '..');
-const HTML = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
 // TEST_BUNDLE: the bundle with source map from test-run.js --coverage.
 const { BUNDLE_FILE, placeBundleSafe } = require('./bundle');
 placeBundleSafe();
+const HTML = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
 const BUNDLE_PATH = process.env.TEST_BUNDLE || BUNDLE_FILE;
 const BUNDLE = fs.readFileSync(BUNDLE_PATH, 'utf8');
 
@@ -134,6 +134,30 @@ const SIGNED_IN = {
     ],
   },
   '/v2/admin/api-limits': { success: true, limits: { rebrickable: 25000, bricklink: 4000, brickset: 100 } },
+  // The monitor (admin part) asks these as soon as it opens.
+  '/v2/admin/job-status': {
+    success: true,
+    job: { running: false, last_run: null, next_run: null, last_errors: 0, log: [] },
+    rate_limit: { count: 0, limit: 0, remaining: 0 },
+  },
+  '/v2/admin/jobs': {
+    success: true,
+    jobs: {},
+    schedules: {},
+    db: {
+      instr_queue: { pending: 0, done: 0, failed: 0 },
+      bl_mapping: { mapped: 0, total: 0 },
+      csv_cache: { parts: 0, inventory_parts: 0, last_sync: null },
+    },
+  },
+  '/v2/admin/job-queue': {
+    success: true,
+    jobs: [],
+    summary: [],
+    pauses: [],
+    image_demand: 0,
+    job_process: { heartbeat: null, age_seconds: null, running: true },
+  },
 };
 
 const SIGNED_OUT = {
@@ -304,9 +328,10 @@ async function switchTab(w, name) {
   await tick(50);
 }
 
-/** Open a view like a click on its entry in "Mehr" (vouchers, locations, …). */
+/** Open a view like a click on its entry in "Mehr" (vouchers, locations, …) or, for the account's views
+ * (profile, household, app), in the menu under the user name. */
 async function view(w, name) {
-  w.document.querySelector(`.more-item[data-arg="${name}"]`).click();
+  w.document.querySelector(`.more-item[data-arg="${name}"], #umenu-pop [data-arg="${name}"]`).click();
   await tick(50);
 }
 

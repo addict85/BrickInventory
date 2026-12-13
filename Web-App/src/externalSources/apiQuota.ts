@@ -19,7 +19,7 @@ const ALL_ACCOUNTS = -1;
 
 const today = (k: ForeignSourcesContext) => k.clock.date().toISOString().slice(0, 10);
 
-export async function limitTheSource(k: ForeignSourcesContext, apiName: ApiName): Promise<number> {
+export async function sourceLimit(k: ForeignSourcesContext, apiName: ApiName): Promise<number> {
   return parseInt(await k.settings.globalValue(`api_limit_${apiName}`, ''), 10) || DEFAULTS[apiName] || 4000;
 }
 
@@ -29,7 +29,7 @@ const limitAllAccounts = (limit: number) => Math.max(1, Math.ceil(limit * SHARE_
 /** Atomic: the upsert only increments below the limit, and if the account's limit
  * fails, the total count falls back as well. */
 export async function checkAndCountQuota(k: ForeignSourcesContext, apiName: ApiName, _default?: number) {
-  const limit = await limitTheSource(k, apiName);
+  const limit = await sourceLimit(k, apiName);
   const tag = today(k);
   const account = currentAccount();
   const count = async (tx: DbInterface, id: number, limit: number): Promise<number | null> => {
@@ -56,7 +56,7 @@ export async function checkAndCountQuota(k: ForeignSourcesContext, apiName: ApiN
 
 export async function quotaOverview(k: ForeignSourcesContext, apiName: ApiName) {
   const tag = today(k);
-  const [z, limit] = await Promise.all([k.apiQuota.callsToday(tag, apiName), limitTheSource(k, apiName)]);
+  const [z, limit] = await Promise.all([k.apiQuota.callsToday(tag, apiName), sourceLimit(k, apiName)]);
   const count = Number(z?.count || 0);
   return { count, limit, remaining: Math.max(0, limit - count), date: tag };
 }

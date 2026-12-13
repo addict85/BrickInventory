@@ -44,6 +44,8 @@ android {
         applicationId = "ch.brickinventoryapp"
         // versionCode/versionName from Git, signature and BrickInventory.apk: build-logic, AppRelease.kt.
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // shortcuts.xml cannot read the manifest placeholder; its intents need the package of this build.
+        resValue("string", "application_id", "ch.brickinventoryapp")
     }
 
     // Device tests on an emulator that Gradle creates itself (android.yml, job
@@ -60,6 +62,7 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            resValue("string", "application_id", "ch.brickinventoryapp.debug")
         }
         release {
             isMinifyEnabled = true
@@ -106,6 +109,8 @@ android {
     buildFeatures {
         // BuildConfig is needed for BuildConfig.DEBUG (logging only in the debug build)
         buildConfig = true
+        // Only for application_id (shortcuts.xml).
+        resValues = true
     }
 }
 
@@ -148,6 +153,7 @@ dependencies {
     implementation(project(":feature-finances"))
     implementation(project(":feature-account"))
     implementation(project(":feature-management"))
+    implementation(project(":feature-share"))
     testImplementation(testFixtures(project(":core-state")))
     // Photo studio, sample images and recorded image requests (core-ui testFixtures).
     testImplementation(testFixtures(project(":core-ui")))
@@ -160,7 +166,7 @@ dependencies {
         testFixturesCompileOnly(lib)
     }
     for (m in listOf(":core-model", ":core-ui-state", ":core-resources", ":core-data-api", ":core-data", ":core-network", ":core-security", ":core-services", ":core-ui", ":core-auth",
-        ":core-state", ":core-purchases", ":core-session", ":feature-collection", ":feature-parts", ":feature-finances", ":feature-account")) {
+        ":core-state", ":core-purchases", ":core-session", ":feature-collection", ":feature-parts", ":feature-finances", ":feature-account", ":feature-share")) {
         testFixturesCompileOnly(project(m))
     }
     // The same lower bounds as for the module's other classpaths (build-logic, androidxAtLeast).
@@ -199,14 +205,12 @@ dependencies {
     // WorkManager: the hourly fetch of the triggered price alerts.
     // No native library — the 16 KB alignment stays untouched.
     implementation(libs.androidx.work)
-    // HiltWorkerFactory in BrickInventoryApp, @HiltWorker beim Widget-Arbeiter.
+    // HiltWorkerFactory in BrickInventoryApp, @HiltWorker on the widget worker.
     implementation(libs.androidx.hilt.work)
     ksp(libs.androidx.hilt.compiler)
     // Per-app language switching (AppCompatDelegate.setApplicationLocales)
     implementation(libs.androidx.appcompat)
     implementation(libs.kotlinx.coroutines.android)
-
-    // it only costs size and an initialization at start.
 
     // graphics-path would come via Compose in a 1.0.x version with a 4 KB aligned .so.
     // Raised directly instead of via the BOM, which would shift the whole UI.
@@ -218,7 +222,7 @@ dependencies {
 
     debugImplementation(libs.androidx.ui.tooling)
 
-    // Startbildschirm-Widget (widget/).
+    // Home screen widget (widget/).
     implementation(libs.glance.appwidget)
     implementation(libs.glance.material3)
 

@@ -71,7 +71,7 @@ internal fun GalleryState.storageChoice(): String =
 /** The collection's figures — the grid's first row, it scrolls with it. */
 @Composable
 internal fun GalleryMetrics(stats: MetricsView) {
-    MetricsSeries {
+    MetricsSeries(collapsible = true) {
         GalleryStatChip(stats.totalSets, R.plurals.gallery_stat_sets)
         GalleryStatChip(stats.totalQuantity, R.plurals.gallery_stat_units)
         GalleryStatChip(

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Static launcher shortcuts. Each opens a brickinventory:// link through LinkEntryPoint, the same path as a link
+  from the web app, so there is one dispatch (link/OpenLink.kt). Forms: docs/APP-LINKS.md.
+-->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="scan"
+        android:icon="@drawable/ic_shortcut_scan"
+        android:shortcutShortLabel="@string/shortcut_scan"
+        android:shortcutLongLabel="@string/gallery_scan_barcode">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="brickinventory://scan"
+            android:targetPackage="@string/application_id"
+            android:targetClass="ch.brickinventoryapp.app.link.LinkEntryPoint" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="add"
+        android:icon="@drawable/ic_shortcut_add"
+        android:shortcutShortLabel="@string/shortcut_add"
+        android:shortcutLongLabel="@string/gallery_add_set">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="brickinventory://add"
+            android:targetPackage="@string/application_id"
+            android:targetClass="ch.brickinventoryapp.app.link.LinkEntryPoint" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="wanted"
+        android:icon="@drawable/ic_shortcut_wanted"
+        android:shortcutShortLabel="@string/nav_wanted"
+        android:shortcutLongLabel="@string/nav_wanted">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="brickinventory://wanted"
+            android:targetPackage="@string/application_id"
+            android:targetClass="ch.brickinventoryapp.app.link.LinkEntryPoint" />
+    </shortcut>
+</shortcuts>

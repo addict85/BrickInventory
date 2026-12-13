@@ -2,6 +2,7 @@ package ch.brickinventoryapp.session
 
 import ch.brickinventoryapp.dataapi.account.AccountRepository
 import ch.brickinventoryapp.dataapi.message.MessageChannel
+import ch.brickinventoryapp.dataapi.session.ExpiryReason
 import ch.brickinventoryapp.dataapi.session.LogoutPath
 import ch.brickinventoryapp.dataapi.session.RightsSignal
 import ch.brickinventoryapp.dataapi.session.SessionExpiredSignal
@@ -17,7 +18,9 @@ import javax.inject.Inject
  * sign-out) and the notices about the session as a whole. Kept together so that
  * every such message goes through the one channel the activity shows.
  */
-@Suppress("LongParameterList") // Hilt fills the collaborators; each one is a step of this class, not a separate concern.
+// One parameter per source of a session verdict (expiry, rights, account), all leaving through one channel;
+// that one channel is why they are not split.
+@Suppress("LongParameterList")
 public class SessionSignals @Inject constructor(
     private val prefs: SessionStore,
     private val sessionExpired: SessionExpiredSignal,
@@ -50,7 +53,11 @@ public class SessionSignals @Inject constructor(
         sessionExpired.expired.filter { it }.collect {
             sessionExpired.acknowledge()
             if (prefs.tokenNow().isNotBlank()) {
-                messages.show(Message.Resource(R.string.vm_session_expired))
+                val text = when (sessionExpired.reason) {
+                    ExpiryReason.TOKEN -> R.string.vm_session_expired
+                    ExpiryReason.DEVICE_UNBOUND -> R.string.vm_session_device_unbound
+                }
+                messages.show(Message.Resource(text))
                 logout()
             }
         }

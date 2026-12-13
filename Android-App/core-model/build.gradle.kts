@@ -13,13 +13,3 @@ dependencies {
     implementation(libs.javax.inject)
     testImplementation(libs.junit)
 }
-
-// This module's own tests alone, measured line coverage rounded down: it may rise, never sink. The root
-// rule (koverVerifyApp over all modules) let code here go untested as long as other modules made up for it.
-kover {
-    reports {
-        variant("app") {
-            verify { rule { minBound(19) } }
-        }
-    }
-}

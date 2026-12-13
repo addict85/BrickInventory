@@ -5,8 +5,9 @@ import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.security.isFingerprint
 
 /**
- * A sign-in QR code `{"url", "token": "bim:…", "fp", "leaf"}`. Optional `fp` (SPKI SHA-256) is pinned without asking,
- * optional `leaf` is the key the first contact must show. Unknown fields are ignored, so a newer web app's code still reads.
+ * A sign-in QR code `{"url", "token": "bim:…", "fp", "leaf"}`. Optional `fp` (SPKI SHA-256) and `leaf` are the keys the
+ * server must show; a mismatch aborts (CODE_MISMATCH), a match becomes the permanent pin, which the dialog says beforehand.
+ * Unknown fields are ignored, so a newer web app's code still reads.
  */
 public data class QrLoginPayload(val url: String, val token: String, val fingerprint: String? = null, val leaf: String? = null)
 

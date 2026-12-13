@@ -122,8 +122,8 @@
 
         <!--
           taskAffinity="": a foreign activity claiming this package's affinity cannot slip into the
-          app's task (task hijacking). Exported only for the launcher; it reads no extras (see
-          MessageEntryPoint). adjustResize: only then is the keyboard reported as an inset.
+          app's task (task hijacking). Exported only for the launcher; it reads no extras or data (see
+          MessageEntryPoint, LinkEntryPoint). adjustResize: only then is the keyboard reported as an inset.
         -->
         <activity
             android:name=".app.MainActivity"
@@ -135,6 +135,33 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity>
+        <!--
+          brickinventory:// links (web app, launcher shortcuts; docs/APP-LINKS.md). A custom scheme because the
+          server's host is unknown at build time, so no verified https App Link is possible; the web page names
+          the package in its intent:// link. Exported, no UI; only navigates, never changes data.
+        -->
+        <activity
+            android:name=".app.link.LinkEntryPoint"
+            android:exported="true"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="brickinventory" />
+                <data android:host="set" />
+                <data android:host="scan" />
+                <data android:host="add" />
+                <data android:host="wanted" />
+                <data android:host="share" />
             </intent-filter>
         </activity>
         <!--

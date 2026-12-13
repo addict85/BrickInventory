@@ -173,6 +173,7 @@ public fun AccountRoute(
             onQuestion = { devices.redeemQuestion(it) },
             onConfirm = { devices.redeemConfirm() },
             onCancel = { devices.cancelRedeem() },
+            onRelogin = { devices.relogin() },
         )
         dataDeletion()
         DeleteAccountCard(onDelete = profile::deleteAccount)

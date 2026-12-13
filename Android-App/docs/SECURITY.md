@@ -12,6 +12,11 @@ Mit wem die App spricht, wie sie das Netz absichert, was sie auf dem Gerät able
   zu `firebaselogging.googleapis.com`), nimmt das App-Manifest heraus; die Prüfung
   des fertigen APK (`tools/manifest-check.py`) ist rot, sobald er wieder drin ist.
   Was die Play-Dienste in ihrem eigenen Prozess senden, regelt Google.
+- **Server einer geteilten Sammlung** — nur wenn du eine Freigabe öffnest
+  (`feature-share`, ohne Konto und ohne eigenen Server): Code-Mail anfordern, Code
+  bestätigen, dann die freigegebenen Listen und Bilder mit `Authorization: Share …`.
+  Ein eigener Client je Freigabe-Server, ohne den Wächter des Kontos (das Konto-Token
+  geht nie dorthin) und ohne Nutzer-CAs.
 - **Browser-Ziele** (BrickLink, Hersteller-Anleitungen) — nur auf Tipp.
 
 Dieselbe Liste zeigt die App unter Einstellungen → Datenschutz.
@@ -95,6 +100,7 @@ Der Ausgang liegt in derselben Datenbank: Senden braucht ohnehin das Token, und 
 | Bild-Zwischenspeicher `cache/image_http_cache` | OkHttp-Cache auf `EncryptedFileSystem`; Coil hat keinen eigenen Plattencache mehr, ein Klartext-Rest älterer Fassungen fällt beim Start weg |
 | Gutschein-PDF (Nummer, PIN) | nie auf der Platte: in den Speicher geladen, gerendert aus einem memfd, der mit dem Betrachter oder dem Prozess vergeht |
 | Bauanleitungen `cache/anleitung_*.bin` (höchstens 500 MB) | `EncryptedFileSystem` (Zweck `anleitungen`, an den Dateinamen gebunden, Endmarker); angezeigt aus einem Bereich ohne Namen (siehe unten); beim Abmelden gelöscht, Klartext älterer Fassungen (`pdfview_*`) beim Start |
+| Gast-Zugänge geteilter Sammlungen (`shared_prefs/guest_shares.xml`) | ein Geheimtext unter eigenem Keystore-Schlüssel `brickinventory_share_guest` (entsperrt, `GuestVault`), getrennt vom Konto-Token: Gast-Token, Server, `fp`, SHA-256 des Links, Name der teilenden Person, Bereiche, Ablaufdatum. Die geteilten Listen und Bilder liegen nie auf der Platte, nur im Speicher (`ShareRepositoryTest`) |
 | Teileliste-PDF `files/pdf/teileliste.bin` | AES-GCM (Ablageschlüssel, Zweck „teileliste“); die Ziel-App liest über den nicht exportierten `PartListsProvider` aus dem Speicher (Proxy-Deskriptor), nie Klartext auf der Platte; nach 30 Minuten gelöscht (WorkManager, dazu beim Start und beim Abmelden) |
 
 **Anleitungen anzeigen:** `PdfRenderer` braucht einen Deskriptor, in dem er
@@ -113,7 +119,9 @@ Bildcaches, PDFs, Widget-Zahlen, Absturzberichte und alle Meldungen der App sind
 weg, die Marke des Preisalarms ebenfalls. Zuletzt erneuert `StoreKey` den
 Schlüssel (Datei und Keystore-Alias neu): Was mit dem alten verschlüsselt war, auch
 gelöschte Reste auf dem Flash, ist nicht mehr lesbar. `LogoutCleansEverythingTest`
-prüft das ausgeführt.
+prüft das ausgeführt. Gast-Zugänge geteilter Sammlungen bleiben: Sie gehören nicht
+zum Konto und haben einen eigenen Schlüssel. Entfernen in „Mit mir geteilt“ beendet die
+Gastsitzung am Server und löscht den Zugang.
 
 **Token und Ablagen unter `setUnlockedDeviceRequired`** (`UnlockVault`): Preisalarm,
 Widget und Ausgang arbeiten im Hintergrund nur in einem Prozess, der seit dem letzten

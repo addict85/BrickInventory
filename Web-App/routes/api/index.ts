@@ -18,6 +18,8 @@ import { buildVouchersRouter } from './vouchers';
 import { buildTrashRouter } from './trash';
 import { buildDeviceRouter } from './device';
 import { buildSetupRouter } from './setup';
+import { buildSharesRouter } from './shares';
+import { buildShareGuestRouter } from './shareGuest';
 import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 
@@ -45,6 +47,7 @@ export function buildApiRouter(
     | 'vouchers'
     | 'collection'
     | 'management'
+    | 'shares'
     | 'config'
   >,
 ) {
@@ -67,6 +70,8 @@ export function buildApiRouter(
   router.attachOne(buildVouchersRouter(d)); // /vouchers — vouchers (own table, see 0026)
   router.attachOne(buildTrashRouter(d)); // /papierkorb — deleted items (see 0041)
   router.attachOne(buildDeviceRouter(d)); // /geraet — the app's device key and step release (see 0103)
+  router.attachOne(buildSharesRouter(d)); // /shares — the owner's read-only shares
+  router.attachOne(buildShareGuestRouter(d)); // /share — the guest of a share (public, see loginAtInbox)
   router.attachOne(buildMiscRouter(d)); // /stats + endpoint overview under /
   return router;
 }

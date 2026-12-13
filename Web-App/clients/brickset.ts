@@ -206,7 +206,7 @@ async function getInstructions(client: ClientsAccess, setNumber: string) {
   } catch (e) {
     const f = asFetchError(e);
     if (f.isCloudflare) {
-      // Cloudflare temporary block — rethrow so instructionQueue can retry in 5 min
+      // Cloudflare temporary block — rethrow so the instruction job can retry in 5 min
       throw e;
     }
     if (f.isQuota) {

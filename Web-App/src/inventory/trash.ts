@@ -6,8 +6,22 @@ import type { PaperKind } from './repository/trash';
 import type { InventoryContext } from './context';
 import type { InventoryReadContract } from './readContract';
 import { failDomain, notFound } from '../infra/errorTexts';
+import { ENGLISH_TRASH_KINDS_FROM } from '../contract/version';
 
 export type Kind = PaperKind;
+
+/** The stored kinds stay; only the wire value changes for a client that reads the English one. */
+// biome-ignore lint/plugin/german-names: the stored kinds being translated
+const ENGLISH_KIND = { set: 'set', teil: 'part', figur: 'minifig' } as const;
+export type WireKind = Kind | 'part' | 'minifig';
+
+/** The kind as this client reads it (X-App-Api, null for a browser or script). */
+export function kindForClient<T extends { type: Kind }>(
+  e: T,
+  apiLevel: number | null,
+): Omit<T, 'type'> & { type: WireKind } {
+  return (apiLevel ?? 0) >= ENGLISH_TRASH_KINDS_FROM ? { ...e, type: ENGLISH_KIND[e.type] } : e;
+}
 const RETENTION_DAYS = 30;
 
 const ACQUISITIONS: Record<Kind, string> = {
@@ -33,7 +47,7 @@ export async function putInTrash(
 ): Promise<number | null> {
   const p = parameter(kind, userId, number, colorId);
   const rows = await repo.inventoryRows(k.db, kind, p);
-  const master = repo.tablesTheKind(kind)[0] ?? '';
+  const master = repo.kindTables(kind)[0] ?? '';
   if (!rows[master]?.length) return null;
 
   const name = await repo.label(k.db, kind, userId, number, colorId);
@@ -41,7 +55,7 @@ export async function putInTrash(
 }
 
 /** Individual purchases of a set that a quantity reduction removed: the inventory row stays, hence an
- * entry without a `sets` row. Restoring puts the quantities back (placePurchasesAgainHer).
+ * entry without a `sets` row. Restoring puts the quantities back (restorePurchases).
  * @param rows per purchase the whole row, `quantity` = the removed quantity */
 export async function putPurchasesInTrash(
   k: InventoryContext,
@@ -51,7 +65,7 @@ export async function putPurchasesInTrash(
 ): Promise<number | null> {
   if (!rows.length) return null;
   const name = await repo.label(k.db, 'set', userId, number, null);
-  const emptyTables = Object.fromEntries(repo.tablesTheKind('set').map(t => [t, [] as unknown[]]));
+  const emptyTables = Object.fromEntries(repo.kindTables('set').map(t => [t, [] as unknown[]]));
   return repo.createEntry(k.db, userId, 'set', number, null, name, { ...emptyTables, set_acquisitions: rows });
 }
 

@@ -64,7 +64,7 @@ export function minifigsOfSets(db: DbInterface, setNumber: string) {
   );
 }
 
-export function inventoriesTheMinifigs(db: DbInterface, minifigNumbers: string[]) {
+export function minifigInventories(db: DbInterface, minifigNumbers: string[]) {
   return db.all<{ set_num: string; id: number }>(
     `SELECT set_num, id FROM rb_inventories
      WHERE set_num = ANY($1::text[])

@@ -4,6 +4,8 @@
 
 # The launcher entry; OnlyLauncherStart removes whatever comes along from outside.
 ch.brickinventoryapp.app.MainActivity
+# brickinventory:// links and launcher shortcuts; only navigates, checked by AppLink.parse (docs/APP-LINKS.md).
+ch.brickinventoryapp.app.link.LinkEntryPoint
 # Only the system binds widgets.
 ch.brickinventoryapp.app.widget.CollectionWidgetReceiver android.permission.BIND_APPWIDGET
 # WorkManager: the system's JobScheduler starts the service, adb reads the diagnostics.

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { queueThumb } from './proxyThumbs';
 import { previewType } from './thumbs';
-import { beforeThe, withoutMissingFile, reportError } from '../infra/error';
+import { textBefore, withoutMissingFile, reportError } from '../infra/error';
 import { processWide } from '../infra/processWide';
 import path from 'node:path';
 import { APP_ROOT, SET_IMAGES_DIR } from '../infra/appPaths';
@@ -12,7 +12,7 @@ const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp
 /** Only a type from the list, never the CDN's raw header: "image/png, text/html"
  * would be read as HTML by a browser. Everything else becomes JPEG, harmless with nosniff. */
 export function imageType(raw: string): string {
-  const type = beforeThe(raw, ';').trim().toLowerCase();
+  const type = textBefore(raw, ';').trim().toLowerCase();
   return IMAGE_TYPES.has(type) ? type : 'image/jpeg';
 }
 

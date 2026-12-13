@@ -180,8 +180,15 @@ export function openapi(): Record<string, unknown> {
   };
 }
 
-/** The header as one line, in the order the app writes the fields; the server takes any order. */
+/** The header as one line, in the order the app writes the fields (optional ones first); the server takes
+ * any order. */
 function proofPattern(): string {
-  const parts = Object.entries(REQUEST_PROOF.fields).map(([n, re]) => `${n}=${re.source.slice(1, -1)}`);
-  return `^${parts.join(';')}$`;
+  const optional: readonly string[] = REQUEST_PROOF.optional;
+  const fields = Object.entries(REQUEST_PROOF.fields).map(([n, re]): [string, string] => [
+    n,
+    `${n}=${re.source.slice(1, -1)}`,
+  ]);
+  const leading = fields.filter(([n]) => optional.includes(n)).map(([, f]) => `(?:${f};)?`);
+  const required = fields.filter(([n]) => !optional.includes(n)).map(([, f]) => f);
+  return `^${leading.join('')}${required.join(';')}$`;
 }

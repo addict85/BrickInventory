@@ -12,6 +12,7 @@ import ch.brickinventoryapp.data.testing.testHouseholdRepository
 import ch.brickinventoryapp.data.testing.testManagementRepository
 import ch.brickinventoryapp.data.testing.testPartsRepository
 import ch.brickinventoryapp.data.testing.testPasskeyOrigin
+import ch.brickinventoryapp.dataapi.session.RequestBinding
 import ch.brickinventoryapp.session.testing.SessionFake
 import ch.brickinventoryapp.state.testing.SampleWorld
 import ch.brickinventoryapp.state.testing.shown
@@ -34,9 +35,9 @@ internal class AccountWorld(texts: Texts) : SampleWorld(texts) {
 
     fun household() = t.track(HouseholdViewModel(t.session, t.filter(), t.sync, testHouseholdRepository(t.api)))
 
-    fun account() = AccountPage(
+    fun account(binding: RequestBinding = RequestBinding.NONE, logins: SessionFake = SessionFake()) = AccountPage(
         t.track(ProfileViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, SessionFake(), testPasskeyOrigin())),
-        t.track(DevicesViewModel(testAccountRepository(t.api, t.io), t.messages)),
+        t.track(DevicesViewModel(testAccountRepository(t.api, t.io), t.messages, logins, binding)),
         t.track(SecondFactorViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, testPasskeyOrigin())),
         t.track(PasskeysViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, testPasskeyOrigin())),
     )

@@ -455,7 +455,7 @@
     <string name="nav_settings">Konto &amp; Einstellungen</string>
     <string name="nav_more">Mehr</string>
     <string name="nav_group_prices">Preise und Gutscheine</string>
-    <string name="nav_group_manage">Bestand</string>
+    <string name="nav_group_manage">Bestand und Werkzeuge</string>
     <string name="nav_group_server">Verwaltung</string>
     <string name="nav_monitoring">Hintergrundarbeiten</string>
     <string name="main_barcode_add_partslist">Zur Bauliste hinzufügen?</string>
@@ -470,6 +470,11 @@
     <string name="logout_confirm_text">Du meldest dich auf diesem Gerät ab. Zum Weiterarbeiten meldest du dich wieder mit deinem Passwort an.</string>
     <string name="main_menu_change_server">Server ändern</string>
     <string name="vm_settings_saved">Einstellungen gespeichert</string>
+    <!-- The set-number check when the server cannot ask its catalog source (EntryViewModel.catalogUnavailable). -->
+    <string name="vm_catalog_key_missing">Der Server kann %1$s nicht nachschlagen: Es ist kein Rebrickable-Schlüssel eingerichtet. Gib die Angaben von Hand ein.</string>
+    <string name="vm_catalog_throttled">Rebrickable bremst gerade die Abfragen. Versuche es in einer Minute wieder oder gib %1$s von Hand ein.</string>
+    <string name="vm_catalog_unreachable">Der Server erreicht Rebrickable gerade nicht. Versuche es später wieder oder gib %1$s von Hand ein.</string>
+    <string name="vm_catalog_not_loaded">Der Katalog des Servers ist noch nicht geladen. Gib %1$s von Hand ein.</string>
 
     <!-- ══════════════ ViewModel messages ══════════════ -->
     <string name="vm_barcode_not_found">Kein Set für „%1$s“ gefunden. Bitte Setnummer manuell eingeben.</string>
@@ -515,6 +520,7 @@
     <string name="vm_login_too_old">Die Anmeldung ist abgelaufen (höchstens 90 Tage) oder liess sich nicht prüfen. Bitte melde dich neu an.</string>
     <string name="vm_login_running_ab">Deine Anmeldung läuft in weniger als einer Woche ab. Bitte melde dich neu an, damit die App ohne Unterbruch weiterläuft.</string>
     <string name="vm_session_expired">Sitzung abgelaufen – bitte erneut anmelden</string>
+    <string name="vm_session_device_unbound">Der Server verlangt, dass dieses Gerät jede Anfrage bestätigt. Bitte melde dich neu an, damit die App das Gerät binden kann.</string>
     <string name="vm_logout_caught_up">Abgemeldet. Der Server war nicht erreichbar; die App entwertet die Anmeldung dort, sobald er wieder erreichbar ist. Zur Sicherheit in der Web-App unter „Angemeldete Geräte“ nachsehen.</string>
     <string name="logout_channel">Abmeldung</string>
     <string name="logout_failed_title">Abmeldung nicht bestätigt</string>
@@ -726,6 +732,9 @@
     <string name="tokens_title">Angemeldete Geräte</string>
     <string name="tokens_hint">Hier stehen die Geräte, die mit deinem Konto angemeldet sind. Ein verlorenes oder verkauftes Gerät meldest du hier ab, ohne dein Passwort zu ändern.</string>
     <string name="tokens_none">Keine weiteren Geräte angemeldet.</string>
+    <string name="tokens_binding_pending">Dieses Gerät wird an deine Anmeldung gebunden …</string>
+    <string name="tokens_binding_failed">Dieses Gerät liess sich nicht rechtzeitig an deine Anmeldung binden. Ein kopierter Zugang würde dann auch ohne dieses Gerät funktionieren, und der Server kann ihn bald ablehnen. Melde dich neu an, um es zu binden.</string>
+    <string name="tokens_binding_relogin">Neu anmelden</string>
     <string name="tokens_reload">Aktualisieren</string>
     <string name="tokens_current">Dieses Gerät</string>
     <string name="login_full_access">Mit Administratorrechten anmelden</string>
@@ -947,6 +956,7 @@
     <string name="app_lock_from">Aus</string>
     <string name="app_lock_minutes">%1$d Min.</string>
     <string name="app_lock_locked">BrickInventory ist gesperrt</string>
+    <string name="app_lock_new_key">Die App-Sperre hat einen neuen Schlüssel, etwa weil ein Fingerabdruck hinzugekommen ist. Entsperre einmal mit PIN, Muster oder Passwort; danach geht es wieder mit dem Fingerabdruck.</string>
     <string name="app_lock_unlock">Entsperren</string>
     <string name="step_without_lock_title">Keine Displaysperre</string>
     <string name="step_without_lock_text">Dieser Schritt (%1$s) fragt sonst nach der Displaysperre, doch dieses Gerät hat keine. So kommt jeder mit dem Telefon an Gutschein-PINs, Wiederherstellungscodes und die Verwaltung. Richte unter Einstellungen → Sicherheit eine Sperre ein.</string>
@@ -1020,7 +1030,8 @@
     <string name="acq_price_estimated">Geschätzt: Marktpreis, kein bezahlter Betrag</string>
     <string name="acq_bought_at">Gekauft am</string>
     <string name="acq_purchase_date_edit">Kaufdatum ändern</string>
-    <string name="setup_qr_pin">Der Code nennt auch das Zertifikat des Servers. Die App merkt es sich für diese Adresse und nimmt danach nur noch dieses an. Nur fortfahren, wenn du den Code eben selbst in deiner Web-App erzeugt hast; dort steht unter Mehr → Android-App → Server-Zertifikat derselbe Anfang.</string>
+    <string name="setup_qr_pin">Mit „Übernehmen und anmelden“ vertraut die App diesem Server dauerhaft: Der Code nennt sein Zertifikat, die App prüft beim Verbinden, dass der Server genau dieses zeigt, und nimmt danach für diese Adresse nur noch dieses an. Nur fortfahren, wenn du den Code eben selbst in deiner Web-App erzeugt hast; dort steht unter Mehr → Android-App → Server-Zertifikat derselbe Anfang.</string>
+    <string name="setup_qr_leaf_trust">Mit „Übernehmen und anmelden“ vertraut die App diesem Server dauerhaft: Der Code nennt sein Zertifikat, die App prüft beim Verbinden, dass der Server genau dieses zeigt, und nimmt danach für diese Adresse nur noch dieses an. Nur fortfahren, wenn du den Code eben selbst in deiner Web-App erzeugt hast.</string>
     <string name="setup_legacy_stock_text">Gespeichert ist %1$s – eine Adresse ohne Verschlüsselung. Diese Version verbindet sich nur noch über https, damit im WLAN niemand deinen Zugang mitlesen kann.</string>
     <string name="setup_legacy_stock_step_qr">In der Web-App unter Einstellungen den QR-Code für die Android-App erzeugen und mit dem Knopf darunter scannen.</string>
     <string name="setup_legacy_stock_step_address">Oder unten die https-Adresse deines Servers eintragen, z. B. https://brick.fritz.box.</string>
@@ -1038,21 +1049,21 @@
     <string name="cert_title_first_contact">Diesem Server vertrauen?</string>
     <string name="cert_title_unknown">Unbekanntes Zertifikat</string>
     <string name="cert_title_changed">Das Zertifikat des Servers hat sich geändert</string>
-    <string name="cert_text_first_contact_type">Das ist die erste verschlüsselte Verbindung zu %1$s. Ein falsch ausgestelltes Zertifikat sähe genau gleich aus – deshalb gilt sie erst, wenn du den QR-Code aus der Web-App scannst: am Computer unter Mehr → Android-App.</string>
+    <string name="cert_text_first_contact_type">Erste Verbindung zu %1$s – ein falsch ausgestelltes Zertifikat sähe genau gleich aus. Scanne den QR-Code aus der Web-App (Mehr → Android-App).</string>
     <string name="cert_first_contact_input">Im Browser am Computer: Schloss neben der Adresse → Zertifikatdetails → oberstes Zertifikat → „Öffentlicher Schlüssel, SHA-256“. Die letzten 32 Zeichen abtippen; Doppelpunkte und Leerzeichen sind egal.</string>
-    <string name="cert_text_unknown">Die App kann nicht prüfen, wer hinter %1$s steht: Das Zertifikat ist selbst ausgestellt oder stammt von deiner eigenen Stelle. Bestätige es mit dem QR-Code oder dem Fingerabdruck aus der Web-App.</string>
-    <string name="cert_text_changed">%1$s zeigt ein anderes Zertifikat als das bestätigte; es wurde nichts gesendet. Nur annehmen, wenn du den Server selbst umgestellt hast – sonst hört womöglich jemand mit.</string>
+    <string name="cert_text_unknown">Das Zertifikat von %1$s ist selbst ausgestellt oder stammt von deiner eigenen Stelle. Bestätige es mit dem QR-Code aus der Web-App.</string>
+    <string name="cert_text_changed">%1$s zeigt ein anderes Zertifikat als bisher; es wurde nichts gesendet. Nimm es nur an, wenn du den Server selbst umgestellt hast.</string>
     <string name="cert_previous">Bisher bestätigt</string>
     <string name="cert_trust">Diesem Zertifikat vertrauen</string>
     <string name="cert_trust_new">Neues Zertifikat annehmen</string>
     <string name="cert_title_key_new">Der Server hat einen neuen Schlüssel</string>
-    <string name="cert_text_key_new">%1$s zeigt ein Zertifikat derselben Stelle, aber mit einem neuen Schlüssel; es wurde nichts gesendet. Nach einer Erneuerung ist das normal – sonst kann es ein Zertifikat für jemand anderen sein.</string>
+    <string name="cert_text_key_new">%1$s hat einen neuen Schlüssel; es wurde nichts gesendet. Nach einer Erneuerung ist das normal, sonst nimm ihn nicht an.</string>
     <string name="cert_user_ca">Stattdessen eine auf dem Gerät installierte Zertifizierungsstelle verwenden</string>
     <string name="cert_changed_input">In der Web-App unter Mehr → Android-App → Server-Zertifikat steht der Prüfcode (32 Zeichen, z. B. 3FA2 81C0…). Hier abtippen; Leerzeichen sind egal.</string>
     <string name="cert_key_new_input">Im Browser am Computer: Zertifikatdetails → unterstes Zertifikat (das des Servers) → „Öffentlicher Schlüssel, SHA-256“. Die letzten 32 Zeichen des neuen Werts abtippen; Doppelpunkte sind egal.</string>
     <string name="cert_changed_qr">Oder einen neuen QR-Code aus der Web-App scannen.</string>
     <string name="cert_scan_qr">QR-Code scannen</string>
-    <string name="cert_manual_compare">Ohne QR-Code</string>
+    <string name="cert_manual_compare">Ohne QR-Code: Fingerabdruck abtippen</string>
     <string name="cert_scan_hint">QR-Code aus der Web-App scannen (Mehr → Android-App)</string>
     <string name="scanner_camera_purpose_cert">Die Kamera liest den QR-Code mit dem Fingerabdruck des Server-Zertifikats.</string>
     <string name="cert_scan_compare_instead">Von Hand vergleichen</string>
@@ -1066,7 +1077,7 @@
     <string name="cert_input_counter">%1$d/%2$d</string>
     <string name="cert_input_label">Prüfcode (32 Zeichen)</string>
     <string name="cert_starts_with">Fingerabdruck beginnt mit (nur zur Orientierung)</string>
-    <string name="cert_text_user_ca">Das Zertifikat von %1$s stammt von einer Stelle, die auf diesem Gerät installiert wurde – von dir oder von jemandem mit Zugriff auf das Gerät. Bestätige es mit dem QR-Code oder dem Fingerabdruck aus der Web-App.</string>
+    <string name="cert_text_user_ca">Das Zertifikat von %1$s stammt von einer auf diesem Gerät installierten Stelle. Bestätige es mit dem QR-Code aus der Web-App.</string>
     <string name="cert_title_user_ca">Zertifikat einer installierten Zertifizierungsstelle</string>
     <string name="cert_title_code_mismatch">Der Server passt nicht zum QR-Code</string>
     <string name="cert_text_code_mismatch">%1$s zeigt einen anderen Schlüssel als der eben gescannte QR-Code. Die Anmeldung wurde abgebrochen, nichts wurde gesendet. Das passiert, wenn jemand die Verbindung umleitet – oder wenn der Code alt ist. Erzeuge in der Web-App (Mehr → Android-App) einen neuen QR-Code und scanne ihn noch einmal.</string>
@@ -1093,7 +1104,6 @@
     <string name="vouchers_cd_copy_pin">PIN von Gutschein %1$s kopieren</string>
     <string name="vouchers_cd_copy_number">Nummer %1$s kopieren</string>
     <string name="nav_group_account">Konto</string>
-    <string name="nav_group_tools">Werkzeuge</string>
     <string name="detail_pnl_tile">Gewinn / Verlust</string>
     <string name="finance_stat_purchase">Kaufpreis</string>
     <string name="finance_stat_purchase_basis">Bezahlt für bewertete Teile</string>
@@ -1275,6 +1285,8 @@
     <string name="record_discard">Verwerfen</string>
     <string name="record_quantity_invalid">Eine ganze Anzahl ab 1 eingeben.</string>
     <string name="record_price_invalid">Einen Betrag wie %1$s oder %2$s eingeben.</string>
+    <string name="metrics_expand">Alle Kennzahlen zeigen</string>
+    <string name="metrics_collapse">Weniger Kennzahlen zeigen</string>
     <string name="record_number_invalid" tools:ignore="TypographyDashes">Das ist keine Setnummer. Erwartet wird z. B. 10294 oder 10294-1.</string>
     <string name="state_collapsed">eingeklappt</string>
     <string name="state_expanded">ausgeklappt</string>
@@ -1337,7 +1349,7 @@
     </plurals>
     <string name="source_code">Quellcode (AGPL-3.0)</string>
     <string name="privacy_title">Datenschutz</string>
-    <string name="privacy_text">Die App spricht mit:\n• deinem eigenen Server, der alles speichert, was du erfasst;\n• den Google Play-Diensten für Barcode-Scan und Passkeys; die Texterkennung (ML Kit) läuft auf dem Gerät, ihren Kanal für Nutzungsstatistiken an Google hat die App abgeschaltet;\n• anderen Websites (BrickLink, Anleitungen) nur auf Tipp, im Browser.\nKein Tracking, keine Werbung, keine Auswertung.</string>
+    <string name="privacy_text">Die App spricht mit:\n• deinem eigenen Server, der alles speichert, was du erfasst;\n• den Google Play-Diensten für Barcode-Scan und Passkeys; die Texterkennung (ML Kit) läuft auf dem Gerät, ihren Kanal für Nutzungsstatistiken an Google hat die App abgeschaltet;\n• dem Server einer geteilten Sammlung, wenn du eine Freigabe öffnest: nur mit deinem Gast-Zugang, die geteilten Daten behält die App nur im Speicher;\n• anderen Websites (BrickLink, Anleitungen) nur auf Tipp, im Browser.\nKein Tracking, keine Werbung, keine Auswertung.</string>
     <plurals name="csv_progress">
         <item quantity="one">%1$d von %2$d Set</item>
         <item quantity="other">%1$d von %2$d Sets</item>
@@ -1539,4 +1551,53 @@
     <string name="crash_report_delete">Löschen</string>
     <string name="crash_report_delete_title">Absturzberichte löschen?</string>
     <string name="crash_report_delete_text">Die gespeicherten Absturzberichte werden von diesem Gerät entfernt.</string>
+    <!-- Launcher shortcuts (app/res/xml/shortcuts.xml); short labels, the launcher cuts after about 10 characters. -->
+    <string name="shortcut_scan">Scannen</string>
+    <string name="shortcut_add">Hinzufügen</string>
+
+    <!-- Read-only shares received as a guest (feature-share). -->
+    <string name="share_received_title">Mit mir geteilt</string>
+    <string name="share_open_entry">Geteilte Sammlung öffnen</string>
+    <string name="share_redeem_title">Geteilte Sammlung</string>
+    <string name="share_redeem_heading">Eine Sammlung zum Ansehen</string>
+    <string name="share_redeem_text">Jemand teilt die eigene Sammlung auf %1$s mit dir, nur zum Ansehen. Damit sie sich auf diesem Gerät öffnet, schicken wir einen Code an die E-Mail-Adresse, an die die Einladung ging.</string>
+    <string name="share_send_code">Code senden</string>
+    <string name="share_code_sent">Wir haben dir einen Code per E-Mail geschickt. Er gilt 15 Minuten.</string>
+    <string name="share_code_label">Code aus der E-Mail</string>
+    <string name="share_confirm">Sammlung öffnen</string>
+    <string name="share_resend">Neuen Code senden</string>
+    <string name="share_banner">Geteilt von %1$s – nur ansehen</string>
+    <string name="share_until">Verfügbar bis %1$s</string>
+    <string name="share_view_sets">Sets</string>
+    <string name="share_view_parts">Teile</string>
+    <string name="share_view_minifigs">Minifiguren</string>
+    <string name="share_view_wanted">Wunschliste</string>
+    <string name="share_view_finances">Finanzen</string>
+    <string name="share_search">Nummer oder Name suchen</string>
+    <string name="share_more">Mehr anzeigen</string>
+    <string name="share_empty">Hier ist noch nichts.</string>
+    <string name="share_none_title">Keine geteilten Sammlungen</string>
+    <string name="share_none_text">Öffne den Link in einer Einladung, dann erscheint die Sammlung hier.</string>
+    <string name="share_remove">Entfernen</string>
+    <string name="share_remove_title">Geteilte Sammlung entfernen?</string>
+    <string name="share_remove_text">Die Sammlung von %1$s verschwindet von diesem Gerät. Um sie wieder zu öffnen, brauchst du den Link aus der Einladung und einen neuen Code.</string>
+    <string name="share_ended_title">Diese Freigabe ist beendet</string>
+    <string name="share_revoked_text">%1$s teilt diese Sammlung nicht mehr mit dir.</string>
+    <string name="share_expired_text">Die Freigabe ist abgelaufen. Bitte %1$s, sie zu verlängern.</string>
+    <string name="share_link_ended_text">Diese Einladung wurde widerrufen oder ist abgelaufen.</string>
+    <string name="share_link_lost_title">Link erneut öffnen</string>
+    <string name="share_link_lost_text">Die App hielt den Einladungslink nur im Speicher und wurde seither neu gestartet. Öffne den Link in der Einladung noch einmal.</string>
+    <string name="share_session_title">Neu bestätigen</string>
+    <string name="share_session_text">Dieses Gerät braucht einen neuen Code. Öffne den Link in der Einladung noch einmal.</string>
+    <string name="share_certificate_title">Verbindung nicht vertrauenswürdig</string>
+    <string name="share_certificate_pinned_text">Das Zertifikat des Servers passt nicht zum Link. Die App hat abgebrochen, bevor sie etwas gesendet hat. Bitte um einen neuen Link.</string>
+    <string name="share_certificate_text">Diesem Zertifikat des Servers vertraut dieses Gerät nicht.</string>
+    <string name="share_wrong_code">Der Code stimmt nicht oder ist abgelaufen.</string>
+    <string name="share_too_many">Zu viele Versuche. Bitte warte eine Weile und versuch es dann noch einmal.</string>
+    <string name="share_failed">Das hat nicht geklappt.</string>
+    <string name="share_market_value">Marktwert</string>
+    <string name="share_cost_basis">Einstand</string>
+    <string name="share_profit">Gewinn</string>
+    <string name="share_purchase">Kaufpreis</string>
+    <string name="share_quantity">%1$d×</string>
 </resources>

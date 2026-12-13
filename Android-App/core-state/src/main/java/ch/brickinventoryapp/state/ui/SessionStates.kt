@@ -61,12 +61,3 @@ public data class StorageUiState(
      */
     val occupancy: Map<String, LocationView>? = null,
 )
-
-/**
- * Which set a tapped price-alert notification should open. A flow of its own, because only the activity and
- * NavHost touch it. null means „nothing open“; acknowledged right after navigating, otherwise the app would
- * jump back into the detail on the next recomposition.
- */
-public data class MessageTargetUiState(
-    val setNumber: String? = null,
-)

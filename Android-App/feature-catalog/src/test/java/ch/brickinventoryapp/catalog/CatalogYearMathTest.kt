@@ -24,7 +24,7 @@ import org.junit.Test
  * the oldest.
  *
  * The same calculation lives in the web app (`public/js/catalog.js` → _yearOnPosition).
- * Web-App/test/catalog-frontend.test.js checks, across both source trees, that
+ * Web-App/test/catalog/catalog-frontend.test.js checks, across both source trees, that
  * both have it and neither estimates linearly.
  *
  * Counter-checks, measured red as patches (patch since removed):

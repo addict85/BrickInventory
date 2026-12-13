@@ -1,15 +1,13 @@
 // Layer and import rules of the server and the UI (npm run deps). A dependency that breaks one is
 // rejected here instead of by a regex in a test; docs/architecture.md describes the layers.
 const path = require('node:path');
-const { CORE, GENERIC, COMPONENTS, appModule } = require('./scripts/build-frontend');
 const { LEVELS, FINANCE_LAYERS } = require('./scripts/layers');
 
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const areaPath = a => (a.endsWith('.ts') ? `^${esc(a)}$` : `^${esc(a)}/`);
 const any = list => list.map(areaPath).join('|');
-const LOWER = new Set([...CORE, ...GENERIC, ...COMPONENTS]);
-const uiFiles = list => `^public/js/(${list.map(esc).join('|')})$`;
-const views = () => `^public/js/(${appModule().filter(f => !LOWER.has(f)).map(esc).join('|')})$`;
+/** The UI layers are directories under public/js (scripts/build-frontend.js, TIERS). */
+const tier = (...names) => `^public/js/(${names.join('|')})/`;
 
 const SERVER = '^(src|routes|jobs|db|clients|startup)/|^server\\.ts$';
 const EXPRESS = '(^|/)node_modules/(@types/)?express(-serve-static-core)?/';
@@ -192,6 +190,13 @@ const config = {
       from: { path: '^src/([^/]+)/' },
       to: { path: '^src/(?!infra/|contract/|http/|i18n/)[^/]+/(?!index\\.ts$|http/|readModel\\.ts$|readPort\\.ts$).+', pathNot: '^src/$1/' },
     },
+    ...['session', 'deviceAuth'].map(sub => ({
+      name: `account-${sub}-only-via-index`,
+      comment: `account/${sub} is a sub-area: the rest of the account area reaches it through its index.ts.`,
+      severity: 'error',
+      from: { pathNot: `^src/account/${sub}/` },
+      to: { path: `^src/account/${sub}/(?!index\\.ts$)` },
+    })),
     {
       name: 'read-model-implemented-by-owner',
       comment:
@@ -253,36 +258,57 @@ const config = {
       name: 'ui-core-imports-no-view',
       comment: 'Core, generic modules and components call views via events.js or targets.js, not via import.',
       severity: 'error',
-      from: { path: `^public/(i18n\\.js|js/(${[...LOWER].map(esc).join('|')}))$` },
-      to: { path: views() },
+      from: { path: `^public/i18n\\.js$|${tier('core', 'generic', 'components')}` },
+      to: { path: tier('views') },
     },
     {
       name: 'ui-core-imports-only-core',
       comment: 'Core modules are the base of every other tier; they import no generic module or component.',
       severity: 'error',
-      from: { path: `^public/(i18n\\.js|js/(${CORE.map(esc).join('|')}))$` },
-      to: { path: uiFiles([...GENERIC, ...COMPONENTS]) },
+      from: { path: `^public/i18n\\.js$|${tier('core')}` },
+      to: { path: tier('generic', 'components') },
     },
     {
       name: 'ui-generic-imports-no-component',
-      comment: 'Generic modules know no domain widget; what needs one is a component (build-frontend.js).',
+      comment: 'Generic modules know no domain widget; what needs one is a component.',
       severity: 'error',
-      from: { path: uiFiles(GENERIC) },
-      to: { path: uiFiles(COMPONENTS) },
+      from: { path: tier('generic') },
+      to: { path: tier('components') },
     },
     {
       name: 'ui-view-to-view',
-      comment: 'Views notify each other via events.js or view-hooks.js; what several share is a component.',
+      comment: 'A view imports only modules of its own directory; views notify each other via events.js or view-hooks.js.',
       severity: 'error',
-      from: { path: views() },
-      to: { path: views() },
+      from: { path: '^public/js/views/([^/]+)/' },
+      to: { path: '^public/js/views/', pathNot: '^public/js/views/$1/' },
+    },
+    {
+      name: 'ui-no-entry-import',
+      comment: 'Entries (main.js, *-entry.js, share-main.js) start a bundle or a chunk; a module importing one would run it twice.',
+      severity: 'error',
+      from: { path: tier('core', 'generic', 'components', 'views') },
+      to: { path: '^public/js/[^/]+\\.js$' },
+    },
+    {
+      name: 'ui-static-markup-importers',
+      comment: 'Whatever adopts markup as our own lifts the guard on dangerous actions; only the registry and the template mount may.',
+      severity: 'error',
+      from: { pathNot: '^public/js/(core/registry|generic/templates)\\.js$' },
+      to: { path: '^public/js/core/static-markup\\.js$' },
+    },
+    {
+      name: 'ui-share-page-no-app-view',
+      comment: "The guest page of a share stays a small bundle of its own: core and generic tools, none of the app's views or widgets.",
+      severity: 'error',
+      from: { path: '^public/js/share-main\\.js$' },
+      to: { path: tier('components', 'views') },
     },
   ],
   options: {
     parser: 'swc',
     // swc keeps type-only imports as edges; tsPreCompilationDeps would need the tsc API TypeScript 7 lacks.
     doNotFollow: { path: 'node_modules' },
-    exclude: { path: '^(dist|coverage|test)/|app\\.bundle\\.js$|^public/js/chunks/' },
+    exclude: { path: '^(dist|coverage|test)/|(app|share)\\.bundle\\.js$|^public/js/chunks/' },
     tsConfig: { fileName: path.join(__dirname, 'tsconfig.json') },
   },
 };

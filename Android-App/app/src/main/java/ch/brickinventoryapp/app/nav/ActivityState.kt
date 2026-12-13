@@ -1,9 +1,10 @@
 package ch.brickinventoryapp.app.nav
 
-import ch.brickinventoryapp.app.csv.CsvImportViewModel
+import ch.brickinventoryapp.account.csv.CsvImportViewModel
 import ch.brickinventoryapp.auth.StepGuard
-import ch.brickinventoryapp.data.util.LocalizedLanguage
 import ch.brickinventoryapp.model.address.AddressRules
+import ch.brickinventoryapp.resources.LocalizedLanguage
+import ch.brickinventoryapp.share.ui.ShareLinks
 import ch.brickinventoryapp.state.ui.viewmodel.AppViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.TrustViewModel
@@ -29,4 +30,6 @@ class ActivityState(
     val stepGuard: StepGuard,
     /** Address rules (core-network's), for the screens that check an address or open a link. */
     val addressRules: AddressRules,
+    /** Share links on their way to the code step, kept out of the saved back stack. */
+    val shareLinks: ShareLinks,
 )

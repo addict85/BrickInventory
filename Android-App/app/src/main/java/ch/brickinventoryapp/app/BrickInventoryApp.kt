@@ -22,10 +22,10 @@ import ch.brickinventoryapp.data.device.AlarmStore
 import ch.brickinventoryapp.data.device.LanguageStore
 import ch.brickinventoryapp.data.device.TokenAdoption
 import ch.brickinventoryapp.data.di.Scopes
-import ch.brickinventoryapp.data.util.LocalizedLanguage
 import ch.brickinventoryapp.data.util.cleanOldPartListOn
 import ch.brickinventoryapp.data.util.cleanUpConfidentialPdfs
 import ch.brickinventoryapp.data.util.cleanUpPlaintextInstructions
+import ch.brickinventoryapp.dataapi.language.AppLanguage
 import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.network.util.AppLog
@@ -34,7 +34,6 @@ import ch.brickinventoryapp.services.alarm.PriceAlarmWorker
 import ch.brickinventoryapp.session.SessionRepository
 import ch.brickinventoryapp.state.ui.OutboxNotifier
 import dagger.hilt.android.HiltAndroidApp
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.io.File
@@ -54,7 +53,7 @@ class BrickInventoryApp : Application(), Configuration.Provider {
 
     @Inject lateinit var areas: Scopes
 
-    @Inject lateinit var appLanguage: LocalizedLanguage
+    @Inject lateinit var appLanguage: AppLanguage
 
     @Inject lateinit var workerFactory: HiltWorkerFactory
 
@@ -83,7 +82,7 @@ class BrickInventoryApp : Application(), Configuration.Provider {
         super.onCreate()
         // In the render process (ui/pdf/PdfRenderService) there are neither files nor an account.
         if (Process.isIsolated()) return
-        areas.application.launch(Dispatchers.IO) {
+        areas.application.launch(areas.io) {
             catchUnlessCancelled { crashes.takeExitReasons(getSystemService(ActivityManager::class.java), packageName) }
         }
         // Session and outbox start with the first MainActivity and then live as long

@@ -148,6 +148,49 @@ object ModuleEdges {
     }.distinct()
 
     /**
+     * Modules that implement what core-data-api and core-model only declare. The app needs them on its
+     * classpath for Hilt, but its screens and ViewModels must not reach past the interfaces the areas see.
+     */
+    val implementations: Set<String> = setOf("core-data", "core-services", "core-network", "core-security", "core-offline")
+
+    /**
+     * Files in app/src/main outside di/ that may still name an implementation module, each with a reason.
+     * The Application is Hilt's root: it must exist before any graph and runs the process-start steps
+     * (receivers, cleanup, WorkManager) that no injected class can own without being created by it.
+     */
+    val appWiring: Map<String, String> = mapOf(
+        "BrickInventoryApp.kt" to "Hilt root (@HiltAndroidApp): process start before any activity or graph",
+    )
+
+    /** Single names from implementation modules every app file may use, each with a reason. */
+    val appSharedNames: Map<String, String> = mapOf(
+        "ch.brickinventoryapp.network.util.AppLog" to "the only Logcat writer, debug builds only; it carries no data access",
+    )
+
+    private val implementationName = Regex(
+        """\bch\.brickinventoryapp\.(${implementations.joinToString("|") { packageStem(it) }})\.[\w.]*\w""",
+    )
+
+    /** Every fully qualified name of an implementation module in [source] (imports and inline names). */
+    fun implementationNames(source: String): List<String> = implementationName.findAll(source).map { it.value }.distinct().toList()
+
+    /**
+     * [names]: per file under app/src/main/java/ch/brickinventoryapp/app (relative path), the names
+     * [implementationNames] found. Only di/ (the Hilt modules) and [appWiring] may name an
+     * implementation module; everything else goes through core-data-api like an area.
+     */
+    fun appWiringViolations(names: Map<String, List<String>>): List<String> = names.flatMap { (file, found) ->
+        if (file.startsWith("di/") || file in appWiring) {
+            emptyList()
+        } else {
+            found.filterNot { name -> appSharedNames.keys.any { name == it || name.startsWith("$it.") } }.map { name ->
+                val module = implementations.first { name.startsWith("ch.brickinventoryapp.${packageStem(it)}.") }
+                "app/$file names $name from $module: implementation modules only in app/di/ (ModuleEdges.appWiring)"
+            }
+        }
+    }
+
+    /**
      * The package stem a module's sources live under (`core-ui-inventory` → `uiinventory`): an import
      * then names its module, and no package spreads over two modules. detekt's
      * InvalidPackageDeclaration ties each file's package to its folder; this ties the folder to the module.

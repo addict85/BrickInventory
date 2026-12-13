@@ -17,6 +17,7 @@ den Commits, nicht hier.
 | Gemeinsamer Bildcache, geteilte Anleitungen | `data/images/`, `data/instructions/` |
 | Datenschlüssel | `keys/data-key` (Ordner `DATA_KEY_DIR`, 0400, für app und jobs nur lesend), Docker-Secret `data_key` oder `DATA_KEY` |
 | Kontingent bei Rebrickable, Brickset, BrickLink | Server-Schlüssel |
+| Freigaben: Token, Codes, Gastsitzungen (nur SHA-256), eingeladene Adressen, Zugriffsprotokoll | PostgreSQL |
 
 ## Angreifer
 
@@ -28,6 +29,8 @@ den Commits, nicht hier.
    gemeinsame Daten (Bildcache, Katalog, Anleitungen) zu verändern.
 4. **Böswilliger Upload** — PDF/Bild mit falschem Typ, Entpackbombe,
    Pfadteile im Namen.
+5. **Gast einer Freigabe** — ohne Konto, mit Link und Code; versucht mehr zu sehen als
+   freigegeben oder etwas zu ändern. Ebenso, wer einen weitergeleiteten Link findet.
 
 **Was der Zeilenschutz leistet und was nicht.** Die Zeilenregeln folgen dem
 Konto, das die Datenbank selbst nachgewiesen hat (Migration 0150). Eine Anfrage
@@ -85,7 +88,7 @@ Aufräumen über alle Konten). Der Web-Prozess hat nur
 Gutscheine, Kaufpreise, Sammlung, Papierkorb, Merkliste, Preisalarme,
 Teilezusammenfassungen, Importe, Idempotenz und die Kopien vor Migrationen
 erreicht sie nicht. Fehlt in einem Systemrahmen einer Anfrage ein Filter, bleibt
-der Fehler auf diese Tabellen beschränkt. `test/system-role-web-db.test.js` hält
+der Fehler auf diese Tabellen beschränkt. `test/db/system-role-web-db.test.js` hält
 die Liste fest; alle Tests über `testServer` laufen mit dieser Rolle.
 
 **Codeausführung im Prozess.** Wer im Web-Prozess Code ausführt (eingeschleuste
@@ -109,8 +112,9 @@ nicht – Konto sperren“, höchstens eine je Konto und Stunde
 Meldungen weder ändern noch löschen und `known_devices` nicht schreiben. Fallen
 lassen kann eine Meldung nur die Datenbank selbst:
 - `confirm_known_device()` mit dem Geheimnis des Geräte-Cookies `__Host-device`
-  (256 Bit, httpOnly, 400 Tage), dessen SHA-256 für dieses Konto schon bekannt
-  ist. Ein unbekanntes Gerät wird nur zusammen mit einer offenen Meldung
+  (256 Bit, httpOnly, 400 Tage, im Cookie mit dem Datenschlüssel verschlüsselt;
+  ein älteres Klartext-Cookie gilt noch und wird bei der nächsten Anmeldung
+  verschlüsselt), dessen SHA-256 für dieses Konto schon bekannt ist. Ein unbekanntes Gerät wird nur zusammen mit einer offenen Meldung
   eingetragen — über eine ältere Sitzung lässt sich keines still bekannt machen.
 - das erste Gerät eines Kontos, das noch nie eine Sitzung, ein Token, eine
   Meldung oder ein Gerät hatte; Konten von vor 0151 tragen dafür eine Marke.
@@ -152,7 +156,9 @@ Migrationsrolle, die keinem Prozess der App gehört. Das Verwaltungsprotokoll is
 für beide Systemrollen nur anfügbar: Eine Spur lässt sich so nicht nachträglich
 tilgen. Der Klartext des Nachweises geht als Parameter an PostgreSQL; mit
 `log_statement` oder `log_min_duration_statement` stünde er im Protokoll der
-Datenbank — im Betrieb nicht einschalten oder `log_parameter_max_length = 0` setzen.
+Datenbank. `compose.yaml` startet PostgreSQL darum mit `log_parameter_max_length=0` und
+`log_parameter_max_length_on_error=0` — `compose-hardening`; wer die Datenbank selbst
+betreibt, setzt beides ebenso.
 
 5. **Lieferkette** — npm-Pakete, Actions, Container-Images, fremde
    Antworten von Rebrickable, Brickset, LEGO.
@@ -177,9 +183,9 @@ Datenbank — im Betrieb nicht einschalten oder `log_parameter_max_length = 0` s
   (`src/account/bcryptLimit.ts`, Vorrang bekannter Anmeldungen, sonst 503),
   die Raten je Adresse und Konto zählt der Server — `caddy-login-brake`,
   `bcrypt-limit-db`.
-- Passwörter als argon2id (19 MiB, 2 Durchläufe, OWASP-Vorgabe:
-  `src/account/passwordHash.ts`); ein alter bcrypt-Hash gilt, bis die nächste
-  Anmeldung ihn ersetzt — `password-argon2-db`. bcrypt rechnet dafür in
+- Passwörter als argon2id (64 MiB, 3 Durchläufe, Parallelität 1 — die speicherarme Wahl aus
+  RFC 9106, über der OWASP-Untergrenze von 19 MiB: `src/account/passwordHash.ts`); ein
+  alter bcrypt-Hash gilt, bis die nächste Anmeldung ihn ersetzt — `password-argon2-db`. bcrypt rechnet dafür in
   höchstens 4 Worker-Threads (weniger bei kleinerem cgroup-Kontingent, mehr
   mit `BCRYPT_WORKERS`); untätige enden nach 60 s — `bcrypt-pool`.
   Solange noch ein bcrypt-Hash in der Tabelle steht, rechnet jede Prüfung
@@ -240,7 +246,7 @@ Datenbank — im Betrieb nicht einschalten oder `log_parameter_max_length = 0` s
     `step_up` (`password`/`second_factor`) und `passkey`; falsch zählt in die
     Bestätigungsbremse je Zugang und Konto (`passwort`/`faktor`), der Inhaber erfährt es
     per Mail. Die Web-Oberfläche fragt im Dialog `stepup-modal`
-    (`withStepUp()` in `js/confirm-prompt.js`), die App vor dem Aufruf.
+    (`withStepUp()` in `js/generic/confirm-prompt.js`), die App vor dem Aufruf.
   - Gutscheine aufdecken (Nummer und PIN, PDF, Export aller PDFs: `POST /vouchers/:id/plaintext`,
     `/vouchers/:id/pdf-grant`, `/vouchers/export/pdf-grant`; Entscheid des Inhabers 08.12.2026):
     ein Beweis, dann ein **Freigabefenster** für diesen Zugang, 5 Minuten ohne Gutscheinschritt,
@@ -326,8 +332,9 @@ Datenbank — im Betrieb nicht einschalten oder `log_parameter_max_length = 0` s
   Ort einen signierten, einmal gültigen Link, der diese Adresse einen Tag lang wie
   eine bekannte zählen lässt (je Adresse eine Mail pro Stunde, zehn am Tag):
   `src/account/loginLimiter.ts` — `login-daily-limit-db`.
-- Sitzung: `httpOnly`, `sameSite=strict`, `secure` hinter TLS, Leerlauf- und
-  Höchstdauer, neue Sitzungs-ID beim Anmelden: `src/account/sessionDeadline.ts`,
+- Sitzung: `httpOnly`, `sameSite=strict`, `secure` hinter TLS (sonst `auto`: Secure,
+  sobald die Anfrage über https kam — `session-cookie-db`), Leerlauf- und
+  Höchstdauer, neue Sitzungs-ID beim Anmelden: `src/account/session/sessionDeadline.ts`,
   `src/account/accessEnd.ts` — `session-idle-db`, `session-max-duration`, `session-app-db`, `auth-sessions-db`.
 - Passwortwechsel und Kontolöschung beenden Sitzungen und Tokens —
   `auth-sessions-db`, `token-runtime-db`.
@@ -337,7 +344,7 @@ Datenbank — im Betrieb nicht einschalten oder `log_parameter_max_length = 0` s
   jede Anfrage vergleicht (5 s Zwischenspeicher je Konto, den eine Erhöhung in jedem
   Web-Prozess über NOTIFY sofort leert; ohne Horch-Verbindung keiner). Eine von einer
   laufenden Anfrage zurückgeschriebene Zeile gilt damit nicht mehr:
-  `src/account/sessionVersion.ts` — `session-version-db`, `session-version-processes-db`.
+  `src/account/session/sessionVersion.ts` — `session-version-db`, `session-version-processes-db`.
 - Drosseln je Adresse zählen ein IPv6-/64 als eine Adresse, IPv4 in IPv6 als
   IPv4: `drosselAdresse` in `src/account/loginLimiter.ts` — `throttle-ipv6-db`.
 - App-Anmeldung: Token mit fester Höchstdauer 180 Tage ab Anmeldung, die der
@@ -346,7 +353,7 @@ Datenbank — im Betrieb nicht einschalten oder `log_parameter_max_length = 0` s
   Verwalterrouten verlangen Sitzung oder Scope `voll`. Gleitender Ablauf
   (90 Tage), Tausch über `/auth/token-rotieren` mit 5 min Überlappung;
   „unbegrenzt“ nur über HTTPS und mit Tauschpflicht nach 60 Tagen;
-  Geräteliste mit Scope, Netz und Ablauf: `src/account/deviceToken.ts` —
+  Geräteliste mit Scope, Netz und Ablauf: `src/account/deviceAuth/deviceToken.ts` —
   `token-scope-rotation-db`, `token-grace-period-db`.
 - Scope `voll` prägt die Anmeldung nur mit zweitem Faktor (Code oder Passkey) oder
   über die Passkey-Anmeldung; ein Passwort allein gibt `app`, auch wenn `voll`
@@ -386,10 +393,12 @@ Datenbank — im Betrieb nicht einschalten oder `log_parameter_max_length = 0` s
     Token-Familie, `POST /api/v2/device/key` mit `purpose: "request"`; anders als dort ohne
     Pflicht zur Gerätesperre. Ein zweiter, anderer Schlüssel ersetzt den ersten nicht
     (`device_key_exists`); Tabelle `request_keys` (0155), je Familie eine Zeile.
-  - Beweis: Kopfzeile `X-Request-Proof: ts=…;nonce=…;body=…;sig=…`. Signiert (SHA256withECDSA)
-    sind die Zeilen `BrickInventory-Request/1`, Methode, Pfad mit Abfrage wie in der
+  - Beweis: Kopfzeile `X-Request-Proof: v=2;ts=…;nonce=…;body=…;sig=…`. Signiert (SHA256withECDSA)
+    sind die Zeilen `BrickInventory-Request/2`, Methode, Pfad mit Abfrage wie in der
     Anfragezeile, Zeit, Nonce, SHA-256 der gesendeten Bytes des Rumpfs (auch Multipart, leer für
-    keinen) und SHA-256 des Tokens. Die Zeit darf ±120 s von der Uhr des Servers abweichen (die
+    keinen), SHA-256 des Tokens und die Kopfzeile `Content-Type` (getrimmt, klein geschrieben,
+    leer ohne): Sonst liessen sich dieselben Bytes unter anderem Typ ausliefern. Ohne `v` gilt
+    Version 1 ohne die letzte Zeile, wie sie ausgelieferte Apps senden; der Server nimmt beide. Die Zeit darf ±120 s von der Uhr des Servers abweichen (die
     App gleicht über die Kopfzeile `Date` ab); die Nonce gilt je Familie einmal
     (`request_proof_nonces`, abgelaufene fallen beim nächsten Beweis der Familie und stündlich,
     der Bestand bleibt so auf ein Zeitfenster je Familie begrenzt). Den Rumpf hasht der Server
@@ -408,7 +417,12 @@ Datenbank — im Betrieb nicht einschalten oder `log_parameter_max_length = 0` s
     unsigniert weiter; ein mitgeschickter Beweis wird dort nicht geprüft. Nachholen lässt sich
     der Schlüssel nicht (zehn Minuten nach der Anmeldung): Wer ihn später hinterlegen dürfte,
     könnte es auch mit einem gestohlenen Token. Die neue App bindet darum bei jeder Anmeldung;
-    eine alte Familie endet spätestens mit ihrer festen Höchstdauer (`TOKEN_MAX_DAYS`).
+    eine alte Familie endet spätestens mit ihrer festen Höchstdauer (`TOKEN_MAX_DAYS`). Ab dem
+    Tag in `REQUEST_PROOF_REQUIRED_FROM` (Vorgabe leer) gilt auch das nicht mehr: Eine Familie
+    ohne Schlüssel, deren Zehn-Minuten-Fenster vorbei ist, bekommt bei jeder Anfrage und beim
+    Tausch 401 `request_proof_required` und muss neu anmelden — auch eine nach dem Tag angelegte,
+    die ihren Schlüssel nicht hinterlegt hat. Die Geräteliste zeigt je Zugang „Gerätegebunden“
+    oder „Nicht gerätegebunden“ (`request_bound`) — `request-proof-required-db`.
   - `request-proof-db`; in der App `RequestSigningTest`, `RequestKeyBindingTest`,
     `LogoutCleansEverythingTest`.
 - Passwörter vergleicht nur `passwortPasst` (`src/account/passwordHash.ts`):
@@ -560,7 +574,7 @@ Datenbank — im Betrieb nicht einschalten oder `log_parameter_max_length = 0` s
   Route (`eingabePruefen` in `src/http/contractRouter.ts`): falscher Typ,
   zu langer Text oder wiederholter Abfrageparameter ergeben 400
   `eingabe_ungueltig` — `input-contract-db`. Routen ohne `eingabe` im
-  Vertrag prüfen selbst (`src/infra/validate.ts`).
+  Vertrag prüfen selbst (`src/contract/input.ts`).
 - Vor-/Nachname ohne Steuerzeichen und Webadressen (`nameGueltig`). Mails an
   unbestätigte Adressen (Bestätigung, Rücksetzen, „Name vergeben“) grüssen
   ohne Namen; die Konsole zeigt nur den vom Absender übergebenen Link:
@@ -586,7 +600,7 @@ Datenbank — im Betrieb nicht einschalten oder `log_parameter_max_length = 0` s
   die genutzten Handler, kein Rückfall auf `window`; Löschen, Konto, Tokens
   und Verwaltung nur von Elementen aus dem Markup beim Laden oder aus
   Vorlagen mit `echt()` (Zufallsmarke je Seitenladung):
-  `public/js/actions.js`, `public/js/registry.js` — `actions-protection`.
+  `public/js/generic/actions.js`, `public/js/core/registry.js` — `actions-protection`.
 
 ### Protokoll und Kontingente
 - Guthaben-Abfrage bei lego.com: zuerst höchstens 20 je Konto und Stunde
@@ -687,7 +701,7 @@ Datenbank — im Betrieb nicht einschalten oder `log_parameter_max_length = 0` s
   deshalb zusätzlich im vollen `npm audit`.
 - Build-Kontext ohne `.env`, `backups/`, `keys/`, `schluessel/`, `data/` — `dockerfile`.
 - `app` und `jobs` laufen als `brickinv` ohne Capability; `./data` richtet
-  vorher der Dienst `daten-rechte` (`data-permissions.sh`) als root ein, ohne Netz
+  vorher der Dienst `data-permissions` (`data-permissions.sh`) als root ein, ohne Netz
   und mit nur `./data` eingehängt. Er ändert als root nur `/app/data` selbst
   (`chown -h`), legt Unterordner und Marke als `brickinv` an, und der
   Reparaturschritt (`find -xdev … -exec chown -h`) folgt keinem Symlink des
@@ -714,6 +728,47 @@ Datenbank — im Betrieb nicht einschalten oder `log_parameter_max_length = 0` s
   `npm ci` die Registry-Signaturen (`npm audit signatures`) — nur der Schritt selbst, ohne eigene
   Prüfung (der frühere Quelltext-Test `workflow-location` ist abgebaut).
 
+### Freigaben zum Ansehen (5)
+
+Ablauf und API: `docs/sharing.md`. Code: `src/shares/`, Migration `0156-shares.sql`.
+
+- **Zwei Faktoren für den ersten Zugriff je Gerät**: Link (32 Zufallsbytes, nur im Fragment, also
+  nicht in Server- und Proxy-Protokollen) und ein Code an die eingeladene Adresse (8 Ziffern,
+  15 Minuten, fünf Versuche). Ein weitergeleiteter Link allein öffnet nichts. Gespeichert sind nur
+  SHA-256 von Token, Code (mit der Freigabe-ID) und Gastsitzung; der Code-Vergleich läuft in
+  konstanter Zeit, Token und Sitzung werden über ihren Hash gesucht.
+- **GET verbraucht nichts**: Die Landeseite (`GET /share`) und jeder Mail-Scanner lösen weder
+  Code noch Sitzung aus; das tut nur `POST /api/v2/share/open`. Die Antwort sagt für einen
+  unbekannten Token dasselbe wie für einen gültigen.
+- **Drosseln**: Code anfordern 20/h je Adresse und 5/h je Freigabe (kein Fluten des Postfachs über
+  einen weitergeleiteten Link), Bestätigen 30/h je Adresse (`src/throttle`, `rate_limit_attempts`).
+- **Nur lesen, in der Datenbank**: Die Gastrouten setzen keinen Kontorahmen; jede Transaktion legt
+  die Gastsitzung vor (`prove_share()`), die Funktion prüft Sitzung, Widerruf, Ablauf, Leerlauf
+  (30 Tage) und aktives Besitzerkonto. `row_security_account()` bleibt dabei leer, also greift
+  keine Schreibregel; nur die Regeln `share_read` (`FOR SELECT`) öffnen die Zeilen des Besitzers,
+  je Bereich (`row_security_share_owner()`), dazu von `user_settings` nur Währung und
+  Preisführer. Gutscheine, Lagerorte, Preisalarme, Anleitungen, Zugangsdaten, Haushalt und
+  `users` haben keine solche Regel. `prove_account()` löscht einen Freigabe-Nachweis und
+  umgekehrt; die Prüfung vor dem COMMIT verlangt genau die nachgewiesene Freigabe.
+- **Eigene Projektionen**: Jeder Bereich hat eigene Felder (`src/shares/views.ts`): keine Lagerorte,
+  Notizen, Bezugsquellen, Konten- oder Haushaltsdaten; Kaufpreise, Einstand und Gewinn nur mit
+  „Kaufpreise zeigen“. Eine Freigabe zeigt nur das eigene Konto, keine Unterkonten.
+- **Sofortiges Ende**: Widerruf löscht Gastsitzungen und Code; Ablauf und Widerruf antworten bei
+  der nächsten Anfrage mit 410, eine unbekannte Sitzung mit 401.
+- **Browser**: Cookie `__Host-bim.share` (httpOnly, SameSite=Strict, Secure, endet mit der
+  Freigabe, Gastgeheimnis mit dem Datenschlüssel verschlüsselt — `shares-db`); er zählt für die Herkunftsprüfung wie die Sitzung. Die Gastseite ist eine eigene
+  Seite ohne Bedienelemente der App, ohne Inline-Skript (CSP und Trusted Types wie die App),
+  mit `Referrer-Policy: no-referrer`; der Token verlässt die Adresszeile beim Laden.
+- **App**: `Authorization: Share <guest_token>`; die Übergabe aus dem Browser nennt das Paket der
+  App fest (`intent://share/<host>?t=…#Intent;scheme=brickinventory;package=ch.brickinventoryapp`),
+  damit keine andere App den Link bekommt. Eigenes Schema statt `https`: ein https-Filter müsste
+  jeden Host annehmen, und der App-Link geht an keinen Server, also darf der Token dort in der
+  Query stehen. Die App prüft Host (ohne userinfo), Port und Token-Form und spricht nur `https`;
+  mit `fp` pinnt sie die Wurzel wie bei der QR-Kopplung, sonst gilt das Systemvertrauen.
+- **Ohne Mailserver keine Freigabe**: Der Code hätte keinen zweiten Weg zum Gast.
+- Tests: `shares-db` (Ablauf, Drosseln, Ansichten, Isolation in der Datenbank, nur lesen),
+  `shares-browser` (Gastseite, Übergabe an die App, Besitzerseite).
+
 ## Betrieb
 
 - App und Jobs verbinden sich als Laufzeitrolle `brickinventory_app` ohne
@@ -725,14 +780,14 @@ Datenbank — im Betrieb nicht einschalten oder `log_parameter_max_length = 0` s
   `brickinventory_migration`, deren Passwort nur der einmalige Dienst
   `migration` kennt (Erststart, Migrationen, Restore); Default Privileges geben
   der Laufzeitrolle die Zeilenrechte an jeder neuen Tabelle. Den Superuser
-  kennen nur Postgres und die einmaligen Dienste `db-rolle` (vor den
+  kennen nur Postgres und die einmaligen Dienste `db-roles` (vor den
   Migrationen) und `db-grants` (danach), beide mit `postgres/app-role.sh` aus
   dem eigenen, signierten PostgreSQL-Image (`Dockerfile.postgres`). Alle Rechte
   an diese Rollen vergibt das Skript; `db/base.sql` enthält keine, und solange
   die Laufzeitrolle `password_hash` lesen dürfte, startet die App nicht. Läuft
   die App doch als Superuser, warnt der Start — `db-role-db`,
   `base-grants-db`, `compose-hardening`.
-- `db-rolle` läuft als Superuser in einer Datenbank, die der Migrationsrolle gehört.
+- `db-roles` läuft als Superuser in einer Datenbank, die der Migrationsrolle gehört.
   Deshalb fester `search_path=pg_catalog,pg_temp` und `role=none` schon beim
   Verbinden (PGOPTIONS), nur `pg_catalog.`-Funktionen, zuerst
   `ALTER DATABASE … RESET ALL` und `ALTER ROLE <app> … RESET ALL`; bei aktiven
@@ -753,8 +808,8 @@ Datenbank — im Betrieb nicht einschalten oder `log_parameter_max_length = 0` s
   schreibt nur in Daten und Socket (`read_only`); jedes tmpfs ist `noexec`,
   `nosuid`, `nodev` und begrenzt; jeder Dienst schreibt sein Docker-Protokoll
   mit `driver: local`, höchstens 5 × 10 MB — `compose-operation`.
-- `migration` hängt ebenfalls nur an `db-net`, `schluessel`, `daten-rechte`
-  und `caddy-rechte` laufen ohne Netz. `app`, `jobs` und `caddy` brauchen das
+- `migration` hängt ebenfalls nur an `db-net`, `keys`, `data-permissions`
+  und `caddy-permissions` laufen ohne Netz. `app`, `jobs` und `caddy` brauchen das
   Internet; den Weg ins Heimnetz sperrt optional eine `DOCKER-USER`-Regel auf
   ihr festes Subnetz (UPGRADE.md#caddy-image) — `compose-hardening`.
 - Mehrere Web-Prozesse je Datenbank: Budget je Konto und PDF-Tickets zählen in
@@ -782,7 +837,7 @@ Datenbank — im Betrieb nicht einschalten oder `log_parameter_max_length = 0` s
 - Container ohne Capabilities ausser den nötigen, `read_only`,
   `no-new-privileges`, und mit Grenzen für Speicher, Prozesse und CPU
   (`mem_limit`, `pids_limit`, `cpus`) — `compose-limits-key`.
-- Den Datenschlüssel legt der Einmal-Dienst `schluessel` an
+- Den Datenschlüssel legt der Einmal-Dienst `keys` an
   (`create-keys.sh`, ohne Netz); app und jobs sehen ihn nur lesend —
   `compose-limits-key`. Er legt keinen neuen an, solange `./data` Daten enthält
   oder ein Schlüssel unter altem Namen liegt; den alten Namen `datenschluessel`
@@ -867,9 +922,10 @@ L2-Massnahmen dort, wo Daten des Kontos liegen (sec17 B-N11):
   es keinen zweiten Menschen gibt. Wie sich das stärken lässt, steht im nächsten Abschnitt.
   Das Restrisiko steht unten („Updates der Android-App über Google Play“).
 - **Erstkontakt und neuer Serverschlüssel unter öffentlicher CA** (Prüfung
-  476e4a4, M1; Tiefprüfung A-S-5): Auf Android 11–15 nur mit abgetipptem
-  Fingerabdruck aus dem Browser am Rechner, ab Android 16 (CT im System) mit
-  einem bewussten Tipp. Caddy behält seinen
+  476e4a4, M1; Tiefprüfung A-S-5): Auf jeder Android-Version nur mit abgetipptem
+  Fingerabdruck aus dem Browser am Rechner — auch ab Android 16: Dass das System
+  Certificate Transparency auf dem eigenen TrustManager-Pfad der App durchsetzt, ist
+  nicht belegt (`CertificateUnresolved.transcriptNeeded`). Caddy behält seinen
   Schlüssel beim Erneuern (`reuse_private_keys`, UPGRADE.md#schluessel-behalten), damit
   die Frage selten und auffällig bleibt.
 - **Daten auf dem Gerät** (N1, N3): Adresse, Benutzername, Herkunft des Tokens,
@@ -913,6 +969,18 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
 „Daten auf dem Gerät“. Eine Änderung dieser Entscheidung gehört hierher.
 
 ## Bekannte Restrisiken
+
+- **Freigabe: Link und Postfach**: Wer den Link hat und das Postfach der eingeladenen Person
+  mitliest (weitergeleitete Mail samt Code, geteiltes Postfach, übernommenes Konto), sieht die
+  freigegebenen Bereiche bis zum Widerruf oder Ablauf. Das Zugriffsprotokoll und „Geräte“ in der
+  Liste zeigen dem Besitzer neue Geräte; die Freigabe wirkt nur lesend.
+- **Freigabe: Server im Internet**: Damit Gäste von aussen öffnen können, muss der Server unter
+  `APP_BASE_URL` aus dem Internet erreichbar sein. Damit sind auch Anmeldung und API von dort
+  erreichbar; die Drosseln, der zweite Faktor und `TRUST_PROXY` (Betrieb) gelten dann ohne LAN als
+  Schutz davor.
+- **Freigabe: Code offline**: Wer die Datenbank liest, kann einen achtstelligen Code aus seinem
+  Hash in Sekunden erraten; er gilt aber nur 15 Minuten und braucht den Token, den die Datenbank
+  ebenfalls nur gehasht kennt.
 
 - **Erste Kopplung des Wurzelzertifikats**: Wer `/ca.crt` bei der ersten
   Installation auf einem Gerät abfängt, kann eine eigene Wurzel unterschieben.

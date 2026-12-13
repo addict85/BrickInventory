@@ -1,7 +1,7 @@
 /** GET /auth/me: who is asking, by session or token. A refused token is thrown, so the answer goes
  * through the one error path (status by kind, request_id) like every other refusal. */
 import type { Request, Response } from 'express';
-import { rotationDue } from '../deviceToken';
+import { rotationDue } from '../deviceAuth';
 import { DomainError, failDomain } from '../../infra/errorTexts';
 import { reportError } from '../../infra/error';
 import { secondFactorRequired, markRotationDue } from './login';

@@ -23,7 +23,10 @@ import ch.brickinventoryapp.account.ui.screens.AccountRoute
 import ch.brickinventoryapp.account.ui.screens.DeleteAllDataRoute
 import ch.brickinventoryapp.account.ui.viewmodel.TrashViewModel
 import ch.brickinventoryapp.data.testing.testTrashRepository
+import ch.brickinventoryapp.dataapi.session.BindingState
+import ch.brickinventoryapp.dataapi.session.RequestBinding
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.session.testing.SessionFake
 import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.ui.util.fmtTag
@@ -52,6 +55,8 @@ import org.robolectric.annotation.Config
  *     the row shown without passkeys → red "without passkeys the password change offers no removal"
  *   DeviceRow's button named „Gerät abmelden?“ again (the dialog title) → red "another device is signed out
  *     with its own button …"; the prompt's onConfirm left out → red there too (no DELETE)
+ *   DevicesViewModel.loadDevices() not reading binding.state() → red "a binding that ran out says so …" (no notice);
+ *     relogin() not calling logout() → red there on the count
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "de-rCH-w411dp-h891dp-port-xxhdpi")
@@ -68,7 +73,7 @@ class AccountAccessCardsTest {
 
     private val onePasskey = """{"id":3,"name":"Pixel 8","transports":"internal","created_at":"2026-09-01T10:00:00Z","last_used":null}"""
 
-    private fun show(passkeys: String = onePasskey) {
+    private fun show(passkeys: String = onePasskey, binding: BindingState = BindingState.NONE) {
         world.paths.responses["/api/v2/auth/profile"] = """{"success":true,"user":{"id":1,"username":"brickfan",
             "email":"brickfan@example.org","email_verified":true}}"""
         world.paths.responses["/api/v2/auth/second-factor"] = """{"success":true,"active":false,"codes_left":0}"""
@@ -79,7 +84,13 @@ class AccountAccessCardsTest {
         world.paths.responses["/api/v2/settings/tokens/b2"] = """{"success":true}"""
         world.paths.responses["/api/v2/auth/passkeys/3"] = """{"success":true,"deleted":1}"""
         world.paths.responses["/api/v2/inventory"] = """{"success":true,"sets":3,"parts":1,"minifigs":0,"trash":[11,12,13,14]}"""
-        account = world.account()
+        account = world.account(
+            binding = object : RequestBinding {
+                override fun afterSignIn() = Unit
+                override fun state() = binding
+            },
+            logins = logins,
+        )
         val trash = world.t.track(TrashViewModel(testTrashRepository(world.t.api), world.t.sync, world.t.messages))
         compose.setContent {
             BrickInventoryManagerTheme {
@@ -100,6 +111,7 @@ class AccountAccessCardsTest {
     }
 
     private lateinit var account: AccountPage
+    private val logins = SessionFake()
 
     private fun sent(request: String) = world.paths.requestsTo(request).size
 
@@ -198,5 +210,22 @@ class AccountAccessCardsTest {
         assertEquals("sent before the yes", 0, sent("DELETE /api/v2/settings/tokens/b2"))
         tapInDialog(R.string.tokens_revoke_confirm)
         world.settle("signed out", { sent("DELETE /api/v2/settings/tokens/b2") == 1 }, { world.paths.requests.toList() })
+    }
+
+    @Test
+    fun `a binding that ran out says so and signs in again from the devices card`() {
+        show(binding = BindingState.FAILED)
+        world.settle("devices", { account.devices.devicesState.value.devices.isNotEmpty() }, { account.devices.devicesState.value })
+        compose.onNodeWithText(ctx.getString(R.string.tokens_binding_failed)).performScrollTo()
+        compose.onNode(hasText(ctx.getString(R.string.tokens_binding_relogin)) and hasClickAction()).performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals("signed out for the new sign-in", 1, logins.logouts)
+    }
+
+    @Test
+    fun `a bound device shows no binding notice`() {
+        show()
+        world.settle("devices", { account.devices.devicesState.value.devices.isNotEmpty() }, { account.devices.devicesState.value })
+        compose.onAllNodes(hasText(ctx.getString(R.string.tokens_binding_relogin))).assertCountEquals(0)
     }
 }

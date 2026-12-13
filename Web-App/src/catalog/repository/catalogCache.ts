@@ -65,7 +65,7 @@ export async function cacheNumbers(db: DbInterface): Promise<{ subsets: number; 
   return { subsets, catalog };
 }
 
-export function blTypesTheSets(db: DbInterface, setNumbers: string[]) {
+export function setBlTypes(db: DbInterface, setNumbers: string[]) {
   return db.all<{ set_number: string; bl_type: string | null }>(
     'SELECT set_number, bl_type FROM catalog_cache WHERE set_number = ANY($1::text[])',
     [setNumbers],

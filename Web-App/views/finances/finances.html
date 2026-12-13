@@ -1,0 +1,65 @@
+    <!-- ══ FINANCES ══ -->
+    <div class="tab" id="tab-finance">
+      <div class="ph">
+        <div><h1 class="ptitle" data-tab-title="finance"><span class="ptitle-icon"></span><span data-i18n="finance.title">Finanzen</span></h1>
+        <p class="ptitle-sub" data-i18n="page.sub.finance">Was deine Sammlung gekostet hat und was sie heute wert ist.</p></div>
+        <!-- margin-left:auto: … -->
+        <select id="scope-finance" class="scope-select right-aligned" aria-label="Konten" data-i18n="household.scope_label" data-i18n-attr="aria-label" data-change="onScopeChange" data-arg="finance" hidden></select>
+      </div>
+      <!-- One leading figure: market value and profit; the purchase sums stand folded below. -->
+      <div class="fgrid fin-hero" id="fin-sum">
+        <div class="fstat hi"><div class="flbl" id="fin-value-title" data-i18n="finance.stat.value">Marktwert</div><div class="fval" id="fin-value">—</div><div class="fsub" id="fin-value-sub"></div><div class="fsub" id="fin-access-hint" hidden></div></div>
+        <div class="fstat" id="fin-stat-pnl"><div class="flbl" data-i18n="finance.stat.pnl">Gewinn / Verlust zum Kaufpreis</div><div class="fval" id="fin-total-pnl">—</div><div class="fsub" id="fin-pnl-sub"></div></div>
+      </div>
+      <details class="fin-more" id="fin-more">
+        <summary data-i18n="finance.more">Kaufpreise und Preisspanne</summary>
+        <p class="hint-paragraph" data-i18n="finance.more_hint">«Bezahlt für bewertete Teile» zählt nur Käufe mit Marktpreis – damit rechnet der Gewinn. «Insgesamt bezahlt» sind alle Kaufpreise.</p>
+        <div class="fgrid">
+          <div class="fstat"><div class="flbl" id="fin-cost-basis-title" data-i18n="finance.stat.purchase">Kaufpreis</div><div class="fval" id="fin-cost-basis">—</div><div class="fsub" id="fin-cost-basis-sub"></div></div>
+          <div class="fstat"><div class="flbl" data-i18n="finance.stat.paid">Insgesamt bezahlt</div><div class="fval" id="fin-paid">—</div><div class="fsub" id="fin-paid-sub"></div></div>
+        </div>
+        <p id="fin-basis" class="fin-basis" role="note" hidden></p>
+        <section id="fin-range" class="fin-range" aria-labelledby="fin-range-title" hidden></section>
+      </details>
+      <!-- Portfolio Chart -->
+      <div id="portfolio-chart-section" class="chart-card">
+        <div class="chart-header">
+          <h2 class="area-title no-space-bottom" data-i18n="finance.chart.label">Wert der Sammlung</h2>
+          <div class="chart-values">
+            <div class="text-small"><span id="portfolio-current-label">Marktwert</span>: <span class="value-primary" id="portfolio-current">—</span></div>
+          </div>
+          <span id="portfolio-purchase" hidden></span>
+        </div>
+        <div class="chart-wrap chart-surface" id="portfolio-chart">
+          <div class="chart-hint" data-i18n="finance.chart.loading">Laden…</div>
+        </div>
+        <div class="period-choice" role="group" aria-label="Zeitraum" data-i18n="finance.period.label" data-i18n-attr="aria-label">
+          <button class="period-btn" aria-pressed="false" data-period="week"  data-click="setChartPeriod" data-arg="week" data-i18n="finance.period.week">Woche</button>
+          <button class="period-btn active" aria-pressed="true" data-period="month" data-click="setChartPeriod" data-arg="month" data-i18n="finance.period.month">Monat</button>
+          <button class="period-btn" aria-pressed="false" data-period="year"  data-click="setChartPeriod" data-arg="year" data-i18n="finance.period.year">Jahr</button>
+          <button class="period-btn" aria-pressed="false" data-period="max"   data-click="setChartPeriod" data-arg="max" data-i18n="finance.period.max">Max</button>
+        </div>
+        <div class="period-value" role="status">
+          <span id="portfolio-pnl"></span>
+
+        </div>
+      </div>
+
+      <div id="fin-figs-banner" class="fin-banner" hidden>
+        <span class="text-3-mut" data-i18n="finance.figs_label" data-ico="minifig">Minifiguren</span>
+        <span class="value-primary" id="fin-figs-val">—</span>
+      </div>
+      <div id="fin-parts-banner" class="fin-banner" hidden>
+        <span class="text-3-mut" data-i18n="parts.single_parts" data-ico="part">Einzel-Teile</span>
+        <span class="value-primary" id="fin-parts-val">—</span>
+      </div>
+      <!-- Category filter — the same four chips as in the finances tab of the … -->
+      <div id="fin-filter" class="chip-row" role="group" aria-label="Anzeigen" data-i18n="finance.filter.label" data-i18n-attr="aria-label">
+        <button class="period-btn active" aria-pressed="true" data-kind=""      data-click="finFilter" data-arg="all"  data-i18n="finance.filter.all">Alle</button>
+        <button class="period-btn" aria-pressed="false" data-kind="sets"  data-click="finFilter" data-arg="sets"  data-i18n="finance.filter.sets">Sets</button>
+        <button class="period-btn" aria-pressed="false" data-kind="parts" data-click="finFilter" data-arg="parts" data-i18n="finance.filter.parts">Teile</button>
+        <button class="period-btn" aria-pressed="false" data-kind="figs"  data-click="finFilter" data-arg="figs"  data-i18n="finance.filter.minifigs">Minifiguren</button>
+      </div>
+      <div class="fin-search-row"><input type="search" class="si search-field" id="fin-search" placeholder="Positionen suchen…" aria-label="Positionen suchen" data-i18n="finance.search" data-i18n-attr="placeholder" data-i18n-aria="finance.search" data-input="finSearch" autocomplete="off" /></div>
+      <div id="fin-tbl"><div class="empty"><div class="icon"><svg class="ico" aria-hidden="true"><use href="#i-finances"/></svg></div><h2 data-i18n="finance.not_loaded">Preise noch nicht geladen</h2><p data-i18n="finance.not_loaded_text">Die Preise werden geladen, sobald dieser Reiter offen ist.</p></div></div>
+    </div>

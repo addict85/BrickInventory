@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { input } from '../infra/validate';
+import { input } from './input';
 import { type Route, time, Success, whole, legacyConfirmation, stepUpProof, WITHOUT_BODY, TEXT } from './base';
 import { GenericResponse } from './shared';
 
@@ -16,6 +16,10 @@ export const AppToken = z.looseObject({
   scope: z.string(),
   ip_range: z.string().nullable(),
   rotated_at: time,
+  /** The family signs every request with its device key (X-Request-Proof); false: the token alone opens it.
+   * Optional although this server always sends it: servers of API version 2 before it lack the field, and the
+   * app must still read their device list. */
+  request_bound: z.boolean().optional(),
 });
 
 export const ForgotPasswordResponse = z.looseObject({

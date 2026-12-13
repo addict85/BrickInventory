@@ -1,7 +1,7 @@
 /** The roots of Android key attestation. Source:
  * https://android.googleapis.com/attestation/root (retrieved on 11.11.2026; the
  * list also names https://developer.android.com/privacy-and-security/security-key-attestation).
- * FINGERPRINTS is the checksum (SHA-256 of the DER); test/devices-attestation.test.js
+ * FINGERPRINTS is the checksum (SHA-256 of the DER); test/devices/devices-attestation.test.js
  * recomputes it. A new root only gets in with a source and fingerprint. */
 
 export const GOOGLE_ROOTS: readonly string[] = [

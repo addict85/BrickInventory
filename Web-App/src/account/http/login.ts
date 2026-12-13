@@ -1,7 +1,7 @@
 /** Here we only read from the request and write into the response; the
  * rules live in src/account/loginCheck.ts and loginLimiter.ts. */
 import type { Request, Response, NextFunction } from 'express';
-import { rotationDue, type TokenCheck } from '../deviceToken';
+import { rotationDue, type TokenCheck } from '../deviceAuth';
 import type { LoginResult } from '../loginCheck';
 import { createHash } from 'node:crypto';
 import { reportAndDeliver } from '../../infra/error';
@@ -9,7 +9,7 @@ import { userId, signedInUserId } from '../../http/userId';
 import { sendError } from '../../http/httpResponse';
 import { attempts } from '../../infra/result';
 import type { AccountServices } from '../area';
-import { deviceSummary } from '../deviceSummary';
+import { deviceSummary } from '../deviceAuth';
 import { deviceSecret } from './deviceCookie';
 import type { AppConfig } from '../../infra/config';
 import { bodyProofHolds } from '../../http/bodyDigest';
@@ -97,7 +97,7 @@ async function saveNewSession(
 
 /** The whole user, not only the id: otherwise a handler would not know whether
  * it is an administrator. ?token= does not count, only the Authorization header. */
-export async function userIdTheRequest(account: AccountServices, req: Request): Promise<number | null> {
+export async function requestUserId(account: AccountServices, req: Request): Promise<number | null> {
   if (req.session?.userId) return req.session.userId;
   const auth = req.headers.authorization || '';
   const token: string | null = auth.startsWith('Bearer ') ? auth.slice(7) : null;
@@ -133,7 +133,7 @@ export function loginOrTokenGuard(account: AccountServices, opts: { timeoutMs?: 
       : null;
     let uid: number | null = null;
     try {
-      uid = await userIdTheRequest(account, req);
+      uid = await requestUserId(account, req);
     } catch (_) {
       uid = null;
     }

@@ -112,6 +112,11 @@ export const DE = {
   set_not_in_catalog: 'Set nicht im Katalog gefunden',
   catalog_not_loaded:
     'Der Set-Katalog ist noch nicht geladen; Rebrickable war bisher nicht erreichbar oder der Schlüssel fehlt.',
+  rebrickable_key_missing:
+    'Der Set-Katalog ist noch nicht geladen, und ohne Rebrickable-Schlüssel lässt sich das Set nicht prüfen.',
+  rebrickable_throttled:
+    'Rebrickable bremst gerade die Abfragen (Abruflimit). Bitte in ein paar Minuten nochmals versuchen.',
+  rebrickable_unreachable: 'Rebrickable ist gerade nicht erreichbar. Bitte die Internetverbindung des Servers prüfen.',
   set_number_required: 'set_number erforderlich',
   set_parameter_missing: 'Parameter set fehlt',
   barcode_not_a_set: 'Kein Set für „{barcode}“ gefunden. Bitte Setnummer manuell eingeben.',
@@ -259,4 +264,19 @@ export const DE = {
   ca_not_configured: 'Keine interne CA eingerichtet (CA_CERTIFICATE).',
   alerts_currency_moved:
     '{count} Alarm(e) standen in einer anderen Währung als {currency}. Die Schwellen wurden unverändert übernommen und gelten jetzt in {currency} — die Zahlen bitte nachsehen.',
+  share_mail_not_ready:
+    'Freigaben brauchen den E-Mail-Versand: Der Code fürs erste Öffnen geht per Mail an die eingeladene Person. Zuerst unter „E-Mail“ den Mailserver eintragen (und APP_BASE_URL setzen).',
+  share_mail_failed: 'Die Einladung konnte nicht verschickt werden; die Freigabe wurde nicht angelegt.',
+  share_views_required: 'Bitte mindestens einen Bereich zum Teilen wählen.',
+  share_email_invalid: 'Bitte eine gültige E-Mail-Adresse eingeben.',
+  share_name_required: 'Bitte einen Namen eingeben (höchstens 80 Zeichen).',
+  share_days_invalid: 'Die Gültigkeit muss zwischen 1 und 365 Tagen liegen.',
+  too_many_shares: 'Höchstens {n} aktive Freigaben je Konto.',
+  share_not_found: 'Diese Freigabe gibt es nicht.',
+  share_revoked: 'Diese Freigabe wurde widerrufen.',
+  share_expired: 'Diese Freigabe ist abgelaufen.',
+  share_link_invalid: 'Dieser Link ist ungültig. Bitte den Link aus der Einladung vollständig öffnen.',
+  share_code_invalid: 'Der Code stimmt nicht oder ist abgelaufen. Fordere bei Bedarf einen neuen an.',
+  share_session_invalid: 'Bitte öffne den Link aus der Einladung erneut.',
+  share_view_not_allowed: 'Dieser Bereich ist nicht freigegeben.',
 } as const;

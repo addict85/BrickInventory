@@ -6,7 +6,7 @@ import session from 'express-session';
 import compression from 'compression';
 import connectPgSimple from 'connect-pg-simple';
 import type { Pool } from 'pg';
-import type { AppConfig } from '../src/infra/config';
+import { cookieSafe, type AppConfig } from '../src/infra/config';
 import type { Clock } from '../src/infra/clock';
 import { log, requestContext, requestId } from '../src/infra/log';
 import { errorResponse, unknownApiPath } from '../src/http/httpResponse';
@@ -180,9 +180,9 @@ const securityHeaders =
       'Content-Security-Policy',
       [
         "default-src 'self'",
-        // Without 'unsafe-inline': all handlers run via js/actions.js.
+        // Without 'unsafe-inline': all handlers run via js/generic/actions.js.
         "script-src 'self'",
-        // Styles are set by js/styles.js via CSSOM; inline only the start skeleton, by hash.
+        // Styles are set by js/core/styles.js via CSSOM; inline only the start skeleton, by hash.
         `style-src 'self'${startPageStyleHash(production) ? ' ' + startPageStyleHash(production) : ''}`,
         "font-src 'self'",
         // Without https:: foreign images go through the image proxy, and an injected
@@ -196,7 +196,7 @@ const securityHeaders =
         "form-action 'self'",
         "base-uri 'none'",
         "object-src 'none'",
-        // Markup only via setzeHtml() (policy app); `default` only lets the own script addresses through.
+        // Markup only via setHtml() (policy app); `default` only lets the own script addresses through.
         "require-trusted-types-for 'script'",
         'trusted-types app default',
         'report-uri /csp-bericht',
@@ -224,7 +224,7 @@ export function sessionInPostgres(pool: Pool, secret: string, k: AppConfig, cloc
     },
   });
 
-  // Written throttled (src/account/sessionTouch.ts).
+  // Written throttled (src/account/session/sessionTouch.ts).
   touchThrottle(sessionStorage, touchMs(sessionIdleMs(k)), clock);
   // Outermost, so that the throttle's memory also only keys by the hash.
   hashSessionIds(sessionStorage);
@@ -235,7 +235,9 @@ export function sessionInPostgres(pool: Pool, secret: string, k: AppConfig, cloc
     resave: false,
     saveUninitialized: false,
     name: sessionCookieName(k),
-    cookie: sessionCookieOptions(k),
+    // Outside operation still Secure whenever the request came over https (req.secure, trust proxy).
+    // Only here: clearCookie() needs the boolean of sessionCookieOptions().
+    cookie: { ...sessionCookieOptions(k), secure: cookieSafe(k) ? true : 'auto' },
   });
 }
 
@@ -311,6 +313,12 @@ function fallbacks(app: express.Express, profile: ProfileServices, k: AppConfig)
   // BEFORE the SPA catch-all: otherwise a typo in the API path would get the
   // index.html with 200. Regardless of case; the routes before it pay attention to that.
   app.use((req, res, next) => (/^\/api(\/|$)/i.test(req.path) ? unknownApiPath(req, res) : next()));
+
+  // A file the static handler did not find is missing, not a page: index.html with 200 would be read as
+  // the manifest, an image or a script the browser asked for.
+  app.use((req, res, next) =>
+    /\.[a-z0-9]{1,12}$/i.test(req.path) ? res.status(404).type('text/plain').send('Not found') : next(),
+  );
 
   // '{*splat}' instead of '/*splat': Express 5 requires a name, and the
   // obvious form would not match the start page `/`.

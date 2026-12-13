@@ -1,15 +1,18 @@
 /** The browser's device secret: 256 random bits in a long-lived cookie, so a sign-in from a browser
- * that signed in before raises no new-device notice (migration 0151). Only its hash is stored. */
+ * that signed in before raises no new-device notice (migration 0151). Only its hash is stored, and
+ * the cookie carries it encrypted. */
 import { randomBytes } from 'node:crypto';
 import type { CookieOptions, NextFunction, Request, Response } from 'express';
 import { cookieSafe, type AppConfig } from '../../infra/config';
 import { cookieStaysFrom } from '../../http/sessionCookie';
+import { decryptCookie, encryptCookie } from '../../infra/secret';
 
 const NAME_TLS = '__Host-device';
 const NAME_WITHOUT_TLS = 'device';
 /** The longest lifetime browsers accept for a cookie. */
 const LIFETIME_MS = 400 * 86_400_000;
 const SECRET = /^[A-Za-z0-9_-]{43}$/;
+const PURPOSE = 'device';
 const pending = new WeakMap<Response, string>();
 
 function deviceCookieName(k: Readonly<AppConfig>): string {
@@ -25,8 +28,10 @@ function fromHeader(header: string, name: string): string | null {
   for (const part of header.split(';')) {
     const at = part.indexOf('=');
     if (at > 0 && part.slice(0, at).trim() === name) {
+      // A plain secret is a cookie from before the encryption: still known, encrypted at the next sign-in.
       const value = part.slice(at + 1).trim();
-      return SECRET.test(value) ? value : null;
+      const secret = SECRET.test(value) ? value : decryptCookie(value, PURPOSE);
+      return secret !== null && SECRET.test(secret) ? secret : null;
     }
   }
   return null;
@@ -38,7 +43,7 @@ function fromHeader(header: string, name: string): string | null {
 export function deviceSecret(req: Request, k: Readonly<AppConfig>): string {
   const secret =
     fromHeader(String(req.headers?.cookie ?? ''), deviceCookieName(k)) ?? randomBytes(32).toString('base64url');
-  if (req.res && !cookieStaysFrom(req, k)) pending.set(req.res, secret);
+  if (req.res && !cookieStaysFrom(req, k)) pending.set(req.res, encryptCookie(secret, PURPOSE));
   return secret;
 }
 
@@ -48,8 +53,8 @@ export function deviceCookieWriter(k: Readonly<AppConfig>) {
   return (_req: Request, res: Response, next: NextFunction): void => {
     const writeHead = res.writeHead;
     res.writeHead = function (this: Response, ...args: unknown[]) {
-      const secret = pending.get(res);
-      if (secret) res.cookie(deviceCookieName(k), secret, options(k));
+      const sealed = pending.get(res);
+      if (sealed) res.cookie(deviceCookieName(k), sealed, options(k));
       return (writeHead as (...a: unknown[]) => Response).apply(this, args);
     } as Response['writeHead'];
     next();

@@ -7,8 +7,8 @@ import { duplicateAs, failDomain, notFound } from '../infra/errorTexts';
 import { rememberAdminAction } from './adminLog';
 import { hintInBackground, adminHintInBackground } from './accountNotice';
 import { hashPassword } from './passwordHash';
-import { forgetSessionVersion } from './sessionVersion';
-import { tokenDigest } from './deviceToken';
+import { forgetSessionVersion } from './session';
+import { tokenDigest } from './deviceAuth';
 import { removeAccount } from './removeAccount';
 import { approveLogin } from './loginLimiter';
 import { revertEmailChange } from './changeProfile';
@@ -128,7 +128,7 @@ async function announce(k: AccountContext, u: Takeover): Promise<Date> {
   return until;
 }
 
-async function afterTheTakeover(k: AccountContext, u: Takeover): Promise<void> {
+async function afterTakeover(k: AccountContext, u: Takeover): Promise<void> {
   const [actor, account] = [await accountDisplayName(k, u.initiated_by), await accountDisplayName(k, u.target_id)];
   const pw = u.type === 'password';
   hintInBackground(k, u.target_id, pw ? 'password_by_admin' : 'second_factor_removed', undefined, { actor });
@@ -169,7 +169,7 @@ export async function runDueTakeoversFrom(k: AccountContext): Promise<number> {
   );
   for (const u of done) {
     forgetSessionVersion(k, u.target_id);
-    await afterTheTakeover(k, u);
+    await afterTakeover(k, u);
   }
   // Deleting last; a failure (last administrator) does not hold up the others, the run reports it.
   const error: unknown[] = [];

@@ -2,6 +2,7 @@ package ch.brickinventoryapp.security
 
 import android.app.KeyguardManager
 import android.content.Context
+import ch.brickinventoryapp.model.util.DeviceLock
 import ch.brickinventoryapp.model.util.LockWipe
 import dagger.Module
 import dagger.Provides
@@ -32,6 +33,16 @@ internal object SecurityModule {
     private fun secure(context: Context): () -> Boolean = {
         context.getSystemService(KeyguardManager::class.java)?.isDeviceSecure == true
     }
+
+    /**
+     * Guest credentials of received shares under their own key: the account's sign-out drops the token key,
+     * and a share is not the account's. Unlocked only, like the token.
+     */
+    @Provides
+    @Singleton
+    @GuestVault
+    fun provideGuestVault(@ApplicationContext context: Context): TokenEncryption =
+        KeystoreTokenVault(ALIAS_GUEST, onlyUnlocked = true, deviceSecure = secure(context))
 
     /** As an interface: the Keystore exists only on a device, tests sign with a software key. */
     @Provides
@@ -87,6 +98,7 @@ internal object SecurityModule {
     @Singleton
     fun certificateQuestion(): CertificateQuestion = CertificateQuestion()
 
+    private const val ALIAS_GUEST = "brickinventory_share_guest"
     private const val ALIAS_STORE = "brickinventory_ablage"
     private const val ALIAS_DETAILS = "brickinventory_angaben_entsperrt"
 

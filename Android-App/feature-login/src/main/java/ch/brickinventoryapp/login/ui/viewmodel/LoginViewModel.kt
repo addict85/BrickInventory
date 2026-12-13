@@ -10,6 +10,7 @@ import ch.brickinventoryapp.login.ui.LoginUiState
 import ch.brickinventoryapp.login.ui.SetupCheck
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.session.AppUiState
+import ch.brickinventoryapp.state.ui.PageState
 import ch.brickinventoryapp.state.ui.errorMessage
 import ch.brickinventoryapp.state.ui.viewmodel.Messages
 import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
@@ -57,7 +58,7 @@ internal class LoginViewModel @Inject constructor(
     )
     internal val loginState: StateFlow<LoginUiState> = _loginState.asStateFlow()
 
-    private val page = LoginPage(_loginState, viewModelScope, steps, account)
+    private val page = LoginPage(PageState(_loginState), viewModelScope, steps, account)
     internal val password = PasswordSignIn(page)
     internal val qr = QrSignIn(page, pins)
     internal val forms = AccountForms(page, messages)

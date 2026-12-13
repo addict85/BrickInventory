@@ -33,7 +33,7 @@ function bodyDeadline(req: Request, res: Response, next: NextFunction) {
 
 /** Behind loginAtInbox: without an account (login, registration, reset)
  * 16 KB suffice, otherwise 256 KB; only the PDF job carries the whole part list.
- * Path ids are checked by vertragsRouter('/api/v2'), those in body and query by the last step. */
+ * Path ids are checked by contractRouter('/api/v2'), those in body and query by the last step. */
 export const readBody: RequestHandler[] = [
   onlyIf(anonymous, bodyDeadline),
   onlyIf(anonymous, express.json({ limit: '16kb' })),

@@ -7,14 +7,13 @@ import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.session.Session
 import ch.brickinventoryapp.session.SessionRepository
+import ch.brickinventoryapp.state.ui.AppLink
 import ch.brickinventoryapp.state.ui.MandatorySteps
-import ch.brickinventoryapp.state.ui.MessageTargetUiState
 import ch.brickinventoryapp.state.ui.OutboxDecision
 import ch.brickinventoryapp.state.ui.ScaffoldNotices
 import ch.brickinventoryapp.state.ui.Scope
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
-import ch.brickinventoryapp.state.ui.setNumberFromMessage
 import ch.brickinventoryapp.uistate.ScrollMemory
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -82,8 +81,10 @@ public class AppViewModel @Inject constructor(
     public val viewport: StateFlow<ScopeUiState> = scopeService.accounts
     public val storageState: StateFlow<StorageUiState> = scopeService.storage
 
-    private val _messageTarget = MutableStateFlow(MessageTargetUiState())
-    public val messageTarget: StateFlow<MessageTargetUiState> = _messageTarget.asStateFlow()
+    private val _linkTarget = MutableStateFlow<AppLink?>(null)
+
+    /** Where a notification, app link or shortcut leads; the NavHost redeems it (AppNavigation). */
+    public val linkTarget: StateFlow<AppLink?> = _linkTarget.asStateFlow()
 
     public fun secondFactorConfigured(): Unit = mandatory.secondFactorConfigured()
 
@@ -107,17 +108,17 @@ public class AppViewModel @Inject constructor(
         loadStorageLocations()
     }
 
-    // ── Message tapped ─────────────────────────────────────────────────────────
+    // ── Start from outside ────────────────────────────────────────────────────
 
     /** The intent arrives at the edge of the app, and that edge is the activity. */
-    public fun setFromMessageRequest(setNumber: String?) {
-        // Also checked here: the number becomes part of a navigation route.
-        val sn = setNumberFromMessage(setNumber) ?: return
-        _messageTarget.value = MessageTargetUiState(sn)
+    public fun requestLink(link: AppLink?) {
+        // Checked again here: the set number becomes part of a navigation route.
+        if (link is AppLink.SetDetail && AppLink.setDetail(link.setNumber) == null) return
+        _linkTarget.value = link ?: return
     }
 
     /** Done — otherwise the app would jump again on the next recomposition. */
-    public fun setFromMessageAcknowledge() {
-        _messageTarget.value = MessageTargetUiState(null)
+    public fun linkHandled() {
+        _linkTarget.value = null
     }
 }

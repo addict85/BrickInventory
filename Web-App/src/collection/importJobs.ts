@@ -1,6 +1,6 @@
 /** The imports other than the set CSV (which continues row-by-row in csvImportRun.ts).
  * The route submits and waits (runImport). */
-import { csvImportReport } from '../infra/csvExport';
+import { csvImportReport } from '../contract/csvFormat';
 import { DomainError } from '../infra/errorTexts';
 import { z } from 'zod';
 import type { JobRow, JobContext, Progress } from '../jobQueue';

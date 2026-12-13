@@ -26,7 +26,7 @@ RENEW="${RENEW:-${NEU:-0}}"
 DAYS_ROOT=3650
 DAYS_INTERMEDIATE=3649
 command -v openssl >/dev/null || { echo "[ca] openssl is missing." >&2; exit 1; }
-# ./caddy/ca belongs to root or Caddy's id (caddy-rechte in compose.yaml hands the key
+# ./caddy/ca belongs to root or Caddy's id (caddy-permissions in compose.yaml hands the key
 # over on every `up`); only root can write there.
 if [ -z "$EXPLICIT" ] && [ "$(id -u)" != "0" ]; then
   echo "[ca] Run with sudo: $FOLDER belongs to root or Caddy, not to this user." >&2

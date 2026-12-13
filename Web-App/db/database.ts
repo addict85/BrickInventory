@@ -18,7 +18,7 @@ import {
   commitCompanion,
   withCommitCompanion,
   innerTransaction,
-  BesideTheTransaction,
+  SecondConnectionInTransaction,
   newTxStatus,
   TransactionEnded,
   UnboundQuery,
@@ -30,7 +30,7 @@ import { lockInventories } from './txLock';
 import type { HoldingLock, TxOptions, Access } from '../src/infra/access';
 import { log } from '../src/infra/log';
 
-export { TransactionEnded, BesideTheTransaction, UnboundQuery, ConcurrentSavepoint } from './transaction';
+export { TransactionEnded, SecondConnectionInTransaction, UnboundQuery, ConcurrentSavepoint } from './transaction';
 export type { FirstStart } from './schemaStart';
 
 // All dependencies are up here: a require() in the body hides them
@@ -186,7 +186,7 @@ function openTx(r: Frame): TxState | null {
   return t?.open && t.db === r.self ? t : null;
 }
 function checkFrame(r: Frame, t: TxState): void {
-  if (t.pool !== poolOfFrame(r)) throw new BesideTheTransaction(t.pool !== r.pool);
+  if (t.pool !== poolOfFrame(r)) throw new SecondConnectionInTransaction(t.pool !== r.pool);
 }
 /** The unbound access never queries into an open transaction of this path. */
 function watch(r: Frame): void {
@@ -217,7 +217,7 @@ async function query(r: Frame, sql: string, params?: unknown[]): Promise<QueryRe
       client.query('BEGIN'),
       client.query(proof.sql, proof.params),
       client.query(sql, params),
-      client.query(contextCheckSql(proof.account)),
+      client.query(contextCheckSql(proof.account, proof.share)),
       client.query('COMMIT'),
     ]);
     if (client.getTransactionStatus() !== 'I') broken ??= new Error('connection not idle after COMMIT');
@@ -258,11 +258,12 @@ async function oneTimeTransaction<T>(
       checkProven((proven as PromiseFulfilledResult<QueryResult>).value, proof);
       state.context = proof.key;
       state.account = proof.account;
+      state.share = proof.share;
     }
     const result = await inTransactionPath(state, () => fn(handle(state)));
     await commitCompanion()?.(handle(state));
     state.open = false;
-    if (!rowsContext().system) await client.query(contextCheckSql(state.account));
+    if (!rowsContext().system) await client.query(contextCheckSql(state.account, state.share));
     await client.query('COMMIT');
     return result;
   } catch (e) {

@@ -27,6 +27,9 @@ internal interface DevicesActions {
     fun redeemQuestion(tokenId: String?)
     fun cancelRedeem()
     fun redeemConfirm()
+
+    /** Signs out so the next sign-in binds this device; offered only once its binding failed. */
+    fun relogin()
 }
 
 /**

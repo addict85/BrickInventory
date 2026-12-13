@@ -15,10 +15,10 @@ import ch.brickinventoryapp.data.redemption.RedemptionSource
 import ch.brickinventoryapp.dataapi.session.Credentials
 import ch.brickinventoryapp.dataapi.session.LoginState
 import ch.brickinventoryapp.model.coroutines.ApplicationScope
+import ch.brickinventoryapp.model.util.DeviceLock
 import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.network.util.NetworkPolicy
-import ch.brickinventoryapp.security.DeviceLock
 import ch.brickinventoryapp.security.TokenEncryption
 import ch.brickinventoryapp.security.VaultFinding
 import ch.brickinventoryapp.security.pinKey
@@ -26,6 +26,8 @@ import ch.brickinventoryapp.security.readPatient
 import ch.brickinventoryapp.security.readToken
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -39,7 +41,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Provider
 import javax.inject.Singleton
@@ -66,7 +67,7 @@ public class TokenStore @Inject constructor(
     internal companion object : TokenPreferenceKeys by TokenKeys {
         /**
          * Stands in the mirror while the device is locked: not blank (signed in stays signed in),
-         * but never a token. The interceptor refuses it (di/ServerClient) instead of sending it.
+         * but never a token. The interceptor refuses it (client/ServerClient) instead of sending it.
          */
         internal const val TOKEN_WIPED = "\u0000gesperrt"
 
@@ -132,6 +133,11 @@ public class TokenStore @Inject constructor(
     private val tokenLimit = TokenLimit()
     private val signIn = SignInExpiry(device, dataStore, tokenLimit)
 
+    // One restore at a time, but a request arriving during a run is kept for one more pass: a run
+    // that has just seen the keystore locked ends without writing, and dropping the unlock that
+    // came meanwhile would leave the placeholder in the mirror until some later request.
+    private val restoreRequests = Channel<Unit>(Channel.CONFLATED)
+
     /** For the interceptor on OkHttp threads: at cold start waits at most 5 s for the disk. */
     override fun waitOnStart() {
         readStart.await(5, TimeUnit.SECONDS)
@@ -196,6 +202,27 @@ public class TokenStore @Inject constructor(
         }
         mirror<List<String?>, String?>({ details.raw(it, ORIGIN) }, _tokenOriginState) { r, report ->
             readPatient({ details.open(r, ORIGIN) }, null, report = { report(it.ifEmpty { null }) }, pauseUntilUnlock, lock)
+        }
+        prefsScope.launch {
+            restoreRequests.consumeEach {
+                catchUnlessCancelled restore@{
+                    if (_authTokenState.value != TOKEN_WIPED) return@restore
+                    // readToken reports "" after a few seconds of a still-locked keystore: "not yet",
+                    // not "signed out". Taken as the token, the mirror would stay empty for the rest of
+                    // the process (every request 401, the session-expired hint), because the unlock only
+                    // restores a placeholder. So keep it; the unlock or the next request reads again.
+                    val token = authToken.first().ifEmpty {
+                        when (val f = dataStore.data.first()[AUTH_TOKEN_ENC]?.let(vault::open)) {
+                            is VaultFinding.Readable -> f.plaintext
+                            VaultFinding.LockedState -> return@restore
+                            VaultFinding.Gone, null -> ""
+                        }
+                    }
+                    tokenLimit.write<Unit>(newSession = { false }) {
+                        if (_authTokenState.value == TOKEN_WIPED) _authTokenState.value = token
+                    }
+                }
+            }
         }
         lockWipe.register(::wipeTokenMirror) {
             unlocks.value++
@@ -315,31 +342,9 @@ public class TokenStore @Inject constructor(
         }
     }
 
-    private val restoring = AtomicBoolean(false)
-
     /** Reads the token from disk again; locked, readToken waits for unlocking. */
     override fun restoreAfterLock() {
-        if (_authTokenState.value != TOKEN_WIPED || !restoring.compareAndSet(false, true)) return
-        prefsScope.launch {
-            try {
-                // readToken reports "" after a few seconds of a still-locked keystore: "not yet",
-                // not "signed out". Taken as the token, the mirror would stay empty for the rest of
-                // the process (every request 401, the session-expired hint), because the unlock only
-                // restores a placeholder. So keep it; the unlock or the next request reads again.
-                val token = authToken.first().ifEmpty {
-                    when (val f = dataStore.data.first()[AUTH_TOKEN_ENC]?.let(vault::open)) {
-                        is VaultFinding.Readable -> f.plaintext
-                        VaultFinding.LockedState -> return@launch
-                        VaultFinding.Gone, null -> ""
-                    }
-                }
-                tokenLimit.write<Unit>(newSession = { false }) {
-                    if (_authTokenState.value == TOKEN_WIPED) _authTokenState.value = token
-                }
-            } finally {
-                restoring.set(false)
-            }
-        }
+        if (_authTokenState.value == TOKEN_WIPED) restoreRequests.trySend(Unit)
     }
 
     /** For the guard (di/ServerGuard): the generation, read before the token. */
@@ -347,7 +352,7 @@ public class TokenStore @Inject constructor(
 
     private val serverSwitchListener = CopyOnWriteArrayList<() -> Unit>()
 
-    /** The server clients cancel their calls when switching to a different origin (di/ServerClient). */
+    /** The server clients cancel their calls when switching to a different origin (client/ServerClient). */
     override fun onServerSwitch(listener: () -> Unit) { serverSwitchListener += listener }
 
     /** For the swap: origin as in the guard — without binding none, then nothing swaps. */

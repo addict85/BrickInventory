@@ -9,6 +9,7 @@ import ch.brickinventoryapp.auth.DevicesStepProtection
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.WithoutLockWarning
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
+import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -35,7 +36,7 @@ class WithoutLockTest {
     @Test
     fun `without a screen lock the step guard warns instead of silently letting through`() {
         val activity = Robolectric.buildActivity(FragmentActivity::class.java).setup().get()
-        val protection = DevicesStepProtection(activity) { "" }
+        val protection = DevicesStepProtection(activity, Dispatchers.Unconfined) { "" }
         var next = 0
         compose.runOnUiThread { protection.confirm("Gutschein-PIN anzeigen") { next++ } }
         assertEquals("without a lock the step silently went on", 0, next)

@@ -30,6 +30,7 @@ function buildTestBundle(name, extra) {
       sourcefile: `${name}-einstieg.js`,
     },
     bundle: true,
+    loader: { '.html': 'text' },
     format: 'iife',
     charset: 'utf8',
     outfile: target,
@@ -46,7 +47,7 @@ const _moduleBundles = new Map();
  * Real frontend modules in a jsdom window, bundled by esbuild like the shipped bundle but without
  * main.js: a test drives one view without booting the whole app. `w.__modules[name]` holds the
  * exports of each module; `w.fetch` answers through `o.fetch`.
- * @param {Record<string, string>} modules name → file in public/js, e.g. { catalog: 'catalog.js' }
+ * @param {Record<string, string>} modules name → file in public/js, e.g. { catalog: 'views/catalog/catalog.js' }
  * @param {{ html?: string, url?: string, before?: (w: any) => void, fetch?: (url: string, init: any) => any }} [o]
  */
 function moduleWindow(modules, o = {}) {
@@ -62,6 +63,7 @@ function moduleWindow(modules, o = {}) {
     esbuild.buildSync({
       stdin: { contents, resolveDir: path.join(ROOT, 'public', 'js'), loader: 'js', sourcefile: 'modules-entry.js' },
       bundle: true,
+      loader: { '.html': 'text' },
       format: 'iife',
       charset: 'utf8',
       outfile: file,

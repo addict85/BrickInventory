@@ -14,7 +14,7 @@ export interface Route {
   query?: z.ZodType;
   /** Responses that are not JSON: file, event stream or CSV. */
   kind?: 'pdf' | 'file' | 'stream' | 'csv' | 'zip';
-  /** For `stream`: one event (data: JSON); the UI reads it via stream() in js/api.js. */
+  /** For `stream`: one event (data: JSON); the UI reads it via stream() in js/generic/api.js. */
   event?: z.ZodType;
   /** The request is a form with a file (multipart). */
   form?: true;

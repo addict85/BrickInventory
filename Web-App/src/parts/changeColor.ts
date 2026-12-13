@@ -1,5 +1,5 @@
 import { reportError } from '../infra/error';
-import { colorId } from '../infra/validate';
+import { colorId } from '../contract/input';
 import * as repo from './repository/partColor';
 import { failDomain } from '../infra/errorTexts';
 import { attempts } from '../infra/result';

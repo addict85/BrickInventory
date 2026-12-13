@@ -141,6 +141,8 @@ import java.util.Locale
  *                                   → red “tablet shows wishlist and detail …” (image wider than the cards)
  *   tile-source-ignored         tile shows the purchase price as „Marktpreis“ again → red “gallery tile …”
  *   tile-falls-back-to-purchase tile without market price shows the own purchase price → red “gallery tile …”
+ *   tile-no-market-one-line-down  „Kein Marktpreis“ again on the amount line under an empty label
+ *                                   → red “gallery tile …” („… on the line of the neighbour's …“)
  *   more-without-comparison             comparison not under “More” → red “comparison and build list mark …”
  *   more-arrow-differs-from-back   arrow always leads to “More” → red “the arrow of a More subpage …”
  *   gallery-tile-large            set tile at 200 % too with an image across the width → red “gallery at 200 percent …”
@@ -1147,6 +1149,9 @@ class UisRulesTest {
         }
         compose.onAllNodesWithText(none, useUnmergedTree = true).assertCountEquals(1)
         compose.onAllNodesWithText(market, useUnmergedTree = true).assertCountEquals(1)
+        val noneTop = compose.onNodeWithText(none, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.top
+        val marketTop = compose.onNodeWithText(market, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.top
+        assertEquals("„Kein Marktpreis“ on the line of the neighbour's „Marktpreis“", marketTop, noneTop, 0.5f)
         assertTrue("market price", showsText(fmtMoney(812.5, CurrencyCode("CHF"))))
         assertTrue("purchase price shown on the tile", !showsText(fmtMoney(180.0, CurrencyCode("CHF"))))
         assertTrue("own purchase price shown on the tile", !showsText(fmtMoney(170.0, CurrencyCode("CHF"))))

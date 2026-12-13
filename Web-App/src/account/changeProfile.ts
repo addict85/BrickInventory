@@ -5,7 +5,7 @@ import { mailBasisUrl } from '../infra/baseUrl';
 import { failDomain } from '../infra/errorTexts';
 import { attempts, valueOr } from '../infra/result';
 import { inSystemContext } from '../infra/accountContext';
-import { tokenDigest } from './deviceToken';
+import { tokenDigest } from './deviceAuth';
 import { accountThrottled } from './targetThrottle';
 import { withAccessEnd } from './accessEnd';
 import { endAccesses } from './accounts';

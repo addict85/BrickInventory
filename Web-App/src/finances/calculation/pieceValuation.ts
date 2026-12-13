@@ -17,8 +17,8 @@ import {
 import { loadBlNumbersBefore } from './blLookup';
 import { preloadPartPrices, preloadMinifigPrices } from './piecePrices';
 import { countFlagged } from './queries';
-import { NO_COLOR, conditionOf } from '../../infra/validate';
-import { toCents, inTenThousandths, rowValue } from '../../infra/money';
+import { NO_COLOR, conditionOf } from '../../contract/input';
+import { toCents, inTenThousandths, rowValue } from '../../contract/money';
 import type { FinancesContext } from '../context';
 import {
   type ConditionState,

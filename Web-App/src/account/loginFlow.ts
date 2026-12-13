@@ -1,10 +1,10 @@
 /** What happens after a successful check: issue token, change password, create QR access. The routes in routes/auth.ts
  * check, call and respond; session and cookie stay there, because they hang on the request. */
 import * as K from './accounts';
-import { createToken, runtimeDays, tokenDays } from './deviceToken';
-import { tokenDetails, tokenLabel, tokenScope } from './tokenRequest';
+import { createToken, runtimeDays, tokenDays } from './deviceAuth';
+import { tokenDetails, tokenLabel, tokenScope } from './deviceAuth';
 import { hintInBackground } from './accountNotice';
-import * as QR from './qrPairing';
+import { QR_TTL_MS, createQrPairing } from './deviceAuth';
 import { hintWithoutBaseUrl, viaTls } from '../infra/baseUrl';
 import { tlsState } from '../infra/tlsRoot';
 import { leafFingerprint } from '../infra/tlsLeaf';
@@ -83,7 +83,7 @@ export async function createQrAccess(k: AccountContext, uid: number, validity: u
   }
   // The QR code says how long the access will run: the bound applies here already.
   const days = tokenDays(k, runtimeDays(validity));
-  const { token, pairing } = await QR.create(k, uid, days);
+  const { token, pairing } = await createQrPairing(k, uid, days);
   hintInBackground(k, uid, 'qr_access_added');
   // `fp` only with TLS: the app pins the root of the internal CA with it. `leaf` names the
   // server's own certificate, which the app compares on first contact; also under a public CA.
@@ -92,7 +92,7 @@ export async function createQrAccess(k: AccountContext, uid: number, validity: u
   return {
     token,
     pairing,
-    expires_in: QR.QR_TTL_MS / 1000,
+    expires_in: QR_TTL_MS / 1000,
     token_days: days,
     url: basis,
     ...(ca ? { fp: ca.fp, cert_sha256: ca.cert_sha256 } : {}),

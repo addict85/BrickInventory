@@ -134,6 +134,8 @@ export async function replaceAmount(data: Buffer, newAmount: number): Promise<Re
       try {
         raw = decodePDFRawStream(stream).decode();
       } catch {
+        // A stream with an unknown filter cannot hold the amount we can replace; the check after
+        // saving reports a PDF where nothing was replaced.
         continue;
       }
       const content = Buffer.from(raw).toString('latin1');

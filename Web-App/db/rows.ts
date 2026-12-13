@@ -590,6 +590,26 @@ export interface Tables {
     updated_at: Date | null;
     storage_id: number | null;
   };
+  share_access_log: {
+    id: string;
+    share_id: number;
+    occurred_at: Date;
+    event: string;
+    client: string;
+  };
+  share_codes: {
+    share_id: number;
+    code_hash: string;
+    expires_at: Date;
+    attempts: number;
+  };
+  share_sessions: {
+    session_hash: string;
+    share_id: number;
+    client: string;
+    created_at: Date;
+    last_used_at: Date;
+  };
   shared_instructions: {
     id: number;
     set_number: string;
@@ -597,6 +617,21 @@ export interface Tables {
     description: string | null;
     local_path: string | null;
     fetched_at: Date | null;
+  };
+  shares: {
+    id: number;
+    user_id: number;
+    email: string;
+    invitee_name: string;
+    owner_name: string;
+    views: string[];
+    show_purchase_prices: boolean;
+    language: string;
+    token_hash: string;
+    created_at: Date;
+    expires_at: Date;
+    revoked_at: Date | null;
+    last_opened_at: Date | null;
   };
   sign_in_notices: {
     id: string;

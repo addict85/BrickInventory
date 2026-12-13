@@ -24,6 +24,7 @@ import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Assessment
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.FolderShared
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.NotificationsActive
@@ -61,6 +62,7 @@ import ch.brickinventoryapp.finances.ui.FinanceTarget
 import ch.brickinventoryapp.management.ui.ManagementTarget
 import ch.brickinventoryapp.parts.ui.PartsTarget
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.share.ui.ShareTarget
 import ch.brickinventoryapp.ui.components.GroupTitle
 import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.theme.ReadingWidth
@@ -81,31 +83,24 @@ internal data class MoreSection(val id: String, val title: Int, val entries: Lis
  * (shared/more-menu.json, checked by MorePageTest). One group, one kind of page.
  */
 internal val MORE_SECTIONS = listOf(
+    // The most used first: price alerts, then the trash.
     MoreSection(
         "prices",
         R.string.nav_group_prices,
         listOf(
-        // Vouchers first: they are needed in the shop.
-        MoreEntry("vouchers", R.string.vouchers_title, Icons.Outlined.Redeem, FinanceTarget.Vouchers),
         MoreEntry("alerts", R.string.alerts_group, Icons.Outlined.NotificationsActive, AccountTarget.PriceAlarms),
-    )
-    ),
-    MoreSection(
-        "tools",
-        R.string.nav_group_tools,
-        listOf(
+        MoreEntry("vouchers", R.string.vouchers_title, Icons.Outlined.Redeem, FinanceTarget.Vouchers),
         MoreEntry("comparison", R.string.comparison_title, Icons.AutoMirrored.Outlined.CompareArrows, CollectionTarget.Comparison),
-        MoreEntry("partslist", R.string.nav_partslist, Icons.AutoMirrored.Outlined.ListAlt, PartsTarget.PartsList),
     )
     ),
     MoreSection(
         "stock",
         R.string.nav_group_manage,
         listOf(
-        MoreEntry("locations", R.string.storage_manage, Icons.Outlined.Inventory2, AccountTarget.StorageLocations),
-        MoreEntry("household", R.string.household_title, Icons.Outlined.Group, AccountTarget.Household),
-        MoreEntry("data", R.string.csv_upload_title, Icons.Outlined.UploadFile, AccountTarget.CsvImport),
         MoreEntry("trash", R.string.trash_title, Icons.Outlined.Delete, AccountTarget.Trash),
+        MoreEntry("locations", R.string.storage_manage, Icons.Outlined.Inventory2, AccountTarget.StorageLocations),
+        MoreEntry("data", R.string.csv_upload_title, Icons.Outlined.UploadFile, AccountTarget.CsvImport),
+        MoreEntry("partslist", R.string.nav_partslist, Icons.AutoMirrored.Outlined.ListAlt, PartsTarget.PartsList),
     )
     ),
     MoreSection(
@@ -113,6 +108,8 @@ internal val MORE_SECTIONS = listOf(
         R.string.nav_group_account,
         listOf(
         MoreEntry("profile", R.string.nav_settings, Icons.Outlined.Settings, AccountTarget.Settings),
+        MoreEntry("household", R.string.household_title, Icons.Outlined.Group, AccountTarget.Household),
+        MoreEntry("received", R.string.share_received_title, Icons.Outlined.FolderShared, ShareTarget.Received),
     )
     ),
     MoreSection(

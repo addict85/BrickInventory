@@ -1,0 +1,208 @@
+/**
+ * The purchase price dialog of a set (public/js/components/purchase-dialogs.js) on the real bundle in jsdom:
+ * moving a row to another household member, deleting rows, and the reloads that keep the dialog true to
+ * the server after a quantity, a rejected date or a read error.
+ *
+ * Counter-checks (measured 12.12.2026, each alone, reverted afterwards):
+ *   A  in afterOwnerChange() closeAcqModal() removed → red: “moving a row to another member reports what came
+ *      along and closes the dialog”
+ *   B  in acqDelete() the `!ad.acquisitions?.length` close removed → red: “deleting the last row closes the
+ *      dialog, deleting one of two redraws it”
+ *   C  in loadAcqModal() the `!ad.success` early end removed → red: “a read error is shown, not an empty list”
+ *   D  in acqSave() the reload after a rejected date removed → red: “a rejected date is reset to the stored
+ *      value”
+ *   E  in afterOwnerChange() the reload after a refusal removed → red: “a refused move is reported and the
+ *      dialog shows the stored owner again”
+ *   F  in acqSave() `field === 'qty'` dropped from the reload condition → red: “the row keeps the old price”
+ */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { openUi, waitFor } = require('../helpers/ui');
+
+const SN = '10294-1';
+const ROW = { id: 7, quantity: 1, condition: 'N', purchase_price: 129.99, created_at: '2026-06-01T10:00:00Z' };
+const MEMBERS = {
+  success: true,
+  members: [
+    { depth: 0, id: 1, username: 'anna', is_self: true },
+    { depth: 1, id: 2, username: 'ben', is_self: false },
+  ],
+};
+const list = rows => ({
+  success: true,
+  acquisitions: rows,
+  totals: { quantity: rows.reduce((n, r) => n + r.quantity, 0), amount: 0 },
+});
+
+/**
+ * The dialog opened over the given answers; `rows()` is what the server currently holds.
+ * @param {{ rows?: () => object[], put?: (body: any) => object, del?: () => object, members?: object, read?: () => object }} o
+ */
+async function dialog({ rows, put, del, members = { success: true, members: [] }, read }) {
+  const sent = [];
+  const o = await openUi(
+    {
+      [`/v2/sets/${SN}/acquisitions`]: () => (read ? read() : list(rows())),
+      [`/v2/sets/${SN}/acquisitions/7`]: (_url, opt) => {
+        sent.push({ method: opt.method, body: opt.body ? JSON.parse(opt.body) : null });
+        return opt.method === 'DELETE' ? del() : put(JSON.parse(opt.body));
+      },
+      '/v2/sets/household-members': members,
+    },
+    { language: 'en' },
+  );
+  const button = o.d.createElement('button');
+  button.dataset.click = 'openAcqModal';
+  button.dataset.arg = SN;
+  o.d.body.append(button);
+  button.click();
+  const toasts = () => [...o.d.querySelectorAll('#toasts .toast')].map(t => t.textContent.trim()).join(' | ');
+  const open = () => o.d.getElementById('acq-modal').classList.contains('open');
+  return { ...o, sent, toasts, open };
+}
+
+test('moving a row to another member reports what came along and closes the dialog', async () => {
+  const o = await dialog({
+    rows: () => [ROW],
+    members: MEMBERS,
+    put: () => ({ success: true, parts: 3, minifigs: 1, source_emptied: false }),
+  });
+  try {
+    assert.ok(await waitFor(() => o.d.querySelector('select[data-arg3="owner"]')), 'no owner choice with two members');
+    const owner = o.d.querySelector('select[data-arg3="owner"]');
+    assert.equal(owner.value, '1', 'the row belongs to the viewer');
+    owner.value = '2';
+    owner.dispatchEvent(new o.w.Event('change', { bubbles: true }));
+    assert.ok(await waitFor(() => o.sent.length === 1));
+    assert.deepEqual(o.sent[0].body, { owner_user_id: 2 });
+    assert.ok(await waitFor(() => /Purchase price moved — 3 parts and 1 minifig/.test(o.toasts())), o.toasts());
+    assert.equal(o.open(), false, 'the dialog closes after the move');
+  } finally {
+    o.w.close();
+  }
+});
+
+test('a refused move is reported and the dialog shows the stored owner again', async () => {
+  let reads = 0;
+  const o = await dialog({
+    rows: () => {
+      reads++;
+      return [ROW];
+    },
+    members: MEMBERS,
+    put: () => ({ $status: 409, success: false, error: 'Not your row', code: 'conflict' }),
+  });
+  try {
+    assert.ok(await waitFor(() => o.d.querySelector('select[data-arg3="owner"]')));
+    const owner = o.d.querySelector('select[data-arg3="owner"]');
+    owner.value = '2';
+    owner.dispatchEvent(new o.w.Event('change', { bubbles: true }));
+    assert.ok(await waitFor(() => /Not your row/.test(o.toasts())), o.toasts());
+    assert.ok(await waitFor(() => reads === 2), 'the dialog is read again');
+    assert.equal(o.d.querySelector('select[data-arg3="owner"]').value, '1');
+    assert.equal(o.open(), true);
+  } finally {
+    o.w.close();
+  }
+});
+
+test('deleting the last row closes the dialog, deleting one of two redraws it', async () => {
+  const second = { ...ROW, id: 8, purchase_price: 99 };
+  let rows = [ROW, second];
+  const o = await dialog({
+    rows: () => rows,
+    del: () => {
+      rows = rows.filter(r => r.id !== 7);
+      return { success: true, new_quantity: rows.length };
+    },
+  });
+  try {
+    assert.ok(await waitFor(() => o.d.getElementById('acq-row-7')));
+    o.d.querySelector('[data-click="acqDelete"][data-arg2="7"]').click();
+    assert.ok(await waitFor(() => o.d.getElementById('confirm-modal')?.classList.contains('open')), 'no question');
+    o.d.getElementById('cd-confirm').click();
+    assert.ok(await waitFor(() => !o.d.getElementById('acq-row-7')), 'the deleted row stays');
+    assert.ok(o.d.getElementById('acq-row-8'), 'the other row is gone');
+    assert.equal(o.open(), true, 'one row left: the dialog stays');
+    assert.equal(o.sent[0].method, 'DELETE');
+  } finally {
+    o.w.close();
+  }
+  rows = [ROW];
+  const last = await dialog({
+    rows: () => rows,
+    del: () => {
+      rows = [];
+      return { success: true, new_quantity: 0 };
+    },
+  });
+  try {
+    assert.ok(await waitFor(() => last.d.getElementById('acq-row-7')));
+    last.d.querySelector('[data-click="acqDelete"][data-arg2="7"]').click();
+    assert.ok(await waitFor(() => last.d.getElementById('confirm-modal')?.classList.contains('open')));
+    last.d.getElementById('cd-confirm').click();
+    assert.ok(await waitFor(() => !last.open()), 'the empty dialog stays open');
+  } finally {
+    last.w.close();
+  }
+});
+
+test('a read error is shown, not an empty list', async () => {
+  const o = await dialog({ read: () => ({ $status: 500, success: false, error: 'Database away', code: 'internal' }) });
+  try {
+    assert.ok(await waitFor(() => /Database away/.test(o.toasts())), o.toasts());
+    assert.doesNotMatch(o.d.getElementById('acq-modal-body').textContent, /^—$/);
+  } finally {
+    o.w.close();
+  }
+});
+
+test('a rejected date is reset to the stored value', async () => {
+  let reads = 0;
+  const o = await dialog({
+    rows: () => {
+      reads++;
+      return [ROW];
+    },
+    put: () => ({ $status: 400, success: false, error: 'Date in the future', code: 'invalid' }),
+  });
+  try {
+    assert.ok(await waitFor(() => o.d.getElementById('acq-date-field-7')));
+    const field = o.d.getElementById('acq-date-field-7');
+    field.value = '2026-05-01';
+    field.dispatchEvent(new o.w.Event('change', { bubbles: true }));
+    assert.ok(await waitFor(() => /Date in the future/.test(o.toasts())), o.toasts());
+    assert.deepEqual(o.sent[0].body, { date: '2026-05-01' });
+    assert.ok(await waitFor(() => reads === 2), 'the dialog is not read again');
+    assert.equal(o.d.getElementById('acq-date-field-7').value, '2026-06-01');
+  } finally {
+    o.w.close();
+  }
+});
+
+test('a new quantity reloads the dialog with what the server stored', async () => {
+  let rows = [ROW];
+  const o = await dialog({
+    rows: () => rows,
+    // The row's price is the total paid: three copies at the old unit price.
+    put: body => {
+      rows = [{ ...ROW, quantity: body.quantity, purchase_price: 389.97 }];
+      return { success: true };
+    },
+  });
+  try {
+    assert.ok(await waitFor(() => o.d.getElementById('acq-quantity-7')));
+    const field = o.d.getElementById('acq-quantity-7');
+    field.value = '3';
+    field.dispatchEvent(new o.w.FocusEvent('blur'));
+    assert.ok(await waitFor(() => o.sent.length === 1));
+    assert.deepEqual(o.sent[0].body, { quantity: 3 });
+    assert.ok(await waitFor(() => o.d.getElementById('acq-total-qty')?.textContent === '3'), 'the sum stays at 1');
+    assert.ok(
+      await waitFor(() => o.d.getElementById('acq-price-7')?.value === '389.97'),
+      `the row keeps the old price: ${o.d.getElementById('acq-price-7')?.value}`,
+    );
+  } finally {
+    o.w.close();
+  }
+});

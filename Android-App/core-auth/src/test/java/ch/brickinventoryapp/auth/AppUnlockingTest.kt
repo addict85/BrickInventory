@@ -18,6 +18,9 @@ import java.security.spec.ECGenParameterSpec
  *      „ungueltiger Schluessel …“
  *   B  no new key after a failed signature → red „ungueltiger Schluessel …“;
  *   C  asking without end → red „fremd signiert …“ (third retry);
+ *   D  AppUnlocking passing `false` instead of credentialOnly() → red "a fresh key asks for the screen lock once …"
+ *      (the fingerprint was offered); renew() left out → red there (the second unlock still screen lock only)
+ *   E  renew() before checking the signature → red "a fresh key stays on the screen lock until it opened"
  */
 class AppUnlockingTest {
 
@@ -30,7 +33,15 @@ class AppUnlockingTest {
         var pair = pair()
         var discarded = 0
         var missing = false
+        var credentialOnly = false
+        var renewed = 0
         override fun signature() = if (missing) error("no keystore") else signature(pair.private)
+        override fun credentialOnly() = credentialOnly
+        override fun renew() {
+            renewed++
+            credentialOnly = false
+            pair = pair()
+        }
         override fun public() = pair.public
         override fun discard() {
             discarded++
@@ -41,11 +52,16 @@ class AppUnlockingTest {
     private val key = Key()
     private var unlocked = 0
 
+    /** Per question whether it allowed only the screen lock. */
+    private val screenLockOnly = mutableListOf<Boolean>()
+
     /** Answers every retry with the next answer; after that like a cancellation. */
     private fun jobRun(vararg responses: (Signature) -> Signature?): Int {
         var ask = 0
-        AppUnlocking(key) { s, response -> responses.getOrNull(ask++)?.let { response(it(s)) } ?: response(null) }
-            .unlock { unlocked++ }
+        AppUnlocking(key) { s, credentialOnly, response ->
+            screenLockOnly += credentialOnly
+            responses.getOrNull(ask++)?.let { response(it(s)) } ?: response(null)
+        }.unlock { unlocked++ }
         return ask
     }
 
@@ -84,6 +100,32 @@ class AppUnlockingTest {
     fun `without a key the app stays locked`() {
         key.missing = true
         assertEquals(0, jobRun({ it }))
+        assertEquals(0, unlocked)
+    }
+
+    @Test
+    fun `a fresh key asks for the screen lock once, then biometrics count again`() {
+        key.credentialOnly = true
+        assertEquals(1, jobRun({ it }))
+        assertEquals(1, unlocked)
+        assertEquals("the first question allows only the screen lock", listOf(true), screenLockOnly)
+        assertEquals(1, key.renewed)
+
+        jobRun({ it })
+        assertEquals(2, unlocked)
+        assertEquals("the next one offers the fingerprint again", listOf(true, false), screenLockOnly)
+        assertEquals("renewed only once", 1, key.renewed)
+    }
+
+    @Test
+    fun `a fresh key stays on the screen lock until it opened`() {
+        key.credentialOnly = true
+        jobRun({ null })
+        assertEquals(0, unlocked)
+        assertEquals("cancelled: not renewed", 0, key.renewed)
+        val foreign = pair()
+        jobRun({ signature(foreign.private) }, { signature(foreign.private) })
+        assertEquals("foreign-signed: not renewed either", 0, key.renewed)
         assertEquals(0, unlocked)
     }
 }

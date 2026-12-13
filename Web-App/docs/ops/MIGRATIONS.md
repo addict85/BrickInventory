@@ -33,7 +33,7 @@ spielen nur die jüngeren ein; bestehende brauchen nur die Dateien ab ihrem Stan
    nimmt keine Rechte mit (`--no-privileges`): Alle Rechte an die Rollen aus
    `postgres/app-role.sh` (Laufzeit-, System-, Web-System- und Leserolle) vergibt
    deshalb das Skript selbst, bei jedem Lauf vor und nach den Migrationen
-   (Dienste `db-rolle` und `db-grants`). Das gilt seit dem Abbild bis 0147.
+   (Dienste `db-roles` und `db-grants`). Das gilt seit dem Abbild bis 0147.
    **Neue Rechte an diese Rollen gehören nach `app-role.sh`, nicht in eine
    Migration** — etwa eine neue Tabelle für die Web-Systemrolle in
    `WEB_TABLES`, eine neue Geheimspalte in die Liste, die die Laufzeitrolle in
@@ -48,8 +48,45 @@ spielen nur die jüngeren ein; bestehende brauchen nur die Dateien ab ihrem Stan
 4. **UPGRADE.md:** ein Eintrag unter „Brechende Schritte“ mit dem Stichtag und
    der Fassung für den Zwischenschritt.
 
-`test/schema-base-db.test.js` hält die Regel: Fehlen dürfen nur Dateien vor dem
+`test/db/schema-base-db.test.js` hält die Regel: Fehlen dürfen nur Dateien vor dem
 Stichtag, und das Abbild muss ihn enthalten.
+
+## Zwei Schema-Abbilder
+
+Beide Dateien entstehen mit einem Befehl aus einer frisch aufgebauten Datenbank
+(`npm run build && npm run schema:snapshot`, `scripts/schema-snapshot.js`) und
+werden nie von Hand bearbeitet:
+
+| Datei | Wozu | Woraus | Geprüft durch |
+|---|---|---|---|
+| `db/base.sql` | wird geladen: eine leere Datenbank bekommt daraus ihr Schema bis zum Stichtag, danach laufen nur jüngere Migrationen | `pg_dump` (Schema und Startzeilen, ohne Rechte) | `schema-base-db` (Text gleich der Ausgabe, lückenlose Folge, Stichtag enthalten), `base-grants-db` (gleiche Rechte, Policies und Startzeilen wie eine Datenbank, die die Migrationen einzeln durchlief) |
+| `db/schema-snapshot.sql` | wird nur gelesen: das ganze Schema nach allen Migrationen an einer Stelle, für Durchsicht und Diff | Katalogabfragen (`schemaText`), unabhängig von der `pg_dump`-Version | `schema-fresh-db` („shows the schema that results“) |
+
+Eine neue Migration ändert also `schema-snapshot.sql` (sonst ist `schema-fresh-db`
+rot), aber nicht `base.sql`: das rückt nur beim jährlichen Abschneiden nach.
+
+Der Textvergleich von `base.sql` läuft nur mit dem `pg_dump` derselben
+Hauptversion, die im Kopf der Datei steht, weil `pg_dump` je Hauptversion anders
+schreibt; sonst überspringt `schema-base-db` ihn mit Grund. `base.sql` wird mit
+`pg_dump` 18 geschrieben, der Version der CI (`.github/scripts/pg-client.sh`).
+Dort ist `REQUIRE_BASE_TEXT=1` gesetzt: Hebt die CI die Hauptversion, ist der
+Vergleich rot, bis `base.sql` mit der neuen Version erzeugt ist. Lokal mit
+Version 16 wird er übersprungen; geladen wird `base.sql` dort trotzdem
+(`schema-snapshot.js` lässt das `SET transaction_timeout` aus `pg_dump` 17+ weg).
+
+Ohne lokales `pg_dump` 18 geht das Erzeugen mit dem Image der CI, ohne
+etwas am Host zu installieren:
+
+```sh
+docker run -d --name pg18 --network host -e POSTGRES_USER=tester \
+  -e POSTGRES_PASSWORD=tester -e POSTGRES_DB=cattest -e PGPORT=5433 \
+  postgres:18-alpine@sha256:<Digest aus .github/workflows/web-ci.yml>
+mkdir -p /tmp/pg18bin && printf '#!/bin/sh\nexec docker exec -i pg18 pg_dump "$@"\n' \
+  > /tmp/pg18bin/pg_dump && chmod +x /tmp/pg18bin/pg_dump
+npm run build && PATH=/tmp/pg18bin:$PATH \
+  DATABASE_URL=postgres://tester:tester@127.0.0.1:5433/cattest npm run schema:snapshot
+docker rm -f pg18
+```
 
 ## Sicherung vor jeder Migration (automatisch)
 
@@ -75,9 +112,9 @@ Sicherung vor Migrationen ist die Kopie oben.
 
 ## Geprüft
 
-- `test/migration-backup-db.test.js`: Kopie vor offenen Migrationen, Frist bei
+- `test/db/migration-backup-db.test.js`: Kopie vor offenen Migrationen, Frist bei
   gehaltenen Sperren, nur drei Kopien bleiben.
-- `test/backup-restore-db.test.js`: Dump mit den Optionen von `backup.sh`, in eine
+- `test/ops/backup-restore-db.test.js`: Dump mit den Optionen von `backup.sh`, in eine
   geleerte Datenbank zurückgespielt; jede Tabelle hat danach dieselbe Zeilenzahl
   (ausser Sitzungen, Zählern und Protokoll, die bewusst leer zurückkommen). Die
   Web-CI führt diesen Test als eigenen Schritt „Sicherung und Wiederherstellung“ aus.

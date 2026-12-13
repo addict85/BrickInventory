@@ -5,6 +5,7 @@ import ch.brickinventoryapp.data.testing.StorageSessionStore
 import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testManagementRepository
 import ch.brickinventoryapp.dataapi.message.MessageChannel
+import ch.brickinventoryapp.dataapi.session.ExpiryReason
 import ch.brickinventoryapp.dataapi.session.LogoutPath
 import ch.brickinventoryapp.dataapi.session.RightsSignal
 import ch.brickinventoryapp.dataapi.session.SecondFactorRequired
@@ -37,12 +38,14 @@ import org.junit.Test
  * SessionService's own steps, here in core-session with fakes for what lies above it: a sign-in loads
  * filter, accounts, locations and stock once and warms the images; a second account loads anew, the
  * same one again does not; signing out runs the sign-out once, says when the server caught up later,
- * and asks for the default design. 401, expiry, rights and server start: SessionServiceTest (core-state).
+ * and asks for the default design; a refused request proof signs out with its own sentence. 401, expiry, rights and server start: SessionServiceTest (core-state).
  *
  * Counter-checks (seen red):
  *   sequenceLogin() without distinctUntilChanged → red “the same sign-in again loads nothing anew”
  *   login() without followUp.warm() → red “a sign-in loads … and warms the images”
  *   logout() without the design request → red “signing out runs the sign-out once …”
+ *   SessionSignals showing vm_session_expired for every reason → red "a refused request proof signs out with its
+ *     own sentence"
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SessionServiceStepsTest {
@@ -61,6 +64,7 @@ class SessionServiceStepsTest {
     private val messages = MessageChannel()
     private val steps = mutableListOf<String>()
     private var path: LogoutPath? = null
+    private val expired = SessionExpiredSignal()
 
     private val filters = object : FilterSource {
         override suspend fun loadFilter() { steps += "filter" }
@@ -89,7 +93,7 @@ class SessionServiceStepsTest {
         val account = testAccountRepository(fake.api)
         val service = SessionService(
             prefs = prefs,
-            signals = SessionSignals(prefs, SessionExpiredSignal(), RightsSignal(), messages, session, account, NetworkAddressRules),
+            signals = SessionSignals(prefs, expired, RightsSignal(), messages, session, account, NetworkAddressRules),
             accountSync = AccountSync(account, testManagementRepository(fake.api), prefs, session, SecondFactorRequired()),
             followUp = LoginFollowUp(filters, stock) { steps += "warm" },
             logoutProcess = LogoutProcess {
@@ -152,5 +156,15 @@ class SessionServiceStepsTest {
             messages.message.value
         )
         assertFalse("without a token no step of the account runs again", steps.count { it == "filter" } > 1)
+    }
+
+    @Test
+    fun `a refused request proof signs out with its own sentence`() = withService {
+        signIn("https://brick.example", "token")
+        advanceUntilIdle()
+        expired.notifyExpired(ExpiryReason.DEVICE_UNBOUND)
+        advanceUntilIdle()
+        assertEquals("signed out", 1, steps.count { it == "logout" })
+        assertEquals(Message.Resource(R.string.vm_session_device_unbound), messages.message.value)
     }
 }

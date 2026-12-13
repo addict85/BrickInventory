@@ -11,8 +11,8 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import ch.brickinventoryapp.model.util.DeviceLock
 import ch.brickinventoryapp.offline.OutboxPlanner
-import ch.brickinventoryapp.security.DeviceLock
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.qualifiers.ApplicationContext

@@ -1,0 +1,101 @@
+/**
+ * The account filter applies per view: whoever sees the household in the gallery may want only their
+ * own numbers in the finances. The server filters (accounts=), otherwise total and valuation would not
+ * match. The choice is kept in localStorage only.
+ */
+import { stored } from '../core/storage.js';
+
+export const SCOPE_VIEWS = ['gallery', 'parts', 'minifigs', 'finance', 'wanted'];
+
+/**
+ * @param {string} view
+ */
+export function scopeMode(view) {
+  return stored.get('bim_scope_' + view) || 'all';
+}
+
+/**
+ * @param {string} view
+ * @param {string} mode
+ */
+export function setScopeMode(view, mode) {
+  stored.set('bim_scope_' + view, mode);
+}
+
+/**
+ * Reset the account filter on every login: it lives in localStorage and would otherwise survive logging out and in
+ * — whoever had last filtered on one account then saw only its sets and thought the rest was lost.
+ */
+export function resetScopeModes() {
+  for (const view of SCOPE_VIEWS) stored.remove('bim_scope_' + view);
+  // The storage location filter rests on the same reasoning and is therefore reset here as well — not in a
+  // second call that someone forgets.
+  resetLocationModi();
+}
+
+/** Append `accounts=` to a URLSearchParams — only if needed. */
+/** @param {URLSearchParams} p @param {string} view */
+export function addScopeParam(p, view) {
+  const m = scopeMode(view);
+  // 'all' is the server's default; omitting it keeps the addresses short and the responses cacheable.
+  if (m && m !== 'all') p.set('accounts', m);
+  return p;
+}
+
+/**
+ * Finished suffix for calls without URLSearchParams (finances).
+ * @param {string} view
+ */
+export function scopeQuery(view) {
+  const m = scopeMode(view);
+  return m && m !== 'all' ? `?accounts=${m}` : '';
+}
+// The storage location filter lives here because it is the same subject as the account filter: one choice per view,
+// filtered on the server, reset at login — for the same reasons.
+
+/** Views with a storage location filter. Sets and parts — only those have one. */
+export const LOCATION_VIEWS = ['gallery', 'parts'];
+
+/**
+ * @param {string} view
+ */
+export function locationMode(view) {
+  return stored.get('bim_location_' + view) || '';
+}
+
+/**
+ * @param {string} view
+ * @param {string} value
+ */
+export function setLocationMode(view, value) {
+  if (value) stored.set('bim_location_' + view, value);
+  else stored.remove('bim_location_' + view);
+}
+
+/** Reset at login — the same reasoning as for resetScopeModes(). */
+export function resetLocationModi() {
+  for (const view of LOCATION_VIEWS) stored.remove('bim_location_' + view);
+}
+
+/**
+ * Append `storage=` — only if filtering.
+ *
+ * No special value for "without storage location": whoever searches for that is really asking "what do I still have to put away", and
+ * that is a different question than "where is X". It would get an answer of its own, not an entry in this
+ * filter.
+ */
+/** @param {URLSearchParams} p @param {string} view */
+export function addLocationParam(p, view) {
+  const m = locationMode(view);
+  if (m) p.set('storage', m);
+  return p;
+}
+
+/**
+ * Finished suffix for calls without URLSearchParams.
+ * @param {string} view
+ */
+export function locationQuery(view, divider = '&') {
+  const m = locationMode(view);
+  return m ? `${divider}storage=${encodeURIComponent(m)}` : '';
+}

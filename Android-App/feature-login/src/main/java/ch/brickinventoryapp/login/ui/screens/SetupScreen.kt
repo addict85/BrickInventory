@@ -19,6 +19,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -58,7 +59,9 @@ public fun SetupScreen(
     previousPin: (url: String, fingerprint: String?) -> String? = { _, _ -> null },
     /** Whether the code's fingerprint needs to be typed off (QrPinRules.mustTypeIn); when in doubt, yes. */
     mustTypeIn: (url: String, fingerprint: String?) -> Boolean = { _, fp -> fp != null },
-    /** The app language ("system", "en", "de"); without [onLanguage] (preview, test) no button. */
+    /** Whether adopting the code pins the server for good (QrPinRules.newTrust); when in doubt, yes. */
+    newTrust: (url: String, fingerprint: String?, leaf: String?) -> Boolean = ::namesAKey,
+    /** The app language ("system" or a code such as "de"); without [onLanguage] (preview, test) no button. */
     language: String = "system",
     onLanguage: ((String) -> Unit)? = null,
     /** What „Weiter“ found at the address ([onSave] asks); [onSaveAnyway] skips the question. */
@@ -66,6 +69,8 @@ public fun SetupScreen(
     onSaveAnyway: (url: String) -> Unit = {},
     /** The address is edited again: the previous finding no longer applies. */
     onEdit: () -> Unit = {},
+    /** „Open a shared collection“: a guest needs no server of their own; null while the device holds no share. */
+    onOpenShares: (() -> Unit)? = null,
 ) {
     var url          by rememberSaveable { mutableStateOf(currentUrl) }
     // The error only after leaving the field or the first „Weiter“: „https:“ is no error while typing.
@@ -110,6 +115,7 @@ public fun SetupScreen(
             addresses = addresses,
             previousPin = previousPin,
             mustTypeIn = mustTypeIn,
+            newTrust = newTrust,
             onCancel = { qrSuggestion = null },
             onAdopt = { typed ->
                 qrSuggestion = null
@@ -154,7 +160,18 @@ public fun SetupScreen(
             focus.requestFocus()
             }, onAnyway = { onSaveAnyway(addresses.normalize(url)) })
         }
+        SharesEntry(onOpenShares)
         SetupFooter()
+    }
+}
+
+/** „Open a shared collection“ below the address, only while the device holds a received share. */
+@Composable
+private fun SharesEntry(open: (() -> Unit)?) {
+    if (open == null) return
+    Spacer(Modifier.height(Spacing.large))
+    OutlinedButton(onClick = open, modifier = Modifier.fillMaxWidth().testTag("setup-shares")) {
+        Text(stringResource(R.string.share_open_entry))
     }
 }
 
@@ -397,3 +414,7 @@ private fun MainButton(main: Boolean, onClick: () -> Unit, modifier: Modifier, c
         FilledTonalButton(onClick = onClick, modifier = modifier, content = content)
     }
 }
+
+/** Without the pin rules (preview, test): any key in a code for https counts as new trust. */
+private fun namesAKey(url: String, fingerprint: String?, leaf: String?): Boolean =
+    url.startsWith("https://", ignoreCase = true) && (fingerprint != null || leaf != null)

@@ -51,7 +51,7 @@ export type Context<A extends { db: object }, Z> = A &
     transact<T>(fn: (t: Context<A, Z>) => Promise<T>, o?: TxOptions): Promise<T>;
   };
 
-/** An area's context stays inside: createX only hands out services. Only the
+/** An area's context stays inside: its create function only hands out services. Only the
  * test helpers look inside (test/helpers/sources.js), via this callback on the factory. */
 export type Inspect<K> = (k: K) => void;
 

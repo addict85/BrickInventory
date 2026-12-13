@@ -1,11 +1,11 @@
 /** One rule for three kinds, so the webapp and the app don't drift apart. */
-import { moneyInput } from '../infra/money';
+import { moneyInput } from '../contract/money';
 import type { Viewer } from '../household';
 import { Degradations } from '../infra/result';
 import { inventoryKey } from '../../db/txLock';
 import { failDomain, type ErrorCode } from '../infra/errorTexts';
-import { quantityOfSets, quantityThePosition, priceColumn, type AcquisitionKind } from '../inventory/readPort';
-import { inventoryQuantity, conditionOf } from '../infra/validate';
+import { quantityOfSets, positionQuantity, priceColumn, type AcquisitionKind } from '../inventory/readPort';
+import { inventoryQuantity, conditionOf } from '../contract/input';
 import type { CollectionContext } from './context';
 
 export type { AcquisitionKind } from '../inventory/readPort';
@@ -69,9 +69,7 @@ function holdingQuantity(
   ownerId: number,
   keys: Keys,
 ): Promise<number | null> {
-  return kind === 'set'
-    ? quantityOfSets(ownerId, String(keys[0]), t.db)
-    : quantityThePosition(kind, ownerId, keys, t.db);
+  return kind === 'set' ? quantityOfSets(ownerId, String(keys[0]), t.db) : positionQuantity(kind, ownerId, keys, t.db);
 }
 const isEmpty = (q: number | null) => q === null || q <= 0;
 
