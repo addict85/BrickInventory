@@ -1571,7 +1571,7 @@
     <string name="share_view_sets">Sets</string>
     <string name="share_view_parts">Teile</string>
     <string name="share_view_minifigs">Minifiguren</string>
-    <string name="share_view_wanted">Wunschliste</string>
+    <string name="share_view_wanted">Merkliste</string>
     <string name="share_view_finances">Finanzen</string>
     <string name="share_search">Nummer oder Name suchen</string>
     <string name="share_more">Mehr anzeigen</string>
@@ -1596,7 +1596,7 @@
     <string name="share_too_many">Zu viele Versuche. Bitte warte eine Weile und versuch es dann noch einmal.</string>
     <string name="share_failed">Das hat nicht geklappt.</string>
     <string name="share_market_value">Marktwert</string>
-    <string name="share_cost_basis">Einstand</string>
+    <string name="share_cost_basis">Kaufpreis</string>
     <string name="share_profit">Gewinn</string>
     <string name="share_purchase">Kaufpreis</string>
     <string name="share_quantity">%1$d×</string>

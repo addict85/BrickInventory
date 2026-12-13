@@ -33,7 +33,7 @@ internal class FakeShares : ShareRepository, SharedContent {
     val calls = mutableListOf<String>()
     var info: ShareResult<ReceivedShare> = ShareResult.Ok(share)
     var sets: ShareResult<SharePage<SharedSet>> =
-        ShareResult.Ok(SharePage(listOf(SharedSet("75001-1", "Geteiltes Set", 2020, "Probe", 50, 1, "neu", null)), 1))
+        ShareResult.Ok(SharePage(listOf(SharedSet("75001-1", "Geteiltes Set", 2020, "Probe", 50, 1, "N", null)), 1))
     var finances: ShareResult<SharedFinances> = ShareResult.Ok(finances(costBasis = null))
     var requestCode: ShareResult<Unit> = ShareResult.Ok(Unit)
     var confirm: ShareResult<ReceivedShare> = ShareResult.Ok(share)

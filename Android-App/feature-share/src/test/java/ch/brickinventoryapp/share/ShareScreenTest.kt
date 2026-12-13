@@ -12,7 +12,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ch.brickinventoryapp.dataapi.share.SharePage
 import ch.brickinventoryapp.dataapi.share.ShareResult
+import ch.brickinventoryapp.dataapi.share.SharedSet
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.share.ui.screens.ShareScreen
@@ -39,6 +41,7 @@ import org.robolectric.annotation.Config
  *   C  ShareLoader.fetch() treating Ended like any failure (content line) → red „an ended share shows the notice …“
  *   D  FinancesContent() showing costBasis as 0 when null → red „purchase cost only where the share sends it“
  *   E  ShareScreen's Content() without the Offline branch (generic error, no retry) → red „a network failure …“
+ *   F  ShareRows back to the raw `it.condition` in the details → red „the condition reads as a word …“ (“N” shown)
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -71,6 +74,24 @@ class ShareScreenTest {
         compose.onNodeWithTag("share-tab-finances").assertExists()
         for (hidden in listOf("parts", "minifigs", "wanted")) compose.onNodeWithTag("share-tab-$hidden").assertDoesNotExist()
         compose.onNodeWithText("Geteiltes Set").assertExists()
+    }
+
+    @Test
+    fun `the condition reads as a word in the guest's language, an unknown one not at all`() {
+        server.sets = ShareResult.Ok(
+            SharePage(
+                listOf(
+                    SharedSet("75001-1", "Neues Set", 2020, "Probe", 50, 1, "N", null),
+                    SharedSet("75002-1", "Altes Set", 2021, "Probe", 50, 1, "U", null),
+                    SharedSet("75003-1", "Fremdes Set", 2022, "Probe", 50, 1, "X", null),
+                ),
+                3,
+            )
+        )
+        show()
+        compose.onNodeWithText("75001-1 · 2020 · Probe · ${text(R.string.condition_new)}").assertExists()
+        compose.onNodeWithText("75002-1 · 2021 · Probe · ${text(R.string.condition_used)}").assertExists()
+        compose.onNodeWithText("75003-1 · 2022 · Probe").assertExists()
     }
 
     @Test

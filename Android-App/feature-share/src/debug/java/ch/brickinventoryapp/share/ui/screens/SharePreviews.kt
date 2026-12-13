@@ -7,6 +7,7 @@ import ch.brickinventoryapp.dataapi.share.ReceivedShare
 import ch.brickinventoryapp.dataapi.share.SharedFinances
 import ch.brickinventoryapp.dataapi.share.SharedValuedSet
 import ch.brickinventoryapp.dataapi.share.SharedView
+import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.share.ui.viewmodel.RedeemUiState
@@ -30,7 +31,7 @@ private val share = ReceivedShare(
 )
 
 private val rows = (1..4).map { i ->
-    ShareRow("7519$i-1", "Beispielset $i", "7519$i-1", listOf("202$i", "Star Wars", "neu"), quantity = i)
+    ShareRow("7519$i-1", "Beispielset $i", "7519$i-1", listOf("202$i", "Star Wars"), quantity = i, condition = Condition.NEW)
 }
 
 private object NoActions : ShareActions {
@@ -71,7 +72,7 @@ private fun ShareFinancesPreview() = PreviewFrame {
                 setNumber = "75192-1",
                 name = "Millennium Falcon",
                 quantity = 1,
-                condition = "neu",
+                condition = "N",
                 marketPrice = chf(899.0),
                 valueTotal = chf(899.0),
                 purchasePrice = chf(749.0),
