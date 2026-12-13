@@ -28,10 +28,14 @@ abstract class DocPathsCheck : DefaultTask() {
             .filter { it.isFile }
             .map { it.relativeTo(base).invariantSeparatorsPath }
             .toList()
-        val wrong = documents.files.sortedBy { it.name }.flatMap { doc ->
+        val named = documents.files.sortedBy { it.name }.flatMap { doc ->
             DocPaths.unresolved(doc.readText(), files).map { "${doc.name}: `$it`" }
         }
-        if (wrong.isNotEmpty()) throw GradleException("named in the docs, found nowhere:\n  " + wrong.joinToString("\n  "))
+        val modulesDoc = documents.files.firstOrNull { it.name == "MODULES.md" }
+        val undescribed = modulesDoc?.let { DocPaths.undescribedModules(File(base, "settings.gradle.kts").readText(), it.readText()) }
+            .orEmpty().map { "MODULES.md: no table row for module `$it`" }
+        val wrong = named + undescribed
+        if (wrong.isNotEmpty()) throw GradleException("docs out of step with the code:\n  " + wrong.joinToString("\n  "))
     }
 }
 
@@ -41,7 +45,7 @@ class RootConvention : Plugin<Project> {
         val root = target.rootDir
         val check = target.tasks.register("docPathsCheck", DocPathsCheck::class.java) { t ->
             t.group = "verification"
-            t.description = "Resolves every file and test named in INVARIANTEN.md and docs/MODULES.md."
+            t.description = "Resolves every file and test named in INVARIANTEN.md and docs/MODULES.md; every module has a table row."
             t.documents.from(target.file("INVARIANTEN.md"), target.file("docs/MODULES.md"))
             t.root.set(root.path)
             // New or moved files change the answer without touching the documents.

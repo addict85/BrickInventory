@@ -51,7 +51,7 @@ Datei: `contract/Supplements.kt` · Test: `PurchasesViewModelTest`
 **HTTP 401.** `safeCall()` meldet ihn als `Outcome.Failure.Rejected`; ein `refresh…()` gibt ihn
 weiter und schreibt nichts in die Ablage, geleert wird sie beim Abmelden; der Interceptor meldet nur, wenn ein Token mitging
 und es der eigene Server war.
-Dateien: `data/repository/Fetch.kt`, `app/di/AppModule.kt`, `dataapi/session/SessionExpiredSignal.kt`,
+Dateien: `data/repository/Fetch.kt`, `network/di/ServerGuard.kt`, `dataapi/session/SessionExpiredSignal.kt`,
 `session/SessionService.kt` · Test: `SessionAndLifecycleTest`
 
 **Token nur an die eigene Herkunft** (Schema, Host, Port, Basispfad). Was eine Antwort
@@ -84,9 +84,9 @@ Dateien: `auth/KeyBinding.kt`, `data/account/StepBindingImpl.kt`,
 
 **Ein OkHttp-Stack.** Ausserhalb von core-data kein eigener `OkHttpClient.Builder()`: Er
 liefe am Wächter vorbei (Token, Klartext-Verbot, 401). Abweichende Zeiten über `newBuilder()`
-des injizierten Clients. core-data baut zwei Grundlagen: Server (mit Wächter) und Entwertung (ohne
-Wächter, mit dem Token des Auftrags).
-Dateien: `finances/ui/pdf/InstructionLoader.kt`, `data/client/ServerClient.kt` · Test: `InstructionDownloadTest`
+des injizierten Clients. core-data baut drei Grundlagen: Server (mit Wächter), Entwertung (ohne
+Wächter, mit dem Token des Auftrags) und Gast-Freigabe (ohne Wächter und ohne Token, eigener Pin je Host).
+Dateien: `finances/ui/pdf/InstructionLoader.kt`, `data/client/ServerClient.kt`, `data/share/ShareClients.kt` · Test: `InstructionDownloadTest`
 
 **Outcome hat zwei Varianten.** Kein `else` in einem `when` über `Outcome`: Eine neue
 Variante soll den Bau dort brechen, wo sie behandelt werden muss.
@@ -227,7 +227,7 @@ ohne die gerade angeforderte Datei. Datei: `finances/ui/pdf/InstructionLoader.kt
 **Abmelden leert alle Caches**, den Bild-Speicher vor dem Bild-Plattencache.
 Datei: `data/session/SessionCleanup.kt` · Prüfung: Review
 
-**Ein ImageLoader**, im DI-Modul, nie in `onCreate()`. Dateien: `app/di/AppModule.kt`,
+**Ein ImageLoader**, im DI-Modul, nie in `onCreate()`. Dateien: `data/di/NetworkModule.kt`,
 `MainActivity.kt` · Test: `SessionAndLifecycleTest`
 
 **Polling am Lifecycle.** Jede getaktete Schleife eines Bildschirms in
@@ -313,7 +313,7 @@ Für alle: `allowBackup="false"`, ohne Cloud-Sicherung und Geräteumzug
   prüfte nur, wer den Schlüssel des Play-Kontos hat, nicht der selbst betriebene Server;
   Geräte ohne Google-Dienste fielen heraus. Heikle Schritte sichert die Key Attestation am
   Server, Geheimnisse liegen im Keystore oder gar nicht auf dem Gerät
-  (`docs/SICHERHEIT.md`, „Android: Resilienz“).
+  (`../docs/SICHERHEIT.md`, „Android: Resilienz“).
 - **Widget mit Sammlungswert:** vom Nutzer angelegt, nur eine Summe, beim Abmelden geleert.
 - **Schritt-Schutz ohne Displaysperre:** Warnung, erst „Ungeschützt fortfahren“ öffnet;
   eine Bestätigung gilt 60 s und verfällt im Hintergrund.

@@ -8,7 +8,8 @@ import org.junit.Test
  *
  * Counter-checks (each alone, this test red on the named row):
  *   matchesPath with `file.endsWith(token)` instead of "/$token" → "a path that only ends like the file";
- *   test classes from main too → "a test name of a main class"; `...` not expanded → "a path with an ellipsis".
+ *   test classes from main too → "a test name of a main class"; `...` not expanded → "a path with an ellipsis";
+ *   undescribedModules returning emptyList() → "every included module has a table row" red on `feature-share`.
  */
 class DocPathsTest {
 
@@ -39,5 +40,23 @@ class DocPathsTest {
             if (found == row.second) null else "$name: expected ${row.second}, found $found"
         }
         assertEquals(emptyList<String>(), wrong)
+    }
+
+    @Test
+    fun `every included module has a table row`() {
+        val settings = """
+            includeBuild("build-logic")
+            include(":core-model")
+            include(":feature-share")
+            include(":baselineprofile")
+        """.trimIndent()
+        val modules = """
+            | Modul | Paketstamm | Inhalt |
+            | --- | --- | --- |
+            | `core-model` | `ch.brickinventoryapp.model` | Fachtypen |
+            | `baselineprofile` | `ch.brickinventoryapp.baselineprofile` | Profil |
+            Nur im Text: `feature-share`.
+        """.trimIndent()
+        assertEquals(listOf("feature-share"), DocPaths.undescribedModules(settings, modules))
     }
 }
