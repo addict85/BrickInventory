@@ -1692,6 +1692,7 @@ window.I18N_DE = {
     '{name} ({num}) ist schon in deiner Sammlung (×{n}). Ein weiteres Exemplar erfasst du im Set über «Anzahl» oder «Kaufpreise».',
   'gallery.add.to_set': 'Set öffnen',
   'gallery.add.scan': 'Barcode scannen',
+  'gallery.add.scan_missing': 'Barcode scannen geht in Chrome auf Android oder in der Android-App.',
   'gallery.add.scan_video': 'Kamerabild für den Barcode',
   'gallery.add.scan_stop': 'Scannen beenden',
   'gallery.add.scan_unknown': 'Zum Barcode {code} ist kein Set bekannt. Bitte die Setnummer eintippen.',

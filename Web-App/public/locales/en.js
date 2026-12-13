@@ -1671,6 +1671,7 @@ window.I18N_EN = {
     '{name} ({num}) is already in your collection (×{n}). Record another copy in the set under “Quantity” or “Purchases”.',
   'gallery.add.to_set': 'Open set',
   'gallery.add.scan': 'Scan barcode',
+  'gallery.add.scan_missing': 'Scanning a barcode works in Chrome on Android or in the Android app.',
   'gallery.add.scan_video': 'Camera image for the barcode',
   'gallery.add.scan_stop': 'Stop scanning',
   'gallery.add.scan_unknown': 'No set is known for barcode {code}. Please type the set number.',

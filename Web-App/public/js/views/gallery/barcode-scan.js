@@ -1,7 +1,7 @@
 // Scan the barcode on a set box into the add-set dialog. Only the browser's own BarcodeDetector reads the code:
 // a bundled decoder library would be a large foreign dependency for a convenience the phone app already offers.
-// Without the detector (or without a product-code format) the button stays hidden and typing works as before;
-// the scanner itself (barcode-reader.js) loads on the first press.
+// Without the detector (or without a product-code format) the button stays hidden and a hint says where scanning
+// works, since the README promises it; typing works as before. The scanner (barcode-reader.js) loads on the first press.
 import { G } from '../../generic/dom.js';
 import { loadPart } from '../../core/on-demand.js';
 import { jumpTo } from '../../core/targets.js';
@@ -18,11 +18,12 @@ async function boxFormats() {
   return BOX_FORMATS.filter(f => supported.includes(f));
 }
 
-/** Shows the scan button only where the browser can read box codes. */
+/** Shows the scan button only where the browser can read box codes, elsewhere the hint. */
 export async function initBarcodeScan() {
   const button = G('btn-add-scan');
   if (!button) return;
   const formats = await boxFormats();
+  G('add-scan-missing').hidden = formats.length > 0;
   if (!formats.length) return;
   button.hidden = false;
   button.onclick = () => loadPart('barcode').then(() => jumpTo('barcodeScan', formats), reportTo('barcode-scan'));
