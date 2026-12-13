@@ -332,6 +332,35 @@ public data class PdfInputSetsEntry(
 )
 
 @Serializable
+public data class PriceChartData(
+    @SerialName("values") val values: List<PriceChartSeries>,
+    @SerialName("x") val x: List<String>,
+)
+
+@Serializable
+public data class PriceChartPoint(
+    @SerialName("x") val x: String,
+    @SerialName("y") val y: Double,
+)
+
+@Serializable
+public data class PriceChartSeries(
+    @SerialName("name") val name: String,
+    @SerialName("values") val values: List<PriceChartPoint>,
+    @SerialName("firstRealIndex") val firstRealIndex: Int,
+)
+
+@Serializable
+public data class PriceHistoryPoint(
+    @SerialName("is_purchase_price") val isPurchasePrice: Boolean = false,
+    @SerialName("recorded_at") val recordedAt: String,
+    @SerialName("qty_avg_price") val qtyAvgPrice: Double?,
+    @SerialName("avg_price") val avgPrice: Double?,
+    @SerialName("min_price") val minPrice: Double? = null,
+    @SerialName("max_price") val maxPrice: Double? = null,
+)
+
+@Serializable
 public data class SecondFactorRequest(
     @SerialName("password") val password: String? = null,
     @SerialName("code") val code: String? = null,

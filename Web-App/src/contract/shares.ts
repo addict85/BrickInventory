@@ -2,6 +2,7 @@
  * The guest's are open at the entrance (PUBLIC_ROUTES) and check the guest session themselves. */
 import { z } from 'zod';
 import { time, whole, query, Q, PAGE, PAGES_DETAIL, WITHOUT_BODY, type Route } from './base';
+import { PriceChartData, PriceHistoryPoint } from './finances';
 
 export const ShareView = z.enum(['sets', 'parts', 'minifigs', 'wanted', 'finances']);
 export const ShareStatus = z.enum(['active', 'expired', 'revoked']);
@@ -79,8 +80,52 @@ export const GuestSet = z.looseObject({
   minifigs: whole.nullable(),
   quantity: whole,
   condition: z.string().nullable(),
+  conditions: z.array(z.string()),
+  /** Only a market price: where none is known the tile's amount would be the purchase price. */
+  market_price: z.number().nullable(),
+  /** Null unless the owner shows purchase prices. */
+  purchase_price: z.number().nullable(),
+  pnl_percent: z.number().nullable(),
   image: GuestImage,
 });
+/** One set opened by the guest: the tile's fields, no storage, note or account. */
+export const GuestSetResponse = z.looseObject({ success: z.literal(true), set: GuestSet });
+
+const GuestMarket = z.looseObject({
+  market_price: z.number().nullable(),
+  /** Null unless the owner shows purchase prices. */
+  purchase_price: z.number().nullable(),
+  pnl_percent: z.number().nullable(),
+});
+/** The set's price history in the owner's currency; the purchase point only with purchase prices. */
+export const GuestPriceHistoryResponse = z.looseObject({
+  success: z.literal(true),
+  currency: z.string(),
+  history_new: z.array(PriceHistoryPoint),
+  history_used: z.array(PriceHistoryPoint),
+  by_condition: z.looseObject({ N: GuestMarket.optional(), U: GuestMarket.optional() }),
+  chart: PriceChartData,
+});
+
+/** A part or figure opened by the guest, and the owner's sets that contain it (no storage). */
+export const GuestComponent = z.looseObject({
+  number: z.string(),
+  name: z.string().nullable(),
+  color_id: whole.nullable(),
+  color_name: z.string().nullable(),
+  color_hex: z.string().nullable(),
+  category_name: z.string().nullable(),
+  quantity: whole,
+  image: GuestImage,
+});
+export const GuestComponentResponse = z.looseObject({
+  success: z.literal(true),
+  item: GuestComponent,
+  sets: z.array(
+    z.looseObject({ set_number: z.string(), name: z.string().nullable(), quantity: whole, image: GuestImage }),
+  ),
+});
+
 export const GuestPart = z.looseObject({
   part_number: z.string(),
   part_name: z.string().nullable(),
@@ -120,7 +165,13 @@ export const GuestValuedSet = z.looseObject({
   image: GuestImage,
 });
 
-export const GuestSetsResponse = z.looseObject({ success: z.literal(true), total: whole, sets: z.array(GuestSet) });
+export const GuestSetsResponse = z.looseObject({
+  success: z.literal(true),
+  total: whole,
+  /** The owner's themes for the filter; filled on the first page. */
+  themes: z.array(z.string()),
+  sets: z.array(GuestSet),
+});
 export const GuestPartsResponse = z.looseObject({
   success: z.literal(true),
   total: whole,
@@ -153,6 +204,7 @@ export const GuestFinancesResponse = z.looseObject({
 });
 
 const GUEST_LIST = query({ search: Q.text(), ...PAGE });
+const GUEST_SET_LIST = query({ search: Q.text(), theme: Q.text(), sort: Q.text(40), ...PAGE });
 
 export const routes = {
   'GET /api/v2/shares': { small: true, response: SharesResponse },
@@ -175,9 +227,13 @@ export const routes = {
   },
   'POST /api/v2/share/logout': { input: WITHOUT_BODY, response: z.looseObject({ success: z.literal(true) }) },
   'GET /api/v2/share/info': { small: true, response: GuestShareResponse },
-  'GET /api/v2/share/sets': { response: GuestSetsResponse, query: GUEST_LIST },
+  'GET /api/v2/share/sets': { response: GuestSetsResponse, query: GUEST_SET_LIST },
+  'GET /api/v2/share/sets/:setNumber': { small: true, response: GuestSetResponse },
+  'GET /api/v2/share/sets/:setNumber/price-history': { small: true, response: GuestPriceHistoryResponse },
   'GET /api/v2/share/parts': { response: GuestPartsResponse, query: GUEST_LIST },
+  'GET /api/v2/share/parts/:partNumber/:colorId': { small: true, response: GuestComponentResponse },
   'GET /api/v2/share/minifigs': { response: GuestMinifigsResponse, query: GUEST_LIST },
+  'GET /api/v2/share/minifigs/:figNumber': { small: true, response: GuestComponentResponse },
   'GET /api/v2/share/wanted': { response: GuestWantedResponse, query: GUEST_LIST },
   'GET /api/v2/share/finances': { response: GuestFinancesResponse, query: query({ ...PAGE }) },
 } satisfies Record<string, Route>;

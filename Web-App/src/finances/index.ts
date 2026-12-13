@@ -4,5 +4,6 @@ export { createFinances } from './area';
 export type { FinancesServices } from './area';
 
 export { periodFrom } from './overview';
+export { buildChart } from './chartData';
 export { NO_TILE } from './setValue';
 export type { ManualMinifig, ManualPart } from './readModel';

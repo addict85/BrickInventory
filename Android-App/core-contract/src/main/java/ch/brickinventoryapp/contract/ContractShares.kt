@@ -17,6 +17,33 @@ public enum class GuestClient {
 }
 
 @Serializable
+public data class GuestComponent(
+    @SerialName("number") val number: String,
+    @SerialName("name") val name: String?,
+    @SerialName("color_id") val colorId: Int?,
+    @SerialName("color_name") val colorName: String?,
+    @SerialName("color_hex") val colorHex: String?,
+    @SerialName("category_name") val categoryName: String?,
+    @SerialName("quantity") val quantity: Int,
+    @SerialName("image") val image: String?,
+)
+
+@Serializable
+public data class GuestComponentResponse(
+    @SerialName("success") val success: Boolean,
+    @SerialName("item") val item: GuestComponent,
+    @SerialName("sets") val sets: List<GuestComponentResponseSetsEntry>,
+)
+
+@Serializable
+public data class GuestComponentResponseSetsEntry(
+    @SerialName("set_number") val setNumber: String,
+    @SerialName("name") val name: String?,
+    @SerialName("quantity") val quantity: Int,
+    @SerialName("image") val image: String?,
+)
+
+@Serializable
 public data class GuestFinancesResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("currency") val currency: String,
@@ -75,6 +102,36 @@ public data class GuestPartsResponse(
 )
 
 @Serializable
+public data class GuestPriceHistoryResponse(
+    @SerialName("success") val success: Boolean,
+    @SerialName("currency") val currency: String,
+    @SerialName("history_new") val historyNew: List<PriceHistoryPoint>,
+    @SerialName("history_used") val historyUsed: List<PriceHistoryPoint>,
+    @SerialName("by_condition") val byCondition: GuestPriceHistoryResponseByCondition,
+    @SerialName("chart") val chart: PriceChartData,
+)
+
+@Serializable
+public data class GuestPriceHistoryResponseByCondition(
+    @SerialName("N") val n: GuestPriceHistoryResponseByConditionN? = null,
+    @SerialName("U") val u: GuestPriceHistoryResponseByConditionU? = null,
+)
+
+@Serializable
+public data class GuestPriceHistoryResponseByConditionN(
+    @SerialName("market_price") val marketPrice: Double?,
+    @SerialName("purchase_price") val purchasePrice: Double?,
+    @SerialName("pnl_percent") val pnlPercent: Double?,
+)
+
+@Serializable
+public data class GuestPriceHistoryResponseByConditionU(
+    @SerialName("market_price") val marketPrice: Double?,
+    @SerialName("purchase_price") val purchasePrice: Double?,
+    @SerialName("pnl_percent") val pnlPercent: Double?,
+)
+
+@Serializable
 public data class GuestSet(
     @SerialName("set_number") val setNumber: String,
     @SerialName("name") val name: String?,
@@ -84,13 +141,24 @@ public data class GuestSet(
     @SerialName("minifigs") val minifigs: Int?,
     @SerialName("quantity") val quantity: Int,
     @SerialName("condition") val condition: String?,
+    @SerialName("conditions") val conditions: List<String>,
+    @SerialName("market_price") val marketPrice: Double?,
+    @SerialName("purchase_price") val purchasePrice: Double?,
+    @SerialName("pnl_percent") val pnlPercent: Double?,
     @SerialName("image") val image: String?,
+)
+
+@Serializable
+public data class GuestSetResponse(
+    @SerialName("success") val success: Boolean,
+    @SerialName("set") val set: GuestSet,
 )
 
 @Serializable
 public data class GuestSetsResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("total") val total: Int,
+    @SerialName("themes") val themes: List<String>,
     @SerialName("sets") val sets: List<GuestSet>,
 )
 
