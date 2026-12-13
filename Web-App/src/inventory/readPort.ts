@@ -75,13 +75,13 @@ export function quantityFrom(alias = 'sm', isMissing: 0 | 1 = 0): string {
 
 /**
  * The quantity of a set across a whole SCOPE, as a finished query.
- * @param accounts 'eines' for one account id, 'blickfeld' for a list.
+ * @param accounts 'one' for one account id, 'scope' for a list.
  */
-export function quantitySumSql(accounts: 'eines' | 'blickfeld'): string {
+export function quantitySumSql(accounts: 'one' | 'scope'): string {
   return `SELECT COALESCE(${SUM}, 0) AS q
             FROM set_acquisitions a
             JOIN sets s ON s.user_id = a.user_id AND s.set_number = a.set_number
-           WHERE a.user_id ${accounts === 'blickfeld' ? '= ANY($1)' : '= $1'}
+           WHERE a.user_id ${accounts === 'scope' ? '= ANY($1)' : '= $1'}
              AND a.set_number = $2`;
 }
 

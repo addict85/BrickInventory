@@ -164,23 +164,23 @@ async function postAuthResetPassword(d: Deps, req: OpenRequest<'POST /api/v2/aut
 
 // Links from mails, without login: the token is the right, the throttle stops guessing.
 async function postAuthCancelTakeover(d: Deps, req: OpenRequest<'POST /api/v2/auth/cancel-takeover'>) {
-  await d.account.redeemMailLink('abbrechen', req.input.token ?? '');
+  await d.account.cancelTakeoverByLink(req.input.token ?? '');
   return {};
 }
 
 // „Das war ich nicht“ from the mail to the old address: takes the change back, ends every access.
 async function postAuthEmailNotMe(d: Deps, req: OpenRequest<'POST /api/v2/auth/email-not-me'>) {
-  await d.account.redeemMailLink('not_me', req.input.token ?? '');
+  await d.account.revertEmailByLink(req.input.token ?? '');
   return {};
 }
 
 // "This wasn't me" from a notice mail (src/account/accountNotice.ts): locks the account.
 async function postAuthLockAccount(d: Deps, req: OpenRequest<'POST /api/v2/auth/lock-account'>) {
-  await d.account.redeemMailLink('lock', req.input.token ?? '');
+  await d.account.lockByLink(req.input.token ?? '');
   return {};
 }
 
 async function postAuthApproveLogin(d: Deps, req: OpenRequest<'POST /api/v2/auth/approve-login'>) {
-  await d.account.redeemMailLink('freigeben', req.input.token ?? '');
+  await d.account.approveLoginByLink(req.input.token ?? '');
   return {};
 }

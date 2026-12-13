@@ -80,7 +80,7 @@ export function stateNewestSetEntry(db: DbInterface, ownerId: number, setNumber:
 
 export async function setQuantity(
   dbh: Pick<DbInterface, 'get'>,
-  accounts: 'eines' | 'blickfeld',
+  accounts: 'one' | 'scope',
   ids: number | number[],
   setNumber: string,
 ): Promise<number> {

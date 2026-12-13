@@ -48,7 +48,7 @@ export async function reportDevice(
 export type Pickup =
   | { state: 'waiting' }
   | { state: 'ready'; uid: number }
-  | { state: 'fertig'; token: string; uid: number; keyNonce: string | null };
+  | { state: 'done'; token: string; uid: number; keyNonce: string | null };
 
 const rowTo = (k: AccountContext, pickup: string | null | undefined) =>
   typeof pickup === 'string' && pickup ? k.qrPairing.afterPickup(tokenDigest(pickup)) : Promise.resolve(undefined);
@@ -73,7 +73,7 @@ export async function fetchQrToken(
     ip,
   });
   const keyNonce = await k.devices.nonceForQrToken(tokenDigest(token));
-  return { state: 'fertig', token, uid: z.user_id, keyNonce };
+  return { state: 'done', token, uid: z.user_id, keyNonce };
 }
 
 /** The app's no after the preview: the pairing is rejected afterwards, a token is never created. */
