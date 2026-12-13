@@ -97,7 +97,7 @@ export function confirmationAgainRequest(k: AccountContext, email: string): Prom
   });
 }
 
-/** At most one link per account and RUECKSETZ_PAUSE_MIN: otherwise a stranger floods the mailbox. */
+/** At most one link per account and RESET_PAUSE_MIN: otherwise a stranger floods the mailbox. */
 export function resetLinkRequest(kx: AccountContext, email: string): Promise<void> {
   return withMinDuration(async () => {
     const throttled = await targetThrottled(kx, 'forgot-ziel', email, 3, HOUR_MS);

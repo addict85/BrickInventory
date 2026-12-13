@@ -16,7 +16,7 @@ export class BcryptOverload extends Error {
 }
 
 export interface Gate {
-  /** vorrang: to the front of the queue and never rejected because of its length. */
+  /** priority: to the front of the queue and never rejected because of its length. */
   run<T>(work: () => Promise<T>, priority?: boolean): Promise<T>;
   state(): { running: number; waiting: number };
 }

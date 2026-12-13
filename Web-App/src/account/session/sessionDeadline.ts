@@ -1,4 +1,4 @@
-// Log out after hours of idleness.
+// Deadlines of browser sessions: an unattended browser must not stay signed in indefinitely.
 import { type AppConfig, DEFAULT } from '../../infra/config';
 import type { Clock } from '../../infra/clock';
 

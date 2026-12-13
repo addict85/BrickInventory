@@ -145,7 +145,7 @@ export async function setPasswordBack(k: AccountContext, tokenHash: string, pass
   return r.uid;
 }
 
-/** The same computing time as registriere(): otherwise the response time would reveal a taken address. */
+/** The same computing time as register(): otherwise the response time would reveal a taken address. */
 export async function computeHowRegistration(password: string): Promise<void> {
   await hashOf(password);
 }
