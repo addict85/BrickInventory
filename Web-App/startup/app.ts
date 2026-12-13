@@ -6,7 +6,7 @@ import session from 'express-session';
 import compression from 'compression';
 import connectPgSimple from 'connect-pg-simple';
 import type { Pool } from 'pg';
-import type { AppConfig } from '../src/infra/config';
+import { cookieSafe, type AppConfig } from '../src/infra/config';
 import type { Clock } from '../src/infra/clock';
 import { log, requestContext, requestId } from '../src/infra/log';
 import { errorResponse, unknownApiPath } from '../src/http/httpResponse';
@@ -235,7 +235,9 @@ export function sessionInPostgres(pool: Pool, secret: string, k: AppConfig, cloc
     resave: false,
     saveUninitialized: false,
     name: sessionCookieName(k),
-    cookie: sessionCookieOptions(k),
+    // Outside operation still Secure whenever the request came over https (req.secure, trust proxy).
+    // Only here: clearCookie() needs the boolean of sessionCookieOptions().
+    cookie: { ...sessionCookieOptions(k), secure: cookieSafe(k) ? true : 'auto' },
   });
 }
 

@@ -16,6 +16,8 @@
  *   F  (15.11.2026) signedInResponses() without keks_fehlt → red: both
  *      („über http: keks_fehlt" or „COOKIE_SECURE=0 …"); cookieStaysFrom()
  *      without `!req.secure` → red: “with TLS …” („über https kein Hinweis")
+ *   G  (13.12.2026) in startup/app.ts the session cookie with sessionCookieOptions() alone (no
+ *      `'auto'`) → red: “without TLS …” (no Secure over https)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -157,7 +159,7 @@ test('session cookie with and without TLS', { concurrency: 1, timeout: 240_000 }
     assert.equal(a.cookie_missing, true, 'over http: keks_fehlt');
   });
 
-  await t.test('without TLS: bim.sid without prefix and without Secure', async st => {
+  await t.test('without TLS: bim.sid without prefix, Secure only over https', async st => {
     const server = await startServer(st, { COOKIE_SECURE: '0' });
     const d = await pass(server, {});
     assert.match(d.put, /^bim\.sid=/, d.put);
@@ -167,5 +169,10 @@ test('session cookie with and without TLS', { concurrency: 1, timeout: 240_000 }
     assert.match(d.remove ?? '', /^bim\.sid=;/, `logout: ${d.remove}`);
     assert.equal(d.afterwards.loggedIn, false);
     assert.equal(d.response.cookie_missing, false, 'COOKIE_SECURE=0: the cookie went out over http');
+    // A request that did come over https still gets Secure: express-session decides per request.
+    const tls = await pass(server, { 'x-forwarded-proto': 'https' });
+    assert.match(tls.put, /^bim\.sid=[^,]*; Secure(;|,|$)/, tls.put);
+    assert.equal(tls.signedIn.loggedIn, true, 'the login carries over https');
+    assert.equal(tls.afterwards.loggedIn, false, 'the sign-out deletes the Secure cookie');
   });
 });
