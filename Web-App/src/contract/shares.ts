@@ -2,7 +2,7 @@
  * The guest's are open at the entrance (PUBLIC_ROUTES) and check the guest session themselves. */
 import { z } from 'zod';
 import { time, whole, query, Q, PAGE, PAGES_DETAIL, WITHOUT_BODY, type Route } from './base';
-import { PriceChartData, PriceHistoryPoint } from './finances';
+import { OverviewChart, PriceChartData, PriceHistoryPoint } from './finances';
 
 export const ShareView = z.enum(['sets', 'parts', 'minifigs', 'wanted', 'finances']);
 export const ShareStatus = z.enum(['active', 'expired', 'revoked']);
@@ -89,7 +89,7 @@ export const GuestSet = z.looseObject({
   image: GuestImage,
 });
 /** One set opened by the guest: the tile's fields, no storage, note or account. */
-export const GuestSetResponse = z.looseObject({ success: z.literal(true), set: GuestSet });
+export const GuestSetResponse = z.looseObject({ success: z.literal(true), currency: z.string(), set: GuestSet });
 
 const GuestMarket = z.looseObject({
   market_price: z.number().nullable(),
@@ -168,6 +168,7 @@ export const GuestValuedSet = z.looseObject({
 export const GuestSetsResponse = z.looseObject({
   success: z.literal(true),
   total: whole,
+  currency: z.string(),
   /** The owner's themes for the filter; filled on the first page. */
   themes: z.array(z.string()),
   sets: z.array(GuestSet),
@@ -199,6 +200,8 @@ export const GuestFinancesResponse = z.looseObject({
   pnl_amount: z.number().nullable(),
   pnl_percent: z.number().nullable(),
   history: z.array(z.looseObject({ date: z.string(), value: z.number() })),
+  /** The app's value curve; its purchase line only with purchase prices. */
+  chart: OverviewChart,
   ...PAGES_DETAIL,
   sets: z.array(GuestValuedSet),
 });

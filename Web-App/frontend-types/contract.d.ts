@@ -924,6 +924,7 @@ export type GuestFinancesResponse = {
     value: number;
     [field: string]: unknown;
   }[];
+  chart: OverviewChart;
   total: number;
   page: number;
   page_size: number;
@@ -1003,12 +1004,14 @@ export type GuestSet = {
 };
 export type GuestSetResponse = {
   success: true;
+  currency: string;
   set: GuestSet;
   [field: string]: unknown;
 };
 export type GuestSetsResponse = {
   success: true;
   total: number;
+  currency: string;
   themes: string[];
   sets: GuestSet[];
   [field: string]: unknown;

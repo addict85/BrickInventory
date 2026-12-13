@@ -53,6 +53,7 @@ public data class GuestFinancesResponse(
     @SerialName("pnl_amount") val pnlAmount: Double?,
     @SerialName("pnl_percent") val pnlPercent: Double?,
     @SerialName("history") val history: List<GuestFinancesResponseHistoryEntry>,
+    @SerialName("chart") val chart: OverviewChart,
     @SerialName("total") val total: Int,
     @SerialName("page") val page: Int,
     @SerialName("page_size") val pageSize: Int,
@@ -151,6 +152,7 @@ public data class GuestSet(
 @Serializable
 public data class GuestSetResponse(
     @SerialName("success") val success: Boolean,
+    @SerialName("currency") val currency: String,
     @SerialName("set") val set: GuestSet,
 )
 
@@ -158,6 +160,7 @@ public data class GuestSetResponse(
 public data class GuestSetsResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("total") val total: Int,
+    @SerialName("currency") val currency: String,
     @SerialName("themes") val themes: List<String>,
     @SerialName("sets") val sets: List<GuestSet>,
 )

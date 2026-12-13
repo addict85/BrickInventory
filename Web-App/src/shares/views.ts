@@ -64,6 +64,7 @@ export async function guestSets(k: SharesContext, g: Guest, q: SetSearch) {
   });
   return {
     total: r.total,
+    currency: await ownerCurrency(k, g),
     themes: r.themes ?? [],
     sets: r.sets.map(s => guestSet(s, g.showPurchasePrices)),
   };
@@ -74,7 +75,7 @@ export async function guestSetDetail(k: SharesContext, g: Guest, setNumber: stri
   const r = await k.sets.readSets([g.owner], { search: setNumber, page: 1, page_size: 60 });
   const s = r.sets.find(x => x.set_number === setNumber);
   if (!s) notFound('set_not_found');
-  return { set: guestSet(s, g.showPurchasePrices) };
+  return { currency: await ownerCurrency(k, g), set: guestSet(s, g.showPurchasePrices) };
 }
 
 type HistoryPoint = { is_purchase_price?: boolean; recorded_at: string };
@@ -216,6 +217,7 @@ export async function guestFinances(k: SharesContext, g: Guest, q: PagesWish) {
     pnl_amount: prices ? c.pnl_amount : null,
     pnl_percent: prices ? c.pnl_percent : null,
     history: overview.chart.points.map(p => ({ date: p.date, value: p.value })),
+    chart: { ...overview.chart, reference_line: prices ? overview.chart.reference_line : null },
     ...page,
     sets: entries.map(s => ({
       set_number: s.set_number,

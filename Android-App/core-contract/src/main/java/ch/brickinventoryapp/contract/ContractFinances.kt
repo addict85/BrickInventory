@@ -78,34 +78,6 @@ public data class OverviewCards(
 )
 
 @Serializable
-public data class OverviewChange(
-    @SerialName("percent") val percent: Double,
-    @SerialName("since") val since: String,
-    @SerialName("from") val from: Double,
-    @SerialName("to") val to: Double,
-)
-
-@Serializable
-public data class OverviewChart(
-    @SerialName("period") val period: String,
-    @SerialName("resolution") val resolution: String,
-    @SerialName("enough_history") val enoughHistory: Boolean,
-    @SerialName("points") val points: List<OverviewChartPoint>,
-    @SerialName("x_ticks") val xTicks: List<OverviewXTick>,
-    @SerialName("y_ticks") val yTicks: List<OverviewYTick>,
-    @SerialName("reference_line") val referenceLine: OverviewReferenceLine?,
-    @SerialName("change") val change: OverviewChange?,
-)
-
-@Serializable
-public data class OverviewChartPoint(
-    @SerialName("date") val date: String,
-    @SerialName("value") val value: Double,
-    @SerialName("x_frac") val xFrac: Double,
-    @SerialName("y_frac") val yFrac: Double,
-)
-
-@Serializable
 public data class OverviewDayChange(
     @SerialName("amount") val amount: Double,
     @SerialName("percent") val percent: Double?,
@@ -136,12 +108,6 @@ public data class OverviewPriceRange(
 )
 
 @Serializable
-public data class OverviewReferenceLine(
-    @SerialName("value") val value: Double,
-    @SerialName("frac") val frac: Double,
-)
-
-@Serializable
 public data class OverviewSection(
     @SerialName("purchase") val purchase: Double,
     @SerialName("value") val value: Double,
@@ -152,19 +118,6 @@ public data class OverviewSections(
     @SerialName("sets") val sets: OverviewSection,
     @SerialName("parts") val parts: OverviewSection,
     @SerialName("figs") val figs: OverviewSection,
-)
-
-@Serializable
-public data class OverviewXTick(
-    @SerialName("date") val date: String,
-    @SerialName("x_frac") val xFrac: Double,
-    @SerialName("label_kind") val labelKind: String,
-)
-
-@Serializable
-public data class OverviewYTick(
-    @SerialName("value") val value: Double,
-    @SerialName("frac") val frac: Double,
 )
 
 @Serializable

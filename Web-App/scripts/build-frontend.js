@@ -325,13 +325,38 @@ function buildDelivery(jsDir = path.join(PUBLIC, 'js')) {
       `--entry-names=${path.basename(OUT_REL, '.js')}`,
       `--chunk-names=${path.basename(CHUNKS_REL)}/[name]-[hash]`,
     ]);
-    const fresh = fs.readdirSync(path.join(temp, path.basename(CHUNKS_REL)));
+    // The guest page loads its viewer on demand (views/guest/); its chunks share the directory under a
+    // prefix of their own, so the two builds never write the same name.
+    esbuild(
+      [
+        '--format=esm',
+        '--splitting',
+        '--minify',
+        `--outdir=${path.join(temp, 'share')}`,
+        `--entry-names=${path.basename(SHARE_OUT_REL, '.js')}`,
+        `--chunk-names=${path.basename(CHUNKS_REL)}/share-[name]-[hash]`,
+      ],
+      SHARE_ENTRY,
+    );
+    const moved = [
+      ...fs
+        .readdirSync(path.join(temp, path.basename(CHUNKS_REL)))
+        .map(f => path.join(temp, path.basename(CHUNKS_REL), f)),
+      ...(fs.existsSync(path.join(temp, 'share', path.basename(CHUNKS_REL)))
+        ? fs
+            .readdirSync(path.join(temp, 'share', path.basename(CHUNKS_REL)))
+            .map(f => path.join(temp, 'share', path.basename(CHUNKS_REL), f))
+        : []),
+    ];
+    const fresh = moved.map(f => path.basename(f));
     fs.mkdirSync(chunksDir, { recursive: true });
-    for (const f of fresh) fs.renameSync(path.join(temp, path.basename(CHUNKS_REL), f), path.join(chunksDir, f));
+    for (const f of moved) fs.renameSync(f, path.join(chunksDir, path.basename(f)));
     fs.renameSync(path.join(temp, path.basename(OUT_REL)), path.join(jsDir, path.basename(OUT_REL)));
+    fs.renameSync(
+      path.join(temp, 'share', path.basename(SHARE_OUT_REL)),
+      path.join(jsDir, path.basename(SHARE_OUT_REL)),
+    );
     for (const f of fs.readdirSync(chunksDir)) if (!fresh.includes(f)) fs.rmSync(path.join(chunksDir, f));
-    esbuild(['--format=esm', '--minify', `--outfile=${path.join(temp, path.basename(SHARE_OUT_REL))}`], SHARE_ENTRY);
-    fs.renameSync(path.join(temp, path.basename(SHARE_OUT_REL)), path.join(jsDir, path.basename(SHARE_OUT_REL)));
   } finally {
     fs.rmSync(temp, { recursive: true, force: true });
   }
@@ -341,11 +366,12 @@ function buildDelivery(jsDir = path.join(PUBLIC, 'js')) {
  * What the page loads at startup: the entry and every chunk it imports statically, transitively.
  * The rest (import()) waits until a part is asked for.
  * @param {string} [jsDir]
+ * @param {string} [entry] the entry whose start is meant: the app's or the guest page's
  * @returns {{ startup: string[], onDemand: string[] }} paths relative to jsDir
  */
-function startupFiles(jsDir = path.join(PUBLIC, 'js')) {
+function startupFiles(jsDir = path.join(PUBLIC, 'js'), entry = path.basename(OUT_REL)) {
   const startup = new Set();
-  const pending = [path.basename(OUT_REL)];
+  const pending = [entry];
   while (pending.length) {
     const rel = /** @type {string} */ (pending.pop());
     if (startup.has(rel)) continue;

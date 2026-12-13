@@ -19160,6 +19160,9 @@
               "additionalProperties": {}
             }
           },
+          "chart": {
+            "$ref": "#/components/schemas/OverviewChart"
+          },
           "total": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -19191,6 +19194,7 @@
           "pnl_amount",
           "pnl_percent",
           "history",
+          "chart",
           "total",
           "page",
           "page_size",
@@ -19573,12 +19577,16 @@
             "type": "boolean",
             "const": true
           },
+          "currency": {
+            "type": "string"
+          },
           "set": {
             "$ref": "#/components/schemas/GuestSet"
           }
         },
         "required": [
           "success",
+          "currency",
           "set"
         ],
         "additionalProperties": {}
@@ -19594,6 +19602,9 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
+          },
+          "currency": {
+            "type": "string"
           },
           "themes": {
             "type": "array",
@@ -19611,6 +19622,7 @@
         "required": [
           "success",
           "total",
+          "currency",
           "themes",
           "sets"
         ],

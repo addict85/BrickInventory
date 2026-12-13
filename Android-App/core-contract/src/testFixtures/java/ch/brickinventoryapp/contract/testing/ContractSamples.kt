@@ -1276,6 +1276,7 @@ fun testGuestFinancesResponse(
     pnlAmount: Double? = null,
     pnlPercent: Double? = null,
     history: List<GuestFinancesResponseHistoryEntry> = emptyList(),
+    chart: OverviewChart = testOverviewChart(),
     total: Int = 0,
     page: Int = 0,
     pageSize: Int = 0,
@@ -1289,6 +1290,7 @@ fun testGuestFinancesResponse(
     pnlAmount = pnlAmount,
     pnlPercent = pnlPercent,
     history = history,
+    chart = chart,
     total = total,
     page = page,
     pageSize = pageSize,
@@ -1427,20 +1429,24 @@ fun testGuestSet(
 
 fun testGuestSetResponse(
     success: Boolean = false,
+    currency: String = "",
     set: GuestSet = testGuestSet(),
 ): GuestSetResponse = GuestSetResponse(
     success = success,
+    currency = currency,
     set = set,
 )
 
 fun testGuestSetsResponse(
     success: Boolean = false,
     total: Int = 0,
+    currency: String = "",
     themes: List<String> = emptyList(),
     sets: List<GuestSet> = emptyList(),
 ): GuestSetsResponse = GuestSetsResponse(
     success = success,
     total = total,
+    currency = currency,
     themes = themes,
     sets = sets,
 )

@@ -1985,6 +1985,8 @@ window.I18N_DE = {
   'share.qty': 'Anzahl',
   'share.value': 'Wert',
   'share.purchase_price': 'Kaufpreis',
+  'share.title': 'Sammlung von {name}',
+  'share.count': '{n} von {total}',
 
   // Owner: read-only shares (menu → Freigaben)
   'more.shares': 'Freigaben',

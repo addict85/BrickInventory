@@ -108,6 +108,17 @@ function gridBadges(s, condBadge, unknown) {
 
 /** @param {Tile} s */
 export function gridCard(s) {
+  return tile(s, 'openModal', true);
+}
+
+/** The same tile for a guest of a share: without the delete corner, opened by `click`.
+ * @param {Tile} s @param {string} [click] */
+export function readOnlyCard(s, click = 'openModal') {
+  return tile(s, click, false);
+}
+
+/** @param {Tile} s @param {string} click @param {boolean} removable */
+function tile(s, click, removable) {
   const img = gridImage(s);
   // Without a loaded market price, the quantity-weighted purchase price, not the highest one.
   const price = priceLine(s);
@@ -123,14 +134,17 @@ export function gridCard(s) {
   const unknown = !s.year && !s.theme && (!s.name || s.name === 'Set ' + s.set_number);
   const k = tileName(3);
   const open = tileOpen({
-    click: 'openModal',
+    click,
     args: [s.set_number],
     k,
     label: s.name || tRaw('common.unknown'),
     prefix: s.set_number,
-    shortcut: 'Delete',
+    ...(removable ? { shortcut: 'Delete' } : {}),
   });
-  return html`<div class="sc"${themeFanTone(s)} data-click="openModal" data-arg="${s.set_number}">
+  const remove = removable
+    ? html`<div class="ca"><button type="button" class="delbtn" tabindex="-1" data-click="delSetStop"${genuine()} data-arg="${s.set_number}" data-key-hint="${tRaw('tile.delete_key')}" title="${t('detail.delete')}" aria-label="${tRaw('tile.delete_named', { name: s.set_number })}">${TRASH_ICON_SVG}</button></div>`
+    : '';
+  return html`<div class="sc"${themeFanTone(s)} data-click="${click}" data-arg="${s.set_number}">
     <div class="sci">${img}</div>
     <div class="scb">
       <div class="snum" aria-hidden="true">${s.set_number}</div>
@@ -142,6 +156,6 @@ export function gridCard(s) {
       <div class="price-badge"${k.teil(1)} data-price-for="${s.set_number}"${price ? '' : ' hidden'}>${price}</div>
       ${buyFmt ? html`<div class="tile-date"${k.teil(2)} title="${t('gallery.card.bought')}">${ico('calendar')} ${buyText}</div>` : html`<div class="tile-date" ${k.teil(2)}></div>`}
     </div>
-    <div class="ca"><button type="button" class="delbtn" tabindex="-1" data-click="delSetStop"${genuine()} data-arg="${s.set_number}" data-key-hint="${tRaw('tile.delete_key')}" title="${t('detail.delete')}" aria-label="${tRaw('tile.delete_named', { name: s.set_number })}">${TRASH_ICON_SVG}</button></div>
+    ${remove}
   </div>`;
 }

@@ -1960,6 +1960,8 @@ window.I18N_EN = {
   'share.qty': 'Quantity',
   'share.value': 'Value',
   'share.purchase_price': 'Purchase price',
+  'share.title': "{name}'s collection",
+  'share.count': '{n} of {total}',
 
   // Owner: read-only shares (menu → Shares)
   'more.shares': 'Shares',
