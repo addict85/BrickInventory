@@ -1,5 +1,5 @@
-/** Here, not in a route, because the session route and the v1 factory both
- * reach it — a route should not import another route. */
+/** Manual minifigs of an account, the twin of src/parts/manualParts.ts: adding, changing and the CSV
+ * import share one price rule and one storage rule. */
 import type { Viewer } from '../household';
 import { publicError } from '../infra/error';
 import { Degradations, attempts } from '../infra/result';

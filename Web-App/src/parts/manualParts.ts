@@ -1,5 +1,5 @@
-/** Here and not in a route, because the session route and the v1 factory both
- * reach for it — a route shouldn't import another route. */
+/** Manual parts of an account. Adding, changing and the CSV import share one price rule and one
+ * storage rule, so the web app, the app and an import book the same way. */
 import type { Viewer } from '../household';
 import { publicError } from '../infra/error';
 import { Degradations, attempts } from '../infra/result';

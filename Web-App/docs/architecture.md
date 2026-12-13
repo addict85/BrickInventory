@@ -200,6 +200,15 @@ Transaktionen, Zeilentypen, SQL-Helfer ohne Tabelle). dependency-cruiser hält d
 `read-model-implemented-by-owner`, `read-port-is-sql-only`, `db-is-infrastructure`,
 `foreign-repository`; die Stufenregeln verbieten den Griff nach oben.
 
+**Warum `src/inventory` die Bestandstabellen besitzt.** Wer die Tabelle `sets` sucht, sucht sie in
+`src/sets`; sie gehört aber wie `parts`, `minifigs`, die Käufe (`*_acquisitions`), die Lagerorte und der
+Papierkorb `src/inventory`. Diese Tabellen sind ein Modell: Die Menge leitet sich aus den Käufen ab, Teile
+und Figuren eines Sets hängen mit Fremdschlüssel und Kaskade an seiner Zeile, Lagerort, Papierkorb,
+Versionsprüfung und Haushaltsblick gelten für alle drei gleich. `inventory` steht deshalb unter `sets`,
+`parts` und `minifigs` (`LEVELS`), die alle drei darauf bauen, und über `finances`, das den Bestand über
+sein Lesemodell bekommt. `src/sets` besitzt nur, was allein das Set betrifft: eigene Anleitungen,
+Nummern-Aliase und gemerkte Barcodes.
+
 Die Besitzerkarte steht als Daten in `scripts/table-owners.js` (Bereich → Tabellen), nicht hier:
 `scripts/check-table-owners.js` in `npm run deps` liest daraus und aus dem SQL-Text unter `src/` und
 `db/`, was dependency-cruiser nicht sieht. Es meldet
