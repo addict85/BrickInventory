@@ -1441,6 +1441,8 @@ window.I18N_DE = {
   'login.password_empty': 'Bitte Passwort eingeben.',
   'login.refused': 'Benutzername, Passwort oder Code falsch.',
   'login.have_code': 'Ich habe einen Code',
+  'login.code_maybe':
+    'Falls du einen zweiten Faktor eingerichtet hast, gib jetzt den Code ein oder nutze deinen Passkey. Sonst prüfe Benutzername und Passwort.',
   'login.code': 'Code aus der Authenticator-App',
   'login.code_hint': 'Oder einer deiner Wiederherstellungscodes',
   'footer.source': 'Quellcode (AGPL-3.0)',

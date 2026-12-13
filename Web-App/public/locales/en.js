@@ -1424,6 +1424,8 @@ window.I18N_EN = {
   'login.password_empty': 'Please enter your password.',
   'login.refused': 'Wrong username, password or code.',
   'login.have_code': 'I have a code',
+  'login.code_maybe':
+    'If you have set up a second factor, enter the code now or use your passkey. Otherwise check your username and password.',
   'login.code': 'Code from your authenticator app',
   'login.code_hint': 'Or one of your recovery codes',
   'footer.source': 'Source code (AGPL-3.0)',
