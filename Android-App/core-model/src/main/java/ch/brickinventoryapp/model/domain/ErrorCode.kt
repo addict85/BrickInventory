@@ -41,7 +41,11 @@ public enum class ErrorCode(public val identifier: String) {
     SHARE_SESSION_INVALID("share_session_invalid"),
     SHARE_VIEW_NOT_ALLOWED("share_view_not_allowed"),
     SHARE_CODE_INVALID("share_code_invalid"),
-    SHARE_LINK_INVALID("share_link_invalid");
+    SHARE_LINK_INVALID("share_link_invalid"),
+    SHARE_MAIL_NOT_READY("share_mail_not_ready"),
+    SHARE_EMAIL_INVALID("share_email_invalid"),
+    SHARE_NAME_REQUIRED("share_name_required"),
+    SHARE_VIEWS_REQUIRED("share_views_required");
 
     public companion object {
         private val afterId = entries.associateBy { it.identifier }

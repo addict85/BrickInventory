@@ -13,6 +13,7 @@ import ch.brickinventoryapp.data.api.FinancesApi
 import ch.brickinventoryapp.data.api.HouseholdApi
 import ch.brickinventoryapp.data.api.ManagementApi
 import ch.brickinventoryapp.data.api.MinifigsApi
+import ch.brickinventoryapp.data.api.OwnSharesApi
 import ch.brickinventoryapp.data.api.PartsApi
 import ch.brickinventoryapp.data.api.SetsApi
 import ch.brickinventoryapp.data.api.VouchersApi
@@ -31,6 +32,7 @@ import ch.brickinventoryapp.data.finances.VouchersRepositoryImpl
 import ch.brickinventoryapp.data.local.StoreStockReconciliation
 import ch.brickinventoryapp.data.parts.MinifigsRepositoryImpl
 import ch.brickinventoryapp.data.parts.PartsRepositoryImpl
+import ch.brickinventoryapp.data.share.OwnSharesRepositoryImpl
 import ch.brickinventoryapp.dataapi.account.AccountRepository
 import ch.brickinventoryapp.dataapi.account.AccountView
 import ch.brickinventoryapp.dataapi.account.HouseholdRepository
@@ -47,6 +49,7 @@ import ch.brickinventoryapp.dataapi.finances.FinancesRepository
 import ch.brickinventoryapp.dataapi.finances.VouchersRepository
 import ch.brickinventoryapp.dataapi.parts.MinifigsRepository
 import ch.brickinventoryapp.dataapi.parts.PartsRepository
+import ch.brickinventoryapp.dataapi.share.OwnSharesRepository
 import ch.brickinventoryapp.dataapi.stock.StockReconciliation
 import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.Outbox
@@ -106,6 +109,8 @@ fun testHouseholdRepository(api: HouseholdApi, store: OfflineStore = TestStore()
 
 fun testManagementRepository(api: ManagementApi): ManagementRepository =
     ManagementRepositoryImpl(api)
+
+fun testOwnSharesRepository(api: OwnSharesApi): OwnSharesRepository = OwnSharesRepositoryImpl(api)
 
 fun testCatalogRepository(api: CatalogApi, store: OfflineStore = TestStore()): CatalogRepository =
     CatalogRepositoryImpl(api, store, RetryPolicy.ONCE)

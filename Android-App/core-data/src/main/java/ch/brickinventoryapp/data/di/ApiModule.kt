@@ -7,6 +7,7 @@ import ch.brickinventoryapp.data.api.FinancesApi
 import ch.brickinventoryapp.data.api.HouseholdApi
 import ch.brickinventoryapp.data.api.ManagementApi
 import ch.brickinventoryapp.data.api.MinifigsApi
+import ch.brickinventoryapp.data.api.OwnSharesApi
 import ch.brickinventoryapp.data.api.PartsApi
 import ch.brickinventoryapp.data.api.SetsApi
 import ch.brickinventoryapp.data.api.VouchersApi
@@ -54,4 +55,7 @@ internal object ApiModule {
 
     @Provides @Singleton
     fun provideDeviceApi(r: Retrofit): DeviceApi = r.create(DeviceApi::class.java)
+
+    @Provides @Singleton
+    fun provideOwnSharesApi(r: Retrofit): OwnSharesApi = r.create(OwnSharesApi::class.java)
 }

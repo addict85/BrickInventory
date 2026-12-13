@@ -6,6 +6,7 @@ import ch.brickinventoryapp.data.api.FinancesApi
 import ch.brickinventoryapp.data.api.HouseholdApi
 import ch.brickinventoryapp.data.api.ManagementApi
 import ch.brickinventoryapp.data.api.MinifigsApi
+import ch.brickinventoryapp.data.api.OwnSharesApi
 import ch.brickinventoryapp.data.api.PartsApi
 import ch.brickinventoryapp.data.api.SetsApi
 import ch.brickinventoryapp.data.api.VouchersApi
@@ -24,4 +25,5 @@ interface BrickApiService :
     MinifigsApi,
     HouseholdApi,
     FinancesApi,
-    VouchersApi
+    VouchersApi,
+    OwnSharesApi

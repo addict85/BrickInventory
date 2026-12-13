@@ -1,0 +1,91 @@
+package ch.brickinventoryapp.data.share
+
+import ch.brickinventoryapp.contract.GuestClient
+import ch.brickinventoryapp.contract.Share
+import ch.brickinventoryapp.contract.ShareExtendRequest
+import ch.brickinventoryapp.contract.ShareInviteRequest
+import ch.brickinventoryapp.contract.ShareResponse
+import ch.brickinventoryapp.contract.ShareStatus
+import ch.brickinventoryapp.contract.ShareView
+import ch.brickinventoryapp.data.api.OwnSharesApi
+import ch.brickinventoryapp.data.repository.promised
+import ch.brickinventoryapp.data.repository.safeCall
+import ch.brickinventoryapp.dataapi.share.OwnShare
+import ch.brickinventoryapp.dataapi.share.OwnShareStatus
+import ch.brickinventoryapp.dataapi.share.OwnShares
+import ch.brickinventoryapp.dataapi.share.OwnSharesRepository
+import ch.brickinventoryapp.dataapi.share.ShareAccess
+import ch.brickinventoryapp.dataapi.share.ShareEvent
+import ch.brickinventoryapp.dataapi.share.ShareInvitation
+import ch.brickinventoryapp.dataapi.share.SharedView
+import ch.brickinventoryapp.model.outcome.Outcome
+import ch.brickinventoryapp.model.util.parseInstant
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** The owner's shares over the account client; nothing of it goes into the store or the outbox. */
+@Singleton
+internal class OwnSharesRepositoryImpl @Inject constructor(
+    private val api: OwnSharesApi,
+) : OwnSharesRepository {
+
+    override suspend fun list(): Outcome<OwnShares> =
+        safeCall { api.getOwnShares() }.promised({ it.success }) { r -> OwnShares(r.mailReady, r.shares.map { it.asOwnShare() }) }
+
+    override suspend fun invite(invitation: ShareInvitation): Outcome<OwnShare> = safeCall {
+        api.inviteShare(
+            ShareInviteRequest(
+                email = invitation.email,
+                inviteeName = invitation.inviteeName,
+                ownerName = invitation.ownerName,
+                // In the server's order, so the same choice always reads the same in the mail.
+                views = SharedView.entries.filter { it in invitation.views }.map { it.wire() },
+                showPurchasePrices = invitation.showPurchasePrices,
+                validDays = invitation.validDays,
+                language = invitation.language,
+            )
+        )
+    }.share()
+
+    override suspend fun extend(id: Int, days: Int): Outcome<OwnShare> =
+        safeCall { api.extendShare(id, ShareExtendRequest(validDays = days)) }.share()
+
+    override suspend fun revoke(id: Int): Outcome<OwnShare> = safeCall { api.revokeShare(id) }.share()
+
+    override suspend fun resend(id: Int): Outcome<OwnShare> = safeCall { api.resendShare(id) }.share()
+
+    private fun Outcome<ShareResponse>.share(): Outcome<OwnShare> = promised({ it.success }) { it.share.asOwnShare() }
+}
+
+private fun SharedView.wire(): String = name.lowercase()
+
+private fun ShareView.asView(): SharedView = when (this) {
+    ShareView.SETS -> SharedView.SETS
+    ShareView.PARTS -> SharedView.PARTS
+    ShareView.MINIFIGS -> SharedView.MINIFIGS
+    ShareView.WANTED -> SharedView.WANTED
+    ShareView.FINANCES -> SharedView.FINANCES
+}
+
+private fun Share.asOwnShare() = OwnShare(
+    id = id,
+    email = email,
+    inviteeName = inviteeName,
+    ownerName = ownerName,
+    views = views.map { it.asView() }.toSet(),
+    showPurchasePrices = showPurchasePrices,
+    createdAt = parseInstant(createdAt),
+    expiresAt = parseInstant(expiresAt),
+    lastOpenedAt = parseInstant(lastOpenedAt),
+    status = when (status) {
+        ShareStatus.ACTIVE -> OwnShareStatus.ACTIVE
+        ShareStatus.EXPIRED -> OwnShareStatus.EXPIRED
+        ShareStatus.REVOKED -> OwnShareStatus.REVOKED
+    },
+    devices = devices,
+    recent = recent.mapNotNull { a ->
+        parseInstant(a.occurredAt)?.let { at ->
+            ShareAccess(at, ShareEvent.entries.firstOrNull { it.name.lowercase() == a.event }, a.client == GuestClient.APP)
+        }
+    },
+)

@@ -24,6 +24,7 @@ import ch.brickinventoryapp.data.finances.VouchersRepositoryImpl
 import ch.brickinventoryapp.data.local.StoreStockReconciliation
 import ch.brickinventoryapp.data.parts.MinifigsRepositoryImpl
 import ch.brickinventoryapp.data.parts.PartsRepositoryImpl
+import ch.brickinventoryapp.data.share.OwnSharesRepositoryImpl
 import ch.brickinventoryapp.data.share.ShareRepositoryImpl
 import ch.brickinventoryapp.data.util.AppCompatLanguage
 import ch.brickinventoryapp.data.util.InstructionStore
@@ -56,6 +57,7 @@ import ch.brickinventoryapp.dataapi.parts.PartsLookupRepository
 import ch.brickinventoryapp.dataapi.parts.PartsRepository
 import ch.brickinventoryapp.dataapi.parts.StorageLocationsRepository
 import ch.brickinventoryapp.dataapi.session.RequestBinding
+import ch.brickinventoryapp.dataapi.share.OwnSharesRepository
 import ch.brickinventoryapp.dataapi.share.ShareRepository
 import ch.brickinventoryapp.dataapi.share.SharedContent
 import ch.brickinventoryapp.dataapi.stock.StockReconciliation
@@ -105,6 +107,8 @@ internal abstract class RepositoryModule {
     @Binds abstract fun shares(r: ShareRepositoryImpl): ShareRepository
 
     @Binds abstract fun sharedContent(r: ShareRepositoryImpl): SharedContent
+
+    @Binds abstract fun ownShares(r: OwnSharesRepositoryImpl): OwnSharesRepository
 
     @Binds abstract fun signIn(r: AccountRepositoryImpl): SignInRepository
 
