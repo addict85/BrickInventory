@@ -40,7 +40,8 @@ const tryNext = (e: unknown) => {
   return c === 404 || c === 400;
 };
 
-// Default 'N': without a condition the used price used to be fetched and cached.
+// Default 'N': a call without a condition means the new price; without the default it fetched
+// and cached the used one.
 async function getPriceGuideRaw(
   k: CatalogContext,
   setNumber: string,

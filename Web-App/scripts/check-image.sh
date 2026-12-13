@@ -14,8 +14,10 @@ POSTGRES_REPO=addict85/brickinventory-postgres
 IDENTITY='https://github.com/addict85/BrickInventory/.github/workflows/docker-publish.yml@refs/heads/main'
 ISSUER='https://token.actions.githubusercontent.com'
 
-. "$(dirname "$0")/env-setting.sh"
+. "$(dirname "$0")/secrets-location.sh"
 from_env() { env_file_value "$1"; }
+# Before anything is written: a folder conflict stops the update with .env unchanged.
+SECRETS=$(secrets_dir)
 
 tag=$(from_env BRICK_TAG)
 tag="${tag:-latest}"
@@ -57,7 +59,6 @@ echo "[image] checked and written to $ENV_FILE: CADDY_IMAGE=$caddy"
 echo "[image] checked and written to $ENV_FILE: POSTGRES_IMAGE=$postgres"
 # An update may need a new secret (last db_jobs_password, UPGRADE.md#jobsrolle);
 # compose.yaml does not start without the file. Existing ones stay.
-SECRETS=$(setting SECRETS_DIR GEHEIMNIS_ORDNER ./geheimnisse)
 if [ -d "$SECRETS" ] && { [ ! -s "$SECRETS/db_system_password" ] || [ ! -s "$SECRETS/db_system_web_password" ] ||
   [ ! -s "$SECRETS/db_jobs_password" ]; }; then
   sh "$(dirname "$0")/setup-secrets.sh"

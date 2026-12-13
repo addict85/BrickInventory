@@ -16,7 +16,7 @@ Kommentare in `compose.yaml` verweisen hierher.
 | `db-grants` | `POSTGRES_IMAGE` | einmal je `up` | dasselbe Rollenskript nach den Migrationen ([Rechte nach den Migrationen](UPGRADE.md#rechte-nach-migration)) |
 | `app` | `BRICK_IMAGE` | dauernd | beantwortet Anfragen (`ROLE=web`) |
 | `jobs` | `BRICK_IMAGE` | dauernd | arbeitet die Auftragstabelle ab (`ROLE=jobs`), nimmt keine Anfragen an |
-| `caddy-permissions` | `CADDY_IMAGE` | einmal je `up` | übergibt Caddy (10443:10443) seine Ordner, das Volume `ca-wurzel` und den Schlüssel der eigenen CA |
+| `caddy-permissions` | `CADDY_IMAGE` | einmal je `up` | übergibt Caddy (10443:10443) seine Ordner, das Volume `ca-root` und den Schlüssel der eigenen CA |
 | `caddy` | `CADDY_IMAGE` | dauernd | HTTPS vor der App |
 
 Reihenfolge beim Start: `keys` → `data-permissions` und `postgres` → `db-roles`;
@@ -54,7 +54,7 @@ zeigt; `jobs` als `brickinventory_jobs` (dieselben Zeilen, und es darf das Konto
 eines Auftrags nennen). Für Arbeit über Konten hinweg nutzt `jobs` zusätzlich
 `brickinventory_system` (dieselben Rechte, am Zeilenschutz vorbei), `app`
 `brickinventory_system_web` (nur die Zugangstabellen). Jedes Passwort liegt als
-Datei in `./geheimnisse/` und geht nur an die Dienste, die es brauchen
+Datei in `./secrets/` (`SECRETS_DIR`) und geht nur an die Dienste, die es brauchen
 ([Datenbankrollen](UPGRADE.md#eigene-datenbankrolle)).
 
 ## Caddy
@@ -68,26 +68,41 @@ Drei Wege zum Zertifikat für `BRICK_HOST`, beim Start gewählt:
 
 Ohne einen davon startet Caddy nicht. Port 80 leitet nur um, `/ca.crt` gibt es nur
 über HTTPS, und das Log nennt den Fingerabdruck zum Vergleich. Nur `root.crt`
-verlässt Caddy: die Schleife im Startskript kopiert sie in das Volume `ca-wurzel`,
+verlässt Caddy: die Schleife im Startskript kopiert sie in das Volume `ca-root`,
 das `app` nur lesend sieht. `CADDY_ENABLED=0` lässt `caddy` und
 `caddy-permissions` weg, für einen eigenen Proxy vor der App an `PROXY_IP`
 (README.md, „Eigener Proxy statt Caddy“).
 
-## Namen, die bleiben
-
-- Das Volume `ca-wurzel`: ein umbenanntes Volume wäre ein neues, leeres; die App
-  fände `/ca.crt` erst wieder, wenn Caddy die Wurzel neu kopiert hat.
-- Der Ordner `./geheimnisse` (`SECRETS_DIR`) und die Datei `zwischen.key` der
-  eigenen CA: beides liegt beim Betreiber.
-- Die Logzeilen der Skripte sind Oberflächentext und bleiben deutsch.
-
+<a id="alte-namen"></a>
 <a id="alte-dienstnamen"></a>
-## Alte Dienstnamen
+## Alte Namen
 
-Bis Dezember 2026 hiessen die Einmal-Dienste `schluessel`, `daten-rechte`,
-`caddy-rechte` und `db-rolle`. `compose.yaml` führt die alten Namen noch als
-Dienste im Profil `legacy-names`, die nie starten (`entrypoint: ["true"]`, kein
-Netz). Sie gibt es nur, damit eine eigene Override-Datei, die einen alten Namen
-nennt, weiter lädt; ohne sie bräche Compose mit „service has neither an image nor
-a build context“ ab. Was eine solche Datei dort einstellt, wirkt nicht mehr: auf
-die neuen Namen umstellen. `test/ops/compose-legacy-names.test.js` prüft beides.
+Bis Dezember 2026 trugen Dienste, Volume und Dateien beim Betreiber deutsche
+Namen. Eine bestehende Installation läuft mit ihnen weiter:
+
+| Alt | Neu | Ausweichweg |
+| --- | --- | --- |
+| Dienste `schluessel`, `daten-rechte`, `caddy-rechte`, `db-rolle` | `keys`, `data-permissions`, `caddy-permissions`, `db-roles` | alte Namen als Dienste im Profil `legacy-names`, die nie starten |
+| Volume-Schlüssel `ca-wurzel` | `ca-root` | `name:` zeigt auf das bestehende Docker-Volume `<Projekt>_ca-wurzel`; der alte Schlüssel bleibt für Override-Dateien |
+| Ordner `./geheimnisse` | `./secrets` (nur Vorgabe von `compose.yaml`) | der Ordner bleibt, wo er ist; `check-image.sh`/`setup-secrets.sh` tragen `SECRETS_DIR=./geheimnisse` in `.env` ein |
+| Variable `GEHEIMNIS_ORDNER`, `PGDATEN_ORDNER` | `SECRETS_DIR`, `PG_DATA_DIR` | `${NEU:-${ALT:-…}}` in `compose.yaml` |
+| `caddy/ca/zwischen.key`, `zwischen-kette.crt`, `zwischen.crt` | `intermediate.key`, `intermediate-chain.crt`, `intermediate.crt` | `setup-ca.sh` legt die alten Namen als harte Links auf dieselben Dateien an; Caddys Startskript nimmt die alten, solange `intermediate.key` fehlt |
+| Pfade im Container `/ca-wurzel`, `/ca-eigen` | `/ca-root`, `/ca-own` | keiner nötig: nur innerhalb von `compose.yaml` |
+
+Eine eigene Compose-Datei nach altem Muster (alte Dienst- und Containernamen,
+`./geheimnisse/…`, `./schluessel`, `caddy/ca/zwischen.*`, Volume `ca-wurzel`)
+läuft mit den Skripten dieser Fassung weiter: Sie benennen nichts beim Betreiber
+um, und die Images behalten ihre Pfade (`/app/schluessel` hat einen Ausweichweg
+in `docker-entrypoint.sh`). `test/ops/old-compose-file.test.js` prüft das.
+
+Das Docker-Volume behält seinen Namen `<Projekt>_ca-wurzel` auch bei neuen
+Installationen: Compose kann nicht prüfen, ob es schon eines gibt, und ein neues
+Volume liesse das alte verwaist zurück.
+
+Die alten Dienstnamen gibt es nur, damit eine eigene Override-Datei, die einen
+alten Namen nennt, weiter lädt; ohne sie bräche Compose mit „service has neither
+an image nor a build context“ ab. Was eine solche Datei dort einstellt, wirkt
+nicht mehr: auf die neuen Namen umstellen. Die Logzeilen der Skripte sind
+Oberflächentext und bleiben deutsch. `test/ops/compose-legacy-names.test.js`,
+`compose-env-settings.test.js`, `secrets-set-up.test.js`, `image-check.test.js`,
+`ca-own-root.test.js` und `old-compose-file.test.js` prüfen die Ausweichwege.

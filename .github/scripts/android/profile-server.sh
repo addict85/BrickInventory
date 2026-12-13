@@ -28,8 +28,8 @@ cat > "$RUNNER_TEMP/Caddyfile" <<EOF
         cert $RUNNER_TEMP/ca/root.crt
       }
       intermediate {
-        cert $RUNNER_TEMP/ca/zwischen-kette.crt
-        key $RUNNER_TEMP/ca/zwischen.key
+        cert $RUNNER_TEMP/ca/intermediate-chain.crt
+        key $RUNNER_TEMP/ca/intermediate.key
       }
     }
   }

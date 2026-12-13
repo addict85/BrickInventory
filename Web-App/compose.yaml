@@ -13,7 +13,7 @@
 # Docker logs limited in size and count: without a limit json-file would grow
 # until the disk is full, and failed sign-ins with addresses and the start
 # password would stay for the lifetime of the container.
-x-protokoll: &protokoll
+x-logging: &logging
   driver: local
   options:
     max-size: "10m"
@@ -68,7 +68,7 @@ services:
       context: .
       dockerfile: Dockerfile.postgres
     container_name: brickinventory-db
-    logging: *protokoll
+    logging: *logging
     restart: unless-stopped
     environment:
       POSTGRES_DB:       brickinventory
@@ -103,7 +103,7 @@ services:
       - /var/run/postgresql:rw,nosuid,nodev,size=16m
       - /tmp:rw,noexec,nosuid,nodev,size=64m
     volumes:
-      - ${PG_DATA_DIR:-./pgdata18}:/var/lib/postgresql
+      - ${PG_DATA_DIR:-${PGDATEN_ORDNER:-./pgdata18}}:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U brickinventory -d brickinventory"]
       interval: 10s
@@ -122,7 +122,7 @@ services:
     image: ${POSTGRES_IMAGE:?POSTGRES_IMAGE missing in .env - run sh scripts/check-image.sh once (UPGRADE.md#image-digest)}
     pull_policy: missing
     container_name: brickinventory-db-roles
-    logging: *protokoll
+    logging: *logging
     restart: "no"
     user: postgres
     security_opt:
@@ -169,7 +169,7 @@ services:
     image: ${BRICK_IMAGE:?BRICK_IMAGE missing in .env - run sh scripts/check-image.sh once (UPGRADE.md#image-digest)}
     pull_policy: missing
     container_name: brickinventory-keys
-    logging: *protokoll
+    logging: *logging
     restart: "no"
     user: root
     network_mode: none
@@ -197,7 +197,7 @@ services:
     image: ${BRICK_IMAGE:?BRICK_IMAGE missing in .env - run sh scripts/check-image.sh once (UPGRADE.md#image-digest)}
     pull_policy: missing
     container_name: brickinventory-data-permissions
-    logging: *protokoll
+    logging: *logging
     restart: "no"
     user: root
     network_mode: none
@@ -233,7 +233,7 @@ services:
     image: ${BRICK_IMAGE:?BRICK_IMAGE missing in .env - run sh scripts/check-image.sh once (UPGRADE.md#image-digest)}
     pull_policy: missing
     container_name: brickinventory-migration
-    logging: *protokoll
+    logging: *logging
     restart: "no"
     user: brickinv
     security_opt:
@@ -276,7 +276,7 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: brickinventory-app
-    logging: *protokoll
+    logging: *logging
     restart: unless-stopped
     # A small init process as PID 1: forwards signals and reaps
     # orphaned child processes (image tools, PDF).
@@ -322,7 +322,7 @@ services:
       - ${DATA_KEY_DIR:-./keys}:/app/keys:ro
       # Only the public root certificate that Caddy copies in (see
       # there); the app does not see Caddy's folder with the CA key.
-      - ca-wurzel:/caddy-ca:ro
+      - ca-root:/caddy-ca:ro
     environment:
       <<: *settings
 
@@ -401,7 +401,7 @@ services:
     image: ${BRICK_IMAGE:?BRICK_IMAGE missing in .env - run sh scripts/check-image.sh once (UPGRADE.md#image-digest)}
     pull_policy: missing
     container_name: brickinventory-jobs
-    logging: *protokoll
+    logging: *logging
     restart: unless-stopped
     init: true
     mem_limit: ${JOBS_MEM_LIMIT:-1g}
@@ -468,7 +468,7 @@ services:
     pull_policy: missing
     container_name: brickinventory-caddy-permissions
     scale: ${CADDY_ENABLED:-1}
-    logging: *protokoll
+    logging: *logging
     restart: "no"
     user: root
     network_mode: none
@@ -485,14 +485,16 @@ services:
       - -c
       - |
         set -eu
-        chown -R 10443:10443 /data /config /ca-wurzel
-        chown 10443:10443 /ca-eigen
-        if [ -e /ca-eigen/zwischen.key ]; then chown 10443:10443 /ca-eigen/zwischen.key; fi
+        chown -R 10443:10443 /data /config /ca-root
+        chown 10443:10443 /ca-own
+        for k in /ca-own/intermediate.key /ca-own/zwischen.key; do
+          if [ -e "$$k" ]; then chown 10443:10443 "$$k"; fi
+        done
     volumes:
       - ${CADDY_DIR:-./caddy}/data:/data
       - ${CADDY_DIR:-./caddy}/config:/config
-      - ${CADDY_DIR:-./caddy}/ca:/ca-eigen
-      - ca-wurzel:/ca-wurzel
+      - ${CADDY_DIR:-./caddy}/ca:/ca-own
+      - ca-root:/ca-root
 
   caddy:
     # Dockerfile.caddy (official base by digest, go-jose updated),
@@ -506,7 +508,7 @@ services:
       dockerfile: Dockerfile.caddy
     container_name: brickinventory-caddy
     scale: ${CADDY_ENABLED:-1}
-    logging: *protokoll
+    logging: *logging
     restart: unless-stopped
     mem_limit: ${CADDY_MEM_LIMIT:-256m}
     pids_limit: 128
@@ -529,7 +531,7 @@ services:
       caddy-permissions:
         condition: service_completed_successfully
     # Only root.crt leaves Caddy: the loop copies it into the volume
-    # ca-wurzel, which the app sees read-only. A file mount of root.crt
+    # ca-root, which the app sees read-only. A file mount of root.crt
     # does not work — if the file is missing on the first start, Docker creates a
     # directory in its place, and Caddy cannot write its CA.
     # The issuer is chosen here: without BRICK_TLS_ISSUER the
@@ -553,26 +555,31 @@ services:
         # A wide network would believe every device in it its address, and the per-address throttles would run empty. The same
         # limit as TRUST_PROXY (src/infra/proxyTrust.ts): more than 8 addresses only with PROXY_NETWORK_CONFIRMED=1.
         for a in $${UPSTREAM_PROXY}; do
-          p=$${a##*/}; eng=29; weit=16
-          case "$$a" in *:*) eng=120; weit=64 ;; esac
-          min=$$eng; [ "$${PROXY_NETWORK_CONFIRMED:-0}" = 1 ] && min=$$weit
+          p=$${a##*/}; narrow=29; wide=16
+          case "$$a" in *:*) narrow=120; wide=64 ;; esac
+          min=$$narrow; [ "$${PROXY_NETWORK_CONFIRMED:-0}" = 1 ] && min=$$wide
           if [ "$$p" != "$$a" ] && { case "$$p" in "" | *[!0-9]*) true ;; *) [ "$$p" -lt "$$min" ] ;; esac; }; then
-            echo "[caddy] ERROR: UPSTREAM_PROXY $$a is too wide (more than 8 addresses only with PROXY_NETWORK_CONFIRMED=1, at most /$$weit); best only the address of the proxy in front (e.g. 172.18.0.5)." >&2
+            echo "[caddy] ERROR: UPSTREAM_PROXY $$a is too wide (more than 8 addresses only with PROXY_NETWORK_CONFIRMED=1, at most /$$wide); best only the address of the proxy in front (e.g. 172.18.0.5)." >&2
             exit 1
           fi
         done
         q=
-        if [ -s /ca-eigen/zwischen.key ]; then
-          q=/ca-eigen/root.crt
+        # setup-ca.sh from before the English file names wrote zwischen.*; such a CA keeps working.
+        key=/ca-own/intermediate.key chain=/ca-own/intermediate-chain.crt
+        if [ ! -s "$$key" ] && [ -s /ca-own/zwischen.key ]; then
+          key=/ca-own/zwischen.key chain=/ca-own/zwischen-kette.crt
+        fi
+        if [ -s "$$key" ]; then
+          q=/ca-own/root.crt
           export BRICK_TLS_ISSUER=internal BRICK_TLS_OPTIONS='ca local'
-          export BRICK_OWN_CA="$$(printf 'root {\ncert /ca-eigen/root.crt\n}\nintermediate {\ncert /ca-eigen/zwischen-kette.crt\nkey /ca-eigen/zwischen.key\n}')"
+          export BRICK_OWN_CA="$$(printf 'root {\ncert /ca-own/root.crt\n}\nintermediate {\ncert %s\nkey %s\n}' "$$chain" "$$key")"
         elif [ "$${BRICK_TLS:-}" = acme ]; then
           case "$${ACME_EMAIL:-}" in
             *[!A-Za-z0-9@._+-]*) echo "[caddy] ERROR: ACME_EMAIL contains characters that are not allowed." >&2; exit 1 ;;
           esac
           export BRICK_TLS_ISSUER=acme BRICK_TLS_OPTIONS="$${ACME_EMAIL:+email $$ACME_EMAIL}"
           # Otherwise a root from before would still be served by the app as /ca.crt.
-          rm -f /ca-wurzel/root.crt
+          rm -f /ca-root/root.crt
         elif [ "$${CA_WITHOUT_NAME_CONSTRAINTS:-}" = yes ] || [ "$${CA_WITHOUT_NAME_CONSTRAINTS:-}" = ja ]; then
           q=/data/caddy/pki/authorities/local/root.crt
           export BRICK_TLS_ISSUER=internal BRICK_TLS_OPTIONS=sign_with_root
@@ -586,13 +593,13 @@ services:
           exit 1
         fi
         if [ -n "$$q" ]; then
-          gemeldet=
+          reported=
           while :; do
-            if [ -f "$$q" ] && ! cmp -s "$$q" /ca-wurzel/root.crt; then
-              cp "$$q" /ca-wurzel/root.crt.neu && chmod 644 /ca-wurzel/root.crt.neu && mv /ca-wurzel/root.crt.neu /ca-wurzel/root.crt
+            if [ -f "$$q" ] && ! cmp -s "$$q" /ca-root/root.crt; then
+              cp "$$q" /ca-root/root.crt.new && chmod 644 /ca-root/root.crt.new && mv /ca-root/root.crt.new /ca-root/root.crt
             fi
-            if [ -f "$$q" ] && [ "$$gemeldet" != "$$(cksum < "$$q")" ]; then
-              gemeldet=$$(cksum < "$$q")
+            if [ -f "$$q" ] && [ "$$reported" != "$$(cksum < "$$q")" ]; then
+              reported=$$(cksum < "$$q")
               fp=$$(sed -n '/-BEGIN/,/-END/p' "$$q" | sed '1d;$$d' | base64 -d | sha256sum | cut -c1-64 | tr a-f A-F | sed 's/../&:/g;s/:$$//')
               echo "[caddy] root for /ca.crt, SHA-256 fingerprint to compare on the device: $$fp"
             fi
@@ -623,9 +630,9 @@ services:
       # lost, every device needs the new root certificate.
       - ${CADDY_DIR:-./caddy}/data:/data
       # The own CA restricted to BRICK_HOST, if set up.
-      - ${CADDY_DIR:-./caddy}/ca:/ca-eigen:ro
+      - ${CADDY_DIR:-./caddy}/ca:/ca-own:ro
       - ${CADDY_DIR:-./caddy}/config:/config
-      - ca-wurzel:/ca-wurzel
+      - ca-root:/ca-root
     networks:
       brickinventory-net:
         # Exactly this address stands in the app's TRUST_PROXY.
@@ -634,7 +641,7 @@ services:
   # ── Names from before the English rename ───────────────────────────────────────
   # Only so that an own override file that still names them loads; they never start
   # (profile legacy-names). The services are keys, data-permissions, caddy-permissions
-  # and db-roles now (docs/ops/COMPOSE.md, „Alte Dienstnamen“).
+  # and db-roles now (docs/ops/COMPOSE.md, „Alte Namen“).
   schluessel: &legacy-name
     image: ${BRICK_IMAGE:?BRICK_IMAGE missing in .env - run sh scripts/check-image.sh once (UPGRADE.md#image-digest)}
     profiles: [legacy-names]
@@ -650,8 +657,13 @@ services:
   db-rolle: *legacy-name
 
 volumes:
-  # Only the CA's root certificate, written by Caddy, read by the app. The name stays:
-  # a renamed volume would be a new, empty one.
+  # Only the CA's root certificate, written by Caddy, read by the app. `name` keeps the
+  # Docker volume that existing installations have under the old key; without it Compose
+  # would create a second, empty volume and leave the old one orphaned. The old key, whose
+  # default name is that same volume, stays for own override files that still mount it
+  # (docs/ops/COMPOSE.md, „Alte Namen“).
+  ca-root:
+    name: ${COMPOSE_PROJECT_NAME}_ca-wurzel
   ca-wurzel:
 
 # Secrets as files under /run/secrets/ instead of environment variables.
@@ -660,21 +672,21 @@ volumes:
 # readable (444) like Docker secrets in Swarm, so the services read them without root.
 secrets:
   session_secret:
-    file: ${SECRETS_DIR:-./geheimnisse}/session_secret
+    file: ${SECRETS_DIR:-${GEHEIMNIS_ORDNER:-./secrets}}/session_secret
   db_password:
-    file: ${SECRETS_DIR:-./geheimnisse}/db_password
+    file: ${SECRETS_DIR:-${GEHEIMNIS_ORDNER:-./secrets}}/db_password
   db_app_password:
-    file: ${SECRETS_DIR:-./geheimnisse}/db_app_password
+    file: ${SECRETS_DIR:-${GEHEIMNIS_ORDNER:-./secrets}}/db_app_password
   db_migration_password:
-    file: ${SECRETS_DIR:-./geheimnisse}/db_migration_password
+    file: ${SECRETS_DIR:-${GEHEIMNIS_ORDNER:-./secrets}}/db_migration_password
   db_system_password:
-    file: ${SECRETS_DIR:-./geheimnisse}/db_system_password
+    file: ${SECRETS_DIR:-${GEHEIMNIS_ORDNER:-./secrets}}/db_system_password
   db_system_web_password:
-    file: ${SECRETS_DIR:-./geheimnisse}/db_system_web_password
+    file: ${SECRETS_DIR:-${GEHEIMNIS_ORDNER:-./secrets}}/db_system_web_password
   db_jobs_password:
-    file: ${SECRETS_DIR:-./geheimnisse}/db_jobs_password
+    file: ${SECRETS_DIR:-${GEHEIMNIS_ORDNER:-./secrets}}/db_jobs_password
   pgweb_db_password:
-    file: ${SECRETS_DIR:-./geheimnisse}/pgweb_db_password
+    file: ${SECRETS_DIR:-${GEHEIMNIS_ORDNER:-./secrets}}/pgweb_db_password
 
 networks:
   # A fixed network: the proxy in front of the app (Caddy or an own one) gets the

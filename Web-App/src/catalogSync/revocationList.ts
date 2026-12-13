@@ -1,4 +1,4 @@
-/** Google's revocation list via the external sources (replaceable in tests) into laufzustand, where the
+/** Google's revocation list via the external sources (replaceable in tests) into run_state, where the
  * account check reads it. An unreadable response throws and leaves the last good list standing. */
 import type { JobRun } from '../jobQueue';
 import { REVOCATION_STATE, readRevocationList } from '../devices';

@@ -25,7 +25,11 @@ function loadLang(lang) {
   if (I18N[lang] || !LANGUAGES.includes(lang)) return Promise.resolve();
   return new Promise(resolve => {
     const s = document.createElement('script');
-    s.src = '/locales/' + lang + '.js?v=' + (window.__APP_VERSION || '');
+    // The stamped address from the page: without it a deploy left the cached file of the second language.
+    const listed = /** @type {HTMLTemplateElement | null} */ (document.getElementById('locale-sources'))?.content
+      .querySelector(`script[data-lang="${lang}"]`)
+      ?.getAttribute('src');
+    s.src = listed || '/locales/' + lang + '.js';
     s.onload = () => {
       const dict = lang === 'en' ? window.I18N_EN : lang === 'de' ? window.I18N_DE : undefined;
       if (dict) I18N[lang] = dict;

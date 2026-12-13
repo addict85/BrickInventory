@@ -179,7 +179,7 @@ async function interruptRunning(d: JobsServices, running: Map<string, Run>, wait
 function createWorker(d: JobsServices, editor: HandlerTable, o: WorkerOptions = {}) {
   const kinds = Object.keys(editor);
   const exclusive = kinds.filter(a => editor[a as JobKind]?.exclusive);
-  // The values are passed by the start (startup/jobsProcess.ts); without them the default applies.
+  // The start passes the configured values (startup/jobsProcess.ts); tests create workers without them.
   const parallel = Math.max(1, o.parallel ?? DEFAULT.jobParallel);
   const deadlineSec = o.deadlineSec ?? DEFAULT.jobDeadlineSec;
   const running = new Map<string, Run>();
@@ -217,7 +217,7 @@ function createWorker(d: JobsServices, editor: HandlerTable, o: WorkerOptions = 
     return true;
   }
 
-  // The running round, so stoppe() can wait for a claim that
+  // The running round, so stop() can wait for a claim that
   // is currently in the database: it would otherwise arrive after shutdown and
   // stay on 'running' until its deadline expires.
   let pumpRun: Promise<void> = Promise.resolve();

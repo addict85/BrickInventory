@@ -8,7 +8,7 @@ import { reportError } from '../src/infra/error';
 import type { HoldingLock } from '../src/infra/access';
 
 /** A transaction lock on (class, hashtext(key)); it ends with COMMIT or ROLLBACK.
- * Inventory locks are taken by k.transact(…, { sperren }) (src/infra/area.ts). The class
+ * Inventory locks are taken by k.transact(…, { locks }) (src/infra/area.ts). The class
  * LOCKS.INVENTORY instead of the account id as first value: otherwise account 42 would lock the
  * image download (LOCKS.IMAGE_DOWNLOAD = 42) of the same set. */
 async function lockUntilToEnd(tx: DbInterface, kind: number, key: string): Promise<void> {
@@ -39,7 +39,7 @@ async function lockHouseholdCurrency(tx: DbInterface): Promise<void> {
 
 /**
  * A session lock on a connection of its own (advisory locks hang on the
- * session); if it is taken, `belegt` decides what happens.
+ * session); if it is taken, `claimed` decides what happens.
  */
 async function withSessionLock<T>(
   access: { pool: Pool },

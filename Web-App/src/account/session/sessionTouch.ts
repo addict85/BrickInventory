@@ -12,7 +12,7 @@ interface Store<S> {
   touch?: (sid: string, sess: S, cb?: (err?: unknown) => void) => void;
 }
 
-// Saves writes per request.
+// Wraps the store's touch() so a session is written at most once per interval, not on every request.
 export function touchThrottle<T extends Store<never>>(store: T, deadline: number, clock: Clock): T {
   const real = store.touch?.bind(store);
   if (!real) return store;

@@ -119,7 +119,7 @@ export interface Db extends DbInterface, Access<Db> {
   databaseResponds(): Promise<boolean>;
   asSuperuserConnected(): Promise<boolean>;
   /** Whether the runtime role itself already lifts row-level security (BYPASSRLS, ownership
-   *  or superuser) — the single-role setup UPGRADE.md used to allow silently defeats RLS this way. */
+   *  or superuser): an installation with one role for everything would silently defeat RLS. */
   escapesRowSecurity(): Promise<boolean>;
   /** Whether the runtime role may name an account without its secret (assert_account, migration 0150). */
   mayAssertAccount(): Promise<boolean>;
@@ -303,7 +303,7 @@ async function withRetry<T>(once: () => Promise<T>, o: TxOptions): Promise<T> {
   }
 }
 
-/** The handle of a transaction or one of its savepoints (`punkt`): queries over
+/** The handle of a transaction or one of its savepoints (`point`): queries over
  * its connection and an access on top; a transaction inside it becomes a savepoint. */
 function handle(r: Frame, access: Db, counter: { savepoints: number }, state: TxState, point: string | null): TxHandle {
   const q = txQueries(state, () => checkFrame(r, state));

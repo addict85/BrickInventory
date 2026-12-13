@@ -55,7 +55,7 @@ export async function readMinifigs(
   };
 }
 
-// One count for the webapp and the app; the app used to count itself, differently.
+// One count for the webapp and the app, so both show the same number for the same figures.
 export async function computeMinifigStats(k: MinifigsContext, userIdChoice: Viewer | number | number[]) {
   const userId = await k.household.scopeFrom(userIdChoice);
   const uids = asIds(userId);

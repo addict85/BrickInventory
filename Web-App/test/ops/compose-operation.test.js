@@ -6,7 +6,7 @@
  * Dockerfile.caddy. Skipped without Docker CLI, not in CI.
  *
  * Counter-checks (measured 05.11.2026, each alone):
- *   A  for caddy `logging: *protokoll` deleted → red: “every service has limited logs” (caddy: json-file without limit)
+ *   A  for caddy `logging: *logging` deleted → red: “every service has limited logs” (caddy: json-file without limit)
  *   B  for jobs again `- /tmp` without options → red: “every tmpfs …”
  *   C  postgres again additionally in brickinventory-net → red: “the database hangs only in internal networks and only writes to data and socket”
  *   D  for db-net `internal: true` deleted → red: the same check

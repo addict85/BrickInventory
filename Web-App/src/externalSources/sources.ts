@@ -24,8 +24,8 @@ export type { Fetch, Rate } from '../../clients/ecb';
 export type { RbSetPart } from '../../clients/rebrickable';
 export type { ClientsAccess } from '../../clients/access';
 
-/** The clients of an access, flat like the exports used to be; `setAngaben` is the one from
- * Brickset, `brickset` the whole group for the instructions (getInstructions). */
+/** The clients of an access as one flat object, so callers name a function, not a provider;
+ * `setDetails` is the one from Brickset, `brickset` the whole group for the instructions (getInstructions). */
 export function buildSources(z: ClientsAccess) {
   const rb = createRebrickable(z);
   const bs = createBrickset(z);

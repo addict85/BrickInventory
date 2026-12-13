@@ -21,9 +21,6 @@ import net.zetetic.database.sqlcipher.SQLiteDatabase
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 import java.io.File
 import java.io.IOException
-import java.util.concurrent.Executors
-import java.util.concurrent.ScheduledExecutorService
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -89,10 +86,8 @@ internal fun <T> Flow<T>.acrossDeviceLock(gate: StockGate): Flow<T> = retryWhen 
  * Passes on to the actual helper, which exists only at first access. After
  * a new store key ([state]) it is rebuilt, empty and with the new one.
  *
- * Counts the operations running on the database (transactions, open cursors, single statements), the
- * same windows Room's auto-close counts: on [lock] the helper and its key go at once when none runs,
- * else right after the last one ends, so a running transaction is never cut off. "Right after": Room
- * still schedules its invalidation refresh behind a commit, which must find the database open.
+ * Every operation on the database runs counted through [StockLock], which closes the helper and its
+ * key on [lock] once none runs.
  */
 internal class LaterOpened(
     override val databaseName: String?,
@@ -103,10 +98,7 @@ internal class LaterOpened(
 ) : SupportSQLiteOpenHelper {
     @Volatile private var wal: Boolean? = null
     private val inner = AtomicReference<Pair<Long, SupportSQLiteOpenHelper>?>(null)
-    private val guard = Any()
-    private var running = 0
-
-    @Volatile private var locked = false
+    private val stock = StockLock(deviceLocked, { isOpen }, gate, ::shutDown)
 
     /** Whether a helper (and with it the derived key) is held right now. */
     val isOpen: Boolean get() = inner.get() != null
@@ -115,7 +107,7 @@ internal class LaterOpened(
         inner.get()?.takeIf { it.first == state() }?.let { return it.second }
         synchronized(this) {
             inner.get()?.takeIf { it.first == state() }?.let { return it.second }
-            if (stillLocked()) throw StockLocked()
+            if (!stock.mayOpen()) throw StockLocked()
             val before = state()
             val newValue = generate().also { h -> wal?.let(h::setWriteAheadLoggingEnabled) }
             inner.getAndSet(before to newValue)?.second?.close()
@@ -129,35 +121,13 @@ internal class LaterOpened(
     }
 
     /** Device locked: close now if idle, otherwise when the last running operation ends. */
-    fun lock() = synchronized(guard) {
-        locked = true
-        gate.open.value = false
-        if (running == 0) shutDown()
-    }
+    fun lock() = stock.lock()
 
-    fun unlock() {
-        locked = false
-        gate.open.value = true
-    }
+    fun unlock() = stock.unlock()
 
-    // ACTION_USER_PRESENT reaches a cached process late (or never): the device's own lock state decides.
-    private fun stillLocked(): Boolean {
-        if (locked && !deviceLocked()) unlock()
-        return locked
-    }
+    private fun enter() = stock.enter()
 
-    /** A new operation on the closed file while locked would reopen it: it fails instead. */
-    private fun enter() = synchronized(guard) {
-        if (!isOpen && stillLocked()) throw StockLocked()
-        running++
-    }
-
-    private fun leave() = synchronized(guard) {
-        running--
-        if (running == 0 && locked) {
-            closer.schedule({ synchronized(guard) { if (running == 0 && locked) shutDown() } }, CLOSE_AFTER_MS, TimeUnit.MILLISECONDS)
-        }
-    }
+    private fun leave() = stock.leave()
 
     /** For a count that outlives the call (transaction, cursor, statement): only a failed start gives it back. */
     private inline fun <T> leaveOnFailure(start: () -> T): T {
@@ -178,22 +148,8 @@ internal class LaterOpened(
         }
     }
 
-    /** Room's auto-close: by its own count nothing runs, so a count of ours left over is stale. */
-    private fun roomClosed() = synchronized(guard) {
-        running = 0
-        if (locked) shutDown()
-    }
-
     override fun setWriteAheadLoggingEnabled(enabled: Boolean) {
         wal = enabled
-    }
-
-    private companion object {
-        const val CLOSE_AFTER_MS = 100L
-
-        val closer: ScheduledExecutorService by lazy {
-            Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "stock-lock-close").apply { isDaemon = true } }
-        }
     }
 
     override val writableDatabase: SupportSQLiteDatabase get() = ClosingHook(helper().writableDatabase)
@@ -204,7 +160,7 @@ internal class LaterOpened(
     private inner class ClosingHook(private val db: SupportSQLiteDatabase) : SupportSQLiteDatabase by db {
         override fun close() {
             if (db.isOpen) db.close()
-            roomClosed()
+            stock.roomClosed()
         }
 
         private inline fun begin(start: () -> Unit) {

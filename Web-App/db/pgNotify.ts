@@ -32,7 +32,7 @@ export interface Signals {
   notify(channel: string, payload?: string): Promise<void>;
   unlisten(channel: string, handler: Handler): void;
   close(): Promise<void>;
-  /** The same signals, sent over `senden` (the connection of a transaction). */
+  /** The same signals, sent over `send` (the connection of a transaction). */
   over(send: (sql: string, p: unknown[]) => Promise<unknown>): Signals;
 }
 
@@ -46,7 +46,8 @@ async function notifyVia(send: (sql: string, p: unknown[]) => Promise<unknown>, 
   }
 }
 
-/** Sent over the access (senden), listened on a connection of its own. */
+/** Sent over the access, listened on a connection of its own: a NOTIFY inside a transaction
+ * takes effect with its COMMIT, while LISTEN needs a connection that stays open. */
 export class Notification implements Signals {
   private readonly _handlers = new Map<string, Entry[]>();
   private _client: Client | null = null;

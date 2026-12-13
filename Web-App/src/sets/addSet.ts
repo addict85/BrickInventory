@@ -72,7 +72,7 @@ const TYPED_NUMBER = /^[A-Za-z0-9]{1,20}(-\d{1,3})?$/;
 
 export interface NewSet {
   requester: number;
-  /** The request's wish; schreibziel() checks the direction in the household. */
+  /** The request's wish; writeTarget() checks the direction in the household. */
   ownerWish?: unknown;
   setNumber: string;
   quantity?: number;

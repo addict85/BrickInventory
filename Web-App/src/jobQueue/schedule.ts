@@ -3,7 +3,7 @@ import type { Schedule } from './kinds';
 import { wakeWorker, placeJobOne } from './service';
 import type { JobsContext } from './context';
 
-/** Per scheduled kind exactly one open job `plan:<art>`: a changed time only moves faellig_ab. */
+/** Per scheduled kind exactly one open job `plan:<kind>`: a changed time only moves due_at. */
 const planKey = (kind: JobKind) => `plan:${kind}`;
 
 function planOf(k: JobsContext, kind: JobKind): Schedule {

@@ -24,6 +24,8 @@
  *      “… the digest ends up in .env” and “if the check of the PostgreSQL image fails …”;
  *      for db-grants again `image: postgres:18-alpine@sha256:…` → red: “without BRICK_IMAGE, …”
  *   J  (08.12.2026) in the script db_jobs_password not checked → red: “… and that of the jobs role …”
+ *   K  in the script `SECRETS=$(secrets_dir)` replaced by `SECRETS=./secrets` → red: “an
+ *      installation with only ./geheimnisse …” (db_jobs_password lands in an empty ./secrets)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -49,6 +51,7 @@ function run(
     postgresResponse = signature(D3),
     postgresCode = 0,
     secret = null,
+    secretDir = 'secrets',
   } = {},
 ) {
   const location = fs.mkdtempSync(path.join(os.tmpdir(), 'image-pruefen-'));
@@ -57,8 +60,8 @@ function run(
   fs.mkdirSync(bin);
   fs.writeFileSync(path.join(location, '.env'), env, { mode: 0o600 });
   if (secret) {
-    fs.mkdirSync(path.join(location, 'geheimnisse'), { mode: 0o700 });
-    for (const [n, w] of Object.entries(secret)) fs.writeFileSync(path.join(location, 'geheimnisse', n), w);
+    fs.mkdirSync(path.join(location, secretDir), { mode: 0o700 });
+    for (const [n, w] of Object.entries(secret)) fs.writeFileSync(path.join(location, secretDir, n), w);
   }
   fs.writeFileSync(
     path.join(bin, 'cosign'),
@@ -86,8 +89,9 @@ cat <<'X'\n${cosignResponse}\nX\nexit ${cosignCode}\n`,
     cosign: read('cosign.args'),
     docker: read('docker.log'),
     rights: fs.statSync(path.join(location, '.env')).mode & 0o777,
-    secret: n => read(path.join('geheimnisse', n)),
-    hasSecrets: fs.existsSync(path.join(location, 'geheimnisse')),
+    secret: n => read(path.join('secrets', n)),
+    hasSecrets: fs.existsSync(path.join(location, 'secrets')),
+    legacySecret: n => read(path.join('geheimnisse', n)),
   };
 }
 function signature(d) {
@@ -234,7 +238,22 @@ test('an update creates the new secret of the system role, the others stay', t =
   for (const [n, w] of Object.entries(previous)) assert.equal(r.secret(n), w, `${n} changed`);
   const without = run(t, { cosignResponse: signature(D1) });
   assert.equal(without.code, 0, without.log);
-  assert.equal(without.hasSecrets, false, 'without „./geheimnisse“ the update creates none');
+  assert.equal(without.hasSecrets, false, 'without „./secrets“ the update creates none');
+});
+
+test('an installation with only ./geheimnisse: the update keeps it, adds the missing secret there', t => {
+  const previous = {
+    db_password: 'su',
+    db_app_password: 'app',
+    db_migration_password: 'mig',
+    session_secret: 's'.repeat(48),
+  };
+  const r = run(t, { cosignResponse: signature(D1), secret: previous, secretDir: 'geheimnisse' });
+  assert.equal(r.code, 0, r.log);
+  assert.equal(r.hasSecrets, false, 'a second folder „./secrets“ appeared');
+  for (const [n, w] of Object.entries(previous)) assert.equal(r.legacySecret(n), w, `${n} changed`);
+  assert.match(r.legacySecret('db_jobs_password'), /^[0-9a-f]{48}$/);
+  assert.match(r.env, /^SECRETS_DIR=\.\/geheimnisse$/m);
 });
 
 test('… also that of the web system role, if only it is missing', t => {

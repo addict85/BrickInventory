@@ -24,7 +24,7 @@ import type { ImagesContext } from './context';
 /** Store images requested via the proxy locally in the BACKGROUND, including
  * the preview — so that the request itself never waits for the CDN. */
 
-/** Spacing between two work steps (see STAPEL in src/images/imageDemand.ts). */
+/** Spacing between two work steps (see BATCH in src/images/imageDemand.ts). */
 const DELAY_MIN_MS = 500;
 const DELAY_MAX_MS = 1000;
 

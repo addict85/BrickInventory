@@ -241,6 +241,7 @@ async function enrichSetMinifigs(k: CatalogSyncContext, setNumber: string) {
 }
 
 export { enrichSetParts, enrichSetMinifigs };
-// The image paths used to be imported from here; area, PDF and follow-up still find them.
+// Re-exported: the area and the image follow-up reach the image download through the module
+// they already use for enrichment.
 export { downloadImage, downloadSetImages } from './loadSetImages';
 export { redownloadMissingImages } from './reloadImages';

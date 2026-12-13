@@ -67,29 +67,37 @@ authorityKeyIdentifier = keyid:always
 nameConstraints = critical, $SCOPE
 EOF
 
-# The file names (zwischen.*) are what compose.yaml and the Caddyfile mount and read.
+# The file names (intermediate.*) are what Caddy's start script in compose.yaml reads.
 openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out "$WORK/root.key" 2>/dev/null
 openssl req -new -key "$WORK/root.key" -subj "/CN=BrickInventory Wurzel ($HOST)" -out "$WORK/root.csr"
 openssl x509 -req -in "$WORK/root.csr" -signkey "$WORK/root.key" -sha256 -days "$DAYS_ROOT" \
   -extfile "$WORK/ext.cnf" -extensions root -out "$WORK/root.crt" 2>/dev/null
-openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out "$WORK/zwischen.key" 2>/dev/null
-openssl req -new -key "$WORK/zwischen.key" -subj "/CN=BrickInventory Zwischenstelle ($HOST)" \
-  -out "$WORK/zwischen.csr"
-openssl x509 -req -in "$WORK/zwischen.csr" -CA "$WORK/root.crt" -CAkey "$WORK/root.key" \
+openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out "$WORK/intermediate.key" 2>/dev/null
+openssl req -new -key "$WORK/intermediate.key" -subj "/CN=BrickInventory Zwischenstelle ($HOST)" \
+  -out "$WORK/intermediate.csr"
+openssl x509 -req -in "$WORK/intermediate.csr" -CA "$WORK/root.crt" -CAkey "$WORK/root.key" \
   -CAcreateserial -sha256 -days "$DAYS_INTERMEDIATE" -extfile "$WORK/ext.cnf" -extensions intermediate \
-  -out "$WORK/zwischen.crt" 2>/dev/null
-openssl verify -CAfile "$WORK/root.crt" "$WORK/zwischen.crt" >/dev/null
+  -out "$WORK/intermediate.crt" 2>/dev/null
+openssl verify -CAfile "$WORK/root.crt" "$WORK/intermediate.crt" >/dev/null
 
 mkdir -p "$FOLDER"
 # The chain with the root: Caddy serves it, and the app pins the root.
-cat "$WORK/zwischen.crt" "$WORK/root.crt" > "$WORK/zwischen-kette.crt"
-for f in root.crt zwischen.crt zwischen-kette.crt zwischen.key; do
+cat "$WORK/intermediate.crt" "$WORK/root.crt" > "$WORK/intermediate-chain.crt"
+for f in root.crt intermediate.crt intermediate-chain.crt intermediate.key; do
   cp "$WORK/$f" "$FOLDER/$f.new"
 done
-chmod 644 "$FOLDER/root.crt.new" "$FOLDER/zwischen.crt.new" "$FOLDER/zwischen-kette.crt.new"
-chmod 600 "$FOLDER/zwischen.key.new"
-for f in root.crt zwischen.crt zwischen-kette.crt zwischen.key; do
+chmod 644 "$FOLDER/root.crt.new" "$FOLDER/intermediate.crt.new" "$FOLDER/intermediate-chain.crt.new"
+chmod 600 "$FOLDER/intermediate.key.new"
+for f in root.crt intermediate.crt intermediate-chain.crt intermediate.key; do
   mv "$FOLDER/$f.new" "$FOLDER/$f"
+done
+# The old names as hard links to the same files: an operator's own compose file from before
+# the English names still reads zwischen.*, and a stale intermediate key cannot stay behind.
+for f in crt kette.crt key; do
+  new=intermediate.$f; [ "$f" != kette.crt ] || new=intermediate-chain.crt
+  old=zwischen.$f; [ "$f" != kette.crt ] || old=zwischen-kette.crt
+  ln -f "$FOLDER/$new" "$FOLDER/$old.new"
+  mv "$FOLDER/$old.new" "$FOLDER/$old"
 done
 
 if [ -n "$ROOT_KEY_TARGET" ]; then

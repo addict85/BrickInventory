@@ -12,7 +12,7 @@ import { pageFrom } from '../../src/infra/page';
 import { contractRouter, type ContractRequest, type Reply } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 
-// Amount once as a number; `hat_pdf` instead of the path, which is nobody's business.
+// Amount once as a number; `has_pdf` instead of the path, which is nobody's business.
 function forOuter(z: VoucherRow) {
   return {
     id: z.id,

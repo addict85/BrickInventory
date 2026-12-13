@@ -85,7 +85,7 @@ cd BrickInventory/Web-App
 cp .env.example .env
 echo BRICK_HOST=nas.example.lan >> .env   # Name oder IP-Adresse des Servers
 echo UPSTREAM_PROXY=none >> .env   # oder die Adresse eines Proxys davor (README, „Proxy vor Caddy“)
-sh scripts/setup-secrets.sh      # Sitzungsgeheimnis und DB-Passwörter nach ./geheimnisse/
+sh scripts/setup-secrets.sh      # Sitzungsgeheimnis und DB-Passwörter nach ./secrets/
 sudo sh scripts/setup-ca.sh          # eigene CA, die nur für BRICK_HOST gilt
 sh scripts/check-image.sh               # Signatur prüfen, Image als Digest in .env, pull (braucht cosign)
 docker compose up -d
@@ -100,7 +100,7 @@ Gerät den Fingerabdruck vergleichen, den `scripts/setup-ca.sh` ausgibt.
   `ACME_EMAIL`) in `.env`; `scripts/setup-ca.sh` entfällt, das Zertifikat
   kommt von Let's Encrypt.
 - **Geheimnisse** stehen nicht in `.env`, sondern als Dateien in
-  `./geheimnisse/` und gehen als Docker-Secrets in die Container.
+  `./secrets/` und gehen als Docker-Secrets in die Container.
 - **Das Image** zieht compose nur als Digest aus `BRICK_IMAGE`; das trägt
   `scripts/check-image.sh` nach bestandener Signaturprüfung ein (cosign
   muss installiert sein).

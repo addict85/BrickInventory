@@ -11,8 +11,16 @@
  *      existing database without DB_PASSWORD …” (new password generated)
  *   C  in richte_ein the query `[ -s "$ORDNER/$1" ]` deleted → red: “a
  *      second run …” (session_secret newly generated)
- *   D  compose.yaml: file ./geheimnisse/pgweb_passwort instead of …_password → red: “compose.yaml
+ *   D  compose.yaml: file ./secrets/pgweb_passwort instead of …_password → red: “compose.yaml
  *      mounts exactly these files”
+ *   E  in scripts/secrets-location.sh the branch for ./geheimnisse deleted → red: “an installation
+ *      with only ./geheimnisse …” (setup-secrets.sh aborts: pgdata18 without DB_PASSWORD, because
+ *      it looks into an empty ./secrets)
+ *   F  that branch replaced by `mv geheimnisse secrets` → red in the same test (the folder an own
+ *      compose file mounts is gone)
+ *   G  the check for both folders deleted → red: “both folders: refused …” (exit 0)
+ *   H  `setting SECRETS_DIR GEHEIMNIS_ORDNER` without the old name → red: “an old folder named in
+ *      .env stays where it is” (SECRETS_DIR appended a second time)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -43,7 +51,7 @@ function sandbox(t) {
       encoding: 'utf8',
       env: { PATH: process.env.PATH, ...more },
     });
-  const read = n => fs.readFileSync(path.join(location, 'geheimnisse', n), 'utf8');
+  const read = n => fs.readFileSync(path.join(location, 'secrets', n), 'utf8');
   return { location, lauf: run, read };
 }
 
@@ -51,7 +59,7 @@ test('a new installation gets random secrets, only reachable by the owner', t =>
   const s = sandbox(t);
   const r = s.lauf();
   assert.equal(r.status, 0, r.stderr);
-  const dir = path.join(s.location, 'geheimnisse');
+  const dir = path.join(s.location, 'secrets');
   assert.deepEqual(fs.readdirSync(dir).sort(), NAMES);
   assert.equal(fs.statSync(dir).mode & 0o777, 0o700, 'the folder is open to others');
   for (const n of NAMES) assert.equal(fs.statSync(path.join(dir, n)).mode & 0o777, 0o444, `${n}: mode`);
@@ -97,20 +105,20 @@ test('an existing database without DB_PASSWORD does not get a new one', t => {
   const r = s.lauf();
   assert.notEqual(r.status, 0, 'a new superuser password did not match the database');
   assert.match(r.stderr, /DB_PASSWORD/);
-  assert.equal(fs.existsSync(path.join(s.location, 'geheimnisse', 'db_password')), false);
+  assert.equal(fs.existsSync(path.join(s.location, 'secrets', 'db_password')), false);
 });
 
 test('a second run changes nothing, PGWEB=ja only fills the empty ones', t => {
   const s = sandbox(t);
   assert.equal(s.lauf().status, 0);
   const prior = Object.fromEntries(NAMES.map(n => [n, s.read(n)]));
-  fs.chmodSync(path.join(s.location, 'geheimnisse'), 0o755);
+  fs.chmodSync(path.join(s.location, 'secrets'), 0o755);
   const r = s.lauf({ PGWEB: 'ja' });
   assert.equal(r.status, 0, r.stderr);
   for (const n of NAMES.filter(n => n !== 'pgweb_db_password'))
     assert.equal(s.read(n), prior[n], `${n} newly generated`);
   assert.match(s.read('pgweb_db_password'), /^[0-9a-f]{48}$/);
-  assert.equal(fs.statSync(path.join(s.location, 'geheimnisse')).mode & 0o777, 0o700, 'an open folder stays open');
+  assert.equal(fs.statSync(path.join(s.location, 'secrets')).mode & 0o777, 0o700, 'an open folder stays open');
   const pw = s.read('pgweb_db_password');
   assert.equal(s.lauf({ PGWEB: 'ja' }).status, 0);
   assert.equal(s.read('pgweb_db_password'), pw);
@@ -120,7 +128,65 @@ test('compose.yaml mounts exactly these files', t => {
   const config = require('../helpers/compose').composeConfig(t);
   if (!config) return;
   const files = Object.values(config.secrets)
-    .map(x => path.relative(path.join(ROOT, 'geheimnisse'), x.file))
+    .map(x => path.relative(path.join(ROOT, 'secrets'), x.file))
     .sort();
   assert.deepEqual(files, NAMES);
+});
+
+/** An installation from before the English name: ./geheimnisse with all files, and a database. */
+function legacyInstallation(/** @type {string} */ location) {
+  const dir = path.join(location, 'geheimnisse');
+  fs.mkdirSync(dir, { mode: 0o700 });
+  fs.chmodSync(dir, 0o700);
+  for (const n of NAMES) {
+    fs.writeFileSync(path.join(dir, n), `value-of-${n}`);
+    fs.chmodSync(path.join(dir, n), 0o444);
+  }
+  fs.mkdirSync(path.join(location, 'pgdata18'));
+  return dir;
+}
+
+test('an installation with only ./geheimnisse keeps it, and .env points compose.yaml at it', t => {
+  const s = sandbox(t);
+  const dir = legacyInstallation(s.location);
+  fs.writeFileSync(path.join(s.location, '.env'), 'BRICK_HOST=nas.lan', { mode: 0o640 });
+  const r = s.lauf();
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stderr, /\.\/geheimnisse stays; SECRETS_DIR=\.\/geheimnisse written/);
+  assert.equal(fs.existsSync(path.join(s.location, 'secrets')), false, 'a second folder appeared');
+  assert.equal(fs.statSync(dir).mode & 0o777, 0o700);
+  for (const n of NAMES) {
+    assert.equal(fs.readFileSync(path.join(dir, n), 'utf8'), `value-of-${n}`, `${n} changed`);
+    assert.equal(fs.statSync(path.join(dir, n)).mode & 0o777, 0o444, `${n}: mode`);
+  }
+  const env = path.join(s.location, '.env');
+  assert.equal(fs.readFileSync(env, 'utf8'), 'BRICK_HOST=nas.lan\nSECRETS_DIR=./geheimnisse\n');
+  assert.equal(fs.statSync(env).mode & 0o777, 0o640, '.env changed its permissions');
+  const again = s.lauf();
+  assert.equal(again.status, 0, again.stderr);
+  assert.equal(fs.readFileSync(env, 'utf8'), 'BRICK_HOST=nas.lan\nSECRETS_DIR=./geheimnisse\n', 'written twice');
+});
+
+test('both folders: refused, nothing changes', t => {
+  const s = sandbox(t);
+  legacyInstallation(s.location);
+  fs.mkdirSync(path.join(s.location, 'secrets'), { mode: 0o700 });
+  const r = s.lauf();
+  assert.notEqual(r.status, 0, 'one of the two folders was chosen silently');
+  assert.match(r.stderr, /both \.\/secrets and \.\/geheimnisse exist/);
+  assert.deepEqual(fs.readdirSync(path.join(s.location, 'secrets')), []);
+  assert.deepEqual(fs.readdirSync(path.join(s.location, 'geheimnisse')).sort(), NAMES);
+});
+
+test('an old folder named in .env stays where it is', t => {
+  for (const name of ['SECRETS_DIR', 'GEHEIMNIS_ORDNER']) {
+    const s = sandbox(t);
+    legacyInstallation(s.location);
+    fs.writeFileSync(path.join(s.location, '.env'), `${name}=./geheimnisse\n`);
+    const r = s.lauf();
+    assert.equal(r.status, 0, `${name}: ${r.stderr}`);
+    assert.equal(fs.existsSync(path.join(s.location, 'secrets')), false, `${name}: a second folder`);
+    assert.match(r.stdout, /done: \.\/geheimnisse/, name);
+    assert.equal(fs.readFileSync(path.join(s.location, '.env'), 'utf8'), `${name}=./geheimnisse\n`, name);
+  }
 });

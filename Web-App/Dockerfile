@@ -98,7 +98,7 @@ ENV PGHOST=postgres
 ENV PGPORT=5432
 ENV PGUSER=brickinventory
 # No PGPASSWORD: an ENV stands in every copy of the image (docker inspect).
-# compose.yaml passes it in as a file (PGPASSWORD_FILE, ./geheimnisse/).
+# compose.yaml passes it in as a file (PGPASSWORD_FILE, ./secrets/).
 ENV PGDATABASE=brickinventory
 
 # ── DB connection pool ────────────────────────────────────────────────────────

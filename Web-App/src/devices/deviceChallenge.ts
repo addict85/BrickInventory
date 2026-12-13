@@ -24,7 +24,7 @@ const CHALLENGE_DEADLINE_S = 2 * 60;
 const CHALLENGES_OPEN = 5;
 const NONCES_OPEN = 3;
 /** Admin stays open in the app until it goes to the background;
- * the window therefore slides along, but ends after HOECHSTENS_S at the latest. */
+ * the window therefore slides along, but ends after RELEASE_AT_MOST_S at the latest. */
 export const RELEASE_IDLE_S = 5 * 60;
 export const RELEASE_AT_MOST_S = 30 * 60;
 

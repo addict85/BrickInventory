@@ -32,7 +32,7 @@ export function partsPricesFromCache(db: DbInterface, numbers: string[], currenc
   );
 }
 
-/** Like estimatedMinifigsPrice for many figures in one query; key `nummer|zustand`. */
+/** Like estimatedMinifigsPrice for many figures in one query; key `fig_number|condition`. */
 /** No age filter: an estimate counts until the job writes a newer one (setPricesLatest). */
 export async function estimatedMinifigsPrices(db: DbInterface, minifigs: string[], currency: string) {
   const from = new Map<string, { price: number; coverage: number | null; fetched_at: Date | null }>();

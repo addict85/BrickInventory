@@ -24,7 +24,7 @@ export async function warnAtSuperuser(db: Db): Promise<boolean> {
   return true;
 }
 
-/** The tables' owner, like any role with BYPASSRLS, sees every account's rows without app.konto:
+/** The tables' owner, like any role with BYPASSRLS, sees every account's rows without app.account:
  * row security would protect nothing. Same escape hatch as for the superuser. */
 export async function warnAtRowSecurityBypass(db: Db): Promise<boolean> {
   if (!config().operation || (await db.asSuperuserConnected()) || !(await db.escapesRowSecurity())) return false;
@@ -69,8 +69,8 @@ export async function checkAccountProof(
  * along; then the conversion runs again on the next start. */
 export const LEGACY_STOCK_BRAND = 'altbestand_v2';
 
-/** Once per database, before the first request and without a way out: entschluessele()
- * only reads v2, and a voucher row without nummer_suche would escape the
+/** Once per database, before the first request and without a way out: decrypt()
+ * only reads v2, and a voucher row without number_search would escape the
  * duplicate check. @returns null if the marker is already set */
 export async function legacyStockUpgrade(d: Services): Promise<{ rekeyed: number; prints: number } | null> {
   if (await d.jobQueue.readState(LEGACY_STOCK_BRAND)) return null;

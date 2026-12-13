@@ -1,6 +1,6 @@
 /**
  * The key of the Caddy CA stays in Caddy: the app only sees the volume
- * ca-wurzel, into which Caddy's startup loop copies only root.crt. The loop
+ * ca-root, into which Caddy's startup loop copies only root.crt. The loop
  * from compose.yaml (as `docker compose config` resolves it) really runs here (sh, paths bent into a sandbox,
  * `caddy run` replaced by `sleep`).
  *
@@ -8,7 +8,7 @@
  *   A  app again with `./caddy/data/caddy/pki/authorities/local:/caddy-ca:ro`
  *      → red: “no service except Caddy …"
  *   B  in the loop additionally `cp /data/caddy/pki/authorities/local/*
- *      /ca-wurzel/` → red: “the loop only copies root.crt, even if Caddy creates the CA only later” (root.key in the volume)
+ *      /ca-root/` → red: “the loop only copies root.crt, even if Caddy creates the CA only later” (root.key in the volume)
  *   C  `sleep 5` replaced by `exit 0` (only one pass) → red: “… even if
  *      Caddy creates the CA only later"
  */
@@ -36,12 +36,12 @@ test("no service except Caddy mounts Caddy's data, the app only the certificate"
       [],
       `${n} sees Caddy’s data`,
     );
-  const ca = services.app.volumes.find(v => v.source === 'ca-wurzel');
+  const ca = services.app.volumes.find(v => v.source === 'ca-root');
   assert.ok(ca?.target === '/caddy-ca' && ca.read_only === true, 'the app mounts the root certificate read-only');
   assert.equal(services.app.environment.CA_CERTIFICATE, '/caddy-ca/root.crt');
-  const own = services.caddy.volumes.find(v => v.source === 'ca-wurzel');
-  assert.ok(own?.target === '/ca-wurzel' && !own.read_only);
-  assert.ok(config.volumes?.['ca-wurzel'], 'the volume ca-wurzel is not created');
+  const own = services.caddy.volumes.find(v => v.source === 'ca-root');
+  assert.ok(own?.target === '/ca-root' && !own.read_only);
+  assert.ok(config.volumes?.['ca-root'], 'the volume ca-root is not created');
 });
 
 test('the loop only copies root.crt, even if Caddy creates the CA only later', async t => {
@@ -55,7 +55,7 @@ test('the loop only copies root.crt, even if Caddy creates the CA only later', a
   assert.match(script, /exec caddy run /, 'Caddy no longer starts at the end of the script');
   const rerouted = script
     .replaceAll('/data/', `${tmp}/data/`)
-    .replaceAll('/ca-wurzel', vol)
+    .replaceAll('/ca-root', vol)
     .replace(/exec caddy run .*/, 'exec sleep 60');
   const p = spawn('sh', ['-c', rerouted], {
     detached: true,

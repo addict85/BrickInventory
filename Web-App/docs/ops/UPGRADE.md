@@ -28,7 +28,7 @@ siehe [Stichtag 0050](#stichtag-0050).
 | Was | Wo | Abschnitt |
 | --- | --- | --- |
 | App-, Caddy- und PostgreSQL-Image als signaturgeprüfter Digest | `.env`: `BRICK_IMAGE`, `CADDY_IMAGE`, `POSTGRES_IMAGE` | [Images](#image-digest) |
-| Passwörter als Docker-Secrets | `./geheimnisse/` (700, Dateien 444) | [Geheimnisse](#geheimnisse) |
+| Passwörter als Docker-Secrets | `./secrets/` (700, Dateien 444) | [Geheimnisse](#geheimnisse) |
 | Datenschlüssel ausserhalb von `data/` | `./keys/data-key` (Ordner: `DATA_KEY_DIR`) oder Secret `data_key` | [Datenschlüssel](#datenschluessel-ort) |
 | Fünf Datenbankrollen: Migration, Laufzeit, Jobs, System, Web-System | `postgres/app-role.sh` im PostgreSQL-Image (Dienste `db-roles`, `db-grants`) | [Rollen](#eigene-datenbankrolle) |
 | Migrationen nur über den Dienst `migration` | `compose.yaml` | [Migrationsrolle](#migrationsrolle) |
@@ -117,12 +117,13 @@ https://github.com/addict85/BrickInventory/.github/workflows/docker-publish.yml@
 
 `SESSION_SECRET`, `DB_PASSWORD`, `DB_APP_PASSWORD`, die Passwörter von
 Migrations-, System- und Web-Systemrolle (und von pgweb) liegen als Dateien in
-`./geheimnisse/` und kommen als Docker-Secrets unter `/run/secrets/` in die
+`./secrets/` und kommen als Docker-Secrets unter `/run/secrets/` in die
 Container, nicht in die Umgebung. `sh scripts/setup-secrets.sh` legt fehlende
 Dateien an (aus einer alten `.env` übernommen, sonst zufällig) und
 überschreibt nie; `check-image.sh` ruft es mit auf. Die alten Zeilen aus
-`.env` danach löschen. `./geheimnisse/` wie `./keys/` behandeln: nicht
-ins Repository, nicht neben die Sicherungen.
+`.env` danach löschen. `./secrets/` wie `./keys/` behandeln: nicht
+ins Repository, nicht neben die Sicherungen. Ein anderer Ort: `SECRETS_DIR` in `.env`;
+ein älteres `./geheimnisse/` siehe [Betriebsnamen](#secrets-ordner).
 
 <a id="datenschluessel-ort"></a>
 ### Datenschlüssel
@@ -164,7 +165,7 @@ Ordner `./keys`: Der Dienst `keys` bricht dann ab, weil `./data` Daten
 enthält, und `app` und `jobs` starten nicht — `docker compose logs
 keys` nennt die beiden Wege. Den leeren Ordner dann zuerst mit `rmdir keys`
 entfernen, sonst schiebt `mv` `schluessel` in ihn hinein. Bis Dezember 2026 hiess
-der Dienst selbst `schluessel` ([Alte Dienstnamen](COMPOSE.md#alte-dienstnamen)).
+der Dienst selbst `schluessel` ([Alte Namen](COMPOSE.md#alte-namen)).
 
 Ein **eigenes compose-File**, das `./schluessel:/app/schluessel` einhängt und
 `DATA_KEY_FILE=/app/schluessel/datenschluessel` (und
@@ -189,7 +190,7 @@ also `mkdir -p schluessel && mv keys/data-key schluessel/datenschluessel`
 <a id="datenschluessel-secret"></a>
 **Als Docker-Secret** (wahlweise): `docker compose down`, den **bisherigen**
 Schlüssel übernehmen (`install -m 0400 ./keys/data-key
-./geheimnisse/data_key`), dann `docker compose -f compose.yaml -f
+./secrets/data_key`), dann `docker compose -f compose.yaml -f
 compose.data-key-secret.yaml up -d`. Fehlt die Datei, verweigert der Server
 den Start, statt einen neuen Schlüssel anzulegen.
 
@@ -219,7 +220,7 @@ Gespeicherte Idempotenz-Antworten werden dabei verworfen.
 | `brickinventory_system_web` | `app` | `BYPASSRLS`, nur Zugangs-, Verwaltungs- und kontolose Tabellen |
 
 Der einmalige Dienst `db-roles` (`postgres/app-role.sh`) legt die Rollen bei
-jedem `docker compose up -d` an, setzt ihre Passwörter aus `./geheimnisse/`
+jedem `docker compose up -d` an, setzt ihre Passwörter aus `./secrets/`
 und richtet die Rechte nach. Sicherungen laufen als Superuser,
 `scripts/restore.sh` richtet danach Migrationen und Rechte erneut ein.
 
@@ -253,14 +254,14 @@ docker compose exec postgres psql -U brickinventory -d brickinventory -c \
 
 <a id="systemrolle"></a>
 **Systemrolle:** Den Zeilenschutz der Kontotabellen hebt nur
-`brickinventory_system` auf (Passwort `./geheimnisse/db_system_password`).
+`brickinventory_system` auf (Passwort `./secrets/db_system_password`).
 Ohne Docker mit getrennten Rollen `postgres/app-role.sh` mit
 `DB_SYSTEM_PASSWORD` aufrufen und `PGSYSTEM_USER`/`PGSYSTEM_PASSWORD` setzen.
 
 <a id="systemrolle-web"></a>
 **Web-Systemrolle:** Der Dienst `app` verbindet sich für Anmeldung und
 Verwaltung als `brickinventory_system_web` (Passwort
-`./geheimnisse/db_system_web_password`). Gutscheine, Sammlung, Kaufpreise und
+`./secrets/db_system_web_password`). Gutscheine, Sammlung, Kaufpreise und
 die Kopien vor Migrationen erreicht nur `jobs`; die Umschlüsselung alter Werte
 läuft nur dort, `app` wartet beim Start darauf. Ohne Docker
 `PGSYSTEM_WEB_USER`/`PGSYSTEM_WEB_PASSWORD` setzen.
@@ -270,7 +271,7 @@ läuft nur dort, `app` wartet beim Start darauf. Ohne Docker
 selbst nach: Die Laufzeitrolle sieht Kontozeilen nur, wenn die Transaktion die
 Sitzungs-ID oder das Token des Kontos vorlegt (`prove_account`). Aufträge
 handeln ohne dieses Geheimnis; das darf nur `brickinventory_jobs`
-(`assert_account`, Passwort `./geheimnisse/db_jobs_password`). Nur der Dienst
+(`assert_account`, Passwort `./secrets/db_jobs_password`). Nur der Dienst
 `jobs` bekommt dieses Passwort. Ohne Docker `postgres/app-role.sh` mit
 `DB_JOBS_PASSWORD` aufrufen und den Jobs-Prozess mit `PGUSER=brickinventory_jobs`
 starten. Mit `ROLE=beides` verbindet der eine Prozess als Jobs-Rolle; damit
@@ -421,6 +422,21 @@ Prozess zählt nur die Kontoschranke für gleichzeitige Uploads.
 Ab Migration 0050; eine Zeile je Änderung, die von Hand etwas verlangt oder
 eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
 
+<a id="secrets-ordner"></a>
+- **Betriebsnamen englisch (Dezember 2026):** Ordner `./geheimnisse` →
+  `./secrets`, Volume-Schlüssel `ca-wurzel` → `ca-root`, Dateien der eigenen CA
+  `caddy/ca/zwischen*` → `intermediate*`. Beim Betreiber wird nichts
+  umbenannt: Gibt es nur `./geheimnisse`, trägt `sh scripts/check-image.sh`
+  (wie bei jedem Update) `SECRETS_DIR=./geheimnisse` in `.env` ein, das Log
+  sagt es. Wer selbst baut und `check-image.sh` nicht aufruft, ruft einmal
+  `sh scripts/setup-secrets.sh` oder setzt die Zeile selbst — sonst bricht
+  `docker compose up` mit „bind source path does not exist: …/secrets/…“ ab.
+  Liegen beide Ordner da, bricht das Skript ab, bis einer weg ist. Das
+  Docker-Volume heisst weiter `<Projekt>_ca-wurzel` (`name:` in
+  `compose.yaml`); eine CA mit `zwischen.key` signiert weiter, und
+  `setup-ca.sh` legt die alten Namen als harte Links an. Eine eigene
+  Compose-Datei mit den alten Namen läuft unverändert weiter
+  ([Alte Namen](COMPOSE.md#alte-namen)).
 <a id="dienste-englisch"></a>
 - **Dienste englisch benannt (Dezember 2026):** `schluessel` → `keys`,
   `daten-rechte` → `data-permissions`, `caddy-rechte` → `caddy-permissions`,
@@ -429,7 +445,7 @@ eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
   und stören nicht; weg mit `docker rm brickinventory-schluessel
   brickinventory-daten-rechte brickinventory-caddy-rechte brickinventory-db-rolle`. Eigene Override-Dateien und Skripte, die die alten Namen nennen,
   laden weiter, wirken dort aber nicht mehr: auf die neuen Namen umstellen
-  ([Alte Dienstnamen](COMPOSE.md#alte-dienstnamen)).
+  ([Alte Namen](COMPOSE.md#alte-namen)).
 <a id="stichtag-0050"></a>
 - **Stichtag Migration 0050.** Eine Datenbank älter als
   `0050-teilezaehler-nur-bestehende-konten.sql` startet nicht. Zuerst auf eine
@@ -507,7 +523,7 @@ eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
     Erwartet: `loeschen` überall `f`, `geraet` nur bei den beiden Systemrollen `t`.
   - **Datenbank weist das Konto nach (0150), neue Jobs-Rolle**
     ([Jobs-Rolle](#jobsrolle)): Vor dem Update `sh scripts/check-image.sh`
-    (legt `./geheimnisse/db_jobs_password` an; wer selbst baut:
+    (legt `./secrets/db_jobs_password` an; wer selbst baut:
     `sh scripts/setup-secrets.sh`), dann `docker compose up -d`. Wer
     `compose.yaml` angepasst hat, übernimmt für `postgres` und `db-rolle`
     `DB_JOBS_PASSWORD_FILE` samt Secret `db_jobs_password` und für `jobs`

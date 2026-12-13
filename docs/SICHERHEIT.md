@@ -798,7 +798,7 @@ Ablauf und API: `docs/sharing.md`. Code: `src/shares/`, Migration `0156-shares.s
   Transaktion; Funktionen und Prüfregeln aus dem Dump laufen nie als
   Superuser — `backup-restore-db`.
 - Sitzungsgeheimnis und alle Datenbankpasswörter nur als Docker-Secrets
-  (`./geheimnisse/`, Ordner 700, `scripts/setup-secrets.sh`), kein
+  (`./secrets/`, Ordner 700, `scripts/setup-secrets.sh`), kein
   Dienst bekommt sie als Umgebungsvariable (`docker inspect`) —
   `compose-secrets`, `secrets-set-up`, `db-role-db`. Klartext
   nur als bewusste Ausnahme (Port 3000 in `compose.yaml` einkommentieren,
@@ -1043,7 +1043,7 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
   (neuer Zugang, Passkey, Passwortwechsel, 2FA, Haushalt, neue Adresse an die alte mit
   „Das war ich nicht“), Leerlauf- und Höchstdauer der Sitzung, das Verwaltungsprotokoll
   und „Passwort vergessen“.
-- **Geheimnisse auf demselben Rechner**: `./geheimnisse/` ist nur für seinen
+- **Geheimnisse auf demselben Rechner**: `./secrets/` ist nur für seinen
   Besitzer offen; wer root auf dem Server ist, liest sie trotzdem.
 - **Anfrage-Raten am Rand**: Caddy begrenzt bei den Anmeldewegen nur Grösse
   und Tempo des Rumpfs, weder gleichzeitige Anmeldungen noch Raten je Adresse.

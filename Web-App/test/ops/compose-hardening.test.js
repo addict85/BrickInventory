@@ -165,7 +165,7 @@ test('the app is only reachable via Caddy', t => {
     );
   assert.deepEqual(published, ['caddy:443->443,80->80'], 'the app publishes a port bypassing the proxy');
   assert.equal(services.caddy.build?.dockerfile, 'Dockerfile.caddy', 'Caddy is not built from Dockerfile.caddy');
-  const root = services.app.volumes.find(v => v.source === 'ca-wurzel');
+  const root = services.app.volumes.find(v => v.source === 'ca-root');
   assert.ok(root?.target === '/caddy-ca' && root.read_only, 'the root certificate is not mounted read-only');
 });
 

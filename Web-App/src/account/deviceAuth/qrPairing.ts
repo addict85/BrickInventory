@@ -53,7 +53,7 @@ export type Pickup =
 const rowTo = (k: AccountContext, pickup: string | null | undefined) =>
   typeof pickup === 'string' && pickup ? k.qrPairing.afterPickup(tokenDigest(pickup)) : Promise.resolve(undefined);
 
-/** With [vorschau] only the account: the app shows it and picks up the token only after the yes.
+/** With `preview` only the account: the app shows it and picks up the token only after the yes.
  * The nonce for the device key is created with the token and only applies to its family. */
 export async function fetchQrToken(
   k: AccountContext,

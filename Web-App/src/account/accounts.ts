@@ -26,7 +26,7 @@ export async function reportInvalidAddresses(k: AccountContext): Promise<number[
   return ids;
 }
 
-/** H5: an address from the legacy stock that was never confirmed no longer counts; the owner must know. */
+/** An address from the legacy stock that was never confirmed no longer counts; the owner must know. */
 export async function reportPendingAddresses(k: AccountContext): Promise<number[]> {
   const ids = await k.accounts.pendingWithoutLink();
   if (ids.length)
@@ -145,7 +145,7 @@ export async function setPasswordBack(k: AccountContext, tokenHash: string, pass
   return r.uid;
 }
 
-/** The same computing time as registriere(): otherwise the response time would reveal a taken address. */
+/** The same computing time as register(): otherwise the response time would reveal a taken address. */
 export async function computeHowRegistration(password: string): Promise<void> {
   await hashOf(password);
 }

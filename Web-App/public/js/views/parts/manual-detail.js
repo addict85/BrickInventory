@@ -4,7 +4,7 @@ import { registerActions } from '../../core/registry.js';
 import { colorName, t, tRaw } from '../../../i18n.js';
 import { escHex, rawHex, html, joinHtml } from '../../core/escaping.js';
 import { api } from '../../generic/api.js';
-import { fullUrl, imgUrl } from '../../generic/images.js';
+import { fullUrl, imgUrl, setDialogImage } from '../../generic/images.js';
 import { ico, G, activeTab, setHtml, insertHtml } from '../../generic/dom.js';
 import { toast, showError } from '../../generic/messages.js';
 import {
@@ -198,12 +198,11 @@ export async function openManDetail(type, id, colorId) {
   G('man-detail-sub').textContent = id + (item.color_name ? ' · ' + colorName(String(item.color_name)) : '');
 
   // Full resolution via the server proxy, not directly from the CDN: the browser never loads foreign
-  // image addresses itself (hotlink protection, cache).
+  // image addresses itself (hotlink protection, cache). The zoom opens data-orig, so it gets the same
+  // full resolution and never the preview a list shows.
   const rawImgSrc = item.image_local || item.image_url || '';
   const imgSrc = rawImgSrc ? imgUrl(fullUrl(rawImgSrc), false) : '';
-  if (imgSrc) {
-    imgEl.src = imgSrc;
-  }
+  if (imgSrc) setDialogImage(imgEl, imgSrc, imgSrc);
   imgEl.hidden = !imgSrc;
 
   // Load acquisitions

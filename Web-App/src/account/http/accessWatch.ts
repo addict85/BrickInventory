@@ -33,7 +33,7 @@ export async function accessAppliesStill(account: AccountServices, req: Request)
   return account.tokenValid(header.slice(7));
 }
 
-/** `beenden` runs at most once, as soon as the access no longer applies. A
+/** `end` runs at most once, as soon as the access no longer applies. A
  * read error ends nothing: the next tick asks again.
  * @returns unsubscribe — call it in the stream's cleanup path. */
 export function watchViaAccess(

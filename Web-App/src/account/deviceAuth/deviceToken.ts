@@ -84,12 +84,12 @@ export interface TokenCheck {
   reason?: 'token_rotation_required' | 'too_many_requests';
 }
 
-/** `zweck: 'rotation'` lets an unlimited token through even after the mandatory deadline — only for the swap itself. */
 /** For the stream: is the access still alive? Asked with the plaintext; the hash stays in the account. */
 export async function tokenValid(k: AccountContext, plaintext: string): Promise<boolean> {
   return !!(await k.accesses.validToken(tokenDigest(plaintext)));
 }
 
+/** `purpose: 'rotation'` lets an unlimited token through even after the mandatory deadline — only for the swap itself. */
 export async function checkToken(
   k: AccountContext,
   token: string | null | undefined,

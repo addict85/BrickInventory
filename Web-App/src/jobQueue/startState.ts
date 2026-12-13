@@ -3,7 +3,7 @@ import type { JobsContext } from './context';
 import { type TextPart, textPart } from './jobs';
 
 /** The job process loads the catalog; the web process re-reads the state from
- * laufzustand. The step is codes only: the clients word it in the reader's language. */
+ * run_state. The step is codes only: the clients word it in the reader's language. */
 export interface StartState {
   ready: boolean;
   parts?: TextPart[];

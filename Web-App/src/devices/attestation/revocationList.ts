@@ -1,7 +1,7 @@
 import { reportError } from '../../infra/error';
 
 /** Google's revocation list: with a stolen manufacturer key any software key could otherwise
- * be attested. The job process stores it in laufzustand; half a list would be worse than the old one. */
+ * be attested. The job process stores it in run_state; half a list would be worse than the old one. */
 export const REVOCATION_STATE = 'attestation_widerruf';
 const AT_MOST = 1_000_000;
 const CLOCK_SLACK_MS = 5 * 60_000;

@@ -1701,7 +1701,7 @@ input.alert-field[inputmode=decimal]{width:7.5em}
 #wanted-xml-table{max-height:52vh;overflow:auto;padding-right:14px}
 .wanted-xml-options{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:.8rem}
 .wanted-xml-rb{display:flex;align-items:center;gap:5px;font-size:var(--fs-2);cursor:pointer}
-#man-detail-img{width:100%;max-height:160px;object-fit:contain;background:var(--s50);border-radius:8px;border:1px solid var(--bdr);margin-bottom:1rem}
+#man-detail-img{width:100%;max-height:160px;object-fit:contain;background:var(--s50);border-radius:8px;border:1px solid var(--bdr);margin-bottom:1rem;cursor:zoom-in}
 #setitem-img{width:100%;max-height:160px;object-fit:contain;background:var(--s50);border-radius:8px;border:1px solid var(--bdr);margin-bottom:1rem;cursor:zoom-in}
 #pdf-viewer-modal{z-index:500}
 /* Devices: the wide table shows every column, so the phone's summary line is not needed there. */
