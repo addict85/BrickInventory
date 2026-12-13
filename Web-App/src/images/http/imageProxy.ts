@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { processWide } from '../../infra/processWide';
 import type { AccountServices } from '../../account';
-import { imageUser } from './imageUser';
+import { imageBudgetKey, imageUser } from './imageUser';
 import { textBefore, withoutMissingFile, errorMessage, reportError } from '../../infra/error';
 import { streamFileToResponse } from '../../http/httpResponse';
 import { queueForCdnFetch } from '../../http/accountLimit';
@@ -356,7 +356,7 @@ export async function passThroughImage(d: ImageServices, req: Request, res: Resp
   // Scrolled past while waiting: the slot goes on at once, the CDN is not asked.
   if (res.closed) return;
   // Only fetches from the CDN count: each one fills disk and bandwidth, hits do not.
-  const tick = await d.account.countRequest('bild-abruf', `konto:${proxyUserId}`, 60_000);
+  const tick = await d.account.countRequest('bild-abruf', imageBudgetKey(res, proxyUserId), 60_000);
   if (tick.count > d.images.imageLimits().fetchesPerMinute) {
     if (await spare()) return;
     return retryLater(res, 429, tick.waitSec);

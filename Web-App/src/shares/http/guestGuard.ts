@@ -53,10 +53,21 @@ export function guestCredential(req: Request, k: Readonly<AppConfig>): string | 
 
 /** Only this frame reaches the owner's rows: the account of a session in the same browser does not
  * travel along, the source is replaced by the guest alone. */
-export function guestGuard(shares: Pick<SharesServices, 'guestSession'>, k: Readonly<AppConfig>, view?: ShareView) {
-  return guard<GuestRequest>((req: Request, _res: Response, next: NextFunction) => {
-    shares.guestSession(guestCredential(req, k)).then(g => {
+export function guestGuard(
+  shares: Pick<SharesServices, 'guestSession' | 'guestBudget'>,
+  k: Readonly<AppConfig>,
+  view?: ShareView,
+) {
+  return guard<GuestRequest>((req: Request, res: Response, next: NextFunction) => {
+    shares.guestSession(guestCredential(req, k)).then(async g => {
       if (view && !g.views.includes(view)) return next(new DomainError('forbidden', 'share_view_not_allowed'));
+      const waitSec = await shares.guestBudget(g, view === 'finances');
+      if (waitSec !== null) {
+        res.setHeader('Retry-After', String(waitSec));
+        return next(
+          new DomainError('too_many', 'too_many_requests', { minutes: Math.max(1, Math.ceil(waitSec / 60)) }),
+        );
+      }
       (req as GuestRequest).guest = g;
       asWebRequest({ guest: { owner: g.owner, share: g.share, secret: g.secret } }, () => next());
     }, next);
@@ -93,6 +104,7 @@ export function loginOrGuest(shares: Pick<SharesServices, 'guestSession'>, k: Re
     }
     shares.guestSession(secret).then(g => {
       res.locals.imageUser = g.owner;
+      res.locals.imageBudgetKey = `share:${g.share}`;
       asWebRequest({ guest: { owner: g.owner, share: g.share, secret: g.secret } }, () => next());
     }, next);
   };
