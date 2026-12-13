@@ -17,8 +17,11 @@
  *   C  catalog.js: the `pausedUntil` check in loadPage removed → red: “after a 429 the catalog waits”
  *   D  apiThrottle lets every request through (the 429 branch never taken) → red: both loops “… end
  *      in 429” and “after a 429 the catalog waits”
- *   G  20 extra requests before the budget reset, `log.length = 0` removed → red: “catalog list,
- *      search and year jumps …” (11 instead of 26); with it green (measured 06.12.2026)
+ *   G  (12.12.2026) 30 requests and one more whose response the browser holds back (Fetch.requestPaused at
+ *      the response stage) until after the budget reset, then the check `sentAfterReset` removed → red:
+ *      “catalog list, search and year jumps …” (2 instead of 27): the held response carries the old
+ *      window's remaining and undercuts every later step, as in CI on 9b58647a (“set detail -1”, 24 instead
+ *      of 25); with the check green (measured 12.12.2026)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -70,8 +73,14 @@ test('the request budget in a browsing session', { timeout: 420_000 }, async t =
   /** @type {{ step: string, url: string, status: number, remaining: number }[]} */
   const log = [];
   let step = '';
+  // Requests count only once sent after the budget reset: one sent before it may be charged to the old
+  // window and answer after the reset, with a remaining value that undercuts every later step.
+  const sentAfterReset = new Set();
+  let reset = false;
   b.listener.push(d => {
+    if (d.method === 'Network.requestWillBeSent' && reset) sentAfterReset.add(d.params.requestId);
     if (d.method !== 'Network.responseReceived' || !d.params.response.url.includes('/api/v2/')) return;
+    if (!sentAfterReset.has(d.params.requestId)) return;
     const h = Object.fromEntries(Object.entries(d.params.response.headers).map(([k, v]) => [k.toLowerCase(), v]));
     if (h['ratelimit-remaining'] === undefined) return;
     log.push({
@@ -101,8 +110,7 @@ test('the request budget in a browsing session', { timeout: 420_000 }, async t =
 
   await settle();
   await db.run('DELETE FROM api_budget WHERE user_id = $1', [uid]);
-  // used() takes the lowest remaining before a step; the old window's responses would undercut it.
-  log.length = 0;
+  reset = true;
   await at('gallery', async () => {
     for (let i = 0; i < 4; i++) await ev('window.scrollBy(0, 1500)');
   });
