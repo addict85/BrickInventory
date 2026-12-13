@@ -17,6 +17,8 @@
  *      data, design and the images” (401, the set shows the placeholder)
  *   E  in startup/app.ts without `Cache-Control: no-store` for /api → red: “the second visit
  *      revalidates: images as 304, still shown” (API answers cacheable)
+ *   F  loadLang() in public/i18n.js back to '/locales/' + lang + '.js?v=' + window.__APP_VERSION (never set)
+ *      → red: “the second language comes with its file stamp” (en.js?v= without a stamp, cached for days)
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -175,6 +177,19 @@ test('the guest way in the browser', { concurrency: 1, timeout: 300_000 }, async
     }
     const page = seen.find(s => pathOf(s) === '/share');
     assert.equal(page?.status, 200, 'the page itself is never a 304');
+  });
+
+  await t.test('the second language comes with its file stamp', async () => {
+    // The page itself carries de.js; Chrome's language (en) makes loadLang() fetch en.js. From
+    // requestWillBeSent: a file served from the cache sends no ExtraInfo.
+    await b.tab('Page.navigate', { url: 'about:blank' });
+    await until(`location.href === 'about:blank'`, 'blank page');
+    urls.clear();
+    await b.tab('Page.navigate', { url: `${origin}/share` });
+    await until(`document.documentElement.lang === 'en'`, 'English applied');
+    const asked = [...urls.values()].map(u => u.replace(origin, ''));
+    const en = asked.find(p => p.startsWith('/locales/en.js'));
+    assert.match(en ?? '', /^\/locales\/en\.js\?v=[0-9a-z]+-[0-9a-z]+$/, `requested: ${asked.join(', ')}`);
   });
 
   await t.test("on a phone from a foreign site, the theme's stylesheet applies", async () => {
