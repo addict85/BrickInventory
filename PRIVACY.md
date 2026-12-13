@@ -78,8 +78,8 @@ Daten zur IP-Adresse speichert der Server nur zum Schutz der Anmeldung und nur b
 - **Bekannte Anmeldeorte:** ein Schlüsselwert (HMAC) aus Adresse und Konto, aus dem sich die
   Adresse nicht zurückrechnen lässt; gelöscht 30 Tage nach der letzten Anmeldung von dort.
 - **Bekannte Geräte (Web-Oberfläche):** Bei der Anmeldung im Browser setzt der Server ein
-  Cookie `__Host-device` (ohne HTTPS `device`) mit einer Zufallszahl, nur für diesen Server,
-  400 Tage gültig. Gespeichert wird nur ihr SHA-256-Wert mit Zeit der ersten und letzten
+  Cookie `__Host-device` (ohne HTTPS `device`) mit einer verschlüsselten Zufallszahl, nur für
+  diesen Server, 400 Tage gültig. Gespeichert wird nur ihr SHA-256-Wert mit Zeit der ersten und letzten
   Anmeldung, damit eine Anmeldung von einem neuen Gerät per Mail gemeldet werden kann. Der Wert
   wird 400 Tage nach der letzten Anmeldung mit diesem Gerät gelöscht; übrig bleibt nur der
   Vermerk, dass sich das Konto schon einmal angemeldet hat.
@@ -89,8 +89,8 @@ Daten zur IP-Adresse speichert der Server nur zum Schutz der Anmeldung und nur b
   Zugang besteht; eine QR-Kopplung wird eine Stunde nach Ablauf gelöscht.
 - **Freigaben:** Die eingeladene Adresse bekommt die Einladung und beim ersten Öffnen je Gerät einen
   Code (15 Minuten gültig). Eine Gastsitzung endet mit Widerruf oder Ablauf der Freigabe und nach
-  30 Tagen ohne Nutzung; im Browser liegt sie in einem Cookie `__Host-bim.share` (ohne HTTPS
-  `bim.share`). Je Freigabe bleiben die letzten 50 Zugriffe (Zeit und Art, keine Adresse). Eine
+  30 Tagen ohne Nutzung; im Browser liegt sie verschlüsselt in einem Cookie `__Host-bim.share`
+  (ohne HTTPS `bim.share`). Je Freigabe bleiben die letzten 50 Zugriffe (Zeit und Art, keine Adresse). Eine
   beendete Freigabe wird mit Adresse, Sitzungen und Zugriffen 90 Tage nach ihrem Ende gelöscht,
   sobald der Besitzer seine Freigaben öffnet. Die Zähler gegen Missbrauch (Code anfordern und
   bestätigen) enthalten die IP-Adresse wie oben.
@@ -188,8 +188,8 @@ The server keeps IP-related data only to protect sign-in, and only for a limited
 - **Known sign-in places:** a keyed hash (HMAC) of address and account from which the address
   cannot be recovered; deleted 30 days after the last sign-in from there.
 - **Known devices (web interface):** when you sign in with a browser, the server sets a cookie
-  `__Host-device` (`device` without HTTPS) holding a random number, for this server only and
-  valid for 400 days. Only its SHA-256 value is stored, with the time of the first and last
+  `__Host-device` (`device` without HTTPS) holding an encrypted random number, for this server
+  only and valid for 400 days. Only its SHA-256 value is stored, with the time of the first and last
   sign-in, so that a sign-in from a new device can be reported by mail. The value is deleted 400
   days after the last sign-in with that device; only the note that the account has signed in
   before remains.
@@ -199,8 +199,8 @@ The server keeps IP-related data only to protect sign-in, and only for a limited
   exists; a QR pairing is deleted one hour after it expires.
 - **Shares:** the invited address gets the invitation and, the first time it is opened on a device,
   a code (valid for 15 minutes). A guest session ends when the share is revoked or expires and
-  after 30 days without use; in a browser it is a cookie `__Host-bim.share` (`bim.share` without
-  HTTPS). Per share the last 50 accesses are kept (time and kind, no address). An ended share is
+  after 30 days without use; in a browser it is an encrypted cookie `__Host-bim.share` (`bim.share`
+  without HTTPS). Per share the last 50 accesses are kept (time and kind, no address). An ended share is
   deleted with its address, sessions and accesses 90 days after its end, as soon as the owner opens
   their shares. The abuse counters (requesting and confirming a code) contain the IP address as
   above.

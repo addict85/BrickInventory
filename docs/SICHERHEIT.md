@@ -112,8 +112,9 @@ nicht – Konto sperren“, höchstens eine je Konto und Stunde
 Meldungen weder ändern noch löschen und `known_devices` nicht schreiben. Fallen
 lassen kann eine Meldung nur die Datenbank selbst:
 - `confirm_known_device()` mit dem Geheimnis des Geräte-Cookies `__Host-device`
-  (256 Bit, httpOnly, 400 Tage), dessen SHA-256 für dieses Konto schon bekannt
-  ist. Ein unbekanntes Gerät wird nur zusammen mit einer offenen Meldung
+  (256 Bit, httpOnly, 400 Tage, im Cookie mit dem Datenschlüssel verschlüsselt;
+  ein älteres Klartext-Cookie gilt noch und wird bei der nächsten Anmeldung
+  verschlüsselt), dessen SHA-256 für dieses Konto schon bekannt ist. Ein unbekanntes Gerät wird nur zusammen mit einer offenen Meldung
   eingetragen — über eine ältere Sitzung lässt sich keines still bekannt machen.
 - das erste Gerät eines Kontos, das noch nie eine Sitzung, ein Token, eine
   Meldung oder ein Gerät hatte; Konten von vor 0151 tragen dafür eine Marke.
@@ -331,7 +332,8 @@ betreibt, setzt beides ebenso.
   Ort einen signierten, einmal gültigen Link, der diese Adresse einen Tag lang wie
   eine bekannte zählen lässt (je Adresse eine Mail pro Stunde, zehn am Tag):
   `src/account/loginLimiter.ts` — `login-daily-limit-db`.
-- Sitzung: `httpOnly`, `sameSite=strict`, `secure` hinter TLS, Leerlauf- und
+- Sitzung: `httpOnly`, `sameSite=strict`, `secure` hinter TLS (sonst `auto`: Secure,
+  sobald die Anfrage über https kam — `session-cookie-db`), Leerlauf- und
   Höchstdauer, neue Sitzungs-ID beim Anmelden: `src/account/session/sessionDeadline.ts`,
   `src/account/accessEnd.ts` — `session-idle-db`, `session-max-duration`, `session-app-db`, `auth-sessions-db`.
 - Passwortwechsel und Kontolöschung beenden Sitzungen und Tokens —
@@ -754,7 +756,7 @@ Ablauf und API: `docs/sharing.md`. Code: `src/shares/`, Migration `0156-shares.s
 - **Sofortiges Ende**: Widerruf löscht Gastsitzungen und Code; Ablauf und Widerruf antworten bei
   der nächsten Anfrage mit 410, eine unbekannte Sitzung mit 401.
 - **Browser**: Cookie `__Host-bim.share` (httpOnly, SameSite=Strict, Secure, endet mit der
-  Freigabe); er zählt für die Herkunftsprüfung wie die Sitzung. Die Gastseite ist eine eigene
+  Freigabe, Gastgeheimnis mit dem Datenschlüssel verschlüsselt — `shares-db`); er zählt für die Herkunftsprüfung wie die Sitzung. Die Gastseite ist eine eigene
   Seite ohne Bedienelemente der App, ohne Inline-Skript (CSP und Trusted Types wie die App),
   mit `Referrer-Policy: no-referrer`; der Token verlässt die Adresszeile beim Laden.
 - **App**: `Authorization: Share <guest_token>`; die Übergabe aus dem Browser nennt das Paket der
