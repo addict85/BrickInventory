@@ -15,11 +15,13 @@ import ch.brickinventoryapp.account.ui.screens.HouseholdRoute
 import ch.brickinventoryapp.account.ui.screens.LocationsRoute
 import ch.brickinventoryapp.account.ui.screens.PriceAlarmsRoute
 import ch.brickinventoryapp.account.ui.screens.SettingsRoute
+import ch.brickinventoryapp.account.ui.screens.SharesRoute
 import ch.brickinventoryapp.account.ui.screens.TrashRoute
 import ch.brickinventoryapp.account.ui.viewmodel.AccountDesignViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.CsvUploadViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.HouseholdViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.SharesViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.TrashViewModel
 import ch.brickinventoryapp.auth.StepGuard
 import ch.brickinventoryapp.navigation.AreaEnvironment
@@ -114,6 +116,10 @@ private fun NavGraphBuilder.subpages(navigation: AccountNavigation) {
 
     composable<AccountTarget.Trash> {
         TrashRoute(hiltViewModel<TrashViewModel>(), snackbarHostState) { navController.popBackStack() }
+    }
+
+    composable<AccountTarget.Shares> {
+        SharesRoute(hiltViewModel<SharesViewModel>(), snackbarHostState) { navController.popBackStack() }
     }
 
     composable<AccountTarget.Account> {

@@ -20,5 +20,7 @@ public sealed interface AccountTarget {
 
     @Serializable public data object Trash : AccountTarget
 
+    @Serializable public data object Shares : AccountTarget
+
     @Serializable public data object Account : AccountTarget
 }
