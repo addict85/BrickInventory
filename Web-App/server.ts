@@ -18,7 +18,8 @@ import { closeBufferAndTicks } from './startup/shutdown';
 import { registerCollectors, startMetricsServer } from './startup/metrics';
 import { inSystemContext } from './src/infra/accountContext';
 
-// Imports load before any statement runs, wherever this line stands; it comes first after them.
+// Imports are hoisted, so this is the earliest point a statement can run: every later log line,
+// including those of module bodies that log lazily, then comes out as JSON.
 installLog();
 
 // Only log: a rejected promise is usually a side task without catch;
@@ -62,8 +63,8 @@ function sessionSecret(): string {
   return config().sessionSecret!;
 }
 
-/** End SSE streams first: they never end by themselves and would hold up close().
- * Without an orderly end every deploy would cut running responses off. */
+/** Below Docker's default stop timeout of 10 s, so the process ends itself (and flushes its log)
+ * before Docker sends SIGKILL. */
 const SHUTDOWN_TIMEOUT_MS = 8000;
 
 /** What the start holds and the shutdown needs; a second signal finds `ending` set. */
@@ -91,6 +92,7 @@ async function shutdown(
   emergencyBrake.unref();
   try {
     if (httpServer) {
+      // SSE streams never end by themselves; close() would wait for them until the deadline.
       const ended = closeAllSse();
       if (ended) log.info(`[shutdown] ${ended} open event streams ended`);
       await new Promise<void>(resolve => httpServer.close(() => resolve()));
@@ -195,11 +197,12 @@ async function start(): Promise<void> {
   process.on('SIGINT', () => {
     void shutdown(run, 'SIGINT', httpServer, jobs, access, services);
   });
-  // Without frame: queue and jobs enter it themselves (src/jobQueue/context.ts, service.ts).
+  // Not inside inSystemContext: a job runs as its account, and only kinds registered as
+  // cross-account get the system context (inJobFrame in src/jobQueue/service.ts).
   if (jobs) run.jobs = await startJobs(services);
 }
 
-// Continuing without a worker would fake a service.
+// A half-started process would look healthy to Docker while serving nothing; exiting lets it restart.
 start().catch((e: unknown) => {
   log.error('❌ [start] start failed:', errorMessage(e));
   process.exit(1);

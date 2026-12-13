@@ -6,7 +6,7 @@ import { createImportAccess, createCatalogImports, csvRow } from '../src/catalog
 import { log } from '../src/infra/log';
 import { config } from '../src/infra/config';
 
-// Without an IPC channel to stderr instead of a TypeError.
+// Started without fork() (by hand, in a test) there is no IPC channel, and process.send would throw.
 function post(msg: Record<string, unknown>) {
   if (typeof process.send === 'function') process.send(msg);
   else log.error('[csv-worker] no IPC channel — message dropped:', JSON.stringify(msg).slice(0, 200));

@@ -179,7 +179,7 @@ async function interruptRunning(d: JobsServices, running: Map<string, Run>, wait
 function createWorker(d: JobsServices, editor: HandlerTable, o: WorkerOptions = {}) {
   const kinds = Object.keys(editor);
   const exclusive = kinds.filter(a => editor[a as JobKind]?.exclusive);
-  // The values are passed by the start (startup/jobsProcess.ts); without them the default applies.
+  // The start passes the configured values (startup/jobsProcess.ts); tests create workers without them.
   const parallel = Math.max(1, o.parallel ?? DEFAULT.jobParallel);
   const deadlineSec = o.deadlineSec ?? DEFAULT.jobDeadlineSec;
   const running = new Map<string, Run>();

@@ -215,7 +215,7 @@ export function sessionInPostgres(pool: Pool, secret: string, k: AppConfig, cloc
     tableName: 'user_sessions',
     createTableIfMissing: false,
     pruneSessionInterval: 60 * 15,
-    // After hours of idleness a web app session ends.
+    // The row's expiry is the idle limit: pruning a row nobody touched for that long ends the session.
     ttl: sessionIdleSec(k),
     errorLog: err => {
       if (!err.message?.includes('timeout') && !err.message?.includes('terminated')) {
