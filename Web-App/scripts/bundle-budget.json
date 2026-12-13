@@ -1,7 +1,7 @@
 {
   "$comment": "Gzip bytes the browser loads (scripts/check-bundle-size.js, run by npm run lint). Raise an entry only on purpose, with the reason in the commit message; lower it when a change makes room.",
   "page": 29184,
-  "startupJs": 118784,
+  "startupJs": 116736,
   "largestChunk": 18432,
   "shareBundle": 10240,
   "styles": 52736,
