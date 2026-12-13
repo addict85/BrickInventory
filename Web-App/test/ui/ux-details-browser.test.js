@@ -76,8 +76,8 @@ test('UX details', { timeout: 240_000 }, async t => {
       'Zuerst hinzugefügt',
       'Name A–Z',
       'Name Z–A',
-      'Nummer ↑',
-      'Nummer ↓',
+      'Nummer: aufsteigend',
+      'Nummer: absteigend',
     ]);
     assert.ok(!opts.some(o => o.startsWith('HIDDEN')), `sort options in pairs: ${JSON.stringify(opts)}`);
   });

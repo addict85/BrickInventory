@@ -6,7 +6,8 @@
  * “Mehr → X” / “More → X” must name an entry the web page “Mehr” really has (views/more/more.html),
  * in that language: texts written for the Android app pointed web users to places that do not exist.
  * And no text may name an environment variable by its old German name (RENAMED_VARIABLES in
- * src/infra/configEnvironment.ts): an operator searching for it finds it nowhere. `npm run lint` runs it.
+ * src/infra/configEnvironment.ts): an operator searching for it finds it nowhere. Arrows ↑ ↓ say no
+ * direction in words (newest or oldest first?) and a screen reader reads “arrow”. `npm run lint` runs it.
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -46,6 +47,9 @@ for (const [lang, [name]] of Object.entries(LOCALES))
   for (const [key, text] of Object.entries(locale(lang, name)))
     for (const old of oldNames)
       if (new RegExp(`\\b${old}\\b`).test(String(text))) errors.push(`${lang}.js ${key}: old variable name ${old}`);
+for (const [lang, [name]] of Object.entries(LOCALES))
+  for (const [key, text] of Object.entries(locale(lang, name)))
+    if (/[↑↓]/.test(String(text))) errors.push(`${lang}.js ${key}: an arrow instead of words`);
 
 if (errors.length) {
   console.error(`[locale-texts] ${errors.length} deviation(s):\n  ${errors.join('\n  ')}`);
