@@ -764,10 +764,11 @@
 /* ── Own scrollbar for the WHOLE application ──
    The browser's bar is hidden and our own sits at the same place, fixed to the right window edge. It scrolls
    the PAGE, not a box inside it: the observer that loads catalog pages measures against the window. */
-/* In forced-colors mode the system recolours surfaces and the thumb would vanish; there the browser's bar stays. */
+/* In forced-colors mode the system recolours surfaces and the thumb would vanish; there the browser's bar stays.
+   So does it on a share's guest page (share.html), which has no own bar to grab. */
 @media not (forced-colors: active){
-  html{scrollbar-width:none;-ms-overflow-style:none}
-  html::-webkit-scrollbar{width:0;height:0}
+  html:not(:has(> .share-page)){scrollbar-width:none;-ms-overflow-style:none}
+  html:not(:has(> .share-page))::-webkit-scrollbar{width:0;height:0}
   /* Scroll areas in dialogs look like the page's own bar. */
   .ovl :is(.modal, .modal *){scrollbar-width:thin;scrollbar-color:var(--s500) transparent}
 }
