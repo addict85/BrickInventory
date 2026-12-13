@@ -30,6 +30,7 @@ import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Redeem
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.UploadFile
 import androidx.compose.material3.HorizontalDivider
@@ -110,6 +111,7 @@ internal val MORE_SECTIONS = listOf(
         MoreEntry("profile", R.string.nav_settings, Icons.Outlined.Settings, AccountTarget.Settings),
         MoreEntry("household", R.string.household_title, Icons.Outlined.Group, AccountTarget.Household),
         MoreEntry("received", R.string.share_received_title, Icons.Outlined.FolderShared, ShareTarget.Received),
+        MoreEntry("shares", R.string.shares_title, Icons.Outlined.Share, AccountTarget.Shares),
     )
     ),
     MoreSection(

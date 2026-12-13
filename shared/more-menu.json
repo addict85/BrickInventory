@@ -36,13 +36,7 @@
           "platforms": ["android"],
           "why": "Shares received as a guest open in the app; the web shows a received share on its own guest page, not in an account."
         },
-        {
-          "id": "shares",
-          "de": "Freigaben",
-          "en": "Shares",
-          "platforms": ["web"],
-          "why": "Shares are created and revoked in the web app; the app only opens shares it received."
-        },
+        { "id": "shares", "de": "Freigaben", "en": "Shares" },
         {
           "id": "app",
           "de": "Android-App",
