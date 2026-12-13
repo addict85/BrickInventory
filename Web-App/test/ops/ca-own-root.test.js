@@ -11,9 +11,9 @@
  *      foreign address fails at the root” (the leaf for 1.2.3.4 is valid)
  *   C  the root's key copied to $ORDNER → red: “a root for
  *      a name …” (root.key lies next to the four files for Caddy)
- *   D  in the startup script the query for /ca-eigen/zwischen.key deleted (always
+ *   D  in the startup script the query for /ca-own/intermediate.key deleted (always
  *      Caddy's CA) → red: “with own CA …”
- *   E  the root omitted in zwischen-kette.crt → red: “no key of the
+ *   E  the root omitted in intermediate-chain.crt → red: “no key of the
  *      root …” (chain) and “Caddy ships the root along” (locally with
  *      Caddy 2.11.0 from `go install`; without Caddy only the first)
  *   F  (03.11.2026, no silent fallback) in the startup script the branch `else …
@@ -23,11 +23,16 @@
  *      `issuer {$BRICK_TLS_ISSUER:internal}` → red: “without an issuer the Caddyfile is invalid” (only with Caddy)
  *   I  in setup-ca.sh the line “SHA-256 of the certificate …” deleted →
  *      red: “a root for a name …”
- *   J  with acme `rm -f /ca-wurzel/root.crt` deleted → red: “public
+ *   J  with acme `rm -f /ca-root/root.crt` deleted → red: “public
  *      name with acme …” (the old root stays for /ca.crt)
  *   H  the fingerprint line in the startup script deleted → red: “the log names the fingerprint of the root”
  *   K  (14.11.2026, locally with Caddy 2.11.8) `reuse_private_keys` deleted in the Caddyfile
  *      → red: “Caddy keeps the key when renewing”
+ *   L  in the startup script the fallback to zwischen.key deleted → red: “a CA set up before
+ *      the English file names …” (BRICK_OWN_CA unset, Caddy does not start); the order of the two
+ *      names swapped → red in the same test (`both` signs with zwischen.key)
+ *   M  in setup-ca.sh `rm -f "$FOLDER/zwischen.key" …` deleted → red: “an existing CA stays …”
+ *      (the old intermediate key stays)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -61,7 +66,7 @@ function setUpAccount(dir, host, more = {}) {
 }
 
 /** A leaf that the intermediate (or `place`) issues for `san`; then the check against the root. */
-function leafValid(dir, san, place = { crt: `${dir}/zwischen.crt`, key: `${dir}/zwischen.key` }) {
+function leafValid(dir, san, place = { crt: `${dir}/intermediate.crt`, key: `${dir}/intermediate.key` }) {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'blatt-'));
   try {
     ossl('genpkey', '-algorithm', 'EC', '-pkeyopt', 'ec_paramgen_curve:P-256', '-out', `${d}/b.key`);
@@ -109,9 +114,14 @@ test('a root for a name: only this name, no IP addresses', async t => {
   // The same value the device shows on installation and Caddy in the log.
   const fp = new crypto.X509Certificate(fs.readFileSync(path.join(dir, 'root.crt'))).fingerprint256;
   assert.match(r.stdout, new RegExp(`SHA-256 of the certificate to compare on every device: ${fp}$`, 'm'));
-  assert.deepEqual(fs.readdirSync(dir).sort(), ['root.crt', 'zwischen-kette.crt', 'zwischen.crt', 'zwischen.key']);
+  assert.deepEqual(fs.readdirSync(dir).sort(), [
+    'intermediate-chain.crt',
+    'intermediate.crt',
+    'intermediate.key',
+    'root.crt',
+  ]);
   assert.equal(
-    fs.statSync(path.join(dir, 'zwischen.key')).mode & 0o077,
+    fs.statSync(path.join(dir, 'intermediate.key')).mode & 0o077,
     0,
     'the key of the intermediate is readable by others',
   );
@@ -127,15 +137,15 @@ test('a root for a name: only this name, no IP addresses', async t => {
     for (const f of fs.readdirSync(dir)) {
       const content = fs.readFileSync(path.join(dir, f), 'utf8');
       if (!/PRIVATE KEY/.test(content)) continue;
-      assert.equal(f, 'zwischen.key');
+      assert.equal(f, 'intermediate.key');
       assert.notEqual(public_key(crypto.createPrivateKey(content)), root, `${f} is the key of the root`);
     }
     const chain = fs
-      .readFileSync(path.join(dir, 'zwischen-kette.crt'), 'utf8')
+      .readFileSync(path.join(dir, 'intermediate-chain.crt'), 'utf8')
       .match(/-----BEGIN CERTIFICATE-----[^-]+-----END CERTIFICATE-----/g);
     assert.deepEqual(
       chain.map(public_key),
-      [public_key(fs.readFileSync(path.join(dir, 'zwischen.crt'))), root],
+      [public_key(fs.readFileSync(path.join(dir, 'intermediate.crt'))), root],
       'the chain is intermediate, then root',
     );
   });
@@ -146,8 +156,11 @@ test('a root for a name: only this name, no IP addresses', async t => {
     assert.notEqual(again.status, 0);
     assert.equal(fs.readFileSync(path.join(dir, 'root.crt'), 'utf8'), prior);
     const store = path.join(tmp, 'wurzel.key');
+    // An intermediate from before the English file names must not outlive a renewal.
+    fs.writeFileSync(path.join(dir, 'zwischen.key'), 'k\n', { mode: 0o600 });
     const fresh = setUpAccount(dir, 'nas.example.lan', { RENEW: '1', ROOT_KEY_TARGET: store });
     assert.equal(fresh.status, 0, fresh.stderr);
+    assert.equal(fs.existsSync(path.join(dir, 'zwischen.key')), false, 'the old intermediate key stays');
     assert.equal(
       public_key(crypto.createPrivateKey(fs.readFileSync(store))),
       public_key(fs.readFileSync(path.join(dir, 'root.crt'))),
@@ -202,24 +215,25 @@ test("the start script chooses own CA, acme or explicitly Caddy's CA — otherwi
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'caddy-start-'));
   t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
   const caddysRoot = fs.readFileSync(path.join(ROOT, 'test', 'fixtures', 'ca-root-1.crt'), 'utf8');
+  // withCa: false, true (setup-ca.sh today), 'legacy' (zwischen.* only) or 'both'.
   const run = async (withCa, env = {}) => {
     const location = fs.mkdtempSync(path.join(tmp, 'lauf-'));
     const data = path.join(location, 'data/caddy/pki/authorities/local'),
-      own = path.join(location, 'ca-eigen'),
+      own = path.join(location, 'ca-own'),
       vol = path.join(location, 'vol');
     for (const d of [data, own, vol]) fs.mkdirSync(d, { recursive: true });
     fs.writeFileSync(path.join(data, 'root.crt'), caddysRoot);
     if (withCa) {
       fs.writeFileSync(path.join(own, 'root.crt'), 'eigene wurzel\n');
-      fs.writeFileSync(path.join(own, 'zwischen.key'), 'k\n');
+      if (withCa !== 'legacy') fs.writeFileSync(path.join(own, 'intermediate.key'), 'k\n');
+      if (withCa === 'legacy' || withCa === 'both') fs.writeFileSync(path.join(own, 'zwischen.key'), 'k\n');
     }
     // As after switching to acme: the root from before is still in the volume.
     if (env.BRICK_TLS === 'acme') fs.writeFileSync(path.join(vol, 'root.crt'), 'alte wurzel\n');
     const script = caddyScript()
       .replaceAll('/data/', `${location}/data/`)
-      .replaceAll('/ca-wurzel', vol)
-      .replaceAll('/ca-eigen/zwischen.key ]', `${own}/zwischen.key ]`)
-      .replaceAll('q=/ca-eigen/', `q=${own}/`)
+      .replaceAll('/ca-root', vol)
+      .replaceAll('/ca-own/', `${own}/`)
       .replace(/exec caddy run .*/, `env > ${location}/umgebung; exec sleep 60`);
     const out = fs.openSync(path.join(location, 'aus'), 'w'),
       fail = fs.openSync(path.join(location, 'fehl'), 'w');
@@ -257,6 +271,7 @@ test("the start script chooses own CA, acme or explicitly Caddy's CA — otherwi
     const value = n => environment?.match(new RegExp(`^${n}=(.*)$`, 'm'))?.[1];
     return {
       ended,
+      ownDir: own,
       environment,
       stdout: fs.readFileSync(path.join(location, 'aus'), 'utf8'),
       stderr: fs.readFileSync(path.join(location, 'fehl'), 'utf8'),
@@ -303,10 +318,20 @@ test("the start script chooses own CA, acme or explicitly Caddy's CA — otherwi
         'eigene wurzel\n',
         'internal',
         'ca local',
-        'BRICK_OWN_CA=root {\ncert /ca-eigen/root.crt\n}\nintermediate {\ncert /ca-eigen/zwischen-kette.crt\nkey /ca-eigen/zwischen.key\n}',
+        `BRICK_OWN_CA=root {\ncert ${r.ownDir}/root.crt\n}\nintermediate {\ncert ${r.ownDir}/intermediate-chain.crt\nkey ${r.ownDir}/intermediate.key\n}`,
       ],
     );
     assert.doesNotMatch(r.stderr, /WARNING/);
+  });
+  await t.test('a CA set up before the English file names keeps signing; the new names win', async () => {
+    const legacy = await run('legacy');
+    assert.equal(legacy.ended, null, legacy.stderr);
+    assert.equal(
+      legacy.own,
+      `BRICK_OWN_CA=root {\ncert ${legacy.ownDir}/root.crt\n}\nintermediate {\ncert ${legacy.ownDir}/zwischen-kette.crt\nkey ${legacy.ownDir}/zwischen.key\n}`,
+    );
+    const both = await run('both');
+    assert.match(both.own ?? '', /key [^\n]*\/intermediate\.key\n/);
   });
   await t.test('public name with acme: no own CA needed, no root for the app', async () => {
     const r = await run(false, { BRICK_TLS: 'acme', ACME_EMAIL: 'betrieb@example.org' });
@@ -350,7 +375,7 @@ test('Caddy delivers the root along', { skip: !CADDY && 'no Caddy (CADDY_BIN)' }
           ? {
               BRICK_TLS_ISSUER: 'internal',
               BRICK_TLS_OPTIONS: 'ca local',
-              BRICK_OWN_CA: `root {\ncert ${dir}/root.crt\n}\nintermediate {\ncert ${dir}/zwischen-kette.crt\nkey ${dir}/zwischen.key\n}`,
+              BRICK_OWN_CA: `root {\ncert ${dir}/root.crt\n}\nintermediate {\ncert ${dir}/intermediate-chain.crt\nkey ${dir}/intermediate.key\n}`,
             }
           : { BRICK_TLS_ISSUER: 'internal', BRICK_TLS_OPTIONS: 'sign_with_root' }),
       },

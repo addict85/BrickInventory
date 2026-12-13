@@ -1,5 +1,5 @@
 #!/bin/sh
-# Creates SECRETS_DIR (./geheimnisse): one file per secret, mounted by compose.yaml as a Docker secret.
+# Creates SECRETS_DIR (./secrets): one file per secret, mounted by compose.yaml as a Docker secret.
 # `docker inspect` shows environment variables to anyone with Docker access; files under
 # /run/secrets/ it does not. UPGRADE.md#geheimnisse.
 #
@@ -11,9 +11,9 @@
 # generated: without a value in .env the script then aborts.
 set -eu
 
-. "$(dirname "$0")/env-setting.sh"
+. "$(dirname "$0")/secrets-location.sh"
 # The folders compose.yaml mounts (SECRETS_DIR, PG_DATA_DIR in .env).
-FOLDER=$(setting SECRETS_DIR GEHEIMNIS_ORDNER ./geheimnisse)
+FOLDER=$(secrets_dir)
 PGDATA=$(setting PG_DATA_DIR PGDATEN_ORDNER ./pgdata18)
 from_env() { env_file_value "$1"; }
 # Hex from /dev/urandom: only [0-9a-f], so it also fits into a connection URL.

@@ -48,7 +48,7 @@ function startScript(value, confirmed = false, host = 'nas.example.lan') {
   try {
     const script = require('../helpers/compose')
       .caddyStartScript()
-      .replaceAll('/ca-wurzel', tmp)
+      .replaceAll('/ca-root', tmp)
       .replace(/exec caddy run .*/, 'printf "%s" "${UPSTREAM_PROXY-ungesetzt}"');
     // acme: no root folder, no loop in the background.
     const env = {

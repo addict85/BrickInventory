@@ -73,7 +73,7 @@ test('secrets only as files under /run/secrets', t => {
     }
   }
   assert.ok(files >= 8, `only ${files} *_FILE entries — does the test still read the right file?`);
-  for (const s of Object.values(j.secrets)) assert.match(s.file, /[\\/]geheimnisse[\\/][a-z_]+$/);
+  for (const s of Object.values(j.secrets)) assert.match(s.file, /[\\/]secrets[\\/][a-z_]+$/);
 });
 
 test('the data key as a Docker secret: keys, app and jobs see the mounted file', t => {
@@ -90,5 +90,5 @@ test('the data key as a Docker secret: keys, app and jobs see the mounted file',
     assert.ok(mounted.includes('/run/secrets/data_key'), `${name}: DATA_KEY_FILE not mounted`);
     if (name !== 'keys') assert.ok(mounted.length >= 3, `${name}: the other secrets stay (${mounted})`);
   }
-  assert.match(j.secrets.data_key.file, /[\\/]geheimnisse[\\/]data_key$/);
+  assert.match(j.secrets.data_key.file, /[\\/]secrets[\\/]data_key$/);
 });

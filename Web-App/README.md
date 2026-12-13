@@ -16,7 +16,7 @@ Im Ordner mit `compose.yaml`, Schritt für Schritt:
 cp .env.example .env
 echo BRICK_HOST=nas.example.lan >> .env   # Name oder IP-Adresse des Servers
 echo UPSTREAM_PROXY=none >> .env         # oder die Adresse eines Proxys davor (README, „Proxy vor Caddy“)
-sh scripts/setup-secrets.sh      # Sitzungsgeheimnis und DB-Passwörter nach ./geheimnisse/
+sh scripts/setup-secrets.sh      # Sitzungsgeheimnis und DB-Passwörter nach ./secrets/
 sudo sh scripts/setup-ca.sh          # eigene CA, die nur für BRICK_HOST gilt (siehe unten)
 sh scripts/check-image.sh               # Signatur prüfen, Image als Digest in .env, pull (braucht cosign)
 docker compose up -d
@@ -31,7 +31,7 @@ entsteht und warum:
    `UPSTREAM_PROXY`: `none` oder die Adresse eines Proxys vor Caddy
    (Abschnitt „Proxy vor Caddy“). Alle anderen Variablen haben Vorgaben
    (`.env.example`).
-2. **`./geheimnisse/`** (Ordner 700) hält Sitzungsgeheimnis und Passwörter als
+2. **`./secrets/`** (Ordner 700) hält Sitzungsgeheimnis und Passwörter als
    Dateien; `compose.yaml` hängt sie als Docker-Secrets unter `/run/secrets/`
    ein, `docker inspect` zeigt sie so nicht. In `.env` gehören sie nicht.
 3. **`./caddy/ca/`** hält die eigene CA (Abschnitt unten). Ohne sie startet
@@ -67,7 +67,7 @@ weiter; die App selbst veröffentlicht keinen Port mehr. Caddy kommt aus
 gebaut und signiert wie das App-Image (`CADDY_IMAGE`, Abschnitt 52 in
 UPGRADE.md); selbst gebaut dauert es einige Minuten. Die CA liegt unter
 `./caddy/data/` — mitsichern. Der App-Container sieht davon nur das öffentliche
-Wurzelzertifikat (Volume `ca-wurzel`), nie den Schlüssel der CA.
+Wurzelzertifikat (Volume `ca-root`), nie den Schlüssel der CA.
 
 Damit Browser und Telefone dem Zertifikat vertrauen, kommt das
 **Wurzelzertifikat** einmal auf jedes Gerät: Es liegt unter
@@ -93,7 +93,7 @@ Zwischenstelle (rund zehn Jahre), mit der Caddy signiert. Den Schlüssel der
 Wurzel verwirft das Skript; wer ihn behalten will, gibt mit
 `sudo ROOT_KEY_TARGET=/media/usb/wurzel.key sh scripts/setup-ca.sh` einen Ort ausserhalb des Servers
 an. Auf dem Server liegt dann nur der Schlüssel der Zwischenstelle
-(`./caddy/ca/zwischen.key`, wie ein Passwort behandeln); auch er taugt nur
+(`./caddy/ca/intermediate.key`, wie ein Passwort behandeln); auch er taugt nur
 für `BRICK_HOST`. Ohne `./caddy/ca/` startet Caddy nicht — ausser mit
 `BRICK_TLS=acme` (ein öffentlicher Name, Zertifikat von Let's Encrypt, keine
 eigene Wurzel auf den Geräten) oder ausdrücklich mit
@@ -194,7 +194,7 @@ jeweils als `<name>_thumb.jpg` daneben. Ein Backup von `data/` erfasst damit
 alles.
 
 ### Datenbankpasswörter
-`scripts/setup-secrets.sh` legt in `./geheimnisse/` je eine Datei an:
+`scripts/setup-secrets.sh` legt in `./secrets/` je eine Datei an:
 `db_password` (Superuser `brickinventory`, nur `postgres`, `db-roles` und `db-grants`),
 `db_app_password` (Laufzeitrolle `brickinventory_app`, mit der sich die App
 verbindet: nur Zeilen lesen und schreiben, und Kontozeilen nur mit der Sitzung
@@ -217,8 +217,8 @@ setzt die Passwörter von Laufzeit-, Jobs-, System- und Migrationsrolle bei jede
 Läuft die Datenbank noch mit dem alten Beispielpasswort `brickinventory_secret`,
 verweigert der Server in Produktion den Start. Ändern: `docker compose exec
 postgres psql -U brickinventory -c "ALTER USER brickinventory PASSWORD
-'neues-passwort'"`, dann den Wert in `geheimnisse/db_password` schreiben
-(`printf %s 'neues-passwort' > geheimnisse/db_password`) und `docker compose up
+'neues-passwort'"`, dann den Wert in `secrets/db_password` schreiben
+(`printf %s 'neues-passwort' > secrets/db_password`) und `docker compose up
 -d` ausführen.
 
 ### Web- und Job-Prozess
@@ -452,7 +452,7 @@ docker compose up -d db-roles                    # setzt es
 docker compose exec postgres psql -h 127.0.0.1 -U brickinventory_lesen -d brickinventory
 ```
 
-Das Passwort steht in `./geheimnisse/pgweb_db_password` (der Name stammt aus
+Das Passwort steht in `./secrets/pgweb_db_password` (der Name stammt aus
 der Zeit von pgweb). Was die Leserolle sieht, steht als Allowlist je Tabelle in
 `postgres/app-role.sh` (`READ_COLUMNS`). Reparaturen an Zeilen gehen mit
 `psql` als `brickinventory_system` (die Laufzeitrolle sieht Kontozeilen nur mit
