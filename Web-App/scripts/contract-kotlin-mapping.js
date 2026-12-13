@@ -430,6 +430,8 @@ const REQUESTS = {
   'POST /api/v2/sets/partslist-pdf': 'PdfJobRequest',
   'POST /api/v2/sets/{setNumber}/move': 'MoveSetRequest',
   'POST /api/v2/settings/household/redeem': 'HouseholdRedeemRequest',
+  'POST /api/v2/shares': 'ShareInviteRequest',
+  'POST /api/v2/shares/{id}/extend': 'ShareExtendRequest',
   'POST /api/v2/share/confirm': 'ShareConfirmRequest',
   'POST /api/v2/share/open': 'ShareOpenRequest',
   'POST /api/v2/settings/household/redeem/check': 'HouseholdRedeemCheckRequest',

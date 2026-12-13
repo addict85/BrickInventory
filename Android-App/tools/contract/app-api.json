@@ -2940,6 +2940,71 @@
       "file": "VouchersApi.kt"
     },
     {
+      "name": "OwnSharesApi",
+      "extends": [],
+      "doc": [
+        "/**",
+        " * The owner's shares (OwnSharesRepository): list, invite, extend, revoke, send again. With the",
+        " * account token, unlike ShareApi, which a guest uses without an account.",
+        " */"
+      ],
+      "functions": [
+        {
+          "name": "getOwnShares",
+          "route": "GET /api/v2/shares",
+          "params": []
+        },
+        {
+          "name": "inviteShare",
+          "route": "POST /api/v2/shares",
+          "params": [
+            {
+              "in": "body",
+              "name": "body"
+            }
+          ]
+        },
+        {
+          "name": "extendShare",
+          "route": "POST /api/v2/shares/{id}/extend",
+          "params": [
+            {
+              "in": "path",
+              "name": "id",
+              "type": "Int"
+            },
+            {
+              "in": "body",
+              "name": "body"
+            }
+          ]
+        },
+        {
+          "name": "revokeShare",
+          "route": "POST /api/v2/shares/{id}/revoke",
+          "params": [
+            {
+              "in": "path",
+              "name": "id",
+              "type": "Int"
+            }
+          ]
+        },
+        {
+          "name": "resendShare",
+          "route": "POST /api/v2/shares/{id}/resend",
+          "params": [
+            {
+              "in": "path",
+              "name": "id",
+              "type": "Int"
+            }
+          ]
+        }
+      ],
+      "file": "OwnSharesApi.kt"
+    },
+    {
       "name": "ShareApi",
       "file": "ShareApi.kt",
       "visibility": "internal",

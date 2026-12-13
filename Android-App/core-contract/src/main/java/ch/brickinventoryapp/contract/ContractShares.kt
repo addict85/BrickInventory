@@ -194,6 +194,22 @@ public data class ShareConfirmed(
 )
 
 @Serializable
+public data class ShareExtendRequest(
+    @SerialName("valid_days") @EncodeDefault(EncodeDefault.Mode.NEVER) val validDays: Int? = null,
+)
+
+@Serializable
+public data class ShareInviteRequest(
+    @SerialName("email") val email: String,
+    @SerialName("invitee_name") val inviteeName: String,
+    @SerialName("owner_name") @EncodeDefault(EncodeDefault.Mode.NEVER) val ownerName: String? = null,
+    @SerialName("views") val views: List<String>,
+    @SerialName("show_purchase_prices") @EncodeDefault(EncodeDefault.Mode.NEVER) val showPurchasePrices: Boolean? = null,
+    @SerialName("valid_days") @EncodeDefault(EncodeDefault.Mode.NEVER) val validDays: Int? = null,
+    @SerialName("language") @EncodeDefault(EncodeDefault.Mode.NEVER) val language: String? = null,
+)
+
+@Serializable
 public data class ShareOpenRequest(
     @SerialName("token") val token: String,
     @SerialName("client") @EncodeDefault(EncodeDefault.Mode.NEVER) val client: String? = null,

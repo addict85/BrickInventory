@@ -1745,6 +1745,56 @@
     },
     {
       "method": "GET",
+      "path": "/api/v2/shares",
+      "type": "SharesResponse",
+      "query": [],
+      "body": null,
+      "body_fields": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/shares",
+      "type": "ShareResponse",
+      "query": [],
+      "body": "ShareInviteRequest",
+      "body_fields": [
+        "email",
+        "invitee_name",
+        "language",
+        "owner_name",
+        "show_purchase_prices",
+        "valid_days",
+        "views"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/shares/{id}/extend",
+      "type": "ShareResponse",
+      "query": [],
+      "body": "ShareExtendRequest",
+      "body_fields": [
+        "valid_days"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/shares/{id}/resend",
+      "type": "ShareResponse",
+      "query": [],
+      "body": null,
+      "body_fields": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/shares/{id}/revoke",
+      "type": "ShareResponse",
+      "query": [],
+      "body": null,
+      "body_fields": []
+    },
+    {
+      "method": "GET",
       "path": "/api/v2/startup-status",
       "type": "StartupStatus",
       "query": [],
