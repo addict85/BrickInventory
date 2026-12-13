@@ -17,6 +17,8 @@
 .share-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(11rem,1fr));gap:1rem;list-style:none;margin:0;padding:0}
 .share-card{background:var(--sur);border:1px solid var(--bdr);border-radius:12px;padding:.75rem;display:flex;flex-direction:column;gap:.25rem}
 .share-card img{width:100%;aspect-ratio:4/3;object-fit:contain;background:var(--bg)}
+/* styles.css hides lazy images until the app's loader marks them `.loaded`; this page has no such loader. */
+.share-card img[loading]{opacity:1}
 .share-card .share-num{font-family:var(--font-mono, monospace);color:var(--mut);font-size:.85rem}
 .share-card .share-name{font-weight:700}
 .share-card .share-meta{color:var(--mut);font-size:.85rem}
