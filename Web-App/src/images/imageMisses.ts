@@ -65,7 +65,7 @@ async function refresh(k: ImagesContext): Promise<void> {
   }
 }
 
-/** Immediately in memory, buffered into the table (stand().writeTo). */
+/** Immediately in memory, buffered into the table (state().writeTo). */
 export function rememberMissing(k: ImagesContext, key: string, reason = ''): void {
   const { front: _front, reasons: _reasons, writeTo: _writeTo } = state(k);
   _front.set(key, k.clock.now());

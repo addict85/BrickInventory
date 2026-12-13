@@ -93,7 +93,7 @@ export async function previewFrom(localPath: string) {
     await fs.promises.rename(tmpThumb, thumbFs);
     return thumbWeb;
   } catch (e) {
-    // Do NOT fail silently.
+    // Logged: a generator that keeps failing would otherwise only look like slow previews.
     log.error(`[thumb] preview failed for ${localPath}: ${errorMessage(e)}`);
     try {
       const rest = fs
