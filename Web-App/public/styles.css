@@ -156,6 +156,7 @@
                font-size:var(--fs-3);padding:.5rem .7rem}
     .more-item>span{min-width:0;overflow-wrap:break-word;hyphens:auto}
     .more-item .ico{color:var(--mut);flex:0 0 auto}
+    a.more-item{text-decoration:none}
     @media (hover:hover){.more-item:hover{background:var(--b50,var(--s100))}}
     .more-item:focus-visible{outline:2px solid var(--focus,var(--b700));outline-offset:-2px}
     .more-logout,.more-logout .ico{color:var(--r700,#b91c1c)}
