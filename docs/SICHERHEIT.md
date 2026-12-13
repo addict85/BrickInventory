@@ -147,9 +147,13 @@ Was bleibt, ehrlich:
   liesse sich das nur, wenn die Datenbank die Anmeldung selbst prüft (argon2 läuft
   in der App, nicht in PostgreSQL).
 
-Mit `ROLE=beides` hat der eine Prozess die Jobs-Rolle; eingeschleuster Code darf
+Mit `ROLE=both` hat der eine Prozess die Jobs-Rolle; eingeschleuster Code darf
 dort jedes Konto per `assert_account()` nennen, der Gewinn gegen Codeausführung
-entfällt. Wer ihn will, betreibt `app` und `jobs` getrennt (Docker-Standard). Wer
+entfällt. Wer ihn will, betreibt `app` und `jobs` getrennt (Docker-Standard). Das
+Image selbst gibt `ROLE=both` vor, damit eigene Compose-Dateien ohne `ROLE` weiter
+starten; im Betrieb warnt der Start dann laut (`[start] ROLE=both`), eine
+Verweigerung gibt es nicht, weil im Container nichts eine Compose-Datei von einem
+nackten `docker run` unterscheidet. Eigene Compose-Dateien setzen `ROLE` je Dienst. Wer
 Code im Dienst `jobs` ausführt, hat Jobs- und volle Systemrolle. Dagegen helfen nur
 Lieferkette, Container-Härtung (ohne root, schreibgeschützt) und die getrennte
 Migrationsrolle, die keinem Prozess der App gehört. Das Verwaltungsprotokoll ist

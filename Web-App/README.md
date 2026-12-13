@@ -230,7 +230,10 @@ Alles davon steht als Auftrag in der Tabelle `jobs`, auch die Zeitpläne;
 abbrechen, wiederholen oder vorziehen. Ohne Compose (`npm start`) gilt
 `ROLE=both`: ein Prozess für alles. Im Betrieb warnt der Start dann laut, denn
 derselbe Prozess beantwortet Anfragen und hält Jobs- und Systemrolle der Datenbank;
-wer das bewusst so betreibt, setzt `ROLE_COMBINED_CONFIRMED=1`. Ein Update von einer Fassung mit
+wer das bewusst so betreibt, setzt `ROLE_COMBINED_CONFIRMED=1`. Auch das Image
+gibt `ROLE=both` vor: Wer eine eigene Compose-Datei mit getrennten Diensten nutzt,
+setzt dort `ROLE: web` beim Web-Dienst und `ROLE: jobs` beim Job-Dienst, sonst laufen
+beide kombiniert und der Schutz durch die getrennten Datenbankrollen entfällt. Ein Update von einer Fassung mit
 Cluster beschreibt UPGRADE.md#mehrere-web-prozesse.
 
 Mehrere `app`-Prozesse auf derselben Datenbank sind erlaubt (etwa
