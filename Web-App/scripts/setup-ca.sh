@@ -91,9 +91,14 @@ chmod 600 "$FOLDER/intermediate.key.new"
 for f in root.crt intermediate.crt intermediate-chain.crt intermediate.key; do
   mv "$FOLDER/$f.new" "$FOLDER/$f"
 done
-# A CA from before the English file names would otherwise sit next to the new one: Caddy
-# reads the new names first, and a stale intermediate key should not stay on the server.
-rm -f "$FOLDER/zwischen.crt" "$FOLDER/zwischen-kette.crt" "$FOLDER/zwischen.key"
+# The old names as hard links to the same files: an operator's own compose file from before
+# the English names still reads zwischen.*, and a stale intermediate key cannot stay behind.
+for f in crt kette.crt key; do
+  new=intermediate.$f; [ "$f" != kette.crt ] || new=intermediate-chain.crt
+  old=zwischen.$f; [ "$f" != kette.crt ] || old=zwischen-kette.crt
+  ln -f "$FOLDER/$new" "$FOLDER/$old.new"
+  mv "$FOLDER/$old.new" "$FOLDER/$old"
+done
 
 if [ -n "$ROOT_KEY_TARGET" ]; then
   cp "$WORK/root.key" "$ROOT_KEY_TARGET"

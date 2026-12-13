@@ -84,10 +84,16 @@ Namen. Eine bestehende Installation läuft mit ihnen weiter:
 | --- | --- | --- |
 | Dienste `schluessel`, `daten-rechte`, `caddy-rechte`, `db-rolle` | `keys`, `data-permissions`, `caddy-permissions`, `db-roles` | alte Namen als Dienste im Profil `legacy-names`, die nie starten |
 | Volume-Schlüssel `ca-wurzel` | `ca-root` | `name:` zeigt auf das bestehende Docker-Volume `<Projekt>_ca-wurzel`; der alte Schlüssel bleibt für Override-Dateien |
-| Ordner `./geheimnisse` | `./secrets` | `check-image.sh`/`setup-secrets.sh` benennen ihn einmal um (gleiches Dateisystem, Besitz und Rechte bleiben); `SECRETS_DIR=./geheimnisse` in `.env` behält ihn |
+| Ordner `./geheimnisse` | `./secrets` (nur Vorgabe von `compose.yaml`) | der Ordner bleibt, wo er ist; `check-image.sh`/`setup-secrets.sh` tragen `SECRETS_DIR=./geheimnisse` in `.env` ein |
 | Variable `GEHEIMNIS_ORDNER`, `PGDATEN_ORDNER` | `SECRETS_DIR`, `PG_DATA_DIR` | `${NEU:-${ALT:-…}}` in `compose.yaml` |
-| `caddy/ca/zwischen.key`, `zwischen-kette.crt`, `zwischen.crt` | `intermediate.key`, `intermediate-chain.crt`, `intermediate.crt` | Caddys Startskript nimmt die alten, solange `intermediate.key` fehlt; `RENEW=1` räumt sie ab |
+| `caddy/ca/zwischen.key`, `zwischen-kette.crt`, `zwischen.crt` | `intermediate.key`, `intermediate-chain.crt`, `intermediate.crt` | `setup-ca.sh` legt die alten Namen als harte Links auf dieselben Dateien an; Caddys Startskript nimmt die alten, solange `intermediate.key` fehlt |
 | Pfade im Container `/ca-wurzel`, `/ca-eigen` | `/ca-root`, `/ca-own` | keiner nötig: nur innerhalb von `compose.yaml` |
+
+Eine eigene Compose-Datei nach altem Muster (alte Dienst- und Containernamen,
+`./geheimnisse/…`, `./schluessel`, `caddy/ca/zwischen.*`, Volume `ca-wurzel`)
+läuft mit den Skripten dieser Fassung weiter: Sie benennen nichts beim Betreiber
+um, und die Images behalten ihre Pfade (`/app/schluessel` hat einen Ausweichweg
+in `docker-entrypoint.sh`). `test/ops/old-compose-file.test.js` prüft das.
 
 Das Docker-Volume behält seinen Namen `<Projekt>_ca-wurzel` auch bei neuen
 Installationen: Compose kann nicht prüfen, ob es schon eines gibt, und ein neues
@@ -98,5 +104,5 @@ alten Namen nennt, weiter lädt; ohne sie bräche Compose mit „service has nei
 an image nor a build context“ ab. Was eine solche Datei dort einstellt, wirkt
 nicht mehr: auf die neuen Namen umstellen. Die Logzeilen der Skripte sind
 Oberflächentext und bleiben deutsch. `test/ops/compose-legacy-names.test.js`,
-`compose-env-settings.test.js`, `secrets-set-up.test.js`, `image-check.test.js`
-und `ca-own-root.test.js` prüfen die Ausweichwege.
+`compose-env-settings.test.js`, `secrets-set-up.test.js`, `image-check.test.js`,
+`ca-own-root.test.js` und `old-compose-file.test.js` prüfen die Ausweichwege.

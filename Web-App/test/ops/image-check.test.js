@@ -25,7 +25,7 @@
  *      for db-grants again `image: postgres:18-alpine@sha256:…` → red: “without BRICK_IMAGE, …”
  *   J  (08.12.2026) in the script db_jobs_password not checked → red: “… and that of the jobs role …”
  *   K  in the script `SECRETS=$(secrets_dir)` replaced by `SECRETS=./secrets` → red: “an
- *      installation with only ./geheimnisse …” (nothing renamed, db_jobs_password missing)
+ *      installation with only ./geheimnisse …” (db_jobs_password lands in an empty ./secrets)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -91,7 +91,7 @@ cat <<'X'\n${cosignResponse}\nX\nexit ${cosignCode}\n`,
     rights: fs.statSync(path.join(location, '.env')).mode & 0o777,
     secret: n => read(path.join('secrets', n)),
     hasSecrets: fs.existsSync(path.join(location, 'secrets')),
-    hasLegacySecrets: fs.existsSync(path.join(location, 'geheimnisse')),
+    legacySecret: n => read(path.join('geheimnisse', n)),
   };
 }
 function signature(d) {
@@ -241,7 +241,7 @@ test('an update creates the new secret of the system role, the others stay', t =
   assert.equal(without.hasSecrets, false, 'without „./secrets“ the update creates none');
 });
 
-test('an installation with only ./geheimnisse: the update renames it and adds the missing secret', t => {
+test('an installation with only ./geheimnisse: the update keeps it, adds the missing secret there', t => {
   const previous = {
     db_password: 'su',
     db_app_password: 'app',
@@ -250,10 +250,10 @@ test('an installation with only ./geheimnisse: the update renames it and adds th
   };
   const r = run(t, { cosignResponse: signature(D1), secret: previous, secretDir: 'geheimnisse' });
   assert.equal(r.code, 0, r.log);
-  assert.equal(r.hasLegacySecrets, false, '„./geheimnisse“ is still there');
-  for (const [n, w] of Object.entries(previous)) assert.equal(r.secret(n), w, `${n} changed`);
-  assert.match(r.secret('db_jobs_password'), /^[0-9a-f]{48}$/);
-  assert.match(r.log, /\.\/geheimnisse renamed to \.\/secrets/);
+  assert.equal(r.hasSecrets, false, 'a second folder „./secrets“ appeared');
+  for (const [n, w] of Object.entries(previous)) assert.equal(r.legacySecret(n), w, `${n} changed`);
+  assert.match(r.legacySecret('db_jobs_password'), /^[0-9a-f]{48}$/);
+  assert.match(r.env, /^SECRETS_DIR=\.\/geheimnisse$/m);
 });
 
 test('… also that of the web system role, if only it is missing', t => {

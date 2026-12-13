@@ -31,8 +31,8 @@
  *   L  in the startup script the fallback to zwischen.key deleted → red: “a CA set up before
  *      the English file names …” (BRICK_OWN_CA unset, Caddy does not start); the order of the two
  *      names swapped → red in the same test (`both` signs with zwischen.key)
- *   M  in setup-ca.sh `rm -f "$FOLDER/zwischen.key" …` deleted → red: “an existing CA stays …”
- *      (the old intermediate key stays)
+ *   M  in setup-ca.sh the hard links to the old names deleted → red: “a root for a name …” (four
+ *      files instead of seven)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -119,7 +119,17 @@ test('a root for a name: only this name, no IP addresses', async t => {
     'intermediate.crt',
     'intermediate.key',
     'root.crt',
+    'zwischen-kette.crt',
+    'zwischen.crt',
+    'zwischen.key',
   ]);
+  // The old names for an operator's own compose file: the same files, not copies.
+  for (const [old, now] of [
+    ['zwischen.key', 'intermediate.key'],
+    ['zwischen.crt', 'intermediate.crt'],
+    ['zwischen-kette.crt', 'intermediate-chain.crt'],
+  ])
+    assert.equal(fs.statSync(path.join(dir, old)).ino, fs.statSync(path.join(dir, now)).ino, old);
   assert.equal(
     fs.statSync(path.join(dir, 'intermediate.key')).mode & 0o077,
     0,
@@ -137,7 +147,7 @@ test('a root for a name: only this name, no IP addresses', async t => {
     for (const f of fs.readdirSync(dir)) {
       const content = fs.readFileSync(path.join(dir, f), 'utf8');
       if (!/PRIVATE KEY/.test(content)) continue;
-      assert.equal(f, 'intermediate.key');
+      assert.ok(f === 'intermediate.key' || f === 'zwischen.key', f);
       assert.notEqual(public_key(crypto.createPrivateKey(content)), root, `${f} is the key of the root`);
     }
     const chain = fs
@@ -157,10 +167,15 @@ test('a root for a name: only this name, no IP addresses', async t => {
     assert.equal(fs.readFileSync(path.join(dir, 'root.crt'), 'utf8'), prior);
     const store = path.join(tmp, 'wurzel.key');
     // An intermediate from before the English file names must not outlive a renewal.
+    fs.rmSync(path.join(dir, 'zwischen.key'));
     fs.writeFileSync(path.join(dir, 'zwischen.key'), 'k\n', { mode: 0o600 });
     const fresh = setUpAccount(dir, 'nas.example.lan', { RENEW: '1', ROOT_KEY_TARGET: store });
     assert.equal(fresh.status, 0, fresh.stderr);
-    assert.equal(fs.existsSync(path.join(dir, 'zwischen.key')), false, 'the old intermediate key stays');
+    assert.equal(
+      fs.statSync(path.join(dir, 'zwischen.key')).ino,
+      fs.statSync(path.join(dir, 'intermediate.key')).ino,
+      'the old intermediate key stays',
+    );
     assert.equal(
       public_key(crypto.createPrivateKey(fs.readFileSync(store))),
       public_key(fs.readFileSync(path.join(dir, 'root.crt'))),

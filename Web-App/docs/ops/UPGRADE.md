@@ -425,15 +425,17 @@ eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
 <a id="secrets-ordner"></a>
 - **Betriebsnamen englisch (Dezember 2026):** Ordner `./geheimnisse` →
   `./secrets`, Volume-Schlüssel `ca-wurzel` → `ca-root`, Dateien der eigenen CA
-  `caddy/ca/zwischen*` → `intermediate*`. `sh scripts/check-image.sh` (wie bei
-  jedem Update) benennt `./geheimnisse` einmal in `./secrets` um; Besitz und
-  Rechte bleiben, das Log sagt es. Wer selbst baut und `check-image.sh` nicht
-  aufruft, ruft einmal `sh scripts/setup-secrets.sh` — sonst bricht `docker
-  compose up` mit „bind source path does not exist: …/secrets/…“ ab. Den alten
-  Ordner behalten: `SECRETS_DIR=./geheimnisse` in `.env`. Liegen beide Ordner
-  da, bricht das Skript ab, bis einer weg ist. Das Docker-Volume heisst weiter
-  `<Projekt>_ca-wurzel` (`name:` in `compose.yaml`), eine bestehende CA mit
-  `zwischen.key` signiert weiter; nichts ist von Hand nötig
+  `caddy/ca/zwischen*` → `intermediate*`. Beim Betreiber wird nichts
+  umbenannt: Gibt es nur `./geheimnisse`, trägt `sh scripts/check-image.sh`
+  (wie bei jedem Update) `SECRETS_DIR=./geheimnisse` in `.env` ein, das Log
+  sagt es. Wer selbst baut und `check-image.sh` nicht aufruft, ruft einmal
+  `sh scripts/setup-secrets.sh` oder setzt die Zeile selbst — sonst bricht
+  `docker compose up` mit „bind source path does not exist: …/secrets/…“ ab.
+  Liegen beide Ordner da, bricht das Skript ab, bis einer weg ist. Das
+  Docker-Volume heisst weiter `<Projekt>_ca-wurzel` (`name:` in
+  `compose.yaml`); eine CA mit `zwischen.key` signiert weiter, und
+  `setup-ca.sh` legt die alten Namen als harte Links an. Eine eigene
+  Compose-Datei mit den alten Namen läuft unverändert weiter
   ([Alte Namen](COMPOSE.md#alte-namen)).
 <a id="dienste-englisch"></a>
 - **Dienste englisch benannt (Dezember 2026):** `schluessel` → `keys`,

@@ -13,14 +13,14 @@
  *      second run …” (session_secret newly generated)
  *   D  compose.yaml: file ./secrets/pgweb_passwort instead of …_password → red: “compose.yaml
  *      mounts exactly these files”
- *   E  in scripts/secrets-location.sh the rename `mv geheimnisse secrets` deleted → red: “an
- *      installation with only ./geheimnisse …” (setup-secrets.sh aborts: pgdata18 without
- *      DB_PASSWORD, because it looks into an empty ./secrets)
- *   F  the rename replaced by `cp -r geheimnisse secrets && rm -r geheimnisse` → red in the same
- *      test (“copied instead of renamed”: a copy takes owner and mode from whoever runs it)
+ *   E  in scripts/secrets-location.sh the branch for ./geheimnisse deleted → red: “an installation
+ *      with only ./geheimnisse …” (setup-secrets.sh aborts: pgdata18 without DB_PASSWORD, because
+ *      it looks into an empty ./secrets)
+ *   F  that branch replaced by `mv geheimnisse secrets` → red in the same test (the folder an own
+ *      compose file mounts is gone)
  *   G  the check for both folders deleted → red: “both folders: refused …” (exit 0)
  *   H  `setting SECRETS_DIR GEHEIMNIS_ORDNER` without the old name → red: “an old folder named in
- *      .env stays where it is” (renamed to ./secrets)
+ *      .env stays where it is” (SECRETS_DIR appended a second time)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -146,23 +146,25 @@ function legacyInstallation(/** @type {string} */ location) {
   return dir;
 }
 
-test('an installation with only ./geheimnisse keeps its secrets: renamed once, nothing loosened', t => {
+test('an installation with only ./geheimnisse keeps it, and .env points compose.yaml at it', t => {
   const s = sandbox(t);
-  const inode = fs.statSync(legacyInstallation(s.location)).ino;
+  const dir = legacyInstallation(s.location);
+  fs.writeFileSync(path.join(s.location, '.env'), 'BRICK_HOST=nas.lan', { mode: 0o640 });
   const r = s.lauf();
   assert.equal(r.status, 0, r.stderr);
-  assert.match(r.stderr, /\.\/geheimnisse renamed to \.\/secrets/);
-  assert.equal(fs.existsSync(path.join(s.location, 'geheimnisse')), false);
-  const dir = path.join(s.location, 'secrets');
-  assert.equal(fs.statSync(dir).ino, inode, 'copied instead of renamed');
+  assert.match(r.stderr, /\.\/geheimnisse stays; SECRETS_DIR=\.\/geheimnisse written/);
+  assert.equal(fs.existsSync(path.join(s.location, 'secrets')), false, 'a second folder appeared');
   assert.equal(fs.statSync(dir).mode & 0o777, 0o700);
   for (const n of NAMES) {
-    assert.equal(s.read(n), `value-of-${n}`, `${n} changed`);
+    assert.equal(fs.readFileSync(path.join(dir, n), 'utf8'), `value-of-${n}`, `${n} changed`);
     assert.equal(fs.statSync(path.join(dir, n)).mode & 0o777, 0o444, `${n}: mode`);
   }
+  const env = path.join(s.location, '.env');
+  assert.equal(fs.readFileSync(env, 'utf8'), 'BRICK_HOST=nas.lan\nSECRETS_DIR=./geheimnisse\n');
+  assert.equal(fs.statSync(env).mode & 0o777, 0o640, '.env changed its permissions');
   const again = s.lauf();
   assert.equal(again.status, 0, again.stderr);
-  assert.doesNotMatch(again.stderr, /renamed/);
+  assert.equal(fs.readFileSync(env, 'utf8'), 'BRICK_HOST=nas.lan\nSECRETS_DIR=./geheimnisse\n', 'written twice');
 });
 
 test('both folders: refused, nothing changes', t => {
@@ -183,7 +185,8 @@ test('an old folder named in .env stays where it is', t => {
     fs.writeFileSync(path.join(s.location, '.env'), `${name}=./geheimnisse\n`);
     const r = s.lauf();
     assert.equal(r.status, 0, `${name}: ${r.stderr}`);
-    assert.equal(fs.existsSync(path.join(s.location, 'secrets')), false, `${name}: renamed anyway`);
+    assert.equal(fs.existsSync(path.join(s.location, 'secrets')), false, `${name}: a second folder`);
     assert.match(r.stdout, /done: \.\/geheimnisse/, name);
+    assert.equal(fs.readFileSync(path.join(s.location, '.env'), 'utf8'), `${name}=./geheimnisse\n`, name);
   }
 });
