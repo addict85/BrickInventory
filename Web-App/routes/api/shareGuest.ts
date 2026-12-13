@@ -2,7 +2,13 @@
  * shared views. Only GET reads data; the guard runs it under the share proof (src/shares/http). */
 import { contractRouter } from '../../src/http/contractRouter';
 import { guestInfo } from '../../src/shares';
-import { guestCookieName, guestCookieOptions, guestCredential, guestGuard } from '../../src/shares/http/guestGuard';
+import {
+  guestCookieName,
+  guestCookieOptions,
+  guestCookieValue,
+  guestCredential,
+  guestGuard,
+} from '../../src/shares/http/guestGuard';
 import type { Services } from '../../src/services';
 
 export function buildShareGuestRouter(d: Pick<Services, 'shares' | 'config'>) {
@@ -18,7 +24,7 @@ export function buildShareGuestRouter(d: Pick<Services, 'shares' | 'config'>) {
     const client = req.input.client ?? 'web';
     const { secret, guest: g } = await d.shares.confirmShare(req.input.token, req.input.code, req.ip ?? '', client);
     if (client === 'app') return { share: guestInfo(g), guest_token: secret };
-    res.cookie(guestCookieName(d.config), secret, guestCookieOptions(d.config, g.expiresAt));
+    res.cookie(guestCookieName(d.config), guestCookieValue(secret), guestCookieOptions(d.config, g.expiresAt));
     return { share: guestInfo(g) };
   });
 

@@ -236,6 +236,20 @@ function withOldKey(raw: Buffer, k: Context): Buffer | null {
   return a ? open(a, raw, k) : null;
 }
 
+/** A bearer secret the browser keeps in a cookie: a copy of the cookie jar alone is useless, and
+ * the context binds it to one cookie. base64url needs no escaping in a cookie. */
+export function encryptCookie(plaintext: string, purpose: string): string {
+  return seal(v2Key(), Buffer.from(plaintext, 'utf8'), context('cookie', purpose)).toString('base64url');
+}
+
+/** null for a foreign or altered value; no warning, the value comes from the client. */
+export function decryptCookie(value: string, purpose: string): string | null {
+  const raw = Buffer.from(value, 'base64url');
+  const k = context('cookie', purpose);
+  const plain = open(v2Key(), raw, k) ?? withOldKey(raw, k);
+  return plain === null ? null : plain.toString('utf8');
+}
+
 /** For re-encryption: v2, v1 (without context) and plaintext from before the encryption. */
 export function readOldValue(value: string | null | undefined, k: Context): string | null {
   if (value === null || value === undefined) return null;

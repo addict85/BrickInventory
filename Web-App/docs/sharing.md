@@ -22,7 +22,9 @@ Sammlung und kann nichts ändern. Code: `src/shares/`, Migration `0156-shares.sq
    widerrufenen oder abgelaufenen Freigabe bekommt 410.
 5. `POST /api/v2/share/confirm` mit Token und Code öffnet eine Gastsitzung: im Browser ein Cookie
    `__Host-bim.share` (httpOnly, SameSite=Strict, Secure; ohne TLS `bim.share`), in der App ein
-   `guest_token`.
+   `guest_token`. Das Cookie trägt das Gastgeheimnis mit AES-256-GCM verschlüsselt (Datenschlüssel,
+   `encryptCookie()` in `src/infra/secret.ts`); ein veränderter oder unverschlüsselter Wert gilt
+   als keine Sitzung (401 `share_session_invalid`).
 6. Die Lese-Routen unter `/api/v2/share/…` laufen unter dem Freigabe-Nachweis der Datenbank
    (`prove_share()`): nur `SELECT`, nur die Zeilen der freigegebenen Bereiche, nie Gutscheine.
 

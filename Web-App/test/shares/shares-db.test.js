@@ -25,11 +25,18 @@
  *      wanted list …” (the part counts without its acquisitions)
  *   I  in src/shares/owner.ts listShares() without dropEnded() → red: “revoking ends the guest at
  *      once, so does expiry” (the ended share stays)
+ *   K  (13.12.2026) in routes/api/shareGuest.ts the plain secret as cookie value → red: “the guest
+ *      cookie carries the secret encrypted …” (the cookie holds the plain secret)
+ *   L  in src/shares/http/guestGuard.ts guestCredential() falling back to the plain cookie value →
+ *      red: the same test (a plain secret as cookie opens)
+ *   M  guestCredential() without decryptCookie() → red: “the guest opens the link …” and the same
+ *      test (the encrypted cookie opens nothing)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL, roles separated (npm test).
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
 const path = require('node:path');
 
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
@@ -217,6 +224,33 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
     }
     const r = await asGuest('GET', '/api/v2/share/sets', undefined, { authorization: 'Share falsch' });
     assert.deepEqual([r.status, r.body.code], [401, 'share_session_invalid']);
+  });
+
+  await t.test('the guest cookie carries the secret encrypted; an altered or plain value is no session', async () => {
+    const email = `gast9_${P}@example.org`;
+    const created = await asOwner('POST', '/api/v2/shares', { email, invitee_name: 'Oma', views: ['sets'] });
+    const token = tokenFor(email);
+    await asGuest('POST', '/api/v2/share/open', { token });
+    const confirmed = await asGuest('POST', '/api/v2/share/confirm', { token, code: codeFor(email) });
+    assert.equal(confirmed.status, 200, JSON.stringify(confirmed.body));
+    const cookie = /^([^;]+)/.exec(confirmed.cookie ?? '')?.[1] ?? '';
+    const value = cookie.slice(cookie.indexOf('=') + 1);
+    const stored = await db.all('SELECT session_hash FROM share_sessions WHERE share_id = $1', [created.body.share.id]);
+    assert.equal(stored.length, 1, 'the confirmation wrote one session');
+    assert.doesNotMatch(value, /^[A-Za-z0-9_-]{43}$/, 'the cookie holds the plain secret');
+    assert.notEqual(stored[0].session_hash, crypto.createHash('sha256').update(value).digest('hex'));
+    assert.equal((await asGuest('GET', '/api/v2/share/info', undefined, { cookie })).status, 200);
+
+    const at = Math.floor(value.length / 2);
+    const altered = `bim.share=${value.slice(0, at)}${value[at] === 'A' ? 'B' : 'A'}${value.slice(at + 1)}`;
+    const r = await asGuest('GET', '/api/v2/share/info', undefined, { cookie: altered });
+    assert.deepEqual([r.status, r.body.code], [401, 'share_session_invalid'], 'an altered cookie');
+
+    const app = await shareAndConfirm(`gast10_${P}@example.org`, ['sets']);
+    const plain = app.auth.authorization.slice('Share '.length);
+    assert.equal((await asGuest('GET', '/api/v2/share/info', undefined, app.auth)).status, 200);
+    const p = await asGuest('GET', '/api/v2/share/info', undefined, { cookie: `bim.share=${plain}` });
+    assert.deepEqual([p.status, p.body.code], [401, 'share_session_invalid'], 'a plain secret as cookie');
   });
 
   await t.test('parts, minifigs and the wanted list read as the owner has them, without storage', async () => {

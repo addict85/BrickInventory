@@ -4,6 +4,7 @@ import type { CookieOptions, NextFunction, Request, Response } from 'express';
 import { cookieSafe, type AppConfig } from '../../infra/config';
 import { asWebRequest } from '../../infra/accountContext';
 import { DomainError } from '../../infra/errorTexts';
+import { decryptCookie, encryptCookie } from '../../infra/secret';
 import { guard } from '../../http/contractRouter';
 import type { SharesServices } from '../area';
 import type { Guest } from '../guest';
@@ -13,6 +14,7 @@ export type GuestRequest = Request & { guest: Guest };
 
 const NAME_TLS = '__Host-bim.share';
 const NAME_WITHOUT_TLS = 'bim.share';
+const PURPOSE = 'share-guest';
 
 export function guestCookieName(k: Readonly<AppConfig>): string {
   return cookieSafe(k) ? NAME_TLS : NAME_WITHOUT_TLS;
@@ -29,6 +31,11 @@ export function guestCookieOptions(k: Readonly<AppConfig>, until?: Date): Cookie
   };
 }
 
+/** Encrypted: the database holds only the hash, the cookie jar should not hold more. */
+export function guestCookieValue(secret: string): string {
+  return encryptCookie(secret, PURPOSE);
+}
+
 function fromCookie(header: string, name: string): string | null {
   for (const part of header.split(';')) {
     const at = part.indexOf('=');
@@ -40,7 +47,8 @@ function fromCookie(header: string, name: string): string | null {
 export function guestCredential(req: Request, k: Readonly<AppConfig>): string | null {
   const auth = String(req.headers.authorization ?? '');
   if (auth.startsWith('Share ')) return auth.slice(6).trim();
-  return fromCookie(String(req.headers.cookie ?? ''), guestCookieName(k));
+  const sealed = fromCookie(String(req.headers.cookie ?? ''), guestCookieName(k));
+  return sealed === null ? null : decryptCookie(sealed, PURPOSE);
 }
 
 /** Only this frame reaches the owner's rows: the account of a session in the same browser does not
