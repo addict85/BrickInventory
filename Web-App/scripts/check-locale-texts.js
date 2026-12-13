@@ -2,9 +2,11 @@
 'use strict';
 
 /**
- * A help text that sends the reader to “Mehr → X” / “More → X” must name an entry the web page
- * “Mehr” really has (views/more/more.html), in that language: texts written for the Android app
- * pointed web users to places that do not exist. `npm run lint` runs it.
+ * Two rules for the UI texts that no type checker sees. A help text that sends the reader to
+ * “Mehr → X” / “More → X” must name an entry the web page “Mehr” really has (views/more/more.html),
+ * in that language: texts written for the Android app pointed web users to places that do not exist.
+ * And no text may name an environment variable by its old German name (RENAMED_VARIABLES in
+ * src/infra/configEnvironment.ts): an operator searching for it finds it nowhere. `npm run lint` runs it.
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -36,8 +38,17 @@ for (const [lang, [name, more]] of Object.entries(LOCALES)) {
     }
   }
 }
+const renamed = fs.readFileSync(path.join(ROOT, 'src', 'infra', 'configEnvironment.ts'), 'utf8');
+const block = /RENAMED_VARIABLES[^{]*\{([^}]*)\}/.exec(renamed)?.[1] ?? '';
+const oldNames = [...block.matchAll(/:\s*'([A-Z0-9_]+)'/g)].map(m => m[1] ?? '');
+if (!oldNames.length) errors.push('RENAMED_VARIABLES not found in src/infra/configEnvironment.ts');
+for (const [lang, [name]] of Object.entries(LOCALES))
+  for (const [key, text] of Object.entries(locale(lang, name)))
+    for (const old of oldNames)
+      if (new RegExp(`\\b${old}\\b`).test(String(text))) errors.push(`${lang}.js ${key}: old variable name ${old}`);
+
 if (errors.length) {
-  console.error(`[menu-paths] ${errors.length} path(s) the web page does not have:\n  ${errors.join('\n  ')}`);
+  console.error(`[locale-texts] ${errors.length} deviation(s):\n  ${errors.join('\n  ')}`);
   process.exit(1);
 }
-console.log('[menu-paths] every “More →” path exists on the page');
+console.log('[locale-texts] menu paths and variable names agree');

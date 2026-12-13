@@ -1513,7 +1513,7 @@ window.I18N_EN = {
     'The server encrypts with its own certificate authority. For browsers and the app to trust it, its certificate must be installed once per device.',
   'es.ca_fp':
     'SHA-256 fingerprint of the certificate. Before installing, compare it with the value your device shows and with the one in the server log.',
-  'es.ca_none': 'No root certificate configured (CA_ZERTIFIKAT is missing).',
+  'es.ca_none': 'No root certificate configured (CA_CERTIFICATE is missing).',
   'es.ca_until': 'Valid until {date}.',
   'es.ca_download': 'Download the certificate',
   'es.platform_android': 'Android device',
@@ -1946,7 +1946,7 @@ window.I18N_EN = {
   'share.view.sets': 'Sets',
   'share.view.parts': 'Parts',
   'share.view.minifigs': 'Minifigures',
-  'share.view.wanted': 'Wanted list',
+  'share.view.wanted': 'Wishlist',
   'share.view.finances': 'Finances',
   'share.quantity': '{n}×',
   'share.pieces': '{n} pieces',

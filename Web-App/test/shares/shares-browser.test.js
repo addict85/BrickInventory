@@ -70,7 +70,7 @@ test('read-only shares in the browser', { concurrency: 1, timeout: 300_000 }, as
     assert.equal(await b.evaluate(`document.getElementById('shares-form').disabled`), true);
     const text = await b.evaluate(`document.getElementById('shares-list').innerText`);
     assert.match(text, /Oma\s*· gast@example\.org/);
-    assert.match(text, /Sets, Wunschliste/);
+    assert.match(text, /Sets, Merkliste/);
     assert.match(text, /aktiv/);
     // Revoke the second share through the dialog; the first stays for the guest.
     await b.evaluate(`[...document.querySelectorAll('#shares-list li')].find(li => li.innerText.includes('Onkel'))
@@ -142,7 +142,7 @@ test('read-only shares in the browser', { concurrency: 1, timeout: 300_000 }, as
     );
     assert.deepEqual(await b.evaluate(`[...document.querySelectorAll('.share-tab')].map(x => x.textContent)`), [
       'Sets',
-      'Wunschliste',
+      'Merkliste',
     ]);
     assert.match(await b.evaluate(`document.getElementById('share-content').innerText`), /75001-1[\s\S]*Geteiltes Set/);
     // The only inputs are search and language; the only buttons switch tabs, page, or end the view.

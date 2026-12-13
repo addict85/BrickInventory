@@ -1533,7 +1533,7 @@ window.I18N_DE = {
     'Der Server verschlüsselt mit einer eigenen Zertifizierungsstelle. Damit Browser und App ihm vertrauen, muss ihr Zertifikat einmal je Gerät installiert werden.',
   'es.ca_fp':
     'SHA-256-Fingerabdruck des Zertifikats. Vor dem Installieren mit dem Wert vergleichen, den das Gerät zeigt, und mit dem im Protokoll des Servers.',
-  'es.ca_none': 'Kein Wurzelzertifikat eingerichtet (CA_ZERTIFIKAT fehlt).',
+  'es.ca_none': 'Kein Wurzelzertifikat eingerichtet (CA_CERTIFICATE fehlt).',
   'es.ca_until': 'Gültig bis {date}.',
   'es.ca_download': 'Zertifikat herunterladen',
   'es.platform_android': 'Android-Gerät',
@@ -1971,7 +1971,7 @@ window.I18N_DE = {
   'share.view.sets': 'Sets',
   'share.view.parts': 'Teile',
   'share.view.minifigs': 'Minifiguren',
-  'share.view.wanted': 'Wunschliste',
+  'share.view.wanted': 'Merkliste',
   'share.view.finances': 'Finanzen',
   'share.quantity': '{n}×',
   'share.pieces': '{n} Teile',
