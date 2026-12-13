@@ -11,7 +11,7 @@ export function userId(req: Request): number | null {
 }
 
 /** If the login is missing behind a guard, the wiring is wrong, not
- * the request — better than `nutzerId(req)!` everywhere. */
+ * the request — better than `userId(req)!` everywhere. */
 export function signedInUserId(req: Request): number {
   const id = userId(req);
   if (id == null) {
