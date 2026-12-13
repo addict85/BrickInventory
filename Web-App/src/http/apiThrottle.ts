@@ -8,10 +8,9 @@ import { keyForRequest, type Key } from '../contract';
 import type { Clock } from '../infra/clock';
 
 export const WINDOW_MS = 5 * 60 * 1000;
-/** Units per account and window; a read call counts 1. The heaviest browsing session measured
- * (05.12.2026: admin with household, 400 sets, catalog jumps, wanted details, open monitor) used about
- * 215 units in 4.5 minutes; 1200 keeps that at a fifth, while a loop of 20 requests/s still hits 429
- * after one minute. */
+/** Units per account and window; a read call counts 1. The heaviest real browsing (admin with household,
+ * 400 sets, catalog jumps, open monitor) uses about 215 units in 4.5 minutes; 1200 keeps that at a
+ * fifth, while a loop of 20 requests/s still hits 429 after one minute. */
 export const BUDGET = 1200;
 /** Job starts per account and window — in addition to the consumption above. */
 export const JOB_BUDGET = 20;

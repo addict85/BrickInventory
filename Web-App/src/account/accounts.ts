@@ -26,7 +26,7 @@ export async function reportInvalidAddresses(k: AccountContext): Promise<number[
   return ids;
 }
 
-/** H5: an address from the legacy stock that was never confirmed no longer counts; the owner must know. */
+/** An address from the legacy stock that was never confirmed no longer counts; the owner must know. */
 export async function reportPendingAddresses(k: AccountContext): Promise<number[]> {
   const ids = await k.accounts.pendingWithoutLink();
   if (ids.length)

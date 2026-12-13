@@ -44,7 +44,7 @@ export const figAcquisitions = (accounts?: AccountFilter) =>
  * string — otherwise the JSON type of `quantity` would depend on the branch. */
 const SUM = 'SUM(a.quantity)::int';
 
-/** Quantity as a subquery in the column list. `bezug` is the alias
+/** Quantity as a subquery in the column list. `basis` is the alias
  * of a row with `user_id` and `set_number` (i.e. `sets`). */
 export function quantityScalar(basis: string): string {
   return `COALESCE((SELECT ${SUM} FROM set_acquisitions a
@@ -139,7 +139,7 @@ const KIND = {
 } as const;
 
 /** The JOIN sources `<alias>_e` (acquisitions) and `<alias>_k` (catalog) for
- * the quantity of the inventory row `bezug`; `accounts` as for [setQuantityJoin]. */
+ * the quantity of the inventory row `basis`; `accounts` as for [setQuantityJoin]. */
 export function quantityJoin(basis: string, kind: StockKind, alias = 'tm', accounts?: AccountFilter): string {
   const a = KIND[kind];
   const colorAcq = a.color ? `, x.color_id AS fk` : '';

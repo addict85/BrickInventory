@@ -346,7 +346,7 @@ export async function deleteOwnAccount(db: Db, id: number): Promise<boolean> {
   });
 }
 
-/** Registrations whose address is not confirmed after `tage` days; in the
+/** Registrations whose address is not confirmed after `days` days; in the
  * caller's transaction, so no trace remains without its account. */
 export async function deleteOpenRegistrations(tx: DbInterface, days: number): Promise<number> {
   const route = await tx.all<{ id: number }>(

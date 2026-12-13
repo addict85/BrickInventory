@@ -64,7 +64,7 @@ async function addManualPartInternal(k: PartsContext, uid: number, rawBody: Reco
   const color_hex = V.optionalHex(rawBody?.color_hex);
   const quantity = V.acquisitionQuantity(rawBody?.quantity, 1);
   const condition = V.optionalCondition(rawBody?.condition);
-  // Negative amounts used to end up in the finance tab's totals.
+  // moneyInput rejects negative amounts: they would subtract from the finance tab's totals.
   const unit_price = moneyInput(rawBody?.unit_price, 'unit_price');
   // Allows several acquisitions of the same part at different times.
   const acquiredAt = String(rawBody?.acquired_at || '').trim() || null;

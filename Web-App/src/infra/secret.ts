@@ -172,7 +172,7 @@ export function context(purpose: string, ...basis: (string | number)[]): Context
   return JSON.stringify([purpose, ...basis.map(String)]) as Context;
 }
 
-/** An own subkey for v2: the same raw key otherwise also serves v1 and suchwert(). */
+/** An own subkey for v2: the same raw key otherwise also serves v1 and searchValue(). */
 function v2Key(): Buffer {
   S.v2 ??= Buffer.from(crypto.hkdfSync('sha256', dataKey(), Buffer.alloc(0), 'brickinventory/geheimnis/v2', 32));
   return S.v2;
