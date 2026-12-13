@@ -3,6 +3,8 @@
 import type { Payload, JobContext } from '../jobQueue';
 import { logAndContinue } from '../infra/error';
 import type { CollectionContext } from './context';
+import { parsedInput } from '../contract/input';
+import { NewManualPart, NewManualMinifig } from '../contract/manualInput';
 
 type WantedXmlInput = Extract<Payload<'csv_import'>, { source: 'wanted_xml' }>['input'];
 
@@ -69,8 +71,9 @@ async function importWantedXml(
       },
       ...(e.write ? { cancellation: async () => jobRunning && (await kx.jobQueue.isAborted(uid)) } : {}),
       creator: {
-        part: (u, body) => kx.parts.addManualPart(u, body),
-        minifig: (u, body) => kx.minifigs.addManualMinifig(u, body),
+        // The file is input like a request: the same schema checks it before the service sees it.
+        part: (u, body) => kx.parts.addManualPart(u, parsedInput(NewManualPart, body)),
+        minifig: (u, body) => kx.minifigs.addManualMinifig(u, parsedInput(NewManualMinifig, body)),
         // The purchase price is MAXPRICE from the file.
         set: (u, sn, quantity, condition, purchasePrice) =>
           kx.sets.acquireSet({

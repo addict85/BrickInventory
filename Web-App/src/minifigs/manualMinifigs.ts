@@ -8,7 +8,7 @@ import { quantityRequest, stillAt, withVersionCheck, type IfMatch } from '../inv
 import { inventoryKey } from '../../db/txLock';
 import type { Sources } from '../externalSources';
 import * as V from '../contract/input';
-import { moneyInput } from '../contract/money';
+import type { NewManualMinifig } from '../contract/manualInput';
 import { failDomain } from '../infra/errorTexts';
 import type { MinifigsContext } from './context';
 import { readManualMinifigs } from './queries';
@@ -42,10 +42,11 @@ async function manualMinifigPurchase(
   };
 }
 
-/** Twin of addManualPart — one implementation for webapp and app. */
-export async function addManualMinifig(k: MinifigsContext, uid: number, body: Record<string, unknown>) {
+/** Twin of addManualPart — one implementation for webapp and app; the input is checked the same way
+ * (NewManualMinifig in src/contract/minifigs.ts). */
+export async function addManualMinifig(k: MinifigsContext, uid: number, body: NewManualMinifig) {
   // Without a given location, the account's default location applies.
-  const location = await k.inventory.locationService.locationForNewEntry(uid, body?.storage);
+  const location = await k.inventory.locationService.locationForNewEntry(uid, body.storage);
   const result = await addManualMinifigInternal(k, uid, body);
   if (location && result?.fig_number) {
     await k.inventory.locationService.setLocation('fig', [uid], [String(result.fig_number)], location);
@@ -53,17 +54,18 @@ export async function addManualMinifig(k: MinifigsContext, uid: number, body: Re
   return result;
 }
 
-async function addManualMinifigInternal(k: MinifigsContext, uid: number, body: Record<string, unknown>) {
-  // Same input validation as manual parts: the fields get rendered.
-  const num = V.numberRequired(body?.fig_number, 'fig_number');
-  const blNum = body?.bl_fig_number ? V.numberRequired(body.bl_fig_number, 'bl_fig_number') : null;
-  const quantity = V.acquisitionQuantity(body?.quantity, 1);
-  const condition = V.optionalCondition(body?.condition);
-  const unit_price = moneyInput(body?.unit_price, 'unit_price');
+async function addManualMinifigInternal(k: MinifigsContext, uid: number, body: NewManualMinifig) {
+  const num = body.fig_number;
+  // The contract only bounds the length of the BrickLink number; its format is checked here.
+  const blNum = body.bl_fig_number ? V.numberRequired(body.bl_fig_number, 'bl_fig_number') : null;
+  // A missing field skips its check in the schema: the defaults of the checks apply here.
+  const quantity = body.quantity ?? 1;
+  const condition = body.condition ?? null;
+  const unit_price = body.unit_price ?? null;
   // Allows several acquisitions of the same minifig at different times.
-  const acquiredAt = String(body?.acquired_at || '').trim() || null;
+  const acquiredAt = body.acquired_at?.trim() || null;
   // Only looked-up data goes into the catalog as verified.
-  const input = { name: V.optionalText(body?.fig_name, 200), image: V.optionalImageUrl(body?.image_url) };
+  const input = { name: body.fig_name ?? null, image: body.image_url ?? null };
   const { fig_name, found } = await minifigDescription(k, uid, num, input);
 
   const existing = await findManualMinifig(k, uid, num);

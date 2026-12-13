@@ -9,7 +9,7 @@ import { inventoryKey } from '../../db/txLock';
 import { NO_COLOR } from '../catalog';
 import type { Sources } from '../externalSources';
 import * as V0 from '../contract/input';
-import { moneyInput } from '../contract/money';
+import type { NewManualPart } from '../contract/manualInput';
 import { failDomain } from '../infra/errorTexts';
 import type { PartsContext } from './context';
 import { manualPartsList } from './queries';
@@ -41,38 +41,32 @@ export async function manualPartPurchase(
   };
 }
 
-/** One path for the webapp and the app, so purchase price and storage are handled the same everywhere. */
-export async function addManualPart(k: PartsContext, uid: number, rawBody: Record<string, unknown>) {
+/** One path for the webapp and the app, so purchase price and storage are handled the same everywhere.
+ * The input is already checked (NewManualPart in src/contract/parts.ts): by the route, or by the import
+ * with parsedInput(). */
+export async function addManualPart(k: PartsContext, uid: number, body: NewManualPart) {
   // Without a given location, the account's default location applies (src/inventory/storageLocation.ts).
-  const location = await k.inventory.locationService.locationForNewEntry(uid, rawBody?.storage);
-  // The SAME conversion as in the body, on the same input — it cannot drift apart.
-  const color = V0.colorId(rawBody?.color_id);
-  const result = await addManualPartInternal(k, uid, rawBody);
+  const location = await k.inventory.locationService.locationForNewEntry(uid, body.storage);
+  const result = await addManualPartInternal(k, uid, body);
   if (location && result?.part_number) {
+    const color = body.color_id ?? NO_COLOR;
     await k.inventory.locationService.setLocation('part', [uid], [result.part_number, String(color)], location);
   }
   return result;
 }
 
-async function addManualPartInternal(k: PartsContext, uid: number, rawBody: Record<string, unknown>) {
-  // Every field validated: they get rendered later, and unvalidated they were the
-  // server half of a stored-XSS chain. image_url must be https.
-  const V = V0;
-  const part_number = await k.manualParts.partNumberFromBl(uid, V.numberRequired(rawBody?.part_number, 'part_number'));
-  const color_id = V.colorId(rawBody?.color_id);
-  const color_name = V.optionalText(rawBody?.color_name, 100);
-  const color_hex = V.optionalHex(rawBody?.color_hex);
-  const quantity = V.acquisitionQuantity(rawBody?.quantity, 1);
-  const condition = V.optionalCondition(rawBody?.condition);
-  // moneyInput rejects negative amounts: they would subtract from the finance tab's totals.
-  const unit_price = moneyInput(rawBody?.unit_price, 'unit_price');
+async function addManualPartInternal(k: PartsContext, uid: number, body: NewManualPart) {
+  const part_number = await k.manualParts.partNumberFromBl(uid, body.part_number);
+  // A missing field skips its check in the schema: the defaults of the checks apply here.
+  const color_id = body.color_id ?? NO_COLOR;
+  const color_name = body.color_name ?? null;
+  const color_hex = body.color_hex ?? null;
+  const quantity = body.quantity ?? 1;
+  const condition = body.condition ?? null;
+  const unit_price = body.unit_price ?? null;
   // Allows several acquisitions of the same part at different times.
-  const acquiredAt = String(rawBody?.acquired_at || '').trim() || null;
-
-  // Validated in this order: with several errors, the first one reports.
-  const name = V.optionalText(rawBody?.part_name, 200);
-  const image = V.optionalImageUrl(rawBody?.image_url);
-  const input = { name, category: V.optionalText(rawBody?.category_name, 100), image };
+  const acquiredAt = body.acquired_at?.trim() || null;
+  const input = { name: body.part_name ?? null, category: body.category_name ?? null, image: body.image_url ?? null };
   const { part_name, found } = await partDescription(k, uid, part_number, color_id, input);
 
   // Only existence counts: the quantity adds up via a second acquisition.

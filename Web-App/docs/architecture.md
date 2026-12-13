@@ -228,7 +228,10 @@ jeder Besitzer seine Zeilen selbst; die Wunschliste über `sets` meldet sich daf
 `docs/openapi-v2.json`, die Typen der Oberfläche (`frontend-types/contract.d.ts`),
 die Kotlin-Typen der App, mit der Routenliste `Android-App/tools/contract/app-api.json`
 auch ihre Retrofit-Schnittstellen und `shared/app-interface.json`; die CI ist rot, wenn
-danach etwas abweicht. Der Vertrag ist die einzige Eingabeprüfung. Eine Route registriert
+danach etwas abweicht. Der Vertrag prüft die Eingabe, die Dienste nehmen das geprüfte, typisierte
+Ergebnis (`NewManualPart` in `src/contract/manualInput.ts`). Was nicht über HTTP kommt, etwa die Posten des
+Wunschlisten-Imports, parst `parsedInput()` mit demselben Schema; der CSV-Import liest seine Spalten mit den
+Regeln aus `src/contract/input.ts`, auf denen die Schemas aufbauen. Eine Route registriert
 sich über ihren Schlüssel (`router.endpoint('GET /api/v2/sets/:setNumber', …)`),
 der Router setzt `{ success: true, … }` davor. Unter `/api/v2` ist alles englisch;
 Server und App werden zusammen aktualisiert. Neue Pfade englisch im Plural mit
