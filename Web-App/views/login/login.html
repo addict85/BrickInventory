@@ -55,9 +55,9 @@
         </div>
         <div class="fg"><label for="reg-user" data-i18n="register.username">Benutzername *</label><input type="text" id="reg-user" autocomplete="username" required aria-required="true" /></div>
         <div class="fg"><label for="reg-email" data-i18n="register.email_label">E-Mail *</label><input type="email" id="reg-email" autocomplete="email" required aria-required="true" /></div>
-        <div class="fg"><label for="reg-pass" data-i18n="register.password">Passwort *</label><input type="password" id="reg-pass" autocomplete="new-password" required aria-required="true" aria-describedby="reg-pass-rule" />
+        <div class="fg"><label for="reg-pass" data-i18n="register.password">Passwort *</label><div class="secret-field"><input type="password" id="reg-pass" autocomplete="new-password" required aria-required="true" aria-describedby="reg-pass-rule" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="reg-pass" aria-pressed="false" aria-controls="reg-pass" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div>
           <div class="text-small" id="reg-pass-rule" data-i18n="required.rule" data-i18n-vars='{"n":"12"}'>Mindestens 12 Zeichen, kein häufig verwendetes Passwort.</div></div>
-        <div class="fg"><label for="reg-pass2" data-i18n="register.password_repeat">Passwort wiederholen *</label><input type="password" id="reg-pass2" autocomplete="new-password" required aria-required="true" /></div>
+        <div class="fg"><label for="reg-pass2" data-i18n="register.password_repeat">Passwort wiederholen *</label><div class="secret-field"><input type="password" id="reg-pass2" autocomplete="new-password" required aria-required="true" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="reg-pass2" aria-pressed="false" aria-controls="reg-pass2" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
         <div class="fg"><label for="reg-lang" data-i18n="register.language">Sprache</label>
           <select id="reg-lang">
             <option value="de" lang="de">Deutsch</option>
@@ -92,8 +92,9 @@
       <div class="lerr" id="reset-err" role="alert" hidden></div>
       <div class="success-box" id="reset-success" hidden></div>
       <form class="sform" id="reset-form" data-submit="btn-reset">
-        <div class="fg"><label for="reset-pass" data-i18n="reset.new_password_label">Neues Passwort (min. 12 Zeichen, kein häufiges)</label><input type="password" id="reset-pass" autocomplete="new-password" /></div>
-        <div class="fg"><label for="reset-pass2" data-i18n="reset.repeat">Passwort wiederholen</label><input type="password" id="reset-pass2" autocomplete="new-password" /></div>
+        <div class="fg"><label for="reset-pass" data-i18n="settings.password.new">Neues Passwort</label><div class="secret-field"><input type="password" id="reset-pass" autocomplete="new-password" aria-describedby="reset-pass-rule" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="reset-pass" aria-pressed="false" aria-controls="reset-pass" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div>
+          <div class="text-small" id="reset-pass-rule" data-i18n="required.rule" data-i18n-vars='{"n":"12"}'>Mindestens 12 Zeichen, kein häufig verwendetes Passwort.</div></div>
+        <div class="fg"><label for="reset-pass2" data-i18n="reset.repeat">Passwort wiederholen</label><div class="secret-field"><input type="password" id="reset-pass2" autocomplete="new-password" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="reset-pass2" aria-pressed="false" aria-controls="reset-pass2" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
         <button type="button" class="btn bp button-wide" id="btn-reset" data-i18n="reset.button">Passwort ändern</button>
       </form>
     </div>

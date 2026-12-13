@@ -1311,7 +1311,6 @@ window.I18N_DE = {
   'register.password_repeat': 'Passwort wiederholen *',
   'register.language': 'Sprache',
   'reset.new_password': 'Neues Passwort setzen',
-  'reset.new_password_label': 'Neues Passwort (min. 12 Zeichen, kein häufiges)',
   'reset.repeat': 'Passwort wiederholen',
   'figs.stat.types': 'Figurensorten',
   'figs.stat.total_qty': 'Figuren gesamt',

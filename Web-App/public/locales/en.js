@@ -1294,7 +1294,6 @@ window.I18N_EN = {
   'register.password_repeat': 'Repeat password *',
   'register.language': 'Language',
   'reset.new_password': 'Set new password',
-  'reset.new_password_label': 'New password (min. 12 chars, not a common one)',
   'reset.repeat': 'Repeat password',
   'figs.stat.types': 'Minifigure types',
   'figs.stat.total_qty': 'Minifigures in total',

@@ -12,6 +12,9 @@
  *      named, the right ones send the token”
  *   D  resendConfirmation() sends without an address → red: “resending a confirmation needs the
  *      address”
+ * Counter-check (each alone, bundle rebuilt):
+ *   E  reset-pass back to a bare input with the rule in its label (views/login/login.html) → red:
+ *      “reset and registration: every new password can be shown, the rule is its hint”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -125,6 +128,24 @@ test('resending a confirmation needs the address', async () => {
     assert.ok(await waitFor(() => d.getElementById('toasts').textContent.includes('Mail unterwegs')), 'sent');
     const sent = calls.find(c => c.url.includes('resend-confirmation'));
     assert.deepEqual(JSON.parse(sent.body), { email: 'anna@example.org' });
+  } finally {
+    w.close();
+  }
+});
+
+test('reset and registration: every new password can be shown, the rule is its hint', async () => {
+  const { w, d } = await openUi({}, { loggedIn: false, url: 'http://localhost/reset-password#token=reset-token-8' });
+  try {
+    assert.ok(await waitFor(() => d.getElementById('panel-reset').hidden === false), 'the reset panel');
+    for (const id of ['reset-pass', 'reset-pass2', 'reg-pass', 'reg-pass2']) {
+      const toggle = d.querySelector(`[data-click="toggleSecret"][data-arg="${id}"]`);
+      assert.ok(toggle, `${id} without “show password”`);
+      toggle.click();
+      assert.equal(d.getElementById(id).type, 'text', `${id} shown`);
+    }
+    const rule = d.getElementById(d.getElementById('reset-pass').getAttribute('aria-describedby') ?? '');
+    assert.match(rule?.textContent ?? '', /Mindestens 12 Zeichen/);
+    assert.equal(d.querySelector('label[for="reset-pass"]').textContent, 'Neues Passwort');
   } finally {
     w.close();
   }
