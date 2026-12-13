@@ -39,6 +39,8 @@
  *      file reports its plugin" (startup/clock.ts, jobs/clock.ts)
  *   Q  (13.12.2026) german-names.grit without the stems blickfeld|fertig|abbrechen|freigeben|eines → red:
  *      "every fixture file reports its plugin" (src/values/german-names.ts)
+ *   R  (13.12.2026) genitive-names.grit without the OfSet(s)/OfJob/JobOne/startNone branches → red: "every
+ *      fixture file reports its plugin" (src/translated/genitive-names.ts)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
