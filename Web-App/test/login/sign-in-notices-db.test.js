@@ -27,6 +27,10 @@
  *      device …” and “the first device …”
  *   J  lockByLink() (src/account/adminActions.ts) without forgetDevices() → red: ““This wasn’t
  *      me” forgets …” (the browser from before the lock stays silent)
+ *   K  (13.12.2026) in src/account/http/deviceCookie.ts the plain secret written again → red: “a plain
+ *      device cookie …” (the new cookie is the plain value); fromHeader() without the plain fallback
+ *      → red: the same test (a mail for the known browser); fromHeader() without decryptCookie() →
+ *      red: the same test, “a known device …” and “the first device …”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL, roles separated (npm test).
  */
@@ -64,7 +68,7 @@ test('new-device notices', { concurrency: 1, timeout: 120_000 }, async t => {
   if (!RUNTIME_URL || RUNTIME_URL === process.env.TEST_DB_SU_URL)
     return missingPrecondition(t, 'die Rollen sind nur unter npm test getrennt');
   const P = process.pid;
-  const names = ['bekannt', 'erst', 'buendel', 'app', 'web'].map(n => `gn_${n}_${P}`);
+  const names = ['bekannt', 'erst', 'buendel', 'app', 'web', 'klar'].map(n => `gn_${n}_${P}`);
   await db.run('DELETE FROM users WHERE username = ANY($1)', [names]);
   const hash = await bcrypt.hash(PASS, 4);
   const ids = {};
@@ -76,7 +80,7 @@ test('new-device notices', { concurrency: 1, timeout: 120_000 }, async t => {
         [n, `${n}@example.org`, hash],
       )
     ).id;
-  const [known, fresh, bundle, app, web] = names.map(n => ids[n]);
+  const [known, fresh, bundle, app, web, plainOld] = names.map(n => ids[n]);
   // Accounts from before 0151 carry the mark of an earlier sign-in; only `fresh` is new.
   for (const uid of [known, bundle, app, web])
     await db.run('INSERT INTO known_devices (user_id, device_hash) VALUES ($1, NULL)', [uid]);
@@ -161,6 +165,17 @@ test('new-device notices', { concurrency: 1, timeout: 120_000 }, async t => {
     assert.deepEqual(await run(names[1], fresh), [], 'the first browser again');
     await signIn(names[1]);
     assert.equal((await run(names[1], fresh)).length, 1, 'a second browser');
+  });
+
+  await t.test('a plain device cookie from before the encryption stays known and comes back encrypted', async () => {
+    const plain = crypto.randomBytes(32).toString('base64url');
+    await db.run('INSERT INTO known_devices (user_id, device_hash) VALUES ($1, $2)', [plainOld, sha(plain)]);
+    const sealed = await signIn(names[5], { name: 'device', value: plain });
+    assert.deepEqual(await run(names[5], plainOld), [], 'the plain cookie is still the known browser');
+    assert.notEqual(sealed.value, plain);
+    assert.doesNotMatch(sealed.value, /^[A-Za-z0-9_-]{43}$/, 'the new cookie holds the plain secret');
+    await signIn(names[5], sealed);
+    assert.deepEqual(await run(names[5], plainOld), [], 'the encrypted cookie is the same browser');
   });
 
   await t.test('a session row written by the web system role → a notice it can neither drop nor delete', async () => {
