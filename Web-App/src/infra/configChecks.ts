@@ -89,6 +89,33 @@ export function startBans(raw: NodeJS.ProcessEnv = process.env): string[] {
   return reasons;
 }
 
+// The placeholders from compose.yaml/README are public: with them anyone could sign sessions.
+const PLACEHOLDER_SECRETS = [
+  'change-me-to-a-long-random-string',
+  'hier-langen-zufalls-string-eintragen',
+  'brickinventory-manager-dev-secret',
+];
+
+/** The session secret of a web process, or why the start is refused. The development secret only with an
+ * explicit NODE_ENV=development/test; without NODE_ENV the rules of operation apply. */
+export function sessionSecretRule(k: {
+  sessionSecret?: string | undefined;
+  development: boolean;
+  production: boolean;
+}): { secret: string } | { refused: string } {
+  const assigned = k.sessionSecret?.trim();
+  if (k.development) return { secret: assigned || 'brickinventory-manager-dev-secret' };
+  const refused = !assigned
+    ? 'SESSION_SECRET is not set — start refused. Set it in compose.yaml/ENV' +
+      (k.production ? '.' : ', or NODE_ENV=development for development.')
+    : PLACEHOLDER_SECRETS.includes(assigned)
+      ? 'SESSION_SECRET still has the example value from compose.yaml — start refused. Enter a random value of your own, e.g. `openssl rand -base64 48`.'
+      : assigned.length < 32
+        ? 'SESSION_SECRET is too short (at least 32 characters are needed) — start refused.'
+        : null;
+  return refused ? { refused } : { secret: k.sessionSecret ?? '' };
+}
+
 /** Allowed, but loud: switches that turn off a protection layer in production. */
 export function startWarnings(raw: NodeJS.ProcessEnv = process.env): string[] {
   const env = withRenamedVariables(raw);

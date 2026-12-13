@@ -18,7 +18,14 @@ import {
 } from './configEnvironment';
 
 export { secretsFromFiles } from './configEnvironment';
-export { databaseConnection, startBans, startWarnings, systemConnection, systemWebConnection } from './configChecks';
+export {
+  databaseConnection,
+  sessionSecretRule,
+  startBans,
+  startWarnings,
+  systemConnection,
+  systemWebConnection,
+} from './configChecks';
 
 export interface AppConfig {
   production: boolean;

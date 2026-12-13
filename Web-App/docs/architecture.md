@@ -318,7 +318,7 @@ je Datei, im Ordner der Ansicht, die ihn zeigt (`views/gallery/set-detail.html`)
 
 Die Schicht eines Moduls ist sein Verzeichnis unter `public/js/` (`TIERS` in
 `scripts/build-frontend.js`); direkt in `public/js/` stehen nur die Einstiege (`main.js`,
-`admin-entry.js`, `setup-entry.js`, `share-main.js`) und die klassischen Skripte.
+`admin-entry.js`, `setup-entry.js`, `vouchers-entry.js`, `share-main.js`) und die klassischen Skripte.
 
 | Schicht | Verzeichnis | Regel |
 |---|---|---|
