@@ -22,7 +22,7 @@ if (window.I18N_EN) I18N.en = window.I18N_EN;
  * @returns {Promise<void>}
  */
 function loadLang(lang) {
-  if (I18N[lang]) return Promise.resolve();
+  if (I18N[lang] || !LANGUAGES.includes(lang)) return Promise.resolve();
   return new Promise(resolve => {
     const s = document.createElement('script');
     s.src = '/locales/' + lang + '.js?v=' + (window.__APP_VERSION || '');
@@ -38,7 +38,13 @@ function loadLang(lang) {
 
 // Active language – loaded from localStorage first (instant), then from server
 const _browserLang = navigator.language?.toLowerCase().startsWith('de') ? 'de' : 'en';
-export let LANG = stored.get('bim_lang') || _browserLang;
+
+// The language goes into a script URL (loadLang) and comes from localStorage or the account: only known values.
+const LANGUAGES = ['de', 'en'];
+/** @param {unknown} lang */
+const knownLang = lang => (typeof lang === 'string' && LANGUAGES.includes(lang) ? lang : _browserLang);
+
+export let LANG = knownLang(stored.get('bim_lang'));
 
 /**
  * Translate a key. Supports {placeholder} substitution. Falls back to the key itself if not found.
@@ -312,6 +318,7 @@ export function translateWithin(root) {
  * @param {boolean} persist also save it on the account
  */
 export function applyLang(lang, persist) {
+  lang = knownLang(lang);
   // Language not loaded yet: load it and start over. A silent return would mean that clicking
   // English does nothing. Synchronous, so that the roughly twenty call sites stay as they are.
   if (!I18N[lang]) {
@@ -356,5 +363,5 @@ export function applyLang(lang, persist) {
  * @param {string} lang
  */
 export function setLangValue(lang) {
-  LANG = lang;
+  LANG = knownLang(lang);
 }

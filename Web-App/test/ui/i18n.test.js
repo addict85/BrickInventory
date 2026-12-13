@@ -22,6 +22,8 @@
  *      `', '` for a comma replaced by `' , '` → red: the same check (de, „Stangen, Leitern …“)
  *   F  (16.11.2026) users.role.user (de) back to “Benutzer” → red: “the roles are called …”; maillink.cancel.ok back to “übrigen Verwalter”, FEHLER.admins_only (de)
  *      back to “Nur für Admins”, settings.admins_only (en) back to “Admins only” → each red: “the roles are called …”
+ *   H  (13.12.2026) loadLang() without the LANGUAGES check and LANG/applyLang without knownLang() → red:
+ *      “a stored language outside de/en loads no script” (the script /locales/x"><img….js was added)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -238,5 +240,22 @@ test('the German texts the page loads speak plain language, not jargon', async (
     );
   } finally {
     o.w.close();
+  }
+});
+
+test('a stored language outside de/en loads no script', async () => {
+  const forged = 'x"><img src=y onerror=alert(1)>/../evil';
+  const { w, d } = await openUi({}, { language: forged });
+  try {
+    await new Promise(r => setTimeout(r, 200));
+    const scripts = [...d.querySelectorAll('script[src]')].map(s => s.getAttribute('src'));
+    assert.deepEqual(
+      scripts.filter(src => src.includes('evil') || src.includes('img')),
+      [],
+      'no script URL carries the stored value',
+    );
+    assert.ok(['de', 'en'].includes(d.documentElement.lang), `page language: ${d.documentElement.lang}`);
+  } finally {
+    w.close();
   }
 });
