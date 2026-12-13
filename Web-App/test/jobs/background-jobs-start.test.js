@@ -28,7 +28,7 @@ Module.prototype.require = function (name, ...rest) {
       ...m,
       startJobWorker: () => {
         workerStarted++;
-        return { lastRound: () => Date.now(), stop: async () => {} };
+        return { lastRound: () => performance.now(), stop: async () => {} };
       },
     };
   return m;

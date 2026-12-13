@@ -49,7 +49,7 @@ async function supplementInStream(
   stream.end();
 }
 
-export function buildSetsImportRouter(d: Pick<Services, 'account' | 'sets'>) {
+export function buildSetsImportRouter(d: Pick<Services, 'account' | 'sets' | 'clock'>) {
   const { requireToken } = guardFor(d.account);
   const router = contractRouter('/api/v2');
 
@@ -110,7 +110,7 @@ export function buildSetsImportRouter(d: Pick<Services, 'account' | 'sets'>) {
   router.endpoint('GET /api/v2/sets/export/rebrickable', requireToken, async (req, res) => {
     sendCsv(
       res,
-      `rebrickable-sets-${new Date().toISOString().substring(0, 10)}.csv`,
+      `rebrickable-sets-${d.clock.date().toISOString().substring(0, 10)}.csv`,
       ['Set Number', 'Quantity'],
       await d.sets.rebrickableList(signedInUserId(req)),
     );

@@ -17,6 +17,7 @@ const STILL_AT_MOST_MS = 2 * HEARTBEAT_MS;
 
 /** What startJobs starts and stopJobs ends again; the entry point holds it. */
 export interface JobsRun {
+  /** `lastRound()` is a performance.now() stamp: only its distance counts. */
   worker: { lastRound(): number; stop(): Promise<void> } | null;
   heartbeat: NodeJS.Timeout | null;
 }
@@ -25,11 +26,11 @@ export interface JobsRun {
  * alone would also report a process whose startup failed. The result
  * ends with writing to the database, so that a test can wait for it. */
 export function renewHeartbeat(d: Services, worker: JobsRun['worker']): Promise<void> {
-  if (!worker || Date.now() - worker.lastRound() > STILL_AT_MOST_MS) return Promise.resolve();
-  fs.writeFile(HEARTBEAT_FILE, String(Date.now()), { mode: 0o600 }, e => {
+  if (!worker || performance.now() - worker.lastRound() > STILL_AT_MOST_MS) return Promise.resolve();
+  fs.writeFile(HEARTBEAT_FILE, String(d.clock.now()), { mode: 0o600 }, e => {
     if (e) reportError('jobs:heartbeat', e);
   });
-  return d.jobQueue.setState(HEARTBEAT_KEY, new Date().toISOString()).catch(logAndContinue('jobs:heartbeat'));
+  return d.jobQueue.setState(HEARTBEAT_KEY, d.clock.date().toISOString()).catch(logAndContinue('jobs:heartbeat'));
 }
 
 /** The background work (ROLE=jobs or both) only runs via jobs; a

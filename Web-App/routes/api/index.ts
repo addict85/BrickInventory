@@ -49,6 +49,7 @@ export function buildApiRouter(
     | 'management'
     | 'shares'
     | 'config'
+    | 'clock'
   >,
 ) {
   const router = contractRouter('/api/v2');

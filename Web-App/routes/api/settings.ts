@@ -28,7 +28,10 @@ const APP_DEFAULTS: Record<string, string> = {
   user_default_condition: '',
 };
 
-type Deps = Pick<Services, 'settings' | 'mail' | 'household' | 'account' | 'profile' | 'management' | 'config'>;
+type Deps = Pick<
+  Services,
+  'settings' | 'mail' | 'household' | 'account' | 'profile' | 'management' | 'config' | 'clock'
+>;
 
 export function buildSettingsRouter(d: Deps) {
   const { requireToken, requireLoginOrToken } = guardFor(d.account);

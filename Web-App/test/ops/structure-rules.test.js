@@ -35,6 +35,8 @@
  *   O  (13.12.2026) in scripts/check-table-owners.js `UPDATE` dropped from WRITE → red: "the table owner check
  *      reports foreign writes, foreign reads, unowned tables and stale exceptions" (write.ts missing); the
  *      lexer without comment handling → red there too (the comments of read.ts count as statements)
+ *   P  (13.12.2026) clock.grit without routes/**, startup/** and jobs/** in biome.json → red: "every fixture
+ *      file reports its plugin" (startup/clock.ts, jobs/clock.ts)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -70,9 +72,12 @@ test('every grit plugin reports its planted violation and nothing else', t => {
   const report = JSON.parse(r.stdout);
   /** @type {Map<string, Set<string>>} */
   const found = new Map();
+  /** @type {Set<string>} */
+  const hitFiles = new Set();
   for (const d of report.diagnostics.filter((/** @type {any} */ d) => d.category === 'plugin')) {
     const file = path.posix.basename(d.location.path, path.posix.extname(d.location.path));
     found.set(file, (found.get(file) ?? new Set()).add(d.message));
+    hitFiles.add(slash(d.location.path));
   }
   const plugins = fs.readdirSync(path.join(ROOT, 'biome')).filter(f => f.endsWith('.grit'));
   assert.equal(plugins.length, 20, `${plugins.length} plugins; a new one needs a fixture`);
@@ -95,6 +100,13 @@ test('every grit plugin reports its planted violation and nothing else', t => {
     [...found.keys()].filter(f => !fixtures.includes(f)),
     [],
     'diagnostics outside the fixtures',
+  );
+  assert.deepEqual(
+    filesIn(path.join(FIXTURES, 'biome'))
+      .map(slash)
+      .filter(f => !hitFiles.has(f)),
+    [],
+    'every fixture file reports its plugin',
   );
 });
 

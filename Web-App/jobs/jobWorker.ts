@@ -189,7 +189,7 @@ function createWorker(d: JobsServices, editor: HandlerTable, o: WorkerOptions = 
   let tick: NodeJS.Timeout | null = null;
   let deregister: (() => void)[] = [];
   // At the end of every round: the heartbeat depends on it (startup/jobsProcess.ts).
-  let lastRound = 0;
+  let lastRound = Number.NEGATIVE_INFINITY;
   const exclusiveRemembered = d.rememberExclusive(exclusive).catch(logAndContinue('jobs:exclusive'));
 
   async function receiptsAndStart(): Promise<Run | null> {
@@ -243,7 +243,7 @@ function createWorker(d: JobsServices, editor: HandlerTable, o: WorkerOptions = 
       reportError('jobs:lease', e);
     } finally {
       pumps = false;
-      lastRound = Date.now();
+      lastRound = performance.now();
     }
   }
   const woken = () => {
@@ -253,7 +253,7 @@ function createWorker(d: JobsServices, editor: HandlerTable, o: WorkerOptions = 
   function launch(): void {
     if (started) return;
     started = true;
-    lastRound = Date.now();
+    lastRound = performance.now();
     deregister = [d.atNewJob(woken), d.atJobStatus(s => d.checkMembership(running.values(), s))];
     tick = setInterval(woken, o.tickMs ?? 5000);
     tick.unref();
