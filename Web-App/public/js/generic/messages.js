@@ -1,6 +1,6 @@
 import { tRaw } from '../../i18n.js';
 import { loggedInAccount } from '../core/state.js';
-import { G, ico, setHtml } from './dom.js';
+import { G, ico, phoneWidth, setHtml } from './dom.js';
 import { viewState } from '../core/view-state.js';
 
 // Toasts: short messages at the bottom of the screen. Identical messages count instead of stacking, so that a repeated
@@ -172,7 +172,7 @@ function placeToasts() {
   c.classList.remove('toasts-top');
   const focus = document.activeElement;
   if (!c.children.length || !focus || focus === document.body || c.contains(focus)) return;
-  if (!matchMedia('(max-width: 640px)').matches) return;
+  if (!phoneWidth()) return;
   const t = c.getBoundingClientRect(),
     f = focus.getBoundingClientRect();
   if (f.bottom > t.top && f.top < t.bottom && f.right > t.left && f.left < t.right) c.classList.add('toasts-top');

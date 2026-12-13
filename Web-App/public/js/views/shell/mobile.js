@@ -2,6 +2,7 @@
 // data-label, instead of touching ten templates and forgetting future ones. Always runs, only
 // takes effect on narrow screens.
 import { subscribe } from '../../core/events.js';
+import { rollKind } from '../../generic/dom.js';
 
 (() => {
   // ── 1. data-label on table cells ────────────────────────────────────
@@ -85,7 +86,7 @@ import { subscribe } from '../../core/events.js';
     const target = active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2;
     nav.scrollTo({
       left: Math.max(0, target),
-      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      behavior: rollKind(),
     });
   }
 
