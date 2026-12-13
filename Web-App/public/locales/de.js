@@ -2001,6 +2001,7 @@ window.I18N_DE = {
   'shares.owner_name': 'Dein Name in der Einladung',
   'shares.views': 'Was sie sehen darf',
   'shares.purchase_prices': 'Kaufpreise zeigen (unter Finanzen)',
+  'shares.purchase_prices_hint': 'Nur wenn «Finanzen» gewählt ist.',
   'shares.validity': 'Gültig',
   'shares.days': '{n} Tage',
   'shares.invite': 'Einladen',

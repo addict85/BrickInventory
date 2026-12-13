@@ -16,9 +16,11 @@
             <label class="row items-center gap-8 cursor-pointer"><input class="w-auto" type="checkbox" name="share-view" value="parts" /> <span data-i18n="share.view.parts">Teile</span></label>
             <label class="row items-center gap-8 cursor-pointer"><input class="w-auto" type="checkbox" name="share-view" value="minifigs" /> <span data-i18n="share.view.minifigs">Minifiguren</span></label>
             <label class="row items-center gap-8 cursor-pointer"><input class="w-auto" type="checkbox" name="share-view" value="wanted" /> <span data-i18n="share.view.wanted">Merkliste</span></label>
-            <label class="row items-center gap-8 cursor-pointer"><input class="w-auto" type="checkbox" name="share-view" value="finances" /> <span data-i18n="share.view.finances">Finanzen</span></label>
+            <label class="row items-center gap-8 cursor-pointer"><input class="w-auto" type="checkbox" name="share-view" value="finances" data-change="sharePricesState" /> <span data-i18n="share.view.finances">Finanzen</span></label>
+            <!-- Belongs to "Finanzen": usable only while that is chosen, so it never acts unseen. -->
+            <div class="share-prices-row"><label class="row items-center gap-8 cursor-pointer"><input class="w-auto" type="checkbox" id="share-prices" checked disabled aria-describedby="share-prices-hint" /> <span data-i18n="shares.purchase_prices">Kaufpreise zeigen (unter Finanzen)</span></label>
+              <div class="text-small text-mut" id="share-prices-hint" data-i18n="shares.purchase_prices_hint">Nur wenn «Finanzen» gewählt ist.</div></div>
           </fieldset>
-          <div class="fg"><label class="row items-center gap-8 cursor-pointer"><input class="w-auto" type="checkbox" id="share-prices" checked /> <span data-i18n="shares.purchase_prices">Kaufpreise zeigen (unter Finanzen)</span></label></div>
           <div class="fg"><label for="share-days" data-i18n="shares.validity">Gültig</label>
             <select class="w-auto" id="share-days"><option value="30">30</option><option value="90" selected>90</option><option value="180">180</option><option value="365">365</option></select></div>
           <button type="button" class="btn bp" id="share-invite" data-click="createShare"><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg> <span data-i18n="shares.invite">Einladen</span></button>

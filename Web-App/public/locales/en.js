@@ -1976,6 +1976,7 @@ window.I18N_EN = {
   'shares.owner_name': 'Your name in the invitation',
   'shares.views': 'What they may see',
   'shares.purchase_prices': 'Show purchase prices (under finances)',
+  'shares.purchase_prices_hint': 'Only when “Finances” is chosen.',
   'shares.validity': 'Valid for',
   'shares.days': '{n} days',
   'shares.invite': 'Invite',

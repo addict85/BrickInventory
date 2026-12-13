@@ -1288,6 +1288,8 @@ body:not(:has(:is(#tab-gallery,#tab-parts,#tab-minifigs,#tab-partslist,#tab-cata
 .bar{background:var(--s200);border-radius:999px;height:8px;overflow:hidden;margin-bottom:.3rem}
 .progress-title{font-size:var(--fs-2);font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.5px;margin-bottom:.4rem}
 .import-bar{display:flex;align-items:center;gap:8px;min-width:180px;max-width:280px}
+.share-prices-row{margin-left:28px}
+.share-prices-row:has(input:disabled) label{color:var(--mut);cursor:default}
 .import-bar-bar{flex:1;background:var(--bdr);border-radius:999px;height:5px;overflow:hidden}
 .bar-green{background:var(--g500)}
 .dialog-footer-eng{gap:10px;margin-top:.5rem}

@@ -88,6 +88,7 @@ function dispatch(name, el, args) {
       'saveCurrency',
       'saveState',
       'saveSetLocation',
+      'sharePricesState',
       'saveStandardState',
       'saveDefaultCurrency',
       'savePartColor',
