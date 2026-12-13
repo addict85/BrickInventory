@@ -159,7 +159,7 @@ const viaClient = (c: ClientBase): Querier => ({
   run: async (q: string, p?: unknown[]) => ({ changes: (await c.query(q, p)).rowCount ?? 0 }),
 });
 
-/** Copies older than `tage` (the date is in the schema name, UTC). The runtime role
+/** Copies older than `days` (the date is in the schema name, UTC). The runtime role
  * does not own them and may not drop them; it empties them so no
  * deleted account lives on in them, and the next run of the migration
  * service removes the empty schema. @returns dropped or emptied schemas */
