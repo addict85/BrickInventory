@@ -267,7 +267,7 @@ async function postAuthPasskeyLoginOptions(d: Deps, req: OpenRequest<'POST /api/
   return { options };
 }
 
-/** The session for the browser; a token only on `mit_token`, as the app needs it. */
+/** The session for the browser; a token only on `with_token`, as the app needs it. */
 async function postAuthPasskeyLogin(
   d: Deps,
   req: OpenRequest<'POST /api/v2/auth/passkey/login'>,

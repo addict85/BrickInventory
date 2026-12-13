@@ -1,5 +1,5 @@
 /** The order of the routers here is not critical: no path pattern and no middleware of one router hits a path of
- * another (test/api-router-reihenfolge). Within a router it matters (fixed paths before `:setNumber` in sets.ts). */
+ * another, so a new router can go anywhere. Within a router it matters (fixed paths before `:setNumber` in sets.ts). */
 import { buildSetsRouter } from './sets';
 import { buildSetsStorageRouter } from './setsStorage';
 import { buildSetsImportRouter } from './setsImport';

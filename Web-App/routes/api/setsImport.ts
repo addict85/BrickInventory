@@ -66,7 +66,7 @@ export function buildSetsImportRouter(d: Pick<Services, 'account' | 'sets'>) {
   router.endpoint('GET /api/v2/sets/import/csv/stream', stateGuard, accountGate('stream'), async (req, res) => {
     const uid = signedInUserId(req);
     const stream = openStream(d.account, req, res, { onlyChanges: true, backpressure: `csv-import ${uid}` });
-    // EventSource sets no headers, so the language comes as ?sprache=.
+    // EventSource sets no headers, so the language comes as ?language=.
     const chosen = (req as express.Request & { queryArgs: { language?: string } }).queryArgs.language;
     const language = chosen === 'en' || chosen === 'de' ? chosen : responseLanguage(req);
     const sendStatus = async () => stream.send(await d.sets.csvImportStatusForStream(uid, req, language));

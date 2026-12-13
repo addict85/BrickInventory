@@ -89,7 +89,7 @@ async function putParts(d: Deps, req: ContractRequest<'PUT /api/v2/parts/:partNu
   return { ...r };
 }
 
-// An address of its own: the color is already part of the address of PUT /parts/:nr/:farbe.
+// An address of its own: the color is already part of the address of PUT /parts/:partNumber/:colorId.
 async function putPartsColor(d: Deps, req: ContractRequest<'PUT /api/v2/parts/:partNumber/:colorId/color'>) {
   const owner = await d.household.writeTarget(req.apiUser.user_id, req.queryArgs.owner, 'no_account_access');
   // The new color must be present: V.colorId() would turn missing into "no color",
@@ -117,7 +117,7 @@ async function getPartsBlColorMap(d: Deps) {
   return { ...result };
 }
 
-/** Per part-color pair `gesamt` (scope) and `lose` (not in a set); which number applies is decided by the human. */
+/** Per part-color pair `total` (scope) and `loose` (not in a set); which number applies is decided by the human. */
 async function postPartsOwned(d: Deps, req: ContractRequest<'POST /api/v2/parts/owned'>) {
   const parts = req.input.parts ?? [];
   return { holding: await d.parts.ownedQuantities(viewOf(req), parts) };
