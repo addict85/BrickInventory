@@ -1,10 +1,9 @@
 /** What the services receive; separate from area.ts so that no import cycle arises. */
 import type { AppConfig } from '../infra/config';
 import type { MailServices } from '../mail';
-import type { Db } from '../../db/database';
+import type { Db, DbInterface } from '../../db/database';
 import { bound, type Context } from '../infra/area';
 import type { FinancesReadModel } from './readModel';
-import type { DbInterface } from '../../db/database';
 import type { Compartments } from '../infra/cache';
 import * as valuation from './repository/valuation';
 import * as profitLoss from './repository/profitLoss';

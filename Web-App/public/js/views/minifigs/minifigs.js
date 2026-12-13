@@ -15,7 +15,16 @@ import { t, tRaw } from '../../../i18n.js';
 import { html } from '../../core/escaping.js';
 import { api } from '../../generic/api.js';
 import { imageTag, placeholderContent, imgUrl, thumbUrl } from '../../generic/images.js';
-import { emptyState, reportHits, G, TRASH_ICON_SVG, resetButton, ico, setHtml } from '../../generic/dom.js';
+import {
+  emptyState,
+  reportHits,
+  G,
+  TRASH_ICON_SVG,
+  resetButton,
+  ico,
+  setHtml,
+  atPhoneSwitch,
+} from '../../generic/dom.js';
 import { fmtDate, fmtN } from '../../generic/format.js';
 import { addScopeParam, scopeQuery } from '../../components/account-filter.js';
 import { accountCurrency } from '../../core/state.js';
@@ -28,7 +37,6 @@ import {
   setManualMinifigs,
   tablesView,
 } from '../../components/manual-items.js';
-import { atPhoneSwitch } from '../../generic/dom.js';
 import { figCard } from '../../components/fig-cards.js';
 import { viewState } from '../../core/view-state.js';
 

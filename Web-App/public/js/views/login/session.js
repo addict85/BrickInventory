@@ -14,7 +14,7 @@ import { toast } from '../../generic/messages.js';
 import { withStepUp } from '../../generic/confirm-prompt.js';
 import { acceptMailLink, openMailLink } from '../../components/mail-link.js';
 import { setAccount, loggedInAccount } from '../../core/state.js';
-import { bindGlobalErrorHandlers } from '../../generic/error-capture.js';
+import { bindGlobalErrorHandlers, background } from '../../generic/error-capture.js';
 import {
   checkSession,
   sessionUnresolved,
@@ -32,7 +32,6 @@ import {
   showSecondRequired,
 } from '../../components/login-panels.js';
 import { showApp } from '../../components/app-shell.js';
-import { background } from '../../generic/error-capture.js';
 import { viewState } from '../../core/view-state.js';
 
 /** Starts the application. Called exclusively from js/main.js, after all modules have been evaluated. */

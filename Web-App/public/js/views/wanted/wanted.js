@@ -18,8 +18,8 @@ import {
   confirmTakeover,
   deleteWantedItem,
   takeOverWantedItem,
+  wantedList,
 } from '../../components/wanted-list.js';
-import { wantedList } from '../../components/wanted-list.js';
 import { subscribe } from '../../core/events.js';
 import { attachSetSuggest } from '../../components/set-suggest.js';
 /** @typedef {import('../../../../frontend-types/contract').WantedItem} WantedRow */

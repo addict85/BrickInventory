@@ -7,8 +7,7 @@ import { G } from '../../generic/dom.js';
 import { toast, showError } from '../../generic/messages.js';
 import { openPdfViewer } from '../../generic/pdfviewer.js';
 import { settingsSnapshot } from '../../core/state.js';
-import { vouchers } from '../../components/voucher-list.js';
-import { fetchPlaintext, revealing } from '../../components/voucher-list.js';
+import { vouchers, fetchPlaintext, revealing } from '../../components/voucher-list.js';
 
 /**
  * The PDF in the instructions' viewer, as in the Android app: it can display and download, two

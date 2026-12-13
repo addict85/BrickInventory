@@ -2,9 +2,8 @@
 import { log } from '../infra/log';
 import { hashPassword } from './passwordHash';
 import * as repo from './repository/accounts';
-import { emptyTokenCache } from './deviceAuth';
+import { emptyTokenCache, tokenDigest, revokeAllTokens } from './deviceAuth';
 import { withAccessEnd, endAllSessions, accessTransaction } from './accessEnd';
-import { tokenDigest, revokeAllTokens } from './deviceAuth';
 import { emailValid } from '../infra/validate';
 import { removeStartPassword } from './startPassword';
 import { rememberAdminAction } from './adminLog';

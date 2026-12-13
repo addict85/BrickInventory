@@ -116,10 +116,9 @@ import './views/shell/navigation.js';
 import './views/shell/view-filters.js';
 import './components/start-box.js';
 import './components/mail-link.js';
-import './views/login/session.js';
+import { startApp } from './views/login/session.js';
 
 import { registerPart } from './core/on-demand.js';
-import { startApp } from './views/login/session.js';
 
 // Parts only some sessions open: each import() becomes its own chunk (on-demand.js).
 registerPart('admin', () => import('./admin-entry.js'), ['settings', 'monitor']);

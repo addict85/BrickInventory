@@ -1,8 +1,6 @@
 /** End sessions and accesses of an account when something about its protection changes. */
-import { increaseSessionVersion, listenOnSessionVersion, forgetSessionVersion } from './session';
-import { tokenDigest, ACCESSES_AT_MOST } from './deviceAuth';
-import { sessionDigest } from './session';
-import { listenOnTokenRevocation, emptyTokenCache } from './deviceAuth';
+import { increaseSessionVersion, listenOnSessionVersion, forgetSessionVersion, sessionDigest } from './session';
+import { tokenDigest, ACCESSES_AT_MOST, listenOnTokenRevocation, emptyTokenCache } from './deviceAuth';
 import { inSystemContext } from '../infra/accountContext';
 import { inSystemFrame } from '../infra/area';
 import type { AccountContext } from './context';
