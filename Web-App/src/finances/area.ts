@@ -15,6 +15,7 @@ import * as priceRule from './priceRule';
 import { financesJobKinds } from './jobs';
 import * as exchangeRatesService from './exchangeRates';
 import * as priceAlert from './priceAlert';
+import * as renumber from './repository/renumber';
 import { access, type FinancesDependencies, type FinancesContext } from './context';
 
 export type { FinancesDependencies, FinancesContext } from './context';
@@ -37,6 +38,8 @@ export function createFinances(a: Omit<FinancesDependencies, 'compartments'>, in
         deleteAlert: bound(k)(priceAlert.deleteAlert),
         setAlert: bound(k)(priceAlert.setAlert),
       },
+      renumberAlerts: bound(k.db, renumber.renumberAlerts),
+      renumberPriceCaches: bound(k.db, renumber.renumberPriceCaches),
       currentMarketPrice: bound(k)(marketPrice.currentMarketPrice),
       marketPriceFromCache: k.priceCache.marketPriceFromCache,
       marketPriceFromHistory: k.priceCache.marketPriceFromHistory,

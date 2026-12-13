@@ -57,3 +57,12 @@ export async function setsWithoutInstructionFetch(db: DbInterface, l: Instructio
   );
   return rows.map(r => r.set_number);
 }
+
+/** A renumbered set keeps its shared instructions; a URL the target already has stays as the old row. */
+export function renumberShared(db: DbInterface, from: string, to: string) {
+  return db.run(
+    `UPDATE shared_instructions o SET set_number = $2 WHERE o.set_number = $1 AND NOT EXISTS (
+       SELECT 1 FROM shared_instructions n WHERE n.set_number = $2 AND n.url = o.url)`,
+    [from, to],
+  );
+}

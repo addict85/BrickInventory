@@ -64,3 +64,7 @@ export function blJoin(rbColumn: string, kind: BlKind, account: string | null, a
 export function blNumberSql(rbColumn: string, alias = 'blz'): string {
   return `COALESCE(${alias}_e.bl_id, ${alias}.bl_id, ${rbColumn})`;
 }
+
+/** Condition: Rebrickable's CSV lists the set `number` (an SQL expression). */
+export const csvListed = (number: string) =>
+  `EXISTS (SELECT 1 FROM rb_sets r WHERE r.set_num = ${number} AND r.source = 'csv')`;

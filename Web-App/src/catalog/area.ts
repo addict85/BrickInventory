@@ -70,6 +70,10 @@ function catalogServices(k: CatalogContext) {
     catalogStatus: bound(k.db, setMaster.catalogStatus),
     rememberCatalogPlaceholder: bound(k.db, setMaster.rememberCatalogPlaceholder),
     rememberSetCatalog: bound(k.db, setMaster.rememberSetCatalog),
+    rebrickableListed: bound(k.db, setMaster.rebrickableListed),
+    csvLoaded: bound(k.db, setMaster.csvLoaded),
+    imageWhereMissing: bound(k.db, setMaster.imageWhereMissing),
+    dropCaptureRow: bound(k.db, setMaster.dropCaptureRow),
   };
 }
 

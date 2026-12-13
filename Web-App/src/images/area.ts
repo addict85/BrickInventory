@@ -49,6 +49,7 @@ export function createImages(
       stopImageDemand: bound(k)(imageDemandRun.stopImageDemand),
       atSetImageLoaded: bound(k)(imageDemandService.atSetImageLoaded),
       reportSetImageLoaded: bound(k)(imageDemandService.reportSetImageLoaded),
+      renumberImageDemand: k.imageDemand.renumberDemand,
       // Looked up at call time: a test replaces parts of the image works after construction.
       loadSetImage: (...a: Parameters<ImageWorker['loadSetImage']>) => k.imageWorker.loadSetImage(...a),
       createPreview: (relPath: string) => k.imageWorker.createPreview(relPath),

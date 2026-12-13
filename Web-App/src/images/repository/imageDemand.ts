@@ -53,3 +53,7 @@ export function seriesCatalogImagesOne(
     [urls, sets],
   );
 }
+
+export function renumberDemand(db: DbInterface, from: string, to: string) {
+  return db.run('UPDATE image_wanted SET set_number = $2 WHERE set_number = $1', [from, to]);
+}

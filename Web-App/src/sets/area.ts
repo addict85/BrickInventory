@@ -44,6 +44,7 @@ export function createSets(a: Omit<SetsDependencies, 'compartments'>, inspect?: 
       partListWithRework: bound(sk)(content.partListWithRework),
       setToBarcode: bound(sk)(barcode.setToBarcode),
       repairSetNumbers: bound(sk)(renumber.repairSetNumbers),
+      atAccountRenumbered: bound(sk)(renumber.atAccountRenumbered),
       setPrice: bound(sk)(prices.setPrice),
       readSetAlerts: bound(sk)(prices.readSetAlerts),
       setAlarmOfSets: bound(sk)(prices.setAlarmOfSets),

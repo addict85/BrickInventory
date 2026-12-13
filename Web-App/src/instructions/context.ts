@@ -34,6 +34,7 @@ export const access = (db: Db, l: InstructionsReadContract) => ({
     hasBrickinstructions: bound(db)(instructions.hasBrickinstructions),
     rememberInstruction: bound(db)(instructions.storeInstruction),
     setInstructionFile: bound(db)(instructions.setInstructionFile),
+    renumberShared: bound(db)(instructions.renumberShared),
     setsWithoutInstructionFetch: withContract(db, l)(instructions.setsWithoutInstructionFetch),
   },
 });

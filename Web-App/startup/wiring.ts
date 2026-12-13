@@ -238,6 +238,7 @@ function buildAreas(db: Db, components: Assigned): Services {
       inventory,
       settings,
       account,
+      readContract: wantedRead,
     },
     show('sets'),
   );
@@ -253,6 +254,8 @@ function buildAreas(db: Db, components: Assigned): Services {
     { db, clock, settings, household, catalog, externalSources, images, finances, sets },
     show('wanted'),
   );
+  // The wanted list sits above the sets; it moves its rows when a set number moves.
+  sets.atAccountRenumbered((d, uid, from, to) => wanted.over(d).renumberWanted(uid, from, to));
   const vouchers = createVouchers(
     { db, clock, settings, account, externalSources, throttle, jobQueue },
     show('vouchers'),

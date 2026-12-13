@@ -13,6 +13,7 @@ import * as storageRights from './storageLocationRights';
 import * as locationService from './storageLocation';
 import * as setStorage from './setStorageLocation';
 import { writePaths } from './writePaths';
+import * as renumber from './repository/renumber';
 import { access, type InventoryDependencies, type InventoryContext } from './context';
 
 export type { InventoryDependencies, InventoryContext } from './context';
@@ -22,6 +23,8 @@ export function createInventory(a: InventoryDependencies, inspect?: Inspect<Inve
     a,
     (db: Db) => access(db, a.readContract),
     (k: InventoryContext) => ({
+      renumberHoldings: bound(k.db, renumber.renumberHoldings),
+      dropRenumberedSet: bound(k.db, renumber.dropRenumberedSet),
       bookDailyEntry: bound(k)(acquisitions.addPurchaseAtTag),
       entryAtSameTag: bound(k)(acquisitions.purchaseAtSameTag),
       setEstimatedPrice: bound(k)(acquisitions.setEstimatedPrice),
