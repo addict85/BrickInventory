@@ -7,15 +7,15 @@
  * Counter-checks (measured 12.12.2026, each alone, then reverted):
  *   A  in public/js/share-main.js readFragment() without history.replaceState → red: “the token
  *      leaves the address bar”
- *   B  in public/js/share-main.js viewer() with all VIEWS instead of the shared ones → red: “only the
- *      shared views, no edit control” (five tabs)
+ *   B  in public/js/views/guest/guest.js tabsMarkup() with all VIEWS instead of the shared ones → red:
+ *      “only the shared views, no edit control” (five places in the bar)
  *   C  in public/js/share-main.js appIntent() without `package=` → red: “Android offers the app”
  *   F  in public/js/share-main.js appIntent() back to `intent://<host>/share#t=…;scheme=https` → red:
  *      “Android offers the app” (data, scheme and the single #)
  *   D  in public/js/views/shares/shares.js loadShares() without disabling the form → red: “the owner sees why
  *      inviting waits for mail”
- *   E  in public/js/share-main.js load() without the branch for 401/410 → red: “after revoking the
- *      guest sees the end” (an error line in the list instead)
+ *   E  in public/js/views/guest/guest.js load() without the branch for 401/410 → red: “after revoking
+ *      the guest sees the end” (an error line under the list instead)
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -131,7 +131,7 @@ test('read-only shares in the browser', { concurrency: 1, timeout: 300_000 }, as
     await b.evaluate(`document.getElementById('share-code').value = ${JSON.stringify(CODE)};
       document.getElementById('share-confirm').click(); true`);
     await until(visible('share-viewer'), 'viewer');
-    await until(`document.querySelector('#share-content .share-card')`, 'set cards');
+    await until(`document.querySelector('#gallery .sc')`, 'set tiles');
   });
 
   await t.test('only the shared views, no edit control', async () => {
@@ -140,24 +140,23 @@ test('read-only shares in the browser', { concurrency: 1, timeout: 300_000 }, as
       await b.evaluate(`document.getElementById('share-banner-text').textContent`),
       'Geteilt von Lukas – nur ansehen',
     );
-    assert.deepEqual(await b.evaluate(`[...document.querySelectorAll('.share-tab')].map(x => x.textContent)`), [
+    assert.deepEqual(await b.evaluate(`[...document.querySelectorAll('nav .ntab')].map(x => x.textContent.trim())`), [
       'Sets',
       'Merkliste',
     ]);
-    assert.match(await b.evaluate(`document.getElementById('share-content').innerText`), /75001-1[\s\S]*Geteiltes Set/);
-    // The only inputs are search and language; the only buttons switch tabs, page, or end the view.
-    const controls =
-      await b.evaluate(`[...document.querySelectorAll('input, textarea, select, button, [contenteditable], [data-click]')]
-      .filter(e => !e.closest('[hidden]')).map(e => e.id || e.className)`);
-    assert.deepEqual(controls.sort(), ['share-lang', 'share-logout', 'share-search', 'share-tab', 'share-tab'].sort());
-    await b.evaluate(`document.querySelectorAll('.share-tab')[1].click(); true`);
-    await until(`document.getElementById('share-content').innerText.includes('75002-1')`, 'wanted list');
+    assert.match(await b.evaluate(`document.getElementById('guest-view').innerText`), /75001-1[\s\S]*Geteiltes Set/);
+    // The only fields search, filter and language (share-guest-app-browser checks the buttons).
+    const fields = await b.evaluate(`[...document.querySelectorAll('input, textarea, select, [contenteditable]')]
+      .filter(e => !e.closest('[hidden]')).map(e => e.id)`);
+    assert.deepEqual(fields.sort(), ['guest-search', 'guest-sort', 'guest-theme', 'share-lang']);
+    await b.evaluate(`document.querySelectorAll('nav .ntab')[1].click(); true`);
+    await until(`document.getElementById('guest-view').innerText.includes('75002-1')`, 'wanted list');
   });
 
   await t.test('after revoking the guest sees the end', async () => {
     await db.run('UPDATE shares SET revoked_at = now() WHERE id = $1', [shareId]);
     await db.run('DELETE FROM share_sessions WHERE share_id = $1', [shareId]);
-    await b.evaluate(`document.querySelectorAll('.share-tab')[0].click(); true`);
+    await b.evaluate(`document.querySelectorAll('nav .ntab')[0].click(); true`);
     await until(visible('share-ended'), 'end page');
     assert.match(await b.evaluate(`document.getElementById('share-ended-text').textContent`), /Bitte öffne|widerrufen/);
   });

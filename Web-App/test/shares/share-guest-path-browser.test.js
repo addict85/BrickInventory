@@ -6,8 +6,8 @@
  * a browser language the page does not know (fr), arriving from a foreign site, under the Werkbank theme.
  *
  * Counter-checks (measured 13.12.2026, each alone, then reverted):
- *   A  in public/share.css without `.share-card img[loading]{opacity:1}` → red: “the guest sees data,
- *      design and the images” (opacity 0 under img[loading=lazy] of styles.css)
+ *   A  in public/js/views/guest/guest.js bind() without watchImages() → red: “the guest sees data,
+ *      design and the images” (opacity 0 under img[loading=lazy] of styles.css, no `.loaded`)
  *   B  in public/share.html without <template id="theme-styles"> → red: “on a phone from a foreign
  *      site, the theme's stylesheet applies” (data-theme set, the pegboard missing)
  *   C  in src/images/http/imageDelivery.ts Cache-Control `no-store` instead of `private, max-age=0`
@@ -116,15 +116,12 @@ test('the guest way in the browser', { concurrency: 1, timeout: 300_000 }, async
     await db.run('UPDATE share_codes SET code_hash = $2 WHERE share_id = $1', [id, sha(`${id}:${CODE}`)]);
     await b.evaluate(`document.getElementById('share-code').value = '${CODE}';
       document.getElementById('share-confirm').click(); true`);
-    await until(`document.querySelectorAll('#share-content .share-card').length === 2`, 'set cards');
+    await until(`document.querySelectorAll('#gallery .sc').length === 2`, 'set tiles');
   };
   const pictures = async () => {
-    await until(
-      `[...document.querySelectorAll('#share-content .share-card img')].every(i => i.complete)`,
-      'images complete',
-    );
+    await until(`[...document.querySelectorAll('#gallery .sc img')].every(i => i.complete)`, 'images complete');
     await settle();
-    return b.evaluate(`[...document.querySelectorAll('#share-content .share-card img')].map(i => ({
+    return b.evaluate(`[...document.querySelectorAll('#gallery .sc img')].map(i => ({
       src: i.getAttribute('src'), width: i.naturalWidth, opacity: getComputedStyle(i).opacity,
       height: Math.round(i.getBoundingClientRect().height) }))`);
   };
@@ -132,7 +129,8 @@ test('the guest way in the browser', { concurrency: 1, timeout: 300_000 }, async
     assert.equal(list.length, 2, when);
     for (const p of list) {
       assert.ok(p.width > 0, `${when}: not loaded ${JSON.stringify(p)}`);
-      assert.equal(p.opacity, '1', `${when}: invisible ${JSON.stringify(p)}`);
+      // The app shows the placeholder slightly faded (.image-ph); a lazy image without .loaded stays at 0.
+      assert.ok(Number(p.opacity) >= 0.8, `${when}: invisible ${JSON.stringify(p)}`);
       assert.ok(p.height > 50, `${when}: no height ${JSON.stringify(p)}`);
     }
     assert.deepEqual(list.map(p => p.src).sort(), ['/assets/set-placeholder.svg', `/images/sets/${nr}_thumb.jpg`]);
@@ -145,14 +143,14 @@ test('the guest way in the browser', { concurrency: 1, timeout: 300_000 }, async
     const { token, id } = await newShare();
     await b.tab('Page.navigate', { url: `${origin}/share#t=${token}` });
     await confirm(id);
-    const text = await b.evaluate(`document.getElementById('share-content').innerText`);
+    const text = await b.evaluate(`document.getElementById('guest-view').innerText`);
     assert.match(text, new RegExp(`${nr}[\\s\\S]*Mit Bild`));
     assert.match(text, /75011-1[\s\S]*Ohne Bild/);
-    // share.css applied: the cards are its grid, not a bare list.
+    // The app's grid and tile (styles.css), not a bare list.
     assert.deepEqual(
-      await b.evaluate(`(() => { const c = getComputedStyle(document.querySelector('.share-card'));
-        return [getComputedStyle(document.querySelector('.share-grid')).display, c.borderTopLeftRadius, c.flexDirection]; })()`),
-      ['grid', '12px', 'column'],
+      await b.evaluate(`(() => { const c = getComputedStyle(document.querySelector('#gallery .sc'));
+        return [getComputedStyle(document.querySelector('#gallery .sgrid')).display, c.flexDirection]; })()`),
+      ['grid', 'column'],
     );
     assertShown(await pictures(), 'first visit');
     assert.equal(exceptions(), before, 'exceptions on the page');
@@ -163,7 +161,7 @@ test('the guest way in the browser', { concurrency: 1, timeout: 300_000 }, async
     await until(`location.href === 'about:blank'`, 'blank page');
     seen.length = 0;
     await b.tab('Page.navigate', { url: `${origin}/share` });
-    await until(`document.querySelectorAll('#share-content .share-card').length === 2`, 'set cards from the cookie');
+    await until(`document.querySelectorAll('#gallery .sc').length === 2`, 'set tiles from the cookie');
     assertShown(await pictures(), 'second visit');
     const image = seen.find(s => pathOf(s) === `/images/sets/${nr}_thumb.jpg`);
     assert.ok(image, `image requested again: ${seen.map(pathOf).join(', ')}`);
@@ -229,7 +227,7 @@ test('the guest way in the browser', { concurrency: 1, timeout: 300_000 }, async
     assertShown(await pictures(), 'phone');
     // Reloaded from the foreign arrival, the cookie still opens the view.
     await b.tab('Page.reload');
-    await until(`document.querySelectorAll('#share-content .share-card').length === 2`, 'set cards after reload');
+    await until(`document.querySelectorAll('#gallery .sc').length === 2`, 'set tiles after reload');
     assertShown(await pictures(), 'phone after reload');
   }
 });

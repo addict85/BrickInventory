@@ -12675,6 +12675,47 @@
         }
       }
     },
+    "/api/v2/share/minifigs/{figNumber}": {
+      "get": {
+        "tags": [
+          "shares"
+        ],
+        "parameters": [
+          {
+            "name": "figNumber",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestComponentResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-small": true
+      }
+    },
     "/api/v2/share/open": {
       "post": {
         "tags": [
@@ -12788,6 +12829,56 @@
         }
       }
     },
+    "/api/v2/share/parts/{partNumber}/{colorId}": {
+      "get": {
+        "tags": [
+          "shares"
+        ],
+        "parameters": [
+          {
+            "name": "partNumber",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+            }
+          },
+          {
+            "name": "colorId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,6}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestComponentResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-small": true
+      }
+    },
     "/api/v2/share/sets": {
       "get": {
         "tags": [
@@ -12801,6 +12892,24 @@
             "schema": {
               "type": "string",
               "maxLength": 200
+            }
+          },
+          {
+            "name": "theme",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 40
             }
           },
           {
@@ -12844,6 +12953,88 @@
             }
           }
         }
+      }
+    },
+    "/api/v2/share/sets/{setNumber}": {
+      "get": {
+        "tags": [
+          "shares"
+        ],
+        "parameters": [
+          {
+            "name": "setNumber",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestSetResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-small": true
+      }
+    },
+    "/api/v2/share/sets/{setNumber}/price-history": {
+      "get": {
+        "tags": [
+          "shares"
+        ],
+        "parameters": [
+          {
+            "name": "setNumber",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestPriceHistoryResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-small": true
       }
     },
     "/api/v2/share/wanted": {
@@ -18803,6 +18994,125 @@
           "app"
         ]
       },
+      "GuestComponent": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "color_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "color_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "color_hex": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "category_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "image": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "number",
+          "name",
+          "color_id",
+          "color_name",
+          "color_hex",
+          "category_name",
+          "quantity",
+          "image"
+        ],
+        "additionalProperties": {}
+      },
+      "GuestComponentResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": true
+          },
+          "item": {
+            "$ref": "#/components/schemas/GuestComponent"
+          },
+          "sets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "set_number": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "image": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "set_number",
+                "name",
+                "quantity",
+                "image"
+              ],
+              "additionalProperties": {}
+            }
+          }
+        },
+        "required": [
+          "success",
+          "item",
+          "sets"
+        ],
+        "additionalProperties": {}
+      },
       "GuestFinancesResponse": {
         "type": "object",
         "properties": {
@@ -18856,6 +19166,9 @@
               "additionalProperties": {}
             }
           },
+          "chart": {
+            "$ref": "#/components/schemas/OverviewChart"
+          },
           "total": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -18887,6 +19200,7 @@
           "pnl_amount",
           "pnl_percent",
           "history",
+          "chart",
           "total",
           "page",
           "page_size",
@@ -19049,6 +19363,106 @@
         ],
         "additionalProperties": {}
       },
+      "GuestPriceHistoryResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": true
+          },
+          "currency": {
+            "type": "string"
+          },
+          "history_new": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PriceHistoryPoint"
+            }
+          },
+          "history_used": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PriceHistoryPoint"
+            }
+          },
+          "by_condition": {
+            "type": "object",
+            "properties": {
+              "N": {
+                "type": "object",
+                "properties": {
+                  "market_price": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "purchase_price": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "pnl_percent": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "market_price",
+                  "purchase_price",
+                  "pnl_percent"
+                ],
+                "additionalProperties": {}
+              },
+              "U": {
+                "type": "object",
+                "properties": {
+                  "market_price": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "purchase_price": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "pnl_percent": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "market_price",
+                  "purchase_price",
+                  "pnl_percent"
+                ],
+                "additionalProperties": {}
+              }
+            },
+            "additionalProperties": {}
+          },
+          "chart": {
+            "$ref": "#/components/schemas/PriceChartData"
+          }
+        },
+        "required": [
+          "success",
+          "currency",
+          "history_new",
+          "history_used",
+          "by_condition",
+          "chart"
+        ],
+        "additionalProperties": {}
+      },
       "GuestSet": {
         "type": "object",
         "properties": {
@@ -19114,6 +19528,30 @@
               "null"
             ]
           },
+          "conditions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "market_price": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "purchase_price": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "pnl_percent": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "image": {
             "type": [
               "string",
@@ -19130,7 +19568,32 @@
           "minifigs",
           "quantity",
           "condition",
+          "conditions",
+          "market_price",
+          "purchase_price",
+          "pnl_percent",
           "image"
+        ],
+        "additionalProperties": {}
+      },
+      "GuestSetResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": true
+          },
+          "currency": {
+            "type": "string"
+          },
+          "set": {
+            "$ref": "#/components/schemas/GuestSet"
+          }
+        },
+        "required": [
+          "success",
+          "currency",
+          "set"
         ],
         "additionalProperties": {}
       },
@@ -19146,6 +19609,15 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
+          "currency": {
+            "type": "string"
+          },
+          "themes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "sets": {
             "type": "array",
             "items": {
@@ -19156,6 +19628,8 @@
         "required": [
           "success",
           "total",
+          "currency",
+          "themes",
           "sets"
         ],
         "additionalProperties": {}

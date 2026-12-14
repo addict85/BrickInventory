@@ -147,6 +147,7 @@
       "includes": [
         "public/js/**",
         "!public/js/generic/api.js",
+        "!public/js/generic/api-raw.js",
         "!public/js/core/state.js",
         "!public/js/theme-boot.js",
         "!public/js/logviewer.js"

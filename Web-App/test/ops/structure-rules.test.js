@@ -31,6 +31,8 @@
  *      exactly its rules"
  *   N  (12.12.2026) ui-static-markup-importers matching no file → red: "public/js/views/a/adopt.js reports
  *      exactly its rules"
+ *   O  (13.12.2026) ui-app-no-guest-view without its fixture → red: "every named dependency-cruiser rule
+ *      has a fixture"
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

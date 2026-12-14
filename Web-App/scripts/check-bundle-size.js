@@ -42,7 +42,8 @@ function measure() {
       page: gzip(delivered(assemblePage())),
       startupJs: startup.reduce((n, f) => n + gzipFile(path.join(dir, f)), 0),
       largestChunk: Math.max(0, ...onDemand.map(f => gzipFile(path.join(dir, f)))),
-      shareBundle: gzipFile(path.join(dir, 'share.bundle.js')),
+      // The guest page's start with every chunk it imports statically; its viewer counts as a chunk.
+      shareBundle: startupFiles(dir, 'share.bundle.js').startup.reduce((n, f) => n + gzipFile(path.join(dir, f)), 0),
       styles: gzipFile(path.join(PUBLIC, 'styles.css')) + gzipFile(path.join(PUBLIC, 'mobile.css')),
       largestLocale: Math.max(...locales.map(gzipFile)),
     };

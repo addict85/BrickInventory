@@ -285,7 +285,7 @@ function buildAreas(db: Db, components: Assigned): Services {
     show('management'),
   );
   const shares = createShares(
-    { db, clock, config, throttle, settings, mail, finances, sets, parts, minifigs, wanted },
+    { db, clock, config, throttle, settings, mail, finances, sets, parts, minifigs, wanted, inventory },
     show('shares'),
   );
   return {

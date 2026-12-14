@@ -230,6 +230,53 @@ public data class NewShare(
 )
 
 @Serializable
+public data class OverviewChange(
+    @SerialName("percent") val percent: Double,
+    @SerialName("since") val since: String,
+    @SerialName("from") val from: Double,
+    @SerialName("to") val to: Double,
+)
+
+@Serializable
+public data class OverviewChart(
+    @SerialName("period") val period: String,
+    @SerialName("resolution") val resolution: String,
+    @SerialName("enough_history") val enoughHistory: Boolean,
+    @SerialName("points") val points: List<OverviewChartPoint>,
+    @SerialName("x_ticks") val xTicks: List<OverviewXTick>,
+    @SerialName("y_ticks") val yTicks: List<OverviewYTick>,
+    @SerialName("reference_line") val referenceLine: OverviewReferenceLine?,
+    @SerialName("change") val change: OverviewChange?,
+)
+
+@Serializable
+public data class OverviewChartPoint(
+    @SerialName("date") val date: String,
+    @SerialName("value") val value: Double,
+    @SerialName("x_frac") val xFrac: Double,
+    @SerialName("y_frac") val yFrac: Double,
+)
+
+@Serializable
+public data class OverviewReferenceLine(
+    @SerialName("value") val value: Double,
+    @SerialName("frac") val frac: Double,
+)
+
+@Serializable
+public data class OverviewXTick(
+    @SerialName("date") val date: String,
+    @SerialName("x_frac") val xFrac: Double,
+    @SerialName("label_kind") val labelKind: String,
+)
+
+@Serializable
+public data class OverviewYTick(
+    @SerialName("value") val value: Double,
+    @SerialName("frac") val frac: Double,
+)
+
+@Serializable
 public data class Part(
     @SerialName("part_number") val partNumber: String,
     @SerialName("bl_part_number") val blPartNumber: String?,
@@ -329,6 +376,35 @@ public data class PdfInputPartsEntry(
 public data class PdfInputSetsEntry(
     @SerialName("set_number") val setNumber: String,
     @SerialName("name") val name: String? = null,
+)
+
+@Serializable
+public data class PriceChartData(
+    @SerialName("values") val values: List<PriceChartSeries>,
+    @SerialName("x") val x: List<String>,
+)
+
+@Serializable
+public data class PriceChartPoint(
+    @SerialName("x") val x: String,
+    @SerialName("y") val y: Double,
+)
+
+@Serializable
+public data class PriceChartSeries(
+    @SerialName("name") val name: String,
+    @SerialName("values") val values: List<PriceChartPoint>,
+    @SerialName("firstRealIndex") val firstRealIndex: Int,
+)
+
+@Serializable
+public data class PriceHistoryPoint(
+    @SerialName("is_purchase_price") val isPurchasePrice: Boolean = false,
+    @SerialName("recorded_at") val recordedAt: String,
+    @SerialName("qty_avg_price") val qtyAvgPrice: Double?,
+    @SerialName("avg_price") val avgPrice: Double?,
+    @SerialName("min_price") val minPrice: Double? = null,
+    @SerialName("max_price") val maxPrice: Double? = null,
 )
 
 @Serializable

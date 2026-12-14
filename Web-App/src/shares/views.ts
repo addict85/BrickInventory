@@ -3,11 +3,27 @@
  * storage location, note, source, account or household data; purchase prices only where allowed. */
 import { pageFrom, type PagesWish } from '../infra/page';
 import { DEFAULT_CURRENCY } from '../contract/currencies';
-import { periodFrom } from '../finances';
+import { buildChart, periodFrom } from '../finances';
+import { notFound } from '../infra/errorTexts';
 import type { SharesContext } from './context';
 import type { Guest } from './guest';
 
 type Search = PagesWish & { search?: string | undefined };
+type SetSearch = Search & { theme?: string | undefined; sort?: string | undefined };
+
+/** Sorting the guest may ask for; by price would order by the purchase price where no market price is known. */
+const GUEST_SORTS = new Set([
+  'added_desc',
+  'added_asc',
+  'name_asc',
+  'name_desc',
+  'num_asc',
+  'num_desc',
+  'year_desc',
+  'year_asc',
+  'qty_desc',
+  'qty_asc',
+]);
 
 const image = (r: { image_local?: string | null; image_url?: string | null }) => r.image_local || r.image_url || null;
 const amount = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -15,23 +31,125 @@ const amount = (v: unknown): number | null => (typeof v === 'number' && Number.i
 const ownerCurrency = (k: SharesContext, g: Guest) =>
   k.settings.userValue(g.owner, 'currency', DEFAULT_CURRENCY).then(String);
 
-export async function guestSets(k: SharesContext, g: Guest, q: Search) {
-  const r = await k.sets.readSets([g.owner], { search: q.search, page: q.page, page_size: q.page_size });
+type SetRow = Awaited<ReturnType<SharesContext['sets']['readSets']>>['sets'][number];
+
+/** The tile's amount is the purchase price where no market price is known: only a market one leaves. */
+function guestSet(s: SetRow, prices: boolean) {
+  const market = s.tile_source === 'market' ? amount(s.tile_price) : null;
   return {
-    total: r.total,
-    sets: r.sets.map(s => ({
-      set_number: s.set_number,
-      name: s.name,
-      year: s.year,
-      theme: s.theme,
-      pieces: s.pieces,
-      minifigs: s.minifigs,
-      quantity: s.quantity,
-      condition: s.condition,
-      image: image(s),
-    })),
+    set_number: s.set_number,
+    name: s.name,
+    year: s.year,
+    theme: s.theme,
+    pieces: s.pieces,
+    minifigs: s.minifigs,
+    quantity: s.quantity,
+    condition: s.condition,
+    conditions: s.conditions,
+    market_price: market,
+    purchase_price: prices ? amount(s.avg_purchase_price ?? s.max_purchase_price) : null,
+    pnl_percent: prices ? amount(s.tile_pnl_pct) : null,
+    image: image(s),
   };
 }
+
+export async function guestSets(k: SharesContext, g: Guest, q: SetSearch) {
+  const sort = q.sort && GUEST_SORTS.has(q.sort) ? q.sort : undefined;
+  const r = await k.sets.readSets([g.owner], {
+    search: q.search,
+    theme: q.theme,
+    sort,
+    page: q.page,
+    page_size: q.page_size,
+  });
+  return {
+    total: r.total,
+    currency: await ownerCurrency(k, g),
+    themes: r.themes ?? [],
+    sets: r.sets.map(s => guestSet(s, g.showPurchasePrices)),
+  };
+}
+
+/** One set of the owner's; the list query by its number, so the detail carries the same fields as the tile. */
+export async function guestSetDetail(k: SharesContext, g: Guest, setNumber: string) {
+  const r = await k.sets.readSets([g.owner], { search: setNumber, page: 1, page_size: 60 });
+  const s = r.sets.find(x => x.set_number === setNumber);
+  if (!s) notFound('set_not_found');
+  return { currency: await ownerCurrency(k, g), set: guestSet(s, g.showPurchasePrices) };
+}
+
+type HistoryPoint = { is_purchase_price?: boolean; recorded_at: string };
+
+/** Market prices always; without purchase prices the purchase point and the gain drop out, and the chart
+ * is built again from the remaining points. */
+export async function guestSetPriceHistory(k: SharesContext, g: Guest, setNumber: string) {
+  await guestSetDetail(k, g, setNumber);
+  const h = await k.finances.priceHistorySet([g.owner], setNumber, await ownerCurrency(k, g));
+  const prices = g.showPurchasePrices;
+  const keep = <T extends HistoryPoint>(rows: T[]) => (prices ? rows : rows.filter(p => !p.is_purchase_price));
+  const history_new = keep(h.history_new);
+  const history_used = keep(h.history_used);
+  const by_condition = Object.fromEntries(
+    Object.entries(h.by_condition).map(([c, v]) => [
+      c,
+      {
+        market_price: v.market_price,
+        purchase_price: prices ? v.purchase_price : null,
+        pnl_percent: prices ? v.pnl_percent : null,
+      },
+    ]),
+  );
+  const chart = prices
+    ? h.chart
+    : buildChart(h.chart.values.map(v => ({ name: v.name, rows: v.name === 'U' ? history_used : history_new })));
+  return { currency: h.currency, history_new, history_used, by_condition, chart };
+}
+
+/** A part or figure as the list shows it, and the owner's sets that hold it; no storage, no owner ids.
+ * The header comes from the list read because a loose part belongs to no set. */
+export async function guestPart(k: SharesContext, g: Guest, partNumber: string, colorId: number) {
+  const list = await guestParts(k, g, { search: partNumber, page: 1, page_size: 60 });
+  const p = list.parts.find(x => x.part_number === partNumber && x.color_id === colorId);
+  if (!p) notFound();
+  const { sets } = await k.inventory.usingSets([g.owner], 'parts', { part_number: partNumber, color_id: colorId });
+  return {
+    item: {
+      number: p.part_number,
+      name: p.part_name,
+      color_id: p.color_id,
+      color_name: p.color_name,
+      color_hex: p.color_hex,
+      category_name: null,
+      quantity: p.quantity,
+      image: p.image,
+    },
+    sets: setsOf(sets),
+  };
+}
+
+export async function guestMinifig(k: SharesContext, g: Guest, figNumber: string) {
+  const list = await guestMinifigs(k, g, { search: figNumber, page: 1, page_size: 60 });
+  const f = list.figs.find(x => x.fig_number === figNumber);
+  if (!f) notFound();
+  const { sets } = await k.inventory.usingSets([g.owner], 'minifigs', { fig_number: figNumber });
+  return {
+    item: {
+      number: f.fig_number,
+      name: f.fig_name,
+      color_id: null,
+      color_name: null,
+      color_hex: null,
+      category_name: null,
+      quantity: f.quantity,
+      image: f.image,
+    },
+    sets: setsOf(sets),
+  };
+}
+
+type UsingRow = { set_number: string; set_name?: string | null; quantity: number } & Parameters<typeof image>[0];
+const setsOf = (rows: UsingRow[]) =>
+  rows.map(s => ({ set_number: s.set_number, name: s.set_name ?? null, quantity: s.quantity, image: image(s) }));
 
 export async function guestParts(k: SharesContext, g: Guest, q: Search) {
   const r = await k.parts.readParts([g.owner], { search: q.search, page: q.page, page_size: q.page_size });
@@ -99,6 +217,7 @@ export async function guestFinances(k: SharesContext, g: Guest, q: PagesWish) {
     pnl_amount: prices ? c.pnl_amount : null,
     pnl_percent: prices ? c.pnl_percent : null,
     history: overview.chart.points.map(p => ({ date: p.date, value: p.value })),
+    chart: { ...overview.chart, reference_line: prices ? overview.chart.reference_line : null },
     ...page,
     sets: entries.map(s => ({
       set_number: s.set_number,

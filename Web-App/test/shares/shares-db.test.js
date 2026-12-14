@@ -31,6 +31,15 @@
  *      red: the same test (a plain secret as cookie opens)
  *   M  guestCredential() without decryptCookie() → red: “the guest opens the link …” and the same
  *      test (the encrypted cookie opens nothing)
+ *   N  (13.12.2026) in src/shares/views.ts guestSetPriceHistory() keeping the purchase points without
+ *      the toggle → red: “the detail reads: …” (the purchase point stays)
+ *   O  guestSet() returning the purchase price regardless of the toggle → red: the same test
+ *   P  in routes/api/shareGuest.ts the part detail behind guest() without its view → red: the same test
+ *      (a sets-only share reads the part, 200 instead of 403)
+ *   Q  in src/account/http/inbox.ts isPublicRoute() without GUEST_DETAIL → red: the same test (the
+ *      detail reads end at the entrance with 401 not_signed_in)
+ *   R  guestSetPriceHistory() passing by_condition's purchase price regardless of the toggle → red:
+ *      the same test
  *
  * Prerequisite: test DB via TEST_DATABASE_URL, roles separated (npm test).
  */
@@ -186,10 +195,14 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
     const fields = Object.keys(sets.body.sets[0]).sort();
     assert.deepEqual(fields, [
       'condition',
+      'conditions',
       'image',
+      'market_price',
       'minifigs',
       'name',
       'pieces',
+      'pnl_percent',
+      'purchase_price',
       'quantity',
       'set_number',
       'theme',
@@ -274,6 +287,53 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
       wanted.body.items.map(w => w.set_number),
       ['30003-1'],
     );
+  });
+
+  await t.test('the detail reads: one set, its prices, a part and a figure, per view and without storage', async () => {
+    const g = await shareAndConfirm(`gast11_${P}@example.org`, ['sets', 'parts', 'minifigs']);
+    const hidden = await shareAndConfirm(`gast12_${P}@example.org`, ['sets'], { show_purchase_prices: false });
+    const set = await asGuest('GET', '/api/v2/share/sets/10001-1', undefined, g.auth);
+    assert.equal(set.status, 200, JSON.stringify(set.body));
+    assert.deepEqual(
+      [set.body.set.set_number, set.body.set.quantity, set.body.set.purchase_price],
+      ['10001-1', 2, 49.5],
+    );
+    const without = await asGuest('GET', '/api/v2/share/sets/10001-1', undefined, hidden.auth);
+    assert.deepEqual([without.body.set.purchase_price, without.body.set.pnl_percent], [null, null]);
+    // The other account's set is not the owner's: the database shows the guest no row of it.
+    const foreign = await asGuest('GET', '/api/v2/share/sets/20002-1', undefined, g.auth);
+    assert.equal(foreign.status, 404, JSON.stringify(foreign.body));
+
+    const history = await asGuest('GET', '/api/v2/share/sets/10001-1/price-history', undefined, g.auth);
+    const plain = await asGuest('GET', '/api/v2/share/sets/10001-1/price-history', undefined, hidden.auth);
+    assert.equal(history.status, 200, JSON.stringify(history.body));
+    assert.equal(plain.status, 200, JSON.stringify(plain.body));
+    const purchasePoints = r => r.body.history_new.filter(p => p.is_purchase_price).map(p => p.qty_avg_price);
+    assert.deepEqual(purchasePoints(history), [49.5], 'the purchase stands in the history when allowed');
+    assert.deepEqual(purchasePoints(plain), [], 'the purchase point left without purchase prices');
+    assert.equal(history.body.by_condition.N.purchase_price, 49.5);
+    assert.equal(plain.body.by_condition.N.purchase_price, null);
+    assert.ok(!JSON.stringify(plain.body).includes('49.5'), 'a purchase price leaked');
+
+    const part = await asGuest('GET', '/api/v2/share/parts/3001sh/0', undefined, g.auth);
+    const fig = await asGuest('GET', '/api/v2/share/minifigs/sh001', undefined, g.auth);
+    for (const r of [set, part, fig]) {
+      assert.equal(r.status, 200, JSON.stringify(r.body));
+      assert.ok(!JSON.stringify(r.body).includes('Keller'), 'the storage location leaked');
+      assert.ok(!/storage|owner_ids|user_id/.test(JSON.stringify(r.body)), JSON.stringify(r.body));
+    }
+    assert.deepEqual([part.body.item.number, part.body.item.quantity], ['3001sh', 4]);
+    assert.deepEqual([fig.body.item.number, fig.body.item.quantity], ['sh001', 1]);
+    assert.equal((await asGuest('GET', '/api/v2/share/parts/3001sh/99', undefined, g.auth)).status, 404);
+
+    for (const url of ['/api/v2/share/parts/3001sh/0', '/api/v2/share/minifigs/sh001']) {
+      const r = await asGuest('GET', url, undefined, hidden.auth);
+      assert.deepEqual([r.status, r.body.code], [403, 'share_view_not_allowed'], url);
+    }
+    for (const url of ['/api/v2/share/sets/10001-1', '/api/v2/share/sets/10001-1/price-history']) {
+      const r = await asGuest('GET', url);
+      assert.equal(r.status, 401, url);
+    }
   });
 
   await t.test('purchase prices only when allowed', async () => {
