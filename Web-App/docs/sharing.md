@@ -53,10 +53,18 @@ Gast (ohne Konto; offen am Eingang, `PUBLIC_ROUTES`):
 | `POST /api/v2/share/logout` | beendet die Gastsitzung dieses Geräts |
 | `GET /api/v2/share/info` | `{ share: { owner_name, views, show_purchase_prices, expires_at } }`, zählt als „geöffnet“ |
 | `GET /api/v2/share/sets` · `parts` · `minifigs` · `wanted` | eigene Projektionen, `search`, `page`, `page_size`; ein nicht freigegebener Bereich ist 403 `share_view_not_allowed` |
+| `GET /api/v2/share/sets/:setNumber` · `…/price-history` | ein Set mit seinen Katalog-Anleitungen (`instructions[]`: `id`, `description`, `url`, `has_file`), sein Preisverlauf; ein Set, das die Freigabe nicht zeigt, ist 404 |
+| `GET /api/v2/share/sets/:setNumber/instructions/:id` | das PDF einer Anleitung mit `has_file` (Anhang, Range-Anfragen; nur die erste Anfrage zählt gegen das Gastbudget); eigene Uploads des Besitzers nie |
 | `GET /api/v2/share/finances` | Marktwert, Verlauf, Sets mit Marktpreis; Kaufpreise, Einstand und Gewinn nur bei „Kaufpreise zeigen“, sonst `null` |
 
 Die App schickt die Gastsitzung als `Authorization: Share <guest_token>`. Bilder (`/images/…`,
-`/api/v2/img-proxy`) nehmen Cookie und Kopfzeile ebenso. Fehlercodes: `share_revoked`,
+`/api/v2/img-proxy`) nehmen Cookie und Kopfzeile ebenso.
+
+Anleitungen sind Katalogdaten (`shared_instructions`, je Set für alle Konten gleich); ein Gast mit
+„Sets“ sieht sie im Set-Dialog wie der Besitzer und öffnet das PDF im Betrachter der App: im Web
+über die Gastroute (Cookie), in der App über dieselbe Route mit der Gastsitzung, nur im Speicher
+(memfd, höchstens 64 MB) wie ein Gutschein-PDF, damit nichts einer Freigabe auf dem Gerät bleibt.
+Eigene Uploads des Besitzers sieht ein Gast nicht. Fehlercodes: `share_revoked`,
 `share_expired` (410), `share_session_invalid` (401), `share_code_invalid` (400),
 `share_view_not_allowed` (403), `too_many_requests` (429).
 
@@ -82,6 +90,22 @@ Verweis (Paket der Release-App `ch.brickinventoryapp`):
 intent://share/<host[:port]>?t=<token>[&fp=<fp>]#Intent;scheme=brickinventory;package=ch.brickinventoryapp;S.browser_fallback_url=<encodeURIComponent(https://<host[:port]>/share#t=<token>[&fp=<fp>]&web=1)>;end
 ```
 
+Kam der Token frisch aus dem Fragment (Link aus der Einladung), ruft die Seite denselben Verweis
+einmal selbst auf, ohne Tippen (`location.replace`), nur mit `tried=1` statt `web=1` in der
+Rückfall-Adresse:
+
+- Chrome (`ExternalNavigationHandler`, `RedirectHandler`) lässt eine Navigation ohne Geste nur
+  dann zu einer App, wenn die Navigationskette von einer anderen App kam (Link in der Mail-App,
+  auch Custom Tab) oder mit einer Geste begann, höchstens 15 Sekunden alt ist und kein Neuladen
+  oder Zurück enthält. Sonst und ohne installierte App lädt Chrome die Rückfall-Adresse im Tab.
+  Geprüft ist nur der Quelltext von Chromium und das Verhalten der Seite in Headless Chrome
+  (`test/shares/share-handover-browser.test.js`), nicht auf einem Gerät.
+- Die Seite mit `tried=1` versucht es nie wieder und zeigt den Knopf; die Rückfall-Adresse
+  unterscheidet sich nur im Fragment, `hashchange` lädt die Seite neu. Ohne Rückfall-Adresse
+  schickte Chrome bei fehlender App in den Play Store.
+- Kein Versuch nach Neuladen, Tab-Wiederherstellung oder Rückkehr aus der App (das Fragment ist
+  dann weg), mit `web=1`, mit bestehender Gastsitzung, auf iPhone und Desktop.
+
 - Android baut daraus ein `ACTION_VIEW` mit den Daten
   `brickinventory://share/<host[:port]>?t=<token>[&fp=<fp>]` und dem festen Paket; nur die echte
   App kann es empfangen. Es nimmt der bestehende Link-Filter der App (`LinkEntryPoint`, Host
@@ -90,8 +114,8 @@ intent://share/<host[:port]>?t=<token>[&fp=<fp>]#Intent;scheme=brickinventory;pa
   Server. Mail-Link und Rückfall-Adresse behalten das Fragment. Der Verweis hat genau ein `#`;
   `Intent.parseUri` sucht die Extras ab dem letzten, deshalb ist die Rückfall-Adresse
   vollständig prozentkodiert.
-- Ist die App nicht installiert, öffnet Chrome `S.browser_fallback_url`; `web=1` sagt der Seite,
-  die App nicht erneut anzubieten. Der Gast bleibt in der Web-Ansicht.
+- Ist die App nicht installiert, öffnet Chrome `S.browser_fallback_url`; nach dem Knopf sagt
+  `web=1` der Seite, die App nicht erneut anzubieten. Der Gast bleibt in der Web-Ansicht.
 - In der App (`feature-share`, siehe `Android-App/docs/APP-LINKS.md`): `AppLink.Share` prüft
   Host (nur Name oder IP, optional Port, kein userinfo) und Token-Form; der Server ist immer
   `https://<host[:port]>`. Dann `POST /api/v2/share/open` mit `client: "app"`, Code-Eingabe,

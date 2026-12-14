@@ -3,6 +3,7 @@ package ch.brickinventoryapp.finances.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ch.brickinventoryapp.dataapi.instructions.DownloadFailed
+import ch.brickinventoryapp.dataapi.share.SharedPdf
 import ch.brickinventoryapp.finances.ui.pdf.PdfError
 import ch.brickinventoryapp.finances.ui.pdf.PdfHolder
 import ch.brickinventoryapp.finances.ui.pdf.PdfLoadState
@@ -44,22 +45,30 @@ internal class PdfViewerViewModel @Inject constructor(
     private val open = PdfHolder()
     private var address: String? = null
     private var server: String = ""
+    private var guest: SharedPdf? = null
 
-    /** Called for every composition; the same address loads only once. */
-    fun open(pdfUrl: String, serverUrl: String) {
+    /**
+     * Called for every composition; the same address loads only once. [shared]: a share's instruction, which the
+     * guest session loads from the share's own server; it needs no account server, so the address check is moot.
+     */
+    fun open(pdfUrl: String, serverUrl: String, shared: SharedPdf? = null) {
         val previous = _state.value
         val rejected = previous is PdfLoadState.Error && previous.reason == PdfError.FOREIGN_HOST
         if (pdfUrl == address && !rejected) return
         address = pdfUrl
         server = serverUrl
+        guest = shared
         // Only addresses of our own server: loaded with the token client.
-        if (!addresses.inViewer(pdfUrl, serverUrl)) {
+        if (shared == null && !addresses.inViewer(pdfUrl, serverUrl)) {
             _state.value = PdfLoadState.Error(null, PdfError.FOREIGN_HOST)
             return
         }
         _state.value = PdfLoadState.Downloading(0, 0, 0)
         viewModelScope.launch {
-            _state.value = catchUnlessCancelled { loader.load(pdfUrl, open) { _state.value = it } }.fold(
+            val progress: (PdfLoadState) -> Unit = { _state.value = it }
+            _state.value = catchUnlessCancelled {
+                if (shared != null) loader.loadShared(shared, open, progress) else loader.load(pdfUrl, open, progress)
+            }.fold(
                 onSuccess = { (source, pages) -> PdfLoadState.Ready(source, pages) },
                 onFailure = { e ->
                     if (e is DownloadFailed && e.status == null) {
@@ -77,7 +86,7 @@ internal class PdfViewerViewModel @Inject constructor(
         val previous = address ?: return
         if (_state.value !is PdfLoadState.Error) return
         address = null
-        open(previous, server)
+        open(previous, server, guest)
     }
 
     /** Copies the loaded file for printing on the IO dispatcher; cancellable between two chunks. */

@@ -13,6 +13,7 @@ import ch.brickinventoryapp.collection.ui.CollectionNavigation
 import ch.brickinventoryapp.collection.ui.CollectionTarget
 import ch.brickinventoryapp.collection.ui.partListsEntry
 import ch.brickinventoryapp.collection.ui.setEntry
+import ch.brickinventoryapp.dataapi.share.SharedPdf
 import ch.brickinventoryapp.finances.ui.FinancesNavigation
 import ch.brickinventoryapp.login.ui.LoginNavigation
 import ch.brickinventoryapp.login.ui.LoginTarget
@@ -106,6 +107,8 @@ class TargetEnvironment(
         navController.navigate(PartsTarget.ManualItemDetail(kind, id, colorId, title))
 
     override fun openPdf(url: String, title: String) = showPdf(url, title)
+
+    override fun openSharedPdf(pdf: SharedPdf, address: String, title: String) = showSharedPdf(pdf, address, title)
 
     override fun openPriceAlerts() = navController.navigate(AccountTarget.PriceAlarms)
 

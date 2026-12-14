@@ -5,6 +5,7 @@ package ch.brickinventoryapp.data.api
 import ch.brickinventoryapp.contract.GuestFinancesResponse
 import ch.brickinventoryapp.contract.GuestMinifigsResponse
 import ch.brickinventoryapp.contract.GuestPartsResponse
+import ch.brickinventoryapp.contract.GuestSetResponse
 import ch.brickinventoryapp.contract.GuestSetsResponse
 import ch.brickinventoryapp.contract.GuestShareResponse
 import ch.brickinventoryapp.contract.GuestWantedResponse
@@ -18,7 +19,9 @@ import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.POST
+import retrofit2.http.Path
 import retrofit2.http.Query
+import retrofit2.http.Streaming
 
 /**
  * Read-only shares as a guest (ShareRepository): a client per share server, no account token;
@@ -53,6 +56,22 @@ internal interface ShareApi {
         @Query("page") page: Int,
         @Query("page_size") pageSize: Int,
     ): Response<GuestSetsResponse>
+
+    /** One shared set with its catalog instructions. */
+    @GET("api/v2/share/sets/{setNumber}")
+    suspend fun getShareSet(
+        @Header("Authorization") auth: String,
+        @Path("setNumber") setNumber: String,
+    ): Response<GuestSetResponse>
+
+    /** An instruction PDF of a shared set, streamed: the caller reads it with an upper bound. */
+    @Streaming
+    @GET("api/v2/share/sets/{setNumber}/instructions/{id}")
+    suspend fun downloadShareInstruction(
+        @Header("Authorization") auth: String,
+        @Path("setNumber") setNumber: String,
+        @Path("id") id: Int,
+    ): Response<okhttp3.ResponseBody>
 
     @GET("api/v2/share/parts")
     suspend fun getShareParts(

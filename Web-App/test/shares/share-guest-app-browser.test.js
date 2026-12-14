@@ -22,6 +22,9 @@
  *      keeps …” (the bar still German)
  *   H  (14.12.2026) in guest.js viewHead() without filterButton() → red: “on a phone …” (no button,
  *      theme and sorting stay out of reach)
+ *   I  (14.12.2026) in public/share.html #setitem-img without data-click="openImageLightboxFromEl" → red:
+ *      “a tile opens the set dialog …” (the part's image opens no zoom)
+ *   J  in guest-dialogs.js openSetItemDetail() leaving the part's image hidden → red: the same test
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -37,8 +40,14 @@ const { catalogSet, holdsSet, holdsPart } = require('../helpers/inventory');
 const ROOT = path.join(__dirname, '..', '..');
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 const CODE = '35792468';
-/** What a guest page may trigger: open and close dialogs, zoom an image, unfold the filters. */
+/** What a guest page may trigger: open and close dialogs, zoom an image, unfold the filters, read a PDF. */
 const READING = new Set([
+  'openPdfViewerLink',
+  'closePdfViewer',
+  'printPdfViewer',
+  'pdfZoomIn',
+  'pdfZoomOut',
+  'pdfZoomReset',
   'openModal',
   'openSetItemDetail',
   'openGuestWanted',
@@ -74,6 +83,12 @@ test('the guest page is the app, read-only', { concurrency: 1, timeout: 300_000 
       await holdsSet(db, uid, nr, 1, { price: 49.5 });
       await catalogSet(db, '75012-1', { name: 'Zweites Set', year: 2019, theme: 'City', pieces: 300 });
       await holdsSet(db, uid, '75012-1', 2);
+      // The part shows an image of the server, so its dialog has something to zoom.
+      await db.run(
+        `INSERT INTO part_color_catalog (part_number, color_id, image_url) VALUES ('3001f3', 0, $1)
+         ON CONFLICT DO NOTHING`,
+        [`/images/sets/${nr}.jpg`],
+      );
       await holdsPart(db, uid, '3001f3', { quantity: 6, setNumber: nr });
     },
   });
@@ -169,6 +184,16 @@ test('the guest page is the app, read-only', { concurrency: 1, timeout: 300_000 
       'part dialog',
     );
     assert.match(await b.evaluate(`document.getElementById('setitem-body').innerText`), /Anzahl\s+×6/);
+    // The part's image zooms like the set's, in the same lightbox.
+    await until(`!document.getElementById('setitem-img').hidden`, 'part image');
+    await b.evaluate(`document.getElementById('setitem-img').click(); true`);
+    await until(`document.getElementById('img-lightbox').classList.contains('open')`, 'part zoom', 50).catch(() => {});
+    assert.ok(await b.evaluate(`document.getElementById('img-lightbox').classList.contains('open')`), 'no part zoom');
+    assert.match(
+      await b.evaluate(`document.getElementById('lightbox-img').getAttribute('src')`),
+      new RegExp(`/images/sets/${nr}`),
+    );
+    await b.evaluate(`document.querySelector('#img-lightbox [data-dialog-close]').click(); true`);
     await b.evaluate(
       `document.querySelector('#setitem-modal [data-dialog-close]').click(); location.hash = '#/sets'; true`,
     );

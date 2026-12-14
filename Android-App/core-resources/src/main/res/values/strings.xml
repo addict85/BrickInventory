@@ -1626,6 +1626,7 @@
     <string name="share_profit">Profit</string>
     <string name="share_purchase">Purchase price</string>
     <string name="share_quantity">%1$d×</string>
+    <string name="share_no_instructions">No instructions for this set.</string>
     <string name="shares_title">Shares</string>
     <string name="shares_subtitle">Show people without an account parts of your collection – view only.</string>
     <string name="shares_new_title">Invite a person</string>

@@ -13,6 +13,8 @@
  *   B  in routes/dataFiles.ts the seesAccount() check removed → red: “never a 2xx …”
  *      (GET /data/uploads/<victim>/… 200) and “no response carries the victim's data”
  *   C  the route filter only takes `:id` → red: “all kinds of identifiers are covered”
+ *   D  (14.12.2026) guestGuard taken off GET /share/sets/:setNumber/instructions/:id → red: “never a 2xx …”
+ *      (the account's request reaches the handler instead of the 401 of the guest area)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -255,6 +257,8 @@ test('IDOR: identifiers of another household give 403/404 on every route', {
         if (r.status !== 400) reached.add(`${method} ${pattern}`);
         for (const secret of [MARK, VOUCHER]) if (r.text.includes(secret)) leaks.push(`${method} ${route}`);
         if (r.status === 403 || r.status === 404) continue;
+        // The guest area knows no account: a signed-in account is no guest session there, refused before any row.
+        if (r.status === 401 && pattern.startsWith('/api/v2/share/')) continue;
         // A DELETE that answers `deleted: 0` for a missing row may say the same for a foreign one.
         if (r.status === 200 && empty?.status === 200 && r.text === empty.text) continue;
         if (r.status !== 400) deviating.push(`${method} ${route} → ${r.status} ${r.text.slice(0, 120)}`);

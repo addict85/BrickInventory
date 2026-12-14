@@ -3,13 +3,14 @@
 import { emit } from '../core/events.js';
 import { registerActions, genuine } from '../core/registry.js';
 import { loggedInAccount, openSet } from '../core/state.js';
-import { html, safeUrl } from '../core/escaping.js';
+import { html } from '../core/escaping.js';
 import { api } from '../generic/api.js';
-import { G, ico, setHtml, newTabHint, setTone } from '../generic/dom.js';
+import { G, ico, setHtml, setTone } from '../generic/dom.js';
 import { toast } from '../generic/messages.js';
 import { deleteFinal } from './deletion.js';
-import { t, tRaw } from '../../i18n.js';
+import { tRaw } from '../../i18n.js';
 import { jumpTo } from '../core/targets.js';
+import { instructionRow } from './instruction-row.js';
 
 /** Without instructions the server says why: still searching, the source unreachable, or none exist.
  * @param {'none' | 'pending' | 'unreachable' | undefined} fetch */
@@ -25,27 +26,22 @@ const emptyText = fetch =>
 /** @param {import('../../../frontend-types/contract').Instruction[]} instr @param {string} sn
  * @param {'none' | 'pending' | 'unreachable'} [fetch] */
 function renderInstructions(instr, sn, fetch) {
-  const items = instr.map(i => {
-    const href = i.local_path || i.url;
-    const isLocal = !!i.local_path;
-    // Uploaded by hand or imported automatically? The server says so (is_manual, see
-    // mergeInstructions in src/instructions/instructions.ts). Previously the rule lived here as a
-    // path comparison — a second version of the same question that the Android app could not rebuild at all.
-    const isUpload = !!i.is_manual;
-    const label = i.description || t('instr.label');
-    // Local files (PDF/image) open in the in-app viewer; external URLs open in a new tab.
-    const link = isLocal
-      ? html`<a class="cursor-pointer" href="${safeUrl(href)}" data-click="openPdfViewerLink" data-arg="${href}" data-arg2="${i.description || ''}">${label}</a>`
-      : html`<a href="${safeUrl(href)}" target="_blank" rel="noopener">${label}${newTabHint()}</a>`;
-    // The kind as text, not only as colour or icon: “manual” can be deleted, the other two cannot.
-    const kind = isUpload ? 'manual' : isLocal ? 'local' : 'external';
-    const badgeIco = isUpload ? 'file' : isLocal ? 'save' : 'globe';
-    return html`<div class="ii" id="instr-${i.id}">
-      ${link}
-      <span class="ii-kind ii-kind-${kind}">${ico(badgeIco)}<span>${tRaw(`instr.badge_${kind}`)}</span></span>
-      ${isUpload ? html`<button type="button" class="ii-remove" data-click="delInstr"${genuine()} data-arg="${sn}" data-arg2="${i.id}" title="${tRaw('instr.delete_tooltip')}" aria-label="${tRaw('instr.delete_tooltip')}">${ico('delete')}</button>` : ''}
-    </div>`;
-  });
+  // Uploaded by hand or imported automatically? The server says so (is_manual, mergeInstructions in
+  // src/instructions/instructions.ts); only an own upload can be removed.
+  const items = instr.map(i =>
+    instructionRow(
+      {
+        id: i.id,
+        description: i.description,
+        href: i.local_path || i.url,
+        file: !!i.local_path,
+        manual: !!i.is_manual,
+      },
+      i.is_manual
+        ? html`<button type="button" class="ii-remove" data-click="delInstr"${genuine()} data-arg="${sn}" data-arg2="${i.id}" title="${tRaw('instr.delete_tooltip')}" aria-label="${tRaw('instr.delete_tooltip')}">${ico('delete')}</button>`
+        : '',
+    ),
+  );
 
   const uploadForm = html`
     <div class="instr-upload" id="instr-upload-form">

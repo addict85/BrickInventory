@@ -1665,6 +1665,7 @@
     <string name="share_profit">Gain</string>
     <string name="share_purchase">Prix d’achat</string>
     <string name="share_quantity">%1$d×</string>
+    <string name="share_no_instructions">Aucune notice pour ce set.</string>
     <string name="shares_title">Partages</string>
     <string name="shares_subtitle">Montrer des parties de ta collection à des personnes sans compte – en lecture seule.</string>
     <string name="shares_new_title">Inviter une personne</string>

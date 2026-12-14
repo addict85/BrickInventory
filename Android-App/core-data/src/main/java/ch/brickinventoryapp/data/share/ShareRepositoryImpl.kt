@@ -5,15 +5,21 @@ import ch.brickinventoryapp.contract.GuestShare
 import ch.brickinventoryapp.contract.ShareConfirmRequest
 import ch.brickinventoryapp.contract.ShareOpenRequest
 import ch.brickinventoryapp.data.util.readAtMost
+import ch.brickinventoryapp.data.util.readPdfIntoMemory
+import ch.brickinventoryapp.dataapi.instructions.DownloadFailed
+import ch.brickinventoryapp.dataapi.instructions.INSTRUCTION_IN_STORAGE_UNTIL
 import ch.brickinventoryapp.dataapi.share.ReceivedShare
 import ch.brickinventoryapp.dataapi.share.SharePage
 import ch.brickinventoryapp.dataapi.share.ShareRepository
 import ch.brickinventoryapp.dataapi.share.ShareResult
 import ch.brickinventoryapp.dataapi.share.SharedContent
 import ch.brickinventoryapp.dataapi.share.SharedFinances
+import ch.brickinventoryapp.dataapi.share.SharedInstruction
 import ch.brickinventoryapp.dataapi.share.SharedMinifig
 import ch.brickinventoryapp.dataapi.share.SharedPart
+import ch.brickinventoryapp.dataapi.share.SharedPdf
 import ch.brickinventoryapp.dataapi.share.SharedSet
+import ch.brickinventoryapp.dataapi.share.SharedSetDetail
 import ch.brickinventoryapp.dataapi.share.SharedValuedSet
 import ch.brickinventoryapp.dataapi.share.SharedView
 import ch.brickinventoryapp.dataapi.share.SharedWanted
@@ -166,6 +172,29 @@ internal class ShareRepositoryImpl @Inject constructor(
                 },
             )
         }
+    }
+
+    override suspend fun set(id: String, setNumber: String): ShareResult<SharedSetDetail> = withRecord(id) { record, server ->
+        call(record.fingerprint) { server.api.getShareSet(auth(record), setNumber) }.then { r ->
+            val s = r.set
+            SharedSetDetail(
+                SharedSet(s.setNumber, s.name, s.year, s.theme, s.pieces, s.quantity, s.condition, s.image),
+                r.instructions.map { SharedInstruction(it.id, it.description, it.url, it.hasFile) },
+            )
+        }
+    }
+
+    // The memfd bound of the viewer: what fits there needs no file, and nothing of a share lands on disk.
+    override suspend fun instructionPdf(pdf: SharedPdf, progress: (Long, Long) -> Unit): ByteArray = withContext(io) {
+        val record = catchUnlessCancelled { store.find(pdf.share) }.getOrNull() ?: throw DownloadFailed(HTTP_UNAUTHORIZED)
+        val server = clients.server(record.host, record.fingerprint)
+        val r = server.api.downloadShareInstruction(auth(record), pdf.setNumber, pdf.instruction)
+        val body = r.body()
+        if (!r.isSuccessful || body == null) {
+            r.errorBody()?.close()
+            throw DownloadFailed(r.code())
+        }
+        body.use { readPdfIntoMemory(it, INSTRUCTION_IN_STORAGE_UNTIL, progress) }
     }
 
     override suspend fun image(id: String, address: String): ByteArray? = withContext(io) {

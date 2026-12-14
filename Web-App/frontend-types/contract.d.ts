@@ -931,6 +931,13 @@ export type GuestFinancesResponse = {
   sets: GuestValuedSet[];
   [field: string]: unknown;
 };
+export type GuestInstruction = {
+  id: number;
+  description: string | null;
+  url: string;
+  has_file: boolean;
+  [field: string]: unknown;
+};
 export type GuestMinifig = {
   fig_number: string;
   fig_name: string | null;
@@ -1006,6 +1013,7 @@ export type GuestSetResponse = {
   success: true;
   currency: string;
   set: GuestSet;
+  instructions: GuestInstruction[];
   [field: string]: unknown;
 };
 export type GuestSetsResponse = {

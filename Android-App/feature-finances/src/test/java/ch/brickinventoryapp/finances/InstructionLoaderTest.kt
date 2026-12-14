@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.data.util.InstructionStore
 import ch.brickinventoryapp.dataapi.instructions.InstructionRepository
+import ch.brickinventoryapp.dataapi.share.SharedContent
+import ch.brickinventoryapp.dataapi.share.SharedPdf
 import ch.brickinventoryapp.finances.ui.pdf.InstructionLoader
 import ch.brickinventoryapp.finances.ui.pdf.PdfHolder
 import ch.brickinventoryapp.finances.ui.pdf.PdfRenderConnection
@@ -26,6 +28,8 @@ import java.io.File
  * Counter-checks (local, Robolectric):
  *   `pdfStore(…, confidential)` → `pdfStore(…, false)` in the loader → red “a voucher PDF …” (a file)
  *   the memory branch downloads into a cache file instead           → red “a voucher PDF …” (download to disk)
+ *   (14.12.2026) loadShared() through network.loadInTheStorage()    → red “a share's instruction …” (the account's
+ *      client was asked, the share not)
  */
 @RunWith(RobolectricTestRunner::class)
 class InstructionLoaderTest {
@@ -48,18 +52,38 @@ class InstructionLoaderTest {
         }
     }
 
+    /** A share's server that records what was asked and stops there. */
+    private class Share : SharedContent {
+        val asked = mutableListOf<SharedPdf>()
+        override suspend fun instructionPdf(pdf: SharedPdf, progress: (Long, Long) -> Unit): ByteArray {
+            asked += pdf
+            throw Stop()
+        }
+        override suspend fun sets(id: String, search: String, page: Int) = error("not asked")
+        override suspend fun parts(id: String, search: String, page: Int) = error("not asked")
+        override suspend fun minifigs(id: String, search: String, page: Int) = error("not asked")
+        override suspend fun wanted(id: String, search: String, page: Int) = error("not asked")
+        override suspend fun finances(id: String) = error("not asked")
+        override suspend fun set(id: String, setNumber: String) = error("not asked")
+        override suspend fun image(id: String, address: String) = error("not asked")
+    }
+
+    private fun loader(network: Recorder, share: Share = Share()) = InstructionLoader(
+        ctx,
+        network,
+        InstructionStore(StoreCipher { ByteArray(32) { 3 } }),
+        Dispatchers.Unconfined,
+        PdfRenderConnection(ctx),
+        share,
+    )
+
+    private fun stops(block: suspend () -> Unit) = runCatching { runBlocking { block() } }
+        .onSuccess { error("the recorder stops every load") }
+        .onFailure { assertTrue("unexpected: $it", it is Stop) }
+
     private fun load(address: String): Recorder {
         val network = Recorder()
-        val loader = InstructionLoader(
-            ctx,
-            network,
-            InstructionStore(StoreCipher { ByteArray(32) { 3 } }),
-            Dispatchers.Unconfined,
-            PdfRenderConnection(ctx)
-        )
-        runCatching { runBlocking { loader.load(address, PdfHolder()) {} } }
-            .onSuccess { error("the recorder stops every load") }
-            .onFailure { assertTrue("unexpected: $it", it is Stop) }
+        stops { loader(network).load(address, PdfHolder()) {} }
         return network
     }
 
@@ -70,6 +94,18 @@ class InstructionLoaderTest {
         val before = files()
         val network = load(voucherPdfAddress("https://brick.example", 7))
         assertEquals(listOf("memory"), network.calls)
+        assertEquals(before, files())
+    }
+
+    @Test
+    fun `a share's instruction comes from the share, not the account, and gets no file`() {
+        val before = files()
+        val network = Recorder()
+        val share = Share()
+        val pdf = SharedPdf("s1", "75001-1", 7)
+        stops { loader(network, share).loadShared(pdf, PdfHolder()) {} }
+        assertEquals(listOf(pdf), share.asked)
+        assertEquals(emptyList<String>(), network.calls)
         assertEquals(before, files())
     }
 

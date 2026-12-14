@@ -5,6 +5,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.tooling.preview.Preview
 import ch.brickinventoryapp.dataapi.share.ReceivedShare
 import ch.brickinventoryapp.dataapi.share.SharedFinances
+import ch.brickinventoryapp.dataapi.share.SharedInstruction
+import ch.brickinventoryapp.dataapi.share.SharedSet
+import ch.brickinventoryapp.dataapi.share.SharedSetDetail
 import ch.brickinventoryapp.dataapi.share.SharedValuedSet
 import ch.brickinventoryapp.dataapi.share.SharedView
 import ch.brickinventoryapp.model.domain.Condition
@@ -16,6 +19,7 @@ import ch.brickinventoryapp.share.ui.viewmodel.ShareContent
 import ch.brickinventoryapp.share.ui.viewmodel.ShareProblem
 import ch.brickinventoryapp.share.ui.viewmodel.ShareRow
 import ch.brickinventoryapp.share.ui.viewmodel.ShareUiState
+import ch.brickinventoryapp.share.ui.viewmodel.SharedSetState
 import ch.brickinventoryapp.ui.preview.PreviewFrame
 
 // The guest screens in their main states; Roborazzi photographs every preview (build-logic, PreviewScreenshotConvention).
@@ -114,3 +118,16 @@ private fun ReceivedPreview() = PreviewFrame {
 @Preview(name = "share-received-empty", widthDp = 411, heightDp = 891, locale = "de-rCH")
 @Composable
 private fun ReceivedEmptyPreview() = PreviewFrame { ReceivedScreen(emptyList(), {}, {}, {}) }
+
+@Preview(name = "share-set", widthDp = 411, heightDp = 891, locale = "de-rCH")
+@Composable
+private fun SharedSetPreview() = PreviewFrame {
+    val detail = SharedSetDetail(
+        SharedSet("75192-1", "Millennium Falcon", 2017, "Star Wars", 7541, 1, "N", null),
+        listOf(
+            SharedInstruction(1, "Anleitung 75192-1 Heft 1", "https://www.lego.com/cdn/product-assets/75192_1.pdf", hasFile = true),
+            SharedInstruction(2, null, "https://lego.brickinstructions.com/lego_instructions/set/75192/", hasFile = false),
+        ),
+    )
+    SharedSetScreen(SharedSetState.Ready(detail), "75192-1", { null }, { it }, {}, {}, {})
+}

@@ -11,6 +11,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import ch.brickinventoryapp.auth.StepGuard
+import ch.brickinventoryapp.dataapi.share.SharedPdf
 import ch.brickinventoryapp.finances.ui.screens.FinanceRoute
 import ch.brickinventoryapp.finances.ui.screens.PdfViewerRoute
 import ch.brickinventoryapp.finances.ui.screens.VoucherPdfProtection
@@ -33,6 +34,10 @@ public interface FinancesNavigation : AreaEnvironment {
 
     /** The PDF viewer; the route carries only one key (PdfSelection). */
     public fun showPdf(url: String, title: String): Unit = navController.navigate(FinanceTarget.PdfViewer(PdfSelection.put(url, title)))
+
+    /** A share's instruction in the same viewer; [address] only names it, the guest session loads it. */
+    public fun showSharedPdf(pdf: SharedPdf, address: String, title: String): Unit =
+        navController.navigate(FinanceTarget.PdfViewer(PdfSelection.put(address, title, pdf)))
 }
 
 /** Finances, vouchers and the PDF viewer. */
@@ -100,6 +105,7 @@ public fun NavGraphBuilder.financesGraph(navigation: FinancesNavigation) {
             pdfUrl = pdf.url,
             title  = pdf.title,
             serverUrl = state.serverUrl,
+            shared = pdf.shared,
             onBack = { navController.popBackStack() }
         )
     }

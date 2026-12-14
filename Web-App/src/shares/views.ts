@@ -5,6 +5,7 @@ import { pageFrom, type PagesWish } from '../infra/page';
 import { DEFAULT_CURRENCY } from '../contract/currencies';
 import { buildChart, periodFrom } from '../finances';
 import { notFound } from '../infra/errorTexts';
+import { safeDataPath } from '../infra/dataPath';
 import type { SharesContext } from './context';
 import type { Guest } from './guest';
 
@@ -71,11 +72,39 @@ export async function guestSets(k: SharesContext, g: Guest, q: SetSearch) {
 }
 
 /** One set of the owner's; the list query by its number, so the detail carries the same fields as the tile. */
-export async function guestSetDetail(k: SharesContext, g: Guest, setNumber: string) {
+async function heldSet(k: SharesContext, g: Guest, setNumber: string): Promise<SetRow> {
   const r = await k.sets.readSets([g.owner], { search: setNumber, page: 1, page_size: 60 });
-  const s = r.sets.find(x => x.set_number === setNumber);
-  if (!s) notFound('set_not_found');
-  return { currency: await ownerCurrency(k, g), set: guestSet(s, g.showPurchasePrices) };
+  return r.sets.find(x => x.set_number === setNumber) ?? notFound('set_not_found');
+}
+
+type InstructionRow = { id: number; description?: string | null; url: string; local_path?: string | null };
+type MergedInstruction = InstructionRow & { is_manual: boolean };
+const INSTRUCTION_FILES = '/data/instructions/';
+
+/** Only the catalog's instructions: an owner's own upload lies beside invoices and is no catalog data
+ * (migration 0156 opens the table `instructions` to no share proof). */
+const catalogInstructions = (s: SetRow): InstructionRow[] =>
+  (s.instructions as MergedInstruction[]).filter(i => !i.is_manual);
+
+export async function guestSetDetail(k: SharesContext, g: Guest, setNumber: string) {
+  const s = await heldSet(k, g, setNumber);
+  return {
+    currency: await ownerCurrency(k, g),
+    set: guestSet(s, g.showPurchasePrices),
+    instructions: catalogInstructions(s).map(i => ({
+      id: i.id,
+      description: i.description ?? null,
+      url: i.url,
+      has_file: !!i.local_path?.startsWith(INSTRUCTION_FILES),
+    })),
+  };
+}
+
+/** The file of one instruction of a shown set; any other id, or one without a file yet, reads as missing. */
+export async function guestInstructionFile(k: SharesContext, g: Guest, setNumber: string, id: number) {
+  const i = catalogInstructions(await heldSet(k, g, setNumber)).find(x => x.id === id);
+  const name = i?.local_path?.startsWith(INSTRUCTION_FILES) ? i.local_path.slice(INSTRUCTION_FILES.length) : '';
+  return (name && safeDataPath('instructions', [name])) || notFound('file_not_found');
 }
 
 type HistoryPoint = { is_purchase_price?: boolean; recorded_at: string };
@@ -83,7 +112,7 @@ type HistoryPoint = { is_purchase_price?: boolean; recorded_at: string };
 /** Market prices always; without purchase prices the purchase point and the gain drop out, and the chart
  * is built again from the remaining points. */
 export async function guestSetPriceHistory(k: SharesContext, g: Guest, setNumber: string) {
-  await guestSetDetail(k, g, setNumber);
+  await heldSet(k, g, setNumber);
   return guestHistory(k, g, setNumber);
 }
 

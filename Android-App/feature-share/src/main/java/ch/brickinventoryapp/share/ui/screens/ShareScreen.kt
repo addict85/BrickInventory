@@ -74,6 +74,8 @@ public fun ShareScreen(
     actions: ShareActions,
     onRemove: () -> Unit,
     onBack: () -> Unit,
+    /** A set of the sets view opens its detail with the instructions. */
+    onOpenSet: (String) -> Unit = {},
 ) {
     val snackbar = remember { SnackbarHostState() }
     var asking by rememberSaveable { mutableStateOf(false) }
@@ -112,7 +114,7 @@ public fun ShareScreen(
                 if (state.tab != null && state.tab != SharedView.FINANCES) {
                     item(key = "search") { SearchField(state.search, actions::search, stringResource(R.string.share_search)) }
                 }
-                content(state.content, actions)
+                content(state.content, actions, onOpenSet.takeIf { state.tab == SharedView.SETS })
             }
         }
     }
@@ -165,7 +167,7 @@ private fun WholeProblem(problem: ShareProblem, owner: String, onRetry: () -> Un
     }
 }
 
-private fun LazyListScope.content(content: ShareContent, actions: ShareActions) {
+private fun LazyListScope.content(content: ShareContent, actions: ShareActions, onOpenSet: ((String) -> Unit)?) {
     when (content) {
         ShareContent.Loading -> item(key = "loading") { LoadCircle() }
         is ShareContent.Failure -> item(key = "failure") {
@@ -178,7 +180,7 @@ private fun LazyListScope.content(content: ShareContent, actions: ShareActions) 
         is ShareContent.Rows -> {
             if (content.rows.isEmpty()) item(key = "empty") { HintText(Icons.Outlined.Inbox, stringResource(R.string.share_empty)) }
             // No keys from the rows: the same set can come twice (new and used), and a key may occur only once.
-            items(content.rows) { row -> RowCard(row, content.currency, actions) }
+            items(content.rows) { row -> RowCard(row, content.currency, actions, onOpenSet?.let { open -> { open(row.number) } }) }
             if (content.rows.size < content.total) {
                 item(key = "more") {
                     LoadCircle(Modifier.testTag("share-more"))
@@ -191,20 +193,28 @@ private fun LazyListScope.content(content: ShareContent, actions: ShareActions) 
 }
 
 @Composable
-private fun RowCard(row: ShareRow, currency: CurrencyCode, actions: ShareActions) {
-    Card(Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(Spacing.medium), horizontalArrangement = Arrangement.spacedBy(Spacing.medium)) {
-            SharedImage(row.image, actions::image)
-            Column(Modifier.weight(1f)) {
-                Text(row.title, fontWeight = FontWeight.SemiBold)
-                val condition = row.condition?.let { stringResource(conditionLabel(it)) }
-                val line = listOfNotNull(row.number, *row.details.toTypedArray(), condition)
-                Text(line.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
-                row.price?.let { MoneyLine(R.string.share_market_value, it, currency) }
-                row.purchase?.let { MoneyLine(R.string.share_purchase, it, currency) }
-            }
-            row.quantity?.let { Text(stringResource(R.string.share_quantity, it), style = MaterialTheme.typography.titleSmall) }
+private fun RowCard(row: ShareRow, currency: CurrencyCode, actions: ShareActions, onClick: (() -> Unit)? = null) {
+    val modifier = Modifier.fillMaxWidth().testTag("share-row-${row.key}")
+    if (onClick == null) {
+        Card(modifier) { RowContent(row, currency, actions) }
+    } else {
+        Card(onClick, modifier) { RowContent(row, currency, actions) }
+    }
+}
+
+@Composable
+private fun RowContent(row: ShareRow, currency: CurrencyCode, actions: ShareActions) {
+    Row(Modifier.padding(Spacing.medium), horizontalArrangement = Arrangement.spacedBy(Spacing.medium)) {
+        SharedImage(row.image, actions::image)
+        Column(Modifier.weight(1f)) {
+            Text(row.title, fontWeight = FontWeight.SemiBold)
+            val condition = row.condition?.let { stringResource(conditionLabel(it)) }
+            val line = listOfNotNull(row.number, *row.details.toTypedArray(), condition)
+            Text(line.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
+            row.price?.let { MoneyLine(R.string.share_market_value, it, currency) }
+            row.purchase?.let { MoneyLine(R.string.share_purchase, it, currency) }
         }
+        row.quantity?.let { Text(stringResource(R.string.share_quantity, it), style = MaterialTheme.typography.titleSmall) }
     }
 }
 

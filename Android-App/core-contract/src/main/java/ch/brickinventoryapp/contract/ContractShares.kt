@@ -67,6 +67,14 @@ public data class GuestFinancesResponseHistoryEntry(
 )
 
 @Serializable
+public data class GuestInstruction(
+    @SerialName("id") val id: Int,
+    @SerialName("description") val description: String?,
+    @SerialName("url") val url: String,
+    @SerialName("has_file") val hasFile: Boolean,
+)
+
+@Serializable
 public data class GuestMinifig(
     @SerialName("fig_number") val figNumber: String,
     @SerialName("fig_name") val figName: String?,
@@ -154,6 +162,7 @@ public data class GuestSetResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("currency") val currency: String,
     @SerialName("set") val set: GuestSet,
+    @SerialName("instructions") val instructions: List<GuestInstruction>,
 )
 
 @Serializable

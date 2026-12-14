@@ -185,8 +185,8 @@ test('response fields are required where the server always delivers them: option
     // The guest's projections: catalog names, years and prices are null where unknown, purchase
     // prices where the owner hides them; free guest_token, sent to the app alone, and the two
     // conditions of a price history, present only with an acquisition in them. +2 free, +6 nullable:
-    // the wanted detail carries the same price history.
-    shares: { free: 5, nullable: 54 },
+    // the wanted detail carries the same price history. +1 nullable: a catalog instruction's description.
+    shares: { free: 5, nullable: 55 },
   };
   const per = responseFields(openapi());
   const sum = Object.values(per).reduce((a, row) => a + row.fields, 0);

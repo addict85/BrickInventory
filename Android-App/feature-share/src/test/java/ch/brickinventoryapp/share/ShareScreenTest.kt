@@ -2,6 +2,8 @@ package ch.brickinventoryapp.share
 
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
@@ -19,6 +21,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.brickinventoryapp.dataapi.share.SharePage
 import ch.brickinventoryapp.dataapi.share.ShareResult
 import ch.brickinventoryapp.dataapi.share.SharedSet
+import ch.brickinventoryapp.dataapi.share.SharedValuedSet
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.share.ui.screens.ShareScreen
@@ -50,6 +53,7 @@ import org.robolectric.annotation.Config
  *   G  ShareLoader.more() asking page 1 again → red „a longer list loads its next page …“ (second set missing)
  *   H  the LaunchedEffect in the „more“ item removed → red „a longer list loads its next page …“ (page 2 never asked)
  *   J  PullToRefreshBox with onRefresh = {} → red „pulling the list down asks the share anew“
+ *   K  (14.12.2026) content() always without onOpenSet → red „a set opens its detail …“ (no click action)
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -63,15 +67,32 @@ class ShareScreenTest {
 
     private fun text(id: Int, vararg args: Any) = compose.activity.getString(id, *args)
 
+    private val opened = mutableListOf<String>()
+
     private fun show() {
         val vm = ShareViewModel(server, server, Dispatchers.Unconfined, SavedStateHandle(mapOf("id" to "s1")))
         compose.setContent {
             BrickInventoryManagerTheme {
                 val state by vm.state.collectAsStateWithLifecycle()
-                ShareScreen(state, vm, onRemove = { removed++ }, onBack = {})
+                ShareScreen(state, vm, onRemove = { removed++ }, onBack = {}, onOpenSet = { opened += it })
             }
         }
         compose.waitForIdle()
+    }
+
+    @Test
+    fun `a set opens its detail with the instructions, a row of the finances does not`() {
+        server.finances = ShareResult.Ok(
+            FakeShares.finances(costBasis = null).copy(
+                sets = listOf(SharedValuedSet("75001-1", "Geteiltes Set", 1, "N", null, null, null, null, null)),
+            ),
+        )
+        show()
+        compose.onNodeWithTag("share-row-75001-1").assertHasClickAction().performClick()
+        assertEquals(listOf("75001-1"), opened)
+        compose.onNodeWithTag("share-tab-finances").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("share-row-75001-1").performScrollTo().assertHasNoClickAction()
     }
 
     @Test

@@ -57,11 +57,15 @@ export function guestGuard(
   shares: Pick<SharesServices, 'guestSession' | 'guestBudget'>,
   k: Readonly<AppConfig>,
   view?: ShareView,
+  o: { ranged?: boolean } = {},
 ) {
   return guard<GuestRequest>((req: Request, res: Response, next: NextFunction) => {
     shares.guestSession(guestCredential(req, k)).then(async g => {
       if (view && !g.views.includes(view)) return next(new DomainError('forbidden', 'share_view_not_allowed'));
-      const waitSec = await shares.guestBudget(g, view === 'finances');
+      // A PDF viewer reads a file in many Range requests; only the first fetch counts, or one large
+      // instruction would use up the budget of every guest of the share. A file costs no query.
+      const continued = o.ranged === true && req.headers.range !== undefined;
+      const waitSec = continued ? null : await shares.guestBudget(g, view === 'finances');
       if (waitSec !== null) {
         res.setHeader('Retry-After', String(waitSec));
         return next(
