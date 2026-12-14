@@ -13,4 +13,7 @@ public sealed interface ShareTarget {
 
     /** One share's views. */
     @Serializable public data class View(val id: String) : ShareTarget
+
+    /** One set of a share, with its instructions. */
+    @Serializable public data class SetDetail(val id: String, val setNumber: String) : ShareTarget
 }

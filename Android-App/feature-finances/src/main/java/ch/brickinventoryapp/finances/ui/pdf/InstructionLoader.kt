@@ -5,6 +5,8 @@ import ch.brickinventoryapp.dataapi.instructions.INSTRUCTION_DISPLAY_FOLDER
 import ch.brickinventoryapp.dataapi.instructions.InstructionFiles
 import ch.brickinventoryapp.dataapi.instructions.InstructionRepository
 import ch.brickinventoryapp.dataapi.instructions.pdfStore
+import ch.brickinventoryapp.dataapi.share.SharedContent
+import ch.brickinventoryapp.dataapi.share.SharedPdf
 import ch.brickinventoryapp.finances.ui.viewmodel.pdfWithOnceTicket
 import ch.brickinventoryapp.finances.ui.viewmodel.showsVouchers
 import ch.brickinventoryapp.model.coroutines.BrickDispatchers
@@ -24,6 +26,9 @@ import javax.inject.Inject
 /** Loads a PDF for the viewer; [open] gets the source before it comes back. */
 internal interface PdfLoader {
     suspend fun load(pdfUrl: String, open: PdfHolder, onConditionChange: (PdfLoadState) -> Unit): Pair<PdfSource, Int>
+
+    /** A share's instruction with the guest session; like a voucher only in memory. */
+    suspend fun loadShared(pdf: SharedPdf, open: PdfHolder, onConditionChange: (PdfLoadState) -> Unit): Pair<PdfSource, Int>
 }
 
 @Module
@@ -47,7 +52,22 @@ internal class InstructionLoader @Inject constructor(
     @param:Dispatcher(BrickDispatchers.IO) private val io: CoroutineDispatcher,
     /** Counts the pages in the isolated process (PdfRenderService), at the same time the readability test. */
     private val renderer: PdfRenderConnection,
+    /** A share's instructions come from its own server, with the guest session. */
+    private val shares: SharedContent,
 ) : PdfLoader {
+
+    override suspend fun loadShared(pdf: SharedPdf, open: PdfHolder, onConditionChange: (PdfLoadState) -> Unit): Pair<PdfSource, Int> {
+        val content = shares.instructionPdf(pdf) { loaded, total ->
+            val pct = if (total > 0) (loaded * 100 / total).toInt() else 0
+            onConditionChange(PdfLoadState.Downloading(pct, loaded, if (total > 0) total else 0L))
+        }
+        onConditionChange(PdfLoadState.Rendering)
+        return withContext(io) {
+            val source = PdfArea.memory(content)
+            if (!open.hold(source)) throw CancellationException("Betrachter verlassen")
+            source to renderer.pageCount(source)
+        }
+    }
 
     override suspend fun load(pdfUrl: String, open: PdfHolder, onConditionChange: (PdfLoadState) -> Unit): Pair<PdfSource, Int> {
         // A voucher PDF carries number and PIN: no file (store == null), only a

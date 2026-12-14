@@ -129,7 +129,7 @@ private const val THROTTLE_DEFAULT_MS = 30_000L
 private const val THROTTLE_MAX_MS = 10 * 60_000L
 
 /** The background of set images: white like their own background. */
-private val IMAGE_BACKGROUND = Color.White
+internal val IMAGE_BACKGROUND = Color.White
 
 /**
  * Opacity of the overlay in the dark theme: at a fifth, white takes the glare out. At a

@@ -13,6 +13,8 @@ dependencies {
     // Interfaces only: the implementation reaches the area through Hilt in the app.
     implementation(project(":core-data-api"))
     implementation(project(":core-ui"))
+    // The instruction row and section card of the owner's set detail: a guest sees them alike.
+    implementation(project(":core-ui-inventory"))
     implementation(project(":core-state"))
     implementation(project(":core-resources"))
 

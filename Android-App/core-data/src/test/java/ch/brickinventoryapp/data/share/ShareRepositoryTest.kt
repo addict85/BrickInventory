@@ -2,7 +2,10 @@ package ch.brickinventoryapp.data.share
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import ch.brickinventoryapp.dataapi.instructions.DownloadFailed
 import ch.brickinventoryapp.dataapi.share.ShareResult
+import ch.brickinventoryapp.dataapi.share.SharedInstruction
+import ch.brickinventoryapp.dataapi.share.SharedPdf
 import ch.brickinventoryapp.dataapi.share.SharedView
 import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.util.LockWipe
@@ -59,6 +62,10 @@ import javax.net.ssl.X509ExtendedTrustManager
  *      still held); ShareRepositoryImpl without its registration → red there too (picture-1 from memory, 3 requests)
  *   G  shares as store.all.map { … }.stateIn(scope) → red „a revoked share ends …“ in CI on 0c09d319 (the list
  *      still held the share right after remove(); the mapping ran later on the IO scope)
+ *   I  (14.12.2026) instructionPdf() calling downloadShareInstruction() with "" as auth → red „a set's
+ *      instructions and their PDF …“ (no Share header)
+ *   J  instructionPdf() reading the body without the isSuccessful check → red „a set's instructions and their
+ *      PDF …“ (the 404's error text instead of DownloadFailed(404))
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -159,6 +166,28 @@ class ShareRepositoryTest {
     }
 
     @Test
+    fun `a set's instructions and their PDF come with the guest session, the PDF only into memory`() = runBlocking {
+        start(200 to SENT, 200 to CONFIRMED, 200 to SET, 200 to PDF, 404 to MISSING)
+        val repo = repository()
+        val id = confirmed(repo)
+        val detail = (repo.set(id, "75001-1") as ShareResult.Ok).value
+        assertEquals("Geteiltes Set", detail.set.name)
+        assertEquals(listOf(SharedInstruction(7, "Heft 1", "https://example.org/a.pdf", true)), detail.instructions)
+        val loaded = mutableListOf<Long>()
+        val pdf = repo.instructionPdf(SharedPdf(id, "75001-1", 7)) { got, _ -> loaded += got }
+        assertEquals(PDF, pdf.decodeToString())
+        assertEquals(PDF.length.toLong(), loaded.last())
+        repeat(3) { server.takeRequest() }
+        val request = server.takeRequest(1, TimeUnit.SECONDS)!!
+        assertEquals("/api/v2/share/sets/75001-1/instructions/7", request.path)
+        assertEquals("Share $GUEST", request.getHeader("Authorization"))
+        val refused = runCatching { repo.instructionPdf(SharedPdf(id, "75001-1", 8)) { _, _ -> } }.exceptionOrNull()
+        assertEquals(404, (refused as? DownloadFailed)?.status)
+        val written = File(ctx.applicationInfo.dataDir).walkTopDown().filter { it.isFile }.toList()
+        for (f in written) assertFalse("${f.name} holds the PDF", f.readText().contains("%PDF-1.4"))
+    }
+
+    @Test
     fun `a revoked share ends with the server's reason and can be removed`() = runBlocking {
         start(200 to SENT, 200 to CONFIRMED, 410 to EXPIRED, 200 to LOGGED_OUT)
         val repo = repository()
@@ -206,6 +235,12 @@ class ShareRepositoryTest {
         const val SETS = """{"success":true,"total":1,"currency":"CHF","themes":["Probe"],"sets":[{"set_number":"75001-1",""" +
             """"name":"Geteiltes Set","year":2020,"theme":"Probe","pieces":50,"minifigs":0,"quantity":1,"condition":"new",""" +
             """"conditions":["new"],"market_price":null,"purchase_price":null,"pnl_percent":null,"image":"/images/sets/75001-1.jpg"}]}"""
+        const val SET = """{"success":true,"currency":"CHF","set":{"set_number":"75001-1","name":"Geteiltes Set",""" +
+            """"year":2020,"theme":"Probe","pieces":50,"minifigs":0,"quantity":1,"condition":"new","conditions":["new"],""" +
+            """"market_price":null,"purchase_price":null,"pnl_percent":null,"image":null},"instructions":[{"id":7,""" +
+            """"description":"Heft 1","url":"https://example.org/a.pdf","has_file":true}]}"""
+        const val PDF = "%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\n%%EOF\n"
+        const val MISSING = "File not found"
         const val FINANCES = """{"success":true,"currency":"CHF","as_of":"2026-12-12","market_value":120.5,"cost_basis":null,""" +
             """"pnl_amount":null,"pnl_percent":null,"history":[],"chart":{"period":"1y","resolution":"month",""" +
             """"enough_history":false,"points":[],"x_ticks":[],"y_ticks":[],"reference_line":null,"change":null},"total":1,"page":1,"page_size":60,"sets":[{"set_number":"75001-1",""" +

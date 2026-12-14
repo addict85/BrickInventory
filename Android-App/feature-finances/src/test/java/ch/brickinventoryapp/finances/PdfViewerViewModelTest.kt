@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import ch.brickinventoryapp.dataapi.instructions.DownloadFailed
+import ch.brickinventoryapp.dataapi.share.SharedPdf
 import ch.brickinventoryapp.finances.ui.pdf.PdfError
 import ch.brickinventoryapp.finances.ui.pdf.PdfHolder
 import ch.brickinventoryapp.finances.ui.pdf.PdfLoadState
@@ -52,6 +53,10 @@ import java.net.UnknownHostException
  *   G  patch pdf-retry-dead: again() does not load → red “after an error
  *      Erneut versuchen loads …”
  *   H  onCleared() without `open.close()` → red “leaving the viewer closes …”
+ *   I  (14.12.2026) open() checking inViewer() for a share's PDF as well → red “a share's PDF loads with the guest
+ *      session …” (FOREIGN_HOST: a guest has no account server)
+ *   J  open() loading a share's PDF through load() → red: the same test (the account's loader got the address)
+ *   K  again() calling open() without the share → red: the same test (the retry went to the account's loader)
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class PdfViewerViewModelTest {
@@ -78,7 +83,14 @@ class PdfViewerViewModelTest {
         var error: Exception? = null,
     ) : PdfLoader {
         val addresses = mutableListOf<String>()
+        val shared = mutableListOf<SharedPdf>()
         val source = Source()
+        override suspend fun loadShared(pdf: SharedPdf, open: PdfHolder, onConditionChange: (PdfLoadState) -> Unit): Pair<PdfSource, Int> {
+            shared += pdf
+            error?.let { throw it }
+            open.hold(source)
+            return source to 3
+        }
         override suspend fun load(pdfUrl: String, open: PdfHolder, onConditionChange: (PdfLoadState) -> Unit): Pair<PdfSource, Int> {
             addresses += pdfUrl
             progress?.let(onConditionChange)
@@ -195,6 +207,23 @@ class PdfViewerViewModelTest {
         assertEquals(2, loader.addresses.size)
     }
 
+    @Test
+    fun `a share's PDF loads with the guest session, without an account server, and again after an error`() =
+        runTest(tick) {
+            val loader = Loader(error = DownloadFailed(503))
+            val vm = vm(loader)
+            val pdf = SharedPdf("s1", "75001-1", 7)
+            vm.open(SHARED, "", pdf)
+            advanceUntilIdle()
+            assertTrue(vm.state.value is PdfLoadState.Error)
+            loader.error = null
+            vm.again()
+            advanceUntilIdle()
+            assertEquals(listOf(pdf, pdf), loader.shared)
+            assertEquals(emptyList<String>(), loader.addresses)
+            assertEquals(PdfLoadState.Ready(loader.source, 3), vm.state.value)
+        }
+
     /** A voucher PDF lies in a memory area; leaving the viewer must release it. */
     @Test
     fun `leaving the viewer closes the loaded source`() = runTest(tick) {
@@ -229,5 +258,6 @@ class PdfViewerViewModelTest {
     private companion object {
         const val SERVER = "https://brick.example"
         const val INSTRUCTION = "https://brick.example/api/v2/instructions/42/file"
+        const val SHARED = "/api/v2/share/sets/75001-1/instructions/7"
     }
 }

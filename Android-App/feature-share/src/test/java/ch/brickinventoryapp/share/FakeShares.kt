@@ -6,9 +6,12 @@ import ch.brickinventoryapp.dataapi.share.ShareRepository
 import ch.brickinventoryapp.dataapi.share.ShareResult
 import ch.brickinventoryapp.dataapi.share.SharedContent
 import ch.brickinventoryapp.dataapi.share.SharedFinances
+import ch.brickinventoryapp.dataapi.share.SharedInstruction
 import ch.brickinventoryapp.dataapi.share.SharedMinifig
 import ch.brickinventoryapp.dataapi.share.SharedPart
+import ch.brickinventoryapp.dataapi.share.SharedPdf
 import ch.brickinventoryapp.dataapi.share.SharedSet
+import ch.brickinventoryapp.dataapi.share.SharedSetDetail
 import ch.brickinventoryapp.dataapi.share.SharedView
 import ch.brickinventoryapp.dataapi.share.SharedWanted
 import ch.brickinventoryapp.model.domain.CurrencyCode
@@ -39,6 +42,15 @@ internal class FakeShares : ShareRepository, SharedContent {
     var laterSets: ShareResult<SharePage<SharedSet>>? = null
 
     var finances: ShareResult<SharedFinances> = ShareResult.Ok(finances(costBasis = null))
+    var set: ShareResult<SharedSetDetail> = ShareResult.Ok(
+        SharedSetDetail(
+            SharedSet("75001-1", "Geteiltes Set", 2020, "Probe", 50, 1, "N", null),
+            listOf(
+                SharedInstruction(7, "Heft 1", "https://example.org/a.pdf", hasFile = true),
+                SharedInstruction(8, "Heft 2", "https://example.org/b", hasFile = false),
+            ),
+        ),
+    )
     var requestCode: ShareResult<Unit> = ShareResult.Ok(Unit)
     var confirm: ShareResult<ReceivedShare> = ShareResult.Ok(share)
 
@@ -61,6 +73,8 @@ internal class FakeShares : ShareRepository, SharedContent {
     override suspend fun minifigs(id: String, search: String, page: Int): ShareResult<SharePage<SharedMinifig>> = ShareResult.ViewNotAllowed
     override suspend fun wanted(id: String, search: String, page: Int): ShareResult<SharePage<SharedWanted>> = ShareResult.ViewNotAllowed
     override suspend fun finances(id: String) = finances.also { calls += "finances" }
+    override suspend fun set(id: String, setNumber: String) = set.also { calls += "set $id $setNumber" }
+    override suspend fun instructionPdf(pdf: SharedPdf, progress: (Long, Long) -> Unit): ByteArray = error("the viewer loads it")
     override suspend fun image(id: String, address: String): ByteArray? = null
 
     companion object {

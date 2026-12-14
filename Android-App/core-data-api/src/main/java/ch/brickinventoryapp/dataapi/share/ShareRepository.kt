@@ -94,6 +94,15 @@ public data class SharedWanted(
     val image: String?,
 )
 
+/** A catalog instruction of a shared set: [hasFile] when the owner's server holds the PDF, else [url] is its source page. */
+public data class SharedInstruction(val id: Int, val description: String?, val url: String, val hasFile: Boolean)
+
+/** One shared set as its detail shows it, with the instructions the catalog has for it. */
+public data class SharedSetDetail(val set: SharedSet, val instructions: List<SharedInstruction>)
+
+/** An instruction PDF of a share, for the app's PDF viewer: loaded with the guest session, never the account's. */
+public data class SharedPdf(val share: String, val setNumber: String, val instruction: Int)
+
 /** Purchase price and total are null unless the share shows purchase prices. */
 public data class SharedValuedSet(
     val setNumber: String,
@@ -152,6 +161,14 @@ public interface SharedContent {
     public suspend fun wanted(id: String, search: String, page: Int): ShareResult<SharePage<SharedWanted>>
 
     public suspend fun finances(id: String): ShareResult<SharedFinances>
+
+    public suspend fun set(id: String, setNumber: String): ShareResult<SharedSetDetail>
+
+    /**
+     * The PDF of [pdf] into memory, as the viewer loads a voucher: nothing of a share stays on disk. Throws
+     * DownloadFailed with the status, as the account's instruction download does.
+     */
+    public suspend fun instructionPdf(pdf: SharedPdf, progress: (loaded: Long, total: Long) -> Unit): ByteArray
 
     /** An image of the share's server (own path or through its proxy), held in memory; null if none. */
     public suspend fun image(id: String, address: String): ByteArray?

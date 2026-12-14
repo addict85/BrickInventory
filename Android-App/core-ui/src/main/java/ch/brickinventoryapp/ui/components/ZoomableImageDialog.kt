@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.ui.components
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -29,9 +30,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -54,6 +58,45 @@ public fun ZoomableImageDialog(
     imageLoader: ImageLoader,
     onDismiss: () -> Unit
 ) {
+    ZoomFrame(onDismiss) { modifier ->
+        ProductImage(
+            model = imageUrl,
+            imageLoader = imageLoader,
+            contentDescription = contentDescription,
+            fallbackSize = 96.dp,
+            // The dialog follows the theme; only the image sits on (dimmed in the dark theme) white.
+            imageBackground = true,
+            modifier = modifier,
+            contentScale = ContentScale.Fit
+        )
+    }
+}
+
+/**
+ * The same zoom for an image already in memory: a share's guest loads images with its own session, which the
+ * app's image loader does not know.
+ */
+@Composable
+public fun ZoomableImageDialog(image: ImageBitmap, contentDescription: String?, onDismiss: () -> Unit) {
+    ZoomFrame(onDismiss) { modifier ->
+        Image(
+            image,
+            contentDescription,
+            // The same backgrounds as ProductImage's imageBackground, so both zooms look alike.
+            modifier.background(
+                if (MaterialTheme.colorScheme.surface.luminance() < DARK_SURFACE) {
+                    MaterialTheme.colorScheme.surfaceContainerHighest
+                } else {
+                    IMAGE_BACKGROUND
+                },
+            ),
+            contentScale = ContentScale.Fit,
+        )
+    }
+}
+
+@Composable
+private fun ZoomFrame(onDismiss: () -> Unit, image: @Composable (Modifier) -> Unit) {
     var zoomScale by remember { mutableStateOf(1f) }
     var zoomOffset by remember { mutableStateOf(Offset.Zero) }
     fun setZoom(factor: Float) {
@@ -69,6 +112,7 @@ public fun ZoomableImageDialog(
             Modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.surface)
+                .testTag(ZOOM_DIALOG_TAG)
                 .pointerInput(Unit) {
                     detectTransformGestures { _, pan, zoom, _ ->
                         val newScale = (zoomScale * zoom).coerceIn(ZOOM_MIN, ZOOM_MAX)
@@ -80,14 +124,8 @@ public fun ZoomableImageDialog(
                     detectTapGestures(onDoubleTap = { setZoom(if (zoomScale > ZOOM_MIN + 0.01f) ZOOM_MIN else ZOOM_DOUBLE_TAP) })
                 }
         ) {
-            ProductImage(
-                model = imageUrl,
-                imageLoader = imageLoader,
-                contentDescription = contentDescription,
-                fallbackSize = 96.dp,
-                // The dialog follows the theme; only the image sits on (dimmed in the dark theme) white.
-                imageBackground = true,
-                modifier = Modifier
+            image(
+                Modifier
                     .fillMaxWidth()
                     .aspectRatio(1f)
                     .align(Alignment.Center)
@@ -97,14 +135,18 @@ public fun ZoomableImageDialog(
                         scaleY = zoomScale,
                         translationX = zoomOffset.x,
                         translationY = zoomOffset.y
-                    ),
-                contentScale = ContentScale.Fit
+                    )
             )
             CloseButton(onDismiss)
             ImageZoomBar(zoomScale, ::setZoom, Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.veryLarge))
         }
     }
 }
+
+private const val DARK_SURFACE = 0.5f
+
+/** The test tag of the zoom's surface, for tests of every screen that opens it. */
+public const val ZOOM_DIALOG_TAG: String = "image-zoom"
 
 /** Minus, factor and plus; the factor doubles as „back to 100%“. */
 @Composable

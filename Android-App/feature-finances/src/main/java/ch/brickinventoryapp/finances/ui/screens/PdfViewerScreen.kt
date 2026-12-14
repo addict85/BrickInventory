@@ -18,6 +18,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.brickinventoryapp.dataapi.instructions.InstructionFiles
+import ch.brickinventoryapp.dataapi.share.SharedPdf
 import ch.brickinventoryapp.finances.ui.pdf.PagesRenderer
 import ch.brickinventoryapp.finances.ui.pdf.PdfError
 import ch.brickinventoryapp.finances.ui.pdf.PdfLoadState
@@ -85,9 +86,11 @@ internal fun PdfViewerRoute(
     /** The viewer loads only addresses of this server (pdfInViewer). */
     serverUrl: String,
     onBack: () -> Unit,
+    /** A share's instruction: loaded with the guest session, not from [serverUrl]. */
+    shared: SharedPdf? = null,
     vm: PdfViewerViewModel = hiltViewModel(),
 ) {
-    LaunchedEffect(pdfUrl, serverUrl) { vm.open(pdfUrl, serverUrl) }
+    LaunchedEffect(pdfUrl, serverUrl, shared) { vm.open(pdfUrl, serverUrl, shared) }
     val state by vm.state.collectAsStateWithLifecycle()
     PdfViewerScreen(
         state = state,

@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.finances.ui
 
+import ch.brickinventoryapp.dataapi.share.SharedPdf
 import java.util.UUID
 
 /**
@@ -8,7 +9,8 @@ import java.util.UUID
  * process death the item is gone, the viewer then goes back; an old ticket would no longer be valid anyway.
  */
 internal object PdfSelection {
-    data class Pdf(val url: String, val title: String)
+    /** [shared]: a share's instruction, loaded with the guest session instead of the account's client. */
+    data class Pdf(val url: String, val title: String, val shared: SharedPdf? = null)
 
     private const val AT_MOST = 8
     private val open = object : LinkedHashMap<String, Pdf>() {
@@ -16,8 +18,8 @@ internal object PdfSelection {
     }
 
     /** Stores the PDF and returns the key for the route. */
-    fun put(url: String, title: String): String = synchronized(open) {
-        UUID.randomUUID().toString().also { open[it] = Pdf(url, title) }
+    fun put(url: String, title: String, shared: SharedPdf? = null): String = synchronized(open) {
+        UUID.randomUUID().toString().also { open[it] = Pdf(url, title, shared) }
     }
 
     fun fetch(key: String): Pdf? = synchronized(open) { open[key] }
