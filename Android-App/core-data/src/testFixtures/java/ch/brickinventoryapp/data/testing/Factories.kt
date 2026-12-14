@@ -62,6 +62,8 @@ import ch.brickinventoryapp.resources.LocalizedLanguage
 import ch.brickinventoryapp.security.CertificateQuestion
 import ch.brickinventoryapp.security.TrustCipher
 import ch.brickinventoryapp.security.TrustStore
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 
 // Test defaults don't belong in the @Inject constructors: there, whoever builds without Hilt
 // would silently get a transient store. The factories are named like the interfaces; whoever
