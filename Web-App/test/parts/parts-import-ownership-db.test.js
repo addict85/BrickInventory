@@ -10,7 +10,7 @@
  *   B  throttle removed → red: “at most 30 imports per hour per account”
  *   C  the marker `_leer` not read in alleTeileDesSets() → red: “an
  *      empty response is remembered” (two fetches instead of one)
- *   D  (14.11.2026) in importPartsOfSets() again a catch that reports
+ *   D  (14.11.2026) in importPartsForSet() again a catch that reports
  *      and delivers 0 (formerly importPartsForSet) → red: “a failed
  *      import is an error” (200 with count 0)
  *
@@ -129,10 +129,10 @@ test('parts import only in scope', { concurrency: 1 }, async t => {
   });
 
   await t.test('an empty response is remembered', async () => {
-    const { allPartsOfSet } = _req('src/catalog/rebrickableCatalog.js');
+    const { allSetParts } = _req('src/catalog/rebrickableCatalog.js');
     const empty = `TIL${P}-1`;
-    assert.deepEqual(await allPartsOfSet(empty), []);
-    assert.deepEqual(await allPartsOfSet(empty), []);
+    assert.deepEqual(await allSetParts(empty), []);
+    assert.deepEqual(await allSetParts(empty), []);
     assert.deepEqual(fetches, [empty], 'the second question went to Rebrickable again');
   });
 });

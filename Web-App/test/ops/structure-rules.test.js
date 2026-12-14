@@ -20,7 +20,8 @@
  *      a new one needs a fixture" and "every named dependency-cruiser rule has a fixture"
  *   H  (08.12.2026) ui-inline-style.grit without its fixture → red: "no fixture for ui-inline-style.grit"
  *   I  (11.12.2026) the stems of german-names.grit reduced to one that matches nothing → red: "german-names.ts
- *      reports what biome/german-names.grit says" *   J  (12.12.2026) ui-raw-html.grit back to the old rawHtml rule of ui-markup.grit (only a template with
+ *      reports what biome/german-names.grit says"
+ *   J  (12.12.2026) ui-raw-html.grit back to the old rawHtml rule of ui-markup.grit (only a template with
  *      ${…} or a join() inside the call) → red: "ui-raw-html.ts reports what biome/ui-raw-html.grit says"
  *      (the joined list in a variable passes)
  *   K  (12.12.2026) genitive-names.grit and the two account sub-area rules without fixtures → red: "20 plugins;
@@ -33,6 +34,15 @@
  *      exactly its rules"
  *   O  (13.12.2026) ui-app-no-guest-view without its fixture → red: "every named dependency-cruiser rule
  *      has a fixture"
+ *   P  (13.12.2026) in scripts/check-table-owners.js `UPDATE` dropped from WRITE → red: "the table owner check
+ *      reports foreign writes, foreign reads, unowned tables and stale exceptions" (write.ts missing); the
+ *      lexer without comment handling → red there too (the comments of read.ts count as statements)
+ *   Q  (13.12.2026) clock.grit without routes/**, startup/** and jobs/** in biome.json → red: "every fixture
+ *      file reports its plugin" (startup/clock.ts, jobs/clock.ts)
+ *   R  (13.12.2026) german-names.grit without the stems blickfeld|fertig|abbrechen|freigeben|eines → red:
+ *      "every fixture file reports its plugin" (src/values/german-names.ts)
+ *   S  (13.12.2026) genitive-names.grit without the OfSet(s)/OfJob/JobOne/startNone branches → red: "every
+ *      fixture file reports its plugin" (src/translated/genitive-names.ts)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -68,9 +78,12 @@ test('every grit plugin reports its planted violation and nothing else', t => {
   const report = JSON.parse(r.stdout);
   /** @type {Map<string, Set<string>>} */
   const found = new Map();
+  /** @type {Set<string>} */
+  const hitFiles = new Set();
   for (const d of report.diagnostics.filter((/** @type {any} */ d) => d.category === 'plugin')) {
     const file = path.posix.basename(d.location.path, path.posix.extname(d.location.path));
     found.set(file, (found.get(file) ?? new Set()).add(d.message));
+    hitFiles.add(slash(d.location.path));
   }
   const plugins = fs.readdirSync(path.join(ROOT, 'biome')).filter(f => f.endsWith('.grit'));
   assert.equal(plugins.length, 20, `${plugins.length} plugins; a new one needs a fixture`);
@@ -93,6 +106,13 @@ test('every grit plugin reports its planted violation and nothing else', t => {
     [...found.keys()].filter(f => !fixtures.includes(f)),
     [],
     'diagnostics outside the fixtures',
+  );
+  assert.deepEqual(
+    filesIn(path.join(FIXTURES, 'biome'))
+      .map(slash)
+      .filter(f => !hitFiles.has(f)),
+    [],
+    'every fixture file reports its plugin',
   );
 });
 
@@ -146,4 +166,16 @@ test('every dependency-cruiser rule reports its planted edge and nothing else', 
     [],
     'every named dependency-cruiser rule has a fixture',
   );
+});
+
+test('the table owner check reports foreign writes, foreign reads, unowned tables and stale exceptions', () => {
+  const { check } = require(path.join(ROOT, 'scripts', 'check-table-owners.js'));
+  assert.deepEqual(check(path.join(FIXTURES, 'table-owners')).sort(), [
+    'db/schema-snapshot.sql: orphan_rows has no owner in scripts/table-owners.js',
+    'scripts/table-owners.js: gone_table is no table of the schema',
+    'scripts/table-owners.js: read exception src/high/repository/listed.ts high_rows matches nothing; remove it',
+    'src/high/repository/dynamic.ts:2: writes a table named by a variable (INSERT INTO ${table}); list it in DYNAMIC_WRITES',
+    'src/high/repository/read.ts:4: reads low_rows, which src/low owns (its service or readPort.ts)',
+    'src/high/repository/write.ts:2: writes low_rows, which src/low owns (call its service)',
+  ]);
 });

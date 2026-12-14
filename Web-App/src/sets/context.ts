@@ -14,6 +14,7 @@ import type { AccountServices } from '../account';
 import type { Context } from '../infra/area';
 import type { Clock } from '../infra/clock';
 import type { Compartments } from '../infra/cache';
+import type { SetsReadContract } from './readContract';
 
 /** What the area gets from outside, so that a test can give it its own access; that
  * all areas use the same one is ensured by buildServices (startup/wiring.ts). */
@@ -34,5 +35,6 @@ export interface SetsDependencies {
   inventory: InventoryServices;
   settings: SettingsServices;
   account: AccountServices;
+  readContract: SetsReadContract;
 }
 export type SetsContext = Context<SetsDependencies, object>;

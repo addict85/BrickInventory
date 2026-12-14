@@ -15,7 +15,7 @@
  *      role …”, “jobs for an account …” and the start check (the web role may name an account)
  *   E  in db/transaction.ts contextProof() names the account (assert) for requests too → red: “a real
  *      request …” (the web role gets permission denied instead of the proof)
- *   F  in src/jobQueue/service.ts inNamesOfJob() as asWebRequest → red: “jobs for an account …”
+ *   F  in src/jobQueue/service.ts runAsJobAccount() as asWebRequest → red: “jobs for an account …”
  *      (no secret: not signed in)
  *   G  in startup/database.ts checkAccountProof() without the branch for the web process → red:
  *      “the start refuses …” (the jobs role starts as web process)
@@ -224,7 +224,7 @@ test('the database proves the account itself', { concurrency: 1, timeout: 120_00
   await t.test('jobs for an account keep running, only with the jobs role', async () => {
     const { jobQueue } = S.testServices();
     const job = { type: 'voucher_balances', user_id: main };
-    const seen = await jobQueue.inNamesOfJob(job, () =>
+    const seen = await jobQueue.runAsJobAccount(job, () =>
       S.testAccess().all('SELECT DISTINCT user_id FROM sets WHERE user_id = ANY($1) ORDER BY 1', [ids]),
     );
     assert.deepEqual(
@@ -232,7 +232,7 @@ test('the database proves the account itself', { concurrency: 1, timeout: 120_00
       [main, sub],
     );
     await assert.rejects(
-      jobQueue.inNamesOfJob(job, () => webAccess.all('SELECT 1 FROM sets LIMIT 1')),
+      jobQueue.runAsJobAccount(job, () => webAccess.all('SELECT 1 FROM sets LIMIT 1')),
       /permission denied for function assert_account/,
     );
   });

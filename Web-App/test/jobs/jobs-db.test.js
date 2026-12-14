@@ -65,7 +65,7 @@ test('job table', { concurrency: 1 }, async t => {
 
   try {
     await t.test('an orphaned job is settled after its deadline', async () => {
-      const id = await A.placeJobOne(KIND, { mark: MARK, n: 1 });
+      const id = await A.enqueue(KIND, { mark: MARK, n: 1 });
       // A process occupies it with a deadline of one second and then ends.
       const tot = await A.claimJob([KIND], 1);
       assert.equal(tot.id, id);
@@ -104,7 +104,7 @@ test('job table', { concurrency: 1 }, async t => {
           },
         },
       });
-      const id = await A.placeJobOne(KIND, { mark: MARK }, { maxAttempts: 3 });
+      const id = await A.enqueue(KIND, { mark: MARK }, { maxAttempts: 3 });
       assert.equal(await w.processOne(), true);
       const afterError = await row(id);
       assert.equal(afterError.status, 'pending', 'an error is retried');
@@ -115,7 +115,7 @@ test('job table', { concurrency: 1 }, async t => {
       assert.equal(await w.processOne(), true);
       assert.equal((await row(id)).status, 'done');
 
-      const id2 = await A.placeJobOne(KIND, { mark: MARK, immer: true }, { maxAttempts: 2 });
+      const id2 = await A.enqueue(KIND, { mark: MARK, immer: true }, { maxAttempts: 2 });
       await w.processOne();
       await db.run('UPDATE jobs SET due_at = NOW() WHERE id=$1', [id2]);
       await w.processOne();
@@ -125,8 +125,8 @@ test('job table', { concurrency: 1 }, async t => {
 
     await t.test('the same key is open only once', async () => {
       await clear();
-      const a = await A.placeJobOne(KIND, { mark: MARK }, { key: `${MARK}:s` });
-      const b = await A.placeJobOne(KIND, { mark: MARK }, { key: `${MARK}:s` });
+      const a = await A.enqueue(KIND, { mark: MARK }, { key: `${MARK}:s` });
+      const b = await A.enqueue(KIND, { mark: MARK }, { key: `${MARK}:s` });
       assert.ok(a);
       assert.equal(b, null);
     });
@@ -134,7 +134,7 @@ test('job table', { concurrency: 1 }, async t => {
     await t.test('two workers, every job exactly once', async () => {
       await clear();
       const N = 40;
-      for (let i = 0; i < N; i++) await A.placeJobOne(KIND, { mark: MARK, n: i });
+      for (let i = 0; i < N; i++) await A.enqueue(KIND, { mark: MARK, n: i });
       const runs = [];
       const editor = {
         [KIND]: {
@@ -171,7 +171,7 @@ test('job table', { concurrency: 1 }, async t => {
     await t.test('a paused kind waits, an exclusive one runs alone', async () => {
       await clear();
       const EX = `${KIND}-ex`;
-      for (let i = 0; i < 3; i++) await A.placeJobOne(EX, { mark: MARK, n: i });
+      for (let i = 0; i < 3; i++) await A.enqueue(EX, { mark: MARK, n: i });
       await db.run('DELETE FROM job_pauses WHERE type = $1', [EX]);
       await A.pauseKind(EX, new Date(Date.now() + 60_000), 'Test');
       assert.equal(await A.claimJob([EX], 60, 'x', [EX]), null, 'claimed despite the pause');
@@ -214,7 +214,7 @@ test('job table', { concurrency: 1 }, async t => {
           },
         },
       });
-      const id = await A.placeJobOne(KIND, { mark: MARK }, { maxAttempts: 2 });
+      const id = await A.enqueue(KIND, { mark: MARK }, { maxAttempts: 2 });
       await w.processOne();
       let z = await row(id);
       assert.deepEqual([z.status, z.attempts, z.error_message, z.subsequent], ['pending', 0, 'gedrosselt', true]);
@@ -249,7 +249,7 @@ test('job table', { concurrency: 1 }, async t => {
           },
         },
       });
-      const id = await A.placeJobOne(KIND, { mark: MARK });
+      const id = await A.enqueue(KIND, { mark: MARK });
       const run = w.processOne();
       await started_at;
       assert.ok(await A.abortJob(id), 'a running job can be cancelled');
@@ -269,7 +269,7 @@ test('job table', { concurrency: 1 }, async t => {
       const plans = await db.all(`SELECT due_at FROM jobs WHERE dedupe_key = 'plan:cleanup' AND status = 'pending'`);
       assert.equal(plans.length, 1, 'planeAll creates exactly one schedule per kind');
       assert.ok(new Date(plans[0].due_at) > new Date(Date.now() + 55 * 60_000), 'hourly means in one hour');
-      assert.equal(await Z.pullPlanBefore('cleanup'), true);
+      assert.equal(await Z.advanceSchedule('cleanup'), true);
       let lief = 0;
       const w = createWorker(require('../helpers/sources').testServices().jobQueue, {
         cleanup: {
@@ -294,7 +294,7 @@ test('job table', { concurrency: 1 }, async t => {
       const Z = _req('src/jobQueue/schedule.js');
       await db.run(`DELETE FROM jobs WHERE type = 'sign_in_notices'`);
       await Z.planAll();
-      assert.equal(await Z.pullPlanBefore('sign_in_notices'), true);
+      assert.equal(await Z.advanceSchedule('sign_in_notices'), true);
       const w = createWorker(require('../helpers/sources').testServices().jobQueue, {
         sign_in_notices: { run: async () => {} },
       });
@@ -319,7 +319,7 @@ test('job table', { concurrency: 1 }, async t => {
         tickMs: 50,
       });
       try {
-        await A.placeJobOne(
+        await A.enqueue(
           'pdf',
           {
             job_id: jobId,

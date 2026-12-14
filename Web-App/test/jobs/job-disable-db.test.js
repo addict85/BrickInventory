@@ -50,7 +50,7 @@ test('switching off during a claim', async t => {
     await db.pool.end().catch(() => {});
   });
 
-  const id = await A.placeJobOne(KIND, { mark: MARK });
+  const id = await A.enqueue(KIND, { mark: MARK });
   let started = false;
   // Hangs until the end of the test: a started job would thus stay at 'laeuft'.
   const w = createWorker(

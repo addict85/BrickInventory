@@ -48,7 +48,7 @@ function catalogSyncServices(k: CatalogSyncContext) {
     backfillPartColorsImages: bound(k)(catalogReconcile.backfillPartColorsImages),
     minifigsFromCatalog: bound(k)(minifigsImport.minifigsFromCatalog),
     loadSetMinifigs: bound(k)(minifigsImport.loadSetMinifigs),
-    rememberSetFigs: bound(k)(minifigsImport.rememberSetFigs),
+    rememberSetMinifigs: bound(k)(minifigsImport.rememberSetMinifigs),
     loadSetParts: bound(k)(partsImport.loadSetParts),
     rememberSetParts: bound(k)(partsImport.rememberSetParts),
     enqueueSetPartImages: bound(k)(partsImport.enqueueSetPartImages),

@@ -35,6 +35,7 @@ import * as accountRead from '../src/account/readPort';
 import * as householdRead from '../src/household/readPort';
 import * as inventoryRead from '../src/inventory/readPort';
 import * as setsRead from '../src/sets/readPort';
+import * as catalogRead from '../src/catalog/readPort';
 import * as wantedRead from '../src/wanted/readPort';
 
 export type { Services } from '../src/services';
@@ -151,7 +152,16 @@ function buildFoundation(db: Db, { imageWorker, sources, config, clock }: Assign
     show('externalSources'),
   );
   const images = createImages(
-    { db, clock, config, jobQueue, household, externalSources, imageWorker, readContract: wantedRead },
+    {
+      db,
+      clock,
+      config,
+      jobQueue,
+      household,
+      externalSources,
+      imageWorker,
+      readContract: { ...wantedRead, CDN_FOR_IMAGE_MASTER: catalogRead.CDN_FOR_IMAGE_MASTER },
+    },
     show('images'),
   );
   const catalog = createCatalog(
@@ -238,6 +248,7 @@ function buildAreas(db: Db, components: Assigned): Services {
       inventory,
       settings,
       account,
+      readContract: wantedRead,
     },
     show('sets'),
   );
@@ -253,6 +264,8 @@ function buildAreas(db: Db, components: Assigned): Services {
     { db, clock, settings, household, catalog, externalSources, images, finances, sets },
     show('wanted'),
   );
+  // The wanted list sits above the sets; it moves its rows when a set number moves.
+  sets.atAccountRenumbered((d, uid, from, to) => wanted.over(d).renumberWanted(uid, from, to));
   const vouchers = createVouchers(
     { db, clock, settings, account, externalSources, throttle, jobQueue },
     show('vouchers'),

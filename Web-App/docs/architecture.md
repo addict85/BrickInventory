@@ -124,7 +124,7 @@ Repositories und HTTP-Seite bleiben in `account/repository/` und `account/http/`
 
 „Wer fragt“ steht an einer Stelle, im Aufrufrahmen (`src/infra/accountContext.ts`,
 der einzige `AsyncLocalStorage`, `biome/one-channel.grit`): Die Anfrage setzt ihn
-(`rememberRequest`), ein Auftrag ebenso (`inNamesOfJob`), Arbeit über Konten
+(`rememberRequest`), ein Auftrag ebenso (`runAsJobAccount`), Arbeit über Konten
 betritt den Systemrahmen (`inSystemContext`). Daraus weist die Datenbankschicht je
 Transaktion das Konto nach (`accountProof`, `contextProof` in `db/transaction.ts`):
 eine Anfrage mit ihrer Sitzungs-ID oder ihrem Token (`prove_account`), ein Auftrag
@@ -200,30 +200,36 @@ Transaktionen, Zeilentypen, SQL-Helfer ohne Tabelle). dependency-cruiser hält d
 `read-model-implemented-by-owner`, `read-port-is-sql-only`, `db-is-infrastructure`,
 `foreign-repository`; die Stufenregeln verbieten den Griff nach oben.
 
-| Besitzer | Tabellen |
-|---|---|
-| `db` | `schema_migrations` |
-| `src/infra` | `app_logs` |
-| `src/throttle` | `rate_limit_attempts`, `api_budget` |
-| `src/settings` | `global_settings`, `user_settings` |
-| `src/jobQueue` | `jobs`, `job_exclusive_locks`, `job_pauses`, `job_types`, `import_status`, `run_state` |
-| `src/externalSources` | `api_calls`, `api_cadence` |
-| `src/household` | `account_link_invites`, `account_links`, `household_former_links` |
-| `src/devices` | `device_nonces`, `device_keys`, `step_up_challenges`, `step_up_approvals`, `request_keys`, `request_proof_nonces` |
-| `src/factors` | `passkeys`, `webauthn_challenges`, `second_factor`, `second_factor_codes` |
-| `src/account` | `api_tokens`, `api_tokens_consumed`, `qr_login_tokens`, `user_sessions`, `users`, `admin_takeovers`, `admin_log` |
-| `src/images` | `image_misses`, `image_wanted` |
-| `src/idempotency` | `idempotency` |
-| `src/catalog` | `bl_mapping`, `bl_mapping_custom`, `catalog_cache`, `minifig_custom`, `minifig_parts_cache`, `minifigs_catalog`, `part_catalog`, `part_color_catalog`, `rb_colors`, `rb_inventories`, `rb_inventory_minifigs`, `rb_inventory_parts`, `rb_part_categories`, `rb_parts`, `rb_sets`, `rb_themes`, `set_catalog`, `set_minifigs`, `set_parts`, `subsets_cache`, `part_custom`, `part_color_custom` |
-| `src/catalogSync` | keine eigene. Offene Ausnahme der Besitzerregel: ihre Repositories schreiben Bildpfade und Set-Inhalte in Tabellen von `src/catalog` (`set_catalog`, `set_parts_catalog`, …) und tauschen beim CSV-Abgleich die `rb_*`-Tabellen; Teile, Figuren und BrickLink-Nummern gehen über die Dienste des Katalogs |
-| `src/instructions` | `shared_instructions` |
-| `src/finances` | `minifig_price_cache`, `minifig_price_history`, `part_price_cache`, `part_price_history`, `price_alerts`, `price_cache`, `price_history`, `exchange_rates` |
-| `src/inventory` | `minifig_acquisitions`, `minifigs`, `trash`, `part_acquisitions`, `parts`, `set_acquisitions`, `sets`, `storage_locations` |
-| `src/sets` | `instructions`, `set_aliases` |
-| `src/parts` | `parts_catalog_pending`, `parts_summary`, `parts_summary_state`, `parts_version_user` |
-| `src/wanted` | `wanted` |
-| `src/vouchers` | `voucher_balance_throttle`, `vouchers`, `pdf_tickets` |
-| `src/shares` | `shares`, `share_codes`, `share_sessions`, `share_access_log` |
+**Warum `src/inventory` die Bestandstabellen besitzt.** Wer die Tabelle `sets` sucht, sucht sie in
+`src/sets`; sie gehört aber wie `parts`, `minifigs`, die Käufe (`*_acquisitions`), die Lagerorte und der
+Papierkorb `src/inventory`. Diese Tabellen sind ein Modell: Die Menge leitet sich aus den Käufen ab, Teile
+und Figuren eines Sets hängen mit Fremdschlüssel und Kaskade an seiner Zeile, Lagerort, Papierkorb,
+Versionsprüfung und Haushaltsblick gelten für alle drei gleich. `inventory` steht deshalb unter `sets`,
+`parts` und `minifigs` (`LEVELS`), die alle drei darauf bauen, und über `finances`, das den Bestand über
+sein Lesemodell bekommt. `src/sets` besitzt nur, was allein das Set betrifft: eigene Anleitungen,
+Nummern-Aliase und gemerkte Barcodes.
+
+Die Besitzerkarte steht als Daten in `scripts/table-owners.js` (Bereich → Tabellen), nicht hier:
+`scripts/check-table-owners.js` in `npm run deps` liest daraus und aus dem SQL-Text unter `src/` und
+`db/`, was dependency-cruiser nicht sieht. Es meldet
+
+- jede Tabelle aus `db/schema-snapshot.sql` ohne Besitzer (eine neue Tabelle bekommt mit ihrer
+  Migration einen Eintrag),
+- jedes `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE` … auf eine fremde Tabelle; einzige Ausnahme ist
+  die Zeitzone des Erfassungstags, die `db/schemaStart.ts` vor dem Aufbau der Bereiche schreibt
+  (`WRITE_EXCEPTIONS`),
+- jedes `FROM`/`JOIN` auf eine fremde Tabelle ausserhalb eines `readPort.ts`, ausser es steht mit
+  Grund in `READ_EXCEPTIONS`. Diese Liste schrumpft nur: ein Eintrag, der nichts mehr trifft, ist ein
+  Fehler, und `READ_EXCEPTIONS_MAX` sinkt mit jedem entfernten Eintrag,
+- Schreibzugriffe, deren Tabellenname aus einer Variablen kommt, wenn sie nicht in `DYNAMIC_WRITES`
+  mit den möglichen (eigenen) Tabellen stehen.
+
+`src/catalogSync` hat keine eigene Tabelle: Sie füllt die Tabellen von `src/catalog` über dessen Dienste;
+den CSV-Abgleich der `rb_*`-Tabellen fährt der Importprozess mit den Anweisungen aus
+`src/catalog/csvSwap.ts` in seiner eigenen Transaktion. `src/management` hat ebenfalls keine: Sie zählt
+über die Lese-Ports der Besitzer. Beim Umnummerieren eines Sets (`src/sets/renumber.ts`) verschiebt
+jeder Besitzer seine Zeilen selbst; die Wunschliste über `sets` meldet sich dafür mit
+`atAccountRenumbered` an (`startup/wiring.ts`).
 
 ## API-Vertrag
 
@@ -231,7 +237,10 @@ Transaktionen, Zeilentypen, SQL-Helfer ohne Tabelle). dependency-cruiser hält d
 `docs/openapi-v2.json`, die Typen der Oberfläche (`frontend-types/contract.d.ts`),
 die Kotlin-Typen der App, mit der Routenliste `Android-App/tools/contract/app-api.json`
 auch ihre Retrofit-Schnittstellen und `shared/app-interface.json`; die CI ist rot, wenn
-danach etwas abweicht. Der Vertrag ist die einzige Eingabeprüfung. Eine Route registriert
+danach etwas abweicht. Der Vertrag prüft die Eingabe, die Dienste nehmen das geprüfte, typisierte
+Ergebnis (`NewManualPart` in `src/contract/manualInput.ts`). Was nicht über HTTP kommt, etwa die Posten des
+Wunschlisten-Imports, parst `parsedInput()` mit demselben Schema; der CSV-Import liest seine Spalten mit den
+Regeln aus `src/contract/input.ts`, auf denen die Schemas aufbauen. Eine Route registriert
 sich über ihren Schlüssel (`router.endpoint('GET /api/v2/sets/:setNumber', …)`),
 der Router setzt `{ success: true, … }` davor. Unter `/api/v2` ist alles englisch;
 Server und App werden zusammen aktualisiert. Neue Pfade englisch im Plural mit
@@ -321,7 +330,7 @@ je Datei, im Ordner der Ansicht, die ihn zeigt (`views/gallery/set-detail.html`)
 
 Die Schicht eines Moduls ist sein Verzeichnis unter `public/js/` (`TIERS` in
 `scripts/build-frontend.js`); direkt in `public/js/` stehen nur die Einstiege (`main.js`,
-`admin-entry.js`, `setup-entry.js`, `share-main.js`) und die klassischen Skripte.
+`admin-entry.js`, `setup-entry.js`, `vouchers-entry.js`, `share-main.js`) und die klassischen Skripte.
 
 | Schicht | Verzeichnis | Regel |
 |---|---|---|

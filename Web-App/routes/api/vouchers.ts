@@ -39,7 +39,7 @@ function locked(reason: string, waitSeconds: number): never {
   throw new DomainError('too_many', code, vars, { reason, waitSeconds });
 }
 
-type Deps = Pick<Services, 'account' | 'vouchers' | 'config'>;
+type Deps = Pick<Services, 'account' | 'vouchers' | 'config' | 'clock'>;
 
 export function buildVouchersRouter(d: Deps) {
   const { requireToken } = guardFor(d.account);
@@ -125,7 +125,7 @@ async function getVouchersExportPdf(
   if (!(await d.vouchers.redeemTicket(req.queryArgs.ticket, uid, 'export')))
     failDomain('forbidden', 'pdf_grant_required');
   const { pdf, results } = await d.vouchers.exportVouchers(uid);
-  const tag = new Date().toISOString().slice(0, 10);
+  const tag = d.clock.date().toISOString().slice(0, 10);
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', `attachment; filename="brickinventory-gutscheine-${tag}.pdf"`);
   // base64: an umlaut in the reason would otherwise break the header line.

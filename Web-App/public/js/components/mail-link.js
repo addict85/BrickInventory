@@ -42,6 +42,7 @@ const TEXTS = {
 };
 /** @type {Record<string, 'cancel' | 'release' | 'notMe' | 'lock'>} */
 const KIND_OF_PATH = {
+  // biome-ignore lint/plugin/german-names: address in mails already sent
   '/uebernahme-abbrechen': 'cancel',
   // biome-ignore lint/plugin/german-names: address in mails already sent
   '/anmeldung-freigeben': 'release',

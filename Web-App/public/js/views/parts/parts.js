@@ -23,8 +23,14 @@ import { addScopeParam, addLocationParam, scopeQuery } from '../../components/ac
 import { accountCurrency } from '../../core/state.js';
 import { manualParts, manualQuery, manualTable, setManualParts, tablesView } from '../../components/manual-items.js';
 import { registerView } from '../../core/view-hooks.js';
-import { loadPartsFilters } from '../../components/parts-filter.js';
-import { drawPartsFilter, partFitsToFilter, partsFilter } from '../../components/parts-filter.js';
+import {
+  loadPartsFilters,
+  drawPartsFilter,
+  partFitsToFilter,
+  partsFilter,
+  partsEmpty,
+  reconcilePartsEmpty,
+} from '../../components/parts-filter.js';
 import {
   bumpGroupCount,
   colorGroups,
@@ -33,7 +39,6 @@ import {
   partsCard,
   partsTableRow,
 } from '../../components/parts-cards.js';
-import { partsEmpty, reconcilePartsEmpty } from '../../components/parts-filter.js';
 import { viewState } from '../../core/view-state.js';
 /** @typedef {import('../../../../frontend-types/contract').GET_api_v2_parts['parts'][number]} PartRow */
 export async function loadParts() {

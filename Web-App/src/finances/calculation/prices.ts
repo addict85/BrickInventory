@@ -24,7 +24,7 @@ export type Hours = string | number;
 
 /** THE condition resolution for a set — one, because several versions of their own
  * had drifted apart. */
-export async function conditionOfSet(
+export async function conditionForSet(
   k: FinancesContext,
   uid: number | number[],
   setNumber: string,

@@ -30,7 +30,7 @@ export async function instructionCount(k: InstructionsContext, setNumber: string
 }
 
 export async function instructionsToSet(k: InstructionsContext, setNumber: string) {
-  return k.instructions.instructionsOfSets(withVersion(setNumber));
+  return k.instructions.instructionsForSet(withVersion(setNumber));
 }
 
 /** First the automatically imported ones, then the self-uploaded ones. */
@@ -45,7 +45,7 @@ export async function instructionNewLoadAllowed(k: InstructionsContext, setNumbe
 }
 
 export async function deleteInstructions(k: InstructionsContext, setNumber: string) {
-  return k.instructions.deleteInstructionsOfSets(withVersion(setNumber));
+  return k.instructions.deleteInstructionsForSet(withVersion(setNumber));
 }
 
 // One find for creating and searching.

@@ -328,6 +328,11 @@ eine Plausibilisierung; ein Unterschied zwischen den Hauptversionen zeigt sich
 erst in der CI. `.github/scripts/release-guard.js` hält Dockerfile, CI, `.nvmrc` und
 `@types/node` auf derselben Node-Hauptversion.
 
+**Versionsnummer.** `package.json` trägt `0.0.0` und `"private": true`: Das Paket wird nirgends
+veröffentlicht, und die Fassung eines Baus kommt nicht von dort. `scripts/version.js` nimmt beim Bau
+`APP_VERSION` (CI, Build-Argument im `Dockerfile`), sonst `git describe`, und schreibt sie nach
+`dist/version.json`; der Server meldet diese.
+
 Nach Änderungen an `public/js/*` oder `public/i18n.js` muss
 `npm run build:frontend` laufen — der Server liefert das gebündelte
 `app.bundle.js` aus, nicht die Einzeldateien. Das Bündel liegt nicht in git:

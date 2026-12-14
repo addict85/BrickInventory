@@ -38,7 +38,7 @@ export async function partsOfMinifig(kx: MinifigsContext, figNumber: string) {
   });
   setImmediate(() => {
     kx.jobQueue
-      .placeJobOne(
+      .enqueue(
         'images',
         { set_number: figNumber, only_images: true },
         { key: `images:${withVersion(figNumber)}:nur`, maxAttempts: 3 },

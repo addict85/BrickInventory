@@ -703,7 +703,7 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
           await {
             ..._req('src/jobQueue/service.js'),
             ...require('../helpers/sources').testArea('jobQueue').jobs,
-          }.placeJobOne('instructions', { set_number: SET }, { key: `vertrag:${process.pid}:${Date.now()}` }),
+          }.enqueue('instructions', { set_number: SET }, { key: `vertrag:${process.pid}:${Date.now()}` }),
         );
       },
     },

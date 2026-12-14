@@ -217,7 +217,7 @@ export const Minifig = z.looseObject({
   set_added_at: time.nullable(),
 });
 
-/** A figure from a set's contents (minifigsListOfSets): the same shape without inventory. */
+/** A figure from a set's contents (minifigListForSet): the same shape without inventory. */
 const SetMinifig = z.looseObject({
   fig_number: z.string(),
   fig_name: z.string(),

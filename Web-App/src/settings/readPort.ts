@@ -13,3 +13,10 @@ export function accountCurrencyJoin(table: string, alias = 'kw'): string {
   return `LEFT JOIN user_settings ${alias}
             ON ${alias}.user_id = ${table}.user_id AND ${alias}.key = 'currency'`;
 }
+
+// Tables that statements of higher areas join, as the name only: a subquery with a column list would
+// collide with column grants (users; parts, minifigs and sets for the system web role). Renaming or
+// splitting such a table happens here, and the importers show who reads it; columns: db/rows.ts.
+
+/** user_settings (src/settings). */
+export const userSettingsTable = () => 'user_settings';

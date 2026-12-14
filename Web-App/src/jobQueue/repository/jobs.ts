@@ -12,12 +12,7 @@ export * from './jobMonitor';
 type State = { s: string } | undefined;
 
 /** @returns the identifier, or null if the same job is already open */
-export async function addJobOne(
-  db: DbInterface,
-  kind: JobKind,
-  payload: object,
-  o: Enqueue = {},
-): Promise<string | null> {
+export async function addJob(db: DbInterface, kind: JobKind, payload: object, o: Enqueue = {}): Promise<string | null> {
   const z = await db.get<{ id: string }>(
     `INSERT INTO jobs (type, payload, user_id, dedupe_key, max_attempts, due_at, progress)
      VALUES ($1, $2, $3, $4, $5, COALESCE($7::timestamptz, NOW() + make_interval(secs => $6)), $8)
@@ -38,7 +33,7 @@ export async function addJobOne(
 }
 
 /** The same write path bound without a system frame (src/jobQueue/context.ts). */
-export const addOwnJobOne = addJobOne;
+export const addOwnJob = addJob;
 
 /** Per key one open job that adds the list's new entries to its own:
  * a new list is not a new job. If one is running, at most one open job arises

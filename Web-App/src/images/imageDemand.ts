@@ -31,7 +31,7 @@ export function reportSetImageLoaded(k: ImagesContext, setNumber: string, source
 
 /** If one is already open, it stays at one. */
 export async function imageDemandKick(k: ImagesContext): Promise<void> {
-  await k.jobQueue.placeJobOne('image_demand', {}, { key: IMAGE_DEMAND_KEY, maxAttempts: 3 });
+  await k.jobQueue.enqueue('image_demand', {}, { key: IMAGE_DEMAND_KEY, maxAttempts: 3 });
 }
 
 /** One INSERT per image request drained the pool with a tile wall. Whatever is in the buffer

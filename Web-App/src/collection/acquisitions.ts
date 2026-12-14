@@ -4,7 +4,7 @@ import type { Viewer } from '../household';
 import { Degradations } from '../infra/result';
 import { inventoryKey } from '../../db/txLock';
 import { failDomain, type ErrorCode } from '../infra/errorTexts';
-import { quantityOfSets, positionQuantity, priceColumn, type AcquisitionKind } from '../inventory/readPort';
+import { quantityForSet, positionQuantity, priceColumn, type AcquisitionKind } from '../inventory/readPort';
 import { inventoryQuantity, conditionOf } from '../contract/input';
 import type { CollectionContext } from './context';
 
@@ -69,7 +69,7 @@ function holdingQuantity(
   ownerId: number,
   keys: Keys,
 ): Promise<number | null> {
-  return kind === 'set' ? quantityOfSets(ownerId, String(keys[0]), t.db) : positionQuantity(kind, ownerId, keys, t.db);
+  return kind === 'set' ? quantityForSet(ownerId, String(keys[0]), t.db) : positionQuantity(kind, ownerId, keys, t.db);
 }
 const isEmpty = (q: number | null) => q === null || q <= 0;
 

@@ -1,4 +1,12 @@
-import { blJoin, blNumberSql } from '../../catalog/readPort';
+import {
+  blJoin,
+  blNumberSql,
+  setMinifigsTable,
+  rbInventoryPartsTable,
+  rbPartsTable,
+  rbColorsTable,
+  blMappingTable,
+} from '../../catalog/readPort';
 import type { MinifigPart, CatalogRow } from '../rows';
 import type { DbInterface } from '../../../db/database';
 
@@ -16,15 +24,18 @@ export function inventoryPartsOfMinifig(db: DbInterface, invId: number) {
     `SELECT ip.part_num AS part_number, COALESCE(m.bl_id, ip.part_num) AS bl_part_number,
             p.name AS part_name, ip.color_id, c.name AS color_name, c.rgb AS color_hex,
             ip.is_spare, ip.quantity
-       FROM rb_inventory_parts ip
-       LEFT JOIN rb_parts  p ON p.part_num = ip.part_num
-       LEFT JOIN rb_colors c ON c.id       = ip.color_id
-       LEFT JOIN bl_mapping m ON m.type = 'part' AND m.rb_id = ip.part_num
+       FROM ${rbInventoryPartsTable()} ip
+       LEFT JOIN ${rbPartsTable()}  p ON p.part_num = ip.part_num
+       LEFT JOIN ${rbColorsTable()} c ON c.id       = ip.color_id
+       LEFT JOIN ${blMappingTable()} m ON m.type = 'part' AND m.rb_id = ip.part_num
       WHERE ip.inventory_id = $1`,
     [invId],
   );
 }
 
 export function setWithMinifig(db: DbInterface, figNumber: string) {
-  return db.get<{ set_number: string }>('SELECT set_number FROM set_minifigs WHERE fig_number=$1 LIMIT 1', [figNumber]);
+  return db.get<{ set_number: string }>(
+    `SELECT set_number FROM ${setMinifigsTable()} set_minifigs WHERE fig_number=$1 LIMIT 1`,
+    [figNumber],
+  );
 }

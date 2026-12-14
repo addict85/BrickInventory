@@ -81,7 +81,7 @@ export async function legacyStockUpgrade(d: Services): Promise<{ rekeyed: number
   if (n) log.info(`[secret] ${n} secrets re-encrypted to v2 (with context)`);
   const previous = await d.idempotency.deleteOldFingerprints();
   if (previous) log.info(`[idempotency] ${previous} entries with the old fingerprint (SHA-256 of the body) deleted`);
-  await d.jobQueue.setState(LEGACY_STOCK_BRAND, new Date().toISOString());
+  await d.jobQueue.setState(LEGACY_STOCK_BRAND, d.clock.date().toISOString());
   return { rekeyed: n, prints: previous };
 }
 
@@ -135,6 +135,6 @@ export async function prepareDatabase(db: Db, d: Services, o: { jobs?: boolean }
     await legacyStockUpgrade(d);
     await keySwitch(d);
   }
-  await d.images.startNone();
+  await d.images.startImageGapScan();
   await d.images.startImageDemand();
 }

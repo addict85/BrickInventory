@@ -1,6 +1,6 @@
 /** A job whose result the request waits for (e.g. an import): if the web process
  * aborts, it keeps running, and third-party fetches do not burden the process that serves the pages. */
-import { placeJobOne } from './service';
+import { enqueue } from './service';
 import type { JobKind, Progress, PayloadInput } from './jobs';
 import { DomainError, failDomain, type ErrorKind, type ErrorCode } from '../infra/errorTexts';
 import type { JobsContext } from './context';
@@ -59,7 +59,7 @@ export async function waitOnJob<T, A extends JobKind>(
 ): Promise<T> {
   const uid = o.userId;
   // One attempt: a second run would create already created items once more.
-  const id = await placeJobOne(k, kind, payload, { userId: uid, maxAttempts: 1 });
+  const id = await enqueue(k, kind, payload, { userId: uid, maxAttempts: 1 });
   if (!id) failDomain('internal', 'internal_error');
   const deadline = k.clock.now() + (o.waitMs ?? IMPORT_WAIT_MS);
   const report = onChange(o.progress);

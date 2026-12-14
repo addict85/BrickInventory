@@ -30,7 +30,7 @@ export function buildPasskeyRouter(d: Pick<Services, 'account' | 'factors' | 'co
     const uid = signedInUserId(req);
     // A passkey is a login of its own that survives "end other sessions": always a fresh proof.
     await requireStepUp(d.account, req, res);
-    const account = await d.account.accountShortOf(uid);
+    const account = await d.account.accountSummary(uid);
     const options = await d.factors.registrationOptions(uid, account?.username ?? String(uid));
     if (!options) failDomain('unavailable', 'passkey_without_domain');
     return { options };

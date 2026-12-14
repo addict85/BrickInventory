@@ -1,6 +1,7 @@
 /** Moving holdings from a Brickset number to Rebrickable's (src/sets/setNumbers.ts): per set
  * one transaction, quantities merge, the old number stays as alias. Used by the follow-up of a
  * capture and by the one-time repair of existing data. */
+import type { Db } from '../../db/database';
 import { inSystemContext } from '../infra/accountContext';
 import { rebrickableSetImage } from '../images';
 import { log } from '../infra/log';
@@ -17,13 +18,32 @@ interface RenumberOptions {
   rework: boolean;
 }
 
-/** In one transaction; nothing is deleted that is not merged into the target first. */
+/** The wanted list sits above the sets: it registers its part of a renumbering (startup/wiring.ts),
+ * which then runs over the renumbering's own connection, as the catalog sync listens to the images. */
+export type AccountRenumberer = (
+  db: Db,
+  uid: number,
+  from: string,
+  to: string,
+) => Promise<{ moved: number; kept: number }>;
+
+const above = (sk: SetsContext) =>
+  sk.compartments.slot('renumberAbove', () => ({ wanted: null as AccountRenumberer | null }));
+
+export function atAccountRenumbered(sk: SetsContext, fn: AccountRenumberer): void {
+  above(sk).wanted = fn;
+}
+
+/** In one transaction; nothing is deleted that is not merged into the target first. Every owner moves
+ * its own rows; the merged set row goes last, once nothing points at it. */
 async function renumberSet(sk: SetsContext, r: Resolution, o: RenumberOptions): Promise<number[]> {
   const from = r.alias;
   const to = r.set_number;
   if (!from || from === to) return [];
+  const wanted = above(sk).wanted;
+  if (!wanted) throw new Error('renumbering without the wanted list: startup/wiring.ts registers it');
   const moved = await sk.transact(async t => {
-    const accounts = o.accounts ?? (await repo.accountsWithNumber(t.db, from));
+    const accounts = o.accounts ?? (await repo.accountsWithNumber(t.db, t.readContract, from));
     for (const uid of [...accounts].sort((a, b) => a - b)) {
       for (const sn of [from, to].sort()) await addLockSet(t.db, sn, uid);
     }
@@ -31,21 +51,30 @@ async function renumberSet(sk: SetsContext, r: Resolution, o: RenumberOptions): 
     await t.catalog.rememberCatalogPlaceholder(to, rebrickableSetImage(to));
     const done: number[] = [];
     for (const uid of accounts) {
-      const n = await repo.renumberAccount(t.db, uid, from, to);
+      const n = await t.inventory.renumberHoldings(uid, from, to);
+      await repo.renumberInstructions(t.db, uid, from, to);
+      const w = await wanted(t.db, uid, from, to);
+      const a = await t.finances.renumberAlerts(uid, from, to);
+      await t.inventory.dropRenumberedSet(uid, from);
       log.info(
         `[set-number] account ${uid}: ${from} renumbered to ${to} (${r.via}; sets ${n.sets}, merged ${n.merged_sets}, ` +
-          `acquisitions ${n.acquisitions}, merged ${n.merged_acquisitions}, wanted ${n.wanted}, alerts ${n.alerts}` +
-          `${n.kept_wanted || n.kept_alerts ? `; kept under ${from}: wanted ${n.kept_wanted}, alerts ${n.kept_alerts}` : ''})`,
+          `acquisitions ${n.acquisitions}, merged ${n.merged_acquisitions}, wanted ${w.moved}, alerts ${a.moved}` +
+          `${w.kept || a.kept ? `; kept under ${from}: wanted ${w.kept}, alerts ${a.kept}` : ''})`,
       );
       if (o.rework && (n.sets || n.merged_sets))
-        await t.jobQueue.placeOwnJobOne(
+        await t.jobQueue.enqueueOwn(
           'rework',
           { set_number: to, user_id: uid, kind: 'ergaenzen' },
           { userId: uid, key: `rework:${uid}:${to}`, maxAttempts: 5 },
         );
       done.push(uid);
     }
-    await repo.renumberShared(t.db, from, to, !o.accounts);
+    await t.finances.renumberPriceCaches(from, to);
+    await t.instructions.renumberSharedInstructions(from, to);
+    await t.images.renumberImageDemand(from, to);
+    // Only in the system frame: under row security other accounts' holdings are invisible.
+    if (!o.accounts && !(await repo.accountsWithNumber(t.db, t.readContract, from)).length)
+      await t.catalog.dropCaptureRow(from);
     return done;
   });
   return moved;
@@ -55,7 +84,7 @@ async function renumberSet(sk: SetsContext, r: Resolution, o: RenumberOptions): 
  * lists. Only the capturing account moves; other accounts follow with their own capture or the repair. */
 export async function settleCapturedNumber(sk: SetsContext, raw: string, account: number): Promise<string> {
   const sn = withVersion(raw);
-  if (await repo.rebrickableListed(sk.db, sn)) return sn;
+  if (await sk.catalog.rebrickableListed(sn)) return sn;
   const r = await rebrickableNumber(sk, sn, () => sk.externalSources.sources.brickset.setDetails(sn));
   if (r.set_number === sn) return sn;
   await renumberSet(sk, r, { accounts: [account], rework: false });
@@ -69,13 +98,13 @@ const REPAIR_STATE = 'set_number_repair';
 export async function repairSetNumbers(sk: SetsContext): Promise<{ renumbered: number; complete: boolean }> {
   if ((await sk.jobQueue.readState(REPAIR_STATE)) === 'done') return { renumbered: 0, complete: true };
   // Without Rebrickable's CSV every number would look unlisted and cost an API call; the next start tries again.
-  if (!(await repo.csvLoaded(sk.db))) return { renumbered: 0, complete: false };
+  if (!(await sk.catalog.csvLoaded())) return { renumbered: 0, complete: false };
   // Without a Brickset key every number would count as checked; a key added later must still repair.
   if (!(await sk.settings.globalValue('brickset_api_key'))) return { renumbered: 0, complete: false };
   return inSystemContext('set-number repair', async () => {
     let renumbered = 0;
     let complete = true;
-    for (const sn of await repo.unlistedNumbers(sk.db)) {
+    for (const sn of await repo.unlistedNumbers(sk.db, sk.readContract)) {
       let quotaUsedUp = false;
       const brickset = async () => {
         quotaUsedUp = !(await sk.externalSources.quotaFree('brickset')).allowed;

@@ -1,6 +1,8 @@
 import type { DbInterface } from '../../../db/database';
 import type { Columns } from '../../../db/rows';
 import type { CatalogSyncReadContract } from '../readContract';
+import { rbSetsTable, minifigsCatalogTable, partColorCatalogTable, setCatalogTable } from '../../catalog/readPort';
+import { imageMissesTable } from '../../images/readPort';
 
 export async function setsWithMissingCatalogImages(db: DbInterface): Promise<string[]> {
   const rows = await db.all<{ set_number: string }>(
@@ -20,7 +22,7 @@ export async function manualPartsWithoutImage(
 ): Promise<{ part_number: string; color_id: number; image_url: string }[]> {
   return db.all<{ part_number: string; color_id: number; image_url: string }>(
     `SELECT DISTINCT pcc.part_number, pcc.color_id, pcc.image_url
-       FROM part_color_catalog pcc
+       FROM ${partColorCatalogTable()} pcc
        JOIN ${l.partHoldings()} p ON p.part_number = pcc.part_number
                    AND p.color_id    = pcc.color_id
                    AND p.source      = 'manual'
@@ -33,7 +35,7 @@ export async function minifigsWithoutImage(
   l: CatalogSyncReadContract,
 ): Promise<{ fig_number: string; image_url: string }[]> {
   return db.all<{ fig_number: string; image_url: string }>(
-    `SELECT mc.fig_number, mc.image_url FROM minifigs_catalog mc
+    `SELECT mc.fig_number, mc.image_url FROM ${minifigsCatalogTable()} mc
       WHERE mc.image_url IS NOT NULL AND mc.image_local IS NULL
         AND EXISTS (SELECT 1 FROM ${l.figHoldings()} m WHERE m.fig_number = mc.fig_number)
       ORDER BY mc.fig_number`,
@@ -49,41 +51,21 @@ export async function setImagesWithoutFile(
   limit = 500,
 ): Promise<{ set_number: string; image_url: string }[]> {
   return db.all<{ set_number: string; image_url: string }>(
-    `SELECT c.set_number, c.image_url FROM set_catalog c
+    `SELECT c.set_number, c.image_url FROM ${setCatalogTable()} c
       WHERE c.image_local IS NULL AND c.image_url IS NOT NULL
         AND ${l.setCounts('c.set_number')}
-        AND NOT EXISTS (SELECT 1 FROM image_misses m WHERE m.cache_key = 'set:' || c.set_number
+        AND NOT EXISTS (SELECT 1 FROM ${imageMissesTable()} m WHERE m.cache_key = 'set:' || c.set_number
                           AND m.checked_at > NOW() - INTERVAL '7 days')
       ORDER BY c.set_number LIMIT $1`,
     [limit],
   );
 }
 
-/** Writes only what is missing. Via rb_sets so that a missing set_catalog row
- * arises without violating the foreign key; an unknown set stays out. */
-export async function rememberSetImageLocal(
-  db: DbInterface,
-  setNumber: string,
-  local: string,
-  source: string | null = null,
-): Promise<void> {
-  await db.run(
-    `INSERT INTO set_catalog (set_number, image_local, image_url)
-     SELECT rs.set_num, $1, $3 FROM rb_sets rs WHERE rs.set_num = $2
-     ON CONFLICT (set_number) DO UPDATE SET
-       image_local = COALESCE(set_catalog.image_local, EXCLUDED.image_local),
-       image_url = COALESCE(set_catalog.image_url, EXCLUDED.image_url), updated_at = NOW()
-     WHERE set_catalog.image_local IS NULL
-        OR (set_catalog.image_url IS NULL AND EXCLUDED.image_url IS NOT NULL)`,
-    [local, setNumber, source],
-  );
-}
-
 export async function localCatalogImages(db: DbInterface): Promise<string[]> {
   const rows = await db.all<{ image_local: string }>(
-    `SELECT image_local FROM set_catalog WHERE image_local IS NOT NULL
-     UNION ALL SELECT image_local FROM part_color_catalog WHERE image_local IS NOT NULL
-     UNION ALL SELECT image_local FROM minifigs_catalog WHERE image_local IS NOT NULL`,
+    `SELECT image_local FROM ${setCatalogTable()} set_catalog WHERE image_local IS NOT NULL
+     UNION ALL SELECT image_local FROM ${partColorCatalogTable()} part_color_catalog WHERE image_local IS NOT NULL
+     UNION ALL SELECT image_local FROM ${minifigsCatalogTable()} minifigs_catalog WHERE image_local IS NOT NULL`,
   );
   return rows.map(r => r.image_local).filter(Boolean);
 }
@@ -99,7 +81,7 @@ export async function partImages(
 ): Promise<(ImageStatus & { part_number: string; color_id: number })[]> {
   return db.all<Columns<'part_color_catalog', 'part_number' | 'color_id' | 'image_local' | 'image_url'>>(
     `SELECT part_number, color_id, image_local, image_url
-       FROM part_color_catalog WHERE part_number = ANY($1)`,
+       FROM ${partColorCatalogTable()} part_color_catalog WHERE part_number = ANY($1)`,
     [parts],
   );
 }
@@ -110,35 +92,9 @@ export async function minifigImages(
 ): Promise<(ImageStatus & { fig_number: string })[]> {
   return db.all<Columns<'minifigs_catalog', 'fig_number' | 'image_local' | 'image_url'>>(
     `SELECT fig_number, image_local, image_url
-       FROM minifigs_catalog WHERE fig_number = ANY($1)`,
+       FROM ${minifigsCatalogTable()} minifigs_catalog WHERE fig_number = ANY($1)`,
     [minifigs],
   );
-}
-
-/** Only gaps in a capture row ('api'): what the Rebrickable CSV lists stays. */
-export async function fillSetGaps(
-  db: DbInterface,
-  setNumber: string,
-  i: {
-    name?: string | null;
-    year?: number | null;
-    theme?: string | null;
-    pieces?: number | null;
-    minifigs?: number | null;
-  },
-): Promise<void> {
-  await db.run(
-    `UPDATE rb_sets SET name = CASE WHEN name IS NULL OR name = 'Set ' || set_num THEN COALESCE($1, name) ELSE name END,
-            year = COALESCE(year, $2), num_parts = COALESCE(num_parts, $4),
-            theme_id = COALESCE(theme_id, (SELECT t.id FROM rb_themes t WHERE t.name = $3
-                                            ORDER BY t.parent_id NULLS FIRST, t.id LIMIT 1))
-      WHERE set_num = $5 AND source = 'api'`,
-    [i.name ?? null, i.year ?? null, i.theme ?? null, i.pieces ?? null, setNumber],
-  );
-  await db.run('UPDATE set_catalog SET minifigs = COALESCE(minifigs, $1) WHERE set_number = $2', [
-    i.minifigs ?? null,
-    setNumber,
-  ]);
 }
 
 /** Part and figure images of the sets that are not yet stored locally. */
@@ -154,7 +110,8 @@ export function missingCatalogImages(db: DbInterface, setNumbers: string[]) {
 
 /** The names of the sets from the Rebrickable catalog. */
 export function setNames(db: DbInterface, numbers: string[]) {
-  return db.all<{ set_num: string; name: string | null }>('SELECT set_num, name FROM rb_sets WHERE set_num = ANY($1)', [
-    numbers,
-  ]);
+  return db.all<{ set_num: string; name: string | null }>(
+    `SELECT set_num, name FROM ${rbSetsTable()} rb_sets WHERE set_num = ANY($1)`,
+    [numbers],
+  );
 }

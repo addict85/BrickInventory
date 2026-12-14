@@ -155,8 +155,8 @@ async function changeSetQuantity(
   const readField = await sk.household.scopeIds(uid);
   // The household is displayed, only the target account is changed.
   const ownTargetOf = async (s: SetsContext) => {
-    const totalBefore = await repo.setQuantity(s.db, 'blickfeld', readField, sn);
-    const ownBefore = await repo.setQuantity(s.db, 'eines', target, sn);
+    const totalBefore = await repo.setQuantity(s.db, 'scope', readField, sn);
+    const ownBefore = await repo.setQuantity(s.db, 'one', target, sn);
     // Capped at 0: I cannot take away copies of another account.
     const change = delta ?? Number(desiredTotal) - totalBefore;
     return { ownBefore, ownTarget: Math.max(0, ownBefore + change) };
@@ -230,7 +230,7 @@ export async function changeSet(sk: SetsContext, uid: number, sn: string, body: 
   // Writing is already done; if only reading back fails, the response says "unknown" instead of 0.
   const after = await ab.orElse(
     'quantity',
-    async () => (await repo.setQuantity(sk.db, 'blickfeld', await sk.household.scopeIds(uid), sn)) ?? 0,
+    async () => (await repo.setQuantity(sk.db, 'scope', await sk.household.scopeIds(uid), sn)) ?? 0,
     null,
   );
   return {
@@ -262,7 +262,7 @@ export async function setBelongsAccount(sk: SetsContext, uid: number, sn: string
 
 /** Hits all rows of the set in the write scope: whoever packs the box packs
  * it for everyone who looks into it. */
-export async function setLocationOfSets(sk: SetsContext, uid: number, sn: string, storage: string | null | undefined) {
+export async function setLocationForSet(sk: SetsContext, uid: number, sn: string, storage: string | null | undefined) {
   const location = normalizeLocation(storage);
   const n = await sk.inventory.locationService.setLocation('set', { writer: uid }, [normalizeSetNumber(sn)], location);
   return { location, n };

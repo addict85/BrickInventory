@@ -195,27 +195,27 @@ export async function cancelTakeovers(
   return kinds;
 }
 
-/** The links from mails to the owner, without login; a cancellation applies once, because it deletes the rows. */
-export async function redeemMailLink(
-  k: AccountContext,
-  type: 'abbrechen' | 'freigeben' | 'not_me' | 'lock',
-  token: string,
-): Promise<void> {
-  if (type === 'freigeben') return approveLogin(k, token);
-  if (type === 'lock') return lockByLink(k, token);
-  if (type === 'not_me') {
-    if (!(await revertEmailChange(k, token))) failDomain('conflict', 'cancel_link_invalid');
-    return;
-  }
+// The links from mails to the owner, without login: the token is the right.
+
+/** A cancellation applies once, because it deletes the rows. */
+export async function cancelTakeoverByLink(k: AccountContext, token: string): Promise<void> {
   const target = token ? await k.takeovers.targetToAbort(tokenDigest(token)) : null;
   if (target === null) failDomain('conflict', 'cancel_link_invalid');
   await cancelTakeovers(k, target, 'link');
 }
 
+export async function revertEmailByLink(k: AccountContext, token: string): Promise<void> {
+  if (!(await revertEmailChange(k, token))) failDomain('conflict', 'cancel_link_invalid');
+}
+
+export function approveLoginByLink(k: AccountContext, token: string): Promise<void> {
+  return approveLogin(k, token);
+}
+
 /** Whoever changed the password knows it: it becomes unknown to everyone, so only "forgot
  * password" (the owner's mailbox) opens the account again. Main accounts above it and open
  * invitations fall as on a reset: an intruder could have linked themselves to keep reading. */
-async function lockByLink(k: AccountContext, token: string): Promise<void> {
+export async function lockByLink(k: AccountContext, token: string): Promise<void> {
   const uid = await lockTokenAccount(k, token);
   const unknown = await hashPassword(crypto.randomBytes(32).toString('base64url'));
   const resolved = await withAccessEnd(k, uid, async (t): Promise<ResetSideEffects | null> => {

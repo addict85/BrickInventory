@@ -1,4 +1,15 @@
 import type { DbInterface } from '../../../db/database';
+import {
+  setCatalogTable,
+  rbSetsTable,
+  minifigsCatalogTable,
+  partColorCatalogTable,
+  partCatalogTable,
+  rbPartsTable,
+  rbColorsTable,
+  blMappingCustomTable,
+  blMappingTable,
+} from '../../catalog/readPort';
 
 export type Kind = 'part' | 'fig' | 'set';
 
@@ -6,10 +17,10 @@ export type Kind = 'part' | 'fig' | 'set';
  * The account's own ones come first (`own`), so that they take precedence. */
 export function mappings(db: DbInterface, blNumbers: string[], uid: number | null = null) {
   return db.all<{ type: Kind; rb_id: string; bl_id: string | null; own: boolean }>(
-    `SELECT type, rb_id, NULLIF(bl_id, rb_id) AS bl_id, true AS own FROM bl_mapping_custom
+    `SELECT type, rb_id, NULLIF(bl_id, rb_id) AS bl_id, true AS own FROM ${blMappingCustomTable()} bl_mapping_custom
       WHERE user_id = $2 AND bl_id = ANY($1)
      UNION ALL
-     SELECT type, rb_id, bl_id, false FROM bl_mapping
+     SELECT type, rb_id, bl_id, false FROM ${blMappingTable()} bl_mapping
       WHERE (bl_id = ANY($1) OR (bl_id IS NULL AND rb_id = ANY($1)))
      ORDER BY own DESC`,
     [blNumbers, uid],
@@ -17,9 +28,9 @@ export function mappings(db: DbInterface, blNumbers: string[], uid: number | nul
 }
 
 const CATALOG: Record<Kind, string> = {
-  part: 'SELECT part_number AS n FROM part_catalog WHERE part_number = ANY($1)',
-  fig: 'SELECT fig_number AS n FROM minifigs_catalog WHERE fig_number = ANY($1)',
-  set: 'SELECT set_number AS n FROM set_catalog WHERE set_number = ANY($1)',
+  part: `SELECT part_number AS n FROM ${partCatalogTable()} part_catalog WHERE part_number = ANY($1)`,
+  fig: `SELECT fig_number AS n FROM ${minifigsCatalogTable()} minifigs_catalog WHERE fig_number = ANY($1)`,
+  set: `SELECT set_number AS n FROM ${setCatalogTable()} set_catalog WHERE set_number = ANY($1)`,
 };
 
 /** Which of the numbers the own catalog of this kind lists. */
@@ -31,13 +42,13 @@ export type Color = { id: number; name: string | null; rgb: string | null };
 
 export function colorsToBlColors(db: DbInterface, blColors: number[]) {
   return db.all<Color & { bl_color_id: number }>(
-    'SELECT id, name, rgb, bl_color_id FROM rb_colors WHERE bl_color_id = ANY($1)',
+    `SELECT id, name, rgb, bl_color_id FROM ${rbColorsTable()} rb_colors WHERE bl_color_id = ANY($1)`,
     [blColors],
   );
 }
 
 export function colorsToIds(db: DbInterface, ids: number[]) {
-  return db.all<Color>('SELECT id, name, rgb FROM rb_colors WHERE id = ANY($1)', [ids]);
+  return db.all<Color>(`SELECT id, name, rgb FROM ${rbColorsTable()} rb_colors WHERE id = ANY($1)`, [ids]);
 }
 
 export function partsDescription(db: DbInterface, numbers: string[]) {
@@ -47,8 +58,8 @@ export function partsDescription(db: DbInterface, numbers: string[]) {
              COALESCE(pc.part_name, rp.name)        AS name,
              COALESCE(rp.part_img_url, '')          AS image_generic
         FROM (SELECT UNNEST($1::text[]) AS part_number) p
-        LEFT JOIN part_catalog pc ON pc.part_number = p.part_number
-        LEFT JOIN rb_parts     rp ON rp.part_num    = p.part_number`,
+        LEFT JOIN ${partCatalogTable()} pc ON pc.part_number = p.part_number
+        LEFT JOIN ${rbPartsTable()}     rp ON rp.part_num    = p.part_number`,
     [numbers],
   );
 }
@@ -57,7 +68,7 @@ export function partColorImages(db: DbInterface, numbers: string[], colorIds: nu
   return db.all<{ part_number: string; color_id: number; image: string | null }>(
     `
         SELECT part_number, color_id, COALESCE(image_local, image_url) AS image
-          FROM part_color_catalog
+          FROM ${partColorCatalogTable()} part_color_catalog
          WHERE (part_number, color_id) IN (
                  SELECT UNNEST($1::text[]), UNNEST($2::int[]))`,
     [numbers, colorIds],
@@ -67,7 +78,7 @@ export function partColorImages(db: DbInterface, numbers: string[], colorIds: nu
 export function minifigsDescription(db: DbInterface, numbers: string[]) {
   return db.all<{ fig_number: string; fig_name: string | null; image: string | null }>(
     `SELECT fig_number, fig_name, COALESCE(image_local, image_url) AS image
-         FROM minifigs_catalog WHERE fig_number = ANY($1)`,
+         FROM ${minifigsCatalogTable()} minifigs_catalog WHERE fig_number = ANY($1)`,
     [numbers],
   );
 }
@@ -79,8 +90,8 @@ export function setsDescription(db: DbInterface, numbers: string[]) {
              rs.name                                                   AS name,
              COALESCE(sc.image_local, sc.image_url)                     AS image
         FROM (SELECT UNNEST($1::text[]) AS set_number) s
-        LEFT JOIN set_catalog sc ON sc.set_number = s.set_number
-        LEFT JOIN rb_sets     rs ON rs.set_num    = s.set_number`,
+        LEFT JOIN ${setCatalogTable()} sc ON sc.set_number = s.set_number
+        LEFT JOIN ${rbSetsTable()}     rs ON rs.set_num    = s.set_number`,
     [numbers],
   );
 }

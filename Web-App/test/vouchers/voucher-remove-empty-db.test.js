@@ -17,7 +17,7 @@
  *   E  in oneCard() a throttle answer returns 'failed' instead of pausing → red: “nightly run …”
  *      (no pause, later cards unchecked)
  *   F  `schedule` removed from the job kind voucher_balances → red: “the scheduled job …”
- *   G  inNamesOfJob() in nightlyBalances() replaced by a plain call → red: “nightly run …”
+ *   G  runAsJobAccount() in nightlyBalances() replaced by a plain call → red: “nightly run …”
  *      (the lookups run without the account's row security)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -187,7 +187,7 @@ test('remove empty vouchers', { concurrency: 1 }, async t => {
     const run = { signal: new AbortController().signal, progress: async () => true };
     const { nightlyBalances } = _req('src/vouchers/nightlyBalances.js');
     // In the job's own frame, as the worker runs it (crossAccount).
-    const report = await testServices().jobQueue.inNamesOfJob({ type: 'voucher_balances', user_id: null }, () =>
+    const report = await testServices().jobQueue.runAsJobAccount({ type: 'voucher_balances', user_id: null }, () =>
       nightlyBalances(run, pause),
     );
     const ours = lookups.filter(l => l.number);
@@ -214,7 +214,7 @@ test('remove empty vouchers', { concurrency: 1 }, async t => {
     await throttleFree();
     const id = (await card(uidA, number(), () => balance(0))).id;
     const d = testServices();
-    await d.jobQueue.pullPlanBefore('voucher_balances', 0);
+    await d.jobQueue.advanceSchedule('voucher_balances', 0);
     const worker = _req('jobs/startJobs.js').startJobWorker(d, { kinds: ['voucher_balances'], tickMs: 50 });
     const plan = () =>
       db.get(

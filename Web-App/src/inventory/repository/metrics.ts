@@ -1,6 +1,7 @@
 import { quantityFrom, subsetFrom } from '../readPort';
 import type { InventoryReadContract } from '../readContract';
 import type { DbInterface } from '../../../db/database';
+import { sharedInstructionsTable } from '../../instructions/readPort';
 
 export function setNumbers(db: DbInterface, l: InventoryReadContract, uids: number[]) {
   return db.get<{ total_sets: string; total_quantity: string }>(
@@ -17,7 +18,7 @@ export function instructionNumbers(db: DbInterface, l: InventoryReadContract, ui
   return db.get<{ total_instructions: string }>(
     `
       SELECT
-        (SELECT COUNT(*) FROM shared_instructions si
+        (SELECT COUNT(*) FROM ${sharedInstructionsTable()} si
            JOIN ${l.setHoldings('= ANY($1)')} s ON s.set_number = si.set_number) +
         (SELECT COUNT(*) FROM ${l.instructions('= ANY($2)')} i) AS total_instructions`,
     [uids, own],

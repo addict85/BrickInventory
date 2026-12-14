@@ -51,7 +51,7 @@ test('the barcode search counts its Rebrickable calls', { concurrency: 1 }, asyn
 
   await t.test('every call lands in the daily quota', async () => {
     const before = await counted();
-    const hit = await testServices().sets.setToBarcode('5702017151502');
+    const hit = await testServices().sets.findSetByBarcode('5702017151502');
     assert.equal(hit?.set_number, SN, JSON.stringify({ hit, calls: stub.calls.map(c => c.host + c.path) }));
     const asked = stub.calls.filter(c => c.host === 'rebrickable.com').length;
     assert.ok(asked >= 2, `only ${asked} calls`);
@@ -60,7 +60,7 @@ test('the barcode search counts its Rebrickable calls', { concurrency: 1 }, asyn
   await t.test('an exhausted quota stops the search before the network', async () => {
     await setGlobal('api_limit_rebrickable', String(await counted()));
     const asked = stub.calls.length;
-    await testServices().sets.setToBarcode('5702017151519');
+    await testServices().sets.findSetByBarcode('5702017151519');
     assert.equal(stub.calls.length, asked, 'Rebrickable was asked past the quota');
   });
 });

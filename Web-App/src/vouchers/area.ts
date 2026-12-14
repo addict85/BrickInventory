@@ -26,7 +26,7 @@ export function createVouchers(a: Omit<VoucherDependencies, 'compartments'>, ins
       exportVouchers: bound(k)(service.exportVouchers),
       voucherPdf: bound(k)(service.voucherPdf),
       redeemTicket: bound(k)(pdfTicket.redeemTicket),
-      cleanup: bound(k)(cleanupVouchers),
+      cleanUp: bound(k)(cleanupVouchers),
       jobKinds: () => voucherJobKinds(k),
       // Re-encrypting rows and PDFs at startup (startup/database.ts): across all accounts, without a request.
       reencrypt: bound(k)(reencrypt),

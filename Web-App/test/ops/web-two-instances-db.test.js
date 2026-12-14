@@ -169,7 +169,7 @@ test('two web instances on one database', { concurrency: 1, timeout: 180_000 }, 
     await ticketOn(a);
     a.clock.ago(61_000);
     const { inSystemContext } = _req('src/infra/accountContext.js');
-    assert.equal(await inSystemContext('Test', () => a.services.vouchers.cleanup()), 1);
+    assert.equal(await inSystemContext('Test', () => a.services.vouchers.cleanUp()), 1);
   });
 
   await t.test('two real servers answer at the same time', async () => {

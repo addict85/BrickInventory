@@ -5,6 +5,8 @@ import {
   setQuantityJoin,
   subsetFrom,
   quantityJoin,
+  minifigsTable,
+  minifigAcquisitionsTable,
 } from '../../inventory/readPort';
 import { blJoin, blNumberSql, minifigViewJoin, MINIFIG } from '../../catalog/readPort';
 import type { Row, DbInterface } from '../../../db/database';
@@ -53,7 +55,7 @@ export async function groupedMinifigs(
   const figCount = f.page
     ? await db.get<{ c: number }>(
         `SELECT COUNT(*)::int AS c FROM (
-         SELECT 1 FROM minifigs m
+         SELECT 1 FROM ${minifigsTable()} m
          ${minifigViewJoin('m.user_id', 'm.fig_number')}
          WHERE ${where} GROUP BY LOWER(TRIM(m.fig_number)), m.source) g`,
         params,
@@ -85,7 +87,7 @@ export async function groupedMinifigs(
            -- Storage location of the GROUP: if the minifig sits in two places, both show.
            NULLIF(STRING_AGG(DISTINCT lo.name, ', '), '') AS storage,
            MAX(s.added_at) AS set_added_at
-    FROM minifigs m
+    FROM ${minifigsTable()} m
     ${setQuantityJoin('m')}
     ${quantityJoin('m', 'fig')}
     -- The sets row only for added_at; the quantity comes from setQuantityJoin().
@@ -99,7 +101,7 @@ export async function groupedMinifigs(
     -- acquisition" mean the same thing.
     LEFT JOIN LATERAL (
       SELECT a.unit_price
-        FROM minifig_acquisitions a
+        FROM ${minifigAcquisitionsTable()} a
        WHERE a.user_id = m.user_id AND a.fig_number = m.fig_number
        ORDER BY a.created_at DESC, a.id DESC
        LIMIT 1
@@ -159,14 +161,14 @@ export async function manualMinifigsList(
             lo.name AS storage,
             -- Text: the token is opaque to clients and outgrows a 32-bit integer.
             m.version::text AS version
-       FROM minifigs m
+       FROM ${minifigsTable()} m
        ${quantityJoin('m', 'fig')}
        ${blJoin('m.fig_number', 'fig', 'm.user_id')}
        ${minifigViewJoin('m.user_id', 'm.fig_number')}
        LEFT JOIN ${storages()} lo ON lo.id = m.storage_id
        LEFT JOIN LATERAL (
          SELECT a.unit_price, a.condition
-           FROM minifig_acquisitions a
+           FROM ${minifigAcquisitionsTable()} a
           WHERE a.user_id = m.user_id AND a.fig_number = m.fig_number
           ORDER BY a.created_at DESC, a.id DESC
           LIMIT 1
@@ -183,7 +185,7 @@ export function conditionCountsOfManualMinifigs(db: DbInterface, uids: number[])
     `SELECT LOWER(TRIM(a.fig_number)) AS fkey,
             COUNT(*)::int AS acq_count,
             COUNT(*) FILTER (WHERE a.condition = 'U')::int AS used_count
-     FROM minifig_acquisitions a
+     FROM ${minifigAcquisitionsTable()} a
      WHERE a.user_id = ANY($1)
      GROUP BY LOWER(TRIM(a.fig_number))`,
     [uids],
@@ -198,7 +200,7 @@ export function minifigStats(db: DbInterface, uids: number[]) {
            COUNT(*) FILTER (WHERE g.source = 'manual')::int AS manual
       FROM (
         SELECT m.source, SUM(${subsetFrom('m', 'fig')} * ${quantityFrom('sm', 1)}) AS quantity
-          FROM minifigs m
+          FROM ${minifigsTable()} m
           ${setQuantityJoin('m', 'sm', '= ANY($1)')}
           ${quantityJoin('m', 'fig')}
          WHERE m.user_id = ANY($1)

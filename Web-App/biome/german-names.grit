@@ -12,6 +12,6 @@ or {
   JsStringLiteralExpression() as $hit,
   JsTemplateChunkElement() as $hit
 } where {
-  $hit <: r"(?s).*(?:[äöüÄÖÜß]|\bhole[A-Z]|[Ss]itzung|[Ee]ingabe|nicht_|[Uu]nbekannt|[Aa]uftrag|[Hh]aushalt|[Kk]ontingent|\b[pP]fad|\b[Ff]arbe|\b[Tt]eile|\b[Ff]igur(?:en)?\b|[Mm]erkliste|[Aa]nmeld|\bkl\b).*",
+  $hit <: r"(?s).*(?:[äöüÄÖÜß]|\bhole[A-Z]|[Ss]itzung|[Ee]ingabe|nicht_|[Uu]nbekannt|[Aa]uftrag|[Hh]aushalt|[Kk]ontingent|\b[pP]fad|\b[Ff]arbe|\b[Tt]eile|\b[Ff]igur(?:en)?\b|[Mm]erkliste|[Aa]nmeld|\bkl\b|[Bb]lickfeld|\b[Ff]ertig|[Aa]bbrechen|[Ff]reigeben|\b[Ee]ines\b).*",
   register_diagnostic(span=$hit, message="German in code: identifiers and values are English; texts go to the locales.", severity="error")
 }

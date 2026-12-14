@@ -11,6 +11,7 @@ import * as catalogMaintenance from './catalogMaintenance';
 import * as rbInventory from './rbInventory';
 import * as rebrickableCatalog from './rebrickableCatalog';
 import * as setMaster from './setMaster';
+import * as catalogImages from './catalogImages';
 import { access, type CatalogDependencies, type CatalogContext } from './context';
 
 export type { CatalogDependencies, CatalogContext } from './context';
@@ -65,11 +66,19 @@ function catalogServices(k: CatalogContext) {
     inventoryForCandidates: bound(k)(rbInventory.inventoryForCandidates),
     newestInventory: bound(k)(rbInventory.newestInventory),
     setInfo: bound(k)(rebrickableCatalog.setDetails),
-    allSetParts: bound(k)(rebrickableCatalog.allPartsOfSet),
+    allSetParts: bound(k)(rebrickableCatalog.allSetParts),
     minifigParts: bound(k)(rebrickableCatalog.minifigPartsQuery),
     catalogStatus: bound(k.db, setMaster.catalogStatus),
     rememberCatalogPlaceholder: bound(k.db, setMaster.rememberCatalogPlaceholder),
     rememberSetCatalog: bound(k.db, setMaster.rememberSetCatalog),
+    rebrickableListed: bound(k.db, setMaster.rebrickableListed),
+    csvLoaded: bound(k.db, setMaster.csvLoaded),
+    imageWhereMissing: bound(k.db, setMaster.imageWhereMissing),
+    dropCaptureRow: bound(k.db, setMaster.dropCaptureRow),
+    rememberSetImageLocal: bound(k.db, catalogImages.rememberSetImageLocal),
+    fillSetGaps: bound(k.db, catalogImages.fillSetGaps),
+    replacePartColorsImage: bound(k.db, catalogImages.replacePartColorsImage),
+    forgetLocalImage: bound(k.db, catalogImages.forgetLocalImage),
   };
 }
 

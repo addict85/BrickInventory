@@ -11,15 +11,16 @@ import { html, joinHtml } from '../../core/escaping.js';
 import { confirmDelete } from '../../generic/confirm-prompt.js';
 import { deleteRestorable } from '../../components/deletion.js';
 import { registerView } from '../../core/view-hooks.js';
-import { setVouchers, vouchers } from '../../components/voucher-list.js';
-import { subscribe } from '../../core/events.js';
 import {
+  setVouchers,
+  vouchers,
   COPY_ICON_SVG,
   _plaintext,
   countryCurrency,
   fetchPlaintext,
   groupNumber,
 } from '../../components/voucher-list.js';
+import { subscribe } from '../../core/events.js';
 import { viewState } from '../../core/view-state.js';
 
 const vouchersState = viewState(() => ({

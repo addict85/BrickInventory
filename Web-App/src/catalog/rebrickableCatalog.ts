@@ -78,7 +78,7 @@ const emptyLists = (k: CatalogContext) =>
     () => new Cache<string, true>(5000, { ms: IDLE_MS, now: () => k.clock.now() }),
   );
 
-export async function allPartsOfSet(k: CatalogContext, setNumber: string) {
+export async function allSetParts(k: CatalogContext, setNumber: string) {
   const csvParts = await setPartsFromCsv(k, setNumber);
   if (csvParts) return csvParts;
   const n = withVersion(setNumber);

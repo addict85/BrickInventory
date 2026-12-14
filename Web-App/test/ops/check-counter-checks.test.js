@@ -9,6 +9,7 @@
  *   D  (12.12.2026) the lookup by name dropped (the item's file read beside the own one) → red: “a quote may
  *      point into a file in another folder”
  *   E  (12.12.2026) the check for a name taken twice removed → red: “a test file name stands once in the tree”
+ *   F  (13.12.2026) echoedParts() returning nothing → red: “a broken value quoted like the red part is reported”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -64,5 +65,12 @@ test('a test file name stands once in the tree', () => {
   const dir = folder({ 'ops/b.test.js': body, 'ui/b.test.js': body });
   assert.deepEqual(staleQuotes(dir), [
     'ui/b.test.js: the name is taken by ops/b.test.js; a counter-check could not tell them apart',
+  ]);
+});
+
+test('a broken value quoted like the red part is reported', () => {
+  const header = `/**\n * Counter-checks:\n *   A  the label again “the latch opens again even after an error” → red: “the latch opens again even after an error”\n */\n`;
+  assert.deepEqual(staleQuotes(folder({ 'a.test.js': header + body })), [
+    'a.test.js: “the latch opens again even after an error” is both the broken value and the red part; name what was broken',
   ]);
 });

@@ -152,7 +152,7 @@ test('Brickset numbers become the number Rebrickable lists', { concurrency: 1 },
       : reply(res, 404, { detail: 'Not found.' });
   });
   const asked = host => stub.calls.filter(c => c.host === host).map(c => decodeURIComponent(c.path));
-  const barcode = code => asAccount(uid, () => testServices().sets.setToBarcode(code));
+  const barcode = code => asAccount(uid, () => testServices().sets.findSetByBarcode(code));
 
   await t.test('the EAN of a promotional set yields the EU item number Rebrickable lists', async () => {
     const hit = await barcode('5702018387405');
