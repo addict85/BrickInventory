@@ -26,6 +26,13 @@ export function buildPagesRouter(d: Pick<Services, 'account' | 'profile' | 'imag
     await sendSharePage(res);
   });
 
+  // The offline start of the installed app: never cached by HTTP, so a deploy or the kill switch
+  // (SERVICE_WORKER=0) reaches every browser at its next visit.
+  router.get('/sw.js', async (_req, res) => {
+    res.set('Cache-Control', 'no-cache');
+    res.type('application/javascript').send(await d.profile.serviceWorkerText());
+  });
+
   // Only a button on the page takes effect (POST), otherwise the mail provider's
   // link scanner would already confirm a foreign address.
   router.get(

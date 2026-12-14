@@ -110,11 +110,15 @@ const policy = tt?.createPolicy('app', {
     return s;
   },
 });
-/** Scripts only from our own origin: locale files and pdf.js's worker (also as blob:). @param {string} u */
+/** Scripts only from our own origin: locale files, pdf.js's worker (also as blob:) and the offline start. @param {string} u */
 function ownScript(u) {
   const url = new URL(u, globalThis.location?.href);
   if (url.origin !== globalThis.location?.origin) return false;
-  return url.protocol === 'blob:' || /^\/(locales|vendor\/(pdfjs|qrcode)|js)\//.test(url.pathname);
+  return (
+    url.protocol === 'blob:' ||
+    url.pathname === '/sw.js' ||
+    /^\/(locales|vendor\/(pdfjs|qrcode)|js)\//.test(url.pathname)
+  );
 }
 tt?.createPolicy('default', {
   createHTML: (/** @type {string} */ s) => {

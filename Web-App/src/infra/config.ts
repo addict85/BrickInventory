@@ -75,6 +75,8 @@ export interface AppConfig {
   appBaseUrl: string | null;
   /** Where the running code is published (AGPL section 13); a modified fork points to its own. */
   sourceUrl: string;
+  /** The offline start of the installed app (/sw.js); false serves a worker that removes itself. */
+  serviceWorker: boolean;
   appRoot: string | null;
   appVersion: string | null;
   dataKey: string;
@@ -270,6 +272,7 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
     adminPassword: env.ADMIN_PASSWORD || '',
     appBaseUrl: basis,
     sourceUrl: readVariable(env, 'SOURCE_URL', httpsAddress, DEFAULT_SOURCE_URL, f),
+    serviceWorker: readVariable(env, 'SERVICE_WORKER', flag, true, f),
     appRoot: text('APP_ROOT'),
     appVersion: text('APP_VERSION'),
     dataKey: readVariable(env, 'DATA_KEY', dataKey('openssl rand -base64 32'), '', f),

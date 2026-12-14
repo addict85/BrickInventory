@@ -107,6 +107,7 @@ import { startApp } from './views/login/session.js';
 
 import { loadPart, registerPart } from './core/on-demand.js';
 import { subscribe } from './core/events.js';
+import { offlineStart } from './generic/offline-start.js';
 
 // Parts only some sessions open: each import() becomes its own chunk (on-demand.js).
 registerPart('admin', () => import('./admin-entry.js'), ['settings', 'monitor']);
@@ -148,3 +149,4 @@ registerPart(
 
 // Startup happens only after all modules have been evaluated.
 startApp();
+offlineStart();
