@@ -19,12 +19,15 @@ import ch.brickinventoryapp.model.coroutines.ApplicationScope
 import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.util.DeviceLock
 import ch.brickinventoryapp.network.util.NetworkAddressRules
+import dagger.Binds
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.serialization.json.Json
+import javax.inject.Provider
 import javax.inject.Singleton
 
 /** Interfaces of the data layer and their implementations, where the data layer knows them. */
@@ -44,28 +47,19 @@ internal object DataModule {
     @Provides
     @Singleton
     fun provideDataStore(
-        @dagger.hilt.android.qualifiers.ApplicationContext context: android.content.Context,
+        @ApplicationContext context: Context,
     ): DataStore<Preferences> = PreferenceDataStoreFactory.create { context.preferencesDataStoreFile("app_prefs") }
-
-    @Provides
-    fun provideLoginStore(p: AccountStore): LoginStore = p
-
-    @Provides
-    fun provideRedemptionSource(p: TokenStore): RedemptionSource = p
-
-    @Provides
-    fun provideCacheOwner(p: TokenStore): CacheOwner = p
 
     /**
      * The token swap. Provider instead of directly: the account repository depends on the
      * api client, and that needs this swap — without the detour a cycle.
      */
     @Provides
-    @javax.inject.Singleton
+    @Singleton
     fun provideTokenSwap(
         p: TokenStore,
-        account: javax.inject.Provider<AccountRepository>,
-        @ApplicationScope area: kotlinx.coroutines.CoroutineScope,
+        account: Provider<AccountRepository>,
+        @ApplicationScope area: CoroutineScope,
         lock: DeviceLock,
     ): TokenSwap = TokenSwap(
         state = { p.tokenStatus() },
@@ -74,7 +68,17 @@ internal object DataModule {
         background = area,
         ready = { !lock.locked() },
     )
+}
 
-    @Provides
-    fun provideSetCreator(c: CreateWithStore): SetCreator = c
+/** Where an implementation of the data layer answers for an interface: a binding, no code. */
+@Module
+@InstallIn(SingletonComponent::class)
+internal abstract class DataBindings {
+    @Binds abstract fun loginStore(p: AccountStore): LoginStore
+
+    @Binds abstract fun redemptionSource(p: TokenStore): RedemptionSource
+
+    @Binds abstract fun cacheOwner(p: TokenStore): CacheOwner
+
+    @Binds abstract fun setCreator(c: CreateWithStore): SetCreator
 }
