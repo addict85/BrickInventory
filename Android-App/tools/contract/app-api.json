@@ -347,27 +347,6 @@
           ]
         },
         {
-          "name": "rotateToken",
-          "route": "POST /api/v2/auth/rotate-token",
-          "suspend": false,
-          "params": [
-            {
-              "in": "header",
-              "wire": "Authorization",
-              "name": "bearer",
-              "type": "String"
-            }
-          ],
-          "doc": [
-            "/**",
-            " * Swap the token (rotation). The old one explicitly goes along because the",
-            " * swap must also run when it has only just been replaced (data/TokenSwap).",
-            " * A `Call` for direct execution, not `suspend`: the rejected requests",
-            " * wait in the interceptor and occupy the dispatcher; via it the swap would never get its turn.",
-            " */"
-          ]
-        },
-        {
           "name": "getAppTheme",
           "route": "GET /api/v2/settings/theme",
           "params": [],
@@ -431,6 +410,40 @@
         }
       ],
       "file": "AccountApi.kt"
+    },
+    {
+      "name": "RotationApi",
+      "visibility": "internal",
+      "extends": [],
+      "doc": [
+        "/**",
+        " * The token swap alone, on its own client without a rotation reason (NetworkModule): the clients that swap",
+        " * need this call, so it must not need them. The old token goes along explicitly because the swap must also run",
+        " * when it has only just been replaced (data/TokenSwap).",
+        " */"
+      ],
+      "functions": [
+        {
+          "name": "rotateToken",
+          "route": "POST /api/v2/auth/rotate-token",
+          "suspend": false,
+          "params": [
+            {
+              "in": "header",
+              "wire": "Authorization",
+              "name": "bearer",
+              "type": "String"
+            }
+          ],
+          "doc": [
+            "/**",
+            " * A `Call` for direct execution, not `suspend`: rejected requests wait in the interceptor and",
+            " * occupy a dispatcher; the swap must not queue behind them.",
+            " */"
+          ]
+        }
+      ],
+      "file": "RotationApi.kt"
     },
     {
       "name": "CatalogApi",
