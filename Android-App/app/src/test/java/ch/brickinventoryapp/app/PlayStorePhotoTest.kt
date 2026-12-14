@@ -18,7 +18,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.app.testing.Examples
 import ch.brickinventoryapp.collection.ui.CollectionTarget
-import ch.brickinventoryapp.collection.ui.screens.GalleryAndDetail
+import ch.brickinventoryapp.collection.ui.screens.GalleryAndDetailRoute
 import ch.brickinventoryapp.collection.ui.screens.GalleryRoute
 import ch.brickinventoryapp.collection.ui.screens.SetDetailRoute
 import ch.brickinventoryapp.collection.ui.screens.WantedRoute
@@ -127,7 +127,7 @@ class PlayStorePhotoTest {
                 // As in CollectionGraph: on a wide window the gallery with its detail pane.
                 BoxWithConstraints {
                     if (listAndDetail(maxWidth.value)) {
-                        GalleryAndDetail(vm, entry, images, open = null, onSetClick = {}, onScanBarcode = {}) {}
+                        GalleryAndDetailRoute(vm, entry, images, open = null, onSetClick = {}, onScanBarcode = {}) {}
                     } else {
                         GalleryRoute(vm = vm, entryVm = entry, imageLoader = images, onScanBarcode = {}, onSetClick = {})
                     }

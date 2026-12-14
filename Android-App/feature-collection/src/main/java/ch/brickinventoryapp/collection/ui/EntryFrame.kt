@@ -40,7 +40,7 @@ internal fun SavedStateHandle.storeTypeIn(origin: ScannerOrigin) {
  * belongs to the destination, not the Activity — no other destination reads its results.
  */
 @Composable
-internal fun EntryFrame(
+internal fun EntryFrameRoute(
     entry: NavBackStackEntry,
     entryVm: EntryViewModel,
     images: ImageLoader,
@@ -86,7 +86,7 @@ public fun setEntry(
     onPresent: (String) -> Unit
 ): (EntryRequest) -> Unit {
     val entryVm: EntryViewModel = hiltViewModel(entry)
-    EntryFrame(entry, entryVm, images, addresses, onPresent = onPresent)
+    EntryFrameRoute(entry, entryVm, images, addresses, onPresent = onPresent)
     return entryVm::addSet
 }
 
@@ -104,7 +104,7 @@ public fun <T> partListsEntry(
     asScan: (setNumber: String?, manual: Boolean, adopted: () -> Unit, acknowledged: () -> Unit) -> T,
 ): T {
     val entryVm: EntryViewModel = hiltViewModel(entry)
-    EntryFrame(entry, entryVm, images, addresses, onPresent = onPresent)
+    EntryFrameRoute(entry, entryVm, images, addresses, onPresent = onPresent)
     val scan by entryVm.barcodeState.collectAsStateWithLifecycle()
     return asScan(
         scan.forPartList,

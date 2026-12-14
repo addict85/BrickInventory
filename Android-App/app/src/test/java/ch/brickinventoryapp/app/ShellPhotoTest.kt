@@ -34,7 +34,7 @@ import ch.brickinventoryapp.app.testing.Examples
 import ch.brickinventoryapp.app.ui.components.CertificateDialog
 import ch.brickinventoryapp.app.ui.components.CodeScan
 import ch.brickinventoryapp.collection.ui.CollectionTarget
-import ch.brickinventoryapp.collection.ui.screens.GalleryAndDetail
+import ch.brickinventoryapp.collection.ui.screens.GalleryAndDetailRoute
 import ch.brickinventoryapp.collection.ui.screens.GalleryRoute
 import ch.brickinventoryapp.collection.ui.viewmodel.GalleryViewModel
 import ch.brickinventoryapp.model.trust.CertificateUnresolved
@@ -93,7 +93,7 @@ class ShellPhotoTest {
     @Composable
     private fun Gallery(vm: GalleryViewModel) = BoxWithConstraints {
         if (listAndDetail(maxWidth.value)) {
-            GalleryAndDetail(vm, world.entry(), images, open = null, onSetClick = {}, onScanBarcode = {}) {}
+            GalleryAndDetailRoute(vm, world.entry(), images, open = null, onSetClick = {}, onScanBarcode = {}) {}
         } else {
             GalleryRoute(vm = vm, entryVm = world.entry(), imageLoader = images, onScanBarcode = {}, onSetClick = {})
         }

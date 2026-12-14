@@ -38,7 +38,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * Entering sets by barcode, text recognition or number. Tied to the destination that scans (EntryFrame):
+ * Entering sets by barcode, text recognition or number. Tied to the destination that scans (EntryFrameRoute):
  * the scanner hands its result back there, and no other destination reads it.
  */
 @HiltViewModel

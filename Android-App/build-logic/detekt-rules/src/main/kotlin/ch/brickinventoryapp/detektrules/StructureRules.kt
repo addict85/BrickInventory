@@ -36,7 +36,8 @@ public class BrickInventoryRules : RuleSetProvider {
     override fun instance(config: Config): RuleSet =
         RuleSet(ruleSetId, listOf(StateWidth(config), MoneyAsDouble(config), RepositoryArea(config),
             LoadInComposable(config), ServiceLocal(config), RunCatchingSuspend(config), LogicInModule(config),
-            InjectedDispatchers(config), LifecycleCollect(config), MutableStateExposed(config), NavControllerInGraph(config)))
+            InjectedDispatchers(config), LifecycleCollect(config), MutableStateExposed(config), NavControllerInGraph(config))
+            + architectureRules(config))
 }
 
 /**

@@ -8,7 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.core.app.ApplicationProvider
-import ch.brickinventoryapp.collection.ui.screens.GalleryAndDetail
+import ch.brickinventoryapp.collection.ui.screens.GalleryAndDetailRoute
 import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.state.testing.SampleWorld
 import ch.brickinventoryapp.ui.testing.SampleImages
@@ -47,7 +47,7 @@ class GalleryAndDetailBackTest {
             BrickInventoryManagerTheme {
                 // What lies below: the navigation that would leave the gallery.
                 BackHandler { left++ }
-                GalleryAndDetail(
+                GalleryAndDetailRoute(
                     gallery,
                     entry,
                     SampleImages.loader(compose.activity),

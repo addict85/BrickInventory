@@ -90,7 +90,7 @@ Dateien: `finances/ui/pdf/InstructionLoader.kt`, `data/client/ServerClient.kt`, 
 
 **Outcome hat zwei Varianten.** Kein `else` in einem `when` über `Outcome`: Eine neue
 Variante soll den Bau dort brechen, wo sie behandelt werden muss.
-Datei: `model/outcome/Outcome.kt` · Prüfung: Review
+Datei: `model/outcome/Outcome.kt` · Prüfung: detekt `brickinventory: OutcomeWhenElse`
 
 **Fehlermeldungen an einer Stelle.** Die Datenschicht meldet die Art des Fehlers, keinen
 Satz; den Satz bildet `AppTexts.message()`, die Meldung des Servers hat Vorrang.
@@ -100,8 +100,8 @@ kein `running: Boolean`; alte Formen sind Review-Sache.
 Tests: `AppTextsTest`, `LoadTest`, `OperationTest`
 
 **Eine Json-Konfiguration.** Server, Ablage und Cache lesen und schreiben mit `BrickJson`
-(per DI als `Json`); keine zweite `Json { }`.
-Datei: `model/json/BrickJson.kt` · Test: `BrickJsonTest`
+(per DI als `Json`); keine zweite `Json { }`, und `BrickJson` nennt nur das DI-Modul.
+Datei: `model/json/BrickJson.kt` · Test: `BrickJsonTest` · Prüfung: detekt `brickinventory: OneJson`
 
 ## Offline-Ablage
 
@@ -142,6 +142,11 @@ leert jeden Bereich. Breite und Token-Freiheit von `AppUiState` prüft detekt (`
 Dateien: `session/AppUiState.kt`, `session/Session.kt` · Tests: `SessionStateTest`, `StateDomainBoundaryTest`,
 `PartsViewModelTest`
 
+**Keine Testvorgaben im Hauptcode.** Ein `@Inject`-Konstruktor hat keine Standardwerte: Hilt nutzt sie nie,
+und ein Test, der einen vergisst, prüfte ein anderes Verhalten als die App (etwa „nie gesperrt“). Testbauer
+`test…()` liegen in den testFixtures (`data.testing`, `offline.testing`) oder, wo deren Klassenpfad nicht reicht, in den Tests.
+Datei: `offline/testing/OfflineStores.kt` · Prüfung: detekt `brickinventory: InjectDefaults`
+
 **Modulkanten (`ModuleEdges`).** app → feature-* → core-*, kein Bereich kennt einen anderen; die Kernmodule
 in fester Schichtung (build-logic, `ModuleEdges`). Zustand und alles darunter ohne Compose
 (`withoutUi`); die Bereiche bekommen die App nur als `AreaEnvironment` aus einzelnen
@@ -156,7 +161,7 @@ zurück, ein `success: false` ist eine `Outcome.Failure.Refusal`.
 Datei: `navigation/AreaEnvironment.kt` · Tests: `moduleEdgesCheck`, `detekt ForbiddenImport`
 
 **Bildschirme sind zustandslos.** Nur ein Composable `…Route` nimmt ein ViewModel und reicht
-Zustand und eine `…Aktionen`-Schnittstelle weiter; so lässt sich jeder Bildschirm ohne Hilt
+Zustand und eine `…Aktionen`-Schnittstelle weiter (detekt `brickinventory: ViewModelParameter`); so lässt sich jeder Bildschirm ohne Hilt
 zeigen und prüfen. Geladen wird im ViewModel, sobald jemand den Zustand beobachtet: die Eingaben
 (SavedStateHandle, Filter) sind StateFlows, der Zustand entsteht mit `combine`/`flatMapLatest` und
 `stateIn(viewModelScope, WHILE_SHOWN, …)`, aufgefrischt wird mit `revalidated()`/`refreshingOn()`
@@ -271,8 +276,9 @@ Dateien: `model/domain/Money.kt`, `model/util/DateFormat.kt` · Test: `MoneyTest
 ## Bau und Plattform
 
 **SDK.** `compileSdk` = `targetSdk` (build-logic, `Sdk`), `minSdk` 30. Kein eigener
-`BackHandler` ohne Gerätetest der Wischgeste (der der Detailspalte: `BackGestureOnTheDeviceTest`);
-kein `screenOrientation` oder `resizeableActivity`. Prüfung: Review
+`BackHandler` ohne Gerätetest der Wischgeste (der der Detailspalte: `BackGestureOnTheDeviceTest`;
+Erlaubnisliste in detekt `brickinventory: BackHandlerWithoutDeviceTest`);
+kein `screenOrientation` oder `resizeableActivity`. Prüfung: detekt, sonst Review
 
 **16-KB-Speicherseiten.** ML Kit bleibt unbundled, DataStore per `force` auf der
 ausgerichteten Fassung, `useLegacyPackaging = false`, `graphics-path` direkt deklariert.

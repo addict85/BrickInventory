@@ -17,7 +17,7 @@ import androidx.navigation.toRoute
 import ch.brickinventoryapp.collection.ui.screens.AcquisitionManagementRoute
 import ch.brickinventoryapp.collection.ui.screens.BarcodeScannerScreen
 import ch.brickinventoryapp.collection.ui.screens.ComparisonRoute
-import ch.brickinventoryapp.collection.ui.screens.GalleryAndDetail
+import ch.brickinventoryapp.collection.ui.screens.GalleryAndDetailRoute
 import ch.brickinventoryapp.collection.ui.screens.GalleryRoute
 import ch.brickinventoryapp.collection.ui.screens.GalleryUndoRoute
 import ch.brickinventoryapp.collection.ui.screens.SetDetailRoute
@@ -90,7 +90,7 @@ private fun NavGraphBuilder.galleryTarget(navigation: CollectionNavigation) {
         // The gallery loads while observing its state (GalleryViewModel).
         val gallery by galleryVm.galleryState.collectAsStateWithLifecycle()
         val entryVm: EntryViewModel = hiltViewModel()
-        EntryFrame(entry, entryVm, navigation.images, navigation.addressRules, onSearch = galleryVm::setGalleryQuery) {
+        EntryFrameRoute(entry, entryVm, navigation.images, navigation.addressRules, onSearch = galleryVm::setGalleryQuery) {
             navController.navigate(CollectionTarget.SetDetail(it))
         }
         // One state per visit; only ScrollMemory holds the position.
@@ -121,7 +121,7 @@ private fun NavGraphBuilder.galleryTarget(navigation: CollectionNavigation) {
             // On wide windows the space for the detail is already there before the first tap.
             BoxWithConstraints {
                 if (listAndDetail(maxWidth.value)) {
-                    GalleryAndDetail(
+                    GalleryAndDetailRoute(
                         galleryVm, entryVm, navigation.images, open = null, onSetClick = open,
                         onScanBarcode = scan, gridState = galleryGridState, onSearchBarcode = searchScan,
                         admin = session.isAdmin, outbox = outbox
@@ -217,11 +217,11 @@ private fun GalleryBesideDetailRoute(
     )
     // The gallery's entry flow; the scanner hands the scan back to this destination.
     val entryVm: EntryViewModel = hiltViewModel(galleryEntry)
-    EntryFrame(entry, entryVm, navigation.images, navigation.addressRules, onSearch = gallery::setGalleryQuery) {
+    EntryFrameRoute(entry, entryVm, navigation.images, navigation.addressRules, onSearch = gallery::setGalleryQuery) {
         navController.navigate(CollectionTarget.SetDetail(it))
     }
     navigation.Tab(stringResource(R.string.nav_collection)) { outbox ->
-        GalleryAndDetail(
+        GalleryAndDetailRoute(
             gallery = gallery,
             entryVm = entryVm,
             imageLoader = navigation.images,
@@ -252,7 +252,9 @@ private fun NavGraphBuilder.wantedTargets(navigation: CollectionNavigation) {
     val navController = navigation.navController
     composable<CollectionTarget.Wanted> { entry ->
         val entryVm: EntryViewModel = hiltViewModel()
-        EntryFrame(entry, entryVm, navigation.images, navigation.addressRules) { navController.navigate(CollectionTarget.SetDetail(it)) }
+        EntryFrameRoute(entry, entryVm, navigation.images, navigation.addressRules) {
+            navController.navigate(CollectionTarget.SetDetail(it))
+        }
         // List and detail side by side on wide windows (ReadingWidth.kt).
         BoxWithConstraints {
             val sideBySide = listAndDetail(maxWidth.value)

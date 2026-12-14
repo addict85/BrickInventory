@@ -25,7 +25,7 @@ import ch.brickinventoryapp.collection.ui.screens.AcquisitionManagementRoute
 import ch.brickinventoryapp.collection.ui.screens.AddSetDialog
 import ch.brickinventoryapp.collection.ui.screens.BarcodeScannerScreen
 import ch.brickinventoryapp.collection.ui.screens.ComparisonScreen
-import ch.brickinventoryapp.collection.ui.screens.GalleryAndDetail
+import ch.brickinventoryapp.collection.ui.screens.GalleryAndDetailRoute
 import ch.brickinventoryapp.collection.ui.screens.GalleryRoute
 import ch.brickinventoryapp.collection.ui.screens.SetDetailRoute
 import ch.brickinventoryapp.collection.ui.screens.WantedRoute
@@ -305,7 +305,7 @@ class CollectionPhotoVariantsTest {
             ready = { galleryDone(gallery)() && detailDone(detail)() },
             condition = { gallery.galleryState.value }
         ) {
-            GalleryAndDetail(gallery, world.entry(), images, open = SampleWorld.SET, onSetClick = {}, onScanBarcode = {}) {
+            GalleryAndDetailRoute(gallery, world.entry(), images, open = SampleWorld.SET, onSetClick = {}, onScanBarcode = {}) {
                 Detail(detail)
             }
         }

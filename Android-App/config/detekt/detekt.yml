@@ -218,6 +218,27 @@ brickinventory:
       - 'LocalSdkLevel'
       - 'LocalAppVersion'
       # Activity-scoped (@ActivityContext), no ViewModel can hold it. Deliberate exception: setup and settings
+  OneJson:
+    # One Json configuration (INVARIANTEN.md): built in BrickJson.kt, named only by the DI module, injected elsewhere.
+    active: true
+    excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**', '**/model/json/BrickJson.kt', '**/data/di/DataModule.kt']
+  InjectDefaults:
+    # Hilt ignores default values; test builders live in testFixtures.
+    active: true
+    excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**']
+  OutcomeWhenElse:
+    # A new Outcome variant shall break the build where it must be handled.
+    active: true
+  ViewModelParameter:
+    # Only a …Route takes a ViewModel (INVARIANTEN.md, „Bildschirme sind zustandslos“).
+    active: true
+    excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**', '**/debug/**']
+  BackHandlerWithoutDeviceTest:
+    # Each own back handler has a device test of the swipe gesture (INVARIANTEN.md, „SDK“).
+    active: true
+    excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**']
+    allowed:
+      - 'ListAndDetail.kt:BackGestureOnTheDeviceTest'
       # switch the lock that also guards the activity's window, and both sit outside a common route.
       - 'LocalAppLock'
 
