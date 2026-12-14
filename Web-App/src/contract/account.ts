@@ -273,6 +273,9 @@ export const ProfileSaved = GenericResponse.extend({
  * area's (registrationFlow, checkProfileChange): their refusals name the field. Free text is limited,
  * the columns are `text`; `label` is missing because tokenLabel() shortens or replaces every value. */
 const txt = (n: number) => z.string().max(n).optional();
+/** The token of a mail link: without one the link is as invalid as with a wrong one (409, the page's text). */
+const linkToken = (max: number, code: 'cancel_link_invalid' | 'approval_link_invalid') =>
+  input.requiredText(max, 'conflict', code);
 const optionalText = (n: number) => z.string().max(n).nullable().optional();
 /** For an admin account: from when the change applies (src/account/adminActions.ts). */
 export const AdminRoute = Success.extend({ effective_at: z.string().optional() });
@@ -417,19 +420,19 @@ export const routes = {
   },
   'POST /api/v2/auth/cancel-takeover': {
     response: Success,
-    input: z.strictObject({ token: txt(200) }),
+    input: z.strictObject({ token: linkToken(200, 'cancel_link_invalid') }),
   },
   'POST /api/v2/auth/approve-login': {
     response: Success,
-    input: z.strictObject({ token: txt(400) }),
+    input: z.strictObject({ token: linkToken(400, 'approval_link_invalid') }),
   },
   'POST /api/v2/auth/email-not-me': {
     response: Success,
-    input: z.strictObject({ token: txt(200) }),
+    input: z.strictObject({ token: linkToken(200, 'cancel_link_invalid') }),
   },
   'POST /api/v2/auth/lock-account': {
     response: Success,
-    input: z.strictObject({ token: txt(200) }),
+    input: z.strictObject({ token: linkToken(200, 'cancel_link_invalid') }),
   },
   'POST /api/v2/auth/reset-password': {
     response: ForgotPasswordResponse,

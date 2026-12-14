@@ -4,7 +4,6 @@ import { proxyHintStatus } from '../../src/http/proxyHint';
 import { pageFrom } from '../../src/infra/page';
 import { contractRouter, type ContractRequest } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
-import { failDomain } from '../../src/infra/errorTexts';
 
 type Deps = Pick<
   Services,
@@ -219,13 +218,11 @@ async function postAdminJobSchedule(d: Deps, req: ContractRequest<'POST /api/v2/
 /** Requests an image URL from the SERVER (with, without referer, without headers) to distinguish "missing", "hotlink
  * protection" and "unreachable". POST, because a foreign page could trigger a GET with a Lax cookie via a link. */
 async function postAdminImgProbe(d: Deps, req: ContractRequest<'POST /api/v2/admin/img-probe'>) {
-  return await d.management.imageProbe(req.input.url ?? '');
+  return await d.management.imageProbe(req.input.url);
 }
 
 /** Everything that flows into the market price display of a set, optionally with
  * the current BrickLink response; POST for the same reason as above. */
 async function postAdminPriceProbe(d: Deps, req: ContractRequest<'POST /api/v2/admin/price-probe'>) {
-  const setNumber = (req.input.set ?? '').trim();
-  if (!setNumber) failDomain('invalid', 'set_parameter_missing');
-  return await d.management.priceProbe(req.apiUser.user_id, setNumber, req.input.live ?? false);
+  return await d.management.priceProbe(req.apiUser.user_id, req.input.set, req.input.live ?? false);
 }

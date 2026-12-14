@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { type Route, time, whole, WITHOUT_BODY, TEXT, YES_NO, query, Q, PAGE, PAGES_DETAIL, outdated } from './base';
 import { GenericAdminResponse, ImportRow } from './shared';
+import { input } from './input';
 import { GLOBAL_RULES } from './globalRules';
 
 export { ImportRow };
@@ -340,9 +341,15 @@ export const routes = {
     input: z.strictObject({ set_numbers: z.array(TEXT(40)).max(10_000).optional(), thumbs: YES_NO.optional() }),
     response: ImageMarkerForgotten,
   },
-  'POST /api/v2/admin/img-probe': { response: Diagnose, input: z.strictObject({ url: TEXT(2048).optional() }) },
+  'POST /api/v2/admin/img-probe': {
+    response: Diagnose,
+    input: z.strictObject({ url: input.requiredText(2048, 'invalid', 'url_missing_https') }),
+  },
   'POST /api/v2/admin/price-probe': {
     response: Diagnose,
-    input: z.strictObject({ set: TEXT(64).optional(), live: z.boolean().optional() }),
+    input: z.strictObject({
+      set: input.requiredText(64, 'invalid', 'set_parameter_missing'),
+      live: z.boolean().optional(),
+    }),
   },
 } satisfies Record<string, Route>;

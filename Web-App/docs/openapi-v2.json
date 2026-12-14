@@ -716,9 +716,13 @@
                 "properties": {
                   "url": {
                     "type": "string",
+                    "minLength": 1,
                     "maxLength": 2048
                   }
                 },
+                "required": [
+                  "url"
+                ],
                 "additionalProperties": false
               }
             }
@@ -1189,12 +1193,16 @@
                 "properties": {
                   "set": {
                     "type": "string",
+                    "minLength": 1,
                     "maxLength": 64
                   },
                   "live": {
                     "type": "boolean"
                   }
                 },
+                "required": [
+                  "set"
+                ],
                 "additionalProperties": false
               }
             }
@@ -1599,9 +1607,13 @@
                 "properties": {
                   "token": {
                     "type": "string",
+                    "minLength": 1,
                     "maxLength": 400
                   }
                 },
+                "required": [
+                  "token"
+                ],
                 "additionalProperties": false
               }
             }
@@ -1644,9 +1656,13 @@
                 "properties": {
                   "token": {
                     "type": "string",
+                    "minLength": 1,
                     "maxLength": 200
                   }
                 },
+                "required": [
+                  "token"
+                ],
                 "additionalProperties": false
               }
             }
@@ -1873,9 +1889,13 @@
                 "properties": {
                   "token": {
                     "type": "string",
+                    "minLength": 1,
                     "maxLength": 200
                   }
                 },
+                "required": [
+                  "token"
+                ],
                 "additionalProperties": false
               }
             }
@@ -1963,9 +1983,13 @@
                 "properties": {
                   "token": {
                     "type": "string",
+                    "minLength": 1,
                     "maxLength": 200
                   }
                 },
+                "required": [
+                  "token"
+                ],
                 "additionalProperties": false
               }
             }
@@ -8471,15 +8495,12 @@
                 "type": "object",
                 "properties": {
                   "set_number": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "maxLength": 64
-                      },
-                      {
-                        "type": "number"
-                      }
-                    ]
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "minLength": 1,
+                    "maxLength": 64
                   },
                   "quantity": {
                     "type": [
@@ -8576,6 +8597,9 @@
                     ]
                   }
                 },
+                "required": [
+                  "set_number"
+                ],
                 "additionalProperties": false
               }
             }
@@ -10000,15 +10024,12 @@
                 "type": "object",
                 "properties": {
                   "set_number": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "maxLength": 64
-                      },
-                      {
-                        "type": "number"
-                      }
-                    ]
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "minLength": 1,
+                    "maxLength": 64
                   },
                   "quantity": {
                     "type": [
@@ -10105,6 +10126,9 @@
                     ]
                   }
                 },
+                "required": [
+                  "set_number"
+                ],
                 "additionalProperties": false
               }
             }
