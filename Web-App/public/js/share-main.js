@@ -31,8 +31,8 @@ async function busy(id, work) {
   }
 }
 
-/** @type {{ token: string | null, fp: string | null, web: boolean, share: any, guest: Promise<typeof import('./views/guest/guest.js')> | null }} */
-const state = { token: null, fp: null, web: false, share: null, guest: null };
+/** @type {{ token: string | null, fp: string | null, web: boolean, tried: boolean, fresh: boolean, share: any, guest: Promise<typeof import('./views/guest/guest.js')> | null }} */
+const state = { token: null, fp: null, web: false, tried: false, fresh: false, share: null, guest: null };
 
 /** The fragment once, then out of the address bar: a screenshot or a shared screen shows no token. */
 function readFragment() {
@@ -40,6 +40,8 @@ function readFragment() {
   const token = p.get('t');
   state.fp = p.get('fp');
   state.web = p.get('web') === '1';
+  state.tried = p.get('tried') === '1';
+  state.fresh = !!token;
   if (token) {
     tabStored.set(TOKEN_KEY, token);
     history.replaceState(null, '', '/share');
@@ -84,12 +86,13 @@ function message(id, text) {
 /**
  * Hand-over to the app on Android: the app's own scheme with a fixed package, so only the real app gets
  * it and no https filter is needed; a brickinventory:// link reaches no server, so the token may sit in
- * its query. Without the app the browser returns to this page with `web=1` (docs/sharing.md).
+ * its query. Whenever the app does not open, the browser loads the fallback: this page with `mark`
+ * (docs/sharing.md). @param {'web=1' | 'tried=1'} mark
  */
-function appIntent() {
+function appIntent(mark) {
   const fp = state.fp ? `&fp=${encodeURIComponent(state.fp)}` : '';
   const token = encodeURIComponent(state.token ?? '');
-  const fallback = `${location.origin}/share#t=${token}${fp}&web=1`;
+  const fallback = `${location.origin}/share#t=${token}${fp}&${mark}`;
   return (
     `intent://share/${location.host}?t=${token}${fp}#Intent;scheme=brickinventory;package=${APP_PACKAGE};` +
     `S.browser_fallback_url=${encodeURIComponent(fallback)};end`
@@ -100,7 +103,12 @@ function landing() {
   show('landing');
   const android = /Android/i.test(navigator.userAgent) && !state.web;
   G('share-app').hidden = !android;
-  if (android) /** @type {HTMLAnchorElement} */ (/** @type {unknown} */ (G('share-app-link'))).href = appIntent();
+  if (!android) return;
+  /** @type {HTMLAnchorElement} */ (/** @type {unknown} */ (G('share-app-link'))).href = appIntent('web=1');
+  // Once per link from the invitation: Chrome lets a page opened from another app pass on to an app without a tap.
+  // Blocked or without the app, Chrome loads the fallback with `tried=1`, which keeps the button and never tries
+  // again; a reload or a return from the app carries no fragment, so it does not try either.
+  if (state.fresh && !state.tried) location.replace(appIntent('tried=1'));
 }
 
 /** @this {HTMLButtonElement} */

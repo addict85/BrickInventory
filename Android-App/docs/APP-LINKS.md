@@ -51,6 +51,10 @@ The guest page of a share does the same (`Web-App/docs/sharing.md`):
 intent://share/server.example?t=<token>#Intent;scheme=brickinventory;package=ch.brickinventoryapp;S.browser_fallback_url=https%3A%2F%2Fserver.example%2Fshare%23t%3D<token>%26web%3D1;end
 ```
 
+Opened from the invitation, the guest page calls this link once by itself, with `tried=1` instead of
+`web=1` in the fallback; Chrome lets it through only when the page was opened from another app (a mail
+app) or by a tap, so otherwise the button stays. Details and the loop guard: `Web-App/docs/sharing.md`.
+
 The debug build has the package `ch.brickinventoryapp.debug`.
 
 ## Launcher shortcuts
