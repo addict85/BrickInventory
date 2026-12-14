@@ -27,6 +27,7 @@ import java.io.File
  *   record() without its write                        → red “a report is kept” (and the count of three)
  *   takeExitReasons() without the SEEN marker         → red “an exit record is taken once”
  *   the handler back on stackTraceToString()           → red “no exception message reaches the report”
+ *   record() without withoutAddresses()                → red “no server address reaches the report” (seen red 13.12.2026)
  */
 @RunWith(RobolectricTestRunner::class)
 class CrashRecorderTest {
@@ -65,6 +66,21 @@ class CrashRecorderTest {
             "Unreadable ResponseBody" !in report && "stream reset" !in report
         )
         assertTrue("version and thread", report.contains("App: 9.9 (99)") && report.contains("Thread: OkHttp Dispatcher"))
+    }
+
+    @Test
+    fun `no server address reaches the report, neither from a thread name nor from an ANR trace`() {
+        Thread.setDefaultUncaughtExceptionHandler { _, _ -> }
+        recorder.install()
+        val call = Thread("OkHttp https://brick.fritz.box:8443/api/v2/sets?search=falcon")
+        Thread.getDefaultUncaughtExceptionHandler()!!.uncaughtException(call, IllegalStateException())
+        val crash = recorder.latest()!!
+        assertTrue(crash, "Thread: OkHttp [address]" in crash && "fritz.box" !in crash)
+
+        clock += 1_000
+        recorder.record("app not responding", null, "\"OkHttp https://brick.fritz.box/api/v2/me\" prio=5 tid=21 Native\n  at sun.nio.ch")
+        val anr = recorder.latest()!!
+        assertTrue(anr, "fritz.box" !in anr && "\"OkHttp [address]\" prio=5" in anr && "at sun.nio.ch" in anr)
     }
 
     @Test
