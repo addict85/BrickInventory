@@ -27,14 +27,14 @@ internal fun Project.coverage() {
  * Line coverage of each module by its own tests, measured and rounded down: it may rise, never sink.
  * The root's bound over all modules let a module go untested as long as the others made up for it.
  * Left out: core-navigation, core-data-api and core-resources hold interfaces, types and texts, no line
- * their own tests could run. Measured 12.12.2026 with koverXmlReportApp per module.
+ * their own tests could run. Measured with koverXmlReportApp per module.
  */
 internal val COVERAGE_FLOORS: Map<String, Int> = mapOf(
     "app" to 78,
     "core-auth" to 50,
     "core-contract" to 30,
     "core-data" to 55,
-    "core-model" to 21,
+    "core-model" to 26,
     "core-network" to 74,
     "core-offline" to 79,
     "core-purchases" to 59,

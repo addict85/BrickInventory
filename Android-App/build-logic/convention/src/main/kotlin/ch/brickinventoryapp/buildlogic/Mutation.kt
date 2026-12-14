@@ -7,6 +7,7 @@ import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.JavaExec
 import org.gradle.api.tasks.testing.Test
+import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
@@ -29,15 +30,13 @@ abstract class MutationExtension {
     abstract val threshold: Property<Int>
 }
 
-/**
- * Mutation testing (pitest) for the security modules: the unit tests must notice each small break.
- * pitest runs as a JavaExec on testDebugUnitTest's classpath; the plugin needs the java plugin.
- */
 /** One line per module for the CI summary; the run that writes the report also reads it, so a run without a report cannot pass. */
 internal fun summarize(module: String, report: File) {
     if (!report.isFile) throw GradleException("$module: no pitest report ($report)")
     val mutations = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(report).getElementsByTagName("mutation")
     val all = (0 until mutations.length).map { mutations.item(it) as Element }
+    // No mutant passes every threshold: pitest found none of the module's classes (moved build output, wrong targets).
+    if (all.isEmpty()) throw GradleException("$module: pitest created no mutants; check mutation.targetClasses and the classes path")
     val killed = all.count { it.getAttribute("detected") == "true" }
     val covered = all.count { it.getAttribute("status") != "NO_COVERAGE" }
     val line = "| $module | $killed | $covered | ${all.size} | ${100 * killed / maxOf(covered, 1)} % | ${100 * killed / maxOf(all.size, 1)} % |"
@@ -52,6 +51,10 @@ internal fun summarize(module: String, report: File) {
     summary.appendText(line + "\n")
 }
 
+/**
+ * Mutation testing (pitest) for the security modules: the unit tests must notice each small break.
+ * pitest runs as a JavaExec on testDebugUnitTest's classpath; the plugin needs the java plugin.
+ */
 class MutationConvention : Plugin<Project> {
     override fun apply(target: Project) {
         val ext = target.extensions.create("mutation", MutationExtension::class.java)
@@ -67,10 +70,11 @@ class MutationConvention : Plugin<Project> {
         val tests = ext.targetTests
         val unmutated = ext.excludedClasses
         val threshold = ext.threshold
-        val kotlinClasses = target.layout.buildDirectory.dir("intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes")
         // AGP registers testDebugUnitTest after the plugins are applied.
         target.afterEvaluate { project ->
             val testClasspath = project.files(project.tasks.named("testDebugUnitTest", Test::class.java).map { it.classpath })
+            // The compiler's own output directory, not a path inside AGP's intermediates that moves between versions.
+            val kotlinClasses = project.tasks.named("compileDebugKotlin", KotlinJvmCompile::class.java).flatMap { it.destinationDirectory }
             project.tasks.register("pitest", JavaExec::class.java) { task ->
                 task.group = "verification"
                 task.description = "Mutation testing of the module's security code; red below mutation.threshold."

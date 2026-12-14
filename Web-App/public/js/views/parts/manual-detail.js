@@ -14,17 +14,17 @@ import {
   manualParts,
   updateManualFig,
   updateManualPart,
+  closeManDetail,
+  manualItem,
 } from '../../components/manual-items.js';
 import { locationBlock, loadLocationSelection } from '../../components/detail-fields.js';
 import { renderManAcqSummary, summaryMan } from '../../components/purchase-price-display.js';
 import { priceChartSVG, renderMarketRows } from '../../components/charts.js';
 import { chartWidth } from '../../generic/chart-axes.js';
 import { loadBrickColors } from '../../components/brick-colors.js';
-import { closeManDetail, manualItem } from '../../components/manual-items.js';
 import { registerTarget } from '../../core/targets.js';
 import { renderManAcqBody } from '../../components/manual-acquisitions.js';
-import { background } from '../../generic/error-capture.js';
-import { reportTo } from '../../generic/error-capture.js';
+import { background, reportTo } from '../../generic/error-capture.js';
 /** @typedef {import('../../../../frontend-types/contract').AcquisitionTotals} AcquisitionTotals */
 /** @typedef {import('../../../../frontend-types/contract').Acquisition} Acquisition */
 

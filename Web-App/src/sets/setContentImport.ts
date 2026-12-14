@@ -9,7 +9,7 @@ export async function importMinifigs(k: SetsContext, setNumber: string, userId: 
   const numbers = minifigs.map(f => f.fig_number);
   await k.transact(async t => {
     await t.inventory.setContent.enterMinifigs(userId, setNumber, numbers);
-    await t.catalogSync.rememberSetFigs(setNumber, minifigs, fromSource);
+    await t.catalogSync.rememberSetMinifigs(setNumber, minifigs, fromSource);
   });
   log.info(`[minifigs] ${setNumber}: ${minifigs.length} imported`);
   return minifigs.length;

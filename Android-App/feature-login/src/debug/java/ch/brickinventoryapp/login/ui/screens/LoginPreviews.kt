@@ -16,6 +16,8 @@ import ch.brickinventoryapp.uistate.Operation
 private const val SERVER = "https://brick.example.org"
 
 @Preview(name = "login", widthDp = 411, heightDp = 891, locale = "de-rCH")
+@Preview(name = "login-fr", widthDp = 411, heightDp = 891, locale = "fr-rCH")
+@Preview(name = "login-it", widthDp = 411, heightDp = 891, locale = "it-rCH")
 @Composable
 private fun LoginPreview() = PreviewFrame {
     LoginScreen(LoginScreenState(serverUrl = SERVER, registrationOpen = true), previewActions<LoginActions>())
@@ -46,6 +48,9 @@ private fun RegisterPreview() = PreviewFrame {
 }
 
 @Preview(name = "setup", widthDp = 411, heightDp = 891, locale = "de-rCH")
+@Preview(name = "setup-fr", widthDp = 411, heightDp = 891, locale = "fr-rCH")
+@Preview(name = "setup-it", widthDp = 411, heightDp = 891, locale = "it-rCH")
+@Preview(name = "setup-fr-font200", widthDp = 411, heightDp = 891, locale = "fr-rCH", fontScale = 2f)
 @Composable
 private fun SetupPreview() = PreviewFrame {
     SetupScreen(currentUrl = "", onSave = {}, addresses = PreviewAddressRules, development = false)

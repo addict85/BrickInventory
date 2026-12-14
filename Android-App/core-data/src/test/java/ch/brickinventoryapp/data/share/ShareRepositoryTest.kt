@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.dataapi.share.ShareResult
 import ch.brickinventoryapp.dataapi.share.SharedView
 import ch.brickinventoryapp.model.json.BrickJson
+import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.security.TokenEncryption
 import ch.brickinventoryapp.security.spkiFingerprint
 import kotlinx.coroutines.CoroutineScope
@@ -54,6 +55,8 @@ import javax.net.ssl.X509ExtendedTrustManager
  *      in a cached response)
  *   F  causes() following only getCause(), not the suppressed failures → red „a refused pin stays a certificate
  *      problem when another address …“ (Network: the refused 127.0.0.2 is thrown, the pin refusal suppressed)
+ *   H  GuestShareStore's @Inject constructor without lockWipe.register → red „the device lock drops …“ (records
+ *      still held); ShareRepositoryImpl without its registration → red there too (picture-1 from memory, 3 requests)
  *   G  shares as store.all.map { … }.stateIn(scope) → red „a revoked share ends …“ in CI on 0c09d319 (the list
  *      still held the share right after remove(); the mapping ran later on the IO scope)
  */
@@ -71,12 +74,13 @@ class ShareRepositoryTest {
         override fun decrypt(saved: String) = String(Base64.getDecoder().decode(saved.removePrefix("v1:"))).reversed()
     }
 
-    private fun repository(system: X509ExtendedTrustManager = trusting(CADDY_ROOT), dns: Dns = Dns.SYSTEM) = ShareRepositoryImpl(
-        GuestShareStore(lazy { ctx.getSharedPreferences(GuestShareStore.FILE, Context.MODE_PRIVATE) }, vault),
-        ShareClients({ system }, BrickJson, dns),
-        Dispatchers.IO,
-        scope,
-    )
+    private val lockWipe = LockWipe()
+
+    private fun repository(
+        system: X509ExtendedTrustManager = trusting(CADDY_ROOT),
+        dns: Dns = Dns.SYSTEM,
+        store: GuestShareStore = GuestShareStore(ctx, vault, BrickJson, lockWipe),
+    ) = ShareRepositoryImpl(store, ShareClients({ system }, BrickJson, dns), Dispatchers.IO, scope, lockWipe)
 
     @After
     fun tearDown() {
@@ -139,6 +143,22 @@ class ShareRepositoryTest {
     }
 
     @Test
+    fun `the device lock drops guest tokens and pictures from memory, unlocked they load again`() = runBlocking {
+        start(200 to SENT, 200 to CONFIRMED, 200 to "picture-1", 200 to "picture-2")
+        val store = GuestShareStore(ctx, vault, BrickJson, lockWipe)
+        val repo = repository(store = store)
+        val id = confirmed(repo)
+        assertEquals("picture-1", repo.image(id, "/img/a.jpg")?.decodeToString())
+        assertEquals("from memory", "picture-1", repo.image(id, "/img/a.jpg")?.decodeToString())
+        assertEquals(GUEST, store.all.value?.single()?.guestToken)
+
+        lockWipe.wipe()
+        assertEquals("the decrypted records are gone", null, store.all.value)
+        assertEquals("fetched anew, with the token read again", "picture-2", repo.image(id, "/img/a.jpg")?.decodeToString())
+        assertEquals(4, server.requestCount)
+    }
+
+    @Test
     fun `a revoked share ends with the server's reason and can be removed`() = runBlocking {
         start(200 to SENT, 200 to CONFIRMED, 410 to EXPIRED, 200 to LOGGED_OUT)
         val repo = repository()
@@ -183,10 +203,12 @@ class ShareRepositoryTest {
         const val SENT = """{"success":true,"sent":true}"""
         const val SHARE = """{"owner_name":"Anna","views":["sets","finances"],"show_purchase_prices":false,"expires_at":"2027-03-12T10:00:00Z"}"""
         val CONFIRMED = """{"success":true,"share":$SHARE,"guest_token":"$GUEST"}"""
-        const val SETS = """{"success":true,"total":1,"sets":[{"set_number":"75001-1","name":"Geteiltes Set","year":2020,"theme":"Probe",""" +
-            """"pieces":50,"minifigs":0,"quantity":1,"condition":"new","image":"/images/sets/75001-1.jpg"}]}"""
+        const val SETS = """{"success":true,"total":1,"currency":"CHF","themes":["Probe"],"sets":[{"set_number":"75001-1",""" +
+            """"name":"Geteiltes Set","year":2020,"theme":"Probe","pieces":50,"minifigs":0,"quantity":1,"condition":"new",""" +
+            """"conditions":["new"],"market_price":null,"purchase_price":null,"pnl_percent":null,"image":"/images/sets/75001-1.jpg"}]}"""
         const val FINANCES = """{"success":true,"currency":"CHF","as_of":"2026-12-12","market_value":120.5,"cost_basis":null,""" +
-            """"pnl_amount":null,"pnl_percent":null,"history":[],"total":1,"page":1,"page_size":60,"sets":[{"set_number":"75001-1",""" +
+            """"pnl_amount":null,"pnl_percent":null,"history":[],"chart":{"period":"1y","resolution":"month",""" +
+            """"enough_history":false,"points":[],"x_ticks":[],"y_ticks":[],"reference_line":null,"change":null},"total":1,"page":1,"page_size":60,"sets":[{"set_number":"75001-1",""" +
             """"name":"Geteiltes Set","year":2020,"quantity":1,"condition":"new","market_price":120.5,"value_total":120.5,""" +
             """"purchase_price":null,"purchase_total":null,"image":null}]}"""
 

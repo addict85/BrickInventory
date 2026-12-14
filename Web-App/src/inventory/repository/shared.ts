@@ -2,7 +2,16 @@ import type { DbInterface } from '../../../db/database';
 import { subsetFrom } from '../readPort';
 import { inAccountCurrency, accountCurrencyJoin } from '../../settings/readPort';
 import type { InventoryReadContract } from '../readContract';
-import { partViewJoin, minifigViewJoin, setMasterJoin, PART, MINIFIG, SET } from '../../catalog/readPort';
+import {
+  partViewJoin,
+  minifigViewJoin,
+  setMasterJoin,
+  PART,
+  MINIFIG,
+  SET,
+  setCatalogTable,
+  setPartsTable,
+} from '../../catalog/readPort';
 
 /** Purchase price weighted by quantity in the account currency. */
 export function entryMetrics(db: DbInterface, l: InventoryReadContract, kind: 'part' | 'fig', uids: number[]) {
@@ -55,7 +64,7 @@ const HEADER_FIELDS = {
 // Since 0034 the description is in the catalog; JOINs over the primary key do not change the grouping.
 const CATALOG_JOIN = {
   parts: `${partViewJoin('x.user_id', 'x.part_number', 'x.color_id')}
-          LEFT JOIN set_parts spc ON spc.set_number  = x.set_number
+          LEFT JOIN ${setPartsTable()} spc ON spc.set_number  = x.set_number
                                          AND spc.part_number = x.part_number
                                          AND spc.color_id    = x.color_id`,
   minifigs: minifigViewJoin('x.user_id', 'x.fig_number'),
@@ -114,7 +123,7 @@ export async function setsWithComponent(
        FROM ${table} x
        ${l.quantityJoin('x', KIND[table])}
        -- Name and image depend on the set number only, not on the account.
-       LEFT JOIN set_catalog c ON c.set_number = x.set_number
+       LEFT JOIN ${setCatalogTable()} c ON c.set_number = x.set_number
        ${setMasterJoin('x.set_number')}
        -- Joined for both tables although only parts read the storage name: an unused
        -- LEFT JOIN costs nothing and keeps the query in one form.

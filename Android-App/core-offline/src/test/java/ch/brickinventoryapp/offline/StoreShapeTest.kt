@@ -19,6 +19,7 @@ import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.local.StockKind
 import ch.brickinventoryapp.offline.testing.OutboxStorage
 import ch.brickinventoryapp.offline.testing.StorageInventory
+import ch.brickinventoryapp.offline.testing.testOfflineStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -103,7 +104,7 @@ class StoreShapeTest {
     fun `an unreadable row is counted and reported instead of silently missing`() = runBlocking {
         val stock = StorageInventory()
         val messages = mutableListOf<String>()
-        val store = OfflineStore(stock, OutboxStorage(), { "a" }, log = { messages += it })
+        val store = testOfflineStore(stock, OutboxStorage(), { "a" }, log = { messages += it })
         store.adopt(Slots.SETS, listOf(set.asView()))
         val intact = stock.read("a", StockKind.SETS).list
         stock.replace("a", StockKind.SETS, intact + LocalRow("kaputt", """{"quantity":"viele"}"""), 1L)

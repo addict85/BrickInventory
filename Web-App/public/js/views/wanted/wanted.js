@@ -3,7 +3,17 @@ import { tRaw } from '../../../i18n.js';
 import { html, joinHtml } from '../../core/escaping.js';
 import { api } from '../../generic/api.js';
 import { imageTag, placeholderContent, imgUrl, thumbUrl } from '../../generic/images.js';
-import { emptyState, reportHits, ico, G, TRASH_ICON_SVG, buttonBusy, resetButton, setHtml } from '../../generic/dom.js';
+import {
+  emptyState,
+  reportHits,
+  ico,
+  G,
+  TRASH_ICON_SVG,
+  XML_ICON_SVG,
+  buttonBusy,
+  resetButton,
+  setHtml,
+} from '../../generic/dom.js';
 import { fmtN, readAmount } from '../../generic/format.js';
 import { setNumberFieldValid } from '../../generic/form.js';
 import { toast, showError } from '../../generic/messages.js';
@@ -18,8 +28,8 @@ import {
   confirmTakeover,
   deleteWantedItem,
   takeOverWantedItem,
+  wantedList,
 } from '../../components/wanted-list.js';
-import { wantedList } from '../../components/wanted-list.js';
 import { subscribe } from '../../core/events.js';
 import { attachSetSuggest } from '../../components/set-suggest.js';
 /** @typedef {import('../../../../frontend-types/contract').WantedItem} WantedRow */
@@ -297,3 +307,7 @@ registerActions({ stopDeleteWantedItem });
 
 // A change from the detail dialog or a takeover: the list as it is now.
 subscribe('wantedChanged', () => loadWanted());
+
+// The wanted-list import (wanted-xml.js) loads on the first file, its buttons show from the start: the icon
+// goes into its own <span> without data-i18n, which a language switch would empty.
+for (const el of document.querySelectorAll('[data-wanted-icon]')) setHtml(el, XML_ICON_SVG);

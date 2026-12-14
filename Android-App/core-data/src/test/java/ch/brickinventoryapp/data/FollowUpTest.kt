@@ -13,10 +13,11 @@ import ch.brickinventoryapp.data.parts.MinifigsRepositoryImpl
 import ch.brickinventoryapp.data.parts.PartsRepositoryImpl
 import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.model.domain.Condition
-import ch.brickinventoryapp.offline.OfflineStore
+import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.offline.Slots
 import ch.brickinventoryapp.offline.testing.OutboxStorage
 import ch.brickinventoryapp.offline.testing.StorageInventory
+import ch.brickinventoryapp.offline.testing.testOfflineStore
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -57,7 +58,7 @@ class FollowUpTest {
 
     // The test server applies it on its own thread.
     @Volatile private var area: String? = "a"
-    private val store = OfflineStore(StorageInventory(), OutboxStorage(), { area })
+    private val store = testOfflineStore(StorageInventory(), OutboxStorage(), { area })
     private val paths = PathServer(
         "/api/v2/sets/10001-1" to """{"success":true,"quantity":3}""",
         "/api/v2/sets/10001-1/storage" to """{"success":true,"storage":"Kiste 2"}""",
@@ -72,8 +73,8 @@ class FollowUpTest {
     private val api = paths.onTick()
     private val sets = SetsRepositoryImpl(api, store, RetryPolicy.ONCE)
     private val wantedList = WantedRepositoryImpl(api, store, RetryPolicy.ONCE)
-    private val parts = PartsRepositoryImpl(api, store, RetryPolicy.ONCE)
-    private val figures = MinifigsRepositoryImpl(api, store, RetryPolicy.ONCE)
+    private val parts = PartsRepositoryImpl(api, store, RetryPolicy.ONCE, BrickJson)
+    private val figures = MinifigsRepositoryImpl(api, store, RetryPolicy.ONCE, BrickJson)
 
     @Before
     fun setUp() = runBlocking {

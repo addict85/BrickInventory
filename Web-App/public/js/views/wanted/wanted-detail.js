@@ -21,8 +21,7 @@ import {
   takeOverWantedItem,
   wantedList,
 } from '../../components/wanted-list.js';
-import { background } from '../../generic/error-capture.js';
-import { reportTo } from '../../generic/error-capture.js';
+import { background, reportTo } from '../../generic/error-capture.js';
 import { viewState } from '../../core/view-state.js';
 /** @typedef {import('../../../../frontend-types/contract').WantedItem} WantedRow */
 const wantedDetailState = viewState(() => ({

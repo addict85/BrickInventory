@@ -1,7 +1,7 @@
 /** Web UI and app read the same response. */
 import type { JobKind } from './jobs';
 import { pullBefore, repeat, abortJob, endPause } from './service';
-import { hasSchedule, planNext, pullPlanBefore } from './schedule';
+import { hasSchedule, planNext, advanceSchedule } from './schedule';
 import { failDomain } from '../infra/errorTexts';
 import type { JobsContext } from './context';
 
@@ -67,6 +67,6 @@ export async function emptyJobKind(k: JobsContext, kindRaw: string) {
 export async function jobKindNow(k: JobsContext, kindRaw: string) {
   const kind = checkKind(k, kindRaw);
   await endPause(k, kind);
-  const started = hasSchedule(k, kind) ? await pullPlanBefore(k, kind) : (await pullBefore(k, kind)) > 0;
+  const started = hasSchedule(k, kind) ? await advanceSchedule(k, kind) : (await pullBefore(k, kind)) > 0;
   return { kind, started };
 }

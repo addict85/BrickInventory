@@ -53,7 +53,7 @@ export async function scheduleRateFetch(
     Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + (morgen ? 1 : 0), 15, 30),
   );
   const sec = Math.max(0, Math.round((target.getTime() - now.getTime()) / 1000));
-  return k.jobQueue.placeJobOne(
+  return k.jobQueue.enqueue(
     'exchange_rates',
     {},
     {

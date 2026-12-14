@@ -42,6 +42,8 @@ private fun Settings() = SettingsScreen(
 )
 
 @Preview(name = "settings", widthDp = 411, heightDp = 891, locale = "de-rCH")
+@Preview(name = "settings-fr", widthDp = 411, heightDp = 891, locale = "fr-rCH")
+@Preview(name = "settings-it", widthDp = 411, heightDp = 891, locale = "it-rCH")
 @Composable
 private fun SettingsPreview() = PreviewFrame { Settings() }
 

@@ -7,10 +7,11 @@ import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.model.domain.AlarmDirection
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.Money
+import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.outcome.Outcome
-import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.testing.OutboxStorage
 import ch.brickinventoryapp.offline.testing.StorageInventory
+import ch.brickinventoryapp.offline.testing.testOfflineStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -30,7 +31,7 @@ import org.junit.Test
 class AlarmAndStockStoreTest {
 
     @Volatile private var area: String? = "a"
-    private val store = OfflineStore(StorageInventory(), OutboxStorage(), { area })
+    private val store = testOfflineStore(StorageInventory(), OutboxStorage(), { area })
     private val paths = PathServer(
         "/api/v2/alerts" to """{"success":true,"alerts":[
             {"set_number":"75192-1","condition":"N","direction":"below","threshold":750.0,"currency_code":"CHF","name":"Falcon"},
@@ -44,7 +45,7 @@ class AlarmAndStockStoreTest {
     )
     private val api = paths.onTick()
     private val alerts = AlarmRepositoryImpl(api, store, RetryPolicy.ONCE)
-    private val parts = PartsRepositoryImpl(api, store, RetryPolicy.ONCE)
+    private val parts = PartsRepositoryImpl(api, store, RetryPolicy.ONCE, BrickJson)
 
     @After
     fun tearDown() = paths.server.shutdown()

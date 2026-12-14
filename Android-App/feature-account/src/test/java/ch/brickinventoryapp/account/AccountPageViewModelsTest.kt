@@ -9,6 +9,7 @@ import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testPasskeyOrigin
 import ch.brickinventoryapp.data.testing.text
 import ch.brickinventoryapp.dataapi.message.MessageChannel
+import ch.brickinventoryapp.dataapi.session.RequestBinding
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.Session
@@ -111,7 +112,7 @@ class AccountPageViewModelsTest {
         session = testSession()
         val account = testAccountRepository(server.api, tick)
         profile = ProfileViewModel(account, channel, session, SessionFake { loggedOut = true }, testPasskeyOrigin())
-        devices = DevicesViewModel(account, channel, SessionFake { loggedOut = true })
+        devices = DevicesViewModel(account, channel, SessionFake { loggedOut = true }, RequestBinding.NONE)
         factor = SecondFactorViewModel(account, channel, session, testPasskeyOrigin())
     }
 

@@ -23,3 +23,7 @@ export const countedSets = (accounts?: AccountFilter) =>
   `SELECT set_number, bool_or(owned) AS owned FROM (
      ${COUNTS.map(z => `SELECT set_number, ${z.owned} AS owned FROM ${z.table}${only(accounts)}`).join('\n     UNION ALL ')}) t
    GROUP BY set_number`;
+
+/** Query: the accounts that hold, want or watch the set `$1`, ordered. */
+export const accountsCounting = () =>
+  `${COUNTS.map(z => `SELECT user_id FROM ${z.table} WHERE set_number = $1`).join('\n   UNION ')} ORDER BY 1`;

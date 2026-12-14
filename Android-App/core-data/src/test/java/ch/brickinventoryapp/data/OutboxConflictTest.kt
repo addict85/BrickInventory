@@ -18,9 +18,9 @@ import ch.brickinventoryapp.model.domain.QuantityChange
 import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.offline.Editing
-import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.Slots
 import ch.brickinventoryapp.offline.testing.InMemoryRoom
+import ch.brickinventoryapp.offline.testing.testOfflineStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockWebServer
@@ -59,8 +59,8 @@ class OutboxConflictTest {
     private val room = InMemoryRoom(ApplicationProvider.getApplicationContext())
     private val server = MockWebServer().apply { start() }
     private val api = TestApi.forTarget(server)
-    private val store = OfflineStore(room.stock, room.outbox, { "a" })
-    private val sync = Reconcile(store, room.outbox, ServerSender(api, api, api, store))
+    private val store = testOfflineStore(room.stock, room.outbox, { "a" })
+    private val sync = Reconcile(store, room.outbox, ServerSender(api, api, api, store, BrickJson))
 
     @After
     fun tearDown() {

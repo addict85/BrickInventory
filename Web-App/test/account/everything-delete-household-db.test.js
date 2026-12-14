@@ -1,14 +1,13 @@
 /**
  * “Delete all my sets" deletes MY sets — not those of the household.
  *
- * The login is enough, no password (docs/SICHERHEIT.md). Counter-check (measured 26.11.2026):
- * a password check back into DELETE /inventory → red: “delete everything …” (success false).
+ * The step-up itself is tested in test/login/mass-deletion-step-up-db.test.js; here the
+ * request carries the password as the browser sends it after the dialog.
  * Counter-checks (22.11.2026, each alone):
  *   A  deleteSetFor ignores the account selection (chosen = writable) → red “accounts can only narrow …”
  *      (own deletes the sub-account's set too). Without the cut against writeScope it stays green: no
  *      view reaches beyond the write scope today (household-db), the cut only guards that.
  *   B  deleteAll deletes the sets in writeScope(uid) instead of [uid] → red “delete everything …”
- *   C  btn-dall lists /v2/sets and deletes set by set again → red “the button leaves the choice …”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL (content is emptied!).
  */
@@ -85,8 +84,8 @@ test('delete everything does not touch the linked accounts', async t => {
       })
     ).json();
 
-  // Exactly the call from public/js/views/profile/settings.js (btn-dall): without a body.
-  const r = await hole('/api/v2/inventory', 'DELETE');
+  // As public/js/views/profile/settings.js (btn-dall) sends it after the step-up dialog.
+  const r = await hole('/api/v2/inventory', 'DELETE', { password: PASS });
   assert.equal(r.success, true, JSON.stringify(r));
   assert.deepEqual([r.sets, r.parts, r.minifigs], [1, 1, 0], 'Only the own account is counted');
 
@@ -132,26 +131,4 @@ test('accounts can only narrow the delete scope, never widen it', async t => {
   await holdsSet(db, kind, '10001-1', 1);
   await del(main, '?accounts=own');
   assert.deepEqual(await owners(), [kind], 'own narrows to the own account');
-});
-
-test('the button leaves the choice to the server', async () => {
-  // Real bundle in jsdom: the button only asks yes or no and leaves listing and deleting to
-  // DELETE /v2/inventory (what the server does with it: the test above).
-  const { openUi, waitFor } = require('../helpers/ui');
-  const { w, d, calls } = await openUi({
-    '/v2/inventory': { success: true, sets: 1, parts: 0, minifigs: 0, trash: [] },
-  });
-  try {
-    d.getElementById('btn-dall').click();
-    assert.ok(await waitFor(() => d.getElementById('confirm-modal').classList.contains('open')));
-    d.getElementById('cd-confirm').click();
-    assert.ok(await waitFor(() => calls.some(a => a.method === 'DELETE')));
-    const deletes = calls.filter(a => a.method === 'DELETE');
-    assert.deepEqual(
-      deletes.map(a => [a.url.replace(/^https?:\/\/[^/]+/, ''), a.body ?? null]),
-      [['/api/v2/inventory', null]],
-    );
-  } finally {
-    w.close();
-  }
 });

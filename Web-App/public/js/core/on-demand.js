@@ -10,15 +10,24 @@ const _loading = new Map();
 const _loaded = new Set();
 /** @type {Map<string, string>} view → part */
 const _views = new Map();
+/** @type {Map<string, string>} action → part */
+const _actions = new Map();
 
 /**
  * @param {string} name
  * @param {() => Promise<unknown>} load
  * @param {string[]} [views] views whose opening needs the part
+ * @param {string[]} [actions] handlers the part registers: their first use loads only this part
  */
-export function registerPart(name, load, views = []) {
+export function registerPart(name, load, views = [], actions = []) {
   _loaders.set(name, load);
   for (const v of views) _views.set(v, name);
+  for (const a of actions) _actions.set(a, name);
+}
+
+/** The part that registers a handler, undefined if none says so. @param {string} action */
+export function partOfAction(action) {
+  return _actions.get(action);
 }
 
 /**

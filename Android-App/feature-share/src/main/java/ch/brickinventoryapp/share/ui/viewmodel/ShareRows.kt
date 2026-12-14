@@ -5,6 +5,7 @@ import ch.brickinventoryapp.dataapi.share.SharedMinifig
 import ch.brickinventoryapp.dataapi.share.SharedPart
 import ch.brickinventoryapp.dataapi.share.SharedSet
 import ch.brickinventoryapp.dataapi.share.SharedWanted
+import ch.brickinventoryapp.model.domain.Condition
 
 // The shared rows in one display shape: a list screen draws them alike, whatever view they come from.
 
@@ -14,9 +15,10 @@ internal fun SharePage<SharedSet>.asRows(): List<ShareRow> = rows.map {
         key = it.setNumber,
         title = it.name ?: it.setNumber,
         number = it.setNumber,
-        details = listOfNotNull(it.year?.toString(), it.theme, it.condition),
+        details = listOfNotNull(it.year?.toString(), it.theme),
         quantity = it.quantity,
         image = it.image,
+        condition = Condition.from(it.condition),
     )
 }
 
@@ -34,7 +36,14 @@ internal fun SharePage<SharedPart>.asRows(): List<ShareRow> = rows.map {
 
 @JvmName("minifigRows")
 internal fun SharePage<SharedMinifig>.asRows(): List<ShareRow> = rows.map {
-    ShareRow(it.figNumber, it.name ?: it.figNumber, it.figNumber, listOfNotNull(it.condition), it.quantity, it.image)
+    ShareRow(
+        key = it.figNumber,
+        title = it.name ?: it.figNumber,
+        number = it.figNumber,
+        quantity = it.quantity,
+        image = it.image,
+        condition = Condition.from(it.condition),
+    )
 }
 
 @JvmName("wantedRows")
@@ -43,8 +52,9 @@ internal fun SharePage<SharedWanted>.asRows(): List<ShareRow> = rows.map {
         key = "${it.setNumber}/${it.condition}",
         title = it.name ?: it.setNumber,
         number = it.setNumber,
-        details = listOfNotNull(it.year?.toString(), it.condition),
+        details = listOfNotNull(it.year?.toString()),
         image = it.image,
         price = it.marketPrice,
+        condition = Condition.from(it.condition),
     )
 }

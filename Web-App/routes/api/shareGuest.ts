@@ -39,9 +39,21 @@ export function buildShareGuestRouter(d: Pick<Services, 'shares' | 'config'>) {
     return { share: guestInfo(req.guest) };
   });
   router.endpoint('GET /api/v2/share/sets', guest('sets'), req => d.shares.guestSets(req.guest, req.queryArgs));
+  router.endpoint('GET /api/v2/share/sets/:setNumber', guest('sets'), req =>
+    d.shares.guestSetDetail(req.guest, req.pathArgs.setNumber),
+  );
+  router.endpoint('GET /api/v2/share/sets/:setNumber/price-history', guest('sets'), req =>
+    d.shares.guestSetPriceHistory(req.guest, req.pathArgs.setNumber),
+  );
   router.endpoint('GET /api/v2/share/parts', guest('parts'), req => d.shares.guestParts(req.guest, req.queryArgs));
+  router.endpoint('GET /api/v2/share/parts/:partNumber/:colorId', guest('parts'), req =>
+    d.shares.guestPart(req.guest, req.pathArgs.partNumber, req.pathArgs.colorId),
+  );
   router.endpoint('GET /api/v2/share/minifigs', guest('minifigs'), req =>
     d.shares.guestMinifigs(req.guest, req.queryArgs),
+  );
+  router.endpoint('GET /api/v2/share/minifigs/:figNumber', guest('minifigs'), req =>
+    d.shares.guestMinifig(req.guest, req.pathArgs.figNumber),
   );
   router.endpoint('GET /api/v2/share/wanted', guest('wanted'), req => d.shares.guestWanted(req.guest, req.queryArgs));
   router.endpoint('GET /api/v2/share/finances', guest('finances'), req =>

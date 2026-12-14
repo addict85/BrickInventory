@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.state
+package ch.brickinventoryapp.data
 
 import ch.brickinventoryapp.data.local.EditingSender
 import ch.brickinventoryapp.data.local.Reconcile
@@ -8,9 +8,9 @@ import ch.brickinventoryapp.dataapi.stock.ReconcileEvent
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.local.StockKind
 import ch.brickinventoryapp.offline.Editing
-import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.testing.OutboxStorage
 import ch.brickinventoryapp.offline.testing.StorageInventory
+import ch.brickinventoryapp.offline.testing.testOfflineStore
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
@@ -45,12 +45,12 @@ class OutboxDiscardTest {
             sent += b
             arrived.complete(Unit)
             brake?.await()
-            return SendOutcome.Accepted
+            return SendOutcome.Accepted()
         }
     }
 
     private val outbox = OutboxStorage()
-    private val store = OfflineStore(StorageInventory(), outbox, { "konto-a" })
+    private val store = testOfflineStore(StorageInventory(), outbox, { "konto-a" })
     private val sender = Sender()
     private val sync = Reconcile(store, outbox, sender)
 

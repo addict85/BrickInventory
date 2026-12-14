@@ -48,6 +48,7 @@ import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testHouseholdRepository
 import ch.brickinventoryapp.data.testing.testPartsRepository
 import ch.brickinventoryapp.data.testing.testPasskeyOrigin
+import ch.brickinventoryapp.dataapi.session.RequestBinding
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.parts.ui.PartListUiState
 import ch.brickinventoryapp.parts.ui.screens.PartsListRoute
@@ -127,7 +128,7 @@ class SubpagesTest {
         val profile = t.track(
             ProfileViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, SessionFake(), testPasskeyOrigin())
         )
-        val devices = t.track(DevicesViewModel(testAccountRepository(t.api, t.io), t.messages, SessionFake()))
+        val devices = t.track(DevicesViewModel(testAccountRepository(t.api, t.io), t.messages, SessionFake(), RequestBinding.NONE))
         val secondFactor = t.track(SecondFactorViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, testPasskeyOrigin()))
         val passkeys = t.track(PasskeysViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, testPasskeyOrigin()))
         show {
@@ -194,14 +195,20 @@ class SubpagesTest {
         assertEquals("confirmed, it signs out", 1, loggedOut)
     }
 
-    /** Between „Einstellungen“ and the server group sign-out lay where one keeps tapping. */
+    /**
+     * Between „Einstellungen“ and the server group sign-out lay where one keeps tapping.
+     * Positions are unclipped: once the list outgrows the phone, sign-out lies below the fold
+     * and its clipped bounds would collapse to an empty rectangle.
+     */
     @Test
     fun `sign-out stands apart as the last entry, after the server group`() {
         show { MoreScreen({}, isAdmin = true, onLogout = {}) }
-        fun situation(id: Int) = compose.onNodeWithText(ctx.getString(id)).fetchSemanticsNode().boundsInRoot
-        val logout = situation(R.string.main_menu_logout)
+        fun node(id: Int) = compose.onNodeWithText(ctx.getString(id)).fetchSemanticsNode()
+        val logoutTop = node(R.string.main_menu_logout).positionInRoot.y
         for (id in listOf(R.string.nav_settings, R.string.main_menu_monitoring, R.string.vouchers_title)) {
-            assertTrue("“${ctx.getString(id)}” stands below sign out", situation(id).bottom <= logout.top)
+            val entry = node(id)
+            val bottom = entry.positionInRoot.y + entry.size.height
+            assertTrue("“${ctx.getString(id)}” stands below sign out", bottom <= logoutTop)
         }
     }
 

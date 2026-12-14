@@ -2,9 +2,8 @@
 import { log } from '../infra/log';
 import { hashPassword } from './passwordHash';
 import * as repo from './repository/accounts';
-import { emptyTokenCache } from './deviceAuth';
+import { emptyTokenCache, tokenDigest, revokeAllTokens } from './deviceAuth';
 import { withAccessEnd, endAllSessions, accessTransaction } from './accessEnd';
-import { tokenDigest, revokeAllTokens } from './deviceAuth';
 import { emailValid } from '../infra/validate';
 import { removeStartPassword } from './startPassword';
 import { rememberAdminAction } from './adminLog';
@@ -54,15 +53,15 @@ export async function profile(k: AccountContext, id: number) {
   return k.accounts.profileRow(id);
 }
 
-export function accountShortOf(k: AccountContext, id: number) {
+export function accountSummary(k: AccountContext, id: number) {
   return k.accounts.accountShort(id);
 }
 
-export function accountFullOf(k: AccountContext, id: number) {
+export function accountDetail(k: AccountContext, id: number) {
   return k.accounts.accountFull(id);
 }
 
-export function givesAccount(k: AccountContext, id: number): Promise<boolean> {
+export function accountExists(k: AccountContext, id: number): Promise<boolean> {
   return k.accounts.accountExists(id);
 }
 

@@ -9,7 +9,7 @@
  *   B  in fetchApiParts() `url = data.next || null` replaced by `null` → red: “the parts list gets names, colors, images and BrickLink numbers, over several pages” (the part of page 2 has no name)
  *   C  in apiGet() the 429 branch returns null instead of waiting → red: “a 429 is waited out …”
  *   D  in enrichSetMinifigs() the known numbers not filtered (needsBl = all) → red: “the parts of the minifigs are stored under the figure; only unknown numbers are looked up”
- *   E  in rememberPartsOfSets() the key `p.color_id ?? NO_COLOR` back to `p.color_id` → red: “the parts
+ *   E  in rememberPartsForSet() the key `p.color_id ?? NO_COLOR` back to `p.color_id` → red: “the parts
  *      list …” (the colorless part of the CSV finds no Rebrickable row and stays without a name)
  */
 const test = require('node:test');

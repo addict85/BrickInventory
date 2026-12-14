@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.app
 
+import ch.brickinventoryapp.app.di.cleanUpLeftovers
 import ch.brickinventoryapp.data.util.PDF_CONFIDENTIAL_FOLDER
 import org.junit.After
 import org.junit.Assert.assertEquals

@@ -888,6 +888,29 @@ export type GET_api_v2_parts = {
   [field: string]: unknown;
 };
 export type GuestClient = 'web' | 'app';
+export type GuestComponent = {
+  number: string;
+  name: string | null;
+  color_id: number | null;
+  color_name: string | null;
+  color_hex: string | null;
+  category_name: string | null;
+  quantity: number;
+  image: string | null;
+  [field: string]: unknown;
+};
+export type GuestComponentResponse = {
+  success: true;
+  item: GuestComponent;
+  sets: Array<{
+    set_number: string;
+    name: string | null;
+    quantity: number;
+    image: string | null;
+    [field: string]: unknown;
+  }>;
+  [field: string]: unknown;
+};
 export type GuestFinancesResponse = {
   success: true;
   currency: string;
@@ -901,6 +924,7 @@ export type GuestFinancesResponse = {
     value: number;
     [field: string]: unknown;
   }[];
+  chart: OverviewChart;
   total: number;
   page: number;
   page_size: number;
@@ -939,6 +963,29 @@ export type GuestPartsResponse = {
   parts: GuestPart[];
   [field: string]: unknown;
 };
+export type GuestPriceHistoryResponse = {
+  success: true;
+  currency: string;
+  history_new: PriceHistoryPoint[];
+  history_used: PriceHistoryPoint[];
+  by_condition: {
+    N?: {
+      market_price: number | null;
+      purchase_price: number | null;
+      pnl_percent: number | null;
+      [field: string]: unknown;
+    };
+    U?: {
+      market_price: number | null;
+      purchase_price: number | null;
+      pnl_percent: number | null;
+      [field: string]: unknown;
+    };
+    [field: string]: unknown;
+  };
+  chart: PriceChartData;
+  [field: string]: unknown;
+};
 export type GuestSet = {
   set_number: string;
   name: string | null;
@@ -948,12 +995,24 @@ export type GuestSet = {
   minifigs: number | null;
   quantity: number;
   condition: string | null;
+  conditions: string[];
+  market_price: number | null;
+  purchase_price: number | null;
+  pnl_percent: number | null;
   image: string | null;
+  [field: string]: unknown;
+};
+export type GuestSetResponse = {
+  success: true;
+  currency: string;
+  set: GuestSet;
   [field: string]: unknown;
 };
 export type GuestSetsResponse = {
   success: true;
   total: number;
+  currency: string;
+  themes: string[];
   sets: GuestSet[];
   [field: string]: unknown;
 };
@@ -3039,9 +3098,13 @@ export type Route =
   | { m: 'GET'; p: '/v2/share/info'; a: GuestShareResponse }
   | { m: 'POST'; p: '/v2/share/logout'; a: POST_api_v2_share_logout }
   | { m: 'GET'; p: '/v2/share/minifigs'; a: GuestMinifigsResponse }
+  | { m: 'GET'; p: `/v2/share/minifigs/${string}`; a: GuestComponentResponse }
   | { m: 'POST'; p: '/v2/share/open'; a: ShareCodeSent }
   | { m: 'GET'; p: '/v2/share/parts'; a: GuestPartsResponse }
+  | { m: 'GET'; p: `/v2/share/parts/${string}/${string}`; a: GuestComponentResponse }
   | { m: 'GET'; p: '/v2/share/sets'; a: GuestSetsResponse }
+  | { m: 'GET'; p: `/v2/share/sets/${string}`; a: GuestSetResponse }
+  | { m: 'GET'; p: `/v2/share/sets/${string}/price-history`; a: GuestPriceHistoryResponse }
   | { m: 'GET'; p: '/v2/share/wanted'; a: GuestWantedResponse }
   | { m: 'GET'; p: '/v2/shares'; a: SharesResponse }
   | { m: 'POST'; p: '/v2/shares'; a: ShareResponse }

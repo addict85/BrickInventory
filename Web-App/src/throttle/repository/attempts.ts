@@ -83,6 +83,10 @@ export async function deleteCountersWithPrefix(db: DbInterface, prefix: string):
   await db.run('DELETE FROM rate_limit_attempts WHERE left(key, length($1)) = $1', [prefix]);
 }
 
+/** A used lock link stays marked for longer than the link lives (accountLock.ts, 7 days):
+ * otherwise the daily cleanup would make the same link valid again from day two. */
+const USED_LINK_DAYS = 8;
+
 export async function deleteOldCounters(db: DbInterface, knownMin: number): Promise<number> {
   return (
     (
@@ -90,8 +94,11 @@ export async function deleteOldCounters(db: DbInterface, knownMin: number): Prom
         `
     DELETE FROM rate_limit_attempts
      WHERE COALESCE(last_at, first_at) < NOW() - CASE WHEN key LIKE 'login-bekannt|%'
-                                                     THEN make_interval(mins => $1) ELSE interval '1 day' END`,
-        [knownMin],
+                                                     THEN make_interval(mins => $1)
+                                                     WHEN key LIKE 'konto-sperren-benutzt|%'
+                                                     THEN make_interval(days => $2)
+                                                     ELSE interval '1 day' END`,
+        [knownMin, USED_LINK_DAYS],
       )
     ).changes || 0
   );

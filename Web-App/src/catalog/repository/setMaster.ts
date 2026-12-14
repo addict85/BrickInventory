@@ -1,4 +1,4 @@
-import type { DbInterface } from '../../../db/database';
+import type { DbInterface, Hit } from '../../../db/database';
 
 /** Existing values stay where the new fetch delivers nothing. Name, year, theme
  * and parts go to rb_sets, but only into a capture row ('api'):
@@ -64,4 +64,28 @@ export function catalogStatus(dbh: DbInterface, setNumber: string) {
       WHERE rs.set_num = $1`,
     [setNumber],
   );
+}
+
+/** Rebrickable's CSV lists the set: no API call needed to know the number. */
+export function rebrickableListed(db: DbInterface, setNumber: string) {
+  return db.get<Hit>(`SELECT 1 AS da FROM rb_sets WHERE set_num = $1 AND source = 'csv'`, [setNumber]);
+}
+
+export function csvLoaded(db: DbInterface) {
+  return db.get<Hit>(`SELECT 1 AS da FROM rb_sets WHERE source = 'csv' LIMIT 1`);
+}
+
+/** Brickset's image only where neither Rebrickable's CSV nor an earlier fetch has one. */
+export function imageWhereMissing(db: DbInterface, setNumber: string, imageUrl: string) {
+  return db.run(
+    `INSERT INTO set_catalog (set_number, image_url)
+     SELECT $1, $2 WHERE EXISTS (SELECT 1 FROM rb_sets WHERE set_num = $1 AND COALESCE(set_img_url, '') = '')
+     ON CONFLICT (set_number) DO UPDATE SET image_url = COALESCE(set_catalog.image_url, EXCLUDED.image_url)`,
+    [setNumber, imageUrl],
+  );
+}
+
+/** The capture row of a number nobody holds any more would show the set twice in the catalog. */
+export function dropCaptureRow(db: DbInterface, setNumber: string) {
+  return db.run(`DELETE FROM rb_sets WHERE set_num = $1 AND source = 'api'`, [setNumber]);
 }

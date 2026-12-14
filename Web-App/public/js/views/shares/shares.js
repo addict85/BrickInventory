@@ -82,7 +82,8 @@ export async function createShare() {
     invitee_name: invitee,
     ...(owner ? { owner_name: owner } : {}),
     views: /** @type {any} */ (views),
-    show_purchase_prices: G('share-prices').checked,
+    // Without the finances view the prices show nowhere; false keeps them off if it is added later.
+    show_purchase_prices: views.includes('finances') && G('share-prices').checked,
     valid_days: Number(G('share-days').value) || 90,
   });
   if (!d.success) {
@@ -135,6 +136,14 @@ export async function revokeShare(id, name) {
   loadShares();
 }
 
-registerActions({ createShare, extendShare, resendShare, revokeShare });
+/** "Kaufpreise zeigen" only acts under "Finanzen": greyed out while that is not chosen. */
+function sharePricesState() {
+  const finances = /** @type {HTMLInputElement | null} */ (
+    document.querySelector('input[name="share-view"][value="finances"]')
+  );
+  G('share-prices').disabled = !finances?.checked;
+}
+
+registerActions({ createShare, extendShare, resendShare, revokeShare, sharePricesState });
 
 registerView('shares', { open: loadShares });

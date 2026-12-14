@@ -1,39 +1,16 @@
-/* The guest page of a share (share.html): the app's tokens and buttons, its own layout. */
+/* The guest page of a share (share.html): the app's styles and tiles; only what the app has no place for. */
 .share-page{background:var(--bg);color:var(--txt);min-height:100vh;margin:0}
-.share-header{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.75rem 1.25rem;background:var(--sur);border-bottom:1px solid var(--bdr)}
-.share-brand{margin:0;font-weight:800;font-size:1.05rem}
-.share-brand span{color:var(--b600)}
+.share-hright{display:flex;align-items:center;gap:.5rem}
 .share-lang{max-width:9rem}
-.share-main{max-width:1200px;margin:0 auto;padding:1.25rem 1rem 3rem}
+.share-main{max-width:1720px;margin:0 auto;padding:1.25rem 1.5rem 3rem}
 .share-main .lcard{margin:2rem auto}
 .share-app{margin:1rem 0;padding:1rem;border:1px solid var(--bdr);border-radius:12px;background:var(--sur)}
-.share-banner{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;padding:.75rem 1rem;border-radius:12px;background:var(--b50);border:1px solid var(--bdr);font-weight:600}
+.share-banner{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;padding:.75rem 1rem;border-radius:12px;background:var(--b50);border:1px solid var(--bdr);font-weight:600;margin-bottom:1rem}
 .share-until{margin-left:auto;font-weight:400;color:var(--mut)}
-.share-tabs{display:flex;flex-wrap:wrap;gap:.25rem;margin:1rem 0;border-bottom:1px solid var(--bdr)}
-.share-tab{background:none;border:0;border-bottom:3px solid transparent;padding:.6rem .9rem;font:inherit;color:var(--mut);cursor:pointer;min-height:44px}
-.share-tab[aria-selected="true"]{color:var(--txt);border-bottom-color:var(--b600);font-weight:700}
-.share-tools{margin-bottom:1rem}
-.share-search{width:100%;max-width:24rem}
-.share-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(11rem,1fr));gap:1rem;list-style:none;margin:0;padding:0}
-.share-card{background:var(--sur);border:1px solid var(--bdr);border-radius:12px;padding:.75rem;display:flex;flex-direction:column;gap:.25rem}
-.share-card img{width:100%;aspect-ratio:4/3;object-fit:contain;background:var(--bg)}
-/* styles.css hides lazy images until the app's loader marks them `.loaded`; this page has no such loader. */
-.share-card img[loading]{opacity:1}
-.share-card .share-num{font-family:var(--font-mono, monospace);color:var(--mut);font-size:.85rem}
-.share-card .share-name{font-weight:700}
-.share-card .share-meta{color:var(--mut);font-size:.85rem}
-.share-swatch{display:inline-block;width:.9rem;height:.9rem;border-radius:3px;border:1px solid var(--bdr);vertical-align:middle}
-.share-figures{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:1rem;margin-bottom:1.25rem}
-.share-figure{background:var(--sur);border:1px solid var(--bdr);border-radius:12px;padding:1rem}
-.share-figure dt{color:var(--mut);font-size:.85rem}
-.share-figure dd{margin:.25rem 0 0;font-size:1.3rem;font-weight:800}
-.share-table{width:100%;border-collapse:collapse}
-.share-table th,.share-table td{padding:.5rem;border-bottom:1px solid var(--bdr);text-align:left}
-.share-table td.share-amount,.share-table th.share-amount{text-align:right;white-space:nowrap}
-.share-chart{width:100%;height:160px;margin-bottom:1.25rem}
-.share-chart polyline{fill:none;stroke:var(--b600);stroke-width:2}
-.share-empty{color:var(--mut);padding:2rem 0;text-align:center}
-.share-foot{margin-top:2rem}
+.share-title{margin:0 0 .5rem}
+.share-view-title{font-size:var(--fs-5)}
+.share-status{color:var(--mut);margin:1rem 0 0;text-align:center}
+.share-sets{list-style:none;margin:0;padding:0;display:grid;gap:.35rem}
 #share-more{display:block;margin:1rem auto}
 #share-more[hidden]{display:none}
-@media (max-width:640px){.share-grid{grid-template-columns:repeat(2,1fr)}.share-until{margin-left:0}.share-table .share-hide-phone{display:none}}
+@media (max-width:640px){.share-main{padding:12px 1rem calc(56px + 2rem)}.share-until{margin-left:0}.share-logout-text{display:none}}

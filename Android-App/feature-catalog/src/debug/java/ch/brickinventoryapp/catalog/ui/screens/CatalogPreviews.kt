@@ -48,6 +48,8 @@ private fun Catalog(state: CatalogUiState) = CatalogScreen(
 )
 
 @Preview(name = "catalog", widthDp = 411, heightDp = 891, locale = "de-rCH")
+@Preview(name = "catalog-fr", widthDp = 411, heightDp = 891, locale = "fr-rCH")
+@Preview(name = "catalog-it", widthDp = 411, heightDp = 891, locale = "it-rCH")
 @Composable
 private fun CatalogPreview() = PreviewFrame {
     Catalog(CatalogUiState(loadedPages = mapOf(1 to sets), total = sets.size))

@@ -12,6 +12,7 @@ import {
   PART,
   MINIFIG,
   SET,
+  setCatalogTable,
 } from '../../catalog/readPort';
 import type {
   EntryState,
@@ -36,7 +37,7 @@ function setsWithEntries(db: DbInterface, uids: number[], only?: string[]) {
             COALESCE(SUM(a.acq_count), 0)::int  AS acq_count,
             COALESCE(SUM(a.used_count), 0)::int AS used_count
      FROM sets s
-     LEFT JOIN set_catalog c ON c.set_number = s.set_number
+     LEFT JOIN ${setCatalogTable()} c ON c.set_number = s.set_number
      ${setMasterJoin('s.set_number')}
      LEFT JOIN (
        SELECT user_id, set_number,
@@ -72,7 +73,7 @@ function setsToValuation(db: DbInterface, uids: number[]) {
             ${quantityFrom('sm', 0)}::int AS quantity,
             c.image_local, c.image_url, s.added_at
        FROM sets s
-       LEFT JOIN set_catalog c ON c.set_number = s.set_number
+       LEFT JOIN ${setCatalogTable()} c ON c.set_number = s.set_number
        ${setMasterJoin('s.set_number')}
        ${setQuantityJoin('s', 'sm', '= ANY($1)')}
       WHERE s.user_id = ANY($1)`,
@@ -188,7 +189,7 @@ function recordedStates(db: DbInterface, userId: number, setNumbers: string[]) {
 }
 
 /** In a household the OLDEST acquisition counts, the same measure as within one account. */
-function firstPurchaseOfSets(db: DbInterface, uids: number[], setNumber: string, currency: string) {
+function firstPurchaseForSet(db: DbInterface, uids: number[], setNumber: string, currency: string) {
   return db.get<{ purchase_price: number | null; added_day: string }>(
     `SELECT a.purchase_price AS purchase_price,
             to_char(COALESCE(a.created_at, s.added_at), 'YYYY-MM-DD') AS added_day
@@ -205,7 +206,7 @@ function firstPurchaseOfSets(db: DbInterface, uids: number[], setNumber: string,
 }
 
 /** Condensed over ALL household owners: the same quantity weighting as the household valuation. */
-function purchaseAverageOfSets(db: DbInterface, uids: number[], setNumber: string, currency: string) {
+function purchaseAverageForSet(db: DbInterface, uids: number[], setNumber: string, currency: string) {
   return db.all<{ condition: string; avg_purchase: number | null; qty: string }>(
     `SELECT condition, ${averageOver('k')} AS avg_purchase, SUM(quantity) AS qty
        FROM (SELECT condition, quantity, ${purchasePriceIn('purchase_price', '$3')} AS k
@@ -246,7 +247,7 @@ export const financeReadModel = (db: DbInterface): HoldingsReadModel => ({
   ownedSetNumbers: uids => ownedSetNumbers(db, uids),
   inventoryPlaces: () => inventoryPlaces(db),
   recordedStates: (userId, setNumbers) => recordedStates(db, userId, setNumbers),
-  firstPurchaseOfSets: (uids, setNumber, currency) => firstPurchaseOfSets(db, uids, setNumber, currency),
-  purchaseAverageOfSets: (uids, setNumber, currency) => purchaseAverageOfSets(db, uids, setNumber, currency),
+  firstPurchaseForSet: (uids, setNumber, currency) => firstPurchaseForSet(db, uids, setNumber, currency),
+  purchaseAverageForSet: (uids, setNumber, currency) => purchaseAverageForSet(db, uids, setNumber, currency),
   purchaseAveragesOfItem: (key, uids, currency) => purchaseAveragesOfItem(db, key, uids, currency),
 });

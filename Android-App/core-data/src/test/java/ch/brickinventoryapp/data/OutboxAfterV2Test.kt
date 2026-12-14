@@ -5,8 +5,9 @@ import ch.brickinventoryapp.data.local.Reconcile
 import ch.brickinventoryapp.data.local.ReconcileOutcome
 import ch.brickinventoryapp.data.local.ServerSender
 import ch.brickinventoryapp.data.testing.TestApi
-import ch.brickinventoryapp.offline.OfflineStore
+import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.offline.testing.InMemoryRoom
+import ch.brickinventoryapp.offline.testing.testOfflineStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockWebServer
@@ -62,8 +63,8 @@ class OutboxAfterV2Test {
             "k3"
         )
         val api = TestApi.forTarget(server)
-        val store = OfflineStore(room.stock, room.outbox, { "a" })
-        val sync = Reconcile(store, room.outbox, ServerSender(api, api, api, store))
+        val store = testOfflineStore(room.stock, room.outbox, { "a" })
+        val sync = Reconcile(store, room.outbox, ServerSender(api, api, api, store, BrickJson))
 
         assertEquals(ReconcileOutcome.DONE, sync.send())
 

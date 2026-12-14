@@ -41,7 +41,9 @@ class ShareWireTest {
         val r = BrickJson.decodeFromString(
             GuestFinancesResponse.serializer(),
             """{"success":true,"currency":"CHF","as_of":"2026-12-12","market_value":120.5,"cost_basis":null,"pnl_amount":null,""" +
-                """"pnl_percent":null,"history":[{"date":"2026-12-01","value":100}],"total":1,"page":1,"page_size":60,""" +
+                """"pnl_percent":null,"history":[{"date":"2026-12-01","value":100}],""" +
+                """"chart":{"period":"1y","resolution":"month","enough_history":false,"points":[],"x_ticks":[],"y_ticks":[],""" +
+                """"reference_line":null,"change":null},"total":1,"page":1,"page_size":60,""" +
                 """"sets":[{"set_number":"75001-1","name":null,"year":2020,"quantity":1,"condition":"new","market_price":120.5,""" +
                 """"value_total":120.5,"purchase_price":null,"purchase_total":null,"image":null}]}""",
         )
@@ -71,10 +73,11 @@ class ShareWireTest {
         assertEquals("EUR" to 399.9, wanted.currency to wanted.items.single().marketPrice)
         val sets = BrickJson.decodeFromString(
             GuestSetsResponse.serializer(),
-            """{"success":true,"total":1,"sets":[{"set_number":"75001-1","name":"Set","year":2020,"theme":"Probe","pieces":50,""" +
-                """"minifigs":0,"quantity":1,"condition":"new","image":null}]}""",
+            """{"success":true,"total":1,"currency":"CHF","themes":["Probe"],"sets":[{"set_number":"75001-1","name":"Set",""" +
+                """"year":2020,"theme":"Probe","pieces":50,"minifigs":0,"quantity":1,"condition":"new","conditions":["new"],""" +
+                """"market_price":null,"purchase_price":null,"pnl_percent":null,"image":null}]}""",
         )
-        assertEquals(50, sets.sets.single().pieces)
+        assertEquals(50 to listOf("Probe"), sets.sets.single().pieces to sets.themes)
     }
 
     @Test

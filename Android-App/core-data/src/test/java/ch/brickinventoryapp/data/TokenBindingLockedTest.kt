@@ -66,7 +66,7 @@ class TokenBindingLockedTest {
     /** A process start: new instance, own scope, the same disk. */
     private fun start(vault: TokenEncryption): TokenStore {
         val area = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { areas += it }
-        return TokenStore(store, vault, DevicesStore(ctx, store, testTrustCipher()), area) { RedemptionPlanner { scheduled += it } }
+        return testTokenStore(store, vault, DevicesStore(ctx, store, testTrustCipher()), area) { RedemptionPlanner { scheduled += it } }
             .also { it.waitOnStart() }
     }
 

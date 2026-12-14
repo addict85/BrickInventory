@@ -61,7 +61,7 @@ import ch.brickinventoryapp.collection.ui.dialogs.BarcodeResultDialog
 import ch.brickinventoryapp.collection.ui.screens.AcquisitionManagementRoute
 import ch.brickinventoryapp.collection.ui.screens.AddSetDialog
 import ch.brickinventoryapp.collection.ui.screens.BarcodeScannerScreen
-import ch.brickinventoryapp.collection.ui.screens.GalleryAndDetail
+import ch.brickinventoryapp.collection.ui.screens.GalleryAndDetailRoute
 import ch.brickinventoryapp.collection.ui.screens.SetDetailRoute
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryViewModel
 import ch.brickinventoryapp.collection.ui.viewmodel.ScanLookup
@@ -421,7 +421,7 @@ class FormsAndMarginsTest {
         val gallery = world.gallery().also { it.loadSets() }
         val detail = world.setDetail()
         show {
-            GalleryAndDetail(gallery, entryVm(), SampleImages.loader(ctx), open = open, onSetClick = {}, onScanBarcode = {}) {
+            GalleryAndDetailRoute(gallery, entryVm(), SampleImages.loader(ctx), open = open, onSetClick = {}, onScanBarcode = {}) {
                 SetDetailRoute(
                     setNumber = Examples.SET,
                     vm = detail,

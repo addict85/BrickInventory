@@ -1,9 +1,10 @@
 import { setHoldings } from '../../inventory/readPort';
 import type { DbInterface, Hit } from '../../../db/database';
-import { marketPriceSql } from '../../finances/readPort';
+import { marketPriceSql, priceAlertsTable, priceCacheTable } from '../../finances/readPort';
 import { LIKE_ESCAPE, containsPattern } from '../../../db/likeSearch';
 import { aliasMatches } from '../../sets/readPort';
 import { fromTable } from '../../infra/validate';
+import { rbSetsTable, setCatalogTable } from '../../catalog/readPort';
 
 export function markSetWanted(db: DbInterface, userId: number, sn: string, c: string, since: Date | string | null) {
   return db.get<{ was_new: boolean }>(
@@ -100,16 +101,16 @@ export function wantedListInScope(db: DbInterface, userIds: number[], f: WantedS
             EXISTS (SELECT 1 FROM ${setHoldings('= ANY($1)')} s
                      WHERE s.set_number = w.set_number) AS owned
        FROM wanted w
-       LEFT JOIN rb_sets rb ON rb.set_num = w.set_number
+       LEFT JOIN ${rbSetsTable()} rb ON rb.set_num = w.set_number
        -- The image sits only in set_catalog (0108).
-       LEFT JOIN set_catalog sc ON sc.set_number = w.set_number
-       LEFT JOIN price_alerts pa ON pa.user_id = w.user_id
+       LEFT JOIN ${setCatalogTable()} sc ON sc.set_number = w.set_number
+       LEFT JOIN ${priceAlertsTable()} pa ON pa.user_id = w.user_id
                                 AND pa.set_number = w.set_number
                                 AND pa.condition = w.condition
        -- The market price IN THIS wanted entry's condition. Without the condition
        -- clause, a used entry would show the new price — the same mix-up that once
        -- booked a used price as a new acquisition in addSet().
-       LEFT JOIN price_cache pc ON pc.set_number = w.set_number
+       LEFT JOIN ${priceCacheTable()} pc ON pc.set_number = w.set_number
                                AND pc.condition = w.condition
                                AND pc.currency_code = ${pCurrency}
       WHERE w.user_id = ANY($1)${where}

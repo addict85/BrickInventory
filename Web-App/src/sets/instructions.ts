@@ -46,7 +46,7 @@ export async function deleteInstruction(sk: SetsContext, uid: number, id: number
 
 /** The instructions are shared: only the admin may replace them (an empty
  * fetch would otherwise delete them for everyone). Others fetch what is missing, once per set and day. */
-export async function loadInstructionsNew(sk: SetsContext, uid: number, raw: string, admin: boolean) {
+export async function reloadInstructions(sk: SetsContext, uid: number, raw: string, admin: boolean) {
   const sn = normalizeSetNumber(raw);
   if (!possibleSetNumber(sn)) failDomain('invalid', 'set_number_invalid');
   if (admin) await sk.instructions.deleteInstructions(sn);

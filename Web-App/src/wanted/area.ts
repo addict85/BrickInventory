@@ -2,6 +2,7 @@
 import { bound, buildArea, type Inspect } from '../infra/area';
 import * as wantedService from './wanted';
 import * as wantedListService from './wantedList';
+import * as renumber from './repository/renumber';
 import { access, type WantedDependencies, type WantedContext } from './context';
 
 export type { WantedDependencies, WantedContext } from './context';
@@ -20,6 +21,7 @@ export function createWanted(a: WantedDependencies, inspect?: Inspect<WantedCont
       pricesForBothConditions: bound(k)(wantedService.pricesForBothConditions),
       importWantedListCsv: bound(k)(wantedService.importWantedListCsv),
       importWantedList: bound(k)(wantedListService.importWantedList),
+      renumberWanted: bound(k.db, renumber.renumberWanted),
     }),
     inspect,
   );

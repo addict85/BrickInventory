@@ -39,6 +39,8 @@ function gibHeader(s, p) {
   if (!_gibEl) return;
   if (p.running) _gibEl.hidden = false;
   G('gib-fill').style.width = p.pct + '%';
+  G('gib-bar').setAttribute('aria-valuenow', String(p.pct));
+  gibExpanded();
   G('gib-text').textContent = p.running
     ? `${p.done}/${p.total} (${fmtPct(p.pct, { sign: false, places: 0 })})`
     : importCounter(s);
@@ -132,6 +134,11 @@ async function gibPoll() {
   } catch (_) {}
 }
 
+/** The header button says whether the progress dialog it controls is open. */
+function gibExpanded() {
+  G('gib-button')?.setAttribute('aria-expanded', String(!!G('progress-overlay')?.classList.contains('open')));
+}
+
 function gibToggle() {
   if (!loggedInAccount) return;
   const overlay = G('progress-overlay');
@@ -150,6 +157,7 @@ function gibToggle() {
       overlay.classList.add('open');
     }
   }
+  gibExpanded();
 }
 
 /**
@@ -175,6 +183,7 @@ export function gibStart() {
   G('global-import-bar').hidden = false;
   G('gib-text').textContent = tRaw('csv.running_text');
   G('gib-fill').style.width = '0%';
+  G('gib-bar').setAttribute('aria-valuenow', '0');
 
   // No token in the address: with withCredentials EventSource sends the session cookie, and a ?token=
   // would appear in the proxy log and in the history.
@@ -370,6 +379,7 @@ export function hideProgress() {
   if ((progressState.gibTimer || progressState.gibSse) && loggedInAccount) {
     G('global-import-bar').hidden = false;
   }
+  gibExpanded();
 }
 
 /** Is the CSV import running from this window (then its loop shows the log)? */

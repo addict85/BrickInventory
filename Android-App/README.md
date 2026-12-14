@@ -85,13 +85,19 @@ Benötigte Hosts — hinter einem restriktiven Proxy müssen diese erreichbar se
    Benutzername und Passwort anmelden.
 
 ## Funktionen
-- **Galerie** – Sets anzeigen, suchen, hinzufügen, löschen
-- **Teile** – Alle Teile mit Bild, Farbe, Anzahl (paginiert)
-- **Finanzen** – Portfolio-Wert mit BrickLink-Preisen
+- **Einrichtung** – QR-Code aus der Web-App (Menü unter dem Benutzernamen → Android-App), Zertifikat gepinnt, App-Sperre
+- **Sammlung** – Sets, Teile und Minifiguren anzeigen, suchen, hinzufügen, löschen; Barcode- und Texterkennung
+- **Offline** – Bestand verschlüsselt auf dem Gerät, Änderungen im Ausgang, nachgeholt mit Netz
+- **Merkliste und Preisalarme** – Wunschsets mit Marktpreis, Benachrichtigung beim Zielpreis
+- **Katalog und Anleitungen** – Sets nachschlagen, Bauanleitungen als PDF
+- **Bauliste** – welche Teile für ein Set noch fehlen
+- **Finanzen** – Portfolio-Wert mit BrickLink-Preisen, Kaufpreise, Gutscheine
+- **Freigaben** – die eigene Sammlung zum Ansehen teilen und geteilte Sammlungen öffnen
+- **Konto** – Passwort, zweiter Faktor, Passkeys, Geräte, Haushalt; Widget mit Sammlungswert
 
 ## API
 Die App kommuniziert ausschliesslich über `/api/v2/` mit Bearer-Token-Authentifizierung.
-Token-Verwaltung erfolgt über das Web-Interface unter Einstellungen → Mobile API.
+Angemeldete Geräte verwaltet die Web-App unter Konto & Einstellungen → Geräte.
 
 ## Hinweise
 - Bilder lädt Coil über den Bild-Client; auf der Platte liegen nur dessen

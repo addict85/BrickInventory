@@ -15,7 +15,7 @@ export function numberRequired(value: unknown, field = 'part_number'): string {
 }
 
 /** Truncated instead of rejected: catalog names are long. */
-export function optionalText(value: unknown, maxLen = 200): string | null {
+function optionalText(value: unknown, maxLen = 200): string | null {
   if (value === undefined || value === null) return null;
   const v = String(value)
     // biome-ignore lint/suspicious/noControlCharactersInRegex: filtering out control characters is the purpose of this spot.
@@ -26,7 +26,7 @@ export function optionalText(value: unknown, maxLen = 200): string | null {
 
 /** Only https and a well-formed host: "javascript:…", "data:…" and
  * attribute breakouts drop out with this. */
-export function optionalImageUrl(value: unknown): string | null {
+function optionalImageUrl(value: unknown): string | null {
   if (value === undefined || value === null || value === '') return null;
   const v = String(value).trim();
   if (v.length > 2048) failDomain('invalid', 'image_url_too_long');
@@ -64,7 +64,7 @@ export function colorId(value: unknown): number {
 }
 
 /** Invalid values are discarded, not rejected. */
-export function optionalHex(value: unknown): string | null {
+function optionalHex(value: unknown): string | null {
   const v = String(value ?? '')
     .trim()
     .replace(/^#/, '');
@@ -132,6 +132,21 @@ function asSchema<T>(check: (v: unknown) => T, json: Record<string, unknown>, ma
       }
     });
   return mandatory ? checked : checked.optional();
+}
+
+/** The same parse as the route's (src/http/contractRouter.ts) for input that does not come over HTTP, such as
+ * a wanted-list import: a check's own error comes out unchanged, anything else as input_invalid. */
+export function parsedInput<S extends z.ZodType>(schema: S, raw: unknown): z.output<S> {
+  const r = schema.safeParse(raw);
+  if (r.success) return r.data;
+  const first = r.error.issues[0];
+  const own = (first as { params?: { error?: unknown } } | undefined)?.params?.error;
+  if (own) throw own;
+  if (first?.code === 'unrecognized_keys')
+    return failDomain('invalid', 'field_unknown', {
+      field: [...(first.path ?? []), first.keys[0] ?? ''].join('.').slice(0, 40),
+    });
+  return failDomain('invalid', 'input_invalid', { field: (first?.path ?? []).join('.').slice(0, 40) || '$' });
 }
 
 export const input = {

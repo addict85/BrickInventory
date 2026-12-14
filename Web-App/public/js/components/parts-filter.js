@@ -4,10 +4,9 @@
 import { categoryName, colorName, t, tRaw } from '../../i18n.js';
 import { html } from '../core/escaping.js';
 import { api } from '../generic/api.js';
-import { G, setHtml } from '../generic/dom.js';
+import { G, setHtml, emptyState, reportHits, resetButton } from '../generic/dom.js';
 import { scopeQuery } from './account-filter.js';
 import { manualParts } from './manual-items.js';
-import { emptyState, reportHits, resetButton } from '../generic/dom.js';
 import { gallerySets } from '../core/state.js';
 import { viewState } from '../core/view-state.js';
 

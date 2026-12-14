@@ -74,7 +74,7 @@ export async function rememberSetParts(k: CatalogSyncContext, n: string, rows: S
 /** If an image is missing, the image job loads it later. */
 export async function enqueueSetPartImages(k: CatalogSyncContext, n: string, rows: SetPartRow[]) {
   if (rows.some(z => z.imageUrl && !z.imageLocal))
-    await k.jobQueue.placeJobOne('images', { set_number: n }, { key: `images:${n}`, maxAttempts: 3 });
+    await k.jobQueue.enqueue('images', { set_number: n }, { key: `images:${n}`, maxAttempts: 3 });
 }
 
 function fetchPage(k: CatalogSyncContext, url: string, rbKey: string): Promise<{ status: number; body: string }> {

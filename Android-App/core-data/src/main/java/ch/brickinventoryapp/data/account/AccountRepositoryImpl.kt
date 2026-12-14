@@ -51,7 +51,6 @@ import ch.brickinventoryapp.model.domain.RegistrationState
 import ch.brickinventoryapp.model.domain.SecondFactorSetup
 import ch.brickinventoryapp.model.domain.SecondFactorStatus
 import ch.brickinventoryapp.model.domain.StepUpProof
-import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.model.util.parseInstant
@@ -74,7 +73,7 @@ internal class AccountRepositoryImpl @Inject constructor(
     private val api: AccountApi,
     /** For the blocking swap. */
     @param:Dispatcher(BrickDispatchers.IO) private val io: CoroutineDispatcher,
-    private val json: Json = BrickJson,
+    private val json: Json,
 ) : AccountRepository {
 
     // No Authorization header here: the OkHttp interceptor in client/ServerClient.kt

@@ -42,7 +42,7 @@ type Knows = { state: 'known'; rb: RbSetRow | null } | { state: 'unknown' } | { 
 
 /** The CSV first (free), then the API; without a key the answer is "disrupted", not "unknown". */
 async function rebrickableKnows(sk: SetsContext, sn: string): Promise<Knows> {
-  if (await repo.rebrickableListed(sk.db, sn)) return { state: 'known', rb: null };
+  if (await sk.catalog.rebrickableListed(sn)) return { state: 'known', rb: null };
   const sources = sk.externalSources.sources;
   if (!(await sources.getRbKey())) return { state: 'disrupted' };
   const r = await attempts(`sets:rebrickable-number ${sn}`, sources.fetchSet(sn));
@@ -124,7 +124,7 @@ export async function rememberResolution(sk: SetsContext, r: Resolution): Promis
       null,
       Number(rb.theme_id) || null,
     );
-  if (bs?.image_url) await repo.imageWhereMissing(sk.db, r.set_number, bs.image_url);
+  if (bs?.image_url) await sk.catalog.imageWhereMissing(r.set_number, bs.image_url);
 }
 
 /** A number someone typed or scanned before: the set it was renumbered to. */

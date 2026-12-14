@@ -15,8 +15,11 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.auth.StepGuard
 import ch.brickinventoryapp.data.device.DevicesStore
+import ch.brickinventoryapp.data.redemption.RedemptionPlanner
 import ch.brickinventoryapp.data.testing.testTrustCipher
 import ch.brickinventoryapp.data.token.TokenStore
+import ch.brickinventoryapp.model.util.DeviceLock
+import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.security.TokenEncryption
 import ch.brickinventoryapp.ui.components.OverlayGuard
 import ch.brickinventoryapp.ui.components.PrivacyShield
@@ -176,7 +179,8 @@ class DevicesProtectionTest {
             override fun encrypt(plaintext: String) = plaintext
             override fun decrypt(saved: String) = saved
         }
-        return TokenStore(store, vault, device, CoroutineScope(SupervisorJob() + Dispatchers.IO)) to device
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        return TokenStore(store, vault, device, scope, LockWipe(), DeviceLock { false }, { RedemptionPlanner {} }) to device
     }
 
     /**

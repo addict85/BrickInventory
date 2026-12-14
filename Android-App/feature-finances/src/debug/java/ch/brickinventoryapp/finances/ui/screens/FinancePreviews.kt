@@ -75,6 +75,8 @@ private val overview = FinanceOverviewView(
 )
 
 @Preview(name = "finances", widthDp = 411, heightDp = 891, locale = "de-rCH")
+@Preview(name = "finances-fr", widthDp = 411, heightDp = 891, locale = "fr-rCH")
+@Preview(name = "finances-it", widthDp = 411, heightDp = 891, locale = "it-rCH")
 @Composable
 private fun FinancesPreview() = PreviewFrame { Finances(FinanceUiState(valuation = ValuationView(currency = chf), overview = overview)) }
 

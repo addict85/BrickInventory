@@ -17,6 +17,7 @@ const STILL_AT_MOST_MS = 2 * HEARTBEAT_MS;
 
 /** What startJobs starts and stopJobs ends again; the entry point holds it. */
 export interface JobsRun {
+  /** `lastRound()` is a performance.now() stamp: only its distance counts. */
   worker: { lastRound(): number; stop(): Promise<void> } | null;
   heartbeat: NodeJS.Timeout | null;
 }
@@ -25,11 +26,11 @@ export interface JobsRun {
  * alone would also report a process whose startup failed. The result
  * ends with writing to the database, so that a test can wait for it. */
 export function renewHeartbeat(d: Services, worker: JobsRun['worker']): Promise<void> {
-  if (!worker || Date.now() - worker.lastRound() > STILL_AT_MOST_MS) return Promise.resolve();
-  fs.writeFile(HEARTBEAT_FILE, String(Date.now()), { mode: 0o600 }, e => {
+  if (!worker || performance.now() - worker.lastRound() > STILL_AT_MOST_MS) return Promise.resolve();
+  fs.writeFile(HEARTBEAT_FILE, String(d.clock.now()), { mode: 0o600 }, e => {
     if (e) reportError('jobs:heartbeat', e);
   });
-  return d.jobQueue.setState(HEARTBEAT_KEY, new Date().toISOString()).catch(logAndContinue('jobs:heartbeat'));
+  return d.jobQueue.setState(HEARTBEAT_KEY, d.clock.date().toISOString()).catch(logAndContinue('jobs:heartbeat'));
 }
 
 /** The background work (ROLE=jobs or both) only runs via jobs; a
@@ -39,18 +40,14 @@ export async function startJobs(d: Services): Promise<JobsRun> {
   if (takenOver) log.info(`[jobs] ${takenOver} jobs of an ended process taken over`);
   await d.jobQueue.reportStartState({ ready: false, parts: [textPart('catalog_loading')], progress: 0, total: 6 });
   await d.jobQueue.planAll();
-  await d.jobQueue.pullPlanBefore('csv_sync', 0, { onStart: true });
-  await d.jobQueue.pullPlanBefore('cleanup', 0);
-  await d.jobQueue.pullPlanBefore('prices', 30);
-  await d.jobQueue.pullPlanBefore('image_followup', 30);
-  await d.jobQueue.pullPlanBefore('cleanup_daily', 60);
-  await d.jobQueue.pullPlanBefore('revocation_list', 0);
+  await d.jobQueue.advanceSchedule('csv_sync', 0, { onStart: true });
+  await d.jobQueue.advanceSchedule('cleanup', 0);
+  await d.jobQueue.advanceSchedule('prices', 30);
+  await d.jobQueue.advanceSchedule('image_followup', 30);
+  await d.jobQueue.advanceSchedule('cleanup_daily', 60);
+  await d.jobQueue.advanceSchedule('revocation_list', 0);
   for (const [step, { afterSeconds }] of Object.entries(FOLLOWUP_RUNS) as [FollowUpStep, { afterSeconds: number }][])
-    await d.jobQueue.placeJobOne(
-      'followup',
-      { schritt: step },
-      { key: `followup:${step}`, afterSeconds, maxAttempts: 3 },
-    );
+    await d.jobQueue.enqueue('followup', { schritt: step }, { key: `followup:${step}`, afterSeconds, maxAttempts: 3 });
   if (await d.images.openImageDemand()) await d.images.imageDemandKick();
   await d.finances.scheduleRateFetch();
   const worker = startJobWorker(d, { parallel: config().jobParallel, deadlineSec: config().jobDeadlineSec });

@@ -4,11 +4,14 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.contract.mapping.asView
 import ch.brickinventoryapp.contract.testing.testSetItem
+import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.local.StockKind
 import ch.brickinventoryapp.offline.Outbox.DiscardedItem
 import ch.brickinventoryapp.offline.room.InventoryDatabase
 import ch.brickinventoryapp.offline.room.RoomInventory
 import ch.brickinventoryapp.offline.room.RoomOutbox
+import ch.brickinventoryapp.offline.room.StockGate
+import ch.brickinventoryapp.offline.testing.testOfflineStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -28,14 +31,15 @@ import org.robolectric.RobolectricTestRunner
  *      whole list again) → red “a local edit writes only the affected row”
  *   patch discarded-never-acknowledged (RoomOutbox.acknowledgeDiscarded deletes nothing)
  *      → red “a discarded item stays in the database until …”
+ *   RoomOutbox.settle without dao.remove (seen red 13.12.2026) → red “a settled item is held, keeps its hint …”
  */
 @RunWith(RobolectricTestRunner::class)
 class InventoryDatabaseTest {
 
     private val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), InventoryDatabase::class.java)
         .allowMainThreadQueries().build()
-    private val stock = RoomInventory(db)
-    private val outbox = RoomOutbox(db)
+    private val stock = RoomInventory(db, StockGate())
+    private val outbox = RoomOutbox(db, StockGate(), BrickJson)
 
     @After
     fun tearDown() = db.close()
@@ -79,7 +83,7 @@ class InventoryDatabaseTest {
 
     @Test
     fun `a local edit writes only the affected row`() = runBlocking {
-        val store = OfflineStore(stock, outbox, { "a" })
+        val store = testOfflineStore(stock, outbox, { "a" })
         store.adopt(
             Slots.SETS,
             listOf(
@@ -102,7 +106,7 @@ class InventoryDatabaseTest {
         val item = DiscardedItem("k1", "10001-1", "gibt es nicht", 404)
         outbox.rememberDiscarded("a", item)
         // A second access to the same database, as after a restart of the app.
-        assertEquals(listOf(item), RoomOutbox(db).discarded("a").first())
+        assertEquals(listOf(item), RoomOutbox(db, StockGate(), BrickJson).discarded("a").first())
         assertEquals(emptyList<DiscardedItem>(), outbox.discarded("b").first())
         assertEquals("no list of the stock sees it", emptyList<LocalRow>(), stock.read("a", StockKind.SETS).list)
         outbox.acknowledgeDiscarded("a", "k1")
@@ -110,5 +114,18 @@ class InventoryDatabaseTest {
         outbox.rememberDiscarded("a", item.copy(id = "k2"))
         stock.empty()
         assertEquals(emptyList<DiscardedItem>(), outbox.discarded("a").first())
+    }
+
+    @Test
+    fun `a settled item is held, keeps its hint and leaves the outbox`() = runBlocking {
+        val editing = Editing.SetQuantity("10001-1", 1)
+        val id = outbox.enqueue("a", editing, now = 5, key = "k-1")
+        val hint = DiscardedItem("k-1", "10001-1", "gesperrt", 423)
+
+        outbox.settle("a", id, HeldItem(0, editing, 5, conflict = false, message = "gesperrt", httpCode = 423), hint)
+
+        assertEquals(emptyList<OutboxItem>(), outbox.all("a"))
+        assertEquals(listOf(editing), outbox.held("a").first().map { it.editing })
+        assertEquals(listOf(hint), outbox.discarded("a").first())
     }
 }

@@ -50,6 +50,8 @@ private fun Parts(state: PartsUiState) = PartsScreen(
 )
 
 @Preview(name = "parts", widthDp = 411, heightDp = 891, locale = "de-rCH")
+@Preview(name = "parts-fr", widthDp = 411, heightDp = 891, locale = "fr-rCH")
+@Preview(name = "parts-it", widthDp = 411, heightDp = 891, locale = "it-rCH")
 @Composable
 private fun PartsPreview() = PreviewFrame { Parts(PartsUiState(parts = parts, partsTotal = parts.size)) }
 

@@ -13,6 +13,7 @@ import ch.brickinventoryapp.data.api.FinancesApi
 import ch.brickinventoryapp.data.api.HouseholdApi
 import ch.brickinventoryapp.data.api.ManagementApi
 import ch.brickinventoryapp.data.api.MinifigsApi
+import ch.brickinventoryapp.data.api.OwnSharesApi
 import ch.brickinventoryapp.data.api.PartsApi
 import ch.brickinventoryapp.data.api.SetsApi
 import ch.brickinventoryapp.data.api.VouchersApi
@@ -31,6 +32,7 @@ import ch.brickinventoryapp.data.finances.VouchersRepositoryImpl
 import ch.brickinventoryapp.data.local.StoreStockReconciliation
 import ch.brickinventoryapp.data.parts.MinifigsRepositoryImpl
 import ch.brickinventoryapp.data.parts.PartsRepositoryImpl
+import ch.brickinventoryapp.data.share.OwnSharesRepositoryImpl
 import ch.brickinventoryapp.dataapi.account.AccountRepository
 import ch.brickinventoryapp.dataapi.account.AccountView
 import ch.brickinventoryapp.dataapi.account.HouseholdRepository
@@ -47,12 +49,15 @@ import ch.brickinventoryapp.dataapi.finances.FinancesRepository
 import ch.brickinventoryapp.dataapi.finances.VouchersRepository
 import ch.brickinventoryapp.dataapi.parts.MinifigsRepository
 import ch.brickinventoryapp.dataapi.parts.PartsRepository
+import ch.brickinventoryapp.dataapi.share.OwnSharesRepository
 import ch.brickinventoryapp.dataapi.stock.StockReconciliation
+import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.Outbox
 import ch.brickinventoryapp.offline.OutboxPlanner
 import ch.brickinventoryapp.offline.testing.OutboxStorage
 import ch.brickinventoryapp.offline.testing.StorageInventory
+import ch.brickinventoryapp.offline.testing.testOfflineStore
 import ch.brickinventoryapp.resources.LocalizedLanguage
 import ch.brickinventoryapp.security.CertificateQuestion
 import ch.brickinventoryapp.security.TrustCipher
@@ -66,7 +71,7 @@ import kotlinx.coroutines.Dispatchers
 
 /** Lists and outbox in memory, with a fixed scope; the test keeps [outbox] to check on it. */
 fun TestStore(area: String? = "test", outbox: Outbox = OutboxStorage(), planner: OutboxPlanner = OutboxPlanner {}) =
-    OfflineStore(StorageInventory(), outbox, { area }, planner)
+    testOfflineStore(StorageInventory(), outbox, { area }, planner)
 
 fun testSetsRepository(api: SetsApi, store: OfflineStore = TestStore()): SetsRepository =
     SetsRepositoryImpl(api, store, RetryPolicy.ONCE)
@@ -86,18 +91,18 @@ fun testSetFilesRepository(api: SetsApi): SetFilesRepository =
     SetFilesRepositoryImpl(api)
 
 fun testPartsRepository(api: PartsApi, store: OfflineStore = TestStore()): PartsRepository =
-    PartsRepositoryImpl(api, store, RetryPolicy.ONCE)
+    PartsRepositoryImpl(api, store, RetryPolicy.ONCE, BrickJson)
 
 fun testMinifigsRepository(api: MinifigsApi, store: OfflineStore = TestStore()): MinifigsRepository =
-    MinifigsRepositoryImpl(api, store, RetryPolicy.ONCE)
+    MinifigsRepositoryImpl(api, store, RetryPolicy.ONCE, BrickJson)
 
 fun testVouchersRepository(api: VouchersApi, store: OfflineStore = TestStore()): VouchersRepository =
-    VouchersRepositoryImpl(api, store, RetryPolicy.ONCE)
+    VouchersRepositoryImpl(api, store, RetryPolicy.ONCE, BrickJson)
 
 fun testAccountRepository(
     api: AccountApi,
     io: CoroutineDispatcher = Dispatchers.IO,
-): AccountRepository = AccountRepositoryImpl(api, io)
+): AccountRepository = AccountRepositoryImpl(api, io, BrickJson)
 
 fun testFinancesRepository(api: FinancesApi, store: OfflineStore = TestStore()): FinancesRepository = FinancesRepositoryImpl(api, store)
 
@@ -106,6 +111,8 @@ fun testHouseholdRepository(api: HouseholdApi, store: OfflineStore = TestStore()
 
 fun testManagementRepository(api: ManagementApi): ManagementRepository =
     ManagementRepositoryImpl(api)
+
+fun testOwnSharesRepository(api: OwnSharesApi): OwnSharesRepository = OwnSharesRepositoryImpl(api)
 
 fun testCatalogRepository(api: CatalogApi, store: OfflineStore = TestStore()): CatalogRepository =
     CatalogRepositoryImpl(api, store, RetryPolicy.ONCE)
@@ -119,8 +126,8 @@ fun testStockReconciliation(api: BrickApiService, store: OfflineStore): StockRec
     StoreStockReconciliation(
         SetsRepositoryImpl(api, store, RetryPolicy.ONCE),
         WantedRepositoryImpl(api, store, RetryPolicy.ONCE),
-        PartsRepositoryImpl(api, store, RetryPolicy.ONCE),
-        MinifigsRepositoryImpl(api, store, RetryPolicy.ONCE),
+        PartsRepositoryImpl(api, store, RetryPolicy.ONCE, BrickJson),
+        MinifigsRepositoryImpl(api, store, RetryPolicy.ONCE, BrickJson),
         store
     )
 

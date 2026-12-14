@@ -11,6 +11,9 @@
  *   C  in takeCode() `field.value = d.set_number` replaced by `field.value = code` → red: “a scanned
  *      code fills the set number” (the raw EAN stands in the field)
  *   D  the track loop in stopScan() removed → red: “a scanned code fills …” (camera still live)
+ * Counter-check (each alone):
+ *   E  initBarcodeScan() without setting #add-scan-missing → red: “without BarcodeDetector the
+ *      button stays hidden and a hint says where scanning works”
  *
  * Without Chrome (CHROME_BIN, google-chrome, chromium) it is skipped.
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -77,10 +80,12 @@ test('barcode scan in the add-set dialog', { concurrency: 1, timeout: 300_000 },
   const buttonShown = `(() => { const el = document.getElementById('btn-add-scan');
     return !el.hidden && el.getBoundingClientRect().width > 0; })()`;
 
-  await t.test('without BarcodeDetector the button stays hidden', async () => {
+  const hintShown = `document.getElementById('add-scan-missing').checkVisibility()`;
+  await t.test('without BarcodeDetector the button stays hidden and a hint says where scanning works', async () => {
     await reloadWith(null);
     assert.equal(await b.evaluate(`'BarcodeDetector' in window`), false, 'Precondition: no detector');
     assert.equal(await b.evaluate(buttonShown), false);
+    await until(hintShown, 'hint shown');
   });
 
   await t.test('only QR support: the button stays hidden', async () => {
@@ -91,6 +96,7 @@ test('barcode scan in the add-set dialog', { concurrency: 1, timeout: 300_000 },
   await t.test('a scanned code fills the set number', async () => {
     await reloadWith(['qr_code', 'ean_13', 'upc_a']);
     await until(buttonShown, 'scan button shown');
+    assert.equal(await b.evaluate(hintShown), false, 'no hint where scanning works');
     await b.evaluate(`document.getElementById('btn-add-scan').click(); true`);
     await until(`document.getElementById('add-num').value !== ''`, 'set number filled');
     const r = await b.evaluate(`({ num: document.getElementById('add-num').value,

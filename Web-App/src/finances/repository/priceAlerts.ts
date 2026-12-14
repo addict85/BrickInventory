@@ -1,6 +1,9 @@
 import type { DbInterface } from '../../../db/database';
 import { marketPriceSql } from '../readPort';
 import type { Columns, Tables } from '../../../db/rows';
+import { rbSetsTable, setCatalogTable } from '../../catalog/readPort';
+import { usersTable } from '../../account/readPort';
+import { userSettingsTable } from '../../settings/readPort';
 
 /** An alert as overview and detail read it; `owns` from OWNS (is the set in the viewer's scope). */
 export type AlarmRow = Columns<
@@ -53,7 +56,7 @@ export function removeAlarm(db: DbInterface, userId: number, setNumber: string, 
   return db.run('DELETE FROM price_alerts WHERE user_id=$1 AND set_number=$2 AND condition=$3', [userId, setNumber, c]);
 }
 
-export function alertsOfSets(db: DbInterface, userId: number, setNumber: string, owned: string[]) {
+export function alertsForSet(db: DbInterface, userId: number, setNumber: string, owned: string[]) {
   return db.all<AlarmRow>(
     `SELECT set_number, condition, direction, threshold, currency_code,
             triggered, last_triggered_at, last_price, ${OWNS}
@@ -72,8 +75,8 @@ export function alertsInScope(db: DbInterface, userId: number, owned: string[]) 
             rb.name, rb.set_img_url, c.image_local, c.image_url,
             (a.set_number = ANY($2::text[])) AS owns
        FROM price_alerts a
-       LEFT JOIN rb_sets rb ON rb.set_num = a.set_number
-       LEFT JOIN set_catalog c ON c.set_number = a.set_number
+       LEFT JOIN ${rbSetsTable()} rb ON rb.set_num = a.set_number
+       LEFT JOIN ${setCatalogTable()} c ON c.set_number = a.set_number
       WHERE a.user_id = $1
       ORDER BY a.set_number, a.condition, c.image_local NULLS LAST`,
     [userId, owned],
@@ -110,8 +113,8 @@ export function allActiveAlerts(db: DbInterface, setNumber: string) {
             a.currency_code, a.triggered, u.email, u.username,
             COALESCE(us.value, 'de') AS language
        FROM price_alerts a
-       JOIN users u ON u.id = a.user_id
-       LEFT JOIN user_settings us ON us.user_id = a.user_id AND us.key = 'language'
+       JOIN ${usersTable()} u ON u.id = a.user_id
+       LEFT JOIN ${userSettingsTable()} us ON us.user_id = a.user_id AND us.key = 'language'
       WHERE a.set_number = $1`,
     [setNumber],
   );
@@ -148,7 +151,7 @@ export function resolveAlarmFrom(
 }
 
 export function setNameFromMaster(db: DbInterface, set_number: string) {
-  return db.get<{ name: string | null }>('SELECT name FROM rb_sets WHERE set_num = $1', [set_number]);
+  return db.get<{ name: string | null }>(`SELECT name FROM ${rbSetsTable()} rb_sets WHERE set_num = $1`, [set_number]);
 }
 
 export function alertsForExport(db: DbInterface, uid: number) {

@@ -13,7 +13,7 @@ import type { Services } from '../../src/services';
 import { log } from '../../src/infra/log';
 
 export function buildSettingsGlobalRouter(
-  d: Pick<Services, 'settings' | 'mail' | 'account' | 'profile' | 'management'>,
+  d: Pick<Services, 'settings' | 'mail' | 'account' | 'profile' | 'management' | 'clock'>,
 ) {
   const { requireApiAdmin: requireAdmin, requireToken } = guardFor(d.account);
   const router = contractRouter('/api/v2');
@@ -39,7 +39,7 @@ export function buildSettingsGlobalRouter(
     res.setHeader('Content-Type', 'application/json');
     res.setHeader(
       'Content-Disposition',
-      `attachment; filename="brickinventory-config-${new Date().toISOString().substring(0, 10)}.json"`,
+      `attachment; filename="brickinventory-config-${d.clock.date().toISOString().substring(0, 10)}.json"`,
     );
     res.json(await d.management.exportConfig(req.apiUser.user_id, admin, userName(req) ?? null));
   });
@@ -48,7 +48,7 @@ export function buildSettingsGlobalRouter(
     res.setHeader('Content-Type', 'application/zip');
     res.setHeader(
       'Content-Disposition',
-      `attachment; filename="brickinventory-export-${new Date().toISOString().substring(0, 10)}.zip"`,
+      `attachment; filename="brickinventory-export-${d.clock.date().toISOString().substring(0, 10)}.zip"`,
     );
     await d.management.dataZip(req.apiUser.user_id, res, e => {
       log.error('[export-zip]', e.message);

@@ -1,17 +1,26 @@
-import { storages, quantitySumSql, acquisitionDaySql, quantityFrom, setQuantityJoin } from '../../inventory/readPort';
+import {
+  storages,
+  quantitySumSql,
+  acquisitionDaySql,
+  quantityFrom,
+  setQuantityJoin,
+  setsTable,
+  setAcquisitionsTable,
+} from '../../inventory/readPort';
 import { inAccountCurrency, accountCurrencyJoin } from '../../settings/readPort';
 import { fromTable } from '../../infra/validate';
 import type { DbInterface, Row } from '../../../db/database';
 import { LIKE_ESCAPE as E, containsPattern } from '../../../db/likeSearch';
 import { aliasMatches } from '../readPort';
-import { setMasterJoin, SET } from '../../catalog/readPort';
+import { setMasterJoin, SET, setCatalogTable, rbSetsTable, rbThemesTable } from '../../catalog/readPort';
 import { LOCKS } from '../../infra/lockNamespaces';
 import { lockUntilToEnd } from '../../../db/txLock';
+import { sharedInstructionsTable } from '../../instructions/readPort';
 
 /** The own account wins if several accounts hold the set. */
 export function setInScope(db: DbInterface, ids: number[], setNumber: string, viewerId: number) {
   return db.get<{ set_number: string; user_id: number }>(
-    `SELECT set_number, user_id FROM sets
+    `SELECT set_number, user_id FROM ${setsTable()} sets
       WHERE user_id = ANY($1) AND set_number = $2
       -- The own account wins when several accounts hold the same set: the detail view
       -- shows the own row, not a sibling account's.
@@ -23,7 +32,7 @@ export function setInScope(db: DbInterface, ids: number[], setNumber: string, vi
 
 export function setEntriesNewestFirst(dbh: DbInterface, userId: number, setNumber: string) {
   return dbh.all<{ id: number; quantity: number; created_at: Date }>(
-    'SELECT id, quantity, created_at FROM set_acquisitions WHERE user_id=$1 AND set_number=$2 ORDER BY created_at DESC, id DESC',
+    `SELECT id, quantity, created_at FROM ${setAcquisitionsTable()} set_acquisitions WHERE user_id=$1 AND set_number=$2 ORDER BY created_at DESC, id DESC`,
     [userId, setNumber],
   );
 }
@@ -31,21 +40,27 @@ export function setEntriesNewestFirst(dbh: DbInterface, userId: number, setNumbe
 /** The whole row, for the trash: restoring writes it back column by column. */
 export async function setEntryAsJson(dbh: DbInterface, id: number) {
   return (
-    await dbh.get<{ z: Record<string, unknown> }>('SELECT to_jsonb(t) AS z FROM set_acquisitions t WHERE id = $1', [id])
+    await dbh.get<{ z: Record<string, unknown> }>(
+      `SELECT to_jsonb(t) AS z FROM ${setAcquisitionsTable()} t WHERE id = $1`,
+      [id],
+    )
   )?.z;
 }
 
 export async function setEntriesAsJson(dbh: DbInterface, userId: number, setNumber: string) {
   return (
     await dbh.all<{ z: Record<string, unknown> }>(
-      'SELECT to_jsonb(t) AS z FROM set_acquisitions t WHERE user_id = $1 AND set_number = $2 ORDER BY created_at DESC, id DESC',
+      `SELECT to_jsonb(t) AS z FROM ${setAcquisitionsTable()} t WHERE user_id = $1 AND set_number = $2 ORDER BY created_at DESC, id DESC`,
       [userId, setNumber],
     )
   ).map(r => r.z);
 }
 
 export function setRowOfAccount(db: DbInterface, userId: number, setNumber: string) {
-  return db.get<{ id: number }>('SELECT id FROM sets WHERE user_id = $1 AND set_number = $2', [userId, setNumber]);
+  return db.get<{ id: number }>(`SELECT id FROM ${setsTable()} sets WHERE user_id = $1 AND set_number = $2`, [
+    userId,
+    setNumber,
+  ]);
 }
 
 /** Per set number, then like every other change of this inventory (db/txLock.ts); until the end of the transaction. */
@@ -54,16 +69,16 @@ export async function addLockSet(tx: DbInterface, setNumber: string, owner: numb
   await lockUntilToEnd(tx, LOCKS.INVENTORY, `${owner}|${setNumber}`);
 }
 
-export function entriesWithoutPriceOfSets(db: DbInterface, userId: number, setNumber: string) {
+export function entriesWithoutPriceForSet(db: DbInterface, userId: number, setNumber: string) {
   return db.all<{ id: number; condition: string | null }>(
-    'SELECT id, condition FROM set_acquisitions WHERE user_id = $1 AND set_number = $2 AND purchase_price IS NULL ORDER BY id',
+    `SELECT id, condition FROM ${setAcquisitionsTable()} set_acquisitions WHERE user_id = $1 AND set_number = $2 AND purchase_price IS NULL ORDER BY id`,
     [userId, setNumber],
   );
 }
 
 export function setRowInWriteField(db: DbInterface, wids: number[], setNumber: string, uid: number) {
   return db.get<{ id: number; user_id: number }>(
-    `SELECT id, user_id FROM sets WHERE user_id = ANY($1) AND set_number=$2
+    `SELECT id, user_id FROM ${setsTable()} sets WHERE user_id = ANY($1) AND set_number=$2
       ORDER BY (user_id = $3) DESC, id ASC LIMIT 1`,
     [wids, setNumber, uid],
   );
@@ -71,7 +86,7 @@ export function setRowInWriteField(db: DbInterface, wids: number[], setNumber: s
 
 export function stateNewestSetEntry(db: DbInterface, ownerId: number, setNumber: string) {
   return db.get<{ condition: string | null }>(
-    `SELECT condition FROM set_acquisitions
+    `SELECT condition FROM ${setAcquisitionsTable()} set_acquisitions
           WHERE user_id=$1 AND set_number=$2
           ORDER BY created_at DESC, id DESC LIMIT 1`,
     [ownerId, setNumber],
@@ -80,7 +95,7 @@ export function stateNewestSetEntry(db: DbInterface, ownerId: number, setNumber:
 
 export async function setQuantity(
   dbh: Pick<DbInterface, 'get'>,
-  accounts: 'eines' | 'blickfeld',
+  accounts: 'one' | 'scope',
   ids: number | number[],
   setNumber: string,
 ): Promise<number> {
@@ -99,8 +114,8 @@ const SETS_CSV_SQL = `
          COALESCE(a.condition, 'N') AS condition,
          CASE WHEN a.id IS NULL THEN ''
               ELSE TO_CHAR(${acquisitionDaySql('a')}, 'YYYY-MM-DD') END AS acquired_at
-    FROM sets s
-    LEFT JOIN set_acquisitions a
+    FROM ${setsTable()} s
+    LEFT JOIN ${setAcquisitionsTable()} a
            ON a.user_id = s.user_id AND a.set_number = s.set_number
    WHERE s.user_id = $1
    ORDER BY s.set_number ASC, a.created_at ASC, a.id ASC`;
@@ -170,10 +185,10 @@ function setsSource(uids: number[]): string {
                -- Only accounts that hold a copy: a row with quantity 0 stays after its last
                -- acquisition is deleted, but its account owns nothing.
                array_agg(DISTINCT s.user_id) FILTER (WHERE ${quantityFrom('sm', 0)} > 0) AS owner_ids
-          FROM sets s
+          FROM ${setsTable()} s
           -- Written out instead of behind a view, so the query shows that name, year and image
           -- come from the catalog. LEFT JOIN: a set without a catalog row stays visible.
-          LEFT JOIN set_catalog c ON c.set_number = s.set_number
+          LEFT JOIN ${setCatalogTable()} c ON c.set_number = s.set_number
           ${setMasterJoin('s.set_number')}
           LEFT JOIN ${storages()} lo ON lo.id = s.storage_id
           ${setQuantityJoin('s', 'sm', '= ANY($1)')}
@@ -187,8 +202,8 @@ function setsSource(uids: number[]): string {
                lo.name AS storage,
                ${SET.name} AS name, ${SET.year} AS year, ${SET.theme} AS theme, ${SET.parts} AS pieces,
                ${SET.minifigs} AS minifigs, c.image_url, c.image_local
-          FROM sets s
-          LEFT JOIN set_catalog c ON c.set_number = s.set_number
+          FROM ${setsTable()} s
+          LEFT JOIN ${setCatalogTable()} c ON c.set_number = s.set_number
           ${setMasterJoin('s.set_number')}
           LEFT JOIN ${storages()} lo ON lo.id = s.storage_id
           ${setQuantityJoin('s', 'sm', '= ANY($1)')}) s`;
@@ -271,7 +286,7 @@ export async function setList(db: DbInterface, uids: number[], f: SetFilter) {
                MAX(set_acquisitions.created_at)        AS last_purchase,
                COUNT(*)                                AS acq_count,
                COUNT(*) FILTER (WHERE condition = 'U') AS used_count
-        FROM set_acquisitions ${accountCurrencyJoin('set_acquisitions')}
+        FROM ${setAcquisitionsTable()} set_acquisitions ${accountCurrencyJoin('set_acquisitions')}
         WHERE set_acquisitions.user_id = ANY($1)
         GROUP BY set_number
       ) a ON a.set_number = s.set_number
@@ -286,8 +301,8 @@ export async function setList(db: DbInterface, uids: number[], f: SetFilter) {
     f.themes
       ? db.all<{ theme: string }>(
           `SELECT DISTINCT rt.name AS theme
-                  FROM sets s JOIN rb_sets rs ON rs.set_num = s.set_number
-                  JOIN rb_themes rt ON rt.id = rs.theme_id
+                  FROM ${setsTable()} s JOIN ${rbSetsTable()} rs ON rs.set_num = s.set_number
+                  JOIN ${rbThemesTable()} rt ON rt.id = rs.theme_id
                  WHERE s.user_id = ANY($1) AND rt.name IS NOT NULL AND rt.name <> ''
                  ORDER BY rt.name`,
           [uids],
@@ -299,9 +314,9 @@ export async function setList(db: DbInterface, uids: number[], f: SetFilter) {
 
 export function sharedInstructions(db: DbInterface, setNumbers: string[], uids: number[]) {
   return db.all<Row<{ set_number: string }>>(
-    `SELECT si.* FROM shared_instructions si
+    `SELECT si.* FROM ${sharedInstructionsTable()} si
                 WHERE si.set_number = ANY($1)
-                  AND EXISTS (SELECT 1 FROM sets s
+                  AND EXISTS (SELECT 1 FROM ${setsTable()} s
                               WHERE s.set_number = si.set_number AND s.user_id = ANY($2))`,
     [setNumbers, uids],
   );
@@ -328,7 +343,7 @@ export function setEntryMetrics(db: DbInterface, uids: number[], setNumber: stri
       '   / NULLIF(SUM(quantity) FILTER (WHERE purchase_price IS NOT NULL), 0) AS avg_purchase_price,' +
       ' ROUND(SUM(purchase_price * quantity) FILTER (WHERE purchase_price IS NOT NULL)::numeric' +
       '   / NULLIF(SUM(quantity) FILTER (WHERE purchase_price IS NOT NULL), 0) * SUM(quantity), 2) AS purchase_total' +
-      ' FROM set_acquisitions WHERE user_id = ANY($1) AND set_number=$2',
+      ` FROM ${setAcquisitionsTable()} set_acquisitions WHERE user_id = ANY($1) AND set_number=$2`,
     [uids, setNumber],
   );
 }
@@ -346,20 +361,20 @@ export function setDetailRow(db: DbInterface, uids: number[], setNumber: string,
               -- Total quantity in view, from the acquisitions; the JOIN on sets keeps it to
               -- accounts that really hold the set.
               (SELECT COALESCE(SUM(a.quantity),0)::int
-                 FROM set_acquisitions a
-                 JOIN sets b ON b.user_id = a.user_id AND b.set_number = a.set_number
+                 FROM ${setAcquisitionsTable()} a
+                 JOIN ${setsTable()} b ON b.user_id = a.user_id AND b.set_number = a.set_number
                 WHERE a.user_id = ANY($1) AND a.set_number = s.set_number) AS quantity,
               -- And the storage name across the view; the row only carries storage_id, which no
               -- client reads.
               (SELECT NULLIF(string_agg(DISTINCT lo.name, ', '), '')
-                 FROM sets d
+                 FROM ${setsTable()} d
                  JOIN ${storages()} lo ON lo.id = d.storage_id
                 WHERE d.user_id = ANY($1) AND d.set_number = s.set_number) AS storage,
               -- Owners as in readSets(); attachOwners() turns them into badges.
               (SELECT array_agg(DISTINCT e.user_id ORDER BY e.user_id)
-                 FROM sets e WHERE e.user_id = ANY($1) AND e.set_number = s.set_number) AS owner_ids
-         FROM sets s
-         LEFT JOIN set_catalog c ON c.set_number = s.set_number
+                 FROM ${setsTable()} e WHERE e.user_id = ANY($1) AND e.set_number = s.set_number) AS owner_ids
+         FROM ${setsTable()} s
+         LEFT JOIN ${setCatalogTable()} c ON c.set_number = s.set_number
          ${setMasterJoin('s.set_number')}
         WHERE s.user_id = ANY($1) AND s.set_number = $2
         ORDER BY (s.user_id = $3) DESC, s.id ASC
@@ -368,20 +383,20 @@ export function setDetailRow(db: DbInterface, uids: number[], setNumber: string,
   );
 }
 
-export function ownInstructionsOfSets(db: DbInterface, uids: number[], setNumber: string) {
+export function ownInstructionsForSet(db: DbInterface, uids: number[], setNumber: string) {
   return db.all<Row<{ set_number: string }>>('SELECT * FROM instructions WHERE user_id = ANY($1) AND set_number = $2', [
     uids,
     setNumber,
   ]);
 }
 
-export function ownerOfSets(tx: DbInterface, uids: number[], setNumber: string) {
-  return tx.all<{ user_id: number }>('SELECT user_id FROM sets WHERE user_id = ANY($1) AND set_number = $2', [
-    uids,
-    setNumber,
-  ]);
+export function ownerForSet(tx: DbInterface, uids: number[], setNumber: string) {
+  return tx.all<{ user_id: number }>(
+    `SELECT user_id FROM ${setsTable()} sets WHERE user_id = ANY($1) AND set_number = $2`,
+    [uids, setNumber],
+  );
 }
 
 export function setsOfAccount(db: DbInterface, uid: number) {
-  return db.all<{ set_number: string }>('SELECT set_number FROM sets WHERE user_id = $1', [uid]);
+  return db.all<{ set_number: string }>(`SELECT set_number FROM ${setsTable()} sets WHERE user_id = $1`, [uid]);
 }

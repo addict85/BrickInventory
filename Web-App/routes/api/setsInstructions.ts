@@ -41,7 +41,7 @@ export function buildSetsInstructionsRouter(d: Deps) {
     // The administrator deletes shared instructions: the same step guard as every administrator route.
     const admin = isAdmin(req);
     if (admin && !(await released(d.account, req, res, 'admin'))) return;
-    const { instructions, job } = await d.sets.loadInstructionsNew(req.apiUser.user_id, req.pathArgs.setNumber, admin);
+    const { instructions, job } = await d.sets.reloadInstructions(req.apiUser.user_id, req.pathArgs.setNumber, admin);
     res.status(202);
     return { instructions, count: instructions.length, job_id: job };
   });

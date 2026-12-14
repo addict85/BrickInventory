@@ -14,6 +14,7 @@ import ch.brickinventoryapp.dataapi.share.SharedFinances
 import ch.brickinventoryapp.dataapi.share.SharedView
 import ch.brickinventoryapp.model.coroutines.BrickDispatchers
 import ch.brickinventoryapp.model.coroutines.Dispatcher
+import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.share.ui.ShareTarget
@@ -38,6 +39,8 @@ public data class ShareRow(
     val image: String? = null,
     val price: Money? = null,
     val purchase: Money? = null,
+    /** Shown in the guest's language; a value this app does not know is left out rather than shown raw. */
+    val condition: Condition? = null,
 )
 
 /** The content of the selected view. */

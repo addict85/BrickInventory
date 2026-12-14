@@ -95,7 +95,7 @@ export async function deleteAlert(k: FinancesContext, userId: number, setNumber:
 
 export async function alertsFor(k: FinancesContext, userId: number, setNumber: string): Promise<PriceAlert[]> {
   // No catch: an empty list would mean "no alert", and setAlert() would deliver nothing.
-  const rows = await repo.alertsOfSets(k.db, userId, setNumber, await owned(k, userId));
+  const rows = await repo.alertsForSet(k.db, userId, setNumber, await owned(k, userId));
   return rows.map(asAlarm);
 }
 

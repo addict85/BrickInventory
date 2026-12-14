@@ -57,6 +57,16 @@ public interface Outbox : DiscardedItems, HeldItems {
      * and its new version is no change from elsewhere.
      */
     public suspend fun rebase(area: String, entry: String, from: String, to: String) {}
+
+    /**
+     * Takes [id] out of the outbox, records [discarded] and keeps [held], as one step on the device: dying between
+     * hold and remove would leave the edit held and still queued, so it went out twice. Default for in-memory stores.
+     */
+    public suspend fun settle(area: String, id: Long, held: HeldItem?, discarded: DiscardedItem? = null) {
+        discarded?.let { rememberDiscarded(area, it) }
+        held?.let { hold(area, it) }
+        remove(id)
+    }
 }
 
 /**

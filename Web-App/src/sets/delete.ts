@@ -24,7 +24,7 @@ export async function deleteSet(sk: SetsContext, userId: Scope, setNumber: strin
   // Atomic: an aborted DELETE would otherwise leave parts and figures without a set in
   // the parts list and finance sums.
   return sk.transact(async t => {
-    const owner = await repo.ownerOfSets(t.db, uids, setNumber);
+    const owner = await repo.ownerForSet(t.db, uids, setNumber);
     if (!owner.length) return null;
     // One entry per account: restoring goes into the account it belonged to.
     const trash: number[] = [];

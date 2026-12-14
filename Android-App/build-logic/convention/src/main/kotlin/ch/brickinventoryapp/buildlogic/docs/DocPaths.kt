@@ -28,6 +28,18 @@ object DocPaths {
         }.toList()
     }
 
+    private val INCLUDE = Regex("""^\s*include\("\:([\w-]+)"\)""", RegexOption.MULTILINE)
+    private val TABLE_ROW = Regex("""^\| `([\w-]+)` \|""", RegexOption.MULTILINE)
+
+    /**
+     * The modules [settings] includes that have no row in the module table of [modules]: a module
+     * nobody describes has no stated responsibility, and its neighbours grow into it.
+     */
+    fun undescribedModules(settings: String, modules: String): List<String> {
+        val rows = TABLE_ROW.findAll(modules).map { it.groupValues[1] }.toSet()
+        return INCLUDE.findAll(settings).map { it.groupValues[1] }.filter { it !in rows }.toList()
+    }
+
     private fun matchesPath(file: String, token: String): Boolean {
         val parts = token.replace("…", "...").split("/.../", "...")
         if (parts.size == 1) return file == token || file.endsWith("/$token")

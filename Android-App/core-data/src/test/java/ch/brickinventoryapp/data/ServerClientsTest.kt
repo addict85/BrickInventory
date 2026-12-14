@@ -12,7 +12,6 @@ import ch.brickinventoryapp.data.client.serverConnectionSpecs
 import ch.brickinventoryapp.data.device.DevicesStore
 import ch.brickinventoryapp.data.di.NetworkModule
 import ch.brickinventoryapp.data.testing.testTrustCipher
-import ch.brickinventoryapp.data.token.TokenStore
 import ch.brickinventoryapp.data.token.TokenSwap
 import ch.brickinventoryapp.data.util.AppCompatLanguage
 import ch.brickinventoryapp.dataapi.session.ExpiryReason
@@ -20,6 +19,7 @@ import ch.brickinventoryapp.dataapi.session.SessionExpiredSignal
 import ch.brickinventoryapp.network.di.ServerGuard
 import ch.brickinventoryapp.network.util.ImageHostGuard
 import ch.brickinventoryapp.security.CertificateQuestion
+import ch.brickinventoryapp.security.RequestKeyStore
 import ch.brickinventoryapp.security.StoreCipher
 import ch.brickinventoryapp.security.StoreKey
 import ch.brickinventoryapp.security.TokenEncryption
@@ -96,9 +96,9 @@ class ServerClientsTest {
         runBlocking {
             val store = PreferenceDataStoreFactory.create { File(ctx.filesDir, "clients-${System.nanoTime()}.preferences_pb") }
             val device = DevicesStore(ctx, store, testTrustCipher())
-            val token = TokenStore(store, PlainVault, device, area).also { it.waitOnStart() }
+            val token = testTokenStore(store, PlainVault, device, area).also { it.waitOnStart() }
             token.saveServerUrl(server.url("/").toString())
-            NetworkStores(token, device)
+            NetworkStores(token, device, RequestKeyStore.NONE)
         }
     }
 
@@ -170,12 +170,12 @@ class ServerClientsTest {
     fun `a refused request proof is reported as an unbound device, another 401 as expired`() = runBlocking {
         val store = PreferenceDataStoreFactory.create { File(ctx.filesDir, "unbound-${System.nanoTime()}.preferences_pb") }
         val device = DevicesStore(ctx, store, testTrustCipher())
-        val token = TokenStore(store, PlainVault, device, area).also { it.waitOnStart() }
+        val token = testTokenStore(store, PlainVault, device, area).also { it.waitOnStart() }
         token.saveServerUrl(server.url("/").toString())
         token.saveAuthToken("token-brickfan")
         val signal = SessionExpiredSignal()
         val client = buildInterceptorClient(
-            NetworkStores(token, device),
+            NetworkStores(token, device, RequestKeyStore.NONE),
             isApiClient = true,
             sessionExpired = signal,
             ctx = ctx,

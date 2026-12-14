@@ -15,11 +15,11 @@
  *      → red: “an interrupted import continues” (91002-1 a second time)
  *   C" (14.11.2026) C, since adding no longer asks the network: the import is stuck at
  *      the held lock per set number → red: “an interrupted import continues”
- *   D  (13.11.2026) in the worker the job without its account (inNamesOfJob with
+ *   D  (13.11.2026) in the worker the job without its account (runAsJobAccount with
  *      asRequest({})) → red: both subtests (the import does not see its state)
  *
  * As in production: the code under test queries as runtime role in the account (asAccount,
- * the worker via inNamesOfJob), the owner writes the test data.
+ * the worker via runAsJobAccount), the owner writes the test data.
  *
  * Rebrickable and the image fetch are provided at the wiring (testSources,
  * testImageWorker); adding runs for real.
@@ -82,7 +82,7 @@ test('CSV import as a job', { concurrency: 1 }, async t => {
   };
   const a = await account(`csvauftrag-a-${process.pid}`);
   const b = await account(`csvauftrag-b-${process.pid}`);
-  const { placeJobOne } = Object.assign({}, _req('src/jobQueue/jobs.js'), {
+  const { enqueue } = Object.assign({}, _req('src/jobQueue/jobs.js'), {
     ..._req('src/jobQueue/service.js'),
     ...require('../helpers/sources').testArea('jobQueue').jobs,
   });
@@ -130,7 +130,7 @@ test('CSV import as a job', { concurrency: 1 }, async t => {
           run_id: run,
         }),
       );
-      await placeJobOne('csv_import', { user_id: a, run: run, rows }, { userId: a });
+      await enqueue('csv_import', { user_id: a, run: run, rows }, { userId: a });
       for (let i = 0; i < 100 && (await state())?.current !== '76001-1'; i++) await sleep(20);
       assert.equal((await state())?.current, '76001-1', 'the import is stuck in the first set');
 

@@ -89,6 +89,33 @@ export function startBans(raw: NodeJS.ProcessEnv = process.env): string[] {
   return reasons;
 }
 
+// The placeholders from compose.yaml/README are public: with them anyone could sign sessions.
+const PLACEHOLDER_SECRETS = [
+  'change-me-to-a-long-random-string',
+  'hier-langen-zufalls-string-eintragen',
+  'brickinventory-manager-dev-secret',
+];
+
+/** The session secret of a web process, or why the start is refused. The development secret only with an
+ * explicit NODE_ENV=development/test; without NODE_ENV the rules of operation apply. */
+export function sessionSecretRule(k: {
+  sessionSecret?: string | undefined;
+  development: boolean;
+  production: boolean;
+}): { secret: string } | { refused: string } {
+  const assigned = k.sessionSecret?.trim();
+  if (k.development) return { secret: assigned || 'brickinventory-manager-dev-secret' };
+  const refused = !assigned
+    ? 'SESSION_SECRET is not set — start refused. Set it in compose.yaml/ENV' +
+      (k.production ? '.' : ', or NODE_ENV=development for development.')
+    : PLACEHOLDER_SECRETS.includes(assigned)
+      ? 'SESSION_SECRET still has the example value from compose.yaml — start refused. Enter a random value of your own, e.g. `openssl rand -base64 48`.'
+      : assigned.length < 32
+        ? 'SESSION_SECRET is too short (at least 32 characters are needed) — start refused.'
+        : null;
+  return refused ? { refused } : { secret: k.sessionSecret ?? '' };
+}
+
 /** Allowed, but loud: switches that turn off a protection layer in production. */
 export function startWarnings(raw: NodeJS.ProcessEnv = process.env): string[] {
   const env = withRenamedVariables(raw);
@@ -104,12 +131,14 @@ export function startWarnings(raw: NodeJS.ProcessEnv = process.env): string[] {
       '[start] HSTS_MAX_AGE=0: browsers forget that the server speaks only HTTPS; an attacker on the network ' +
         'can redirect the first request to http. Meant only for dismantling HTTPS (README.md).',
     );
-  // Not a ban: `npm start` runs both roles by default, and a refused start would break those installs.
+  // Not a ban: `npm start` and own compose files without ROLE take the image's ROLE=both, and a refused
+  // start would break those installs; nothing inside the container tells them from a bare `docker run`.
   if (combinedRole(env) && env.ROLE_COMBINED_CONFIRMED?.trim() !== '1')
     w.push(
       '[start] ROLE=both: this process answers requests and also holds the jobs and system database roles, so ' +
-        'code run through a request reaches the rows of every account. compose.yaml runs web and jobs apart; ' +
-        'for a deliberate single process set ROLE_COMBINED_CONFIRMED=1 (README.md “Web- und Job-Prozess”).',
+        'code run through a request reaches the rows of every account. With your own compose file set ROLE: web ' +
+        'on the web service and ROLE: jobs on the jobs service, as compose.yaml does; for a deliberate single ' +
+        'process set ROLE_COMBINED_CONFIRMED=1 (README.md “Web- und Job-Prozess”).',
     );
   if (dbWithoutTls(env))
     w.push(

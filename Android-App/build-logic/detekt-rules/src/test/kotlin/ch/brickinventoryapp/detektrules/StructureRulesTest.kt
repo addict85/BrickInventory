@@ -1,15 +1,5 @@
 package ch.brickinventoryapp.detektrules
 
-import io.gitlab.arturbosch.detekt.api.Config
-import io.gitlab.arturbosch.detekt.api.Rule
-import org.jetbrains.kotlin.config.CommonConfigurationKeys
-import org.jetbrains.kotlin.cli.common.messages.MessageCollector
-import org.jetbrains.kotlin.cli.jvm.compiler.EnvironmentConfigFiles
-import org.jetbrains.kotlin.cli.jvm.compiler.KotlinCoreEnvironment
-import org.jetbrains.kotlin.com.intellij.openapi.util.Disposer
-import org.jetbrains.kotlin.config.CompilerConfiguration
-import org.jetbrains.kotlin.psi.KtPsiFactory
-import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
@@ -30,6 +20,9 @@ import org.junit.Test
  *   MutableStateExposed without the private check → "a private backing flow"; without visitParameter →
  *   "a constructor property"; ignoring `allowed` → "a named exception"; locals not skipped → "a local in a flow".
  *   NavControllerInGraph without the file check → "the graph navigates".
+ *   RawLog without visitImportDirective → "an imported Log"; without the receiver check on print → "a printer's
+ *   own print" (found where none is); without the kotlin.io branch → "a qualified println"; printStackTrace with
+ *   arguments counted → "a stack trace into a writer".
  */
 class StructureRulesTest {
 
@@ -168,42 +161,18 @@ class StructureRulesTest {
         )
     }
 
-    /** Each row: name → (code, number of findings). */
-    private fun table(rule: Rule, vararg rows: Pair<String, Pair<String, Int>>) = tableIn("Probe.kt", rule, *rows)
-
-    /** As [table], with the probe in a file named [file]. */
-    private fun tableIn(file: String, rule: Rule, vararg rows: Pair<String, Pair<String, Int>>) {
-        val wrong = rows.mapNotNull { (name, row) ->
-            val (code, expected) = row
-            rule.clearFindings()
-            rule.visitFile(psi.createFile(file, code))
-            val found = rule.findings.map { it.message }
-            if (found.size == expected) null else "$name: expected $expected, found $found"
-        }
-        assertEquals(emptyList<String>(), wrong)
-    }
-
-    /** The rule set's configuration as detekt hands it over: one sub-configuration per rule. */
-    private fun config(vararg rules: Pair<String, Map<String, Any>>): Config =
-        MapConfig(rules.associate { (id, values) -> id to (values + ("active" to true)) })
-
-    private class MapConfig(private val values: Map<String, Any>) : Config {
-        @Suppress("UNCHECKED_CAST")
-        override fun subConfig(key: String): Config = MapConfig(values[key] as? Map<String, Any> ?: emptyMap())
-
-        @Suppress("UNCHECKED_CAST")
-        override fun <T : Any> valueOrDefault(key: String, default: T): T = values[key] as? T ?: default
-
-        @Suppress("UNCHECKED_CAST")
-        override fun <T : Any> valueOrNull(key: String): T? = values[key] as? T
-    }
-
-    private companion object {
-        val psi: KtPsiFactory by lazy {
-            val configuration = CompilerConfiguration().apply { put(CommonConfigurationKeys.MESSAGE_COLLECTOR_KEY, MessageCollector.NONE) }
-            val environment = KotlinCoreEnvironment.createForProduction(
-                Disposer.newDisposable(), configuration, EnvironmentConfigFiles.JVM_CONFIG_FILES)
-            KtPsiFactory(environment.project, markGenerated = false)
-        }
+    @Test
+    fun `RawLog finds every raw way into Logcat`() {
+        table(RawLog(config("RawLog" to emptyMap())),
+            "an imported Log" to ("import android.util.Log\nfun f() { Log.w(\"t\", \"x\") }" to 1),
+            "a qualified Log" to ("fun f() { android.util.Log.i(\"t\", \"x\") }" to 1),
+            "System.err" to ("fun f() { System.err.println(\"x\") }" to 1),
+            "a bare println" to ("fun f() { println(\"x\") }" to 1),
+            "a qualified println" to ("fun f() { kotlin.io.println(\"x\") }" to 1),
+            "printStackTrace" to ("fun f(e: Exception) { e.printStackTrace() }" to 1),
+            "a stack trace into a writer" to ("fun f(e: Exception, w: java.io.PrintWriter) { e.printStackTrace(w) }" to 0),
+            "a printer's own print" to ("fun f(m: PrintManager) { m.print(\"job\", a, b) }" to 0),
+            "AppLog" to ("fun f() { AppLog.warn(\"t\", \"x\") }" to 0),
+        )
     }
 }

@@ -23,7 +23,7 @@ export function buildSecondFactorRouter(d: Pick<Services, 'account' | 'factors'>
     await requireStepUp(d.account, req, res, forced ? 'second_factor_setup' : undefined);
     const secret = await d.factors.beginSetup(uid);
     if (!secret) failDomain('conflict', 'second_factor_already_active');
-    const u = await d.account.accountShortOf(uid);
+    const u = await d.account.accountSummary(uid);
     return { secret, otpauth: d.factors.otpauthFor(secret, u?.username ?? String(uid)) };
   });
 

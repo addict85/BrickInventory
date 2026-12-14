@@ -7,6 +7,7 @@ import ch.brickinventoryapp.data.testing.testHouseholdRepository
 import ch.brickinventoryapp.data.testing.testManagementRepository
 import ch.brickinventoryapp.data.testing.testPartsRepository
 import ch.brickinventoryapp.dataapi.session.LoginStore
+import ch.brickinventoryapp.dataapi.session.RequestBinding
 import ch.brickinventoryapp.login.ui.qrAddressInvalid
 import ch.brickinventoryapp.login.ui.qrSwitchesServer
 import ch.brickinventoryapp.login.ui.viewmodel.LoginSession
@@ -162,7 +163,7 @@ class QrAddressTest {
         )
         val vm = t.track(
             LoginViewModel(
-            LoginSession(t.session, viewport, store, logout, NetworkAddressRules),
+            LoginSession(t.session, viewport, store, logout, NetworkAddressRules, RequestBinding.NONE),
             QrPinRules(store, { false }, NetworkAddressRules, CertificateQuestion()),
             testAccountRepository(t.api),
             t.hints,

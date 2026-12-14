@@ -1,7 +1,16 @@
 /** What an account holds of given parts and figures, and its manual parts: the lookups other
  * areas ask, apart from the paged parts list. */
 import { LIKE_ESCAPE as E, containsPattern } from '../../../db/likeSearch';
-import { storages, setQuantityJoin, quantityFrom, quantityJoin, subsetFrom } from '../../inventory/readPort';
+import {
+  storages,
+  setQuantityJoin,
+  quantityFrom,
+  quantityJoin,
+  subsetFrom,
+  minifigsTable,
+  partsTable,
+  partAcquisitionsTable,
+} from '../../inventory/readPort';
 import type { DbInterface } from '../../../db/database';
 import { blJoin, blNumberSql, partViewJoin, PART } from '../../catalog/readPort';
 
@@ -77,7 +86,7 @@ export function manualParts(
            t.added_at AS created_at,
            -- Text: the token is opaque to clients and outgrows a 32-bit integer.
            t.version::text AS version
-    FROM parts t
+    FROM ${partsTable()} t
     ${quantityJoin('t', 'part')}
     ${blJoin('t.part_number', 'part', 't.user_id')}
     ${partViewJoin('t.user_id', 't.part_number', 't.color_id')}
@@ -86,7 +95,7 @@ export function manualParts(
     -- "latest price" and "latest acquisition" would mean two different things.
     LEFT JOIN LATERAL (
       SELECT a.unit_price, a.condition
-        FROM part_acquisitions a
+        FROM ${partAcquisitionsTable()} a
        WHERE a.user_id = t.user_id AND a.part_number = t.part_number
          AND a.color_id = t.color_id
        ORDER BY a.created_at DESC, a.id DESC
@@ -111,7 +120,7 @@ export function ownedParts(db: DbInterface, uids: number[], numbers: string[], c
                          END), 0)::int                                AS total,
             COALESCE(SUM(CASE WHEN COALESCE(p.source,'set') = 'manual'
                               THEN ${subsetFrom('p', 'part')} ELSE 0 END), 0)::int AS loose
-       FROM parts p
+       FROM ${partsTable()} p
        ${setQuantityJoin('p', 'sm', '= ANY($1)')}
        ${quantityJoin('p', 'part')}
        JOIN unnest($2::text[], $3::int[]) AS g(part_number, color_id)
@@ -131,7 +140,7 @@ export function ownedMinifigs(db: DbInterface, uids: number[], numbers: string[]
                          END), 0)::int                                  AS total,
             COALESCE(SUM(CASE WHEN COALESCE(m.source,'set') = 'manual'
                               THEN ${subsetFrom('m', 'fig')} ELSE 0 END), 0)::int AS loose
-       FROM minifigs m
+       FROM ${minifigsTable()} m
        ${setQuantityJoin('m', 'sm', '= ANY($1)')}
        ${quantityJoin('m', 'fig')}
        JOIN unnest($2::text[]) AS g(fig_number)

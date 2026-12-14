@@ -1,7 +1,7 @@
 /** Here we only read from the request and write into the response; the
  * rules live in src/account/loginCheck.ts and loginLimiter.ts. */
 import type { Request, Response, NextFunction } from 'express';
-import { rotationDue, type TokenCheck } from '../deviceAuth';
+import { rotationDue, type TokenCheck, deviceSummary } from '../deviceAuth';
 import type { LoginResult } from '../loginCheck';
 import { createHash } from 'node:crypto';
 import { reportAndDeliver } from '../../infra/error';
@@ -9,7 +9,6 @@ import { userId, signedInUserId } from '../../http/userId';
 import { sendError } from '../../http/httpResponse';
 import { attempts } from '../../infra/result';
 import type { AccountServices } from '../area';
-import { deviceSummary } from '../deviceAuth';
 import { deviceSecret } from './deviceCookie';
 import type { AppConfig } from '../../infra/config';
 import { bodyProofHolds } from '../../http/bodyDigest';

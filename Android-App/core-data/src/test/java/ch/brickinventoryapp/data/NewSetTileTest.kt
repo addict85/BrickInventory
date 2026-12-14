@@ -16,10 +16,10 @@ import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.SetView
 import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.offline.Editing
-import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.Slots
 import ch.brickinventoryapp.offline.testing.OutboxStorage
 import ch.brickinventoryapp.offline.testing.StorageInventory
+import ch.brickinventoryapp.offline.testing.testOfflineStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -52,7 +52,7 @@ class NewSetTileTest {
 
     @Volatile private var area: String? = "a"
     private val outbox = OutboxStorage()
-    private val store = OfflineStore(StorageInventory(), outbox, { area })
+    private val store = testOfflineStore(StorageInventory(), outbox, { area })
     private val requests: MutableList<String> = Collections.synchronizedList(mutableListOf())
 
     /** Without the row the GET answers 404, as for a set the server does not show. */
@@ -96,7 +96,7 @@ class NewSetTileTest {
 
     @Test
     fun `the streamed add has the server's tile in the store when Done arrives`() = runBlocking {
-        val creator = CreateWithStore(SetCreateSseClient(TestApi.redirected(server), Dispatchers.IO), store, api)
+        val creator = CreateWithStore(SetCreateSseClient(TestApi.redirected(server), Dispatchers.IO, BrickJson), store, api)
         var atDone: SetView? = null
         withTimeout(5_000) {
             creator.create("7820", 1, null, null, null, null).collect { if (it is SetCreateStep.Done) atDone = tile() }
@@ -138,7 +138,7 @@ class NewSetTileTest {
         store.queue.buffer(Editing.RecordSet(EntryRequest(setNumber = "7820", quantity = 1)))
         // A later change of the same set waits behind an item the server cannot take yet.
         store.queue.buffer(Editing.SetQuantity("7820-1", 2))
-        val sent = Reconcile(store, outbox, ServerSender(api, api, api, store)).send()
+        val sent = Reconcile(store, outbox, ServerSender(api, api, api, store, BrickJson)).send()
         assertEquals("the quantity change waits", ReconcileOutcome.LATER, sent)
         assertEquals(listOf("7820-1"), store.read(Slots.SETS)?.list?.map { it.setNumber })
         assertEquals("Mail Van", tile()?.name)

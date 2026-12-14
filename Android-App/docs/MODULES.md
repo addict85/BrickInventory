@@ -37,7 +37,7 @@ steht ein `@Suppress` mit Grund an der Stelle.
 Modulkanten (`project(":…")`) trägt keine Konvention ein; sie stehen im Skript
 des Moduls, die Konvention prüft sie nur. Ein SDK-Sprung ist eine Zeile in
 `build-logic/convention/src/main/kotlin/ch/brickinventoryapp/buildlogic/Sdk.kt`.
-`core-model`, `core-contract` und `core-data-api` bleiben reines Kotlin (`brickinventory.jvm.library`);
+`core-model`, `core-ui-state`, `core-contract` und `core-data-api` bleiben reines Kotlin (`brickinventory.jvm.library`);
 `ModuleEdges.jvmOnly` lässt für sie `brickinventory.android.library` nicht zu.
 
 | Modul | Paketstamm | Inhalt |
@@ -66,7 +66,9 @@ des Moduls, die Konvention prüft sie nur. Ein SDK-Sprung ist eine Zeile in
 | `feature-finances` | `ch.brickinventoryapp.finances` | Finanzen, Gutscheine, PDF-Betrachter |
 | `feature-account` | `ch.brickinventoryapp.account` | Einstellungen |
 | `feature-management` | `ch.brickinventoryapp.management` | Monitoring für Verwalter |
+| `feature-share` | `ch.brickinventoryapp.share` | Freigaben: Verwaltung für den Besitzer, Ansicht für Gäste (nur online, nur lesen) |
 | `app` | `ch.brickinventoryapp.app` | Setzt die Navigation zusammen (jeder Bereich hält seine Routen, fremde Ziele öffnet er über Rückrufe, die nur `TargetEnvironment` erfüllt), Hilt-Einstieg, Activity, CSV-Import-Balken, Widget |
+| `baselineprofile` | `ch.brickinventoryapp.baselineprofile` | Erzeugt das Baseline-Profil der App auf einem verwalteten Gerät (Makrobenchmark); kein Teil der ausgelieferten App |
 
 Jedes Modul hat seinen eigenen Paketstamm: Paket = Stamm + bisheriger
 Unterpfad (`ui.screens` in `feature-collection` heisst

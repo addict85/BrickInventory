@@ -215,7 +215,7 @@ export const MAIL_DE = {
       sets: 'Sets',
       parts: 'Teile',
       minifigs: 'Minifiguren',
-      wanted: 'Wunschliste',
+      wanted: 'Merkliste',
       finances: 'Finanzen',
     } as Record<string, string>,
   },

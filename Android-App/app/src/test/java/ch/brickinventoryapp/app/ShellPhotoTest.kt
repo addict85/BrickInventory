@@ -34,7 +34,7 @@ import ch.brickinventoryapp.app.testing.Examples
 import ch.brickinventoryapp.app.ui.components.CertificateDialog
 import ch.brickinventoryapp.app.ui.components.CodeScan
 import ch.brickinventoryapp.collection.ui.CollectionTarget
-import ch.brickinventoryapp.collection.ui.screens.GalleryAndDetail
+import ch.brickinventoryapp.collection.ui.screens.GalleryAndDetailRoute
 import ch.brickinventoryapp.collection.ui.screens.GalleryRoute
 import ch.brickinventoryapp.collection.ui.viewmodel.GalleryViewModel
 import ch.brickinventoryapp.model.trust.CertificateUnresolved
@@ -93,7 +93,7 @@ class ShellPhotoTest {
     @Composable
     private fun Gallery(vm: GalleryViewModel) = BoxWithConstraints {
         if (listAndDetail(maxWidth.value)) {
-            GalleryAndDetail(vm, world.entry(), images, open = null, onSetClick = {}, onScanBarcode = {}) {}
+            GalleryAndDetailRoute(vm, world.entry(), images, open = null, onSetClick = {}, onScanBarcode = {}) {}
         } else {
             GalleryRoute(vm = vm, entryVm = world.entry(), imageLoader = images, onScanBarcode = {}, onSetClick = {})
         }
@@ -141,20 +141,26 @@ class ShellPhotoTest {
         }
     }
 
-    private fun scaffoldPhoto(device: String) {
+    private fun scaffoldPhoto(device: String, name: String = "scaffold", language: String = PhotoStudio.GERMAN) {
         val gallery = world.gallery().also { it.loadSets() }
         studio.show(
-            "scaffold",
+            name,
             device = device,
+            language = language,
             ready = galleryDone(gallery),
             condition = { gallery.galleryState.value }
         ) { Scaffold(gallery) }
-        studio.photo("scaffold", device = device)
+        studio.photo(name, device = device)
     }
 
     @Test fun scaffoldPhone() = scaffoldPhoto("phone")
 
     @Test fun scaffoldTablet() = scaffoldPhoto("tablet")
+
+    /** The bar in the longer Romance texts: every destination keeps its label on a phone. */
+    @Test fun scaffoldFrench() = scaffoldPhoto("phone", "scaffold-fr", PhotoStudio.FRENCH)
+
+    @Test fun scaffoldItalian() = scaffoldPhoto("phone", "scaffold-it", PhotoStudio.ITALIAN)
 
     /** The switcher Sets | Parts | Minifigures at 200 %: segments, scrollable sideways, no word broken. */
     @Test
@@ -202,6 +208,10 @@ class ShellPhotoTest {
     @Test fun moreFont200() = morePhoto("phone", dark = false, name = "more-font200", font = 2f)
 
     @Test fun moreEnglish() = morePhoto("phone", dark = false, name = "more-en", language = ENGLISH)
+
+    @Test fun moreFrench() = morePhoto("phone", dark = false, name = "more-fr", language = PhotoStudio.FRENCH)
+
+    @Test fun moreItalian() = morePhoto("phone", dark = false, name = "more-it", language = PhotoStudio.ITALIAN)
 
     /** The confirmation before sign-out — the same design as when deleting a set. */
     private fun dialogLogoutPhoto(name: String, dark: Boolean, device: String, font: Float) {

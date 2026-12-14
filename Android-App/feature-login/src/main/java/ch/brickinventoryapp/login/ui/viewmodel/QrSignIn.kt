@@ -50,6 +50,7 @@ internal class QrSignIn(private val page: LoginPage, private val pins: QrPinRule
             return
         }
         val key = if (fingerprint != null || leaf != null) pinKey(newValue) else null
+        val held = HeldPins(store)
         page.scope.launch {
             state.update { it.copy(login = Operation.Running) }
             if (key != null && fingerprint != null) store.holdBefore(key, fingerprint)
@@ -61,8 +62,8 @@ internal class QrSignIn(private val page: LoginPage, private val pins: QrPinRule
             pairingWithSwitch = switch
             try {
                 store.pairingTarget(newValue)
-                when (val r = pins.afterCertificateQuestion(newValue, leaf) { account.qrLogin(token, device) }) {
-                    is Outcome.Success -> pairQr(r.data, QrTarget(newValue, key, fingerprint, switch))
+                when (val r = pins.afterCertificateQuestion(newValue, leaf, held) { account.qrLogin(token, device) }) {
+                    is Outcome.Success -> pairQr(r.data, QrTarget(newValue, key, fingerprint, switch, held))
                     // A rejection without a sentence means here: the code is not valid.
                     is Outcome.Failure -> qrFailed(
                         if (r is Outcome.Failure.Refusal) Message.Resource(R.string.err_qr_login_failed) else errorMessage(r)
@@ -73,12 +74,19 @@ internal class QrSignIn(private val page: LoginPage, private val pins: QrPinRule
                 store.pairingTarget(null)
                 // A no-op after rememberPin; otherwise nothing of the code remains.
                 if (key != null) store.forgetRetained(key)
+                held.forget()
             }
         }
     }
 
     /** Where a QR code pairs to and whether that leaves the previous server. */
-    private class QrTarget(val address: String, val key: String?, val fingerprint: String?, val switch: Boolean)
+    private class QrTarget(
+        val address: String,
+        val key: String?,
+        val fingerprint: String?,
+        val switch: Boolean,
+        val held: HeldPins,
+    )
 
     /** As long as a pairing runs alongside the existing sign-in, its failure is an error (qrFailed). */
     private var pairingWithSwitch = false
@@ -115,6 +123,7 @@ internal class QrSignIn(private val page: LoginPage, private val pins: QrPinRule
         val key = target.key
         val fingerprint = target.fingerprint
         if (key != null && fingerprint != null) store.rememberPin(key, fingerprint)
+        target.held.keep()
         steps.loggedIn(newToken, user, false)
         state.update { it.copy(login = Operation.Done) }
     }

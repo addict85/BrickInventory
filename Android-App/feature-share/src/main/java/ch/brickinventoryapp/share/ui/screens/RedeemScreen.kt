@@ -21,13 +21,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.share.ui.viewmodel.RedeemUiState
 import ch.brickinventoryapp.share.ui.viewmodel.ShareProblem
+import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.HintText
 import ch.brickinventoryapp.ui.components.Subpage
 import ch.brickinventoryapp.ui.theme.ReadingWidth
@@ -73,7 +77,8 @@ public fun RedeemScreen(
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { onConfirm(code) }),
-                modifier = Modifier.fillMaxWidth().testTag("share-code"),
+                // The code arrives by mail; the hint lets autofill offer it instead of having it typed off.
+                modifier = Modifier.fillMaxWidth().testTag("share-code").semantics { contentType = ContentType.SmsOtpCode },
             )
             Button(onClick = { onConfirm(code) }, enabled = !state.busy && code.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.share_confirm))
@@ -82,11 +87,7 @@ public fun RedeemScreen(
         }
         state.problem?.let { problem ->
             val text = problemText(problem, owner = "")
-            Text(
-                listOf(text.title, text.text).filter { it.isNotBlank() }.joinToString(" "),
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.testTag("share-problem"),
-            )
+            ErrorMessage(listOf(text.title, text.text).filter { it.isNotBlank() }.joinToString(" "), Modifier.testTag("share-problem"))
         }
     }
 }

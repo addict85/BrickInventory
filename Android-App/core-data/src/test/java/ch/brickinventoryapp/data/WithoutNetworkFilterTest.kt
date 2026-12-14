@@ -18,9 +18,10 @@ import ch.brickinventoryapp.model.data.SparePartChoice
 import ch.brickinventoryapp.model.domain.CategoryChoice
 import ch.brickinventoryapp.model.domain.ColorPicker
 import ch.brickinventoryapp.model.domain.SetSort
+import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.outcome.Outcome
-import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.testing.InMemoryRoom
+import ch.brickinventoryapp.offline.testing.testOfflineStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -50,7 +51,7 @@ class WithoutNetworkFilterTest {
 
     private val room = InMemoryRoom(ApplicationProvider.getApplicationContext())
     private val stock = room.stock
-    private val store = OfflineStore(stock, room.outbox, { "a" }, clock = { STATUS })
+    private val store = testOfflineStore(stock, room.outbox, { "a" }, clock = { STATUS })
 
     private var offline = false
 
@@ -121,7 +122,7 @@ class WithoutNetworkFilterTest {
             return Response.success(testManualPartsResponse(success = true, parts = listOf(testPartValuationItem(partNumber = "m1"))))
         }
     }
-    private val partsRepo = PartsRepositoryImpl(partsApi, store, RetryPolicy.ONCE)
+    private val partsRepo = PartsRepositoryImpl(partsApi, store, RetryPolicy.ONCE, BrickJson)
 
     private fun setsOffline(search: String? = null, theme: String? = null, storage: String? = null, sort: SetSort? = null) =
         runBlocking { setsRepo.observeSets(search, theme, storage, sort).first() }

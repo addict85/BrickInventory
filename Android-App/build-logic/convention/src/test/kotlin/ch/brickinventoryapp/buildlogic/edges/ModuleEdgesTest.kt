@@ -16,8 +16,9 @@ import org.junit.Test
  *   f) core-network back in cores["core-state"] → red „core-state does not know the network“ and
  *      „the same violation is reported once“
  *   g) stateViewModelViolations without the second half → red „a listed ViewModel must exist“
- *   h) core-data-api removed from jvmOnly → red „the shared plain-Kotlin modules refuse Android“
- *   i) appWiringViolations without the `di/` branch → red „only the app's di and its Hilt root …“;
+ *   h) core-data-api removed from jvmOnly → red „the shared plain-Kotlin modules refuse Android“;
+ *      core-ui-state removed → red there too
+ *   i) appWiringViolations without the `di/` branch → red „only the app's di names implementation modules“;
  *      `startsWith("di/")` as `contains("di/")` → red there too (nav/di/ must not count)
  *   j) the name pattern without `\b` and the trailing `\.` → red „implementation names in a source …“
  *      (dataapi and xch.brickinventoryapp were taken for core-data)
@@ -121,6 +122,10 @@ class ModuleEdgesTest {
             "core-data-api stays plain Kotlin (ModuleEdges.jvmOnly): use brickinventory.jvm.library",
             ModuleEdges.androidViolation("core-data-api"),
         )
+        assertEquals(
+            "core-ui-state stays plain Kotlin (ModuleEdges.jvmOnly): use brickinventory.jvm.library",
+            ModuleEdges.androidViolation("core-ui-state"),
+        )
     }
 
     @Test
@@ -137,13 +142,13 @@ class ModuleEdgesTest {
     }
 
     @Test
-    fun `only the app's di and its Hilt root name implementation modules`() {
+    fun `only the app's di names implementation modules`() {
         assertEquals(
             emptyList<String>(),
             ModuleEdges.appWiringViolations(
                 mapOf(
                     "di/AppModule.kt" to listOf("ch.brickinventoryapp.data.device.StartDestination"),
-                    "BrickInventoryApp.kt" to listOf("ch.brickinventoryapp.services.alarm.PriceAlarmWorker"),
+                    "di/ProcessStart.kt" to listOf("ch.brickinventoryapp.services.alarm.PriceAlarmWorker"),
                     "MainActivity.kt" to listOf("ch.brickinventoryapp.network.util.AppLog", "ch.brickinventoryapp.network.util.AppLog.warning"),
                 ),
             ),
@@ -156,12 +161,15 @@ class ModuleEdgesTest {
                     "implementation modules only in app/di/ (ModuleEdges.appWiring)",
                 "app/MainActivity.kt names ch.brickinventoryapp.network.util.AppLogger from core-network: " +
                     "implementation modules only in app/di/ (ModuleEdges.appWiring)",
+                "app/BrickInventoryApp.kt names ch.brickinventoryapp.data.di.Scopes from core-data: " +
+                    "implementation modules only in app/di/ (ModuleEdges.appWiring)",
             ),
             ModuleEdges.appWiringViolations(
                 mapOf(
                     "csv/CsvImportViewModel.kt" to listOf("ch.brickinventoryapp.data.stream.CsvImportRepository"),
                     "nav/di/Hidden.kt" to listOf("ch.brickinventoryapp.security.Transcript"),
                     "MainActivity.kt" to listOf("ch.brickinventoryapp.network.util.AppLogger"),
+                    "BrickInventoryApp.kt" to listOf("ch.brickinventoryapp.data.di.Scopes"),
                 ),
             ),
         )

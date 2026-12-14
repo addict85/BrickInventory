@@ -19,6 +19,9 @@
  *   F  (29.11.2026) emptyTrash() in src/inventory/trash.ts returns 0 without deleting → red:
  *      “deleting for good and emptying really remove trash rows”
  *
+ *   G  the share steps removed → red: “every writing route is checked or omitted with a reason” with
+ *      POST /api/v2/shares and its three actions (14.12.2026)
+ *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
 const test = require('node:test');
@@ -513,6 +516,7 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
     {
       m: 'DELETE',
       p: '/api/v2/trash',
+      body: { password: PASS },
       afterwards: async json => {
         w.emptied = json.removed;
       },
@@ -702,7 +706,7 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
           await {
             ..._req('src/jobQueue/service.js'),
             ...require('../helpers/sources').testArea('jobQueue').jobs,
-          }.placeJobOne('instructions', { set_number: SET }, { key: `vertrag:${process.pid}:${Date.now()}` }),
+          }.enqueue('instructions', { set_number: SET }, { key: `vertrag:${process.pid}:${Date.now()}` }),
         );
       },
     },
@@ -716,8 +720,21 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
     },
     { m: 'DELETE', p: '/api/v2/admin/job-queue/kind/{kind}' },
 
+    // ── Shares: create, extend, resend, revoke (the app's own list) ──────
+    {
+      m: 'POST',
+      p: '/api/v2/shares',
+      body: { email: `${NAME}_gast@example.org`, invitee_name: 'Gast', views: ['sets'], valid_days: 30 },
+      afterwards: j => {
+        w.id = String(j.share.id);
+      },
+    },
+    { m: 'POST', p: '/api/v2/shares/{id}/extend', body: { valid_days: 60 } },
+    { m: 'POST', p: '/api/v2/shares/{id}/resend' },
+    { m: 'POST', p: '/api/v2/shares/{id}/revoke' },
+
     // Everything own into the trash: late, because the steps above need the stock.
-    { m: 'DELETE', p: '/api/v2/inventory' },
+    { m: 'DELETE', p: '/api/v2/inventory', body: { password: PASS } },
 
     // ── Finally: change password (discards all tokens), log out ───────────
     { m: 'POST', p: '/api/v2/auth/change-password', body: { current: PASS, newPassword: PASS + 'x' } },

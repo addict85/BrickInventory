@@ -31,7 +31,7 @@ function cleanup(k: ManagementContext, run?: JobRun): Promise<void> {
       ['old jobs', k.jobQueue.cleanCompletedOn],
       ['expired image requests', k.images.deleteExpired],
       ['idempotency keys', k.idempotency.cleanupIdempotency],
-      ['PDF tickets and deleted vouchers', k.vouchers.cleanup],
+      ['PDF tickets and deleted vouchers', k.vouchers.cleanUp],
     ],
     run,
   );

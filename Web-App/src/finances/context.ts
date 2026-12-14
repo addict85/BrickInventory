@@ -1,10 +1,9 @@
 /** What the services receive; separate from area.ts so that no import cycle arises. */
 import type { AppConfig } from '../infra/config';
 import type { MailServices } from '../mail';
-import type { Db } from '../../db/database';
+import type { Db, DbInterface } from '../../db/database';
 import { bound, type Context } from '../infra/area';
 import type { FinancesReadModel } from './readModel';
-import type { DbInterface } from '../../db/database';
 import type { Compartments } from '../infra/cache';
 import * as valuation from './repository/valuation';
 import * as profitLoss from './repository/profitLoss';
@@ -71,7 +70,7 @@ const priceAccess = (db: Db) => ({
     transferAlarm: bound(db)(priceAlerts.transferAlarm),
     writeAlarm: bound(db)(priceAlerts.writeAlarm),
     removeAlarm: bound(db)(priceAlerts.removeAlarm),
-    alertsOfSets: bound(db)(priceAlerts.alertsOfSets),
+    alertsForSet: bound(db)(priceAlerts.alertsForSet),
     alertsInScope: bound(db)(priceAlerts.alertsInScope),
     databaseNow: bound(db)(priceAlerts.databaseNow),
     alertsOfAccount: bound(db)(priceAlerts.alertsOfAccount),
@@ -105,8 +104,8 @@ const priceAccess = (db: Db) => ({
     setsWithAlarm: bound(db)(priceRun.setsWithAlarm),
   },
   priceHistory: {
-    dailyPricesOfSets: bound(db)(priceHistory.dailyPricesOfSets),
-    cachePricesOfSets: bound(db)(priceHistory.cachePricesOfSets),
+    dailyPricesForSet: bound(db)(priceHistory.dailyPricesForSet),
+    cachePricesForSet: bound(db)(priceHistory.cachePricesForSet),
     deleteOldHistory: bound(db)(priceHistory.deleteOldHistory),
     manualSeries: bound(db)(priceHistory.manualSeries),
     cachePricesAfterKey: bound(db)(priceHistory.cachePricesAfterKey),

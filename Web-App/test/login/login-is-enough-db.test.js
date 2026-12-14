@@ -1,16 +1,16 @@
 /**
  * A login is enough: apart from the takeover steps, the steps that create lasting access
- * (test/login/step-up-db.test.js) and revealing vouchers (test/vouchers/voucher-release-db.test.js) no route in the signed-in area asks again for the password or the
+ * (test/login/step-up-db.test.js), the two mass deletions (mass-deletion-step-up-db) and revealing vouchers (test/vouchers/voucher-release-db.test.js) no route in the signed-in area asks again for the password or the
  * second factor (owner's decision, docs/SICHERHEIT.md). Every route that used to confirm runs for an administrator WITH an
  * active second factor and a body without password and code; without a session it stays
  * 401. The fields older apps still send are accepted and ignored.
  *
  * Counter-checks (measured 26.11.2026, each alone):
- *   A  a password check back into DELETE /api/v2/trash (routes/api/trash.ts) → red:
- *      “DELETE /api/v2/trash runs without password and code” (400 second_factor_required)
- *   B  stepUpProof() on DELETE /api/v2/trash in the contract → red: “a route outside the four
+ *   A  a password check back into DELETE /api/v2/trash/:id (routes/api/trash.ts) → red:
+ *      “DELETE /api/v2/trash/:id runs without password and code” (400 second_factor_required)
+ *   B  stepUpProof() on DELETE /api/v2/trash/:id in the contract → red: “a route outside the four
  *      takeover steps asks for no proof”
- *   C  requireToken removed from DELETE /api/v2/trash → stays green: the login
+ *   C  requireToken removed from DELETE /api/v2/trash/:id → stays green: the login
  *      guard in front of the API routers answers 401 already (measured)
  *   D  `password` dropped from legacyConfirmation() in the contract → red:
  *      “an old app's password field is ignored” (400 contract_violated)
@@ -60,8 +60,6 @@ const ROUTES = {
   'POST /api/v2/settings/smtp-test': { to: 'fremd@le.example' },
   'DELETE /api/v2/settings/tokens/:tokenId': {},
   'DELETE /api/v2/trash/:id': {},
-  'DELETE /api/v2/trash': {},
-  'DELETE /api/v2/inventory': {},
   'DELETE /api/v2/vouchers/:id': {},
   'POST /api/v2/settings/sessions/end-others': { accesses: true },
 };
@@ -133,7 +131,11 @@ test('a login is enough', { concurrency: 1 }, async t => {
   });
 
   await t.test("an old app's password field is ignored", async () => {
-    const r = await callFn(signedIn, 'DELETE /api/v2/trash', { password: 'falsch', code: '000000' });
+    const r = await callFn(signedIn, 'POST /api/v2/settings/sessions/end-others', {
+      accesses: false,
+      password: 'falsch',
+      code: '000000',
+    });
     assert.equal(r.status, 200, JSON.stringify(r.body));
   });
 

@@ -5,7 +5,7 @@ import { installLog, log, logToDatabase, emptyLog } from './src/infra/log';
 import http, { type Server } from 'node:http';
 import type { Db } from './db/database';
 import { errorMessage, logAndContinue } from './src/infra/error';
-import { startBans, startWarnings } from './src/infra/config';
+import { sessionSecretRule, startBans, startWarnings } from './src/infra/config';
 import { hintWithoutBaseUrl } from './src/infra/baseUrl';
 import { prepareDatabase, StartRefused } from './startup/database';
 import { startJobs, stopJobs, type JobsRun } from './startup/jobsProcess';
@@ -35,32 +35,14 @@ process.on('uncaughtException', err => {
   setTimeout(() => process.exit(1), 500).unref();
 });
 
-// The placeholders from compose.yaml/README are public: with them
-// anyone could create signed sessions themselves.
-const PLACEHOLDER_SECRETS = [
-  'change-me-to-a-long-random-string',
-  'hier-langen-zufalls-string-eintragen',
-  'brickinventory-manager-dev-secret',
-];
-
-/** The development secret only with an explicit NODE_ENV=development/test;
- * without NODE_ENV the same rules as in production apply. */
+/** Before the database: a start ban should not wait for it. */
 function sessionSecret(): string {
-  const assigned = config().sessionSecret?.trim();
-  if (config().development) return assigned || 'brickinventory-manager-dev-secret';
-  const reason = !assigned
-    ? 'SESSION_SECRET is not set — start refused. Set it in compose.yaml/ENV' +
-      (config().production ? '.' : ', or NODE_ENV=development for development.')
-    : PLACEHOLDER_SECRETS.includes(assigned)
-      ? 'SESSION_SECRET still has the example value from compose.yaml — start refused. Enter a random value of your own, e.g. `openssl rand -base64 48`.'
-      : assigned.length < 32
-        ? 'SESSION_SECRET is too short (at least 32 characters are needed) — start refused.'
-        : null;
-  if (reason) {
-    log.error(`❌ [session] ${reason}`);
+  const r = sessionSecretRule(config());
+  if ('refused' in r) {
+    log.error(`❌ [session] ${r.refused}`);
     process.exit(1);
   }
-  return config().sessionSecret!;
+  return r.secret;
 }
 
 /** Below Docker's default stop timeout of 10 s, so the process ends itself (and flushes its log)
@@ -155,7 +137,7 @@ async function start(): Promise<void> {
   const web = k.role !== 'jobs',
     jobs = k.role !== 'web';
   startChecks(k, web);
-  const secret = web ? sessionSecret() : ''; // before the database: a start ban should not wait for it
+  const secret = web ? sessionSecret() : '';
   log.info(`[start] process ${process.pid}, role ${k.role}`);
   // Database access and wiring are created here, not on import of a module;
   // acquisitions and settings trigger their follow-up work in every process.

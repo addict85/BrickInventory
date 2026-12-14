@@ -9,8 +9,8 @@ config:
 complexity:
   # Branching with detekt's default (15); a longer function is split into named parts.
   LongMethod:
-    # Counted after the wrapping pass, where each argument of a long call takes a line of its own:
-    # the longest function grew from 60 to 88 lines without changing. 90 keeps the old limit.
+    # The wrapping rules put each argument of a long call on a line of its own, so a function of
+    # detekt's 60 logical lines counts about half as long again.
     threshold: 90
   CyclomaticComplexMethod:
     ignoreSimpleWhenEntries: true
@@ -20,8 +20,9 @@ complexity:
     # options of a building block) do not count; what a caller must pass does.
     functionThreshold: 8
     ignoreDefaultParameters: true
-    # Hilt providers list their dependencies, Room queries their columns: that is their contract.
-    ignoreAnnotated: ['Provides', 'Query']
+    # Hilt providers and @Inject constructors list their dependencies, Room queries their columns: that is
+    # their contract. Since InjectDefaults, no default value hides one of them from this count.
+    ignoreAnnotated: ['Provides', 'Query', 'Inject']
     # Query parameters of a Retrofit interface are the address, not a list of concerns.
     ignoreAnnotatedParameter: ['Query']
     # Test helpers with defaults for every variant (design, device, font).
@@ -110,8 +111,7 @@ style:
       '**/ui/theme/DesignTokens.kt', '**/ui/theme/DarkTokens.kt']
   WildcardImport:
     # Star imports only for AndroidX building-block packages a screen takes dozens of
-    # names from; own packages one by one, so an import reveals the module. The one
-    # excluded file follows as soon as it is touched.
+    # names from; own packages one by one, so an import reveals the module.
     active: true
     excludeImports:
       - 'androidx.compose.material3.*'
@@ -126,7 +126,6 @@ style:
       - 'androidx.compose.ui.graphics.*'
       - 'androidx.navigation.compose.*'
       - 'androidx.camera.core.*'
-    excludes: ['**/management/ui/screens/MonitoringScreen.kt']
   ReturnCount:
     # Returning early instead of nesting is project style, also after a check in the
     # middle of a function (network responses, passkeys).
@@ -180,6 +179,11 @@ brickinventory:
     # collectAsState keeps collecting in the background; the lifecycle variant stops at onStop.
     active: true
     excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**']
+  RawLog:
+    # Logcat reaches adb, bug reports and OEM collectors; only AppLog writes there. Tests and the baseline
+    # profile generator run on a developer's device, never in the release.
+    active: true
+    excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**', '**/baselineprofile/**', '**/network/util/AppLog.kt']
   MutableStateExposed:
     # A mutable flow stays with its owner; collaborators of one page get PageState.
     active: true
@@ -220,6 +224,27 @@ brickinventory:
       # Activity-scoped (@ActivityContext), no ViewModel can hold it. Deliberate exception: setup and settings
       # switch the lock that also guards the activity's window, and both sit outside a common route.
       - 'LocalAppLock'
+  OneJson:
+    # One Json configuration (INVARIANTEN.md): built in BrickJson.kt, named only by the DI module, injected elsewhere.
+    active: true
+    excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**', '**/model/json/BrickJson.kt', '**/data/di/DataModule.kt']
+  InjectDefaults:
+    # Hilt ignores default values; test builders live in testFixtures.
+    active: true
+    excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**']
+  OutcomeWhenElse:
+    # A new Outcome variant shall break the build where it must be handled.
+    active: true
+  ViewModelParameter:
+    # Only a …Route takes a ViewModel (INVARIANTEN.md, „Bildschirme sind zustandslos“).
+    active: true
+    excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**', '**/debug/**']
+  BackHandlerWithoutDeviceTest:
+    # Each own back handler has a device test of the swipe gesture (INVARIANTEN.md, „SDK“).
+    active: true
+    excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**']
+    allowed:
+      - 'ListAndDetail.kt:BackGestureOnTheDeviceTest'
 
 formatting:
   # Wrapping and line length since the one-time formatting pass (12.2026). Alignment with spaces

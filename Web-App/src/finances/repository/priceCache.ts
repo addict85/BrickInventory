@@ -1,6 +1,7 @@
 import type { DbInterface } from '../../../db/database';
 import { marketPriceSql } from '../readPort';
 import type { Tables } from '../../../db/rows';
+import { rbColorsTable } from '../../catalog/readPort';
 
 const PRICE_CACHE_COLS = 'set_number, condition, min_price, avg_price, max_price, qty_avg_price, fetched_at';
 
@@ -81,7 +82,7 @@ export function rememberSetHistory(
 
 export function blColors(db: DbInterface) {
   return db.all<{ id: number; bl_color_id: number }>(
-    'SELECT id, bl_color_id FROM rb_colors WHERE bl_color_id IS NOT NULL',
+    `SELECT id, bl_color_id FROM ${rbColorsTable()} rb_colors WHERE bl_color_id IS NOT NULL`,
   );
 }
 

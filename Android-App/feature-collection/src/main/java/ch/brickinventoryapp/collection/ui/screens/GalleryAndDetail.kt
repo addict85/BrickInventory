@@ -23,7 +23,7 @@ import coil3.ImageLoader
  * tap revealed that list and detail sit side by side there.
  */
 @Composable
-public fun GalleryAndDetail(
+public fun GalleryAndDetailRoute(
     gallery: GalleryViewModel,
     entryVm: EntryViewModel,
     imageLoader: ImageLoader,

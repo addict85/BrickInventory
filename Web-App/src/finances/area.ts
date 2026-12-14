@@ -15,13 +15,14 @@ import * as priceRule from './priceRule';
 import { financesJobKinds } from './jobs';
 import * as exchangeRatesService from './exchangeRates';
 import * as priceAlert from './priceAlert';
+import * as renumber from './repository/renumber';
 import { access, type FinancesDependencies, type FinancesContext } from './context';
 
 export type { FinancesDependencies, FinancesContext } from './context';
 
 export function createFinances(a: Omit<FinancesDependencies, 'compartments'>, inspect?: Inspect<FinancesContext>) {
   // The price cache applies per currency: a change requires a full price run.
-  a.settings.onCurrencyChange(() => a.jobQueue.pullPlanBefore('prices'));
+  a.settings.onCurrencyChange(() => a.jobQueue.advanceSchedule('prices'));
   return buildArea(
     { ...a, compartments: new Compartments() },
     (db: Db) => access(db, a.readModel),
@@ -37,6 +38,8 @@ export function createFinances(a: Omit<FinancesDependencies, 'compartments'>, in
         deleteAlert: bound(k)(priceAlert.deleteAlert),
         setAlert: bound(k)(priceAlert.setAlert),
       },
+      renumberAlerts: bound(k.db, renumber.renumberAlerts),
+      renumberPriceCaches: bound(k.db, renumber.renumberPriceCaches),
       currentMarketPrice: bound(k)(marketPrice.currentMarketPrice),
       marketPriceFromCache: k.priceCache.marketPriceFromCache,
       marketPriceFromHistory: k.priceCache.marketPriceFromHistory,
@@ -57,7 +60,7 @@ export function createFinances(a: Omit<FinancesDependencies, 'compartments'>, in
       valueParts: bound(k)(pieceValuation.valueParts),
       gainAndLoss: bound(k)(gainLossService.gainAndLoss),
       setTiles: bound(k)(gainLossService.setTiles),
-      setState: bound(k)(prices.conditionOfSet),
+      setState: bound(k)(prices.conditionForSet),
       emptyPriceCache: bound(k)(prices.emptyPriceCache),
       fetchPrice: bound(k)(prices.fetchPrice),
       colorChart: bound(k)(blLookup.colorChart),

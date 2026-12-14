@@ -31,7 +31,7 @@ async function seriesFor(
   currency: string,
   cond: 'N' | 'U',
 ): Promise<PricePoint[]> {
-  return k.priceHistory.dailyPricesOfSets(setNumber, currency, cond);
+  return k.priceHistory.dailyPricesForSet(setNumber, currency, cond);
 }
 
 /** Market versus purchase price in one condition; pnl_pct is the old text form. */
@@ -96,7 +96,7 @@ export async function priceHistorySet(
     seriesFor(k, setNumber, currency, 'U'),
   ]);
 
-  const currentRows = await k.priceHistory.cachePricesOfSets(setNumber, currency);
+  const currentRows = await k.priceHistory.cachePricesForSet(setNumber, currency);
   const now = (c: string) => {
     const r = currentRows.find(z => z.condition === c);
     return r ? { ...r, avg_price: marketPriceFrom(r) } : null;
@@ -104,7 +104,7 @@ export async function priceHistorySet(
   const current = { N: now('N'), U: now('U') };
 
   // Purchase price from the FIRST acquisition; every set row has at least one.
-  const set = await k.holdings.firstPurchaseOfSets(uids, setNumber, currency);
+  const set = await k.holdings.firstPurchaseForSet(uids, setNumber, currency);
 
   const hasCost = set?.purchase_price != null; // 0 counts as captured
   const purchasePrice = Number(set?.purchase_price ?? 0);
@@ -125,7 +125,7 @@ export async function priceHistorySet(
   const pnlPct = baselineHas ? (developmentPercent(baselinePrice, currentPrice)?.toFixed(1) ?? null) : null;
 
   // Only conditions with an acquisition, otherwise a percentage against nothing would stand there.
-  const byCondition = stateComparisons(await k.holdings.purchaseAverageOfSets(uids, setNumber, currency), current);
+  const byCondition = stateComparisons(await k.holdings.purchaseAverageForSet(uids, setNumber, currency), current);
 
   const statesForChart = statesForHistory(Object.keys(byCondition), [condition]);
   const chart = buildChart(statesForChart.map(c => ({ name: c, rows: c === 'U' ? historyUsed : historyNew })));

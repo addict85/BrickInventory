@@ -11,7 +11,6 @@ import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.SetRecorded
-import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.network.di.PLACEHOLDER_BASE
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
@@ -38,7 +37,7 @@ import javax.inject.Singleton
 internal class SetCreateSseClient @Inject constructor(
     @SseClient private val client: OkHttpClient,
     @param:Dispatcher(BrickDispatchers.IO) private val io: CoroutineDispatcher,
-    private val json: Json = BrickJson,
+    private val json: Json,
 ) : SetCreator {
 
     /**

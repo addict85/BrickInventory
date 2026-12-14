@@ -67,6 +67,7 @@ internal class PartsRepositoryImpl @Inject constructor(
     private val api: PartsApi,
     private val store: OfflineStore,
     private val retry: RetryPolicy,
+    private val json: Json,
 ) : PartsRepository {
 
     /** The local lists by the display's filters; they also change through things edited offline. */
@@ -251,7 +252,7 @@ internal class PartsRepositoryImpl @Inject constructor(
         )
         val editing = Editing.EditPart(partNumber, colorId, change, owner, row?.version)
         val r = store.write(editing, { GenericResponse(success = true) }) { key ->
-            store.directWithPrecondition(editing, Json::partConflict, ::refreshManualParts) {
+            store.directWithPrecondition(json, editing, Json::partConflict, ::refreshManualParts) {
                 api.updatePart(partNumber, colorId, change.asRequest(), owner, key, ifMatch(editing.base))
             }
         }
@@ -263,7 +264,7 @@ internal class PartsRepositoryImpl @Inject constructor(
     override suspend fun deletePart(partNumber: String, colorId: Int, owner: Int?): Outcome<Unit> {
         val editing = Editing.DeletePart(partNumber, colorId, owner, manualRow(partNumber, colorId, owner)?.version)
         return store.write(editing, { GenericResponse(success = true) }) { key ->
-            store.directWithPrecondition(editing, Json::partConflict, ::refreshManualParts) {
+            store.directWithPrecondition(json, editing, Json::partConflict, ::refreshManualParts) {
                 api.deletePart(partNumber, colorId, owner, key, ifMatch(editing.base))
             }
         }.done()

@@ -10,7 +10,7 @@ export async function enqueueInstruction(
 ): Promise<string | null> {
   const n = withVersion(setNumber);
   if (o.now) await k.jobQueue.resubmission.now('instructions', `instructions:${n}`);
-  return k.jobQueue.placeJobOne(
+  return k.jobQueue.enqueue(
     'instructions',
     { set_number: n, ...(o.fallbackOnly ? { nur_ausweichquelle: true } : {}) },
     { key: `instructions:${n}`, maxAttempts: 3 },

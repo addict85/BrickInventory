@@ -91,7 +91,7 @@ async function backfillPartColorsImages(k: CatalogSyncContext) {
     try {
       const info = await k.externalSources.sources.lookupPart(row.part_number, row.color_id);
       if (info?.image_url) {
-        await k.csvCatalog.replacePartColorsImage(row.part_number, row.color_id, info.image_url);
+        await k.catalog.replacePartColorsImage(row.part_number, row.color_id, info.image_url);
         done++;
       }
     } catch (e) {

@@ -7,12 +7,14 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.local.StockKind
 import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.offline.room.EncryptedInventoryFactory
 import ch.brickinventoryapp.offline.room.InventoryDatabase
 import ch.brickinventoryapp.offline.room.RoomInventory
 import ch.brickinventoryapp.offline.room.RoomOutbox
+import ch.brickinventoryapp.offline.room.StockGate
 import ch.brickinventoryapp.offline.room.isPlaintextDatabase
 import ch.brickinventoryapp.offline.room.sqlcipherPassword
 import ch.brickinventoryapp.security.StoreKey
@@ -91,7 +93,7 @@ class EncryptedStockOnTheDeviceTest {
     fun theFileOnDiskIsEncryptedAndOpensOnlyWithItsKey() = runBlocking {
         val db = appDatabase()
         try {
-            RoomOutbox(db).enqueue("a", Editing.SetQuantity("10001-1", 1), now = 1, key = "k-1")
+            RoomOutbox(db, StockGate(), BrickJson).enqueue("a", Editing.SetQuantity("10001-1", 1), now = 1, key = "k-1")
             db.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(FULL)").use { it.moveToFirst() }
         } finally {
             db.close()
@@ -108,7 +110,7 @@ class EncryptedStockOnTheDeviceTest {
         assertTrue("a foreign key opened the stock", foreign.isFailure)
         val again = appDatabase()
         try {
-            assertEquals(listOf(Editing.SetQuantity("10001-1", 1)), RoomOutbox(again).all("a").map { it.editing })
+            assertEquals(listOf(Editing.SetQuantity("10001-1", 1)), RoomOutbox(again, StockGate(), BrickJson).all("a").map { it.editing })
         } finally {
             again.close()
         }
@@ -125,11 +127,11 @@ class EncryptedStockOnTheDeviceTest {
             helper.runMigrationsAndValidate(name, newest, true, *InventoryDatabase.MIGRATIONS).close()
             val db = appDatabase()
             try {
-                val items = runBlocking { RoomOutbox(db).all("a") }
+                val items = runBlocking { RoomOutbox(db, StockGate(), BrickJson).all("a") }
                 assertEquals("version $version: the outbox is complete and in order",
                     listOf(Editing.SetQuantity("10001-1", 1), Editing.SetQuantity("10002-1", 2)), items.map { it.editing })
                 assertEquals("version $version: every item has a key of its own", 2, items.map { it.key }.toSet().size)
-                val stock = runBlocking { RoomInventory(db).filter("a", StockKind.SETS, FilterColumns(storageLocation = "Kiste 2")) }
+                val stock = runBlocking { RoomInventory(db, StockGate()).filter("a", StockKind.SETS, FilterColumns(storageLocation = "Kiste 2")) }
                 assertEquals("version $version: the list and its filter columns survive", listOf("10002-1"), stock.list.map { it.key })
             } finally {
                 db.close()

@@ -22,7 +22,7 @@ export async function fillFromBrickset(k: CatalogSyncContext, setNumber: string)
   const info = await k.externalSources.sources.setDetails(setNumber);
   if (!info) return false;
   // If it fails, it throws: the job tries again instead of leaving the set nameless.
-  await k.imageState.fillSetGaps(setNumber, info);
+  await k.catalog.fillSetGaps(setNumber, info);
   return true;
 }
 
@@ -77,7 +77,7 @@ export async function enterSetImageLocal(
   source: string | null = null,
 ): Promise<void> {
   const safe = setNumber.replace(/[^a-z0-9-]/gi, '_');
-  await k.imageState.rememberSetImageLocal(setNumber, `/images/sets/${safe}.jpg`, source);
+  await k.catalog.rememberSetImageLocal(setNumber, `/images/sets/${safe}.jpg`, source);
 }
 
 export async function reloadSetImages(k: CatalogSyncContext): Promise<void> {
@@ -97,10 +97,7 @@ export async function reloadSetImages(k: CatalogSyncContext): Promise<void> {
       break;
     }
     // A failure counts in the summary; the next run finds the image without an entry again.
-    if (
-      local &&
-      !(await attempts(`images:set ${set_number}`, k.imageState.rememberSetImageLocal(set_number, local))).ok
-    )
+    if (local && !(await attempts(`images:set ${set_number}`, k.catalog.rememberSetImageLocal(set_number, local))).ok)
       failed++;
     if (local && !(await attempts('followup:create-preview', k.images.createPreview(local))).ok) failed++;
     await new Promise(r => setTimeout(r, 300));

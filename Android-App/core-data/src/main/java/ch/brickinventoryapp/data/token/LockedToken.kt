@@ -4,7 +4,6 @@ import ch.brickinventoryapp.data.token.TokenStore.Companion.AUTH_TOKEN_ENC
 import ch.brickinventoryapp.data.token.TokenStore.Companion.TOKEN_WIPED
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.security.VaultFinding
-import ch.brickinventoryapp.security.readPatient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.consumeEach
@@ -45,13 +44,9 @@ internal class LockedToken(
     suspend fun readFromDisk(secret: String?, report: suspend (String?) -> Unit) {
         if (secret == null) return report("")
         var last: VaultFinding? = null
-        readPatient(
-            { source.vault.open(secret).also { last = it } },
-            null,
-            report = { report(it.takeUnless { last == VaultFinding.LockedState }) },
-            source.pause,
-            source.lock
-        )
+        source.readPatiently({ source.openToken(secret).also { last = it } }) {
+            report(it.takeUnless { last == VaultFinding.LockedState })
+        }
     }
 
     // Locked, a token read late (right after sign-in, or rekeyed) stays out of memory: only the
@@ -88,7 +83,7 @@ internal class LockedToken(
     private suspend fun restoreOnce() {
         if (value.value != TOKEN_WIPED) return
         val token = source.token.first().ifEmpty {
-            when (val f = source.dataStore.data.first()[AUTH_TOKEN_ENC]?.let(source.vault::open)) {
+            when (val f = source.readPrefs()[AUTH_TOKEN_ENC]?.let(source::openToken)) {
                 is VaultFinding.Readable -> f.plaintext
                 VaultFinding.LockedState -> return
                 VaultFinding.Gone, null -> ""

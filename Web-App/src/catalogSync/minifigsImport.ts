@@ -41,7 +41,12 @@ export async function loadSetMinifigs(
 }
 
 /** In the caller's transaction (t.katalog), next to the entry in the inventory. */
-export async function rememberSetFigs(k: CatalogSyncContext, setNumber: string, figs: SetFig[], fromSource: boolean) {
+export async function rememberSetMinifigs(
+  k: CatalogSyncContext,
+  setNumber: string,
+  figs: SetFig[],
+  fromSource: boolean,
+) {
   await k.catalog.rememberMinifigs(
     figs.map(f => ({ figNumber: f.fig_number, figName: f.fig_name, imageUrl: f.image_url })),
     k.db,

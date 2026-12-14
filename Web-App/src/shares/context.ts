@@ -12,6 +12,7 @@ import type { SetsServices } from '../sets';
 import type { PartsServices } from '../parts';
 import type { MinifigsServices } from '../minifigs';
 import type { WantedServices } from '../wanted';
+import type { InventoryServices } from '../inventory';
 
 export interface SharesDependencies {
   clock: Clock;
@@ -25,6 +26,7 @@ export interface SharesDependencies {
   parts: PartsServices;
   minifigs: MinifigsServices;
   wanted: WantedServices;
+  inventory: InventoryServices;
 }
 
 // The guest has no account the row security could follow: the token or the session finds the share.

@@ -37,7 +37,7 @@ https-Adresse eintragen).
 | Weg | Was passiert |
 | --- | --- |
 | QR-Code mit `fp` | Der Fingerabdruck (SHA-256 des öffentlichen Schlüssels der Caddy-Wurzel) gilt schon für die erste Anfrage, gespeichert wird er erst nach gelungener Anmeldung. Ein Code kann von jedem stammen: Ohne Abtippen gilt er nur, wenn er auf eine System-Wurzel zeigt (deren Kette ohnehin öffentlich gültig sein muss) oder dem schon bestätigten Pin entspricht. Sonst verlangt der Dialog die letzten 32 Hex-Zeichen (128 Bit) aus der Webapp (Einstellungen → Server-Zertifikat), beim ersten Einrichten wie bei einem abweichenden Pin. |
-| QR-Code mit `leaf` | Neuere Webapps nennen zusätzlich den Schlüssel des Server-Zertifikats. Solange der Code gehalten wird, muss der Server genau diesen Schlüssel zeigen, sonst geht nichts hinaus und der Dialog „Der Server passt nicht zum QR-Code“ lässt sich nicht bestätigen. Passt er, beantwortet der Code den ersten Kontakt selbst (`QrPinRules.afterCertificateQuestion` → `confirmByLeaf`, derselbe Vergleich wie ein Scan im Dialog): Wurzel und Blatt werden gemerkt, ohne zweiten Scan und ohne Abtippen. Codes ohne `leaf` (ältere Server) und unbekannte Felder liest die App wie bisher. |
+| QR-Code mit `leaf` | Neuere Webapps nennen zusätzlich den Schlüssel des Server-Zertifikats. Solange der Code gehalten wird, muss der Server genau diesen Schlüssel zeigen, sonst geht nichts hinaus und der Dialog „Der Server passt nicht zum QR-Code“ lässt sich nicht bestätigen. Passt er und ist die Kette öffentlich gültig (erster Kontakt oder neuer Schlüssel unter einer System-Wurzel), beantwortet der Code die Frage selbst (`QrPinRules.afterCertificateQuestion` → `confirmByLeaf`, derselbe Vergleich wie ein Scan im Dialog), ohne zweiten Scan und ohne Abtippen. Wurzel und Blatt werden dabei nur gehalten (`HeldPins`) und erst nach bestätigter Kopplung und dem Ja zum Konto gespeichert; scheitert oder endet die Kopplung vorher, bleibt nichts zurück. Unter einer unbekannten oder Nutzer-CA, oder wenn schon ein anderer Pin gilt, beantwortet `leaf` nichts: Ein Code kann von jedem stammen, der Dialog verlangt wie bei `fp` das Abtippen. Codes ohne `leaf` (ältere Server) und unbekannte Felder liest die App wie bisher. |
 | Adresse von Hand | Beim ersten Kontakt bricht der Handshake ab, bevor etwas gesendet wird. Ein Dialog zeigt den Fingerabdruck in derselben Schreibweise wie die Webapp unter Einstellungen → Server-Zertifikat (`AB:CD:…`): bei einer Kette, die das System kennt (öffentliche CA), den der Wurzel aus dem System-Speicher, sonst den des obersten Zertifikats der Kette. Gespeichert wird er erst, wenn der Fingerabdruck abgeschrieben ist (Zertifikatdetails des Browsers am Rechner, oberstes Zertifikat) oder ein QR-Code der Webapp passt: der Zertifikat-Code über den ganzen Fingerabdruck, der Anmelde-Code unter Mehr → Android-App über sein `leaf` (alle 32 Bytes gegen das gezeigte Blatt, auch unter öffentlicher CA). Der Scan ist im Dialog der Hauptweg, Abtippen steht hinter „Ohne QR-Code“ — auf allen Android-Versionen: Dass das System Certificate Transparency auch auf dem eigenen TrustManager-Pfad der App durchsetzt, ist nicht belegt, ein Tipp genügt darum nie. |
 | Zertifikat später anders | Passt keine Kette mehr zum gespeicherten Fingerabdruck, geht nichts hinaus. Der Dialog zeigt den bisherigen und den neuen Fingerabdruck; übernommen wird nur, wenn man mindestens die letzten 32 Hex-Zeichen des neuen aus einer zweiten Quelle abschreibt (Webapp oder Zertifikatdetails des Browsers) — oder per neuem QR-Code. |
 | Neuer Serverschlüssel unter öffentlicher CA | Ist eine System-Wurzel gepinnt, merkt sich die App zusätzlich den Schlüssel des Blatts (zweiter Pin, `host:port#blatt`). Zeigt der Server später einen anderen, geht nichts hinaus; der Dialog „Der Server hat einen neuen Schlüssel“ nennt beide, übernommen wird erst mit abgeschriebenem neuem Fingerabdruck oder still über einen Code mit `fp` vom angemeldeten Bildschirm. Ältere Fassungen ohne zweiten Pin merken ihn beim nächsten Verbindungsaufbau. |
@@ -72,7 +72,8 @@ App-Tokens“).
 Debug-Build; dort zeigt der Netzmitschnitt Anfrage- und Statuszeile, nie Rümpfe,
 und schwärzt `Authorization`, `Cookie` und `Set-Cookie`. R8 entfernt im Release
 zusätzlich alle `android.util.Log`-Aufrufe (`proguard-rules.pro`).
-`LogTest` verbietet rohe Log-Aufrufe ausserhalb der Hülle.
+Rohe Wege nach Logcat (`android.util.Log`, `println`, `System.out`/`System.err`,
+`printStackTrace()`) findet die detekt-Regel `RawLog` ausserhalb der Hülle und der Tests.
 
 ## Daten auf dem Gerät
 
@@ -95,7 +96,7 @@ Der Ausgang liegt in derselben Datenbank: Senden braucht ohnehin das Token, und 
 | Ablage | Wie |
 | --- | --- |
 | Bestand (Room) samt Kennzahlen und Katalog-Metadaten | SQLCipher |
-| Widget-Zahlen | `StoreCipher` |
+| Widget-Zahlen | `TrustCipher.encryptDetail` (Schlüssel der Angaben, nur entsperrt; `DevicesStore.setWidgetStatus`) |
 | Vorschau-Ablage `files/vorschau/` | `StoreCipher`; Klartext älterer Fassungen wird verworfen |
 | Bild-Zwischenspeicher `cache/image_http_cache` | OkHttp-Cache auf `EncryptedFileSystem`; Coil hat keinen eigenen Plattencache mehr, ein Klartext-Rest älterer Fassungen fällt beim Start weg |
 | Gutschein-PDF (Nummer, PIN) | nie auf der Platte: in den Speicher geladen, gerendert aus einem memfd, der mit dem Betrachter oder dem Prozess vergeht |
@@ -187,9 +188,15 @@ HMAC-Siegel aus dem Keystore (`AppLockStore`). Wer die Datei auf „entsperrt“
 ändert, bricht das Siegel, und die App startet gesperrt.
 
 **Gerätesperre:** Geht der Bildschirm bei gesicherter Displaysperre aus, verwirft die App
-den Schlüssel der lokalen Ablagen und das Token aus dem Speicher (`LockWipe`); beide kommen
-erst nach dem Entsperren wieder aus dem Keystore. Anfragen in dieser Zeit scheitern wie ohne
-Netz und werden nachgeholt, statt ohne Token zu gehen.
+ihre Verweise auf den Schlüssel der lokalen Ablagen, das Token, die entschlüsselten
+Gast-Zugänge und die Bilder geteilter Sammlungen (`LockWipe`) und schliesst die
+SQLCipher-Datenbank, sobald keine Operation läuft. Alles kommt erst nach dem Entsperren
+wieder aus dem Keystore. Anfragen in dieser Zeit scheitern wie ohne Netz und werden
+nachgeholt, statt ohne Token zu gehen. Grenze: Verworfen werden Verweise, nicht der
+Speicher selbst. Byte-Arrays mit Schlüsseln werden genullt, wo die App sie selbst hält
+(`StoreKey`, Datenbankschlüssel); Token und andere Texte sind in Java unveränderliche
+Strings und bleiben im Heap, bis die Speicherbereinigung ihn überschreibt. Wer den
+Arbeitsspeicher eines gesperrten Geräts ausliest, kann sie also noch finden.
 
 **Anmeldung:** Kein Token gilt ohne Ende. `never_expires` heisst nur noch „dauerhaft bis zur
 Höchstdauer“ (Server: `TOKEN_MAX_DAYS`, Standard 90 Tage; der Tausch verlängert nicht), und die

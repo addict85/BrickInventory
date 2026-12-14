@@ -1,7 +1,7 @@
 import type { DbInterface } from '../../../db/database';
 import { marketPriceSql } from '../readPort';
 
-export function dailyPricesOfSets(db: DbInterface, setNumber: string, currency: string, condition: string) {
+export function dailyPricesForSet(db: DbInterface, setNumber: string, currency: string, condition: string) {
   return db.all<{
     qty_avg_price: number | null;
     avg_price: number | null;
@@ -19,7 +19,7 @@ export function dailyPricesOfSets(db: DbInterface, setNumber: string, currency: 
   );
 }
 
-export function cachePricesOfSets(db: DbInterface, setNumber: string, currency: string) {
+export function cachePricesForSet(db: DbInterface, setNumber: string, currency: string) {
   return db.all<{
     condition: string;
     avg_price: number | null;

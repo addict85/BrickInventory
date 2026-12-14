@@ -3,10 +3,8 @@
 import { createHash } from 'node:crypto';
 import { hintInBackground } from './accountNotice';
 import { emptyTokenCache } from './deviceAuth';
-import { sessionDigest } from './session';
-import { sessionDeadlines, sessionIdleMs } from './session';
+import { sessionDigest, sessionDeadlines, sessionIdleMs, increaseSessionVersion } from './session';
 import { withAccessEnd } from './accessEnd';
-import { increaseSessionVersion } from './session';
 import type { AccountContext } from './context';
 
 /** `request_bound`: the family signs every request with its device key; an unbound one works with the token

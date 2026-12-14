@@ -21,7 +21,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The back handler of the two-pane view (ListAndDetail, also behind GalleryAndDetail) on a real
+ * The back handler of the two-pane view (ListAndDetail, also behind GalleryAndDetailRoute) on a real
  * Android: a back swipe that is cancelled leaves the detail open, a finished swipe closes it, and
  * only the next back (the key, through the window) leaves the list. The swipe arrives as the
  * system delivers it: started, progressed, then committed or cancelled.

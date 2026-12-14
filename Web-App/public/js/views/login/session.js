@@ -14,7 +14,7 @@ import { toast } from '../../generic/messages.js';
 import { withStepUp } from '../../generic/confirm-prompt.js';
 import { acceptMailLink, openMailLink } from '../../components/mail-link.js';
 import { setAccount, loggedInAccount } from '../../core/state.js';
-import { bindGlobalErrorHandlers } from '../../generic/error-capture.js';
+import { bindGlobalErrorHandlers, background } from '../../generic/error-capture.js';
 import {
   checkSession,
   sessionUnresolved,
@@ -32,7 +32,6 @@ import {
   showSecondRequired,
 } from '../../components/login-panels.js';
 import { showApp } from '../../components/app-shell.js';
-import { background } from '../../generic/error-capture.js';
 import { viewState } from '../../core/view-state.js';
 
 /** Starts the application. Called exclusively from js/main.js, after all modules have been evaluated. */
@@ -311,7 +310,7 @@ const LOGIN_REQUIRED = [
 G('btn-login').onclick = doLogin;
 // The server asks unknown names for a code too (no hint which names exist): a corrected name starts over.
 G('lu').addEventListener('input', () => {
-  if (G('lc-row').hidden && G('lc-open').hidden) return;
+  if (G('lc-row').hidden) return;
   showCodeRow(false);
   G('lc').value = '';
 });
@@ -333,16 +332,22 @@ function loginFieldsFilled() {
 }
 
 /** The server answers every failed login without a code alike: wrong password, unknown name, locked,
- * or a second factor still missing (no oracle). So the page says only that something was wrong; the
- * code field waits behind "I have a code" instead of telling accounts without a factor to enter one.
- * A code field already open stays open. A passkey works instead of the code (js/views/profile/passkeys.js).
+ * or a second factor still missing (no oracle). Most often it is the factor, so without a code this is
+ * a neutral hint naming both cases, not an error at the password; the code field opens. Only a refused
+ * code is an error. A passkey works instead of the code (js/views/profile/passkeys.js).
  * @param {import('../../../../frontend-types/api').ApiResponse<'POST', '/v2/auth/login'>} d @param {string} code */
 function askSecondFactor(d, code) {
-  const open = !G('lc-row').hidden;
   G('lc').value = '';
   G('lc-passkey').hidden = !d.passkey;
-  formError(G('lerr'), (code && d.error) || tRaw('login.refused'), open ? ['lp', 'lc'] : ['lp']);
-  if (!open) G('lc-open').hidden = false;
+  if (code) {
+    formError(G('lerr'), d.error || tRaw('login.refused'), ['lp', 'lc']);
+    return;
+  }
+  const hint = G('login-hint');
+  hint.textContent = tRaw('login.code_maybe');
+  hint.hidden = false;
+  showCodeRow(true);
+  G('lc').focus();
 }
 G('lc-open').onclick = () => {
   showCodeRow(true);
@@ -386,6 +391,7 @@ function loginRefused(d) {
 async function doLogin() {
   // The summary message at the top stays for what only the server knows (wrong credentials, lock).
   formError(G('lerr'), '');
+  G('login-hint').hidden = true;
   if (!loginFieldsFilled()) return;
   const b = G('btn-login');
   // The login takes a second or two (password hashing): the label says that it is running.

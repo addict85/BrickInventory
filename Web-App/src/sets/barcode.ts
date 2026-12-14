@@ -115,7 +115,7 @@ async function inCatalog(
 /** A scan waits at most BARCODE_BUDGET_MS for the sources: a 429 anywhere pauses Rebrickable for
  * every caller (rateLimiter.ts), and the app would stand still meanwhile. The lookup goes on and
  * remembers its answer for the next scan; a scan of the same code meanwhile joins it. */
-export async function setToBarcode(sk: SetsContext, rawBarcode: string): Promise<BarcodeHits | null> {
+export async function findSetByBarcode(sk: SetsContext, rawBarcode: string): Promise<BarcodeHits | null> {
   const barcode = rawBarcode.trim();
   const running = sk.compartments.slot('barcode:running', () => new Map<string, Promise<BarcodeHits | null>>());
   let lookup = running.get(barcode);

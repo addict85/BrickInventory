@@ -112,6 +112,13 @@ function quotedParts(text, own) {
   return parts;
 }
 
+/** Items whose broken value is quoted with the same text as the red part (`X again “a” → red: “a”`): a
+ * search-and-replace over the header, not a measured counter-check. @param {string} text */
+function echoedParts(text) {
+  const echo = /[“„"]([^”“"]{3,}?)[”“"]\s*→\s*red\b[^“„"(]{0,20}?[“„"]([^”“"]{3,}?)[”“"]/g;
+  return [...text.matchAll(echo)].filter(m => norm(m[1] ?? '') === norm(m[2] ?? '')).map(m => norm(m[2] ?? ''));
+}
+
 /** Test files under dir, relative with forward slashes. @param {string} dir */
 function testFiles(dir) {
   return fs
@@ -153,6 +160,8 @@ function staleQuotes(dir = TEST_DIR) {
     else byName.set(path.posix.basename(f), f);
   }
   for (const f of files) {
+    for (const q of echoedParts(header(read(f))))
+      out.push(`${f}: “${q}” is both the broken value and the red part; name what was broken`);
     for (const { file, quote } of quotedParts(header(read(f)), f)) {
       const target = file === f ? f : (byName.get(file) ?? file);
       const q = norm(quote);

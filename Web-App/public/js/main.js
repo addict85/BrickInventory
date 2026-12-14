@@ -38,7 +38,6 @@ import './components/wanted-list.js';
 import './generic/import-stream.js';
 import './generic/progress-steps.js';
 
-import './components/wanted-xml-table.js';
 import './components/fig-cards.js';
 import './generic/menus.js';
 import './components/set-cards.js';
@@ -89,7 +88,6 @@ import './views/minifigs/fig-add.js';
 import './views/gallery/set-detail.js';
 import './generic/error-capture.js';
 import './views/partslist/build-list.js';
-import './views/partslist/build-list-export.js';
 import './views/catalog/catalog.js';
 import './views/catalog/catalog-detail.js';
 import './views/shell/mobile.js';
@@ -105,8 +103,6 @@ import './components/account-filter.js';
 import './generic/scrollbar.js';
 import './views/wanted/wanted.js';
 import './views/wanted/wanted-detail.js';
-import './views/wanted/wanted-xml.js';
-import './components/bricklink-xml.js';
 import './components/trash.js';
 import './components/deletion.js';
 import './views/profile/second-factor.js';
@@ -116,16 +112,29 @@ import './views/shell/navigation.js';
 import './views/shell/view-filters.js';
 import './components/start-box.js';
 import './components/mail-link.js';
-import './views/login/session.js';
+import { startApp } from './views/login/session.js';
 
 import { registerPart } from './core/on-demand.js';
-import { startApp } from './views/login/session.js';
 
 // Parts only some sessions open: each import() becomes its own chunk (on-demand.js).
 registerPart('admin', () => import('./admin-entry.js'), ['settings', 'monitor']);
 registerPart('setup', () => import('./setup-entry.js'));
 registerPart('vouchers', () => import('./vouchers-entry.js'), ['vouchers']);
 registerPart('barcode', () => import('./views/gallery/barcode-reader.js'));
+// PDF and BrickLink export of the build list: loaded with the build list's page, before a click needs it.
+registerPart(
+  'buildListExport',
+  () => import('./views/partslist/build-list-export.js'),
+  ['partslist'],
+  ['plExportPdf', 'plExportBricklink'],
+);
+// Reading a BrickLink wanted list: from four import menus, on the first chosen file.
+registerPart(
+  'wantedXml',
+  () => import('./views/wanted/wanted-xml.js'),
+  [],
+  ['wantedXmlSelected', 'rereadWantedXml', 'closeWantedXml', 'writeWantedXml'],
+);
 
 // Startup happens only after all modules have been evaluated.
 startApp();

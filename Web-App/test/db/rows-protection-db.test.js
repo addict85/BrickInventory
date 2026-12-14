@@ -18,10 +18,10 @@
  *      finds the token …” (token invalid, revocation deletes nothing)
  *   O  the check of the pool deleted in txStand() → red: „inSystemContext
  *      mitten in der Transaktion …“ (ran inside it, without an error)
- *   P  the worker as before (whole run in inJobFrame(), inNamesOfJob()
+ *   P  the worker as before (whole run in inJobFrame(), runAsJobAccount()
  *      with imNamenVon) → red: “a job runs in the system context only if …”
  *      (without marker [A,B,C], account [A,B,C])
- *   Q  only inNamesOfJob() with imNamenVon instead of asRequest → red: the same
+ *   Q  only runAsJobAccount() with imNamenVon instead of asRequest → red: the same
  *      (account [A,B,C]: the caller's system context stays)
  *
  * Counter-checks system context per function (measured 14.11.2026, each on its own):
@@ -243,15 +243,15 @@ test('row security of the account tables', { concurrency: 1 }, async t => {
       },
       prices: { run: (_n, _k, a) => see(a.user_id ? 'marked with account' : 'marked')() },
     });
-    await A_.placeJobOne('exchange_rates', {}, { key: `rows-${process.pid}` });
+    await A_.enqueue('exchange_rates', {}, { key: `rows-${process.pid}` });
     assert.equal(await w.processOne(), true);
     // Also from within a system context (server.ts starts the jobs in one).
-    await A_.placeJobOne('rework', { set_number: '10001-1', user_id: A }, { userId: A, maxAttempts: 1 });
+    await A_.enqueue('rework', { set_number: '10001-1', user_id: A }, { userId: A, maxAttempts: 1 });
     assert.equal(await inSystemContext('test', () => w.processOne()), true);
-    await A_.placeJobOne('prices', {}, { key: `rows-${process.pid}` });
+    await A_.enqueue('prices', {}, { key: `rows-${process.pid}` });
     assert.equal(await w.processOne(), true);
     // With an account the account counts, even for a marked kind.
-    await A_.placeJobOne('prices', {}, { userId: A, key: `rows-a-${process.pid}` });
+    await A_.enqueue('prices', {}, { userId: A, key: `rows-a-${process.pid}` });
     assert.equal(await w.processOne(), true);
     assert.deepEqual(seen, {
       'without mark': [],

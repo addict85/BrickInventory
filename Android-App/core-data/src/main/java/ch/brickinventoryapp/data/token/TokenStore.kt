@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.data.token
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import ch.brickinventoryapp.data.cache.CacheOwner
@@ -48,11 +49,11 @@ public class TokenStore @Inject constructor(
     /** The mirrors run as long as the app lives. */
     @param:ApplicationScope private val prefsScope: CoroutineScope,
     /** Screen off with a secure lock: the token leaves the interceptor's mirror (LockedToken.wipe). */
-    private val lockWipe: LockWipe = LockWipe(),
+    private val lockWipe: LockWipe,
     /** Locked, reading the token waits; before [redemption], since a trailing lambda means the scheduler. */
-    private val lock: DeviceLock = DeviceLock { false },
+    private val lock: DeviceLock,
     /** For a token that a server switch discards without it having been readable (saveServerUrl). */
-    private val redemption: Provider<RedemptionPlanner> = Provider { RedemptionPlanner {} },
+    private val redemption: Provider<RedemptionPlanner>,
 ) : TokenMirror, TokenAdoption, CacheOwner, RedemptionSource, Credentials, LoginState, SessionEnd {
     internal companion object : TokenPreferenceKeys by TokenKeys {
         /**
@@ -68,7 +69,7 @@ public class TokenStore @Inject constructor(
         internal const val LEGACY_DATE_UNTIL = 1_811_808_000_000L // 2027-06-01: older ones ran out after 180 days
 
         internal val ADDRESS = Info(SERVER_URL_SECRET, SERVER_URL_ENC, SERVER_URL)
-        private val NAME = Info(USERNAME_SECRET, USERNAME_ENC, USERNAME)
+        internal val NAME = Info(USERNAME_SECRET, USERNAME_ENC, USERNAME)
         internal val ORIGIN = Info(TOKEN_ORIGIN_SECRET, null, TOKEN_ORIGIN)
     }
 
@@ -180,14 +181,7 @@ public class TokenStore @Inject constructor(
             mirrors.setServerUrl(normalized)
             dataStore.edit {
                 it.set(ADDRESS, address)
-                if (other) {
-                    it.remove(AUTH_TOKEN)
-                    it.remove(AUTH_TOKEN_ENC)
-                    it.remove(ORIGIN)
-                    it.remove(NAME)
-                    it.remove(SIGNED_IN_AT)
-                    it.remove(SIGNED_IN_SECRET)
-                }
+                if (other) it.removeAccount()
             }
         }
     }
@@ -267,16 +261,20 @@ public class TokenStore @Inject constructor(
         mirrors.token.set("")
         mirrors.setOrigin(null)
         dataStore.edit {
-            // BOTH keys: if the old one remained, one would be signed in again via the legacy stock
-            // after sign-out.
-            it.remove(AUTH_TOKEN)
-            it.remove(AUTH_TOKEN_ENC)
-            it.remove(ORIGIN)
-            it.remove(NAME)
-            it.remove(SIGNED_IN_AT)
-            it.remove(SIGNED_IN_SECRET)
+            it.removeAccount()
             // The price alert's mark belongs to the account; the next one would otherwise get its state.
             it.remove(DevicesStore.ALARM_BRAND)
         }
     }
+}
+
+/** What belongs to the signed-in account; sign-out and a switch to another server both drop it. */
+private fun MutablePreferences.removeAccount() {
+    // BOTH token keys: if the old one remained, the legacy stock would sign in again after sign-out.
+    remove(TokenStore.AUTH_TOKEN)
+    remove(TokenStore.AUTH_TOKEN_ENC)
+    remove(TokenStore.ORIGIN)
+    remove(TokenStore.NAME)
+    remove(TokenStore.SIGNED_IN_AT)
+    remove(TokenStore.SIGNED_IN_SECRET)
 }

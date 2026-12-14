@@ -11,7 +11,6 @@ import { valueSet, valueAcquisitionRows, weightedPurchase, pnlPct as calcPnlPct,
 import { withVersion } from '../../contract/setNumber';
 import { DEFAULT_PRICE_CONDITION, setPriceFromStock, priceTtlHours, type Scope, type PriceData } from './prices';
 import { countFlagged } from './queries';
-import type { SetEntryRow } from '../readModel';
 import { NO_COLOR, conditionOf } from '../../contract/input';
 import { toCents, inTenThousandths, rowValue } from '../../contract/money';
 import type { Payload } from '../../jobQueue';
@@ -61,7 +60,7 @@ export async function rememberPricesForAccountBefore(
 }
 
 type ValuedSet = repo.ValuedSet;
-type SetEntry = SetEntryRow;
+type SetEntry = repo.SetEntryRow;
 /** What every row needs: the viewer's settings and the preloaded tables. */
 type ValuationState = {
   ttl: number;

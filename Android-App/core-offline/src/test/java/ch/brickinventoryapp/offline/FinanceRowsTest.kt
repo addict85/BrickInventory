@@ -30,6 +30,7 @@ import ch.brickinventoryapp.model.domain.ValueTickView
 import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.offline.testing.OutboxStorage
 import ch.brickinventoryapp.offline.testing.StorageInventory
+import ch.brickinventoryapp.offline.testing.testOfflineStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -174,7 +175,7 @@ class FinanceRowsTest {
 
     @Test
     fun `a period replaces only itself`() = runBlocking {
-        val store = OfflineStore(StorageInventory(), OutboxStorage(), { "a" })
+        val store = testOfflineStore(StorageInventory(), OutboxStorage(), { "a" })
         store.adoptOne(Slots.OVERVIEW, overview("week", 1), "a")
         store.adoptOne(Slots.OVERVIEW, overview("month", 2), "a")
         store.adoptOne(Slots.OVERVIEW, overview("week", 3), "a")

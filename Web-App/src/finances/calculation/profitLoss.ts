@@ -33,7 +33,7 @@ type MarketValues = {
 };
 
 /** Falling back to the other condition lives in valueSet() (priceFor). */
-function pricesOfSets(sn: string, perKey: Map<string, { avg_price?: unknown; qty_avg_price?: unknown }>) {
+function pricesForSet(sn: string, perKey: Map<string, { avg_price?: unknown; qty_avg_price?: unknown }>) {
   const from = new Map<string, number>();
   for (const cond of ['N', 'U']) {
     const v = marketPriceFrom(perKey.get(`${sn}|${cond}`));
@@ -96,9 +96,9 @@ async function setMarketValues(
   for (const set of sets) {
     const acqs = perSet.get(set.set_number) || [];
     const condition = effectiveCondition(set),
-      prices = pricesOfSets(set.set_number, now);
+      prices = pricesForSet(set.set_number, now);
     const cur = valueSet(set.set_number, acqs, prices, condition, set.quantity || 1);
-    const hist = valueSet(set.set_number, acqs, pricesOfSets(set.set_number, first), condition, set.quantity || 1);
+    const hist = valueSet(set.set_number, acqs, pricesForSet(set.set_number, first), condition, set.quantity || 1);
     if (cur.unit_z) w.price.set(set.set_number, cur.unit_z / 10000);
     if (hist.unit_z) w.firstPrice.set(set.set_number, hist.unit_z / 10000);
     const purchase = weightedPurchase(valueAcquisitionRows(set.set_number, acqs, prices));

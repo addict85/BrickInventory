@@ -75,13 +75,13 @@ export function quantityFrom(alias = 'sm', isMissing: 0 | 1 = 0): string {
 
 /**
  * The quantity of a set across a whole SCOPE, as a finished query.
- * @param accounts 'eines' for one account id, 'blickfeld' for a list.
+ * @param accounts 'one' for one account id, 'scope' for a list.
  */
-export function quantitySumSql(accounts: 'eines' | 'blickfeld'): string {
+export function quantitySumSql(accounts: 'one' | 'scope'): string {
   return `SELECT COALESCE(${SUM}, 0) AS q
             FROM set_acquisitions a
             JOIN sets s ON s.user_id = a.user_id AND s.set_number = a.set_number
-           WHERE a.user_id ${accounts === 'blickfeld' ? '= ANY($1)' : '= $1'}
+           WHERE a.user_id ${accounts === 'scope' ? '= ANY($1)' : '= $1'}
              AND a.set_number = $2`;
 }
 
@@ -91,7 +91,7 @@ type Writer = Pick<DbInterface, 'get'>;
 /**
  * The quantity of ONE set row — as a number, not as an SQL snippet.
  */
-export async function quantityOfSets(userId: number, setNumber: string, dbh: Writer): Promise<number | null> {
+export async function quantityForSet(userId: number, setNumber: string, dbh: Writer): Promise<number | null> {
   const row = await dbh.get<{ quantity: unknown }>(
     `SELECT ${quantityScalar('s')} AS quantity
        FROM sets s WHERE s.user_id = $1 AND s.set_number = $2`,
@@ -211,3 +211,25 @@ export const ENTRY_TABLES = {
 } as const;
 export const priceColumn = (kind: AcquisitionKind): string => ENTRY_TABLES[kind].price;
 export const keyColumns = (kind: AcquisitionKind): readonly string[] => ENTRY_TABLES[kind].keys;
+
+// Tables that statements of higher areas join, as the name only: a subquery with a column list would
+// collide with column grants (users; parts, minifigs and sets for the system web role). Renaming or
+// splitting such a table happens here, and the importers show who reads it; columns: db/rows.ts.
+
+/** minifig_acquisitions (src/inventory). */
+export const minifigAcquisitionsTable = () => 'minifig_acquisitions';
+
+/** minifigs (src/inventory). */
+export const minifigsTable = () => 'minifigs';
+
+/** part_acquisitions (src/inventory). */
+export const partAcquisitionsTable = () => 'part_acquisitions';
+
+/** parts (src/inventory). */
+export const partsTable = () => 'parts';
+
+/** set_acquisitions (src/inventory). */
+export const setAcquisitionsTable = () => 'set_acquisitions';
+
+/** sets (src/inventory). */
+export const setsTable = () => 'sets';

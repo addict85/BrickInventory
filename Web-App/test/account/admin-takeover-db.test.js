@@ -23,7 +23,7 @@
  *      revoking the role and deleting …” (deactivated immediately, no effective_at)
  *   H  in executeTeardown the branch `loeschen` routed to deactivate → red: the same check
  *      (the account stayed)
- *   I  redeemMailLink without abort (search only) → red: “the link from the mail …”
+ *   I  cancelTakeoverByLink without abort (search only) → red: “the link from the mail …”
  *   J  in takeDue the check for a simultaneously due deactivation deleted → red: “a due takeover is dropped if the target was deactivated” (case a, the hash was replaced); the check for the
  *      log entry since the announcement deleted → red: the same check (case b)
  *   K  in routes/auth/qr.ts cancelTakeovers deleted → red: “a QR pickup of the target cancels the announcement”

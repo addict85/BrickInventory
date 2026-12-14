@@ -1,17 +1,7 @@
-import {
-  WITHOUT_BODY,
-  TEXT,
-  CONDITION,
-  IDENTIFIER,
-  query,
-  Q,
-  PAGE,
-  PAGES_DETAIL,
-  editConflict,
-  type Route,
-} from './base';
+import { WITHOUT_BODY, TEXT, CONDITION, query, Q, PAGE, PAGES_DETAIL, editConflict, type Route } from './base';
 import { z } from 'zod';
 import { input } from './input';
+import { NewManualMinifig } from './manualInput';
 import {
   CsvImportResult,
   DEGRADED,
@@ -85,18 +75,7 @@ export const routes = {
   'GET /api/v2/minifigs/stats': { response: MinifigStatsResponse, query: query({ accounts: Q.accounts }) },
   'POST /api/v2/minifigs': {
     response: AddMinifigResponse,
-    input: z.strictObject({
-      fig_number: input.itemNumber('fig_number'),
-      quantity: input.pieceCount(),
-      condition: input.condition(),
-      unit_price: input.money('unit_price'),
-      fig_name: input.text(200),
-      image_url: input.imageUrl(),
-      bl_fig_number: TEXT(64).nullable().optional(),
-      owner_user_id: IDENTIFIER.nullable().optional(),
-      storage: TEXT().nullable().optional(),
-      acquired_at: TEXT(40).nullable().optional(),
-    }),
+    input: NewManualMinifig,
   },
   'PUT /api/v2/minifigs/:figNumber': {
     query: query({ owner: Q.account }),

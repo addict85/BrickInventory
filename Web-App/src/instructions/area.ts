@@ -27,6 +27,7 @@ function instructionServices(k: InstructionsContext) {
     backfillInstructions: bound(k)(instructionJob.backfillInstructions),
     enqueueInstruction: bound(k)(instructionJob.enqueueInstruction),
     instructionCount: bound(k)(instructions.instructionCount),
+    renumberSharedInstructions: k.instructions.renumberShared,
     instructionsToSet: bound(k)(instructions.instructionsToSet),
     instructionFetchState: bound(k)(instructions.instructionFetchState),
     instructionNewLoadAllowed: bound(k)(instructions.instructionNewLoadAllowed),

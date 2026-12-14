@@ -3,25 +3,27 @@
  * finance terms (B2) and the language of the date field in English (B3).
  *
  * Counter-checks (measured 14.11.2026, each on its own, bundle or dist rebuilt):
- *   A  mQtyDec() without `if (n <= 1) return` → red: „„−“ bei einem Exemplar“ (field shows 0); setQuantitiesField()
+ *   A  mQtyDec() without `if (n <= 1) return` → red: ““−” at one copy” (field shows 0); setQuantitiesField()
  *      without aria-disabled → red: same place (not locked)
- *   B  .load-dot again height:1px → red: “quantity, table values, second factor, build list” (parts 390 px: closing line
- *      751 > button 716)
- *   C  updateGalleryPrices() without [data-tabwert-for] → red: “quantity, table values, second factor, build list” (market value „—“)
- *   D  column „Stückpreis“ including cells back → red: “quantity, table values, second factor, build list”; parts/figures again with
- *      an empty state cell → red: same place
- *   E  finance.stat.purchase_basis again “quantity, table values, second factor, build list” → red: “quantity, table values, second factor, build list”;
- *      finance.basis.computed again with the second sentence → red: same place (390 px: 5 instead of 3 lines)
- *   F  clearerReason() without the branch for admins → red: “quantity, table values, second factor, build list”
- *   G  bar again for every service with total > 0 → red: “quantity, table values, second factor, build list” (also „idle“, „done“);
+ *   B  .load-dot again height:1px → red: “floating button hides nothing” (parts 390 px: closing line 751 >
+ *      button 716)
+ *   C  updateGalleryPrices() without [data-tabwert-for] → red: “table view with purchase price and market value”
+ *      (market value „—“)
+ *   D  the unit price column including its cells back → red: “finances without an empty column”; parts/figures
+ *      again with an empty state cell → red: same place
+ *   E  finance.stat.purchase_basis back to its earlier, longer text → red: “finance terms”; finance.basis.computed
+ *      again with the second sentence → red: same place (390 px: 5 instead of 3 lines)
+ *   F  clearerReason() without the branch for admins → red: “server error for administrators”
+ *   G  bar again for every service with total > 0 → red: “jobs and progress” (also „idle“, „done“);
  *      .mon-extra without display:block → red: same place (number 123 px left of the edge, addition next to it)
  *   H  (30.11.2026) newRecoveryCodes() without withStepUp() → red: “second factor: the code in the step-up
  *      dialog” (no dialog, the server's refusal as a toast)
- *   I  refreshPageName() without observeSetDetail() → red: “quantity, table values, second factor, build list”
- *   K  .pl-bar without align-self:stretch → red: „Bauliste: breites Feld“ (1280 px: 205 px);
+ *   I  refreshPageName() without observeSetDetail() → red: “page title in the set detail”
+ *   K  .pl-bar without align-self:stretch → red: “build list: wide field” (1280 px: 205 px);
  *      mobile.css without .pl-setnr { flex-basis: 100% } → red: same place (390 px: 209 of 358 px)
- *   L  .wanted-box-header without display:flex/align-items:center → red: “quantity, table values, second factor, build list” (top 9, bottom 32 px)
- *   M  thumbs.ts again fit: 'cover' (dist rebuilt) → red: “quantity, table values, second factor, build list” (r25breit-1: preview 1:1
+ *   L  .wanted-box-header without display:flex/align-items:center → red: “wanted list collapsed” (top 9,
+ *      bottom 32 px)
+ *   M  thumbs.ts again fit: 'cover' (dist rebuilt) → red: “images of different shapes” (r25breit-1: preview 1:1
  *      instead of 8:1)
  *   N  (26.11.2026) a password input back into #confirm-modal → red: “second factor: the code in the step-up
  *      dialog” (pw true)

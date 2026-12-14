@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.parts
+package ch.brickinventoryapp.data
 
 import ch.brickinventoryapp.data.local.Reconcile
 import ch.brickinventoryapp.data.local.ReconcileOutcome
@@ -11,12 +11,13 @@ import ch.brickinventoryapp.data.testing.testPartsRepository
 import ch.brickinventoryapp.data.testing.testSetsRepository
 import ch.brickinventoryapp.data.testing.testWantedRepository
 import ch.brickinventoryapp.model.domain.Condition
+import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.offline.Editing
-import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.Slots
 import ch.brickinventoryapp.offline.testing.OutboxStorage
 import ch.brickinventoryapp.offline.testing.StorageInventory
+import ch.brickinventoryapp.offline.testing.testOfflineStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.Dispatcher
@@ -102,7 +103,7 @@ class OfflineEditingTest {
 
     /** The test keeps the outbox to inspect it; the store does not show it. */
     private val outbox = OutboxStorage()
-    private val store = OfflineStore(StorageInventory(), outbox, { "konto" })
+    private val store = testOfflineStore(StorageInventory(), outbox, { "konto" })
 
     /** Without network: the connection never comes about in the first place, as in a dead zone. */
     private val api = retrofit2.Retrofit.Builder().baseUrl(s.mock.url("/"))
@@ -124,7 +125,7 @@ class OfflineEditingTest {
     private val wantedList = testWantedRepository(api, store)
     private val parts = testPartsRepository(api, store)
     private val figures = testMinifigsRepository(api, store)
-    private val sync = Reconcile(store, outbox, ServerSender(api, api, api, store))
+    private val sync = Reconcile(store, outbox, ServerSender(api, api, api, store, BrickJson))
 
     @After
     fun tearDown() {

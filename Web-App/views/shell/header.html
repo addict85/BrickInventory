@@ -27,11 +27,11 @@
       <!-- Inline CSV import progress -->
       <div id="global-import-bar" class="import-bar" hidden>
         <span class="text-1"><svg class="ico" aria-hidden="true"><use href="#i-set"/></svg></span>
-        <div class="import-bar-bar" data-click="gibToggle">
+        <div class="import-bar-bar" id="gib-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="CSV-Import" data-i18n="csv.import_title" data-i18n-attr="aria-label">
           <div id="gib-fill" class="bar-fill"></div>
         </div>
-        <span id="gib-text" data-click="gibToggle">0%</span>
-        <span id="gib-chevron" data-click="gibToggle">▾</span>
+        <!-- The only way back to log, cancel and result once minimized: a real button for keyboard and screen reader. -->
+        <button type="button" class="import-bar-button" id="gib-button" data-click="gibToggle" aria-expanded="false" aria-controls="progress-overlay"><span class="vh" data-i18n="csv.import_title">CSV-Import</span> <span id="gib-text">0%</span> <span id="gib-chevron" aria-hidden="true">▾</span></button>
       </div>
       <div class="umenu">
         <!-- ── THE MENU IN THE USER NAME ── -->
@@ -43,10 +43,10 @@
             <!-- Only the account: tools and stock live on "Mehr", which is always in the bar; "Mehr" does not repeat this group. -->
             <div class="umenu-group-title" id="umenu-gr-account" role="presentation" data-i18n="more.group_account">Konto</div>
             <div class="umenu-group" role="group" aria-labelledby="umenu-gr-account">
-            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="profile" data-click="openView" data-arg="profile"><svg class="ico" aria-hidden="true"><use href="#i-profile"/></svg><span data-i18n="more.profile">Konto &amp; Einstellungen</span></button>
-            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="household" data-click="openView" data-arg="household"><svg class="ico" aria-hidden="true"><use href="#i-household"/></svg><span data-i18n="more.household">Haushalt</span></button>
-            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="shares" data-click="openView" data-arg="shares"><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg><span data-i18n="more.shares">Freigaben</span></button>
-            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="app" data-click="openView" data-arg="app"><svg class="ico" aria-hidden="true"><use href="#i-app"/></svg><span data-i18n="more.app">Android-App</span></button>
+            <a class="umenu-item" href="#/konto" role="menuitem" tabindex="-1" data-more-id="profile" data-click="openView" data-arg="profile"><svg class="ico" aria-hidden="true"><use href="#i-profile"/></svg><span data-i18n="more.profile">Konto &amp; Einstellungen</span></a>
+            <a class="umenu-item" href="#/haushalt" role="menuitem" tabindex="-1" data-more-id="household" data-click="openView" data-arg="household"><svg class="ico" aria-hidden="true"><use href="#i-household"/></svg><span data-i18n="more.household">Haushalt</span></a>
+            <a class="umenu-item" href="#/freigaben" role="menuitem" tabindex="-1" data-more-id="shares" data-click="openView" data-arg="shares"><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg><span data-i18n="more.shares">Freigaben</span></a>
+            <a class="umenu-item" href="#/android-app" role="menuitem" tabindex="-1" data-more-id="app" data-click="openView" data-arg="app"><svg class="ico" aria-hidden="true"><use href="#i-app"/></svg><span data-i18n="more.app">Android-App</span></a>
             </div>
             <a class="umenu-item" id="umenu-source" role="menuitem" tabindex="-1" data-source-link href="https://github.com/addict85/BrickInventory" target="_blank" rel="noopener noreferrer"><svg class="ico" aria-hidden="true"><use href="#i-extern"/></svg><span data-i18n="footer.source">Quellcode (AGPL-3.0)</span></a>
             <hr class="umenu-divider">

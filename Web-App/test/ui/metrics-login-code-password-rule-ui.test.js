@@ -6,10 +6,13 @@
  * Counter-checks (measured 15.11.2026, each on its own, bundle rebuilt):
  *   A  kennzahl() writes only the number (label stays „Sets“) → red: “M1 a set …” („Set“ ≠ „Sets“)
  *   B  #bstat-hinweis not filled → red: “M1 a set …” (explanation missing below the bar)
- *   C  (07.12.2026) lc back in the required check of loginFieldsFilled → red: “M2 …” (no second
- *      request: the code is optional, an account without a factor may open the field too)
- *   D  (07.12.2026) the lc-open click handler without lc.focus() → red: “M2 …” (the focus goes to the
- *      code field)
+ *   C  (07.12.2026) lc back in the required check of loginFieldsFilled → red: “M2 a missing code …”
+ *      (no second request: the code is optional, an account without a factor may open the field too)
+ *   D  the lc-open click handler without lc.focus() → red: “M2 “I have a code” opens …”
+ *   I  askSecondFactor() back to formError() at the password without a code → red: “M2 a missing
+ *      code …” (the error stands, the password is marked)
+ *   J  #lc-open hidden again in views/login/login.html → red: “M2 a missing code …” (not offered
+ *      from the start)
  *   H  (01.12.2026) the sets metric back to the number of copies → red: “M1 several sets …”
  *      (4 instead of 3, no „4 Exemplare“ below)
  *   E  btn-sav-pw again with return after the error at the first field → red: “N6 …” (repetition without message)
@@ -62,13 +65,13 @@ test('M1 several sets with parts: plural, no explanation', async () => {
   }
 });
 
-test('M2 a refused login names no factor; the code field opens on request and stays optional', async () => {
+test('M2 a missing code is a neutral hint, not an error at the password', async () => {
   const { w, d, calls } = await openUi(
     {
       '/v2/auth/login': {
         $status: 401,
         success: false,
-        error: 'Bitte den Code aus der Authenticator-App eingeben.',
+        error: 'Benutzername, Passwort oder Code falsch.',
         code: 'second_factor_required',
         second_factor: true,
       },
@@ -78,18 +81,16 @@ test('M2 a refused login names no factor; the code field opens on request and st
   try {
     await waitFor(() => typeof d.getElementById('btn-login')?.onclick === 'function');
     const logins = () => calls.filter(a => a.url.includes('/v2/auth/login'));
+    assert.equal(d.getElementById('lc-open').hidden, false, '“I have a code” is offered from the start');
     d.getElementById('lu').value = 'anna';
     d.getElementById('lp').value = 'richtig-Passwort-1';
     d.getElementById('btn-login').click();
-    await waitFor(() => !d.getElementById('lc-open').hidden);
+    await waitFor(() => !d.getElementById('lc-row').hidden);
     assert.equal(logins().length, 1);
-    assert.equal(text(d.getElementById('lerr')), 'Benutzername, Passwort oder Code falsch.');
-    assert.equal(d.getElementById('lc-row').hidden, true, 'the code field waits for the button');
-    assert.equal(text(d.getElementById('lc-open')), 'Ich habe einen Code');
-    assert.equal(d.activeElement?.id, 'lp');
-
-    d.getElementById('lc-open').click();
-    assert.equal(d.getElementById('lc-row').hidden, false);
+    assert.equal(text(d.getElementById('lerr')), '', 'no error');
+    assert.match(text(d.getElementById('login-hint')), /^Falls du einen zweiten Faktor eingerichtet hast/);
+    assert.equal(d.getElementById('lp').getAttribute('aria-invalid'), null, 'the password is not marked');
+    assert.equal(d.getElementById('lp').value, 'richtig-Passwort-1', 'the password stays');
     assert.equal(d.activeElement?.id, 'lc', 'the focus goes to the code field');
     assert.equal(d.getElementById('lc-open').hidden, true);
 
@@ -100,11 +101,28 @@ test('M2 a refused login names no factor; the code field opens on request and st
 
     // The answer to the second request empties the field again; only then type the code.
     await tick(50);
-    assert.equal(d.getElementById('lc-row').hidden, false, 'an open code field stays open');
     d.getElementById('lc').value = '123456';
     d.getElementById('btn-login').click();
     await waitFor(() => logins().length === 3);
     assert.equal(JSON.parse(logins()[2].body).code, '123456');
+    await waitFor(() => text(d.getElementById('lerr')));
+    assert.equal(
+      text(d.getElementById('lerr')),
+      'Benutzername, Passwort oder Code falsch.',
+      'a refused code is an error',
+    );
+  } finally {
+    w.close();
+  }
+});
+
+test('M2 “I have a code” opens the field before the first attempt', async () => {
+  const { w, d } = await openUi({}, { loggedIn: false });
+  try {
+    await waitFor(() => typeof d.getElementById('btn-login')?.onclick === 'function');
+    d.getElementById('lc-open').click();
+    assert.equal(d.getElementById('lc-row').hidden, false);
+    assert.equal(d.activeElement?.id, 'lc', 'the focus goes to the code field');
   } finally {
     w.close();
   }

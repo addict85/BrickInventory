@@ -7,12 +7,15 @@ import ch.brickinventoryapp.account.ui.viewmodel.PasskeysViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.ProfileViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.SecondFactorViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.SharesViewModel
 import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testHouseholdRepository
 import ch.brickinventoryapp.data.testing.testManagementRepository
+import ch.brickinventoryapp.data.testing.testOwnSharesRepository
 import ch.brickinventoryapp.data.testing.testPartsRepository
 import ch.brickinventoryapp.data.testing.testPasskeyOrigin
 import ch.brickinventoryapp.dataapi.session.RequestBinding
+import ch.brickinventoryapp.dataapi.share.OwnSharesRepository
 import ch.brickinventoryapp.session.testing.SessionFake
 import ch.brickinventoryapp.state.testing.SampleWorld
 import ch.brickinventoryapp.state.testing.shown
@@ -32,6 +35,8 @@ internal class AccountWorld(texts: Texts) : SampleWorld(texts) {
     ).shown { it.storageState }.shown { it.alarmOverview }
 
     fun csvUpload() = t.track(CsvUploadViewModel(t.session, t.sync, testManagementRepository(t.api), noFiles))
+
+    fun shares(repo: OwnSharesRepository = testOwnSharesRepository(t.api)) = t.track(SharesViewModel(repo, t.messages))
 
     fun household() = t.track(HouseholdViewModel(t.session, t.filter(), t.sync, testHouseholdRepository(t.api)))
 

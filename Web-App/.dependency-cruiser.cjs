@@ -298,10 +298,18 @@ const config = {
     },
     {
       name: 'ui-share-page-no-app-view',
-      comment: "The guest page of a share stays a small bundle of its own: core and generic tools, none of the app's views or widgets.",
+      comment:
+        "The guest page of a share stays a small bundle: its code page reaches no view but the guest's own (views/guest/), loaded as a chunk; that view reuses the app's components, never its views.",
       severity: 'error',
       from: { path: '^public/js/share-main\\.js$' },
-      to: { path: tier('components', 'views') },
+      to: { path: tier('components', 'views'), pathNot: '^public/js/views/guest/' },
+    },
+    {
+      name: 'ui-app-no-guest-view',
+      comment: "The guest's view belongs to the share page alone: the app's bundle never carries it.",
+      severity: 'error',
+      from: { path: '^public/js/', pathNot: '^public/js/(share-main\\.js|views/guest/)' },
+      to: { path: '^public/js/views/guest/' },
     },
   ],
   options: {

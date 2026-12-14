@@ -4,6 +4,7 @@ import android.util.LruCache
 import ch.brickinventoryapp.contract.GuestShare
 import ch.brickinventoryapp.contract.ShareConfirmRequest
 import ch.brickinventoryapp.contract.ShareOpenRequest
+import ch.brickinventoryapp.data.util.readAtMost
 import ch.brickinventoryapp.dataapi.share.ReceivedShare
 import ch.brickinventoryapp.dataapi.share.SharePage
 import ch.brickinventoryapp.dataapi.share.ShareRepository
@@ -23,6 +24,7 @@ import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.ErrorCode
 import ch.brickinventoryapp.model.domain.asMoney
 import ch.brickinventoryapp.model.domain.asMoneyRequired
+import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.network.data.api.ErrorBody
 import kotlinx.coroutines.CoroutineDispatcher
@@ -56,6 +58,7 @@ internal class ShareRepositoryImpl @Inject constructor(
     private val clients: ShareClients,
     @param:Dispatcher(BrickDispatchers.IO) private val io: CoroutineDispatcher,
     @ApplicationScope scope: CoroutineScope,
+    lockWipe: LockWipe,
 ) : ShareRepository, SharedContent {
 
     private val images = object : LruCache<String, ByteArray>(IMAGE_CACHE_BYTES) {
@@ -68,6 +71,8 @@ internal class ShareRepositoryImpl @Inject constructor(
 
     init {
         scope.launch { catchUnlessCancelled { store.load() }.onSuccess { publish() } }
+        // The owner's pictures are as private as the lists; reloading needs the unlocked guest vault anyway.
+        lockWipe.register(wipe = images::evictAll)
     }
 
     private fun publish() {
@@ -172,7 +177,7 @@ internal class ShareRepositoryImpl @Inject constructor(
         catchUnlessCancelled {
             server.http.newCall(Request.Builder().url(url).header(AUTHORIZATION, auth(record)).build()).execute().use { r ->
                 val body = r.body
-                if (!r.isSuccessful || body.contentLength() > IMAGE_MAX_BYTES) null else body.bytes().takeIf { it.size <= IMAGE_MAX_BYTES }
+                if (!r.isSuccessful || body.contentLength() > IMAGE_MAX_BYTES) null else readAtMost(body.byteStream(), IMAGE_MAX_BYTES)
             }
         }.getOrNull()?.also { images.put(key, it) }
     }

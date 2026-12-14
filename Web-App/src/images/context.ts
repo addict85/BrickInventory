@@ -46,13 +46,14 @@ export const access = (db: Db, l: ImagesReadContract) => ({
     rememberFailures: bound(db)(imageFailures.rememberFailures),
   },
   imageMasterCdn: {
-    cdnToImageMaster: bound(db)(imageMasterCdn.cdnToImageMaster),
+    cdnToImageMaster: withContract(db, l)(imageMasterCdn.cdnToImageMaster),
   },
   imageDemand: {
     rememberImageRequests: bound(db)(imageDemand.rememberImageRequests),
     deleteOldImageRequests: bound(db)(imageDemand.deleteOldImageRequests),
     countImageRequests: bound(db)(imageDemand.countImageRequests),
     deleteAllImageRequests: bound(db)(imageDemand.deleteAllImageRequests),
+    renumberDemand: bound(db)(imageDemand.renumberDemand),
     takeImageRequests: bound(db)(imageDemand.takeImageRequestRows),
     seriesCatalogImagesOne: bound(db)(imageDemand.seriesCatalogImagesOne),
   },

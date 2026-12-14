@@ -43,7 +43,6 @@ import ch.brickinventoryapp.dataapi.device.AppearanceStore
 import ch.brickinventoryapp.dataapi.device.WidgetStatusStore
 import ch.brickinventoryapp.dataapi.finances.FinancesRepository
 import ch.brickinventoryapp.dataapi.session.Credentials
-import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.util.DeviceLock
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
@@ -56,6 +55,7 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
+import kotlinx.serialization.json.Json
 import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 /**
@@ -67,10 +67,12 @@ internal object WidgetStore {
     /** The former own file; only kept for emptying, so that no old state is left lying around. */
     private const val OLD_FILE = "widget"
 
-    private fun store(ctx: Context) = EntryPointAccessors.fromApplication(ctx, WidgetAccess::class.java).widgetStatusStore()
+    private fun access(ctx: Context) = EntryPointAccessors.fromApplication(ctx, WidgetAccess::class.java)
+
+    private fun store(ctx: Context) = access(ctx).widgetStatusStore()
 
     fun read(ctx: Context): WidgetNumbers? = runCatching {
-        store(ctx).widgetStatus()?.let { BrickJson.decodeFromString(WidgetNumbers.serializer(), it) }
+        store(ctx).widgetStatus()?.let { access(ctx).json().decodeFromString(WidgetNumbers.serializer(), it) }
     }.getOrNull()
 
     fun clearAll(ctx: Context) {
@@ -78,7 +80,7 @@ internal object WidgetStore {
         ctx.deleteSharedPreferences(OLD_FILE)
     }
 
-    fun write(ctx: Context, z: WidgetNumbers) = store(ctx).setWidgetStatus(BrickJson.encodeToString(WidgetNumbers.serializer(), z))
+    fun write(ctx: Context, z: WidgetNumbers) = store(ctx).setWidgetStatus(access(ctx).json().encodeToString(WidgetNumbers.serializer(), z))
 }
 
 /**
@@ -92,6 +94,7 @@ interface WidgetAccess {
     fun appearance(): AppearanceStore
     fun widgetStatusStore(): WidgetStatusStore
     fun appLanguage(): LocalizedLanguage
+    fun json(): Json
 }
 
 /**

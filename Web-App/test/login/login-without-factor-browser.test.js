@@ -1,18 +1,16 @@
 /**
  * The server answers every failed login without a code alike, for accounts with and without a second
- * factor (no hint which names have one). The page therefore says only “username, password or code
- * wrong”; the code field waits behind “I have a code”. Whoever has no factor never sees it and signs in
- * with the right password.
+ * factor (no hint which names have one). “I have a code” is offered from the start; after such an
+ * answer the page shows a neutral hint naming both cases (factor or wrong password), opens the code
+ * field and marks nothing as wrong. Whoever has no factor signs in with the right password.
  *
- * Counter-checks (measured 07.12.2026, each alone, bundle rebuilt):
- *   A  askSecondFactor() opening the code row right away (showCodeRow(true)) → red: “a wrong password
- *      names no factor …” (code field shown)
- *   B  askSecondFactor() back to the server's sentence (d.error) without a code → red: “a wrong password
- *      names no factor …” (“Bitte den Code aus der Authenticator-App eingeben.”)
- *   C  rule #btn-passkey[data-code-asked] removed from styles.css → red: ““I have a code” opens the
- *      field …” (two passkey buttons)
- *   D  showCodeRow() no longer hides #lc-open → red: ““I have a code” opens …” and “a corrected name
- *      closes …”
+ * Counter-checks (each alone, bundle rebuilt):
+ *   A  askSecondFactor() back to formError() at the password → red: “a wrong password gives a
+ *      neutral hint …” (error text, field marked)
+ *   C  (07.12.2026) rule #btn-passkey[data-code-asked] removed from styles.css → red: “a wrong password gives a
+ *      neutral hint …” (two passkey buttons)
+ *   D  showCodeRow() no longer shows #lc-open when the row closes → red: “a corrected name closes
+ *      the code field …” (no offer)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -41,39 +39,37 @@ test('login without a second factor after one mistyped password', { timeout: 180
       document.getElementById('lp').value = 'falsch-falsch-1';
       document.getElementById('btn-login').click(); true`;
 
-  await t.test('a wrong password names no factor and keeps the code field closed', async () => {
-    await app.b.evaluate(wrongPassword);
-    await app.until(visible('lc-open'), '“I have a code”');
-    const look = await app.b.evaluate(`({ error: document.getElementById('lerr').textContent,
-      code: ${shown('lc-row')}, passkey: ${visible('btn-passkey')}, focus: document.activeElement?.id })`);
-    // After logging out the form speaks the browser's language, which may be either.
-    assert.match(look.error, /^(Benutzername, Passwort oder Code falsch\.|Wrong username, password or code\.)$/);
-    assert.deepEqual({ ...look, error: '' }, { error: '', code: false, passkey: true, focus: 'lp' });
+  await t.test('“I have a code” is offered before the first attempt', async () => {
+    assert.equal(await app.b.evaluate(visible('lc-open')), true);
   });
 
-  await t.test('“I have a code” opens the field with its own passkey choice', async () => {
-    await app.b.evaluate(`document.getElementById('lc-open').click(); true`);
+  await t.test('a wrong password gives a neutral hint and opens the code field', async () => {
+    await app.b.evaluate(wrongPassword);
     await app.until(shown('lc-row'), 'code field');
-    assert.equal(await app.b.evaluate(`document.activeElement?.id`), 'lc');
-    assert.equal(await app.b.evaluate(visible('lc-open')), false);
+    const look = await app.b.evaluate(`({ error: document.getElementById('lerr').textContent,
+      hint: document.getElementById('login-hint').textContent,
+      marked: document.getElementById('lp').getAttribute('aria-invalid'),
+      offer: ${visible('lc-open')}, passkey: ${visible('btn-passkey')}, focus: document.activeElement?.id })`);
+    // After logging out the form speaks the browser's language, which may be either.
+    assert.match(look.hint, /^(Falls du einen zweiten Faktor|If you have set up a second factor)/);
     // The code row has its own passkey choice; a second one below the form would be one too many.
-    assert.equal(await app.b.evaluate(visible('btn-passkey')), false, 'two passkey buttons');
+    assert.deepEqual(
+      { ...look, hint: '' },
+      { error: '', hint: '', marked: null, offer: false, passkey: false, focus: 'lc' },
+    );
   });
 
-  await t.test('a corrected name closes the code field and the offer', async () => {
-    await app.b.evaluate(wrongPassword);
-    await app.until(`document.getElementById('lerr').textContent !== ''`, 'refusal');
-    assert.equal(await app.b.evaluate(shown('lc-row')), true, 'an open code field stays open');
+  await t.test('a corrected name closes the code field and offers it again', async () => {
     await app.b.evaluate(`(() => { const u = document.getElementById('lu');
       u.value = 'ohnefaktor_${process.pid}'; u.dispatchEvent(new Event('input')); return true; })()`);
     await app.until(`!(${shown('lc-row')})`, 'code field gone');
-    assert.equal(await app.b.evaluate(visible('lc-open')), false);
+    assert.equal(await app.b.evaluate(visible('lc-open')), true);
     assert.equal(await app.b.evaluate(visible('btn-passkey')), true);
   });
 
   await t.test('signs in with the right password, no code asked', async () => {
     await app.b.evaluate(wrongPassword);
-    await app.until(visible('lc-open'), '“I have a code”');
+    await app.until(shown('lc-row'), 'code field');
     await app.b.evaluate(`document.getElementById('lp').value = 'app-Passwort-1';
       document.getElementById('btn-login').click(); true`);
     await app.until(`${shown('app')} && !${shown('login-screen')}`, 'signed in', 300);

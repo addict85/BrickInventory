@@ -124,12 +124,12 @@ export interface HoldingsReadModel {
   ownedSetNumbers(uids: number[]): Promise<string[]>;
   inventoryPlaces(): Promise<PriceSpace[]>;
   recordedStates(userId: number, setNumbers: string[]): Promise<StateRow[]>;
-  firstPurchaseOfSets(
+  firstPurchaseForSet(
     uids: number[],
     setNumber: string,
     currency: string,
   ): Promise<{ purchase_price: number | null; added_day: string } | undefined>;
-  purchaseAverageOfSets(
+  purchaseAverageForSet(
     uids: number[],
     setNumber: string,
     currency: string,

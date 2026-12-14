@@ -28,9 +28,17 @@ type MostExact<R, Attachment, All = R> = R extends { p: infer Q }
     ? R
     : never
   : never;
-type Match<M, P extends string> = [Exact<M, WithoutQuery<P>>] extends [never]
+// A route written exactly as called is taken directly: comparing it with every pattern on each call
+// outgrew the checker's instantiation limit once Promise.all held two responses.
+type Literal<M, P, R = Extract<Route, { m: M; p: P }>> = R extends { p: infer Q }
+  ? [P] extends [Q]
+    ? R
+    : never
+  : never;
+type Patterned<M, P extends string> = [Exact<M, WithoutQuery<P>>] extends [never]
   ? MostExact<WithAttachment<M, P>, true>
   : MostExact<Exact<M, WithoutQuery<P>>, false>;
+type Match<M, P extends string> = [Literal<M, P>] extends [never] ? Patterned<M, P> : Literal<M, P>;
 
 /** What api() delivers on every failure: network, status without JSON, error from the server. */
 export type ApiError = {

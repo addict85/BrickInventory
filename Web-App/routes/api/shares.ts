@@ -11,7 +11,7 @@ export function buildSharesRouter(d: Pick<Services, 'account' | 'shares'>) {
 
   router.endpoint('POST /api/v2/shares', requireToken, async req => {
     const uid = req.apiUser.user_id;
-    const me = req.apiUser.username ?? (await d.account.accountShortOf(uid))?.username ?? '';
+    const me = req.apiUser.username ?? (await d.account.accountSummary(uid))?.username ?? '';
     return { share: await d.shares.createShare(uid, req.input, me) };
   });
 

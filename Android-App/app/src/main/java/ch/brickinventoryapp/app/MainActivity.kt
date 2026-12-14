@@ -12,7 +12,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.glance.appwidget.updateAll
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.*
@@ -26,18 +25,14 @@ import ch.brickinventoryapp.app.nav.ActivityState
 import ch.brickinventoryapp.app.ui.components.CertificateDialog
 import ch.brickinventoryapp.app.ui.components.CodeScan
 import ch.brickinventoryapp.app.ui.components.UserCaDialog
-import ch.brickinventoryapp.app.widget.CollectionWidget
 import ch.brickinventoryapp.auth.AppLock
 import ch.brickinventoryapp.auth.DevicesStepProtection
 import ch.brickinventoryapp.auth.SecretClipboard
 import ch.brickinventoryapp.auth.UnlockTexts
 import ch.brickinventoryapp.auth.unlockWithDevicesLock
-import ch.brickinventoryapp.dataapi.alarm.PriceAlertRepository
 import ch.brickinventoryapp.login.ui.screens.CertificateQrScanner
 import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.model.util.AppVersion
-import ch.brickinventoryapp.model.util.catchUnlessCancelled
-import ch.brickinventoryapp.network.util.AppLog
 import ch.brickinventoryapp.resources.LocalizedLanguage
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.share.ui.ShareLinks
@@ -98,7 +93,8 @@ class MainActivity : OnlyLauncherStart() {
     /** The target of a notification, app link or shortcut; stored only by the entry activities. */
     @Inject lateinit var linkInbox: LinkInbox
 
-    @Inject lateinit var priceAlarms: PriceAlertRepository
+    /** Lock, step guard, widget and price alerts on coming to the front and leaving it. */
+    @Inject internal lateinit var foreground: ForegroundEffects
 
     /** The app language for texts outside the composition (toasts, the lock prompt). */
     @Inject lateinit var appLanguage: LocalizedLanguage
@@ -125,40 +121,9 @@ class MainActivity : OnlyLauncherStart() {
         vm.requestLink(linkInbox.pickUp())
     }
 
-    /**
-     * When coming to the front, ask once for triggered price alerts, not only
-     * in the hourly job. onStart, because onCreate does not run when returning from the
-     * background; the server's mark prevents duplicate notifications.
-     */
-    override fun onStart() {
-        super.onStart()
-        appLock.inForeground()
-        drawWidgetNew()
-        lifecycleScope.launch {
-            catchUnlessCancelled { priceAlarms.pass() }
-                .onFailure { AppLog.warning("PriceAlert", "Fetch on open failed", it) }
-        }
-    }
-
     override fun onResume() {
         super.onResume()
         vm.inForeground()
-    }
-
-    override fun onStop() {
-        super.onStop()
-        stepGuard.forgetNow()
-        appLock.inBackground()
-        drawWidgetNew()
-    }
-
-    /** The widget hides its amounts depending on the app lock (AppLock.hiddenWidget); it redraws only when prompted. */
-    private fun drawWidgetNew() {
-        val ctx = applicationContext
-        lifecycleScope.launch {
-            catchUnlessCancelled { CollectionWidget().updateAll(ctx) }
-                .onFailure { AppLog.warning("Widget", "Redraw failed", it) }
-        }
     }
 
     /** From Android 10 an expired secret can be removed from the clipboard only with focus. */
@@ -173,6 +138,7 @@ class MainActivity : OnlyLauncherStart() {
         // Kept until the stored sign-in is read: the start screen depends on it (AppNavigation).
         installSplashScreen().setKeepOnScreenCondition { !vm.loginKnown.value }
         super.onCreate(savedInstanceState)
+        lifecycle.addObserver(foreground)
         enableEdgeToEdge()
         // The app was closed: an entry activity stored the target before the start.
         adoptMessageTarget()
@@ -223,7 +189,7 @@ class MainActivity : OnlyLauncherStart() {
                             )
                         ) {
                             appLock.unlocked()
-                        drawWidgetNew()
+                        foreground.redrawWidget(this@MainActivity)
                         }
                     }
                     }

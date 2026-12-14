@@ -25,8 +25,8 @@ import org.robolectric.annotation.Config
  * trigger is reset, so the same set opens a second time. Run on [TestApp].
  *
  * Counter-checks (run here):
- *   `entryVm.gallerySearchFoundConsumed()` removed from EntryFrame → red “… opens a second time”;
- *   `onPresent(found)` removed from EntryFrame → red “a set already there opens its page”.
+ *   `entryVm.gallerySearchFoundConsumed()` removed from EntryFrameRoute → red “… opens a second time”;
+ *   `onPresent(found)` removed from EntryFrameRoute → red “a set already there opens its page”.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp-port-xxhdpi")

@@ -85,6 +85,7 @@ jobs:
           REAL: ${{ inputs.real }}
           ROUTE: ${{ vars.ANDROID_SIGNIERWEG }}
           BUNDLE_KEY: ${{ vars.ANDROID_AAB_SCHLUESSEL }}
+          SIGNING_STRICT: ${{ vars.ANDROID_SIGNING_STRICT }}
           TAG: ${{ inputs.tag }}
           APK_EXPECTED: ${{ inputs.sha256_apk }}
           AAB_EXPECTED: ${{ inputs.sha256_aab }}

@@ -214,6 +214,8 @@ class PhotoStudio(
     companion object {
         const val GERMAN = "de-rCH"
         const val ENGLISH = "en-rGB"
+        const val FRENCH = "fr-rCH"
+        const val ITALIAN = "it-rCH"
 
         val DEVICES = mapOf(
             "phone" to "w411dp-h891dp-port-xxhdpi",

@@ -19,7 +19,7 @@ internal class LoginSession @Inject constructor(
     val store: LoginStore,
     private val sessionService: SessionRepository,
     val addresses: AddressRules,
-    private val requestBinding: RequestBinding = RequestBinding.NONE,
+    private val requestBinding: RequestBinding,
 ) {
     val isLoggedIn: Boolean get() = session.state.value.isLoggedIn
 

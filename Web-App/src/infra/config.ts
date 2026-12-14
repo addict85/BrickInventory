@@ -18,7 +18,14 @@ import {
 } from './configEnvironment';
 
 export { secretsFromFiles } from './configEnvironment';
-export { databaseConnection, startBans, startWarnings, systemConnection, systemWebConnection } from './configChecks';
+export {
+  databaseConnection,
+  sessionSecretRule,
+  startBans,
+  startWarnings,
+  systemConnection,
+  systemWebConnection,
+} from './configChecks';
 
 export interface AppConfig {
   production: boolean;
@@ -105,6 +112,9 @@ export interface AppConfig {
   /** From this day an app token family without a request key is refused once its deposit window has passed
    * (src/devices/requestProof.ts); null keeps unbound families working. */
   requestProofRequiredFrom: Date | null;
+  /** From this day app tokens, too, need the step-up to empty the trash or clear the collection
+   * (routes/api/trash.ts); null leaves them with the login until the app answers it. */
+  appDeletionStepUpFrom: Date | null;
   /** Google's revocation list may be at most this old; if older, the server accepts no key. */
   attestationRevocationDays: number;
   attestationPatchAtLeast: number | null;
@@ -288,6 +298,7 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
     attestationRoots,
     deviceKeyLegacyUntil: readVariable(env, 'DEVICE_KEY_OLD_UNTIL', legacyKeyUntil, LEGACY_CUTOFF, f),
     requestProofRequiredFrom: readVariable(env, 'REQUEST_PROOF_REQUIRED_FROM', isoDay, null, f),
+    appDeletionStepUpFrom: readVariable(env, 'APP_DELETION_STEP_UP_FROM', isoDay, null, f),
     attestationRevocationDays: int('ATTESTATION_REVOCATION_DAYS', 7, 1, 90),
     attestationPatchAtLeast: readVariable(env, 'ATTESTATION_PATCH_MINIMUM', patchMonth, null, f),
   };

@@ -37,7 +37,7 @@ public class DevicesViewModel @Inject constructor(
     private val account: AccountRepository,
     private val messages: MessageChannel,
     private val sessionService: SessionRepository,
-    private val binding: RequestBinding = RequestBinding.NONE,
+    private val binding: RequestBinding,
 ) : ViewModel(), DevicesActions {
 
     private val _devicesState = MutableStateFlow(DevicesUiState())

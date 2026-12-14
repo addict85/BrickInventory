@@ -80,9 +80,9 @@ internal class CrashRecorder(
             appendLine("Kind: $kind")
             appendLine("App: $version")
             appendLine("Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}), ${Build.MANUFACTURER} ${Build.MODEL}")
-            thread?.let { appendLine("Thread: $it") }
+            thread?.let { appendLine("Thread: ${withoutAddresses(it)}") }
             appendLine()
-            append(body)
+            append(withoutAddresses(body))
         }.take(MAX_CHARS)
         File(dir, "$PREFIX$at.txt").writeText(text)
         reports().drop(KEEP).forEach { it.delete() }
@@ -115,6 +115,12 @@ internal class CrashRecorder(
     }
 
     companion object {
+        /**
+         * OkHttp names a running call's thread „OkHttp https://host/path“, and an ANR trace lists every thread: the
+         * self-hosted server's name (often a home DynDNS) would stand in a report the person shares publicly.
+         */
+        fun withoutAddresses(text: String): String = ADDRESS.replace(text, "[address]")
+
         /** Like stackTraceToString(), causes and suppressed included, but each throwable only by its class. */
         fun traceWithoutMessages(error: Throwable): String = buildString {
             val seen = HashSet<Throwable>()
@@ -131,6 +137,7 @@ internal class CrashRecorder(
             add(error, "", "")
         }
 
+        private val ADDRESS = Regex("""[A-Za-z][A-Za-z0-9+.-]*://[^\s"']*""")
         const val JAVA = "crash"
         private const val PREFIX = "crash-"
         private const val SEEN = "exit-seen"

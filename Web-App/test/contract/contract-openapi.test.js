@@ -183,8 +183,9 @@ test('response fields are required where the server always delivers them: option
     // +1 nullable: JobsResponse.db is typed now, its csv_cache.last_sync is null before the first sync.
     management: { free: 41, nullable: 52 },
     // The guest's projections: catalog names, years and prices are null where unknown, purchase
-    // prices where the owner hides them; free only guest_token, sent to the app alone.
-    shares: { free: 1, nullable: 31 },
+    // prices where the owner hides them; free guest_token, sent to the app alone, and the two
+    // conditions of a price history, present only with an acquisition in them.
+    shares: { free: 3, nullable: 48 },
   };
   const per = responseFields(openapi());
   const sum = Object.values(per).reduce((a, z) => a + z.fields, 0);

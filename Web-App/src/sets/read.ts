@@ -119,7 +119,7 @@ export async function readSet(sk: SetsContext, userIdChoice: Viewer | Scope, set
     // over the scope.
     repo.setDetailRow(sk.db, uids, setNumber, uids[0]),
     sk.instructions.instructionsToSet(setNumber),
-    repo.ownInstructionsOfSets(sk.db, uids, setNumber),
+    repo.ownInstructionsForSet(sk.db, uids, setNumber),
   ]);
   if (!set) return null;
   // The same fields as readSets(sk), so that a client can overwrite the tile with the

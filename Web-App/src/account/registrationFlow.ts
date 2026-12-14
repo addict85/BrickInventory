@@ -82,7 +82,7 @@ async function newAccount(k: AccountContext, r: Registration): Promise<boolean> 
 }
 
 /** Above the limit silently no mail: a rejection would reveal that someone is harassing the address. */
-export function confirmationAgainRequest(k: AccountContext, email: string): Promise<void> {
+export function resendConfirmation(k: AccountContext, email: string): Promise<void> {
   return withMinDuration(async () => {
     const throttled = await targetThrottled(k, 'bestaetigung-ziel', email, 3, HOUR_MS);
     const token = crypto.randomBytes(32).toString('hex');

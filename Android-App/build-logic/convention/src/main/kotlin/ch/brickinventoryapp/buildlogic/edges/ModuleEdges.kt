@@ -72,7 +72,7 @@ object ModuleEdges {
      * Core modules in plain Kotlin: types and interfaces every layer shares. An Android type there
      * (Context, Intent, Uri) would tie the shared language to the platform and its tests to Robolectric.
      */
-    val jvmOnly: Set<String> = setOf("core-model", "core-contract", "core-data-api")
+    val jvmOnly: Set<String> = setOf("core-model", "core-ui-state", "core-contract", "core-data-api")
 
     /** The violation if [module] applies the Android library plugin although it must stay plain Kotlin. */
     fun androidViolation(module: String): String? =
@@ -155,12 +155,9 @@ object ModuleEdges {
 
     /**
      * Files in app/src/main outside di/ that may still name an implementation module, each with a reason.
-     * The Application is Hilt's root: it must exist before any graph and runs the process-start steps
-     * (receivers, cleanup, WorkManager) that no injected class can own without being created by it.
+     * None at present: the Application hands its process-start steps to di/ProcessStart.
      */
-    val appWiring: Map<String, String> = mapOf(
-        "BrickInventoryApp.kt" to "Hilt root (@HiltAndroidApp): process start before any activity or graph",
-    )
+    val appWiring: Map<String, String> = emptyMap()
 
     /** Single names from implementation modules every app file may use, each with a reason. */
     val appSharedNames: Map<String, String> = mapOf(

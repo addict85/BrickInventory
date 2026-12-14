@@ -24,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.login.ui.QrLoginPayload
 import ch.brickinventoryapp.login.ui.SetupCheck
@@ -242,6 +243,15 @@ private fun ScanChoice(main: Boolean, scanInvalid: Boolean, onScan: () -> Unit) 
         Spacer(Modifier.width(Spacing.small))
         Text(stringResource(R.string.setup_scan_qr), fontWeight = FontWeight.SemiBold)
     }
+    // A new user does not know yet that the code comes from the web app on the computer.
+    Spacer(Modifier.height(Spacing.small))
+    Text(
+        stringResource(R.string.setup_qr_where),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth(),
+    )
 
     if (scanInvalid) {
         Spacer(Modifier.height(Spacing.small))

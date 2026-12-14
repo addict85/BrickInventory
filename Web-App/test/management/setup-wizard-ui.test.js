@@ -14,6 +14,9 @@
  *      keeps the wizard closed”
  *   E  setupPassword() without the mismatch check → red: “the start password: different repeat
  *      named, the right one changes it and moves on” (change-password sent)
+ * Counter-check (each alone, bundle rebuilt):
+ *   F  wiz-bl-cs back to type="text" without the toggle in views/setup/setup.html → red: “keys and
+ *      secrets are hidden until shown”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -197,6 +200,22 @@ test('the start password: different repeat named, the right one changes it and m
     const sent = calls.find(c => c.url.includes('change-password'));
     assert.equal(JSON.parse(sent.body).newPassword, 'Lang-genug-2026!');
     assert.equal(d.getElementById('wiz-pw-new').value, '', 'fields emptied');
+  } finally {
+    w.close();
+  }
+});
+
+test('keys and secrets are hidden until shown', async () => {
+  const { w, d } = await wizard({});
+  try {
+    for (const id of ['wiz-rb', 'wiz-bl-cs', 'wiz-bl-ts', 'wiz-bs']) {
+      const field = d.getElementById(id);
+      assert.equal(field.type, 'password', id);
+      const toggle = d.querySelector(`[data-click="toggleSecret"][data-arg="${id}"]`);
+      toggle.click();
+      assert.equal(field.type, 'text', `${id} shown`);
+      assert.equal(toggle.getAttribute('aria-pressed'), 'true');
+    }
   } finally {
     w.close();
   }

@@ -67,7 +67,7 @@ async function enrichSetParts(k: CatalogSyncContext, setNumber: string) {
 
   const apiParts = await fetchApiParts(k, n, rbKey);
   await supplementBlNumbers(k, apiParts, [...new Set(csvParts.map(p => p.part_num))], rbKey);
-  await rememberPartsOfSets(k, n, csvParts, apiParts);
+  await rememberPartsForSet(k, n, csvParts, apiParts);
   await supplementSetMinifigs(k, n, rbKey);
 }
 
@@ -135,7 +135,7 @@ async function supplementBlNumbers(
   }
 }
 
-async function rememberPartsOfSets(
+async function rememberPartsForSet(
   k: CatalogSyncContext,
   n: string,
   csvParts: Awaited<ReturnType<typeof repo.partsOfInventory>>,
@@ -225,7 +225,7 @@ async function enrichSetMinifigs(k: CatalogSyncContext, setNumber: string) {
   const rbKey = await k.externalSources.sources.getRbKey();
   if (!rbKey) return;
 
-  const figs = await k.partsEnrichment.minifigsOfSets(n);
+  const figs = await k.partsEnrichment.minifigsForSet(n);
   if (!figs.length) return;
   const figPartsMap = await minifigParts(k, figs);
   const allPartNums = new Set(Object.values(figPartsMap).flatMap(f => f.parts.map(p => p.part_num)));

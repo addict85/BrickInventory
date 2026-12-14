@@ -9,7 +9,7 @@ import { isYes } from '../infra/validate';
 import { inSystemContext } from '../infra/accountContext';
 import { buildContext } from '../infra/area';
 import { DATA_DIR } from '../infra/appPaths';
-import * as repo from './repository/csvSwap';
+import { csvSwap as repo } from '../catalog';
 import type { CatalogSyncReadContract } from './readContract';
 
 export type Message = { type: 'progress'; total: number; pct: number; filename: string };

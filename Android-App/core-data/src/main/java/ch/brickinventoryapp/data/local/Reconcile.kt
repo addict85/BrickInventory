@@ -14,7 +14,6 @@ import ch.brickinventoryapp.dataapi.stock.Baseline.HeldChange
 import ch.brickinventoryapp.dataapi.stock.Baseline.WaitingChange
 import ch.brickinventoryapp.dataapi.stock.ReconcileEvent
 import ch.brickinventoryapp.model.domain.EntryValues
-import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.local.StockKind
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.offline.Editing
@@ -31,33 +30,30 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
-import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /** What the server said about an edit. */
-public sealed class SendOutcome {
-    public data object Accepted : SendOutcome()
+internal sealed class SendOutcome {
+    /** Arrived; [version] is the entry's version afterwards, [createdSet] the set number the server created. */
+    data class Accepted(val version: String? = null, val createdSet: String? = null) : SendOutcome()
 
     /** The server refuses (4xx): retrying changes nothing, the edit is discarded. */
-    public data class Rejected(val message: String, val httpCode: Int?) : SendOutcome()
+    data class Rejected(val message: String, val httpCode: Int?) : SendOutcome()
 
     /** Unreachable, timeout, 5xx, session expired: once more later. */
-    public data object Later : SendOutcome()
+    data object Later : SendOutcome()
 
     /** 409 edit_conflict: the entry changed elsewhere since [Editing.base]; [server] its state now. */
-    public data class Conflict(val server: EntryValues?) : SendOutcome()
+    data class Conflict(val server: EntryValues?) : SendOutcome()
 }
 
-public fun interface EditingSender {
+internal fun interface EditingSender {
     /** [key] goes along as Idempotency-Key; it is the same on every retry. */
-    public suspend fun send(b: Editing, key: String): SendOutcome
+    suspend fun send(b: Editing, key: String): SendOutcome
 
     /** After an accepted edit has left the outbox: bring what the server now knows into the store. */
-    public suspend fun settled(b: Editing, key: String, area: String): Unit = Unit
-
-    /** The entry's version after the accepted edit sent under [key], if the server named one. */
-    public fun versionAfter(key: String): String? = null
+    suspend fun settled(b: Editing, accepted: SendOutcome.Accepted, area: String): Unit = Unit
 }
 
 /**
@@ -65,18 +61,18 @@ public fun interface EditingSender {
  * edit — after signing in again or some waiting it succeeds. A 2xx
  * without a body has arrived.
  */
-public fun classify(r: Outcome<*>): SendOutcome = when (r) {
-    is Outcome.Success -> SendOutcome.Accepted
+internal fun classify(r: Outcome<*>): SendOutcome = when (r) {
+    is Outcome.Success -> SendOutcome.Accepted()
     is Outcome.Failure -> classifyError(r)
 }
 
 /** When deleting, „does not exist (any more)“ is the goal: a 404 has arrived, not been refused. */
-public fun deleteClassify(r: Outcome<*>): SendOutcome =
-    if (r is Outcome.Failure.Server && r.status == 404) SendOutcome.Accepted else classify(r)
+internal fun deleteClassify(r: Outcome<*>): SendOutcome =
+    if (r is Outcome.Failure.Server && r.status == 404) SendOutcome.Accepted() else classify(r)
 
 // Without an HTTP status the server has not judged (network, break, exception): once more later.
 private fun classifyError(r: Outcome.Failure): SendOutcome = when (r) {
-    is Outcome.Failure.EmptyResponse -> SendOutcome.Accepted
+    is Outcome.Failure.EmptyResponse -> SendOutcome.Accepted()
     is Outcome.Failure.Server ->
         if (r.status in 400..499 && r.status !in setOf(401, 408, 429)) {
             SendOutcome.Rejected(r.message, r.status)
@@ -88,14 +84,14 @@ private fun classifyError(r: Outcome.Failure): SendOutcome = when (r) {
     Outcome.Failure.Cancelled, Outcome.Failure.Plaintext, is Outcome.Failure.Unknown -> SendOutcome.Later
 }
 
-public enum class ReconcileOutcome {
+internal enum class ReconcileOutcome {
     DONE, LATER, NOT_SIGNED_IN;
 
     /**
      * Should the worker try again later? Not without sign-in, unless
      * the device is locked: then the token has merely not been read yet (readToken).
      */
-    public fun again(deviceLocked: Boolean): Boolean = when (this) {
+    fun again(deviceLocked: Boolean): Boolean = when (this) {
         LATER -> true
         DONE -> false
         NOT_SIGNED_IN -> deviceLocked
@@ -108,7 +104,7 @@ public enum class ReconcileOutcome {
  * second run (worker and app at once) from sending the same item once more.
  */
 @Singleton
-public class Reconcile @Inject constructor(
+internal class Reconcile @Inject constructor(
     private val store: OfflineStore,
     private val outbox: Outbox,
     private val sender: EditingSender,
@@ -150,7 +146,7 @@ public class Reconcile @Inject constructor(
         if (store.queue.waiting()) store.queue.scheduleSend()
     }
 
-    public suspend fun send(): ReconcileOutcome = lock.withLock {
+    suspend fun send(): ReconcileOutcome = lock.withLock {
         val area = store.area() ?: return@withLock ReconcileOutcome.NOT_SIGNED_IN
         val affected = mutableSetOf<StockKind>()
         // Before sending: what can no longer be read is reported instead of skipped.
@@ -169,16 +165,15 @@ public class Reconcile @Inject constructor(
             // NOW. After an account switch the item would otherwise go out under a foreign account.
             if (store.area() != area) return ReconcileOutcome.NOT_SIGNED_IN
             when (val e = sender.send(p.editing, p.key)) {
-                SendOutcome.Accepted -> {
+                is SendOutcome.Accepted -> {
                     outbox.remove(p.id)
                     affected += p.editing.kind
-                    rebaseFollowers(area, p)
-                    sender.settled(p.editing, p.key, area)
+                    rebaseFollowers(area, p, e.version)
+                    sender.settled(p.editing, e, area)
                 }
                 is SendOutcome.Conflict -> {
-                    // First hold, then remove, as with a discard; the reload shows the server's state.
-                    outbox.hold(area, HeldItem(0, p.editing, p.created, conflict = true, server = e.server))
-                    outbox.remove(p.id)
+                    // Held and removed in one step, as with a discard; the reload shows the server's state.
+                    outbox.settle(area, p.id, HeldItem(0, p.editing, p.created, conflict = true, server = e.server))
                     affected += p.editing.kind
                 }
                 is SendOutcome.Rejected -> discard(area, p, e.message, e.httpCode, affected)
@@ -196,26 +191,26 @@ public class Reconcile @Inject constructor(
     }
 
     /** Queued edits of the same entry were made on the version this one replaced, not on a foreign change. */
-    private suspend fun rebaseFollowers(area: String, p: OutboxItem) {
+    private suspend fun rebaseFollowers(area: String, p: OutboxItem, version: String?) {
         val entry = p.editing.entryKey ?: return
         val from = p.editing.base ?: return
-        val to = sender.versionAfter(p.key) ?: return
+        val to = version ?: return
         outbox.rebase(area, entry, from, to)
     }
 
     private suspend fun discard(area: String, p: OutboxItem, message: String, code: Int?, affected: MutableSet<StockKind>) {
-        // First record, then remove: if the process dies in between, the hint stays.
-        outbox.rememberDiscarded(area, DiscardedItem(p.key.ifBlank { "posten-${p.id}" }, p.editing.target, message, code))
+        // Hint, held edit and removal in one step: no death in between loses the hint or sends the edit twice.
+        val hint = DiscardedItem(p.key.ifBlank { "posten-${p.id}" }, p.editing.target, message, code)
         // A refusal that may pass later (rights, a lock, never judged) waits for „Erneut versuchen“.
-        if (code == null || code in RETRYABLE) outbox.hold(area, HeldItem(0, p.editing, p.created, conflict = false, message, code))
-        outbox.remove(p.id)
+        val held = HeldItem(0, p.editing, p.created, conflict = false, message, code).takeIf { code == null || code in RETRYABLE }
+        outbox.settle(area, p.id, held, hint)
         // The local list still carries the edit; reloading restores the server state.
         affected += p.editing.kind
     }
 
-    public companion object {
+    companion object {
         /** With WorkManager's backoff about 58 h; the server keeps keys longer (OutboxRetryWindowTest). */
-        public const val MAX_ATTEMPTS: Int = 20
+        const val MAX_ATTEMPTS: Int = 20
 
         /** Refusals another attempt may overcome: no right yet, a conflict other than an edit's, a lock. */
         private val RETRYABLE = setOf(403, 409, 423)
@@ -254,31 +249,26 @@ private fun Editing.kindAndAmount(): Pair<WaitingChange.Kind, Int?> {
 }
 
 /** Sends an edit with the request that would have gone online (the same mapping), including its key. */
-public class ServerSender @Inject constructor(
+internal class ServerSender @Inject constructor(
     private val sets: SetsApi,
     private val parts: PartsApi,
     private val figures: MinifigsApi,
     private val store: OfflineStore,
-    private val json: Json = BrickJson,
+    private val json: Json,
 ) : EditingSender {
-    /** The set number the server created, per outbox key, until [settled] has used it. */
-    private val created = ConcurrentHashMap<String, String>()
-
-    /** The entry's version after an accepted edit, per outbox key, until [versionAfter] has read it. */
-    private val versions = ConcurrentHashMap<String, String>()
-
-    override fun versionAfter(key: String): String? = versions.remove(key)
-
-    private fun remember(key: String, r: Outcome<GenericResponse>) {
-        if (r is Outcome.Success) r.data.version.ifBlank { null }?.let { versions[key] = it }
+    /** An accepted edit carries the entry's new version, so Reconcile can move the edits queued behind it. */
+    private fun Pair<SendOutcome, Outcome<GenericResponse>>.withVersion(): SendOutcome {
+        val (sent, r) = this
+        val version = (r as? Outcome.Success)?.data?.version?.ifBlank { null }
+        return if (sent is SendOutcome.Accepted && version != null) sent.copy(version = version) else sent
     }
 
     /**
      * A set added offline has only its number and quantity locally; the full gallery reload after
      * the send takes seconds. Its server row carries name and image at once.
      */
-    override suspend fun settled(b: Editing, key: String, area: String) {
-        val number = created.remove(key) ?: return
+    override suspend fun settled(b: Editing, accepted: SendOutcome.Accepted, area: String) {
+        val number = accepted.createdSet ?: return
         if (b !is Editing.RecordSet) return
         sets.galleryRow(number)?.let { store.adoptGalleryRow(it, area, replaces = b.wish.setNumber) }
     }
@@ -290,8 +280,9 @@ public class ServerSender @Inject constructor(
         }
         )
         is Editing.RecordSet -> safeCall { sets.addSet(b.wish.asRequest(), key) }.let { r ->
-            if (r is Outcome.Success && r.data.success && r.data.setNumber.isNotBlank()) created[key] = r.data.setNumber
-            classify(r)
+            val sent = classify(r)
+            val number = (r as? Outcome.Success)?.data?.takeIf { it.success }?.setNumber?.ifBlank { null }
+            if (sent is SendOutcome.Accepted && number != null) sent.copy(createdSet = number) else sent
         }
         is Editing.CreateWantedItem -> classify(safeCall { sets.createWantedItem(b.wish.asRequest(), key) })
         is Editing.DeleteWantedItem -> deleteClassify(
@@ -302,14 +293,14 @@ public class ServerSender @Inject constructor(
         is Editing.RecordPart -> classify(safeCall { parts.addPart(b.entry.asRequest(), key) })
         is Editing.EditPart -> json.withPrecondition(Json::partConflict, ::classify) {
             parts.updatePart(b.partNumber, b.colorId, b.change.asRequest(), b.owner, key, ifMatch(b.base))
-        }.also { remember(key, it.second) }.first
+        }.withVersion()
         is Editing.DeletePart -> json.withPrecondition(Json::partConflict, ::deleteClassify) {
             parts.deletePart(b.partNumber, b.colorId, b.owner, key, ifMatch(b.base))
         }.first
         is Editing.RecordFigure -> classify(safeCall { figures.addMinifig(b.entry.asRequest(), key) })
         is Editing.EditFigure -> json.withPrecondition(Json::figureConflict, ::classify) {
             figures.updateMinifig(b.figNumber, b.change.asRequest(), b.owner, key, ifMatch(b.base))
-        }.also { remember(key, it.second) }.first
+        }.withVersion()
         is Editing.DeleteFigure -> json.withPrecondition(Json::figureConflict, ::deleteClassify) {
             figures.deleteMinifig(b.figNumber, b.owner, key, ifMatch(b.base))
         }.first

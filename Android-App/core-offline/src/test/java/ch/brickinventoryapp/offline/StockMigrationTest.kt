@@ -5,10 +5,12 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.model.domain.EntryValues
+import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.local.StockKind
 import ch.brickinventoryapp.offline.room.InventoryDatabase
 import ch.brickinventoryapp.offline.room.RoomInventory
 import ch.brickinventoryapp.offline.room.RoomOutbox
+import ch.brickinventoryapp.offline.room.StockGate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -126,7 +128,7 @@ class StockMigrationTest {
             val room = Room.databaseBuilder(context, InventoryDatabase::class.java, name)
                 .addMigrations(*InventoryDatabase.MIGRATIONS).allowMainThreadQueries().build()
             try {
-                val item = runBlocking { RoomOutbox(room).all("a") }
+                val item = runBlocking { RoomOutbox(room, StockGate(), BrickJson).all("a") }
                 assertEquals(
                     "version $v: the outbox is complete and in order",
                     listOf(Editing.SetQuantity("10001-1", 1), Editing.SetQuantity("10002-1", 2)),
@@ -134,7 +136,7 @@ class StockMigrationTest {
                 )
                 assertTrue("version $v: every item has a key", item.all { it.key.length == 36 })
                 assertEquals("version $v: every item has a key of its own", 2, item.map { it.key }.toSet().size)
-                val stock = RoomInventory(room)
+                val stock = RoomInventory(room, StockGate())
                 assertEquals(
                     "version $v: the readable list stays, the unreadable row goes",
                     listOf("10002-1"),
@@ -191,7 +193,7 @@ class StockMigrationTest {
             )
             assertEquals(listOf("a", "PARTS", "1700000000000"), row("SELECT area, kind, state FROM stock_state"))
             assertEquals(listOf("5", "a", EDIT, "42", "2", "k-5"), row("SELECT id, area, editing, created, attempts, `key` FROM outbox"))
-            val parts = runBlocking { RoomInventory(room).read("a", StockKind.PARTS) }
+            val parts = runBlocking { RoomInventory(room, StockGate()).read("a", StockKind.PARTS) }
             assertEquals("the list is readable under its new kind", listOf("3001/5"), parts.list.map { it.key })
             assertEquals(1700000000000, parts.state)
         } finally {
@@ -214,7 +216,7 @@ class StockMigrationTest {
         val room = Room.databaseBuilder(context, InventoryDatabase::class.java, name)
             .addMigrations(*InventoryDatabase.MIGRATIONS).allowMainThreadQueries().build()
         try {
-            val outbox = RoomOutbox(room)
+            val outbox = RoomOutbox(room, StockGate(), BrickJson)
             val item = runBlocking { outbox.all("a") }.single()
             assertEquals(listOf(5L, 42L, 2L), listOf(item.id, item.created, item.attempts.toLong()))
             assertEquals("k-5", item.key)

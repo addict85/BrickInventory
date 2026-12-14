@@ -26,6 +26,7 @@ import ch.brickinventoryapp.dataapi.collection.CsvImportRepository
 import ch.brickinventoryapp.dataapi.collection.CsvImportRunner
 import ch.brickinventoryapp.dataapi.device.AppearanceStore
 import ch.brickinventoryapp.dataapi.session.PasswordRequired
+import ch.brickinventoryapp.dataapi.session.RequestBinding
 import ch.brickinventoryapp.dataapi.session.SecondFactorRequired
 import ch.brickinventoryapp.finances.ui.viewmodel.VoucherViewModel
 import ch.brickinventoryapp.model.appearance.Design
@@ -115,7 +116,11 @@ class TestApp(
             put<ProfileViewModel> {
                 t.track(ProfileViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, NoSession, testPasskeyOrigin()))
             }
-            put<DevicesViewModel> { t.track(DevicesViewModel(testAccountRepository(t.api, t.io), t.messages, NoSession)) }
+            put<DevicesViewModel> {
+                t.track(
+                DevicesViewModel(testAccountRepository(t.api, t.io), t.messages, NoSession, RequestBinding.NONE)
+            )
+            }
             put<SecondFactorViewModel> {
                 t.track(SecondFactorViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, testPasskeyOrigin()))
             }
