@@ -96,7 +96,8 @@ test('the guest page scrolls', { concurrency: 1, timeout: 300_000 }, async t => 
     for (let y = bar.y; y <= bar.y + 400; y += 40)
       await b.tab('Input.dispatchMouseEvent', { type: 'mouseMoved', x: bar.x, y, button: 'left', buttons: 1 });
     await b.tab('Input.dispatchMouseEvent', { type: 'mouseReleased', x: bar.x, y: bar.y + 400, button: 'left' });
-    assert.ok((await scrollY()) > 0, 'dragging the scroll bar moves the page');
+    // The browser applies the drag on its own frame: under load later than the release returns.
+    await until('scrollY > 0', 'dragging the scroll bar moves the page');
   });
 
   await t.test('on a phone, a finger moves the page', async () => {
