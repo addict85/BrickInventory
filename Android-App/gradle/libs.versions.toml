@@ -47,16 +47,16 @@ datastore                   = "1.3.0"
 # fixed in 33.7.2). Set in build-logic, Shared.kt.
 guavaAtLeast                = "33.7.2-android"
 # Minimum versions on the unit-test classpath only (CVE-2024-7254, CVE-2026-75140). Shared.kt.
-protobufJavaliteAtLeast     = "3.25.5"
+protobufJavaliteAtLeast     = "3.25.9"
 jsoupAtLeast                = "1.24.1"
-wireRuntimeAtLeast          = "6.4.5"
+wireRuntimeAtLeast          = "6.4.7"
 appcompat                   = "1.8.0"
 # Confirmation via the device lock before delicate steps (core-ui, step guard).
 biometric                   = "1.4.0"
 # Passkeys (feature-login); play-services-auth passes them on to Play before Android 14.
 credentials                 = "1.6.0"
 # From 3.6 on coil-core-android requires compileSdk 37 (see build-logic, Sdk.kt).
-coil                        = "3.6.3"
+coil                        = "3.7.0"
 coroutines                  = "1.11.0"
 # Price alert fetch. Without native .so, the 16 KB alignment stays untouched.
 work                        = "2.12.0"
@@ -73,7 +73,7 @@ robolectric                 = "4.18.1"
 roborazzi                   = "1.81.0"
 # Finds the @Preview functions for the generated screenshot tests; the version Roborazzi
 # builds its preview support against.
-composablePreviewScanner    = "0.9.1"
+composablePreviewScanner    = "0.9.3"
 androidxTestJunit           = "1.3.0"
 # Device tests (Gradle Managed Devices, android.yml job device-tests); matches ext-junit 1.3.0.
 androidxTestRunner          = "1.7.0"
