@@ -155,12 +155,9 @@ object ModuleEdges {
 
     /**
      * Files in app/src/main outside di/ that may still name an implementation module, each with a reason.
-     * The Application is Hilt's root: it must exist before any graph and runs the process-start steps
-     * (receivers, cleanup, WorkManager) that no injected class can own without being created by it.
+     * None at present: the Application hands its process-start steps to di/ProcessStart.
      */
-    val appWiring: Map<String, String> = mapOf(
-        "BrickInventoryApp.kt" to "Hilt root (@HiltAndroidApp): process start before any activity or graph",
-    )
+    val appWiring: Map<String, String> = emptyMap()
 
     /** Single names from implementation modules every app file may use, each with a reason. */
     val appSharedNames: Map<String, String> = mapOf(
