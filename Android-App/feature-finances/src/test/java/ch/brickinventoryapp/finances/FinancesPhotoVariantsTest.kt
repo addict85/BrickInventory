@@ -13,11 +13,11 @@ import ch.brickinventoryapp.finances.ui.screens.FinanceRoute
 import ch.brickinventoryapp.finances.ui.screens.VouchersRoute
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.testing.ContextTexts
-import ch.brickinventoryapp.ui.components.NoConfirmation
 import ch.brickinventoryapp.ui.testing.PhotoStudio
 import ch.brickinventoryapp.ui.testing.PhotoStudio.Companion.ENGLISH
 import ch.brickinventoryapp.ui.testing.PhotoStudio.Companion.level
 import ch.brickinventoryapp.ui.testing.SampleImages
+import ch.brickinventoryapp.uiauth.NoConfirmation
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.loading
 import org.junit.After

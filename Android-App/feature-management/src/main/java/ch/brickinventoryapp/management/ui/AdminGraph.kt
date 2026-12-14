@@ -12,7 +12,7 @@ import ch.brickinventoryapp.model.step.StepAction
 import ch.brickinventoryapp.navigation.AreaEnvironment
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.OverlayGuard
-import ch.brickinventoryapp.ui.components.StepLock
+import ch.brickinventoryapp.uiauth.StepLock
 
 /** Management needs what every area gets, and the activity's step guard for the admin page. */
 public interface ManagementNavigation : AreaEnvironment {

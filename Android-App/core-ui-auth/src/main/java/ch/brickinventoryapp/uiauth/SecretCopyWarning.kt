@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.ui.components
+package ch.brickinventoryapp.uiauth
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text

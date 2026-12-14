@@ -14,6 +14,7 @@ dependencies {
     implementation(project(":core-data-api"))
     implementation(project(":core-ui"))
     implementation(project(":core-auth"))
+    implementation(project(":core-ui-auth"))
     implementation(project(":core-ui-inventory"))
     implementation(project(":core-state"))
     implementation(project(":core-navigation"))

@@ -48,8 +48,8 @@ import ch.brickinventoryapp.state.ui.viewmodel.AppViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.Texts
 import ch.brickinventoryapp.state.ui.viewmodel.TrustViewModel
-import ch.brickinventoryapp.ui.components.NoConfirmation
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
+import ch.brickinventoryapp.uiauth.NoConfirmation
 import coil3.ImageLoader
 import coil3.intercept.Interceptor
 import coil3.request.ErrorResult

@@ -15,6 +15,7 @@ dependencies {
     implementation(project(":core-ui"))
     // The step guard the admin page waits for (StepLock); the activity holds it.
     implementation(project(":core-auth"))
+    implementation(project(":core-ui-auth"))
     implementation(project(":core-ui-inventory"))
     implementation(project(":core-state"))
     implementation(project(":core-navigation"))
