@@ -34,6 +34,8 @@ private fun Monitoring(mon: MonitoringUiState, background: BackgroundUiState = B
 )
 
 @Preview(name = "monitoring", widthDp = 411, heightDp = 891, locale = "de-rCH")
+@Preview(name = "monitoring-fr", widthDp = 411, heightDp = 891, locale = "fr-rCH")
+@Preview(name = "monitoring-it", widthDp = 411, heightDp = 891, locale = "it-rCH")
 @Composable
 private fun MonitoringPreview() = PreviewFrame { Monitoring(MonitoringUiState()) }
 
