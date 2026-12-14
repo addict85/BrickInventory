@@ -3,6 +3,7 @@ package ch.brickinventoryapp.ui.util
 import androidx.appcompat.app.AppCompatDelegate
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.Money
+import ch.brickinventoryapp.model.util.numberFormatLocale
 import ch.brickinventoryapp.model.util.numbersLocale
 import ch.brickinventoryapp.model.util.webGrouping
 import java.text.NumberFormat
@@ -36,7 +37,7 @@ public fun appNumberLocale(): Locale {
 public fun fmtMoney(amount: Double, currencyCode: CurrencyCode?): String {
     val loc = appNumberLocale()
     return try {
-        val nf = NumberFormat.getCurrencyInstance(loc)
+        val nf = NumberFormat.getCurrencyInstance(numberFormatLocale(loc))
         nf.currency = Currency.getInstance((currencyCode ?: CurrencyCode.EUR).code)
         nf.minimumFractionDigits = 2
         nf.maximumFractionDigits = 2
@@ -56,7 +57,7 @@ public fun fmtMoneyWhole(amount: Money, currencyCode: CurrencyCode?): String = f
 
 /** Whole amount with currency ("CHF 1'720") — for chart axes, as the server delivers them. */
 public fun fmtMoneyWhole(amount: Double, currencyCode: CurrencyCode?): String = try {
-    val nf = NumberFormat.getCurrencyInstance(appNumberLocale())
+    val nf = NumberFormat.getCurrencyInstance(numberFormatLocale(appNumberLocale()))
     nf.currency = Currency.getInstance((currencyCode ?: CurrencyCode.EUR).code)
     nf.minimumFractionDigits = 0
     nf.maximumFractionDigits = 0
@@ -75,7 +76,7 @@ public fun withCurrencyGap(text: String): String =
 
 /** Amount WITHOUT currency — for places where the currency already stands next to it. */
 public fun fmtAmount(v: Double, minFractionDigits: Int = 2, maxFractionDigits: Int = 2): String {
-    val nf = NumberFormat.getNumberInstance(appNumberLocale())
+    val nf = NumberFormat.getNumberInstance(numberFormatLocale(appNumberLocale()))
     nf.minimumFractionDigits = minFractionDigits
     nf.maximumFractionDigits = maxFractionDigits
     return webGrouping(nf.format(v))

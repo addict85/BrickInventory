@@ -5,6 +5,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import ch.brickinventoryapp.model.domain.Money
+import ch.brickinventoryapp.model.util.numberFormatLocale
 import java.text.DecimalFormatSymbols
 
 /**
@@ -75,7 +76,7 @@ public object NumericInput {
     /** An empty quantity means one; whatever is in it must be a number from 1 up (not 0, not over Int). */
     public fun quantityInvalid(text: String): Boolean = text.isNotEmpty() && (text.toIntOrNull() ?: 0) < 1
 
-    private fun groupSeparator(): Char = DecimalFormatSymbols.getInstance(appNumberLocale()).groupingSeparator
+    private fun groupSeparator(): Char = DecimalFormatSymbols.getInstance(numberFormatLocale(appNumberLocale())).groupingSeparator
 
     private val CURRENCY = setOf('€', '$', '£')
     private val AMOUNT_SHAPE = Regex("""[\d.,]*\d[\d.,]*""")

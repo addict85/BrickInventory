@@ -24,6 +24,8 @@ import java.util.Locale
  *   C  isGroupingUsed not turned off in fmtInput() → red „ein Eingabefeld bekommt den Betrag ohne Tausendertrennung zurück“
  *   E  amountExamples() with the fixed strings "12,50" and "1.299,00" → red „the input example is
  *      written like every other amount“ (de-CH and en-GB)
+ *   G  numberFormatLocale() returning its input → red „fr-CH and it-CH write Swiss amounts“
+ *   H  numbersLocale() back to en-GB for fr/it → red „without a matching country form …“ (fr-CH expected)
  *   F  webGrouping() returning its input unchanged → red „de-CH groups thousands with the web's apostrophe“
  *      (the platform gave 1’863.90 with U+2019) and „de-DE writes point and comma, de-CH …“
  */
@@ -94,6 +96,21 @@ class NumberFormatTest {
         withDevice("en-US") { assertEquals("4,894.77", fmtAmount(4894.77)) }
     }
 
+    /**
+     * Swiss French and Italian write amounts like Swiss German; the platform's fr-CH gave „1 863,90 CHF“ and
+     * it-CH „SFr. 1’863.90“. Dates stay in the app language.
+     */
+    @Test
+    fun `fr-CH and it-CH write Swiss amounts`() {
+        for (tag in listOf("fr-CH", "it-CH")) {
+            withDevice(tag) {
+                assertEquals(tag, "CHF\u00A01'863.90", fmtMoney(1863.9, CurrencyCode("CHF")).replace(' ', '\u00A0'))
+                assertEquals(tag, "4'894.77", fmtAmount(4894.77))
+                assertEquals(tag, listOf("149.95", "1'299.00"), NumericInput.amountExamples().toList())
+            }
+        }
+    }
+
     /** The web's Intl writes „CHF 1'863.90“ (U+0027); the same amount must not read differently here. */
     @Test
     fun `de-CH groups thousands with the web's apostrophe`() {
@@ -124,7 +141,9 @@ class NumberFormatTest {
         val de = Locale.forLanguageTag("de")
         assertEquals("de-CH", numbersLocale(de, Locale.forLanguageTag("en-US")).toLanguageTag())
         assertEquals("de-CH", numbersLocale(de, de).toLanguageTag())
-        assertEquals("en-GB", numbersLocale(Locale.forLanguageTag("fr-FR"), Locale.forLanguageTag("fr-FR")).toLanguageTag())
+        assertEquals("fr-FR", numbersLocale(Locale.forLanguageTag("fr-FR"), Locale.forLanguageTag("fr-FR")).toLanguageTag())
+        assertEquals("fr-CH", numbersLocale(Locale.forLanguageTag("fr"), Locale.forLanguageTag("en-US")).toLanguageTag())
+        assertEquals("it-CH", numbersLocale(Locale.forLanguageTag("it"), Locale.forLanguageTag("de-CH")).toLanguageTag())
         assertEquals(
             "the country comes from the device, the language from the app",
             "de-AT",

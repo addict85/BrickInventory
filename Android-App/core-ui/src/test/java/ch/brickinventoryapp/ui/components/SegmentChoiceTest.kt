@@ -6,14 +6,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -34,6 +37,8 @@ import org.robolectric.annotation.GraphicsMode
  *   segments-unequal-height       segment row without height(IntrinsicSize.Min): fillMaxHeight
  *                                stretches each segment to the full height → red „alle Segmente …“
  *   segment-checkmark-over-edge  label back with the full inner width → red „das Haekchen …“
+ * Counter-check (run locally): SegmentLabel without the one-word branch (maxLines 2, no autoSize) → red
+ *   „a single long word stays whole …“ (Settimana on two lines)
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -85,5 +90,24 @@ class SegmentChoiceTest {
             "the segment has ${segment.size.width} px",
                 needed <= segment.size.width + 1f
         )
+    }
+
+    /** Italian chart periods on a phone card: „Settimana“ broke as „Settima/na“. */
+    @Test
+    fun `a single long word stays whole on one line and inside its segment`() {
+        compose.setContent {
+            BrickInventoryManagerTheme {
+                Box(Modifier.width(347.dp)) {
+                    SegmentChoice(listOf(1 to "Settimana", 2 to "Mese", 3 to "Anno", 4 to "Max"), chosen = 2, onChoice = {})
+                }
+            }
+        }
+        compose.waitForIdle()
+        val node = compose.onNode(hasText("Settimana"), useUnmergedTree = true).fetchSemanticsNode()
+        val layouts = mutableListOf<TextLayoutResult>()
+        node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        assertEquals("lines of „Settimana“", 1, layouts.single().lineCount)
+        assertFalse("cut off", layouts.single().hasVisualOverflow)
+        assertTrue("outside its segment", node.boundsInRoot.right <= segments().first().boundsInRoot.right)
     }
 }

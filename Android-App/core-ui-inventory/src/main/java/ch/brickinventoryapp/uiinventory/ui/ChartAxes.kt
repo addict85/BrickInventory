@@ -5,6 +5,7 @@ import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.util.DateYear
 import ch.brickinventoryapp.model.util.calendarDay
 import ch.brickinventoryapp.model.util.fmtDatum
+import ch.brickinventoryapp.model.util.numberFormatLocale
 import ch.brickinventoryapp.model.util.webGrouping
 import ch.brickinventoryapp.ui.util.withCurrencyGap
 import java.text.NumberFormat
@@ -36,7 +37,7 @@ public fun tickDate(day: Instant, monthly: Boolean, locale: Locale): String =
 public fun axisAmount(value: Money, currencyCode: CurrencyCode, locale: Locale, compact: Boolean = false): String {
     if (compact) return compactAmount(value.asDouble(), locale)
     val nf = runCatching {
-        NumberFormat.getCurrencyInstance(locale).apply {
+        NumberFormat.getCurrencyInstance(numberFormatLocale(locale)).apply {
             currency = Currency.getInstance(currencyCode.code)
             maximumFractionDigits = 0
             minimumFractionDigits = 0
@@ -47,7 +48,7 @@ public fun axisAmount(value: Money, currencyCode: CurrencyCode, locale: Locale, 
 
 /** An amount in at most four characters plus unit: 850, 1,7k, 12k, 1,2M. */
 internal fun compactAmount(value: Double, locale: Locale): String {
-    val nf = NumberFormat.getNumberInstance(locale).apply {
+    val nf = NumberFormat.getNumberInstance(numberFormatLocale(locale)).apply {
         maximumFractionDigits = 1
     minimumFractionDigits = 0
     }

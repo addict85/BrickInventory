@@ -3,11 +3,12 @@ package ch.brickinventoryapp.services.alarm
 import ch.brickinventoryapp.model.domain.AlarmDirection
 import ch.brickinventoryapp.model.domain.AlarmFetchView
 import ch.brickinventoryapp.model.domain.PriceAlertView
+import ch.brickinventoryapp.model.outcome.Outcome as FetchOutcome
+import ch.brickinventoryapp.model.util.numberFormatLocale
 import ch.brickinventoryapp.model.util.webGrouping
 import java.text.NumberFormat
 import java.util.Currency
 import java.util.Locale
-import ch.brickinventoryapp.model.outcome.Outcome as FetchOutcome
 
 /**
  * The query itself — a type alias, so the signature of [AlarmFetch.fetch]
@@ -67,7 +68,7 @@ internal object AlarmFetch {
      */
     fun text(a: PriceAlertView, below: String, over: String, numbers: Locale): String {
         val direction = if (a.direction == AlarmDirection.BELOW) below else over
-        val format = NumberFormat.getCurrencyInstance(numbers).apply {
+        val format = NumberFormat.getCurrencyInstance(numberFormatLocale(numbers)).apply {
             runCatching { currency = Currency.getInstance(a.currencyCode.code) }
             minimumFractionDigits = 2
             maximumFractionDigits = 2
