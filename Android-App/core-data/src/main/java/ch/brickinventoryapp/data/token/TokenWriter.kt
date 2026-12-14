@@ -6,7 +6,6 @@ import ch.brickinventoryapp.data.token.TokenStore.Companion.ORIGIN
 import ch.brickinventoryapp.data.token.TokenStore.Companion.SIGNED_IN_AT
 import ch.brickinventoryapp.data.token.TokenStore.Companion.SIGNED_IN_SECRET
 import ch.brickinventoryapp.network.util.NetworkPolicy
-import kotlinx.coroutines.flow.first
 
 /**
  * Writes a new token: at sign-in and after a swap (data/TokenSwap). A swap saves only if token,

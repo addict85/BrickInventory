@@ -14,7 +14,6 @@ import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.offline.Editing
-import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.Slots
 import ch.brickinventoryapp.offline.testing.OutboxStorage
 import ch.brickinventoryapp.offline.testing.StorageInventory

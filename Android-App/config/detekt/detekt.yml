@@ -20,8 +20,9 @@ complexity:
     # options of a building block) do not count; what a caller must pass does.
     functionThreshold: 8
     ignoreDefaultParameters: true
-    # Hilt providers list their dependencies, Room queries their columns: that is their contract.
-    ignoreAnnotated: ['Provides', 'Query']
+    # Hilt providers and @Inject constructors list their dependencies, Room queries their columns: that is
+    # their contract. Since InjectDefaults, no default value hides one of them from this count.
+    ignoreAnnotated: ['Provides', 'Query', 'Inject']
     # Query parameters of a Retrofit interface are the address, not a list of concerns.
     ignoreAnnotatedParameter: ['Query']
     # Test helpers with defaults for every variant (design, device, font).

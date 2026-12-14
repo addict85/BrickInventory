@@ -116,7 +116,11 @@ class TestApp(
             put<ProfileViewModel> {
                 t.track(ProfileViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, NoSession, testPasskeyOrigin()))
             }
-            put<DevicesViewModel> { t.track(DevicesViewModel(testAccountRepository(t.api, t.io), t.messages, NoSession, RequestBinding.NONE)) }
+            put<DevicesViewModel> {
+                t.track(
+                DevicesViewModel(testAccountRepository(t.api, t.io), t.messages, NoSession, RequestBinding.NONE)
+            )
+            }
             put<SecondFactorViewModel> {
                 t.track(SecondFactorViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, testPasskeyOrigin()))
             }

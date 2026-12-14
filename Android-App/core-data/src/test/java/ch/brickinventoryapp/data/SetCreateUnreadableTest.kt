@@ -38,7 +38,11 @@ class SetCreateUnreadableTest {
         )
         val steps = runBlocking {
             withTimeout(5_000) {
-                SetCreateSseClient(TestApi.redirected(server), Dispatchers.IO, BrickJson).create("10305", 1, null, null, null, null).toList()
+                SetCreateSseClient(
+                    TestApi.redirected(server),
+                    Dispatchers.IO,
+                    BrickJson
+                ).create("10305", 1, null, null, null, null).toList()
             }
         }
 

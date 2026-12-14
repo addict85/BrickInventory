@@ -43,7 +43,6 @@ import ch.brickinventoryapp.dataapi.device.AppearanceStore
 import ch.brickinventoryapp.dataapi.device.WidgetStatusStore
 import ch.brickinventoryapp.dataapi.finances.FinancesRepository
 import ch.brickinventoryapp.dataapi.session.Credentials
-import kotlinx.serialization.json.Json
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.util.DeviceLock
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
@@ -56,6 +55,7 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
+import kotlinx.serialization.json.Json
 import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 /**

@@ -63,13 +63,17 @@ internal class ProcessStart @Inject constructor(
 @Module
 @InstallIn(SingletonComponent::class)
 internal abstract class StartModule {
-    @Binds @IntoSet abstract fun firstUi(s: FirstUiStart): StartStep
+    @Binds @IntoSet
+    abstract fun firstUi(s: FirstUiStart): StartStep
 
-    @Binds @IntoSet abstract fun lockReceivers(s: LockReceivers): StartStep
+    @Binds @IntoSet
+    abstract fun lockReceivers(s: LockReceivers): StartStep
 
-    @Binds @IntoSet abstract fun leftovers(s: LeftoversStart): StartStep
+    @Binds @IntoSet
+    abstract fun leftovers(s: LeftoversStart): StartStep
 
-    @Binds @IntoSet abstract fun language(s: LanguageStart): StartStep
+    @Binds @IntoSet
+    abstract fun language(s: LanguageStart): StartStep
 }
 
 /**
@@ -97,11 +101,16 @@ internal class LockReceivers @Inject constructor(
 ) : StartStep {
     override fun run(app: Application) {
         ContextCompat.registerReceiver(
-            app, UnlockReceiver(lockWipe, areas, tokenAdoption), IntentFilter(Intent.ACTION_USER_PRESENT),
+            app,
+            UnlockReceiver(lockWipe, areas, tokenAdoption),
+            IntentFilter(Intent.ACTION_USER_PRESENT),
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
         ContextCompat.registerReceiver(
-            app, ScreenOffReceiver(lockWipe), IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED,
+            app,
+            ScreenOffReceiver(lockWipe),
+            IntentFilter(Intent.ACTION_SCREEN_OFF),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
         )
     }
 }
