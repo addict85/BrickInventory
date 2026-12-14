@@ -6,12 +6,15 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import ch.brickinventoryapp.data.cache.CacheOwner
+import ch.brickinventoryapp.data.device.SessionEnd
 import ch.brickinventoryapp.data.redemption.RedemptionSource
 import ch.brickinventoryapp.data.session.AccountStore
 import ch.brickinventoryapp.data.stream.CreateWithStore
+import ch.brickinventoryapp.data.token.ServerTokenRotator
+import ch.brickinventoryapp.data.token.TokenParts
+import ch.brickinventoryapp.data.token.TokenRotator
 import ch.brickinventoryapp.data.token.TokenStore
 import ch.brickinventoryapp.data.token.TokenSwap
-import ch.brickinventoryapp.dataapi.account.AccountRepository
 import ch.brickinventoryapp.dataapi.collection.SetCreator
 import ch.brickinventoryapp.dataapi.session.LoginStore
 import ch.brickinventoryapp.model.address.AddressRules
@@ -27,7 +30,6 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.serialization.json.Json
-import javax.inject.Provider
 import javax.inject.Singleton
 
 /** Interfaces of the data layer and their implementations, where the data layer knows them. */
@@ -50,21 +52,33 @@ internal object DataModule {
         @ApplicationContext context: Context,
     ): DataStore<Preferences> = PreferenceDataStoreFactory.create { context.preferencesDataStoreFile("app_prefs") }
 
+    /** Whom the local store belongs to: the account areas read the token mirrors themselves. */
+    @Provides
+    fun provideCacheOwner(p: TokenParts): CacheOwner = p.areas
+
+    /** The sign-out job comes from the stored ciphertext, not through TokenStore. */
+    @Provides
+    fun provideRedemptionSource(p: TokenParts): RedemptionSource = p.redemptions
+
+    /** Sign-out writes under the same lock as sign-in and swap: the writer's job. */
+    @Provides
+    fun provideSessionEnd(p: TokenParts): SessionEnd = p.writer
+
     /**
-     * The token swap. Provider instead of directly: the account repository depends on the
-     * api client, and that needs this swap — without the detour a cycle.
+     * The token swap. The clients need it, and it needs only [TokenRotator], which runs on its own client
+     * without a rotation reason (NetworkModule): no cycle, so no Provider.
      */
     @Provides
     @Singleton
     fun provideTokenSwap(
         p: TokenStore,
-        account: Provider<AccountRepository>,
+        rotator: TokenRotator,
         @ApplicationScope area: CoroutineScope,
         lock: DeviceLock,
     ): TokenSwap = TokenSwap(
         state = { p.tokenStatus() },
         replace = { before, newValue, origin -> p.replaceSwappedToken(before, newValue, origin) },
-        rotate = { account.get().rotateToken(it) },
+        rotate = rotator::rotate,
         background = area,
         ready = { !lock.locked() },
     )
@@ -76,9 +90,7 @@ internal object DataModule {
 internal abstract class DataBindings {
     @Binds abstract fun loginStore(p: AccountStore): LoginStore
 
-    @Binds abstract fun redemptionSource(p: TokenStore): RedemptionSource
-
-    @Binds abstract fun cacheOwner(p: TokenStore): CacheOwner
-
     @Binds abstract fun setCreator(c: CreateWithStore): SetCreator
+
+    @Binds abstract fun tokenRotator(r: ServerTokenRotator): TokenRotator
 }

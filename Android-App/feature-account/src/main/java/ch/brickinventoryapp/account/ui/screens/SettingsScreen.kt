@@ -40,9 +40,7 @@ import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceActions
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.TrustViewModel
-import ch.brickinventoryapp.ui.components.AppLockChoice
 import ch.brickinventoryapp.ui.components.ErrorMessage
-import ch.brickinventoryapp.ui.components.LocalAppLock
 import ch.brickinventoryapp.ui.components.SegmentChoice
 import ch.brickinventoryapp.ui.components.SelectionField
 import ch.brickinventoryapp.ui.components.SettingsCard
@@ -59,6 +57,8 @@ import ch.brickinventoryapp.ui.theme.brightnessSelectable
 import ch.brickinventoryapp.ui.theme.centeredUntil
 import ch.brickinventoryapp.ui.title
 import ch.brickinventoryapp.ui.util.openExtern
+import ch.brickinventoryapp.uiauth.AppLockChoice
+import ch.brickinventoryapp.uiauth.LocalAppLock
 import ch.brickinventoryapp.uistate.errorMessage
 
 /** What settings shows; the route gathers it from the flows of three ViewModels. */

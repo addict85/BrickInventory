@@ -1,6 +1,6 @@
 # Read after detekt.yml for core-ui only (Detekt.kt); the later file wins, so the shared imports
-# are repeated. The design system draws app lock and step guard, it does not hold keys or secrets:
-# that is core-auth, and a Keystore or biometric call here would rebuild it beside the module.
+# are repeated. The design system holds no keys or secrets: that is core-auth (its screens are
+# core-ui-auth), and a Keystore or biometric call here would rebuild it beside the module.
 style:
   ForbiddenImport:
     active: true

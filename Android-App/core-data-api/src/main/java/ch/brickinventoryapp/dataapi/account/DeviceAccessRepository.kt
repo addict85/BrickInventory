@@ -4,9 +4,9 @@ import ch.brickinventoryapp.model.domain.DeviceView
 import ch.brickinventoryapp.model.outcome.Outcome
 
 /**
- * The account's tokens: the devices signed in, ending their access, swapping and
- * redeeming the own token. Its own interface because rotation and sign-out run in the
- * background, without any account screen.
+ * The account's tokens: the devices signed in, ending their access and redeeming the own
+ * token. Its own interface because sign-out runs in the background, without any account screen.
+ * The swap is TokenRotator in core-data: the network layer itself needs it.
  */
 public interface DeviceAccessRepository {
     public suspend fun getTokens(): Outcome<List<DeviceView>>
@@ -16,8 +16,6 @@ public interface DeviceAccessRepository {
 
     /** How many accesses were ended. */
     public suspend fun endOther(): Outcome<Int>
-
-    public suspend fun rotateToken(oldToken: String): Outcome<SwappedToken>
 
     public suspend fun logoutAtServer(limitMs: Long = 3_000): Boolean
 

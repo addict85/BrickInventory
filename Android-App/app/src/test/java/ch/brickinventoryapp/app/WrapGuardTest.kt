@@ -263,7 +263,7 @@ class WrapGuardTest {
         SettingsViewModel(
         world.t.area(),
         world.t.sync,
-        testAccountRepository(world.t.api, world.t.io),
+        testAccountRepository(world.t.api),
         world.t.alerts(),
         testPartsRepository(world.t.api)
     )
@@ -400,7 +400,7 @@ class WrapGuardTest {
             "job_process":{"heartbeat":null,"age_seconds":null,"running":true}}"""
         val vm = MonitoringViewModel(
             testManagementRepository(world.t.api),
-            testAccountRepository(world.t.api, world.t.io),
+            testAccountRepository(world.t.api),
             world.t.messages,
             SavedStateHandle()
         )

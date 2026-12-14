@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.ui.components
+package ch.brickinventoryapp.uiauth
 
 import android.app.KeyguardManager
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +24,8 @@ import androidx.core.content.getSystemService
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.brickinventoryapp.auth.AppLock
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.ui.components.OverlayGuard
+import ch.brickinventoryapp.ui.components.SelectionField
 import ch.brickinventoryapp.ui.theme.Spacing
 
 /** The activity's app lock; without a provider, settings shows no choice. */

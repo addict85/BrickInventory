@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.ui.components
+package ch.brickinventoryapp.uiauth
 
 import android.view.WindowManager
 import androidx.activity.ComponentActivity

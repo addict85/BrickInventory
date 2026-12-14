@@ -20,12 +20,12 @@ import ch.brickinventoryapp.auth.StepGuard
 import ch.brickinventoryapp.model.file.FileRef
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.ui.viewmodel.DevicesSettingsViewModel
-import ch.brickinventoryapp.ui.components.NoConfirmation
 import ch.brickinventoryapp.ui.components.OverlayGuard
 import ch.brickinventoryapp.ui.components.StepUpDialog
 import ch.brickinventoryapp.ui.components.Subpage
 import ch.brickinventoryapp.ui.components.UndoMessage
 import ch.brickinventoryapp.ui.theme.ReadingWidth
+import ch.brickinventoryapp.uiauth.NoConfirmation
 import ch.brickinventoryapp.uistate.StepUpPrompt
 import coil3.ImageLoader
 

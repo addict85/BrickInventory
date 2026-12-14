@@ -1,14 +1,14 @@
 package ch.brickinventoryapp.data
 
-import ch.brickinventoryapp.data.api.AccountApi
+import ch.brickinventoryapp.data.api.RotationApi
 import ch.brickinventoryapp.data.testing.TestApi
 import ch.brickinventoryapp.data.testing.completingConverter
-import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.token.ExchangeOutcome
+import ch.brickinventoryapp.data.token.ServerTokenRotator
 import ch.brickinventoryapp.data.token.TokenLimit
+import ch.brickinventoryapp.data.token.TokenRotator
 import ch.brickinventoryapp.data.token.TokenStatus
 import ch.brickinventoryapp.data.token.TokenSwap
-import ch.brickinventoryapp.dataapi.account.AccountRepository
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.network.di.AccessState
 import ch.brickinventoryapp.network.di.PLACEHOLDER_BASE
@@ -36,8 +36,7 @@ import java.util.Collections
 import java.util.concurrent.TimeUnit
 
 /**
- * The swap of the token in the real network path: guard, account repository and
- * TokenSwap via one client, against a test server that rejects the old token
+ * The swap of the token in the real network path: guard, rotator and TokenSwap, against a test server that rejects the old token
  * or requests the swap via header. The test server speaks http
  * on localhost; the guard therefore runs as in the debug build (development = true).
  *
@@ -47,7 +46,7 @@ import java.util.concurrent.TimeUnit
  *      (401 instead of 200, session expired reported)
  *   B  the branch for the header removed → red “the header swaps in the
  *      background, once” (timeout, no swap)
- *   C  AccountApi.rotateToken again as `suspend` (via the dispatcher) →
+ *   C  RotationApi.rotateToken again as `suspend` (via the dispatcher) →
  *      red “simultaneously rejected requests do not block the swap”
  *      (timeout: both slots wait for the swap, the swap for
  *      a slot)
@@ -56,7 +55,7 @@ import java.util.concurrent.TimeUnit
  *      removed → red “a server switch during the retry …” (LATER)
  *   E  in the guard again the old rule (header only dropped if it is the current
  *      token) → red “a self-set old token goes out … after the server switch”
- *   F  in AccountRepository.rotateToken() a fixed foreign origin instead of the
+ *   F  in ServerTokenRotator.rotate() a fixed foreign origin instead of the
  *      request URL → red “a rejected old token is swapped …”,
  *      “simultaneously rejected …”, “the header swaps …” (nothing saved)
  */
@@ -90,10 +89,10 @@ class TokenRotationTest {
     /** Like PreferencesManager.tokenStatus(): without binding the registered address counts. */
     private fun state() = TokenStatus(saved, NetworkPolicy.origin(address()), limit.generation)
 
-    private fun swapFor(k: () -> AccountRepository, save: (String) -> Unit) = TokenSwap(
+    private fun swapFor(k: () -> TokenRotator, save: (String) -> Unit) = TokenSwap(
         state = { state() },
         replace = { before, newValue, h -> limit.replaceIf(before, h, { state() }) { save(newValue) } },
-        rotate = { k().rotateToken(it) },
+        rotate = { k().rotate(it) },
         pauses = listOf(50, 50, 50),
         background = background,
     )
@@ -121,8 +120,8 @@ class TokenRotationTest {
         server.start()
     }
 
-    private val account: AccountRepository
-    private val swapping = swapFor({ account }) {
+    private val rotator: TokenRotator
+    private val swapping = swapFor({ rotator }) {
         events += "speichere $it"
     saved = it
     }
@@ -130,13 +129,21 @@ class TokenRotationTest {
         .addInterceptor(ServerGuard(situation, true, development = true, sessionExpired = { expired++ }, rotation = swapping))
         .readTimeout(2, TimeUnit.SECONDS).build()
 
+    /** As in NetworkModule: the swap on its own client, whose guard has no rotation reason. */
+    private val rotationClient = OkHttpClient.Builder()
+        .addInterceptor(ServerGuard(situation, true, development = true, sessionExpired = { expired++ }))
+        .readTimeout(2, TimeUnit.SECONDS).build()
+
     init {
-        account = testAccountRepository(
-            Retrofit.Builder().baseUrl(PLACEHOLDER_BASE).client(client)
-            .addConverterFactory(completingConverter())
-            .build().create(AccountApi::class.java)
-        )
+        rotator = rotatorOn(rotationClient, PLACEHOLDER_BASE)
     }
+
+    private fun rotatorOn(c: OkHttpClient, base: String): TokenRotator = ServerTokenRotator(
+        Retrofit.Builder().baseUrl(base).client(c)
+            .addConverterFactory(completingConverter())
+            .build().create(RotationApi::class.java),
+        Dispatchers.IO,
+    )
 
     @After
     fun tearDown() {
@@ -164,16 +171,13 @@ class TokenRotationTest {
     @Test
     fun `simultaneously rejected requests do not block the swap`() {
         val places = okhttp3.Dispatcher().apply { maxRequestsPerHost = 2 }
-        lateinit var k: AccountRepository
+        lateinit var k: TokenRotator
         val t = swapFor({ k }) { saved = it }
         val c = OkHttpClient.Builder().dispatcher(places)
             .addInterceptor(ServerGuard(situation, true, development = true, sessionExpired = { expired++ }, rotation = t))
             .readTimeout(2, TimeUnit.SECONDS).build()
-        k = testAccountRepository(
-            Retrofit.Builder().baseUrl(server.url("/")).client(c)
-            .addConverterFactory(completingConverter())
-            .build().create(AccountApi::class.java)
-        )
+        // The worst case: the swap on the very client whose slots the rejected requests hold.
+        k = rotatorOn(c, server.url("/").toString())
         val codes: MutableList<Int> = Collections.synchronizedList(mutableListOf())
         repeat(2) {
             c.newCall(Request.Builder().url(server.url("/api/v2/sets")).build()).enqueue(object : okhttp3.Callback {
@@ -247,7 +251,7 @@ class TokenRotationTest {
         try {
             saved = ""
             moved = newer.url("/").toString().trimEnd('/')
-            val r = kotlinx.coroutines.runBlocking { account.rotateToken("alt") }
+            val r = kotlinx.coroutines.runBlocking { rotator.rotate("alt") }
             assertTrue(r is Outcome.Failure)
             assertEquals(listOf<String?>(null), there.toList())
         } finally {

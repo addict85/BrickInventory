@@ -28,10 +28,7 @@ import ch.brickinventoryapp.data.repository.withoutContent
 import ch.brickinventoryapp.dataapi.account.AccountRepository
 import ch.brickinventoryapp.dataapi.account.LoginReply
 import ch.brickinventoryapp.dataapi.account.RedemptionOutcome
-import ch.brickinventoryapp.dataapi.account.SwappedToken
 import ch.brickinventoryapp.model.appearance.Design
-import ch.brickinventoryapp.model.coroutines.BrickDispatchers
-import ch.brickinventoryapp.model.coroutines.Dispatcher
 import ch.brickinventoryapp.model.domain.AccountCreation
 import ch.brickinventoryapp.model.domain.AccountOwner
 import ch.brickinventoryapp.model.domain.AccountSettings
@@ -57,7 +54,6 @@ import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.model.util.parseInstant
 import ch.brickinventoryapp.network.util.AppLog
 import ch.brickinventoryapp.network.util.NetworkPolicy
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -72,8 +68,6 @@ import javax.inject.Singleton
 @Singleton
 internal class AccountRepositoryImpl @Inject constructor(
     private val api: AccountApi,
-    /** For the blocking swap. */
-    @param:Dispatcher(BrickDispatchers.IO) private val io: CoroutineDispatcher,
     private val json: Json,
 ) : AccountRepository {
 
@@ -264,23 +258,6 @@ internal class AccountRepositoryImpl @Inject constructor(
     override suspend fun endOther(): Outcome<Int> =
         safeCall { api.endOther(EndOthersRequest()) }
             .mapData { it.accesses }
-
-    /**
-     * Swap the token; [oldToken] explicitly goes along (see data/TokenSwap).
-     * Synchronous on an IO thread, bypassing OkHttp's dispatcher (AccountApi.rotateToken).
-     * The origin comes from the request that actually went: the new token is bound only to it.
-     */
-    override suspend fun rotateToken(oldToken: String): Outcome<SwappedToken> {
-        var origin: String? = null
-        val r = safeCall {
-            kotlinx.coroutines.withContext(io) { api.rotateToken("Bearer $oldToken").execute() }
-                .also { origin = NetworkPolicy.origin(it.raw().request.url.toString()) }
-        }
-        return when (r) {
-            is Outcome.Success -> Outcome.Success(SwappedToken(r.data.token, origin), state = r.state, buffered = r.buffered)
-            is Outcome.Failure -> r
-        }
-    }
 
     /**
      * Invalidate the token at the server before it disappears locally — otherwise it would stay

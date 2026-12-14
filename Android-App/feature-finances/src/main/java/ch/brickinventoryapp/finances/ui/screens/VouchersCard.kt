@@ -28,13 +28,13 @@ import ch.brickinventoryapp.ui.components.BoxRow
 import ch.brickinventoryapp.ui.components.ErrorHint
 import ch.brickinventoryapp.ui.components.HintText
 import ch.brickinventoryapp.ui.components.LabelAndValue
-import ch.brickinventoryapp.ui.components.NoConfirmation
-import ch.brickinventoryapp.ui.components.SecretCopyWarning
 import ch.brickinventoryapp.ui.components.SettingsCard
 import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.util.fmtMoney
+import ch.brickinventoryapp.uiauth.NoConfirmation
+import ch.brickinventoryapp.uiauth.SecretCopyWarning
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.loading
 import ch.brickinventoryapp.uistate.running

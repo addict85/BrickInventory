@@ -7,8 +7,8 @@ import androidx.compose.ui.test.performClick
 import androidx.fragment.app.FragmentActivity
 import ch.brickinventoryapp.auth.DevicesStepProtection
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.ui.components.WithoutLockWarning
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
+import ch.brickinventoryapp.uiauth.WithoutLockWarning
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

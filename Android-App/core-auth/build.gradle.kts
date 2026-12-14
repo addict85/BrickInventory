@@ -1,5 +1,5 @@
 // Proof of presence on this device: app lock, step guard with its Keystore keys and key
-// attestation, and the secret clipboard. Without Compose (ModuleEdges.withoutUi): core-ui draws
+// attestation, and the secret clipboard. Without Compose (ModuleEdges.withoutUi): core-ui-auth draws
 // the screens for it and the areas call it, so the design system stays free of security logic.
 plugins {
     alias(libs.plugins.brickinventory.android.library)
