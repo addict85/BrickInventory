@@ -7,6 +7,7 @@ import ch.brickinventoryapp.contract.StorageRequest
 import ch.brickinventoryapp.contract.UpdateQuantityRequest
 import ch.brickinventoryapp.contract.mapping.asView
 import ch.brickinventoryapp.data.account.GALLERY_PAGE_SIZE
+import ch.brickinventoryapp.data.account.asRequest
 import ch.brickinventoryapp.data.api.SetsApi
 import ch.brickinventoryapp.data.device.NetworkState.RetryPolicy
 import ch.brickinventoryapp.data.local.asRequest
@@ -27,6 +28,7 @@ import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.SetRecorded
 import ch.brickinventoryapp.model.domain.SetSort
 import ch.brickinventoryapp.model.domain.SetView
+import ch.brickinventoryapp.model.domain.StepUpProof
 import ch.brickinventoryapp.model.domain.TrashItemView
 import ch.brickinventoryapp.model.local.Local
 import ch.brickinventoryapp.model.local.StockKind
@@ -160,11 +162,11 @@ internal class SetsRepositoryImpl @Inject constructor(
     override suspend fun deleteFromTrash(id: Int): Outcome<Unit> =
         safeCall { api.deleteFromTrash(id) }.promised({ it.success }) { }
 
-    override suspend fun emptyTrash(): Outcome<Int> =
-        safeCall { api.emptyTrash() }.promised({ it.success }) { it.removed }
+    override suspend fun emptyTrash(proof: StepUpProof): Outcome<Int> =
+        safeCall { api.emptyTrash(proof.asRequest()) }.promised({ it.success }) { it.removed }
 
-    override suspend fun deleteOwnInventory(): Outcome<Int> =
-        safeCall { api.deleteOwnInventory() }.promised({ it.success }) { it.sets + it.parts + it.minifigs }
+    override suspend fun deleteOwnInventory(proof: StepUpProof): Outcome<Int> =
+        safeCall { api.deleteOwnInventory(proof.asRequest()) }.promised({ it.success }) { it.sets + it.parts + it.minifigs }
 }
 
 /**

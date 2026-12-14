@@ -339,6 +339,29 @@
       ]
     },
     {
+      "method": "POST",
+      "path": "/api/v2/auth/passkey/register",
+      "type": "PasskeyCreated",
+      "query": [],
+      "body": "PasskeyRegisterRequest",
+      "body_fields": [
+        "name",
+        "response"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/auth/passkey/register/options",
+      "type": "PasskeyOptions",
+      "query": [],
+      "body": "SecondFactorRequest",
+      "body_fields": [
+        "code",
+        "passkey",
+        "password"
+      ]
+    },
+    {
       "method": "GET",
       "path": "/api/v2/auth/passkeys",
       "type": "PasskeyList",
@@ -691,8 +714,12 @@
       "path": "/api/v2/inventory",
       "type": "HoldingCleared",
       "query": [],
-      "body": null,
-      "body_fields": []
+      "body": "SecondFactorRequest",
+      "body_fields": [
+        "code",
+        "passkey",
+        "password"
+      ]
     },
     {
       "method": "GET",
@@ -1493,6 +1520,14 @@
     },
     {
       "method": "GET",
+      "path": "/api/v2/settings/export/data",
+      "type": "ResponseBody",
+      "query": [],
+      "body": null,
+      "body_fields": []
+    },
+    {
+      "method": "GET",
       "path": "/api/v2/settings/household",
       "type": "HouseholdStatusResponse",
       "query": [],
@@ -1885,8 +1920,12 @@
       "path": "/api/v2/trash",
       "type": "TrashEmptied",
       "query": [],
-      "body": null,
-      "body_fields": []
+      "body": "SecondFactorRequest",
+      "body_fields": [
+        "code",
+        "passkey",
+        "password"
+      ]
     },
     {
       "method": "GET",

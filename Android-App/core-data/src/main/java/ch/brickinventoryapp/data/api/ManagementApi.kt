@@ -25,6 +25,7 @@ import retrofit2.http.PUT
 import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
+import retrofit2.http.Streaming
 
 /**
  * Operation of the server and data maintenance: CSV import, log, startup state,
@@ -32,6 +33,11 @@ import retrofit2.http.Query
  * Much of it only for admins; the server checks that, not the app.
  */
 public interface ManagementApi {
+
+    /** The whole own collection as a ZIP of CSV files, streamed: it can be larger than the heap. */
+    @Streaming
+    @GET("api/v2/settings/export/data")
+    public suspend fun exportData(): Response<okhttp3.ResponseBody>
 
     // ── CSV import: the same addresses as in the web app ──
     //

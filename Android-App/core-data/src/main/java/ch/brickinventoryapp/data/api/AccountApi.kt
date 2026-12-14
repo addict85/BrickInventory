@@ -15,10 +15,12 @@ import ch.brickinventoryapp.contract.LoginRequest
 import ch.brickinventoryapp.contract.LoginResponse
 import ch.brickinventoryapp.contract.MeResponse
 import ch.brickinventoryapp.contract.OthersEnded
+import ch.brickinventoryapp.contract.PasskeyCreated
 import ch.brickinventoryapp.contract.PasskeyList
 import ch.brickinventoryapp.contract.PasskeyLoginRequest
 import ch.brickinventoryapp.contract.PasskeyOptions
 import ch.brickinventoryapp.contract.PasskeyOptionsRequest
+import ch.brickinventoryapp.contract.PasskeyRegisterRequest
 import ch.brickinventoryapp.contract.PasswordChange
 import ch.brickinventoryapp.contract.ProfileRequest
 import ch.brickinventoryapp.contract.ProfileResponse
@@ -173,9 +175,20 @@ public interface AccountApi {
         @Body confirmation: SecondFactorRequest,
     ): Response<TokenRevocation>
 
-    /** The own passkeys. Adding one stays in the browser: the server takes a new one only from a session (routes/auth/passkey.ts). */
+    /** The own passkeys. */
     @GET("api/v2/auth/passkeys")
     public suspend fun getPasskeys(): Response<PasskeyList>
+
+    /** Options for a new passkey; the body carries the step-up proof the server always asks for. */
+    @POST("api/v2/auth/passkey/register/options")
+    public suspend fun passkeyRegisterOptions(
+        @Body proof: SecondFactorRequest,
+    ): Response<PasskeyOptions>
+
+    @POST("api/v2/auth/passkey/register")
+    public suspend fun registerPasskey(
+        @Body request: PasskeyRegisterRequest,
+    ): Response<PasskeyCreated>
 
     /** Removes one own passkey; the body carries the step-up proof the server always asks for. */
     @HTTP(method = "DELETE", path = "api/v2/auth/passkeys/{id}", hasBody = true)

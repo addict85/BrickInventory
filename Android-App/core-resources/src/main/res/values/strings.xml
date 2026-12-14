@@ -1439,7 +1439,9 @@
     <string name="csv_columns_show">Technical column names</string>
     <string name="csv_columns_hint">The first row of the file names the columns like this. Older files with “richtung” and “schwelle” still work.</string>
     <string name="csv_export_title">Export</string>
-    <string name="csv_export_hint">You save the whole collection as a ZIP of CSV files in the web app under More → Import and export.</string>
+    <string name="csv_export_hint">The whole collection as a ZIP of CSV files, the same file as in the web app under More → Import and export.</string>
+    <string name="csv_export_saved">Collection saved</string>
+    <string name="csv_export_button">Save as ZIP</string>
     <string name="csv_failed_rows_title">Rows not taken over</string>
     <string name="csv_failed_row">Row %1$d · %2$s: %3$s</string>
     <string name="csv_failed_rows_more">… (+%1$d)</string>
@@ -1470,7 +1472,9 @@
     <string name="passkeys_remove_confirm">Continue to confirm</string>
     <string name="passkeys_removed">Passkey removed</string>
     <string name="passkeys_already_gone">This passkey was already removed.</string>
-    <string name="passkeys_add_in_web">You add new passkeys in the web app under Account &amp; settings → Passkeys.</string>
+    <string name="passkeys_add_in_web">Here you add a passkey for this device; in the web app under Account &amp; settings → Passkeys one for the computer.</string>
+    <string name="passkeys_added">Passkey “%1$s” added</string>
+    <string name="passkeys_add">Add passkey</string>
     <string name="passkeys_without_domain">Passkeys are not set up on this server yet – please ask the administrator.</string>
     <string name="data_delete_title">Empty collection</string>
     <string name="data_delete_text">All your sets, manually entered parts and minifigures go to the trash. You can restore them there for 30 days.</string>
@@ -1597,7 +1601,6 @@
     <string name="share_view_wanted">Wishlist</string>
     <string name="share_view_finances">Finances</string>
     <string name="share_search">Search number or name</string>
-    <string name="share_more">Show more</string>
     <string name="share_empty">Nothing here yet.</string>
     <string name="share_none_title">No shared collections</string>
     <string name="share_none_text">Open the link in an invitation and the collection appears here.</string>

@@ -6,6 +6,7 @@ import ch.brickinventoryapp.contract.LoginRequest
 import ch.brickinventoryapp.contract.LoginResponse
 import ch.brickinventoryapp.contract.PasskeyLoginRequest
 import ch.brickinventoryapp.contract.PasskeyOptionsRequest
+import ch.brickinventoryapp.contract.PasskeyRegisterRequest
 import ch.brickinventoryapp.contract.PasswordChange
 import ch.brickinventoryapp.contract.ProfileRequest
 import ch.brickinventoryapp.contract.QrCollectRequest
@@ -246,6 +247,13 @@ internal class AccountRepositoryImpl @Inject constructor(
 
     override suspend fun deletePasskey(id: Int, proof: StepUpProof): Outcome<Int> =
         safeCall { api.deletePasskey(id, proof.asRequest()) }.promised({ it.success }) { it.deleted }
+
+    override suspend fun passkeyRegisterOptions(proof: StepUpProof): Outcome<JsonObject> =
+        safeCall { api.passkeyRegisterOptions(proof.asRequest()) }.promised({ it.success }) { it.options }
+
+    override suspend fun registerPasskey(response: String, name: String): Outcome<String> =
+        safeCall { api.registerPasskey(PasskeyRegisterRequest(name = name, response = passkeyJson(response))) }
+            .promised({ it.success }) { it.passkey.name }
 
     override suspend fun getTokens(): Outcome<List<DeviceView>> =
         safeCall { api.getTokens() }.promised({ it.success }, { it.error }) { r -> r.tokens.map { it.asDevice() } }

@@ -1,6 +1,6 @@
 /** Managing passkeys in the own account; logging in with them happens in routes/auth.ts. */
 import { guardFor } from '../../src/account/http/inbox';
-import { perSession, signedInUserId } from '../../src/account/http/login';
+import { signedInUserId } from '../../src/account/http/login';
 import { requireStepUp } from '../../src/account/http/stepUp';
 import { contractRouter } from '../../src/http/contractRouter';
 import { devicesNameValid } from '../../src/account';
@@ -23,10 +23,10 @@ export function buildPasskeyRouter(d: Pick<Services, 'account' | 'factors' | 'co
     };
   });
 
-  // A new login method only from the browser session: the WebAuthn ceremony needs the
-  // browser, and an app token must not mint a login of the full account.
+  // Session or app alike: a passkey is a lasting login, so it takes the step-up every time, and a
+  // token alone (stolen, without password or code) cannot mint one. The app registers through
+  // Android's Credential Manager; its origin is the enrolled certificate (androidOrigins).
   router.endpoint('POST /api/v2/auth/passkey/register/options', requireLoginOrToken, async (req, res) => {
-    if (!perSession(req)) failDomain('forbidden', 'session_only');
     const uid = signedInUserId(req);
     // A passkey is a login of its own that survives "end other sessions": always a fresh proof.
     await requireStepUp(d.account, req, res);
@@ -37,7 +37,6 @@ export function buildPasskeyRouter(d: Pick<Services, 'account' | 'factors' | 'co
   });
 
   router.endpoint('POST /api/v2/auth/passkey/register', requireLoginOrToken, async req => {
-    if (!perSession(req)) failDomain('forbidden', 'session_only');
     if (!devicesNameValid(req.input.name)) failDomain('invalid', 'device_name_invalid');
     const fresh = await d.factors.verifyRegistration(
       signedInUserId(req),

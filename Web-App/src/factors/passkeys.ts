@@ -148,7 +148,7 @@ export async function verifyRegistration(
   const v = await verifyRegistrationResponse({
     response: reply,
     expectedChallenge: challenge,
-    expectedOrigin: rp.origin,
+    expectedOrigin: [rp.origin, ...androidOrigins(k.config)],
     expectedRPID: rp.rpID,
     requireUserVerification: true,
   }).catch(rejected);
@@ -200,7 +200,7 @@ export async function verifyAuthentication(
   const k = await kx.passkeys.byCredentialId(reply.id, uid);
   if (!k) return null;
   const v = await verifyAuthenticationResponse({
-    // Registration only happens in the browser; logging in may also use the enrolled app.
+    // Browser or the enrolled app (its signing certificate), as when registering.
     response: reply,
     expectedChallenge: challenge,
     expectedOrigin: [rp.origin, ...androidOrigins(kx.config)],

@@ -124,6 +124,9 @@ internal data class CsvUploadUiState(
     /** Which kind is currently uploading — for showing it on the right button. */
     val kind: CsvImportKind? = null,
     val outcome: CsvResultView? = null,
+    /** Saving the whole collection as ZIP; [exported] once a file was written in full. */
+    val export: Operation = Operation.Done,
+    val exported: Boolean = false,
 )
 
 /**

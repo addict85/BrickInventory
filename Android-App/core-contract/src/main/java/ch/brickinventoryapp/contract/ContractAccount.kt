@@ -192,6 +192,12 @@ public data class PasskeyOptionsRequest(
 )
 
 @Serializable
+public data class PasskeyRegisterRequest(
+    @SerialName("name") @EncodeDefault(EncodeDefault.Mode.NEVER) val name: String? = null,
+    @SerialName("response") @EncodeDefault(EncodeDefault.Mode.NEVER) val response: JsonObject? = null,
+)
+
+@Serializable
 public data class PasswordChange(
     @SerialName("newPassword") val newPassword: String,
     @SerialName("passkeys_revoked") @EncodeDefault(EncodeDefault.Mode.NEVER) val passkeysRevoked: Boolean? = null,

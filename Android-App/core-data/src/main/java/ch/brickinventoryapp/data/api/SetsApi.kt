@@ -23,6 +23,7 @@ import ch.brickinventoryapp.contract.PriceAlertResponse
 import ch.brickinventoryapp.contract.PriceAlertsResponse
 import ch.brickinventoryapp.contract.QuantityChanged
 import ch.brickinventoryapp.contract.Restored
+import ch.brickinventoryapp.contract.SecondFactorRequest
 import ch.brickinventoryapp.contract.SetExistsResponse
 import ch.brickinventoryapp.contract.SetInfoResponse
 import ch.brickinventoryapp.contract.SetResponse
@@ -44,6 +45,7 @@ import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.HTTP
 import retrofit2.http.Header
 import retrofit2.http.Multipart
 import retrofit2.http.POST
@@ -320,10 +322,15 @@ public interface SetsApi : PartsQueryApi, MinifigsQueryApi {
         @Path("id") id: Int,
     ): Response<Done>
 
-    @DELETE("api/v2/trash")
-    public suspend fun emptyTrash(): Response<TrashEmptied>
+    /** The body carries the step-up proof; app accesses may send it empty until the operator requires it. */
+    @HTTP(method = "DELETE", path = "api/v2/trash", hasBody = true)
+    public suspend fun emptyTrash(
+        @Body proof: SecondFactorRequest,
+    ): Response<TrashEmptied>
 
-    /** Every own set, manual part and figure into the trash; never what a linked account holds. */
-    @DELETE("api/v2/inventory")
-    public suspend fun deleteOwnInventory(): Response<HoldingCleared>
+    /** Every own set, manual part and figure into the trash; never what a linked account holds. Step-up as for emptyTrash. */
+    @HTTP(method = "DELETE", path = "api/v2/inventory", hasBody = true)
+    public suspend fun deleteOwnInventory(
+        @Body proof: SecondFactorRequest,
+    ): Response<HoldingCleared>
 }

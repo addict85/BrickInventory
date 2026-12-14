@@ -71,6 +71,8 @@ public data class ShareUiState(
     val search: String = "",
     val content: ShareContent = ShareContent.Loading,
     val problem: ShareProblem? = null,
+    /** Pulled down: the rows stay while info and first page come anew. */
+    val refreshing: Boolean = false,
 )
 
 /** What the share screen can do; the ViewModel implements it, previews and tests pass their own. */
@@ -79,6 +81,7 @@ public interface ShareActions {
     public fun search(text: String)
     public fun more()
     public fun retry()
+    public fun refresh()
     public suspend fun image(address: String): ImageBitmap?
 }
 
@@ -109,6 +112,8 @@ public class ShareViewModel @Inject constructor(
     override fun more(): Unit = loader.more()
 
     override fun retry(): Unit = loader.open()
+
+    override fun refresh(): Unit = loader.open(refreshing = true)
 
     override suspend fun image(address: String): ImageBitmap? {
         val bytes = content.image(id, address) ?: return null

@@ -6,6 +6,7 @@ import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.SetRecorded
 import ch.brickinventoryapp.model.domain.SetSort
 import ch.brickinventoryapp.model.domain.SetView
+import ch.brickinventoryapp.model.domain.StepUpProof
 import ch.brickinventoryapp.model.domain.TrashItemView
 import ch.brickinventoryapp.model.local.Local
 import ch.brickinventoryapp.model.outcome.Outcome
@@ -86,10 +87,10 @@ public interface SetsRepository {
         /** Gone for good; the stock is untouched, the item already left it when it was deleted. */
         public suspend fun deleteFromTrash(id: Int): Outcome<Unit>
 
-        /** Deletes every entry the caller may write; the number removed. */
-        public suspend fun emptyTrash(): Outcome<Int>
+        /** Deletes every entry the caller may write; the number removed. [proof] may be empty: the server says when it wants one. */
+        public suspend fun emptyTrash(proof: StepUpProof): Outcome<Int>
 
-        /** Every own set, manual part and figure into the trash (restorable); how many went. */
-        public suspend fun deleteOwnInventory(): Outcome<Int>
+        /** Every own set, manual part and figure into the trash (restorable); how many went. Step-up as for [emptyTrash]. */
+        public suspend fun deleteOwnInventory(proof: StepUpProof): Outcome<Int>
     }
 }

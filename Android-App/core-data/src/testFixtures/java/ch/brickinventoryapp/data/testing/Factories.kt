@@ -109,8 +109,8 @@ fun testFinancesRepository(api: FinancesApi, store: OfflineStore = TestStore()):
 fun testHouseholdRepository(api: HouseholdApi, store: OfflineStore = TestStore()): HouseholdRepository =
     HouseholdRepositoryImpl(api, store)
 
-fun testManagementRepository(api: ManagementApi): ManagementRepository =
-    ManagementRepositoryImpl(api)
+fun testManagementRepository(api: ManagementApi, io: CoroutineDispatcher = Dispatchers.IO): ManagementRepository =
+    ManagementRepositoryImpl(api, io)
 
 fun testOwnSharesRepository(api: OwnSharesApi): OwnSharesRepository = OwnSharesRepositoryImpl(api)
 

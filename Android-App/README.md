@@ -93,7 +93,8 @@ Benötigte Hosts — hinter einem restriktiven Proxy müssen diese erreichbar se
 - **Bauliste** – welche Teile für ein Set noch fehlen
 - **Finanzen** – Portfolio-Wert mit BrickLink-Preisen, Kaufpreise, Gutscheine
 - **Freigaben** – die eigene Sammlung zum Ansehen teilen und geteilte Sammlungen öffnen
-- **Konto** – Passwort, zweiter Faktor, Passkeys, Geräte, Haushalt; Widget mit Sammlungswert
+- **Konto** – Passwort, zweiter Faktor, Passkeys (auch auf dem Gerät anlegen), Geräte, Haushalt; Widget mit Sammlungswert
+- **Import und Export** – CSV-Dateien einlesen, die ganze Sammlung als ZIP speichern
 
 ## API
 Die App kommuniziert ausschliesslich über `/api/v2/` mit Bearer-Token-Authentifizierung.

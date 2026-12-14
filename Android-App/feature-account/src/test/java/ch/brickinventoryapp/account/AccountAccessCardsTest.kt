@@ -22,6 +22,8 @@ import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.account.ui.screens.AccountRoute
 import ch.brickinventoryapp.account.ui.screens.DeleteAllDataRoute
 import ch.brickinventoryapp.account.ui.viewmodel.TrashViewModel
+import ch.brickinventoryapp.data.testing.testAccountRepository
+import ch.brickinventoryapp.data.testing.testPasskeyOrigin
 import ch.brickinventoryapp.data.testing.testTrashRepository
 import ch.brickinventoryapp.dataapi.session.BindingState
 import ch.brickinventoryapp.dataapi.session.RequestBinding
@@ -50,6 +52,7 @@ import org.robolectric.annotation.Config
  *     proof" (DELETE before the step-up dialog, without a password)
  *   the passkeys hint shown only when `available == false` → red "the card says where new passkeys are set up"
  *   DeleteAllDataCard's button calling onDelete directly → red "emptying the collection asks once …"
+ *   DeleteAllDataRoute without its StepUpRoute → red "once the server demands it, emptying the collection takes …"
  *   PasskeyRow / DeviceRow gluing „noch nie“ / „nie“ into the dated template again → red "rows say never used …"
  *   PasswordCard sending `false` instead of the ticked box → red "with passkeys the password change removes them …";
  *     the row shown without passkeys → red "without passkeys the password change offers no removal"
@@ -91,7 +94,17 @@ class AccountAccessCardsTest {
             },
             logins = logins,
         )
-        val trash = world.t.track(TrashViewModel(testTrashRepository(world.t.api), world.t.sync, world.t.messages))
+        val t = world.t
+        val trash = t.track(
+            TrashViewModel(
+                testTrashRepository(t.api),
+                t.sync,
+                t.messages,
+                testAccountRepository(t.api, t.io),
+                t.session,
+                testPasskeyOrigin(),
+            )
+        )
         compose.setContent {
             BrickInventoryManagerTheme {
                 AccountRoute(
@@ -198,6 +211,31 @@ class AccountAccessCardsTest {
         assertEquals("sent before the yes", 0, sent("DELETE /api/v2/inventory"))
         tapInDialog(R.string.data_delete_confirm)
         world.settle("emptied", { sent("DELETE /api/v2/inventory") == 1 }, { world.paths.requests.toList() })
+    }
+
+    @Test
+    fun `once the server demands it, emptying the collection takes the password in the dialog`() {
+        world.paths.priority = { method, path ->
+            val proof = JSONObject(world.paths.bodyBytes.last().ifEmpty { "{}" }).optString("password")
+            when {
+                method != "DELETE" || path != "/api/v2/inventory" -> null
+                proof.isEmpty() || proof == "null" ->
+                    400 to """{"success":false,"error":"Bitte bestätigen","code":"current_password_required","step_up":"password"}"""
+                else -> 200 to """{"success":true,"sets":3,"parts":1,"minifigs":0,"trash":[11,12,13,14]}"""
+            }
+        }
+        show()
+        compose.onNode(hasText(ctx.getString(R.string.data_delete_button)) and hasClickAction()).performScrollTo().performClick()
+        compose.waitForIdle()
+        tapInDialog(R.string.data_delete_confirm)
+        world.settle("refused", { sent("DELETE /api/v2/inventory") == 1 }, { world.paths.requests.toList() })
+        compose.waitForIdle()
+        compose.onNode(hasSetTextAction() and hasText(ctx.getString(R.string.account_password_current)))
+            .performTextInput("Mein-Passwort-1")
+        tapInDialog(R.string.stepup_confirm)
+        world.settle("emptied", { sent("DELETE /api/v2/inventory") == 2 }, { world.paths.requests.toList() })
+        val body = JSONObject(world.paths.bodyBytes[world.paths.requests.lastIndexOf("DELETE /api/v2/inventory")])
+        assertEquals("the proof goes along", "Mein-Passwort-1", body.getString("password"))
     }
 
     @Test

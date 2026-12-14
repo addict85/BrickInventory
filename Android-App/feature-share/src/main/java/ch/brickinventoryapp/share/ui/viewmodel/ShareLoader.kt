@@ -30,12 +30,23 @@ internal class ShareLoader(
 ) {
     private var job: Job? = null
 
-    fun open() = launchOnly {
-        state.update { it.copy(problem = null, content = ShareContent.Loading) }
+    /** [refreshing]: pulled down, what is shown stays until the answer replaces it. */
+    fun open(refreshing: Boolean = false) = launchOnly {
+        state.update { if (refreshing) it.copy(refreshing = true) else it.copy(problem = null, content = ShareContent.Loading) }
+        try {
+            load()
+        } finally {
+            state.update { it.copy(refreshing = false) }
+        }
+    }
+
+    private suspend fun load() {
         when (val r = repository.info(id)) {
             is ShareResult.Ok -> {
                 val views = ORDER.filter { it in r.value.views }
-                state.update { it.copy(share = r.value, views = views, tab = it.tab?.takeIf { t -> t in views } ?: views.firstOrNull()) }
+                state.update {
+                    it.copy(problem = null, share = r.value, views = views, tab = it.tab?.takeIf { t -> t in views } ?: views.firstOrNull())
+                }
                 fetch(page = 1)
             }
             else -> state.update { it.copy(problem = r.problem()) }

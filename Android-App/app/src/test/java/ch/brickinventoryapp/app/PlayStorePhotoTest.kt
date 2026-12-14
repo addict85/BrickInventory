@@ -38,24 +38,49 @@ import com.github.takahirom.roborazzi.RoborazziTaskType
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.After
 import org.junit.Assume.assumeTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
+import org.robolectric.ParameterizedRobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.GraphicsMode
 import java.util.Locale
 
 /**
  * The store listing's screenshots (PLAYSTORE.md, „Screenshots“): the sample world on phone, 7" and 10"
- * tablet, written to Android-App/playstore/<device>/. Only on request, so CI's reference photos stay as they
- * are: `./gradlew :app:testDebugUnitTest --tests '*PlayStorePhotoTest' -Pplaystore=true`.
+ * tablet, once per store language, written to Android-App/playstore/<listing>/<device>/ next to the texts in
+ * playstore/listing/<listing>/. Only on request, so CI's reference photos stay as they are:
+ * `./gradlew :app:testDebugUnitTest --tests '*PlayStorePhotoTest' -Pplaystore=true`.
  *
  * Counter-check (seen): without -Pplaystore=true every test is skipped and playstore/ stays unchanged.
  */
 @OptIn(ExperimentalRoborazziApi::class)
-@RunWith(RobolectricTestRunner::class)
+@RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class PlayStorePhotoTest {
+class PlayStorePhotoTest(private val listing: String, private val language: String) {
+
+    companion object {
+        /**
+         * Store listing → app language. The app is Swiss: French and Italian show Swiss amounts, English
+         * the app's own English form (en-GB), whatever country the listing is named after.
+         */
+        @JvmStatic
+        @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
+        fun listings(): List<Array<Any>> = listOf(
+            arrayOf("de-CH", PhotoStudio.GERMAN),
+            arrayOf("en-US", PhotoStudio.ENGLISH),
+            arrayOf("fr-FR", PhotoStudio.FRENCH),
+            arrayOf("it-IT", PhotoStudio.ITALIAN),
+        )
+
+        const val PHONE = "store-phone"
+        const val TABLET_7 = "store-tablet7"
+        const val TABLET_10 = "store-tablet10"
+
+        /** Pixels the set detail scrolls before its photo: about the height of the set's image card. */
+        const val DETAIL_SCROLL = 760f
+    }
 
     @get:Rule
     val compose = createComposeRule()
@@ -67,6 +92,13 @@ class PlayStorePhotoTest {
     }
     private val images = SampleImages.loader(ctx)
     private val before = Locale.getDefault()
+
+    /** The language before loading too: the sample ViewModels form some sentences while they load. */
+    @Before
+    fun language() {
+        RuntimeEnvironment.setQualifiers(language)
+        Locale.setDefault(Locale.forLanguageTag(language.replace("-r", "-")))
+    }
 
     @After
     fun tearDown() {
@@ -104,11 +136,11 @@ class PlayStorePhotoTest {
                      content: @Composable () -> Unit
     ) {
         assumeTrue("only with -Pplaystore=true", System.getProperty("playstore") == "true")
-        studio.show(file, dark = dark, device = device, ready = ready, condition = condition, content = content)
+        studio.show(file, dark = dark, device = device, language = language, ready = ready, condition = condition, content = content)
         arrange()
         studio.pause()
         compose.onRoot().captureRoboImage(
-            "../playstore/${device.removePrefix("store-")}/$file.png",
+            "../playstore/$listing/${device.removePrefix("store-")}/$file.png",
             roborazziOptions = RoborazziOptions(taskType = RoborazziTaskType.Record)
         )
     }
@@ -220,13 +252,4 @@ class PlayStorePhotoTest {
     @Test fun tablet10Finances() = finances(TABLET_10, "2-finances")
 
     @Test fun tablet10CollectionDark() = collection(TABLET_10, "3-collection-dark", dark = true)
-
-    private companion object {
-        const val PHONE = "store-phone"
-        const val TABLET_7 = "store-tablet7"
-        const val TABLET_10 = "store-tablet10"
-
-        /** Pixels the set detail scrolls before its photo: about the height of the set's image card. */
-        const val DETAIL_SCROLL = 760f
-    }
 }
