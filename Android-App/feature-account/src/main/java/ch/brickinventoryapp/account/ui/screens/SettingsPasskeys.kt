@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.account.ui.screens
 
+import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -7,16 +8,21 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -28,14 +34,16 @@ import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.components.SettingsCard
 import ch.brickinventoryapp.ui.components.WithTooltip
+import ch.brickinventoryapp.ui.components.secondaryButtonColors
+import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.util.fmtTag
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.loading
 
 /**
- * The account's passkeys: see and remove them. Adding one has no button here: the server
- * registers a passkey only from a browser session, so the card says where to do it.
+ * The account's passkeys: see, add on this device and remove them. Adding needs a domain on the server
+ * (`available`); without one the card says so instead of offering a button that can only fail.
  */
 @Composable
 internal fun PasskeysCard(state: PasskeysUiState, actions: PasskeysActions) {
@@ -56,6 +64,19 @@ internal fun PasskeysCard(state: PasskeysUiState, actions: PasskeysActions) {
             )
             else -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
                 for (p in state.passkeys) PasskeyRow(p) { actions.removePasskeyQuestion(p.id) }
+            }
+        }
+        if (state.available == true) {
+            val ctx = LocalContext.current
+            val create = remember(ctx) { CredentialManagerCreate(ctx) }
+            OutlinedButton(
+                onClick = { actions.addPasskey(create, Build.MODEL) },
+                colors = secondaryButtonColors(),
+                border = secondaryButtonRand(),
+                modifier = Modifier.padding(top = Spacing.medium).testTag(PASSKEY_ADD),
+            ) {
+                Icon(Icons.Default.Add, null)
+                Text(stringResource(R.string.passkeys_add))
             }
         }
         // Without a domain the server takes no passkey from the web app either.
@@ -104,3 +125,5 @@ private fun PasskeyRow(p: PasskeyView, onRemove: () -> Unit) {
         }
     }
 }
+
+internal const val PASSKEY_ADD = "passkey-add"

@@ -288,7 +288,30 @@
           "route": "GET /api/v2/auth/passkeys",
           "params": [],
           "doc": [
-            "/** The own passkeys. Adding one stays in the browser: the server takes a new one only from a session (routes/auth/passkey.ts). */"
+            "/** The own passkeys. */"
+          ]
+        },
+        {
+          "name": "passkeyRegisterOptions",
+          "route": "POST /api/v2/auth/passkey/register/options",
+          "params": [
+            {
+              "in": "body",
+              "name": "proof"
+            }
+          ],
+          "doc": [
+            "/** Options for a new passkey; the body carries the step-up proof the server always asks for. */"
+          ]
+        },
+        {
+          "name": "registerPasskey",
+          "route": "POST /api/v2/auth/passkey/register",
+          "params": [
+            {
+              "in": "body",
+              "name": "request"
+            }
           ]
         },
         {
@@ -986,6 +1009,16 @@
         " */"
       ],
       "functions": [
+        {
+          "name": "exportData",
+          "route": "GET /api/v2/settings/export/data",
+          "returns": "okhttp3.ResponseBody",
+          "streaming": true,
+          "params": [],
+          "doc": [
+            "/** The whole own collection as a ZIP of CSV files, streamed: it can be larger than the heap. */"
+          ]
+        },
         {
           "name": "importSetsCsv",
           "route": "POST /api/v2/sets/import/csv",

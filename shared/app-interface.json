@@ -339,6 +339,29 @@
       ]
     },
     {
+      "method": "POST",
+      "path": "/api/v2/auth/passkey/register",
+      "type": "PasskeyCreated",
+      "query": [],
+      "body": "PasskeyRegisterRequest",
+      "body_fields": [
+        "name",
+        "response"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/auth/passkey/register/options",
+      "type": "PasskeyOptions",
+      "query": [],
+      "body": "SecondFactorRequest",
+      "body_fields": [
+        "code",
+        "passkey",
+        "password"
+      ]
+    },
+    {
       "method": "GET",
       "path": "/api/v2/auth/passkeys",
       "type": "PasskeyList",
@@ -1491,6 +1514,14 @@
       "method": "GET",
       "path": "/api/v2/settings/default-condition",
       "type": "DefaultConditionResponse",
+      "query": [],
+      "body": null,
+      "body_fields": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/settings/export/data",
+      "type": "ResponseBody",
       "query": [],
       "body": null,
       "body_fields": []

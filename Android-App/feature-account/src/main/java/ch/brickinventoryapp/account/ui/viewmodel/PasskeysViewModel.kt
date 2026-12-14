@@ -7,6 +7,7 @@ import ch.brickinventoryapp.dataapi.account.AccountRepository
 import ch.brickinventoryapp.dataapi.device.PasskeyOrigin
 import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.model.outcome.Outcome
+import ch.brickinventoryapp.model.trust.RpIdFinding
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.Session
@@ -14,11 +15,13 @@ import ch.brickinventoryapp.state.ui.StepUpGate
 import ch.brickinventoryapp.state.ui.confirmWithPasskey
 import ch.brickinventoryapp.state.ui.errorMessage
 import ch.brickinventoryapp.state.ui.loadError
+import ch.brickinventoryapp.state.ui.passkeyFailureMessage
 import ch.brickinventoryapp.state.ui.stepUpKind
 import ch.brickinventoryapp.state.ui.stepUpRefusal
 import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
 import ch.brickinventoryapp.state.ui.viewmodel.refreshingOn
 import ch.brickinventoryapp.uistate.Load
+import ch.brickinventoryapp.uistate.PasskeyAnswer
 import ch.brickinventoryapp.uistate.PasskeyAsk
 import ch.brickinventoryapp.uistate.StepUpPrompt
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -28,12 +31,10 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
 import javax.inject.Inject
 
-/**
- * The passkeys card: list and removal. Adding stays in the web app, since the server registers a
- * passkey only from a browser session; removing one always goes through the step-up dialog.
- */
+/** The passkeys card: list, adding one on this device and removal, each change after a fresh proof. */
 @HiltViewModel
 public class PasskeysViewModel @Inject constructor(
     private val account: AccountRepository,
@@ -89,6 +90,50 @@ public class PasskeysViewModel @Inject constructor(
                     r
                 }
             }
+        }
+    }
+
+    /**
+     * The proof comes first, as for removing: a passkey is a lasting login. The options must name the configured
+     * server, so a server the app was redirected to cannot have a passkey made for another domain.
+     */
+    override fun addPasskey(create: PasskeyCreate, name: String) {
+        gate.run(asked = true) { proof ->
+            when (val r = account.passkeyRegisterOptions(proof)) {
+                is Outcome.Success -> {
+                    register(r.data, create, name)
+                    null
+                }
+                is Outcome.Failure -> {
+                    if (!stepUpRefusal(r)) messages.show(errorMessage(r))
+                    r
+                }
+            }
+        }
+    }
+
+    private suspend fun register(options: JsonObject, create: PasskeyCreate, name: String) {
+        val server = session.state.value.serverUrl
+        val foreign = when (passkeyOrigin.check(options, server)) {
+            RpIdFinding.MATCHES -> null
+            RpIdFinding.MISSING -> Message.Resource(R.string.login_passkey_rpid_missing)
+            RpIdFinding.FOREIGN -> Message.Resource(R.string.login_passkey_rpid_foreign, listOf(passkeyOrigin.host(server)))
+        }
+        if (foreign != null) {
+            messages.show(foreign)
+            return
+        }
+        when (val a = create.create(options.toString())) {
+            is PasskeyAnswer.Response -> when (val r = account.registerPasskey(a.json, name)) {
+                is Outcome.Success -> {
+                    messages.show(Message.Resource(R.string.passkeys_added, listOf(r.data)))
+                    loadPasskeys()
+                }
+                is Outcome.Failure -> messages.show(errorMessage(r))
+            }
+            PasskeyAnswer.Cancelled -> Unit
+            PasskeyAnswer.NoPasskey -> messages.show(Message.Resource(R.string.login_passkey_error))
+            is PasskeyAnswer.Failure -> messages.show(passkeyFailureMessage(a.reason))
         }
     }
 

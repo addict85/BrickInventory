@@ -421,6 +421,8 @@ const REQUESTS = {
   'DELETE /api/v2/trash': 'SecondFactorRequest',
   'DELETE /api/v2/inventory': 'SecondFactorRequest',
   'DELETE /api/v2/auth/passkeys/{id}': 'SecondFactorRequest',
+  'POST /api/v2/auth/passkey/register/options': 'SecondFactorRequest',
+  'POST /api/v2/auth/passkey/register': 'PasskeyRegisterRequest',
   'POST /api/v2/auth/second-factor/setup': 'SecondFactorRequest',
   'POST /api/v2/device/key': 'DeviceKeyRequest',
   'POST /api/v2/device/step/approval': 'StepApprovalRequest',

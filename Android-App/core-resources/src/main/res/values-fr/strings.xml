@@ -1464,7 +1464,9 @@
     <string name="csv_columns_show">Noms techniques des colonnes</string>
     <string name="csv_columns_hint">La première ligne du fichier nomme les colonnes ainsi. Les anciens fichiers avec « richtung » et « schwelle » fonctionnent toujours.</string>
     <string name="csv_export_title">Export</string>
-    <string name="csv_export_hint">Tu enregistres toute la collection sous forme de ZIP de fichiers CSV dans la web app sous Plus → Import et export.</string>
+    <string name="csv_export_hint">Toute la collection sous forme de ZIP de fichiers CSV, le même fichier que dans la web app sous Plus → Import et export.</string>
+    <string name="csv_export_saved">Collection enregistrée</string>
+    <string name="csv_export_button">Enregistrer en ZIP</string>
     <string name="csv_failed_rows_title">Lignes non reprises</string>
     <string name="csv_failed_row">Ligne %1$d · %2$s : %3$s</string>
     <string name="csv_failed_rows_more">… (+%1$d)</string>
@@ -1496,7 +1498,9 @@
     <string name="passkeys_remove_confirm">Continuer vers la confirmation</string>
     <string name="passkeys_removed">Clé d’accès supprimée</string>
     <string name="passkeys_already_gone">Cette clé d’accès était déjà supprimée.</string>
-    <string name="passkeys_add_in_web">Tu ajoutes de nouvelles clés d’accès dans la web app sous Compte et paramètres → Clés d’accès.</string>
+    <string name="passkeys_add_in_web">Ici, tu ajoutes une clé d’accès pour cet appareil ; dans la web app sous Compte et paramètres → Clés d’accès, une pour l’ordinateur.</string>
+    <string name="passkeys_added">Clé d’accès « %1$s » ajoutée</string>
+    <string name="passkeys_add">Ajouter une clé d’accès</string>
     <string name="passkeys_without_domain">Les clés d’accès ne sont pas encore configurées sur ce serveur – adresse-toi à l’administrateur.</string>
     <string name="data_delete_title">Vider la collection</string>
     <string name="data_delete_text">Tous tes sets, pièces et minifigurines saisies manuellement vont dans la corbeille. Tu peux les y restaurer pendant 30 jours.</string>

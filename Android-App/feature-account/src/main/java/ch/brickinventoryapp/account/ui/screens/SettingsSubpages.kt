@@ -209,6 +209,7 @@ internal fun CsvImportRoute(
             csvState = csvState,
             onFile = { kind, uri -> vm.loadCsvHigh(kind, FileRef(uri.toString())) },
             onClose = { vm.csvUploadRoute() },
+            onExport = vm::exportZip,
         )
     }
 }
