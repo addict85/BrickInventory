@@ -90,6 +90,22 @@ Verweis (Paket der Release-App `ch.brickinventoryapp`):
 intent://share/<host[:port]>?t=<token>[&fp=<fp>]#Intent;scheme=brickinventory;package=ch.brickinventoryapp;S.browser_fallback_url=<encodeURIComponent(https://<host[:port]>/share#t=<token>[&fp=<fp>]&web=1)>;end
 ```
 
+Kam der Token frisch aus dem Fragment (Link aus der Einladung), ruft die Seite denselben Verweis
+einmal selbst auf, ohne Tippen (`location.replace`), nur mit `tried=1` statt `web=1` in der
+Rückfall-Adresse:
+
+- Chrome (`ExternalNavigationHandler`, `RedirectHandler`) lässt eine Navigation ohne Geste nur
+  dann zu einer App, wenn die Navigationskette von einer anderen App kam (Link in der Mail-App,
+  auch Custom Tab) oder mit einer Geste begann, höchstens 15 Sekunden alt ist und kein Neuladen
+  oder Zurück enthält. Sonst und ohne installierte App lädt Chrome die Rückfall-Adresse im Tab.
+  Geprüft ist nur der Quelltext von Chromium und das Verhalten der Seite in Headless Chrome
+  (`test/shares/share-handover-browser.test.js`), nicht auf einem Gerät.
+- Die Seite mit `tried=1` versucht es nie wieder und zeigt den Knopf; die Rückfall-Adresse
+  unterscheidet sich nur im Fragment, `hashchange` lädt die Seite neu. Ohne Rückfall-Adresse
+  schickte Chrome bei fehlender App in den Play Store.
+- Kein Versuch nach Neuladen, Tab-Wiederherstellung oder Rückkehr aus der App (das Fragment ist
+  dann weg), mit `web=1`, mit bestehender Gastsitzung, auf iPhone und Desktop.
+
 - Android baut daraus ein `ACTION_VIEW` mit den Daten
   `brickinventory://share/<host[:port]>?t=<token>[&fp=<fp>]` und dem festen Paket; nur die echte
   App kann es empfangen. Es nimmt der bestehende Link-Filter der App (`LinkEntryPoint`, Host
@@ -98,8 +114,8 @@ intent://share/<host[:port]>?t=<token>[&fp=<fp>]#Intent;scheme=brickinventory;pa
   Server. Mail-Link und Rückfall-Adresse behalten das Fragment. Der Verweis hat genau ein `#`;
   `Intent.parseUri` sucht die Extras ab dem letzten, deshalb ist die Rückfall-Adresse
   vollständig prozentkodiert.
-- Ist die App nicht installiert, öffnet Chrome `S.browser_fallback_url`; `web=1` sagt der Seite,
-  die App nicht erneut anzubieten. Der Gast bleibt in der Web-Ansicht.
+- Ist die App nicht installiert, öffnet Chrome `S.browser_fallback_url`; nach dem Knopf sagt
+  `web=1` der Seite, die App nicht erneut anzubieten. Der Gast bleibt in der Web-Ansicht.
 - In der App (`feature-share`, siehe `Android-App/docs/APP-LINKS.md`): `AppLink.Share` prüft
   Host (nur Name oder IP, optional Port, kein userinfo) und Token-Form; der Server ist immer
   `https://<host[:port]>`. Dann `POST /api/v2/share/open` mit `client: "app"`, Code-Eingabe,
