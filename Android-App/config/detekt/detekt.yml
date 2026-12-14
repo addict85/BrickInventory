@@ -9,8 +9,8 @@ config:
 complexity:
   # Branching with detekt's default (15); a longer function is split into named parts.
   LongMethod:
-    # Counted after the wrapping pass, where each argument of a long call takes a line of its own:
-    # the longest function grew from 60 to 88 lines without changing. 90 keeps the old limit.
+    # The wrapping rules put each argument of a long call on a line of its own, so a function of
+    # detekt's 60 logical lines counts about half as long again.
     threshold: 90
   CyclomaticComplexMethod:
     ignoreSimpleWhenEntries: true
@@ -110,8 +110,7 @@ style:
       '**/ui/theme/DesignTokens.kt', '**/ui/theme/DarkTokens.kt']
   WildcardImport:
     # Star imports only for AndroidX building-block packages a screen takes dozens of
-    # names from; own packages one by one, so an import reveals the module. The one
-    # excluded file follows as soon as it is touched.
+    # names from; own packages one by one, so an import reveals the module.
     active: true
     excludeImports:
       - 'androidx.compose.material3.*'
@@ -126,7 +125,6 @@ style:
       - 'androidx.compose.ui.graphics.*'
       - 'androidx.navigation.compose.*'
       - 'androidx.camera.core.*'
-    excludes: ['**/management/ui/screens/MonitoringScreen.kt']
   ReturnCount:
     # Returning early instead of nesting is project style, also after a check in the
     # middle of a function (network responses, passkeys).
@@ -218,6 +216,8 @@ brickinventory:
       - 'LocalSdkLevel'
       - 'LocalAppVersion'
       # Activity-scoped (@ActivityContext), no ViewModel can hold it. Deliberate exception: setup and settings
+      # switch the lock that also guards the activity's window, and both sit outside a common route.
+      - 'LocalAppLock'
   OneJson:
     # One Json configuration (INVARIANTEN.md): built in BrickJson.kt, named only by the DI module, injected elsewhere.
     active: true
@@ -239,8 +239,6 @@ brickinventory:
     excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**']
     allowed:
       - 'ListAndDetail.kt:BackGestureOnTheDeviceTest'
-      # switch the lock that also guards the activity's window, and both sit outside a common route.
-      - 'LocalAppLock'
 
 formatting:
   # Wrapping and line length since the one-time formatting pass (12.2026). Alignment with spaces

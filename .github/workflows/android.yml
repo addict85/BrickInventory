@@ -114,7 +114,7 @@ jobs:
       - name: Fehlschlag beschreiben
         if: failure()
         run: bash ../.github/scripts/android/after-failure.sh "$RUNNER_TEMP/test.log"
-      # --no-build-cache: R8 with resource shrinking from the cache once dropped 80 texts.
+      # --no-build-cache: R8's resource shrinking from the cache can drop texts the release needs.
       - name: Release bauen
         id: build
         run: |
