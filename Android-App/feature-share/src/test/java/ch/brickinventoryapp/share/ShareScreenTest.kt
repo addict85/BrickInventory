@@ -42,6 +42,7 @@ import org.robolectric.annotation.Config
  *   D  FinancesContent() showing costBasis as 0 when null → red „purchase cost only where the share sends it“
  *   E  ShareScreen's Content() without the Offline branch (generic error, no retry) → red „a network failure …“
  *   F  ShareRows back to the raw `it.condition` in the details → red „the condition reads as a word …“ (“N” shown)
+ *   G  ShareLoader.more() asking page 1 again → red „a longer list loads its next page …“ (second set missing)
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -134,9 +135,21 @@ class ShareScreenTest {
         server.sets = ShareResult.Network
         show()
         compose.onNodeWithText(text(R.string.error_offline_title)).assertExists()
-        val before = server.calls.count { it == "sets" }
+        val before = server.calls.count { it.startsWith("sets") }
         compose.onNodeWithText(text(R.string.common_retry)).performScrollTo().performClick()
         compose.waitForIdle()
-        assertTrue("retry asked nothing: ${server.calls}", server.calls.count { it == "sets" } > before)
+        assertTrue("retry asked nothing: ${server.calls}", server.calls.count { it.startsWith("sets") } > before)
+    }
+
+    @Test
+    fun `a longer list loads its next page on request and then offers no more`() {
+        server.sets = ShareResult.Ok(SharePage(listOf(SharedSet("75001-1", "Erstes Set", 2020, "Probe", 50, 1, "N", null)), 2))
+        server.laterSets = ShareResult.Ok(SharePage(listOf(SharedSet("75002-1", "Zweites Set", 2021, "Probe", 50, 1, "N", null)), 2))
+        show()
+        compose.onNodeWithText(text(R.string.share_more)).performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Zweites Set").assertExists()
+        compose.onNodeWithText(text(R.string.share_more)).assertDoesNotExist()
+        assertTrue("page 2 not asked: ${server.calls}", "sets 2" in server.calls)
     }
 }

@@ -34,6 +34,10 @@ internal class FakeShares : ShareRepository, SharedContent {
     var info: ShareResult<ReceivedShare> = ShareResult.Ok(share)
     var sets: ShareResult<SharePage<SharedSet>> =
         ShareResult.Ok(SharePage(listOf(SharedSet("75001-1", "Geteiltes Set", 2020, "Probe", 50, 1, "N", null)), 1))
+
+    /** The answer for pages after the first; null answers every page with [sets]. */
+    var laterSets: ShareResult<SharePage<SharedSet>>? = null
+
     var finances: ShareResult<SharedFinances> = ShareResult.Ok(finances(costBasis = null))
     var requestCode: ShareResult<Unit> = ShareResult.Ok(Unit)
     var confirm: ShareResult<ReceivedShare> = ShareResult.Ok(share)
@@ -51,7 +55,8 @@ internal class FakeShares : ShareRepository, SharedContent {
         calls += "remove $id"
         stored.value = stored.value.filterNot { it.id == id }
     }
-    override suspend fun sets(id: String, search: String, page: Int) = sets.also { calls += "sets" }
+    override suspend fun sets(id: String, search: String, page: Int) =
+        (laterSets?.takeIf { page > 1 } ?: sets).also { calls += "sets $page" }
     override suspend fun parts(id: String, search: String, page: Int): ShareResult<SharePage<SharedPart>> = ShareResult.ViewNotAllowed
     override suspend fun minifigs(id: String, search: String, page: Int): ShareResult<SharePage<SharedMinifig>> = ShareResult.ViewNotAllowed
     override suspend fun wanted(id: String, search: String, page: Int): ShareResult<SharePage<SharedWanted>> = ShareResult.ViewNotAllowed
