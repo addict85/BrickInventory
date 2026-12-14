@@ -277,7 +277,7 @@ function keyPressed(ev) {
   }
 }
 
-export function initDialogs() {
+function initDialogs() {
   const observer = new MutationObserver(entries => {
     for (const e of entries) stateChanged(/** @type {HTMLElement} */ (e.target));
   });

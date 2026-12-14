@@ -126,7 +126,7 @@ function sumsFrom(o) {
   };
 }
 
-export async function loadFinance() {
+async function loadFinance() {
   const hadTable = financeLoading();
   // All with the same account filter — otherwise a total from one scope would sit next to a listing from
   // another. The rows come from the valuations, every number above and below them from ONE snapshot.

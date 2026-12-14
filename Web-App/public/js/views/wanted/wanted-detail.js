@@ -37,7 +37,7 @@ const wantedDetailState = viewState(() => ({
  * price history. No new endpoint, so the figures match the ones shown elsewhere.
  * @param {string} arg
  */
-export async function openWantedDetail(arg) {
+async function openWantedDetail(arg) {
   const { set_number, condition } = parseKey(arg);
   const w = wantedList.items.find(x => x.set_number === set_number && x.condition === condition);
   if (!w) return;
@@ -193,7 +193,7 @@ function ownerSelect(w) {
  * select only knows the target.
  */
 /** @param {string} arg */
-export async function wantedOwnerSelected(arg) {
+async function wantedOwnerSelected(arg) {
   const { set_number, condition, owner_user_id } = parseKey(arg);
   const sel = G('mk-m-owner');
   const next = parseInt(sel?.value || '', 10);
@@ -234,20 +234,20 @@ function fillCatalogInfo(catalog, w) {
   set('mk-m-minifigs', formatNumber(catalog?.minifigs));
 }
 
-export function closeWantedDetail() {
+function closeWantedDetail() {
   G('mk-detail-modal').classList.remove('open');
   wantedDetailState.detail = null;
 }
 
 /** Deleting and taking over from the detail — the same paths as from the list. */
-export async function deleteWantedDetail() {
+async function deleteWantedDetail() {
   const arg = wantedDetailState.detail;
   if (!arg) return;
   closeWantedDetail();
   await deleteWantedItem(arg);
 }
 
-export function takeOverWantedDetail() {
+function takeOverWantedDetail() {
   const arg = wantedDetailState.detail;
   if (!arg) return;
   closeWantedDetail();

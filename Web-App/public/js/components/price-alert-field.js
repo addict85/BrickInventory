@@ -111,7 +111,7 @@ function showAlertMarker(a) {
  * A running quiet period is dropped, so that the old threshold does not end up at the new condition.
  * @param {string} sn
  */
-export function toggleAlertState(sn) {
+function toggleAlertState(sn) {
   clearTimeout(priceAlertFieldState.alertRest);
   priceAlertFieldState.alertRest = null;
   return loadAlert(sn);
@@ -130,7 +130,7 @@ const ALERT_REST = 800;
  * the input. The values are now copied, because the field may already be gone when the quiet period ends.
  * @param {string} sn
  */
-export function alertTyped(sn) {
+function alertTyped(sn) {
   const dir = G(alertId('dir')),
     val = G(alertId('val'));
   if (!dir || !val) return;
@@ -151,7 +151,7 @@ export function alertTyped(sn) {
  * direction does not follow shortly afterwards.
  * @param {string} sn
  */
-export function saveAlert(sn) {
+function saveAlert(sn) {
   const dir = G(alertId('dir')),
     val = G(alertId('val'));
   if (!dir || !val) return;

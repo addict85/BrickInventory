@@ -14,6 +14,7 @@ import { subscribe } from '../../core/events.js';
 /**
  * Inviting and joining need both sides: the main account creates, the other redeems. Depending on the role
  * only one of the boxes stands there — a button the server always rejects is worse than none.
+ * @internal the settings test drives it through moduleWindow()
  */
 export async function loadHousehold() {
   const d = await api('GET', '/v2/settings/household');
@@ -84,7 +85,7 @@ function renderHousehold(d) {
   if (redeemEl) redeemEl.hidden = false;
 }
 
-export async function createHouseholdInvite() {
+async function createHouseholdInvite() {
   const d = await api('POST', '/v2/settings/household/invite', {});
   if (!d.success) {
     showError(d);
@@ -96,7 +97,7 @@ export async function createHouseholdInvite() {
   toast(tRaw('household.invite_created'), 'success');
 }
 
-export async function copyHouseholdInvite() {
+async function copyHouseholdInvite() {
   const el = G('household-invite-code');
   if (!el?.value) return;
   // The clipboard can fail (no HTTPS, permission denied): then select instead of failing silently.
@@ -118,7 +119,7 @@ const INVITE_FIELDS = {
   link_creates_cycle: 'household-redeem-code',
 };
 
-export async function redeemHouseholdInvite() {
+async function redeemHouseholdInvite() {
   const code = (G('household-redeem-code')?.value || '').trim();
   if (!code) {
     fieldError('household-redeem-code', tRaw('household.redeem_empty'));
@@ -161,7 +162,7 @@ export async function redeemHouseholdInvite() {
  * @param {string} mainUserId
  * @param {string} name
  */
-export async function unlinkFromParent(mainUserId, name) {
+async function unlinkFromParent(mainUserId, name) {
   if (
     !(await confirmDelete(
       tRaw('household.unlink_confirm_title', { name }),
@@ -183,7 +184,7 @@ export async function unlinkFromParent(mainUserId, name) {
 /**
  * @param {string} subUserId
  */
-export async function dismissFormerLink(subUserId) {
+async function dismissFormerLink(subUserId) {
   const d = await api('POST', '/v2/settings/household/former/dismiss', { sub_user_id: parseInt(subUserId, 10) });
   if (!d.success) {
     showError(d);
@@ -196,7 +197,7 @@ export async function dismissFormerLink(subUserId) {
  * @param {string} subUserId
  * @param {string} name
  */
-export async function unlinkHousehold(subUserId, name) {
+async function unlinkHousehold(subUserId, name) {
   if (
     !(await confirmDelete(
       tRaw('household.unlink_confirm_title', { name }),

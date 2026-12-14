@@ -86,7 +86,7 @@ function sourceError(source, text, details = '', fields = []) {
  * Over a populated collection it would otherwise jump in right after rendering; there, the hint banner
  * about the Rebrickable key is enough.
  */
-export async function checkSetup() {
+async function checkSetup() {
   const d = await api('GET', '/v2/settings/setup');
   if (!d?.success || !d.open) return;
   if (!d.change_password) {
@@ -121,20 +121,20 @@ async function finish() {
   if (!d?.success) showError(d);
 }
 
-export function setupLater() {
+function setupLater() {
   close();
   // Saved in the wizard, the checkmark is already there; the cache doesn't know yet.
   if (!G('wiz-status-rebrickable')?.classList.contains('ok')) showRbHint();
 }
 
-export function setupBack() {
+function setupBack() {
   if (setupState.now > 0) {
     setupState.now--;
     render();
   }
 }
 
-export async function setupNext() {
+async function setupNext() {
   if (setupState.steps[setupState.now] === 'currency' && !(await saveCurrencyStep())) return;
   if (setupState.now < setupState.steps.length - 1) {
     setupState.now++;
@@ -144,7 +144,7 @@ export async function setupNext() {
   await finish();
 }
 
-export async function setupPassword() {
+async function setupPassword() {
   const newValue = G('wiz-pw-new').value,
     again = G('wiz-pw-repeat').value;
   const box = G('wiz-pw-error');
@@ -193,7 +193,7 @@ async function saveCurrencyStep() {
  * Save whatever is filled in (empty fields stay as they are), then test.
  * @param {string} source
  */
-export async function setupSource(source) {
+async function setupSource(source) {
   const fields = SOURCE_FIELDS[source];
   if (!fields) return;
   /** @type {Record<string, string>} */
@@ -254,7 +254,7 @@ function sourceTestFailed(source, fields, d) {
  * Last step: head to wherever the first set is created.
  * @param {string} target
  */
-export function setupTarget(target) {
+function setupTarget(target) {
   const tab = (/** @type {string} */ name) => queryOne(`.ntab[data-tab="${name}"]`)?.click();
   if (target === 'catalog') tab('catalog');
   else {

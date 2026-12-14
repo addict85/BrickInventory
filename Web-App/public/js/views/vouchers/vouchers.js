@@ -106,7 +106,7 @@ function row(g) {
 }
 
 /** Load and draw the list. */
-export async function loadVouchers() {
+async function loadVouchers() {
   const list = el('vouchers-list');
   if (!list) return;
   const d = await api('GET', '/v2/vouchers');
@@ -178,7 +178,7 @@ function setFormTitle(key, icon) {
 }
 
 /** @param {string} id */
-export function editVoucher(id) {
+function editVoucher(id) {
   const g = vouchers().find(x => String(x.id) === String(id));
   if (!g) return;
   vouchersState.edited = g.id;
@@ -198,7 +198,7 @@ export function editVoucher(id) {
   el('v-number').focus();
 }
 
-export function cancelVoucher() {
+function cancelVoucher() {
   clearForm();
   const pdfRow = el('v-pdf').parentElement;
   if (pdfRow) pdfRow.hidden = false;
@@ -302,7 +302,7 @@ async function createVoucher(v) {
  * Save, one button for both paths: if a file is in the field, the server reads it, and filled-in fields
  * win. That way one can upload a PDF and add the amount oneself if it does not yield it.
  */
-export async function saveVoucher() {
+async function saveVoucher() {
   const number = el('v-number').value.trim();
   const pin = el('v-pin').value.trim();
   const voucherAmount = amountFromField('v-amount', 'common.value_negative');
@@ -322,7 +322,7 @@ export async function saveVoucher() {
 }
 
 /** @param {string} id */
-export async function deleteVoucher(id) {
+async function deleteVoucher(id) {
   const g = vouchers().find(x => String(x.id) === String(id));
   if (!g) return;
   // A voucher is cash, hence the question; the server keeps the card for the undo: the toast
@@ -349,7 +349,7 @@ export async function deleteVoucher(id) {
 }
 
 /** @param {string} id */
-export async function toggleVoucherPin(id) {
+async function toggleVoucherPin(id) {
   const n = Number(id);
   if (_visible.has(n)) _visible.delete(n);
   else if (await fetchPlaintext(n)) _visible.add(n);
@@ -364,7 +364,7 @@ export async function toggleVoucherPin(id) {
  * voucher section, and whoever chooses something there expects it to apply. The server only accepts the value from an
  * admin — that is why the field is not even visible for everyone else (`admin-only` in its template).
  */
-export async function saveVoucherCountry() {
+async function saveVoucherCountry() {
   const field = el('voucher-country');
   if (!field) return;
   const d = await api('POST', '/v2/settings', { voucher_country: field.value });

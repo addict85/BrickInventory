@@ -20,7 +20,7 @@ import { html } from '../../core/escaping.js';
 import { confirmDelete, withStepUp } from '../../generic/confirm-prompt.js';
 import { DEFAULT_CURRENCY } from '../../generic/currencies.js';
 import { registerView } from '../../core/view-hooks.js';
-export async function loadProfile() {
+async function loadProfile() {
   const dw = G('dark-choice');
   if (dw && window.__bimDarkValue) dw.value = window.__bimDarkValue();
   loadOwnTheme();
@@ -259,7 +259,7 @@ function applySettings(s) {
   _set('s-default-condition', s.user_default_condition || s.default_price_condition || 'N');
   emit('settingsApplied', s);
 }
-export async function loadSettings() {
+async function loadSettings() {
   // Show cached data right away, so the tab never appears empty
   if (settingsSnapshot) applySettings(settingsSnapshot);
   emit('householdChanged');

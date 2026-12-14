@@ -158,7 +158,7 @@ function detailFailed(d, sn) {
 /**
  * @param {string} sn
  */
-export async function openModal(sn) {
+async function openModal(sn) {
   const run = ++setDetailState.detailRun;
   // The dialog appears right away, with a placeholder: on a slow connection nothing happened until
   // the answer arrived, and a second tap opened it twice.
@@ -241,7 +241,7 @@ if (typeof MutationObserver === 'function')
     if (!G('set-modal').classList.contains('open')) saveQuantityNow();
   }).observe(G('set-modal'), { attributes: true, attributeFilter: ['class'] });
 
-export function autosaveSet() {
+function autosaveSet() {
   if (!openSet) return;
   setQuantitiesField();
   if (setDetailState.autosaveTimer !== null) clearTimeout(setDetailState.autosaveTimer);
@@ -384,14 +384,14 @@ registerActions({
   openModal,
 });
 
-export function mQtyDec() {
+function mQtyDec() {
   const n = parseInt(G('m-qty').value || '1', 10);
   if (n <= 1) return;
   setQuantitiesField(n - 1);
   autosaveSet();
 }
 
-export function mQtyInc() {
+function mQtyInc() {
   setQuantitiesField(parseInt(G('m-qty').value || '1', 10) + 1);
   autosaveSet();
 }

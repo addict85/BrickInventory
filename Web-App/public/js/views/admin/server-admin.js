@@ -170,7 +170,7 @@ async function saveRegEnabled() {
   registrationMailHint();
 }
 
-export async function loadCacheTtl() {
+async function loadCacheTtl() {
   try {
     const d = await api('GET', '/v2/admin/cache-ttl');
     if (d.success) {
@@ -216,7 +216,7 @@ async function saveStandardState() {
   else showError(d);
 }
 
-export async function loadRateLimitStats() {
+async function loadRateLimitStats() {
   const d = await api('GET', '/v2/admin/cache-stats');
   if (!d.success || !d.rate_limits) return;
   const fmt = (/** @type {import('../../../../frontend-types/contract').RateLimit | null | undefined} */ rl) =>
@@ -228,7 +228,7 @@ export async function loadRateLimitStats() {
     if (bar) bar.style.width = rl?.limit ? Math.min(100, (100 * rl.count) / rl.limit) + '%' : '0';
   }
 }
-export async function loadCacheStats() {
+async function loadCacheStats() {
   const d = await api('GET', '/v2/admin/cache-stats');
   if (!d.success) return;
   if (G('cs-prices')) G('cs-prices').textContent = String(d.prices || 0);
@@ -237,7 +237,7 @@ export async function loadCacheStats() {
   // After a read error this shows 0; the hint says that it is not a real 0.
   if (d.degraded?.length) toast(tRaw('monitor.degraded', { parts: d.degraded.join(', ') }), 'info');
 }
-export async function loadApiLimits() {
+async function loadApiLimits() {
   const d = await api('GET', '/v2/admin/api-limits');
   if (!d.success) return;
   G('lim-rb').value = String(d.limits.rebrickable);
@@ -344,7 +344,7 @@ const SECTION_PATHS = {
  * @param {string|null} id  section; unknown or empty means the first
  * @param {Event} [ev]      the link click — it then doesn't jump
  */
-export function settingsSection(id, ev) {
+function settingsSection(id, ev) {
   ev?.preventDefault();
   const grid = G('global-settings-grid');
   if (!grid) return;

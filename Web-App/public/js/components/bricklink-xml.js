@@ -9,6 +9,7 @@
  */
 import { esc } from '../core/escaping.js';
 
+/** @internal the test sizes its pieces against it */
 export const BL_UPLOAD_MAX_BYTES = 204800;
 
 /**
@@ -30,8 +31,9 @@ function item(p) {
   return `<ITEM>\n${lines.map(line => '  ' + line).join('\n')}\n</ITEM>`;
 }
 
-/** A list as BrickLink XML — as ONE piece, regardless of size. */
-/** @param {Parameters<typeof item>[0][]} items */
+/** A list as BrickLink XML — as ONE piece, regardless of size.
+ * @internal the app sends the pieces; the test reads the whole document
+ * @param {Parameters<typeof item>[0][]} items */
 export function buildWantedXml(items) {
   // NO XML declaration — see point 1 at the top of this file.
   return `<INVENTORY>\n${items.map(item).join('\n')}\n</INVENTORY>\n`;

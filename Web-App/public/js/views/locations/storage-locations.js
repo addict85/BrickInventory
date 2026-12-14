@@ -35,6 +35,7 @@ function occupancyOf(occ) {
 
 /**
  * Our own locations, with their occupancy.
+ * @internal the settings test drives it through moduleWindow()
  */
 export async function loadLocationManagement() {
   const el = G('storage-list');

@@ -186,7 +186,7 @@ function _observePages() {
  * scroll step triggered the same fetch several times.
  * @param {number} page
  */
-export async function loadPage(page) {
+async function loadPage(page) {
   if (page < 1 || page > pagesState.pageCount) return;
   if (pagesState.loadedPages.has(page) || pagesState.loadingPages.has(page)) return;
   if (Date.now() < pagesState.pausedUntil) return;

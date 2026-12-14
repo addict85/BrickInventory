@@ -13,7 +13,7 @@ import { viewState } from '../core/view-state.js';
 
 /** View (data-tab or view) → path in the address. */
 /** @type {Record<string, string>} */
-export const PATHS = {
+const PATHS = {
   gallery: 'sammlung',
   // biome-ignore lint/plugin/german-names: page addresses users have bookmarked
   parts: 'teile',
@@ -152,7 +152,7 @@ const routerState = viewState(() => ({
 }));
 
 /** Splits `#/path/part?a=b` into view, subpath and filters. */
-export function readAddress(hash = location.hash) {
+function readAddress(hash = location.hash) {
   if (!hash || hash === '#/') return { view: 'gallery', sub: '', set: '', filter: {} };
   const m = /^#\/([^?]*)(?:\?(.*))?$/.exec(hash || '');
   if (!m) return null;

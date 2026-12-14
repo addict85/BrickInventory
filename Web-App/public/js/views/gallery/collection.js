@@ -31,7 +31,7 @@ const asTiles = () => collectionState.curView === 'grid' || phoneWidth();
  * recorded entry and showed "new" for [U, N] instead of "used".
  * @param {Partial<Tile> | null | undefined} agg
  */
-export function applySetAggregate(agg) {
+function applySetAggregate(agg) {
   if (!agg?.set_number) return;
   const before = gallerySets;
   setGallerySets(gallerySets.map(s => (s.set_number === agg.set_number ? { ...s, ...agg } : s)));
@@ -148,7 +148,7 @@ function bindGallerySentinel() {
  * sentinel never fired again. The server caps page_size at 500; beyond that the sentinel takes over.
  * @param {{restore?: boolean}} [opts]
  */
-export async function loadGallery(opts = {}) {
+async function loadGallery(opts = {}) {
   showFilterNumber();
   // Remember depth and position BEFORE anything is reset.
   const depth = opts.restore ? Math.max(1, collectionState.page) : 1;
@@ -206,7 +206,7 @@ export async function loadGallery(opts = {}) {
   if (scrollY != null) requestAnimationFrame(() => window.scrollTo({ top: scrollY, behavior: 'instant' }));
 }
 
-export function renderGallery() {
+function renderGallery() {
   // Filtering and sorting is done by the server (src/sets/read.ts) — this only draws what
   // is already loaded. Otherwise a filter would merely search the currently loaded page.
   const q = G('gs')?.value?.toLowerCase() || '';
@@ -244,7 +244,7 @@ async function sortSets(field) {
 
 // Add set via SSE stream
 /** On a phone the filter sits behind an icon; the number says that a filter is currently active. */
-export function showFilterNumber() {
+function showFilterNumber() {
   const num = G('gallery-filter-number');
   if (!num) return;
   const n = ['gtheme', 'storage-gallery'].filter(id => /** @type {HTMLInputElement | null} */ (G(id))?.value).length;

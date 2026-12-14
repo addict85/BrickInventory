@@ -11,7 +11,7 @@ const qrState = viewState(() => ({
 }));
 
 /** The library, loaded once on first use; undefined if it cannot be loaded. @returns {Promise<QrLib | undefined>} */
-export function loadQrCode() {
+function loadQrCode() {
   if (typeof QRCode !== 'undefined') return Promise.resolve(QRCode);
   if (qrState.loading) return qrState.loading;
   const vorlage = document.getElementById('qrcode-source');

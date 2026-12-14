@@ -6,7 +6,7 @@ import { G } from './dom.js';
 import { tRaw } from '../../i18n.js';
 
 /** @param {string} src @param {string} [name] what the image shows — without it a screen reader heard only "Close" */
-export function openImageLightbox(src, name = '') {
+function openImageLightbox(src, name = '') {
   if (!src || src.endsWith('/assets/set-placeholder.svg')) return;
   G('lightbox-img').src = src;
   G('lightbox-img').setAttribute('alt', name || tRaw('common.image'));
@@ -15,7 +15,7 @@ export function openImageLightbox(src, name = '') {
 
 // `removeAttribute`, not `src=''`: an empty src is the address of the page, which the browser then
 // tries to load as an image, and the image error listener reports it on every close.
-export function closeImageLightbox() {
+function closeImageLightbox() {
   G('img-lightbox').classList.remove('open');
   G('lightbox-img').removeAttribute('src');
 }

@@ -258,7 +258,7 @@ function dispatch(name, el, args) {
 /**
  * @param {Event | undefined} ev
  */
-export function stopEvent(ev) {
+function stopEvent(ev) {
   ev?.stopPropagation();
 }
 
@@ -266,7 +266,7 @@ export function stopEvent(ev) {
  * @param {KeyboardEvent | undefined} ev
  * @this {HTMLElement}
  */
-export function blurOnEnter(ev) {
+function blurOnEnter(ev) {
   if (ev?.key === 'Enter') this.blur();
 }
 

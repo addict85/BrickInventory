@@ -49,7 +49,7 @@ export function galleryEmpty(filtered, q) {
  * price, the quantity-weighted purchase price shows instead.
  * @param {Tile} s
  */
-export function priceLine(s) {
+function priceLine(s) {
   const buy = s.avg_purchase_price ?? s.max_purchase_price;
   // The server says where tile_price comes from: without a market price it is the purchase price.
   const market = !!s.tile_price && s.tile_source === 'market';

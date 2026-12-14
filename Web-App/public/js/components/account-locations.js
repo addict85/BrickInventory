@@ -18,7 +18,7 @@ import { viewState } from '../core/view-state.js';
  * not a choice but a question that does not arise.
  * @param {HouseholdMember[]} members
  */
-export function initScopeSelects(members) {
+function initScopeSelects(members) {
   const isMain = members.length > 1;
   // All, own, then every sub-account by name. "Sub-accounts" as a collective item added nothing; the
   // server still understands accounts=subs for older apps.
@@ -155,13 +155,7 @@ subscribe('languageChanged', () => {
  * The storage location fields of the five capture paths, drawn once from locationBlock() instead of five times in the HTML.
  * Together with the account selection, because both wait until the household is loaded.
  */
-export const ACQUISITION_LOCATION_FIELDS = [
-  'add-storage',
-  'ap-storage',
-  'af-storage',
-  'cat-m-storage',
-  'mk-take-storage',
-];
+const ACQUISITION_LOCATION_FIELDS = ['add-storage', 'ap-storage', 'af-storage', 'cat-m-storage', 'mk-take-storage'];
 
 /**
  * Redraw a storage location field of a capture path.
@@ -180,7 +174,7 @@ function drawLocationField(id, value) {
   slot.dataset.drawn = '1';
 }
 
-export function drawLocationFields() {
+function drawLocationFields() {
   for (const id of ACQUISITION_LOCATION_FIELDS) {
     const slot = G(`${id}-slot`);
     // Only once: a second pass would throw away a choice already made.

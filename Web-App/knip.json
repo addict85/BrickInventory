@@ -6,7 +6,13 @@
     "src/account/bcryptWorker.ts",
     "startup/migrate.ts",
     "src/contract/index.ts",
-    "src/contract/openapi.ts"
+    "src/contract/openapi.ts",
+    "public/js/main.js",
+    "public/js/*-entry.js",
+    "public/js/share-main.js",
+    "public/js/logviewer.js",
+    "public/js/pdfjs-boot.js",
+    "public/js/theme-boot.js"
   ],
   "project": [
     "server.ts",
@@ -15,7 +21,10 @@
     "jobs/**/*.ts",
     "db/**/*.ts",
     "clients/**/*.ts",
-    "startup/**/*.ts"
+    "startup/**/*.ts",
+    "public/js/**/*.js",
+    "!public/js/*.bundle.js"
   ],
-  "include": ["exports", "types", "files"]
+  "include": ["exports", "types", "files"],
+  "tags": ["-internal"]
 }

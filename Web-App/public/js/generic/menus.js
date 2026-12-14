@@ -30,7 +30,7 @@ function openMenu(last = false) {
 }
 
 /** Open and close the menu. */
-export function userMenu() {
+function userMenu() {
   const pop = G('umenu-pop');
   if (!pop) return;
   if (!pop.hidden) {

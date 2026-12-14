@@ -19,7 +19,7 @@ async function boxFormats() {
 }
 
 /** Shows the scan button only where the browser can read box codes, elsewhere the hint. */
-export async function initBarcodeScan() {
+async function initBarcodeScan() {
   const button = G('btn-add-scan');
   if (!button) return;
   const formats = await boxFormats();
