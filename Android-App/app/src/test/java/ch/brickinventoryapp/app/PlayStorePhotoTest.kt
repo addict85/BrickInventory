@@ -37,8 +37,8 @@ import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.RoborazziTaskType
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.After
-import org.junit.Before
 import org.junit.Assume.assumeTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -252,5 +252,4 @@ class PlayStorePhotoTest(private val listing: String, private val language: Stri
     @Test fun tablet10Finances() = finances(TABLET_10, "2-finances")
 
     @Test fun tablet10CollectionDark() = collection(TABLET_10, "3-collection-dark", dark = true)
-
 }

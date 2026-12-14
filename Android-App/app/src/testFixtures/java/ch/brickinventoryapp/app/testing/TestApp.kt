@@ -134,7 +134,14 @@ class TestApp(
             put<PurchasesViewModel> { world.purchases() }
             put<TrashViewModel> {
                 t.track(
-                    TrashViewModel(testTrashRepository(t.api), t.sync, t.messages, testAccountRepository(t.api, t.io), t.session, testPasskeyOrigin())
+                    TrashViewModel(
+                        testTrashRepository(t.api),
+                        t.sync,
+                        t.messages,
+                        testAccountRepository(t.api, t.io),
+                        t.session,
+                        testPasskeyOrigin(),
+                    )
                 )
             }
         }
