@@ -768,7 +768,7 @@ Ablauf und API: `docs/sharing.md`. Code: `src/shares/`, Migration `0156-shares.s
   (30 Tage) und aktives Besitzerkonto. `row_security_account()` bleibt dabei leer, also greift
   keine Schreibregel; nur die Regeln `share_read` (`FOR SELECT`) öffnen die Zeilen des Besitzers,
   je Bereich (`row_security_share_owner()`), dazu von `user_settings` nur Währung und
-  Preisführer. Gutscheine, Lagerorte, Preisalarme, Anleitungen, Zugangsdaten, Haushalt und
+  Preisführer. Gutscheine, Lagerorte, Preisalarme, eigene Anleitungen, Zugangsdaten, Haushalt und
   `users` haben keine solche Regel. `prove_account()` löscht einen Freigabe-Nachweis und
   umgekehrt; die Prüfung vor dem COMMIT verlangt genau die nachgewiesene Freigabe.
 - **Spalten maskiert, in der Datenbank** (Migration 0157): Sets, Teile, Figuren, ihre Käufe und
@@ -792,9 +792,18 @@ Ablauf und API: `docs/sharing.md`. Code: `src/shares/`, Migration `0156-shares.s
   jeden Host annehmen, und der App-Link geht an keinen Server, also darf der Token dort in der
   Query stehen. Die App prüft Host (ohne userinfo), Port und Token-Form und spricht nur `https`;
   mit `fp` pinnt sie die Wurzel wie bei der QR-Kopplung, sonst gilt das Systemvertrauen.
+- **Anleitungen**: Ein Gast mit „Sets“ sieht zu einem gezeigten Set die Katalog-Anleitungen
+  (`shared_instructions`, gemeinsame LEGO-PDFs ohne Kontobezug) und lädt deren PDF über
+  `GET /api/v2/share/sets/:setNumber/instructions/:id`: nur für ein Set, das die Freigabe zeigt,
+  nur die Datei, die die Zeile der Anleitung nennt (unter `data/instructions/`), als Anhang mit
+  `sandbox`-CSP wie beim Besitzer. Eigene Uploads des Besitzers (Tabelle `instructions`, neben
+  Rechnungen unter `data/uploads/`) bleiben ihm: keine Regel `share_read`, dazu ein Filter in
+  `src/shares/views.ts`. Range-Anfragen des PDF-Betrachters zählen nicht gegen das Gastbudget,
+  die erste Anfrage einer Datei schon (`guest-instructions-db`).
 - **Ohne Mailserver keine Freigabe**: Der Code hätte keinen zweiten Weg zum Gast.
 - Tests: `shares-db` (Ablauf, Drosseln, Ansichten, Isolation in der Datenbank, nur lesen),
-  `shares-browser` (Gastseite, Übergabe an die App, Besitzerseite).
+  `guest-instructions-db` (Anleitungen), `shares-browser` (Gastseite, Übergabe an die App,
+  Besitzerseite).
 
 ## Betrieb
 

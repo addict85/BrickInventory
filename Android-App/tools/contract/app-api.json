@@ -3153,6 +3153,53 @@
           ]
         },
         {
+          "name": "getShareSet",
+          "route": "GET /api/v2/share/sets/{setNumber}",
+          "params": [
+            {
+              "in": "header",
+              "wire": "Authorization",
+              "name": "auth",
+              "type": "String"
+            },
+            {
+              "in": "path",
+              "name": "setNumber",
+              "type": "String"
+            }
+          ],
+          "doc": [
+            "/** One shared set with its catalog instructions. */"
+          ]
+        },
+        {
+          "name": "downloadShareInstruction",
+          "route": "GET /api/v2/share/sets/{setNumber}/instructions/{id}",
+          "returns": "okhttp3.ResponseBody",
+          "streaming": true,
+          "params": [
+            {
+              "in": "header",
+              "wire": "Authorization",
+              "name": "auth",
+              "type": "String"
+            },
+            {
+              "in": "path",
+              "name": "setNumber",
+              "type": "String"
+            },
+            {
+              "in": "path",
+              "name": "id",
+              "type": "Int"
+            }
+          ],
+          "doc": [
+            "/** An instruction PDF of a shared set, streamed: the caller reads it with an upper bound. */"
+          ]
+        },
+        {
           "name": "getShareParts",
           "route": "GET /api/v2/share/parts",
           "params": [

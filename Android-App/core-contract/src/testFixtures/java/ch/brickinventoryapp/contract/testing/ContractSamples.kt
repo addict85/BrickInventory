@@ -67,6 +67,7 @@ import ch.brickinventoryapp.contract.GuestComponentResponse
 import ch.brickinventoryapp.contract.GuestComponentResponseSetsEntry
 import ch.brickinventoryapp.contract.GuestFinancesResponse
 import ch.brickinventoryapp.contract.GuestFinancesResponseHistoryEntry
+import ch.brickinventoryapp.contract.GuestInstruction
 import ch.brickinventoryapp.contract.GuestMinifig
 import ch.brickinventoryapp.contract.GuestMinifigsResponse
 import ch.brickinventoryapp.contract.GuestPart
@@ -1309,6 +1310,18 @@ fun testGuestFinancesResponseHistoryEntry(
     value = value,
 )
 
+fun testGuestInstruction(
+    id: Int = 0,
+    description: String? = null,
+    url: String = "",
+    hasFile: Boolean = false,
+): GuestInstruction = GuestInstruction(
+    id = id,
+    description = description,
+    url = url,
+    hasFile = hasFile,
+)
+
 fun testGuestMinifig(
     figNumber: String = "",
     figName: String? = null,
@@ -1435,10 +1448,12 @@ fun testGuestSetResponse(
     success: Boolean = false,
     currency: String = "",
     set: GuestSet = testGuestSet(),
+    instructions: List<GuestInstruction> = emptyList(),
 ): GuestSetResponse = GuestSetResponse(
     success = success,
     currency = currency,
     set = set,
+    instructions = instructions,
 )
 
 fun testGuestSetsResponse(

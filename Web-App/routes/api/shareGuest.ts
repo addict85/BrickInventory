@@ -1,6 +1,8 @@
 /** /api/v2/share — what a guest of a read-only share may do: request and confirm a code, read the
  * shared views. Only GET reads data; the guard runs it under the share proof (src/shares/http). */
+import path from 'node:path';
 import { contractRouter } from '../../src/http/contractRouter';
+import { deliverFile, FOREIGN_FILE_CSP } from '../../src/http/serveFile';
 import { guestInfo } from '../../src/shares';
 import {
   guestCookieName,
@@ -44,6 +46,17 @@ export function buildShareGuestRouter(d: Pick<Services, 'shares' | 'config'>) {
   );
   router.endpoint('GET /api/v2/share/sets/:setNumber/price-history', guest('sets'), req =>
     d.shares.guestSetPriceHistory(req.guest, req.pathArgs.setNumber),
+  );
+  /** Delivered like the owner's /data/instructions: an attachment that never runs under the app's origin. */
+  router.endpoint(
+    'GET /api/v2/share/sets/:setNumber/instructions/:id',
+    guestGuard(d.shares, d.config, 'sets', { ranged: true }),
+    async (req, res) => {
+      const file = await d.shares.guestInstructionFile(req.guest, req.pathArgs.setNumber, req.pathArgs.id);
+      res.setHeader('Content-Security-Policy', FOREIGN_FILE_CSP);
+      res.attachment(path.basename(file));
+      deliverFile(res, file);
+    },
   );
   router.endpoint('GET /api/v2/share/parts', guest('parts'), req => d.shares.guestParts(req.guest, req.queryArgs));
   router.endpoint('GET /api/v2/share/parts/:partNumber/:colorId', guest('parts'), req =>

@@ -13016,6 +13016,51 @@
         "x-small": true
       }
     },
+    "/api/v2/share/sets/{setNumber}/instructions/{id}": {
+      "get": {
+        "tags": [
+          "shares"
+        ],
+        "parameters": [
+          {
+            "name": "setNumber",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,15}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/pdf": {}
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v2/share/sets/{setNumber}/price-history": {
       "get": {
         "tags": [
@@ -19269,6 +19314,35 @@
         ],
         "additionalProperties": {}
       },
+      "GuestInstruction": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "url": {
+            "type": "string"
+          },
+          "has_file": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "description",
+          "url",
+          "has_file"
+        ],
+        "additionalProperties": {}
+      },
       "GuestMinifig": {
         "type": "object",
         "properties": {
@@ -19649,12 +19723,19 @@
           },
           "set": {
             "$ref": "#/components/schemas/GuestSet"
+          },
+          "instructions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuestInstruction"
+            }
           }
         },
         "required": [
           "success",
           "currency",
-          "set"
+          "set",
+          "instructions"
         ],
         "additionalProperties": {}
       },

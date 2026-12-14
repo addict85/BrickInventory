@@ -54,6 +54,7 @@ const OMITTED = new Map([
   // The guest's routes need a confirmed guest session, not the owner's: test/shares/shares-db.test.js reads them.
   ['/api/v2/share/info', 'braucht eine Gastsitzung'],
   ['/api/v2/share/sets', 'braucht eine Gastsitzung'],
+  ['/api/v2/share/sets/{setNumber}', 'braucht eine Gastsitzung; test/shares/guest-instructions-db.test.js liest sie'],
   ['/api/v2/share/parts', 'braucht eine Gastsitzung'],
   ['/api/v2/share/minifigs', 'braucht eine Gastsitzung'],
   ['/api/v2/share/wanted', 'braucht eine Gastsitzung'],

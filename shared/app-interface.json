@@ -1759,6 +1759,22 @@
     },
     {
       "method": "GET",
+      "path": "/api/v2/share/sets/{setNumber}",
+      "type": "GuestSetResponse",
+      "query": [],
+      "body": null,
+      "body_fields": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/share/sets/{setNumber}/instructions/{id}",
+      "type": "ResponseBody",
+      "query": [],
+      "body": null,
+      "body_fields": []
+    },
+    {
+      "method": "GET",
       "path": "/api/v2/share/wanted",
       "type": "GuestWantedResponse",
       "query": [
