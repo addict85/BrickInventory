@@ -1,6 +1,5 @@
 package ch.brickinventoryapp.data.token
 
-import androidx.datastore.preferences.core.edit
 import ch.brickinventoryapp.data.token.TokenStore.Companion.AUTH_TOKEN
 import ch.brickinventoryapp.data.token.TokenStore.Companion.AUTH_TOKEN_ENC
 import ch.brickinventoryapp.data.token.TokenStore.Companion.ORIGIN
@@ -27,7 +26,7 @@ internal class TokenWriter(
 
     /** Origin as in the guard: without binding none, then nothing swaps. */
     suspend fun status(): TokenStatus {
-        val origin = mirrors.origin.value ?: disk.details.value(disk.dataStore.data.first(), ORIGIN)
+        val origin = mirrors.origin.value ?: disk.detailValue(disk.readPrefs(), ORIGIN)
         return TokenStatus(mirrors.token.now(), origin, tokenLimit.generation)
     }
 
@@ -41,18 +40,17 @@ internal class TokenWriter(
      * the mirror synchronously. A swap carries the sign-in date of [previousToken] over.
      */
     private suspend fun write(token: String, origin: String?, loggedInAt: Long?, previousToken: String? = null) {
-        val dataStore = disk.dataStore
         // Encrypt first: if it fails (locked), memory and disk still stand at the old values.
-        val secret = disk.vault.encrypt(token)
-        val originSecret = origin?.let { disk.details.encrypt(ORIGIN, it) }
+        val secret = disk.encryptToken(token)
+        val originSecret = origin?.let { disk.encryptDetail(ORIGIN, it) }
         val datum = loggedInAt ?: previousToken?.let { old ->
-            (signIn.read(dataStore.data.first(), old, System.currentTimeMillis()) as? LoginStatus.At)?.ms
+            (signIn.read(disk.readPrefs(), old, System.currentTimeMillis()) as? LoginStatus.At)?.ms
         }
         // Not carried over (tampered): the old seal stays, does not match, and the next start signs out.
         val sealed = datum?.let { signIn.seal(it, token) }
         mirrors.setOrigin(origin)
         mirrors.token.set(token)
-        dataStore.edit {
+        disk.edit {
             it[AUTH_TOKEN_ENC] = secret
             it.remove(AUTH_TOKEN)
             if (originSecret != null) it.set(ORIGIN, originSecret) else it.remove(ORIGIN)

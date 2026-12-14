@@ -1,13 +1,16 @@
 package ch.brickinventoryapp.data.token
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
 import ch.brickinventoryapp.data.token.TokenStore.Companion.ADDRESS
 import ch.brickinventoryapp.data.token.TokenStore.Companion.AUTH_TOKEN
 import ch.brickinventoryapp.data.token.TokenStore.Companion.AUTH_TOKEN_ENC
 import ch.brickinventoryapp.data.token.TokenStore.Companion.ORIGIN
 import ch.brickinventoryapp.model.util.DeviceLock
 import ch.brickinventoryapp.security.TokenEncryption
+import ch.brickinventoryapp.security.VaultFinding
 import ch.brickinventoryapp.security.readPatient
 import ch.brickinventoryapp.security.readToken
 import kotlinx.coroutines.CoroutineScope
@@ -29,11 +32,11 @@ import java.util.concurrent.TimeUnit
  * instead of reporting "signed out" (util/VaultFinding.readToken).
  */
 internal class TokenDisk(
-    val dataStore: DataStore<Preferences>,
-    val vault: TokenEncryption,
-    val details: TokenDetails,
-    val pause: suspend (Long) -> Unit,
-    val lock: DeviceLock,
+    private val dataStore: DataStore<Preferences>,
+    private val vault: TokenEncryption,
+    private val details: TokenDetails,
+    private val pause: suspend (Long) -> Unit,
+    private val lock: DeviceLock,
 ) {
     /** Only from the encrypted value; [AUTH_TOKEN] never applies. Reports "" while the keystore stays locked. */
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -42,6 +45,31 @@ internal class TokenDisk(
         .transformLatest { secret -> readToken(vault, secret, null, report = { emit(it) }, wait = pause, lock = lock) }
 
     val serverUrl: Flow<String> = details.flow(ADDRESS).map(::lowercaseScheme)
+
+    /** Every state of the stored values, for the mirrors. */
+    val changes: Flow<Preferences> get() = dataStore.data
+
+    suspend fun readPrefs(): Preferences = dataStore.data.first()
+
+    suspend fun edit(change: suspend (MutablePreferences) -> Unit) {
+        dataStore.edit(change)
+    }
+
+    fun encryptToken(token: String): String = vault.encrypt(token)
+
+    fun openToken(secret: String): VaultFinding = vault.open(secret)
+
+    fun encryptDetail(a: Info, value: String): String = details.encrypt(a, value)
+
+    fun detailValue(prefs: Preferences, a: Info): String? = details.value(prefs, a)
+
+    fun rawDetail(prefs: Preferences, a: Info): List<String?> = details.raw(prefs, a)
+
+    fun openDetail(raw: List<String?>, a: Info): VaultFinding = details.open(raw, a)
+
+    /** Reads with the store's lock rules: locked, it waits for the unlock instead of reporting "signed out". */
+    suspend fun readPatiently(open: () -> VaultFinding, report: suspend (String) -> Unit) =
+        readPatient(open, null, report = report, pause, lock)
 }
 
 /**
@@ -60,15 +88,30 @@ internal class TokenMirrors(
     val origin: StateFlow<String?> = originValue.asStateFlow()
     val token = LockedToken(source, tokenLimit, scope)
 
-    // Three mirrors and the cleanup at start: only after all four may the first connection go.
-    private val readStart = CountDownLatch(4)
+    /** Address, token and origin, each catching up from the DataStore. */
+    private val mirrors: List<() -> Unit> = listOf(
+        {
+            mirror<List<String?>, String>({ source.rawDetail(it, ADDRESS) }, ::setServerUrl) { r, report ->
+                source.readPatiently({ source.openDetail(r, ADDRESS) }) { report(lowercaseScheme(it)) }
+            }
+        },
+        { mirror<String?, String?>({ it[AUTH_TOKEN_ENC] }, token::fromDisk, token::readFromDisk) },
+        {
+            mirror<List<String?>, String?>({ source.rawDetail(it, ORIGIN) }, ::setOrigin) { r, report ->
+                source.readPatiently({ source.openDetail(r, ORIGIN) }) { report(it.ifEmpty { null }) }
+            }
+        },
+    )
+
+    // Each mirror's first read and the cleanup at start: only after all may the first connection go.
+    private val readStart = CountDownLatch(mirrors.size + 1)
 
     /** At cold start waits at most 5 s for the disk. */
     fun waitOnStart() {
         readStart.await(5, TimeUnit.SECONDS)
     }
 
-    /** The cleanup at start is the fourth reader the first connection waits for. */
+    /** The cleanup at start is the last reader the first connection waits for. */
     fun cleanupDone() = readStart.countDown()
 
     suspend fun serverUrlNow(): String = serverUrlValue.value ?: source.serverUrl.first()
@@ -84,16 +127,7 @@ internal class TokenMirrors(
 
     /** Catches up from the DataStore: the cold start and writes that bypass the store (rekeying). */
     fun start() {
-        val details = source.details
-        val pause = source.pause
-        val lock = source.lock
-        mirror<List<String?>, String>({ details.raw(it, ADDRESS) }, ::setServerUrl) { r, report ->
-            readPatient({ details.open(r, ADDRESS) }, null, report = { report(lowercaseScheme(it)) }, pause, lock)
-        }
-        mirror<String?, String?>({ it[AUTH_TOKEN_ENC] }, token::fromDisk, token::readFromDisk)
-        mirror<List<String?>, String?>({ details.raw(it, ORIGIN) }, ::setOrigin) { r, report ->
-            readPatient({ details.open(r, ORIGIN) }, null, report = { report(it.ifEmpty { null }) }, pause, lock)
-        }
+        mirrors.forEach { it() }
         token.startRestoring()
     }
 
@@ -101,8 +135,7 @@ internal class TokenMirrors(
         raw: (Preferences) -> R,
         set: (T) -> Unit,
         read: suspend (R, suspend (T) -> Unit) -> Unit,
-    ) = scope.launch {
-        val store = source.dataStore
-        tokenLimit.mirror(store.data, { store.data.first() }, raw, read, set, onRead = readStart::countDown)
+    ) {
+        scope.launch { tokenLimit.mirror(source.changes, source::readPrefs, raw, read, set, onRead = readStart::countDown) }
     }
 }
