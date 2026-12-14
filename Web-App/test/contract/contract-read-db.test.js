@@ -15,6 +15,8 @@
  *      red: “every route answers” (parts-list: 500 contract_violated)
  *   D  in src/infra/page.ts slice() replaced by the whole list → red:
  *      “long lists page” (05.11.2026)
+ *   E  without the share in the test data → red: “no list is unnoticeably empty” with
+ *      /api/v2/shares .shares (14.12.2026)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -115,6 +117,13 @@ test('the responses of the app routes keep their contract', { concurrency: 1, ti
     for (const [sql, values] of cleanUp) await db.run(sql, values).catch(() => {});
     await db.pool.end().catch(() => {});
   });
+
+  // A share so that the owner's list of shares does not arrive empty; leaves with the user.
+  await db.run(
+    `INSERT INTO shares (user_id, email, invitee_name, owner_name, views, token_hash)
+     VALUES ($1, 'gast@example.org', 'Gast', $2, ARRAY['sets'], $3)`,
+    [uid, NAME, require('node:crypto').randomBytes(32).toString('hex')],
+  );
 
   // ── Stock ──────────────────────────────────────────────────────────────
   await db
