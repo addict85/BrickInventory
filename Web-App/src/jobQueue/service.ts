@@ -26,8 +26,8 @@ export function wakeWorker(k: JobsContext, kind: string): Promise<void> {
   return NEW_JOB.report(k.db.notification, kind);
 }
 
-async function reportStatus(k: JobsContext, z: { s: string } | undefined): Promise<void> {
-  if (z) await JOB_STATUS.report(k.db.notification, z.s);
+async function reportStatus(k: JobsContext, job: { s: string } | undefined): Promise<void> {
+  if (job) await JOB_STATUS.report(k.db.notification, job.s);
 }
 
 /** 30 s, doubled per attempt, at most one hour. */
@@ -81,33 +81,33 @@ export async function setProgress(kx: JobsContext, a: Claim, f: Progress, deadli
     const x = f[k];
     if (typeof x === 'number' && Number.isFinite(x)) state[k] = Math.floor(x);
   }
-  const z = await kx.jobs.writeProgress(a, state, deadlineSec);
-  await reportStatus(kx, z);
-  return !!z;
+  const row = await kx.jobs.writeProgress(a, state, deadlineSec);
+  await reportStatus(kx, row);
+  return !!row;
 }
 
 export async function done(k: JobsContext, a: Claim & Pick<JobRow, 'type'>): Promise<boolean> {
   const kind = k.kinds.fromValue(a.type);
-  const z = kind?.forgetWhenDone ? await k.jobs.deleteDone(a) : await k.jobs.setDone(a, !!kind?.discardPayload);
-  await reportStatus(k, z);
-  return !!z;
+  const row = kind?.forgetWhenDone ? await k.jobs.deleteDone(a) : await k.jobs.setDone(a, !!kind?.discardPayload);
+  await reportStatus(k, row);
+  return !!row;
 }
 
 /** @returns true if it was the last attempt and the job is now 'error' */
 export async function failed(k: JobsContext, a: JobRow, error: string, immediatelyFinal = false): Promise<boolean> {
   const final = immediatelyFinal || a.attempts >= a.max_attempts;
-  const z = await k.jobs.setFailed(a, final, error, waitTimeSec(a.attempts));
-  await reportStatus(k, z);
-  return final && !!z;
+  const row = await k.jobs.setFailed(a, final, error, waitTimeSec(a.attempts));
+  await reportStatus(k, row);
+  return final && !!row;
 }
 
 /** E.g. after throttling by the remote side.
  * @returns true if the attempt counted and it was the last one (then 'error') */
 export async function moved(k: JobsContext, a: JobRow, dueAt: Date, reason: string, counts: boolean): Promise<boolean> {
   const final = counts && a.attempts >= a.max_attempts;
-  const z = await k.jobs.setMoved(a, final, dueAt, reason, counts);
-  await reportStatus(k, z);
-  return final && !!z;
+  const row = await k.jobs.setMoved(a, final, dueAt, reason, counts);
+  await reportStatus(k, row);
+  return final && !!row;
 }
 
 export async function endPause(k: JobsContext, kind: JobKind): Promise<void> {
@@ -137,7 +137,7 @@ export async function pullBefore(k: JobsContext, kind: JobKind, key?: string): P
 /** Every status with a number, even 0. */
 export async function countKind(k: JobsContext, kind: JobKind): Promise<Record<JobStatus, number>> {
   const from = { pending: 0, running: 0, done: 0, error: 0, cancelled: 0 };
-  for (const z of await k.jobs.statusNumbers(kind)) from[z.status] = z.n;
+  for (const row of await k.jobs.statusNumbers(kind)) from[row.status] = row.n;
   return from;
 }
 

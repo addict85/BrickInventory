@@ -78,7 +78,7 @@ test('price alert mail: the button and its absence', async t => {
     // nothing. getBaseUrl() in routes/auth.ts closed the same gap long
     // ago — with the same means.
     assert.ok(
-      collected.some(z => z.includes('APP_BASE_URL')),
+      collected.some(line => line.includes('APP_BASE_URL')),
       `No hint in the log. Collected: ${JSON.stringify(collected)}`,
     );
   });
@@ -92,7 +92,7 @@ test('price alert mail: the button and its absence', async t => {
     const collected = await warningsOf(async () => {
       for (let i = 0; i < 3; i++) await mailer.buildAlertMail(DATA);
     });
-    const hits = collected.filter(z => z.includes('APP_BASE_URL')).length;
+    const hits = collected.filter(line => line.includes('APP_BASE_URL')).length;
     assert.equal(hits, 0, `The hint repeats (${hits} times for three mails).`);
   });
 

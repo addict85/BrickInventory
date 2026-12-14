@@ -59,7 +59,7 @@ function pdfWith(rows) {
     const pieces = [];
     doc.on('data', s => pieces.push(s));
     doc.on('end', () => done(Buffer.concat(pieces)));
-    for (const z of rows) doc.text(z);
+    for (const row of rows) doc.text(row);
     doc.end();
   });
 }
@@ -219,12 +219,12 @@ test('a foreign account sees and changes no data of another via any route', {
     const out = { users: await db.all('SELECT * FROM users WHERE id = $1', [victim]) };
     for (const { table_name: tab, column_name: sp } of columns) {
       const rows = await db.all(`SELECT * FROM "${tab}" WHERE "${sp}" = $1`, [victim]);
-      out[`${tab}.${sp}`] = rows.map(z => JSON.stringify(z)).sort();
+      out[`${tab}.${sp}`] = rows.map(row => JSON.stringify(row)).sort();
     }
     return out;
   };
   const prior = await holding();
-  const rowsOfVictim = Object.values(prior).reduce((n, z) => n + z.length, 0);
+  const rowsOfVictim = Object.values(prior).reduce((n, row) => n + row.length, 0);
   assert.ok(rowsOfVictim >= 15, `only ${rowsOfVictim} rows of the victim created`);
 
   // ── Values of the victim for path, query and body ───────────────────────

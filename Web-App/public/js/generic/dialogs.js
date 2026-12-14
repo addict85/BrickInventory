@@ -26,10 +26,10 @@ export function topDialog() {
   let bestZ = -Infinity;
   for (const el of dialogs()) {
     if (!isOpen(el)) continue;
-    const z = parseInt(el.style.zIndex || getComputedStyle(el).zIndex, 10) || 0;
-    if (z >= bestZ) {
+    const layer = parseInt(el.style.zIndex || getComputedStyle(el).zIndex, 10) || 0;
+    if (layer >= bestZ) {
       best = el;
-      bestZ = z;
+      bestZ = layer;
     }
   }
   return best;

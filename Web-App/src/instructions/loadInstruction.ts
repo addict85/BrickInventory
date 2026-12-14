@@ -21,10 +21,10 @@ const CF_PAUSES_MS = [5, 10, 15, 20].map(min => min * 60 * 1000);
 
 /** 00:05: by then the daily quota is free again. */
 function nextTag(now: Date): Date {
-  const z = new Date(now);
-  z.setHours(0, 5, 0, 0);
-  if (z <= now) z.setDate(z.getDate() + 1);
-  return z;
+  const row = new Date(now);
+  row.setHours(0, 5, 0, 0);
+  if (row <= now) row.setDate(row.getDate() + 1);
+  return row;
 }
 
 /** Two job processes should not share the tick; own connection,
@@ -36,9 +36,9 @@ function withLock<T>(k: InstructionsContext, run: () => Promise<T>): Promise<T> 
 }
 
 async function reportInstructions(k: InstructionsContext, setNumber: string, run?: JobRun): Promise<void> {
-  const z = await k.jobQueue.countKind('instructions');
-  const open = z.pending + z.running,
-    total = open + z.done + z.error;
+  const row = await k.jobQueue.countKind('instructions');
+  const open = row.pending + row.running,
+    total = open + row.done + row.error;
   await run?.progress?.({
     done: total - open + 1,
     total,

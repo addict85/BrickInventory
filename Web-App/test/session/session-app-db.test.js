@@ -72,11 +72,11 @@ test('session periods in the real app', { concurrency: 1 }, async t => {
 
   await t.test('the store gets the idle period', async () => {
     assert.equal(await who(), true, 'precondition: logged in');
-    const z = await row();
-    assert.ok(z, 'no session in user_sessions');
+    const entry = await row();
+    assert.ok(entry, 'no session in user_sessions');
     assert.ok(
-      Math.abs(z.rest - SESSION_IDLE_SEC) < 120,
-      `remaining lifetime ${z.rest} s instead of ${SESSION_IDLE_SEC} s`,
+      Math.abs(entry.rest - SESSION_IDLE_SEC) < 120,
+      `remaining lifetime ${entry.rest} s instead of ${SESSION_IDLE_SEC} s`,
     );
   });
 

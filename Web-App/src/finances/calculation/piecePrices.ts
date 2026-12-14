@@ -35,7 +35,7 @@ export async function preloadPartPrices(
   const stock = new Map<string, CachedPriceRow>();
   if (!numbers.length) return stock;
   const rows = await k.priceCache.partsPricesLatest(numbers, colors, currency);
-  for (const z of rows) stock.set(`${z.part_number}|${z.color_id}|${z.condition}`, z);
+  for (const row of rows) stock.set(`${row.part_number}|${row.color_id}|${row.condition}`, row);
   return stock;
 }
 
@@ -48,7 +48,7 @@ export async function preloadMinifigPrices(
   const stock = new Map<string, CachedPriceRow>();
   if (!minifigs.length) return stock;
   const rows = await k.priceCache.minifigsPricesLatest([...new Set(minifigs)], currency);
-  for (const z of rows) stock.set(`${z.fig_number}|${z.condition}`, z);
+  for (const row of rows) stock.set(`${row.fig_number}|${row.condition}`, row);
   return stock;
 }
 

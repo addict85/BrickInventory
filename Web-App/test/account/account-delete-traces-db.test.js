@@ -96,9 +96,9 @@ test('account deletion without traces', { concurrency: 1 }, async t => {
 
   await t.test('after the cleanup run the admin log no longer names the name', async () => {
     await cleanLogOn();
-    const z = await db.all('SELECT target_id, target_name FROM admin_log WHERE target_id = $1', [uid]);
-    assert.equal(z.length, 1, 'the row itself stays');
-    assert.equal(z[0].target_name, null);
+    const entry = await db.all('SELECT target_id, target_name FROM admin_log WHERE target_id = $1', [uid]);
+    assert.equal(entry.length, 1, 'the row itself stays');
+    assert.equal(entry[0].target_name, null);
   });
 
   await t.test('copies older than the deadline disappear in the cleanup run', async () => {
@@ -106,7 +106,7 @@ test('account deletion without traces', { concurrency: 1 }, async t => {
     await db.run('CREATE TABLE vor_migration_20200101000000000.users (id int)');
     assert.ok((await cleanOldBackupsOn(db)) >= 1);
     const found = (await db.all(`SELECT nspname FROM pg_namespace WHERE nspname ~ '^(pre|vor)_migration_'`)).map(
-      z => z.nspname,
+      row => row.nspname,
     );
     assert.ok(!found.includes('vor_migration_20200101000000000'), found.join(', '));
     assert.ok(found.includes(schema), 'the fresh copy stays');
@@ -128,7 +128,7 @@ test('account deletion without traces', { concurrency: 1 }, async t => {
       )
     ).id;
     await cleanLogOn();
-    const ids = (await db.all('SELECT id FROM admin_log WHERE id = ANY($1)', [[previous, young]])).map(z => z.id);
+    const ids = (await db.all('SELECT id FROM admin_log WHERE id = ANY($1)', [[previous, young]])).map(row => row.id);
     assert.deepEqual(ids, [young]);
   });
 });

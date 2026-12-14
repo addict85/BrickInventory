@@ -246,8 +246,10 @@ function withContext(rel, mod) {
       rel,
       names.size
         ? new Proxy(mod, {
-            get: (z, n) =>
-              typeof n === 'string' && names.has(n) && typeof z[n] === 'function' ? (...a) => z[n](area(), ...a) : z[n],
+            get: (target, n) =>
+              typeof n === 'string' && names.has(n) && typeof target[n] === 'function'
+                ? (...a) => target[n](area(), ...a)
+                : target[n],
           })
         : mod,
     );

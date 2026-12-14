@@ -45,6 +45,6 @@ export function waiting(k: JobsContext, kind: JobKind) {
 }
 
 export async function numbers(k: JobsContext, kind: JobKind): Promise<{ waiting: number; due: number }> {
-  const z = await k.jobs.countsByKind(kind);
-  return { waiting: z?.waiting ?? 0, due: z?.due ?? 0 };
+  const row = await k.jobs.countsByKind(kind);
+  return { waiting: row?.waiting ?? 0, due: row?.due ?? 0 };
 }

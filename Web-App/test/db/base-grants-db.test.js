@@ -169,7 +169,7 @@ async function rights(db) {
   await c.connect();
   try {
     const names = ['app', 'mig', 'sys', 'web', 'read', 'jobs'].map(k => ROLES[k].name);
-    return (await c.query(RIGHTS, names)).rows.map(z => z.line);
+    return (await c.query(RIGHTS, names)).rows.map(row => row.line);
   } finally {
     await c.end();
   }
@@ -217,7 +217,7 @@ test('a database from db/base.sql has the rights of the migrated one', { timeout
     // The read role gets its columns from app-role.sh alone, once the tables exist. The jobs role is
     // younger than 0115–0121, which find roles by their privileges: in this replay they find it through
     // its membership in the runtime role; app-role.sh takes such direct grants back (next check).
-    const notRead = (/** @type {string[]} */ lines) => lines.filter(z => !/: (read|jobs) /.test(z));
+    const notRead = (/** @type {string[]} */ lines) => lines.filter(line => !/: (read|jobs) /.test(line));
     const want = notRead(await rights(migrated));
     assert.ok(
       want.includes('table set_aliases: web INSERT by mig') && want.includes('table admin_log: sys INSERT by mig'),
@@ -230,7 +230,7 @@ test('a database from db/base.sql has the rights of the migrated one', { timeout
     appRole(migrated);
     const want = await rights(migrated);
     assert.ok(
-      want.some(z => /^column users\.username: read SELECT/.test(z)),
+      want.some(line => /^column users\.username: read SELECT/.test(line)),
       'the read role has no columns',
     );
     assert.deepEqual(await rights(fresh), want);
@@ -247,7 +247,7 @@ test('a database from db/base.sql has the rights of the migrated one', { timeout
         for (const table of BASE_DATA) {
           // Times say when the database was built, not what it holds.
           const all = (await c.query(`SELECT * FROM ${id(table)} ORDER BY 1`)).rows;
-          out[table] = all.map(z => Object.fromEntries(Object.entries(z).filter(([, v]) => !(v instanceof Date))));
+          out[table] = all.map(row => Object.fromEntries(Object.entries(row).filter(([, v]) => !(v instanceof Date))));
         }
         return out;
       } finally {

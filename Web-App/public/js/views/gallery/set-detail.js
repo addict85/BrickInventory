@@ -111,9 +111,13 @@ function setDetailHtml(sn, acqs) {
 /** Load the price history in the background, without holding up the dialog.
  * @param {string} sn @param {import('../../../../frontend-types/contract').Acquisition[]} acqs */
 function loadSetFollowups(sn, acqs) {
-  const prices = (/** @type {string} */ z) =>
-    new Set(acqs.filter(a => a.condition === z && a.purchase_price != null).map(a => a.unit_price ?? a.purchase_price));
-  const multi = new Set(['N', 'U'].filter(z => prices(z).size > 1));
+  const prices = (/** @type {string} */ condition) =>
+    new Set(
+      acqs
+        .filter(a => a.condition === condition && a.purchase_price != null)
+        .map(a => a.unit_price ?? a.purchase_price),
+    );
+  const multi = new Set(['N', 'U'].filter(condition => prices(condition).size > 1));
   // The answer can arrive after closing or after switching sets; then it no longer belongs in the dialog.
   api('GET', `/v2/sets/${sn}/price-history`).then(ph => {
     if (!openSet || openSet.set_number !== sn) return;

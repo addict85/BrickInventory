@@ -144,13 +144,13 @@ test('error messages do not move neighbors', { concurrency: 1, timeout: 300_000 
         );
         assert.equal(after.parts.length, ago.parts.length);
         const moved = ago.parts
-          .map((a, i) => ({ a, z: after.parts[i] }))
-          .filter(({ a, z }) => {
-            if (Math.abs(a.x - z.x) > 0.5) return true;
+          .map((a, i) => ({ a, b: after.parts[i] }))
+          .filter(({ a, b }) => {
+            if (Math.abs(a.x - b.x) > 0.5) return true;
             const onLine = a.y < ago.field.u - 1;
-            return onLine ? Math.abs(a.y - z.y) > 0.5 : z.y < a.y - 0.5;
+            return onLine ? Math.abs(a.y - b.y) > 0.5 : b.y < a.y - 0.5;
           })
-          .map(({ a, z }) => `${a.was}: (${a.x}|${a.y}) → (${z.x}|${z.y})`);
+          .map(({ a, b }) => `${a.was}: (${a.x}|${a.y}) → (${b.x}|${b.y})`);
         assert.deepEqual(moved, []);
         await b.evaluate(`document.querySelectorAll('#toasts .toast').forEach(x => x.remove());
           document.querySelectorAll('.ovl.open [data-dialog-close]').forEach(x => x.click()); true`);

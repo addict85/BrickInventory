@@ -21,9 +21,9 @@ export async function rebuildSummary(k: PartsContext, userId: number, version?: 
 
   // Without fresh statistics the planner picks the wrong index after the bulk insert.
   // At most every ten minutes, because ANALYZE scans the table across all accounts.
-  const z = processState(k);
-  if (built && k.clock.now() - z.lastAnalyse > 10 * 60_000) {
-    z.lastAnalyse = k.clock.now();
+  const row = processState(k);
+  if (built && k.clock.now() - row.lastAnalyse > 10 * 60_000) {
+    row.lastAnalyse = k.clock.now();
     await k.summary.analyze().catch((e: unknown) => reportError('parts-summary:analyze', e));
   }
 }
@@ -88,11 +88,11 @@ async function catalogFollowUpOnce(k: PartsContext) {
     await k.jobQueue.enqueue('catalog_followup', {}, { key: 'catalog_followup' });
     return { accounts: 0, groups: 0 };
   }
-  const z = processState(k);
-  z.followUp ??= runCatalogFollowUp(k).finally(() => {
-    z.followUp = null;
+  const row = processState(k);
+  row.followUp ??= runCatalogFollowUp(k).finally(() => {
+    row.followUp = null;
   });
-  return z.followUp;
+  return row.followUp;
 }
 
 const CATALOG_INDIVIDUAL_UP_TO = 5000;

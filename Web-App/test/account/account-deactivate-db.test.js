@@ -104,7 +104,7 @@ test('deactivate and reactivate an account', { concurrency: 1 }, async t => {
   const toggle = (id, active) =>
     callIt('PUT', `/users/${id}/active`, { cookie: chefKeks, body: { is_active: active } });
   const log = async () =>
-    (await db.all('SELECT action FROM admin_log WHERE target_id = $1 ORDER BY id', [user])).map(z => z.action);
+    (await db.all('SELECT action FROM admin_log WHERE target_id = $1 ORDER BY id', [user])).map(row => row.action);
 
   const chefKeks = (await signIn(CHEF, { without_token: true, code: codes.shift() })).cookie;
   assert.match(chefKeks, /^bim\.sid=/);
@@ -165,15 +165,15 @@ test('deactivate and reactivate an account', { concurrency: 1 }, async t => {
       'the response reveals the account',
     );
     assert.equal(known.status, 200);
-    const z = await db.get(
+    const row = await db.get(
       "SELECT new_email_token, new_email_until > NOW() + interval '23 hours' AS fresh FROM users WHERE id = $1",
       [user],
     );
-    assert.ok(z.new_email_token && z.fresh, 'no new link for the unconfirmed account');
+    assert.ok(row.new_email_token && row.fresh, 'no new link for the unconfirmed account');
     await retry(address);
     assert.equal(
       (await db.get('SELECT new_email_token FROM users WHERE id = $1', [user])).new_email_token,
-      z.new_email_token,
+      row.new_email_token,
       'a second link right afterwards',
     );
     await db.run(

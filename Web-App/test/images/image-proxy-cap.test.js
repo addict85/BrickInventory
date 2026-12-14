@@ -329,11 +329,11 @@ test('errors are counted and logged', async () => {
   assert.deepEqual([f.notFound - prior.notFound, f.other - prior.other, f.error - prior.error], [1, 1, 1]);
   assert.match(f.lastError, /ECONNRESET/);
   assert.ok(
-    error.some(z => z.includes('CDN answered 403') && z.includes('zaehl-403')),
+    error.some(line => line.includes('CDN answered 403') && line.includes('zaehl-403')),
     error.join('\n'),
   );
   assert.ok(
-    error.some(z => z.includes('connection error') && z.includes('ECONNRESET')),
+    error.some(line => line.includes('connection error') && line.includes('ECONNRESET')),
     error.join('\n'),
   );
 });

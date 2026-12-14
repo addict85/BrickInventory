@@ -106,9 +106,9 @@ const jobRow = (a, multiple) => {
 function jobCounts(d) {
   /** @type {Record<string, Record<string, number>>} */
   const number = {};
-  for (const z of d.summary) {
-    number[z.type] ||= {};
-    number[z.type][z.status] = z.count;
+  for (const row of d.summary) {
+    number[row.type] ||= {};
+    number[row.type][row.status] = row.count;
   }
   /** @type {Record<string, string>} */
   const next = {};

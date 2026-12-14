@@ -83,7 +83,7 @@ test('switching off during a claim', async t => {
   await stopped;
   await sleep(300);
 
-  const z = await db.get('SELECT status FROM jobs WHERE id = $1', [id]);
+  const row = await db.get('SELECT status FROM jobs WHERE id = $1', [id]);
   assert.equal(started, false, 'after stoppe() no handler starts anymore');
-  assert.notEqual(z.status, 'running', 'the job does not stay claimed');
+  assert.notEqual(row.status, 'running', 'the job does not stay claimed');
 });

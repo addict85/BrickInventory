@@ -115,7 +115,8 @@ test('join household', { concurrency: 1 }, async t => {
     let r;
     try {
       r = await redeemIt({ code, password: PASS });
-      for (let i = 0; i < 50 && !lines.some(z => z.includes('To:')); i++) await new Promise(f => setTimeout(f, 50));
+      for (let i = 0; i < 50 && !lines.some(line => line.includes('To:')); i++)
+        await new Promise(f => setTimeout(f, 50));
     } finally {
       console.log = original;
     }
@@ -123,12 +124,12 @@ test('join household', { concurrency: 1 }, async t => {
     assert.equal(await linkedOne(), true);
     // The console lands in app_logs: the address only stands there masked.
     assert.ok(
-      lines.some(z => z.includes(`To:      ${KIND[0]}…@example.org`)),
+      lines.some(line => line.includes(`To:      ${KIND[0]}…@example.org`)),
       lines.join('\n'),
     );
-    assert.ok(!lines.some(z => z.includes(`${KIND}@`)), 'the full address is in the log');
+    assert.ok(!lines.some(line => line.includes(`${KIND}@`)), 'the full address is in the log');
     assert.ok(
-      lines.some(z => /Haushalt/.test(z)),
+      lines.some(line => /Haushalt/.test(line)),
       'Subject is missing',
     );
   });
@@ -150,7 +151,8 @@ test('join household', { concurrency: 1 }, async t => {
     let withIt;
     try {
       withIt = await redeemIt({ code, factor_code: factorCode });
-      for (let i = 0; i < 50 && !lines.some(z => z.includes('To:')); i++) await new Promise(f => setTimeout(f, 50));
+      for (let i = 0; i < 50 && !lines.some(line => line.includes('To:')); i++)
+        await new Promise(f => setTimeout(f, 50));
     } finally {
       console.log = original;
     }

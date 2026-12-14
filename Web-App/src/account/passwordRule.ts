@@ -26,8 +26,8 @@ function common(): Set<string> {
         fs
           .readFileSync(path.join(__dirname, 'common-passwords.txt'), 'utf8')
           .split('\n')
-          .map(z => z.trim())
-          .filter(z => z && !z.startsWith('#')),
+          .map(line => line.trim())
+          .filter(line => line && !line.startsWith('#')),
       ),
   );
 }

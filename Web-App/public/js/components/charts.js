@@ -249,7 +249,7 @@ export function priceChartSVG(data, uid = `p${++chartsState.nextId}`, width = 70
           .map((sd, k) =>
             values[k] == null ? null : (series.length > 1 ? sd.name + ' ' : '') + fmtN(values[k], accountCurrency),
           )
-          .filter(z => z !== null),
+          .filter(label => label !== null),
       ],
     };
   });

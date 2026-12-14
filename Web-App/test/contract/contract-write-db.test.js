@@ -95,7 +95,7 @@ function pdfWith(lines) {
     const pieces = [];
     doc.on('data', s => pieces.push(s));
     doc.on('end', () => done(Buffer.concat(pieces)));
-    for (const z of lines) doc.text(z);
+    for (const row of lines) doc.text(row);
     doc.end();
   });
 }

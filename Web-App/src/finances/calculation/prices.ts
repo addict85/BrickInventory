@@ -129,11 +129,11 @@ type CacheRow = {
 const WITHOUT_PRICE = { min_price: 0, avg_price: 0, max_price: 0, qty_avg_price: 0 } as const;
 export const numberFrom = (v: unknown) => Number(v) || 0;
 /** avg_price carries the market price: all consumers read it, a 0 would appear as "0.00". */
-const fromRow = (z: CacheRow, extra: Partial<PriceData> = {}): PriceData => ({
-  min_price: numberFrom(z.min_price),
-  avg_price: marketPriceFrom(z) ?? 0,
-  max_price: numberFrom(z.max_price),
-  qty_avg_price: numberFrom(z.qty_avg_price),
+const fromRow = (row: CacheRow, extra: Partial<PriceData> = {}): PriceData => ({
+  min_price: numberFrom(row.min_price),
+  avg_price: marketPriceFrom(row) ?? 0,
+  max_price: numberFrom(row.max_price),
+  qty_avg_price: numberFrom(row.qty_avg_price),
   from_cache: true,
   ...extra,
 });
@@ -166,9 +166,9 @@ export async function fetchPriceWithFallback(
   ttl: number,
 ): Promise<PriceData> {
   const other = condition === 'N' ? 'U' : 'N';
-  const z = await q.read(condition);
-  if (hasPrice(z)) return fromRow(z!);
-  const knownEmpty = cacheUsable(z, ttl, k.clock.now());
+  const row = await q.read(condition);
+  if (hasPrice(row)) return fromRow(row!);
+  const knownEmpty = cacheUsable(row, ttl, k.clock.now());
   let pd: CacheRow | null = null;
   if (!knownEmpty) {
     if (!(await k.externalSources.quotaFree('bricklink')).allowed) failDomain('too_many', 'bricklink_daily_limit');
@@ -252,15 +252,15 @@ export function priceFromStock(
   seen?: RowSeen,
 ): PriceData {
   const other = condition === 'N' ? 'U' : 'N';
-  const z = read(condition) ?? null;
+  const entry = read(condition) ?? null;
   const used = (row: CacheRow, extra: Partial<PriceData> = {}) => {
     seen?.(row, olderThan(row, ttlHours, now));
     return fromRow(row, extra);
   };
-  if (hasPrice(z)) return used(z!);
+  if (hasPrice(entry)) return used(entry!);
   const zf = read(other) ?? null;
   if (hasPrice(zf)) return used(zf!, { condition_used: other, is_fallback: true });
-  if (cacheUsable(z, ttlHours, now) && cacheUsable(zf, ttlHours, now))
+  if (cacheUsable(entry, ttlHours, now) && cacheUsable(zf, ttlHours, now))
     return { ...WITHOUT_PRICE, from_cache: true, no_price: true };
   return { ...WITHOUT_PRICE, from_cache: false, pending: true };
 }

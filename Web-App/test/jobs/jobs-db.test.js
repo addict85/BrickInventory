@@ -216,15 +216,18 @@ test('job table', { concurrency: 1 }, async t => {
       });
       const id = await A.enqueue(KIND, { mark: MARK }, { maxAttempts: 2 });
       await w.processOne();
-      let z = await row(id);
-      assert.deepEqual([z.status, z.attempts, z.error_message, z.subsequent], ['pending', 0, 'gedrosselt', true]);
+      let entry = await row(id);
+      assert.deepEqual(
+        [entry.status, entry.attempts, entry.error_message, entry.subsequent],
+        ['pending', 0, 'gedrosselt', true],
+      );
       counted = true;
       for (let i = 0; i < 2; i++) {
         await db.run('UPDATE jobs SET due_at = NOW() WHERE id=$1', [id]);
         await w.processOne();
       }
-      z = await row(id);
-      assert.deepEqual([z.status, z.attempts], ['error', 2], 'counted postponements end after max_attempts');
+      entry = await row(id);
+      assert.deepEqual([entry.status, entry.attempts], ['error', 2], 'counted postponements end after max_attempts');
     });
 
     await t.test('an aborted job stays aborted', async () => {
@@ -282,7 +285,7 @@ test('job table', { concurrency: 1 }, async t => {
       assert.equal(lief, 1);
       const afterwards = await db.all(`SELECT status, due_at FROM jobs WHERE dedupe_key = 'plan:cleanup' ORDER BY id`);
       assert.deepEqual(
-        afterwards.map(z => z.status),
+        afterwards.map(row => row.status),
         ['done', 'pending'],
         'no follow-up schedule entered',
       );
@@ -301,7 +304,7 @@ test('job table', { concurrency: 1 }, async t => {
       assert.equal(await w.processOne(), true);
       const left = await db.all(`SELECT status FROM jobs WHERE type = 'sign_in_notices' ORDER BY id`);
       assert.deepEqual(
-        left.map(z => z.status),
+        left.map(row => row.status),
         ['pending'],
         'the finished run is gone, the next one is planned',
       );

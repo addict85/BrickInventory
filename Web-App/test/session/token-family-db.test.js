@@ -87,7 +87,7 @@ test('token family with reuse detection', { concurrency: 1 }, async t => {
     return (await callFn('/me', token)).status === 200;
   };
   const consumed = async () =>
-    (await db.all('SELECT token FROM api_tokens_consumed WHERE user_id = $1', [uid])).map(z => z.token);
+    (await db.all('SELECT token FROM api_tokens_consumed WHERE user_id = $1', [uid])).map(row => row.token);
   // Every login reports its new access (token_added); here the warning is counted.
   const warnings = () => sent.filter(m => m.an === `${NAME}@example.org` && m.kind !== 'token_added');
   const mails = async count => {

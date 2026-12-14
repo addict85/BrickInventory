@@ -92,7 +92,7 @@ function create(doc) {
       routes.push(`  | { m: '${method.toUpperCase()}'; p: ${p}; a: ${type(schema, '  ')} }`);
     }
   }
-  from.push(...routes.map((z, i) => (i === routes.length - 1 ? z + ';' : z)), '');
+  from.push(...routes.map((line, i) => (i === routes.length - 1 ? line + ';' : line)), '');
   const streams = [];
   for (const [path, ops] of Object.entries(doc.paths || {})) {
     const schema = ops.get?.responses?.['200']?.content?.['text/event-stream']?.schema;
@@ -104,7 +104,7 @@ function create(doc) {
   from.push(
     '/** Per event stream (GET): path and one event, as stream() in js/generic/api.js delivers it. */',
     'export type StreamRoute =',
-    ...streams.map((z, i) => (i === streams.length - 1 ? z + ';' : z)),
+    ...streams.map((line, i) => (i === streams.length - 1 ? line + ';' : line)),
     '',
   );
   return from.join('\n');

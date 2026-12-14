@@ -28,10 +28,10 @@ export async function sendSignInNoticeMail(
   const lock = base && o.lockToken ? `${base}/konto-sperren#token=${o.lockToken}` : null;
   const lines = entries.map(e => entryLine(e, T));
   const L = { ...T.signIn, hello: T.hello, said: T.signIn.said(entries.length > 1), button: T.lockButton };
-  const text = `${L.hello} ${username},\n\n${L.said}\n${lines.map(z => `- ${z}`).join('\n')}\n${lock ? `\n${L.button}:\n${lock}\n` : ''}\n${L.note}\n\nBrickInventory Manager`;
+  const text = `${L.hello} ${username},\n\n${L.said}\n${lines.map(line => `- ${line}`).join('\n')}\n${lock ? `\n${L.button}:\n${lock}\n` : ''}\n${L.note}\n\nBrickInventory Manager`;
   const html = `<p style="margin:0 0 8px">${L.hello} <strong>${esc(username)}</strong>,</p>
        <p style="margin:0 0 8px">${esc(L.said)}</p>
-       <ul style="margin:0 0 16px">${lines.map(z => `<li>${esc(z)}</li>`).join('')}</ul>`;
+       <ul style="margin:0 0 16px">${lines.map(line => `<li>${esc(line)}</li>`).join('')}</ul>`;
   return sendMail(k, {
     to,
     subject: L.subject,

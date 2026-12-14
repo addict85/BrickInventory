@@ -127,8 +127,8 @@ function type(s, suggestion, beside) {
     return primitive(s.enum.every((/** @type {unknown} */ e) => typeof e === 'string') ? 'String' : 'JsonElement');
   const branches = s.anyOf || s.oneOf;
   if (branches) {
-    const withoutNull = branches.filter((/** @type {any} */ z) => z.type !== 'null');
-    return oneOrJson(withoutNull, withoutNull.length < branches.length, z => type(z, suggestion, beside));
+    const withoutNull = branches.filter((/** @type {any} */ branch) => branch.type !== 'null');
+    return oneOrJson(withoutNull, withoutNull.length < branches.length, branch => type(branch, suggestion, beside));
   }
   if (Array.isArray(s.type)) {
     const withoutNull = s.type.filter((/** @type {string} */ t) => t !== 'null');

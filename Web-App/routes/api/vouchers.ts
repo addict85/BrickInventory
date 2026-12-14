@@ -13,17 +13,17 @@ import { contractRouter, type ContractRequest, type Reply } from '../../src/http
 import type { Services } from '../../src/services';
 
 // Amount once as a number; `has_pdf` instead of the path, which is nobody's business.
-function forOuter(z: VoucherRow) {
+function forOuter(row: VoucherRow) {
   return {
-    id: z.id,
-    ...masked(z),
-    amount: Number(z.amount),
-    currency: z.currency,
-    has_pdf: !!z.pdf_path,
-    created_at: z.created_at,
-    updated_at: z.updated_at,
+    id: row.id,
+    ...masked(row),
+    amount: Number(row.amount),
+    currency: row.currency,
+    has_pdf: !!row.pdf_path,
+    created_at: row.created_at,
+    updated_at: row.updated_at,
     // NULL goes along too: a balance never checked should differ from one that was.
-    balance_checked_at: z.balance_checked_at,
+    balance_checked_at: row.balance_checked_at,
   };
 }
 
@@ -157,8 +157,8 @@ async function postVouchersPlaintext(
 ) {
   await requireRevealRelease(d.account, req, res);
   const id = req.pathArgs.id;
-  const z = await d.vouchers.voucherPlaintext(req.apiUser.user_id, id);
-  return { id: z.id, number: z.number, pin: z.pin };
+  const row = await d.vouchers.voucherPlaintext(req.apiUser.user_id, id);
+  return { id: row.id, number: row.number, pin: row.pin };
 }
 
 async function postVouchersPdfGrant(

@@ -68,9 +68,9 @@ test('fetch missing prices: one job per account and currency', { concurrency: 1 
     const b = await D.rememberPricesBefore({ user_id: uid, currency: 'CHF', items: [set(2), set(3)] });
     assert.equal(b, a, 'a second list queued a second job');
     await D.rememberPricesBefore({ user_id: uid, currency: 'EUR', items: [set(9)] });
-    const z = await lines();
+    const row = await lines();
     assert.deepEqual(
-      z.map(x => [x.currency, x.status, x.items.map(p => p.number)]),
+      row.map(x => [x.currency, x.status, x.items.map(p => p.number)]),
       [
         ['CHF', 'pending', ['1-1', '2-1', '3-1']],
         ['EUR', 'pending', ['9-1']],
@@ -83,9 +83,9 @@ test('fetch missing prices: one job per account and currency', { concurrency: 1 
     const many = (from, n) => Array.from({ length: n }, (_, i) => set(from + i));
     await D.rememberPricesBefore({ user_id: uid, currency: 'CHF', items: many(0, 1500) });
     await D.rememberPricesBefore({ user_id: uid, currency: 'CHF', items: many(1000, 1500) });
-    const [z] = await lines();
-    assert.equal(z.items.length, 2000);
-    assert.deepEqual([z.items[0].number, z.items[1999].number], ['0-1', '1999-1']);
+    const [row] = await lines();
+    assert.equal(row.items.length, 2000);
+    assert.deepEqual([row.items[0].number, row.items[1999].number], ['0-1', '1999-1']);
   });
 
   await t.test('concurrent valuations still enqueue only one', async () => {
@@ -95,9 +95,9 @@ test('fetch missing prices: one job per account and currency', { concurrency: 1 
         D.rememberPricesBefore({ user_id: uid, currency: 'CHF', items: [set(100 + i), set(200)] }),
       ),
     );
-    const z = await lines();
-    assert.equal(z.length, 1, `${z.length} open jobs`);
-    assert.equal(z[0].items.length, 9);
+    const row = await lines();
+    assert.equal(row.length, 1, `${row.length} open jobs`);
+    assert.equal(row[0].items.length, 9);
   });
 
   await t.test('while one runs, at most one follow-up job is added', async () => {
@@ -128,9 +128,9 @@ test('fetch missing prices: one job per account and currency', { concurrency: 1 
       const run = await repo.claimJob(['price_refresh'], 60);
       const sequence = await D.rememberPricesBefore({ user_id: uid, currency: 'CHF', items: [set(1), set(2)] });
       await back(run);
-      const z = await lines();
+      const row = await lines();
       assert.deepEqual(
-        z.map(x => [x.id, x.status]),
+        row.map(x => [x.id, x.status]),
         [
           [run.id, 'cancelled'],
           [sequence, 'pending'],

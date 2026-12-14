@@ -103,7 +103,7 @@ test('after restoring migration runs, db-roles adjusts the roles, then app and j
     .readFileSync(log, 'utf8')
     .trim()
     .split('\n')
-    .map(z => z.split(' ').slice(0, 4).join(' '));
+    .map(line => line.split(' ').slice(0, 4).join(' '));
   assert.deepEqual(calls, [
     'compose run --rm db-roles',
     'compose exec -T postgres',

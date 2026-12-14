@@ -6,9 +6,9 @@ import type { FactorsContext } from './context';
  * decrypt() only accepts v2 now. Runs on every start; v2 stays as it is. */
 export async function encryptLegacySecrets(k: FactorsContext, o: { all?: boolean } = {}): Promise<number> {
   let n = await k.settings.reencryptLegacyGlobalValues();
-  for (const z of await k.legacySecrets.legacyFactorSecrets(o.all)) {
-    const fresh = rekey(z.v, secondFactorContext(z.uid));
-    if (fresh) n += await k.legacySecrets.replaceFactorSecret(z.uid, z.v, fresh);
+  for (const row of await k.legacySecrets.legacyFactorSecrets(o.all)) {
+    const fresh = rekey(row.v, secondFactorContext(row.uid));
+    if (fresh) n += await k.legacySecrets.replaceFactorSecret(row.uid, row.v, fresh);
   }
   return n;
 }

@@ -132,12 +132,15 @@ test('account bar, field error in the grid, bottom bar, set image', { concurrenc
             // A jump to the very top: the heading is in view and not below the main bars.
             await b.evaluate(`document.querySelector('${bar} a[data-arg="mon-t-quotas"]').click(); true`);
             await settle(400);
-            const z =
+            const row =
               await b.evaluate(`(() => { const h = document.getElementById('mon-t-quotas').getBoundingClientRect();
             return { focused: document.activeElement.id, upper: h.top, lower: h.bottom,
               bar: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bar-top')) || 0, h: innerHeight }; })()`);
-            assert.equal(z.focused, 'mon-t-quotas', 'Focus on the heading');
-            assert.ok(z.upper >= z.bar - 1 && z.lower <= z.h, `Heading covered or not in view: ${JSON.stringify(z)}`);
+            assert.equal(row.focused, 'mon-t-quotas', 'Focus on the heading');
+            assert.ok(
+              row.upper >= row.bar - 1 && row.lower <= row.h,
+              `Heading covered or not in view: ${JSON.stringify(row)}`,
+            );
           },
         );
 
@@ -250,8 +253,8 @@ test('account bar, field error in the grid, bottom bar, set image', { concurrenc
       const k = c => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4);
       return 0.2126 * k(f[0]) + 0.7152 * k(f[1]) + 0.0722 * k(f[2]);
     };
-    const kontrast = (a, z) => {
-      const [h, d] = [lum(a), lum(z)].sort((x, y) => y - x);
+    const kontrast = (a, b) => {
+      const [h, d] = [lum(a), lum(b)].sort((x, y) => y - x);
       return (h + 0.05) / (d + 0.05);
     };
     // On the phone the footnote sits in the darker foot of the card gradient.

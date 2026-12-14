@@ -145,7 +145,7 @@ test('IDOR: identifiers of another household give 403/404 on every route', {
   await ok('POST', '/api/v2/minifigs', { fig_number: FIGURE, quantity: 1, unit_price: 4, condition: 'N' });
   const voucher = (await ok('POST', '/api/v2/vouchers', { number: VOUCHER, pin: '4711', amount: 50, currency: 'CHF' }))
     .voucher.id;
-  const id1 = sql => db.get(sql, [victim]).then(z => z.id);
+  const id1 = sql => db.get(sql, [victim]).then(row => row.id);
   const setAcq = await id1('SELECT id FROM set_acquisitions WHERE user_id = $1');
   const partAcq = await id1('SELECT id FROM part_acquisitions WHERE user_id = $1');
   const figAcq = await id1('SELECT id FROM minifig_acquisitions WHERE user_id = $1');
@@ -182,10 +182,12 @@ test('IDOR: identifiers of another household give 403/404 on every route', {
   const columns = await db.all(`SELECT table_name, column_name FROM information_schema.columns
     WHERE table_schema = current_schema() AND column_name IN ('user_id', 'owner_user_id', 'main_user_id', 'sub_user_id')`);
   const holding = async () => {
-    const out = { users: (await db.all('SELECT * FROM users WHERE id = $1', [victim])).map(z => JSON.stringify(z)) };
+    const out = {
+      users: (await db.all('SELECT * FROM users WHERE id = $1', [victim])).map(row => JSON.stringify(row)),
+    };
     for (const { table_name: tab, column_name: sp } of columns)
       out[`${tab}.${sp}`] = (await db.all(`SELECT * FROM "${tab}" WHERE "${sp}" = $1`, [victim]))
-        .map(z => JSON.stringify(z))
+        .map(row => JSON.stringify(row))
         .sort();
     return out;
   };

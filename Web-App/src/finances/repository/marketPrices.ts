@@ -48,11 +48,11 @@ export async function estimatedMinifigsPrices(db: DbInterface, minifigs: string[
       WHERE fig_number = ANY($1) AND currency_code = $2 AND estimated AND ${marketPriceSql()} IS NOT NULL`,
     [[...new Set(minifigs)], currency],
   );
-  for (const z of rows)
-    from.set(`${z.fig_number}|${z.condition}`, {
-      price: Number(z.market_price),
-      coverage: z.coverage == null ? null : Number(z.coverage),
-      fetched_at: z.fetched_at,
+  for (const row of rows)
+    from.set(`${row.fig_number}|${row.condition}`, {
+      price: Number(row.market_price),
+      coverage: row.coverage == null ? null : Number(row.coverage),
+      fetched_at: row.fetched_at,
     });
   return from;
 }

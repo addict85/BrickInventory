@@ -398,8 +398,8 @@ function showIssuingCountry(s) {
 
 /** Below the issuing country: in which currency its cards are denominated. */
 function showCountryCurrency() {
-  const z = el('voucher-country-currency');
-  if (z) z.textContent = tRaw('vouchers.country_currency', { w: countryCurrency() });
+  const row = el('voucher-country-currency');
+  if (row) row.textContent = tRaw('vouchers.country_currency', { w: countryCurrency() });
 }
 
 registerActions({

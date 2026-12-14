@@ -163,7 +163,7 @@ function detailRows(w) {
   /** @type {[string, string | import('../../core/escaping.js').SafeHtml, string | null][]} */
   const owner = householdAccounts().length > 1 ? [['household.for_account', ownerSelect(w), null]] : [];
   /** @type {[string, string | import('../../core/escaping.js').SafeHtml, string | null][]} */
-  const z = [
+  const fields = [
     ...catalog,
     ['common.condition', conditionText(w.condition), null],
     ...owner,
@@ -172,7 +172,7 @@ function detailRows(w) {
     // same key (account, set, condition). Filled in by loadAlert() on open.
     ['detail.alert', alertBlock(w.set_number, 'mk-m'), null],
   ];
-  return joinHtml(z.map(([k, v, id]) => detailRow(t(k), v, id ? { valueId: id } : {})));
+  return joinHtml(fields.map(([k, v, id]) => detailRow(t(k), v, id ? { valueId: id } : {})));
 }
 
 /**

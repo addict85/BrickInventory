@@ -27,7 +27,7 @@ function item(p) {
   // CONDITION only when it says something. X is BrickLink's default ("doesn't matter"), and writing it
   // out is the same as leaving it off — just longer.
   if (p.condition === 'N' || p.condition === 'U') lines.push(`<CONDITION>${esc(p.condition)}</CONDITION>`);
-  return `<ITEM>\n${lines.map(z => '  ' + z).join('\n')}\n</ITEM>`;
+  return `<ITEM>\n${lines.map(line => '  ' + line).join('\n')}\n</ITEM>`;
 }
 
 /** A list as BrickLink XML — as ONE piece, regardless of size. */

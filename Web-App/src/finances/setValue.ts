@@ -79,9 +79,9 @@ export function valueSet(
     const unit = priceFor(prices, setNumber, condition);
     by_condition.push({ condition, quantity: qty, unit_price: unit });
     quantity += qty;
-    const z = inTenThousandths(unit);
-    if (z !== null) {
-      totalZ += z * qty;
+    const exact = inTenThousandths(unit);
+    if (exact !== null) {
+      totalZ += exact * qty;
       priced += qty;
     }
   }
@@ -250,10 +250,10 @@ export interface TileSource {
 function weightedBy(zs: TileSource[], field: 'baseline_price' | 'purchase_price'): number | null {
   let sum = 0,
     quantity = 0;
-  for (const z of zs) {
-    const b = z[field];
+  for (const row of zs) {
+    const b = row[field];
     if (b == null) continue;
-    const m = Math.max(1, Number(z.quantity) || 1);
+    const m = Math.max(1, Number(row.quantity) || 1);
     sum += Number(b) * m;
     quantity += m;
   }
@@ -274,14 +274,14 @@ function tilePct(zs: TileSource[], market: number): number | null {
  * would yield a different percentage depending on the order. */
 export function tileValues(rows: TileSource[]): Map<string, TileValue> {
   const perSet = new Map<string, TileSource[]>();
-  for (const z of rows) perSet.set(z.set_number, [...(perSet.get(z.set_number) || []), z]);
+  for (const row of rows) perSet.set(row.set_number, [...(perSet.get(row.set_number) || []), row]);
   const from = new Map<string, TileValue>();
   for (const [nr, zs] of perSet) {
     const market = Number(zs[0]?.current_price) || 0;
     const purchase = weightedBy(zs, 'purchase_price');
     const source = market > 0 ? 'market' : purchase != null ? 'purchase' : null;
     const shown = source === 'market' ? market : purchase;
-    const quantity = zs.reduce((n, z) => n + Math.max(1, Number(z.quantity) || 1), 0);
+    const quantity = zs.reduce((n, row) => n + Math.max(1, Number(row.quantity) || 1), 0);
     from.set(nr, {
       tile_price: shown != null ? toCents(inTenThousandths(shown) ?? 0) : null,
       tile_pnl_pct: tilePct(zs, market),

@@ -53,7 +53,7 @@ export async function loadTrash(focusAfter) {
   const list = G('trash-list');
   if (!list) return;
   const before = focusAfter
-    ? [...list.querySelectorAll('.pk-row')].findIndex(z => z.getAttribute('data-pk-id') === focusAfter)
+    ? [...list.querySelectorAll('.pk-row')].findIndex(el => el.getAttribute('data-pk-id') === focusAfter)
     : -1;
   const [d, accounts] = await Promise.all([api('GET', '/v2/trash'), accountsNames()]);
   const empty = G('trash-empty');

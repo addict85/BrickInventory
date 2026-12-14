@@ -150,7 +150,7 @@ test('an image above the limit is discarded, counted and reported', async t => {
     });
     assert.equal(imgProxyFailures[counter] - prior, 1, `Content-Length ${len}: not in the error count`);
     assert.ok(
-      lines.some(z => message.test(z)),
+      lines.some(line => message.test(line)),
       `Content-Length ${len}:\n${lines.join('\n')}`,
     );
   }
@@ -166,7 +166,7 @@ test('the local download discards the same image and reports it', async () => {
   });
   assert.equal(path, null);
   assert.ok(
-    lines.some(z => /99999-1: image larger than 20 MB/.test(z)),
+    lines.some(line => /99999-1: image larger than 20 MB/.test(line)),
     lines.join('\n'),
   );
   cdnBody = Buffer.alloc(SET_IMG_MAX_BYTES, 5);

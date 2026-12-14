@@ -43,13 +43,13 @@ export function stalePrices(db: DbInterface): Promise<number> {
 
 /** Only the number of accounts (function from 0119): which one holds a set is none of the admin's business either. */
 export async function accountImageRows(db: DbInterface, sn: string): Promise<AccountImageRow> {
-  const z = await db.get<AccountImageRow>(
+  const row = await db.get<AccountImageRow>(
     `SELECT n.count AS account_count, CASE WHEN n.count > 0 THEN c.image_local END AS image_local,
             CASE WHEN n.count > 0 THEN c.image_url END AS image_url
        FROM (SELECT accounts_with_set($1) AS count) n LEFT JOIN ${setImages()} c ON c.set_number = $1`,
     [sn],
   );
-  return z ?? { account_count: 0, image_local: null, image_url: null };
+  return row ?? { account_count: 0, image_local: null, image_url: null };
 }
 
 export function catalogImage(db: DbInterface, sn: string): Promise<ImageRow | undefined> {

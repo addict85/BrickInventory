@@ -115,12 +115,12 @@ test('login with second factor — played through', { concurrency: 1 }, async t 
     callFn('/login', { username: name, password: PASS, ...(code !== undefined ? { code } : {}) });
   /** A code that matches the current secret — optionally offset by one step. */
   const codeFor = async (name, offset = 0) => {
-    const z = await db.get(
+    const row = await db.get(
       'SELECT f.user_id, f.secret FROM second_factor f JOIN users u ON u.id = f.user_id WHERE u.username = $1',
       [name],
     );
     return zf.hotp(
-      zf.fromBase32(_req('src/infra/secret.js').decrypt(z.secret, zf.secondFactorContext(z.user_id))),
+      zf.fromBase32(_req('src/infra/secret.js').decrypt(row.secret, zf.secondFactorContext(row.user_id))),
       zf.timeStep(Date.now()) + offset,
     );
   };

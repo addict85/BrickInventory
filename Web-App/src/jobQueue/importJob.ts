@@ -100,8 +100,8 @@ export async function setImportProgress(
   userId: number,
   run: string,
 ): Promise<{ results: ImportResult[]; current: string | null } | null> {
-  const z = await k.importState.setRunProgress(userId, run);
-  return z ? { results: Array.isArray(z.results) ? z.results : [], current: z.current ?? null } : null;
+  const row = await k.importState.setRunProgress(userId, run);
+  return row ? { results: Array.isArray(row.results) ? row.results : [], current: row.current ?? null } : null;
 }
 
 // ── Imports other than CSV register here instead of writing to the table themselves.

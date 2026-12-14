@@ -89,14 +89,14 @@ test('first start with one password prompt', { timeout: 240_000 }, async t => {
       document.getElementById('lp').value = ${JSON.stringify(START)};
       document.getElementById('btn-login').click(); true`);
     await until(open('panel-required-change'), 'Pflichtwechsel', 300);
-    const z =
+    const row =
       await b.evaluate(`({ oldField: !!document.querySelector('#panel-required-change [autocomplete="current-password"]'),
       focused: document.activeElement?.id, rule: document.getElementById('required-rule').textContent,
       described: document.getElementById('required-new').getAttribute('aria-describedby') })`);
-    assert.equal(z.oldField, false, 'the mandatory change asks only for the new password');
-    assert.equal(z.focused, 'required-new', 'Focus in the first field');
-    assert.match(z.rule, /12 Zeichen/, 'Rule as help text');
-    assert.equal(z.described, 'required-rule');
+    assert.equal(row.oldField, false, 'the mandatory change asks only for the new password');
+    assert.equal(row.focused, 'required-new', 'Focus in the first field');
+    assert.match(row.rule, /12 Zeichen/, 'Rule as help text');
+    assert.equal(row.described, 'required-rule');
     await tap(NEW);
     await b.evaluate(`document.getElementById('required-repeat').focus(); true`);
     await tap(NEW);
@@ -132,11 +132,11 @@ test('first start with one password prompt', { timeout: 240_000 }, async t => {
       'Enter in the code field confirms',
       50,
     );
-    const z = await b.evaluate(
+    const row = await b.evaluate(
       `({ invalid: document.getElementById('sf-code').getAttribute('aria-invalid'), toasts: ${errorToasts} })`,
     );
-    assert.equal(z.invalid, 'true');
-    assert.deepEqual(z.toasts, [], 'wrong code at the field, not as a toast');
+    assert.equal(row.invalid, 'true');
+    assert.deepEqual(row.toasts, [], 'wrong code at the field, not as a toast');
   });
 
   await t.test('correct code shows the recovery codes', async () => {

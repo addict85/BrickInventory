@@ -80,8 +80,8 @@ function valueManual(key: string, acqs: repo.ManualEntry[], priceMap: Map<string
 
 /** Sum of the row values, rounded only at the end; as a number and (deprecated) as text. */
 function total(rows: Array<{ total_value: string }>) {
-  const z = rows.reduce((s, r) => s + (inTenThousandths(r.total_value) ?? 0), 0);
-  return { value_total: toCents(z), total_value: toCents(z).toFixed(2) };
+  const total = rows.reduce((s, r) => s + (inTenThousandths(r.total_value) ?? 0), 0);
+  return { value_total: toCents(total), total_value: toCents(total).toFixed(2) };
 }
 
 /** What the profit calculation needs beyond the response row: the quantity per condition,

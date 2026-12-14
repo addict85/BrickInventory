@@ -25,8 +25,8 @@ export async function importParts(
   const loaded = await k.catalogSync.loadSetParts(setNumber);
   if (!loaded) return { count: 0, pieces: 0 };
   const { n, rows } = loaded;
-  const parts = rows.map(z => z.partNumber),
-    colors = rows.map(z => z.colorId);
+  const parts = rows.map(row => row.partNumber),
+    colors = rows.map(row => row.colorId);
   for (let attempt = 1; ; attempt++) {
     try {
       await k.transact(async t => {
@@ -44,5 +44,5 @@ export async function importParts(
   await k.catalogSync.enqueueSetPartImages(n, rows);
   log.info(`[parts] ${n}: ${rows.length} imported`);
   // Spare parts are not part of the set's piece count, as in the catalog.
-  return { count: rows.length, pieces: rows.reduce((sum, z) => sum + (z.isSpare ? 0 : z.quantity), 0) };
+  return { count: rows.length, pieces: rows.reduce((sum, row) => sum + (row.isSpare ? 0 : row.quantity), 0) };
 }

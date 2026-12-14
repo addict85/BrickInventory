@@ -39,7 +39,7 @@ for (const language of ['de', 'en']) {
       await switchTab(w, 'monitor');
       await settle();
       assert.ok(await waitFor(() => d.querySelectorAll('.mon-kinds tbody tr').length === KINDS.length), 'Table');
-      const names = [...d.querySelectorAll('.mon-kinds tbody tr')].map(z => z.cells[0].textContent.trim());
+      const names = [...d.querySelectorAll('.mon-kinds tbody tr')].map(row => row.cells[0].textContent.trim());
       const raw = names.filter(n => /^[a-z_.]+$/.test(n));
       assert.deepEqual(raw, [], `without names: ${raw.join(', ')}`);
       assert.equal(new Set(names).size, KINDS.length, `duplicate names: ${names.join(' | ')}`);

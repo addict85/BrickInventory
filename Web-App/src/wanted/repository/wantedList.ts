@@ -35,7 +35,7 @@ const CATALOG: Record<Kind, string> = {
 
 /** Which of the numbers the own catalog of this kind lists. */
 export async function numbersInCatalog(db: DbInterface, kind: Kind, numbers: string[]): Promise<string[]> {
-  return (await db.all<{ n: string }>(CATALOG[kind], [numbers])).map(z => z.n);
+  return (await db.all<{ n: string }>(CATALOG[kind], [numbers])).map(row => row.n);
 }
 
 export type Color = { id: number; name: string | null; rgb: string | null };

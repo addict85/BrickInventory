@@ -49,14 +49,14 @@ export async function takeDue(db: DbInterface): Promise<{ valid: Takeover[]; dis
          OR EXISTS (SELECT 1 FROM weg x WHERE x.target_id = w.target_id AND x.type = 'deactivate'))) AS valid
        FROM weg w`,
   );
-  return { valid: route.filter(z => z.valid), discarded: route.filter(z => !z.valid).length };
+  return { valid: route.filter(row => row.valid), discarded: route.filter(row => !row.valid).length };
 }
 
 export async function abortTakeovers(db: DbInterface, target: number): Promise<TakeoverKind[]> {
   const r = await db.all<{ type: TakeoverKind }>('DELETE FROM admin_takeovers WHERE target_id = $1 RETURNING type', [
     target,
   ]);
-  return r.map(z => z.type);
+  return r.map(row => row.type);
 }
 
 /** The target for the link from the mail; the link works once because cancelling deletes the rows. */

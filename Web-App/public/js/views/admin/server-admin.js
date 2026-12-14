@@ -303,11 +303,11 @@ G('btn-clr').onclick = async () => {
  * @param {boolean} all
  */
 async function clearCache(all) {
-  const z = await api('GET', '/v2/admin/cache-stats');
+  const row = await api('GET', '/v2/admin/cache-stats');
   // Without numbers (fetch failed, `degraded` with placeholder zeros) a text with no number: "Clearing
   // 0 prices" would wrongly promise that nothing is lost.
-  const known = !!z?.success && typeof z.prices === 'number' && !z.degraded?.includes('cache');
-  const n = { p: z?.prices || 0, s: z?.subsets || 0, c: z?.catalog || 0 };
+  const known = !!row?.success && typeof row.prices === 'number' && !row.degraded?.includes('cache');
+  const n = { p: row?.prices || 0, s: row?.subsets || 0, c: row?.catalog || 0 };
   const title = tRaw(all ? 'settings.all_cache.confirm_title' : 'settings.cache_prices.confirm_title');
   const text = known
     ? tRaw(all ? 'settings.all_cache.confirm_text' : 'settings.cache_prices.confirm_text', n)

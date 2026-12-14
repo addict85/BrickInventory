@@ -40,11 +40,11 @@ export function numberColumns(uid: number, id: number, number: string): { number
 }
 
 /** Wrong key: empty number, the contract requires a string. */
-function readable(uid: number, z: VoucherRow): VoucherRow {
+function readable(uid: number, row: VoucherRow): VoucherRow {
   return {
-    ...z,
-    number: decrypt(z.number, numberContext(uid, z.id)) ?? '',
-    pin: decrypt(z.pin, pinContext(uid, z.id)),
+    ...row,
+    number: decrypt(row.number, numberContext(uid, row.id)) ?? '',
+    pin: decrypt(row.pin, pinContext(uid, row.id)),
   };
 }
 
@@ -64,37 +64,37 @@ export async function vouchersOfAccount(
       `SELECT ${COLUMNS} FROM vouchers WHERE user_id = $1 AND deleted_at IS NULL ORDER BY ${row}`,
       [uid],
     )
-  ).map(z => readable(uid, z));
+  ).map(row => readable(uid, row));
 }
 
 export async function voucher(db: DbInterface, uid: number, id: number): Promise<VoucherRow | undefined> {
-  const z = await db.get<VoucherRow>(
+  const row = await db.get<VoucherRow>(
     `SELECT ${COLUMNS} FROM vouchers WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL`,
     [id, uid],
   );
-  return z && readable(uid, z);
+  return row && readable(uid, row);
 }
 
 /** Locks the row until the end of the transaction: whoever reads, merges and writes
  * should not overwrite a concurrent change. */
 export async function lockedVoucher(db: DbInterface, uid: number, id: number): Promise<VoucherRow | undefined> {
-  const z = await db.get<VoucherRow>(
+  const row = await db.get<VoucherRow>(
     `SELECT ${COLUMNS} FROM vouchers WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL FOR UPDATE`,
     [id, uid],
   );
-  return z && readable(uid, z);
+  return row && readable(uid, row);
 }
 
 /** undefined if the number already exists — no silent overwrite. */
 export async function insertVoucher(db: DbInterface, uid: number, w: VoucherFields): Promise<VoucherRow | undefined> {
   const id = await newId(db);
   const n = numberColumns(uid, id, w.number);
-  const z = await db.get<VoucherRow>(
+  const row = await db.get<VoucherRow>(
     `INSERT INTO vouchers (id, user_id, number, number_search, pin, amount, currency) VALUES ($7,$1,$2,$3,$4,$5,$6)
      ON CONFLICT (user_id, number_search) WHERE deleted_at IS NULL DO NOTHING RETURNING ${COLUMNS}`,
     [uid, n.number, n.number_search, encrypt(w.pin, pinContext(uid, id)), w.amount, w.currency, id],
   );
-  return z && readable(uid, z);
+  return row && readable(uid, row);
 }
 
 /** Looks for the existing row first: the PIN needs its ID as context.
@@ -126,12 +126,12 @@ export async function updateVoucher(
   w: VoucherFields,
 ): Promise<VoucherRow | undefined> {
   const n = numberColumns(uid, id, w.number);
-  const z = await db.get<VoucherRow>(
+  const row = await db.get<VoucherRow>(
     `UPDATE vouchers SET number=$1, number_search=$2, pin=$3, amount=$4, currency=$5, updated_at=NOW()
       WHERE id=$6 AND user_id=$7 AND deleted_at IS NULL RETURNING ${COLUMNS}`,
     [n.number, n.number_search, encrypt(w.pin, pinContext(uid, id)), w.amount, w.currency, id, uid],
   );
-  return z && readable(uid, z);
+  return row && readable(uid, row);
 }
 
 export async function rememberVoucherPdf(db: DbInterface, uid: number, id: number, relPath: string) {
@@ -159,12 +159,12 @@ export async function restoreVoucherRow(
   id: number,
   sinceMs: number,
 ): Promise<VoucherRow | undefined> {
-  const z = await db.get<VoucherRow>(
+  const row = await db.get<VoucherRow>(
     `UPDATE vouchers SET deleted_at = NULL
       WHERE id = $1 AND user_id = $2 AND deleted_at >= to_timestamp($3 / 1000.0) RETURNING ${COLUMNS}`,
     [id, uid, sinceMs],
   );
-  return z && readable(uid, z);
+  return row && readable(uid, row);
 }
 
 /** Under row security only the account's own rows; in the system frame (cleanup) all of them.
@@ -183,19 +183,19 @@ export async function rememberBalance(
   amount: number,
   currency: string,
 ): Promise<VoucherRow | undefined> {
-  const z = await db.get<VoucherRow>(
+  const row = await db.get<VoucherRow>(
     `UPDATE vouchers SET amount = $1, currency = $2, balance_checked_at = NOW(), updated_at = NOW()
       WHERE id = $3 AND user_id = $4 AND deleted_at IS NULL RETURNING ${COLUMNS}`,
     [amount, currency, id, uid],
   );
-  return z && readable(uid, z);
+  return row && readable(uid, row);
 }
 
 /** Plaintext (before 0087) and v1 to v2, ahead of the first request. `AND number = $…`
  * leaves a meanwhile-changed row alone, and a wrong key leaves the row as it is. */
 export async function reencryptNumbers(db: DbInterface): Promise<number> {
   let n = 0;
-  for (const z of await db.all<{
+  for (const row of await db.all<{
     id: number;
     user_id: number;
     number: string;
@@ -204,16 +204,16 @@ export async function reencryptNumbers(db: DbInterface): Promise<number> {
   }>(
     "SELECT id, user_id, number, pin, number_search FROM vouchers WHERE number NOT LIKE 'v2:%' OR pin NOT LIKE 'v2:%' OR number_search IS NULL",
   )) {
-    const number = readOldValue(z.number, numberContext(z.user_id, z.id));
+    const number = readOldValue(row.number, numberContext(row.user_id, row.id));
     if (number === null) continue;
-    const fresh = z.number.startsWith('v2:') ? z.number : numberColumns(z.user_id, z.id, number).number;
-    const pin = rekey(z.pin, pinContext(z.user_id, z.id)) ?? z.pin;
+    const fresh = row.number.startsWith('v2:') ? row.number : numberColumns(row.user_id, row.id, number).number;
+    const pin = rekey(row.pin, pinContext(row.user_id, row.id)) ?? row.pin;
     n +=
       (
         await db.run(
           `UPDATE vouchers SET number = $1, number_search = $2, pin = $3
       WHERE id = $4 AND number = $5 AND pin IS NOT DISTINCT FROM $6`,
-          [fresh, numberSearch(z.user_id, number), pin, z.id, z.number, z.pin],
+          [fresh, numberSearch(row.user_id, number), pin, row.id, row.number, row.pin],
         )
       ).changes || 0;
   }
@@ -225,25 +225,25 @@ export async function reencryptNumbers(db: DbInterface): Promise<number> {
  * an undo after the rotation must still open them. */
 export async function reencryptAllVouchers(db: DbInterface): Promise<number> {
   let n = 0;
-  for (const z of await db.all<{
+  for (const row of await db.all<{
     id: number;
     user_id: number;
     number: string;
     pin: string | null;
     number_search: string | null;
   }>("SELECT id, user_id, number, pin, number_search FROM vouchers WHERE number LIKE 'v2:%'")) {
-    const number = decrypt(z.number, numberContext(z.user_id, z.id));
+    const number = decrypt(row.number, numberContext(row.user_id, row.id));
     if (number === null) continue;
-    const fresh = rekey(z.number, numberContext(z.user_id, z.id)) ?? z.number;
-    const pin = rekey(z.pin, pinContext(z.user_id, z.id)) ?? z.pin;
-    const search = numberSearch(z.user_id, number);
-    if (fresh === z.number && pin === z.pin && search === z.number_search) continue;
+    const fresh = rekey(row.number, numberContext(row.user_id, row.id)) ?? row.number;
+    const pin = rekey(row.pin, pinContext(row.user_id, row.id)) ?? row.pin;
+    const search = numberSearch(row.user_id, number);
+    if (fresh === row.number && pin === row.pin && search === row.number_search) continue;
     n +=
       (
         await db.run(
           `UPDATE vouchers SET number = $1, number_search = $2, pin = $3
       WHERE id = $4 AND number = $5 AND pin IS NOT DISTINCT FROM $6`,
-          [fresh, search, pin, z.id, z.number, z.pin],
+          [fresh, search, pin, row.id, row.number, row.pin],
         )
       ).changes || 0;
   }
@@ -257,18 +257,18 @@ export async function reencryptCopies(db: DbInterface, all = false): Promise<num
     `SELECT table_schema AS schema FROM information_schema.tables
       WHERE table_name = 'vouchers' AND table_schema ~ '^(pre|vor)_migration_[0-9]+$'`,
   )) {
-    for (const z of await db.all<{ id: number; user_id: number; number: string; pin: string | null }>(
+    for (const row of await db.all<{ id: number; user_id: number; number: string; pin: string | null }>(
       `SELECT id, user_id, number, pin FROM ${schema}.vouchers${all ? '' : " WHERE number NOT LIKE 'v2:%' OR pin NOT LIKE 'v2:%'"}`,
     )) {
-      const number = rekey(z.number, numberContext(z.user_id, z.id));
-      const pin = rekey(z.pin, pinContext(z.user_id, z.id));
+      const number = rekey(row.number, numberContext(row.user_id, row.id));
+      const pin = rekey(row.pin, pinContext(row.user_id, row.id));
       if (number === undefined && pin === undefined) continue;
       n +=
         (
           await db.run(`UPDATE ${schema}.vouchers SET number = $1, pin = $2 WHERE id = $3`, [
-            number ?? z.number,
-            pin ?? z.pin,
-            z.id,
+            number ?? row.number,
+            pin ?? row.pin,
+            row.id,
           ])
         ).changes || 0;
     }

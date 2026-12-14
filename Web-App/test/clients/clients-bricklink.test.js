@@ -26,10 +26,10 @@ const pct = s =>
 
 test('a signed GET returns `data`; the signature checks out', async t => {
   const stub = await httpsStub(t, (_c, res) => reply(res, 200, fixture('bricklink-price.json')));
-  const z = clientsAccess();
-  const data = await createBricklink(z).bricklinkRequest('GET', PRICE, { new_or_used: 'N', currency_code: 'CHF' });
+  const row = clientsAccess();
+  const data = await createBricklink(row).bricklinkRequest('GET', PRICE, { new_or_used: 'N', currency_code: 'CHF' });
   assert.equal(data.avg_price, '612.5000');
-  assert.deepEqual(z.seen.counted, ['bricklink']);
+  assert.deepEqual(row.seen.counted, ['bricklink']);
   const [c] = stub.calls;
   assert.equal(c.host, 'api.bricklink.com');
   assert.equal(c.path, `/api/store/v1${PRICE}?currency_code=CHF&new_or_used=N`);
@@ -51,9 +51,9 @@ test('a signed GET returns `data`; the signature checks out', async t => {
 
 test('without all four credentials nothing is asked', async t => {
   const stub = await httpsStub(t, (_c, res) => reply(res, 200, '{}'));
-  const z = clientsAccess({ keys: { bricklink_token_secret: '' } });
-  await assert.rejects(createBricklink(z).bricklinkRequest('GET', PRICE), { code: 'bricklink_credentials_missing' });
-  assert.deepEqual([stub.calls.length, z.seen.counted], [0, []]);
+  const row = clientsAccess({ keys: { bricklink_token_secret: '' } });
+  await assert.rejects(createBricklink(row).bricklinkRequest('GET', PRICE), { code: 'bricklink_credentials_missing' });
+  assert.deepEqual([stub.calls.length, row.seen.counted], [0, []]);
 });
 
 test('an exhausted daily quota asks nothing', async t => {

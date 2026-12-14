@@ -41,7 +41,7 @@ export async function loadManualAcquisitions(k: FinancesContext, uid: Scope, kin
 
 export function foreignPurchasePrices(perEntry: Map<string, Array<{ purchase_price_foreign?: boolean }>>): number {
   let n = 0;
-  for (const rows of perEntry.values()) n += rows.filter(z => z.purchase_price_foreign).length;
+  for (const rows of perEntry.values()) n += rows.filter(row => row.purchase_price_foreign).length;
   return n;
 }
 

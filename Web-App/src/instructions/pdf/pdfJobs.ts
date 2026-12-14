@@ -35,13 +35,13 @@ const STATUS: Record<string, PdfJob['status']> = { pending: 'running', running: 
 
 /** Under row security and filtered by account: a foreign job is no job. */
 export async function readJob(k: InstructionsContext, id: string, uid: number): Promise<PdfJob | null> {
-  const z = await k.jobQueue.ownJob('pdf', pdfKey(id), uid);
-  const { missingImages, etaSeconds } = z?.progress ?? {};
-  return z
+  const row = await k.jobQueue.ownJob('pdf', pdfKey(id), uid);
+  const { missingImages, etaSeconds } = row?.progress ?? {};
+  return row
     ? {
-        status: STATUS[z.status] ?? 'error',
-        error: z.status === 'done' ? null : (z.error_message ?? null),
-        user_id: Number(z.user_id),
+        status: STATUS[row.status] ?? 'error',
+        error: row.status === 'done' ? null : (row.error_message ?? null),
+        user_id: Number(row.user_id),
         missingImages: typeof missingImages === 'number' ? missingImages : null,
         etaSeconds: typeof etaSeconds === 'number' ? etaSeconds : null,
       }

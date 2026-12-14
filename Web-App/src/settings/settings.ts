@@ -165,9 +165,9 @@ export async function registrationOpen(k: SettingsContext): Promise<boolean> {
 /** `AND value = $3`: if another process has since written the row again, it stays as it is. */
 export async function reencryptLegacyGlobalValues(k: SettingsContext): Promise<number> {
   let n = 0;
-  for (const z of await k.repository.globalValues([...SECRET_KEYS])) {
-    const fresh = rekey(z.value, globalContext(z.key));
-    if (fresh && (await k.repository.replaceGlobalValue(z.key, z.value, fresh))) n++;
+  for (const row of await k.repository.globalValues([...SECRET_KEYS])) {
+    const fresh = rekey(row.value, globalContext(row.key));
+    if (fresh && (await k.repository.replaceGlobalValue(row.key, row.value, fresh))) n++;
   }
   return n;
 }

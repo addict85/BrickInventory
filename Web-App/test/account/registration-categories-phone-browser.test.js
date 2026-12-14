@@ -89,10 +89,10 @@ test('registration, categories, phone, terms', { timeout: 300_000 }, async t => 
     try {
       await geh('merkliste');
       await until(`!!document.querySelector('#mk-list .error-state')`, 'Fehlerzustand');
-      const z =
+      const row =
         await b.evaluate(`(() => { const f = document.querySelector('#mk-list .error-state').getBoundingClientRect();
         return { box: document.getElementById('mk-box').open, belowBar: f.top > document.querySelector('nav:not(.settings-nav)').getBoundingClientRect().top - 40 }; })()`);
-      assert.deepEqual(z, { box: false, belowBar: false });
+      assert.deepEqual(row, { box: false, belowBar: false });
     } finally {
       await b.evaluate(`window.fetch = window.__echtFetch; true`);
     }
@@ -101,12 +101,12 @@ test('registration, categories, phone, terms', { timeout: 300_000 }, async t => 
   await t.test('voucher card calm', async () => {
     await geh('gutscheine');
     await until(`!!document.querySelector('.voucher-row .voucher-actions')`, 'Gutscheine');
-    const z = await b.evaluate(`(() => { const w = (e) => Math.round(e.getBoundingClientRect().width);
+    const entry = await b.evaluate(`(() => { const w = (e) => Math.round(e.getBoundingClientRect().width);
       const button = [...document.querySelectorAll('.voucher-row .v-btn')].map(w);
       const [a, m] = [document.querySelector('.voucher-actions > .btn'), document.querySelector('.voucher-actions > .more-menu > summary')].map(e => e.getBoundingClientRect());
       const lower = ['queryAllBalances', 'exportVouchers'].map(k => w(document.querySelector('[data-click="' + k + '"]')));
       return { button: [...new Set(button)], nebeneinander: Math.round(a.top) === Math.round(m.top), same: Math.abs(a.width - m.width) < 2, lower: lower[0] === lower[1] }; })()`);
-    assert.deepEqual(z, { button: [44], nebeneinander: true, same: true, lower: true });
+    assert.deepEqual(entry, { button: [44], nebeneinander: true, same: true, lower: true });
   });
 
   await t.test('floating button at 200 %', async () => {
@@ -201,14 +201,14 @@ test('registration, categories, phone, terms', { timeout: 300_000 }, async t => 
       `!!document.querySelector('#users-tbl tbody tr') && !document.getElementById('reg-mail-hint').hidden`,
       'Benutzerliste',
     );
-    const z =
+    const row =
       await b.evaluate(`(() => { const line = [...document.querySelectorAll('#users-tbl tbody tr')].find(r => r.textContent.includes(${JSON.stringify(WAITING)}));
       const table = document.getElementById('users-tbl').innerText;
       return { waits: /wartet auf Bestätigung/.test(line.textContent), button: !!line.querySelector('[data-click="unlockAccount"]'),
         administrator: /Administrator/.test(table), admin: /\\bAdmin\\b/.test(table), toggle: document.getElementById('reg-enabled').disabled,
         hint: document.getElementById('reg-mail-hint').textContent }; })()`);
     assert.deepEqual(
-      { ...z, hint: /E-Mail-Versand/.test(z.hint) },
+      { ...row, hint: /E-Mail-Versand/.test(row.hint) },
       { waits: true, button: true, administrator: true, admin: false, toggle: true, hint: true },
     );
     assert.match(await b.evaluate(text('#ubadge')), new RegExp(`${NAME} \\(Administrator\\)`));
@@ -275,11 +275,11 @@ test('registration, categories, phone, terms', { timeout: 300_000 }, async t => 
       `(document.getElementById('verify-target')?.textContent || '').includes(${JSON.stringify(NEW)})`,
       'Ziel genannt',
     );
-    const z =
+    const row =
       await b.evaluate(`({ main: document.getElementById('btn-verify').classList.contains('bp'), back: ${text('#link-verify-to-login')},
       formular: { title: ${text('#panel-register h1')}, required: ['reg-user', 'reg-email', 'reg-pass', 'reg-pass2'].every(id => document.getElementById(id).required && document.getElementById(id).getAttribute('aria-required') === 'true'),
         rule: document.getElementById(document.getElementById('reg-pass').getAttribute('aria-describedby'))?.textContent } })`);
-    assert.deepEqual(z, {
+    assert.deepEqual(row, {
       main: true,
       back: '← Zurück zur Sammlung',
       formular: {
@@ -308,6 +308,9 @@ test('registration, categories, phone, terms', { timeout: 300_000 }, async t => 
   });
 
   // Clean up here, not in t.after: there the pool from startApp ends first.
-  for (const z of smtpBefore)
-    await db.run('INSERT INTO global_settings (key, value) VALUES ($1, $2) ON CONFLICT DO NOTHING', [z.key, z.value]);
+  for (const row of smtpBefore)
+    await db.run('INSERT INTO global_settings (key, value) VALUES ($1, $2) ON CONFLICT DO NOTHING', [
+      row.key,
+      row.value,
+    ]);
 });

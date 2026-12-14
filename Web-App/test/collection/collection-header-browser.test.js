@@ -96,8 +96,8 @@ test('header of the collection: the same and without a jump', { concurrency: 1, 
 
   await t.test('same header in all three views', () => {
     // Up to the add bar everything matches; widths of path and subtitle depend on the text.
-    const head = z =>
-      z
+    const head = row =>
+      row
         .split(' | ')
         .slice(0, 6)
         .map(s => s.replace(/^(\.breadcrumb|\.ptitle-sub|h1): (\d+)\/(\d+)\/\d+/, '$1: $2/$3'));

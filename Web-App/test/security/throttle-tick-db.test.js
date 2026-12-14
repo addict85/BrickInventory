@@ -46,7 +46,7 @@ test('shared rhythm via the database', { concurrency: 1 }, async t => {
     // The k-th pass does not come before k beats. Late waking under load
     // is allowed; distances between wake times would not be, because a
     // late participant shortens the distance to the next punctual one.
-    const tooEarly = times.filter((z, k) => z < k * GAP - 40);
+    const tooEarly = times.filter((row, k) => row < k * GAP - 40);
     assert.deepEqual(tooEarly, [], `passes after start: ${times.join(', ')} ms`);
   });
 

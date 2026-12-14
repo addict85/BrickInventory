@@ -51,7 +51,7 @@ export function safeUrl(u) {
   const v = String(u ?? '').trim();
   // Browsers read "\" as "/" and strip tab and newline in the middle of an address: "/\host" and
   // "/<tab>/host" would be protocol-relative, i.e. foreign. Neither occurs in a real address.
-  if ([...v].some(z => z === '\\' || z.charCodeAt(0) < 32)) return '';
+  if ([...v].some(ch => ch === '\\' || ch.charCodeAt(0) < 32)) return '';
   return /^(https?:\/\/|\/(?!\/)|data:image\/)/i.test(v) ? v : '';
 }
 

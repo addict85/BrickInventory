@@ -104,14 +104,14 @@ test('setup wizard only above an empty collection', { concurrency: 1, timeout: 3
       'Klartext statt Rohtext',
       100,
     );
-    const z = await b.evaluate(state);
+    const row = await b.evaluate(state);
     assert.ok(
       await db.get("SELECT 1 FROM global_settings WHERE key = 'rebrickable_api_key'"),
       'during setup the wizard saves the first key without a password prompt',
     );
-    assert.match(z.error, /Technische Details/, 'the technical cause is shown alongside, expandable');
-    assert.match(z.chars, /missing/, '✗ next to the title');
-    assert.deepEqual(z.toasts, []);
+    assert.match(row.error, /Technische Details/, 'the technical cause is shown alongside, expandable');
+    assert.match(row.chars, /missing/, '✗ next to the title');
+    assert.deepEqual(row.toasts, []);
     await b.evaluate(
       `document.getElementById('toasts').append(Object.assign(document.createElement('div'), { className: 'toast success', textContent: 'Verbindung steht' })); document.getElementById('wiz-next').click(); true`,
     );

@@ -111,7 +111,7 @@ test('add a set without network and without a race', { concurrency: 1 }, async t
     assert.equal(lines.length, 1, 'The set is in the household several times');
     const erf = await db.all('SELECT quantity, purchase_price FROM set_acquisitions WHERE set_number = $1', [SN]);
     assert.deepEqual(
-      erf.map(z => [z.quantity, z.purchase_price]),
+      erf.map(row => [row.quantity, row.purchase_price]),
       [[1, null]],
       'exactly one acquisition, still without a price',
     );
@@ -196,8 +196,11 @@ test('add a set without network and without a race', { concurrency: 1 }, async t
     assert.deepEqual(kat, { name: 'Testset', year: 2020, theme: 'Test', source: 'api' });
     // The collection reads name, year and theme via rb_sets.
     const list = await _req('src/sets/repository/sets.js').setList(db, [main], { page: null, themes: false });
-    const z = list.sets.find(x => x.set_number === SN2);
-    assert.deepEqual({ name: z.name, year: z.year, theme: z.theme }, { name: 'Testset', year: 2020, theme: 'Test' });
+    const row = list.sets.find(x => x.set_number === SN2);
+    assert.deepEqual(
+      { name: row.name, year: row.year, theme: row.theme },
+      { name: 'Testset', year: 2020, theme: 'Test' },
+    );
     const erf = await db.get(
       'SELECT purchase_price, price_estimated, condition FROM set_acquisitions WHERE user_id = $1 AND set_number = $2',
       [main, SN2],

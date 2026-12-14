@@ -45,7 +45,7 @@ test('admins: at the same time one always stays active', { concurrency: 1 }, asy
     NAMES = ['a', 'b'].map(n => `vb_${n}_${P}`);
   await db.run('DELETE FROM users WHERE username = ANY($1)', [NAMES]);
   // Only these two administrators count; the other accounts of the test DB are hidden for the duration.
-  const foreignOnes = (await db.all('SELECT id FROM users WHERE is_admin AND is_active')).map(z => z.id);
+  const foreignOnes = (await db.all('SELECT id FROM users WHERE is_admin AND is_active')).map(row => row.id);
   await db.run('UPDATE users SET is_active = false WHERE id = ANY($1)', [foreignOnes]);
   const fresh = async name =>
     (

@@ -98,7 +98,7 @@ test('the database proves the account itself', { concurrency: 1, timeout: 120_00
   /** Whose sets a connection sees, inside a transaction that is rolled back. */
   const owners = async c =>
     (await c.query('SELECT DISTINCT user_id FROM sets WHERE user_id = ANY($1) ORDER BY 1', [ids])).rows.map(
-      z => z.user_id,
+      row => row.user_id,
     );
   const inTx = async (c, fn) => {
     await c.query('BEGIN');
@@ -210,13 +210,13 @@ test('the database proves the account itself', { concurrency: 1, timeout: 120_00
     const query = () => webAccess.all('SELECT DISTINCT user_id FROM sets WHERE user_id = ANY($1) ORDER BY 1', [ids]);
     const asRequestWith = sid => asWebRequest({ session: { userId: main }, sessionID: sid }, query);
     assert.deepEqual(
-      (await asRequestWith(mainSession)).map(z => z.user_id),
+      (await asRequestWith(mainSession)).map(row => row.user_id),
       [main, sub],
     );
     await assert.rejects(asRequestWith(await session(foreign)), /Nicht angemeldet/);
     const viaToken = await asWebRequest({ tokenUserId: main, headers: { authorization: `Bearer ${token}` } }, query);
     assert.deepEqual(
-      viaToken.map(z => z.user_id),
+      viaToken.map(row => row.user_id),
       [main, sub],
     );
   });
@@ -228,7 +228,7 @@ test('the database proves the account itself', { concurrency: 1, timeout: 120_00
       S.testAccess().all('SELECT DISTINCT user_id FROM sets WHERE user_id = ANY($1) ORDER BY 1', [ids]),
     );
     assert.deepEqual(
-      seen.map(z => z.user_id),
+      seen.map(row => row.user_id),
       [main, sub],
     );
     await assert.rejects(

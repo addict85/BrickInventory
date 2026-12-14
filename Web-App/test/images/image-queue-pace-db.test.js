@@ -196,7 +196,7 @@ test('the quota applies to real work, not to notes', { concurrency: 1 }, async t
     });
 
     await t.test('half a second lies between two requests', () => {
-      const abst = loadTimes.slice(1).map((z, i) => z - loadTimes[i]);
+      const abst = loadTimes.slice(1).map((time, i) => time - loadTimes[i]);
       const smallest = Math.min(...abst);
       assert.ok(
         smallest >= 500,

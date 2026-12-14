@@ -54,11 +54,11 @@ export function readDailyRates(xml: string): Rate[] {
 
 /** The history as CSV: header "Date,USD,JPY,…", missing values as "N/A" or empty. */
 export function readHistory(csv: string): Rate[] {
-  const rows = csv.split(/\r?\n/).filter(z => z.trim());
+  const rows = csv.split(/\r?\n/).filter(row => row.trim());
   const header = (rows.shift() ?? '').split(',').map(s => s.trim());
   const from: Rate[] = [];
-  for (const z of rows) {
-    const fields = z.split(',').map(s => s.trim());
+  for (const row of rows) {
+    const fields = row.split(',').map(s => s.trim());
     const tag = fields[0] ?? '';
     if (!TAG.test(tag)) continue;
     for (let i = 1; i < header.length; i++) {

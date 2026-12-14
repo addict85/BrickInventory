@@ -371,14 +371,15 @@ test('Passkeys', { concurrency: 1 }, async t => {
     try {
       const r = await callFn('/reset-password', { token: raw, password: 'ganzNeuesPasswort-7' });
       assert.equal(r.status, 200, JSON.stringify(r.body));
-      for (let i = 0; i < 100 && !lines.some(z => z.includes('SMTP')); i++) await new Promise(f => setTimeout(f, 50));
+      for (let i = 0; i < 100 && !lines.some(line => line.includes('SMTP')); i++)
+        await new Promise(f => setTimeout(f, 50));
     } finally {
       console.error = original;
     }
     assert.equal(await count(ids.pk_anna), 0, 'a planted passkey survives the reset');
     assert.equal((await callFn('/passkey/login', { response: anna.signIn(await options()) })).status, 401);
     assert.ok(
-      lines.some(z => z.includes('SMTP') && z.includes('example.org')),
+      lines.some(line => line.includes('SMTP') && line.includes('example.org')),
       `no hint sent: ${lines.join('\n')}`,
     );
   });

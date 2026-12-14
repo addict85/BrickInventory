@@ -60,7 +60,7 @@ test('accesses end completely or not at all', { concurrency: 1 }, async t => {
   const A = _req('src/account/deviceAuth/deviceToken.js');
   const accessExpiry = _req('src/account/accessEnd.js');
   const tokens = async () =>
-    (await db.all('SELECT token FROM api_tokens WHERE user_id=$1 ORDER BY token', [uid])).map(z => z.token);
+    (await db.all('SELECT token FROM api_tokens WHERE user_id=$1 ORDER BY token', [uid])).map(row => row.token);
   const state = () => db.get('SELECT password_hash, session_version FROM users WHERE id=$1', [uid]);
   await db.run(`INSERT INTO api_tokens (token, user_id) VALUES ('t1', $1), ('t2', $1)`, [uid]);
   const link = A.tokenDigest('ruecksetz-link');
@@ -74,8 +74,8 @@ test('accesses end completely or not at all', { concurrency: 1 }, async t => {
     await withBrake(() => assert.rejects(K.setPasswordBack(link, 'ein-neues-langes-Passwort'), /erzwungen/));
     assert.deepEqual(await state(), prior, 'Password or session version changed although the last step failed');
     assert.deepEqual(await tokens(), ['t1', 't2']);
-    const z = await db.get('SELECT reset_token FROM users WHERE id=$1', [uid]);
-    assert.equal(z.reset_token, link, 'the link is used up although nothing took effect');
+    const row = await db.get('SELECT reset_token FROM users WHERE id=$1', [uid]);
+    assert.equal(row.reset_token, link, 'the link is used up although nothing took effect');
   });
 
   await t.test('other accesses: the token stays', async () => {

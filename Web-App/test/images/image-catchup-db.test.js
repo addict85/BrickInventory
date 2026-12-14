@@ -151,11 +151,11 @@ test('both preview generators report failures', async t => {
   const { createProxyPreview } = _req('src/images/proxyThumbs.js');
   assert.equal(await createProxyPreview(broken, path.join(dir, 'kaputt_thumb.jpg')), false);
   assert.ok(
-    lines.some(z => z.startsWith('[thumb]')),
+    lines.some(line => line.startsWith('[thumb]')),
     `previewFrom stays silent: ${lines.join(' | ')}`,
   );
   assert.ok(
-    lines.some(z => z.startsWith('[img-proxy] preview failed')),
+    lines.some(line => line.startsWith('[img-proxy] preview failed')),
     `the proxy preview stays silent: ${lines.join(' | ')}`,
   );
 });

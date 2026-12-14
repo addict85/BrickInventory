@@ -136,12 +136,12 @@ function summarize(/** @type {any} */ map) {
   const sum = Object.fromEntries(Object.keys(AREAS).map(k => [k, { hit: 0, total: 0 }]));
   for (const file of map.files()) {
     const rel = path.relative(ROOT, file).split(path.sep).join('/');
-    const z = map.fileCoverageFor(file).toSummary().lines;
+    const row = map.fileCoverageFor(file).toSummary().lines;
     for (const [k, prefix] of Object.entries(AREAS)) {
       const b = sum[k];
       if (!b || !rel.startsWith(prefix)) continue;
-      b.hit += z.covered;
-      b.total += z.total;
+      b.hit += row.covered;
+      b.total += row.total;
     }
   }
   return Object.fromEntries(

@@ -124,8 +124,8 @@ test('result list with rows, colors and read rows', async () => {
     assert.ok(await waitFor(() => d.querySelectorAll('#csv-log .csv-log-line').length >= 5, 5000), 'Result there');
     // Colour, icon and spoken prefix: without colour the kind still shows (WCAG 1.4.1).
     const lines = [...d.querySelectorAll('#csv-log .csv-log-line')].map(
-      z =>
-        `${z.className.replace('csv-log-line ', '')}|${z.querySelector('use')?.getAttribute('href')}|${z.textContent}`,
+      row =>
+        `${row.className.replace('csv-log-line ', '')}|${row.querySelector('use')?.getAttribute('href')}|${row.textContent}`,
     );
     assert.deepEqual(lines, [
       'ok|#i-ok|Erfolg: Zeile 2 · 10200-1 – hinzugefügt',

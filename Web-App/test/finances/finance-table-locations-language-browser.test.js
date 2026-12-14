@@ -167,11 +167,11 @@ test('finance table, storage locations, number format, screen reader', {
       `[...document.querySelectorAll('#add-storage-sel option')].some(o => o.value === 'Dachboden Kiste 3')`,
       'new location in the selection',
     );
-    const z =
+    const row =
       await b.evaluate(`({ selection: [...document.querySelectorAll('#add-storage-sel option')].map(o => o.value).filter(Boolean),
       filter: [...document.querySelectorAll('#storage-gallery option')].map(o => o.value).filter(Boolean) })`);
-    assert.deepEqual(z.selection.slice().sort(), ['Dachboden Kiste 3', 'Regal Keller', 'Vitrine Wohnzimmer']);
-    assert.deepEqual(z.filter, ['Vitrine Wohnzimmer']);
+    assert.deepEqual(row.selection.slice().sort(), ['Dachboden Kiste 3', 'Regal Keller', 'Vitrine Wohnzimmer']);
+    assert.deepEqual(row.filter, ['Vitrine Wohnzimmer']);
   });
 
   await t.test('a language change rebuilds generated select fields, aria-label and placeholders', async () => {
