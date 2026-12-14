@@ -25,11 +25,8 @@ import './components/set-commands.js';
 import './components/build-list-state.js';
 import './components/login-panels.js';
 import './components/app-shell.js';
-import './components/catalog-card.js';
-import './components/catalog-pages.js';
 import './components/parts-filter.js';
 import './components/parts-cards.js';
-import './components/finance-rows.js';
 import './generic/lightbox.js';
 import './generic/qr-loader.js';
 import './components/set-instructions.js';
@@ -61,7 +58,6 @@ import './generic/crosshair.js';
 import './generic/time-axis.js';
 import './generic/chart-axes.js';
 import './components/charts.js';
-import './components/portfolio-chart.js';
 
 // Views
 import './components/detail-fields.js';
@@ -74,9 +70,6 @@ import './views/gallery/barcode-scan.js';
 import './views/data/set-csv-import.js';
 import './views/parts/parts.js';
 import './views/parts/part-add.js';
-import './components/value-curve.js';
-import './views/finances/finances.js';
-import './components/finance-metrics.js';
 import './views/profile/settings.js';
 import './views/app/accesses.js';
 import './views/household/household.js';
@@ -88,8 +81,6 @@ import './views/minifigs/fig-add.js';
 import './views/gallery/set-detail.js';
 import './generic/error-capture.js';
 import './views/partslist/build-list.js';
-import './views/catalog/catalog.js';
-import './views/catalog/catalog-detail.js';
 import './views/shell/mobile.js';
 import './views/shell/to-top.js';
 import './generic/actions.js';
@@ -114,13 +105,32 @@ import './components/start-box.js';
 import './components/mail-link.js';
 import { startApp } from './views/login/session.js';
 
-import { registerPart } from './core/on-demand.js';
+import { loadPart, registerPart } from './core/on-demand.js';
+import { subscribe } from './core/events.js';
 
 // Parts only some sessions open: each import() becomes its own chunk (on-demand.js).
 registerPart('admin', () => import('./admin-entry.js'), ['settings', 'monitor']);
 registerPart('setup', () => import('./setup-entry.js'));
 registerPart('vouchers', () => import('./vouchers-entry.js'), ['vouchers']);
 registerPart('barcode', () => import('./views/gallery/barcode-reader.js'));
+// Finances (tables, value curve) and the catalog: a view each, loaded when it first opens.
+registerPart(
+  'finances',
+  () => import('./views/finances/finances.js'),
+  ['finance'],
+  ['loadFinance', 'finSearch', 'finSort', 'finFilter', 'loadPortfolioChart', 'setChartPeriod'],
+);
+registerPart(
+  'catalog',
+  () => Promise.all([import('./views/catalog/catalog.js'), import('./views/catalog/catalog-detail.js')]),
+  ['catalog'],
+  ['loadCatalogSets', 'openCatModal', 'closeCatModal', 'quickAddCatalogSet'],
+);
+// Fetched right after sign-in, not at startup: the page is usable first, and a tab opened later while
+// offline still finds its code (its own error state instead of nothing).
+subscribe('appShown', () => {
+  for (const part of ['finances', 'catalog']) loadPart(part).catch(e => console.warn('[main] part not loaded:', e));
+});
 // PDF and BrickLink export of the build list: loaded with the build list's page, before a click needs it.
 registerPart(
   'buildListExport',

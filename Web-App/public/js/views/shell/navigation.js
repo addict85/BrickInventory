@@ -117,8 +117,6 @@ const afterImportAgain = load => {
 function loadTab(tab) {
   // loadGallery() loads the metrics itself; a second call cost double on the budget (apiThrottle.ts).
   if (tab === 'gallery') emit('collectionLoad');
-  // loadFinance already fetches parts+minifigs valuation in parallel
-  else if (tab === 'finance') emit('financesLoad');
   else runView(tab, 'open');
   if (tab === 'parts' || tab === 'minifigs') afterImportAgain(() => runView(tab, 'reload'));
 }

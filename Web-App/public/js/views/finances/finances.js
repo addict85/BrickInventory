@@ -11,6 +11,7 @@ import { hasCurve, onSnapshot, overviewQuery, showChart, showChartFailure } from
 import { showAccessHint, showMetrics } from '../../components/finance-metrics.js';
 import { legend, pmRows, setRow, totalCells, totalsTable } from '../../components/finance-rows.js';
 import { viewState } from '../../core/view-state.js';
+import { registerView } from '../../core/view-hooks.js';
 /** @typedef {import('../../components/finance-rows.js').RowContext} RowContext */
 /** @typedef {import('../../components/finance-rows.js').ValuedSet} ValuedSet */
 
@@ -397,4 +398,6 @@ registerActions({
   finFilter,
 });
 
+// Opening the view loads the part first (view-hooks.js); an emit before that finds no open finances to reload.
+registerView('finance', { open: () => loadFinance() });
 subscribe('financesLoad', () => loadFinance());
