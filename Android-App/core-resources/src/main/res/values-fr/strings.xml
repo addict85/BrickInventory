@@ -1080,7 +1080,7 @@
     <string name="cert_title_first_contact">Faire confiance à ce serveur ?</string>
     <string name="cert_title_unknown">Certificat inconnu</string>
     <string name="cert_title_changed">Le certificat du serveur a changé</string>
-    <string name="cert_text_first_contact_type">Première connexion à %1$s – un certificat émis à tort aurait exactement la même apparence. Scanne le code QR de la web app (menu sous ton nom → Android app).</string>
+    <string name="cert_text_first_contact_type">Première connexion à %1$s – un faux certificat aurait la même apparence. Scanne le code QR de la web app (menu sous ton nom → Android app).</string>
     <string name="cert_first_contact_input">Dans le navigateur de ton ordinateur : cadenas à côté de l’adresse → détails du certificat → certificat le plus haut → « Clé publique, SHA-256 ». Tape les 32 derniers caractères ; les deux-points et les espaces n’ont pas d’importance.</string>
     <string name="cert_text_unknown">Le certificat de %1$s est auto-émis ou provient de ta propre autorité. Confirme-le avec le code QR de la web app.</string>
     <string name="cert_text_changed">%1$s présente un autre certificat qu’avant ; rien n’a été envoyé. Accepte-le seulement si tu as toi-même modifié le serveur.</string>

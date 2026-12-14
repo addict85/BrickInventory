@@ -1075,7 +1075,7 @@
     <string name="cert_title_first_contact">Trust this server?</string>
     <string name="cert_title_unknown">Unknown certificate</string>
     <string name="cert_title_changed">The server\'s certificate has changed</string>
-    <string name="cert_text_first_contact_type">First connection to %1$s – a wrongly issued certificate would look exactly the same. Scan the QR code from the web app (menu under your name → Android app).</string>
+    <string name="cert_text_first_contact_type">First connection to %1$s – a wrongly issued certificate looks the same. Scan the web app’s QR code (menu under your name → Android app).</string>
     <string name="cert_first_contact_input">In the browser on your computer: padlock next to the address → certificate details → topmost certificate → “Public key, SHA-256”. Type the last 32 characters; colons and spaces don\'t matter.</string>
     <string name="cert_text_unknown">The certificate of %1$s is self-issued or comes from your own authority. Confirm it with the QR code from the web app.</string>
     <string name="cert_text_changed">%1$s shows a different certificate than before; nothing has been sent. Only accept it if you changed the server yourself.</string>
