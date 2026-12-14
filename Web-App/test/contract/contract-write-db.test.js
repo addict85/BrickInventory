@@ -70,6 +70,11 @@ const OMITTED = new Map([
     'braucht APP_BASE_URL mit Domain; die Optionen bleiben JSON (passkeys-db)',
   ],
   ['POST /api/v2/auth/passkey/login', 'braucht eine WebAuthn-Signatur; antwortet wie /auth/login (passkeys-db)'],
+  [
+    'POST /api/v2/auth/passkey/register/options',
+    'verlangt den zweiten Faktor und APP_BASE_URL mit Domain; geprüft in passkeys-db',
+  ],
+  ['POST /api/v2/auth/passkey/register', 'braucht eine WebAuthn-Attestierung; geprüft in passkeys-db'],
   ['POST /api/v2/vouchers/{id}/plaintext', 'verlangt Passwort und zweiten Faktor; Antwort geprüft in gutscheine-db'],
   ['POST /api/v2/vouchers/{id}/pdf-grant', 'verlangt Passwort und zweiten Faktor; Ticket geprüft in gutscheine-db'],
   ['POST /api/v2/vouchers/export/pdf-grant', 'verlangt Passwort und zweiten Faktor; Ticket geprüft in gutscheine-db'],
