@@ -117,7 +117,7 @@ internal fun SetDetailScreen(
     // The gallery list only serves as a fallback here, while the detail is still
     // loading — hence its own flow instead of the whole app state.
     val set       = detailState.setDetail?.takeIf { it.setNumber == setNumber }
-                 ?: preview?.takeIf { it.setNumber == setNumber }
+        ?: preview?.takeIf { it.setNumber == setNumber }
     val price     = detailState.setPrice?.takeIf { it.setNumber == setNumber }
     val history   = detailState.priceHistory
     val pnlPct    = history?.pnlPercent
@@ -207,7 +207,7 @@ internal fun SetDetailScreen(
                 set,
                 {
                     showSetDeleteConfirm = false
-                onDelete(setNumber)
+                    onDelete(setNumber)
                 }
             ) { showSetDeleteConfirm = false }
         }

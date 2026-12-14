@@ -23,7 +23,7 @@ class ResponseCacheContractTest {
 
     private val json = Json {
         ignoreUnknownKeys = true
-    encodeDefaults = true
+        encodeDefaults = true
     }
 
     @Test

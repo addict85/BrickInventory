@@ -83,10 +83,10 @@ internal class MinifigsRepositoryImpl @Inject constructor(
         figNumber: String,
         blFigNumber: String?,
         quantity: Int,
-                           unitPrice: Money?,
+        unitPrice: Money?,
         condition: Condition?,
-                           ownerUserId: Int?,
-                           storage: String?
+        ownerUserId: Int?,
+        storage: String?
     ): Outcome<Recorded> =
         FigureEntry(
             number = figNumber,
@@ -163,7 +163,7 @@ internal class MinifigsRepositoryImpl @Inject constructor(
 
     override suspend fun getSetsWithMinifig(
         figNumber: String,
-                                accounts: AccountSelection?
+        accounts: AccountSelection?
     ): Outcome<UsageView> =
         safeCall { api.getSetsWithMinifig(figNumber, accounts?.request) }.promised({ it.success }) { it.asView() }
 }

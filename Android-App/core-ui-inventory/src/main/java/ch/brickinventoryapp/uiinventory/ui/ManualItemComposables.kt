@@ -106,13 +106,13 @@ public fun AcquisitionSummarySection(
             purchases()
         } else {
             Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Top
-        ) {
-            name()
-            purchases()
-        }
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                name()
+                purchases()
+            }
         }
         HorizontalDivider()
     }
@@ -254,9 +254,9 @@ public fun PurchasePriceField(
             onCurrency != null -> ({ CurrencyPicker(currency, onCurrency) })
             currency.known -> (
                 {
-                Text(currency.code, Modifier.padding(end = Spacing.medium), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            )
+                    Text(currency.code, Modifier.padding(end = Spacing.medium), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                )
             else -> null
         },
         isError = NumericInput.priceInvalid(value),
@@ -290,7 +290,7 @@ private fun CurrencyPicker(currency: CurrencyCode, onCurrency: (CurrencyCode) ->
                     text = { Text(c.code) },
                     onClick = {
                         open = false
-                    if (c != currency) onCurrency(c)
+                        if (c != currency) onCurrency(c)
                     },
                     modifier = Modifier.semantics { selected = c == currency },
                 )
@@ -343,7 +343,7 @@ private fun ManualTileImage(
         if (color != null) {
             Box(
                 Modifier.size(12.dp).align(Alignment.BottomStart).padding(3.dp)
-                .clip(CircleShape).background(color)
+                    .clip(CircleShape).background(color)
             )
         }
         Row(Modifier.align(Alignment.TopStart).padding(Spacing.hairline)) {

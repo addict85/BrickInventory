@@ -56,7 +56,7 @@ class WantedAddByNameTest {
             condition = { vm.wantedState.value }
         ) {
             WantedRoute(vm = vm, imageLoader = coil3.ImageLoader.Builder(ctx).build(), onScan = {
-                }, onOpenSingle = { _, _ -> }, addresses = NetworkAddressRules)
+            }, onOpenSingle = { _, _ -> }, addresses = NetworkAddressRules)
         }
         compose.onNodeWithContentDescription(ctx.getString(R.string.wanted_add_title)).performClick()
         compose.onNodeWithText(ctx.getString(R.string.gallery_set_by_number_or_name)).performTextInput("Falcon")

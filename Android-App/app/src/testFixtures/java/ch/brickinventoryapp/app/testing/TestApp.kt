@@ -48,8 +48,8 @@ import ch.brickinventoryapp.state.ui.viewmodel.AppViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.Texts
 import ch.brickinventoryapp.state.ui.viewmodel.TrustViewModel
-import ch.brickinventoryapp.ui.components.NoConfirmation
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
+import ch.brickinventoryapp.uiauth.NoConfirmation
 import coil3.ImageLoader
 import coil3.intercept.Interceptor
 import coil3.request.ErrorResult
@@ -91,7 +91,7 @@ class TestApp(
             csvImport = t.track(
                 CsvImportViewModel(
                     CsvImportCoordinator(NoCsvImport, NoCsvImport, t.sync), NoCsvImport, texts,
-                t.messages, t.session
+                    t.messages, t.session
                 )
             ),
             appearance = t.track(AppearanceViewModel(InMemoryAppearance, t.session, TestAppLanguage) {}),
@@ -114,25 +114,36 @@ class TestApp(
             put<VoucherViewModel> { world.vouchers(it) }
             put<SettingsViewModel> { world.settings() }
             put<ProfileViewModel> {
-                t.track(ProfileViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, NoSession, testPasskeyOrigin()))
+                t.track(ProfileViewModel(testAccountRepository(t.api), t.messages, t.session, NoSession, testPasskeyOrigin()))
             }
             put<DevicesViewModel> {
                 t.track(
-                DevicesViewModel(testAccountRepository(t.api, t.io), t.messages, NoSession, RequestBinding.NONE)
-            )
+                    DevicesViewModel(testAccountRepository(t.api), t.messages, NoSession, RequestBinding.NONE)
+                )
             }
             put<SecondFactorViewModel> {
-                t.track(SecondFactorViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, testPasskeyOrigin()))
+                t.track(SecondFactorViewModel(testAccountRepository(t.api), t.messages, t.session, testPasskeyOrigin()))
             }
             put<PasskeysViewModel> {
                 t.track(
-                PasskeysViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, testPasskeyOrigin())
-            )
+                    PasskeysViewModel(testAccountRepository(t.api), t.messages, t.session, testPasskeyOrigin())
+                )
             }
-            put<AccountDesignViewModel> { t.track(AccountDesignViewModel(testAccountRepository(t.api, t.io), t.session)) }
+            put<AccountDesignViewModel> { t.track(AccountDesignViewModel(testAccountRepository(t.api), t.session)) }
             put<CrashReportViewModel> { t.track(CrashReportViewModel(CrashReports.None, t.io)) }
             put<PurchasesViewModel> { world.purchases() }
-            put<TrashViewModel> { t.track(TrashViewModel(testTrashRepository(t.api), t.sync, t.messages)) }
+            put<TrashViewModel> {
+                t.track(
+                    TrashViewModel(
+                        testTrashRepository(t.api),
+                        t.sync,
+                        t.messages,
+                        testAccountRepository(t.api),
+                        t.session,
+                        testPasskeyOrigin(),
+                    )
+                )
+            }
         }
     }
 

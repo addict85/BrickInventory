@@ -174,7 +174,7 @@ internal fun ManualItemDetailScreen(
     // The entry is gone afterwards — this screen would otherwise show a dead card.
     val delete = {
         entry.delete(actions, uiState.undo)
-    onBack()
+        onBack()
     }
     Scaffold(
         // With „Rückgängig“ in the list behind it that is the safeguard; only without it, it asks.
@@ -210,7 +210,7 @@ internal fun ManualItemDetailScreen(
                 onClose = { showDeleteConfirm = false },
                 deleteOn = {
                     showDeleteConfirm = false
-                delete()
+                    delete()
                 },
             )
         }
@@ -261,9 +261,9 @@ private fun ManualValueTiles(entry: ManualEntry, sums: PurchaseSumsView, currenc
         // „unbekannt“ above a list of priced purchases.
         purchase = (
             fig?.avgPurchasePrice ?: fig?.unitPrice ?: fig?.purchasePrice
-            ?: part?.avgPurchasePrice ?: part?.unitPrice ?: part?.purchasePrice
-            ?: sums.averagePrice
-        )?.let { fmtMoney(it, currency) }
+                ?: part?.avgPurchasePrice ?: part?.unitPrice ?: part?.purchasePrice
+                ?: sums.averagePrice
+            )?.let { fmtMoney(it, currency) }
             ?: stringResource(R.string.detail_purchase_none),
         pnl = fig?.pnlPercent ?: part?.pnlPercent,
         modifier = Modifier.padding(horizontal = Spacing.large).padding(bottom = Spacing.medium),
@@ -320,13 +320,13 @@ private fun ManualItemDetails(
             quantity = qty,
             onFewer = {
                 if (qty > 1) {
-                qty--
-            entry.setQuantity(actions, qty)
-            }
+                    qty--
+                    entry.setQuantity(actions, qty)
+                }
             },
             onMore = {
                 qty++
-            entry.setQuantity(actions, qty)
+                entry.setQuantity(actions, qty)
             },
         )
 

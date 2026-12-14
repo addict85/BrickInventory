@@ -94,8 +94,8 @@ class StockReconciliationTest {
         assertEquals(
             emptySet<String>(),
             fired(signals) {
-            bench.store.queue.buffer(Editing.DeleteWantedItem("21330-1", Condition.NEW, null))
-        }
+                bench.store.queue.buffer(Editing.DeleteWantedItem("21330-1", Condition.NEW, null))
+            }
         )
     }
 

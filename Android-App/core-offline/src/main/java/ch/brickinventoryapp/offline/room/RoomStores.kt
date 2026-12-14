@@ -103,7 +103,7 @@ internal class RoomOutbox @Inject constructor(
             OutboxRow(
                 area = area,
                 editing = InitialForm.encode(json, editing),
-            created = now,
+                created = now,
                 key = key
             )
         )
@@ -150,7 +150,7 @@ internal class RoomOutbox @Inject constructor(
                 area = area,
                 editing = InitialForm.encode(json, item.editing),
                 created = item.created,
-            conflict = item.conflict,
+                conflict = item.conflict,
                 message = item.message,
                 httpCode = item.httpCode,
                 server = server
@@ -223,11 +223,11 @@ internal const val DISCARDED = "AUSGANG_VERWORFEN"
 @Serializable
 internal data class DiscardedRow(
     @SerialName(
-    "ziel"
-) val target: String,
+        "ziel"
+    ) val target: String,
     @SerialName(
-    "meldung"
-) val message: String,
+        "meldung"
+    ) val message: String,
     val httpCode: Int? = null,
     @SerialName("unlesbar") val unreadable: Boolean = false
 )

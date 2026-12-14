@@ -111,12 +111,12 @@ export interface SetPartRow {
   blNumber?: string | null;
 }
 
-function perKey<T>(rows: T[], key: (z: T) => string, mix?: (a: T, b: T) => T): T[] {
+function perKey<T>(rows: T[], key: (row: T) => string, mix?: (a: T, b: T) => T): T[] {
   const m = new Map<string, T>();
-  for (const z of rows) {
-    const k = key(z),
+  for (const row of rows) {
+    const k = key(row),
       previous = m.get(k);
-    m.set(k, previous === undefined ? z : mix ? mix(previous, z) : previous);
+    m.set(k, previous === undefined ? row : mix ? mix(previous, row) : previous);
   }
   return [...m.values()];
 }
@@ -131,29 +131,29 @@ export async function rememberSetPartRows(
   dbh: Writer = k.db,
 ) {
   if (!setNumber || !rows.length) return;
-  const parts = perKey(rows, z => z.partNumber);
+  const parts = perKey(rows, row => row.partNumber);
   const kat = (v: string | null) => (nullIfEmpty(v) === 'Unknown' ? null : nullIfEmpty(v));
   await master.writePartsCatalog(
     dbh,
-    parts.map(z => z.partNumber),
-    parts.map(z => nullIfEmpty(z.partName)),
-    parts.map(z => kat(z.category)),
+    parts.map(row => row.partNumber),
+    parts.map(row => nullIfEmpty(row.partName)),
+    parts.map(row => kat(row.category)),
   );
 
-  const colors = perKey(rows, z => `${z.partNumber}|${z.colorId}`);
+  const colors = perKey(rows, row => `${row.partNumber}|${row.colorId}`);
   await master.writePartColors(
     dbh,
-    colors.map(z => z.partNumber),
-    colors.map(z => z.colorId),
-    colors.map(z => nullIfEmpty(z.colorName)),
-    colors.map(z => nullIfEmpty(z.colorHex)),
-    colors.map(z => nullIfEmpty(z.imageUrl)),
-    colors.map(z => z.imageLocal),
+    colors.map(row => row.partNumber),
+    colors.map(row => row.colorId),
+    colors.map(row => nullIfEmpty(row.colorName)),
+    colors.map(row => nullIfEmpty(row.colorHex)),
+    colors.map(row => nullIfEmpty(row.imageUrl)),
+    colors.map(row => row.imageLocal),
   );
 
   const list = perKey(
-    rows.map(z => ({ ...z })),
-    z => `${z.partNumber}|${z.colorId}`,
+    rows.map(row => ({ ...row })),
+    row => `${row.partNumber}|${row.colorId}`,
     (a, b) => {
       if (a.isSpare === b.isSpare) return { ...a, quantity: a.quantity + b.quantity };
       return a.isSpare ? b : a;
@@ -162,10 +162,10 @@ export async function rememberSetPartRows(
   await master.writeSetParts(
     dbh,
     setNumber,
-    list.map(z => z.partNumber),
-    list.map(z => z.colorId),
-    list.map(z => z.quantity || 1),
-    list.map(z => z.isSpare),
+    list.map(row => row.partNumber),
+    list.map(row => row.colorId),
+    list.map(row => row.quantity || 1),
+    list.map(row => row.isSpare),
   );
 }
 
@@ -262,17 +262,17 @@ export async function catalogPart(
   forUser: From = null,
 ): Promise<CatalogPart | null> {
   if (!partNumber) return null;
-  const z = await k.catalogMaster.partFromCatalog(partNumber, colorId, forUser);
-  if (!z) return null;
+  const row = await k.catalogMaster.partFromCatalog(partNumber, colorId, forUser);
+  if (!row) return null;
 
   const source: CatalogPart['imageSource'] =
-    z.color_file || z.color_url ? 'color' : colorId === null && z.image_generic ? 'generic' : null;
-  const url = source === 'color' ? z.color_url : source === 'generic' ? z.image_generic : null;
-  const file = source === 'color' ? z.color_file : null;
+    row.color_file || row.color_url ? 'color' : colorId === null && row.image_generic ? 'generic' : null;
+  const url = source === 'color' ? row.color_url : source === 'generic' ? row.image_generic : null;
+  const file = source === 'color' ? row.color_file : null;
 
   return {
-    name: z.name ?? null,
-    category: z.category ?? null,
+    name: row.name ?? null,
+    category: row.category ?? null,
     image: url && String(url).startsWith('https:') ? String(url) : null,
     hasImage: source !== null,
     imageSource: source,
@@ -286,11 +286,11 @@ export async function catalogMinifig(
   forUser: From = null,
 ): Promise<{ name: string | null; image: string | null; hasImage: boolean } | null> {
   if (!figNumber) return null;
-  const z = await k.catalogMaster.minifigFromCatalog(figNumber, forUser);
-  if (!z) return null;
+  const row = await k.catalogMaster.minifigFromCatalog(figNumber, forUser);
+  if (!row) return null;
   return {
-    name: z.fig_name ?? null,
-    image: z.image_url && String(z.image_url).startsWith('https:') ? String(z.image_url) : null,
-    hasImage: !!(z.image_local || z.image_url),
+    name: row.fig_name ?? null,
+    image: row.image_url && String(row.image_url).startsWith('https:') ? String(row.image_url) : null,
+    hasImage: !!(row.image_local || row.image_url),
   };
 }

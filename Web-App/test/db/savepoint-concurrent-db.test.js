@@ -49,7 +49,7 @@ test('savepoints of a transaction', { concurrency: 1 }, async t => {
     await db.pool.end();
   });
   const write = (tx, w) => tx.run(`INSERT INTO ${TABLE_NAME} (wert) VALUES ($1)`, [w]);
-  const values = async () => (await db.all(`SELECT wert FROM ${TABLE_NAME} ORDER BY wert`)).map(z => z.wert);
+  const values = async () => (await db.all(`SELECT wert FROM ${TABLE_NAME} ORDER BY wert`)).map(row => row.wert);
   /** An inner transaction via the access of the outer one (like t.transact). */
   const innerPart = (tx, fn) => tx.db.transaction(fn);
   t.beforeEach(() => db.run(`DELETE FROM ${TABLE_NAME}`));

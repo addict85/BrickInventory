@@ -398,7 +398,7 @@ registerActions({ closePdfViewer, printPdfViewer, pdfZoomIn, pdfZoomOut, pdfZoom
  * @param {string} desc
  * @param {Event | undefined} ev
  */
-export function openPdfViewerLink(href, desc, ev) {
+function openPdfViewerLink(href, desc, ev) {
   ev?.preventDefault();
   openPdfViewer(href, desc || '');
 }

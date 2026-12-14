@@ -105,7 +105,7 @@ class SetDetailImageTest {
                 "75192-1",
                 name = "Millennium Falcon",
                 quantity = 1,
-            imageLocal = "/images/sets/75192-1_thumb.jpg",
+                imageLocal = "/images/sets/75192-1_thumb.jpg",
                 imageUrl = "https://cdn.rebrickable.com/media/sets/75192-1.jpg"
             )
         )
@@ -126,7 +126,7 @@ class SetDetailImageTest {
                 "75192-1",
                 name = "Millennium Falcon",
                 quantity = 1,
-            imageUrl = "https://cdn.rebrickable.com/media/sets/75192-1.jpg"
+                imageUrl = "https://cdn.rebrickable.com/media/sets/75192-1.jpg"
             )
         )
         assertTrue("no image requested", recorder.requests.isNotEmpty())

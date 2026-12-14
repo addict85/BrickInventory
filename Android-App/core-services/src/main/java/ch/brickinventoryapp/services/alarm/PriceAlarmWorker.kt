@@ -55,7 +55,7 @@ public class PriceAlarmWorker @AssistedInject constructor(
             val wm = WorkManager.getInstance(context)
             if (!on) {
                 wm.cancelUniqueWork(NAME)
-            return@runCatching
+                return@runCatching
             }
             val job = PeriodicWorkRequestBuilder<PriceAlarmWorker>(1, TimeUnit.HOURS)
                 .setConstraints(

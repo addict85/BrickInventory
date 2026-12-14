@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.data.device.DevicesStore
 import ch.brickinventoryapp.data.testing.testTrustCipher
+import ch.brickinventoryapp.data.token.TokenParts
 import ch.brickinventoryapp.data.token.TokenStore
 import ch.brickinventoryapp.security.TokenEncryption
 import ch.brickinventoryapp.security.TrustCipher
@@ -81,9 +82,12 @@ class TokenVaultTest {
     /** One file per test; DataStore allows only one instance per file in the process. */
     private val store = PreferenceDataStoreFactory.create { File(ctx.filesDir, "tresor-${System.nanoTime()}.preferences_pb") }
 
-    private fun start(vault: TokenEncryption = Fake(), cipher: TrustCipher = testTrustCipher()): TokenStore {
+    private fun start(vault: TokenEncryption = Fake(), cipher: TrustCipher = testTrustCipher()): TokenStore =
+        startParts(vault, cipher).store().also { it.waitOnStart() }
+
+    private fun startParts(vault: TokenEncryption = Fake(), cipher: TrustCipher = testTrustCipher()): TokenParts {
         val area = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { areas += it }
-        return testTokenStore(store, vault, DevicesStore(ctx, store, cipher), area).also { it.waitOnStart() }
+        return testTokenParts(store, vault, DevicesStore(ctx, store, cipher), area).also { it.store().waitOnStart() }
     }
 
     private fun plate(): Preferences = runBlocking { store.data.first() }
@@ -130,7 +134,7 @@ class TokenVaultTest {
 
         runBlocking {
             prefs.saveServerUrl("https://brick.example/neu")
-        prefs.saveUsername("anna")
+            prefs.saveUsername("anna")
         }
         val after = plate()
         assertFalse(TokenStore.SERVER_URL in after.asMap() || TokenStore.USERNAME in after.asMap())
@@ -216,8 +220,8 @@ class TokenVaultTest {
     @Test
     fun `sign-out removes both entries`() {
         put(plaintext = "alt", secret = "ENC(uen)")
-        val prefs = start()
-        runBlocking { prefs.clearSession() }
+        val parts = startParts()
+        runBlocking { parts.writer.clearSession() }
         assertFalse(TokenStore.AUTH_TOKEN in plate().asMap())
         assertFalse(TokenStore.AUTH_TOKEN_ENC in plate().asMap())
         assertEquals("Signed in again via the old stock", "", runBlocking { start().tokenNow() })

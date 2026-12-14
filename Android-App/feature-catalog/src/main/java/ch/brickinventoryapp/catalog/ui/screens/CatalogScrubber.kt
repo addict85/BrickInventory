@@ -94,7 +94,7 @@ internal fun YearScrubber(
                     role = Role.Button
                     onClick {
                         jumpMenu = true
-                    true
+                        true
                     }
                 }
                 .focusable()
@@ -103,11 +103,11 @@ internal fun YearScrubber(
                     detectVerticalDragGestures(
                         onDragStart = { offset ->
                             dragging = true
-                        roles(offset.y)
+                            roles(offset.y)
                         },
                         onVerticalDrag = { change, _ ->
                             change.consume()
-                        roles(change.position.y)
+                            roles(change.position.y)
                         },
                         onDragEnd = { dragging = false },
                         onDragCancel = { dragging = false }

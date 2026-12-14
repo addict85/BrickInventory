@@ -39,14 +39,14 @@ class AlarmFetchTest {
     private fun alarm(
         sn: String = "10179-1",
         direction: AlarmDirection = AlarmDirection.BELOW,
-                      threshold: Double = 200.0,
+        threshold: Double = 200.0,
         price: Double? = 100.0
     ) =
         PriceAlertView(
             setNumber = sn, condition = Condition.NEW, direction = direction,
-                   threshold = Money.from(threshold)!!, currencyCode = CurrencyCode("EUR"),
-                   triggered = true, lastlyAt = Instant.parse("2026-09-19T17:00:00.000Z"),
-                   lastlyPrice = price.asMoney(), name = null, imageLocal = null, imageUrl = null, setImgUrl = null, owns = false
+            threshold = Money.from(threshold)!!, currencyCode = CurrencyCode("EUR"),
+            triggered = true, lastlyAt = Instant.parse("2026-09-19T17:00:00.000Z"),
+            lastlyPrice = price.asMoney(), name = null, imageLocal = null, imageUrl = null, setImgUrl = null, owns = false
         )
 
     private fun response(vararg a: PriceAlertView, now: String? = "2026-09-19T18:00:00.000Z") =
@@ -125,20 +125,20 @@ class AlarmFetchTest {
         // that currency, and 200 CHF is not 200 EUR.
         assert(
             AlarmFetch.text(alarm(), "faellt unter", "steigt ueber", DE_CH) ==
-            "10179-1: EUR\u00a0100.00 (faellt unter EUR\u00a0200.00)"
+                "10179-1: EUR\u00a0100.00 (faellt unter EUR\u00a0200.00)"
         )
         assert(
             AlarmFetch.text(
                 alarm(direction = AlarmDirection.OVER, threshold = 300.0, price = 350.5),
-                                  "faellt unter", "steigt ueber", DE_CH
+                "faellt unter", "steigt ueber", DE_CH
             ) ==
-            "10179-1: EUR\u00a0350.50 (steigt ueber EUR\u00a0300.00)"
+                "10179-1: EUR\u00a0350.50 (steigt ueber EUR\u00a0300.00)"
         )
         // Without a known price, the statement stays the threshold — a
         // made-up price would be worse than none.
         assert(
             AlarmFetch.text(alarm(price = null), "faellt unter", "steigt ueber", DE_CH) ==
-            "10179-1: faellt unter EUR\u00a0200.00"
+                "10179-1: faellt unter EUR\u00a0200.00"
         )
     }
 

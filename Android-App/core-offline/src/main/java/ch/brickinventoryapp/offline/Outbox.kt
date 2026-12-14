@@ -33,7 +33,7 @@ public interface Outbox : DiscardedItems, HeldItems {
         val target: String,
         val message: String,
         val httpCode: Int?,
-                                 val unreadable: Boolean = false
+        val unreadable: Boolean = false
     )
 
     public fun count(area: String): Flow<Int>

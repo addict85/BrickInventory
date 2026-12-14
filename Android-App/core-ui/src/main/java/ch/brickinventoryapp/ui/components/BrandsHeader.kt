@@ -60,11 +60,11 @@ public fun BrandsHeader(modifier: Modifier = Modifier, subtitle: String? = null)
             }
             if (subtitle != null) {
                 Text(
-                subtitle,
+                    subtitle,
                     style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
-            )
+                )
             }
         }
         return
@@ -94,11 +94,11 @@ public fun BrandsHeader(modifier: Modifier = Modifier, subtitle: String? = null)
         )
         if (subtitle != null) {
             Text(
-            subtitle,
+                subtitle,
                 style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
-        )
+            )
         }
     }
 }

@@ -36,7 +36,7 @@ const withIds = (/** @type {IdJson[] | null | undefined} */ list) =>
   /** @type {PublicKeyCredentialDescriptor[]} */ ((list || []).map(c => ({ ...c, id: toBuffer(c.id) })));
 
 /** Can this browser do passkeys? (Only in a secure context, i.e. over HTTPS.) */
-export const passkeysPossible = () => !!(window.PublicKeyCredential && window.isSecureContext && navigator.credentials);
+const passkeysPossible = () => !!(window.PublicKeyCredential && window.isSecureContext && navigator.credentials);
 
 /** @param {OptionsJson & { user: { id: string, name: string, displayName: string } }} o */
 async function createPasskey(o) {
@@ -111,7 +111,7 @@ async function getAssertion(purpose) {
 
 /** No password: the browser offers this site's passkeys. A passkey is a factor of its own, so this also
  * serves as "Passkey statt Code" after a refused login, even when the password above was the wrong part. */
-export async function passkeyLogin() {
+async function passkeyLogin() {
   const answer = await getAssertion('login');
   if (!answer) return;
   const d = await api('POST', '/v2/auth/passkey/login', { response: answer });
@@ -139,7 +139,7 @@ function cookieMissing(d) {
 
 const area = () => G('pk-surface');
 
-export async function loadPasskeys() {
+async function loadPasskeys() {
   const f = area();
   if (!f) return;
   const d = await api('GET', '/v2/auth/passkeys');
@@ -170,7 +170,7 @@ export async function loadPasskeys() {
   setHtml(f, html`${list}${addForm}`);
 }
 
-export async function addPasskey() {
+async function addPasskey() {
   const o = await withStepUp(proof => api('POST', '/v2/auth/passkey/register/options', proof));
   if (!o) return;
   if (!o.success) {
@@ -196,7 +196,7 @@ export async function addPasskey() {
 }
 
 /** @param {string} id @param {string} name */
-export async function deletePasskey(id, name) {
+async function deletePasskey(id, name) {
   const yes = await confirmDelete(tRaw('pk.delete_title'), tRaw('pk.delete_text', { name: name || '—' }), 'key', {
     button: 'confirm.btn.remove',
     kind: 'bd',

@@ -27,7 +27,7 @@ function _scrollableArea() {
 }
 
 /** Handle size and position from the scroll state — as with a real bar. */
-export function drawScrollbar() {
+function drawScrollbar() {
   const bar = G('app-scrollbar'),
     thumb = G('app-scrollbar-thumb');
   if (!bar || !thumb) return;

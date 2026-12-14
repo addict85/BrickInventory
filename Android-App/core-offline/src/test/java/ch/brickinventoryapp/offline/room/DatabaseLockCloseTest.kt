@@ -65,7 +65,7 @@ class DatabaseLockCloseTest {
 
     private fun latest(): Int = db.openHelper.writableDatabase.query("SELECT max(v) FROM probe").use {
         it.moveToFirst()
-    it.getInt(0)
+        it.getInt(0)
     }
 
     /** Room refreshes its invalidation tracker in the background after a write; that is a running read too. */

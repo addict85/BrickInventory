@@ -101,7 +101,7 @@ public class MinifigsViewModel @Inject constructor(
         source = { (q, a) ->
             twoLists(
                 query(q, a)?.let { accountView.figureList.observe(it) } ?: figures.observeMinifigs(q),
-            query(q, a)?.let { accountView.manualMinifigs.observe(it) } ?: figures.observeManualMinifigs(q)
+                query(q, a)?.let { accountView.manualMinifigs.observe(it) } ?: figures.observeManualMinifigs(q)
             )
         },
         refresh = { (q, a) ->
@@ -144,7 +144,7 @@ public class MinifigsViewModel @Inject constructor(
         } else {
             sorted.copy(
                 manualFigs = sorted.manualFigs?.filterNot {
-            it.figNumber == v.figNumber && (v.owner == null || it.userId == v.owner)
+                    it.figNumber == v.figNumber && (v.owner == null || it.userId == v.owner)
                 }
             )
         }
@@ -188,9 +188,9 @@ public class MinifigsViewModel @Inject constructor(
                     e.blNumber,
                     e.quantity,
                     e.unitPrice,
-                                          e.condition,
+                    e.condition,
                     e.owner,
-                                          e.storageLocation?.trim()?.takeIf { it.isNotEmpty() }
+                    e.storageLocation?.trim()?.takeIf { it.isNotEmpty() }
                 )
             ) {
                 is Outcome.Success -> messages.show(entryMessage(messages, r.data.created, r.data.number, r.data.priceFromState))
@@ -204,7 +204,7 @@ public class MinifigsViewModel @Inject constructor(
         quantity: Int,
         unitPrice: Money?,
         blFigNumber: String?,
-                      condition: Condition?,
+        condition: Condition?,
         owner: Int?
     ): Unit =
         applyChangeTo(messages, messages.text(R.string.vm_saved)) {

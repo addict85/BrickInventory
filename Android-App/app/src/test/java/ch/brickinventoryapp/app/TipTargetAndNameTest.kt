@@ -136,29 +136,29 @@ class TipTargetAndNameTest {
         val c = n.config
         val text = (
             c.getOrNull(SemanticsProperties.ContentDescription).orEmpty() +
-            c.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
-        ).joinToString(" ").take(40)
+                c.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
+            ).joinToString(" ").take(40)
         return "„$text“ #${n.id}"
     }
 
     private fun entryVm() = world.t.track(
         EntryViewModel(
-        world.t.area(),
-        testSetsRepository(world.t.api),
-        ScanLookup(world.t.setCatalog(), testCatalogRepository(world.t.api)),
-        world.t.wantedList(),
-        object : SetCreator {
-            override fun create(
-                setNumber: String,
-                quantity: Int,
-                purchasePrice: Money?,
-                condition: Condition?,
-                                 ownerUserId: Int?,
-                storage: String?
-            ): Flow<SetCreateStep> = emptyFlow()
-        },
-        SavedStateHandle()
-    )
+            world.t.area(),
+            testSetsRepository(world.t.api),
+            ScanLookup(world.t.setCatalog(), testCatalogRepository(world.t.api)),
+            world.t.wantedList(),
+            object : SetCreator {
+                override fun create(
+                    setNumber: String,
+                    quantity: Int,
+                    purchasePrice: Money?,
+                    condition: Condition?,
+                    ownerUserId: Int?,
+                    storage: String?
+                ): Flow<SetCreateStep> = emptyFlow()
+            },
+            SavedStateHandle()
+        )
     )
 
     @Test

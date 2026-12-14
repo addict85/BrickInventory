@@ -46,6 +46,13 @@
  *      as second factor …” (a second-factor assertion without UV flag 200 instead of 401)
  *   T  registration options back to userVerification 'preferred' → red: “every option set …”
  *
+ * Counter-checks (measured 14.12.2026, app registers passkeys):
+ *   V  /passkey/register/options without requireStepUp → red: “the registered app adds a passkey …”
+ *      (200 without a password)
+ *   W  verifyRegistration() back to the web origin only → red: “the registered app adds a passkey …”
+ *      (400 for the enrolled app)
+ *   X  the old `perSession` check back in /passkey/register/options → red there (403 session_only)
+ *
  * Prerequisite: test DB (contents are touched!) via TEST_DATABASE_URL.
  */
 require('../helpers/system-frame');
@@ -117,10 +124,10 @@ test('Passkeys', { concurrency: 1 }, async t => {
     await db.pool.end();
   });
 
-  const callFn = async (route, body, cookie) => {
+  const callFn = async (route, body, cookie, headers = {}) => {
     const r = await fetch(basis + route, {
       method: body === undefined ? 'GET' : 'POST',
-      headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}) },
+      headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}), ...headers },
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     });
     return {
@@ -306,6 +313,54 @@ test('Passkeys', { concurrency: 1 }, async t => {
     assert.equal(without.status, 401, 'Without an entry the server accepts no app');
   });
 
+  await t.test('the registered app adds a passkey with its token, only after the step-up', async tt => {
+    environment({ PASSKEY_ANDROID_CERTIFICATES: APP_HASH.toString('hex') });
+    await db.run('DELETE FROM users WHERE username = $1', ['pk_carl']);
+    await db.run(
+      'INSERT INTO users (username,password_hash,is_admin,is_active,email_verified) VALUES ($1,$2,false,true,true)',
+      ['pk_carl', hash],
+    );
+    const carl = (await db.get('SELECT id FROM users WHERE username=$1', ['pk_carl'])).id;
+    tt.after(async () => {
+      environment({ PASSKEY_ANDROID_CERTIFICATES: undefined });
+      await db.run('DELETE FROM users WHERE id = $1', [carl]);
+    });
+    const token = await _req('src/account/deviceAuth/deviceToken.js').createToken(carl, 'Pixel');
+    const bearer = { authorization: `Bearer ${token}` };
+    const without = await callFn('/passkey/register/options', {}, undefined, bearer);
+    assert.deepEqual(
+      [without.status, without.body.code],
+      [400, 'current_password_required'],
+      'a token alone mints no login',
+    );
+
+    const phone = authenticator();
+    const foreign = crypto.createHash('sha256').update('fremdes-zertifikat').digest();
+    const o1 = await callFn('/passkey/register/options', { password: PASS }, undefined, bearer);
+    assert.equal(o1.status, 200, JSON.stringify(o1.body));
+    const wrongApp = await callFn(
+      '/passkey/register',
+      { response: phone.register(o1.body.options.challenge, appOrigin(foreign)), name: 'Pixel' },
+      undefined,
+      bearer,
+    );
+    assert.equal(wrongApp.status, 400, 'an app with another certificate registers nothing');
+
+    const o2 = await callFn('/passkey/register/options', { password: PASS }, undefined, bearer);
+    const r = await callFn(
+      '/passkey/register',
+      { response: phone.register(o2.body.options.challenge, appOrigin(APP_HASH)), name: 'Pixel' },
+      undefined,
+      bearer,
+    );
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    const list = await callFn('/passkeys', undefined, undefined, bearer);
+    assert.deepEqual(
+      list.body.passkeys.map(p => p.name),
+      ['Pixel'],
+    );
+  });
+
   await t.test('deleting needs the password', async () => {
     const c = await sess('pk_bert');
     const list = (await callFn('/passkeys', undefined, c)).body.passkeys;
@@ -371,14 +426,15 @@ test('Passkeys', { concurrency: 1 }, async t => {
     try {
       const r = await callFn('/reset-password', { token: raw, password: 'ganzNeuesPasswort-7' });
       assert.equal(r.status, 200, JSON.stringify(r.body));
-      for (let i = 0; i < 100 && !lines.some(z => z.includes('SMTP')); i++) await new Promise(f => setTimeout(f, 50));
+      for (let i = 0; i < 100 && !lines.some(line => line.includes('SMTP')); i++)
+        await new Promise(f => setTimeout(f, 50));
     } finally {
       console.error = original;
     }
     assert.equal(await count(ids.pk_anna), 0, 'a planted passkey survives the reset');
     assert.equal((await callFn('/passkey/login', { response: anna.signIn(await options()) })).status, 401);
     assert.ok(
-      lines.some(z => z.includes('SMTP') && z.includes('example.org')),
+      lines.some(line => line.includes('SMTP') && line.includes('example.org')),
       `no hint sent: ${lines.join('\n')}`,
     );
   });

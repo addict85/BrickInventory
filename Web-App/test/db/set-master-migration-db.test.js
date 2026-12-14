@@ -82,7 +82,7 @@ test('migration 0105: set master from rb_sets', { concurrency: 1 }, async t => {
 
   await t.test('every rb_sets row has its set_catalog row, the additions stay', async () => {
     assert.deepEqual(
-      (await c.query('SELECT * FROM set_catalog ORDER BY set_number')).rows.map(({ updated_at: _u, ...z }) => z),
+      (await c.query('SELECT * FROM set_catalog ORDER BY set_number')).rows.map(({ updated_at: _u, ...row }) => row),
       [
         { set_number: '10497-1', minifigs: null, image_url: null, image_local: null, brickset_id: null },
         {

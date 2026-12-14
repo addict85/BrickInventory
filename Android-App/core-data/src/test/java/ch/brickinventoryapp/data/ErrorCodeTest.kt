@@ -67,7 +67,7 @@ class ErrorCodeTest {
     fun `the server's code arrives in the error`() = runTest {
         server.enqueue(
             TestApi.response(
-            """{"success":false,"error":"Aktuelles Passwort falsch","code":"current_password_wrong"}""",
+                """{"success":false,"error":"Aktuelles Passwort falsch","code":"current_password_wrong"}""",
                 400
             )
         )
@@ -93,7 +93,7 @@ class ErrorCodeTest {
     fun `a deferred balance query is a response with a wait time`() = runTest {
         server.enqueue(
             TestApi.response(
-            """{"success":false,"code":"balance_interval","error":"Bitte warten","reason":"abstand","waitSeconds":30}""",
+                """{"success":false,"code":"balance_interval","error":"Bitte warten","reason":"abstand","waitSeconds":30}""",
                 429
             )
         )
@@ -110,7 +110,7 @@ class ErrorCodeTest {
     fun `another 429 stays an error with sentence and code`() = runTest {
         server.enqueue(
             TestApi.response(
-            """{"success":false,"code":"too_many_requests","error":"Zu viele Anfragen"}""",
+                """{"success":false,"code":"too_many_requests","error":"Zu viele Anfragen"}""",
                 429
             )
         )
@@ -132,7 +132,7 @@ class ErrorCodeTest {
     fun `a PDF above the page limit is an error with sentence and code, not a half-read one`() = runTest {
         server.enqueue(
             TestApi.response(
-            """{"success":false,"code":"pdf_too_many_pages","error":"Das PDF hat 40 Seiten, höchstens 20 sind möglich."}""",
+                """{"success":false,"code":"pdf_too_many_pages","error":"Das PDF hat 40 Seiten, höchstens 20 sind möglich."}""",
                 422
             )
         )

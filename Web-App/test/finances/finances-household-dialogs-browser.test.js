@@ -63,7 +63,7 @@ test('finances in the household, delete dialogs, phone', { timeout: 280_000 }, a
     const lines = await b.evaluate(`[...document.querySelectorAll('#fin-tbl [data-fin-kind="sets"] tbody tr')]
       .filter(r => r.textContent.includes('Tree House')).map(r => [...r.querySelectorAll('.owner-badge')].map(x => x.textContent.replace('Konto: ', '')))`);
     assert.deepEqual(
-      lines.map(z => z.join()).sort(),
+      lines.map(row => row.join()).sort(),
       [KIND, `${NAME} (ich)`].sort(),
       'one row per purchase with its account',
     );
@@ -75,11 +75,11 @@ test('finances in the household, delete dialogs, phone', { timeout: 280_000 }, a
   });
 
   await t.test('finances: sums without double counting', async () => {
-    const z =
+    const row =
       await b.evaluate(`Promise.all([fetch('/api/v2/finance/pnl').then(r => r.json()), fetch('/api/v2/finance/valuation').then(r => r.json())])
       .then(([p, v]) => ({ purchase: p.totals.sets_purchase, market: v.totals.avg, tree: p.sets.filter(s => s.set_number === '21318-1').map(s => s.quantity) }))`);
     // 679.99 + 650 + 0 (gift) + 199.99 + 210; market value 712.40 + 801.50 + 163.80 + 2 × 186.20.
-    assert.deepEqual(z, { purchase: '1739.98', market: '2050.10', tree: [2] });
+    assert.deepEqual(row, { purchase: '1739.98', market: '2050.10', tree: [2] });
   });
 
   await t.test('delete dialog names the account', async () => {
@@ -143,9 +143,9 @@ test('finances in the household, delete dialogs, phone', { timeout: 280_000 }, a
   });
 
   await t.test('placeholder does not look like a value', async () => {
-    const z = await b.evaluate(`(() => { const f = document.getElementById('alert-new-set');
+    const row = await b.evaluate(`(() => { const f = document.getElementById('alert-new-set');
       return { text: f.placeholder, style: getComputedStyle(f, '::placeholder').fontStyle }; })()`);
-    assert.deepEqual(z, { text: 'z. B. 75192-1', style: 'italic' });
+    assert.deepEqual(row, { text: 'z. B. 75192-1', style: 'italic' });
   });
 
   // ── Phone ─────────────────────────────────────────────────────────────────
@@ -154,10 +154,10 @@ test('finances in the household, delete dialogs, phone', { timeout: 280_000 }, a
   await t.test('wishlist: list before the form', async () => {
     await geh('merkliste');
     await until(`!!document.querySelector('#mk-list .mk-row')`, 'Wishlist');
-    const z = await b.evaluate(`({ isOpen: document.getElementById('mk-box').open,
+    const entry = await b.evaluate(`({ isOpen: document.getElementById('mk-box').open,
       upper: document.querySelector('#mk-list .mk-row').getBoundingClientRect().top, height: innerHeight })`);
-    assert.equal(z.isOpen, false, 'Form collapsed on the phone');
-    assert.ok(z.upper < z.height * 0.6, `first watch item in the first view: ${JSON.stringify(z)}`);
+    assert.equal(entry.isOpen, false, 'Form collapsed on the phone');
+    assert.ok(entry.upper < entry.height * 0.6, `first watch item in the first view: ${JSON.stringify(entry)}`);
   });
 
   await t.test('toast does not cover the title', async () => {
@@ -168,10 +168,10 @@ test('finances in the household, delete dialogs, phone', { timeout: 280_000 }, a
     );
     await b.evaluate(`scrollTo(0, 0); true`);
     await settle();
-    const z = await b.evaluate(`(() => { const r = e => e.getBoundingClientRect();
+    const row = await b.evaluate(`(() => { const r = e => e.getBoundingClientRect();
       const toast = r(document.querySelector('#toasts .toast')), title = r(document.querySelector('#tab-gallery h1')), bar = r(document.querySelector('nav.tabs, nav:not(.settings-nav)'));
       return { viaTitle: toast.top < title.bottom && toast.bottom > title.top, viaBar: toast.bottom <= bar.top + 1, lower: toast.top > innerHeight / 2 }; })()`);
-    assert.deepEqual(z, { viaTitle: false, viaBar: true, lower: true });
+    assert.deepEqual(row, { viaTitle: false, viaBar: true, lower: true });
     await b.evaluate(`document.querySelectorAll('#toasts .toast').forEach(x => x.remove()); true`);
   });
 
@@ -185,10 +185,10 @@ test('finances in the household, delete dialogs, phone', { timeout: 280_000 }, a
     });
     try {
       await until(`document.querySelector('.button-floating')?.disabled === true`, 'Button disabled');
-      const z = await b.evaluate(`(() => { const s = getComputedStyle(document.querySelector('.button-floating'));
+      const row = await b.evaluate(`(() => { const s = getComputedStyle(document.querySelector('.button-floating'));
         return { deckend: s.opacity, reason: s.backgroundColor }; })()`);
-      assert.equal(z.deckend, '1', 'the disabled button is opaque');
-      assert.doesNotMatch(z.reason, /rgba\(.*, 0(\.\d+)?\)$/, `with an opaque background: ${z.reason}`);
+      assert.equal(row.deckend, '1', 'the disabled button is opaque');
+      assert.doesNotMatch(row.reason, /rgba\(.*, 0(\.\d+)?\)$/, `with an opaque background: ${row.reason}`);
     } finally {
       await b.tab('Network.emulateNetworkConditions', {
         offline: false,
@@ -204,12 +204,12 @@ test('finances in the household, delete dialogs, phone', { timeout: 280_000 }, a
   await t.test('user card starts with the name', async () => {
     await geh('verwaltung/benutzer');
     await until(`!!document.querySelector('#users-tbl tbody tr')`, 'Benutzerliste');
-    const z = await b.evaluate(`(() => { const lines = [...document.querySelectorAll('#users-tbl tbody tr')];
+    const row = await b.evaluate(`(() => { const lines = [...document.querySelectorAll('#users-tbl tbody tr')];
       return { first: lines.map(r => [...r.cells].find(c => c.checkVisibility()).textContent.trim()), names: lines.map(r => r.querySelector('strong').textContent),
         ids: [...document.querySelectorAll('#users-tbl .user-id')].filter(c => c.checkVisibility()).length }; })()`);
-    assert.ok(z.names.includes(NAME), 'Test data: the own account is in the list');
-    assert.deepEqual(z.first, z.names, 'every card starts with the name');
-    assert.equal(z.ids, 0, 'the ID is not shown on the phone');
+    assert.ok(row.names.includes(NAME), 'Test data: the own account is in the list');
+    assert.deepEqual(row.first, row.names, 'every card starts with the name');
+    assert.equal(row.ids, 0, 'the ID is not shown on the phone');
   });
 
   await t.test('voucher: one button size', async () => {
@@ -240,11 +240,11 @@ test('finances in the household, delete dialogs, phone', { timeout: 280_000 }, a
       await sleep(200);
       await b.evaluate(`scrollTo(0, 600); true`);
       await sleep(400);
-      const z = await b.evaluate(
+      const row = await b.evaluate(
         `({ head: getComputedStyle(document.querySelector('header')).transform, bar: getComputedStyle(document.querySelector('nav:not(.settings-nav)')).transform })`,
       );
-      assert.notEqual(z.head, 'none', 'the header moves away when scrolling');
-      assert.notEqual(z.bar, 'none', 'the bar moves away when scrolling');
+      assert.notEqual(row.head, 'none', 'the header moves away when scrolling');
+      assert.notEqual(row.bar, 'none', 'the bar moves away when scrolling');
     } finally {
       await b.evaluate(`document.documentElement.style.fontSize = ''; scrollTo(0, 0); true`);
     }

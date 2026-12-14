@@ -104,13 +104,13 @@ class CollectionPhotoVariantsTest {
     @Composable
     private fun Detail(vm: SetDetailViewModel) =
         SetDetailRoute(setNumber = SampleWorld.SET, vm = vm, serverUrl = "", imageLoader = images, onBack = {
-            }, onDelete = {}, addresses = NetworkAddressRules)
+        }, onDelete = {}, addresses = NetworkAddressRules)
 
     private fun galleryPhoto(
         name: String,
         design: String = "classic",
         dark: Boolean = false,
-                             language: String? = PhotoStudio.GERMAN,
+        language: String? = PhotoStudio.GERMAN,
         font: Float = 1f
     ) {
         val vm = world.gallery().also { it.loadSets() }
@@ -130,7 +130,7 @@ class CollectionPhotoVariantsTest {
         name: String,
         design: String = "classic",
         dark: Boolean = false,
-                            language: String? = PhotoStudio.GERMAN,
+        language: String? = PhotoStudio.GERMAN,
         font: Float = 1f
     ) {
         val vm = world.setDetail()
@@ -423,7 +423,7 @@ class CollectionPhotoVariantsTest {
         val vm = world.gallery().also { it.refresh() }
         studio.show("filter-gallery", ready = {
             galleryDone(vm)() && vm.storageState.value.locations.isNotEmpty() &&
-            vm.galleryState.value.galleryThemes.isNotEmpty()
+                vm.galleryState.value.galleryThemes.isNotEmpty()
         }, condition = { vm.galleryState.value }) { Gallery(vm) }
         compose.onNodeWithContentDescription(ctx.getString(R.string.filter_button)).performClick()
         compose.waitForIdle()

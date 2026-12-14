@@ -57,7 +57,7 @@ class SetNumberCorpusTest {
             val actual = k.firstOrNull()
             assert(actual == expected) {
                 "Corpus case $i: ${text.replace("\n", "\\n")}\n" +
-                "  expected: $expected\n  got: $actual  (all: $k)\n  why: $why"
+                    "  expected: $expected\n  got: $actual  (all: $k)\n  why: $why"
             }
             if (expected == null) withoutCandidate++ else withExpectation++
             if (expected != null && expected.length == 3) threeDigit++

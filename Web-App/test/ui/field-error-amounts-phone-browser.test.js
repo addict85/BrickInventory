@@ -52,15 +52,15 @@ async function financesOffline(_t, a) {
     await b.evaluate(`document.querySelector('.ntab[data-tab="finance"]').click(); true`);
     // Since round 24 (M2) the error stands at the top of the chart box, the cards drop away.
     await until(`!!document.querySelector('#portfolio-chart .error-state')`, 'Error state at the top');
-    const z = await b.evaluate(`({
+    const row = await b.evaluate(`({
       karten: document.getElementById('fin-sum').checkVisibility() ? 'sichtbar' : 'weg',
       hints: document.querySelectorAll('#tab-finance .fval-hint').length,
       retry: [...document.querySelectorAll('#tab-finance [data-click="loadFinance"], #tab-finance [data-click="loadPortfolioChart"]')].filter(e => e.checkVisibility()).length,
       zeitraum: [...document.querySelectorAll('.period-choice .period-btn')].map(k => k.disabled) })`);
-    assert.equal(z.karten, 'weg', 'Cards without a number');
-    assert.equal(z.hints, 0, '„Keine Verbindung“ in the cards');
-    assert.equal(z.retry, 1, 'exactly one „Erneut versuchen“');
-    assert.deepEqual(z.zeitraum, [true, true, true, true], 'Period buttons usable');
+    assert.equal(row.karten, 'weg', 'Cards without a number');
+    assert.equal(row.hints, 0, '„Keine Verbindung“ in the cards');
+    assert.equal(row.retry, 1, 'exactly one „Erneut versuchen“');
+    assert.deepEqual(row.zeitraum, [true, true, true, true], 'Period buttons usable');
   } finally {
     await b.tab('Network.emulateNetworkConditions', { offline: false, ...NETWORK });
   }
@@ -192,21 +192,21 @@ async function momentsWithTag(_t, a) {
   await b.evaluate(`document.getElementById('ntab-monitor').click(); true`);
   await until(`/Dateien gelöschter Konten/.test(document.getElementById('tab-monitor').textContent)`, 'Jobs');
   await b.evaluate(`document.querySelector('.mon-single')?.setAttribute('open', ''); true`);
-  const z =
+  const row =
     await b.evaluate(`(() => { const lines = [...document.querySelectorAll('#tab-monitor tr')].filter(r => r.textContent.includes('Dateien gelöschter Konten'));
     return lines.map(r => r.innerText.replace(/\\s+/g, ' ')); })()`);
   const tag = `${String(subsequent.getDate()).padStart(2, '0')}.${String(subsequent.getMonth() + 1).padStart(2, '0')}.${subsequent.getFullYear()}`;
-  const all = z.join(' | ');
+  const all = row.join(' | ');
   assert.ok(
-    z.some(s => /entfernen \d+ 0 0 morgen 10:03/.test(s)),
+    row.some(s => /entfernen \d+ 0 0 morgen 10:03/.test(s)),
     `Arten-Tabelle: ${all}`,
   );
   assert.ok(
-    z.some(s => /offen \D*morgen 10:03/.test(s)),
+    row.some(s => /offen \D*morgen 10:03/.test(s)),
     `Einzelauftrag morgen: ${all}`,
   );
   assert.ok(
-    z.some(s => s.includes(`${tag}, 10:03`)),
+    row.some(s => s.includes(`${tag}, 10:03`)),
     `Single job in three days with a date: ${all}`,
   );
 }
@@ -241,7 +241,7 @@ async function schrift200Phone(_t, a) {
     await b.evaluate(`document.querySelector('.ntab[data-tab="gallery"]').click(); scrollTo(0, 0); true`);
     await until(`!!document.querySelector('#gallery .sc')`, 'Collection');
     await settle();
-    const z = await b.evaluate(`(() => {
+    const entry = await b.evaluate(`(() => {
       const k = [...document.querySelectorAll('#tab-gallery .brick-stats .bstat')].filter(e => e.checkVisibility());
       const tops = k.map(e => Math.round(e.getBoundingClientRect().top));
       // When a figure starts a line, its number stands at the far left; a leading dot would push it right.
@@ -255,11 +255,11 @@ async function schrift200Phone(_t, a) {
         .map(t => t.querySelector('.tab-label').textContent.trim());
       return { rows: new Set(tops).size, orphaned, bar: Math.round(nav.getBoundingClientRect().height), names,
         targets: [...nav.querySelectorAll('.ntab')].filter(t => t.checkVisibility()).map(t => Math.round(t.getBoundingClientRect().height)) }; })()`);
-    assert.ok(z.rows > 1, `Test setup: the key figures do not wrap (${z.rows} row)`);
-    assert.deepEqual(z.orphaned, [], 'Row starts with „·“');
-    assert.ok(z.bar <= 100, `Bar ${z.bar} px high`);
-    assert.deepEqual(z.names, [], 'Label of the bar cut off');
-    assert.ok(Math.min(...z.targets) >= 44, `Tippziel ${Math.min(...z.targets)} px`);
+    assert.ok(entry.rows > 1, `Test setup: the key figures do not wrap (${entry.rows} row)`);
+    assert.deepEqual(entry.orphaned, [], 'Row starts with „·“');
+    assert.ok(entry.bar <= 100, `Bar ${entry.bar} px high`);
+    assert.deepEqual(entry.names, [], 'Label of the bar cut off');
+    assert.ok(Math.min(...entry.targets) >= 44, `Tippziel ${Math.min(...entry.targets)} px`);
   } finally {
     await b.evaluate(`document.documentElement.style.removeProperty('font-size'); true`);
     await size(b, 1280);

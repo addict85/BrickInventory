@@ -16,14 +16,14 @@ export function tokenScope(raw: unknown): TokenScope {
 
 /** `expires_at` is the earlier of the two deadlines, `null` only for "unlimited". */
 export async function tokenDetails(k: AccountContext, plaintext: string) {
-  const z = await k.accounts.tokenState(tokenDigest(plaintext));
-  return z
+  const row = await k.accounts.tokenState(tokenDigest(plaintext));
+  return row
     ? {
-        scope: z.scope,
-        expires_at: z.expires_at,
-        hard_expires_at: z.hard_expires_at,
-        never_expires: z.never_expires,
-        rotated_at: z.rotated_at,
+        scope: row.scope,
+        expires_at: row.expires_at,
+        hard_expires_at: row.hard_expires_at,
+        never_expires: row.never_expires,
+        rotated_at: row.rotated_at,
       }
     : null;
 }

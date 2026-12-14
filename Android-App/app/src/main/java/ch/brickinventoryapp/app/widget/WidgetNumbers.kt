@@ -78,10 +78,10 @@ fun widgetValues(z: WidgetNumbers, show: Boolean): Triple<String, String, String
         Triple(WIDGET_HIDDEN, WIDGET_HIDDEN, WIDGET_HIDDEN)
     } else {
         Triple(
-        z.value?.let { fmtMoney(it, z.currency) } ?: "—",
-        gvText(z.today, z.todayPercent, z.currency),
-        gvText(z.total, z.totalPercent, z.currency),
-    )
+            z.value?.let { fmtMoney(it, z.currency) } ?: "—",
+            gvText(z.today, z.todayPercent, z.currency),
+            gvText(z.total, z.totalPercent, z.currency),
+        )
     }
 
 /** An amount with sign and, if known, the percentage next to it. */

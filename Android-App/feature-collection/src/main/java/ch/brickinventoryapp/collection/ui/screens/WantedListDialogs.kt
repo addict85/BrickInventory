@@ -50,7 +50,7 @@ internal fun AdoptionDialog(
                 count.toIntOrNull() ?: 1,
                 price,
                 condition,
-                                        storageLocation.trim().takeIf { it.isNotEmpty() }
+                storageLocation.trim().takeIf { it.isNotEmpty() }
             )
         },
         onCancel = onDismiss,
@@ -134,7 +134,7 @@ internal fun WantedItemAddDialog(
         SetNumberField(number, { number = it }, numberMissing, byName = true, onScan = null, focus = numberFocus)
         SetSuggestions(number, suggest) { picked ->
             number = picked
-        numberMissing = false
+            numberMissing = false
         }
         // Labeled "Condition": two chips with no heading didn't say what they ask about.
         ConditionRow(condition, { condition = it })

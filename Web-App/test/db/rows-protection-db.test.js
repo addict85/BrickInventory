@@ -79,17 +79,17 @@ const { inSystemContext, asRequest } = _req('src/infra/accountContext.js');
 const ROLE = testName('rows');
 const SYSTEM = testName('zeilsys');
 const as = (uid, f) => asRequest({ apiUser: { user_id: uid } }, f);
-const ids = rows => [...new Set(rows.map(z => Number(z.user_id)))].sort((x, y) => x - y);
+const ids = rows => [...new Set(rows.map(row => Number(row.user_id)))].sort((x, y) => x - y);
 
 /** All areas via one access, as startup/wiring.ts builds them, including their contexts. */
-const buildWith = z => {
+const buildWith = access => {
   const contexts = {};
-  const d = _req('startup/wiring.js').buildServices(z, {
+  const d = _req('startup/wiring.js').buildServices(access, {
     contexts,
   });
   return { d, contexts };
 };
-const serviceWith = z => buildWith(z).d;
+const serviceWith = access => buildWith(access).d;
 
 test('row security of the account tables', { concurrency: 1 }, async t => {
   const su = await accessOrSkip(t, _req);
@@ -328,7 +328,7 @@ test('row security of the account tables', { concurrency: 1 }, async t => {
       [A, B, E],
     ]);
     assert.deepEqual(
-      ids(w.filter(z => z.value === 'CHF')),
+      ids(w.filter(row => row.value === 'CHF')),
       [A, B, E].sort((x, y) => x - y),
     );
   });
@@ -394,7 +394,7 @@ test('row security of the account tables', { concurrency: 1 }, async t => {
       ['eigen'],
     );
     assert.deepEqual(
-      (await request(A, () => d.account.sessions.accessesList(A))).map(z => z.label),
+      (await request(A, () => d.account.sessions.accessesList(A))).map(row => row.label),
       ['eigen'],
     );
     // A foreign account, even asked with its ID: nothing, and nothing to delete.

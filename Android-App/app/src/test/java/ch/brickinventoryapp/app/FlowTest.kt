@@ -197,7 +197,7 @@ class FlowTest {
         val plus = androidx.compose.ui.test.hasContentDescription(ctx.getString(R.string.cd_qty_increase))
         compose.onNode(
             androidx.compose.ui.test.hasScrollToNodeAction() and
-            SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
+                SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
         )
             .performScrollToNode(plus)
         compose.onNode(plus).performClick()
@@ -244,8 +244,8 @@ class FlowTest {
     private var uiState by mutableStateOf(
         VoucherUiState(
             vouchers = listOf(
-        testVoucher(id = 7, number = "6061 2345 6789", pin = "4711", amount = 50.0, currency = CurrencyCode("CHF")).asView()
-    )
+                testVoucher(id = 7, number = "6061 2345 6789", pin = "4711", amount = 50.0, currency = CurrencyCode("CHF")).asView()
+            )
         )
     )
 

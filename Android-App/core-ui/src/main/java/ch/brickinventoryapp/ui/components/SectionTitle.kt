@@ -33,7 +33,7 @@ public fun SectionTitle(text: String, modifier: Modifier = Modifier, symbol: Ima
         // The text is read out as written, not spelled out letter by letter in caps.
         modifier.clearAndSetSemantics {
             heading()
-        this.text = announced
+            this.text = announced
         },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.small),
@@ -60,10 +60,10 @@ public fun GroupTitle(text: String, modifier: Modifier = Modifier, separator: Bo
     SectionTitle(
         text,
         modifier.padding(
-        start = Spacing.large,
-        end = Spacing.large,
-        top = Spacing.large,
-        bottom = Spacing.tiny
-    )
+            start = Spacing.large,
+            end = Spacing.large,
+            top = Spacing.large,
+            bottom = Spacing.tiny
+        )
     )
 }

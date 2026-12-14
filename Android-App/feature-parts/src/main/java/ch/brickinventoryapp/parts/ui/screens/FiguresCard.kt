@@ -48,7 +48,7 @@ internal fun ManualFigTile(
     fig: ManualMinifigView,
     serverUrl: String,
     imageLoader: ImageLoader,
-                  currency: CurrencyCode,
+    currency: CurrencyCode,
     onEdit: () -> Unit
 ) {
     // Thumbnail with a fallback to full resolution — see
@@ -80,7 +80,7 @@ public fun MinifigCard(
     fig: FigureView,
     serverUrl: String,
     imageLoader: ImageLoader,
-                onClick: (() -> Unit)? = null,
+    onClick: (() -> Unit)? = null,
     picked: Boolean = false
 ) {
     val qty = fig.totalQuantity ?: fig.quantity
@@ -112,7 +112,7 @@ internal fun MinifigTableRow(
     fig: FigureView,
     serverUrl: String,
     imageLoader: ImageLoader,
-                    onClick: (() -> Unit)? = null
+    onClick: (() -> Unit)? = null
 ) {
     val (imageUrl, onError) = rememberTileImageWithFallback(
         serverUrl,
@@ -167,7 +167,7 @@ private fun MinifigCardImage(fig: FigureView, serverUrl: String, imageLoader: Im
                 Text(
                     quantityFromSet(qty),
                     Modifier.padding(horizontal = 5.dp, vertical = Spacing.hairline)
-                    .readAloudAs(quantity(qty)),
+                        .readAloudAs(quantity(qty)),
                     color = MaterialTheme.colorScheme.onPrimary,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold

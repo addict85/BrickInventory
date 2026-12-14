@@ -57,8 +57,8 @@ public fun GalleryAndDetailRoute(
                 detail()
             } else {
                 StateHint {
-                HintText(Icons.Default.ViewInAr, stringResource(R.string.gallery_detail_empty))
-            }
+                    HintText(Icons.Default.ViewInAr, stringResource(R.string.gallery_detail_empty))
+                }
             }
         },
     )

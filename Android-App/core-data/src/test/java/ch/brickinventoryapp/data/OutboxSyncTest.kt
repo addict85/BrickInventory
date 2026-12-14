@@ -114,9 +114,9 @@ class OutboxSyncTest {
             Sender { b ->
                 if ((b as Editing.SetQuantity).setNumber == "1002-1") {
                     SendOutcome.Rejected(
-                    "gibt es nicht",
-                    404
-                )
+                        "gibt es nicht",
+                        404
+                    )
                 } else {
                     SendOutcome.Accepted()
                 }
@@ -201,9 +201,9 @@ class OutboxSyncTest {
         val w = World {
             account.also {
                 if (switchAfterQuery) {
-                account = "konto-b"
-            switchAfterQuery = false
-            }
+                    account = "konto-b"
+                    switchAfterQuery = false
+                }
             }
         }
         val a = w.store

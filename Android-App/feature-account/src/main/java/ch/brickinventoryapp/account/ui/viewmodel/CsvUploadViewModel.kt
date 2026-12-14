@@ -16,11 +16,14 @@ import ch.brickinventoryapp.session.Session
 import ch.brickinventoryapp.state.ui.failed
 import ch.brickinventoryapp.state.ui.viewmodel.logoutSequence
 import ch.brickinventoryapp.uistate.Operation
+import ch.brickinventoryapp.uistate.running
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.OutputStream
 import javax.inject.Inject
 
 /**
@@ -61,7 +64,7 @@ internal class CsvUploadViewModel @Inject constructor(
                 Read.ToLarge -> {
                     _csvUploadState.value = CsvUploadUiState(
                         upload = Operation.Failed(
-                        Message.Resource(R.string.csv_upload_too_big, listOf(CSV_MAX_BYTES / 1024 / 1024))
+                            Message.Resource(R.string.csv_upload_too_big, listOf(CSV_MAX_BYTES / 1024 / 1024))
                         )
                     )
                     return@launch
@@ -81,6 +84,18 @@ internal class CsvUploadViewModel @Inject constructor(
                     }
                 }
                 is Outcome.Failure -> _csvUploadState.value = CsvUploadUiState(upload = failed(r))
+            }
+        }
+    }
+
+    /** The web's ZIP into the file the user picked; [open] runs only once the server answered. */
+    fun exportZip(open: () -> OutputStream?) {
+        if (_csvUploadState.value.export.running) return
+        _csvUploadState.update { it.copy(export = Operation.Running, exported = false) }
+        viewModelScope.launch {
+            when (val r = admin.exportData(open)) {
+                is Outcome.Success -> _csvUploadState.update { it.copy(export = Operation.Done, exported = true) }
+                is Outcome.Failure -> _csvUploadState.update { it.copy(export = failed(r)) }
             }
         }
     }

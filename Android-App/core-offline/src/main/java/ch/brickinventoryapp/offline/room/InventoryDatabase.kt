@@ -271,17 +271,17 @@ internal val MIGRATION_2_3 = object : Migration(2, 3) {
             } else {
                 db.execSQL(
                     "UPDATE `bestand` SET suchtext = ?, thema = ?, lagerort = ?, farbe = ?, kategorie = ?, " +
-                "ersatzteil = ?, zustand = ? WHERE bereich = ? AND art = ? AND schluessel = ?",
-                arrayOf<Any?>(
-                    m.searchText.orEmpty(),
-                    m.theme,
-                    m.storageLocation,
-                    m.color,
-                    m.category,
-                    m.sparePart?.let { if (it) 1 else 0 },
-                    m.condition,
-                    *limit
-                )
+                        "ersatzteil = ?, zustand = ? WHERE bereich = ? AND art = ? AND schluessel = ?",
+                    arrayOf<Any?>(
+                        m.searchText.orEmpty(),
+                        m.theme,
+                        m.storageLocation,
+                        m.color,
+                        m.category,
+                        m.sparePart?.let { if (it) 1 else 0 },
+                        m.condition,
+                        *limit
+                    )
                 )
             }
         }
@@ -315,8 +315,8 @@ internal val MIGRATION_4_5 = object : Migration(4, 5) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
             "CREATE TABLE IF NOT EXISTS `outbox_held` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
-            "`area` TEXT NOT NULL, `editing` TEXT NOT NULL, `created` INTEGER NOT NULL, `conflict` INTEGER NOT NULL, " +
-            "`message` TEXT NOT NULL DEFAULT '', `httpCode` INTEGER, `server` TEXT)"
+                "`area` TEXT NOT NULL, `editing` TEXT NOT NULL, `created` INTEGER NOT NULL, `conflict` INTEGER NOT NULL, " +
+                "`message` TEXT NOT NULL DEFAULT '', `httpCode` INTEGER, `server` TEXT)"
         )
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_outbox_held_area` ON `outbox_held` (`area`)")
     }

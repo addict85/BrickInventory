@@ -26,16 +26,16 @@ type Level = 'debug' | 'info' | 'warn' | 'error';
 
 /** Replaced in tests. */
 export interface Output {
-  out(row: string): void;
-  err(row: string): void;
+  out(line: string): void;
+  err(line: string): void;
   now(): number;
 }
 const PROCESS: Output = {
-  out: z => {
-    process.stdout.write(z + '\n');
+  out: line => {
+    process.stdout.write(line + '\n');
   },
-  err: z => {
-    process.stderr.write(z + '\n');
+  err: line => {
+    process.stderr.write(line + '\n');
   },
   now: () => Date.now(),
 };
@@ -182,13 +182,13 @@ export async function stopLog(): Promise<void> {
 
 /** app_logs keeps the previous text format; the log view reads it like that. Without a pool the
  * buffer would grow without limit; every line is on stdout anyway. */
-function buffer(z: NonNullable<typeof P.z>, level: string, args: unknown[], rid: string | undefined): void {
+function buffer(sink: NonNullable<typeof P.z>, level: string, args: unknown[], rid: string | undefined): void {
   const { message, context } = split(args);
   const text = `[${pidTag}${rid ? '/' + rid : ''}] ${message}${context ? ' ' + logText(context) : ''}`;
-  z.pending.push({ level, message: text.substring(0, MAX_TEXT) });
-  if (z.pending.length > 500) z.pending.splice(0, z.pending.length - 500);
-  if (z.timer) clearTimeout(z.timer);
-  z.timer = setTimeout(() => {
+  sink.pending.push({ level, message: text.substring(0, MAX_TEXT) });
+  if (sink.pending.length > 500) sink.pending.splice(0, sink.pending.length - 500);
+  if (sink.timer) clearTimeout(sink.timer);
+  sink.timer = setTimeout(() => {
     if (P.z) P.z.timer = null;
     void emptyLog();
   }, 1500);
@@ -223,8 +223,8 @@ function emit(level: Level, args: unknown[]): void {
     return;
   }
   const rid = requestContext.getStore()?.rid;
-  const row = jsonRow(level, args, P.z.output.now(), rid);
-  (level === 'warn' || level === 'error' ? P.z.output.err : P.z.output.out)(row);
+  const line = jsonRow(level, args, P.z.output.now(), rid);
+  (level === 'warn' || level === 'error' ? P.z.output.err : P.z.output.out)(line);
   buffer(P.z, level, args, rid);
 }
 

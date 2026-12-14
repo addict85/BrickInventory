@@ -2,7 +2,7 @@
 
 import { LANG, locale } from '../../i18n.js';
 
-export const DAY_MS = 864e5;
+const DAY_MS = 864e5;
 const timeFormat = (/** @type {Intl.DateTimeFormatOptions} */ o) => new Intl.DateTimeFormat(locale(), o);
 
 /** Ticks at whole hours. @param {number} of @param {number} bis @param {number} max */

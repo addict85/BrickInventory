@@ -65,13 +65,13 @@ function runPermissions(o = {}) {
       },
     );
     const lines = fs.readFileSync(log, 'utf8').replaceAll(app, '/app').split('\n').filter(Boolean);
-    return { status: r.status, lines, calls: lines.filter(z => z.startsWith('+ ')) };
+    return { status: r.status, lines, calls: lines.filter(line => line.startsWith('+ ')) };
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 }
-const repairs = (/** @type {string[]} */ calls) => calls.filter(z => /^\+ find .*-exec chown/.test(z));
-const searches = (/** @type {string[]} */ calls) => calls.filter(z => /^\+ find .*-print -quit/.test(z));
+const repairs = (/** @type {string[]} */ calls) => calls.filter(line => /^\+ find .*-exec chown/.test(line));
+const searches = (/** @type {string[]} */ calls) => calls.filter(line => /^\+ find .*-print -quit/.test(line));
 
 test('the startup says what it does', () => {
   // The damage was not the waiting time but the silence: one cannot tell working from hanging.
@@ -82,7 +82,7 @@ test('the startup says what it does', () => {
     /^\[data-permissions\]/,
     `the start begins with work instead of a message:\n${lines.join('\n')}`,
   );
-  assert.ok(lines.filter(z => z.startsWith('[data-permissions]')).length >= 2, 'the start says too little');
+  assert.ok(lines.filter(line => line.startsWith('[data-permissions]')).length >= 2, 'the start says too little');
   assert.match(lines.at(-1), /^\[data-permissions\] fertig/, 'the end of the start is not announced');
 });
 
@@ -109,11 +109,11 @@ test('the service creates the created directories itself, not root', () => {
   // That way they belong to it even after BRICKINV_CHOWN=never, and a symlink does not lead root outside.
   const { calls } = runPermissions({ env: { BRICKINV_CHOWN: 'never' } });
   assert.deepEqual(
-    calls.filter(z => /^\+ mkdir/.test(z)),
+    calls.filter(line => /^\+ mkdir/.test(line)),
     [],
     'root creates directories itself',
   );
-  const made = calls.find(z => z.startsWith('+ su-exec brickinv mkdir -p')) ?? '';
+  const made = calls.find(line => line.startsWith('+ su-exec brickinv mkdir -p')) ?? '';
   for (const d of ['instructions', 'uploads', 'images/sets', 'images/parts', 'images/minifigs'])
     assert.ok(made.split(' ').includes(`/app/data/${d}`), `/app/data/${d} is not created by the service: ${made}`);
   // The app container is read-only apart from ./data (compose-hardening.test.js).
@@ -161,16 +161,16 @@ test('a refused owner change names the command for the host', () => {
   const r = runPermissions({ findHit: '/app/data/images/sets/1-1_thumb.jpg', failRepair: true });
   assert.equal(r.status, 0, r.lines.join('\n'));
   assert.ok(
-    r.lines.some(z => /WARNUNG: 1 Eintraege/.test(z)),
+    r.lines.some(line => /WARNUNG: 1 Eintraege/.test(line)),
     `no warning with the number:\n${r.lines.join('\n')}`,
   );
   assert.ok(
-    r.lines.some(z => z.includes('chown -R 4242:4242 ')),
+    r.lines.some(line => line.includes('chown -R 4242:4242 ')),
     'the command for the host is missing',
   );
   assert.match(r.lines.at(-1), /fertig, mit WARNUNG/);
   assert.deepEqual(
-    r.calls.filter(z => z.includes('marke')),
+    r.calls.filter(line => line.includes('marke')),
     [],
     'the marker is set although the repair failed',
   );
@@ -187,10 +187,10 @@ test('chown as root follows no symlink', () => {
   // Without -h root would rewrite the TARGET of a symlink placed in /app/data, say /etc/passwd.
   const { status, calls } = runPermissions({ root: true, findHit: '/app/data/x' });
   assert.equal(status, 0);
-  const chowns = calls.filter(z => /^\+ chown|-exec chown/.test(z));
+  const chowns = calls.filter(line => /^\+ chown|-exec chown/.test(line));
   assert.ok(chowns.length >= 3, `only ${chowns.length} chown calls ran:\n${calls.join('\n')}`);
   assert.deepEqual(
-    chowns.filter(z => !/chown -h /.test(z)),
+    chowns.filter(line => !/chown -h /.test(line)),
     [],
     'chown without -h',
   );
@@ -247,7 +247,9 @@ test('the repair step follows no symlink', t => {
   assert.equal(r.status, 0, r.stderr);
   assert.ok(r.chowned.includes(path.join(r.data, 'images', 'bild.jpg')), r.chowned.join('\n'));
   assert.ok(r.chowned.includes(path.join(r.data, 'verweis')), 'the symlink itself belongs to the service');
-  const behind = r.chowned.filter(z => z.startsWith(outer) || z.startsWith(path.join(r.data, 'verweis') + path.sep));
+  const behind = r.chowned.filter(
+    line => line.startsWith(outer) || line.startsWith(path.join(r.data, 'verweis') + path.sep),
+  );
   assert.deepEqual(behind, [], 'root changes a file behind the symlink');
   assert.ok(r.chowned.includes('-h'));
 });

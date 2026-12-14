@@ -29,10 +29,12 @@ object ModuleEdges {
         "core-data" to setOf("core-model", "core-data-api", "core-contract", "core-resources", "core-network", "core-security", "core-offline"),
         // It depends on core-data, never the other way round.
         "core-services" to setOf("core-resources", "core-data-api", "core-data"),
-        // Proof of presence on the device (app lock, step guard, Keystore keys): below the UI, so the
-        // design system draws it without holding it.
+        // Proof of presence on the device (app lock, step guard, Keystore keys): below the UI.
         "core-auth" to setOf("core-model"),
-        "core-ui" to setOf("core-model", "core-ui-state", "core-resources", "core-auth"),
+        // The design system knows no domain, not even the lock: its screens are core-ui-auth.
+        "core-ui" to setOf("core-model", "core-ui-state", "core-resources"),
+        // What core-auth decides, drawn with the design system's building blocks.
+        "core-ui-auth" to setOf("core-model", "core-resources", "core-ui", "core-auth"),
         // Only presentation: with data or state it would become the detour on which areas know each other after all.
         "core-ui-inventory" to setOf("core-model", "core-ui-state", "core-resources", "core-ui"),
         // The session lies below the state: it knows neither filters nor ViewModels, and the data layer

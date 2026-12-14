@@ -50,11 +50,11 @@ internal object NonStockApplication {
                 b.alarm
             } else {
                 b.alarm.copy(
-                name = b.alarm.name ?: old.name,
-                imageLocal = b.alarm.imageLocal ?: old.imageLocal,
-                imageUrl = b.alarm.imageUrl ?: old.imageUrl,
-                setImgUrl = b.alarm.setImgUrl ?: old.setImgUrl
-            )
+                    name = b.alarm.name ?: old.name,
+                    imageLocal = b.alarm.imageLocal ?: old.imageLocal,
+                    imageUrl = b.alarm.imageUrl ?: old.imageUrl,
+                    setImgUrl = b.alarm.setImgUrl ?: old.setImgUrl
+                )
             }
             if (old == null) listOf(newValue) + list else list.map { if (it === old) newValue else it }
         }

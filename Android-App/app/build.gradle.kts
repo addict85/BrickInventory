@@ -141,6 +141,7 @@ dependencies {
     implementation(project(":core-services"))
     implementation(project(":core-ui"))
     implementation(project(":core-auth"))
+    implementation(project(":core-ui-auth"))
     implementation(project(":core-ui-inventory"))
     implementation(project(":core-state"))
     implementation(project(":core-purchases"))
@@ -165,7 +166,7 @@ dependencies {
         libs.androidx.navigation.compose, libs.coil.compose, libs.hilt.android)) {
         testFixturesCompileOnly(lib)
     }
-    for (m in listOf(":core-model", ":core-ui-state", ":core-resources", ":core-data-api", ":core-data", ":core-network", ":core-security", ":core-services", ":core-ui", ":core-auth",
+    for (m in listOf(":core-model", ":core-ui-state", ":core-resources", ":core-data-api", ":core-data", ":core-network", ":core-security", ":core-services", ":core-ui", ":core-auth", ":core-ui-auth",
         ":core-state", ":core-purchases", ":core-session", ":feature-collection", ":feature-parts", ":feature-finances", ":feature-account", ":feature-share")) {
         testFixturesCompileOnly(project(m))
     }

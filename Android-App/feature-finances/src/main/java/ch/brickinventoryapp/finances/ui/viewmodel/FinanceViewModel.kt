@@ -116,7 +116,7 @@ public class FinanceViewModel @Inject constructor(
             combine(
                 finances.observeValuation(),
                 finances.observePartsValuation(),
-            finances.observeFiguresValuation()
+                finances.observeFiguresValuation()
             ) { v, p, f -> Valuations(v.single, p.single, f.single) }
         }
         combine(values, loads) { v, (vl, el) -> v.copy(valuationLoad = vl, extrasLoad = el) }.collect { send(it) }
@@ -140,9 +140,13 @@ public class FinanceViewModel @Inject constructor(
             listOf(finances.refreshPartsValuation(), finances.refreshFiguresValuation())
         } else {
             listOf(
-            finances.getPartsValuation(accounts).also { r -> if (r is Outcome.Success) fetched.update { it.copy(parts = r.data) } },
-            finances.getMinifigsValuation(accounts).also { r -> if (r is Outcome.Success) fetched.update { it.copy(figures = r.data) } },
-        )
+                finances.getPartsValuation(accounts).also { r ->
+                    if (r is Outcome.Success) fetched.update { it.copy(parts = r.data) }
+                },
+                finances.getMinifigsValuation(accounts).also { r ->
+                    if (r is Outcome.Success) fetched.update { it.copy(figures = r.data) }
+                },
+            )
         }
 
     private suspend fun currentValuation(accounts: AccountSelection?, fetched: Valuations): ValuationView? =
@@ -179,11 +183,11 @@ public class FinanceViewModel @Inject constructor(
             viewModelScope,
             WHILE_SHOWN,
             shown(
-            Valuations(valuationLoad = Load.Data(Unit)),
-            Overview(load = Load.Data(Unit)),
-            period.value,
-            categories.value
-        )
+                Valuations(valuationLoad = Load.Data(Unit)),
+                Overview(load = Load.Data(Unit)),
+                period.value,
+                categories.value
+            )
         )
 
     private fun shown(v: Valuations, o: Overview, period: String, categories: List<String>) = FinanceUiState(

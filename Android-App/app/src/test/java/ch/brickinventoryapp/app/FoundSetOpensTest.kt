@@ -44,7 +44,7 @@ class FoundSetOpensTest {
 
     private fun idle() {
         driveUntil("idle", { app.world.paths.requests.size }) { true }
-    compose.waitForIdle()
+        compose.waitForIdle()
     }
     private fun onDetail() = compose.onAllNodesWithText(ctx.getString(R.string.detail_section_details)).fetchSemanticsNodes().isNotEmpty()
 

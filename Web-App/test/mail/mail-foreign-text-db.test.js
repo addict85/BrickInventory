@@ -63,7 +63,8 @@ test('mails without foreign text', { concurrency: 1 }, async t => {
   await emptyCounter();
   t.after(async () => {
     await db.run('DELETE FROM global_settings WHERE key = ANY($1)', [KEY]);
-    for (const z of prior) await db.run('INSERT INTO global_settings (key, value) VALUES ($1, $2)', [z.key, z.value]);
+    for (const row of prior)
+      await db.run('INSERT INTO global_settings (key, value) VALUES ($1, $2)', [row.key, row.value]);
     await db.run('DELETE FROM users WHERE username LIKE $1', [`%_${P}`]);
     await emptyCounter();
     await db.pool.end().catch(() => {});
@@ -193,8 +194,8 @@ test('mails without foreign text', { concurrency: 1 }, async t => {
     for (let i = 0; i < 4; i++) {
       const r = await callIt('POST', '/forgot-password', { email: an });
       assert.equal(r.status, 200);
-      const z = await db.get('SELECT reset_token FROM users WHERE email = $1', [an]);
-      isSet.push(!!z.reset_token);
+      const row = await db.get('SELECT reset_token FROM users WHERE email = $1', [an]);
+      isSet.push(!!row.reset_token);
       await db.run('UPDATE users SET reset_token = NULL, reset_token_expires = NULL WHERE email = $1', [an]);
     }
     assert.deepEqual(isSet, [true, true, true, false]);
@@ -219,7 +220,7 @@ test('mails without foreign text', { concurrency: 1 }, async t => {
     } finally {
       console.log = previous;
     }
-    const link = lines.find(z => z.includes('Link:'));
+    const link = lines.find(line => line.includes('Link:'));
     assert.ok(link, lines.join('\n'));
     assert.match(link, /https:\/\/lego\.example\.org\/verify\?token=…/);
     assert.ok(!link.includes('boese'), link);

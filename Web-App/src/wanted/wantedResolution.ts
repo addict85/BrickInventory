@@ -43,14 +43,14 @@ export async function resolveLocalOn(
 
   const mapping = new Map<string, { rbId: string; confidence: Confidence }>();
   const own = new Set<string>();
-  for (const z of await k.wantedList.mappings(numbers, uid)) {
-    const key = `${z.type}:${z.bl_id ?? z.rb_id}`;
-    const level: Confidence = z.bl_id ? 'mapped' : 'same_number';
+  for (const row of await k.wantedList.mappings(numbers, uid)) {
+    const key = `${row.type}:${row.bl_id ?? row.rb_id}`;
+    const level: Confidence = row.bl_id ? 'mapped' : 'same_number';
     const already = mapping.get(key);
-    if (z.own) own.add(key);
+    if (row.own) own.add(key);
     else if (own.has(key)) continue;
     if (!already || (already.confidence !== 'mapped' && level === 'mapped')) {
-      mapping.set(key, { rbId: z.rb_id, confidence: level });
+      mapping.set(key, { rbId: row.rb_id, confidence: level });
     }
   }
 
@@ -60,11 +60,11 @@ export async function resolveLocalOn(
   }
 
   const colorMap = new Map<number, { id: number; name: string | null; hex: string | null }>();
-  for (const z of await k.wantedList.colorsToBlColors(colors)) {
-    colorMap.set(Number(z.bl_color_id), {
-      id: Number(z.id),
-      name: z.name ?? null,
-      hex: z.rgb ?? null,
+  for (const row of await k.wantedList.colorsToBlColors(colors)) {
+    colorMap.set(Number(row.bl_color_id), {
+      id: Number(row.id),
+      name: row.name ?? null,
+      hex: row.rgb ?? null,
     });
   }
 
@@ -181,9 +181,9 @@ function describeFound(
   out: Map<number, Description>,
 ): void {
   for (const x of items) {
-    const z = byNumber.get(x.nr);
-    const name = z?.name ?? null,
-      image = z?.image ?? null;
+    const row = byNumber.get(x.nr);
+    const name = row?.name ?? null,
+      image = row?.image ?? null;
     out.set(x.i, { name, image, guessed: x.guessed && !!(name || image) });
   }
 }
@@ -194,7 +194,7 @@ async function describeParts(
   out: Map<number, Description>,
 ): Promise<void> {
   const rows = await k.wantedList.partsDescription([...new Set(parts.map(t => t.nr))]);
-  const afterNumber = new Map(rows.map(z => [z.part_number, z]));
+  const afterNumber = new Map(rows.map(row => [row.part_number, row]));
   const pairs = parts.filter(t => t.color !== null);
   const images = new Map<string, string>();
   if (pairs.length) {
@@ -202,12 +202,12 @@ async function describeParts(
       pairs.map(t => t.nr),
       pairs.map(t => t.color as number),
     );
-    for (const z of colorRows) if (z.image) images.set(`${z.part_number}|${z.color_id}`, z.image);
+    for (const row of colorRows) if (row.image) images.set(`${row.part_number}|${row.color_id}`, row.image);
   }
   for (const t of parts) {
-    const z = afterNumber.get(t.nr);
-    const name = z?.name ?? null;
-    const image = images.get(`${t.nr}|${t.color}`) || z?.image_generic || null;
+    const row = afterNumber.get(t.nr);
+    const name = row?.name ?? null;
+    const image = images.get(`${t.nr}|${t.color}`) || row?.image_generic || null;
     out.set(t.i, { name, image, guessed: t.guessed && !!(name || image) });
   }
 }
@@ -235,11 +235,11 @@ export async function describeItem(
   if (parts.length) await describeParts(k, parts, out);
   if (minifigs.length) {
     const rows = await k.wantedList.minifigsDescription([...new Set(minifigs.map(f => f.nr))]);
-    describeFound(new Map(rows.map(z => [z.fig_number, { name: z.fig_name, image: z.image }])), minifigs, out);
+    describeFound(new Map(rows.map(row => [row.fig_number, { name: row.fig_name, image: row.image }])), minifigs, out);
   }
   if (sets.length) {
     const rows = await k.wantedList.setsDescription([...new Set(sets.map(x => x.nr))]);
-    describeFound(new Map(rows.map(z => [z.set_number, z])), sets, out);
+    describeFound(new Map(rows.map(row => [row.set_number, row])), sets, out);
   }
   return out;
 }
@@ -330,10 +330,10 @@ export async function backfillColors(k: WantedContext, up: Resolution[]): Promis
   const open = up.filter(a => a.rbColor !== null && a.rbColorName === null).map(a => a.rbColor as number);
   if (!open.length) return up;
   const rows = await k.wantedList.colorsToIds([...new Set(open)]);
-  const byId = new Map(rows.map(z => [Number(z.id), z]));
+  const byId = new Map(rows.map(row => [Number(row.id), row]));
   return up.map(a => {
     if (a.rbColor === null || a.rbColorName !== null) return a;
-    const z = byId.get(a.rbColor);
-    return z ? { ...a, rbColorName: z.name ?? null, rbColorHex: z.rgb ?? null } : a;
+    const row = byId.get(a.rbColor);
+    return row ? { ...a, rbColorName: row.name ?? null, rbColorHex: row.rgb ?? null } : a;
   });
 }

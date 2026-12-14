@@ -62,14 +62,14 @@ class CatalogDetailServerTest {
     private val recorder = Recorder()
     private val app = TestApp(
         images = ImageLoader.Builder(ctx).components { add(recorder) }
-        .coroutineContext(Dispatchers.Main.immediate).interceptorCoroutineContext(Dispatchers.Main.immediate).build()
+            .coroutineContext(Dispatchers.Main.immediate).interceptorCoroutineContext(Dispatchers.Main.immediate).build()
     )
 
     @After fun tearDown() = app.close()
 
     private fun idle() {
         driveUntil("idle", { app.world.paths.requests.size }) { true }
-    compose.waitForIdle()
+        compose.waitForIdle()
     }
 
     /** The catalog's ViewModel is module-internal; its constructor is reached the way Hilt reaches it. */

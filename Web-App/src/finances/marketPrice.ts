@@ -94,9 +94,9 @@ export async function marketPricesFromCacheForMinifigs(
   const rows = await kx.marketPrices.minifigsPricesFromCache(key, currency, ttl);
 
   const cache = new Map<string, number>();
-  for (const z of rows) {
-    const value = marketPriceFrom(z);
-    if (value !== null) cache.set(`${z.fig_number}|${z.condition}`, value);
+  for (const row of rows) {
+    const value = marketPriceFrom(row);
+    if (value !== null) cache.set(`${row.fig_number}|${row.condition}`, value);
   }
 
   for (const f of minifigs) {
@@ -154,9 +154,9 @@ export async function marketPricesFromCacheForParts(
   const rows = await k.marketPrices.partsPricesFromCache(numbers, currency, ttl);
 
   const cache = new Map<string, number>();
-  for (const z of rows) {
-    const value = marketPriceFrom(z);
-    if (value !== null) cache.set(`${z.part_number}|${z.color_id}|${z.condition}`, value);
+  for (const row of rows) {
+    const value = marketPriceFrom(row);
+    if (value !== null) cache.set(`${row.part_number}|${row.color_id}|${row.condition}`, value);
   }
 
   for (const t of parts) {

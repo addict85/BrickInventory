@@ -67,7 +67,7 @@ internal class PasswordSignIn(private val page: LoginPage) {
         username: String,
         password: String,
         code: String?,
-                                    passkey: (suspend () -> JsonObject?)? = null
+        passkey: (suspend () -> JsonObject?)? = null
     ) {
         val url = store.serverUrlNow()
         state.update { it.copy(login = Operation.Running) }
@@ -99,7 +99,7 @@ internal class PasswordSignIn(private val page: LoginPage) {
             response.secondFactor -> state.update {
                 it.copy(
                     codeNeeded = true,
-                login = Operation.Failed(if (withCode) response.error?.let(Message::Text) ?: refused else refused)
+                    login = Operation.Failed(if (withCode) response.error?.let(Message::Text) ?: refused else refused)
                 )
             }
             response.success && newToken != null -> {

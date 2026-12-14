@@ -77,7 +77,7 @@ class ManualTileDisplayTest {
         try {
             compose.waitUntil(10_000) {
                 shadowOf(Looper.getMainLooper()).idle()
-            ready()
+                ready()
             }
         } catch (e: ComposeTimeoutException) {
             throw AssertionError("$was: not there after 10 s", e)

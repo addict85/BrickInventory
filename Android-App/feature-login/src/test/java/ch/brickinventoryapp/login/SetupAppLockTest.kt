@@ -9,8 +9,8 @@ import ch.brickinventoryapp.auth.AppLock
 import ch.brickinventoryapp.login.ui.screens.SetupScreen
 import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.ui.components.LocalAppLock
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
+import ch.brickinventoryapp.uiauth.LocalAppLock
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test

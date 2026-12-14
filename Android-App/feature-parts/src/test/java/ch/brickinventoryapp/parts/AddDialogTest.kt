@@ -61,12 +61,12 @@ class AddDialogTest {
                 var open by remember { mutableStateOf(true) }
                 if (open) {
                     AddPartDialog(onDismiss = {
-                    open = false
-                closed++
-                }, onAdd = {
-                    parts += it
-                open = false
-                })
+                        open = false
+                        closed++
+                    }, onAdd = {
+                        parts += it
+                        open = false
+                    })
                 }
             }
         }
@@ -79,12 +79,12 @@ class AddDialogTest {
                 var open by remember { mutableStateOf(true) }
                 if (open) {
                     AddMinifigDialog(onDismiss = {
-                    open = false
-                closed++
-                }, onAdd = {
-                    figures += it
-                open = false
-                })
+                        open = false
+                        closed++
+                    }, onAdd = {
+                        figures += it
+                        open = false
+                    })
                 }
             }
         }

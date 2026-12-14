@@ -27,9 +27,9 @@ public fun PreviewFrame(dark: Boolean = false, design: Design = Design.CLASSIC, 
     // does not set: the trash showed „Dec 20, 2026“ in a Swiss preview. The app sets it at start.
     Locale.setDefault(LocalConfiguration.current.locales[0])
 
-        BrickInventoryManagerTheme(theme = design, dark = dark) {
-            Surface(color = MaterialTheme.colorScheme.background) { content() }
-        }
+    BrickInventoryManagerTheme(theme = design, dark = dark) {
+        Surface(color = MaterialTheme.colorScheme.background) { content() }
+    }
 }
 
 /** An image loader without network: sample data carries no reachable addresses. */
@@ -48,15 +48,15 @@ public inline fun <reified T : Any> previewActions(): T = previewActions(T::clas
 
 public fun <T : Any> previewActions(type: Class<T>): T = checkNotNull(
     type.cast(
-    Proxy.newProxyInstance(type.classLoader, arrayOf(type)) { proxy, method, args ->
-        when (method.name) {
-            "equals" -> proxy === args?.firstOrNull()
-            "hashCode" -> System.identityHashCode(proxy)
-            "toString" -> "previewActions(${type.simpleName})"
-            else -> zero(method.returnType)
-        }
-    },
-)
+        Proxy.newProxyInstance(type.classLoader, arrayOf(type)) { proxy, method, args ->
+            when (method.name) {
+                "equals" -> proxy === args?.firstOrNull()
+                "hashCode" -> System.identityHashCode(proxy)
+                "toString" -> "previewActions(${type.simpleName})"
+                else -> zero(method.returnType)
+            }
+        },
+    )
 )
 
 private fun zero(type: Class<*>): Any? = when (type) {

@@ -67,7 +67,7 @@ class ReconcileOnRoomTest {
                 SendOutcome.Later
             } else {
                 sent += (b as Editing.SetQuantity).step
-            SendOutcome.Accepted()
+                SendOutcome.Accepted()
             }
         }
         assertEquals(ReconcileOutcome.LATER, sync.send())

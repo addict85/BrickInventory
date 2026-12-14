@@ -50,7 +50,7 @@ internal class TokenLimit {
         before: TokenStatus,
         requestOrigin: String?,
         now: suspend () -> TokenStatus,
-                             persist: suspend () -> Unit
+        persist: suspend () -> Unit
     ): Boolean = lock.withLock {
         if (requestOrigin == null || requestOrigin != before.origin || now() != before) return@withLock false
         persist()
@@ -78,7 +78,7 @@ internal class TokenLimit {
                 lock.withLock { if (raw(now()) == r) set(value) }
                 if (first) {
                     first = false
-                onRead()
+                    onRead()
                 }
             }
     }

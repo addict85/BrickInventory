@@ -59,8 +59,8 @@ test('sensitive settings with the login', { concurrency: 1 }, async t => {
       "DELETE FROM global_settings WHERE key IN ('smtp_host', 'smtp_user', 'smtp_insecure_tls', 'voucher_country')",
     );
     await db.run('DELETE FROM global_settings WHERE key = ANY($1)', [SENSITIVE]);
-    for (const z of sensitiveBefore)
-      await db.run('INSERT INTO global_settings (key, value) VALUES ($1, $2)', [z.key, z.value]);
+    for (const row of sensitiveBefore)
+      await db.run('INSERT INTO global_settings (key, value) VALUES ($1, $2)', [row.key, row.value]);
     if (landBefore !== undefined)
       await db.run("INSERT INTO global_settings (key, value) VALUES ('voucher_country', $1)", [landBefore]);
     await db.run('DELETE FROM users WHERE id = $1', [uid]);

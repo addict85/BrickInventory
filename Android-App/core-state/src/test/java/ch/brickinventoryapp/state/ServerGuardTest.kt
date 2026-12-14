@@ -106,9 +106,9 @@ class ServerGuardTest {
                 api,
                 development,
                 sessionExpired = { expired.incrementAndGet() },
-            ownHeaders = { _, target -> target.header("Accept-Language", "de") },
+                ownHeaders = { _, target -> target.header("Accept-Language", "de") },
                 rightsRevoked = { revoked.incrementAndGet() },
-            passwordSwitchNeeded = { switch.incrementAndGet() },
+                passwordSwitchNeeded = { switch.incrementAndGet() },
                 secondFactorRequired = { factor.incrementAndGet() }
             )
         )
@@ -178,7 +178,7 @@ class ServerGuardTest {
         val situation = State(basis(), origin = "http://anderer.example:3000")
         client(situation).newCall(
             Request.Builder().url(basis() + "/api/v2/csv")
-            .header("Authorization", "Bearer $TOKEN").build()
+                .header("Authorization", "Bearer $TOKEN").build()
         ).execute().close()
         assertNull(requestsTo("/api/v2/csv").single().second)
     }
@@ -189,7 +189,7 @@ class ServerGuardTest {
         val situation = State(basis(), origin = "http://anderer.example:3000")
         client(situation).newCall(
             Request.Builder().url("http://localhost:3000/api/v2/auth/rotate-token")
-            .header("Authorization", "Bearer vom-alten-server").build()
+                .header("Authorization", "Bearer vom-alten-server").build()
         ).execute().close()
         assertNull(requestsTo("/rotate-token").single().second)
     }
@@ -198,14 +198,14 @@ class ServerGuardTest {
     fun `after sign-out no self-set header goes out, one bound to the own origin does`() {
         client(State(basis(), tokens = ArrayDeque(listOf("")))).newCall(
             Request.Builder().url(basis() + "/api/v2/csv")
-            .header("Authorization", "Bearer alt").build()
+                .header("Authorization", "Bearer alt").build()
         ).execute().close()
         assertNull("signed out: no token", requestsTo("/api/v2/csv").single().second)
 
         val own = NetworkPolicy.origin(basis())
         client(State(basis(), origin = own)).newCall(
             Request.Builder().url(basis() + "/api/v2/pdf")
-            .header("Authorization", "Bearer alt").build()
+                .header("Authorization", "Bearer alt").build()
         ).execute().close()
         assertEquals("Bearer alt", requestsTo("/api/v2/pdf").single().second)
     }
@@ -234,7 +234,7 @@ class ServerGuardTest {
                     State(basis(), tokens = ArrayDeque(listOf(""))),
                     true,
                     true,
-                sessionExpired = { expired.incrementAndGet() },
+                    sessionExpired = { expired.incrementAndGet() },
                     versionsMessage = { hints += it }
                 )
             )

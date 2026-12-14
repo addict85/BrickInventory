@@ -84,6 +84,11 @@ type HistoryPoint = { is_purchase_price?: boolean; recorded_at: string };
  * is built again from the remaining points. */
 export async function guestSetPriceHistory(k: SharesContext, g: Guest, setNumber: string) {
   await guestSetDetail(k, g, setNumber);
+  return guestHistory(k, g, setNumber);
+}
+
+/** The history of a set the share shows (held or wanted); the caller has checked that it does. */
+async function guestHistory(k: SharesContext, g: Guest, setNumber: string) {
   const h = await k.finances.priceHistorySet([g.owner], setNumber, await ownerCurrency(k, g));
   const prices = g.showPurchasePrices;
   const keep = <T extends HistoryPoint>(rows: T[]) => (prices ? rows : rows.filter(p => !p.is_purchase_price));
@@ -183,23 +188,32 @@ export async function guestMinifigs(k: SharesContext, g: Guest, q: Search) {
   };
 }
 
+type WantedRow = Awaited<ReturnType<SharesContext['wanted']['wantedItemsOf']>>[number];
+const guestWantedItem = (w: WantedRow) => ({
+  set_number: w.set_number,
+  name: w.name,
+  year: w.year,
+  pieces: w.num_parts,
+  condition: w.condition,
+  market_price: amount(w.market_price),
+  image: image(w),
+});
+
 export async function guestWanted(k: SharesContext, g: Guest, q: Search) {
   const currency = await ownerCurrency(k, g);
   const items = await k.wanted.wantedItemsOf([g.owner], undefined, currency, { search: q.search });
   const { entries, ...page } = pageFrom(items, q);
-  return {
-    ...page,
-    currency,
-    items: entries.map(w => ({
-      set_number: w.set_number,
-      name: w.name,
-      year: w.year,
-      pieces: w.num_parts,
-      condition: w.condition,
-      market_price: amount(w.market_price),
-      image: image(w),
-    })),
-  };
+  return { ...page, currency, items: entries.map(guestWantedItem) };
+}
+
+/** A set of the wanted list with its market history: its entries (one per wanted condition) as the list
+ * shows them. The owner may hold the set as well, so the history drops purchase points as for a held set. */
+export async function guestWantedDetail(k: SharesContext, g: Guest, setNumber: string) {
+  const currency = await ownerCurrency(k, g);
+  const rows = await k.wanted.wantedItemsOf([g.owner], undefined, currency, { search: setNumber });
+  const items = rows.filter(w => w.set_number === setNumber).map(guestWantedItem);
+  if (!items.length) notFound('set_not_found');
+  return { ...(await guestHistory(k, g, setNumber)), items };
 }
 
 /** Market values and their history always; cost basis, gain and purchase prices only if the owner allowed them. */

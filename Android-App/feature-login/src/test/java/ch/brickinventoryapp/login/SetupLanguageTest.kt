@@ -36,9 +36,9 @@ class SetupLanguageTest {
     private val chosen = mutableListOf<String>()
 
     private fun showSetup() = compose.setContent {
-            BrickInventoryManagerTheme {
-                SetupScreen(currentUrl = "", onSave = {}, language = "de", onLanguage = { chosen += it }, addresses = NetworkAddressRules)
-            }
+        BrickInventoryManagerTheme {
+            SetupScreen(currentUrl = "", onSave = {}, language = "de", onLanguage = { chosen += it }, addresses = NetworkAddressRules)
+        }
     }
 
     private fun openMenu() =

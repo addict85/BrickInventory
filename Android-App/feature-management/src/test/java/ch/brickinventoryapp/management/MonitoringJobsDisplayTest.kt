@@ -63,7 +63,7 @@ class MonitoringJobsDisplayTest {
                 "imgDl" to JobStateView(
                     parts = listOf(
                         TextPartView("imgs_cached", mapOf("n" to "2"), holding = true),
-                    TextPartView("text", mapOf("text" to "CDN 503"))
+                        TextPartView("text", mapOf("text" to "CDN 503"))
                     )
                 ),
             ),
@@ -96,8 +96,8 @@ class MonitoringJobsDisplayTest {
         assertTrue(
             "nothing found that scrolls to ${target.description}",
             (0 until lists).any { i ->
-            runCatching { compose.onAllNodes(hasScrollAction())[i].performScrollToNode(target) }.isSuccess
-        }
+                runCatching { compose.onAllNodes(hasScrollAction())[i].performScrollToNode(target) }.isSuccess
+            }
         )
         compose.waitForIdle()
     }

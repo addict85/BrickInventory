@@ -148,11 +148,11 @@ test('invitation, toasts, background jobs, price status', { timeout: 280_000 }, 
     // focused card, and Delete would go to the body of the page.
     await settle();
     // An own set (not shared with the sub-account): restorable, so Del deletes at once and offers undo.
-    const z =
+    const row =
       await b.evaluate(`(() => { const t = document.querySelector('#gallery .sc[data-arg="75192-1"]'), k = t.querySelector('.tile-open'); k.focus();
       return { taste: k.getAttribute('aria-keyshortcuts'), cross: t.querySelector('.delbtn').tagName,
         focused: document.activeElement === k }; })()`);
-    assert.deepEqual(z, { taste: 'Delete', cross: 'BUTTON', focused: true });
+    assert.deepEqual(row, { taste: 'Delete', cross: 'BUTTON', focused: true });
     for (const type of ['rawKeyDown', 'keyUp'])
       await b.tab('Input.dispatchKeyEvent', { type, key: 'Delete', code: 'Delete', windowsVirtualKeyCode: 46 });
     await until(`!document.querySelector('#gallery .sc[data-arg="75192-1"]')`, 'deleted');
@@ -163,11 +163,11 @@ test('invitation, toasts, background jobs, price status', { timeout: 280_000 }, 
   });
 
   await t.test('gift as a badge', async () => {
-    const z =
+    const row =
       await b.evaluate(`(() => { const k = [...document.querySelectorAll('#gallery .sc')].find(x => x.textContent.includes('10300-1'));
       return { plakette: k.querySelector('.sbadges .gift-badge')?.textContent, price: k.querySelector('.price-badge').textContent }; })()`);
-    assert.equal(z.plakette, 'Geschenk');
-    assert.doesNotMatch(z.price, /Geschenk/);
+    assert.equal(row.plakette, 'Geschenk');
+    assert.doesNotMatch(row.price, /Geschenk/);
   });
 
   await t.test('background jobs: every service with an icon', async () => {
@@ -259,9 +259,9 @@ test('invitation, toasts, background jobs, price status', { timeout: 280_000 }, 
     await b.evaluate(`scrollTo(0, 0); document.documentElement.style.fontSize = '200%'; true`);
     await sobald('!z.text && z.breit <= 120');
     try {
-      const z = await b.evaluate(button);
-      assert.equal(z.text, false, 'only the icon at 200 %');
-      assert.ok(z.breit <= 120, `schmal: ${z.breit} px`);
+      const row = await b.evaluate(button);
+      assert.equal(row.text, false, 'only the icon at 200 %');
+      assert.ok(row.breit <= 120, `schmal: ${row.breit} px`);
     } finally {
       await b.evaluate(`document.documentElement.style.fontSize = ''; true`);
     }

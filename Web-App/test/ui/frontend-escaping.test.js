@@ -50,29 +50,6 @@ test('safeUrl() only lets same origin, http(s) and image data through', async ()
     assert.equal(safeUrl(badOne), '', `„${badOne}“ got through`);
 });
 
-test('escJs() does not break out of onclick="fn(\'…\')"', async () => {
-  const { escJs } = await loadHelpers();
-  // The classic breakout: an apostrophe closes the JS string, code afterwards.
-  const payload = "');alert(1);//";
-  const out = escJs(payload);
-  assert.ok(!/(^|[^\\])'/.test(out), `apostrophe not escaped: ${out}`);
-  assert.ok(!out.includes('<'), 'Angle bracket not escaped');
-  // A backslash must be doubled, otherwise it neutralizes the following \'
-  assert.equal(escJs('a\\'), 'a\\\\');
-});
-
-test('escUrl() only lets relative paths and http(s) through', async () => {
-  const { escUrl } = await loadHelpers();
-  assert.equal(escUrl('https://cdn.rebrickable.com/x.jpg'), 'https://cdn.rebrickable.com/x.jpg');
-  assert.equal(escUrl('/data/part_images/x.jpg'), '/data/part_images/x.jpg');
-  assert.equal(escUrl('javascript:alert(1)'), '');
-  assert.equal(escUrl('  JaVaScRiPt:alert(1)'), '');
-  assert.equal(escUrl('//evil.tld/x.jpg'), '', 'a protocol-relative URL must go');
-  assert.equal(escUrl(''), '');
-  // Attribute breakout via a quote in the URL
-  assert.ok(!escUrl('https://a/" onerror="alert(1)').includes('"'));
-});
-
 test('escHex() exclusively accepts 6 hex digits', async () => {
   const { escHex } = await loadHelpers();
   assert.equal(escHex('FF0000'), '#FF0000');

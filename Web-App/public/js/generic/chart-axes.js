@@ -218,8 +218,8 @@ function wrap(text, space, f) {
   /** @type {string[]} */
   const rows = [];
   for (const word of String(text).split(' ')) {
-    const z = rows.length ? rows[rows.length - 1] + ' ' + word : word;
-    if (rows.length && z.length * char <= space) rows[rows.length - 1] = z;
+    const row = rows.length ? rows[rows.length - 1] + ' ' + word : word;
+    if (rows.length && row.length * char <= space) rows[rows.length - 1] = row;
     else rows.push(word);
   }
   return rows;
@@ -243,7 +243,7 @@ export function referenceLegend(entries, W, f) {
     parts.map(({ e, rows, top }) => {
       const b = start + top + 12 * f,
         x = 4 + 22 * f;
-      const tspans = rows.map((z, i) => (i ? html`<tspan x="${x}" dy="${14 * f}">${z}</tspan>` : z));
+      const tspans = rows.map((row, i) => (i ? html`<tspan x="${x}" dy="${14 * f}">${row}</tspan>` : row));
       return html`<g data-legend="basis"><line x1="4" y1="${(b - 4 * f).toFixed(1)}" x2="${4 + 16 * f}" y2="${(b - 4 * f).toFixed(1)}" stroke="${e.color}" stroke-width="1.5" stroke-dasharray="6 4"/>
       <text x="${x}" y="${b.toFixed(1)}" font-size="${12 * f}" font-weight="600" fill="var(--txt)" font-family="inherit">${tspans}</text></g>`;
     });
@@ -285,7 +285,7 @@ export function referenceLine(
   const below =
     (endY != null && endY < y && y - endY < 26 * f + height && y + 16 * f + height + 4 * f <= bottom) || topNoSpace;
   const first = below ? y + 16 * f : y - 6 * f - height;
-  const tspans = rows.map((z, i) => (i ? html`<tspan x="${right - 4}" dy="${14 * f}">${z}</tspan>` : z));
+  const tspans = rows.map((row, i) => (i ? html`<tspan x="${right - 4}" dy="${14 * f}">${row}</tspan>` : row));
   return html`<g class="cost-basis-line">${line}
     <text x="${right - 4}" y="${first.toFixed(1)}" font-size="${12 * f}" font-weight="600" fill="var(--txt)" text-anchor="end" font-family="inherit"
       paint-order="stroke" stroke="var(--sur)" stroke-width="4" stroke-linejoin="round">${tspans}</text></g>`;

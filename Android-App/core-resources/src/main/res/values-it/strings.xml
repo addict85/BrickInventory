@@ -1464,7 +1464,9 @@
     <string name="csv_columns_show">Nomi tecnici delle colonne</string>
     <string name="csv_columns_hint">La prima riga del file nomina le colonne così. I file più vecchi con «richtung» e «schwelle» funzionano ancora.</string>
     <string name="csv_export_title">Esportazione</string>
-    <string name="csv_export_hint">Salvi l’intera collezione come ZIP di file CSV nella web app in Altro → Importazione ed esportazione.</string>
+    <string name="csv_export_hint">L’intera collezione come ZIP di file CSV, lo stesso file della web app in Altro → Importazione ed esportazione.</string>
+    <string name="csv_export_saved">Collezione salvata</string>
+    <string name="csv_export_button">Salva come ZIP</string>
     <string name="csv_failed_rows_title">Righe non riprese</string>
     <string name="csv_failed_row">Riga %1$d · %2$s: %3$s</string>
     <string name="csv_failed_rows_more">… (+%1$d)</string>
@@ -1496,7 +1498,9 @@
     <string name="passkeys_remove_confirm">Continua alla conferma</string>
     <string name="passkeys_removed">Passkey rimossa</string>
     <string name="passkeys_already_gone">Questa passkey era già stata rimossa.</string>
-    <string name="passkeys_add_in_web">Aggiungi nuove passkey nella web app in Account e impostazioni → Passkey.</string>
+    <string name="passkeys_add_in_web">Qui aggiungi una passkey per questo dispositivo; nella web app in Account e impostazioni → Passkey una per il computer.</string>
+    <string name="passkeys_added">Passkey «%1$s» aggiunta</string>
+    <string name="passkeys_add">Aggiungi passkey</string>
     <string name="passkeys_without_domain">Le passkey non sono ancora configurate su questo server – rivolgiti all’amministratore.</string>
     <string name="data_delete_title">Svuota collezione</string>
     <string name="data_delete_text">Tutti i tuoi set, pezzi e minifigure inseriti manualmente finiscono nel cestino. Da lì puoi ripristinarli per 30 giorni.</string>
@@ -1636,7 +1640,6 @@
     <string name="share_view_wanted">Lista dei desideri</string>
     <string name="share_view_finances">Finanze</string>
     <string name="share_search">Cerca numero o nome</string>
-    <string name="share_more">Mostra altro</string>
     <string name="share_empty">Ancora niente qui.</string>
     <string name="share_none_title">Nessuna collezione condivisa</string>
     <string name="share_none_text">Apri il link di un invito e la collezione compare qui.</string>

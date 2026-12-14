@@ -114,7 +114,7 @@ export async function resolveSubAccountAndInvitations(
     [sub],
   );
   const instr = await tx.run('DELETE FROM account_link_invites WHERE main_user_id = $1 AND used_at IS NULL', [sub]);
-  return { mainAccounts: route.map(z => number(z.main_user_id)), invitations: instr.changes ?? 0 };
+  return { mainAccounts: route.map(row => number(row.main_user_id)), invitations: instr.changes ?? 0 };
 }
 
 export async function deleteSeparatedHint(db: DbInterface, main: number, sub: number): Promise<number> {

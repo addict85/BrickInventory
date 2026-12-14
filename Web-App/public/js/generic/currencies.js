@@ -5,7 +5,7 @@ import { tRaw } from '../../i18n.js';
 // against the same list (src/contract/currencies.ts, test/collection/set-suggest-browser.test.js).
 
 /** Same order as CURRENCY_LIST on the server, CHF first. */
-export const CURRENCIES = ['CHF', 'EUR', 'USD', 'GBP', 'SEK', 'NOK', 'DKK', 'AUD', 'CAD'];
+const CURRENCIES = ['CHF', 'EUR', 'USD', 'GBP', 'SEK', 'NOK', 'DKK', 'AUD', 'CAD'];
 export const DEFAULT_CURRENCY = 'CHF';
 
 /** Without a stored voucher country, the country of the account currency (as the server derives it). */

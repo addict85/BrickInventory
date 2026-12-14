@@ -33,8 +33,8 @@ export async function checkAndCountQuota(k: ForeignSourcesContext, apiName: ApiN
   const tag = today(k);
   const account = currentAccount();
   const count = async (tx: DbInterface, id: number, limit: number): Promise<number | null> => {
-    const z = await repo.countApiCall(tx, tag, apiName, id, limit);
-    return z ? Number(z.count) : null;
+    const row = await repo.countApiCall(tx, tag, apiName, id, limit);
+    return row ? Number(row.count) : null;
   };
   if (limit <= 0) return { allowed: false, count: 0, limit, remaining: 0 };
   return k
@@ -56,8 +56,8 @@ export async function checkAndCountQuota(k: ForeignSourcesContext, apiName: ApiN
 
 export async function quotaOverview(k: ForeignSourcesContext, apiName: ApiName) {
   const tag = today(k);
-  const [z, limit] = await Promise.all([k.apiQuota.callsToday(tag, apiName), sourceLimit(k, apiName)]);
-  const count = Number(z?.count || 0);
+  const [row, limit] = await Promise.all([k.apiQuota.callsToday(tag, apiName), sourceLimit(k, apiName)]);
+  const count = Number(row?.count || 0);
   return { count, limit, remaining: Math.max(0, limit - count), date: tag };
 }
 
@@ -67,8 +67,8 @@ export async function quotaFree(kx: ForeignSourcesContext, apiName: ApiName) {
   const s = await quotaOverview(kx, apiName);
   const account = currentAccount();
   if (!account || account.admin || s.remaining <= 0) return { allowed: s.remaining > 0, limit: s.limit };
-  const z = await kx.apiQuota.callsPerAccount(s.date, apiName, account.id, ALL_ACCOUNTS);
-  const state = (k: number) => Number(z.find(r => Number(r.account_id) === k)?.count || 0);
+  const row = await kx.apiQuota.callsPerAccount(s.date, apiName, account.id, ALL_ACCOUNTS);
+  const state = (k: number) => Number(row.find(r => Number(r.account_id) === k)?.count || 0);
   return {
     allowed: state(account.id) < limitPerAccount(s.limit) && state(ALL_ACCOUNTS) < limitAllAccounts(s.limit),
     limit: s.limit,

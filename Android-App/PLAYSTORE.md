@@ -99,10 +99,13 @@ Die Aufnahmen für den Store-Eintrag entstehen automatisch aus der Beispielwelt 
 ./gradlew :app:testDebugUnitTest --tests '*PlayStorePhotoTest' -Pplaystore=true
 ```
 
-Sie liegen danach unter `playstore/phone/` (sechs, hell und dunkel, 1233 × 2193; das sechste
-zeigt die Set-Seite mit Marktwert, Kaufpreis und Preisverlauf),
-`playstore/tablet7/` (drei, 1200 × 1920) und `playstore/tablet10/` (drei, 1600 × 2560),
-nummeriert in der Reihenfolge für die Play Console; `playstore/feature-graphic.png` ist das
+Sie entstehen je Sprache des Store-Eintrags und liegen danach unter `playstore/<Sprache>/` (`de-CH`,
+`en-US`, `fr-FR`, `it-IT`, dieselben Namen wie unter `playstore/listing/`): je `phone/` (sechs, hell
+und dunkel, 1233 × 2193; das sechste zeigt die Set-Seite mit Marktwert, Kaufpreis und Preisverlauf),
+`tablet7/` (drei, 1200 × 1920) und `tablet10/` (drei, 1600 × 2560), nummeriert in der Reihenfolge für
+die Play Console. In der Play Console gehören sie zur gleichnamigen Sprache des Store-Eintrags. Die App
+zeigt Französisch und Italienisch mit Schweizer Beträgen (1’863.90), Englisch in ihrer englischen Form.
+`playstore/feature-graphic.png` ist das
 Grafikbanner. Ohne `-Pplaystore=true` überspringt der Testlauf (auch die CI) sie, damit die
 Bilder nur auf Wunsch neu entstehen. Die Grössen halten Googles Regel ein (Seitenverhältnis
 höchstens 2:1).

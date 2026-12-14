@@ -41,8 +41,8 @@ class VaultLockTest {
         for (e in listOf(
             AEADBadTagException("tag"),
             BadPaddingException("x"),
-                         KeyPermanentlyInvalidatedException("neu eingerichtet"),
-                         UnrecoverableKeyException("x"),
+            KeyPermanentlyInvalidatedException("neu eingerichtet"),
+            UnrecoverableKeyException("x"),
             IllegalArgumentException("base64")
         )) {
             assertTrue("$e", vaultErrorPermanent(e))
@@ -50,9 +50,9 @@ class VaultLockTest {
         for (e in listOf(
             KeyStoreException("beim Hochfahren"),
             ProviderException("StrongBox"),
-                         InvalidKeyException("Keystore nicht bereit"),
+            InvalidKeyException("Keystore nicht bereit"),
             IllegalStateException("x"),
-                         RuntimeException("x")
+            RuntimeException("x")
         )) {
             assertFalse("$e", vaultErrorPermanent(e))
         }
@@ -64,25 +64,25 @@ class VaultLockTest {
         assertEquals(
             VaultFinding.Readable("t"),
             openWithRetry {
-            if (n++ == 0) throw KeyStoreException("kurz") else "t"
-        }
+                if (n++ == 0) throw KeyStoreException("kurz") else "t"
+            }
         )
         n = 0
         assertEquals(
             VaultFinding.LockedState,
             openWithRetry {
-            n++
-        throw ProviderException("haengt")
-        }
+                n++
+                throw ProviderException("haengt")
+            }
         )
         assertEquals(2, n)
         n = 0
         assertEquals(
             VaultFinding.Gone,
             openWithRetry {
-            n++
-        throw AEADBadTagException()
-        }
+                n++
+                throw AEADBadTagException()
+            }
         )
         assertEquals("no second attempt with a wrong key", 1, n)
         assertEquals(VaultFinding.Gone, openWithRetry { null })
@@ -169,12 +169,12 @@ class VaultLockTest {
     fun `a realistically slow unlock still reports only the token, no premature empty one`() {
         val (reported, pauses) = read(
             Sequence(
-            VaultFinding.LockedState,
-            VaultFinding.LockedState,
-            VaultFinding.LockedState,
-            VaultFinding.LockedState,
-            VaultFinding.Readable("token"),
-        )
+                VaultFinding.LockedState,
+                VaultFinding.LockedState,
+                VaultFinding.LockedState,
+                VaultFinding.LockedState,
+                VaultFinding.Readable("token"),
+            )
         )
         assertEquals("no empty token despite the longer unlock", listOf("token"), reported)
         assertEquals(VAULT_ATTEMPT_MS.take(4), pauses)

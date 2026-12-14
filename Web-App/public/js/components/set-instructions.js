@@ -24,7 +24,7 @@ const emptyText = fetch =>
 
 /** @param {import('../../../frontend-types/contract').Instruction[]} instr @param {string} sn
  * @param {'none' | 'pending' | 'unreachable'} [fetch] */
-export function renderInstructions(instr, sn, fetch) {
+function renderInstructions(instr, sn, fetch) {
   const items = instr.map(i => {
     const href = i.local_path || i.url;
     const isLocal = !!i.local_path;

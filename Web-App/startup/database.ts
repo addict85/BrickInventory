@@ -4,6 +4,13 @@ import { config } from '../src/infra/config';
 import type { Services } from './wiring';
 import { log } from '../src/infra/log';
 
+/** The schema, then the values its triggers read: the settings area owns them, the database layer
+ * knows no areas. Every process that migrates or checks the schema goes through here. */
+export async function schemaReady(db: Db, d: Pick<Services, 'settings'>): Promise<void> {
+  await db.initSchemaOnce();
+  await d.settings.syncEntryTimeZone(config().entryTimeZone);
+}
+
 /** A start the operator must fix first; only server.ts ends the process, so callers and tests can catch it. */
 export class StartRefused extends Error {
   override name = 'StartRefused';
@@ -121,7 +128,7 @@ export async function prepareDatabase(db: Db, d: Services, o: { jobs?: boolean }
   dataKey();
   await warnAtSuperuser(db);
   await warnAtRowSecurityBypass(db);
-  await db.initSchemaOnce();
+  await schemaReady(db, d);
   // Otherwise jobs, admin and login would silently see no row of the account tables.
   if (!(await db.systemFrameActs()))
     throw new Error(

@@ -3,8 +3,8 @@ import type { DbInterface } from '../../../db/database';
 /** Separate from the settings, so that export, backup and settings
  * show no intermediate states of jobs. */
 export async function readState(db: DbInterface, key: string): Promise<string | null> {
-  const z = await db.get<{ value: unknown }>('SELECT value FROM run_state WHERE key = $1', [key]);
-  return z ? String(z.value) : null;
+  const row = await db.get<{ value: unknown }>('SELECT value FROM run_state WHERE key = $1', [key]);
+  return row ? String(row.value) : null;
 }
 
 export async function setState(db: DbInterface, key: string, value: unknown): Promise<void> {

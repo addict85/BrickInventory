@@ -95,8 +95,8 @@ class MonitoringLogDisplayTest {
         assertTrue(
             "nothing found that scrolls to ${target.description}",
             (0 until lists).any { i ->
-            runCatching { compose.onAllNodes(hasScrollAction())[i].performScrollToNode(target) }.isSuccess
-        }
+                runCatching { compose.onAllNodes(hasScrollAction())[i].performScrollToNode(target) }.isSuccess
+            }
         )
         compose.waitForIdle()
     }

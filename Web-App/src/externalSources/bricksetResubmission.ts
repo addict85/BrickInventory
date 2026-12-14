@@ -65,14 +65,14 @@ export function bricksetNumbers(k: ForeignSourcesContext) {
 }
 
 export async function bricksetWaiting(k: ForeignSourcesContext) {
-  return (await k.jobQueue.resubmission.waiting('brickset')).map(z => {
-    const n = BricksetPayload.safeParse(z.payload);
+  return (await k.jobQueue.resubmission.waiting('brickset')).map(row => {
+    const n = BricksetPayload.safeParse(row.payload);
     return {
       set_number: n.success ? n.data.set_number : '',
       attempt: (n.success ? n.data.versuch : undefined) ?? 1,
-      due_at: z.due_at,
-      error: z.error_message,
-      created: z.created_at,
+      due_at: row.due_at,
+      error: row.error_message,
+      created: row.created_at,
     };
   });
 }

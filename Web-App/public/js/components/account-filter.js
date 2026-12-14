@@ -73,7 +73,7 @@ export function setLocationMode(view, value) {
 }
 
 /** Reset at login — the same reasoning as for resetScopeModes(). */
-export function resetLocationModi() {
+function resetLocationModi() {
   for (const view of LOCATION_VIEWS) stored.remove('bim_location_' + view);
 }
 
@@ -89,13 +89,4 @@ export function addLocationParam(p, view) {
   const m = locationMode(view);
   if (m) p.set('storage', m);
   return p;
-}
-
-/**
- * Finished suffix for calls without URLSearchParams.
- * @param {string} view
- */
-export function locationQuery(view, divider = '&') {
-  const m = locationMode(view);
-  return m ? `${divider}storage=${encodeURIComponent(m)}` : '';
 }

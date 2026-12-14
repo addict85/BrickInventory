@@ -71,7 +71,7 @@ class InventoryDatabaseTest {
             val row = if (kind == "DELETE") "old" else "new"
             sql.execSQL(
                 "CREATE TRIGGER protokoll_$kind AFTER $kind ON stock BEGIN " +
-                "INSERT INTO protokoll VALUES ('$kind ' || $row.`key`); END"
+                    "INSERT INTO protokoll VALUES ('$kind ' || $row.`key`); END"
             )
         }
         return {
@@ -87,12 +87,12 @@ class InventoryDatabaseTest {
         store.adopt(
             Slots.SETS,
             listOf(
-            testSetItem(setNumber = "1-1", quantity = 1),
-            testSetItem(setNumber = "2-1", quantity = 1),
-            testSetItem(setNumber = "3-1", quantity = 1)
-        ).map {
-            it.asView()
-        }
+                testSetItem(setNumber = "1-1", quantity = 1),
+                testSetItem(setNumber = "2-1", quantity = 1),
+                testSetItem(setNumber = "3-1", quantity = 1)
+            ).map {
+                it.asView()
+            }
         )
         val written = writeLog()
         store.queue.buffer(Editing.SetQuantity("2-1", 1))

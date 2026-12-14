@@ -76,13 +76,13 @@ class CollectionPhotoGridTest(private val design: String, private val dark: Bool
         // All sections, not only the set: a photo in the middle of loading deviates from the reference.
         val done = {
             vm.setDetailState.value.let { s ->
-            s.setDetail != null && s.setPrice != null && s.priceHistory != null && s.acquisitions.isNotEmpty() &&
-                !s.detailFetch.loading && !s.priceFetch.loading && !s.historyFetch.loading && !s.purchasesFetch.loading
+                s.setDetail != null && s.setPrice != null && s.priceHistory != null && s.acquisitions.isNotEmpty() &&
+                    !s.detailFetch.loading && !s.priceFetch.loading && !s.historyFetch.loading && !s.purchasesFetch.loading
             }
         }
         photo("set-detail", done, { vm.setDetailState.value }) {
             SetDetailRoute(setNumber = SampleWorld.SET, vm = vm, serverUrl = "", imageLoader = images, onBack = {
-                }, onDelete = {}, addresses = NetworkAddressRules)
+            }, onDelete = {}, addresses = NetworkAddressRules)
         }
     }
 

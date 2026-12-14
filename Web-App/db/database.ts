@@ -61,8 +61,6 @@ export interface DbConfig {
   systemWeb?: PoolConfig | null;
   /** In tests a fallback value inside a transaction throws even outside the database (src/infra/error.ts). */
   strict?: boolean;
-  /** The time zone of the entry day, written into the database at startup (schemaStart.ts). */
-  entryTimeZone?: string;
 }
 
 /** What the body of a transaction gets: its queries and an access `db` over its
@@ -75,14 +73,13 @@ export function dbConfigFromEnvironment(K: Readonly<AppConfig>): DbConfig {
     system: systemConnection(),
     systemWeb: systemWebConnection(),
     strict: K.nodeEnv === 'test',
-    entryTimeZone: K.entryTimeZone,
     pool: {
       max: K.pgPoolMax ?? DEFAULT_POOL,
       min: K.pgPoolMin,
       idleTimeoutMillis: K.pgIdleMs,
       connectionTimeoutMillis: K.pgConnMs,
       // Via the connection options instead of per request. The time zone of the
-      // entry day is stored in the database (writeEntryTimeZone).
+      // entry day is stored in the database (settings.syncEntryTimeZone).
       options: `-c statement_timeout=${K.pgStmtMs} -c idle_in_transaction_session_timeout=${K.pgIdleTxMs} -c lock_timeout=${K.pgLockMs}`,
       keepAlive: true,
       keepAliveInitialDelayMillis: 10000,
@@ -453,13 +450,7 @@ export function createDb(k: DbConfig, o: { firstStart?: FirstStart } = {}): Db {
     },
     transaction,
     initSchema: dieBasis,
-    initSchemaOnce: () =>
-      initSchemaOnce(
-        pool,
-        dieBasis,
-        k.entryTimeZone ?? (Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'),
-        systemPool,
-      ),
+    initSchemaOnce: () => initSchemaOnce(pool, dieBasis),
     ownConnection,
     withCommitCompanion,
     notification: new Notification(k.connection, (sql, p) => run(sql, p)),

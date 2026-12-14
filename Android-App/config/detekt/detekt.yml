@@ -21,7 +21,8 @@ complexity:
     functionThreshold: 8
     ignoreDefaultParameters: true
     # Hilt providers and @Inject constructors list their dependencies, Room queries their columns: that is
-    # their contract. Since InjectDefaults, no default value hides one of them from this count.
+    # their contract. The few wide constructors coordinate (session, warm-up, a screen with its sources);
+    # bundling their dependencies to pass this count would hide them in a holder, not narrow the class.
     ignoreAnnotated: ['Provides', 'Query', 'Inject']
     # Query parameters of a Retrofit interface are the address, not a list of concerns.
     ignoreAnnotatedParameter: ['Query']
@@ -247,11 +248,6 @@ brickinventory:
       - 'ListAndDetail.kt:BackGestureOnTheDeviceTest'
 
 formatting:
-  # Wrapping and line length since the one-time formatting pass (12.2026). Alignment with spaces
-  # (`val a   = …`) and the continuation indent stay project style: NoMultipleSpaces and Indentation
-  # would rewrite almost every file without making one easier to read.
-  Indentation:
-    active: false
   NoMultipleSpaces:
     active: false
   MaximumLineLength:
@@ -264,6 +260,12 @@ formatting:
       '**/model/api/ApiAddresses.kt', '**/model/util/PasswordRule.kt', '**/uistate/ColorWords.kt',
       '**/uistate/CategoryWords.kt', '**/ui/theme/DesignTokens.kt', '**/ui/theme/DarkTokens.kt']
     maxLineLength: 140
+  # Wrapping alone left lambda bodies at the indent of their opening line; Indentation keeps
+  # every block one level in. Alignment with spaces (`val a   = …`) stays project style.
+  Indentation:
+    active: true
+    excludes: *generated
+    indentSize: 4
   ParameterListWrapping:
     active: true
     excludes: *generated

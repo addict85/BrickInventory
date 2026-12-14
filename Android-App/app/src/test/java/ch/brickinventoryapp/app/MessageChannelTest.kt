@@ -76,7 +76,7 @@ class MessageChannelTest {
         val provider = Class.forName("ch.brickinventoryapp.data.di.LocalModule\$Companion").getMethod("messages")
         assertTrue(
             "Without @Singleton every ViewModel would get its own instance — then there are " +
-            "again as many channels as ViewModels, only invisible",
+                "again as many channels as ViewModels, only invisible",
             provider.isAnnotationPresent(Singleton::class.java)
         )
     }
@@ -95,7 +95,7 @@ class MessageChannelTest {
                     t.area(),
                     t.scrollMemory,
                     testSetsRepository(t.api),
-                t.accountView,
+                    t.accountView,
                     GalleryFigures(testFinancesRepository(t.api), t.changes),
                     SavedStateHandle()
                 )

@@ -80,11 +80,11 @@ internal class PartsRepositoryImpl @Inject constructor(
         store.observe(
             Slots.PARTS,
             FilterColumns(
-            searchText = search?.ifBlank { null },
-            color = color.value,
-            category = category.value,
-            sparePart = spareParts.asFeature()
-        )
+                searchText = search?.ifBlank { null },
+                color = color.value,
+                category = category.value,
+                sparePart = spareParts.asFeature()
+            )
         )
 
     override fun observeManualParts(search: String?): Flow<Local<ManualPartView>> =
@@ -125,7 +125,7 @@ internal class PartsRepositoryImpl @Inject constructor(
      */
     override suspend fun getOwnedParts(
         parts: List<PartialKey>,
-                              accounts: AccountSelection?
+        accounts: AccountSelection?
     ): Outcome<Map<PartialKey, PartInventory>> =
         safeCall { api.getOwnedParts(HoldingRequest(parts = parts.map { HoldingPart(it.number, it.color) }), accounts?.request) }
             .promised({ it.success }) { r ->
@@ -196,7 +196,7 @@ internal class PartsRepositoryImpl @Inject constructor(
     override suspend fun getSetsWithPart(
         partNumber: String,
         colorId: Int,
-                               accounts: AccountSelection?
+        accounts: AccountSelection?
     ): Outcome<UsageView> =
         safeCall { api.getSetsWithPart(partNumber, colorId, accounts?.request) }.promised({ it.success }) { it.asView() }
 
@@ -209,11 +209,11 @@ internal class PartsRepositoryImpl @Inject constructor(
         colorId: Int,
         colorName: String?,
         colorHex: String?,
-                         quantity: Int,
+        quantity: Int,
         unitPrice: Money?,
-                         condition: Condition?,
+        condition: Condition?,
         ownerUserId: Int?,
-                         storage: String?
+        storage: String?
     ): Outcome<Recorded> {
         val without = colorId == NO_COLOR
         val entry = PartEntry(
@@ -288,20 +288,20 @@ internal class PartsRepositoryImpl @Inject constructor(
         partNumber: String,
         colorId: Int,
         newColor: Int,
-                             colorName: String?,
+        colorName: String?,
         colorHex: String?,
-                             owner: Int?
+        owner: Int?
     ): Outcome<Unit> {
         val name = colorName.takeUnless { newColor == NO_COLOR }
         val hex = colorHex.takeUnless { newColor == NO_COLOR }
         return store.caughtUp({ r -> FollowUp.PartColor(partNumber, colorId, newColor, name, hex, owner).takeIf { r.success } }) {
             safeCall {
                 api.setPartColor(
-                partNumber,
-                colorId,
-                PartColorRequest(colorId = newColor, colorName = name, colorHex = hex),
-                owner
-            )
+                    partNumber,
+                    colorId,
+                    PartColorRequest(colorId = newColor, colorName = name, colorHex = hex),
+                    owner
+                )
             }
         }.promised({ it.success }) { }
     }

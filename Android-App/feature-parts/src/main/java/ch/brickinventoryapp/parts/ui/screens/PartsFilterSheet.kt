@@ -124,12 +124,12 @@ internal fun partsFilterChips(filter: PartsFilterContext): List<ActiveFilter> {
         spare,
         f.color.value?.let { w ->
             ActiveFilter(filter.colors.firstOrNull { it.value == w }?.text ?: w) {
-            actions.setPartsColorFilter(ColorPicker.All)
+                actions.setPartsColorFilter(ColorPicker.All)
             }
         },
         f.category.value?.let { w ->
             ActiveFilter(filter.categories.firstOrNull { it.value == w }?.text ?: w) {
-            actions.setPartsCategoryFilter(CategoryChoice.All)
+                actions.setPartsCategoryFilter(CategoryChoice.All)
             }
         },
     )

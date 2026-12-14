@@ -98,7 +98,7 @@ public class MonitoringViewModel @Inject constructor(
     /** Whoever opens monitoring gets cache, limits and the design default fresh. */
     public val state: StateFlow<MonitoringUiState> = _state.refreshingOn(flowOf(Unit)) {
         settings.load()
-    defaults.loadDesignDefault()
+        defaults.loadDesignDefault()
     }
         .stateIn(viewModelScope, WHILE_SHOWN, _state.value)
 
@@ -152,7 +152,7 @@ public class MonitoringViewModel @Inject constructor(
     public fun reloadSettings() {
         viewModelScope.launch {
             settings.load()
-        defaults.loadDesignDefault()
+            defaults.loadDesignDefault()
         }
     }
 

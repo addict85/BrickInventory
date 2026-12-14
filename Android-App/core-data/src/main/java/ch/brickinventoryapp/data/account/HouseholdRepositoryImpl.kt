@@ -70,7 +70,7 @@ internal class HouseholdRepositoryImpl @Inject constructor(
                 HouseholdRedeemRequest(
                     code = code,
                     password = proof.password,
-                factorCode = proof.code,
+                    factorCode = proof.code,
                     passkey = passkeyJson(proof.passkey)
                 )
             )
@@ -84,9 +84,9 @@ internal class HouseholdRepositoryImpl @Inject constructor(
         safeCall {
             api.unlinkHousehold(
                 buildMap {
-                subUserId?.let { put("sub_user_id", it) }
-                mainUserId?.let { put("main_user_id", it) }
-            }
+                    subUserId?.let { put("sub_user_id", it) }
+                    mainUserId?.let { put("main_user_id", it) }
+                }
             )
         }.done()
 
@@ -100,17 +100,17 @@ internal class HouseholdRepositoryImpl @Inject constructor(
         setNumber: String,
         acqId: Int,
         purchasePrice: Money?,
-                                  condition: Condition?,
+        condition: Condition?,
         quantity: Int?,
         date: String?,
-                                  ownerUserId: Int?
+        ownerUserId: Int?
     ): Outcome<PurchaseChange> =
         withSummary {
             api.updateAcquisition(
                 setNumber,
                 acqId,
-            // changeForSet(): sets carry the price as `purchase_price`.
-            changeForSet(purchasePrice?.asDouble(), condition, quantity, date, ownerUserId)
+                // changeForSet(): sets carry the price as `purchase_price`.
+                changeForSet(purchasePrice?.asDouble(), condition, quantity, date, ownerUserId)
             )
         }
 

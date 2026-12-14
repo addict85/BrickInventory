@@ -176,7 +176,7 @@ test('catalog import swaps instead of clearing', async t => {
     assert.equal(await worker.TASKS.inventories(), 3);
     const lines = await db.all('SELECT id, set_num FROM rb_inventories ORDER BY id');
     assert.deepEqual(
-      lines.map(z => z.set_num),
+      lines.map(row => row.set_num),
       ['75192-1', 'llca8-1', 'fig-000001'],
     );
   });
@@ -216,7 +216,7 @@ test('catalog import swaps instead of clearing', async t => {
           `SELECT r.set_num, r.name, r.theme_id, r.num_parts, r.set_img_url, r.source, (c.set_number IS NOT NULL) AS katalog
          FROM rb_sets r LEFT JOIN set_catalog c ON c.set_number = r.set_num`,
         )
-      ).map(z => [z.set_num, z]),
+      ).map(row => [row.set_num, row]),
     );
     assert.deepEqual(
       lines['7-1'] && [lines['7-1'].source, lines['7-1'].katalog],

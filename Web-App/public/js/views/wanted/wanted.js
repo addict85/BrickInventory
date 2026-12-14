@@ -115,14 +115,14 @@ function wantedParams() {
 }
 
 /** Clear search and condition; the sort order is not a filter and stays. */
-export function resetWantedFilter() {
+function resetWantedFilter() {
   if (G('mks')) G('mks').value = '';
   if (G('mkcond')) G('mkcond').value = '';
   loadWanted();
 }
 
 /** Load and draw the list. */
-export async function loadWanted() {
+async function loadWanted() {
   const target = G('mk-list');
   if (!target) return;
   // The question mark lives here, not in wantedParams(): frontend-api-paths reads the path from this line.
@@ -175,7 +175,7 @@ function wantedEmpty(filtered) {
 /**
  * From the tab's own form — "just like sets": the same fields in the same order as the gallery's box.
  */
-export async function addWantedItem() {
+async function addWantedItem() {
   const num = (G('mk-num')?.value || '').trim();
   if (!setNumberFieldValid('mk-num', num)) return;
   const release = buttonBusy(G('mk-add'));
@@ -203,7 +203,7 @@ export async function addWantedItem() {
  * From the catalog detail onto the wanted list, with the condition from cat-m-cond (a second selector
  * could disagree). The alert is optional; empty means no alert, not threshold 0.
  */
-export async function catalogToWanted() {
+async function catalogToWanted() {
   const sn = G('cat-modal')?.dataset.setNumber;
   if (!sn) return;
   const condition = G('cat-m-cond')?.value === 'U' ? 'U' : 'N';
@@ -298,7 +298,7 @@ registerView('wanted', { open: loadWanted, reset: resetWantedFilter });
  * @param {string} arg
  * @param {Event | undefined} ev
  */
-export function stopDeleteWantedItem(arg, ev) {
+function stopDeleteWantedItem(arg, ev) {
   ev?.stopPropagation();
   deleteWantedItem(arg);
 }

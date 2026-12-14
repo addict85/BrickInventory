@@ -314,18 +314,18 @@ internal fun ListAndDetailRoute(
                         SetItemDetailArea(setItem, storage, detailVm, imageLoader, serverUrl, openSet)
                     } else if (open != null) {
                         key(open) {
-                        ManualItemDetailRoute(
-                            vm = hiltViewModel<PurchasesViewModel>(),
-                            parts = detailVm as? PartsViewModel ?: hiltViewModel<PartsViewModel>(),
-                            figures = detailVm as? MinifigsViewModel ?: hiltViewModel<MinifigsViewModel>(),
-                            item = PartsTarget.ManualItemDetail(ItemKind.from(open[0]), open[1], open[2].toInt(), open[3]),
-                            imageLoader = imageLoader,
-                            onBack = { manual = null },
-                            onNavigateToAcqMgmt = openPurchases,
-                            onColorChanged = { newColor -> manual = listOf(open[0], open[1], newColor.toString(), open[3]) },
-                            undo = (detailVm is MinifigsViewModel) == (open[0] == ItemKind.FIG.identifier),
-                        )
-                    }
+                            ManualItemDetailRoute(
+                                vm = hiltViewModel<PurchasesViewModel>(),
+                                parts = detailVm as? PartsViewModel ?: hiltViewModel<PartsViewModel>(),
+                                figures = detailVm as? MinifigsViewModel ?: hiltViewModel<MinifigsViewModel>(),
+                                item = PartsTarget.ManualItemDetail(ItemKind.from(open[0]), open[1], open[2].toInt(), open[3]),
+                                imageLoader = imageLoader,
+                                onBack = { manual = null },
+                                onNavigateToAcqMgmt = openPurchases,
+                                onColorChanged = { newColor -> manual = listOf(open[0], open[1], newColor.toString(), open[3]) },
+                                undo = (detailVm is MinifigsViewModel) == (open[0] == ItemKind.FIG.identifier),
+                            )
+                        }
                     }
                 },
             )

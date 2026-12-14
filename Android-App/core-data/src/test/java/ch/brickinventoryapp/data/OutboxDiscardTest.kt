@@ -64,9 +64,9 @@ class OutboxDiscardTest {
             listOf(
                 WaitingChange.Kind.SET_ADDED to "10276-1",
                 WaitingChange.Kind.SET_QUANTITY to "10001-1",
-            WaitingChange.Kind.PART_DELETED to "3001"
+                WaitingChange.Kind.PART_DELETED to "3001"
             ),
-                l.map { it.what to it.target }
+            l.map { it.what to it.target }
         )
         assertEquals(listOf(2, -1, null), l.map { it.amount })
     }

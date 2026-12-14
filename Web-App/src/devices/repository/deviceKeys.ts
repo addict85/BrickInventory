@@ -10,17 +10,17 @@ export interface Family {
 /** An unconfirmed key (registered before the attestation) only applies until [unconfirmedUntil]. */
 /** The family of a token just issued, to the millisecond like familyAlive. */
 export async function familyOfTokens(db: DbInterface, l: DevicesReadContract, hash: string): Promise<Family | null> {
-  const z = await db.get<{ uid: number; since: Date }>(l.tokenFamilySql('$1'), [hash]);
-  return z ? { uid: z.uid, since: new Date(z.since).toISOString() } : null;
+  const row = await db.get<{ uid: number; since: Date }>(l.tokenFamilySql('$1'), [hash]);
+  return row ? { uid: row.uid, since: new Date(row.since).toISOString() } : null;
 }
 
 export async function familyKey(db: DbInterface, f: Family, unconfirmedUntil: Date): Promise<string | null> {
-  const z = await db.get<{ public_key: string }>(
+  const row = await db.get<{ public_key: string }>(
     `SELECT public_key FROM device_keys WHERE user_id = $1 AND token_family = $2::timestamptz
        AND (attested OR NOW() < $3)`,
     [f.uid, f.since, unconfirmedUntil],
   );
-  return z?.public_key ?? null;
+  return row?.public_key ?? null;
 }
 
 export async function familyKeyEntry(
@@ -116,23 +116,23 @@ export async function createChallenge(
                          ORDER BY created_at DESC LIMIT $3))`,
     [f.uid, f.since, open - 1],
   );
-  const z = await db.get<{ expires_at: Date }>(
+  const entry = await db.get<{ expires_at: Date }>(
     `INSERT INTO step_up_challenges (challenge, user_id, token_family, action, expires_at)
      VALUES ($1, $2, $3::timestamptz, $4, NOW() + make_interval(secs => $5)) RETURNING expires_at`,
     [challenge, f.uid, f.since, action, deadlineS],
   );
-  if (!z) throw new Error('step_up_challenges: INSERT without a row');
-  return z.expires_at;
+  if (!entry) throw new Error('step_up_challenges: INSERT without a row');
+  return entry.expires_at;
 }
 
 /** Delete and read in one step: a challenge applies exactly once, and only for its family. */
 export async function takeChallenge(db: DbInterface, f: Family, challenge: string): Promise<string | null> {
-  const z = await db.get<{ action: string }>(
+  const row = await db.get<{ action: string }>(
     `DELETE FROM step_up_challenges WHERE challenge = $1 AND user_id = $2 AND token_family = $3::timestamptz
        AND expires_at > NOW() RETURNING action`,
     [challenge, f.uid, f.since],
   );
-  return z?.action ?? null;
+  return row?.action ?? null;
 }
 
 export async function openRelease(
@@ -142,15 +142,15 @@ export async function openRelease(
   idleS: number,
   atMostS: number,
 ): Promise<Date> {
-  const z = await db.get<{ until_at: Date }>(
+  const entry = await db.get<{ until_at: Date }>(
     `INSERT INTO step_up_approvals (user_id, token_family, action, until_at, max_until)
      VALUES ($1, $2::timestamptz, $3, NOW() + make_interval(secs => $4), NOW() + make_interval(secs => $5))
      ON CONFLICT (user_id, token_family, action) DO UPDATE SET until_at = EXCLUDED.until_at, max_until = EXCLUDED.max_until
      RETURNING until_at`,
     [f.uid, f.since, action, idleS, atMostS],
   );
-  if (!z) throw new Error('step_up_approvals: UPSERT without a row');
-  return z.until_at;
+  if (!entry) throw new Error('step_up_approvals: UPSERT without a row');
+  return entry.until_at;
 }
 
 /** Check and extend in one step, never beyond `max_until`. */

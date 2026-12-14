@@ -56,7 +56,7 @@ class BasePathTest {
 
     private fun fetch(url: String, withHeader: Boolean = false): Int = client.newCall(
         Request.Builder().url(url)
-        .apply { if (withHeader) header("Authorization", "Bearer selbst-gesetzt") }.build()
+            .apply { if (withHeader) header("Authorization", "Bearer selbst-gesetzt") }.build()
     ).execute().use { it.code }
 
     @Test

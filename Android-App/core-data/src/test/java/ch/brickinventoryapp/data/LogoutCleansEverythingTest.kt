@@ -153,12 +153,12 @@ class LogoutCleansEverythingTest {
             NotificationsStep(
                 ctx
             ),
-                CrashReportsStep(crashes, Dispatchers.IO), ImageCachesStep(imageClient, preview, loader, Dispatchers.IO),
+            CrashReportsStep(crashes, Dispatchers.IO), ImageCachesStep(imageClient, preview, loader, Dispatchers.IO),
             AccountFilesStep(
                 ctx,
                 Dispatchers.IO
             ),
-                AccountDataStep(accountData), SessionEndStep(prefs, PasswordRequired(), SecondFactorRequired()),
+            AccountDataStep(accountData), SessionEndStep(prefs, PasswordRequired(), SecondFactorRequired()),
         ),
     )
 
@@ -170,7 +170,7 @@ class LogoutCleansEverythingTest {
 
     private fun file(basis: File, path: String) = File(basis, path).apply {
         parentFile?.mkdirs()
-    writeText("inhalt")
+        writeText("inhalt")
     }
 
     /** Parts list, instruction and a price alert notification. */
@@ -182,7 +182,7 @@ class LogoutCleansEverythingTest {
         nm.notify(
             1,
             NotificationCompat.Builder(ctx, "preisalarm").setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("10294-1 unter 500 CHF").build()
+                .setContentTitle("10294-1 unter 500 CHF").build()
         )
         return files
     }
@@ -192,7 +192,8 @@ class LogoutCleansEverythingTest {
         val address = server.url("/").toString().trimEnd('/')
         val store = PreferenceDataStoreFactory.create { File(ctx.filesDir, "abmelden-${System.nanoTime()}.preferences_pb") }
         val device = DevicesStore(ctx, store, testTrustCipher())
-        val prefs = testTokenStore(store, tokenVault, device, area).also { it.waitOnStart() }
+        val parts = testTokenParts(store, tokenVault, device, area)
+        val prefs = parts.store().also { it.waitOnStart() }
         prefs.saveServerUrl(address)
         prefs.saveAuthToken("token-brickfan")
         prefs.saveUsername("brickfan")
@@ -236,7 +237,7 @@ class LogoutCleansEverythingTest {
             if (requestBinding.forgotten == 0) seenAtTokenKey += "request key still there"
         }
         requestBinding.atForget = { if (tokenVault.forgotten == 1) seenAtTokenKey += "token key gone before the request key" }
-        cleanup(prefs, AccountDataDeletion(offline), imageClient, preview, loader, crashes, storeKey, pending = false).cleanUp()
+        cleanup(parts.writer, AccountDataDeletion(offline), imageClient, preview, loader, crashes, storeKey, pending = false).cleanUp()
 
         assertEquals(
             "the keys go last, in their order",
@@ -249,7 +250,7 @@ class LogoutCleansEverythingTest {
         assertFalse(
             "Username",
             listOf(TokenStore.USERNAME, TokenStore.USERNAME_ENC, TokenStore.USERNAME_SECRET)
-            .any { it in plate.asMap() }
+                .any { it in plate.asMap() }
         )
         assertFalse("Price alert brand", DevicesStore.ALARM_BRAND in plate.asMap())
         assertNull("Metrics", offline.read(Slots.METRICS)?.list?.takeIf { it.isNotEmpty() })
@@ -277,12 +278,13 @@ class LogoutCleansEverythingTest {
     fun `a waiting sign-out job keeps the token key`() = runBlocking {
         val store = PreferenceDataStoreFactory.create { File(ctx.filesDir, "warten-${System.nanoTime()}.preferences_pb") }
         val device = DevicesStore(ctx, store, testTrustCipher())
-        val prefs = testTokenStore(store, tokenVault, device, area).also { it.waitOnStart() }
+        val parts = testTokenParts(store, tokenVault, device, area)
+        val prefs = parts.store().also { it.waitOnStart() }
         val storeKey = StoreKey(File(ctx.noBackupFilesDir, "warten.key"), PlainVault())
         val preview =
             PreviewMemory({ File(ctx.filesDir, "vorschau2") }, StoreCipher { storeKey.forTarget("v") }) { storeKey.forTarget("n") }
         cleanup(
-            prefs,
+            parts.writer,
             AccountDataDeletion(TestStore()),
             OkHttpClient(),
             preview,

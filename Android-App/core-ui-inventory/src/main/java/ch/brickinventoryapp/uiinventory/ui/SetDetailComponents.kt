@@ -72,7 +72,7 @@ public fun SectionCard(
     val width = if (LocalColumnMap.current) Modifier.fillMaxWidth() else Modifier.centeredUntil(ReadingWidth.form)
     AppCard(
         width
-        .then(if (outerGap) Modifier.padding(horizontal = Spacing.large, vertical = Spacing.tiny) else Modifier)
+            .then(if (outerGap) Modifier.padding(horizontal = Spacing.large, vertical = Spacing.tiny) else Modifier)
     ) {
         Column(Modifier.padding(horizontal = Spacing.large, vertical = Spacing.medium)) {
             SectionTitle(title, Modifier.padding(bottom = Spacing.small))
@@ -149,17 +149,17 @@ public fun MarketPriceByCondition(
             // Like LabelAndValue: stacked with large text.
             if (large) {
                 Column(Modifier.fillMaxWidth().padding(vertical = Spacing.tiny)) {
-                name(Modifier)
-                value()
-            }
+                    name(Modifier)
+                    value()
+                }
             } else {
                 Row(
-                Modifier.fillMaxWidth().padding(vertical = Spacing.tiny),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                name(Modifier.weight(1f))
-                value()
-            }
+                    Modifier.fillMaxWidth().padding(vertical = Spacing.tiny),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    name(Modifier.weight(1f))
+                    value()
+                }
             }
         }
     }
@@ -267,8 +267,8 @@ public fun ValueTiles(
             pnlText,
             colors.surface,
             when { pnl == null -> colors.onSurfaceVariant
-            pnl < 0 -> status.error
-            else -> status.success },
+                pnl < 0 -> status.error
+                else -> status.success },
             m,
             edge = colors.outlineVariant,
             labelColor = colors.onSurfaceVariant
@@ -316,7 +316,7 @@ private fun ValueTile(
     surface: Color,
     font: Color,
     modifier: Modifier = Modifier,
-                       edge: Color? = null,
+    edge: Color? = null,
     labelColor: Color = font
 ) {
     Column(

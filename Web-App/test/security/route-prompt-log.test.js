@@ -17,7 +17,7 @@ const { DomainError } = load('src/infra/errorTexts.js');
 
 function answer(error) {
   const rows = { info: [], warn: [] };
-  const back = installLog({ out: z => rows.info.push(z), err: z => rows.warn.push(z), now: () => 0 });
+  const back = installLog({ out: row => rows.info.push(row), err: row => rows.warn.push(row), now: () => 0 });
   const res = { headersSent: false, status: () => res, json: () => res };
   try {
     handleRouteError(res, error, undefined, { method: 'POST', originalUrl: '/api/v2/auth/login' });

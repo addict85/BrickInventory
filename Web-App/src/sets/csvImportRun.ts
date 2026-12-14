@@ -30,35 +30,35 @@ export const SetCsvPayload = z.object({
 type CsvPayload = z.output<typeof SetCsvPayload>;
 type CsvRow = CsvPayload['rows'][number];
 
-async function importRow(sk: SetsContext, z: CsvRow, userId: number): Promise<ImportResult> {
-  const where = z.row ? { row: z.row } : {};
-  if (z.error) {
-    const vars = z.error.value !== undefined ? { value: z.error.value } : undefined;
+async function importRow(sk: SetsContext, entry: CsvRow, userId: number): Promise<ImportResult> {
+  const where = entry.row ? { row: entry.row } : {};
+  if (entry.error) {
+    const vars = entry.error.value !== undefined ? { value: entry.error.value } : undefined;
     return {
-      set_number: z.sn,
+      set_number: entry.sn,
       ...where,
       success: false,
-      code: z.error.code,
+      code: entry.error.code,
       ...(vars ? { vars } : {}),
-      error: errorText(z.error.code, 'de', vars),
+      error: errorText(entry.error.code, 'de', vars),
     };
   }
-  return { ...(await bookRow(sk, z, userId)), ...where };
+  return { ...(await bookRow(sk, entry, userId)), ...where };
 }
 
 /** Without network (acquireSet); the deadline only catches a stuck database. After a
  * timeout the attempt may still book, hence no retry. */
-async function bookRow(sk: SetsContext, z: CsvRow, userId: number): Promise<ImportResult> {
+async function bookRow(sk: SetsContext, row: CsvRow, userId: number): Promise<ImportResult> {
   let alarm: NodeJS.Timeout | undefined;
   try {
     const r = await Promise.race([
       acquireSet(sk, {
         requester: userId,
-        setNumber: z.sn,
-        quantity: z.qty,
-        purchasePrice: z.purchasePrice,
-        condition: z.condition,
-        recordedAt: z.acquiredAt,
+        setNumber: row.sn,
+        quantity: row.qty,
+        purchasePrice: row.purchasePrice,
+        condition: row.condition,
+        recordedAt: row.acquiredAt,
         ifPresent: 'aufstocken',
         rework: 'csv',
       }),
@@ -67,19 +67,19 @@ async function bookRow(sk: SetsContext, z: CsvRow, userId: number): Promise<Impo
       }),
     ]).finally(() => clearTimeout(alarm));
     return {
-      set_number: z.sn,
+      set_number: row.sn,
       success: true,
       action: r.action,
-      quantity: z.qty,
+      quantity: row.qty,
       ...(r.action === 'added' && r.catalog_pending ? { catalog_pending: true } : {}),
     };
   } catch (e) {
     const msg = errorMessage(e);
     const isWarning = msg.includes('Timeout');
-    log[isWarning ? 'warn' : 'error'](`CSV: ${z.sn} ${isWarning ? 'WARNING' : 'FAILED'}: ${msg}`);
+    log[isWarning ? 'warn' : 'error'](`CSV: ${row.sn} ${isWarning ? 'WARNING' : 'FAILED'}: ${msg}`);
     const code: ErrorCode | undefined = e instanceof DomainError ? e.code : isWarning ? 'import_timeout' : undefined;
     return {
-      set_number: z.sn,
+      set_number: row.sn,
       success: false,
       error: msg,
       isWarning,
@@ -110,11 +110,11 @@ async function runCsvImportFrom(sk: SetsContext, n: CsvPayload, k: JobContext): 
   }
   for (let i = results.length; i < rows.length; i++) {
     if (k.ended) throw new JobInterrupted();
-    const z = rows[i]!;
+    const row = rows[i]!;
     // Aborted, superseded or assigned elsewhere: stop without writing into foreign rows.
-    if (!(await k.heartbeat()) || !(await sk.jobQueue.jobUpdate(userId, { current: z.sn }, run))) return;
+    if (!(await k.heartbeat()) || !(await sk.jobQueue.jobUpdate(userId, { current: row.sn }, run))) return;
     await sk.jobQueue.reportJobStatus(userId);
-    results.push(await importRow(sk, z, userId));
+    results.push(await importRow(sk, row, userId));
     if (!(await write())) return;
     await sk.jobQueue.reportJobStatus(userId);
   }

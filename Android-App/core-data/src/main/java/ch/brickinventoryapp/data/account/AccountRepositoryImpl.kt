@@ -6,6 +6,7 @@ import ch.brickinventoryapp.contract.LoginRequest
 import ch.brickinventoryapp.contract.LoginResponse
 import ch.brickinventoryapp.contract.PasskeyLoginRequest
 import ch.brickinventoryapp.contract.PasskeyOptionsRequest
+import ch.brickinventoryapp.contract.PasskeyRegisterRequest
 import ch.brickinventoryapp.contract.PasswordChange
 import ch.brickinventoryapp.contract.ProfileRequest
 import ch.brickinventoryapp.contract.QrCollectRequest
@@ -27,10 +28,7 @@ import ch.brickinventoryapp.data.repository.withoutContent
 import ch.brickinventoryapp.dataapi.account.AccountRepository
 import ch.brickinventoryapp.dataapi.account.LoginReply
 import ch.brickinventoryapp.dataapi.account.RedemptionOutcome
-import ch.brickinventoryapp.dataapi.account.SwappedToken
 import ch.brickinventoryapp.model.appearance.Design
-import ch.brickinventoryapp.model.coroutines.BrickDispatchers
-import ch.brickinventoryapp.model.coroutines.Dispatcher
 import ch.brickinventoryapp.model.domain.AccountCreation
 import ch.brickinventoryapp.model.domain.AccountOwner
 import ch.brickinventoryapp.model.domain.AccountSettings
@@ -56,7 +54,6 @@ import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.model.util.parseInstant
 import ch.brickinventoryapp.network.util.AppLog
 import ch.brickinventoryapp.network.util.NetworkPolicy
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -71,8 +68,6 @@ import javax.inject.Singleton
 @Singleton
 internal class AccountRepositoryImpl @Inject constructor(
     private val api: AccountApi,
-    /** For the blocking swap. */
-    @param:Dispatcher(BrickDispatchers.IO) private val io: CoroutineDispatcher,
     private val json: Json,
 ) : AccountRepository {
 
@@ -90,7 +85,7 @@ internal class AccountRepositoryImpl @Inject constructor(
         username: String,
         password: String,
         code: String?,
-                      scope: String,
+        scope: String,
         passkey: JsonObject?
     ): Outcome<LoginReply> {
         var routes = SecondFactorRefusal()
@@ -128,10 +123,10 @@ internal class AccountRepositoryImpl @Inject constructor(
         safeCall {
             api.loginPasskey(
                 PasskeyLoginRequest(
-            response = response,
-            scope = scope,
-            neverExpires = NetworkPolicy.isHttps(serverUrl)
-        )
+                    response = response,
+                    scope = scope,
+                    neverExpires = NetworkPolicy.isHttps(serverUrl)
+                )
             )
         }.mapData { it.asLogin() }
 
@@ -169,13 +164,13 @@ internal class AccountRepositoryImpl @Inject constructor(
         safeCall {
             api.register(
                 RegisterRequest(
-                username = creation.user,
-                email = creation.email,
-                firstName = creation.firstName,
-                lastName = creation.lastName,
-                password = creation.password,
-                language = creation.language
-            )
+                    username = creation.user,
+                    email = creation.email,
+                    firstName = creation.firstName,
+                    lastName = creation.lastName,
+                    password = creation.password,
+                    language = creation.language
+                )
             )
         }.promised({ it.success }, { it.error }) { Registration(it.emailSent, it.consoleMode) }
 
@@ -206,14 +201,14 @@ internal class AccountRepositoryImpl @Inject constructor(
         safeCall {
             api.updateProfile(
                 ProfileRequest(
-                username = change.user,
-                email = change.email,
-                firstName = change.firstName,
-                lastName = change.lastName,
-                passwordCurrent = proof.password,
-                code = proof.code,
-                passkey = passkeyJson(proof.passkey)
-            )
+                    username = change.user,
+                    email = change.email,
+                    firstName = change.firstName,
+                    lastName = change.lastName,
+                    passwordCurrent = proof.password,
+                    code = proof.code,
+                    passkey = passkeyJson(proof.passkey)
+                )
             )
         }.promised({ it.success }) { ProfileSaved(newAddress = it.emailChanged == true, mailSent = it.emailSent == true) }
 
@@ -222,17 +217,17 @@ internal class AccountRepositoryImpl @Inject constructor(
         newValue: String,
         code: String?,
         passkey: String?,
-                                        revokePasskeys: Boolean
+        revokePasskeys: Boolean
     ): Outcome<Unit> =
         safeCall {
             api.changePassword(
                 PasswordChange(
-                current = current,
-                newPassword = newValue,
-                code = code,
-                passkey = passkeyJson(passkey),
-                passkeysRevoked = revokePasskeys
-            )
+                    current = current,
+                    newPassword = newValue,
+                    code = code,
+                    passkey = passkeyJson(passkey),
+                    passkeysRevoked = revokePasskeys
+                )
             )
         }.done()
 
@@ -247,6 +242,13 @@ internal class AccountRepositoryImpl @Inject constructor(
     override suspend fun deletePasskey(id: Int, proof: StepUpProof): Outcome<Int> =
         safeCall { api.deletePasskey(id, proof.asRequest()) }.promised({ it.success }) { it.deleted }
 
+    override suspend fun passkeyRegisterOptions(proof: StepUpProof): Outcome<JsonObject> =
+        safeCall { api.passkeyRegisterOptions(proof.asRequest()) }.promised({ it.success }) { it.options }
+
+    override suspend fun registerPasskey(response: String, name: String): Outcome<String> =
+        safeCall { api.registerPasskey(PasskeyRegisterRequest(name = name, response = passkeyJson(response))) }
+            .promised({ it.success }) { it.passkey.name }
+
     override suspend fun getTokens(): Outcome<List<DeviceView>> =
         safeCall { api.getTokens() }.promised({ it.success }, { it.error }) { r -> r.tokens.map { it.asDevice() } }
 
@@ -256,23 +258,6 @@ internal class AccountRepositoryImpl @Inject constructor(
     override suspend fun endOther(): Outcome<Int> =
         safeCall { api.endOther(EndOthersRequest()) }
             .mapData { it.accesses }
-
-    /**
-     * Swap the token; [oldToken] explicitly goes along (see data/TokenSwap).
-     * Synchronous on an IO thread, bypassing OkHttp's dispatcher (AccountApi.rotateToken).
-     * The origin comes from the request that actually went: the new token is bound only to it.
-     */
-    override suspend fun rotateToken(oldToken: String): Outcome<SwappedToken> {
-        var origin: String? = null
-        val r = safeCall {
-            kotlinx.coroutines.withContext(io) { api.rotateToken("Bearer $oldToken").execute() }
-                .also { origin = NetworkPolicy.origin(it.raw().request.url.toString()) }
-        }
-        return when (r) {
-            is Outcome.Success -> Outcome.Success(SwappedToken(r.data.token, origin), state = r.state, buffered = r.buffered)
-            is Outcome.Failure -> r
-        }
-    }
 
     /**
      * Invalidate the token at the server before it disappears locally — otherwise it would stay

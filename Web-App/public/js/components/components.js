@@ -7,7 +7,7 @@ import { toast, showError } from '../generic/messages.js';
 import { echoDate } from '../generic/form.js';
 import { tRaw } from '../../i18n.js';
 import { registerActions, resolveAction } from '../core/registry.js';
-import { esc, html, joinHtml } from '../core/escaping.js';
+import { html, joinHtml } from '../core/escaping.js';
 import { loggedInAccount, accountCurrency } from '../core/state.js';
 import { viewState } from '../core/view-state.js';
 
@@ -82,19 +82,11 @@ export function orStroke(value) {
 }
 
 /**
- * Like [orStroke], but the value comes from the user and is escaped.
- * @param {string} value
- */
-export function textOrStroke(value) {
-  return value === null || value === undefined || value === '' ? '—' : esc(String(value));
-}
-
-/**
  * Error state of a list: reason and "try again". An empty list at this place would read as
  * "nothing captured", although only the server did not answer.
  * @param {{ reason?: string, again: string, arg?: string, title?: string, details?: string }} o  again: name of the load function (data-click)
  */
-export function errorState(o) {
+function errorState(o) {
   const arg = o.arg ? html` data-arg="${o.arg}"` : '';
   const details = o.details
     ? html`<details class="error-details"><summary>${tRaw('list.details')}</summary><code>${o.details}</code></details>`

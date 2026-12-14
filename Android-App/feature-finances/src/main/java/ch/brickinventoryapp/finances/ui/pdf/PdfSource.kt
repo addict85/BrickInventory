@@ -165,7 +165,7 @@ internal class PdfArea(private val area: ParcelFileDescriptor, private val openI
                 val reader = catchUnlessCancelled { ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY) }
                     .getOrElse {
                         writer.close()
-                    throw it
+                        throw it
                     }
                 return writer to reader
             } finally {

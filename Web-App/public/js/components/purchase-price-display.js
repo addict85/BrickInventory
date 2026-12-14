@@ -51,7 +51,7 @@ export function convertedText(a, totals) {
  * @param {{ currency?: string | null, price_estimated?: boolean, account_price?: number | null }} a
  * @param {number | null | undefined} amount
  */
-export function acquisitionPrice(a, amount) {
+function acquisitionPrice(a, amount) {
   // Without a price (and none the server could estimate) the row says so; an empty cell read as
   // a display error. The edit-prices button next to it fills it in later.
   if (amount == null) return html`<span class="text-mut">${tRaw('acq.price_unknown')}</span>`;

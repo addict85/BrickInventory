@@ -109,7 +109,7 @@ public fun AppCard(
         Card(
             modifier = modifier.fillMaxWidth(),
             shape = form,
-             elevation = survey,
+            elevation = survey,
             colors = colors,
             content = content
         )
@@ -119,14 +119,14 @@ public fun AppCard(
             role = Role.Button
             onClick(label = onClickLabel) {
                 onClick()
-            true
+                true
             }
         }
         Card(
             onClick = onClick,
             modifier = modifier.fillMaxWidth().then(controls),
             shape = form,
-             elevation = survey,
+            elevation = survey,
             colors = colors,
             content = content
         )

@@ -74,8 +74,11 @@ test('repository only writes to passed accounts', { concurrency: 1 }, async t =>
       await erf.setEntryState(tx, 'set', id, 'U', [own]);
       await erf.setEntryDate(tx, 'set', id, '2020-01-02', [own]);
     });
-    const z = await read('set_acquisitions', id);
-    assert.deepEqual([z.quantity, Number(z.purchase_price), z.condition, z.price_estimated], [3, 10, 'N', false]);
+    const row = await read('set_acquisitions', id);
+    assert.deepEqual(
+      [row.quantity, Number(row.purchase_price), row.condition, row.price_estimated],
+      [3, 10, 'N', false],
+    );
   });
 
   await t.test('counter-check: with the right account the same function works', async () => {
@@ -86,8 +89,11 @@ test('repository only writes to passed accounts', { concurrency: 1 }, async t =>
       await erf.setEntryState(tx, 'set', id, 'U', [foreign]);
       await erf.setEntryDate(tx, 'set', id, '2020-01-02', [foreign]);
     });
-    const z = await read('set_acquisitions', id);
-    assert.deepEqual([z.quantity, Number(z.purchase_price), z.condition, z.price_estimated], [99, 1, 'U', true]);
+    const row = await read('set_acquisitions', id);
+    assert.deepEqual(
+      [row.quantity, Number(row.purchase_price), row.condition, row.price_estimated],
+      [99, 1, 'U', true],
+    );
     assert.equal((await db.get('SELECT day::text AS t FROM set_acquisitions WHERE id = $1', [id])).t, '2020-01-02');
   });
 

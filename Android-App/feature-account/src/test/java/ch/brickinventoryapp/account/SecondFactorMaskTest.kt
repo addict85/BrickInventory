@@ -345,7 +345,7 @@ class SecondFactorMaskTest {
         val node = compose.onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes()
             .first { n ->
                 n.config.getOrNull(SemanticsProperties.EditableText) == null &&
-                n.config.getOrNull(SemanticsActions.GetTextLayoutResult) != null
+                    n.config.getOrNull(SemanticsActions.GetTextLayoutResult) != null
             }
         val outcome = mutableListOf<TextLayoutResult>()
         node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(outcome)

@@ -45,15 +45,15 @@ private fun asForm(b: Editing): ItemF1 = when (b) {
     is Editing.RecordSet -> with(b.wish) {
         ItemF1.RecordSet(
             SetRequestF1(
-            setNumber,
-            quantity,
-            purchasePrice?.asDouble(),
-            condition,
-            owner,
-            storageLocation,
-            currency?.code,
-            purchaseDate?.toString()
-        )
+                setNumber,
+                quantity,
+                purchasePrice?.asDouble(),
+                condition,
+                owner,
+                storageLocation,
+                currency?.code,
+                purchaseDate?.toString()
+            )
         )
     }
     is Editing.CreateWantedItem -> with(b.wish) { ItemF1.CreateWantedItem(RememberRequestF1(setNumber, condition, owner)) }
@@ -77,15 +77,15 @@ private fun asEditing(p: ItemF1): Editing = when (p) {
     is ItemF1.RecordSet -> with(p.request) {
         Editing.RecordSet(
             EntryRequest(
-            setNumber = setNumber,
-            quantity = quantity,
-            purchasePrice = purchasePrice.asMoney(),
-            condition = condition,
-            owner = ownerUserId,
-            storageLocation = storage,
-            currency = currency?.let(::CurrencyCode),
-            purchaseDate = date?.let(::dayOrNull)
-        )
+                setNumber = setNumber,
+                quantity = quantity,
+                purchasePrice = purchasePrice.asMoney(),
+                condition = condition,
+                owner = ownerUserId,
+                storageLocation = storage,
+                currency = currency?.let(::CurrencyCode),
+                purchaseDate = date?.let(::dayOrNull)
+            )
         )
     }
     is ItemF1.CreateWantedItem -> with(p.request) { Editing.CreateWantedItem(WantedRequest(setNumber, condition, ownerUserId)) }
@@ -94,7 +94,7 @@ private fun asEditing(p: ItemF1): Editing = when (p) {
         Editing.RecordPart(
             PartEntry(
                 number = partNumber, colorId = colorId, colorName = colorName, colorHex = colorHex,
-            quantity = quantity, unitPrice = unitPrice.asMoney(), condition = condition, owner = ownerUserId, storageLocation = storage
+                quantity = quantity, unitPrice = unitPrice.asMoney(), condition = condition, owner = ownerUserId, storageLocation = storage
             )
         )
     }
@@ -103,14 +103,14 @@ private fun asEditing(p: ItemF1): Editing = when (p) {
     is ItemF1.RecordFigure -> with(p.request) {
         Editing.RecordFigure(
             FigureEntry(
-            number = figNumber,
-            blNumber = blFigNumber,
-            quantity = quantity,
-            unitPrice = unitPrice.asMoney(),
-            condition = condition,
-            owner = ownerUserId,
-            storageLocation = storage
-        )
+                number = figNumber,
+                blNumber = blFigNumber,
+                quantity = quantity,
+                unitPrice = unitPrice.asMoney(),
+                condition = condition,
+                owner = ownerUserId,
+                storageLocation = storage
+            )
         )
     }
     is ItemF1.EditFigure -> Editing.EditFigure(p.figNumber, change(p.request), p.owner, p.base)
@@ -151,8 +151,8 @@ internal sealed class ItemF1 {
     data class DeleteWantedItem(
         val setNumber: String,
         @SerialName(
-        "zustand"
-    ) val condition: Condition,
+            "zustand"
+        ) val condition: Condition,
         @SerialName("besitzer") val owner: Int? = null
     ) : ItemF1()
 
@@ -166,10 +166,10 @@ internal sealed class ItemF1 {
         val partNumber: String,
         val colorId: Int,
         @SerialName(
-        "anfrage"
-    ) val request: ChangeF1,
+            "anfrage"
+        ) val request: ChangeF1,
         @SerialName("besitzer") val owner: Int? = null,
-                        @EncodeDefault(EncodeDefault.Mode.NEVER) val base: String? = null
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val base: String? = null
     ) : ItemF1()
 
     @Serializable
@@ -178,7 +178,7 @@ internal sealed class ItemF1 {
         val partNumber: String,
         val colorId: Int,
         @SerialName("besitzer") val owner: Int? = null,
-                          @EncodeDefault(EncodeDefault.Mode.NEVER) val base: String? = null
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val base: String? = null
     ) : ItemF1()
 
     @Serializable
@@ -190,10 +190,10 @@ internal sealed class ItemF1 {
     data class EditFigure(
         val figNumber: String,
         @SerialName(
-        "anfrage"
-    ) val request: ChangeF1,
+            "anfrage"
+        ) val request: ChangeF1,
         @SerialName("besitzer") val owner: Int? = null,
-                          @EncodeDefault(EncodeDefault.Mode.NEVER) val base: String? = null
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val base: String? = null
     ) : ItemF1()
 
     @Serializable
@@ -201,7 +201,7 @@ internal sealed class ItemF1 {
     data class DeleteFigure(
         val figNumber: String,
         @SerialName("besitzer") val owner: Int? = null,
-                            @EncodeDefault(EncodeDefault.Mode.NEVER) val base: String? = null
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val base: String? = null
     ) : ItemF1()
 }
 

@@ -87,7 +87,7 @@ internal class Redeemer(
         serverUrl: String,
         token: String,
         pin: String? = null,
-                 origin: String? = NetworkPolicy.origin(serverUrl)
+        origin: String? = NetworkPolicy.origin(serverUrl)
     ): RedemptionOutcome {
         val target = ownAddress(serverUrl, ApiAddresses.LOGOUT)
         if (token.isBlank() || target == null) return RedemptionOutcome.GIVE_UP
@@ -170,7 +170,7 @@ private class RemembersRejection(
     private inline fun <T> track(block: () -> T): T =
         try { block() } catch (e: CertificateUnresolved) {
             declined.set(true)
-        throw e
+            throw e
         }
 
     override fun checkServerTrusted(chain: Array<java.security.cert.X509Certificate>, authType: String) =

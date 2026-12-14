@@ -33,7 +33,7 @@ class PercentFormatTest {
     private fun platform(share: Double) = NumberFormat.getPercentInstance(appNumberLocale())
         .apply {
             minimumFractionDigits = 1
-        maximumFractionDigits = 1
+            maximumFractionDigits = 1
         }.format(share)
 
     @Test

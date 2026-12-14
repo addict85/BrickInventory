@@ -63,7 +63,8 @@ test('registration and yes/no settings', { concurrency: 1 }, async t => {
     await db.run(
       "DELETE FROM global_settings WHERE key IN ('registration_enabled', 'smtp_secure', 'smtp_host', 'smtp_user')",
     );
-    for (const z of prior) await db.run('INSERT INTO global_settings (key, value) VALUES ($1, $2)', [z.key, z.value]);
+    for (const row of prior)
+      await db.run('INSERT INTO global_settings (key, value) VALUES ($1, $2)', [row.key, row.value]);
     await db.run('DELETE FROM users WHERE username = ANY($1)', [[CHEF, NEW]]);
     await db.pool.end().catch(() => {});
   });
@@ -170,12 +171,12 @@ test('registration and yes/no settings', { concurrency: 1 }, async t => {
     assert.equal(assertLoginAllowed(await row())?.code, 'email_not_confirmed');
     const r = await callIt('PUT', `/auth/users/${fresh}/approve`, {});
     assert.equal(r.status, 200, JSON.stringify(r.body));
-    const z = await row();
+    const entry = await row();
     assert.deepEqual(
-      [z.email, z.email_verified, z.registration_pending, z.new_email],
+      [entry.email, entry.email_verified, entry.registration_pending, entry.new_email],
       [`${NEW}@example.org`, true, false, null],
     );
-    assert.equal(assertLoginAllowed(z), null);
+    assert.equal(assertLoginAllowed(entry), null);
     assert.equal((await inList()).awaiting_confirmation, false);
     assert.equal(
       (await db.get('SELECT action FROM admin_log WHERE target_id = $1 ORDER BY id DESC LIMIT 1', [fresh])).action,

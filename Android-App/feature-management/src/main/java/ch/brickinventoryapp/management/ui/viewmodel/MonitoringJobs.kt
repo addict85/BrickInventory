@@ -112,9 +112,9 @@ internal class BricksetQueue(private val page: MonitoringPage) {
         page.scope.launch {
             page.messages.show(
                 when (val r = action()) {
-                is Outcome.Success -> success
-                is Outcome.Failure -> Message.Resource(failure, listOf(setNumber, errorMessage(r)))
-            }
+                    is Outcome.Success -> success
+                    is Outcome.Failure -> Message.Resource(failure, listOf(setNumber, errorMessage(r)))
+                }
             )
         }
     }

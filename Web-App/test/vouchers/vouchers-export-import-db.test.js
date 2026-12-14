@@ -80,12 +80,12 @@ async function setup() {
   await fs.promises.mkdir(dir, { recursive: true });
   const { createVoucher } = require('../helpers/sources').testArea('vouchers').vouchers;
   for (const k of CARDS) {
-    const z = await createVoucher(MAIN, { number: k.nr, pin: k.pin, amount: k.app, currency: 'CHF' });
+    const row = await createVoucher(MAIN, { number: k.nr, pin: k.pin, amount: k.app, currency: 'CHF' });
     await _req('src/vouchers/voucherFiles.js').writeVoucherPdf(
-      path.join(dir, `${z.id}.pdf`),
+      path.join(dir, `${row.id}.pdf`),
       await buildVoucher(k.printedOut, k.nr, k.pin),
     );
-    await db.run('UPDATE vouchers SET pdf_path=$1 WHERE id=$2', [`${MAIN}/${z.id}.pdf`, z.id]);
+    await db.run('UPDATE vouchers SET pdf_path=$1 WHERE id=$2', [`${MAIN}/${row.id}.pdf`, row.id]);
   }
   // A voucher WITHOUT an original — captured by hand.
   await createVoucher(MAIN, { number: '5045076374450033388', pin: null, amount: 42.5, currency: 'CHF' });
@@ -207,16 +207,19 @@ test('vouchers: export and import via the real addresses', { concurrency: 1 }, a
     assert.equal(b.multiple.errors, 0, `${b.multiple.errors} errors: ${JSON.stringify(b.multiple.results)}`);
 
     for (const k of CARDS) {
-      const z = await db.get('SELECT id, amount, pin, currency FROM vouchers WHERE user_id=$1 AND number_search=$2', [
+      const row = await db.get('SELECT id, amount, pin, currency FROM vouchers WHERE user_id=$1 AND number_search=$2', [
         MAIN,
         search(MAIN, k.nr),
       ]);
-      assert.ok(z, `${k.nr} did not come back`);
-      assert.equal(Number(z.amount), k.app, `${k.nr}: ${z.amount} instead of ${k.app}`);
+      assert.ok(row, `${k.nr} did not come back`);
+      assert.equal(Number(row.amount), k.app, `${k.nr}: ${row.amount} instead of ${k.app}`);
       assert.equal(
-        _req('src/infra/secret.js').decrypt(z.pin, _req('src/vouchers/repository/vouchers.js').pinContext(MAIN, z.id)),
+        _req('src/infra/secret.js').decrypt(
+          row.pin,
+          _req('src/vouchers/repository/vouchers.js').pinContext(MAIN, row.id),
+        ),
         k.pin,
-        `${k.nr}: PIN ${z.pin} instead of ${k.pin}`,
+        `${k.nr}: PIN ${row.pin} instead of ${k.pin}`,
       );
     }
     // And the one captured by hand, which never had a PDF.

@@ -1,13 +1,13 @@
 // Check freely editable catalog fields before the database: that is where stored XSS began.
 import { z } from 'zod';
-import { failDomain, type ErrorCode } from '../infra/errorTexts';
+import { failDomain, type ErrorCode, type ErrorKind } from '../infra/errorTexts';
 import { isYes, strictBool } from '../infra/validate';
 import { moneyInput } from './money';
 
 /** What Rebrickable and BrickLink actually assign. */
 const ITEM_NUMBER_RE = /^[A-Za-z0-9][A-Za-z0-9._/-]{0,63}$/;
 
-export function numberRequired(value: unknown, field = 'part_number'): string {
+function numberRequired(value: unknown, field = 'part_number'): string {
   const v = String(value ?? '').trim();
   if (!v) failDomain('invalid', 'field_required', { field: field });
   if (!ITEM_NUMBER_RE.test(v)) failDomain('invalid', 'field_number_invalid', { field: field });
@@ -154,6 +154,24 @@ export const input = {
   rule: <T>(check: (v: unknown) => T, json: Record<string, unknown>) => asSchema(check, json, true),
   itemNumber: (field: string) =>
     asSchema(v => numberRequired(v, field), { type: 'string', pattern: ITEM_NUMBER_RE.source }, true),
+  /** A mandatory text, trimmed: missing, empty or longer than `max` fails with the error the service raised
+   * for it before, so a client sees the same status and code. A number counts as its digits. */
+  requiredText: (max: number, kind: ErrorKind, code: ErrorCode, json: Record<string, unknown> = { type: 'string' }) =>
+    asSchema(
+      v => {
+        const s = typeof v === 'string' || typeof v === 'number' ? String(v).trim() : '';
+        if (!s || s.length > max) failDomain(kind, code);
+        return s;
+      },
+      { ...json, minLength: 1, maxLength: max },
+      true,
+    ),
+  /** Empty or null: none. Otherwise the same format as a required item number. */
+  optionalItemNumber: (field: string) =>
+    asSchema(v => (v == null || String(v).trim() === '' ? null : numberRequired(v, field)), {
+      type: ['string', 'null'],
+      pattern: `^$|${ITEM_NUMBER_RE.source}`,
+    }),
   text: (max = 200) => asSchema(v => optionalText(v, max), { type: ['string', 'null'], maxLength: max }),
   imageUrl: () => asSchema(optionalImageUrl, { type: ['string', 'null'], format: 'uri', pattern: '^https:' }),
   /** Without `mandatory` the quantity may be missing or null; then it stays as it is. */

@@ -48,7 +48,7 @@ function purchaseCell(s) {
 }
 
 /** Market value of the quantity with the trend against the purchase price. @param {Tile} s */
-export function valueCell(s) {
+function valueCell(s) {
   if (s.tile_value_total == null || !s.tile_price) return html`<span class="text-mut">—</span>`;
   const buy = s.avg_purchase_price ?? s.max_purchase_price;
   const pnl = isGift(buy) ? '' : pnlBadge(s.tile_pnl_pct, buy);

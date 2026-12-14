@@ -71,7 +71,7 @@ internal class TileLook(val isBrick: Boolean, val isStud: Boolean, val isGloss: 
 internal class TileBadges(
     val pnl: (@Composable () -> Unit)?,
     val quantity: (@Composable () -> Unit)?,
-                          val waiting: (@Composable () -> Unit)? = null
+    val waiting: (@Composable () -> Unit)? = null
 )
 
 /** Where the tile's image comes from; [retryNonce] makes Coil fetch it once more after an error. */
@@ -152,7 +152,7 @@ internal fun QuantityBadge(set: SetView) {
         Text(
             stringResource(R.string.gallery_quantity_badge, set.quantity),
             Modifier.padding(horizontal = 6.dp, vertical = Spacing.hairline)
-            .readAloudAs(pluralStringResource(R.plurals.gallery_stat_units, set.quantity, fmtInt(set.quantity))),
+                .readAloudAs(pluralStringResource(R.plurals.gallery_stat_units, set.quantity, fmtInt(set.quantity))),
             color = MaterialTheme.colorScheme.onPrimary,
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold
@@ -181,8 +181,8 @@ internal fun TileImage(
             ProductImage(
                 model = source.imageUrl?.let {
                     ImageRequest.Builder(ctx).data(it)
-                    .memoryCacheKeyExtra("retry", source.retryNonce.toString())
-                    .crossfade(soft).build()
+                        .memoryCacheKeyExtra("retry", source.retryNonce.toString())
+                        .crossfade(soft).build()
                 },
                 imageLoader = source.imageLoader,
                 // Without a description: the tile summarizes its content, and the
@@ -195,10 +195,10 @@ internal fun TileImage(
                     .fillMaxSize()
                     .then(
                         when {
-                        look.isBrick -> Modifier
-                        row -> Modifier.clip(RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp))
-                        else -> Modifier.clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
-                    }
+                            look.isBrick -> Modifier
+                            row -> Modifier.clip(RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp))
+                            else -> Modifier.clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+                        }
                     ),
                 contentScale = ContentScale.Fit,
                 fallbackSize = if (row) 32.dp else 48.dp,
@@ -265,14 +265,14 @@ internal fun TileTexts(
                 // on its own line cost a third of the next line at 200%.
                 if (row) {
                     FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.tiny),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.hairline),
-                ) {
-                    badges.pnl?.invoke()
-                    badges.quantity?.invoke()
-                    badges.waiting?.invoke()
-                    ConditionBadges(set.conditions, set.condition, exceptionOnly = true)
-                }
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.tiny),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.hairline),
+                    ) {
+                        badges.pnl?.invoke()
+                        badges.quantity?.invoke()
+                        badges.waiting?.invoke()
+                        ConditionBadges(set.conditions, set.condition, exceptionOnly = true)
+                    }
                 } else {
                     ConditionBadges(set.conditions, set.condition, exceptionOnly = true)
                 }
@@ -316,8 +316,8 @@ private fun TileAmountRows(set: SetView, row: Boolean, amount: Money?, currency:
         Text(
             if (amount != null) label else stringResource(R.string.gallery_card_no_market),
             style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
     }
@@ -325,47 +325,47 @@ private fun TileAmountRows(set: SetView, row: Boolean, amount: Money?, currency:
     // the amount instead of wrapping character by character.
     if (amount != null) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-        if (row) {
+            if (row) {
+                Text(
+                    label,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.align(Alignment.CenterVertically)
+                )
+            }
             Text(
-                label,
-                style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fmtMoney(amount, currency),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 softWrap = false,
-            modifier = Modifier.align(Alignment.CenterVertically)
-            )
-        }
-        Text(
-            fmtMoney(amount, currency),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.align(Alignment.CenterVertically)
-        )
-        // The amount applies per piece; the finances show the same set with the value
-        // of all pieces, and without the hint the numbers wouldn't match up.
-        if (set.quantity > 1) {
-            Text(
-                stringResource(R.string.gallery_price_each),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.align(Alignment.CenterVertically)
             )
+            // The amount applies per piece; the finances show the same set with the value
+            // of all pieces, and without the hint the numbers wouldn't match up.
+            if (set.quantity > 1) {
+                Text(
+                    stringResource(R.string.gallery_price_each),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.align(Alignment.CenterVertically)
+                )
+            }
         }
-    }
     } else if (row) {
         Text(
-        stringResource(R.string.gallery_card_no_market),
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis
-    )
+            stringResource(R.string.gallery_card_no_market),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     } else {
         // The amount line's height: the tile keeps the size of its neighbours.
         Text("", style = MaterialTheme.typography.labelMedium, maxLines = 1)
@@ -407,12 +407,12 @@ internal fun TileFrame(
                 // image; from tablet width the full height as in the web.
                 if (isBrick) {
                     BoxWithConstraints {
-                    BrickStudCap(
-                        mass = StudsMass.Brick,
-                        history = BrickEdgesHistory,
-                        height = if (maxWidth < 240.dp) 12.dp else null
-                    )
-                }
+                        BrickStudCap(
+                            mass = StudsMass.Brick,
+                            history = BrickEdgesHistory,
+                            height = if (maxWidth < 240.dp) 12.dp else null
+                        )
+                    }
                 }
                 // The `noppe` design's brick cap — position modulo six,
                 // exactly like `.sc:nth-child(6n+…)` in `themes/noppe.css`. The same
@@ -424,9 +424,9 @@ internal fun TileFrame(
                 // and text with ContentScale.Fit.
                 if (row) {
                     Row(verticalAlignment = Alignment.Top) {
-                    canvas(Modifier.width(ROW_IMAGE_WIDTH).aspectRatio(IMAGE_ASPECT_RATIO))
-                    texts(Modifier.weight(1f))
-                }
+                        canvas(Modifier.width(ROW_IMAGE_WIDTH).aspectRatio(IMAGE_ASPECT_RATIO))
+                        texts(Modifier.weight(1f))
+                    }
                 } else {
                     canvas(Modifier.fillMaxWidth().aspectRatio(IMAGE_ASPECT_RATIO))
                     texts(Modifier)
@@ -435,10 +435,10 @@ internal fun TileFrame(
         }
         if (isBrick) {
             StudsSeries(
-            mass = StudsMass.Brick,
-            modifier = Modifier.align(Alignment.TopStart),
-            color = LocalBrickDecor.current.studs,
-        )
+                mass = StudsMass.Brick,
+                modifier = Modifier.align(Alignment.TopStart),
+                color = LocalBrickDecor.current.studs,
+            )
         }
     }
 }

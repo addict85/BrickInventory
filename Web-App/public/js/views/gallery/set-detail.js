@@ -111,9 +111,13 @@ function setDetailHtml(sn, acqs) {
 /** Load the price history in the background, without holding up the dialog.
  * @param {string} sn @param {import('../../../../frontend-types/contract').Acquisition[]} acqs */
 function loadSetFollowups(sn, acqs) {
-  const prices = (/** @type {string} */ z) =>
-    new Set(acqs.filter(a => a.condition === z && a.purchase_price != null).map(a => a.unit_price ?? a.purchase_price));
-  const multi = new Set(['N', 'U'].filter(z => prices(z).size > 1));
+  const prices = (/** @type {string} */ condition) =>
+    new Set(
+      acqs
+        .filter(a => a.condition === condition && a.purchase_price != null)
+        .map(a => a.unit_price ?? a.purchase_price),
+    );
+  const multi = new Set(['N', 'U'].filter(condition => prices(condition).size > 1));
   // The answer can arrive after closing or after switching sets; then it no longer belongs in the dialog.
   api('GET', `/v2/sets/${sn}/price-history`).then(ph => {
     if (!openSet || openSet.set_number !== sn) return;
@@ -154,7 +158,7 @@ function detailFailed(d, sn) {
 /**
  * @param {string} sn
  */
-export async function openModal(sn) {
+async function openModal(sn) {
   const run = ++setDetailState.detailRun;
   // The dialog appears right away, with a placeholder: on a slow connection nothing happened until
   // the answer arrived, and a second tap opened it twice.
@@ -237,7 +241,7 @@ if (typeof MutationObserver === 'function')
     if (!G('set-modal').classList.contains('open')) saveQuantityNow();
   }).observe(G('set-modal'), { attributes: true, attributeFilter: ['class'] });
 
-export function autosaveSet() {
+function autosaveSet() {
   if (!openSet) return;
   setQuantitiesField();
   if (setDetailState.autosaveTimer !== null) clearTimeout(setDetailState.autosaveTimer);
@@ -380,14 +384,14 @@ registerActions({
   openModal,
 });
 
-export function mQtyDec() {
+function mQtyDec() {
   const n = parseInt(G('m-qty').value || '1', 10);
   if (n <= 1) return;
   setQuantitiesField(n - 1);
   autosaveSet();
 }
 
-export function mQtyInc() {
+function mQtyInc() {
   setQuantitiesField(parseInt(G('m-qty').value || '1', 10) + 1);
   autosaveSet();
 }

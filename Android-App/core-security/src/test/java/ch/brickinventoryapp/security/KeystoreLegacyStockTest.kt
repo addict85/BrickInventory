@@ -32,7 +32,7 @@ class KeystoreLegacyStockTest {
         override fun generate(alias: String, onlyUnlocked: Boolean): SecretKey =
             KeyGenerator.getInstance("AES").apply { init(256) }.generateKey().also {
                 key[alias] = it
-            created += alias
+                created += alias
             }
         override fun delete(alias: String) { key.remove(alias) }
     }

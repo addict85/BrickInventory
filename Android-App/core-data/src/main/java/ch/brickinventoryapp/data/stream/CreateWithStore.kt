@@ -32,13 +32,13 @@ internal class CreateWithStore @Inject constructor(
         storage: String?,
     ): Flow<SetCreateStep> = create(
         EntryRequest(
-        setNumber = setNumber,
-        quantity = quantity,
-        purchasePrice = purchasePrice,
-        condition = condition,
-        owner = ownerUserId,
-        storageLocation = storage
-    )
+            setNumber = setNumber,
+            quantity = quantity,
+            purchasePrice = purchasePrice,
+            condition = condition,
+            owner = ownerUserId,
+            storageLocation = storage
+        )
     )
 
     override fun create(wish: EntryRequest): Flow<SetCreateStep> = flow {

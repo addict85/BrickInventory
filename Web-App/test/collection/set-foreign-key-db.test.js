@@ -121,7 +121,7 @@ test('set contents and value sets', { concurrency: 1 }, async t => {
       const r = await c.query(`SELECT conname, convalidated FROM pg_constraint WHERE conname = ANY($1)`, [
         KEY.map(s => s[1]),
       ]);
-      const state = Object.fromEntries(r.rows.map(z => [z.conname, z.convalidated]));
+      const state = Object.fromEntries(r.rows.map(row => [row.conname, row.convalidated]));
       assert.equal(Object.keys(state).length, KEY.length, 'not every key was created');
       assert.equal(state.parts_set_fk, false, 'the violated key counts as validated');
       assert.equal(state.minifigs_set_fk, true, 'a clean key stayed unvalidated');

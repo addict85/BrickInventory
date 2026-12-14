@@ -89,7 +89,7 @@ class RestoreAfterLockTest {
         val reads = AtomicInteger()
         override val data = flow {
             reads.incrementAndGet()
-        emitAll(inner.data)
+            emitAll(inner.data)
         }
         override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences) = inner.updateData(transform)
     }
@@ -122,12 +122,12 @@ class RestoreAfterLockTest {
         writer.waitOnStart()
         runBlocking {
             writer.saveServerUrl("https://brick.example")
-        writer.saveAuthToken("tok-a")
+            writer.saveAuthToken("tok-a")
         }
         areas.removeAt(0).cancel()
         return tokenStore(wipe).also {
             it.waitOnStart()
-        waitFor(it, "tok-a")
+            waitFor(it, "tok-a")
         }
     }
 

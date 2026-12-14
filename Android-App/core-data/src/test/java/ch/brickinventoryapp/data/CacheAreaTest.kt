@@ -47,8 +47,8 @@ class CacheAreaTest {
         assertEquals(
             setOf(
                 "SETS", "WANTED_LIST", "PARTS", "FIGURES", "MANUAL_PARTS", "MANUAL_FIGURES", "VOUCHERS",
-            "PRICE_ALARMS", "STORAGE_LOCATIONS", "METRICS", "CATALOG_META", "VALUATION", "PARTS_VALUATION",
-            "FIGURES_VALUATION", "PROFIT", "VALUE_HISTORY", "HOUSEHOLD", "HOUSEHOLD_MEMBERS"
+                "PRICE_ALARMS", "STORAGE_LOCATIONS", "METRICS", "CATALOG_META", "VALUATION", "PARTS_VALUATION",
+                "FIGURES_VALUATION", "PROFIT", "VALUE_HISTORY", "HOUSEHOLD", "HOUSEHOLD_MEMBERS"
             ),
             StockKind.entries.map { it.name }.toSet()
         )
@@ -157,7 +157,7 @@ class CacheAreaTest {
         old.forEach { File(it.apply { mkdirs() }, "sets.json").writeText("{}") }
         val foreign = File(noBackup, "bestand.db").apply {
             parentFile!!.mkdirs()
-        writeText("x")
+            writeText("x")
         }
         cleanOldResponseStore(noBackup, cache)
         assertEquals("The old response store is still there", emptyList<File>(), old.filter { it.exists() })

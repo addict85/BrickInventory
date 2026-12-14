@@ -11,6 +11,7 @@ import { hasCurve, onSnapshot, overviewQuery, showChart, showChartFailure } from
 import { showAccessHint, showMetrics } from '../../components/finance-metrics.js';
 import { legend, pmRows, setRow, totalCells, totalsTable } from '../../components/finance-rows.js';
 import { viewState } from '../../core/view-state.js';
+import { registerView } from '../../core/view-hooks.js';
 /** @typedef {import('../../components/finance-rows.js').RowContext} RowContext */
 /** @typedef {import('../../components/finance-rows.js').ValuedSet} ValuedSet */
 
@@ -126,7 +127,7 @@ function sumsFrom(o) {
   };
 }
 
-export async function loadFinance() {
+async function loadFinance() {
   const hadTable = financeLoading();
   // All with the same account filter — otherwise a total from one scope would sit next to a listing from
   // another. The rows come from the valuations, every number above and below them from ONE snapshot.
@@ -147,7 +148,7 @@ export async function loadFinance() {
   const partsItems = partsVal.success ? partsVal.parts : [];
   const figsItems = figsVal.success ? figsVal.figs : [];
   const allRows = [...(d.sets || []), ...partsItems, ...figsItems];
-  const multiAccount = new Set(allRows.flatMap(z => (z.owners || []).map(o => o.id))).size > 1;
+  const multiAccount = new Set(allRows.flatMap(row => (row.owners || []).map(o => o.id))).size > 1;
   showMetrics(overview);
   showAccessHint(d.sets.some(s => s.error_code === 'no_bricklink_access'));
   showChart(overview);
@@ -397,4 +398,6 @@ registerActions({
   finFilter,
 });
 
+// Opening the view loads the part first (view-hooks.js); an emit before that finds no open finances to reload.
+registerView('finance', { open: () => loadFinance() });
 subscribe('financesLoad', () => loadFinance());

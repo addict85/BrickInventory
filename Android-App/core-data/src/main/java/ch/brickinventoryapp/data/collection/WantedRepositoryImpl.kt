@@ -60,7 +60,7 @@ internal class WantedRepositoryImpl @Inject constructor(
     override suspend fun createWantedItem(
         setNumber: String,
         condition: Condition,
-                                          ownerUserId: Int?
+        ownerUserId: Int?
     ): Outcome<Boolean> {
         val wish = WantedRequest(setNumber, condition, ownerUserId)
         val request = wish.asRequest()
@@ -80,7 +80,7 @@ internal class WantedRepositoryImpl @Inject constructor(
     override suspend fun moveWantedItem(
         setNumber: String,
         condition: Condition,
-                                              ofId: Int,
+        ofId: Int,
         toId: Int
     ): Outcome<Boolean> =
         store.caughtUp({ r -> FollowUp.WantedItemMoved(setNumber, condition, ofId, toId).takeIf { r.success } }) {
@@ -90,7 +90,7 @@ internal class WantedRepositoryImpl @Inject constructor(
     override suspend fun deleteWantedItem(
         setNumber: String,
         condition: Condition,
-                                           ownerUserId: Int?
+        ownerUserId: Int?
     ): Outcome<Unit> =
         store.write(Editing.DeleteWantedItem(setNumber, condition, ownerUserId), { GenericResponse(success = true) }) { key ->
             safeCall { api.deleteWantedItem(setNumber, condition.identifier, ownerUserId, key) }
@@ -103,10 +103,10 @@ internal class WantedRepositoryImpl @Inject constructor(
         setNumber: String,
         condition: Condition,
         quantity: Int,
-                                             purchasePrice: Money?,
+        purchasePrice: Money?,
         recordedAs: Condition?,
-                                             ownerUserId: Int?,
-                                             storage: String?
+        ownerUserId: Int?,
+        storage: String?
     ): Outcome<Boolean> {
         val wish = EntryRequest(
             setNumber = setNumber,
@@ -121,13 +121,13 @@ internal class WantedRepositoryImpl @Inject constructor(
                 api.adoptWantedItem(
                     setNumber,
                     condition.identifier,
-                WantedItemTakeoverRequest(
-                    quantity = quantity,
-                    purchasePrice = purchasePrice?.asDouble(),
-                    condition = recordedAs,
-                    ownerUserId = ownerUserId,
-                    storage = storage
-                )
+                    WantedItemTakeoverRequest(
+                        quantity = quantity,
+                        purchasePrice = purchasePrice?.asDouble(),
+                        condition = recordedAs,
+                        ownerUserId = ownerUserId,
+                        storage = storage
+                    )
                 )
             }
         }.mapData { it.action == "exists" }

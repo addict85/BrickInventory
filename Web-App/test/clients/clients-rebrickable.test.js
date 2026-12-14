@@ -108,23 +108,23 @@ test('429: waits as told, throttles the foreground and tries again', async t => 
       [`${API}/sets/immer-1/`]: [429, 'kein json'],
     }),
   );
-  const z = clientsAccess();
-  const k = rb.createRebrickable(z);
+  const row = clientsAccess();
+  const k = rb.createRebrickable(row);
   assert.equal((await k.fetchSet('10294-1')).name, 'Titanic');
-  assert.deepEqual(z.seen.throttled, [500]);
+  assert.deepEqual(row.seen.throttled, [500]);
   // Three times 429 (fallback wait 5 s, set clock instead of waiting): the status stays.
   mock.timers.enable({ apis: ['setTimeout'] });
   t.after(() => mock.timers.reset());
   const run = k.httpsGetRobust('https://rebrickable.com/api/v3/lego/sets/immer-1/', { Authorization: 'key x' });
-  while (z.seen.throttled.length < 4) {
+  while (row.seen.throttled.length < 4) {
     await new Promise(r => setImmediate(r));
     mock.timers.tick(5000);
   }
   assert.deepEqual(await run, { status: 429, body: '', buffer: Buffer.alloc(0) });
-  assert.deepEqual(z.seen.throttled.slice(1), [5000, 5000, 5000]);
+  assert.deepEqual(row.seen.throttled.slice(1), [5000, 5000, 5000]);
   // A set lookup turns the lasting 429 into its own error: the caller says "wait", not "no connection".
   const lookup = assert.rejects(k.fetchSet('immer-1'), rb.RebrickableThrottled);
-  while (z.seen.throttled.length < 7) {
+  while (row.seen.throttled.length < 7) {
     await new Promise(r => setImmediate(r));
     mock.timers.tick(5000);
   }
@@ -178,7 +178,7 @@ test('a foreign `next` does not get the key', async t => {
   const { parts } = await rb.createRebrickable(clientsAccess()).fetchSetParts('10294-1');
   assert.equal(parts.length, 2);
   assert.ok(
-    reported.some(z => /next points to a foreign host, 10294-1 stays incomplete/.test(z)),
+    reported.some(line => /next points to a foreign host, 10294-1 stays incomplete/.test(line)),
     reported.join('\n'),
   );
   assert.deepEqual(

@@ -92,10 +92,10 @@ public class HouseholdViewModel @Inject constructor(
             when (val r = household.createHouseholdInvite()) {
                 is Outcome.Success -> _householdState.update {
                     it.copy(
-                    fetch = Load.Data(Unit),
-                    inviteCode = r.data.code,
-                    inviteValidUntil = r.data.validSeconds?.let { s -> now() + s * 1000L }
-                )
+                        fetch = Load.Data(Unit),
+                        inviteCode = r.data.code,
+                        inviteValidUntil = r.data.validSeconds?.let { s -> now() + s * 1000L }
+                    )
                 }
                 is Outcome.Failure -> _householdState.update { it.copy(fetch = loadError(r)) }
             }

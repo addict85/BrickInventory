@@ -222,20 +222,20 @@ class CollectionWidget : GlanceAppWidget() {
             )
             if (rows) {
                 for ((name, amount) in c.rows) {
-                Row(GlanceModifier.fillMaxWidth()) {
-                    Text(
-                        name,
-                        GlanceModifier.defaultWeight(),
-                        maxLines = 1,
-                        style = TextStyle(fontSize = Type.bodySmall.fontSize, color = colors.onSurfaceVariant)
-                    )
-                    Text(
-                        amount,
-                        maxLines = 1,
-                        style = TextStyle(fontSize = Type.bodySmall.fontSize, fontWeight = FontWeight.Medium, color = main)
-                    )
+                    Row(GlanceModifier.fillMaxWidth()) {
+                        Text(
+                            name,
+                            GlanceModifier.defaultWeight(),
+                            maxLines = 1,
+                            style = TextStyle(fontSize = Type.bodySmall.fontSize, color = colors.onSurfaceVariant)
+                        )
+                        Text(
+                            amount,
+                            maxLines = 1,
+                            style = TextStyle(fontSize = Type.bodySmall.fontSize, fontWeight = FontWeight.Medium, color = main)
+                        )
+                    }
                 }
-            }
             }
             if (!wide) c.stamp?.let { stamp(it) }
         }

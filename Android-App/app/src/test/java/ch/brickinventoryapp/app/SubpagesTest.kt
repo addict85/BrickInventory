@@ -126,11 +126,11 @@ class SubpagesTest {
     private fun showAccount(): ProfileViewModel {
         val t = world.t
         val profile = t.track(
-            ProfileViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, SessionFake(), testPasskeyOrigin())
+            ProfileViewModel(testAccountRepository(t.api), t.messages, t.session, SessionFake(), testPasskeyOrigin())
         )
-        val devices = t.track(DevicesViewModel(testAccountRepository(t.api, t.io), t.messages, SessionFake(), RequestBinding.NONE))
-        val secondFactor = t.track(SecondFactorViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, testPasskeyOrigin()))
-        val passkeys = t.track(PasskeysViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, testPasskeyOrigin()))
+        val devices = t.track(DevicesViewModel(testAccountRepository(t.api), t.messages, SessionFake(), RequestBinding.NONE))
+        val secondFactor = t.track(SecondFactorViewModel(testAccountRepository(t.api), t.messages, t.session, testPasskeyOrigin()))
+        val passkeys = t.track(PasskeysViewModel(testAccountRepository(t.api), t.messages, t.session, testPasskeyOrigin()))
         show {
             AccountRoute(
                 snackbarHostState = remember { SnackbarHostState() },
@@ -175,8 +175,8 @@ class SubpagesTest {
         SettingsViewModel(
             world.t.area(),
             world.t.sync,
-            testAccountRepository(world.t.api, world.t.io),
-        world.t.alerts(),
+            testAccountRepository(world.t.api),
+            world.t.alerts(),
             testPartsRepository(world.t.api)
         )
     )
@@ -257,7 +257,7 @@ class SubpagesTest {
                 world.t.session,
                 world.t.filter(),
                 world.t.sync,
-            testHouseholdRepository(world.t.api)
+                testHouseholdRepository(world.t.api)
             )
         ).also { it.loadHousehold() }
         show { HouseholdRoute(vm, remember { SnackbarHostState() }, onBack = {}) }
@@ -294,7 +294,7 @@ class SubpagesTest {
                 world.t.session,
                 world.t.filter(),
                 world.t.sync,
-            testHouseholdRepository(world.t.api)
+                testHouseholdRepository(world.t.api)
             )
         ).also { it.loadHousehold() }
         show { HouseholdRoute(vm, remember { SnackbarHostState() }, onBack = {}) }
@@ -372,7 +372,7 @@ class SubpagesTest {
                 world.t.session,
                 world.t.filter(),
                 world.t.sync,
-            testHouseholdRepository(world.t.api)
+                testHouseholdRepository(world.t.api)
             )
         ).also { it.loadHousehold() }
         show { HouseholdRoute(vm, remember { SnackbarHostState() }, onBack = {}) }
@@ -493,7 +493,7 @@ class SubpagesTest {
         compose.onNode(chip).fetchSemanticsNode("reset without confirmation")
         compose.onNode(
             hasText(ctx.getString(R.string.partslist_reset)) and hasClickAction() and
-            hasAnyAncestor(isDialog())
+                hasAnyAncestor(isDialog())
         ).performClick()
         compose.waitForIdle()
         compose.onAllNodes(chip).assertCountEquals(0)
@@ -505,7 +505,7 @@ class SubpagesTest {
         val resolved = mutableListOf<String>()
         val vm = world.buildList { nr ->
             resolved += nr
-        "Baumhaus" to emptyList()
+            "Baumhaus" to emptyList()
         }
         show { PartsList(vm) }
         compose.onNode(hasSetTextAction() and hasText(ctx.getString(R.string.gallery_set_number))).performTextInput("21318")

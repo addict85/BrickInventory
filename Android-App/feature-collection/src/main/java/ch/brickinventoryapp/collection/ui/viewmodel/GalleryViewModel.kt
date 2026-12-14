@@ -96,8 +96,8 @@ public class GalleryViewModel @Inject constructor(
         source = { q ->
             if (q.accounts != null) {
                 accountView.gallery.observe(
-                q
-            )
+                    q
+                )
             } else {
                 sets.observeSets(q.search, q.theme, q.storageLocation, q.sort)
             }
@@ -143,10 +143,10 @@ public class GalleryViewModel @Inject constructor(
                 viewModelScope,
                 WHILE_SHOWN,
                 GalleryUiState(
-                galleryQuery = search.value,
-                galleryTheme = theme.value,
-                gallerySort = SetSort.from(sorting.value)
-            )
+                    galleryQuery = search.value,
+                    galleryTheme = theme.value,
+                    gallerySort = SetSort.from(sorting.value)
+                )
             )
 
     /** Market price and P&L per set; its own flow because it arrives after the list. */
@@ -248,9 +248,9 @@ private fun withoutReserved(st: GalleryUiState, v: GalleryViewModel.ReservedDele
         st
     } else {
         st.copy(
-        sets = st.sets.filterNot { it.setNumber == v.setNumber },
-        stats = st.stats?.let { k -> v.set?.let { withoutSet(k, it) } ?: k }
-    )
+            sets = st.sets.filterNot { it.setNumber == v.setNumber },
+            stats = st.stats?.let { k -> v.set?.let { withoutSet(k, it) } ?: k }
+        )
     }
 
 /**

@@ -80,7 +80,7 @@ class ErrorHintsTest {
                 actions = object : CatalogDetailActions {
                     override fun retry() { retried++ }
                 },
-                    addresses = NetworkAddressRules
+                addresses = NetworkAddressRules
             )
         }
         compose.onNodeWithText(ctx.getString(R.string.error_server_title)).fetchSemanticsNode("no heading of the error class")

@@ -179,11 +179,11 @@ public fun DetailTopAppBar(
                 )
                 if (subtitle != null) {
                     Text(
-                    subtitle,
+                        subtitle,
                         style = typo.bodySmall,
                         maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         },

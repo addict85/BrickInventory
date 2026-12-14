@@ -123,7 +123,7 @@ test('instructions as a job', { concurrency: 1 }, async t => {
     const E = _req('src/instructions/instructionJob.js');
     await E.enqueueInstruction('10005');
     await E.enqueueInstruction('10005-1');
-    const z = await require('../helpers/sources').testServices().jobQueue.countKind('instructions');
-    assert.equal(z.pending + z.running, 1, 'the same set (with and without version) queued twice');
+    const row = await require('../helpers/sources').testServices().jobQueue.countKind('instructions');
+    assert.equal(row.pending + row.running, 1, 'the same set (with and without version) queued twice');
   });
 });

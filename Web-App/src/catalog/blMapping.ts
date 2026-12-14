@@ -83,7 +83,7 @@ export async function blFetchNumbers(
   const out = new Map<string, string>();
   if (!rbIds.length) return out;
   const rows = await k.blMapping.effectiveNumbers(kind, rbIds, accounts(account));
-  for (const z of rows) out.set(String(z.rb_id), String(z.nr));
+  for (const row of rows) out.set(String(row.rb_id), String(row.nr));
   return out;
 }
 

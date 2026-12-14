@@ -90,7 +90,7 @@ class PhotoStudio(
         design: String,
         dark: Boolean,
         device: String,
-                   ready: () -> Boolean,
+        ready: () -> Boolean,
         condition: () -> Any?,
         content: @Composable () -> Unit
     ) {
@@ -137,7 +137,7 @@ class PhotoStudio(
         val looper = shadowOf(Looper.getMainLooper())
         repeat(10) {
             compose.mainClock.advanceTimeBy(50)
-        looper.idle()
+            looper.idle()
         }
         val window = ShadowDialog.getLatestDialog().window!!.decorView
         val root = composeRoot(window) ?: error("$name: no Compose in the dialog window")
@@ -166,7 +166,7 @@ class PhotoStudio(
         dark: Boolean = false,
         device: String = "phone",
         font: Float = 1f,
-                   dialog: @Composable () -> Unit
+        dialog: @Composable () -> Unit
     ) {
         val open = mutableStateOf(false)
         show(name, dark = dark, device = device, font = font, wait = false) { if (open.value) dialog() }

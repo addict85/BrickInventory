@@ -22,9 +22,9 @@ class StrongBoxFirstTest {
         assertEquals(
             "chip",
             strongBoxFirst { s ->
-            attempts += s
-        if (s) "chip" else "tee"
-        }
+                attempts += s
+                if (s) "chip" else "tee"
+            }
         )
         assertEquals(listOf(true), attempts)
 
@@ -43,7 +43,7 @@ class StrongBoxFirstTest {
         assertThrows(IllegalStateException::class.java) {
             strongBoxFirst<String> { s ->
                 attempts += s
-            error("Keystore")
+                error("Keystore")
             }
         }
         assertEquals(listOf(true), attempts)

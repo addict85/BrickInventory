@@ -130,7 +130,7 @@ class AreaFlowsTest {
         try {
             compose.waitUntil(10_000) {
                 shadowOf(Looper.getMainLooper()).idle()
-            ready()
+                ready()
             }
         } catch (e: ComposeTimeoutException) {
             throw AssertionError("$was: not there after 10 s", e)
@@ -168,7 +168,7 @@ class AreaFlowsTest {
         compose.mainClock.autoAdvance = false
         fun step() = repeat(5) {
             compose.mainClock.advanceTimeBy(100)
-        shadowOf(Looper.getMainLooper()).idle()
+            shadowOf(Looper.getMainLooper()).idle()
         }
         compose.onNodeWithContentDescription(ctx.getString(R.string.wanted_remove)).performClick()
         step()
@@ -233,7 +233,7 @@ class AreaFlowsTest {
         val actions = object : EntryActions {
             override fun confirmAddBarcode(wish: EntryRequest) {
                 quantity = wish.quantity
-            price = wish.purchasePrice
+                price = wish.purchasePrice
             }
             override fun cancelBarcode() = Unit
             override fun cancelCheck() = Unit
@@ -276,7 +276,7 @@ class AreaFlowsTest {
                 actions = object : CatalogDetailActions {
                     override fun openWantedItem(setNumber: String, condition: Condition) { opened = setNumber to condition }
                 },
-                    addresses = NetworkAddressRules
+                addresses = NetworkAddressRules
             )
         }
         compose.onNodeWithText(ctx.getString(R.string.catalog_on_wanted_list)).fetchSemanticsNode("wanted list not named")
@@ -294,7 +294,7 @@ class AreaFlowsTest {
                 world.t.session,
                 world.t.filter(),
                 world.t.sync,
-            testHouseholdRepository(world.t.api)
+                testHouseholdRepository(world.t.api)
             )
         )
         show { HouseholdRoute(vm, remember { SnackbarHostState() }, onBack = {}) }

@@ -100,10 +100,10 @@ test('ended sessions stay ended, even when written back', { concurrency: 1 }, as
     );
   const row = async cookie => db.get('SELECT sid, sess, expire FROM user_sessions WHERE sid = $1', [sid(cookie)]);
   // What a request does that began before the deletion and saves afterwards.
-  const writeBack = z =>
+  const writeBack = row =>
     db.run(
       'INSERT INTO user_sessions (sid, sess, expire) VALUES ($1,$2,$3) ON CONFLICT (sid) DO UPDATE SET sess = EXCLUDED.sess',
-      [z.sid, z.sess, z.expire],
+      [row.sid, row.sess, row.expire],
     );
   const signedIn = async cookie => (await (await callFn('/api/v2/auth/me', cookie)).json()).loggedIn === true;
 

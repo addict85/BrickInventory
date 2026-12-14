@@ -27,7 +27,7 @@ test('household changes per set of services', { concurrency: 1 }, async t => {
     createDb(dbConfigFromEnvironment(require('../helpers/sources').currentConfig())),
     createDb(dbConfigFromEnvironment(require('../helpers/sources').currentConfig())),
   ];
-  const [a, b] = accesses.map(z => buildServices(z));
+  const [a, b] = accesses.map(access => buildServices(access));
   const names = [`hhd_h_${process.pid}`, `hhd_u_${process.pid}`];
   await db.run('DELETE FROM users WHERE username = ANY($1)', [names]);
   const ids = [];
@@ -35,9 +35,9 @@ test('household changes per set of services', { concurrency: 1 }, async t => {
     ids.push((await db.get(`INSERT INTO users (username, password_hash) VALUES ($1,'x') RETURNING id`, [n])).id);
   t.after(async () => {
     await db.run('DELETE FROM users WHERE id = ANY($1)', [ids]);
-    for (const z of accesses) {
-      await z.notification.close();
-      await z.pool.end();
+    for (const row of accesses) {
+      await row.notification.close();
+      await row.pool.end();
     }
     await db.pool.end().catch(() => {});
   });

@@ -27,8 +27,8 @@ class StartCleanupTest {
     private fun file(basis: File, path: String, age: Long = 0) =
         File(basis, path).apply {
             parentFile!!.mkdirs()
-        writeText("PIN 1234")
-        if (age > 0) setLastModified(1_000L)
+            writeText("PIN 1234")
+            if (age > 0) setLastModified(1_000L)
         }
 
     @Test

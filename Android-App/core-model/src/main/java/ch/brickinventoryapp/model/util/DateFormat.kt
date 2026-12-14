@@ -22,8 +22,8 @@ public fun fmtDatum(iso: String?, locale: Locale, year: DateYear = DateYear.FULL
     if (j.length != 4 || m.length != 2 || t.length != 2) return null
     if (!(j + m + t).all { it.isDigit() }) return null
     val jj = when (year) { DateYear.FULL -> j
-    DateYear.SHORT -> j.takeLast(2)
-    DateYear.WITHOUT -> "" }
+        DateYear.SHORT -> j.takeLast(2)
+        DateYear.WITHOUT -> "" }
     return if (locale.language != "en") {
         (if (year == DateYear.WITHOUT) "$t.$m." else "$t.$m.$jj")
     } else {

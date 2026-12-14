@@ -200,7 +200,7 @@ class ScaffoldAndFormTest {
         message: SnackbarHostState,
         open: Int = 0,
         waiting: WaitingList? = null,
-                         content: @Composable (OutboxNotice) -> Unit
+        content: @Composable (OutboxNotice) -> Unit
     ) {
         val nav = rememberNavController()
         val tab = remember {
@@ -278,9 +278,9 @@ class ScaffoldAndFormTest {
         val discarded = mutableListOf<Long>()
         var changes by mutableStateOf(
             listOf(
-            WaitingChange(7, WaitingChange.Kind.SET_ADDED, "10276-1", 1_793_000_000_000L, 1),
-            WaitingChange(8, WaitingChange.Kind.SET_QUANTITY, "10001-1", 1_793_000_060_000L, -1)
-        )
+                WaitingChange(7, WaitingChange.Kind.SET_ADDED, "10276-1", 1_793_000_000_000L, 1),
+                WaitingChange(8, WaitingChange.Kind.SET_QUANTITY, "10001-1", 1_793_000_060_000L, -1)
+            )
         )
         show {
             Scaffold(
@@ -288,7 +288,7 @@ class ScaffoldAndFormTest {
                 open = changes.size,
                 waiting = WaitingList(changes) { id ->
                     discarded += id
-                changes = changes.filterNot { it.id == id }
+                    changes = changes.filterNot { it.id == id }
                 }
             ) { outbox ->
                 Column { OfflineHint(1_793_000_000_000L, outbox = outbox) }
@@ -322,42 +322,42 @@ class ScaffoldAndFormTest {
         val dropped = mutableListOf<Long>()
         var held by mutableStateOf(
             listOf(
-            HeldChange(
-                3,
-                WaitingChange.Kind.PART_CHANGED,
-                "3001",
-                1_793_000_000_000L,
-                conflict = true,
-                mine = EntryValues(quantity = 4, unitPrice = Money.from(2.0), condition = Condition.NEW),
-                server = EntryValues(quantity = 3, unitPrice = Money.from(5.0), condition = Condition.USED, version = "12")
-            ),
-            HeldChange(
-                4,
-                WaitingChange.Kind.FIGURE_DELETED,
-                "fig-1",
-                1_793_000_000_000L,
-                conflict = false,
-                mine = EntryValues(deleted = true),
-                message = "keine Berechtigung",
-                httpCode = 403
+                HeldChange(
+                    3,
+                    WaitingChange.Kind.PART_CHANGED,
+                    "3001",
+                    1_793_000_000_000L,
+                    conflict = true,
+                    mine = EntryValues(quantity = 4, unitPrice = Money.from(2.0), condition = Condition.NEW),
+                    server = EntryValues(quantity = 3, unitPrice = Money.from(5.0), condition = Condition.USED, version = "12")
+                ),
+                HeldChange(
+                    4,
+                    WaitingChange.Kind.FIGURE_DELETED,
+                    "fig-1",
+                    1_793_000_000_000L,
+                    conflict = false,
+                    mine = EntryValues(deleted = true),
+                    message = "keine Berechtigung",
+                    httpCode = 403
+                )
             )
-        )
         )
         show {
             Scaffold(
                 remember { SnackbarHostState() },
                 waiting = WaitingList(
-                emptyList(),
-                held,
-                resend = { id ->
-                    resent += id
-                held = held.filterNot { it.id == id }
-                },
-                dropHeld = { id ->
-                    dropped += id
-                held = held.filterNot { it.id == id }
-                }
-            ) {}
+                    emptyList(),
+                    held,
+                    resend = { id ->
+                        resent += id
+                        held = held.filterNot { it.id == id }
+                    },
+                    dropHeld = { id ->
+                        dropped += id
+                        held = held.filterNot { it.id == id }
+                    }
+                ) {}
             ) {}
         }
         compose.onNodeWithText(ctx.resources.getQuantityString(R.plurals.offline_held, 2, 2), useUnmergedTree = true).fetchSemanticsNode()
@@ -391,29 +391,29 @@ class ScaffoldAndFormTest {
         val dropped = mutableListOf<Long>()
         var held by mutableStateOf(
             listOf(
-            HeldChange(
-                4,
-                WaitingChange.Kind.FIGURE_DELETED,
-                "fig-1",
-                1_793_000_000_000L,
-                conflict = false,
-                mine = EntryValues(deleted = true),
-                message = "keine Berechtigung",
-                httpCode = 403
+                HeldChange(
+                    4,
+                    WaitingChange.Kind.FIGURE_DELETED,
+                    "fig-1",
+                    1_793_000_000_000L,
+                    conflict = false,
+                    mine = EntryValues(deleted = true),
+                    message = "keine Berechtigung",
+                    httpCode = 403
+                )
             )
-        )
         )
         show {
             Scaffold(
                 remember { SnackbarHostState() },
                 waiting = WaitingList(
-                emptyList(),
-                held,
-                dropHeld = { id ->
-                    dropped += id
-                held = held.filterNot { it.id == id }
-                }
-            ) {}
+                    emptyList(),
+                    held,
+                    dropHeld = { id ->
+                        dropped += id
+                        held = held.filterNot { it.id == id }
+                    }
+                ) {}
             ) {}
         }
         val show = ctx.getString(R.string.outbox_show)
@@ -447,12 +447,12 @@ class ScaffoldAndFormTest {
                 {"set_number":"75192-1","condition":"N","direction":"above","threshold":750.0,"currency_code":"CHF"}]}"""
             val vm = world.t.track(
                 SettingsViewModel(
-                world.t.area(),
-                world.t.sync,
-                testAccountRepository(world.t.api, world.t.io),
-                world.t.alerts(),
-                testPartsRepository(world.t.api)
-            )
+                    world.t.area(),
+                    world.t.sync,
+                    testAccountRepository(world.t.api),
+                    world.t.alerts(),
+                    testPartsRepository(world.t.api)
+                )
             )
             show {
                 PriceAlarmsRoute(
@@ -551,12 +551,12 @@ class ScaffoldAndFormTest {
                 {"set_number":"75192-1","condition":"N","direction":"below","threshold":750.0,"currency_code":"CHF","name":"Millennium Falcon"}]}"""
             val vm = world.t.track(
                 SettingsViewModel(
-                world.t.area(),
-                world.t.sync,
-                testAccountRepository(world.t.api, world.t.io),
-                world.t.alerts(),
-                testPartsRepository(world.t.api)
-            )
+                    world.t.area(),
+                    world.t.sync,
+                    testAccountRepository(world.t.api),
+                    world.t.alerts(),
+                    testPartsRepository(world.t.api)
+                )
             )
             show {
                 PriceAlarmsRoute(
@@ -781,7 +781,7 @@ class ScaffoldAndFormTest {
         val wait = ctx.resources.getQuantityString(R.plurals.offline_wait, 3, 3)
         val image = compose.onNode(
             SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion) and
-            hasAnyDescendant(hasText(wait)),
+                hasAnyDescendant(hasText(wait)),
             useUnmergedTree = true
         ).captureToImage().toPixelMap()
         val p = image[image.width - 12, image.height / 2]
@@ -881,7 +881,7 @@ class ScaffoldAndFormTest {
         try {
             val vm = world.finances().also {
                 it.loadValuation()
-            it.loadOverview("week")
+                it.loadOverview("week")
             }
             show { FinanceRoute(vm = vm, imageLoader = coil3.ImageLoader.Builder(ctx).build()) }
             wait("finances") { vm.financeState.value.let { it.valuation != null && it.overview != null && !it.overviewLoad.loading } }
@@ -893,9 +893,9 @@ class ScaffoldAndFormTest {
             assertTrue(
                 "the purchase sums stand unfolded",
                 compose.onAllNodesWithText(
-                ctx.getString(R.string.finance_stat_paid),
-                useUnmergedTree = true
-            ).fetchSemanticsNodes().isEmpty()
+                    ctx.getString(R.string.finance_stat_paid),
+                    useUnmergedTree = true
+                ).fetchSemanticsNodes().isEmpty()
             )
             compose.onNodeWithText(ctx.getString(R.string.finance_details)).performScrollTo().performClick()
             compose.waitForIdle()

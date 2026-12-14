@@ -64,7 +64,7 @@ internal fun PdfButton(exportRunning: Boolean, pdfError: String?, onExport: () -
         if (exportRunning) {
             CircularProgressIndicator(
                 Modifier.size(16.dp),
-            strokeWidth = 2.dp
+                strokeWidth = 2.dp
             )
         } else {
             Icon(Icons.Default.PictureAsPdf, null, Modifier.size(withFont(16.dp)))
@@ -84,7 +84,7 @@ internal fun ColorGroupsHeader(colorName: String?, colorParts: List<PlPart>) {
         if (hex != null && !colorParts.first().isFig) {
             Box(
                 Modifier.size(14.dp).clip(CircleShape)
-                .background(colorFromHex(hex) ?: Color.Gray)
+                    .background(colorFromHex(hex) ?: Color.Gray)
             )
             Spacer(Modifier.width(6.dp))
         }

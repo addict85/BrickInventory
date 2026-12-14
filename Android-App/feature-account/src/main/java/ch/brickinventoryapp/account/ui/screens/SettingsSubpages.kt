@@ -20,12 +20,12 @@ import ch.brickinventoryapp.auth.StepGuard
 import ch.brickinventoryapp.model.file.FileRef
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.ui.viewmodel.DevicesSettingsViewModel
-import ch.brickinventoryapp.ui.components.NoConfirmation
 import ch.brickinventoryapp.ui.components.OverlayGuard
 import ch.brickinventoryapp.ui.components.StepUpDialog
 import ch.brickinventoryapp.ui.components.Subpage
 import ch.brickinventoryapp.ui.components.UndoMessage
 import ch.brickinventoryapp.ui.theme.ReadingWidth
+import ch.brickinventoryapp.uiauth.NoConfirmation
 import ch.brickinventoryapp.uistate.StepUpPrompt
 import coil3.ImageLoader
 
@@ -182,7 +182,7 @@ public fun AccountRoute(
 
 /** The step-up dialog of one card's ViewModel; only the step that opened it shows one. */
 @Composable
-private fun StepUpRoute(prompt: StepUpPrompt?, actions: StepUpActions) {
+internal fun StepUpRoute(prompt: StepUpPrompt?, actions: StepUpActions) {
     prompt?.let {
         StepUpDialog(it, onConfirm = actions::stepUpConfirm, onCancel = actions::stepUpCancel, onPasskey = actions::stepUpPasskey)
     }
@@ -193,6 +193,7 @@ private fun StepUpRoute(prompt: StepUpPrompt?, actions: StepUpActions) {
 internal fun DeleteAllDataRoute(trash: TrashViewModel = hiltViewModel()) {
     val running = trash.clearing.collectAsStateWithLifecycle().value
     DeleteAllDataCard(running, trash::deleteOwnInventory)
+    StepUpRoute(trash.stepUp.collectAsStateWithLifecycle().value, trash)
 }
 
 /** CSV import. */
@@ -208,6 +209,7 @@ internal fun CsvImportRoute(
             csvState = csvState,
             onFile = { kind, uri -> vm.loadCsvHigh(kind, FileRef(uri.toString())) },
             onClose = { vm.csvUploadRoute() },
+            onExport = vm::exportZip,
         )
     }
 }

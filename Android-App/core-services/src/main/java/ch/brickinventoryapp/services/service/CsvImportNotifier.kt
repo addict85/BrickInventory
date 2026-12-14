@@ -43,10 +43,10 @@ internal class AndroidCsvNotifier(context: Context, appLanguage: LocalizedLangua
         manager.notify(
             NOTIFICATION_ID,
             builder(text)
-            .setOngoing(true)
-            .setSilent(true)
-            .apply { if (total > 0) setProgress(total, done, false) else setProgress(0, 0, true) }
-            .build()
+                .setOngoing(true)
+                .setSilent(true)
+                .apply { if (total > 0) setProgress(total, done, false) else setProgress(0, 0, true) }
+                .build()
         )
     }
 
@@ -65,7 +65,7 @@ internal class AndroidCsvNotifier(context: Context, appLanguage: LocalizedLangua
         .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
         .setPublicVersion(
             NotificationCompat.Builder(loc, CHANNEL_ID).setSmallIcon(R.drawable.ic_stat_brick)
-            .setContentTitle(loc.getString(R.string.notif_csv_title)).build()
+                .setContentTitle(loc.getString(R.string.notif_csv_title)).build()
         )
 
     private companion object {

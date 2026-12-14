@@ -1,60 +1,32 @@
 package ch.brickinventoryapp.data.token
 
-import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.MutablePreferences
-import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.edit
-import ch.brickinventoryapp.data.cache.CacheOwner
-import ch.brickinventoryapp.data.device.DevicesStore
-import ch.brickinventoryapp.data.device.PlaintextRemainder
-import ch.brickinventoryapp.data.device.SessionEnd
 import ch.brickinventoryapp.data.device.TokenAdoption
 import ch.brickinventoryapp.data.device.TokenMirror
-import ch.brickinventoryapp.data.redemption.RedemptionJob
 import ch.brickinventoryapp.data.redemption.RedemptionPlanner
-import ch.brickinventoryapp.data.redemption.RedemptionSource
 import ch.brickinventoryapp.dataapi.session.Credentials
 import ch.brickinventoryapp.dataapi.session.LoginState
-import ch.brickinventoryapp.model.coroutines.ApplicationScope
-import ch.brickinventoryapp.model.util.DeviceLock
-import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.network.util.NetworkPolicy
-import ch.brickinventoryapp.security.TokenEncryption
-import ch.brickinventoryapp.security.pinKey
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.CopyOnWriteArrayList
 import javax.inject.Inject
 import javax.inject.Provider
 import javax.inject.Singleton
 
 /**
- * The account's server, token, origin and name on disk, and the face the other modules see. Every token write runs
- * under one [TokenLimit]; the in-memory mirrors with lock and restore live in [TokenMirrors], sign-in and swap
- * writes in [TokenWriter].
+ * The face the other modules see of the account's server, token, origin and name. The state lives in [TokenParts];
+ * here stays what needs several parts at once (server switch) or is part of the public face. Cache scope,
+ * redemption job and sign-out are bound from their parts directly (DataModule, LocalModule).
  */
 @Singleton
 public class TokenStore @Inject constructor(
-    private val dataStore: DataStore<Preferences>,
-    private val vault: TokenEncryption,
-    /** Pins for the invalidation job and the one-time cleanup tasks at start. */
-    private val device: DevicesStore,
-    /** The mirrors run as long as the app lives. */
-    @param:ApplicationScope private val prefsScope: CoroutineScope,
-    /** Screen off with a secure lock: the token leaves the interceptor's mirror (LockedToken.wipe). */
-    private val lockWipe: LockWipe,
-    /** Locked, reading the token waits; before [redemption], since a trailing lambda means the scheduler. */
-    private val lock: DeviceLock,
+    private val parts: TokenParts,
     /** For a token that a server switch discards without it having been readable (saveServerUrl). */
     private val redemption: Provider<RedemptionPlanner>,
-) : TokenMirror, TokenAdoption, CacheOwner, RedemptionSource, Credentials, LoginState, SessionEnd {
+) : TokenMirror, TokenAdoption, Credentials, LoginState {
     internal companion object : TokenPreferenceKeys by TokenKeys {
         /**
          * Stands in the mirror while the device is locked: not blank (signed in stays signed in),
@@ -73,30 +45,17 @@ public class TokenStore @Inject constructor(
         internal val ORIGIN = Info(TOKEN_ORIGIN_SECRET, null, TOKEN_ORIGIN)
     }
 
-    /** Counts unlocks (LockWipe.restore after ACTION_USER_PRESENT). */
-    private val unlocks = MutableStateFlow(0L)
-
-    /** readPatient's pause, cut short by an unlock: locked it retries only every 30 s otherwise. */
-    private val pauseUntilUnlock: suspend (Long) -> Unit = { ms ->
-        val seen = unlocks.value
-        withTimeoutOrNull(ms) { unlocks.first { it != seen } }
-    }
-
-    private val details = TokenDetails(dataStore, device, pauseUntilUnlock, lock)
-    private val legacy = LegacyTokenTakeover(dataStore, vault)
-    private val disk = TokenDisk(dataStore, vault, details, pauseUntilUnlock, lock)
-
-    /** Lock and generation for all writes of the token (data/TokenSwap). */
-    private val tokenLimit = TokenLimit()
-    private val signIn = SignInExpiry(device, dataStore, tokenLimit)
-    private val mirrors = TokenMirrors(disk, tokenLimit, prefsScope)
-    private val writer = TokenWriter(disk, mirrors, tokenLimit, signIn)
+    private val details = parts.details
+    private val disk = parts.disk
+    private val tokenLimit = parts.tokenLimit
+    private val mirrors = parts.mirrors
+    private val writer = parts.writer
 
     public val serverUrl: Flow<String> = disk.serverUrl
 
     /** The bearer token in plaintext; a locked keystore is waited for and caught up on. */
     public val authToken: Flow<String> = disk.token
-    public val username:  Flow<String> = details.flow(NAME)
+    public val username: Flow<String> = parts.username
 
     override val serverUrlState: StateFlow<String?> = mirrors.serverUrl
     override val authTokenState: StateFlow<String?> = mirrors.token.state
@@ -123,31 +82,6 @@ public class TokenStore @Inject constructor(
     /** The same rule for the server address — for the same reason. */
     override suspend fun serverUrlNow(): String = mirrors.serverUrlNow()
 
-    /** The scope of the response cache (account and token) from the same mirrors; rule in [AccountAreas]. */
-    private val areas by lazy { AccountAreas(::serverUrlNow, ::tokenNow, mirrors.serverUrl, mirrors.token.state, username) }
-    override suspend fun accountArea(): String? = areas.now()
-    override fun accountAreaFlow(): Flow<String?> = areas.flow()
-    override suspend fun cacheArea(): String? = areas.cache()
-
-    init {
-        mirrors.start()
-        lockWipe.register(mirrors.token::wipe) {
-            unlocks.value++
-            mirrors.token.restore()
-        }
-        prefsScope.launch {
-            try {
-                device.prepareBefore()
-                catchUnlessCancelled { legacy.bindOrigin(details, ADDRESS, ORIGIN) { mirrors.setOrigin(it) } }
-                catchUnlessCancelled { dataStore.edit { details.adoptDetails(it, listOf(ADDRESS, NAME, ORIGIN)) } }
-                // Cleaning up is secondary: if it fails, the app starts anyway.
-                catchUnlessCancelled { dataStore.edit { PlaintextRemainder.remove(it) } }
-            } finally {
-                mirrors.cleanupDone()
-            }
-        }
-    }
-
     public suspend fun saveServerUrl(url: String) {
         // Normalize: lowercase scheme (http/https), trim trailing slash
         val normalized = lowercaseScheme(url.trim().trimEnd('/'))
@@ -162,7 +96,7 @@ public class TokenStore @Inject constructor(
         tokenLimit.write(newSession = newOrigin) {
             // Decided via the disk, not via memory: with a locked
             // keystore memory reports "", but the token is still there (VaultFinding).
-            val plate = dataStore.data.first()
+            val plate = disk.readPrefs()
             // Before everything else: if it cannot be stored, everything stays with the old server.
             val address = details.encrypt(ADDRESS, normalized)
             val oldAddress = serverUrlNow()
@@ -171,31 +105,19 @@ public class TokenStore @Inject constructor(
             val other = hasToken &&
                 (
                     !NetworkPolicy.sameOrigin(origin, normalized) ||
-                    !NetworkPolicy.sameServer(oldAddress, normalized)
-                )
+                        !NetworkPolicy.sameServer(oldAddress, normalized)
+                    )
             if (other) {
-                orphanedToken(plate, oldAddress)?.let { catchUnlessCancelled { redemption.get().scheduleWork(it) } }
+                parts.redemptions.orphaned(plate, oldAddress)?.let { catchUnlessCancelled { redemption.get().scheduleWork(it) } }
                 mirrors.token.set("")
                 mirrors.setOrigin(null)
             }
             mirrors.setServerUrl(normalized)
-            dataStore.edit {
+            disk.edit {
                 it.set(ADDRESS, address)
                 if (other) it.removeAccount()
             }
         }
-    }
-
-    /**
-     * The job for a token that is discarded without sign-out: only a readable session
-     * is signed out (LoginViewModel). The job needs no plaintext and
-     * goes to the server of the binding, never to the new one.
-     */
-    private fun orphanedToken(plate: Preferences, oldAddress: String): RedemptionJob? {
-        val secret = plate[AUTH_TOKEN_ENC] ?: return null
-        val origin = details.value(plate, ORIGIN) ?: NetworkPolicy.origin(oldAddress)
-        if (oldAddress.isBlank() || origin == null || origin != NetworkPolicy.origin(oldAddress)) return null
-        return RedemptionJob(oldAddress, secret, pinKey(oldAddress)?.let(device::pin), origin)
     }
 
     /**
@@ -227,54 +149,23 @@ public class TokenStore @Inject constructor(
      * restart the clock. Locked it cannot be read; then it is checked on the next start.
      */
     public suspend fun loginExpired(now: Long = System.currentTimeMillis()): Boolean =
-        signIn.expired(tokenNow().ifBlank { return false }, now, ::tokenNow)
+        parts.signIn.expired(tokenNow().ifBlank { return false }, now, ::tokenNow)
 
     /** Less than [LOGIN_WARNING_DAYS] left: the session asks for a new sign-in in time. */
     public suspend fun loginExpiresSoon(now: Long = System.currentTimeMillis()): Boolean =
-        signIn.expiresSoon(tokenNow().ifBlank { return false }, now)
+        parts.signIn.expiresSoon(tokenNow().ifBlank { return false }, now)
 
     /**
      * At start: remove an old plaintext token (never adopt it; one signs in anew) and rekey an old ciphertext.
      * @return true if a plaintext token was removed.
      */
-    override suspend fun adoptOldToken(): Boolean = legacy.adoptOldToken()
+    override suspend fun adoptOldToken(): Boolean = parts.legacy.adoptOldToken()
 
     /** Right after unlocking (BrickInventoryApp, ACTION_USER_PRESENT); see [LegacyTokenTakeover]. */
-    override suspend fun levelTokenHigh(): Unit = legacy.levelTokenHigh()
+    override suspend fun levelTokenHigh(): Unit = parts.legacy.levelTokenHigh()
 
     public suspend fun saveUsername(name: String) {
         val secret = details.encrypt(NAME, name)
-        dataStore.edit { it.set(NAME, secret) }
+        disk.edit { it.set(NAME, secret) }
     }
-
-    /** The ciphertext as stored, only for the server of its binding; never in plaintext. */
-    override suspend fun redemptionJob(): RedemptionJob? {
-        val plate = dataStore.data.first()
-        val secret = plate[AUTH_TOKEN_ENC] ?: return null
-        val server = serverUrlNow().ifBlank { return null }
-        val origin = details.value(plate, ORIGIN) ?: return null
-        if (origin != NetworkPolicy.origin(server)) return null
-        return RedemptionJob(server, secret, pinKey(server)?.let(device::pin), origin)
-    }
-
-    override suspend fun clearSession(): Unit = tokenLimit.write<Unit> {
-        mirrors.token.set("")
-        mirrors.setOrigin(null)
-        dataStore.edit {
-            it.removeAccount()
-            // The price alert's mark belongs to the account; the next one would otherwise get its state.
-            it.remove(DevicesStore.ALARM_BRAND)
-        }
-    }
-}
-
-/** What belongs to the signed-in account; sign-out and a switch to another server both drop it. */
-private fun MutablePreferences.removeAccount() {
-    // BOTH token keys: if the old one remained, the legacy stock would sign in again after sign-out.
-    remove(TokenStore.AUTH_TOKEN)
-    remove(TokenStore.AUTH_TOKEN_ENC)
-    remove(TokenStore.ORIGIN)
-    remove(TokenStore.NAME)
-    remove(TokenStore.SIGNED_IN_AT)
-    remove(TokenStore.SIGNED_IN_SECRET)
 }

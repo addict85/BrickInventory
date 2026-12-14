@@ -81,10 +81,10 @@ class MessageQueueTest {
         val done = CountDownLatch(4)
         repeat(4) { i ->
             pool.execute {
-            go.await()
-        channel.show("t$i")
-        done.countDown()
-        }
+                go.await()
+                channel.show("t$i")
+                done.countDown()
+            }
         }
         go.countDown()
         done.await()

@@ -69,8 +69,8 @@ internal fun PartDetailHeader(
         if (title != null) CatalogNameHint()
         if (metrics.isNotEmpty()) {
             MetricsSeries {
-            metrics.forEach { (label, value) -> StatChipV2(label = label, value = value) }
-        }
+                metrics.forEach { (label, value) -> StatChipV2(label = label, value = value) }
+            }
         }
     }
 }

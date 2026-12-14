@@ -49,10 +49,10 @@ public data class FinanceUiState(
     public fun withToggledCategory(category: String): FinanceUiState =
         copy(
             categories = if (category in categories) {
-            categories - category
-        } else {
-            categories + category
-        }
+                categories - category
+            } else {
+                categories + category
+            }
         )
 }
 

@@ -115,9 +115,9 @@ class PreviewCacheInterceptorTest {
         val counted = PreviewMemory(
             { root },
             StoreCipher {
-            encryptions++
-        ByteArray(32) { 4 }
-        }
+                encryptions++
+                ByteArray(32) { 4 }
+            }
         ) { ByteArray(32) { 14 } }
         val cached = OkHttpClient.Builder().addInterceptor(PreviewCacheInterceptor(counted))
             .cache(okhttp3.Cache(http, 1024L * 1024)).build()

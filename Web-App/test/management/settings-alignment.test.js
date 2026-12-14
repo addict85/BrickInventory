@@ -130,16 +130,16 @@ test('the storage locations are laid out like a table', async () => {
 
     const lines = [...raster.children];
     assert.equal(lines.length, 4, `${lines.length} rows instead of 4`);
-    for (const z of lines) {
+    for (const entry of lines) {
       assert.equal(
-        w.getComputedStyle(z).display,
+        w.getComputedStyle(entry).display,
         'contents',
         'A location row creates a box of its own — then it has ' + 'its own column widths again',
       );
       assert.equal(
-        z.children.length,
+        entry.children.length,
         4,
-        `A row has ${z.children.length} cells instead of 4 (field, usage, star, trash can)`,
+        `A row has ${entry.children.length} cells instead of 4 (field, usage, star, trash can)`,
       );
     }
     // The separator line sat on the row; a display:contents element cannot

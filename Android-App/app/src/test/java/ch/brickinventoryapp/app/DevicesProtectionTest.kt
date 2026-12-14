@@ -17,14 +17,15 @@ import ch.brickinventoryapp.auth.StepGuard
 import ch.brickinventoryapp.data.device.DevicesStore
 import ch.brickinventoryapp.data.redemption.RedemptionPlanner
 import ch.brickinventoryapp.data.testing.testTrustCipher
+import ch.brickinventoryapp.data.token.TokenParts
 import ch.brickinventoryapp.data.token.TokenStore
 import ch.brickinventoryapp.model.util.DeviceLock
 import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.security.TokenEncryption
 import ch.brickinventoryapp.ui.components.OverlayGuard
 import ch.brickinventoryapp.ui.components.PrivacyShield
-import ch.brickinventoryapp.ui.components.StepLock
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
+import ch.brickinventoryapp.uiauth.StepLock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -79,13 +80,13 @@ class DevicesProtectionTest {
     private fun event(action: Int, x: Float, y: Float, flags: Int, begin: Long): MotionEvent {
         val p = MotionEvent.PointerProperties().apply {
             id = 0
-        toolType = MotionEvent.TOOL_TYPE_FINGER
+            toolType = MotionEvent.TOOL_TYPE_FINGER
         }
         val c = MotionEvent.PointerCoords().apply {
             this.x = x
-        this.y = y
-        pressure = 1f
-        size = 1f
+            this.y = y
+            pressure = 1f
+            size = 1f
         }
         return MotionEvent.obtain(
             begin, SystemClock.uptimeMillis(), action, 1, arrayOf(p), arrayOf(c),
@@ -180,7 +181,7 @@ class DevicesProtectionTest {
             override fun decrypt(saved: String) = saved
         }
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        return TokenStore(store, vault, device, scope, LockWipe(), DeviceLock { false }, { RedemptionPlanner {} }) to device
+        return TokenStore(TokenParts(store, vault, device, scope, LockWipe(), DeviceLock { false }), { RedemptionPlanner {} }) to device
     }
 
     /**

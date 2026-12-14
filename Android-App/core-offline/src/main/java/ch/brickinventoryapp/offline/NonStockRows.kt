@@ -45,7 +45,7 @@ internal object NonStockRows {
     fun alarm(z: AlarmRow) = PriceAlertView(
         setNumber = z.setNumber, condition = z.condition, direction = z.direction,
         threshold = z.threshold.asMoneyRequired(), currencyCode = z.currencyCode, triggered = z.triggered,
-            lastlyAt = parseInstant(
+        lastlyAt = parseInstant(
             z.lastlyAt
         ),
         lastlyPrice = z.lastlyPrice.asMoney(), name = z.name, imageLocal = z.imageLocal, imageUrl = z.imageUrl, setImgUrl = z.setImgUrl,
@@ -56,11 +56,11 @@ internal object NonStockRows {
         true,
         MetricsValuesRow(
             totalSets = k.totalSets,
-        totalQuantity = k.totalQuantity,
+            totalQuantity = k.totalQuantity,
             totalInstructions = k.totalInstructions,
             totalParts = k.totalParts,
             setParts = k.partsFromSets,
-        manualParts = k.partsSingle,
+            manualParts = k.partsSingle,
             totalMinifigs = k.totalMinifigs
         )
     )

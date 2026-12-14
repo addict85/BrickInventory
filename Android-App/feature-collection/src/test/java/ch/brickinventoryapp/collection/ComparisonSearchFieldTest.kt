@@ -55,10 +55,10 @@ class ComparisonSearchFieldTest {
         compose.setContent {
             BrickInventoryManagerTheme {
                 ComparisonScreen(
-            ComparisonUiState(),
-            actions,
-            addresses = NetworkAddressRules
-        )
+                    ComparisonUiState(),
+                    actions,
+                    addresses = NetworkAddressRules
+                )
             }
         }
         compose.waitForIdle()

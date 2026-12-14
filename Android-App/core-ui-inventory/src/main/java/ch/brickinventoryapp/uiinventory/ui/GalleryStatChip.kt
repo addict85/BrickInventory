@@ -55,10 +55,10 @@ public fun GalleryStatChip(count: Int, plural: Int, detail: String? = null) {
             }
             if (detail != null) {
                 withStyle(SpanStyle(fontSize = small)) {
-                append(separator)
-                append(detail.split(DIVIDER).joinToString(DIVIDER) { inseparable(it) })
-                append(')')
-            }
+                    append(separator)
+                    append(detail.split(DIVIDER).joinToString(DIVIDER) { inseparable(it) })
+                    append(')')
+                }
             }
         },
         Modifier.semantics(mergeDescendants = true) {},

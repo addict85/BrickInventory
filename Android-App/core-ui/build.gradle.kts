@@ -18,8 +18,6 @@ dependencies {
     api(project(":core-model"))
     implementation(project(":core-ui-state"))
     implementation(project(":core-resources"))
-    // App lock and step guard: the screens here draw what core-auth decides.
-    implementation(project(":core-auth"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.kotlinx.coroutines.android)
     // ListAndDetail splits at the hinge of a foldable (FoldingFeature).

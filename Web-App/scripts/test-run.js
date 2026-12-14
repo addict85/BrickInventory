@@ -510,7 +510,7 @@ async function main() {
       process.execPath,
       [
         '-e',
-        "const { db } = require('./dist/startup/wiring.js').wireProcess(); db.initSchemaOnce().then(() => db.pool.end()).catch(e => { console.error(e); process.exit(1); })",
+        "const { db, services } = require('./dist/startup/wiring.js').wireProcess(); require('./dist/startup/database.js').schemaReady(db, services).then(() => db.pool.end()).catch(e => { console.error(e); process.exit(1); })",
       ],
       {
         cwd: ROOT,

@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.ui.components
+package ch.brickinventoryapp.uiauth
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,6 +26,7 @@ import ch.brickinventoryapp.auth.WithoutLock
 import ch.brickinventoryapp.auth.forTarget
 import ch.brickinventoryapp.model.step.StepAction
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.ui.components.OverlayGuard
 import ch.brickinventoryapp.ui.theme.windowSurface
 
 /**

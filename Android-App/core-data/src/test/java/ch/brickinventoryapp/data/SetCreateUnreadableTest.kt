@@ -34,7 +34,7 @@ class SetCreateUnreadableTest {
     fun `an unreadable event ends as an error`() {
         server.enqueue(
             MockResponse().setHeader("Content-Type", "text/event-stream")
-            .setBody("data: {\"step\":\"meta\",\"set\":\"Falke\"}\n\ndata: {kaputt\n\n")
+                .setBody("data: {\"step\":\"meta\",\"set\":\"Falke\"}\n\ndata: {kaputt\n\n")
         )
         val steps = runBlocking {
             withTimeout(5_000) {

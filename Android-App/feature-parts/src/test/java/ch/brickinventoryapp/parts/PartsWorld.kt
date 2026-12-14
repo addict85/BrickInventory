@@ -17,34 +17,34 @@ import ch.brickinventoryapp.ui.testing.driveUntil
 internal class PartsWorld(texts: Texts) : SampleWorld(texts) {
     fun parts() = t.track(
         PartsViewModel(
-        t.area(),
-        t.changes,
-        t.scrollMemory,
-        testPartsRepository(t.api),
-        t.accountView,
-        SavedStateHandle()
-    )
+            t.area(),
+            t.changes,
+            t.scrollMemory,
+            testPartsRepository(t.api),
+            t.accountView,
+            SavedStateHandle()
+        )
     ).shown { it.partsState }
 
     fun figures() = t.track(
         MinifigsViewModel(
-        t.area(),
-        t.changes,
-        testMinifigsRepository(t.api),
-        t.accountView,
-        SavedStateHandle()
-    )
+            t.area(),
+            t.changes,
+            testMinifigsRepository(t.api),
+            t.accountView,
+            SavedStateHandle()
+        )
     ).shown { it.minifigsState }
 
     fun purchases() = t.track(
         PurchasesViewModel(
-        t.area(),
-        t.changes,
-        testHouseholdRepository(t.api),
-        testFinancesRepository(t.api),
-        testPartsRepository(t.api),
-        testMinifigsRepository(t.api)
-    )
+            t.area(),
+            t.changes,
+            testHouseholdRepository(t.api),
+            testFinancesRepository(t.api),
+            testPartsRepository(t.api),
+            testMinifigsRepository(t.api)
+        )
     )
 
     /** Drives the main looper until the world rests: it answers in ticks, the images load there too. */

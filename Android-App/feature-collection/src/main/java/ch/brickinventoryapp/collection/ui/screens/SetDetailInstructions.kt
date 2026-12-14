@@ -51,55 +51,55 @@ internal fun LazyListScope.setDetailInstructionsSection(
     /** No app opens the address — the screen reports it in its own scaffold. */
     onNoApp: () -> Unit,
 ) {
-        // ── Instructions section ───────────────────────────────────────────
-        val instructions = set.instructions
-        run {
-            item {
-                SectionCard(
-                    title = if (instructions.isNotEmpty()) {
-                        stringResource(R.string.detail_instructions_with_count, instructions.size)
-                    } else {
-                        stringResource(R.string.detail_instructions)
+    // ── Instructions section ───────────────────────────────────────────
+    val instructions = set.instructions
+    run {
+        item {
+            SectionCard(
+                title = if (instructions.isNotEmpty()) {
+                    stringResource(R.string.detail_instructions_with_count, instructions.size)
+                } else {
+                    stringResource(R.string.detail_instructions)
+                }
+            ) {
+                if (detailState.detailFetch.loading && instructions.isEmpty()) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.small),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+                        Text(
+                            stringResource(R.string.common_loading),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
-                ) {
-                    if (detailState.detailFetch.loading && instructions.isEmpty()) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(Spacing.small),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
-                            Text(
-                                stringResource(R.string.common_loading),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    } else {
-                        instructions.forEachIndexed { idx, instr ->
-                            if (idx > 0) {
-                                HorizontalDivider(
+                } else {
+                    instructions.forEachIndexed { idx, instr ->
+                        if (idx > 0) {
+                            HorizontalDivider(
                                 Modifier.padding(vertical = Spacing.tiny),
                                 color = MaterialTheme.colorScheme.outlineVariant
                             )
-                            }
-                            InstructionRow(instr, serverUrl, addresses, onOpenPdf, onInstructionDelete, onNoApp)
                         }
-                        // The path to add a first manual — below the list, because
-                        // viewing is more common; at most control width, not across the column on the tablet.
-                        OutlinedButton(
-                            onClick = onInstructionChoose,
-                            modifier = Modifier.padding(top = Spacing.small).fillMaxWidth(),
-                            colors = secondaryButtonColors(),
-                            border = secondaryButtonRand(),
-                        ) {
-                            Icon(Icons.Default.Add, null, Modifier.size(withFont(18.dp)))
-                            Spacer(Modifier.width(Spacing.small))
-                            Text(stringResource(R.string.instr_upload))
-                        }
+                        InstructionRow(instr, serverUrl, addresses, onOpenPdf, onInstructionDelete, onNoApp)
+                    }
+                    // The path to add a first manual — below the list, because
+                    // viewing is more common; at most control width, not across the column on the tablet.
+                    OutlinedButton(
+                        onClick = onInstructionChoose,
+                        modifier = Modifier.padding(top = Spacing.small).fillMaxWidth(),
+                        colors = secondaryButtonColors(),
+                        border = secondaryButtonRand(),
+                    ) {
+                        Icon(Icons.Default.Add, null, Modifier.size(withFont(18.dp)))
+                        Spacer(Modifier.width(Spacing.small))
+                        Text(stringResource(R.string.instr_upload))
                     }
                 }
             }
         }
+    }
 }
 
 /** A manual: the whole row opens it, the trash icon next to it removes its own. */

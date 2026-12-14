@@ -211,14 +211,14 @@ internal fun GalleryScreen(
             // without a collection there's nothing to search.
             if (display != GalleryDisplay.ERROR && display != GalleryDisplay.EMPTY) {
                 GallerySearch(
-                uiState,
+                    uiState,
                     events,
                     searchInput,
                     { searchInput = it },
                     onSearchBarcode,
-                onFilter = { showFilter = true },
+                    onFilter = { showFilter = true },
                     record = addText to { showAddDialog = true },
-            )
+                )
             }
 
             OfflineHint(gallery.offlineStatus, outbox = outbox, onAgain = events.refresh)
@@ -226,7 +226,7 @@ internal fun GalleryScreen(
             // skeleton already shows that something is coming, two loading indicators stacked felt restless.
             PullToRefreshBox(
                 isRefreshing = gallery.fetch.loading && display == GalleryDisplay.LIST,
-                             onRefresh = events.refresh,
+                onRefresh = events.refresh,
                 modifier = Modifier.fillMaxSize()
             ) {
                 GalleryContent(
@@ -244,30 +244,30 @@ internal fun GalleryScreen(
         // Not empty either: the empty message itself offers Add and Scan.
         if (!large && display != GalleryDisplay.ERROR && display != GalleryDisplay.EMPTY) {
             Box(
-            Modifier.align(Alignment.BottomEnd).padding(Spacing.large),
-        ) {
-            AddFab(addText, { showAddMenu = true })
-            // The FAB is the one entry point for capture; it asks manual or scan
-            // instead of floating a second button next to the search field.
-            DropdownMenu(showAddMenu, { showAddMenu = false }) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.gallery_add_manually)) },
-                    leadingIcon = { Icon(Icons.Default.Add, null) },
-                    onClick = {
-                        showAddMenu = false
-                    showAddDialog = true
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.gallery_scan_barcode)) },
-                    leadingIcon = { Icon(BarcodeSymbol, null) },
-                    onClick = {
-                        showAddMenu = false
-                    onScanBarcode()
-                    },
-                )
+                Modifier.align(Alignment.BottomEnd).padding(Spacing.large),
+            ) {
+                AddFab(addText, { showAddMenu = true })
+                // The FAB is the one entry point for capture; it asks manual or scan
+                // instead of floating a second button next to the search field.
+                DropdownMenu(showAddMenu, { showAddMenu = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.gallery_add_manually)) },
+                        leadingIcon = { Icon(Icons.Default.Add, null) },
+                        onClick = {
+                            showAddMenu = false
+                            showAddDialog = true
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.gallery_scan_barcode)) },
+                        leadingIcon = { Icon(BarcodeSymbol, null) },
+                        onClick = {
+                            showAddMenu = false
+                            onScanBarcode()
+                        },
+                    )
+                }
             }
-        }
         }
     }
 
@@ -278,10 +278,10 @@ internal fun GalleryScreen(
             events,
             imageLoader,
             onClose = { showAddDialog = false },
-        onScan = {
-            showAddDialog = false
-        onScanBarcode()
-        }
+            onScan = {
+                showAddDialog = false
+                onScanBarcode()
+            }
         )
     }
 }
@@ -302,7 +302,7 @@ private fun GallerySearch(
         value = searchText,
         onValue = {
             onSearchText(it)
-        events.search(it)
+            events.search(it)
         },
         placeholder = stringResource(R.string.gallery_search_placeholder),
         activeFilter = FilterCount.gallery(
@@ -423,35 +423,35 @@ private fun GalleryRaster(
     // a tile otherwise stood across the full width, the image took two thirds of the height
     // and one set filled the screen.
     BoxWithConstraints {
-    val density = LocalDensity.current
-    val singleColumn = with(columns) { density.count(maxWidth - Spacing.medium * 2, Spacing.small) } <= 1
-    val row = largeFont() || singleColumn
-    LazyVerticalGrid(
-        columns = columns,
-        state = gridState,
-        contentPadding = PaddingValues(
-            start = Spacing.medium,
-            top = Spacing.medium,
-            end = Spacing.medium,
-            bottom = FabSpace
-        ),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.small),
-        verticalArrangement = Arrangement.spacedBy(Spacing.small)
-    ) {
-        if (stats != null) {
-            item(key = "gallery-stats", span = { GridItemSpan(maxLineSpan) }) {
-                GalleryMetrics(stats)
+        val density = LocalDensity.current
+        val singleColumn = with(columns) { density.count(maxWidth - Spacing.medium * 2, Spacing.small) } <= 1
+        val row = largeFont() || singleColumn
+        LazyVerticalGrid(
+            columns = columns,
+            state = gridState,
+            contentPadding = PaddingValues(
+                start = Spacing.medium,
+                top = Spacing.medium,
+                end = Spacing.medium,
+                bottom = FabSpace
+            ),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.small),
+            verticalArrangement = Arrangement.spacedBy(Spacing.small)
+        ) {
+            if (stats != null) {
+                item(key = "gallery-stats", span = { GridItemSpan(maxLineSpan) }) {
+                    GalleryMetrics(stats)
+                }
+            }
+            itemsIndexed(gallery.sets, key = { _, s -> s.setNumber }) { index, set ->
+                Moved {
+                    SetCard(
+                        set, uiState.app.serverUrl, imageLoader, onSetClick, index,
+                        price = uiState.prices[set.setNumber], currency = uiState.app.currency,
+                        picked = set.setNumber == chosen, row = row, waiting = set.setNumber in gallery.waiting
+                    )
+                }
             }
         }
-        itemsIndexed(gallery.sets, key = { _, s -> s.setNumber }) { index, set ->
-            Moved {
-                SetCard(
-                    set, uiState.app.serverUrl, imageLoader, onSetClick, index,
-                    price = uiState.prices[set.setNumber], currency = uiState.app.currency,
-                    picked = set.setNumber == chosen, row = row, waiting = set.setNumber in gallery.waiting
-                )
-            }
-        }
-    }
     }
 }

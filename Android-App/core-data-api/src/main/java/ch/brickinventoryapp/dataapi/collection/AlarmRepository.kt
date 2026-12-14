@@ -31,7 +31,7 @@ public interface AlarmRepository {
         setNumber: String,
         direction: AlarmDirection,
         threshold: Money,
-                              condition: Condition = Condition.NEW
+        condition: Condition = Condition.NEW
     ): Outcome<Unit>
 
     public suspend fun deletePriceAlert(setNumber: String, condition: Condition = Condition.NEW): Outcome<Unit>

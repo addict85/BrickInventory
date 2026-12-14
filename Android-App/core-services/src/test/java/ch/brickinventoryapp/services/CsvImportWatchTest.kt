@@ -66,9 +66,9 @@ class CsvImportWatchTest {
         val n = Recorder()
         val forever = flow {
             while (true) {
-            emit(event(RunStatus.RUNNING, 1))
-        delay(1_000)
-        }
+                emit(event(RunStatus.RUNNING, 1))
+                delay(1_000)
+            }
         }
         val end = watch({ forever }, n).run(BUDGET)
         assertEquals(CsvImportWatch.End.OUT_OF_TIME, end)
@@ -102,10 +102,10 @@ class CsvImportWatchTest {
         val run = launch {
             watch({
                 flow {
-            emit(event(RunStatus.RUNNING, 1))
-        awaitCancellation()
-        }
-        }, n).run(BUDGET)
+                    emit(event(RunStatus.RUNNING, 1))
+                    awaitCancellation()
+                }
+            }, n).run(BUDGET)
         }
         advanceTimeBy(5_000)
         runCurrent()

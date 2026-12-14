@@ -74,7 +74,7 @@ class OutboxConflictTest {
             ManualPartView(
                 partNumber = "3001",
                 colorId = 5,
-        quantity = 3,
+                quantity = 3,
                 unitPrice = Money.from(1.5),
                 condition = Condition.NEW,
                 version = "7"
@@ -117,12 +117,12 @@ class OutboxConflictTest {
                     quantity = 3,
                     step = 0,
                     unitPrice = Money.from(2.0),
-            condition = Condition.NEW
+                    condition = Condition.NEW
                 ),
                 null,
                 base = "7"
             ),
-                key = "k-old"
+            key = "k-old"
         )
         val now = testPartValuationItem(
             partNumber = "3001",
@@ -136,7 +136,7 @@ class OutboxConflictTest {
             TestApi.response(
                 BrickJson.encodeToString(
                     PartEditConflict.serializer(),
-            PartEditConflict(success = false, error = "anderswo geändert", code = "edit_conflict", current = now)
+                    PartEditConflict(success = false, error = "anderswo geändert", code = "edit_conflict", current = now)
                 ),
                 409
             )
@@ -211,7 +211,7 @@ class OutboxConflictTest {
             TestApi.response(
                 BrickJson.encodeToString(
                     PartEditConflict.serializer(),
-            PartEditConflict(success = false, error = "anderswo geändert", code = "edit_conflict", current = now)
+                    PartEditConflict(success = false, error = "anderswo geändert", code = "edit_conflict", current = now)
                 ),
                 409
             )
@@ -220,7 +220,7 @@ class OutboxConflictTest {
             TestApi.response(
                 BrickJson.encodeToString(
                     ManualPartsResponse.serializer(),
-            ManualPartsResponse(success = true, total = 1, page = 1, pageSize = 0, parts = listOf(now))
+                    ManualPartsResponse(success = true, total = 1, page = 1, pageSize = 0, parts = listOf(now))
                 )
             )
         )

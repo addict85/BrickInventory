@@ -105,7 +105,7 @@ internal fun QrSuggestionDialog(
                 if (type && fp != null) {
                     QrFingerprintInput(input, finding, changed = previous != null) {
                         input = it
-                    finding = null
+                        finding = null
                     }
                 }
                 if (qrLocked) ErrorMessage(stringResource(R.string.setup_qr_plaintext_declined), style = LocalTextStyle.current)
@@ -143,7 +143,7 @@ private fun QrTarget(
     currentUrl: String,
     addresses: AddressRules,
     confirmed: Boolean,
-                     onConfirmed: (Boolean) -> Unit
+    onConfirmed: (Boolean) -> Unit
 ) {
     val view = remember(suggestion) { addresses.view(suggestion.url) }
     val sofarHost = remember(suggestion, currentUrl) { qrSwitchesServer(currentUrl, suggestion.url, addresses) }
@@ -163,10 +163,10 @@ private fun QrTarget(
         )
         if (view.international) {
             Text(
-            stringResource(R.string.setup_qr_international),
-            color = MaterialTheme.colorScheme.error,
+                stringResource(R.string.setup_qr_international),
+                color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall
-        )
+            )
         }
         Row(
             Modifier.fillMaxWidth().toggleable(confirmed, role = Role.Checkbox, onValueChange = onConfirmed),
@@ -179,9 +179,9 @@ private fun QrTarget(
     Text(stringResource(R.string.setup_qr_hint))
     if (sofarHost != null) {
         Text(
-        stringResource(R.string.setup_qr_other_server, sofarHost),
-        color = MaterialTheme.colorScheme.error
-    )
+            stringResource(R.string.setup_qr_other_server, sofarHost),
+            color = MaterialTheme.colorScheme.error
+        )
     }
 }
 
@@ -309,7 +309,7 @@ private fun QrScannerScreen(
                     onQrFound = { value ->
                         if (!frozen) {
                             frozen = true
-                        onResult(value)
+                            onResult(value)
                         }
                     }
                 )
@@ -383,12 +383,12 @@ internal fun QrCameraPreview(frozen: Boolean, onQrFound: (String) -> Unit) {
                 analysis.setAnalyzer(executor) { imageProxy ->
                     if (frozen) {
                         imageProxy.close()
-                    return@setAnalyzer
+                        return@setAnalyzer
                     }
                     val mediaImage = imageProxy.image
                     if (mediaImage == null) {
                         imageProxy.close()
-                    return@setAnalyzer
+                        return@setAnalyzer
                     }
                     val image = InputImage.fromMediaImage(mediaImage, imageProxy.imageInfo.rotationDegrees)
                     scanner.process(image)

@@ -126,8 +126,8 @@ class ReachableRoutesTest {
         val ofSettings = listOf(AccountTarget.Account)
         val reached = (
             ofMore + ofSettings + bar.map { it.target } + COLLECTION_TARGETS +
-            StartTarget.entries.map(::startRoute)
-        ).map(::name).toSet()
+                StartTarget.entries.map(::startRoute)
+            ).map(::name).toSet()
         // Destinations with values are only opened by whoever has the values (a tile, a row).
         val withoutValues = targets.filterValues { it == StructureKind.OBJECT }.keys
         assertTrue("Only ${withoutValues.size} destinations without values found", withoutValues.size >= 15)

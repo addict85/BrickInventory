@@ -87,7 +87,7 @@ function reportRemoved(ids) {
 
 /** One card, on demand, in its row. */
 /** @param {string} id */
-export async function queryBalance(id) {
+async function queryBalance(id) {
   const status = G('vouchers-balance-status');
   const g = vouchers().find(x => String(x.id) === String(id));
   if (status) status.textContent = tRaw('vouchers.balance_running');
@@ -136,7 +136,7 @@ async function queryOneBalance(g, progress) {
 }
 
 /** Every card with a PIN, one after another. */
-export async function queryAllBalances() {
+async function queryAllBalances() {
   const status = G('vouchers-balance-status');
   const pending = vouchers().filter(g => g.pin);
   if (!pending.length) {

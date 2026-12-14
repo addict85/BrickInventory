@@ -124,7 +124,7 @@ export function buildSetsImportRouter(d: Pick<Services, 'account' | 'sets' | 'cl
     const r = await d.sets.acquireSet({
       requester: uid,
       ownerWish: e.owner_user_id,
-      setNumber: String(e.set_number ?? ''),
+      setNumber: e.set_number,
       quantity: e.quantity ?? 1,
       purchasePrice: e.purchase_price ?? null,
       condition: e.condition?.toUpperCase() ?? null,

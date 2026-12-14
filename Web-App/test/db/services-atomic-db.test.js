@@ -56,9 +56,9 @@ const withLimit =
     const s = limit;
     const turn = s ? ++s.n : 0;
     if (turn === 2) s.secondPresent();
-    const z = await origRepo[name](...a);
+    const row = await origRepo[name](...a);
     if (turn === 1) await s.secondOne;
-    return z;
+    return row;
   };
 replace('src/vouchers/repository/vouchers.js', {
   voucher: withLimit('voucher'),
@@ -123,26 +123,26 @@ test('services write all or nothing', { concurrency: 1, timeout: 60_000 }, async
     await disrupt('writePdf', () => G.createVoucherWithPdf(user, w, pdf));
     assert.equal(await lines(), 0);
     // Without interference: row and file, and the row knows the file.
-    const z = await G.createVoucherWithPdf(user, w, pdf);
-    assert.equal(z.pdf_path, `${user}/${z.id}.pdf`);
-    assert.deepEqual(files(), [`${z.id}.pdf`]);
-    assert.deepEqual(await G.voucherPdf(user, z.id), pdf);
+    const entry = await G.createVoucherWithPdf(user, w, pdf);
+    assert.equal(entry.pdf_path, `${user}/${entry.id}.pdf`);
+    assert.deepEqual(files(), [`${entry.id}.pdf`]);
+    assert.deepEqual(await G.voucherPdf(user, entry.id), pdf);
   });
 
   await t.test('two concurrent changes lose none', async () => {
-    const z = await G.createVoucher(user, { number: '6000444455556666', pin: '111', amount: 10 });
+    const row = await G.createVoucher(user, { number: '6000444455556666', pin: '111', amount: 10 });
     let secondPresent;
     limit = { n: 0, secondOne: new Promise(r => (secondPresent = r)) };
     limit.secondPresent = secondPresent;
     try {
       await Promise.all([
-        G.changeVoucher(user, z.id, { amount: 42 }),
-        G.changeVoucher(user, z.id, { pin: '999', number: G.masked(z).number }),
+        G.changeVoucher(user, row.id, { amount: 42 }),
+        G.changeVoucher(user, row.id, { pin: '999', number: G.masked(row).number }),
       ]);
     } finally {
       limit = null;
     }
-    const now = await G.voucherPlaintext(user, z.id);
+    const now = await G.voucherPlaintext(user, row.id);
     assert.equal(Number(now.amount), 42, 'the amount of the first change got lost');
     assert.equal(now.pin, '999');
     assert.equal(now.number, '6000444455556666');

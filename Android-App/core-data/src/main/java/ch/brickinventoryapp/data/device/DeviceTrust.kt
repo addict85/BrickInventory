@@ -71,8 +71,8 @@ internal class DeviceTrust(
         if (designMirror.getBoolean(USER_CA_FROM_APPLIED, false)) return
         designMirror.edit {
             remove(USER_CA)
-        remove(USER_CA_SECRET)
-        putBoolean(USER_CA_FROM_APPLIED, true)
+            remove(USER_CA_SECRET)
+            putBoolean(USER_CA_FROM_APPLIED, true)
         }
     }
 
@@ -154,7 +154,7 @@ internal class DeviceTrust(
         if (entry != null && secret != null) {
             designMirror.edit {
                 putString(entry, secret)
-            remove(PIN_SECRET_PREFIX + key)
+                remove(PIN_SECRET_PREFIX + key)
             }
             unsecured.remove(key)
         } else {
@@ -179,6 +179,6 @@ internal class DeviceTrust(
     override fun codeLeaf(key: String): String? = retainedLeaf[key]
     fun forgetRetained(key: String) {
         retained.remove(key)
-    retainedLeaf.remove(key)
+        retainedLeaf.remove(key)
     }
 }

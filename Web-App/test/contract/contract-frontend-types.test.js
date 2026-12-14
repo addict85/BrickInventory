@@ -47,12 +47,12 @@ function check(probe) {
       }),
     );
     const r = spawnSync(process.execPath, [TSC, '-p', dir], { encoding: 'utf8' });
-    const lines = (r.stdout + r.stderr).split('\n').filter(z => /error TS/.test(z));
+    const lines = (r.stdout + r.stderr).split('\n').filter(line => /error TS/.test(line));
     /** @type {Record<number, string>} */
     const per = {};
-    for (const z of lines) {
-      const m = z.match(/probe\.js\((\d+),/);
-      if (m) per[+m[1]] = (per[+m[1]] ? per[+m[1]] + '\n' : '') + z;
+    for (const line of lines) {
+      const m = line.match(/probe\.js\((\d+),/);
+      if (m) per[+m[1]] = (per[+m[1]] ? per[+m[1]] + '\n' : '') + line;
     }
     return per;
   } finally {

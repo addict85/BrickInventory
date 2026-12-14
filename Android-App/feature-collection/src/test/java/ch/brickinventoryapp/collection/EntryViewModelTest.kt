@@ -41,10 +41,10 @@ import org.junit.Test
  * The event stream of creating is simulated ([SetCreator]); everything else
  * runs in step against a PathServer; "in flight" means held back.
  *
- * Counter-checks (measured 28.10.2026, kotlinc against EntryViewModel.kt):
+ * Counter-checks (EntryViewModel and its parts ScanResolving, SetRecording):
  *   A  in showExisting() `exists` ignored (always false) → red “a
  *      scanned set that is already there gets opened …”
- *   B  the `finally` in resolveBarcode() removed → red “an unsuccessful scan
+ *   B  the `finally` in ScanResolving.start() removed → red “an unsuccessful scan
  *      opens the manual entry …” (the check display stays up)
  *   C  when creating, the master-data step not shown → red “creating
  *      shows the server's steps …”
@@ -63,9 +63,9 @@ import org.junit.Test
  *      of the pre-check aborts …”
  *   J  no manual entry on a failed catalog lookup → red “every
  *      unsuccessful path …”
- *   K  in cancelCheck() the job not cancelled → red “the abort …”
+ *   K  in ScanResolving.cancel() the job not cancelled → red “the abort …”
  *      and “signing out …”
- *   L  in zuruecksetzen() the check not cancelled → red “signing out
+ *   L  in reset() the check not cancelled → red “signing out
  *      clears the check display too”
  *   M  in the error branch of resolveBarcode() again always „nicht gefunden“ →
  *      red “a server error on scan does not mean …”; the code not
@@ -112,7 +112,7 @@ class EntryViewModelTest {
             quantity: Int,
             purchasePrice: Money?,
             condition: Condition?,
-                             ownerUserId: Int?,
+            ownerUserId: Int?,
             storage: String?
         ): Flow<SetCreateStep> = flow {
             for (s in steps) {
@@ -208,11 +208,11 @@ class EntryViewModelTest {
     fun `the creation shows the server's steps and reports the new set`() {
         val creator = Creator(
             listOf(
-            SetCreateStep.MasterData("Falke"),
-            SetCreateStep.Image,
-            SetCreateStep.FastDone,
-            SetCreateStep.Done(SetRecorded(number = "75192-1", created = true)),
-        )
+                SetCreateStep.MasterData("Falke"),
+                SetCreateStep.Image,
+                SetCreateStep.FastDone,
+                SetCreateStep.Done(SetRecorded(number = "75192-1", created = true)),
+            )
         )
         val vm = vm(creator)
         vm.addSet(EntryRequest("75192"))
@@ -237,8 +237,8 @@ class EntryViewModelTest {
             Creator(
                 listOf(
                     SetCreateStep.Done(
-            SetRecorded(number = "75192-1", created = true, supplementPending = true)
-        )
+                        SetRecorded(number = "75192-1", created = true, supplementPending = true)
+                    )
                 )
             )
         )
@@ -259,8 +259,8 @@ class EntryViewModelTest {
             Creator(
                 listOf(
                     SetCreateStep.Done(
-            SetRecorded(number = "99999-1", created = true, catalogOpen = true)
-        )
+                        SetRecorded(number = "99999-1", created = true, catalogOpen = true)
+                    )
                 )
             )
         )
@@ -450,6 +450,47 @@ class EntryViewModelTest {
         paths.release()
         clock.advanceUntilIdle()
         assertNull(vm.barcodeState.value.foundSet)
+    }
+
+    private fun ownedFalcon() {
+        paths.responses["/api/v2/catalog/sets/75192-1"] =
+            """{"success":true,"set":{"set_number":"75192-1","name":"Falke","year":2017,"theme_id":1,"theme_name":"Star Wars",
+               "num_parts":7541,"image_url":null,"minifigs":8,"owned":true,"owned_quantity":2,"bricklink":null,
+               "price_comparison_url":null}}"""
+        paths.missing += "/api/v2/catalog/sets/75192-1"
+    }
+
+    /**
+     * "Already in your collection (×2)" arrives after the dialog, which does not wait for it.
+     * Gegenprobe: markOwned() not started → red „the dialog names the owned quantity“.
+     */
+    @Test
+    fun `the confirmation dialog learns the owned quantity afterwards`() {
+        ownedFalcon()
+        val vm = vm()
+        vm.resolveBarcode("5702016616316")
+        until("dialog without waiting for the catalog") { vm.barcodeState.value.result == "75192-1" && vm.entryState.value.check == null }
+        paths.release()
+        until("the dialog names the owned quantity") { vm.barcodeState.value.ownershipQuantity == 2 }
+    }
+
+    /**
+     * The lookup belongs to its scan: a new scan cancels it with the rest instead of letting it write into state
+     * that by then answers another question.
+     * Gegenprobe: markOwned() launched in the ViewModel's scope instead of the scan's job → red „the old scan's
+     * lookup was cancelled“ (2 instead of 0).
+     */
+    @Test
+    fun `a new scan cancels the ownership lookup of the old one`() {
+        ownedFalcon()
+        val vm = vm()
+        vm.resolveBarcode("5702016616316")
+        until("dialog") { vm.barcodeState.value.result == "75192-1" }
+        vm.resolveBarcode("5702016616316", ScannerOrigin.GALLERY_SEARCH)
+        until("the second scan opens the set") { vm.barcodeState.value.foundSet == "75192-1" }
+        paths.release()
+        clock.advanceUntilIdle()
+        assertEquals("the old scan's lookup was cancelled", 0, vm.barcodeState.value.ownershipQuantity)
     }
 }
 

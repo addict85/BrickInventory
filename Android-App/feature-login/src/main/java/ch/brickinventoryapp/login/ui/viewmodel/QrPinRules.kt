@@ -39,8 +39,8 @@ internal class QrPinRules @Inject constructor(
         if (fingerprint == null || pinKey(newValue) == null || !mustTypeIn(newValue, fingerprint) ||
             Transcript.confirmed(input, fingerprint)
         ) {
-                return null
-            }
+            return null
+        }
         return if (previousPin(newValue, fingerprint) != null) {
             R.string.setup_qr_pin_switch_declined
         } else {

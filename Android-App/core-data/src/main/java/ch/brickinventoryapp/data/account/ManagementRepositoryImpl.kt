@@ -11,6 +11,8 @@ import ch.brickinventoryapp.data.repository.safeCall
 import ch.brickinventoryapp.data.repository.withoutContent
 import ch.brickinventoryapp.dataapi.account.ManagementRepository
 import ch.brickinventoryapp.model.appearance.Design
+import ch.brickinventoryapp.model.coroutines.BrickDispatchers
+import ch.brickinventoryapp.model.coroutines.Dispatcher
 import ch.brickinventoryapp.model.domain.ApiLimitsView
 import ch.brickinventoryapp.model.domain.BackgroundView
 import ch.brickinventoryapp.model.domain.BricksetEntryView
@@ -22,11 +24,15 @@ import ch.brickinventoryapp.model.domain.JobsView
 import ch.brickinventoryapp.model.domain.LogRowView
 import ch.brickinventoryapp.model.domain.StartStateView
 import ch.brickinventoryapp.model.outcome.Outcome
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.IOException
+import java.io.OutputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -36,7 +42,24 @@ import javax.inject.Singleton
 @Singleton
 internal class ManagementRepositoryImpl @Inject constructor(
     private val api: ManagementApi,
+    @param:Dispatcher(BrickDispatchers.IO) private val io: CoroutineDispatcher,
 ) : ManagementRepository {
+
+    override suspend fun exportData(open: () -> OutputStream?): Outcome<Long> =
+        when (val r = safeCall { api.exportData() }) {
+            is Outcome.Failure -> r
+            is Outcome.Success -> withContext(io) {
+                r.data.use { body ->
+                    try {
+                        open()?.use { out -> Outcome.Success(body.byteStream().copyTo(out)) }
+                            ?: Outcome.Failure.Unknown("target not writable")
+                    } catch (e: IOException) {
+                        // A connection broken mid-stream or a full disk: the file is incomplete, say so.
+                        Outcome.Failure.Network(e.message)
+                    }
+                }
+            }
+        }
 
     /**
      * Import a CSV file. The bytes come in already read, because a
@@ -74,10 +97,10 @@ internal class ManagementRepositoryImpl @Inject constructor(
         safeCall {
             api.setJobSchedule(
                 buildJsonObject {
-                put("name", JsonPrimitive(name))
-                time?.let { put("time", JsonPrimitive(it)) }
-                minutes?.let { put("minutes", JsonPrimitive(it)) }
-            }
+                    put("name", JsonPrimitive(name))
+                    time?.let { put("time", JsonPrimitive(it)) }
+                    minutes?.let { put("minutes", JsonPrimitive(it)) }
+                }
             )
         }.managed { }
 
@@ -112,8 +135,8 @@ internal class ManagementRepositoryImpl @Inject constructor(
 
     override suspend fun setApiLimits(rb: Int, bl: Int, bs: Int): Outcome<Unit> = safeCall {
         api.setApiLimits(
-        mapOf("rebrickable" to rb, "bricklink" to bl, "brickset" to bs)
-    )
+            mapOf("rebrickable" to rb, "bricklink" to bl, "brickset" to bs)
+        )
     }.managed { }
 
     override suspend fun getBricksetQueue(): Outcome<List<BricksetEntryView>> =

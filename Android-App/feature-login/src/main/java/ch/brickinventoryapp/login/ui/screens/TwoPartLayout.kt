@@ -48,14 +48,14 @@ internal fun TwoPartLayout(
             ) {
                 Column(
                     Modifier.weight(1f).verticalScroll(rememberScrollState()).heightIn(min = height)
-                    .padding(vertical = partPadding),
+                        .padding(vertical = partPadding),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                     content = header
                 )
                 Column(
                     Modifier.weight(1f).verticalScroll(rememberScrollState()).heightIn(min = height)
-                    .padding(vertical = partPadding),
+                        .padding(vertical = partPadding),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
@@ -64,15 +64,15 @@ internal fun TwoPartLayout(
             }
         } else {
             Column(
-            modifier = Modifier.verticalScroll(rememberScrollState()).heightIn(min = height)
-                .centeredUntil(ReadingWidth.form)
-                .padding(singlePadding),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            header()
-            body(false)
-        }
+                modifier = Modifier.verticalScroll(rememberScrollState()).heightIn(min = height)
+                    .centeredUntil(ReadingWidth.form)
+                    .padding(singlePadding),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                header()
+                body(false)
+            }
         }
     }
 }

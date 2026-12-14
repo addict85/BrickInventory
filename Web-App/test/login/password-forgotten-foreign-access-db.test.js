@@ -104,8 +104,8 @@ test('forgot password removes foreign access', { concurrency: 1 }, async t => {
     assert.equal((await db.all('SELECT 1 FROM account_link_invites WHERE main_user_id = $1', [V])).length, 0);
   });
   await t.test('the pending address change is discarded', async () => {
-    const z = await db.get('SELECT email, new_email, new_email_token FROM users WHERE id = $1', [V]);
-    assert.deepEqual(z, { email: `${names[0]}@example.org`, new_email: null, new_email_token: null });
+    const row = await db.get('SELECT email, new_email, new_email_token FROM users WHERE id = $1', [V]);
+    assert.deepEqual(row, { email: `${names[0]}@example.org`, new_email: null, new_email_token: null });
   });
   await t.test('the mail names what was removed', async () => {
     const an = () => sent.find(m => m.to === `${names[0]}@example.org` && /zurückgesetzt/.test(m.text));

@@ -161,8 +161,8 @@ internal class QrSignIn(private val page: LoginPage, private val pins: QrPinRule
                     return r.data
                 } else if (!r.data.waiting) {
                     return qrFailed(
-                            r.data.error?.let(Message::Text) ?: Message.Resource(R.string.err_qr_login_failed)
-                        )
+                        r.data.error?.let(Message::Text) ?: Message.Resource(R.string.err_qr_login_failed)
+                    )
                 }
                 is Outcome.Failure -> return qrFailed(errorMessage(r))
             }
@@ -176,10 +176,10 @@ internal class QrSignIn(private val page: LoginPage, private val pins: QrPinRule
         val alreadyLoggedIn = steps.isLoggedIn && !pairingWithSwitch
         state.update {
             it.copy(
-            qrConfirmation = null,
-            qrAccount = null,
-            login = ended(qrError(alreadyLoggedIn, sentence))
-        )
+                qrConfirmation = null,
+                qrAccount = null,
+                login = ended(qrError(alreadyLoggedIn, sentence))
+            )
         }
         return null
     }

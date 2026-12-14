@@ -33,10 +33,10 @@ public interface MinifigsRepository {
         figNumber: String,
         blFigNumber: String? = null,
         quantity: Int = 1,
-                           unitPrice: Money? = null,
+        unitPrice: Money? = null,
         condition: Condition? = null,
-                           ownerUserId: Int? = null,
-                           storage: String? = null
+        ownerUserId: Int? = null,
+        storage: String? = null
     ): Outcome<Recorded>
 
     public suspend fun updateMinifig(
@@ -54,6 +54,6 @@ public interface MinifigsRepository {
 
     public suspend fun getSetsWithMinifig(
         figNumber: String,
-                                accounts: AccountSelection? = null
+        accounts: AccountSelection? = null
     ): Outcome<UsageView>
 }

@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -36,6 +37,7 @@ import ch.brickinventoryapp.ui.title
 import ch.brickinventoryapp.uistate.errorMessage
 import ch.brickinventoryapp.uistate.running
 import kotlinx.coroutines.launch
+import java.io.OutputStream
 
 /**
  * Upload a CSV file — sets, parts, minifigures, watchlist or price alerts, via the same addresses as the web
@@ -47,6 +49,8 @@ internal fun CsvImportCard(
     csvState: CsvUploadUiState,
     onFile: (CsvImportKind, android.net.Uri) -> Unit,
     onClose: () -> Unit,
+    /** Saves the whole collection; the argument opens the file the user picked. */
+    onExport: (() -> OutputStream?) -> Unit = {},
 ) {
     // Which kind was meant by the tap — the file picker contract only delivers the
     // Uri, not the button. rememberSaveable, not remember: the file picker is
@@ -65,7 +69,7 @@ internal fun CsvImportCard(
         "text/csv",
         "text/comma-separated-values",
         "text/plain",
-                        "application/vnd.ms-excel",
+        "application/vnd.ms-excel",
         "application/octet-stream"
     )
 
@@ -109,8 +113,42 @@ internal fun CsvImportCard(
     TechnicalColumns()
     Section(title = stringResource(R.string.csv_export_title)) {
         Text(stringResource(R.string.csv_export_hint), style = MaterialTheme.typography.bodyMedium)
+        ExportButton(csvState, onExport)
     }
 }
+
+/**
+ * The web's ZIP, saved where the user picks (Storage Access Framework): no storage permission, and the file
+ * stays theirs, outside the app. The name carries the day, as the web's download does.
+ */
+@Composable
+private fun ExportButton(csvState: CsvUploadUiState, onExport: (() -> OutputStream?) -> Unit) {
+    val ctx = LocalContext.current
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri != null) onExport { ctx.contentResolver.openOutputStream(uri) }
+    }
+    OutlinedButton(
+        onClick = { save.launch("brickinventory-export-${java.time.LocalDate.now()}.zip") },
+        enabled = !csvState.export.running,
+        colors = secondaryButtonColors(),
+        border = secondaryButtonRand(!csvState.export.running),
+        modifier = Modifier.testTag(CSV_EXPORT),
+    ) {
+        Icon(Icons.Default.Download, null)
+        Text(stringResource(R.string.csv_export_button))
+    }
+    when {
+        csvState.export.running -> LinearProgressIndicator(Modifier.fillMaxWidth())
+        csvState.exported -> Text(
+            stringResource(R.string.csv_export_saved),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.primary,
+        )
+    }
+    csvState.export.errorMessage?.let { ErrorMessage(it, style = MaterialTheme.typography.bodySmall) }
+}
+
+internal const val CSV_EXPORT = "csv-export"
 
 /**
  * The column names of the files, for whoever writes one by hand. Folded: raw, they read like program

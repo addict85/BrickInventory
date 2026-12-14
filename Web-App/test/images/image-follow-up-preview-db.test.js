@@ -100,10 +100,10 @@ test('image follow-up: manual parts and minifigures get a preview', { concurrenc
 
   await t.test('parts', async () => {
     assert.ok(shrunk.includes(`/images/parts/${PART}_4.jpg`), shrunk.join(', '));
-    const z = await db.get('SELECT image_local FROM part_color_catalog WHERE part_number = $1 AND color_id = 4', [
+    const row = await db.get('SELECT image_local FROM part_color_catalog WHERE part_number = $1 AND color_id = 4', [
       PART,
     ]);
-    assert.equal(z.image_local, `/images/parts/${PART}_4.jpg`);
+    assert.equal(row.image_local, `/images/parts/${PART}_4.jpg`);
   });
   await t.test('minifigures', async () => {
     assert.ok(shrunk.includes(`/images/minifigs/${FIG}_0.jpg`), shrunk.join(', '));

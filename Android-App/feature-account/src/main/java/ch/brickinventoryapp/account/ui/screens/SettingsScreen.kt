@@ -40,9 +40,7 @@ import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceActions
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.TrustViewModel
-import ch.brickinventoryapp.ui.components.AppLockChoice
 import ch.brickinventoryapp.ui.components.ErrorMessage
-import ch.brickinventoryapp.ui.components.LocalAppLock
 import ch.brickinventoryapp.ui.components.SegmentChoice
 import ch.brickinventoryapp.ui.components.SelectionField
 import ch.brickinventoryapp.ui.components.SettingsCard
@@ -59,6 +57,8 @@ import ch.brickinventoryapp.ui.theme.brightnessSelectable
 import ch.brickinventoryapp.ui.theme.centeredUntil
 import ch.brickinventoryapp.ui.title
 import ch.brickinventoryapp.ui.util.openExtern
+import ch.brickinventoryapp.uiauth.AppLockChoice
+import ch.brickinventoryapp.uiauth.LocalAppLock
 import ch.brickinventoryapp.uistate.errorMessage
 
 /** What settings shows; the route gathers it from the flows of three ViewModels. */
@@ -168,13 +168,13 @@ public fun SettingsScreen(
         // Every choice applies right away; a save button was a second rule to miss.
         SettingsCard(
             title = stringResource(R.string.settings_group_device),
-                     icon = Icons.Default.Smartphone
+            icon = Icons.Default.Smartphone
         ) {
             DisplaySettings(uiState, appearance)
         }
         SettingsCard(
             title = stringResource(R.string.settings_group_account),
-                     icon = Icons.Default.Person
+            icon = Icons.Default.Person
         ) {
             AccountLink(exits::openAccount)
             Text(
@@ -265,8 +265,8 @@ private fun DisplaySettings(uiState: SettingsState, appearance: AppearanceAction
     SegmentChoice(
         listOf(
             Brightness.SYSTEM to stringResource(R.string.settings_light_system),
-               Brightness.LIGHT to stringResource(R.string.settings_light_light),
-               Brightness.DARK to stringResource(R.string.settings_light_dark)
+            Brightness.LIGHT to stringResource(R.string.settings_light_light),
+            Brightness.DARK to stringResource(R.string.settings_light_dark)
         ),
         chosen = uiState.brightness,
         onChoice = { appearance.setBrightness(it) },
@@ -277,7 +277,7 @@ private fun DisplaySettings(uiState: SettingsState, appearance: AppearanceAction
         Text(
             stringResource(R.string.settings_light_fixed),
             style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 
@@ -359,7 +359,7 @@ private fun PriceSettings(appState: AppUiState, actions: SettingsActions) {
     SegmentChoice(
         listOf(
             Condition.NEW to stringResource(R.string.settings_condition_new),
-               Condition.USED to stringResource(R.string.settings_condition_used)
+            Condition.USED to stringResource(R.string.settings_condition_used)
         ),
         chosen = priceCondition,
         onChoice = { actions.saveSettings(currency, it) },
@@ -382,8 +382,8 @@ private fun PriceSettings(appState: AppUiState, actions: SettingsActions) {
     SegmentChoice(
         listOf<Pair<Condition?, String>>(
             null to stringResource(R.string.settings_default_condition_global),
-               Condition.NEW to stringResource(R.string.condition_new),
-               Condition.USED to stringResource(R.string.condition_used)
+            Condition.NEW to stringResource(R.string.condition_new),
+            Condition.USED to stringResource(R.string.condition_used)
         ),
         chosen = ownDefault,
         onChoice = { actions.saveUserDefaultCondition(it) },

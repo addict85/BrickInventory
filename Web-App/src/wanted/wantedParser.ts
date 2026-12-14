@@ -30,9 +30,9 @@ function between(text: string, name: string, ab: number): { content: string; end
   if (!a) return null;
   const to = new RegExp(`</${name}>`, 'gi');
   to.lastIndex = up.lastIndex;
-  const z = to.exec(text);
-  if (!z) return null;
-  return { content: text.slice(up.lastIndex, z.index), end: to.lastIndex };
+  const row = to.exec(text);
+  if (!row) return null;
+  return { content: text.slice(up.lastIndex, row.index), end: to.lastIndex };
 }
 
 function field(block: string, name: string): string | null {

@@ -62,14 +62,14 @@ export async function differingNumber(
   rbId: string,
   accounts: number[] = [],
 ): Promise<string | null> {
-  const z = accounts.length
+  const row = accounts.length
     ? await db.get<{ bl_id: string | null }>(
         `SELECT NULLIF(COALESCE(${OWN_FIRST}, g.bl_id), q.rb_id) AS bl_id
          FROM (SELECT $2::text AS rb_id) q LEFT JOIN bl_mapping g ON g.type = $1 AND g.rb_id = q.rb_id`,
         [kind, rbId, accounts],
       )
     : await db.get<{ bl_id: string | null }>('SELECT bl_id FROM bl_mapping WHERE type=$1 AND rb_id=$2', [kind, rbId]);
-  return z?.bl_id || null;
+  return row?.bl_id || null;
 }
 
 /** null only if there is no row (never looked up). */
@@ -80,11 +80,11 @@ export async function effectiveNumber(
   accounts: number[] = [],
 ): Promise<string | null> {
   if (accounts.length) return (await effectiveNumbers(db, kind, [rbId], accounts))[0]?.nr ?? null;
-  const z = await db.get<{ nr: string }>(
+  const row = await db.get<{ nr: string }>(
     'SELECT COALESCE(bl_id, rb_id) AS nr FROM bl_mapping WHERE type=$1 AND rb_id=$2',
     [kind, rbId],
   );
-  return z?.nr || null;
+  return row?.nr || null;
 }
 
 export function effectiveNumbers(db: DbInterface, kind: BlKind, rbIds: string[], accounts: number[] = []) {

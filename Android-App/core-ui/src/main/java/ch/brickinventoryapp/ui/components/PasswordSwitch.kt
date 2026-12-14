@@ -71,15 +71,15 @@ public fun PasswordSwitchFields(
     val different = PasswordFieldError.RETRY in error || (retried.isNotEmpty() && retried != newValue)
     if (current != null) {
         PasswordField(
-        current,
+            current,
             onCurrent,
             stringResource(R.string.account_password_current),
-        Modifier.fillMaxWidth().focusRequester(check.focus.getValue(PasswordFieldError.CURRENT)),
-        hint = if (currentMissing) stringResource(R.string.login_password_missing) else null,
-        faulty = currentMissing,
+            Modifier.fillMaxWidth().focusRequester(check.focus.getValue(PasswordFieldError.CURRENT)),
+            hint = if (currentMissing) stringResource(R.string.login_password_missing) else null,
+            faulty = currentMissing,
             imeAction = ImeAction.Next,
             keyboardActions = next
-    )
+        )
     }
     PasswordField(
         newValue, onNew, stringResource(R.string.account_password_new),

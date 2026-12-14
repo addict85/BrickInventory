@@ -48,7 +48,7 @@ class MirrorFollowUpTest {
         // Discard: memory first, then the disk; the disk's notification comes too late.
         limit.write {
             memory = ""
-        plate = ""
+            plate = ""
         }
         stream.send("token-zwischen")
         testScheduler.runCurrent()

@@ -123,28 +123,28 @@ internal fun FinanceScreen(
     val locale = rememberNumbersLocale()
 
     PullToRefreshBox(isRefreshing = isLoading, onRefresh = onRefresh) {
-      BoxWithConstraints(Modifier.fillMaxSize()) {
-        val edge = PaddingValues(horizontal = Spacing.large, vertical = Spacing.medium)
-        val spacing = Arrangement.spacedBy(10.dp)
-        val overviewItems: LazyListScope.() -> Unit = {
-            financeOverviewItems(uiState, actions, locale, ::fmtValue)
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val edge = PaddingValues(horizontal = Spacing.large, vertical = Spacing.medium)
+            val spacing = Arrangement.spacedBy(10.dp)
+            val overviewItems: LazyListScope.() -> Unit = {
+                financeOverviewItems(uiState, actions, locale, ::fmtValue)
+            }
+            // The rows: filter, sets, parts, minifigures.
+            val rows: LazyListScope.() -> Unit = {
+                financeCategoryFilter(
+                    active = categories,
+                    toggleOn = { actions.toggleFinanceCategory(it) },
+                    onAll = { actions.resetFinanceCategories() },
+                )
+                financeSetRows(valuation, showSets, serverUrl, imageLoader, ::fmtValue, onSetClick)
+                financePartRows(partsValuation, showParts, serverUrl, imageLoader, ::fmtValue, onManualClick)
+                financeFigRows(figsValuation, showFigs, serverUrl, imageLoader, ::fmtValue, onManualClick)
+            }
+            FinanceColumns(maxWidth.value, listState, edge, spacing, overviewItems) {
+                rows()
+                if (overview != null) financeGrandTotal(overview, ::fmtValue)
+            }
         }
-        // The rows: filter, sets, parts, minifigures.
-        val rows: LazyListScope.() -> Unit = {
-            financeCategoryFilter(
-                active = categories,
-                toggleOn = { actions.toggleFinanceCategory(it) },
-                onAll = { actions.resetFinanceCategories() },
-            )
-            financeSetRows(valuation, showSets, serverUrl, imageLoader, ::fmtValue, onSetClick)
-            financePartRows(partsValuation, showParts, serverUrl, imageLoader, ::fmtValue, onManualClick)
-            financeFigRows(figsValuation, showFigs, serverUrl, imageLoader, ::fmtValue, onManualClick)
-        }
-        FinanceColumns(maxWidth.value, listState, edge, spacing, overviewItems) {
-            rows()
-            if (overview != null) financeGrandTotal(overview, ::fmtValue)
-        }
-      }
     }
 }
 
@@ -182,10 +182,10 @@ private fun LazyListScope.financeOverviewItems(
     // ALL numbers of this tab: curve, cards, sets, parts and minifigures.
     if (members.size > 1) {
         item {
-        FinanceScopeRow(members, uiState.glance.scopeModes[ScopeFilter.View.FINANCE] ?: ScopeFilter.ALL) {
-            actions.setScope(ScopeFilter.View.FINANCE, it)
+            FinanceScopeRow(members, uiState.glance.scopeModes[ScopeFilter.View.FINANCE] ?: ScopeFilter.ALL) {
+                actions.setScope(ScopeFilter.View.FINANCE, it)
+            }
         }
-    }
     }
     // A refresh that failed is said, next to whatever is still shown.
     for (load in listOf(financeState.valuationLoad, financeState.extrasLoad, financeState.overviewLoad).distinct())

@@ -83,8 +83,8 @@ async function uploadStream(base, xml, query) {
   const raw = await r.text();
   const lines = raw
     .split('\n')
-    .filter(z => z.trim())
-    .map(z => JSON.parse(z));
+    .filter(line => line.trim())
+    .map(line => JSON.parse(line));
   return { status: r.status, kind: r.headers.get('content-type') || '', lines };
 }
 
@@ -247,18 +247,18 @@ test('wanted list: preview and writing via the real address', { concurrency: 1 }
 
     // The import runs as a job; the request reads its state at intervals,
     // so intermediate states can coincide. The last one always arrives.
-    const notify = lines.filter(z => z.progress);
+    const notify = lines.filter(row => row.progress);
     assert.ok(notify.length >= 1, 'no progress line');
-    const done = notify.map(z => z.progress.done);
+    const done = notify.map(row => row.progress.done);
     assert.deepEqual(
       done,
       [...done].sort((a, b) => a - b),
       'The count must ascend',
     );
     assert.equal(done.at(-1), 3, 'The last state names all items (otherwise the bar would stop before the end)');
-    for (const z of notify) {
-      assert.equal(z.progress.total, 3, 'The denominator is the number of items');
-      assert.equal(z.progress.phase, 'write');
+    for (const row of notify) {
+      assert.equal(row.progress.total, 3, 'The denominator is the number of items');
+      assert.equal(row.progress.phase, 'write');
     }
 
     const last = lines[lines.length - 1];

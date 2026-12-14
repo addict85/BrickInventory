@@ -46,18 +46,18 @@ class StoreVersionTest {
     private val purchase =
         ValuationAcquisition(
             id = 4, condition = Condition.USED, quantity = 2, purchasePrice = 1.5, purchaseTotal = 3.0, avgPrice = 2.5,
-        totalAvg = "5,00", valueTotal = 5.0, pnlPct = "+3%", pnlPercent = 3.0, createdAt = "2026-01-01T08:00:00Z",
-        originalPurchasePrice = 1.4, purchaseCurrency = "CHF", priceEstimated = true
+            totalAvg = "5,00", valueTotal = 5.0, pnlPct = "+3%", pnlPercent = 3.0, createdAt = "2026-01-01T08:00:00Z",
+            originalPurchasePrice = 1.4, purchaseCurrency = "CHF", priceEstimated = true
         )
     private val figure =
         Minifig(
             id = 1, inSets = "10001-1", ownerIds = listOf(3), setNumber = "10001-1", storage = "Kiste", unitPrice = 2.0,
-        figNumber = "sw0001", condition = Condition.NEW,
+            figNumber = "sw0001", condition = Condition.NEW,
             conditions = listOf(
-            Condition.NEW
-        ),
+                Condition.NEW
+            ),
             owners = listOf(account), avgPurchasePrice = 3.0,
-        figName = "Luke", quantity = 2, totalQuantity = 4, imageUrl = "u", imageLocal = "l", source = "manual", setAddedAt = "2025-12-24T18:00:00Z"
+            figName = "Luke", quantity = 2, totalQuantity = 4, imageUrl = "u", imageLocal = "l", source = "manual", setAddedAt = "2025-12-24T18:00:00Z"
         )
     private val part = PartValuationItem(
         pending = true, fromCache = true, maxPrice = 9.0, minPrice = 1.0, acqCount = 2, usedCount = 1,
@@ -73,10 +73,10 @@ class StoreVersionTest {
         quantity = 1, imageUrl = "u", imageLocal = "l", unitPrice = 1.0, purchasePrice = 2.0, avgPurchasePrice = 3.0, qtyAvgPrice = 4.0,
         avgPrice = 5.0, pnlPct = "-1%", pnlPercent = -1.0, displayValue = "5,00", totalValue = "5,00", valueTotal = 5.0,
         condition = Condition.NEW,
-            conditions = listOf(
+        conditions = listOf(
             Condition.NEW
         ),
-            userId = 3, owners = listOf(account), acquisitions = listOf(purchase), storage = "Kiste",
+        userId = 3, owners = listOf(account), acquisitions = listOf(purchase), storage = "Kiste",
         purchaseTotal = 2.0
     )
     private val voucher = testVoucher(
@@ -98,8 +98,8 @@ class StoreVersionTest {
         success = true,
         stats = DashboardStats(
             currency = "CHF", defaultCondition = "N",
-        userDefaultCondition = "U", totalSets = 1, totalQuantity = 2, totalPieces = 3, totalInstructions = 4, totalParts = 5, setParts = 6,
-        manualParts = 7, totalMinifigs = 8
+            userDefaultCondition = "U", totalSets = 1, totalQuantity = 2, totalPieces = 3, totalInstructions = 4, totalParts = 5, setParts = 6,
+            manualParts = 7, totalMinifigs = 8
         )
     )
     private val metaView = CatalogMetaView(listOf(CatalogThemeView(id = 1, name = "Castle", setCount = 9)), 1980, 2026)
@@ -141,7 +141,7 @@ class StoreVersionTest {
                 quantity = 3,
                 userId = 3,
                 storage = "Regal",
-            acquisitions = listOf(testValuationAcquisition(id = 4, quantity = 1, purchasePrice = 1.5))
+                acquisitions = listOf(testValuationAcquisition(id = 4, quantity = 1, purchasePrice = 1.5))
             ).asView(),
             Slots.MANUAL_PARTS.form.decode(
                 BrickJson,
@@ -162,7 +162,7 @@ class StoreVersionTest {
                 condition = Condition.USED,
                 direction = AlarmDirection.OVER,
                 threshold = 800.0,
-            currencyCode = CurrencyCode.CHF,
+                currencyCode = CurrencyCode.CHF,
                 lastPrice = 810.0,
                 owns = true
             ).asView(),
@@ -176,7 +176,7 @@ class StoreVersionTest {
                 totalSets = 1,
                 totalQuantity = 2,
                 totalPieces = 3,
-            totalInstructions = 4,
+                totalInstructions = 4,
                 totalParts = 5,
                 manualParts = 7,
                 totalMinifigs = 8
@@ -184,7 +184,7 @@ class StoreVersionTest {
             Slots.METRICS.form.decode(
                 BrickJson,
                 """{"success":true,"stats":{"total_sets":1,"total_quantity":2,"total_pieces":3,""" +
-                """"total_instructions":4,"total_parts":5,"manual_parts":7,"total_minifigs":8}}"""
+                    """"total_instructions":4,"total_parts":5,"manual_parts":7,"total_minifigs":8}}"""
             )
         )
         assertEquals(

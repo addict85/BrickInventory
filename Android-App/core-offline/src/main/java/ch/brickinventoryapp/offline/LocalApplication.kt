@@ -34,12 +34,12 @@ internal object LocalApplication {
         is FollowUp.SetSummary -> list.map { if (it.setNumber == b.agg.setNumber) summarized(it, b) else it }
         is FollowUp.LocationRenamed -> list.map {
             if (b.old.isNotBlank() && it.storage == b.old) {
-            it.copy(
-                storage = b.newValue.name
-            )
-        } else {
-            it
-        }
+                it.copy(
+                    storage = b.newValue.name
+                )
+            } else {
+                it
+            }
         }
         is Editing.CreateWantedItem, is Editing.DeleteWantedItem, is Editing.RecordPart,
         is Editing.EditPart, is Editing.DeletePart, is Editing.RecordFigure, is Editing.EditFigure,
@@ -95,12 +95,12 @@ internal object LocalApplication {
         is FollowUp.PartColor -> recolored(list, b)
         is FollowUp.LocationRenamed -> list.map {
             if (b.old.isNotBlank() && it.storage == b.old) {
-            it.copy(
-                storage = b.newValue.name
-            )
-        } else {
-            it
-        }
+                it.copy(
+                    storage = b.newValue.name
+                )
+            } else {
+                it
+            }
         }
         is Editing.SetQuantity, is Editing.RecordSet, is Editing.CreateWantedItem,
         is Editing.DeleteWantedItem, is Editing.RecordFigure, is Editing.EditFigure,
@@ -117,8 +117,8 @@ internal object LocalApplication {
             return listOf(
                 ManualPartView(
                     partNumber = a.number, colorId = a.colorId, colorName = a.colorName,
-                colorHex = a.colorHex, quantity = a.quantity, unitPrice = a.unitPrice, condition = a.condition,
-                userId = a.owner, storage = a.storageLocation
+                    colorHex = a.colorHex, quantity = a.quantity, unitPrice = a.unitPrice, condition = a.condition,
+                    userId = a.owner, storage = a.storageLocation
                 )
             ) + list
         }
@@ -133,12 +133,12 @@ internal object LocalApplication {
         if (target != null) {
             return list.filterNot { it === old }.map {
                 if (it === target) {
-                it.copy(
-                quantity = it.quantity + old.quantity
-            )
-            } else {
-                it
-            }
+                    it.copy(
+                        quantity = it.quantity + old.quantity
+                    )
+                } else {
+                    it
+                }
             }
         }
         return list.map { if (it === old) it.copy(colorId = b.newColor, colorName = b.colorName, colorHex = b.colorHex) else it }
@@ -153,7 +153,7 @@ internal object LocalApplication {
                 listOf(
                     ManualMinifigView(
                         figNumber = a.number, blFigNumber = a.blNumber, quantity = a.quantity,
-                unitPrice = a.unitPrice, condition = a.condition, userId = a.owner, storage = a.storageLocation
+                        unitPrice = a.unitPrice, condition = a.condition, userId = a.owner, storage = a.storageLocation
                     )
                 ) + list
             }
@@ -171,12 +171,12 @@ internal object LocalApplication {
         is FollowUp.MinifigLocation -> list.map { if (it.figNumber == b.figNumber) it.copy(storage = b.location?.ifBlank { null }) else it }
         is FollowUp.LocationRenamed -> list.map {
             if (b.old.isNotBlank() && it.storage == b.old) {
-            it.copy(
-                storage = b.newValue.name
-            )
-        } else {
-            it
-        }
+                it.copy(
+                    storage = b.newValue.name
+                )
+            } else {
+                it
+            }
         }
         is Editing.SetQuantity, is Editing.RecordSet, is Editing.CreateWantedItem,
         is Editing.DeleteWantedItem, is Editing.RecordPart, is Editing.EditPart,

@@ -288,7 +288,30 @@
           "route": "GET /api/v2/auth/passkeys",
           "params": [],
           "doc": [
-            "/** The own passkeys. Adding one stays in the browser: the server takes a new one only from a session (routes/auth/passkey.ts). */"
+            "/** The own passkeys. */"
+          ]
+        },
+        {
+          "name": "passkeyRegisterOptions",
+          "route": "POST /api/v2/auth/passkey/register/options",
+          "params": [
+            {
+              "in": "body",
+              "name": "proof"
+            }
+          ],
+          "doc": [
+            "/** Options for a new passkey; the body carries the step-up proof the server always asks for. */"
+          ]
+        },
+        {
+          "name": "registerPasskey",
+          "route": "POST /api/v2/auth/passkey/register",
+          "params": [
+            {
+              "in": "body",
+              "name": "request"
+            }
           ]
         },
         {
@@ -321,27 +344,6 @@
           ],
           "doc": [
             "/** All other sign-ins and app accesses in one request: a code applies only once. */"
-          ]
-        },
-        {
-          "name": "rotateToken",
-          "route": "POST /api/v2/auth/rotate-token",
-          "suspend": false,
-          "params": [
-            {
-              "in": "header",
-              "wire": "Authorization",
-              "name": "bearer",
-              "type": "String"
-            }
-          ],
-          "doc": [
-            "/**",
-            " * Swap the token (rotation). The old one explicitly goes along because the",
-            " * swap must also run when it has only just been replaced (data/TokenSwap).",
-            " * A `Call` for direct execution, not `suspend`: the rejected requests",
-            " * wait in the interceptor and occupy the dispatcher; via it the swap would never get its turn.",
-            " */"
           ]
         },
         {
@@ -408,6 +410,40 @@
         }
       ],
       "file": "AccountApi.kt"
+    },
+    {
+      "name": "RotationApi",
+      "visibility": "internal",
+      "extends": [],
+      "doc": [
+        "/**",
+        " * The token swap alone, on its own client without a rotation reason (NetworkModule): the clients that swap",
+        " * need this call, so it must not need them. The old token goes along explicitly because the swap must also run",
+        " * when it has only just been replaced (data/TokenSwap).",
+        " */"
+      ],
+      "functions": [
+        {
+          "name": "rotateToken",
+          "route": "POST /api/v2/auth/rotate-token",
+          "suspend": false,
+          "params": [
+            {
+              "in": "header",
+              "wire": "Authorization",
+              "name": "bearer",
+              "type": "String"
+            }
+          ],
+          "doc": [
+            "/**",
+            " * A `Call` for direct execution, not `suspend`: rejected requests wait in the interceptor and",
+            " * occupy a dispatcher; the swap must not queue behind them.",
+            " */"
+          ]
+        }
+      ],
+      "file": "RotationApi.kt"
     },
     {
       "name": "CatalogApi",
@@ -986,6 +1022,16 @@
         " */"
       ],
       "functions": [
+        {
+          "name": "exportData",
+          "route": "GET /api/v2/settings/export/data",
+          "returns": "okhttp3.ResponseBody",
+          "streaming": true,
+          "params": [],
+          "doc": [
+            "/** The whole own collection as a ZIP of CSV files, streamed: it can be larger than the heap. */"
+          ]
+        },
         {
           "name": "importSetsCsv",
           "route": "POST /api/v2/sets/import/csv",
@@ -2727,14 +2773,29 @@
         {
           "name": "emptyTrash",
           "route": "DELETE /api/v2/trash",
-          "params": []
+          "hasBody": true,
+          "params": [
+            {
+              "in": "body",
+              "name": "proof"
+            }
+          ],
+          "doc": [
+            "/** The body carries the step-up proof; app accesses may send it empty until the operator requires it. */"
+          ]
         },
         {
           "name": "deleteOwnInventory",
           "route": "DELETE /api/v2/inventory",
-          "params": [],
+          "hasBody": true,
+          "params": [
+            {
+              "in": "body",
+              "name": "proof"
+            }
+          ],
           "doc": [
-            "/** Every own set, manual part and figure into the trash; never what a linked account holds. */"
+            "/** Every own set, manual part and figure into the trash; never what a linked account holds. Step-up as for emptyTrash. */"
           ]
         }
       ],

@@ -69,7 +69,7 @@ class NewSetTileTest {
                     path == "/api/v2/sets/add-stream" -> MockResponse().setHeader("Content-Type", "text/event-stream")
                         .setBody(
                             "data: {\"step\":\"meta\",\"set\":\"7820-1\"}\n\ndata: {\"step\":\"done\",$ADDED_FIELDS," +
-                            "\"supplement\":\"done\"}\n\n"
+                                "\"supplement\":\"done\"}\n\n"
                         )
                     path == "/api/v2/sets/7820-1" && rowKnown -> TestApi.response(ROW)
                     else -> TestApi.response("""{"success":false}""", 404)
@@ -154,7 +154,7 @@ class NewSetTileTest {
             SetResponse.serializer(),
             SetResponse(
                 success = true,
-            set = testSetItem(setNumber = "7820-1", name = "Mail Van", quantity = 1, imageUrl = IMAGE)
+                set = testSetItem(setNumber = "7820-1", name = "Mail Van", quantity = 1, imageUrl = IMAGE)
             )
         )
     }

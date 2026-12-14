@@ -61,13 +61,13 @@ test('accounts only in the own household', { concurrency: 1, timeout: 120_000 },
   await t.test('injected SQL only sees the own account and household', async () => {
     const view = async uid => ({
       accounts: (await as(uid, () => access.all('SELECT id FROM users WHERE id = ANY($1) ORDER BY id', [ids]))).map(
-        z => z.id,
+        row => row.id,
       ),
       links: (
         await as(uid, () =>
           access.all('SELECT main_user_id AS m FROM account_links WHERE main_user_id = ANY($1) ORDER BY 1', [ids]),
         )
-      ).map(z => z.m),
+      ).map(row => row.m),
     });
     assert.deepEqual(await view(main), { accounts: [main, sub, earlier], links: [main] });
     assert.deepEqual(await view(sub), { accounts: [main, sub], links: [main] });
@@ -86,7 +86,7 @@ test('accounts only in the own household', { concurrency: 1, timeout: 120_000 },
     await c.connect();
     try {
       const accounts = async () =>
-        (await c.query('SELECT id FROM users WHERE id = ANY($1) ORDER BY id', [ids])).rows.map(z => z.id);
+        (await c.query('SELECT id FROM users WHERE id = ANY($1) ORDER BY id', [ids])).rows.map(row => row.id);
       await c.query('BEGIN');
       await c.query(`SELECT set_config('app.account', $1, true)`, [String(main)]);
       assert.deepEqual(await accounts(), [], 'set_config opens nothing');
@@ -106,7 +106,7 @@ test('accounts only in the own household', { concurrency: 1, timeout: 120_000 },
     await as(main, () => access.run('UPDATE users SET first_name = $2 WHERE id = ANY($1)', [[main, sub], 'Neu']));
     const firstNames = await db.all('SELECT id, first_name FROM users WHERE id = ANY($1) ORDER BY id', [[main, sub]]);
     assert.deepEqual(
-      firstNames.map(z => z.first_name),
+      firstNames.map(row => row.first_name),
       ['Neu', null],
     );
   });

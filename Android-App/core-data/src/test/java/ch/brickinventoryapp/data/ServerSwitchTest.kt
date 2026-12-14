@@ -106,12 +106,12 @@ class ServerSwitchTest {
     private fun switchAndLogIn(target: MockWebServer, newToken: String) = runBlocking {
         limit.write {
             url = address(target)
-        token = ""
-        origin = null
+            token = ""
+            origin = null
         }
         limit.write {
             origin = NetworkPolicy.origin(address(target))
-        token = newToken
+            token = newToken
         }
     }
 
@@ -122,7 +122,7 @@ class ServerSwitchTest {
                 true,
                 development = true,
                 sessionExpired = { expired.incrementAndGet() },
-            rotation = rotation,
+                rotation = rotation,
                 rightsRevoked = { revoked.incrementAndGet() }
             )
         )
@@ -168,7 +168,7 @@ class ServerSwitchTest {
         val status = duringOfSwitch(
             client(swapping),
             Request.Builder().url(a.url("/api/v2/sets"))
-            .post("geheim".toRequestBody()).build()
+                .post("geheim".toRequestBody()).build()
         ) {
             switchAndLogIn(b, "TOKEN-VON-B")
         }
@@ -218,9 +218,9 @@ class ServerSwitchTest {
         val status = duringOfSwitch(client(), Request.Builder().url(a.url("/api/v2/settings/theme")).build()) {
             runBlocking {
                 limit.write {
-                origin = NetworkPolicy.origin(address(a))
-            token = "TOKEN-VON-A"
-            }
+                    origin = NetworkPolicy.origin(address(a))
+                    token = "TOKEN-VON-A"
+                }
             }
         }
         assertEquals(listOf(null, "Bearer TOKEN-VON-A"), sentAuthorization.toList())

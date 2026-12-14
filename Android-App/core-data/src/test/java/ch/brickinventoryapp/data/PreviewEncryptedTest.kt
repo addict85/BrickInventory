@@ -53,7 +53,7 @@ class PreviewEncryptedTest {
     fun `plaintext of older versions disappears on first access`() {
         val old = File(root, "a".repeat(64)).apply {
             parentFile!!.mkdirs()
-        writeBytes(image)
+            writeBytes(image)
         }
         val s = memory()
         assertNull(s.read(address))
@@ -65,7 +65,7 @@ class PreviewEncryptedTest {
     fun `the file name does not reveal the address, and the store with SHA-256 names disappears`() {
         val old = File(root, "v2/" + "b".repeat(64)).apply {
             parentFile!!.mkdirs()
-        writeBytes(byteArrayOf(1))
+            writeBytes(byteArrayOf(1))
         }
         memory().write(address, image)
         assertFalse("The v2 store stays behind", old.exists())

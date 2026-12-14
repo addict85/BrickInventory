@@ -50,7 +50,7 @@ class PartColorFlowTest {
 
     private fun idle() {
         driveUntil("idle", { app.world.paths.requests.size }) { true }
-    compose.waitForIdle()
+        compose.waitForIdle()
     }
     private fun tap(label: String) {
         val nodes = compose.onAllNodes(hasText(label) and hasClickAction())

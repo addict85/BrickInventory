@@ -118,8 +118,8 @@ function gibApplyStatus(s) {
   // means: this window started the import, the loop writes the log)
   if (!progressState.csvPollActive && s.results && s.results.length > progressState.gibLastCount) {
     s.results.slice(progressState.gibLastCount).forEach(r => {
-      const z = logRow(r);
-      if (z) gibAddLog(z.text, z.kind);
+      const row = logRow(r);
+      if (row) gibAddLog(row.text, row.kind);
     });
   }
   if (s.results) progressState.gibLastCount = s.results.length;
@@ -294,8 +294,8 @@ function showLastImport() {
   showProgress(tRaw('csv.import_title'), true);
   setProgBar(100);
   for (const r of s.results || []) {
-    const z = logRow(r);
-    if (z) addCsvLog(z.text, z.kind);
+    const row = logRow(r);
+    if (row) addCsvLog(row.text, row.kind);
   }
   G('prog-footer').textContent = `${tRaw('csv.rows_read', { n: s.total ?? 0 })} · ${importCounter(s)}`;
   showImportCompletion();

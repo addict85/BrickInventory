@@ -59,7 +59,7 @@ class CrashRecorderTest {
         assertTrue(
             "the report holds the trace with its cause",
             report!!.contains("java.lang.IllegalStateException") &&
-            report.contains("Caused by: java.io.IOException") && report.contains("\tat ch.brickinventoryapp.app.CrashRecorderTest")
+                report.contains("Caused by: java.io.IOException") && report.contains("\tat ch.brickinventoryapp.app.CrashRecorderTest")
         )
         assertTrue(
             "no exception message reaches the report: $report",
@@ -87,7 +87,7 @@ class CrashRecorderTest {
     fun `only the last three stay, delete removes them`() {
         repeat(5) { i ->
             clock += 1_000
-        recorder.record(CrashRecorder.JAVA, "main", "crash $i")
+            recorder.record(CrashRecorder.JAVA, "main", "crash $i")
         }
         assertEquals(3, dir.listFiles { f -> f.name.startsWith("crash-") }!!.size)
         assertTrue("the newest first", recorder.latest()!!.endsWith("crash 4"))
@@ -100,16 +100,16 @@ class CrashRecorderTest {
         val am = ctx.getSystemService(ActivityManager::class.java)
         shadowOf(am).addApplicationExitInfo(
             ApplicationExitInfoBuilder.newBuilder()
-            .setProcessName(ctx.packageName).setReason(ApplicationExitInfo.REASON_ANR).setTimestamp(clock - 5_000)
-            .setDescription("Input dispatching timed out").setTraceInputStream("\"main\" prio=5 tid=1 Blocked".byteInputStream())
-            .build()
+                .setProcessName(ctx.packageName).setReason(ApplicationExitInfo.REASON_ANR).setTimestamp(clock - 5_000)
+                .setDescription("Input dispatching timed out").setTraceInputStream("\"main\" prio=5 tid=1 Blocked".byteInputStream())
+                .build()
         )
         recorder.takeExitReasons(am, ctx.packageName)
         val report = recorder.latest()!!
         assertTrue(
             report,
             report.contains("Kind: app not responding") && report.contains("Input dispatching timed out") &&
-            report.contains("tid=1 Blocked")
+                report.contains("tid=1 Blocked")
         )
         recorder.delete()
         recorder.takeExitReasons(am, ctx.packageName)

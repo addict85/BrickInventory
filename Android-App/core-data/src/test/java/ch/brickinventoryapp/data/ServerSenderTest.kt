@@ -93,14 +93,18 @@ class ServerSenderTest {
         testPartEditConflict(
             error = "geändert",
             code = "edit_conflict",
-        current = testPartValuationItem(quantity = 9, unitPrice = 2.5, condition = Condition.USED, version = "v7")
+            current = testPartValuationItem(quantity = 9, unitPrice = 2.5, condition = Condition.USED, version = "v7")
         )
     )
     private val conflictFigure = BrickJson.encodeToString(
         testMinifigEditConflict(
             error = "geändert",
             code = "edit_conflict",
-        current = testFigValuationItem(quantity = 2, condition = Condition.NEW, blFigNumber = "sw0001a").copy(unitPrice = 4.0, version = "")
+            current = testFigValuationItem(
+                quantity = 2,
+                condition = Condition.NEW,
+                blFigNumber = "sw0001a"
+            ).copy(unitPrice = 4.0, version = "")
         )
     )
 
@@ -136,29 +140,29 @@ class ServerSenderTest {
         val request = UpdateManualItemRequest(4, 1, 19.99, Condition.USED, "sw0001a")
         assertEquals(
             listOf(
-            "updateSetQuantity" to listOf("10305-1", UpdateQuantityRequest(quantityDelta = -2), "key-1"),
-            "addSet" to listOf(AddSetRequest("10305-1", 2, 19.99, Condition.NEW, 7, "Keller", "EUR", "2026-11-30"), "key-1"),
-            "createWantedItem" to listOf(WantedItemRequest("21330-1", Condition.USED, 7), "key-1"),
-            "deleteWantedItem" to listOf("21330-1", "U", 7, "key-1"),
-            "addPart" to listOf(
-                AddPartRequest(
-                    "3001", 5, "Red", "C91A09", 3, Condition.NEW, 19.99,
-                ownerUserId = 7, storage = "Box"
-                ),
+                "updateSetQuantity" to listOf("10305-1", UpdateQuantityRequest(quantityDelta = -2), "key-1"),
+                "addSet" to listOf(AddSetRequest("10305-1", 2, 19.99, Condition.NEW, 7, "Keller", "EUR", "2026-11-30"), "key-1"),
+                "createWantedItem" to listOf(WantedItemRequest("21330-1", Condition.USED, 7), "key-1"),
+                "deleteWantedItem" to listOf("21330-1", "U", 7, "key-1"),
+                "addPart" to listOf(
+                    AddPartRequest(
+                        "3001", 5, "Red", "C91A09", 3, Condition.NEW, 19.99,
+                        ownerUserId = 7, storage = "Box"
+                    ),
                     "key-1"
-            ),
-            "updatePart" to listOf("3001", 5, request, 7, "key-1", "\"v1\""),
-            "deletePart" to listOf("3001", 5, 7, "key-1", "\"v1\""),
-            "addMinifig" to listOf(
-                AddMinifigRequest(
-                    "sw0001", 2, Condition.USED, 19.99,
-                blFigNumber = "sw0001a", ownerUserId = 7, storage = "Box"
                 ),
+                "updatePart" to listOf("3001", 5, request, 7, "key-1", "\"v1\""),
+                "deletePart" to listOf("3001", 5, 7, "key-1", "\"v1\""),
+                "addMinifig" to listOf(
+                    AddMinifigRequest(
+                        "sw0001", 2, Condition.USED, 19.99,
+                        blFigNumber = "sw0001a", ownerUserId = 7, storage = "Box"
+                    ),
                     "key-1"
+                ),
+                "updateMinifig" to listOf("sw0001", request, 7, "key-1", null),
+                "deleteMinifig" to listOf("sw0001", 7, "key-1", "\"v3\""),
             ),
-            "updateMinifig" to listOf("sw0001", request, 7, "key-1", null),
-            "deleteMinifig" to listOf("sw0001", 7, "key-1", "\"v3\""),
-        ),
             calls
         )
     }
@@ -172,15 +176,15 @@ class ServerSenderTest {
         }
         assertEquals(
             listOf(
-            400 to SendOutcome.Rejected("nein 400", 400),
+                400 to SendOutcome.Rejected("nein 400", 400),
                 403 to SendOutcome.Rejected("nein 403", 403),
-            499 to SendOutcome.Rejected("nein 499", 499),
+                499 to SendOutcome.Rejected("nein 499", 499),
                 401 to SendOutcome.Later,
                 408 to SendOutcome.Later,
-            429 to SendOutcome.Later,
+                429 to SendOutcome.Later,
                 500 to SendOutcome.Later,
                 503 to SendOutcome.Later,
-        ),
+            ),
             verdicts
         )
     }
@@ -289,7 +293,7 @@ class ServerSenderTest {
         answers["updatePart"] = error(409, conflictPart)
         val r = bench.store.directWithPrecondition(BrickJson, edit, Json::partConflict, {
             reloads++
-        Outcome.Success(Unit)
+            Outcome.Success(Unit)
         }) {
             parts.updatePart("3001", 5, UpdateManualItemRequest(1), null, "k", "\"v1\"")
         }
@@ -301,7 +305,7 @@ class ServerSenderTest {
         answers["updatePart"] = error(422, """{"error":"nein"}""")
         bench.store.directWithPrecondition(BrickJson, edit, Json::partConflict, {
             reloads++
-        Outcome.Success(Unit)
+            Outcome.Success(Unit)
         }) {
             parts.updatePart("3001", 5, UpdateManualItemRequest(1), null, "k", "\"v1\"")
         }
@@ -309,7 +313,7 @@ class ServerSenderTest {
         answers["updatePart"] = error(409, conflictPart)
         bench.store.directWithPrecondition(BrickJson, edit, Json::partConflict, {
             reloads++
-        Outcome.Success(Unit)
+            Outcome.Success(Unit)
         }) {
             parts.updatePart("3001", 5, UpdateManualItemRequest(1), null, "k", "\"v1\"")
         }

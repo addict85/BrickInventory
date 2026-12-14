@@ -124,9 +124,9 @@ function csvRows(text) {
   const [head, ...rest] = withoutBom.trim().split(/\r?\n/);
   const columns = head.split(',').map(s => s.replace(/^"|"$/g, ''));
   return rest
-    .filter(z => z.trim())
-    .map(z => {
-      const values = z.split(',').map(s => s.replace(/^"|"$/g, ''));
+    .filter(line => line.trim())
+    .map(line => {
+      const values = line.split(',').map(s => s.replace(/^"|"$/g, ''));
       return Object.fromEntries(columns.map((s, i) => [s, values[i] ?? '']));
     });
 }
@@ -172,16 +172,16 @@ test('wishlist: round trip over the real addresses', { concurrency: 1 }, async t
       `${lines.length} rows instead of ${ITEM.length} — the whole list is exported`,
     );
     for (const p of ITEM) {
-      const z = lines.find(x => x.set_number === p.sn && x.condition === p.c);
+      const entry = lines.find(x => x.set_number === p.sn && x.condition === p.c);
       assert.ok(
-        z,
+        entry,
         `(${p.sn}, ${p.c}) is missing in the export. Without the condition in the file ` +
           '„neu“ and „gebraucht“ of the same set collapse into one row.',
       );
       assert.equal(
-        z.created_at,
+        entry.created_at,
         p.addedAt,
-        `The date added of (${p.sn}, ${p.c}) came out as „${z.created_at}", ` + `expected ${p.addedAt}`,
+        `The date added of (${p.sn}, ${p.c}) came out as „${entry.created_at}", ` + `expected ${p.addedAt}`,
       );
     }
   });
@@ -206,16 +206,16 @@ test('wishlist: round trip over the real addresses', { concurrency: 1 }, async t
     );
     assert.equal(again.length, ITEM.length, 'Not all wanted items are back');
     for (const p of ITEM) {
-      const z = again.find(x => x.set_number === p.sn && x.condition === p.c);
-      assert.ok(z, `(${p.sn}, ${p.c}) did not come back`);
+      const row = again.find(x => x.set_number === p.sn && x.condition === p.c);
+      assert.ok(row, `(${p.sn}, ${p.c}) did not come back`);
       // The core of point 3: the date is the OLD one, not today. „Auf der
       // Liste seit" is the only statement a wishlist item makes about
       // itself — an import that sets it to today loses it for
       // the whole list at once.
       assert.equal(
-        z.addedAt,
+        row.addedAt,
         p.addedAt,
-        `(${p.sn}, ${p.c}) is now at „${z.addedAt}" instead of ${p.addedAt} — the ` +
+        `(${p.sn}, ${p.c}) is now at „${row.addedAt}" instead of ${p.addedAt} — the ` +
           'date added was overwritten on import',
       );
     }
@@ -292,11 +292,11 @@ test('wishlist: round trip over the real addresses', { concurrency: 1 }, async t
     const r = await fetch(`${srv.base}/api/v2/wanted/import/csv`, { method: 'POST', body: fd });
     const b = await r.json();
     assert.equal(b.added, 1, `${b.added} created instead of 1: ${JSON.stringify(b.results)}`);
-    const z = await db.get('SELECT condition FROM wanted WHERE user_id=$1 AND set_number=$2', [MAIN, '21309-1']);
+    const entry = await db.get('SELECT condition FROM wanted WHERE user_id=$1 AND set_number=$2', [MAIN, '21309-1']);
     assert.equal(
-      z?.condition,
+      entry?.condition,
       'U',
-      `The condition became „${z?.condition}" instead of „U". Then the route sets its own ` +
+      `The condition became „${entry?.condition}" instead of „U". Then the route sets its own ` +
         'default instead of the account setting — a second truth about the same value.',
     );
   });

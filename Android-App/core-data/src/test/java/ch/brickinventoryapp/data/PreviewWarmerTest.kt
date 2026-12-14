@@ -90,7 +90,7 @@ class PreviewWarmerTest {
                 preview(3),
                 preview(3),
                 preview(2),
-            "https://brick.example/api/v2/images/set/4-1"
+                "https://brick.example/api/v2/images/set/4-1"
             )
         )
         assertEquals(listOf(preview(3)), posed.map { it.url.toString() })
@@ -118,17 +118,17 @@ class PreviewWarmerTest {
     fun `it starts only on an allowed network and with space`() = runTest {
         val responses = NetworkState.Kind.entries.associateWith {
             situation = it
-        prewarmer.mayStart()
+            prewarmer.mayStart()
         }
         assertEquals(
             "Default here: Wi-Fi only",
             mapOf(
                 NetworkState.Kind.NO_NETWORK to false,
                 NetworkState.Kind.WIFI to true,
-            NetworkState.Kind.MOBILE to false,
+                NetworkState.Kind.MOBILE to false,
                 NetworkState.Kind.ROAMING to false
             ),
-                responses
+            responses
         )
         allowed[PrewarmNetwork.MOBILE] = true
         situation = NetworkState.Kind.MOBILE
@@ -160,7 +160,7 @@ class PreviewWarmerTest {
             PrewarmNetwork.entries.forEach { allowed[it] = it == network }
             val started = NetworkState.Kind.entries.filter {
                 situation = it
-            prewarmer.mayStart()
+                prewarmer.mayStart()
             }
             assertEquals("only $network allowed", listOf(assignment.getValue(network)), started)
         }

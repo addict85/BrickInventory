@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.account.ui.viewmodel
 
+import ch.brickinventoryapp.uistate.PasskeyAnswer
 import ch.brickinventoryapp.uistate.PasskeyAsk
 
 /** The account card: profile, the stepped password change and deleting the account. */
@@ -47,9 +48,12 @@ internal interface SecondFactorActions {
     fun secondFactorBack()
 }
 
-/** The passkeys card: list and removal; the removal always goes through the step-up dialog. */
+/** The passkeys card: list, adding and removal; both changes always go through the step-up dialog. */
 internal interface PasskeysActions {
     fun loadPasskeys()
+
+    /** A new passkey on this device; [create] is the system's sheet, [name] the device's model. */
+    fun addPasskey(create: PasskeyCreate, name: String)
     fun removePasskeyQuestion(id: Int)
     fun cancelPasskeyRemoval()
     fun removePasskeyConfirm()
@@ -65,4 +69,9 @@ internal interface StepUpActions {
 
     /** The second factor with a passkey instead of the code; [ask] is the system's picker. */
     fun stepUpPasskey(ask: PasskeyAsk)
+}
+
+/** Makes a new passkey from the server's creation options (WebAuthn JSON); the answer carries the registration. */
+public fun interface PasskeyCreate {
+    public suspend fun create(optionsJson: String): PasskeyAnswer
 }

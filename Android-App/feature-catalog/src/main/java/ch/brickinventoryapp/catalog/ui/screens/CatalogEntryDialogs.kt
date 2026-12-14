@@ -61,15 +61,15 @@ internal fun CatalogAddDialog(
         onConfirm = {
             onAdd(
                 EntryRequest(
-            setNumber = "",
-            quantity = quantity.toIntOrNull() ?: 1,
-            purchasePrice = NumericInput.readMoney(purchasePrice),
-            condition = condition,
-            // Without a household, send nothing at all — the server then stays
-            // on one's own account (same rule as in the gallery dialog).
-            owner = if (householdMembers.size > 1) owner else null,
-            storageLocation = storageLocation.trim().takeIf { it.isNotEmpty() },
-        )
+                    setNumber = "",
+                    quantity = quantity.toIntOrNull() ?: 1,
+                    purchasePrice = NumericInput.readMoney(purchasePrice),
+                    condition = condition,
+                    // Without a household, send nothing at all — the server then stays
+                    // on one's own account (same rule as in the gallery dialog).
+                    owner = if (householdMembers.size > 1) owner else null,
+                    storageLocation = storageLocation.trim().takeIf { it.isNotEmpty() },
+                )
             )
         },
         onCancel = onDismiss,
@@ -146,9 +146,9 @@ internal fun WantedItemDialog(
                 condition,
                 direction,
                 threshold,
-            // Without a household, send nothing at all — then the server stays
-            // on one's own account (same rule as in the entry dialog).
-            if (householdMembers.size > 1) account else null
+                // Without a household, send nothing at all — then the server stays
+                // on one's own account (same rule as in the entry dialog).
+                if (householdMembers.size > 1) account else null
             )
         },
         onCancel = onDismiss,
@@ -162,7 +162,7 @@ internal fun WantedItemDialog(
         HorizontalDivider()
         Text(
             stringResource(R.string.detail_alert),
-             style = MaterialTheme.typography.labelLarge
+            style = MaterialTheme.typography.labelLarge
         )
         AlarmDirectionChoice(
             chosen = direction,

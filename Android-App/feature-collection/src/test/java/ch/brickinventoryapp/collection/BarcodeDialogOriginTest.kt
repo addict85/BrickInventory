@@ -64,7 +64,7 @@ class BarcodeDialogOriginTest {
                 imageUrl = "https://example.org/75192-1.png",
                 source = source
             ),
-                    StorageUiState()
+            StorageUiState()
         )
         val images = coil3.ImageLoader.Builder(ctx).build()
         compose.setContent { BrickInventoryManagerTheme { BarcodeResultDialog(state, actions, images, addresses = NetworkAddressRules) } }

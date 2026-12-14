@@ -106,7 +106,7 @@ internal fun LocationFilterChip(
                 text = { Text(all, fontWeight = if (value.isBlank()) FontWeight.Bold else FontWeight.Normal) },
                 onClick = {
                     open = false
-                if (value.isNotBlank()) onSelect("")
+                    if (value.isNotBlank()) onSelect("")
                 }
             )
             locations.forEach { o ->
@@ -119,7 +119,7 @@ internal fun LocationFilterChip(
                     },
                     onClick = {
                         open = false
-                    if (o.location != value) onSelect(o.location)
+                        if (o.location != value) onSelect(o.location)
                     }
                 )
             }
@@ -180,7 +180,7 @@ public fun ScopeFilterChip(
                     text = { Text(text, fontWeight = if (v == value) FontWeight.Bold else FontWeight.Normal) },
                     onClick = {
                         open = false
-                    if (v != value) onSelect(v)
+                        if (v != value) onSelect(v)
                     }
                 )
             }
@@ -266,7 +266,7 @@ public fun OwnerPicker(
                             if (m.isSelf) {
                                 Text(
                                     stringResource(R.string.household_self),
-                                style = MaterialTheme.typography.bodySmall,
+                                    style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
@@ -274,7 +274,7 @@ public fun OwnerPicker(
                     },
                     onClick = {
                         open = false
-                    onSelect(m.id)
+                        onSelect(m.id)
                     }
                 )
             }

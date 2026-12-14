@@ -76,15 +76,15 @@ internal fun LocationsCard(storage: StorageUiState, actions: SettingsActions) {
 
     if (newValue) {
         LocationNameDialog(
-        title = stringResource(R.string.storage_new),
-        start = "",
-        confirm = stringResource(R.string.storage_add),
-        onDone = { name ->
-            newValue = false
-        actions.createLocation(name)
-        },
-        onCancel = { newValue = false },
-    )
+            title = stringResource(R.string.storage_new),
+            start = "",
+            confirm = stringResource(R.string.storage_add),
+            onDone = { name ->
+                newValue = false
+                actions.createLocation(name)
+            },
+            onCancel = { newValue = false },
+        )
     }
     storage.own.firstOrNull { it.id == rename }?.let { location ->
         // Renaming rewrites every assignment along with it — hence its own step with
@@ -95,7 +95,7 @@ internal fun LocationsCard(storage: StorageUiState, actions: SettingsActions) {
             confirm = stringResource(R.string.settings_save),
             onDone = { name ->
                 rename = null
-            if (name != location.name) actions.renameLocation(location.id, name)
+                if (name != location.name) actions.renameLocation(location.id, name)
             },
             onCancel = { rename = null },
         )
@@ -141,7 +141,7 @@ private fun LocationRow(
                             leadingIcon = { Icon(Icons.Default.Edit, null) },
                             onClick = {
                                 menu = false
-                            renameOn()
+                                renameOn()
                             },
                         )
                         DropdownMenuItem(
@@ -149,7 +149,7 @@ private fun LocationRow(
                             leadingIcon = { Icon(Icons.Default.Delete, null) },
                             onClick = {
                                 menu = false
-                            deleteOn()
+                                deleteOn()
                             },
                         )
                     }

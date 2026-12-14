@@ -199,7 +199,7 @@ public class ServerGuard(
         jobRun: JobRun,
         basis: String,
         swapping: RotationReason,
-                          sameSession: () -> Boolean
+        sameSession: () -> Boolean
     ): Response {
         val old = jobRun.sent.header("Authorization")?.removePrefix("Bearer ")?.trim()
         if (jobRun.response.code == 401) {

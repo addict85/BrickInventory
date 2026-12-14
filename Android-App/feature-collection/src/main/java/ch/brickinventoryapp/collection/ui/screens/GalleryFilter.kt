@@ -105,28 +105,28 @@ internal fun GalleryHint(content: @Composable ColumnScope.() -> Unit) {
 @Composable
 internal fun SetSort.label(): String = stringResource(
     when (this) {
-    SetSort.NEWEST -> R.string.gallery_sort_added_desc
-    SetSort.OLDEST -> R.string.gallery_sort_added_asc
-    SetSort.NAME -> R.string.gallery_sort_name
-    SetSort.NUMBER -> R.string.gallery_sort_number
-    SetSort.YEAR -> R.string.gallery_sort_year_desc
-    SetSort.PRICE_DESCENDING -> R.string.gallery_sort_price_desc
-    SetSort.PRICE_ASCENDING -> R.string.gallery_sort_price_asc
-    SetSort.QUANTITY_DESCENDING -> R.string.gallery_sort_qty_desc
-    SetSort.QUANTITY_ASCENDING -> R.string.gallery_sort_qty_asc
-}
+        SetSort.NEWEST -> R.string.gallery_sort_added_desc
+        SetSort.OLDEST -> R.string.gallery_sort_added_asc
+        SetSort.NAME -> R.string.gallery_sort_name
+        SetSort.NUMBER -> R.string.gallery_sort_number
+        SetSort.YEAR -> R.string.gallery_sort_year_desc
+        SetSort.PRICE_DESCENDING -> R.string.gallery_sort_price_desc
+        SetSort.PRICE_ASCENDING -> R.string.gallery_sort_price_asc
+        SetSort.QUANTITY_DESCENDING -> R.string.gallery_sort_qty_desc
+        SetSort.QUANTITY_ASCENDING -> R.string.gallery_sort_qty_asc
+    }
 )
 
 /** The same labels for the watchlist; without a quantity there. */
 @Composable
 internal fun WantedSort.label(): String = stringResource(
     when (this) {
-    WantedSort.NEWEST -> R.string.gallery_sort_added_desc
-    WantedSort.OLDEST -> R.string.gallery_sort_added_asc
-    WantedSort.NAME -> R.string.gallery_sort_name
-    WantedSort.NUMBER -> R.string.gallery_sort_number
-    WantedSort.YEAR -> R.string.gallery_sort_year_desc
-    WantedSort.PRICE_DESCENDING -> R.string.gallery_sort_price_desc
-    WantedSort.PRICE_ASCENDING -> R.string.gallery_sort_price_asc
-}
+        WantedSort.NEWEST -> R.string.gallery_sort_added_desc
+        WantedSort.OLDEST -> R.string.gallery_sort_added_asc
+        WantedSort.NAME -> R.string.gallery_sort_name
+        WantedSort.NUMBER -> R.string.gallery_sort_number
+        WantedSort.YEAR -> R.string.gallery_sort_year_desc
+        WantedSort.PRICE_DESCENDING -> R.string.gallery_sort_price_desc
+        WantedSort.PRICE_ASCENDING -> R.string.gallery_sort_price_asc
+    }
 )

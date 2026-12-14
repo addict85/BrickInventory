@@ -37,10 +37,10 @@ test('admin pages and unknown paths for normal accounts', { concurrency: 1, time
     await clear();
     await b.evaluate(`location.hash = '#/verwaltung'; true`);
     await settle();
-    const z =
+    const row =
       await b.evaluate(`({ hash: location.hash, sammlung: document.getElementById('tab-gallery')?.classList.contains('active'),
       settings: document.getElementById('tab-settings')?.classList.contains('active') })`);
-    assert.deepEqual(z, { hash: '#/sammlung', sammlung: true, settings: false });
+    assert.deepEqual(row, { hash: '#/sammlung', sammlung: true, settings: false });
     assert.ok(
       (await toasts()).some(x => /nur für Administratoren/.test(x)),
       JSON.stringify(await toasts()),

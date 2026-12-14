@@ -31,7 +31,7 @@ function resetFilter(view) {
  * unfiltered, at the bottom filtered. The same reasoning as for onScopeChange() below.
  * @param {string} view
  */
-export function onStorageChange(view) {
+function onStorageChange(view) {
   const el = G('storage-' + view);
   if (!el) return;
   setLocationMode(view, el.value);
@@ -46,13 +46,12 @@ export function onStorageChange(view) {
  * is looking at right now, and trigger price fetches along the way.
  * @param {string} view
  */
-export function onScopeChange(view) {
+function onScopeChange(view) {
   const el = G('scope-' + view);
   if (!el) return;
   setScopeMode(view, el.value);
   collectionSubtitle(view);
   if (view === 'gallery') emit('collectionLoad');
-  else if (view === 'finance') emit('financesLoad');
   // Parts and minifigures each reload TWO lists (from sets, captured by hand): their 'reload' hook.
   else runView(view, 'reload');
 }
@@ -63,8 +62,7 @@ export function onScopeChange(view) {
 subscribe('languageChanged', ({ realSwitch }) => {
   if (!realSwitch) return;
   const active = document.querySelector('.tab.active')?.id.replace(/^tab-/, '');
-  if (active === 'finance') emit('financesLoad');
-  else if (active === 'gallery') emit('collectionDraw');
+  if (active === 'gallery') emit('collectionDraw');
   else if (active) runView(active, 'reload');
 });
 

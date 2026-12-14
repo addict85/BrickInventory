@@ -413,7 +413,6 @@ CREATE TRIGGER minifig_acquisitions_day BEFORE INSERT OR UPDATE ON minifig_acqui
 CREATE TRIGGER minifig_acquisitions_entry_version AFTER INSERT OR DELETE OR UPDATE ON minifig_acquisitions FOR EACH ROW EXECUTE FUNCTION minifig_entry_version_from_acquisition();
 ALTER TABLE minifig_acquisitions ENABLE ROW LEVEL SECURITY;
 CREATE POLICY row_security ON minifig_acquisitions USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
-CREATE POLICY share_read ON minifig_acquisitions FOR SELECT USING ((user_id = ( SELECT row_security_share_owner(ARRAY['minifigs'::text, 'finances'::text]) AS row_security_share_owner)));
 
 CREATE TABLE minifig_custom (
   user_id integer NOT NULL,
@@ -496,7 +495,6 @@ CREATE TRIGGER minifigs_entry_version BEFORE UPDATE ON minifigs FOR EACH ROW EXE
 CREATE TRIGGER minifigs_set_number BEFORE INSERT OR UPDATE OF set_number ON minifigs FOR EACH ROW EXECUTE FUNCTION set_number_normalize();
 ALTER TABLE minifigs ENABLE ROW LEVEL SECURITY;
 CREATE POLICY row_security ON minifigs USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
-CREATE POLICY share_read ON minifigs FOR SELECT USING ((user_id = ( SELECT row_security_share_owner(ARRAY['minifigs'::text, 'finances'::text]) AS row_security_share_owner)));
 
 CREATE TABLE minifigs_catalog (
   fig_number text NOT NULL,
@@ -534,7 +532,6 @@ CREATE TRIGGER part_acquisitions_day BEFORE INSERT OR UPDATE ON part_acquisition
 CREATE TRIGGER part_acquisitions_entry_version AFTER INSERT OR DELETE OR UPDATE ON part_acquisitions FOR EACH ROW EXECUTE FUNCTION part_entry_version_from_acquisition();
 ALTER TABLE part_acquisitions ENABLE ROW LEVEL SECURITY;
 CREATE POLICY row_security ON part_acquisitions USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
-CREATE POLICY share_read ON part_acquisitions FOR SELECT USING ((user_id = ( SELECT row_security_share_owner(ARRAY['parts'::text, 'finances'::text]) AS row_security_share_owner)));
 
 CREATE TABLE part_catalog (
   part_number text NOT NULL,
@@ -665,7 +662,6 @@ CREATE TRIGGER trg_bump_parts_version_ins AFTER INSERT ON parts REFERENCING NEW 
 CREATE TRIGGER trg_bump_parts_version_upd AFTER UPDATE ON parts REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION bump_parts_version_upd();
 ALTER TABLE parts ENABLE ROW LEVEL SECURITY;
 CREATE POLICY row_security ON parts USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
-CREATE POLICY share_read ON parts FOR SELECT USING ((user_id = ( SELECT row_security_share_owner(ARRAY['parts'::text, 'finances'::text]) AS row_security_share_owner)));
 
 CREATE TABLE parts_catalog_pending (
   id bigint NOT NULL DEFAULT nextval('parts_katalog_offen_id_seq'::regclass),
@@ -700,7 +696,6 @@ CREATE INDEX idx_psum_name_trgm ON parts_summary USING gin (part_name gin_trgm_o
 CREATE INDEX idx_psum_number_trgm ON parts_summary USING gin (part_number gin_trgm_ops) WITH (fastupdate=off);
 ALTER TABLE parts_summary ENABLE ROW LEVEL SECURITY;
 CREATE POLICY row_security ON parts_summary USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
-CREATE POLICY share_read ON parts_summary FOR SELECT USING ((user_id = ( SELECT row_security_share_owner(ARRAY['parts'::text, 'finances'::text]) AS row_security_share_owner)));
 
 CREATE TABLE parts_summary_state (
   user_id integer NOT NULL,
@@ -1026,7 +1021,6 @@ CREATE TRIGGER trg_bump_parts_version_ins AFTER INSERT ON set_acquisitions REFER
 CREATE TRIGGER trg_bump_parts_version_upd AFTER UPDATE ON set_acquisitions REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION bump_parts_version_acquisition_upd();
 ALTER TABLE set_acquisitions ENABLE ROW LEVEL SECURITY;
 CREATE POLICY row_security ON set_acquisitions USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
-CREATE POLICY share_read ON set_acquisitions FOR SELECT USING ((user_id = ( SELECT row_security_share_owner(ARRAY['sets'::text, 'finances'::text]) AS row_security_share_owner)));
 
 CREATE TABLE set_aliases (
   alias text NOT NULL,
@@ -1104,7 +1098,6 @@ CREATE TRIGGER trg_bump_parts_version_ins AFTER INSERT ON sets REFERENCING NEW T
 CREATE TRIGGER trg_bump_parts_version_upd AFTER UPDATE ON sets REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION bump_parts_version_upd();
 ALTER TABLE sets ENABLE ROW LEVEL SECURITY;
 CREATE POLICY row_security ON sets USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
-CREATE POLICY share_read ON sets FOR SELECT USING ((user_id = ( SELECT row_security_share_owner(ARRAY['sets'::text, 'finances'::text]) AS row_security_share_owner)));
 
 CREATE TABLE share_access_log (
   id bigint NOT NULL,
@@ -1920,6 +1913,21 @@ BEGIN
   END IF;
   SELECT p.owner INTO found FROM pg_temp.share_proof p WHERE p.views && wanted;
   RETURN found;
+END $function$;
+
+CREATE OR REPLACE FUNCTION row_security_share_prices()
+ RETURNS boolean
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+DECLARE
+  share integer := row_security_share();
+BEGIN
+  IF share IS NULL THEN
+    RETURN false;
+  END IF;
+  RETURN COALESCE((SELECT s.show_purchase_prices FROM shares s WHERE s.id = share), false);
 END $function$;
 
 CREATE OR REPLACE FUNCTION set_num_normalize()

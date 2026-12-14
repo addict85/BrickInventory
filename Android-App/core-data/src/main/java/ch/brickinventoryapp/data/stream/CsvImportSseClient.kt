@@ -65,13 +65,13 @@ public class CsvImportSseClient @Inject constructor(
         val events = sseStream(client, request) { json.decodeFromString(CsvImportStatus.serializer(), it) }
         emitAll(
             events.map { e ->
-            when (e) {
-                is SseEvent.Data      -> Event.Status(e.value.asView())
-                is SseEvent.Unreadable   -> Event.Failed("unreadable event: ${e.technical}")
-                is SseEvent.Ended    -> Event.Failed("stream closed by server")
-                is SseEvent.StreamFailed -> Event.Failed(e.code?.let { "HTTP $it" } ?: e.technical)
+                when (e) {
+                    is SseEvent.Data      -> Event.Status(e.value.asView())
+                    is SseEvent.Unreadable   -> Event.Failed("unreadable event: ${e.technical}")
+                    is SseEvent.Ended    -> Event.Failed("stream closed by server")
+                    is SseEvent.StreamFailed -> Event.Failed(e.code?.let { "HTTP $it" } ?: e.technical)
+                }
             }
-        }
         )
     }
 }

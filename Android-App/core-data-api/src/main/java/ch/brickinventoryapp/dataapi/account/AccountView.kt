@@ -34,7 +34,7 @@ public interface AccountView {
         val accounts: AccountSelection?,
         val search: String?,
         val theme: String?,
-                           val sort: SetSort?,
+        val sort: SetSort?,
         val storageLocation: String?
     )
     public data class RememberQuery(val accounts: AccountSelection, val search: String?, val condition: Condition?, val sort: WantedSort?)
@@ -43,7 +43,7 @@ public interface AccountView {
         val search: String?,
         val color: ColorPicker,
         val category: CategoryChoice,
-                            val spareParts: SparePartChoice,
+        val spareParts: SparePartChoice,
         val withSets: Boolean,
         val storageLocation: String?
     )

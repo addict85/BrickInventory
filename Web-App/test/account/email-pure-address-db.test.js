@@ -78,7 +78,8 @@ test('only plain email addresses', { concurrency: 1 }, async t => {
   ).id;
   t.after(async () => {
     await db.run('DELETE FROM global_settings WHERE key = ANY($1)', [KEY]);
-    for (const z of prior) await db.run('INSERT INTO global_settings (key, value) VALUES ($1, $2)', [z.key, z.value]);
+    for (const row of prior)
+      await db.run('INSERT INTO global_settings (key, value) VALUES ($1, $2)', [row.key, row.value]);
     await db.run('DELETE FROM users WHERE username LIKE $1', [`%_${P}`]);
     await db.run("DELETE FROM rate_limit_attempts WHERE key ~ '^(register|forgot|bestaetigung)'");
     await db.pool.end().catch(() => {});

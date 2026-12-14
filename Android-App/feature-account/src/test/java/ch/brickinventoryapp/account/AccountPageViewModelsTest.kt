@@ -110,7 +110,7 @@ class AccountPageViewModelsTest {
         cacheDir.mkdirs()
         channel = MessageChannel()
         session = testSession()
-        val account = testAccountRepository(server.api, tick)
+        val account = testAccountRepository(server.api)
         profile = ProfileViewModel(account, channel, session, SessionFake { loggedOut = true }, testPasskeyOrigin())
         devices = DevicesViewModel(account, channel, SessionFake { loggedOut = true }, RequestBinding.NONE)
         factor = SecondFactorViewModel(account, channel, session, testPasskeyOrigin())
@@ -546,7 +546,7 @@ class AccountPageViewModelsTest {
         val before = server.requestCount
         profile.stepUpPasskey {
             asked = true
-        PasskeyAnswer.Response("""{"id":"cred-1"}""")
+            PasskeyAnswer.Response("""{"id":"cred-1"}""")
         }
         until("reason") { stepUp()?.error != null }
         assertFalse("the picker was opened for a foreign rpId", asked)

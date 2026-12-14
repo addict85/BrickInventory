@@ -68,7 +68,7 @@ class MetricsPluralTest {
 
     private val plural = Regex(
         "\\b1 (Sets|Exemplare|Teile|Minifiguren|Anleitungen|Minifigurensorten|Teilesorten|Farben" +
-        "|sets|copies|parts|minifigures|manuals|minifigure types|part types|colors)\\b"
+            "|sets|copies|parts|minifigures|manuals|minifigure types|part types|colors)\\b"
     )
 
     @Test

@@ -78,7 +78,7 @@ public class VoucherViewModel @Inject constructor(
         { repo.refreshVouchers() },
         again.onStart {
             loadRemoveEmpty()
-        emit(Unit)
+            emit(Unit)
         },
         report = { messages.show(texts.messageForSnackbar(it)) }
     )
@@ -88,8 +88,8 @@ public class VoucherViewModel @Inject constructor(
     public val state: StateFlow<VoucherUiState> = combine(
         _state,
         listing.onStart {
-        emit(Revalidated(Local(emptyList(), null), Load.Loads))
-    }
+            emit(Revalidated(Local(emptyList(), null), Load.Loads))
+        }
     ) { st, l ->
         st.copy(vouchers = l.local.list, fetch = if (l.fetch is Load.Data) Load.Data(Unit) else l.fetch)
     }.stateIn(viewModelScope, WHILE_SHOWN, _state.value)

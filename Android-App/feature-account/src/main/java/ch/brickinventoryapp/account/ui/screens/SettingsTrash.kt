@@ -51,6 +51,8 @@ import ch.brickinventoryapp.uistate.errorMessage
 internal fun TrashRoute(vm: TrashViewModel, snackbarHostState: SnackbarHostState, onBack: () -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
     TrashPage(state, vm::restore, snackbarHostState, onBack, onDelete = vm::deleteFinally, onEmpty = vm::empty)
+    // Emptying is the one irreversible bulk step: once the server asks, it takes a fresh proof.
+    StepUpRoute(vm.stepUp.collectAsStateWithLifecycle().value, vm)
 }
 
 /** The page without its ViewModel, for the previews. */
@@ -83,7 +85,7 @@ internal fun TrashCard(
             confirm = stringResource(R.string.trash_delete_final),
             onConfirm = {
                 deleteAsks = null
-            onDelete(entry.id)
+                onDelete(entry.id)
             },
             onCancel = { deleteAsks = null },
             symbol = Icons.Outlined.DeleteForever,
@@ -91,16 +93,16 @@ internal fun TrashCard(
     }
     if (emptyAsks) {
         Prompt(
-        title = stringResource(R.string.trash_clear_question),
-        text = stringResource(R.string.trash_clear_confirm),
-        confirm = stringResource(R.string.trash_clear),
-        onConfirm = {
-            emptyAsks = false
-        onEmpty()
-        },
-        onCancel = { emptyAsks = false },
-        symbol = Icons.Outlined.DeleteForever,
-    )
+            title = stringResource(R.string.trash_clear_question),
+            text = stringResource(R.string.trash_clear_confirm),
+            confirm = stringResource(R.string.trash_clear),
+            onConfirm = {
+                emptyAsks = false
+                onEmpty()
+            },
+            onCancel = { emptyAsks = false },
+            symbol = Icons.Outlined.DeleteForever,
+        )
     }
     Text(
         stringResource(R.string.trash_hint),
@@ -113,8 +115,8 @@ internal fun TrashCard(
     Section(title = null, innerGap = false) {
         if (state.entries.isEmpty()) {
             ListItem(colors = ListItemDefaults.colors(containerColor = Color.Transparent)) {
-            Text(stringResource(R.string.trash_empty))
-        }
+                Text(stringResource(R.string.trash_empty))
+            }
         }
         state.entries.forEachIndexed { i, entry ->
             if (i > 0) HorizontalDivider()
@@ -125,11 +127,11 @@ internal fun TrashCard(
         OutlinedButton(
             onClick = { emptyAsks = true },
             enabled = !state.busy,
-        modifier = Modifier.heightIn(min = 48.dp),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
+            modifier = Modifier.heightIn(min = 48.dp),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
         ) {
-        Text(stringResource(R.string.trash_clear))
-    }
+            Text(stringResource(R.string.trash_clear))
+        }
     }
 }
 
@@ -153,7 +155,7 @@ private fun TrashRow(entry: TrashItemView, waiting: Boolean, onRestore: () -> Un
             Column {
                 Text(
                     listOfNotNull(quantity, fmtTag(entry.purgeAt)?.let { stringResource(R.string.trash_until, it) })
-                    .joinToString(" · ")
+                        .joinToString(" · ")
                 )
                 Row {
                     TextButton(

@@ -67,8 +67,8 @@ class ScopeFilterTest {
         val opts = accountOptions(
             listOf(
                 m(1, "eltern", self = true),
-                   m(2, "kind"),
-                   m(3, "enkel")
+                m(2, "kind"),
+                m(3, "enkel")
             ),
             "Alle",
             "Eigene"

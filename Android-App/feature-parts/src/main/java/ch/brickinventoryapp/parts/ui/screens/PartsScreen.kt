@@ -145,53 +145,53 @@ internal fun PartsScreen(
         searchQuery.isNotBlank() || filter.activeCount() > 0
     )
     Box(Modifier.fillMaxSize()) {
-    Column(Modifier.fillMaxSize()) {
-        // Search and "filter": account, storage location, spare parts, color, category
-        // and the view sit in the sheet, the key figures scroll along with the grid.
-        // In the error state neither search nor filter — without a list there is nothing to search.
-        if (display != LoadingIndicator.ERROR) {
-            SearchWithFilter(
-            value = searchQuery,
-            onValue = {
-                searchQuery = it
-            actions.setPartsQuery(it)
-            },
-            placeholder = stringResource(R.string.parts_search_placeholder),
-            activeFilter = filter.activeCount(),
-            onFilter = { showFilter = true },
-            sorting = { PartsSorting(partsState.filter.order, actions::setPartsOrder) },
-            record = addText to { showAddDialog = true },
-            active = partsFilterChips(filter),
-        )
-        }
+        Column(Modifier.fillMaxSize()) {
+            // Search and "filter": account, storage location, spare parts, color, category
+            // and the view sit in the sheet, the key figures scroll along with the grid.
+            // In the error state neither search nor filter — without a list there is nothing to search.
+            if (display != LoadingIndicator.ERROR) {
+                SearchWithFilter(
+                    value = searchQuery,
+                    onValue = {
+                        searchQuery = it
+                        actions.setPartsQuery(it)
+                    },
+                    placeholder = stringResource(R.string.parts_search_placeholder),
+                    activeFilter = filter.activeCount(),
+                    onFilter = { showFilter = true },
+                    sorting = { PartsSorting(partsState.filter.order, actions::setPartsOrder) },
+                    record = addText to { showAddDialog = true },
+                    active = partsFilterChips(filter),
+                )
+            }
 
-        OfflineHint(partsState.partsOfflineStatus, outbox = outbox, onAgain = onRefresh)
-        PartsContent(
-            display,
-            partsState,
-            errorText,
-            onRefresh,
-            onReset = {
-                searchQuery = ""
-            actions.setPartsQuery("")
-            filter.reset()
-            },
-            onAdd = { showAddDialog = true }
-        ) {
-            PullToRefreshBox(isRefreshing = isLoading && parts.isNotEmpty(), onRefresh = onRefresh) {
-                PartsGrid(partsState, gridState, PartTiles(uiState.state, imageLoader, onOpenDetail, actions))
+            OfflineHint(partsState.partsOfflineStatus, outbox = outbox, onAgain = onRefresh)
+            PartsContent(
+                display,
+                partsState,
+                errorText,
+                onRefresh,
+                onReset = {
+                    searchQuery = ""
+                    actions.setPartsQuery("")
+                    filter.reset()
+                },
+                onAdd = { showAddDialog = true }
+            ) {
+                PullToRefreshBox(isRefreshing = isLoading && parts.isNotEmpty(), onRefresh = onRefresh) {
+                    PartsGrid(partsState, gridState, PartTiles(uiState.state, imageLoader, onOpenDetail, actions))
+                }
             }
         }
-    }
 
         // One rule for all tabs (like gallery and wishlist): no "+" in the error state,
         // and empty, the button already stands in the middle of the image.
         if (!large && display != LoadingIndicator.ERROR && display != LoadingIndicator.EMPTY) {
             AddFab(
-            addText,
+                addText,
                 { showAddDialog = true },
-            Modifier.align(Alignment.BottomEnd).padding(Spacing.large),
-        )
+                Modifier.align(Alignment.BottomEnd).padding(Spacing.large),
+            )
         }
     }
 
@@ -324,12 +324,12 @@ private fun PartsGrid(partsState: PartsUiState, gridState: LazyGridState, tiles:
                     PartTableRow(part, serverUrl, imageLoader, open)
                 } else {
                     PartCard(
-                    part,
+                        part,
                         serverUrl,
                         imageLoader,
                         open,
-                    picked = chosen == detailKey("part", part.partNumber, part.colorId)
-                )
+                        picked = chosen == detailKey("part", part.partNumber, part.colorId)
+                    )
                 }
             }
         }

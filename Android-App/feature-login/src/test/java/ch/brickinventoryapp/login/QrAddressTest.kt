@@ -163,13 +163,13 @@ class QrAddressTest {
         )
         val vm = t.track(
             LoginViewModel(
-            LoginSession(t.session, viewport, store, logout, NetworkAddressRules, RequestBinding.NONE),
-            QrPinRules(store, { false }, NetworkAddressRules, CertificateQuestion()),
-            testAccountRepository(t.api),
-            t.hints,
-            SavedStateHandle(),
-            testManagementRepository(t.api)
-        )
+                LoginSession(t.session, viewport, store, logout, NetworkAddressRules, RequestBinding.NONE),
+                QrPinRules(store, { false }, NetworkAddressRules, CertificateQuestion()),
+                testAccountRepository(t.api),
+                t.hints,
+                SavedStateHandle(),
+                testManagementRepository(t.api)
+            )
         )
         vm.qr.loginWithQrToken("https://brick.meinserver.ch@evil.example", "bim:x")
         assertFalse(vm.saveServerUrl("https://brick.meinserver.ch@evil.example"))

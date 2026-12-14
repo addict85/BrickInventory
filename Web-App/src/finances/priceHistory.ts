@@ -98,7 +98,7 @@ export async function priceHistorySet(
 
   const currentRows = await k.priceHistory.cachePricesForSet(setNumber, currency);
   const now = (c: string) => {
-    const r = currentRows.find(z => z.condition === c);
+    const r = currentRows.find(row => row.condition === c);
     return r ? { ...r, avg_price: marketPriceFrom(r) } : null;
   };
   const current = { N: now('N'), U: now('U') };

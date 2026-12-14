@@ -88,7 +88,7 @@ class TrustEncryptedTest {
     fun `a changed value does not count, not even with a foreign key`() {
         start().apply {
             rememberPin(host, fp)
-        setUserCa(true)
+            setUserCa(true)
         }
         assertNull("Foreign key: no pin", start(testTrustCipher(8)).pin(host))
         assertFalse("Foreign key: switch off", start(testTrustCipher(8)).userCaAllowed())
@@ -171,7 +171,7 @@ class TrustEncryptedTest {
     fun `no entry names the server`() {
         start().apply {
             rememberPin(host, fp)
-        rememberPin("$host#blatt", fp)
+            rememberPin("$host#blatt", fp)
         }
         val names = mirror.all.keys
         assertTrue("Pins are stored: $names", names.count { it.startsWith(DevicesStore.PIN_NAME_PREFIX) } == 2)
@@ -187,7 +187,7 @@ class TrustEncryptedTest {
         // This is how it lay in earlier versions: the same ciphertext, host and port in the name.
         mirror.edit(commit = true) {
             remove(entry)
-        putString(DevicesStore.PIN_SECRET_PREFIX + host, secret)
+            putString(DevicesStore.PIN_SECRET_PREFIX + host, secret)
         }
         val g = start()
         assertEquals(fp, g.pin(host))

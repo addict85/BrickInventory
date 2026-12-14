@@ -118,22 +118,22 @@ private fun NavGraphBuilder.galleryTarget(navigation: CollectionNavigation) {
         val open: (String) -> Unit = { navController.navigate(CollectionTarget.SetDetail(it)) }
         navigation.Tab(stringResource(R.string.nav_collection)) { outbox ->
             WithTarget(target) {
-            // On wide windows the space for the detail is already there before the first tap.
-            BoxWithConstraints {
-                if (listAndDetail(maxWidth.value)) {
-                    GalleryAndDetailRoute(
-                        galleryVm, entryVm, navigation.images, open = null, onSetClick = open,
-                        onScanBarcode = scan, gridState = galleryGridState, onSearchBarcode = searchScan,
-                        admin = session.isAdmin, outbox = outbox
-                    ) {}
-                } else {
-                    GalleryRoute(
-                        vm = galleryVm, entryVm = entryVm, imageLoader = navigation.images,
-                        onScanBarcode = scan, onSetClick = open, gridState = galleryGridState, onSearchBarcode = searchScan,
-                        admin = session.isAdmin, outbox = outbox
-                    )
+                // On wide windows the space for the detail is already there before the first tap.
+                BoxWithConstraints {
+                    if (listAndDetail(maxWidth.value)) {
+                        GalleryAndDetailRoute(
+                            galleryVm, entryVm, navigation.images, open = null, onSetClick = open,
+                            onScanBarcode = scan, gridState = galleryGridState, onSearchBarcode = searchScan,
+                            admin = session.isAdmin, outbox = outbox
+                        ) {}
+                    } else {
+                        GalleryRoute(
+                            vm = galleryVm, entryVm = entryVm, imageLoader = navigation.images,
+                            onScanBarcode = scan, onSetClick = open, gridState = galleryGridState, onSearchBarcode = searchScan,
+                            admin = session.isAdmin, outbox = outbox
+                        )
+                    }
                 }
-            }
             }
         }
     }
@@ -154,31 +154,31 @@ private fun NavGraphBuilder.setDetailTarget(navigation: CollectionNavigation) {
         // The tile from the cache shows the set right away, until the detail is there.
         val preview by detailVm.preview.collectAsStateWithLifecycle()
         val detail: @Composable () -> Unit = {
-        SetDetailRoute(
-            setNumber = setNumber,
-            addresses = navigation.addressRules,
-            vm = detailVm,
-            preview = preview,
-            serverUrl = state.serverUrl,
-            imageLoader = navigation.images,
-            onBack = { navController.popBackStack() },
-            // Back into the gallery, which marks the set with "Undo"; without
-            // a gallery below (entry from outside) it's deleted right away.
-            onDelete = { sn ->
-                val name = detailVm.setDetailState.value.setDetail?.name ?: preview?.name ?: sn
-                if (galleryEntry != null) {
-                    galleryEntry.savedStateHandle[DELETE_RESERVE] = arrayListOf(sn, name)
-                } else {
-                    detailVm.deleteSet(sn)
-                }
-                navController.popBackStack()
-            },
-            undoPossible = galleryEntry != null,
-            onNavigateToAcqMgmt = { type, id, colorId, title ->
-                navController.navigate(CollectionTarget.AcquisitionManagement(type, id, colorId, title))
-            },
-            onOpenPdf = navigation::openPdf
-        )
+            SetDetailRoute(
+                setNumber = setNumber,
+                addresses = navigation.addressRules,
+                vm = detailVm,
+                preview = preview,
+                serverUrl = state.serverUrl,
+                imageLoader = navigation.images,
+                onBack = { navController.popBackStack() },
+                // Back into the gallery, which marks the set with "Undo"; without
+                // a gallery below (entry from outside) it's deleted right away.
+                onDelete = { sn ->
+                    val name = detailVm.setDetailState.value.setDetail?.name ?: preview?.name ?: sn
+                    if (galleryEntry != null) {
+                        galleryEntry.savedStateHandle[DELETE_RESERVE] = arrayListOf(sn, name)
+                    } else {
+                        detailVm.deleteSet(sn)
+                    }
+                    navController.popBackStack()
+                },
+                undoPossible = galleryEntry != null,
+                onNavigateToAcqMgmt = { type, id, colorId, title ->
+                    navController.navigate(CollectionTarget.AcquisitionManagement(type, id, colorId, title))
+                },
+                onOpenPdf = navigation::openPdf
+            )
         }
         // On wide windows the gallery sits to the left of it (ReadingWidth.kt); a
         // different set replaces this detail instead of stacking over it. Without
@@ -232,8 +232,8 @@ private fun GalleryBesideDetailRoute(
             onSetClick = { sn ->
                 if (sn != setNumber) {
                     navController.navigate(CollectionTarget.SetDetail(sn)) {
-                    popUpTo<CollectionTarget.SetDetail> { inclusive = true }
-                }
+                        popUpTo<CollectionTarget.SetDetail> { inclusive = true }
+                    }
                 }
             },
             gridState = gridState,

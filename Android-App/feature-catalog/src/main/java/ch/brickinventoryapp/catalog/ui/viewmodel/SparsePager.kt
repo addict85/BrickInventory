@@ -75,9 +75,9 @@ internal class SparsePager<F, T>(
         val st = MutableStateFlow(reuse?.copy(loading = emptySet()) ?: Paged())
         launch {
             st.collect {
-            kept = f to it
-        send(it)
-        }
+                kept = f to it
+                send(it)
+            }
         }
         launch { edits.collect { change -> st.update { s -> s.copy(pages = s.pages.mapValues { (_, l) -> l.map(change) }) } } }
         // The server runs two catalog pages per account at a time: a page flung past must not hold up the visible one.

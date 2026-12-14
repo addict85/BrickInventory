@@ -12,17 +12,17 @@ import { PASSWORD_MIN_CHARS } from '../../password-rule.js';
  * server error where the app does not even enable the button. Here it is asked beforehand.
  * @param {unknown} p
  */
-export function passwordToShort(p) {
+function passwordToShort(p) {
   return String(p ?? '').length < PASSWORD_MIN_CHARS;
 }
 
 /** The matching message — the same in five places. */
-export function passwordToShortText() {
+function passwordToShortText() {
   return tRaw('settings.password.too_short', { n: PASSWORD_MIN_CHARS });
 }
 
 /** The same limit as PASSWORD_MAX_CHARS in the server (src/account/passwordRule.ts). */
-export const PASSWORD_MAX_CHARS = 1024;
+const PASSWORD_MAX_CHARS = 1024;
 
 /**
  * What the browser can check before submitting, as a message, otherwise null. Only the server knows the list of
@@ -197,7 +197,7 @@ export function setNumberFieldValid(id, value) {
 }
 
 /** Upper bound of the piece count per acquisition; the same as `input.piece-number()` in the server (src/infra/validate.ts). */
-export const QUANTITY_MAX = 10_000;
+const QUANTITY_MAX = 10_000;
 
 /**
  * Reads a quantity field: only a whole number from 1 to QUANTITY_MAX goes out. Everything else (empty, 0, 1.5,

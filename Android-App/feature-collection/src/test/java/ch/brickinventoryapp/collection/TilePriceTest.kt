@@ -29,25 +29,25 @@ class TilePriceTest {
         // The old fields would give 800.0 and 14.3; the server weighted across the household.
         val p = tilePrices(
             listOf(
-            testPnlSetRow(
-                setNumber = "75192-1",
-                quantity = 1,
-                currentPrice = 800.0,
-                baselinePrice = 700.0,
-                pnlPct = null,
-                baselinePnlPct = "14.3",
-                        tilePrice = 812.5,
-                tilePnlPct = 16.1
-            ),
-            testPnlSetRow(
-                setNumber = "10294-1",
-                quantity = 1,
-                currentPrice = 0.0,
-                baselinePrice = null,
-                tilePrice = null,
-                tilePnlPct = -3.0
-            ),
-        )
+                testPnlSetRow(
+                    setNumber = "75192-1",
+                    quantity = 1,
+                    currentPrice = 800.0,
+                    baselinePrice = 700.0,
+                    pnlPct = null,
+                    baselinePnlPct = "14.3",
+                    tilePrice = 812.5,
+                    tilePnlPct = 16.1
+                ),
+                testPnlSetRow(
+                    setNumber = "10294-1",
+                    quantity = 1,
+                    currentPrice = 0.0,
+                    baselinePrice = null,
+                    tilePrice = null,
+                    tilePnlPct = -3.0
+                ),
+            )
         )
         assertEquals(TilePrice(Money.from(812.5), 16.1), p["75192-1"])
         assertEquals(TilePrice(null, -3.0), p["10294-1"])

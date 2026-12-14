@@ -104,7 +104,7 @@ test('CSV import as a job', { concurrency: 1 }, async t => {
         uid,
         numbers,
       ])
-      .then(z => z.map(x => x.set_number));
+      .then(row => row.map(x => x.set_number));
   const untilDone = async () => {
     for (let i = 0; i < 200; i++) {
       const s = await state();
@@ -185,7 +185,7 @@ test('CSV import as a job', { concurrency: 1 }, async t => {
       assert.equal(s.status, 'done');
       assert.deepEqual(await booked(a, [r1, r2, r3]), [r3], 'r1 is done, r2 uncertain — only r3 is booked');
       assert.deepEqual(
-        s.results.map(z => [z.set_number, z.success, !!z.isWarning]),
+        s.results.map(row => [row.set_number, row.success, !!row.isWarning]),
         [
           [r1, true, false],
           [r2, false, true],
@@ -198,10 +198,10 @@ test('CSV import as a job', { concurrency: 1 }, async t => {
     await worker.stop(0);
     await testAccess().notification.close();
     await db.run('DELETE FROM users WHERE id = ANY($1)', [[a, b]]);
-    for (const z of prior)
+    for (const row of prior)
       await db.run('INSERT INTO global_settings (key, value) VALUES ($1,$2) ON CONFLICT (key) DO UPDATE SET value=$2', [
-        z.key,
-        z.value,
+        row.key,
+        row.value,
       ]);
     await db.pool.end().catch(() => {});
   }

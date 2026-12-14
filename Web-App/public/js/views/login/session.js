@@ -196,7 +196,7 @@ G('btn-reset')?.addEventListener('click', async () => {
 
 // ── AUTH ──────────────────────────────────────────────
 
-export async function checkAuth() {
+async function checkAuth() {
   // Apply the language (from localStorage or browser language) immediately, so that the login/registration
   // and startup screens are translated BEFORE login too (so far applyLang only ran after login in showApp).
   applyLang(LANG, false);

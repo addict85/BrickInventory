@@ -79,16 +79,16 @@ public fun SkeletonRaster(
         SolidColor(reason)
     } else {
         Brush.linearGradient(
-        listOf(reason, light, reason),
-        start = Offset(gone, 0f),
-        end = Offset(gone + 600f, 600f)
-    )
+            listOf(reason, light, reason),
+            start = Offset(gone, 0f),
+            end = Offset(gone + 600f, 600f)
+        )
     }
     LazyVerticalGrid(
         columns = columns,
         modifier = modifier.fillMaxSize().semantics {
             contentDescription = loading
-        liveRegion = LiveRegionMode.Polite
+            liveRegion = LiveRegionMode.Polite
         },
         contentPadding = padding,
         horizontalArrangement = Arrangement.spacedBy(spacing),
@@ -97,8 +97,8 @@ public fun SkeletonRaster(
     ) {
         if (headerRow) {
             item(key = "skelett-kopf", span = { GridItemSpan(maxLineSpan) }) {
-            Box(Modifier.fillMaxWidth().height(SKELETON_HEADER).clip(Shapes.card).background(shimmer))
-        }
+                Box(Modifier.fillMaxWidth().height(SKELETON_HEADER).clip(Shapes.card).background(shimmer))
+            }
         }
         items(count, key = { "skelett-$it" }) {
             // Like a card: a surface, with an image and two lines of text as bars inside.

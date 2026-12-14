@@ -52,14 +52,14 @@ internal class CatalogRepositoryImpl @Inject constructor(
     ): Outcome<CatalogPageView> = tight.retry {
         safeCall {
             api.getCatalogSets(
-        q,
-        themeId,
-        yearFrom,
-        yearTo,
-        sort.identifier,
-        page,
-        limit
-    )
+                q,
+                themeId,
+                yearFrom,
+                yearTo,
+                sort.identifier,
+                page,
+                limit
+            )
         }
     }
         .promised({ it.success }) { r -> CatalogPageView(r.sets.map { it.asView() }, r.total) }

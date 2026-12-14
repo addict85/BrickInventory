@@ -91,7 +91,7 @@ class SessionServiceTest {
     private val prefs = object : SessionStore by store {
         override suspend fun saveCurrency(cur: CurrencyCode) {
             currencyWritten++
-        store.saveCurrency(cur)
+            store.saveCurrency(cur)
         }
     }
 

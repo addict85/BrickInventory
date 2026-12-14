@@ -92,14 +92,8 @@ const OWNERS = {
  * removes an entry lowers the number.
  * @type {{ file: string, tables: string[], reason: string }[]}
  */
-const READ_EXCEPTIONS = [
-  {
-    file: 'db/schemaStart.ts',
-    tables: ['global_settings'],
-    reason: 'schema infrastructure: checks the entry time zone before any area exists',
-  },
-];
-const READ_EXCEPTIONS_MAX = 1;
+const READ_EXCEPTIONS = [];
+const READ_EXCEPTIONS_MAX = 0;
 
 /**
  * Writes whose table name is a variable: `tables` lists every table the variable may name, all of
@@ -138,16 +132,8 @@ const DYNAMIC_WRITES = [
  * stand here: it runs before any area exists and must not import one.
  * @type {{ file: string, tables: string[], reason: string }[]}
  */
-const WRITE_EXCEPTIONS = [
-  {
-    file: 'db/schemaStart.ts',
-    tables: ['global_settings'],
-    reason:
-      'the entry time zone for the trigger acquisition_day() is written with the migration or system role right after the migrations',
-  },
-];
-
-const WRITE_EXCEPTIONS_MAX = 1;
+const WRITE_EXCEPTIONS = [];
+const WRITE_EXCEPTIONS_MAX = 0;
 
 module.exports = {
   OWNERS,

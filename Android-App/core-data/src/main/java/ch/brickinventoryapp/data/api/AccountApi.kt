@@ -15,10 +15,12 @@ import ch.brickinventoryapp.contract.LoginRequest
 import ch.brickinventoryapp.contract.LoginResponse
 import ch.brickinventoryapp.contract.MeResponse
 import ch.brickinventoryapp.contract.OthersEnded
+import ch.brickinventoryapp.contract.PasskeyCreated
 import ch.brickinventoryapp.contract.PasskeyList
 import ch.brickinventoryapp.contract.PasskeyLoginRequest
 import ch.brickinventoryapp.contract.PasskeyOptions
 import ch.brickinventoryapp.contract.PasskeyOptionsRequest
+import ch.brickinventoryapp.contract.PasskeyRegisterRequest
 import ch.brickinventoryapp.contract.PasswordChange
 import ch.brickinventoryapp.contract.ProfileRequest
 import ch.brickinventoryapp.contract.ProfileResponse
@@ -37,13 +39,11 @@ import ch.brickinventoryapp.contract.SecondFactorSetupResponse
 import ch.brickinventoryapp.contract.SecondFactorStateResponse
 import ch.brickinventoryapp.contract.SettingsResponse
 import ch.brickinventoryapp.contract.TokenRevocation
-import ch.brickinventoryapp.contract.TokenRotation
 import ch.brickinventoryapp.contract.TokensResponse
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.HTTP
-import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
@@ -173,9 +173,20 @@ public interface AccountApi {
         @Body confirmation: SecondFactorRequest,
     ): Response<TokenRevocation>
 
-    /** The own passkeys. Adding one stays in the browser: the server takes a new one only from a session (routes/auth/passkey.ts). */
+    /** The own passkeys. */
     @GET("api/v2/auth/passkeys")
     public suspend fun getPasskeys(): Response<PasskeyList>
+
+    /** Options for a new passkey; the body carries the step-up proof the server always asks for. */
+    @POST("api/v2/auth/passkey/register/options")
+    public suspend fun passkeyRegisterOptions(
+        @Body proof: SecondFactorRequest,
+    ): Response<PasskeyOptions>
+
+    @POST("api/v2/auth/passkey/register")
+    public suspend fun registerPasskey(
+        @Body request: PasskeyRegisterRequest,
+    ): Response<PasskeyCreated>
 
     /** Removes one own passkey; the body carries the step-up proof the server always asks for. */
     @HTTP(method = "DELETE", path = "api/v2/auth/passkeys/{id}", hasBody = true)
@@ -189,17 +200,6 @@ public interface AccountApi {
     public suspend fun endOther(
         @Body request: EndOthersRequest,
     ): Response<OthersEnded>
-
-    /**
-     * Swap the token (rotation). The old one explicitly goes along because the
-     * swap must also run when it has only just been replaced (data/TokenSwap).
-     * A `Call` for direct execution, not `suspend`: the rejected requests
-     * wait in the interceptor and occupy the dispatcher; via it the swap would never get its turn.
-     */
-    @POST("api/v2/auth/rotate-token")
-    public fun rotateToken(
-        @Header("Authorization") bearer: String,
-    ): retrofit2.Call<TokenRotation>
 
     /**
      * The design — without sign-in the admin's default (sign-in screen),

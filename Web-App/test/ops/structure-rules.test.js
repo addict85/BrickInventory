@@ -43,6 +43,9 @@
  *      "every fixture file reports its plugin" (src/values/german-names.ts)
  *   S  (13.12.2026) genitive-names.grit without the OfSet(s)/OfJob/JobOne/startNone branches → red: "every
  *      fixture file reports its plugin" (src/translated/genitive-names.ts)
+ *   T  (14.12.2026) row-names.grit matching r"^zz$" instead of r"^z$" → red: "row-names.ts reports what
+ *      biome/row-names.grit says: nothing reported"; without `not … within JsImport()` npm run lint is red on
+ *      every zod import
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -86,7 +89,7 @@ test('every grit plugin reports its planted violation and nothing else', t => {
     hitFiles.add(slash(d.location.path));
   }
   const plugins = fs.readdirSync(path.join(ROOT, 'biome')).filter(f => f.endsWith('.grit'));
-  assert.equal(plugins.length, 20, `${plugins.length} plugins; a new one needs a fixture`);
+  assert.equal(plugins.length, 21, `${plugins.length} plugins; a new one needs a fixture`);
   const fixtures = filesIn(path.join(FIXTURES, 'biome')).map(f => path.basename(f, path.extname(f)));
   for (const plugin of plugins) {
     const name = path.basename(plugin, '.grit');

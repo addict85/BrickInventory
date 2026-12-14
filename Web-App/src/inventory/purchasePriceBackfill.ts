@@ -10,7 +10,7 @@ function report(msg: string) {
 
 /** Acquisitions without a purchase price (BrickLink at the daily limit) get the market price. Every row is
  * attempted; failed ones make the step fail at the end so that run() reports it. */
-async function perRow<Z>(kind: string, rows: Z[], f: (z: Z) => Promise<boolean>): Promise<void> {
+async function perRow<Z>(kind: string, rows: Z[], f: (item: Z) => Promise<boolean>): Promise<void> {
   if (!rows.length) return;
   report(`${kind} without a purchase price: ${rows.length}`);
   let done = 0;

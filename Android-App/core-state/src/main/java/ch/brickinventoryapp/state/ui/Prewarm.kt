@@ -47,14 +47,14 @@ internal suspend fun imageAddressesTheCollection(
     val partsAccount = viewport.accountFor(ScopeFilter.View.PARTS)
     val partsQuery = partsAccount?.let {
         AccountView.PartsQuery(
-        it,
-        null,
-        ColorPicker.All,
-        CategoryChoice.All,
-        SparePartChoice.ALL,
-        false,
-        null
-    )
+            it,
+            null,
+            ColorPicker.All,
+            CategoryChoice.All,
+            SparePartChoice.ALL,
+            false,
+            null
+        )
     }
     list(partsQuery, accountView.partList, parts::refreshParts, parts.observeParts())
         .mapTo(raw) { resolveThumbUrl(basis, it.imageLocal, it.imageUrl) }
@@ -79,7 +79,7 @@ private suspend fun <A, T> list(
     query: A?,
     view: ServerView<A, T>,
     refresh: suspend () -> Outcome<Unit>,
-                                 store: Flow<Local<T>>
+    store: Flow<Local<T>>
 ): List<T> {
     if (query == null) {
         refresh()

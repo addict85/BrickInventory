@@ -10,6 +10,10 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.brickinventoryapp.dataapi.share.SharePage
@@ -22,6 +26,7 @@ import ch.brickinventoryapp.share.ui.viewmodel.ShareViewModel
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -43,6 +48,8 @@ import org.robolectric.annotation.Config
  *   E  ShareScreen's Content() without the Offline branch (generic error, no retry) → red „a network failure …“
  *   F  ShareRows back to the raw `it.condition` in the details → red „the condition reads as a word …“ (“N” shown)
  *   G  ShareLoader.more() asking page 1 again → red „a longer list loads its next page …“ (second set missing)
+ *   H  the LaunchedEffect in the „more“ item removed → red „a longer list loads its next page …“ (page 2 never asked)
+ *   J  PullToRefreshBox with onRefresh = {} → red „pulling the list down asks the share anew“
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -90,9 +97,10 @@ class ShareScreenTest {
             )
         )
         show()
-        compose.onNodeWithText("75001-1 · 2020 · Probe · ${text(R.string.condition_new)}").assertExists()
-        compose.onNodeWithText("75002-1 · 2021 · Probe · ${text(R.string.condition_used)}").assertExists()
-        compose.onNodeWithText("75003-1 · 2022 · Probe").assertExists()
+        val list = compose.onNodeWithTag("share-list")
+        list.performScrollToNode(hasText("75001-1 · 2020 · Probe · ${text(R.string.condition_new)}"))
+        list.performScrollToNode(hasText("75002-1 · 2021 · Probe · ${text(R.string.condition_used)}"))
+        list.performScrollToNode(hasText("75003-1 · 2022 · Probe"))
     }
 
     @Test
@@ -142,14 +150,28 @@ class ShareScreenTest {
     }
 
     @Test
-    fun `a longer list loads its next page on request and then offers no more`() {
-        server.sets = ShareResult.Ok(SharePage(listOf(SharedSet("75001-1", "Erstes Set", 2020, "Probe", 50, 1, "N", null)), 2))
-        server.laterSets = ShareResult.Ok(SharePage(listOf(SharedSet("75002-1", "Zweites Set", 2021, "Probe", 50, 1, "N", null)), 2))
+    fun `a longer list loads its next page once its end scrolls into view, then asks no more`() {
+        val first = (1..30).map { SharedSet("750%02d-1".format(it), "Set $it", 2020, "Probe", 50, 1, "N", null) }
+        server.sets = ShareResult.Ok(SharePage(first, 31))
+        server.laterSets = ShareResult.Ok(SharePage(listOf(SharedSet("75099-1", "Letztes Set", 2021, "Probe", 50, 1, "N", null)), 31))
         show()
-        compose.onNodeWithText(text(R.string.share_more)).performScrollTo().performClick()
+        assertFalse("page 2 asked before the end was in view: ${server.calls}", "sets 2" in server.calls)
+        // Banner, tabs, search, 30 rows and the „more“ item: the last index is the end of the list.
+        compose.onNodeWithTag("share-list").performScrollToIndex(33)
         compose.waitForIdle()
-        compose.onNodeWithText("Zweites Set").assertExists()
-        compose.onNodeWithText(text(R.string.share_more)).assertDoesNotExist()
         assertTrue("page 2 not asked: ${server.calls}", "sets 2" in server.calls)
+        compose.onNodeWithTag("share-list").performScrollToNode(hasText("Letztes Set"))
+        compose.onNodeWithTag("share-more").assertDoesNotExist()
+        assertEquals("no page after the last", 2, server.calls.count { it.startsWith("sets") })
+    }
+
+    @Test
+    fun `pulling the list down asks the share anew`() {
+        show()
+        compose.onNodeWithTag("share-list").performTouchInput { swipeDown() }
+        compose.waitForIdle()
+        assertEquals("info and first page again: ${server.calls}", 2, server.calls.count { it == "info" })
+        assertEquals(2, server.calls.count { it == "sets 1" })
+        compose.onNodeWithText("Geteiltes Set").assertExists()
     }
 }

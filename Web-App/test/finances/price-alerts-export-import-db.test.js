@@ -148,9 +148,9 @@ function csvRows(text) {
   const [head, ...rest] = text.replace(/^﻿/, '').trim().split(/\r?\n/);
   const columns = head.split(',').map(s => s.replace(/^"|"$/g, ''));
   return rest
-    .filter(z => z.trim())
-    .map(z => {
-      const values = z.split(',').map(s => s.replace(/^"|"$/g, ''));
+    .filter(line => line.trim())
+    .map(line => {
+      const values = line.split(',').map(s => s.replace(/^"|"$/g, ''));
       return Object.fromEntries(columns.map((s, i) => [s, values[i] ?? '']));
     });
 }
@@ -204,15 +204,15 @@ test('price alerts: round trip over the real addresses', { concurrency: 1 }, asy
     const lines = csvRows(csvText);
     assert.equal(lines.length, ALERTS.length, `${lines.length} rows instead of ${ALERTS.length}`);
     for (const a of ALERTS) {
-      const z = lines.find(x => x.set_number === a.sn && x.condition === a.c);
-      assert.ok(z, `(${a.sn}, ${a.c}) is missing in the export`);
-      assert.equal(z.direction, a.r, `direction of (${a.sn}, ${a.c}) is „${z.direction}"`);
+      const row = lines.find(x => x.set_number === a.sn && x.condition === a.c);
+      assert.ok(row, `(${a.sn}, ${a.c}) is missing in the export`);
+      assert.equal(row.direction, a.r, `direction of (${a.sn}, ${a.c}) is „${row.direction}"`);
       assert.equal(
-        Number(z.threshold),
+        Number(row.threshold),
         a.s,
-        `threshold of (${a.sn}, ${a.c}) came out as „${z.threshold}", expected ${a.s}`,
+        `threshold of (${a.sn}, ${a.c}) came out as „${row.threshold}", expected ${a.s}`,
       );
-      assert.equal(z.currency_code, a.w);
+      assert.equal(row.currency_code, a.w);
     }
     // The core: two of the four alerts sit on sets without a stock row. As
     // columns on sets.csv they would have silently fallen out — and exactly
@@ -265,16 +265,20 @@ test('price alerts: round trip over the real addresses', { concurrency: 1 }, asy
     assert.equal(body.currency_note, undefined, 'A currency hint came although file and account both carry CHF');
 
     for (const a of ALERTS) {
-      const z = await db.get(
+      const row = await db.get(
         `SELECT direction, threshold, currency_code, triggered FROM price_alerts
           WHERE user_id=$1 AND set_number=$2 AND condition=$3`,
         [MAIN, a.sn, a.c],
       );
-      assert.ok(z, `(${a.sn}, ${a.c}) did not come back`);
-      assert.equal(z.direction, a.r);
-      assert.equal(Number(z.threshold), a.s, `threshold of (${a.sn}, ${a.c}) is ${z.threshold}, expected ${a.s}`);
-      assert.equal(z.currency_code, 'CHF');
-      assert.equal(z.triggered, false, 'The marker is set to true — a freshly set alert has not reported anything yet');
+      assert.ok(row, `(${a.sn}, ${a.c}) did not come back`);
+      assert.equal(row.direction, a.r);
+      assert.equal(Number(row.threshold), a.s, `threshold of (${a.sn}, ${a.c}) is ${row.threshold}, expected ${a.s}`);
+      assert.equal(row.currency_code, 'CHF');
+      assert.equal(
+        row.triggered,
+        false,
+        'The marker is set to true — a freshly set alert has not reported anything yet',
+      );
     }
   });
 
@@ -285,20 +289,20 @@ test('price alerts: round trip over the real addresses', { concurrency: 1 }, asy
     const { body } = await uploadIt(srv.base, csvFromAlerts('EUR'));
 
     assert.equal(body.added, ALERTS.length, `${body.added} created instead of ${ALERTS.length}`);
-    const z = await db.get(
+    const row = await db.get(
       `SELECT currency_code, threshold FROM price_alerts
         WHERE user_id=$1 AND set_number=$2 AND condition='N'`,
       [MAIN, '75192-1'],
     );
     assert.equal(
-      z.currency_code,
+      row.currency_code,
       'CHF',
-      `The currency became „${z.currency_code}" — taken from the FILE. That makes ` +
+      `The currency became „${row.currency_code}" — taken from the FILE. That makes ` +
         'two sources for the same value, and on the next change they drift ' +
         'apart (the rule is at PUT /sets/:setNumber/alert).',
     );
     assert.equal(
-      Number(z.threshold),
+      Number(row.threshold),
       600,
       'The threshold was changed — there is NO conversion, that would need a rate',
     );

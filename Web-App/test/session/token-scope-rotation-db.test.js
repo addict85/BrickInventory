@@ -184,14 +184,14 @@ test('tokens with scope, expiry and rotation', { concurrency: 1 }, async t => {
     );
     tokenCache.emptyTokenCache();
     assert.equal((await callFn('/auth/me', { token: tok })).status, 200);
-    let z;
+    let entry;
     for (let i = 0; i < 100; i++) {
-      z = await row(tok);
-      if (daysUntil(z.expires_at) > 89) break;
+      entry = await row(tok);
+      if (daysUntil(entry.expires_at) > 89) break;
       await new Promise(r => setTimeout(r, 20));
     }
-    assert.ok(Math.abs(daysUntil(z.expires_at) - 90) < 0.01, 'Use extends to 90 days');
-    assert.match(String(z.ip_range), /\/(24|48)$/, 'The address range is written along');
+    assert.ok(Math.abs(daysUntil(entry.expires_at) - 90) < 0.01, 'Use extends to 90 days');
+    assert.match(String(entry.ip_range), /\/(24|48)$/, 'The address range is written along');
 
     // Written 23 hours ago: further requests write nothing.
     await db.run(
@@ -242,12 +242,12 @@ test('tokens with scope, expiry and rotation', { concurrency: 1 }, async t => {
 
   await t.test('app login: fixed maximum duration (TOKEN_MAX_DAYS, 90) that the exchange does not extend', async () => {
     const a = (await signIn({ never_expires: true, label: 'Höchstdauer' })).body.token;
-    const z = await row(a);
+    const entry = await row(a);
     assert.ok(
-      z.hard_expires_at && Math.abs(daysUntil(z.hard_expires_at) - 90) < 0.01,
-      `fixed period 90 days, measured: ${z.hard_expires_at}`,
+      entry.hard_expires_at && Math.abs(daysUntil(entry.hard_expires_at) - 90) < 0.01,
+      `fixed period 90 days, measured: ${entry.hard_expires_at}`,
     );
-    assert.ok(Math.abs(daysUntil(z.expires_at) - 90) < 0.01, 'the sliding period stays alongside');
+    assert.ok(Math.abs(daysUntil(entry.expires_at) - 90) < 0.01, 'the sliding period stays alongside');
     // 80 days after the login: an exchange inherits the remaining ten days.
     await db.run(`UPDATE api_tokens SET hard_expires_at = NOW() + INTERVAL '10 days' WHERE token = $1`, [
       auth.tokenDigest(a),
@@ -354,15 +354,15 @@ test('tokens with scope, expiry and rotation', { concurrency: 1 }, async t => {
         ('ewig', 1, NULL, false, true), ('lang', 1, NOW() + INTERVAL '200 days', true, false),
         ('short', 1, NOW() + INTERVAL '3 days', false, false), ('alt', 1, NULL, false, false)`);
       await c.query(sql);
-      const z = Object.fromEntries((await c.query('SELECT * FROM api_tokens')).rows.map(r => [r.token, r]));
-      for (const k of ['ewig', 'lang', 'short', 'alt']) assert.equal(z[k].scope, 'voll', `${k}: scope full`);
+      const row = Object.fromEntries((await c.query('SELECT * FROM api_tokens')).rows.map(r => [r.token, r]));
+      for (const k of ['ewig', 'lang', 'short', 'alt']) assert.equal(row[k].scope, 'voll', `${k}: scope full`);
       for (const k of ['ewig', 'lang', 'alt']) {
-        assert.ok(Math.abs(daysUntil(z[k].expires_at) - 90) < 0.01, `${k}: now + 90 days`);
-        assert.equal(z[k].never_expires, false);
-        assert.equal(z[k].sliding, true);
+        assert.ok(Math.abs(daysUntil(row[k].expires_at) - 90) < 0.01, `${k}: now + 90 days`);
+        assert.equal(row[k].never_expires, false);
+        assert.equal(row[k].sliding, true);
       }
-      assert.ok(Math.abs(daysUntil(z.short.expires_at) - 3) < 0.01, 'A shorter period stays');
-      assert.equal(z.short.sliding, false);
+      assert.ok(Math.abs(daysUntil(row.short.expires_at) - 3) < 0.01, 'A shorter period stays');
+      assert.equal(row.short.sliding, false);
       await c.query(`INSERT INTO api_tokens (token, user_id) VALUES ('neu', 1)`);
       assert.equal(
         (await c.query(`SELECT scope FROM api_tokens WHERE token = 'neu'`)).rows[0].scope,

@@ -190,7 +190,7 @@ export async function pendingWithoutLink(db: DbInterface): Promise<number[]> {
     await db.all<{ id: number }>(
       'SELECT id FROM users WHERE new_email IS NOT NULL AND new_email_until IS NULL AND NOT registration_pending ORDER BY id',
     )
-  ).map(z => z.id);
+  ).map(row => row.id);
 }
 
 export function allAccounts(db: DbInterface): Promise<AccountInList[]> {
@@ -210,7 +210,7 @@ export function allAddresses(db: DbInterface): Promise<{ id: number; email: stri
 export async function activeAdmin(db: DbInterface): Promise<number[]> {
   return (
     await db.all<{ id: number }>('SELECT id FROM users WHERE is_admin AND is_active AND email IS NOT NULL ORDER BY id')
-  ).map(z => z.id);
+  ).map(row => row.id);
 }
 
 /** An assigned password is known to the admin and whoever passed it on: only until the first change. */

@@ -235,7 +235,7 @@ class AccessibilityTest {
                     world.t.area(),
                     world.t.sync,
                     testAccountRepository(world.t.api),
-                world.t.alerts(),
+                    world.t.alerts(),
                     testPartsRepository(world.t.api)
                 )
             )
@@ -253,7 +253,7 @@ class AccessibilityTest {
                         ),
                         actions = vm,
                         appearance = appearance,
-                            exits = object : SettingsExits {
+                        exits = object : SettingsExits {
                             override fun switchServer() = Unit
                             override fun setUserCa(on: Boolean) { ca = on }
                             override fun openAccount() = Unit
@@ -334,7 +334,7 @@ class AccessibilityTest {
         // and even an unthrottled announcement still showed the old wording after 5 s.
         compose.runOnUiThread {
             progress = "Noch 29 s"
-        Snapshot.sendApplyNotifications()
+            Snapshot.sendApplyNotifications()
         }
         compose.mainClock.advanceTimeBy(5_000)
         compose.onNode(hasContentDescription("Noch 30 s") and live).fetchSemanticsNode("announced again already after 5 s")
@@ -415,9 +415,9 @@ class AccessibilityTest {
         compose.onNode(
             SemanticsMatcher.expectValue(
                 SemanticsProperties.ProgressBarRangeInfo,
-            ProgressBarRangeInfo(3f, 0f..10f)
+                ProgressBarRangeInfo(3f, 0f..10f)
             ),
-                useUnmergedTree = true
+            useUnmergedTree = true
         ).fetchSemanticsNode("progress not as 3 of 10")
     }
 

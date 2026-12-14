@@ -177,8 +177,8 @@ verbindet sich die App nicht: Klartext (`http://`) lehnt sie ab, auch im
 Heimnetz.
 
 <p>
-<img src="Android-App/playstore/phone/1-collection.png" width="240" alt="Sammlung in der App">
-<img src="Android-App/playstore/phone/6-set-detail-dark.png" width="240" alt="Set-Detail im dunklen Design">
+<img src="Android-App/playstore/de-CH/phone/1-collection.png" width="240" alt="Sammlung in der App">
+<img src="Android-App/playstore/de-CH/phone/6-set-detail-dark.png" width="240" alt="Set-Detail im dunklen Design">
 </p>
 
 Die Bilder entstehen in den Robolectric-Tests (`PlayStorePhotoTest`); weitere liegen unter

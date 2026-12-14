@@ -1,4 +1,3 @@
-/** The area's factory: services as a closure over k (buildArea, src/infra/area.ts). */
 import { bound, buildArea, type Inspect } from '../infra/area';
 import * as acquisitions from './acquisitions';
 import * as deletion from './deletion';

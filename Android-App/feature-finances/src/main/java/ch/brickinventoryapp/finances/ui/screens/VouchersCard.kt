@@ -28,13 +28,13 @@ import ch.brickinventoryapp.ui.components.BoxRow
 import ch.brickinventoryapp.ui.components.ErrorHint
 import ch.brickinventoryapp.ui.components.HintText
 import ch.brickinventoryapp.ui.components.LabelAndValue
-import ch.brickinventoryapp.ui.components.NoConfirmation
-import ch.brickinventoryapp.ui.components.SecretCopyWarning
 import ch.brickinventoryapp.ui.components.SettingsCard
 import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.util.fmtMoney
+import ch.brickinventoryapp.uiauth.NoConfirmation
+import ch.brickinventoryapp.uiauth.SecretCopyWarning
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.loading
 import ch.brickinventoryapp.uistate.running
@@ -106,45 +106,45 @@ public fun VouchersCard(
     }
     // Without a header: the card stands alone on its page, whose bar already names „Gutscheine“.
     SettingsCard(title = null, icon = Icons.Default.Redeem) {
-      BoxWithConstraints {
-        // From tablet width on, two cards side by side: a voucher card over 1000 dp
-        // pulled number and menu far apart.
-        val wide = maxWidth >= 720.dp
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-        // Adding floats as the main action above the page, balance and PDF sit in the bar's
-        // menu (VoucherMenu): three wide buttons stacked pushed the cards
-        // out of view. The balance query's progress stays here: with a query
-        // every 30 seconds, four cards take a good minute and a half.
-        uiState.balanceRun?.let { BalanceRunRow(it, actions::cancelBalanceRun) }
-        EmptyOrError(uiState, actions::reload, onAdd = { onNew(true) })
+        BoxWithConstraints {
+            // From tablet width on, two cards side by side: a voucher card over 1000 dp
+            // pulled number and menu far apart.
+            val wide = maxWidth >= 720.dp
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                // Adding floats as the main action above the page, balance and PDF sit in the bar's
+                // menu (VoucherMenu): three wide buttons stacked pushed the cards
+                // out of view. The balance query's progress stays here: with a query
+                // every 30 seconds, four cards take a good minute and a half.
+                uiState.balanceRun?.let { BalanceRunRow(it, actions::cancelBalanceRun) }
+                EmptyOrError(uiState, actions::reload, onAdd = { onNew(true) })
 
-        val card: @Composable (VoucherView, Modifier) -> Unit = { g, m ->
-            GuardedVoucherCard(g, uiState, actions, guarded, m)
-        }
-        VoucherRaster(uiState.vouchers, wide, card)
-        if (uiState.vouchers.isNotEmpty()) SecretCopyWarning()
+                val card: @Composable (VoucherView, Modifier) -> Unit = { g, m ->
+                    GuardedVoucherCard(g, uiState, actions, guarded, m)
+                }
+                VoucherRaster(uiState.vouchers, wide, card)
+                if (uiState.vouchers.isNotEmpty()) SecretCopyWarning()
 
-        // The sum — only for a SINGLE currency (voucherSum).
-        val sum = voucherSum(uiState.vouchers)
-        if (sum != null) {
-            HorizontalDivider(Modifier.padding(vertical = Spacing.small))
-            LabelAndValue(
-                stringResource(R.string.vouchers_total),
-                fmtMoney(sum.first.toDouble(), sum.second),
-                valueWeight = FontWeight.Bold
-            )
+                // The sum — only for a SINGLE currency (voucherSum).
+                val sum = voucherSum(uiState.vouchers)
+                if (sum != null) {
+                    HorizontalDivider(Modifier.padding(vertical = Spacing.small))
+                    LabelAndValue(
+                        stringResource(R.string.vouchers_total),
+                        fmtMoney(sum.first.toDouble(), sum.second),
+                        valueWeight = FontWeight.Bold
+                    )
+                }
+                // Like the web app: under the list, only where there are cards to query.
+                if (uiState.vouchers.isNotEmpty()) {
+                    BoxRow(
+                        stringResource(R.string.vouchers_remove_empty),
+                        uiState.removeEmpty,
+                        actions::setRemoveEmpty,
+                        hint = stringResource(R.string.vouchers_remove_empty_hint)
+                    )
+                }
+            }
         }
-        // Like the web app: under the list, only where there are cards to query.
-        if (uiState.vouchers.isNotEmpty()) {
-            BoxRow(
-                stringResource(R.string.vouchers_remove_empty),
-                uiState.removeEmpty,
-                actions::setRemoveEmpty,
-                hint = stringResource(R.string.vouchers_remove_empty_hint)
-            )
-        }
-        }
-      }
     }
 
     if (newValue || uiState.edited != null) {
@@ -155,13 +155,13 @@ public fun VouchersCard(
             onPdfChoose = { selection.launch(arrayOf("application/pdf")) },
             onSave = {
                 sent = true
-            actions.save(pdfUri)
-            pdfUri = null
+                actions.save(pdfUri)
+                pdfUri = null
             },
             onClose = {
                 onNew(false)
-            pdfUri = null
-            if (uiState.edited != null) actions.cancelEdit()
+                pdfUri = null
+                if (uiState.edited != null) actions.cancelEdit()
             },
         )
     }
@@ -262,17 +262,17 @@ private fun EmptyOrError(uiState: VoucherUiState, onAgain: () -> Unit, onAdd: ()
     } else {
         Column(
             Modifier.fillMaxWidth().padding(vertical = Spacing.medium),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.small)
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Spacing.small)
         ) {
-        HintText(
-            Icons.Default.Redeem,
-            stringResource(R.string.vouchers_empty),
-            stringResource(R.string.vouchers_empty_hint)
-        )
-        // One primary step, worded as on the web page and in the other empty lists.
-        Button(onClick = onAdd) { Text(stringResource(R.string.vouchers_add)) }
-    }
+            HintText(
+                Icons.Default.Redeem,
+                stringResource(R.string.vouchers_empty),
+                stringResource(R.string.vouchers_empty_hint)
+            )
+            // One primary step, worded as on the web page and in the other empty lists.
+            Button(onClick = onAdd) { Text(stringResource(R.string.vouchers_add)) }
+        }
     }
 }
 
@@ -311,7 +311,7 @@ internal fun VoucherMenu(uiState: VoucherUiState, onBalanceAll: () -> Unit, expo
                 enabled = uiState.balanceRun == null && uiState.vouchers.any { !it.pin.isNullOrBlank() },
                 onClick = {
                     open = false
-                onBalanceAll()
+                    onBalanceAll()
                 },
             )
             DropdownMenuItem(
@@ -322,7 +322,7 @@ internal fun VoucherMenu(uiState: VoucherUiState, onBalanceAll: () -> Unit, expo
                 enabled = uiState.vouchers.isNotEmpty(),
                 onClick = {
                     open = false
-                guarded(exportOn)
+                    guarded(exportOn)
                 },
             )
         }

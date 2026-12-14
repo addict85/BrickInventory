@@ -217,7 +217,7 @@ class CertificateDialogTest {
         var accepted: String? = null
         show(CertificateUnresolved.Kind.KEY_NEW, expected = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=") {
             accepted = it
-        true
+            true
         }
         assertEquals("what is to be typed in is not shown", 0, shown(hex.takeLast(47)))
         compose.onNodeWithText(ctx.getString(R.string.cert_key_new_input)).assertExists()
@@ -231,7 +231,7 @@ class CertificateDialogTest {
     private fun fakeScan(payload: String, answer: CodeCheck, seen: MutableList<String>) =
         CodeScan(trust = {
             seen += it
-        answer
+            answer
         }) { onResult, _ ->
             TextButton(onClick = { onResult(payload) }) { Text("fake scan") }
         }
@@ -328,7 +328,7 @@ class CertificateDialogTest {
         var accepted: String? = null
         show(CertificateUnresolved.Kind.FIRST_CONTACT) {
             accepted = it
-        true
+            true
         }
         compose.onNodeWithText(ctx.getString(R.string.cert_text_first_contact_type, "nas")).assertExists()
         assertEquals("what is to be typed in is not shown", 0, shown(hex.takeLast(47)))

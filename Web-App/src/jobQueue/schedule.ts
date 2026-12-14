@@ -23,10 +23,10 @@ function readTimeOfDay(s: string | null | undefined, defaultValue: string): { h:
 
 /** In the process's time zone. */
 export function nextTimeOfDay(time: { h: number; min: number }, now: Date): Date {
-  const z = new Date(now);
-  z.setHours(time.h, time.min, 0, 0);
-  if (z <= now) z.setDate(z.getDate() + 1);
-  return z;
+  const row = new Date(now);
+  row.setHours(time.h, time.min, 0, 0);
+  if (row <= now) row.setDate(row.getDate() + 1);
+  return row;
 }
 
 export async function dailyTimeOfDay(

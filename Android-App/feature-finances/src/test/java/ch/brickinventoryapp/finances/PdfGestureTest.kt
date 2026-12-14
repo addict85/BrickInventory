@@ -94,7 +94,7 @@ class PdfGestureTest {
         fun zoomTo(z: Float) {
             compose.runOnIdle {
                 anchor.point = null
-            zoom = z
+                zoom = z
             }
             compose.waitForIdle()
         }
@@ -148,8 +148,8 @@ class PdfGestureTest {
         compose.onNode(pane).performTouchInput {
             repeat(10) {
                 updatePointerBy(0, Offset(0f, -30f))
-            updatePointerBy(1, Offset(0f, -30f))
-            move()
+                updatePointerBy(1, Offset(0f, -30f))
+                move()
             }
             up(0)
             up(1)

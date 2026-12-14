@@ -26,10 +26,10 @@ export type { ClientsAccess } from '../../clients/access';
 
 /** The clients of an access as one flat object, so callers name a function, not a provider;
  * `setDetails` is the one from Brickset, `brickset` the whole group for the instructions (getInstructions). */
-export function buildSources(z: ClientsAccess) {
-  const rb = createRebrickable(z);
-  const bs = createBrickset(z);
-  const bl = createBricklink(z);
+export function buildSources(clients: ClientsAccess) {
+  const rb = createRebrickable(clients);
+  const bs = createBrickset(clients);
+  const bl = createBricklink(clients);
   return {
     ...rb,
     ...bl,

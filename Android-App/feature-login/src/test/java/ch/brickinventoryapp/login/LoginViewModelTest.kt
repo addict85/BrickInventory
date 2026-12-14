@@ -154,7 +154,7 @@ class LoginViewModelTest {
         override suspend fun serverUrlNow() = url
         override suspend fun saveServerUrl(url: String) {
             this.url = url
-        log += "url:$url"
+            log += "url:$url"
         }
         override suspend fun saveAuthToken(token: String) { log += "token:$token" }
         override suspend fun saveUsername(name: String) { log += "name:$name" }
@@ -189,11 +189,11 @@ class LoginViewModelTest {
         return t.track(
             LoginViewModel(
                 LoginSession(t.session, viewport, store, logout, NetworkAddressRules, RequestBinding.NONE),
-            QrPinRules(store, { it in roots }, NetworkAddressRules, question),
+                QrPinRules(store, { it in roots }, NetworkAddressRules, question),
                 testAccountRepository(t.api),
                 t.hints,
                 saved,
-            testManagementRepository(t.api)
+                testManagementRepository(t.api)
             )
         )
     }
@@ -820,7 +820,7 @@ class LoginViewModelTest {
         val options = mutableListOf<String>()
         override suspend fun fetch(optionsJson: String): PasskeyResult {
             options += optionsJson
-        return outcome
+            return outcome
         }
     }
 
@@ -958,7 +958,7 @@ class LoginViewModelTest {
         foreignOptions("brick.example.org")
         val switch = PasskeyQuery {
             store.url = "https://anders.example"
-        passkeyResponse
+            passkeyResponse
         }
         val vm = vm()
         vm.password.loginPasskey(switch)

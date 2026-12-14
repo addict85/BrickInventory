@@ -48,7 +48,7 @@ internal class SignInExpiry(
             val sealed = catchUnlessCancelled { seal(ms, token) }.getOrNull() ?: return@write
             dataStore.edit {
                 it[TokenStore.SIGNED_IN_SECRET] = sealed
-            it.remove(TokenStore.SIGNED_IN_AT)
+                it.remove(TokenStore.SIGNED_IN_AT)
             }
         }
 

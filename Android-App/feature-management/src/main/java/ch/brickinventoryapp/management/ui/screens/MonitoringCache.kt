@@ -129,11 +129,11 @@ private fun CacheCard(
             CacheClearButtons(
                 onPrices = {
                     clearEverything = false
-                showClearQuestion = true
+                    showClearQuestion = true
                 },
                 onEverything = {
                     clearEverything = true
-                showClearQuestion = true
+                    showClearQuestion = true
                 },
             )
         }

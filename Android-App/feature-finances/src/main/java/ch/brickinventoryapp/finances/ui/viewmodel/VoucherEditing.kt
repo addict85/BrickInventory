@@ -75,8 +75,8 @@ internal class VoucherEditing(
     /** With a file the server reads from it what the fields do not provide: a PDF AND a typed amount work. */
     fun save(file: FileRef?) = persist(
         file?.let { d ->
-        suspend { (reader.readAtMost(d, VOUCHER_MAX_BYTES) as? Read.Content)?.let { it.type to it.bytes } }
-    }
+            suspend { (reader.readAtMost(d, VOUCHER_MAX_BYTES) as? Read.Content)?.let { it.type to it.bytes } }
+        }
     )
 
     /** The file as a read function — this way the test checks the PDF path without a reader. */
@@ -145,14 +145,14 @@ internal class VoucherEditing(
                 // Two quantity forms instead of "%1$d angelegt": Lint otherwise reports PluralsCandidate.
                 messages.show(
                     if (stack == null) {
-                    texts.text(R.string.vouchers_saved)
-                } else {
-                    texts.text(
-                        R.string.vouchers_import_done,
-                    texts.quantity(R.plurals.csv_upload_new, stack.newValue ?: 0, stack.newValue ?: 0),
-                    texts.quantity(R.plurals.csv_upload_updated, stack.changed ?: 0, stack.changed ?: 0)
-                    )
-                }
+                        texts.text(R.string.vouchers_saved)
+                    } else {
+                        texts.text(
+                            R.string.vouchers_import_done,
+                            texts.quantity(R.plurals.csv_upload_new, stack.newValue ?: 0, stack.newValue ?: 0),
+                            texts.quantity(R.plurals.csv_upload_updated, stack.changed ?: 0, stack.changed ?: 0)
+                        )
+                    }
                 )
                 clear()
             }

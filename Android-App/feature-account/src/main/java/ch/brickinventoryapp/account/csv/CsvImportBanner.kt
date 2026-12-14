@@ -78,14 +78,14 @@ public fun CsvImportBanner(
                     stateDescription = expandState
                     if (expanded) {
                         collapse {
-                        expanded = false
-                    true
-                    }
+                            expanded = false
+                            true
+                        }
                     } else {
                         expand {
-                        expanded = true
-                    true
-                    }
+                            expanded = true
+                            true
+                        }
                     }
                 }
         ) {

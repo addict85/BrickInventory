@@ -80,32 +80,32 @@ public fun ProductImage(
         if (!loaded) ImageFallback(Modifier.matchParentSize(), fallbackSize)
         if (model != null) {
             key(attempt) {
-            AsyncImage(
-                model = model,
-                imageLoader = imageLoader,
-                contentDescription = contentDescription,
-                modifier = Modifier.matchParentSize().padding(innerGap),
-                contentScale = contentScale,
-                // In the dark theme, the overlay only dims the pixels themselves; a rectangle on top
-                // also darkened the area around a cut-out image.
-                colorFilter = if (dark) DAMPING_DARK else null,
-                onState = { st ->
-                    loaded = st is AsyncImagePainter.State.Success
-                    // Throttled by the server: wait as asked and try the same address again. Passed on,
-                    // the caller fell back to the full resolution, which the same budget refuses, and
-                    // the tile stayed empty until it was scrolled away.
-                    val wait = (st as? AsyncImagePainter.State.Error)?.let { throttledFor(it.result.throwable) }
-                    if (wait != null) {
-                        scope.launch {
-                        delay(wait)
-                    attempt++
-                    }
-                    } else {
-                        onState?.invoke(st)
-                    }
-                },
-            )
-        }
+                AsyncImage(
+                    model = model,
+                    imageLoader = imageLoader,
+                    contentDescription = contentDescription,
+                    modifier = Modifier.matchParentSize().padding(innerGap),
+                    contentScale = contentScale,
+                    // In the dark theme, the overlay only dims the pixels themselves; a rectangle on top
+                    // also darkened the area around a cut-out image.
+                    colorFilter = if (dark) DAMPING_DARK else null,
+                    onState = { st ->
+                        loaded = st is AsyncImagePainter.State.Success
+                        // Throttled by the server: wait as asked and try the same address again. Passed on,
+                        // the caller fell back to the full resolution, which the same budget refuses, and
+                        // the tile stayed empty until it was scrolled away.
+                        val wait = (st as? AsyncImagePainter.State.Error)?.let { throttledFor(it.result.throwable) }
+                        if (wait != null) {
+                            scope.launch {
+                                delay(wait)
+                                attempt++
+                            }
+                        } else {
+                            onState?.invoke(st)
+                        }
+                    },
+                )
+            }
         }
     }
 }

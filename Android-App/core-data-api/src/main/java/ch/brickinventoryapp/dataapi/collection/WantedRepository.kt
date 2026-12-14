@@ -15,7 +15,7 @@ public interface WantedRepository {
     public fun observeWanted(
         search: String? = null,
         condition: Condition? = null,
-                           sort: WantedSort? = null
+        sort: WantedSort? = null
     ): Flow<Local<WantedItemView>>
 
     /**
@@ -29,21 +29,21 @@ public interface WantedRepository {
     public suspend fun createWantedItem(
         setNumber: String,
         condition: Condition,
-                                 ownerUserId: Int? = null
+        ownerUserId: Int? = null
     ): Outcome<Boolean>
 
     /** true if it was merged with an item of the target. */
     public suspend fun moveWantedItem(
         setNumber: String,
         condition: Condition,
-                                     ofId: Int,
+        ofId: Int,
         toId: Int
     ): Outcome<Boolean>
 
     public suspend fun deleteWantedItem(
         setNumber: String,
         condition: Condition,
-                                  ownerUserId: Int? = null
+        ownerUserId: Int? = null
     ): Outcome<Unit>
 
     public suspend fun getWantedItemPrices(setNumber: String): Outcome<WantedItemPricesView>
@@ -56,9 +56,9 @@ public interface WantedRepository {
         setNumber: String,
         condition: Condition,
         quantity: Int = 1,
-                                    purchasePrice: Money? = null,
+        purchasePrice: Money? = null,
         recordedAs: Condition? = null,
-                                    ownerUserId: Int? = null,
-                                    storage: String? = null
+        ownerUserId: Int? = null,
+        storage: String? = null
     ): Outcome<Boolean>
 }

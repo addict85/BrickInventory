@@ -249,7 +249,7 @@ test('set image via web and job process', { concurrency: 1, timeout: 180_000 }, 
       ]);
       return (
         lines.length === 2 &&
-        lines.every(z => z.image_local === `/images/sets/${z.set_number}.jpg`) &&
+        lines.every(row => row.image_local === `/images/sets/${row.set_number}.jpg`) &&
         located(`${FRESH}_thumb.jpg`) &&
         located(`${ONLY_PREVIEW}_thumb.jpg`)
       );

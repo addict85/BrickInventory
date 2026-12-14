@@ -1,14 +1,18 @@
 package ch.brickinventoryapp.data.token
 
+import androidx.datastore.preferences.core.MutablePreferences
+import ch.brickinventoryapp.data.device.DevicesStore
+import ch.brickinventoryapp.data.device.SessionEnd
 import ch.brickinventoryapp.data.token.TokenStore.Companion.AUTH_TOKEN
 import ch.brickinventoryapp.data.token.TokenStore.Companion.AUTH_TOKEN_ENC
+import ch.brickinventoryapp.data.token.TokenStore.Companion.NAME
 import ch.brickinventoryapp.data.token.TokenStore.Companion.ORIGIN
 import ch.brickinventoryapp.data.token.TokenStore.Companion.SIGNED_IN_AT
 import ch.brickinventoryapp.data.token.TokenStore.Companion.SIGNED_IN_SECRET
 import ch.brickinventoryapp.network.util.NetworkPolicy
 
 /**
- * Writes a new token: at sign-in and after a swap (data/TokenSwap). A swap saves only if token,
+ * Writes a new token: at sign-in and after a swap (data/TokenSwap), and drops it at sign-out. A swap saves only if token,
  * origin and generation are unchanged since it began, under the lock sign-in, sign-out and server
  * switch write under; otherwise the old account's token would land in the new session.
  */
@@ -17,7 +21,7 @@ internal class TokenWriter(
     private val mirrors: TokenMirrors,
     private val tokenLimit: TokenLimit,
     private val signIn: SignInExpiry,
-) {
+) : SessionEnd {
     /** A sign-in: bound to the current server, dated now. */
     suspend fun signedIn(token: String): Unit = tokenLimit.write {
         write(token, NetworkPolicy.origin(mirrors.serverUrlNow()), loggedInAt = System.currentTimeMillis())
@@ -59,4 +63,25 @@ internal class TokenWriter(
             }
         }
     }
+
+    override suspend fun clearSession(): Unit = tokenLimit.write<Unit> {
+        mirrors.token.set("")
+        mirrors.setOrigin(null)
+        disk.edit {
+            it.removeAccount()
+            // The price alert's mark belongs to the account; the next one would otherwise get its state.
+            it.remove(DevicesStore.ALARM_BRAND)
+        }
+    }
+}
+
+/** What belongs to the signed-in account; sign-out and a switch to another server both drop it. */
+internal fun MutablePreferences.removeAccount() {
+    // BOTH token keys: if the old one remained, the legacy stock would sign in again after sign-out.
+    remove(AUTH_TOKEN)
+    remove(AUTH_TOKEN_ENC)
+    remove(ORIGIN)
+    remove(NAME)
+    remove(SIGNED_IN_AT)
+    remove(SIGNED_IN_SECRET)
 }

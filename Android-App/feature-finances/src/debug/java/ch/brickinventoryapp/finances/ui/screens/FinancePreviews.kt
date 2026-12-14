@@ -121,11 +121,11 @@ private fun FinancesPurchaseTopPreview() = PreviewFrame {
 private fun FinancesStoredPreview() = PreviewFrame {
     Finances(
         FinanceUiState(
-        valuation = ValuationView(currency = chf),
-        overview = overview,
-        overviewStored = true,
-        overviewLoad = Load.Failure(ErrorClass.OFFLINE, Message.Text("Keine Verbindung zum Server"))
-    )
+            valuation = ValuationView(currency = chf),
+            overview = overview,
+            overviewStored = true,
+            overviewLoad = Load.Failure(ErrorClass.OFFLINE, Message.Text("Keine Verbindung zum Server"))
+        )
     )
 }
 

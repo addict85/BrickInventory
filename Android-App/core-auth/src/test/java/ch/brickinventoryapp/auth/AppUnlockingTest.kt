@@ -45,7 +45,7 @@ class AppUnlockingTest {
         override fun public() = pair.public
         override fun discard() {
             discarded++
-        pair = pair()
+            pair = pair()
         }
     }
 

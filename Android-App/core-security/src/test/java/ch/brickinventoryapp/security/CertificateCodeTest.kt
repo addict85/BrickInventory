@@ -124,7 +124,7 @@ class CertificateCodeTest {
             CodeCheck.MATCHES,
             CertificateCode.check(
                 "brickinventory-cert:v1:spki-sha256:" +
-                Base64.getDecoder().decode(root).joinToString("") { "%02x".format(it) },
+                    Base64.getDecoder().decode(root).joinToString("") { "%02x".format(it) },
                 first
             )
         )

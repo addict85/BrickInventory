@@ -200,7 +200,7 @@ export async function openMigrations(client: ClientBase): Promise<string[]> {
     : [];
   if (!(await client.query(`SELECT to_regclass('public.schema_migrations') AS t`)).rows[0].t) return files;
   const finished = new Set(
-    (await client.query<{ name: string }>('SELECT name FROM schema_migrations')).rows.map(z => z.name),
+    (await client.query<{ name: string }>('SELECT name FROM schema_migrations')).rows.map(row => row.name),
   );
   return files.filter(f => !finished.has(f));
 }

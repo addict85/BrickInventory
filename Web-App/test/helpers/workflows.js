@@ -80,7 +80,7 @@ function runScript(t, rel, { cwd, env = {}, args = [], bin } = {}) {
       .readFileSync(output, 'utf8')
       .split('\n')
       .filter(Boolean)
-      .map(z => [z.slice(0, z.indexOf('=')), z.slice(z.indexOf('=') + 1)]),
+      .map(line => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]),
   );
   const read = f => (fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '');
   return {

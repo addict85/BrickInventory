@@ -63,94 +63,94 @@ internal fun VoucherCard(
     val number = inGroupsOfFour(if (pinVisible && plaintext != null) plaintext.number else g.number)
 
     OutlinedCard(modifier) {
-      Column(
-          Modifier.padding(start = Spacing.medium, top = Spacing.tiny, bottom = Spacing.small),
-             verticalArrangement = Arrangement.spacedBy(Spacing.hairline)
-      ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            // What gets copied is the plain text without groups of four: a payment field does not accept them.
-            CopyRow(
-                stringResource(R.string.vouchers_cd_copy_number, number),
-                { events.copy(true) },
-                Modifier.weight(1f)
-            ) {
-                Text(number, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            }
-            Box {
-                WithTooltip(stringResource(R.string.vouchers_cd_menu, number)) {
-                    IconButton(onClick = { menu = true }) {
-                        if (balanceRunning) {
-                            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                        } else {
-                            Icon(Icons.Default.MoreVert, stringResource(R.string.vouchers_cd_menu, number))
+        Column(
+            Modifier.padding(start = Spacing.medium, top = Spacing.tiny, bottom = Spacing.small),
+            verticalArrangement = Arrangement.spacedBy(Spacing.hairline)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                // What gets copied is the plain text without groups of four: a payment field does not accept them.
+                CopyRow(
+                    stringResource(R.string.vouchers_cd_copy_number, number),
+                    { events.copy(true) },
+                    Modifier.weight(1f)
+                ) {
+                    Text(number, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                }
+                Box {
+                    WithTooltip(stringResource(R.string.vouchers_cd_menu, number)) {
+                        IconButton(onClick = { menu = true }) {
+                            if (balanceRunning) {
+                                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                            } else {
+                                Icon(Icons.Default.MoreVert, stringResource(R.string.vouchers_cd_menu, number))
+                            }
+                        }
+                    }
+                    DropdownMenu(menu, { menu = false }) {
+                        // Balance ONLY with a PIN: LEGO asks for number AND PIN; without a PIN
+                        // the entry would be a trap producing the same rejection every time.
+                        if (g.pin != null) {
+                            MenuEntry(
+                                stringResource(R.string.vouchers_menu_balance),
+                                stringResource(R.string.vouchers_cd_balance, number),
+                                Icons.Default.Sync,
+                                enabled = !balanceRunning
+                            ) {
+                                menu = false
+                                events.queryBalance()
+                            }
+                        }
+                        // Without an original the server draws the card into LEGO's layout.
+                        MenuEntry(
+                            stringResource(R.string.vouchers_menu_pdf),
+                            stringResource(R.string.vouchers_cd_pdf, number),
+                            Icons.Default.PictureAsPdf
+                        ) {
+                            menu = false
+                            events.openPdf()
+                        }
+                        MenuEntry(
+                            stringResource(R.string.common_edit),
+                            stringResource(R.string.vouchers_cd_edit, number),
+                            Icons.Default.Edit
+                        ) {
+                            menu = false
+                            events.edit()
+                        }
+                        MenuEntry(
+                            stringResource(R.string.common_delete),
+                            stringResource(R.string.vouchers_cd_delete, number),
+                            Icons.Default.Delete
+                        ) {
+                            menu = false
+                            events.delete()
                         }
                     }
                 }
-                DropdownMenu(menu, { menu = false }) {
-                    // Balance ONLY with a PIN: LEGO asks for number AND PIN; without a PIN
-                    // the entry would be a trap producing the same rejection every time.
-                    if (g.pin != null) {
-                        MenuEntry(
-                        stringResource(R.string.vouchers_menu_balance),
-                        stringResource(R.string.vouchers_cd_balance, number),
-                            Icons.Default.Sync,
-                        enabled = !balanceRunning
-                    ) {
-                        menu = false
-                    events.queryBalance()
+            }
+            VoucherAmount(g)
+            val pin = g.pin
+            if (pin != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    // The PIN is also tappable while HIDDEN: copying does not mean viewing.
+                    val pinText = stringResource(R.string.vouchers_pin) + ": " + if (pinVisible) plaintext?.pin ?: pin else "••••"
+                    CopyRow(stringResource(R.string.vouchers_cd_copy_pin, number), { events.copy(false) }) {
+                        Text(pinText, style = MaterialTheme.typography.bodyMedium)
                     }
-                    }
-                    // Without an original the server draws the card into LEGO's layout.
-                    MenuEntry(
-                        stringResource(R.string.vouchers_menu_pdf),
-                        stringResource(R.string.vouchers_cd_pdf, number),
-                        Icons.Default.PictureAsPdf
-                    ) {
-                        menu = false
-                        events.openPdf()
-                    }
-                    MenuEntry(
-                        stringResource(R.string.common_edit),
-                        stringResource(R.string.vouchers_cd_edit, number),
-                        Icons.Default.Edit
-                    ) {
-                        menu = false
-                    events.edit()
-                    }
-                    MenuEntry(
-                        stringResource(R.string.common_delete),
-                        stringResource(R.string.vouchers_cd_delete, number),
-                        Icons.Default.Delete
-                    ) {
-                        menu = false
-                    events.delete()
+                    val pinToggle = stringResource(if (pinVisible) R.string.vouchers_pin_hide else R.string.vouchers_pin_show)
+                    WithTooltip(pinToggle) {
+                        IconButton(onClick = events.switchPin) {
+                            // In primary like the copy icon next to it: actions of equal rank, one color.
+                            Icon(
+                                if (pinVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                contentDescription = pinToggle,
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
                     }
                 }
             }
         }
-        VoucherAmount(g)
-        val pin = g.pin
-        if (pin != null) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-            // The PIN is also tappable while HIDDEN: copying does not mean viewing.
-            val pinText = stringResource(R.string.vouchers_pin) + ": " + if (pinVisible) plaintext?.pin ?: pin else "••••"
-            CopyRow(stringResource(R.string.vouchers_cd_copy_pin, number), { events.copy(false) }) {
-                Text(pinText, style = MaterialTheme.typography.bodyMedium)
-            }
-            val pinToggle = stringResource(if (pinVisible) R.string.vouchers_pin_hide else R.string.vouchers_pin_show)
-            WithTooltip(pinToggle) {
-                IconButton(onClick = events.switchPin) {
-                    // In primary like the copy icon next to it: actions of equal rank, one color.
-                    Icon(
-                        if (pinVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                        contentDescription = pinToggle,
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                }
-            }
-        }
-        }
-      }
     }
 }
 

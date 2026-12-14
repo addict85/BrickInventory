@@ -28,10 +28,10 @@ function lines(csv) {
   const [head, ...rest] = csv
     .trim()
     .split('\n')
-    .map(z => z.replace(/\r$/, ''));
+    .map(line => line.replace(/\r$/, ''));
   const names = head.split(',');
-  return rest.filter(Boolean).map(z => {
-    const values = z.split(',');
+  return rest.filter(Boolean).map(line => {
+    const values = line.split(',');
     return Object.fromEntries(names.map((n, i) => [n, (values[i] ?? '').replace(/^"|"$/g, '')]));
   });
 }

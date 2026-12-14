@@ -161,50 +161,50 @@ private fun PriceChartPlot(lines: List<ChartLine>, bounds: ChartBounds, currency
     }.joinToString("; ")
     val axis = PriceChartMath.yTicks(bounds).reversed()
     Row(Modifier.fillMaxWidth().height(withFontHeight(120.dp))) {
-    // The value axis: top, middle, bottom — at the guide lines, rounded to whole amounts.
-    Column(
-        Modifier.fillMaxHeight().padding(end = Spacing.small),
-        verticalArrangement = Arrangement.SpaceBetween,
-        horizontalAlignment = Alignment.End
-    ) {
-        axis.forEach { v ->
-            Text(
-                fmtMoneyWhole(v, currency),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                softWrap = false
-            )
+        // The value axis: top, middle, bottom — at the guide lines, rounded to whole amounts.
+        Column(
+            Modifier.fillMaxHeight().padding(end = Spacing.small),
+            verticalArrangement = Arrangement.SpaceBetween,
+            horizontalAlignment = Alignment.End
+        ) {
+            axis.forEach { v ->
+                Text(
+                    fmtMoneyWhole(v, currency),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
         }
-    }
-    val edgeTop = with(LocalDensity.current) {
-        (MaterialTheme.typography.labelSmall.lineHeight.toPx() / 2)
-    }
-    Canvas(modifier = Modifier.weight(1f).fillMaxHeight().semantics { contentDescription = description }) {
-        val w = size.width
-        val h = size.height
-        // Indented as far as half the row of the axis label: the lines
-        // then line up with the height of their numbers.
-        val topPad = edgeTop
-        val usableH = (h - topPad * 2).coerceAtLeast(1f)
-        fun px(day: Long) = bounds.xFraction(day) * w
-        fun py(v: Double) = topPad + bounds.yFraction(v) * usableH
+        val edgeTop = with(LocalDensity.current) {
+            (MaterialTheme.typography.labelSmall.lineHeight.toPx() / 2)
+        }
+        Canvas(modifier = Modifier.weight(1f).fillMaxHeight().semantics { contentDescription = description }) {
+            val w = size.width
+            val h = size.height
+            // Indented as far as half the row of the axis label: the lines
+            // then line up with the height of their numbers.
+            val topPad = edgeTop
+            val usableH = (h - topPad * 2).coerceAtLeast(1f)
+            fun px(day: Long) = bounds.xFraction(day) * w
+            fun py(v: Double) = topPad + bounds.yFraction(v) * usableH
 
-        // Horizontal guide lines at the three axis values.
-        PriceChartMath.yTicks(bounds).forEach { v ->
-            val y = py(v)
-            drawLine(gridColor, Offset(0f, y), Offset(w, y), strokeWidth = 1f)
-        }
+            // Horizontal guide lines at the three axis values.
+            PriceChartMath.yTicks(bounds).forEach { v ->
+                val y = py(v)
+                drawLine(gridColor, Offset(0f, y), Offset(w, y), strokeWidth = 1f)
+            }
 
-        lines.forEach { line ->
-            priceLine(
-                line.points.map { Offset(px(it.day), py(it.value)) },
-                look.colorFor(line.condition),
-                linesStyle(line.condition),
-                surfaceCol
-            )
+            lines.forEach { line ->
+                priceLine(
+                    line.points.map { Offset(px(it.day), py(it.value)) },
+                    look.colorFor(line.condition),
+                    linesStyle(line.condition),
+                    surfaceCol
+                )
+            }
         }
-    }
     }
 }
 
@@ -227,7 +227,7 @@ private fun DrawScope.priceLine(pts: List<Offset>, color: Color, style: LinesSty
     drawPath(
         fill,
         brush = Brush.verticalGradient(
-        listOf(color.copy(alpha = 0.16f), color.copy(alpha = 0f))
+            listOf(color.copy(alpha = 0.16f), color.copy(alpha = 0f))
         )
     )
 

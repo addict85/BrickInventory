@@ -51,14 +51,14 @@ internal fun AddMinifigDialog(
             val w = entryValues(quantity, unitPrice, condition, owner, householdMembers)
             onAdd(
                 FigureEntry(
-                number = figNumber,
-                blNumber = blFigNumber.trim().ifBlank { null },
-                quantity = w.count,
-                unitPrice = w.price,
-                condition = w.condition,
-                owner = w.owner,
-                storageLocation = storageLocation.trim().takeIf { it.isNotEmpty() },
-            )
+                    number = figNumber,
+                    blNumber = blFigNumber.trim().ifBlank { null },
+                    quantity = w.count,
+                    unitPrice = w.price,
+                    condition = w.condition,
+                    owner = w.owner,
+                    storageLocation = storageLocation.trim().takeIf { it.isNotEmpty() },
+                )
             )
         }
     }

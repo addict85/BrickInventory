@@ -40,15 +40,15 @@ import ch.brickinventoryapp.state.ui.LinkInbox
 import ch.brickinventoryapp.state.ui.viewmodel.AppViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.TrustViewModel
-import ch.brickinventoryapp.ui.components.AppLockScreen
-import ch.brickinventoryapp.ui.components.AppOverviewProtection
 import ch.brickinventoryapp.ui.components.KeyboardWithoutLearn
-import ch.brickinventoryapp.ui.components.LocalAppLock
 import ch.brickinventoryapp.ui.components.LocalAppVersion
 import ch.brickinventoryapp.ui.components.PrivacyShield
-import ch.brickinventoryapp.ui.components.WithoutLockWarning
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.ui.theme.appearance
+import ch.brickinventoryapp.uiauth.AppLockScreen
+import ch.brickinventoryapp.uiauth.AppOverviewProtection
+import ch.brickinventoryapp.uiauth.LocalAppLock
+import ch.brickinventoryapp.uiauth.WithoutLockWarning
 import coil3.ImageLoader
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -167,33 +167,33 @@ class MainActivity : OnlyLauncherStart() {
                     LocalAppLock provides appLock,
                 ) {
                     KeyboardWithoutLearn {
-                    // App-wide: voucher number and PIN, passwords, codes and
-                    // invitations; the keyboard therefore does not learn set names either.
-                    val locked by appLock.locked.collectAsStateWithLifecycle()
-                    LockGate(locked) { navController ->
-                        BrickInventoryRoute(activityState(), imageLoader, navController)
-                        // Without a screen lock the step guard asks here instead of silently letting through.
-                        WithoutLockWarning(stepGuard.withoutLock)
-                        MandatoryForms()
-                        TrustDialogs()
-                    }
-                    if (locked) {
-                        AppLockScreen {
-                        val texts = appLanguage.localizedContext(this@MainActivity)
-                        unlockWithDevicesLock(
-                            this@MainActivity,
-                            UnlockTexts(
-                                texts.getString(R.string.app_lock_locked),
-                                texts.getString(R.string.step_subtitle),
-                                texts.getString(R.string.app_lock_new_key),
-                            )
-                        ) {
-                            appLock.unlocked()
-                        foreground.redrawWidget(this@MainActivity)
+                        // App-wide: voucher number and PIN, passwords, codes and
+                        // invitations; the keyboard therefore does not learn set names either.
+                        val locked by appLock.locked.collectAsStateWithLifecycle()
+                        LockGate(locked) { navController ->
+                            BrickInventoryRoute(activityState(), imageLoader, navController)
+                            // Without a screen lock the step guard asks here instead of silently letting through.
+                            WithoutLockWarning(stepGuard.withoutLock)
+                            MandatoryForms()
+                            TrustDialogs()
+                        }
+                        if (locked) {
+                            AppLockScreen {
+                                val texts = appLanguage.localizedContext(this@MainActivity)
+                                unlockWithDevicesLock(
+                                    this@MainActivity,
+                                    UnlockTexts(
+                                        texts.getString(R.string.app_lock_locked),
+                                        texts.getString(R.string.step_subtitle),
+                                        texts.getString(R.string.app_lock_new_key),
+                                    )
+                                ) {
+                                    appLock.unlocked()
+                                    foreground.redrawWidget(this@MainActivity)
+                                }
+                            }
                         }
                     }
-                    }
-                }
                 }
             }
         }
@@ -224,11 +224,11 @@ class MainActivity : OnlyLauncherStart() {
                 onConfirm = startSecondFactor::confirmSecondFactor,
                 onNext = {
                     startSecondFactor.secondFactorBack()
-                vm.secondFactorConfigured()
+                    vm.secondFactorConfigured()
                 },
                 onLogout = {
                     startSecondFactor.secondFactorBack()
-                vm.logout()
+                    vm.logout()
                 },
                 guard = stepGuard,
             )
@@ -247,7 +247,7 @@ class MainActivity : OnlyLauncherStart() {
                 trustOn = { input -> trust.trustCertificate(input) },
                 onUserCa = {
                     trust.userCa.requests()
-                trust.discardCertificate()
+                    trust.discardCertificate()
                 },
                 onCancel = trust::discardCertificate,
                 codeScan = CodeScan(trust::trustByCode) { onResult, onDismiss -> CertificateQrScanner(onResult, onDismiss) },

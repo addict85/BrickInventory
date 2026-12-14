@@ -135,8 +135,8 @@ private class PasswordDraft {
 private fun profileChanged(profile: ProfileView?, username: String, email: String, firstName: String, lastName: String) =
     profile != null && (
         username != profile.username.orEmpty() || email != profile.email.orEmpty() ||
-        firstName != profile.firstName.orEmpty() || lastName != profile.lastName.orEmpty()
-    )
+            firstName != profile.firstName.orEmpty() || lastName != profile.lastName.orEmpty()
+        )
 
 /** Message and error above the profile fields, both announced. */
 @Composable
@@ -158,9 +158,9 @@ private fun ProfileSaveButton(nothingChanged: Boolean, saves: Boolean, onClick: 
     if (nothingChanged) {
         Text(
             stringResource(R.string.account_nothing_changed),
-        style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.announce()
+            modifier = Modifier.announce()
         )
     }
     Button(
@@ -200,7 +200,7 @@ private fun ProfileFields(
         value = draft.username,
         onValueChange = {
             draft.username = it
-        onEdit()
+            onEdit()
         },
         label = { Text(stringResource(R.string.login_username)) },
         leadingIcon = { Icon(Icons.Default.Person, null) },
@@ -214,7 +214,7 @@ private fun ProfileFields(
         value = draft.email,
         onValueChange = {
             draft.email = it
-        onEdit()
+            onEdit()
         },
         label = { Text(stringResource(R.string.register_email)) },
         leadingIcon = { Icon(Icons.Default.Email, null) },
@@ -235,7 +235,7 @@ private fun ProfileFields(
         value = draft.firstName,
         onValueChange = {
             draft.firstName = it
-        onEdit()
+            onEdit()
         },
         label = { Text(stringResource(R.string.register_first_name)) },
         leadingIcon = { Icon(Icons.Default.Badge, null) },
@@ -248,7 +248,7 @@ private fun ProfileFields(
         value = draft.lastName,
         onValueChange = {
             draft.lastName = it
-        onEdit()
+            onEdit()
         },
         label = { Text(stringResource(R.string.register_last_name)) },
         leadingIcon = { Icon(Icons.Default.Badge, null) },
@@ -330,16 +330,16 @@ internal fun DeleteAccountCard(onDelete: () -> Unit) {
     var asks by rememberSaveable { mutableStateOf(false) }
     if (asks) {
         Prompt(
-        title = stringResource(R.string.account_delete_confirm_title),
-        text = stringResource(R.string.account_delete_confirm_text),
-        confirm = stringResource(R.string.account_delete_confirm),
-        onConfirm = {
-            asks = false
-        onDelete()
-        },
-        onCancel = { asks = false },
-        symbol = Icons.Default.DeleteForever,
-    )
+            title = stringResource(R.string.account_delete_confirm_title),
+            text = stringResource(R.string.account_delete_confirm_text),
+            confirm = stringResource(R.string.account_delete_confirm),
+            onConfirm = {
+                asks = false
+                onDelete()
+            },
+            onCancel = { asks = false },
+            symbol = Icons.Default.DeleteForever,
+        )
     }
     SettingsCard(title = stringResource(R.string.account_delete_title), icon = Icons.Default.DeleteForever) {
         Text(stringResource(R.string.account_delete_text), style = MaterialTheme.typography.bodyMedium)
@@ -361,16 +361,16 @@ internal fun DeleteAllDataCard(running: Boolean, onDelete: () -> Unit) {
     var asks by rememberSaveable { mutableStateOf(false) }
     if (asks) {
         Prompt(
-        title = stringResource(R.string.data_delete_confirm_title),
-        text = stringResource(R.string.data_delete_confirm_text),
-        confirm = stringResource(R.string.data_delete_confirm),
-        onConfirm = {
-            asks = false
-        onDelete()
-        },
-        onCancel = { asks = false },
-        symbol = Icons.Default.Delete,
-    )
+            title = stringResource(R.string.data_delete_confirm_title),
+            text = stringResource(R.string.data_delete_confirm_text),
+            confirm = stringResource(R.string.data_delete_confirm),
+            onConfirm = {
+                asks = false
+                onDelete()
+            },
+            onCancel = { asks = false },
+            symbol = Icons.Default.Delete,
+        )
     }
     SettingsCard(title = stringResource(R.string.data_delete_title), icon = Icons.Default.Delete) {
         Text(stringResource(R.string.data_delete_text), style = MaterialTheme.typography.bodyMedium)

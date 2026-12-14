@@ -79,7 +79,7 @@ class LockWipeTest {
         val calls = mutableListOf<String>()
         wipe.register({
             calls += "a"
-        error("broken")
+            error("broken")
         }, { calls += "ra" })
         wipe.register({ calls += "b" }, { calls += "rb" })
         wipe.wipe()

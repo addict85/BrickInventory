@@ -24,7 +24,7 @@ class FinanceRowsEqualTest {
         // its own purchase price, exactly as with the sets.
         val purchases = listOf(
             ValuationPurchaseView(id = 1, purchasePrice = Money.from(120.0)),
-                            ValuationPurchaseView(id = 2, purchasePrice = Money.from(80.0))
+            ValuationPurchaseView(id = 2, purchasePrice = Money.from(80.0))
         )
         val part = ManualPartView(id = 1, partNumber = "3001", purchasePrice = Money.from(150.0), acquisitions = purchases)
         val figure = ManualMinifigView(id = 2, figNumber = "sw0001", purchasePrice = Money.from(150.0), acquisitions = purchases)

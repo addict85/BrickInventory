@@ -64,7 +64,7 @@ internal fun withContrast(color: Color, against: Color, target: Float = TEXT_CON
     var c = color
     while (contrast(c, against) < target && share < 1f) {
         share += 0.05f
-    c = lerp(color, gone, share)
+        c = lerp(color, gone, share)
     }
     return c
 }

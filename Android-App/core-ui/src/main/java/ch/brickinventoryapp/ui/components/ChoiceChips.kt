@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Check
@@ -27,6 +28,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.SegmentedButton
@@ -54,6 +56,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
+import androidx.compose.ui.unit.sp
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
@@ -104,12 +108,17 @@ private fun SegmentLabel(text: String) {
     val deduction = with(LocalDensity.current) {
         (SegmentedButtonDefaults.IconSize + CHECKMARK_GAP - (edge - CHECKMARK_AIR) * 2).roundToPx().coerceAtLeast(0)
     }
+    // One word may not break inside itself („Settima-na“): it gets one line and shrinks a little to fit.
+    val oneWord = text.trim().none { it.isWhitespace() }
+    val size = LocalTextStyle.current.fontSize.takeIf { it.isSpecified } ?: MaterialTheme.typography.labelLarge.fontSize
     Layout({
         Text(
             text,
-            maxLines = 2,
+            maxLines = if (oneWord) 1 else 2,
+            softWrap = !oneWord,
             overflow = TextOverflow.Ellipsis,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            autoSize = if (oneWord) TextAutoSize.StepBased(size * MIN_WORD_SCALE, size, WORD_SCALE_STEP) else null,
         )
     }) { parts, c ->
         val width = if (c.hasBoundedWidth) (c.maxWidth - deduction).coerceAtLeast(0) else c.maxWidth
@@ -117,6 +126,11 @@ private fun SegmentLabel(text: String) {
         layout(rows.width, rows.height) { rows.place(0, 0) }
     }
 }
+
+/** How far a single word shrinks before it is cut off: below this it no longer reads as the same row. */
+private const val MIN_WORD_SCALE = 0.75f
+
+private val WORD_SCALE_STEP = 0.5.sp
 
 /** Gap between checkmark and label in Material (SegmentedButton.kt, IconSpacing). */
 private val CHECKMARK_GAP = 8.dp
@@ -253,10 +267,10 @@ public fun ChoiceChip(text: String, selected: Boolean, onClick: () -> Unit, modi
         border = BorderStroke(
             if (selected) 2.dp else 1.dp,
             when {
-            !enabled -> locked.edge
-            selected -> MaterialTheme.colorScheme.primary
-            else -> MaterialTheme.colorScheme.outline
-        }
+                !enabled -> locked.edge
+                selected -> MaterialTheme.colorScheme.primary
+                else -> MaterialTheme.colorScheme.outline
+            }
         ),
         modifier = modifier.heightIn(min = 48.dp).focusFrame(Shapes.chip)
             .semantics { role = Role.RadioButton },
@@ -312,7 +326,7 @@ public fun <T> SortMenu(
                     text = { Text(text) },
                     onClick = {
                         open = false
-                    if (value != chosen) onChoice(value)
+                        if (value != chosen) onChoice(value)
                     },
                     leadingIcon = {
                         if (value == chosen) {

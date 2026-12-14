@@ -99,7 +99,7 @@ test('create account', { concurrency: 1 }, async t => {
     const k = await account(NEW[2]);
     assert.equal(Number(k.is_admin), 1, 'the checkbox „Admin“ has no effect');
     const p = (await db.all('SELECT action FROM admin_log WHERE target_id = $1 ORDER BY id', [k.id])).map(
-      z => z.action,
+      row => row.action,
     );
     assert.deepEqual(p, ['account_created', 'admin_appointed'], 'the log does not record the creation');
   });

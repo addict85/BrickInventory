@@ -97,7 +97,7 @@ public class PurchasesViewModel @Inject constructor(
                     itemType = type,
                     itemId = id,
                     colorId = colorId,
-                        priceHistory = if (equal) it.priceHistory else null
+                    priceHistory = if (equal) it.priceHistory else null
                 )
             }
             val r = when (type) {
@@ -139,7 +139,7 @@ public class PurchasesViewModel @Inject constructor(
         acqId: Int,
         purchasePrice: Money?,
         condition: Condition?,
-                          quantity: Int?,
+        quantity: Int?,
         date: String?
     ) {
         viewModelScope.launch {
@@ -179,7 +179,7 @@ public class PurchasesViewModel @Inject constructor(
     private suspend fun setChanged(adopted: Boolean) {
         if (!adopted) {
             loadNew()
-        changes.sets()
+            changes.sets()
         }
     }
 

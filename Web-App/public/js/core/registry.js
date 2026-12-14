@@ -51,7 +51,7 @@ export function isTrusted(el) {
   return isStaticMarkup(el) || el.getAttribute('data-genuine') === _brand;
 }
 
-/** All registered names — for tests and debugging. */
+/** All registered names. @internal for tests and debugging */
 export function actionNames() {
   return [..._actions.keys()].sort();
 }

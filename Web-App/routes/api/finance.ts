@@ -12,10 +12,10 @@ function translated<T extends { error?: unknown; error_code?: unknown }>(
   req: Parameters<typeof responseLanguage>[0],
 ): T[] {
   const language = responseLanguage(req);
-  return rows.map(z =>
-    typeof z.error_code === 'string' && z.error_code in ERRORS
-      ? { ...z, error: errorText(z.error_code as ErrorCode, language) }
-      : z,
+  return rows.map(row =>
+    typeof row.error_code === 'string' && row.error_code in ERRORS
+      ? { ...row, error: errorText(row.error_code as ErrorCode, language) }
+      : row,
   );
 }
 

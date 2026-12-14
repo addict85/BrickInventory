@@ -32,28 +32,28 @@ export function moneyInput(v: unknown, field: string, max = 1_000_000, oneCode?:
 }
 
 /** Half cents away from zero. */
-export function toCents(z: TenThousandths): number {
-  const cents = Math.sign(z) * Math.round(Math.abs(z) / 100);
+export function toCents(amount: TenThousandths): number {
+  const cents = Math.sign(amount) * Math.round(Math.abs(amount) / 100);
   return cents / 100 || 0;
 }
 
 /** The unit price is not rounded beforehand. */
 export function rowValue(unitPrice: unknown, quantity: number): number | null {
-  const z = inTenThousandths(unitPrice);
-  return z === null ? null : toCents(z * quantity);
+  const exact = inTenThousandths(unitPrice);
+  return exact === null ? null : toCents(exact * quantity);
 }
 
 /** Rows without a price do not count. */
 export function sumFrom(rows: Iterable<{ price: unknown; quantity: number }>): number {
-  let z = 0;
+  let total = 0;
   for (const r of rows) {
     const p = inTenThousandths(r.price);
-    if (p !== null) z += p * r.quantity;
+    if (p !== null) total += p * r.quantity;
   }
-  return toCents(z);
+  return toCents(total);
 }
 
 export function asText(amount: unknown): string | null {
-  const z = inTenThousandths(amount);
-  return z === null ? null : toCents(z).toFixed(2);
+  const exact = inTenThousandths(amount);
+  return exact === null ? null : toCents(exact).toFixed(2);
 }

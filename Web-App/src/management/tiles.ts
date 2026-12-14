@@ -42,31 +42,31 @@ const STATUS: Record<string, Tile['status']> = {
 const toInt = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? Math.round(x) : 0);
 
 /** A job's error and a progress stored before the codes are data: they pass through as `text`. */
-function subParts(z: LastStatus): TextPart[] {
-  if (z.status === 'error') return z.error_message ? [textPart('text', { text: z.error_message })] : [];
-  const f = z.progress ?? {};
+function subParts(row: LastStatus): TextPart[] {
+  if (row.status === 'error') return row.error_message ? [textPart('text', { text: row.error_message })] : [];
+  const f = row.progress ?? {};
   if (Array.isArray(f.parts)) return f.parts;
   return typeof f.text === 'string' && f.text ? [textPart('text', { text: f.text })] : [];
 }
 
-function asTile(k: { label: string; total: number }, z: LastStatus | undefined): Tile {
-  if (!z)
+function asTile(k: { label: string; total: number }, row: LastStatus | undefined): Tile {
+  if (!row)
     return { label: k.label, status: 'idle', progress: 0, total: k.total, sub: null, sub_parts: [], last_run: null };
-  const f = z.progress ?? {};
+  const f = row.progress ?? {};
   return {
     label: k.label,
-    status: STATUS[z.status] ?? 'idle',
+    status: STATUS[row.status] ?? 'idle',
     progress: toInt(f.done),
     total: toInt(f.total) || k.total,
-    sub: z.status === 'error' ? z.error_message : typeof f.text === 'string' ? f.text : null,
-    sub_parts: subParts(z),
-    last_run: z.updated_at ? new Date(z.updated_at).toISOString() : null,
+    sub: row.status === 'error' ? row.error_message : typeof f.text === 'string' ? f.text : null,
+    sub_parts: subParts(row),
+    last_run: row.updated_at ? new Date(row.updated_at).toISOString() : null,
   };
 }
 
 export async function tiles(kx: ManagementContext): Promise<Record<string, Tile>> {
   const rows = await kx.jobQueue.lastPerKind(Object.values(TILES).map(k => k.kind));
-  const byKind = new Map(rows.map(z => [z.type, z]));
+  const byKind = new Map(rows.map(row => [row.type, row]));
   const from: Record<string, Tile> = { ...WITHOUT_JOB };
   for (const [name, k] of Object.entries(TILES)) from[name] = asTile(k, byKind.get(k.kind));
   const csv = byKind.get('csv_sync');

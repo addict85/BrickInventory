@@ -27,7 +27,7 @@ test('the services of a scope show no internals', () => {
     ],
     { cwd: ROOT, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 },
   );
-  const messages = `${r.stdout}${r.stderr}`.split('\n').filter(z => /error TS\d+/.test(z));
+  const messages = `${r.stdout}${r.stderr}`.split('\n').filter(line => /error TS\d+/.test(line));
   assert.deepEqual(messages, [], 'An area exposes its internals, or a service is missing');
   assert.equal(r.status, 0);
 });

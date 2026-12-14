@@ -122,18 +122,18 @@ internal class RedemptionWorker @AssistedInject constructor(
             // From Android 13 a runtime permission; without it the hint stays for the next start (AppViewModel).
             if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(
                     context, Manifest.permission.POST_NOTIFICATIONS
-            ) != PackageManager.PERMISSION_GRANTED
+                ) != PackageManager.PERMISSION_GRANTED
             ) {
-                        return
-                    }
+                return
+            }
             val texts = appLanguage.localizedContext(context)
             val mgr = context.getSystemService(NotificationManager::class.java) ?: return
             mgr.createNotificationChannel(
                 NotificationChannel(
-                CHANNEL,
-                texts.getString(R.string.logout_channel),
-                NotificationManager.IMPORTANCE_DEFAULT
-            )
+                    CHANNEL,
+                    texts.getString(R.string.logout_channel),
+                    NotificationManager.IMPORTANCE_DEFAULT
+                )
             )
             val address = NetworkPolicy.view(server)?.address ?: server
             NotificationManagerCompat.from(context).notify(CHANNEL, address.hashCode(), message(texts, address))

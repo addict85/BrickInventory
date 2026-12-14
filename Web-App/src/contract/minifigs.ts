@@ -84,6 +84,8 @@ export const routes = {
       quantity_delta: input.quantitiesDelta(),
       unit_price: input.money('unit_price'),
       condition: CONDITION.nullable().optional(),
+      // Only bounded: the app sends the stored number back with every edit, and numbers imported
+      // before the format check (input.optionalItemNumber) must not block a quantity change.
       bl_fig_number: TEXT(40).nullable().optional(),
     }),
     response: PieceChanged,

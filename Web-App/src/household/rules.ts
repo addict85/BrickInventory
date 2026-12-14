@@ -22,8 +22,8 @@ export const HOUSEHOLD_MAX = 500;
 const CODE_CHARS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 
 export function newCode(): string {
-  const z = Array.from({ length: 16 }, () => CODE_CHARS[crypto.randomInt(CODE_CHARS.length)]).join('');
-  return z.match(/.{4}/g)!.join('-');
+  const code = Array.from({ length: 16 }, () => CODE_CHARS[crypto.randomInt(CODE_CHARS.length)]).join('');
+  return code.match(/.{4}/g)!.join('-');
 }
 
 /** New codes without dashes and case; older ones (base64url) stay valid literally. */

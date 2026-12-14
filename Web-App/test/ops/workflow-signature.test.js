@@ -64,8 +64,8 @@ exit 0`,
 /** The `-t` targets of all real (not dry-run) calls of `imagetools create`. */
 const pushedTags = calls =>
   calls
-    .filter(z => z.startsWith('docker buildx imagetools create') && !z.includes('--dry-run'))
-    .flatMap(z => [...z.matchAll(/-t (\S+)/g)].map(m => m[1]));
+    .filter(line => line.startsWith('docker buildx imagetools create') && !line.includes('--dry-run'))
+    .flatMap(line => [...line.matchAll(/-t (\S+)/g)].map(m => m[1]));
 
 test('the digest from the push is signed, and before that the image carries no tag', t => {
   const s = sandbox(t);
@@ -76,7 +76,7 @@ test('the digest from the push is signed, and before that the image carries no t
   const sig = s.run('docker/sign.sh', { DIGEST: m.out.digest });
   assert.equal(sig.status, 0, sig.log);
   assert.deepEqual(
-    s.calls().filter(z => z.startsWith('cosign')),
+    s.calls().filter(line => line.startsWith('cosign')),
     [`cosign sign --yes --recursive ${IMAGE}@${FROM_PUSH}`],
     'the digest from the push is signed',
   );
@@ -102,7 +102,7 @@ test('tags point to the signed digest, and a moved tag aborts', t => {
   const r = s.run('docker/set-tags.sh', { DIGEST: FROM_PUSH, META: JSON.stringify({ tags }) });
   assert.equal(r.status, 0, r.log);
   assert.equal(
-    s.calls().find(z => z.startsWith('docker buildx imagetools create')),
+    s.calls().find(line => line.startsWith('docker buildx imagetools create')),
     `docker buildx imagetools create ${tags.map(x => `-t ${x}`).join(' ')} ${IMAGE}@${FROM_PUSH}`,
   );
   const moved = sandbox(t, { inspection: REASSIGNED }).run('docker/set-tags.sh', {

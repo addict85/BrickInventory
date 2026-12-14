@@ -80,8 +80,8 @@ object SampleFiller {
                 val names = k.declaredFields.filterNot { Modifier.isStatic(it.modifiers) }.map { it.name }
                 c.newInstance(
                     *c.genericParameterTypes.mapIndexed { i, t ->
-                    if (t == String::class.java && names.getOrNull(i) in DAYS) day() else fill(t)
-                }.toTypedArray()
+                        if (t == String::class.java && names.getOrNull(i) in DAYS) day() else fill(t)
+                    }.toTypedArray()
                 )
             }
         }
@@ -107,7 +107,7 @@ object SampleFiller {
                 extended != null -> extended.invoke(null, dto)
                 else -> {
                     without += "${dto.javaClass.simpleName}.${g.name}"
-                continue
+                    continue
                 }
             }
             n += compareValue(domainValue(value, g.returnType), g.invoke(view), "$path.${g.name}", without)

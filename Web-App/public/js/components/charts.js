@@ -128,6 +128,85 @@ function priceLine(sd, gid, xOf, yOf, bottom, f) {
       <polyline points="${pts.join(' ')}" fill="none" stroke="${sd.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
 }
 
+/** @typedef {ReturnType<typeof priceRows>[number]} PriceRow */
+
+/** The purchase day as a ring on the purchase price line. @param {PriceRow} sd @param {number} x @param {number} y @param {number} f */
+function purchaseDot(sd, x, y, f) {
+  return html`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${4.5 * f}" fill="var(--sur)" stroke="${sd.color}" stroke-width="2" class="purchase-dot"><title>${tRaw('detail.purchase_price')} ${fmtN(sd.purchase, accountCurrency)}</title></circle>`;
+}
+
+/**
+ * One series in the legend, placed from the left edge instead of from the axis: with a large font the
+ * axis margin is so wide that "Neuware" would otherwise break off on the right.
+ * @param {PriceRow} sd @param {number} i @param {number} n @param {number} W @param {number} hCurve @param {number} f
+ */
+function legendEntry(sd, i, n, W, hCurve, f) {
+  return html`<g transform="translate(${4 + i * Math.min(120 * f, (W - 8) / n)}, ${hCurve - 6 * f})">
+       <line x1="0" y1="${-4 * f}" x2="${16 * f}" y2="${-4 * f}" stroke="${sd.color}" stroke-width="2.5" stroke-linecap="round"/>
+       <text x="${22 * f}" y="0" font-size="${12 * f}" fill="var(--txt)" font-family="inherit">${sd.name}</text>
+     </g>`;
+}
+
+/**
+ * Crosshair stops: per day of the axis the values of all series that have a point there.
+ * @param {PriceRow[]} series @param {(d: string) => number} xOf @param {(v: number) => number} yOf
+ * @param {(d: string) => string} fmtDay
+ */
+function crosshairDots(series, xOf, yOf, fmtDay) {
+  const days = [...new Set(series.flatMap(sd => sd.pts.map(p => p.x)))].sort((a, b) => moment(a) - moment(b));
+  return days.map(tag => {
+    const values = series.map(sd => sd.pts.find(p => p.x === tag)?.y ?? null);
+    return {
+      x: +xOf(tag).toFixed(1),
+      y: values.map(v => (v == null ? null : +yOf(v).toFixed(1))),
+      t: [
+        fmtDay(tag),
+        ...series
+          .map((sd, k) =>
+            values[k] == null ? null : (series.length > 1 ? sd.name + ' ' : '') + fmtN(values[k], accountCurrency),
+          )
+          .filter(label => label !== null),
+      ],
+    };
+  });
+}
+
+/** What a screen reader hears instead of the picture. @param {PriceRow[]} series @param {string} of @param {string} bis @param {number} min */
+function chartSummary(series, of, bis, min) {
+  return [
+    tRaw('detail.chart.summary', {
+      title: tRaw('detail.price_history'),
+      of,
+      bis,
+      rows: series
+        .map(sd =>
+          tRaw('detail.chart.series', { name: sd.name, value: fmtN(sd.pts[sd.pts.length - 1].y, accountCurrency) }),
+        )
+        .join('; '),
+    }),
+    min > 0 ? tRaw('chart.axis_from', { value: fmtN(min, accountCurrency) }) : '',
+    tRaw('chart.keys'),
+  ]
+    .filter(Boolean)
+    .join('. ');
+}
+
+/**
+ * The axis starts at the first market price; an earlier purchase stands as a point at the left edge.
+ * @param {PriceRow[]} series @param {string[]} axis
+ */
+function timeRange(series, axis) {
+  const firstPoint = series.flatMap(sd => sd.pts.map(p => p.x)).sort((a, b) => moment(a) - moment(b))[0];
+  const last = axis[axis.length - 1];
+  const first = firstPoint && moment(firstPoint) < moment(last) ? firstPoint : axis[0];
+  return { first, last, span: Math.max(1, moment(last) - moment(first)) };
+}
+
+/** "Kaufpreis" or "Ø Kaufpreis", with the condition when there are two lines. @param {PriceRow} sd @param {boolean} average @param {boolean} named */
+function purchaseLabel(sd, average, named) {
+  return `${tRaw(average ? 'detail.purchase_price_avg' : 'detail.purchase_price')}${named ? ' ' + sd.name : ''} ${fmtN(sd.purchase, accountCurrency)}`;
+}
+
 const chartsState = viewState(() => ({
   /** Identifiers of the gradients in the SVG; a counter is enough, they only need to be unique on the page. */
   nextId: 0,
@@ -153,18 +232,12 @@ export function priceChartSVG(data, uid = `p${++chartsState.nextId}`, width = 70
   }
 
   const toTime = moment;
-  // The axis starts at the first market price; an earlier purchase stands as a point at the left edge.
-  const firstPoint = series.flatMap(sd => sd.pts.map(p => p.x)).sort((a, b) => toTime(a) - toTime(b))[0];
-  const first = toTime(firstPoint) < toTime(axis[axis.length - 1]) ? firstPoint : axis[0],
-    last = axis[axis.length - 1];
-  const span = Math.max(1, toTime(last) - toTime(first));
-
+  const { first, last, span } = timeRange(series, axis);
   const purchases = series.filter(sd => sd.purchase > 0);
   const vals = [...series.flatMap(sd => sd.pts.map(p => p.y)), ...purchases.map(sd => sd.purchase)];
   const division = niceSplit(Math.min(...vals), Math.max(...vals), 4);
   const min = Math.max(0, division.of),
-    max = division.bis,
-    range = max - min || 1;
+    range = division.bis - min || 1;
   const f = fontFactor(),
     fs = 12 * f;
   const W = width;
@@ -175,8 +248,7 @@ export function priceChartSVG(data, uid = `p${++chartsState.nextId}`, width = 70
     t: situation.inside ? 22 * f : 12 * f,
     b: 46 * f,
   };
-  const purchaseText = (/** @type {{ key: string, name: string, purchase: number }} */ sd) =>
-    `${tRaw(medium.has(sd.key) ? 'detail.purchase_price_avg' : 'detail.purchase_price')}${series.length > 1 ? ' ' + sd.name : ''} ${fmtN(sd.purchase, accountCurrency)}`;
+  const purchaseText = (/** @type {PriceRow} */ sd) => purchaseLabel(sd, medium.has(sd.key), series.length > 1);
   const refLegend = referenceLegend(
     purchases
       .filter(sd => !inImage(purchaseText(sd), PAD.l, W - PAD.r, f))
@@ -209,12 +281,9 @@ export function priceChartSVG(data, uid = `p${++chartsState.nextId}`, width = 70
     ),
   );
 
-  const purchasePoints = purchases
-    .flatMap(sd => (sd.purchaseTag ? [{ ...sd, purchaseTag: sd.purchaseTag }] : []))
-    .map(
-      sd =>
-        html`<circle cx="${Math.max(PAD.l, xOf(sd.purchaseTag)).toFixed(1)}" cy="${yOf(sd.purchase).toFixed(1)}" r="${4.5 * f}" fill="var(--sur)" stroke="${sd.color}" stroke-width="2" class="purchase-dot"><title>${tRaw('detail.purchase_price')} ${fmtN(sd.purchase, accountCurrency)}</title></circle>`,
-    );
+  const purchasePoints = purchases.map(sd =>
+    sd.purchaseTag ? purchaseDot(sd, Math.max(PAD.l, xOf(sd.purchaseTag)), yOf(sd.purchase), f) : '',
+  );
 
   const fmtDay = (/** @type {string} */ d) => fmtDate(new Date(toTime(d)));
   const xTicks = xLabel(
@@ -227,56 +296,15 @@ export function priceChartSVG(data, uid = `p${++chartsState.nextId}`, width = 70
     f,
     fs,
   );
-  const legend = series.map(
-    (sd, i) =>
-      // From the left edge instead of from the axis: with a large font the axis margin is so wide that "Neuware" would otherwise break off on the right.
-      html`<g transform="translate(${4 + i * Math.min(120 * f, (W - 8) / series.length)}, ${hCurve - 6 * f})">
-       <line x1="0" y1="${-4 * f}" x2="${16 * f}" y2="${-4 * f}" stroke="${sd.color}" stroke-width="2.5" stroke-linecap="round"/>
-       <text x="${22 * f}" y="0" font-size="${fs}" fill="var(--txt)" font-family="inherit">${sd.name}</text>
-     </g>`,
-  );
-
-  // Crosshair: per day of the axis the values of all series that have a point there.
-  const days = [...new Set(series.flatMap(sd => sd.pts.map(p => p.x)))].sort((a, b) => toTime(a) - toTime(b));
-  const dots = days.map(tag => {
-    const values = series.map(sd => sd.pts.find(p => p.x === tag)?.y ?? null);
-    return {
-      x: +xOf(tag).toFixed(1),
-      y: values.map(v => (v == null ? null : +yOf(v).toFixed(1))),
-      t: [
-        fmtDay(tag),
-        ...series
-          .map((sd, k) =>
-            values[k] == null ? null : (series.length > 1 ? sd.name + ' ' : '') + fmtN(values[k], accountCurrency),
-          )
-          .filter(z => z !== null),
-      ],
-    };
-  });
+  const legend = series.map((sd, i) => legendEntry(sd, i, series.length, W, hCurve, f));
   const fk = crosshairParts(
-    dots,
+    crosshairDots(series, xOf, yOf, fmtDay),
     series.map(sd => sd.color),
     PAD.t,
     bottom,
     f,
   );
-
-  const summary = [
-    tRaw('detail.chart.summary', {
-      title: tRaw('detail.price_history'),
-      of: fmtDay(first),
-      bis: fmtDay(last),
-      rows: series
-        .map(sd =>
-          tRaw('detail.chart.series', { name: sd.name, value: fmtN(sd.pts[sd.pts.length - 1].y, accountCurrency) }),
-        )
-        .join('; '),
-    }),
-    min > 0 ? tRaw('chart.axis_from', { value: fmtN(min, accountCurrency) }) : '',
-    tRaw('chart.keys'),
-  ]
-    .filter(Boolean)
-    .join('. ');
+  const summary = chartSummary(series, fmtDay(first), fmtDay(last), min);
   return html`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" class="chart chart-price" role="img" aria-label="${summary}" data-surface="${iw.toFixed(0)}"${fk.attr}>
     ${yAxis(division, min, yOf, PAD.l, W - PAD.r, PAD.t, bottom, accountCurrency, f, situation.inside)}
     ${parts}

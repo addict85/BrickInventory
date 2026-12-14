@@ -73,7 +73,7 @@ class WithoutNetworkFilterTest {
             theme: String?,
             sort: String?,
             page: Int?,
-                                     pageSize: Int?,
+            pageSize: Int?,
             storage: String?
         ): Response<SetsResponse> {
             if (offline) throw ConnectException("aus")
@@ -105,11 +105,11 @@ class WithoutNetworkFilterTest {
             category: String?,
             page: Int,
             pageSize: Int,
-                                      setNumber: String?,
+            setNumber: String?,
             excludeManual: String?,
             accounts: String?,
             spare: String?,
-                                      withSets: String?,
+            withSets: String?,
             storage: String?
         ): Response<PartsResponse> {
             if (offline) throw ConnectException("aus")
@@ -133,7 +133,7 @@ class WithoutNetworkFilterTest {
         search: String? = null,
         color: String? = null,
         category: String? = null,
-                             spare: SparePartChoice = SparePartChoice.ALL
+        spare: SparePartChoice = SparePartChoice.ALL
     ) =
         runBlocking { partsRepo.observeParts(search, ColorPicker.from(color), CategoryChoice.from(category), spare).first() }
             .list.map { "${it.partNumber}/${it.colorName}" }

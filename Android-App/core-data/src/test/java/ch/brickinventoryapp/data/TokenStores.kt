@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import ch.brickinventoryapp.data.device.DevicesStore
 import ch.brickinventoryapp.data.redemption.RedemptionPlanner
+import ch.brickinventoryapp.data.token.TokenParts
 import ch.brickinventoryapp.data.token.TokenStore
 import ch.brickinventoryapp.model.util.DeviceLock
 import ch.brickinventoryapp.model.util.LockWipe
@@ -12,9 +13,23 @@ import kotlinx.coroutines.CoroutineScope
 import javax.inject.Provider
 
 /**
- * A TokenStore for tests that do not look at the device lock: never locked, its own wipe, no redemption job.
- * A test of lock or redemption passes its own [lockWipe], [lock] or [redemption]; the app always gets Hilt's.
+ * Token parts for tests that do not look at the device lock: never locked, its own wipe.
+ * A test of the lock passes its own [lockWipe] or [lock]; the app always gets Hilt's.
  */
+internal fun testTokenParts(
+    dataStore: DataStore<Preferences>,
+    vault: TokenEncryption,
+    device: DevicesStore,
+    scope: CoroutineScope,
+    lockWipe: LockWipe = LockWipe(),
+    lock: DeviceLock = DeviceLock { false },
+): TokenParts = TokenParts(dataStore, vault, device, scope, lockWipe, lock)
+
+/** The facade over [this] parts; without [redemption] a server switch schedules no job. */
+internal fun TokenParts.store(redemption: Provider<RedemptionPlanner> = Provider { RedemptionPlanner {} }): TokenStore =
+    TokenStore(this, redemption)
+
+/** A TokenStore over [testTokenParts]; a test of redemption passes its own [redemption]. */
 internal fun testTokenStore(
     dataStore: DataStore<Preferences>,
     vault: TokenEncryption,
@@ -23,4 +38,4 @@ internal fun testTokenStore(
     lockWipe: LockWipe = LockWipe(),
     lock: DeviceLock = DeviceLock { false },
     redemption: Provider<RedemptionPlanner> = Provider { RedemptionPlanner {} },
-): TokenStore = TokenStore(dataStore, vault, device, scope, lockWipe, lock, redemption)
+): TokenStore = testTokenParts(dataStore, vault, device, scope, lockWipe, lock).store(redemption)

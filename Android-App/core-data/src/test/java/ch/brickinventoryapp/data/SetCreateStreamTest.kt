@@ -53,7 +53,7 @@ class SetCreateStreamTest {
     fun `the JSON form is a finished creation, the existing set comes as a domain value`() {
         server.enqueue(
             MockResponse().setHeader("Content-Type", "application/json")
-            .setBody("""{"success":true,"action":"exists","set_number":"10305-1"}""")
+                .setBody("""{"success":true,"action":"exists","set_number":"10305-1"}""")
         )
         assertEquals(listOf(SetCreateStep.Done(SetRecorded(number = "10305-1", present = true))), steps())
     }
@@ -62,7 +62,7 @@ class SetCreateStreamTest {
     fun `a refusal carries the server's sentence`() {
         server.enqueue(
             MockResponse().setResponseCode(409).setHeader("Content-Type", "application/json")
-            .setBody("""{"success":false,"error":"Set unbekannt"}""")
+                .setBody("""{"success":false,"error":"Set unbekannt"}""")
         )
         assertEquals(listOf(SetCreateStep.Failure("Set unbekannt")), steps())
     }
@@ -71,16 +71,16 @@ class SetCreateStreamTest {
     fun `a done with success false is an error with sentence, a done with success the completion`() {
         server.enqueue(
             stream(
-            "data: {\"step\":\"meta\",\"set\":\"Falke\"}\n\n" +
-            "data: {\"step\":\"done\",\"success\":true,\"action\":\"added\",\"set_number\":\"10305-1\",\"supplement\":\"pending\"}\n\n"
-        )
+                "data: {\"step\":\"meta\",\"set\":\"Falke\"}\n\n" +
+                    "data: {\"step\":\"done\",\"success\":true,\"action\":\"added\",\"set_number\":\"10305-1\",\"supplement\":\"pending\"}\n\n"
+            )
         )
         server.enqueue(stream("data: {\"step\":\"done\",\"success\":false,\"error\":\"voll\"}\n\n"))
         assertEquals(
             listOf(
-            SetCreateStep.MasterData("Falke"),
-            SetCreateStep.Done(SetRecorded(number = "10305-1", created = true, supplementPending = true))
-        ),
+                SetCreateStep.MasterData("Falke"),
+                SetCreateStep.Done(SetRecorded(number = "10305-1", created = true, supplementPending = true))
+            ),
             steps()
         )
         assertEquals(listOf(SetCreateStep.Failure("voll")), steps())
@@ -116,11 +116,11 @@ class SetCreateStreamTest {
             withTimeout(5_000) {
                 client.create(
                     EntryRequest(
-                    "10305",
-                    purchasePrice = Money.from(99.5),
-                    currency = CurrencyCode.EUR,
-                    purchaseDate = LocalDate.of(2026, 11, 28)
-                )
+                        "10305",
+                        purchasePrice = Money.from(99.5),
+                        currency = CurrencyCode.EUR,
+                        purchaseDate = LocalDate.of(2026, 11, 28)
+                    )
                 ).toList()
                 client.create(EntryRequest("10305")).toList()
             }

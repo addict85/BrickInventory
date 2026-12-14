@@ -16,7 +16,7 @@ import { confirmDelete } from '../generic/confirm-prompt.js';
 
 /** A server error message in one sentence without networking knowledge; the original stays expandable for debugging.
  * @param {unknown} text */
-export function errorShort(text) {
+function errorShort(text) {
   const s = String(text || '');
   if (/ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|fetch failed|network|socket hang up/i.test(s))
     return tRaw('monitor.err.net');
@@ -33,12 +33,7 @@ function errorBox(text) {
 }
 
 // Seven identical "start now" are indistinguishable for screen readers: the name names the kind too.
-export const button = (
-  /** @type {string} */ action,
-  /** @type {string} */ arg,
-  /** @type {string} */ text,
-  purpose = '',
-) =>
+const button = (/** @type {string} */ action, /** @type {string} */ arg, /** @type {string} */ text, purpose = '') =>
   html`<button class="btn bs btn-sm" type="button" data-click="${action}"${genuine()} data-arg="${arg}"${purpose ? html` aria-label="${text}: ${purpose}"` : ''}>${text}</button>`;
 /** Only when one kind has several open jobs: which one is the regular run, which one a retry.
  * @param {QueueJob} a @param {Set<string>} multiple */
@@ -106,9 +101,9 @@ const jobRow = (a, multiple) => {
 function jobCounts(d) {
   /** @type {Record<string, Record<string, number>>} */
   const number = {};
-  for (const z of d.summary) {
-    number[z.type] ||= {};
-    number[z.type][z.status] = z.count;
+  for (const row of d.summary) {
+    number[row.type] ||= {};
+    number[row.type][row.status] = row.count;
   }
   /** @type {Record<string, string>} */
   const next = {};

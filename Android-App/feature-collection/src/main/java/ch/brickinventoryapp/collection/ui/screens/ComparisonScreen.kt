@@ -83,7 +83,7 @@ private fun ComparisonToolbar(state: ComparisonUiState, actions: ComparisonActio
     val keyboard = LocalSoftwareKeyboardController.current
     val search = {
         keyboard?.hide()
-    actions.search()
+        actions.search()
     }
     Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 2.dp) {
         Column(
@@ -121,8 +121,8 @@ private fun ComparisonSearchField(text: String, actions: ComparisonActions, sear
             // `SearchField`, because it needs the keyboard's search key.
             if (text.isNotEmpty()) {
                 WithTooltip(stringResource(R.string.cd_search_clear)) {
-                IconButton(onClick = actions::clearSearch) { Icon(Icons.Default.Clear, stringResource(R.string.cd_search_clear)) }
-            }
+                    IconButton(onClick = actions::clearSearch) { Icon(Icons.Default.Clear, stringResource(R.string.cd_search_clear)) }
+                }
             }
         },
         modifier = modifier,

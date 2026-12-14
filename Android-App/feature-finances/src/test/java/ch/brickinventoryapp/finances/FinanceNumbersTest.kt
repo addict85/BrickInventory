@@ -123,14 +123,14 @@ class FinanceNumbersTest {
         assertEquals(
             listOf(3, 2, 1, 0, 2, 4),
             o.positions.let {
-            listOf(
-                it.total,
-                it.valued,
-                it.withoutMarketPrice,
-                it.withoutPurchasePrice,
-                it.estimatedPurchasePrices,
-                it.foreignCurrencyPurchases
-            )
+                listOf(
+                    it.total,
+                    it.valued,
+                    it.withoutMarketPrice,
+                    it.withoutPurchasePrice,
+                    it.estimatedPurchasePrices,
+                    it.foreignCurrencyPurchases
+                )
             }
         )
         assertEquals(Money.from(7.5), o.excluded.withoutPurchasePriceValue)

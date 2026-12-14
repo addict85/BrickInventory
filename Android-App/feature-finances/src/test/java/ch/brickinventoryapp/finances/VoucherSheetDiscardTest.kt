@@ -51,21 +51,21 @@ class VoucherSheetDiscardTest {
             BrickInventoryManagerTheme {
                 if (open) {
                     VoucherFormSheet(
-                    uiState = state,
+                        uiState = state,
                         pdfSelected = false,
-                    onField = { n, p, a, c ->
-                        state = state.copy(
-                            number = n ?: state.number, pin = p ?: state.pin,
-                        amount = a ?: state.amount, currency = c ?: state.currency
-                        )
-                    },
-                    onPdfChoose = {},
+                        onField = { n, p, a, c ->
+                            state = state.copy(
+                                number = n ?: state.number, pin = p ?: state.pin,
+                                amount = a ?: state.amount, currency = c ?: state.currency
+                            )
+                        },
+                        onPdfChoose = {},
                         onSave = {},
                         onClose = {
                             closed++
-                        open = false
+                            open = false
                         },
-                )
+                    )
                 }
             }
         }
@@ -79,8 +79,8 @@ class VoucherSheetDiscardTest {
     private fun tapScrim() {
         compose.onNode(
             SemanticsMatcher("scrim") { node ->
-            node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it.contains("sheet", ignoreCase = true) }
-        } and hasClickAction()
+                node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it.contains("sheet", ignoreCase = true) }
+            } and hasClickAction()
         ).performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
     }

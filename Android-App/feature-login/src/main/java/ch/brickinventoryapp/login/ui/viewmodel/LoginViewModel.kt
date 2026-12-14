@@ -52,9 +52,9 @@ internal class LoginViewModel @Inject constructor(
 
     private val _loginState = MutableStateFlow(
         LoginUiState(
-        form = LoginForm.entries.firstOrNull { it.name == saved[FORM] } ?: LoginForm.LOGIN,
-        fullAccess = saved[FULL_ACCESS] ?: false
-    )
+            form = LoginForm.entries.firstOrNull { it.name == saved[FORM] } ?: LoginForm.LOGIN,
+            fullAccess = saved[FULL_ACCESS] ?: false
+        )
     )
     internal val loginState: StateFlow<LoginUiState> = _loginState.asStateFlow()
 

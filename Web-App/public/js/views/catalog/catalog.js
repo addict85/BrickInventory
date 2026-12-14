@@ -40,7 +40,8 @@ const catalogState = viewState(() => ({
   yearDistributionFor: '',
 }));
 
-/** Opened again, the current page reloads too: owned badges are then right after gallery changes. */
+/** Opened again, the current page reloads too: owned badges are then right after gallery changes.
+ * @internal the catalog test drives it through moduleWindow() */
 export function initCatalog() {
   if (!catalogState.metaLoaded) {
     catalogState.metaLoaded = true;
@@ -126,7 +127,7 @@ async function loadCatalogMeta() {
 }
 
 /** Clear search, theme and years; the sorting stays. */
-export function resetCatalog() {
+function resetCatalog() {
   G('cat-search').value = '';
   G('cat-theme').value = '';
   _catState.q = '';

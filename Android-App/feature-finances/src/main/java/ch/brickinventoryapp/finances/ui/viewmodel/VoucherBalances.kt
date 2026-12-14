@@ -78,12 +78,12 @@ internal class VoucherBalances(
                         BalanceQuery.DONE -> done++
                         BalanceQuery.REMOVED -> {
                             done++
-                        removed++
+                            removed++
                         }
                         BalanceQuery.ERROR -> error++
                         BalanceQuery.ABORT -> {
                             error++
-                        return@launch
+                            return@launch
                         }
                     }
                 }

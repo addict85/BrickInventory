@@ -68,7 +68,7 @@ public class DevicesViewModel @Inject constructor(
             }
             if (list.none { !it.current }) {
                 messages.show(Message.Resource(R.string.tokens_no_others))
-            return
+                return
             }
         }
         _devicesState.update { it.copy(prompt = DevicesPrompt(tokenId), fetch = Load.Data(Unit)) }

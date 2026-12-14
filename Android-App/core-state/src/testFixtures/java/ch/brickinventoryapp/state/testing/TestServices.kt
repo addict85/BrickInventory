@@ -70,7 +70,7 @@ class StorageStore : FilterStore {
     override suspend fun applyStorage(view: ScopeFilter.View, value: String) { storage[view.key] = value }
     override suspend fun forgetAll() {
         accounts.clear()
-    storage.clear()
+        storage.clear()
     }
 }
 
@@ -159,7 +159,7 @@ fun <T> PathServer.newProcess(io: CoroutineDispatcher? = null, block: (PathServe
     val t = if (io == null) TestServices(paths.server) else TestServices(paths.onTick(), io = io)
     try { return block(paths, t) } finally {
         t.cleanUp()
-    paths.server.shutdown()
+        paths.server.shutdown()
     }
 }
 

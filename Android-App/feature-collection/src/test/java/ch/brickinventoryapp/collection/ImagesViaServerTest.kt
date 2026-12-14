@@ -113,14 +113,14 @@ class ImagesViaServerTest {
     fun `the add dialog loads the stored image for a typed set already added`() {
         val images = addDialog(
             CatalogSetView(
-            "75192-1",
-            "Millennium Falcon",
-            2017,
-            imageUrl = CDN,
-            imageLocal = "/images/sets/75192-1_thumb.jpg",
-            owned = true,
-            ownedQuantity = 1
-        )
+                "75192-1",
+                "Millennium Falcon",
+                2017,
+                imageUrl = CDN,
+                imageLocal = "/images/sets/75192-1_thumb.jpg",
+                owned = true,
+                ownedQuantity = 1
+            )
         )
         compose.onNodeWithText(label()).performTextInput("75192")
         compose.mainClock.advanceTimeBy(500)

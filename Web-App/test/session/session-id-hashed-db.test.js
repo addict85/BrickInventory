@@ -79,7 +79,9 @@ test('session ids are stored hashed', { concurrency: 1, timeout: 60_000 }, async
   const keks = sid => `bim.sid=${encodeURIComponent(`s:${signature.sign(sid, SECRET)}`)}`;
   const signedIn = async cookie => (await callFn('/api/v2/auth/me', cookie)).body?.loggedIn === true;
   const lines = async () =>
-    (await db.all(`SELECT sid FROM user_sessions WHERE sess::jsonb->>'userId' = $1`, [String(uid)])).map(z => z.sid);
+    (await db.all(`SELECT sid FROM user_sessions WHERE sess::jsonb->>'userId' = $1`, [String(uid)])).map(
+      row => row.sid,
+    );
 
   await t.test('the table holds the hash, not the id', async () => {
     const cookie = await signIn();
@@ -153,7 +155,7 @@ test('session ids are stored hashed', { concurrency: 1, timeout: 60_000 }, async
       ]);
       await c.query(MIGRATION);
       await c.query(MIGRATION);
-      fresh = (await c.query('SELECT sid FROM user_sessions')).rows.map(z => z.sid);
+      fresh = (await c.query('SELECT sid FROM user_sessions')).rows.map(row => row.sid);
       await c.query('ROLLBACK');
     } finally {
       c.release();

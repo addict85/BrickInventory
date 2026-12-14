@@ -133,7 +133,7 @@ public class PartsViewModel @Inject constructor(
             twoLists(
                 q.parts?.let { accountView.partList.observe(it) } ?: repo.observeParts(
                     q.filter.search, q.filter.color,
-            q.filter.category, q.filter.spare
+                    q.filter.category, q.filter.spare
                 ),
                 q.manual?.let { accountView.manualParts.observe(it) } ?: repo.observeManualParts(q.filter.search)
             )
@@ -181,7 +181,7 @@ public class PartsViewModel @Inject constructor(
         } else {
             st.copy(
                 manualParts = st.manualParts?.filterNot {
-            it.partNumber == v.partNumber && it.colorId == v.colorId && (v.owner == null || it.userId == v.owner)
+                    it.partNumber == v.partNumber && it.colorId == v.colorId && (v.owner == null || it.userId == v.owner)
                 }
             )
         }
@@ -244,8 +244,8 @@ public class PartsViewModel @Inject constructor(
             when (
                 val r = repo.addPart(
                     e.number.trim(), e.colorId, e.colorName, e.colorHex, e.quantity,
-                                       e.unitPrice, e.condition, e.owner,
-                                       e.storageLocation?.trim()?.takeIf { it.isNotEmpty() }
+                    e.unitPrice, e.condition, e.owner,
+                    e.storageLocation?.trim()?.takeIf { it.isNotEmpty() }
                 )
             ) {
                 is Outcome.Success -> messages.show(entryMessage(messages, r.data.created, r.data.number, r.data.priceFromState))
@@ -259,7 +259,7 @@ public class PartsViewModel @Inject constructor(
         colorId: Int,
         quantity: Int,
         unitPrice: Money?,
-                   condition: Condition?,
+        condition: Condition?,
         owner: Int?
     ): Unit =
         applyChangeTo(messages, messages.text(R.string.vm_saved)) {
@@ -282,9 +282,9 @@ public class PartsViewModel @Inject constructor(
         partNumber: String,
         colorId: Int,
         newColor: Int,
-                       colorName: String?,
+        colorName: String?,
         colorHex: String?,
-                       owner: Int?,
+        owner: Int?,
         onDone: (Int) -> Unit
     ) {
         if (newColor == colorId) return

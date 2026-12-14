@@ -77,9 +77,9 @@ internal fun CatalogFilterRow(
                 onClick = { showYearSheet.value = true },
                 label = {
                     Text(
-                    state.year?.toString() ?: stringResource(R.string.catalog_filter_year),
-                    style = MaterialTheme.typography.labelMedium
-                )
+                        state.year?.toString() ?: stringResource(R.string.catalog_filter_year),
+                        style = MaterialTheme.typography.labelMedium
+                    )
                 },
                 trailingIcon = { Icon(Icons.Default.ArrowDropDown, null, Modifier.size(withFont(16.dp))) },
             )

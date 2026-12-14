@@ -246,8 +246,8 @@ export async function setSupplement(
 }
 
 async function fillEstimatedPrices(sk: SetsContext, sn: string, account: number) {
-  for (const z of await repo.entriesWithoutPriceForSet(sk.db, account, sn)) {
-    const price = await sk.finances.currentMarketPrice(sn, account, z.condition || null);
-    if (price) await sk.inventory.setEstimatedPrice('set', z.id, price);
+  for (const row of await repo.entriesWithoutPriceForSet(sk.db, account, sn)) {
+    const price = await sk.finances.currentMarketPrice(sn, account, row.condition || null);
+    if (price) await sk.inventory.setEstimatedPrice('set', row.id, price);
   }
 }

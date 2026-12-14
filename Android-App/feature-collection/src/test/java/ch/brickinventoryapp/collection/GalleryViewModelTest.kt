@@ -89,7 +89,7 @@ class GalleryViewModelTest {
                 t.area(),
                 t.scrollMemory,
                 t.sets(),
-            t.accountView,
+                t.accountView,
                 GalleryFigures(testFinancesRepository(t.api), t.changes),
                 wanted
             )
@@ -288,7 +288,7 @@ class GalleryViewModelTest {
                         condition = Condition.USED,
                         states = listOf(Condition.USED),
                         used = 1,
-            highestPurchasePrice = null,
+                        highestPurchasePrice = null,
                         purchasePriceCut = null
                     )
                 )

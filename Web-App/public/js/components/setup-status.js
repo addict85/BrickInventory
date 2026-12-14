@@ -107,11 +107,11 @@ async function openSetupStatus() {
   await load();
 }
 
-export async function setupStatusNew() {
+async function setupStatusNew() {
   await load();
 }
 
-export function closeSetupStatus() {
+function closeSetupStatus() {
   G('setup-status-modal').classList.remove('open');
 }
 

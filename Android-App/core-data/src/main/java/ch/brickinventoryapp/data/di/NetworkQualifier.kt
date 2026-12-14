@@ -19,3 +19,8 @@ internal annotation class ImageClient
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
 internal annotation class SseClient
+
+/** The client of the token swap: like the API client, but without a rotation reason (RotationApi). */
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+internal annotation class RotationClient

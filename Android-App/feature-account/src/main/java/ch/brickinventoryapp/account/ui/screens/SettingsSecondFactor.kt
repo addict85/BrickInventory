@@ -35,7 +35,6 @@ import ch.brickinventoryapp.model.util.otpauthAddress
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.ButtonRow
 import ch.brickinventoryapp.ui.components.ErrorMessage
-import ch.brickinventoryapp.ui.components.NoConfirmation
 import ch.brickinventoryapp.ui.components.PrivacyShield
 import ch.brickinventoryapp.ui.components.SettingsCard
 import ch.brickinventoryapp.ui.components.announce
@@ -48,6 +47,7 @@ import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.title
 import ch.brickinventoryapp.ui.util.LocalSdkLevel
+import ch.brickinventoryapp.uiauth.NoConfirmation
 import ch.brickinventoryapp.uistate.errorMessage
 import ch.brickinventoryapp.uistate.loading
 
@@ -144,7 +144,7 @@ internal fun SecondFactorCard(
                     onConfirm = {
                         if (draft.code.isBlank()) {
                             draft.codeMissing = true
-                        draft.focus.requestFocus()
+                            draft.focus.requestFocus()
                         } else {
                             onConfirm(draft.code)
                         }
@@ -210,7 +210,7 @@ private fun FactorCodeField(draft: FactorDraft, label: String) {
     OutlinedTextField(
         value = draft.code, onValueChange = {
             draft.code = it.take(24)
-        draft.codeMissing = false
+            draft.codeMissing = false
         },
         label = { Text(label) },
         isError = draft.codeMissing,

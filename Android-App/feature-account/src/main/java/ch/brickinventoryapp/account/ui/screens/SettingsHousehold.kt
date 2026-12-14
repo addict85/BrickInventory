@@ -83,7 +83,7 @@ internal fun HouseholdCard(
     if (st != null) {
         LinkedSection(st, onDiscard) { id, parent ->
             separate = id
-        separateParent = parent
+            separateParent = parent
         }
         InviteSection(state, onCreateInvite)
         RedeemSection(state, redeem, onRedeemInvite)
@@ -108,7 +108,7 @@ internal fun HouseholdCard(
             } else {
                 st?.subAccounts.orEmpty().firstOrNull { it.id == id }?.username
             }
-        ) ?: "—"
+            ) ?: "—"
         Prompt(
             title = stringResource(if (separateParent) R.string.household_unlink_title else R.string.household_remove_title),
             text = stringResource(if (separateParent) R.string.household_unlink_text else R.string.household_remove_text, name),
@@ -148,9 +148,9 @@ private fun LinkedSection(st: HouseholdStatusView, onDiscard: (Int) -> Unit, onS
         if (st.subAccounts.isNotEmpty()) {
             if (!onlySubAccounts) {
                 Text(
-                stringResource(R.string.household_state_main),
-                style = MaterialTheme.typography.labelLarge
-            )
+                    stringResource(R.string.household_state_main),
+                    style = MaterialTheme.typography.labelLarge
+                )
             }
             st.subAccounts.forEach { m ->
                 AccountRow(m.username, stringResource(R.string.household_remove)) { onSeparate(m.id, false) }
@@ -172,11 +172,11 @@ private fun LinkedSection(st: HouseholdStatusView, onDiscard: (Int) -> Unit, onS
 private fun FormerLinks(st: HouseholdStatusView, onDiscard: (Int) -> Unit) {
     Surface(
         color = MaterialTheme.colorScheme.secondaryContainer,
-            shape = MaterialTheme.shapes.small
+        shape = MaterialTheme.shapes.small
     ) {
         Column(
             Modifier.padding(Spacing.medium),
-               verticalArrangement = Arrangement.spacedBy(Spacing.small)
+            verticalArrangement = Arrangement.spacedBy(Spacing.small)
         ) {
             Text(
                 stringResource(R.string.household_former_intro),
@@ -273,15 +273,15 @@ private fun InviteHandOver(c: String) {
         // Below Android 13 the keyboard would see the code; sharing stays the way there.
         if (secretCopyable(LocalSdkLevel.current)) {
             OutlinedButton(
-            onClick = { SecretClipboard.copy(context, invitationLabel, c) },
-            modifier = Modifier.weight(1f),
+                onClick = { SecretClipboard.copy(context, invitationLabel, c) },
+                modifier = Modifier.weight(1f),
                 colors = secondaryButtonColors(),
                 border = secondaryButtonRand()
-        ) {
-            Icon(Icons.Default.ContentCopy, null, Modifier.size(withFont(18.dp)))
-            Spacer(Modifier.width(Spacing.small))
-            Text(stringResource(R.string.household_invite_copy))
-        }
+            ) {
+                Icon(Icons.Default.ContentCopy, null, Modifier.size(withFont(18.dp)))
+                Spacer(Modifier.width(Spacing.small))
+                Text(stringResource(R.string.household_invite_copy))
+            }
         }
     }
 }
@@ -318,7 +318,7 @@ private fun RedeemSection(
         if (!ready) LockReason(stringResource(R.string.household_redeem_lock_reason))
         Button(
             onClick = { onRedeemInvite(draft.code) },
-               enabled = ready && !state.fetch.loading,
+            enabled = ready && !state.fetch.loading,
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(stringResource(R.string.household_redeem_submit))

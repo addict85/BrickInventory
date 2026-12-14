@@ -117,15 +117,15 @@ test('QR access: the lifetime is chosen by the creator, not by the redeemer', { 
     // ── 2. Redeeming creates BOTH periods ──────────────────────────
     const on = await link(sechs.body, keks);
     assert.equal(on.status, 200, JSON.stringify(on.body));
-    const z = await row(on.body.token);
-    assert.ok(z, 'A row must exist for the issued token');
-    assert.equal(z.sliding, true, 'The sliding period stays — it is the backstop against forgotten devices');
+    const entry = await row(on.body.token);
+    assert.ok(entry, 'A row must exist for the issued token');
+    assert.equal(entry.sliding, true, 'The sliding period stays — it is the backstop against forgotten devices');
     assert.ok(
-      Math.abs(daysAhead(z.hard_expires_at) - 180) < 1,
-      `The fixed period should be 180 days, measured: ${daysAhead(z.hard_expires_at)}`,
+      Math.abs(daysAhead(entry.hard_expires_at) - 180) < 1,
+      `The fixed period should be 180 days, measured: ${daysAhead(entry.hard_expires_at)}`,
     );
     assert.ok(
-      daysAhead(z.expires_at) < daysAhead(z.hard_expires_at),
+      daysAhead(entry.expires_at) < daysAhead(entry.hard_expires_at),
       'The sliding period (90 days) is earlier — it applies first, just as promised',
     );
 

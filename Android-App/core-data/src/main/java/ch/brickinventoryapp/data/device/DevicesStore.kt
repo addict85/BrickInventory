@@ -36,12 +36,12 @@ public class DevicesStore @Inject constructor(
     private val dataStore: DataStore<Preferences>,
     private val trustCipher: TrustCipher,
 ) : DevicesSettings,
-AppearanceStore,
-NetworkTrust,
-AlarmStore,
-RedemptionLog,
-LanguageStore,
-WidgetStatusStore,
+    AppearanceStore,
+    NetworkTrust,
+    AlarmStore,
+    RedemptionLog,
+    LanguageStore,
+    WidgetStatusStore,
     ChartPeriodStore {
     public companion object {
         /**
@@ -313,7 +313,7 @@ WidgetStatusStore,
             ?: return AppLog.warning("Logout", "Failed revocation not recorded while the device is locked")
         designMirror.edit {
             putString(REDEMPTION_FAILED_SECRET, secret)
-        remove(REDEMPTION_FAILED)
+            remove(REDEMPTION_FAILED)
         }
     }
     public fun failedRedemptions(): Set<String> {
@@ -326,7 +326,7 @@ WidgetStatusStore,
     public fun acknowledgeFailedRedemptions() {
         designMirror.edit {
             remove(REDEMPTION_FAILED)
-        remove(REDEMPTION_FAILED_SECRET)
+            remove(REDEMPTION_FAILED_SECRET)
         }
     }
 }

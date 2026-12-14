@@ -66,9 +66,9 @@ class UnlockWakesReadTest {
     fun `the unlock wakes the token read of a process started while locked`() {
         start(LockWipe()).also {
             runBlocking {
-            it.saveServerUrl("https://brick.example")
-        it.saveAuthToken("tok-a")
-        }
+                it.saveServerUrl("https://brick.example")
+                it.saveAuthToken("tok-a")
+            }
         }
 
         // The new process starts while the device is locked.

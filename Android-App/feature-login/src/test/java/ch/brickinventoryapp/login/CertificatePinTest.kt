@@ -147,14 +147,14 @@ class CertificatePinTest {
         override fun pin(key: String) = map[key]
         override fun rememberPin(key: String, fingerprint: String) {
             map[key] = fingerprint
-        fromCode.remove(key)
+            fromCode.remove(key)
         }
 
         /** Like DevicesStore.holdBefore: valid, but not yet confirmed. */
         val fromCode = mutableSetOf<String>()
         fun holdBefore(key: String, fingerprint: String) {
             map[key] = fingerprint
-        fromCode += key
+            fromCode += key
         }
         override fun fromCode(key: String) = key in fromCode
 
@@ -622,7 +622,7 @@ class CertificatePinTest {
             }
             override fun checkServerTrusted(c: Array<X509Certificate>, a: String) {
                 may()
-            basis.checkServerTrusted(c, a)
+                basis.checkServerTrusted(c, a)
             }
             override fun checkClientTrusted(c: Array<X509Certificate>, a: String, s: Socket?) = basis.checkClientTrusted(c, a, s)
             override fun checkClientTrusted(c: Array<X509Certificate>, a: String, e: SSLEngine?) = basis.checkClientTrusted(c, a, e)

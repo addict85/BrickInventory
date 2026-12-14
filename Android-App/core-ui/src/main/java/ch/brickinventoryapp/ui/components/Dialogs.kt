@@ -109,7 +109,7 @@ public fun AddDialog(
             confirm = stringResource(R.string.record_discard),
             onConfirm = {
                 discardAsk = false
-            onCancel()
+                onCancel()
             },
             onCancel = { discardAsk = false },
         )
@@ -265,15 +265,15 @@ public fun Section(
             if (title != null) {
                 SectionTitle(
                     title,
-                if (innerGap) {
-                    Modifier
-                } else {
-                    Modifier.padding(
-                    start = Spacing.large,
-                    end = Spacing.large,
-                    top = Spacing.large
-                )
-                }
+                    if (innerGap) {
+                        Modifier
+                    } else {
+                        Modifier.padding(
+                            start = Spacing.large,
+                            end = Spacing.large,
+                            top = Spacing.large
+                        )
+                    }
                 )
             }
             content()

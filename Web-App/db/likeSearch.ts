@@ -4,7 +4,7 @@
 export const LIKE_ESCAPE = ` ESCAPE '\\'`;
 
 export function likeLiteral(text: string): string {
-  return text.replace(/[\\%_]/g, z => '\\' + z);
+  return text.replace(/[\\%_]/g, ch => '\\' + ch);
 }
 
 /** The pattern for "contains", to be used with LIKE_ESCAPE after the comparison. */

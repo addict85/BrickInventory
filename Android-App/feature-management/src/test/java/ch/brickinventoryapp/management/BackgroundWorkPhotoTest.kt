@@ -76,11 +76,11 @@ class BackgroundWorkPhotoTest {
                     MonitoringUiState(),
                     background,
                     ManagementUiState(),
-                mapOf(PrewarmNetwork.WIFI to true),
+                    mapOf(PrewarmNetwork.WIFI to true),
                     Design.CLASSIC,
                     0L
                 ),
-                    vm,
+                vm,
                 events
             )
         }

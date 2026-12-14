@@ -172,8 +172,8 @@ internal fun TabSidebar(
                 val selected = chosen(screen)
                 if (compact != null && !selected) {
                     WithTooltip(name, Modifier.fillMaxWidth()) {
-                    TabTarget(false, name, null, colors, { onChoice(screen) }, Modifier.fillMaxWidth()) { icon() }
-                }
+                        TabTarget(false, name, null, colors, { onChoice(screen) }, Modifier.fillMaxWidth()) { icon() }
+                    }
                 } else {
                     TabTarget(selected, name, compact?.size ?: size, colors, { onChoice(screen) }, Modifier.fillMaxWidth()) { icon() }
                 }

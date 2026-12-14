@@ -60,7 +60,7 @@ const row = (/** @type {import('../../core/escaping.js').SafeHtml} */ content) =
 const CODE_FIELD = (/** @type {string} */ label, length = 24) =>
   html`<div class="fg"><label for="sf-code">${label}</label><input type="text" id="sf-code" inputmode="numeric" autocomplete="one-time-code" maxlength="${length}" data-first-focus /></div>`;
 
-export async function loadSecondFactor() {
+async function loadSecondFactor() {
   if (!area()) return;
   const d = await api('GET', '/v2/auth/second-factor');
   if (!d?.success) {
@@ -82,7 +82,7 @@ export async function loadSecondFactor() {
     </div>`);
 }
 
-export async function setupSecondFactor() {
+async function setupSecondFactor() {
   const d = await withStepUp(proof => api('POST', '/v2/auth/second-factor/setup', proof));
   if (!d) return;
   if (!d?.success) {
@@ -123,7 +123,7 @@ function showSetup(d) {
   G('sf-code')?.focus();
 }
 
-export async function copySecondFactorKey() {
+async function copySecondFactorKey() {
   const text = (G('sf-key')?.textContent || '').replace(/\s+/g, '');
   try {
     await navigator.clipboard.writeText(text);
@@ -145,7 +145,7 @@ function showCodes(codes) {
   G('sf-saved')?.focus();
 }
 
-export async function confirmSecondFactor() {
+async function confirmSecondFactor() {
   const field = G('sf-code'),
     error = G('sf-error');
   const code = (field?.value || '').trim();
@@ -167,7 +167,7 @@ export async function confirmSecondFactor() {
   showCodes(d.codes ?? []);
 }
 
-export async function newRecoveryCodes() {
+async function newRecoveryCodes() {
   const d = await withStepUp(proof => api('POST', '/v2/auth/second-factor/codes', proof));
   if (!d) return;
   if (!d?.success) {
@@ -179,7 +179,7 @@ export async function newRecoveryCodes() {
 
 // An admin without a second factor may do nothing except set it up: for them, disabling is therefore
 // called "set up again", and the setup starts right away in the mandatory field.
-export async function disableSecondFactor() {
+async function disableSecondFactor() {
   const isAdmin = !!loggedInAccount?.isAdmin;
   const yes = await confirmDelete(
     tRaw(isAdmin ? 'sf.new_setup' : 'sf.disable'),
@@ -201,7 +201,7 @@ export async function disableSecondFactor() {
   emit('secondFactorRequired');
 }
 
-export async function copyRecoveryCodes() {
+async function copyRecoveryCodes() {
   const text = G('sf-codes')?.textContent || '';
   try {
     await navigator.clipboard.writeText(text);
@@ -212,7 +212,7 @@ export async function copyRecoveryCodes() {
 }
 
 /** The codes as a text file: copying alone often made them vanish from the clipboard again. */
-export function saveRecoveryCodes() {
+function saveRecoveryCodes() {
   const text = G('sf-codes')?.textContent || '';
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([text + '\n'], { type: 'text/plain;charset=utf-8' }));
@@ -225,7 +225,7 @@ export function saveRecoveryCodes() {
 
 /** Admin: remove an account's second factor (phone and codes lost). */
 /** @param {string} uid @param {string} name */
-export async function resetSecondFactor(uid, name) {
+async function resetSecondFactor(uid, name) {
   const yes = await confirmDelete(tRaw('sf.reset_title_name', { name }), tRaw('sf.reset_text', { name }), 'lock', {
     button: 'confirm.btn.reset',
     kind: 'bp',

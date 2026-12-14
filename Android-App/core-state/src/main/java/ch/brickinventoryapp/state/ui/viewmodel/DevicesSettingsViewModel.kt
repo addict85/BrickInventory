@@ -51,9 +51,9 @@ public class DevicesSettingsViewModel @Inject constructor(
             val error = planner.schedule(on) ?: return@launch
             messages.show(
                 Message.Resource(
-                R.string.alert_schedule_failed,
-                listOf("${error::class.java.simpleName}: ${error.message ?: "—"}")
-            )
+                    R.string.alert_schedule_failed,
+                    listOf("${error::class.java.simpleName}: ${error.message ?: "—"}")
+                )
             )
         }
     }

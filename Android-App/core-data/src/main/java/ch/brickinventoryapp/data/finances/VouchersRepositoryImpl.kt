@@ -242,7 +242,7 @@ private data class BalanceRefusal(
     val reason: String? = null,
     val waitSeconds: Int? = null,
     val error: String? = null,
-                                  val code: String? = null
+    val code: String? = null
 ) {
     fun asReply() = BalanceReply(
         success = false, voucher = null, displayed = null, currencyChanged = false, removed = false,

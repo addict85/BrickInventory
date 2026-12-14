@@ -63,13 +63,13 @@ public fun StepUpDialog(
     ) {
         Text(
             stringResource(
-            when {
-            password && passkey != null -> R.string.stepup_text_password_or_passkey
-            password -> R.string.stepup_text_password
-            passkey != null -> R.string.stepup_text_code_or_passkey
-            else -> R.string.stepup_text_code
-        }
-        )
+                when {
+                    password && passkey != null -> R.string.stepup_text_password_or_passkey
+                    password -> R.string.stepup_text_password
+                    passkey != null -> R.string.stepup_text_code_or_passkey
+                    else -> R.string.stepup_text_code
+                }
+            )
         )
         if (password) {
             PasswordField(
@@ -91,15 +91,15 @@ public fun StepUpDialog(
         }
         if (passkey != null) {
             OutlinedButton(
-            onClick = { passkey(CredentialManagerAsk(ctx)) },
-            enabled = !prompt.running,
-            colors = secondaryButtonColors(),
+                onClick = { passkey(CredentialManagerAsk(ctx)) },
+                enabled = !prompt.running,
+                colors = secondaryButtonColors(),
                 border = secondaryButtonRand(!prompt.running),
-            modifier = Modifier.fillMaxWidth().testTag(STEP_UP_PASSKEY),
-        ) {
-            Icon(Icons.Default.Fingerprint, null)
-            Text(stringResource(R.string.stepup_passkey))
-        }
+                modifier = Modifier.fillMaxWidth().testTag(STEP_UP_PASSKEY),
+            ) {
+                Icon(Icons.Default.Fingerprint, null)
+                Text(stringResource(R.string.stepup_passkey))
+            }
         }
         prompt.error?.let { ErrorMessage(it) }
         if (prompt.running) LinearProgressIndicator(Modifier.fillMaxWidth())

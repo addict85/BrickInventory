@@ -127,8 +127,8 @@ function showHeaderProgress(done, total) {
 function logNewResults(s, ctx, timeoutHint) {
   if (!s.results) return;
   for (const r of s.results.slice(ctx.prevResultCount)) {
-    const z = timeoutHint === undefined ? logRow(r) : logRow(r, timeoutHint);
-    if (z) addCsvLog(z.text, z.kind);
+    const row = timeoutHint === undefined ? logRow(r) : logRow(r, timeoutHint);
+    if (row) addCsvLog(row.text, row.kind);
   }
   ctx.prevResultCount = s.results.length;
 }

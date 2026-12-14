@@ -61,7 +61,7 @@ public fun <T> SelectionField(
                     text = { Text(name) },
                     onClick = {
                         open = false
-                    if (value != chosen) onChoice(value)
+                        if (value != chosen) onChoice(value)
                     },
                     leadingIcon = {
                         if (value == chosen) {

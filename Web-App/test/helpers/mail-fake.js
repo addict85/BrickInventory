@@ -34,7 +34,8 @@ async function enterMailServer(db) {
     );
   return async () => {
     await db.run('DELETE FROM global_settings WHERE key = ANY($1)', [KEY]);
-    for (const z of prior) await db.run('INSERT INTO global_settings (key, value) VALUES ($1, $2)', [z.key, z.value]);
+    for (const row of prior)
+      await db.run('INSERT INTO global_settings (key, value) VALUES ($1, $2)', [row.key, row.value]);
   };
 }
 

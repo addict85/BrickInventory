@@ -101,10 +101,10 @@ test('browser sessions in the device list', { concurrency: 1 }, async t => {
       decodeURIComponent(cookie.split('=')[1]).slice(2).split('.')[0],
     );
   const row = cookie => db.get('SELECT sid, sess, expire FROM user_sessions WHERE sid = $1', [sid(cookie)]);
-  const writeBack = z =>
+  const writeBack = row =>
     db.run(
       'INSERT INTO user_sessions (sid, sess, expire) VALUES ($1,$2,$3) ON CONFLICT (sid) DO UPDATE SET sess = EXCLUDED.sess',
-      [z.sid, z.sess, z.expire],
+      [row.sid, row.sess, row.expire],
     );
   const signedIn = async cookie => (await (await call('/api/v2/auth/me', cookie)).json()).loggedIn === true;
   const list = async cookie => {

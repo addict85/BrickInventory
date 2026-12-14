@@ -69,13 +69,13 @@ class ListFilterInStateTest {
         try {
             val vm = t.track(
                 PartsViewModel(
-                t.area(),
-                t.changes,
-                t.scrollMemory,
-                testPartsRepository(t.api),
-                t.accountView,
-                SavedStateHandle(mapOf("teile_filter" to PartsFilter(search = "Stein")))
-            )
+                    t.area(),
+                    t.changes,
+                    t.scrollMemory,
+                    testPartsRepository(t.api),
+                    t.accountView,
+                    SavedStateHandle(mapOf("teile_filter" to PartsFilter(search = "Stein")))
+                )
             ).shown { it.partsState }
             vm.setScope(ScopeFilter.View.PARTS, "own")
             // Page 1 fetches the manual parts along; only load more after that, otherwise

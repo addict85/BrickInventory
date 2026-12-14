@@ -205,6 +205,37 @@ public data class GuestWanted(
 )
 
 @Serializable
+public data class GuestWantedDetailResponse(
+    @SerialName("success") val success: Boolean,
+    @SerialName("currency") val currency: String,
+    @SerialName("history_new") val historyNew: List<PriceHistoryPoint>,
+    @SerialName("history_used") val historyUsed: List<PriceHistoryPoint>,
+    @SerialName("by_condition") val byCondition: GuestWantedDetailResponseByCondition,
+    @SerialName("chart") val chart: PriceChartData,
+    @SerialName("items") val items: List<GuestWanted>,
+)
+
+@Serializable
+public data class GuestWantedDetailResponseByCondition(
+    @SerialName("N") val n: GuestWantedDetailResponseByConditionN? = null,
+    @SerialName("U") val u: GuestWantedDetailResponseByConditionU? = null,
+)
+
+@Serializable
+public data class GuestWantedDetailResponseByConditionN(
+    @SerialName("market_price") val marketPrice: Double?,
+    @SerialName("purchase_price") val purchasePrice: Double?,
+    @SerialName("pnl_percent") val pnlPercent: Double?,
+)
+
+@Serializable
+public data class GuestWantedDetailResponseByConditionU(
+    @SerialName("market_price") val marketPrice: Double?,
+    @SerialName("purchase_price") val purchasePrice: Double?,
+    @SerialName("pnl_percent") val pnlPercent: Double?,
+)
+
+@Serializable
 public data class GuestWantedResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("total") val total: Int,

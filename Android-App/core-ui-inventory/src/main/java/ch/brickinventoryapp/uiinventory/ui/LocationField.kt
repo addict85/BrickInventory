@@ -107,8 +107,8 @@ public fun LocationField(
                     text = { Text(location, style = MaterialTheme.typography.labelLarge) },
                     onClick = {
                         text = location
-                    open = false
-                    onValue(location)
+                        open = false
+                        onValue(location)
                     },
                 )
             }
@@ -134,9 +134,9 @@ public fun StorageLocationEntry(
         value = value,
         stock = stock,
         onValue = onValue,
-                 modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         placeholder = stringResource(R.string.detail_storage_ph),
-                 label = stringResource(R.string.detail_storage)
+        label = stringResource(R.string.detail_storage)
     )
 }
 

@@ -58,13 +58,13 @@ object Examples {
     class World(texts: Texts = NumbersTexts) : SampleWorld(texts) {
         fun gallery(handle: SavedStateHandle = SavedStateHandle()) = t.track(
             GalleryViewModel(
-            t.area(),
-            t.scrollMemory,
-            t.sets(),
-            t.accountView,
-            GalleryFigures(testFinancesRepository(t.api), t.changes),
-            handle
-        )
+                t.area(),
+                t.scrollMemory,
+                t.sets(),
+                t.accountView,
+                GalleryFigures(testFinancesRepository(t.api), t.changes),
+                handle
+            )
         ).shown { it.galleryState }.shown { it.prices }
         fun parts(
             handle: SavedStateHandle = SavedStateHandle()
@@ -95,13 +95,13 @@ object Examples {
             handle: SavedStateHandle = SavedStateHandle(mapOf("setNumber" to SET))
         ) = t.track(
             SetDetailViewModel(
-            t.area(),
-            t.sets(),
-            SetDetailSources(t.setCatalog(), testFinancesRepository(t.api), testHouseholdRepository(t.api), t.alerts()),
-            t.setFiles(),
-            noFiles,
-            handle
-        )
+                t.area(),
+                t.sets(),
+                SetDetailSources(t.setCatalog(), testFinancesRepository(t.api), testHouseholdRepository(t.api), t.alerts()),
+                t.setFiles(),
+                noFiles,
+                handle
+            )
         ).shown { it.setDetailState }
 
         /** The build list without network: [resolve] delivers name and parts per set number. */
@@ -114,17 +114,17 @@ object Examples {
                     t.session,
                     t.hints,
                     object : PartListsSource {
-                override suspend fun resolveSetOn(setNumber: String, serverUrl: String) = Outcome.Success(resolve(setNumber))
-                override suspend fun withInventory(parts: List<PlPart>, onlyLose: Boolean, withSubAccounts: Boolean) = parts
-                override fun sorted(parts: Collection<PlPart>) = parts.toList()
-            },
-                object : PartListsExport {
-                override val progress = flowOf<PdfProgress?>(null)
-                override suspend fun generate(job: PartListJob): ExportResult =
-                    ExportResult.Failure(PdfFailure.Fetch(Outcome.Failure.Network()))
-                override fun open(chooserTitle: String) = Unit
-            },
-                handle
+                        override suspend fun resolveSetOn(setNumber: String, serverUrl: String) = Outcome.Success(resolve(setNumber))
+                        override suspend fun withInventory(parts: List<PlPart>, onlyLose: Boolean, withSubAccounts: Boolean) = parts
+                        override fun sorted(parts: Collection<PlPart>) = parts.toList()
+                    },
+                    object : PartListsExport {
+                        override val progress = flowOf<PdfProgress?>(null)
+                        override suspend fun generate(job: PartListJob): ExportResult =
+                            ExportResult.Failure(PdfFailure.Fetch(Outcome.Failure.Network()))
+                        override fun open(chooserTitle: String) = Unit
+                    },
+                    handle
                 )
             )
 
@@ -132,53 +132,53 @@ object Examples {
             EntryViewModel(
                 t.area(),
                 testSetsRepository(
-            t.api
-        ),
-            ScanLookup(t.setCatalog(), testCatalogRepository(t.api)),
+                    t.api
+                ),
+                ScanLookup(t.setCatalog(), testCatalogRepository(t.api)),
                 t.wantedList(),
                 object : SetCreator {
-                override fun create(
-                    setNumber: String,
-                    quantity: Int,
-                    purchasePrice: Money?,
-                    condition: Condition?,
-                                    ownerUserId: Int?,
-                    storage: String?
-                ): Flow<SetCreateStep> = emptyFlow()
-            },
+                    override fun create(
+                        setNumber: String,
+                        quantity: Int,
+                        purchasePrice: Money?,
+                        condition: Condition?,
+                        ownerUserId: Int?,
+                        storage: String?
+                    ): Flow<SetCreateStep> = emptyFlow()
+                },
                 handle
             )
         )
         fun settings() = t.track(
             SettingsViewModel(
-            t.area(),
-            t.sync,
-            testAccountRepository(t.api, t.io),
-            t.alerts(),
-            testPartsRepository(t.api)
-        )
+                t.area(),
+                t.sync,
+                testAccountRepository(t.api),
+                t.alerts(),
+                testPartsRepository(t.api)
+            )
         ).shown { it.storageState }.shown { it.alarmOverview }
         fun purchases() = t.track(
             PurchasesViewModel(
-            t.area(),
-            t.changes,
-            testHouseholdRepository(t.api),
-            testFinancesRepository(t.api),
-            testPartsRepository(t.api),
-            testMinifigsRepository(t.api)
-        )
+                t.area(),
+                t.changes,
+                testHouseholdRepository(t.api),
+                testFinancesRepository(t.api),
+                testPartsRepository(t.api),
+                testMinifigsRepository(t.api)
+            )
         )
         fun vouchers(handle: SavedStateHandle = SavedStateHandle()) = t.track(
             VoucherViewModel(
-            testVouchersRepository(t.api),
-            texts,
-            noFiles,
-            t.messages,
-            testAccountRepository(t.api, t.io),
-            handle,
-            t.session,
-            testPasskeyOrigin()
-        )
+                testVouchersRepository(t.api),
+                texts,
+                noFiles,
+                t.messages,
+                testAccountRepository(t.api),
+                handle,
+                t.session,
+                testPasskeyOrigin()
+            )
         ).shown { it.state }
     }
 }

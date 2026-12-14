@@ -158,18 +158,18 @@ internal fun WantedItemDetailScreen(
     // just nothing.
     if (openZoom) {
         wantedItem?.let { w ->
-        // The same address as the image above, recalculated here because `wantedItem`
-        // is nullable again outside the scaffold body. Drawn by
-        // ui/components/ZoomableImageDialog.kt as in the set and catalog detail.
-        resolveFullUrl(appState.serverUrl, detail.catalog?.imageLocal ?: w.imageLocal, w.imageUrl)?.let { zoomUrl ->
-            ZoomableImageDialog(
-                imageUrl = zoomUrl,
-                contentDescription = w.name,
-                imageLoader = imageLoader,
-                onDismiss = { openZoom = false }
-            )
+            // The same address as the image above, recalculated here because `wantedItem`
+            // is nullable again outside the scaffold body. Drawn by
+            // ui/components/ZoomableImageDialog.kt as in the set and catalog detail.
+            resolveFullUrl(appState.serverUrl, detail.catalog?.imageLocal ?: w.imageLocal, w.imageUrl)?.let { zoomUrl ->
+                ZoomableImageDialog(
+                    imageUrl = zoomUrl,
+                    contentDescription = w.name,
+                    imageLoader = imageLoader,
+                    onDismiss = { openZoom = false }
+                )
+            }
         }
-    }
     }
 
     if (openTakeover) wantedItem?.let { w -> WantedTakeover(w, storageUiState, actions) { openTakeover = false } }
@@ -231,7 +231,7 @@ private fun WantedTakeover(w: WantedItemView, storageUiState: StorageUiState, ac
                 w.setNumber,
                 w.condition,
                 w.userId,
-                               count,
+                count,
                 priceRaw,
                 stateChoice,
                 location
@@ -359,7 +359,7 @@ private fun WantedItemFacts(
                     selected = wantedItem.userId,
                     onSelect = {
                         actions.moveWantedItem(
-                        wantedItem.setNumber,
+                            wantedItem.setNumber,
                             wantedItem.condition,
                             wantedItem.userId,
                             it

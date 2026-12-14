@@ -185,10 +185,10 @@ async function seed() {
   );
 
   /** @param {string} t table name — hard-wired below, no input */
-  const z = async t => (await db.get(`SELECT count(*)::int n FROM ${t}`)).n;
+  const countRows = async t => (await db.get(`SELECT count(*)::int n FROM ${t}`)).n;
   console.log(
-    `  → sets ${await z('sets')}, parts ${await z('parts')}, ` +
-      `minifigs ${await z('minifigs')}, price_history ${await z('price_history')}\n`,
+    `  → sets ${await countRows('sets')}, parts ${await countRows('parts')}, ` +
+      `minifigs ${await countRows('minifigs')}, price_history ${await countRows('price_history')}\n`,
   );
 }
 

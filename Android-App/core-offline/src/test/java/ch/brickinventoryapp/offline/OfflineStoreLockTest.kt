@@ -48,7 +48,7 @@ class OfflineStoreLockTest {
         override suspend fun replace(area: String, kind: StockKind, rows: List<LocalRow>, state: Long?) {
             gate?.let { t ->
                 gate = null
-            t.await()
+                t.await()
             }
             inner.replace(area, kind, rows, state)
         }
@@ -56,7 +56,7 @@ class OfflineStoreLockTest {
         override suspend fun syncRows(area: String, kind: StockKind, rows: List<LocalRow>) {
             gate?.let { t ->
                 gate = null
-            t.await()
+                t.await()
             }
             inner.syncRows(area, kind, rows)
         }

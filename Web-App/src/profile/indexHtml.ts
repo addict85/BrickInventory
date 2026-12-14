@@ -147,6 +147,9 @@ export async function startPageHtml(k: ProfileContext, userId?: number): Promise
       : html.replace(/<html\b/i, `<html data-theme="${theme}"`);
     out = releaseThemeStyles(out, theme);
 
+    // Switched off, the page removes an installed worker instead of registering it (offline-start.js).
+    if (!k.config.serviceWorker) out = out.replace(/<html\b/i, '<html data-sw="off"');
+
     // Without a session, the skeleton shows only the frame, no app tiles flashing first.
     if (userId == null) out = out.replace(/<html\b/i, '<html data-signed-out');
 

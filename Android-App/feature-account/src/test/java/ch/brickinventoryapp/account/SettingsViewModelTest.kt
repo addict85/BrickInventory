@@ -73,12 +73,12 @@ class SettingsViewModelTest {
 
     private fun vm() = t.track(
         SettingsViewModel(
-        t.area(),
-        t.sync,
-        testAccountRepository(t.api),
-        t.alerts(),
-        t.parts()
-    )
+            t.area(),
+            t.sync,
+            testAccountRepository(t.api),
+            t.alerts(),
+            t.parts()
+        )
     ).shown { it.alarmOverview }.shown { it.storageState }
 
     @Before
@@ -215,8 +215,8 @@ class SettingsViewModelTest {
 
     private fun redeemBodies() = paths.requests.indices.filter {
         paths.requests[it].endsWith(
-        "household/redeem"
-    )
+            "household/redeem"
+        )
     }.map { paths.bodyBytes[it] }
 
     private fun refuseRedeem(code: String, stepUp: String) {

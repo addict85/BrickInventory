@@ -22,6 +22,7 @@ import org.junit.Test
  *      `startsWith("di/")` as `contains("di/")` → red there too (nav/di/ must not count)
  *   j) the name pattern without `\b` and the trailing `\.` → red „implementation names in a source …“
  *      (dataapi and xch.brickinventoryapp were taken for core-data)
+ *   k) core-auth back in cores["core-ui"] → red „the design system draws no lock“
  */
 class ModuleEdgesTest {
 
@@ -84,6 +85,13 @@ class ModuleEdgesTest {
         edge("feature-login", "core-network") to "feature-login depends on core-network, which lies below the state",
         edge("feature-parts", "core-data") to "feature-parts depends on core-data, which lies below the state",
         edge("feature-parts", "core-data-api") to null,
+    ))
+
+    @Test
+    fun `the design system draws no lock`() = assertRows(listOf(
+        edge("core-ui-auth", "core-auth") to null,
+        edge("core-ui-auth", "core-ui") to null,
+        edge("core-ui", "core-auth") to "layering of the core modules: core-ui depends on core-auth",
     ))
 
     @Test

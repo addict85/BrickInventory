@@ -39,7 +39,7 @@ public interface AccountRepository : SignInRepository, DeviceAccessRepository, A
         newValue: String,
         code: String? = null,
         passkey: String? = null,
-                               revokePasskeys: Boolean = false
+        revokePasskeys: Boolean = false
     ): Outcome<Unit>
 
     /** Deletes the own account for good; [proof] is the step-up the server requires. */

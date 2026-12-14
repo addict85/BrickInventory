@@ -109,7 +109,7 @@ class StepApprovalTest {
         var asked = 0
         val a = StepFlow(server, approval).confirm(StepAction.ADMIN) {
             asked++
-        signature(device.private)
+            signature(device.private)
         }
         assertEquals(StepFlow.Verdict.Rejected("Bitte neu anmelden."), a)
         assertEquals(0, asked)
@@ -136,7 +136,7 @@ class StepApprovalTest {
         for (action in listOf(StepAction.ADMIN, StepAction.SECOND_FACTOR)) {
             val a = StepFlow(server, approval).confirm(action) {
                 asked++
-            signature(device.private)
+                signature(device.private)
             }
             assertEquals(StepFlow.Verdict.Rejected("Bitte neu anmelden."), a)
         }
@@ -150,25 +150,25 @@ class StepApprovalTest {
         assertEquals(
             StepFlow.Verdict.Next,
             flow.confirmWithoutKey(StepAction.VOUCHER) {
-            asked++
-        true
-        }
+                asked++
+                true
+            }
         )
         assertEquals(
             StepFlow.Verdict.Cancelled,
             flow.confirmWithoutKey(StepAction.VOUCHER) {
-            asked++
-        false
-        }
+                asked++
+                false
+            }
         )
         for (action in listOf(StepAction.ADMIN, StepAction.SECOND_FACTOR, StepAction.LOCAL)) {
             assertEquals(
                 action.name,
                 StepFlow.Verdict.NoKey,
                 flow.confirmWithoutKey(action) {
-                asked++
-            true
-            }
+                    asked++
+                    true
+                }
             )
         }
         assertEquals(2, asked)

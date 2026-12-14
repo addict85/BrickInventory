@@ -12,102 +12,107 @@ import { buildList } from '../../components/build-list-state.js';
 /** @typedef {import('../../components/build-list-state.js').PlPart} PlPart */
 /** @typedef {import('../../components/build-list-state.js').MissingPart} MissingPart */
 
+/** The rows the PDF job needs; the BrickLink number falls back to the Rebrickable one. */
+function pdfParts() {
+  return (buildList.parts ?? []).map(p => ({
+    part_number: p.part_number,
+    bl_part_number: p.bl_part_number || p.part_number,
+    part_name: p.part_name,
+    color_name: p.color_name,
+    color_hex: p.color_hex,
+    color_id: p.color_id,
+    quantity: p.quantity,
+    image_url: p.image_url,
+    image_local: p.image_local || null,
+    is_fig: p.is_fig || false,
+  }));
+}
+
+/** Countdown of the estimated remaining time (etaSeconds from the server) on the button. @param {HTMLElement | null} btn */
+function etaCountdown(btn) {
+  /** @type {number | null} */
+  let timer = null;
+  let remaining = 0;
+  return {
+    start: (/** @type {number} */ sec) => {
+      if (timer || !sec || sec <= 0) return;
+      remaining = sec;
+      const tick = () => {
+        if (btn) btn.textContent = remaining > 0 ? tRaw('pdf.eta', { sec: remaining }) : tRaw('pdf.almost_done');
+        if (remaining > 0) remaining--;
+      };
+      tick();
+      timer = setInterval(tick, 1000);
+    },
+    stop: () => {
+      if (timer) clearInterval(timer);
+      timer = null;
+    },
+  };
+}
+
+/**
+ * Until the job is done: the result comes over the event stream the moment it is ready; polling only
+ * where the stream does not open or breaks off.
+ * @param {string} jobId @param {HTMLElement | null} btn @returns {Promise<void>}
+ */
+function pdfJobDone(jobId, btn) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const eta = etaCountdown(btn);
+    const finish = (/** @type {string | null} */ err) => {
+      eta.stop();
+      if (settled) return;
+      settled = true;
+      err ? reject(new Error(err)) : resolve();
+    };
+    const s = stream(`/v2/sets/partslist-pdf/stream/${jobId}`, {
+      event: ({ status, error, etaSeconds }) => {
+        if (status === 'running' && etaSeconds != null) eta.start(etaSeconds);
+        if (status === 'done') {
+          s?.close();
+          finish(null);
+        } else if (status === 'error') {
+          s?.close();
+          finish(error || tRaw('pdf.server_error'));
+        }
+      },
+      error: () => {
+        if (!settled) pollPdfStatus(jobId, btn, finish, eta.start);
+      },
+    });
+    if (!s) pollPdfStatus(jobId, btn, finish, eta.start);
+  });
+}
+
+/** @param {string} jobId */
+async function downloadPdf(jobId) {
+  const dlResp = await apiRaw('GET', `/v2/sets/partslist-pdf/download/${jobId}`);
+  if (!dlResp.ok) throw new Error(tRaw('pdf.download_error', { status: dlResp.status }));
+  const url = URL.createObjectURL(await dlResp.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'parts-list.pdf';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
 async function plExportPdf() {
   if (!buildList.parts?.length) return;
   const btn = G('btn-pl-pdf');
-  // The release remembers the label instead of setting it anew at the end: here '📄 PDF' stood as a
-  // literal, although the button carries a data-i18n in the markup.
+  // The release remembers the label instead of setting it anew at the end: the button carries a
+  // data-i18n in the markup.
   const free = btn ? buttonBusy(btn, tRaw('pdf.creating')) : () => {};
   try {
-    const pdfParts = buildList.parts.map(p => ({
-      part_number: p.part_number,
-      bl_part_number: p.bl_part_number || p.part_number,
-      part_name: p.part_name,
-      color_name: p.color_name,
-      color_hex: p.color_hex,
-      color_id: p.color_id,
-      quantity: p.quantity,
-      image_url: p.image_url,
-      image_local: p.image_local || null,
-      is_fig: p.is_fig || false,
-    }));
-
-    // Step 1: start the async PDF job
     const startResp = await apiRaw('POST', '/v2/sets/partslist-pdf', {
-      body: { sets: buildList.sets, parts: pdfParts },
+      body: { sets: buildList.sets, parts: pdfParts() },
     });
     if (!startResp.ok) throw new Error(`HTTP ${startResp.status}`);
     const { jobId } = await startResp.json();
     if (!jobId) throw new Error(tRaw('pdf.no_job_id'));
-
-    // Step 2: SSE instead of polling — the result comes immediately when finished. Fallback to polling if EventSource
-    // is not available.
     if (btn) btn.textContent = tRaw('pdf.loading_images');
-    await /** @type {Promise<void>} */ (
-      new Promise((resolve, reject) => {
-        let settled = false;
-        // Countdown of the estimated remaining time (from etaSeconds from the server).
-        /** @type {number | null} */
-        let etaTimer = null;
-        /** @type {number} */
-        let etaRemaining = 0;
-        const stopEta = () => {
-          if (etaTimer) {
-            clearInterval(etaTimer);
-            etaTimer = null;
-          }
-        };
-        const startEta = (/** @type {number} */ sec) => {
-          if (etaTimer || !sec || sec <= 0) return;
-          etaRemaining = sec;
-          const tick = () => {
-            if (btn)
-              btn.textContent = etaRemaining > 0 ? tRaw('pdf.eta', { sec: etaRemaining }) : tRaw('pdf.almost_done');
-            if (etaRemaining > 0) etaRemaining--;
-          };
-          tick();
-          etaTimer = setInterval(tick, 1000);
-        };
-        const finish = (/** @type {string | null} */ err) => {
-          stopEta();
-          if (!settled) {
-            settled = true;
-            err ? reject(new Error(err)) : resolve();
-          }
-        };
-
-        const trySSE = () => {
-          const s = stream(`/v2/sets/partslist-pdf/stream/${jobId}`, {
-            event: ({ status, error, etaSeconds }) => {
-              if (status === 'running' && etaSeconds != null) startEta(etaSeconds);
-              if (status === 'done') {
-                s?.close();
-                finish(null);
-              } else if (status === 'error') {
-                s?.close();
-                finish(error || tRaw('pdf.server_error'));
-              }
-            },
-            error: () => {
-              if (!settled) pollPdfStatus(jobId, btn, finish, startEta);
-            },
-          });
-          if (!s) pollPdfStatus(jobId, btn, finish, startEta);
-        };
-        trySSE();
-      })
-    );
-
-    // Step 3: Download
-    const dlResp = await apiRaw('GET', `/v2/sets/partslist-pdf/download/${jobId}`);
-    if (!dlResp.ok) throw new Error(tRaw('pdf.download_error', { status: dlResp.status }));
-    const blob = await dlResp.blob();
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'parts-list.pdf';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    await pdfJobDone(jobId, btn);
+    await downloadPdf(jobId);
     toast(tRaw('pdf.created'), 'success');
   } catch (e) {
     console.error('PDF error:', e);

@@ -80,7 +80,7 @@ public class SettingsViewModel @Inject constructor(
         combine(filter.storageState, locationRoute.value, occupancy) { st, gone, occ -> withoutGone(st, gone).copy(occupancy = occ) }
             .refreshingOn(flowOf(Unit)) {
                 loadOwnLocations()
-            viewModelScope.launch { loadOccupancy() }
+                viewModelScope.launch { loadOccupancy() }
             }
             .stateIn(viewModelScope, WHILE_SHOWN, withoutGone(filter.storageState.value, locationRoute.value.value))
 
@@ -140,7 +140,7 @@ public class SettingsViewModel @Inject constructor(
         waitingThresholds.remove(setNumber to condition)?.cancel()
         if (!threshold.positive) {
             messages.show(messages.text(R.string.alerts_bad_value))
-        return
+            return
         }
         alarmLock { alerts.setPriceAlarm(setNumber, direction, threshold, condition) }
     }
@@ -217,7 +217,7 @@ public class SettingsViewModel @Inject constructor(
             val (succeeded, error) = perform()
             if (!succeeded) {
                 messages.show(error)
-            return@launch
+                return@launch
             }
             filter.ownLocationsNew()
             // A rename moves the occupancy to the new name.

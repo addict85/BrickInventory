@@ -49,7 +49,7 @@ private class DevicesAccess(private val prefs: TokenMirror) : AccessState {
     // origin and does not go there (ServerGuard.setHeaders).
     override fun serverUrl(): String {
         ready()
-    return prefs.pairingTargetState.value ?: prefs.serverUrlState.value.orEmpty()
+        return prefs.pairingTargetState.value ?: prefs.serverUrlState.value.orEmpty()
     }
 
     // Locked the mirror holds a placeholder: the request fails like a network error and is
@@ -65,11 +65,11 @@ private class DevicesAccess(private val prefs: TokenMirror) : AccessState {
     }
     override fun tokenOrigin(): String? {
         ready()
-    return prefs.tokenOriginState.value
+        return prefs.tokenOriginState.value
     }
     override fun generation(): Long {
         ready()
-    return prefs.tokenGeneration()
+        return prefs.tokenGeneration()
     }
 }
 
@@ -159,15 +159,15 @@ internal fun buildInterceptorClient(
 ): OkHttpClient {
     val versionsMessage: ((VersionsHint) -> Unit)? = messages?.let { channel ->
         {
-            hint: VersionsHint ->
+                hint: VersionsHint ->
             channel.show(
                 Message.Resource(
-                if (hint == VersionsHint.APP_TOO_OLD) {
-                    R.string.api_app_too_old
-                } else {
-                    R.string.api_server_too_old
-                }
-            )
+                    if (hint == VersionsHint.APP_TOO_OLD) {
+                        R.string.api_app_too_old
+                    } else {
+                        R.string.api_server_too_old
+                    }
+                )
             )
         }
     }
@@ -186,19 +186,19 @@ internal fun buildInterceptorClient(
         .addInterceptor(
             ServerGuard(
                 DevicesAccess(prefs.token), isApiClient, NetworkPolicy.development,
-            sessionExpired = { sessionExpired.notifyExpired(expiryReason(it)) }, versionsMessage = versionsMessage,
-            // The language from the resources: the server answers in the one the UI shows.
-            ownHeaders = { original, target ->
-                if (original.header("Accept-Language") == null) {
-                    target.header(
-                        "Accept-Language",
-                    appLanguage.localizedContext(ctx)
-                        .getString(R.string.lang_code)
-                    )
-                }
-            }, rotation = rotation, rightsRevoked = { rights?.report() },
-            passwordSwitchNeeded = { required?.report() }, secondFactorRequired = { factorRequired?.report() },
-            signer = prefs.requestKey,
+                sessionExpired = { sessionExpired.notifyExpired(expiryReason(it)) }, versionsMessage = versionsMessage,
+                // The language from the resources: the server answers in the one the UI shows.
+                ownHeaders = { original, target ->
+                    if (original.header("Accept-Language") == null) {
+                        target.header(
+                            "Accept-Language",
+                            appLanguage.localizedContext(ctx)
+                                .getString(R.string.lang_code)
+                        )
+                    }
+                }, rotation = rotation, rightsRevoked = { rights?.report() },
+                passwordSwitchNeeded = { required?.report() }, secondFactorRequired = { factorRequired?.report() },
+                signer = prefs.requestKey,
             )
         )
         .apply {

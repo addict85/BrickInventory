@@ -29,8 +29,8 @@ const nacheinander =
 
 test('setDetails: a hit with image, the set leaves the queue', async t => {
   const stub = await httpsStub(t, nacheinander([200, fixture('brickset-set.json')]));
-  const z = clientsAccess();
-  const r = await createBrickset(z).setDetails('10294');
+  const row = clientsAccess();
+  const r = await createBrickset(row).setDetails('10294');
   assert.deepEqual(r, {
     name: 'Titanic',
     year: 2021,
@@ -40,7 +40,7 @@ test('setDetails: a hit with image, the set leaves the queue', async t => {
     image_url: 'https://images.brickset.com/sets/images/10294-1.jpg',
     item_numbers: [],
   });
-  assert.deepEqual(z.seen.forgotten, ['10294-1']);
+  assert.deepEqual(row.seen.forgotten, ['10294-1']);
   const url = new URL(`https://brickset.com${stub.calls[0].path}`);
   assert.equal(stub.calls[0].host, 'brickset.com');
   assert.equal(url.pathname, '/api/v3.asmx/getSets');
@@ -51,40 +51,40 @@ test('setDetails: a hit with image, the set leaves the queue', async t => {
 test('setDetails without key or without quota asks nothing', async t => {
   const stub = await httpsStub(t, nacheinander([200, fixture('brickset-set.json')]));
   assert.equal(await createBrickset(clientsAccess({ keys: { brickset_api_key: '' } })).setDetails('10294-1'), null);
-  const z = clientsAccess({ allowed: false });
-  assert.equal(await createBrickset(z).setDetails('10294-1'), null);
+  const row = clientsAccess({ allowed: false });
+  assert.equal(await createBrickset(row).setDetails('10294-1'), null);
   assert.equal(stub.calls.length, 0);
-  assert.match(z.seen.reserved[0]?.error ?? '', /daily limit reached \(7\/100 calls\)/);
+  assert.match(row.seen.reserved[0]?.error ?? '', /daily limit reached \(7\/100 calls\)/);
 });
 
 test('the daily limit in the body and a 429 queue the set for tomorrow', async t => {
   await httpsStub(t, nacheinander([200, fixture('brickset-quota.json')], [429, 'Too Many Requests']));
-  const z = clientsAccess();
-  const bs = createBrickset(z);
+  const row = clientsAccess();
+  const bs = createBrickset(row);
   assert.equal(await bs.setDetails('10294-1'), null);
   assert.equal(await bs.setDetails('10295-1'), null);
   assert.deepEqual(
-    z.seen.reserved.map(r => [r.setNumber, r.soon]),
+    row.seen.reserved.map(r => [r.setNumber, r.soon]),
     [
       ['10294-1', false],
       ['10295-1', false],
     ],
   );
-  assert.match(z.seen.reserved[0].error, /Daily API key usage limit exceeded/);
+  assert.match(row.seen.reserved[0].error, /Daily API key usage limit exceeded/);
 });
 
 test('Cloudflare 1015 is passed on to the instruction queue; a plain 429 queues', async t => {
   await httpsStub(t, nacheinander([429, 'error code: 1015'], [429, 'Too Many Requests'], [429, 'error code: 1015']));
-  const z = clientsAccess();
+  const row = clientsAccess();
   await assert.rejects(
-    createBrickset(z).getInstructions('10294-1'),
+    createBrickset(row).getInstructions('10294-1'),
     (/** @type {any} */ err) => err.isCloudflare === true,
   );
-  assert.deepEqual(await createBrickset(z).getInstructions('10294-1'), { instructions: [], usesFallback: false });
-  assert.match(z.seen.reserved[0]?.error ?? '', /Quota exceeded: Daily API key usage limit exceeded/);
+  assert.deepEqual(await createBrickset(row).getInstructions('10294-1'), { instructions: [], usesFallback: false });
+  assert.match(row.seen.reserved[0]?.error ?? '', /Quota exceeded: Daily API key usage limit exceeded/);
   // In setDetails the block is no quota: the set leaves the queue, the fallback applies.
-  assert.equal(await createBrickset(z).setDetails('10294-1'), null);
-  assert.deepEqual(z.seen.forgotten, ['10294-1']);
+  assert.equal(await createBrickset(row).setDetails('10294-1'), null);
+  assert.deepEqual(row.seen.forgotten, ['10294-1']);
 });
 
 test('getInstructions: hits, none, and a 5xx queues soon instead of the fallback', async t => {
@@ -97,8 +97,8 @@ test('getInstructions: hits, none, and a 5xx queues soon instead of the fallback
       [404, 'nicht da'],
     ),
   );
-  const z = clientsAccess();
-  const bs = createBrickset(z);
+  const row = clientsAccess();
+  const bs = createBrickset(row);
   assert.deepEqual(await bs.getInstructions('10294-1'), {
     instructions: [
       { url: 'https://www.lego.com/biassets/bi/6420974.pdf', description: 'BOOK 1/3' },
@@ -108,13 +108,13 @@ test('getInstructions: hits, none, and a 5xx queues soon instead of the fallback
   });
   assert.deepEqual(await bs.getInstructions('10294-1'), { instructions: [], usesFallback: true });
   assert.deepEqual(await bs.getInstructions('10294-1'), { instructions: [], usesFallback: false });
-  assert.deepEqual(z.seen.reserved.at(-1), {
+  assert.deepEqual(row.seen.reserved.at(-1), {
     setNumber: '10294-1',
     error: 'HTTP 503: <h1>Service Unavailable</h1>',
     soon: true,
   });
   assert.deepEqual(await bs.getInstructions('10294-1'), { instructions: [], usesFallback: true });
-  assert.deepEqual(z.seen.forgotten, ['10294-1']);
+  assert.deepEqual(row.seen.forgotten, ['10294-1']);
 });
 
 test('getInstructions: quota queues; a full queue means fallback', async t => {
@@ -139,21 +139,21 @@ test('getInstructions: quota queues; a full queue means fallback', async t => {
 
 test('broken JSON and an API error take the set out of the queue', async t => {
   await httpsStub(t, nacheinander([200, '{"status": "succ'], [200, fixture('brickset-error.json')]));
-  const z = clientsAccess();
-  const bs = createBrickset(z);
+  const row = clientsAccess();
+  const bs = createBrickset(row);
   assert.equal(await bs.setDetails('10294-1'), null);
   assert.deepEqual(await bs.getInstructions('10294-1'), { instructions: [], usesFallback: true });
-  assert.deepEqual(z.seen.forgotten, ['10294-1', '10294-1']);
-  assert.deepEqual(z.seen.reserved, []);
+  assert.deepEqual(row.seen.forgotten, ['10294-1', '10294-1']);
+  assert.deepEqual(row.seen.reserved, []);
 });
 
 test('a dropped connection is tried twice, then queued soon', async t => {
   const stub = await httpsStub(t, nacheinander('abbruch'));
-  const z = clientsAccess();
-  assert.equal(await createBrickset(z).setDetails('10294-1'), null);
+  const row = clientsAccess();
+  assert.equal(await createBrickset(row).setDetails('10294-1'), null);
   assert.equal(stub.calls.length, 2);
   assert.deepEqual(
-    z.seen.reserved.map(r => [r.setNumber, r.soon]),
+    row.seen.reserved.map(r => [r.setNumber, r.soon]),
     [['10294-1', true]],
   );
 });
@@ -162,8 +162,8 @@ test('a hanging Brickset ends at the deadline and stays queued', async t => {
   const stub = await httpsStub(t, nacheinander('haengt'));
   mock.timers.enable({ apis: ['setTimeout'] });
   t.after(() => mock.timers.reset());
-  const z = clientsAccess();
-  const run = createBrickset(z).getInstructions('10294-1');
+  const row = clientsAccess();
+  const run = createBrickset(row).getInstructions('10294-1');
   let done = false;
   void run.then(() => {
     done = true;
@@ -177,7 +177,7 @@ test('a hanging Brickset ends at the deadline and stays queued', async t => {
     await new Promise(r => setImmediate(r));
   }
   assert.deepEqual(await run, { instructions: [], usesFallback: false });
-  assert.match(z.seen.reserved[0]?.error ?? '', /time limit 30000 ms/);
+  assert.match(row.seen.reserved[0]?.error ?? '', /time limit 30000 ms/);
 });
 
 test('search by EAN and barcode', async t => {
@@ -215,7 +215,7 @@ test('checking the key', async t => {
     createBrickset(clientsAccess({ keys: { brickset_api_key: '' } })).checkBricksetAccess(),
     /not configured/,
   );
-  const z = clientsAccess();
-  await createBrickset(z).fromRetryQueue('10294-1');
-  assert.deepEqual(z.seen.forgotten, ['10294-1']);
+  const row = clientsAccess();
+  await createBrickset(row).fromRetryQueue('10294-1');
+  assert.deepEqual(row.seen.forgotten, ['10294-1']);
 });
