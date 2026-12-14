@@ -55,6 +55,8 @@ private val base = ShareUiState(
 private fun Share(state: ShareUiState) = ShareScreen(state, NoActions, onRemove = {}, onBack = {})
 
 @Preview(name = "share-sets", widthDp = 411, heightDp = 891, locale = "de-rCH")
+@Preview(name = "share-sets-fr", widthDp = 411, heightDp = 891, locale = "fr-rCH")
+@Preview(name = "share-sets-it", widthDp = 411, heightDp = 891, locale = "it-rCH")
 @Composable
 private fun ShareSetsPreview() = PreviewFrame { Share(base.copy(content = ShareContent.Rows(rows, total = 9, page = 1))) }
 

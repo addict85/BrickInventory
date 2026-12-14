@@ -141,8 +141,12 @@ private fun Content(content: ShareContent, actions: ShareActions) {
             if (content.rows.isEmpty()) HintText(Icons.Outlined.Inbox, stringResource(R.string.share_empty))
             for (row in content.rows) RowCard(row, content.currency, actions)
             if (content.rows.size < content.total) {
-                OutlinedButton(onClick = actions::more, enabled = !content.loadingMore, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.share_more))
+                if (content.loadingMore) {
+                    LoadCircle()
+                } else {
+                    OutlinedButton(onClick = actions::more, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.share_more))
+                    }
                 }
             }
         }
