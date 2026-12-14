@@ -37,8 +37,14 @@ const { catalogSet, holdsSet, holdsPart } = require('../helpers/inventory');
 const ROOT = path.join(__dirname, '..', '..');
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 const CODE = '35792468';
-/** What a guest page may trigger: open and close dialogs, zoom an image, unfold the filters. */
+/** What a guest page may trigger: open and close dialogs, zoom an image, unfold the filters, read a PDF. */
 const READING = new Set([
+  'openPdfViewerLink',
+  'closePdfViewer',
+  'printPdfViewer',
+  'pdfZoomIn',
+  'pdfZoomOut',
+  'pdfZoomReset',
   'openModal',
   'openSetItemDetail',
   'openGuestWanted',

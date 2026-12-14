@@ -44,6 +44,12 @@
 <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/></symbol>
 <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/></symbol>
 <symbol id="i-expand" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></symbol>
+<symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h8V3M8 21v-7h8v7"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+<symbol id="i-extern" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+<symbol id="i-printer" viewBox="0 0 24 24"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></symbol>
 </svg>
 <header>
   <div class="logo"><svg width="28" height="28" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" class="logo-image" aria-hidden="true" focusable="false"><rect x="18" y="38" width="84" height="68" rx="3" fill="#e63329"/><polygon points="18,38 30,20 102,20 102,38" fill="#cc2a21"/><polygon points="102,20 118,30 118,86 102,106" fill="#b5231c"/><rect x="24" y="54" width="72" height="40" rx="2" fill="#fff"/><rect x="29" y="58" width="46" height="15" rx="2" fill="#f5a800"/></svg><p class="brand">Brick<wbr>Inventory <span>Manager</span></p></div>
@@ -116,6 +122,11 @@
       <h3 class="area-title space-bottom-4" data-i18n="detail.price_history">Preisverlauf</h3>
       <div class="sparkline-wrap" id="m-sparkline-content"></div>
     </section>
+    <!-- The catalog's instructions, as the app's set dialog lists them; a PDF opens in the viewer below. -->
+    <details class="m-section" id="m-sec-instr" open hidden>
+      <summary class="m-section-title"><span data-i18n="instr.section_title">Anleitungen</span> <span id="m-instr-count"></span></summary>
+      <div id="m-instr" class="il"></div>
+    </details>
   </div>
 </div>
 
@@ -134,12 +145,38 @@
   </div>
 </div>
 
+<!-- PDF viewer modal (in-app display of instructions) -->
+<div class="ovl" id="pdf-viewer-modal" role="dialog" aria-modal="true" aria-labelledby="pdf-viewer-title">
+  <div class="pdf-frame">
+    <div class="pdf-header">
+      <h2 id="pdf-viewer-title" class="pdf-title">PDF</h2>
+      <div class="pdf-tools">
+        <div class="pdf-zoom">
+          <button id="pdf-viewer-zoom-out" class="btn bs btn-sm" data-click="pdfZoomOut" aria-label="Verkleinern (Taste −, oder Strg + Mausrad)" data-i18n="pdf.zoom_out" data-i18n-attr="aria-label">−</button>
+          <button id="pdf-viewer-zoom" class="btn bs btn-sm min-34rem" data-click="pdfZoomReset" aria-label="100% – Zoom zurücksetzen (Taste 0)" data-i18n-aria="pdf.zoom_reset">100%</button>
+          <button id="pdf-viewer-zoom-in" class="btn bs btn-sm" data-click="pdfZoomIn" aria-label="Vergrössern (Taste +, oder Strg + Mausrad)" data-i18n="pdf.zoom_in" data-i18n-attr="aria-label">+</button>
+        </div>
+        <button id="pdf-viewer-print" class="btn bs btn-sm" data-click="printPdfViewer" aria-label="Drucken" data-i18n-aria="pdf.print"><svg class="ico" aria-hidden="true"><use href="#i-printer"/></svg> <span data-i18n="pdf.print">Drucken</span></button>
+        <a id="pdf-viewer-download" class="btn bs btn-sm without-underline" download href="#" aria-label="Herunterladen" data-i18n-aria="pdf.download"><svg class="ico" aria-hidden="true"><use href="#i-down"/></svg> <span data-i18n="pdf.download">Herunterladen</span></a>
+        <button class="btn bs btn-sm" data-click="closePdfViewer" data-dialog-close aria-label="Schliessen" data-i18n="common.close" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+    </div>
+    <div class="pdf-surface">
+      <div id="pdf-viewer-loading" class="pdf-load">
+        <div class="spin"></div><span data-i18n="pdf.loading">PDF wird geladen…</span>
+      </div>
+      <div id="pdf-viewer-pages" class="pdf-page" tabindex="0" role="region" aria-label="Seiten" data-i18n="pdf.page" data-i18n-attr="aria-label" data-first-focus></div>
+    </div>
+  </div>
+</div>
+
 <!-- Image lightbox (enlarged view), the app's own. -->
 <div class="ovl image-large-backdrop" id="img-lightbox" role="dialog" aria-modal="true" aria-label="Bildansicht" data-i18n="common.image_view" data-i18n-attr="aria-label" data-click="lightboxBackdrop">
   <button type="button" class="btn bs btn-sm image-large-close" data-click="closeImageLightbox" data-dialog-close aria-label="Schliessen" data-i18n="common.close" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
   <img id="lightbox-img" alt="" data-onerror="keep" class="image-large" />
 </div>
 <script src="/locales/de.js?v=1" data-i18n-locale></script>
+<template id="pdfjs-source"><script type="module" src="/js/pdfjs-boot.js?v=1"></script></template>
 <template id="locale-sources"><script src="/locales/de.js?v=1" data-lang="de"></script><script src="/locales/en.js?v=1" data-lang="en"></script></template>
 <script type="module" src="/js/share.bundle.js?v=1"></script>
 </body>

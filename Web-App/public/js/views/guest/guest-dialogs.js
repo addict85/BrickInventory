@@ -1,12 +1,14 @@
 // The guest's dialogs: a set, a wanted set, a part or a figure, read-only, in the app's dialog markup.
 import { colorName, t, tRaw } from '../../../i18n.js';
-import { html } from '../../core/escaping.js';
+import { html, joinHtml } from '../../core/escaping.js';
 import { registerActions } from '../../core/registry.js';
 import { setAccountCurrency } from '../../core/state.js';
 import { G, setHtml } from '../../generic/dom.js';
 import { fmtMoney } from '../../generic/format.js';
 import { fullUrl, imgUrl, setDialogImage, PLACEHOLDER_SET } from '../../generic/images.js';
 import { detailRow } from '../../components/components.js';
+import { instructionRow } from '../../components/instruction-row.js';
+import '../../generic/pdfviewer.js';
 import { charts, closeGuestDialog, guestState } from './guest-state.js';
 
 /** @param {HTMLElement} dialog */
@@ -25,6 +27,7 @@ async function openModal(sn) {
   G('m-market-rows').replaceChildren();
   G('m-sparkline-content').replaceChildren();
   G('m-sec-prices').hidden = false;
+  instructions(null);
   show(dialog);
   const [d, ph, c] = await Promise.all([
     guestState.call('GET', `/share/sets/${encodeURIComponent(sn)}`),
@@ -38,6 +41,7 @@ async function openModal(sn) {
   }
   setAccountCurrency(d.currency);
   setDetail(d.set);
+  instructions(d.instructions, sn);
   c.renderMarketRows(ph.success ? ph : {});
   const el = G('m-sparkline-content');
   setHtml(
@@ -74,6 +78,24 @@ function setDetail(s) {
   );
 }
 
+/**
+ * The set's instructions as the owner's detail lists them; a file comes through the guest route and opens
+ * in the same viewer. Null while loading; a wanted set has none, the section then stays hidden.
+ * @param {import('../../../../frontend-types/contract').GuestInstruction[] | null} list @param {string} [sn]
+ */
+function instructions(list, sn = '') {
+  G('m-sec-instr').hidden = !list;
+  G('m-instr-count').textContent = list?.length ? `(${list.length})` : '';
+  if (!list) return G('m-instr').replaceChildren();
+  const file = (/** @type {number} */ id) => `/api/v2/share/sets/${encodeURIComponent(sn)}/instructions/${id}`;
+  setHtml(
+    G('m-instr'),
+    list.length
+      ? joinHtml(list.map(i => instructionRow({ ...i, href: i.has_file ? file(i.id) : i.url, file: i.has_file })))
+      : html`<div class="text-medium" role="status">${tRaw('instr.none_auto')}</div>`,
+  );
+}
+
 /** A wanted set: the list's figures at once, then its entry and market history from the guest API.
  * @param {string} sn */
 async function openGuestWanted(sn) {
@@ -83,6 +105,7 @@ async function openGuestWanted(sn) {
   G('m-market-rows').replaceChildren();
   G('m-sparkline-content').replaceChildren();
   G('m-sec-prices').hidden = false;
+  instructions(null);
   setDetail(w);
   show(dialog);
   const [d, c] = await Promise.all([guestState.call('GET', `/share/wanted/${encodeURIComponent(sn)}`), charts()]);
