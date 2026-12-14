@@ -72,7 +72,7 @@ class ShareRepositoryTest {
     }
 
     private fun repository(system: X509ExtendedTrustManager = trusting(CADDY_ROOT), dns: Dns = Dns.SYSTEM) = ShareRepositoryImpl(
-        GuestShareStore(lazy { ctx.getSharedPreferences(GuestShareStore.FILE, Context.MODE_PRIVATE) }, vault),
+        GuestShareStore(lazy { ctx.getSharedPreferences(GuestShareStore.FILE, Context.MODE_PRIVATE) }, vault, BrickJson),
         ShareClients({ system }, BrickJson, dns),
         Dispatchers.IO,
         scope,

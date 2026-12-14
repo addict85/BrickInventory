@@ -106,7 +106,7 @@ class RestoreAfterLockTest {
 
     private fun tokenStore(lockWipe: LockWipe): TokenStore {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { areas += it }
-        return TokenStore(
+        return testTokenStore(
             store,
             vault,
             DevicesStore(ctx, disk, testTrustCipher()),

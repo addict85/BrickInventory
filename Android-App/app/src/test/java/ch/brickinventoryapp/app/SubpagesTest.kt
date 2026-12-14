@@ -48,6 +48,7 @@ import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testHouseholdRepository
 import ch.brickinventoryapp.data.testing.testPartsRepository
 import ch.brickinventoryapp.data.testing.testPasskeyOrigin
+import ch.brickinventoryapp.dataapi.session.RequestBinding
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.parts.ui.PartListUiState
 import ch.brickinventoryapp.parts.ui.screens.PartsListRoute
@@ -127,7 +128,7 @@ class SubpagesTest {
         val profile = t.track(
             ProfileViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, SessionFake(), testPasskeyOrigin())
         )
-        val devices = t.track(DevicesViewModel(testAccountRepository(t.api, t.io), t.messages, SessionFake()))
+        val devices = t.track(DevicesViewModel(testAccountRepository(t.api, t.io), t.messages, SessionFake(), RequestBinding.NONE))
         val secondFactor = t.track(SecondFactorViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, testPasskeyOrigin()))
         val passkeys = t.track(PasskeysViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, testPasskeyOrigin()))
         show {

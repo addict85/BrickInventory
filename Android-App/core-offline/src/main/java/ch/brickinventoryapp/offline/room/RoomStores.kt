@@ -1,9 +1,9 @@
 package ch.brickinventoryapp.offline.room
 
+import androidx.room.withTransaction
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.EntryValues
 import ch.brickinventoryapp.model.domain.asMoney
-import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.local.Local
 import ch.brickinventoryapp.model.local.StockKind
 import ch.brickinventoryapp.offline.Editing
@@ -26,7 +26,7 @@ import javax.inject.Inject
 /** [LocalInventory] via Room: rows and state per area and kind. */
 internal class RoomInventory @Inject constructor(
     private val db: InventoryDatabase,
-    private val gate: StockGate = StockGate(),
+    private val gate: StockGate,
 ) : LocalInventory {
     private val dao get() = db.stock()
 
@@ -91,8 +91,8 @@ internal fun containsPattern(search: String): String =
  */
 internal class RoomOutbox @Inject constructor(
     private val db: InventoryDatabase,
-    private val gate: StockGate = StockGate(),
-    private val json: Json = BrickJson,
+    private val gate: StockGate,
+    private val json: Json,
 ) : Outbox {
     private val dao get() = db.outbox()
 
@@ -124,6 +124,12 @@ internal class RoomOutbox @Inject constructor(
     }
 
     override suspend fun remove(id: Long) = dao.remove(id)
+
+    override suspend fun settle(area: String, id: Long, held: HeldItem?, discarded: DiscardedItem?) = db.withTransaction {
+        discarded?.let { rememberDiscarded(area, it) }
+        held?.let { hold(area, it) }
+        dao.remove(id)
+    }
     override suspend fun attemptFailed(id: Long) = dao.attemptFailed(id)
     override suspend fun empty() {
         dao.empty()

@@ -8,11 +8,12 @@ import ch.brickinventoryapp.dataapi.finances.VouchersRepository
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.VoucherInfo
+import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.local.StockKind
-import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.OutboxPlanner
 import ch.brickinventoryapp.offline.testing.OutboxStorage
 import ch.brickinventoryapp.offline.testing.StorageInventory
+import ch.brickinventoryapp.offline.testing.testOfflineStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
@@ -57,9 +58,9 @@ class VouchersContractTest {
             {"id":5,"number":"1234-5678","pin":"9876","amount":50.0,"currency":"CHF"}]}"""
         )
         val inventory = StorageInventory()
-        val store = OfflineStore(inventory, OutboxStorage(), { "test" }, OutboxPlanner {})
+        val store = testOfflineStore(inventory, OutboxStorage(), { "test" }, OutboxPlanner {})
         try {
-            return block(paths, VouchersRepositoryImpl(TestApi.forTarget(paths.server), store, RetryPolicy.ONCE), inventory)
+            return block(paths, VouchersRepositoryImpl(TestApi.forTarget(paths.server), store, RetryPolicy.ONCE, BrickJson), inventory)
         } finally {
             paths.server.shutdown()
         }

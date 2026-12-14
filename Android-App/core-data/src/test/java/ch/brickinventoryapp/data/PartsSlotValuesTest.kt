@@ -8,10 +8,11 @@ import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.PartInventory
 import ch.brickinventoryapp.model.domain.PartialKey
 import ch.brickinventoryapp.model.domain.Recorded
+import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.outcome.Outcome
-import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.testing.OutboxStorage
 import ch.brickinventoryapp.offline.testing.StorageInventory
+import ch.brickinventoryapp.offline.testing.testOfflineStore
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -29,15 +30,15 @@ import org.junit.Test
 class PartsSlotValuesTest {
 
     @Volatile private var area: String? = "a"
-    private val store = OfflineStore(StorageInventory(), OutboxStorage(), { area })
+    private val store = testOfflineStore(StorageInventory(), OutboxStorage(), { area })
     private val paths = PathServer(
         "/api/v2/storage/locations" to """{"success":false}""",
         "/api/v2/parts/owned" to """{"success":true,"holding":{"3001|5":{"total":7,"loose":2}}}""",
         "/api/v2/minifigs" to """{"success":true,"action":"added","fig_number":"sw0001","price_from_condition":"U"}""",
     )
     private val api = paths.onTick()
-    private val parts = PartsRepositoryImpl(api, store, RetryPolicy.ONCE)
-    private val figures = MinifigsRepositoryImpl(api, store, RetryPolicy.ONCE)
+    private val parts = PartsRepositoryImpl(api, store, RetryPolicy.ONCE, BrickJson)
+    private val figures = MinifigsRepositoryImpl(api, store, RetryPolicy.ONCE, BrickJson)
 
     @After
     fun tearDown() = paths.server.shutdown()

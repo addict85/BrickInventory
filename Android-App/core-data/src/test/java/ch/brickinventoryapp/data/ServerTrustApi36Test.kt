@@ -15,6 +15,7 @@ import ch.brickinventoryapp.model.trust.CertificateUnresolved
 import ch.brickinventoryapp.model.trust.fingerprintReadable
 import ch.brickinventoryapp.model.trust.sheetPinKey
 import ch.brickinventoryapp.security.CertificateQuestion
+import ch.brickinventoryapp.security.RequestKeyStore
 import ch.brickinventoryapp.security.TokenEncryption
 import ch.brickinventoryapp.security.spkiFingerprint
 import kotlinx.coroutines.CoroutineScope
@@ -104,8 +105,8 @@ class ServerTrustApi36Test {
         runBlocking {
             val store = PreferenceDataStoreFactory.create { File(ctx.filesDir, "api36-${System.nanoTime()}.preferences_pb") }
             val device = DevicesStore(ctx, store, testTrustCipher())
-            tokens = TokenStore(store, PlainVault, device, area).also { it.waitOnStart() }
-            NetworkStores(tokens, device)
+            tokens = testTokenStore(store, PlainVault, device, area).also { it.waitOnStart() }
+            NetworkStores(tokens, device, RequestKeyStore.NONE)
         }
     }
 

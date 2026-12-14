@@ -43,9 +43,10 @@ internal data class GuestRecord(
 internal class GuestShareStore(
     private val prefs: Lazy<SharedPreferences>,
     private val vault: TokenEncryption,
+    private val json: Json,
 ) {
-    @Inject constructor(@ApplicationContext ctx: Context, @GuestVault vault: TokenEncryption) :
-        this(lazy { ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE) }, vault)
+    @Inject constructor(@ApplicationContext ctx: Context, @GuestVault vault: TokenEncryption, json: Json) :
+        this(lazy { ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE) }, vault, json)
 
     private val store by prefs
     private val records = MutableStateFlow<List<GuestRecord>?>(null)
@@ -62,7 +63,7 @@ internal class GuestShareStore(
             emptyList()
         } else {
             when (val f = vault.open(saved)) {
-                is VaultFinding.Readable -> runCatching { JSON.decodeFromString(LIST, f.plaintext) }.getOrDefault(emptyList())
+                is VaultFinding.Readable -> runCatching { json.decodeFromString(LIST, f.plaintext) }.getOrDefault(emptyList())
                 // The key is gone: nothing here can be opened again.
                 VaultFinding.Gone -> emptyList()
                 VaultFinding.LockedState -> throw IOException("guest vault locked")
@@ -84,7 +85,7 @@ internal class GuestShareStore(
         if (list.isEmpty()) {
             store.edit(commit = true) { remove(KEY) }
         } else {
-            val cipher = vault.encrypt(JSON.encodeToString(LIST, list))
+            val cipher = vault.encrypt(json.encodeToString(LIST, list))
             store.edit(commit = true) { putString(KEY, cipher) }
         }
         records.value = list
@@ -94,6 +95,5 @@ internal class GuestShareStore(
         const val FILE = "guest_shares"
         private const val KEY = "records"
         private val LIST = ListSerializer(GuestRecord.serializer())
-        private val JSON = Json { ignoreUnknownKeys = true }
     }
 }

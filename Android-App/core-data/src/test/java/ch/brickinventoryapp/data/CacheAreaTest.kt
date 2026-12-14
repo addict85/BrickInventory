@@ -7,9 +7,9 @@ import ch.brickinventoryapp.data.testing.testCatalogRepository
 import ch.brickinventoryapp.dataapi.catalog.CatalogRepository
 import ch.brickinventoryapp.model.local.StockKind
 import ch.brickinventoryapp.model.outcome.Outcome
-import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.testing.OutboxStorage
 import ch.brickinventoryapp.offline.testing.StorageInventory
+import ch.brickinventoryapp.offline.testing.testOfflineStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import okhttp3.mockwebserver.MockWebServer
@@ -63,7 +63,7 @@ class CacheAreaTest {
     /** One area per query from the queue, otherwise the fixed one. */
     private val source: suspend () -> String? = { if (areas.isEmpty()) area else areas.removeFirst() }
 
-    private fun repo() = testCatalogRepository(TestApi.forTarget(server), OfflineStore(stock, OutboxStorage(), source))
+    private fun repo() = testCatalogRepository(TestApi.forTarget(server), testOfflineStore(stock, OutboxStorage(), source))
 
     private fun response(year: Int) =
         """{"success":true,"themes":[],"year_min":$year,"year_max":$year,"year_counts":[]}"""

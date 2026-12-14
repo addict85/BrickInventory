@@ -22,7 +22,6 @@ import ch.brickinventoryapp.model.domain.StockLocationView
 import ch.brickinventoryapp.model.domain.ValuationView
 import ch.brickinventoryapp.model.domain.VoucherView
 import ch.brickinventoryapp.model.domain.WantedItemView
-import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.local.Local
 import ch.brickinventoryapp.model.local.StockKind
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
@@ -232,7 +231,7 @@ public class OfflineStore(
     areaFlow: Flow<String?> = flow { emit(areaSource()) },
     /** Where a report about discarded items goes; on the device the log. */
     private val log: (String) -> Unit = {},
-    private val json: Json = BrickJson,
+    private val json: Json,
 ) {
     /**
      * What a write changes in the local lists. Two kinds, so that the type

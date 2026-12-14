@@ -7,10 +7,10 @@ import ch.brickinventoryapp.data.local.Reconcile
 import ch.brickinventoryapp.data.local.ReconcileOutcome
 import ch.brickinventoryapp.data.local.SendOutcome
 import ch.brickinventoryapp.offline.Editing
-import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.Outbox.DiscardedItem
 import ch.brickinventoryapp.offline.Slots
 import ch.brickinventoryapp.offline.testing.InMemoryRoom
+import ch.brickinventoryapp.offline.testing.testOfflineStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -53,7 +53,7 @@ class ReconcileOnRoomTest {
 
     @Test
     fun `sends in order and counts attempts`() = runBlocking {
-        val store = OfflineStore(stock, outbox, { "a" })
+        val store = testOfflineStore(stock, outbox, { "a" })
         store.adopt(Slots.SETS, listOf(testSetItem(setNumber = "1-1", quantity = 1)).map { it.asView() })
         for (n in 1..3) store.queue.buffer(Editing.SetQuantity("1-1", n))
         assertEquals(3, outbox.count("a").first())
@@ -67,7 +67,7 @@ class ReconcileOnRoomTest {
                 SendOutcome.Later
             } else {
                 sent += (b as Editing.SetQuantity).step
-            SendOutcome.Accepted
+            SendOutcome.Accepted()
             }
         }
         assertEquals(ReconcileOutcome.LATER, sync.send())
@@ -88,7 +88,7 @@ class ReconcileOnRoomTest {
         assertEquals(1, outbox.all("a").size)
         assertEquals("Reading does not write: the unreadable item is still there", 2, outbox.count("a").first())
 
-        val sync = Reconcile(OfflineStore(stock, outbox, { "a" }), outbox) { _, _ -> SendOutcome.Accepted }
+        val sync = Reconcile(testOfflineStore(stock, outbox, { "a" }), outbox) { _, _ -> SendOutcome.Accepted() }
         assertEquals(ReconcileOutcome.DONE, sync.send())
         assertEquals(listOf(DiscardedItem("k0", "10001-1", "", null, unreadable = true)), outbox.discarded("a").first())
         assertEquals(0, outbox.count("a").first())
@@ -104,7 +104,7 @@ class ReconcileOnRoomTest {
     fun `random edits reach a fake server in order, each once`() = runBlocking {
         for (seed in 1..40) {
             val area = "s$seed"
-            val store = OfflineStore(stock, outbox, { area })
+            val store = testOfflineStore(stock, outbox, { area })
             store.adopt(Slots.SETS, listOf(testSetItem(setNumber = "1-1", quantity = 0)).map { it.asView() })
             val random = Random(seed)
             val steps = List(random.nextInt(1, 12)) { random.nextInt(-3, 6).takeIf { it != 0 } ?: 1 }
@@ -117,7 +117,7 @@ class ReconcileOnRoomTest {
                     else -> {
                         // The server's idempotency: a key it has seen changes nothing a second time.
                         if (seenKeys.add(key)) applied += (b as Editing.SetQuantity).step
-                        if (random.nextBoolean()) SendOutcome.Accepted else SendOutcome.Later
+                        if (random.nextBoolean()) SendOutcome.Accepted() else SendOutcome.Later
                     }
                 }
             }

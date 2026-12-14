@@ -133,7 +133,7 @@ internal fun serverConnectionSpecs(development: Boolean = NetworkPolicy.developm
 internal class NetworkStores @Inject constructor(
     val token: TokenMirror,
     val trust: NetworkTrust,
-    val requestKey: RequestKeyStore = RequestKeyStore.NONE,
+    val requestKey: RequestKeyStore,
 )
 
 /** API, image and SSE client: the same guard (ServerGuard.kt), own timeouts. */

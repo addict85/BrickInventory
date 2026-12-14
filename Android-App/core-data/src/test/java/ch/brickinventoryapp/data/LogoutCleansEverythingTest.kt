@@ -192,7 +192,7 @@ class LogoutCleansEverythingTest {
         val address = server.url("/").toString().trimEnd('/')
         val store = PreferenceDataStoreFactory.create { File(ctx.filesDir, "abmelden-${System.nanoTime()}.preferences_pb") }
         val device = DevicesStore(ctx, store, testTrustCipher())
-        val prefs = TokenStore(store, tokenVault, device, area).also { it.waitOnStart() }
+        val prefs = testTokenStore(store, tokenVault, device, area).also { it.waitOnStart() }
         prefs.saveServerUrl(address)
         prefs.saveAuthToken("token-brickfan")
         prefs.saveUsername("brickfan")
@@ -277,7 +277,7 @@ class LogoutCleansEverythingTest {
     fun `a waiting sign-out job keeps the token key`() = runBlocking {
         val store = PreferenceDataStoreFactory.create { File(ctx.filesDir, "warten-${System.nanoTime()}.preferences_pb") }
         val device = DevicesStore(ctx, store, testTrustCipher())
-        val prefs = TokenStore(store, tokenVault, device, area).also { it.waitOnStart() }
+        val prefs = testTokenStore(store, tokenVault, device, area).also { it.waitOnStart() }
         val storeKey = StoreKey(File(ctx.noBackupFilesDir, "warten.key"), PlainVault())
         val preview =
             PreviewMemory({ File(ctx.filesDir, "vorschau2") }, StoreCipher { storeKey.forTarget("v") }) { storeKey.forTarget("n") }

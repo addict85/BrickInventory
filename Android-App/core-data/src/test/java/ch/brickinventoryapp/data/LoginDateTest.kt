@@ -59,7 +59,7 @@ class LoginDateTest {
 
     private fun start(): TokenStore {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { areas += it }
-        return TokenStore(store, Plain, DevicesStore(ctx, store, testTrustCipher()), scope, wipe).also { it.waitOnStart() }
+        return testTokenStore(store, Plain, DevicesStore(ctx, store, testTrustCipher()), scope, wipe).also { it.waitOnStart() }
     }
 
     private fun signedIn(token: String = "tok-a"): TokenStore = start().also {

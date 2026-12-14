@@ -58,7 +58,7 @@ class ReconcileSendTest {
         assertTrue(bench.waiting().isEmpty())
         assertEquals("the lists of both kinds reload", listOf(ReconcileEvent.Sent(setOf(StockKind.SETS, StockKind.MANUAL_PARTS))), events)
         assertEquals(listOf("10305-1", "3001"), bench.sender.settled.map { it.first.target })
-        assertEquals("settled gets key and area", "k-3001" to "a", bench.sender.settled[1].let { it.second to it.third })
+        assertEquals("settled gets the acceptance and area", SendOutcome.Accepted() to "a", bench.sender.settled[1].let { it.second to it.third })
         assertEquals("the unreadable ones are reported first", listOf("a"), bench.outbox.cleaned)
     }
 
@@ -159,7 +159,7 @@ class ReconcileSendTest {
 
     @Test
     fun `a sender that names no version moves nothing`() = runBlocking {
-        val plain = Reconcile(bench.store, bench.outbox, EditingSender { _, _ -> SendOutcome.Accepted })
+        val plain = Reconcile(bench.store, bench.outbox, EditingSender { _, _ -> SendOutcome.Accepted() })
         bench.enqueue(part)
         assertEquals(ReconcileOutcome.DONE, plain.send())
         assertEquals(emptyList<List<String>>(), bench.outbox.rebases)

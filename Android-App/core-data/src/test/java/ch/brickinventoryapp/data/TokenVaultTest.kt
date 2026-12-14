@@ -83,7 +83,7 @@ class TokenVaultTest {
 
     private fun start(vault: TokenEncryption = Fake(), cipher: TrustCipher = testTrustCipher()): TokenStore {
         val area = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { areas += it }
-        return TokenStore(store, vault, DevicesStore(ctx, store, cipher), area).also { it.waitOnStart() }
+        return testTokenStore(store, vault, DevicesStore(ctx, store, cipher), area).also { it.waitOnStart() }
     }
 
     private fun plate(): Preferences = runBlocking { store.data.first() }

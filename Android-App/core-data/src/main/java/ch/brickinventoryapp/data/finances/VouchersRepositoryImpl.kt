@@ -24,7 +24,6 @@ import ch.brickinventoryapp.model.domain.VoucherInfo
 import ch.brickinventoryapp.model.domain.VoucherStorage
 import ch.brickinventoryapp.model.domain.VoucherView
 import ch.brickinventoryapp.model.domain.asMoney
-import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.local.Local
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.network.data.api.ErrorBody
@@ -53,7 +52,7 @@ internal class VouchersRepositoryImpl @Inject constructor(
     private val api: VouchersApi,
     private val store: OfflineStore,
     private val retry: RetryPolicy,
-    private val json: Json = BrickJson,
+    private val json: Json,
 ) : VouchersRepository {
 
     /**

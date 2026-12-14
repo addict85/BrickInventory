@@ -5,7 +5,6 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.data.device.DevicesStore
 import ch.brickinventoryapp.data.testing.testTrustCipher
-import ch.brickinventoryapp.data.token.TokenStore
 import ch.brickinventoryapp.model.util.DeviceLock
 import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.security.TokenEncryption
@@ -61,7 +60,7 @@ class UnlockWakesReadTest {
     private fun scope() = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { areas += it }
 
     private fun start(wipe: LockWipe) =
-        TokenStore(store, vault, DevicesStore(ctx, store, testTrustCipher()), scope(), wipe, lock = DeviceLock { vault.locked })
+        testTokenStore(store, vault, DevicesStore(ctx, store, testTrustCipher()), scope(), wipe, lock = DeviceLock { vault.locked })
 
     @Test
     fun `the unlock wakes the token read of a process started while locked`() {

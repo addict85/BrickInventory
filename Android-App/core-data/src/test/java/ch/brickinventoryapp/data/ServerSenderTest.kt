@@ -60,7 +60,7 @@ import java.time.LocalDate
  * Counter-checks (run locally, each on its own):
  *   ifMatch() without quotes → red “an edit names the version it was made on”
  *   withPrecondition without the edit_conflict check → red “only a 409 edit_conflict is a conflict”
- *   remember() keeps a blank version → red “the new version is handed out once”
+ *   withVersion() keeps a blank version → red “an accepted edit carries the new version”
  *   classifyError: `r.status in 400..499` → `401..499` → red “client errors are final, except those waiting helps”
  *   directWithPrecondition without reload() → red “a direct edit that collides is held and reloads”
  */
@@ -83,7 +83,7 @@ class ServerSenderTest {
     } as T
 
     private val bench = OutboxBench()
-    private val sender = ServerSender(api<SetsApi>(), api<PartsApi>(), api<MinifigsApi>(), bench.store)
+    private val sender = ServerSender(api<SetsApi>(), api<PartsApi>(), api<MinifigsApi>(), bench.store, BrickJson)
 
     private fun send(e: Editing, key: String = "key-1") = runBlocking { sender.send(e, key) }
 
@@ -132,7 +132,7 @@ class ServerSenderTest {
             Editing.EditFigure("sw0001", change, 7, base = null),
             Editing.DeleteFigure("sw0001", 7, base = "v3"),
         )
-        assertEquals(edits.map { SendOutcome.Accepted }, edits.map { send(it) })
+        assertEquals(edits.map { SendOutcome.Accepted() }, edits.map { send(it) })
         val request = UpdateManualItemRequest(4, 1, 19.99, Condition.USED, "sw0001a")
         assertEquals(
             listOf(
@@ -188,9 +188,9 @@ class ServerSenderTest {
     @Test
     fun `a refusal inside a success and an empty answer have arrived`() {
         answers["addSet"] = ok(testAddSetResponse(success = false))
-        assertEquals(SendOutcome.Accepted, send(Editing.RecordSet(EntryRequest("10305-1"))))
+        assertEquals(SendOutcome.Accepted(), send(Editing.RecordSet(EntryRequest("10305-1"))))
         answers["addPart"] = Response.success<Any>(null)
-        assertEquals(SendOutcome.Accepted, send(Editing.RecordPart(PartEntry("3001"))))
+        assertEquals(SendOutcome.Accepted(), send(Editing.RecordPart(PartEntry("3001"))))
     }
 
     @Test
@@ -198,9 +198,9 @@ class ServerSenderTest {
         answers["deletePart"] = error(404)
         answers["deleteMinifig"] = error(404)
         answers["deleteWantedItem"] = error(404)
-        assertEquals(SendOutcome.Accepted, send(Editing.DeletePart("3001", 5, null)))
-        assertEquals(SendOutcome.Accepted, send(Editing.DeleteFigure("sw0001", null)))
-        assertEquals(SendOutcome.Accepted, send(Editing.DeleteWantedItem("21330-1", Condition.NEW, null)))
+        assertEquals(SendOutcome.Accepted(), send(Editing.DeletePart("3001", 5, null)))
+        assertEquals(SendOutcome.Accepted(), send(Editing.DeleteFigure("sw0001", null)))
+        assertEquals(SendOutcome.Accepted(), send(Editing.DeleteWantedItem("21330-1", Condition.NEW, null)))
         answers["updatePart"] = error(404)
         assertEquals(
             "editing what is gone is refused",
@@ -249,16 +249,19 @@ class ServerSenderTest {
     }
 
     @Test
-    fun `the new version is handed out once`() {
+    fun `an accepted edit carries the new version`() {
         answers["updatePart"] = ok(testGenericResponse(success = true, version = "v2"))
-        send(Editing.EditPart("3001", 5, QuantityChange(1), null, "v1"), key = "p")
+        val part = send(Editing.EditPart("3001", 5, QuantityChange(1), null, "v1"), key = "p")
         answers["updateMinifig"] = ok(testGenericResponse(success = true, version = "f2"))
-        send(Editing.EditFigure("sw0001", QuantityChange(1), null, "f1"), key = "f")
+        val figure = send(Editing.EditFigure("sw0001", QuantityChange(1), null, "f1"), key = "f")
         answers["updatePart"] = ok(testGenericResponse(success = true, version = ""))
-        send(Editing.EditPart("3001", 5, QuantityChange(1), null, "v1"), key = "blank")
+        val blank = send(Editing.EditPart("3001", 5, QuantityChange(1), null, "v1"), key = "blank")
         answers["updatePart"] = error(500)
-        send(Editing.EditPart("3001", 5, QuantityChange(1), null, "v1"), key = "failed")
-        assertEquals(listOf("v2", null, "f2", null, null), listOf("p", "p", "f", "blank", "failed").map { sender.versionAfter(it) })
+        val failed = send(Editing.EditPart("3001", 5, QuantityChange(1), null, "v1"), key = "failed")
+        assertEquals(
+            listOf(SendOutcome.Accepted(version = "v2"), SendOutcome.Accepted(version = "f2"), SendOutcome.Accepted(), SendOutcome.Later),
+            listOf(part, figure, blank, failed),
+        )
     }
 
     @Test
@@ -266,14 +269,15 @@ class ServerSenderTest {
         answers["addSet"] = ok(testAddSetResponse(success = true, setNumber = "7820-1"))
         answers["getSet"] = error(404)
         val record = Editing.RecordSet(EntryRequest("7820"))
-        sender.send(record, "s")
-        sender.settled(record, "s", "a")
-        sender.settled(record, "s", "a")
-        sender.settled(Editing.SetQuantity("7820-1", 1), "q", "a")
+        val accepted = sender.send(record, "s")
+        assertEquals(SendOutcome.Accepted(createdSet = "7820-1"), accepted)
+        sender.settled(record, accepted as SendOutcome.Accepted, "a")
+        sender.settled(Editing.SetQuantity("7820-1", 1), accepted, "a")
         assertEquals(listOf("getSet" to listOf("7820-1")), calls.filter { it.first == "getSet" })
         answers["addSet"] = ok(testAddSetResponse(success = true, setNumber = ""))
-        sender.send(record, "blank")
-        sender.settled(record, "blank", "a")
+        val blank = sender.send(record, "blank")
+        assertEquals(SendOutcome.Accepted(), blank)
+        sender.settled(record, blank as SendOutcome.Accepted, "a")
         assertEquals("without a number nothing to fetch", 1, calls.count { it.first == "getSet" })
     }
 
@@ -283,7 +287,7 @@ class ServerSenderTest {
         val edit = Editing.EditPart("3001", 5, QuantityChange(1), null, "v1")
         val parts = api<PartsApi>()
         answers["updatePart"] = error(409, conflictPart)
-        val r = bench.store.directWithPrecondition(edit, Json::partConflict, {
+        val r = bench.store.directWithPrecondition(BrickJson, edit, Json::partConflict, {
             reloads++
         Outcome.Success(Unit)
         }) {
@@ -295,7 +299,7 @@ class ServerSenderTest {
         assertEquals(EntryValues(9, Money(2_5000), Condition.USED, version = "v7"), bench.outbox.heldItems().single().server)
 
         answers["updatePart"] = error(422, """{"error":"nein"}""")
-        bench.store.directWithPrecondition(edit, Json::partConflict, {
+        bench.store.directWithPrecondition(BrickJson, edit, Json::partConflict, {
             reloads++
         Outcome.Success(Unit)
         }) {
@@ -303,7 +307,7 @@ class ServerSenderTest {
         }
         bench.area = null
         answers["updatePart"] = error(409, conflictPart)
-        bench.store.directWithPrecondition(edit, Json::partConflict, {
+        bench.store.directWithPrecondition(BrickJson, edit, Json::partConflict, {
             reloads++
         Outcome.Success(Unit)
         }) {

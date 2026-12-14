@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.state
+package ch.brickinventoryapp.data
 
 import ch.brickinventoryapp.data.local.EditingSender
 import ch.brickinventoryapp.data.local.Reconcile
@@ -12,6 +12,7 @@ import ch.brickinventoryapp.offline.Editing
 import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.testing.OutboxStorage
 import ch.brickinventoryapp.offline.testing.StorageInventory
+import ch.brickinventoryapp.offline.testing.testOfflineStore
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
@@ -51,7 +52,7 @@ class OutboxSyncTest {
 
     private fun quantity(n: Int) = Editing.SetQuantity("100$n-1", 1)
 
-    private class Sender(val response: (Editing) -> SendOutcome = { SendOutcome.Accepted }) : EditingSender {
+    private class Sender(val response: (Editing) -> SendOutcome = { SendOutcome.Accepted() }) : EditingSender {
         val sent: MutableList<Editing> = Collections.synchronizedList(mutableListOf())
         val key: MutableList<String> = Collections.synchronizedList(mutableListOf())
         var brake: CompletableDeferred<Unit>? = null
@@ -66,7 +67,7 @@ class OutboxSyncTest {
     /** Store and outbox held separately: the test checks the outbox, the store doesn't show it. */
     private class World(area: suspend () -> String? = { "konto-a" }) {
         val outbox = OutboxStorage()
-        val store = OfflineStore(StorageInventory(), outbox, area)
+        val store = testOfflineStore(StorageInventory(), outbox, area)
         fun sync(s: Sender) = Reconcile(store, outbox, s)
     }
 
@@ -89,7 +90,7 @@ class OutboxSyncTest {
         val a = w.store
         for (n in 1..3) a.queue.buffer(quantity(n))
         var network = false
-        val s = Sender { if (network) SendOutcome.Accepted else SendOutcome.Later }
+        val s = Sender { if (network) SendOutcome.Accepted() else SendOutcome.Later }
         assertEquals(ReconcileOutcome.LATER, w.sync(s).send())
         assertEquals("after the first “later” nothing more may go out", listOf(1), numbers(s))
         val front = w.outbox.first("konto-a")!!
@@ -117,7 +118,7 @@ class OutboxSyncTest {
                     404
                 )
                 } else {
-                    SendOutcome.Accepted
+                    SendOutcome.Accepted()
                 }
             }
         val sync = w.sync(s)
@@ -165,14 +166,14 @@ class OutboxSyncTest {
         assertEquals(SendOutcome.Rejected("nein", 400), classify(Outcome.Failure.Server(400, "nein")))
         assertEquals(
             "2xx without a body has arrived",
-            SendOutcome.Accepted,
+            SendOutcome.Accepted(),
             classify(Outcome.Failure.EmptyResponse())
         )
     }
 
     @Test
     fun `on deleting “no longer exists” counts as arrived, anything else not`() {
-        assertEquals(SendOutcome.Accepted, deleteClassify(Outcome.Failure.Server(404, "weg")))
+        assertEquals(SendOutcome.Accepted(), deleteClassify(Outcome.Failure.Server(404, "weg")))
         assertEquals(SendOutcome.Rejected("nein", 403), deleteClassify(Outcome.Failure.Server(403, "nein")))
         assertEquals(SendOutcome.Later, deleteClassify(Outcome.Failure.Network()))
         assertEquals(

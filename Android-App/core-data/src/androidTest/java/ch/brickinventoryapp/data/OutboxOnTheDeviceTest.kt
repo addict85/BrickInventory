@@ -16,9 +16,9 @@ import ch.brickinventoryapp.model.domain.ManualPartView
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.outcome.Outcome
-import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.Slots
 import ch.brickinventoryapp.offline.testing.EncryptedRoom
+import ch.brickinventoryapp.offline.testing.testOfflineStore
 import ch.brickinventoryapp.security.StoreKey
 import ch.brickinventoryapp.security.TokenEncryption
 import kotlinx.coroutines.flow.first
@@ -80,7 +80,7 @@ class OutboxOnTheDeviceTest {
     fun anOfflineEditIsSentOnceTheServerIsThereAndAConflictIsHeldAcrossReopening() = runBlocking {
         StoreKey(keyFile, Unwrapped).fetch().fill(0)
         EncryptedRoom(context, storeKey(), name).use { room ->
-            val store = OfflineStore(room.stock, room.outbox, { "a" })
+            val store = testOfflineStore(room.stock, room.outbox, { "a" })
             store.adopt(
                 Slots.MANUAL_PARTS,
                 listOf(ManualPartView(partNumber = "3001", colorId = 5, quantity = 3, unitPrice = Money.from(1.5), condition = Condition.NEW, version = "7")),
@@ -101,7 +101,7 @@ class OutboxOnTheDeviceTest {
                     409,
                 ),
             )
-            val sync = Reconcile(store, room.outbox, ServerSender(api, api, api, store))
+            val sync = Reconcile(store, room.outbox, ServerSender(api, api, api, store, BrickJson))
             assertEquals(ReconcileOutcome.DONE, sync.send())
             val sent = server.takeRequest(2, TimeUnit.SECONDS)
             assertEquals("the edit names the version it was made on", "\"7\"", sent?.getHeader("If-Match"))
@@ -112,8 +112,8 @@ class OutboxOnTheDeviceTest {
         }
 
         EncryptedRoom(context, storeKey(), name).use { room ->
-            val store = OfflineStore(room.stock, room.outbox, { "a" })
-            val held = Reconcile(store, room.outbox, ServerSender(api, api, api, store)).held().first()
+            val store = testOfflineStore(room.stock, room.outbox, { "a" })
+            val held = Reconcile(store, room.outbox, ServerSender(api, api, api, store, BrickJson)).held().first()
             assertEquals("the held edit survives reopening", 1, held.size)
             assertEquals(EntryValues(quantity = 4, unitPrice = Money.from(2.0), condition = Condition.NEW), held.single().mine)
         }

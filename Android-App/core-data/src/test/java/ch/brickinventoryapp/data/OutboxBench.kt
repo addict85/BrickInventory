@@ -5,11 +5,11 @@ import ch.brickinventoryapp.data.local.Reconcile
 import ch.brickinventoryapp.data.local.SendOutcome
 import ch.brickinventoryapp.offline.Editing
 import ch.brickinventoryapp.offline.HeldItem
-import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.Outbox
 import ch.brickinventoryapp.offline.OutboxPlanner
 import ch.brickinventoryapp.offline.testing.OutboxStorage
 import ch.brickinventoryapp.offline.testing.StorageInventory
+import ch.brickinventoryapp.offline.testing.testOfflineStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -22,7 +22,7 @@ internal class OutboxBench(var area: String? = "a") {
     val storage = OutboxStorage()
     val outbox = RecordingOutbox(storage)
     var planned = 0
-    val store = OfflineStore(StorageInventory(), outbox, { area }, planner = OutboxPlanner { planned++ }, clock = { 1_000L })
+    val store = testOfflineStore(StorageInventory(), outbox, { area }, planner = OutboxPlanner { planned++ }, clock = { 1_000L })
     val sender = ScriptedSender()
     val reconcile = Reconcile(store, outbox, sender)
 
@@ -32,11 +32,11 @@ internal class OutboxBench(var area: String? = "a") {
     suspend fun waiting() = storage.all(area!!)
 }
 
-/** Answers per target in order; once the list is used up, every further send is accepted. */
+/** Answers per target in order; once the list is used up, every further send is accepted, with [versions] by key. */
 internal class ScriptedSender : EditingSender {
     val answers = mutableMapOf<String, ArrayDeque<SendOutcome>>()
     val sent = mutableListOf<Pair<String, String>>()
-    val settled = mutableListOf<Triple<Editing, String, String>>()
+    val settled = mutableListOf<Triple<Editing, SendOutcome.Accepted, String>>()
     val versions = mutableMapOf<String, String>()
     var beforeSend: () -> Unit = {}
 
@@ -47,14 +47,12 @@ internal class ScriptedSender : EditingSender {
     override suspend fun send(b: Editing, key: String): SendOutcome {
         beforeSend()
         sent += b.target to key
-        return answers[b.target]?.removeFirstOrNull() ?: SendOutcome.Accepted
+        return answers[b.target]?.removeFirstOrNull() ?: SendOutcome.Accepted(version = versions[key])
     }
 
-    override suspend fun settled(b: Editing, key: String, area: String) {
-        settled += Triple(b, key, area)
+    override suspend fun settled(b: Editing, accepted: SendOutcome.Accepted, area: String) {
+        settled += Triple(b, accepted, area)
     }
-
-    override fun versionAfter(key: String): String? = versions[key]
 }
 
 /** The in-memory outbox plus what OutboxStorage leaves out: held edits, rebases, the clean-up before a run. */
@@ -74,6 +72,13 @@ internal class RecordingOutbox(private val storage: OutboxStorage) : Outbox by s
         val found = held.value.firstOrNull { it.first == area && it.second.id == id } ?: return null
         held.value -= found
         return found.second
+    }
+
+    // Through this class's hold, not the storage's: OutboxStorage keeps no held edits.
+    override suspend fun settle(area: String, id: Long, held: HeldItem?, discarded: Outbox.DiscardedItem?) {
+        discarded?.let { rememberDiscarded(area, it) }
+        held?.let { hold(area, it) }
+        remove(id)
     }
 
     override suspend fun rebase(area: String, entry: String, from: String, to: String) {

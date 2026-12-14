@@ -5,6 +5,7 @@ import androidx.room.ExperimentalRoomApi
 import androidx.room.Room
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
+import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.offline.Editing
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -49,7 +50,7 @@ class StockFlowAcrossLockTest {
         },
         autoCloseMs = TimeUnit.MINUTES.toMillis(10),
     )
-    private val outbox = RoomOutbox(db, gate)
+    private val outbox = RoomOutbox(db, gate, BrickJson)
 
     @After
     fun tearDown() {

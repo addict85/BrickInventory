@@ -93,7 +93,7 @@ class TokenStoredValueTest {
     @Test
     fun `token and address apply already while writing to disk`() {
         val store = Hesitant(real)
-        val tokenStore = TokenStore(store, PlainVault, device, area).also { it.waitOnStart() }
+        val tokenStore = testTokenStore(store, PlainVault, device, area).also { it.waitOnStart() }
         val address = "https://brick.example"
         assertEquals(
             "The address only follows the disk",
@@ -109,11 +109,11 @@ class TokenStoredValueTest {
 
     @Test
     fun `a new process gets token and address from the DataStore`() = runBlocking {
-        val first = TokenStore(real, PlainVault, device, area).also { it.waitOnStart() }
+        val first = testTokenStore(real, PlainVault, device, area).also { it.waitOnStart() }
         first.saveServerUrl("https://brick.example")
         first.saveAuthToken("token-brickfan")
 
-        val newValue = TokenStore(real, PlainVault, device, area).also { it.waitOnStart() }
+        val newValue = testTokenStore(real, PlainVault, device, area).also { it.waitOnStart() }
         assertEquals("https://brick.example", newValue.serverUrlState.value)
         assertEquals("token-brickfan", newValue.authTokenState.value)
     }

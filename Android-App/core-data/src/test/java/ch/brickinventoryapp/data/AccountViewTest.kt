@@ -10,9 +10,9 @@ import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.SetSort
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.offline.Editing
-import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.testing.OutboxStorage
 import ch.brickinventoryapp.offline.testing.StorageInventory
+import ch.brickinventoryapp.offline.testing.testOfflineStore
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -56,7 +56,7 @@ import org.junit.Test
 class AccountViewTest {
 
     private var area: String? = "a"
-    private val store = OfflineStore(StorageInventory(), OutboxStorage(), { area })
+    private val store = testOfflineStore(StorageInventory(), OutboxStorage(), { area })
     private val paths = PathServer(
         "/api/v2/sets" to """{"success":true,"total":2,"sets":[{"set_number":"10-1","name":"Haus"},{"set_number":"11-1","name":"Burg"}]}""",
     )

@@ -7,7 +7,6 @@ import ch.brickinventoryapp.data.repository.safeCall
 import ch.brickinventoryapp.model.domain.EntryValues
 import ch.brickinventoryapp.model.domain.ErrorCode
 import ch.brickinventoryapp.model.domain.asMoney
-import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.network.data.api.ErrorBody
 import ch.brickinventoryapp.offline.Editing
@@ -48,12 +47,13 @@ internal suspend fun <T> Json.withPrecondition(
  * state into the list. The refusal still goes back, so the screen reports no save.
  */
 internal suspend fun <T> OfflineStore.directWithPrecondition(
+    json: Json,
     editing: Editing,
     read: Json.(String) -> EntryValues?,
     reload: suspend () -> Outcome<Unit>,
     call: suspend () -> Response<T>,
 ): Outcome<T> {
-    val (sent, r) = BrickJson.withPrecondition(read, ::classify, call)
+    val (sent, r) = json.withPrecondition(read, ::classify, call)
     if (sent is SendOutcome.Conflict && held.holdConflict(editing, sent.server)) reload()
     return r
 }

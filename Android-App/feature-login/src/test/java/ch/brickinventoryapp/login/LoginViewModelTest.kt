@@ -8,6 +8,7 @@ import ch.brickinventoryapp.data.testing.testManagementRepository
 import ch.brickinventoryapp.data.testing.testPartsRepository
 import ch.brickinventoryapp.data.testing.text
 import ch.brickinventoryapp.dataapi.session.LoginStore
+import ch.brickinventoryapp.dataapi.session.RequestBinding
 import ch.brickinventoryapp.login.ui.LoginForm
 import ch.brickinventoryapp.login.ui.PasskeyQuery
 import ch.brickinventoryapp.login.ui.PasskeyResult
@@ -184,7 +185,7 @@ class LoginViewModelTest {
         val logout = SessionFake { store.log += "abmelden" }
         return t.track(
             LoginViewModel(
-                LoginSession(t.session, viewport, store, logout, NetworkAddressRules),
+                LoginSession(t.session, viewport, store, logout, NetworkAddressRules, RequestBinding.NONE),
             QrPinRules(store, { it in roots }, NetworkAddressRules, question),
                 testAccountRepository(t.api),
                 t.hints,

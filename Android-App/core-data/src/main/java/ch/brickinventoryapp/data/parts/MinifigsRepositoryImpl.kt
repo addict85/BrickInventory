@@ -49,6 +49,7 @@ internal class MinifigsRepositoryImpl @Inject constructor(
     private val api: MinifigsApi,
     private val store: OfflineStore,
     private val retry: RetryPolicy,
+    private val json: Json,
 ) : MinifigsRepository {
 
     /** The local lists by search text, like PartsRepository.observeParts. */
@@ -128,7 +129,7 @@ internal class MinifigsRepositoryImpl @Inject constructor(
         )
         val editing = Editing.EditFigure(figNumber, change, owner, row?.version)
         val r = store.write(editing, { GenericResponse(success = true) }) { key ->
-            store.directWithPrecondition(editing, Json::figureConflict, ::refreshManualFigures) {
+            store.directWithPrecondition(json, editing, Json::figureConflict, ::refreshManualFigures) {
                 api.updateMinifig(figNumber, change.asRequest(), owner, key, ifMatch(editing.base))
             }
         }
@@ -140,7 +141,7 @@ internal class MinifigsRepositoryImpl @Inject constructor(
     override suspend fun deleteMinifig(figNumber: String, owner: Int?): Outcome<Unit> {
         val editing = Editing.DeleteFigure(figNumber, owner, manualRow(figNumber, owner)?.version)
         return store.write(editing, { GenericResponse(success = true) }) { key ->
-            store.directWithPrecondition(editing, Json::figureConflict, ::refreshManualFigures) {
+            store.directWithPrecondition(json, editing, Json::figureConflict, ::refreshManualFigures) {
                 api.deleteMinifig(figNumber, owner, key, ifMatch(editing.base))
             }
         }.done()

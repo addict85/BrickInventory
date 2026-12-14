@@ -48,11 +48,11 @@ public class TokenStore @Inject constructor(
     /** The mirrors run as long as the app lives. */
     @param:ApplicationScope private val prefsScope: CoroutineScope,
     /** Screen off with a secure lock: the token leaves the interceptor's mirror (LockedToken.wipe). */
-    private val lockWipe: LockWipe = LockWipe(),
+    private val lockWipe: LockWipe,
     /** Locked, reading the token waits; before [redemption], since a trailing lambda means the scheduler. */
-    private val lock: DeviceLock = DeviceLock { false },
+    private val lock: DeviceLock,
     /** For a token that a server switch discards without it having been readable (saveServerUrl). */
-    private val redemption: Provider<RedemptionPlanner> = Provider { RedemptionPlanner {} },
+    private val redemption: Provider<RedemptionPlanner>,
 ) : TokenMirror, TokenAdoption, CacheOwner, RedemptionSource, Credentials, LoginState, SessionEnd {
     internal companion object : TokenPreferenceKeys by TokenKeys {
         /**

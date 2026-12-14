@@ -3,6 +3,7 @@ package ch.brickinventoryapp.data
 import ch.brickinventoryapp.data.stream.SetCreateSseClient
 import ch.brickinventoryapp.data.testing.TestApi
 import ch.brickinventoryapp.dataapi.collection.SetCreateStep
+import ch.brickinventoryapp.model.json.BrickJson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
@@ -37,7 +38,7 @@ class SetCreateUnreadableTest {
         )
         val steps = runBlocking {
             withTimeout(5_000) {
-                SetCreateSseClient(TestApi.redirected(server), Dispatchers.IO).create("10305", 1, null, null, null, null).toList()
+                SetCreateSseClient(TestApi.redirected(server), Dispatchers.IO, BrickJson).create("10305", 1, null, null, null, null).toList()
             }
         }
 

@@ -7,6 +7,7 @@ import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.SetRecorded
+import ch.brickinventoryapp.model.json.BrickJson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
@@ -42,7 +43,7 @@ class SetCreateStreamTest {
 
     private fun steps(): List<SetCreateStep> = runBlocking {
         withTimeout(5_000) {
-            SetCreateSseClient(TestApi.redirected(server), Dispatchers.IO).create("10305", 1, null, null, null, null).toList()
+            SetCreateSseClient(TestApi.redirected(server), Dispatchers.IO, BrickJson).create("10305", 1, null, null, null, null).toList()
         }
     }
 
@@ -100,7 +101,7 @@ class SetCreateStreamTest {
         server.shutdown()
         val s = runBlocking {
             withTimeout(5_000) {
-                SetCreateSseClient(redirected, Dispatchers.IO).create("10305", 1, null, null, null, null).toList()
+                SetCreateSseClient(redirected, Dispatchers.IO, BrickJson).create("10305", 1, null, null, null, null).toList()
             }
         }
         assertEquals(listOf(SetCreateStep.NoConnection), s)
@@ -110,7 +111,7 @@ class SetCreateStreamTest {
     fun `purchase currency and day go along only when chosen`() {
         val done = """{"success":true,"action":"exists","set_number":"10305-1"}"""
         repeat(2) { server.enqueue(MockResponse().setHeader("Content-Type", "application/json").setBody(done)) }
-        val client = SetCreateSseClient(TestApi.redirected(server), Dispatchers.IO)
+        val client = SetCreateSseClient(TestApi.redirected(server), Dispatchers.IO, BrickJson)
         runBlocking {
             withTimeout(5_000) {
                 client.create(

@@ -5,6 +5,7 @@ import ch.brickinventoryapp.contract.testing.testSetItem
 import ch.brickinventoryapp.model.local.StockKind
 import ch.brickinventoryapp.offline.testing.OutboxStorage
 import ch.brickinventoryapp.offline.testing.StorageInventory
+import ch.brickinventoryapp.offline.testing.testOfflineStore
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -62,7 +63,7 @@ class OfflineStoreLockTest {
     }
 
     private val stock = HoldingInventory()
-    private val store = OfflineStore(stock, OutboxStorage(), { "a" })
+    private val store = testOfflineStore(stock, OutboxStorage(), { "a" })
 
     private suspend fun quantity() = store.read(Slots.SETS)!!.list.single().quantity
 
@@ -98,7 +99,7 @@ class OfflineStoreLockTest {
     fun `the observed area follows the session without anyone writing`() = runBlocking {
         val session = MutableStateFlow<String?>("a")
         // The point query stays at „a“: only the flow of the session is observed.
-        val store = OfflineStore(StorageInventory(), OutboxStorage(), { "a" }, areaFlow = session)
+        val store = testOfflineStore(StorageInventory(), OutboxStorage(), { "a" }, areaFlow = session)
         store.adopt(Slots.SETS, listOf(testSetItem(setNumber = "10001-1")).map { it.asView() })
         assertEquals(listOf("10001-1"), store.observe(Slots.SETS).first().list.map { it.setNumber })
         session.value = null

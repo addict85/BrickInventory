@@ -4,10 +4,12 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.offline.room.EncryptedInventoryFactory
 import ch.brickinventoryapp.offline.room.InventoryDatabase
 import ch.brickinventoryapp.offline.room.RoomOutbox
+import ch.brickinventoryapp.offline.room.StockGate
 import ch.brickinventoryapp.offline.room.StockLocked
 import ch.brickinventoryapp.security.StoreKey
 import ch.brickinventoryapp.security.TokenEncryption
@@ -76,10 +78,10 @@ class StockLockOnTheDeviceTest {
     }
 
     private fun enqueue(set: String) = runBlocking {
-        RoomOutbox(db).enqueue("a", Editing.SetQuantity(set, 1), now = 1, key = "k-$set")
+        RoomOutbox(db, StockGate(), BrickJson).enqueue("a", Editing.SetQuantity(set, 1), now = 1, key = "k-$set")
     }
 
-    private fun queued() = runBlocking { RoomOutbox(db).all("a").map { (it.editing as Editing.SetQuantity).setNumber } }
+    private fun queued() = runBlocking { RoomOutbox(db, StockGate(), BrickJson).all("a").map { (it.editing as Editing.SetQuantity).setNumber } }
 
     /** The close follows the last operation after a short grace (LaterOpened); Room's own timeout is ten minutes. */
     private fun handlesSoonGone(): List<String> {
@@ -127,7 +129,7 @@ class StockLockOnTheDeviceTest {
         assertNull("the running transaction is not cut off", failure)
         assertEquals("right after it, no handle on the file is left", emptyList<String>(), handlesSoonGone())
         lockWipe.restore()
-        assertEquals("both steps of the transaction are stored", 2, runBlocking { RoomOutbox(db).all("a") }.single().attempts)
+        assertEquals("both steps of the transaction are stored", 2, runBlocking { RoomOutbox(db, StockGate(), BrickJson).all("a") }.single().attempts)
     }
 
     @Test
