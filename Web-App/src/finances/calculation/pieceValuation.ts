@@ -234,6 +234,40 @@ export async function valueParts(k: FinancesContext, viewerId: number, idsChoice
   return (await traceParts(k, viewerId, idsChoice)).response;
 }
 
+/** The answer for an account without manual parts. @param currency the viewer's currency */
+function noParts(currency: string) {
+  return {
+    response: {
+      currency,
+      parts: [],
+      ...total([]),
+      foreign_currency_purchases: 0,
+      converted_purchase_prices: 0,
+      prices_pending: 0,
+    },
+    traces: [] as ItemTrace[],
+  };
+}
+
+/** What the list shows of a part besides its value. */
+function partColumns(part: repo.ManualPart, acqs: { unit_price?: unknown }[]) {
+  return {
+    id: part.id,
+    user_id: part.user_id,
+    part_number: part.part_number,
+    bl_part_number: part.bl_part_number,
+    part_name: part.part_name,
+    color_id: part.color_id,
+    color_name: part.color_name,
+    color_hex: part.color_hex,
+    quantity: part.quantity || 1,
+    image_url: part.image_url,
+    image_local: part.image_local,
+    // The newest acquisition; the web app only uses the value as a fallback.
+    unit_price: acqs.at(-1)?.unit_price ?? null,
+  };
+}
+
 export async function traceParts(k: FinancesContext, viewerId: number, idsChoice: Viewer | Scope) {
   const uids = asIds(await k.household.scopeFrom(idsChoice));
   const [currency, ttl] = await Promise.all([
@@ -241,18 +275,7 @@ export async function traceParts(k: FinancesContext, viewerId: number, idsChoice
     priceTtlHours(k),
   ]);
   const manualParts = await k.holdings.manualPartsToValuation(uids);
-  if (!manualParts.length)
-    return {
-      response: {
-        currency,
-        parts: [],
-        ...total([]),
-        foreign_currency_purchases: 0,
-        converted_purchase_prices: 0,
-        prices_pending: 0,
-      },
-      traces: [] as ItemTrace[],
-    };
+  if (!manualParts.length) return noParts(currency);
 
   const blNumber = (p: repo.ManualPart) => String(p.bl_part_number || p.part_number);
   await loadBlNumbersBefore(k, manualParts.map(blNumber));
@@ -294,25 +317,8 @@ export async function traceParts(k: FinancesContext, viewerId: number, idsChoice
       history: { kind: 'part', number: historyNumber, color: Number(historyColor) || 0, estimated: false },
       pricedAt: seen.oldest,
     };
-    const row = {
-      id: part.id,
-      user_id: part.user_id,
-      part_number: part.part_number,
-      bl_part_number: part.bl_part_number,
-      part_name: part.part_name,
-      color_id: part.color_id,
-      color_name: part.color_name,
-      color_hex: part.color_hex,
-      quantity: part.quantity || 1,
-      image_url: part.image_url,
-      image_local: part.image_local,
-      // The newest acquisition; the web app only uses the value as a fallback.
-      unit_price: acqs.at(-1)?.unit_price ?? null,
-      ...priceData,
-      // After ...priceData so that the weighted value wins.
-      ...value,
-    };
-    return { row, trace };
+    // After ...priceData so that the weighted value wins.
+    return { row: { ...partColumns(part, acqs), ...priceData, ...value }, trace };
   });
 
   const done: { row: Record<string, unknown>; trace: ItemTrace }[] = await parallelLimit(tasks, 5);

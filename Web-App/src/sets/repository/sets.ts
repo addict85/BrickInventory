@@ -209,28 +209,25 @@ function setsSource(uids: number[]): string {
           ${setQuantityJoin('s', 'sm', '= ANY($1)')}) s`;
 }
 
-/** Several accounts are merged per set; the storage location describes the
- * copy and is therefore enumerated instead of chosen. */
-export async function setList(db: DbInterface, uids: number[], f: SetFilter) {
-  const SET_COLS = [
-    'set_number',
-    'name',
-    'year',
-    'theme',
-    'pieces',
-    'minifigs',
-    'quantity',
-    'image_local',
-    'image_url',
-    'added_at',
-    'storage',
-  ]
-    .map(c => `s.${c}`)
-    .join(', ');
-  const { search, theme, sort, storage } = f;
+const SET_COLS = [
+  'set_number',
+  'name',
+  'year',
+  'theme',
+  'pieces',
+  'minifigs',
+  'quantity',
+  'image_local',
+  'image_url',
+  'added_at',
+  'storage',
+]
+  .map(c => `s.${c}`)
+  .join(', ');
 
-  const setsFrom = setsSource(uids);
-  const SET_OWNER_COL = uids.length > 1 ? ', s.owner_ids' : '';
+/** Search, theme and storage location as one condition over the set source; $1 is the account list. */
+function setListWhere(uids: number[], f: SetFilter): { whereSql: string; params: unknown[] } {
+  const { search, theme, storage } = f;
   const where = uids.length > 1 ? [] : ['s.user_id = ANY($1)'];
   const params: unknown[] = [uids];
   if (theme) {
@@ -250,29 +247,12 @@ export async function setList(db: DbInterface, uids: number[], f: SetFilter) {
                  OR LOWER(COALESCE(s.theme,'')) LIKE $${i}${E} OR COALESCE(s.year,0)::text LIKE $${i}${E}
                  OR ${aliasMatches('s.set_number', `$${i}`)})`);
   }
-  const whereSql = where.length ? where.join(' AND ') : 'TRUE';
-  // fromTable: direct access also delivers inherited properties.
-  const orderSql = fromTable(SET_SORTS, sort, SET_SORTS.added_desc);
+  return { whereSql: where.length ? where.join(' AND ') : 'TRUE', params };
+}
 
-  // Without page_size unlimited.
-  const listParams = [...params];
-  let limitSql = '';
-  if (f.page) {
-    listParams.push(f.page.size, f.page.offset);
-    limitSql = ` LIMIT $${listParams.length - 1} OFFSET $${listParams.length}`;
-  }
-
-  // The set query first: the instructions need the page's set numbers.
-  const [sets, countRow, themeRows] = await Promise.all([
-    // One grouped scan via LEFT JOIN instead of three correlated subqueries per row.
-    db.all<Row<SetListenRow>>(
-      `SELECT ${SET_COLS}${SET_OWNER_COL},
-      a.max_purchase_price, a.avg_purchase_price, a.purchase_price_estimated, a.last_purchase,
-      ROUND(a.avg_purchase_price * s.quantity, 2) AS purchase_total,
-      COALESCE(a.acq_count, 0)::int AS acq_count, COALESCE(a.used_count, 0)::int AS used_count
-      FROM ${setsFrom}
-      LEFT JOIN (
-        SELECT set_number,
+/** Purchases per set in one grouped scan, joined instead of three correlated subqueries per row. */
+function acquisitionAggregate(): string {
+  return `SELECT set_number,
                MAX(purchase_price) FILTER (WHERE ${inAccountCurrency('set_acquisitions')}) AS max_purchase_price,
                -- Purchase price weighted by quantity: 2x100 and 1x160 make 120, not 130 nor MAX()'s
                -- 160. The tile shows it until a market price is loaded.
@@ -288,26 +268,54 @@ export async function setList(db: DbInterface, uids: number[], f: SetFilter) {
                COUNT(*) FILTER (WHERE condition = 'U') AS used_count
         FROM ${setAcquisitionsTable()} set_acquisitions ${accountCurrencyJoin('set_acquisitions')}
         WHERE set_acquisitions.user_id = ANY($1)
-        GROUP BY set_number
-      ) a ON a.set_number = s.set_number
+        GROUP BY set_number`;
+}
+
+/** The themes of ALL sets, otherwise the select field shrinks while paging. */
+function ownedThemes(db: DbInterface, uids: number[]) {
+  return db.all<{ theme: string }>(
+    `SELECT DISTINCT rt.name AS theme
+            FROM ${setsTable()} s JOIN ${rbSetsTable()} rs ON rs.set_num = s.set_number
+            JOIN ${rbThemesTable()} rt ON rt.id = rs.theme_id
+           WHERE s.user_id = ANY($1) AND rt.name IS NOT NULL AND rt.name <> ''
+           ORDER BY rt.name`,
+    [uids],
+  );
+}
+
+/** Several accounts are merged per set; the storage location describes the
+ * copy and is therefore enumerated instead of chosen. */
+export async function setList(db: DbInterface, uids: number[], f: SetFilter) {
+  const setsFrom = setsSource(uids);
+  const SET_OWNER_COL = uids.length > 1 ? ', s.owner_ids' : '';
+  const { whereSql, params } = setListWhere(uids, f);
+  // fromTable: direct access also delivers inherited properties.
+  const orderSql = fromTable(SET_SORTS, f.sort, SET_SORTS.added_desc);
+
+  // Without page_size unlimited.
+  const listParams = [...params];
+  let limitSql = '';
+  if (f.page) {
+    listParams.push(f.page.size, f.page.offset);
+    limitSql = ` LIMIT $${listParams.length - 1} OFFSET $${listParams.length}`;
+  }
+
+  const [sets, countRow, themeRows] = await Promise.all([
+    db.all<Row<SetListenRow>>(
+      `SELECT ${SET_COLS}${SET_OWNER_COL},
+      a.max_purchase_price, a.avg_purchase_price, a.purchase_price_estimated, a.last_purchase,
+      ROUND(a.avg_purchase_price * s.quantity, 2) AS purchase_total,
+      COALESCE(a.acq_count, 0)::int AS acq_count, COALESCE(a.used_count, 0)::int AS used_count
+      FROM ${setsFrom}
+      LEFT JOIN (${acquisitionAggregate()}) a ON a.set_number = s.set_number
       WHERE ${whereSql} ORDER BY ${orderSql}${limitSql}`,
       listParams,
     ),
     f.page
       ? db.get<{ c: number }>(`SELECT COUNT(*)::int AS c FROM ${setsFrom} WHERE ${whereSql}`, params)
       : Promise.resolve(null),
-    // From ALL sets, otherwise the select field shrinks while paging; only on the
-    // first page.
-    f.themes
-      ? db.all<{ theme: string }>(
-          `SELECT DISTINCT rt.name AS theme
-                  FROM ${setsTable()} s JOIN ${rbSetsTable()} rs ON rs.set_num = s.set_number
-                  JOIN ${rbThemesTable()} rt ON rt.id = rs.theme_id
-                 WHERE s.user_id = ANY($1) AND rt.name IS NOT NULL AND rt.name <> ''
-                 ORDER BY rt.name`,
-          [uids],
-        )
-      : Promise.resolve(null),
+    // Only on the first page.
+    f.themes ? ownedThemes(db, uids) : Promise.resolve(null),
   ]);
   return { sets, countRow, themeRows };
 }

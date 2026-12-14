@@ -413,12 +413,7 @@
       }
     },
     {
-      "includes": [
-        "public/js/components/charts.js",
-        "public/js/logviewer.js",
-        "public/js/views/shell/mobile.js",
-        "public/js/theme-boot.js"
-      ],
+      "includes": ["public/js/logviewer.js", "public/js/views/shell/mobile.js", "public/js/theme-boot.js"],
       "linter": {
         "rules": {
           "complexity": {
