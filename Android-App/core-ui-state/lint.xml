@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <lint>
-    <!-- core-ui-state is pure Kotlin without @Keep (moduleEdgesCheck); the
+    <!-- core-ui-state is pure Kotlin (ModuleEdges.jvmOnly, moduleEdgesCheck), without @Keep; the
          serialized enums are kept by app/proguard-rules.pro. -->
     <issue id="MissingKeepAnnotation" severity="ignore" />
     <!-- The check comes from Navigation; core-ui-state's own lint does not know it. -->

@@ -72,7 +72,7 @@ object ModuleEdges {
      * Core modules in plain Kotlin: types and interfaces every layer shares. An Android type there
      * (Context, Intent, Uri) would tie the shared language to the platform and its tests to Robolectric.
      */
-    val jvmOnly: Set<String> = setOf("core-model", "core-contract", "core-data-api")
+    val jvmOnly: Set<String> = setOf("core-model", "core-ui-state", "core-contract", "core-data-api")
 
     /** The violation if [module] applies the Android library plugin although it must stay plain Kotlin. */
     fun androidViolation(module: String): String? =

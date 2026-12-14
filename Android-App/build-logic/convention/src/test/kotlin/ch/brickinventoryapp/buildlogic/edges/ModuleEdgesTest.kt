@@ -122,6 +122,10 @@ class ModuleEdgesTest {
             "core-data-api stays plain Kotlin (ModuleEdges.jvmOnly): use brickinventory.jvm.library",
             ModuleEdges.androidViolation("core-data-api"),
         )
+        assertEquals(
+            "core-ui-state stays plain Kotlin (ModuleEdges.jvmOnly): use brickinventory.jvm.library",
+            ModuleEdges.androidViolation("core-ui-state"),
+        )
     }
 
     @Test
@@ -157,19 +161,19 @@ class ModuleEdgesTest {
                     "implementation modules only in app/di/ (ModuleEdges.appWiring)",
                 "app/MainActivity.kt names ch.brickinventoryapp.network.util.AppLogger from core-network: " +
                     "implementation modules only in app/di/ (ModuleEdges.appWiring)",
+                "app/BrickInventoryApp.kt names ch.brickinventoryapp.data.di.Scopes from core-data: " +
+                    "implementation modules only in app/di/ (ModuleEdges.appWiring)",
             ),
             ModuleEdges.appWiringViolations(
                 mapOf(
                     "csv/CsvImportViewModel.kt" to listOf("ch.brickinventoryapp.data.stream.CsvImportRepository"),
-                "app/BrickInventoryApp.kt names ch.brickinventoryapp.data.di.Scopes from core-data: " +
-                    "implementation modules only in app/di/ (ModuleEdges.appWiring)",
                     "nav/di/Hidden.kt" to listOf("ch.brickinventoryapp.security.Transcript"),
                     "MainActivity.kt" to listOf("ch.brickinventoryapp.network.util.AppLogger"),
+                    "BrickInventoryApp.kt" to listOf("ch.brickinventoryapp.data.di.Scopes"),
                 ),
             ),
         )
     }
-                    "BrickInventoryApp.kt" to listOf("ch.brickinventoryapp.data.di.Scopes"),
 
     @Test
     fun `implementation names in a source, imports and inline`() {

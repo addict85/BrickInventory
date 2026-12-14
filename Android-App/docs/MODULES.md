@@ -37,7 +37,7 @@ steht ein `@Suppress` mit Grund an der Stelle.
 Modulkanten (`project(":…")`) trägt keine Konvention ein; sie stehen im Skript
 des Moduls, die Konvention prüft sie nur. Ein SDK-Sprung ist eine Zeile in
 `build-logic/convention/src/main/kotlin/ch/brickinventoryapp/buildlogic/Sdk.kt`.
-`core-model`, `core-contract` und `core-data-api` bleiben reines Kotlin (`brickinventory.jvm.library`);
+`core-model`, `core-ui-state`, `core-contract` und `core-data-api` bleiben reines Kotlin (`brickinventory.jvm.library`);
 `ModuleEdges.jvmOnly` lässt für sie `brickinventory.android.library` nicht zu.
 
 | Modul | Paketstamm | Inhalt |
