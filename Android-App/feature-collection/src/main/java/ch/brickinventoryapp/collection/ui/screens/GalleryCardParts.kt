@@ -253,8 +253,10 @@ internal fun TileTexts(
                 style = MaterialTheme.typography.bodyMedium.copy(hyphens = Hyphens.Auto, lineBreak = LineBreak.Paragraph),
                 onTextLayout = { namedRows = it.lineCount }
             )
+            // Without a name (added offline, details not fetched yet) the title already is the number; an empty
+            // line keeps the tile as tall as its neighbours instead of repeating it.
             Text(
-                set.setNumber,
+                if (set.name == null) "" else set.setNumber,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
