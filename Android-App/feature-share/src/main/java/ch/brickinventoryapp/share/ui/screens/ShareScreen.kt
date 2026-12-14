@@ -3,20 +3,30 @@ package ch.brickinventoryapp.share.ui.screens
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,12 +50,14 @@ import ch.brickinventoryapp.share.ui.viewmodel.ShareContent
 import ch.brickinventoryapp.share.ui.viewmodel.ShareProblem
 import ch.brickinventoryapp.share.ui.viewmodel.ShareRow
 import ch.brickinventoryapp.share.ui.viewmodel.ShareUiState
+import ch.brickinventoryapp.ui.components.DetailTopAppBar
 import ch.brickinventoryapp.ui.components.ErrorHint
 import ch.brickinventoryapp.ui.components.HintText
 import ch.brickinventoryapp.ui.components.LoadCircle
 import ch.brickinventoryapp.ui.components.SearchField
-import ch.brickinventoryapp.ui.components.Subpage
+import ch.brickinventoryapp.ui.theme.ReadingWidth
 import ch.brickinventoryapp.ui.theme.Spacing
+import ch.brickinventoryapp.ui.theme.centeredUntil
 import ch.brickinventoryapp.ui.util.fmtMoney
 import ch.brickinventoryapp.ui.util.fmtTag
 import ch.brickinventoryapp.uistate.ErrorClass
@@ -53,7 +65,9 @@ import ch.brickinventoryapp.uistate.ErrorClass
 /**
  * One share, view only: who shares it and until when, a tab per shared view, no control that changes anything.
  * A share that ended, a session that is gone or a foreign certificate replaces everything below the title.
+ * A lazy list like the app's main lists: a shared collection can hold thousands of rows.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 public fun ShareScreen(
     state: ShareUiState,
@@ -74,36 +88,59 @@ public fun ShareScreen(
             onCancel = { asking = false },
         )
     }
-    Subpage(stringResource(R.string.share_redeem_title), snackbar, onBack) {
-        state.share?.let { share ->
-            Column(Modifier.testTag("share-banner")) {
-                Text(
-                    stringResource(R.string.share_banner, share.ownerName),
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.semantics { heading() }
-                )
-                fmtTag(share.expiresAt)?.let { Text(stringResource(R.string.share_until, it), style = MaterialTheme.typography.bodySmall) }
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
+        topBar = { DetailTopAppBar(stringResource(R.string.share_redeem_title), onBack, close = false) },
+    ) { inner ->
+        PullToRefreshBox(
+            isRefreshing = state.refreshing,
+            onRefresh = actions::refresh,
+            modifier = Modifier.fillMaxSize().padding(inner),
+        ) {
+            LazyColumn(
+                Modifier.fillMaxSize().centeredUntil(ReadingWidth.list).testTag("share-list"),
+                contentPadding = PaddingValues(Spacing.large),
+                verticalArrangement = Arrangement.spacedBy(Spacing.large),
+            ) {
+                state.share?.let { share -> item(key = "banner") { Banner(share.ownerName, share.expiresAt) } }
+                val problem = state.problem
+                if (problem != null) {
+                    item(key = "problem") { WholeProblem(problem, owner, actions::retry) { asking = true } }
+                    return@LazyColumn
+                }
+                item(key = "tabs") { Tabs(state, actions) }
+                if (state.tab != null && state.tab != SharedView.FINANCES) {
+                    item(key = "search") { SearchField(state.search, actions::search, stringResource(R.string.share_search)) }
+                }
+                content(state.content, actions)
             }
         }
-        val problem = state.problem
-        if (problem != null) {
-            WholeProblem(problem, owner, actions::retry) { asking = true }
-            return@Subpage
+    }
+}
+
+@Composable
+private fun Banner(ownerName: String, expiresAt: String?) {
+    Column(Modifier.testTag("share-banner")) {
+        Text(
+            stringResource(R.string.share_banner, ownerName),
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.semantics { heading() }
+        )
+        fmtTag(expiresAt)?.let { Text(stringResource(R.string.share_until, it), style = MaterialTheme.typography.bodySmall) }
+    }
+}
+
+@Composable
+private fun Tabs(state: ShareUiState, actions: ShareActions) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+        for (view in state.views) {
+            FilterChip(
+                selected = view == state.tab,
+                onClick = { actions.select(view) },
+                label = { Text(viewName(view)) },
+                modifier = Modifier.testTag("share-tab-${view.name.lowercase()}"),
+            )
         }
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-            for (view in state.views) {
-                FilterChip(
-                    selected = view == state.tab,
-                    onClick = { actions.select(view) },
-                    label = { Text(viewName(view)) },
-                    modifier = Modifier.testTag("share-tab-${view.name.lowercase()}"),
-                )
-            }
-        }
-        if (state.tab != null && state.tab != SharedView.FINANCES) {
-            SearchField(state.search, actions::search, stringResource(R.string.share_search))
-        }
-        Content(state.content, actions)
     }
 }
 
@@ -128,25 +165,25 @@ private fun WholeProblem(problem: ShareProblem, owner: String, onRetry: () -> Un
     }
 }
 
-@Composable
-private fun Content(content: ShareContent, actions: ShareActions) {
+private fun LazyListScope.content(content: ShareContent, actions: ShareActions) {
     when (content) {
-        ShareContent.Loading -> LoadCircle()
-        is ShareContent.Failure -> when (content.problem) {
-            ShareProblem.Offline -> ErrorHint(null, actions::retry, ErrorClass.OFFLINE)
-            else -> ErrorHint((content.problem as? ShareProblem.Other)?.message, actions::retry, ErrorClass.UNKNOWN)
+        ShareContent.Loading -> item(key = "loading") { LoadCircle() }
+        is ShareContent.Failure -> item(key = "failure") {
+            when (content.problem) {
+                ShareProblem.Offline -> ErrorHint(null, actions::retry, ErrorClass.OFFLINE)
+                else -> ErrorHint((content.problem as? ShareProblem.Other)?.message, actions::retry, ErrorClass.UNKNOWN)
+            }
         }
-        is ShareContent.Finances -> FinancesContent(content.finances, actions)
+        is ShareContent.Finances -> financesContent(content.finances, actions)
         is ShareContent.Rows -> {
-            if (content.rows.isEmpty()) HintText(Icons.Outlined.Inbox, stringResource(R.string.share_empty))
-            for (row in content.rows) RowCard(row, content.currency, actions)
+            if (content.rows.isEmpty()) item(key = "empty") { HintText(Icons.Outlined.Inbox, stringResource(R.string.share_empty)) }
+            // No keys from the rows: the same set can come twice (new and used), and a key may occur only once.
+            items(content.rows) { row -> RowCard(row, content.currency, actions) }
             if (content.rows.size < content.total) {
-                if (content.loadingMore) {
-                    LoadCircle()
-                } else {
-                    OutlinedButton(onClick = actions::more, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.share_more))
-                    }
+                item(key = "more") {
+                    LoadCircle(Modifier.testTag("share-more"))
+                    // Composed only once the end scrolls into view: the next page follows without a tap.
+                    LaunchedEffect(content.rows.size) { actions.more() }
                 }
             }
         }
@@ -173,17 +210,18 @@ private fun RowCard(row: ShareRow, currency: CurrencyCode, actions: ShareActions
 
 private fun conditionLabel(condition: Condition) = if (condition == Condition.USED) R.string.condition_used else R.string.condition_new
 
-@Composable
-private fun FinancesContent(finances: SharedFinances, actions: ShareActions) {
-    Card(Modifier.fillMaxWidth().testTag("share-finances")) {
-        Column(Modifier.padding(Spacing.medium), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-            MoneyLine(R.string.share_market_value, finances.marketValue, finances.currency)
-            // Purchase cost and profit only where the share shows purchase prices: the server sends null otherwise.
-            finances.costBasis?.let { MoneyLine(R.string.share_cost_basis, it, finances.currency) }
-            finances.profit?.let { MoneyLine(R.string.share_profit, it, finances.currency) }
+private fun LazyListScope.financesContent(finances: SharedFinances, actions: ShareActions) {
+    item(key = "finances") {
+        Card(Modifier.fillMaxWidth().testTag("share-finances")) {
+            Column(Modifier.padding(Spacing.medium), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                MoneyLine(R.string.share_market_value, finances.marketValue, finances.currency)
+                // Purchase cost and profit only where the share shows purchase prices: the server sends null otherwise.
+                finances.costBasis?.let { MoneyLine(R.string.share_cost_basis, it, finances.currency) }
+                finances.profit?.let { MoneyLine(R.string.share_profit, it, finances.currency) }
+            }
         }
     }
-    for (set in finances.sets) {
+    items(finances.sets) { set ->
         RowCard(
             ShareRow(
                 set.setNumber,

@@ -1636,7 +1636,6 @@
     <string name="share_view_wanted">Liste de souhaits</string>
     <string name="share_view_finances">Finances</string>
     <string name="share_search">Rechercher un numéro ou un nom</string>
-    <string name="share_more">Afficher plus</string>
     <string name="share_empty">Rien ici pour l’instant.</string>
     <string name="share_none_title">Aucune collection partagée</string>
     <string name="share_none_text">Ouvre le lien d’une invitation et la collection apparaît ici.</string>

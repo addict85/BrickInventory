@@ -39,6 +39,7 @@ private object NoActions : ShareActions {
     override fun search(text: String) = Unit
     override fun more() = Unit
     override fun retry() = Unit
+    override fun refresh() = Unit
     override suspend fun image(address: String): ImageBitmap? = null
 }
 
