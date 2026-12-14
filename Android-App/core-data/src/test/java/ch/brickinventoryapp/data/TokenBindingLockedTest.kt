@@ -8,6 +8,7 @@ import ch.brickinventoryapp.data.device.DevicesStore
 import ch.brickinventoryapp.data.redemption.RedemptionJob
 import ch.brickinventoryapp.data.redemption.RedemptionPlanner
 import ch.brickinventoryapp.data.testing.testTrustCipher
+import ch.brickinventoryapp.data.token.TokenParts
 import ch.brickinventoryapp.data.token.TokenStore
 import ch.brickinventoryapp.network.util.NetworkPolicy
 import ch.brickinventoryapp.security.TokenEncryption
@@ -29,6 +30,7 @@ import org.robolectric.annotation.Config
 import java.io.File
 import java.util.Collections
 import java.util.concurrent.atomic.AtomicInteger
+import javax.inject.Provider
 
 /**
  * A token goes only to the server that issued it — even if the keystore is locked during
@@ -64,10 +66,13 @@ class TokenBindingLockedTest {
     private val store = PreferenceDataStoreFactory.create { File(ctx.filesDir, "bindung-${System.nanoTime()}.preferences_pb") }
 
     /** A process start: new instance, own scope, the same disk. */
-    private fun start(vault: TokenEncryption): TokenStore {
+    private fun start(vault: TokenEncryption): TokenStore = startParts(vault).store(planner).also { it.waitOnStart() }
+
+    private val planner = Provider { RedemptionPlanner { job -> scheduled += job } }
+
+    private fun startParts(vault: TokenEncryption): TokenParts {
         val area = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { areas += it }
-        return testTokenStore(store, vault, DevicesStore(ctx, store, testTrustCipher()), area) { RedemptionPlanner { scheduled += it } }
-            .also { it.waitOnStart() }
+        return testTokenParts(store, vault, DevicesStore(ctx, store, testTrustCipher()), area)
     }
 
     private fun end() = areas.forEach { it.cancel() }.also { areas.clear() }
@@ -92,7 +97,8 @@ class TokenBindingLockedTest {
         end()
 
         // Restart: the first five openings (startup) are locked, memory reports "".
-        val locked = start(Vault(5))
+        val lockedParts = startParts(Vault(5))
+        val locked = lockedParts.store(planner).also { it.waitOnStart() }
         runBlocking {
             assertEquals("The startup reports the sign-in mask", "", locked.tokenNow())
             locked.saveServerUrl(b)
@@ -101,7 +107,7 @@ class TokenBindingLockedTest {
         assertFalse("A's token is still there after the switch", TokenStore.AUTH_TOKEN_ENC in p.asMap())
         assertFalse(TokenStore.AUTH_TOKEN in p.asMap())
         assertFalse(TokenStore.TOKEN_ORIGIN in p.asMap() || TokenStore.TOKEN_ORIGIN_SECRET in p.asMap())
-        val job = runBlocking { locked.redemptionJob() }
+        val job = runBlocking { lockedParts.redemptions.redemptionJob() }
         assertTrue("A job for B would carry A's token there: $job", job == null || job.serverUrl == a)
         assertEquals(
             "A is signed out later, with A's token",

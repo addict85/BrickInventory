@@ -17,6 +17,7 @@ import ch.brickinventoryapp.auth.StepGuard
 import ch.brickinventoryapp.data.device.DevicesStore
 import ch.brickinventoryapp.data.redemption.RedemptionPlanner
 import ch.brickinventoryapp.data.testing.testTrustCipher
+import ch.brickinventoryapp.data.token.TokenParts
 import ch.brickinventoryapp.data.token.TokenStore
 import ch.brickinventoryapp.model.util.DeviceLock
 import ch.brickinventoryapp.model.util.LockWipe
@@ -180,7 +181,7 @@ class DevicesProtectionTest {
             override fun decrypt(saved: String) = saved
         }
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        return TokenStore(store, vault, device, scope, LockWipe(), DeviceLock { false }, { RedemptionPlanner {} }) to device
+        return TokenStore(TokenParts(store, vault, device, scope, LockWipe(), DeviceLock { false }), { RedemptionPlanner {} }) to device
     }
 
     /**

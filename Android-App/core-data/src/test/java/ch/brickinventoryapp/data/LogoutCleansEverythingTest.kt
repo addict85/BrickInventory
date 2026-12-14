@@ -192,7 +192,8 @@ class LogoutCleansEverythingTest {
         val address = server.url("/").toString().trimEnd('/')
         val store = PreferenceDataStoreFactory.create { File(ctx.filesDir, "abmelden-${System.nanoTime()}.preferences_pb") }
         val device = DevicesStore(ctx, store, testTrustCipher())
-        val prefs = testTokenStore(store, tokenVault, device, area).also { it.waitOnStart() }
+        val parts = testTokenParts(store, tokenVault, device, area)
+        val prefs = parts.store().also { it.waitOnStart() }
         prefs.saveServerUrl(address)
         prefs.saveAuthToken("token-brickfan")
         prefs.saveUsername("brickfan")
@@ -236,7 +237,7 @@ class LogoutCleansEverythingTest {
             if (requestBinding.forgotten == 0) seenAtTokenKey += "request key still there"
         }
         requestBinding.atForget = { if (tokenVault.forgotten == 1) seenAtTokenKey += "token key gone before the request key" }
-        cleanup(prefs, AccountDataDeletion(offline), imageClient, preview, loader, crashes, storeKey, pending = false).cleanUp()
+        cleanup(parts.writer, AccountDataDeletion(offline), imageClient, preview, loader, crashes, storeKey, pending = false).cleanUp()
 
         assertEquals(
             "the keys go last, in their order",
@@ -277,12 +278,13 @@ class LogoutCleansEverythingTest {
     fun `a waiting sign-out job keeps the token key`() = runBlocking {
         val store = PreferenceDataStoreFactory.create { File(ctx.filesDir, "warten-${System.nanoTime()}.preferences_pb") }
         val device = DevicesStore(ctx, store, testTrustCipher())
-        val prefs = testTokenStore(store, tokenVault, device, area).also { it.waitOnStart() }
+        val parts = testTokenParts(store, tokenVault, device, area)
+        val prefs = parts.store().also { it.waitOnStart() }
         val storeKey = StoreKey(File(ctx.noBackupFilesDir, "warten.key"), PlainVault())
         val preview =
             PreviewMemory({ File(ctx.filesDir, "vorschau2") }, StoreCipher { storeKey.forTarget("v") }) { storeKey.forTarget("n") }
         cleanup(
-            prefs,
+            parts.writer,
             AccountDataDeletion(TestStore()),
             OkHttpClient(),
             preview,

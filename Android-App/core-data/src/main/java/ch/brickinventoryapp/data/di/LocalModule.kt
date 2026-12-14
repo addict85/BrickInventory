@@ -11,7 +11,6 @@ import ch.brickinventoryapp.data.device.DevicesStore
 import ch.brickinventoryapp.data.device.LanguageStore
 import ch.brickinventoryapp.data.device.NetworkTrust
 import ch.brickinventoryapp.data.device.RedemptionLog
-import ch.brickinventoryapp.data.device.SessionEnd
 import ch.brickinventoryapp.data.device.TokenAdoption
 import ch.brickinventoryapp.data.device.TokenMirror
 import ch.brickinventoryapp.data.file.InstructionDownload
@@ -116,8 +115,6 @@ internal abstract class LocalModule {
     @Binds abstract fun access(p: TokenStore): Credentials
 
     @Binds abstract fun loginState(p: TokenStore): LoginState
-
-    @Binds abstract fun sessionEnd(p: TokenStore): SessionEnd
 
     @Binds abstract fun tokenMirror(p: TokenStore): TokenMirror
 
