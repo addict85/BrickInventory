@@ -203,10 +203,12 @@ class ShareRepositoryTest {
         const val SENT = """{"success":true,"sent":true}"""
         const val SHARE = """{"owner_name":"Anna","views":["sets","finances"],"show_purchase_prices":false,"expires_at":"2027-03-12T10:00:00Z"}"""
         val CONFIRMED = """{"success":true,"share":$SHARE,"guest_token":"$GUEST"}"""
-        const val SETS = """{"success":true,"total":1,"sets":[{"set_number":"75001-1","name":"Geteiltes Set","year":2020,"theme":"Probe",""" +
-            """"pieces":50,"minifigs":0,"quantity":1,"condition":"new","image":"/images/sets/75001-1.jpg"}]}"""
+        const val SETS = """{"success":true,"total":1,"currency":"CHF","themes":["Probe"],"sets":[{"set_number":"75001-1",""" +
+            """"name":"Geteiltes Set","year":2020,"theme":"Probe","pieces":50,"minifigs":0,"quantity":1,"condition":"new",""" +
+            """"conditions":["new"],"market_price":null,"purchase_price":null,"pnl_percent":null,"image":"/images/sets/75001-1.jpg"}]}"""
         const val FINANCES = """{"success":true,"currency":"CHF","as_of":"2026-12-12","market_value":120.5,"cost_basis":null,""" +
-            """"pnl_amount":null,"pnl_percent":null,"history":[],"total":1,"page":1,"page_size":60,"sets":[{"set_number":"75001-1",""" +
+            """"pnl_amount":null,"pnl_percent":null,"history":[],"chart":{"period":"1y","resolution":"month",""" +
+            """"enough_history":false,"points":[],"x_ticks":[],"y_ticks":[],"reference_line":null,"change":null},"total":1,"page":1,"page_size":60,"sets":[{"set_number":"75001-1",""" +
             """"name":"Geteiltes Set","year":2020,"quantity":1,"condition":"new","market_price":120.5,"value_total":120.5,""" +
             """"purchase_price":null,"purchase_total":null,"image":null}]}"""
 
