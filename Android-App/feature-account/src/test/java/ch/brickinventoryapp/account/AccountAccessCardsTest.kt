@@ -100,7 +100,7 @@ class AccountAccessCardsTest {
                 testTrashRepository(t.api),
                 t.sync,
                 t.messages,
-                testAccountRepository(t.api, t.io),
+                testAccountRepository(t.api),
                 t.session,
                 testPasskeyOrigin(),
             )

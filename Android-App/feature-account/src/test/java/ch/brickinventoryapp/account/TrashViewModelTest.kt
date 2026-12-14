@@ -52,7 +52,7 @@ class TrashViewModelTest {
     private lateinit var t: TestServices
 
     private fun vm() = t.track(
-        TrashViewModel(testTrashRepository(t.api), t.sync, t.messages, testAccountRepository(t.api, t.io), t.session, testPasskeyOrigin())
+        TrashViewModel(testTrashRepository(t.api), t.sync, t.messages, testAccountRepository(t.api), t.session, testPasskeyOrigin())
     ).shown { it.state }
 
     /** The server's step-up: refuses a bulk deletion without [field] in the body, as requireStepUp does. */

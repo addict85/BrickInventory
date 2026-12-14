@@ -57,7 +57,7 @@ class PasskeyAddTest {
     }
 
     private fun vm() = t.track(
-        PasskeysViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, testPasskeyOrigin())
+        PasskeysViewModel(testAccountRepository(t.api), t.messages, t.session, testPasskeyOrigin())
     ).shown { it.passkeysState }
 
     @Before
