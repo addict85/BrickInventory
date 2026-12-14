@@ -29,6 +29,7 @@ export const access = (db: Db) => ({
     firstValueIn: bound(db)(repository.firstValueIn),
     foreignUserValue: asSystem(db, 'Administration: reads another account’s value', repository.userValue),
     writeGlobalValue: asSystem(db, GLOBAL, repository.writeGlobalValue),
+    writeGlobalValueAsOwner: bound(db)(repository.writeGlobalValue),
     deleteGlobalValues: asSystem(db, GLOBAL, repository.deleteGlobalValueRows),
     globalValues: bound(db)(repository.globalValues),
     replaceGlobalValue: asSystem(db, GLOBAL, repository.replaceGlobalValue),

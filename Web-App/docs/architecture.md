@@ -215,9 +215,9 @@ Die Besitzerkarte steht als Daten in `scripts/table-owners.js` (Bereich → Tabe
 
 - jede Tabelle aus `db/schema-snapshot.sql` ohne Besitzer (eine neue Tabelle bekommt mit ihrer
   Migration einen Eintrag),
-- jedes `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE` … auf eine fremde Tabelle; einzige Ausnahme ist
-  die Zeitzone des Erfassungstags, die `db/schemaStart.ts` vor dem Aufbau der Bereiche schreibt
-  (`WRITE_EXCEPTIONS`),
+- jedes `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE` … auf eine fremde Tabelle (`WRITE_EXCEPTIONS` ist
+  leer: auch die Zeitzone des Erfassungstags schreibt `src/settings` über `syncEntryTimeZone`, den
+  `startup/database.ts` `schemaReady()` nach den Migrationen ruft),
 - jedes `FROM`/`JOIN` auf eine fremde Tabelle ausserhalb eines `readPort.ts`, ausser es steht mit
   Grund in `READ_EXCEPTIONS`. Diese Liste schrumpft nur: ein Eintrag, der nichts mehr trifft, ist ein
   Fehler, und `READ_EXCEPTIONS_MAX` sinkt mit jedem entfernten Eintrag,
