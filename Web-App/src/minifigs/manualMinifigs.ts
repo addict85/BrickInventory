@@ -3,12 +3,12 @@
 import type { Viewer } from '../household';
 import { publicError } from '../infra/error';
 import { Degradations, attempts } from '../infra/result';
-import { csvSharedFields, csvRowsFromRequest, csvFirst, type CsvRow } from '../contract/csvFormat';
+import { csvSharedInput, csvRowsFromRequest, csvFirst, type CsvRow } from '../contract/csvFormat';
 import { quantityRequest, stillAt, withVersionCheck, type IfMatch } from '../inventory';
 import { inventoryKey } from '../../db/txLock';
 import type { Sources } from '../externalSources';
 import * as V from '../contract/input';
-import type { NewManualMinifig } from '../contract/manualInput';
+import { NewManualMinifig } from '../contract/manualInput';
 import { failDomain } from '../infra/errorTexts';
 import type { MinifigsContext } from './context';
 import { readManualMinifigs } from './queries';
@@ -56,8 +56,7 @@ export async function addManualMinifig(k: MinifigsContext, uid: number, body: Ne
 
 async function addManualMinifigInternal(k: MinifigsContext, uid: number, body: NewManualMinifig) {
   const num = body.fig_number;
-  // The contract only bounds the length of the BrickLink number; its format is checked here.
-  const blNum = body.bl_fig_number ? V.numberRequired(body.bl_fig_number, 'bl_fig_number') : null;
+  const blNum = body.bl_fig_number ?? null;
   // A missing field skips its check in the schema: the defaults of the checks apply here.
   const quantity = body.quantity ?? 1;
   const condition = body.condition ?? null;
@@ -277,9 +276,18 @@ async function importMinifigRow(
   row: CsvRow,
   figNumber: string,
 ): Promise<FigImportResult> {
-  const blFigNumber = String(row.bl_fig_number || row['BrickLink-Nr'] || '').trim() || null;
-  const { quantity: qty, price: unitPrice, recordedAt: acquiredAt, condition: rawCondition } = csvSharedFields(row);
-  const typed = row.fig_name || row.Name || null;
+  const fig = V.parsedInput(NewManualMinifig, {
+    fig_number: figNumber,
+    bl_fig_number: csvFirst(row, 'bl_fig_number', 'BrickLink-Nr'),
+    fig_name: csvFirst(row, 'fig_name', 'Name'),
+    ...csvSharedInput(row),
+  });
+  const blFigNumber = fig.bl_fig_number ?? null;
+  const qty = fig.quantity ?? 1;
+  const unitPrice = fig.unit_price ?? null;
+  const rawCondition = fig.condition ?? null;
+  const acquiredAt = fig.acquired_at ?? null;
+  const typed = fig.fig_name ?? null;
   const { figName, imageUrl } = await minifigInfo(k, figNumber, typed);
   const { acquisitionPrice, effectiveCondition, estimated } = await manualMinifigPurchase(k, uid, {
     figNumber,

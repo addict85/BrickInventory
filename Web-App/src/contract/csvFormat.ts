@@ -138,21 +138,15 @@ export const csvAny = (row: CsvRow, ...headers: string[]): string | undefined =>
 export const csvFirst = (row: CsvRow, ...headers: string[]): string | undefined =>
   headers.map(h => row[h]).find(v => !!v);
 
-// The shared columns read once, so that every fix hits all imports.
-export function csvSharedFields(row: CsvRow): {
-  quantity: number;
-  price: number | null;
-  recordedAt: string | null;
-  condition: string;
-} {
-  const rawPrice = csvAny(row, 'unit_price', 'Preis') ?? '';
-  let price: number | null = String(rawPrice).trim() !== '' ? parseFloat(String(rawPrice).replace(',', '.')) : null;
-  if (price !== null && Number.isNaN(price)) price = null;
+/** The columns every CSV import shares, under the field names of the input schema: the schema
+ * (NewManualPart, NewManualMinifig) checks them like a form. Only what is particular to files happens
+ * here: older German headers, dates as dd.mm.yyyy, a condition in lower case. */
+export function csvSharedInput(row: CsvRow) {
   return {
-    quantity: parseInt(String(csvFirst(row, 'quantity', 'Anzahl') || '1').replace(/[^0-9]/g, ''), 10) || 1,
-    price,
-    recordedAt: csvDate(csvFirst(row, 'acquired_at', 'erfassungsdatum')),
-    condition: (csvFirst(row, 'condition', 'zustand') || '').trim().toUpperCase(),
+    quantity: csvFirst(row, 'quantity', 'Anzahl'),
+    unit_price: csvAny(row, 'unit_price', 'Preis'),
+    acquired_at: csvDate(csvFirst(row, 'acquired_at', 'erfassungsdatum')),
+    condition: csvFirst(row, 'condition', 'zustand')?.trim().toUpperCase() || null,
   };
 }
 

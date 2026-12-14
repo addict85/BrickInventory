@@ -239,8 +239,9 @@ die Kotlin-Typen der App, mit der Routenliste `Android-App/tools/contract/app-ap
 auch ihre Retrofit-Schnittstellen und `shared/app-interface.json`; die CI ist rot, wenn
 danach etwas abweicht. Der Vertrag prüft die Eingabe, die Dienste nehmen das geprüfte, typisierte
 Ergebnis (`NewManualPart` in `src/contract/manualInput.ts`). Was nicht über HTTP kommt, etwa die Posten des
-Wunschlisten-Imports, parst `parsedInput()` mit demselben Schema; der CSV-Import liest seine Spalten mit den
-Regeln aus `src/contract/input.ts`, auf denen die Schemas aufbauen. Eine Route registriert
+Wunschlisten-Imports und die Zeilen des CSV-Imports von Teilen und Figuren, parst `parsedInput()` mit
+demselben Schema; dateieigen bleiben nur Spaltennamen, Datumsformat und Gross-/Kleinschreibung
+(`csvSharedInput` in `src/contract/csvFormat.ts`). Eine Route registriert
 sich über ihren Schlüssel (`router.endpoint('GET /api/v2/sets/:setNumber', …)`),
 der Router setzt `{ success: true, … }` davor. Unter `/api/v2` ist alles englisch;
 Server und App werden zusammen aktualisiert. Neue Pfade englisch im Plural mit

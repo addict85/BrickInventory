@@ -31,7 +31,7 @@ export const NewManualMinifig = z.strictObject({
   unit_price: input.money('unit_price'),
   fig_name: input.text(200),
   image_url: input.imageUrl(),
-  bl_fig_number: TEXT(64).nullable().optional(),
+  bl_fig_number: input.optionalItemNumber('bl_fig_number'),
   owner_user_id: IDENTIFIER.nullable().optional(),
   storage: TEXT().nullable().optional(),
   acquired_at: TEXT(40).nullable().optional(),
