@@ -34,7 +34,7 @@ internal val COVERAGE_FLOORS: Map<String, Int> = mapOf(
     "core-auth" to 50,
     "core-contract" to 30,
     "core-data" to 55,
-    "core-model" to 21,
+    "core-model" to 26,
     "core-network" to 74,
     "core-offline" to 79,
     "core-purchases" to 59,
