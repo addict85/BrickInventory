@@ -132,7 +132,11 @@ class TestApp(
             put<AccountDesignViewModel> { t.track(AccountDesignViewModel(testAccountRepository(t.api, t.io), t.session)) }
             put<CrashReportViewModel> { t.track(CrashReportViewModel(CrashReports.None, t.io)) }
             put<PurchasesViewModel> { world.purchases() }
-            put<TrashViewModel> { t.track(TrashViewModel(testTrashRepository(t.api), t.sync, t.messages)) }
+            put<TrashViewModel> {
+                t.track(
+                    TrashViewModel(testTrashRepository(t.api), t.sync, t.messages, testAccountRepository(t.api, t.io), t.session, testPasskeyOrigin())
+                )
+            }
         }
     }
 

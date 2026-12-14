@@ -182,7 +182,7 @@ public fun AccountRoute(
 
 /** The step-up dialog of one card's ViewModel; only the step that opened it shows one. */
 @Composable
-private fun StepUpRoute(prompt: StepUpPrompt?, actions: StepUpActions) {
+internal fun StepUpRoute(prompt: StepUpPrompt?, actions: StepUpActions) {
     prompt?.let {
         StepUpDialog(it, onConfirm = actions::stepUpConfirm, onCancel = actions::stepUpCancel, onPasskey = actions::stepUpPasskey)
     }
@@ -193,6 +193,7 @@ private fun StepUpRoute(prompt: StepUpPrompt?, actions: StepUpActions) {
 internal fun DeleteAllDataRoute(trash: TrashViewModel = hiltViewModel()) {
     val running = trash.clearing.collectAsStateWithLifecycle().value
     DeleteAllDataCard(running, trash::deleteOwnInventory)
+    StepUpRoute(trash.stepUp.collectAsStateWithLifecycle().value, trash)
 }
 
 /** CSV import. */

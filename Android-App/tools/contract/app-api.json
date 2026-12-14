@@ -2727,14 +2727,29 @@
         {
           "name": "emptyTrash",
           "route": "DELETE /api/v2/trash",
-          "params": []
+          "hasBody": true,
+          "params": [
+            {
+              "in": "body",
+              "name": "proof"
+            }
+          ],
+          "doc": [
+            "/** The body carries the step-up proof; app accesses may send it empty until the operator requires it. */"
+          ]
         },
         {
           "name": "deleteOwnInventory",
           "route": "DELETE /api/v2/inventory",
-          "params": [],
+          "hasBody": true,
+          "params": [
+            {
+              "in": "body",
+              "name": "proof"
+            }
+          ],
           "doc": [
-            "/** Every own set, manual part and figure into the trash; never what a linked account holds. */"
+            "/** Every own set, manual part and figure into the trash; never what a linked account holds. Step-up as for emptyTrash. */"
           ]
         }
       ],
