@@ -45,8 +45,8 @@ class LogoutAtServerTest {
         .readTimeout(2, TimeUnit.SECONDS).build()
     private val account = testAccountRepository(
         Retrofit.Builder().baseUrl(server.url("/")).client(client)
-        .addConverterFactory(completingConverter())
-        .build().create(AccountApi::class.java)
+            .addConverterFactory(completingConverter())
+            .build().create(AccountApi::class.java)
     )
 
     @After

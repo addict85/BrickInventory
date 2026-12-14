@@ -97,7 +97,7 @@ class TabScrollPositionTest {
 
     private fun idle() {
         driveUntil("idle", { app.world.paths.requests.size }) { true }
-    compose.waitForIdle()
+        compose.waitForIdle()
     }
     private fun text(id: Int) = ctx.getString(id)
     private fun tap(label: String) {
@@ -113,7 +113,7 @@ class TabScrollPositionTest {
     private fun shown(label: String) = compose.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()
     private fun back() {
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
-    idle()
+        idle()
     }
 
     /** The scroll area of the tab: the one that scrolls furthest. */
@@ -147,8 +147,8 @@ class TabScrollPositionTest {
 
     private fun start() {
         responses()
-    app.show(compose)
-    idle()
+        app.show(compose)
+        idle()
     }
 
     @Test
@@ -156,7 +156,7 @@ class TabScrollPositionTest {
         start()
         roundTrip("the gallery", "gallery", { scrollTo(40) }) {
             tap("Set 41")
-        back()
+            back()
         }
     }
 
@@ -166,7 +166,7 @@ class TabScrollPositionTest {
         tap(text(R.string.nav_parts))
         roundTrip("parts", "parts", { scrollTo(40) }) {
             tap("Part 41")
-        back()
+            back()
         }
     }
 
@@ -176,7 +176,7 @@ class TabScrollPositionTest {
         tap(text(R.string.nav_minifigs))
         roundTrip("figures", "minifigs", { scrollTo(40) }) {
             tap("Figure 41")
-        back()
+            back()
         }
     }
 
@@ -187,7 +187,7 @@ class TabScrollPositionTest {
         // Whichever set row is in view: the overview's items above the rows shift the indices.
         roundTrip("the finance list", "finance", { scrollTo(30) }) {
             tapFirst("Set ")
-        back()
+            back()
         }
     }
 
@@ -206,7 +206,7 @@ class TabScrollPositionTest {
     /** Another tab and “More” again: the saved page of the tab comes back, out of and into the composition. */
     private fun viaAnotherTab() {
         tap(text(R.string.nav_finance))
-    tap(text(R.string.nav_more))
+        tap(text(R.string.nav_more))
     }
 
     @Test

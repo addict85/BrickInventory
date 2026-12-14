@@ -106,28 +106,28 @@ fun BrickInventoryRoute(
     // rebuilt a moment later, showing setup and dropping a back stack restored after process death.
     if (!loginKnown) return
     TransitionFrame {
-    // Subtle transitions: fade in briefly and move up a bit, back in the
-    // opposite direction. The default (700 ms pure crossfade) felt sluggish.
-    NavHost(
-        navController,
-        startDestination = root,
-        enterTransition = { fadeIn(tween(TRANSITION_MS)) + slideInHorizontally(tween(TRANSITION_MS)) { it / 16 } },
-        exitTransition = { fadeOut(tween(TRANSITION_MS / 2)) },
-        popEnterTransition = { fadeIn(tween(TRANSITION_MS)) },
-        popExitTransition = { fadeOut(tween(TRANSITION_MS / 2)) + slideOutHorizontally(tween(TRANSITION_MS)) { it / 16 } },
-    ) {
-        // No state passed in: the NavHost builder runs only once, a passed-in
-        // value would stay the snapshot of the first frame. The destinations read themselves.
-        allTargets(
-            TargetEnvironment(
-                navController,
-                imageLoader,
-                bottomNavItems,
-            snackbarHostState
-            ) { activity },
+        // Subtle transitions: fade in briefly and move up a bit, back in the
+        // opposite direction. The default (700 ms pure crossfade) felt sluggish.
+        NavHost(
+            navController,
+            startDestination = root,
+            enterTransition = { fadeIn(tween(TRANSITION_MS)) + slideInHorizontally(tween(TRANSITION_MS)) { it / 16 } },
+            exitTransition = { fadeOut(tween(TRANSITION_MS / 2)) },
+            popEnterTransition = { fadeIn(tween(TRANSITION_MS)) },
+            popExitTransition = { fadeOut(tween(TRANSITION_MS / 2)) + slideOutHorizontally(tween(TRANSITION_MS)) { it / 16 } },
+        ) {
+            // No state passed in: the NavHost builder runs only once, a passed-in
+            // value would stay the snapshot of the first frame. The destinations read themselves.
+            allTargets(
+                TargetEnvironment(
+                    navController,
+                    imageLoader,
+                    bottomNavItems,
+                    snackbarHostState
+                ) { activity },
                 loginStart
-        )
-    }
+            )
+        }
     }
 }
 

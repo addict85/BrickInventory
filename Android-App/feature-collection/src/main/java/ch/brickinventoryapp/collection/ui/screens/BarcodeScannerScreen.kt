@@ -102,18 +102,18 @@ public fun BarcodeScannerScreen(
             withoutCamera || cameraPermission.granted -> {
                 if (!withoutCamera && !cameraFailed) {
                     key(bindAttempt) {
-                    CameraPreviewBarcode(
-                        frozen = frozen,
-                        ocrEnabled = ocrEnabled,
-                        onBarcodeFound = { found(it, onResult) },
-                        // Separate return path: what arrives here is already the set number and must not
-                        // run through EAN resolution like one — that would fail and cost quota.
-                        onSetNumberFound = { found(it, onSetNumberResult) },
-                        onStatus   = { if (!frozen) status = it },
-                        onCamera   = { cameraCtrl = it },
-                        onCameraError = { cameraFailed = true },
-                    )
-                }
+                        CameraPreviewBarcode(
+                            frozen = frozen,
+                            ocrEnabled = ocrEnabled,
+                            onBarcodeFound = { found(it, onResult) },
+                            // Separate return path: what arrives here is already the set number and must not
+                            // run through EAN resolution like one — that would fail and cost quota.
+                            onSetNumberFound = { found(it, onSetNumberResult) },
+                            onStatus   = { if (!frozen) status = it },
+                            onCamera   = { cameraCtrl = it },
+                            onCameraError = { cameraFailed = true },
+                        )
+                    }
                 }
 
                 ScannerOverlay(
@@ -124,7 +124,7 @@ public fun BarcodeScannerScreen(
                     onTorch = { torchOn = !torchOn },
                     onRetry = {
                         cameraFailed = false
-                    bindAttempt++
+                        bindAttempt++
                     },
                     typeInOn = typeInOn,
                 )
@@ -283,7 +283,7 @@ private fun LightButton(on: Boolean, toggleOn: () -> Unit) {
  */
 private val QUANTITY_WORD = Regex(
     "(?iu)^\\s*(?:x\\s*)?(?:pcs?|pieces?|piece|teil(?:e|en)?|stück(?:e|en)?|" +
-    "stueck(?:e|en)?|stein(?:e|en)?|bricks?|parts?|element(?:e|en|s)?)\\b"
+        "stueck(?:e|en)?|stein(?:e|en)?|bricks?|parts?|element(?:e|en|s)?)\\b"
 )
 
 /**
@@ -327,7 +327,7 @@ internal fun setNumberCandidates(text: String): List<String> {
             SetNumberCandidate(
                 digits + suffix,
                 suffix.isNotEmpty(),
-            hits.groupValues[1].isNotEmpty(),
+                hits.groupValues[1].isNotEmpty(),
                 year,
                 quality
             )

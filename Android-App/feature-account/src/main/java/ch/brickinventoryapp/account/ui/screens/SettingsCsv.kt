@@ -69,7 +69,7 @@ internal fun CsvImportCard(
         "text/csv",
         "text/comma-separated-values",
         "text/plain",
-                        "application/vnd.ms-excel",
+        "application/vnd.ms-excel",
         "application/octet-stream"
     )
 

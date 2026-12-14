@@ -44,9 +44,9 @@ class ManagementGapsTest {
                 listOf(
                     "POST /api/v2/admin/job-schedule",
                     "POST /api/v2/admin/catalog-images",
-                "POST /api/v2/settings/admin/theme"
+                    "POST /api/v2/settings/admin/theme"
                 ),
-                    paths.requests.toList()
+                paths.requests.toList()
             )
             assertTrue(paths.bodyBytes[0], "\"time\":\"07:05\"" in paths.bodyBytes[0] && "\"name\":\"prices\"" in paths.bodyBytes[0])
             assertEquals("""{"theme":"noppe"}""", paths.bodyBytes[2])

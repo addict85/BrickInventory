@@ -91,7 +91,7 @@ class TestApp(
             csvImport = t.track(
                 CsvImportViewModel(
                     CsvImportCoordinator(NoCsvImport, NoCsvImport, t.sync), NoCsvImport, texts,
-                t.messages, t.session
+                    t.messages, t.session
                 )
             ),
             appearance = t.track(AppearanceViewModel(InMemoryAppearance, t.session, TestAppLanguage) {}),
@@ -118,16 +118,16 @@ class TestApp(
             }
             put<DevicesViewModel> {
                 t.track(
-                DevicesViewModel(testAccountRepository(t.api), t.messages, NoSession, RequestBinding.NONE)
-            )
+                    DevicesViewModel(testAccountRepository(t.api), t.messages, NoSession, RequestBinding.NONE)
+                )
             }
             put<SecondFactorViewModel> {
                 t.track(SecondFactorViewModel(testAccountRepository(t.api), t.messages, t.session, testPasskeyOrigin()))
             }
             put<PasskeysViewModel> {
                 t.track(
-                PasskeysViewModel(testAccountRepository(t.api), t.messages, t.session, testPasskeyOrigin())
-            )
+                    PasskeysViewModel(testAccountRepository(t.api), t.messages, t.session, testPasskeyOrigin())
+                )
             }
             put<AccountDesignViewModel> { t.track(AccountDesignViewModel(testAccountRepository(t.api), t.session)) }
             put<CrashReportViewModel> { t.track(CrashReportViewModel(CrashReports.None, t.io)) }

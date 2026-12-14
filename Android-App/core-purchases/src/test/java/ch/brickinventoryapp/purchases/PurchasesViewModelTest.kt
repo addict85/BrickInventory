@@ -67,13 +67,13 @@ class PurchasesViewModelTest {
 
     private fun vm() = t.track(
         PurchasesViewModel(
-        t.area(),
-        t.changes,
-        t.household(),
-        testFinancesRepository(t.api),
-        testPartsRepository(t.api),
-        testMinifigsRepository(t.api)
-    )
+            t.area(),
+            t.changes,
+            t.household(),
+            testFinancesRepository(t.api),
+            testPartsRepository(t.api),
+            testMinifigsRepository(t.api)
+        )
     )
 
     @Before

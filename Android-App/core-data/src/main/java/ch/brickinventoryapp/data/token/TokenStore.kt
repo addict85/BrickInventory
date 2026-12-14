@@ -105,8 +105,8 @@ public class TokenStore @Inject constructor(
             val other = hasToken &&
                 (
                     !NetworkPolicy.sameOrigin(origin, normalized) ||
-                    !NetworkPolicy.sameServer(oldAddress, normalized)
-                )
+                        !NetworkPolicy.sameServer(oldAddress, normalized)
+                    )
             if (other) {
                 parts.redemptions.orphaned(plate, oldAddress)?.let { catchUnlessCancelled { redemption.get().scheduleWork(it) } }
                 mirrors.token.set("")

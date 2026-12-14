@@ -86,7 +86,7 @@ public fun SecondFactorRequiredMask(
     // Clear after every successful step, otherwise the password would still be there at the next.
     LaunchedEffect(secret, uiState.codes) {
         pwCurrent = ""
-    factorCode = ""
+        factorCode = ""
     }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         // A slipped-in tap would otherwise set up a foreign key here.
@@ -200,7 +200,7 @@ private fun MaskStart(
     onPassword: (String) -> Unit,
     loading: Boolean,
     guard: StepGuard,
-                      onSetUp: (password: String) -> Unit
+    onSetUp: (password: String) -> Unit
 ) {
     val protection = guard.forTarget(StepAction.SECOND_FACTOR)
     val codesReason = stringResource(R.string.step_codes)
@@ -225,7 +225,7 @@ private fun MaskStart(
         onClick = { protection.confirm(codesReason) { onSetUp(pwCurrent) } },
         enabled = pwCurrent.isNotEmpty() && !loading,
         modifier = Modifier.fillMaxWidth(),
-    // "Next" as in step 1 of 3: nothing is set up yet after this.
+        // "Next" as in step 1 of 3: nothing is set up yet after this.
     ) { Text(stringResource(R.string.setup_continue)) }
 }
 

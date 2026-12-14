@@ -197,9 +197,9 @@ internal fun WantedListScreen(
                     searchInput,
                     {
                         searchInput = it
-                    actions.setWantedSearch(it)
+                        actions.setWantedSearch(it)
                     },
-                condition.sorting,
+                    condition.sorting,
                     actions,
                     onScan
                 )
@@ -209,10 +209,10 @@ internal fun WantedListScreen(
             // finances; segments are only for views (sets | parts | minifigures).
             if (withHeader) {
                 StateFilterChips(
-                chosen = condition.stateFilter,
-                onChoice = { actions.setWantedState(it) },
-                modifier = Modifier.padding(horizontal = Spacing.edge).padding(bottom = Spacing.small),
-            )
+                    chosen = condition.stateFilter,
+                    onChoice = { actions.setWantedState(it) },
+                    modifier = Modifier.padding(horizontal = Spacing.edge).padding(bottom = Spacing.small),
+                )
             }
 
             // Cached rows stay readable offline; the drag spinner only over a list, as in the gallery.
@@ -241,10 +241,10 @@ internal fun WantedListScreen(
         // and not empty either: there "Watchlist set" already sits in the middle of the image.
         if (display != LoadingIndicator.ERROR && display != LoadingIndicator.EMPTY) {
             AddFab(
-            stringResource(R.string.wanted_add_title),
+                stringResource(R.string.wanted_add_title),
                 { openMask = true },
-            Modifier.align(Alignment.BottomEnd).padding(Spacing.large),
-        )
+                Modifier.align(Alignment.BottomEnd).padding(Spacing.large),
+            )
         }
     }
 

@@ -193,9 +193,9 @@ private fun rememberMoveMessage(show: (String) -> Unit): (err: String?, parts: I
         // hence two fragments in one frame.
         show(
             err ?: res.getString(
-            R.string.household_move_ok,
-            res.getQuantityString(R.plurals.household_move_parts, parts, parts),
-            res.getQuantityString(R.plurals.household_move_minifigs, figures, figures)
+                R.string.household_move_ok,
+                res.getQuantityString(R.plurals.household_move_parts, parts, parts),
+                res.getQuantityString(R.plurals.household_move_minifigs, figures, figures)
             )
         )
     }
@@ -223,17 +223,17 @@ private fun AcquisitionOwner(
             // server determines the sender from the row.
             if (target != acq.ownerUserId) {
                 actions.changeAcquisitionOwner(
-                item.type,
+                    item.type,
                     item.id,
                     item.colorId,
                     acq.id,
                     target
-            ) { err, parts, figures ->
-                // After the switch the list no longer matches:
-                // the row now belongs to the other account.
-                item.reload(actions)
-                onMoved(err, parts, figures)
-            }
+                ) { err, parts, figures ->
+                    // After the switch the list no longer matches:
+                    // the row now belongs to the other account.
+                    item.reload(actions)
+                    onMoved(err, parts, figures)
+                }
             }
         },
         modifier = Modifier.padding(top = Spacing.tiny)

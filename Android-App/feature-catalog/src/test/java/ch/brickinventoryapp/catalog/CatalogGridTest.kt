@@ -72,7 +72,7 @@ class CatalogGridTest {
             CatalogUiState(
                 total = total,
                 sort = CatalogSort.YEAR_DESCENDING,
-            yearDistribution = (0 until 6).map { YearCountView(2020 - it, 100) },
+                yearDistribution = (0 until 6).map { YearCountView(2020 - it, 100) },
                 loadedPages = mapOf(1 to page(1))
             )
         )
@@ -82,7 +82,7 @@ class CatalogGridTest {
         override fun catalogVisible(firstPage: Int, lastPage: Int) { calls += "visible $firstPage-$lastPage" }
         override fun scrollCatalogTo(number: Int) {
             calls += "scroll $number"
-        state = state.copy(scrollTo = number)
+            state = state.copy(scrollTo = number)
         }
         override fun catalogScrollConsumed() { state = state.copy(scrollTo = null) }
         override fun setCatalogQuery(q: String) { calls += "query" }
@@ -109,7 +109,7 @@ class CatalogGridTest {
     private fun position() = compose.onNode(grid).fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
     private fun scrollTo(index: Int) {
         compose.onNode(grid).performScrollToIndex(index)
-    compose.waitForIdle()
+        compose.waitForIdle()
     }
 
     @Test

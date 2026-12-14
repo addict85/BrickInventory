@@ -114,9 +114,9 @@ class SparsePagerTest {
         val slow = SparsePager<String, String>(restMs = 0) { _, page ->
             if (page > 1) {
                 try { delay(10_000) } catch (e: kotlinx.coroutines.CancellationException) {
-                cancelled += page
-            throw e
-            }
+                    cancelled += page
+                    throw e
+                }
             }
             Outcome.Success(Page(listOf("p$page"), 1_000))
         }

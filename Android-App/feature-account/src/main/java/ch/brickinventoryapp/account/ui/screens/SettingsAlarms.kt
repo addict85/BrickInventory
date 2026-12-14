@@ -139,7 +139,7 @@ private fun PriceAlarmRow(
     // number, name and badge, so the three stay a unit.
     Column(
         row.padding(vertical = Spacing.tiny),
-           verticalArrangement = Arrangement.spacedBy(Spacing.small)
+        verticalArrangement = Arrangement.spacedBy(Spacing.small)
     ) {
         AlarmRowHeader(a, imageLoader, serverUrl, onDelete)
         // A save model like in the set and watchlist detail: typed text saves on its own
@@ -152,13 +152,13 @@ private fun PriceAlarmRow(
             chosen = a.direction,
             onChoice = { newValue ->
                 if (newValue != a.direction) {
-                actions.changeAlarmThreshold(
-                    a.setNumber,
-                    a.condition,
-                    newValue,
-                    number ?: a.threshold
-                )
-            }
+                    actions.changeAlarmThreshold(
+                        a.setNumber,
+                        a.condition,
+                        newValue,
+                        number ?: a.threshold
+                    )
+                }
             },
             modifier = Modifier.amountWidth(),
         )
@@ -183,7 +183,7 @@ private fun AlarmRowHeader(a: PriceAlertView, imageLoader: ImageLoader, serverUr
         FinanceImage(imageUrl, imageLoader, a.name)
         Column(
             Modifier.weight(1f),
-               verticalArrangement = Arrangement.spacedBy(Spacing.hairline)
+            verticalArrangement = Arrangement.spacedBy(Spacing.hairline)
         ) {
             // Name first as in the collection; number and condition quieter
             // below. Without a name, the number carries the row.
@@ -261,11 +261,11 @@ private fun AlarmThresholdField(
             if (number == a.threshold) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.hairline)
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.hairline)
                 ) {
-                Icon(Icons.Default.Check, null, Modifier.size(withFont(14.dp)))
-                Text(stringResource(R.string.vm_saved))
-            }
+                    Icon(Icons.Default.Check, null, Modifier.size(withFont(14.dp)))
+                    Text(stringResource(R.string.vm_saved))
+                }
             } else {
                 Text(stringResource(R.string.detail_alert_hint))
             }
@@ -327,8 +327,8 @@ private fun AlarmCreate(actions: SettingsActions) {
     Button(
         onClick = {
             actions.createAlarm(number, condition, direction, threshold)
-        number = ""
-        threshold = ""
+            number = ""
+            threshold = ""
         },
         enabled = ready,
         modifier = Modifier.amountWidth(),

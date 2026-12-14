@@ -56,7 +56,7 @@ class FinancesPhotoVariantsTest {
     private fun financesPhoto(name: String, language: String? = PhotoStudio.GERMAN, font: Float = 1f) {
         val vm = world.finances().also {
             it.loadValuation()
-        it.loadOverview("week")
+            it.loadOverview("week")
         }
         studio.show(
             name,
@@ -65,7 +65,7 @@ class FinancesPhotoVariantsTest {
             ready = {
                 vm.financeState.value.let {
                     it.valuation != null &&
-            it.overview != null && !it.valuationLoad.loading && !it.overviewLoad.loading
+                        it.overview != null && !it.valuationLoad.loading && !it.overviewLoad.loading
                 }
             },
             condition = { vm.financeState.value }
@@ -91,7 +91,7 @@ class FinancesPhotoVariantsTest {
         studio.show("finances-error", ready = {
             vm.financeState.value.let {
                 !it.valuationLoad.loading && !it.overviewLoad.loading &&
-            it.valuationLoad is Load.Failure
+                    it.valuationLoad is Load.Failure
             }
         }, condition = { vm.financeState.value }) { FinanceRoute(vm = vm, imageLoader = images) }
         studio.pause()
@@ -125,7 +125,7 @@ class FinancesPhotoVariantsTest {
             .replace("\"enough_history\":true", "\"enough_history\":false")
         val vm = world.finances().also {
             it.loadValuation()
-        it.loadOverview("week")
+            it.loadOverview("week")
         }
         studio.show(
             name,

@@ -134,7 +134,7 @@ class TokenVaultTest {
 
         runBlocking {
             prefs.saveServerUrl("https://brick.example/neu")
-        prefs.saveUsername("anna")
+            prefs.saveUsername("anna")
         }
         val after = plate()
         assertFalse(TokenStore.SERVER_URL in after.asMap() || TokenStore.USERNAME in after.asMap())

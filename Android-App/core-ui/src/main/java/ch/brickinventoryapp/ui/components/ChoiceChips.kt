@@ -267,10 +267,10 @@ public fun ChoiceChip(text: String, selected: Boolean, onClick: () -> Unit, modi
         border = BorderStroke(
             if (selected) 2.dp else 1.dp,
             when {
-            !enabled -> locked.edge
-            selected -> MaterialTheme.colorScheme.primary
-            else -> MaterialTheme.colorScheme.outline
-        }
+                !enabled -> locked.edge
+                selected -> MaterialTheme.colorScheme.primary
+                else -> MaterialTheme.colorScheme.outline
+            }
         ),
         modifier = modifier.heightIn(min = 48.dp).focusFrame(Shapes.chip)
             .semantics { role = Role.RadioButton },
@@ -326,7 +326,7 @@ public fun <T> SortMenu(
                     text = { Text(text) },
                     onClick = {
                         open = false
-                    if (value != chosen) onChoice(value)
+                        if (value != chosen) onChoice(value)
                     },
                     leadingIcon = {
                         if (value == chosen) {

@@ -200,7 +200,7 @@ class SetDetailDisplayTest {
                 setPrice = price,
                 historyFetch = Load.Failure(ErrorClass.OFFLINE, Message.Text("Zeitüberschreitung"))
             ),
-                    StorageUiState()
+            StorageUiState()
         )
         compose.setContent {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
@@ -223,7 +223,7 @@ class SetDetailDisplayTest {
         for (i in areas.fetchSemanticsNodes().indices) {
             try {
                 areas[i].performScrollToNode(hasText(advice))
-            break
+                break
             } catch (_: AssertionError) { continue }
         }
         assertEquals("without a class only “Laden fehlgeschlagen” was shown", 1, count(advice))

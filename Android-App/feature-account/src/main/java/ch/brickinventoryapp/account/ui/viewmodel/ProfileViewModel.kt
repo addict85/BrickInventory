@@ -100,12 +100,12 @@ public class ProfileViewModel @Inject constructor(
                     val withoutMail = r.data.newAddress && !r.data.mailSent
                     _accountState.update {
                         it.copy(
-                        message = when {
-                            withoutMail -> null
-                            r.data.newAddress -> Message.Resource(R.string.account_email_link_sent, listOf(change.email))
-                            else -> Message.Resource(R.string.account_saved)
-                        },
-                        save = ended(if (withoutMail) Message.Resource(R.string.account_email_not_sent) else null)
+                            message = when {
+                                withoutMail -> null
+                                r.data.newAddress -> Message.Resource(R.string.account_email_link_sent, listOf(change.email))
+                                else -> Message.Resource(R.string.account_saved)
+                            },
+                            save = ended(if (withoutMail) Message.Resource(R.string.account_email_not_sent) else null)
                         )
                     }
                     // Fetch again: the server normalizes, the card shows its state.

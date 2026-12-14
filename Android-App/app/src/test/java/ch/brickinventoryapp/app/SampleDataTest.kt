@@ -88,7 +88,7 @@ class SampleDataTest {
         val figures = world.figures().also { it.loadMinifigs() }
         whenReady("parts and figures") {
             parts.partsState.value.parts.isNotEmpty() && figures.minifigsState.value.let {
-            it.minifigs.isNotEmpty() && it.minifigStats.types > 0
+                it.minifigs.isNotEmpty() && it.minifigStats.types > 0
             }
         }
         val z = parts.partsState.value
@@ -106,7 +106,7 @@ class SampleDataTest {
     fun `the samples are consistent`() {
         val finances = world.finances().also {
             it.loadValuation()
-        it.loadOverview("week")
+            it.loadOverview("week")
         }
         val detail = world.setDetail()
         whenReady("finances") { finances.financeState.value.let { it.valuation != null && it.overview != null } }
@@ -121,7 +121,7 @@ class SampleDataTest {
         assertEquals(
             o.cards.marketValue.asBigDecimal(),
             falcon.valueTotal!!.asBigDecimal() +
-            finances.financeState.value.valuation!!.sets.first { it.setNumber == "10294-1" }.valueTotal!!.asBigDecimal()
+                finances.financeState.value.valuation!!.sets.first { it.setNumber == "10294-1" }.valueTotal!!.asBigDecimal()
         )
     }
 
@@ -133,7 +133,7 @@ class SampleDataTest {
     fun `the finance axis is formatted only when drawing`() {
         val finances = world.finances().also {
             it.loadValuation()
-        it.loadOverview("week")
+            it.loadOverview("week")
         }
         whenReady("overview") { finances.financeState.value.overview != null }
         val c = finances.financeState.value.overview!!.chart

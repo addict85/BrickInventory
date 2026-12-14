@@ -87,7 +87,7 @@ class ImageHostGuardTest {
         for (cdn in listOf(
             "https://cdn.rebrickable.com/sets/1.jpg",
             "https://images.brickset.com/a.png",
-                           "https://img.bricklink.com/a.png"
+            "https://img.bricklink.com/a.png"
         )) {
             assertEquals(cdn, 403, fetch(cdn))
         }
@@ -113,9 +113,9 @@ class ImageHostGuardTest {
     private fun withBase(basis: String) = OkHttpClient.Builder()
         .addInterceptor(
             ImageHostGuard(
-            ownServer = { it.host == server.hostName && it.port == server.port },
-            basePath = { basis },
-        )
+                ownServer = { it.host == server.hostName && it.port == server.port },
+                basePath = { basis },
+            )
         )
         .addInterceptor(cdnFake)
         .followRedirects(false)

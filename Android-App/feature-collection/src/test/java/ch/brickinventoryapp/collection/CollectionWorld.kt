@@ -31,72 +31,72 @@ import kotlinx.coroutines.flow.emptyFlow
 internal class CollectionWorld(texts: Texts) : SampleWorld(texts) {
     fun gallery() = t.track(
         GalleryViewModel(
-        t.area(),
-        t.scrollMemory,
-        testSetsRepository(t.api),
-        t.accountView,
-        GalleryFigures(testFinancesRepository(t.api), t.changes),
-        SavedStateHandle()
-    )
+            t.area(),
+            t.scrollMemory,
+            testSetsRepository(t.api),
+            t.accountView,
+            GalleryFigures(testFinancesRepository(t.api), t.changes),
+            SavedStateHandle()
+        )
     ).shown { it.galleryState }.shown { it.prices }
 
     fun setDetail() = t.track(
         SetDetailViewModel(
-        t.area(),
-        t.sets(),
-        SetDetailSources(
-            t.setCatalog(),
-            testFinancesRepository(t.api),
-        testHouseholdRepository(t.api),
-            t.alerts()
-        ),
-        t.setFiles(),
-        noFiles,
-        SavedStateHandle(mapOf("setNumber" to SET))
-    )
+            t.area(),
+            t.sets(),
+            SetDetailSources(
+                t.setCatalog(),
+                testFinancesRepository(t.api),
+                testHouseholdRepository(t.api),
+                t.alerts()
+            ),
+            t.setFiles(),
+            noFiles,
+            SavedStateHandle(mapOf("setNumber" to SET))
+        )
     ).shown { it.setDetailState }
 
     fun wantedList() = t.track(
         WantedListViewModel(
-        t.area(),
-        t.wantedList(),
-        t.alerts(),
-        t.accountView,
-        WantedItemDetail(testCatalogRepository(t.api), t.wantedList(), testFinancesRepository(t.api)),
-        ScanLookup(t.setCatalog(), testCatalogRepository(t.api)),
-        SavedStateHandle()
-    )
+            t.area(),
+            t.wantedList(),
+            t.alerts(),
+            t.accountView,
+            WantedItemDetail(testCatalogRepository(t.api), t.wantedList(), testFinancesRepository(t.api)),
+            ScanLookup(t.setCatalog(), testCatalogRepository(t.api)),
+            SavedStateHandle()
+        )
     ).shown { it.wantedState }
 
     fun entry() = t.track(
         EntryViewModel(
-        t.area(),
-        testSetsRepository(t.api),
-        ScanLookup(t.setCatalog(), testCatalogRepository(t.api)),
-        t.wantedList(),
-        object : SetCreator {
-            override fun create(
-                setNumber: String,
-                quantity: Int,
-                purchasePrice: Money?,
-                condition: Condition?,
-                                ownerUserId: Int?,
-                storage: String?
-            ): Flow<SetCreateStep> = emptyFlow()
-        },
-        SavedStateHandle()
-    )
+            t.area(),
+            testSetsRepository(t.api),
+            ScanLookup(t.setCatalog(), testCatalogRepository(t.api)),
+            t.wantedList(),
+            object : SetCreator {
+                override fun create(
+                    setNumber: String,
+                    quantity: Int,
+                    purchasePrice: Money?,
+                    condition: Condition?,
+                    ownerUserId: Int?,
+                    storage: String?
+                ): Flow<SetCreateStep> = emptyFlow()
+            },
+            SavedStateHandle()
+        )
     )
 
     fun purchases() = t.track(
         PurchasesViewModel(
-        t.area(),
-        t.changes,
-        testHouseholdRepository(t.api),
-        testFinancesRepository(t.api),
-        testPartsRepository(t.api),
-        testMinifigsRepository(t.api)
-    )
+            t.area(),
+            t.changes,
+            testHouseholdRepository(t.api),
+            testFinancesRepository(t.api),
+            testPartsRepository(t.api),
+            testMinifigsRepository(t.api)
+        )
     )
 
     /** Drives the main looper until the world rests: it answers in ticks, the images load there too. */

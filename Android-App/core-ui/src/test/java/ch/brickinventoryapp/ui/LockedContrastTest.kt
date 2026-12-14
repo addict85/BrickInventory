@@ -54,7 +54,7 @@ class LockedContrastTest {
             for ((role, color) in listOf(
                 "onSurface" to s.onSurface,
                 "onSurfaceVariant" to s.onSurfaceVariant,
-                                          "primary" to s.primary,
+                "primary" to s.primary,
                 "error" to s.error
             )) {
                 if (k(color, surface) < TEXT) error += "$name $role %.2f".format(k(color, surface))

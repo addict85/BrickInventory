@@ -35,7 +35,7 @@ class SecondFactorTakeoverTest {
     @After
     fun tearDown() {
         t.cleanUp()
-    paths.server.shutdown()
+        paths.server.shutdown()
     }
 
     @Test
@@ -82,7 +82,7 @@ class SecondFactorTakeoverTest {
         assertTrue(
             "from /auth/me",
             me is Outcome.Success &&
-            me.data?.secondFactorRequired == true
+                me.data?.secondFactorRequired == true
         )
     }
 }

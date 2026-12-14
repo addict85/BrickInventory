@@ -68,7 +68,7 @@ internal fun SetSuggestions(
                 listOfNotNull(s.setNumber, s.name, s.year?.toString()).joinToString(" · "),
                 modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) {
                     onFound(s)
-                onPick(s.setNumber)
+                    onPick(s.setNumber)
                 }
                     .padding(vertical = Spacing.small),
                 style = MaterialTheme.typography.bodyMedium,

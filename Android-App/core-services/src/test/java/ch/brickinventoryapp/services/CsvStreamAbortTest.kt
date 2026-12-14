@@ -25,7 +25,7 @@ class CsvStreamAbortTest {
     private suspend fun aborts(block: suspend () -> Unit): Boolean =
         try {
             block()
-        false
+            false
         } catch (_: CancellationException) { true }
 
     @Test

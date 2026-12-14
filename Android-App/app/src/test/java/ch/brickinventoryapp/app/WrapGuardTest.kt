@@ -121,9 +121,9 @@ class WrapGuardTest {
         name: String,
         font: Float,
         ready: () -> Boolean = { true },
-                       device: String = "w411dp-h891dp-port-xxhdpi",
+        device: String = "w411dp-h891dp-port-xxhdpi",
         wholeRow: Boolean = false,
-                       content: @Composable () -> Unit
+        content: @Composable () -> Unit
     ) {
         RuntimeEnvironment.setQualifiers("de-rCH-$device")
         if (font != 1f) RuntimeEnvironment.setFontScale(font)
@@ -204,8 +204,8 @@ class WrapGuardTest {
         val truncated = (0 until l.lineCount).any { l.isLineEllipsized(it) }
         if ((button || header) && truncated) {
             findings += "$where gekürzt (${if (button) "Knopf" else "Überschrift"}; " +
-            "Zeilen ${l.lineCount}, Breite ${l.size.width}/${l.multiParagraph.width.toInt()}, " +
-            "Überlauf B ${l.didOverflowWidth} H ${l.didOverflowHeight}, maxLines ${l.multiParagraph.didExceedMaxLines})"
+                "Zeilen ${l.lineCount}, Breite ${l.size.width}/${l.multiParagraph.width.toInt()}, " +
+                "Überlauf B ${l.didOverflowWidth} H ${l.didOverflowHeight}, maxLines ${l.multiParagraph.didExceedMaxLines})"
         }
         return findings
     }
@@ -241,32 +241,32 @@ class WrapGuardTest {
 
     private fun entryVm() = world.t.track(
         EntryViewModel(
-        world.t.area(),
-        testSetsRepository(world.t.api),
-        ScanLookup(world.t.setCatalog(), testCatalogRepository(world.t.api)),
-        world.t.wantedList(),
-        object : SetCreator {
-            override fun create(
-                setNumber: String,
-                quantity: Int,
-                purchasePrice: Money?,
-                condition: Condition?,
-                                 ownerUserId: Int?,
-                storage: String?
-            ): Flow<SetCreateStep> = emptyFlow()
-        },
-        SavedStateHandle()
-    )
+            world.t.area(),
+            testSetsRepository(world.t.api),
+            ScanLookup(world.t.setCatalog(), testCatalogRepository(world.t.api)),
+            world.t.wantedList(),
+            object : SetCreator {
+                override fun create(
+                    setNumber: String,
+                    quantity: Int,
+                    purchasePrice: Money?,
+                    condition: Condition?,
+                    ownerUserId: Int?,
+                    storage: String?
+                ): Flow<SetCreateStep> = emptyFlow()
+            },
+            SavedStateHandle()
+        )
     )
 
     private fun settings() = world.t.track(
         SettingsViewModel(
-        world.t.area(),
-        world.t.sync,
-        testAccountRepository(world.t.api),
-        world.t.alerts(),
-        testPartsRepository(world.t.api)
-    )
+            world.t.area(),
+            world.t.sync,
+            testAccountRepository(world.t.api),
+            world.t.alerts(),
+            testPartsRepository(world.t.api)
+        )
     ).shown { it.storageState }.shown { it.alarmOverview }
 
     /** One alert armed, one triggered with last price — the row that wrapped character by character. */
@@ -304,8 +304,8 @@ class WrapGuardTest {
         val vm = world.setDetail()
         check("set detail $font", font, {
             vm.setDetailState.value.let { s ->
-            s.setDetail != null && s.setPrice != null && s.priceHistory != null && s.acquisitions.isNotEmpty() &&
-                !s.detailFetch.loading && !s.priceFetch.loading && !s.historyFetch.loading && !s.purchasesFetch.loading
+                s.setDetail != null && s.setPrice != null && s.priceHistory != null && s.acquisitions.isNotEmpty() &&
+                    !s.detailFetch.loading && !s.priceFetch.loading && !s.historyFetch.loading && !s.purchasesFetch.loading
             }
         }) {
             SetDetailRoute(
@@ -365,8 +365,8 @@ class WrapGuardTest {
             font,
             {
                 vm.setDetailState.value.let { s ->
-            s.setDetail != null && s.setPrice != null && s.priceHistory != null && s.acquisitions.isNotEmpty() &&
-                !s.detailFetch.loading && !s.priceFetch.loading && !s.historyFetch.loading && !s.purchasesFetch.loading
+                    s.setDetail != null && s.setPrice != null && s.priceHistory != null && s.acquisitions.isNotEmpty() &&
+                        !s.detailFetch.loading && !s.priceFetch.loading && !s.historyFetch.loading && !s.purchasesFetch.loading
                 }
             },
             device = "w360dp-h740dp-port-xxhdpi",
@@ -410,13 +410,13 @@ class WrapGuardTest {
         check("background work $font", font, device = "w360dp-h891dp-port-xxhdpi") {
             MonitoringScreen(
                 MonitoringState(
-                MonitoringUiState(defaultState = Condition.USED),
-                background,
-                ManagementUiState(),
-                emptyMap(),
-                Design.CLASSIC,
-                0L
-            ),
+                    MonitoringUiState(defaultState = Condition.USED),
+                    background,
+                    ManagementUiState(),
+                    emptyMap(),
+                    Design.CLASSIC,
+                    0L
+                ),
                 vm,
                 events
             )

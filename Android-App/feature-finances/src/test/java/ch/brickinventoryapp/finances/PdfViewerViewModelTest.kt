@@ -93,7 +93,7 @@ class PdfViewerViewModelTest {
     private val rendered = mutableListOf<Int>()
     private val pageSource = PdfPagesSource { _, index, _ ->
         rendered += index
-    null
+        null
     }
 
     private fun vm(loader: Loader) = PdfViewerViewModel(loader, pageSource, tick, NetworkAddressRules)

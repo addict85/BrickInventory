@@ -82,7 +82,7 @@ public fun CatalogScreen(
     val onSortChange: (CatalogSort) -> Unit = { srt -> catalog.setCatalogSort(srt) }
     val onRefresh: () -> Unit = {
         catalog.loadCatalogMeta()
-    catalog.loadCatalogSets()
+        catalog.loadCatalogSets()
     }
 
     // As state objects instead of via `by`: CatalogFilterRow() sets them and needs
@@ -113,13 +113,13 @@ public fun CatalogScreen(
         // Hit count — not on error: "0 sets in catalog" next to the error would contradict it.
         if ((error == null || state.total > 0) && !emptyCatalog) {
             Text(
-            // pluralStringResource instead of stringResource: "1 set in catalog",
-            // not "1 sets".
-            pluralStringResource(R.plurals.catalog_result_count, state.total, state.total),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = Spacing.large, vertical = Spacing.hairline)
-        )
+                // pluralStringResource instead of stringResource: "1 set in catalog",
+                // not "1 sets".
+                pluralStringResource(R.plurals.catalog_result_count, state.total, state.total),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = Spacing.large, vertical = Spacing.hairline)
+            )
         }
 
         PullToRefreshBox(
@@ -325,11 +325,11 @@ internal fun ThemeRow(label: String, selected: Boolean, onClick: () -> Unit) {
 /** Label for a sort order; spelled out so a new value here stands out. */
 internal fun CatalogSort.label(): String = stringResource(
     when (this) {
-    CatalogSort.YEAR_DESCENDING -> R.string.catalog_sort_year_desc
-    CatalogSort.YEAR_ASCENDING -> R.string.catalog_sort_year_asc
-    CatalogSort.NAME -> R.string.catalog_sort_name
-    CatalogSort.NUMBER -> R.string.catalog_sort_number
-    CatalogSort.PARTS_DESCENDING -> R.string.catalog_sort_parts_desc
-    CatalogSort.PARTS_ASCENDING -> R.string.catalog_sort_parts_asc
-}
+        CatalogSort.YEAR_DESCENDING -> R.string.catalog_sort_year_desc
+        CatalogSort.YEAR_ASCENDING -> R.string.catalog_sort_year_asc
+        CatalogSort.NAME -> R.string.catalog_sort_name
+        CatalogSort.NUMBER -> R.string.catalog_sort_number
+        CatalogSort.PARTS_DESCENDING -> R.string.catalog_sort_parts_desc
+        CatalogSort.PARTS_ASCENDING -> R.string.catalog_sort_parts_asc
+    }
 )

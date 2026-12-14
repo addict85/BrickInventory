@@ -89,7 +89,7 @@ private fun SwitchRow(
                 Text(
                     hint,
                     style = MaterialTheme.typography.bodySmall,
-                color = if (hintColor.isSpecified) hintColor else MaterialTheme.colorScheme.onSurfaceVariant
+                    color = if (hintColor.isSpecified) hintColor else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }

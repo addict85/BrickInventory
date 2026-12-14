@@ -46,11 +46,11 @@ class PartListsStoreTest {
     fun `the parts list lies internally, an old external copy disappears`() {
         val old = File(extern, "pdf/teileliste.pdf").apply {
             parentFile!!.mkdirs()
-        writeText("Inventar")
+            writeText("Inventar")
         }
         val plaintext = File(intern, "pdf/teileliste.pdf").apply {
             parentFile!!.mkdirs()
-        writeText("Inventar")
+            writeText("Inventar")
         }
         val target = partListsStore(intern, extern)
         assertEquals(File(intern, "pdf/$PART_LIST_FILE"), target)
@@ -64,11 +64,11 @@ class PartListsStoreTest {
         val list = partListsStore(intern, extern).apply { writeText("Inventar") }
         val shared = File(extern, "pdf/anleitung.pdf").apply {
             parentFile!!.mkdirs()
-        writeText("pdf")
+            writeText("pdf")
         }
         val stays = File(intern, "datastore/einstellungen.pb").apply {
             parentFile!!.mkdirs()
-        writeText("x")
+            writeText("x")
         }
         cleanUpAccountFiles(intern, extern)
         assertFalse("The parts list survives signing out", list.exists())

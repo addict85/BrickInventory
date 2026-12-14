@@ -31,16 +31,16 @@ fun completed(element: JsonElement, d: SerialDescriptor): JsonElement = when {
     d.isInline -> completed(element, d.getElementDescriptor(0))
     element is JsonObject && d.kind == StructureKind.CLASS -> JsonObject(
         buildMap {
-        for (i in 0 until d.elementsCount) {
-            val name = d.getElementName(i)
-            val value = element[name]
-            when {
-                value != null -> put(name, completed(value, d.getElementDescriptor(i)))
-                !d.isElementOptional(i) -> put(name, empty(d.getElementDescriptor(i)))
+            for (i in 0 until d.elementsCount) {
+                val name = d.getElementName(i)
+                val value = element[name]
+                when {
+                    value != null -> put(name, completed(value, d.getElementDescriptor(i)))
+                    !d.isElementOptional(i) -> put(name, empty(d.getElementDescriptor(i)))
+                }
             }
+            for ((name, value) in element) if (name !in this) put(name, value)
         }
-        for ((name, value) in element) if (name !in this) put(name, value)
-    }
     )
     element is JsonArray && d.kind == StructureKind.LIST -> JsonArray(element.map { completed(it, d.getElementDescriptor(0)) })
     element is JsonObject && d.kind == StructureKind.MAP ->

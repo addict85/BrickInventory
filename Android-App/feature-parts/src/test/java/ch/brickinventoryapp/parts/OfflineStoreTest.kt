@@ -88,8 +88,8 @@ class OfflineStoreTest {
         store.adopt(
             Slots.MANUAL_PARTS,
             listOf(testPartValuationItem(partNumber = "3001", colorId = 5, quantity = 4, userId = 7)).map {
-            it.asView()
-        }
+                it.asView()
+            }
         )
         store.queue.buffer(Editing.EditPart("3001", 5, QuantityChange(quantity = 9), 7))
         store.queue.buffer(Editing.RecordPart(PartEntry(number = "3002", colorId = 1, quantity = 2)))

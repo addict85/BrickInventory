@@ -64,7 +64,7 @@ public sealed class Editing : OfflineStore.Effect {
         val partNumber: String,
         val colorId: Int,
         val change: QuantityChange,
-                           val owner: Int?,
+        val owner: Int?,
         override val base: String? = null
     ) : Editing() {
         override val kind: StockKind get() = StockKind.MANUAL_PARTS
@@ -78,7 +78,7 @@ public sealed class Editing : OfflineStore.Effect {
         val partNumber: String,
         val colorId: Int,
         val owner: Int?,
-                                 override val base: String? = null
+        override val base: String? = null
     ) : Editing() {
         override val kind: StockKind get() = StockKind.MANUAL_PARTS
         override val target: String get() = partNumber
@@ -94,7 +94,7 @@ public sealed class Editing : OfflineStore.Effect {
     public data class EditFigure(
         val figNumber: String,
         val change: QuantityChange,
-                            val owner: Int?,
+        val owner: Int?,
         override val base: String? = null
     ) : Editing() {
         override val kind: StockKind get() = StockKind.MANUAL_FIGURES

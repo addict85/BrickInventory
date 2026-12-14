@@ -89,15 +89,15 @@ public class SetDetailViewModel @Inject constructor(
     public val setDetailState: StateFlow<SetDetailUiState> = channelFlow {
         if (setNumber.isNotBlank()) {
             for (s in Section.entries) launch {
-            requests.onStart { emit(s) }.filter { it == s }.collectLatest { fetch(s) }
-        }
+                requests.onStart { emit(s) }.filter { it == s }.collectLatest { fetch(s) }
+            }
         }
         launch {
             sets.observeSets().map { l -> l.list.firstOrNull { it.setNumber == setNumber } }
                 .distinctUntilChanged().drop(1).collect {
                     if (_setDetailState.value.setDetail != null) {
                         requests.emit(Section.DETAIL)
-                    requests.emit(Section.PURCHASES)
+                        requests.emit(Section.PURCHASES)
                     }
                 }
         }
@@ -204,11 +204,11 @@ public class SetDetailViewModel @Inject constructor(
             val type = (read as? Read.Content)?.type
             if (read !is Read.Content || type == null) {
                 messages.show(messages.text(R.string.csv_upload_unreadable))
-            return@launch
+                return@launch
             }
             if (type !in INSTRUCTION_TYPES) {
                 messages.show(messages.text(R.string.instr_upload_wrong_type))
-            return@launch
+                return@launch
             }
             val bytes = read.bytes
             val name = reader.name(file) ?: "anleitung"

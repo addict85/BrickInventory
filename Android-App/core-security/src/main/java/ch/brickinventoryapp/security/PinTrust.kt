@@ -68,11 +68,11 @@ public class PinTrust(
         if (shown != wanted) {
             throw reported(
                 CertificateUnresolved(
-                key,
-                shown,
-                CertificateUnresolved.Kind.CODE_MISMATCH,
-            expected = wanted
-            )
+                    key,
+                    shown,
+                    CertificateUnresolved.Kind.CODE_MISMATCH,
+                    expected = wanted
+                )
             )
         }
     }
@@ -112,11 +112,11 @@ public class PinTrust(
         if (wanted == null || fromCode) return pins.rememberPin(sheetPinKey(key), newValue)
         throw reported(
             CertificateUnresolved(
-            key,
-            newValue,
-            CertificateUnresolved.Kind.KEY_NEW,
-            expected = wanted
-        )
+                key,
+                newValue,
+                CertificateUnresolved.Kind.KEY_NEW,
+                expected = wanted
+            )
         )
     }
 

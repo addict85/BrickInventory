@@ -46,8 +46,8 @@ class VoucherEmptyAndErrorTest {
                 VouchersCard(
                     uiState = uiState,
                     actions = object : VoucherCardActions {
-                    override fun reload() = onAgain()
-                }
+                        override fun reload() = onAgain()
+                    }
                 )
             }
         }

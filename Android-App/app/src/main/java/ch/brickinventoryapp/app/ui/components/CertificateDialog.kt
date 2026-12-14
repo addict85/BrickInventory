@@ -106,9 +106,9 @@ private fun CertificateQuestionDialog(
         onCancel,
         scan?.let {
             ScanOffer(codeFinding) {
-            codeFinding = null
-        scanning = true
-        }
+                codeFinding = null
+                scanning = true
+            }
         }
     )
 }
@@ -161,7 +161,7 @@ private fun QuestionDialog(
                         input = input,
                         onInput = {
                             input = it
-                        finding = null
+                            finding = null
                         },
                         needed = Transcript.NEEDED,
                         help = stringResource(inputHelp(question.kind)),
@@ -180,8 +180,8 @@ private fun QuestionDialog(
             // Folded away the button would trust nothing anyway; it appears with the field.
             if (manual) {
                 TrustButton(changed, active = input.isNotBlank()) {
-                finding = findingAfter(trustOn(input), input, question.fingerprint)
-            }
+                    finding = findingAfter(trustOn(input), input, question.fingerprint)
+                }
             }
         },
         dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.common_cancel)) } },
@@ -198,19 +198,19 @@ private fun ManualToggle(open: Boolean, onToggle: () -> Unit) {
     OutlinedButton(
         onClick = onToggle,
         modifier = Modifier.fillMaxWidth().semantics {
-        stateDescription = state
-        if (open) {
-            collapse {
-            onToggle()
-        true
+            stateDescription = state
+            if (open) {
+                collapse {
+                    onToggle()
+                    true
+                }
+            } else {
+                expand {
+                    onToggle()
+                    true
+                }
+            }
         }
-        } else {
-            expand {
-            onToggle()
-        true
-        }
-        }
-    }
     ) {
         Text(stringResource(R.string.cert_manual_compare), modifier = Modifier.weight(1f))
         Icon(if (open) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null)
@@ -223,7 +223,7 @@ private fun ScannerDialog(scan: CodeScan, onDone: () -> Unit, onFinding: (CodeCh
     Dialog(onDismissRequest = onDone, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         scan.scanner({ payload ->
             onDone()
-        onFinding(scan.trust(payload))
+            onFinding(scan.trust(payload))
         }, onDone)
     }
 }

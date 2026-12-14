@@ -52,7 +52,7 @@ class AppViewModelTest {
         override fun launch() { called += "starte" }
         override fun logout(): Job {
             called += "abmelden"
-        return Job().apply { complete() }
+            return Job().apply { complete() }
         }
         override fun secondFactorConfigured() { called += "faktor" }
         override fun loadSettings() { called += "einstellungen" }

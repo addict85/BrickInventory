@@ -71,7 +71,7 @@ class ColorRolesTest {
             for ((name, surface) in listOf(
                 "surface" to s.surface,
                 "surfaceContainer" to s.surfaceContainer,
-                                           "background" to s.background
+                "background" to s.background
             )) {
                 val k = Contrast.ratio(success, surface.toArgb())
                 if (k < 4.5) error += "$d.$name %.2f".format(k)

@@ -121,14 +121,14 @@ class MorePageTest {
         val forApp = { item: JSONObject ->
             item.optJSONArray("platforms")?.let { p ->
                 (0 until p.length()).any {
-            p.getString(it) == "android"
-        }
+                    p.getString(it) == "android"
+                }
             } ?: true
         }
         val expected = groups.flatMap { g ->
             g.getJSONArray(
-            "items"
-        ).let { a -> (0 until a.length()).map(a::getJSONObject) }.filter(forApp)
+                "items"
+            ).let { a -> (0 until a.length()).map(a::getJSONObject) }.filter(forApp)
         }
         compose.setContent { MoreScreen(onTarget = {}, isAdmin = true, onLogout = {}) }
         compose.waitForIdle()

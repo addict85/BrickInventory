@@ -132,7 +132,7 @@ internal object FinanceRows {
                 s.purchaseTotal.row()
             )
         },
-            v.totals.min,
+        v.totals.min,
         v.totals.avg,
         v.totals.max
     )
@@ -150,7 +150,7 @@ internal object FinanceRows {
                 s.purchaseTotal.money()
             )
         },
-            SumsView(z.min, z.avg, z.max)
+        SumsView(z.min, z.avg, z.max)
     )
 
     fun partsValuation(v: PartsValuationView) =
@@ -178,34 +178,34 @@ internal object FinanceRows {
     fun profit(v: ProfitView) = ProfitRow(
         v.currency,
         v.totals.let { t ->
-        GainSumsRow(
-            t.purchase, t.current, t.pnlPercent, t.purchasePricesForeignCurrency, t.grandTotal, t.positions,
-            t.positionsValued, t.positionsWithoutMarketPrice, t.positionsWithoutPurchasePrice, t.basisCostBasis,
-            t.basisMarketValue, t.basisPnlAmount, t.withoutMarketPriceCostBasis, t.withoutPurchasePriceMarketValue
-        )
-    },
+            GainSumsRow(
+                t.purchase, t.current, t.pnlPercent, t.purchasePricesForeignCurrency, t.grandTotal, t.positions,
+                t.positionsValued, t.positionsWithoutMarketPrice, t.positionsWithoutPurchasePrice, t.basisCostBasis,
+                t.basisMarketValue, t.basisPnlAmount, t.withoutMarketPriceCostBasis, t.withoutPurchasePriceMarketValue
+            )
+        },
         v.sets.map { g ->
-        GainRow(
-            g.setNumber, g.quantity, g.currentPrice.row(), g.baselinePrice.row(),
-            g.pnlAmount.row(), g.pnlPercent, g.baselinePnlPercent, g.tilePrice.row(), g.tilePnlPct, g.tileSource
-        )
-    }
+            GainRow(
+                g.setNumber, g.quantity, g.currentPrice.row(), g.baselinePrice.row(),
+                g.pnlAmount.row(), g.pnlPercent, g.baselinePnlPercent, g.tilePrice.row(), g.tilePnlPct, g.tileSource
+            )
+        }
     )
 
     fun profit(z: ProfitRow) = ProfitView(
         z.currency,
         z.totals.let { t ->
-        GainSumsView(
-            t.purchase, t.current, t.pnlPercent, t.foreignCurrencyPrices, t.grandTotal, t.positions,
-            t.positionsValued, t.positionsWithoutMarketPrice, t.positionsWithoutPurchasePrice, t.basisCostBasis,
-            t.basisMarketValue, t.basisPnlAmount, t.withoutMarketPriceCostBasis, t.withoutPurchasePriceMarketValue
-        )
-    },
+            GainSumsView(
+                t.purchase, t.current, t.pnlPercent, t.foreignCurrencyPrices, t.grandTotal, t.positions,
+                t.positionsValued, t.positionsWithoutMarketPrice, t.positionsWithoutPurchasePrice, t.basisCostBasis,
+                t.basisMarketValue, t.basisPnlAmount, t.withoutMarketPriceCostBasis, t.withoutPurchasePriceMarketValue
+            )
+        },
         z.sets.map { g ->
-        GainRowView(
-            g.setNumber, g.quantity, g.currentPrice.money(), g.baselinePrice.money(),
-            g.pnlAmount.money(), g.pnlPercent, g.baselinePnlPercent, g.tilePrice.money(), g.tilePnlPct, g.tileSource
-        )
-    }
+            GainRowView(
+                g.setNumber, g.quantity, g.currentPrice.money(), g.baselinePrice.money(),
+                g.pnlAmount.money(), g.pnlPercent, g.baselinePnlPercent, g.tilePrice.money(), g.tilePnlPct, g.tileSource
+            )
+        }
     )
 }

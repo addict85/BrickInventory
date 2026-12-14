@@ -191,7 +191,7 @@ private fun SetStorageRow(set: SetView, setNumber: String, storageUiState: Stora
     if (largeFont()) {
         Column(
             Modifier.fillMaxWidth().padding(vertical = Spacing.hairline),
-               verticalArrangement = Arrangement.spacedBy(Spacing.tiny)
+            verticalArrangement = Arrangement.spacedBy(Spacing.tiny)
         ) {
             storageLabel()
             LocationField(
@@ -203,21 +203,21 @@ private fun SetStorageRow(set: SetView, setNumber: String, storageUiState: Stora
         }
     } else {
         Row(
-        Modifier.fillMaxWidth()
-            .padding(vertical = Spacing.hairline),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        storageLabel()
-        LocationField(
-            value = set.storage ?: "",
-            stock = storageUiState.stock.map { it.name },
-            onValue = { actions.setSetLocation(setNumber, it) },
-            // The rest of the row: at a fixed width, "No storage location" was
-            // cut off, and on the tablet the field stood half as wide as the card.
-            modifier = Modifier.padding(start = Spacing.large).weight(1f),
-        )
-    }
+            Modifier.fillMaxWidth()
+                .padding(vertical = Spacing.hairline),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            storageLabel()
+            LocationField(
+                value = set.storage ?: "",
+                stock = storageUiState.stock.map { it.name },
+                onValue = { actions.setSetLocation(setNumber, it) },
+                // The rest of the row: at a fixed width, "No storage location" was
+                // cut off, and on the tablet the field stood half as wide as the card.
+                modifier = Modifier.padding(start = Spacing.large).weight(1f),
+            )
+        }
     }
 }
 
@@ -235,15 +235,15 @@ private fun SetQuantityRow(set: SetView, actions: SetDetailActions) {
         qty,
         onFewer = {
             if (qty > 1) {
-            qty--
-        tick()
-        actions.changeQuantityBy(set.setNumber, -1)
-        }
+                qty--
+                tick()
+                actions.changeQuantityBy(set.setNumber, -1)
+            }
         },
         onMore = {
             qty++
-        tick()
-        actions.changeQuantityBy(set.setNumber, 1)
+            tick()
+            actions.changeQuantityBy(set.setNumber, 1)
         }
     )
 }
@@ -265,10 +265,10 @@ internal fun LazyListScope.setDetailValueTiles(set: SetView, price: SetPriceView
             // The server prices the set in its stock condition; without one the plain word.
             marketLabel = stringResource(
                 when (set.condition) {
-                Condition.NEW -> R.string.detail_market_new
-                Condition.USED -> R.string.detail_market_used
-                null -> R.string.detail_section_market
-            }
+                    Condition.NEW -> R.string.detail_market_new
+                    Condition.USED -> R.string.detail_market_used
+                    null -> R.string.detail_section_market
+                }
             ),
             modifier = Modifier.padding(horizontal = Spacing.large).padding(bottom = Spacing.medium),
         )
@@ -291,8 +291,8 @@ internal fun LazyListScope.setDetailStatChips(set: SetView) {
         }
         if (chips.isNotEmpty()) {
             MetricsSeries(Modifier.padding(horizontal = Spacing.large).padding(bottom = Spacing.medium)) {
-            chips.forEach { (label, value) -> StatChipV2(label = label, value = value) }
-        }
+                chips.forEach { (label, value) -> StatChipV2(label = label, value = value) }
+            }
         }
     }
 }
@@ -438,13 +438,13 @@ internal fun LazyListScope.setDetailAlarmSection(
                         } // The marker says whether it's already been reported — otherwise you'd wonder why no more mail arrives.
                         else {
                             stringResource(
-                            R.string.detail_alert_saved,
-                            stringResource(
-                                if (alarm.direction == AlarmDirection.OVER) R.string.detail_alert_above else R.string.detail_alert_below
-                            ),
-                            fmtMoney(alarm.threshold, currency),
-                            stringResource(if (alarm.triggered) R.string.detail_alert_fired else R.string.detail_alert_armed),
-                        )
+                                R.string.detail_alert_saved,
+                                stringResource(
+                                    if (alarm.direction == AlarmDirection.OVER) R.string.detail_alert_above else R.string.detail_alert_below
+                                ),
+                                fmtMoney(alarm.threshold, currency),
+                                stringResource(if (alarm.triggered) R.string.detail_alert_fired else R.string.detail_alert_armed),
+                            )
                         }
                     )
                 },

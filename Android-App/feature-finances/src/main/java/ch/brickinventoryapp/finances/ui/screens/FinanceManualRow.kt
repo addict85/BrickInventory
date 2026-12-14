@@ -120,7 +120,7 @@ internal fun ManualFinanceRow(
             onClick = onClick,
             modifier = cardModifier,
             shape = cardShape,
-             colors = cardColors,
+            colors = cardColors,
             elevation = cardElevation,
             content = content
         )
@@ -128,7 +128,7 @@ internal fun ManualFinanceRow(
         Card(
             modifier = cardModifier,
             shape = cardShape,
-             colors = cardColors,
+            colors = cardColors,
             elevation = cardElevation,
             content = content
         )

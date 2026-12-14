@@ -101,10 +101,10 @@ internal class InstructionDownload(
         for (attempt in 1..maxAttempts) {
             when (
                 val step = pdfStep(
-                finishedSize = if (dest.exists()) dest.length() else 0L,
-                // Plaintext bytes, not file size: the server's Range refers to that.
-                partSize    = instructions.plaintextLength(part),
-            )
+                    finishedSize = if (dest.exists()) dest.length() else 0L,
+                    // Plaintext bytes, not file size: the server's Range refers to that.
+                    partSize    = instructions.plaintextLength(part),
+                )
             ) {
                 is PdfStep.Done -> {
                     // Already complete: no network. The progress is reported anyway

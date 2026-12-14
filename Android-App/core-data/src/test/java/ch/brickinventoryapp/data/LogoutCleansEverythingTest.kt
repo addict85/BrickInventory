@@ -153,12 +153,12 @@ class LogoutCleansEverythingTest {
             NotificationsStep(
                 ctx
             ),
-                CrashReportsStep(crashes, Dispatchers.IO), ImageCachesStep(imageClient, preview, loader, Dispatchers.IO),
+            CrashReportsStep(crashes, Dispatchers.IO), ImageCachesStep(imageClient, preview, loader, Dispatchers.IO),
             AccountFilesStep(
                 ctx,
                 Dispatchers.IO
             ),
-                AccountDataStep(accountData), SessionEndStep(prefs, PasswordRequired(), SecondFactorRequired()),
+            AccountDataStep(accountData), SessionEndStep(prefs, PasswordRequired(), SecondFactorRequired()),
         ),
     )
 
@@ -170,7 +170,7 @@ class LogoutCleansEverythingTest {
 
     private fun file(basis: File, path: String) = File(basis, path).apply {
         parentFile?.mkdirs()
-    writeText("inhalt")
+        writeText("inhalt")
     }
 
     /** Parts list, instruction and a price alert notification. */
@@ -182,7 +182,7 @@ class LogoutCleansEverythingTest {
         nm.notify(
             1,
             NotificationCompat.Builder(ctx, "preisalarm").setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("10294-1 unter 500 CHF").build()
+                .setContentTitle("10294-1 unter 500 CHF").build()
         )
         return files
     }
@@ -250,7 +250,7 @@ class LogoutCleansEverythingTest {
         assertFalse(
             "Username",
             listOf(TokenStore.USERNAME, TokenStore.USERNAME_ENC, TokenStore.USERNAME_SECRET)
-            .any { it in plate.asMap() }
+                .any { it in plate.asMap() }
         )
         assertFalse("Price alert brand", DevicesStore.ALARM_BRAND in plate.asMap())
         assertNull("Metrics", offline.read(Slots.METRICS)?.list?.takeIf { it.isNotEmpty() })

@@ -167,9 +167,9 @@ class SetTileTest {
                             setNumber = "75192-1",
                             name = "Millennium Falcon",
                             theme = "Star Wars",
-                        condition = Condition.NEW
+                            condition = Condition.NEW
                         ),
-                            "",
+                        "",
                         images,
                         {},
                         price = TilePrice(Money.from(812.5), 16.1),
@@ -190,8 +190,8 @@ class SetTileTest {
         val tile = compose.onNode(hasText("Millennium Falcon") and hasClickAction()).fetchSemanticsNode()
         val said = (
             tile.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +
-            tile.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
-        ).joinToString(", ")
+                tile.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+            ).joinToString(", ")
         val new = ctx.getString(R.string.condition_new)
         for (part in listOf("Millennium Falcon", "75192-1", new, fmtMoney(812.5, CurrencyCode.CHF)))
             assertTrue("$part missing in the tile's one announcement: $said", said.contains(part))
@@ -245,7 +245,7 @@ class SetTileTest {
         assertTrue(
             "the tile reads it out",
             tile.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
-            .any { ctx.getString(R.string.gallery_waiting_cd) in it }
+                .any { ctx.getString(R.string.gallery_waiting_cd) in it }
         )
     }
 }

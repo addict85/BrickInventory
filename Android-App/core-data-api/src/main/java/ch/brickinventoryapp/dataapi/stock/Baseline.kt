@@ -25,7 +25,7 @@ public interface Baseline {
         val target: String,
         val message: String,
         val httpCode: Int?,
-                                   val unreadable: Boolean = false
+        val unreadable: Boolean = false
     )
 
     /**

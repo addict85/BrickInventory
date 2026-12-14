@@ -130,14 +130,14 @@ class LargeFontAndTabletTest {
         compose.onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes()
             .first { n ->
                 n.config.getOrNull(SemanticsProperties.EditableText) == null &&
-                n.config.getOrNull(SemanticsActions.GetTextLayoutResult) != null
+                    n.config.getOrNull(SemanticsActions.GetTextLayoutResult) != null
             }
 
     private fun wholeOneRow(text: String, where: String) {
         val t = layout(textNode(text))
         assertTrue(
             "$where: “$text” stands in ${t.lineCount} lines, visible up to " +
-            "${t.getLineEnd(t.lineCount - 1, visibleEnd = true)}/${text.length}",
+                "${t.getLineEnd(t.lineCount - 1, visibleEnd = true)}/${text.length}",
             t.lineCount == 1 && !t.isLineEllipsized(0) && t.getLineEnd(0, visibleEnd = true) == text.length
         )
     }
@@ -159,7 +159,7 @@ class LargeFontAndTabletTest {
             .any { it.config.getOrNull(SemanticsActions.GetTextLayoutResult) != null }
         if (!visible) {
             compose.onNode(androidx.compose.ui.test.hasContentDescription(text) and androidx.compose.ui.test.hasClickAction())
-            .fetchSemanticsNode("„$text“ has neither label nor name")
+                .fetchSemanticsNode("„$text“ has neither label nor name")
         }
         visible
     }
@@ -343,17 +343,17 @@ class LargeFontAndTabletTest {
                     testSetsRepository(world.t.api),
                     ScanLookup(world.t.setCatalog(), testCatalogRepository(world.t.api)),
                     world.t.wantedList(),
-                object : SetCreator {
-                    override fun create(
-                        setNumber: String,
-                        quantity: Int,
-                        purchasePrice: Money?,
-                        condition: Condition?,
-                                         ownerUserId: Int?,
-                        storage: String?
-                    ) =
-                        kotlinx.coroutines.flow.emptyFlow<SetCreateStep>()
-                },
+                    object : SetCreator {
+                        override fun create(
+                            setNumber: String,
+                            quantity: Int,
+                            purchasePrice: Money?,
+                            condition: Condition?,
+                            ownerUserId: Int?,
+                            storage: String?
+                        ) =
+                            kotlinx.coroutines.flow.emptyFlow<SetCreateStep>()
+                    },
                     SavedStateHandle()
                 )
             )
@@ -381,7 +381,7 @@ class LargeFontAndTabletTest {
         values = listOf(
             PriceSeriesView(
                 "N",
-            (1..points).map { PricePointView("2026-0$it-01", Money.from(700.0 + 10 * it)!!) }
+                (1..points).map { PricePointView("2026-0$it-01", Money.from(700.0 + 10 * it)!!) }
             )
         )
     )
@@ -455,12 +455,12 @@ class LargeFontAndTabletTest {
             // One pattern for all detail headers: close to the left of the title, the tile marked.
             val title = compose.onNode(
                 androidx.compose.ui.test.hasText("Brick 2 x 4") and
-                androidx.compose.ui.test.isHeading()
+                    androidx.compose.ui.test.isHeading()
             ).fetchSemanticsNode().boundsInRoot
             assertTrue("tablet shows the part with close left of the title ($too / $title)", too.right <= title.left)
             compose.onNode(
                 tile and SemanticsMatcher.expectValue(
-                SemanticsProperties.Selected, true
+                    SemanticsProperties.Selected, true
                 )
             ).fetchSemanticsNode("tile not marked")
         } finally {

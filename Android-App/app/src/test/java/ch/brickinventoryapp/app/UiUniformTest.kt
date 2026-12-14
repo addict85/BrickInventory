@@ -185,10 +185,10 @@ class UiUniformTest {
         PurchasesViewModel(
             world.t.area(),
             world.t.changes,
-        testHouseholdRepository(world.t.api),
+            testHouseholdRepository(world.t.api),
             testFinancesRepository(world.t.api),
             testPartsRepository(world.t.api),
-        testMinifigsRepository(world.t.api)
+            testMinifigsRepository(world.t.api)
         )
     )
 
@@ -197,7 +197,7 @@ class UiUniformTest {
             world.t.area(),
             world.t.sync,
             testAccountRepository(world.t.api),
-        world.t.alerts(),
+            world.t.alerts(),
             testPartsRepository(world.t.api)
         )
     )
@@ -205,19 +205,19 @@ class UiUniformTest {
     private fun entryVm() = world.t.track(
         EntryViewModel(
             world.t.area(),
-        testSetsRepository(world.t.api),
+            testSetsRepository(world.t.api),
             ScanLookup(world.t.setCatalog(), testCatalogRepository(world.t.api)),
             world.t.wantedList(),
-        object : SetCreator {
-            override fun create(
-                setNumber: String,
-                quantity: Int,
-                purchasePrice: Money?,
-                condition: Condition?,
-                                 ownerUserId: Int?,
-                storage: String?
-            ): Flow<SetCreateStep> = emptyFlow()
-        },
+            object : SetCreator {
+                override fun create(
+                    setNumber: String,
+                    quantity: Int,
+                    purchasePrice: Money?,
+                    condition: Condition?,
+                    ownerUserId: Int?,
+                    storage: String?
+                ): Flow<SetCreateStep> = emptyFlow()
+            },
             SavedStateHandle()
         )
     )
@@ -256,11 +256,11 @@ class UiUniformTest {
                     MonitoringUiState(),
                     background,
                     ManagementUiState(),
-                emptyMap(),
+                    emptyMap(),
                     Design.CLASSIC,
                     0L
                 ),
-                    vm,
+                vm,
                 events
             )
         }
@@ -310,7 +310,7 @@ class UiUniformTest {
                 loadedPages = mapOf(1 to catalogSets),
                 total = 6,
                 sort = CatalogSort.YEAR_DESCENDING,
-            yearDistribution = listOf(YearCountView(2024, 2), YearCountView(2023, 3), YearCountView(2022, 1))
+                yearDistribution = listOf(YearCountView(2024, 2), YearCountView(2023, 3), YearCountView(2022, 1))
             ),
             serverUrl = "",
             catalog = catalog,
@@ -396,7 +396,7 @@ class UiUniformTest {
     fun `active filter stands as a chip below the search and can be removed`() {
         val vm = world.gallery().also {
             it.setGalleryTheme("Star Wars")
-        it.loadSets()
+            it.loadSets()
         }
         drive("gallery") { vm.galleryState.value.sets.isNotEmpty() }
         show { GalleryRoute(vm = vm, entryVm = entryVm(), imageLoader = images, onScanBarcode = {}, onSetClick = {}) }

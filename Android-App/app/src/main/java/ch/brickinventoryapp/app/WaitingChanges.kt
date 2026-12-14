@@ -78,7 +78,7 @@ internal fun WaitingChangesDialog(list: WaitingList, onClose: () -> Unit) {
             confirm = stringResource(R.string.outbox_discard_confirm),
             onConfirm = {
                 asked = null
-            list.discard(question.id)
+                list.discard(question.id)
             },
             onCancel = { asked = null },
             symbol = Icons.Default.Delete,
@@ -92,7 +92,7 @@ internal fun WaitingChangesDialog(list: WaitingList, onClose: () -> Unit) {
             confirm = stringResource(R.string.outbox_discard_confirm),
             onConfirm = {
                 askedHeld = null
-            list.dropHeld(h.id)
+                list.dropHeld(h.id)
             },
             onCancel = { askedHeld = null },
             symbol = Icons.Default.Delete,
@@ -104,11 +104,11 @@ internal fun WaitingChangesDialog(list: WaitingList, onClose: () -> Unit) {
             h,
             onApply = {
                 compared = null
-            list.resend(h.id)
+                list.resend(h.id)
             },
             onDrop = {
                 compared = null
-            askedHeld = h.id
+                askedHeld = h.id
             },
             onClose = { compared = null }
         )
@@ -171,13 +171,13 @@ private fun HeldRow(h: HeldChange, onCompare: () -> Unit, onRetry: () -> Unit, o
                 Text(what, style = MaterialTheme.typography.bodyMedium)
                 Text(
                     if (h.conflict) {
-                    stringResource(R.string.outbox_held_conflict)
-                } else {
-                    stringResource(
-                        R.string.outbox_held_refused,
-                        h.message.ifBlank { stringResource(R.string.offline_discarded_without_reason) }
-                    )
-                },
+                        stringResource(R.string.outbox_held_conflict)
+                    } else {
+                        stringResource(
+                            R.string.outbox_held_refused,
+                            h.message.ifBlank { stringResource(R.string.offline_discarded_without_reason) }
+                        )
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error
                 )
@@ -238,20 +238,20 @@ private fun comparison(mine: EntryValues, server: EntryValues?): List<Triple<Str
     if (mine.deleted) {
         return listOf(
             Triple(
-            stringResource(R.string.outbox_compare_entry),
-        stringResource(if (server?.deleted == true) R.string.outbox_compare_deleted else R.string.outbox_compare_present),
-        stringResource(R.string.outbox_compare_deleted)
-        )
+                stringResource(R.string.outbox_compare_entry),
+                stringResource(if (server?.deleted == true) R.string.outbox_compare_deleted else R.string.outbox_compare_present),
+                stringResource(R.string.outbox_compare_deleted)
+            )
         )
     }
     return buildList {
         mine.quantity?.let { add(Triple(stringResource(R.string.outbox_compare_quantity), server?.quantity?.toString() ?: dash, "$it")) }
         add(
             Triple(
-            stringResource(R.string.outbox_compare_price),
-            server?.unitPrice?.let { fmtAmount(it) } ?: dash,
-            mine.unitPrice?.let { fmtAmount(it) } ?: dash
-        )
+                stringResource(R.string.outbox_compare_price),
+                server?.unitPrice?.let { fmtAmount(it) } ?: dash,
+                mine.unitPrice?.let { fmtAmount(it) } ?: dash
+            )
         )
         mine.condition?.let { add(Triple(stringResource(R.string.common_condition), conditionText(server?.condition), conditionText(it))) }
         mine.blNumber?.let { add(Triple(stringResource(R.string.outbox_compare_bl), server?.blNumber ?: dash, it)) }
@@ -274,7 +274,7 @@ private fun WaitingRow(change: WaitingChange, onDiscard: () -> Unit) {
             Text(
                 stringResource(
                     R.string.outbox_saved_at,
-                fmtStatus(change.created, appNumberLocale(), twentyFour = twentyFourHours())
+                    fmtStatus(change.created, appNumberLocale(), twentyFour = twentyFourHours())
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant

@@ -65,11 +65,11 @@ class BarcodeFormTest {
         compose.setContent {
             BrickInventoryManagerTheme {
                 BarcodeResultDialog(
-                state,
-                actions,
-                coil3.ImageLoader.Builder(ctx).build(),
-                addresses = NetworkAddressRules
-            )
+                    state,
+                    actions,
+                    coil3.ImageLoader.Builder(ctx).build(),
+                    addresses = NetworkAddressRules
+                )
             }
         }
         compose.waitForIdle()

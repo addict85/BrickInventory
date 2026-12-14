@@ -68,9 +68,9 @@ public fun LoadCircle(modifier: Modifier = Modifier) {
     val text = stringResource(R.string.common_loading)
     Box(
         modifier.fillMaxSize().semantics {
-        contentDescription = text
-        liveRegion = LiveRegionMode.Polite
-    },
+            contentDescription = text
+            liveRegion = LiveRegionMode.Polite
+        },
         contentAlignment = Alignment.Center
     ) {
         CircularProgressIndicator()
@@ -105,7 +105,7 @@ public fun HintText(symbol: ImageVector, title: String, text: String? = null) {
         Text(
             text,
             style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
     }

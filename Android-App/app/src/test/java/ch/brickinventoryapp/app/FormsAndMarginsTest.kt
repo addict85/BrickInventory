@@ -225,22 +225,22 @@ class FormsAndMarginsTest {
 
     private fun entryVm() = world.t.track(
         EntryViewModel(
-        world.t.area(),
-        testSetsRepository(world.t.api),
-        ScanLookup(world.t.setCatalog(), testCatalogRepository(world.t.api)),
-        world.t.wantedList(),
-        object : SetCreator {
-            override fun create(
-                setNumber: String,
-                quantity: Int,
-                purchasePrice: Money?,
-                condition: Condition?,
-                                 ownerUserId: Int?,
-                storage: String?
-            ): Flow<SetCreateStep> = emptyFlow()
-        },
-        SavedStateHandle()
-    )
+            world.t.area(),
+            testSetsRepository(world.t.api),
+            ScanLookup(world.t.setCatalog(), testCatalogRepository(world.t.api)),
+            world.t.wantedList(),
+            object : SetCreator {
+                override fun create(
+                    setNumber: String,
+                    quantity: Int,
+                    purchasePrice: Money?,
+                    condition: Condition?,
+                    ownerUserId: Int?,
+                    storage: String?
+                ): Flow<SetCreateStep> = emptyFlow()
+            },
+            SavedStateHandle()
+        )
     )
 
     // ── Kaufpreise ──
@@ -249,13 +249,13 @@ class FormsAndMarginsTest {
     fun `the purchase prices carry field labels instead of column headers`() {
         val vm = world.t.track(
             PurchasesViewModel(
-            world.t.area(),
-            world.t.changes,
-            testHouseholdRepository(world.t.api),
-            testFinancesRepository(world.t.api),
-            testPartsRepository(world.t.api),
-            testMinifigsRepository(world.t.api)
-        )
+                world.t.area(),
+                world.t.changes,
+                testHouseholdRepository(world.t.api),
+                testFinancesRepository(world.t.api),
+                testPartsRepository(world.t.api),
+                testMinifigsRepository(world.t.api)
+            )
         )
         show {
             AcquisitionManagementRoute(vm, type = ItemKind.SET, id = Examples.SET, title = "Millennium Falcon", onBack = {})
@@ -362,13 +362,13 @@ class FormsAndMarginsTest {
         show {
             MonitoringScreen(
                 MonitoringState(
-                MonitoringUiState(),
-                background,
-                ManagementUiState(),
-                networks,
-                Design.CLASSIC,
-                0L
-            ),
+                    MonitoringUiState(),
+                    background,
+                    ManagementUiState(),
+                    networks,
+                    Design.CLASSIC,
+                    0L
+                ),
                 vm,
                 CacheEvents({}, {}, { _, _ -> }, {}, {}, {}, { _, _, _ -> })
             )
@@ -385,7 +385,7 @@ class FormsAndMarginsTest {
             assertEquals("Einzug von „${text(id)}“", jobs, links(id), 1f)
         for ((network, expected) in listOf(
             R.string.monitoring_prewarm_wifi to ToggleableState.On,
-                                  R.string.monitoring_prewarm_mobile to ToggleableState.Off
+            R.string.monitoring_prewarm_mobile to ToggleableState.Off
         )) {
             val node = compose.onNode(hasText(text(network))).fetchSemanticsNode()
             assertEquals("${text(network)} is not a switch", Role.Switch, node.config.getOrNull(SemanticsProperties.Role))
@@ -492,12 +492,12 @@ class FormsAndMarginsTest {
             {"set_number":"75192-1","condition":"N","direction":"below","threshold":750.0,"currency_code":"CHF"}]}"""
         val vm = world.t.track(
             SettingsViewModel(
-            world.t.area(),
-            world.t.sync,
-            testAccountRepository(world.t.api),
-            world.t.alerts(),
-            testPartsRepository(world.t.api)
-        )
+                world.t.area(),
+                world.t.sync,
+                testAccountRepository(world.t.api),
+                world.t.alerts(),
+                testPartsRepository(world.t.api)
+            )
         ).also { it.loadAlarmOverview() }
         show {
             PriceAlarmsRoute(
@@ -521,8 +521,8 @@ class FormsAndMarginsTest {
         val front = text(R.string.alerts_delete_for, "§").substringBefore("§")
         val delete = compose.onAllNodes(
             SemanticsMatcher("Löschen eines Alarms") { n ->
-            n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it.startsWith(front) }
-        }
+                n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it.startsWith(front) }
+            }
         ).fetchSemanticsNodes().first().boundsInRoot
         val field = compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().first().boundsInRoot
         // The edge is the end of the 48 dp tap area of the delete button; its visible area

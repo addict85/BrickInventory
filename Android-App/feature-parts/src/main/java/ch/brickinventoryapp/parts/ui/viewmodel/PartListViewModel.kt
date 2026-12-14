@@ -115,12 +115,12 @@ public class PartListViewModel @Inject constructor(
     /** "Zurücksetzen" on the list: sets and parts gone, the switches' choice stays. */
     override fun empty(): Unit = setList {
         it.copy(
-        sets = emptyList(),
-        parts = emptyList(),
-        status = null,
-        generated = false,
-        removed = null
-    )
+            sets = emptyList(),
+            parts = emptyList(),
+            status = null,
+            generated = false,
+            removed = null
+        )
     }
 
     private fun reset() {
@@ -147,8 +147,8 @@ public class PartListViewModel @Inject constructor(
             sets.forEachIndexed { i, s ->
                 _uiState.update {
                     it.copy(
-                    status = Message.Resource(R.string.partslist_loading_set, listOf(s.setNumber, i + 1, sets.size))
-                )
+                        status = Message.Resource(R.string.partslist_loading_set, listOf(s.setNumber, i + 1, sets.size))
+                    )
                 }
                 when (val r = source.resolveSetOn(s.setNumber, server)) {
                     is Outcome.Success -> {
@@ -170,9 +170,9 @@ public class PartListViewModel @Inject constructor(
             val status = Message.Resource(
                 R.string.partslist_summary,
                 listOf(
-                Message.Quantity(R.plurals.partslist_summary_types, parts.size),
-                Message.Quantity(R.plurals.partslist_summary_parts, piece)
-            )
+                    Message.Quantity(R.plurals.partslist_summary_types, parts.size),
+                    Message.Quantity(R.plurals.partslist_summary_parts, piece)
+                )
             )
             _uiState.update { it.copy(parts = parts, status = status, generating = Load.Data(Unit), generated = true) }
         }
@@ -199,7 +199,7 @@ public class PartListViewModel @Inject constructor(
                 Message.Quantity(
                     R.plurals.partslist_owned_missing,
                     missingPiece,
-                listOf(missingPiece, Message.Quantity(R.plurals.partslist_owned_missing_distinct, missing.size))
+                    listOf(missingPiece, Message.Quantity(R.plurals.partslist_owned_missing_distinct, missing.size))
                 )
             }
             _uiState.update { it.copy(parts = newValue, stock = Operation.Done, status = status) }

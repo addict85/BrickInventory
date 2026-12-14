@@ -50,7 +50,7 @@ public object NumericInput {
                 c.isDigit() -> sb.append(c)
                 !separatorSet -> {
                     sb.append(c)
-                separatorSet = true
+                    separatorSet = true
                 }
             }
         }

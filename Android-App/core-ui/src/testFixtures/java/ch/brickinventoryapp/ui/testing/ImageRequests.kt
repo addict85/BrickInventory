@@ -21,9 +21,9 @@ class ImageRequests(context: Context) {
     val loader: ImageLoader = ImageLoader.Builder(context).components {
         add(
             Interceptor { chain ->
-            addresses += chain.request.data.toString()
-            answer(chain)
-        }
+                addresses += chain.request.data.toString()
+                answer(chain)
+            }
         )
     }.coroutineContext(Dispatchers.Main.immediate).interceptorCoroutineContext(Dispatchers.Main.immediate).build()
 

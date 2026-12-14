@@ -118,8 +118,8 @@ internal data class PartRow(
 internal data class StockRow(
     val id: Int,
     @SerialName(
-    "user_id"
-) val userId: Int,
+        "user_id"
+    ) val userId: Int,
     val name: String,
     @SerialName("vorgabe") val default: Boolean
 )
@@ -321,21 +321,21 @@ internal object StoreRows {
         maxPurchasePrice = z.maxPurchasePrice.asMoney(), avgPurchasePrice = z.avgPurchasePrice.asMoney(), usedCount = z.usedCount ?: 0,
         instructions = z.instructions.map {
             InstructionView(
-            id = it.id ?: 0,
-            url = it.url,
-            description = it.description,
-            localPath = it.localPath,
-            isManual = it.isManual
-        )
+                id = it.id ?: 0,
+                url = it.url,
+                description = it.description,
+                localPath = it.localPath,
+                isManual = it.isManual
+            )
         },
         bricklink = z.bricklink?.let {
             BrickLinkView(
-            type = it.type,
-            number = it.number,
-            url = it.url,
-            exact = it.exact,
-            resolved = it.resolved
-        )
+                type = it.type,
+                number = it.number,
+                url = it.url,
+                exact = it.exact,
+                resolved = it.resolved
+            )
         },
         priceComparisonUrl = z.priceComparisonUrl
     )
@@ -352,10 +352,10 @@ internal object StoreRows {
         marketPrice = z.marketPrice.asMoney(), currency = z.currency, owned = z.owned,
         alarm = z.alarm?.let {
             WantedItemAlarmView(
-            direction = it.direction,
-            threshold = it.threshold.asMoneyRequired(),
-            triggered = it.triggered
-        )
+                direction = it.direction,
+                threshold = it.threshold.asMoneyRequired(),
+                triggered = it.triggered
+            )
         },
         priceComparisonUrl = z.priceComparisonUrl
     )
@@ -375,7 +375,7 @@ internal object StoreRows {
         figNumber = m.figNumber, condition = m.condition, conditions = m.conditions,
         owner = m.owners.map(::account), purchasePriceCut = m.avgPurchasePrice?.asDouble(), figName = m.figName, quantity = m.quantity,
         totalQuantity = m.totalQuantity, imageUrl = m.imageUrl, imageLocal = m.imageLocal, source = m.source.identifier,
-            setAddedAt = time(
+        setAddedAt = time(
             m.setAddedAt
         )
     )

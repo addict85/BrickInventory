@@ -254,12 +254,12 @@ private fun CatalogDetailContent(
             }
         } else {
             Column(
-            Modifier.fillMaxSize().verticalScroll(roles).padding(Spacing.large),
-            verticalArrangement = Arrangement.spacedBy(Spacing.medium),
-        ) {
-            image(Modifier.fillMaxWidth().height(220.dp))
-            info()
-        }
+                Modifier.fillMaxSize().verticalScroll(roles).padding(Spacing.large),
+                verticalArrangement = Arrangement.spacedBy(Spacing.medium),
+            ) {
+                image(Modifier.fillMaxWidth().height(220.dp))
+                info()
+            }
         }
     }
 }

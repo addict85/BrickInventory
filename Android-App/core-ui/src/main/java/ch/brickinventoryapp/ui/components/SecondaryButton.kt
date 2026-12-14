@@ -36,10 +36,10 @@ public fun secondaryButtonRand(active: Boolean = true): BorderStroke =
     BorderStroke(
         1.dp,
         if (active) {
-        MaterialTheme.colorScheme.outline
-    } else {
-        lockedColors(MaterialTheme.colorScheme).edge
-    }
+            MaterialTheme.colorScheme.outline
+        } else {
+            lockedColors(MaterialTheme.colorScheme).edge
+        }
     )
 
 /**

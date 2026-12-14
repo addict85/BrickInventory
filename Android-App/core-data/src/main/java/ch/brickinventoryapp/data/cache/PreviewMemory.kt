@@ -104,7 +104,7 @@ public class PreviewMemory(
         val raw = runCatching { f.readBytes() }.getOrNull() ?: return null
         return cipher.decrypt(raw, binding(f)) ?: run {
             f.delete()
-        null
+            null
         }
     }
 

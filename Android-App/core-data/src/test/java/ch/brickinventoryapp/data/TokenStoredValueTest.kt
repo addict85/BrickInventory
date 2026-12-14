@@ -66,7 +66,7 @@ class TokenStoredValueTest {
         override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
             gate?.let {
                 waiting.incrementAndGet()
-            it.await()
+                it.await()
             }
             return real.updateData(transform)
         }

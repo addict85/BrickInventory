@@ -92,10 +92,10 @@ private fun QuotaCard(
                         onClick = toggleOnEdit,
                     ) {
                         Icon(
-                        if (edit) Icons.Default.Close else Icons.Default.Edit,
-                        stringResource(R.string.cd_edit_limits),
-                        Modifier.size(withFont(14.dp))
-                    )
+                            if (edit) Icons.Default.Close else Icons.Default.Edit,
+                            stringResource(R.string.cd_edit_limits),
+                            Modifier.size(withFont(14.dp))
+                        )
                     }
                 }
             }
@@ -153,8 +153,8 @@ private fun RateLimitRow(
                         singleLine = true,
                         shape = Shapes.tag,
                         textStyle = MaterialTheme.typography.bodyMedium,
-                    keyboardOptions = NumericInput.integerKeyboard()
-                )
+                        keyboardOptions = NumericInput.integerKeyboard()
+                    )
                 }
             } else {
                 Row(
@@ -165,7 +165,7 @@ private fun RateLimitRow(
                         Icon(
                             Icons.Default.Warning,
                             stringResource(R.string.monitoring_quota_tight),
-                        Modifier.size(14.dp),
+                            Modifier.size(14.dp),
                             tint = color
                         )
                     }

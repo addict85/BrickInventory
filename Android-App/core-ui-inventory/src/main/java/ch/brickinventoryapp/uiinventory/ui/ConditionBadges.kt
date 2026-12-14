@@ -95,7 +95,7 @@ public fun InfoBadge(text: String, modifier: Modifier = Modifier, icon: androidx
     Surface(
         shape = Shapes.chip,
         color = MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         modifier = modifier
     ) {
         Row(

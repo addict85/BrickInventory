@@ -72,7 +72,7 @@ internal class PdfExportManager @Inject constructor(
                 is Outcome.Success -> r.data
                 is Outcome.Failure -> {
                     fail(PdfFailure.Fetch(r))
-                return
+                    return
                 }
             }
             synchronized(this) {
@@ -124,7 +124,7 @@ internal class PdfExportManager @Inject constructor(
             }
             if (reason != null) {
                 publish(jobId, PdfExportState.Error(reason))
-            return outcomeOf(jobId)
+                return outcomeOf(jobId)
             }
 
             publish(jobId, PdfExportState.Running(PdfProgress(PdfStep.DOWNLOAD)))
@@ -157,12 +157,12 @@ internal class PdfExportManager @Inject constructor(
             when (e) {
                 is PdfJobStream.Event.State -> {
                     outbox = applyChange(e.state, jobRun)
-                outbox == null
+                    outbox == null
                 }
                 PdfJobStream.Event.Gone -> false
                 is PdfJobStream.Event.Rejected -> {
                     outbox = Outbox(PdfFailure.Fetch(e.error))
-                false
+                    false
                 }
             }
         }.collect { }
@@ -180,11 +180,11 @@ internal class PdfExportManager @Inject constructor(
             }
             RunStatus.ERROR -> {
                 jobRun.created = false
-            Outbox(PdfFailure.Job(state.error))
+                Outbox(PdfFailure.Job(state.error))
             }
             RunStatus.RUNNING -> {
                 jobRun.created = true
-            null
+                null
             }
             RunStatus.IDLE, RunStatus.WAITING, RunStatus.CANCELLED, RunStatus.UNKNOWN -> null
         }
@@ -200,11 +200,11 @@ internal class PdfExportManager @Inject constructor(
             when (val r = files.getPdfJobStatus(jobId)) {
                 is Outcome.Success -> {
                     error = 0
-                applyChange(r.data, jobRun)?.let { return it }
+                    applyChange(r.data, jobRun)?.let { return it }
                 }
                 is Outcome.Failure -> {
                     last = r
-                if (++error >= 10) return Outbox(PdfFailure.Fetch(r))
+                    if (++error >= 10) return Outbox(PdfFailure.Fetch(r))
                 }
             }
         }

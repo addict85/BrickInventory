@@ -96,11 +96,11 @@ public class WantedListViewModel @Inject constructor(
     private val listing = queries.revalidated(
         source = { q ->
             q.accounts?.let { accountView.wantedList.observe(AccountView.RememberQuery(it, q.search, q.condition, q.sort)) }
-            ?: wantedList.observeWanted(q.search, q.condition, q.sort)
+                ?: wantedList.observeWanted(q.search, q.condition, q.sort)
         },
         refresh = { q ->
             q.accounts?.let { accountView.wantedList.refresh(AccountView.RememberQuery(it, q.search, q.condition, q.sort)) }
-            ?: wantedList.refreshWanted()
+                ?: wantedList.refreshWanted()
         },
         on = again.onStart { emit(Unit) },
         report = { messages.show(messages.messageForSnackbar(it)?.let { m -> messages.text(R.string.vm_error, m) }) },
@@ -125,7 +125,7 @@ public class WantedListViewModel @Inject constructor(
                 WantedUiState(
                     query = search.value,
                     stateFilter = Condition.from(condition.value),
-                sorting = WantedSort.from(sorting.value)
+                    sorting = WantedSort.from(sorting.value)
                 )
             )
 
@@ -173,7 +173,7 @@ public class WantedListViewModel @Inject constructor(
         val number = setNumber.trim()
         if (number.isBlank()) {
             messages.show(messages.text(R.string.wanted_need_number))
-        return
+            return
         }
         viewModelScope.launch {
             messages.show(createWantedItem(wantedList, messages, number, condition, owner))
@@ -189,7 +189,7 @@ public class WantedListViewModel @Inject constructor(
                 is Outcome.Success -> {
                     messages.show(
                         messages.text(
-                        if (r.data) R.string.wanted_already else R.string.vm_saved
+                            if (r.data) R.string.wanted_already else R.string.vm_saved
                         )
                     )
                 }
@@ -249,19 +249,19 @@ public class WantedListViewModel @Inject constructor(
                     condition,
                     count,
                     price,
-                                                   recordedAs,
+                    recordedAs,
                     owner,
-                                                   storageLocation?.trim()?.takeIf { it.isNotEmpty() }
+                    storageLocation?.trim()?.takeIf { it.isNotEmpty() }
                 )
             ) {
                 is Outcome.Success -> {
                     messages.show(
                         messages.text(
-                        if (r.data) {
-                            R.string.wanted_taken_existing
-                        } else {
-                            R.string.wanted_taken
-                        }
+                            if (r.data) {
+                                R.string.wanted_taken_existing
+                            } else {
+                                R.string.wanted_taken
+                            }
                         )
                     )
                 }

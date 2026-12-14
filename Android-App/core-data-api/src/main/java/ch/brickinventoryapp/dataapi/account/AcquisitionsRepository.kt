@@ -18,10 +18,10 @@ public interface AcquisitionsRepository {
         setNumber: String,
         acqId: Int,
         purchasePrice: Money? = null,
-                                  condition: Condition? = null,
+        condition: Condition? = null,
         quantity: Int? = null,
         date: String? = null,
-                                  ownerUserId: Int? = null
+        ownerUserId: Int? = null
     ): Outcome<PurchaseChange>
 
     public suspend fun deleteAcquisition(setNumber: String, acqId: Int): Outcome<PurchaseChange>

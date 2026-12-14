@@ -110,7 +110,7 @@ public fun <T> fetchedOn(on: Flow<*>, fetch: suspend () -> Outcome<T>): Flow<Fet
         when (val r = fetch()) {
             is Outcome.Success -> {
                 last = r.data
-            send(Fetched(r.data, Load.Data(Unit)))
+                send(Fetched(r.data, Load.Data(Unit)))
             }
             is Outcome.Failure -> send(Fetched(last, loadError(r)))
         }

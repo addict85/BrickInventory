@@ -131,7 +131,7 @@ public fun LocationFilterSection(
     locations: List<LocationView>,
     current: String,
     onSelect: (String) -> Unit,
-                            afterShare: Boolean = false
+    afterShare: Boolean = false
 ) {
     if (locations.isEmpty()) return
     val value = if (locations.any { it.location == current }) current else ""

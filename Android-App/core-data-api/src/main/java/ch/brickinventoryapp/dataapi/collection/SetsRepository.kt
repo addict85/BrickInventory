@@ -25,9 +25,9 @@ public interface SetsRepository {
         setNumber: String,
         quantity: Int = 1,
         purchasePrice: Money? = null,
-                       condition: Condition? = null,
+        condition: Condition? = null,
         ownerUserId: Int? = null,
-                       storage: String? = null
+        storage: String? = null
     ): Outcome<SetRecorded>
 
     /** Like [addSet], with purchase currency and date ([EntryRequest]). */
@@ -54,7 +54,7 @@ public interface SetsRepository {
         search: String? = null,
         theme: String? = null,
         storageLocation: String? = null,
-                      sort: SetSort? = null
+        sort: SetSort? = null
     ): Flow<Local<SetView>>
 
     /** All pages of the unfiltered gallery into the store; the store is shown. */
@@ -64,7 +64,7 @@ public interface SetsRepository {
         setNumber: String,
         fromUserId: Int?,
         toUserId: Int,
-                        acquisitionIds: List<Int>? = null
+        acquisitionIds: List<Int>? = null
     ): Outcome<Unit>
 
     /** Set the storage location of a set. Empty text deletes it. */

@@ -18,7 +18,7 @@ public interface PurchasesActions {
         acqId: Int,
         purchasePrice: Money? = null,
         condition: Condition? = null,
-                          quantity: Int? = null,
+        quantity: Int? = null,
         date: String? = null
     )
     public fun deleteAcquisition(setNumber: String, acqId: Int)

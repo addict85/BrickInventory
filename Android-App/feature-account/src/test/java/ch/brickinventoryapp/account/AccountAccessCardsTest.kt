@@ -174,7 +174,7 @@ class AccountAccessCardsTest {
             ctx.getString(
                 R.string.tokens_row_hint,
                 fmtTag("2026-06-12T10:00:00Z"),
-            ctx.getString(R.string.tokens_unused),
+                ctx.getString(R.string.tokens_unused),
                 ctx.getString(R.string.tokens_never)
             )
         ).performScrollTo()

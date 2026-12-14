@@ -68,7 +68,7 @@ class DarkTokensTest {
             for ((name, surface) in mapOf(
                 "surface" to r.surface,
                 "background" to r.background,
-                    "surfaceVariant" to r.surfaceVariant,
+                "surfaceVariant" to r.surfaceVariant,
                 "s300" to argb(DarkTokens.basis.getValue("s300"))
             )) {
                 if (k(r.outline, surface) < Contrast.FRAME) error += "$d.outline/$name"

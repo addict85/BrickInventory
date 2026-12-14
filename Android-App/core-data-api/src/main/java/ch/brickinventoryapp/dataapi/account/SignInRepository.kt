@@ -21,7 +21,7 @@ public interface SignInRepository {
         username: String,
         password: String,
         code: String? = null,
-                      scope: String = TOKEN_SCOPE_APP,
+        scope: String = TOKEN_SCOPE_APP,
         passkey: JsonObject? = null
     ): Outcome<LoginReply>
 

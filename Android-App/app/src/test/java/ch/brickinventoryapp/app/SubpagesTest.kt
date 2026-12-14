@@ -176,7 +176,7 @@ class SubpagesTest {
             world.t.area(),
             world.t.sync,
             testAccountRepository(world.t.api),
-        world.t.alerts(),
+            world.t.alerts(),
             testPartsRepository(world.t.api)
         )
     )
@@ -257,7 +257,7 @@ class SubpagesTest {
                 world.t.session,
                 world.t.filter(),
                 world.t.sync,
-            testHouseholdRepository(world.t.api)
+                testHouseholdRepository(world.t.api)
             )
         ).also { it.loadHousehold() }
         show { HouseholdRoute(vm, remember { SnackbarHostState() }, onBack = {}) }
@@ -294,7 +294,7 @@ class SubpagesTest {
                 world.t.session,
                 world.t.filter(),
                 world.t.sync,
-            testHouseholdRepository(world.t.api)
+                testHouseholdRepository(world.t.api)
             )
         ).also { it.loadHousehold() }
         show { HouseholdRoute(vm, remember { SnackbarHostState() }, onBack = {}) }
@@ -372,7 +372,7 @@ class SubpagesTest {
                 world.t.session,
                 world.t.filter(),
                 world.t.sync,
-            testHouseholdRepository(world.t.api)
+                testHouseholdRepository(world.t.api)
             )
         ).also { it.loadHousehold() }
         show { HouseholdRoute(vm, remember { SnackbarHostState() }, onBack = {}) }
@@ -493,7 +493,7 @@ class SubpagesTest {
         compose.onNode(chip).fetchSemanticsNode("reset without confirmation")
         compose.onNode(
             hasText(ctx.getString(R.string.partslist_reset)) and hasClickAction() and
-            hasAnyAncestor(isDialog())
+                hasAnyAncestor(isDialog())
         ).performClick()
         compose.waitForIdle()
         compose.onAllNodes(chip).assertCountEquals(0)
@@ -505,7 +505,7 @@ class SubpagesTest {
         val resolved = mutableListOf<String>()
         val vm = world.buildList { nr ->
             resolved += nr
-        "Baumhaus" to emptyList()
+            "Baumhaus" to emptyList()
         }
         show { PartsList(vm) }
         compose.onNode(hasSetTextAction() and hasText(ctx.getString(R.string.gallery_set_number))).performTextInput("21318")

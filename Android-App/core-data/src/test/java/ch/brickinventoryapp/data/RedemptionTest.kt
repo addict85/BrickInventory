@@ -73,8 +73,8 @@ class RedemptionTest {
             .readTimeout(2, TimeUnit.SECONDS).build()
         return testAccountRepository(
             Retrofit.Builder().baseUrl(server.url("/")).client(client)
-            .addConverterFactory(completingConverter())
-            .build().create(AccountApi::class.java)
+                .addConverterFactory(completingConverter())
+                .build().create(AccountApi::class.java)
         )
     }
 
@@ -160,7 +160,7 @@ class RedemptionTest {
         var called = 0
         val redeem = { _: String ->
             called++
-        RedemptionOutcome.LATER
+            RedemptionOutcome.LATER
         }
         assertEquals(RedemptionStep.AGAIN, redemptionStep(VaultFinding.LockedState, 0, redeem = redeem))
         assertEquals(RedemptionStep.GIVEN_UP, redemptionStep(VaultFinding.Gone, 0, redeem = redeem))

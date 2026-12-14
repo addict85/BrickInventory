@@ -72,10 +72,10 @@ private fun Gallery(gallery: GalleryUiState) = GalleryScreen(
 private fun GalleryPreview() = PreviewFrame {
     Gallery(
         GalleryUiState(
-        sets = sets,
-        galleryTotal = sets.size,
-        stats = MetricsView(totalSets = 3, totalQuantity = 4, totalInstructions = 0, totalParts = 11246, totalMinifigs = 26)
-    )
+            sets = sets,
+            galleryTotal = sets.size,
+            stats = MetricsView(totalSets = 3, totalQuantity = 4, totalInstructions = 0, totalParts = 11246, totalMinifigs = 26)
+        )
     )
 }
 
@@ -144,8 +144,8 @@ private fun WantedErrorPreview() = PreviewFrame {
 @Composable
 private fun ComparisonPreview() = PreviewFrame {
     ComparisonScreen(
-    ComparisonUiState(),
-    previewActions<ComparisonActions>(),
-    PreviewAddressRules
-)
+        ComparisonUiState(),
+        previewActions<ComparisonActions>(),
+        PreviewAddressRules
+    )
 }

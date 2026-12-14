@@ -74,11 +74,11 @@ internal class VoucherSteps(
             is Outcome.Success -> {
                 state.update {
                     it.copy(
-                    confirmation = null,
-                    plaintext = it.plaintext - b.id,
-                    pinVisible = it.pinVisible - b.id,
-                    deleted = b.id
-                )
+                        confirmation = null,
+                        plaintext = it.plaintext - b.id,
+                        pinVisible = it.pinVisible - b.id,
+                        deleted = b.id
+                    )
                 }
                 null
             }

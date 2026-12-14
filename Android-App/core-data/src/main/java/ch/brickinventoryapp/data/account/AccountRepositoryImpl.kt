@@ -85,7 +85,7 @@ internal class AccountRepositoryImpl @Inject constructor(
         username: String,
         password: String,
         code: String?,
-                      scope: String,
+        scope: String,
         passkey: JsonObject?
     ): Outcome<LoginReply> {
         var routes = SecondFactorRefusal()
@@ -123,10 +123,10 @@ internal class AccountRepositoryImpl @Inject constructor(
         safeCall {
             api.loginPasskey(
                 PasskeyLoginRequest(
-            response = response,
-            scope = scope,
-            neverExpires = NetworkPolicy.isHttps(serverUrl)
-        )
+                    response = response,
+                    scope = scope,
+                    neverExpires = NetworkPolicy.isHttps(serverUrl)
+                )
             )
         }.mapData { it.asLogin() }
 
@@ -164,13 +164,13 @@ internal class AccountRepositoryImpl @Inject constructor(
         safeCall {
             api.register(
                 RegisterRequest(
-                username = creation.user,
-                email = creation.email,
-                firstName = creation.firstName,
-                lastName = creation.lastName,
-                password = creation.password,
-                language = creation.language
-            )
+                    username = creation.user,
+                    email = creation.email,
+                    firstName = creation.firstName,
+                    lastName = creation.lastName,
+                    password = creation.password,
+                    language = creation.language
+                )
             )
         }.promised({ it.success }, { it.error }) { Registration(it.emailSent, it.consoleMode) }
 
@@ -201,14 +201,14 @@ internal class AccountRepositoryImpl @Inject constructor(
         safeCall {
             api.updateProfile(
                 ProfileRequest(
-                username = change.user,
-                email = change.email,
-                firstName = change.firstName,
-                lastName = change.lastName,
-                passwordCurrent = proof.password,
-                code = proof.code,
-                passkey = passkeyJson(proof.passkey)
-            )
+                    username = change.user,
+                    email = change.email,
+                    firstName = change.firstName,
+                    lastName = change.lastName,
+                    passwordCurrent = proof.password,
+                    code = proof.code,
+                    passkey = passkeyJson(proof.passkey)
+                )
             )
         }.promised({ it.success }) { ProfileSaved(newAddress = it.emailChanged == true, mailSent = it.emailSent == true) }
 
@@ -217,17 +217,17 @@ internal class AccountRepositoryImpl @Inject constructor(
         newValue: String,
         code: String?,
         passkey: String?,
-                                        revokePasskeys: Boolean
+        revokePasskeys: Boolean
     ): Outcome<Unit> =
         safeCall {
             api.changePassword(
                 PasswordChange(
-                current = current,
-                newPassword = newValue,
-                code = code,
-                passkey = passkeyJson(passkey),
-                passkeysRevoked = revokePasskeys
-            )
+                    current = current,
+                    newPassword = newValue,
+                    code = code,
+                    passkey = passkeyJson(passkey),
+                    passkeysRevoked = revokePasskeys
+                )
             )
         }.done()
 

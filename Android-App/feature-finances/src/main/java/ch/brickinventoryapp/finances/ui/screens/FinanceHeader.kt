@@ -101,7 +101,7 @@ internal fun FinanceDetails(o: FinanceOverviewView, fmtValue: (Money?) -> String
                 if (o.positions.foreignCurrencyPurchases > 0) {
                     pluralStringResource(
                         R.plurals.finance_foreign_currency,
-                    o.positions.foreignCurrencyPurchases,
+                        o.positions.foreignCurrencyPurchases,
                         o.positions.foreignCurrencyPurchases
                     )
                 } else {
@@ -191,7 +191,7 @@ private fun FinanceBasisNote(o: FinanceOverviewView, fmtValue: (Money?) -> Strin
             pluralStringResource(
                 R.plurals.finance_basis_without_market,
                 p.withoutMarketPrice,
-            p.withoutMarketPrice,
+                p.withoutMarketPrice,
                 fmtValue(o.excluded.withoutMarketPriceCost)
             )
         } else {
@@ -201,7 +201,7 @@ private fun FinanceBasisNote(o: FinanceOverviewView, fmtValue: (Money?) -> Strin
             pluralStringResource(
                 R.plurals.finance_basis_without_purchase,
                 p.withoutPurchasePrice,
-            p.withoutPurchasePrice,
+                p.withoutPurchasePrice,
                 fmtValue(o.excluded.withoutPurchasePriceValue)
             )
         } else {
@@ -211,7 +211,7 @@ private fun FinanceBasisNote(o: FinanceOverviewView, fmtValue: (Money?) -> Strin
             pluralStringResource(
                 R.plurals.finance_basis_estimated,
                 p.estimatedPurchasePrices,
-            p.estimatedPurchasePrices
+                p.estimatedPurchasePrices
             )
         } else {
             null

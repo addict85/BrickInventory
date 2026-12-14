@@ -40,7 +40,7 @@ class VoucherPdfStoreTest {
 
     private fun create(f: File) = f.apply {
         parentFile!!.mkdirs()
-    writeText("PIN 1234")
+        writeText("PIN 1234")
     }
 
     @Test

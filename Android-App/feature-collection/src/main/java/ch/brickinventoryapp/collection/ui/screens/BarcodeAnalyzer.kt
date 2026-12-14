@@ -64,7 +64,7 @@ internal class ScanDecider(private val ocrEnabled: Boolean, private val now: () 
             confirmCount++
         } else {
             lastValue = value
-        confirmCount = 1
+            confirmCount = 1
         }
         return if (confirmCount >= CONFIRM_NEEDED) Step.Found(value) else Step.Status(confirming = true)
     }
@@ -135,12 +135,12 @@ internal fun rememberBarcodeAnalyzer(
                 analysis.setAnalyzer(executor) { imageProxy ->
                     if (frozen) {
                         imageProxy.close()
-                    return@setAnalyzer
+                        return@setAnalyzer
                     }
                     val mediaImage = imageProxy.image
                     if (mediaImage == null) {
                         imageProxy.close()
-                    return@setAnalyzer
+                        return@setAnalyzer
                     }
                     val image = InputImage.fromMediaImage(mediaImage, imageProxy.imageInfo.rotationDegrees)
                     barcodeScanner.process(image)
@@ -160,7 +160,7 @@ internal fun rememberBarcodeAnalyzer(
                         }
                         .addOnFailureListener {
                             callbacks.onStatus(ScanStatus.Failed)
-                        imageProxy.close()
+                            imageProxy.close()
                         }
                     // No addOnCompleteListener: on the barcode task it fired as soon as it
                     // reported "no barcode" and closed the frame that text recognition was

@@ -114,7 +114,7 @@ class NoColorTest {
         val list = listOf(
             testBrickColor(id = NO_COLOR, name = "[No Color/Any Color]"),
             BrickColor(id = 0, name = "Black", hex = "05131D"),
-                           BrickColor(id = 4, name = "Red", hex = "C91A09")
+            BrickColor(id = 4, name = "Red", hex = "C91A09")
         ).map { it.asView() }
         assertEquals(listOf(0, 4), withoutNoColor(list).map { it.id })
         assertEquals("keine", colorName(list, NO_COLOR, "[No Color/Any Color]", "keine"))

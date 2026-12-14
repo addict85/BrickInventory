@@ -22,7 +22,7 @@ internal suspend fun followStream(
                 is CsvImportSseClient.Event.Status -> next(ev.status)
                 is CsvImportSseClient.Event.Failed -> {
                     failed = true
-                false
+                    false
                 }
             }
         }.collect { }

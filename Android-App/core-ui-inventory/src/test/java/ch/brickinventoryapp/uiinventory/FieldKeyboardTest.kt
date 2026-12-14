@@ -66,7 +66,7 @@ class FieldKeyboardTest {
                 var text by mutableStateOf("")
                 LocationField(value = text, stock = emptyList(), onValue = {
                     text = it
-                stored = it
+                    stored = it
                 })
             }
         }

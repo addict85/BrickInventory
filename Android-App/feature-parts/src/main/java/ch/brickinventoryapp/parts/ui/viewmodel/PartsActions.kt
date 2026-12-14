@@ -62,7 +62,7 @@ internal interface PartEditActions {
         colorId: Int,
         quantity: Int,
         unitPrice: Money?,
-                   condition: Condition? = null,
+        condition: Condition? = null,
         owner: Int? = null
     )
     fun deletePart(partNumber: String, colorId: Int, owner: Int? = null)
@@ -74,9 +74,9 @@ internal interface PartEditActions {
         partNumber: String,
         colorId: Int,
         newColor: Int,
-                       colorName: String? = null,
+        colorName: String? = null,
         colorHex: String? = null,
-                       owner: Int? = null,
+        owner: Int? = null,
         onDone: (Int) -> Unit = {}
     )
 }
@@ -94,7 +94,7 @@ internal interface FiguresActions : SetItemActions {
         quantity: Int,
         unitPrice: Money?,
         blFigNumber: String? = null,
-                      condition: Condition? = null,
+        condition: Condition? = null,
         owner: Int? = null
     )
     fun deleteMinifig(figNumber: String, owner: Int? = null)

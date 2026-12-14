@@ -95,15 +95,15 @@ private fun SetItemDetail(
     val image = header?.let { resolveFullUrlViaProxy(serverUrl, it.imageLocal, it.imageUrl) }
 
     val content: @Composable () -> Unit = {
-            Column(Modifier.fillMaxWidth()) {
-                when {
-                    uiState.fetch.loading -> Box(Modifier.fillMaxWidth().padding(Spacing.veryLarge), Alignment.Center) {
-                        CircularProgressIndicator(Modifier.size(28.dp))
-                    }
-                    uiState.fetch is Load.Failure -> ErrorMessage(uiState.fetch.message, style = LocalTextStyle.current)
-                    else -> SetItemBody(uiState, storageUiState, actions, imageLoader, serverUrl, onOpenSet) { showZoom = true }
+        Column(Modifier.fillMaxWidth()) {
+            when {
+                uiState.fetch.loading -> Box(Modifier.fillMaxWidth().padding(Spacing.veryLarge), Alignment.Center) {
+                    CircularProgressIndicator(Modifier.size(28.dp))
                 }
+                uiState.fetch is Load.Failure -> ErrorMessage(uiState.fetch.message, style = LocalTextStyle.current)
+                else -> SetItemBody(uiState, storageUiState, actions, imageLoader, serverUrl, onOpenSet) { showZoom = true }
             }
+        }
     }
 
     SetItemFrame(

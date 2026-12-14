@@ -49,14 +49,14 @@ internal class AlarmRepositoryImpl @Inject constructor(
         setNumber: String,
         direction: AlarmDirection,
         threshold: Money,
-                                       condition: Condition
+        condition: Condition
     ): Outcome<Unit> =
         store.caughtUp({ r -> r.alert?.takeIf { r.success }?.let { FollowUp.AlarmSet(it.asView()) } }) {
             safeCall {
                 api.setPriceAlarm(
-                setNumber,
-                PriceAlertRequest(direction = direction, threshold = threshold.asDouble(), condition = condition)
-            )
+                    setNumber,
+                    PriceAlertRequest(direction = direction, threshold = threshold.asDouble(), condition = condition)
+                )
             }
         }.promised({ it.success }) { }
 

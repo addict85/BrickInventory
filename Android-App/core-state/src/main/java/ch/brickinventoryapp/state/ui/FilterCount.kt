@@ -28,7 +28,7 @@ public object FilterCount {
         account: String,
         locations: List<LocationView>,
         storage: String,
-                theme: String
+        theme: String
     ): Int =
         account(members, account) + storage(locations, storage) + (if (theme.isNotBlank()) 1 else 0)
 
@@ -37,7 +37,7 @@ public object FilterCount {
         account: String,
         locations: List<LocationView>,
         storage: String,
-              spare: SparePartChoice,
+        spare: SparePartChoice,
         color: ColorPicker,
         category: CategoryChoice
     ): Int =

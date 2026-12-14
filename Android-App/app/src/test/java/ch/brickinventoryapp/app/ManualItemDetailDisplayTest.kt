@@ -63,10 +63,10 @@ class ManualItemDetailDisplayTest {
         PurchasesViewModel(
             world.t.area(),
             world.t.changes,
-        testHouseholdRepository(world.t.api),
+            testHouseholdRepository(world.t.api),
             testFinancesRepository(world.t.api),
             testPartsRepository(world.t.api),
-        testMinifigsRepository(world.t.api)
+            testMinifigsRepository(world.t.api)
         )
     )
 

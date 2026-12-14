@@ -91,7 +91,7 @@ internal fun MonitoringRoute(
     LaunchedEffect(settingsNew) {
         if (settingsNew) {
             onSettingsNew()
-        mon.defaults.settingsLoaded()
+            mon.defaults.settingsLoaded()
         }
     }
     val cacheEvents = remember(mon, device) {
@@ -124,62 +124,62 @@ public fun MonitoringScreen(uiState: MonitoringState, actions: MonitoringActions
     // stretched across the whole width, and a job's button and state ended up far apart.
     LazyColumn(
         modifier = Modifier.fillMaxSize().centeredUntil(ReadingWidth.form),
-            contentPadding = PaddingValues(horizontal = Spacing.large, vertical = Spacing.medium),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            // No title of its own: the bar above already names the page (VerwaltungGraph).
-            item {
-                Row(Modifier.fillMaxWidth(), Arrangement.End, Alignment.CenterVertically) {
-                    if (monState.updated) {
-                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                    } else {
-                        WithTooltip(stringResource(R.string.monitoring_refresh)) {
+        contentPadding = PaddingValues(horizontal = Spacing.large, vertical = Spacing.medium),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        // No title of its own: the bar above already names the page (VerwaltungGraph).
+        item {
+            Row(Modifier.fillMaxWidth(), Arrangement.End, Alignment.CenterVertically) {
+                if (monState.updated) {
+                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                } else {
+                    WithTooltip(stringResource(R.string.monitoring_refresh)) {
                         IconButton(onClick = actions::refresh) {
                             Icon(Icons.Default.Refresh, stringResource(R.string.monitoring_refresh))
                         }
                     }
-                    }
                 }
             }
-
-            item {
-                BackgroundSection(
-                    uiState.background,
-                    actions::jobKindStart,
-                    actions::clearJobKind,
-                    actions::cancelJob,
-                    actions::retryJob
-                )
-            }
-
-            item {
-                CacheAndLimitsSection(
-                    monState,
-                    uiState.networks,
-                    uiState.appTheme,
-                    uiState.storeBytes,
-                    cacheEvents
-                )
-            }
-
-            // No rights check of its own: the server is authoritative (otherwise 403); a
-            // third place that decides "is this an admin" would be a second truth.
-            item { LogSection(uiState.admin, actions) }
-
-            items(monState.jobs.entries.toList(), key = { it.key }) { (key, job) ->
-                JobCard(
-                    jobKey   = key,
-                    job      = job,
-                    monState = monState,
-                    queueOpen = queueOpen,
-                    actions = actions,
-                    onToggleQueue = {
-                        queueOpen = !queueOpen
-                        if (queueOpen) actions.showQueue()
-                    },
-                )
-            }
         }
+
+        item {
+            BackgroundSection(
+                uiState.background,
+                actions::jobKindStart,
+                actions::clearJobKind,
+                actions::cancelJob,
+                actions::retryJob
+            )
+        }
+
+        item {
+            CacheAndLimitsSection(
+                monState,
+                uiState.networks,
+                uiState.appTheme,
+                uiState.storeBytes,
+                cacheEvents
+            )
+        }
+
+        // No rights check of its own: the server is authoritative (otherwise 403); a
+        // third place that decides "is this an admin" would be a second truth.
+        item { LogSection(uiState.admin, actions) }
+
+        items(monState.jobs.entries.toList(), key = { it.key }) { (key, job) ->
+            JobCard(
+                jobKey   = key,
+                job      = job,
+                monState = monState,
+                queueOpen = queueOpen,
+                actions = actions,
+                onToggleQueue = {
+                    queueOpen = !queueOpen
+                    if (queueOpen) actions.showQueue()
+                },
+            )
+        }
+    }
 }
 
 @Composable

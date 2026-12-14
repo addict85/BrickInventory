@@ -55,7 +55,7 @@ internal fun ManualPartTile(
     part: ManualPartView,
     serverUrl: String,
     imageLoader: ImageLoader,
-                   currency: CurrencyCode,
+    currency: CurrencyCode,
     onEdit: () -> Unit
 ) {
     val color = remember(part.colorHex) {
@@ -93,7 +93,7 @@ public fun PartCard(
     part: PartView,
     serverUrl: String,
     imageLoader: ImageLoader,
-             onClick: (() -> Unit)? = null,
+    onClick: (() -> Unit)? = null,
     picked: Boolean = false
 ) {
     val qty = part.totalQuantity.takeIf { it > 0 } ?: 1
@@ -111,7 +111,7 @@ public fun PartCard(
             Text(
                 quantityFromSet(qty),
                 Modifier.padding(horizontal = Spacing.tiny, vertical = 1.dp)
-                .readAloudAs(quantity(qty)),
+                    .readAloudAs(quantity(qty)),
                 color = MaterialTheme.colorScheme.onPrimary,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold
@@ -139,14 +139,14 @@ public fun PartCard(
     ) {
         if (row) {
             Row(verticalAlignment = Alignment.Top) {
-            canvas(Modifier.width(ROW_IMAGE_WIDTH).aspectRatio(PART_IMAGE_RATIO))
-            texts(Modifier.weight(1f))
-        }
+                canvas(Modifier.width(ROW_IMAGE_WIDTH).aspectRatio(PART_IMAGE_RATIO))
+                texts(Modifier.weight(1f))
+            }
         } else {
             Column {
-            canvas(Modifier.fillMaxWidth().aspectRatio(PART_IMAGE_RATIO))
-            texts(Modifier)
-        }
+                canvas(Modifier.fillMaxWidth().aspectRatio(PART_IMAGE_RATIO))
+                texts(Modifier)
+            }
         }
     }
 }
@@ -173,7 +173,7 @@ internal fun PartTableRow(
     part: PartView,
     serverUrl: String,
     imageLoader: ImageLoader,
-                 onClick: (() -> Unit)? = null
+    onClick: (() -> Unit)? = null
 ) {
     val color = remember(part.colorHex) {
         colorFromHex(part.colorHex)

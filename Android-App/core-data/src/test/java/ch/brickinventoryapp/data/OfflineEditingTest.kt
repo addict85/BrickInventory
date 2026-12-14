@@ -109,15 +109,15 @@ class OfflineEditingTest {
     private val api = retrofit2.Retrofit.Builder().baseUrl(s.mock.url("/"))
         .client(
             okhttp3.OkHttpClient.Builder().addInterceptor { chain ->
-            if (s.offline) throw ConnectException("kein Netz")
-            val response = chain.proceed(chain.request())
-            if (s.responseLose) {
-                s.responseLose = false
-                response.close()
-                throw SocketTimeoutException("Antwort verloren")
-            }
-            response
-        }.build()
+                if (s.offline) throw ConnectException("kein Netz")
+                val response = chain.proceed(chain.request())
+                if (s.responseLose) {
+                    s.responseLose = false
+                    response.close()
+                    throw SocketTimeoutException("Antwort verloren")
+                }
+                response
+            }.build()
         )
         .addConverterFactory(completingConverter())
         .build().create(BrickApiService::class.java)
@@ -220,7 +220,7 @@ class OfflineEditingTest {
         for (r in listOf(
             parts.deletePart("3001", 5, owner = 7),
             figures.deleteMinifig("sw0001", owner = 7),
-                         wantedList.deleteWantedItem("20001-1", Condition.NEW, 7)
+            wantedList.deleteWantedItem("20001-1", Condition.NEW, 7)
         ))
             assertTrue("Expected: saved offline, got $r", r is Outcome.Success && r.buffered)
         assertEquals(

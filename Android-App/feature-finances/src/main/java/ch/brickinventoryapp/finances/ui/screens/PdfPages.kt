@@ -274,9 +274,9 @@ private fun Modifier.countFingers(anchor: ZoomAnchor, horizontal: ScrollState, o
                     null
                 } else {
                     Offset(
-                    on.map { it.position.x }.average().toFloat() - horizontal.value,
-                    on.map { it.position.y }.average().toFloat(),
-                )
+                        on.map { it.position.x }.average().toFloat() - horizontal.value,
+                        on.map { it.position.y }.average().toFloat(),
+                    )
                 }
             }
         }

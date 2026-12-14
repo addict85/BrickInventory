@@ -159,7 +159,7 @@ class ErrorStateTest {
                 SetDetailSources(t.setCatalog(), testFinancesRepository(t.api), testHouseholdRepository(t.api), t.alerts()),
                 t.setFiles(),
                 reader,
-            SavedStateHandle(mapOf("setNumber" to "75192-1"))
+                SavedStateHandle(mapOf("setNumber" to "75192-1"))
             )
         ).shown { it.setDetailState }
         assertTrue("Error", vm.setDetailState.value.detailFetch is Load.Failure)

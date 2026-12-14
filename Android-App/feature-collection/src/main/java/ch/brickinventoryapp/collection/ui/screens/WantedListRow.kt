@@ -108,14 +108,14 @@ internal fun WantedItemRow(
             // Minimum badge height, even without content: cards with and without a badge are the same height.
             FlowRow(
                 if (multiColumn) Modifier.heightIn(min = 32.dp) else Modifier,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.small),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.tiny)
+                horizontalArrangement = Arrangement.spacedBy(Spacing.small),
+                verticalArrangement = Arrangement.spacedBy(Spacing.tiny)
             ) {
                 w.alarm?.let { a ->
                     InfoBadge(
                         stringResource(
                             if (a.direction == AlarmDirection.OVER) R.string.wanted_alert_above else R.string.wanted_alert_below,
-                                       fmtMoney(a.threshold, w.currency)
+                            fmtMoney(a.threshold, w.currency)
                         ),
                         icon = if (a.triggered) Icons.Default.NotificationsActive else Icons.Default.Alarm,
                     )
@@ -142,7 +142,7 @@ private fun FlowRowScope.PriceSlot(price: Money?, currency: CurrencyCode) {
         Text(
             stringResource(R.string.gallery_card_no_market),
             style = MaterialTheme.typography.bodySmall,
-             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             softWrap = false,
             modifier = centered

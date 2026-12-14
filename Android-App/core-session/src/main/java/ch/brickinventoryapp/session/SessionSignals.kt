@@ -36,9 +36,9 @@ public class SessionSignals @Inject constructor(
         prefs.failedRedemptions().firstOrNull()?.let { server ->
             messages.show(
                 Message.Resource(
-                R.string.logout_failed_text,
-                listOf(addresses.view(server)?.address ?: server)
-            )
+                    R.string.logout_failed_text,
+                    listOf(addresses.view(server)?.address ?: server)
+                )
             )
             prefs.acknowledgeFailedRedemptions()
         }

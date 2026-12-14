@@ -115,7 +115,7 @@ class LoginEdgeTest {
             .setVisible(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.navigationBars(), true)
         if (keyboard > 0) {
             b.setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, px(keyboard).roundToInt()))
-            .setVisible(WindowInsetsCompat.Type.ime(), true)
+                .setVisible(WindowInsetsCompat.Type.ime(), true)
         }
         val content = compose.activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
         compose.runOnUiThread { ViewCompat.dispatchApplyWindowInsets(content, b.build()) }
@@ -208,7 +208,7 @@ class LoginEdgeTest {
         assertTrue(
             "No error before the tap",
             compose.onAllNodes(hasText(text(R.string.login_username_or_email_missing)))
-            .fetchSemanticsNodes().isEmpty()
+                .fetchSemanticsNodes().isEmpty()
         )
         button.performClick()
         compose.waitForIdle()
@@ -245,8 +245,8 @@ class LoginEdgeTest {
         val bottom = button.fetchSemanticsNode().boundsInRoot.bottom
         assertTrue(
             "Register stays behind the keyboard: bottom ${bottom / density} dp, keyboard from " +
-            "${(height() - px(300)) / density} dp",
-                bottom <= height() - px(300) + 1f
+                "${(height() - px(300)) / density} dp",
+            bottom <= height() - px(300) + 1f
         )
     }
 

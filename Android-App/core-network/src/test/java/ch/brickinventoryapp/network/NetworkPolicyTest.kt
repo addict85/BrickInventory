@@ -61,7 +61,7 @@ class NetworkPolicyTest {
             "http://localhost:3000/x",
             "http://127.0.0.1/x",
             "http://10.0.2.2:3000/x",
-                           "http://192.168.1.50:3000/x",
+            "http://192.168.1.50:3000/x",
             "http://nas:3000/x",
             "http://brick.example.com/x"
         ))
@@ -76,7 +76,7 @@ class NetworkPolicyTest {
             "http://192.168.1.50:3000/x",
             "http://nas:3000/x",
             "http://10.0.2.3/x",
-                           "http://localhost.angreifer.tld/x",
+            "http://localhost.angreifer.tld/x",
             "http://brick.fritz.box/x"
         ))
             assertFalse(url, NetworkPolicy.connectionAllowed(url.toHttpUrl(), development = true))

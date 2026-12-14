@@ -33,7 +33,7 @@ class RightsFollowUpTest {
     @After
     fun tearDown() {
         t.cleanUp()
-    paths.server.shutdown()
+        paths.server.shutdown()
     }
 
     @Test

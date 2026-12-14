@@ -33,9 +33,9 @@ class StorageInventory : LocalInventory {
             old + (
                 (area to kind) to Local(
                     rows.associateBy { it.key }.values.toList(),
-                state ?: old[area to kind]?.state
+                    state ?: old[area to kind]?.state
                 )
-            )
+                )
         }
 
     override suspend fun syncRows(area: String, kind: StockKind, rows: List<LocalRow>) =

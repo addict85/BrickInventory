@@ -89,38 +89,38 @@ internal val MORE_SECTIONS = listOf(
         "prices",
         R.string.nav_group_prices,
         listOf(
-        MoreEntry("alerts", R.string.alerts_group, Icons.Outlined.NotificationsActive, AccountTarget.PriceAlarms),
-        MoreEntry("vouchers", R.string.vouchers_title, Icons.Outlined.Redeem, FinanceTarget.Vouchers),
-        MoreEntry("comparison", R.string.comparison_title, Icons.AutoMirrored.Outlined.CompareArrows, CollectionTarget.Comparison),
-    )
+            MoreEntry("alerts", R.string.alerts_group, Icons.Outlined.NotificationsActive, AccountTarget.PriceAlarms),
+            MoreEntry("vouchers", R.string.vouchers_title, Icons.Outlined.Redeem, FinanceTarget.Vouchers),
+            MoreEntry("comparison", R.string.comparison_title, Icons.AutoMirrored.Outlined.CompareArrows, CollectionTarget.Comparison),
+        )
     ),
     MoreSection(
         "stock",
         R.string.nav_group_manage,
         listOf(
-        MoreEntry("trash", R.string.trash_title, Icons.Outlined.Delete, AccountTarget.Trash),
-        MoreEntry("locations", R.string.storage_manage, Icons.Outlined.Inventory2, AccountTarget.StorageLocations),
-        MoreEntry("data", R.string.csv_upload_title, Icons.Outlined.UploadFile, AccountTarget.CsvImport),
-        MoreEntry("partslist", R.string.nav_partslist, Icons.AutoMirrored.Outlined.ListAlt, PartsTarget.PartsList),
-    )
+            MoreEntry("trash", R.string.trash_title, Icons.Outlined.Delete, AccountTarget.Trash),
+            MoreEntry("locations", R.string.storage_manage, Icons.Outlined.Inventory2, AccountTarget.StorageLocations),
+            MoreEntry("data", R.string.csv_upload_title, Icons.Outlined.UploadFile, AccountTarget.CsvImport),
+            MoreEntry("partslist", R.string.nav_partslist, Icons.AutoMirrored.Outlined.ListAlt, PartsTarget.PartsList),
+        )
     ),
     MoreSection(
         "account",
         R.string.nav_group_account,
         listOf(
-        MoreEntry("profile", R.string.nav_settings, Icons.Outlined.Settings, AccountTarget.Settings),
-        MoreEntry("household", R.string.household_title, Icons.Outlined.Group, AccountTarget.Household),
-        MoreEntry("received", R.string.share_received_title, Icons.Outlined.FolderShared, ShareTarget.Received),
-        MoreEntry("shares", R.string.shares_title, Icons.Outlined.Share, AccountTarget.Shares),
-    )
+            MoreEntry("profile", R.string.nav_settings, Icons.Outlined.Settings, AccountTarget.Settings),
+            MoreEntry("household", R.string.household_title, Icons.Outlined.Group, AccountTarget.Household),
+            MoreEntry("received", R.string.share_received_title, Icons.Outlined.FolderShared, ShareTarget.Received),
+            MoreEntry("shares", R.string.shares_title, Icons.Outlined.Share, AccountTarget.Shares),
+        )
     ),
     MoreSection(
         "admin",
         R.string.nav_group_server,
         listOf(
-        MoreEntry("settings", R.string.more_server_admin, Icons.Outlined.Tune, ServerAdministration),
-        MoreEntry("monitor", R.string.main_menu_monitoring, Icons.Outlined.Assessment, ManagementTarget.Monitoring),
-    ),
+            MoreEntry("settings", R.string.more_server_admin, Icons.Outlined.Tune, ServerAdministration),
+            MoreEntry("monitor", R.string.main_menu_monitoring, Icons.Outlined.Assessment, ManagementTarget.Monitoring),
+        ),
         adminOnly = true
     ),
 )
@@ -142,16 +142,16 @@ fun MoreScreen(
     var logoutAsks by rememberSaveable { mutableStateOf(false) }
     if (logoutAsks) {
         Prompt(
-        title = stringResource(R.string.logout_confirm_title),
-        text = stringResource(R.string.logout_confirm_text),
-        confirm = stringResource(R.string.main_menu_logout),
-        onConfirm = {
-            logoutAsks = false
-        onLogout()
-        },
-        onCancel = { logoutAsks = false },
-        symbol = Icons.AutoMirrored.Outlined.Logout,
-    )
+            title = stringResource(R.string.logout_confirm_title),
+            text = stringResource(R.string.logout_confirm_text),
+            confirm = stringResource(R.string.main_menu_logout),
+            onConfirm = {
+                logoutAsks = false
+                onLogout()
+            },
+            onCancel = { logoutAsks = false },
+            symbol = Icons.AutoMirrored.Outlined.Logout,
+        )
     }
     val sections = MORE_SECTIONS.filter { isAdmin || !it.adminOnly }
     // On the tablet two columns of about equal height: prices, tools and administration on the left,
@@ -164,12 +164,12 @@ fun MoreScreen(
         Column(frame) {
             if (twoColumn) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.veryLarge)) {
-                val left = sections.filter { it.id in LEFT_COLUMN }
-                Column(Modifier.weight(1f)) { left.forEachIndexed { i, s -> MoreSectionContent(s, i > 0, onTarget) } }
-                Column(Modifier.weight(1f)) {
-                    (sections - left.toSet()).forEachIndexed { i, s -> MoreSectionContent(s, i > 0, onTarget) }
+                    val left = sections.filter { it.id in LEFT_COLUMN }
+                    Column(Modifier.weight(1f)) { left.forEachIndexed { i, s -> MoreSectionContent(s, i > 0, onTarget) } }
+                    Column(Modifier.weight(1f)) {
+                        (sections - left.toSet()).forEachIndexed { i, s -> MoreSectionContent(s, i > 0, onTarget) }
+                    }
                 }
-            }
             } else {
                 sections.forEachIndexed { i, s -> MoreSectionContent(s, i > 0, onTarget) }
             }
@@ -189,7 +189,7 @@ private fun ContinuesBelow(scroll: ScrollState, modifier: Modifier) {
     AnimatedVisibility(scroll.canScrollForward, modifier, enter = fadeIn(), exit = fadeOut()) {
         Box(
             Modifier.fillMaxWidth().height(MORE_FADE_HEIGHT).clearAndSetSemantics {}
-            .background(Brush.verticalGradient(listOf(surface.copy(alpha = 0f), surface)))
+                .background(Brush.verticalGradient(listOf(surface.copy(alpha = 0f), surface)))
         )
     }
 }

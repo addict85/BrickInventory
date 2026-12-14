@@ -97,10 +97,10 @@ internal class ManagementRepositoryImpl @Inject constructor(
         safeCall {
             api.setJobSchedule(
                 buildJsonObject {
-                put("name", JsonPrimitive(name))
-                time?.let { put("time", JsonPrimitive(it)) }
-                minutes?.let { put("minutes", JsonPrimitive(it)) }
-            }
+                    put("name", JsonPrimitive(name))
+                    time?.let { put("time", JsonPrimitive(it)) }
+                    minutes?.let { put("minutes", JsonPrimitive(it)) }
+                }
             )
         }.managed { }
 
@@ -135,8 +135,8 @@ internal class ManagementRepositoryImpl @Inject constructor(
 
     override suspend fun setApiLimits(rb: Int, bl: Int, bs: Int): Outcome<Unit> = safeCall {
         api.setApiLimits(
-        mapOf("rebrickable" to rb, "bricklink" to bl, "brickset" to bs)
-    )
+            mapOf("rebrickable" to rb, "bricklink" to bl, "brickset" to bs)
+        )
     }.managed { }
 
     override suspend fun getBricksetQueue(): Outcome<List<BricksetEntryView>> =

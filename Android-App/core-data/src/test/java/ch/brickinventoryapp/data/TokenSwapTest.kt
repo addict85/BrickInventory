@@ -95,11 +95,11 @@ class TokenSwapTest {
         /** Like PreferencesManager.clearSession() and saveServerUrl() with another server. */
         suspend fun logout() = limit.write {
             saved = ""
-        origin = null
+            origin = null
         }
         suspend fun logIn(token: String, at: String) = limit.write {
             saved = token
-        origin = at
+            origin = at
         }
 
         val swapping = TokenSwap(
@@ -107,8 +107,8 @@ class TokenSwapTest {
             replace = { before, newValue, h ->
                 limit.replaceIf(before, h, { state() }) {
                     log += "speichere $newValue"
-                saved = newValue
-                origin = h
+                    saved = newValue
+                    origin = h
                 }
             },
             rotate = { old ->
@@ -210,7 +210,7 @@ class TokenSwapTest {
         val w = World()
         w.rotateOn = {
             w.logout()
-        w.logIn("alt", HERE)
+            w.logIn("alt", HERE)
         }
         assertEquals(ExchangeOutcome.DISCARDED, w.swapping.swap("alt"))
         assertEquals("alt", w.saved)

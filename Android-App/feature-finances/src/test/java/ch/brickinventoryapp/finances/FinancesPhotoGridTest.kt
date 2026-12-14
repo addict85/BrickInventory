@@ -53,7 +53,7 @@ class FinancesPhotoGridTest(private val design: String, private val dark: Boolea
         name: String,
         ready: () -> Boolean = { true },
         condition: () -> Any? = { null },
-                      content: @Composable () -> Unit
+        content: @Composable () -> Unit
     ) {
         studio.showInGrid(name, design, dark, device, ready, condition, content)
         studio.photo(name, design, dark, device)
@@ -63,14 +63,14 @@ class FinancesPhotoGridTest(private val design: String, private val dark: Boolea
     fun finances() {
         val vm = world.finances().also {
             it.loadValuation()
-        it.loadOverview("week")
+            it.loadOverview("week")
         }
         // loadValuation() loads parts, figures and P&L only after the valuation.
         photo("finances", {
             vm.financeState.value.let {
                 it.valuation != null && it.partsValuation != null &&
-            it.figsValuation != null && it.overview != null &&
-            !it.valuationLoad.loading && !it.overviewLoad.loading
+                    it.figsValuation != null && it.overview != null &&
+                    !it.valuationLoad.loading && !it.overviewLoad.loading
             }
         }, { vm.financeState.value }) {
             FinanceRoute(vm = vm, imageLoader = images)

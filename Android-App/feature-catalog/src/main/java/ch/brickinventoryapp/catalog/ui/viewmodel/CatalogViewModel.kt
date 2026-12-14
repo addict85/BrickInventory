@@ -130,10 +130,10 @@ internal class CatalogViewModel @Inject constructor(
 
     private fun shown(f: CatalogFilters, p: Paged<CatalogSetView>, d: List<YearCountView>, m: CatalogMetaView?, to: Int?) =
         CatalogUiState(
-        fetch = p.fetch, loadedPages = p.pages, loadingPages = p.loading, total = p.total, scrollTo = to,
-        query = f.query, themeId = f.themeId, year = f.year, sort = f.sort,
-        themes = m?.themes.orEmpty(), yearMin = m?.yearMin, yearMax = m?.yearMax, yearDistribution = d,
-    )
+            fetch = p.fetch, loadedPages = p.pages, loadingPages = p.loading, total = p.total, scrollTo = to,
+            query = f.query, themeId = f.themeId, year = f.year, sort = f.sort,
+            themes = m?.themes.orEmpty(), yearMin = m?.yearMin, yearMax = m?.yearMax, yearDistribution = d,
+        )
 
     /** The metadata follow the store; asking again only refreshes it. */
     override fun loadCatalogMeta() {

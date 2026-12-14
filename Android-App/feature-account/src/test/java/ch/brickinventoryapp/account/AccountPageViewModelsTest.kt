@@ -546,7 +546,7 @@ class AccountPageViewModelsTest {
         val before = server.requestCount
         profile.stepUpPasskey {
             asked = true
-        PasskeyAnswer.Response("""{"id":"cred-1"}""")
+            PasskeyAnswer.Response("""{"id":"cred-1"}""")
         }
         until("reason") { stepUp()?.error != null }
         assertFalse("the picker was opened for a foreign rpId", asked)

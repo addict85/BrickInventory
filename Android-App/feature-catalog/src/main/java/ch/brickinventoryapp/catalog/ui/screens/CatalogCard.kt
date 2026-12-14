@@ -88,12 +88,12 @@ public fun CatalogSetCard(
                 // The brick edge and brick cap as in the gallery (SetCard).
                 if (isBrick) {
                     BoxWithConstraints {
-                    BrickStudCap(
-                        mass = StudsMass.Brick,
-                        history = BrickEdgesHistory,
-                        height = if (maxWidth < 240.dp) 12.dp else null
-                    )
-                }
+                        BrickStudCap(
+                            mass = StudsMass.Brick,
+                            history = BrickEdgesHistory,
+                            height = if (maxWidth < 240.dp) 12.dp else null
+                        )
+                    }
                 }
                 if (isStud) BrickStudCap(color = brickTone(position), gloss = isGloss)
                 if (tone != null) {
@@ -110,10 +110,10 @@ public fun CatalogSetCard(
         }
         if (isBrick) {
             StudsSeries(
-            mass = StudsMass.Brick,
-            modifier = Modifier.align(Alignment.TopStart),
-            color = LocalBrickDecor.current.studs,
-        )
+                mass = StudsMass.Brick,
+                modifier = Modifier.align(Alignment.TopStart),
+                color = LocalBrickDecor.current.studs,
+            )
         }
     }
 }
@@ -209,7 +209,7 @@ private fun CatalogCardText(set: CatalogSetView, ownershipAnnouncement: String?)
                     Text(
                         "$year",
                         Modifier.readAloudAs(stringResource(R.string.cd_year, "$year")),
-                    style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }

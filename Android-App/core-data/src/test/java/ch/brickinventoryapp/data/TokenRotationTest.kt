@@ -123,7 +123,7 @@ class TokenRotationTest {
     private val rotator: TokenRotator
     private val swapping = swapFor({ rotator }) {
         events += "speichere $it"
-    saved = it
+        saved = it
     }
     private val client = OkHttpClient.Builder()
         .addInterceptor(ServerGuard(situation, true, development = true, sessionExpired = { expired++ }, rotation = swapping))
@@ -221,7 +221,7 @@ class TokenRotationTest {
                 kotlinx.coroutines.runBlocking {
                     limit.write {
                         saved = ""
-                    moved = newer.url("/").toString().trimEnd('/')
+                        moved = newer.url("/").toString().trimEnd('/')
                     }
                 }
                 MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST)

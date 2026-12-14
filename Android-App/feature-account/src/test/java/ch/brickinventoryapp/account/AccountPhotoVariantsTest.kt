@@ -290,9 +290,9 @@ class AccountPhotoVariantsTest {
         studio.show("second-factor-codes", dark = true) {
             SecondFactorRequiredMask(
                 SecondFactorUiState(
-                active = true,
-                codes = listOf("a1b2-c3d4", "e5f6-g7h8", "i9j0-k1l2", "m3n4-o5p6")
-            ),
+                    active = true,
+                    codes = listOf("a1b2-c3d4", "e5f6-g7h8", "i9j0-k1l2", "m3n4-o5p6")
+                ),
                 {},
                 {},
                 {},
@@ -322,7 +322,7 @@ class AccountPhotoVariantsTest {
         dark: Boolean,
         device: String,
         font: Float = 1f,
-                              language: String? = PhotoStudio.GERMAN
+        language: String? = PhotoStudio.GERMAN
     ) {
         val vm = world.settings()
         studio.show(name, dark = dark, device = device, font = font, language = language) {

@@ -72,8 +72,8 @@ class SseStreamTest {
         // The second event is no JSON; the third must no longer arrive.
         server.enqueue(
             response(
-            "data: {\"status\":\"running\"}\n\ndata: das ist kein json\n\ndata: {\"status\":\"done\"}\n\n"
-        )
+                "data: {\"status\":\"running\"}\n\ndata: das ist kein json\n\ndata: {\"status\":\"done\"}\n\n"
+            )
         )
 
         val events = collect(sseStream(client, request()) { status(it) })
@@ -99,7 +99,7 @@ class SseStreamTest {
         // Content-Length promises more than arrives: the read fails after onOpen, with the stripped response.
         server.enqueue(
             response("data: {\"status\":\"running\"}\n\n" + ": padding\n".repeat(200))
-            .setSocketPolicy(SocketPolicy.DISCONNECT_DURING_RESPONSE_BODY)
+                .setSocketPolicy(SocketPolicy.DISCONNECT_DURING_RESPONSE_BODY)
         )
         val uncaught = mutableListOf<Throwable>()
         val before = Thread.getDefaultUncaughtExceptionHandler()
@@ -120,8 +120,8 @@ class SseStreamTest {
     fun `the CSV client reports an unreadable event as Failed`() {
         server.enqueue(
             response(
-            "data: {\"success\":true,\"status\":\"running\",\"total\":3,\"done\":1,\"error\":null}\n\ndata: [kaputt\n\n"
-        )
+                "data: {\"success\":true,\"status\":\"running\",\"total\":3,\"done\":1,\"error\":null}\n\ndata: [kaputt\n\n"
+            )
         )
         val events = collect(CsvImportSseClient(TestApi.redirected(server), json).stream())
 

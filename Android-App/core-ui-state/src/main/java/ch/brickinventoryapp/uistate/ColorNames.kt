@@ -19,7 +19,7 @@ public fun withoutNoColor(colors: List<ColorView>): List<ColorView> =
 public fun colorName(
     colors: List<ColorView>,
     current: Int,
-             currentName: String?,
+    currentName: String?,
     noColor: String
 ): String? =
     if (current == WITHOUT_COLOR) {

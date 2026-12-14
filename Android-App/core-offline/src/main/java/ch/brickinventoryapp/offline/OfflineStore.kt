@@ -70,32 +70,32 @@ public object Slots {
         Domain(
             StockKind.WANTED_LIST,
             StoreShape(RememberRow.serializer(), StoreRows::remember, StoreRows::remember),
-        { NonStockApplication.rememberKey(it) },
+            { NonStockApplication.rememberKey(it) },
             NonStockApplication::wantedList
         ) {
-        FilterColumns(searchText(it.setNumber, it.name), condition = it.condition.identifier)
-    }
+            FilterColumns(searchText(it.setNumber, it.name), condition = it.condition.identifier)
+        }
     public val PARTS: Domain<PartView> = Domain(
         StockKind.PARTS,
         StoreShape(PartRow.serializer(), StoreRows::part, StoreRows::part),
         { "${it.partNumber}|${it.colorId}|${it.isSpare}" },
         columns = {
-        FilterColumns(
-            searchText(it.partNumber, it.partName, it.blPartNumber),
-            color = it.colorName,
-            category = it.categoryName,
-            sparePart = it.isSpare
-        )
-    }
+            FilterColumns(
+                searchText(it.partNumber, it.partName, it.blPartNumber),
+                color = it.colorName,
+                category = it.categoryName,
+                sparePart = it.isSpare
+            )
+        }
     )
     public val FIGURES: Domain<FigureView> =
         Domain(
             StockKind.FIGURES,
             StoreShape(MinifigRow.serializer(), StoreRows::figure, StoreRows::figure),
-        { it.figNumber },
+            { it.figNumber },
             columns = {
-        FilterColumns(searchText(it.figNumber, it.figName))
-    }
+                FilterColumns(searchText(it.figNumber, it.figName))
+            }
         )
     public val MANUAL_PARTS: Domain<ManualPartView> = Domain(
         StockKind.MANUAL_PARTS,
@@ -117,7 +117,7 @@ public object Slots {
         Domain(
             StockKind.VOUCHERS,
             StoreShape(VoucherRow.serializer(), NonStockRows::voucher, NonStockRows::voucher),
-        { it.id.toString() }
+            { it.id.toString() }
         )
 
     /** At most one alert per set and condition, as at the server. */
@@ -125,22 +125,22 @@ public object Slots {
         Domain(
             StockKind.PRICE_ALARMS,
             StoreShape(AlarmRow.serializer(), NonStockRows::alarm, NonStockRows::alarm),
-        { "${it.setNumber}|${it.condition.identifier}" },
+            { "${it.setNumber}|${it.condition.identifier}" },
             NonStockApplication::priceAlarms
         ) {
-        FilterColumns(searchText(it.setNumber, it.name), condition = it.condition.identifier)
-    }
+            FilterColumns(searchText(it.setNumber, it.name), condition = it.condition.identifier)
+        }
 
     /** The own supply of storage locations including the default. */
     public val STORAGE_LOCATIONS: Domain<StockLocationView> =
         Domain(
             StockKind.STORAGE_LOCATIONS,
             StoreShape(StockRow.serializer(), NonStockRows::stock, NonStockRows::stock),
-        { it.location.id.toString() },
+            { it.location.id.toString() },
             NonStockApplication::storageLocations
         ) {
-        FilterColumns(searchText(it.location.name))
-    }
+            FilterColumns(searchText(it.location.name))
+        }
 
     /**
      * Single responses without a list: one row per area. Like the lists they lie in
@@ -279,7 +279,7 @@ public class OfflineStore(
             val setNumber: String,
             val condition: Condition,
             val owner: Int?,
-                                         val wish: EntryRequest
+            val wish: EntryRequest
         ) : FollowUp {
             override val kinds: Set<StockKind> get() = setOf(StockKind.WANTED_LIST, StockKind.SETS)
         }
@@ -294,7 +294,7 @@ public class OfflineStore(
             val colorId: Int,
             val newColor: Int,
             val colorName: String?,
-                             val colorHex: String?,
+            val colorHex: String?,
             val owner: Int?
         ) : FollowUp {
             override val kinds: Set<StockKind> get() = setOf(StockKind.MANUAL_PARTS)

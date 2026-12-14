@@ -133,11 +133,11 @@ internal object NetworkModule {
             // the guard itself, OkHttp would otherwise follow them past it.
             .addInterceptor(
                 ImageHostGuard(
-                ownServer = { url ->
-                    isOwnImageServer(url, prefs.token.serverUrlState.value ?: "", NetworkPolicy.development)
-                },
-                basePath = { NetworkPolicy.basePath(prefs.token.serverUrlState.value.orEmpty()).orEmpty() },
-            )
+                    ownServer = { url ->
+                        isOwnImageServer(url, prefs.token.serverUrlState.value ?: "", NetworkPolicy.development)
+                    },
+                    basePath = { NetworkPolicy.basePath(prefs.token.serverUrlState.value.orEmpty()).orEmpty() },
+                )
             )
             .followRedirects(false)
             // Throttle image downloads, but not so tightly that tiles starve: this is
@@ -146,26 +146,26 @@ internal object NetworkModule {
             // protects the API requests and leaves a wall of tiles enough slots.
             .dispatcher(
                 Dispatcher().apply {
-                maxRequests = 12
-                maxRequestsPerHost = 6
-            }
+                    maxRequests = 12
+                    maxRequestsPerHost = 6
+                }
             )
             // HTTP cache for images: conditional requests and the offline fallback
             // need ETag and expiry date. Encrypted like stock and responses, because the
             // images show which sets someone owns.
             .cache(
                 context.cacheDir.resolve("image_http_cache").toOkioPath().let { folder ->
-                okhttp3.Cache(
-                    EncryptedFileSystem(
-                        okio.FileSystem.SYSTEM,
-                        StoreCipher { store.forTarget("bilder") },
-                        "bilder",
-                        EncryptedFileSystem.Jitter(folder) { store.forTarget("namen") }
-                    ),
-                    folder,
-                    50L * 1024 * 1024,
-                )
-            }
+                    okhttp3.Cache(
+                        EncryptedFileSystem(
+                            okio.FileSystem.SYSTEM,
+                            StoreCipher { store.forTarget("bilder") },
+                            "bilder",
+                            EncryptedFileSystem.Jitter(folder) { store.forTarget("namen") }
+                        ),
+                        folder,
+                        50L * 1024 * 1024,
+                    )
+                }
             )
             // Innermost: it must see the network error itself, before the preview store does.
             .addInterceptor(OfflineCacheFallback)

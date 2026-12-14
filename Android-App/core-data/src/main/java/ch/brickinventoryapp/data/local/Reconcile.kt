@@ -276,8 +276,8 @@ internal class ServerSender @Inject constructor(
     override suspend fun send(b: Editing, key: String): SendOutcome = when (b) {
         is Editing.SetQuantity -> classify(
             safeCall {
-            sets.updateSetQuantity(b.setNumber, UpdateQuantityRequest(quantityDelta = b.step), key)
-        }
+                sets.updateSetQuantity(b.setNumber, UpdateQuantityRequest(quantityDelta = b.step), key)
+            }
         )
         is Editing.RecordSet -> safeCall { sets.addSet(b.wish.asRequest(), key) }.let { r ->
             val sent = classify(r)
@@ -287,8 +287,8 @@ internal class ServerSender @Inject constructor(
         is Editing.CreateWantedItem -> classify(safeCall { sets.createWantedItem(b.wish.asRequest(), key) })
         is Editing.DeleteWantedItem -> deleteClassify(
             safeCall {
-            sets.deleteWantedItem(b.setNumber, b.condition.identifier, b.owner, key)
-        }
+                sets.deleteWantedItem(b.setNumber, b.condition.identifier, b.owner, key)
+            }
         )
         is Editing.RecordPart -> classify(safeCall { parts.addPart(b.entry.asRequest(), key) })
         is Editing.EditPart -> json.withPrecondition(Json::partConflict, ::classify) {

@@ -93,10 +93,10 @@ class VouchersContractTest {
         assertEquals(
             listOf(
                 "GET /api/v2/vouchers", "POST /api/v2/vouchers", "GET /api/v2/vouchers", "PUT /api/v2/vouchers/5",
-            "DELETE /api/v2/vouchers/5", "POST /api/v2/vouchers/pdf", "POST /api/v2/vouchers/5/plaintext",
-            "POST /api/v2/vouchers/5/pdf-grant", "POST /api/v2/vouchers/export/pdf-grant"
+                "DELETE /api/v2/vouchers/5", "POST /api/v2/vouchers/pdf", "POST /api/v2/vouchers/5/plaintext",
+                "POST /api/v2/vouchers/5/pdf-grant", "POST /api/v2/vouchers/export/pdf-grant"
             ),
-                paths.requests.toList()
+            paths.requests.toList()
         )
     }
 

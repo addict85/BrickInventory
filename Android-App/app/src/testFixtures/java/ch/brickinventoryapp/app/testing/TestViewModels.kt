@@ -71,9 +71,9 @@ class RegisterHiltTestActivity : ExternalResource() {
         val ctx = ApplicationProvider.getApplicationContext<Context>()
         shadowOf(ctx.packageManager).addOrUpdateActivity(
             ActivityInfo().apply {
-            name = HiltTestActivity::class.java.name
-            packageName = ctx.packageName
-        }
+                name = HiltTestActivity::class.java.name
+                packageName = ctx.packageName
+            }
         )
     }
 }

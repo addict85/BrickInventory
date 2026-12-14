@@ -68,7 +68,7 @@ internal fun RegisterFields(
         val nextOptions = KeyboardOptions(imeAction = ImeAction.Next)
         val moveOn = {
             focusMgr.moveFocus(FocusDirection.Down)
-        Unit
+            Unit
         }
         val next = KeyboardActions(onNext = { moveOn() })
         // The same checks as in the web form, in the same order; the length limit (PASSWORD_MIN_CHARS) is
@@ -113,7 +113,7 @@ internal fun RegisterFields(
         PasswordField(
             pw2, {
                 pw2 = it
-            if (mismatch) ownError = null
+                if (mismatch) ownError = null
             }, stringResource(R.string.register_password_repeat),
             Modifier.fillMaxWidth(), kind = PasswordKind.RETRY, hint = if (mismatch) unequal else null, faulty = mismatch,
             imeAction = ImeAction.Done,
@@ -154,8 +154,8 @@ private fun NamedFields(
             value = value, onValueChange = onValue,
             label = {
                 Text(
-                stringResource(if (kind == PersonField.FIRST_NAME) R.string.register_first_name else R.string.register_last_name)
-            )
+                    stringResource(if (kind == PersonField.FIRST_NAME) R.string.register_first_name else R.string.register_last_name)
+                )
             },
             leadingIcon = { Icon(Icons.Default.Badge, null) },
             modifier = width.autofill(kind), singleLine = true, shape = Shapes.field,
@@ -164,9 +164,9 @@ private fun NamedFields(
     }
     if (sideBySide) {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.medium)) {
-        field(firstName, onFirstName, PersonField.FIRST_NAME, Modifier.weight(1f))
-        field(lastName, onLastName, PersonField.LAST_NAME, Modifier.weight(1f))
-    }
+            field(firstName, onFirstName, PersonField.FIRST_NAME, Modifier.weight(1f))
+            field(lastName, onLastName, PersonField.LAST_NAME, Modifier.weight(1f))
+        }
     } else {
         field(firstName, onFirstName, PersonField.FIRST_NAME, Modifier.fillMaxWidth())
         field(lastName, onLastName, PersonField.LAST_NAME, Modifier.fillMaxWidth())

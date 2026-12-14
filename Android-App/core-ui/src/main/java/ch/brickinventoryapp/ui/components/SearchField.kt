@@ -91,7 +91,7 @@ public fun SearchField(
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = {
             keyboard?.hide()
-        focus.clearFocus()
+            focus.clearFocus()
         }),
         shape = Shapes.card,
     )

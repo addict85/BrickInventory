@@ -23,10 +23,10 @@ class OtpauthAddressTest {
         for (foreign in listOf(
             "https://foreign.example/?secret=JBSWY3DP",
             "intent://totp/#Intent;scheme=otpauth;end",
-                             "otpauth:totp/x?secret=A",
+            "otpauth:totp/x?secret=A",
             "otpauth://evil/x?secret=A",
             "otpauth://totp/x y?secret=A",
-                             "content://ch.brickinventoryapp.provider/x",
+            "content://ch.brickinventoryapp.provider/x",
             "",
             null
         )) {

@@ -206,9 +206,9 @@ class TextContrastTest {
             listOf("surface" to f.s.surface, "background" to f.s.background, "surfaceContainer" to f.s.surfaceContainer)
                 .mapNotNull { (n, fl) ->
                     k(
-                    f.status.warning,
-                    fl
-                ).takeIf { it < Contrast.FRAME }?.let { "${f.name}.warnung/$n %.2f".format(it) }
+                        f.status.warning,
+                        fl
+                    ).takeIf { it < Contrast.FRAME }?.let { "${f.name}.warnung/$n %.2f".format(it) }
                 }
         }
         assertTrue("below 3:1: $error", error.isEmpty())
@@ -243,8 +243,8 @@ class TextContrastTest {
             val d = kotlin.math.sqrt(
                 (
                     (a.red - b.red) * (a.red - b.red) + (a.green - b.green) * (a.green - b.green) +
-                (a.blue - b.blue) * (a.blue - b.blue)
-                ).toDouble()
+                        (a.blue - b.blue) * (a.blue - b.blue)
+                    ).toDouble()
             )
             if (d < 0.15) "${f.name} %.2f".format(d) else null
         }

@@ -102,7 +102,7 @@ class InstructionRowTest {
         for (i in areas.fetchSemanticsNodes().indices) {
             try {
                 areas[i].performScrollToNode(hasText(title))
-            break
+                break
             } catch (_: AssertionError) { continue }
         }
     }

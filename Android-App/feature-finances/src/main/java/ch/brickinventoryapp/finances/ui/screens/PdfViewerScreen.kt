@@ -129,7 +129,7 @@ internal fun PdfViewerScreen(
     // Gesture and double tap zoom around their point, the buttons (null) around the center.
     val setZoom = { newValue: Float, point: Offset? ->
         anchor.point = point
-    zoom = newValue.coerceIn(PDF_ZOOM_MIN, PDF_ZOOM_MAX)
+        zoom = newValue.coerceIn(PDF_ZOOM_MIN, PDF_ZOOM_MAX)
     }
 
     KeepScreenOnWhile(state is PdfLoadState.Downloading || state is PdfLoadState.Rendering)
@@ -241,8 +241,8 @@ private fun PdfErrorDisplay(s: PdfLoadState.Error, onAgain: () -> Unit) {
         StateHint { Text(errorText(s.reason), textAlign = TextAlign.Center) }
     } else {
         StateHint {
-        ErrorHint(s.message?.let { stringResource(R.string.pdfview_cause, it) } ?: errorText(s.reason), onAgain, s.kind)
-    }
+            ErrorHint(s.message?.let { stringResource(R.string.pdfview_cause, it) } ?: errorText(s.reason), onAgain, s.kind)
+        }
     }
 }
 

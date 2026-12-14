@@ -76,21 +76,21 @@ internal fun BackgroundSection(
             for (p in view.pauses) {
                 Text(
                     stringResource(
-                    R.string.background_pause,
-                    jobKindText(p.kind)?.let { stringResource(it) } ?: p.kind,
-                    fmtTag(p.until) ?: "—",
-                    p.reason
-                ),
+                        R.string.background_pause,
+                        jobKindText(p.kind)?.let { stringResource(it) } ?: p.kind,
+                        fmtTag(p.until) ?: "—",
+                        p.reason
+                    ),
                     style = MaterialTheme.typography.bodySmall
                 )
             }
             if (view.imageDemand > 0) {
                 Text(
                     pluralStringResource(
-                    R.plurals.background_image_demand,
-                view.imageDemand,
-                    view.imageDemand
-                ),
+                        R.plurals.background_image_demand,
+                        view.imageDemand,
+                        view.imageDemand
+                    ),
                     style = MaterialTheme.typography.bodySmall
                 )
             }
@@ -128,7 +128,7 @@ private fun JobGroup(
             confirm = stringResource(R.string.background_clear),
             onConfirm = {
                 clearAsk = false
-            clearOn(kind)
+                clearOn(kind)
             },
             onCancel = { clearAsk = false },
         )
@@ -169,7 +169,7 @@ private fun JobRow(a: JobView, kindName: String, onCancel: () -> Unit, retryOn: 
                 Text(
                     stringResource(
                         if (a.scheduled) R.string.background_scheduled else R.string.background_due,
-                    fmtTag(time) ?: time
+                        fmtTag(time) ?: time
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant

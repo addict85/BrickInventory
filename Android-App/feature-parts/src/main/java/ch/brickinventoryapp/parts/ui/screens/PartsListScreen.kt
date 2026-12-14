@@ -96,9 +96,9 @@ public fun PartsListRoute(
     if (snackbar != null) {
         UndoMessage(
             removed,
-        stringResource(R.string.partslist_set_removed, removed?.set?.setNumber.orEmpty()),
+            stringResource(R.string.partslist_set_removed, removed?.set?.setNumber.orEmpty()),
             snackbar,
-        vm::undoRemove,
+            vm::undoRemove,
             vm::removalSeen
         )
     }
@@ -199,7 +199,7 @@ public fun PartsListScreen(
             confirm = stringResource(R.string.partslist_reset),
             onConfirm = {
                 clearAsk = false
-            onEmpty()
+                onEmpty()
             },
             onCancel = { clearAsk = false },
         )
@@ -215,7 +215,7 @@ public fun PartsListScreen(
                     setInput,
                     {
                         setInput = it
-                    setMissing = false
+                        setMissing = false
                     },
                     setMissing,
                     setFieldFocus,
@@ -244,12 +244,12 @@ public fun PartsListScreen(
             // The same empty state as every list (StateHint): centered, with a border.
             if (!isLoading) {
                 StateHint {
-                HintText(
-                    Icons.AutoMirrored.Filled.ListAlt,
-                    stringResource(R.string.partslist_empty_title),
-                    stringResource(R.string.partslist_empty_hint)
-                )
-            }
+                    HintText(
+                        Icons.AutoMirrored.Filled.ListAlt,
+                        stringResource(R.string.partslist_empty_title),
+                        stringResource(R.string.partslist_empty_hint)
+                    )
+                }
             }
             return@Column
         }
@@ -308,10 +308,10 @@ private fun SetInputRow(
             trailingIcon = {
                 if (setInput.isNotBlank()) {
                     WithTooltip(stringResource(R.string.partslist_add_set)) {
-                    IconButton(onClick = { onAdd(setInput) }) {
-                        Icon(Icons.Default.Add, stringResource(R.string.partslist_add_set))
+                        IconButton(onClick = { onAdd(setInput) }) {
+                            Icon(Icons.Default.Add, stringResource(R.string.partslist_add_set))
+                        }
                     }
-                }
                 }
             }
         )
@@ -370,7 +370,7 @@ private fun CreateButton(count: Int, isLoading: Boolean, onCreate: () -> Unit) {
         if (isLoading) {
             CircularProgressIndicator(
                 Modifier.size(16.dp),
-            color = MaterialTheme.colorScheme.onPrimary,
+                color = MaterialTheme.colorScheme.onPrimary,
                 strokeWidth = 2.dp
             )
         } else {

@@ -45,7 +45,7 @@ class ServerTrustTest {
         system = Checker("system", accepts = false, log),
         withUser = lazy {
             read = true
-        Checker("nutzer", accepts = true, log)
+            Checker("nutzer", accepts = true, log)
         },
         userAllowed = { allowed },
     )

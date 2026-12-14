@@ -30,7 +30,7 @@ internal class FinancesWorld(texts: Texts) : SampleWorld(texts) {
             t.area(),
             t.changes,
             testFinancesRepository(t.api),
-        SavedStateHandle(),
+            SavedStateHandle(),
             InMemoryChartPeriod()
         )
     ).shown { it.financeState }
@@ -41,7 +41,7 @@ internal class FinancesWorld(texts: Texts) : SampleWorld(texts) {
             texts,
             noFiles,
             t.messages,
-        testAccountRepository(t.api),
+            testAccountRepository(t.api),
             SavedStateHandle(),
             t.session,
             testPasskeyOrigin()
@@ -61,8 +61,8 @@ internal class FinancesWorld(texts: Texts) : SampleWorld(texts) {
 internal fun Vouchers() {
     val vouchers = VoucherUiState(
         vouchers = listOf(
-        testVoucher(id = 1, number = "6061 2345 6789", pin = "4711", amount = 50.0, currency = CurrencyCode("CHF")).asView(),
-        testVoucher(id = 2, number = "6061 9876 5432", amount = 20.0, currency = CurrencyCode("CHF")).asView()
+            testVoucher(id = 1, number = "6061 2345 6789", pin = "4711", amount = 50.0, currency = CurrencyCode("CHF")).asView(),
+            testVoucher(id = 2, number = "6061 9876 5432", amount = 20.0, currency = CurrencyCode("CHF")).asView()
         )
     )
     VouchersPage(vouchers, remember { SnackbarHostState() }, onBack = {}, onBalanceAll = {}, exportOn = {}) { newValue, onNew ->

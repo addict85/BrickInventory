@@ -62,50 +62,50 @@ internal fun VoucherFormSheet(
     val changed = pdfSelected || listOf(uiState.number, uiState.pin, uiState.amount, uiState.currency) != initial
     val sheetState = discardGuardedSheet(changed, onClose)
     ModalBottomSheet(onDismissRequest = onClose, sheetState = sheetState) {
-      Column(Modifier.fillMaxWidth().imePadding()) {
-      Column(
-        Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState())
-            .padding(horizontal = Spacing.large),
-        verticalArrangement = Arrangement.spacedBy(Spacing.small),
-      ) {
-        Text(
-            stringResource(if (uiState.edited != null) R.string.vouchers_edit else R.string.vouchers_add),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.semantics { heading() },
-        )
+        Column(Modifier.fillMaxWidth().imePadding()) {
+            Column(
+                Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState())
+                    .padding(horizontal = Spacing.large),
+                verticalArrangement = Arrangement.spacedBy(Spacing.small),
+            ) {
+                Text(
+                    stringResource(if (uiState.edited != null) R.string.vouchers_edit else R.string.vouchers_add),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.semantics { heading() },
+                )
 
-        VoucherNumberField(uiState, numberMissing, numberFocus, onField)
+                VoucherNumberField(uiState, numberMissing, numberFocus, onField)
 
-        PinAndAmount(uiState, amountMissing, amountFocus, onField)
+                PinAndAmount(uiState, amountMissing, amountFocus, onField)
 
-        SelectionField(
-            stringResource(R.string.settings_currency),
-            CURRENCIES.map { it to it },
-            uiState.currency,
-            { onField(null, null, null, it) },
-            Modifier.fillMaxWidth()
-        )
+                SelectionField(
+                    stringResource(R.string.settings_currency),
+                    CURRENCIES.map { it to it },
+                    uiState.currency,
+                    { onField(null, null, null, it) },
+                    Modifier.fillMaxWidth()
+                )
 
-        // Only when creating: a voucher gets its PDF once.
-        if (uiState.edited == null) PdfChoice(pdfSelected, onPdfChoose)
-      }
-        HorizontalDivider(Modifier.padding(top = Spacing.small))
-        ButtonRow(
-            confirm = stringResource(R.string.settings_save),
-            onConfirm = {
-                checked = true
-                when (voucherError(uiState.number, uiState.amount, pdfSelected).firstOrNull()) {
-                    VoucherField.NUMBER -> numberFocus.focusIfPresent()
-                    VoucherField.AMOUNT -> amountFocus.focusIfPresent()
-                    null -> onSave()
-                }
-            },
-            onCancel = onClose,
-            running = uiState.save.running,
-            modifier = Modifier.padding(horizontal = Spacing.large, vertical = Spacing.medium),
-        )
-      }
+                // Only when creating: a voucher gets its PDF once.
+                if (uiState.edited == null) PdfChoice(pdfSelected, onPdfChoose)
+            }
+            HorizontalDivider(Modifier.padding(top = Spacing.small))
+            ButtonRow(
+                confirm = stringResource(R.string.settings_save),
+                onConfirm = {
+                    checked = true
+                    when (voucherError(uiState.number, uiState.amount, pdfSelected).firstOrNull()) {
+                        VoucherField.NUMBER -> numberFocus.focusIfPresent()
+                        VoucherField.AMOUNT -> amountFocus.focusIfPresent()
+                        null -> onSave()
+                    }
+                },
+                onCancel = onClose,
+                running = uiState.save.running,
+                modifier = Modifier.padding(horizontal = Spacing.large, vertical = Spacing.medium),
+            )
+        }
     }
 }
 
@@ -125,7 +125,7 @@ private fun discardGuardedSheet(changed: Boolean, onClose: () -> Unit): SheetSta
             confirm = stringResource(R.string.record_discard),
             onConfirm = {
                 discardAsk = false
-            onClose()
+                onClose()
             },
             onCancel = { discardAsk = false },
         )

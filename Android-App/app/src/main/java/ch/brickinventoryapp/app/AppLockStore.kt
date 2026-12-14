@@ -82,17 +82,17 @@ internal class AppLockStore(context: Context, private val seal: LockSeal = Keyst
     override fun setMinutes(minutes: Int) = write { putInt(MINUTES, minutes) }
     override fun backgroundSince(): Long? {
         checkSeal()
-    return prefs.getLong(SINCE, -1L).takeIf { it >= 0 }
+        return prefs.getLong(SINCE, -1L).takeIf { it >= 0 }
     }
     override fun rememberBackground(since: Long?) = write { if (since == null) remove(SINCE) else putLong(SINCE, since) }
     override fun backgroundStart(): Int? {
         checkSeal()
-    return prefs.getInt(START, -1).takeIf { it >= 0 }
+        return prefs.getInt(START, -1).takeIf { it >= 0 }
     }
     override fun rememberBackgroundStart(start: Int?) = write { if (start == null) remove(START) else putInt(START, start) }
     override fun locked(): Boolean {
         checkSeal()
-    return prefs.getBoolean(LOCKED, false)
+        return prefs.getBoolean(LOCKED, false)
     }
 
     // commit instead of apply: a process end right afterwards must not lose the lock.
@@ -133,7 +133,7 @@ internal object KeystoreLockSeal : LockSeal {
         val key = keystore().getKey(ALIAS, null) as? SecretKey ?: create()
         Mac.getInstance("HmacSHA256").run {
             init(key)
-        doFinal(data)
+            doFinal(data)
         }
     }.getOrNull()
 

@@ -67,8 +67,8 @@ class LogTest {
         val c = OkHttpClient.Builder().addInterceptor(reader).build()
         c.newCall(
             Request.Builder().url(server.url("/api/v2/auth/login"))
-            .header("Authorization", "Bearer geheim-token").header("Cookie", "sid=geheim-sitzung")
-            .post("""{"password":"geheim-pw"}""".toRequestBody("application/json".toMediaType())).build()
+                .header("Authorization", "Bearer geheim-token").header("Cookie", "sid=geheim-sitzung")
+                .post("""{"password":"geheim-pw"}""".toRequestBody("application/json".toMediaType())).build()
         )
             .execute().use { it.body.string() }
         return rows.toList()

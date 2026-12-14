@@ -41,7 +41,7 @@ class PdfFollowUpTest {
 
     private fun ending(end: PdfExportState): suspend (String) -> PdfExportState = {
         delay(1_000)
-    end
+        end
     }
 
     @Test
@@ -50,7 +50,7 @@ class PdfFollowUpTest {
         var asked: String? = null
         val result = PdfFollowUp({ id ->
             asked = id
-        ending(PdfExportState.Done(File("parts.pdf")))(id)
+            ending(PdfExportState.Done(File("parts.pdf")))(id)
         }, state, n)
             .run("job-7")
         assertEquals("job-7", asked)

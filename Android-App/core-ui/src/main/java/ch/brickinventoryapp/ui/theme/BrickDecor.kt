@@ -75,7 +75,7 @@ public data class StudsMass(
             edgeHeight = 22.dp,
             tick = 17.dp,
             width = 10.dp,
-                               height = 6.dp,
+            height = 6.dp,
             edge = 10.dp,
             top = (-6).dp,
             filling = true
@@ -86,7 +86,7 @@ public data class StudsMass(
             edgeHeight = 16.dp,
             tick = 22.dp,
             width = 14.dp,
-                                height = 7.dp,
+            height = 7.dp,
             edge = 12.dp,
             top = 6.dp,
             filling = false,
@@ -171,16 +171,16 @@ public fun StudsSeries(
                         .then(
                             if (gloss) {
                                 Modifier.background(
-                                Brush.radialGradient(
-                                    0.00f to Color.White.copy(alpha = 0.95f),
-                                    0.45f to Color.White.copy(alpha = 0.55f),
-                                    1.00f to Color.White.copy(alpha = 0.18f),
+                                    Brush.radialGradient(
+                                        0.00f to Color.White.copy(alpha = 0.95f),
+                                        0.45f to Color.White.copy(alpha = 0.55f),
+                                        1.00f to Color.White.copy(alpha = 0.18f),
+                                    )
                                 )
-                            )
                             } else {
                                 Modifier.background(
-                                color ?: Color.White.copy(alpha = 0.55f)
-                            )
+                                    color ?: Color.White.copy(alpha = 0.55f)
+                                )
                             }
                         )
                 )

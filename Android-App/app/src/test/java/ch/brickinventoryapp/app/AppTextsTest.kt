@@ -34,12 +34,12 @@ class AppTextsTest {
     private val ctx: Context = ApplicationProvider.getApplicationContext()
     private val texts = AppTexts(
         object : TextSource {
-        override fun text(id: Int, vararg args: Any?) = ctx.getString(id, *args)
-        override fun quantity(id: Int, count: Int, vararg args: Any?) = ctx.resources.getQuantityString(id, count, *args)
-    },
+            override fun text(id: Int, vararg args: Any?) = ctx.getString(id, *args)
+            override fun quantity(id: Int, count: Int, vararg args: Any?) = ctx.resources.getQuantityString(id, count, *args)
+        },
         object : LoginState {
-        override val authTokenState: StateFlow<String?> = MutableStateFlow("token")
-    }
+            override val authTokenState: StateFlow<String?> = MutableStateFlow("token")
+        }
     )
 
     @Test

@@ -49,10 +49,10 @@ internal class CrashRecorder(
             // A native tombstone is binary protobuf; only an ANR's trace is text worth reading.
             val trace = if (info.reason == ApplicationExitInfo.REASON_ANR) {
                 runCatching {
-                info.traceInputStream?.let(
-                    ::head
-                )
-            }.getOrNull()
+                    info.traceInputStream?.let(
+                        ::head
+                    )
+                }.getOrNull()
             } else {
                 null
             }
@@ -68,7 +68,7 @@ internal class CrashRecorder(
         }
         fresh.lastOrNull()?.let {
             dir.mkdirs()
-        seenFile.writeText(it.timestamp.toString())
+            seenFile.writeText(it.timestamp.toString())
         }
     }
 

@@ -76,7 +76,7 @@ class SessionServiceStepsTest {
     private val stock = object : StockReconciliation {
         override suspend fun sets(): Outcome<Unit> {
             steps += "sets"
-        return Outcome.Success(Unit)
+            return Outcome.Success(Unit)
         }
         override suspend fun wantedList(): Outcome<Unit> = Outcome.Success(Unit)
         override suspend fun parts(): Outcome<Unit> = Outcome.Success(Unit)

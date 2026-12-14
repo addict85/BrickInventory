@@ -61,8 +61,8 @@ internal fun DevicesCard(
             uiState.devices.isEmpty() ->
                 Text(
                     stringResource(R.string.tokens_none),
-                     style = MaterialTheme.typography.bodySmall,
-                     color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             else -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
                 for (g in uiState.devices) {
@@ -104,7 +104,7 @@ internal fun DevicesCard(
             } else {
                 stringResource(
                     R.string.tokens_revoke_text,
-                       uiState.devices.firstOrNull { it.tokenId == question.tokenId }?.name ?: "—"
+                    uiState.devices.firstOrNull { it.tokenId == question.tokenId }?.name ?: "—"
                 )
             },
             confirm = stringResource(R.string.tokens_revoke_confirm),
@@ -154,30 +154,30 @@ private fun DeviceRow(g: DeviceView, redeemOn: () -> Unit) {
                 Text(g.name, fontWeight = FontWeight.SemiBold)
                 if (g.current) {
                     Surface(
-                    shape = Shapes.chip,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                ) {
-                    Text(
-                        stringResource(R.string.tokens_current),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = Spacing.hairline)
-                    )
-                }
+                        shape = Shapes.chip,
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                    ) {
+                        Text(
+                            stringResource(R.string.tokens_current),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = Spacing.hairline)
+                        )
+                    }
                 }
                 // An access with admin rights should stand out in the list.
                 if (g.fullAccess) {
                     Surface(
-                    shape = Shapes.chip,
-                    color = MaterialTheme.colorScheme.tertiaryContainer,
-                ) {
-                    Text(
-                        stringResource(R.string.tokens_full_access),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = Spacing.hairline)
-                    )
-                }
+                        shape = Shapes.chip,
+                        color = MaterialTheme.colorScheme.tertiaryContainer,
+                    ) {
+                        Text(
+                            stringResource(R.string.tokens_full_access),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = Spacing.hairline)
+                        )
+                    }
                 }
             }
             // Each part a whole phrase: "zuletzt aktiv" + "noch nie" read as broken German.
@@ -201,14 +201,14 @@ private fun DeviceRow(g: DeviceView, redeemOn: () -> Unit) {
         // The sign-out symbol as on the web: a trash can read as deleting the device itself.
         if (!g.current) {
             WithTooltip(stringResource(R.string.tokens_revoke)) {
-            IconButton(onClick = redeemOn) {
-                Icon(
-                    Icons.AutoMirrored.Outlined.Logout,
-                    stringResource(R.string.tokens_revoke),
-                    tint = MaterialTheme.colorScheme.error
-                )
+                IconButton(onClick = redeemOn) {
+                    Icon(
+                        Icons.AutoMirrored.Outlined.Logout,
+                        stringResource(R.string.tokens_revoke),
+                        tint = MaterialTheme.colorScheme.error
+                    )
+                }
             }
-        }
         }
     }
 }

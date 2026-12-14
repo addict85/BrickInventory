@@ -299,7 +299,7 @@ internal fun LoadButton(text: String, running: Boolean, active: Boolean, missing
         Text(
             missing,
             style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
     Button(

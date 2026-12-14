@@ -119,22 +119,22 @@ internal object OverviewRows {
         return PeriodOverview(
             z.period,
             FinanceOverviewView(
-            parseInstant(z.asOf), z.currency, parseInstant(z.pricesOldestAt),
-            OverviewCardsView(
-                c.costBasis.money(),
-                Money(c.marketValue),
-                c.pnlAmount.money(),
-                c.pnlPercent,
-                Money(c.totalPaid),
-                Money(c.totalMarketValue),
-                c.costPartial,
-                c.valuePartial
-            ),
-            OverviewPositionsView(q[0], q[1], q[2], q[3], q[4], q[5]),
-            OverviewExcludedView(Money(z.excluded[0]), Money(z.excluded[1])),
-            OverviewSectionsView(SectionSumView(s[0], s[1]), SectionSumView(s[2], s[3]), SectionSumView(s[4], s[5])),
-            z.priceRange?.let { PriceRangeView(Money(it[0]), Money(it[1]), Money(it[2])) },
-            chart(z.chart)
+                parseInstant(z.asOf), z.currency, parseInstant(z.pricesOldestAt),
+                OverviewCardsView(
+                    c.costBasis.money(),
+                    Money(c.marketValue),
+                    c.pnlAmount.money(),
+                    c.pnlPercent,
+                    Money(c.totalPaid),
+                    Money(c.totalMarketValue),
+                    c.costPartial,
+                    c.valuePartial
+                ),
+                OverviewPositionsView(q[0], q[1], q[2], q[3], q[4], q[5]),
+                OverviewExcludedView(Money(z.excluded[0]), Money(z.excluded[1])),
+                OverviewSectionsView(SectionSumView(s[0], s[1]), SectionSumView(s[2], s[3]), SectionSumView(s[4], s[5])),
+                z.priceRange?.let { PriceRangeView(Money(it[0]), Money(it[1]), Money(it[2])) },
+                chart(z.chart)
             )
         )
     }

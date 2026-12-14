@@ -125,22 +125,22 @@ private fun NavGraphBuilder.loginTarget(navigation: LoginNavigation) {
         val registrationOpen by loginVm.registrationOpen.collectAsStateWithLifecycle()
         LoginOrServerStart(state.startupStatus, state.isLoggedIn, navigation::loggedIn) {
             LoginScreen(
-            state = LoginScreenState(
-                serverUrl = state.serverUrl,
-                login = loginUiState.login,
-                qrConfirmation = loginUiState.qrConfirmation,
-                codeNeeded = loginUiState.codeNeeded,
-                form = loginUiState.form,
-                registrationOpen = registrationOpen,
-                account = loginUiState.account,
-                message = loginUiState.message,
-                hint = loginUiState.hint,
-                fullAccess = loginUiState.fullAccess,
-                passkeyInsteadOfCode = loginUiState.passkeyInsteadOfCode,
-            ),
-            actions = remember(loginVm, passkeys) { GraphLoginActions(loginVm, passkeys, navController) },
-            guard = navigation.stepGuard,
-        )
+                state = LoginScreenState(
+                    serverUrl = state.serverUrl,
+                    login = loginUiState.login,
+                    qrConfirmation = loginUiState.qrConfirmation,
+                    codeNeeded = loginUiState.codeNeeded,
+                    form = loginUiState.form,
+                    registrationOpen = registrationOpen,
+                    account = loginUiState.account,
+                    message = loginUiState.message,
+                    hint = loginUiState.hint,
+                    fullAccess = loginUiState.fullAccess,
+                    passkeyInsteadOfCode = loginUiState.passkeyInsteadOfCode,
+                ),
+                actions = remember(loginVm, passkeys) { GraphLoginActions(loginVm, passkeys, navController) },
+                guard = navigation.stepGuard,
+            )
         }
         loginUiState.qrAccount?.let { QrAccountQuestion(it, loginVm.qr::decideQrAccount) }
     }

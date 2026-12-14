@@ -50,7 +50,7 @@ public fun axisAmount(value: Money, currencyCode: CurrencyCode, locale: Locale, 
 internal fun compactAmount(value: Double, locale: Locale): String {
     val nf = NumberFormat.getNumberInstance(numberFormatLocale(locale)).apply {
         maximumFractionDigits = 1
-    minimumFractionDigits = 0
+        minimumFractionDigits = 0
     }
     val amount = abs(value)
     return when {

@@ -121,15 +121,15 @@ public fun BarcodeResultDialog(
             } else {
                 actions.confirmAddBarcode(
                     EntryRequest(
-                    setNumber = barcodeState.result,
-                    quantity = barcodeQuantity,
-                    purchasePrice = NumericInput.readMoney(barcodePriceText),
-                    condition = barcodeCondition,
-                    // Without a household, send nothing at all — the server then stays on
-                    // one's own account (same rule as in the gallery dialog).
-                    owner = if (glance.householdMembers.size > 1) barcodeOwner else null,
-                    storageLocation = barcodeLocation.trim().takeIf { it.isNotEmpty() },
-                )
+                        setNumber = barcodeState.result,
+                        quantity = barcodeQuantity,
+                        purchasePrice = NumericInput.readMoney(barcodePriceText),
+                        condition = barcodeCondition,
+                        // Without a household, send nothing at all — the server then stays on
+                        // one's own account (same rule as in the gallery dialog).
+                        owner = if (glance.householdMembers.size > 1) barcodeOwner else null,
+                        storageLocation = barcodeLocation.trim().takeIf { it.isNotEmpty() },
+                    )
                 )
             }
         },
@@ -297,25 +297,25 @@ private fun BarcodeStats(barcodeState: BarcodeUiState) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
         if (barcodeState.year != null) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(Icons.Default.CalendarMonth, null, Modifier.size(withFont(18.dp)), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("${barcodeState.year}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
-            Text(
-                stringResource(R.string.main_barcode_year),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+                Icon(Icons.Default.CalendarMonth, null, Modifier.size(withFont(18.dp)), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("${barcodeState.year}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                Text(
+                    stringResource(R.string.main_barcode_year),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
         if (barcodeState.pieces != null) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(ImageVector.vectorResource(R.drawable.ic_parts_bricks), null, Modifier.size(withFont(18.dp)), tint = Color.Unspecified)
-            Text(fmtInt(barcodeState.pieces), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
-            Text(
-                stringResource(R.string.main_barcode_pieces),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+                Icon(ImageVector.vectorResource(R.drawable.ic_parts_bricks), null, Modifier.size(withFont(18.dp)), tint = Color.Unspecified)
+                Text(fmtInt(barcodeState.pieces), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                Text(
+                    stringResource(R.string.main_barcode_pieces),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
         if (barcodeState.minifigs != null && barcodeState.minifigs > 0) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {

@@ -152,16 +152,16 @@ private fun LogHeader(loading: Boolean, open: Boolean, loadOnNew: () -> Unit, to
                 }
             }
             WithTooltip(stringResource(if (open) R.string.common_collapse else R.string.common_expand)) {
-            IconButton(onClick = toggleOn) {
-                // Describes the EFFECT of tapping, not the
-                // shown symbol — that is exactly what TalkBack needs.
-                Icon(
-                    if (open) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                    stringResource(
-                        if (open) R.string.common_collapse else R.string.common_expand
+                IconButton(onClick = toggleOn) {
+                    // Describes the EFFECT of tapping, not the
+                    // shown symbol — that is exactly what TalkBack needs.
+                    Icon(
+                        if (open) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                        stringResource(
+                            if (open) R.string.common_collapse else R.string.common_expand
+                        )
                     )
-                )
-            }
+                }
             }
         }
     }
@@ -179,7 +179,7 @@ private fun LogLevels(levels: List<String>, hiddenLevels: Set<String>, onLevel: 
                 label = {
                     Text(
                         level.uppercase(),
-                               style = MaterialTheme.typography.bodySmall
+                        style = MaterialTheme.typography.bodySmall
                     )
                 }
             )

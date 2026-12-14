@@ -30,7 +30,7 @@ class UserCaConfirmationTest {
             read = { saved },
             write = {
                 saved = it
-            written += it
+                written += it
             },
             afterChange = { discarded++ },
         )

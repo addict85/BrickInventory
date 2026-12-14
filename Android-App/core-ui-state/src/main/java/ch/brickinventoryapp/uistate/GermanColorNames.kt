@@ -24,8 +24,8 @@ public object GermanColorNames {
             }
             if (t == "-") {
                 sb.append('-')
-            append = false
-            continue
+                append = false
+                continue
             }
             sb.append(if (append) t.replaceFirstChar { it.lowercaseChar() } else t)
             append = t in ColorWords.prefixes

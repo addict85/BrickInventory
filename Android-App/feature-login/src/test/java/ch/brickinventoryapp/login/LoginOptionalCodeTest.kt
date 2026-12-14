@@ -66,12 +66,12 @@ class LoginOptionalCodeTest {
             LoginScreen(
                 state,
                 object : LoginActions {
-                override fun login(username: String, password: String, code: String?) {
-                    calls += Triple(username, password, code)
+                    override fun login(username: String, password: String, code: String?) {
+                        calls += Triple(username, password, code)
+                    }
+                    override fun forgetCode() { forgotten++ }
+                    override val offersPasskey get() = offersPasskey
                 }
-                override fun forgetCode() { forgotten++ }
-                override val offersPasskey get() = offersPasskey
-            }
             )
         }
     }

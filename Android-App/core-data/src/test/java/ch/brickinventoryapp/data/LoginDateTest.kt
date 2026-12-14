@@ -65,7 +65,7 @@ class LoginDateTest {
     private fun signedIn(token: String = "tok-a"): TokenStore = start().also {
         runBlocking {
             it.saveServerUrl("https://brick.example")
-        it.saveAuthToken(token)
+            it.saveAuthToken(token)
         }
     }
 
@@ -121,7 +121,7 @@ class LoginDateTest {
         runBlocking {
             store.edit {
                 it.remove(TokenStore.SIGNED_IN_SECRET)
-            it[TokenStore.SIGNED_IN_AT] = now + 365 * day
+                it[TokenStore.SIGNED_IN_AT] = now + 365 * day
             }
         }
         val legacyNow = minOf(now, TokenStore.LEGACY_DATE_UNTIL - day)
@@ -130,9 +130,9 @@ class LoginDateTest {
         assertNull(disk()[TokenStore.SIGNED_IN_AT])
         runBlocking {
             store.edit {
-            it.remove(TokenStore.SIGNED_IN_SECRET)
-        it[TokenStore.SIGNED_IN_AT] = now
-        }
+                it.remove(TokenStore.SIGNED_IN_SECRET)
+                it[TokenStore.SIGNED_IN_AT] = now
+            }
         }
         assertTrue(
             "After the transition period only the seal counts",

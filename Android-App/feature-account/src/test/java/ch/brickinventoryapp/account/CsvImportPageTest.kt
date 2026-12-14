@@ -62,7 +62,7 @@ class CsvImportPageTest {
         compose.onAllNodesWithText(ctx.getString(R.string.csv_upload_title), ignoreCase = true).assertCountEquals(1)
         compose.onNode(
             hasText(ctx.getString(R.string.csv_upload_sets)) and hasClickAction() and
-            SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
+                SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
         ).fetchSemanticsNode()
         // The column names stand folded; one tap opens them.
         compose.onNodeWithText(ctx.getString(R.string.csv_columns_show)).performScrollTo().performClick()

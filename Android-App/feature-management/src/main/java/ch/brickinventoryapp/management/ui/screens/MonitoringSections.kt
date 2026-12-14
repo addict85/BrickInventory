@@ -119,7 +119,7 @@ private fun BricksetActions(
             confirm = stringResource(R.string.monitoring_queue_remove),
             onConfirm = {
                 deleteAsk = false
-            onDelete(entry.setNumber)
+                onDelete(entry.setNumber)
             },
             onCancel = { deleteAsk = false },
             symbol = Icons.Default.Delete,

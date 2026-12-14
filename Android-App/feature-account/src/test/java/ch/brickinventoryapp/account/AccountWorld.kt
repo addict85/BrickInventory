@@ -26,12 +26,12 @@ import ch.brickinventoryapp.ui.testing.driveUntil
 internal class AccountWorld(texts: Texts) : SampleWorld(texts) {
     fun settings() = t.track(
         SettingsViewModel(
-        t.area(),
-        t.sync,
-        testAccountRepository(t.api),
-        t.alerts(),
-        testPartsRepository(t.api)
-    )
+            t.area(),
+            t.sync,
+            testAccountRepository(t.api),
+            t.alerts(),
+            testPartsRepository(t.api)
+        )
     ).shown { it.storageState }.shown { it.alarmOverview }
 
     fun csvUpload() = t.track(CsvUploadViewModel(t.session, t.sync, testManagementRepository(t.api), noFiles))

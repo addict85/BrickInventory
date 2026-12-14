@@ -90,12 +90,12 @@ class PriceAlertsDisplayTest {
 
     private fun settings() = world.t.track(
         SettingsViewModel(
-        world.t.area(),
-        world.t.sync,
-        testAccountRepository(world.t.api),
-        world.t.alerts(),
-        testPartsRepository(world.t.api)
-    )
+            world.t.area(),
+            world.t.sync,
+            testAccountRepository(world.t.api),
+            world.t.alerts(),
+            testPartsRepository(world.t.api)
+        )
     )
 
     /** Shows the overview and waits until it has fetched its alerts; [opened] collects clicks on sets. */
@@ -190,9 +190,9 @@ class PriceAlertsDisplayTest {
         val images = ImageLoader.Builder(ctx).components {
             add(
                 Interceptor { chain ->
-                asked += chain.request.data.toString()
-            ErrorResult(null, chain.request, IOException("test"))
-            }
+                    asked += chain.request.data.toString()
+                    ErrorResult(null, chain.request, IOException("test"))
+                }
             )
         }.coroutineContext(Dispatchers.Main.immediate).interceptorCoroutineContext(Dispatchers.Main.immediate).build()
         show(images = images, server = "http://nas:3000")

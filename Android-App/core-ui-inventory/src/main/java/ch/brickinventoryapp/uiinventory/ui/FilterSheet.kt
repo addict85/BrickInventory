@@ -103,13 +103,13 @@ private fun SearchAndButtons(value: String, onValue: (String) -> Unit, placehold
             if (scanOn != null) {
                 ScanButton(
                     scanOn,
-                Modifier.padding(end = if (addHere != null) Spacing.tiny else 14.dp)
+                    Modifier.padding(end = if (addHere != null) Spacing.tiny else 14.dp)
                 )
             }
             if (addHere != null) {
                 WithTooltip(addHere.first, Modifier.padding(end = 14.dp)) {
-                FilledIconButton(onClick = addHere.second) { Icon(Icons.Default.Add, contentDescription = addHere.first) }
-            }
+                    FilledIconButton(onClick = addHere.second) { Icon(Icons.Default.Add, contentDescription = addHere.first) }
+                }
             }
         }
         // With large text, the buttons go below the field: next to it, only „Suche…"
@@ -118,24 +118,24 @@ private fun SearchAndButtons(value: String, onValue: (String) -> Unit, placehold
         val stacked = large && (scanOn != null || sorting != null || addHere != null)
         if (stacked) {
             Column {
-            SearchField(value = value, onValue = onValue, placeholder = placeholder, modifier = Modifier.fillMaxWidth())
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
-            ) { buttons() }
-        }
+                SearchField(value = value, onValue = onValue, placeholder = placeholder, modifier = Modifier.fillMaxWidth())
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) { buttons() }
+            }
         } else {
             // The field flush with the grid's left edge, the buttons with its right edge: right after a
             // capped field they floated in the middle of a wide window and lined up with nothing.
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically
             ) {
-            SearchField(value = value, onValue = onValue, placeholder = placeholder, modifier = Modifier.searchFieldWidth(this))
-            Row(verticalAlignment = Alignment.CenterVertically) { buttons() }
-        }
+                SearchField(value = value, onValue = onValue, placeholder = placeholder, modifier = Modifier.searchFieldWidth(this))
+                Row(verticalAlignment = Alignment.CenterVertically) { buttons() }
+            }
         }
     }
 }

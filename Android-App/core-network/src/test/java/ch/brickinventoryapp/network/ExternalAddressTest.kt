@@ -33,7 +33,7 @@ class ExternalAddressTest {
             "http://www.bricklink.com/x",
             "intent://scan/#Intent;scheme=zxing;end",
             "file:///data/data/x",
-                             "content://ch.brickinventoryapp.provider/x",
+            "content://ch.brickinventoryapp.provider/x",
             "javascript:alert(1)",
             "",
             null
@@ -50,7 +50,7 @@ class ExternalAddressTest {
             "https://www.lego.com/cdn/a.pdf",
             "http://nas:8443/a.pdf",
             "https://nas:9443/a.pdf",
-                             "https://nas.example.evil:8443/a.pdf",
+            "https://nas.example.evil:8443/a.pdf",
             "content://x/a.pdf",
             ""
         )) {

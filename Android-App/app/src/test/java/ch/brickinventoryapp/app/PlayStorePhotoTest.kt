@@ -133,7 +133,7 @@ class PlayStorePhotoTest(private val listing: String, private val language: Stri
         condition: () -> Any?,
         /** Brings the part worth showing into view before the photo. */
         arrange: () -> Unit = {},
-                     content: @Composable () -> Unit
+        content: @Composable () -> Unit
     ) {
         assumeTrue("only with -Pplaystore=true", System.getProperty("playstore") == "true")
         studio.show(file, dark = dark, device = device, language = language, ready = ready, condition = condition, content = content)

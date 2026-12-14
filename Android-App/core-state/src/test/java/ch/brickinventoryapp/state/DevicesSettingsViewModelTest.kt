@@ -58,7 +58,7 @@ class DevicesSettingsViewModelTest {
         var error: Throwable? = null
         override suspend fun schedule(on: Boolean): Throwable? {
             jobs += on
-        return error
+            return error
         }
     }
 

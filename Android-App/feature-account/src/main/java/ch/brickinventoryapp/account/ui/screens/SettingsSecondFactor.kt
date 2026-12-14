@@ -144,7 +144,7 @@ internal fun SecondFactorCard(
                     onConfirm = {
                         if (draft.code.isBlank()) {
                             draft.codeMissing = true
-                        draft.focus.requestFocus()
+                            draft.focus.requestFocus()
                         } else {
                             onConfirm(draft.code)
                         }
@@ -210,7 +210,7 @@ private fun FactorCodeField(draft: FactorDraft, label: String) {
     OutlinedTextField(
         value = draft.code, onValueChange = {
             draft.code = it.take(24)
-        draft.codeMissing = false
+            draft.codeMissing = false
         },
         label = { Text(label) },
         isError = draft.codeMissing,

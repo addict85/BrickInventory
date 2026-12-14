@@ -65,9 +65,9 @@ class RevalidatedTest {
         val store = Store()
         val st = shown(
             flowOf("").revalidated(store::source, { q ->
-            store.refreshed += q
-        Outcome.Success(Unit)
-        }, flowOf(Unit))
+                store.refreshed += q
+                Outcome.Success(Unit)
+            }, flowOf(Unit))
         )
         runCurrent()
         assertEquals(listOf("a"), st.value?.local?.list)
@@ -101,9 +101,9 @@ class RevalidatedTest {
                 store::source,
                 { k ->
                     store.refreshed += k
-                Outcome.Success(Unit)
+                    Outcome.Success(Unit)
                 },
-            again.onStart { emit(Unit) },
+                again.onStart { emit(Unit) },
                 refreshOf = { it.length > 2 }
             )
         )
@@ -127,8 +127,8 @@ class RevalidatedTest {
         val st = shown(
             flowOf("").revalidated(
                 store::source,
-            { if (broken) Outcome.Failure.Server(504, "Zeitüberschreitung") else Outcome.Success(Unit) },
-            again.onStart { emit(Unit) },
+                { if (broken) Outcome.Failure.Server(504, "Zeitüberschreitung") else Outcome.Success(Unit) },
+                again.onStart { emit(Unit) },
                 report = { reported += it }
             )
         )
@@ -148,7 +148,7 @@ class RevalidatedTest {
             flowOf("").revalidated(
                 Store(Local(listOf("a"), 5L))::source,
                 { Outcome.Failure.Network() },
-            flowOf(Unit),
+                flowOf(Unit),
                 report = { reported += it }
             )
         )
@@ -165,7 +165,7 @@ class RevalidatedTest {
             flowOf("").revalidated(
                 Store(Local(emptyList(), null))::source,
                 { Outcome.Failure.Network() },
-            flowOf(Unit),
+                flowOf(Unit),
                 report = { reported += it }
             )
         )

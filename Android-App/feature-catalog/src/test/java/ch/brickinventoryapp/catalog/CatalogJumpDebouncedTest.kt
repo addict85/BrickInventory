@@ -105,7 +105,7 @@ class CatalogJumpDebouncedTest {
         val area = CoroutineScope(StandardTestDispatcher(testScheduler))
         val pager = SparsePager<Unit, Int>(VIEWPORT_REST_MS) { _, page ->
             loaded += page
-        Outcome.Success(Page(listOf(page), 10_000))
+            Outcome.Success(Page(listOf(page), 10_000))
         }
         area.launch { pager.pages(flowOf(Unit), emptyFlow()).collect {} }
         advanceUntilIdle()

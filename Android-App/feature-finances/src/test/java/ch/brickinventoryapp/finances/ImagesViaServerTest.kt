@@ -42,30 +42,30 @@ class ImagesViaServerTest {
         val sets = ValuationView(
             sets = listOf(
                 ValuationSetView(
-            setNumber = "75192-1",
-            name = "Millennium Falcon",
-            imageUrl = "$CDN/sets/75192-1.jpg"
-        )
+                    setNumber = "75192-1",
+                    name = "Millennium Falcon",
+                    imageUrl = "$CDN/sets/75192-1.jpg"
+                )
             )
         )
         val parts = PartsValuationView(
             parts = listOf(
                 ManualPartView(
-            partNumber = "3001",
-            partName = "Brick 2 x 4",
-            colorId = 5,
-            imageUrl = "$CDN/parts/3001.png"
-        )
+                    partNumber = "3001",
+                    partName = "Brick 2 x 4",
+                    colorId = 5,
+                    imageUrl = "$CDN/parts/3001.png"
+                )
             ),
             valueTotal = Money(0)
         )
         val figures = FiguresValuationView(
             figs = listOf(
                 ManualMinifigView(
-            figNumber = "sw0001a",
-            figName = "Battle Droid",
-            imageUrl = "$CDN/minifigs/sw0001a.png"
-        )
+                    figNumber = "sw0001a",
+                    figName = "Battle Droid",
+                    imageUrl = "$CDN/minifigs/sw0001a.png"
+                )
             ),
             valueTotal = Money(0)
         )

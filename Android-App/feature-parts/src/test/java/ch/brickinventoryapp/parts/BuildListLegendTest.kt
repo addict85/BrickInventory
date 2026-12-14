@@ -94,7 +94,7 @@ class BuildListLegendTest {
         for (t in listOf(
             text(R.string.partslist_needed, "12"),
             text(R.string.partslist_present_of, "8", "12"),
-                         text(R.string.partslist_present, "30")
+            text(R.string.partslist_present, "30")
         )) {
             compose.onNodeWithText(t, useUnmergedTree = true).fetchSemanticsNode("„$t“ missing")
         }

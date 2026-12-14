@@ -212,7 +212,7 @@ internal class LaterOpened(
             conflictAlgorithm: Int,
             values: ContentValues,
             whereClause: String?,
-                            whereArgs: Array<out Any?>?
+            whereArgs: Array<out Any?>?
         ): Int =
             counted { db.update(table, conflictAlgorithm, values, whereClause, whereArgs) }
         override fun delete(table: String, whereClause: String?, whereArgs: Array<out Any?>?): Int =

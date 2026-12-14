@@ -94,24 +94,24 @@ internal class StoreAccountView @Inject constructor(
         allPages({ it.sets }, { it.setNumber }, { it.total }, retry) { page ->
             safeCall {
                 sets.getSets(
-                a.accounts?.request,
-                a.search,
-                a.theme,
-                a.sort?.identifier,
-                page,
-                GALLERY_PAGE_SIZE,
-                a.storageLocation
-            )
+                    a.accounts?.request,
+                    a.search,
+                    a.theme,
+                    a.sort?.identifier,
+                    page,
+                    GALLERY_PAGE_SIZE,
+                    a.storageLocation
+                )
             }
         }.mapData { l -> l.map { it.asView() } }
     }
 
     override val wantedList =
         ServerList<AccountView.RememberQuery, WantedItemView>(store, arrayOf(Slots.WANTED_LIST)) { a: AccountView.RememberQuery ->
-        retry.retry {
-            safeCall { sets.getWantedList(a.search, a.condition?.identifier, a.sort?.identifier, a.accounts.request) }
-        }.mapData { r -> r.item.map { it.asView() } }
-    }
+            retry.retry {
+                safeCall { sets.getWantedList(a.search, a.condition?.identifier, a.sort?.identifier, a.accounts.request) }
+            }.mapData { r -> r.item.map { it.asView() } }
+        }
 
     override val partList = ServerList<AccountView.PartsQuery, PartView>(store, arrayOf(Slots.PARTS)) { a: AccountView.PartsQuery ->
         allPages({ it.parts }, { "${it.partNumber}|${it.colorId}|${it.isSpare}" }, { it.total }, retry) { page ->
@@ -127,20 +127,20 @@ internal class StoreAccountView @Inject constructor(
 
     override val manualParts =
         ServerList<AccountView.ManualQuery, ManualPartView>(store, arrayOf(Slots.MANUAL_PARTS)) { a: AccountView.ManualQuery ->
-        retry.retry { safeCall { parts.getManualParts(a.accounts?.request, a.search, a.storageLocation) } }
-            .mapData { r -> r.parts.map { it.asView() } }
-    }
+            retry.retry { safeCall { parts.getManualParts(a.accounts?.request, a.search, a.storageLocation) } }
+                .mapData { r -> r.parts.map { it.asView() } }
+        }
 
     override val figureList =
         ServerList<AccountView.MinifigsQuery, FigureView>(store, arrayOf(Slots.FIGURES)) { a: AccountView.MinifigsQuery ->
-        retry.retry {
-            safeCall { figures.getMinifigs(source = "set", accounts = a.accounts.request, search = a.search) }
-        }.mapData { r -> r.figs.map { it.asView() } }
-    }
+            retry.retry {
+                safeCall { figures.getMinifigs(source = "set", accounts = a.accounts.request, search = a.search) }
+            }.mapData { r -> r.figs.map { it.asView() } }
+        }
 
     override val manualMinifigs =
         ServerList<AccountView.MinifigsQuery, ManualMinifigView>(store, arrayOf(Slots.MANUAL_FIGURES)) { a: AccountView.MinifigsQuery ->
-        retry.retry { safeCall { figures.getManualMinifigs(a.accounts.request, a.search) } }
-            .mapData { r -> r.figs.map { it.asView() } }
-    }
+            retry.retry { safeCall { figures.getManualMinifigs(a.accounts.request, a.search) } }
+                .mapData { r -> r.figs.map { it.asView() } }
+        }
 }

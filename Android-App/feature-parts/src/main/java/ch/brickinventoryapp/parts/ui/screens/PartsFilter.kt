@@ -86,7 +86,7 @@ internal fun PartsFilterRow(
                 label = {
                     Text(
                         colors.firstOrNull { it.value == colorSelected }?.text
-                        ?: stringResource(R.string.parts_filter_color),
+                            ?: stringResource(R.string.parts_filter_color),
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -102,7 +102,7 @@ internal fun PartsFilterRow(
                 label = {
                     Text(
                         categories.firstOrNull { it.value == categorySelected }?.text
-                        ?: stringResource(R.string.parts_filter_category),
+                            ?: stringResource(R.string.parts_filter_category),
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -121,7 +121,7 @@ internal fun PartsFilterRow(
             allText = all,
             onChoice = {
                 openColor = false
-            onColor(it)
+                onColor(it)
             },
             onClose = { openColor = false },
         )
@@ -134,7 +134,7 @@ internal fun PartsFilterRow(
             allText = all,
             onChoice = {
                 openCategory = false
-            onCategory(it)
+                onCategory(it)
             },
             onClose = { openCategory = false },
         )

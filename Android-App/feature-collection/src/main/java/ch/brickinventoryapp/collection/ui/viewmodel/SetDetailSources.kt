@@ -61,7 +61,7 @@ public class SetDetailSources @Inject constructor(
                 it.copy(
                     acquisitions = r.data.purchases,
                     acquisitionTotals = r.data.sums,
-                        purchasesFetch = Load.Data(Unit)
+                    purchasesFetch = Load.Data(Unit)
                 )
             }
             is Outcome.Failure -> state.update { it.copy(purchasesFetch = loadError(r)) }
@@ -79,7 +79,7 @@ public class SetDetailSources @Inject constructor(
         scope: CoroutineScope,
         report: (String?) -> Unit,
         describe: (Outcome.Failure) -> String?,
-                            saved: (setNumber: String) -> Unit
+        saved: (setNumber: String) -> Unit
     ) =
         PriceAlarmInput(scope = scope, alerts = alerts, report = report, describe = describe, saved = saved)
 }

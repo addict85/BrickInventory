@@ -87,8 +87,8 @@ class SegmentChoiceTest {
         val needed = label.size.width + checkmark + 2 * air
         assertTrue(
             "label ${label.size.width} px and checkmark need $needed px, " +
-            "the segment has ${segment.size.width} px",
-                needed <= segment.size.width + 1f
+                "the segment has ${segment.size.width} px",
+            needed <= segment.size.width + 1f
         )
     }
 

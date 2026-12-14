@@ -61,7 +61,7 @@ class BackgroundButtonsTest {
         val view = BackgroundView(
             jobs = listOf(
                 job("17", "images", JobStatus.RUNNING, "75192-1"),
-                               job("18", "prices", JobStatus.ERROR, null)
+                job("18", "prices", JobStatus.ERROR, null)
             ),
             pauses = emptyList(),
             imageDemand = 0,

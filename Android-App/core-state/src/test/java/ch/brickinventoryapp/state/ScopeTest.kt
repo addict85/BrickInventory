@@ -39,7 +39,7 @@ class ScopeTest {
         override suspend fun applyStorage(view: ScopeFilter.View, value: String) { storage[view.key] = value }
         override suspend fun forgetAll() {
             accounts.clear()
-        storage.clear()
+            storage.clear()
         }
     }
 

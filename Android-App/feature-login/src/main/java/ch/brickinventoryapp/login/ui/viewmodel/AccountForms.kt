@@ -38,10 +38,10 @@ internal class AccountForms(private val page: LoginPage, private val messages: M
                     // Without mail sending, one would otherwise wait for an email that never comes.
                     state.update {
                         it.copy(
-                        account = Operation.Done,
-                        message = Message.Resource(if (r.data.emailSent) R.string.register_done else R.string.register_not_sent),
-                        hint = if (r.data.withoutMailSending) Message.Resource(R.string.register_console_hint) else null
-                    )
+                            account = Operation.Done,
+                            message = Message.Resource(if (r.data.emailSent) R.string.register_done else R.string.register_not_sent),
+                            hint = if (r.data.withoutMailSending) Message.Resource(R.string.register_console_hint) else null
+                        )
                     }
                 }
                 is Outcome.Failure -> state.update { it.copy(account = failed(r)) }

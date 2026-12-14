@@ -134,51 +134,51 @@ internal fun MinifigsScreen(
     val minifigsFiltered = search.isNotBlank() || FilterCount.account(householdMembers, scopeMode) > 0
     val display = loadingIndicator(figs.isNotEmpty() || manualFigs.isNotEmpty(), isLoading, errorText, minifigsFiltered)
     Box(Modifier.fillMaxSize()) {
-    Column(Modifier.fillMaxSize()) {
-        // Search and "filter": account and view sit in the sheet, the key figures scroll along
-        // with the grid. Not in the error state — without a list there is nothing to search.
-        if (display != LoadingIndicator.ERROR) {
-            SearchWithFilter(
-            value = search,
-            onValue = {
-                search = it
-            actions.setMinifigsQuery(it)
-            },
-            placeholder = stringResource(R.string.minifigs_search_placeholder),
-            activeFilter = FilterCount.account(householdMembers, scopeMode),
-            onFilter = { showFilter = true },
-            sorting = {
-                SortMenu(
-                    options = FigureOrder.entries.map { it to stringResource(it.label()) },
-                    chosen = partsState.order,
-                    onChoice = actions::setMinifigsOrder,
-                    default = FigureOrder.DEFAULT,
+        Column(Modifier.fillMaxSize()) {
+            // Search and "filter": account and view sit in the sheet, the key figures scroll along
+            // with the grid. Not in the error state — without a list there is nothing to search.
+            if (display != LoadingIndicator.ERROR) {
+                SearchWithFilter(
+                    value = search,
+                    onValue = {
+                        search = it
+                        actions.setMinifigsQuery(it)
+                    },
+                    placeholder = stringResource(R.string.minifigs_search_placeholder),
+                    activeFilter = FilterCount.account(householdMembers, scopeMode),
+                    onFilter = { showFilter = true },
+                    sorting = {
+                        SortMenu(
+                            options = FigureOrder.entries.map { it to stringResource(it.label()) },
+                            chosen = partsState.order,
+                            onChoice = actions::setMinifigsOrder,
+                            default = FigureOrder.DEFAULT,
+                        )
+                    },
+                    record = addText to { showAddDialog = true },
+                    active = listOfNotNull(accountFilter(householdMembers, scopeMode) { onScopeChange(ScopeFilter.ALL) }),
                 )
-            },
-            record = addText to { showAddDialog = true },
-            active = listOfNotNull(accountFilter(householdMembers, scopeMode) { onScopeChange(ScopeFilter.ALL) }),
-        )
-        }
+            }
 
-        OfflineHint(partsState.minifigsOfflineStatus, outbox = outbox, onAgain = onRefresh)
-        MinifigsContent(display, error, onRefresh, onAdd = { showAddDialog = true }, onReset = {
-            search = ""
-            actions.setMinifigsQuery("")
-            if (FilterCount.account(householdMembers, scopeMode) > 0) onScopeChange(ScopeFilter.ALL)
-        }) {
-            PullToRefreshBox(isRefreshing = isLoading, onRefresh = onRefresh) {
-                MinifigsGrid(uiState, gridState, imageLoader, onOpenDetail, actions)
+            OfflineHint(partsState.minifigsOfflineStatus, outbox = outbox, onAgain = onRefresh)
+            MinifigsContent(display, error, onRefresh, onAdd = { showAddDialog = true }, onReset = {
+                search = ""
+                actions.setMinifigsQuery("")
+                if (FilterCount.account(householdMembers, scopeMode) > 0) onScopeChange(ScopeFilter.ALL)
+            }) {
+                PullToRefreshBox(isRefreshing = isLoading, onRefresh = onRefresh) {
+                    MinifigsGrid(uiState, gridState, imageLoader, onOpenDetail, actions)
+                }
             }
         }
-    }
 
         // Like the gallery, parts and wishlist: no "+" in the error state, empty it stands in the image.
         if (!large && display != LoadingIndicator.ERROR && display != LoadingIndicator.EMPTY) {
             AddFab(
-            addText,
+                addText,
                 { showAddDialog = true },
-            Modifier.align(Alignment.BottomEnd).padding(Spacing.large),
-        )
+                Modifier.align(Alignment.BottomEnd).padding(Spacing.large),
+            )
         }
     }
 
@@ -257,7 +257,7 @@ private fun MinifigsGrid(
                 uiState.session,
                 imageLoader,
                 onOpenDetail,
-            setsFollow = figs.isNotEmpty()
+                setsFollow = figs.isNotEmpty()
             )
         }
         // As with the parts: in the table view every row takes the whole width,
@@ -278,16 +278,16 @@ private fun MinifigsGrid(
                     MinifigTableRow(fig, serverUrl, imageLoader, open)
                 } else {
                     MinifigCard(
-                    fig,
-                    serverUrl,
-                    imageLoader,
-                    open,
-                    picked = chosen == detailKey("fig", fig.figNumber)
-                )
+                        fig,
+                        serverUrl,
+                        imageLoader,
+                        open,
+                        picked = chosen == detailKey("fig", fig.figNumber)
+                    )
                 }
             }
         }
-}
+    }
 }
 
 /** Skeleton, error, empty (with entry) or no hits (with the way back) — otherwise [list]. */

@@ -49,7 +49,7 @@ class FinanceCategoryStaysTest {
 
     private fun idle() {
         driveUntil("idle", { app.world.paths.requests.size }) { true }
-    compose.waitForIdle()
+        compose.waitForIdle()
     }
     private fun node(label: Int) = compose.onAllNodes(hasText(ctx.getString(label)) and hasClickAction()).onFirst()
     private fun scrollTo(
@@ -58,7 +58,7 @@ class FinanceCategoryStaysTest {
         .performScrollToNode(hasText(ctx.getString(label)))
     private fun tap(label: Int) {
         node(label).performClick()
-    idle()
+        idle()
     }
     private fun chosen(label: Int) = node(label).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Selected)
 

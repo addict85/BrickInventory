@@ -64,11 +64,11 @@ internal fun CrashReportCard(report: String?, onDelete: () -> Unit) {
             title = { Text(title) },
             text = {
                 Text(
-                text,
-                Modifier.verticalScroll(rememberScrollState()),
-                fontFamily = FontFamily.Monospace,
-                style = MaterialTheme.typography.bodySmall
-            )
+                    text,
+                    Modifier.verticalScroll(rememberScrollState()),
+                    fontFamily = FontFamily.Monospace,
+                    style = MaterialTheme.typography.bodySmall
+                )
             },
             confirmButton = { TextButton(onClick = { shown = false }) { Text(stringResource(R.string.detail_close)) } },
         )
@@ -80,7 +80,7 @@ internal fun CrashReportCard(report: String?, onDelete: () -> Unit) {
             confirm = stringResource(R.string.crash_report_delete),
             onConfirm = {
                 deleteAsk = false
-            onDelete()
+                onDelete()
             },
             onCancel = { deleteAsk = false },
             symbol = Icons.Default.Delete,

@@ -66,11 +66,11 @@ internal fun AddPartDialog(
             val w = entryValues(quantity, unitPrice, condition, owner, householdMembers)
             onAdd(
                 PartEntry(
-                number = partNumber,
-                colorId = selectedColor?.id ?: WITHOUT_COLOR, colorName = selectedColor?.name, colorHex = selectedColor?.hex,
-                quantity = w.count, unitPrice = w.price, condition = w.condition, owner = w.owner,
-                storageLocation = storageLocation.trim().takeIf { it.isNotEmpty() },
-            )
+                    number = partNumber,
+                    colorId = selectedColor?.id ?: WITHOUT_COLOR, colorName = selectedColor?.name, colorHex = selectedColor?.hex,
+                    quantity = w.count, unitPrice = w.price, condition = w.condition, owner = w.owner,
+                    storageLocation = storageLocation.trim().takeIf { it.isNotEmpty() },
+                )
             )
         }
     }
@@ -160,7 +160,7 @@ private fun ColorChoice(colors: List<ColorView>, chosen: ColorView?, onChoice: (
                 text = { Text(stringResource(R.string.parts_no_color)) },
                 onClick = {
                     onChoice(null)
-                open = false
+                    open = false
                 }
             )
             withoutNoColor(colors).forEach { c ->
@@ -172,7 +172,7 @@ private fun ColorChoice(colors: List<ColorView>, chosen: ColorView?, onChoice: (
                     },
                     onClick = {
                         onChoice(c)
-                    open = false
+                        open = false
                     }
                 )
             }

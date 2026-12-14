@@ -88,7 +88,7 @@ public class DevicesStepProtection(
         if (activity.getSystemService<KeyguardManager>()?.isDeviceSecure != true) {
             withoutLock.question(reason) {
                 deadline.confirmed()
-            next()
+                next()
             }
             return
         }
@@ -104,7 +104,7 @@ public class DevicesStepProtection(
             when (a) {
                 StepFlow.Verdict.Next -> {
                     deadline.confirmed()
-                next()
+                    next()
                 }
                 StepFlow.Verdict.Cancelled -> Unit
                 StepFlow.Verdict.NoKey -> noKey()

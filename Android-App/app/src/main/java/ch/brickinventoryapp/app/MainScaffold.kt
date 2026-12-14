@@ -134,53 +134,54 @@ fun MainScaffold(
         // On wide windows the side bar stands at full height on the left, app bar
         // and content to the right of it — the same destinations as below, “More” included.
         Row(Modifier.fillMaxSize()) {
-        if (kind == NavigationMode.SIDEBAR) {
-            TabSidebar(
-                bottomNavItems,
-                ::isSelected,
-                ::tabChoose,
-            iconsOnly = narrow,
-                widthCap = railCap
-            )
-        }
-        Scaffold(
-            modifier = Modifier.weight(1f).nestedScroll(collapse.nestedScrollConnection),
-            topBar = {
-              Column {
-                MainTopBar(title, navController, currentDest, collapse)
-                if (kind == NavigationMode.BAR_BOTTOM && currentDest?.isOneOf(COLLECTION) == true) {
-                    CollectionToggle(
-                        collectionTarget(currentDest),
-                        onChoice = toggle,
-                        modifier = Modifier.withBarCollapse { collapse.state.collapsedFraction }
-                    )
-                }
-              }
-            },
-            bottomBar = {
-                if (kind == NavigationMode.BAR_BOTTOM) TabBar(bottomNavItems, ::isSelected, ::tabChoose)
-            },
-            snackbarHost = { SnackbarHost(snackbarHostState, Modifier.onSizeChanged { snackbarHeight = it.height }) },
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-        ) { padding ->
-            Row(Modifier.fillMaxSize().padding(padding)) {
-                Column(Modifier.weight(1f).fillMaxHeight()) {
-                    // On the tablet the switcher belongs to the content, as wide as the search field
-                    // and the grid below. Next to an open set detail “Sets” stays selected.
-                    if (kind == NavigationMode.SIDEBAR && currentDest?.isOneOf(COLLECTION + CollectionTarget.SetDetail::class) == true) {
-                        CollectionToggle(collectionTarget(currentDest), onChoice = toggle)
+            if (kind == NavigationMode.SIDEBAR) {
+                TabSidebar(
+                    bottomNavItems,
+                    ::isSelected,
+                    ::tabChoose,
+                    iconsOnly = narrow,
+                    widthCap = railCap
+                )
+            }
+            Scaffold(
+                modifier = Modifier.weight(1f).nestedScroll(collapse.nestedScrollConnection),
+                topBar = {
+                    Column {
+                        MainTopBar(title, navController, currentDest, collapse)
+                        if (kind == NavigationMode.BAR_BOTTOM && currentDest?.isOneOf(COLLECTION) == true) {
+                            CollectionToggle(
+                                collectionTarget(currentDest),
+                                onChoice = toggle,
+                                modifier = Modifier.withBarCollapse { collapse.state.collapsedFraction }
+                            )
+                        }
                     }
-                    MainContent(
-                        csvImport,
-                        pendingChanges,
-                        waiting.heldCount(),
-                        with(LocalDensity.current) { snackbarHeight.toDp() },
-                        waiting?.let { { showWaiting = true } },
-                        content
-                    )
+                },
+                bottomBar = {
+                    if (kind == NavigationMode.BAR_BOTTOM) TabBar(bottomNavItems, ::isSelected, ::tabChoose)
+                },
+                snackbarHost = { SnackbarHost(snackbarHostState, Modifier.onSizeChanged { snackbarHeight = it.height }) },
+                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+            ) { padding ->
+                Row(Modifier.fillMaxSize().padding(padding)) {
+                    Column(Modifier.weight(1f).fillMaxHeight()) {
+                        // On the tablet the switcher belongs to the content, as wide as the search field
+                        // and the grid below. Next to an open set detail “Sets” stays selected.
+                        val inCollection = currentDest?.isOneOf(COLLECTION + CollectionTarget.SetDetail::class) == true
+                        if (kind == NavigationMode.SIDEBAR && inCollection) {
+                            CollectionToggle(collectionTarget(currentDest), onChoice = toggle)
+                        }
+                        MainContent(
+                            csvImport,
+                            pendingChanges,
+                            waiting.heldCount(),
+                            with(LocalDensity.current) { snackbarHeight.toDp() },
+                            waiting?.let { { showWaiting = true } },
+                            content
+                        )
+                    }
                 }
             }
-        }
         }
     }
     if (showWaiting && waiting != null) WaitingChangesDialog(waiting) { showWaiting = false }
@@ -208,10 +209,10 @@ private fun MainTopBar(title: String, navController: NavController, currentDest:
         navigationIcon = {
             if (moreSubpage) {
                 WithTooltip(stringResource(R.string.common_back)) {
-                IconButton(onClick = { backFromMore() }) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.common_back))
+                    IconButton(onClick = { backFromMore() }) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.common_back))
+                    }
                 }
-            }
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(
@@ -329,14 +330,14 @@ internal fun TabTarget(
         }
         if (size != null) {
             Text(
-            name,
+                name,
                 style = MaterialTheme.typography.labelMedium.copy(fontSize = size),
-            // Bold and in the primary color: the selected destination also differs in shape.
-            fontWeight = if (chosen) FontWeight.Bold else FontWeight.Medium,
-            color = if (chosen) colors.chosen else colors.unselected,
-            maxLines = 1,
+                // Bold and in the primary color: the selected destination also differs in shape.
+                fontWeight = if (chosen) FontWeight.Bold else FontWeight.Medium,
+                color = if (chosen) colors.chosen else colors.unselected,
+                maxLines = 1,
                 overflow = TextOverflow.Clip,
-        )
+            )
         }
     }
 }

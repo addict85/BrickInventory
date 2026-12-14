@@ -112,7 +112,7 @@ class EntryViewModelTest {
             quantity: Int,
             purchasePrice: Money?,
             condition: Condition?,
-                             ownerUserId: Int?,
+            ownerUserId: Int?,
             storage: String?
         ): Flow<SetCreateStep> = flow {
             for (s in steps) {
@@ -208,11 +208,11 @@ class EntryViewModelTest {
     fun `the creation shows the server's steps and reports the new set`() {
         val creator = Creator(
             listOf(
-            SetCreateStep.MasterData("Falke"),
-            SetCreateStep.Image,
-            SetCreateStep.FastDone,
-            SetCreateStep.Done(SetRecorded(number = "75192-1", created = true)),
-        )
+                SetCreateStep.MasterData("Falke"),
+                SetCreateStep.Image,
+                SetCreateStep.FastDone,
+                SetCreateStep.Done(SetRecorded(number = "75192-1", created = true)),
+            )
         )
         val vm = vm(creator)
         vm.addSet(EntryRequest("75192"))
@@ -237,8 +237,8 @@ class EntryViewModelTest {
             Creator(
                 listOf(
                     SetCreateStep.Done(
-            SetRecorded(number = "75192-1", created = true, supplementPending = true)
-        )
+                        SetRecorded(number = "75192-1", created = true, supplementPending = true)
+                    )
                 )
             )
         )
@@ -259,8 +259,8 @@ class EntryViewModelTest {
             Creator(
                 listOf(
                     SetCreateStep.Done(
-            SetRecorded(number = "99999-1", created = true, catalogOpen = true)
-        )
+                        SetRecorded(number = "99999-1", created = true, catalogOpen = true)
+                    )
                 )
             )
         )

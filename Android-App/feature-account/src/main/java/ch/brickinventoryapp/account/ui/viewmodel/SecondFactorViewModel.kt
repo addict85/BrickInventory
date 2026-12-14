@@ -77,8 +77,8 @@ public class SecondFactorViewModel @Inject constructor(
         // The mask shows the refusal on its card: it has no step-up dialog.
         if (password != null) {
             viewModelScope.launch {
-            step(StepUpProof(password = password))?.let { r -> _secondFactorState.update { it.copy(fetch = loadError(r)) } }
-        }
+                step(StepUpProof(password = password))?.let { r -> _secondFactorState.update { it.copy(fetch = loadError(r)) } }
+            }
         } else {
             gate.run(asked = true, step)
         }

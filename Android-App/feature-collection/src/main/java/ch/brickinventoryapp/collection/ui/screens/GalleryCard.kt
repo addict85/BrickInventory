@@ -76,9 +76,9 @@ public fun SetCard(
     // What the badges on the image say, TalkBack reads at the end of the tile: the name comes first.
     val pnlAnnouncement = if (pct != null && amount != null) {
         stringResource(
-        if (pct >= 0) R.string.gallery_pnl_profit else R.string.gallery_pnl_loss,
+            if (pct >= 0) R.string.gallery_pnl_profit else R.string.gallery_pnl_loss,
             fmtPercent(pct)
-    )
+        )
     } else {
         null
     }
@@ -93,19 +93,19 @@ public fun SetCard(
     }
     val pnl: (@Composable () -> Unit)? = if (pct != null && amount != null) {
         (
-        {
-        PnlBadge(pct)
-    }
-    )
+            {
+                PnlBadge(pct)
+            }
+            )
     } else {
         null
     }
     val quantity: (@Composable () -> Unit)? = if (set.quantity > 1) {
         (
-        {
-        QuantityBadge(set)
-    }
-    )
+            {
+                QuantityBadge(set)
+            }
+            )
     } else {
         null
     }

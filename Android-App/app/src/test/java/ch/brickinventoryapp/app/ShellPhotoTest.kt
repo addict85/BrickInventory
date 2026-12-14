@@ -182,7 +182,7 @@ class ShellPhotoTest {
         dark: Boolean,
         name: String = "more",
         font: Float = 1f,
-                          language: String? = PhotoStudio.GERMAN
+        language: String? = PhotoStudio.GERMAN
     ) {
         val gallery = world.gallery().also { it.loadSets() }
         studio.show(
@@ -274,13 +274,13 @@ class ShellPhotoTest {
             Column {
                 CsvImportBanner(
                     CsvProgress(
-                    done = 37,
-                    total = 120,
-                    current = "75192-1 Millennium Falcon",
-                    ok = 35,
-                    warn = 1,
-                    err = 1
-                ),
+                        done = 37,
+                        total = 120,
+                        current = "75192-1 Millennium Falcon",
+                        ok = 35,
+                        warn = 1,
+                        err = 1
+                    ),
                     running = true,
                     onCancel = {}
                 )
@@ -362,8 +362,8 @@ class ShellPhotoTest {
         kotlinx.coroutines.runBlocking {
             world.t.store.queue.buffer(
                 ch.brickinventoryapp.offline.Editing.RecordSet(
-                ch.brickinventoryapp.model.domain.EntryRequest(setNumber = "10276-1")
-            )
+                    ch.brickinventoryapp.model.domain.EntryRequest(setNumber = "10276-1")
+                )
             )
         }
         val gallery = world.gallery().also { it.loadSets() }

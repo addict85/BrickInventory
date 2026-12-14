@@ -168,8 +168,8 @@ class PathServer(vararg rules: Pair<String, String>) {
         val api = TestApi.forTarget(
             "http://im-takt.test/",
             object : Call.Factory {
-            override fun newCall(request: Request): Call = ImmediatelyCall(client.newCall(request), staysFrom)
-        }
+                override fun newCall(request: Request): Call = ImmediatelyCall(client.newCall(request), staysFrom)
+            }
         )
         synchronized(origin) { origin[api] = this }
         return api
@@ -211,7 +211,7 @@ class PathServer(vararg rules: Pair<String, String>) {
         if (error.isNotEmpty()) {
             throw AssertionError(
                 "Test responses do not match the DTO; complete the response:\n  " +
-                error.joinToString("\n  ")
+                    error.joinToString("\n  ")
             )
         }
     }
@@ -240,7 +240,7 @@ private class CompletingFactory(private val real: Converter.Factory) : Converter
         type: Type,
         parameterAnnotations: Array<out Annotation>,
         methodAnnotations: Array<out Annotation>,
-                                      retrofit: Retrofit
+        retrofit: Retrofit
     ): Converter<*, RequestBody>? =
         real.requestBodyConverter(type, parameterAnnotations, methodAnnotations, retrofit)
 
@@ -267,7 +267,7 @@ private class ImmediatelyCall(private val real: Call, private val staysFrom: (Re
         if (real.isCanceled()) return
         val response = try { real.execute() } catch (e: IOException) {
             responseCallback.onFailure(this, e)
-        return
+            return
         }
         responseCallback.onResponse(this, response)
     }

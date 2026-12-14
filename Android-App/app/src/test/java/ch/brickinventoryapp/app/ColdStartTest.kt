@@ -54,7 +54,7 @@ class ColdStartTest {
 
     private fun idle(app: TestApp) {
         driveUntil("idle", { app.world.paths.requests.size }) { true }
-    compose.waitForIdle()
+        compose.waitForIdle()
     }
     private fun shows(text: Int) = compose.onAllNodesWithText(ctx.getString(text)).fetchSemanticsNodes().isNotEmpty()
     private fun onSetup() = shows(R.string.setup_subtitle)

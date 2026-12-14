@@ -55,9 +55,9 @@ internal class SetsRepositoryImpl @Inject constructor(
         setNumber: String,
         quantity: Int,
         purchasePrice: Money?,
-                       condition: Condition?,
+        condition: Condition?,
         ownerUserId: Int?,
-                       storage: String?
+        storage: String?
     ): Outcome<SetRecorded> =
         addSet(
             EntryRequest(
@@ -65,7 +65,7 @@ internal class SetsRepositoryImpl @Inject constructor(
                 quantity = quantity,
                 purchasePrice = purchasePrice,
                 condition = condition,
-            owner = ownerUserId,
+                owner = ownerUserId,
                 storageLocation = storage
             )
         )
@@ -124,7 +124,7 @@ internal class SetsRepositoryImpl @Inject constructor(
             FilterColumns(
                 searchText = search?.ifBlank { null },
                 theme = theme?.ifBlank { null },
-            storageLocation = storageLocation?.ifBlank { null }
+                storageLocation = storageLocation?.ifBlank { null }
             )
         ).map { l -> l.copy(list = l.list.sorted(setOrder(sort))) }
 
@@ -137,14 +137,14 @@ internal class SetsRepositoryImpl @Inject constructor(
         setNumber: String,
         fromUserId: Int?,
         toUserId: Int,
-                        acquisitionIds: List<Int>?
+        acquisitionIds: List<Int>?
     ): Outcome<Unit> =
         store.caughtUp({ r -> FollowUp.SetMoved(setNumber, fromUserId, toUserId, acquisitionIds == null).takeIf { r.success } }) {
             safeCall {
                 api.moveSet(
-                setNumber,
-                MoveSetRequest(fromUserId = fromUserId, toUserId = toUserId, acquisitionIds = acquisitionIds)
-            )
+                    setNumber,
+                    MoveSetRequest(fromUserId = fromUserId, toUserId = toUserId, acquisitionIds = acquisitionIds)
+                )
             }
         }.promised({ it.success }) { }
 

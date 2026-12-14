@@ -27,7 +27,7 @@ public interface PartsRepository : PartsLookupRepository, StorageLocationsReposi
         search: String? = null,
         color: ColorPicker = ColorPicker.All,
         category: CategoryChoice = CategoryChoice.All,
-                       spareParts: SparePartChoice = SparePartChoice.ALL
+        spareParts: SparePartChoice = SparePartChoice.ALL
     ): Flow<Local<PartView>>
 
     public fun observeManualParts(search: String? = null): Flow<Local<ManualPartView>>
@@ -46,11 +46,11 @@ public interface PartsRepository : PartsLookupRepository, StorageLocationsReposi
         colorId: Int = NO_COLOR,
         colorName: String? = null,
         colorHex: String? = null,
-                         quantity: Int = 1,
+        quantity: Int = 1,
         unitPrice: Money? = null,
-                         condition: Condition? = null,
+        condition: Condition? = null,
         ownerUserId: Int? = null,
-                         storage: String? = null
+        storage: String? = null
     ): Outcome<Recorded>
 
     public suspend fun updatePart(
@@ -68,8 +68,8 @@ public interface PartsRepository : PartsLookupRepository, StorageLocationsReposi
         partNumber: String,
         colorId: Int,
         newColor: Int,
-                             colorName: String? = null,
+        colorName: String? = null,
         colorHex: String? = null,
-                             owner: Int? = null
+        owner: Int? = null
     ): Outcome<Unit>
 }

@@ -25,13 +25,13 @@ public interface PartsLookupRepository {
     /** The stock per requested part; what is missing has no entry. */
     public suspend fun getOwnedParts(
         parts: List<PartialKey>,
-                              accounts: AccountSelection? = null
+        accounts: AccountSelection? = null
     ): Outcome<Map<PartialKey, PartInventory>>
 
     public suspend fun getSetsWithPart(
         partNumber: String,
         colorId: Int,
-                               accounts: AccountSelection? = null
+        accounts: AccountSelection? = null
     ): Outcome<UsageView>
 
     public suspend fun getBrickColors(): Outcome<List<ColorView>>

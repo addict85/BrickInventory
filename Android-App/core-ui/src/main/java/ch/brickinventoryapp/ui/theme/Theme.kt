@@ -72,31 +72,31 @@ private fun darkSchema(theme: Design): ColorScheme = darkRoles(theme).let { r ->
 internal fun colorScheme(theme: Design, dark: Boolean = false): ColorScheme =
     if (dark && hasDarkVersion(theme)) {
         supplementRoles(
-        darkSchema(theme).let {
-        // Like light: `noppe` red is barely distinguishable from the error color in the dark.
-        // Main color becomes the blue of the chart line, the containers take the blue steps
-        // from classic, and the accent stays the amber of the base.
-        if (theme == Design.STUD || theme == Design.GLOSSY) {
-            it.copy(
-            primary = Color(0xFF6AA8FF),
-            primaryContainer = Color(argb(darkToken(Design.CLASSIC, "b50") ?: "#13233d")),
-            onPrimaryContainer = Color(argb(darkToken(Design.CLASSIC, "b700") ?: "#a9caff"))
+            darkSchema(theme).let {
+                // Like light: `noppe` red is barely distinguishable from the error color in the dark.
+                // Main color becomes the blue of the chart line, the containers take the blue steps
+                // from classic, and the accent stays the amber of the base.
+                if (theme == Design.STUD || theme == Design.GLOSSY) {
+                    it.copy(
+                        primary = Color(0xFF6AA8FF),
+                        primaryContainer = Color(argb(darkToken(Design.CLASSIC, "b50") ?: "#13233d")),
+                        onPrimaryContainer = Color(argb(darkToken(Design.CLASSIC, "b700") ?: "#a9caff"))
+                    )
+                } else {
+                    it
+                }
+            },
+            dark = true
         )
-        } else {
-            it
-        }
-    },
-        dark = true
-    )
     } else {
         when (theme) {
-        Design.BRICK -> BrickBlueColors
-        Design.WORKBENCH -> WorkbenchColors
-        Design.COLOR_FAN -> ColorSlotsColors
-        // Glossy is `noppe` in a different material, not in different colors (`inherits`).
-        Design.STUD, Design.GLOSSY -> StudColors
-        Design.CLASSIC -> LightColors
-    }.let { supplementRoles(it, dark = theme == Design.WORKBENCH) }
+            Design.BRICK -> BrickBlueColors
+            Design.WORKBENCH -> WorkbenchColors
+            Design.COLOR_FAN -> ColorSlotsColors
+            // Glossy is `noppe` in a different material, not in different colors (`inherits`).
+            Design.STUD, Design.GLOSSY -> StudColors
+            Design.CLASSIC -> LightColors
+        }.let { supplementRoles(it, dark = theme == Design.WORKBENCH) }
     }
 
 /**
@@ -157,11 +157,11 @@ internal fun statusColorsFor(theme: Design, dark: Boolean = false): StatusColors
     darkRoles(theme).let { StatusColors(success = Color(it.success), warning = Color(it.warning), error = Color(it.error)) }
 } else {
     when (theme) {
-    // Warning draws bars and icons: 3:1 on every light surface (WCAG 1.4.11).
-    Design.BRICK -> StatusColors(success = Color(0xFF4E7058), warning = Color(0xFF8C6A28), error = Color(0xFFA34B3C))
-    Design.WORKBENCH -> StatusColors(success = Color(0xFF6FBF7F), warning = Color(0xFFD9A84E), error = Color(0xFFE07A72))
-    else -> StatusColors(success = Color(0xFF166534), warning = Color(0xFF9A6B00), error = Color(0xFFB91C1C))
-}
+        // Warning draws bars and icons: 3:1 on every light surface (WCAG 1.4.11).
+        Design.BRICK -> StatusColors(success = Color(0xFF4E7058), warning = Color(0xFF8C6A28), error = Color(0xFFA34B3C))
+        Design.WORKBENCH -> StatusColors(success = Color(0xFF6FBF7F), warning = Color(0xFFD9A84E), error = Color(0xFFE07A72))
+        else -> StatusColors(success = Color(0xFF166534), warning = Color(0xFF9A6B00), error = Color(0xFFB91C1C))
+    }
 }
 
 /**
@@ -210,44 +210,44 @@ internal fun chartColors(theme: Design, dark: Boolean, s: ColorScheme): ChartCol
     val muted = s.onSurfaceVariant
     return if (dark && hasDarkVersion(theme)) {
         darkRoles(theme).let {
-        ChartColors(
-            Color(it.chartNew),
-            Color(it.chartUsed),
-            line = Color(it.chartNew),
-            raster = Color(it.chartRaster),
-            muted = muted
-        )
-    }
+            ChartColors(
+                Color(it.chartNew),
+                Color(it.chartUsed),
+                line = Color(it.chartNew),
+                raster = Color(it.chartRaster),
+                muted = muted
+            )
+        }
     } else {
         when (theme) {
-        Design.BRICK -> ChartColors(
-            ChartNewBrick,
-            ChartUsedBrick,
-            line = ChartNewBrick,
-            raster = Color(0xFFE0DACE),
-            muted = muted
-        )
-        // On a dark background the grid must be LIGHTER than the background, not
-        // darker — otherwise it disappears.
-        Design.WORKBENCH -> ChartColors(
-            ChartNewWorkbench,
-            ChartUsedWorkbench,
-            line = ChartNewWorkbench,
-            raster = Color(0xFF2C261E),
-            muted = muted
-        )
-        // Farbfaecher and `noppe` color themes or tiles, NOT states: new stays
-        // blue, used amber/orange, so the color systems don't get confused.
-        Design.COLOR_FAN -> ChartColors(ChartNewColorFan, ChartUsedColorFan, muted = muted)
-        // The web's orange (ChartUsedStud) reaches only 2.6:1 on white; as a line it needs 3:1.
-        Design.STUD, Design.GLOSSY -> ChartColors(
-            ChartNewStud,
-            ChartUsedStud.let { withContrast(it, s.surface, GRAPHIC_CONTRAST) },
-            raster = Color(0xFFE4E8EF),
-            muted = muted
-        )
-        Design.CLASSIC -> ChartColors(ChartNewClassic, ChartUsedClassic, muted = muted)
-    }
+            Design.BRICK -> ChartColors(
+                ChartNewBrick,
+                ChartUsedBrick,
+                line = ChartNewBrick,
+                raster = Color(0xFFE0DACE),
+                muted = muted
+            )
+            // On a dark background the grid must be LIGHTER than the background, not
+            // darker — otherwise it disappears.
+            Design.WORKBENCH -> ChartColors(
+                ChartNewWorkbench,
+                ChartUsedWorkbench,
+                line = ChartNewWorkbench,
+                raster = Color(0xFF2C261E),
+                muted = muted
+            )
+            // Farbfaecher and `noppe` color themes or tiles, NOT states: new stays
+            // blue, used amber/orange, so the color systems don't get confused.
+            Design.COLOR_FAN -> ChartColors(ChartNewColorFan, ChartUsedColorFan, muted = muted)
+            // The web's orange (ChartUsedStud) reaches only 2.6:1 on white; as a line it needs 3:1.
+            Design.STUD, Design.GLOSSY -> ChartColors(
+                ChartNewStud,
+                ChartUsedStud.let { withContrast(it, s.surface, GRAPHIC_CONTRAST) },
+                raster = Color(0xFFE4E8EF),
+                muted = muted
+            )
+            Design.CLASSIC -> ChartColors(ChartNewClassic, ChartUsedClassic, muted = muted)
+        }
     }
 }
 
@@ -271,12 +271,12 @@ public fun BrickInventoryManagerTheme(
     }
     val chartColors = if (dynamic) {
         ChartColors(
-        colors.primary,
+            colors.primary,
             colors.tertiary,
             line = colors.primary,
-        raster = colors.outlineVariant,
+            raster = colors.outlineVariant,
             muted = colors.onSurfaceVariant
-    )
+        )
     } else {
         chartColors(theme, dark, colors)
     }

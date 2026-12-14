@@ -146,8 +146,8 @@ private fun CredentialFields(
 
     if (offerCode) {
         TextButton(onClick = { onInput { it.copy(codeOpen = true) } }) {
-        Text(stringResource(R.string.login_have_code))
-    }
+            Text(stringResource(R.string.login_have_code))
+        }
     }
     // Text instead of number: a recovery code (letters) fits in it too.
     if (input.codeOpen) {
@@ -167,7 +167,7 @@ private fun CredentialFields(
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done, keyboardType = KeyboardType.Ascii),
             keyboardActions = KeyboardActions(onDone = {
                 focusMgr.clearFocus()
-            logIn()
+                logIn()
             })
         )
     }
@@ -187,19 +187,19 @@ private fun FullAccessSection(fullAccess: Boolean, onFullAccess: (Boolean) -> Un
     TextButton(
         onClick = { extended = !extended },
         modifier = Modifier.semantics {
-        stateDescription = expandState
-        if (extended) {
-            collapse {
-            extended = false
-        true
+            stateDescription = expandState
+            if (extended) {
+                collapse {
+                    extended = false
+                    true
+                }
+            } else {
+                expand {
+                    extended = true
+                    true
+                }
+            }
         }
-        } else {
-            expand {
-            extended = true
-        true
-        }
-        }
-    }
     ) {
         Text(stringResource(R.string.login_access_scope))
         Icon(if (extended) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null)
@@ -208,23 +208,23 @@ private fun FullAccessSection(fullAccess: Boolean, onFullAccess: (Boolean) -> Un
     // (three lines at large font).
     if (extended) {
         Row(
-        verticalAlignment = Alignment.Top,
-        modifier = Modifier.fillMaxWidth().toggleable(
-            value = fullAccess,
-            role = Role.Checkbox,
-            onValueChange = { on -> if (on) protection.confirm(fullReason) { onFullAccess(true) } else onFullAccess(false) }
-        )
-    ) {
-        Checkbox(checked = fullAccess, onCheckedChange = null)
-        Column(Modifier.padding(start = Spacing.small, top = Spacing.hairline)) {
-            Text(stringResource(R.string.login_full_access), style = MaterialTheme.typography.bodyMedium)
-            Text(
-                stringResource(R.string.login_full_access_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            verticalAlignment = Alignment.Top,
+            modifier = Modifier.fillMaxWidth().toggleable(
+                value = fullAccess,
+                role = Role.Checkbox,
+                onValueChange = { on -> if (on) protection.confirm(fullReason) { onFullAccess(true) } else onFullAccess(false) }
             )
+        ) {
+            Checkbox(checked = fullAccess, onCheckedChange = null)
+            Column(Modifier.padding(start = Spacing.small, top = Spacing.hairline)) {
+                Text(stringResource(R.string.login_full_access), style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    stringResource(R.string.login_full_access_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
-    }
     }
 }
 

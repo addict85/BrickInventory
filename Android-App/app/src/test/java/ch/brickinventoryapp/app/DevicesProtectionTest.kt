@@ -80,13 +80,13 @@ class DevicesProtectionTest {
     private fun event(action: Int, x: Float, y: Float, flags: Int, begin: Long): MotionEvent {
         val p = MotionEvent.PointerProperties().apply {
             id = 0
-        toolType = MotionEvent.TOOL_TYPE_FINGER
+            toolType = MotionEvent.TOOL_TYPE_FINGER
         }
         val c = MotionEvent.PointerCoords().apply {
             this.x = x
-        this.y = y
-        pressure = 1f
-        size = 1f
+            this.y = y
+            pressure = 1f
+            size = 1f
         }
         return MotionEvent.obtain(
             begin, SystemClock.uptimeMillis(), action, 1, arrayOf(p), arrayOf(c),

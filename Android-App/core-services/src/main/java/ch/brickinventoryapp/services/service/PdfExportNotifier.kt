@@ -35,10 +35,10 @@ internal class AndroidPdfNotifier(context: Context, appLanguage: LocalizedLangua
         manager.notify(
             NOTIFICATION_ID,
             builder(progressText(progress, sentence))
-            .setOngoing(true)
-            .setSilent(true)
-            .setProgress(0, 0, true)
-            .build()
+                .setOngoing(true)
+                .setSilent(true)
+                .setProgress(0, 0, true)
+                .build()
         )
     }
 
@@ -59,9 +59,9 @@ internal class AndroidPdfNotifier(context: Context, appLanguage: LocalizedLangua
         manager.notify(
             DONE_ID,
             builder(text)
-            .setAutoCancel(true)
-            .apply { tapIntent?.let { setContentIntent(it) } }
-            .build()
+                .setAutoCancel(true)
+                .apply { tapIntent?.let { setContentIntent(it) } }
+                .build()
         )
     }
 

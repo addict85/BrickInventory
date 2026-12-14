@@ -89,7 +89,7 @@ internal fun AcquisitionManagementRow(
             selected = condition,
             onSelect = { newCond ->
                 condition = newCond
-            onSave(null, newCond, null, null)
+                onSave(null, newCond, null, null)
             },
             modifier = Modifier.padding(bottom = Spacing.small),
         )
@@ -131,7 +131,7 @@ private fun QuantityPriceRow(
             keyboardActions = KeyboardActions(
                 onDone = {
                     focusManager.clearFocus()
-                flush()
+                    flush()
                 }
             ),
             shape = Shapes.tag
@@ -157,7 +157,7 @@ private fun QuantityPriceRow(
                     Text(
                         "≈",
                         modifier = Modifier.semantics {
-                    contentDescription = estimatedText
+                            contentDescription = estimatedText
                         }
                     )
                 }
@@ -169,7 +169,7 @@ private fun QuantityPriceRow(
             keyboardActions = KeyboardActions(
                 onDone = {
                     focusManager.clearFocus()
-                flush()
+                    flush()
                 }
             ),
             shape = Shapes.tag

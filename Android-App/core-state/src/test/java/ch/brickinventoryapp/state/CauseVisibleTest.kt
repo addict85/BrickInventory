@@ -57,11 +57,11 @@ class CauseVisibleTest {
         for (kind in listOf(
             Outcome.Failure.Network("Socket closed"),
             Outcome.Failure.Timeout,
-                           Outcome.Failure.Server(500),
+            Outcome.Failure.Server(500),
             Outcome.Failure.Rejected(),
-                           Outcome.Failure.EmptyResponse("Socket closed"),
+            Outcome.Failure.EmptyResponse("Socket closed"),
             Outcome.Failure.Cancelled,
-                           Outcome.Failure.Plaintext
+            Outcome.Failure.Plaintext
         )) {
             // Netz and EmptyResponse already carry a technical text themselves; the rest
             // are listed so a future cause with a text stands out here.

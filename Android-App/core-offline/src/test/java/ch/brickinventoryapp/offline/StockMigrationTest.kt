@@ -86,13 +86,13 @@ class StockMigrationTest {
                     val b = """{"type":"set_menge","setNumber":"1000$n-1","schritt":$n}"""
                     if (v >= 4) {
                         old.execSQL(
-                        "INSERT INTO outbox (area, editing, created, attempts, `key`) VALUES ('a', ?, $n, 0, ?)",
-                        arrayOf(b, UUID.randomUUID().toString())
+                            "INSERT INTO outbox (area, editing, created, attempts, `key`) VALUES ('a', ?, $n, 0, ?)",
+                            arrayOf(b, UUID.randomUUID().toString())
                         )
                     } else if (v >= 2) {
                         old.execSQL(
-                        "INSERT INTO ausgang (bereich, bearbeitung, erstellt, versuche, schluessel) VALUES ('a', ?, $n, 0, ?)",
-                        arrayOf(b, UUID.randomUUID().toString())
+                            "INSERT INTO ausgang (bereich, bearbeitung, erstellt, versuche, schluessel) VALUES ('a', ?, $n, 0, ?)",
+                            arrayOf(b, UUID.randomUUID().toString())
                         )
                     } else {
                         old.execSQL("INSERT INTO ausgang (bereich, bearbeitung, erstellt, versuche) VALUES ('a', ?, $n, 0)", arrayOf(b))
@@ -103,20 +103,20 @@ class StockMigrationTest {
                 if (v >= 4) {
                     old.execSQL(
                         "INSERT INTO stock (area, kind, `key`, position, content, searchText, theme, storageLocation) " +
-                    "VALUES ('a', 'SETS', '10002-1', 0, ?, '10002-1 polizeiwache', 'City', 'Kiste 2')",
+                            "VALUES ('a', 'SETS', '10002-1', 0, ?, '10002-1 polizeiwache', 'City', 'Kiste 2')",
                         arrayOf(set)
                     )
                 } else if (v >= 3) {
                     old.execSQL(
                         "INSERT INTO bestand (bereich, art, schluessel, position, inhalt, suchtext, thema, lagerort) " +
-                    "VALUES ('a', 'SETS', '10002-1', 0, ?, '10002-1 polizeiwache', 'City', 'Kiste 2')",
+                            "VALUES ('a', 'SETS', '10002-1', 0, ?, '10002-1 polizeiwache', 'City', 'Kiste 2')",
                         arrayOf(set)
                     )
                 } else {
                     old.execSQL(
-                    "INSERT INTO bestand (bereich, art, schluessel, position, inhalt) VALUES ('a', 'SETS', '10002-1', 0, ?)",
-                    arrayOf(set)
-                )
+                        "INSERT INTO bestand (bereich, art, schluessel, position, inhalt) VALUES ('a', 'SETS', '10002-1', 0, ?)",
+                        arrayOf(set)
+                    )
                 }
                 // Only 2 → 3 drops an unreadable row; version 3 never wrote one.
                 if (v < 3) {
@@ -167,7 +167,7 @@ class StockMigrationTest {
             afterSchema(old, 3)
             old.execSQL(
                 "INSERT INTO bestand (bereich, art, schluessel, position, inhalt, suchtext, thema, lagerort, farbe, kategorie, " +
-                "ersatzteil, zustand) VALUES ('a', 'TEILE', '3001/5', 7, ?, '3001 brick 2 x 4', NULL, 'Kiste 1', 'Red', 'Bricks', 1, 'U')",
+                    "ersatzteil, zustand) VALUES ('a', 'TEILE', '3001/5', 7, ?, '3001 brick 2 x 4', NULL, 'Kiste 1', 'Red', 'Bricks', 1, 'U')",
                 arrayOf(PART)
             )
             old.execSQL("INSERT INTO bestand_stand (bereich, art, stand) VALUES ('a', 'TEILE', 1700000000000)")
@@ -188,7 +188,7 @@ class StockMigrationTest {
                 listOf("a", "PARTS", "3001/5", "7", PART, "3001 brick 2 x 4", null, "Kiste 1", "Red", "Bricks", "1", "U"),
                 row(
                     "SELECT area, kind, `key`, position, content, searchText, theme, storageLocation, color, category, sparePart, " +
-                    "condition FROM stock"
+                        "condition FROM stock"
                 )
             )
             assertEquals(listOf("a", "PARTS", "1700000000000"), row("SELECT area, kind, state FROM stock_state"))

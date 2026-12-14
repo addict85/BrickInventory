@@ -49,7 +49,7 @@ internal fun GalleryRecord(
         onDismiss = onClose,
         onAdd = { wish ->
             onClose()
-        events.setRecord(wish)
+            events.setRecord(wish)
         },
         householdMembers = uiState.glance.householdMembers,
         defaultCondition = uiState.app.userDefaultCondition ?: Condition.NEW,
@@ -157,15 +157,15 @@ public fun AddSetDialog(
             val price = NumericInput.readMoney(purchasePrice)
             onAdd(
                 EntryRequest(
-                setNumber = setNumber,
-                quantity = quantity,
-                purchasePrice = price,
-                condition = condition,
-                owner = ownerForEntry(householdMembers, owner),
-                storageLocation = storageLocation.trim().takeIf { it.isNotEmpty() },
-                currency = purchaseCurrency(price != null, paidIn, accountCurrency),
-                purchaseDate = dayOrNull(purchaseDay),
-            )
+                    setNumber = setNumber,
+                    quantity = quantity,
+                    purchasePrice = price,
+                    condition = condition,
+                    owner = ownerForEntry(householdMembers, owner),
+                    storageLocation = storageLocation.trim().takeIf { it.isNotEmpty() },
+                    currency = purchaseCurrency(price != null, paidIn, accountCurrency),
+                    purchaseDate = dayOrNull(purchaseDay),
+                )
             )
         }
     }
@@ -189,7 +189,7 @@ public fun AddSetDialog(
         suggest?.let {
             SetSuggestions(setNumber, it, onFound = { set -> found = set }) { picked ->
                 setNumber = picked
-            numberMissing = false
+                numberMissing = false
             }
         }
         ChosenSetImage(found, setNumber, preview)
@@ -201,7 +201,7 @@ public fun AddSetDialog(
             CurrencyCode(paidIn),
             onDone = {
                 keyboard?.hide()
-            submit()
+                submit()
             },
             onCurrency = { paidIn = it.code }
         )

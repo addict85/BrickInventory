@@ -55,9 +55,9 @@ internal fun pagesDimensions(widthPx: Int, widthPt: Int, heightPt: Int): PagesDi
     // A very tall page is rendered narrower, until the height fits too.
     if (h > PDF_EDGE_MAX_PX) {
         bitmapDimensions((w.toLong() * PDF_EDGE_MAX_PX / h).toInt().coerceAtLeast(1), ratio).let { (b, n) ->
-        w = b
-    h = n
-    }
+            w = b
+            h = n
+        }
     }
     return PagesDimensions(w, h).takeIf { h <= PDF_EDGE_MAX_PX && w.toLong() * h <= PDF_BITMAP_MAX_PX }
 }

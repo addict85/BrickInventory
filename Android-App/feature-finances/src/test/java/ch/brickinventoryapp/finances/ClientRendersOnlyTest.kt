@@ -78,7 +78,7 @@ class ClientRendersOnlyTest {
             assertTrue(
                 "CHF $amount is missing",
                 compose.onAllNodesWithText("CHF $amount", substring = true, useUnmergedTree = true)
-                .fetchSemanticsNodes().isNotEmpty()
+                    .fetchSemanticsNodes().isNotEmpty()
             )
         assertEquals(
             "market value in its card and as the range's average",

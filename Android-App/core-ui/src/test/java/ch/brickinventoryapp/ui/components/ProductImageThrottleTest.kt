@@ -51,14 +51,14 @@ class ProductImageThrottleTest {
         ImageLoader.Builder(ctx).components {
             add(
                 Interceptor { chain ->
-                asked += chain.request.data.toString()
-                if (asked.size <= refusals) {
-                    val headers = NetworkHeaders.Builder().apply { if (retryAfter != null) set("Retry-After", retryAfter) }.build()
-                    ErrorResult(null, chain.request, HttpException(NetworkResponse(code = code, headers = headers)))
-                } else {
-                    SuccessResult(createBitmap(4, 4).asImage(), chain.request, DataSource.NETWORK)
+                    asked += chain.request.data.toString()
+                    if (asked.size <= refusals) {
+                        val headers = NetworkHeaders.Builder().apply { if (retryAfter != null) set("Retry-After", retryAfter) }.build()
+                        ErrorResult(null, chain.request, HttpException(NetworkResponse(code = code, headers = headers)))
+                    } else {
+                        SuccessResult(createBitmap(4, 4).asImage(), chain.request, DataSource.NETWORK)
+                    }
                 }
-            }
             )
         }.coroutineContext(Dispatchers.Main.immediate).interceptorCoroutineContext(Dispatchers.Main.immediate).build()
 

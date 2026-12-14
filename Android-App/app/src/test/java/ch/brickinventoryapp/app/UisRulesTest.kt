@@ -445,23 +445,23 @@ class UisRulesTest {
         val vm = world.gallery().also { it.loadSets() }
         val entryVm = world.t.track(
             EntryViewModel(
-            world.t.area(),
-            testSetsRepository(world.t.api),
-            ScanLookup(world.t.setCatalog(), testCatalogRepository(world.t.api)),
-            world.t.wantedList(),
-            object : SetCreator {
-                override fun create(
-                    setNumber: String,
-                    quantity: Int,
-                    purchasePrice: Money?,
-                    condition: Condition?,
-                                     ownerUserId: Int?,
-                    storage: String?
-                ) =
-                    kotlinx.coroutines.flow.emptyFlow<SetCreateStep>()
-            },
-            SavedStateHandle()
-        )
+                world.t.area(),
+                testSetsRepository(world.t.api),
+                ScanLookup(world.t.setCatalog(), testCatalogRepository(world.t.api)),
+                world.t.wantedList(),
+                object : SetCreator {
+                    override fun create(
+                        setNumber: String,
+                        quantity: Int,
+                        purchasePrice: Money?,
+                        condition: Condition?,
+                        ownerUserId: Int?,
+                        storage: String?
+                    ) =
+                        kotlinx.coroutines.flow.emptyFlow<SetCreateStep>()
+                },
+                SavedStateHandle()
+            )
         )
         show(font) {
             GalleryRoute(
@@ -699,23 +699,23 @@ class UisRulesTest {
             val vm = world.gallery().also { it.loadSets() }
             val entryVm = world.t.track(
                 EntryViewModel(
-                world.t.area(),
-                testSetsRepository(world.t.api),
-                ScanLookup(world.t.setCatalog(), testCatalogRepository(world.t.api)),
-                world.t.wantedList(),
-                object : SetCreator {
-                    override fun create(
-                        setNumber: String,
-                        quantity: Int,
-                        purchasePrice: Money?,
-                        condition: Condition?,
-                                         ownerUserId: Int?,
-                        storage: String?
-                    ) =
-                        kotlinx.coroutines.flow.emptyFlow<SetCreateStep>()
-                },
-                SavedStateHandle()
-            )
+                    world.t.area(),
+                    testSetsRepository(world.t.api),
+                    ScanLookup(world.t.setCatalog(), testCatalogRepository(world.t.api)),
+                    world.t.wantedList(),
+                    object : SetCreator {
+                        override fun create(
+                            setNumber: String,
+                            quantity: Int,
+                            purchasePrice: Money?,
+                            condition: Condition?,
+                            ownerUserId: Int?,
+                            storage: String?
+                        ) =
+                            kotlinx.coroutines.flow.emptyFlow<SetCreateStep>()
+                    },
+                    SavedStateHandle()
+                )
             )
             var scanned = 0
             var searched = 0
@@ -773,7 +773,7 @@ class UisRulesTest {
                 val last = text.lineCount - 1
                 assertTrue(
                     "$name is cut off (${text.lineCount} lines, visible up to " +
-                    "${text.getLineEnd(last, visibleEnd = true)}/${name.length})",
+                        "${text.getLineEnd(last, visibleEnd = true)}/${name.length})",
                     !text.isLineEllipsized(last) && text.getLineEnd(last, visibleEnd = true) == name.length
                 )
             }
@@ -815,7 +815,7 @@ class UisRulesTest {
         try {
             val vm = world.finances().also {
                 it.loadValuation()
-            it.loadOverview("week")
+                it.loadOverview("week")
             }
             show { FinanceRoute(vm = vm, imageLoader = coil3.ImageLoader.Builder(ctx).build()) }
             wait("finances") { vm.financeState.value.let { it.valuation != null && it.overview != null && !it.overviewLoad.loading } }
@@ -873,21 +873,21 @@ class UisRulesTest {
             val vm = world.wantedList().also { it.loadWanted() }
             show {
                 WantedRoute(
-                vm = vm,
-                imageLoader = coil3.ImageLoader.Builder(ctx).build(),
-                onScan = {},
-                onOpenSingle = { _, _ -> },
-                addresses = NetworkAddressRules
-            )
+                    vm = vm,
+                    imageLoader = coil3.ImageLoader.Builder(ctx).build(),
+                    onScan = {},
+                    onOpenSingle = { _, _ -> },
+                    addresses = NetworkAddressRules
+                )
             }
             wait("watchlist") { vm.wantedState.value.wantedItem.isNotEmpty() }
             val chips = listOf(R.string.filter_condition_all, R.string.condition_new, R.string.condition_used).map {
                 compose.onNode(
                     hasText(ctx.getString(it)) and
-                    SemanticsMatcher.expectValue(
-                        SemanticsProperties.Role,
-                        Role.Checkbox
-                    )
+                        SemanticsMatcher.expectValue(
+                            SemanticsProperties.Role,
+                            Role.Checkbox
+                        )
                 ).fetchSemanticsNode("${ctx.getString(it)} is not a filter chip").boundsInRoot
             }
             val density = ctx.resources.displayMetrics.density
@@ -938,7 +938,7 @@ class UisRulesTest {
             assertTrue("the detail stands right of the list ($list / $back)", back.left >= list.right)
             compose.onNode(
                 hasText("Titanic", substring = true) and hasClickAction() and
-                SemanticsMatcher.expectValue(SemanticsProperties.Selected, true)
+                    SemanticsMatcher.expectValue(SemanticsProperties.Selected, true)
             )
                 .fetchSemanticsNode()
             // The image as wide as the cards below it (reading width), centred like them.
@@ -964,12 +964,12 @@ class UisRulesTest {
             val vm = world.wantedList().also { it.loadWanted() }
             show {
                 WantedRoute(
-                vm = vm,
-                imageLoader = coil3.ImageLoader.Builder(ctx).build(),
-                onScan = {},
-                onOpenSingle = { _, _ -> },
-                addresses = NetworkAddressRules
-            )
+                    vm = vm,
+                    imageLoader = coil3.ImageLoader.Builder(ctx).build(),
+                    onScan = {},
+                    onOpenSingle = { _, _ -> },
+                    addresses = NetworkAddressRules
+                )
             }
             driveUntil(
                 "watchlist",

@@ -47,55 +47,55 @@ import coil3.ImageLoader
 
 /** Grand total under the rows: the sections' values and the total from the server's overview. */
 internal fun LazyListScope.financeGrandTotal(overview: FinanceOverviewView, fmtValue: (Money?) -> String) {
-        item {
-            val s = overview.sections
-            Spacer(Modifier.height(Spacing.tiny))
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = Shapes.bar,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = Shapes.cardElevation)
-            ) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    val small = MaterialTheme.typography.bodySmall
-                    LabelAndValue(
-                        stringResource(R.string.finance_total_sets),
-                        fmtValue(s.sets.value),
-                        style = small,
-                        valueWeight = FontWeight.Normal
-                    )
-                    LabelAndValue(
-                        stringResource(R.string.finance_total_manual_parts),
-                        fmtValue(s.parts.value),
-                        style = small,
-                        valueWeight = FontWeight.Normal
-                    )
-                    LabelAndValue(
-                        stringResource(R.string.finance_total_manual_minifigs),
-                        fmtValue(s.figs.value),
-                        style = small,
-                        valueWeight = FontWeight.Normal
-                    )
-                    HorizontalDivider()
-                    LabelAndValue(
-                        stringResource(R.string.finance_grand_total),
-                        fmtValue(overview.cards.totalMarketValue),
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                        labelColor = MaterialTheme.colorScheme.onSurface,
-                        valueWeight = FontWeight.Bold
-                    )
-                    // As with the footnote on the web: without the note, the total read as the value of all positions.
-                    val withoutMarket = overview.positions.withoutMarketPrice
-                    if (withoutMarket > 0) {
-                        Text(
+    item {
+        val s = overview.sections
+        Spacer(Modifier.height(Spacing.tiny))
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = Shapes.bar,
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = Shapes.cardElevation)
+        ) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                val small = MaterialTheme.typography.bodySmall
+                LabelAndValue(
+                    stringResource(R.string.finance_total_sets),
+                    fmtValue(s.sets.value),
+                    style = small,
+                    valueWeight = FontWeight.Normal
+                )
+                LabelAndValue(
+                    stringResource(R.string.finance_total_manual_parts),
+                    fmtValue(s.parts.value),
+                    style = small,
+                    valueWeight = FontWeight.Normal
+                )
+                LabelAndValue(
+                    stringResource(R.string.finance_total_manual_minifigs),
+                    fmtValue(s.figs.value),
+                    style = small,
+                    valueWeight = FontWeight.Normal
+                )
+                HorizontalDivider()
+                LabelAndValue(
+                    stringResource(R.string.finance_grand_total),
+                    fmtValue(overview.cards.totalMarketValue),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    labelColor = MaterialTheme.colorScheme.onSurface,
+                    valueWeight = FontWeight.Bold
+                )
+                // As with the footnote on the web: without the note, the total read as the value of all positions.
+                val withoutMarket = overview.positions.withoutMarketPrice
+                if (withoutMarket > 0) {
+                    Text(
                         pluralStringResource(R.plurals.finance_total_without_market, withoutMarket, withoutMarket),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    }
                 }
             }
         }
+    }
 }
 
 /** Manually entered minifigures, listed one by one. */
@@ -243,80 +243,80 @@ internal fun LazyListScope.financeSetRows(
 ) {
     // Section header
     if (showSets) {
-    item {
-        SectionTitle(
-            stringResource(R.string.finance_section_sets),
-            Modifier.padding(top = Spacing.tiny, bottom = Spacing.hairline, start = Spacing.tiny)
-        )
-    }
+        item {
+            SectionTitle(
+                stringResource(R.string.finance_section_sets),
+                Modifier.padding(top = Spacing.tiny, bottom = Spacing.hairline, start = Spacing.tiny)
+            )
+        }
 
-    // A set with one purchase price for „Neu“ and one for „Gebraucht“ appears twice, each
-    // card with the market price of its own condition — otherwise the newly bought copy would be
-    // valued at the used price.
-    items(setRows(valuation.sets), key = { it.second.key }) { (set, row) ->
-        val priceStr    = fmtValue(row.value)
-        val rowQty      = row.quantity
-        val rowPurchase = row.purchaseTotal
-        val rowPnl      = row.pnlPercent
-        val imageUrl = resolveThumbUrl(serverUrl, set.imageLocal, set.imageUrl)
-        Card(
-            onClick = { onSetClick(set.setNumber) },
-            modifier = Modifier.fillMaxWidth(),
-            shape = Shapes.bar,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = Shapes.cardElevation)
-        ) {
-            Row(Modifier.padding(Spacing.medium), verticalAlignment = Alignment.CenterVertically) {
-                FinanceImage(imageUrl, imageLoader, set.name)
-                Spacer(Modifier.width(Spacing.medium))
-                FinanceSetDetails(set, row)
-                Spacer(Modifier.width(Spacing.small))
-                // Purchase price and market price stacked, as in the web app. With several
-                // entries nothing stands here: the numbers then stand per purchase price below,
-                // a sum next to it would be a second rendering of the same values.
-                Column(horizontalAlignment = Alignment.End) {
-                    // Without a market price, a word instead of a dash: the dash looked like a value.
-                    // A failed fetch is not the same as "none known" (the gallery's wording), as in
-                    // the web app.
-                    when {
-                        set.error != null ->
-                            Text(
-                                stringResource(R.string.finance_price_failed),
-                                color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodySmall
+        // A set with one purchase price for „Neu“ and one for „Gebraucht“ appears twice, each
+        // card with the market price of its own condition — otherwise the newly bought copy would be
+        // valued at the used price.
+        items(setRows(valuation.sets), key = { it.second.key }) { (set, row) ->
+            val priceStr    = fmtValue(row.value)
+            val rowQty      = row.quantity
+            val rowPurchase = row.purchaseTotal
+            val rowPnl      = row.pnlPercent
+            val imageUrl = resolveThumbUrl(serverUrl, set.imageLocal, set.imageUrl)
+            Card(
+                onClick = { onSetClick(set.setNumber) },
+                modifier = Modifier.fillMaxWidth(),
+                shape = Shapes.bar,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = Shapes.cardElevation)
+            ) {
+                Row(Modifier.padding(Spacing.medium), verticalAlignment = Alignment.CenterVertically) {
+                    FinanceImage(imageUrl, imageLoader, set.name)
+                    Spacer(Modifier.width(Spacing.medium))
+                    FinanceSetDetails(set, row)
+                    Spacer(Modifier.width(Spacing.small))
+                    // Purchase price and market price stacked, as in the web app. With several
+                    // entries nothing stands here: the numbers then stand per purchase price below,
+                    // a sum next to it would be a second rendering of the same values.
+                    Column(horizontalAlignment = Alignment.End) {
+                        // Without a market price, a word instead of a dash: the dash looked like a value.
+                        // A failed fetch is not the same as "none known" (the gallery's wording), as in
+                        // the web app.
+                        when {
+                            set.error != null ->
+                                Text(
+                                    stringResource(R.string.finance_price_failed),
+                                    color = MaterialTheme.colorScheme.error,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            set.noPrice || row.value == null ->
+                                Text(
+                                    stringResource(R.string.gallery_card_no_market),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            else -> Text(
+                                priceStr,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                style = MaterialTheme.typography.bodyMedium,
+                                maxLines = 1,
+                                softWrap = false
                             )
-                        set.noPrice || row.value == null ->
+                        }
+                        rowPurchase?.let {
                             Text(
-                                stringResource(R.string.gallery_card_no_market),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.bodySmall
+                                purchaseLabel(fmtValue(it), row.purchasePrice.takeIf { rowQty > 1 }?.let(fmtValue)),
+                                style = MaterialTheme.typography.bodySmall,
+                                textAlign = TextAlign.End,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                        else -> Text(
-                            priceStr,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            style = MaterialTheme.typography.bodyMedium,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
-                    rowPurchase?.let {
-                        Text(
-                            purchaseLabel(fmtValue(it), row.purchasePrice.takeIf { rowQty > 1 }?.let(fmtValue)),
-                            style = MaterialTheme.typography.bodySmall,
-                            textAlign = TextAlign.End,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    // Trend against the purchase price of THIS entry —
-                    // from the server, nothing is recalculated here.
-                    rowPnl?.let {
-                        Box(Modifier.padding(top = Spacing.hairline)) { PnlBadge(it) }
+                        }
+                        // Trend against the purchase price of THIS entry —
+                        // from the server, nothing is recalculated here.
+                        rowPnl?.let {
+                            Box(Modifier.padding(top = Spacing.hairline)) { PnlBadge(it) }
+                        }
                     }
                 }
             }
         }
-    }
     } // showSets
 }
 

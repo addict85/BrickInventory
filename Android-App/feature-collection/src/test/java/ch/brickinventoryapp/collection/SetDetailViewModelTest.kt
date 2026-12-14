@@ -86,7 +86,7 @@ class SetDetailViewModelTest {
             SetDetailSources(t.setCatalog(), testFinancesRepository(t.api), testHouseholdRepository(t.api), t.alerts()),
             t.setFiles(),
             noReader,
-        SavedStateHandle(mapOf("setNumber" to setNumber))
+            SavedStateHandle(mapOf("setNumber" to setNumber))
         )
     ).shown { it.setDetailState }
 
@@ -134,14 +134,14 @@ class SetDetailViewModelTest {
         assertTrue(
             "all five fetches",
             listOf(
-            "/75192-1/price-history",
-            "/75192-1/price?",
-            "GET /api/v2/alerts"
-        ).all { p ->
-            paths.requests.any {
-            p.removeSuffix("?") in it
-        }
-        }
+                "/75192-1/price-history",
+                "/75192-1/price?",
+                "GET /api/v2/alerts"
+            ).all { p ->
+                paths.requests.any {
+                    p.removeSuffix("?") in it
+                }
+            }
         )
         assertEquals("Falke", vm.setDetailState.value.setDetail?.name)
     }
@@ -193,7 +193,7 @@ class SetDetailViewModelTest {
                         condition = Condition.USED,
                         states = listOf(Condition.USED),
                         used = 1,
-            highestPurchasePrice = null,
+                        highestPurchasePrice = null,
                         purchasePriceCut = null
                     )
                 )
@@ -209,7 +209,7 @@ class SetDetailViewModelTest {
                         condition = Condition.USED,
                         states = listOf(Condition.USED),
                         used = 1,
-            highestPurchasePrice = null,
+                        highestPurchasePrice = null,
                         purchasePriceCut = null
                     )
                 )

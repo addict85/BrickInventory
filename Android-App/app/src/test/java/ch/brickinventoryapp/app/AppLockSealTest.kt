@@ -39,8 +39,8 @@ class AppLockSealTest {
         override fun exists() = made
         override fun mac(data: ByteArray): ByteArray = Mac.getInstance("HmacSHA256").run {
             made = true
-        init(key)
-        doFinal(data)
+            init(key)
+            doFinal(data)
         }
     }
 
@@ -58,8 +58,8 @@ class AppLockSealTest {
     fun `regular writes keep the seal, a new instance reads the same state`() {
         store().apply {
             setMinutes(15)
-        setLocked(false)
-        rememberBackground(1234L)
+            setLocked(false)
+            rememberBackground(1234L)
         }
         val again = store()
         assertFalse(again.locked())
@@ -71,7 +71,7 @@ class AppLockSealTest {
     fun `an edited file to unlocked locks the app`() {
         store().apply {
             setMinutes(5)
-        setLocked(true)
+            setLocked(true)
         }
         file.edit(commit = true) { putBoolean("gesperrt", false) }
         assertTrue("a broken seal locks", store().locked())
@@ -81,11 +81,11 @@ class AppLockSealTest {
     fun `a lock switched off in the file comes back with the default`() {
         store().apply {
             setMinutes(5)
-        setLocked(false)
+            setLocked(false)
         }
         file.edit(commit = true) {
             putInt("minuten", 0)
-        remove("hintergrund_seit")
+            remove("hintergrund_seit")
         }
         val s = store()
         assertTrue(s.locked())
@@ -98,7 +98,7 @@ class AppLockSealTest {
     fun `a state of an older version without a seal is taken over once`() {
         file.edit(commit = true) {
             putInt("minuten", 0)
-        putBoolean("gesperrt", false)
+            putBoolean("gesperrt", false)
         }
         val s = store()
         assertFalse("an update does not lock", s.locked())
