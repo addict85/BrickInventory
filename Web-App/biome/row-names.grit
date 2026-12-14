@@ -1,0 +1,13 @@
+// A one-letter `z` for a row (from "Zeile") reads as noise to an English reader and shadows the zod
+// import of the same name. Call it row (or what it holds); only the zod binding keeps z.
+language js
+
+or {
+  JsIdentifierBinding() as $hit,
+  TsIdentifierBinding() as $hit
+} where {
+  $hit <: r"^z$",
+  not $hit <: within JsImport(),
+  not $hit <: within `const { z } = require('zod')`,
+  register_diagnostic(span=$hit, message="Row variable named z: call it row (z is the zod import).", severity="error")
+}

@@ -255,7 +255,7 @@ function toggleDeviceDetails(button) {
   button.setAttribute('aria-expanded', String(open));
 }
 
-export async function loadTokens() {
+async function loadTokens() {
   const target = G('tokens-tbl');
   if (!target) return;
   const d = await signedInDevices();
@@ -290,7 +290,7 @@ export async function loadTokens() {
  * for signing in, and as a QR code of its own for the app's certificate question.
  * Without an internal CA (a foreign proxy), only whether HTTPS applies is shown.
  */
-export async function loadTls() {
+async function loadTls() {
   const target = G('tls-surface');
   if (!target) return;
   const d = await api('GET', '/v2/settings/tls');

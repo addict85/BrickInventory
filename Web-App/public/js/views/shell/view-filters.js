@@ -31,7 +31,7 @@ function resetFilter(view) {
  * unfiltered, at the bottom filtered. The same reasoning as for onScopeChange() below.
  * @param {string} view
  */
-export function onStorageChange(view) {
+function onStorageChange(view) {
   const el = G('storage-' + view);
   if (!el) return;
   setLocationMode(view, el.value);
@@ -46,7 +46,7 @@ export function onStorageChange(view) {
  * is looking at right now, and trigger price fetches along the way.
  * @param {string} view
  */
-export function onScopeChange(view) {
+function onScopeChange(view) {
   const el = G('scope-' + view);
   if (!el) return;
   setScopeMode(view, el.value);

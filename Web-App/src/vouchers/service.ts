@@ -20,9 +20,9 @@ import { DEFAULT_CURRENCY } from '../contract/currencies';
 
 export type { VoucherRow } from './repository/vouchers';
 
-export const masked = (z: { number: string; pin: string | null }) => ({
-  number: numberMask(z.number),
-  pin: z.pin ? PIN_MASK : null,
+export const masked = (row: { number: string; pin: string | null }) => ({
+  number: numberMask(row.number),
+  pin: row.pin ? PIN_MASK : null,
 });
 
 type Checked = { number: string; pin: string | null; amount: number; currency: string | null };
@@ -118,14 +118,14 @@ export async function createVoucherWithPdf(
   const written: string[] = [];
   try {
     return await k.transact(async t => {
-      const z = (await repo(t).createVoucher(uid, w)) ?? failDomain('conflict', 'voucher_exists');
+      const row = (await repo(t).createVoucher(uid, w)) ?? failDomain('conflict', 'voucher_exists');
       // File name from the ID, not from the upload: a name from the client would have
       // to be checked against path components.
-      const relPath = `${uid}/${z.id}.pdf`;
+      const relPath = `${uid}/${row.id}.pdf`;
       written.push(path.join(VOUCHER_DIR, relPath));
       await writeVoucherPdf(written[0]!, pdf);
-      await repo(t).rememberVoucherPdf(uid, z.id, relPath);
-      return { ...z, pdf_path: relPath };
+      await repo(t).rememberVoucherPdf(uid, row.id, relPath);
+      return { ...row, pdf_path: relPath };
     });
   } catch (e) {
     for (const file of written) await fs.promises.unlink(file).catch(withoutMissingFile('voucher:revert-pdf'));
@@ -232,17 +232,17 @@ export async function restoreVoucher(k: VoucherContext, uid: number, id: number)
 /** Row first, then the file: better an orphaned file than a row pointing nowhere. */
 export async function purgeDeletedVouchers(k: VoucherContext): Promise<number> {
   const rows = await repo(k).purgeDeleted(restoreWindowStart(k));
-  for (const z of rows) {
-    const file = z.pdf_path ? voucherFile(z.user_id, z.pdf_path) : null;
+  for (const row of rows) {
+    const file = row.pdf_path ? voucherFile(row.user_id, row.pdf_path) : null;
     if (file) await fs.promises.unlink(file).catch(withoutMissingFile('voucher:delete-pdf'));
   }
   return rows.length;
 }
 
 export async function voucherPlaintext(k: VoucherContext, uid: number, id: number): Promise<VoucherRow> {
-  const z = await existing(k, uid, id);
-  await k.account.admin.rememberAdminAction(uid, uid, 'voucher_plaintext', masked(z).number);
-  return z;
+  const row = await existing(k, uid, id);
+  await k.account.admin.rememberAdminAction(uid, uid, 'voucher_plaintext', masked(row).number);
+  return row;
 }
 
 /** The PDFs carry number and PIN: log first, then a ticket for exactly one fetch. Without
@@ -255,17 +255,17 @@ export async function releasePdf(k: VoucherContext, uid: number, id: number | nu
     return issueTicket(k, uid, 'export');
   }
   // Every voucher has a PDF: without an original, voucherPdf() fills the LEGO template.
-  const z = await existing(k, uid, id);
-  await k.account.admin.rememberAdminAction(uid, uid, 'voucher_pdf', masked(z).number);
+  const row = await existing(k, uid, id);
+  await k.account.admin.rememberAdminAction(uid, uid, 'voucher_pdf', masked(row).number);
   return issueTicket(k, uid, String(id));
 }
 
 export async function voucherPdf(k: VoucherContext, uid: number, id: number): Promise<Buffer> {
-  const z = await existing(k, uid, id);
-  const file = z.pdf_path ? voucherFile(uid, z.pdf_path) : null;
+  const row = await existing(k, uid, id);
+  const file = row.pdf_path ? voucherFile(uid, row.pdf_path) : null;
   const pdf = file ? await readVoucherPdf(file).catch(withoutMissingFile('voucher:read-pdf', null)) : null;
   // Without an original (or with a lost one) the voucher is still downloadable, in LEGO's layout.
-  return pdf ?? fillTemplate({ number: z.number, pin: z.pin, amount: Number(z.amount), currency: z.currency });
+  return pdf ?? fillTemplate({ number: row.number, pin: row.pin, amount: Number(row.amount), currency: row.currency });
 }
 
 /** A missing file does not abort the export, otherwise it would take every other voucher with it. */
@@ -273,14 +273,14 @@ export async function exportVouchers(k: VoucherContext, uid: number) {
   const rows = await voucherList(k, uid, 'aelteste');
   if (!rows.length) failDomain('not_found', 'no_vouchers');
   const vouchers = [];
-  for (const z of rows)
+  for (const row of rows)
     vouchers.push({
-      id: z.id,
-      number: z.number,
-      pin: z.pin,
-      amount: Number(z.amount),
-      currency: z.currency,
-      pdf: z.pdf_path ? await readVoucherPdfOrNothing(voucherFile(uid, z.pdf_path)) : null,
+      id: row.id,
+      number: row.number,
+      pin: row.pin,
+      amount: Number(row.amount),
+      currency: row.currency,
+      pdf: row.pdf_path ? await readVoucherPdfOrNothing(voucherFile(uid, row.pdf_path)) : null,
     });
   return combineVouchers(vouchers);
 }

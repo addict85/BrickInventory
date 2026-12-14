@@ -163,7 +163,7 @@ function loadManPriceHistory(type, id, colorId) {
  * @param {string} id
  * @param {string | number} colorId
  */
-export async function openManDetail(type, id, colorId) {
+async function openManDetail(type, id, colorId) {
   const target = /** @type {NonNullable<typeof manualItem.current>} */ ({
     type,
     id,

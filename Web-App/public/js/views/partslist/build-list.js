@@ -65,7 +65,7 @@ async function plAddSet() {
 
 G('pl-setnr')?.addEventListener('keydown', e => e.key === 'Enter' && plAddSet());
 
-export function plRenderSets() {
+function plRenderSets() {
   const c = G('pl-sets');
   if (!c) return;
   // Resetting only has something to do once there are sets or a finished list.
@@ -380,7 +380,7 @@ function plRenderTable(error = 0) {
   setHtml(G('pl-result'), markup);
 }
 
-export function plInit() {
+function plInit() {
   plRenderSets();
 }
 
@@ -438,7 +438,7 @@ subscribe('loggedOut', () => {
 subscribe('appStart', () => plRenderSets());
 subscribe('appShown', () => plInit());
 
-export function resetPartsList() {
+function resetPartsList() {
   buildList.parts = null;
   buildList.sets = [];
 }

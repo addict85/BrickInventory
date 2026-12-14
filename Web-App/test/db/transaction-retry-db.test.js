@@ -80,7 +80,7 @@ test('transaction: retry on deadlock and serialization failure', { concurrency: 
     assert.equal(k.attempts(), 3, 'exactly one opponent was aborted and ran again');
     // Every transaction has increased both rows once; the aborted attempt does not count.
     assert.deepEqual(
-      (await db.all(`SELECT n FROM ${TABLE_NAME} ORDER BY id`)).map(z => z.n),
+      (await db.all(`SELECT n FROM ${TABLE_NAME} ORDER BY id`)).map(row => row.n),
       [2, 2],
     );
   });
@@ -221,7 +221,7 @@ test('transaction: retry on deadlock and serialization failure', { concurrency: 
     await db.run('INSERT INTO account_links (main_user_id, sub_user_id) VALUES ($1, $2)', [from, afterwards]);
     const probe = await onceError('sets', 'INSERT', `NEW.user_id = ${afterwards}`);
     try {
-      const ids = (await db.all('SELECT id FROM set_acquisitions WHERE user_id = $1', [from])).map(z => z.id);
+      const ids = (await db.all('SELECT id FROM set_acquisitions WHERE user_id = $1', [from])).map(row => row.id);
       const r = await moveSet(from, '10179-1', from, afterwards, ids);
       assert.equal(r.quantity, 2);
       assert.equal(await probe.calls(), 2, 'first attempt failed, second went through');
@@ -242,10 +242,11 @@ test('transaction: retry on deadlock and serialization failure', { concurrency: 
     try {
       assert.equal(await setEstimatedPrice('set', id, 42), true);
       assert.equal(await probe.calls(), 2, 'first attempt failed, second went through');
-      const z = await db.get('SELECT purchase_price::float AS p, price_estimated FROM set_acquisitions WHERE id = $1', [
-        id,
-      ]);
-      assert.deepEqual([z.p, z.price_estimated], [42, true]);
+      const row = await db.get(
+        'SELECT purchase_price::float AS p, price_estimated FROM set_acquisitions WHERE id = $1',
+        [id],
+      );
+      assert.deepEqual([row.p, row.price_estimated], [42, true]);
     } finally {
       await probe.route();
     }

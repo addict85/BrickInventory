@@ -3,11 +3,11 @@ import { inSystemContext, rowsContext } from './accountContext';
 
 /** Binds the access (database or context) to a function; the compiler checks that
  * it takes it as the first parameter. `bound(k)(f)` keeps the type parameters of a generic f. */
-export function bound<Z>(access: Z): <A extends unknown[], R>(f: (z: Z, ...a: A) => R) => (...a: A) => R;
-export function bound<Z, A extends unknown[], R>(access: Z, f: (z: Z, ...a: A) => R): (...a: A) => R;
-export function bound<Z>(access: Z, f?: (z: Z, ...a: unknown[]) => unknown): unknown {
+export function bound<Z>(access: Z): <A extends unknown[], R>(f: (access: Z, ...a: A) => R) => (...a: A) => R;
+export function bound<Z, A extends unknown[], R>(access: Z, f: (access: Z, ...a: A) => R): (...a: A) => R;
+export function bound<Z>(access: Z, f?: (access: Z, ...a: unknown[]) => unknown): unknown {
   const apply =
-    <A extends unknown[], R>(g: (z: Z, ...a: A) => R) =>
+    <A extends unknown[], R>(g: (access: Z, ...a: A) => R) =>
     (...a: A) =>
       g(access, ...a);
   return f ? apply(f) : apply;
@@ -16,7 +16,7 @@ export function bound<Z>(access: Z, f?: (z: Z, ...a: unknown[]) => unknown): unk
 /** Like bound(), plus the read contract as second parameter: what an area reads from tables of higher
  * ones is handed to it (docs/architecture.md), its repository takes it after the access. */
 export function withContract<Z, L>(access: Z, l: L) {
-  return <A extends unknown[], R>(f: (z: Z, l: L, ...a: A) => R) =>
+  return <A extends unknown[], R>(f: (access: Z, l: L, ...a: A) => R) =>
     (...a: A) =>
       f(access, l, ...a);
 }
@@ -39,7 +39,7 @@ export function inSystemFrame<R>(access: { inTransaction(): boolean }, reason: s
 export function asSystem<Z extends { inTransaction(): boolean }, A extends unknown[], R>(
   access: Z,
   reason: string,
-  f: (z: Z, ...a: A) => R,
+  f: (access: Z, ...a: A) => R,
 ): (...a: A) => R {
   return (...a) => inSystemFrame(access, reason, () => f(access, ...a));
 }

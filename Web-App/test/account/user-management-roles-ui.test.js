@@ -93,10 +93,10 @@ test('default chip without X, „Zum Administrator machen“ in the menu appoint
   try {
     await switchTab(w, 'settings');
     await waitFor(() => row(d, 'ben'));
-    const z = row(d, 'ben');
-    assert.equal(z.querySelector('.rb.ru')?.textContent.trim(), 'Standard');
-    assert.equal(z.querySelector('.roles-cell button'), null, 'a button next to the role chip');
-    const k = z.querySelector('.more-list button[data-click="toggleAdmin"][data-arg2="0"]');
+    const entry = row(d, 'ben');
+    assert.equal(entry.querySelector('.rb.ru')?.textContent.trim(), 'Standard');
+    assert.equal(entry.querySelector('.roles-cell button'), null, 'a button next to the role chip');
+    const k = entry.querySelector('.more-list button[data-click="toggleAdmin"][data-arg2="0"]');
     assert.ok(k, 'promoting in the menu');
     assert.equal(k.textContent.trim(), 'Zum Administrator machen');
     assert.equal(k.querySelector('use')?.getAttribute('href'), '#i-plus');
@@ -118,9 +118,9 @@ test('own account: no action', async () => {
   try {
     await switchTab(w, 'settings');
     await waitFor(() => row(d, 'anna'));
-    const z = row(d, 'anna');
-    assert.equal(z.querySelector('.roles-cell .rb')?.textContent.trim(), 'Administrator');
-    assert.equal(z.querySelectorAll('button').length, 0, 'no button against the own account');
+    const entry = row(d, 'anna');
+    assert.equal(entry.querySelector('.roles-cell .rb')?.textContent.trim(), 'Administrator');
+    assert.equal(entry.querySelectorAll('button').length, 0, 'no button against the own account');
     assert.ok(
       row(d, 'carla').querySelector('[data-click="toggleAdmin"][data-arg2="1"]'),
       'test data: a foreign administrator can be revoked',

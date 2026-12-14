@@ -78,7 +78,7 @@ test('after the stream no step of the progress dialog hangs on active', { concur
     assert.ok(steps.length >= 2, 'the dialog has no steps');
     const state = steps.map(s => [s.id, ['active', 'done', 'err'].find(c => s.classList.contains(c)) ?? 'untouched']);
     assert.deepEqual(
-      state.filter(([, z]) => z !== 'done'),
+      state.filter(([, row]) => row !== 'done'),
       [],
       `events ${events.join(', ')}; steps ${JSON.stringify(state)}`,
     );

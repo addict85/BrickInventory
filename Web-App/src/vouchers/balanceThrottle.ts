@@ -37,7 +37,7 @@ async function claimSlot(k: VoucherContext, uid: number): Promise<{ free: true }
     await repo.ensureThrottleRow(t.db);
 
     // In SQL: ONE row, ONE lock, ONE clock.
-    const z = (await repo.throttleState(t.db, GAP_SEC)) as { lock_sec?: unknown; gap_sec?: unknown } | undefined;
+    const entry = (await repo.throttleState(t.db, GAP_SEC)) as { lock_sec?: unknown; gap_sec?: unknown } | undefined;
 
     // NULL (= never) comes back as NaN and means "no remainder".
     const rest = (w: unknown) => {
@@ -51,10 +51,10 @@ async function claimSlot(k: VoucherContext, uid: number): Promise<{ free: true }
 
     // The lock first: whoever reports it should not hear "12 more seconds"
     // when it is 20 minutes.
-    const lock = rest(z?.lock_sec);
+    const lock = rest(entry?.lock_sec);
     if (lock > 0) return { free: false as const, reason: 'botschutz' as const, waitSeconds: lock };
 
-    const gap = rest(z?.gap_sec);
+    const gap = rest(entry?.gap_sec);
     if (gap > 0) return { free: false as const, reason: 'abstand' as const, waitSeconds: gap };
 
     await repo.rememberCall(t.db);

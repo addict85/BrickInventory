@@ -48,13 +48,7 @@ export async function initSchema(ownConnection: () => Promise<Client>, firstStar
 // if web and jobs start at once, exactly one migrates; the other waits.
 // The runtime role (compose.yaml) may not change the schema: it only checks
 // whether the migration service is done, instead of failing at CREATE.
-/** `systemPool` writes the time zone when the runtime role only checks: it may only read global_settings (0117). */
-export async function initSchemaOnce(
-  pool: Pool,
-  initSchema: () => Promise<boolean>,
-  timeZone: string,
-  systemPool: Pool = pool,
-): Promise<void> {
+export async function initSchemaOnce(pool: Pool, initSchema: () => Promise<boolean>): Promise<void> {
   const client = await pool.connect();
   try {
     // Waiting for the other process is intended here, even longer than lock_timeout
@@ -63,13 +57,12 @@ export async function initSchemaOnce(
     await client.query('SET statement_timeout = 0');
     await client.query(`SELECT pg_advisory_lock(${LOCKS.SCHEMA_INIT})`);
     await client.query('RESET statement_timeout');
-    if (!(await maySchemaChangeOn(client))) return await checkOnlyStatus(client, timeZone, systemPool);
+    if (!(await maySchemaChangeOn(client))) return await checkOnlyStatus(client);
     const fresh = await initSchema();
     if (!fresh) await checkMinimumVersion(client);
     // Before open migrations a copy of the user data — not for a
     // freshly created, empty database.
     const applied = await runMigrations(client, { backup: !fresh });
-    await writeEntryTimeZone(client, timeZone);
     if (applied.length) log.info(`✅ ${applied.length} migration(s) applied`);
     else if (!fresh) log.info('✅ schema up to date — no pending migrations');
   } finally {
@@ -84,17 +77,6 @@ export async function initSchemaOnce(
   }
 }
 
-/** The configured time zone for the trigger acquisition_day() (migration
- * 0078) — in the database, so every connection computes the same day. */
-async function writeEntryTimeZone(client: import('pg').ClientBase, timeZone: string): Promise<void> {
-  await client.query(
-    `INSERT INTO global_settings (key, value) VALUES ('erfassung_zeitzone', $1)
-     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()
-     WHERE global_settings.value IS DISTINCT FROM EXCLUDED.value`,
-    [timeZone],
-  );
-}
-
 export const MAY_SCHEMA_CHANGE = `SELECT has_schema_privilege('public', 'CREATE') AS d`;
 async function maySchemaChangeOn(client: import('pg').ClientBase): Promise<boolean> {
   return (await client.query<{ d: boolean }>(MAY_SCHEMA_CHANGE)).rows[0]?.d === true;
@@ -102,7 +84,7 @@ async function maySchemaChangeOn(client: import('pg').ClientBase): Promise<boole
 
 /** For the runtime role: an empty or unmigrated schema stops the start
  * instead of requests hitting missing columns. */
-async function checkOnlyStatus(client: import('pg').ClientBase, timeZone: string, systemPool: Pool): Promise<void> {
+async function checkOnlyStatus(client: import('pg').ClientBase): Promise<void> {
   const fresh = !(await client.query("SELECT to_regclass('public.users') AS t")).rows[0].t;
   const open = fresh ? [] : await openMigrations(client);
   if (fresh || open.length)
@@ -120,16 +102,6 @@ async function checkOnlyStatus(client: import('pg').ClientBase, timeZone: string
       'The runtime role may read users.password_hash: the rights were not set up after the migrations. ' +
         'Run postgres/app-role.sh as superuser once more (service db-grants, UPGRADE.md#rechte-nach-migration).',
     );
-  // Usually the migration service has already written the same value; otherwise the system role.
-  const zone = await client.query("SELECT value FROM global_settings WHERE key = 'erfassung_zeitzone'");
-  if (zone.rows[0]?.value !== timeZone) {
-    const sys = await systemPool.connect();
-    try {
-      await writeEntryTimeZone(sys, timeZone);
-    } finally {
-      sys.release();
-    }
-  }
   log.info('✅ schema up to date (applied by the migration service)');
 }
 

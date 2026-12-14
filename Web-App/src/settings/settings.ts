@@ -145,6 +145,18 @@ export async function notifyGlobalChange(k: SettingsContext): Promise<void> {
   await globalChange(k).report(k.db.notification);
 }
 
+/** Stored key (German like all values from before round 30), read by the trigger acquisition_day(). */
+const ENTRY_TIME_ZONE_KEY = 'erfassung_zeitzone';
+
+/** The trigger acquisition_day() reads the zone from the table, so every connection computes the same
+ * day. The migration role owns the table but runs before the grants exist; the runtime role may only
+ * read it (0117), so it writes through the system role, and only when the value differs. */
+export async function syncEntryTimeZone(k: SettingsContext, zone: string): Promise<void> {
+  if ((await k.repository.globalValue(ENTRY_TIME_ZONE_KEY)) === zone) return;
+  if (await k.db.changeMaySchema()) await k.repository.writeGlobalValueAsOwner(ENTRY_TIME_ZONE_KEY, zone);
+  else await k.repository.writeGlobalValue(ENTRY_TIME_ZONE_KEY, zone);
+}
+
 /** Open only at exactly '1'; a missing row stays closed. */
 export async function registrationOpen(k: SettingsContext): Promise<boolean> {
   return (await getGlobalSetting(k, 'registration_enabled')) === '1';
@@ -153,9 +165,9 @@ export async function registrationOpen(k: SettingsContext): Promise<boolean> {
 /** `AND value = $3`: if another process has since written the row again, it stays as it is. */
 export async function reencryptLegacyGlobalValues(k: SettingsContext): Promise<number> {
   let n = 0;
-  for (const z of await k.repository.globalValues([...SECRET_KEYS])) {
-    const fresh = rekey(z.value, globalContext(z.key));
-    if (fresh && (await k.repository.replaceGlobalValue(z.key, z.value, fresh))) n++;
+  for (const row of await k.repository.globalValues([...SECRET_KEYS])) {
+    const fresh = rekey(row.value, globalContext(row.key));
+    if (fresh && (await k.repository.replaceGlobalValue(row.key, row.value, fresh))) n++;
   }
   return n;
 }

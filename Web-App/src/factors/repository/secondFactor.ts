@@ -15,11 +15,11 @@ export async function readActive(db: DbInterface, uid: number): Promise<boolean>
 
 /** The accounts with an active factor, for the admin's account list. */
 export async function withActiveFactor(db: DbInterface, ids: number[]): Promise<Set<number>> {
-  const z = await db.all<{ user_id: number }>(
+  const row = await db.all<{ user_id: number }>(
     'SELECT user_id FROM second_factor WHERE active AND user_id = ANY($1::int[])',
     [ids],
   );
-  return new Set(z.map(r => r.user_id));
+  return new Set(row.map(r => r.user_id));
 }
 
 export async function factorStatus(db: DbInterface, uid: number): Promise<{ active: boolean; remaining: number }> {

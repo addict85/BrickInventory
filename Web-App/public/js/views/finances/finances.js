@@ -127,7 +127,7 @@ function sumsFrom(o) {
   };
 }
 
-export async function loadFinance() {
+async function loadFinance() {
   const hadTable = financeLoading();
   // All with the same account filter — otherwise a total from one scope would sit next to a listing from
   // another. The rows come from the valuations, every number above and below them from ONE snapshot.
@@ -148,7 +148,7 @@ export async function loadFinance() {
   const partsItems = partsVal.success ? partsVal.parts : [];
   const figsItems = figsVal.success ? figsVal.figs : [];
   const allRows = [...(d.sets || []), ...partsItems, ...figsItems];
-  const multiAccount = new Set(allRows.flatMap(z => (z.owners || []).map(o => o.id))).size > 1;
+  const multiAccount = new Set(allRows.flatMap(row => (row.owners || []).map(o => o.id))).size > 1;
   showMetrics(overview);
   showAccessHint(d.sets.some(s => s.error_code === 'no_bricklink_access'));
   showChart(overview);

@@ -58,7 +58,7 @@ function dismissRbHint() {
 
 // ── LANGUAGE HELPERS ────────────────────────────────────────────────────────
 /** @param {string} lang */
-export function setLang(lang) {
+function setLang(lang) {
   applyLang(lang, true);
   _updateLangSelect();
 }

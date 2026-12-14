@@ -33,8 +33,12 @@ const STATES = new Set(['N', 'U']);
 
 /** The row as read (db/rows.ts); a CHECK keeps `direction` to two values, the point in time
  * goes out as ISO text as in JSON. */
-function asAlarm<Z extends repo.AlarmRow>(z: Z): Omit<Z, 'direction' | 'last_triggered_at'> & PriceAlert {
-  return { ...z, direction: z.direction as Direction, last_triggered_at: z.last_triggered_at?.toISOString() ?? null };
+function asAlarm<Z extends repo.AlarmRow>(row: Z): Omit<Z, 'direction' | 'last_triggered_at'> & PriceAlert {
+  return {
+    ...row,
+    direction: row.direction as Direction,
+    last_triggered_at: row.last_triggered_at?.toISOString() ?? null,
+  };
 }
 
 export interface AlarmInput {

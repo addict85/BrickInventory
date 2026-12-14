@@ -56,16 +56,16 @@ test('set entries without a price: priced in their condition', { concurrency: 1 
           WHERE user_id = $1 AND set_number = $2 ORDER BY id`,
         [uid, sn],
       )
-      .then(r => r.map(z => [z.price, z.condition]));
+      .then(r => r.map(row => [row.price, row.condition]));
 
   await t.test('backfill: a used acquisition gets the used price', async () => {
-    for (const [z, p] of [
+    for (const [condition, p] of [
       ['N', 100],
       ['U', 60],
     ])
       await db.run(
         `INSERT INTO price_cache (set_number, condition, currency_code, avg_price) VALUES ($1,$2,'CHF',$3)`,
-        [BACK, z, p],
+        [BACK, condition, p],
       );
     await db.run('INSERT INTO sets (user_id, set_number) VALUES ($1,$2)', [uid, BACK]);
     await db.run(
@@ -78,13 +78,13 @@ test('set entries without a price: priced in their condition', { concurrency: 1 
   });
 
   await t.test('history: a new entry falls back to the history in the condition of the set', async () => {
-    for (const [z, p] of [
+    for (const [condition, p] of [
       ['N', 99],
       ['U', 55],
     ])
       await db.run(
         `INSERT INTO price_history (set_number, condition, currency_code, avg_price) VALUES ($1,$2,'CHF',$3)`,
-        [HIST, z, p],
+        [HIST, condition, p],
       );
     await db.run('INSERT INTO sets (user_id, set_number) VALUES ($1,$2)', [uid, HIST]);
     await db.run(

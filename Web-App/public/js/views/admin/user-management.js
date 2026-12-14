@@ -14,7 +14,7 @@ import { subscribe } from '../../core/events.js';
 /** @typedef {import('../../../../frontend-types/contract').AccountInList} Account */
 
 // ── USER MGMT ─────────────────────────────────────────
-export async function loadUsers() {
+async function loadUsers() {
   const d = await api('GET', '/v2/auth/users');
   if (!d.success) return;
   // The name comes first: on the phone it's the card title (data-label empty). No ID column: the

@@ -113,7 +113,7 @@ function enterRbKeyFromAdd() {
  * From the add-set dialog straight to the existing set.
  * @param {string} nr
  */
-export function captureForSet(nr) {
+function captureForSet(nr) {
   G('add-num').value = '';
   resetUnknown();
   closeCapture();

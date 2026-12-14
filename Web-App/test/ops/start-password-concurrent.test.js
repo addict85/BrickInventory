@@ -40,7 +40,7 @@ function writer(nr) {
 
 test('all processes write the file', async () => {
   const results = await Promise.all([1, 2, 3, 4, 5, 6, 7, 8].map(writer));
-  for (const e of results) assert.equal(e.code, 0, e.error.split('\n').find(z => z.includes('Error')) ?? e.error);
+  for (const e of results) assert.equal(e.code, 0, e.error.split('\n').find(line => line.includes('Error')) ?? e.error);
   const file = _req('src/account/startPassword.js').startPasswordFile();
   assert.match(fs.readFileSync(file, 'utf8'), /^admin\np\d-\d+\n$/);
   const remainders = fs.readdirSync(path.dirname(file)).filter(n => n.startsWith('admin-startpasswort.txt.'));

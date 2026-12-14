@@ -94,13 +94,13 @@ test('email verification against a real database', async t => {
   await t.test('an expired token is rejected and changes nothing', async () => {
     const u = await newUser('abgelaufen', { minutesValid: -5 });
     await assert.rejects(verifyEmailToken(u.token), INVALID);
-    const z = await condition(u.id);
+    const row = await condition(u.id);
     assert.deepEqual(
-      [z.email, z.email_verified, z.registration_pending],
+      [row.email, row.email_verified, row.registration_pending],
       [null, false, true],
       'An expired token confirmed',
     );
-    assert.notEqual(z.new_email_token, null, 'The fields were wrongly cleared');
+    assert.notEqual(row.new_email_token, null, 'The fields were wrongly cleared');
   });
 
   await t.test('an unknown token is rejected', async () => {
@@ -123,8 +123,8 @@ test('email verification against a real database', async t => {
     const second = await newUser('zweite', { email: 'GETEILT@example.ch' });
     await verifyEmailToken(first.token);
     await assert.rejects(verifyEmailToken(second.token), { code: 'email_taken' });
-    const z = await condition(second.id);
-    assert.deepEqual([z.email, z.registration_pending, z.new_email_token], [null, true, null]);
+    const row = await condition(second.id);
+    assert.deepEqual([row.email, row.registration_pending, row.new_email_token], [null, true, null]);
   });
 
   // The five cases via the API route are REMOVED

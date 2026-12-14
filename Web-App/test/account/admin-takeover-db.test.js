@@ -46,8 +46,8 @@ const { decrypt } = _req('src/infra/secret.js');
 /** A real second factor; the recovery codes come back. */
 async function withFactor(uid) {
   await S.asAccount(uid, () => zf.beginSetup(uid));
-  const z = await db.get('SELECT secret FROM second_factor WHERE user_id = $1', [uid]);
-  const secret = zf.fromBase32(decrypt(z.secret, zf.secondFactorContext(uid)));
+  const row = await db.get('SELECT secret FROM second_factor WHERE user_id = $1', [uid]);
+  const secret = zf.fromBase32(decrypt(row.secret, zf.secondFactorContext(uid)));
   return S.asAccount(uid, () => zf.confirmSetup(uid, zf.hotp(secret, zf.timeStep(Date.now()))));
 }
 const mails = [];
@@ -133,7 +133,7 @@ test('admin takes over an account', { concurrency: 1, timeout: 180_000 }, async 
     return _req('src/account/adminActions.js').runDueTakeoversFrom();
   };
   const open = async uid =>
-    (await db.all('SELECT type FROM admin_takeovers WHERE target_id = $1 ORDER BY type', [uid])).map(z => z.type);
+    (await db.all('SELECT type FROM admin_takeovers WHERE target_id = $1 ORDER BY type', [uid])).map(row => row.type);
   const inTime = r => {
     assert.equal(r.status, 200, JSON.stringify(r.body));
     const hours = (Date.parse(r.body.effective_at) - Date.now()) / 3_600_000;
@@ -302,9 +302,9 @@ test('admin takes over an account', { concurrency: 1, timeout: 180_000 }, async 
 
   await t.test('the account list shows announced changes with their time', async () => {
     const r = await fetch(`${base}/api/v2/auth/users`).then(x => x.json());
-    const z = r.users.find(u => u.id === vw2);
-    assert.deepEqual(z.announced.map(a => a.type).sort(), ['password', 'revoke_role']);
-    assert.ok(z.announced.every(a => Date.parse(a.effective_at) > Date.now()));
+    const row = r.users.find(u => u.id === vw2);
+    assert.deepEqual(row.announced.map(a => a.type).sort(), ['password', 'revoke_role']);
+    assert.ok(row.announced.every(a => Date.parse(a.effective_at) > Date.now()));
   });
 
   await t.test('… whoever lost the role no longer enforces anything', async () => {

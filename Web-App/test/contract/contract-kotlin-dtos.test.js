@@ -67,8 +67,8 @@ const mapping = (more = {}) => ({
   ...more,
 });
 
-/** The Kotlin file from a mini contract. @param {Record<string, any>} schemas @param {Record<string, any>} [z] @param {any} [paths] */
-const out = (schemas, z, paths = {}) => create({ components: { schemas }, paths }, /** @type {any} */ (mapping(z)));
+/** The Kotlin file from a mini contract. @param {Record<string, any>} schemas @param {Record<string, any>} [row] @param {any} [paths] */
+const out = (schemas, row, paths = {}) => create({ components: { schemas }, paths }, /** @type {any} */ (mapping(row)));
 
 test('a required response field has no default, an optional one reads as its empty value', () => {
   const kt = out({

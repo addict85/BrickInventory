@@ -85,9 +85,9 @@ export const withEffectMark = <T>(k: IdempotencyContext, uid: number, key: strin
 /** v1 responses from before the context; startup re-encrypts them. */
 export async function reencryptResponses(k: IdempotencyContext): Promise<number> {
   let n = 0;
-  for (const z of await k.repository.oldResponses()) {
-    const reencrypted = rekey(z.response, responseContext(z.user_id, z.key));
-    if (reencrypted) n += await k.repository.replaceResponse(z.user_id, z.key, z.response, reencrypted);
+  for (const row of await k.repository.oldResponses()) {
+    const reencrypted = rekey(row.response, responseContext(row.user_id, row.key));
+    if (reencrypted) n += await k.repository.replaceResponse(row.user_id, row.key, row.response, reencrypted);
   }
   return n;
 }

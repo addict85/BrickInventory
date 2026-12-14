@@ -50,10 +50,10 @@ export async function imagesFromCatalog<T extends ImageItem>(
     const rows = await k.imageState.partImages([...new Set(parts.map(p => String(p.part_number)))]);
     const m = new Map(rows.map(r => [`${r.part_number}|${r.color_id}`, r] as const));
     for (const p of parts) {
-      const z = m.get(`${p.part_number}|${p.color_id ?? NO_COLOR}`);
-      if (z) {
-        p.image_local = z.image_local;
-        p.image_url = z.image_url;
+      const row = m.get(`${p.part_number}|${p.color_id ?? NO_COLOR}`);
+      if (row) {
+        p.image_local = row.image_local;
+        p.image_url = row.image_url;
       }
     }
   }
@@ -61,10 +61,10 @@ export async function imagesFromCatalog<T extends ImageItem>(
   const rows = await k.imageState.minifigImages([...new Set(minifigs.map(p => String(p.part_number)))]);
   const m = new Map(rows.map(r => [r.fig_number, r] as const));
   for (const p of minifigs) {
-    const z = m.get(String(p.part_number));
-    if (z) {
-      p.image_local = z.image_local;
-      p.image_url = z.image_url;
+    const row = m.get(String(p.part_number));
+    if (row) {
+      p.image_local = row.image_local;
+      p.image_url = row.image_url;
     }
   }
 }

@@ -173,10 +173,10 @@ async function finances(_t, a) {
     const lines = [...document.querySelectorAll('[data-fin-kind="sets"] tbody tr')].map(z => ({
       menge: z.querySelector('.qbadge')?.textContent, per: z.querySelector('.fin-value .fin-per')?.textContent || '' }));
     return { lines, card: document.getElementById('fin-cost-basis-sub').textContent, line: ${text('#portfolio-chart')} }; })()`);
-  const single = f.lines.filter(z => z.menge === '×1');
+  const single = f.lines.filter(row => row.menge === '×1');
   assert.ok(single.length >= 2, 'test data: rows with quantity 1');
   assert.deepEqual(
-    single.filter(z => z.per),
+    single.filter(row => row.per),
     [],
     'at quantity 1 the unit price is still next to the market value',
   );

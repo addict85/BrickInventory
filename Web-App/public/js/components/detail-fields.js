@@ -16,7 +16,7 @@ import { viewState } from '../core/view-state.js';
  * typed, and saving per character left an intermediate state in the database for every letter.
  * @param {string} sn
  */
-export async function saveSetLocation(sn) {
+async function saveSetLocation(sn) {
   const el = G('m-storage');
   if (!el) return;
   const d = await api('PUT', `/v2/sets/${encodeURIComponent(sn)}/storage`, { storage: el.value });
@@ -56,7 +56,7 @@ const detailFieldsState = viewState(() => ({
  * an empty selection — and that is exactly when one looks.
  * @param {unknown[] | null | undefined} names
  */
-export function setLocationStock(names) {
+function setLocationStock(names) {
   detailFieldsState.locations = [...new Set((names || []).filter(Boolean).map(String))].sort((a, b) =>
     a.localeCompare(b),
   );
@@ -113,7 +113,7 @@ export function locationBlock(id, value, attrs = '') {
  * Chosen from the list — or "new place".
  * @param {string} id identifier of the text field; the selection is called id + "-sel".
  */
-export function locationSelected(id) {
+function locationSelected(id) {
   const sel = G(`${id}-sel`),
     field = G(id);
   if (!sel || !field) return;
@@ -137,7 +137,7 @@ export function locationSelected(id) {
  * selection next to it is updated. `this` is the field (the dispatcher calls with the element as receiver).
  * @this {HTMLInputElement}
  */
-export function locationTyped() {
+function locationTyped() {
   const sel = G(`${this?.id}-sel`);
   if (!sel) return;
   const place = String(this.value || '').trim();
@@ -235,7 +235,7 @@ registerActions({
  * the same rule as for the account filter.
  * @param {import('../../../frontend-types/contract').Storage[]} locations
  */
-export function initStorageSelects(locations) {
+function initStorageSelects(locations) {
   // Long names shortened: a select field is as wide as its longest option; the full name is in the title.
   const short = (/** @type {string} */ s) => (s.length > 32 ? s.slice(0, 30) + '…' : s);
   const opts = joinHtml([

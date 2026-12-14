@@ -67,9 +67,9 @@ function certificate(dir, name, san) {
 }
 
 /** Just enough SMTP for nodemailer: EHLO, AUTH PLAIN, MAIL, RCPT, DATA, QUIT. */
-function smtpServer(z) {
+function smtpServer(entry) {
   const post = [];
-  const srv = tls.createServer({ key: z.key, cert: z.pem }, s => {
+  const srv = tls.createServer({ key: entry.key, cert: entry.pem }, s => {
     let buffer = '',
       data = null;
     s.on('error', () => {});
@@ -137,7 +137,8 @@ test('SMTP over TLS only with a verified certificate', { concurrency: 1, timeout
     b.srv.close();
     fs.rmSync(dir, { recursive: true, force: true });
     await db.run('DELETE FROM global_settings WHERE key = ANY($1)', [KEY]);
-    for (const z of prior) await db.run('INSERT INTO global_settings (key, value) VALUES ($1, $2)', [z.key, z.value]);
+    for (const row of prior)
+      await db.run('INSERT INTO global_settings (key, value) VALUES ($1, $2)', [row.key, row.value]);
     await db.run('DELETE FROM users WHERE id = $1', [uid]);
     await db.pool.end().catch(() => {});
   });
@@ -217,7 +218,10 @@ test('SMTP over TLS only with a verified certificate', { concurrency: 1, timeout
     const r = await storeIt({ smtp_tls_fingerprint: right.fp, smtp_tls_ca: right.pem });
     assert.equal(r.status, 200, JSON.stringify(r.body));
     const saved = Object.fromEntries(
-      (await db.all('SELECT key, value FROM global_settings WHERE key = ANY($1)', [KEY])).map(z => [z.key, z.value]),
+      (await db.all('SELECT key, value FROM global_settings WHERE key = ANY($1)', [KEY])).map(row => [
+        row.key,
+        row.value,
+      ]),
     );
     assert.equal(saved.smtp_tls_fingerprint, right.fp);
     assert.equal(saved.smtp_insecure_tls, undefined);

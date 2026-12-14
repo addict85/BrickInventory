@@ -3,11 +3,11 @@ import type { DevicesReadContract } from '../readContract';
 import type { Family } from './deviceKeys';
 
 export async function familyRequestKey(db: DbInterface, f: Family): Promise<string | null> {
-  const z = await db.get<{ public_key: string }>(
+  const row = await db.get<{ public_key: string }>(
     'SELECT public_key FROM request_keys WHERE user_id = $1 AND token_family = $2::timestamptz',
     [f.uid, f.since],
   );
-  return z?.public_key ?? null;
+  return row?.public_key ?? null;
 }
 
 /** The `since` of every family of the account with a request key, to the millisecond as Family carries it. */

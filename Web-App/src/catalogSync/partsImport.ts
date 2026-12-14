@@ -66,14 +66,14 @@ export async function rememberSetParts(k: CatalogSyncContext, n: string, rows: S
   await k.catalog.rememberSetPartRows(n, rows, k.db);
   await k.catalog.rememberBlNumbers(
     'part',
-    rows.map(z => ({ rbId: z.partNumber, blId: z.blNumber ?? '' })),
+    rows.map(row => ({ rbId: row.partNumber, blId: row.blNumber ?? '' })),
     k.db,
   );
 }
 
 /** If an image is missing, the image job loads it later. */
 export async function enqueueSetPartImages(k: CatalogSyncContext, n: string, rows: SetPartRow[]) {
-  if (rows.some(z => z.imageUrl && !z.imageLocal))
+  if (rows.some(row => row.imageUrl && !row.imageLocal))
     await k.jobQueue.enqueue('images', { set_number: n }, { key: `images:${n}`, maxAttempts: 3 });
 }
 

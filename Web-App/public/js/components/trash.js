@@ -53,7 +53,7 @@ export async function loadTrash(focusAfter) {
   const list = G('trash-list');
   if (!list) return;
   const before = focusAfter
-    ? [...list.querySelectorAll('.pk-row')].findIndex(z => z.getAttribute('data-pk-id') === focusAfter)
+    ? [...list.querySelectorAll('.pk-row')].findIndex(el => el.getAttribute('data-pk-id') === focusAfter)
     : -1;
   const [d, accounts] = await Promise.all([api('GET', '/v2/trash'), accountsNames()]);
   const empty = G('trash-empty');
@@ -95,7 +95,7 @@ async function restore(ids) {
 }
 
 /** @param {string} id */
-export async function restoreFromTrash(id) {
+async function restoreFromTrash(id) {
   if (!(await restore([id]))) return;
   // The "undo" of the same deletion would have nothing left to restore.
   for (const t of document.querySelectorAll('#toasts [data-trash]'))
@@ -107,7 +107,7 @@ export async function restoreFromTrash(id) {
 
 // Permanently means irreversibly: hence the question before.
 /** @param {string} id */
-export async function deleteFromTrashPermanently(id) {
+async function deleteFromTrashPermanently(id) {
   const yes = await confirmDelete(tRaw('trash.delete_final'), tRaw('common.delete_text'), 'delete', {
     button: 'confirm.btn.permanently_delete',
     kind: 'bd',
@@ -122,7 +122,7 @@ export async function deleteFromTrashPermanently(id) {
 }
 
 /** Final for every entry, so the server wants a fresh proof; its dialog is the only question. */
-export async function emptyTrash() {
+async function emptyTrash() {
   const d = await withStepUp(proof => api('DELETE', '/v2/trash', proof), 'password', 'code', {
     title: tRaw('trash.clear'),
     text: tRaw('trash.clear_confirm'),

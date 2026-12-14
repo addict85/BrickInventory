@@ -29,7 +29,7 @@ const { accessOrSkip, missingPrecondition } = require('../helpers/db');
 const { createDb, dbConfigFromEnvironment } = require(path.join(q.DIST, 'db', 'database.js'));
 const { asRequest, asWebRequest } = _req('src/infra/accountContext.js');
 
-const ids = lines => [...new Set(lines.map(z => Number(z.user_id)))].sort((x, y) => x - y);
+const ids = lines => [...new Set(lines.map(row => Number(row.user_id)))].sort((x, y) => x - y);
 const FORGED = /the proven account changed within the transaction/;
 
 test('a second account cannot be proven unnoticed within a request', { concurrency: 1 }, async t => {
@@ -71,7 +71,7 @@ test('a second account cannot be proven unnoticed within a request', { concurren
   }
   const as = (uid, f) => asWebRequest({ session: { userId: uid }, sessionID: sid[uid] }, f);
   const setsOf = async uid =>
-    (await own.all(`SELECT set_number FROM sets WHERE user_id = $1 ORDER BY 1`, [uid])).map(z => z.set_number);
+    (await own.all(`SELECT set_number FROM sets WHERE user_id = $1 ORDER BY 1`, [uid])).map(row => row.set_number);
   const proveB = `SELECT prove_account('${sid[B]}')`;
 
   await t.test('set_config(app.account) inside a transaction changes nothing', async () => {

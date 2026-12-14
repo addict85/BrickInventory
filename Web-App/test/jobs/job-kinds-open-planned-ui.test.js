@@ -59,12 +59,12 @@ test('open, planned and failed jobs', async () => {
     await settle();
     assert.ok(await waitFor(() => d.querySelectorAll('.mon-kinds tbody tr').length === 3), 'Table');
     const rows = Object.fromEntries(
-      [...d.querySelectorAll('.mon-kinds tbody tr')].map(z => [
-        z.cells[0].textContent.trim(),
+      [...d.querySelectorAll('.mon-kinds tbody tr')].map(row => [
+        row.cells[0].textContent.trim(),
         {
-          open: z.cells[1].querySelector('.mon-digit')?.textContent.trim(),
-          next: z.cells[4].textContent.trim() !== '',
-          clear: !!z.querySelector('[data-click="emptyJobKind"]'),
+          open: row.cells[1].querySelector('.mon-digit')?.textContent.trim(),
+          next: row.cells[4].textContent.trim() !== '',
+          clear: !!row.querySelector('[data-click="emptyJobKind"]'),
         },
       ]),
     );
@@ -76,7 +76,7 @@ test('open, planned and failed jobs', async () => {
     );
     assert.equal(r.filter(x => x.next).length, 2, 'rates and prices show the next run');
     assert.equal(r.filter(x => x.clear).length, 1, 'clear only where something would go (prices)');
-    const listed = [...d.querySelectorAll('.mon-single tbody tr')].map(z => z.textContent);
+    const listed = [...d.querySelectorAll('.mon-single tbody tr')].map(row => row.textContent);
     assert.ok(
       listed.some(t => t.includes('Rebrickable antwortet nicht')),
       `the failed job is listed with its error: ${listed.join(' | ')}`,

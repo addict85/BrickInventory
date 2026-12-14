@@ -76,7 +76,7 @@ test('row types against the database', { concurrency: 1 }, async t => {
           AND c.relname = ANY($1)`,
       [[...schema.keys()]],
     );
-    const original = lines.map((/** @type {any} */ z) => `${z.t}.${z.s}${z.n ? '?' : ''}`);
+    const original = lines.map((/** @type {any} */ row) => `${row.t}.${row.s}${row.n ? '?' : ''}`);
     const generated = [...schema].flatMap(([t, sp]) => sp.map(s => `${t}.${s.name}${s.null ? '?' : ''}`));
     assert.ok(generated.length > 300, `only ${generated.length} columns read`);
     assert.deepEqual([...generated].sort(), [...original].sort());
@@ -87,8 +87,8 @@ test('row types against the database', { concurrency: 1 }, async t => {
     const missing = [...types].filter(x => !(x in PROBE));
     assert.deepEqual(missing, [], 'add a probe for new column types');
     for (const typeName of types) {
-      const z = await db.get(`SELECT (${PROBE[/** @type {keyof typeof PROBE} */ (typeName)]})::${typeName} AS v`);
-      assert.equal(kind(z.v), Z.jsType(typeName), `${typeName}: expected ${Z.jsType(typeName)}, came ${kind(z.v)}`);
+      const row = await db.get(`SELECT (${PROBE[/** @type {keyof typeof PROBE} */ (typeName)]})::${typeName} AS v`);
+      assert.equal(kind(row.v), Z.jsType(typeName), `${typeName}: expected ${Z.jsType(typeName)}, came ${kind(row.v)}`);
     }
   });
 });

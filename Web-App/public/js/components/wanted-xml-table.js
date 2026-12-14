@@ -210,9 +210,9 @@ const CORRECTION_FIELDS = {
   'purchase-price': (k, p, raw) => {
     const old = p.max_price ?? null;
     // 0 means "none", like MAXPRICE=-1 in the file.
-    const z = raw === '' ? 0 : Number(raw);
-    if (!Number.isFinite(z) || z < 0) return String(k.purchase_price ?? old ?? '');
-    const w = z > 0 ? z : null;
+    const price = raw === '' ? 0 : Number(raw);
+    if (!Number.isFinite(price) || price < 0) return String(k.purchase_price ?? old ?? '');
+    const w = price > 0 ? price : null;
     if (w === old) delete k.purchase_price;
     else k.purchase_price = w;
     return undefined;

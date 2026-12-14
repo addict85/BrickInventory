@@ -39,8 +39,8 @@ function tablesOf(sql) {
   const from = new Map();
   for (const m of sql.matchAll(/^CREATE TABLE (\w+) \(\n([\s\S]*?)\n\);/gm)) {
     const columns = [];
-    for (const z of (m[2] ?? '').split('\n')) {
-      const s = /^ {2}("?[a-z_][a-z0-9_]*"?) (.+?),?$/.exec(z);
+    for (const line of (m[2] ?? '').split('\n')) {
+      const s = /^ {2}("?[a-z_][a-z0-9_]*"?) (.+?),?$/.exec(line);
       if (!s || /^(CONSTRAINT|PRIMARY|UNIQUE|CHECK|FOREIGN|EXCLUDE)\b/i.test(s[1] ?? '')) continue;
       const rest = s[2] ?? '';
       const type = rest

@@ -91,9 +91,9 @@ test('job lease, exclusivity and abort', { concurrency: 1 }, async t => {
     await until(async () => (await status()) === 'done', 8000);
     await w.stop(100);
     await w2.stop(100);
-    const z = await db.get('SELECT status, attempts FROM jobs WHERE id = $1', [id]);
+    const entry = await db.get('SELECT status, attempts FROM jobs WHERE id = $1', [id]);
     assert.deepEqual(
-      { starts, ...z },
+      { starts, ...entry },
       { starts: 1, status: 'done', attempts: 1 },
       'a job without its own heartbeat runs exactly once',
     );
@@ -124,7 +124,7 @@ test('job lease, exclusivity and abort', { concurrency: 1 }, async t => {
     assert.equal(await A.claimJob(['csv_sync'], 60, 'B', ['csv_sync']), null, 'B claims after A has committed');
     const running = await db.all("SELECT locked_by FROM jobs WHERE type = 'csv_sync' AND status = 'running'");
     assert.deepEqual(
-      running.map(z => z.locked_by),
+      running.map(row => row.locked_by),
       ['A'],
       'the second connection does not claim a second csv_sync',
     );

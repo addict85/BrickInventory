@@ -302,7 +302,7 @@ test('new email address only after confirmation', { concurrency: 1 }, async t =>
       await c.query(`ALTER TABLE users RENAME COLUMN email_neu_token TO new_email_token`);
       await c.query(`ALTER TABLE users RENAME COLUMN email_neu_bis TO new_email_until`);
       await c.query(`ALTER TABLE users RENAME COLUMN registrierung_offen TO registration_pending`);
-      const z = Object.fromEntries(
+      const row = Object.fromEntries(
         (
           await c.query(
             `SELECT id, email, new_email, new_email_token, new_email_until IS NOT NULL AS until,
@@ -311,7 +311,7 @@ test('new email address only after confirmation', { concurrency: 1 }, async t =>
           )
         ).rows.map(r => [r.id, r]),
       );
-      assert.deepEqual(z[ids.valid], {
+      assert.deepEqual(row[ids.valid], {
         id: ids.valid,
         email: null,
         new_email: addr('gueltig'),
@@ -319,7 +319,7 @@ test('new email address only after confirmation', { concurrency: 1 }, async t =>
         until: true,
         verification_token: null,
       });
-      assert.deepEqual(z[ids.previous], {
+      assert.deepEqual(row[ids.previous], {
         id: ids.previous,
         email: null,
         new_email: addr('altlink'),
@@ -327,8 +327,8 @@ test('new email address only after confirmation', { concurrency: 1 }, async t =>
         until: false,
         verification_token: null,
       });
-      assert.equal(z[ids.open].email, addr('offen'), 'an open registration keeps its address');
-      assert.equal(z[ids.fest].email, addr('fest'));
+      assert.equal(row[ids.open].email, addr('offen'), 'an open registration keeps its address');
+      assert.equal(row[ids.fest].email, addr('fest'));
     } finally {
       await c.query('ROLLBACK');
       c.release();
@@ -356,7 +356,7 @@ test('new email address only after confirmation', { concurrency: 1 }, async t =>
       await c2.query(`ALTER TABLE users RENAME COLUMN email_neu_token TO new_email_token`);
       await c2.query(`ALTER TABLE users RENAME COLUMN email_neu_bis TO new_email_until`);
       await c2.query(`ALTER TABLE users RENAME COLUMN registrierung_offen TO registration_pending`);
-      const z = (
+      const row = (
         await c2.query(
           `SELECT email, new_email, new_email_token, new_email_until IS NOT NULL AS until, verification_token
         FROM users WHERE id = ANY($1) ORDER BY id`,
@@ -364,7 +364,7 @@ test('new email address only after confirmation', { concurrency: 1 }, async t =>
         )
       ).rows;
       assert.deepEqual(
-        z,
+        row,
         [
           { email: null, new_email: addr('reg'), new_email_token: 'h4', until: true, verification_token: null },
           { email: addr('best'), new_email: null, new_email_token: null, until: false, verification_token: null },

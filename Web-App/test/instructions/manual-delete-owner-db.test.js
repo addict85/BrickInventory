@@ -196,10 +196,10 @@ test('both valuations carry the owner along', async t => {
   ]) {
     const lines = (await hole(path))[field] || [];
     assert.equal(lines.length, 2, `${kind}: precondition has two entries`);
-    for (const z of lines) {
-      assert.ok(z.user_id, `${kind}: user_id missing — without it withOwnerNames() attaches nothing`);
-      assert.equal(z.owners?.length, 1, `${kind}: exactly one owner badge expected`);
-      assert.equal(z.owners[0].id, z.user_id, `${kind}: badge must match the owner`);
+    for (const row of lines) {
+      assert.ok(row.user_id, `${kind}: user_id missing — without it withOwnerNames() attaches nothing`);
+      assert.equal(row.owners?.length, 1, `${kind}: exactly one owner badge expected`);
+      assert.equal(row.owners[0].id, row.user_id, `${kind}: badge must match the owner`);
     }
   }
 });

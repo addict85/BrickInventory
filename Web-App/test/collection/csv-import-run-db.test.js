@@ -68,7 +68,7 @@ test('CSV import: no double booking', { concurrency: 1 }, async t => {
         uid,
         `${prefix}%`,
       ])
-    ).map((/** @type {any} */ z) => z.set_number);
+    ).map((/** @type {any} */ row) => row.set_number);
   testImageWorker(t, { loadSetImage: async () => null });
   const NAME = `csvlauf-${process.pid}`;
   await db.run('DELETE FROM users WHERE username=$1', [NAME]);
@@ -81,7 +81,7 @@ test('CSV import: no double booking', { concurrency: 1 }, async t => {
 
   const importIt = async lines => {
     const fd = new FormData();
-    fd.append('file', new Blob(['set_number,quantity\n' + lines.map(z => `${z},1`).join('\n')]), 'import.csv');
+    fd.append('file', new Blob(['set_number,quantity\n' + lines.map(row => `${row},1`).join('\n')]), 'import.csv');
     const r = await fetch(`${base}/api/v2/sets/import/csv`, { method: 'POST', body: fd });
     assert.equal(r.status, 200, await r.text());
   };

@@ -72,7 +72,7 @@ export async function zipCsvs(
 
 interface ZipArchiveHandle {
   on(e: 'error', f: (e: Error) => void): void;
-  pipe(z: Writable): void;
+  pipe(out: Writable): void;
   append(content: string, o: { name: string }): void;
   finalize(): Promise<void>;
 }

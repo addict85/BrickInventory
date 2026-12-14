@@ -83,11 +83,11 @@ test('payloads of the jobs', { concurrency: 1 }, async t => {
       { deadlineSec: 60 },
     );
     assert.equal(await w.processOne(), true);
-    const z = await db.get('SELECT status, attempts, error_message FROM jobs WHERE id = $1', [id]);
+    const row = await db.get('SELECT status, attempts, error_message FROM jobs WHERE id = $1', [id]);
     assert.equal(ran, 0, 'the handler ran with an invalid payload');
     assert.equal(abandoned, 0);
-    assert.equal(z.status, 'error');
-    assert.equal(z.attempts, 1);
-    assert.match(z.error_message, /payload for brickset invalid: set_number/);
+    assert.equal(row.status, 'error');
+    assert.equal(row.attempts, 1);
+    assert.match(row.error_message, /payload for brickset invalid: set_number/);
   });
 });

@@ -16,7 +16,7 @@ import type { TakeoverKind } from './repository/takeovers';
 
 /** Only report, change nothing: only the owner knows which address was meant. */
 export async function reportInvalidAddresses(k: AccountContext): Promise<number[]> {
-  const ids = (await k.accounts.allAddresses()).filter(z => !emailValid(z.email)).map(z => z.id);
+  const ids = (await k.accounts.allAddresses()).filter(row => !emailValid(row.email)).map(row => row.id);
   if (ids.length)
     log.warn(
       `⚠️  [account] ${ids.length} account(s) with an email address that is not a single plain address ` +
@@ -38,7 +38,7 @@ export async function reportPendingAddresses(k: AccountContext): Promise<number[
 
 export async function accountsList(k: AccountContext) {
   const accounts = await k.accounts.allAccounts();
-  const withFactor = await k.factors.activeAmong(accounts.map(z => z.id));
+  const withFactor = await k.factors.activeAmong(accounts.map(row => row.id));
   // Announced changes to administrators (24 h): the other administrators should see them, not only by mail.
   const announced = new Map<number, { type: TakeoverKind; effective_at: string }[]>();
   for (const a of await k.takeovers.announced())
@@ -46,7 +46,11 @@ export async function accountsList(k: AccountContext) {
       ...(announced.get(a.target_id) ?? []),
       { type: a.type, effective_at: new Date(a.effective_at).toISOString() },
     ]);
-  return accounts.map(z => ({ ...z, second_factor: withFactor.has(z.id), announced: announced.get(z.id) ?? [] }));
+  return accounts.map(row => ({
+    ...row,
+    second_factor: withFactor.has(row.id),
+    announced: announced.get(row.id) ?? [],
+  }));
 }
 
 export async function profile(k: AccountContext, id: number) {

@@ -63,21 +63,21 @@ test('starting the job process queues everything as a job', { concurrency: 1 }, 
 
   const lines = await db.all(`SELECT type, dedupe_key, payload, EXTRACT(EPOCH FROM due_at - NOW())::int AS in_sek
                                  FROM jobs WHERE status = 'pending'`);
-  const plan = type => lines.find(z => z.dedupe_key === `plan:${type}`);
+  const plan = type => lines.find(row => row.dedupe_key === `plan:${type}`);
 
   await t.test('every scheduled kind has an appointment', () => {
     for (const { kind } of require('../helpers/sources')
       .testServices()
       .jobQueue.registeredKinds()
       .filter(a => a.schedule))
-      assert.ok(plan(kind), `no schedule for ${kind}; present are: ${lines.map(z => z.dedupe_key).join(', ')}`);
+      assert.ok(plan(kind), `no schedule for ${kind}; present are: ${lines.map(row => row.dedupe_key).join(', ')}`);
     assert.ok(
       plan('csv_sync').in_sek <= 0 && plan('csv_sync').payload.onStart,
       'the catalog is checked right at startup',
     );
     assert.ok(plan('prices').in_sek <= 30, 'the price job runs 30 s after startup');
     assert.ok(
-      lines.some(z => z.type === 'exchange_rates'),
+      lines.some(row => row.type === 'exchange_rates'),
       'no exchange-rate job',
     );
   });
@@ -86,7 +86,7 @@ test('starting the job process queues everything as a job', { concurrency: 1 }, 
     const { FOLLOWUP_RUNS } = _req('src/management/startFollowUpRuns.js');
     for (const step of Object.keys(FOLLOWUP_RUNS))
       assert.ok(
-        lines.some(z => z.dedupe_key === `followup:${step}`),
+        lines.some(row => row.dedupe_key === `followup:${step}`),
         `Follow-up ${step} is missing`,
       );
     runs.push(await _req('startup/jobsProcess.js').startJobs(require('../helpers/sources').testServices()));

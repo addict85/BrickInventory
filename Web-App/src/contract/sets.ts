@@ -266,7 +266,8 @@ export const QuantityChanged = GenericResponse.extend({
 
 /** A new set; the same fields for the stream (add-stream). */
 const NewSet = z.strictObject({
-  set_number: z.union([z.string().max(64), z.number()]).optional(),
+  // Older apps send the number as a number; a missing one keeps the code acquireSet() raised.
+  set_number: input.requiredText(64, 'invalid', 'set_number_required', { type: ['string', 'integer'] }),
   quantity: input.pieceCount(),
   purchase_price: input.money('purchase_price'),
   condition: CONDITION.nullable().optional(),

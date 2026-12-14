@@ -46,8 +46,8 @@ function blIdsTile(previous: Tile, mapped: number, total: number): Tile | null {
 
 /** Counted once: open, done and failed from the same query. */
 async function instructionJobs(k: ManagementContext, ab: Degradations) {
-  const z = await ab.orElse('instructions', k.jobQueue.countKind('instructions'), null);
-  return { open: z ? z.pending + z.running : 0, done: z?.done ?? 0, error: z?.error ?? 0 };
+  const row = await ab.orElse('instructions', k.jobQueue.countKind('instructions'), null);
+  return { open: row ? row.pending + row.running : 0, done: row?.done ?? 0, error: row?.error ?? 0 };
 }
 
 function instructionsTile(previous: Tile, a: { open: number; done: number; error: number }): Tile | null {

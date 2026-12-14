@@ -66,7 +66,7 @@ function openLogViewer() {
  * @param {{ time?: string, minutes?: number }} payload
  * @param {Element} [field]
  */
-export async function saveJobSchedule(name, payload, field) {
+async function saveJobSchedule(name, payload, field) {
   const d = await api('POST', '/v2/admin/job-schedule', { name, ...payload });
   if (d?.success) reportAtField(field);
   else showError(d);
@@ -267,7 +267,7 @@ export function stopMonitor() {
 }
 
 // ── Register handlers with the dispatcher (js/core/registry.js); it belongs to the module that implements it. ──
-export function clickJobTrigger() {
+function clickJobTrigger() {
   document.getElementById('btn-job-trigger')?.click();
 }
 
@@ -275,7 +275,7 @@ export function clickJobTrigger() {
  * @param {string} k
  * @this {HTMLInputElement}
  */
-export function saveJobTime(k) {
+function saveJobTime(k) {
   const m = /^\s*(\d{1,2})\s*[:.]?\s*(\d{2})\s*$/.exec(this.value);
   const valid = !!m && +m[1] < 24 && +m[2] < 60;
   fieldError(this.id, valid ? '' : tRaw('monitor.sched.invalid'));
@@ -288,7 +288,7 @@ export function saveJobTime(k) {
  * @param {string} k
  * @this {HTMLInputElement}
  */
-export function saveJobMinutes(k) {
+function saveJobMinutes(k) {
   saveJobSchedule(k, { minutes: Number(this.value) }, this);
 }
 

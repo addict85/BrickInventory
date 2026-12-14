@@ -141,19 +141,19 @@ export type Check =
 
 const spki = (c: X509Certificate) => c.publicKey.export({ format: 'der', type: 'spki' }) as Buffer;
 
-function checkLinks(z: X509Certificate[], raw: Buffer[], e: Expectation): string | null {
+function checkLinks(chain: X509Certificate[], raw: Buffer[], e: Expectation): string | null {
   const { now } = e;
-  for (let i = 0; i < z.length; i++) {
-    const c = z[i] as X509Certificate;
+  for (let i = 0; i < chain.length; i++) {
+    const c = chain[i] as X509Certificate;
     // Issuers only with the CA bit (ca also checks keyCertSign) and without KeyDescription: otherwise
     // an ordinary keystore key would sign a leaf with an invented description.
     if (i > 0 && (!c.ca || attestationExtension(raw[i] as Buffer))) return `glied_${i}_kein_aussteller`;
     // The leaf carries the validity the keystore inserts (often 1970–2048), not a real one.
     if (i > 0 && (new Date(c.validFrom) > now || new Date(c.validTo) < now)) return `glied_${i}_abgelaufen`;
-    const issuer = z[i + 1];
+    const issuer = chain[i + 1];
     if (issuer && (c.issuer !== issuer.subject || !c.verify(issuer.publicKey))) return `glied_${i}_signatur`;
   }
-  const last = z[z.length - 1] as X509Certificate;
+  const last = chain[chain.length - 1] as X509Certificate;
   const anchor =
     e.roots.find(w => spki(w).equals(spki(last))) ??
     e.roots.find(w => last.issuer === w.subject && last.verify(w.publicKey));
@@ -163,12 +163,12 @@ function checkLinks(z: X509Certificate[], raw: Buffer[], e: Expectation): string
 }
 
 /** The key itself: EC P-256, for signing, created in the device and not imported. */
-function checkKey(hw: Description['hardware'], z: (tag: number) => number | null): string | null {
-  if (z(TAG.algorithm) !== ALGORITHM_EC || z(TAG.curve) !== CURVE_P256) return 'not_ec_p256';
+function checkKey(hw: Description['hardware'], tagValue: (tag: number) => number | null): string | null {
+  if (tagValue(TAG.algorithm) !== ALGORITHM_EC || tagValue(TAG.curve) !== CURVE_P256) return 'not_ec_p256';
   const purposes = hw.get(TAG.purpose);
   if (!purposes || !children(expect(purposes, UNIVERSAL.SET)).some(t => theNumber(t) === PURPOSE_SIGN))
     return 'not_signing';
-  if (z(TAG.origin) !== ORIGIN_CREATED) return 'importiert';
+  if (tagValue(TAG.origin) !== ORIGIN_CREATED) return 'importiert';
   return null;
 }
 
@@ -185,19 +185,19 @@ function checkApp(b: Description, e: Expectation): string | null {
 function checkDescription(b: Description, e: Expectation): string | null {
   if (b.confidence === 'software' || b.keymintSecurity === 'software') return 'software_only';
   const hw = b.hardware;
-  const z = (tag: number) => {
+  const tagValue = (tag: number) => {
     const t = hw.get(tag);
     return t ? theNumber(t) : null;
   };
-  const key = checkKey(hw, z);
+  const key = checkKey(hw, tagValue);
   if (key) return key;
   const boot = checkBoot(hw.get(TAG.rootOfTrust));
   if (boot) return boot;
-  if (e.patchAtLeast && (z(TAG.patchLevel) ?? 0) < e.patchAtLeast) return 'patch_level_old';
+  if (e.patchAtLeast && (tagValue(TAG.patchLevel) ?? 0) < e.patchAtLeast) return 'patch_level_old';
   if (e.lockRequired !== false) {
     // The app requires unlock on every use (timeout 0, see DevicesKey.kt).
-    if (hw.has(TAG.withoutLogin) || !((z(TAG.loginKind) ?? 0) & LOGIN_KINDS)) return 'no_screen_lock';
-    if ((z(TAG.loginDeadline) ?? 0) !== 0) return 'lock_with_timeout';
+    if (hw.has(TAG.withoutLogin) || !((tagValue(TAG.loginKind) ?? 0) & LOGIN_KINDS)) return 'no_screen_lock';
+    if ((tagValue(TAG.loginDeadline) ?? 0) !== 0) return 'lock_with_timeout';
   }
   return checkApp(b, e);
 }
@@ -207,10 +207,10 @@ export function checkChain(chainB64: readonly string[], e: Expectation): Check {
   if (!chainB64.length || chainB64.length > AT_MOST_LINKS) return { ok: false, reason: 'chain_length' };
   try {
     const raw = chainB64.map(s => Buffer.from(s, 'base64'));
-    const z = raw.map(d => new X509Certificate(d));
-    const error = checkLinks(z, raw, e);
+    const chain = raw.map(d => new X509Certificate(d));
+    const error = checkLinks(chain, raw, e);
     if (error) return { ok: false, reason: error };
-    if (z.some(c => e.revoked.has(serialNumber(c)))) return { ok: false, reason: 'revoked' };
+    if (chain.some(c => e.revoked.has(serialNumber(c)))) return { ok: false, reason: 'revoked' };
     const ext = attestationExtension(raw[0] as Buffer);
     if (!ext) return { ok: false, reason: 'no_attestation' };
     const b = readDescription(ext);
@@ -218,7 +218,7 @@ export function checkChain(chainB64: readonly string[], e: Expectation): Check {
     if (reason) return { ok: false, reason };
     return {
       ok: true,
-      public_key: (z[0] as X509Certificate).publicKey,
+      public_key: (chain[0] as X509Certificate).publicKey,
       challenge: b.challenge,
       confidence: b.confidence,
     };

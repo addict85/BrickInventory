@@ -60,14 +60,14 @@ async function record(db, userId, setNumber, quantity, opt = {}) {
  */
 async function quantityOf(db, accounts, setNumber) {
   const ids = Array.isArray(accounts) ? accounts : [accounts];
-  const z = await db.get(
+  const row = await db.get(
     `SELECT COALESCE(SUM(a.quantity), 0)::int AS q
        FROM set_acquisitions a
        JOIN sets s ON s.user_id = a.user_id AND s.set_number = a.set_number
       WHERE a.user_id = ANY($1) AND a.set_number = $2`,
     [ids, setNumber],
   );
-  return z ? Number(z.q) : 0;
+  return row ? Number(row.q) : 0;
 }
 
 /** Does the stock row exist at all? Separate from the quantity because “no
@@ -179,7 +179,7 @@ async function holdsMinifig(db, userId, figNumber, opt = {}) {
  * Replaces the `SELECT quantity FROM parts` of the assertions.
  */
 async function subsetOf(db, userId, partNumber, colorId = 0) {
-  const z = await db.get(
+  const row = await db.get(
     `SELECT CASE WHEN COALESCE(p.source,'set') = 'manual'
                  THEN COALESCE((SELECT SUM(a.quantity) FROM part_acquisitions a
                                  WHERE a.user_id = p.user_id
@@ -193,7 +193,7 @@ async function subsetOf(db, userId, partNumber, colorId = 0) {
       WHERE p.user_id=$1 AND p.part_number=$2 AND COALESCE(p.color_id,0)=$3`,
     [userId, partNumber, colorId],
   );
-  return z ? Number(z.quantity) : null;
+  return row ? Number(row.quantity) : null;
 }
 
 /**
@@ -206,7 +206,7 @@ async function catalogSet(db, setNumber, f = {}) {
   let themeId = null;
   if (f.theme) {
     let h = 0;
-    for (const z of f.theme) h = (h * 31 + z.charCodeAt(0)) % 90000;
+    for (const ch of f.theme) h = (h * 31 + ch.charCodeAt(0)) % 90000;
     themeId = 900000 + h;
     await db.run('INSERT INTO rb_themes (id, name) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING', [themeId, f.theme]);
   }

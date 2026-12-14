@@ -5,6 +5,6 @@ export function countFlagged(
   feature: 'purchase_price_foreign' | 'purchase_price_converted',
 ): number {
   let n = 0;
-  for (const z of rows) if (z[feature]) n++;
+  for (const row of rows) if (row[feature]) n++;
   return n;
 }

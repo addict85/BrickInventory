@@ -41,7 +41,7 @@ import {
 } from '../../components/parts-cards.js';
 import { viewState } from '../../core/view-state.js';
 /** @typedef {import('../../../../frontend-types/contract').GET_api_v2_parts['parts'][number]} PartRow */
-export async function loadParts() {
+async function loadParts() {
   // Run stats + filters in parallel, then load data (needs filters first for UI)
   await Promise.all([loadPartsStats(), loadPartsFilters()]);
   await loadPartsData();
@@ -58,7 +58,7 @@ function setCatFilter() {
 }
 
 /** Clear search, spare part, color and category filters (button in the empty state). */
-export function resetPartsFilter() {
+function resetPartsFilter() {
   partsFilter.color = null;
   partsFilter.cat = null;
   for (const id of ['parts-search', 'parts-spare', 'parts-color', 'parts-cat']) {
@@ -348,7 +348,7 @@ atPhoneSwitch(() => {
 
 // ── MANUAL PARTS ─────────────────────────────────────────────────────────────
 
-export async function loadManualParts() {
+async function loadManualParts() {
   const [d, v] = await Promise.all([
     api('GET', `/v2/parts/manual${manualQuery('parts', 'parts-search')}`),
     // The same filter as the list above: otherwise counter and quantity from one scope would state next to
@@ -365,7 +365,7 @@ export async function loadManualParts() {
   }
 }
 
-export function renderManualParts() {
+function renderManualParts() {
   const el = G('manual-parts-list');
   drawPartsFilter();
   const parts = manualParts().filter(partFitsToFilter);

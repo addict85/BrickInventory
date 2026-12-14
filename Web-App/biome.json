@@ -192,6 +192,23 @@
       ]
     },
     {
+      "path": "./biome/row-names.grit",
+      "includes": [
+        "server.ts",
+        "src/**",
+        "jobs/**",
+        "routes/**",
+        "db/**",
+        "startup/**",
+        "clients/**",
+        "scripts/**",
+        "test/**",
+        "public/js/**",
+        "!public/js/app.bundle.js",
+        "!public/js/share.bundle.js"
+      ]
+    },
+    {
       "path": "./biome/ui-storage.grit",
       "includes": [
         "public/js/**",
@@ -396,12 +413,7 @@
       }
     },
     {
-      "includes": [
-        "public/js/components/charts.js",
-        "public/js/logviewer.js",
-        "public/js/views/shell/mobile.js",
-        "public/js/theme-boot.js"
-      ],
+      "includes": ["public/js/logviewer.js", "public/js/views/shell/mobile.js", "public/js/theme-boot.js"],
       "linter": {
         "rules": {
           "complexity": {

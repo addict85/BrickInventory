@@ -25,8 +25,8 @@ const db = testData();
 
 const EXCERPT = fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'attestation-status-excerpt.json'));
 const saved = async () => {
-  const z = await db.get("SELECT value FROM run_state WHERE key = 'attestation_widerruf'");
-  return z ? JSON.parse(z.value) : null;
+  const row = await db.get("SELECT value FROM run_state WHERE key = 'attestation_widerruf'");
+  return row ? JSON.parse(row.value) : null;
 };
 
 test('revocation list as a job', { concurrency: 1 }, async t => {

@@ -37,8 +37,8 @@ export function fromBase32(s: string): Buffer {
   let bits = 0,
     value = 0;
   const from: number[] = [];
-  for (const z of clean) {
-    value = (value << 5) | BASE32.indexOf(z);
+  for (const row of clean) {
+    value = (value << 5) | BASE32.indexOf(row);
     bits += 5;
     if (bits >= 8) {
       from.push((value >>> (bits - 8)) & 255);
@@ -49,9 +49,9 @@ export function fromBase32(s: string): Buffer {
 }
 
 export function hotp(key: Buffer, counter: number, digits = DIGITS): string {
-  const z = Buffer.alloc(8);
-  z.writeBigUInt64BE(BigInt(counter));
-  const h = crypto.createHmac('sha1', key).update(z).digest();
+  const row = Buffer.alloc(8);
+  row.writeBigUInt64BE(BigInt(counter));
+  const h = crypto.createHmac('sha1', key).update(row).digest();
   const o = (h[h.length - 1] ?? 0) & 15;
   const number = (h.readUInt32BE(o) & 0x7fffffff) % 10 ** digits;
   return String(number).padStart(digits, '0');
@@ -133,10 +133,10 @@ export async function beginSetup(k: FactorsContext, uid: number): Promise<string
 
 export async function confirmSetup(k: FactorsContext, uid: number, code: string): Promise<string[] | null> {
   return k.transact(async t => {
-    const z = await repo.lockUnconfirmedSecret(t.db, uid);
-    if (!z) return null;
+    const row = await repo.lockUnconfirmedSecret(t.db, uid);
+    if (!row) return null;
     const step = matchingStep(
-      decrypt(z.secret, secondFactorContext(uid)) ?? '',
+      decrypt(row.secret, secondFactorContext(uid)) ?? '',
       String(code ?? '').trim(),
       t.clock.now(),
     );
@@ -158,8 +158,8 @@ export async function checkCode(
   if (!input) return null;
   if (/^\d{6}$/.test(input)) {
     if (!withOneTimeCode) return null;
-    const z = await k.secondFactor.activeSecret(uid);
-    const step = z ? matchingStep(decrypt(z.secret, secondFactorContext(uid)) ?? '', input, k.clock.now()) : null;
+    const row = await k.secondFactor.activeSecret(uid);
+    const step = row ? matchingStep(decrypt(row.secret, secondFactorContext(uid)) ?? '', input, k.clock.now()) : null;
     if (step === null) return null;
     return (await k.secondFactor.consumeStep(uid, step)) ? 'totp' : null;
   }

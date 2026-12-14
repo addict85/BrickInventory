@@ -158,7 +158,8 @@ test('SMTP without port 465 only with STARTTLS', { concurrency: 1, timeout: 120_
     for (const s of [without, withIt, previous]) s.srv.close();
     fs.rmSync(dir, { recursive: true, force: true });
     await db.run('DELETE FROM global_settings WHERE key = ANY($1)', [KEY]);
-    for (const z of prior) await db.run('INSERT INTO global_settings (key, value) VALUES ($1, $2)', [z.key, z.value]);
+    for (const row of prior)
+      await db.run('INSERT INTO global_settings (key, value) VALUES ($1, $2)', [row.key, row.value]);
     await db.run('DELETE FROM users WHERE id = $1', [uid]);
     await db.pool.end().catch(() => {});
   });
@@ -183,13 +184,13 @@ test('SMTP without port 465 only with STARTTLS', { concurrency: 1, timeout: 120_
     await put({ smtp_port: without.port });
     const r = await mailer.sendMail({ to: 'ziel@example.org', subject: 'Rücksetzen', text: LINK });
     assert.deepEqual([r.success, r.code], [false, 'smtp_no_starttls']);
-    const lines = without.recording.map(z => z.row);
+    const lines = without.recording.map(entry => entry.row);
     assert.ok(
-      lines.some(z => /^EHLO/i.test(z)),
+      lines.some(line => /^EHLO/i.test(line)),
       'The mailer did not reach the server at all',
     );
     assert.deepEqual(
-      lines.filter(z => /^(AUTH|MAIL FROM|DATA)/i.test(z) || z.includes('token=')),
+      lines.filter(line => /^(AUTH|MAIL FROM|DATA)/i.test(line) || line.includes('token=')),
       [],
     );
     assert.equal(without.post.length, 0);
@@ -215,7 +216,7 @@ test('SMTP without port 465 only with STARTTLS', { concurrency: 1, timeout: 120_
     });
     assert.match((await en.json()).error, /offers no STARTTLS/);
     assert.deepEqual(
-      without.recording.slice(beforeRows).filter(z => /^AUTH/i.test(z.row)),
+      without.recording.slice(beforeRows).filter(entry => /^AUTH/i.test(entry.row)),
       [],
     );
   });
@@ -226,10 +227,10 @@ test('SMTP without port 465 only with STARTTLS', { concurrency: 1, timeout: 120_
     assert.equal(r.success, true, r.error);
     assert.equal(withIt.post.length, 1);
     assert.deepEqual(
-      withIt.recording.filter(z => z.layer === 'klar').map(z => z.row.split(' ')[0].toUpperCase()),
+      withIt.recording.filter(row => row.layer === 'klar').map(entry => entry.row.split(' ')[0].toUpperCase()),
       ['EHLO', 'STARTTLS'],
     );
-    assert.ok(withIt.recording.some(z => z.layer === 'tls' && /^AUTH PLAIN/i.test(z.row)));
+    assert.ok(withIt.recording.some(entry => entry.layer === 'tls' && /^AUTH PLAIN/i.test(entry.row)));
   });
 
   await t.test('TLS 1.1 is rejected, even if the process would allow it', async () => {
@@ -243,7 +244,7 @@ test('SMTP without port 465 only with STARTTLS', { concurrency: 1, timeout: 120_
       assert.equal(r.success, false);
       assert.equal(previous.post.length, 0);
       assert.deepEqual(
-        previous.recording.filter(z => /^AUTH/i.test(z.row)),
+        previous.recording.filter(entry => /^AUTH/i.test(entry.row)),
         [],
       );
     } finally {
@@ -303,6 +304,6 @@ test('SMTP without port 465 only with STARTTLS', { concurrency: 1, timeout: 120_
       dns.lookup = original;
     }
     assert.equal(r.code, 'smtp_no_starttls', JSON.stringify(r));
-    assert.ok(without.recording.slice(beforeRows).some(z => /^EHLO/i.test(z.row)));
+    assert.ok(without.recording.slice(beforeRows).some(entry => /^EHLO/i.test(entry.row)));
   });
 });

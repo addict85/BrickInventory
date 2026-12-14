@@ -148,10 +148,10 @@ test('Idempotency-Key without secrets in plaintext', { concurrency: 1 }, async t
     const erst = await post('/storage/locations', 'p-1', { name: 'Kiste 1' });
     assert.equal(erst.status, 200, JSON.stringify(erst.body));
     assert.equal(erst.replay, null);
-    const z = await row('p-1');
-    assert.ok(z.response.startsWith('v2:'), z.response);
+    const entry = await row('p-1');
+    assert.ok(entry.response.startsWith('v2:'), entry.response);
     assert.equal(
-      secret.decrypt(z.response, _req('src/idempotency/service.js').responseContext(uid, 'p-1')),
+      secret.decrypt(entry.response, _req('src/idempotency/service.js').responseContext(uid, 'p-1')),
       JSON.stringify(erst.body),
     );
     const again = await post('/storage/locations', 'p-1', { name: 'Kiste 1' });
@@ -196,7 +196,7 @@ test('Idempotency-Key without secrets in plaintext', { concurrency: 1 }, async t
     ]);
     assert.ok((await serviceFn.deleteOldFingerprints()) >= 1);
     const remaining = (await db.all('SELECT key FROM idempotency WHERE user_id = $1 ORDER BY 1', [uid])).map(
-      z => z.key,
+      row => row.key,
     );
     assert.ok(!remaining.includes('sha-1') && remaining.includes('zf-1'), remaining.join(', '));
   });

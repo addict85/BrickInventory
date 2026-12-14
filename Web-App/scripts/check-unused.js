@@ -2,9 +2,11 @@
 'use strict';
 
 /**
- * Fails on server files nothing loads and on exports nothing imports (knip, knip.json). Tests and
- * tools load the built modules by path (`_req('src/x.js')`, `require(…/dist/…)`), which knip cannot
- * follow; an export whose name a test or a script spells counts as used. Part of `npm run deps`.
+ * Fails on files nothing loads and on exports nothing imports (knip, knip.json). Tests and tools load
+ * the built server modules by path (`_req('src/x.js')`, `require(…/dist/…)`), which knip cannot follow;
+ * there an export whose name a test or a script spells counts as used. In public/js that name match
+ * would protect every handler a browser test clicks by name, so an export only a test reads says so
+ * with `@internal` in its JSDoc, which knip skips. Part of `npm run deps`.
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -45,7 +47,8 @@ for (const issue of JSON.parse(run.stdout).issues) {
   if (issue.files?.length) findings.push(`${issue.file}: no module loads this file`);
   for (const kind of ['exports', 'types', 'nsExports', 'nsTypes']) {
     for (const e of issue[kind] ?? []) {
-      if (!outside.has(e.name)) findings.push(`${issue.file}:${e.line}: ${e.name} is exported but nowhere imported`);
+      if (issue.file.startsWith('public/') || !outside.has(e.name))
+        findings.push(`${issue.file}:${e.line}: ${e.name} is exported but nowhere imported`);
     }
   }
 }

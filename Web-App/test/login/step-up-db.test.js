@@ -101,8 +101,8 @@ async function withFactor(uid) {
 }
 /** A code of the step `offset` steps away; a used step and every earlier one no longer apply. */
 function totp(uid, offset) {
-  const z = db.get('SELECT secret FROM second_factor WHERE user_id = $1', [uid]);
-  return z.then(r =>
+  const row = db.get('SELECT secret FROM second_factor WHERE user_id = $1', [uid]);
+  return row.then(r =>
     zf.hotp(zf.fromBase32(decrypt(r.secret, zf.secondFactorContext(uid))), zf.timeStep(Date.now()) + offset),
   );
 }
@@ -351,7 +351,7 @@ test('step-up for the takeover steps', { concurrency: 1 }, async t => {
     assert.equal(await zf.isActive(lost), false, 'the factor is gone');
     const log = await db.all('SELECT action FROM admin_log WHERE admin_id = $1 AND target_id = $2', [admin, lost]);
     assert.ok(
-      log.some(z => z.action === 'second_factor_removed'),
+      log.some(row => row.action === 'second_factor_removed'),
       JSON.stringify(log),
     );
     // The recovery ended every access: a fresh login.

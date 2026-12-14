@@ -14,7 +14,7 @@ import { vouchers, fetchPlaintext, revealing } from '../../components/voucher-li
  * buttons of its own for that would be duplicates.
  */
 /** @param {string} id */
-export async function openVoucherPdf(id) {
+async function openVoucherPdf(id) {
   const g = vouchers().find(x => String(x.id) === String(id));
   const f = await pdfRelease(`/v2/vouchers/${id}/pdf-grant`);
   if (!f) return;
@@ -51,7 +51,7 @@ async function pdfRelease(path) {
  * payment field does not accept them. navigator.clipboard needs HTTPS, hence the fallback.
  */
 /** @param {string} id @param {string} field */
-export async function copyVoucher(id, field) {
+async function copyVoucher(id, field) {
   const g = vouchers().find(x => String(x.id) === String(id));
   if (!g) return;
   const k = await fetchPlaintext(g.id);
@@ -154,7 +154,7 @@ async function exportVouchers() {
 
 /** The account's switch: the server removes cards at 0.00 after a balance query (button or night).
  * The box follows the server: until it answers it still shows the old state. */
-export async function saveRemoveEmpty() {
+async function saveRemoveEmpty() {
   const box = /** @type {HTMLInputElement | null} */ (G('vouchers-remove-empty'));
   if (!box) return;
   const want = box.checked;

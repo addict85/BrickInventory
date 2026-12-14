@@ -19,39 +19,14 @@ export function esc(s) {
 
 // Views are built with innerHTML from templates; every value from the database, a CSV or a
 // third-party API must go through one of these helpers, otherwise every free text field is a
-// stored XSS. esc() for text, escJs() in data-arg, escUrl() for src/href, escHex() for colors.
+// stored XSS. esc() for text, safeUrl() for src/href, escHex() for colors.
 
-/**
- * A value inside a single-quoted JS string within a double-quoted HTML attribute. JS-escape
- * first (backslash, apostrophe), then HTML: esc() alone would leave the apostrophe as &#39;, the
- * browser decodes it back before parsing the JS, and the string breaks open.
- * @param {unknown} s
- */
-export function escJs(s) {
-  return String(s ?? '')
-    .replace(/\\/g, '\\\\')
-    .replace(/'/g, "\\'")
-    .replace(/&/g, '&amp;')
-    .replace(/"/g, '&quot;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
-}
-
-/**
- * src/href: only let relative paths and http(s) through. Manually entered parts and minifigs may
- * bring their own image URL — without this check "javascript:…" would land unfiltered in an href.
- * @param {unknown} u
- */
-export function escUrl(u) {
-  return esc(safeUrl(u));
-}
-
-/** Like escUrl(), but unescaped: for html``, which escapes itself. @param {unknown} u */
+/** Only same origin, http(s) and image data; unescaped, for html``, which escapes itself. @param {unknown} u */
 export function safeUrl(u) {
   const v = String(u ?? '').trim();
   // Browsers read "\" as "/" and strip tab and newline in the middle of an address: "/\host" and
   // "/<tab>/host" would be protocol-relative, i.e. foreign. Neither occurs in a real address.
-  if ([...v].some(z => z === '\\' || z.charCodeAt(0) < 32)) return '';
+  if ([...v].some(ch => ch === '\\' || ch.charCodeAt(0) < 32)) return '';
   return /^(https?:\/\/|\/(?!\/)|data:image\/)/i.test(v) ? v : '';
 }
 
@@ -77,17 +52,6 @@ export function rawHex(hex) {
     .trim()
     .replace(/^#/, '');
   return /^[0-9A-Fa-f]{6}$/.test(v) ? v : '';
-}
-
-/**
- * @param {string} v
- */
-export function escHtmlAttr(v) {
-  return String(v == null ? '' : v)
-    .replace(/&/g, '&amp;')
-    .replace(/"/g, '&quot;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
 }
 
 // Trusted Types (CSP `require-trusted-types-for 'script'`): the browser only accepts markup as
@@ -169,7 +133,7 @@ export class SafeHtml {
  * @typedef {SafeHtml | Markup[] | '' | false | null | undefined} Markup */
 
 /** The text of a markup value: SafeHtml unchanged, everything else escaped. @param {unknown} value @returns {string} */
-export function toText(value) {
+function toText(value) {
   if (SafeHtml.isMarked(value)) return value.text;
   if (Array.isArray(value)) return value.map(toText).join('');
   if (value === null || value === undefined || value === false) return '';
@@ -215,6 +179,7 @@ export function templateHtml(template) {
 /**
  * Markup without checking, for a string literal written into the call (biome/ui-raw-html.grit refuses
  * anything else): only there can a reviewer see every character. Built markup comes from html``.
+ * @public the one sanctioned way around html``, kept even while no view needs it
  * @param {unknown} text
  */
 export function rawHtml(text) {

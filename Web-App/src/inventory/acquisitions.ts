@@ -159,15 +159,15 @@ export async function setEstimatedPrice(
 ): Promise<boolean> {
   return kx.transact(
     async t => {
-      const z = await repo.lockEntry(t.db, kind, id);
-      if (!z || z[priceColumn(kind)] != null) return false;
-      const keys = keyColumns(kind).map(s => z[s]);
-      const target = await purchaseAtSameTag(t, kind, z.user_id, keys, z.tag, id, z.condition, {
+      const row = await repo.lockEntry(t.db, kind, id);
+      if (!row || row[priceColumn(kind)] != null) return false;
+      const keys = keyColumns(kind).map(s => row[s]);
+      const target = await purchaseAtSameTag(t, kind, row.user_id, keys, row.tag, id, row.condition, {
         price,
         estimated: true,
-        currency: z.currency,
+        currency: row.currency,
       });
-      if (target) await repo.putEntryTogether(t.db, kind, id, target, z.quantity);
+      if (target) await repo.putEntryTogether(t.db, kind, id, target, row.quantity);
       else await repo.setPriceEstimated(t.db, kind, id, price);
       return true;
     },

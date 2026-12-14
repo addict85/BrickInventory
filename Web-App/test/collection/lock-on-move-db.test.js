@@ -48,7 +48,7 @@ const { LOCKS } = _req('src/infra/lockNamespaces.js');
 const key = (userId, scopeKey) => [LOCKS.INVENTORY, `${userId}|${scopeKey}`];
 
 async function lockRows(userId, scopeKey, granted) {
-  const z = await db.get(
+  const row = await db.get(
     `SELECT COUNT(*)::int AS c FROM pg_locks
       WHERE locktype = 'advisory' AND classid = $1::oid
         AND objid = hashtext($2)::oid AND objsubid = 2
@@ -58,7 +58,7 @@ async function lockRows(userId, scopeKey, granted) {
         AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`,
     [...key(userId, scopeKey), granted],
   );
-  return Number(z.c);
+  return Number(row.c);
 }
 
 /**
@@ -117,11 +117,11 @@ function move(base, sn, acqIds, limitMs = 10000) {
 }
 
 async function acquisitionIds(userId, sn) {
-  const z = await db.all('SELECT id FROM set_acquisitions WHERE user_id=$1 AND set_number=$2 ORDER BY id', [
+  const row = await db.all('SELECT id FROM set_acquisitions WHERE user_id=$1 AND set_number=$2 ORDER BY id', [
     userId,
     sn,
   ]);
-  return z.map(r => r.id);
+  return row.map(r => r.id);
 }
 
 async function setup() {

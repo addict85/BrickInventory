@@ -8,7 +8,7 @@ import type { FinancesContext } from './context';
 
 const money = (v: number) => toCents(inTenThousandths(v) ?? 0);
 const sum = (ps: Position[], unit: (p: Position) => number) =>
-  toCents(ps.reduce((z, p) => z + (inTenThousandths(unit(p)) ?? 0) * (p.quantity || 1), 0));
+  toCents(ps.reduce((total, p) => total + (inTenThousandths(unit(p)) ?? 0) * (p.quantity || 1), 0));
 
 export const periodFrom = (v: unknown): Period => ((PERIODS as readonly unknown[]).includes(v) ? (v as Period) : 'max');
 

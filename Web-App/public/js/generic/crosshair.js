@@ -43,7 +43,7 @@ function pointsOf(svg) {
  * @param {SVGSVGElement | null | undefined} svg
  * @param {number | null} i
  */
-export function showCrosshair(svg, i, announce = false) {
+function showCrosshair(svg, i, announce = false) {
   const g = svg?.querySelector('.crosshair');
   if (!svg || !g) return;
   const points = pointsOf(svg);

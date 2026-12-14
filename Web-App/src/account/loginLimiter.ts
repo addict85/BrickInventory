@@ -44,9 +44,9 @@ const _successKey = (ip: string, key: string) => `login-erfolg|${addressDigest(i
 async function accountKey(k: AccountContext, username: string): Promise<string> {
   // Exception: with a disrupted database the throttle keeps counting in memory
   // (inMemory); without an account then by the name, instead of locking the login.
-  const z = await k.accounts.accountToNames(singleValue(username)).catch(reportAndDeliver('login:account-id', null));
-  if (z?.id) return `konto:${z.id}`;
-  return `name:${namedDigest(z?.identifier ?? singleValue(username).toLowerCase())}`;
+  const row = await k.accounts.accountToNames(singleValue(username)).catch(reportAndDeliver('login:account-id', null));
+  if (row?.id) return `konto:${row.id}`;
+  return `name:${namedDigest(row?.identifier ?? singleValue(username).toLowerCase())}`;
 }
 
 /** An unknown name is often a mistyped password, and the reading role reads the

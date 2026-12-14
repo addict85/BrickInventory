@@ -42,9 +42,9 @@ export interface WantedReport {
 }
 
 function countLevels(up: Resolution[]): Record<string, number> {
-  const z: Record<string, number> = {};
-  for (const a of up) if (a.confidence) z[a.confidence] = (z[a.confidence] ?? 0) + 1;
-  return z;
+  const counts: Record<string, number> = {};
+  for (const a of up) if (a.confidence) counts[a.confidence] = (counts[a.confidence] ?? 0) + 1;
+  return counts;
 }
 
 /** The corrections after resolving, because they override it; before counting,

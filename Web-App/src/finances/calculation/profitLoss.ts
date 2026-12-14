@@ -249,12 +249,12 @@ export async function profitLossSnapshot(k: FinancesContext, viewerId: number, i
     ...figsResults.map((r, i) => itemPosition('fig', r, figsTrace.traces[i])),
   ];
   const manualAcquisitions = [...partsVal.parts, ...figsVal.figs].flatMap(
-    (z: { acquisitions?: Array<{ price_estimated?: boolean; purchase_price?: unknown }> }) => z.acquisitions || [],
+    (row: { acquisitions?: Array<{ price_estimated?: boolean; purchase_price?: unknown }> }) => row.acquisitions || [],
   );
 
   const allRows = [...setResults, ...partsResults, ...figsResults];
   const totalPurchase = toCents(
-    [setResults, partsResults, figsResults].reduce((z, rs) => z + (inTenThousandths(purchaseTotal(rs)) ?? 0), 0),
+    [setResults, partsResults, figsResults].reduce((sum, rs) => sum + (inTenThousandths(purchaseTotal(rs)) ?? 0), 0),
   );
   const totalCurrent = sumFrom(allRows.map(r => ({ price: r.current_price || 0, quantity: r.quantity || 1 })));
   const comparable = comparableSums(allRows);
@@ -320,11 +320,11 @@ type ProfitLossRow = { purchase_price: number | null; current_price: number; qua
 function comparableSums(rows: ProfitLossRow[]): { purchase: number; market: number } {
   let purchase = 0,
     market = 0;
-  for (const z of rows) {
-    const m = z.current_price || 0,
-      n = z.quantity || 1;
-    if (z.purchase_price != null && z.purchase_price >= 0 && m > 0) {
-      purchase += (inTenThousandths(z.purchase_price) ?? 0) * n;
+  for (const row of rows) {
+    const m = row.current_price || 0,
+      n = row.quantity || 1;
+    if (row.purchase_price != null && row.purchase_price >= 0 && m > 0) {
+      purchase += (inTenThousandths(row.purchase_price) ?? 0) * n;
       market += (inTenThousandths(m) ?? 0) * n;
     }
   }
@@ -339,14 +339,14 @@ function baseMetrics(rows: ProfitLossRow[]) {
     withoutMarketPurchase = 0,
     withoutPurchase = 0,
     withoutPurchaseMarket = 0;
-  for (const z of rows) {
-    const n = z.quantity || 1;
-    if (!(z.current_price > 0)) {
+  for (const row of rows) {
+    const n = row.quantity || 1;
+    if (!(row.current_price > 0)) {
       withoutMarket++;
-      withoutMarketPurchase += (z.purchase_price || 0) * n;
-    } else if (z.purchase_price == null) {
+      withoutMarketPurchase += (row.purchase_price || 0) * n;
+    } else if (row.purchase_price == null) {
       withoutPurchase++;
-      withoutPurchaseMarket += z.current_price * n;
+      withoutPurchaseMarket += row.current_price * n;
     }
   }
   return {

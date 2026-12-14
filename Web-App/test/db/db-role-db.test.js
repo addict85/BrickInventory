@@ -195,11 +195,11 @@ async function foreignOwned(c) {
        AND NOT EXISTS (SELECT FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')`,
       [MIG],
     )
-  ).rows.map(z => z.was);
+  ).rows.map(row => row.was);
 }
 
 async function roleRights(c, role = ROLE) {
-  const z = (
+  const row = (
     await c.query(
       `SELECT rolsuper, rolcreaterole, rolcreatedb, rolbypassrls,
       (SELECT count(*)::int FROM pg_auth_members WHERE member = r.oid) AS member
@@ -207,7 +207,7 @@ async function roleRights(c, role = ROLE) {
       [role],
     )
   ).rows[0];
-  return z;
+  return row;
 }
 
 /** A connection as `user`, for one block. */
@@ -421,7 +421,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
           [ROLE],
         ),
       )
-    ).rows.map(z => z.attname);
+    ).rows.map(row => row.attname);
     assert.deepEqual(columns, ['first_name', 'last_name'], 'in users the runtime role only writes the names');
 
     // And the way an injected query tried it. The jobs role has exactly the runtime role's rights
@@ -486,7 +486,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
     });
     const [A, B, C] = (
       await as(db, null, null, c => c.query(`SELECT id FROM users WHERE username LIKE 'kt\\_%' ORDER BY username`))
-    ).rows.map(z => z.id);
+    ).rows.map(row => row.id);
     await as(db, JOBS, JOBS_PW, async app => {
       for (const sql of [
         'SELECT password_hash FROM users',
@@ -833,7 +833,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
           AND NOT a.attisdropped AND has_column_privilege($2, a.attrelid, a.attnum, 'SELECT') ORDER BY a.attnum`,
             [table, READ],
           )
-        ).rows.map(z => z.n);
+        ).rows.map(row => row.n);
       } finally {
         await c.end();
       }
@@ -1133,7 +1133,7 @@ esac
           .readFileSync(log, 'utf8')
           .trim()
           .split('\n')
-          .map(z => z.split(' ').slice(1, 4).join(' ')),
+          .map(line => line.split(' ').slice(1, 4).join(' ')),
         ['up -d postgres', 'run --rm db-roles', 'run --rm migration', 'exec -T -e', 'up -d'],
       );
       await as(migration, ROLE, PASSWORD, app =>

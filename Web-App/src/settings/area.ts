@@ -1,4 +1,3 @@
-/** The area's factory: services as a closure over k (buildArea, src/infra/area.ts). */
 import { bound, buildArea, type Inspect } from '../infra/area';
 import { Compartments } from '../infra/cache';
 import * as settings from './settings';
@@ -15,6 +14,7 @@ export function createSettings(a: Omit<SettingsDependencies, 'compartments'>, in
       userDefaultCondition: bound(k)(settings.userDefaultCondition),
       globalDefaultCondition: bound(k)(settings.globalDefaultCondition),
       setGlobalValue: bound(k)(settings.setGlobalSetting),
+      syncEntryTimeZone: bound(k)(settings.syncEntryTimeZone),
       reencryptLegacyGlobalValues: bound(k)(settings.reencryptLegacyGlobalValues),
       deleteGlobalValues: bound(k)(settings.deleteGlobalValues),
       setUserSetting: bound(k)(userSetting.setUserSetting),

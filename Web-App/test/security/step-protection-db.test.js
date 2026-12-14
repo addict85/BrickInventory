@@ -240,12 +240,12 @@ test('step-up protection on the server', { concurrency: 1, timeout: 180_000 }, a
 
   await t.test('a key without attestation applies until the cutoff date and gives way to an attested one', async () => {
     const previous = (await signIn(NAME)).body.token;
-    const z = await db.get(
+    const row = await db.get(
       `SELECT user_id AS uid, date_trunc('milliseconds', created_at) AS since FROM api_tokens
       WHERE token = $1`,
       [auth.tokenDigest(previous)],
     );
-    const f = { uid: z.uid, since: z.since.toISOString() };
+    const f = { uid: row.uid, since: row.since.toISOString() };
     await db.run('INSERT INTO device_keys (user_id, token_family, public_key) VALUES ($1, $2, $3)', [
       f.uid,
       f.since,

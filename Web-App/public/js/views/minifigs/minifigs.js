@@ -56,7 +56,7 @@ const minifigsState = viewState(() => ({
   manualMinifigsEmpty: null,
 }));
 /** The most recently loaded figures from sets (read only). */
-export function allMinifigs() {
+function allMinifigs() {
   return minifigsState.allFigsCache;
 }
 
@@ -130,7 +130,7 @@ function bindFigsSentinel() {
   }
 }
 
-export async function loadMinifigs() {
+async function loadMinifigs() {
   minifigsGuard.start();
   minifigsState.page = 1;
   minifigsState.done = false;
@@ -210,7 +210,7 @@ function appendFigs(batch) {
  *        If another one is passed, a page can be rendered detached and
  *        appended afterwards — see appendFigs().
  */
-export function renderFigs(list, target) {
+function renderFigs(list, target) {
   const el = target || G('figs-list');
   if (!target) minifigsState.setMinifigsEmpty = !list.length;
   if (!target && list.length && G('fig-search')?.value.trim()) reportHits(tRaw('match.entries', { n: list.length }));
@@ -281,7 +281,7 @@ export function renderFigs(list, target) {
   );
 }
 
-export async function loadManualFigsTable() {
+async function loadManualFigsTable() {
   const d = await api('GET', `/v2/minifigs/manual${manualQuery('minifigs', 'fig-search')}`);
   if (!d.success) return;
   setManualMinifigs(d.figs || []);
@@ -325,13 +325,13 @@ function reconcileMinifigsEmpty() {
 }
 
 /** Clear the search (button in the empty state). */
-export function resetMinifigsFilter() {
+function resetMinifigsFilter() {
   const el = G('fig-search');
   if (el) el.value = '';
   filterFigs();
 }
 
-export function renderManualFigsTable() {
+function renderManualFigsTable() {
   const el = G('manual-figs-list');
   if (!el) return;
   minifigsState.manualMinifigsEmpty = !manualMinifigs().length;

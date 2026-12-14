@@ -73,7 +73,7 @@ export function buildSetsRouter(d: Pick<Services, 'household' | 'account' | 'set
     const r = await d.sets.acquireSet({
       requester: req.apiUser.user_id,
       ownerWish: e.owner_user_id,
-      setNumber: String(e.set_number ?? ''),
+      setNumber: e.set_number,
       quantity: e.quantity ?? 1,
       purchasePrice: e.purchase_price ?? null,
       condition: e.condition?.toUpperCase() ?? null,

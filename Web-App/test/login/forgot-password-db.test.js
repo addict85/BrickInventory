@@ -144,8 +144,9 @@ test('reset link only with APP_BASE_URL, never from the Host header — even out
     return { status: r.status, body: await r.json(), token: !!row.reset_token };
   };
   const waitOnLink = async () => {
-    for (let i = 0; i < 50 && !output.some(z => z.includes('Link:')); i++) await new Promise(r => setTimeout(r, 50));
-    return output.find(z => z.includes('Link:')) || '';
+    for (let i = 0; i < 50 && !output.some(line => line.includes('Link:')); i++)
+      await new Promise(r => setTimeout(r, 50));
+    return output.find(line => line.includes('Link:')) || '';
   };
 
   try {
@@ -208,8 +209,8 @@ test('at most one link per account in 15 minutes, and every response takes equal
       body: JSON.stringify({ email }),
     });
     const duration = Date.now() - start;
-    const z = await db.get(`SELECT reset_token FROM users WHERE username = $1`, [USERNAME]);
-    return { status: r.status, body: await r.json(), duration, token: z.reset_token };
+    const row = await db.get(`SELECT reset_token FROM users WHERE username = $1`, [USERNAME]);
+    return { status: r.status, body: await r.json(), duration, token: row.reset_token };
   };
   const first = await forgot(`${USERNAME}@example.ch`);
   assert.ok(first.token);

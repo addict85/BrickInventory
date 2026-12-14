@@ -53,8 +53,8 @@ async function account(name, { admin = false } = {}) {
 /** Switch on the second factor; delivers the recovery codes. */
 async function withFactor(uid) {
   await zf.beginSetup(uid);
-  const z = await db.get('SELECT secret FROM second_factor WHERE user_id = $1', [uid]);
-  const code = zf.hotp(zf.fromBase32(decrypt(z.secret, zf.secondFactorContext(uid))), zf.timeStep(Date.now()));
+  const row = await db.get('SELECT secret FROM second_factor WHERE user_id = $1', [uid]);
+  const code = zf.hotp(zf.fromBase32(decrypt(row.secret, zf.secondFactorContext(uid))), zf.timeStep(Date.now()));
   const codes = await zf.confirmSetup(uid, code);
   assert.ok(Array.isArray(codes) && codes.length >= 3, 'precondition: factor active');
   return codes;
@@ -119,9 +119,9 @@ test('sensitive account changes with second factor take the code', { concurrency
       password_current: PASS,
     });
     assert.equal(r.status, 200, JSON.stringify(r.body));
-    const z = await db.get('SELECT email, new_email FROM users WHERE id = $1', [chef]);
+    const row = await db.get('SELECT email, new_email FROM users WHERE id = $1', [chef]);
     assert.deepEqual(
-      [z.email, z.new_email],
+      [row.email, row.new_email],
       [`${CHEF}@alt.example`, `${CHEF}@neu.example`],
       'the admin address only applies after the link',
     );

@@ -22,8 +22,8 @@ export async function cdnForMissingImage(k: ImagesContext, webPath: string): Pro
   const master = imageMasterFromPath(webPath);
   let url: string | null = null;
   if (master) {
-    const z = await k.imageMasterCdn.cdnToImageMaster(master);
-    url = z?.url ?? null;
+    const row = await k.imageMasterCdn.cdnToImageMaster(master);
+    url = row?.url ?? null;
   }
   cdnStorage(k).set(webPath, { url });
   return url;

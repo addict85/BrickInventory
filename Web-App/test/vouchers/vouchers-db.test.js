@@ -40,7 +40,7 @@ function pdfWith(lines) {
     doc.on('data', s => st.push(s));
     doc.on('end', () => done(Buffer.concat(st)));
     doc.fontSize(12);
-    for (const z of lines) doc.text(z);
+    for (const row of lines) doc.text(row);
     doc.end();
   });
 }
@@ -381,7 +381,7 @@ test('vouchers against a real database', { concurrency: 1 }, async t => {
           await db.all(
             "SELECT action, target_id FROM admin_log WHERE action IN ('voucher_pdf', 'voucher_export') ORDER BY id",
           )
-        ).map(z => z.action),
+        ).map(row => row.action),
         ['voucher_pdf', 'voucher_pdf', 'voucher_pdf', 'voucher_pdf', 'voucher_export'],
         'the approval is in the log',
       );

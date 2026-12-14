@@ -57,6 +57,7 @@ const SERVED = 'button, input[type=file], .import-menu > summary, [data-click], 
  * Handlers that change server state via POST/PUT/PATCH/DELETE (also via another handler), plus the
  * openers of forms that can only save (capture, edit, adopt): filled in offline,
  * the input would be lost.
+ * @internal the offline test checks every registered handler against both lists
  */
 export const WRITING_ACTIONS = new Set([
   'acqDelete',
@@ -177,6 +178,7 @@ export const WRITING_ACTIONS = new Set([
 
 // Reading, checking without saving (test source, preview, plaintext) and everything purely local stays free offline.
 // setupNext only reports "done" in the last step; before that it only pages.
+/** @internal the offline test checks every registered handler against both lists */
 export const READING_ACTIONS = new Set([
   'chooseView',
   'userMenu',

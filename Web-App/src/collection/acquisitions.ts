@@ -82,9 +82,9 @@ async function rowInWriteScope(
   keys: Keys,
 ): Promise<Row> {
   const a = kinds(t)[kind];
-  const z = await t.inventory.acquisition.inWriteScope(kind, id, wids, keys);
-  if (!z) failDomain('not_found', a.notFound);
-  return z;
+  const row = await t.inventory.acquisition.inWriteScope(kind, id, wids, keys);
+  if (!row) failDomain('not_found', a.notFound);
+  return row;
 }
 
 async function response(

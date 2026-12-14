@@ -164,8 +164,8 @@ test('the recipients from backup-recipients.txt apply without further informatio
   // Round trip: restore.sh decrypts with the private key and restores.
   const [data, dump] = files.map(n => path.join(a.target, n));
   fs.rmSync(path.join(a.work, 'data'), { recursive: true });
-  const z = a.lauf('restore.sh', [dump, data], { BACKUP_AGE_IDENTITY: a.identity }, 'yes\n');
-  assert.equal(z.status, 0, z.stdout + z.stderr);
+  const row = a.lauf('restore.sh', [dump, data], { BACKUP_AGE_IDENTITY: a.identity }, 'yes\n');
+  assert.equal(row.status, 0, row.stdout + row.stderr);
   assert.match(fs.readFileSync(path.join(a.tmp, 'eingespielt.sql'), 'utf8'), /CREATE TABLE probe\(\);/);
   assert.equal(fs.readFileSync(path.join(a.work, 'data', 'uploads', 'anleitung.pdf'), 'utf8'), '%PDF-1.4 geheim');
 });
@@ -357,8 +357,8 @@ test('APP_DATA_DIR: backup and restore use that folder, the archive still names 
         'data/uploads/anleitung.pdf',
       ]);
       fs.rmSync(path.join(folder, 'uploads'), { recursive: true });
-      const z = a.lauf('restore.sh', [dump, data], {}, 'yes\n');
-      assert.equal(z.status, 0, z.stdout + z.stderr);
+      const row = a.lauf('restore.sh', [dump, data], {}, 'yes\n');
+      assert.equal(row.status, 0, row.stdout + row.stderr);
       assert.equal(fs.readFileSync(path.join(folder, 'uploads', 'anleitung.pdf'), 'utf8'), '%PDF-1.4 geheim');
       assert.equal(fs.existsSync(path.join(a.work, 'data')), false, 'restored into ./data');
     });

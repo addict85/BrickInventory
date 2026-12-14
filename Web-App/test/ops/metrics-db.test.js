@@ -92,9 +92,9 @@ test('metrics', { concurrency: 1 }, async t => {
     );
     const text = await M.renderMetrics();
     assert.ok(value(text, 'db_pool_connections', { pool: 'app', state: 'total' }) >= 0, text);
-    const queued = text.split('\n').filter(z => z.startsWith('jobs_queue{type="brickset"'));
+    const queued = text.split('\n').filter(line => line.startsWith('jobs_queue{type="brickset"'));
     assert.deepEqual(
-      queued.map(z => z.replace(/status="[^"]+"/, 'status="…"')),
+      queued.map(line => line.replace(/status="[^"]+"/, 'status="…"')),
       ['jobs_queue{type="brickset",status="…"} 2'],
     );
     await db.run(`DELETE FROM jobs WHERE type = 'brickset'`);

@@ -45,7 +45,7 @@ async function createAlert() {
  * All price alerts in one place: in the set detail, an alert is only found once the set itself has been
  * found. Threshold as a field (saves on blur), plus the last price, without which it cannot be judged.
  */
-export async function loadAlertOverview() {
+async function loadAlertOverview() {
   const el = G('alerts-list');
   if (!el) return;
   const suggestions = G('alert-new-sets');

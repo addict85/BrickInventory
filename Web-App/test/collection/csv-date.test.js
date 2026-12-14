@@ -61,16 +61,16 @@ test('empty and unusable inputs yield null', () => {
 test('every CSV import normalizes the date', () => {
   const _req = require('../helpers/sources').buildAndRequire();
   const { setCsvRows } = require('../helpers/sources').areaPage('sets');
-  const { csvSharedFields } = _req('src/contract/csvFormat.js');
+  const { csvSharedInput } = _req('src/contract/csvFormat.js');
   const { rows } = setCsvRows('set_number;acquired_at\n10001-1;01.02.2026\n');
   assert.equal(rows[0].acquiredAt, '2026-02-01', 'Sets: 01.02.2026 is 1 February');
   assert.equal(
-    csvSharedFields({ acquired_at: '01.02.2026' }).recordedAt,
+    csvSharedInput({ acquired_at: '01.02.2026' }).acquired_at,
     '2026-02-01',
     'Parts and minifigs: 01.02.2026 is 1 February',
   );
   assert.equal(
-    csvSharedFields({ erfassungsdatum: '31.02.2026' }).recordedAt,
+    csvSharedInput({ erfassungsdatum: '31.02.2026' }).acquired_at,
     null,
     'an impossible date is discarded instead of being passed to the database',
   );

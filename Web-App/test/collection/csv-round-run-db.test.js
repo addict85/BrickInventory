@@ -7,7 +7,7 @@
  * Counter-checks (measured on 29.10.2026):
  *   A  in importPartsCsv() no longer read the color (always KEINE_FARBE)
  *      → red: “parts arrive unchanged” (color_id 4 → 9999)
- *   B  in csvSharedFields() no longer read acquired_at → red: “parts …”
+ *   B  in csvSharedInput() no longer read acquired_at → red: “parts …”
  *      and “figures arrive unchanged” (date of the import instead of the purchase)
  *   C  in setCsvRows() no longer read the condition → red: “sets …”
  *

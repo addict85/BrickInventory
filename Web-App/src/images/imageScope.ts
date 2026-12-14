@@ -22,9 +22,9 @@ const HITS_MS = 60_000,
 async function load(k: ImagesContext, uid: number): Promise<State> {
   const rows = await k.imageScope.setsInScope(await k.household.scopeIds(uid));
   const s: State = { numbers: new Set(), instructions: new Set(), at: k.clock.now() };
-  for (const z of rows) {
-    s.numbers.add(fileMaster(z.set_number));
-    if (z.owned) s.instructions.add(fileMaster(z.set_number));
+  for (const row of rows) {
+    s.numbers.add(fileMaster(row.set_number));
+    if (row.owned) s.instructions.add(fileMaster(row.set_number));
   }
   const _cache = marker(k);
   if (_cache.size >= ACCOUNTS_AT_MOST) _cache.delete(_cache.keys().next().value!);

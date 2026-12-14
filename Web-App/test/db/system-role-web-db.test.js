@@ -113,7 +113,7 @@ test('Web-Systemrolle', { concurrency: 1, timeout: 180_000 }, async t => {
       [WEB],
     );
     assert.ok(lines.length > 70, `only ${lines.length} tables`);
-    const actual = Object.fromEntries(lines.filter(z => z.r !== null).map(z => [z.t, z.r]));
+    const actual = Object.fromEntries(lines.filter(row => row.r !== null).map(row => [row.t, row.r]));
     assert.deepEqual(actual, EXPECTED);
     const fn = await db.get(
       `SELECT has_function_privilege($1, 'delete_account_from_backups(integer)', 'EXECUTE') AS copies,
@@ -164,7 +164,7 @@ test('Web-Systemrolle', { concurrency: 1, timeout: 180_000 }, async t => {
       access.all(`SELECT DISTINCT user_id FROM ${name} WHERE user_id = ANY($1)`, [[a, b]]),
     );
     assert.deepEqual(
-      sees.map(z => z.user_id),
+      sees.map(row => row.user_id),
       [a],
       'through the view only the own account',
     );
@@ -204,7 +204,7 @@ test('Web-Systemrolle', { concurrency: 1, timeout: 180_000 }, async t => {
     const n = await inWeb(() => _req('db/migrate.js').removeAccountFromBackups(access, uid));
     assert.equal(n, 2);
     assert.deepEqual(
-      (await db.all('SELECT id FROM vor_migration_1.users')).map(z => z.id),
+      (await db.all('SELECT id FROM vor_migration_1.users')).map(row => row.id),
       [uid + 1],
     );
   });

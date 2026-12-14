@@ -216,9 +216,9 @@ Die Besitzerkarte steht als Daten in `scripts/table-owners.js` (Bereich → Tabe
 
 - jede Tabelle aus `db/schema-snapshot.sql` ohne Besitzer (eine neue Tabelle bekommt mit ihrer
   Migration einen Eintrag),
-- jedes `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE` … auf eine fremde Tabelle; einzige Ausnahme ist
-  die Zeitzone des Erfassungstags, die `db/schemaStart.ts` vor dem Aufbau der Bereiche schreibt
-  (`WRITE_EXCEPTIONS`),
+- jedes `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE` … auf eine fremde Tabelle (`WRITE_EXCEPTIONS` ist
+  leer: auch die Zeitzone des Erfassungstags schreibt `src/settings` über `syncEntryTimeZone`, den
+  `startup/database.ts` `schemaReady()` nach den Migrationen ruft),
 - jedes `FROM`/`JOIN` auf eine fremde Tabelle ausserhalb eines `readPort.ts`, ausser es steht mit
   Grund in `READ_EXCEPTIONS`. Diese Liste schrumpft nur: ein Eintrag, der nichts mehr trifft, ist ein
   Fehler, und `READ_EXCEPTIONS_MAX` sinkt mit jedem entfernten Eintrag,
@@ -240,8 +240,9 @@ die Kotlin-Typen der App, mit der Routenliste `Android-App/tools/contract/app-ap
 auch ihre Retrofit-Schnittstellen und `shared/app-interface.json`; die CI ist rot, wenn
 danach etwas abweicht. Der Vertrag prüft die Eingabe, die Dienste nehmen das geprüfte, typisierte
 Ergebnis (`NewManualPart` in `src/contract/manualInput.ts`). Was nicht über HTTP kommt, etwa die Posten des
-Wunschlisten-Imports, parst `parsedInput()` mit demselben Schema; der CSV-Import liest seine Spalten mit den
-Regeln aus `src/contract/input.ts`, auf denen die Schemas aufbauen. Eine Route registriert
+Wunschlisten-Imports und die Zeilen des CSV-Imports von Teilen und Figuren, parst `parsedInput()` mit
+demselben Schema; dateieigen bleiben nur Spaltennamen, Datumsformat und Gross-/Kleinschreibung
+(`csvSharedInput` in `src/contract/csvFormat.ts`). Eine Route registriert
 sich über ihren Schlüssel (`router.endpoint('GET /api/v2/sets/:setNumber', …)`),
 der Router setzt `{ success: true, … }` davor. Unter `/api/v2` ist alles englisch;
 Server und App werden zusammen aktualisiert. Neue Pfade englisch im Plural mit

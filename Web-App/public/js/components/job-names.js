@@ -6,7 +6,7 @@ import { tRaw } from '../../i18n.js';
  * Names of the job kinds and statuses — spelled out, so that every key stands checkably in the dictionary.
  * @type {Record<string, () => string>}
  */
-export const KIND_NAMES = {
+const KIND_NAMES = {
   rework: () => tRaw('monitor.kind.rework'),
   images: () => tRaw('monitor.kind.images'),
   pdf: () => tRaw('monitor.kind.pdf'),

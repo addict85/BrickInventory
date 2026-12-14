@@ -3,13 +3,13 @@
 import type { Viewer } from '../household';
 import { publicError } from '../infra/error';
 import { Degradations, attempts } from '../infra/result';
-import { csvSharedFields, csvRowsFromRequest, csvFirst, type CsvRow } from '../contract/csvFormat';
+import { csvSharedInput, csvRowsFromRequest, csvFirst, csvAny, type CsvRow } from '../contract/csvFormat';
 import { quantityRequest, stillAt, withVersionCheck, type IfMatch } from '../inventory';
 import { inventoryKey } from '../../db/txLock';
 import { NO_COLOR } from '../catalog';
 import type { Sources } from '../externalSources';
 import * as V0 from '../contract/input';
-import type { NewManualPart } from '../contract/manualInput';
+import { NewManualPart } from '../contract/manualInput';
 import { failDomain } from '../infra/errorTexts';
 import type { PartsContext } from './context';
 import { manualPartsList } from './queries';
@@ -309,17 +309,22 @@ async function partInfo(k: PartsContext, partNumber: string, colorId: number, ty
   };
 }
 
-async function importPartRow(
-  k: PartsContext,
-  uid: number,
-  row: CsvRow,
-  partNumber: string,
-  colorId: number,
-): Promise<PartImportResult> {
-  // biome-ignore lint/plugin/german-names: CSV headers of earlier exports
-  const colorName = csvFirst(row, 'color_name', 'Farbe') || null;
-  const { quantity: qty, price: unitPrice, recordedAt: acquiredAt, condition: rawCondition } = csvSharedFields(row);
-  const typed = row.part_name || row.Name || null;
+async function importPartRow(k: PartsContext, uid: number, row: CsvRow, partNumber: string): Promise<PartImportResult> {
+  const part = V0.parsedInput(NewManualPart, {
+    part_number: partNumber,
+    color_id: csvAny(row, 'color_id', 'Farb-ID'),
+    // biome-ignore lint/plugin/german-names: CSV headers of earlier exports
+    color_name: csvFirst(row, 'color_name', 'Farbe'),
+    part_name: csvFirst(row, 'part_name', 'Name'),
+    ...csvSharedInput(row),
+  });
+  const colorId = part.color_id ?? NO_COLOR;
+  const colorName = part.color_name ?? null;
+  const qty = part.quantity ?? 1;
+  const unitPrice = part.unit_price ?? null;
+  const rawCondition = part.condition ?? null;
+  const acquiredAt = part.acquired_at ?? null;
+  const typed = part.part_name ?? null;
   const { partName, imageUrl, categoryName } = await partInfo(k, partNumber, colorId, typed);
   const { acquisitionPrice, effectiveCondition, estimated } = await manualPartPurchase(k, uid, {
     partNumber,
@@ -359,9 +364,8 @@ export async function importPartsCsv(k: PartsContext, uid: number, text: string)
       csvFirst(row, 'part_number', 'Teilenummer', 'part_num') || Object.values(row)[0] || '',
     ).trim();
     if (!partNumber) continue;
-    const colorId = V0.colorId(row.color_id ?? row['Farb-ID']);
     try {
-      results.push(await importPartRow(k, uid, row, await k.manualParts.partNumberFromBl(uid, partNumber), colorId));
+      results.push(await importPartRow(k, uid, row, await k.manualParts.partNumberFromBl(uid, partNumber)));
     } catch (e) {
       results.push({ part_number: partNumber, action: 'error', error: publicError(e, 'parts-csv:row').error });
     }

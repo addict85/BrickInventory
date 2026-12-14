@@ -109,14 +109,14 @@ async function alignEntriesToQuantity(
 
 /** What a reduction removed, in the shape of the response: the UI names the purchase in the undo toast. */
 function droppedResponse(rows: Record<string, unknown>[]) {
-  return rows.map(z => ({
-    id: Number(z.id),
-    quantity: Number(z.quantity),
-    purchase_price: z.purchase_price == null ? null : Number(z.purchase_price),
-    currency: z.currency == null ? null : String(z.currency),
-    price_estimated: !!z.price_estimated,
-    condition: String(z.condition ?? 'N'),
-    date: z.day == null ? null : String(z.day),
+  return rows.map(row => ({
+    id: Number(row.id),
+    quantity: Number(row.quantity),
+    purchase_price: row.purchase_price == null ? null : Number(row.purchase_price),
+    currency: row.currency == null ? null : String(row.currency),
+    price_estimated: !!row.price_estimated,
+    condition: String(row.condition ?? 'N'),
+    date: row.day == null ? null : String(row.day),
   }));
 }
 

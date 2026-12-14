@@ -56,7 +56,7 @@ function showLastJobRun(j) {
   sdet.textContent = parts.join(' · ') + (nextRun ? ` · ${nextRun}` : '');
 }
 
-export async function pollJobStatus() {
+async function pollJobStatus() {
   const d = await api('GET', '/v2/admin/job-status');
   if (!d.success) return;
   const j = d.job;
@@ -83,7 +83,7 @@ function nextJobPoll(ms) {
 }
 
 /** @param {HTMLButtonElement} btn */
-export async function triggerCsvSync(btn) {
+async function triggerCsvSync(btn) {
   btn.disabled = true;
   btn.textContent = tRaw('monitor.starting');
   const d = await api('POST', '/v2/admin/trigger-csv-sync');
@@ -106,7 +106,7 @@ export async function triggerCsvSync(btn) {
  * response therefore names jobs, not images — "done" would be misleading over hours of runtime.
  */
 /** @param {HTMLButtonElement} btn */
-export async function queueCatalogImages(btn) {
+async function queueCatalogImages(btn) {
   btn.disabled = true;
   btn.textContent = tRaw('monitor.starting');
   // The contract doesn't name these numbers (GenericAdminResponse); the service supplies them this way.
@@ -144,7 +144,7 @@ export async function queueCatalogImages(btn) {
 }
 
 /** @param {HTMLButtonElement} btn */
-export async function redownloadMissingImages(btn) {
+async function redownloadMissingImages(btn) {
   btn.disabled = true;
   btn.textContent = tRaw('monitor.starting');
   const d = await api('POST', '/v2/admin/redownload-missing-images');
@@ -163,7 +163,7 @@ export async function redownloadMissingImages(btn) {
 }
 
 /** @param {HTMLButtonElement} btn */
-export async function reimportMissingInstructions(btn) {
+async function reimportMissingInstructions(btn) {
   btn.disabled = true;
   btn.textContent = tRaw('common.loading');
   const d = await api('POST', '/v2/admin/reimport-instructions');
@@ -182,7 +182,7 @@ export async function reimportMissingInstructions(btn) {
 }
 
 /** @param {HTMLButtonElement} btn */
-export async function toggleBricksetQueue(btn) {
+async function toggleBricksetQueue(btn) {
   const panel = G('brickset-queue-panel');
   if (!panel) return;
   if (!panel.hidden) {
@@ -203,7 +203,7 @@ export async function toggleBricksetQueue(btn) {
  * through the toggle, and calling it would have collapsed the view instead of refreshing it — so the
  * entry, attempt counter and retry_after stayed visibly unchanged after a click.
  */
-export async function loadBricksetQueue() {
+async function loadBricksetQueue() {
   const panel = G('brickset-queue-panel');
   if (!panel) return;
   const d = await api('GET', '/v2/admin/brickset-queue');
@@ -325,7 +325,7 @@ registerActions({
 });
 
 /** Stop the running job-status poll (tab switch). */
-export function stopJobPolling() {
+function stopJobPolling() {
   if (adminState.jobPollTimer) clearTimeout(adminState.jobPollTimer);
   adminState.jobPollTimer = null;
 }

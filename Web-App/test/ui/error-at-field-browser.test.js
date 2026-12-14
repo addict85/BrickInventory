@@ -51,12 +51,12 @@ test('errors at the field, toasts at the view', { concurrency: 1, timeout: 300_0
       `document.getElementById('v-number')?.getAttribute('aria-invalid') === 'true' || document.querySelector('#toasts .toast.error')`,
       'Feedback',
     );
-    const z = await b.evaluate(FIELD('v-number'));
+    const row = await b.evaluate(FIELD('v-number'));
     assert.deepEqual(
-      { marked: z.marked, described: z.described, toasts: z.toasts },
+      { marked: row.marked, described: row.described, toasts: row.toasts },
       { marked: true, described: true, toasts: [] },
     );
-    assert.match(z.message, /Bitte ausfüllen/);
+    assert.match(row.message, /Bitte ausfüllen/);
   });
 
   await t.test('password: unequal at the field', async () => {
@@ -66,9 +66,9 @@ test('errors at the field, toasts at the view', { concurrency: 1, timeout: 300_0
     await b.evaluate(`(() => { const G = id => document.getElementById(id); G('pw-n').value = 'neu-Passwort-1';
       G('pw-r').value = 'anders-Passwort-1'; G('btn-sav-pw').click(); return true; })()`);
     await settle();
-    const z = await b.evaluate(FIELD('pw-r'));
-    assert.deepEqual({ marked: z.marked, toasts: z.toasts }, { marked: true, toasts: [] });
-    assert.match(z.message, /stimmen nicht überein/);
+    const row = await b.evaluate(FIELD('pw-r'));
+    assert.deepEqual({ marked: row.marked, toasts: row.toasts }, { marked: true, toasts: [] });
+    assert.match(row.message, /stimmen nicht überein/);
   });
 
   await t.test('storage location: empty name at the field', async () => {
@@ -80,9 +80,9 @@ test('errors at the field, toasts at the view', { concurrency: 1, timeout: 300_0
     await toastsRoute();
     await b.evaluate(`document.querySelector('[data-click="createLocation"]').click(); true`);
     await settle();
-    const z = await b.evaluate(FIELD('storage-new'));
-    assert.equal(z.marked, true);
-    assert.match(z.message, /Namen/);
+    const row = await b.evaluate(FIELD('storage-new'));
+    assert.equal(row.marked, true);
+    assert.match(row.message, /Namen/);
   });
 
   await t.test('storage location: taken name at the field', async () => {
@@ -90,10 +90,10 @@ test('errors at the field, toasts at the view', { concurrency: 1, timeout: 300_0
     await b.evaluate(`(() => { const f = [...document.querySelectorAll('.location-input')].find(x => x.value === 'Vitrine');
       window.__renamed = f.id; f.value = 'Keller'; f.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
     await until(`document.getElementById(window.__renamed)?.getAttribute('aria-invalid') === 'true'`, 'Fehler am Feld');
-    const z = await b.evaluate(FIELD(await b.evaluate('window.__renamed')));
-    assert.equal(z.marked, true);
-    assert.ok(z.message, 'no message at the field');
-    assert.deepEqual(z.toasts, []);
+    const row = await b.evaluate(FIELD(await b.evaluate('window.__renamed')));
+    assert.equal(row.marked, true);
+    assert.ok(row.message, 'no message at the field');
+    assert.deepEqual(row.toasts, []);
   });
 
   await t.test('error toast ends with the view', async () => {

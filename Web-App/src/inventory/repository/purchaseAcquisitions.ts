@@ -144,6 +144,6 @@ export async function inCurrencyOfAccount(
   );
   const currency = (await db.get<{ w: string }>('SELECT account_currency($1) AS w', [uid]))?.w ?? DEFAULT_CURRENCY;
   const from: (number | null)[] = amounts.map(() => null);
-  for (const z of rows) from[Number(z.i) - 1] = z.k == null ? null : Number(z.k);
+  for (const row of rows) from[Number(row.i) - 1] = row.k == null ? null : Number(row.k);
   return { currency, amounts: from };
 }

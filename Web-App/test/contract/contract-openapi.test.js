@@ -141,14 +141,14 @@ function responseFields(o) {
   for (const n of reached) {
     const d = file.get(n) ?? '?';
     per[d] ??= { fields: 0, free: 0, nullable: 0 };
-    const z = per[d];
+    const row = per[d];
     const count = s => {
       if (!s || typeof s !== 'object' || s.$ref) return;
       const required = new Set(s.required ?? []);
       for (const [k, v] of Object.entries(s.properties ?? {})) {
-        z.fields++;
-        if (!required.has(k)) z.free++;
-        if (nullable(v)) z.nullable++;
+        row.fields++;
+        if (!required.has(k)) row.free++;
+        if (nullable(v)) row.nullable++;
       }
       for (const [k, v] of Object.entries(s)) if (typeof v === 'object') count(k === 'properties' ? null : v);
       for (const v of Object.values(s.properties ?? {})) count(v);
@@ -188,20 +188,20 @@ test('response fields are required where the server always delivers them: option
     shares: { free: 3, nullable: 48 },
   };
   const per = responseFields(openapi());
-  const sum = Object.values(per).reduce((a, z) => a + z.fields, 0);
+  const sum = Object.values(per).reduce((a, row) => a + row.fields, 0);
   assert.ok(sum > 1400, `only ${sum} response fields — does the search still match?`);
   assert.deepEqual(Object.keys(per).sort(), Object.keys(LIMIT).sort(), 'every contract file has its limit');
   const toMuch = [],
     lessThan = [];
-  for (const [file, z] of Object.entries(per)) {
+  for (const [file, row] of Object.entries(per)) {
     const s = LIMIT[file];
     for (const kind of /** @type {const} */ (['free', 'nullable'])) {
-      if (z[kind] > s[kind]) toMuch.push(`${file}: ${z[kind]} ${kind}, erlaubt ${s[kind]}`);
-      if (z[kind] < s[kind]) lessThan.push(`${file} ${kind} ${z[kind]}`);
+      if (row[kind] > s[kind]) toMuch.push(`${file}: ${row[kind]} ${kind}, erlaubt ${s[kind]}`);
+      if (row[kind] < s[kind]) lessThan.push(`${file} ${kind} ${row[kind]}`);
     }
   }
   assert.deepEqual(toMuch, []);
-  const free = Object.values(per).reduce((a, z) => a + z.free, 0);
+  const free = Object.values(per).reduce((a, row) => a + row.free, 0);
   assert.ok(free / sum < 0.23, `${free} von ${sum} Antwortfeldern freiwillig`);
   if (lessThan.length) console.log(`  ℹ response fields ${lessThan.join(', ')} — tighten the limit`);
 });

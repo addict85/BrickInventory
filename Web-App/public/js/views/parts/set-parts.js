@@ -87,7 +87,7 @@ function itemRows(type, id, color, item) {
  * @param {string} id
  * @param {string | number} colorId
  */
-export async function openSetItemDetail(type, id, colorId) {
+async function openSetItemDetail(type, id, colorId) {
   const color = parseInt(String(colorId), 10) || 0;
   emit('itemDialogTakenOver');
   const modal = G('setitem-modal');

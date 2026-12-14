@@ -45,15 +45,15 @@ test('metrics, charts, messages', { timeout: 280_000 }, async t => {
   await t.test('purchase price card names its reference', async () => {
     await geh('finanzen');
     await until(`!!document.querySelector('#fin-tbl .dt-sum tfoot')`, 'Finanzen geladen', 200);
-    const z = await b.evaluate(`({ title: document.getElementById('fin-cost-basis-title').textContent.trim(),
+    const row = await b.evaluate(`({ title: document.getElementById('fin-cost-basis-title').textContent.trim(),
       paid: document.getElementById('fin-paid').textContent,
       total: document.querySelector('#fin-tbl .dt-sum tfoot td.fin-footer-value').textContent.trim(),
       basis: document.getElementById('fin-basis').hidden })`);
-    assert.equal(z.basis, false, 'test data: items without a market price');
+    assert.equal(row.basis, false, 'test data: items without a market price');
     // Named briefly since UX check 25 (B2); what „bewertet“ means stands in the tooltip and below the cards.
-    assert.equal(z.title, 'Bezahlt für bewertete Teile', 'purchase price card names its scope, not „gesamt“');
+    assert.equal(row.title, 'Bezahlt für bewertete Teile', 'purchase price card names its scope, not „gesamt“');
     // The sum of all purchases has its own card, the same number as under the tables (UX review 19 N4).
-    assert.ok(z.paid.includes(z.total), `paid in total: ${z.paid} / ${z.total}`);
+    assert.ok(row.paid.includes(row.total), `paid in total: ${row.paid} / ${row.total}`);
   });
 
   await t.test('value line in the accent color', async () => {
@@ -144,14 +144,14 @@ test('metrics, charts, messages', { timeout: 280_000 }, async t => {
       'Benutzerliste',
       100,
     );
-    const z =
+    const row =
       await b.evaluate(`(() => { const line = n => [...document.querySelectorAll('#users-tbl tbody tr')].find(r => r.querySelector('strong')?.textContent === n);
       const owned = line(${JSON.stringify(`r11_${process.pid}`)}), others = line(${JSON.stringify(OTHERS)});
       return { owned: owned.querySelectorAll('button').length, otherDirect: others.querySelectorAll('.user-actions > button').length,
         otherMore: others.querySelectorAll('.v-more .more-list button').length }; })()`);
-    assert.equal(z.owned, 0, 'no actions against the own account');
+    assert.equal(row.owned, 0, 'no actions against the own account');
     assert.deepEqual(
-      [z.otherDirect, z.otherMore],
+      [row.otherDirect, row.otherMore],
       [1, 3],
       'password directly; deactivate, „Zum Administrator machen“ and delete behind „Weitere“',
     );

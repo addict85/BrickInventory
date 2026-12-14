@@ -140,11 +140,11 @@ export async function checkToken(
 
 /** A replaced token came back after the grace period: lock the family, notify the owner. */
 async function reportReuse(k: AccountContext, hash: string): Promise<boolean> {
-  const z = await k.accesses.lockFamily(hash, REUSE_GRACE_PERIOD_S);
-  if (!z) return false;
+  const row = await k.accesses.lockFamily(hash, REUSE_GRACE_PERIOD_S);
+  if (!row) return false;
   emptyTokenCache(k);
-  log.warn(`[tokens] replaced token used again — family of account ${z.user_id} locked`);
-  hintInBackground(k, z.user_id, 'token_reused', z.label ?? undefined);
+  log.warn(`[tokens] replaced token used again — family of account ${row.user_id} locked`);
+  hintInBackground(k, row.user_id, 'token_reused', row.label ?? undefined);
   return true;
 }
 
@@ -270,25 +270,25 @@ export async function rotateToken(kx: AccountContext, previous: string, ip?: str
   // The swap comes without a session: the old token is the only credential.
   const result = await inSystemContext('tokentausch', () =>
     kx.transact(async t => {
-      const z = await repo.lockSwapSource(t.db, oldHash);
-      if (!z) return null;
-      const open = z.replaced_by ? await repo.unusedSuccessor(t.db, z.replaced_by, oldHash) : undefined;
+      const entry = await repo.lockSwapSource(t.db, oldHash);
+      if (!entry) return null;
+      const open = entry.replaced_by ? await repo.unusedSuccessor(t.db, entry.replaced_by, oldHash) : undefined;
       const area = ipArea(ip);
       if (open?.ip_range && area && open.ip_range !== area) {
-        await repo.deleteFamily(t.db, z.user_id, z.created_at);
-        copy = { user_id: z.user_id, label: z.label };
+        await repo.deleteFamily(t.db, entry.user_id, entry.created_at);
+        copy = { user_id: entry.user_id, label: entry.label };
         return null;
       }
       if (open && open.age_s < SWAP_LOCK_S) return 'running' as const;
-      if (z.replaced_by) await repo.deleteUnusedSuccessor(t.db, z.replaced_by, oldHash);
-      const row = await repo.createSuccessor(t.db, newHash, oldHash, z, t.config.tokenIdleDays, ipArea(ip));
+      if (entry.replaced_by) await repo.deleteUnusedSuccessor(t.db, entry.replaced_by, oldHash);
+      const row = await repo.createSuccessor(t.db, newHash, oldHash, entry, t.config.tokenIdleDays, ipArea(ip));
       const before = await repo.limitTimePredecessor(t.db, oldHash, newHash, OVERLAP_MS / 1000);
       return {
         token: fresh,
-        scope: z.scope,
+        scope: entry.scope,
         expires_at: row!.expires_at,
         hard_expires_at: row!.hard_expires_at,
-        never_expires: z.never_expires,
+        never_expires: entry.never_expires,
         rotated_at: row!.rotated_at,
         old_valid_until: before!.expires_at,
       };

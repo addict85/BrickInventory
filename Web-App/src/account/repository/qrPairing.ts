@@ -30,14 +30,14 @@ export async function createQrPairing(
   days: number | null,
   atMost: number,
 ): Promise<number | null> {
-  const z = await db.get<{ id: number }>(
+  const row = await db.get<{ id: number }>(
     `INSERT INTO qr_login_tokens (token, user_id, expires_at, token_days) SELECT $1, $2, $3, $4
       WHERE (SELECT COUNT(*) FROM qr_login_tokens
               WHERE expires_at > NOW() AND picked_up_at IS NULL AND rejected_at IS NULL) < $5
       RETURNING id::int AS id`,
     [hash, uid, until, days, atMost],
   );
-  return z?.id ?? null;
+  return row?.id ?? null;
 }
 
 /** Atomic: only the first scan registers its device; the deadline restarts for the confirmation. */
@@ -85,11 +85,11 @@ export async function markConfirmed(db: DbInterface, id: number): Promise<boolea
 
 /** @returns the number of failed attempts afterwards */
 export async function countQrFailedAttempt(db: DbInterface, id: number): Promise<number> {
-  const z = await db.get<{ n: number }>(
+  const row = await db.get<{ n: number }>(
     'UPDATE qr_login_tokens SET failed_attempts = failed_attempts + 1 WHERE id = $1 RETURNING failed_attempts AS n',
     [id],
   );
-  return z?.n ?? 0;
+  return row?.n ?? 0;
 }
 
 export async function markRejected(db: DbInterface, id: number): Promise<void> {

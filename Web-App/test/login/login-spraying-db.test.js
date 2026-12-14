@@ -89,7 +89,7 @@ test('limit per address across all names', { concurrency: 1 }, async t => {
       ('probe-neu|x', 1, NOW(), NOW())`);
     await lim.cleanLoginCounterOn();
     const found = (await db.all(`SELECT key FROM rate_limit_attempts WHERE key IN ('probe-alt|1','probe-neu|x')`)).map(
-      z => z.key,
+      row => row.key,
     );
     assert.deepEqual(found, ['probe-neu|x']);
   });

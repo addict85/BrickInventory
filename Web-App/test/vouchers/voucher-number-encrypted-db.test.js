@@ -253,12 +253,14 @@ test('voucher number encrypted', { concurrency: 1 }, async t => {
       [ids],
     );
     assert.deepEqual(
-      lines.map(z => g.decrypt(z.number, gr.numberContext(z.user_id, z.id))),
+      lines.map(row => g.decrypt(row.number, gr.numberContext(row.user_id, row.id))),
       [NR1, NR1, NR3],
     );
-    for (const z of lines) {
-      assert.ok(z.number.startsWith('v2:') && z.number_search, JSON.stringify(z));
-      assert.ok(!(await rowAsText(z.id)).includes(NR1.slice(-6)) && !(await rowAsText(z.id)).includes(NR3.slice(-6)));
+    for (const row of lines) {
+      assert.ok(row.number.startsWith('v2:') && row.number_search, JSON.stringify(row));
+      assert.ok(
+        !(await rowAsText(row.id)).includes(NR1.slice(-6)) && !(await rowAsText(row.id)).includes(NR3.slice(-6)),
+      );
     }
     assert.notEqual(lines[0].number_search, lines[1].number_search);
     const list = await callFn(main, 'GET', '/vouchers');
@@ -293,10 +295,10 @@ test('voucher number encrypted', { concurrency: 1 }, async t => {
       [ids],
     );
     assert.equal(secured.length, 3, `the copy ${copy} does not have the vouchers`);
-    for (const z of secured)
-      assert.ok(z.number.startsWith('v2:') && (z.pin === null || z.pin.startsWith('v2:')), JSON.stringify(z));
+    for (const row of secured)
+      assert.ok(row.number.startsWith('v2:') && (row.pin === null || row.pin.startsWith('v2:')), JSON.stringify(row));
     assert.deepEqual(
-      secured.map(z => g.decrypt(z.number, gr.numberContext(z.user_id, z.id))),
+      secured.map(row => g.decrypt(row.number, gr.numberContext(row.user_id, row.id))),
       [NR1, NR1, NR3],
       'with the key the copy stays readable',
     );

@@ -25,9 +25,9 @@ const octets = b => tlv([0x04], Buffer.from(b));
 const nichts = () => Buffer.from([0x05, 0x00]);
 const truthy = b => tlv([0x01], Buffer.from([b ? 0xff : 0x00]));
 const oid = s => {
-  const z = s.split('.').map(Number);
-  const parts = [40 * z[0] + z[1]];
-  for (const x of z.slice(2)) {
+  const arcs = s.split('.').map(Number);
+  const parts = [40 * arcs[0] + arcs[1]];
+  for (const x of arcs.slice(2)) {
     const b = [x & 0x7f];
     for (let r = x >> 7; r; r >>= 7) b.unshift((r & 0x7f) | 0x80);
     parts.push(...b);

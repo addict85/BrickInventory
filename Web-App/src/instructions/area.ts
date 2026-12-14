@@ -1,4 +1,3 @@
-/** The area's factory: services as a closure over k (buildArea, src/infra/area.ts). */
 import type { Db } from '../../db/database';
 import { bound, buildArea, type Inspect } from '../infra/area';
 import { Compartments } from '../infra/cache';

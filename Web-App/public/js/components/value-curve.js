@@ -145,7 +145,7 @@ export function onSnapshot(show) {
 }
 
 /** A new period: the same snapshot again, so cards and curve keep showing one calculation. */
-export async function loadPortfolioChart() {
+async function loadPortfolioChart() {
   const el = G('portfolio-chart');
   if (!el) return;
   setHtml(el, loadDisplay(tRaw('common.loading'), { small: true }));

@@ -13,7 +13,7 @@ type State = { s: string } | undefined;
 
 /** @returns the identifier, or null if the same job is already open */
 export async function addJob(db: DbInterface, kind: JobKind, payload: object, o: Enqueue = {}): Promise<string | null> {
-  const z = await db.get<{ id: string }>(
+  const row = await db.get<{ id: string }>(
     `INSERT INTO jobs (type, payload, user_id, dedupe_key, max_attempts, due_at, progress)
      VALUES ($1, $2, $3, $4, $5, COALESCE($7::timestamptz, NOW() + make_interval(secs => $6)), $8)
      ON CONFLICT (dedupe_key) WHERE status = 'pending' DO NOTHING
@@ -29,7 +29,7 @@ export async function addJob(db: DbInterface, kind: JobKind, payload: object, o:
       o.progress ? JSON.stringify(o.progress) : null,
     ],
   );
-  return z ? String(z.id) : null;
+  return row ? String(row.id) : null;
 }
 
 /** The same write path bound without a system frame (src/jobQueue/context.ts). */
@@ -44,7 +44,7 @@ export async function enqueueList(
   payload: object,
   o: { key: string; list: string; atMost: number; userId: number },
 ): Promise<string> {
-  const z = await db.get<{ id: string }>(
+  const row = await db.get<{ id: string }>(
     `INSERT INTO jobs (type, payload, user_id, dedupe_key) VALUES ($5, $2, $3, $1)
      ON CONFLICT (dedupe_key) WHERE status = 'pending' DO UPDATE SET updated_at = NOW(),
        payload = jsonb_set(jobs.payload, ARRAY[$6::text], (
@@ -57,7 +57,7 @@ export async function enqueueList(
      RETURNING id`,
     [o.key, JSON.stringify(payload), o.userId, o.atMost, kind, o.list],
   );
-  return String(z!.id);
+  return String(row!.id);
 }
 
 /** Back to 'pending', unless a newer open job with the same key
@@ -88,7 +88,7 @@ export async function claimJob(
   exclusive: readonly string[] = [],
   except: readonly string[] = [],
 ): Promise<JobRow | null> {
-  const z = await db.get<RawRow>(
+  const row = await db.get<RawRow>(
     `UPDATE jobs SET status = 'running', attempts = attempts + 1, locked_by = $1, waiting = false,
             deadline_at = NOW() + make_interval(secs => $2), started_at = NOW(), updated_at = NOW()
       WHERE id = (SELECT a.id FROM jobs a
@@ -105,7 +105,7 @@ export async function claimJob(
       RETURNING ${COLUMNS}`,
     [occupiedOf, deadlineSec, [...kinds], [...exclusive], [...except]],
   );
-  return z ? asRow(z) : null;
+  return row ? asRow(row) : null;
 }
 /** Taking it out is a migration: a worker without the kind is otherwise a test or an old version. */
 export async function rememberExclusive(db: DbInterface, exclusive: readonly string[]): Promise<void> {
@@ -272,13 +272,13 @@ export async function deletePause(db: DbInterface, kind: JobKind): Promise<void>
 }
 /** A running one stops at its next sign of life. */
 export async function setAborted(db: DbInterface, id: string): Promise<JobRow | null> {
-  const z = await db.get<RawRow>(
+  const row = await db.get<RawRow>(
     `UPDATE jobs SET status = 'cancelled', deadline_at = NULL, updated_at = NOW(), waiting = false,
             error_message = COALESCE(error_message, 'cancelled')
       WHERE id = $1 AND status IN ('pending', 'running') RETURNING ${COLUMNS}`,
     [id],
   );
-  return z ? asRow(z) : null;
+  return row ? asRow(row) : null;
 }
 export async function placeAgainOne(db: DbInterface, id: string): Promise<boolean> {
   const r = await db.run(
@@ -321,7 +321,7 @@ export const JOB_STATUS_CHANNEL = 'job_status';
 const COLUMNS = 'id, type, payload, user_id, dedupe_key, status, attempts, max_attempts, locked_by, error_message';
 /** The identifier does not always come from the database as text; to the outside it is. */
 type RawRow = Omit<JobRow, 'id'> & { id: unknown };
-const asRow = (z: RawRow): JobRow => ({ ...z, id: String(z.id) });
+const asRow = (row: RawRow): JobRow => ({ ...row, id: String(row.id) });
 
 export async function setDueDate(db: DbInterface, key: string, dueFrom: Date): Promise<void> {
   await db.run(`UPDATE jobs SET due_at = $2, updated_at = NOW() WHERE dedupe_key = $1 AND status = 'pending'`, [
@@ -351,12 +351,12 @@ export async function runningKind(db: DbInterface, kind: string): Promise<boolea
 
 /** The highest counter `feld` of the payload among the waiting jobs of this key. */
 export async function highestCounter(db: DbInterface, key: string, field: string): Promise<number> {
-  const z = await db.get<{ v: number }>(
+  const row = await db.get<{ v: number }>(
     `SELECT COALESCE(MAX((payload->>$2)::int), 0) AS v FROM jobs
       WHERE dedupe_key = $1 AND status IN ('pending', 'running')`,
     [key, field],
   );
-  return z?.v ?? 0;
+  return row?.v ?? 0;
 }
 
 /** An already open job with the same key is rescheduled, not duplicated. */

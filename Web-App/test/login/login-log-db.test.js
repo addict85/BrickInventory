@@ -84,8 +84,8 @@ test('login events in the log', { concurrency: 1 }, async t => {
   const lines = [],
     infos = [];
   const back = log.installLog({
-    out: z => infos.push(z),
-    err: z => lines.push(z),
+    out: row => infos.push(row),
+    err: row => lines.push(row),
     now: () => Date.now(),
   });
   log.logToDatabase(db.pool);
@@ -112,18 +112,18 @@ test('login events in the log', { concurrency: 1 }, async t => {
   const signIn = (username, password, code) =>
     callFn('/login', { username, password, without_token: true, ...(code ? { code } : {}) });
   /** The warning lines of an event as parsed JSON. */
-  const eventList = kind => lines.map(z => JSON.parse(z)).filter(z => z.context?.event === kind);
+  const eventList = kind => lines.map(line => JSON.parse(line)).filter(row => row.context?.event === kind);
   const waitOnMails = async n => {
     for (let i = 0; i < 60 && mails.length < n; i++) await new Promise(r => setTimeout(r, 25));
   };
 
   await t.test('an unknown name: line without name and password', async () => {
     assert.equal(await signIn(`niemand_${P}`, WRONG), 401);
-    const [z] = eventList('login_failed');
-    assert.equal(z?.level, 'warn', 'no warning line');
+    const [row] = eventList('login_failed');
+    assert.equal(row?.level, 'warn', 'no warning line');
     // Depending on the machine, localhost is 127.0.0.1 or ::1 (shortened to the /64).
-    assert.match(z.context.address, /^(127\.0\.0\.1|0:0:0:0::\/64)$/);
-    assert.equal(z.context.account, 'unknown');
+    assert.match(row.context.address, /^(127\.0\.0\.1|0:0:0:0::\/64)$/);
+    assert.equal(row.context.account, 'unknown');
     assert.ok(
       !lines.join('\n').includes(`niemand_${P}`) && !lines.join('\n').includes(WRONG),
       'Name or password in the log',
@@ -148,7 +148,7 @@ test('login events in the log', { concurrency: 1 }, async t => {
   await t.test('a successful login: exactly one info line with account and address', async () => {
     infos.length = 0;
     assert.equal(await signIn(NAME, PASS), 200);
-    const success = infos.map(z => JSON.parse(z)).filter(z => /^\[login\] login_succeeded/.test(z.message));
+    const success = infos.map(line => JSON.parse(line)).filter(row => /^\[login\] login_succeeded/.test(row.message));
     assert.equal(success.length, 1, infos.join('\n'));
     assert.equal(success[0].context.account, uid);
     assert.match(success[0].context.address, /^(127\.0\.0\.1|0:0:0:0::\/64)$/);
@@ -164,7 +164,7 @@ test('login events in the log', { concurrency: 1 }, async t => {
     lines.length = 0;
     for (let i = 0; i < 5; i++) assert.equal(await signIn(NAME, WRONG), 401);
     assert.deepEqual(
-      eventList('login_failed').map(z => z.context.account),
+      eventList('login_failed').map(row => row.context.account),
       [uid, uid, uid, uid, uid],
     );
     await waitOnMails(1);
@@ -175,7 +175,7 @@ test('login events in the log', { concurrency: 1 }, async t => {
     lines.length = 0;
     assert.equal(await signIn(NAME, PASS), 429);
     assert.deepEqual(
-      eventList('login_locked').map(z => z.context.account),
+      eventList('login_locked').map(row => row.context.account),
       [uid],
     );
   });
@@ -193,7 +193,7 @@ test('login events in the log', { concurrency: 1 }, async t => {
     const right = zf.hotp(zf.fromBase32(g), zf.timeStep(Date.now()));
     assert.equal(await signIn(FACTOR, PASS, right === '000000' ? '000001' : '000000'), 401);
     assert.deepEqual(
-      eventList('second_factor_wrong').map(z => z.context.account),
+      eventList('second_factor_wrong').map(row => row.context.account),
       [zfId],
     );
   });
@@ -204,8 +204,8 @@ test('login events in the log', { concurrency: 1 }, async t => {
     const wrong = right === '000000' ? '000001' : '000000';
     lines.length = 0;
     assert.equal(await callFn('/second-factor/confirm', { code: wrong }), 400);
-    const [z] = eventList('confirmation_failed');
-    assert.deepEqual([z?.context.account, z?.context.kind], [uid, 'factor']);
+    const [row] = eventList('confirmation_failed');
+    assert.deepEqual([row?.context.account, row?.context.kind], [uid, 'factor']);
     assert.ok(!lines.join('\n').includes(`"${wrong}"`), 'the code is in the log');
   });
 

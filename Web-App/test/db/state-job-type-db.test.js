@@ -79,8 +79,8 @@ test('migration 0109: condition and job kind', { concurrency: 1 }, async t => {
     await c.query(MIGRATION);
 
     await tt.test('wishlist: other spelling is corrected, unusable items drop', async () => {
-      const z = (await c.query('SELECT set_number, condition FROM wanted ORDER BY 1, 2')).rows;
-      assert.deepEqual(z, [
+      const row = (await c.query('SELECT set_number, condition FROM wanted ORDER BY 1, 2')).rows;
+      assert.deepEqual(row, [
         { set_number: '1-1', condition: 'N' },
         { set_number: '2-1', condition: 'U' },
         { set_number: '4-1', condition: 'N' },
@@ -114,7 +114,7 @@ test('migration 0109: condition and job kind', { concurrency: 1 }, async t => {
       .testServices()
       .jobQueue.registeredKinds()
       .map(a => a.kind);
-    const inDb = (await db.all('SELECT type FROM job_types ORDER BY type')).map(z => z.type);
+    const inDb = (await db.all('SELECT type FROM job_types ORDER BY type')).map(row => row.type);
     assert.ok(signedIn.length > 15, `only ${signedIn.length} kinds registered`);
     assert.deepEqual(inDb, [...signedIn].sort());
   });

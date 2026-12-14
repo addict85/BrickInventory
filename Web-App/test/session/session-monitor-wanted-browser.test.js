@@ -86,9 +86,12 @@ async function financesOffline(_t, a) {
     const k = await b.evaluate(`[...document.querySelectorAll('.period-choice .period-btn')].map(k => {
       const s = getComputedStyle(k); return { out: k.disabled, coverage: +s.opacity, zeiger: s.cursor }; })`);
     assert.equal(k.length, 4);
-    for (const z of k) {
-      assert.equal(z.out, true, 'period button operable');
-      assert.ok(z.coverage < 1 && z.zeiger === 'not-allowed', `disabled looks like operable: ${JSON.stringify(z)}`);
+    for (const row of k) {
+      assert.equal(row.out, true, 'period button operable');
+      assert.ok(
+        row.coverage < 1 && row.zeiger === 'not-allowed',
+        `disabled looks like operable: ${JSON.stringify(row)}`,
+      );
     }
   } finally {
     await b.tab('Network.emulateNetworkConditions', { offline: false, ...NETWORK });
@@ -104,12 +107,12 @@ async function calculationBasis(_t, a) {
     `!!document.querySelector('#fin-tbl [data-fin-kind="sets"] tbody tr') && !document.getElementById('fin-basis').hidden`,
     'Basiszeile',
   );
-  const z = await b.evaluate(`({ basis: ${text('#fin-basis')},
+  const entry = await b.evaluate(`({ basis: ${text('#fin-basis')},
     lines: [...document.querySelectorAll('#fin-tbl [data-fin-kind] tbody tr')].length })`);
-  const from = Number(/von (\d+) Positionen/.exec(z.basis)?.[1]);
-  assert.ok(from > 0, `no number in „${z.basis}“`);
+  const from = Number(/von (\d+) Positionen/.exec(entry.basis)?.[1]);
+  assert.ok(from > 0, `no number in „${entry.basis}“`);
   // The table shows a row per purchase and account, the note counts positions: the server's count.
-  assert.ok(z.lines > from, `test setup: ${z.lines} rows, ${from} items`);
+  assert.ok(entry.lines > from, `test setup: ${entry.lines} rows, ${from} items`);
 }
 
 async function referenceLineNarrow(_t, a) {
@@ -160,9 +163,9 @@ async function schrift200(_t, a) {
         await b.evaluate(`(async () => { for (let y = 0; y < document.body.scrollHeight; y += 300) {
           scrollTo(0, y); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); } return true; })()`);
       }
-    const z = await b.evaluate(`({ ro: window.__ro, toasts: ${errorToasts} })`);
-    assert.equal(z.toasts, 0, 'roter Toast „Unerwarteter Fehler“');
-    assert.equal(z.ro, 0, 'ResizeObserver-Schleife');
+    const row = await b.evaluate(`({ ro: window.__ro, toasts: ${errorToasts} })`);
+    assert.equal(row.toasts, 0, 'roter Toast „Unerwarteter Fehler“');
+    assert.equal(row.ro, 0, 'ResizeObserver-Schleife');
   } finally {
     await b.evaluate(`document.documentElement.style.removeProperty('font-size'); scrollTo(0, 0); true`);
     await size(b, 1280);
@@ -339,15 +342,15 @@ async function backgroundJobs(_t, a) {
     const ab = Date.now();
     for (const end = ab + 17_000; Date.now() < end; ) await sleep(250);
     assert.deepEqual(
-      fetches.filter(z => z > ab),
+      fetches.filter(row => row > ab),
       [],
       'polling in the hidden tab',
     );
     await b.evaluate(`delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); true`);
     await until(`true`, 'visible');
-    for (const end = Date.now() + 3000; !fetches.some(z => z > ab) && Date.now() < end; ) await sleep(100);
+    for (const end = Date.now() + 3000; !fetches.some(row => row > ab) && Date.now() < end; ) await sleep(100);
     assert.ok(
-      fetches.some(z => z > ab),
+      fetches.some(row => row > ab),
       'visible again: no polling',
     );
   } finally {
@@ -388,15 +391,15 @@ async function sessionUnresolved(_t, a) {
       'Kasten',
       200,
     );
-    const z = await b.evaluate(`({ mask: getComputedStyle(document.getElementById('login-screen')).display,
+    const row = await b.evaluate(`({ mask: getComputedStyle(document.getElementById('login-screen')).display,
       app: getComputedStyle(document.getElementById('app')).display, title: ${text('#start-offline-title')},
       text: ${text('#start-offline-text')}, button: document.getElementById('start-again').checkVisibility() })`);
-    assert.equal(z.mask, 'none', 'login form despite a valid session');
-    assert.equal(z.app, 'none');
+    assert.equal(row.mask, 'none', 'login form despite a valid session');
+    assert.equal(row.app, 'none');
     // Throttled: an own title and only one time statement (UI check 22, N4).
-    assert.equal(z.title, 'Zu viele Anfragen');
-    assert.match(z.text, /^Der Server nimmt gerade keine weiteren Anfragen an\. Neuer Versuch in (40|39|38) s\.$/);
-    assert.equal(z.button, true, '„Erneut versuchen“ is missing');
+    assert.equal(row.title, 'Zu viele Anfragen');
+    assert.match(row.text, /^Der Server nimmt gerade keine weiteren Anfragen an\. Neuer Versuch in (40|39|38) s\.$/);
+    assert.equal(row.button, true, '„Erneut versuchen“ is missing');
     type = 'network';
     await b.evaluate(`document.getElementById('start-again').click(); true`);
     await until(`/Server nicht erreichbar/.test(${text('#start-offline-title')})`, 'Grund: kein Netz');

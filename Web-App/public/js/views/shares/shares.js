@@ -18,7 +18,7 @@ const FIELDS = {
   share_views_required: 'share-email',
 };
 
-export async function loadShares() {
+async function loadShares() {
   const d = await api('GET', '/v2/shares');
   if (!d.success) {
     showError(d);
@@ -67,7 +67,7 @@ function renderShares(shares) {
   );
 }
 
-export async function createShare() {
+async function createShare() {
   const email = G('share-email').value.trim();
   const invitee = G('share-invitee').value.trim();
   const views = [...document.querySelectorAll('input[name="share-view"]:checked')].map(
@@ -97,7 +97,7 @@ export async function createShare() {
 }
 
 /** @param {string} id */
-export async function extendShare(id) {
+async function extendShare(id) {
   const d = await api('POST', `/v2/shares/${Number(id)}/extend`, { valid_days: 90 });
   if (!d.success) {
     showError(d);
@@ -108,7 +108,7 @@ export async function extendShare(id) {
 }
 
 /** @param {string} id @param {string} email */
-export async function resendShare(id, email) {
+async function resendShare(id, email) {
   const d = await api('POST', `/v2/shares/${Number(id)}/resend`, {});
   if (!d.success) {
     showError(d);
@@ -119,7 +119,7 @@ export async function resendShare(id, email) {
 }
 
 /** @param {string} id @param {string} name */
-export async function revokeShare(id, name) {
+async function revokeShare(id, name) {
   if (
     !(await confirmDelete(tRaw('shares.revoke_title', { name }), tRaw('shares.revoke_text'), 'link', {
       button: 'shares.revoke',
