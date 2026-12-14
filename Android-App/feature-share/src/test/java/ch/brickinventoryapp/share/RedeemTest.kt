@@ -2,6 +2,10 @@ package ch.brickinventoryapp.share
 
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -35,6 +39,8 @@ import org.robolectric.annotation.Config
  *   D  ShareLinks.take() reading without removing (waiting[id]) → red „after process death the link must be opened
  *      again“ (the second ViewModel still finds the link, problem null)
  *   E  RedeemScreen without the stop for LinkLost → red „the code step shows the lost link …“ (send button stays)
+ *   F  the problem back to a plain Text in the error colour → red „a wrong code says so“ (no live region: TalkBack
+ *      stays silent); the code field without contentType → red there too („autofill offers the mailed code“)
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -82,7 +88,11 @@ class RedeemTest {
         compose.onNodeWithTag("share-send-code").performClick()
         compose.onNodeWithTag("share-code").performTextInput("11111111")
         compose.onNodeWithText(text(R.string.share_confirm)).performClick()
-        compose.onNodeWithText(text(R.string.share_wrong_code), substring = true).assertExists()
+        compose.onNode(
+            hasText(text(R.string.share_wrong_code), substring = true) and SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion)
+        ).assertExists()
+        val field = compose.onNodeWithTag("share-code").fetchSemanticsNode()
+        assertEquals("autofill offers the mailed code", ContentType.SmsOtpCode, field.config.firstOrNull { it.value is ContentType }?.value)
     }
 
     @Test

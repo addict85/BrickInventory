@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import ch.brickinventoryapp.dataapi.share.SharedFinances
 import ch.brickinventoryapp.dataapi.share.SharedView
+import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.resources.R
@@ -140,8 +141,12 @@ private fun Content(content: ShareContent, actions: ShareActions) {
             if (content.rows.isEmpty()) HintText(Icons.Outlined.Inbox, stringResource(R.string.share_empty))
             for (row in content.rows) RowCard(row, content.currency, actions)
             if (content.rows.size < content.total) {
-                OutlinedButton(onClick = actions::more, enabled = !content.loadingMore, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.share_more))
+                if (content.loadingMore) {
+                    LoadCircle()
+                } else {
+                    OutlinedButton(onClick = actions::more, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.share_more))
+                    }
                 }
             }
         }
@@ -155,7 +160,9 @@ private fun RowCard(row: ShareRow, currency: CurrencyCode, actions: ShareActions
             SharedImage(row.image, actions::image)
             Column(Modifier.weight(1f)) {
                 Text(row.title, fontWeight = FontWeight.SemiBold)
-                Text(listOf(row.number, *row.details.toTypedArray()).joinToString(" · "), style = MaterialTheme.typography.bodySmall)
+                val condition = row.condition?.let { stringResource(conditionLabel(it)) }
+                val line = listOfNotNull(row.number, *row.details.toTypedArray(), condition)
+                Text(line.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
                 row.price?.let { MoneyLine(R.string.share_market_value, it, currency) }
                 row.purchase?.let { MoneyLine(R.string.share_purchase, it, currency) }
             }
@@ -163,6 +170,8 @@ private fun RowCard(row: ShareRow, currency: CurrencyCode, actions: ShareActions
         }
     }
 }
+
+private fun conditionLabel(condition: Condition) = if (condition == Condition.USED) R.string.condition_used else R.string.condition_new
 
 @Composable
 private fun FinancesContent(finances: SharedFinances, actions: ShareActions) {
@@ -180,11 +189,11 @@ private fun FinancesContent(finances: SharedFinances, actions: ShareActions) {
                 set.setNumber,
                 set.name ?: set.setNumber,
                 set.setNumber,
-                listOf(set.condition),
-                set.quantity,
-                set.image,
-                set.valueTotal,
-                set.purchaseTotal
+                quantity = set.quantity,
+                image = set.image,
+                price = set.valueTotal,
+                purchase = set.purchaseTotal,
+                condition = Condition.from(set.condition),
             ),
             finances.currency,
             actions,

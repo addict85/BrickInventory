@@ -21,6 +21,8 @@ import java.util.Base64
  *       (certificate-code-short.patch)
  *   (d) the sign-in code's leaf compared with `question.fingerprint` instead of `shownLeaf` → red
  *       “a sign-in code fits by the server's own key …” (run locally, seen red; pitest covers sameKey)
+ *   (e) confirmByLeaf() without the PUBLIC_CHAIN check → red “a scanned server key answers only a publicly valid
+ *       chain” (UNKNOWN_CA adopted; the same patch as LoginViewModelTest AM, seen red there)
  */
 class CertificateCodeTest {
 
@@ -126,5 +128,28 @@ class CertificateCodeTest {
                 first
             )
         )
+    }
+
+    @Test
+    fun `a scanned server key answers only a publicly valid chain`() {
+        for (kind in CertificateUnresolved.Kind.entries) {
+            val pins = mutableMapOf<String, String>()
+            val store = object : PinStore {
+                override fun pin(key: String) = pins[key]
+                override fun rememberPin(key: String, fingerprint: String) { pins[key] = fingerprint }
+            }
+            val question = CertificateQuestion()
+            val leaf = if (kind == CertificateUnresolved.Kind.KEY_NEW) fp else null
+            question.report(CertificateUnresolved("h:443", if (leaf != null) fp else ROOT, kind, sheet = fp.takeIf { leaf == null }))
+            val public = kind == CertificateUnresolved.Kind.FIRST_CONTACT || kind == CertificateUnresolved.Kind.KEY_NEW
+            val verdict = question.confirmByLeaf(store, fp)
+            assertEquals("$kind", if (public) CodeCheck.MATCHES else CodeCheck.FITS_NOT, verdict)
+            assertEquals("$kind: pinned only under a public chain", public, pins.isNotEmpty())
+            assertEquals("$kind: an unanswered question stays open", public, question.open.value == null)
+        }
+    }
+
+    private companion object {
+        val ROOT: String = Base64.getEncoder().encodeToString(ByteArray(32) { 1 })
     }
 }

@@ -66,6 +66,8 @@ private fun Gallery(gallery: GalleryUiState) = GalleryScreen(
 )
 
 @Preview(name = "gallery", widthDp = 411, heightDp = 891, locale = "de-rCH")
+@Preview(name = "gallery-fr", widthDp = 411, heightDp = 891, locale = "fr-rCH")
+@Preview(name = "gallery-it", widthDp = 411, heightDp = 891, locale = "it-rCH")
 @Composable
 private fun GalleryPreview() = PreviewFrame {
     Gallery(

@@ -43,7 +43,12 @@ internal class EncryptedInventoryFactory(
         val locked = deviceLocked ?: { keyguard?.isDeviceLocked != false }
         val helper = LaterOpened(configuration.name, { store.state }, gate, locked) {
             System.loadLibrary("sqlcipher")
-            val password = sqlcipherPassword(store.forTarget(PURPOSE))
+            val key = store.forTarget(PURPOSE)
+            val password = try {
+                sqlcipherPassword(key)
+            } finally {
+                key.fill(0)
+            }
             prepare(file, password, store.newCreated)
             SupportOpenHelperFactory(password).create(configuration)
         }
@@ -267,9 +272,23 @@ internal class LaterOpened(
     }
 }
 
-/** SQLCipher takes x'…' as a ready key, without the slow derivation from a password. */
-internal fun sqlcipherPassword(key: ByteArray): ByteArray =
-    ("x'" + key.joinToString("") { "%02x".format(it) } + "'").toByteArray(Charsets.US_ASCII)
+/**
+ * SQLCipher takes x'…' as a ready key, without the slow derivation from a password. Built byte by byte: a String
+ * of the key could never be wiped and would stay in the heap until the collector reuses it.
+ */
+internal fun sqlcipherPassword(key: ByteArray): ByteArray {
+    val out = ByteArray(key.size * 2 + 3)
+    out[0] = 'x'.code.toByte()
+    out[1] = '\''.code.toByte()
+    key.forEachIndexed { i, b ->
+        out[2 + 2 * i] = HEX[(b.toInt() shr 4) and 0xf]
+        out[3 + 2 * i] = HEX[b.toInt() and 0xf]
+    }
+    out[out.size - 1] = '\''.code.toByte()
+    return out
+}
+
+private val HEX = "0123456789abcdef".toByteArray(Charsets.US_ASCII)
 
 /** Is there an unencrypted SQLite file here? Encrypted, it starts with randomness. */
 internal fun isPlaintextDatabase(file: File): Boolean {

@@ -15,8 +15,10 @@ import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtClass
 import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
+import org.jetbrains.kotlin.psi.KtElement
 import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.psi.KtIfExpression
+import org.jetbrains.kotlin.psi.KtImportDirective
 import org.jetbrains.kotlin.psi.KtLambdaExpression
 import org.jetbrains.kotlin.psi.KtLoopExpression
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression
@@ -36,7 +38,8 @@ public class BrickInventoryRules : RuleSetProvider {
     override fun instance(config: Config): RuleSet =
         RuleSet(ruleSetId, listOf(StateWidth(config), MoneyAsDouble(config), RepositoryArea(config),
             LoadInComposable(config), ServiceLocal(config), RunCatchingSuspend(config), LogicInModule(config),
-            InjectedDispatchers(config), LifecycleCollect(config), MutableStateExposed(config), NavControllerInGraph(config))
+            InjectedDispatchers(config), LifecycleCollect(config), MutableStateExposed(config), NavControllerInGraph(config),
+            RawLog(config))
             + architectureRules(config))
 }
 
@@ -357,5 +360,46 @@ public class NavControllerInGraph(config: Config = Config.empty) : Rule(config) 
 
     private companion object {
         val NAMES = setOf("navController", "NavController", "NavHostController", "rememberNavController")
+    }
+}
+
+/**
+ * Logcat is readable by adb, bug reports and OEM log collectors, and R8 strips only android.util.Log in the
+ * release: a stack trace or println would carry URLs and server answers out. Everything goes through AppLog,
+ * which drops the details; this rule finds the raw ways syntactically, since detekt runs without types here.
+ */
+public class RawLog(config: Config = Config.empty) : Rule(config) {
+    override val issue: Issue = Issue(javaClass.simpleName, Severity.Security,
+        "Write to Logcat only through AppLog.", Debt.FIVE_MINS)
+
+    override fun visitImportDirective(importDirective: KtImportDirective) {
+        super.visitImportDirective(importDirective)
+        val path = importDirective.importPath?.pathStr ?: return
+        if (path == LOG || path.startsWith("$LOG.")) report(importDirective, "import $path")
+    }
+
+    override fun visitDotQualifiedExpression(expression: KtDotQualifiedExpression) {
+        super.visitDotQualifiedExpression(expression)
+        val text = expression.receiverExpression.text
+        if (text == LOG || text in STREAMS) report(expression, expression.text.substringBefore('('))
+    }
+
+    override fun visitCallExpression(expression: KtCallExpression) {
+        super.visitCallExpression(expression)
+        val name = expression.calleeExpression?.text ?: return
+        val receiver = (expression.parent as? KtDotQualifiedExpression)?.takeIf { it.selectorExpression == expression }
+        when {
+            name == "printStackTrace" && expression.valueArguments.isEmpty() -> report(expression, "printStackTrace()")
+            name in PRINTS && (receiver == null || receiver.receiverExpression.text == "kotlin.io") -> report(expression, "$name()")
+        }
+    }
+
+    private fun report(at: KtElement, what: String) =
+        report(CodeSmell(issue, Entity.from(at), "$what writes to Logcat; use AppLog, which keeps details out."))
+
+    private companion object {
+        const val LOG = "android.util.Log"
+        val STREAMS = setOf("System.out", "System.err", "java.lang.System.out", "java.lang.System.err")
+        val PRINTS = setOf("println", "print")
     }
 }

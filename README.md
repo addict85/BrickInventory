@@ -160,7 +160,7 @@ gh attestation verify oci://docker.io/addict85/brickinventory:latest -R addict85
 Kotlin und Jetpack Compose, `minSdk 30` (Android 11), `compileSdk`/`targetSdk` 37.
 Spricht ausschliesslich über `/api/v2/` mit Bearer-Token — die
 Geräteverwaltung (Browser und Apps) liegt in der Weboberfläche unter *Konto & Einstellungen → Geräte*.
-Anmeldung wahlweise über den QR-Code für die Android-App aus den Einstellungen.
+Anmeldung wahlweise über den QR-Code im Menü unter dem Benutzernamen → *Android-App*.
 
 <br clear="left">
 
@@ -176,10 +176,13 @@ Zertifikaten nur für den eigenen Server, nicht für ihre Updates. Ohne HTTPS
 verbindet sich die App nicht: Klartext (`http://`) lehnt sie ab, auch im
 Heimnetz.
 
-> **Screenshots der App fehlen hier noch.** Sie lassen sich nur auf einem Gerät
-> oder Emulator aufnehmen; in der Umgebung, in der dieses README entstanden
-> ist, war beides nicht verfügbar. Zum Ergänzen: Aufnahmen nach
-> `docs/screenshots/` legen (z. B. `android-galerie.png`) und hier einbinden.
+<p>
+<img src="Android-App/playstore/phone/1-collection.png" width="240" alt="Sammlung in der App">
+<img src="Android-App/playstore/phone/6-set-detail-dark.png" width="240" alt="Set-Detail im dunklen Design">
+</p>
+
+Die Bilder entstehen in den Robolectric-Tests (`PlayStorePhotoTest`); weitere liegen unter
+[`Android-App/playstore/`](Android-App/playstore/).
 
 Bauen:
 

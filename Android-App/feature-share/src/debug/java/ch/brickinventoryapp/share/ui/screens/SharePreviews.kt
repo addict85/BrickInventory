@@ -7,6 +7,7 @@ import ch.brickinventoryapp.dataapi.share.ReceivedShare
 import ch.brickinventoryapp.dataapi.share.SharedFinances
 import ch.brickinventoryapp.dataapi.share.SharedValuedSet
 import ch.brickinventoryapp.dataapi.share.SharedView
+import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.share.ui.viewmodel.RedeemUiState
@@ -30,7 +31,7 @@ private val share = ReceivedShare(
 )
 
 private val rows = (1..4).map { i ->
-    ShareRow("7519$i-1", "Beispielset $i", "7519$i-1", listOf("202$i", "Star Wars", "neu"), quantity = i)
+    ShareRow("7519$i-1", "Beispielset $i", "7519$i-1", listOf("202$i", "Star Wars"), quantity = i, condition = Condition.NEW)
 }
 
 private object NoActions : ShareActions {
@@ -54,6 +55,8 @@ private val base = ShareUiState(
 private fun Share(state: ShareUiState) = ShareScreen(state, NoActions, onRemove = {}, onBack = {})
 
 @Preview(name = "share-sets", widthDp = 411, heightDp = 891, locale = "de-rCH")
+@Preview(name = "share-sets-fr", widthDp = 411, heightDp = 891, locale = "fr-rCH")
+@Preview(name = "share-sets-it", widthDp = 411, heightDp = 891, locale = "it-rCH")
 @Composable
 private fun ShareSetsPreview() = PreviewFrame { Share(base.copy(content = ShareContent.Rows(rows, total = 9, page = 1))) }
 
@@ -71,7 +74,7 @@ private fun ShareFinancesPreview() = PreviewFrame {
                 setNumber = "75192-1",
                 name = "Millennium Falcon",
                 quantity = 1,
-                condition = "neu",
+                condition = "N",
                 marketPrice = chf(899.0),
                 valueTotal = chf(899.0),
                 purchasePrice = chf(749.0),

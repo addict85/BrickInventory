@@ -4,6 +4,7 @@ import ch.brickinventoryapp.dataapi.session.LoginStore
 import ch.brickinventoryapp.model.address.AddressError
 import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.model.outcome.Outcome
+import ch.brickinventoryapp.model.trust.CodeCheck
 import ch.brickinventoryapp.model.trust.Transcript
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.security.CertificateQuestion
@@ -71,7 +72,7 @@ internal class QrPinRules @Inject constructor(
 
     /**
      * Does adopting the code make the app trust this server for good? With no pin yet, a code's `fp` or `leaf`
-     * becomes the pin without a typed fingerprint once the server shows exactly that key, so the dialog must say so.
+     * (the latter under a public chain only) becomes the pin after the pairing, so the dialog must say so.
      */
     fun newTrust(serverUrl: String, fingerprint: String?, leaf: String?): Boolean {
         if (fingerprint == null && leaf == null) return false
@@ -87,24 +88,44 @@ internal class QrPinRules @Inject constructor(
     suspend fun <T> afterCertificateQuestion(
         address: String,
         leaf: String? = null,
+        held: HeldPins? = null,
         onDeclined: () -> Unit = {},
         fetch: suspend () -> Outcome<T>,
     ): Outcome<T> {
         val r = fetch()
         val key = pinKey(address) ?: return r
         if (r !is Outcome.Failure || question.open.value?.key != key) return r
-        // The code just scanned names the server's key: the same comparison as scanning it in the
-        // dialog. Only a mismatch leaves the question open, for the user to decide.
-        if (leaf != null) question.confirmByLeaf(rememberedPins, leaf)
+        // The code just scanned names the server's key: the same comparison as scanning it in the dialog,
+        // but its yes is only held, since a planted code must not outlive a failed or refused pairing.
+        if (leaf != null && held != null && question.confirmByLeaf(held, leaf) == CodeCheck.MATCHES) return fetch()
         question.open.first { it == null }
         if (store.rememberedPin(key) != null) return fetch()
         onDeclined()
         return r
     }
+}
 
-    /** The store's permanent pins as the question sees them; a held pin plays no part in a yes. */
-    private val rememberedPins = object : PinStore {
-        override fun pin(key: String): String? = store.rememberedPin(key)
-        override fun rememberPin(key: String, fingerprint: String) = store.rememberPin(key, fingerprint)
+/**
+ * The pins a scanned code's server key answered, held for the pairing only: [keep] after the yes to the
+ * account writes them for good, [forget] drops whatever is still held. One instance per pairing.
+ */
+internal class HeldPins(private val store: LoginStore) : PinStore {
+    private val held = linkedMapOf<String, String>()
+
+    override fun pin(key: String): String? = held[key] ?: store.rememberedPin(key)
+
+    override fun rememberPin(key: String, fingerprint: String) {
+        held[key] = fingerprint
+        store.holdBefore(key, fingerprint)
+    }
+
+    fun keep() {
+        held.forEach { (key, fingerprint) -> store.rememberPin(key, fingerprint) }
+        held.clear()
+    }
+
+    fun forget() {
+        held.keys.forEach(store::forgetRetained)
+        held.clear()
     }
 }

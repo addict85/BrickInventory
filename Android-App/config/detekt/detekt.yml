@@ -179,6 +179,11 @@ brickinventory:
     # collectAsState keeps collecting in the background; the lifecycle variant stops at onStop.
     active: true
     excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**']
+  RawLog:
+    # Logcat reaches adb, bug reports and OEM collectors; only AppLog writes there. Tests and the baseline
+    # profile generator run on a developer's device, never in the release.
+    active: true
+    excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**', '**/baselineprofile/**', '**/network/util/AppLog.kt']
   MutableStateExposed:
     # A mutable flow stays with its owner; collaborators of one page get PageState.
     active: true

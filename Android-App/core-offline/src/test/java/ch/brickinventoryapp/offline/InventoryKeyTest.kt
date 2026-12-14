@@ -32,6 +32,7 @@ class InventoryKeyTest {
         val key = ByteArray(32) { it.toByte() }
         val p = String(sqlcipherPassword(key), Charsets.US_ASCII)
         assertEquals("x'000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f'", p)
+        assertEquals("bytes above 0x7f in two hex digits", "x'ff80'", String(sqlcipherPassword(byteArrayOf(-1, -128)), Charsets.US_ASCII))
         val clear = File(folder, "bestand.db").apply { writeBytes("SQLite format 3\u0000".toByteArray() + ByteArray(100)) }
         assertTrue(isPlaintextDatabase(clear))
         val encrypted = File(folder, "neu.db").apply { writeBytes(ByteArray(116) { (it * 7).toByte() }) }
