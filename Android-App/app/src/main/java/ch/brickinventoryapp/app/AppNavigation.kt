@@ -164,7 +164,8 @@ internal fun tabTheBar(): List<Tab> {
     val collection = stringResource(R.string.nav_collection)
     val finances = stringResource(R.string.nav_finance)
     val catalog = stringResource(R.string.nav_catalog)
-    val wanted = stringResource(R.string.nav_wanted)
+    // The bar's own short form: "Liste de souhaits" would not fit beside four others on a phone.
+    val wanted = stringResource(R.string.nav_wanted_short)
     val more = stringResource(R.string.nav_more)
     return remember(collection, finances, catalog, wanted, more) {
         listOf(

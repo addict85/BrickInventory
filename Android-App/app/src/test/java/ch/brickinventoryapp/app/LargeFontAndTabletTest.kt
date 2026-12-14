@@ -87,6 +87,8 @@ import java.util.Locale
  *   parts-detail-as-dialog   parts detail as a dialog on the tablet too → red “tablet shows part …”
  *   parts-detail-close-on-right  close again to the right of the title → red “tablet shows part …”
  *   parts-tile-without-selection  open tile not marked → red “tablet shows part …”
+ *   fr-it-long-wanted  the bar back to nav_wanted („Liste de souhaits“) → red “… labelled in French” and
+ *                    “… in Italian” (only the selected destination labelled; seen red 13.12.2026)
  * Seen red by hand: the side bar fixed at 80 dp → red “tab bar breaks …” and “tab label grows …”.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -203,6 +205,12 @@ class LargeFontAndTabletTest {
     @Test
     fun `at normal size every destination of the bar is labelled in English`() = everyLabelled("en-rGB")
 
+    @Test
+    fun `at normal size every destination of the bar is labelled in French`() = everyLabelled("fr-rCH")
+
+    @Test
+    fun `at normal size every destination of the bar is labelled in Italian`() = everyLabelled("it-rCH")
+
     private fun everyLabelled(language: String) {
         RuntimeEnvironment.setQualifiers("$language-w411dp-h891dp-port-xxhdpi")
         val r = ApplicationProvider.getApplicationContext<Context>()
@@ -210,7 +218,7 @@ class LargeFontAndTabletTest {
             CollectionTarget.Gallery to R.string.nav_collection,
             FinanceTarget.Finance to R.string.nav_finance,
             CatalogTarget.Catalog to R.string.nav_catalog,
-            CollectionTarget.Wanted to R.string.nav_wanted,
+            CollectionTarget.Wanted to R.string.nav_wanted_short,
             AppTarget.More to R.string.nav_more
         ).map { (target, text) -> target to r.getString(text) }
         show {
