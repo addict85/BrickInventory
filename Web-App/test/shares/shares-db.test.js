@@ -19,9 +19,10 @@
  *      hold is 403 …”
  *   G  in db/transaction.ts the guest proof through prove_account() instead of prove_share() → red:
  *      every subtest that reads as a guest (not signed in)
- *   H  policy share_read on sets without FOR SELECT → red: “the database opens only the shared views
- *      and writes nothing” (the UPDATE goes through)
- *   J  policy share_read on part_acquisitions removed (db/base.sql) → red: “parts, minifigs and the
+ *   H  (14.12.2026, the sets policy is gone since 0157) postgres/app-role.sh granting UPDATE on guest_read
+ *      and 0157 without the refuse_write triggers → red: “the database opens only the shared views and
+ *      writes nothing” (the UPDATE through the view goes past row security)
+ *   J  view guest_read.part_acquisitions without rows (migration 0157) → red: “parts, minifigs and the
  *      wanted list …” (the part counts without its acquisitions)
  *   I  in src/shares/owner.ts listShares() without dropEnded() → red: “revoking ends the guest at
  *      once, so does expiry” (the ended share stays)
@@ -40,6 +41,12 @@
  *      detail reads end at the entrance with 401 not_signed_in)
  *   R  guestSetPriceHistory() passing by_condition's purchase price regardless of the toggle → red:
  *      the same test
+ *   S  (14.12.2026) in migration 0157 guest_read.set_acquisitions passing purchase_price unmasked → red:
+ *      “the database masks purchase prices …” (49.5 without the toggle)
+ *   T  the DROP POLICY share_read in migration 0157 removed → red: the same test (public.set_acquisitions
+ *      still opens its rows to the share proof)
+ *   U  in db/transaction.ts the guest proof without the search_path of the views → red: every subtest
+ *      that reads sets, parts or figures as a guest (the base tables open nothing)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL, roles separated (npm test).
  */
@@ -71,6 +78,9 @@ const codeFor = to => {
   const m = [...sent].reverse().find(x => x.to === to && /\b\d{8}\b/.test(x.text) && !/\/share#t=/.test(x.text));
   return m ? /\b(\d{8})\b/.exec(m.text)[1] : null;
 };
+
+/** The guest proof as db/transaction.ts sends it: the masked views come first in the search path. */
+const GUEST_PROOF = "SELECT prove_share($1) AS o, set_config('search_path', 'guest_read, public', true) AS path";
 
 test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;
@@ -404,7 +414,7 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
     await c.connect();
     try {
       await c.query('BEGIN');
-      assert.equal((await c.query('SELECT prove_share($1) AS o', [secret])).rows[0].o, ownerId);
+      assert.equal((await c.query(GUEST_PROOF, [secret])).rows[0].o, ownerId);
       const rows = async sql => (await c.query(sql, [ids])).rows;
       assert.deepEqual(await rows('SELECT user_id, set_number FROM sets WHERE user_id = ANY($1)'), [
         { user_id: ownerId, set_number: '10001-1' },
@@ -420,15 +430,21 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
       assert.equal((await c.query('SELECT row_security_account() AS a')).rows[0].a, null);
       await c.query('SAVEPOINT w');
       await assert.rejects(
-        c.query(`UPDATE sets SET storage_id = NULL WHERE user_id = $1 RETURNING 1`, [ownerId]).then(r => {
+        c.query(`UPDATE public.sets SET storage_id = NULL WHERE user_id = $1 RETURNING 1`, [ownerId]).then(r => {
           if (!r.rowCount) throw new Error('row-level security: nothing updated');
         }),
         /row-level security/,
       );
       await c.query('ROLLBACK TO SAVEPOINT w');
       await assert.rejects(
-        c.query(`INSERT INTO sets (user_id, set_number) VALUES ($1, '40004-1')`, [ownerId]),
+        c.query(`INSERT INTO public.sets (user_id, set_number) VALUES ($1, '40004-1')`, [ownerId]),
         /row-level security/,
+      );
+      await c.query('ROLLBACK TO SAVEPOINT w');
+      // The masked views under the same names take no write either.
+      await assert.rejects(
+        c.query(`UPDATE sets SET set_number = '40004-1' WHERE user_id = $1`, [ownerId]),
+        /permission denied|read only/,
       );
       await c.query('ROLLBACK');
       // A wrong secret proves nothing, and proving an account afterwards drops the share proof.
@@ -439,6 +455,42 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
       await c.query('SELECT prove_account(NULL)');
       assert.deepEqual(await rows('SELECT set_number FROM sets WHERE user_id = ANY($1)'), []);
       await c.query('ROLLBACK');
+    } finally {
+      await c.end();
+    }
+  });
+
+  await t.test('the database masks purchase prices and storage for a guest', async tt => {
+    const WEB_URL = process.env.TEST_DB_WEB_URL;
+    if (!WEB_URL || WEB_URL === process.env.TEST_DB_SU_URL)
+      return missingPrecondition(tt, 'die Rollen sind nur unter npm test getrennt');
+    const views = ['sets', 'parts', 'minifigs'];
+    await db.run(`DELETE FROM rate_limit_attempts WHERE key LIKE 'share-%'`);
+    const g = await shareAndConfirm(`gast13_${P}@example.org`, views);
+    const c = new Client({ connectionString: WEB_URL });
+    await c.connect();
+    const read = async (prices, sql) => {
+      await db.run('UPDATE shares SET show_purchase_prices = $2 WHERE id = $1', [g.id, prices]);
+      await c.query('BEGIN');
+      try {
+        await c.query(GUEST_PROOF, [g.auth.authorization.slice(6)]);
+        return (await c.query(sql, [ownerId])).rows;
+      } finally {
+        await c.query('ROLLBACK');
+      }
+    };
+    try {
+      const prices = 'SELECT quantity, purchase_price::float AS price FROM set_acquisitions WHERE user_id = $1';
+      assert.deepEqual(await read(true, prices), [{ quantity: 2, price: 49.5 }]);
+      assert.deepEqual(await read(false, prices), [{ quantity: 2, price: null }], 'the price stays hidden');
+      for (const table of ['sets', 'parts', 'minifigs']) {
+        const rows = await read(true, `SELECT storage_id FROM ${table} WHERE user_id = $1`);
+        assert.ok(rows.length > 0, `${table}: no rows`);
+        assert.deepEqual(new Set(rows.map(r => r.storage_id)), new Set([null]), `${table}: storage shown`);
+      }
+      // Past the views, the base tables open nothing to a share proof.
+      assert.deepEqual(await read(true, 'SELECT id FROM public.set_acquisitions WHERE user_id = $1'), []);
+      assert.deepEqual(await read(true, 'SELECT id FROM public.parts WHERE user_id = $1'), []);
     } finally {
       await c.end();
     }

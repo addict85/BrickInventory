@@ -162,7 +162,8 @@ das Konto selbst. Eingeschleustes SQL wählt kein anderes Konto: Es bräuchte de
 Klartext einer gültigen Sitzung oder eines Tokens. Der Gast einer Freigabe weist
 statt eines Kontos seine Gastsitzung nach (`prove_share`, Migration 0156): Dann
 bleibt `row_security_account()` leer, und nur die Regeln `share_read` (nur
-`SELECT`, je Bereich) öffnen die Zeilen des Besitzers ([`sharing.md`](sharing.md)). Ohne Zeilenschutz sind `users`, `admin_log`, `rate_limit_attempts`,
+`SELECT`, je Bereich) bzw. die maskierenden Views in `guest_read` (Migration 0157:
+ohne Lagerort, Kaufpreise nur mit Erlaubnis) öffnen die Zeilen des Besitzers ([`sharing.md`](sharing.md)). Ohne Zeilenschutz sind `users`, `admin_log`, `rate_limit_attempts`,
 `global_settings`, Kataloge und Zwischenspeicher; dort schützen der Filter im
 Repository und die Rechte der Rolle (`postgres/app-role.sh`: kein `password_hash`,
 keine `user_sessions`). Die Systemrolle (`BYPASSRLS`) sieht alles; was im

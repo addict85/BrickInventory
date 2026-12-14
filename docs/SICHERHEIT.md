@@ -768,6 +768,12 @@ Ablauf und API: `docs/sharing.md`. Code: `src/shares/`, Migration `0156-shares.s
   Preisführer. Gutscheine, Lagerorte, Preisalarme, Anleitungen, Zugangsdaten, Haushalt und
   `users` haben keine solche Regel. `prove_account()` löscht einen Freigabe-Nachweis und
   umgekehrt; die Prüfung vor dem COMMIT verlangt genau die nachgewiesene Freigabe.
+- **Spalten maskiert, in der Datenbank** (Migration 0157): Sets, Teile, Figuren, ihre Käufe und
+  die Teileübersicht liest ein Gast nur über die Views im Schema `guest_read` (gleiche Namen,
+  zuerst im `search_path` der Gasttransaktion). Dort sind Lagerort immer und Kaufpreise ohne
+  „Kaufpreise zeigen“ `NULL`; die Basistabellen haben für diese Tabellen keine Regel
+  `share_read` mehr. Nur die Laufzeitrolle darf die Views lesen, schreiben niemand (Rechte in
+  `postgres/app-role.sh`, dazu ein Trigger, der jeden Schreibversuch abweist — `shares-db`).
 - **Eigene Projektionen**: Jeder Bereich hat eigene Felder (`src/shares/views.ts`): keine Lagerorte,
   Notizen, Bezugsquellen, Konten- oder Haushaltsdaten; Kaufpreise, Einstand und Gewinn nur mit
   „Kaufpreise zeigen“. Eine Freigabe zeigt nur das eigene Konto, keine Unterkonten.
