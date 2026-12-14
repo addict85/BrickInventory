@@ -32,6 +32,7 @@ export function createShares(a: SharesDependencies, inspect?: Inspect<SharesCont
       guestParts: bound(k)(views.guestParts),
       guestMinifigs: bound(k)(views.guestMinifigs),
       guestWanted: bound(k)(views.guestWanted),
+      guestWantedDetail: bound(k)(views.guestWantedDetail),
       guestFinances: bound(k)(views.guestFinances),
     }),
     inspect,

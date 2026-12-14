@@ -47,6 +47,11 @@
  *      still opens its rows to the share proof)
  *   U  in db/transaction.ts the guest proof without the search_path of the views → red: every subtest
  *      that reads sets, parts or figures as a guest (the base tables open nothing)
+ *   V  (14.12.2026) in routes/api/shareGuest.ts the wanted detail behind guest() without its view → red:
+ *      “the wanted detail reads …” (a sets-only share reads it, 200 instead of 403)
+ *   W  GUEST_DETAIL in src/account/http/inbox.ts without wanted/… → red: the same test (401 at the entrance)
+ *      (guestHistory() keeping the purchase points is not red there: migration 0157 already masks the
+ *      price, see S)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL, roles separated (npm test).
  */
@@ -403,6 +408,54 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
     const right = await asGuest('POST', '/api/v2/share/confirm', { token, code });
     assert.deepEqual([right.status, right.body.code], [400, 'share_code_invalid']);
   });
+
+  await t.test(
+    'the wanted detail reads: entries and history, per view, purchase points only when allowed',
+    async () => {
+      await db.run(`DELETE FROM rate_limit_attempts WHERE key LIKE 'share-%'`);
+      await db.run(`INSERT INTO wanted (user_id, set_number, condition) VALUES ($1, '10001-1', 'U')`, [ownerId]);
+      // With sets as well: a wanted-only share does not read the owner's purchases at all (migration 0157).
+      const shown = await shareAndConfirm(`gast15_${P}@example.org`, ['wanted', 'sets']);
+      const hidden = await shareAndConfirm(`gast16_${P}@example.org`, ['wanted', 'sets'], {
+        show_purchase_prices: false,
+      });
+      const setsOnly = await shareAndConfirm(`gast17_${P}@example.org`, ['sets']);
+      const detail = async (g, sn) => asGuest('GET', `/api/v2/share/wanted/${sn}`, undefined, g.auth);
+
+      const wanted = await detail(shown, '30003-1');
+      assert.equal(wanted.status, 200, JSON.stringify(wanted.body));
+      assert.deepEqual(
+        wanted.body.items.map(i => [i.set_number, i.condition]),
+        [['30003-1', 'N']],
+      );
+      assert.deepEqual(Object.keys(wanted.body.items[0]).sort(), [
+        'condition',
+        'image',
+        'market_price',
+        'name',
+        'pieces',
+        'set_number',
+        'year',
+      ]);
+      assert.doesNotMatch(JSON.stringify(wanted.body), /voucher|storage/i);
+      // The owner also holds 10001-1 with a purchase: its point stands in the history only when allowed.
+      const purchasePoints = r => r.body.history_used.concat(r.body.history_new).filter(p => p.is_purchase_price);
+      const held = await detail(shown, '10001-1');
+      const plain = await detail(hidden, '10001-1');
+      assert.equal(plain.status, 200, JSON.stringify(plain.body));
+      assert.deepEqual(
+        plain.body.items.map(i => i.condition),
+        ['U'],
+      );
+      assert.equal(purchasePoints(held).length, 1, JSON.stringify(held.body.history_new));
+      assert.deepEqual(purchasePoints(plain), [], 'the purchase point left without purchase prices');
+      assert.equal(plain.body.by_condition.N?.purchase_price ?? null, null);
+      // Not on the wanted list, another account's, or a share without the wanted list.
+      assert.equal((await detail(shown, '20002-1')).status, 404);
+      assert.equal((await detail(setsOnly, '30003-1')).status, 403);
+      assert.equal((await asGuest('GET', '/api/v2/share/wanted/30003-1')).status, 401);
+    },
+  );
 
   await t.test('the database opens only the shared views and writes nothing', async tt => {
     const WEB_URL = process.env.TEST_DB_WEB_URL;

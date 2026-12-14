@@ -1051,6 +1051,30 @@ export type GuestWanted = {
   image: string | null;
   [field: string]: unknown;
 };
+export type GuestWantedDetailResponse = {
+  success: true;
+  currency: string;
+  history_new: PriceHistoryPoint[];
+  history_used: PriceHistoryPoint[];
+  by_condition: {
+    N?: {
+      market_price: number | null;
+      purchase_price: number | null;
+      pnl_percent: number | null;
+      [field: string]: unknown;
+    };
+    U?: {
+      market_price: number | null;
+      purchase_price: number | null;
+      pnl_percent: number | null;
+      [field: string]: unknown;
+    };
+    [field: string]: unknown;
+  };
+  chart: PriceChartData;
+  items: GuestWanted[];
+  [field: string]: unknown;
+};
 export type GuestWantedResponse = {
   success: true;
   total: number;
@@ -3106,6 +3130,7 @@ export type Route =
   | { m: 'GET'; p: `/v2/share/sets/${string}`; a: GuestSetResponse }
   | { m: 'GET'; p: `/v2/share/sets/${string}/price-history`; a: GuestPriceHistoryResponse }
   | { m: 'GET'; p: '/v2/share/wanted'; a: GuestWantedResponse }
+  | { m: 'GET'; p: `/v2/share/wanted/${string}`; a: GuestWantedDetailResponse }
   | { m: 'GET'; p: '/v2/shares'; a: SharesResponse }
   | { m: 'POST'; p: '/v2/shares'; a: ShareResponse }
   | { m: 'POST'; p: `/v2/shares/${string}/extend`; a: ShareResponse }

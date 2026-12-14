@@ -66,7 +66,7 @@ const PUBLIC = new Set(PUBLIC_ROUTES);
 /** `path` relative to /api/v2, where the entrance is mounted; HEAD counts as GET because Express answers
  * it with the GET route. */
 /** The guest's detail reads, one segment per path argument; the guard checks the guest session. */
-const GUEST_DETAIL = /^\/share\/(sets\/[^/]+(\/price-history)?|parts\/[^/]+\/[^/]+|minifigs\/[^/]+)$/;
+const GUEST_DETAIL = /^\/share\/(sets\/[^/]+(\/price-history)?|parts\/[^/]+\/[^/]+|minifigs\/[^/]+|wanted\/[^/]+)$/;
 
 export function isPublicRoute(method: string, path: string): boolean {
   const m = method === 'HEAD' ? 'GET' : method;
