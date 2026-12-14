@@ -130,6 +130,7 @@
     <string name="setup_invalid_qr">Code QR non valable — utilise un code QR BrickInventory</string>
     <string name="setup_subtitle">Configuration du serveur</string>
     <string name="setup_scan_qr">Scanner le code QR</string>
+    <string name="setup_qr_where">La web app sur ton ordinateur affiche le code dans le menu sous ton nom → Android app.</string>
     <string name="setup_or_manual">ou manuellement</string>
     <string name="setup_server_url">Adresse du serveur</string>
     <string name="setup_url_label">Adresse</string>
@@ -926,6 +927,7 @@
 
     <!-- Watchlist -->
     <string name="nav_wanted">Liste de souhaits</string>
+    <string name="nav_wanted_short">Souhaits</string>
     <string name="wanted_add_title">Ajouter un set à la liste</string>
     <string name="wanted_add_submit">Ajouter à la liste de souhaits</string>
     <string name="wanted_search">Rechercher…</string>
@@ -1059,10 +1061,10 @@
     <string name="acq_price_estimated">Estimé : prix du marché, pas le montant payé</string>
     <string name="acq_bought_at">Acheté le</string>
     <string name="acq_purchase_date_edit">Modifier la date d’achat</string>
-    <string name="setup_qr_pin">Avec « Utiliser et se connecter », l’app fait confiance à ce serveur de façon permanente : le code nomme son certificat, l’app vérifie à la connexion que le serveur présente exactement celui-ci, et n’accepte ensuite que lui pour cette adresse. Continue seulement si tu viens de créer le code toi-même dans ta web app ; sous Plus → App Android → Certificat du serveur, elle affiche le même début.</string>
+    <string name="setup_qr_pin">Avec « Utiliser et se connecter », l’app fait confiance à ce serveur de façon permanente : le code nomme son certificat, l’app vérifie à la connexion que le serveur présente exactement celui-ci, et n’accepte ensuite que lui pour cette adresse. Continue seulement si tu viens de créer le code toi-même dans ta web app ; dans le menu sous ton nom → Android app → Server certificate, elle affiche le même début.</string>
     <string name="setup_qr_leaf_trust">Avec « Utiliser et se connecter », l’app fait confiance à ce serveur de façon permanente : le code nomme son certificat, l’app vérifie à la connexion que le serveur présente exactement celui-ci, et n’accepte ensuite que lui pour cette adresse. Continue seulement si tu viens de créer le code toi-même dans ta web app.</string>
     <string name="setup_legacy_stock_text">L’adresse enregistrée est %1$s – une adresse non chiffrée. Cette version se connecte uniquement via https, pour que personne sur le Wi-Fi ne puisse lire ton accès.</string>
-    <string name="setup_legacy_stock_step_qr">Dans la web app, crée le code QR pour l’app Android sous Paramètres et scanne-le avec le bouton ci-dessous.</string>
+    <string name="setup_legacy_stock_step_qr">Dans la web app, crée le code QR dans le menu sous ton nom → Android app et scanne-le avec le bouton ci-dessous.</string>
     <string name="setup_legacy_stock_step_address">Ou saisis ci-dessous l’adresse https de ton serveur, p. ex. https://brick.fritz.box.</string>
     <string name="setup_legacy_stock_after">Connecte-toi ensuite encore une fois.</string>
     <string name="setup_legacy_stock_title">Connexions chiffrées uniquement</string>
@@ -1078,7 +1080,7 @@
     <string name="cert_title_first_contact">Faire confiance à ce serveur ?</string>
     <string name="cert_title_unknown">Certificat inconnu</string>
     <string name="cert_title_changed">Le certificat du serveur a changé</string>
-    <string name="cert_text_first_contact_type">Première connexion à %1$s – un certificat émis à tort aurait exactement la même apparence. Scanne le code QR de la web app (Plus → App Android).</string>
+    <string name="cert_text_first_contact_type">Première connexion à %1$s – un certificat émis à tort aurait exactement la même apparence. Scanne le code QR de la web app (menu sous ton nom → Android app).</string>
     <string name="cert_first_contact_input">Dans le navigateur de ton ordinateur : cadenas à côté de l’adresse → détails du certificat → certificat le plus haut → « Clé publique, SHA-256 ». Tape les 32 derniers caractères ; les deux-points et les espaces n’ont pas d’importance.</string>
     <string name="cert_text_unknown">Le certificat de %1$s est auto-émis ou provient de ta propre autorité. Confirme-le avec le code QR de la web app.</string>
     <string name="cert_text_changed">%1$s présente un autre certificat qu’avant ; rien n’a été envoyé. Accepte-le seulement si tu as toi-même modifié le serveur.</string>
@@ -1088,19 +1090,19 @@
     <string name="cert_title_key_new">Le serveur a une nouvelle clé</string>
     <string name="cert_text_key_new">%1$s a une nouvelle clé ; rien n’a été envoyé. C’est normal après un renouvellement – sinon, ne l’accepte pas.</string>
     <string name="cert_user_ca">Utiliser plutôt une autorité installée sur cet appareil</string>
-    <string name="cert_changed_input">Dans la web app, sous Plus → App Android → Certificat du serveur, tu trouves le code de contrôle (32 caractères, p. ex. 3FA2 81C0…). Tape-le ici ; les espaces n’ont pas d’importance.</string>
+    <string name="cert_changed_input">Dans la web app, dans le menu sous ton nom → Android app → Server certificate, tu trouves le code de contrôle (32 caractères, p. ex. 3FA2 81C0…). Tape-le ici ; les espaces n’ont pas d’importance.</string>
     <string name="cert_key_new_input">Dans le navigateur de ton ordinateur : détails du certificat → certificat le plus bas (celui du serveur) → « Clé publique, SHA-256 ». Tape les 32 derniers caractères de la nouvelle valeur ; les deux-points n’ont pas d’importance.</string>
     <string name="cert_changed_qr">Sinon, scanne un nouveau code QR de la web app.</string>
     <string name="cert_scan_qr">Scanner le code QR</string>
     <string name="cert_manual_compare">Sans code QR : taper l’empreinte</string>
-    <string name="cert_scan_hint">Scanne le code QR de la web app (Plus → App Android)</string>
+    <string name="cert_scan_hint">Scanne le code QR de la web app (menu sous ton nom → Android app)</string>
     <string name="scanner_camera_purpose_cert">La caméra lit le code QR contenant l’empreinte du certificat du serveur.</string>
     <string name="cert_scan_compare_instead">Comparer à la main</string>
     <string name="cert_scan_mismatch">Le code QR indique une autre clé que le serveur. Le certificat n’est pas approuvé. Si le code provient de la web app de ce serveur, quelqu’un détourne peut-être la connexion.</string>
-    <string name="cert_scan_not_code">Ce n’est pas un code QR de la web app. Scanne le code sous Plus → App Android.</string>
+    <string name="cert_scan_not_code">Ce n’est pas un code QR de la web app. Scanne le code dans le menu sous ton nom → Android app.</string>
     <string name="cert_scan_without_leaf">Ce code QR n’indique aucun certificat de serveur : la web app tourne sans https ou est plus ancienne que l’app. Compare sans code QR.</string>
     <string name="cert_scan_unknown_version">Cette version de l’app ne connaît pas ce code de certificat. Mets l’app à jour ou compare l’empreinte à la main.</string>
-    <string name="cert_unknown_input">Dans la web app, sous Plus → App Android → Certificat du serveur, tu trouves le code de contrôle (32 caractères, p. ex. 3FA2 81C0…). Tape-le ici ; les espaces n’ont pas d’importance.</string>
+    <string name="cert_unknown_input">Dans la web app, dans le menu sous ton nom → Android app → Server certificate, tu trouves le code de contrôle (32 caractères, p. ex. 3FA2 81C0…). Tape-le ici ; les espaces n’ont pas d’importance.</string>
     <string name="cert_input_wrong">Cela ne correspond pas à l’empreinte de ce serveur.</string>
     <string name="cert_input_too_short">Caractères saisis : %1$d sur %2$d.</string>
     <string name="cert_input_counter">%1$d/%2$d</string>
@@ -1109,13 +1111,13 @@
     <string name="cert_text_user_ca">Le certificat de %1$s provient d’une autorité installée sur cet appareil. Confirme-le avec le code QR de la web app.</string>
     <string name="cert_title_user_ca">Certificat d’une autorité installée</string>
     <string name="cert_title_code_mismatch">Le serveur ne correspond pas au code QR</string>
-    <string name="cert_text_code_mismatch">%1$s présente une autre clé que le code QR que tu viens de scanner. La connexion a été annulée ; rien n’a été envoyé. Cela arrive quand quelqu’un détourne la connexion – ou quand le code est ancien. Crée un nouveau code QR dans la web app (Plus → App Android) et scanne-le à nouveau.</string>
+    <string name="cert_text_code_mismatch">%1$s présente une autre clé que le code QR que tu viens de scanner. La connexion a été annulée ; rien n’a été envoyé. Cela arrive quand quelqu’un détourne la connexion – ou quand le code est ancien. Crée un nouveau code QR dans la web app (menu sous ton nom → Android app) et scanne-le à nouveau.</string>
     <string name="cert_aloud_code">Selon le code QR</string>
     <string name="cert_from_server">Présenté par le serveur</string>
-    <string name="setup_qr_pin_changed">Ce code indique un autre certificat que celui confirmé pour ce serveur. Continue seulement si tu as toi-même modifié le serveur – la web app affiche alors le nouveau code de contrôle sous Plus → App Android → Certificat du serveur. Tape-le ci-dessous.</string>
+    <string name="setup_qr_pin_changed">Ce code indique un autre certificat que celui confirmé pour ce serveur. Continue seulement si tu as toi-même modifié le serveur – la web app affiche alors le nouveau code de contrôle dans le menu sous ton nom → Android app → Server certificate. Tape-le ci-dessous.</string>
     <string name="setup_qr_pin_adopt">Accepter le nouveau certificat et se connecter</string>
     <string name="setup_qr_pin_switch_declined">Le code QR indique un autre certificat que celui confirmé. Rien n’a été modifié.</string>
-    <string name="setup_qr_pin_type">Le code indique aussi le certificat de ta propre autorité. L’app ne ferait ensuite confiance qu’à cette clé pour cette adresse – mais le code de quelqu’un d’autre pourrait tout aussi bien indiquer la sienne. Par sécurité, ouvre donc la web app sur un ordinateur, va sous Plus → App Android → Certificat du serveur et tape le code de contrôle (32 caractères) ci-dessous.</string>
+    <string name="setup_qr_pin_type">Le code indique aussi le certificat de ta propre autorité. L’app ne ferait ensuite confiance qu’à cette clé pour cette adresse – mais le code de quelqu’un d’autre pourrait tout aussi bien indiquer la sienne. Par sécurité, ouvre donc la web app sur un ordinateur, va dans le menu sous ton nom → Android app → Server certificate et tape le code de contrôle (32 caractères) ci-dessous.</string>
     <string name="setup_qr_pin_type_declined">Sans le code de contrôle de la web app, le certificat du code QR n’est pas accepté. Rien n’a été envoyé.</string>
     <string name="common_load_failed">Impossible de charger</string>
     <string name="common_retry">Réessayer</string>
@@ -1180,7 +1182,7 @@
     <string name="widget_empty">Ouvre l’app une fois pour charger les chiffres.</string>
     <string name="widget_as_of">État au %1$s</string>
     <string name="widget_description">Valeur de la collection, gain / perte du jour et au total.</string>
-    <string name="widget_preview_value">CHF 112,480.00</string>
+    <string name="widget_preview_value">CHF 112’480.00</string>
     <string name="widget_preview_today">+CHF 1,035.20</string>
     <string name="widget_preview_total">+CHF 21,940.50</string>
     <!-- Background jobs (job table), names as monitor.* in the web app -->
