@@ -85,7 +85,8 @@ internal class StockLock(
             stillLocked(now) -> null
             else -> State(Phase.OPEN, now.running + 1)
         }
-        Event.LEAVE -> now.copy(running = now.running - 1)
+        // An operation counted before Room's close ends after it: that count is already gone.
+        Event.LEAVE -> if (now.running == 0) null else now.copy(running = now.running - 1)
         Event.GRACE_OVER -> if (now.locked && now.running == 0) now.copy(phase = Phase.LOCKED_CLOSED) else null
         Event.ROOM_CLOSED -> State(if (now.locked) Phase.LOCKED_CLOSED else Phase.OPEN, 0)
     }

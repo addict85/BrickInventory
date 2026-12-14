@@ -21,6 +21,7 @@ import org.junit.Test
  *   MAY_OPEN without the device check                      → red "the helper opens once the device is unlocked"
  *   ROOM_CLOSED keeps the stale count                      → red "Room's close ends a stale count"
  *   UNLOCK resets the count                                → red "unlocking keeps the running count"
+ *   LEAVE counts below zero                                → red "a stale end changes nothing"
  */
 class StockLockTest {
     private var open = true
@@ -119,6 +120,24 @@ class StockLockTest {
 
         assertEquals("Room's close ends a stale count", StockLock.State(StockLock.Phase.LOCKED_CLOSED, 0), lock.state)
         assertEquals(1, closes)
+    }
+
+    @Test
+    fun `an end after Room's close is stale and cannot open a later close early`() {
+        lock.enter()
+        lock.lock()
+        lock.roomClosed()
+
+        lock.leave()
+
+        assertEquals("a stale end changes nothing", StockLock.State(StockLock.Phase.LOCKED_CLOSED, 0), lock.state)
+        assertTrue("and schedules no second close", graces.isEmpty())
+        deviceLocked = false
+        lock.unlock()
+        open = true
+        lock.enter()
+        lock.lock()
+        assertEquals("a running operation is still not cut off", StockLock.State(StockLock.Phase.LOCKED_BUSY, 1), lock.state)
     }
 
     @Test
