@@ -30,14 +30,9 @@ internal class ShareLoader(
 ) {
     private var job: Job? = null
 
-    fun open() = launchOnly {
-        state.update { it.copy(problem = null, content = ShareContent.Loading) }
-        load()
-    }
-
-    /** Like [open], but what is shown stays until the answer replaces it. */
-    fun refresh() = launchOnly {
-        state.update { it.copy(refreshing = true) }
+    /** [refreshing]: pulled down, what is shown stays until the answer replaces it. */
+    fun open(refreshing: Boolean = false) = launchOnly {
+        state.update { if (refreshing) it.copy(refreshing = true) else it.copy(problem = null, content = ShareContent.Loading) }
         try {
             load()
         } finally {

@@ -51,7 +51,10 @@ class PasskeyAddTest {
     private val credential = """{"id":"Y3JlZA","rawId":"Y3JlZA","type":"public-key",
         "response":{"clientDataJSON":"e30","attestationObject":"o2Nm"}}"""
 
-    private fun sheet(answer: PasskeyAnswer) = PasskeyCreate { json -> asked += json; answer }
+    private fun sheet(answer: PasskeyAnswer) = PasskeyCreate { json ->
+        asked += json
+        answer
+    }
 
     private fun vm() = t.track(
         PasskeysViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, testPasskeyOrigin())

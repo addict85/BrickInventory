@@ -7,8 +7,8 @@ import ch.brickinventoryapp.dataapi.account.AccountRepository
 import ch.brickinventoryapp.dataapi.device.PasskeyOrigin
 import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.model.outcome.Outcome
-import ch.brickinventoryapp.model.trust.RpIdFinding
 import ch.brickinventoryapp.model.text.Message
+import ch.brickinventoryapp.model.trust.RpIdFinding
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.Session
 import ch.brickinventoryapp.state.ui.StepUpGate

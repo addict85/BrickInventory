@@ -96,7 +96,14 @@ class AccountAccessCardsTest {
         )
         val t = world.t
         val trash = t.track(
-            TrashViewModel(testTrashRepository(t.api), t.sync, t.messages, testAccountRepository(t.api, t.io), t.session, testPasskeyOrigin())
+            TrashViewModel(
+                testTrashRepository(t.api),
+                t.sync,
+                t.messages,
+                testAccountRepository(t.api, t.io),
+                t.session,
+                testPasskeyOrigin(),
+            )
         )
         compose.setContent {
             BrickInventoryManagerTheme {

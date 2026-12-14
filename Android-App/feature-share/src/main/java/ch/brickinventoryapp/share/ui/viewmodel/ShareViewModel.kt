@@ -113,7 +113,7 @@ public class ShareViewModel @Inject constructor(
 
     override fun retry(): Unit = loader.open()
 
-    override fun refresh(): Unit = loader.refresh()
+    override fun refresh(): Unit = loader.open(refreshing = true)
 
     override suspend fun image(address: String): ImageBitmap? {
         val bytes = content.image(id, address) ?: return null
