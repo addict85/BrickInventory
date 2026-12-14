@@ -147,9 +147,13 @@ Was bleibt, ehrlich:
   liesse sich das nur, wenn die Datenbank die Anmeldung selbst prüft (argon2 läuft
   in der App, nicht in PostgreSQL).
 
-Mit `ROLE=beides` hat der eine Prozess die Jobs-Rolle; eingeschleuster Code darf
+Mit `ROLE=both` hat der eine Prozess die Jobs-Rolle; eingeschleuster Code darf
 dort jedes Konto per `assert_account()` nennen, der Gewinn gegen Codeausführung
-entfällt. Wer ihn will, betreibt `app` und `jobs` getrennt (Docker-Standard). Wer
+entfällt. Wer ihn will, betreibt `app` und `jobs` getrennt (Docker-Standard). Das
+Image selbst gibt `ROLE=both` vor, damit eigene Compose-Dateien ohne `ROLE` weiter
+starten; im Betrieb warnt der Start dann laut (`[start] ROLE=both`), eine
+Verweigerung gibt es nicht, weil im Container nichts eine Compose-Datei von einem
+nackten `docker run` unterscheidet. Eigene Compose-Dateien setzen `ROLE` je Dienst. Wer
 Code im Dienst `jobs` ausführt, hat Jobs- und volle Systemrolle. Dagegen helfen nur
 Lieferkette, Container-Härtung (ohne root, schreibgeschützt) und die getrennte
 Migrationsrolle, die keinem Prozess der App gehört. Das Verwaltungsprotokoll ist
@@ -258,9 +262,14 @@ betreibt, setzt beides ebenso.
     an. Das erste Aufdecken je Zugang und Monat meldet dem Inhaber eine Mail mit „Konto sperren“
     (`voucher_revealed`). Gutschein löschen bleibt ohne Beweis (rückgängig machbar) —
     `voucher-release-db`, `step-protection-db`, in der App `VoucherPlaintextTest`.
-  - Alle übrigen Schritte (Einstellungen, Token widerrufen, „andere beenden“,
-    Papierkorb, Verwalterrouten) fragen weiter nichts nach; ältere Apps dürfen die Felder
-    dort senden, der Server übergeht sie (`legacyConfirmation()`) — `login-is-enough-db`.
+  - Massenlöschen (`DELETE /inventory`: alles in den Papierkorb, `DELETE /trash`: Papierkorb
+    endgültig leeren, im Elternkonto samt Unterkonten) lässt sich nur aus einer Sicherung
+    zurückholen: Im Browser verlangt es den Beweis, die Frage ist dort der einzige Dialog.
+    App-Zugängen genügt die Anmeldung bis zum Tag in `APP_DELETION_STEP_UP_FROM` (Vorgabe
+    leer), weil ausgelieferte Apps diese Anfragen ohne Beweis senden — `mass-deletion-step-up-db`.
+  - Alle übrigen Schritte (Einstellungen, Token widerrufen, „andere beenden“, einzelne
+    Einträge im Papierkorb, Verwalterrouten) fragen weiter nichts nach; ältere Apps dürfen die
+    Felder dort senden, der Server übergeht sie (`legacyConfirmation()`) — `login-is-enough-db`.
   - Wer den zweiten Faktor verloren hat: Der Verwalter entfernt ihn
     (`DELETE /auth/users/:id/second-factor`, nach 24 Stunden mit Mail und Abbruchlink,
     Eintrag `second_factor_removed` im Verwaltungsprotokoll); danach gilt wieder das
@@ -285,8 +294,9 @@ betreibt, setzt beides ebenso.
   Die Hinweis-Mails nach Passwortwechsel, abgeschaltetem zweitem Faktor, neuem dauerhaftem
   App-Zugang (Einstellungen), neuem Passkey, neuer QR-Kopplung, Haushaltsbeitritt und neuem
   Gerät tragen
-  „Das war ich nicht – Konto sperren“: ein signierter Link (7 Tage, einmal gültig,
-  `src/account/accountLock.ts`), der alle Sitzungen, Tokens und Passkeys beendet, die bekannten
+  „Das war ich nicht – Konto sperren“: ein signierter Link (7<!-- = LOCK_DAYS --> Tage, einmal
+  gültig; der Verbrauch bleibt 8<!-- = USED_LINK_DAYS --> Tage vermerkt, länger als der Link
+  lebt; `src/account/accountLock.ts`, `deleteOldCounters()`), der alle Sitzungen, Tokens und Passkeys beendet, die bekannten
   Geräte vergisst (0151), wie
   „Passwort vergessen“ die Verknüpfung mit Hauptkonten und offene Haushaltseinladungen
   löst, eine offene Adressänderung verwirft und das Passwort durch ein unbekanntes ersetzt;
@@ -347,12 +357,15 @@ betreibt, setzt beides ebenso.
   `src/account/session/sessionVersion.ts` — `session-version-db`, `session-version-processes-db`.
 - Drosseln je Adresse zählen ein IPv6-/64 als eine Adresse, IPv4 in IPv6 als
   IPv4: `drosselAdresse` in `src/account/loginLimiter.ts` — `throttle-ipv6-db`.
-- App-Anmeldung: Token mit fester Höchstdauer 180 Tage ab Anmeldung, die der
-  Tausch erbt — `token-scope-rotation-db`.
+- App-Anmeldung: Token mit fester Höchstdauer ab Anmeldung, die der Tausch erbt:
+  `TOKEN_MAX_DAYS`, Vorgabe 90<!-- = TOKEN_MAX_DAYS --> Tage. Jeder Zugang endet so; ein
+  Wunsch der App nach mehr wird auf diese Grenze gekürzt, Altbestände ohne Ende kappt der
+  Aufräumlauf (`boundUnlimited()`) — `token-scope-rotation-db`.
 - Tokens mit Scope: `app` hat nie Verwalterrechte, QR-Codes geben nur `app`;
   Verwalterrouten verlangen Sitzung oder Scope `voll`. Gleitender Ablauf
-  (90 Tage), Tausch über `/auth/token-rotieren` mit 5 min Überlappung;
-  „unbegrenzt“ nur über HTTPS und mit Tauschpflicht nach 60 Tagen;
+  (`TOKEN_IDLE_DAYS`, Vorgabe 90<!-- = TOKEN_IDLE_DAYS --> Tage), Tausch über
+  `/auth/rotate-token` mit 5 min Überlappung; die frühere Wahl „unbegrenzt“ gibt es nicht
+  mehr, ältere Seiten senden sie noch und bekommen die Höchstdauer;
   Geräteliste mit Scope, Netz und Ablauf: `src/account/deviceAuth/deviceToken.ts` —
   `token-scope-rotation-db`, `token-grace-period-db`.
 - Scope `voll` prägt die Anmeldung nur mit zweitem Faktor (Code oder Passkey) oder
@@ -617,12 +630,17 @@ betreibt, setzt beides ebenso.
   (still keine Mail): `src/account/targetThrottle.ts` — `mail-foreign-text-db`.
 - Prüfung eines Haushaltscodes (`redeem/pruefen`) 30/h je Konto —
   `household-join-db`.
-- Jede angemeldete Anfrage zählt in ein Budget je Konto: 600 Einheiten je
-  5 Minuten, ein Leseaufruf 1, ein Katalogabruf 5, ein Auftragsstart (PDF,
-  Import, Export) 25 und zusätzlich höchstens 20 Aufträge je Fenster; 429
-  `zu_viele_anfragen` mit `Retry-After`: `src/http/apiThrottle.ts` —
-  `api-quota` (Prozessspeicher, wie die Schranken in
-  `src/http/accountLimit.ts`).
+- Jede angemeldete Anfrage zählt in ein Budget je Konto: 1200<!-- = BUDGET --> Einheiten je
+  5 Minuten, ein Leseaufruf 1, ein Abruf bei einem Dienst ohne Tageskontingent 5, ein
+  Auftragsstart (PDF, Import, Export) 25 und zusätzlich höchstens 20<!-- = JOB_BUDGET -->
+  Aufträge je Fenster; 429 `too_many_requests` mit `Retry-After`: `src/http/apiThrottle.ts`,
+  gezählt in der Datenbank (`api_budget`), damit alle Web-Prozesse dasselbe Budget sehen —
+  `api-quota`.
+- Gäste einer Freigabe haben kein Konto: Ihre Anfragen zählen in ein Budget je Freigabe,
+  300<!-- = GUEST_BUDGET --> Anfragen je 5 Minuten für alle Gastsitzungen zusammen, für die
+  Finanzansicht zusätzlich 30<!-- = GUEST_FINANCES_BUDGET -->; ihre Bildabrufe zählen unter
+  der Freigabe, nicht im Bildkontingent des Besitzers: `src/shares/guestBudget.ts` —
+  `guest-budget-db`, `image-proxy-guest-budget`.
 - `GET /api/v2/setup/state` ist ohne Anmeldung erreichbar und nennt nur
   Schalter (Datenbank, APP_BASE_URL, TLS, CA, Konto, Rebrickable), den
   Fingerabdruck der CA und den Download; Konten und Schlüssel stehen nicht
@@ -999,9 +1017,9 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
 - **Tokens im Überlappungsfenster**: Nach einem Tausch gilt der alte Token
   bis zu 5 min (bis zur ersten Nutzung des neuen). Geht die Antwort verloren
   und vergehen 5 min, muss die App neu gekoppelt werden.
-- **„Unbegrenzt“** endet nur durch Widerruf oder fehlenden Tausch: Ein
-  gestohlenes Gerät, das weiter tauscht, bleibt angemeldet, bis es in der
-  Geräteliste entfernt wird. Ein nur kopierter Token tauscht bei einer Familie mit
+- **Gestohlenes Gerät bis zur Höchstdauer**: Ein gestohlenes Gerät, das weiter tauscht,
+  bleibt angemeldet, bis es in der Geräteliste entfernt wird oder `TOKEN_MAX_DAYS` ab der
+  Anmeldung abläuft. Ein nur kopierter Token tauscht bei einer Familie mit
   Anfrageschlüssel nicht mehr (Beweis nötig); ohne Schlüssel weiterhin.
 - **Familien ohne Anfrageschlüssel**: Ältere Apps, Zugänge von vor dem Update, Geräte ohne Key
   Attestation (offener Bootloader, eigene ROMs) und in der Web-App angelegte Tokens signieren
@@ -1095,7 +1113,8 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
 - **Der Verwalter-Notausgang** (zweiten Faktor eines Kontos entfernen) bleibt eine
   Übernahme durch einen Verwalter: wirksam erst nach 24 Stunden, mit Mail und Abbruchlink an
   das Konto, Mail an alle Verwalter und Eintrag im Verwaltungsprotokoll.
-- **Signierter Sperrlink**: „Konto sperren“ gilt 7 Tage und einmal; wer das Postfach des
+- **Signierter Sperrlink**: „Konto sperren“ gilt 7 Tage und einmal (nach einer Wiederherstellung
+  aus der Sicherung fehlt der Vermerk des Verbrauchs: Die Zähler sind nicht gesichert); wer das Postfach des
   Inhabers liest, kann das Konto sperren (nicht übernehmen: zurück geht es nur über „Passwort
   vergessen“ an dasselbe Postfach).
 

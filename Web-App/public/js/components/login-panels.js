@@ -153,7 +153,7 @@ G('btn-forgot')?.addEventListener('click', async () => {
 export function showCodeRow(shown) {
   G('lc-row').hidden = !shown;
   G('btn-passkey')?.toggleAttribute('data-code-asked', shown);
-  G('lc-open').hidden = true;
+  G('lc-open').hidden = shown;
 }
 
 /**

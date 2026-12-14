@@ -1,6 +1,6 @@
 import { G } from './dom.js';
 import { toast, discardToasts } from './messages.js';
-import { tRaw } from '../../i18n.js';
+import { LANG, tRaw } from '../../i18n.js';
 import { onDialogChange, isOpen, topDialog } from './dialogs.js';
 import { jumpTo } from '../core/targets.js';
 import { viewReady } from '../core/on-demand.js';
@@ -38,10 +38,41 @@ export const PATHS = {
   comparison: 'vergleich',
   app: 'android-app',
 };
-/** Earlier paths keep working: bookmarks, links in old mails and older apps point there. */
-const ALIASES = { trash: 'trash', compare: 'comparison', app: 'app', einstellungen: 'settings' };
+/** The same views in the English interface; both sets of paths open everywhere, so a shared link
+ * works whatever language the reader uses. */
 /** @type {Record<string, string>} */
-const VIEW = { ...ALIASES, ...Object.fromEntries(Object.entries(PATHS).map(([a, p]) => [p, a])) };
+const PATHS_EN = {
+  gallery: 'collection',
+  parts: 'parts',
+  minifigs: 'minifigures',
+  partslist: 'build-list',
+  finance: 'finances',
+  wanted: 'wishlist',
+  catalog: 'catalogue',
+  more: 'more',
+  monitor: 'background',
+  settings: 'admin',
+  profile: 'account',
+  vouchers: 'vouchers',
+  alerts: 'alerts',
+  locations: 'locations',
+  household: 'household',
+  shares: 'shares',
+  data: 'data',
+  trash: 'trash',
+  comparison: 'compare',
+  app: 'android-app',
+};
+/** Earlier paths keep working: bookmarks, links in old mails and older apps point there. */
+const ALIASES = { app: 'app', einstellungen: 'settings' };
+/** @type {Record<string, string>} */
+const VIEW = {
+  ...ALIASES,
+  ...Object.fromEntries(Object.entries(PATHS_EN).map(([a, p]) => [p, a])),
+  ...Object.fromEntries(Object.entries(PATHS).map(([a, p]) => [p, a])),
+};
+/** The path the address shows, in the interface's language. @param {string} view */
+const pathFor = view => (LANG === 'en' ? PATHS_EN : PATHS)[view];
 const VIEWS = new Set([
   'profile',
   'vouchers',
@@ -78,6 +109,24 @@ const FILTER = {
   },
   minifigs: { 'fig-search': 'suche' },
 };
+/** English names of the filter parameters; the German ones stay the internal and the readable ones. */
+/** @type {Record<string, string>} */
+const PARAMS_EN = {
+  suche: 'search',
+  thema: 'theme',
+  sortierung: 'sort',
+  von: 'from',
+  bis: 'to',
+  zustand: 'condition',
+  ersatz: 'spare',
+  ordnung: 'order',
+  // biome-ignore lint/plugin/german-names: parameter names users have bookmarked
+  farbe: 'colour',
+  kategorie: 'category',
+};
+const PARAMS_DE = Object.fromEntries(Object.entries(PARAMS_EN).map(([de, en]) => [en, de]));
+/** @param {string} name the German name @returns {string} the name in the address */
+const paramFor = name => (LANG === 'en' ? (PARAMS_EN[name] ?? name) : name);
 const FILTER_FIELD = new Map(Object.entries(FILTER).flatMap(([a, f]) => Object.keys(f).map(id => [id, a])));
 /** Values that state in the fields on load: they do not belong in the address. */
 const _default = new Map();
@@ -108,7 +157,7 @@ export function readAddress(hash = location.hash) {
   const m = /^#\/([^?]*)(?:\?(.*))?$/.exec(hash || '');
   if (!m) return null;
   const parts = m[1].split('/').filter(Boolean).map(decodeURIComponent);
-  const filter = Object.fromEntries(new URLSearchParams(m[2] || ''));
+  const filter = Object.fromEntries([...new URLSearchParams(m[2] || '')].map(([k, v]) => [PARAMS_DE[k] ?? k, v]));
   if (parts[0] === 'set' && parts[1]) return { view: 'gallery', set: parts[1], filter: {} };
   const view = VIEW[parts[0]];
   if (!view) return null;
@@ -123,14 +172,14 @@ function filterOf(view) {
   const q = new URLSearchParams();
   for (const [id, name] of Object.entries(FILTER[view] || {})) {
     const v = /** @type {HTMLInputElement|null} */ (G(id))?.value?.trim();
-    if (v && v !== defaultFor(id)) q.set(name, v);
+    if (v && v !== defaultFor(id)) q.set(paramFor(name), v);
   }
   return q.toString();
 }
 
 /** The address of the current view, with filters and subpage. */
 function address(view = routerState.view) {
-  let path = '#/' + PATHS[view];
+  let path = '#/' + pathFor(view);
   if (view === 'settings' && routerState.section) path += '/' + routerState.section;
   const q = filterOf(view);
   return path + (q ? '?' + q : '');
@@ -192,7 +241,7 @@ export function reportFilter() {
 function dialogAddress(id) {
   if (id === 'set-modal') {
     const nr = G('set-modal')?.dataset.number;
-    if (nr) return '#/' + PATHS[routerState.view] + '/set/' + encodeURIComponent(nr);
+    if (nr) return '#/' + pathFor(routerState.view) + '/set/' + encodeURIComponent(nr);
   }
   return location.hash || address();
 }
@@ -375,8 +424,21 @@ window.addEventListener('popstate', ev => {
   }
   // Dialogs that cannot be restored drop out of the entry.
   const open = dlg.filter(id => (G(id) && isOpen(G(id))) || (id === 'set-modal' && target.set));
-  history.replaceState({ brick: 1, view: routerState.view, dlg: open }, '', location.href);
+  history.replaceState({ brick: 1, view: routerState.view, dlg: open }, '', localized(location.hash));
 });
+
+/** The same address in the interface's language: a German link opened in English reads English
+ * afterwards, and the other way round; set, subpath and values stay as they are.
+ * @param {string} hash */
+function localized(hash) {
+  const m = /^#\/([^/?]*)([^?]*)(?:\?(.*))?$/.exec(hash);
+  const view = m ? VIEW[decodeURIComponent(m[1] ?? '')] : undefined;
+  if (!m || !view || m[1] === 'set') return hash;
+  const q = new URLSearchParams();
+  for (const [k, v] of new URLSearchParams(m[3] || '')) q.set(paramFor(PARAMS_DE[k] ?? k), v);
+  const query = q.toString();
+  return `#/${pathFor(view)}${m[2]}${query ? `?${query}` : ''}`;
+}
 
 /** After login: read the address and open the matching view. */
 export function routeOnStart() {

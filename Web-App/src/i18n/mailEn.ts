@@ -195,7 +195,7 @@ export const MAIL_EN: typeof MAIL_DE = {
       sets: 'sets',
       parts: 'parts',
       minifigs: 'minifigures',
-      wanted: 'wanted list',
+      wanted: 'wishlist',
       finances: 'finances',
     } as Record<string, string>,
   },

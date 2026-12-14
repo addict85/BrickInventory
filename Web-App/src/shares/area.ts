@@ -3,6 +3,7 @@ import { bound, buildArea, type Inspect } from '../infra/area';
 import * as owner from './owner';
 import * as guest from './guest';
 import * as views from './views';
+import { claimGuestBudget } from './guestBudget';
 import { access, type SharesDependencies, type SharesContext } from './context';
 
 export type { SharesDependencies, SharesContext } from './context';
@@ -20,6 +21,7 @@ export function createShares(a: SharesDependencies, inspect?: Inspect<SharesCont
       openShare: bound(k)(guest.openShare),
       confirmShare: bound(k)(guest.confirmShare),
       guestSession: bound(k)(guest.guestSession),
+      guestBudget: bound(k)(claimGuestBudget),
       noteOpened: bound(k)(guest.noteOpened),
       endGuestSession: bound(k)(guest.endGuestSession),
       guestSets: bound(k)(views.guestSets),

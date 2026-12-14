@@ -270,15 +270,15 @@ export async function loadSettings() {
 }
 
 G('btn-dall').onclick = async () => {
-  // Everything into the trash: restorable for 30 days, hence a confirmation dialog rather than the
-  // previous typed "DELETE". Only the OWN account (server-side).
-  const yes = await confirmDelete(tRaw('settings.delete_all.title'), tRaw('settings.delete_all.text'), 'delete', {
-    button: 'confirm.btn.all_delete',
-    kind: 'bd',
+  // Everything into the trash at once: a stolen session must not suffice, so the server wants a
+  // fresh proof and its dialog is the only question. Only the OWN account (server-side).
+  const d = await withStepUp(proof => api('DELETE', '/v2/inventory', proof), 'password', 'code', {
+    title: tRaw('settings.delete_all.title'),
+    text: tRaw('settings.delete_all.text'),
+    confirm: tRaw('confirm.btn.all_delete'),
   });
-  if (!yes) return;
-  const d = await api('DELETE', '/v2/inventory');
-  if (!d?.success) {
+  if (!d) return;
+  if (!d.success) {
     showError(d);
     return;
   }

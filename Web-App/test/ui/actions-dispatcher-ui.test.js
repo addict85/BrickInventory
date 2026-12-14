@@ -16,6 +16,8 @@
  *   G  in openLogViewer back to `'<script>' + …` instead of logviewer.js → red:
  *      “the log window loads its script as a file”
  *   H  `import './generic/actions.js';` deleted from main.js → red: all cases here
+ *   I  dispatch() without partOfAction() (every unknown handler loads all parts) → red: “a handler a
+ *      part names loads that part alone” (the admin part loaded too)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -25,7 +27,8 @@ const { buildTestBundle } = require('../helpers/bundle');
 process.env.TEST_BUNDLE = buildTestBundle(
   'actions-dispatcher',
   "import { actionNames, registerActions } from './core/registry.js';\n" +
-    'window.__registry = { actionNames, registerActions };\n',
+    "import { pendingPartOf } from './core/on-demand.js';\n" +
+    'window.__registry = { actionNames, registerActions, pendingPartOf };\n',
 );
 const { openUi, switchTab, waitFor, tick } = require('../helpers/ui');
 
@@ -157,6 +160,28 @@ test('the log window loads its script as a file', async () => {
     assert.equal(win.body.dataset.base, 'http://localhost');
     assert.equal(typeof JSON.parse(win.body.dataset.i18n)['log.entries'], 'string');
     assert.equal(win.body.hasAttribute('data-auth'), false, 'The session signs the window in, not a token');
+  } finally {
+    w.close();
+  }
+});
+
+test('a handler a part names loads that part alone', async () => {
+  const { w, d } = await openUi();
+  const before = w.fetch;
+  /** @type {string[]} */
+  const previews = [];
+  w.fetch = (url, opt) => {
+    if (!String(url).includes('/wanted-list/import/xml')) return before(url, opt);
+    previews.push(String(url));
+    return new Promise(() => {});
+  };
+  try {
+    assert.equal(w.__registry.pendingPartOf('settings'), 'admin', 'Precondition: administration not loaded');
+    const field = d.getElementById('wanted-xml-data');
+    Object.defineProperty(field, 'files', { configurable: true, value: [new w.File(['<INVENTORY/>'], 'liste.xml')] });
+    field.dispatchEvent(new w.Event('change', { bubbles: true }));
+    assert.ok(await waitFor(() => previews.length === 1), 'the wanted-list import ran');
+    assert.equal(w.__registry.pendingPartOf('settings'), 'admin', 'the administration loaded along');
   } finally {
     w.close();
   }

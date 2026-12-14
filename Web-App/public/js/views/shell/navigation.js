@@ -75,8 +75,9 @@ export function toggleFilter() {
   this.setAttribute('aria-expanded', String(open));
 }
 
-/** Open a tab — from the collection's switch or the menu. @param {string} name */
-export function openTab(name) {
+/** Open a tab — from the collection's switch or the menu. @param {string} name @param {Event} [ev] */
+export function openTab(name, ev) {
+  if (!inPlace(ev)) return;
   const fromMenu = fromList();
   closeMenu();
   queryOne(`.ntab[data-tab="${name}"]`)?.click();
@@ -175,8 +176,18 @@ const VIEWS = new Set([
 ]);
 registerView('trash', { open: loadTrash });
 
-/** Open a view from the menu. @param {string} name */
-export function openView(name) {
+/** Entries in "Mehr" and the user menu are links, so a new tab or window still works; a plain click
+ * switches in place. @param {Event} [ev] @returns {boolean} whether this click is ours */
+function inPlace(ev) {
+  if (!(ev instanceof MouseEvent) || !(ev.target instanceof Element) || !ev.target.closest('a[href]')) return true;
+  if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button > 0) return false;
+  ev.preventDefault();
+  return true;
+}
+
+/** Open a view from the menu. @param {string} name @param {Event} [ev] */
+export function openView(name, ev) {
+  if (!inPlace(ev)) return;
   if (!VIEWS.has(name)) return;
   const surface = G('tab-' + name);
   if (!surface) return;

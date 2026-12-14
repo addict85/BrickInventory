@@ -9,6 +9,8 @@
  *      code” (setup-status.js at startup)
  *   C  (12.12.2026) `import './vouchers-entry.js';` statically in main.js → red: same test
  *      (vouchers.js at startup)
+ *   D  `import './views/wanted/wanted-xml.js';` statically in main.js → red: same test
+ *      (the wanted-list import at startup)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -27,6 +29,8 @@ const ON_DEMAND_ONLY = {
   'views/gallery/barcode-reader.js': '/v2/sets/barcode/',
   'views/vouchers/vouchers.js': '/v2/vouchers/pdf',
   'views/vouchers/voucher-files.js': '/v2/vouchers/export/pdf-grant',
+  'views/partslist/build-list-export.js': '/v2/sets/partslist-pdf/download/',
+  'views/wanted/wanted-xml.js': '/v2/wanted-list/import/xml',
 };
 
 test('startup carries no admin code, the parts follow as chunks', { timeout: 60_000 }, t => {

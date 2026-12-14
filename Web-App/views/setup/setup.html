@@ -22,7 +22,7 @@
   <section class="wiz-step" data-step="rebrickable">
     <h2 class="wiz-title">Rebrickable <span class="wiz-required" data-i18n="setup.required">notwendig</span> <span id="wiz-status-rebrickable"></span></h2>
     <p class="text-3" data-i18n="setup.rb_hint">Rebrickable liefert Sets, Teile und Bilder. Ohne diesen Schlüssel kommen keine neuen Sets, Teile und Bilder dazu. Er ist kostenlos.</p>
-    <div class="fg"><label for="wiz-rb" data-i18n="setup.key">API-Schlüssel</label><input type="text" id="wiz-rb" autocomplete="off" spellcheck="false" /></div>
+    <div class="fg"><label for="wiz-rb" data-i18n="setup.key">API-Schlüssel</label><div class="secret-field"><input type="password" id="wiz-rb" autocomplete="off" spellcheck="false" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="wiz-rb" aria-pressed="false" aria-controls="wiz-rb" aria-label="Anzeigen" data-i18n="settings.secret_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
     <div class="lerr" id="wiz-error-rebrickable" role="alert" hidden></div>
     <div class="wiz-action">
       <button type="button" class="btn bs" data-click="setupSource" data-arg="rebrickable" data-i18n="setup.check">Schlüssel prüfen</button>
@@ -35,9 +35,9 @@
     <p class="text-3" data-i18n="setup.bl_hint">BrickLink liefert die Marktpreise für Finanzen und Preisalarme. Dafür braucht es vier Werte aus dem API-Zugang.</p>
     <div class="sgrid2 gap-05">
       <div class="fg"><label for="wiz-bl-ck" data-i18n="settings.bl.ck">Anwendungsschlüssel (Consumer Key)</label><input type="text" id="wiz-bl-ck" autocomplete="off" spellcheck="false" /></div>
-      <div class="fg"><label for="wiz-bl-cs" data-i18n="settings.bl.cs">Anwendungsgeheimnis (Consumer Secret)</label><input type="text" id="wiz-bl-cs" autocomplete="off" spellcheck="false" /></div>
+      <div class="fg"><label for="wiz-bl-cs" data-i18n="settings.bl.cs">Anwendungsgeheimnis (Consumer Secret)</label><div class="secret-field"><input type="password" id="wiz-bl-cs" autocomplete="off" spellcheck="false" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="wiz-bl-cs" aria-pressed="false" aria-controls="wiz-bl-cs" aria-label="Anzeigen" data-i18n="settings.secret_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
       <div class="fg"><label for="wiz-bl-tv" data-i18n="settings.bl.tv">Zugangsschlüssel (Token Value)</label><input type="text" id="wiz-bl-tv" autocomplete="off" spellcheck="false" /></div>
-      <div class="fg"><label for="wiz-bl-ts" data-i18n="settings.bl.ts">Zugangsgeheimnis (Token Secret)</label><input type="text" id="wiz-bl-ts" autocomplete="off" spellcheck="false" /></div>
+      <div class="fg"><label for="wiz-bl-ts" data-i18n="settings.bl.ts">Zugangsgeheimnis (Token Secret)</label><div class="secret-field"><input type="password" id="wiz-bl-ts" autocomplete="off" spellcheck="false" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="wiz-bl-ts" aria-pressed="false" aria-controls="wiz-bl-ts" aria-label="Anzeigen" data-i18n="settings.secret_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
     </div>
     <div class="lerr" id="wiz-error-bricklink" role="alert" hidden></div>
     <div class="wiz-action">
@@ -49,7 +49,7 @@
   <section class="wiz-step" data-step="brickset">
     <h2 class="wiz-title">Brickset <span class="wiz-required wiz-optional" data-i18n="setup.optional">freiwillig</span> <span id="wiz-status-brickset"></span></h2>
     <p class="text-3" data-i18n="setup.bs_hint">Brickset liefert Bauanleitungen, wenn Rebrickable keine hat.</p>
-    <div class="fg"><label for="wiz-bs" data-i18n="setup.key">API-Schlüssel</label><input type="text" id="wiz-bs" autocomplete="off" spellcheck="false" /></div>
+    <div class="fg"><label for="wiz-bs" data-i18n="setup.key">API-Schlüssel</label><div class="secret-field"><input type="password" id="wiz-bs" autocomplete="off" spellcheck="false" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="wiz-bs" aria-pressed="false" aria-controls="wiz-bs" aria-label="Anzeigen" data-i18n="settings.secret_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
     <div class="lerr" id="wiz-error-brickset" role="alert" hidden></div>
     <div class="wiz-action">
       <button type="button" class="btn bs" data-click="setupSource" data-arg="brickset" data-i18n="setup.check">Schlüssel prüfen</button>

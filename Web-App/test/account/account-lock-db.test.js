@@ -11,6 +11,8 @@
  *   D  the signature check replaced by `sig.length > 0` → red: “a forged link locks nothing”
  *   E  LOCK_LINK in src/account/accountNotice.ts only for password_changed → red: “the mail
  *      after turning off the second factor carries the link”
+ *   F  the lock-link case in deleteOldCounters() (src/throttle/repository/attempts.ts) left out
+ *      → red: “the used link stays used after the daily counter cleanup” (second redeem 200)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -112,6 +114,17 @@ test('“This wasn’t me” locks the account', { concurrency: 1 }, async t => 
     assert.ok(await mail('account_locked'), 'the owner learns how to get back in');
     const again = await call(anonymous, 'POST', '/auth/lock-account', { token: link });
     assert.deepEqual([again.status, again.body.code], [409, 'cancel_link_invalid'], '… applies once');
+  });
+
+  await t.test('the used link stays used after the daily counter cleanup', async () => {
+    // Two days later the cleanup removes ordinary counters; the link itself lives seven days.
+    await db.run(
+      `UPDATE rate_limit_attempts SET first_at = NOW() - interval '2 days', last_at = NOW() - interval '2 days'
+        WHERE key LIKE 'konto-sperren-benutzt|%'`,
+    );
+    await _req('src/account/loginLimiter.js').cleanLoginCounterOn();
+    const again = await call(anonymous, 'POST', '/auth/lock-account', { token: link });
+    assert.deepEqual([again.status, again.body.code], [409, 'cancel_link_invalid']);
   });
 
   await t.test('the mail after turning off the second factor carries the link', async () => {

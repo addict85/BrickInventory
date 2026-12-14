@@ -11,6 +11,10 @@
  *   C  FIELDS without share_email_invalid → red: “a refused address stands at its field”
  *   D  revokeShare() without confirmDelete() → red: “extend, resend and revoke report and reload”
  *      (revoked before the question was answered)
+ * Counter-checks (each alone, bundle rebuilt):
+ *   E  #share-prices without `disabled` in views/shares/shares.html → red: “purchase prices only
+ *      with finances” (usable without finances)
+ *   F  createShare() sending the box as it stands → red: the same test (true without finances)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -89,6 +93,33 @@ test('a new share needs address, name and a view', async () => {
     assert.deepEqual(sent.views, ['sets']);
     assert.equal(sent.valid_days, 30);
     assert.equal(d.getElementById('share-email').value, '', 'form emptied');
+  } finally {
+    w.close();
+  }
+});
+
+test('purchase prices only with finances', async () => {
+  const { w, d, calls } = await shares({});
+  try {
+    const prices = d.getElementById('share-prices');
+    const finances = d.querySelector('input[name="share-view"][value="finances"]');
+    assert.equal(prices.checked, true, "on by default (owner's decision)");
+    assert.equal(prices.disabled, true, 'greyed out without finances');
+    d.getElementById('share-email').value = 'ben@example.org';
+    d.getElementById('share-invitee').value = 'Ben';
+    d.getElementById('share-invite').click();
+    const posted = () => calls.filter(c => c.method === 'POST' && c.url.endsWith('/v2/shares'));
+    assert.ok(await waitFor(() => posted().length === 1), 'sent');
+    assert.equal(JSON.parse(posted()[0].body).show_purchase_prices, false, 'without finances no prices');
+
+    finances.checked = true;
+    finances.dispatchEvent(new w.Event('change', { bubbles: true }));
+    assert.equal(prices.disabled, false, 'usable with finances');
+    d.getElementById('share-email').value = 'cleo@example.org';
+    d.getElementById('share-invitee').value = 'Cleo';
+    d.getElementById('share-invite').click();
+    assert.ok(await waitFor(() => posted().length === 2), 'sent again');
+    assert.equal(JSON.parse(posted()[1].body).show_purchase_prices, true);
   } finally {
     w.close();
   }

@@ -7,7 +7,7 @@ import { tRaw } from '../../../i18n.js';
 import { counted } from '../../generic/format.js';
 import { html } from '../../core/escaping.js';
 import { apiRaw } from '../../generic/api.js';
-import { ico, G, XML_ICON_SVG, setHtml } from '../../generic/dom.js';
+import { ico, G, setHtml } from '../../generic/dom.js';
 import { toast, showError } from '../../generic/messages.js';
 import { drawTable, xmlState } from '../../components/wanted-xml-table.js';
 import { viewState } from '../../core/view-state.js';
@@ -294,10 +294,6 @@ function drawSummary(d) {
 }
 
 G('wanted-xml-modal')?.addEventListener('click', e => e.target === e.currentTarget && closeWantedXml());
-
-// Attach the icon here once to all three buttons instead of three times in the HTML. Into its own <span>
-// with no data-i18n: the translation sets textContent and would throw it away on a language switch.
-for (const el of document.querySelectorAll('[data-wanted-icon]')) setHtml(el, XML_ICON_SVG);
 
 // Names below are registry-exposed (data-click/data-change in index.html) — kept unchanged.
 registerActions({

@@ -513,6 +513,7 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
     {
       m: 'DELETE',
       p: '/api/v2/trash',
+      body: { password: PASS },
       afterwards: async json => {
         w.emptied = json.removed;
       },
@@ -717,7 +718,7 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
     { m: 'DELETE', p: '/api/v2/admin/job-queue/kind/{kind}' },
 
     // Everything own into the trash: late, because the steps above need the stock.
-    { m: 'DELETE', p: '/api/v2/inventory' },
+    { m: 'DELETE', p: '/api/v2/inventory', body: { password: PASS } },
 
     // ── Finally: change password (discards all tokens), log out ───────────
     { m: 'POST', p: '/api/v2/auth/change-password', body: { current: PASS, newPassword: PASS + 'x' } },

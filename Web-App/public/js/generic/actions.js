@@ -1,5 +1,5 @@
 import { isTrusted, registerActions, resolveAction } from '../core/registry.js';
-import { loadAllParts, partsPending } from '../core/on-demand.js';
+import { loadAllParts, loadPart, partOfAction, partsPending } from '../core/on-demand.js';
 import {
   imagePlaceholder,
   imageProvisional,
@@ -31,7 +31,13 @@ function dispatch(name, el, args) {
     }
   };
   const fn = resolveAction(name);
-  if (!fn && partsPending())
+  const part = fn ? undefined : partOfAction(name);
+  if (part)
+    loadPart(part).then(
+      () => run(resolveAction(name)),
+      e => console.warn('[actions] part not loaded:', e),
+    );
+  else if (!fn && partsPending())
     loadAllParts().then(
       () => run(resolveAction(name)),
       e => console.warn('[actions] part not loaded:', e),
@@ -88,6 +94,7 @@ function dispatch(name, el, args) {
       'saveCurrency',
       'saveState',
       'saveSetLocation',
+      'sharePricesState',
       'saveStandardState',
       'saveDefaultCurrency',
       'savePartColor',

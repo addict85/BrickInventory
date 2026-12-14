@@ -54,15 +54,16 @@ test('every password field of a HUMAN lies in a form', () => {
     .sort();
   assert.deepEqual(
     without,
-    ['bl-cs', 'bl-ts', 'bs-key', 'rb-key', 'smtp-pass'],
+    ['bl-cs', 'bl-ts', 'bs-key', 'rb-key', 'smtp-pass', 'wiz-bl-cs', 'wiz-bl-ts', 'wiz-bs', 'wiz-rb'],
     'These password fields are in no form: ' +
       without.join(', ') +
-      '\nAllowed are exactly the five interface secrets (BrickLink, Rebrickable, Brickset, SMTP) — ' +
+      '\nAllowed are exactly the interface secrets (BrickLink, Rebrickable, Brickset, SMTP; in the settings ' +
+      'and in the setup wizard) — ' +
       'see the head of this file. If a field of a HUMAN is listed here, the ' +
       'password manager no longer offers to save there.',
   );
 
-  // And the opposite direction: the five must not have an `autocomplete` either
+  // And the opposite direction: the interface secrets must not have an `autocomplete` either
   // that marks them as login data after all.
   for (const id of without) {
     const ac = d.getElementById(id).getAttribute('autocomplete');

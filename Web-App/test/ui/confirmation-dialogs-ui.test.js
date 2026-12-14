@@ -2,13 +2,15 @@
  * The former re-confirmation routes ask for no password or code in the UI: a login
  * is enough (owner's decision, docs/SICHERHEIT.md). Destructive steps keep a plain
  * "are you sure?" without a password field; showing a voucher runs right away.
+ * The two mass deletions (empty the trash, delete everything) are the exception: the
+ * server wants the step-up, and its dialog is then the only question.
  * Real bundle in jsdom.
  *
- * Counter-checks (measured 26.11.2026, each alone, bundle rebuilt):
- *   A  in settings.js "delete everything" sends `{ password: 'x' }` again → red:
- *      “delete everything asks only yes or no” (the body carries a password)
- *   B  in trash.js emptyTrash() without confirmDelete() → red: “emptying the
- *      trash asks only yes or no” (no dialog appears)
+ * Counter-checks (each alone, bundle rebuilt):
+ *   A  in settings.js "delete everything" back to confirmDelete() and a call without
+ *      withStepUp() → red: “delete everything asks for the step-up proof” (no proof dialog)
+ *   B  in trash.js emptyTrash() the same → red: “emptying the trash asks for the step-up
+ *      proof” (no proof dialog)
  *   C  in vouchers.js fetchPlaintext() behind confirmDelete() again → red:
  *      “number and PIN appear without a dialog”
  *   D  in index.html the password field `cd-pw` back into the dialog → red:
@@ -37,14 +39,37 @@ async function sayYes(d) {
   await tick(20);
 }
 
-test('delete everything asks only yes or no', async () => {
+/** Answers like the server: without a proof the step-up refusal, with one the result. */
+function stepUpServer(list, answer) {
+  return (_url, o) => {
+    const body = o?.body ? JSON.parse(o.body) : {};
+    list.push(body);
+    return body.password
+      ? answer
+      : { $status: 400, success: false, code: 'current_password_required', error: 'Passwort', step_up: 'password' };
+  };
+}
+
+/** The proof dialog appears as the only question and is answered with a password. */
+async function givePassword(d) {
+  const modal = d.getElementById('stepup-modal');
+  assert.ok(await waitFor(() => modal.classList.contains('open')), 'the proof dialog appears');
+  assert.equal(d.getElementById('confirm-modal').classList.contains('open'), false, 'no yes/no dialog before');
+  d.getElementById('su-pw').value = 'Geheim-Passwort-1';
+  d.getElementById('su-confirm').click();
+  await tick(20);
+}
+
+test('delete everything asks for the step-up proof', async () => {
   const calls = [];
-  const { w, d } = await openUi({ '/v2/inventory': recording(calls) });
+  const { w, d } = await openUi({
+    '/v2/inventory': stepUpServer(calls, { success: true, sets: 0, parts: 0, minifigs: 0 }),
+  });
   try {
     d.getElementById('btn-dall').click();
-    await sayYes(d);
-    assert.ok(await waitFor(() => calls.length === 1), `${calls.length} request(s)`);
-    assert.deepEqual(calls, [null], 'the request carries no password');
+    await givePassword(d);
+    assert.ok(await waitFor(() => calls.length === 2), `${calls.length} request(s)`);
+    assert.deepEqual(calls, [{}, { password: 'Geheim-Passwort-1' }]);
   } finally {
     w.close();
   }
@@ -69,17 +94,19 @@ test('creating an account sends no administrator password', async () => {
   }
 });
 
-test('emptying the trash asks only yes or no', async () => {
+test('emptying the trash asks for the step-up proof', async () => {
   const calls = [];
   const { w, d } = await openUi({
     '/v2/trash': (url, o) =>
-      o?.method === 'DELETE' ? recording(calls, { success: true, removed: 0 })(url, o) : { success: true, entries: [] },
+      o?.method === 'DELETE'
+        ? stepUpServer(calls, { success: true, removed: 0 })(url, o)
+        : { success: true, entries: [] },
   });
   try {
     d.getElementById('trash-empty').click();
-    await sayYes(d);
-    assert.ok(await waitFor(() => calls.length === 1), `${calls.length} request(s)`);
-    assert.deepEqual(calls, [null]);
+    await givePassword(d);
+    assert.ok(await waitFor(() => calls.length === 2), `${calls.length} request(s)`);
+    assert.deepEqual(calls, [{}, { password: 'Geheim-Passwort-1' }]);
   } finally {
     w.close();
   }
