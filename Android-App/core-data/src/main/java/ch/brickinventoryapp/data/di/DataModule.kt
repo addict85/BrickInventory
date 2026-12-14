@@ -9,9 +9,10 @@ import ch.brickinventoryapp.data.cache.CacheOwner
 import ch.brickinventoryapp.data.redemption.RedemptionSource
 import ch.brickinventoryapp.data.session.AccountStore
 import ch.brickinventoryapp.data.stream.CreateWithStore
+import ch.brickinventoryapp.data.token.ServerTokenRotator
+import ch.brickinventoryapp.data.token.TokenRotator
 import ch.brickinventoryapp.data.token.TokenStore
 import ch.brickinventoryapp.data.token.TokenSwap
-import ch.brickinventoryapp.dataapi.account.AccountRepository
 import ch.brickinventoryapp.dataapi.collection.SetCreator
 import ch.brickinventoryapp.dataapi.session.LoginStore
 import ch.brickinventoryapp.model.address.AddressRules
@@ -27,7 +28,6 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.serialization.json.Json
-import javax.inject.Provider
 import javax.inject.Singleton
 
 /** Interfaces of the data layer and their implementations, where the data layer knows them. */
@@ -51,20 +51,20 @@ internal object DataModule {
     ): DataStore<Preferences> = PreferenceDataStoreFactory.create { context.preferencesDataStoreFile("app_prefs") }
 
     /**
-     * The token swap. Provider instead of directly: the account repository depends on the
-     * api client, and that needs this swap — without the detour a cycle.
+     * The token swap. The clients need it, and it needs only [TokenRotator], which runs on its own client
+     * without a rotation reason (NetworkModule): no cycle, so no Provider.
      */
     @Provides
     @Singleton
     fun provideTokenSwap(
         p: TokenStore,
-        account: Provider<AccountRepository>,
+        rotator: TokenRotator,
         @ApplicationScope area: CoroutineScope,
         lock: DeviceLock,
     ): TokenSwap = TokenSwap(
         state = { p.tokenStatus() },
         replace = { before, newValue, origin -> p.replaceSwappedToken(before, newValue, origin) },
-        rotate = { account.get().rotateToken(it) },
+        rotate = rotator::rotate,
         background = area,
         ready = { !lock.locked() },
     )
@@ -81,4 +81,6 @@ internal abstract class DataBindings {
     @Binds abstract fun cacheOwner(p: TokenStore): CacheOwner
 
     @Binds abstract fun setCreator(c: CreateWithStore): SetCreator
+
+    @Binds abstract fun tokenRotator(r: ServerTokenRotator): TokenRotator
 }

@@ -62,8 +62,6 @@ import ch.brickinventoryapp.resources.LocalizedLanguage
 import ch.brickinventoryapp.security.CertificateQuestion
 import ch.brickinventoryapp.security.TrustCipher
 import ch.brickinventoryapp.security.TrustStore
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 
 // Test defaults don't belong in the @Inject constructors: there, whoever builds without Hilt
 // would silently get a transient store. The factories are named like the interfaces; whoever
@@ -99,10 +97,7 @@ fun testMinifigsRepository(api: MinifigsApi, store: OfflineStore = TestStore()):
 fun testVouchersRepository(api: VouchersApi, store: OfflineStore = TestStore()): VouchersRepository =
     VouchersRepositoryImpl(api, store, RetryPolicy.ONCE, BrickJson)
 
-fun testAccountRepository(
-    api: AccountApi,
-    io: CoroutineDispatcher = Dispatchers.IO,
-): AccountRepository = AccountRepositoryImpl(api, io, BrickJson)
+fun testAccountRepository(api: AccountApi): AccountRepository = AccountRepositoryImpl(api, BrickJson)
 
 fun testFinancesRepository(api: FinancesApi, store: OfflineStore = TestStore()): FinancesRepository = FinancesRepositoryImpl(api, store)
 

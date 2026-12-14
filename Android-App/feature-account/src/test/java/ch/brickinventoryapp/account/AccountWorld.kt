@@ -28,7 +28,7 @@ internal class AccountWorld(texts: Texts) : SampleWorld(texts) {
         SettingsViewModel(
         t.area(),
         t.sync,
-        testAccountRepository(t.api, t.io),
+        testAccountRepository(t.api),
         t.alerts(),
         testPartsRepository(t.api)
     )
@@ -41,10 +41,10 @@ internal class AccountWorld(texts: Texts) : SampleWorld(texts) {
     fun household() = t.track(HouseholdViewModel(t.session, t.filter(), t.sync, testHouseholdRepository(t.api)))
 
     fun account(binding: RequestBinding = RequestBinding.NONE, logins: SessionFake = SessionFake()) = AccountPage(
-        t.track(ProfileViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, SessionFake(), testPasskeyOrigin())),
-        t.track(DevicesViewModel(testAccountRepository(t.api, t.io), t.messages, logins, binding)),
-        t.track(SecondFactorViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, testPasskeyOrigin())),
-        t.track(PasskeysViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, testPasskeyOrigin())),
+        t.track(ProfileViewModel(testAccountRepository(t.api), t.messages, t.session, SessionFake(), testPasskeyOrigin())),
+        t.track(DevicesViewModel(testAccountRepository(t.api), t.messages, logins, binding)),
+        t.track(SecondFactorViewModel(testAccountRepository(t.api), t.messages, t.session, testPasskeyOrigin())),
+        t.track(PasskeysViewModel(testAccountRepository(t.api), t.messages, t.session, testPasskeyOrigin())),
     )
 
     /** Drives the main looper until the world rests: it answers in ticks, the images load there too. */

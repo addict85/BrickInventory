@@ -78,7 +78,7 @@ class VoucherRemoveEmptyTest {
             texts = NumbersTexts,
             reader = object : FileReader { override suspend fun read(file: FileRef): Pair<String?, ByteArray>? = null },
             messages = channel,
-            account = testAccountRepository(server.api, tick), SavedStateHandle(),
+            account = testAccountRepository(server.api), SavedStateHandle(),
             session = testSession(), passkeyOrigin = testPasskeyOrigin()
         )
     }

@@ -37,13 +37,11 @@ import ch.brickinventoryapp.contract.SecondFactorSetupResponse
 import ch.brickinventoryapp.contract.SecondFactorStateResponse
 import ch.brickinventoryapp.contract.SettingsResponse
 import ch.brickinventoryapp.contract.TokenRevocation
-import ch.brickinventoryapp.contract.TokenRotation
 import ch.brickinventoryapp.contract.TokensResponse
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.HTTP
-import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
@@ -189,17 +187,6 @@ public interface AccountApi {
     public suspend fun endOther(
         @Body request: EndOthersRequest,
     ): Response<OthersEnded>
-
-    /**
-     * Swap the token (rotation). The old one explicitly goes along because the
-     * swap must also run when it has only just been replaced (data/TokenSwap).
-     * A `Call` for direct execution, not `suspend`: the rejected requests
-     * wait in the interceptor and occupy the dispatcher; via it the swap would never get its turn.
-     */
-    @POST("api/v2/auth/rotate-token")
-    public fun rotateToken(
-        @Header("Authorization") bearer: String,
-    ): retrofit2.Call<TokenRotation>
 
     /**
      * The design — without sign-in the admin's default (sign-in screen),

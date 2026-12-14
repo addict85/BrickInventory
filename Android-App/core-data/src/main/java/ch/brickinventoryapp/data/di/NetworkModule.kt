@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.data.di
 
+import ch.brickinventoryapp.data.api.RotationApi
 import ch.brickinventoryapp.data.cache.OfflineCacheFallback
 import ch.brickinventoryapp.data.cache.PreviewCacheInterceptor
 import ch.brickinventoryapp.data.cache.PreviewMemory
@@ -17,6 +18,7 @@ import ch.brickinventoryapp.dataapi.session.PasswordRequired
 import ch.brickinventoryapp.dataapi.session.RightsSignal
 import ch.brickinventoryapp.dataapi.session.SecondFactorRequired
 import ch.brickinventoryapp.dataapi.session.SessionExpiredSignal
+import ch.brickinventoryapp.network.di.PLACEHOLDER_BASE
 import ch.brickinventoryapp.network.util.ImageHostGuard
 import ch.brickinventoryapp.network.util.NetworkPolicy
 import ch.brickinventoryapp.network.util.isOwnImageServer
@@ -65,6 +67,38 @@ internal object NetworkModule {
             messages = messages, question = question, rotation = swapping, rights = rights, required = required,
             factorRequired = factorRequired
         )
+
+    /**
+     * The same guard, trust and headers as the API client, but no rotation reason: the swap is what that reason
+     * calls, so the swap's own client must not depend on it. The guard never rotates on this path anyway.
+     */
+    @Provides
+    @Singleton
+    @RotationClient
+    fun provideRotationOkHttpClient(
+        @dagger.hilt.android.qualifiers.ApplicationContext context: android.content.Context,
+        prefs: NetworkStores,
+        appLanguage: LocalizedLanguage,
+        sessionExpired: SessionExpiredSignal,
+        question: CertificateQuestion,
+        rights: RightsSignal,
+        required: PasswordRequired,
+        factorRequired: SecondFactorRequired,
+    ): OkHttpClient =
+        buildInterceptorClient(
+            prefs, isApiClient = true, sessionExpired = sessionExpired, ctx = context, appLanguage = appLanguage,
+            question = question, rights = rights, required = required, factorRequired = factorRequired
+        )
+
+    @Provides
+    @Singleton
+    fun provideRotationApi(json: Json, @RotationClient client: OkHttpClient): RotationApi =
+        Retrofit.Builder()
+            .baseUrl(PLACEHOLDER_BASE)
+            .client(client)
+            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+            .build()
+            .create(RotationApi::class.java)
 
     @Provides
     @Singleton
@@ -228,8 +262,11 @@ internal object NetworkModule {
 
     /** After a change of trust: open connections carried the old one. */
     @Provides
-    fun provideConnectionDrop(@ApiClient client: OkHttpClient): ConnectionDrop =
-        ConnectionDrop { client.connectionPool.evictAll() }
+    fun provideConnectionDrop(@ApiClient client: OkHttpClient, @RotationClient rotation: OkHttpClient): ConnectionDrop =
+        ConnectionDrop {
+            client.connectionPool.evictAll()
+            rotation.connectionPool.evictAll()
+        }
 
     @Provides
     @Singleton

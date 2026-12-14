@@ -153,7 +153,7 @@ object Examples {
             SettingsViewModel(
             t.area(),
             t.sync,
-            testAccountRepository(t.api, t.io),
+            testAccountRepository(t.api),
             t.alerts(),
             testPartsRepository(t.api)
         )
@@ -174,7 +174,7 @@ object Examples {
             texts,
             noFiles,
             t.messages,
-            testAccountRepository(t.api, t.io),
+            testAccountRepository(t.api),
             handle,
             t.session,
             testPasskeyOrigin()

@@ -110,7 +110,7 @@ class AccountPageViewModelsTest {
         cacheDir.mkdirs()
         channel = MessageChannel()
         session = testSession()
-        val account = testAccountRepository(server.api, tick)
+        val account = testAccountRepository(server.api)
         profile = ProfileViewModel(account, channel, session, SessionFake { loggedOut = true }, testPasskeyOrigin())
         devices = DevicesViewModel(account, channel, SessionFake { loggedOut = true }, RequestBinding.NONE)
         factor = SecondFactorViewModel(account, channel, session, testPasskeyOrigin())

@@ -126,11 +126,11 @@ class SubpagesTest {
     private fun showAccount(): ProfileViewModel {
         val t = world.t
         val profile = t.track(
-            ProfileViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, SessionFake(), testPasskeyOrigin())
+            ProfileViewModel(testAccountRepository(t.api), t.messages, t.session, SessionFake(), testPasskeyOrigin())
         )
-        val devices = t.track(DevicesViewModel(testAccountRepository(t.api, t.io), t.messages, SessionFake(), RequestBinding.NONE))
-        val secondFactor = t.track(SecondFactorViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, testPasskeyOrigin()))
-        val passkeys = t.track(PasskeysViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, testPasskeyOrigin()))
+        val devices = t.track(DevicesViewModel(testAccountRepository(t.api), t.messages, SessionFake(), RequestBinding.NONE))
+        val secondFactor = t.track(SecondFactorViewModel(testAccountRepository(t.api), t.messages, t.session, testPasskeyOrigin()))
+        val passkeys = t.track(PasskeysViewModel(testAccountRepository(t.api), t.messages, t.session, testPasskeyOrigin()))
         show {
             AccountRoute(
                 snackbarHostState = remember { SnackbarHostState() },
@@ -175,7 +175,7 @@ class SubpagesTest {
         SettingsViewModel(
             world.t.area(),
             world.t.sync,
-            testAccountRepository(world.t.api, world.t.io),
+            testAccountRepository(world.t.api),
         world.t.alerts(),
             testPartsRepository(world.t.api)
         )
