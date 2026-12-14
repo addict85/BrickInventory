@@ -152,8 +152,9 @@ dort jedes Konto per `assert_account()` nennen, der Gewinn gegen Codeausführung
 entfällt. Wer ihn will, betreibt `app` und `jobs` getrennt (Docker-Standard). Das
 Image selbst gibt `ROLE=both` vor, damit eigene Compose-Dateien ohne `ROLE` weiter
 starten; im Betrieb warnt der Start dann laut (`[start] ROLE=both`), eine
-Verweigerung gibt es nicht, weil im Container nichts eine Compose-Datei von einem
-nackten `docker run` unterscheidet. Eigene Compose-Dateien setzen `ROLE` je Dienst. Wer
+Verweigerung gibt es von sich aus nicht, weil im Container nichts eine Compose-Datei von einem
+nackten `docker run` unterscheidet. Wer die Verweigerung will, setzt `STRICT_ROLE=1`
+(Startverbot für `ROLE=both`, ausser mit `ROLE_COMBINED_CONFIRMED=1`). Eigene Compose-Dateien setzen `ROLE` je Dienst. Wer
 Code im Dienst `jobs` ausführt, hat Jobs- und volle Systemrolle. Dagegen helfen nur
 Lieferkette, Container-Härtung (ohne root, schreibgeschützt) und die getrennte
 Migrationsrolle, die keinem Prozess der App gehört. Das Verwaltungsprotokoll ist
