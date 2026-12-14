@@ -3,11 +3,12 @@
 // share is open, so the code page stays small.
 import { t, tRaw } from '../../../i18n.js';
 import { html, joinHtml } from '../../core/escaping.js';
-import { resolveAction } from '../../core/registry.js';
+import { registerActions, resolveAction } from '../../core/registry.js';
 import { setAccountCurrency } from '../../core/state.js';
 import { G, ico, insertHtml, setHtml } from '../../generic/dom.js';
 import { fmtDate, fmtMoney, fmtN } from '../../generic/format.js';
 import { watchImages } from '../../generic/image-events.js';
+import { filterButton, toggleFilter } from '../../generic/filter-toggle.js';
 import '../../generic/dialogs.js';
 import '../../generic/lightbox.js';
 import { charts, closeGuestDialog, guestState, imageFields } from './guest-state.js';
@@ -93,8 +94,9 @@ function viewHead() {
       ? html`<select class="w-auto" id="guest-theme" aria-label="${tRaw('gallery.theme_label')}"><option value="">${tRaw('gallery.filter.all')}</option>${guestState.themes.map(th => html`<option value="${th}"${th === guestState.theme ? ' selected' : ''}>${th}</option>`)}</select>
         <select class="w-auto" id="guest-sort" aria-label="${tRaw('gallery.sort_label')}">${SORTS.map(k => html`<option value="${k}"${k === guestState.sort ? ' selected' : ''}>${tRaw(SORT_LABEL[k] ?? k)}</option>`)}</select>`
       : '';
+  // On the phone mobile.css folds the select fields away; the app's button opens them again.
   return html`${title}<div class="filter-bar filter-row">
-    <input type="search" class="si search-field" id="guest-search" value="${guestState.search}" placeholder="${placeholder}" aria-label="${placeholder}">
+    ${v === 'sets' ? filterButton() : ''}<input type="search" class="si search-field" id="guest-search" value="${guestState.search}" placeholder="${placeholder}" aria-label="${placeholder}">
     ${sets}</div>`;
 }
 
@@ -249,6 +251,8 @@ function clicked(ev) {
   ev.preventDefault();
   fn.apply(el, [...args, ev]);
 }
+
+registerActions({ toggleFilter });
 
 /** Hash routes like the app's (#/sets); a view the share lacks falls back to the first. */
 function routed() {

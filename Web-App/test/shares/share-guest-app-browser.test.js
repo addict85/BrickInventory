@@ -20,6 +20,8 @@
  *      stays at the top)
  *   G  in public/js/share-main.js the language change without relabel() → red: “a language change
  *      keeps …” (the bar still German)
+ *   H  (14.12.2026) in guest.js viewHead() without filterButton() → red: “on a phone …” (no button,
+ *      theme and sorting stay out of reach)
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -35,7 +37,7 @@ const { catalogSet, holdsSet, holdsPart } = require('../helpers/inventory');
 const ROOT = path.join(__dirname, '..', '..');
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 const CODE = '35792468';
-/** What a guest page may trigger: open and close dialogs, zoom an image. */
+/** What a guest page may trigger: open and close dialogs, zoom an image, unfold the filters. */
 const READING = new Set([
   'openModal',
   'openSetItemDetail',
@@ -45,6 +47,7 @@ const READING = new Set([
   'openImageLightboxFromEl',
   'closeImageLightbox',
   'lightboxBackdrop',
+  'toggleFilter',
 ]);
 
 test('the guest page is the app, read-only', { concurrency: 1, timeout: 300_000 }, async t => {
@@ -235,6 +238,16 @@ test('the guest page is the app, read-only', { concurrency: 1, timeout: 300_000 
         `getComputedStyle(document.querySelector('#gallery .sgrid')).gridTemplateColumns.split(' ').length`,
       );
       assert.equal(columns, 2, 'two tiles side by side, as in the app');
+      // mobile.css folds theme and sorting away; the app's filter button brings them back.
+      const shown = () =>
+        b.evaluate(`['guest-theme', 'guest-sort'].map(id => document.getElementById(id).checkVisibility())`);
+      assert.deepEqual(await shown(), [false, false], 'folded away on the phone');
+      await b.evaluate(`document.querySelector('#guest-head .filter-button').click(); true`);
+      assert.deepEqual(await shown(), [true, true], 'the filter button unfolds them');
+      assert.equal(
+        await b.evaluate(`document.querySelector('#guest-head .filter-button').getAttribute('aria-expanded')`),
+        'true',
+      );
     } finally {
       await b.tab('Emulation.clearDeviceMetricsOverride');
     }

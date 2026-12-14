@@ -152,8 +152,9 @@ dort jedes Konto per `assert_account()` nennen, der Gewinn gegen Codeausführung
 entfällt. Wer ihn will, betreibt `app` und `jobs` getrennt (Docker-Standard). Das
 Image selbst gibt `ROLE=both` vor, damit eigene Compose-Dateien ohne `ROLE` weiter
 starten; im Betrieb warnt der Start dann laut (`[start] ROLE=both`), eine
-Verweigerung gibt es nicht, weil im Container nichts eine Compose-Datei von einem
-nackten `docker run` unterscheidet. Eigene Compose-Dateien setzen `ROLE` je Dienst. Wer
+Verweigerung gibt es von sich aus nicht, weil im Container nichts eine Compose-Datei von einem
+nackten `docker run` unterscheidet. Wer die Verweigerung will, setzt `STRICT_ROLE=1`
+(Startverbot für `ROLE=both`, ausser mit `ROLE_COMBINED_CONFIRMED=1`). Eigene Compose-Dateien setzen `ROLE` je Dienst. Wer
 Code im Dienst `jobs` ausführt, hat Jobs- und volle Systemrolle. Dagegen helfen nur
 Lieferkette, Container-Härtung (ohne root, schreibgeschützt) und die getrennte
 Migrationsrolle, die keinem Prozess der App gehört. Das Verwaltungsprotokoll ist
@@ -768,6 +769,12 @@ Ablauf und API: `docs/sharing.md`. Code: `src/shares/`, Migration `0156-shares.s
   Preisführer. Gutscheine, Lagerorte, Preisalarme, Anleitungen, Zugangsdaten, Haushalt und
   `users` haben keine solche Regel. `prove_account()` löscht einen Freigabe-Nachweis und
   umgekehrt; die Prüfung vor dem COMMIT verlangt genau die nachgewiesene Freigabe.
+- **Spalten maskiert, in der Datenbank** (Migration 0157): Sets, Teile, Figuren, ihre Käufe und
+  die Teileübersicht liest ein Gast nur über die Views im Schema `guest_read` (gleiche Namen,
+  zuerst im `search_path` der Gasttransaktion). Dort sind Lagerort immer und Kaufpreise ohne
+  „Kaufpreise zeigen“ `NULL`; die Basistabellen haben für diese Tabellen keine Regel
+  `share_read` mehr. Nur die Laufzeitrolle darf die Views lesen, schreiben niemand (Rechte in
+  `postgres/app-role.sh`, dazu ein Trigger, der jeden Schreibversuch abweist — `shares-db`).
 - **Eigene Projektionen**: Jeder Bereich hat eigene Felder (`src/shares/views.ts`): keine Lagerorte,
   Notizen, Bezugsquellen, Konten- oder Haushaltsdaten; Kaufpreise, Einstand und Gewinn nur mit
   „Kaufpreise zeigen“. Eine Freigabe zeigt nur das eigene Konto, keine Unterkonten.

@@ -74,15 +74,28 @@ function setDetail(s) {
   );
 }
 
-/** A wanted set from the list itself: it may not be in the collection, so there is no detail to ask for.
+/** A wanted set: the list's figures at once, then its entry and market history from the guest API.
  * @param {string} sn */
-function openGuestWanted(sn) {
+async function openGuestWanted(sn) {
   const w = guestState.rows.find(r => r.set_number === sn);
   if (!w) return;
+  const dialog = G('set-modal');
   G('m-market-rows').replaceChildren();
-  G('m-sec-prices').hidden = true;
+  G('m-sparkline-content').replaceChildren();
+  G('m-sec-prices').hidden = false;
   setDetail(w);
-  show(G('set-modal'));
+  show(dialog);
+  const [d, c] = await Promise.all([guestState.call('GET', `/share/wanted/${encodeURIComponent(sn)}`), charts()]);
+  if (!dialog.classList.contains('open') || G('m-subtitle').textContent.split(' · ')[0] !== sn) return;
+  const el = G('m-sparkline-content');
+  if (!d.success) {
+    setHtml(el, html`<span class="text-small">${d.error || tRaw('share.failed')}</span>`);
+    return;
+  }
+  setAccountCurrency(d.currency);
+  setDetail(d.items.find((/** @type {any} */ i) => i.condition === w.condition) ?? d.items[0] ?? w);
+  c.renderMarketRows(d);
+  setHtml(el, c.priceChartSVG(d, 'wl' + sn.replace(/[^a-zA-Z0-9]/g, ''), c.chartWidth(el)));
 }
 
 /** A part or a figure: its tile's figures and the owner's sets it comes from.

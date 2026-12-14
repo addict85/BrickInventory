@@ -13095,6 +13095,47 @@
         }
       }
     },
+    "/api/v2/share/wanted/{setNumber}": {
+      "get": {
+        "tags": [
+          "shares"
+        ],
+        "parameters": [
+          {
+            "name": "setNumber",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestWantedDetailResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-small": true
+      }
+    },
     "/api/v2/shares": {
       "get": {
         "tags": [
@@ -19815,6 +19856,113 @@
           "condition",
           "market_price",
           "image"
+        ],
+        "additionalProperties": {}
+      },
+      "GuestWantedDetailResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": true
+          },
+          "currency": {
+            "type": "string"
+          },
+          "history_new": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PriceHistoryPoint"
+            }
+          },
+          "history_used": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PriceHistoryPoint"
+            }
+          },
+          "by_condition": {
+            "type": "object",
+            "properties": {
+              "N": {
+                "type": "object",
+                "properties": {
+                  "market_price": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "purchase_price": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "pnl_percent": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "market_price",
+                  "purchase_price",
+                  "pnl_percent"
+                ],
+                "additionalProperties": {}
+              },
+              "U": {
+                "type": "object",
+                "properties": {
+                  "market_price": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "purchase_price": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "pnl_percent": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "market_price",
+                  "purchase_price",
+                  "pnl_percent"
+                ],
+                "additionalProperties": {}
+              }
+            },
+            "additionalProperties": {}
+          },
+          "chart": {
+            "$ref": "#/components/schemas/PriceChartData"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuestWanted"
+            }
+          }
+        },
+        "required": [
+          "success",
+          "currency",
+          "history_new",
+          "history_used",
+          "by_condition",
+          "chart",
+          "items"
         ],
         "additionalProperties": {}
       },

@@ -191,6 +191,8 @@ export const GuestWantedResponse = z.looseObject({
   currency: z.string(),
   items: z.array(GuestWanted),
 });
+/** One set of the wanted list: its entries per wanted condition and the price history of a held set. */
+export const GuestWantedDetailResponse = GuestPriceHistoryResponse.extend({ items: z.array(GuestWanted) });
 export const GuestFinancesResponse = z.looseObject({
   success: z.literal(true),
   currency: z.string(),
@@ -238,5 +240,6 @@ export const routes = {
   'GET /api/v2/share/minifigs': { response: GuestMinifigsResponse, query: GUEST_LIST },
   'GET /api/v2/share/minifigs/:figNumber': { small: true, response: GuestComponentResponse },
   'GET /api/v2/share/wanted': { response: GuestWantedResponse, query: GUEST_LIST },
+  'GET /api/v2/share/wanted/:setNumber': { small: true, response: GuestWantedDetailResponse },
   'GET /api/v2/share/finances': { response: GuestFinancesResponse, query: query({ ...PAGE }) },
 } satisfies Record<string, Route>;

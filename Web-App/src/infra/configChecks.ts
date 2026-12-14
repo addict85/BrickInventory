@@ -81,6 +81,14 @@ export function startBans(raw: NodeJS.ProcessEnv = process.env): string[] {
       '[start] APP_BASE_URL is missing in operation: the host filter would accept only IP addresses — start refused. ' +
         'Set it in .env (README.md); only deliberately without: APP_BASE_URL_MISSING_OK=1 (docs/ops/UPGRADE.md).',
     );
+  // Opt-in, because own compose files without ROLE start with the image's ROLE=both and must keep starting:
+  // whoever sets STRICT_ROLE wants the combined process refused instead of only warned about.
+  if (env.STRICT_ROLE?.trim() === '1' && combinedRole(env) && env.ROLE_COMBINED_CONFIRMED?.trim() !== '1')
+    reasons.push(
+      '[start] STRICT_ROLE=1 and ROLE=both: one process would answer requests and hold the jobs and system ' +
+        'database roles — start refused. Set ROLE: web on the web service and ROLE: jobs on the jobs service ' +
+        '(compose.yaml does), or ROLE_COMBINED_CONFIRMED=1 for a deliberate single process.',
+    );
   if (env.MAIL_CONSOLE_WITH_TOKEN?.trim() === '1')
     reasons.push(
       '[mail] MAIL_CONSOLE_WITH_TOKEN=1 writes reset and confirmation links with their token into the log — ' +

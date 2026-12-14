@@ -52,7 +52,6 @@ export function onScopeChange(view) {
   setScopeMode(view, el.value);
   collectionSubtitle(view);
   if (view === 'gallery') emit('collectionLoad');
-  else if (view === 'finance') emit('financesLoad');
   // Parts and minifigures each reload TWO lists (from sets, captured by hand): their 'reload' hook.
   else runView(view, 'reload');
 }
@@ -63,8 +62,7 @@ export function onScopeChange(view) {
 subscribe('languageChanged', ({ realSwitch }) => {
   if (!realSwitch) return;
   const active = document.querySelector('.tab.active')?.id.replace(/^tab-/, '');
-  if (active === 'finance') emit('financesLoad');
-  else if (active === 'gallery') emit('collectionDraw');
+  if (active === 'gallery') emit('collectionDraw');
   else if (active) runView(active, 'reload');
 });
 

@@ -141,7 +141,8 @@ async function cdp(wsUrl) {
     if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
     return r.result.value;
   };
-  return { tab, evaluate, eventList, listener, sessionId, close: () => ws.close() };
+  // `send` reaches other targets too (a service worker), with their own session id.
+  return { tab, evaluate, eventList, listener, sessionId, send: sendIt, close: () => ws.close() };
 }
 
 /**

@@ -60,7 +60,10 @@ export function contextProof(): ContextProof | null {
   };
 }
 const PROVE = 'SELECT public.prove_account($1) AS account';
-const SHARE = 'SELECT public.prove_share($1) AS account';
+// The guest reads the masked views (migration 0157) under the same table names; local to the
+// transaction, so the pooled connection goes back with its own search_path.
+const SHARE =
+  "SELECT public.prove_share($1) AS account, pg_catalog.set_config('search_path', 'guest_read, public', true) AS path";
 const ASSERT = 'SELECT public.assert_account($1) AS account';
 const CONTEXT_EMPTY = 'SELECT public.prove_account(NULL) AS account';
 
@@ -96,6 +99,7 @@ export function contextCheckSql(account: number | null, share: number | null = n
 async function contextSync(state: TxState): Promise<void> {
   const expected = contextProof();
   if ((expected?.key ?? '') === state.context) return;
+  if (state.share !== null && expected?.share == null) await state.client.query('SET LOCAL search_path TO DEFAULT');
   if (expected) checkProven(await state.client.query(expected.sql, expected.params), expected);
   else await state.client.query(CONTEXT_EMPTY);
   state.context = expected?.key ?? '';

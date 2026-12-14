@@ -82,6 +82,10 @@ import ch.brickinventoryapp.contract.GuestShare
 import ch.brickinventoryapp.contract.GuestShareResponse
 import ch.brickinventoryapp.contract.GuestValuedSet
 import ch.brickinventoryapp.contract.GuestWanted
+import ch.brickinventoryapp.contract.GuestWantedDetailResponse
+import ch.brickinventoryapp.contract.GuestWantedDetailResponseByCondition
+import ch.brickinventoryapp.contract.GuestWantedDetailResponseByConditionN
+import ch.brickinventoryapp.contract.GuestWantedDetailResponseByConditionU
 import ch.brickinventoryapp.contract.GuestWantedResponse
 import ch.brickinventoryapp.contract.Health
 import ch.brickinventoryapp.contract.Heartbeat
@@ -1511,6 +1515,44 @@ fun testGuestWanted(
     condition = condition,
     marketPrice = marketPrice,
     image = image,
+)
+
+fun testGuestWantedDetailResponse(
+    success: Boolean = false,
+    currency: String = "",
+    historyNew: List<PriceHistoryPoint> = emptyList(),
+    historyUsed: List<PriceHistoryPoint> = emptyList(),
+    byCondition: GuestWantedDetailResponseByCondition = GuestWantedDetailResponseByCondition(),
+    chart: PriceChartData = testPriceChartData(),
+    items: List<GuestWanted> = emptyList(),
+): GuestWantedDetailResponse = GuestWantedDetailResponse(
+    success = success,
+    currency = currency,
+    historyNew = historyNew,
+    historyUsed = historyUsed,
+    byCondition = byCondition,
+    chart = chart,
+    items = items,
+)
+
+fun testGuestWantedDetailResponseByConditionN(
+    marketPrice: Double? = null,
+    purchasePrice: Double? = null,
+    pnlPercent: Double? = null,
+): GuestWantedDetailResponseByConditionN = GuestWantedDetailResponseByConditionN(
+    marketPrice = marketPrice,
+    purchasePrice = purchasePrice,
+    pnlPercent = pnlPercent,
+)
+
+fun testGuestWantedDetailResponseByConditionU(
+    marketPrice: Double? = null,
+    purchasePrice: Double? = null,
+    pnlPercent: Double? = null,
+): GuestWantedDetailResponseByConditionU = GuestWantedDetailResponseByConditionU(
+    marketPrice = marketPrice,
+    purchasePrice = purchasePrice,
+    pnlPercent = pnlPercent,
 )
 
 fun testGuestWantedResponse(

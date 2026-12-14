@@ -14,6 +14,7 @@ import { esc } from '../../core/escaping.js';
 import { fieldError } from '../../generic/form.js';
 import { api } from '../../generic/api.js';
 import { closeMenu } from '../../generic/menus.js';
+import { toggleFilter } from '../../generic/filter-toggle.js';
 import { viewState } from '../../core/view-state.js';
 
 /** The nav tab's icon also before the page title, copied from the tab so both stay alike. @param {string | undefined} tab */
@@ -67,14 +68,6 @@ function markGroup(tab) {
   });
 }
 
-/** On the phone: the filters behind a button, so that the list starts at the top. @this {HTMLElement} */
-export function toggleFilter() {
-  const bar = this?.closest?.('.filter-bar');
-  if (!bar) return;
-  const open = bar.classList.toggle('open');
-  this.setAttribute('aria-expanded', String(open));
-}
-
 /** Open a tab — from the collection's switch or the menu. @param {string} name @param {Event} [ev] */
 export function openTab(name, ev) {
   if (!inPlace(ev)) return;
@@ -117,8 +110,6 @@ const afterImportAgain = load => {
 function loadTab(tab) {
   // loadGallery() loads the metrics itself; a second call cost double on the budget (apiThrottle.ts).
   if (tab === 'gallery') emit('collectionLoad');
-  // loadFinance already fetches parts+minifigs valuation in parallel
-  else if (tab === 'finance') emit('financesLoad');
   else runView(tab, 'open');
   if (tab === 'parts' || tab === 'minifigs') afterImportAgain(() => runView(tab, 'reload'));
 }

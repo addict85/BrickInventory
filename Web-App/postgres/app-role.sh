@@ -535,6 +535,17 @@ BEGIN
     EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION public.share_proof_record(integer, integer, text[]) FROM PUBLIC, %I, %I, %I, %I',
                    app_role, jobs_role, sys_role, web_role);
   END IF;
+  -- The masked guest views (migration 0157) only for the runtime role, which serves the guests, and
+  -- only for reading: the default privileges above would also hand out writes and the system role.
+  IF pg_catalog.to_regnamespace('guest_read') IS NOT NULL THEN
+    EXECUTE pg_catalog.format('ALTER SCHEMA guest_read OWNER TO %I', mig_role);
+    EXECUTE pg_catalog.format('REVOKE ALL ON SCHEMA guest_read FROM PUBLIC, %I, %I, %I, %I',
+                   app_role, jobs_role, sys_role, web_role);
+    EXECUTE pg_catalog.format('REVOKE ALL ON ALL TABLES IN SCHEMA guest_read FROM PUBLIC, %I, %I, %I, %I',
+                   app_role, jobs_role, sys_role, web_role);
+    EXECUTE pg_catalog.format('GRANT USAGE ON SCHEMA guest_read TO %I', app_role);
+    EXECUTE pg_catalog.format('GRANT SELECT ON ALL TABLES IN SCHEMA guest_read TO %I', app_role);
+  END IF;
   -- db/base.sql carries no REVOKE FROM PUBLIC either: the device check and forgetting devices for both
   -- system roles, the cleanup for the jobs service, the trigger helpers for nobody.
   IF pg_catalog.to_regprocedure('public.confirm_known_device(text, text)') IS NOT NULL THEN

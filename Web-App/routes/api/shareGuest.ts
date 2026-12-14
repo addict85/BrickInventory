@@ -56,6 +56,9 @@ export function buildShareGuestRouter(d: Pick<Services, 'shares' | 'config'>) {
     d.shares.guestMinifig(req.guest, req.pathArgs.figNumber),
   );
   router.endpoint('GET /api/v2/share/wanted', guest('wanted'), req => d.shares.guestWanted(req.guest, req.queryArgs));
+  router.endpoint('GET /api/v2/share/wanted/:setNumber', guest('wanted'), req =>
+    d.shares.guestWantedDetail(req.guest, req.pathArgs.setNumber),
+  );
   router.endpoint('GET /api/v2/share/finances', guest('finances'), req =>
     d.shares.guestFinances(req.guest, req.queryArgs),
   );
