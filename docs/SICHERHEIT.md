@@ -373,8 +373,10 @@ betreibt, setzt beides ebenso.
   verlangt war. Verwalterrouten verlangen mit dem Token zusätzlich die
   Schrittfreigabe des Geräteschlüssels — `full-scope-token-db`.
 - Passkeys (WebAuthn) ohne Passwort und als zweiter Faktor; Challenge nur
-  einmal gültig, Zähler, Herkunft aus `APP_BASE_URL`: `src/factors/passkeys.ts` —
-  `passkeys-db`. TOTP: `src/factors/secondFactor.ts` — `second-factor-db`.
+  einmal gültig, Zähler, Herkunft aus `APP_BASE_URL` oder einem in
+  `PASSKEY_ANDROID_CERTIFICATES` eingetragenen App-Zertifikat — beim Anmelden wie beim
+  Anlegen; die App legt Passkeys über den Credential Manager an, mit demselben Step-up wie
+  der Browser: `src/factors/passkeys.ts` — `passkeys-db`. TOTP: `src/factors/secondFactor.ts` — `second-factor-db`.
 - Schrittschutz der App: Den Geräteschlüssel nimmt der Server nur mit Android
   Key Attestation an (`src/devices/attestation/`): Kette bis zu Googles Wurzel,
   kein Glied auf Googles Widerrufsliste, Schlüssel im TEE oder StrongBox mit
