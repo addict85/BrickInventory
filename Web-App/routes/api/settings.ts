@@ -159,7 +159,8 @@ async function getSettings(d: Deps, req: ContractRequest<'GET /api/v2/settings'>
 
 async function putSettings(d: Deps, req: ContractRequest<'PUT /api/v2/settings'>) {
   const uid = req.apiUser.user_id;
-  const allowed = ['currency', 'price_cache_ttl', 'remove_empty_vouchers'];
+  // The account's own values, for web and app alike; server-wide values go through POST /settings (admin).
+  const allowed = ['currency', 'language', 'price_cache_ttl', 'remove_empty_vouchers'];
   let updated = 0;
   for (const key of allowed) {
     if (req.input[key] !== undefined) {

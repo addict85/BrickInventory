@@ -83,12 +83,13 @@ export function applyTheme(theme) {
 export async function initDefaultCondition() {
   try {
     // The user's effective default (user override → global → 'N'), so that the capture forms prefill the
-    // condition chosen in the settings.
-    const d = await api('GET', '/v2/settings/user/default-condition');
-    if (d?.success && d.condition) {
+    // condition chosen in the settings; read where the app reads it.
+    const d = await api('GET', '/v2/settings');
+    const condition = d?.success ? d.settings?.effective_condition : undefined;
+    if (condition) {
       ['add-condition', 'ap-condition', 'af-condition'].forEach(id => {
         const el = G(id);
-        if (el) el.value = d.condition;
+        if (el) el.value = condition;
       });
     }
   } catch {}
@@ -146,5 +147,5 @@ registerActions({
 // (account label "Name (Admin)") is updated.
 subscribe('languageChanged', ({ language, save }) => {
   if (loggedInAccount) showUsernames();
-  if (save) api('POST', '/v2/settings', { language: language });
+  if (save) api('PUT', '/v2/settings', { language: language });
 });
