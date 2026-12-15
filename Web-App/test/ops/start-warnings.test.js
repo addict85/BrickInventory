@@ -19,6 +19,10 @@
  *   P  (12.12.2026) the ROLE=both branch removed in startWarnings() → red: “ROLE=both in production …”
  *      (no warning line at the real start, none from startWarnings())
  *   Q  (12.12.2026) the ROLE_COMBINED_CONFIRMED query removed → red: “ROLE=both … confirmed: silent”
+ *   R  (15.12.2026) the REQUEST_PROOF_REQUIRED_FROM branch removed in startWarnings() → red: “request
+ *      signing and app mass deletion: a warning until decided …”
+ *   S  APP_DELETION_STEP_UP_FROM back to the default null in loadConfig() → red: “app mass deletion asks
+ *      for the proof from a default day …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -27,7 +31,7 @@ const { spawn } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..', '..');
 const _req = require('../helpers/sources').buildAndRequire();
-const { startWarnings } = _req('src/infra/config.js');
+const { startWarnings, loadConfig } = _req('src/infra/config.js');
 
 /** Start the server and wait for its end — at most `ms`, then it counts as running. */
 function start(env, ms = 20000) {
@@ -80,11 +84,32 @@ test('COOKIE_SECURE=0 in production: warning line at startup', { timeout: 50_000
   assert.doesNotMatch(without.log, /COOKIE_SECURE/);
 });
 
+/** Production with every protection switch decided, so a test sees only its own warning. */
+const DECIDED = { NODE_ENV: 'production', ROLE: 'web', REQUEST_PROOF_REQUIRED_FROM: '2027-03-01' };
+
 test('HSTS_MAX_AGE=0 in production: exactly one warning', () => {
-  const w = startWarnings({ NODE_ENV: 'production', ROLE: 'web', HSTS_MAX_AGE: '0' });
+  const w = startWarnings({ ...DECIDED, HSTS_MAX_AGE: '0' });
   assert.equal(w.length, 1, JSON.stringify(w));
   assert.match(w[0], /HSTS_MAX_AGE=0/);
-  assert.deepEqual(startWarnings({ NODE_ENV: 'production', ROLE: 'web', HSTS_MAX_AGE: '31536000' }), []);
+  assert.deepEqual(startWarnings({ ...DECIDED, HSTS_MAX_AGE: '31536000' }), []);
+});
+
+test('request signing and app mass deletion: a warning until decided, none once set', () => {
+  const about = (env, name) => startWarnings({ ...DECIDED, ...env }).filter(x => x.includes(name));
+  assert.equal(about({ REQUEST_PROOF_REQUIRED_FROM: '' }, 'REQUEST_PROOF_REQUIRED_FROM').length, 1);
+  assert.equal(about({ REQUEST_PROOF_REQUIRED_FROM: 'off' }, 'REQUEST_PROOF_REQUIRED_FROM').length, 1);
+  assert.deepEqual(about({}, 'REQUEST_PROOF_REQUIRED_FROM'), []);
+  assert.equal(about({ APP_DELETION_STEP_UP_FROM: 'off' }, 'APP_DELETION_STEP_UP_FROM').length, 1);
+  assert.deepEqual(about({}, 'APP_DELETION_STEP_UP_FROM'), [], 'the default day needs no warning');
+  assert.deepEqual(about({ APP_DELETION_STEP_UP_FROM: '2027-06-01' }, 'APP_DELETION_STEP_UP_FROM'), []);
+});
+
+test('app mass deletion asks for the proof from a default day; `off` is never', () => {
+  const env = { DATABASE_URL: 'postgres://u:p@127.0.0.1/x' };
+  assert.equal(loadConfig(env).appDeletionStepUpFrom?.toISOString(), '2027-03-01T00:00:00.000Z');
+  assert.equal(loadConfig({ ...env, APP_DELETION_STEP_UP_FROM: 'off' }).appDeletionStepUpFrom, null);
+  assert.equal(loadConfig({ ...env, REQUEST_PROOF_REQUIRED_FROM: 'off' }).requestProofRequiredFrom, null);
+  assert.equal(loadConfig(env).requestProofRequiredFrom, null, 'request signing stays opt-in');
 });
 
 test('remote database without verified TLS: warning', () => {

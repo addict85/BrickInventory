@@ -115,7 +115,7 @@ export interface AppConfig {
    * (src/devices/requestProof.ts); null keeps unbound families working. */
   requestProofRequiredFrom: Date | null;
   /** From this day app tokens, too, need the step-up to empty the trash or clear the collection
-   * (routes/api/trash.ts); null leaves them with the login until the app answers it. */
+   * (routes/api/trash.ts); null (`off`) leaves them with the login. */
   appDeletionStepUpFrom: Date | null;
   /** Google's revocation list may be at most this old; if older, the server accepts no key. */
   attestationRevocationDays: number;
@@ -200,6 +200,11 @@ const isoDay = z
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'is not a date YYYY-MM-DD')
   .transform(v => new Date(`${v}T00:00:00Z`))
   .refine(d => !Number.isNaN(d.getTime()), 'is not a date YYYY-MM-DD');
+
+/** A day, or `off` for a deliberate "never" that startWarnings() reports. */
+const dayOrOff = z.union([z.literal('off').transform(() => null), isoDay]);
+/** Apps up to android-v2026.12.10.3 cannot answer the step-up of a mass deletion; by then they are updated. */
+const APP_DELETION_STEP_UP_DEFAULT = new Date('2027-03-01T00:00:00Z');
 
 /** Safe enough to be inserted into a connection option. */
 function timeZoneValid(name: string): boolean {
@@ -300,8 +305,8 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
     androidPackage: readVariable(env, 'PASSKEY_ANDROID_PACKAGE', packageName, 'ch.brickinventoryapp', f),
     attestationRoots,
     deviceKeyLegacyUntil: readVariable(env, 'DEVICE_KEY_OLD_UNTIL', legacyKeyUntil, LEGACY_CUTOFF, f),
-    requestProofRequiredFrom: readVariable(env, 'REQUEST_PROOF_REQUIRED_FROM', isoDay, null, f),
-    appDeletionStepUpFrom: readVariable(env, 'APP_DELETION_STEP_UP_FROM', isoDay, null, f),
+    requestProofRequiredFrom: readVariable(env, 'REQUEST_PROOF_REQUIRED_FROM', dayOrOff, null, f),
+    appDeletionStepUpFrom: readVariable(env, 'APP_DELETION_STEP_UP_FROM', dayOrOff, APP_DELETION_STEP_UP_DEFAULT, f),
     attestationRevocationDays: int('ATTESTATION_REVOCATION_DAYS', 7, 1, 90),
     attestationPatchAtLeast: readVariable(env, 'ATTESTATION_PATCH_MINIMUM', patchMonth, null, f),
   };
