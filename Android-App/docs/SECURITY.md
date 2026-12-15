@@ -52,7 +52,9 @@ Weil unter einer eigenen CA die Wurzel gepinnt wird und nicht das Blatt, überst
 der Pin die regelmässige Erneuerung des Serverzertifikats durch Caddy (alle paar
 Stunden). Unter einer öffentlichen CA fragt die App bei jedem neuen Serverschlüssel
 (Caddy erneuert ACME-Zertifikate standardmässig mit neuem Schlüssel, etwa alle 60
-Tage). Wechselt die Wurzel innerhalb einer Familie (ISRG Root X1 → X2, GTS R1 → R4
+Tage). Betreibern mit eigenem Proxy empfiehlt `Web-App/docs/ops/COMPOSE.md` darum die
+Erneuerung mit demselben Schlüssel (certbot `--reuse-key`): eine Rückfrage, die alle
+zwei Monate kommt, gewöhnt ans Bestätigen. Wechselt die Wurzel innerhalb einer Familie (ISRG Root X1 → X2, GTS R1 → R4
 usw.), fragt sie nicht; die Familien stehen fest in `CA_FAMILIES`, nicht im frei
 wählbaren `O=` des Subjekts. Andere Hosts prüft nur die System-CA-Liste.
 Nutzerinstallierte CAs zählen nur, wenn der Nutzer das in den Einstellungen
