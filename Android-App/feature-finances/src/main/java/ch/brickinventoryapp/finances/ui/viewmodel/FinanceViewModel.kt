@@ -9,6 +9,7 @@ import ch.brickinventoryapp.dataapi.stock.StockReconciliation
 import ch.brickinventoryapp.finances.ui.FinanceUiState
 import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.model.domain.AccountSelection
+import ch.brickinventoryapp.model.domain.ChartPeriod
 import ch.brickinventoryapp.model.domain.FiguresValuationView
 import ch.brickinventoryapp.model.domain.FinanceOverviewView
 import ch.brickinventoryapp.model.domain.PartsValuationView
@@ -159,9 +160,9 @@ public class FinanceViewModel @Inject constructor(
             overviewDue.collectLatest {
                 load.update { Load.Loads to it.second }
                 val r = if (accounts == null) {
-                    finances.refreshOverview(period)
+                    finances.refreshOverview(ChartPeriod.from(period))
                 } else {
-                    finances.getOverview(period, accounts).also { if (it is Outcome.Success) fetched.value = it.data }
+                    finances.getOverview(ChartPeriod.from(period), accounts).also { if (it is Outcome.Success) fetched.value = it.data }
                 }
                 load.value = when (r) {
                     is Outcome.Success -> Load.Data(Unit) to true
@@ -169,7 +170,7 @@ public class FinanceViewModel @Inject constructor(
                 }
             }
         }
-        val values = if (accounts != null) fetched else finances.observeOverview(period).map { it.single }
+        val values = if (accounts != null) fetched else finances.observeOverview(ChartPeriod.from(period)).map { it.single }
         combine(values, load) { v, (l, fresh) -> Overview(v, l, fresh) }.collect { send(it) }
     }
 
@@ -230,7 +231,7 @@ public class FinanceViewModel @Inject constructor(
         const val PERIOD = "finanz_zeitraum"
 
         /** As on the web: a month shows movement without the single point a week often has. */
-        const val DEFAULT_PERIOD = "month"
-        val PERIODS = setOf("week", "month", "year", "max")
+        val DEFAULT_PERIOD = ChartPeriod.DEFAULT.identifier
+        val PERIODS = ChartPeriod.entries.map { it.identifier }.toSet()
     }
 }
