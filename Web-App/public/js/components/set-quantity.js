@@ -4,6 +4,7 @@ import { loggedInAccount } from '../core/state.js';
 import { html } from '../core/escaping.js';
 import { accountDisplay } from './components.js';
 import { tRaw } from '../../i18n.js';
+import { isGuest } from '../core/share-mode.js';
 
 /** In a household: does the set (also) belong to another account? @param {import('../../../frontend-types/contract').SetItem | null} set */
 const inHousehold = set => (set?.owners || []).some(o => !loggedInAccount || o.id !== loggedInAccount.id);
@@ -41,6 +42,8 @@ function quantitiesByAccount(set, acqs) {
  * @param {number[] | null} writable accounts this one may change; null: not known yet (all)
  */
 export function quantityBlock(set, acqs, writable) {
+  // A share's guest reads the quantity; it has no stepper to change it.
+  if (isGuest()) return html`<span class="mono-strong">×${set.quantity}</span>`;
   if (!inHousehold(set))
     return html`<span class="quantity-stepper" data-feedback>
       <button class="btn bs btn-sm detail-button quantity-button" id="m-qty-dec" data-click="mQtyDec" aria-label="${tRaw('detail.qty_less')}">−</button>

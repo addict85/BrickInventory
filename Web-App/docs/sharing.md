@@ -2,7 +2,8 @@
 
 Ein Konto lädt eine Person ohne Konto per E-Mail ein. Sie sieht ausgewählte Bereiche der eigenen
 Sammlung und kann nichts ändern. Code: `src/shares/`, Migration `0156-shares.sql`, Vertrag
-`src/contract/shares.ts`, Gastseite `public/share.html` mit `public/js/share-main.js`, Besitzerseite
+`src/contract/shares.ts`, Gastseite `views/share.html` mit `public/js/share-main.js` und
+`public/js/guest-app.js`, Besitzerseite
 `public/js/views/shares/shares.js` (Menü → Freigaben). Bedrohungsmodell: `docs/SICHERHEIT.md` (Abschnitt
 „Freigaben zum Ansehen“).
 
@@ -51,15 +52,49 @@ Gast (ohne Konto; offen am Eingang, `PUBLIC_ROUTES`):
 | `POST /api/v2/share/open` | `{ token, client? }` → `{ sent: true }`; gedrosselt je Adresse (20/h) und je Freigabe (5/h) |
 | `POST /api/v2/share/confirm` | `{ token, code, client? }` → `{ share, guest_token? }`; `guest_token` nur bei `client: "app"`, sonst Cookie; gedrosselt je Adresse (30/h) |
 | `POST /api/v2/share/logout` | beendet die Gastsitzung dieses Geräts |
-| `GET /api/v2/share/info` | `{ share: { owner_name, views, show_purchase_prices, expires_at } }`, zählt als „geöffnet“ |
-| `GET /api/v2/share/sets` · `parts` · `minifigs` · `wanted` | eigene Projektionen, `search`, `page`, `page_size`; ein nicht freigegebener Bereich ist 403 `share_view_not_allowed` |
+| `GET /api/v2/share/info` | `{ share: { owner_name, views, show_purchase_prices, expires_at, currency } }`, zählt als „geöffnet“ |
+| `GET /api/v2/share/sets` · `parts` · `minifigs` · `wanted` | eigene Projektionen, `search`, `page`, `page_size`; die Filter und Sortierungen der Besitzerseite (Sets: `theme`, `sort`, nach Preis und Kaufdatum nur mit Kaufpreisen; Teile: `color`, `category`, `spare`, `order`, `exclude_manual`, `with_sets`; Figuren: `source`; Merkliste: `condition`, `sort`); ein nicht freigegebener Bereich ist 403 `share_view_not_allowed` |
+| `GET /api/v2/share/stats` | die Zähler über der Sammlung; Teile und Figuren nur, wenn die Freigabe sie zeigt, sonst 0 |
+| `GET /api/v2/share/parts/stats` · `colors` · `categories` · `manual` | Zähler, Farb- und Kategorienfilter, einzeln erfasste Teile (Kaufpreise nur mit „Kaufpreise zeigen“) |
+| `GET /api/v2/share/minifigs/stats` · `manual` | dasselbe für Figuren |
 | `GET /api/v2/share/sets/:setNumber` · `…/price-history` | ein Set mit seinen Anleitungen in der Reihenfolge des Besitzers (`instructions[]`: `id`, `description`, `url`, `has_file`, `manual`), sein Preisverlauf; ein Set, das die Freigabe nicht zeigt, ist 404 |
+| `GET /api/v2/share/sets/:setNumber/acquisitions` | die Käufe des Sets: Tag, Zustand, Anzahl, Preis, Währung, geschätzt; leer ohne „Kaufpreise zeigen“ |
 | `GET /api/v2/share/sets/:setNumber/instructions/:id` | das PDF einer Katalog-Anleitung mit `has_file` (Anhang, Range-Anfragen; nur die erste Anfrage zählt gegen das Gastbudget) |
 | `GET /api/v2/share/sets/:setNumber/uploads/:id` | die Datei einer eigenen Anleitung des Besitzers (`manual`, `has_file`) zu diesem Set, sonst 404; wie oben |
-| `GET /api/v2/share/finances` | Marktwert, Verlauf, Sets mit Marktpreis; Kaufpreise, Einstand und Gewinn nur bei „Kaufpreise zeigen“, sonst `null` |
+| `GET /api/v2/share/wanted/:setNumber` | die Einträge eines gewünschten Sets, sein Preisverlauf und ein Katalogblock (`theme_name`, `num_parts`, `minifigs`, `bricklink_url`, `price_comparison_url`) aus den Tabellen des Servers |
+| `GET /api/v2/share/finances` | Marktwert, Verlauf, Sets mit Marktpreis (für die App); Kaufpreise, Einstand und Gewinn nur bei „Kaufpreise zeigen“, sonst `null` |
+| `GET /api/v2/share/finances/sets` · `parts` · `minifigs` | die Bewertung wie `/finance/valuation` des Besitzers, ohne `page_size` alle Zeilen; `search`, `sort` (`name`, `value`, mit Kaufpreisen auch `purchase`, `pnl`); Käufe, Kaufpreise und Gewinn nur mit „Kaufpreise zeigen“ |
+| `GET /api/v2/share/finances/overview` | Karten und Wertkurve wie `/finance/overview` (`period`); was nur Kaufpreise ergeben, ist `null` oder 0 |
+
+Die Antworten haben die Form der Besitzerrouten (dieselben Feldnamen), jedes Feld einzeln benannt;
+die älteren Felder der App bleiben. Nur die Wertkurve (`/finances/overview`, `/finances`) zählt als
+teure Anfrage gegen das kleinere Budget.
 
 Die App schickt die Gastsitzung als `Authorization: Share <guest_token>`. Bilder (`/images/…`,
 `/api/v2/img-proxy`) nehmen Cookie und Kopfzeile ebenso.
+
+## Gastseite
+
+Die Gastseite ist die Seite des Besitzers: `views/share.html` setzt sich wie `index.html` aus den
+Vorlagen unter `views/` zusammen (`scripts/build-frontend.js`), mit dem Kopf der Freigabe (Sprache,
+„Auf diesem Gerät beenden“, Gültigkeit, „In der App öffnen“), Code-Schritt und Ende. Nach dem Code
+lädt `share-main.js` den Teil `guest-app.js`; der startet die Ansichten, Dialoge und den Router des
+Besitzers (`guestShown` statt `appShown`, damit nichts des Kontos anläuft). Gleich bleiben Kacheln,
+Tabellen, Filter, Sortierung, das Nachladen am Listenende, die Detaildialoge und die Adressen
+(`#/sammlung`, `#/teile` …).
+
+- `<html data-guest>` (`core/share-mode.js`): Die Module der Besitzerseite zeichnen dann lesend,
+  etwa die Anzahl als „×2“, Käufe ohne „Kaufpreise bearbeiten“, keinen Lagerort, keinen Preisalarm,
+  einen erfassten Teil im Dialog eines Set-Teils.
+- Jede Leseanfrage geht über die Tabelle in `generic/guest-api.js` an ihre Gastroute; was dort
+  fehlt und jedes Schreiben beantwortet `generic/api-raw.js` auf der Seite mit 403, ohne Anfrage.
+  401 und 410 zeigen das Ende der Freigabe.
+- `generic/read-only.js` blendet aus, was schreibt (dieselbe Regel wie das Sperren ohne Netz,
+  `writes()` in `generic/connection.js`), dazu jeden Bereich `data-owner-only` in den Vorlagen
+  (Erfassen, Import, Kontenwahl, Fusszeilen der Dialoge, Katalog und „Mehr“).
+- `data-share-view` an Leiste, Sammlungsumschalter und Zählern blendet aus, was die Freigabe nicht
+  zeigt; `data-share-prices` (Gewinnkarte, Kaufpreise und Preisspanne, Sortierung nach Preis) ohne
+  „Kaufpreise zeigen“. Eine Adresse eines nicht gezeigten Bereichs öffnet den ersten gezeigten.
 
 Ein Gast mit „Sets“ sieht im Set-Dialog dieselben Anleitungen wie der Besitzer: die Katalogdaten
 (`shared_instructions`, je Set für alle Konten gleich) und danach die eigenen des Besitzers

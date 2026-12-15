@@ -161,6 +161,22 @@ export async function checkMissingSet(k: CatalogContext, raw: string): Promise<v
   if (!known) notFound('set_not_in_catalog');
 }
 
+/** What a read-only view (a share's guest) shows of one catalog set: from the server's own tables only,
+ * without the BrickLink check or the image download catalogSet() may start. */
+export async function catalogFacts(k: CatalogContext, scope: number[], raw: string) {
+  const set = await k.catalogSearch.catalogRow(scope, withVersion(raw.trim()));
+  if (!set) return null;
+  const tree = await getThemeTree(k);
+  const bricklink = await resolveSingle(k, set.set_number);
+  return {
+    theme_name: tree.pathName.get(set.theme_id) || null,
+    num_parts: set.num_parts ?? null,
+    minifigs: set.catalog_minifigs ?? null,
+    bricklink_url: bricklink.url ?? null,
+    price_comparison_url: forSet(set.set_number, set.name),
+  };
+}
+
 export async function catalogSet(k: CatalogContext, userId: number, raw: string) {
   const n = withVersion(raw.trim());
   const set = await k.catalogSearch.catalogRow(await k.household.scopeIds(userId), n);

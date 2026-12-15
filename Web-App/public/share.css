@@ -1,16 +1,13 @@
-/* The guest page of a share (share.html): the app's styles and tiles; only what the app has no place for. */
-.share-page{background:var(--bg);color:var(--txt);min-height:100vh;margin:0}
+/* The guest page of a share (views/share.html): the owner's views and styles; here only the banner, the
+   code page, and what a guest never sees. */
+html[data-guest] [data-owner-only],html[data-guest] [data-guest-hidden],html[data-guest] [data-share-off]{display:none!important}
+html[data-guest]:not([data-viewing]) nav{display:none}
+/* Without the shared sets the bar names parts and figures each, as the collection's switch is then gone. */
+html[data-guest] .ntab.ntab-collection[data-share-alone]{display:flex}
 .share-hright{display:flex;align-items:center;gap:.5rem}
 .share-lang{max-width:9rem}
-.share-main{max-width:1720px;margin:0 auto;padding:1.25rem 1.5rem 3rem}
-.share-main .lcard{margin:2rem auto}
+#content .lcard{margin:2rem auto}
 .share-app{margin:1rem 0;padding:1rem;border:1px solid var(--bdr);border-radius:12px;background:var(--sur)}
 .share-banner{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;padding:.75rem 1rem;border-radius:12px;background:var(--b50);border:1px solid var(--bdr);font-weight:600;margin-bottom:1rem}
 .share-until{margin-left:auto;font-weight:400;color:var(--mut)}
-.share-title{margin:0 0 .5rem}
-.share-view-title{font-size:var(--fs-5)}
-.share-status{color:var(--mut);margin:1rem 0 0;text-align:center}
-.share-sets{list-style:none;margin:0;padding:0;display:grid;gap:.35rem}
-#share-more{display:block;margin:1rem auto}
-#share-more[hidden]{display:none}
-@media (max-width:640px){.share-main{padding:12px 1rem calc(56px + 2rem)}.share-until{margin-left:0}.share-logout-text{display:none}}
+@media (max-width:640px){.share-until{margin-left:0}.share-logout-text{display:none}}

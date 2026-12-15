@@ -11,6 +11,7 @@ import { jumpTo } from '../../core/targets.js';
 import { registerActions } from '../../core/registry.js';
 import { emit } from '../../core/events.js';
 import { background } from '../../generic/error-capture.js';
+import { guestHides, isGuest } from '../../core/share-mode.js';
 // Detail dialog for parts and minifigs from sets: with zoom and the list of sets they occur in, without
 // a market price and without an editable quantity — the quantity comes from the inventories. Same frame
 // as openManDetail.
@@ -62,7 +63,8 @@ function itemRows(type, id, color, item) {
 
   // Storage location for parts only: a minifig sits in its set, whose location is in the set detail. The
   // field writes to every row of the part/color pair, because it means the part, not one of its rows.
-  if (type === 'part') {
+  // Where things are kept is the owner's, never a share's guest's.
+  if (type === 'part' && !isGuest()) {
     // The location list belongs to the owner, as with a set. owner_ids instead of owners, because grouped
     // part rows carry no owner badge.
     background(loadLocationSelection(item?.owner_ids), 'set-parts:loadLocationSelection');
@@ -88,6 +90,8 @@ function itemRows(type, id, color, item) {
  * @param {string | number} colorId
  */
 async function openSetItemDetail(type, id, colorId) {
+  // A row of the finances names a part or figure the share may not show: then it does not open.
+  if (guestHides(type === 'fig' ? 'minifigs' : 'parts')) return;
   const color = parseInt(String(colorId), 10) || 0;
   emit('itemDialogTakenOver');
   const modal = G('setitem-modal');
@@ -182,3 +186,5 @@ registerActions({
   closeSetItemDetail,
   savePartLocation,
 });
+// A share's guest reads a captured part or figure like one from a set: the owner's dialog edits it.
+if (isGuest()) registerActions({ openManDetail: openSetItemDetail });

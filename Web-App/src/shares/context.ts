@@ -13,6 +13,8 @@ import type { PartsServices } from '../parts';
 import type { MinifigsServices } from '../minifigs';
 import type { WantedServices } from '../wanted';
 import type { InventoryServices } from '../inventory';
+import type { CollectionServices } from '../collection';
+import type { CatalogServices } from '../catalog';
 
 export interface SharesDependencies {
   clock: Clock;
@@ -27,6 +29,9 @@ export interface SharesDependencies {
   minifigs: MinifigsServices;
   wanted: WantedServices;
   inventory: InventoryServices;
+  /** Reads only: the purchases of a shown set and the facts of a wanted one. */
+  collection: Pick<CollectionServices, 'setAcquisitionsForSet'>;
+  catalog: Pick<CatalogServices, 'catalogFacts'>;
 }
 
 // The guest has no account the row security could follow: the token or the session finds the share.

@@ -641,7 +641,9 @@ betreibt, setzt beides ebenso.
   `api-quota`.
 - Gäste einer Freigabe haben kein Konto: Ihre Anfragen zählen in ein Budget je Freigabe,
   300<!-- = GUEST_BUDGET --> Anfragen je 5 Minuten für alle Gastsitzungen zusammen, für die
-  Finanzansicht zusätzlich 30<!-- = GUEST_FINANCES_BUDGET -->; ihre Bildabrufe zählen unter
+  Wertkurve der Finanzen (`/share/finances/overview`, `/share/finances`) zusätzlich
+  30<!-- = GUEST_FINANCES_BUDGET -->; ein Gang durch alle Ansichten und Dialoge braucht weniger als
+  ein Viertel davon (`share-guest-readonly-browser`); ihre Bildabrufe zählen unter
   der Freigabe, nicht im Bildkontingent des Besitzers: `src/shares/guestBudget.ts` —
   `guest-budget-db`, `image-proxy-guest-budget`.
 - `GET /api/v2/setup/state` ist ohne Anmeldung erreichbar und nennt nur
@@ -778,15 +780,28 @@ Ablauf und API: `docs/sharing.md`. Code: `src/shares/`, Migration `0156-shares.s
   „Kaufpreise zeigen“ `NULL`; die Basistabellen haben für diese Tabellen keine Regel
   `share_read` mehr. Nur die Laufzeitrolle darf die Views lesen, schreiben niemand (Rechte in
   `postgres/app-role.sh`, dazu ein Trigger, der jeden Schreibversuch abweist — `shares-db`).
-- **Eigene Projektionen**: Jeder Bereich hat eigene Felder (`src/shares/views.ts`): keine Lagerorte,
-  Notizen, Bezugsquellen, Konten- oder Haushaltsdaten; Kaufpreise, Einstand und Gewinn nur mit
-  „Kaufpreise zeigen“. Eine Freigabe zeigt nur das eigene Konto, keine Unterkonten.
+- **Eigene Projektionen**: Jeder Bereich hat eigene Felder (`src/shares/views.ts`,
+  `viewsFinances.ts`), in der Form der Besitzerrouten, aber Feld für Feld benannt: keine Lagerorte,
+  Notizen, Bezugsquellen, Preisalarme, Gutscheine, Konten- oder Haushaltsdaten; Kaufpreise, Käufe
+  und ihre Tage, Einstand und Gewinn nur mit „Kaufpreise zeigen“. Ob der Besitzer ein Set der
+  Merkliste hat, nur wenn die Freigabe seine Sets zeigt. Der Katalogblock eines gewünschten Sets
+  kommt aus den Tabellen des Servers, ohne Abfrage bei BrickLink und ohne Bild-Download.
+  Eine Freigabe zeigt nur das eigene Konto, keine Unterkonten (`guest-views-db`).
+- **Besitzerrouten bleiben zu**: Die Gastseite zeigt die Ansichten des Besitzers, aber jede
+  Leseanfrage geht über eine Tabelle zu einer Gastroute (`public/js/generic/guest-api.js`); jede
+  andere Anfrage und jedes Schreiben beantwortet die Seite selbst mit 403, ohne Anfrage
+  (`generic/api-raw.js`). Was schreibt (die Regel des Offline-Sperrens, `writes()`) und jeder Bereich
+  `[data-owner-only]` ist ausgeblendet, auch was später gezeichnet wird (`generic/read-only.js`) —
+  `share-guest-readonly-browser`. Ein Gastlesen stösst nichts für den Besitzer an: keinen
+  Preisauftrag, keine Teileübersicht, keine BrickLink-Nummern (`guestReading()` in
+  `src/infra/accountContext.ts`).
 - **Sofortiges Ende**: Widerruf löscht Gastsitzungen und Code; Ablauf und Widerruf antworten bei
   der nächsten Anfrage mit 410, eine unbekannte Sitzung mit 401.
 - **Browser**: Cookie `__Host-bim.share` (httpOnly, SameSite=Strict, Secure, endet mit der
   Freigabe, Gastgeheimnis mit dem Datenschlüssel verschlüsselt — `shares-db`); er zählt für die Herkunftsprüfung wie die Sitzung. Die Gastseite ist eine eigene
-  Seite ohne Bedienelemente der App, ohne Inline-Skript (CSP und Trusted Types wie die App),
-  mit `Referrer-Policy: no-referrer`; der Token verlässt die Adresszeile beim Laden.
+  Seite (`views/share.html`, `<html data-guest>`) aus den Vorlagen der App ohne deren schreibende
+  Bedienelemente, ohne Inline-Skript (CSP und Trusted Types wie die App), mit
+  `Referrer-Policy: no-referrer`; der Token verlässt die Adresszeile beim Laden.
 - **App**: `Authorization: Share <guest_token>`; die Übergabe aus dem Browser nennt das Paket der
   App fest (`intent://share/<host>?t=…#Intent;scheme=brickinventory;package=ch.brickinventoryapp`),
   damit keine andere App den Link bekommt. Eigenes Schema statt `https`: ein https-Filter müsste
@@ -804,8 +819,10 @@ Ablauf und API: `docs/sharing.md`. Code: `src/shares/`, Migration `0156-shares.s
   die erste Anfrage einer Datei schon (`guest-instructions-db`).
 - **Ohne Mailserver keine Freigabe**: Der Code hätte keinen zweiten Weg zum Gast.
 - Tests: `shares-db` (Ablauf, Drosseln, Ansichten, Isolation in der Datenbank, nur lesen),
-  `guest-instructions-db` (Anleitungen), `shares-browser` (Gastseite, Übergabe an die App,
-  Besitzerseite).
+  `guest-views-db` (jede Gastroute gegen markierte Daten des Besitzers), `guest-instructions-db`
+  (Anleitungen), `shares-browser` (Gastseite, Übergabe an die App, Besitzerseite),
+  `share-guest-readonly-browser` (nichts Schreibendes, nur Gastrouten),
+  `share-guest-parity-browser` (dieselben lesenden Bedienelemente wie beim Besitzer).
 
 ## Betrieb
 

@@ -185,6 +185,15 @@ export const Q = {
   /** An account as owner or target; empty means "the own one". */
   account: z.string().regex(/^\d{0,10}$/),
 };
+/** Counters as whole numbers, by name. */
+export const wholes = <K extends string>(...keys: K[]) =>
+  Object.fromEntries(keys.map(k => [k, whole])) as Record<K, typeof whole>;
+/** Fields added to a route an older app already reads: optional, since a server of an older version sends
+ * none of them and the app must still read its answers. */
+export const added = <T extends Record<string, z.ZodType>>(shape: T) =>
+  Object.fromEntries(Object.entries(shape).map(([k, v]) => [k, v.optional()])) as {
+    [K in keyof T]: z.ZodOptional<T[K]>;
+  };
 /** Pages of a long list; without page_size everything (older app versions). */
 export const PAGE = { page: Q.number(), page_size: Q.number() };
 /** What a page says about the whole list (src/infra/page.ts). */

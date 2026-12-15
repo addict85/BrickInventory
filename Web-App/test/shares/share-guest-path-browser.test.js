@@ -5,10 +5,12 @@
  * conditional headers Chrome sends; the images then come as 304 and must still show. On a phone, with
  * a browser language the page does not know (fr), arriving from a foreign site, under the Werkbank theme.
  *
- * Counter-checks (measured 13.12.2026, each alone, then reverted):
- *   A  in public/js/views/guest/guest.js bind() without watchImages() → red: “the guest sees data,
- *      design and the images” (opacity 0 under img[loading=lazy] of styles.css, no `.loaded`)
- *   B  in public/share.html without <template id="theme-styles"> → red: “on a phone from a foreign
+ * Counter-checks (measured 13.12.2026, A and B again 15.12.2026 on the owner's views, each alone, then
+ * reverted):
+ *   A  (15.12.2026) in src/shares/views.ts guestSet() without image_local → red: “the guest sees data,
+ *      design and the images” and the later subtests (the placeholder instead of the set's image); the
+ *      earlier check, actions.js without watchImages(), no longer turns red on the owner's tiles
+ *   B  in views/share.html without <template id="theme-styles"> → red: “on a phone from a foreign
  *      site, the theme's stylesheet applies” (data-theme set, the pegboard missing)
  *   C  in src/images/http/imageDelivery.ts Cache-Control `no-store` instead of `private, max-age=0`
  *      → red: “the second visit revalidates: images as 304, still shown” (no 304: the test then does
@@ -143,7 +145,7 @@ test('the guest way in the browser', { concurrency: 1, timeout: 300_000 }, async
     const { token, id } = await newShare();
     await b.tab('Page.navigate', { url: `${origin}/share#t=${token}` });
     await confirm(id);
-    const text = await b.evaluate(`document.getElementById('guest-view').innerText`);
+    const text = await b.evaluate(`document.getElementById('gallery').innerText`);
     assert.match(text, new RegExp(`${nr}[\\s\\S]*Mit Bild`));
     assert.match(text, /75011-1[\s\S]*Ohne Bild/);
     // The app's grid and tile (styles.css), not a bare list.

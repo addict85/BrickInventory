@@ -4,7 +4,7 @@
         <div><div class="breadcrumb" role="navigation" aria-label="Pfad" data-i18n="common.path" data-i18n-attr="aria-label"><a href="#/sammlung" data-i18n="nav.collection">Sammlung</a> <span aria-hidden="true">›</span> <span aria-current="page" data-i18n="nav.minifigs">Minifiguren</span></div>
         <h1 class="ptitle" data-tab-title="minifigs"><span class="ptitle-icon"></span><span data-i18n="nav.minifigs">Minifiguren</span></h1>
         <p class="ptitle-sub" id="minifigs-sub" data-i18n="figs.subtitle">Alle Minifiguren deiner Sammlung — aus Sets und einzeln erfasst.</p></div>
-        <div class="collection-choice" role="group" aria-label="Sammlung" data-i18n-attr="aria-label" data-i18n="nav.collection"><button type="button" data-click="openTab" data-arg="gallery"><svg class="ico" aria-hidden="true"><use href="#i-set"/></svg><span data-i18n="header.sets">Sets</span></button><button type="button" data-click="openTab" data-arg="parts"><svg class="ico" aria-hidden="true"><use href="#i-part"/></svg><span data-i18n="nav.parts">Teile</span></button><button type="button" aria-current="page" data-click="openTab" data-arg="minifigs"><svg class="ico" aria-hidden="true"><use href="#i-minifig"/></svg><span data-i18n="nav.minifigs">Minifiguren</span></button></div>
+        <div class="collection-choice" role="group" aria-label="Sammlung" data-i18n-attr="aria-label" data-i18n="nav.collection"><button type="button" data-click="openTab" data-arg="gallery" data-share-view="sets"><svg class="ico" aria-hidden="true"><use href="#i-set"/></svg><span data-i18n="header.sets">Sets</span></button><button type="button" data-click="openTab" data-arg="parts" data-share-view="parts"><svg class="ico" aria-hidden="true"><use href="#i-part"/></svg><span data-i18n="nav.parts">Teile</span></button><button type="button" aria-current="page" data-click="openTab" data-arg="minifigs" data-share-view="minifigs"><svg class="ico" aria-hidden="true"><use href="#i-minifig"/></svg><span data-i18n="nav.minifigs">Minifiguren</span></button></div>
       </div>
 
       <!-- Stats (coloured, like the gallery) -->
@@ -15,7 +15,7 @@
       <span id="mf-val" hidden></span>
 
       <!-- ── Manually captured minifigs — large box as for parts ── -->
-      <div class="capture-bar">
+      <div class="capture-bar" data-owner-only>
         <button class="btn bp button-floating" type="button" data-click="openCapture" data-arg="fig" aria-label="Minifigur hinzufügen" data-i18n="figs.add_title" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg><span data-i18n="figs.add_title">Minifigur hinzufügen</span></button>
         <details class="import-menu">
           <summary class="btn bs"><svg class="ico import-file" aria-hidden="true"><use href="#i-file"/></svg><svg class="ico import-more" aria-hidden="true"><use href="#i-more"/></svg><span class="import-text" data-i18n="import.menu">Importieren</span><span class="vh only-phone" data-i18n="import.menu">Importieren</span><svg class="ico import-arrow" aria-hidden="true"><use href="#i-expand"/></svg></summary>
@@ -26,13 +26,13 @@
           </div>
         </details>
       </div>
-        <div class="csv-status" id="fig-csv-status" role="status" hidden></div>
+        <div class="csv-status" id="fig-csv-status" data-owner-only role="status" hidden></div>
 
 
       <!-- Search/filter/sorting — DELIBERATELY below the capture box instead of in … -->
       <div class="filter-row">
           <input class="search-field" type="text" id="fig-search" placeholder="Minifiguren suchen…" data-i18n="figs.search" data-i18n-attr="placeholder" data-input="filterFigs" data-i18n-aria="figs.search_aria" aria-label="Minifiguren suchen">
-          <select id="scope-minifigs" class="scope-select" aria-label="Konten" data-i18n="household.scope_label" data-i18n-attr="aria-label" data-change="onScopeChange" data-arg="minifigs" hidden></select>
+          <select id="scope-minifigs" class="scope-select" data-owner-only aria-label="Konten" data-i18n="household.scope_label" data-i18n-attr="aria-label" data-change="onScopeChange" data-arg="minifigs" hidden></select>
           <!-- Value holder for the buttons next to it: the same view choice as for the sets. -->
           <select class="vh" tabindex="-1" aria-hidden="true" id="figs-view" aria-label="Ansicht" data-i18n="parts.view_label" data-i18n-attr="aria-label" data-change="renderFigsAll">
             <option value="grid" data-i18n="parts.view.grid">Karten</option>

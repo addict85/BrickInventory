@@ -1,6 +1,6 @@
 /** Precomputed, because the live query over all of a household's set parts takes seconds. */
 import { reportError } from '../infra/error';
-import { inSystemContext, rowsContext } from '../infra/accountContext';
+import { guestReading, inSystemContext, rowsContext } from '../infra/accountContext';
 import * as repo from './repository/summary';
 import type { PartsContext } from './context';
 
@@ -38,7 +38,8 @@ const processState = (k: PartsContext) =>
 
 function rebuildInBackground(k: PartsContext, userId: number, v: { v: number }) {
   const _rebuilding = processState(k).rebuild;
-  if (_rebuilding.has(userId)) return;
+  // A share's guest only reads (guestReading): the live query answers him, the owner's next visit rebuilds.
+  if (_rebuilding.has(userId) || guestReading()) return;
   const p = rebuildSummary(k, userId, v)
     .catch((e: unknown) => reportError('parts-summary:background', e))
     .finally(() => {
@@ -84,6 +85,7 @@ export async function summaryFresh(
 /** One follow-up per access: a household's accounts ask at the same time. A request files it
  * as a job, because the web system role can't reach other accounts' stock; until then, stale BL numbers. */
 async function catalogFollowUpOnce(k: PartsContext) {
+  if (guestReading()) return null;
   if (rowsContext().web) {
     await k.jobQueue.enqueue('catalog_followup', {}, { key: 'catalog_followup' });
     return { accounts: 0, groups: 0 };

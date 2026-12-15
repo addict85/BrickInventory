@@ -1,13 +1,16 @@
 /**
  * The guest routes of a share draw from a budget of their own per share (src/shares/guestBudget.ts):
- * a guest loop gets 429 once the share's budget is used up, the portfolio view has a smaller one on
- * top, and none of it counts against the owner's account budget.
+ * a guest loop gets 429 once the share's budget is used up, the value curve has a smaller one on top
+ * (the finances' lists do not: the page reads them with every visit), and none of it counts against
+ * the owner's account budget.
  *
  * Counter-checks (each alone):
  *   A  in src/shares/http/guestGuard.ts the call to guestBudget() removed → red: “a used-up share
  *      budget answers 429” (200)
  *   B  in claimGuestBudget() the finances budget left out → red: “the finances view has its own
  *      smaller budget” (200)
+ *   C  (15.12.2026) in routes/api/shareGuest.ts /share/finances/sets behind guest('finances', true) → red:
+ *      “the finances view has its own smaller budget” (429 for the list)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL, roles separated (npm test).
  */
@@ -91,7 +94,10 @@ test('a budget per share for the guest routes', { concurrency: 1 }, async t => {
     await clear();
     await usedUp(`share-finances|${share}`, GUEST_FINANCES_BUDGET);
     assert.equal((await asGuest('/api/v2/share/finances')).status, 429);
+    assert.equal((await asGuest('/api/v2/share/finances/overview?period=max')).status, 429);
     assert.equal((await asGuest('/api/v2/share/sets')).status, 200, 'the other views go on');
+    // The finances' tables come with every visit of the page; only the value curve is the expensive read.
+    assert.equal((await asGuest('/api/v2/share/finances/sets')).status, 200, 'the finances list');
   });
 
   await t.test("the guest's requests leave the owner's budget alone", async () => {

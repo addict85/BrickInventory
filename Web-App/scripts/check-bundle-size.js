@@ -3,8 +3,8 @@
 
 /**
  * Size budget of what the browser loads, gzip-compressed as it travels: the page, the JavaScript at
- * startup, the largest on-demand chunk, the guest page's bundle, the stylesheet and the largest
- * dictionary. Builds into a temporary directory, so it needs no prior build; `npm run lint` runs it.
+ * startup, the largest on-demand chunk, the guest page's bundle and its viewer, the stylesheet and the
+ * largest dictionary. Builds into a temporary directory, so it needs no prior build; `npm run lint` runs it.
  * A budget only grows on purpose: raise it in scripts/bundle-budget.json in the same change and say
  * why in the commit message.
  */
@@ -38,12 +38,18 @@ function measure() {
     buildDelivery(dir);
     const { startup, onDemand } = startupFiles(dir);
     const locales = fs.readdirSync(path.join(PUBLIC, 'locales')).map(f => path.join(PUBLIC, 'locales', f));
+    const share = startupFiles(dir, 'share.bundle.js');
+    // The guest page's chunks carry a prefix of their own (buildDelivery); the app's parts are the rest.
+    const isShare = (/** @type {string} */ f) => path.basename(f).startsWith('share-');
+    const sum = (/** @type {string[]} */ files) => files.reduce((n, f) => n + gzipFile(path.join(dir, f)), 0);
     return {
       page: gzip(delivered(assemblePage())),
-      startupJs: startup.reduce((n, f) => n + gzipFile(path.join(dir, f)), 0),
-      largestChunk: Math.max(0, ...onDemand.map(f => gzipFile(path.join(dir, f)))),
-      // The guest page's start with every chunk it imports statically; its viewer counts as a chunk.
-      shareBundle: startupFiles(dir, 'share.bundle.js').startup.reduce((n, f) => n + gzipFile(path.join(dir, f)), 0),
+      startupJs: sum(startup),
+      largestChunk: Math.max(0, ...onDemand.filter(f => !isShare(f)).map(f => gzipFile(path.join(dir, f)))),
+      // The guest page's start: the code page with every chunk it imports statically.
+      shareBundle: sum(share.startup),
+      // What the guest page loads once a share is open: the owner's views (guest-app.js) in one go.
+      guestViewer: sum(share.onDemand.filter(isShare)),
       styles: gzipFile(path.join(PUBLIC, 'styles.css')) + gzipFile(path.join(PUBLIC, 'mobile.css')),
       largestLocale: Math.max(...locales.map(gzipFile)),
     };

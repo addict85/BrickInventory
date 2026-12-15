@@ -2,6 +2,7 @@ import { bound, buildArea, type Inspect } from '../infra/area';
 import * as owner from './owner';
 import * as guest from './guest';
 import * as views from './views';
+import * as finances from './viewsFinances';
 import { claimGuestBudget } from './guestBudget';
 import { access, type SharesDependencies, type SharesContext } from './context';
 
@@ -23,7 +24,20 @@ export function createShares(a: SharesDependencies, inspect?: Inspect<SharesCont
       guestBudget: bound(k)(claimGuestBudget),
       noteOpened: bound(k)(guest.noteOpened),
       endGuestSession: bound(k)(guest.endGuestSession),
+      guestCurrency: bound(k)(views.ownerCurrency),
       guestSets: bound(k)(views.guestSets),
+      guestStats: bound(k)(views.guestStats),
+      guestSetAcquisitions: bound(k)(views.guestSetAcquisitions),
+      guestPartColors: bound(k)(views.guestPartColors),
+      guestPartCategories: bound(k)(views.guestPartCategories),
+      guestPartStats: bound(k)(views.guestPartStats),
+      guestManualParts: bound(k)(views.guestManualParts),
+      guestMinifigStats: bound(k)(views.guestMinifigStats),
+      guestManualMinifigs: bound(k)(views.guestManualMinifigs),
+      guestValuationSets: bound(k)(finances.guestValuationSets),
+      guestValuationParts: bound(k)(finances.guestValuationParts),
+      guestValuationMinifigs: bound(k)(finances.guestValuationMinifigs),
+      guestOverview: bound(k)(finances.guestOverview),
       guestSetDetail: bound(k)(views.guestSetDetail),
       guestSetPriceHistory: bound(k)(views.guestSetPriceHistory),
       guestInstructionFile: bound(k)(views.guestInstructionFile),
@@ -34,7 +48,7 @@ export function createShares(a: SharesDependencies, inspect?: Inspect<SharesCont
       guestMinifigs: bound(k)(views.guestMinifigs),
       guestWanted: bound(k)(views.guestWanted),
       guestWantedDetail: bound(k)(views.guestWantedDetail),
-      guestFinances: bound(k)(views.guestFinances),
+      guestFinances: bound(k)(finances.guestFinances),
     }),
     inspect,
   );

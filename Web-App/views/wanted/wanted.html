@@ -7,7 +7,7 @@
 
       <!-- Capturing "like the sets": the same fields in the same order … -->
       <!-- Collapsible: on the phone the list comes first as soon as it has entries (wanted.js). -->
-      <details class="wanted-box" id="mk-box" open>
+      <details class="wanted-box" id="mk-box" open data-owner-only>
         <summary class="wanted-box-header"><h2 class="stit" data-ico="plus" data-i18n="wanted.add.title">Zur Merkliste hinzufügen</h2></summary>
         <form class="row gap-8 items-end flex-wrap wanted-capture" data-submit="mk-add" novalidate>
           <p class="text-small text-mut required-note" data-i18n="form.required_note">* Pflichtfeld</p>
@@ -39,7 +39,7 @@
           <option value="price_desc" data-i18n="gallery.sort.price_desc">Preis: höchster zuerst</option>
           <option value="price_asc" data-i18n="gallery.sort.price_asc">Preis: tiefster zuerst</option>
         </select>
-        <select id="scope-wanted" class="scope-select" aria-label="Konten" data-i18n="household.scope_label" data-i18n-attr="aria-label" data-change="onScopeChange" data-arg="wanted" hidden></select>
+        <select id="scope-wanted" class="scope-select" data-owner-only aria-label="Konten" data-i18n="household.scope_label" data-i18n-attr="aria-label" data-change="onScopeChange" data-arg="wanted" hidden></select>
       </div>
 
       <div id="mk-list"></div>

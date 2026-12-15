@@ -56,10 +56,21 @@ export const PUBLIC_ROUTES: ReadonlyArray<string> = [
   'POST /share/logout',
   'GET /share/info',
   'GET /share/sets',
+  'GET /share/stats',
   'GET /share/parts',
+  'GET /share/parts/stats',
+  'GET /share/parts/colors',
+  'GET /share/parts/categories',
+  'GET /share/parts/manual',
   'GET /share/minifigs',
+  'GET /share/minifigs/stats',
+  'GET /share/minifigs/manual',
   'GET /share/wanted',
   'GET /share/finances',
+  'GET /share/finances/sets',
+  'GET /share/finances/parts',
+  'GET /share/finances/minifigs',
+  'GET /share/finances/overview',
 ];
 const PUBLIC = new Set(PUBLIC_ROUTES);
 
@@ -67,7 +78,7 @@ const PUBLIC = new Set(PUBLIC_ROUTES);
  * it with the GET route. */
 /** The guest's detail reads, one segment per path argument; the guard checks the guest session. */
 const GUEST_DETAIL =
-  /^\/share\/(sets\/[^/]+(\/price-history|\/(instructions|uploads)\/\d+)?|parts\/[^/]+\/[^/]+|minifigs\/[^/]+|wanted\/[^/]+)$/;
+  /^\/share\/(sets\/[^/]+(\/price-history|\/acquisitions|\/(instructions|uploads)\/\d+)?|parts\/[^/]+\/[^/]+|minifigs\/[^/]+|wanted\/[^/]+)$/;
 
 export function isPublicRoute(method: string, path: string): boolean {
   const m = method === 'HEAD' ? 'GET' : method;

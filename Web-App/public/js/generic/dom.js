@@ -3,6 +3,7 @@ import { asHtml, html } from '../core/escaping.js';
 import { viewState } from '../core/view-state.js';
 import { applyStyles } from '../core/styles.js';
 import { roveGrids } from '../core/roving-grid.js';
+import { isGuest } from '../core/share-mode.js';
 
 // Small DOM helpers every view needs: get elements, icons, empty state, busy buttons. Without
 // dependencies beyond escaping and language, so that every module can load them.
@@ -123,7 +124,8 @@ export function reportHits(text) {
  */
 export function emptyState(o) {
   const one = (/** @type {EmptyButton | undefined} */ b, /** @type {string} */ kind) => {
-    if (!b) return '';
+    // A share's guest cannot add or import: of an empty state's ways out only resetting the filter is his.
+    if (!b || (isGuest() && b.click !== 'resetFilter')) return '';
     const text = b.textKey
       ? html`<span data-i18n="${b.textKey}">${tRaw(b.textKey)}</span>`
       : html`<span>${b.text}</span>`;

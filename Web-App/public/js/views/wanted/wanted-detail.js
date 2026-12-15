@@ -23,6 +23,7 @@ import {
 } from '../../components/wanted-list.js';
 import { background, reportTo } from '../../generic/error-capture.js';
 import { viewState } from '../../core/view-state.js';
+import { isGuest } from '../../core/share-mode.js';
 /** @typedef {import('../../../../frontend-types/contract').WantedItem} WantedRow */
 const wantedDetailState = viewState(() => ({
   /**
@@ -59,6 +60,10 @@ async function openWantedDetail(arg) {
   document.querySelector('#mk-detail-modal .more-menu')?.removeAttribute('open');
   G('mk-detail-modal').classList.add('open');
   // From here on, the alert handlers mean THIS dialog.
+  if (isGuest()) {
+    guestDetail(arg, w);
+    return;
+  }
   setAlertField('mk-m');
   background(loadAlert(set_number), 'wanted-detail:loadAlert');
 
@@ -92,25 +97,49 @@ async function openWantedDetail(arg) {
   // price job fills; since this change, for a wanted item too (src/finances/priceRun.ts). A fresh wanted
   // item therefore starts with only one point, and a line needs two — that's not a bug, it's the start.
   api('GET', `/v2/sets/${encodeURIComponent(set_number)}/price-history`)
-    .then(ph => {
-      if (wantedDetailState.detail !== arg) return;
-      if (w.market_price != null && ph?.success)
-        renderMarketRows(
-          {
-            by_condition: toDisplayFormat(
-              /** @type {import('../../../../frontend-types/contract').CurrentByCondition} */ (ph.current),
-            ),
-          },
-          'mk-m-market-rows',
-        );
-      setHtml(
-        G('mk-m-sparkline-content'),
-        ph?.success
-          ? priceChartSVG(ph, 'wl' + set_number.replace(/[^a-zA-Z0-9]/g, ''), chartWidth(G('mk-m-sparkline-content')))
-          : html`<span class="text-mut text-1">${tRaw(ph?.networkError ? 'chart.offline' : 'detail.no_history')}</span>`,
-      );
-    })
+    .then(ph => showHistory(arg, w, ph))
     .catch(reportTo('wanted-detail'));
+}
+
+/** The market rows (from the cache only) and the chart of the history.
+ * @param {string} arg @param {WantedRow} w
+ * @param {{ success?: boolean, networkError?: boolean, current?: unknown } & Partial<Parameters<typeof priceChartSVG>[0]>} ph */
+function showHistory(arg, w, ph) {
+  if (wantedDetailState.detail !== arg) return;
+  if (w.market_price != null && ph?.success)
+    renderMarketRows(
+      {
+        by_condition: toDisplayFormat(
+          /** @type {import('../../../../frontend-types/contract').CurrentByCondition} */ (ph.current),
+        ),
+      },
+      'mk-m-market-rows',
+    );
+  setHtml(
+    G('mk-m-sparkline-content'),
+    ph?.success
+      ? priceChartSVG(
+          /** @type {Parameters<typeof priceChartSVG>[0]} */ (ph),
+          'wl' + w.set_number.replace(/[^a-zA-Z0-9]/g, ''),
+          chartWidth(G('mk-m-sparkline-content')),
+        )
+      : html`<span class="text-mut text-1">${tRaw(ph?.networkError ? 'chart.offline' : 'detail.no_history')}</span>`,
+  );
+}
+
+/**
+ * A share's guest: catalog facts and history in one read of the guest route, without a BrickLink lookup,
+ * an alert or an owner to choose.
+ * @param {string} arg @param {WantedRow} w
+ */
+async function guestDetail(arg, w) {
+  const d = await api('GET', `/v2/share/wanted/${encodeURIComponent(w.set_number)}`);
+  if (wantedDetailState.detail !== arg) return;
+  const c = d.success ? d.catalog : null;
+  fillCatalogInfo(c ? { theme_name: c.theme_name, num_parts: c.num_parts, minifigs: c.minifigs } : null, w);
+  showLink('mk-m-bricklink', c?.bricklink_url);
+  showLink('mk-m-comparison', c?.price_comparison_url || w.price_comparison_url);
+  showHistory(arg, w, d);
 }
 
 /** Fetches the price (within its TTL) and fills the cache. @param {string} arg @param {string} set_number */
@@ -161,7 +190,7 @@ function detailRows(w) {
     : [['nav.catalog', tRaw('wanted.unknown'), null]];
   // One account: nothing to choose, and an empty labelled row looked like missing data.
   /** @type {[string, string | import('../../core/escaping.js').SafeHtml, string | null][]} */
-  const owner = householdAccounts().length > 1 ? [['household.for_account', ownerSelect(w), null]] : [];
+  const owner = !isGuest() && householdAccounts().length > 1 ? [['household.for_account', ownerSelect(w), null]] : [];
   /** @type {[string, string | import('../../core/escaping.js').SafeHtml, string | null][]} */
   const fields = [
     ...catalog,
@@ -169,8 +198,12 @@ function detailRows(w) {
     ...owner,
     ['wanted.since', w.created_at ? html`${ico('calendar')} ${fmtDate(w.created_at)}` : DASH, null],
     // The same block as in the set dialog, not a second one: it's the same entry in price_alerts, under the
-    // same key (account, set, condition). Filled in by loadAlert() on open.
-    ['detail.alert', alertBlock(w.set_number, 'mk-m'), null],
+    // same key (account, set, condition). Filled in by loadAlert() on open. The owner's, not a guest's.
+    ...(isGuest()
+      ? []
+      : /** @type {[string, string | import('../../core/escaping.js').SafeHtml, string | null][]} */ ([
+          ['detail.alert', alertBlock(w.set_number, 'mk-m'), null],
+        ])),
   ];
   return joinHtml(fields.map(([k, v, id]) => detailRow(t(k), v, id ? { valueId: id } : {})));
 }
@@ -223,7 +256,7 @@ async function wantedOwnerSelected(arg) {
  * textContent, not innerHTML: the theme name comes from the catalog and is therefore foreign text. This
  * way it can never be read as markup, and no esc() is needed in yet another place.
  */
-/** @param {import('../../../../frontend-types/contract').CatalogSetDetail | null | undefined} catalog @param {WantedRow} w */
+/** @param {{ theme_name?: string | null, num_parts?: number | null, minifigs?: number | null } | null | undefined} catalog @param {WantedRow} w */
 function fillCatalogInfo(catalog, w) {
   const set = (/** @type {string} */ id, /** @type {string} */ value) => {
     const el = G(id);

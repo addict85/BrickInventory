@@ -307,8 +307,9 @@ const ALWAYS_WRITING = 'input[type=file], .import-menu > summary, [data-writing]
 
 const NOT_LOCK = '#login-screen, .toast';
 
-/** @param {Element} k */
-function writes(k) {
+/** Whether a control changes server state: by its action, its file choice or data-writing. The guest of a
+ * share (generic/read-only.js) never sees one. @param {Element} k */
+export function writes(k) {
   if (k.closest(NOT_LOCK)) return false;
   if (k.matches(ALWAYS_WRITING)) return true;
   return ['data-click', 'data-change', 'data-input'].some(a => WRITING_ACTIONS.has(k.getAttribute(a) || ''));

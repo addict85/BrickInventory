@@ -55,19 +55,6 @@ public data class BarcodeResponse(
 )
 
 @Serializable
-public data class Instruction(
-    @SerialName("downloaded_at") val downloadedAt: String? = null,
-    @SerialName("fetched_at") val fetchedAt: String? = null,
-    @SerialName("set_number") val setNumber: String,
-    @SerialName("user_id") val userId: Int? = null,
-    @SerialName("id") val id: Int,
-    @SerialName("url") val url: String,
-    @SerialName("description") val description: String?,
-    @SerialName("local_path") val localPath: String?,
-    @SerialName("is_manual") val isManual: Boolean,
-)
-
-@Serializable
 public data class InstructionFetch(
     @SerialName("success") val success: Boolean,
     @SerialName("state") val state: String,

@@ -1,5 +1,5 @@
 /**
- * Read-only shares in the real Chrome (CSP, Trusted Types, share.html): the guest page takes the token
+ * Read-only shares in the real Chrome (CSP, Trusted Types, views/share.html): the guest page takes the token
  * from the fragment and drops it from the address bar, asks for the mailed code, then shows only the
  * shared views under the banner and no control that changes anything; on Android it offers the app.
  * The owner's page lists the share, explains the missing mail server and revokes.
@@ -7,15 +7,15 @@
  * Counter-checks (measured 12.12.2026, each alone, then reverted):
  *   A  in public/js/share-main.js readFragment() without history.replaceState → red: “the token
  *      leaves the address bar”
- *   B  in public/js/views/guest/guest.js tabsMarkup() with all VIEWS instead of the shared ones → red:
- *      “only the shared views, no edit control” (five places in the bar)
+ *   B  (15.12.2026) in public/js/guest-app.js markShared() without the shared views' check → red: “only
+ *      the shared views, no edit control” (Finanzen in the bar)
  *   C  in public/js/share-main.js appIntent() without `package=` → red: “Android offers the app”
  *   F  in public/js/share-main.js appIntent() back to `intent://<host>/share#t=…;scheme=https` → red:
  *      “Android offers the app” (data, scheme and the single #)
  *   D  in public/js/views/shares/shares.js loadShares() without disabling the form → red: “the owner sees why
  *      inviting waits for mail”
- *   E  in public/js/views/guest/guest.js load() without the branch for 401/410 → red: “after revoking
- *      the guest sees the end” (an error line under the list instead)
+ *   E  (15.12.2026) in public/js/share-main.js without the subscription to `shareEnded` → red: “after
+ *      revoking the guest sees the end” (the owner's error state under the list instead)
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -140,23 +140,21 @@ test('read-only shares in the browser', { concurrency: 1, timeout: 300_000 }, as
       await b.evaluate(`document.getElementById('share-banner-text').textContent`),
       'Geteilt von Lukas – nur ansehen',
     );
-    assert.deepEqual(await b.evaluate(`[...document.querySelectorAll('nav .ntab')].map(x => x.textContent.trim())`), [
-      'Sets',
-      'Merkliste',
-    ]);
-    assert.match(await b.evaluate(`document.getElementById('guest-view').innerText`), /75001-1[\s\S]*Geteiltes Set/);
-    // The only fields search, filter and language (share-guest-app-browser checks the buttons).
+    const bar = `[...document.querySelectorAll('nav .ntab')].filter(x => x.checkVisibility())`;
+    assert.deepEqual(await b.evaluate(`${bar}.map(x => x.textContent.trim())`), ['Sammlung', 'Merkliste']);
+    assert.match(await b.evaluate(`document.getElementById('gallery').innerText`), /75001-1[\s\S]*Geteiltes Set/);
+    // The only fields search, filter and language (share-guest-readonly-browser checks every control).
     const fields = await b.evaluate(`[...document.querySelectorAll('input, textarea, select, [contenteditable]')]
-      .filter(e => !e.closest('[hidden]')).map(e => e.id)`);
-    assert.deepEqual(fields.sort(), ['guest-search', 'guest-sort', 'guest-theme', 'share-lang']);
-    await b.evaluate(`document.querySelectorAll('nav .ntab')[1].click(); true`);
-    await until(`document.getElementById('guest-view').innerText.includes('75002-1')`, 'wanted list');
+      .filter(e => e.checkVisibility()).map(e => e.id)`);
+    assert.deepEqual(fields.sort(), ['gs', 'gsort', 'gtheme', 'share-lang']);
+    await b.evaluate(`${bar}[1].click(); true`);
+    await until(`document.getElementById('mk-list').innerText.includes('75002-1')`, 'wanted list');
   });
 
   await t.test('after revoking the guest sees the end', async () => {
     await db.run('UPDATE shares SET revoked_at = now() WHERE id = $1', [shareId]);
     await db.run('DELETE FROM share_sessions WHERE share_id = $1', [shareId]);
-    await b.evaluate(`document.querySelectorAll('nav .ntab')[0].click(); true`);
+    await b.evaluate(`document.querySelector('nav .ntab[data-tab="gallery"]').click(); true`);
     await until(visible('share-ended'), 'end page');
     assert.match(await b.evaluate(`document.getElementById('share-ended-text').textContent`), /Bitte öffne|widerrufen/);
   });

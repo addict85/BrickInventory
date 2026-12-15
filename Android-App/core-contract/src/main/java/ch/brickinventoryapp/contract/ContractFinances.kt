@@ -78,33 +78,9 @@ public data class OverviewCards(
 )
 
 @Serializable
-public data class OverviewDayChange(
-    @SerialName("amount") val amount: Double,
-    @SerialName("percent") val percent: Double?,
-    @SerialName("since") val since: String,
-)
-
-@Serializable
 public data class OverviewExcluded(
     @SerialName("without_market_price_cost") val withoutMarketPriceCost: Double,
     @SerialName("without_purchase_price_value") val withoutPurchasePriceValue: Double,
-)
-
-@Serializable
-public data class OverviewPositions(
-    @SerialName("total") val total: Int,
-    @SerialName("valued") val valued: Int,
-    @SerialName("without_market_price") val withoutMarketPrice: Int,
-    @SerialName("without_purchase_price") val withoutPurchasePrice: Int,
-    @SerialName("estimated_purchase_prices") val estimatedPurchasePrices: Int,
-    @SerialName("foreign_currency_purchases") val foreignCurrencyPurchases: Int,
-)
-
-@Serializable
-public data class OverviewPriceRange(
-    @SerialName("min") val min: Double,
-    @SerialName("avg") val avg: Double,
-    @SerialName("max") val max: Double,
 )
 
 @Serializable

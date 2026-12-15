@@ -59,16 +59,27 @@ const EXCEPTIONS = {
   'POST /auth/approve-login': 'web',
   'POST /auth/email-not-me': 'web',
   'POST /auth/lock-account': 'web',
-  // The guest of a read-only share (share.html, later the app's guest mode): no account at all.
+  // The guest of a read-only share (views/share.html, later the app's guest mode): no account at all.
   'POST /share/open': 'share',
   'POST /share/confirm': 'share',
   'POST /share/logout': 'share',
   'GET /share/info': 'share',
   'GET /share/sets': 'share',
+  'GET /share/stats': 'share',
   'GET /share/parts': 'share',
+  'GET /share/parts/stats': 'share',
+  'GET /share/parts/colors': 'share',
+  'GET /share/parts/categories': 'share',
+  'GET /share/parts/manual': 'share',
   'GET /share/minifigs': 'share',
+  'GET /share/minifigs/stats': 'share',
+  'GET /share/minifigs/manual': 'share',
   'GET /share/wanted': 'share',
   'GET /share/finances': 'share',
+  'GET /share/finances/sets': 'share',
+  'GET /share/finances/parts': 'share',
+  'GET /share/finances/minifigs': 'share',
+  'GET /share/finances/overview': 'share',
 };
 
 test("the app's sign-in screen calls only open routes, and every open route is named", () => {

@@ -13,9 +13,11 @@ public/js/app.bundle.js.*
 public/js/share.bundle.js
 public/js/chunks/
 public/js/.build-*
-# The page is assembled from views/ by build-frontend.js (buildPage).
+# The pages are assembled from views/ by build-frontend.js (buildPage).
 public/index.html
 public/index.html.*.tmp
+public/share.html
+public/share.html.*.tmp
 
 # Laufzeitdaten: Bilder, Vorschaubilder, Uploads, Zwischenstände. Verankert, weil
 # views/data/ (Vorlagen der Ansicht „Daten“) Quellcode ist.

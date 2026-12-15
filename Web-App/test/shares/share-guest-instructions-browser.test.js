@@ -3,16 +3,17 @@
  * the same rows and badges, the owner's own upload included, no control that changes anything, and the
  * PDF opens in the app's viewer through the guest route.
  *
- * Counter-checks (A–C seen red on 14.12.2026, D–E on 15.12.2026, each alone, bundle rebuilt, then reverted):
- *   A  in public/js/views/guest/guest-dialogs.js openModal() without instructions(d.instructions, sn) →
- *      red: “the set dialog lists the instructions …” (the section stays hidden)
- *   B  guest-dialogs.js without the import of generic/pdfviewer.js → red: “the PDF opens in the app's
- *      viewer” (no handler: the click leaves the viewer closed)
- *   C  in public/share.html without <template id="pdfjs-source"> → red: the same test (“PDF.js missing”
+ * Counter-checks (15.12.2026 on the owner's dialog, each alone, bundle rebuilt, then reverted):
+ *   A  in public/js/views/gallery/set-detail.js openModal() handing showInstructions() an empty list →
+ *      red: “the set dialog lists the instructions …” (no rows)
+ *   B  public/js/guest-app.js without the import of generic/pdfviewer.js → red: “the PDF opens in the
+ *      app's viewer” (no handler: the click leaves the viewer closed)
+ *   C  in views/share.html without <template id="pdfjs-source"> → red: the same test (“PDF.js missing”
  *      instead of the pages)
- *   D  in guest-dialogs.js instructions() the file route always …/instructions/ → red: “the set dialog lists
- *      the instructions …” (the own upload's link)
- *   E  instructionRow() given `manual: false` → red: the same test (badge „Lokal“ instead of „Manuell“)
+ *   D  in src/shares/views.ts guestRoute() always …/instructions/ → red: “the set dialog lists the
+ *      instructions …” (the own upload's link)
+ *   E  in public/js/components/set-instructions.js the guest's rows with the remove button → red: the
+ *      same test (a control that writes)
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
  * Prerequisite: test DB via TEST_DATABASE_URL.

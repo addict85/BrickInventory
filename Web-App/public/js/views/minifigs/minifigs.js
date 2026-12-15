@@ -39,6 +39,7 @@ import {
 } from '../../components/manual-items.js';
 import { figCard } from '../../components/fig-cards.js';
 import { viewState } from '../../core/view-state.js';
+import { isGuest } from '../../core/share-mode.js';
 
 const minifigsState = viewState(() => ({
   /**
@@ -366,7 +367,7 @@ function renderManualFigsTable() {
         k,
         label: f.fig_name || '—',
         prefix: f.fig_number,
-        shortcut: 'Delete',
+        ...(isGuest() ? {} : { shortcut: 'Delete' }),
       });
       return html`<div class="man-tile cursor-pointer" data-click="openManDetail" data-arg="fig" data-arg2="${f.fig_number}" data-arg3="0">
         ${img}
@@ -378,7 +379,7 @@ function renderManualFigsTable() {
         </div>
         <div class="price man-price">${priceStr}</div>
         </div>
-        <div class="ca"><button type="button" class="delbtn" tabindex="-1" data-click="deleteManualFigStop"${genuine()} data-arg="${f.fig_number}" data-arg2="${f.user_id || ''}" data-key-hint="${tRaw('tile.delete_key')}" title="${t('figs.delete')}" aria-label="${tRaw('tile.delete_named', { name: f.fig_number })}">${TRASH_ICON_SVG}</button></div>
+        ${isGuest() ? '' : html`<div class="ca"><button type="button" class="delbtn" tabindex="-1" data-click="deleteManualFigStop"${genuine()} data-arg="${f.fig_number}" data-arg2="${f.user_id || ''}" data-key-hint="${tRaw('tile.delete_key')}" title="${t('figs.delete')}" aria-label="${tRaw('tile.delete_named', { name: f.fig_number })}">${TRASH_ICON_SVG}</button></div>`}
       </div>`;
     })}
   </div>`,

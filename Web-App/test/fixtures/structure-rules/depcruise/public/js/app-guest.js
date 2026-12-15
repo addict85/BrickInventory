@@ -1,3 +1,3 @@
-// expect: ui-app-no-guest-view
-import { guestView } from './views/guest/guest.js';
-export const misplaced = guestView;
+// expect: ui-app-no-guest-app
+import { startGuestApp } from './guest-app.js';
+export const misplaced = startGuestApp;
