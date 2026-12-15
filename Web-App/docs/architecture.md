@@ -319,12 +319,14 @@ bräche dort etwas:
 ## Oberfläche
 
 `public/` ist eine Seite (`index.html`) mit einem Bündel (dazu die Gastseite einer Freigabe,
-`share.html`, mit eigenem kleinem Bündel `js/share.bundle.js` aus `js/share-main.js`): `scripts/build-frontend.js`
+`share.html`, mit eigenem kleinem Bündel `js/share.bundle.js` aus `js/share-main.js`; die Ansichten
+des Besitzers lädt sie als Teil `js/guest-app.js`, docs/sharing.md): `scripts/build-frontend.js`
 (esbuild) baut aus `public/js/main.js` `public/js/app.bundle.js` (ein Erzeugnis, nicht
 in git). Ausserhalb des Bündels laufen nur `theme-boot.js`, die Wörterbücher in
 `public/locales/`, `pdfjs-boot.js` und `logviewer.js`.
 
-Auch `public/index.html` ist ein Erzeugnis: `buildPage()` setzt sie aus `views/` zusammen.
+Auch `public/index.html` und `public/share.html` sind Erzeugnisse: `buildPage()` setzt sie aus
+`views/index.html` und `views/share.html` zusammen.
 `views/index.html` ist der Rahmen (Kopf, Startgerüst, Leiste, Reihenfolge der Teile); jede
 Zeile `<!-- include <ansicht>/<teil>.html -->` steht für eine Vorlage, ein Tab oder ein Dialog
 je Datei, im Ordner der Ansicht, die ihn zeigt (`views/gallery/set-detail.html`), Geteiltes in
@@ -332,7 +334,7 @@ je Datei, im Ordner der Ansicht, die ihn zeigt (`views/gallery/set-detail.html`)
 
 Die Schicht eines Moduls ist sein Verzeichnis unter `public/js/` (`TIERS` in
 `scripts/build-frontend.js`); direkt in `public/js/` stehen nur die Einstiege (`main.js`,
-`admin-entry.js`, `setup-entry.js`, `vouchers-entry.js`, `share-main.js`) und die klassischen Skripte.
+`admin-entry.js`, `setup-entry.js`, `vouchers-entry.js`, `share-main.js`, `guest-app.js`) und die klassischen Skripte.
 
 | Schicht | Verzeichnis | Regel |
 |---|---|---|
@@ -342,7 +344,8 @@ Die Schicht eines Moduls ist sein Verzeichnis unter `public/js/` (`TIERS` in
 | Ansichten | `views/<ansicht>/` (`gallery/`, `catalog/`, `admin/` …) | Kern, Allgemein, Komponenten und Module des eigenen Ordners, keine andere Ansicht (`ui-view-to-view`) |
 
 Kein Modul einer Schicht importiert einen Einstieg (`ui-no-entry-import`); die Gastseite
-(`share-main.js`) nimmt nur Kern und Allgemein (`ui-share-page-no-app-view`).
+(`share-main.js`) nimmt nur Kern und Allgemein (`ui-share-page-no-app-view`), die Ansichten des
+Besitzers erst mit `guest-app.js`, das kein anderes Modul lädt (`ui-app-no-guest-app`).
 
 - **Zustand:** Geteilter Zustand steht in `state.js` (mit Settern), der eigene
   Zustand eines Moduls in einem `viewState()` (`view-state.js`); lose Modul-`let`
