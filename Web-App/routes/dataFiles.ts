@@ -42,8 +42,8 @@ export function buildDataFilesRouter(d: Pick<Services, 'household' | 'account' |
       const filePath = safeDataPath('uploads', segments);
       if (!filePath || !/^\d+$/.test(segments[0] ?? '')) return fileMissing(res);
       const owner = Number(segments[0]);
-      // Even administrators do not read foreign uploads (invoices, vouchers). Foreign
-      // answers like missing, so one cannot tell which accounts have files.
+      // Even administrators do not read foreign uploads (own instructions; vouchers lie encrypted
+      // under data/vouchers). Foreign answers like missing, so one cannot tell which accounts have files.
       if (!(await d.household.seesAccount(userId, owner))) return fileMissing(res);
       asAttachment(res, filePath);
       deliverFile(res, filePath);
