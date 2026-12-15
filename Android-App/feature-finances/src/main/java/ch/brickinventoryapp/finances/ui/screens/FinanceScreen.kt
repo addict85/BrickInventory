@@ -28,6 +28,7 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.ui.components.EmptySymbol
+import ch.brickinventoryapp.ui.components.HiddenInRecents
 import ch.brickinventoryapp.ui.components.LoadState
 import ch.brickinventoryapp.ui.components.PartialLoadFailed
 import ch.brickinventoryapp.ui.components.largeFont
@@ -90,6 +91,8 @@ internal fun FinanceScreen(
     /** Scroll state from outside: the target is discarded when a detail is opened. */
     listState: LazyListState = rememberLazyListState(),
 ) {
+    // Values and purchase prices stay out of the app overview even with the app lock off.
+    HiddenInRecents()
     val state = uiState.state
     val financeState = uiState.financeState
 

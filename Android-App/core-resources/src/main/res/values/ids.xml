@@ -4,4 +4,6 @@
     <item name="privacy_shield_count" type="id" />
     <!-- The same for the overlay protection (ui/components/OverlayGuard.kt). -->
     <item name="overlay_count" type="id" />
+    <!-- The same for the preview in the app overview (ui/components/HiddenInRecents.kt). -->
+    <item name="recents_hidden_count" type="id" />
 </resources>
