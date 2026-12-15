@@ -23,7 +23,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.brickinventoryapp.collection.ui.BarcodeUiState
 import ch.brickinventoryapp.collection.ui.GalleryDisplay
 import ch.brickinventoryapp.collection.ui.GalleryUiState
-import ch.brickinventoryapp.collection.ui.TilePrice
 import ch.brickinventoryapp.collection.ui.galleryDisplay
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryViewModel
 import ch.brickinventoryapp.collection.ui.viewmodel.GalleryViewModel
@@ -31,6 +30,7 @@ import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.model.domain.CatalogSetView
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.SetSort
+import ch.brickinventoryapp.model.domain.TilePrice
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.state.ui.FilterCount
@@ -55,6 +55,11 @@ import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.Spacing
+import ch.brickinventoryapp.uiinventory.gallery.GalleryHint
+import ch.brickinventoryapp.uiinventory.gallery.GalleryMetrics
+import ch.brickinventoryapp.uiinventory.gallery.IMAGE_ASPECT_RATIO
+import ch.brickinventoryapp.uiinventory.gallery.SetCard
+import ch.brickinventoryapp.uiinventory.gallery.label
 import ch.brickinventoryapp.uiinventory.ui.ActiveFilter
 import ch.brickinventoryapp.uiinventory.ui.SearchWithFilter
 import ch.brickinventoryapp.uiinventory.ui.accountFilter

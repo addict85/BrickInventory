@@ -3,9 +3,6 @@ package ch.brickinventoryapp.finances
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.core.app.ApplicationProvider
-import ch.brickinventoryapp.finances.ui.screens.financeFigRows
-import ch.brickinventoryapp.finances.ui.screens.financePartRows
-import ch.brickinventoryapp.finances.ui.screens.financeSetRows
 import ch.brickinventoryapp.model.domain.FiguresValuationView
 import ch.brickinventoryapp.model.domain.ManualMinifigView
 import ch.brickinventoryapp.model.domain.ManualPartView
@@ -15,6 +12,9 @@ import ch.brickinventoryapp.model.domain.ValuationSetView
 import ch.brickinventoryapp.model.domain.ValuationView
 import ch.brickinventoryapp.ui.testing.ImageRequests
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
+import ch.brickinventoryapp.uiinventory.finances.financeFigRows
+import ch.brickinventoryapp.uiinventory.finances.financePartRows
+import ch.brickinventoryapp.uiinventory.finances.financeSetRows
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test

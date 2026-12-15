@@ -57,9 +57,7 @@ import ch.brickinventoryapp.app.nav.AppTarget
 import ch.brickinventoryapp.app.nav.Tab
 import ch.brickinventoryapp.app.testing.Examples
 import ch.brickinventoryapp.collection.ui.CollectionTarget
-import ch.brickinventoryapp.collection.ui.TilePrice
 import ch.brickinventoryapp.collection.ui.screens.GalleryRoute
-import ch.brickinventoryapp.collection.ui.screens.SetCard
 import ch.brickinventoryapp.collection.ui.screens.SetDetailRoute
 import ch.brickinventoryapp.collection.ui.screens.WantedRoute
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryViewModel
@@ -70,12 +68,12 @@ import ch.brickinventoryapp.dataapi.collection.SetCreateStep
 import ch.brickinventoryapp.dataapi.collection.SetCreator
 import ch.brickinventoryapp.finances.ui.FinanceTarget
 import ch.brickinventoryapp.finances.ui.screens.FinanceRoute
-import ch.brickinventoryapp.finances.ui.setRows
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.SetView
+import ch.brickinventoryapp.model.domain.TilePrice
 import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.parts.ui.PartsTarget
 import ch.brickinventoryapp.parts.ui.screens.PartsRoute
@@ -89,6 +87,8 @@ import ch.brickinventoryapp.ui.testing.driveUntil
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.ui.util.fmtMoney
 import ch.brickinventoryapp.ui.util.fmtPercent
+import ch.brickinventoryapp.uiinventory.finances.setRows
+import ch.brickinventoryapp.uiinventory.gallery.SetCard
 import ch.brickinventoryapp.uistate.ErrorClass
 import ch.brickinventoryapp.uistate.loading
 import coil3.intercept.Interceptor

@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.parts.ui.screens
+package ch.brickinventoryapp.uiinventory.parts
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -51,7 +51,7 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 
 @Composable
-internal fun ManualPartTile(
+public fun ManualPartTile(
     part: ManualPartView,
     serverUrl: String,
     imageLoader: ImageLoader,
@@ -156,7 +156,7 @@ private val ROW_IMAGE_WIDTH = 96.dp
 
 /** Section heading inside the grids (manually entered / from sets). */
 @Composable
-internal fun SectionHeader(text: String) {
+public fun SectionHeader(text: String) {
     SectionTitle(
         text,
         Modifier.padding(horizontal = Spacing.hairline, vertical = Spacing.tiny)
@@ -169,7 +169,7 @@ internal fun SectionHeader(text: String) {
  * web app fit on no phone.
  */
 @Composable
-internal fun PartTableRow(
+public fun PartTableRow(
     part: PartView,
     serverUrl: String,
     imageLoader: ImageLoader,

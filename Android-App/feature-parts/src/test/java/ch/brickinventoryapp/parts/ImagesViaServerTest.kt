@@ -6,11 +6,11 @@ import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.model.domain.FigureView
 import ch.brickinventoryapp.model.domain.PartView
 import ch.brickinventoryapp.parts.ui.PlPart
-import ch.brickinventoryapp.parts.ui.screens.MinifigCard
-import ch.brickinventoryapp.parts.ui.screens.PartCard
 import ch.brickinventoryapp.parts.ui.screens.PartListRow
 import ch.brickinventoryapp.ui.testing.ImageRequests
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
+import ch.brickinventoryapp.uiinventory.parts.MinifigCard
+import ch.brickinventoryapp.uiinventory.parts.PartCard
 import coil3.ImageLoader
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

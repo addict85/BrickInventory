@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.parts.ui.screens
+package ch.brickinventoryapp.uiinventory.parts
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -44,7 +44,7 @@ import ch.brickinventoryapp.uiinventory.ui.quantityFromSet
 import coil3.ImageLoader
 
 @Composable
-internal fun ManualFigTile(
+public fun ManualFigTile(
     fig: ManualMinifigView,
     serverUrl: String,
     imageLoader: ImageLoader,
@@ -108,7 +108,7 @@ public fun MinifigCard(
  * both would be constant.
  */
 @Composable
-internal fun MinifigTableRow(
+public fun MinifigTableRow(
     fig: FigureView,
     serverUrl: String,
     imageLoader: ImageLoader,

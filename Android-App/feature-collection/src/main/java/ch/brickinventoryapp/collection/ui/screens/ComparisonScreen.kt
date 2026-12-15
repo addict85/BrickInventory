@@ -18,7 +18,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import ch.brickinventoryapp.collection.ui.comparisonUrl
 import ch.brickinventoryapp.collection.ui.viewmodel.ComparisonActions
 import ch.brickinventoryapp.collection.ui.viewmodel.ComparisonUiState
 import ch.brickinventoryapp.collection.ui.viewmodel.ComparisonViewModel
@@ -33,6 +32,7 @@ import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.util.NumericInput
 import ch.brickinventoryapp.ui.util.openExtern
+import ch.brickinventoryapp.uiinventory.setdetail.comparisonUrl
 import kotlinx.coroutines.launch
 
 /** The page at its destination: state and actions from its ViewModel. */

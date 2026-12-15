@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.collection.ui.screens
+package ch.brickinventoryapp.uiinventory.wanted
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -34,7 +34,7 @@ import ch.brickinventoryapp.uiinventory.ui.InfoBadge
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun WantedItemRow(
+public fun WantedItemRow(
     w: WantedItemView,
     serverUrl: String,
     imageLoader: coil3.ImageLoader,
@@ -151,4 +151,4 @@ private fun FlowRowScope.PriceSlot(price: Money?, currency: CurrencyCode) {
 }
 
 /** Minimum width of a watchlist column. */
-internal val WANTED_COLUMN = 340.dp
+public val WANTED_COLUMN: androidx.compose.ui.unit.Dp = 340.dp

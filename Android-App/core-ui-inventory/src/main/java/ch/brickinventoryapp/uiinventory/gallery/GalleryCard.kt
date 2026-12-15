@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.collection.ui.screens
+package ch.brickinventoryapp.uiinventory.gallery
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
@@ -9,10 +9,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import ch.brickinventoryapp.collection.ui.TilePrice
-import ch.brickinventoryapp.collection.ui.tileMarketPrice
 import ch.brickinventoryapp.model.domain.CurrencyCode
+import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.SetView
+import ch.brickinventoryapp.model.domain.TilePrice
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.largeFont
 import ch.brickinventoryapp.ui.theme.LocalIsBrickTheme
@@ -151,3 +151,11 @@ public fun SetCard(
     }
     TileFrame(look, position, picked, onClick = { onClick(set.setNumber) }, canvas = canvas, texts = texts)
 }
+
+/**
+ * The tile's amount: always the market price, never the purchase price. Tiles that
+ * switched silently between both made neighbors incomparable; the server marks its
+ * purchase-price fallback with source "purchase".
+ */
+public fun tileMarketPrice(price: TilePrice?): Money? =
+    price?.takeIf { it.source != "purchase" }?.amount?.takeIf { it.positive }

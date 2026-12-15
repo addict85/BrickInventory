@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.finances.ui.screens
+package ch.brickinventoryapp.uiinventory.finances
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
@@ -35,7 +35,7 @@ import java.time.Instant
 
 /** Market value and profit: the figures a glance at the page is for. */
 @Composable
-internal fun FinanceHero(o: FinanceOverviewView, fmtValue: (Money?) -> String) {
+public fun FinanceHero(o: FinanceOverviewView, fmtValue: (Money?) -> String) {
     val c = o.cards
     val missing = o.positions.withoutMarketPrice
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
@@ -60,7 +60,7 @@ internal fun FinanceHero(o: FinanceOverviewView, fmtValue: (Money?) -> String) {
 
 /** The purchase sums, the note on what they cover and the price range, folded behind one row. */
 @Composable
-internal fun FinanceDetails(o: FinanceOverviewView, fmtValue: (Money?) -> String, fmtDate: (Instant) -> String) {
+public fun FinanceDetails(o: FinanceOverviewView, fmtValue: (Money?) -> String, fmtDate: (Instant) -> String) {
     val c = o.cards
     var open by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
@@ -235,7 +235,7 @@ private fun FinanceBasisNote(o: FinanceOverviewView, fmtValue: (Money?) -> Strin
 
 /** „Stand von …“ over a stored overview: what shows is not from now. */
 @Composable
-internal fun StoredOverviewNote(asOf: String) {
+public fun StoredOverviewNote(asOf: String) {
     InfoLine(Icons.Outlined.Schedule) {
         Text(
             stringResource(R.string.finance_as_of, asOf),

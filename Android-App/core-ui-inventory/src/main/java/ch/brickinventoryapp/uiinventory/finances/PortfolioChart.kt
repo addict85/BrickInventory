@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.finances.ui.screens
+package ch.brickinventoryapp.uiinventory.finances
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
@@ -27,14 +27,14 @@ import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.uiinventory.ui.PnlBadge
 
 /** The labels of a chart, already in the display language: the screen formats, the chart places. */
-internal class ChartTexts(
-    val marketValue: String,
-    val xTicks: List<String>,
-    val yTicks: List<String>,
-    val reference: String?,
-    val since: String?,
+public class ChartTexts(
+    public val marketValue: String,
+    public val xTicks: List<String>,
+    public val yTicks: List<String>,
+    public val reference: String?,
+    public val since: String?,
     /** What TalkBack reads instead of the canvas. */
-    val summary: String,
+    public val summary: String,
 )
 
 /**
@@ -43,7 +43,7 @@ internal class ChartTexts(
  * of the area. As on the web page: area under the line, end dot, change „since“ the first day.
  */
 @Composable
-internal fun PortfolioChart(
+public fun PortfolioChart(
     chart: OverviewChartView?,
     texts: ChartTexts?,
     isLoading: Boolean,
@@ -113,7 +113,7 @@ internal fun PortfolioChart(
  * column ate a third of a fixed 180 dp, and the line shrank to a strip.
  */
 @Composable
-internal fun chartHeight(): Dp = CHART_PLOT + withFont(CHART_LABELS)
+public fun chartHeight(): Dp = CHART_PLOT + withFont(CHART_LABELS)
 
 private val CHART_PLOT = 132.dp
 private val CHART_LABELS = 48.dp
@@ -238,16 +238,16 @@ private fun DrawScope.drawReference(y: Float, label: String?, measurer: TextMeas
 }
 
 /** The plot's left and right edge and its bottom, above the date row. */
-internal class PlotEdges(val left: Float, val right: Float, val bottom: Float)
+public class PlotEdges(public val left: Float, public val right: Float, public val bottom: Float)
 
 /** Where the label's box stands; [overCurve] when no place beside the line was free of the curve. */
-internal class LabelPlace(val at: Offset, val overCurve: Boolean)
+public class LabelPlace(public val at: Offset, public val overCurve: Boolean)
 
 /**
  * The purchase price label's place for a line at [line]: above on the right, else below, else the same on the
  * left; [clear] apart from the line. Below never reaches into the date row: a label there hid the ticks.
  */
-internal fun labelPlace(line: Float, box: Size, clear: Float, plot: PlotEdges, curve: List<Offset>): LabelPlace {
+public fun labelPlace(line: Float, box: Size, clear: Float, plot: PlotEdges, curve: List<Offset>): LabelPlace {
     val tops = listOf(line - clear - box.height, line + clear).filter { it >= 0f && it + box.height <= plot.bottom }
     val lefts = listOf(plot.right - box.width, plot.left + clear)
     val places = lefts.flatMap { l -> tops.map { t -> Offset(l, t) } }

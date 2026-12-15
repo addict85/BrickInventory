@@ -56,6 +56,12 @@ import ch.brickinventoryapp.ui.loadingIndicator
 import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.theme.colorFromHex
+import ch.brickinventoryapp.uiinventory.parts.ManualPartTile
+import ch.brickinventoryapp.uiinventory.parts.PartCard
+import ch.brickinventoryapp.uiinventory.parts.PartTableRow
+import ch.brickinventoryapp.uiinventory.parts.PartsFilterEntry
+import ch.brickinventoryapp.uiinventory.parts.PartsMetrics
+import ch.brickinventoryapp.uiinventory.parts.SectionHeader
 import ch.brickinventoryapp.uiinventory.ui.SearchWithFilter
 import ch.brickinventoryapp.uistate.ListView
 import ch.brickinventoryapp.uistate.Load

@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.collection
+package ch.brickinventoryapp.uiinventory
 
 import android.content.Context
 import androidx.compose.foundation.layout.Box
@@ -24,17 +24,17 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
-import ch.brickinventoryapp.collection.ui.TilePrice
-import ch.brickinventoryapp.collection.ui.screens.SetCard
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.SetView
+import ch.brickinventoryapp.model.domain.TilePrice
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.ui.util.fmtMoney
 import ch.brickinventoryapp.ui.util.fmtPercent
+import ch.brickinventoryapp.uiinventory.gallery.SetCard
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

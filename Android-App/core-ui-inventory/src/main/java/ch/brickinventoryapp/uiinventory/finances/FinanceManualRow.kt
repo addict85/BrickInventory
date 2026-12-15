@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.finances.ui.screens
+package ch.brickinventoryapp.uiinventory.finances
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.filled.*
@@ -24,7 +24,7 @@ import ch.brickinventoryapp.uiinventory.ui.quantityManual
 import coil3.ImageLoader
 
 @Composable
-internal fun ManualFinanceRow(
+public fun ManualFinanceRow(
     imageUrl: String?,
     imageLoader: ImageLoader,
     /** Opens the detail dialog — analogous to the set row, which leads to the screen. */
@@ -136,7 +136,7 @@ internal fun ManualFinanceRow(
 }
 
 @Composable
-internal fun SubtotalRow(label: String, value: String) {
+public fun SubtotalRow(label: String, value: String) {
     LabelAndValue(
         label,
         value,
@@ -146,7 +146,7 @@ internal fun SubtotalRow(label: String, value: String) {
 }
 
 @Composable
-internal fun PriceColumn(label: String, value: String, color: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onPrimary) {
+public fun PriceColumn(label: String, value: String, color: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onPrimary) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(label, style = MaterialTheme.typography.bodySmall, color = color)
         Text(value, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium, color = color)
@@ -158,7 +158,7 @@ internal fun PriceColumn(label: String, value: String, color: androidx.compose.u
  * goes on its own line: on one line it squeezed the set's name into single letters.
  */
 @Composable
-internal fun purchaseLabel(total: String, each: String?): String =
+public fun purchaseLabel(total: String, each: String?): String =
     if (each != null) {
         stringResource(R.string.finance_purchase_total, total, each)
     } else {

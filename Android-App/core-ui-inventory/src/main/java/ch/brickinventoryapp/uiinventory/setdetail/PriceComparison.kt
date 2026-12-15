@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.collection.ui
+package ch.brickinventoryapp.uiinventory.setdetail
 
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
@@ -23,14 +23,14 @@ import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.util.openExtern
 
 /** The search at toppreise.ch; the query is encoded, a `#` or `&` would change the address. */
-internal fun comparisonUrl(query: String): String =
+public fun comparisonUrl(query: String): String =
     "https://www.toppreise.ch/produktsuche".toUri().buildUpon().appendQueryParameter("q", query).build().toString()
 
 /**
  * The same query the server builds (`catalog/priceComparison.ts`): "LEGO", the number without
  * its variant and the name. Used where the server sent no address, e.g. right after a scan.
  */
-internal fun setComparisonUrl(setNumber: String, name: String?): String? {
+public fun setComparisonUrl(setNumber: String, name: String?): String? {
     val number = setNumber.replace(Regex("-\\d+$"), "").trim()
     if (number.isEmpty()) return null
     return comparisonUrl(listOf("LEGO", number, name?.trim().orEmpty()).filter { it.isNotEmpty() }.joinToString(" "))
@@ -42,7 +42,7 @@ internal fun setComparisonUrl(setNumber: String, name: String?): String? {
  * that no browser opened it.
  */
 @Composable
-internal fun PriceComparisonButton(url: String, addresses: AddressRules, onNoApp: () -> Unit, modifier: Modifier = Modifier) {
+public fun PriceComparisonButton(url: String, addresses: AddressRules, onNoApp: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     OutlinedButton(
         onClick = { if (!openExtern(context, addresses.external(url))) onNoApp() },

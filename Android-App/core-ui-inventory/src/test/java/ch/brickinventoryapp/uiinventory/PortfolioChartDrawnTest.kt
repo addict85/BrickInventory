@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.finances
+package ch.brickinventoryapp.uiinventory
 
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
@@ -12,8 +12,6 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
-import ch.brickinventoryapp.finances.ui.screens.ChartTexts
-import ch.brickinventoryapp.finances.ui.screens.PortfolioChart
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.ChartPointView
 import ch.brickinventoryapp.model.domain.Money
@@ -22,6 +20,8 @@ import ch.brickinventoryapp.model.domain.TimeTickView
 import ch.brickinventoryapp.model.domain.ValueTickView
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.ui.theme.LocalChartColors
+import ch.brickinventoryapp.uiinventory.finances.ChartTexts
+import ch.brickinventoryapp.uiinventory.finances.PortfolioChart
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test

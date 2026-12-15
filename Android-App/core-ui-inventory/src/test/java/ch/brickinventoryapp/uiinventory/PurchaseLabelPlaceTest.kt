@@ -1,9 +1,9 @@
-package ch.brickinventoryapp.finances
+package ch.brickinventoryapp.uiinventory
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import ch.brickinventoryapp.finances.ui.screens.PlotEdges
-import ch.brickinventoryapp.finances.ui.screens.labelPlace
+import ch.brickinventoryapp.uiinventory.finances.PlotEdges
+import ch.brickinventoryapp.uiinventory.finances.labelPlace
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

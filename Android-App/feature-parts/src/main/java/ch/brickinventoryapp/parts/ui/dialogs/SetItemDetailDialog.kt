@@ -17,7 +17,6 @@ import ch.brickinventoryapp.model.domain.ComponentHeaderView
 import ch.brickinventoryapp.model.domain.UsingSetView
 import ch.brickinventoryapp.model.util.resolveFullUrlViaProxy
 import ch.brickinventoryapp.parts.ui.SetItemUiState
-import ch.brickinventoryapp.parts.ui.screens.PartDetailHeader
 import ch.brickinventoryapp.parts.ui.viewmodel.SetItemActions
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.ui.StorageUiState
@@ -29,6 +28,7 @@ import ch.brickinventoryapp.ui.components.categoryTranslator
 import ch.brickinventoryapp.ui.components.colorTranslator
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.util.rememberTileImageWithFallback
+import ch.brickinventoryapp.uiinventory.parts.PartDetailHeader
 import ch.brickinventoryapp.uiinventory.ui.LocationField
 import ch.brickinventoryapp.uiinventory.ui.TableRow
 import ch.brickinventoryapp.uiinventory.ui.quantityFromSet

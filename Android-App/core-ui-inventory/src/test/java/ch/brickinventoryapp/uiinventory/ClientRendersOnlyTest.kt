@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.finances
+package ch.brickinventoryapp.uiinventory
 
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.ui.test.isToggleable
@@ -8,10 +8,10 @@ import androidx.compose.ui.test.performClick
 import ch.brickinventoryapp.contract.FinanceOverviewResponse
 import ch.brickinventoryapp.contract.mapping.asView
 import ch.brickinventoryapp.contract.testing.decodeCompleted
-import ch.brickinventoryapp.finances.ui.screens.FinanceDetails
-import ch.brickinventoryapp.finances.ui.screens.FinanceHero
-import ch.brickinventoryapp.finances.ui.screens.financeGrandTotal
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
+import ch.brickinventoryapp.uiinventory.finances.FinanceDetails
+import ch.brickinventoryapp.uiinventory.finances.FinanceHero
+import ch.brickinventoryapp.uiinventory.finances.financeGrandTotal
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule

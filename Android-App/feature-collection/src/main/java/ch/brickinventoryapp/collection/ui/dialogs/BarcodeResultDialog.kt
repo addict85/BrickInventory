@@ -21,8 +21,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.*
 import ch.brickinventoryapp.collection.ui.BarcodeUiState
-import ch.brickinventoryapp.collection.ui.PriceComparisonButton
-import ch.brickinventoryapp.collection.ui.setComparisonUrl
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryActions
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryViewModel
 import ch.brickinventoryapp.model.address.AddressRules
@@ -43,6 +41,8 @@ import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.title
 import ch.brickinventoryapp.ui.util.NumericInput
 import ch.brickinventoryapp.ui.util.fmtInt
+import ch.brickinventoryapp.uiinventory.setdetail.PriceComparisonButton
+import ch.brickinventoryapp.uiinventory.setdetail.setComparisonUrl
 import ch.brickinventoryapp.uiinventory.ui.ConditionRow
 import ch.brickinventoryapp.uiinventory.ui.InfoBadge
 import ch.brickinventoryapp.uiinventory.ui.OwnerPicker

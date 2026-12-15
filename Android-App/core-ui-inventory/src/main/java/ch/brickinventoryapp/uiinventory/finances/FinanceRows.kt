@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.finances.ui
+package ch.brickinventoryapp.uiinventory.finances
 
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.ManualMinifigView
@@ -50,7 +50,7 @@ public fun setRows(sets: List<ValuationSetView>): List<Pair<ValuationSetView, Fi
         )
     }
 
-internal fun partRows(parts: List<ManualPartView>): List<Pair<ManualPartView, FinanceRow>> =
+public fun partRows(parts: List<ManualPartView>): List<Pair<ManualPartView, FinanceRow>> =
     perPurchasePrice(parts) { it.acquisitions }.map { (p, acq) ->
         p to FinanceRow(
             "part_${p.id}#${acq?.id ?: 0}", acq?.quantity ?: p.quantity,
@@ -59,7 +59,7 @@ internal fun partRows(parts: List<ManualPartView>): List<Pair<ManualPartView, Fi
         )
     }
 
-internal fun minifigRows(figs: List<ManualMinifigView>): List<Pair<ManualMinifigView, FinanceRow>> =
+public fun minifigRows(figs: List<ManualMinifigView>): List<Pair<ManualMinifigView, FinanceRow>> =
     perPurchasePrice(figs) { it.acquisitions }.map { (f, acq) ->
         f to FinanceRow(
             "fig_${f.id}#${acq?.id ?: 0}", acq?.quantity ?: f.quantity,

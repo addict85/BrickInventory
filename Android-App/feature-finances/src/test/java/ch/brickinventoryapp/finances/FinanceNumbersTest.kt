@@ -8,13 +8,13 @@ import ch.brickinventoryapp.contract.ValuationResponse
 import ch.brickinventoryapp.contract.mapping.asView
 import ch.brickinventoryapp.contract.testing.decodeCompleted
 import ch.brickinventoryapp.contract.testing.testVoucher
-import ch.brickinventoryapp.finances.ui.minifigRows
-import ch.brickinventoryapp.finances.ui.partRows
-import ch.brickinventoryapp.finances.ui.setRows
 import ch.brickinventoryapp.finances.ui.voucherSum
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.Money
+import ch.brickinventoryapp.uiinventory.finances.minifigRows
+import ch.brickinventoryapp.uiinventory.finances.partRows
+import ch.brickinventoryapp.uiinventory.finances.setRows
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

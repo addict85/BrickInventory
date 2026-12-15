@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.parts.ui.screens
+package ch.brickinventoryapp.uiinventory.parts
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -31,7 +31,7 @@ import coil3.ImageLoader
  * entry has; two separate layouts would make the same part look different depending on origin.
  */
 @Composable
-internal fun PartDetailHeader(
+public fun PartDetailHeader(
     image: String?,
     imageLoader: ImageLoader,
     title: String?,
@@ -76,4 +76,4 @@ internal fun PartDetailHeader(
 }
 
 /** Height of the image in the header; the same in the sheet and on its own page. */
-internal val PART_IMAGE_HEIGHT = 200.dp
+public val PART_IMAGE_HEIGHT: androidx.compose.ui.unit.Dp = 200.dp

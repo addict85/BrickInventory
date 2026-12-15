@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.finances.ui.screens
+package ch.brickinventoryapp.uiinventory.finances
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
@@ -14,10 +14,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import ch.brickinventoryapp.finances.ui.FinanceRow
-import ch.brickinventoryapp.finances.ui.minifigRows
-import ch.brickinventoryapp.finances.ui.partRows
-import ch.brickinventoryapp.finances.ui.setRows
 import ch.brickinventoryapp.model.domain.FiguresValuationView
 import ch.brickinventoryapp.model.domain.FinanceOverviewView
 import ch.brickinventoryapp.model.domain.ItemKind
@@ -46,7 +42,7 @@ import coil3.ImageLoader
 // on `LazyListScope` instead of @Composable functions, because they enter items into the list.
 
 /** Grand total under the rows: the sections' values and the total from the server's overview. */
-internal fun LazyListScope.financeGrandTotal(overview: FinanceOverviewView, fmtValue: (Money?) -> String) {
+public fun LazyListScope.financeGrandTotal(overview: FinanceOverviewView, fmtValue: (Money?) -> String) {
     item {
         val s = overview.sections
         Spacer(Modifier.height(Spacing.tiny))
@@ -99,7 +95,7 @@ internal fun LazyListScope.financeGrandTotal(overview: FinanceOverviewView, fmtV
 }
 
 /** Manually entered minifigures, listed one by one. */
-internal fun LazyListScope.financeFigRows(
+public fun LazyListScope.financeFigRows(
     figsValuation: FiguresValuationView?,
     showFigs: Boolean,
     serverUrl: String,
@@ -147,7 +143,7 @@ internal fun LazyListScope.financeFigRows(
 }
 
 /** Manually entered parts, listed one by one. */
-internal fun LazyListScope.financePartRows(
+public fun LazyListScope.financePartRows(
     partsValuation: PartsValuationView?,
     showParts: Boolean,
     serverUrl: String,
@@ -233,7 +229,7 @@ private fun RowScope.FinanceSetDetails(set: ValuationSetView, row: FinanceRow) {
 }
 
 /** One complete card PER PURCHASE PRICE — see the reasoning in the body. */
-internal fun LazyListScope.financeSetRows(
+public fun LazyListScope.financeSetRows(
     valuation: ValuationView,
     showSets: Boolean,
     serverUrl: String,
@@ -325,7 +321,7 @@ internal fun LazyListScope.financeSetRows(
  * nothing is restricted; a click clears the selection. The remaining three toggle their row kind
  * individually. The set lives in FinanceUiState; why, is stated there.
  */
-internal fun LazyListScope.financeCategoryFilter(
+public fun LazyListScope.financeCategoryFilter(
     active: Set<String>,
     toggleOn: (String) -> Unit,
     onAll: () -> Unit,

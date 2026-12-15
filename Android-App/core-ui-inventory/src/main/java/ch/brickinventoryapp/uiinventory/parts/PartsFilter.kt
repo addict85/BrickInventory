@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.parts.ui.screens
+package ch.brickinventoryapp.uiinventory.parts
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -47,7 +47,7 @@ import ch.brickinventoryapp.ui.util.fmtInt
  * addresses with different field names, and two separate shapes had drifted apart. [value] "" means „all“;
  * [count] is distinct parts, the number the web app shows.
  */
-internal data class PartsFilterEntry(
+public data class PartsFilterEntry(
     val value: String,
     val text: String,
     val count: Int,
@@ -61,7 +61,7 @@ internal data class PartsFilterEntry(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun PartsFilterRow(
+public fun PartsFilterRow(
     colors: List<PartsFilterEntry>,
     categories: List<PartsFilterEntry>,
     colorSelected: String,

@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.collection.ui.screens
+package ch.brickinventoryapp.uiinventory.gallery
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -447,7 +447,7 @@ internal fun TileFrame(
 private val ROW_IMAGE_WIDTH = 96.dp
 
 /** Aspect ratio of a tile's image area — that of the set images. */
-internal const val IMAGE_ASPECT_RATIO = 4f / 3f
+public const val IMAGE_ASPECT_RATIO: Float = 4f / 3f
 
 /** Badges on the image: the image's inner padding plus a margin, so they don't sit on its corner. */
 private val BADGE_EDGE = Spacing.small + Spacing.tiny
