@@ -30,11 +30,13 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.ui.StorageUiState
 import ch.brickinventoryapp.ui.components.CatalogDetailRow
 import ch.brickinventoryapp.ui.components.DetailTopAppBar
+import ch.brickinventoryapp.ui.components.MessageHost
 import ch.brickinventoryapp.ui.components.PartialLoadFailed
 import ch.brickinventoryapp.ui.components.ProductImage
 import ch.brickinventoryapp.ui.components.SectionTitle
 import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.components.ZoomableImageDialog
+import ch.brickinventoryapp.ui.components.rememberMessages
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
 import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.components.withFont
@@ -82,8 +84,9 @@ internal fun WantedItemDetailScreen(
     // LocalContext delivers stale values after a config change (Lint
     // LocalContextGetResourceValueCall).
     val noAppText = stringResource(R.string.common_no_app_to_open)
-    // Snackbar in its own scaffold instead of Toast: stays readable until TalkBack is done.
-    val messages = remember { SnackbarHostState() }
+    // The app's message host instead of Toast: stays readable until TalkBack is done, and the ViewModel's
+    // messages appear here instead of waiting for the next tab.
+    val messages = rememberMessages()
     val area = rememberCoroutineScope()
     // The same dialog as in the list, not a second one: quantity, purchase price
     // and condition must be the same mask here.
@@ -101,7 +104,7 @@ internal fun WantedItemDetailScreen(
     LeaveWhenGone(wantedItem == null, list.fetch.loading, list.wantedItem.isNotEmpty(), onBack)
 
     Scaffold(
-        snackbarHost = { SnackbarHost(messages) },
+        snackbarHost = { MessageHost(messages) },
         topBar = { WantedItemTopBar(wantedItem?.name ?: setNumber, wantedItem, actions, onBack) },
     ) { padding ->
         if (wantedItem == null) {

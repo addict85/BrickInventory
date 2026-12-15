@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.catalog.ui
 
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -21,6 +22,8 @@ import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.navigation.AreaEnvironment
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.ui.components.ListAndDetail
+import ch.brickinventoryapp.ui.listAndDetail
 
 /**
  * What the catalog needs from other areas: entering belongs to the gallery, the
@@ -57,9 +60,51 @@ public fun NavGraphBuilder.catalogGraph(navigation: CatalogNavigation) {
                 )
             }
         }
-        composable<CatalogTarget.CatalogDetail> { backStack -> CatalogDetailTarget(navigation, backStack) }
+        composable<CatalogTarget.CatalogDetail> { backStack -> CatalogBesideDetail(navigation, backStack) }
     }
 }
+
+/**
+ * On wide windows the catalog list stays to the left of the detail, as gallery, wishlist and parts do: comparing
+ * sets is the catalog's common case, and each one would otherwise need a way back. A different set replaces the
+ * detail instead of stacking over it.
+ */
+@Composable
+private fun CatalogBesideDetail(navigation: CatalogNavigation, backStack: NavBackStackEntry) {
+    val navController = navigation.navController
+    val listBelow = remember(backStack) {
+        runCatching { navController.getBackStackEntry<CatalogTarget.Catalog>() }.getOrNull()
+    }
+    BoxWithConstraints {
+        if (listBelow == null || !listAndDetail(maxWidth.value)) {
+            CatalogDetailTarget(navigation, backStack)
+            return@BoxWithConstraints
+        }
+        val catalog = catalogViewModel(navController, backStack)
+        val state by navigation.session.collectAsStateWithLifecycle()
+        val open = backStack.toRoute<CatalogTarget.CatalogDetail>().setNumber
+        navigation.Tab(stringResource(R.string.nav_catalog)) {
+            ListAndDetail(
+                onCloseDetail = { navController.popBackStack() },
+                list = {
+                    CatalogRoute(
+                        catalog = catalog,
+                        serverUrl = state.serverUrl,
+                        imageLoader = navigation.images,
+                        scrollMemory = navigation.scrollMemory,
+                        onSetClick = { if (it != open) navController.replaceDetail(CatalogTarget.CatalogDetail(it)) },
+                        onAddClick = { navController.replaceDetail(CatalogTarget.CatalogDetail(it, add = true)) },
+                    )
+                },
+                detail = { CatalogDetailTarget(navigation, backStack) },
+            )
+        }
+    }
+}
+
+/** The next detail takes the place of the open one; back then leads to the list, not through every set seen. */
+private fun NavHostController.replaceDetail(target: CatalogTarget.CatalogDetail) =
+    navigate(target) { popUpTo<CatalogTarget.CatalogDetail> { inclusive = true } }
 
 /** The catalog detail; its own function, so the graph stays short. */
 @Composable

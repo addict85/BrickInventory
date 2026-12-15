@@ -33,10 +33,12 @@ import ch.brickinventoryapp.state.ui.StorageUiState
 import ch.brickinventoryapp.ui.components.DetailTopAppBar
 import ch.brickinventoryapp.ui.components.ErrorHint
 import ch.brickinventoryapp.ui.components.LoadCircle
+import ch.brickinventoryapp.ui.components.MessageHost
 import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.components.StateHint
 import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.components.ZoomableImageDialog
+import ch.brickinventoryapp.ui.components.rememberMessages
 import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.LocalAccentSurfaces
 import ch.brickinventoryapp.ui.theme.ReadingWidth
@@ -143,11 +145,12 @@ internal fun SetDetailScreen(
     // MinifigsScreen in a second, diverging version.
     fun fmtDate(time: Instant?) = fmtTag(time) ?: "—"
 
-    // Snackbar in its own scaffold instead of Toast: stays readable until TalkBack is done.
-    val messages = remember { SnackbarHostState() }
+    // The app's message host instead of Toast: stays readable until TalkBack is done, and the ViewModel's
+    // messages appear here instead of waiting for the next tab.
+    val messages = rememberMessages()
     val noAppText = stringResource(R.string.common_no_app_to_open)
     Scaffold(
-        snackbarHost = { SnackbarHost(messages) },
+        snackbarHost = { MessageHost(messages) },
         topBar = {
             SetDetailTopBar(set?.name ?: setNumber, onBack) {
                 if (undoPossible) onDelete(setNumber) else showSetDeleteConfirm = true

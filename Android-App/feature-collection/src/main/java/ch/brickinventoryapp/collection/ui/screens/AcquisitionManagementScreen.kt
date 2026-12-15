@@ -30,7 +30,9 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.ui.components.DetailTopAppBar
+import ch.brickinventoryapp.ui.components.MessageHost
 import ch.brickinventoryapp.ui.components.UndoMessage
+import ch.brickinventoryapp.ui.components.rememberMessages
 import ch.brickinventoryapp.ui.theme.ReadingWidth
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.theme.centeredUntil
@@ -57,7 +59,7 @@ public fun AcquisitionManagementRoute(
     val glance by vm.viewport.collectAsStateWithLifecycle()
     val manDetailState by remember(type, id, colorId) { vm.purchasesOf(type, id, colorId) }.collectAsStateWithLifecycle()
     val gone = vm.purchaseRoute.value.collectAsStateWithLifecycle().value
-    val message = remember { SnackbarHostState() }
+    val message = rememberMessages()
     UndoMessage(gone, stringResource(R.string.acq_deleted), message, vm.purchaseRoute::undo, vm.purchaseRoute::execute)
     AcquisitionManagementScreen(
         PurchasesState(state, glance, manDetailState, gone?.purchaseId),
@@ -90,7 +92,7 @@ internal fun AcquisitionManagementScreen(
     colorId: Int = WITHOUT_COLOR,
     title: String,
     onBack: () -> Unit,
-    message: SnackbarHostState = remember { SnackbarHostState() },
+    message: SnackbarHostState = rememberMessages(),
 ) {
     val manDetailState = uiState.manDetailState
     val acquisitions = manDetailState.acquisitions.filterNot { it.id == uiState.routePurchaseId }
@@ -100,7 +102,7 @@ internal fun AcquisitionManagementScreen(
     val item = PurchaseItem(type, id, colorId)
 
     Scaffold(
-        snackbarHost = { SnackbarHost(message) },
+        snackbarHost = { MessageHost(message) },
         topBar = {
             // The title is a part or set name: two lines instead of a hard cut-off.
             DetailTopAppBar(title, onBack, close = false)

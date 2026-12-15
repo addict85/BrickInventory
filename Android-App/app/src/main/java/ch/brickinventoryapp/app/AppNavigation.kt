@@ -41,6 +41,7 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.share.ui.shareGraph
 import ch.brickinventoryapp.state.ui.StartTarget
 import ch.brickinventoryapp.state.ui.startTarget
+import ch.brickinventoryapp.ui.components.LocalMessages
 import ch.brickinventoryapp.ui.components.TransitionFrame
 import coil3.ImageLoader
 
@@ -105,28 +106,31 @@ fun BrickInventoryRoute(
     // Before the store is read every user looks signed out: a graph started on setup would be
     // rebuilt a moment later, showing setup and dropping a back stack restored after process death.
     if (!loginKnown) return
-    TransitionFrame {
-        // Subtle transitions: fade in briefly and move up a bit, back in the
-        // opposite direction. The default (700 ms pure crossfade) felt sluggish.
-        NavHost(
-            navController,
-            startDestination = root,
-            enterTransition = { fadeIn(tween(TRANSITION_MS)) + slideInHorizontally(tween(TRANSITION_MS)) { it / 16 } },
-            exitTransition = { fadeOut(tween(TRANSITION_MS / 2)) },
-            popEnterTransition = { fadeIn(tween(TRANSITION_MS)) },
-            popExitTransition = { fadeOut(tween(TRANSITION_MS / 2)) + slideOutHorizontally(tween(TRANSITION_MS)) { it / 16 } },
-        ) {
-            // No state passed in: the NavHost builder runs only once, a passed-in
-            // value would stay the snapshot of the first frame. The destinations read themselves.
-            allTargets(
-                TargetEnvironment(
-                    navController,
-                    imageLoader,
-                    bottomNavItems,
-                    snackbarHostState
-                ) { activity },
-                loginStart
-            )
+    // Every destination shows its messages on this one host, also a detail page outside the tab scaffold.
+    CompositionLocalProvider(LocalMessages provides snackbarHostState) {
+        TransitionFrame {
+            // Subtle transitions: fade in briefly and move up a bit, back in the
+            // opposite direction. The default (700 ms pure crossfade) felt sluggish.
+            NavHost(
+                navController,
+                startDestination = root,
+                enterTransition = { fadeIn(tween(TRANSITION_MS)) + slideInHorizontally(tween(TRANSITION_MS)) { it / 16 } },
+                exitTransition = { fadeOut(tween(TRANSITION_MS / 2)) },
+                popEnterTransition = { fadeIn(tween(TRANSITION_MS)) },
+                popExitTransition = { fadeOut(tween(TRANSITION_MS / 2)) + slideOutHorizontally(tween(TRANSITION_MS)) { it / 16 } },
+            ) {
+                // No state passed in: the NavHost builder runs only once, a passed-in
+                // value would stay the snapshot of the first frame. The destinations read themselves.
+                allTargets(
+                    TargetEnvironment(
+                        navController,
+                        imageLoader,
+                        bottomNavItems,
+                        snackbarHostState
+                    ) { activity },
+                    loginStart
+                )
+            }
         }
     }
 }

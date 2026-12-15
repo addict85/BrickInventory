@@ -12,10 +12,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -41,6 +39,7 @@ import ch.brickinventoryapp.account.ui.AccountTarget
 import ch.brickinventoryapp.app.nav.AppTarget
 import ch.brickinventoryapp.app.nav.Tab
 import ch.brickinventoryapp.app.nav.TargetEnvironment
+import ch.brickinventoryapp.catalog.ui.CatalogTarget
 import ch.brickinventoryapp.collection.ui.CollectionTarget
 import ch.brickinventoryapp.management.ui.ManagementTarget
 import ch.brickinventoryapp.parts.ui.PartsTarget
@@ -50,6 +49,9 @@ import ch.brickinventoryapp.ui.MIDDLE_WIDTH_DP
 import ch.brickinventoryapp.ui.NavigationMode
 import ch.brickinventoryapp.ui.TabTarget
 import ch.brickinventoryapp.ui.components.HeldBar
+import ch.brickinventoryapp.ui.components.ListHeader
+import ch.brickinventoryapp.ui.components.LocalListHeader
+import ch.brickinventoryapp.ui.components.LocalShownMessages
 import ch.brickinventoryapp.ui.components.LocalSnackbarSpace
 import ch.brickinventoryapp.ui.components.OutboxBar
 import ch.brickinventoryapp.ui.components.WithTooltip
@@ -64,7 +66,6 @@ import ch.brickinventoryapp.ui.title
 import ch.brickinventoryapp.uistate.OutboxNotice
 import ch.brickinventoryapp.uistate.running
 import kotlinx.coroutines.flow.StateFlow
-import kotlin.math.roundToInt
 import kotlin.reflect.KClass
 
 /** The CSV import for the bar above the content: its state, and how to cancel it from the bar. */
@@ -127,6 +128,7 @@ fun MainScaffold(
     // screen is narrow and gets the bar at the bottom.
     // The snackbar lies above the content; its height lifts the add button above it.
     var snackbarHeight by remember { mutableIntStateOf(0) }
+    val listHeader = remember { ListHeader() }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val kind = navigationMode(maxWidth.value, LocalDensity.current.fontScale)
         val narrow = maxWidth.value < MIDDLE_WIDTH_DP
@@ -165,20 +167,24 @@ fun MainScaffold(
             ) { padding ->
                 Row(Modifier.fillMaxSize().padding(padding)) {
                     Column(Modifier.weight(1f).fillMaxHeight()) {
-                        // On the tablet the switcher belongs to the content, as wide as the search field
-                        // and the grid below. Next to an open set detail “Sets” stays selected.
+                        // With the side bar the switcher belongs to the content: next to a detail in the list's
+                        // column (ListAndDetail takes it), otherwise above it. Next to a set detail “Sets” stays selected.
                         val inCollection = currentDest?.isOneOf(COLLECTION + CollectionTarget.SetDetail::class) == true
-                        if (kind == NavigationMode.SIDEBAR && inCollection) {
-                            CollectionToggle(collectionTarget(currentDest), onChoice = toggle)
+                        val switcher = listHeader.takeIf { kind == NavigationMode.SIDEBAR && inCollection }
+                        switcher?.content = { currentDest?.let { CollectionToggle(collectionTarget(it), onChoice = toggle) } }
+                        SwitcherAbove(switcher, narrow) { collapse.state.collapsedFraction }
+                        // A detail next to its list shows its messages on this scaffold's host, not on a second one,
+                        // and takes the switcher into the list's column.
+                        CompositionLocalProvider(LocalShownMessages provides snackbarHostState, LocalListHeader provides switcher) {
+                            MainContent(
+                                csvImport,
+                                pendingChanges,
+                                waiting.heldCount(),
+                                with(LocalDensity.current) { snackbarHeight.toDp() },
+                                waiting?.let { { showWaiting = true } },
+                                content
+                            )
                         }
-                        MainContent(
-                            csvImport,
-                            pendingChanges,
-                            waiting.heldCount(),
-                            with(LocalDensity.current) { snackbarHeight.toDp() },
-                            waiting?.let { { showWaiting = true } },
-                            content
-                        )
                     }
                 }
             }
@@ -368,18 +374,9 @@ private val MORE: Set<KClass<out Any>> = setOf(
 private fun targetsOf(screen: Any): Set<KClass<out Any>> = when (screen) {
     CollectionTarget.Gallery -> COLLECTION + CollectionTarget.SetDetail::class
     CollectionTarget.Wanted -> setOf(CollectionTarget.Wanted::class, CollectionTarget.WantedItemDetail::class)
+    CatalogTarget.Catalog -> setOf(CatalogTarget.Catalog::class, CatalogTarget.CatalogDetail::class)
     AppTarget.More -> MORE
     else -> setOf(screen::class)
 }
 
 private fun NavDestination.isOneOf(targets: Set<KClass<out Any>>) = targets.any { hasRoute(it) }
-
-/**
- * The switcher below the app bar yields with it: at 200 % font switcher and search
- * would otherwise stay, and hardly anything of the first set would be visible.
- */
-private fun Modifier.withBarCollapse(share: () -> Float): Modifier = clipToBounds().layout { measurable, limits ->
-    val space = measurable.measure(limits)
-    val height = (space.height * (1f - share())).roundToInt()
-    layout(space.width, height) { space.place(0, height - space.height) }
-}
