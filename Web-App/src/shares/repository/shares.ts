@@ -2,6 +2,7 @@
  * security; the guest's side in the web system frame (context.ts says where). */
 import type { DbInterface } from '../../../db/database';
 import type { Columns } from '../../../db/rows';
+import { usersTable } from '../../account/readPort';
 
 export type ShareRow = Columns<
   'shares',
@@ -114,6 +115,19 @@ export async function revoke(db: DbInterface, uid: number, id: number): Promise<
   return row;
 }
 
+/** Every share of the account ends with its other accesses (src/account endAccesses), sessions and
+ * codes with it. Runs in the account area's transaction, in the system frame. @returns active ones ended */
+export async function endAllShares(db: DbInterface, uid: number): Promise<number> {
+  const ended = await db.all<{ active: boolean }>(
+    `UPDATE shares SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL
+     RETURNING expires_at > now() AS active`,
+    [uid],
+  );
+  await db.run('DELETE FROM share_sessions WHERE share_id IN (SELECT id FROM shares WHERE user_id = $1)', [uid]);
+  await db.run('DELETE FROM share_codes WHERE share_id IN (SELECT id FROM shares WHERE user_id = $1)', [uid]);
+  return ended.filter(r => r.active).length;
+}
+
 // ── The guest's side (web system frame) ───────────────────────────────────────
 
 export function shareByToken(db: DbInterface, tokenHash: string): Promise<ShareRow | undefined> {
@@ -151,12 +165,15 @@ export async function insertSession(db: DbInterface, hash: string, shareId: numb
   ]);
 }
 
-export type SessionRow = ShareRow & Columns<'share_sessions', 'client' | 'last_used_at'>;
+export type SessionRow = ShareRow &
+  Columns<'share_sessions', 'client' | 'last_used_at'> & { owner_active: Columns<'users', 'is_active'>['is_active'] };
 
+/** With the owner's state: prove_share() refuses a deactivated owner, the guard says so first. */
 export function sessionByHash(db: DbInterface, hash: string): Promise<SessionRow | undefined> {
   return db.get<SessionRow>(
-    `SELECT ${SHARE_COLUMNS.replace(/(^|, )/g, '$1s.')}, ss.client, ss.last_used_at
-       FROM share_sessions ss JOIN shares s ON s.id = ss.share_id WHERE ss.session_hash = $1`,
+    `SELECT ${SHARE_COLUMNS.replace(/(^|, )/g, '$1s.')}, ss.client, ss.last_used_at, u.is_active AS owner_active
+       FROM share_sessions ss JOIN shares s ON s.id = ss.share_id JOIN ${usersTable()} u ON u.id = s.user_id
+      WHERE ss.session_hash = $1`,
     [hash],
   );
 }
@@ -169,7 +186,8 @@ export async function deleteSession(db: DbInterface, hash: string): Promise<void
   await db.run('DELETE FROM share_sessions WHERE session_hash = $1', [hash]);
 }
 
-/** Appends and keeps only the newest entries of the share: the log stays bounded by itself. */
+/** Appends and keeps only the newest entries of the share per event: the log stays bounded by itself,
+ * and repeated opens cannot push out the confirmation of a new device. */
 export async function logAccess(
   db: DbInterface,
   shareId: number,
@@ -179,9 +197,10 @@ export async function logAccess(
 ): Promise<void> {
   await db.run('INSERT INTO share_access_log (share_id, event, client) VALUES ($1, $2, $3)', [shareId, event, client]);
   await db.run(
-    `DELETE FROM share_access_log WHERE share_id = $1 AND id NOT IN
-       (SELECT id FROM share_access_log WHERE share_id = $1 ORDER BY occurred_at DESC, id DESC LIMIT $2)`,
-    [shareId, keep],
+    `DELETE FROM share_access_log WHERE share_id = $1 AND event = $3 AND id NOT IN
+       (SELECT id FROM share_access_log WHERE share_id = $1 AND event = $3
+         ORDER BY occurred_at DESC, id DESC LIMIT $2)`,
+    [shareId, keep, event],
   );
   if (event !== 'code_sent') await db.run('UPDATE shares SET last_opened_at = now() WHERE id = $1', [shareId]);
 }

@@ -699,6 +699,8 @@ export type ErrorCode =
   | 'share_views_required'
   | 'share_email_invalid'
   | 'share_name_required'
+  | 'share_name_invalid'
+  | 'share_owner_name_invalid'
   | 'share_days_invalid'
   | 'too_many_shares'
   | 'share_not_found'
@@ -1943,6 +1945,9 @@ export type NewShare = {
   show_purchase_prices?: boolean;
   valid_days?: number;
   language?: 'de' | 'en';
+  password?: string | null;
+  code?: string | number | null;
+  passkey?: Record<string, unknown> | null;
 };
 export type OthersEnded = {
   success: true;

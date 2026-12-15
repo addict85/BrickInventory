@@ -729,12 +729,18 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
     {
       m: 'POST',
       p: '/api/v2/shares',
-      body: { email: `${NAME}_gast@example.org`, invitee_name: 'Gast', views: ['sets'], valid_days: 30 },
+      body: {
+        email: `${NAME}_gast@example.org`,
+        invitee_name: 'Gast',
+        views: ['sets'],
+        valid_days: 30,
+        password: PASS,
+      },
       afterwards: j => {
         w.id = String(j.share.id);
       },
     },
-    { m: 'POST', p: '/api/v2/shares/{id}/extend', body: { valid_days: 60 } },
+    { m: 'POST', p: '/api/v2/shares/{id}/extend', body: { valid_days: 60, password: PASS } },
     { m: 'POST', p: '/api/v2/shares/{id}/resend' },
     { m: 'POST', p: '/api/v2/shares/{id}/revoke' },
 

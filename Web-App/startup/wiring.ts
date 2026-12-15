@@ -15,7 +15,7 @@ import { createWanted, wantedFinanceReadModel } from '../src/wanted';
 import { createVouchers } from '../src/vouchers';
 import { createCollection } from '../src/collection';
 import { createManagement } from '../src/management';
-import { createShares } from '../src/shares';
+import { createShares, endAllShares } from '../src/shares';
 import { createCatalog } from '../src/catalog';
 import { createCatalogSync } from '../src/catalogSync';
 import { createInstructions } from '../src/instructions';
@@ -142,7 +142,7 @@ function buildFoundation(db: Db, { imageWorker, sources, config, clock }: Assign
   const devices = createDevices({ db, clock, config, jobQueue, readContract: accountRead }, show('devices'));
   const factors = createFactors({ db, clock, config, settings }, show('factors'));
   const account = createAccount(
-    { db, clock, config, settings, jobQueue, household, mail, throttle, devices, factors },
+    { db, clock, config, settings, jobQueue, household, mail, throttle, devices, factors, endShares: endAllShares },
     show('account'),
   );
   const profile = createProfile({ db, clock, config, settings, account, mail }, show('profile'));

@@ -220,13 +220,13 @@ export async function lockByLink(k: AccountContext, token: string): Promise<void
   const unknown = await hashPassword(crypto.randomBytes(32).toString('base64url'));
   const resolved = await withAccessEnd(k, uid, async (t): Promise<ResetSideEffects | null> => {
     if (!(await t.accounts.setPasswordHash(uid, unknown))) return null;
-    await endAccesses(t, uid);
+    const shares = await endAccesses(t, uid);
     await t.factors.revokePasskeys(uid);
     await t.signIns.forgetDevices(uid);
     const household = await t.household.unlinkForeignAccess(uid);
     const address = await t.accounts.discardPendingAddress(uid);
     await rememberAdminAction(t, uid, uid, 'account_locked');
-    return { household: household.mainAccounts, invitations: household.invitations, address };
+    return { household: household.mainAccounts, invitations: household.invitations, address, shares };
   });
   if (!resolved) failDomain('conflict', 'cancel_link_invalid');
   k.household.reportHouseholdChange();

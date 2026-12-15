@@ -34,6 +34,8 @@ export interface Guest {
   ownerName: string;
   expiresAt: Date;
   client: GuestClient;
+  /** This request renewed the session's last use (at most hourly); only then does it count as an open. */
+  touched?: boolean;
 }
 
 // Codes per share and per address, the counters of src/throttle: a forwarded link cannot flood the
@@ -48,7 +50,7 @@ function refuseIfEnded(k: SharesContext, s: ShareRow): void {
   if (status === 'expired') failDomain('gone', 'share_expired');
 }
 
-async function underLimit(k: SharesContext, key: string, l: { max: number; windowMin: number }) {
+export async function underLimit(k: SharesContext, key: string, l: { max: number; windowMin: number }) {
   const r = await k.throttle.countInWindow(key, l.windowMin);
   if (r.count > l.max) failDomain('too_many', 'too_many_requests', { minutes: r.waitMin });
 }
@@ -130,12 +132,17 @@ export async function guestSession(k: SharesContext, secret: string | null): Pro
   if (!s || new Date(s.last_used_at).getTime() <= k.clock.now() - SESSION_IDLE_MS)
     failDomain('not_signed_in', 'share_session_invalid');
   refuseIfEnded(k, s);
-  if (new Date(s.last_used_at).getTime() < k.clock.now() - TOUCH_EVERY_MS) await k.guestRepository.touchSession(hash);
-  return asGuest(s, secret, s.client === 'app' ? 'app' : 'web');
+  // A deactivated owner ends the share as the database's proof does; 410 instead of empty lists.
+  if (!s.owner_active) failDomain('gone', 'share_revoked');
+  const touched = new Date(s.last_used_at).getTime() < k.clock.now() - TOUCH_EVERY_MS;
+  if (touched) await k.guestRepository.touchSession(hash);
+  return { ...asGuest(s, secret, s.client === 'app' ? 'app' : 'web'), touched };
 }
 
-/** The page or app opened the share: the owner sees when it was last looked at. */
+/** The page or app opened the share: the owner sees when it was last looked at. At most once per
+ * session and hour, so a guest cannot flood the owner's log with reads. */
 export async function noteOpened(k: SharesContext, g: Guest): Promise<void> {
+  if (!g.touched) return;
   await inSystemFrame(k.db, GUEST_FRAME, () =>
     k.transact(t => t.guestRepository.logAccess(g.share, 'opened', g.client, ACCESS_LOG_KEEP)),
   );

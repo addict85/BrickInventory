@@ -5,7 +5,7 @@ import { G, setHtml } from '../../generic/dom.js';
 import { toast, showError } from '../../generic/messages.js';
 import { fieldError, responseError } from '../../generic/form.js';
 import { html, joinHtml } from '../../core/escaping.js';
-import { confirmDelete } from '../../generic/confirm-prompt.js';
+import { confirmDelete, withStepUp } from '../../generic/confirm-prompt.js';
 import { fmtDate } from '../../generic/format.js';
 import { registerView } from '../../core/view-hooks.js';
 // Menu → Freigaben: read-only access for people without an account (src/shares, docs/sharing.md). The
@@ -15,6 +15,8 @@ import { registerView } from '../../core/view-hooks.js';
 const FIELDS = {
   share_email_invalid: 'share-email',
   share_name_required: 'share-invitee',
+  share_name_invalid: 'share-invitee',
+  share_owner_name_invalid: 'share-owner',
   share_views_required: 'share-email',
 };
 
@@ -77,15 +79,20 @@ async function createShare() {
   if (!invitee) return fieldError('share-invitee', tRaw('shares.name_missing'));
   if (!views.length) return toast(tRaw('shares.views_missing'), 'error');
   const owner = G('share-owner').value.trim();
-  const d = await api('POST', '/v2/shares', {
-    email,
-    invitee_name: invitee,
-    ...(owner ? { owner_name: owner } : {}),
-    views: /** @type {any} */ (views),
-    // Without the finances view the prices show nowhere; false keeps them off if it is added later.
-    show_purchase_prices: views.includes('finances') && G('share-prices').checked,
-    valid_days: Number(G('share-days').value) || 90,
-  });
+  // A share is lasting access: the server asks for a fresh proof, the dialog answers it.
+  const d = await withStepUp(proof =>
+    api('POST', '/v2/shares', {
+      email,
+      invitee_name: invitee,
+      ...(owner ? { owner_name: owner } : {}),
+      views: /** @type {any} */ (views),
+      // Without the finances view the prices show nowhere; false keeps them off if it is added later.
+      show_purchase_prices: views.includes('finances') && G('share-prices').checked,
+      valid_days: Number(G('share-days').value) || 90,
+      ...proof,
+    }),
+  );
+  if (!d) return;
   if (!d.success) {
     responseError(d, FIELDS, tRaw('settings.error'));
     return;
@@ -98,7 +105,8 @@ async function createShare() {
 
 /** @param {string} id */
 async function extendShare(id) {
-  const d = await api('POST', `/v2/shares/${Number(id)}/extend`, { valid_days: 90 });
+  const d = await withStepUp(proof => api('POST', `/v2/shares/${Number(id)}/extend`, { valid_days: 90, ...proof }));
+  if (!d) return;
   if (!d.success) {
     showError(d);
     return;
