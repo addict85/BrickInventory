@@ -43,6 +43,13 @@ export function rowValue(unitPrice: unknown, quantity: number): number | null {
   return exact === null ? null : toCents(exact * quantity);
 }
 
+/** A gain tile's amount, market minus purchase price, so that no client subtracts money; null without either. */
+export function marketMinusPurchase(market: unknown, purchase: unknown): number | null {
+  const m = inTenThousandths(market);
+  const p = inTenThousandths(purchase);
+  return m === null || p === null ? null : toCents(m - p);
+}
+
 /** Rows without a price do not count. */
 export function sumFrom(rows: Iterable<{ price: unknown; quantity: number }>): number {
   let total = 0;

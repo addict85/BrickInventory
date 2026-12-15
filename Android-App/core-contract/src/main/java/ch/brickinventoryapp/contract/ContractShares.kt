@@ -402,6 +402,7 @@ public data class GuestSetResponse(
     @SerialName("currency") val currency: String,
     @SerialName("set") val set: GuestSet,
     @SerialName("instructions") val instructions: List<GuestInstruction>,
+    @SerialName("pnl_amount") val pnlAmount: Double? = null,
 )
 
 @Serializable

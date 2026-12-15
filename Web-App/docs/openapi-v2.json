@@ -21526,6 +21526,12 @@
             "items": {
               "$ref": "#/components/schemas/GuestInstruction"
             }
+          },
+          "pnl_amount": {
+            "type": [
+              "number",
+              "null"
+            ]
           }
         },
         "required": [

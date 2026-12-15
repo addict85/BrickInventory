@@ -1220,6 +1220,7 @@ export type GuestSetResponse = {
   currency: string;
   set: GuestSet;
   instructions: GuestInstruction[];
+  pnl_amount?: number | null;
   [field: string]: unknown;
 };
 export type GuestSetsResponse = {

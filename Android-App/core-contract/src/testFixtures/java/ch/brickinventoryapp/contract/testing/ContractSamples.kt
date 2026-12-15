@@ -1868,11 +1868,13 @@ fun testGuestSetResponse(
     currency: String = "",
     set: GuestSet = testGuestSet(),
     instructions: List<GuestInstruction> = emptyList(),
+    pnlAmount: Double? = null,
 ): GuestSetResponse = GuestSetResponse(
     success = success,
     currency = currency,
     set = set,
     instructions = instructions,
+    pnlAmount = pnlAmount,
 )
 
 fun testGuestSetsResponse(

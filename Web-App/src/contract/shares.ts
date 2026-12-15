@@ -136,6 +136,8 @@ export const GuestSetResponse = z.looseObject({
   currency: z.string(),
   set: GuestSet,
   instructions: z.array(GuestInstruction),
+  /** Market minus average purchase price, as the owner's price route gives it; null without purchase prices. */
+  ...added({ pnl_amount: z.number().nullable() }),
 });
 
 const GuestMarket = z.looseObject({

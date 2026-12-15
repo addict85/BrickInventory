@@ -57,7 +57,7 @@ Gast (ohne Konto; offen am Eingang, `PUBLIC_ROUTES`):
 | `GET /api/v2/share/stats` | die Zähler über der Sammlung; Teile und Figuren nur, wenn die Freigabe sie zeigt, sonst 0 |
 | `GET /api/v2/share/parts/stats` · `colors` · `categories` · `manual` | Zähler, Farb- und Kategorienfilter, einzeln erfasste Teile (Kaufpreise nur mit „Kaufpreise zeigen“) |
 | `GET /api/v2/share/minifigs/stats` · `manual` | dasselbe für Figuren |
-| `GET /api/v2/share/sets/:setNumber` · `…/price-history` | ein Set mit seinen Anleitungen in der Reihenfolge des Besitzers (`instructions[]`: `id`, `description`, `url`, `has_file`, `manual`), sein Preisverlauf; ein Set, das die Freigabe nicht zeigt, ist 404 |
+| `GET /api/v2/share/sets/:setNumber` · `…/price-history` | ein Set mit seinen Anleitungen in der Reihenfolge des Besitzers (`instructions[]`: `id`, `description`, `url`, `has_file`, `manual`), `pnl_amount` (Marktpreis minus durchschnittlicher Kaufpreis wie `/sets/:setNumber/price`, nur mit „Kaufpreise zeigen“), sein Preisverlauf; ein Set, das die Freigabe nicht zeigt, ist 404 |
 | `GET /api/v2/share/sets/:setNumber/acquisitions` | die Käufe des Sets: Tag, Zustand, Anzahl, Preis, Währung, geschätzt; leer ohne „Kaufpreise zeigen“ |
 | `GET /api/v2/share/sets/:setNumber/instructions/:id` | das PDF einer Katalog-Anleitung mit `has_file` (Anhang, Range-Anfragen; nur die erste Anfrage zählt gegen das Gastbudget) |
 | `GET /api/v2/share/sets/:setNumber/uploads/:id` | die Datei einer eigenen Anleitung des Besitzers (`manual`, `has_file`) zu diesem Set, sonst 404; wie oben |
