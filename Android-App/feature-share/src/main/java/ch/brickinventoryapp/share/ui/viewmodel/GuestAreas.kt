@@ -1,6 +1,8 @@
 package ch.brickinventoryapp.share.ui.viewmodel
 
+import androidx.lifecycle.SavedStateHandle
 import ch.brickinventoryapp.dataapi.share.SharePage
+import ch.brickinventoryapp.dataapi.share.ShareResult
 import ch.brickinventoryapp.dataapi.share.SharedContent
 import ch.brickinventoryapp.dataapi.share.SharedPartsFacts
 import ch.brickinventoryapp.dataapi.share.SharedPartsQuery
@@ -35,8 +37,35 @@ internal const val SEARCH_PAUSE_MS = 300L
 /** The owner's periods of the value curve; the server knows the same words. */
 public const val DEFAULT_PERIOD: String = "month"
 
-/** Where an area's loads report to: the share's server and the share as a whole. */
-internal class AreaContext(val scope: CoroutineScope, val content: SharedContent, val id: String, val events: PagerEvents)
+/** Where an area's loads report to: the share's server and the share as a whole; [saved] keeps its filters. */
+internal class AreaContext(
+    val scope: CoroutineScope,
+    val content: SharedContent,
+    val id: String,
+    val events: PagerEvents,
+    val saved: SavedStateHandle,
+)
+
+/**
+ * A value of an area kept in the saved state as a list of plain values, so that after the process ends the guest
+ * finds his filters again, as the owner's lists keep theirs.
+ */
+internal class Kept<T>(
+    private val saved: SavedStateHandle,
+    private val key: String,
+    initial: T,
+    private val write: (T) -> List<Any?>,
+    read: (List<Any?>) -> T,
+) {
+    private val flow = MutableStateFlow(saved.get<ArrayList<Any?>>(key)?.let { runCatching { read(it) }.getOrNull() } ?: initial)
+    val state: StateFlow<T> = flow.asStateFlow()
+    val value: T get() = flow.value
+
+    fun update(change: (T) -> T) {
+        flow.update(change)
+        saved[key] = ArrayList(write(flow.value))
+    }
+}
 
 /** Loads an area the first time it is shown, not every time the guest comes back to it. */
 internal abstract class GuestArea {
@@ -54,8 +83,10 @@ internal abstract class GuestArea {
 
 /** The owner's gallery: filters, the sets page by page and the collection's counters above them. */
 internal class GuestGallery(c: AreaContext) : GuestArea() {
-    private val _query = MutableStateFlow(SharedSetsQuery())
-    val query: StateFlow<SharedSetsQuery> = _query.asStateFlow()
+    private val _query = Kept(c.saved, "sets", SharedSetsQuery(), { listOf(it.search, it.theme, it.sort) }) {
+        SharedSetsQuery(it[0] as String, it[1] as String, it[2] as SetSort)
+    }
+    val query: StateFlow<SharedSetsQuery> = _query.state
     val sets = GuestPager(c.scope, SETS_SHAPE, c.events) { page -> c.content.sets(c.id, _query.value, page) }
     val stats = GuestSingle<MetricsView>(c.scope, c.events) { c.content.stats(c.id) }
 
@@ -82,10 +113,28 @@ internal class GuestGallery(c: AreaContext) : GuestArea() {
 
 /** The owner's parts tab: filters, the single parts, the parts from sets and the counters. */
 internal class GuestParts(c: AreaContext) : GuestArea() {
-    private val _query = MutableStateFlow(SharedPartsQuery())
-    val query: StateFlow<SharedPartsQuery> = _query.asStateFlow()
+    private val _query = Kept(
+        c.saved,
+        "parts",
+        SharedPartsQuery(),
+        { listOf(it.search, it.color, it.category, it.spare, it.order, it.withSets) },
+    ) {
+        SharedPartsQuery(
+            it[0] as String,
+            it[1] as String,
+            it[2] as String,
+            it[3] as SparePartChoice,
+            it[4] as String,
+            withSets = it[5] as Boolean
+        )
+    }
+    val query: StateFlow<SharedPartsQuery> = _query.state
     val parts = GuestPager(c.scope, pageShape<PartView>(), c.events) { page -> c.content.parts(c.id, _query.value, page) }
-    val manual = GuestSingle<SharePage<ManualPartView>>(c.scope, c.events) { c.content.manualParts(c.id, _query.value.search, 1) }
+    val manual =
+        GuestSingle<SharePage<ManualPartView>>(
+            c.scope,
+            c.events
+        ) { allPages { page -> c.content.manualParts(c.id, _query.value.search, page) } }
     val facts = GuestSingle<SharedPartsFacts>(c.scope, c.events) { c.content.partsFacts(c.id) }
 
     override fun refresh() {
@@ -119,16 +168,20 @@ internal class GuestParts(c: AreaContext) : GuestArea() {
 
 /** The owner's minifigures: search, order, the figures page by page, the single ones and the counters. */
 internal class GuestMinifigs(c: AreaContext) : GuestArea() {
-    private val _search = MutableStateFlow("")
-    val search: StateFlow<String> = _search.asStateFlow()
-    private val _order = MutableStateFlow(FigureOrder.DEFAULT)
-    val order: StateFlow<FigureOrder> = _order.asStateFlow()
-    private val _view = MutableStateFlow(ListView.CARDS)
-    val view: StateFlow<ListView> = _view.asStateFlow()
+    private val _search = Kept(c.saved, "figs.search", "", { listOf(it) }) { it[0] as String }
+    val search: StateFlow<String> = _search.state
+    private val _order = Kept(c.saved, "figs.order", FigureOrder.DEFAULT, { listOf(it) }) { it[0] as FigureOrder }
+    val order: StateFlow<FigureOrder> = _order.state
+    private val _view = Kept(c.saved, "figs.view", ListView.CARDS, { listOf(it) }) { it[0] as ListView }
+    val view: StateFlow<ListView> = _view.state
     val figs = GuestPager(c.scope, pageShape<FigureView>(), c.events) { page ->
         c.content.minifigs(c.id, _search.value, null, page)
     }
-    val manual = GuestSingle<SharePage<ManualMinifigView>>(c.scope, c.events) { c.content.manualMinifigs(c.id, _search.value, 1) }
+    val manual =
+        GuestSingle<SharePage<ManualMinifigView>>(
+            c.scope,
+            c.events
+        ) { allPages { page -> c.content.manualMinifigs(c.id, _search.value, page) } }
     val stats = GuestSingle<MinifigsMetricsView>(c.scope, c.events) { c.content.minifigStats(c.id) }
 
     override fun refresh() {
@@ -138,18 +191,18 @@ internal class GuestMinifigs(c: AreaContext) : GuestArea() {
     }
 
     fun search(text: String) {
-        _search.value = text
+        _search.update { text }
         figs.reload(SEARCH_PAUSE_MS)
         manual.reload()
     }
 
     // The owner's app sorts the loaded figures itself (FigureOrder); the guest's does the same.
     fun order(order: FigureOrder) {
-        _order.value = order
+        _order.update { order }
     }
 
     fun view(view: ListView) {
-        _view.value = view
+        _view.update { view }
     }
 }
 
@@ -158,8 +211,10 @@ public data class WantedQuery(val search: String = "", val condition: Condition?
 
 /** The owner's wishlist, page by page, with its search, condition and sort. */
 internal class GuestWanted(c: AreaContext) : GuestArea() {
-    private val _query = MutableStateFlow(WantedQuery())
-    val query: StateFlow<WantedQuery> = _query.asStateFlow()
+    private val _query = Kept(c.saved, "wanted", WantedQuery(), { listOf(it.search, it.condition, it.sort) }) {
+        WantedQuery(it[0] as String, it[1] as Condition?, it[2] as WantedSort)
+    }
+    val query: StateFlow<WantedQuery> = _query.state
     val items = GuestPager(c.scope, pageShape<WantedItemView>(), c.events) { page ->
         val q = _query.value
         c.content.wanted(c.id, q.search, q.condition, q.sort, page)
@@ -185,10 +240,11 @@ internal class GuestWanted(c: AreaContext) : GuestArea() {
 
 /** The owner's finances: the overview of a period and the valued sets, parts and minifigures. */
 internal class GuestFinances(c: AreaContext) : GuestArea() {
-    private val _period = MutableStateFlow(DEFAULT_PERIOD)
-    val period: StateFlow<String> = _period.asStateFlow()
-    private val _categories = MutableStateFlow<Set<String>>(emptySet())
-    val categories: StateFlow<Set<String>> = _categories.asStateFlow()
+    private val _period = Kept(c.saved, "finances.period", DEFAULT_PERIOD, { listOf(it) }) { it[0] as String }
+    val period: StateFlow<String> = _period.state
+    private val _categories =
+        Kept<Set<String>>(c.saved, "finances.categories", emptySet(), { it.toList() }) { l -> l.map { it as String }.toSet() }
+    val categories: StateFlow<Set<String>> = _categories.state
     val overview = GuestSingle<FinanceOverviewView>(c.scope, c.events) { c.content.financeOverview(c.id, _period.value) }
     val sets = GuestSingle<ValuationView>(c.scope, c.events) { c.content.valuedSets(c.id, "", VALUE_SORT) }
     val parts = GuestSingle<PartsValuationView>(c.scope, c.events) { c.content.valuedParts(c.id, "", VALUE_SORT) }
@@ -202,7 +258,7 @@ internal class GuestFinances(c: AreaContext) : GuestArea() {
     }
 
     fun period(period: String) {
-        _period.value = period
+        _period.update { period }
         overview.reload()
     }
 
@@ -212,11 +268,28 @@ internal class GuestFinances(c: AreaContext) : GuestArea() {
     }
 
     fun all() {
-        _categories.value = emptySet()
+        _categories.update { emptySet() }
     }
 
     private companion object {
         const val VALUE_SORT = "value"
+    }
+}
+
+/**
+ * Every page of a list the owner's screen shows whole, as his single parts and figures: one section above the
+ * others, which would otherwise end after the server's first page.
+ */
+internal suspend fun <T> allPages(fetch: suspend (page: Int) -> ShareResult<SharePage<T>>): ShareResult<SharePage<T>> {
+    var page = 1
+    var joined: SharePage<T>? = null
+    while (true) {
+        val r = fetch(page)
+        if (r !is ShareResult.Ok) return r
+        val all = joined?.let { it.copy(rows = it.rows + r.value.rows, total = r.value.total) } ?: r.value
+        if (r.value.rows.isEmpty() || all.rows.size >= all.total) return ShareResult.Ok(all)
+        joined = all
+        page++
     }
 }
 

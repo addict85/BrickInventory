@@ -35,6 +35,6 @@ internal fun ShareResult<*>.problem(): ShareProblem? = when (this) {
     ShareResult.CodeInvalid -> ShareProblem.WrongCode
     ShareResult.TooMany -> ShareProblem.TooMany
     is ShareResult.CertificateRejected -> ShareProblem.Certificate(pinned)
-    ShareResult.Network -> ShareProblem.Offline
-    is ShareResult.Failed -> ShareProblem.Other(message)
+    // The account's rule: what a retry may fix reads as offline, everything else names the server's sentence.
+    is ShareResult.Failure -> if (cause.transient) ShareProblem.Offline else ShareProblem.Other(cause.message)
 }

@@ -55,7 +55,7 @@ object Examples {
     val noFiles get() = SampleWorld.noFiles
 
     /** One server per test; [close] tears it down again. */
-    class World(texts: Texts = NumbersTexts) : SampleWorld(texts) {
+    class World(texts: Texts = NumbersTexts, responses: Array<Pair<String, String>> = RESPONSES) : SampleWorld(texts, responses) {
         fun gallery(handle: SavedStateHandle = SavedStateHandle()) = t.track(
             GalleryViewModel(
                 t.area(),

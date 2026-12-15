@@ -1,10 +1,6 @@
 package ch.brickinventoryapp.share.ui.screens
 
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -15,7 +11,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -27,7 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.brickinventoryapp.dataapi.share.SharedInstruction
+import ch.brickinventoryapp.dataapi.share.SharedPdf
 import ch.brickinventoryapp.dataapi.share.SharedSetDetail
 import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.model.domain.CurrencyCode
@@ -35,6 +32,7 @@ import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.util.resolveFullUrl
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.share.ui.viewmodel.Loaded
+import ch.brickinventoryapp.share.ui.viewmodel.SetDetailLoads
 import ch.brickinventoryapp.share.ui.viewmodel.SharedSetState
 import ch.brickinventoryapp.ui.components.DetailTopAppBar
 import ch.brickinventoryapp.ui.components.LoadCircle
@@ -44,9 +42,9 @@ import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.util.fmtMoney
 import ch.brickinventoryapp.ui.util.fmtTag
 import ch.brickinventoryapp.ui.util.openExtern
-import ch.brickinventoryapp.uiinventory.setdetail.PriceComparisonButton
 import ch.brickinventoryapp.uiinventory.setdetail.PriceFetch
-import ch.brickinventoryapp.uiinventory.setdetail.setComparisonUrl
+import ch.brickinventoryapp.uiinventory.setdetail.SetDetailColumns
+import ch.brickinventoryapp.uiinventory.setdetail.setDetailComparison
 import ch.brickinventoryapp.uiinventory.setdetail.setDetailHeroImage
 import ch.brickinventoryapp.uiinventory.setdetail.setDetailPriceSection
 import ch.brickinventoryapp.uiinventory.setdetail.setDetailStatChips
@@ -54,7 +52,6 @@ import ch.brickinventoryapp.uiinventory.setdetail.setDetailValueTiles
 import ch.brickinventoryapp.uiinventory.ui.AcquisitionSummarySection
 import ch.brickinventoryapp.uiinventory.ui.DetailRow2
 import ch.brickinventoryapp.uiinventory.ui.InstructionLine
-import ch.brickinventoryapp.uiinventory.ui.LocalColumnMap
 import ch.brickinventoryapp.uiinventory.ui.SectionCard
 import ch.brickinventoryapp.uistate.Load
 import kotlinx.coroutines.launch
@@ -91,7 +88,6 @@ public fun SharedSetScreen(
             DetailTopAppBar(
                 detail?.set?.name ?: setNumber,
                 onBack,
-                close = false,
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = accent.detailBar,
                     titleContentColor = accent.onDetailBar,
@@ -104,11 +100,34 @@ public fun SharedSetScreen(
     ) { inner ->
         val failure = state.detail.failure
         when {
-            detail == null && failure != null -> AreaFailure(failure, onRetry)
+            detail == null && failure != null -> AreaFailure(failure, onRetry, Modifier.padding(inner))
             detail == null -> LoadCircle(Modifier.padding(inner))
             else -> DetailBody(state, detail, env, addresses, open, sayNoApp, onRetry, Modifier.padding(inner))
         }
     }
+}
+
+/** A set's detail from its [loads]: a page of its own on the phone, the pane next to the gallery on a wide window. */
+@Composable
+public fun SharedSetRoute(
+    loads: SetDetailLoads,
+    env: GuestEnv,
+    addresses: AddressRules,
+    onOpenPdf: (SharedPdf, title: String) -> Unit,
+    onBack: () -> Unit,
+) {
+    val detail by loads.detail.collectAsStateWithLifecycle()
+    val history by loads.history.collectAsStateWithLifecycle()
+    val purchases by loads.purchases.collectAsStateWithLifecycle()
+    SharedSetScreen(
+        SharedSetState(detail, history, purchases),
+        loads.setNumber,
+        env,
+        addresses,
+        onOpenPdf = { i -> onOpenPdf(loads.pdf(i), i.description.orEmpty()) },
+        onRetry = loads::retry,
+        onBack = onBack,
+    )
 }
 
 @Composable
@@ -129,32 +148,22 @@ private fun DetailBody(
     var zoom by rememberSaveable { mutableStateOf(false) }
     val currency = detail.price.currency.takeIf { it.known } ?: env.currency
     val fmtPrice: (Money?) -> String = { v -> if (v == null) "—" else fmtMoney(v, currency) }
-    CompositionLocalProvider(LocalColumnMap provides true) {
-        LazyColumn(
-            modifier.fillMaxSize().testTag("shared-set"),
-            contentPadding = PaddingValues(bottom = Spacing.veryLarge),
-        ) {
-            setDetailHeroImage(set, imageUrl, env.imageLoader, retry, retryScope) { zoom = true }
-            setDetailStatChips(set)
-            setDetailValueTiles(set, detail.price, detail.pnlPercent, fmtPrice)
-            // The owner's price card stands for a market price with its history; without either a guest sees no empty card.
-            val history = state.history
-            if (history.loading || history.failure != null || history.value?.chart?.values?.isNotEmpty() == true) {
-                setDetailPriceSection(PriceFetch(Load.Data(detail.price), history.asLoad()), detail.price, history.value, currency, onRetry)
-            }
-            setComparisonUrl(set.setNumber, set.name)?.let { url ->
-                item(key = "comparison") {
-                    PriceComparisonButton(
-                        url,
-                        addresses,
-                        onNoApp,
-                        Modifier.padding(horizontal = Spacing.large, vertical = Spacing.tiny).fillMaxWidth(),
-                    )
-                }
-            }
-            details(detail, state, currency)
-            instructions(detail.instructions, open)
-        }
+    // The owner's two columns on a wide window: image and prices left, details and instructions right.
+    SetDetailColumns(modifier.testTag("shared-set"), left = {
+        setDetailHeroImage(set, imageUrl, env.imageLoader, retry, retryScope) { zoom = true }
+        setDetailStatChips(set)
+        setDetailValueTiles(set, detail.price, detail.pnlPercent, fmtPrice)
+        setDetailPriceSection(
+            PriceFetch(Load.Data(detail.price), state.history.asLoad()),
+            detail.price,
+            state.history.value,
+            currency,
+            onRetry
+        )
+        setDetailComparison(set, addresses, onNoApp)
+    }) {
+        details(detail, state, currency)
+        instructions(detail.instructions, env, open)
     }
     if (zoom && imageUrl != null) ZoomableImageDialog(imageUrl, set.name, env.imageLoader) { zoom = false }
 }
@@ -166,15 +175,16 @@ private fun LazyListScope.details(detail: SharedSetDetail, state: SharedSetState
         SectionCard(title = stringResource(R.string.detail_section_details)) {
             DetailRow2(stringResource(R.string.detail_set_number), set.setNumber)
             fmtTag(set.addedAt)?.let { DetailRow2(stringResource(R.string.detail_added), it) }
-            DetailRow2(stringResource(R.string.common_quantity), stringResource(R.string.gallery_quantity_badge, set.quantity))
             HorizontalDivider(Modifier.padding(vertical = Spacing.tiny), color = MaterialTheme.colorScheme.outlineVariant)
+            // The owner's quantity stepper, as a value: a guest changes nothing.
+            DetailRow2(stringResource(R.string.common_quantity), stringResource(R.string.gallery_quantity_badge, set.quantity))
             AcquisitionSummarySection(state.purchases.value.orEmpty(), currency, onEditPrices = null)
         }
     }
 }
 
 /** The instructions in the owner's order: the catalog's, then the owner's own uploads and links. */
-private fun LazyListScope.instructions(list: List<SharedInstruction>, open: (SharedInstruction) -> Unit) {
+private fun LazyListScope.instructions(list: List<SharedInstruction>, env: GuestEnv, open: (SharedInstruction) -> Unit) {
     item(key = "instructions") {
         SectionCard(
             if (list.isEmpty()) {
@@ -201,7 +211,8 @@ private fun LazyListScope.instructions(list: List<SharedInstruction>, open: (Sha
                 }
                 InstructionLine(
                     i.description ?: stringResource(R.string.detail_instruction_default),
-                    i.url,
+                    // The owner's own upload is a file on his server: its address, not the guest's internal route.
+                    if (i.manual && i.hasFile) env.serverUrl else i.url,
                     onOpen = { open(i) },
                     modifier = Modifier.testTag("shared-instruction-${if (i.manual) "own-" else ""}${i.id}"),
                 )

@@ -1,6 +1,8 @@
 package ch.brickinventoryapp.uiinventory.parts
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.model.domain.MinifigsMetricsView
 import ch.brickinventoryapp.model.domain.PartsMetricsView
 import ch.brickinventoryapp.resources.R
@@ -33,3 +35,9 @@ public fun MinifigsMetrics(minifigStats: MinifigsMetricsView) {
         GalleryStatChip(minifigStats.manual, R.plurals.minifigs_stat_manual)
     }
 }
+
+/** The narrowest tile of the parts grid; owner and a share's guest lay it out alike. */
+public val PART_COLUMN: Dp = 120.dp
+
+/** The narrowest tile of the minifigures grid: a figure's name needs more width than a part's. */
+public val MINIFIG_COLUMN: Dp = 140.dp

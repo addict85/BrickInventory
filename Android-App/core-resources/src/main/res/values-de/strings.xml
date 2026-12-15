@@ -469,6 +469,7 @@
     <string name="main_menu_logout">Abmelden</string>
     <string name="logout_confirm_title">Abmelden?</string>
     <string name="logout_confirm_text">Du meldest dich auf diesem Gerät ab. Zum Weiterarbeiten meldest du dich wieder mit deinem Passwort an.</string>
+    <string name="logout_remove_shares">Auch „Mit mir geteilt“ entfernen</string>
     <string name="main_menu_change_server">Server ändern</string>
     <string name="vm_settings_saved">Einstellungen gespeichert</string>
     <!-- The set-number check when the server cannot ask its catalog source (EntryViewModel.catalogUnavailable). -->
@@ -1584,6 +1585,7 @@
     <string name="share_none_text">Öffne den Link in einer Einladung, dann erscheint die Sammlung hier.</string>
     <string name="share_remove">Entfernen</string>
     <string name="share_end_here">Auf diesem Gerät beenden</string>
+    <string name="share_end_short">Beenden</string>
     <string name="share_remove_title">Geteilte Sammlung entfernen?</string>
     <string name="share_remove_text">Die Sammlung von %1$s verschwindet von diesem Gerät. Um sie wieder zu öffnen, brauchst du den Link aus der Einladung und einen neuen Code.</string>
     <string name="share_ended_title">Diese Freigabe ist beendet</string>

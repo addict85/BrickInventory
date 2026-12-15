@@ -41,11 +41,14 @@ public data class ShareUiState(
 public class ShareViewModel @Inject constructor(
     private val repository: ShareRepository,
     private val content: SharedContent,
-    saved: SavedStateHandle,
+    private val saved: SavedStateHandle,
 ) : ViewModel() {
     public val id: String = saved.toRoute<ShareTarget.View>().id
 
-    private val _state = MutableStateFlow(ShareUiState(share = repository.shares.value.firstOrNull { it.id == id }))
+    // The open area survives the process as the owner's tab does; info() confirms it is still shared.
+    private val _state = MutableStateFlow(
+        ShareUiState(share = repository.shares.value.firstOrNull { it.id == id }, view = saved.get<SharedView>(VIEW_KEY)),
+    )
     public val state: StateFlow<ShareUiState> = _state.asStateFlow()
 
     // Each area reports for itself: a late refusal of one must not hide the area opened since.
@@ -54,12 +57,21 @@ public class ShareViewModel @Inject constructor(
         content,
         id,
         PagerEvents(whole = { p -> _state.update { it.copy(problem = p) } }, hidden = { hide(view) }),
+        saved,
     )
     internal val gallery = GuestGallery(context(SharedView.SETS))
     internal val parts = GuestParts(context(SharedView.PARTS))
     internal val minifigs = GuestMinifigs(context(SharedView.MINIFIGS))
     internal val wanted = GuestWanted(context(SharedView.WANTED))
     internal val finances = GuestFinances(context(SharedView.FINANCES))
+
+    private val areas: Map<SharedView, GuestArea> = mapOf(
+        SharedView.SETS to gallery,
+        SharedView.PARTS to parts,
+        SharedView.MINIFIGS to minifigs,
+        SharedView.WANTED to wanted,
+        SharedView.FINANCES to finances,
+    )
 
     init {
         open()
@@ -80,7 +92,7 @@ public class ShareViewModel @Inject constructor(
                             loading = false
                         )
                     }
-                    _state.value.view?.let { area(it).start() }
+                    _state.value.view?.let { areas.getValue(it).start() }
                 }
                 else -> _state.update { it.copy(problem = r.problem() ?: ShareProblem.Other(""), loading = false) }
             }
@@ -90,7 +102,8 @@ public class ShareViewModel @Inject constructor(
     public fun select(view: SharedView) {
         if (view !in _state.value.views) return
         _state.update { it.copy(view = view) }
-        area(view).start()
+        saved[VIEW_KEY] = view
+        areas.getValue(view).start()
     }
 
     /** Pulled down in an area: that area anew, and the info, whose expiry may have moved. */
@@ -101,7 +114,7 @@ public class ShareViewModel @Inject constructor(
                 else -> r.problem()?.let { p -> if (p !is ShareProblem.Offline) _state.update { it.copy(problem = p) } }
             }
         }
-        area(view).refresh()
+        areas.getValue(view).refresh()
     }
 
     /** The owner took [gone] back: it leaves the bar; was it open, the first one left opens. */
@@ -109,17 +122,32 @@ public class ShareViewModel @Inject constructor(
         val views = _state.value.views - gone
         val open = _state.value.view.takeIf { it != gone && it in views } ?: views.firstOrNull()
         _state.update { it.copy(views = views, view = open) }
-        open?.let { area(it).start() }
+        open?.let { areas.getValue(it).start() }
     }
 
-    private fun area(view: SharedView): GuestArea = when (view) {
-        SharedView.SETS -> gallery
-        SharedView.PARTS -> parts
-        SharedView.MINIFIGS -> minifigs
-        SharedView.WANTED -> wanted
-        SharedView.FINANCES -> finances
+    /** A detail's answers, kept while this share is open: the pane next to the list asks again after a rotation. */
+    private val details = mutableMapOf<List<Any?>, Any>()
+
+    public fun setDetail(setNumber: String): SetDetailLoads =
+        details.getOrPut(listOf("set", setNumber)) { SetDetailLoads(viewModelScope, content, id, setNumber) } as SetDetailLoads
+
+    public fun wantedDetail(setNumber: String): WantedLoads =
+        details.getOrPut(listOf("wanted", setNumber)) { WantedLoads(viewModelScope, content, id, setNumber) } as WantedLoads
+
+    /** A part ([colorId] set) or a minifigure ([colorId] null) from sets. */
+    public fun component(number: String, colorId: Int?): ComponentLoads =
+        details.getOrPut(listOf("component", number, colorId)) {
+            ComponentLoads(viewModelScope, content, id, number, colorId)
+        } as ComponentLoads
+
+    /** Loads [view] for a detail opened from another area (finances), if the share shows it. */
+    public fun prepare(view: SharedView) {
+        if (view in _state.value.views) areas.getValue(view).start()
     }
 
     /** An image of the share's server, held in memory by the repository. */
     public suspend fun image(address: String): ByteArray? = content.image(id, address)
 }
+
+/** The saved-state key of the open area. */
+private const val VIEW_KEY = "view"

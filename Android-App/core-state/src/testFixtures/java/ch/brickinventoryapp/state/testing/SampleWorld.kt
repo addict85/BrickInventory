@@ -12,8 +12,12 @@ import kotlinx.coroutines.Dispatchers
  * flows show the same collection, so a moved photo shows the same numbers. One per test; [close]
  * tears it down again.
  */
-open class SampleWorld(val texts: Texts = NumbersTexts) : AutoCloseable {
-    val paths = PathServer(*RESPONSES)
+open class SampleWorld(
+    val texts: Texts = NumbersTexts,
+    /** Another collection than the sample's, e.g. one record that a share's guest sees as well. */
+    responses: Array<Pair<String, String>> = RESPONSES,
+) : AutoCloseable {
+    val paths = PathServer(*responses)
     val t = TestServices(paths.onTick(), texts, io = Dispatchers.Main).also { d -> d.session.currencyAdopted(CurrencyCode.CHF) }
 
     override fun close() {

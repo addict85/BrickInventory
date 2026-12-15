@@ -15,7 +15,6 @@ import androidx.navigation.createGraph
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.account.ui.AccountTarget
 import ch.brickinventoryapp.app.nav.AppTarget
-import ch.brickinventoryapp.app.nav.Tab
 import ch.brickinventoryapp.app.nav.TargetEnvironment
 import ch.brickinventoryapp.catalog.ui.CatalogTarget
 import ch.brickinventoryapp.collection.ui.CollectionTarget
@@ -25,6 +24,7 @@ import ch.brickinventoryapp.management.ui.ManagementTarget
 import ch.brickinventoryapp.parts.ui.PartsTarget
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.ui.StartTarget
+import ch.brickinventoryapp.ui.components.Tab
 import kotlinx.serialization.descriptors.StructureKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

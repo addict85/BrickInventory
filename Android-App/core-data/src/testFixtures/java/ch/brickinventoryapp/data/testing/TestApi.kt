@@ -32,6 +32,7 @@ import java.lang.reflect.WildcardType
 import java.util.Collections
 import java.util.WeakHashMap
 import java.util.concurrent.TimeUnit
+import javax.net.ssl.SSLSocketFactory
 import retrofit2.Response as RetrofitResponse
 
 /** The displayed message as a string, the way NumbersTexts builds it; null without a message. */
@@ -95,7 +96,11 @@ object TestApi {
  * fire several fetches side by side. Unknown paths get 404; every
  * request is recorded (method, path including query).
  */
-class PathServer(vararg rules: Pair<String, String>) {
+class PathServer(
+    vararg rules: Pair<String, String>,
+    /** TLS for the server, as a share's guest client asks nothing else (ShareTls). */
+    tls: SSLSocketFactory? = null,
+) {
     val server = MockWebServer()
     val responses: MutableMap<String, String> = Collections.synchronizedMap(linkedMapOf(*rules))
     val requests: MutableList<String> = Collections.synchronizedList(mutableListOf())
@@ -143,6 +148,7 @@ class PathServer(vararg rules: Pair<String, String>) {
                 return response
             }
         }
+        tls?.let { server.useHttps(it, false) }
         server.start()
     }
 

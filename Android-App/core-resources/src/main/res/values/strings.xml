@@ -490,6 +490,7 @@
     <string name="main_menu_logout">Sign out</string>
     <string name="logout_confirm_title">Sign out?</string>
     <string name="logout_confirm_text">You will be signed out on this device. To continue, sign in again with your password.</string>
+    <string name="logout_remove_shares">Also remove collections shared with me</string>
     <string name="main_menu_change_server">Change server</string>
     <string name="vm_settings_saved">Settings saved</string>
     <!-- The set-number check when the server cannot ask its catalog source (EntryViewModel.catalogUnavailable). -->
@@ -1605,6 +1606,7 @@
     <string name="share_none_text">Open the link in an invitation and the collection appears here.</string>
     <string name="share_remove">Remove</string>
     <string name="share_end_here">End on this device</string>
+    <string name="share_end_short">End</string>
     <string name="share_remove_title">Remove shared collection?</string>
     <string name="share_remove_text">The collection of %1$s leaves this device. To open it again you need the invitation link and a new code.</string>
     <string name="share_ended_title">This share has ended</string>

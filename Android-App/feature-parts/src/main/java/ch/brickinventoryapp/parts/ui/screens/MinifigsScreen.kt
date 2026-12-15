@@ -50,6 +50,7 @@ import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.loadingIndicator
 import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.Spacing
+import ch.brickinventoryapp.uiinventory.parts.MINIFIG_COLUMN
 import ch.brickinventoryapp.uiinventory.parts.ManualFigTile
 import ch.brickinventoryapp.uiinventory.parts.MinifigCard
 import ch.brickinventoryapp.uiinventory.parts.MinifigTableRow
@@ -217,7 +218,7 @@ private fun MinifigsGrid(
     // The figure whose detail is open next to it (wide window); its tile is marked.
     val chosen = LocalOpenDetail.current
     LazyVerticalGrid(
-        columns = ReadableColumns(140.dp),
+        columns = ReadableColumns(MINIFIG_COLUMN),
         state = gridState,
         // Space at the bottom for the entry button, otherwise it covers the last row.
         contentPadding = PaddingValues(
@@ -292,7 +293,7 @@ private fun MinifigsContent(
 ) {
     when (display) {
         LoadingIndicator.LOADS ->
-            SkeletonRaster(ReadableColumns(140.dp), tileHeight = 196.dp)
+            SkeletonRaster(ReadableColumns(MINIFIG_COLUMN), tileHeight = 196.dp)
         LoadingIndicator.ERROR -> StateHint { ErrorHint(error?.message?.sentence(), onRefresh, error?.kind) }
         // Like the empty parts tab: sentence and action, no key figures next to "empty".
         LoadingIndicator.EMPTY -> StateHint {

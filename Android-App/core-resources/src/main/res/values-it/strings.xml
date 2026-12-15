@@ -498,6 +498,7 @@
     <string name="main_menu_logout">Esci</string>
     <string name="logout_confirm_title">Uscire?</string>
     <string name="logout_confirm_text">Verrai disconnesso su questo dispositivo. Per continuare, accedi di nuovo con la tua password.</string>
+    <string name="logout_remove_shares">Rimuovi anche le collezioni condivise con me</string>
     <string name="main_menu_change_server">Cambia server</string>
     <string name="vm_settings_saved">Impostazioni salvate</string>
     <string name="vm_catalog_key_missing">Il server non può cercare %1$s: non è configurata nessuna chiave Rebrickable. Inserisci i dettagli a mano.</string>
@@ -1644,6 +1645,7 @@
     <string name="share_none_text">Apri il link di un invito e la collezione compare qui.</string>
     <string name="share_remove">Rimuovi</string>
     <string name="share_end_here">Termina su questo dispositivo</string>
+    <string name="share_end_short">Termina</string>
     <string name="share_remove_title">Rimuovere la collezione condivisa?</string>
     <string name="share_remove_text">La collezione di %1$s lascia questo dispositivo. Per aprirla di nuovo servono il link d’invito e un nuovo codice.</string>
     <string name="share_ended_title">Questa condivisione è terminata</string>

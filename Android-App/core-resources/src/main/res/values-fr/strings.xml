@@ -498,6 +498,7 @@
     <string name="main_menu_logout">Se déconnecter</string>
     <string name="logout_confirm_title">Se déconnecter ?</string>
     <string name="logout_confirm_text">Tu seras déconnecté sur cet appareil. Pour continuer, reconnecte-toi avec ton mot de passe.</string>
+    <string name="logout_remove_shares">Retirer aussi les collections partagées avec moi</string>
     <string name="main_menu_change_server">Changer de serveur</string>
     <string name="vm_settings_saved">Paramètres enregistrés</string>
     <string name="vm_catalog_key_missing">Le serveur ne peut pas rechercher %1$s : aucune clé Rebrickable n’est configurée. Saisis les détails à la main.</string>
@@ -1644,6 +1645,7 @@
     <string name="share_none_text">Ouvre le lien d’une invitation et la collection apparaît ici.</string>
     <string name="share_remove">Retirer</string>
     <string name="share_end_here">Terminer sur cet appareil</string>
+    <string name="share_end_short">Terminer</string>
     <string name="share_remove_title">Retirer la collection partagée ?</string>
     <string name="share_remove_text">La collection de %1$s quitte cet appareil. Pour l’ouvrir à nouveau, il te faut le lien d’invitation et un nouveau code.</string>
     <string name="share_ended_title">Ce partage a pris fin</string>

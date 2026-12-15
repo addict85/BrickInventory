@@ -7,6 +7,7 @@ import ch.brickinventoryapp.contract.ShareOpenRequest
 import ch.brickinventoryapp.contract.mapping.asTilePrice
 import ch.brickinventoryapp.contract.mapping.asView
 import ch.brickinventoryapp.contract.mapping.historyView
+import ch.brickinventoryapp.contract.mapping.priceView
 import ch.brickinventoryapp.data.api.ShareApi
 import ch.brickinventoryapp.data.util.readAtMost
 import ch.brickinventoryapp.data.util.readPdfIntoMemory
@@ -48,12 +49,11 @@ import ch.brickinventoryapp.model.domain.PartView
 import ch.brickinventoryapp.model.domain.PartsValuationView
 import ch.brickinventoryapp.model.domain.PriceHistoryView
 import ch.brickinventoryapp.model.domain.PurchaseView
-import ch.brickinventoryapp.model.domain.SetPriceView
 import ch.brickinventoryapp.model.domain.UsageView
 import ch.brickinventoryapp.model.domain.ValuationView
 import ch.brickinventoryapp.model.domain.WantedItemView
 import ch.brickinventoryapp.model.domain.WantedSort
-import ch.brickinventoryapp.model.domain.asMoney
+import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.network.data.api.ErrorBody
@@ -69,6 +69,7 @@ import kotlinx.serialization.SerializationException
 import okhttp3.Request
 import retrofit2.Response
 import java.io.IOException
+import java.net.SocketTimeoutException
 import java.security.MessageDigest
 import java.security.cert.CertificateException
 import java.util.Collections
@@ -123,7 +124,7 @@ internal class ShareRepositoryImpl @Inject constructor(
         }
         if (answer !is ShareResult.Ok) return answer.failure()
         val confirmed = answer.value
-        if (confirmed.guestToken.isBlank()) return ShareResult.Failed("")
+        if (confirmed.guestToken.isBlank()) return ShareResult.Failure(Outcome.Failure.EmptyResponse("no guest token"))
         val link = sha256(token)
         return withContext(io) {
             val earlier = store.load().firstOrNull { it.host == host && it.linkHash == link }
@@ -166,10 +167,9 @@ internal class ShareRepositoryImpl @Inject constructor(
 
     override suspend fun set(id: String, setNumber: String): ShareResult<SharedSetDetail> = read(id) { auth ->
         ask { getShareSet(auth, setNumber) }.then { r ->
-            val market = r.set.marketPrice.asMoney()
             SharedSetDetail(
                 set = r.set.asView(),
-                price = SetPriceView(setNumber, CurrencyCode(r.currency), avgPrice = market, noPrice = market == null),
+                price = r.priceView(),
                 pnlPercent = r.set.pnlPercent,
                 instructions = r.instructions.map { SharedInstruction(it.id, it.description, it.url, it.hasFile, it.manual) },
             )
@@ -325,6 +325,9 @@ internal class ShareRepositoryImpl @Inject constructor(
         withContext(io) {
             store.delete(id)
             publish()
+            // No open TLS connection may stay to a server whose share is gone; another share there keeps its client.
+            val others = store.all.value.orEmpty().any { it.host == record.host && it.fingerprint == record.fingerprint }
+            if (!others) clients.drop(record.host, record.fingerprint)
         }
         images.snapshot().keys.filter { it.startsWith("$id|") }.forEach(images::remove)
     }
@@ -388,18 +391,20 @@ internal class ShareRepositoryImpl @Inject constructor(
 internal suspend fun <W> call(fingerprint: String?, block: suspend () -> Response<W>): ShareResult<W> = try {
     val r = block()
     if (r.isSuccessful) {
-        r.body()?.let { ShareResult.Ok(it) } ?: ShareResult.Failed("")
+        r.body()?.let { ShareResult.Ok(it) } ?: ShareResult.Failure(Outcome.Failure.EmptyResponse())
     } else {
         refusal(r.code(), ErrorBody.read(r.errorBody()?.string()))
     }
+} catch (_: SocketTimeoutException) {
+    ShareResult.Failure(Outcome.Failure.Timeout)
 } catch (e: IOException) {
     if (e.causes().any { it is CertificateException || it is SSLPeerUnverifiedException }) {
         ShareResult.CertificateRejected(pinned = fingerprint != null)
     } else {
-        ShareResult.Network
+        ShareResult.Failure(Outcome.Failure.Network(e.message))
     }
-} catch (_: SerializationException) {
-    ShareResult.Failed("")
+} catch (e: SerializationException) {
+    ShareResult.Failure(Outcome.Failure.Unknown(e.message))
 }
 
 internal fun refusal(status: Int, body: ErrorBody): ShareResult<Nothing> = when {
@@ -408,7 +413,7 @@ internal fun refusal(status: Int, body: ErrorBody): ShareResult<Nothing> = when 
     body.errorCode == ErrorCode.SHARE_VIEW_NOT_ALLOWED -> ShareResult.ViewNotAllowed
     body.errorCode == ErrorCode.SHARE_CODE_INVALID -> ShareResult.CodeInvalid
     status == HTTP_TOO_MANY -> ShareResult.TooMany
-    else -> ShareResult.Failed(body.text.orEmpty())
+    else -> ShareResult.Failure(Outcome.Failure.Server(status, body.text.orEmpty(), body.errorCode))
 }
 
 /**
@@ -438,12 +443,11 @@ private fun <T> ShareResult<*>.failure(): ShareResult<T> = when (this) {
     is ShareResult.Ok -> error("an answer is no failure")
     is ShareResult.Ended -> this
     is ShareResult.CertificateRejected -> this
-    is ShareResult.Failed -> this
+    is ShareResult.Failure -> this
     is ShareResult.SessionInvalid -> this
     is ShareResult.ViewNotAllowed -> this
     is ShareResult.CodeInvalid -> this
     is ShareResult.TooMany -> this
-    is ShareResult.Network -> this
 }
 
 private fun String.orNull() = ifBlank { null }

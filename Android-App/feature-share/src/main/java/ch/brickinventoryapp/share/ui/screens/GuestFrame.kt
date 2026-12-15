@@ -45,8 +45,8 @@ public class GuestEnv(
 
 /** A failed fetch of one area, with „try again“; offline reads as the owner's offline hint. */
 @Composable
-internal fun AreaFailure(problem: ShareProblem, onRetry: () -> Unit) {
-    StateHint {
+internal fun AreaFailure(problem: ShareProblem, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+    StateHint(modifier) {
         when (problem) {
             ShareProblem.Offline -> ErrorHint(null, onRetry, ErrorClass.OFFLINE)
             is ShareProblem.Other -> ErrorHint(problem.message.ifBlank { null }, onRetry, ErrorClass.UNKNOWN)

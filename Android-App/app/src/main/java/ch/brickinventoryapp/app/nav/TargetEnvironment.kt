@@ -30,12 +30,10 @@ import ch.brickinventoryapp.share.ui.ShareTarget
 import ch.brickinventoryapp.share.ui.hasReceivedShares
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.TrustViewModel
+import ch.brickinventoryapp.ui.components.Tab
 import ch.brickinventoryapp.uistate.OutboxNotice
 import ch.brickinventoryapp.uistate.ScannerOrigin
 import coil3.ImageLoader
-
-/** A destination of the bottom bar: route, icon and label. */
-data class Tab(val target: Any, val symbol: @Composable () -> Unit, val label: String)
 
 /**
  * The environment of all areas: it fulfils every navigation interface and connects the areas that do not know
