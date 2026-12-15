@@ -190,8 +190,9 @@ test('response fields are required where the server always delivers them: option
     // owner's nullable fields, and every purchase figure and date is null without the owner's leave.
     // +1 free: the share's currency, sent by GET /share/info alone (the confirmation has no guest frame).
     // +52 free: the owner's fields added to the routes the released app reads (contract `added()`): an
-    // app talking to an older server must still read its answers.
-    shares: { free: 58, nullable: 186 },
+    // app talking to an older server must still read its answers. +1 free: the guest wanted list's `item`,
+    // the owner's name for its rows, so the guest page needs no adapter (src/contract/guestRoutes.ts).
+    shares: { free: 59, nullable: 186 },
   };
   const per = responseFields(openapi());
   const sum = Object.values(per).reduce((a, row) => a + row.fields, 0);
