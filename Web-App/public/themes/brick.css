@@ -212,9 +212,10 @@
   border:1px solid var(--field-border);
   border-radius:10px;
 }
+/* --b400 reached 2.68:1 on the card; the focused border is the field's only edge then. */
 [data-theme="brick"] .lcard input:focus,
 [data-theme="brick"] .lcard select:focus{
-  border-color:var(--b400);
+  border-color:var(--b600);
   outline:none;
 }
 [data-theme="brick"] .lcard .btn{border-radius:10px}
