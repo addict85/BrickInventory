@@ -62,7 +62,7 @@ test('a database newer than the code', { concurrency: 1 }, async t => {
   await t.test('the start reports StartRefused with the way back', async () => {
     await assert.rejects(
       schemaReady(db, /** @type {any} */ ({ settings: {} })),
-      e => e instanceof StartRefused && /restore the backup/.test(e.message),
+      e => e instanceof StartRefused && /restore the backup/.test(/** @type {Error} */ (e).message),
     );
   });
 });

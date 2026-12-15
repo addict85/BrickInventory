@@ -62,7 +62,7 @@ function withPurchasePoint(target: HistoryPoint[], day: string, purchasePrice: n
 
 /** null = no purchase price captured, 0 = gift; both without a percentage. */
 function stateComparisons(
-  acqByCond: { condition: string | null; avg_purchase: unknown }[],
+  acqByCond: { condition: string | null; avg_purchase: number | null }[],
   current: { N: Parameters<typeof marketPriceFrom>[0]; U: Parameters<typeof marketPriceFrom>[0] },
 ): Record<string, StateComparison> {
   const byCondition: Record<string, StateComparison> = {};
@@ -70,7 +70,7 @@ function stateComparisons(
     const acq = acqByCond.find(r => (r.condition || 'N') === cond);
     if (!acq) continue; // no purchase price entry → no row
     const market = marketPriceFrom(cond === 'N' ? current.N : current.U);
-    const base = acq.avg_purchase == null ? null : parseFloat(String(acq.avg_purchase));
+    const base = acq.avg_purchase;
     const e = developmentPercent(base, market);
     byCondition[cond] = {
       market_price: market,
@@ -168,7 +168,7 @@ async function conditionRows(
     const acq = acqRows.find(r => (r.condition || 'N') === cond);
     if (!acq) continue; // no purchase price entry → no row
     const market = marketPriceFrom(cacheRows.find(r => r.condition === cond));
-    const base = acq.avg_purchase == null ? null : parseFloat(String(acq.avg_purchase));
+    const base = acq.avg_purchase;
     const e = developmentPercent(base, market);
     out[cond] = {
       market_price: market,

@@ -54,7 +54,7 @@ export async function setPrice(sk: SetsContext, uid: number, scopeChoice: Viewer
 
 /** The set detail's gain tile: market price against the set's average purchase price, the same
  * avg_purchase_price the set response carries. Computed here so that no client subtracts money. */
-function marketMinusPurchase(market: unknown, purchase: unknown): number | null {
+function marketMinusPurchase(market: number | null, purchase: number | null | undefined): number | null {
   const m = inTenThousandths(market);
   const p = inTenThousandths(purchase);
   return m === null || p === null ? null : toCents(m - p);
