@@ -38,7 +38,7 @@ export function secretsFromFiles(env: Environment): string[] {
 
 /** Every fallback for a former German name (variables, compose, Caddy, heartbeat, CSP path) ends with the
  * first version on or after this day, like the yearly cut of old migrations; the start warning names it. */
-export const LEGACY_NAMES_END = '2028-01-01';
+const LEGACY_NAMES_END = '2028-01-01';
 
 /** Renamed from German to English; the old name still counts, and startup names it
  * (server.ts), so that an existing .env keeps working until it is switched over. */

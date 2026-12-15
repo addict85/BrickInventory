@@ -21,7 +21,6 @@ const { spawn } = require('node:child_process');
 
 const { caddyStartScript, composeConfig, mounts } = require('../helpers/compose');
 
-
 test("no service except Caddy mounts Caddy's data, the app only the certificate", t => {
   const config = composeConfig(t);
   if (!config) return;
