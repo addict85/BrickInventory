@@ -8,63 +8,12 @@ import { loggedInAccount } from '../core/state.js';
 import { guestHome, guestShows, isGuest } from '../core/share-mode.js';
 import { viewState } from '../core/view-state.js';
 import { subscribe } from '../core/events.js';
+import { PATHS, PATHS_EN } from './route-paths.js';
 
 // Every view as #/path, filters as a query behind it: a hash router needs no server routes, and
 // login links (?token=, ?set=) stay untouched. Open dialogs are history entries, so that "back"
 // closes them.
 
-/** View (data-tab or view) → path in the address. */
-/** @type {Record<string, string>} */
-const PATHS = {
-  gallery: 'sammlung',
-  // biome-ignore lint/plugin/german-names: page addresses users have bookmarked
-  parts: 'teile',
-  minifigs: 'minifiguren',
-  partslist: 'bauliste',
-  finance: 'finanzen',
-  // biome-ignore lint/plugin/german-names: page addresses users have bookmarked
-  wanted: 'merkliste',
-  catalog: 'katalog',
-  more: 'mehr',
-  monitor: 'hintergrund',
-  settings: 'verwaltung',
-  profile: 'konto',
-  vouchers: 'gutscheine',
-  alerts: 'alarme',
-  locations: 'lagerorte',
-  // biome-ignore lint/plugin/german-names: page addresses users have bookmarked
-  household: 'haushalt',
-  shares: 'freigaben',
-  data: 'daten',
-  trash: 'papierkorb',
-  comparison: 'vergleich',
-  app: 'android-app',
-};
-/** The same views in the English interface; both sets of paths open everywhere, so a shared link
- * works whatever language the reader uses. */
-/** @type {Record<string, string>} */
-const PATHS_EN = {
-  gallery: 'collection',
-  parts: 'parts',
-  minifigs: 'minifigures',
-  partslist: 'build-list',
-  finance: 'finances',
-  wanted: 'wishlist',
-  catalog: 'catalogue',
-  more: 'more',
-  monitor: 'background',
-  settings: 'admin',
-  profile: 'account',
-  vouchers: 'vouchers',
-  alerts: 'alerts',
-  locations: 'locations',
-  household: 'household',
-  shares: 'shares',
-  data: 'data',
-  trash: 'trash',
-  comparison: 'compare',
-  app: 'android-app',
-};
 /** Earlier paths keep working: bookmarks, links in old mails and older apps point there. */
 const ALIASES = { app: 'app', einstellungen: 'settings' };
 /** @type {Record<string, string>} */

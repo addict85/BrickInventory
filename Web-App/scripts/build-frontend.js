@@ -252,7 +252,8 @@ function actionEventProblems(texts, events, own = new Set()) {
   /** @type {Map<string, Set<string>>} */
   const used = new Map(Object.keys(events).map(type => [type, new Set()]));
   for (const s of texts)
-    for (const m of s.matchAll(/data-(change|input|blur|keydown)="([A-Za-z_$][\w$]*)"/g)) used.get(m[1] ?? '')?.add(m[2] ?? '');
+    for (const m of s.matchAll(/data-(change|input|blur|keydown)="([A-Za-z_$][\w$]*)"/g))
+      used.get(m[1] ?? '')?.add(m[2] ?? '');
   const problems = [];
   for (const [type, names] of used) {
     const listed = events[type] ?? [];
