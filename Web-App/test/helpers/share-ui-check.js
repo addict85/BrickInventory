@@ -36,7 +36,8 @@ function checkShareUi(design, device) {
   test(`guest page ${design}, ${device}: axe and layout`, { concurrency: 1, timeout: 600_000 }, async t => {
     let owner = 0;
     const app = await startApp(t, {
-      name: `share_ui_${design}_${device}_${process.pid}`,
+      // An account name: 'farbfaecher' with 'calculator' and a long pid passed the 32 characters.
+      name: `sui_${design}_${device[0]}_${process.pid}`,
       holding: async (db, uid) => {
         owner = uid;
         await patternHousehold(db, uid);
