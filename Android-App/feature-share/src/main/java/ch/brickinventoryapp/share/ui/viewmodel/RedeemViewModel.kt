@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import ch.brickinventoryapp.dataapi.share.ShareRepository
 import ch.brickinventoryapp.dataapi.share.ShareResult
+import ch.brickinventoryapp.model.trust.Transcript
+import ch.brickinventoryapp.model.trust.fingerprintStart
 import ch.brickinventoryapp.share.ui.ShareLinks
 import ch.brickinventoryapp.share.ui.ShareTarget
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -23,6 +25,10 @@ public data class RedeemUiState(
     val busy: Boolean = false,
     val problem: ShareProblem? = null,
     val confirmed: String? = null,
+    /** The start of the link's root while it waits to be typed in; null once it counts (or the link has none). */
+    val pinStart: String? = null,
+    /** How the last check code fitted; null before the first try. */
+    val pinCheck: Transcript? = null,
 )
 
 /**
@@ -45,6 +51,20 @@ public class RedeemViewModel @Inject constructor(
     init {
         // A link confirmed before opens its share; another code mail would only bother the invited person.
         link?.let { l -> viewModelScope.launch { shares.find(l.host, l.token)?.let { id -> _state.update { it.copy(confirmed = id) } } } }
+        link?.fp?.let { fp ->
+            viewModelScope.launch { if (shares.pinPending(link.host, fp)) _state.update { it.copy(pinStart = fingerprintStart(fp)) } }
+        }
+    }
+
+    /** The check code of the link's root, from a second source; until it fits, the code step sends nothing. */
+    public fun typePin(input: String) {
+        val link = link ?: return
+        val fp = link.fp ?: return
+        if (shares.typePin(link.host, fp, input)) {
+            _state.update { it.copy(pinStart = null, pinCheck = null) }
+        } else {
+            _state.update { it.copy(pinCheck = Transcript.of(input, fp)) }
+        }
     }
 
     public fun requestCode() {

@@ -1632,6 +1632,8 @@
     <string name="share_code_label">Code de l’e-mail</string>
     <string name="share_confirm">Ouvrir la collection</string>
     <string name="share_resend">Envoyer un nouveau code</string>
+    <string name="share_pin_type">L’invitation indique le certificat de l’autorité propre à %1$s. Un lien envoyé par quelqu’un d’autre pourrait tout aussi bien indiquer la sienne ; l’app ne lui fait donc confiance qu’avec son code de contrôle obtenu par une autre voie : demandez-le à la personne qui partage avec vous (app web, menu sous son nom → App Android → Certificat du serveur), ou dans le navigateur de votre ordinateur : cadenas à côté de l’adresse → détails du certificat → certificat le plus haut → « Clé publique, SHA-256 ». Saisissez les 32 derniers caractères ; les deux-points et les espaces ne comptent pas.</string>
+    <string name="share_pin_check">Vérifier</string>
     <string name="share_banner">Partagé par %1$s – lecture seule</string>
     <string name="share_until">Disponible jusqu’au %1$s</string>
     <string name="share_view_sets">Sets</string>
