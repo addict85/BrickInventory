@@ -72,5 +72,6 @@ mutation {
     excludedTests.add("ch.brickinventoryapp.offline.room.StockUnlockWithoutBroadcastTest")
     excludedTests.add("ch.brickinventoryapp.offline.StockMigrationTest")
     excludedTests.add("ch.brickinventoryapp.offline.InventoryDatabaseTest")
+    excludedTests.add("ch.brickinventoryapp.offline.OutboxStepsTest")
     threshold.set(85)
 }

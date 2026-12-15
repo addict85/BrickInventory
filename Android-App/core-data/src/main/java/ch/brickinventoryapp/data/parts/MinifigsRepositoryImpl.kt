@@ -118,7 +118,8 @@ internal class MinifigsRepositoryImpl @Inject constructor(
         blFigNumber: String?,
         condition: Condition?,
         owner: Int?
-    ): Outcome<Unit> {
+    ): Outcome<Unit> = store.serialized {
+        // The base row and its version are read in the same turn as the write, so a second edit builds on the first.
         val row = manualRow(figNumber, owner)
         val change = QuantityChange(
             quantity = quantity,
@@ -134,13 +135,13 @@ internal class MinifigsRepositoryImpl @Inject constructor(
             }
         }
         if (r is Outcome.Success && !r.buffered) adoptVersion(figNumber, owner, r.data.version)
-        return r.done()
+        r.done()
     }
 
     /** Offline too, like PartsRepository.deletePart. */
-    override suspend fun deleteMinifig(figNumber: String, owner: Int?): Outcome<Unit> {
+    override suspend fun deleteMinifig(figNumber: String, owner: Int?): Outcome<Unit> = store.serialized {
         val editing = Editing.DeleteFigure(figNumber, owner, manualRow(figNumber, owner)?.version)
-        return store.write(editing, { GenericResponse(success = true) }) { key ->
+        store.write(editing, { GenericResponse(success = true) }) { key ->
             store.directWithPrecondition(json, editing, Json::figureConflict, ::refreshManualFigures) {
                 api.deleteMinifig(figNumber, owner, key, ifMatch(editing.base))
             }

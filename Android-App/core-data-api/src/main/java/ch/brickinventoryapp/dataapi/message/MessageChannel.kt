@@ -14,6 +14,12 @@ public interface MessageChannel {
     public val message: StateFlow<Message?>
     public fun show(message: Message?)
 
+    /**
+     * Like [show], but says whether [message] will come up: false when the queue was full and dropped it.
+     * Whoever waits for its own message to be seen must know, or it waits forever.
+     */
+    public fun offer(message: Message): Boolean
+
     /** A finished sentence; null shows nothing. */
     public fun show(text: String?): Unit = show(text?.let(Message::Text))
     public fun acknowledge()
@@ -38,14 +44,17 @@ internal class MessageQueue : MessageChannel {
      * in a row comes only once, and no more than [PLACES] wait.
      */
     override fun show(message: Message?) {
-        if (message == null) return
-        synchronized(queue) {
-            when {
-                _message.value == null -> _message.value = message
-                message == (queue.lastOrNull() ?: _message.value) -> Unit
-                queue.size < PLACES -> queue.addLast(message)
-            }
+        if (message != null) offer(message)
+    }
+
+    override fun offer(message: Message): Boolean = synchronized(queue) {
+        when {
+            _message.value == null -> _message.value = message
+            message == (queue.lastOrNull() ?: _message.value) -> Unit
+            queue.size < PLACES -> queue.addLast(message)
+            else -> return@synchronized false
         }
+        true
     }
 
     /** The displayed message is done (seen or superseded); the next one moves up. */

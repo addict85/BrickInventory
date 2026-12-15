@@ -4,6 +4,7 @@ import ch.brickinventoryapp.data.testing.FakeApi
 import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.dataapi.session.PasswordRequired
 import ch.brickinventoryapp.dataapi.session.SecondFactorRequired
+import ch.brickinventoryapp.dataapi.stock.Baseline
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.session.Session
 import ch.brickinventoryapp.session.SessionRepository
@@ -17,8 +18,10 @@ import ch.brickinventoryapp.uistate.ScrollMemory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -68,6 +71,11 @@ class AppViewModelTest {
     private val outbox = object : OutboxNotifier {
         override val pending: StateFlow<Int> = MutableStateFlow(3)
         override fun launch(scope: CoroutineScope) = Unit
+        override val waiting: Flow<List<Baseline.WaitingChange>> = flowOf(emptyList())
+        override suspend fun discard(id: Long) = false
+        override val held: Flow<List<Baseline.HeldChange>> = flowOf(emptyList())
+        override suspend fun resend(id: Long) = false
+        override suspend fun dropHeld(id: Long) = false
     }
     private val vm = AppViewModel(
         steps,

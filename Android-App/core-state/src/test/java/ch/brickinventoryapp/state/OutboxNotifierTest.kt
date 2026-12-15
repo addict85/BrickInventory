@@ -14,6 +14,7 @@ import ch.brickinventoryapp.state.ui.InitialObserver
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -36,6 +37,9 @@ import org.junit.Test
  *   patch discarded-acknowledged-immediately (reportDiscarded acknowledges right after
  *      show) → red „ein Verworfenes bleibt, bis sein Hinweis weggeräumt ist“
  *
+ *   G  in reportDiscarded `messages.offer(hint)` loop → plain `messages.show(hint)` → red „a full message queue
+ *      delays the discarded hints instead of losing them“ (the dropped hint never comes up, the second never)
+ *
  * Counter-checks, measured red as patches (patch since removed):
  *   discarded-unreadable-without-reason  an unreadable item is reported like a rejection without reason
  *       → red “an item unreadable after the update is reported as such”
@@ -54,6 +58,11 @@ class OutboxNotifierTest {
         override fun discarded() = discarded
         override suspend fun acknowledge(v: DiscardedChange) { discarded.value = discarded.value - v }
         override suspend fun scheduleLeftover() { scheduled++ }
+        override fun held() = flowOf(emptyList<Baseline.HeldChange>())
+        override suspend fun resend(id: Long) = false
+        override suspend fun dropHeld(id: Long) = false
+        override fun waiting() = flowOf(emptyList<Baseline.WaitingChange>())
+        override suspend fun discard(id: Long) = false
     }
 
     @Test
@@ -104,6 +113,30 @@ class OutboxNotifierTest {
         runCurrent()
         assertEquals(Message.Resource(R.string.offline_discarded, listOf("10002-1", "gibt es auch nicht")), channel.message.value)
         assertEquals(listOf(second), situation.discarded.value)
+    }
+
+    @Test
+    fun `a full message queue delays the discarded hints instead of losing them`() = runTest {
+        val situation = State()
+        val channel = MessageChannel()
+        // One message on screen and five waiting: the queue takes no more.
+        repeat(6) { channel.show("Meldung $it") }
+        val first = DiscardedChange("k1", "10001-1", "gibt es nicht", 404)
+        val second = DiscardedChange("k2", "10002-1", "gibt es auch nicht", 404)
+        situation.discarded.value = listOf(first, second)
+        InitialObserver(situation, testStockReconciliation(FakeApi().api, TestStore()), channel).launch(backgroundScope)
+        runCurrent()
+
+        val seen = mutableListOf<Message>()
+        repeat(10) {
+            channel.message.value?.let { seen += it }
+            channel.acknowledge()
+            runCurrent()
+        }
+
+        val hints = listOf(first, second).map { Message.Resource(R.string.offline_discarded, listOf(it.target, it.message)) }
+        assertEquals(hints, seen.filter { it in hints })
+        assertEquals("both acknowledged once seen", emptyList<DiscardedChange>(), situation.discarded.value)
     }
 
     @Test

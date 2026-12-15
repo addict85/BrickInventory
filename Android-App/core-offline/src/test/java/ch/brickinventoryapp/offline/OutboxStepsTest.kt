@@ -1,0 +1,119 @@
+package ch.brickinventoryapp.offline
+
+import android.database.sqlite.SQLiteException
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import ch.brickinventoryapp.contract.mapping.asView
+import ch.brickinventoryapp.contract.testing.testSetItem
+import ch.brickinventoryapp.model.domain.EntryValues
+import ch.brickinventoryapp.model.domain.QuantityChange
+import ch.brickinventoryapp.model.json.BrickJson
+import ch.brickinventoryapp.offline.Outbox.DiscardedItem
+import ch.brickinventoryapp.offline.room.HeldRow
+import ch.brickinventoryapp.offline.room.InventoryDatabase
+import ch.brickinventoryapp.offline.room.RoomInventory
+import ch.brickinventoryapp.offline.room.RoomOutbox
+import ch.brickinventoryapp.offline.room.StockGate
+import ch.brickinventoryapp.offline.testing.testOfflineStore
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/**
+ * The outbox steps that touch two rows are one step on the device: queuing a held edit again and accepting an
+ * item with the rebase of its followers. A trigger makes the second write fail, as a process death between both
+ * would; a second RoomOutbox on the same database then reads what a restarted app would find.
+ *
+ * Counter-checks (seen red, each in the test it names):
+ *   A  HeldEdits.resend back to `outbox.release(…)` then `queue.buffer(…)` → red “a held edit whose queuing fails
+ *      stays held” (the held row is gone, nothing queued)
+ *   B  `db.withTransaction` struck in RoomOutbox.accept → red “an accepted item whose followers cannot be moved
+ *      stays in front” (removed, the follower still on "v1")
+ *   C  RoomOutbox.release without the `item == null` branch → red “an unreadable held row is reported …”
+ */
+@RunWith(RobolectricTestRunner::class)
+class OutboxStepsTest {
+
+    private val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), InventoryDatabase::class.java)
+        .allowMainThreadQueries().build()
+    private val stock = RoomInventory(db, StockGate())
+    private val outbox = RoomOutbox(db, StockGate(), BrickJson)
+    private val store = testOfflineStore(stock, outbox, { "a" })
+
+    private fun restarted() = RoomOutbox(db, StockGate(), BrickJson)
+
+    private fun failing(event: String) =
+        db.openHelper.writableDatabase.execSQL("CREATE TRIGGER fail BEFORE $event ON outbox BEGIN SELECT RAISE(ABORT, 'dead'); END")
+
+    @After
+    fun tearDown() = db.close()
+
+    @Test
+    fun `a held edit queued again leaves the held list, enters the outbox and the list in one step`() = runBlocking {
+        store.adopt(Slots.SETS, listOf(testSetItem(setNumber = "10305-1", quantity = 1).asView()))
+        outbox.hold("a", HeldItem(0, Editing.SetQuantity("10305-1", 1), 5, conflict = false, "gesperrt", 423))
+        val id = outbox.held("a").first().single().id
+
+        assertTrue(store.held.resend(id))
+
+        assertEquals(emptyList<HeldItem>(), restarted().held("a").first())
+        assertEquals(listOf(Editing.SetQuantity("10305-1", 1)), restarted().all("a").map { it.editing })
+        assertEquals(2, store.read(Slots.SETS)!!.list.single().quantity)
+        assertTrue("gone already", !store.held.resend(id))
+    }
+
+    @Test
+    fun `a held edit whose queuing fails stays held`() = runBlocking {
+        val edit = Editing.EditPart("3001", 5, QuantityChange(4), owner = null, base = "v1")
+        outbox.hold("a", HeldItem(0, edit, 5, conflict = true, server = EntryValues(quantity = 3, version = "v2")))
+        val id = outbox.held("a").first().single().id
+        failing("INSERT")
+
+        val died = runCatching { store.held.resend(id) }.exceptionOrNull()
+
+        assertTrue(died is SQLiteException)
+        assertEquals(listOf(edit), restarted().held("a").first().map { it.editing })
+        assertEquals(emptyList<OutboxItem>(), restarted().all("a"))
+    }
+
+    @Test
+    fun `an accepted item whose followers cannot be moved stays in front`() = runBlocking {
+        val edit = Editing.EditPart("3001", 5, QuantityChange(4), owner = null, base = "v1")
+        val first = outbox.enqueue("a", edit, 1, "k1")
+        outbox.enqueue("a", edit.copy(change = QuantityChange(5)), 2, "k2")
+        failing("UPDATE")
+
+        val died = runCatching { outbox.accept("a", first, Rebase(edit.entryKey, "v1", "v2")) }.exceptionOrNull()
+
+        assertTrue(died is SQLiteException)
+        assertEquals(listOf("k1" to "v1", "k2" to "v1"), restarted().all("a").map { it.key to it.editing.base })
+    }
+
+    @Test
+    fun `an accepted item leaves and its followers carry the new version`() = runBlocking {
+        val edit = Editing.EditPart("3001", 5, QuantityChange(4), owner = null, base = "v1")
+        val first = outbox.enqueue("a", edit, 1, "k1")
+        outbox.enqueue("a", edit.copy(change = QuantityChange(5)), 2, "k2")
+        outbox.enqueue("a", Editing.EditPart("3002", 5, QuantityChange(1), owner = null, base = "v1"), 3, "k3")
+
+        outbox.accept("a", first, Rebase(edit.entryKey, "v1", "v2"))
+
+        assertEquals(listOf("k2" to "v2", "k3" to "v1"), restarted().all("a").map { it.key to it.editing.base })
+    }
+
+    @Test
+    fun `an unreadable held row is reported as discarded when it is released`() = runBlocking {
+        val id = db.held().add(HeldRow(area = "a", editing = "{kaputt", created = 5, conflict = false, message = "gesperrt", httpCode = 423))
+
+        assertNull(outbox.release("a", id))
+
+        assertEquals(listOf(DiscardedItem("held-$id", "?", "gesperrt", 423, unreadable = true)), restarted().discarded("a").first())
+        assertNull(db.held().one("a", id))
+    }
+}
