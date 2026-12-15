@@ -1,4 +1,4 @@
-import { G } from './dom.js';
+import { G, clearHits } from './dom.js';
 import { toast, discardToasts } from './messages.js';
 import { LANG, tRaw } from '../../i18n.js';
 import { onDialogChange, isOpen, topDialog } from './dialogs.js';
@@ -7,6 +7,7 @@ import { viewReady } from '../core/on-demand.js';
 import { loggedInAccount } from '../core/state.js';
 import { guestHome, guestShows, isGuest } from '../core/share-mode.js';
 import { viewState } from '../core/view-state.js';
+import { subscribe } from '../core/events.js';
 
 // Every view as #/path, filters as a query behind it: a hash router needs no server routes, and
 // login links (?token=, ?set=) stay untouched. Open dialogs are history entries, so that "back"
@@ -201,7 +202,10 @@ function openDialogs() {
 export function reportView(view) {
   if (!PATHS[view]) return;
   const newValue = view !== routerState.view;
-  if (newValue) discardToasts();
+  if (newValue) {
+    discardToasts();
+    clearHits();
+  }
   routerState.view = view;
   if (!routerState.started || routerState.applyOn) return;
   // An open dialog does not stay above a page change.
@@ -443,8 +447,20 @@ function localized(hash) {
   return `#/${pathFor(view)}${m[2]}${query ? `?${query}` : ''}`;
 }
 
+/** The markup's links carry the German paths; in English they show the English ones (hover, copied
+ * link). Both open everywhere, so this only changes what the reader sees. @param {ParentNode | null} root */
+function localizeLinks(root) {
+  if (LANG !== 'en' || !root) return;
+  for (const a of root.querySelectorAll('a[href^="#/"]')) {
+    const href = a.getAttribute('href') ?? '';
+    const english = localized(href);
+    if (english !== href) a.setAttribute('href', english);
+  }
+}
+
 /** After login: read the address and open the matching view. */
 export function routeOnStart() {
+  localizeLinks(document);
   const target = readAddress();
   routerState.started = true;
   if (!target) {
@@ -471,4 +487,5 @@ if (typeof document !== 'undefined') {
       if (id && FILTER_FIELD.get(id) === routerState.view) reportFilter();
     });
   onDialogChange(dialogSwitched);
+  subscribe('templateMounted', (/** @type {string} */ id) => localizeLinks(G(id)));
 }
