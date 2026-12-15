@@ -2063,7 +2063,7 @@
                     "anyOf": [
                       {
                         "type": "string",
-                        "maxLength": 1000
+                        "maxLength": 10000
                       },
                       {
                         "type": "null"
@@ -2223,7 +2223,7 @@
                     "anyOf": [
                       {
                         "type": "string",
-                        "maxLength": 1000
+                        "maxLength": 10000
                       },
                       {
                         "type": "null"
@@ -2768,7 +2768,7 @@
                     "anyOf": [
                       {
                         "type": "string",
-                        "maxLength": 1000
+                        "maxLength": 10000
                       },
                       {
                         "type": "null"
@@ -3769,7 +3769,7 @@
                     "anyOf": [
                       {
                         "type": "string",
-                        "maxLength": 1000
+                        "maxLength": 10000
                       },
                       {
                         "type": "null"

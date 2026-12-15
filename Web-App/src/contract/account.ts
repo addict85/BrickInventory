@@ -285,7 +285,7 @@ const code = z
   .nullable()
   .optional();
 /** What a token should be called and how long it applies. A long `label` is shortened by tokenLabel(), not refused. */
-const label = z.string().max(1000).nullable().optional();
+const label = z.string().max(10_000).nullable().optional();
 const tokenRequest = { label, never_expires: z.boolean().optional(), scope: txt(20) };
 const Credentials = z.strictObject({
   username: txt(254),
