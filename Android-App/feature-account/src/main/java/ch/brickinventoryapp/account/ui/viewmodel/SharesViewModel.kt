@@ -68,7 +68,13 @@ internal class SharesViewModel @Inject constructor(
             _state.update { it.copy(fetch = Load.Loads) }
             when (val r = repo.list()) {
                 is Outcome.Success -> _state.update {
-                    it.copy(fetch = Load.Data(Unit), loaded = true, mailReady = r.data.mailReady, shares = r.data.shares)
+                    it.copy(
+                        fetch = Load.Data(Unit),
+                        loaded = true,
+                        mailReady = r.data.mailReady,
+                        languages = r.data.languages,
+                        shares = r.data.shares,
+                    )
                 }
                 is Outcome.Failure -> _state.update { it.copy(fetch = loadError(r)) }
             }
