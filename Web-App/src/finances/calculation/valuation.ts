@@ -15,6 +15,7 @@ import { NO_COLOR, conditionOf } from '../../contract/input';
 import { toCents, inTenThousandths, rowValue } from '../../contract/money';
 import type { Payload } from '../../jobQueue';
 import { PRICE_ITEM_AT_MOST, rememberPricesBefore } from '../priceItems';
+import { guestReading } from '../../infra/accountContext';
 import { errorText } from '../../infra/errorTexts';
 import type { FinancesContext } from '../context';
 import { DEFAULT_CURRENCY } from '../../contract/currencies';
@@ -53,6 +54,7 @@ export async function rememberPricesForAccountBefore(
   item: Item[],
 ): Promise<number> {
   if (!item.length) return 0;
+  if (guestReading()) return item.length;
   await rememberPricesBefore(k, { user_id: viewerId, currency, items: item.slice(0, PRICE_ITEM_AT_MOST) }).catch(
     logAndContinue('valuation:queue-prices'),
   );

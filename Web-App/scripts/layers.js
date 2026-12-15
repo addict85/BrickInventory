@@ -22,7 +22,9 @@ const LEVELS = [
   ['src/inventory'],
   ['src/sets'],
   ['src/parts', 'src/minifigs', 'src/wanted', 'src/vouchers'],
-  ['src/collection', 'src/management', 'src/shares'],
+  ['src/collection', 'src/management'],
+  // A share's guest reads the purchases of a set through the collection.
+  ['src/shares'],
   ['src/services.ts'],
   ['jobs', 'routes'],
   ['startup'],

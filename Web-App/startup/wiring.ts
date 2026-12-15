@@ -297,10 +297,9 @@ function buildAreas(db: Db, components: Assigned): Services {
     },
     show('management'),
   );
-  const shares = createShares(
-    { db, clock, config, throttle, settings, mail, finances, sets, parts, minifigs, wanted, inventory },
-    show('shares'),
-  );
+  // What a share's guest reads: the owner's areas, never written through (src/shares/views.ts).
+  const reads = { finances, sets, parts, minifigs, wanted, inventory, collection, catalog };
+  const shares = createShares({ db, clock, config, throttle, settings, mail, ...reads }, show('shares'));
   return {
     ...foundation,
     config,

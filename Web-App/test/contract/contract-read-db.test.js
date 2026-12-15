@@ -59,6 +59,11 @@ const OMITTED = new Map([
   ['/api/v2/share/minifigs', 'braucht eine Gastsitzung'],
   ['/api/v2/share/wanted', 'braucht eine Gastsitzung'],
   ['/api/v2/share/finances', 'braucht eine Gastsitzung'],
+  ['/api/v2/share/parts/manual', 'braucht eine Gastsitzung; test/shares/guest-views-db.test.js liest sie'],
+  ['/api/v2/share/minifigs/manual', 'braucht eine Gastsitzung; test/shares/guest-views-db.test.js liest sie'],
+  ['/api/v2/share/finances/sets', 'braucht eine Gastsitzung; test/shares/guest-views-db.test.js liest sie'],
+  ['/api/v2/share/finances/parts', 'braucht eine Gastsitzung; test/shares/guest-views-db.test.js liest sie'],
+  ['/api/v2/share/finances/minifigs', 'braucht eine Gastsitzung; test/shares/guest-views-db.test.js liest sie'],
 ]);
 /** Lists that may stay empty here — with reason. */
 const EMPTY_ALLOWED = new Map([

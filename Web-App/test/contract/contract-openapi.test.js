@@ -186,7 +186,9 @@ test('response fields are required where the server always delivers them: option
     // prices where the owner hides them; free guest_token, sent to the app alone, and the two
     // conditions of a price history, present only with an acquisition in them. +2 free, +6 nullable:
     // the wanted detail carries the same price history. +1 nullable: a catalog instruction's description.
-    shares: { free: 5, nullable: 55 },
+    // +131 nullable: the guest's projections in the owner's shapes (tile, list, detail, finances) carry the
+    // owner's nullable fields, and every purchase figure and date is null without the owner's leave.
+    shares: { free: 5, nullable: 186 },
   };
   const per = responseFields(openapi());
   const sum = Object.values(per).reduce((a, row) => a + row.fields, 0);

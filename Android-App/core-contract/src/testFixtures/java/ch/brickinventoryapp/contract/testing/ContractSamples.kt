@@ -61,17 +61,39 @@ import ch.brickinventoryapp.contract.FinanceOverviewResponse
 import ch.brickinventoryapp.contract.ForgotPasswordResponse
 import ch.brickinventoryapp.contract.GenericAdminResponse
 import ch.brickinventoryapp.contract.GenericResponse
+import ch.brickinventoryapp.contract.GuestAcquisition
+import ch.brickinventoryapp.contract.GuestAcquisitionsResponse
+import ch.brickinventoryapp.contract.GuestCatalogFacts
 import ch.brickinventoryapp.contract.GuestClient
 import ch.brickinventoryapp.contract.GuestComponent
 import ch.brickinventoryapp.contract.GuestComponentResponse
 import ch.brickinventoryapp.contract.GuestComponentResponseSetsEntry
+import ch.brickinventoryapp.contract.GuestFinanceOverviewResponse
+import ch.brickinventoryapp.contract.GuestFinanceOverviewResponseCards
+import ch.brickinventoryapp.contract.GuestFinanceOverviewResponseExcluded
+import ch.brickinventoryapp.contract.GuestFinanceOverviewResponseSections
+import ch.brickinventoryapp.contract.GuestFinanceOverviewResponseSectionsFigs
+import ch.brickinventoryapp.contract.GuestFinanceOverviewResponseSectionsParts
+import ch.brickinventoryapp.contract.GuestFinanceOverviewResponseSectionsSets
 import ch.brickinventoryapp.contract.GuestFinancesResponse
 import ch.brickinventoryapp.contract.GuestFinancesResponseHistoryEntry
 import ch.brickinventoryapp.contract.GuestInstruction
+import ch.brickinventoryapp.contract.GuestManualMinifig
+import ch.brickinventoryapp.contract.GuestManualMinifigsResponse
+import ch.brickinventoryapp.contract.GuestManualPart
+import ch.brickinventoryapp.contract.GuestManualPartsResponse
 import ch.brickinventoryapp.contract.GuestMinifig
+import ch.brickinventoryapp.contract.GuestMinifigStatsResponse
+import ch.brickinventoryapp.contract.GuestMinifigStatsResponseStats
 import ch.brickinventoryapp.contract.GuestMinifigsResponse
 import ch.brickinventoryapp.contract.GuestPart
+import ch.brickinventoryapp.contract.GuestPartCategoriesResponse
+import ch.brickinventoryapp.contract.GuestPartCategoriesResponseCategoriesEntry
+import ch.brickinventoryapp.contract.GuestPartColorsResponse
+import ch.brickinventoryapp.contract.GuestPartColorsResponseColorsEntry
 import ch.brickinventoryapp.contract.GuestPartsResponse
+import ch.brickinventoryapp.contract.GuestPartsStatsResponse
+import ch.brickinventoryapp.contract.GuestPartsStatsResponseStats
 import ch.brickinventoryapp.contract.GuestPriceHistoryResponse
 import ch.brickinventoryapp.contract.GuestPriceHistoryResponseByCondition
 import ch.brickinventoryapp.contract.GuestPriceHistoryResponseByConditionN
@@ -81,6 +103,16 @@ import ch.brickinventoryapp.contract.GuestSetResponse
 import ch.brickinventoryapp.contract.GuestSetsResponse
 import ch.brickinventoryapp.contract.GuestShare
 import ch.brickinventoryapp.contract.GuestShareResponse
+import ch.brickinventoryapp.contract.GuestShareResponseShare
+import ch.brickinventoryapp.contract.GuestStatsResponse
+import ch.brickinventoryapp.contract.GuestStatsResponseStats
+import ch.brickinventoryapp.contract.GuestValuationAcquisition
+import ch.brickinventoryapp.contract.GuestValuationMinifig
+import ch.brickinventoryapp.contract.GuestValuationMinifigsResponse
+import ch.brickinventoryapp.contract.GuestValuationPart
+import ch.brickinventoryapp.contract.GuestValuationPartsResponse
+import ch.brickinventoryapp.contract.GuestValuationSet
+import ch.brickinventoryapp.contract.GuestValuationSetsResponse
 import ch.brickinventoryapp.contract.GuestValuedSet
 import ch.brickinventoryapp.contract.GuestWanted
 import ch.brickinventoryapp.contract.GuestWantedDetailResponse
@@ -1230,6 +1262,44 @@ fun testGenericResponse(
     deleted = deleted,
 )
 
+fun testGuestAcquisition(
+    createdAt: String? = null,
+    condition: String = "",
+    quantity: Int = 0,
+    purchasePrice: Double? = null,
+    currency: String? = null,
+    priceEstimated: Boolean = false,
+): GuestAcquisition = GuestAcquisition(
+    createdAt = createdAt,
+    condition = condition,
+    quantity = quantity,
+    purchasePrice = purchasePrice,
+    currency = currency,
+    priceEstimated = priceEstimated,
+)
+
+fun testGuestAcquisitionsResponse(
+    success: Boolean = false,
+    acquisitions: List<GuestAcquisition> = emptyList(),
+): GuestAcquisitionsResponse = GuestAcquisitionsResponse(
+    success = success,
+    acquisitions = acquisitions,
+)
+
+fun testGuestCatalogFacts(
+    themeName: String? = null,
+    numParts: Int? = null,
+    minifigs: Int? = null,
+    bricklinkUrl: String? = null,
+    priceComparisonUrl: String? = null,
+): GuestCatalogFacts = GuestCatalogFacts(
+    themeName = themeName,
+    numParts = numParts,
+    minifigs = minifigs,
+    bricklinkUrl = bricklinkUrl,
+    priceComparisonUrl = priceComparisonUrl,
+)
+
 fun testGuestComponent(
     number: String = "",
     name: String? = null,
@@ -1239,6 +1309,10 @@ fun testGuestComponent(
     categoryName: String? = null,
     quantity: Int = 0,
     image: String? = null,
+    totalQuantity: Int = 0,
+    isSpare: Boolean = false,
+    imageUrl: String? = null,
+    imageLocal: String? = null,
 ): GuestComponent = GuestComponent(
     number = number,
     name = name,
@@ -1248,6 +1322,10 @@ fun testGuestComponent(
     categoryName = categoryName,
     quantity = quantity,
     image = image,
+    totalQuantity = totalQuantity,
+    isSpare = isSpare,
+    imageUrl = imageUrl,
+    imageLocal = imageLocal,
 )
 
 fun testGuestComponentResponse(
@@ -1265,11 +1343,105 @@ fun testGuestComponentResponseSetsEntry(
     name: String? = null,
     quantity: Int = 0,
     image: String? = null,
+    setName: String? = null,
+    imageUrl: String? = null,
+    imageLocal: String? = null,
 ): GuestComponentResponseSetsEntry = GuestComponentResponseSetsEntry(
     setNumber = setNumber,
     name = name,
     quantity = quantity,
     image = image,
+    setName = setName,
+    imageUrl = imageUrl,
+    imageLocal = imageLocal,
+)
+
+fun testGuestFinanceOverviewResponse(
+    success: Boolean = false,
+    asOf: String = "",
+    currency: String = "",
+    pricesOldestAt: String? = null,
+    cards: GuestFinanceOverviewResponseCards = testGuestFinanceOverviewResponseCards(),
+    positions: OverviewPositions = testOverviewPositions(),
+    excluded: GuestFinanceOverviewResponseExcluded = testGuestFinanceOverviewResponseExcluded(),
+    sections: GuestFinanceOverviewResponseSections = testGuestFinanceOverviewResponseSections(),
+    priceRange: OverviewPriceRange? = null,
+    dayChange: OverviewDayChange? = null,
+    chart: OverviewChart = testOverviewChart(),
+): GuestFinanceOverviewResponse = GuestFinanceOverviewResponse(
+    success = success,
+    asOf = asOf,
+    currency = currency,
+    pricesOldestAt = pricesOldestAt,
+    cards = cards,
+    positions = positions,
+    excluded = excluded,
+    sections = sections,
+    priceRange = priceRange,
+    dayChange = dayChange,
+    chart = chart,
+)
+
+fun testGuestFinanceOverviewResponseCards(
+    costBasis: Double? = null,
+    marketValue: Double = 0.0,
+    pnlAmount: Double? = null,
+    pnlPercent: Double? = null,
+    totalPaid: Double? = null,
+    totalMarketValue: Double = 0.0,
+    costPartial: Boolean = false,
+    valuePartial: Boolean = false,
+): GuestFinanceOverviewResponseCards = GuestFinanceOverviewResponseCards(
+    costBasis = costBasis,
+    marketValue = marketValue,
+    pnlAmount = pnlAmount,
+    pnlPercent = pnlPercent,
+    totalPaid = totalPaid,
+    totalMarketValue = totalMarketValue,
+    costPartial = costPartial,
+    valuePartial = valuePartial,
+)
+
+fun testGuestFinanceOverviewResponseExcluded(
+    withoutMarketPriceCost: Double? = null,
+    withoutPurchasePriceValue: Double = 0.0,
+): GuestFinanceOverviewResponseExcluded = GuestFinanceOverviewResponseExcluded(
+    withoutMarketPriceCost = withoutMarketPriceCost,
+    withoutPurchasePriceValue = withoutPurchasePriceValue,
+)
+
+fun testGuestFinanceOverviewResponseSections(
+    sets: GuestFinanceOverviewResponseSectionsSets = testGuestFinanceOverviewResponseSectionsSets(),
+    parts: GuestFinanceOverviewResponseSectionsParts = testGuestFinanceOverviewResponseSectionsParts(),
+    figs: GuestFinanceOverviewResponseSectionsFigs = testGuestFinanceOverviewResponseSectionsFigs(),
+): GuestFinanceOverviewResponseSections = GuestFinanceOverviewResponseSections(
+    sets = sets,
+    parts = parts,
+    figs = figs,
+)
+
+fun testGuestFinanceOverviewResponseSectionsFigs(
+    purchase: Double? = null,
+    value: Double = 0.0,
+): GuestFinanceOverviewResponseSectionsFigs = GuestFinanceOverviewResponseSectionsFigs(
+    purchase = purchase,
+    value = value,
+)
+
+fun testGuestFinanceOverviewResponseSectionsParts(
+    purchase: Double? = null,
+    value: Double = 0.0,
+): GuestFinanceOverviewResponseSectionsParts = GuestFinanceOverviewResponseSectionsParts(
+    purchase = purchase,
+    value = value,
+)
+
+fun testGuestFinanceOverviewResponseSectionsSets(
+    purchase: Double? = null,
+    value: Double = 0.0,
+): GuestFinanceOverviewResponseSectionsSets = GuestFinanceOverviewResponseSectionsSets(
+    purchase = purchase,
+    value = value,
 )
 
 fun testGuestFinancesResponse(
@@ -1324,18 +1496,154 @@ fun testGuestInstruction(
     manual = manual,
 )
 
+fun testGuestManualMinifig(
+    quantity: Int = 0,
+    condition: String? = null,
+    conditions: List<String> = emptyList(),
+    imageUrl: String? = null,
+    imageLocal: String? = null,
+    avgPrice: Double? = null,
+    acqCount: Int? = null,
+    usedCount: Int? = null,
+    purchasePrice: Double? = null,
+    unitPrice: Double? = null,
+    avgPurchasePrice: Double? = null,
+    figNumber: String = "",
+    blFigNumber: String? = null,
+    figName: String? = null,
+): GuestManualMinifig = GuestManualMinifig(
+    quantity = quantity,
+    condition = condition,
+    conditions = conditions,
+    imageUrl = imageUrl,
+    imageLocal = imageLocal,
+    avgPrice = avgPrice,
+    acqCount = acqCount,
+    usedCount = usedCount,
+    purchasePrice = purchasePrice,
+    unitPrice = unitPrice,
+    avgPurchasePrice = avgPurchasePrice,
+    figNumber = figNumber,
+    blFigNumber = blFigNumber,
+    figName = figName,
+)
+
+fun testGuestManualMinifigsResponse(
+    success: Boolean = false,
+    total: Int = 0,
+    page: Int = 0,
+    pageSize: Int = 0,
+    figs: List<GuestManualMinifig> = emptyList(),
+): GuestManualMinifigsResponse = GuestManualMinifigsResponse(
+    success = success,
+    total = total,
+    page = page,
+    pageSize = pageSize,
+    figs = figs,
+)
+
+fun testGuestManualPart(
+    quantity: Int = 0,
+    condition: String? = null,
+    conditions: List<String> = emptyList(),
+    imageUrl: String? = null,
+    imageLocal: String? = null,
+    avgPrice: Double? = null,
+    acqCount: Int? = null,
+    usedCount: Int? = null,
+    purchasePrice: Double? = null,
+    unitPrice: Double? = null,
+    avgPurchasePrice: Double? = null,
+    partNumber: String = "",
+    blPartNumber: String? = null,
+    partName: String? = null,
+    colorId: Int = 0,
+    colorName: String? = null,
+    colorHex: String? = null,
+    categoryName: String? = null,
+    createdAt: String? = null,
+): GuestManualPart = GuestManualPart(
+    quantity = quantity,
+    condition = condition,
+    conditions = conditions,
+    imageUrl = imageUrl,
+    imageLocal = imageLocal,
+    avgPrice = avgPrice,
+    acqCount = acqCount,
+    usedCount = usedCount,
+    purchasePrice = purchasePrice,
+    unitPrice = unitPrice,
+    avgPurchasePrice = avgPurchasePrice,
+    partNumber = partNumber,
+    blPartNumber = blPartNumber,
+    partName = partName,
+    colorId = colorId,
+    colorName = colorName,
+    colorHex = colorHex,
+    categoryName = categoryName,
+    createdAt = createdAt,
+)
+
+fun testGuestManualPartsResponse(
+    success: Boolean = false,
+    total: Int = 0,
+    page: Int = 0,
+    pageSize: Int = 0,
+    parts: List<GuestManualPart> = emptyList(),
+): GuestManualPartsResponse = GuestManualPartsResponse(
+    success = success,
+    total = total,
+    page = page,
+    pageSize = pageSize,
+    parts = parts,
+)
+
 fun testGuestMinifig(
     figNumber: String = "",
     figName: String? = null,
     quantity: Int = 0,
     condition: String? = null,
     image: String? = null,
+    totalQuantity: Int? = null,
+    conditions: List<String> = emptyList(),
+    source: String = "",
+    setNumber: String? = null,
+    inSets: String? = null,
+    setAddedAt: String? = null,
+    imageUrl: String? = null,
+    imageLocal: String? = null,
 ): GuestMinifig = GuestMinifig(
     figNumber = figNumber,
     figName = figName,
     quantity = quantity,
     condition = condition,
     image = image,
+    totalQuantity = totalQuantity,
+    conditions = conditions,
+    source = source,
+    setNumber = setNumber,
+    inSets = inSets,
+    setAddedAt = setAddedAt,
+    imageUrl = imageUrl,
+    imageLocal = imageLocal,
+)
+
+fun testGuestMinifigStatsResponse(
+    success: Boolean = false,
+    stats: GuestMinifigStatsResponseStats = testGuestMinifigStatsResponseStats(),
+): GuestMinifigStatsResponse = GuestMinifigStatsResponse(
+    success = success,
+    stats = stats,
+)
+
+fun testGuestMinifigStatsResponseStats(
+    types: Int = 0,
+    totalQuantity: Int = 0,
+    manual: Int = 0,
+): GuestMinifigStatsResponseStats = GuestMinifigStatsResponseStats(
+    types = types,
+    totalQuantity = totalQuantity,
+    manual = manual,
 )
 
 fun testGuestMinifigsResponse(
@@ -1356,6 +1664,14 @@ fun testGuestPart(
     colorHex: String? = null,
     quantity: Int = 0,
     image: String? = null,
+    blPartNumber: String? = null,
+    totalQuantity: Int = 0,
+    isSpare: Boolean = false,
+    condition: String? = null,
+    categoryName: String? = null,
+    imageUrl: String? = null,
+    imageLocal: String? = null,
+    inSets: String? = null,
 ): GuestPart = GuestPart(
     partNumber = partNumber,
     partName = partName,
@@ -1364,6 +1680,54 @@ fun testGuestPart(
     colorHex = colorHex,
     quantity = quantity,
     image = image,
+    blPartNumber = blPartNumber,
+    totalQuantity = totalQuantity,
+    isSpare = isSpare,
+    condition = condition,
+    categoryName = categoryName,
+    imageUrl = imageUrl,
+    imageLocal = imageLocal,
+    inSets = inSets,
+)
+
+fun testGuestPartCategoriesResponse(
+    success: Boolean = false,
+    categories: List<GuestPartCategoriesResponseCategoriesEntry> = emptyList(),
+): GuestPartCategoriesResponse = GuestPartCategoriesResponse(
+    success = success,
+    categories = categories,
+)
+
+fun testGuestPartCategoriesResponseCategoriesEntry(
+    categoryName: String? = null,
+    label: String? = null,
+    uniqueParts: Int = 0,
+    totalQuantity: Int = 0,
+): GuestPartCategoriesResponseCategoriesEntry = GuestPartCategoriesResponseCategoriesEntry(
+    categoryName = categoryName,
+    label = label,
+    uniqueParts = uniqueParts,
+    totalQuantity = totalQuantity,
+)
+
+fun testGuestPartColorsResponse(
+    success: Boolean = false,
+    colors: List<GuestPartColorsResponseColorsEntry> = emptyList(),
+): GuestPartColorsResponse = GuestPartColorsResponse(
+    success = success,
+    colors = colors,
+)
+
+fun testGuestPartColorsResponseColorsEntry(
+    colorName: String? = null,
+    colorHex: String? = null,
+    uniqueParts: Int = 0,
+    totalQuantity: Int = 0,
+): GuestPartColorsResponseColorsEntry = GuestPartColorsResponseColorsEntry(
+    colorName = colorName,
+    colorHex = colorHex,
+    uniqueParts = uniqueParts,
+    totalQuantity = totalQuantity,
 )
 
 fun testGuestPartsResponse(
@@ -1380,8 +1744,30 @@ fun testGuestPartsResponse(
     parts = parts,
 )
 
+fun testGuestPartsStatsResponse(
+    success: Boolean = false,
+    stats: GuestPartsStatsResponseStats = testGuestPartsStatsResponseStats(),
+): GuestPartsStatsResponse = GuestPartsStatsResponse(
+    success = success,
+    stats = stats,
+)
+
+fun testGuestPartsStatsResponseStats(
+    uniqueParts: Int = 0,
+    uniqueColors: Int = 0,
+    totalParts: Int = 0,
+    manualParts: Int = 0,
+): GuestPartsStatsResponseStats = GuestPartsStatsResponseStats(
+    uniqueParts = uniqueParts,
+    uniqueColors = uniqueColors,
+    totalParts = totalParts,
+    manualParts = manualParts,
+)
+
 fun testGuestPriceHistoryResponse(
     success: Boolean = false,
+    setNumber: String = "",
+    current: JsonElement? = null,
     currency: String = "",
     historyNew: List<PriceHistoryPoint> = emptyList(),
     historyUsed: List<PriceHistoryPoint> = emptyList(),
@@ -1389,6 +1775,8 @@ fun testGuestPriceHistoryResponse(
     chart: PriceChartData = testPriceChartData(),
 ): GuestPriceHistoryResponse = GuestPriceHistoryResponse(
     success = success,
+    setNumber = setNumber,
+    current = current,
     currency = currency,
     historyNew = historyNew,
     historyUsed = historyUsed,
@@ -1430,6 +1818,21 @@ fun testGuestSet(
     purchasePrice: Double? = null,
     pnlPercent: Double? = null,
     image: String? = null,
+    imageUrl: String? = null,
+    imageLocal: String? = null,
+    addedAt: String? = null,
+    acqCount: Int = 0,
+    usedCount: Int = 0,
+    lastPurchase: String? = null,
+    avgPurchasePrice: Double? = null,
+    maxPurchasePrice: Double? = null,
+    purchaseTotal: Double? = null,
+    purchasePriceEstimated: Boolean? = null,
+    instructions: List<Instruction> = emptyList(),
+    tilePrice: Double? = null,
+    tilePnlPct: Double? = null,
+    tileSource: String? = null,
+    tileValueTotal: Double? = null,
 ): GuestSet = GuestSet(
     setNumber = setNumber,
     name = name,
@@ -1444,6 +1847,21 @@ fun testGuestSet(
     purchasePrice = purchasePrice,
     pnlPercent = pnlPercent,
     image = image,
+    imageUrl = imageUrl,
+    imageLocal = imageLocal,
+    addedAt = addedAt,
+    acqCount = acqCount,
+    usedCount = usedCount,
+    lastPurchase = lastPurchase,
+    avgPurchasePrice = avgPurchasePrice,
+    maxPurchasePrice = maxPurchasePrice,
+    purchaseTotal = purchaseTotal,
+    purchasePriceEstimated = purchasePriceEstimated,
+    instructions = instructions,
+    tilePrice = tilePrice,
+    tilePnlPct = tilePnlPct,
+    tileSource = tileSource,
+    tileValueTotal = tileValueTotal,
 )
 
 fun testGuestSetResponse(
@@ -1461,12 +1879,14 @@ fun testGuestSetResponse(
 fun testGuestSetsResponse(
     success: Boolean = false,
     total: Int = 0,
+    count: Int = 0,
     currency: String = "",
     themes: List<String> = emptyList(),
     sets: List<GuestSet> = emptyList(),
 ): GuestSetsResponse = GuestSetsResponse(
     success = success,
     total = total,
+    count = count,
     currency = currency,
     themes = themes,
     sets = sets,
@@ -1486,10 +1906,254 @@ fun testGuestShare(
 
 fun testGuestShareResponse(
     success: Boolean = false,
-    share: GuestShare = testGuestShare(),
+    share: GuestShareResponseShare = testGuestShareResponseShare(),
 ): GuestShareResponse = GuestShareResponse(
     success = success,
     share = share,
+)
+
+fun testGuestShareResponseShare(
+    ownerName: String = "",
+    views: List<ShareView> = emptyList(),
+    showPurchasePrices: Boolean = false,
+    expiresAt: String = "",
+    currency: String = "",
+): GuestShareResponseShare = GuestShareResponseShare(
+    ownerName = ownerName,
+    views = views,
+    showPurchasePrices = showPurchasePrices,
+    expiresAt = expiresAt,
+    currency = currency,
+)
+
+fun testGuestStatsResponse(
+    success: Boolean = false,
+    stats: GuestStatsResponseStats = testGuestStatsResponseStats(),
+): GuestStatsResponse = GuestStatsResponse(
+    success = success,
+    stats = stats,
+)
+
+fun testGuestStatsResponseStats(
+    currency: String = "",
+    totalSets: Int = 0,
+    totalQuantity: Int = 0,
+    totalPieces: Int = 0,
+    totalInstructions: Int = 0,
+    totalParts: Int = 0,
+    setParts: Int = 0,
+    manualParts: Int = 0,
+    totalMinifigs: Int = 0,
+): GuestStatsResponseStats = GuestStatsResponseStats(
+    currency = currency,
+    totalSets = totalSets,
+    totalQuantity = totalQuantity,
+    totalPieces = totalPieces,
+    totalInstructions = totalInstructions,
+    totalParts = totalParts,
+    setParts = setParts,
+    manualParts = manualParts,
+    totalMinifigs = totalMinifigs,
+)
+
+fun testGuestValuationAcquisition(
+    condition: String = "",
+    quantity: Int = 0,
+    createdAt: String? = null,
+    purchasePrice: Double? = null,
+    purchaseTotal: Double? = null,
+    avgPrice: Double? = null,
+    valueTotal: Double? = null,
+    pnlPercent: Double? = null,
+    priceEstimated: Boolean = false,
+): GuestValuationAcquisition = GuestValuationAcquisition(
+    condition = condition,
+    quantity = quantity,
+    createdAt = createdAt,
+    purchasePrice = purchasePrice,
+    purchaseTotal = purchaseTotal,
+    avgPrice = avgPrice,
+    valueTotal = valueTotal,
+    pnlPercent = pnlPercent,
+    priceEstimated = priceEstimated,
+)
+
+fun testGuestValuationMinifig(
+    quantity: Int = 0,
+    condition: String? = null,
+    conditions: List<String> = emptyList(),
+    imageUrl: String? = null,
+    imageLocal: String? = null,
+    avgPrice: Double? = null,
+    valueTotal: Double? = null,
+    purchasePrice: Double? = null,
+    purchaseTotal: Double? = null,
+    pnlPercent: Double? = null,
+    acquisitions: List<GuestValuationAcquisition> = emptyList(),
+    figNumber: String = "",
+    blFigNumber: String? = null,
+    figName: String? = null,
+    estimatedFromParts: Boolean? = null,
+    coverage: Double? = null,
+): GuestValuationMinifig = GuestValuationMinifig(
+    quantity = quantity,
+    condition = condition,
+    conditions = conditions,
+    imageUrl = imageUrl,
+    imageLocal = imageLocal,
+    avgPrice = avgPrice,
+    valueTotal = valueTotal,
+    purchasePrice = purchasePrice,
+    purchaseTotal = purchaseTotal,
+    pnlPercent = pnlPercent,
+    acquisitions = acquisitions,
+    figNumber = figNumber,
+    blFigNumber = blFigNumber,
+    figName = figName,
+    estimatedFromParts = estimatedFromParts,
+    coverage = coverage,
+)
+
+fun testGuestValuationMinifigsResponse(
+    success: Boolean = false,
+    total: Int = 0,
+    page: Int = 0,
+    pageSize: Int = 0,
+    currency: String = "",
+    valueTotal: Double = 0.0,
+    figs: List<GuestValuationMinifig> = emptyList(),
+): GuestValuationMinifigsResponse = GuestValuationMinifigsResponse(
+    success = success,
+    total = total,
+    page = page,
+    pageSize = pageSize,
+    currency = currency,
+    valueTotal = valueTotal,
+    figs = figs,
+)
+
+fun testGuestValuationPart(
+    quantity: Int = 0,
+    condition: String? = null,
+    conditions: List<String> = emptyList(),
+    imageUrl: String? = null,
+    imageLocal: String? = null,
+    avgPrice: Double? = null,
+    valueTotal: Double? = null,
+    purchasePrice: Double? = null,
+    purchaseTotal: Double? = null,
+    pnlPercent: Double? = null,
+    acquisitions: List<GuestValuationAcquisition> = emptyList(),
+    partNumber: String = "",
+    blPartNumber: String? = null,
+    partName: String? = null,
+    colorId: Int = 0,
+    colorName: String? = null,
+    colorHex: String? = null,
+): GuestValuationPart = GuestValuationPart(
+    quantity = quantity,
+    condition = condition,
+    conditions = conditions,
+    imageUrl = imageUrl,
+    imageLocal = imageLocal,
+    avgPrice = avgPrice,
+    valueTotal = valueTotal,
+    purchasePrice = purchasePrice,
+    purchaseTotal = purchaseTotal,
+    pnlPercent = pnlPercent,
+    acquisitions = acquisitions,
+    partNumber = partNumber,
+    blPartNumber = blPartNumber,
+    partName = partName,
+    colorId = colorId,
+    colorName = colorName,
+    colorHex = colorHex,
+)
+
+fun testGuestValuationPartsResponse(
+    success: Boolean = false,
+    total: Int = 0,
+    page: Int = 0,
+    pageSize: Int = 0,
+    currency: String = "",
+    valueTotal: Double = 0.0,
+    parts: List<GuestValuationPart> = emptyList(),
+): GuestValuationPartsResponse = GuestValuationPartsResponse(
+    success = success,
+    total = total,
+    page = page,
+    pageSize = pageSize,
+    currency = currency,
+    valueTotal = valueTotal,
+    parts = parts,
+)
+
+fun testGuestValuationSet(
+    quantity: Int = 0,
+    condition: String? = null,
+    conditions: List<String> = emptyList(),
+    imageUrl: String? = null,
+    imageLocal: String? = null,
+    avgPrice: Double? = null,
+    valueTotal: Double? = null,
+    purchasePrice: Double? = null,
+    purchaseTotal: Double? = null,
+    pnlPercent: Double? = null,
+    acquisitions: List<GuestValuationAcquisition> = emptyList(),
+    setNumber: String = "",
+    name: String? = null,
+    year: Int? = null,
+    addedAt: String? = null,
+    minPrice: Double? = null,
+    maxPrice: Double? = null,
+    qtyAvgPrice: Double? = null,
+    noPrice: Boolean = false,
+    blUnknown: Boolean = false,
+    pricePending: Boolean = false,
+    error: String? = null,
+    errorCode: String? = null,
+): GuestValuationSet = GuestValuationSet(
+    quantity = quantity,
+    condition = condition,
+    conditions = conditions,
+    imageUrl = imageUrl,
+    imageLocal = imageLocal,
+    avgPrice = avgPrice,
+    valueTotal = valueTotal,
+    purchasePrice = purchasePrice,
+    purchaseTotal = purchaseTotal,
+    pnlPercent = pnlPercent,
+    acquisitions = acquisitions,
+    setNumber = setNumber,
+    name = name,
+    year = year,
+    addedAt = addedAt,
+    minPrice = minPrice,
+    maxPrice = maxPrice,
+    qtyAvgPrice = qtyAvgPrice,
+    noPrice = noPrice,
+    blUnknown = blUnknown,
+    pricePending = pricePending,
+    error = error,
+    errorCode = errorCode,
+)
+
+fun testGuestValuationSetsResponse(
+    success: Boolean = false,
+    total: Int = 0,
+    page: Int = 0,
+    pageSize: Int = 0,
+    currency: String = "",
+    valueTotal: Double = 0.0,
+    sets: List<GuestValuationSet> = emptyList(),
+): GuestValuationSetsResponse = GuestValuationSetsResponse(
+    success = success,
+    total = total,
+    page = page,
+    pageSize = pageSize,
+    currency = currency,
+    valueTotal = valueTotal,
+    sets = sets,
 )
 
 fun testGuestValuedSet(
@@ -1524,6 +2188,14 @@ fun testGuestWanted(
     condition: String = "",
     marketPrice: Double? = null,
     image: String? = null,
+    numParts: Int? = null,
+    themeId: Int? = null,
+    createdAt: String? = null,
+    currency: String = "",
+    imageUrl: String? = null,
+    imageLocal: String? = null,
+    owned: Boolean = false,
+    priceComparisonUrl: String? = null,
 ): GuestWanted = GuestWanted(
     setNumber = setNumber,
     name = name,
@@ -1532,24 +2204,38 @@ fun testGuestWanted(
     condition = condition,
     marketPrice = marketPrice,
     image = image,
+    numParts = numParts,
+    themeId = themeId,
+    createdAt = createdAt,
+    currency = currency,
+    imageUrl = imageUrl,
+    imageLocal = imageLocal,
+    owned = owned,
+    priceComparisonUrl = priceComparisonUrl,
 )
 
 fun testGuestWantedDetailResponse(
     success: Boolean = false,
+    setNumber: String = "",
+    current: JsonElement? = null,
     currency: String = "",
     historyNew: List<PriceHistoryPoint> = emptyList(),
     historyUsed: List<PriceHistoryPoint> = emptyList(),
     byCondition: GuestWantedDetailResponseByCondition = GuestWantedDetailResponseByCondition(),
     chart: PriceChartData = testPriceChartData(),
     items: List<GuestWanted> = emptyList(),
+    catalog: GuestCatalogFacts? = null,
 ): GuestWantedDetailResponse = GuestWantedDetailResponse(
     success = success,
+    setNumber = setNumber,
+    current = current,
     currency = currency,
     historyNew = historyNew,
     historyUsed = historyUsed,
     byCondition = byCondition,
     chart = chart,
     items = items,
+    catalog = catalog,
 )
 
 fun testGuestWantedDetailResponseByConditionN(

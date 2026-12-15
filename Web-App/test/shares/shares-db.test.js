@@ -208,19 +208,35 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
       [['10001-1', 2]],
     );
     const fields = Object.keys(sets.body.sets[0]).sort();
+    // The released app's fields and the owner's tile fields the web page draws with (no storage, no account).
     assert.deepEqual(fields, [
+      'acq_count',
+      'added_at',
+      'avg_purchase_price',
       'condition',
       'conditions',
       'image',
+      'image_local',
+      'image_url',
+      'instructions',
+      'last_purchase',
       'market_price',
+      'max_purchase_price',
       'minifigs',
       'name',
       'pieces',
       'pnl_percent',
       'purchase_price',
+      'purchase_price_estimated',
+      'purchase_total',
       'quantity',
       'set_number',
       'theme',
+      'tile_pnl_pct',
+      'tile_price',
+      'tile_source',
+      'tile_value_total',
+      'used_count',
       'year',
     ]);
     assert.ok(!JSON.stringify(sets.body).includes('Keller'), 'the storage location leaked');
@@ -430,11 +446,19 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
       );
       assert.deepEqual(Object.keys(wanted.body.items[0]).sort(), [
         'condition',
+        'created_at',
+        'currency',
         'image',
+        'image_local',
+        'image_url',
         'market_price',
         'name',
+        'num_parts',
+        'owned',
         'pieces',
+        'price_comparison_url',
         'set_number',
+        'theme_id',
         'year',
       ]);
       assert.doesNotMatch(JSON.stringify(wanted.body), /voucher|storage/i);

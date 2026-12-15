@@ -188,6 +188,19 @@ public data class GenericResponse(
 )
 
 @Serializable
+public data class Instruction(
+    @SerialName("downloaded_at") val downloadedAt: String? = null,
+    @SerialName("fetched_at") val fetchedAt: String? = null,
+    @SerialName("set_number") val setNumber: String,
+    @SerialName("user_id") val userId: Int? = null,
+    @SerialName("id") val id: Int,
+    @SerialName("url") val url: String,
+    @SerialName("description") val description: String?,
+    @SerialName("local_path") val localPath: String?,
+    @SerialName("is_manual") val isManual: Boolean,
+)
+
+@Serializable
 public data class Minifig(
     @SerialName("id") val id: Int? = null,
     @SerialName("in_sets") val inSets: String? = null,
@@ -255,6 +268,30 @@ public data class OverviewChartPoint(
     @SerialName("value") val value: Double,
     @SerialName("x_frac") val xFrac: Double,
     @SerialName("y_frac") val yFrac: Double,
+)
+
+@Serializable
+public data class OverviewDayChange(
+    @SerialName("amount") val amount: Double,
+    @SerialName("percent") val percent: Double?,
+    @SerialName("since") val since: String,
+)
+
+@Serializable
+public data class OverviewPositions(
+    @SerialName("total") val total: Int,
+    @SerialName("valued") val valued: Int,
+    @SerialName("without_market_price") val withoutMarketPrice: Int,
+    @SerialName("without_purchase_price") val withoutPurchasePrice: Int,
+    @SerialName("estimated_purchase_prices") val estimatedPurchasePrices: Int,
+    @SerialName("foreign_currency_purchases") val foreignCurrencyPurchases: Int,
+)
+
+@Serializable
+public data class OverviewPriceRange(
+    @SerialName("min") val min: Double,
+    @SerialName("avg") val avg: Double,
+    @SerialName("max") val max: Double,
 )
 
 @Serializable

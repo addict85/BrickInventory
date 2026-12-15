@@ -8,6 +8,7 @@ import { summaryFresh } from './summary';
 import { clampPageSize, MAX_PAGE_SIZE, UNPAGED_LIMIT, SET_PARTS_MAX_PAGE_SIZE } from '../inventory';
 import { reportError, logAndContinue } from '../infra/error';
 import { Degradations } from '../infra/result';
+import { guestReading } from '../infra/accountContext';
 import { withVersion, withoutVersion } from '../contract/setNumber';
 import type { PartsContext } from './context';
 
@@ -168,13 +169,14 @@ export async function partsQuery(k: PartsContext, userIdChoice: Viewer | Scope, 
   }));
 
   // Fetch missing BrickLink numbers in the background; an empty bl_id means "already checked".
-  setImmediate(async () => {
-    try {
-      if (await k.partsList.hasUnseenBlNumber(uids)) await k.catalogSync.reloadBlNumbers();
-    } catch (e) {
-      reportError('parts:bl-numbers-refresh', e);
-    }
-  });
+  if (!guestReading())
+    setImmediate(async () => {
+      try {
+        if (await k.partsList.hasUnseenBlNumber(uids)) await k.catalogSync.reloadBlNumbers();
+      } catch (e) {
+        reportError('parts:bl-numbers-refresh', e);
+      }
+    });
 
   // An empty list after the fallback source fails is not "the set has no parts".
   const ab = new Degradations();

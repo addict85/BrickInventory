@@ -7,7 +7,7 @@ import type { Guest } from './guest';
 const WINDOW_MIN = 5;
 /** Paging a large collection with search takes well under 100 requests in five minutes. */
 export const GUEST_BUDGET = 300;
-/** The portfolio history is the expensive view: its own, much smaller budget on top. */
+/** The value curve (the finances' overview) is the expensive read: its own, much smaller budget on top. */
 export const GUEST_FINANCES_BUDGET = 30;
 
 /** @returns null when allowed, otherwise the seconds until the window ends */

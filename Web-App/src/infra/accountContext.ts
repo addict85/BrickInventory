@@ -89,6 +89,13 @@ export function accountProof(): AccountProof | null {
   return { account, secret: secretOf(r.source, account) };
 }
 
+/** A guest of a share only reads: work a read would set going for the owner (price jobs, catalog
+ * refreshes) waits for the owner's own visit, so a guest can neither spend his quotas nor write. */
+export function guestReading(): boolean {
+  const r = now();
+  return !r.system && r.web && !!r.source?.guest;
+}
+
 /** The session only proves the account it belongs to; otherwise the bearer token of the request. */
 function secretOf(q: AccountSource | null, account: number): string | null {
   if (q?.session?.userId === account && q.sessionID) return q.sessionID;
