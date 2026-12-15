@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.dataapi.share
 
+import ch.brickinventoryapp.model.domain.StepUpProof
 import ch.brickinventoryapp.model.outcome.Outcome
 import java.time.Instant
 
@@ -50,10 +51,11 @@ public data class ShareInvitation(
 public interface OwnSharesRepository {
     public suspend fun list(): Outcome<OwnShares>
 
-    public suspend fun invite(invitation: ShareInvitation): Outcome<OwnShare>
+    /** A share is lasting access: the server wants a fresh [proof] (step-up), as for a new app token. */
+    public suspend fun invite(invitation: ShareInvitation, proof: StepUpProof): Outcome<OwnShare>
 
-    /** Valid for [days] counted from today, not from the old end. */
-    public suspend fun extend(id: Int, days: Int): Outcome<OwnShare>
+    /** Valid for [days] counted from today, not from the old end; it revives the access, so a [proof] too. */
+    public suspend fun extend(id: Int, days: Int, proof: StepUpProof): Outcome<OwnShare>
 
     public suspend fun revoke(id: Int): Outcome<OwnShare>
 

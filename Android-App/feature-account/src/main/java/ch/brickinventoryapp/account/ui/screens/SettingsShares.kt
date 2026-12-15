@@ -62,6 +62,7 @@ import ch.brickinventoryapp.uistate.running
 internal fun SharesRoute(vm: SharesViewModel, snackbarHostState: SnackbarHostState, onBack: () -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
     SharesPage(state, vm, snackbarHostState, onBack)
+    StepUpRoute(vm.stepUp.collectAsStateWithLifecycle().value, vm)
 }
 
 /** The page without its ViewModel, for previews and tests. */
