@@ -1,7 +1,7 @@
 /** The price run fetches the market prices anyway; the only missing step here was
  * to compare a threshold against them. An alert belongs to ONE account. */
 import { reportError, errorMessage } from '../infra/error';
-import { errorText, failDomain } from '../infra/errorTexts';
+import { asLanguage, errorText, failDomain } from '../infra/errorTexts';
 import type { MailServices } from '../mail';
 import { toCsv, csvRowsFromRequest, skippedHint, csvFirst } from '../contract/csvFormat';
 import { normalizeSetNumber } from '../contract/setNumber';
@@ -289,7 +289,7 @@ export async function alertsFromCsv(k: FinancesContext, uid: number, currency: s
       ? {
           currency_note: errorText(
             'alerts_currency_moved',
-            (await k.settings.userValue(uid, 'language', 'de')) === 'en' ? 'en' : 'de',
+            asLanguage(await k.settings.userValue(uid, 'language', 'de')),
             { count: foreignCurrency, currency },
           ),
         }

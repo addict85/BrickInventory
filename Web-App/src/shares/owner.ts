@@ -1,5 +1,5 @@
 /** The owner's side of shares: create, list, extend, revoke, send again. */
-import { failDomain, notFound } from '../infra/errorTexts';
+import { asLanguage, failDomain, notFound, type Language } from '../infra/errorTexts';
 import { emailValid } from '../infra/validate';
 import { viaTls } from '../infra/baseUrl';
 import { tlsState } from '../infra/tlsRoot';
@@ -29,7 +29,7 @@ export interface ShareInput {
   views: string[];
   show_purchase_prices?: boolean | undefined;
   valid_days?: number | undefined;
-  language?: 'de' | 'en' | undefined;
+  language?: Language | undefined;
 }
 
 function asOwnerView(k: SharesContext, r: ShareRow & { devices?: number }, log: AccessEntry[]) {
@@ -123,7 +123,7 @@ export async function createShare(k: SharesContext, uid: number, input: ShareInp
     ownerName,
     views,
     showPurchasePrices: input.show_purchase_prices ?? true,
-    language: language === 'en' ? 'en' : 'de',
+    language: asLanguage(language),
     tokenHash: secretHash(token),
     expiresAt: new Date(k.clock.now() + days * DAY_MS),
   });

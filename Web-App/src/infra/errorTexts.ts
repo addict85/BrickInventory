@@ -3,20 +3,27 @@
 import { log } from './log';
 import { DE } from '../i18n/errorMessagesDe';
 import { EN } from '../i18n/errorMessagesEn';
+import { FR } from '../i18n/errorMessagesFr';
+import { IT } from '../i18n/errorMessagesIt';
 
-export type Language = 'de' | 'en';
+/** The UI languages of both clients; anything else a request or setting names reads German. */
+export const LANGUAGES = ['de', 'en', 'fr', 'it'] as const;
+export type Language = (typeof LANGUAGES)[number];
+export const asLanguage = (value: unknown): Language =>
+  (LANGUAGES as readonly unknown[]).includes(value) ? (value as Language) : 'de';
 
 // The catalogs are per language (errorMessagesDe.ts, errorMessagesEn.ts); the English one is typed
 // against the German keys, so both always name the same codes.
 export const ERRORS = DE;
-const CATALOG: Record<Language, Record<ErrorCode, string>> = { de: DE, en: EN };
+const CATALOG: Record<Language, Record<ErrorCode, string>> = { de: DE, en: EN, fr: FR, it: IT };
 
 export type ErrorCode = keyof typeof ERRORS;
 
-// From Accept-Language; without a match German.
+// From Accept-Language: the first listed language we have; without a match German.
 export function responseLanguage(req: { headers?: Record<string, unknown> } | undefined): Language {
   const raw = String(req?.headers?.['accept-language'] || '').toLowerCase();
-  return raw.startsWith('en') || raw.includes(',en') ? 'en' : 'de';
+  const listed = raw.split(',').map(part => part.trim().slice(0, 2));
+  return asLanguage(listed.find(code => (LANGUAGES as readonly string[]).includes(code)));
 }
 
 /** What went wrong, in domain terms. Which HTTP status belongs to it is only known by

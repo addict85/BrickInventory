@@ -14024,7 +14024,9 @@
                     "type": "string",
                     "enum": [
                       "de",
-                      "en"
+                      "en",
+                      "fr",
+                      "it"
                     ]
                   }
                 },
@@ -25071,7 +25073,9 @@
             "type": "string",
             "enum": [
               "de",
-              "en"
+              "en",
+              "fr",
+              "it"
             ]
           }
         },

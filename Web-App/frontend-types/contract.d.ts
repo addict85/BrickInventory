@@ -1942,7 +1942,7 @@ export type NewShare = {
   views: ShareView[];
   show_purchase_prices?: boolean;
   valid_days?: number;
-  language?: 'de' | 'en';
+  language?: 'de' | 'en' | 'fr' | 'it';
 };
 export type OthersEnded = {
   success: true;

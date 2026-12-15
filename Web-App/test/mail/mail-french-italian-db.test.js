@@ -1,0 +1,132 @@
+/**
+ * French and Italian are full languages of the server too: an account may choose them, its start page
+ * loads that dictionary, error messages follow Accept-Language, and every mail it receives (notices,
+ * sign-in, household, share invitation and code, price alert) speaks it.
+ *
+ * Counter-checks (seen red, each alone):
+ *   A  mailTexts() back to `lang === 'en' ? MAIL_EN : MAIL_DE` → red “every mail of a French or Italian
+ *      account …” (German notice for fr)
+ *   B  USER_RULES.language back to de/en → red “an account may choose French and Italian”
+ *   C  LANGS in indexHtml.ts back to ['de', 'en'] → red “the start page of a French account …”
+ *   D  responseLanguage() back to “en or else de” → red “error messages follow Accept-Language”
+ */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
+const { environment, asAccount } = require('../helpers/sources');
+environment({ APP_BASE_URL: 'https://brick.example' });
+const { mailFake, enterMailServer } = require('../helpers/mail-fake');
+const sent = mailFake();
+const _req = require('../helpers/sources').buildAndRequire();
+const { dataOrSkip } = require('../helpers/db');
+const mailer = _req('src/mail/mailer.js');
+
+const GERMAN = /[äöüÄÖÜß„]|\b(der|die|das|und|dein|deines|Konto|wurde|nicht|Anmeldung)\b/;
+const ENGLISH = /\b(the|your|was|has|been|with)\b/i;
+const OWN = { fr: /\b(ton|ta|tes|compte|connexion|pour)\b/, it: /\b(tuo|tua|tuoi|account|accesso|per)\b/ };
+const plain = m => `${m.subject}\n${m.text}\n${String(m.html).replace(/<[^>]+>/g, ' ')}`;
+const facts = lang => ({
+  lang,
+  actor: 'admin',
+  account: 'carol',
+  passkey: 'Phone',
+  what: 'x',
+  until: '2026-12-12T10:00:00Z',
+  address: '203.0.113.9',
+  household: ['bob'],
+  resolved: { household: ['eve'], invitations: 1, address: 'x@example.org' },
+  cancelToken: 'c',
+});
+
+test('an account may choose French and Italian, nothing unknown', () => {
+  const { isValidUserValue } = _req('src/settings/settings.js');
+  for (const lang of ['de', 'en', 'fr', 'it']) assert.equal(isValidUserValue('language', lang), true, lang);
+  for (const lang of ['xx', 'es', '']) assert.equal(isValidUserValue('language', lang), false, lang);
+});
+
+test('error messages follow Accept-Language', () => {
+  const { errorText, responseLanguage } = _req('src/infra/errorTexts.js');
+  const said = header => errorText('not_signed_in', responseLanguage({ headers: { 'accept-language': header } }));
+  assert.equal(said('fr-CH,fr;q=0.9,en;q=0.8'), 'Non connecté');
+  assert.equal(said('it-CH'), 'Non connesso');
+  assert.equal(said('en-GB,en'), 'Not signed in');
+  // The first language we have wins: a German browser that also lists English stays German.
+  assert.equal(said('de-CH,en;q=0.5'), 'Nicht angemeldet');
+  assert.equal(said('es,it;q=0.8'), 'Non connesso');
+});
+
+test('mails and start page in French and Italian', { concurrency: 1 }, async t => {
+  const db = await dataOrSkip(t, _req);
+  if (!db) return;
+  const back = await enterMailServer(db);
+  const NAME = `w4lang_${process.pid}`;
+  t.after(async () => {
+    await back();
+    await db.run('DELETE FROM users WHERE username LIKE $1', [`${NAME}%`]).catch(() => {});
+    await db.pool.end().catch(() => {});
+    await require('../helpers/sources')
+      .testAccess()
+      .pool.end()
+      .catch(() => {});
+  });
+
+  await t.test('the start page of a French account loads the French dictionary', async () => {
+    const { startPageHtml } = _req('src/profile/indexHtml.js');
+    const { id } = await db.get(
+      `INSERT INTO users (username, email, password_hash, is_active, email_verified)
+       VALUES ($1, $2, 'x', true, true) RETURNING id`,
+      [`${NAME}_fr`, `${NAME}_fr@example.org`],
+    );
+    await db.run(`INSERT INTO user_settings (user_id, key, value) VALUES ($1, 'language', 'fr')`, [id]);
+    // Like the request: row security shows the account only its own settings.
+    const html = await asAccount(id, () => startPageHtml(id));
+    assert.match(html, /<script src="\/locales\/fr\.js[^"]*" data-i18n-locale>/);
+    assert.match(html, /<html[^>]*\slang="fr"/);
+  });
+
+  await t.test('every mail of a French or Italian account speaks its language', async () => {
+    for (const lang of ['fr', 'it']) {
+      const before = sent.length;
+      for (const kind of Object.keys(_req(`src/i18n/mailEn.js`).MAIL_EN.notice))
+        await mailer.sendAccountNoticeMail(`${kind}-${lang}@example.org`, 'carol', kind, facts(lang));
+      await mailer.sendSignInNoticeMail(
+        'in@example.org',
+        'carol',
+        [{ kind: 'token', label: 'Tablet', at: new Date() }],
+        {
+          lang,
+          lockToken: 'l',
+        },
+      );
+      await mailer.sendHouseholdLinkedMail('hh@example.org', 'carol', 'bob', lang, 'l');
+      const share = { to: 'guest@example.org', inviteeName: 'Dana', ownerName: 'Carol', lang };
+      await mailer.sendShareInviteMail({
+        ...share,
+        url: 'https://brick.example/share#t=x',
+        views: ['sets', 'finances'],
+        expiresAt: new Date('2027-01-31T00:00:00Z'),
+      });
+      await mailer.sendShareCodeMail({ ...share, code: '123456' });
+      const alert = await mailer.buildAlertMail({
+        lang,
+        username: 'carol',
+        setNumber: '10294-1',
+        setName: 'Titanic',
+        condition: 'N',
+        direction: 'below',
+        price: 600,
+        threshold: 650,
+        currency: 'CHF',
+      });
+      const mails = [...sent.slice(before), alert];
+      assert.ok(mails.length > 10, `${lang}: only ${mails.length} mails`);
+      for (const m of mails) {
+        const text = plain(m);
+        assert.doesNotMatch(text, GERMAN, `${lang}: ${m.subject}`);
+        assert.doesNotMatch(text.replace(/BrickInventory Manager|Titanic/g, ''), ENGLISH, `${lang}: ${m.subject}`);
+      }
+      assert.match(mails.map(plain).join('\n'), OWN[lang], lang);
+    }
+  });
+});

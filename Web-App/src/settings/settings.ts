@@ -1,5 +1,5 @@
 import { encrypt, decrypt, rekey, context } from '../infra/secret';
-import { failDomain, fileError } from '../infra/errorTexts';
+import { failDomain, fileError, LANGUAGES } from '../infra/errorTexts';
 import { GLOBAL_RULES, DESIGNS, type GlobalKey } from '../contract/globalRules';
 import * as repo from './repository/values';
 import type { DbInterface } from '../../db/database';
@@ -57,7 +57,7 @@ export const CURRENCIES = new Set<string>(CURRENCY_LIST);
 export { DESIGNS };
 const USER_RULES: Record<string, (v: string) => boolean> = {
   currency: v => CURRENCIES.has(v),
-  language: v => v === 'de' || v === 'en',
+  language: v => (LANGUAGES as readonly string[]).includes(v),
   user_default_condition: v => v === 'N' || v === 'U' || v === '',
   price_cache_ttl: v => /^\d{1,4}$/.test(v) && +v >= 1 && +v <= 8760,
   app_theme: v => DESIGNS.includes(v),

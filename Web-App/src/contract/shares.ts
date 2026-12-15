@@ -1,6 +1,7 @@
 /** Read-only shares (docs/sharing.md): the owner's routes under /shares, the guest's under /share.
  * The guest's are open at the entrance (PUBLIC_ROUTES) and check the guest session themselves. */
 import { z } from 'zod';
+import { LANGUAGES } from '../infra/errorTexts';
 import { time, whole, wholes, added, query, Q, PAGE, PAGES_DETAIL, WITHOUT_BODY, type Route } from './base';
 import {
   FinanceOverviewResponse,
@@ -57,7 +58,7 @@ export const NewShare = z.strictObject({
   views: z.array(ShareView).min(1).max(5),
   show_purchase_prices: z.boolean().optional(),
   valid_days: z.number().int().min(1).max(365).optional(),
-  language: z.enum(['de', 'en']).optional(),
+  language: z.enum(LANGUAGES).optional(),
 });
 
 /** What a guest learns about the share: the owner's chosen name, never the account. */
