@@ -36,6 +36,10 @@ export function secretsFromFiles(env: Environment): string[] {
   return error;
 }
 
+/** Every fallback for a former German name (variables, compose, Caddy, heartbeat, CSP path) ends with the
+ * first version on or after this day, like the yearly cut of old migrations; the start warning names it. */
+export const LEGACY_NAMES_END = '2028-01-01';
+
 /** Renamed from German to English; the old name still counts, and startup names it
  * (server.ts), so that an existing .env keeps working until it is switched over. */
 const RENAMED_VARIABLES: Readonly<Record<string, string>> = {
@@ -75,7 +79,7 @@ export function withRenamedVariables(env: Environment): Environment {
 export function renamedInUse(env: Environment): string[] {
   return Object.entries(RENAMED_VARIABLES)
     .filter(([, previous]) => env[previous] !== undefined)
-    .map(([renamed, previous]) => `${previous} → ${renamed}`);
+    .map(([renamed, previous]) => `${previous} → ${renamed} (old name works until ${LEGACY_NAMES_END})`);
 }
 
 export function developmentEnvironment(env: Environment): boolean {

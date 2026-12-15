@@ -429,6 +429,30 @@ Anfragebudget und PDF-Tickets liegen in PostgreSQL; mehrere `app`-Prozesse
 hinter einem Lastverteiler teilen sie (`docker compose up --scale app=2`). Je
 Prozess zählt nur die Kontoschranke für gleichzeitige Uploads.
 
+<a id="ausweichnamen"></a>
+## Ausweichnamen und ihr Ende
+
+Jede Umbenennung ins Englische (Dezember 2026) liess einen Ausweichweg für den alten
+Namen. Sie fallen gemeinsam mit der ersten Fassung ab dem **1. Januar 2028**, im
+selben Zug wie das jährliche Abschneiden alter Migrationen
+([MIGRATIONS.md](MIGRATIONS.md)). Bis dahin nennt der Start jeden benutzten alten
+Namen mit diesem Datum (Variablen: Server-Log „variable renamed … old name works until
+2028-01-01“; Caddy: Log beim Start mit `zwischen.key`).
+
+| Alter Name | Neuer Name | Ausweichweg |
+| --- | --- | --- |
+| Umgebungsvariablen (`ROLLE`, `ERFASSUNG_ZEITZONE`, … — `RENAMED_VARIABLES` in `src/infra/configEnvironment.ts`) | englische Namen in `.env.example` | der Server liest den alten Namen, wenn der neue fehlt |
+| `GEHEIMNIS_ORDNER`, `PGDATEN_ORDNER`, `VORGELAGERTER_PROXY`, `CA_OHNE_NAMENSBESCHRAENKUNG` | `SECRETS_DIR`, `PG_DATA_DIR`, `UPSTREAM_PROXY`, `CA_WITHOUT_NAME_CONSTRAINTS` | `${NEU:-${ALT}}` in `compose.yaml` |
+| Dienste `schluessel`, `daten-rechte`, `caddy-rechte`, `db-rolle`; Volume-Schlüssel `ca-wurzel` | `keys`, `data-permissions`, `caddy-permissions`, `db-roles`; `ca-root` | Platzhalterdienste im Profil `legacy-names` ([Alte Namen](COMPOSE.md#alte-namen)) |
+| `caddy/ca/zwischen.key`, `zwischen-kette.crt` | `intermediate.key`, `intermediate-chain.crt` | `caddy-entrypoint.sh` nimmt die alten, solange `intermediate.key` fehlt |
+| Spalte `pruefsumme` in `schema_migrations` | `checksum` | `db/migrate.ts` benennt sie einmal um |
+| Herzschlagdatei `/tmp/brickinventory-jobs.lebt` | `/tmp/brickinventory-jobs.alive` | der Jobs-Prozess schreibt beide |
+| CSP-Pfad `/csp-bericht` | `/csp-report` | der Server nimmt Berichte unter beiden an |
+
+Der Name des Docker-Volumes `<Projekt>_ca-wurzel` und gespeicherte Werte
+([Deutsche Namen, die bleiben](../architecture.md#deutsche-namen-die-bleiben)) sind keine
+Ausweichnamen und bleiben.
+
 ## Brechende Schritte je Fassung
 
 Ab Migration 0050; eine Zeile je Änderung, die von Hand etwas verlangt oder
