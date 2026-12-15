@@ -38,7 +38,7 @@ import ch.brickinventoryapp.uiinventory.ui.MetricsSeries
 import ch.brickinventoryapp.uiinventory.ui.PriceChart
 import ch.brickinventoryapp.uiinventory.ui.PriceLoadsRow
 import ch.brickinventoryapp.uiinventory.ui.SectionCard
-import ch.brickinventoryapp.uiinventory.ui.StatChipV2
+import ch.brickinventoryapp.uiinventory.ui.StatChip
 import ch.brickinventoryapp.uiinventory.ui.ValueTiles
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.loading
@@ -157,7 +157,7 @@ public fun LazyListScope.setDetailStatChips(set: SetView) {
         }
         if (chips.isNotEmpty()) {
             MetricsSeries(Modifier.padding(horizontal = Spacing.large).padding(bottom = Spacing.medium)) {
-                chips.forEach { (label, value) -> StatChipV2(label = label, value = value) }
+                chips.forEach { (label, value) -> StatChip(label = label, value = value) }
             }
         }
     }

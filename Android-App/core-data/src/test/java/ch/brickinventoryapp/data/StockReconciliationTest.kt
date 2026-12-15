@@ -78,14 +78,13 @@ class StockReconciliationTest {
     @Test
     fun `each signal follows its own lists`() = runBlocking {
         val signals = mapOf(
-            "sets" to reconciliation.setsChanged(),
             "parts" to reconciliation.partsChanged(),
             "figures" to reconciliation.minifigsChanged(),
             "inventory" to reconciliation.inventoryChanged(),
         )
         // The first write loads the store's serializers; the watchlist is in no signal.
         bench.store.queue.buffer(Editing.CreateWantedItem(WantedRequest("21330-1")))
-        assertEquals(setOf("sets", "inventory"), fired(signals) { bench.store.queue.buffer(Editing.RecordSet(EntryRequest("10305-1"))) })
+        assertEquals(setOf("inventory"), fired(signals) { bench.store.queue.buffer(Editing.RecordSet(EntryRequest("10305-1"))) })
         assertEquals(setOf("parts", "inventory"), fired(signals) { bench.store.queue.buffer(Editing.RecordPart(PartEntry("3001"))) })
         assertEquals(
             setOf("figures", "inventory"),

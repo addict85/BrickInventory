@@ -17,7 +17,6 @@ public interface StockReconciliation {
     /** Sets, parts and figures; the wanted list is not stock. */
     public suspend fun stock()
 
-    public fun setsChanged(): Flow<Unit>
     public fun partsChanged(): Flow<Unit>
     public fun minifigsChanged(): Flow<Unit>
     public fun inventoryChanged(): Flow<Unit>
