@@ -368,15 +368,8 @@ function environment(values) {
 /** Both language files together: i18n.js alone delivers an empty I18N.
  *  @returns {{de: Record<string,string>, en: Record<string,string>}} */
 function loadTranslations() {
-  const vm = require('node:vm');
-  const ctx = { window: {} };
-  ctx.globalThis = ctx;
-  vm.createContext(ctx);
-  for (const lang of ['de', 'en']) {
-    const file = path.join(ROOT, 'public', 'locales', `${lang}.js`);
-    vm.runInContext(fs.readFileSync(file, 'utf8'), ctx);
-  }
-  return { de: ctx.window.I18N_DE, en: ctx.window.I18N_EN };
+  const { dictionary } = require('../../scripts/locales');
+  return { de: dictionary('de'), en: dictionary('en') };
 }
 
 /** HTML comments until the fixed point: a leftover like “<!<!---->--” would otherwise form a new one. */

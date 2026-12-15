@@ -9,22 +9,48 @@
  * src/infra/configEnvironment.ts): an operator searching for it finds it nowhere. Arrows ↑ ↓ say no
  * direction in words (newest or oldest first?) and a screen reader reads “arrow”. English is British
  * (colour, catalogue): one spelling throughout. Every key must be used somewhere (unusedKeys below):
- * dead keys are translated and kept up for nothing. `npm run lint` runs it.
+ * dead keys are translated and kept up for nothing. The texts of a part (public/locales/<area>/) count
+ * like the core file's, and the split holds (areaLayoutProblems below). `npm run lint` runs it.
  */
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
+const L = require('./locales');
 
 const ROOT = path.join(__dirname, '..');
 /** @type {Record<string, [string, string]>} */
 const LOCALES = { de: ['I18N_DE', 'Mehr'], en: ['I18N_EN', 'More'] };
 
-/** @param {string} lang @param {string} name @returns {Record<string, string>} */
-function locale(lang, name) {
-  /** @type {Record<string, any>} */
-  const window = {};
-  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'public', 'locales', `${lang}.js`), 'utf8'), { window });
-  return window[name];
+/** Core and area texts of a language. @param {string} lang @param {string} _name @returns {Record<string, string>} */
+const locale = (lang, _name) => L.dictionary(lang);
+
+/**
+ * The split into core and areas: the keys of <area>/de.js define an area; every language with a core file
+ * has each area file with exactly those keys, and no core file still holds one (scripts/split-locales.js
+ * moves them). Otherwise a language would show key names in a part, or carry the texts twice.
+ * @param {string[]} languages @param {string[]} areas
+ * @param {(lang: string) => Record<string, string>} core @param {(area: string, lang: string) => Record<string, string> | null} area
+ * @returns {string[]}
+ */
+function areaLayoutProblems(languages, areas, core, area) {
+  const problems = [];
+  for (const a of areas) {
+    const defined = Object.keys(area(a, 'de') ?? {});
+    if (!defined.length) problems.push(`${a}/de.js is missing or empty: it defines the area`);
+    for (const lang of languages) {
+      const texts = area(a, lang);
+      if (!texts) {
+        problems.push(`${a}/${lang}.js is missing (node scripts/split-locales.js)`);
+        continue;
+      }
+      for (const k of defined.filter(k => !(k in texts))) problems.push(`${a}/${lang}.js lacks ${k}`);
+      for (const k of Object.keys(texts).filter(k => !defined.includes(k)))
+        problems.push(`${a}/${lang}.js has ${k}, which ${a}/de.js does not define`);
+      const own = core(lang);
+      for (const k of defined.filter(k => k in own))
+        problems.push(`${lang}.js still holds ${k} of the area ${a} (node scripts/split-locales.js)`);
+    }
+  }
+  return problems;
 }
 
 const page = fs.readFileSync(path.join(ROOT, 'views', 'more', 'more.html'), 'utf8');
@@ -121,6 +147,8 @@ function unusedKeys(keys, code, dynamic = DYNAMIC) {
   return [...dead.map(k => `${k} is used nowhere`), ...stale.map(p => `dynamic prefix ${p} is built nowhere`)];
 }
 
+if (require.main === module) errors.push(...areaLayoutProblems(L.languages(), L.areas(), L.core, L.area));
+
 if (require.main === module)
   for (const [lang, [name]] of Object.entries(LOCALES))
     for (const problem of unusedKeys(Object.keys(locale(lang, name)), sources())) errors.push(`${lang}.js ${problem}`);
@@ -131,4 +159,4 @@ if (errors.length) {
 }
 console.log('[locale-texts] menu paths, variable names and used keys agree');
 
-module.exports = { unusedKeys };
+module.exports = { unusedKeys, areaLayoutProblems };

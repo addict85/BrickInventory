@@ -16,13 +16,57 @@ if (window.I18N_DE) I18N.de = window.I18N_DE;
 if (window.I18N_EN) I18N.en = window.I18N_EN;
 
 /**
+ * Texts of rarely used parts (administration, setup, vouchers) live in public/locales/<area>/<lang>.js and
+ * come with their part, not with the page. The app entry (main.js) owns the import() of those files, so
+ * that the guest page's bundle carries none of them; it registers the loader here.
+ * @type {{ load: ((area: string, lang: string) => Promise<{ default: Record<string, string> }>) | null, areas: Map<string, Set<string>> }}
+ */
+const _areaTexts = { load: null, areas: new Map() };
+
+/** @param {(area: string, lang: string) => Promise<{ default: Record<string, string> }>} load */
+export function registerAreaTexts(load) {
+  _areaTexts.load = load;
+}
+
+/** Whether every area loaded so far has its texts in `lang`. @param {string} lang */
+const areasComplete = lang => [..._areaTexts.areas.values()].every(langs => langs.has(lang));
+
+/**
+ * The texts of one area in the active language (and in every language switched to later); a part loads
+ * them before its modules, so its templates never show key names. A failed fetch leaves the keys
+ * visible rather than blocking the part.
+ * @param {string} area
+ * @returns {Promise<void>}
+ */
+export function loadAreaTexts(area) {
+  if (!_areaTexts.areas.has(area)) _areaTexts.areas.set(area, new Set());
+  return areaIn(area, LANG);
+}
+
+/** @param {string} area @param {string} lang @returns {Promise<void>} */
+function areaIn(area, lang) {
+  const langs = _areaTexts.areas.get(area);
+  if (!langs || langs.has(lang) || !I18N[lang] || !_areaTexts.load) return Promise.resolve();
+  return _areaTexts.load(area, lang).then(
+    m => {
+      Object.assign(/** @type {Record<string, string>} */ (I18N[lang]), m.default);
+      langs.add(lang);
+    },
+    e => console.warn('[i18n] texts not loaded:', area, lang, e),
+  );
+}
+
+/**
  * Load a language file before retranslating: otherwise key names would state there for half a second.
- * If it fails, the previous language stays — the caller checks I18N[lang].
+ * If it fails, the previous language stays — the caller checks I18N[lang]. The areas already loaded
+ * follow in the same language.
  * @param {string} lang 'de' or 'en'
  * @returns {Promise<void>}
  */
 function loadLang(lang) {
-  if (I18N[lang] || !LANGUAGES.includes(lang)) return Promise.resolve();
+  if (!LANGUAGES.includes(lang)) return Promise.resolve();
+  const areas = () => Promise.all([..._areaTexts.areas.keys()].map(a => areaIn(a, lang))).then(() => undefined);
+  if (I18N[lang]) return areas();
   return new Promise(resolve => {
     const s = document.createElement('script');
     // The stamped address from the page: without it a deploy left the cached file of the second language.
@@ -33,7 +77,7 @@ function loadLang(lang) {
     s.onload = () => {
       const dict = lang === 'en' ? window.I18N_EN : lang === 'de' ? window.I18N_DE : undefined;
       if (dict) I18N[lang] = dict;
-      resolve();
+      areas().then(resolve);
     };
     s.onerror = () => resolve(); // Error: keep the previous language
     document.head.appendChild(s);
@@ -325,9 +369,9 @@ export function applyLang(lang, persist) {
   lang = knownLang(lang);
   // Language not loaded yet: load it and start over. A silent return would mean that clicking
   // English does nothing. Synchronous, so that the roughly twenty call sites stay as they are.
-  if (!I18N[lang]) {
+  if (!I18N[lang] || !areasComplete(lang)) {
     loadLang(lang).then(() => {
-      if (I18N[lang]) applyLang(lang, persist);
+      if (I18N[lang] && areasComplete(lang)) applyLang(lang, persist);
     });
     return;
   }

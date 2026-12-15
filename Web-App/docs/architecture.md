@@ -333,8 +333,22 @@ bräche dort etwas:
 `share.html`, mit eigenem kleinem Bündel `js/share.bundle.js` aus `js/share-main.js`; die Ansichten
 des Besitzers lädt sie als Teil `js/guest-app.js`, docs/sharing.md): `scripts/build-frontend.js`
 (esbuild) baut aus `public/js/main.js` `public/js/app.bundle.js` (ein Erzeugnis, nicht
-in git). Ausserhalb des Bündels laufen nur `theme-boot.js`, die Wörterbücher in
-`public/locales/`, `pdfjs-boot.js` und `logviewer.js`.
+in git). Ausserhalb des Bündels laufen nur `theme-boot.js`, die Kern-Wörterbücher
+`public/locales/<sprache>.js`, `pdfjs-boot.js` und `logviewer.js`.
+
+<a id="woerterbuecher"></a>
+**Wörterbücher.** `public/locales/<sprache>.js` (klassisches Skript, `window.I18N_XX`) lädt die
+Seite blockierend, nur in der aktiven Sprache. Texte selten geöffneter Teile stehen je Bereich und
+Sprache in `public/locales/<bereich>/<sprache>.js` (Modul, `export default { … }`; heute `admin`,
+`setup`, `vouchers`): esbuild macht aus jeder Datei einen eigenen Chunk, und `main.js` lädt die
+Texte eines Teils vor seinen Modulen (`withTexts`, `loadAreaTexts` in `i18n.js`); ein
+Sprachwechsel holt die schon geladenen Bereiche in der neuen Sprache nach. Die Schlüssel von
+`<bereich>/de.js` bestimmen den Bereich. `node scripts/split-locales.js` verschiebt sie aus jeder
+Kerndatei `<sprache>.js` in `<bereich>/<sprache>.js` (Kommentare über einem Eintrag gehen mit) —
+eine neue Sprache oder ein Zweig mit den Texten noch im Kern (etwa `fr.js`, `it.js`) wird so mit
+einem Lauf aufgeteilt. `scripts/check-locale-texts.js` hält die Aufteilung: jede Sprache hat jede
+Bereichsdatei mit genau den Schlüsseln von `de`, kein Kern hält einen Bereichsschlüssel; alle
+übrigen Textregeln gelten über Kern und Bereiche zusammen (`scripts/locales.js` liest beide).
 
 Auch `public/index.html` und `public/share.html` sind Erzeugnisse: `buildPage()` setzt sie aus
 `views/index.html` und `views/share.html` zusammen.

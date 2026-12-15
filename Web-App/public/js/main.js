@@ -12,7 +12,7 @@ import './core/targets.js';
 import './core/state.js';
 import './core/load-guard.js';
 import './core/storage.js';
-import '../i18n.js';
+import { loadAreaTexts, registerAreaTexts } from '../i18n.js';
 
 // Building blocks
 import './generic/dom.js';
@@ -108,10 +108,26 @@ import { startApp } from './views/login/session.js';
 import { loadPart, registerPart } from './core/on-demand.js';
 import { offlineStart } from './generic/offline-start.js';
 
+// The texts of those parts: one chunk per area and language (public/locales/<area>/<lang>.js).
+registerAreaTexts((area, lang) => import(`../locales/${area}/${lang}.js`));
+/** The part's texts first: its modules translate their templates as they load. @param {string} area @param {() => Promise<unknown>} load */
+const withTexts = (area, load) => () => loadAreaTexts(area).then(load);
+
 // Parts only some sessions open: each import() becomes its own chunk (on-demand.js).
-registerPart('admin', () => import('./admin-entry.js'), ['settings', 'monitor']);
-registerPart('setup', () => import('./setup-entry.js'));
-registerPart('vouchers', () => import('./vouchers-entry.js'), ['vouchers']);
+registerPart(
+  'admin',
+  withTexts('admin', () => import('./admin-entry.js')),
+  ['settings', 'monitor'],
+);
+registerPart(
+  'setup',
+  withTexts('setup', () => import('./setup-entry.js')),
+);
+registerPart(
+  'vouchers',
+  withTexts('vouchers', () => import('./vouchers-entry.js')),
+  ['vouchers'],
+);
 registerPart('barcode', () => import('./views/gallery/barcode-reader.js'));
 // Finances (tables, value curve) and the catalog: a view each, loaded when it first opens.
 registerPart(

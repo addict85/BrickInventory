@@ -434,7 +434,9 @@ function newestSource() {
     ...allScripts()
       .filter(f => f !== path.basename(OUT_REL) && f !== path.basename(SHARE_OUT_REL))
       .map(f => path.join(PUBLIC, 'js', f)),
-    ...fs.readdirSync(path.join(PUBLIC, 'locales')).map(f => path.join(PUBLIC, 'locales', f)),
+    ...fs
+      .readdirSync(path.join(PUBLIC, 'locales'), { recursive: true, encoding: 'utf8' })
+      .map(f => path.join(PUBLIC, 'locales', f)),
     path.join(PUBLIC, 'i18n.js'),
     ...viewTemplates().map(f => path.join(VIEWS, f)),
     __filename,
