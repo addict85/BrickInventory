@@ -17,10 +17,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.*
 import ch.brickinventoryapp.BuildConfig
 import ch.brickinventoryapp.account.csv.CsvImportViewModel
-import ch.brickinventoryapp.account.ui.screens.SecondFactorRequiredMask
-import ch.brickinventoryapp.account.ui.screens.StartPasswordMask
-import ch.brickinventoryapp.account.ui.viewmodel.ProfileViewModel
-import ch.brickinventoryapp.account.ui.viewmodel.SecondFactorViewModel
+import ch.brickinventoryapp.account.ui.screens.MandatoryForms
 import ch.brickinventoryapp.app.nav.ActivityState
 import ch.brickinventoryapp.app.ui.components.CertificateDialog
 import ch.brickinventoryapp.app.ui.components.CodeScan
@@ -74,10 +71,6 @@ class MainActivity : OnlyLauncherStart() {
         addressRules = addressRules,
         shareLinks = shareLinks,
     )
-
-    // Only for the mandatory forms (start password, second factor) that lie above everything.
-    private val startProfile: ProfileViewModel by viewModels()
-    private val startSecondFactor: SecondFactorViewModel by viewModels()
 
     // ImageLoader as a Hilt singleton from NetworkModule — one instance per process instead of per
     // activity: otherwise every rotation would lose the memory cache, and two
@@ -170,11 +163,13 @@ class MainActivity : OnlyLauncherStart() {
                         // App-wide: voucher number and PIN, passwords, codes and
                         // invitations; the keyboard therefore does not learn set names either.
                         val locked by appLock.locked.collectAsStateWithLifecycle()
+                        // Once: a new object on every recomposition of the gate would recompose the whole route.
+                        val state = remember { activityState() }
                         LockGate(locked) { navController ->
-                            BrickInventoryRoute(activityState(), imageLoader, navController)
+                            BrickInventoryRoute(state, imageLoader, navController)
                             // Without a screen lock the step guard asks here instead of silently letting through.
                             WithoutLockWarning(stepGuard.withoutLock)
-                            MandatoryForms()
+                            AccountForms()
                             TrustDialogs()
                         }
                         if (locked) {
@@ -201,7 +196,7 @@ class MainActivity : OnlyLauncherStart() {
 
     /** With a start password the server rejects everything: only the form until it is replaced. */
     @Composable
-    private fun MandatoryForms() {
+    private fun AccountForms() {
         val startPassword by vm.startPasswordNeeded.collectAsStateWithLifecycle()
         // Initial value false: the form appears only with both states,
         // and Lint forbids StateFlow.value in the composition.
@@ -209,30 +204,13 @@ class MainActivity : OnlyLauncherStart() {
             .collectAsStateWithLifecycle(false)
         // Likewise admin rights without a second factor; the start password comes first.
         val factorRequired by vm.secondFactorNeeded.collectAsStateWithLifecycle()
-        if (startPassword && loggedIn) {
-            val accountUiState by startProfile.accountState.collectAsStateWithLifecycle()
-            StartPasswordMask(
-                accountUiState = accountUiState,
-                onReplace = { old, newValue, code -> startProfile.changePassword(old, newValue, code) },
-                onLogout = { vm.logout() },
-            )
-        } else if (factorRequired && loggedIn) {
-            val factorState by startSecondFactor.secondFactorState.collectAsStateWithLifecycle()
-            SecondFactorRequiredMask(
-                uiState = factorState,
-                onSetUp = startSecondFactor::setUpSecondFactorOne,
-                onConfirm = startSecondFactor::confirmSecondFactor,
-                onNext = {
-                    startSecondFactor.secondFactorBack()
-                    vm.secondFactorConfigured()
-                },
-                onLogout = {
-                    startSecondFactor.secondFactorBack()
-                    vm.logout()
-                },
-                guard = stepGuard,
-            )
-        }
+        MandatoryForms(
+            startPassword = startPassword && loggedIn,
+            factorRequired = factorRequired && loggedIn,
+            onFactorConfigured = vm::secondFactorConfigured,
+            onLogout = { vm.logout() },
+            guard = stepGuard,
+        )
     }
 
     /** Above everything: any fetch can hit an unknown certificate. */
