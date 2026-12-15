@@ -936,6 +936,7 @@ export type GuestInstruction = {
   description: string | null;
   url: string;
   has_file: boolean;
+  manual: boolean;
   [field: string]: unknown;
 };
 export type GuestMinifig = {

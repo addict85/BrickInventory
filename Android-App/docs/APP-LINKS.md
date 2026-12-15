@@ -52,7 +52,7 @@ intent://share/server.example?t=<token>#Intent;scheme=brickinventory;package=ch.
 ```
 
 Opened from the invitation, the guest page calls this link once by itself, with `tried=1` instead of
-`web=1` in the fallback; Chrome lets it through only when the page was opened from another app (a mail
+`web=1` in the fallback, also when the browser already holds a guest session; Chrome lets it through only when the page was opened from another app (a mail
 app) or by a tap, so otherwise the button stays. Details and the loop guard: `Web-App/docs/sharing.md`.
 
 The debug build has the package `ch.brickinventoryapp.debug`.

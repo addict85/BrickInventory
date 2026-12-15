@@ -57,7 +57,7 @@ internal interface ShareApi {
         @Query("page_size") pageSize: Int,
     ): Response<GuestSetsResponse>
 
-    /** One shared set with its catalog instructions. */
+    /** One shared set with its instructions, the catalog's and the owner's own. */
     @GET("api/v2/share/sets/{setNumber}")
     suspend fun getShareSet(
         @Header("Authorization") auth: String,
@@ -68,6 +68,15 @@ internal interface ShareApi {
     @Streaming
     @GET("api/v2/share/sets/{setNumber}/instructions/{id}")
     suspend fun downloadShareInstruction(
+        @Header("Authorization") auth: String,
+        @Path("setNumber") setNumber: String,
+        @Path("id") id: Int,
+    ): Response<okhttp3.ResponseBody>
+
+    /** The owner's own instruction file of a shared set, streamed like the catalog's. */
+    @Streaming
+    @GET("api/v2/share/sets/{setNumber}/uploads/{id}")
+    suspend fun downloadShareUpload(
         @Header("Authorization") auth: String,
         @Path("setNumber") setNumber: String,
         @Path("id") id: Int,

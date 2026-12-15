@@ -64,7 +64,8 @@ public class SharedSetViewModel @Inject constructor(
     }
 
     /** What the viewer loads for [instruction]: this share's PDF, with the guest session. */
-    public fun pdf(instruction: SharedInstruction): SharedPdf = SharedPdf(target.id, target.setNumber, instruction.id)
+    public fun pdf(instruction: SharedInstruction): SharedPdf =
+        SharedPdf(target.id, target.setNumber, instruction.id, instruction.manual)
 
     public suspend fun image(address: String): ImageBitmap? {
         val bytes = content.image(target.id, address) ?: return null
@@ -73,4 +74,5 @@ public class SharedSetViewModel @Inject constructor(
 }
 
 /** The guest route of [this] PDF: the viewer's name for it, as on the web guest page. */
-internal fun SharedPdf.address(): String = "/api/v2/share/sets/$setNumber/instructions/$instruction"
+internal fun SharedPdf.address(): String =
+    "/api/v2/share/sets/$setNumber/${if (manual) "uploads" else "instructions"}/$instruction"

@@ -94,14 +94,23 @@ public data class SharedWanted(
     val image: String?,
 )
 
-/** A catalog instruction of a shared set: [hasFile] when the owner's server holds the PDF, else [url] is its source page. */
-public data class SharedInstruction(val id: Int, val description: String?, val url: String, val hasFile: Boolean)
+/**
+ * An instruction of a shared set: [hasFile] when the owner's server holds the PDF, else [url] is its source page.
+ * [manual] marks the owner's own one; its id is counted apart from the catalog's, so it has a route of its own.
+ */
+public data class SharedInstruction(
+    val id: Int,
+    val description: String?,
+    val url: String,
+    val hasFile: Boolean,
+    val manual: Boolean = false,
+)
 
 /** One shared set as its detail shows it, with the instructions the catalog has for it. */
 public data class SharedSetDetail(val set: SharedSet, val instructions: List<SharedInstruction>)
 
 /** An instruction PDF of a share, for the app's PDF viewer: loaded with the guest session, never the account's. */
-public data class SharedPdf(val share: String, val setNumber: String, val instruction: Int)
+public data class SharedPdf(val share: String, val setNumber: String, val instruction: Int, val manual: Boolean = false)
 
 /** Purchase price and total are null unless the share shows purchase prices. */
 public data class SharedValuedSet(

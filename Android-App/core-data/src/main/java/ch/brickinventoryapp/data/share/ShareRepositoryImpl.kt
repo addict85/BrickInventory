@@ -179,7 +179,7 @@ internal class ShareRepositoryImpl @Inject constructor(
             val s = r.set
             SharedSetDetail(
                 SharedSet(s.setNumber, s.name, s.year, s.theme, s.pieces, s.quantity, s.condition, s.image),
-                r.instructions.map { SharedInstruction(it.id, it.description, it.url, it.hasFile) },
+                r.instructions.map { SharedInstruction(it.id, it.description, it.url, it.hasFile, it.manual) },
             )
         }
     }
@@ -188,7 +188,11 @@ internal class ShareRepositoryImpl @Inject constructor(
     override suspend fun instructionPdf(pdf: SharedPdf, progress: (Long, Long) -> Unit): ByteArray = withContext(io) {
         val record = catchUnlessCancelled { store.find(pdf.share) }.getOrNull() ?: throw DownloadFailed(HTTP_UNAUTHORIZED)
         val server = clients.server(record.host, record.fingerprint)
-        val r = server.api.downloadShareInstruction(auth(record), pdf.setNumber, pdf.instruction)
+        val r = if (pdf.manual) {
+            server.api.downloadShareUpload(auth(record), pdf.setNumber, pdf.instruction)
+        } else {
+            server.api.downloadShareInstruction(auth(record), pdf.setNumber, pdf.instruction)
+        }
         val body = r.body()
         if (!r.isSuccessful || body == null) {
             r.errorBody()?.close()

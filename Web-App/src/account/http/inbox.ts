@@ -67,7 +67,7 @@ const PUBLIC = new Set(PUBLIC_ROUTES);
  * it with the GET route. */
 /** The guest's detail reads, one segment per path argument; the guard checks the guest session. */
 const GUEST_DETAIL =
-  /^\/share\/(sets\/[^/]+(\/price-history|\/instructions\/\d+)?|parts\/[^/]+\/[^/]+|minifigs\/[^/]+|wanted\/[^/]+)$/;
+  /^\/share\/(sets\/[^/]+(\/price-history|\/(instructions|uploads)\/\d+)?|parts\/[^/]+\/[^/]+|minifigs\/[^/]+|wanted\/[^/]+)$/;
 
 export function isPublicRoute(method: string, path: string): boolean {
   const m = method === 'HEAD' ? 'GET' : method;

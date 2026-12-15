@@ -77,35 +77,56 @@ async function heldSet(k: SharesContext, g: Guest, setNumber: string): Promise<S
   return r.sets.find(x => x.set_number === setNumber) ?? notFound('set_not_found');
 }
 
-type InstructionRow = { id: number; description?: string | null; url: string; local_path?: string | null };
-type MergedInstruction = InstructionRow & { is_manual: boolean };
-const INSTRUCTION_FILES = '/data/instructions/';
+type InstructionRow = {
+  id: number;
+  description?: string | null;
+  url: string;
+  local_path?: string | null;
+  is_manual: boolean;
+};
+const FILE_ROOTS = { catalog: ['/data/instructions/', 'instructions'], own: ['/data/uploads/', 'uploads'] } as const;
 
-/** Only the catalog's instructions: an owner's own upload lies beside invoices and is no catalog data
- * (migration 0156 opens the table `instructions` to no share proof). */
-const catalogInstructions = (s: SetRow): InstructionRow[] =>
-  (s.instructions as MergedInstruction[]).filter(i => !i.is_manual);
+/** The file a row names, only under its own table's folder: an own upload never reaches the catalog's
+ * route or the other way round, and a path outside the folder names nothing. */
+function fileOf(i: InstructionRow): string | null {
+  const [prefix, folder] = FILE_ROOTS[i.is_manual ? 'own' : 'catalog'];
+  if (!i.local_path?.startsWith(prefix)) return null;
+  return safeDataPath(folder, i.local_path.slice(prefix.length).split('/'));
+}
 
+/** The owner's own instructions after the catalog's, as his set detail lists them (mergeInstructions). */
 export async function guestSetDetail(k: SharesContext, g: Guest, setNumber: string) {
   const s = await heldSet(k, g, setNumber);
+  const own = (id: number) => `/api/v2/share/sets/${encodeURIComponent(s.set_number)}/uploads/${id}`;
   return {
     currency: await ownerCurrency(k, g),
     set: guestSet(s, g.showPurchasePrices),
-    instructions: catalogInstructions(s).map(i => ({
-      id: i.id,
-      description: i.description ?? null,
-      url: i.url,
-      has_file: !!i.local_path?.startsWith(INSTRUCTION_FILES),
-    })),
+    instructions: (s.instructions as InstructionRow[]).map(i => {
+      const hasFile = fileOf(i) !== null;
+      return {
+        id: i.id,
+        description: i.description ?? null,
+        // An upload's stored address names the owner's account folder; the guest gets his route instead.
+        url: i.is_manual && hasFile ? own(i.id) : i.url,
+        has_file: hasFile,
+        manual: i.is_manual,
+      };
+    }),
   };
 }
 
-/** The file of one instruction of a shown set; any other id, or one without a file yet, reads as missing. */
-export async function guestInstructionFile(k: SharesContext, g: Guest, setNumber: string, id: number) {
-  const i = catalogInstructions(await heldSet(k, g, setNumber)).find(x => x.id === id);
-  const name = i?.local_path?.startsWith(INSTRUCTION_FILES) ? i.local_path.slice(INSTRUCTION_FILES.length) : '';
-  return (name && safeDataPath('instructions', [name])) || notFound('file_not_found');
+/** The file of one instruction of a shown set, catalog or own (`manual`), as the ids of both count apart;
+ * any other id, or one without a file, reads as missing. */
+async function guestFile(k: SharesContext, g: Guest, setNumber: string, id: number, manual: boolean) {
+  const list = (await heldSet(k, g, setNumber)).instructions as InstructionRow[];
+  const row = list.find(x => x.id === id && x.is_manual === manual);
+  return (row && fileOf(row)) || notFound('file_not_found');
 }
+
+export const guestInstructionFile = (k: SharesContext, g: Guest, setNumber: string, id: number) =>
+  guestFile(k, g, setNumber, id, false);
+export const guestUploadFile = (k: SharesContext, g: Guest, setNumber: string, id: number) =>
+  guestFile(k, g, setNumber, id, true);
 
 type HistoryPoint = { is_purchase_price?: boolean; recorded_at: string };
 

@@ -1775,6 +1775,14 @@
     },
     {
       "method": "GET",
+      "path": "/api/v2/share/sets/{setNumber}/uploads/{id}",
+      "type": "ResponseBody",
+      "query": [],
+      "body": null,
+      "body_fields": []
+    },
+    {
+      "method": "GET",
       "path": "/api/v2/share/wanted",
       "type": "GuestWantedResponse",
       "query": [

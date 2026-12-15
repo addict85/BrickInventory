@@ -31,8 +31,8 @@ async function busy(id, work) {
   }
 }
 
-/** @type {{ token: string | null, fp: string | null, web: boolean, tried: boolean, fresh: boolean, share: any, guest: Promise<typeof import('./views/guest/guest.js')> | null }} */
-const state = { token: null, fp: null, web: false, tried: false, fresh: false, share: null, guest: null };
+/** @type {{ token: string | null, fp: string | null, web: boolean, tried: boolean, fresh: boolean, guest: Promise<typeof import('./views/guest/guest.js')> | null }} */
+const state = { token: null, fp: null, web: false, tried: false, fresh: false, guest: null };
 
 /** The fragment once, then out of the address bar: a screenshot or a shared screen shows no token. */
 function readFragment() {
@@ -99,16 +99,19 @@ function appIntent(mark) {
   );
 }
 
+/** Only Android's app takes the hand-over; `web=1` says the guest chose the browser. */
+const android = () => /Android/i.test(navigator.userAgent) && !state.web;
+
+/** The button „In der App öffnen“ wherever a token is known. @param {string} box @param {string} [link] */
+function offerApp(box, link = box) {
+  const on = android() && state.token;
+  G(box).hidden = !on;
+  if (on) /** @type {HTMLAnchorElement} */ (/** @type {unknown} */ (G(link))).href = appIntent('web=1');
+}
+
 function landing() {
   show('landing');
-  const android = /Android/i.test(navigator.userAgent) && !state.web;
-  G('share-app').hidden = !android;
-  if (!android) return;
-  /** @type {HTMLAnchorElement} */ (/** @type {unknown} */ (G('share-app-link'))).href = appIntent('web=1');
-  // Once per link from the invitation: Chrome lets a page opened from another app pass on to an app without a tap.
-  // Blocked or without the app, Chrome loads the fallback with `tried=1`, which keeps the button and never tries
-  // again; a reload or a return from the app carries no fragment, so it does not try either.
-  if (state.fresh && !state.tried) location.replace(appIntent('tried=1'));
+  offerApp('share-app', 'share-app-link');
 }
 
 /** @this {HTMLButtonElement} */
@@ -150,9 +153,9 @@ function guestView() {
 
 /** @param {any} share */
 async function viewer(share) {
-  state.share = share;
   show('viewer');
   G('share-logout').hidden = false;
+  offerApp('share-viewer-app');
   const guest = await guestView();
   guest.showGuest(share, { call, ended });
 }
@@ -189,6 +192,10 @@ async function start() {
   applyLang(LANG, false);
   bind();
   readFragment();
+  // Once per link from the invitation, a guest session or not, and before anything is awaited: Chrome lets
+  // a page opened from another app pass on to an app without a tap only for a short while. Blocked or without
+  // the app, Chrome loads the fallback with `tried=1`, which never tries again; a reload carries no fragment.
+  if (android() && state.fresh && !state.tried) location.replace(appIntent('tried=1'));
   const r = await call('GET', '/share/info');
   if (r.success) return viewer(r.share);
   if (r.status === 410) return ended(r);

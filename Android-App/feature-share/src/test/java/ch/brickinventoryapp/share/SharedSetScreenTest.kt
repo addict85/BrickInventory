@@ -22,6 +22,7 @@ import ch.brickinventoryapp.dataapi.share.SharedSetDetail
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.share.ui.screens.SharedSetScreen
 import ch.brickinventoryapp.share.ui.viewmodel.SharedSetViewModel
+import ch.brickinventoryapp.share.ui.viewmodel.address
 import ch.brickinventoryapp.ui.components.ZOOM_DIALOG_TAG
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import kotlinx.coroutines.Dispatchers
@@ -50,6 +51,9 @@ import org.robolectric.annotation.GraphicsMode
  *   E  SharedSetScreen's Failure without the retry button → red „a gone session …“
  *   F  the set's SharedImage without zoomName → red „the set's image opens the app's zoom …“ (no click action)
  *   G  SharedImage without the ZoomableImageDialog → red: the same test (no zoom surface)
+ *   H  (15.12.2026) SharedSetViewModel.pdf() without instruction.manual → red „the owner's own PDF opens …“
+ *      (SharedPdf(…, 7, manual = false), the catalog's route)
+ *   I  SharedPdf.address() always with "instructions" → red: the same test (the viewer's name for the PDF)
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -89,9 +93,18 @@ class SharedSetScreenTest {
     fun `a PDF opens in the viewer as this share's, with the instructions listed as in the owner's detail`() {
         show()
         assertEquals(listOf("set s1 75001-1"), server.calls)
-        compose.onNodeWithText(text(R.string.detail_instructions_with_count, 2)).performScrollTo()
+        compose.onNodeWithText(text(R.string.detail_instructions_with_count, 3)).performScrollTo()
         compose.onNodeWithText("Heft 1").performScrollTo().performClick()
         assertEquals(listOf(SharedPdf("s1", "75001-1", 7)), opened)
+        assertNull("a PDF went to the browser", shadowOf(compose.activity).nextStartedActivity)
+    }
+
+    @Test
+    fun `the owner's own PDF opens through its own route, though its id is also a catalog one`() {
+        show()
+        compose.onNodeWithText("Eigenes Heft").performScrollTo().performClick()
+        assertEquals(listOf(SharedPdf("s1", "75001-1", 7, manual = true)), opened)
+        assertEquals("/api/v2/share/sets/75001-1/uploads/7", opened.single().address())
         assertNull("a PDF went to the browser", shadowOf(compose.activity).nextStartedActivity)
     }
 
