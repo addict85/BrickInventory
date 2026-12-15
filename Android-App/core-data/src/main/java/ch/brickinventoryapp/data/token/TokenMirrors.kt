@@ -35,14 +35,14 @@ internal class TokenDisk(
     private val dataStore: DataStore<Preferences>,
     private val vault: TokenEncryption,
     private val details: TokenDetails,
-    private val pause: suspend (Long) -> Unit,
+    private val pause: () -> suspend (Long) -> Unit,
     private val lock: DeviceLock,
 ) {
     /** Only from the encrypted value; [AUTH_TOKEN] never applies. Reports "" while the keystore stays locked. */
     @OptIn(ExperimentalCoroutinesApi::class)
     val token: Flow<String> = dataStore.data.map { prefs -> prefs[AUTH_TOKEN_ENC] }
         .distinctUntilChanged()
-        .transformLatest { secret -> readToken(vault, secret, null, report = { emit(it) }, wait = pause, lock = lock) }
+        .transformLatest { secret -> readToken(vault, secret, null, report = { emit(it) }, wait = pause(), lock = lock) }
 
     val serverUrl: Flow<String> = details.flow(ADDRESS).map(::lowercaseScheme)
 
@@ -69,7 +69,7 @@ internal class TokenDisk(
 
     /** Reads with the store's lock rules: locked, it waits for the unlock instead of reporting "signed out". */
     suspend fun readPatiently(open: () -> VaultFinding, report: suspend (String) -> Unit) =
-        readPatient(open, null, report = report, pause, lock)
+        readPatient(open, null, report = report, pause(), lock)
 }
 
 /**

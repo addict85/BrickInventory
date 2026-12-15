@@ -29,7 +29,7 @@ internal class Info(
 internal class TokenDetails(
     private val dataStore: DataStore<Preferences>,
     private val device: DevicesStore,
-    private val pauseUntilUnlock: suspend (Long) -> Unit,
+    private val pauseUntilUnlock: () -> suspend (Long) -> Unit,
     private val lock: DeviceLock,
 ) {
     /** The raw values of a detail in all forms; if none changes, nothing has to be read anew. */
@@ -52,7 +52,7 @@ internal class TokenDetails(
     /** Waits for unlocking with a locked device, like the token (readPatient). */
     @OptIn(ExperimentalCoroutinesApi::class)
     fun flow(a: Info): Flow<String> = dataStore.data.map { raw(it, a) }.distinctUntilChanged()
-        .transformLatest { r -> readPatient({ open(r, a) }, null, report = { emit(it) }, wait = pauseUntilUnlock, lock = lock) }
+        .transformLatest { r -> readPatient({ open(r, a) }, null, report = { emit(it) }, wait = pauseUntilUnlock(), lock = lock) }
 
     fun encrypt(a: Info, value: String): String =
         device.encryptDetail(value, a.secret.name) ?: throw IOException("${a.secret.name} cannot be encrypted right now")
