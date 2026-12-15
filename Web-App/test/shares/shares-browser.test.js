@@ -16,6 +16,10 @@
  *      inviting waits for mail”
  *   E  (15.12.2026) in public/js/share-main.js without the subscription to `shareEnded` → red: “after
  *      revoking the guest sees the end” (the owner's error state under the list instead)
+ *   G  (15.12.2026) in public/styles.css .without-border back to `margin:0` only → red: “the invitation
+ *      form is laid out like the other forms” (border 2px, padding)
+ *   H  (15.12.2026) in views/shares/shares.html #shares-form without `sform` → red: the same test (fields
+ *      0 px apart)
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -62,6 +66,22 @@ test('read-only shares in the browser', { concurrency: 1, timeout: 300_000 }, as
   };
   const visible = id =>
     `!!document.getElementById(${JSON.stringify(id)}) && !document.getElementById(${JSON.stringify(id)}).closest('[hidden]')`;
+
+  await t.test('the invitation form is laid out like the other forms', async () => {
+    await b.evaluate(`location.hash = '#/freigaben'; true`);
+    await until(visible('shares-form'), 'invitation form');
+    const form = await b.evaluate(`(() => {
+      const f = document.getElementById('shares-form');
+      const s = getComputedStyle(f);
+      const fields = [...f.querySelectorAll(':scope > .fg')].map(g => g.getBoundingClientRect());
+      const gaps = fields.slice(1).map((r, i) => Math.round(r.top - fields[i].bottom));
+      return { border: s.borderTopWidth, padding: s.paddingTop, gaps, legend: getComputedStyle(f.querySelector('legend')).fontWeight };
+    })()`);
+    assert.equal(form.border, '0px');
+    assert.equal(form.padding, '0px');
+    assert.ok(form.gaps.length >= 4 && form.gaps.every(g => g >= 13), `gaps between the fields: ${form.gaps}`);
+    assert.equal(form.legend, '600');
+  });
 
   await t.test('the owner sees why inviting waits for mail, the share in the list, and revokes', async () => {
     await b.evaluate(`location.hash = '#/freigaben'; true`);

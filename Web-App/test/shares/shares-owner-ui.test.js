@@ -15,6 +15,8 @@
  *   E  #share-prices without `disabled` in views/shares/shares.html → red: “purchase prices only
  *      with finances” (usable without finances)
  *   F  createShare() sending the box as it stands → red: the same test (true without finances)
+ *   G  (15.12.2026) views/shares/shares.html without the <form data-submit> around the fields → red:
+ *      “Enter in a field invites” (no POST)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -93,6 +95,22 @@ test('a new share needs address, name and a view', async () => {
     assert.deepEqual(sent.views, ['sets']);
     assert.equal(sent.valid_days, 30);
     assert.equal(d.getElementById('share-email').value, '', 'form emptied');
+  } finally {
+    w.close();
+  }
+});
+
+test('Enter in a field invites', async () => {
+  const { w, d, calls } = await shares({});
+  try {
+    d.getElementById('share-email').value = 'ben@example.org';
+    const name = d.getElementById('share-invitee');
+    name.value = 'Ben';
+    name.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    assert.ok(
+      await waitFor(() => calls.some(c => c.method === 'POST' && c.url.endsWith('/v2/shares'))),
+      'POST /v2/shares sent',
+    );
   } finally {
     w.close();
   }
