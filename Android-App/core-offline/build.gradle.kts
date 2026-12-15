@@ -63,7 +63,7 @@ dependencies {
     androidTestImplementation(libs.androidx.room.testing)
 }
 
-// pitest (build-logic, Mutation.kt): test strength measured 08.12.2026, rounded down. The Robolectric tests
+// pitest (build-logic, Mutation.kt): test strength measured 15.12.2026, rounded down. The Robolectric tests
 // (Room, SQLCipher) load their own class loader and stay out.
 mutation {
     targetClasses.add("ch.brickinventoryapp.offline.*")
@@ -73,5 +73,5 @@ mutation {
     excludedTests.add("ch.brickinventoryapp.offline.StockMigrationTest")
     excludedTests.add("ch.brickinventoryapp.offline.InventoryDatabaseTest")
     excludedTests.add("ch.brickinventoryapp.offline.OutboxStepsTest")
-    threshold.set(85)
+    threshold.set(86)
 }

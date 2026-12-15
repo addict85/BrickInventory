@@ -103,5 +103,5 @@ mutation {
         "ch.brickinventoryapp.data.local.WorkManager*")
     targetTests.set(listOf("ReconcileSendTest", "ReconcileListsTest", "ServerSenderTest", "StockReconciliationTest",
         "OutboxLockTest", "OutboxLockedRetryTest").map { "ch.brickinventoryapp.data.$it" })
-    threshold.set(80)
+    threshold.set(83)
 }
