@@ -176,7 +176,8 @@ test('response fields are required where the server always delivers them: option
     household: { free: 2, nullable: 4 },
     catalog: { free: 2, nullable: 21 },
     // +1 free: AppToken.request_bound, missing from API-2 servers before it; the app reads their device list.
-    account: { free: 51, nullable: 55 },
+    // +1 free: RegistrationStatusResponse.languages, missing from servers before fr/it; the app asks for en there.
+    account: { free: 52, nullable: 55 },
     wanted: { free: 32, nullable: 33 },
     sets: { free: 39, nullable: 63 },
     parts: { free: 9, nullable: 20 },
@@ -191,7 +192,8 @@ test('response fields are required where the server always delivers them: option
     // +1 free: the share's currency, sent by GET /share/info alone (the confirmation has no guest frame).
     // +52 free: the owner's fields added to the routes the released app reads (contract `added()`): an
     // app talking to an older server must still read its answers.
-    shares: { free: 58, nullable: 186 },
+    // +1 free: SharesResponse.languages, missing from servers before fr/it; the app invites in en there.
+    shares: { free: 59, nullable: 186 },
   };
   const per = responseFields(openapi());
   const sum = Object.values(per).reduce((a, row) => a + row.fields, 0);

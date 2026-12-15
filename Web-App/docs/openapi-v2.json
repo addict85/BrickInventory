@@ -3209,7 +3209,8 @@
               }
             }
           }
-        }
+        },
+        "x-small": true
       }
     },
     "/api/v2/auth/resend-confirmation": {
@@ -27962,6 +27963,12 @@
           },
           "mail_delivery": {
             "type": "boolean"
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -29269,6 +29276,12 @@
           },
           "mail_ready": {
             "type": "boolean"
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "shares": {
             "type": "array",

@@ -12,6 +12,9 @@
  *      (“0 sets”: de-CH's rules have no singular for 0)
  *   D  fmtDate() with locale() instead of languageLocale() → red “month names in the page language”
  *      (“1. Juni 2026”)
+ *   E  start-box.js back to `pct + '%'` for the main number → red “the startup box and the PDF zoom …”
+ *      (“50%”); the sub number alone back to `subPct[1] + '%'` → red there (“42%”)
+ *   F  pdfviewer.js back to `Math.round(zoom * 100) + '%'` → red “the startup box and the PDF zoom …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -20,6 +23,13 @@ const path = require('node:path');
 const { moduleWindow } = require('../helpers/bundle');
 
 const LOCALES = path.join(__dirname, '..', '..', 'public', 'locales');
+
+/** @param {string} lang @param {string} browser */
+const setLanguage = (lang, browser) => (/** @type {any} */ win) => {
+  for (const l of ['fr', 'it']) win.eval(fs.readFileSync(path.join(LOCALES, `${l}.js`), 'utf8'));
+  win.localStorage.setItem('bim_lang', lang);
+  Object.defineProperty(win.navigator, 'language', { value: browser });
+};
 
 /** format.js with the page in `lang` and the browser set to `browser`. */
 function page(lang, browser) {
@@ -105,5 +115,43 @@ test('month names in the page language', () => {
     } finally {
       p.close();
     }
+  }
+});
+
+test('the startup box and the PDF zoom write percent like fmtPct', async () => {
+  const startup = moduleWindow(
+    { startBox: 'components/start-box.js' },
+    {
+      html: `<!doctype html><body><div id="startup-screen" hidden><span id="startup-step"></span>
+        <div id="startup-bar"></div><span id="startup-pct"></span><div id="startup-sub-label" hidden></div>
+        <div id="startup-sub-wrap" hidden><div id="startup-sub-bar"></div><span id="startup-sub"></span>
+        <span id="startup-sub-pct"></span></div></div></body>`,
+      before: setLanguage('fr', 'fr-CH'),
+      fetch: () => ({ ready: true, progress: 1, total: 2, step_parts: [], sub: '42%' }),
+    },
+  );
+  try {
+    await startup.__modules.startBox.waitForStartup();
+    const d = startup.document;
+    assert.equal(d.getElementById('startup-pct').textContent, '50\u202f%');
+    assert.equal(d.getElementById('startup-sub-pct').textContent, '42\u202f%');
+    assert.equal(d.getElementById('startup-sub-bar').style.width, '42%');
+  } finally {
+    startup.close();
+  }
+  const viewer = moduleWindow(
+    { viewer: 'generic/pdfviewer.js', registry: 'core/registry.js' },
+    {
+      html: '<!doctype html><body><button id="pdf-viewer-zoom">100%</button><div id="pdf-viewer-pages"></div></body>',
+      before: setLanguage('fr', 'fr-CH'),
+    },
+  );
+  try {
+    viewer.__modules.registry.resolveAction('pdfZoomIn')();
+    const zoom = viewer.document.getElementById('pdf-viewer-zoom');
+    assert.match(zoom.textContent ?? '', /^\d+\u202f%$/);
+    assert.match(zoom.getAttribute('aria-label') ?? '', /^\d+\u202f% – /);
+  } finally {
+    viewer.close();
   }
 });

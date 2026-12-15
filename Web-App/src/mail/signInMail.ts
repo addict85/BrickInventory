@@ -42,6 +42,7 @@ export async function sendSignInNoticeMail(
       L.subject,
       `${html}${lock ? emailBtn(lock, L.button, theme) : ''}${infoBox(L.note, theme)}`,
       theme,
+      o.lang,
     ),
   });
 }

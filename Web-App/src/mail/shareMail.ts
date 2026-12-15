@@ -26,7 +26,7 @@ export async function sendShareInviteMail(
     to: m.to,
     subject: L.subject(m.ownerName),
     text,
-    html: emailTemplate(L.title, L.subject(m.ownerName), `${html}${infoBox(esc(L.note), theme)}`, theme),
+    html: emailTemplate(L.title, L.subject(m.ownerName), `${html}${infoBox(esc(L.note), theme)}`, theme, m.lang),
   });
 }
 
@@ -43,6 +43,6 @@ export async function sendShareCodeMail(k: MailContext, m: ShareMail & { code: s
     to: m.to,
     subject: L.subject,
     text,
-    html: emailTemplate(L.title, L.subject, `${html}${infoBox(esc(L.note), theme)}`, theme),
+    html: emailTemplate(L.title, L.subject, `${html}${infoBox(esc(L.note), theme)}`, theme, m.lang),
   });
 }

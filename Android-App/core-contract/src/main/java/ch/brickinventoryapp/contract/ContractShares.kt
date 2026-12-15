@@ -737,5 +737,6 @@ public enum class ShareView {
 public data class SharesResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("mail_ready") val mailReady: Boolean,
+    @SerialName("languages") val languages: List<String> = emptyList(),
     @SerialName("shares") val shares: List<Share>,
 )

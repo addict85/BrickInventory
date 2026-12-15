@@ -47,6 +47,8 @@ export const SharesResponse = z.looseObject({
   success: z.literal(true),
   /** Without mail delivery no share can be created: the code reaches the guest only by mail. */
   mail_ready: z.boolean(),
+  /** The languages an invitation can be written in; an older server sends none and knows de and en. */
+  languages: z.array(z.string()).optional(),
   shares: z.array(Share),
 });
 export const ShareResponse = z.looseObject({ success: z.literal(true), share: Share });

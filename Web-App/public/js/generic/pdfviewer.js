@@ -5,6 +5,7 @@ import { tRaw } from '../../i18n.js';
 import { html } from '../core/escaping.js';
 import { attachZoomGestures } from './zoom-gestures.js';
 import { viewState } from '../core/view-state.js';
+import { fmtPct } from './format.js';
 
 const pdfviewerState = viewState(() => ({
   /** @type {PdfDocument | null} */
@@ -297,7 +298,7 @@ function _pdfShowFactor() {
   const el = G('pdf-viewer-zoom');
   // The name starts with the visible number (WCAG 2.5.3): voice control hits the button with "100 %".
   if (el) {
-    el.textContent = Math.round(pdfviewerState.zoom * 100) + '%';
+    el.textContent = fmtPct(Math.round(pdfviewerState.zoom * 100), { sign: false, places: 0 });
     el.setAttribute('aria-label', tRaw('pdf.zoom_reset_n', { p: el.textContent }));
   }
   const minus = G('pdf-viewer-zoom-out'),

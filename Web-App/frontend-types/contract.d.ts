@@ -2567,6 +2567,7 @@ export type RegistrationStatusResponse = {
   passkey?: boolean;
   forgot_password?: boolean;
   mail_delivery?: boolean;
+  languages?: string[];
   [field: string]: unknown;
 };
 export type Restored = {
@@ -2843,6 +2844,7 @@ export type ShareResponse = {
 export type SharesResponse = {
   success: true;
   mail_ready: boolean;
+  languages?: string[];
   shares: Share[];
   [field: string]: unknown;
 };

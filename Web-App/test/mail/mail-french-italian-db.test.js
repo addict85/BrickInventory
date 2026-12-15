@@ -9,6 +9,8 @@
  *   B  USER_RULES.language back to de/en → red “an account may choose French and Italian”
  *   C  LANGS in indexHtml.ts back to ['de', 'en'] → red “the start page of a French account …”
  *   D  responseLanguage() back to “en or else de” → red “error messages follow Accept-Language”
+ *   E  emailTemplate() with a fixed <html lang="de"> again → red “every mail of a French or Italian
+ *      account …” (the HTML names the wrong language)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -125,6 +127,7 @@ test('mails and start page in French and Italian', { concurrency: 1 }, async t =
         const text = plain(m);
         assert.doesNotMatch(text, GERMAN, `${lang}: ${m.subject}`);
         assert.doesNotMatch(text.replace(/BrickInventory Manager|Titanic/g, ''), ENGLISH, `${lang}: ${m.subject}`);
+        assert.match(String(m.html), new RegExp(`<html lang="${lang}"`), `${lang}: ${m.subject}`);
       }
       assert.match(mails.map(plain).join('\n'), OWN[lang], lang);
     }

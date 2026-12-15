@@ -37,6 +37,7 @@ export async function sendVerificationMail(
        ${DIVIDER}
        ${L.note}`,
       theme,
+      lang,
     ),
   });
 }
@@ -60,7 +61,7 @@ export async function sendEmailChangedMail(
     subject: L.subject,
     text,
     ...(notMeUrl ? { link: notMeUrl } : {}),
-    html: emailTemplate(L.title, L.subject, `${html}${infoBox(L.note, theme)}`, theme),
+    html: emailTemplate(L.title, L.subject, `${html}${infoBox(L.note, theme)}`, theme, lang),
   });
 }
 
@@ -84,7 +85,7 @@ export async function sendRegistrationAttemptMail(
     to,
     subject: L.subject,
     text: L.text,
-    html: emailTemplate(L.title, L.subject, `${L.html}${infoBox(L.note, theme)}`, theme),
+    html: emailTemplate(L.title, L.subject, `${L.html}${infoBox(L.note, theme)}`, theme, lang),
   });
 }
 
@@ -105,7 +106,7 @@ export async function sendUsernameTakenMail(k: MailContext, to: string, lang = '
     subject: L.subject,
     text: L.text,
     ...(base ? { link: base } : {}),
-    html: emailTemplate(L.title, L.subject, `${L.html}${infoBox(L.note, theme)}`, theme),
+    html: emailTemplate(L.title, L.subject, `${L.html}${infoBox(L.note, theme)}`, theme, lang),
   });
 }
 
@@ -144,6 +145,7 @@ export async function sendHouseholdLinkedMail(
       L.subject,
       `${L.html}${lock ? emailBtn(lock, button, theme) : ''}${infoBox(L.note, theme)}`,
       theme,
+      lang,
     ),
   });
 }

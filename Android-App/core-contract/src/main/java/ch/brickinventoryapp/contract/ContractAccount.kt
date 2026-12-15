@@ -335,6 +335,7 @@ public data class RegistrationStatusResponse(
     @SerialName("passkey") val passkey: Boolean = false,
     @SerialName("forgot_password") val forgotPassword: Boolean = false,
     @SerialName("mail_delivery") val mailDelivery: Boolean = false,
+    @SerialName("languages") val languages: List<String> = emptyList(),
 )
 
 @Serializable

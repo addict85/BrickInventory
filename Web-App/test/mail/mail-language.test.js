@@ -114,7 +114,7 @@ test('4. the alert mail carries the same envelope as the others', async t => {
   assert.match(mail.text, /^Hi anna,/);
   assert.match(mail.subject, /^Price alert: 10294-1 is below EUR 650\.00/);
   assert.notEqual(mail.html, mail.text);
-  const shell = emailTemplate('x', 'y', 'z').slice(0, 60);
+  const shell = emailTemplate('x', 'y', 'z', undefined, 'en').slice(0, 60);
   assert.ok(mail.html.startsWith(shell), 'The alert mail does not go through emailTemplate()');
 });
 
