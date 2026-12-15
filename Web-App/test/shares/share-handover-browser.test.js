@@ -1,19 +1,23 @@
 /**
  * The guest page hands over to the Android app by itself: opened from the invitation on Android it
- * navigates once, without a tap, to the app's intent:// link, whose fallback carries `tried=1`. The
- * fallback, a reload (return from the app, tab restore), `web=1`, a guest session, iPhone and desktop
- * never try; the button „In der App öffnen“ stays where it was. Headless Chrome cannot launch an app:
- * it reports the attempt (Page.frameRequestedNavigation) and stays on the page, which is all this
- * test checks. Whether Chrome on a phone lets the attempt through is Chrome's rule (docs/sharing.md).
+ * navigates once, without a tap, to the app's intent:// link, whose fallback carries `tried=1`; an
+ * existing guest session does not stop it, so a phone that once confirmed the link in the browser still
+ * reaches the app. The fallback, a reload (return from the app, tab restore), `web=1`, iPhone and desktop
+ * never try; the button „In der App öffnen“ stays on the code page and in the viewer. Headless Chrome
+ * cannot launch an app: it reports the attempt (Page.frameRequestedNavigation) and stays on the page,
+ * which is all this test checks. Whether Chrome on a phone lets the attempt through is Chrome's rule
+ * (docs/sharing.md).
  *
- * Counter-checks (measured 14.12.2026, each alone, then reverted):
- *   A  in public/js/share-main.js landing() without `!state.tried` → red: “the fallback keeps the
+ * Counter-checks (A–D measured 14.12.2026, E–F 15.12.2026, each alone, then reverted):
+ *   A  in public/js/share-main.js start() without `!state.tried` → red: “the fallback keeps the
  *      button and does not try again” (a second attempt: the bounce loop)
- *   B  in landing() without `state.fresh &&` → red: “a reload does not try again”
+ *   B  in start() without `state.fresh &&` → red: “a reload does not try again”
  *   C  the automatic attempt with appIntent('web=1') → red: “the invitation's link hands over …”
  *      (its fallback would hide the button)
- *   D  in landing() the Android check as /Android|iPhone/i → red: “iPhone and desktop …”
- *   E  in start() landing() before GET /share/info → red: “a guest session does not try”
+ *   D  android() as /Android|iPhone/i → red: “iPhone and desktop …”
+ *   E  the attempt moved from start() back into landing() (after GET /share/info) → red: “a guest
+ *      session and a fresh link hand over …” (no attempt, the viewer shows)
+ *   F  in viewer() without offerApp(…) → red: the same test, “the viewer offers the app”
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -131,7 +135,7 @@ test('the guest page hands over to the app', { concurrency: 1, timeout: 300_000 
     }
   });
 
-  await t.test('a guest session does not try', async () => {
+  await t.test('a guest session and a fresh link hand over, the viewer offers the app', async () => {
     await browser(DESKTOP);
     const { token, id } = await newShare();
     await b.tab('Page.navigate', { url: `${origin}/share#t=${token}` });
@@ -145,6 +149,13 @@ test('the guest page hands over to the app', { concurrency: 1, timeout: 300_000 
     await b.tab('Emulation.setUserAgentOverride', { userAgent: ANDROID, acceptLanguage: 'de-DE' });
     await b.tab('Page.navigate', { url: 'about:blank' });
     await until(`location.href === 'about:blank'`, 'blank page');
-    assert.deepEqual(await attempts(go(`${origin}/share#t=${token}`), 'share-viewer'), []);
+    const tried = await attempts(go(`${origin}/share#t=${token}`), 'share-viewer');
+    assert.equal(tried.length, 1, JSON.stringify(tried));
+    assert.equal(parts(tried[0]).fallback, `${origin}/share#t=${token}&tried=1`);
+    const link = await b.evaluate(`(() => { const a = document.getElementById('share-viewer-app');
+      return a.hidden ? null : a.getAttribute('href'); })()`);
+    assert.ok(link, 'the viewer offers the app');
+    assert.equal(parts(link).fallback, `${origin}/share#t=${token}&web=1`);
+    assert.deepEqual(await attempts(go(parts(tried[0]).fallback), 'share-viewer'), [], 'the fallback does not try');
   });
 });

@@ -92,7 +92,9 @@ intent://share/<host[:port]>?t=<token>[&fp=<fp>]#Intent;scheme=brickinventory;pa
 
 Kam der Token frisch aus dem Fragment (Link aus der Einladung), ruft die Seite denselben Verweis
 einmal selbst auf, ohne Tippen (`location.replace`), nur mit `tried=1` statt `web=1` in der
-Rückfall-Adresse:
+Rückfall-Adresse. Das geschieht gleich beim Laden, vor `GET /share/info`, und auch mit bestehender
+Gastsitzung: ein Telefon, das den Link schon einmal im Browser bestätigt hat, soll trotzdem die App
+öffnen. Mit bekanntem Token bietet auch die Web-Ansicht den Knopf an.
 
 - Chrome (`ExternalNavigationHandler`, `RedirectHandler`) lässt eine Navigation ohne Geste nur
   dann zu einer App, wenn die Navigationskette von einer anderen App kam (Link in der Mail-App,
@@ -104,7 +106,7 @@ Rückfall-Adresse:
   unterscheidet sich nur im Fragment, `hashchange` lädt die Seite neu. Ohne Rückfall-Adresse
   schickte Chrome bei fehlender App in den Play Store.
 - Kein Versuch nach Neuladen, Tab-Wiederherstellung oder Rückkehr aus der App (das Fragment ist
-  dann weg), mit `web=1`, mit bestehender Gastsitzung, auf iPhone und Desktop.
+  dann weg), mit `web=1`, auf iPhone und Desktop.
 
 - Android baut daraus ein `ACTION_VIEW` mit den Daten
   `brickinventory://share/<host[:port]>?t=<token>[&fp=<fp>]` und dem festen Paket; nur die echte
