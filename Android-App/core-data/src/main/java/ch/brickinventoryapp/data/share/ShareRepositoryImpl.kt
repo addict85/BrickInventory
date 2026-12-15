@@ -4,6 +4,10 @@ import android.util.LruCache
 import ch.brickinventoryapp.contract.GuestShare
 import ch.brickinventoryapp.contract.ShareConfirmRequest
 import ch.brickinventoryapp.contract.ShareOpenRequest
+import ch.brickinventoryapp.contract.mapping.asTilePrice
+import ch.brickinventoryapp.contract.mapping.asView
+import ch.brickinventoryapp.contract.mapping.historyView
+import ch.brickinventoryapp.data.api.ShareApi
 import ch.brickinventoryapp.data.util.readAtMost
 import ch.brickinventoryapp.data.util.readPdfIntoMemory
 import ch.brickinventoryapp.dataapi.instructions.DownloadFailed
@@ -12,24 +16,44 @@ import ch.brickinventoryapp.dataapi.share.ReceivedShare
 import ch.brickinventoryapp.dataapi.share.SharePage
 import ch.brickinventoryapp.dataapi.share.ShareRepository
 import ch.brickinventoryapp.dataapi.share.ShareResult
+import ch.brickinventoryapp.dataapi.share.SharedCatalogFacts
 import ch.brickinventoryapp.dataapi.share.SharedContent
-import ch.brickinventoryapp.dataapi.share.SharedFinances
 import ch.brickinventoryapp.dataapi.share.SharedInstruction
-import ch.brickinventoryapp.dataapi.share.SharedMinifig
-import ch.brickinventoryapp.dataapi.share.SharedPart
+import ch.brickinventoryapp.dataapi.share.SharedPartsFacts
+import ch.brickinventoryapp.dataapi.share.SharedPartsQuery
 import ch.brickinventoryapp.dataapi.share.SharedPdf
-import ch.brickinventoryapp.dataapi.share.SharedSet
 import ch.brickinventoryapp.dataapi.share.SharedSetDetail
-import ch.brickinventoryapp.dataapi.share.SharedValuedSet
+import ch.brickinventoryapp.dataapi.share.SharedSetsPage
+import ch.brickinventoryapp.dataapi.share.SharedSetsQuery
 import ch.brickinventoryapp.dataapi.share.SharedView
-import ch.brickinventoryapp.dataapi.share.SharedWanted
+import ch.brickinventoryapp.dataapi.share.SharedWantedDetail
 import ch.brickinventoryapp.model.coroutines.ApplicationScope
 import ch.brickinventoryapp.model.coroutines.BrickDispatchers
 import ch.brickinventoryapp.model.coroutines.Dispatcher
+import ch.brickinventoryapp.model.data.SparePartChoice
+import ch.brickinventoryapp.model.domain.CategoryView
+import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.ErrorCode
+import ch.brickinventoryapp.model.domain.FigureView
+import ch.brickinventoryapp.model.domain.FiguresValuationView
+import ch.brickinventoryapp.model.domain.FilterColorView
+import ch.brickinventoryapp.model.domain.FinanceOverviewView
+import ch.brickinventoryapp.model.domain.ManualMinifigView
+import ch.brickinventoryapp.model.domain.ManualPartView
+import ch.brickinventoryapp.model.domain.MetricsView
+import ch.brickinventoryapp.model.domain.MinifigsMetricsView
+import ch.brickinventoryapp.model.domain.Origin
+import ch.brickinventoryapp.model.domain.PartView
+import ch.brickinventoryapp.model.domain.PartsValuationView
+import ch.brickinventoryapp.model.domain.PriceHistoryView
+import ch.brickinventoryapp.model.domain.PurchaseView
+import ch.brickinventoryapp.model.domain.SetPriceView
+import ch.brickinventoryapp.model.domain.UsageView
+import ch.brickinventoryapp.model.domain.ValuationView
+import ch.brickinventoryapp.model.domain.WantedItemView
+import ch.brickinventoryapp.model.domain.WantedSort
 import ch.brickinventoryapp.model.domain.asMoney
-import ch.brickinventoryapp.model.domain.asMoneyRequired
 import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.network.data.api.ErrorBody
@@ -118,71 +142,149 @@ internal class ShareRepositoryImpl @Inject constructor(
                 val updated = labelled(record, r.value.share)
                 store.put(updated)
                 publish()
-                ShareResult.Ok(received(updated))
+                ShareResult.Ok(received(updated).copy(currency = CurrencyCode(r.value.share.currency)))
             }
             else -> r.failure()
         }
     }
 
-    override suspend fun sets(id: String, search: String, page: Int): ShareResult<SharePage<SharedSet>> =
-        withRecord(id) { record, server ->
-            call(record.fingerprint) { server.api.getShareSets(auth(record), search.ifBlank { null }, page, PAGE_SIZE) }.then { r ->
-                val rows = r.sets.map {
-                    SharedSet(it.setNumber, it.name, it.year, it.theme, it.pieces, it.quantity, it.condition, it.image)
-                }
-                SharePage(rows, r.total)
-            }
-        }
+    override suspend fun stats(id: String): ShareResult<MetricsView> = read(id) { auth ->
+        ask { getShareStats(auth) }.then { it.stats.asView() }
+    }
 
-    override suspend fun parts(id: String, search: String, page: Int): ShareResult<SharePage<SharedPart>> =
-        withRecord(id) { record, server ->
-            call(record.fingerprint) { server.api.getShareParts(auth(record), search.ifBlank { null }, page, PAGE_SIZE) }.then { r ->
-                SharePage(r.parts.map { SharedPart(it.partNumber, it.partName, it.colorName, it.colorHex, it.quantity, it.image) }, r.total)
-            }
-        }
-
-    override suspend fun minifigs(id: String, search: String, page: Int): ShareResult<SharePage<SharedMinifig>> =
-        withRecord(id) { record, server ->
-            call(record.fingerprint) { server.api.getShareMinifigs(auth(record), search.ifBlank { null }, page, PAGE_SIZE) }.then { r ->
-                SharePage(r.figs.map { SharedMinifig(it.figNumber, it.figName, it.quantity, it.condition, it.image) }, r.total)
-            }
-        }
-
-    override suspend fun wanted(id: String, search: String, page: Int): ShareResult<SharePage<SharedWanted>> =
-        withRecord(id) { record, server ->
-            call(record.fingerprint) { server.api.getShareWanted(auth(record), search.ifBlank { null }, page, PAGE_SIZE) }.then { r ->
-                val rows = r.items.map { SharedWanted(it.setNumber, it.name, it.year, it.condition, it.marketPrice.asMoney(), it.image) }
-                SharePage(rows, r.total, CurrencyCode(r.currency))
-            }
-        }
-
-    override suspend fun finances(id: String): ShareResult<SharedFinances> = withRecord(id) { record, server ->
-        call(record.fingerprint) { server.api.getShareFinances(auth(record), 1, PAGE_SIZE) }.then { r ->
-            SharedFinances(
+    override suspend fun sets(id: String, query: SharedSetsQuery, page: Int): ShareResult<SharedSetsPage> = read(id) { auth ->
+        ask { getShareSets(auth, query.search.orNull(), query.theme.orNull(), query.sort.identifier, page, PAGE_SIZE) }.then { r ->
+            SharedSetsPage(
+                sets = r.sets.map { it.asView() },
+                prices = r.sets.associate { it.setNumber to it.asTilePrice() },
+                total = r.total,
+                themes = r.themes,
                 currency = CurrencyCode(r.currency),
-                marketValue = r.marketValue.asMoneyRequired(),
-                costBasis = r.costBasis.asMoney(),
-                profit = r.pnlAmount.asMoney(),
-                profitPercent = r.pnlPercent,
-                sets = r.sets.map {
-                    SharedValuedSet(
-                        it.setNumber, it.name, it.quantity, it.condition, it.marketPrice.asMoney(), it.valueTotal.asMoney(),
-                        it.purchasePrice.asMoney(), it.purchaseTotal.asMoney(), it.image,
-                    )
+            )
+        }
+    }
+
+    override suspend fun set(id: String, setNumber: String): ShareResult<SharedSetDetail> = read(id) { auth ->
+        ask { getShareSet(auth, setNumber) }.then { r ->
+            val market = r.set.marketPrice.asMoney()
+            SharedSetDetail(
+                set = r.set.asView(),
+                price = SetPriceView(setNumber, CurrencyCode(r.currency), avgPrice = market, noPrice = market == null),
+                pnlPercent = r.set.pnlPercent,
+                instructions = r.instructions.map { SharedInstruction(it.id, it.description, it.url, it.hasFile, it.manual) },
+            )
+        }
+    }
+
+    override suspend fun setPriceHistory(id: String, setNumber: String): ShareResult<PriceHistoryView> = read(id) { auth ->
+        ask { getShareSetPriceHistory(auth, setNumber) }.then { it.asView() }
+    }
+
+    override suspend fun setPurchases(id: String, setNumber: String): ShareResult<List<PurchaseView>> = read(id) { auth ->
+        ask { getShareSetAcquisitions(auth, setNumber) }.then { r -> r.acquisitions.mapIndexed { i, a -> a.asView(i) } }
+    }
+
+    override suspend fun parts(id: String, query: SharedPartsQuery, page: Int): ShareResult<SharePage<PartView>> = read(id) { auth ->
+        val spare = when (query.spare) {
+            SparePartChoice.ALL -> null
+            SparePartChoice.WITHOUT -> "0"
+            SparePartChoice.ONLY -> "1"
+        }
+        ask {
+            getShareParts(
+                auth, query.search.orNull(), query.color.orNull(), query.category.orNull(), spare, query.order,
+                query.excludeManual.toggle(), query.withSets.toggle(), page, PAGE_SIZE,
+            )
+        }.then { r -> SharePage(r.parts.map { it.asView() }, r.total) }
+    }
+
+    override suspend fun partsFacts(id: String): ShareResult<SharedPartsFacts> = read(id) { auth ->
+        // Three small answers for one sheet: the first refusal stands for all of them.
+        val stats = ask { getSharePartsStats(auth) }
+        if (stats !is ShareResult.Ok) return@read stats.failure()
+        val colors = ask { getSharePartColors(auth) }
+        if (colors !is ShareResult.Ok) return@read colors.failure()
+        ask { getSharePartCategories(auth) }.then { c ->
+            SharedPartsFacts(
+                stats.value.stats.asView(),
+                colors.value.colors.map { FilterColorView(it.colorName, it.colorHex, it.uniqueParts, it.totalQuantity) },
+                c.categories.map { CategoryView(it.categoryName, it.label, it.uniqueParts, it.totalQuantity) },
+            )
+        }
+    }
+
+    override suspend fun manualParts(id: String, search: String, page: Int): ShareResult<SharePage<ManualPartView>> = read(id) { auth ->
+        ask { getShareManualParts(auth, search.orNull(), page, PAGE_SIZE) }.then { r ->
+            SharePage(r.parts.mapIndexed { i, p -> p.asView().copy(id = rowId(page, i)) }, r.total)
+        }
+    }
+
+    override suspend fun part(id: String, partNumber: String, colorId: Int): ShareResult<UsageView> = read(id) { auth ->
+        ask { getSharePart(auth, partNumber, colorId) }.then { it.asView() }
+    }
+
+    override suspend fun minifigs(id: String, search: String, source: Origin?, page: Int): ShareResult<SharePage<FigureView>> =
+        read(id) { auth ->
+            ask { getShareMinifigs(auth, search.orNull(), source?.identifier, page, PAGE_SIZE) }.then { r ->
+                SharePage(r.figs.map { it.asView() }, r.total)
+            }
+        }
+
+    override suspend fun minifigStats(id: String): ShareResult<MinifigsMetricsView> = read(id) { auth ->
+        ask { getShareMinifigStats(auth) }.then { MinifigsMetricsView(it.stats.types, it.stats.totalQuantity, it.stats.manual) }
+    }
+
+    override suspend fun manualMinifigs(id: String, search: String, page: Int): ShareResult<SharePage<ManualMinifigView>> =
+        read(id) { auth ->
+            ask { getShareManualMinifigs(auth, search.orNull(), page, PAGE_SIZE) }.then { r ->
+                SharePage(r.figs.mapIndexed { i, f -> f.asView().copy(id = rowId(page, i)) }, r.total)
+            }
+        }
+
+    override suspend fun minifig(id: String, figNumber: String): ShareResult<UsageView> = read(id) { auth ->
+        ask { getShareMinifig(auth, figNumber) }.then { it.asView() }
+    }
+
+    override suspend fun wanted(
+        id: String,
+        search: String,
+        condition: Condition?,
+        sort: WantedSort,
+        page: Int,
+    ): ShareResult<SharePage<WantedItemView>> = read(id) { auth ->
+        ask { getShareWanted(auth, search.orNull(), condition?.identifier, sort.identifier, page, PAGE_SIZE) }.then { r ->
+            SharePage(r.items.map { it.asView(r.currency) }, r.total, CurrencyCode(r.currency))
+        }
+    }
+
+    override suspend fun wantedItem(id: String, setNumber: String): ShareResult<SharedWantedDetail> = read(id) { auth ->
+        ask { getShareWantedItem(auth, setNumber) }.then { r ->
+            SharedWantedDetail(
+                items = r.items.map { it.asView(r.currency) },
+                history = r.historyView(),
+                catalog = r.catalog?.let {
+                    SharedCatalogFacts(it.themeName, it.numParts, it.minifigs, it.bricklinkUrl, it.priceComparisonUrl)
                 },
             )
         }
     }
 
-    override suspend fun set(id: String, setNumber: String): ShareResult<SharedSetDetail> = withRecord(id) { record, server ->
-        call(record.fingerprint) { server.api.getShareSet(auth(record), setNumber) }.then { r ->
-            val s = r.set
-            SharedSetDetail(
-                SharedSet(s.setNumber, s.name, s.year, s.theme, s.pieces, s.quantity, s.condition, s.image),
-                r.instructions.map { SharedInstruction(it.id, it.description, it.url, it.hasFile, it.manual) },
-            )
-        }
+    override suspend fun financeOverview(id: String, period: String): ShareResult<FinanceOverviewView> = read(id) { auth ->
+        ask { getShareFinanceOverview(auth, period) }.then { it.asView() }
     }
+
+    override suspend fun valuedSets(id: String, search: String, sort: String): ShareResult<ValuationView> = read(id) { auth ->
+        ask { getShareValuationSets(auth, search.orNull(), sort) }.then { it.asView() }
+    }
+
+    override suspend fun valuedParts(id: String, search: String, sort: String): ShareResult<PartsValuationView> = read(id) { auth ->
+        ask { getShareValuationParts(auth, search.orNull(), sort) }.then { it.asView() }
+    }
+
+    override suspend fun valuedMinifigs(id: String, search: String, sort: String): ShareResult<FiguresValuationView> =
+        read(id) { auth ->
+            ask { getShareValuationMinifigs(auth, search.orNull(), sort) }.then { it.asView() }
+        }
 
     // The memfd bound of the viewer: what fits there needs no file, and nothing of a share lands on disk.
     override suspend fun instructionPdf(pdf: SharedPdf, progress: (Long, Long) -> Unit): ByteArray = withContext(io) {
@@ -227,6 +329,15 @@ internal class ShareRepositoryImpl @Inject constructor(
         images.snapshot().keys.filter { it.startsWith("$id|") }.forEach(images::remove)
     }
 
+    /** One guest call against the share's server: [block] names the route, its answer is sorted into the cases. */
+    private suspend fun <T> read(id: String, block: suspend ShareCalls.(auth: String) -> ShareResult<T>): ShareResult<T> =
+        withRecord(id) { record, server -> ShareCalls(server.api, record.fingerprint).block(auth(record)) }
+
+    /** The routes of one share's server; [ask] sorts an answer into the cases the guest screens handle. */
+    private class ShareCalls(private val api: ShareApi, private val fingerprint: String?) {
+        suspend fun <W> ask(block: suspend ShareApi.() -> Response<W>): ShareResult<W> = call(fingerprint) { api.block() }
+    }
+
     private suspend fun <T> withRecord(id: String, block: suspend (GuestRecord, ShareServer) -> ShareResult<T>): ShareResult<T> {
         val record = withContext(io) { catchUnlessCancelled { store.find(id) }.getOrNull() } ?: return ShareResult.SessionInvalid
         return block(record, clients.server(record.host, record.fingerprint))
@@ -262,7 +373,7 @@ internal class ShareRepositoryImpl @Inject constructor(
     private companion object {
         const val CLIENT = "app"
         const val AUTHORIZATION = "Authorization"
-        const val PAGE_SIZE = 60
+        const val PAGE_SIZE = PAGE_ROWS
         const val IMG_PROXY = "api/v2/img-proxy"
         const val IMAGE_CACHE_BYTES = 8 * 1024 * 1024
         const val IMAGE_MAX_BYTES = 4L * 1024 * 1024
@@ -334,6 +445,16 @@ private fun <T> ShareResult<*>.failure(): ShareResult<T> = when (this) {
     is ShareResult.TooMany -> this
     is ShareResult.Network -> this
 }
+
+private fun String.orNull() = ifBlank { null }
+
+/** A guest's single parts carry no entry id; their place in the whole list keeps the owner's row keys apart. */
+private fun rowId(page: Int, index: Int) = (page - 1) * PAGE_ROWS + index + 1
+
+private const val PAGE_ROWS = 60
+
+/** The guest routes' switches (`Q.toggle`): "1" or left out. */
+private fun Boolean.toggle() = if (this) "1" else null
 
 private const val HTTP_UNAUTHORIZED = 401
 private const val HTTP_GONE = 410

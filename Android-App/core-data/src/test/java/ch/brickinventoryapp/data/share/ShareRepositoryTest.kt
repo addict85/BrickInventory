@@ -5,8 +5,18 @@ import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.dataapi.instructions.DownloadFailed
 import ch.brickinventoryapp.dataapi.share.ShareResult
 import ch.brickinventoryapp.dataapi.share.SharedInstruction
+import ch.brickinventoryapp.dataapi.share.SharedPartsQuery
 import ch.brickinventoryapp.dataapi.share.SharedPdf
+import ch.brickinventoryapp.dataapi.share.SharedSetsQuery
 import ch.brickinventoryapp.dataapi.share.SharedView
+import ch.brickinventoryapp.model.data.SparePartChoice
+import ch.brickinventoryapp.model.domain.Condition
+import ch.brickinventoryapp.model.domain.CurrencyCode
+import ch.brickinventoryapp.model.domain.Money
+import ch.brickinventoryapp.model.domain.PartView
+import ch.brickinventoryapp.model.domain.SetSort
+import ch.brickinventoryapp.model.domain.TilePrice
+import ch.brickinventoryapp.model.domain.WantedSort
 import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.security.TokenEncryption
@@ -68,6 +78,11 @@ import javax.net.ssl.X509ExtendedTrustManager
  *      PDF …“ (the 404's error text instead of DownloadFailed(404))
  *   K  (15.12.2026) instructionPdf() always calling downloadShareInstruction() → red „a set's instructions and
  *      their PDF …“ (the owner's own PDF asked at …/instructions/7); set() dropping `manual` → red there too
+ *   L  (15.12.2026) asTilePrice() without the market-price fallback of an older server → red „the owner's filters
+ *      go on the wire …“ (TilePrice(null, null, null))
+ *   M  wanted() sending null instead of `condition?.identifier` → red „the owner's filters …“ (no condition=U)
+ *   N  partsFacts() asking the colours before looking at the first answer → red „hidden purchase prices …“
+ *      (5 requests); the overview mapping with costBasis ?: Money.NULL → red there too (0 instead of null)
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -133,18 +148,18 @@ class ShareRepositoryTest {
         assertTrue("no guest record written", prefs.contains("v1:"))
         for (secret in listOf(GUEST, "Anna", LINK)) assertFalse("$secret in plaintext preferences", prefs.contains(secret))
 
-        assertTrue(repo.sets(id, "", 1) is ShareResult.Ok)
+        assertTrue(repo.sets(id, SharedSetsQuery(), 1) is ShareResult.Ok)
         assertEquals("Share $GUEST", server.takeRequest(1, TimeUnit.SECONDS)!!.getHeader("Authorization"))
     }
 
     @Test
     fun `the lists stay in memory, nothing of the owner's collection reaches the disk`() = runBlocking {
-        start(200 to SENT, 200 to CONFIRMED, 200 to SETS, 200 to FINANCES)
+        start(200 to SENT, 200 to CONFIRMED, 200 to SETS, 200 to VALUED_SETS)
         val repo = repository()
         val id = confirmed(repo)
-        val sets = repo.sets(id, "", 1) as ShareResult.Ok
-        assertEquals("Geteiltes Set", sets.value.rows.single().name)
-        val finances = repo.finances(id) as ShareResult.Ok
+        val sets = repo.sets(id, SharedSetsQuery(), 1) as ShareResult.Ok
+        assertEquals("Geteiltes Set", sets.value.sets.single().name)
+        val finances = repo.valuedSets(id, "", "value") as ShareResult.Ok
         assertEquals(null, finances.value.sets.single().purchasePrice)
         assertTrue("a database was created: ${ctx.databaseList().toList()}", ctx.databaseList().isEmpty())
         val written = File(ctx.applicationInfo.dataDir).walkTopDown().filter { it.isFile }.toList()
@@ -199,11 +214,55 @@ class ShareRepositoryTest {
     }
 
     @Test
+    fun `the owner's filters go on the wire and the answers become the owner's views`() = runBlocking {
+        start(200 to SENT, 200 to CONFIRMED, 200 to SETS, 200 to PARTS, 200 to WANTED, 200 to EMPTY_PURCHASES)
+        val repo = repository()
+        val id = confirmed(repo)
+        val sets = (repo.sets(id, SharedSetsQuery("rot", "Star Wars", SetSort.PRICE_DESCENDING), 2) as ShareResult.Ok).value
+        val set = sets.sets.single()
+        // An older server's single `image` path becomes the owner's local image; the tile falls back to the market price.
+        assertEquals("/images/sets/75001-1.jpg" to null, set.imageLocal to set.imageUrl)
+        assertEquals(TilePrice(Money.from(99.5), 12.5, "market"), sets.prices["75001-1"])
+        assertEquals(listOf("Probe"), sets.themes)
+        val parts = repo.parts(id, SharedPartsQuery(spare = SparePartChoice.ONLY, order = "name", withSets = true), 1) as ShareResult.Ok
+        assertEquals(PartView("3001", partName = "Stein 2x4", colorId = 5, colorName = "Rot", totalQuantity = 7), parts.value.rows.single())
+        val wanted = (repo.wanted(id, "", Condition.USED, WantedSort.NAME, 1) as ShareResult.Ok).value
+        assertEquals(Condition.USED to CurrencyCode.CHF, wanted.rows.single().condition to wanted.rows.single().currency)
+        assertEquals(ShareResult.Ok(emptyList<Any>()), repo.setPurchases(id, "75001-1"))
+        repeat(2) { server.takeRequest() }
+        assertEquals(
+            "/api/v2/share/sets?search=rot&theme=Star%20Wars&sort=price_desc&page=2&page_size=60",
+            server.takeRequest(1, TimeUnit.SECONDS)!!.path,
+        )
+        assertEquals(
+            "/api/v2/share/parts?spare=1&order=name&with_sets=1&page=1&page_size=60",
+            server.takeRequest(1, TimeUnit.SECONDS)!!.path
+        )
+        assertEquals("/api/v2/share/wanted?condition=U&sort=name_asc&page=1&page_size=60", server.takeRequest(1, TimeUnit.SECONDS)!!.path)
+        assertEquals("/api/v2/share/sets/75001-1/acquisitions", server.takeRequest(1, TimeUnit.SECONDS)!!.path)
+    }
+
+    @Test
+    fun `hidden purchase prices stay null in the overview, and the first refusal of the parts sheet stands for it`() = runBlocking {
+        start(200 to SENT, 200 to CONFIRMED, 200 to OVERVIEW, 403 to NOT_SHARED)
+        val repo = repository()
+        val id = confirmed(repo)
+        val overview = (repo.financeOverview(id, "1y") as ShareResult.Ok).value
+        assertEquals(Money.from(120.5), overview.cards.marketValue)
+        assertEquals(null to null, overview.cards.costBasis to overview.cards.pnlAmount)
+        assertEquals(ShareResult.ViewNotAllowed, repo.partsFacts(id))
+        repeat(2) { server.takeRequest() }
+        assertEquals("/api/v2/share/finances/overview?period=1y", server.takeRequest(1, TimeUnit.SECONDS)!!.path)
+        assertEquals("/api/v2/share/parts/stats", server.takeRequest(1, TimeUnit.SECONDS)!!.path)
+        assertEquals("colours and categories are not asked after the refusal", 4, server.requestCount)
+    }
+
+    @Test
     fun `a revoked share ends with the server's reason and can be removed`() = runBlocking {
         start(200 to SENT, 200 to CONFIRMED, 410 to EXPIRED, 200 to LOGGED_OUT)
         val repo = repository()
         val id = confirmed(repo)
-        assertEquals(ShareResult.Ended(expired = true), repo.sets(id, "", 1))
+        assertEquals(ShareResult.Ended(expired = true), repo.sets(id, SharedSetsQuery(), 1))
         repo.remove(id)
         assertTrue(repo.shares.value.isEmpty())
         repeat(3) { server.takeRequest() }
@@ -245,19 +304,34 @@ class ShareRepositoryTest {
         val CONFIRMED = """{"success":true,"share":$SHARE,"guest_token":"$GUEST"}"""
         const val SETS = """{"success":true,"total":1,"currency":"CHF","themes":["Probe"],"sets":[{"set_number":"75001-1",""" +
             """"name":"Geteiltes Set","year":2020,"theme":"Probe","pieces":50,"minifigs":0,"quantity":1,"condition":"new",""" +
-            """"conditions":["new"],"market_price":null,"purchase_price":null,"pnl_percent":null,"image":"/images/sets/75001-1.jpg"}]}"""
+            """"conditions":["new"],"market_price":99.5,"purchase_price":null,"pnl_percent":12.5,"image":"/images/sets/75001-1.jpg"}]}"""
         const val SET = """{"success":true,"currency":"CHF","set":{"set_number":"75001-1","name":"Geteiltes Set",""" +
             """"year":2020,"theme":"Probe","pieces":50,"minifigs":0,"quantity":1,"condition":"new","conditions":["new"],""" +
             """"market_price":null,"purchase_price":null,"pnl_percent":null,"image":null},"instructions":[{"id":7,""" +
             """"description":"Heft 1","url":"https://example.org/a.pdf","has_file":true,"manual":false},""" +
             """{"id":7,"description":"Eigenes","url":"/api/v2/share/sets/75001-1/uploads/7","has_file":true,"manual":true}]}"""
+        const val PARTS = """{"success":true,"total":1,"page":1,"page_size":60,"parts":[{"part_number":"3001",""" +
+            """"part_name":"Stein 2x4","color_id":5,"color_name":"Rot","color_hex":null,"quantity":7,"image":null}]}"""
+        const val WANTED = """{"success":true,"total":1,"page":1,"page_size":60,"currency":"CHF","items":[{"set_number":"10294-1",""" +
+            """"name":"Titanic","year":2021,"pieces":9090,"condition":"U","market_price":650.0,"image":null}]}"""
+        const val EMPTY_PURCHASES = """{"success":true,"acquisitions":[]}"""
+        const val NOT_SHARED = """{"success":false,"code":"share_view_not_allowed","error":"nicht geteilt"}"""
+        const val CHART = """{"period":"1y","resolution":"month","enough_history":false,"points":[],"x_ticks":[],""" +
+            """"y_ticks":[],"reference_line":null,"change":null}"""
+        val OVERVIEW = """{"success":true,"as_of":"2026-12-12T10:00:00Z","currency":"CHF","prices_oldest_at":null,""" +
+            """"cards":{"cost_basis":null,"market_value":120.5,"pnl_amount":null,"pnl_percent":null,"total_paid":null,""" +
+            """"total_market_value":120.5,"cost_partial":false,"value_partial":false},"positions":{"total":1,"valued":1,""" +
+            """"without_market_price":0,"without_purchase_price":1,"estimated_purchase_prices":0,"foreign_currency_purchases":0},""" +
+            """"excluded":{"without_market_price_cost":null,"without_purchase_price_value":0},"sections":{""" +
+            """"sets":{"purchase":null,"value":120.5},"parts":{"purchase":null,"value":0},"figs":{"purchase":null,"value":0}},""" +
+            """"price_range":null,"day_change":null,"chart":$CHART}"""
+        const val VALUED_SETS = """{"success":true,"total":1,"page":1,"page_size":1,"currency":"CHF","value_total":120.5,""" +
+            """"sets":[{"quantity":1,"condition":"N","conditions":["N"],"image_url":null,"image_local":null,"avg_price":120.5,""" +
+            """"value_total":120.5,"purchase_price":null,"purchase_total":null,"pnl_percent":null,"acquisitions":[],""" +
+            """"set_number":"75001-1","name":"Geteiltes Set","year":2020,"added_at":null,"min_price":null,"max_price":null,""" +
+            """"qty_avg_price":null,"no_price":false,"bl_unknown":false,"price_pending":false,"error":null,"error_code":null}]}"""
         const val PDF = "%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\n%%EOF\n"
         const val MISSING = "File not found"
-        const val FINANCES = """{"success":true,"currency":"CHF","as_of":"2026-12-12","market_value":120.5,"cost_basis":null,""" +
-            """"pnl_amount":null,"pnl_percent":null,"history":[],"chart":{"period":"1y","resolution":"month",""" +
-            """"enough_history":false,"points":[],"x_ticks":[],"y_ticks":[],"reference_line":null,"change":null},"total":1,"page":1,"page_size":60,"sets":[{"set_number":"75001-1",""" +
-            """"name":"Geteiltes Set","year":2020,"quantity":1,"condition":"new","market_price":120.5,"value_total":120.5,""" +
-            """"purchase_price":null,"purchase_total":null,"image":null}]}"""
 
         fun cert(b64: String): X509Certificate = CertificateFactory.getInstance("X.509")
             .generateCertificate(Base64.getDecoder().decode(b64).inputStream()) as X509Certificate

@@ -1,7 +1,31 @@
 package ch.brickinventoryapp.dataapi.share
 
+import ch.brickinventoryapp.model.data.SparePartChoice
+import ch.brickinventoryapp.model.domain.CategoryView
+import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
-import ch.brickinventoryapp.model.domain.Money
+import ch.brickinventoryapp.model.domain.FigureView
+import ch.brickinventoryapp.model.domain.FiguresValuationView
+import ch.brickinventoryapp.model.domain.FilterColorView
+import ch.brickinventoryapp.model.domain.FinanceOverviewView
+import ch.brickinventoryapp.model.domain.ManualMinifigView
+import ch.brickinventoryapp.model.domain.ManualPartView
+import ch.brickinventoryapp.model.domain.MetricsView
+import ch.brickinventoryapp.model.domain.MinifigsMetricsView
+import ch.brickinventoryapp.model.domain.Origin
+import ch.brickinventoryapp.model.domain.PartView
+import ch.brickinventoryapp.model.domain.PartsMetricsView
+import ch.brickinventoryapp.model.domain.PartsValuationView
+import ch.brickinventoryapp.model.domain.PriceHistoryView
+import ch.brickinventoryapp.model.domain.PurchaseView
+import ch.brickinventoryapp.model.domain.SetPriceView
+import ch.brickinventoryapp.model.domain.SetSort
+import ch.brickinventoryapp.model.domain.SetView
+import ch.brickinventoryapp.model.domain.TilePrice
+import ch.brickinventoryapp.model.domain.UsageView
+import ch.brickinventoryapp.model.domain.ValuationView
+import ch.brickinventoryapp.model.domain.WantedItemView
+import ch.brickinventoryapp.model.domain.WantedSort
 import kotlinx.coroutines.flow.StateFlow
 
 /** The parts of a collection an owner can share; vouchers are never one of them. */
@@ -20,6 +44,8 @@ public data class ReceivedShare(
     val showPurchasePrices: Boolean,
     /** ISO date-time from the server. */
     val expiresAt: String,
+    /** The owner's currency, from the latest info only; not stored with the label. */
+    val currency: CurrencyCode = CurrencyCode.NONE,
 )
 
 /**
@@ -57,41 +83,50 @@ public sealed interface ShareResult<out T> {
 /** One page of a list; [total] counts all rows the search finds; [currency] of its prices, where it has any. */
 public data class SharePage<T>(val rows: List<T>, val total: Int, val currency: CurrencyCode = CurrencyCode.NONE)
 
-public data class SharedSet(
-    val setNumber: String,
-    val name: String?,
-    val year: Int?,
-    val theme: String?,
-    val pieces: Int?,
-    val quantity: Int,
-    val condition: String?,
-    val image: String?,
+/** The owner's gallery filters, as the guest route takes them. */
+public data class SharedSetsQuery(val search: String = "", val theme: String = "", val sort: SetSort = SetSort.DEFAULT)
+
+/** A page of the owner's sets with their tile prices; [themes] for the filter, filled on the first page. */
+public data class SharedSetsPage(
+    val sets: List<SetView>,
+    val prices: Map<String, TilePrice>,
+    val total: Int,
+    val themes: List<String>,
+    val currency: CurrencyCode,
 )
 
-public data class SharedPart(
-    val partNumber: String,
-    val name: String?,
-    val colorName: String?,
-    val colorHex: String?,
-    val quantity: Int,
-    val image: String?,
+/** The owner's parts filters; [order] is the server's word (`color`, `name`, `quantity`). */
+public data class SharedPartsQuery(
+    val search: String = "",
+    val color: String = "",
+    val category: String = "",
+    val spare: SparePartChoice = SparePartChoice.ALL,
+    val order: String = "color",
+    val excludeManual: Boolean = false,
+    val withSets: Boolean = false,
 )
 
-public data class SharedMinifig(
-    val figNumber: String,
-    val name: String?,
-    val quantity: Int,
-    val condition: String?,
-    val image: String?,
+/** What the parts filter sheet and its counters show. */
+public data class SharedPartsFacts(
+    val stats: PartsMetricsView,
+    val colors: List<FilterColorView>,
+    val categories: List<CategoryView>,
 )
 
-public data class SharedWanted(
-    val setNumber: String,
-    val name: String?,
-    val year: Int?,
-    val condition: String,
-    val marketPrice: Money?,
-    val image: String?,
+/** What the catalog says about a wanted set, from the share server's own tables. */
+public data class SharedCatalogFacts(
+    val themeName: String?,
+    val numParts: Int?,
+    val minifigs: Int?,
+    val bricklinkUrl: String?,
+    val priceComparisonUrl: String?,
+)
+
+/** One set of the wanted list: its entries per condition, the price history and the catalog's facts. */
+public data class SharedWantedDetail(
+    val items: List<WantedItemView>,
+    val history: PriceHistoryView,
+    val catalog: SharedCatalogFacts?,
 )
 
 /**
@@ -106,34 +141,19 @@ public data class SharedInstruction(
     val manual: Boolean = false,
 )
 
-/** One shared set as its detail shows it, with the instructions the catalog has for it. */
-public data class SharedSetDetail(val set: SharedSet, val instructions: List<SharedInstruction>)
+/**
+ * One shared set as the owner's detail shows it: the set, its market price as the value tiles take it, the P&L
+ * (null unless the share shows purchase prices) and the instructions in the owner's order.
+ */
+public data class SharedSetDetail(
+    val set: SetView,
+    val price: SetPriceView,
+    val pnlPercent: Double?,
+    val instructions: List<SharedInstruction>,
+)
 
 /** An instruction PDF of a share, for the app's PDF viewer: loaded with the guest session, never the account's. */
 public data class SharedPdf(val share: String, val setNumber: String, val instruction: Int, val manual: Boolean = false)
-
-/** Purchase price and total are null unless the share shows purchase prices. */
-public data class SharedValuedSet(
-    val setNumber: String,
-    val name: String?,
-    val quantity: Int,
-    val condition: String,
-    val marketPrice: Money?,
-    val valueTotal: Money?,
-    val purchasePrice: Money?,
-    val purchaseTotal: Money?,
-    val image: String?,
-)
-
-/** Cost basis and profit are null unless the share shows purchase prices. */
-public data class SharedFinances(
-    val currency: CurrencyCode,
-    val marketValue: Money,
-    val costBasis: Money?,
-    val profit: Money?,
-    val profitPercent: Double?,
-    val sets: List<SharedValuedSet>,
-)
 
 /**
  * Read-only shares received as a guest, without an account or a configured server. Only the guest credential
@@ -159,26 +179,76 @@ public interface ShareRepository {
     public suspend fun remove(id: String)
 }
 
-/** What a confirmed share shows, page by page from the owner's server; nothing of it is stored. */
-public interface SharedContent {
-    public suspend fun sets(id: String, search: String, page: Int): ShareResult<SharePage<SharedSet>>
+/**
+ * What a confirmed share shows, in the owner's views and page by page from the owner's server; nothing of it is
+ * stored. Purchase figures are null wherever the share hides them. One interface per part of the owner's app.
+ */
+public interface SharedContent : SharedCollection, SharedPieces, SharedValues, SharedPdfs {
+    /** An image of the share's server (own path or through its proxy), held in memory; null if none. */
+    public suspend fun image(id: String, address: String): ByteArray?
+}
 
-    public suspend fun parts(id: String, search: String, page: Int): ShareResult<SharePage<SharedPart>>
+/** The shared sets: counters, the gallery and one set's detail. */
+public interface SharedCollection {
+    public suspend fun stats(id: String): ShareResult<MetricsView>
 
-    public suspend fun minifigs(id: String, search: String, page: Int): ShareResult<SharePage<SharedMinifig>>
-
-    public suspend fun wanted(id: String, search: String, page: Int): ShareResult<SharePage<SharedWanted>>
-
-    public suspend fun finances(id: String): ShareResult<SharedFinances>
+    public suspend fun sets(id: String, query: SharedSetsQuery, page: Int): ShareResult<SharedSetsPage>
 
     public suspend fun set(id: String, setNumber: String): ShareResult<SharedSetDetail>
 
+    public suspend fun setPriceHistory(id: String, setNumber: String): ShareResult<PriceHistoryView>
+
+    /** Empty unless the share shows purchase prices. */
+    public suspend fun setPurchases(id: String, setNumber: String): ShareResult<List<PurchaseView>>
+}
+
+/** The shared parts and minifigures: lists, counters, filters and one item's sets. */
+public interface SharedPieces {
+    public suspend fun parts(id: String, query: SharedPartsQuery, page: Int): ShareResult<SharePage<PartView>>
+
+    public suspend fun partsFacts(id: String): ShareResult<SharedPartsFacts>
+
+    public suspend fun manualParts(id: String, search: String, page: Int): ShareResult<SharePage<ManualPartView>>
+
+    public suspend fun part(id: String, partNumber: String, colorId: Int): ShareResult<UsageView>
+
+    /** [source] null shows figures from sets and single ones alike. */
+    public suspend fun minifigs(id: String, search: String, source: Origin?, page: Int): ShareResult<SharePage<FigureView>>
+
+    public suspend fun minifigStats(id: String): ShareResult<MinifigsMetricsView>
+
+    public suspend fun manualMinifigs(id: String, search: String, page: Int): ShareResult<SharePage<ManualMinifigView>>
+
+    public suspend fun minifig(id: String, figNumber: String): ShareResult<UsageView>
+}
+
+/** The shared wishlist and finances. */
+public interface SharedValues {
+    /** [condition] null shows both. */
+    public suspend fun wanted(
+        id: String,
+        search: String,
+        condition: Condition?,
+        sort: WantedSort,
+        page: Int,
+    ): ShareResult<SharePage<WantedItemView>>
+
+    public suspend fun wantedItem(id: String, setNumber: String): ShareResult<SharedWantedDetail>
+
+    public suspend fun financeOverview(id: String, period: String): ShareResult<FinanceOverviewView>
+
+    public suspend fun valuedSets(id: String, search: String, sort: String): ShareResult<ValuationView>
+
+    public suspend fun valuedParts(id: String, search: String, sort: String): ShareResult<PartsValuationView>
+
+    public suspend fun valuedMinifigs(id: String, search: String, sort: String): ShareResult<FiguresValuationView>
+}
+
+/** A share's instruction PDFs, apart from the views: the PDF viewer, in another area, needs only these. */
+public interface SharedPdfs {
     /**
      * The PDF of [pdf] into memory, as the viewer loads a voucher: nothing of a share stays on disk. Throws
      * DownloadFailed with the status, as the account's instruction download does.
      */
     public suspend fun instructionPdf(pdf: SharedPdf, progress: (loaded: Long, total: Long) -> Unit): ByteArray
-
-    /** An image of the share's server (own path or through its proxy), held in memory; null if none. */
-    public suspend fun image(id: String, address: String): ByteArray?
 }

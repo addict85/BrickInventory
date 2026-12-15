@@ -64,6 +64,26 @@ const OMITTED = new Map([
   ['/api/v2/share/finances/sets', 'braucht eine Gastsitzung; test/shares/guest-views-db.test.js liest sie'],
   ['/api/v2/share/finances/parts', 'braucht eine Gastsitzung; test/shares/guest-views-db.test.js liest sie'],
   ['/api/v2/share/finances/minifigs', 'braucht eine Gastsitzung; test/shares/guest-views-db.test.js liest sie'],
+  ['/api/v2/share/stats', 'braucht eine Gastsitzung; test/shares/guest-views-db.test.js liest sie'],
+  [
+    '/api/v2/share/sets/{setNumber}/acquisitions',
+    'braucht eine Gastsitzung; test/shares/guest-views-db.test.js liest sie',
+  ],
+  [
+    '/api/v2/share/sets/{setNumber}/price-history',
+    'braucht eine Gastsitzung; test/shares/guest-views-db.test.js liest sie',
+  ],
+  ['/api/v2/share/parts/stats', 'braucht eine Gastsitzung; test/shares/guest-views-db.test.js liest sie'],
+  ['/api/v2/share/parts/colors', 'braucht eine Gastsitzung; test/shares/guest-views-db.test.js liest sie'],
+  ['/api/v2/share/parts/categories', 'braucht eine Gastsitzung; test/shares/guest-views-db.test.js liest sie'],
+  [
+    '/api/v2/share/parts/{partNumber}/{colorId}',
+    'braucht eine Gastsitzung; test/shares/guest-views-db.test.js liest sie',
+  ],
+  ['/api/v2/share/minifigs/stats', 'braucht eine Gastsitzung; test/shares/guest-views-db.test.js liest sie'],
+  ['/api/v2/share/minifigs/{figNumber}', 'braucht eine Gastsitzung; test/shares/guest-views-db.test.js liest sie'],
+  ['/api/v2/share/wanted/{setNumber}', 'braucht eine Gastsitzung; test/shares/guest-views-db.test.js liest sie'],
+  ['/api/v2/share/finances/overview', 'braucht eine Gastsitzung; test/shares/guest-views-db.test.js liest sie'],
 ]);
 /** Lists that may stay empty here — with reason. */
 const EMPTY_ALLOWED = new Map([
