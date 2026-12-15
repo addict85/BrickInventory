@@ -75,7 +75,9 @@ internal class FinancesRepositoryImpl @Inject constructor(
     override fun observeProfit(): Flow<Local<ProfitView>> = store.observe(Slots.PROFIT)
 
     override fun observeOverview(period: ChartPeriod): Flow<Local<FinanceOverviewView>> =
-        store.observe(Slots.OVERVIEW).map { l -> Local(l.list.filter { it.period == period.identifier }.map { it.overview }, l.state, l.discarded) }
+        store.observe(Slots.OVERVIEW).map { l ->
+            Local(l.list.filter { it.period == period.identifier }.map { it.overview }, l.state, l.discarded)
+        }
 
     override suspend fun refreshStats(): Outcome<Unit> = store.refreshSingle(Slots.METRICS) { getStats(null) }
     override suspend fun refreshValuation(): Outcome<Unit> = store.refreshSingle(Slots.VALUATION) { getValuation(null) }

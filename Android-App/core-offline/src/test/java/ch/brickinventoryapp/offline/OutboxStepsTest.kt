@@ -109,7 +109,9 @@ class OutboxStepsTest {
 
     @Test
     fun `an unreadable held row is reported as discarded when it is released`() = runBlocking {
-        val id = db.held().add(HeldRow(area = "a", editing = "{kaputt", created = 5, conflict = false, message = "gesperrt", httpCode = 423))
+        val id = db.held().add(
+            HeldRow(area = "a", editing = "{kaputt", created = 5, conflict = false, message = "gesperrt", httpCode = 423)
+        )
 
         assertNull(outbox.release("a", id))
 

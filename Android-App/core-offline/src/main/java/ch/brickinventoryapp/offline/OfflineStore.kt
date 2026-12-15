@@ -433,21 +433,8 @@ public class OfflineStore(
         for (kind in effect.kinds) lists.lock(areaId, kind).withLock { lists.applyLocked(kind, effect, areaId) }
     }
 
-    private val writeLock = Mutex()
-
-    /**
-     * Runs [block] as the only write of this store at a time: whether something waits, the base row a precondition
-     * names, the direct attempt and its buffering happen in one turn, so two writes neither overtake each other nor
-     * send the same version twice. A nested call in the same coroutine runs inside the outer turn.
-     */
-    public suspend fun <R> serialized(block: suspend () -> R): R {
-        if (currentCoroutineContext()[WriteTurn]?.store === this) return block()
-        return writeLock.withLock { withContext(WriteTurn(this)) { block() } }
-    }
-
-    private class WriteTurn(val store: OfflineStore) : AbstractCoroutineContextElement(WriteTurn) {
-        companion object Key : CoroutineContext.Key<WriteTurn>
-    }
+    /** One write of this store at a time ([serialized]). */
+    internal val writeLock: Mutex = Mutex()
 
     /** On sign-out: lists and outbox of all areas. */
     public suspend fun empty() {
@@ -457,3 +444,17 @@ public class OfflineStore(
 }
 
 private fun valid(areaId: String?) = areaId?.takeIf { it.isNotBlank() }
+
+/**
+ * Runs [block] as the only write of this store at a time: whether something waits, the base row a precondition
+ * names, the direct attempt and its buffering happen in one turn, so two writes neither overtake each other nor
+ * send the same version twice. A nested call in the same coroutine runs inside the outer turn.
+ */
+public suspend fun <R> OfflineStore.serialized(block: suspend () -> R): R {
+    if (currentCoroutineContext()[WriteTurn]?.store === this) return block()
+    return writeLock.withLock { withContext(WriteTurn(this)) { block() } }
+}
+
+private class WriteTurn(val store: OfflineStore) : AbstractCoroutineContextElement(WriteTurn) {
+    companion object Key : CoroutineContext.Key<WriteTurn>
+}
