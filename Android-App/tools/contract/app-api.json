@@ -3140,6 +3140,20 @@
             },
             {
               "in": "query",
+              "wire": "theme",
+              "name": "theme",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "sort",
+              "name": "sort",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
               "wire": "page",
               "name": "page",
               "type": "Int"
@@ -3150,6 +3164,21 @@
               "name": "pageSize",
               "type": "Int"
             }
+          ]
+        },
+        {
+          "name": "getShareStats",
+          "route": "GET /api/v2/share/stats",
+          "params": [
+            {
+              "in": "header",
+              "wire": "Authorization",
+              "name": "auth",
+              "type": "String"
+            }
+          ],
+          "doc": [
+            "/** The collection's counters over the shared views only. */"
           ]
         },
         {
@@ -3170,6 +3199,46 @@
           ],
           "doc": [
             "/** One shared set with its instructions, the catalog's and the owner's own. */"
+          ]
+        },
+        {
+          "name": "getShareSetAcquisitions",
+          "route": "GET /api/v2/share/sets/{setNumber}/acquisitions",
+          "params": [
+            {
+              "in": "header",
+              "wire": "Authorization",
+              "name": "auth",
+              "type": "String"
+            },
+            {
+              "in": "path",
+              "name": "setNumber",
+              "type": "String"
+            }
+          ],
+          "doc": [
+            "/** The purchases of a shared set; empty unless the share shows purchase prices. */"
+          ]
+        },
+        {
+          "name": "getShareSetPriceHistory",
+          "route": "GET /api/v2/share/sets/{setNumber}/price-history",
+          "params": [
+            {
+              "in": "header",
+              "wire": "Authorization",
+              "name": "auth",
+              "type": "String"
+            },
+            {
+              "in": "path",
+              "name": "setNumber",
+              "type": "String"
+            }
+          ],
+          "doc": [
+            "/** The price history of a shared set in the owner's currency. */"
           ]
         },
         {
@@ -3245,6 +3314,48 @@
             },
             {
               "in": "query",
+              "wire": "color",
+              "name": "color",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "category",
+              "name": "category",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "spare",
+              "name": "spare",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "order",
+              "name": "order",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "exclude_manual",
+              "name": "excludeManual",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "with_sets",
+              "name": "withSets",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
               "wire": "page",
               "name": "page",
               "type": "Int"
@@ -3255,6 +3366,110 @@
               "name": "pageSize",
               "type": "Int"
             }
+          ]
+        },
+        {
+          "name": "getSharePartsStats",
+          "route": "GET /api/v2/share/parts/stats",
+          "params": [
+            {
+              "in": "header",
+              "wire": "Authorization",
+              "name": "auth",
+              "type": "String"
+            }
+          ],
+          "doc": [
+            "/** The counters above the shared parts. */"
+          ]
+        },
+        {
+          "name": "getSharePartColors",
+          "route": "GET /api/v2/share/parts/colors",
+          "params": [
+            {
+              "in": "header",
+              "wire": "Authorization",
+              "name": "auth",
+              "type": "String"
+            }
+          ],
+          "doc": [
+            "/** The colours of the parts filter. */"
+          ]
+        },
+        {
+          "name": "getSharePartCategories",
+          "route": "GET /api/v2/share/parts/categories",
+          "params": [
+            {
+              "in": "header",
+              "wire": "Authorization",
+              "name": "auth",
+              "type": "String"
+            }
+          ],
+          "doc": [
+            "/** The categories of the parts filter. */"
+          ]
+        },
+        {
+          "name": "getShareManualParts",
+          "route": "GET /api/v2/share/parts/manual",
+          "params": [
+            {
+              "in": "header",
+              "wire": "Authorization",
+              "name": "auth",
+              "type": "String"
+            },
+            {
+              "in": "query",
+              "wire": "search",
+              "name": "search",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "page",
+              "name": "page",
+              "type": "Int"
+            },
+            {
+              "in": "query",
+              "wire": "page_size",
+              "name": "pageSize",
+              "type": "Int"
+            }
+          ],
+          "doc": [
+            "/** The parts the owner recorded one by one. */"
+          ]
+        },
+        {
+          "name": "getSharePart",
+          "route": "GET /api/v2/share/parts/{partNumber}/{colorId}",
+          "params": [
+            {
+              "in": "header",
+              "wire": "Authorization",
+              "name": "auth",
+              "type": "String"
+            },
+            {
+              "in": "path",
+              "name": "partNumber",
+              "type": "String"
+            },
+            {
+              "in": "path",
+              "name": "colorId",
+              "type": "Int"
+            }
+          ],
+          "doc": [
+            "/** One shared part and the owner's sets that contain it. */"
           ]
         },
         {
@@ -3276,6 +3491,13 @@
             },
             {
               "in": "query",
+              "wire": "source",
+              "name": "source",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
               "wire": "page",
               "name": "page",
               "type": "Int"
@@ -3289,8 +3511,23 @@
           ]
         },
         {
-          "name": "getShareWanted",
-          "route": "GET /api/v2/share/wanted",
+          "name": "getShareMinifigStats",
+          "route": "GET /api/v2/share/minifigs/stats",
+          "params": [
+            {
+              "in": "header",
+              "wire": "Authorization",
+              "name": "auth",
+              "type": "String"
+            }
+          ],
+          "doc": [
+            "/** The counters above the shared minifigures. */"
+          ]
+        },
+        {
+          "name": "getShareManualMinifigs",
+          "route": "GET /api/v2/share/minifigs/manual",
           "params": [
             {
               "in": "header",
@@ -3317,6 +3554,94 @@
               "name": "pageSize",
               "type": "Int"
             }
+          ],
+          "doc": [
+            "/** The minifigures the owner recorded one by one. */"
+          ]
+        },
+        {
+          "name": "getShareMinifig",
+          "route": "GET /api/v2/share/minifigs/{figNumber}",
+          "params": [
+            {
+              "in": "header",
+              "wire": "Authorization",
+              "name": "auth",
+              "type": "String"
+            },
+            {
+              "in": "path",
+              "name": "figNumber",
+              "type": "String"
+            }
+          ],
+          "doc": [
+            "/** One shared minifigure and the owner's sets that contain it. */"
+          ]
+        },
+        {
+          "name": "getShareWanted",
+          "route": "GET /api/v2/share/wanted",
+          "params": [
+            {
+              "in": "header",
+              "wire": "Authorization",
+              "name": "auth",
+              "type": "String"
+            },
+            {
+              "in": "query",
+              "wire": "search",
+              "name": "search",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "condition",
+              "name": "condition",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "sort",
+              "name": "sort",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "page",
+              "name": "page",
+              "type": "Int"
+            },
+            {
+              "in": "query",
+              "wire": "page_size",
+              "name": "pageSize",
+              "type": "Int"
+            }
+          ]
+        },
+        {
+          "name": "getShareWantedItem",
+          "route": "GET /api/v2/share/wanted/{setNumber}",
+          "params": [
+            {
+              "in": "header",
+              "wire": "Authorization",
+              "name": "auth",
+              "type": "String"
+            },
+            {
+              "in": "path",
+              "name": "setNumber",
+              "type": "String"
+            }
+          ],
+          "doc": [
+            "/** One set of the wanted list with its entries, price history and catalog facts. */"
           ]
         },
         {
@@ -3341,6 +3666,114 @@
               "name": "pageSize",
               "type": "Int"
             }
+          ]
+        },
+        {
+          "name": "getShareFinanceOverview",
+          "route": "GET /api/v2/share/finances/overview",
+          "params": [
+            {
+              "in": "header",
+              "wire": "Authorization",
+              "name": "auth",
+              "type": "String"
+            },
+            {
+              "in": "query",
+              "wire": "period",
+              "name": "period",
+              "type": "String"
+            }
+          ],
+          "doc": [
+            "/** Cards and value curve as the owner's overview shows them for [period]. */"
+          ]
+        },
+        {
+          "name": "getShareValuationSets",
+          "route": "GET /api/v2/share/finances/sets",
+          "params": [
+            {
+              "in": "header",
+              "wire": "Authorization",
+              "name": "auth",
+              "type": "String"
+            },
+            {
+              "in": "query",
+              "wire": "search",
+              "name": "search",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "sort",
+              "name": "sort",
+              "type": "String?",
+              "default": "null"
+            }
+          ],
+          "doc": [
+            "/** The valued sets, all rows. */"
+          ]
+        },
+        {
+          "name": "getShareValuationParts",
+          "route": "GET /api/v2/share/finances/parts",
+          "params": [
+            {
+              "in": "header",
+              "wire": "Authorization",
+              "name": "auth",
+              "type": "String"
+            },
+            {
+              "in": "query",
+              "wire": "search",
+              "name": "search",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "sort",
+              "name": "sort",
+              "type": "String?",
+              "default": "null"
+            }
+          ],
+          "doc": [
+            "/** The valued single parts, all rows. */"
+          ]
+        },
+        {
+          "name": "getShareValuationMinifigs",
+          "route": "GET /api/v2/share/finances/minifigs",
+          "params": [
+            {
+              "in": "header",
+              "wire": "Authorization",
+              "name": "auth",
+              "type": "String"
+            },
+            {
+              "in": "query",
+              "wire": "search",
+              "name": "search",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "sort",
+              "name": "sort",
+              "type": "String?",
+              "default": "null"
+            }
+          ],
+          "doc": [
+            "/** The valued single minifigures, all rows. */"
           ]
         }
       ]
