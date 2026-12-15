@@ -2,7 +2,8 @@
  * missing second factor, and requireToken/requireApiAdmin, which bundle login and is_admin so no admin
  * endpoint omits the check. The entrance (startup/app.ts) and every router take the same ones. */
 import type { Request, Response, NextFunction } from 'express';
-import { reportError } from '../../infra/error';
+import { errorMessage } from '../../infra/error';
+import { log } from '../../infra/log';
 import { DomainError, failDomain } from '../../infra/errorTexts';
 import { guard } from '../../http/contractRouter';
 import type { Viewer } from '../../household';
@@ -165,8 +166,9 @@ function tokenGuardFor(account: AccountServices) {
         next();
       })
       .catch((e: unknown) => {
-        reportError('inbox:token', e);
-        next(new DomainError('not_signed_in', 'auth_error'));
+        // A failed check is no verdict on the token: a 401 would sign the app out (requestUserId).
+        log.error(`[auth] token check in requireToken failed, answered 503 instead of 401: ${errorMessage(e)}`);
+        next(new DomainError('unavailable', 'server_busy'));
       });
   });
 
