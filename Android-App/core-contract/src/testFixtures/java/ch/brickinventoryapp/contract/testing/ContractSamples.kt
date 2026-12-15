@@ -103,7 +103,6 @@ import ch.brickinventoryapp.contract.GuestSetResponse
 import ch.brickinventoryapp.contract.GuestSetsResponse
 import ch.brickinventoryapp.contract.GuestShare
 import ch.brickinventoryapp.contract.GuestShareResponse
-import ch.brickinventoryapp.contract.GuestShareResponseShare
 import ch.brickinventoryapp.contract.GuestStatsResponse
 import ch.brickinventoryapp.contract.GuestStatsResponseStats
 import ch.brickinventoryapp.contract.GuestValuationAcquisition
@@ -1897,33 +1896,21 @@ fun testGuestShare(
     views: List<ShareView> = emptyList(),
     showPurchasePrices: Boolean = false,
     expiresAt: String = "",
+    currency: String = "",
 ): GuestShare = GuestShare(
     ownerName = ownerName,
     views = views,
     showPurchasePrices = showPurchasePrices,
     expiresAt = expiresAt,
+    currency = currency,
 )
 
 fun testGuestShareResponse(
     success: Boolean = false,
-    share: GuestShareResponseShare = testGuestShareResponseShare(),
+    share: GuestShare = testGuestShare(),
 ): GuestShareResponse = GuestShareResponse(
     success = success,
     share = share,
-)
-
-fun testGuestShareResponseShare(
-    ownerName: String = "",
-    views: List<ShareView> = emptyList(),
-    showPurchasePrices: Boolean = false,
-    expiresAt: String = "",
-    currency: String = "",
-): GuestShareResponseShare = GuestShareResponseShare(
-    ownerName = ownerName,
-    views = views,
-    showPurchasePrices = showPurchasePrices,
-    expiresAt = expiresAt,
-    currency = currency,
 )
 
 fun testGuestStatsResponse(

@@ -52,10 +52,10 @@ public data class GuestComponent(
     @SerialName("category_name") val categoryName: String?,
     @SerialName("quantity") val quantity: Int,
     @SerialName("image") val image: String?,
-    @SerialName("total_quantity") val totalQuantity: Int,
-    @SerialName("is_spare") val isSpare: Boolean,
-    @SerialName("image_url") val imageUrl: String?,
-    @SerialName("image_local") val imageLocal: String?,
+    @SerialName("total_quantity") val totalQuantity: Int = 0,
+    @SerialName("is_spare") val isSpare: Boolean = false,
+    @SerialName("image_url") val imageUrl: String? = null,
+    @SerialName("image_local") val imageLocal: String? = null,
 )
 
 @Serializable
@@ -71,9 +71,9 @@ public data class GuestComponentResponseSetsEntry(
     @SerialName("name") val name: String?,
     @SerialName("quantity") val quantity: Int,
     @SerialName("image") val image: String?,
-    @SerialName("set_name") val setName: String?,
-    @SerialName("image_url") val imageUrl: String?,
-    @SerialName("image_local") val imageLocal: String?,
+    @SerialName("set_name") val setName: String? = null,
+    @SerialName("image_url") val imageUrl: String? = null,
+    @SerialName("image_local") val imageLocal: String? = null,
 )
 
 @Serializable
@@ -232,14 +232,14 @@ public data class GuestMinifig(
     @SerialName("quantity") val quantity: Int,
     @SerialName("condition") val condition: String?,
     @SerialName("image") val image: String?,
-    @SerialName("total_quantity") val totalQuantity: Int?,
-    @SerialName("conditions") val conditions: List<String>,
-    @SerialName("source") val source: String,
-    @SerialName("set_number") val setNumber: String?,
-    @SerialName("in_sets") val inSets: String?,
-    @SerialName("set_added_at") val setAddedAt: String?,
-    @SerialName("image_url") val imageUrl: String?,
-    @SerialName("image_local") val imageLocal: String?,
+    @SerialName("total_quantity") val totalQuantity: Int? = null,
+    @SerialName("conditions") val conditions: List<String> = emptyList(),
+    @SerialName("source") val source: String = "",
+    @SerialName("set_number") val setNumber: String? = null,
+    @SerialName("in_sets") val inSets: String? = null,
+    @SerialName("set_added_at") val setAddedAt: String? = null,
+    @SerialName("image_url") val imageUrl: String? = null,
+    @SerialName("image_local") val imageLocal: String? = null,
 )
 
 @Serializable
@@ -271,14 +271,14 @@ public data class GuestPart(
     @SerialName("color_hex") val colorHex: String?,
     @SerialName("quantity") val quantity: Int,
     @SerialName("image") val image: String?,
-    @SerialName("bl_part_number") val blPartNumber: String?,
-    @SerialName("total_quantity") val totalQuantity: Int,
-    @SerialName("is_spare") val isSpare: Boolean,
-    @SerialName("condition") val condition: String?,
-    @SerialName("category_name") val categoryName: String?,
-    @SerialName("image_url") val imageUrl: String?,
-    @SerialName("image_local") val imageLocal: String?,
-    @SerialName("in_sets") val inSets: String?,
+    @SerialName("bl_part_number") val blPartNumber: String? = null,
+    @SerialName("total_quantity") val totalQuantity: Int = 0,
+    @SerialName("is_spare") val isSpare: Boolean = false,
+    @SerialName("condition") val condition: String? = null,
+    @SerialName("category_name") val categoryName: String? = null,
+    @SerialName("image_url") val imageUrl: String? = null,
+    @SerialName("image_local") val imageLocal: String? = null,
+    @SerialName("in_sets") val inSets: String? = null,
 )
 
 @Serializable
@@ -335,8 +335,8 @@ public data class GuestPartsStatsResponseStats(
 @Serializable
 public data class GuestPriceHistoryResponse(
     @SerialName("success") val success: Boolean,
-    @SerialName("set_number") val setNumber: String,
-    @SerialName("current") val current: JsonElement?,
+    @SerialName("set_number") val setNumber: String = "",
+    @SerialName("current") val current: JsonElement? = null,
     @SerialName("currency") val currency: String,
     @SerialName("history_new") val historyNew: List<PriceHistoryPoint>,
     @SerialName("history_used") val historyUsed: List<PriceHistoryPoint>,
@@ -379,21 +379,21 @@ public data class GuestSet(
     @SerialName("purchase_price") val purchasePrice: Double?,
     @SerialName("pnl_percent") val pnlPercent: Double?,
     @SerialName("image") val image: String?,
-    @SerialName("image_url") val imageUrl: String?,
-    @SerialName("image_local") val imageLocal: String?,
-    @SerialName("added_at") val addedAt: String?,
-    @SerialName("acq_count") val acqCount: Int,
-    @SerialName("used_count") val usedCount: Int,
-    @SerialName("last_purchase") val lastPurchase: String?,
-    @SerialName("avg_purchase_price") val avgPurchasePrice: Double?,
-    @SerialName("max_purchase_price") val maxPurchasePrice: Double?,
-    @SerialName("purchase_total") val purchaseTotal: Double?,
-    @SerialName("purchase_price_estimated") val purchasePriceEstimated: Boolean?,
-    @SerialName("instructions") val instructions: List<Instruction>,
-    @SerialName("tile_price") val tilePrice: Double?,
-    @SerialName("tile_pnl_pct") val tilePnlPct: Double?,
-    @SerialName("tile_source") val tileSource: String?,
-    @SerialName("tile_value_total") val tileValueTotal: Double?,
+    @SerialName("image_url") val imageUrl: String? = null,
+    @SerialName("image_local") val imageLocal: String? = null,
+    @SerialName("added_at") val addedAt: String? = null,
+    @SerialName("acq_count") val acqCount: Int = 0,
+    @SerialName("used_count") val usedCount: Int = 0,
+    @SerialName("last_purchase") val lastPurchase: String? = null,
+    @SerialName("avg_purchase_price") val avgPurchasePrice: Double? = null,
+    @SerialName("max_purchase_price") val maxPurchasePrice: Double? = null,
+    @SerialName("purchase_total") val purchaseTotal: Double? = null,
+    @SerialName("purchase_price_estimated") val purchasePriceEstimated: Boolean? = null,
+    @SerialName("instructions") val instructions: List<Instruction> = emptyList(),
+    @SerialName("tile_price") val tilePrice: Double? = null,
+    @SerialName("tile_pnl_pct") val tilePnlPct: Double? = null,
+    @SerialName("tile_source") val tileSource: String? = null,
+    @SerialName("tile_value_total") val tileValueTotal: Double? = null,
 )
 
 @Serializable
@@ -408,7 +408,7 @@ public data class GuestSetResponse(
 public data class GuestSetsResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("total") val total: Int,
-    @SerialName("count") val count: Int,
+    @SerialName("count") val count: Int = 0,
     @SerialName("currency") val currency: String,
     @SerialName("themes") val themes: List<String>,
     @SerialName("sets") val sets: List<GuestSet>,
@@ -420,21 +420,13 @@ public data class GuestShare(
     @SerialName("views") val views: List<ShareView>,
     @SerialName("show_purchase_prices") val showPurchasePrices: Boolean,
     @SerialName("expires_at") val expiresAt: String,
+    @SerialName("currency") val currency: String = "",
 )
 
 @Serializable
 public data class GuestShareResponse(
     @SerialName("success") val success: Boolean,
-    @SerialName("share") val share: GuestShareResponseShare,
-)
-
-@Serializable
-public data class GuestShareResponseShare(
-    @SerialName("owner_name") val ownerName: String,
-    @SerialName("views") val views: List<ShareView>,
-    @SerialName("show_purchase_prices") val showPurchasePrices: Boolean,
-    @SerialName("expires_at") val expiresAt: String,
-    @SerialName("currency") val currency: String,
+    @SerialName("share") val share: GuestShare,
 )
 
 @Serializable
@@ -593,28 +585,28 @@ public data class GuestWanted(
     @SerialName("condition") val condition: String,
     @SerialName("market_price") val marketPrice: Double?,
     @SerialName("image") val image: String?,
-    @SerialName("num_parts") val numParts: Int?,
-    @SerialName("theme_id") val themeId: Int?,
-    @SerialName("created_at") val createdAt: String?,
-    @SerialName("currency") val currency: String,
-    @SerialName("image_url") val imageUrl: String?,
-    @SerialName("image_local") val imageLocal: String?,
-    @SerialName("owned") val owned: Boolean,
-    @SerialName("price_comparison_url") val priceComparisonUrl: String?,
+    @SerialName("num_parts") val numParts: Int? = null,
+    @SerialName("theme_id") val themeId: Int? = null,
+    @SerialName("created_at") val createdAt: String? = null,
+    @SerialName("currency") val currency: String = "",
+    @SerialName("image_url") val imageUrl: String? = null,
+    @SerialName("image_local") val imageLocal: String? = null,
+    @SerialName("owned") val owned: Boolean = false,
+    @SerialName("price_comparison_url") val priceComparisonUrl: String? = null,
 )
 
 @Serializable
 public data class GuestWantedDetailResponse(
     @SerialName("success") val success: Boolean,
-    @SerialName("set_number") val setNumber: String,
-    @SerialName("current") val current: JsonElement?,
+    @SerialName("set_number") val setNumber: String = "",
+    @SerialName("current") val current: JsonElement? = null,
     @SerialName("currency") val currency: String,
     @SerialName("history_new") val historyNew: List<PriceHistoryPoint>,
     @SerialName("history_used") val historyUsed: List<PriceHistoryPoint>,
     @SerialName("by_condition") val byCondition: GuestWantedDetailResponseByCondition,
     @SerialName("chart") val chart: PriceChartData,
     @SerialName("items") val items: List<GuestWanted>,
-    @SerialName("catalog") val catalog: GuestCatalogFacts?,
+    @SerialName("catalog") val catalog: GuestCatalogFacts? = null,
 )
 
 @Serializable

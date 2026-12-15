@@ -919,10 +919,10 @@ export type GuestComponent = {
   category_name: string | null;
   quantity: number;
   image: string | null;
-  total_quantity: number;
-  is_spare: boolean;
-  image_url: string | null;
-  image_local: string | null;
+  total_quantity?: number;
+  is_spare?: boolean;
+  image_url?: string | null;
+  image_local?: string | null;
   [field: string]: unknown;
 };
 export type GuestComponentResponse = {
@@ -933,9 +933,9 @@ export type GuestComponentResponse = {
     name: string | null;
     quantity: number;
     image: string | null;
-    set_name: string | null;
-    image_url: string | null;
-    image_local: string | null;
+    set_name?: string | null;
+    image_url?: string | null;
+    image_local?: string | null;
     [field: string]: unknown;
   }>;
   [field: string]: unknown;
@@ -1074,14 +1074,14 @@ export type GuestMinifig = {
   quantity: number;
   condition: string | null;
   image: string | null;
-  total_quantity: number | null;
-  conditions: string[];
-  source: string;
-  set_number: string | null;
-  in_sets: string | null;
-  set_added_at: string | null;
-  image_url: string | null;
-  image_local: string | null;
+  total_quantity?: number | null;
+  conditions?: string[];
+  source?: string;
+  set_number?: string | null;
+  in_sets?: string | null;
+  set_added_at?: string | null;
+  image_url?: string | null;
+  image_local?: string | null;
   [field: string]: unknown;
 };
 export type GuestMinifigsResponse = {
@@ -1108,14 +1108,14 @@ export type GuestPart = {
   color_hex: string | null;
   quantity: number;
   image: string | null;
-  bl_part_number: string | null;
-  total_quantity: number;
-  is_spare: boolean;
-  condition: string | null;
-  category_name: string | null;
-  image_url: string | null;
-  image_local: string | null;
-  in_sets: string | null;
+  bl_part_number?: string | null;
+  total_quantity?: number;
+  is_spare?: boolean;
+  condition?: string | null;
+  category_name?: string | null;
+  image_url?: string | null;
+  image_local?: string | null;
+  in_sets?: string | null;
   [field: string]: unknown;
 };
 export type GuestPartCategoriesResponse = {
@@ -1161,8 +1161,8 @@ export type GuestPartsStatsResponse = {
 };
 export type GuestPriceHistoryResponse = {
   success: true;
-  set_number: string;
-  current: unknown;
+  set_number?: string;
+  current?: unknown;
   currency: string;
   history_new: PriceHistoryPoint[];
   history_used: PriceHistoryPoint[];
@@ -1198,21 +1198,21 @@ export type GuestSet = {
   purchase_price: number | null;
   pnl_percent: number | null;
   image: string | null;
-  image_url: string | null;
-  image_local: string | null;
-  added_at: string | null;
-  acq_count: number;
-  used_count: number;
-  last_purchase: string | null;
-  avg_purchase_price: number | null;
-  max_purchase_price: number | null;
-  purchase_total: number | null;
-  purchase_price_estimated: boolean | null;
-  instructions: Instruction[];
-  tile_price: number | null;
-  tile_pnl_pct: number | null;
-  tile_source: 'market' | 'purchase' | null;
-  tile_value_total: number | null;
+  image_url?: string | null;
+  image_local?: string | null;
+  added_at?: string | null;
+  acq_count?: number;
+  used_count?: number;
+  last_purchase?: string | null;
+  avg_purchase_price?: number | null;
+  max_purchase_price?: number | null;
+  purchase_total?: number | null;
+  purchase_price_estimated?: boolean | null;
+  instructions?: Instruction[];
+  tile_price?: number | null;
+  tile_pnl_pct?: number | null;
+  tile_source?: 'market' | 'purchase' | null;
+  tile_value_total?: number | null;
   [field: string]: unknown;
 };
 export type GuestSetResponse = {
@@ -1225,7 +1225,7 @@ export type GuestSetResponse = {
 export type GuestSetsResponse = {
   success: true;
   total: number;
-  count: number;
+  count?: number;
   currency: string;
   themes: string[];
   sets: GuestSet[];
@@ -1236,18 +1236,12 @@ export type GuestShare = {
   views: ShareView[];
   show_purchase_prices: boolean;
   expires_at: string;
+  currency?: string;
   [field: string]: unknown;
 };
 export type GuestShareResponse = {
   success: true;
-  share: {
-    owner_name: string;
-    views: ShareView[];
-    show_purchase_prices: boolean;
-    expires_at: string;
-    currency: string;
-    [field: string]: unknown;
-  };
+  share: GuestShare;
   [field: string]: unknown;
 };
 export type GuestStatsResponse = {
@@ -1394,20 +1388,20 @@ export type GuestWanted = {
   condition: string;
   market_price: number | null;
   image: string | null;
-  num_parts: number | null;
-  theme_id: number | null;
-  created_at: string | null;
-  currency: string;
-  image_url: string | null;
-  image_local: string | null;
-  owned: boolean;
-  price_comparison_url: string | null;
+  num_parts?: number | null;
+  theme_id?: number | null;
+  created_at?: string | null;
+  currency?: string;
+  image_url?: string | null;
+  image_local?: string | null;
+  owned?: boolean;
+  price_comparison_url?: string | null;
   [field: string]: unknown;
 };
 export type GuestWantedDetailResponse = {
   success: true;
-  set_number: string;
-  current: unknown;
+  set_number?: string;
+  current?: unknown;
   currency: string;
   history_new: PriceHistoryPoint[];
   history_used: PriceHistoryPoint[];
@@ -1428,7 +1422,7 @@ export type GuestWantedDetailResponse = {
   };
   chart: PriceChartData;
   items: GuestWanted[];
-  catalog: GuestCatalogFacts | null;
+  catalog?: GuestCatalogFacts | null;
   [field: string]: unknown;
 };
 export type GuestWantedResponse = {

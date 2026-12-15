@@ -1,7 +1,7 @@
 /** Read-only shares (docs/sharing.md): the owner's routes under /shares, the guest's under /share.
  * The guest's are open at the entrance (PUBLIC_ROUTES) and check the guest session themselves. */
 import { z } from 'zod';
-import { time, whole, query, Q, PAGE, PAGES_DETAIL, WITHOUT_BODY, type Route } from './base';
+import { time, whole, wholes, added, query, Q, PAGE, PAGES_DETAIL, WITHOUT_BODY, type Route } from './base';
 import {
   FinanceOverviewResponse,
   OverviewCards,
@@ -66,6 +66,8 @@ export const GuestShare = z.looseObject({
   views: z.array(ShareView),
   show_purchase_prices: z.boolean(),
   expires_at: time,
+  /** The owner's currency, which the views' amounts are in; only from GET /share/info. */
+  currency: z.string().optional(),
 });
 
 const TOKEN = z.string().max(64);
@@ -78,11 +80,7 @@ export const ShareConfirmed = z.looseObject({
    * The web gets an httpOnly cookie instead and never sees the value. */
   guest_token: z.string().optional(),
 });
-/** The share as an open guest session sees it: with the owner's currency, which the views' amounts are in. */
-export const GuestShareResponse = z.looseObject({
-  success: z.literal(true),
-  share: GuestShare.extend({ currency: z.string() }),
-});
+export const GuestShareResponse = z.looseObject({ success: z.literal(true), share: GuestShare });
 
 const GuestImage = z.string().nullable();
 export const GuestSet = z.looseObject({
@@ -101,21 +99,23 @@ export const GuestSet = z.looseObject({
   purchase_price: z.number().nullable(),
   pnl_percent: z.number().nullable(),
   image: GuestImage,
-  /** The owner's tile fields (SetItem), so the web page draws the guest's set with the owner's code. */
-  image_url: z.string().nullable(),
-  image_local: z.string().nullable(),
-  added_at: time.nullable(),
-  acq_count: whole,
-  used_count: whole,
-  /** Purchase figures and dates are null unless the owner shows purchase prices. */
-  last_purchase: time.nullable(),
-  avg_purchase_price: z.number().nullable(),
-  max_purchase_price: z.number().nullable(),
-  purchase_total: z.number().nullable(),
-  purchase_price_estimated: z.boolean().nullable(),
-  /** The owner's shape; a file names its guest route in `local_path`. */
-  instructions: z.array(Instruction),
-  ...TILE_VALUES,
+  ...added({
+    /** The owner's tile fields (SetItem), so the web page draws the guest's set with the owner's code. */
+    image_url: z.string().nullable(),
+    image_local: z.string().nullable(),
+    added_at: time.nullable(),
+    acq_count: whole,
+    used_count: whole,
+    /** Purchase figures and dates are null unless the owner shows purchase prices. */
+    last_purchase: time.nullable(),
+    avg_purchase_price: z.number().nullable(),
+    max_purchase_price: z.number().nullable(),
+    purchase_total: z.number().nullable(),
+    purchase_price_estimated: z.boolean().nullable(),
+    /** The owner's shape; a file names its guest route in `local_path`. */
+    instructions: z.array(Instruction),
+    ...TILE_VALUES,
+  }),
 });
 /** An instruction of the set as the owner's detail lists it: the catalog's, then his own (`manual`). */
 export const GuestInstruction = z.looseObject({
@@ -147,9 +147,8 @@ const GuestMarket = z.looseObject({
 /** The set's price history in the owner's currency; the purchase point only with purchase prices. */
 export const GuestPriceHistoryResponse = z.looseObject({
   success: z.literal(true),
-  set_number: z.string(),
   /** The newest market price per condition, as the owner's history sends it. */
-  current: z.unknown(),
+  ...added({ set_number: z.string(), current: z.unknown() }),
   currency: z.string(),
   history_new: z.array(PriceHistoryPoint),
   history_used: z.array(PriceHistoryPoint),
@@ -167,11 +166,12 @@ export const GuestComponent = z.looseObject({
   category_name: z.string().nullable(),
   quantity: whole,
   image: GuestImage,
-  /** The owner's item header (ComponentHeader) without storage and accounts. */
-  total_quantity: whole,
-  is_spare: z.boolean(),
-  image_url: z.string().nullable(),
-  image_local: z.string().nullable(),
+  ...added({
+    total_quantity: whole,
+    is_spare: z.boolean(),
+    image_url: z.string().nullable(),
+    image_local: z.string().nullable(),
+  }),
 });
 export const GuestComponentResponse = z.looseObject({
   success: z.literal(true),
@@ -182,9 +182,11 @@ export const GuestComponentResponse = z.looseObject({
       name: z.string().nullable(),
       quantity: whole,
       image: GuestImage,
-      set_name: z.string().nullable(),
-      image_url: z.string().nullable(),
-      image_local: z.string().nullable(),
+      ...added({
+        set_name: z.string().nullable(),
+        image_url: z.string().nullable(),
+        image_local: z.string().nullable(),
+      }),
     }),
   ),
 });
@@ -197,16 +199,17 @@ export const GuestPart = z.looseObject({
   color_hex: z.string().nullable(),
   quantity: whole,
   image: GuestImage,
-  /** The owner's list fields (Part) without storage. */
-  bl_part_number: z.string().nullable(),
-  total_quantity: whole,
-  is_spare: z.boolean(),
-  condition: z.string().nullable(),
-  category_name: z.string().nullable(),
-  image_url: z.string().nullable(),
-  image_local: z.string().nullable(),
-  /** Only with `with_sets`: the sets the part comes from. */
-  in_sets: z.string().nullable(),
+  ...added({
+    bl_part_number: z.string().nullable(),
+    total_quantity: whole,
+    is_spare: z.boolean(),
+    condition: z.string().nullable(),
+    category_name: z.string().nullable(),
+    image_url: z.string().nullable(),
+    image_local: z.string().nullable(),
+    /** Only with `with_sets`: the sets the part comes from. */
+    in_sets: z.string().nullable(),
+  }),
 });
 export const GuestMinifig = z.looseObject({
   fig_number: z.string(),
@@ -214,15 +217,16 @@ export const GuestMinifig = z.looseObject({
   quantity: whole,
   condition: z.string().nullable(),
   image: GuestImage,
-  /** The owner's list fields (Minifig) without storage and accounts. */
-  total_quantity: whole.nullable(),
-  conditions: z.array(z.string()),
-  source: z.string(),
-  set_number: z.string().nullable(),
-  in_sets: z.string().nullable(),
-  set_added_at: time.nullable(),
-  image_url: z.string().nullable(),
-  image_local: z.string().nullable(),
+  ...added({
+    total_quantity: whole.nullable(),
+    conditions: z.array(z.string()),
+    source: z.string(),
+    set_number: z.string().nullable(),
+    in_sets: z.string().nullable(),
+    set_added_at: time.nullable(),
+    image_url: z.string().nullable(),
+    image_local: z.string().nullable(),
+  }),
 });
 /** A manually recorded part or figure as the owner's manual list shows it, without storage, account,
  * note or version; purchase figures and dates only where the owner shows purchase prices. */
@@ -232,7 +236,6 @@ const GUEST_PIECE = {
   conditions: z.array(z.string()),
   image_url: z.string().nullable(),
   image_local: z.string().nullable(),
-  /** The market price from the cache. */
   avg_price: z.number().nullable(),
   acq_count: whole.nullable(),
   used_count: whole.nullable(),
@@ -265,16 +268,17 @@ export const GuestWanted = z.looseObject({
   condition: z.string(),
   market_price: z.number().nullable(),
   image: GuestImage,
-  /** The owner's row fields (WantedItem) without account and alert. */
-  num_parts: whole.nullable(),
-  theme_id: whole.nullable(),
-  created_at: time.nullable(),
-  currency: z.string(),
-  image_url: z.string().nullable(),
-  image_local: z.string().nullable(),
-  /** Whether the owner holds the set; always false unless the share shows his sets. */
-  owned: z.boolean(),
-  price_comparison_url: z.string().nullable(),
+  ...added({
+    num_parts: whole.nullable(),
+    theme_id: whole.nullable(),
+    created_at: time.nullable(),
+    currency: z.string(),
+    image_url: z.string().nullable(),
+    image_local: z.string().nullable(),
+    /** Whether the owner holds the set; always false unless the share shows his sets. */
+    owned: z.boolean(),
+    price_comparison_url: z.string().nullable(),
+  }),
 });
 export const GuestValuedSet = z.looseObject({
   set_number: z.string(),
@@ -293,8 +297,7 @@ export const GuestValuedSet = z.looseObject({
 export const GuestSetsResponse = z.looseObject({
   success: z.literal(true),
   total: whole,
-  /** Sets on this page, as the owner's list says it. */
-  count: whole,
+  ...added({ count: whole }),
   currency: z.string(),
   /** The owner's themes for the filter; filled on the first page. */
   themes: z.array(z.string()),
@@ -329,7 +332,7 @@ export const GuestCatalogFacts = z.looseObject({
 /** One set of the wanted list: its entries per wanted condition and the price history of a held set. */
 export const GuestWantedDetailResponse = GuestPriceHistoryResponse.extend({
   items: z.array(GuestWanted),
-  catalog: GuestCatalogFacts.nullable(),
+  ...added({ catalog: GuestCatalogFacts.nullable() }),
 });
 export const GuestFinancesResponse = z.looseObject({
   success: z.literal(true),
@@ -355,15 +358,11 @@ export const GuestAcquisition = z.looseObject({
   currency: z.string().nullable(),
   price_estimated: z.boolean(),
 });
-/** Empty unless the owner shows purchase prices. */
 export const GuestAcquisitionsResponse = z.looseObject({
   success: z.literal(true),
   acquisitions: z.array(GuestAcquisition),
 });
 
-/** Counters as whole numbers, by name. */
-const wholes = <K extends string>(...keys: K[]) =>
-  Object.fromEntries(keys.map(k => [k, whole])) as Record<K, typeof whole>;
 /** The collection's counters, over the shared views only (0 for a view the share leaves out). */
 export const GuestStatsResponse = z.looseObject({
   success: z.literal(true),

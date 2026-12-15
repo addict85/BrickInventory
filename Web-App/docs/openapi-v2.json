@@ -20016,11 +20016,7 @@
           "color_hex",
           "category_name",
           "quantity",
-          "image",
-          "total_quantity",
-          "is_spare",
-          "image_url",
-          "image_local"
+          "image"
         ],
         "additionalProperties": {}
       },
@@ -20082,10 +20078,7 @@
                 "set_number",
                 "name",
                 "quantity",
-                "image",
-                "set_name",
-                "image_url",
-                "image_local"
+                "image"
               ],
               "additionalProperties": {}
             }
@@ -20850,15 +20843,7 @@
           "fig_name",
           "quantity",
           "condition",
-          "image",
-          "total_quantity",
-          "conditions",
-          "source",
-          "set_number",
-          "in_sets",
-          "set_added_at",
-          "image_url",
-          "image_local"
+          "image"
         ],
         "additionalProperties": {}
       },
@@ -21020,15 +21005,7 @@
           "color_name",
           "color_hex",
           "quantity",
-          "image",
-          "bl_part_number",
-          "total_quantity",
-          "is_spare",
-          "condition",
-          "category_name",
-          "image_url",
-          "image_local",
-          "in_sets"
+          "image"
         ],
         "additionalProperties": {}
       },
@@ -21314,8 +21291,6 @@
         },
         "required": [
           "success",
-          "set_number",
-          "current",
           "currency",
           "history_new",
           "history_used",
@@ -21529,22 +21504,7 @@
           "market_price",
           "purchase_price",
           "pnl_percent",
-          "image",
-          "image_url",
-          "image_local",
-          "added_at",
-          "acq_count",
-          "used_count",
-          "last_purchase",
-          "avg_purchase_price",
-          "max_purchase_price",
-          "purchase_total",
-          "purchase_price_estimated",
-          "instructions",
-          "tile_price",
-          "tile_pnl_pct",
-          "tile_source",
-          "tile_value_total"
+          "image"
         ],
         "additionalProperties": {}
       },
@@ -21612,7 +21572,6 @@
         "required": [
           "success",
           "total",
-          "count",
           "currency",
           "themes",
           "sets"
@@ -21636,6 +21595,9 @@
           },
           "expires_at": {
             "type": "string"
+          },
+          "currency": {
+            "type": "string"
           }
         },
         "required": [
@@ -21654,35 +21616,7 @@
             "const": true
           },
           "share": {
-            "type": "object",
-            "properties": {
-              "owner_name": {
-                "type": "string"
-              },
-              "views": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/ShareView"
-                }
-              },
-              "show_purchase_prices": {
-                "type": "boolean"
-              },
-              "expires_at": {
-                "type": "string"
-              },
-              "currency": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "owner_name",
-              "views",
-              "show_purchase_prices",
-              "expires_at",
-              "currency"
-            ],
-            "additionalProperties": {}
+            "$ref": "#/components/schemas/GuestShare"
           }
         },
         "required": [
@@ -22557,15 +22491,7 @@
           "pieces",
           "condition",
           "market_price",
-          "image",
-          "num_parts",
-          "theme_id",
-          "created_at",
-          "currency",
-          "image_url",
-          "image_local",
-          "owned",
-          "price_comparison_url"
+          "image"
         ],
         "additionalProperties": {}
       },
@@ -22681,15 +22607,12 @@
         },
         "required": [
           "success",
-          "set_number",
-          "current",
           "currency",
           "history_new",
           "history_used",
           "by_condition",
           "chart",
-          "items",
-          "catalog"
+          "items"
         ],
         "additionalProperties": {}
       },
