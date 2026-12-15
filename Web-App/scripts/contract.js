@@ -58,7 +58,10 @@ function main() {
   if (CHECK) process.on('exit', () => fs.rmSync(out, { recursive: true, force: true }));
   write(OUT_FILE_V2, asText(openapi()));
   const doc = JSON.parse(fs.readFileSync(OUT_FILE_V2, 'utf8'));
-  misnamed = require('./contract-naming.js').namingViolations(doc);
+  misnamed = [
+    ...require('./contract-naming.js').namingViolations(doc),
+    ...require('./contract-opaque.js').opaqueViolations(doc),
+  ];
   const types = require('./contract-frontend-types.js');
   write(types.TARGET_FILE, types.formatted(types.create(doc)));
   const kotlin = require('./contract-kotlin-dtos.js');
@@ -89,7 +92,9 @@ function main() {
 if (require.main === module) {
   main();
   if (misnamed.length) {
-    console.error(`field names on the wire are snake_case (docs/architecture.md):\n  ${misnamed.join('\n  ')}`);
+    console.error(
+      `contract rules (snake_case names, no opaque fields; docs/architecture.md):\n  ${misnamed.join('\n  ')}`,
+    );
     process.exitCode = 1;
   }
   if (stale.length) {

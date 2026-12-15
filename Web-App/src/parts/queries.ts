@@ -217,7 +217,7 @@ export async function blColorMapQuery(k: PartsContext) {
   // farbkarte() caches the map for ten minutes.
   const chart = await k.finances.colorChart();
   if (chart.size > 0) {
-    const map: Record<string, unknown> = {};
+    const map: Record<string, number> = {};
     for (const [id, blId] of chart) map[id] = blId;
     return { map, source: 'db' };
   }
@@ -227,7 +227,7 @@ export async function blColorMapQuery(k: PartsContext) {
   const ab = new Degradations();
   // Typed, otherwise TypeScript would see `{}` as empty and `map[c.id] = …` as an error.
   let page = 1,
-    map: Record<string, unknown> = {},
+    map: Record<string, number> = {},
     hasNext = true;
   while (hasNext) {
     const { status, body } = await ab.orElse(

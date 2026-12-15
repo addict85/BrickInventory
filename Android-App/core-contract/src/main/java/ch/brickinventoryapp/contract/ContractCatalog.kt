@@ -6,12 +6,20 @@ package ch.brickinventoryapp.contract
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonObject
 
 @Serializable
 public data class BricklinkLinks(
     @SerialName("success") val success: Boolean,
-    @SerialName("links") val links: JsonObject,
+    @SerialName("links") val links: Map<String, BricklinkLinksLinksValue>,
+)
+
+@Serializable
+public data class BricklinkLinksLinksValue(
+    @SerialName("type") val type: String,
+    @SerialName("number") val number: String,
+    @SerialName("url") val url: String? = null,
+    @SerialName("exact") val exact: Boolean,
+    @SerialName("resolved") val resolved: Boolean,
 )
 
 @Serializable

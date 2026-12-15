@@ -28,6 +28,7 @@ import ch.brickinventoryapp.contract.BrickColor
 import ch.brickinventoryapp.contract.BrickColorsResponse
 import ch.brickinventoryapp.contract.BrickLinkRef
 import ch.brickinventoryapp.contract.BricklinkLinks
+import ch.brickinventoryapp.contract.BricklinkLinksLinksValue
 import ch.brickinventoryapp.contract.BricksetQueueEntry
 import ch.brickinventoryapp.contract.BricksetQueueResponse
 import ch.brickinventoryapp.contract.BrowserSession
@@ -49,6 +50,7 @@ import ch.brickinventoryapp.contract.CsvImportStatus
 import ch.brickinventoryapp.contract.CurrentByCondition
 import ch.brickinventoryapp.contract.CurrentPrice
 import ch.brickinventoryapp.contract.DashboardStats
+import ch.brickinventoryapp.contract.DbPool
 import ch.brickinventoryapp.contract.DefaultConditionResponse
 import ch.brickinventoryapp.contract.DeleteWithQuantityResponse
 import ch.brickinventoryapp.contract.Deleted
@@ -98,6 +100,8 @@ import ch.brickinventoryapp.contract.GuestPriceHistoryResponse
 import ch.brickinventoryapp.contract.GuestPriceHistoryResponseByCondition
 import ch.brickinventoryapp.contract.GuestPriceHistoryResponseByConditionN
 import ch.brickinventoryapp.contract.GuestPriceHistoryResponseByConditionU
+import ch.brickinventoryapp.contract.GuestPriceHistoryResponseCurrent
+import ch.brickinventoryapp.contract.GuestPriceNow
 import ch.brickinventoryapp.contract.GuestSet
 import ch.brickinventoryapp.contract.GuestSetResponse
 import ch.brickinventoryapp.contract.GuestSetsResponse
@@ -118,6 +122,7 @@ import ch.brickinventoryapp.contract.GuestWantedDetailResponse
 import ch.brickinventoryapp.contract.GuestWantedDetailResponseByCondition
 import ch.brickinventoryapp.contract.GuestWantedDetailResponseByConditionN
 import ch.brickinventoryapp.contract.GuestWantedDetailResponseByConditionU
+import ch.brickinventoryapp.contract.GuestWantedDetailResponseCurrent
 import ch.brickinventoryapp.contract.GuestWantedResponse
 import ch.brickinventoryapp.contract.Health
 import ch.brickinventoryapp.contract.Heartbeat
@@ -162,6 +167,7 @@ import ch.brickinventoryapp.contract.JobsResponseProxyHint
 import ch.brickinventoryapp.contract.JobsResponseProxyHintVars
 import ch.brickinventoryapp.contract.KeyNonceResponse
 import ch.brickinventoryapp.contract.LogEntries
+import ch.brickinventoryapp.contract.LogEntriesEntriesEntry
 import ch.brickinventoryapp.contract.LogResponse
 import ch.brickinventoryapp.contract.LogRow
 import ch.brickinventoryapp.contract.LoginResponse
@@ -170,6 +176,7 @@ import ch.brickinventoryapp.contract.ManualPartsResponse
 import ch.brickinventoryapp.contract.MeResponse
 import ch.brickinventoryapp.contract.Minifig
 import ch.brickinventoryapp.contract.MinifigEditConflict
+import ch.brickinventoryapp.contract.MinifigPartRow
 import ch.brickinventoryapp.contract.MinifigParts
 import ch.brickinventoryapp.contract.MinifigStats
 import ch.brickinventoryapp.contract.MinifigStatsResponse
@@ -228,10 +235,12 @@ import ch.brickinventoryapp.contract.PriceChartPoint
 import ch.brickinventoryapp.contract.PriceChartSeries
 import ch.brickinventoryapp.contract.PriceHistoryPoint
 import ch.brickinventoryapp.contract.PriceHistoryResponse
+import ch.brickinventoryapp.contract.PriceHistoryResponseCurrent
 import ch.brickinventoryapp.contract.PriceJobState
 import ch.brickinventoryapp.contract.PriceJobStateJob
 import ch.brickinventoryapp.contract.PriceJobStateJobProgress
 import ch.brickinventoryapp.contract.PriceJobStateRateLimit
+import ch.brickinventoryapp.contract.PriceNow
 import ch.brickinventoryapp.contract.Profile
 import ch.brickinventoryapp.contract.ProfileResponse
 import ch.brickinventoryapp.contract.ProfileSavedResponse
@@ -305,10 +314,12 @@ import ch.brickinventoryapp.contract.ValuationResponse
 import ch.brickinventoryapp.contract.ValuationSet
 import ch.brickinventoryapp.contract.Voucher
 import ch.brickinventoryapp.contract.VoucherBatch
+import ch.brickinventoryapp.contract.VoucherBatchResultsEntry
 import ch.brickinventoryapp.contract.VoucherList
 import ch.brickinventoryapp.contract.VoucherPdfGrant
 import ch.brickinventoryapp.contract.VoucherPlaintext
 import ch.brickinventoryapp.contract.VoucherReply
+import ch.brickinventoryapp.contract.WantedCorrection
 import ch.brickinventoryapp.contract.WantedItem
 import ch.brickinventoryapp.contract.WantedItemAlert
 import ch.brickinventoryapp.contract.WantedItemOwnerReply
@@ -624,7 +635,7 @@ fun testBarcodeResponse(
 fun testBlColorTable(
     success: Boolean = false,
     source: String = "",
-    map: JsonObject = JsonObject(emptyMap()),
+    map: Map<String, Int> = emptyMap(),
     degraded: List<String> = emptyList(),
 ): BlColorTable = BlColorTable(
     success = success,
@@ -667,10 +678,24 @@ fun testBrickLinkRef(
 
 fun testBricklinkLinks(
     success: Boolean = false,
-    links: JsonObject = JsonObject(emptyMap()),
+    links: Map<String, BricklinkLinksLinksValue> = emptyMap(),
 ): BricklinkLinks = BricklinkLinks(
     success = success,
     links = links,
+)
+
+fun testBricklinkLinksLinksValue(
+    type: String = "",
+    number: String = "",
+    url: String? = null,
+    exact: Boolean = false,
+    resolved: Boolean = false,
+): BricklinkLinksLinksValue = BricklinkLinksLinksValue(
+    type = type,
+    number = number,
+    url = url,
+    exact = exact,
+    resolved = resolved,
 )
 
 fun testBricksetQueueEntry(
@@ -722,7 +747,7 @@ fun testBrowserSession(
 )
 
 fun testCacheStatsResponse(
-    dbPool: JsonObject = JsonObject(emptyMap()),
+    dbPool: DbPool = testDbPool(),
     success: Boolean = false,
     prices: Int = 0,
     subsets: Int = 0,
@@ -1001,6 +1026,18 @@ fun testDashboardStats(
     setParts = setParts,
     manualParts = manualParts,
     totalMinifigs = totalMinifigs,
+)
+
+fun testDbPool(
+    total: Int = 0,
+    idle: Int = 0,
+    waiting: Int = 0,
+    active: Int = 0,
+): DbPool = DbPool(
+    total = total,
+    idle = idle,
+    waiting = waiting,
+    active = active,
 )
 
 fun testDefaultConditionResponse(
@@ -1766,7 +1803,7 @@ fun testGuestPartsStatsResponseStats(
 fun testGuestPriceHistoryResponse(
     success: Boolean = false,
     setNumber: String = "",
-    current: JsonElement? = null,
+    current: GuestPriceHistoryResponseCurrent? = null,
     currency: String = "",
     historyNew: List<PriceHistoryPoint> = emptyList(),
     historyUsed: List<PriceHistoryPoint> = emptyList(),
@@ -1801,6 +1838,22 @@ fun testGuestPriceHistoryResponseByConditionU(
     marketPrice = marketPrice,
     purchasePrice = purchasePrice,
     pnlPercent = pnlPercent,
+)
+
+fun testGuestPriceHistoryResponseCurrent(
+    n: GuestPriceNow? = null,
+    u: GuestPriceNow? = null,
+): GuestPriceHistoryResponseCurrent = GuestPriceHistoryResponseCurrent(
+    n = n,
+    u = u,
+)
+
+fun testGuestPriceNow(
+    avgPrice: Double? = null,
+    qtyAvgPrice: Double? = null,
+): GuestPriceNow = GuestPriceNow(
+    avgPrice = avgPrice,
+    qtyAvgPrice = qtyAvgPrice,
 )
 
 fun testGuestSet(
@@ -2204,7 +2257,7 @@ fun testGuestWanted(
 fun testGuestWantedDetailResponse(
     success: Boolean = false,
     setNumber: String = "",
-    current: JsonElement? = null,
+    current: GuestWantedDetailResponseCurrent? = null,
     currency: String = "",
     historyNew: List<PriceHistoryPoint> = emptyList(),
     historyUsed: List<PriceHistoryPoint> = emptyList(),
@@ -2245,6 +2298,14 @@ fun testGuestWantedDetailResponseByConditionU(
     pnlPercent = pnlPercent,
 )
 
+fun testGuestWantedDetailResponseCurrent(
+    n: GuestPriceNow? = null,
+    u: GuestPriceNow? = null,
+): GuestWantedDetailResponseCurrent = GuestWantedDetailResponseCurrent(
+    n = n,
+    u = u,
+)
+
 fun testGuestWantedResponse(
     success: Boolean = false,
     total: Int = 0,
@@ -2264,7 +2325,7 @@ fun testGuestWantedResponse(
 fun testHealth(
     status: String = "",
     startup: StartupStatus? = null,
-    dbPool: JsonObject = JsonObject(emptyMap()),
+    dbPool: DbPool? = null,
     uptimeSeconds: Int = 0,
 ): Health = Health(
     status = status,
@@ -2743,10 +2804,30 @@ fun testKeyNonceResponse(
 
 fun testLogEntries(
     success: Boolean = false,
-    entries: List<JsonObject> = emptyList(),
+    entries: List<LogEntriesEntriesEntry> = emptyList(),
 ): LogEntries = LogEntries(
     success = success,
     entries = entries,
+)
+
+fun testLogEntriesEntriesEntry(
+    id: Int = 0,
+    occurredAt: String = "",
+    action: String = "",
+    details: String? = null,
+    targetId: Int? = null,
+    targetName: String? = null,
+    adminId: Int? = null,
+    adminName: String? = null,
+): LogEntriesEntriesEntry = LogEntriesEntriesEntry(
+    id = id,
+    occurredAt = occurredAt,
+    action = action,
+    details = details,
+    targetId = targetId,
+    targetName = targetName,
+    adminId = adminId,
+    adminName = adminName,
 )
 
 fun testLogResponse(
@@ -2881,10 +2962,32 @@ fun testMinifigEditConflict(
     current = current,
 )
 
+fun testMinifigPartRow(
+    partNumber: String = "",
+    blPartNumber: String = "",
+    partName: String? = null,
+    colorId: Int = 0,
+    colorName: String? = null,
+    colorHex: String? = null,
+    isSpare: Boolean = false,
+    quantity: Int = 0,
+    imageUrl: String? = null,
+): MinifigPartRow = MinifigPartRow(
+    partNumber = partNumber,
+    blPartNumber = blPartNumber,
+    partName = partName,
+    colorId = colorId,
+    colorName = colorName,
+    colorHex = colorHex,
+    isSpare = isSpare,
+    quantity = quantity,
+    imageUrl = imageUrl,
+)
+
 fun testMinifigParts(
     success: Boolean = false,
     source: String = "",
-    parts: List<JsonObject> = emptyList(),
+    parts: List<MinifigPartRow> = emptyList(),
 ): MinifigParts = MinifigParts(
     success = success,
     source = source,
@@ -3504,7 +3607,7 @@ fun testPdfJobState(
     status: RunStatus = RunStatus.UNKNOWN,
     error: String? = null,
     etaSeconds: Double? = null,
-    missingImages: JsonElement? = null,
+    missingImages: Int? = null,
 ): PdfJobState = PdfJobState(
     success = success,
     status = status,
@@ -3725,7 +3828,7 @@ fun testPriceHistoryPoint(
 
 fun testPriceHistoryResponse(
     condition: String? = null,
-    current: JsonElement? = null,
+    current: PriceHistoryResponseCurrent? = null,
     success: Boolean = false,
     setNumber: String = "",
     currency: CurrencyCode = CurrencyCode.NONE,
@@ -3751,6 +3854,14 @@ fun testPriceHistoryResponse(
     purchasePrice = purchasePrice,
 )
 
+fun testPriceHistoryResponseCurrent(
+    n: PriceNow? = null,
+    u: PriceNow? = null,
+): PriceHistoryResponseCurrent = PriceHistoryResponseCurrent(
+    n = n,
+    u = u,
+)
+
 fun testPriceJobState(
     success: Boolean = false,
     job: PriceJobStateJob = testPriceJobStateJob(),
@@ -3766,7 +3877,7 @@ fun testPriceJobStateJob(
     lastRun: String? = null,
     nextRun: String? = null,
     lastErrors: Int = 0,
-    log: List<JsonElement?> = emptyList(),
+    log: List<String> = emptyList(),
     lastDuration: Double? = null,
     lastUpdated: Double? = null,
     progress: PriceJobStateJobProgress? = null,
@@ -3782,9 +3893,9 @@ fun testPriceJobStateJob(
 )
 
 fun testPriceJobStateJobProgress(
-    current: JsonElement? = null,
-    total: JsonElement? = null,
-    set: JsonElement? = null,
+    current: Int = 0,
+    total: Int = 0,
+    set: String? = null,
 ): PriceJobStateJobProgress = PriceJobStateJobProgress(
     current = current,
     total = total,
@@ -3801,6 +3912,22 @@ fun testPriceJobStateRateLimit(
     limit = limit,
     remaining = remaining,
     date = date,
+)
+
+fun testPriceNow(
+    condition: String = "",
+    avgPrice: Double? = null,
+    qtyAvgPrice: Double? = null,
+    minPrice: Double? = null,
+    maxPrice: Double? = null,
+    fetchedAt: String = "",
+): PriceNow = PriceNow(
+    condition = condition,
+    avgPrice = avgPrice,
+    qtyAvgPrice = qtyAvgPrice,
+    minPrice = minPrice,
+    maxPrice = maxPrice,
+    fetchedAt = fetchedAt,
 )
 
 fun testProfile(
@@ -4882,7 +5009,7 @@ fun testVoucher(
 )
 
 fun testVoucherBatch(
-    results: List<JsonElement?> = emptyList(),
+    results: List<VoucherBatchResultsEntry> = emptyList(),
     added: Int = 0,
     updated: Int = 0,
     errors: Int = 0,
@@ -4893,6 +5020,16 @@ fun testVoucherBatch(
     updated = updated,
     errors = errors,
     total = total,
+)
+
+fun testVoucherBatchResultsEntry(
+    number: String = "",
+    action: String = "",
+    error: String = "",
+): VoucherBatchResultsEntry = VoucherBatchResultsEntry(
+    number = number,
+    action = action,
+    error = error,
 )
 
 fun testVoucherList(
@@ -4945,6 +5082,26 @@ fun testVoucherReply(
     parsed = parsed,
     error = error,
     code = code,
+)
+
+fun testWantedCorrection(
+    index: Int = 0,
+    blId: String = "",
+    kind: String = "",
+    rbId: String? = null,
+    rbColor: Int? = null,
+    quantity: Double = 0.0,
+    condition: String? = null,
+    purchasePrice: Double? = null,
+): WantedCorrection = WantedCorrection(
+    index = index,
+    blId = blId,
+    kind = kind,
+    rbId = rbId,
+    rbColor = rbColor,
+    quantity = quantity,
+    condition = condition,
+    purchasePrice = purchasePrice,
 )
 
 fun testWantedItem(
@@ -5093,7 +5250,7 @@ fun testWantedXmlResult(
 
 fun testWantedXmlResultCorrections(
     applied: Int = 0,
-    rejected: List<JsonElement?> = emptyList(),
+    rejected: List<WantedCorrection> = emptyList(),
 ): WantedXmlResultCorrections = WantedXmlResultCorrections(
     applied = applied,
     rejected = rejected,

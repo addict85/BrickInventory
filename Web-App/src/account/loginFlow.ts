@@ -22,7 +22,11 @@ import type { AccountContext } from './context';
 
 export type SignedIn = { id: number | string; username: string; is_admin: boolean; must_change_password?: boolean };
 /** What the token should be called and how long it applies; the contract checks both login paths. */
-export type TokenWish = { label?: unknown; never_expires?: boolean | undefined; scope?: string | undefined };
+export type TokenWish = {
+  label?: string | null | undefined;
+  never_expires?: boolean | undefined;
+  scope?: string | undefined;
+};
 
 /** The response after password or passkey. Without `withToken` the session carries it
  * (httpOnly cookie); a token would be readable by script in the browser. */
@@ -70,7 +74,7 @@ export async function loginResponse(
 export async function devicesTokenIssue(
   k: AccountContext,
   uid: number,
-  label: unknown,
+  label: string | null | undefined,
   scope: unknown,
   ip: string | undefined,
 ) {

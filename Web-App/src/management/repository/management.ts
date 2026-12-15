@@ -225,7 +225,8 @@ export function lastRunOfType(db: DbInterface) {
   return db.get<{
     status: string;
     due_at: Date;
-    progress: Record<string, unknown> | null;
+    /** jsonb as the job writes it (Progress in src/jobQueue). */
+    progress: { done?: number; total?: number; text?: string | null } | null;
   }>(`SELECT status, due_at, progress FROM ${jobRows()} j
       WHERE type = 'prices' AND status IN ('pending', 'running') ORDER BY status = 'running' DESC, due_at LIMIT 1`);
 }

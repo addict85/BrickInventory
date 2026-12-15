@@ -137,7 +137,7 @@ export async function priceJobStatus(k: ManagementContext) {
             set: plan.progress.text ?? null,
           }
         : null,
-    log: Array.isArray(last.log) ? last.log : [],
+    log: Array.isArray(last.log) ? last.log.filter((line): line is string => typeof line === 'string') : [],
   };
   return { job, rate_limit: await k.externalSources.quotaStatus('bricklink') };
 }

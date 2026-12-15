@@ -99,7 +99,7 @@ async function loadLog() {
     G('vw-log'),
     entries.length
       ? html`<div class="tw"><table class="dt" aria-label="${tRaw('users.log')}"><thead><tr><th>${tRaw('users.log.time')}</th><th>${tRaw('users.log.admin')}</th><th>${tRaw('users.log.action')}</th><th>${tRaw('users.log.account')}</th></tr></thead><tbody>${entries.map(
-          e => html`<tr><td>${fmtDate(String(e.occurred_at), 'datetime')}</td><td>${e.verwalter_name || '—'}</td>
+          e => html`<tr><td>${fmtDate(String(e.occurred_at), 'datetime')}</td><td>${e.admin_name || '—'}</td>
       <td>${(ACTIONS[String(e.action)] || (() => String(e.action)))()}${e.details ? html`: ${e.details}` : ''}</td><td>${e.target_name || '#' + e.target_id}</td></tr>`,
         )}</tbody></table></div>`
       : html`<p class="text-medium">${tRaw('users.log.empty')}</p>`,

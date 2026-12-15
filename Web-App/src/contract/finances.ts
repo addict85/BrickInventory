@@ -228,9 +228,19 @@ export const PriceHistoryPoint = z.looseObject({
   max_price: z.number().nullable().optional(),
 });
 
+/** The cached price row of one condition, avg_price already the market price (avg, else qty_avg). */
+export const PriceNow = z.looseObject({
+  condition: z.string(),
+  avg_price: z.number().nullable(),
+  qty_avg_price: z.number().nullable(),
+  min_price: z.number().nullable(),
+  max_price: z.number().nullable(),
+  fetched_at: time,
+});
+
 export const PriceHistoryResponse = z.looseObject({
   condition: z.string().nullable().optional(),
-  current: z.unknown().optional(),
+  current: z.looseObject({ N: PriceNow.nullable(), U: PriceNow.nullable() }).optional(),
   success: z.boolean(),
   /** Only for the set. */
   set_number: z.string().optional(),

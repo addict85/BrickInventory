@@ -221,7 +221,7 @@ export const PdfState = z.looseObject({
   status: z.string(),
   error: z.string().nullable(),
   etaSeconds: z.number().nullable(),
-  missingImages: z.unknown(),
+  missingImages: z.number().int().nullable(),
 });
 
 /** The set import runs in the background; right away it is known how many rows and which sets already exist. */

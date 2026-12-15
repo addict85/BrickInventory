@@ -8,7 +8,6 @@ import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonElement
 
 @Serializable
 public data class ConditionValuation(
@@ -185,7 +184,7 @@ public data class PriceByCondition(
 @Serializable
 public data class PriceHistoryResponse(
     @SerialName("condition") val condition: String? = null,
-    @SerialName("current") val current: JsonElement? = null,
+    @SerialName("current") val current: PriceHistoryResponseCurrent? = null,
     @SerialName("success") val success: Boolean,
     @SerialName("set_number") val setNumber: String = "",
     @SerialName("currency") val currency: CurrencyCode,
@@ -197,6 +196,22 @@ public data class PriceHistoryResponse(
     @SerialName("pnl_pct") val pnlPct: String? = null,
     @SerialName("pnl_percent") val pnlPercent: Double? = null,
     @SerialName("purchase_price") val purchasePrice: Double? = null,
+)
+
+@Serializable
+public data class PriceHistoryResponseCurrent(
+    @SerialName("N") val n: PriceNow?,
+    @SerialName("U") val u: PriceNow?,
+)
+
+@Serializable
+public data class PriceNow(
+    @SerialName("condition") val condition: String,
+    @SerialName("avg_price") val avgPrice: Double?,
+    @SerialName("qty_avg_price") val qtyAvgPrice: Double?,
+    @SerialName("min_price") val minPrice: Double?,
+    @SerialName("max_price") val maxPrice: Double?,
+    @SerialName("fetched_at") val fetchedAt: String,
 )
 
 @Serializable

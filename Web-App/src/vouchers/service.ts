@@ -90,7 +90,7 @@ async function batchCreate(k: VoucherContext, uid: number, found: ParsedVoucher[
   let added = 0,
     updated = 0,
     errors = 0;
-  const results: { number: string; action: string; error?: string }[] = [];
+  const results: { number: string; action: 'added' | 'updated' | 'error'; error?: string }[] = [];
   for (const g of found) {
     const w = checkValues({ number: g.number, pin: g.pin, amount: g.amount, currency: g.currency });
     if (!w.ok) {

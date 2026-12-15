@@ -174,7 +174,10 @@ Systemrahmen läuft, prüft die Berechtigung selbst. Mehr in [`docs/SICHERHEIT.m
 Die Wahrheit sind die Migrationen in `db/migrations/`. Daraus erzeugt (nie von
 Hand geändert, jeweils von einem Test gegen die Datenbank geprüft):
 `db/base.sql` (Abbild für den Erststart), `db/schema-snapshot.sql` (Lesefassung
-für Reviews), `db/rows.ts` (Zeilentypen für die Repositories). Welcher Test welches
+für Reviews), `db/rows.ts` (Zeilentypen für die Repositories). Für Aggregat- und
+Join-Ergebnisse schreiben die Repositories die Zeilentypen selbst: `NUMERIC` kommt als
+`number` (`db/database.ts`), Zählungen werden im SQL mit `::int` zur Zahl;
+`biome/numeric-row-fields.grit` verbietet dort Geld- und Zählfelder als `string`. Welcher Test welches
 Abbild prüft und die Lücke beim `pg_dump`-Versionsvergleich: `docs/ops/MIGRATIONS.md`,
 „Zwei Schema-Abbilder“.
 
@@ -255,7 +258,10 @@ Kotlin-Typen) als Pflichtfeld dekodiert, liest oder sendet (`loggedIn`, `mustCha
 `secondFactorRequired`, `emailChanged`, `emailSent`, `waitSeconds`, `firstRealIndex`, `jobId`,
 `etaSeconds`, `missingImages`, Eingabe `newPassword`), dazu das gespeicherte `isWarning` der
 Importergebnisse und die BrickLink-Zustände `N`/`U`. Ein Eintrag, der im Vertrag nicht mehr
-vorkommt, ist ebenfalls ein Fehler. Weitere Abweichungen, die bleiben:
+vorkommt, ist ebenfalls ein Fehler. Ebenso bricht `npm run contract` bei einem Feld ohne
+Schema ab (`z.unknown()`, `record(…, unknown)`; `scripts/contract-opaque.js`): erlaubt sind nur
+die WebAuthn-Optionen und -Antworten, `Diagnose` und die Platzhalterwerte `vars`. Weitere
+Abweichungen, die bleiben:
 `currency`/`currency_code`, `total_value` neben `value_total`, `parts-list` neben `partslist-pdf`.
 Solche Felder markiert `outdated()` als `deprecated`: die Kotlin-Typen tragen dann
 `@Deprecated(level = ERROR)` und lesen sie optional, `contract.d.ts` trägt
