@@ -10,6 +10,7 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.security.CertificateQuestion
 import ch.brickinventoryapp.security.PinStore
 import ch.brickinventoryapp.security.SystemRoots
+import ch.brickinventoryapp.security.foreignPinCounts
 import ch.brickinventoryapp.security.pinKey
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
@@ -66,8 +67,7 @@ internal class QrPinRules @Inject constructor(
     fun mustTypeIn(serverUrl: String, fingerprint: String?): Boolean {
         if (fingerprint == null) return false
         val key = pinKey(addresses.normalize(serverUrl)) ?: return false
-        val wanted = store.rememberedPin(key)
-        return if (wanted != null) wanted != fingerprint else !systemRoots.contains(fingerprint)
+        return !foreignPinCounts(fingerprint, store.rememberedPin(key), systemRoots)
     }
 
     /**

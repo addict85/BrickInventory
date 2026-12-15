@@ -166,6 +166,15 @@ public interface ShareRepository {
     /** The id of the share this link was already confirmed for on this device, or null. */
     public suspend fun find(host: String, token: String): String?
 
+    /**
+     * Does the link's [fingerprint] wait to be typed in ([typePin])? Anyone can make a link, so only a system root or
+     * the root of a share already stored for [host] counts as it is; until then the code step sends nothing.
+     */
+    public suspend fun pinPending(host: String, fingerprint: String?): Boolean = false
+
+    /** Takes [input] as the check code of [fingerprint] for [host]; true if it matches, and the root then counts. */
+    public fun typePin(host: String, fingerprint: String, input: String): Boolean = false
+
     /** Mails the code to the invited address. [fingerprint] pins the server's root, null means system trust. */
     public suspend fun requestCode(host: String, fingerprint: String?, token: String): ShareResult<Unit>
 

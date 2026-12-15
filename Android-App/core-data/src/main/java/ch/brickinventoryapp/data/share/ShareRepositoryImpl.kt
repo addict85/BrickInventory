@@ -57,6 +57,7 @@ import ch.brickinventoryapp.model.domain.asMoney
 import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.network.data.api.ErrorBody
+import ch.brickinventoryapp.security.foreignPinCounts
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
@@ -114,10 +115,26 @@ internal class ShareRepositoryImpl @Inject constructor(
         catchUnlessCancelled { store.load() }.getOrNull()?.firstOrNull { it.host == host && it.linkHash == link }?.id
     }
 
-    override suspend fun requestCode(host: String, fingerprint: String?, token: String): ShareResult<Unit> =
-        call(fingerprint) { clients.server(host, fingerprint).api.requestShareCode(ShareOpenRequest(token, CLIENT)) }.then { }
+    // The pins typed in for a link, by host; only for this process, the stored share keeps it afterwards.
+    private val typed = Collections.synchronizedSet(mutableSetOf<Pair<String, String>>())
+
+    override suspend fun pinPending(host: String, fingerprint: String?): Boolean {
+        if (fingerprint == null || host to fingerprint in typed) return false
+        val stored = withContext(io) { catchUnlessCancelled { store.load() }.getOrNull() }?.firstOrNull { it.host == host }?.fingerprint
+        return !foreignPinCounts(fingerprint, stored, clients.systemRoots)
+    }
+
+    override fun typePin(host: String, fingerprint: String, input: String): Boolean =
+        foreignPinCounts(fingerprint, null, { false }, input).also { if (it) typed += host to fingerprint }
+
+    override suspend fun requestCode(host: String, fingerprint: String?, token: String): ShareResult<Unit> {
+        // Anyone can make a link: its root is no anchor until it counts (system root, stored share, typed in).
+        if (pinPending(host, fingerprint)) return ShareResult.CertificateRejected(pinned = true)
+        return call(fingerprint) { clients.server(host, fingerprint).api.requestShareCode(ShareOpenRequest(token, CLIENT)) }.then { }
+    }
 
     override suspend fun confirm(host: String, fingerprint: String?, token: String, code: String): ShareResult<ReceivedShare> {
+        if (pinPending(host, fingerprint)) return ShareResult.CertificateRejected(pinned = true)
         val answer = call(fingerprint) {
             clients.server(host, fingerprint).api.confirmShare(ShareConfirmRequest(token, code.trim(), CLIENT))
         }

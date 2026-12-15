@@ -2,7 +2,9 @@ package ch.brickinventoryapp.data.share
 
 import ch.brickinventoryapp.data.api.ShareApi
 import ch.brickinventoryapp.data.client.serverConnectionSpecs
+import ch.brickinventoryapp.security.SystemRoots
 import ch.brickinventoryapp.security.pinKey
+import ch.brickinventoryapp.security.spkiFingerprint
 import ch.brickinventoryapp.security.trustJob
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
 import kotlinx.serialization.json.Json
@@ -38,6 +40,9 @@ internal class ShareClients(
     @Inject constructor(json: Json) : this(SYSTEM_TRUST, json)
 
     private val servers = ConcurrentHashMap<Pair<String, String?>, ShareServer>()
+
+    /** Is [fingerprint] a root the system trusts? Such a pin only narrows what is publicly valid anyway. */
+    val systemRoots: SystemRoots = SystemRoots { fingerprint -> system().acceptedIssuers.any { spkiFingerprint(it) == fingerprint } }
 
     fun server(host: String, fingerprint: String?): ShareServer = servers.getOrPut(host to fingerprint) {
         val base = "https://$host/".toHttpUrl()

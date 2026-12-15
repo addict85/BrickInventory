@@ -18,6 +18,7 @@ import ch.brickinventoryapp.model.domain.SetSort
 import ch.brickinventoryapp.model.domain.TilePrice
 import ch.brickinventoryapp.model.domain.WantedSort
 import ch.brickinventoryapp.model.json.BrickJson
+import ch.brickinventoryapp.model.trust.fingerprintReadable
 import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.security.TokenEncryption
 import ch.brickinventoryapp.security.spkiFingerprint
@@ -81,6 +82,8 @@ import javax.net.ssl.X509ExtendedTrustManager
  *   L  (15.12.2026) asTilePrice() without the market-price fallback of an older server → red „the owner's filters
  *      go on the wire …“ (TilePrice(null, null, null))
  *   M  wanted() sending null instead of `condition?.identifier` → red „the owner's filters …“ (no condition=U)
+ *   O  (15.12.2026) requestCode() without the pinPending() check → red „a link's own root counts only once typed
+ *      in …“ (the request reaches the server); pinPending() without the system-root branch → red there too
  *   N  partsFacts() asking the colours before looking at the first answer → red „hidden purchase prices …“
  *      (5 requests); the overview mapping with costBasis ?: Money.NULL → red there too (0 instead of null)
  */
@@ -269,17 +272,42 @@ class ShareRepositoryTest {
         assertEquals("/api/v2/share/logout", server.takeRequest(1, TimeUnit.SECONDS)!!.path)
     }
 
+    /** The last 32 hex characters, as the guest copies them from the owner's web app or the browser. */
+    private fun ShareRepositoryImpl.typeIn(fp: String) =
+        assertTrue("typed in", typePin(host(), fp, fingerprintReadable(fp).replace(":", "").takeLast(32)))
+
     @Test
     fun `a certificate without the link's root is refused before any request`() = runBlocking {
         start(200 to SENT)
-        // The system trusts the server's CA, but the link names another root: the pin wins.
+        // The system trusts the server's CA, but the link names another root, typed in: the pin wins.
         val repo = repository(trusting(CADDY_ROOT))
         val wrongRoot = spkiFingerprint(cert(ROOT))
+        repo.typeIn(wrongRoot)
         assertEquals(ShareResult.CertificateRejected(pinned = true), repo.requestCode(host(), wrongRoot, LINK))
         assertEquals("no request may reach the server", 0, server.requestCount)
         // The right root passes even where the system does not know the CA.
         val pinned = repository(trusting(ROOT))
+        pinned.typeIn(spkiFingerprint(cert(CADDY_ROOT)))
         assertEquals(ShareResult.Ok(Unit), pinned.requestCode(host(), spkiFingerprint(cert(CADDY_ROOT)), LINK))
+    }
+
+    @Test
+    fun `a link's own root counts only once typed in, a system root at once`() = runBlocking {
+        start(200 to SENT, 200 to SENT)
+        val own = spkiFingerprint(cert(CADDY_ROOT))
+        val repo = repository(trusting(ROOT))
+        assertTrue(repo.pinPending(host(), own))
+        assertEquals(ShareResult.CertificateRejected(pinned = true), repo.requestCode(host(), own, LINK))
+        assertEquals("without the check code no request goes out", 0, server.requestCount)
+        assertFalse("a wrong check code does not count", repo.typePin(host(), own, "0".repeat(32)))
+        assertTrue(repo.pinPending(host(), own))
+        repo.typeIn(own)
+        assertFalse(repo.pinPending(host(), own))
+        assertEquals(ShareResult.Ok(Unit), repo.requestCode(host(), own, LINK))
+        // Where the system knows the root, the link only narrows what is valid anyway.
+        val public = repository(trusting(CADDY_ROOT))
+        assertFalse(public.pinPending(host(), own))
+        assertEquals(ShareResult.Ok(Unit), public.requestCode(host(), own, LINK))
     }
 
     @Test
@@ -289,6 +317,7 @@ class ShareRepositoryTest {
         // OkHttp then throws the first failure and only suppresses the pin refusal.
         val firstRefuses = Dns { listOf(InetAddress.getByName("127.0.0.2"), InetAddress.getByName("127.0.0.1")) }
         val repo = repository(trusting(CADDY_ROOT), firstRefuses)
+        repo.typeIn(spkiFingerprint(cert(ROOT)))
         assertEquals(ShareResult.CertificateRejected(pinned = true), repo.requestCode(host(), spkiFingerprint(cert(ROOT)), LINK))
         assertEquals("no request may reach the server", 0, server.requestCount)
     }
