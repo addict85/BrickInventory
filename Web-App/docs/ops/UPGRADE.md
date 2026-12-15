@@ -458,6 +458,12 @@ Ausweichnamen und bleiben.
 Ab Migration 0050; eine Zeile je Änderung, die von Hand etwas verlangt oder
 eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
 
+<a id="caddy-startskript"></a>
+- **Caddys Startskript als Datei (Dezember 2026):** `compose.yaml` hängt
+  `caddy-entrypoint.sh` neben dem `Caddyfile` ein; `compose.yaml`,
+  `Caddyfile` und `caddy-entrypoint.sh` nur zusammen ersetzen (`git pull` tut
+  das). Eine eigene Compose-Datei mit dem früheren eingebetteten Skript läuft
+  unverändert weiter. Caddy startet erst, wenn `app` gesund ist (vorher 502).
 <a id="secrets-ordner"></a>
 - **Betriebsnamen englisch (Dezember 2026):** Ordner `./geheimnisse` →
   `./secrets`, Volume-Schlüssel `ca-wurzel` → `ca-root`, Dateien der eigenen CA

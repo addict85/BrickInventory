@@ -42,7 +42,7 @@ const ROOT = path.join(__dirname, '..', '..');
 const CADDY = process.env.CADDY_BIN || (spawnSync('caddy', ['version']).status === 0 ? 'caddy' : null);
 if (!CADDY && process.env.REQUIRE_CADDY === '1') throw new Error('REQUIRE_CADDY=1, but no Caddy (CADDY_BIN)');
 
-/** Caddy's startup script from compose.yaml ($$ → $); instead of `exec caddy` it outputs the value Caddy would get. */
+/** Caddy's startup script (caddy-entrypoint.sh, as compose.yaml mounts it); instead of `exec caddy` it outputs the value Caddy would get. */
 function startScript(value, confirmed = false, host = 'nas.example.lan') {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'caddy-start-'));
   try {

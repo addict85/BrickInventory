@@ -1,7 +1,7 @@
 # Caddy, the only service with open ports, with updated go-jose, x/net and compress: the official
 # release ships versions with known vulnerabilities. Built as in the Caddy docs ("Adding
 # modules"); the runtime stays the official Alpine image, whose sh, sed and cmp the start
-# command in compose.yaml needs.
+# script caddy-entrypoint.sh needs.
 FROM caddy:2.11.9-builder-alpine@sha256:86e132d1d6db8850352b2dbc15f82a4cb25363ac305ee41e11405873e5931f37 AS build
 # CVE-2026-97054 (Go stdlib net/http, HIGH): the builder image ships go1.27.3;
 # GOTOOLCHAIN fetches the fixed patch release automatically.

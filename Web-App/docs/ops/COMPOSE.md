@@ -68,7 +68,7 @@ Drei Wege zum Zertifikat für `BRICK_HOST`, beim Start gewählt:
 
 Ohne einen davon startet Caddy nicht. Port 80 leitet nur um, `/ca.crt` gibt es nur
 über HTTPS, und das Log nennt den Fingerabdruck zum Vergleich. Nur `root.crt`
-verlässt Caddy: die Schleife im Startskript kopiert sie in das Volume `ca-root`,
+verlässt Caddy: die Schleife im Startskript (`caddy-entrypoint.sh`, in den Container eingehängt) kopiert sie in das Volume `ca-root`,
 das `app` nur lesend sieht. `CADDY_ENABLED=0` lässt `caddy` und
 `caddy-permissions` weg, für einen eigenen Proxy vor der App an `PROXY_IP`
 (README.md, „Eigener Proxy statt Caddy“).

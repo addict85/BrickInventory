@@ -200,8 +200,8 @@ test('Caddy runs without root, caddy-permissions hands it its folders', t => {
     `caddy-permissions hands over to a different ID than ${target}`,
   );
   const passed = chown.flatMap(m => m[2].trim().split(/\s+/));
-  // Every folder Caddy mounts (except the Caddyfile) is mounted there and belongs to it afterwards.
-  const dir = mounts(caddy).filter(e => !e.endsWith(':/etc/caddy/Caddyfile'));
+  // Every folder Caddy mounts (not the read-only files under /etc/caddy) is mounted there and belongs to it.
+  const dir = mounts(caddy).filter(e => !e.includes(':/etc/caddy/'));
   assert.ok(dir.length >= 4, `Caddy’s folder not found: ${dir}`);
   const missing = dir.filter(e => !mounts(rights).includes(e) || !passed.some(u => e.endsWith(':' + u)));
   assert.deepEqual(missing, [], 'caddy-permissions did not hand over these places');
