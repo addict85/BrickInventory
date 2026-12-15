@@ -8,6 +8,7 @@ import { imageTag, fullUrl, placeholderContent, imgUrl, thumbUrl } from '../gene
 import { emptyState, ico, TRASH_ICON_SVG, resetButton } from '../generic/dom.js';
 import { fmtDate, fmtMoney, fmtN, isGift } from '../generic/format.js';
 import { accountCurrency } from '../core/state.js';
+import { isGuest } from '../core/share-mode.js';
 
 /** @typedef {import('../core/state.js').Tile} Tile */
 
@@ -108,13 +109,8 @@ function gridBadges(s, condBadge, unknown) {
 
 /** @param {Tile} s */
 export function gridCard(s) {
-  return tile(s, 'openModal', true);
-}
-
-/** The same tile for a guest of a share: without the delete corner, opened by `click`.
- * @param {Tile} s @param {string} [click] */
-export function readOnlyCard(s, click = 'openModal') {
-  return tile(s, click, false);
+  // A share's guest gets the tile without the delete corner and its key.
+  return tile(s, 'openModal', !isGuest());
 }
 
 /** @param {Tile} s @param {string} click @param {boolean} removable */

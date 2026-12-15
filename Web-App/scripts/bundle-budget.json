@@ -3,7 +3,8 @@
   "page": 29184,
   "startupJs": 108544,
   "largestChunk": 18432,
-  "shareBundle": 10240,
+  "shareBundle": 13312,
+  "guestViewer": 63488,
   "styles": 52736,
   "largestLocale": 35328
 }

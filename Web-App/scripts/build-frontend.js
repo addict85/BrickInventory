@@ -28,12 +28,14 @@ const OUT_REL = 'js/app.bundle.js';
 const CHUNKS_REL = 'js/chunks';
 /** Entries of those parts: what they import belongs to the module graph as much as main.js's imports. */
 const PART_ENTRIES = ['admin-entry.js', 'setup-entry.js', 'vouchers-entry.js'];
-/** The guest page of a share (public/share.html): its own small bundle, none of the app's views. */
+/** The guest page of a share (public/share.html): its own small bundle; the owner's views follow as the
+ * chunk of GUEST_ENTRY once the share is open. */
 const SHARE_ENTRY = 'js/share-main.js';
 const SHARE_OUT_REL = 'js/share.bundle.js';
-/** The page's markup: views/index.html with its fragments, written to public/index.html (not in git). */
+const GUEST_ENTRY = 'guest-app.js';
+/** The pages' markup: views/<page> with its fragments, written to public/<page> (not in git). */
 const VIEWS = path.join(ROOT, 'views');
-const PAGE_OUT = path.join(PUBLIC, 'index.html');
+const PAGES = ['index.html', 'share.html'];
 /** The single-file bundle for jsdom, which runs no ES modules; import() is inlined there. */
 const TEST_BUNDLE = path.join(ROOT, 'dist', 'ui-test', 'app.bundle.js');
 
@@ -48,6 +50,7 @@ const STANDALONE = new Set([
   'logviewer.js', // is loaded into the popup at runtime
   'main.js', // the entry point itself
   ...PART_ENTRIES,
+  GUEST_ENTRY,
   path.basename(OUT_REL),
   path.basename(SHARE_ENTRY),
   path.basename(SHARE_OUT_REL),
@@ -73,6 +76,7 @@ function tierModules(tier) {
 const NO_APP_MODULE = new Set([
   'main.js',
   ...PART_ENTRIES,
+  GUEST_ENTRY,
   path.basename(OUT_REL),
   path.basename(SHARE_ENTRY),
   path.basename(SHARE_OUT_REL),
@@ -109,7 +113,7 @@ function checkComplete() {
     process.exit(1);
   }
   const used = new Set();
-  assemblePage(used);
+  for (const page of PAGES) assemblePage(used, page);
   const parts = partTemplates();
   const missingPart = parts.filter(f => !fs.existsSync(path.join(VIEWS, f)));
   if (missingPart.length) {
@@ -121,7 +125,7 @@ function checkComplete() {
     console.error(`[build-frontend] Templates both in the page and in a part: ${twice.join(', ')}`);
     process.exit(1);
   }
-  const unused = viewTemplates().filter(f => !used.has(f) && !parts.includes(f));
+  const unused = viewTemplates().filter(f => !used.has(f) && !parts.includes(f) && !PAGES.includes(f));
   if (unused.length) {
     console.error(`[build-frontend] Templates under views/ that nothing includes: ${unused.join(', ')}`);
     process.exit(1);
@@ -173,17 +177,21 @@ function partTemplates() {
   return [...found].sort();
 }
 
-/** The page and every part template: all markup the build checks. */
+/** Both pages and every part template: all markup the build checks. */
 function allMarkup() {
-  return [assemblePage(), ...partTemplates().map(f => fs.readFileSync(path.join(VIEWS, f), 'utf8'))];
+  return [
+    ...PAGES.map(page => assemblePage(new Set(), page)),
+    ...partTemplates().map(f => fs.readFileSync(path.join(VIEWS, f), 'utf8')),
+  ];
 }
 
 /**
- * The page: views/index.html with every `<!-- include x.html -->` line replaced by that fragment
- * (relative to views/). Fragments keep their own indentation, so the page reads like one file.
+ * A page: views/<root> with every `<!-- include x.html -->` line replaced by that fragment (relative to
+ * views/). Fragments keep their own indentation, so the page reads like one file.
  * @param {Set<string>} [used] collects the templates taken in
+ * @param {string} [root] the page under views/: index.html (the app) or share.html (a share's guest)
  */
-function assemblePage(used = new Set()) {
+function assemblePage(used = new Set(), root = 'index.html') {
   /** @param {string} rel @param {string[]} chain @returns {string} */
   const take = (rel, chain) => {
     if (chain.includes(rel)) throw new Error(`[build-frontend] include cycle: ${[...chain, rel].join(' → ')}`);
@@ -194,17 +202,21 @@ function assemblePage(used = new Set()) {
       .readFileSync(abs, 'utf8')
       .replace(/^[ \t]*<!-- include (\S+\.html) -->\n/gm, (_, inc) => take(inc, [...chain, rel]));
   };
-  return take('index.html', []);
+  return take(root, []);
 }
 
-/** Writes public/index.html via a temporary file, so the server never reads half of it. */
+/** Writes public/index.html and public/share.html via a temporary file each, so the server never reads
+ * half of one. */
 function buildPage() {
-  const temp = `${PAGE_OUT}.${process.pid}.tmp`;
-  try {
-    fs.writeFileSync(temp, assemblePage());
-    fs.renameSync(temp, PAGE_OUT);
-  } finally {
-    fs.rmSync(temp, { force: true });
+  for (const page of PAGES) {
+    const out = path.join(PUBLIC, page);
+    const temp = `${out}.${process.pid}.tmp`;
+    try {
+      fs.writeFileSync(temp, assemblePage(new Set(), page));
+      fs.renameSync(temp, out);
+    } finally {
+      fs.rmSync(temp, { force: true });
+    }
   }
 }
 
@@ -238,7 +250,7 @@ function checkActions() {
   const registered = new Set();
   const texts = [
     ...allMarkup(),
-    ...['share.html', ...appModule().map(m => `js/${m}`), SHARE_ENTRY].map(f =>
+    ...[...appModule().map(m => `js/${m}`), SHARE_ENTRY, `js/${GUEST_ENTRY}`].map(f =>
       fs.readFileSync(path.join(PUBLIC, f), 'utf8'),
     ),
   ];
@@ -325,7 +337,7 @@ function buildDelivery(jsDir = path.join(PUBLIC, 'js')) {
       `--entry-names=${path.basename(OUT_REL, '.js')}`,
       `--chunk-names=${path.basename(CHUNKS_REL)}/[name]-[hash]`,
     ]);
-    // The guest page loads its viewer on demand (views/guest/); its chunks share the directory under a
+    // The guest page loads its viewer on demand (guest-app.js); its chunks share the directory under a
     // prefix of their own, so the two builds never write the same name.
     esbuild(
       [
@@ -393,7 +405,6 @@ function newestSource() {
     ...fs.readdirSync(path.join(PUBLIC, 'locales')).map(f => path.join(PUBLIC, 'locales', f)),
     path.join(PUBLIC, 'i18n.js'),
     ...viewTemplates().map(f => path.join(VIEWS, f)),
-    path.join(PUBLIC, 'share.html'),
     __filename,
   ];
   return Math.max(...files.map(f => fs.statSync(f).mtimeMs));
@@ -418,9 +429,10 @@ function placeBundleSafe(outAbs = TEST_BUNDLE) {
   return true;
 }
 
-/** public/index.html, rebuilt when a template is newer: tests and the server read the file. */
+/** public/index.html and public/share.html, rebuilt when a template is newer: tests and the server read them. */
 function placePageSafe() {
-  if (fs.existsSync(PAGE_OUT) && fs.statSync(PAGE_OUT).mtimeMs >= newestSource()) return;
+  const fresh = (/** @type {string} */ f) => fs.existsSync(f) && fs.statSync(f).mtimeMs >= newestSource();
+  if (PAGES.every(page => fresh(path.join(PUBLIC, page)))) return;
   buildPage();
 }
 
@@ -471,6 +483,7 @@ module.exports = {
   ENTRY,
   OUT_REL,
   CHUNKS_REL,
+  GUEST_ENTRY,
   TEST_BUNDLE,
   STANDALONE,
   TIERS,

@@ -17,6 +17,7 @@ import { deleteRestorable } from './deletion.js';
 import { chooseOne } from '../generic/confirm-prompt.js';
 import { accountCurrency } from '../core/state.js';
 import { viewState } from '../core/view-state.js';
+import { isGuest } from '../core/share-mode.js';
 
 const manualItemsState = viewState(() => ({
   /** @type {ManualMinifig[]} */
@@ -292,8 +293,7 @@ function manualRow(p, isPart, kind) {
     <td><span class="item-number">${p.quantity || 0}</span></td>
     <td>${condBadges(p, true)}</td>
     <td class="price">${fmtMoney(price, accountCurrency)}</td>
-    <td class="text-small">${p.storage || ''}</td>
-    <td>${manualDeleteButton(p, isPart, number)}${ownerBadges(p)}</td>
+    ${isGuest() ? '' : html`<td class="text-small">${p.storage || ''}</td><td>${manualDeleteButton(p, isPart, number)}${ownerBadges(p)}</td>`}
   </tr>`;
 }
 
@@ -313,8 +313,8 @@ export function manualTable(items, kind) {
     t('detail.qty'),
     t('common.condition'),
     t('detail.purchase_price'),
-    t('detail.storage'),
-    '',
+    // Where it is kept and the delete button: the owner's, never a share's guest's.
+    ...(isGuest() ? [] : [t('detail.storage'), '']),
   ];
   const row = (/** @type {ManualPart | ManualMinifig} */ p) => manualRow(p, isPart, kind);
   return html`<div class="tw"><table class="dt fs-2" aria-label="${tRaw(isPart ? 'parts.manual_section' : 'finance.figs_section')}"><thead><tr>${header.map(h => html`<th>${h}</th>`)}</tr></thead><tbody>${joinHtml(items.map(row))}</tbody></table></div>`;

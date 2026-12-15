@@ -30,6 +30,7 @@ import { accountName, quantityBlock, subtitle } from '../../components/set-quant
 import { background } from '../../generic/error-capture.js';
 import { viewState } from '../../core/view-state.js';
 import { stored } from '../../core/storage.js';
+import { guestHides, guestSeesPrices, isGuest } from '../../core/share-mode.js';
 
 const setDetailState = viewState(() => ({
   // Moving happens only per acquisition (the acquisition dialog, row by row), never for a whole set:
@@ -64,20 +65,19 @@ function setDetailHtml(sn, acqs) {
     pair: true,
   });
 
-  // Acquisition summary: compact read-only rows + button to open full editor
-  const acqRows = detailRow(
-    t('detail.purchase_price'),
-    html`
-      ${renderAcquisitionSummary(acqs, sn)}
-      <button class="btn bs btn-sm detail-button" data-click="openAcqModal" data-arg="${sn}">${ico('edit')} ${tRaw('detail.edit_prices')}</button>
-    `,
-    {
-      class: 'dr-top',
-      valueId: 'm-acq-summary',
-      valueClass: 'dv-stack',
-      pair: true,
-    },
-  );
+  // Acquisition summary: compact read-only rows + button to open full editor. A share's guest reads the
+  // rows only where the owner shows purchase prices, and has nothing to edit.
+  const editPrices = isGuest()
+    ? ''
+    : html`<button class="btn bs btn-sm detail-button" data-click="openAcqModal" data-arg="${sn}">${ico('edit')} ${tRaw('detail.edit_prices')}</button>`;
+  const acqRows = guestSeesPrices()
+    ? detailRow(t('detail.purchase_price'), html`${renderAcquisitionSummary(acqs, sn)}${editPrices}`, {
+        class: 'dr-top',
+        valueId: 'm-acq-summary',
+        valueClass: 'dv-stack',
+        pair: true,
+      })
+    : '';
 
   const left = html`${priceRow}${pnlRow}`;
   setHtml(G('m-sparkline-content'), html`<span class="text-small">${tRaw('common.loading')}</span>`);
@@ -90,22 +90,35 @@ function setDetailHtml(sn, acqs) {
     ${qtyRow}
     ${detailRow(t('detail.pieces_catalog'), set.pieces ? set.pieces.toLocaleString(locale()) : '—', PAIR)}
     ${detailRow(t('detail.minifigs_catalog'), orStroke(set.minifigs), { valueId: 'm-minifigs-val', pair: true })}
-    ${detailRow(
-      t('detail.storage'),
-      html`${locationBlock('m-storage', set.storage, html`data-change="saveSetLocation" data-arg="${sn}"`)}<button type="button" class="close-view" data-click="viewFromDialog" data-arg="locations">${tRaw('detail.locations_manage')}</button>`,
-      { valueClass: 'dv-row dv-end dv-wrap', pair: true },
-    )}
+    ${storageRow(set, sn)}
     ${detailRow(
       t('detail.created'),
       html`${ico('calendar')} ${addedFmt} <span class="text-small">(${tRaw('detail.created_hint')})</span>`,
       { class: 'dr-quiet', pair: true },
     )}</dl>`;
-  const alert = html`<dl>${detailRow(
-    t('detail.alert'),
-    alertBlock(sn, 'm', (openSet?.conditions || []).includes('N') || !(openSet?.conditions || []).length ? 'N' : 'U'),
-    { class: 'alert-row dr-top', pair: true, valueClass: 'dv-row dv-end dv-wrap' },
-  )}</dl>`;
+  const alert = isGuest()
+    ? html``
+    : html`<dl>${detailRow(
+        t('detail.alert'),
+        alertBlock(
+          sn,
+          'm',
+          (openSet?.conditions || []).includes('N') || !(openSet?.conditions || []).length ? 'N' : 'U',
+        ),
+        { class: 'alert-row dr-top', pair: true, valueClass: 'dv-row dv-end dv-wrap' },
+      )}</dl>`;
   return { links: left, right: right, alert };
+}
+
+/** Where the set is kept: the owner's, never shown to a share's guest.
+ * @param {import('../../core/state.js').Tile} set @param {string} sn */
+function storageRow(set, sn) {
+  if (isGuest()) return '';
+  return detailRow(
+    t('detail.storage'),
+    html`${locationBlock('m-storage', set.storage, html`data-change="saveSetLocation" data-arg="${sn}"`)}<button type="button" class="close-view" data-click="viewFromDialog" data-arg="locations">${tRaw('detail.locations_manage')}</button>`,
+    { valueClass: 'dv-row dv-end dv-wrap', pair: true },
+  );
 }
 
 /** Load the price history in the background, without holding up the dialog.
@@ -142,6 +155,11 @@ function detailFailed(d, sn) {
     return;
   }
   discardToasts();
+  // A guest cannot add the set; he only learns that the share does not hold it.
+  if (isGuest()) {
+    toast(tRaw('detail.not_in_collection', { nr: sn }), 'info');
+    return;
+  }
   toast(tRaw('detail.not_in_collection', { nr: sn }), 'info', {
     text: tRaw('detail.now_add'),
     fn: () => {
@@ -159,6 +177,8 @@ function detailFailed(d, sn) {
  * @param {string} sn
  */
 async function openModal(sn) {
+  // A row of the finances names a set the share may not show: then it does not open.
+  if (guestHides('sets')) return;
   const run = ++setDetailState.detailRun;
   // The dialog appears right away, with a placeholder: on a slow connection nothing happened until
   // the answer arrived, and a second tap opened it twice.
@@ -178,7 +198,7 @@ async function openModal(sn) {
   const [d, ad, hm] = await Promise.all([
     api('GET', `/v2/sets/${sn}`),
     api('GET', `/v2/sets/${sn}/acquisitions`),
-    setDetailState.writableAccounts ? null : api('GET', '/v2/sets/household-members'),
+    writableAccounts(),
   ]);
   if (hm?.success) setDetailState.writableAccounts = hm.members.map(m => m.id);
   // Closed or another set opened in the meantime: draw nothing further.
@@ -213,12 +233,23 @@ async function openModal(sn) {
   // From here on, the alert handlers mean THIS dialog.
   setAlertField('m');
   G('set-modal').classList.add('open');
-  background(loadAlert(sn), 'set-detail:loadAlert');
-  // The storage-location list belongs to the set's OWNER, not the viewer — see loadLocationSelection() for why.
-  background(loadLocationSelection(set.owners), 'set-detail:loadLocationSelection');
+  ownersFields(sn, set);
 
   loadSetFollowups(sn, ad?.acquisitions || []);
 }
+
+/** Alerts and storage locations are the owner's; a share's guest sees neither.
+ * @param {string} sn @param {import('../../core/state.js').Tile} set */
+function ownersFields(sn, set) {
+  if (isGuest()) return;
+  background(loadAlert(sn), 'set-detail:loadAlert');
+  // The storage-location list belongs to the set's OWNER, not the viewer — see loadLocationSelection() for why.
+  background(loadLocationSelection(set.owners), 'set-detail:loadLocationSelection');
+}
+
+/** The accounts this one may write to, once; a share's guest writes to none and is not asked. */
+const writableAccounts = () =>
+  setDetailState.writableAccounts || isGuest() ? null : api('GET', '/v2/sets/household-members');
 
 /** From "more actions" in set detail: the currently open set. */
 function reimportOpenSetParts() {

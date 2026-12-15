@@ -187,7 +187,6 @@ const BUILD_INPUTS = [
   'public/locales',
   'public/i18n.js',
   'views',
-  'public/share.html',
   'scripts/build-ts.js',
   'scripts/build-frontend.js',
   'package-lock.json',
@@ -197,6 +196,7 @@ const BUNDLE = path.join(ROOT, 'public', 'js', 'app.bundle.js');
 const SHARE_BUNDLE = path.join(ROOT, 'public', 'js', 'share.bundle.js');
 const CHUNKS = path.join(ROOT, 'public', 'js', 'chunks');
 const PAGE = path.join(ROOT, 'public', 'index.html');
+const SHARE_PAGE = path.join(ROOT, 'public', 'share.html');
 
 /**
  * Entries of a directory, null for a file, undefined if missing. Read and branch on the error rather
@@ -240,7 +240,13 @@ function buildUnlessUnchanged() {
   } catch {
     // no stamp yet: build
   }
-  if (have === want && fs.existsSync(BUNDLE) && fs.existsSync(SHARE_BUNDLE) && fs.existsSync(PAGE)) {
+  if (
+    have === want &&
+    fs.existsSync(BUNDLE) &&
+    fs.existsSync(SHARE_BUNDLE) &&
+    fs.existsSync(PAGE) &&
+    fs.existsSync(SHARE_PAGE)
+  ) {
     console.log('[test-run] sources unchanged since the last build, dist/ and bundle reused');
     return;
   }

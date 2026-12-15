@@ -5,6 +5,7 @@ import { onDialogChange, isOpen, topDialog } from './dialogs.js';
 import { jumpTo } from '../core/targets.js';
 import { viewReady } from '../core/on-demand.js';
 import { loggedInAccount } from '../core/state.js';
+import { guestHome, guestShows, isGuest } from '../core/share-mode.js';
 import { viewState } from '../core/view-state.js';
 
 // Every view as #/path, filters as a query behind it: a hash router needs no server routes, and
@@ -302,6 +303,8 @@ function close(dialog) {
 function showView(view, sub) {
   const rejected = ONLY_ADMIN.has(view) && !loggedInAccount?.isAdmin;
   if (rejected) view = 'gallery';
+  // A share's guest reaches only the pages the share shows; any other address opens the first of them.
+  if (isGuest() && !guestShows(view)) view = guestHome();
   withRouter(() => {
     // The section switch lives in the settings' part (on-demand.js); it may arrive after the view opens.
     if (view === 'settings' && sub)

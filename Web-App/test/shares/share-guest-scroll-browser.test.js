@@ -1,25 +1,28 @@
 /**
- * A guest scrolls the shared collection like the owner scrolls the app: a page longer than the window
- * moves with the wheel, with a scroll bar at the right edge to drag, and with a finger on a phone.
+ * A guest scrolls the shared collection as the owner scrolls the app: the list grows by itself at its end
+ * (no "load more" button), page after page, and the page moves with the wheel, with the app's own scroll
+ * bar at the right edge to drag, and with a finger on a phone.
  *
- * Counter-checks (measured 13.12.2026, each alone, then reverted):
- *   A  in public/styles.css the scroll bar hidden on every page again (`html{scrollbar-width:none}`, the
- *      app draws its own) → red: “on a desktop, wheel and scroll bar move the page” (no bar to drag)
- *   B  in public/share.css `html{overflow:hidden}` → red: “on a desktop …” (wheel leaves scrollY at 0)
- *      and “on a phone, a finger moves the page” (scrollY 0 after the swipe)
+ * Counter-checks (measured 15.12.2026, each alone, bundle rebuilt, then reverted):
+ *   A  in public/js/guest-app.js startGuestApp() without initScrollbar() → red: “on a desktop, wheel and
+ *      the app's scroll bar move the page” (no bar to drag)
+ *   B  in public/js/views/gallery/collection.js bindGallerySentinel() not called → red: “the list grows
+ *      at its end …” (only the first 60 sets)
+ *   C  in public/share.css `html{overflow:hidden}` → red: “on a desktop …” (the wheel leaves scrollY at 0)
+ *      and “on a phone, a finger moves the page”
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const crypto = require('node:crypto');
 const { startApp } = require('../helpers/app-browser');
 const { catalogSet, holdsSet } = require('../helpers/inventory');
+const { asGuest } = require('../helpers/guest');
 
-const sha = s => crypto.createHash('sha256').update(s).digest('hex');
-const CODE = '24681357';
-const SETS = 60;
+/** More than two pages of 60: the end of the list must load page 2 and page 3. */
+const SETS = 125;
+const TILES = `document.querySelectorAll('#gallery .sc').length`;
 
 test('the guest page scrolls', { concurrency: 1, timeout: 300_000 }, async t => {
   let owner = 0;
@@ -38,32 +41,11 @@ test('the guest page scrolls', { concurrency: 1, timeout: 300_000 }, async t => 
     t.skip(app.reason);
     return;
   }
-  const { b, until, settle, sleep, port, db } = app;
-  const origin = `http://127.0.0.1:${port}`;
-
-  /** A guest without the owner's session: link, code, the set grid. */
-  const asGuest = async () => {
-    await b.tab('Page.navigate', { url: 'about:blank' });
-    await until(`location.href === 'about:blank'`, 'blank page');
-    await b.tab('Network.clearBrowserCookies');
-    await b.tab('Storage.clearDataForOrigin', { origin, storageTypes: 'all' });
-    const token = crypto.randomBytes(32).toString('base64url');
-    const { id } = await db.get(
-      `INSERT INTO shares (user_id, email, invitee_name, owner_name, views, token_hash)
-       VALUES ($1, 'gast@example.org', 'Oma', 'Lukas', ARRAY['sets'], $2) RETURNING id`,
-      [owner, sha(token)],
-    );
-    await b.tab('Page.navigate', { url: `${origin}/share#t=${token}` });
-    await until(`!!document.getElementById('share-request')?.offsetParent`, 'landing');
-    await b.evaluate(`document.getElementById('share-request').click(); true`);
-    await until(`!!document.getElementById('share-code')?.offsetParent`, 'code field');
-    await db.run('UPDATE share_codes SET code_hash = $2 WHERE share_id = $1', [id, sha(`${id}:${CODE}`)]);
-    await b.evaluate(`document.getElementById('share-code').value = '${CODE}';
-      document.getElementById('share-confirm').click(); true`);
-    await until(`document.body.innerText.includes('Set ${SETS - 1}')`, 'all sets');
+  const { b, until, settle, sleep, db } = app;
+  /** A guest without the owner's session: link, code, the first page of the set grid. */
+  const guest = async () => {
+    await asGuest(app, owner, { views: ['sets'], ready: `${TILES} >= 60` });
     await settle();
-    const page = await b.evaluate(`({ height: document.documentElement.scrollHeight, window: innerHeight })`);
-    assert.ok(page.height > page.window * 2, `page longer than the window: ${JSON.stringify(page)}`);
   };
   const scrollY = () => b.evaluate('Math.round(scrollY)');
   const top = async () => {
@@ -71,32 +53,53 @@ test('the guest page scrolls', { concurrency: 1, timeout: 300_000 }, async t => 
     await until('scrollY === 0', 'back at the top');
   };
 
-  await t.test('on a desktop, wheel and scroll bar move the page', async () => {
+  await t.test('the list grows at its end, page after page, without a button', async () => {
+    const pages = [];
+    b.listener.push(d => {
+      const url = d.method === 'Network.requestWillBeSent' ? d.params.request.url : '';
+      const page = /\/api\/v2\/share\/sets\?.*\bpage=(\d+)/.exec(url)?.[1];
+      if (page) pages.push(Number(page));
+    });
+    await guest();
+    assert.equal(await b.evaluate(`document.getElementById('share-more')`), null, 'a "load more" button');
+    for (let i = 0; i < 20 && (await b.evaluate(TILES)) < SETS; i++) {
+      await b.evaluate('scrollTo(0, document.documentElement.scrollHeight); true');
+      await sleep(400);
+    }
+    await until(`${TILES} === ${SETS}`, 'all sets');
+    assert.ok(pages.includes(2) && pages.includes(3), `pages loaded: ${pages}`);
+    assert.match(await b.evaluate(`document.getElementById('gallery').innerText`), new RegExp(`Set ${SETS - 1}\\b`));
+  });
+
+  await t.test("on a desktop, wheel and the app's scroll bar move the page", async () => {
     // The installation of the report runs the Brick theme (blue header tile).
     await db.run(`INSERT INTO global_settings (key, value) VALUES ('app_theme', 'brick')
                   ON CONFLICT (key) DO UPDATE SET value = 'brick'`);
-    await asGuest().finally(() => db.run(`DELETE FROM global_settings WHERE key = 'app_theme'`));
+    await guest().finally(() => db.run(`DELETE FROM global_settings WHERE key = 'app_theme'`));
     assert.equal(await b.evaluate('document.documentElement.dataset.theme'), 'brick');
+    await top();
     await b.tab('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 600, y: 500, deltaX: 0, deltaY: 600 });
     await sleep(500);
     assert.ok((await scrollY()) > 0, 'the wheel moves the page');
 
     await top();
-    // The browser's own bar takes room at the right edge; styles.css hides it for the app's bar.
-    const bar = await b.evaluate(`(() => { const w = innerWidth - document.documentElement.clientWidth;
-      return w > 4 ? { x: innerWidth - Math.ceil(w / 2), y: 40 } : null; })()`);
-    assert.ok(bar, 'a visible scroll bar at the right edge');
-    await b.tab('Input.dispatchMouseEvent', {
-      type: 'mousePressed',
-      x: bar.x,
-      y: bar.y,
-      button: 'left',
-      clickCount: 1,
-    });
-    for (let y = bar.y; y <= bar.y + 400; y += 40)
-      await b.tab('Input.dispatchMouseEvent', { type: 'mouseMoved', x: bar.x, y, button: 'left', buttons: 1 });
-    await b.tab('Input.dispatchMouseEvent', { type: 'mouseReleased', x: bar.x, y: bar.y + 400, button: 'left' });
-    // The browser applies the drag on its own frame: under load later than the release returns.
+    await until(`!!document.getElementById('app-scrollbar-thumb')?.checkVisibility()`, "the app's scroll bar");
+    const g =
+      await b.evaluate(`(() => { const r = document.getElementById('app-scrollbar-thumb').getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+    const mouse = (type, y) =>
+      b.tab('Input.dispatchMouseEvent', {
+        type,
+        x: g.x,
+        y,
+        button: 'left',
+        buttons: type === 'mouseReleased' ? 0 : 1,
+        clickCount: 1,
+      });
+    await mouse('mouseMoved', g.y);
+    await mouse('mousePressed', g.y);
+    await mouse('mouseMoved', g.y + 150);
+    await mouse('mouseReleased', g.y + 150);
     await until('scrollY > 0', 'dragging the scroll bar moves the page');
   });
 
@@ -104,7 +107,7 @@ test('the guest page scrolls', { concurrency: 1, timeout: 300_000 }, async t => 
     await b.tab('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     await b.tab('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
     try {
-      await asGuest();
+      await guest();
       await top();
       await b.tab('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 200, y: 700 }] });
       for (let y = 680; y >= 300; y -= 20)

@@ -32,6 +32,7 @@ import {
 } from '../../components/wanted-list.js';
 import { subscribe } from '../../core/events.js';
 import { attachSetSuggest } from '../../components/set-suggest.js';
+import { isGuest } from '../../core/share-mode.js';
 /** @typedef {import('../../../../frontend-types/contract').WantedItem} WantedRow */
 
 /**
@@ -80,12 +81,17 @@ function row(w) {
       ? html`<span class="mk-price-box"><span class="price-kind">${tRaw('wanted.market_price_of', { condition: conditionText(w.condition) })}</span><span class="price mk-price">${fmtN(w.market_price, w.currency || accountCurrency)}</span></span>`
       : html`<span class="mk-price text-mut mk-price-open" title="${tRaw('wanted.price_open_hint')}">${tRaw('wanted.price_open')}</span>`;
 
-  const arg = `${w.set_number}|${w.condition}|${w.user_id}`;
+  // A share's guest gets rows without an account: the key then names none.
+  const arg = `${w.set_number}|${w.condition}|${w.user_id ?? ''}`;
   const k = tileName(2);
+  // A share's guest reads the row: no delete corner and no key for it.
+  const remove = isGuest()
+    ? ''
+    : html`<div class="ca"><span class="delbtn" data-click="stopDeleteWantedItem"${genuine()} aria-hidden="true" data-arg="${arg}"
+           data-key-hint="${tRaw('tile.delete_key')}" title="${tRaw('wanted.remove')}">${TRASH_ICON_SVG}</span></div>`;
   return html`
-    <div class="mk-row" tabindex="0" role="button"${k.attr} aria-keyshortcuts="Delete" data-click="openWantedDetail" data-arg="${arg}">
-      <div class="ca"><span class="delbtn" data-click="stopDeleteWantedItem"${genuine()} aria-hidden="true" data-arg="${arg}"
-           data-key-hint="${tRaw('tile.delete_key')}" title="${tRaw('wanted.remove')}">${TRASH_ICON_SVG}</span></div>
+    <div class="mk-row" tabindex="0" role="button"${k.attr}${isGuest() ? '' : html` aria-keyshortcuts="Delete"`} data-click="openWantedDetail" data-arg="${arg}">
+      ${remove}
       ${img}
       <div class="mk-text">
         <div class="mk-title">${title}</div>

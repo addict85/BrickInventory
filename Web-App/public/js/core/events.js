@@ -21,6 +21,8 @@
  * @property {undefined} appStart        The page loaded, before the login check (session.js)
  * @property {undefined} appShown        Logged in: the app replaces the login mask
  * @property {undefined} appRouted       Logged in and the address applied: the page has its view
+ * @property {undefined} guestShown      A share's guest sees the owner's views (js/guest-app.js), never appShown
+ * @property {Response} shareEnded       A guest call ended with 401 or 410: the share or the guest session is over
  * @property {undefined} loggedOut       The login mask is back; views drop what they showed
  * @property {undefined} figsChanged      Figures (from sets and captured by hand) differ from what is shown
  * @property {undefined} manualPartsChanged  Parts captured by hand differ from what is shown

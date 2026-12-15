@@ -353,6 +353,7 @@ registerActions({
 
 subscribe('appStart', () => bindTabs());
 subscribe('appShown', () => bindTabs());
+subscribe('guestShown', () => bindTabs());
 subscribe('appRouted', () => refreshPageName());
 // A part fills an opened tab only after the click: its title then gets the icon and names the page.
 subscribe('templateMounted', id => {

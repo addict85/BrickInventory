@@ -1,6 +1,6 @@
-// The guest page of a read-only share (share.html, docs/sharing.md): link, code and hand-over in this
-// small bundle; the shared views load as a chunk (views/guest/) with the app's tiles and dialogs. The
-// token arrives in the fragment and leaves the address bar at once.
+// The guest page of a read-only share (views/share.html, docs/sharing.md): link, code and hand-over in this
+// small bundle; the owner's views load as a chunk (guest-app.js) once the share is open. The token
+// arrives in the fragment and leaves the address bar at once.
 
 import { LANG, applyLang, tRaw } from '../i18n.js';
 import { apiRaw } from './generic/api-raw.js';
@@ -31,7 +31,7 @@ async function busy(id, work) {
   }
 }
 
-/** @type {{ token: string | null, fp: string | null, web: boolean, tried: boolean, fresh: boolean, guest: Promise<typeof import('./views/guest/guest.js')> | null }} */
+/** @type {{ token: string | null, fp: string | null, web: boolean, tried: boolean, fresh: boolean, guest: Promise<typeof import('./guest-app.js')> | null }} */
 const state = { token: null, fp: null, web: false, tried: false, fresh: false, guest: null };
 
 /** The fragment once, then out of the address bar: a screenshot or a shared screen shows no token. */
@@ -66,6 +66,9 @@ function show(which) {
   G('share-landing').hidden = which !== 'landing';
   G('share-ended').hidden = which !== 'ended';
   G('share-viewer').hidden = which !== 'viewer';
+  // The bar and the open dialogs belong to the viewer alone.
+  document.documentElement.toggleAttribute('data-viewing', which === 'viewer');
+  if (which !== 'viewer') for (const d of document.querySelectorAll('.ovl.open')) d.classList.remove('open');
 }
 
 /** Revoked and expired say so; anything else asks for the link again. @param {{ code?: string, error?: string }} r */
@@ -142,12 +145,14 @@ async function confirmCode(e) {
   if (r.status === 410) return ended(r);
   if (!r.success) return message('share-error', r.error || tRaw('share.failed'));
   tabStored.remove(TOKEN_KEY);
-  viewer(r.share);
+  // The session now holds; its information names the owner's currency as well.
+  const info = await call('GET', '/share/info');
+  viewer(info.success ? info.share : r.share);
 }
 
-/** The guest's views as a chunk: the code page needs none of the app's tiles. */
+/** The owner's views as a chunk: the code page needs none of them. */
 function guestView() {
-  state.guest ??= import('./views/guest/guest.js');
+  state.guest ??= import('./guest-app.js');
   return state.guest;
 }
 
@@ -156,15 +161,13 @@ async function viewer(share) {
   show('viewer');
   G('share-logout').hidden = false;
   offerApp('share-viewer-app');
-  const guest = await guestView();
-  guest.showGuest(share, { call, ended });
+  (await guestView()).startGuestApp(share);
 }
 
 async function logout() {
   await call('POST', '/share/logout', {});
   tabStored.remove(TOKEN_KEY);
   G('share-logout').hidden = true;
-  G('share-tabs').hidden = true;
   G('share-ended-text').textContent = tRaw('share.logged_out');
   show('ended');
 }
@@ -178,9 +181,13 @@ function bind() {
   lang.value = LANG;
   lang.addEventListener('change', () => applyLang(lang.value, false));
   // The view, its search and filter stay; only the words change (applyLang may first load the file).
-  subscribe('languageChanged', async () => {
+  subscribe('languageChanged', () => {
     lang.value = LANG;
-    if (state.guest) (await state.guest).relabel();
+  });
+  // Revoked or expired while the viewer is open: its next call says so, and the page with it.
+  subscribe('shareEnded', async res => {
+    if (G('share-viewer').hidden) return;
+    ended(await res.json().catch(() => ({})));
   });
 }
 

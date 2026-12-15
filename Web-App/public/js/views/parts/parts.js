@@ -40,6 +40,7 @@ import {
   partsTableRow,
 } from '../../components/parts-cards.js';
 import { viewState } from '../../core/view-state.js';
+import { isGuest } from '../../core/share-mode.js';
 /** @typedef {import('../../../../frontend-types/contract').GET_api_v2_parts['parts'][number]} PartRow */
 async function loadParts() {
   // Run stats + filters in parallel, then load data (needs filters first for UI)
@@ -384,45 +385,49 @@ function renderManualParts() {
   setHtml(
     el,
     html`<div class="man-grid">
-    ${parts.map(p => {
-      // Preview via the server proxy as everywhere: never the CDN image in full resolution in the tile.
-      const imgSrc = imgUrl(thumbUrl(p.image_local || p.image_url) || p.image_local || p.image_url || '', true);
-      const img = imgSrc
-        ? imageTag({ src: imgSrc, alt: '', class: 'man-tile-img', ph: 'part' })
-        : html`<span class="image-ph man-tile-img" aria-hidden="true">${placeholderContent('part')}</span>`;
-      const colorRow = p.color_name
-        ? html`<div class="man-tile-color">${p.color_hex ? html`<span class="man-tile-swatch" data-color-hex="${escHex(p.color_hex, 'var(--s300)')}"></span>` : ''}${colorName(p.color_name)}</div>`
-        : '';
-      // As for the minifigures: weighted by quantity over the acquisitions.
-      const partPrice = p.avg_purchase_price ?? p.unit_price ?? p.purchase_price;
-      // Unit price as in the finances with "each"; next to "×{n}" the bare amount would read as a sum.
-      const priceStr = partPrice != null ? tRaw('finance.per', { price: fmtN(partPrice, accountCurrency) }) : '—';
-      const condBadge = condBadges(p);
-      const k = tileName();
-      const open = tileOpen({
-        click: 'openManDetail',
-        args: ['part', p.part_number, p.color_id || 0],
-        k,
-        label: p.part_name || '—',
-        prefix: p.bl_part_number || p.part_number,
-        shortcut: 'Delete',
-      });
-      return html`<div class="man-tile cursor-pointer" data-click="openManDetail" data-arg="part" data-arg2="${p.part_number}" data-arg3="${p.color_id || 0}">
-        ${img}
-        <div class="man-tile-num" title="${p.part_number}" aria-hidden="true">${p.bl_part_number || p.part_number}</div>
-        <div class="man-tile-name">${open}</div>
-        ${colorRow}
-        <div class="tile-more"${k.teil(0)}>
-        <div class="tag-row">
-          <span class="qbadge">×${p.quantity}</span>${condBadge}${ownerBadges(p)}
-        </div>
-        <div class="price man-price">${priceStr}</div>
-        </div>
-        <div class="ca"><button type="button" class="delbtn" tabindex="-1" data-click="deleteManualPartStop"${genuine()} data-arg="${p.part_number}" data-arg2="${p.color_id || 0}" data-arg3="${p.user_id || ''}" data-key-hint="${tRaw('tile.delete_key')}" title="${t('parts.delete.title')}" aria-label="${tRaw('tile.delete_named', { name: p.bl_part_number || p.part_number })}">${TRASH_ICON_SVG}</button></div>
-      </div>`;
-    })}
+    ${parts.map(manualPartTile)}
   </div>`,
   );
+}
+
+/** One captured part as a tile; a share's guest gets it without the delete corner and its key.
+ * @param {ReturnType<typeof manualParts>[number]} p */
+function manualPartTile(p) {
+  // Preview via the server proxy as everywhere: never the CDN image in full resolution in the tile.
+  const imgSrc = imgUrl(thumbUrl(p.image_local || p.image_url) || p.image_local || p.image_url || '', true);
+  const img = imgSrc
+    ? imageTag({ src: imgSrc, alt: '', class: 'man-tile-img', ph: 'part' })
+    : html`<span class="image-ph man-tile-img" aria-hidden="true">${placeholderContent('part')}</span>`;
+  const colorRow = p.color_name
+    ? html`<div class="man-tile-color">${p.color_hex ? html`<span class="man-tile-swatch" data-color-hex="${escHex(p.color_hex, 'var(--s300)')}"></span>` : ''}${colorName(p.color_name)}</div>`
+    : '';
+  // As for the minifigures: weighted by quantity over the acquisitions.
+  const partPrice = p.avg_purchase_price ?? p.unit_price ?? p.purchase_price;
+  // Unit price as in the finances with "each"; next to "×{n}" the bare amount would read as a sum.
+  const priceStr = partPrice != null ? tRaw('finance.per', { price: fmtN(partPrice, accountCurrency) }) : '—';
+  const condBadge = condBadges(p);
+  const k = tileName();
+  const open = tileOpen({
+    click: 'openManDetail',
+    args: ['part', p.part_number, p.color_id || 0],
+    k,
+    label: p.part_name || '—',
+    prefix: p.bl_part_number || p.part_number,
+    ...(isGuest() ? {} : { shortcut: 'Delete' }),
+  });
+  return html`<div class="man-tile cursor-pointer" data-click="openManDetail" data-arg="part" data-arg2="${p.part_number}" data-arg3="${p.color_id || 0}">
+    ${img}
+    <div class="man-tile-num" title="${p.part_number}" aria-hidden="true">${p.bl_part_number || p.part_number}</div>
+    <div class="man-tile-name">${open}</div>
+    ${colorRow}
+    <div class="tile-more"${k.teil(0)}>
+    <div class="tag-row">
+      <span class="qbadge">×${p.quantity}</span>${condBadge}${ownerBadges(p)}
+    </div>
+    <div class="price man-price">${priceStr}</div>
+    </div>
+    ${isGuest() ? '' : html`<div class="ca"><button type="button" class="delbtn" tabindex="-1" data-click="deleteManualPartStop"${genuine()} data-arg="${p.part_number}" data-arg2="${p.color_id || 0}" data-arg3="${p.user_id || ''}" data-key-hint="${tRaw('tile.delete_key')}" title="${t('parts.delete.title')}" aria-label="${tRaw('tile.delete_named', { name: p.bl_part_number || p.part_number })}">${TRASH_ICON_SVG}</button></div>`}
+  </div>`;
 }
 
 subscribe('stockChanged', () => {

@@ -7,6 +7,7 @@ import { fmtDate, fmtMoney, fmtN, isGift } from '../generic/format.js';
 import { estimatedPurchase, pnlBadge, rowsButton } from './components.js';
 import { genuine } from '../core/registry.js';
 import { accountCurrency } from '../core/state.js';
+import { isGuest } from '../core/share-mode.js';
 /** @typedef {import('../core/state.js').Tile} Tile */
 
 /** Sortable columns of the table: the first click sorts in the usual direction, the second reverses it. */
@@ -26,7 +27,7 @@ function sortHead(field, text) {
 
 /** @param {Tile[]} list */
 export function setsTable(list) {
-  return html`<div class="tw"><table class="dt" aria-label="${tRaw('nav.collection')}"><thead><tr><th>${tRaw('col.image_th')}</th>${sortHead('num', tRaw('col.nr'))}${sortHead('name', tRaw('col.name'))}${sortHead('year', tRaw('detail.year'))}<th>${tRaw('detail.theme')}</th><th>${tRaw('detail.pieces')}</th><th>${tRaw('detail.minifigs')}</th>${sortHead('qty', tRaw('detail.qty'))}${sortHead('purchase', tRaw('gallery.card.bought'))}<th class="number">${tRaw('finance.col.purchase')}</th><th class="number">${tRaw('finance.stat.value')}</th><th>${tRaw('detail.instructions')}</th><th><span class="vh">${tRaw('common.actions')}</span></th></tr></thead><tbody>${list.map(tableRow)}</tbody></table></div>`;
+  return html`<div class="tw"><table class="dt" aria-label="${tRaw('nav.collection')}"><thead><tr><th>${tRaw('col.image_th')}</th>${sortHead('num', tRaw('col.nr'))}${sortHead('name', tRaw('col.name'))}${sortHead('year', tRaw('detail.year'))}<th>${tRaw('detail.theme')}</th><th>${tRaw('detail.pieces')}</th><th>${tRaw('detail.minifigs')}</th>${sortHead('qty', tRaw('detail.qty'))}${sortHead('purchase', tRaw('gallery.card.bought'))}<th class="number">${tRaw('finance.col.purchase')}</th><th class="number">${tRaw('finance.stat.value')}</th><th>${tRaw('detail.instructions')}</th>${isGuest() ? '' : html`<th><span class="vh">${tRaw('common.actions')}</span></th>`}</tr></thead><tbody>${list.map(tableRow)}</tbody></table></div>`;
 }
 
 /** Amount for the whole quantity (the server's), with the unit price underneath: as in Finances.
@@ -69,6 +70,11 @@ export function tableRow(s) {
     <td class="text-small">${s.last_purchase ? fmtDate(s.last_purchase) : '—'}</td>
     <td class="number">${purchaseCell(s)}</td><td class="number" data-tab-value-for="${s.set_number}">${valueCell(s)}</td>
     <td>${s.instructions?.length ? html`<span class="ibadge">${ico('list')}${s.instructions.length}</span>` : '—'}</td>
-    <td class="rows-actions" data-click="stopEvent"><button class="btn bs btn-sm" data-click="reimportParts" data-arg="${s.set_number}" title="${tRaw('detail.reimport_parts')}" aria-label="${tRaw('gallery.row.reimport', { name })}">${ico('refresh')}</button><button class="btn bs btn-sm" data-click="delSet"${genuine()} data-arg="${s.set_number}" title="${tRaw('detail.delete')}" aria-label="${tRaw('gallery.row.delete', { name })}">${TRASH_ICON_SVG}</button></td>
+    ${isGuest() ? '' : rowActions(s, name)}
   </tr>`;
+}
+
+/** Re-import and delete: the owner's, never a share's guest's. @param {Tile} s @param {string} name */
+function rowActions(s, name) {
+  return html`<td class="rows-actions" data-click="stopEvent"><button class="btn bs btn-sm" data-click="reimportParts" data-arg="${s.set_number}" title="${tRaw('detail.reimport_parts')}" aria-label="${tRaw('gallery.row.reimport', { name })}">${ico('refresh')}</button><button class="btn bs btn-sm" data-click="delSet"${genuine()} data-arg="${s.set_number}" title="${tRaw('detail.delete')}" aria-label="${tRaw('gallery.row.delete', { name })}">${TRASH_ICON_SVG}</button></td>`;
 }

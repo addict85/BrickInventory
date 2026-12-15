@@ -11,6 +11,7 @@ import { deleteFinal } from './deletion.js';
 import { tRaw } from '../../i18n.js';
 import { jumpTo } from '../core/targets.js';
 import { instructionRow } from './instruction-row.js';
+import { isGuest } from '../core/share-mode.js';
 
 /** Without instructions the server says why: still searching, the source unreachable, or none exist.
  * @param {'none' | 'pending' | 'unreachable' | undefined} fetch */
@@ -26,6 +27,9 @@ const emptyText = fetch =>
 /** @param {import('../../../frontend-types/contract').Instruction[]} instr @param {string} sn
  * @param {'none' | 'pending' | 'unreachable'} [fetch] */
 function renderInstructions(instr, sn, fetch) {
+  // A share's guest reads the list: the server names each file by its guest route (src/shares/views.ts),
+  // and there is nothing to fetch again, upload or remove.
+  const guest = isGuest();
   // Uploaded by hand or imported automatically? The server says so (is_manual, mergeInstructions in
   // src/instructions/instructions.ts); only an own upload can be removed.
   const items = instr.map(i =>
@@ -37,13 +41,15 @@ function renderInstructions(instr, sn, fetch) {
         file: !!i.local_path,
         manual: !!i.is_manual,
       },
-      i.is_manual
+      i.is_manual && !guest
         ? html`<button type="button" class="ii-remove" data-click="delInstr"${genuine()} data-arg="${sn}" data-arg2="${i.id}" title="${tRaw('instr.delete_tooltip')}" aria-label="${tRaw('instr.delete_tooltip')}">${ico('delete')}</button>`
         : '',
     ),
   );
 
-  const uploadForm = html`
+  const uploadForm = guest
+    ? ''
+    : html`
     <div class="instr-upload" id="instr-upload-form">
       <div class="instr-label">${tRaw('instr.upload_title')}</div>
       <div class="row gap-6 flex-wrap items-end">
@@ -65,7 +71,7 @@ function renderInstructions(instr, sn, fetch) {
     G('m-instr'),
     html`
     <div class="row flex-wrap items-center instr-head">
-      ${loggedInAccount?.isAdmin || !instr.some(i => !i.is_manual) ? html`<button data-click="redownloadInstr" data-arg="${sn}" class="btn bs btn-sm btn-mini">${tRaw('instr.reload')}</button>` : ''}
+      ${!guest && (loggedInAccount?.isAdmin || !instr.some(i => !i.is_manual)) ? html`<button data-click="redownloadInstr" data-arg="${sn}" class="btn bs btn-sm btn-mini">${tRaw('instr.reload')}</button>` : ''}
     </div>
     ${items.length ? items : html`<div class="text-medium" role="status">${emptyText(fetch)}</div>`}
     ${uploadForm}`,
@@ -80,7 +86,8 @@ function renderInstructions(instr, sn, fetch) {
  */
 export function showInstructions(instr, sn, stillOpen) {
   renderInstructions(instr, sn);
-  if (instr.some(i => !i.is_manual)) return;
+  // Why none came is the owner's question (and a lookup on his behalf), not a guest's.
+  if (isGuest() || instr.some(i => !i.is_manual)) return;
   api('GET', `/v2/sets/${sn}/instructions/fetch`).then(f => {
     if (f?.success && stillOpen() && G('set-modal')?.classList.contains('open')) renderInstructions(instr, sn, f.state);
   });
