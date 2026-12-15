@@ -20,6 +20,9 @@ import org.junit.Test
  *   D  (kotlinc) hiddenWidget() only `store.locked()` → red „das Widget verdeckt seine Betraege, sobald die Sperre greifen kann“
  *
  *   E  (kotlinc) default() always 0 → red „neu installiert mit Displaysperre …“;
+ *
+ *   F  setMinutes() applies every value without asking (`apply(minutes)` alone)
+ *      → red „turning off or extending waits for the confirmation“
  */
 class AppLockTest {
 
@@ -41,12 +44,34 @@ class AppLockTest {
     private var now = 1_000_000L
     private var starts: Int? = 7
     private val store = Memory()
-    private fun lock() = AppLock({ now }, store) { starts }
+    private var asked: (() -> Unit)? = null
+    private fun lock() = AppLock({ now }, store, confirmWeaker = { next -> asked = next }) { starts }
 
     private fun AppLock.gone(ms: Long) {
         inBackground()
         now += ms
         inForeground()
+    }
+
+    @Test
+    fun `turning off or extending waits for the confirmation, a stricter choice applies at once`() {
+        val s = lock().apply { setMinutes(5) }
+        assertEquals("from off, any deadline is stricter", 5, s.minutes.value)
+        assertEquals(null, asked)
+
+        s.setMinutes(0)
+        assertEquals("off waits for the screen lock", 5, s.minutes.value)
+        assertEquals(5, store.storedMinutes)
+        asked!!.invoke()
+        assertEquals(0, s.minutes.value)
+
+        asked = null
+        s.setMinutes(15)
+        assertEquals("from off again stricter", 15, s.minutes.value)
+        s.setMinutes(30)
+        assertEquals("a longer deadline waits too", 15, s.minutes.value)
+        s.setMinutes(1)
+        assertEquals("a shorter one applies at once", 1, s.minutes.value)
     }
 
     @Test

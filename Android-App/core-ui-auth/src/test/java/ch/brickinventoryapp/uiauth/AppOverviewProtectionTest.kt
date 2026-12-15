@@ -50,7 +50,7 @@ class AppOverviewProtectionTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val probe = Robolectric.buildActivity(OverviewProbe::class.java).setup().get()
-    private val lock = AppLock({ 0L }, Memory(storedMinutes = 0))
+    private val lock = AppLock({ 0L }, Memory(storedMinutes = 0), confirmWeaker = { next -> next() })
     private val level = mutableIntStateOf(33)
 
     private fun safe() = (probe.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE) != 0
