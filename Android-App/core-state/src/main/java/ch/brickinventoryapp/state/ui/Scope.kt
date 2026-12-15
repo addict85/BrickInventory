@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -70,12 +72,16 @@ public class ScopeService @Inject constructor(
     /** The value for `storage=`, or null for „all locations“. */
     override fun storageFor(view: ScopeFilter.View): String? = ScopeFilter.storageAsQuery(_storage.value.modes[view])
 
-    override suspend fun setAccount(view: ScopeFilter.View, value: String) {
+    // Choices start on the multi-threaded application scope: one at a time, or a quick second one could store
+    // before the first and leave the screen on one filter while the next start shows the other.
+    private val choosing = Mutex()
+
+    override suspend fun setAccount(view: ScopeFilter.View, value: String): Unit = choosing.withLock {
         store.setAccount(view, value)
         _accounts.update { it.copy(scopeModes = it.scopeModes + (view to value)) }
     }
 
-    override suspend fun applyStorage(view: ScopeFilter.View, value: String) {
+    override suspend fun applyStorage(view: ScopeFilter.View, value: String): Unit = choosing.withLock {
         store.applyStorage(view, value)
         _storage.update { it.copy(modes = it.modes + (view to value)) }
     }
