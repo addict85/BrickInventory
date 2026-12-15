@@ -70,7 +70,7 @@ abgeleitet.</td>
 | **Sicherheit** | zweiter Faktor (TOTP) mit Wiederherstellungscodes, Anmeldesperre je Konto mit wachsender Wartezeit, Sitzungen mit fester Höchstdauer, App-Tokens mit Ablauf; Verwalteraktionen an fremden Konten nur mit eigenem Passwort und im Protokoll |
 | **Einrichtung** | Assistent beim ersten Start; Verwaltung mit Monitoring der Hintergrundläufe und Protokoll |
 | **Aussehen** | fünf Designs, hell und dunkel, für Telefon und Desktop |
-| **Mehrsprachig** | Deutsch und Englisch, Währung frei wählbar |
+| **Mehrsprachig** | Deutsch, Englisch, Französisch und Italienisch (Web-App, Android-App und Mails), Währung frei wählbar |
 
 ---
 

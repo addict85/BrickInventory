@@ -5,6 +5,8 @@
 interface Window {
   I18N_DE: Record<string, string>;
   I18N_EN: Record<string, string>;
+  I18N_FR: Record<string, string>;
+  I18N_IT: Record<string, string>;
   __APP_VERSION: string;
   __bimApplyTheme: (name: string) => void;
   __bimDark: ((value: string) => void) | undefined;

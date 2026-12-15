@@ -1,9 +1,9 @@
 // Ticks of a time axis: whole hours, midnights or month starts, as many as fit.
 
-import { LANG, locale } from '../../i18n.js';
+import { LANG, languageLocale } from '../../i18n.js';
 
 const DAY_MS = 864e5;
-const timeFormat = (/** @type {Intl.DateTimeFormatOptions} */ o) => new Intl.DateTimeFormat(locale(), o);
+const timeFormat = (/** @type {Intl.DateTimeFormatOptions} */ o) => new Intl.DateTimeFormat(languageLocale(), o);
 
 /** Ticks at whole hours. @param {number} of @param {number} bis @param {number} max */
 function hourTicks(of, bis, max) {

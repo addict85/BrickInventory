@@ -12,13 +12,14 @@ import { CATEGORY_WORDS_DE, CATEGORY_PREFIX_DE } from './category-words.js';
  * @type {Record<string, Record<string,string>>}
  */
 export const I18N = {};
-if (window.I18N_DE) I18N.de = window.I18N_DE;
-if (window.I18N_EN) I18N.en = window.I18N_EN;
+// Each locale file sets its own global; only the active one is in the page, the others come via loadLang().
+const GLOBALS = /** @type {const} */ ({ de: 'I18N_DE', en: 'I18N_EN', fr: 'I18N_FR', it: 'I18N_IT' });
+for (const [lang, name] of Object.entries(GLOBALS)) if (window[name]) I18N[lang] = window[name];
 
 /**
  * Load a language file before retranslating: otherwise key names would state there for half a second.
  * If it fails, the previous language stays — the caller checks I18N[lang].
- * @param {string} lang 'de' or 'en'
+ * @param {string} lang one of LANGUAGES
  * @returns {Promise<void>}
  */
 function loadLang(lang) {
@@ -31,7 +32,7 @@ function loadLang(lang) {
       ?.getAttribute('src');
     s.src = listed || '/locales/' + lang + '.js';
     s.onload = () => {
-      const dict = lang === 'en' ? window.I18N_EN : lang === 'de' ? window.I18N_DE : undefined;
+      const dict = window[GLOBALS[/** @type {keyof typeof GLOBALS} */ (lang)]];
       if (dict) I18N[lang] = dict;
       resolve();
     };
@@ -40,11 +41,11 @@ function loadLang(lang) {
   });
 }
 
-// Active language – loaded from localStorage first (instant), then from server
-const _browserLang = navigator.language?.toLowerCase().startsWith('de') ? 'de' : 'en';
-
 // The language goes into a script URL (loadLang) and comes from localStorage or the account: only known values.
-const LANGUAGES = ['de', 'en'];
+const LANGUAGES = Object.keys(GLOBALS);
+
+// Active language – loaded from localStorage first (instant), then from server
+const _browserLang = LANGUAGES.find(l => navigator.language?.toLowerCase().startsWith(l)) ?? 'en';
 /** @param {unknown} lang */
 const knownLang = lang => (typeof lang === 'string' && LANGUAGES.includes(lang) ? lang : _browserLang);
 
@@ -66,17 +67,29 @@ export function setNumbersCurrency(cur) {
     });
 }
 
+/** Where a language is spoken when the account's currency says nothing: francs mean Switzerland. */
+const HOME = /** @type {Record<string, string>} */ ({ de: 'DE', fr: 'FR', it: 'IT' });
+
 /**
- * Number and date format: the browser's regional form if it matches the language (de-DE
- * 1.097,93, de-CH 1’097.93). Otherwise for German the form matching the account currency: CHF writes
- * Swiss, everything else German format; a browser without a region ("de") is no hint at Switzerland.
+ * Language and region for dates, month names and plural rules: the browser's regional form if it
+ * matches the language. Otherwise the form matching the account currency: CHF writes Swiss, everything
+ * else the language's home country; a browser without a region ("de") is no hint at Switzerland.
+ */
+export function languageLocale() {
+  const browser = (typeof navigator !== 'undefined' && navigator.language) || '';
+  if (new RegExp(`^${LANG}-[A-Za-z]{2}$`).test(browser)) return browser;
+  if (LANG === 'en' || !HOME[LANG]) return 'en-GB';
+  return `${LANG}-${_currency === 'CHF' ? 'CH' : HOME[LANG]}`;
+}
+
+/**
+ * Number format (de-DE 1.097,93, de-CH 1’097.93). Switzerland writes amounts the same in every
+ * language, and CLDR's fr-CH and it-CH do not ("1 097,93", no grouping): every Swiss locale takes
+ * de-CH, as the Android app does (NumbersLocale.kt).
  */
 export function locale() {
-  const browser = (typeof navigator !== 'undefined' && navigator.language) || '';
-  const fits = new RegExp(`^${LANG === 'en' ? 'en' : 'de'}-[A-Za-z]{2}$`).test(browser);
-  if (fits) return browser;
-  if (LANG === 'en') return 'en-GB';
-  return _currency === 'CHF' ? 'de-CH' : 'de-DE';
+  const chosen = languageLocale();
+  return chosen.endsWith('-CH') ? 'de-CH' : chosen;
 }
 
 /**
@@ -106,7 +119,7 @@ function _i18nEsc(v) {
 function pluralKey(dict, key, vars) {
   const number = vars ? (vars.n ?? vars.count) : undefined;
   if (typeof number !== 'number' || !Number.isFinite(number)) return key;
-  const form = key + '_' + new Intl.PluralRules(locale()).select(number);
+  const form = key + '_' + new Intl.PluralRules(languageLocale()).select(number);
   return dict[form] || I18N.de?.[form] ? form : key;
 }
 
@@ -318,7 +331,7 @@ export function translateWithin(root) {
 
 /**
  * Apply the language and rewrite all statically translated places.
- * @param {string} lang 'de' or 'en'
+ * @param {string} lang one of LANGUAGES
  * @param {boolean} persist also save it on the account
  */
 export function applyLang(lang, persist) {

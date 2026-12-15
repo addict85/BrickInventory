@@ -72,8 +72,8 @@ const VIEW = {
   ...Object.fromEntries(Object.entries(PATHS_EN).map(([a, p]) => [p, a])),
   ...Object.fromEntries(Object.entries(PATHS).map(([a, p]) => [p, a])),
 };
-/** The path the address shows, in the interface's language. @param {string} view */
-const pathFor = view => (LANG === 'en' ? PATHS_EN : PATHS)[view];
+/** The path the address shows: German slugs for German, the English ones for every other language. @param {string} view */
+const pathFor = view => (LANG === 'de' ? PATHS : PATHS_EN)[view];
 const VIEWS = new Set([
   'profile',
   'vouchers',
@@ -127,7 +127,7 @@ const PARAMS_EN = {
 };
 const PARAMS_DE = Object.fromEntries(Object.entries(PARAMS_EN).map(([de, en]) => [en, de]));
 /** @param {string} name the German name @returns {string} the name in the address */
-const paramFor = name => (LANG === 'en' ? (PARAMS_EN[name] ?? name) : name);
+const paramFor = name => (LANG === 'de' ? name : (PARAMS_EN[name] ?? name));
 const FILTER_FIELD = new Map(Object.entries(FILTER).flatMap(([a, f]) => Object.keys(f).map(id => [id, a])));
 /** Values that state in the fields on load: they do not belong in the address. */
 const _default = new Map();

@@ -8,7 +8,9 @@
  * And no text may name an environment variable by its old German name (RENAMED_VARIABLES in
  * src/infra/configEnvironment.ts): an operator searching for it finds it nowhere. Arrows ↑ ↓ say no
  * direction in words (newest or oldest first?) and a screen reader reads “arrow”. English is British
- * (colour, catalogue): one spelling throughout. `npm run lint` runs it.
+ * (colour, catalogue): one spelling throughout. Every language file names exactly the keys of de.js with
+ * the same {placeholders}: a missing key would show German in a French page, a lost {n} a bare number.
+ * `npm run lint` runs it.
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -16,7 +18,12 @@ const vm = require('node:vm');
 
 const ROOT = path.join(__dirname, '..');
 /** @type {Record<string, [string, string]>} */
-const LOCALES = { de: ['I18N_DE', 'Mehr'], en: ['I18N_EN', 'More'] };
+const LOCALES = {
+  de: ['I18N_DE', 'Mehr'],
+  en: ['I18N_EN', 'More'],
+  fr: ['I18N_FR', 'Plus'],
+  it: ['I18N_IT', 'Altro'],
+};
 
 /** @param {string} lang @param {string} name @returns {Record<string, string>} */
 function locale(lang, name) {
@@ -51,6 +58,24 @@ for (const [lang, [name]] of Object.entries(LOCALES))
 for (const [lang, [name]] of Object.entries(LOCALES))
   for (const [key, text] of Object.entries(locale(lang, name)))
     if (/[↑↓]/.test(String(text))) errors.push(`${lang}.js ${key}: an arrow instead of words`);
+/** @param {unknown} text */
+const placeholders = text =>
+  [...String(text).matchAll(/\{(\w+)\}/g)]
+    .map(m => m[1])
+    .sort()
+    .join(',');
+const german = locale('de', 'I18N_DE');
+for (const [lang, [name]] of Object.entries(LOCALES)) {
+  const texts = locale(lang, name);
+  for (const key of Object.keys(german)) {
+    if (!(key in texts)) errors.push(`${lang}.js ${key}: missing`);
+    else if (placeholders(texts[key]) !== placeholders(german[key]))
+      errors.push(
+        `${lang}.js ${key}: placeholders {${placeholders(texts[key])}} instead of {${placeholders(german[key])}}`,
+      );
+  }
+  for (const key of Object.keys(texts)) if (!(key in german)) errors.push(`${lang}.js ${key}: not in de.js`);
+}
 for (const [key, text] of Object.entries(locale('en', 'I18N_EN')))
   if (/\b(catalogs?|colors?)\b/i.test(String(text))) errors.push(`en.js ${key}: American spelling`);
 
@@ -58,4 +83,4 @@ if (errors.length) {
   console.error(`[locale-texts] ${errors.length} deviation(s):\n  ${errors.join('\n  ')}`);
   process.exit(1);
 }
-console.log('[locale-texts] menu paths and variable names agree');
+console.log('[locale-texts] keys, placeholders, menu paths and variable names agree');

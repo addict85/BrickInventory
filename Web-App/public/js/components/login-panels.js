@@ -65,7 +65,7 @@ G('link-register')?.addEventListener('click', e => {
   e.preventDefault();
   showPanel('register', true);
   const rl = G('reg-lang');
-  if (rl && (LANG === 'de' || LANG === 'en')) rl.value = LANG;
+  if (rl && [...rl.options].some(o => o.value === LANG)) rl.value = LANG;
 });
 G('link-forgot')?.addEventListener('click', e => {
   e.preventDefault();

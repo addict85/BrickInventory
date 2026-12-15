@@ -1,4 +1,4 @@
-import { LANG, locale, tRaw } from '../../i18n.js';
+import { LANG, languageLocale, locale, tRaw } from '../../i18n.js';
 import { accountCurrency } from '../core/state.js';
 
 // Numbers, amounts and dates in the notation of the UI language, one version for all views.
@@ -116,8 +116,17 @@ export function amountExample(v) {
 }
 
 /**
- * Percent in the UI's form (de-DE "+51,1 %", en-GB "+51.1%"), so that it does not state in a second notation next to the amounts from
- * fmtN().
+ * French sets the percent sign apart with a narrow no-break space ("+16,1 %"), whatever the number
+ * format's region writes; CLDR has none for fr-CH and a wide one for fr-FR. Same rule as the app.
+ * @param {string} text
+ */
+function percentSpacing(text) {
+  return LANG === 'fr' ? text.replace(/\s*%/u, '\u202f%') : text;
+}
+
+/**
+ * Percent in the UI's form (de-DE "+51,1 %", en-GB "+51.1%", fr "+16.1 %"), so that it does not stand in a
+ * second notation next to the amounts from fmtN().
  * @param {number|string} v  percentage value (51.1, not 0.511)
  * @param {{sign?: boolean, places?: number}} [o]
  */
@@ -125,12 +134,14 @@ export function fmtPct(v, o = {}) {
   const n = parseFloat(String(v));
   if (!Number.isFinite(n)) return '—';
   const places = o.places ?? 1;
-  return new Intl.NumberFormat(locale(), {
-    style: 'percent',
-    minimumFractionDigits: places,
-    maximumFractionDigits: places,
-    signDisplay: o.sign === false ? 'auto' : 'exceptZero',
-  }).format(n / 100);
+  return percentSpacing(
+    new Intl.NumberFormat(locale(), {
+      style: 'percent',
+      minimumFractionDigits: places,
+      maximumFractionDigits: places,
+      signDisplay: o.sign === false ? 'auto' : 'exceptZero',
+    }).format(n / 100),
+  );
 }
 
 /**
@@ -155,7 +166,7 @@ export function browserWritesDateHowApp(iso) {
   /** @type {Intl.DateTimeFormatOptions} */
   const o = { day: '2-digit', month: '2-digit', year: 'numeric' };
   try {
-    return d.toLocaleDateString(navigator.language, o) === d.toLocaleDateString(locale(), o);
+    return d.toLocaleDateString(navigator.language, o) === d.toLocaleDateString(languageLocale(), o);
   } catch {
     return false;
   }
@@ -201,7 +212,7 @@ export function fmtDate(v, kind = 'tag') {
     v instanceof Date ? v : new Date(typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v + 'T00:00:00' : v);
   if (Number.isNaN(d.getTime())) return '';
   if (kind === 'when') return whenText(d);
-  return new Intl.DateTimeFormat(locale(), dateOptions(kind)).format(d);
+  return new Intl.DateTimeFormat(languageLocale(), dateOptions(kind)).format(d);
 }
 
 /** Today as YYYY-MM-DD in the device's calendar. */

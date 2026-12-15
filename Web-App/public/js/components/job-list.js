@@ -6,7 +6,7 @@ import { api } from '../generic/api.js';
 import { ico, G, setHtml } from '../generic/dom.js';
 import { fmtDate } from '../generic/format.js';
 import { toast, showError } from '../generic/messages.js';
-import { locale, t, tRaw } from '../../i18n.js';
+import { languageLocale, t, tRaw } from '../../i18n.js';
 import { kindName, statusName } from './job-names.js';
 import { viewState } from '../core/view-state.js';
 import { textFromParts } from './text-parts.js';
@@ -119,7 +119,7 @@ function jobCounts(d) {
     }
     if (a.attempts > 1 || a.error_message) afterError[a.type] = (afterError[a.type] || 0) + 1;
   }
-  const kinds = Object.keys(number).sort((a, b) => kindName(a).localeCompare(kindName(b), locale()));
+  const kinds = Object.keys(number).sort((a, b) => kindName(a).localeCompare(kindName(b), languageLocale()));
   return { number, next, kinds, afterError };
 }
 

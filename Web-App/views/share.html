@@ -38,8 +38,10 @@
     <div class="hright share-hright">
       <label class="vh" for="share-lang" data-i18n="share.language">Sprache</label>
       <select id="share-lang" class="share-lang w-auto">
-        <option value="de">Deutsch</option>
-        <option value="en">English</option>
+        <option value="de" lang="de">Deutsch</option>
+        <option value="en" lang="en">English</option>
+        <option value="fr" lang="fr">Français</option>
+        <option value="it" lang="it">Italiano</option>
       </select>
       <button type="button" class="btn bs btn-sm" id="share-logout" hidden><svg class="ico" aria-hidden="true"><use href="#i-logout"/></svg> <span class="share-logout-text" data-i18n="share.logout">Auf diesem Gerät beenden</span></button>
     </div>
@@ -118,7 +120,7 @@
 
 <script src="/locales/de.js?v=1" data-i18n-locale></script>
 <template id="pdfjs-source"><script type="module" src="/js/pdfjs-boot.js?v=1"></script></template>
-<template id="locale-sources"><script src="/locales/de.js?v=1" data-lang="de"></script><script src="/locales/en.js?v=1" data-lang="en"></script></template>
+<template id="locale-sources"><script src="/locales/de.js?v=1" data-lang="de"></script><script src="/locales/en.js?v=1" data-lang="en"></script><script src="/locales/fr.js?v=1" data-lang="fr"></script><script src="/locales/it.js?v=1" data-lang="it"></script></template>
 <script type="module" src="/js/share.bundle.js?v=1"></script>
 </body>
 </html>
