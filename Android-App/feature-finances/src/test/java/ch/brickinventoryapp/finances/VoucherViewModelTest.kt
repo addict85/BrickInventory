@@ -47,6 +47,11 @@ import java.io.File
  *  - patch voucher-number-saved: keepForm() also writes the number → red in
  *    the same test (the handle holds a secret).
  *
+ * Counter-checks (15.12.2026, each alone, then reverted):
+ *   G  handleResponse() without clear() on success → red “a typed voucher is created …” (number kept)
+ *   H  the plural branch never taken (`takeIf { it.newValue == -1 }`) → red “a PDF with several cards …”
+ *   I  the failure branch shows vouchers_saved → red “a refused save …”
+ *
  * Counter-checks, measured red as patches (patch since removed):
  *   voucher-account-limit-ignored  the server account limit does not abort the balance pass
  *       → red “the account limit aborts the pass”
@@ -179,6 +184,47 @@ class VoucherViewModelTest {
         assertNull(vm.state.value.balanceRun)
         assertNull(vm.state.value.balanceRunning)
         assertEquals("t${R.string.vouchers_balance_all_done}", channel.text)
+    }
+
+    @Test
+    fun `a typed voucher is created, the form empties and the list is fetched again`() {
+        vm.shown(server)
+        server.enqueue(response("""{"success":true}"""))
+        server.enqueue(response(NO_CARDS))
+        vm.form.setField(number = "6000111122223333", pin = "", amount = "12,5", currency = "CHF")
+        vm.form.persist(null)
+        until("saved") { !vm.state.value.save.running && server.requestCount == 4 && channel.text != null }
+
+        assertEquals("t${R.string.vouchers_saved}", channel.text)
+        assertEquals("", vm.state.value.number)
+        val create = server.takeRequest()
+        assertEquals("POST", create.method)
+        assertTrue(create.body.readUtf8().contains("12.5"))
+    }
+
+    @Test
+    fun `a PDF with several cards reports how many were added and updated`() {
+        vm.shown(server)
+        server.enqueue(
+            response(
+                """{"success":true,"multiple":{"results":[],"added":2,"updated":1,"errors":0,"total":3}}"""
+            )
+        )
+        server.enqueue(response(NO_CARDS))
+        vm.form.persist { "application/pdf" to byteArrayOf(37, 80, 68, 70) }
+        until("reported") { !vm.state.value.save.running && server.requestCount == 4 && channel.text != null }
+        assertEquals("t${R.string.vouchers_import_done}", channel.text)
+    }
+
+    @Test
+    fun `a refused save says why and keeps the form`() {
+        vm.shown(server)
+        server.enqueue(response("""{"success":false,"error":"kaputt"}""", 500))
+        vm.form.setField(number = "6000111122223333", pin = "", amount = "10", currency = "CHF")
+        vm.form.persist(null)
+        until("refused") { !vm.state.value.save.running && server.requestCount == 3 && channel.text != null }
+        assertTrue("not the success text: ${channel.text}", channel.text != "t${R.string.vouchers_saved}")
+        assertEquals("6000111122223333", vm.state.value.number)
     }
 
     // Counter-check (measured 02.11.2026): `|| d.reason == "account"` removed in the ViewModel
