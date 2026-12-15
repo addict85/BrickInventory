@@ -1,12 +1,11 @@
 /**
  * A guest reads the building instructions of a shared set as the owner does (docs/sharing.md): the set
- * detail lists the catalog's instructions, and the PDF comes from the guest route, for a set the share
- * shows only, never an owner's own upload, never without a guest session.
+ * detail lists the catalog's instructions and then the owner's own (`manual`), the catalog's PDF comes
+ * from …/instructions/:id, an own upload from …/uploads/:id, each only for a row of its own table and a
+ * set the share shows, never without a guest session.
  *
- * Counter-checks (seen red on 14.12.2026, each alone, then reverted):
- *   A  in db/base.sql a policy share_read on `instructions` for the view `sets`, and in src/shares/views.ts
- *      catalogInstructions() without the filter on is_manual → red: “the set detail lists the catalog's
- *      instructions …” (the upload stands in the list; with the policy alone it stays green)
+ * Counter-checks (A–E seen red on 14.12.2026, F–K on 15.12.2026, each alone, then reverted):
+ *   A  (old form, filter on is_manual) replaced by F
  *   B  guestInstructionFile() taking the set's first instruction instead of the one with the id → red:
  *      “a set the share does not show …” (the id of another set answers 200)
  *   C  in routes/api/shareGuest.ts the PDF route behind guestGuard() without the view `sets` → red:
@@ -15,6 +14,17 @@
  *      a PDF (401 not_signed_in at the entrance)
  *   E  in src/shares/http/guestGuard.ts `continued` always false → red: “Range requests of the viewer
  *      do not draw …” (429 for the Range request)
+ *   F  migration 0158 without its policy → red: “the set detail lists the catalog's instructions, then
+ *      the owner's own” (the upload is missing) and “an own upload comes …” (404)
+ *   G  in src/shares/views.ts guestFile() without `x.is_manual === manual` → red: “an upload of another
+ *      account, …” (the catalog id on the uploads route answers 200) and “a set the share does not show …”
+ *   H  guestFile() looking in all of the owner's sets instead of heldSet() → red: “an upload of another
+ *      account, …” (the other set's upload answers 200)
+ *   I  0158's policy as `row_security_share_owner(ARRAY['sets']) IS NOT NULL` and ownInstructions()
+ *      without `user_id = ANY($1)` → red: “an upload of another account, …” (200); either alone stays green
+ *   J  GUEST_DETAIL in src/account/http/inbox.ts without uploads/… → red: “an own upload comes …” (401)
+ *   K  the uploads route behind guestGuard() without the view `sets` → red: “a share without sets …”
+ *      (404 instead of 403)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL, roles separated (npm test).
  */
@@ -41,7 +51,9 @@ const sent = mailFake();
 const P = process.pid;
 const SN = `8${P % 100000}-1`;
 const FOREIGN = `9${P % 100000}-1`;
+const OTHER = `7${P % 100000}-1`;
 const INSTR = path.join(ROOT_DIR, 'data', 'instructions');
+const UPLOADS = path.join(ROOT_DIR, 'data', 'uploads');
 const PDF = `%PDF-1.4\n${'x'.repeat(4000)}\n%%EOF\n`;
 
 test('building instructions for a guest', { concurrency: 1, timeout: 120_000 }, async t => {
@@ -50,8 +62,18 @@ test('building instructions for a guest', { concurrency: 1, timeout: 120_000 }, 
   await db.run('DELETE FROM users WHERE username = $1', [name]);
   const ownerId = (await db.get(`INSERT INTO users (username, password_hash) VALUES ($1, 'x') RETURNING id`, [name]))
     .id;
-  await db.run(`INSERT INTO sets (user_id, set_number) VALUES ($1, $2)`, [ownerId, SN]);
-  await db.run(`INSERT INTO set_acquisitions (user_id, set_number, currency) VALUES ($1, $2, 'CHF')`, [ownerId, SN]);
+  const other = `gi_other_${P}`;
+  await db.run('DELETE FROM users WHERE username = $1', [other]);
+  const otherId = (await db.get(`INSERT INTO users (username, password_hash) VALUES ($1, 'x') RETURNING id`, [other]))
+    .id;
+  for (const [uid, sn] of [
+    [ownerId, SN],
+    [ownerId, OTHER],
+    [otherId, SN],
+  ]) {
+    await db.run(`INSERT INTO sets (user_id, set_number) VALUES ($1, $2)`, [uid, sn]);
+    await db.run(`INSERT INTO set_acquisitions (user_id, set_number, currency) VALUES ($1, $2, 'CHF')`, [uid, sn]);
+  }
   await db.run('DELETE FROM shared_instructions WHERE set_number = ANY($1)', [[SN, FOREIGN]]);
   const shared = async (sn, url, file) =>
     (
@@ -63,15 +85,33 @@ test('building instructions for a guest', { concurrency: 1, timeout: 120_000 }, 
   const withFile = await shared(SN, 'https://example.org/a.pdf', `${SN}_1.pdf`);
   const withoutFile = await shared(SN, 'https://example.org/b', null);
   const foreign = await shared(FOREIGN, 'https://example.org/c.pdf', `${FOREIGN}_1.pdf`);
-  // Its own sequence: an upload whose id is also a catalog id of the set would prove nothing.
-  let upload = 0;
-  for (let n = 0; !upload || upload === withFile || upload === withoutFile; n++)
-    upload = (
-      await db.get(
+  /** An own upload with a file; its own sequence, so an id that is also a catalog id of the set is dropped
+   * and drawn again: it would prove nothing on the wrong route. */
+  const ownUpload = async (uid, sn, file) => {
+    const rel = `/data/uploads/${uid}/${file}`;
+    for (;;) {
+      const { id } = await db.get(
         `INSERT INTO instructions (user_id, set_number, url, description, local_path) VALUES ($1, $2, $3, 'Eigene', $3) RETURNING id`,
-        [ownerId, SN, `/data/uploads/${ownerId}/eigene-${n}.pdf`],
-      )
-    ).id;
+        [uid, sn, rel],
+      );
+      if (id !== withFile && id !== withoutFile) {
+        fs.mkdirSync(path.join(UPLOADS, String(uid)), { recursive: true });
+        fs.writeFileSync(path.join(UPLOADS, String(uid), file), PDF);
+        return id;
+      }
+      await db.run('DELETE FROM instructions WHERE id = $1', [id]);
+    }
+  };
+  const upload = await ownUpload(ownerId, SN, 'eigene.pdf');
+  const otherSetUpload = await ownUpload(ownerId, OTHER, 'andere.pdf');
+  const foreignUpload = await ownUpload(otherId, SN, 'fremde.pdf');
+  // A remembered link: no file, only its address.
+  const link = (
+    await db.get(
+      `INSERT INTO instructions (user_id, set_number, url, description) VALUES ($1, $2, 'https://example.org/eigen', 'Link') RETURNING id`,
+      [ownerId, SN],
+    )
+  ).id;
   fs.mkdirSync(INSTR, { recursive: true });
   fs.writeFileSync(path.join(INSTR, `${SN}_1.pdf`), PDF);
   fs.writeFileSync(path.join(INSTR, `${FOREIGN}_1.pdf`), PDF);
@@ -80,7 +120,7 @@ test('building instructions for a guest', { concurrency: 1, timeout: 120_000 }, 
   t.after(async () => {
     await leaveMail();
     await db.run('DELETE FROM shared_instructions WHERE set_number = ANY($1)', [[SN, FOREIGN]]).catch(() => {});
-    await db.run('DELETE FROM users WHERE id = $1', [ownerId]).catch(() => {});
+    await db.run('DELETE FROM users WHERE id = ANY($1)', [[ownerId, otherId]]).catch(() => {});
     await db.run(`DELETE FROM rate_limit_attempts WHERE key LIKE 'share-%'`).catch(() => {});
     await db.pool.end().catch(() => {});
     fs.rmSync(ROOT_DIR, { recursive: true, force: true });
@@ -110,18 +150,47 @@ test('building instructions for a guest', { concurrency: 1, timeout: 120_000 }, 
     return { share: created.body.share.id, auth: { authorization: `Share ${confirmed.body.guest_token}` } };
   };
   const setsGuest = await guestOf(['sets'], 1);
-  const pdf = (sn, id, headers = setsGuest.auth) =>
-    fetch(`${guestSrv.base}/api/v2/share/sets/${sn}/instructions/${id}`, { headers });
+  const pdf = (sn, id, headers = setsGuest.auth, kind = 'instructions') =>
+    fetch(`${guestSrv.base}/api/v2/share/sets/${sn}/${kind}/${id}`, { headers });
+  const own = (sn, id, headers = setsGuest.auth) => pdf(sn, id, headers, 'uploads');
 
-  await t.test("the set detail lists the catalog's instructions, not the owner's upload", async () => {
+  await t.test("the set detail lists the catalog's instructions, then the owner's own", async () => {
     const r = await json(guestSrv.base, 'GET', `/api/v2/share/sets/${SN}`, undefined, setsGuest.auth);
     assert.equal(r.status, 200, JSON.stringify(r.body));
-    const listed = r.body.instructions.map(i => [i.id, i.has_file, i.url]).sort((a, b) => a[0] - b[0]);
-    assert.deepEqual(listed, [
-      [withFile, true, 'https://example.org/a.pdf'],
-      [withoutFile, false, 'https://example.org/b'],
+    const listed = r.body.instructions.map(i => [i.manual, i.id, i.has_file, i.url]);
+    assert.deepEqual(
+      listed.map(i => i[0]),
+      [false, false, true, true],
+      "the catalog first, as in the owner's detail",
+    );
+    const catalog = listed.filter(i => !i[0]).sort((a, b) => a[1] - b[1]);
+    assert.deepEqual(
+      listed.filter(i => i[0]).sort((a, b) => a[1] - b[1]),
+      [
+        [true, upload, true, `/api/v2/share/sets/${SN}/uploads/${upload}`],
+        [true, link, false, 'https://example.org/eigen'],
+      ],
+    );
+    assert.deepEqual(catalog, [
+      [false, withFile, true, 'https://example.org/a.pdf'],
+      [false, withoutFile, false, 'https://example.org/b'],
     ]);
-    assert.ok(!JSON.stringify(r.body).includes('uploads'), 'an upload of the owner leaked');
+    assert.ok(!JSON.stringify(r.body).includes('/data/uploads'), "the owner's account folder leaked");
+  });
+
+  await t.test('an own upload comes from the uploads route, as an attachment that runs nothing', async () => {
+    const r = await own(SN, upload);
+    assert.equal(r.status, 200);
+    assert.equal(await r.text(), PDF);
+    assert.match(r.headers.get('content-disposition') ?? '', /^attachment/);
+    assert.match(r.headers.get('content-security-policy') ?? '', /sandbox/);
+  });
+
+  await t.test('an upload of another account, of another set, a catalog id or a link is 404 there', async () => {
+    assert.equal((await own(SN, foreignUpload)).status, 404, 'another account');
+    assert.equal((await own(SN, otherSetUpload)).status, 404, 'another set');
+    assert.equal((await own(SN, withFile)).status, 404, 'a catalog id');
+    assert.equal((await own(SN, link)).status, 404, 'a link without file');
   });
 
   await t.test('the PDF comes whole and in Range requests, as an attachment that runs nothing', async () => {
@@ -147,9 +216,11 @@ test('building instructions for a guest', { concurrency: 1, timeout: 120_000 }, 
     for (const r of [
       await json(guestSrv.base, 'GET', `/api/v2/share/sets/${SN}`, undefined, partsGuest.auth),
       await json(guestSrv.base, 'GET', `/api/v2/share/sets/${SN}/instructions/${withFile}`, undefined, partsGuest.auth),
+      await json(guestSrv.base, 'GET', `/api/v2/share/sets/${SN}/uploads/${upload}`, undefined, partsGuest.auth),
     ])
       assert.deepEqual([r.status, r.body?.code], [403, 'share_view_not_allowed']);
     assert.equal((await pdf(SN, withFile, { authorization: '' })).status, 401);
+    assert.equal((await own(SN, upload, { authorization: '' })).status, 401);
   });
 
   await t.test('Range requests of the viewer do not draw from the share budget', async () => {

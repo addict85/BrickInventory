@@ -13102,6 +13102,51 @@
         "x-small": true
       }
     },
+    "/api/v2/share/sets/{setNumber}/uploads/{id}": {
+      "get": {
+        "tags": [
+          "shares"
+        ],
+        "parameters": [
+          {
+            "name": "setNumber",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,15}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/pdf": {}
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v2/share/wanted": {
       "get": {
         "tags": [
@@ -19333,13 +19378,17 @@
           },
           "has_file": {
             "type": "boolean"
+          },
+          "manual": {
+            "type": "boolean"
           }
         },
         "required": [
           "id",
           "description",
           "url",
-          "has_file"
+          "has_file",
+          "manual"
         ],
         "additionalProperties": {}
       },

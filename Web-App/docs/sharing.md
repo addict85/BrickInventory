@@ -53,18 +53,21 @@ Gast (ohne Konto; offen am Eingang, `PUBLIC_ROUTES`):
 | `POST /api/v2/share/logout` | beendet die Gastsitzung dieses Geräts |
 | `GET /api/v2/share/info` | `{ share: { owner_name, views, show_purchase_prices, expires_at } }`, zählt als „geöffnet“ |
 | `GET /api/v2/share/sets` · `parts` · `minifigs` · `wanted` | eigene Projektionen, `search`, `page`, `page_size`; ein nicht freigegebener Bereich ist 403 `share_view_not_allowed` |
-| `GET /api/v2/share/sets/:setNumber` · `…/price-history` | ein Set mit seinen Katalog-Anleitungen (`instructions[]`: `id`, `description`, `url`, `has_file`), sein Preisverlauf; ein Set, das die Freigabe nicht zeigt, ist 404 |
-| `GET /api/v2/share/sets/:setNumber/instructions/:id` | das PDF einer Anleitung mit `has_file` (Anhang, Range-Anfragen; nur die erste Anfrage zählt gegen das Gastbudget); eigene Uploads des Besitzers nie |
+| `GET /api/v2/share/sets/:setNumber` · `…/price-history` | ein Set mit seinen Anleitungen in der Reihenfolge des Besitzers (`instructions[]`: `id`, `description`, `url`, `has_file`, `manual`), sein Preisverlauf; ein Set, das die Freigabe nicht zeigt, ist 404 |
+| `GET /api/v2/share/sets/:setNumber/instructions/:id` | das PDF einer Katalog-Anleitung mit `has_file` (Anhang, Range-Anfragen; nur die erste Anfrage zählt gegen das Gastbudget) |
+| `GET /api/v2/share/sets/:setNumber/uploads/:id` | die Datei einer eigenen Anleitung des Besitzers (`manual`, `has_file`) zu diesem Set, sonst 404; wie oben |
 | `GET /api/v2/share/finances` | Marktwert, Verlauf, Sets mit Marktpreis; Kaufpreise, Einstand und Gewinn nur bei „Kaufpreise zeigen“, sonst `null` |
 
 Die App schickt die Gastsitzung als `Authorization: Share <guest_token>`. Bilder (`/images/…`,
 `/api/v2/img-proxy`) nehmen Cookie und Kopfzeile ebenso.
 
-Anleitungen sind Katalogdaten (`shared_instructions`, je Set für alle Konten gleich); ein Gast mit
-„Sets“ sieht sie im Set-Dialog wie der Besitzer und öffnet das PDF im Betrachter der App: im Web
-über die Gastroute (Cookie), in der App über dieselbe Route mit der Gastsitzung, nur im Speicher
-(memfd, höchstens 64 MB) wie ein Gutschein-PDF, damit nichts einer Freigabe auf dem Gerät bleibt.
-Eigene Uploads des Besitzers sieht ein Gast nicht. Fehlercodes: `share_revoked`,
+Ein Gast mit „Sets“ sieht im Set-Dialog dieselben Anleitungen wie der Besitzer: die Katalogdaten
+(`shared_instructions`, je Set für alle Konten gleich) und danach die eigenen des Besitzers
+(Tabelle `instructions`, `manual: true`; Uploads unter `data/uploads/`, gemerkte Links nur mit
+`url`). Die Nummern beider Tabellen können gleich sein, deshalb hat jede ihre Dateiroute. Das PDF
+öffnet im Betrachter der App: im Web über die Gastroute (Cookie), in der App über dieselbe Route
+mit der Gastsitzung, nur im Speicher (memfd, höchstens 64 MB) wie ein Gutschein-PDF, damit nichts
+einer Freigabe auf dem Gerät bleibt. Gutscheine sieht ein Gast nie. Fehlercodes: `share_revoked`,
 `share_expired` (410), `share_session_invalid` (401), `share_code_invalid` (400),
 `share_view_not_allowed` (403), `too_many_requests` (429).
 

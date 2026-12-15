@@ -1315,11 +1315,13 @@ fun testGuestInstruction(
     description: String? = null,
     url: String = "",
     hasFile: Boolean = false,
+    manual: Boolean = false,
 ): GuestInstruction = GuestInstruction(
     id = id,
     description = description,
     url = url,
     hasFile = hasFile,
+    manual = manual,
 )
 
 fun testGuestMinifig(

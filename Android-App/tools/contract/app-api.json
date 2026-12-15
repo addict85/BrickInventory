@@ -3169,7 +3169,7 @@
             }
           ],
           "doc": [
-            "/** One shared set with its catalog instructions. */"
+            "/** One shared set with its instructions, the catalog's and the owner's own. */"
           ]
         },
         {
@@ -3197,6 +3197,33 @@
           ],
           "doc": [
             "/** An instruction PDF of a shared set, streamed: the caller reads it with an upper bound. */"
+          ]
+        },
+        {
+          "name": "downloadShareUpload",
+          "route": "GET /api/v2/share/sets/{setNumber}/uploads/{id}",
+          "returns": "okhttp3.ResponseBody",
+          "streaming": true,
+          "params": [
+            {
+              "in": "header",
+              "wire": "Authorization",
+              "name": "auth",
+              "type": "String"
+            },
+            {
+              "in": "path",
+              "name": "setNumber",
+              "type": "String"
+            },
+            {
+              "in": "path",
+              "name": "id",
+              "type": "Int"
+            }
+          ],
+          "doc": [
+            "/** The owner's own instruction file of a shared set, streamed like the catalog's. */"
           ]
         },
         {

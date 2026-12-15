@@ -88,14 +88,18 @@ export const GuestSet = z.looseObject({
   pnl_percent: z.number().nullable(),
   image: GuestImage,
 });
-/** A catalog instruction of the set; the owner's own uploads are not shared. */
+/** An instruction of the set as the owner's detail lists it: the catalog's, then his own (`manual`). */
 export const GuestInstruction = z.looseObject({
+  /** Counted apart for catalog and own instructions; only with `manual` does it name one. */
   id: whole,
   description: z.string().nullable(),
   /** Where the instruction came from; opened outside the app when there is no file. */
   url: z.string(),
-  /** The PDF lies on the server: GET /api/v2/share/sets/:setNumber/instructions/:id delivers it. */
+  /** The file lies on the server: GET /api/v2/share/sets/:setNumber/instructions/:id delivers it, for
+   * `manual` GET /api/v2/share/sets/:setNumber/uploads/:id. */
   has_file: z.boolean(),
+  /** The owner's own instruction (an upload or a remembered link), not the catalog's. */
+  manual: z.boolean(),
 });
 /** One set opened by the guest: the tile's fields and its instructions, no storage, note or account. */
 export const GuestSetResponse = z.looseObject({
@@ -250,6 +254,7 @@ export const routes = {
   'GET /api/v2/share/sets/:setNumber': { small: true, response: GuestSetResponse },
   'GET /api/v2/share/sets/:setNumber/price-history': { small: true, response: GuestPriceHistoryResponse },
   'GET /api/v2/share/sets/:setNumber/instructions/:id': { kind: 'pdf' },
+  'GET /api/v2/share/sets/:setNumber/uploads/:id': { kind: 'pdf' },
   'GET /api/v2/share/parts': { response: GuestPartsResponse, query: GUEST_LIST },
   'GET /api/v2/share/parts/:partNumber/:colorId': { small: true, response: GuestComponentResponse },
   'GET /api/v2/share/minifigs': { response: GuestMinifigsResponse, query: GUEST_LIST },

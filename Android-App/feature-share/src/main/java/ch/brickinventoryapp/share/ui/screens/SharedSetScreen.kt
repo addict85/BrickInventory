@@ -138,7 +138,7 @@ private fun LazyListScope.detail(
                     i.description ?: stringResource(R.string.detail_instruction_default),
                     i.url,
                     onOpen = { open(i) },
-                    modifier = Modifier.testTag("shared-instruction-${i.id}"),
+                    modifier = Modifier.testTag("shared-instruction-${if (i.manual) "own-" else ""}${i.id}"),
                 )
             }
         }

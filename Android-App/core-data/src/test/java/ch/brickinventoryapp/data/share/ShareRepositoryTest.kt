@@ -66,6 +66,8 @@ import javax.net.ssl.X509ExtendedTrustManager
  *      instructions and their PDF …“ (no Share header)
  *   J  instructionPdf() reading the body without the isSuccessful check → red „a set's instructions and their
  *      PDF …“ (the 404's error text instead of DownloadFailed(404))
+ *   K  (15.12.2026) instructionPdf() always calling downloadShareInstruction() → red „a set's instructions and
+ *      their PDF …“ (the owner's own PDF asked at …/instructions/7); set() dropping `manual` → red there too
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -167,12 +169,18 @@ class ShareRepositoryTest {
 
     @Test
     fun `a set's instructions and their PDF come with the guest session, the PDF only into memory`() = runBlocking {
-        start(200 to SENT, 200 to CONFIRMED, 200 to SET, 200 to PDF, 404 to MISSING)
+        start(200 to SENT, 200 to CONFIRMED, 200 to SET, 200 to PDF, 404 to MISSING, 200 to PDF)
         val repo = repository()
         val id = confirmed(repo)
         val detail = (repo.set(id, "75001-1") as ShareResult.Ok).value
         assertEquals("Geteiltes Set", detail.set.name)
-        assertEquals(listOf(SharedInstruction(7, "Heft 1", "https://example.org/a.pdf", true)), detail.instructions)
+        assertEquals(
+            listOf(
+                SharedInstruction(7, "Heft 1", "https://example.org/a.pdf", true),
+                SharedInstruction(7, "Eigenes", "/api/v2/share/sets/75001-1/uploads/7", true, manual = true),
+            ),
+            detail.instructions,
+        )
         val loaded = mutableListOf<Long>()
         val pdf = repo.instructionPdf(SharedPdf(id, "75001-1", 7)) { got, _ -> loaded += got }
         assertEquals(PDF, pdf.decodeToString())
@@ -183,6 +191,9 @@ class ShareRepositoryTest {
         assertEquals("Share $GUEST", request.getHeader("Authorization"))
         val refused = runCatching { repo.instructionPdf(SharedPdf(id, "75001-1", 8)) { _, _ -> } }.exceptionOrNull()
         assertEquals(404, (refused as? DownloadFailed)?.status)
+        server.takeRequest()
+        assertEquals(PDF, repo.instructionPdf(SharedPdf(id, "75001-1", 7, manual = true)) { _, _ -> }.decodeToString())
+        assertEquals("/api/v2/share/sets/75001-1/uploads/7", server.takeRequest(1, TimeUnit.SECONDS)?.path)
         val written = File(ctx.applicationInfo.dataDir).walkTopDown().filter { it.isFile }.toList()
         for (f in written) assertFalse("${f.name} holds the PDF", f.readText().contains("%PDF-1.4"))
     }
@@ -238,7 +249,8 @@ class ShareRepositoryTest {
         const val SET = """{"success":true,"currency":"CHF","set":{"set_number":"75001-1","name":"Geteiltes Set",""" +
             """"year":2020,"theme":"Probe","pieces":50,"minifigs":0,"quantity":1,"condition":"new","conditions":["new"],""" +
             """"market_price":null,"purchase_price":null,"pnl_percent":null,"image":null},"instructions":[{"id":7,""" +
-            """"description":"Heft 1","url":"https://example.org/a.pdf","has_file":true}]}"""
+            """"description":"Heft 1","url":"https://example.org/a.pdf","has_file":true,"manual":false},""" +
+            """{"id":7,"description":"Eigenes","url":"/api/v2/share/sets/75001-1/uploads/7","has_file":true,"manual":true}]}"""
         const val PDF = "%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\n%%EOF\n"
         const val MISSING = "File not found"
         const val FINANCES = """{"success":true,"currency":"CHF","as_of":"2026-12-12","market_value":120.5,"cost_basis":null,""" +

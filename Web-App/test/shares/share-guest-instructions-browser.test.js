@@ -1,15 +1,18 @@
 /**
  * A guest in real Chrome opens a shared set and finds its instructions as the owner's dialog shows them:
- * the same rows and badges, no control that changes anything, and the PDF opens in the app's viewer
- * through the guest route.
+ * the same rows and badges, the owner's own upload included, no control that changes anything, and the
+ * PDF opens in the app's viewer through the guest route.
  *
- * Counter-checks (seen red on 14.12.2026, each alone, bundle rebuilt, then reverted):
+ * Counter-checks (A–C seen red on 14.12.2026, D–E on 15.12.2026, each alone, bundle rebuilt, then reverted):
  *   A  in public/js/views/guest/guest-dialogs.js openModal() without instructions(d.instructions, sn) →
  *      red: “the set dialog lists the instructions …” (the section stays hidden)
  *   B  guest-dialogs.js without the import of generic/pdfviewer.js → red: “the PDF opens in the app's
  *      viewer” (no handler: the click leaves the viewer closed)
  *   C  in public/share.html without <template id="pdfjs-source"> → red: the same test (“PDF.js missing”
  *      instead of the pages)
+ *   D  in guest-dialogs.js instructions() the file route always …/instructions/ → red: “the set dialog lists
+ *      the instructions …” (the own upload's link)
+ *   E  instructionRow() given `manual: false` → red: the same test (badge „Lokal“ instead of „Manuell“)
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -34,6 +37,8 @@ test("a guest reads the set's instructions", { concurrency: 1, timeout: 300_000 
   const nr = `7${process.pid % 100000}-3`;
   const file = path.join(ROOT, 'data', 'instructions', `${nr}_1.pdf`);
   t.after(() => fs.rmSync(file, { force: true }));
+  let ownFile = '';
+  t.after(() => ownFile && fs.rmSync(ownFile, { force: true }));
   let owner = 0;
   const app = await startApp(t, {
     name: `gin_${process.pid}`,
@@ -47,6 +52,11 @@ test("a guest reads the set's instructions", { concurrency: 1, timeout: 300_000 
            ($1, 'https://example.org/a.pdf', 'Heft 1', $2), ($1, 'https://example.org/b', 'Heft 2', NULL)`,
         [nr, `/data/instructions/${nr}_1.pdf`],
       );
+      ownFile = path.join(ROOT, 'data', 'uploads', String(uid), `${nr}-eigen.pdf`);
+      await db.run(
+        `INSERT INTO instructions (user_id, set_number, url, description, local_path) VALUES ($1, $2, $3, 'Eigenes Heft', $3)`,
+        [uid, nr, `/data/uploads/${uid}/${nr}-eigen.pdf`],
+      );
     },
   });
   if (app.reason) {
@@ -57,6 +67,8 @@ test("a guest reads the set's instructions", { concurrency: 1, timeout: 300_000 
   t.after(() => db.run('DELETE FROM shared_instructions WHERE set_number = $1', [nr]).catch(() => {}));
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, PDF);
+  fs.mkdirSync(path.dirname(ownFile), { recursive: true });
+  fs.writeFileSync(ownFile, PDF);
   const origin = `http://127.0.0.1:${port}`;
 
   await b.tab('Network.clearBrowserCookies');
@@ -78,19 +90,23 @@ test("a guest reads the set's instructions", { concurrency: 1, timeout: 300_000 
 
   await t.test("the set dialog lists the instructions as the owner's does, without controls", async () => {
     await b.evaluate(`document.querySelector('#gallery [data-click="openModal"]').click(); true`);
-    await until(`document.querySelectorAll('#m-instr .ii').length === 2`, 'instruction rows');
+    await until(`document.querySelectorAll('#m-instr .ii').length === 3`, 'instruction rows');
     assert.ok(await b.evaluate(visible('#m-instr')), 'the section is hidden');
     const rows = await b.evaluate(`[...document.querySelectorAll('#m-instr .ii')].map(r => ({
       text: r.innerText.replace(/\\s+/g, ' ').trim(),
       href: r.querySelector('a').getAttribute('href'),
       viewer: r.querySelector('a').dataset.click ?? null }))`);
     const sorted = rows.sort((a, b) => a.text.localeCompare(b.text));
+    const own = sorted.shift();
+    assert.match(own.text, /^Eigenes Heft Manuell$/);
+    assert.match(own.href, new RegExp(`^/api/v2/share/sets/${nr}/uploads/\\d+$`));
+    assert.equal(own.viewer, 'openPdfViewerLink');
     assert.match(sorted[0].text, /^Heft 1 Lokal$/);
     assert.match(sorted[0].href, new RegExp(`^/api/v2/share/sets/${nr}/instructions/\\d+$`));
     assert.equal(sorted[0].viewer, 'openPdfViewerLink');
     assert.match(sorted[1].text, /^Heft 2.*Extern$/);
     assert.deepEqual([sorted[1].href, sorted[1].viewer], ['https://example.org/b', null]);
-    assert.equal(await b.evaluate(`document.getElementById('m-instr-count').textContent`), '(2)');
+    assert.equal(await b.evaluate(`document.getElementById('m-instr-count').textContent`), '(3)');
     assert.equal(
       await b.evaluate(
         `document.querySelectorAll('#set-modal .ii-remove, #set-modal input, #instr-upload-form').length`,
@@ -101,7 +117,8 @@ test("a guest reads the set's instructions", { concurrency: 1, timeout: 300_000 
   });
 
   await t.test("the PDF opens in the app's viewer", async () => {
-    await b.evaluate(`document.querySelector('#m-instr a[data-click="openPdfViewerLink"]').click(); true`);
+    await b.evaluate(`[...document.querySelectorAll('#m-instr a[data-click="openPdfViewerLink"]')]
+      .find(a => a.dataset.arg2 === 'Heft 1').click(); true`);
     await until(`document.getElementById('pdf-viewer-modal').classList.contains('open')`, 'viewer open', 50).catch(
       () => {},
     );

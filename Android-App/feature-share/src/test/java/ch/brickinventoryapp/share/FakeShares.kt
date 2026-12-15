@@ -48,6 +48,8 @@ internal class FakeShares : ShareRepository, SharedContent {
             listOf(
                 SharedInstruction(7, "Heft 1", "https://example.org/a.pdf", hasFile = true),
                 SharedInstruction(8, "Heft 2", "https://example.org/b", hasFile = false),
+                // The owner's own one, with the same id as a catalog one: only `manual` tells them apart.
+                SharedInstruction(7, "Eigenes Heft", "/api/v2/share/sets/75001-1/uploads/7", hasFile = true, manual = true),
             ),
         ),
     )

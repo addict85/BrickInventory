@@ -79,19 +79,21 @@ function setDetail(s) {
 }
 
 /**
- * The set's instructions as the owner's detail lists them; a file comes through the guest route and opens
- * in the same viewer. Null while loading; a wanted set has none, the section then stays hidden.
+ * The set's instructions as the owner's detail lists them, his own ones with their badge (`manual`); a file
+ * comes through the guest route and opens in the same viewer. Null while loading; a wanted set has none, the section then stays hidden.
  * @param {import('../../../../frontend-types/contract').GuestInstruction[] | null} list @param {string} [sn]
  */
 function instructions(list, sn = '') {
   G('m-sec-instr').hidden = !list;
   G('m-instr-count').textContent = list?.length ? `(${list.length})` : '';
   if (!list) return G('m-instr').replaceChildren();
-  const file = (/** @type {number} */ id) => `/api/v2/share/sets/${encodeURIComponent(sn)}/instructions/${id}`;
+  // The owner's own files have a route of their own: their ids are counted apart from the catalog's.
+  const file = (/** @type {import('../../../../frontend-types/contract').GuestInstruction} */ i) =>
+    `/api/v2/share/sets/${encodeURIComponent(sn)}/${i.manual ? 'uploads' : 'instructions'}/${i.id}`;
   setHtml(
     G('m-instr'),
     list.length
-      ? joinHtml(list.map(i => instructionRow({ ...i, href: i.has_file ? file(i.id) : i.url, file: i.has_file })))
+      ? joinHtml(list.map(i => instructionRow({ ...i, href: i.has_file ? file(i) : i.url, file: i.has_file })))
       : html`<div class="text-medium" role="status">${tRaw('instr.none_auto')}</div>`,
   );
 }

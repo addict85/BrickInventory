@@ -72,6 +72,7 @@ public data class GuestInstruction(
     @SerialName("description") val description: String?,
     @SerialName("url") val url: String,
     @SerialName("has_file") val hasFile: Boolean,
+    @SerialName("manual") val manual: Boolean,
 )
 
 @Serializable

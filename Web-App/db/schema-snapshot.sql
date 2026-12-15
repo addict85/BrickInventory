@@ -325,6 +325,7 @@ CREATE INDEX idx_instructions_user ON instructions USING btree (user_id, set_num
 CREATE TRIGGER instructions_set_number BEFORE INSERT OR UPDATE OF set_number ON instructions FOR EACH ROW EXECUTE FUNCTION set_number_normalize();
 ALTER TABLE instructions ENABLE ROW LEVEL SECURITY;
 CREATE POLICY row_security ON instructions USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
+CREATE POLICY share_read ON instructions FOR SELECT USING ((user_id = ( SELECT row_security_share_owner(ARRAY['sets'::text]) AS row_security_share_owner)));
 
 CREATE TABLE job_exclusive_locks (
   type text NOT NULL,
