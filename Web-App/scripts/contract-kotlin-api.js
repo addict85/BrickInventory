@@ -81,6 +81,8 @@ function functionText(
 ) {
   const { method, path: p, op } = operation(doc, fn.route);
   const key = `${method} ${p}`;
+  // A deprecated route stays for released apps only; the next app takes what replaces it.
+  if (op.deprecated) throw new Error(`app-api.json: ${fn.name} calls ${key}, which is deprecated: ${op.description}`);
   const wirePath = p.replace(/^\//, '');
   const placeholders = [...p.matchAll(/\{(\w+)\}/g)].map(m => m[1]);
   const queries = new Map(

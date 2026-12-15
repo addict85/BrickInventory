@@ -137,6 +137,12 @@ function operation(
   if (r.secret) op['x-secret'] = true;
   if (r.small) op['x-small'] = true;
   if (r.stepUp) op['x-step-up'] = r.stepUp;
+  if (r.clients) op['x-clients'] = r.clients;
+  if (r.linked) op['x-linked'] = true;
+  if (r.deprecated) {
+    op.deprecated = true;
+    op.description = r.deprecated;
+  }
   return op;
 }
 

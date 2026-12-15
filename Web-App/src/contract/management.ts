@@ -1,5 +1,18 @@
 import { z } from 'zod';
-import { type Route, time, whole, WITHOUT_BODY, TEXT, YES_NO, query, Q, PAGE, PAGES_DETAIL, outdated } from './base';
+import {
+  type Route,
+  time,
+  whole,
+  WITHOUT_BODY,
+  TEXT,
+  YES_NO,
+  query,
+  Q,
+  PAGE,
+  PAGES_DETAIL,
+  outdated,
+  CALLERS,
+} from './base';
 import { GenericAdminResponse, ImportRow } from './shared';
 import { input } from './input';
 import { GLOBAL_RULES } from './globalRules';
@@ -324,7 +337,7 @@ export const routes = {
   },
   'POST /api/v2/admin/redownload-missing-images': { input: WITHOUT_BODY, response: AdminStarted },
   'POST /api/v2/admin/job-queue/:id/cancel': { input: WITHOUT_BODY, response: JobChange },
-  'POST /api/v2/admin/job-queue/:id/retry': { input: WITHOUT_BODY, response: JobChange },
+  'POST /api/v2/admin/job-queue/:id/retry': { clients: CALLERS.appFeature, input: WITHOUT_BODY, response: JobChange },
   'POST /api/v2/admin/job-queue/kind/:kind/now': { input: WITHOUT_BODY, response: JobKindStart },
   'DELETE /api/v2/admin/job-queue/kind/:kind': { input: WITHOUT_BODY, response: JobKindDrain },
   'POST /api/v2/admin/trigger-csv-sync': { input: WITHOUT_BODY, response: GenericAdminResponse },
@@ -334,18 +347,21 @@ export const routes = {
     input: z.strictObject({ condition: GLOBAL_RULES.default_price_condition }),
     response: AdminCondition,
   },
-  'GET /api/v2/admin/job-status': { response: PriceJobState },
-  'GET /api/v2/admin/audit-log': { small: true, response: LogEntries },
-  'GET /api/v2/admin/image-diag/:setNumber': { small: true, response: ImageDiagnosis },
+  'GET /api/v2/admin/job-status': { clients: CALLERS.webAdministration, response: PriceJobState },
+  'GET /api/v2/admin/audit-log': { clients: CALLERS.webAdministration, small: true, response: LogEntries },
+  'GET /api/v2/admin/image-diag/:setNumber': { clients: CALLERS.operator, small: true, response: ImageDiagnosis },
   'POST /api/v2/admin/forget-image-misses': {
+    clients: CALLERS.operator,
     input: z.strictObject({ set_numbers: z.array(TEXT(40)).max(10_000).optional(), thumbs: YES_NO.optional() }),
     response: ImageMarkerForgotten,
   },
   'POST /api/v2/admin/img-probe': {
+    clients: CALLERS.operator,
     response: Diagnose,
     input: z.strictObject({ url: input.requiredText(2048, 'invalid', 'url_missing_https') }),
   },
   'POST /api/v2/admin/price-probe': {
+    clients: CALLERS.operator,
     response: Diagnose,
     input: z.strictObject({
       set: input.requiredText(64, 'invalid', 'set_parameter_missing'),

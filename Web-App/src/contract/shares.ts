@@ -523,8 +523,9 @@ export const routes = {
   'GET /api/v2/share/sets/:setNumber': { small: true, response: GuestSetResponse },
   'GET /api/v2/share/sets/:setNumber/acquisitions': { small: true, response: GuestAcquisitionsResponse },
   'GET /api/v2/share/sets/:setNumber/price-history': { small: true, response: GuestPriceHistoryResponse },
-  'GET /api/v2/share/sets/:setNumber/instructions/:id': { kind: 'pdf' },
-  'GET /api/v2/share/sets/:setNumber/uploads/:id': { kind: 'pdf' },
+  // A guest set's instructions name these in `local_path` (src/shares/views.ts); clients open it as given.
+  'GET /api/v2/share/sets/:setNumber/instructions/:id': { kind: 'pdf', linked: true },
+  'GET /api/v2/share/sets/:setNumber/uploads/:id': { kind: 'pdf', linked: true },
   'GET /api/v2/share/parts': { response: GuestPartsResponse, query: GUEST_PARTS_LIST },
   'GET /api/v2/share/parts/stats': { small: true, response: GuestPartsStatsResponse },
   'GET /api/v2/share/parts/colors': { small: true, response: GuestPartColorsResponse },
@@ -537,7 +538,13 @@ export const routes = {
   'GET /api/v2/share/minifigs/:figNumber': { small: true, response: GuestComponentResponse },
   'GET /api/v2/share/wanted': { response: GuestWantedResponse, query: GUEST_WANTED_LIST },
   'GET /api/v2/share/wanted/:setNumber': { small: true, response: GuestWantedDetailResponse },
-  'GET /api/v2/share/finances': { response: GuestFinancesResponse, query: query({ ...PAGE }) },
+  'GET /api/v2/share/finances': {
+    response: GuestFinancesResponse,
+    query: query({ ...PAGE }),
+    deprecated:
+      'Use GET /api/v2/share/finances/{sets,parts,minifigs,overview}, the views both guest clients read; ' +
+      'no released client calls it. Dropped with API version 3.',
+  },
   'GET /api/v2/share/finances/sets': { response: GuestValuationSetsResponse, query: GUEST_VALUATION_LIST },
   'GET /api/v2/share/finances/parts': { response: GuestValuationPartsResponse, query: GUEST_VALUATION_LIST },
   'GET /api/v2/share/finances/minifigs': { response: GuestValuationMinifigsResponse, query: GUEST_VALUATION_LIST },

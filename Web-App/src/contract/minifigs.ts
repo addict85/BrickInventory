@@ -1,4 +1,4 @@
-import { WITHOUT_BODY, TEXT, CONDITION, query, Q, PAGE, PAGES_DETAIL, editConflict, type Route } from './base';
+import { WITHOUT_BODY, TEXT, CONDITION, query, Q, PAGE, PAGES_DETAIL, editConflict, type Route, CALLERS } from './base';
 import { z } from 'zod';
 import { input } from './input';
 import { NewManualMinifig } from './manualInput';
@@ -98,5 +98,5 @@ export const routes = {
     precondition: MinifigEditConflict,
   },
   'POST /api/v2/minifigs/import/csv': { form: true, response: CsvImportResult },
-  'GET /api/v2/minifigs/:figNumber/parts': { small: true, response: MinifigParts },
+  'GET /api/v2/minifigs/:figNumber/parts': { clients: CALLERS.webFeature, small: true, response: MinifigParts },
 } satisfies Record<string, Route>;

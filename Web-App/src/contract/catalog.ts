@@ -97,5 +97,9 @@ export const routes = {
     response: CatalogYearDistributionResponse,
     query: query({ q: Q.text(), theme_id: Q.numberOrEmpty, sort: Q.text(40) }),
   },
-  'GET /api/v2/catalog/bricklink': { response: BricklinkLinks, query: query({ sets: Q.text(4000) }) },
+  'GET /api/v2/catalog/bricklink': {
+    response: BricklinkLinks,
+    query: query({ sets: Q.text(4000) }),
+    deprecated: 'No client calls it: every set row carries its `bricklink` link. Dropped with API version 3.',
+  },
 } satisfies Record<string, Route>;

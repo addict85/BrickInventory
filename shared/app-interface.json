@@ -1314,14 +1314,6 @@
       "body_fields": []
     },
     {
-      "method": "GET",
-      "path": "/api/v2/sets/{setNumber}/alert",
-      "type": "PriceAlertsResponse",
-      "query": [],
-      "body": null,
-      "body_fields": []
-    },
-    {
       "method": "PUT",
       "path": "/api/v2/sets/{setNumber}/alert",
       "type": "PriceAlertResponse",
@@ -1649,23 +1641,6 @@
         "code",
         "token"
       ]
-    },
-    {
-      "method": "GET",
-      "path": "/api/v2/share/finances",
-      "type": "GuestFinancesResponse",
-      "query": [
-        {
-          "name": "page",
-          "required": true
-        },
-        {
-          "name": "page_size",
-          "required": true
-        }
-      ],
-      "body": null,
-      "body_fields": []
     },
     {
       "method": "GET",

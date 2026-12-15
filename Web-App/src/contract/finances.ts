@@ -1,5 +1,17 @@
 import { z } from 'zod';
-import { type Route, AccountName, time, whole, query, Q, outdated, PERCENT_TEXT, PAGE, PAGES_DETAIL } from './base';
+import {
+  type Route,
+  AccountName,
+  time,
+  whole,
+  query,
+  Q,
+  outdated,
+  PERCENT_TEXT,
+  PAGE,
+  PAGES_DETAIL,
+  CALLERS,
+} from './base';
 import { FigValuationItem, PartValuationItem, TILE_VALUES, ValuationAcquisition } from './shared';
 
 export const ConditionValuation = z.looseObject({
@@ -328,6 +340,7 @@ export const ValuationResponse = z.looseObject({
 
 export const routes = {
   'GET /api/v2/sets/:setNumber/price': {
+    clients: CALLERS.appOwnRead,
     response: SetPriceResponse,
     query: query({
       accounts: Q.accounts,
@@ -360,7 +373,11 @@ export const routes = {
     response: FigsValuationResponse,
     query: query({ accounts: Q.accounts, ...PAGE }),
   },
-  'GET /api/v2/finance/pnl': { response: PnlResponse, query: query({ accounts: Q.accounts, ...PAGE }) },
+  'GET /api/v2/finance/pnl': {
+    clients: CALLERS.appOwnRead,
+    response: PnlResponse,
+    query: query({ accounts: Q.accounts, ...PAGE }),
+  },
   'GET /api/v2/finance/valuation': { response: ValuationResponse, query: query({ accounts: Q.accounts, ...PAGE }) },
   'GET /api/v2/finance/overview': {
     small: true,
