@@ -1432,6 +1432,7 @@ export type GuestWantedResponse = {
   page_size: number;
   currency: string;
   items: GuestWanted[];
+  item?: GuestWanted[];
   [field: string]: unknown;
 };
 export type Health = {
