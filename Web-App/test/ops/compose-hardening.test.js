@@ -174,6 +174,8 @@ test('the app is only reachable via Caddy', t => {
 // in caddy-permissions 1000:1000 instead of 10443:10443 → red “… other identifier”;
 // `- ./caddy/config:/config` deleted from caddy-permissions → red “… not handed over”;
 // the dependency on caddy-permissions deleted → red “Caddy does not wait …”.
+// Counter-check (measured 15.12.2026): the find back to `chown -R 10443:10443 /data /config /ca-root` → red
+// “caddy-permissions follows no symlink”.
 test('Caddy runs without root, caddy-permissions hands it its folders', t => {
   const services = composeConfig(t)?.services;
   if (!services) return;
@@ -194,7 +196,17 @@ test('Caddy runs without root, caddy-permissions hands it its folders', t => {
   assert.equal(rights.network_mode, 'none', 'caddy-permissions needs no network');
   assert.equal(rights.read_only, true);
   const target = `${tokenId[1]}:${tokenId[2]}`;
-  const chown = [...rights.entrypoint.join(' ').matchAll(/chown (?:-R )?(\d+:\d+) ([^;\n]+)/g)];
+  const script = rights.entrypoint.join(' ');
+  // Root in a mount the operator does not watch: a planted symlink must not hand over its target.
+  assert.deepEqual(
+    [...script.matchAll(/chown (?!-h )\S+/g)].map(m => m[0]),
+    [],
+    'caddy-permissions follows no symlink (chown -h only)',
+  );
+  const chown = [
+    ...[...script.matchAll(/chown -h (\d+:\d+) ([^;\n{]+)/g)].map(m => [m[1], m[2]]),
+    ...[...script.matchAll(/find ([^;\n]+?) -xdev -exec chown -h (\d+:\d+) \{\}/g)].map(m => [m[2], m[1]]),
+  ].map(([id, paths]) => ['', id, paths]);
   assert.ok(
     chown.length && chown.every(m => m[1] === target),
     `caddy-permissions hands over to a different ID than ${target}`,
