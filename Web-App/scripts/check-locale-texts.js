@@ -8,7 +8,8 @@
  * And no text may name an environment variable by its old German name (RENAMED_VARIABLES in
  * src/infra/configEnvironment.ts): an operator searching for it finds it nowhere. Arrows ↑ ↓ say no
  * direction in words (newest or oldest first?) and a screen reader reads “arrow”. English is British
- * (colour, catalogue): one spelling throughout. `npm run lint` runs it.
+ * (colour, catalogue): one spelling throughout. Every key must be used somewhere (unusedKeys below):
+ * dead keys are translated and kept up for nothing. `npm run lint` runs it.
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -54,8 +55,64 @@ for (const [lang, [name]] of Object.entries(LOCALES))
 for (const [key, text] of Object.entries(locale('en', 'I18N_EN')))
   if (/\b(catalogs?|colors?)\b/i.test(String(text))) errors.push(`en.js ${key}: American spelling`);
 
+/** Prefixes the code completes at run time (`instr.badge_${kind}`); a key under one counts as used. Each must
+ * still occur in the code, or it would hide dead keys. */
+const DYNAMIC = [
+  'acq.',
+  'currency.',
+  'instr.badge_',
+  'log.level.',
+  'monitor.job.',
+  'settings.import_scope.',
+  'share.view.',
+  'shares.status.',
+  'stepup.proof.',
+  'wanted.out_',
+  'wanted.reason_',
+];
+
+/** Every .js/.ts/.html of the UI and the server, without build products, vendored code and the dictionaries. */
+function sources() {
+  /** @type {string[]} */
+  const out = [];
+  /** @param {string} dir */
+  const walk = dir => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) {
+        if (!['node_modules', 'chunks', 'vendor', 'locales'].includes(e.name)) walk(p);
+      } else if (/\.(js|ts|html)$/.test(e.name) && !/bundle|^\.build-/.test(e.name))
+        out.push(fs.readFileSync(p, 'utf8'));
+    }
+  };
+  for (const d of ['public/js', 'views', 'src', 'routes']) walk(path.join(ROOT, d));
+  for (const f of ['public/i18n.js']) out.push(fs.readFileSync(path.join(ROOT, f), 'utf8'));
+  return out.join('\n');
+}
+
+/**
+ * Keys no source names. A key counts as used when it stands as a whole word in the code, when its
+ * plural base does (`x_one` beside `x`, tPlural adds the suffix), or under a DYNAMIC prefix.
+ * @param {string[]} keys @param {string} code @param {string[]} dynamic
+ * @returns {string[]} unused keys, then dynamic prefixes the code no longer builds
+ */
+function unusedKeys(keys, code, dynamic = DYNAMIC) {
+  const named = (/** @type {string} */ k) => new RegExp(`(^|[^\\w.])${k.replace(/\./g, '\\.')}($|[^\\w.])`).test(code);
+  const dead = keys.filter(
+    k => !named(k) && !(k.endsWith('_one') && named(k.slice(0, -4))) && !dynamic.some(p => k.startsWith(p)),
+  );
+  const stale = dynamic.filter(p => !code.includes(`'${p}' +`) && !code.includes(`\`${p}\${`));
+  return [...dead.map(k => `${k} is used nowhere`), ...stale.map(p => `dynamic prefix ${p} is built nowhere`)];
+}
+
+if (require.main === module)
+  for (const [lang, [name]] of Object.entries(LOCALES))
+    for (const problem of unusedKeys(Object.keys(locale(lang, name)), sources())) errors.push(`${lang}.js ${problem}`);
+
 if (errors.length) {
   console.error(`[locale-texts] ${errors.length} deviation(s):\n  ${errors.join('\n  ')}`);
   process.exit(1);
 }
-console.log('[locale-texts] menu paths and variable names agree');
+console.log('[locale-texts] menu paths, variable names and used keys agree');
+
+module.exports = { unusedKeys };
