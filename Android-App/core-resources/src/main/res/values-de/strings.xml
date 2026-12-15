@@ -1579,11 +1579,11 @@
     <string name="share_view_minifigs">Minifiguren</string>
     <string name="share_view_wanted">Merkliste</string>
     <string name="share_view_finances">Finanzen</string>
-    <string name="share_search">Nummer oder Name suchen</string>
     <string name="share_empty">Hier ist noch nichts.</string>
     <string name="share_none_title">Keine geteilten Sammlungen</string>
     <string name="share_none_text">Öffne den Link in einer Einladung, dann erscheint die Sammlung hier.</string>
     <string name="share_remove">Entfernen</string>
+    <string name="share_end_here">Auf diesem Gerät beenden</string>
     <string name="share_remove_title">Geteilte Sammlung entfernen?</string>
     <string name="share_remove_text">Die Sammlung von %1$s verschwindet von diesem Gerät. Um sie wieder zu öffnen, brauchst du den Link aus der Einladung und einen neuen Code.</string>
     <string name="share_ended_title">Diese Freigabe ist beendet</string>
@@ -1600,11 +1600,6 @@
     <string name="share_wrong_code">Der Code stimmt nicht oder ist abgelaufen.</string>
     <string name="share_too_many">Zu viele Versuche. Bitte warte eine Weile und versuch es dann noch einmal.</string>
     <string name="share_failed">Das hat nicht geklappt.</string>
-    <string name="share_market_value">Marktwert</string>
-    <string name="share_cost_basis">Kaufpreis</string>
-    <string name="share_profit">Gewinn</string>
-    <string name="share_purchase">Kaufpreis</string>
-    <string name="share_quantity">%1$d×</string>
     <string name="share_no_instructions">Zu diesem Set gibt es keine Anleitung.</string>
     <string name="shares_title">Freigaben</string>
     <string name="shares_subtitle">Personen ohne Konto Teile deiner Sammlung zeigen – nur ansehen.</string>

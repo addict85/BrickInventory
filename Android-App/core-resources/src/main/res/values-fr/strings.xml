@@ -1639,11 +1639,11 @@
     <string name="share_view_minifigs">Minifigurines</string>
     <string name="share_view_wanted">Liste de souhaits</string>
     <string name="share_view_finances">Finances</string>
-    <string name="share_search">Rechercher un numéro ou un nom</string>
     <string name="share_empty">Rien ici pour l’instant.</string>
     <string name="share_none_title">Aucune collection partagée</string>
     <string name="share_none_text">Ouvre le lien d’une invitation et la collection apparaît ici.</string>
     <string name="share_remove">Retirer</string>
+    <string name="share_end_here">Terminer sur cet appareil</string>
     <string name="share_remove_title">Retirer la collection partagée ?</string>
     <string name="share_remove_text">La collection de %1$s quitte cet appareil. Pour l’ouvrir à nouveau, il te faut le lien d’invitation et un nouveau code.</string>
     <string name="share_ended_title">Ce partage a pris fin</string>
@@ -1660,11 +1660,6 @@
     <string name="share_wrong_code">Le code est erroné ou a expiré.</string>
     <string name="share_too_many">Trop de tentatives. Attends un moment et réessaie.</string>
     <string name="share_failed">Cela n’a pas fonctionné.</string>
-    <string name="share_market_value">Valeur marchande</string>
-    <string name="share_cost_basis">Coût d’achat</string>
-    <string name="share_profit">Gain</string>
-    <string name="share_purchase">Prix d’achat</string>
-    <string name="share_quantity">%1$d×</string>
     <string name="share_no_instructions">Aucune notice pour ce set.</string>
     <string name="shares_title">Partages</string>
     <string name="shares_subtitle">Montrer des parties de ta collection à des personnes sans compte – en lecture seule.</string>

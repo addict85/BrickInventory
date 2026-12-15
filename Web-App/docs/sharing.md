@@ -165,5 +165,9 @@ Gastsitzung: ein Telefon, das den Link schon einmal im Browser bestätigt hat, s
   bietet „Entfernen“ an (das ruft `POST /api/v2/share/logout` und löscht den Zugang), 401 verlangt
   den Link aus der Einladung neu, 403 blendet den Bereich aus. Mehrere Freigaben, auch von
   verschiedenen Servern, stehen in der App unter „Mit mir geteilt“.
+- Die Ansicht einer Freigabe in der App ist wie im Web die des Besitzers: dieselbe Leiste (nur mit den
+  freigegebenen Bereichen), derselbe Umschalter Sets | Teile | Figuren, dieselben Kacheln, Filter,
+  Sortierungen, Zähler und Detailseiten aus `core-ui-inventory`, ohne Erfassen, Ändern und Löschen.
+  Bilder lädt ein eigener Bildlader nur über die Gastsitzung in den Speicher, ohne Plattencache.
 
 Eine Debug-App (`ch.brickinventoryapp.debug`) bekommt die Übergabe nicht; sie öffnet Links von Hand.
