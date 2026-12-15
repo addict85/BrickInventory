@@ -5,7 +5,9 @@ Wo was hingehört. Die Regeln selbst prüfen Werkzeuge: Importe und Schichten
 Verbote im Code Biome (`biome.json`, `biome/*.grit`), Typen `tsc` (streng), Freigabe-
 und Workflow-Eigenschaften `.github/scripts/release-guard.js`. `npm run lint` prüft
 dazu, dass die Gegenproben der Tests (`scripts/check-counter-checks.js`) und die in
-Kommentaren genannten Namen (`scripts/check-comment-symbols.js`) noch existieren.
+Kommentaren genannten Namen (`scripts/check-comment-symbols.js`) noch existieren. Die Übersicht
+aller eigenen Regeln mit Werkzeug und Gegenprobe steht als Daten in `scripts/rules.json`
+(vollständig gehalten von `scripts/check-rules.js`).
 
 ## Sprachen und Typprüfung
 
