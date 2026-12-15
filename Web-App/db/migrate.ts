@@ -126,12 +126,12 @@ export class SchemaNewerThanCode extends Error {
 
 /** An older image on a schema that newer migrations already changed would work on columns, checks and
  * policies it does not know. Unknown names below the last file are allowed: those are files cut off
- * before MINIMUM_VERSION, not newer ones. */
+ * before MINIMUM_VERSION, not newer ones. Only `.sql` names count, as for the files. */
 export function refuseNewerSchema(applied: string[], files: string[]): void {
   const last = files.at(-1);
   if (last === undefined) return;
   const known = new Set(files);
-  const newer = applied.filter(name => !known.has(name) && name > last).sort();
+  const newer = applied.filter(name => name.endsWith('.sql') && !known.has(name) && name > last).sort();
   if (newer.length)
     throw new SchemaNewerThanCode(
       `❌ [database] The database is newer than this version (migration ${newer.at(-1)}, this image ends at ` +
