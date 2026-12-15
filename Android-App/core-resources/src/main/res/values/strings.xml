@@ -1447,6 +1447,7 @@
     <string name="csv_failed_rows_more">… (+%1$d)</string>
     <string name="csv_failed_rows_save">Download failed rows</string>
     <string name="csv_failed_rows_saved">File saved</string>
+    <string name="csv_failed_rows_not_saved">The file could not be saved.</string>
     <plurals name="catalog_owned_badge">
         <item quantity="one">In collection</item>
         <item quantity="other">%1$d in collection</item>

@@ -1421,6 +1421,7 @@
     <string name="csv_failed_rows_more">… (+%1$d)</string>
     <string name="csv_failed_rows_save">Fehlerhafte Zeilen herunterladen</string>
     <string name="csv_failed_rows_saved">Datei gespeichert</string>
+    <string name="csv_failed_rows_not_saved">Die Datei konnte nicht gespeichert werden.</string>
     <plurals name="catalog_owned_badge">
         <item quantity="one">In Sammlung</item>
         <item quantity="other">%1$d in Sammlung</item>

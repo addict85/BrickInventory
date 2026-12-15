@@ -1472,6 +1472,7 @@
     <string name="csv_failed_rows_more">… (+%1$d)</string>
     <string name="csv_failed_rows_save">Scarica righe non riuscite</string>
     <string name="csv_failed_rows_saved">File salvato</string>
+    <string name="csv_failed_rows_not_saved">Impossibile salvare il file.</string>
     <plurals name="catalog_owned_badge">
         <item quantity="one">Nella collezione</item>
         <item quantity="many">%1$d nella collezione</item>

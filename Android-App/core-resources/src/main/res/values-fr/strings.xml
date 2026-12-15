@@ -1472,6 +1472,7 @@
     <string name="csv_failed_rows_more">… (+%1$d)</string>
     <string name="csv_failed_rows_save">Télécharger les lignes en échec</string>
     <string name="csv_failed_rows_saved">Fichier enregistré</string>
+    <string name="csv_failed_rows_not_saved">Impossible d’enregistrer le fichier.</string>
     <plurals name="catalog_owned_badge">
         <item quantity="one">%1$d dans la collection</item>
         <item quantity="many">%1$d dans la collection</item>
