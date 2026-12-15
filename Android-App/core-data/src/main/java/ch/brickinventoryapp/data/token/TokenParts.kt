@@ -42,10 +42,18 @@ public class TokenParts @Inject constructor(
     /** Counts unlocks (LockWipe.restore after ACTION_USER_PRESENT). */
     private val unlocks = MutableStateFlow(0L)
 
-    /** readPatient's pause, cut short by an unlock: locked it retries only every 30 s otherwise. */
-    private val pauseUntilUnlock: suspend (Long) -> Unit = { ms ->
-        val seen = unlocks.value
-        withTimeoutOrNull(ms) { unlocks.first { it != seen } }
+    /**
+     * readPatient's pause, cut short by an unlock: locked it retries only every 30 s otherwise. One per
+     * read, counting from before its first attempt and after each pause: an unlock that falls between a
+     * locked attempt and the pause would otherwise be missed, and the read would sleep the full 30 s.
+     */
+    private val pauseUntilUnlock: () -> suspend (Long) -> Unit = {
+        var seen = unlocks.value
+        val pause: suspend (Long) -> Unit = { ms ->
+            withTimeoutOrNull(ms) { unlocks.first { it != seen } }
+            seen = unlocks.value
+        }
+        pause
     }
 
     internal val details = TokenDetails(dataStore, device, pauseUntilUnlock, lock)
