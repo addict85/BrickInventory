@@ -41,7 +41,8 @@ export function showConnection(reachable) {
   band.textContent =
     (connectionState.lastResponse ? tRaw('net.offline_since', { time: since }) : tRaw('net.offline')) +
     ' ' +
-    tRaw('net.offline_locked');
+    // The page may name its own consequence: a share's guest has no changes to lock (views/share.html).
+    tRaw(band.dataset.reasonKey || 'net.offline_locked');
   band.hidden = false;
   lockWrites(true);
 }

@@ -31,7 +31,7 @@ async function busy(id, work) {
   }
 }
 
-/** @type {{ token: string | null, fp: string | null, web: boolean, tried: boolean, fresh: boolean, guest: Promise<typeof import('./guest-app.js')> | null }} */
+/** @type {{ token: string | null, fp: string | null, web: boolean, tried: boolean, fresh: boolean, guest: Promise<typeof import('./guest-app.js')> | null, retry?: ReturnType<typeof setTimeout> }} */
 const state = { token: null, fp: null, web: false, tried: false, fresh: false, guest: null };
 
 /** The fragment once, then out of the address bar: a screenshot or a shared screen shows no token. */
@@ -61,22 +61,39 @@ async function call(method, path, body) {
   }
 }
 
-/** @param {'landing' | 'ended' | 'viewer'} which */
-function show(which) {
-  G('share-landing').hidden = which !== 'landing';
-  G('share-ended').hidden = which !== 'ended';
-  G('share-viewer').hidden = which !== 'viewer';
+/** @typedef {'loading' | 'landing' | 'ended' | 'unreachable' | 'viewer'} Page */
+
+/** One page at a time: the ones in views/share.html marked data-page.
+ * @param {Page} which @param {boolean} [moved] the guest's step led here: the focus follows */
+function show(which, moved) {
+  const pages = /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-page]'));
+  for (const el of pages) el.hidden = el.id !== `share-${which}`;
   // The bar and the open dialogs belong to the viewer alone.
   document.documentElement.toggleAttribute('data-viewing', which === 'viewer');
   if (which !== 'viewer') for (const d of document.querySelectorAll('.ovl.open')) d.classList.remove('open');
+  if (moved) focusPage(which);
 }
 
-/** Revoked and expired say so; anything else asks for the link again. @param {{ code?: string, error?: string }} r */
-function ended(r) {
+/** After the guest's own step the hidden control took the focus along; the new page's heading gets it,
+ * for the viewer the open view's title as after a choice in the app's menu. @param {Page} page */
+function focusPage(page) {
+  const heading = /** @type {HTMLElement | null} */ (
+    document.querySelector(page === 'viewer' ? '.tab.active .ptitle' : `#share-${page} h1`)
+  );
+  if (!heading) return;
+  heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+}
+
+/**
+ * Revoked and expired say so; anything else asks for the link again.
+ * @param {{ code?: string, error?: string }} r @param {boolean} [moved] the guest's step led here
+ */
+function ended(r, moved) {
   const key =
     r.code === 'share_revoked' ? 'share.revoked' : r.code === 'share_expired' ? 'share.expired' : 'share.no_link';
   G('share-ended-text').textContent = tRaw(key);
-  show('ended');
+  show('ended', moved);
 }
 
 /** @param {string} id @param {string} text */
@@ -112,8 +129,9 @@ function offerApp(box, link = box) {
   if (on) /** @type {HTMLAnchorElement} */ (/** @type {unknown} */ (G(link))).href = appIntent('web=1');
 }
 
-function landing() {
-  show('landing');
+/** @param {boolean} [moved] */
+function landing(moved) {
+  show('landing', moved);
   offerApp('share-app', 'share-app-link');
 }
 
@@ -125,7 +143,7 @@ function requestCode() {
 async function sendCode() {
   message('share-error', '');
   const r = await call('POST', '/share/open', { token: state.token, client: 'web' });
-  if (r.status === 410) return ended(r);
+  if (r.status === 410) return ended(r, true);
   if (!r.success) return message('share-error', r.error || tRaw('share.failed'));
   message('share-hint', tRaw('share.code_sent'));
   G('share-request').hidden = true;
@@ -133,21 +151,29 @@ async function sendCode() {
   G('share-code').focus();
 }
 
+/** A wrong or missing code stands at its field, as fieldError() does in the app; typing clears it.
+ * @param {string} text */
+function codeError(text) {
+  message('share-error', text);
+  G('share-code').setAttribute('aria-invalid', 'true');
+}
+
 /** @param {Event} e */
 async function confirmCode(e) {
   e.preventDefault();
   message('share-error', '');
   const code = G('share-code').value.trim();
-  if (!code) return message('share-error', tRaw('share.code_missing'));
+  if (!code) return codeError(tRaw('share.code_missing'));
   const r = await busy('share-confirm', () =>
     call('POST', '/share/confirm', { token: state.token, code, client: 'web' }),
   );
-  if (r.status === 410) return ended(r);
-  if (!r.success) return message('share-error', r.error || tRaw('share.failed'));
+  if (r.status === 410) return ended(r, true);
+  if (!r.success) return codeError(r.error || tRaw('share.failed'));
   tabStored.remove(TOKEN_KEY);
   // The session now holds; its information names the owner's currency as well.
   const info = await call('GET', '/share/info');
-  viewer(info.success ? info.share : r.share);
+  await viewer(info.success ? info.share : r.share);
+  focusPage('viewer');
 }
 
 /** The owner's views as a chunk: the code page needs none of them. */
@@ -169,13 +195,15 @@ async function logout() {
   tabStored.remove(TOKEN_KEY);
   G('share-logout').hidden = true;
   G('share-ended-text').textContent = tRaw('share.logged_out');
-  show('ended');
+  show('ended', true);
 }
 
 function bind() {
   G('share-request').addEventListener('click', requestCode);
   G('share-again').addEventListener('click', requestCode);
   G('share-code-form').addEventListener('submit', confirmCode);
+  G('share-code').addEventListener('input', () => G('share-code').removeAttribute('aria-invalid'));
+  G('share-retry').addEventListener('click', () => openShare(true));
   G('share-logout').addEventListener('click', logout);
   const lang = G('share-lang');
   lang.value = LANG;
@@ -187,7 +215,7 @@ function bind() {
   // Revoked or expired while the viewer is open: its next call says so, and the page with it.
   subscribe('shareEnded', async res => {
     if (G('share-viewer').hidden) return;
-    ended(await res.json().catch(() => ({})));
+    ended(await res.json().catch(() => ({})), true);
   });
 }
 
@@ -203,11 +231,38 @@ async function start() {
   // a page opened from another app pass on to an app without a tap only for a short while. Blocked or without
   // the app, Chrome loads the fallback with `tried=1`, which never tries again; a reload carries no fragment.
   if (android() && state.fresh && !state.tried) location.replace(appIntent('tried=1'));
+  window.addEventListener('online', () => {
+    if (!G('share-unreachable').hidden) void openShare();
+  });
+  await openShare();
+}
+
+/** While the server cannot be reached, a new try every so often; `online` and the button try at once. */
+const RETRY_MS = 15_000;
+
+/**
+ * Which page the share opens on: its viewer, its end, the code, or that the server is away.
+ * @param {boolean} [moved] the guest was on the page about the server, which now gives way
+ */
+async function openShare(moved = G('share-unreachable').contains(document.activeElement)) {
+  clearTimeout(state.retry);
+  // Off the page about the server while asking: the button, `online` and the timer cannot meet.
+  show('loading');
   const r = await call('GET', '/share/info');
-  if (r.success) return viewer(r.share);
-  if (r.status === 410) return ended(r);
-  if (!state.token) return ended({});
-  landing();
+  if (r.success) {
+    await viewer(r.share);
+    if (moved) focusPage('viewer');
+    return;
+  }
+  if (r.status === 410) return ended(r, moved);
+  // Without an answer the session may well hold: asking for the link would send the guest the wrong way.
+  if (r.status === 0 || r.status >= 500) {
+    show('unreachable', moved);
+    state.retry = setTimeout(() => openShare(), RETRY_MS);
+    return;
+  }
+  if (!state.token) return ended({}, moved);
+  landing(moved);
 }
 
 start();
