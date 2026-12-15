@@ -10,7 +10,11 @@ import type { Services } from '../src/services';
 function registerImgProxy(app: Express, d: Pick<Services, 'account' | 'images' | 'shares' | 'config'>) {
   const { requireLoginOrToken, inboundLock } = guardFor(d.account);
   const passThrough = (req: Request, res: Response) => passThroughImage(d, req, res);
-  app.get(IMG_PROXY_PATH, loginOrGuest(d.shares, d.config, [requireLoginOrToken, inboundLock]), passThrough);
+  app.get(
+    IMG_PROXY_PATH,
+    loginOrGuest(d.shares, d.config, [requireLoginOrToken, inboundLock], { proxy: true }),
+    passThrough,
+  );
 }
 
 export { registerImgProxy, passThroughImage, setNumberFromImageAddress };

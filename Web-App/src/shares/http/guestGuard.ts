@@ -4,6 +4,7 @@ import type { CookieOptions, NextFunction, Request, Response } from 'express';
 import { cookieSafe, type AppConfig } from '../../infra/config';
 import { asWebRequest } from '../../infra/accountContext';
 import { DomainError } from '../../infra/errorTexts';
+import { logAndContinue } from '../../infra/error';
 import { decryptCookie, encryptCookie } from '../../infra/secret';
 import { guard } from '../../http/contractRouter';
 import type { SharesServices } from '../area';
@@ -54,7 +55,7 @@ export function guestCredential(req: Request, k: Readonly<AppConfig>): string | 
 /** Only this frame reaches the owner's rows: the account of a session in the same browser does not
  * travel along, the source is replaced by the guest alone. */
 export function guestGuard(
-  shares: Pick<SharesServices, 'guestSession' | 'guestBudget'>,
+  shares: Pick<SharesServices, 'guestSession' | 'guestBudget' | 'grantResponseImages'>,
   k: Readonly<AppConfig>,
   view?: ShareView,
   o: { ranged?: boolean; heavy?: boolean } = {},
@@ -73,9 +74,24 @@ export function guestGuard(
         );
       }
       (req as GuestRequest).guest = g;
+      grantImagesOnSend(shares, g, res);
       asWebRequest({ guest: { owner: g.owner, share: g.share, secret: g.secret } }, () => next());
     }, next);
   });
+}
+
+/** The images a successful answer names become fetchable for the share before the answer leaves, so the
+ * client's first image request already finds them. A failed grant costs images, never the answer. */
+function grantImagesOnSend(shares: Pick<SharesServices, 'grantResponseImages'>, g: Guest, res: Response): void {
+  const send = res.json.bind(res);
+  res.json = (body: unknown) => {
+    if (res.statusCode >= 300) return send(body);
+    shares
+      .grantResponseImages(g, body)
+      .catch(logAndContinue('shares:image-grant'))
+      .finally(() => send(body));
+    return res;
+  };
 }
 
 type Step = (req: Request, res: Response, next: NextFunction) => unknown;
@@ -98,18 +114,34 @@ function inSequence(steps: Step[], req: Request, res: Response, next: NextFuncti
 }
 
 /** Images for a guest: catalog files and the image proxy, as the owner would get them, under the share
- * proof. A request with its own session or token keeps the login steps; so does one without a guest. */
-export function loginOrGuest(shares: Pick<SharesServices, 'guestSession'>, k: Readonly<AppConfig>, login: Step[]) {
+ * proof. A request with its own session or token keeps the login steps; so does one without a guest.
+ * `proxy`: the image proxy, where a guest fetches only addresses its share's answers named (403). */
+export function loginOrGuest(
+  shares: Pick<SharesServices, 'guestSession' | 'imageAllowedForGuest'>,
+  k: Readonly<AppConfig>,
+  login: Step[],
+  o: { proxy?: boolean } = {},
+) {
   return (req: Request, res: Response, next: NextFunction): void => {
     const secret = guestCredential(req, k);
     if (!secret || req.session?.userId || String(req.headers.authorization ?? '').startsWith('Bearer ')) {
       inSequence(login, req, res, next);
       return;
     }
-    shares.guestSession(secret).then(g => {
-      res.locals.imageUser = g.owner;
-      res.locals.imageBudgetKey = `share:${g.share}`;
-      asWebRequest({ guest: { owner: g.owner, share: g.share, secret: g.secret } }, () => next());
-    }, next);
+    shares
+      .guestSession(secret)
+      .then(async g => ({
+        g,
+        allowed: !o.proxy || (await shares.imageAllowedForGuest(g, String(req.query.url ?? ''))),
+      }))
+      .then(({ g, allowed }) => {
+        if (!allowed) {
+          res.status(403).end();
+          return;
+        }
+        res.locals.imageUser = g.owner;
+        res.locals.imageBudgetKey = `share:${g.share}`;
+        asWebRequest({ guest: { owner: g.owner, share: g.share, secret: g.secret } }, () => next());
+      }, next);
   };
 }

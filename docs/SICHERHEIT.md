@@ -823,6 +823,13 @@ Ablauf und API: `docs/sharing.md`. Code: `src/shares/`, Migration `0156-shares.s
   `src/infra/accountContext.ts`).
 - **Sofortiges Ende**: Widerruf löscht Gastsitzungen und Code; Ablauf und Widerruf antworten bei
   der nächsten Anfrage mit 410, eine unbekannte Sitzung mit 401.
+- **Bild-Proxy nur für Bilder der Freigabe**: Jede erfolgreiche Antwort einer Gastroute wird vor dem
+  Versand nach Bildadressen durchsucht (CDN-Adresse oder Proxy-Pfad); ihr Schlüssel (der
+  Cache-Schlüssel des Proxys) kommt in `share_image_grants` (Migration 0160, je Freigabe, fällt mit
+  ihr). `/api/v2/img-proxy` mit Gastsitzung liefert nur solche Adressen, jede andere ist 403. Die
+  Regel folgt den Antworten statt einer Liste von Bildspalten: Ein neues Feld einer Gastprojektion
+  ist so ohne zweite Liste abgedeckt. Lokale Bilder (`/images/…`) bleiben Katalog
+  (`src/shares/imageGrants.ts`, `loginOrGuest(…, { proxy: true })` — `guest-image-proxy-db`).
 - **Zugriffsprotokoll**: Es behält je Freigabe und Ereignis die 50 neuesten Einträge; „geöffnet“
   schreibt `GET /share/info` höchstens einmal je Gastsitzung und Stunde (nur wenn die Anfrage die
   Sitzung erneuert). Der Besitzer sieht die zehn neuesten Anmeldeereignisse (Code verschickt,
@@ -1073,9 +1080,6 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
   oder bis Widerruf und Ablauf. Die App legt ihn verschlüsselt ab und hält die Daten nur im
   Speicher; der Besitzer sieht das Gerät in „Geräte“ und widerruft. Eine Bindung bräuchte einen
   eigenen Schlüssel je Gastsitzung in der App und ist offen.
-- **Freigabe: Bild-Proxy**: Ein Gast erreicht über `/api/v2/img-proxy` jede Bildadresse der
-  festen Host-Liste, nicht nur Bilder aus seiner Freigabe. Das ist Katalog ohne Kontodaten, nur
-  `https`, budgetiert je Freigabe (`imageBudgetKey`) und verrät nichts über den Besitzer.
 
 - **Erste Kopplung des Wurzelzertifikats**: Wer `/ca.crt` bei der ersten
   Installation auf einem Gerät abfängt, kann eine eigene Wurzel unterschieben.

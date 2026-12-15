@@ -186,6 +186,19 @@ export async function deleteSession(db: DbInterface, hash: string): Promise<void
   await db.run('DELETE FROM share_sessions WHERE session_hash = $1', [hash]);
 }
 
+/** Remembers the image addresses a response of the share carried (keys from imageGrantKey). */
+export async function grantImages(db: DbInterface, shareId: number, keys: string[]): Promise<void> {
+  await db.run(
+    `INSERT INTO share_image_grants (share_id, image_key) SELECT $1, k FROM unnest($2::text[]) AS k
+     ON CONFLICT DO NOTHING`,
+    [shareId, keys],
+  );
+}
+
+export async function imageGranted(db: DbInterface, shareId: number, key: string): Promise<boolean> {
+  return !!(await db.get('SELECT 1 FROM share_image_grants WHERE share_id = $1 AND image_key = $2', [shareId, key]));
+}
+
 /** Appends and keeps only the newest entries of the share per event: the log stays bounded by itself,
  * and repeated opens cannot push out the confirmation of a new device. */
 export async function logAccess(

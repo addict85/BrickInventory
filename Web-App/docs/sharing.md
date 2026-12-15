@@ -82,9 +82,10 @@ teure Anfrage gegen das kleinere Budget.
 
 Die App schickt die Gastsitzung als `Authorization: Share <guest_token>`; anders als ein App-Token
 mit Anfrageschlüssel ist sie nicht an das Gerät gebunden (Restrisiko in `docs/SICHERHEIT.md`).
-Bilder (`/images/…`, `/api/v2/img-proxy`) nehmen Cookie und Kopfzeile ebenso; der Bild-Proxy lässt
-einen Gast jede Adresse der festen Host-Liste abrufen, nicht nur Bilder seiner Freigabe (Katalog,
-budgetiert je Freigabe).
+Bilder (`/images/…`, `/api/v2/img-proxy`) nehmen Cookie und Kopfzeile ebenso. Über den Bild-Proxy
+holt ein Gast nur Adressen, die eine Antwort seiner Freigabe genannt hat (sonst 403): Der Server
+merkt sich die Bildadressen jeder Gastantwort vor dem Versand (`share_image_grants`, Migration 0160);
+am Client ändert sich nichts. Das Budget zählt je Freigabe.
 
 ## Gastseite
 
