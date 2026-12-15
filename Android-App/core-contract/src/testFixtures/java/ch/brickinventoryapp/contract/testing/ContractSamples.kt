@@ -190,7 +190,6 @@ import ch.brickinventoryapp.contract.OverviewSection
 import ch.brickinventoryapp.contract.OverviewSections
 import ch.brickinventoryapp.contract.OverviewXTick
 import ch.brickinventoryapp.contract.OverviewYTick
-import ch.brickinventoryapp.contract.POSTApiV2ShareLogout
 import ch.brickinventoryapp.contract.ParsedVoucher
 import ch.brickinventoryapp.contract.Part
 import ch.brickinventoryapp.contract.PartColorResponse
@@ -269,6 +268,7 @@ import ch.brickinventoryapp.contract.Share
 import ch.brickinventoryapp.contract.ShareAccess
 import ch.brickinventoryapp.contract.ShareCodeSent
 import ch.brickinventoryapp.contract.ShareConfirmed
+import ch.brickinventoryapp.contract.ShareLogoutResponse
 import ch.brickinventoryapp.contract.ShareResponse
 import ch.brickinventoryapp.contract.ShareStatus
 import ch.brickinventoryapp.contract.ShareView
@@ -3131,12 +3131,6 @@ fun testOverviewYTick(
     frac = frac,
 )
 
-fun testPOSTApiV2ShareLogout(
-    success: Boolean = false,
-): POSTApiV2ShareLogout = POSTApiV2ShareLogout(
-    success = success,
-)
-
 fun testParsedVoucher(
     number: String? = null,
     pin: String? = null,
@@ -4375,6 +4369,12 @@ fun testShareConfirmed(
     success = success,
     share = share,
     guestToken = guestToken,
+)
+
+fun testShareLogoutResponse(
+    success: Boolean = false,
+): ShareLogoutResponse = ShareLogoutResponse(
+    success = success,
 )
 
 fun testShareResponse(

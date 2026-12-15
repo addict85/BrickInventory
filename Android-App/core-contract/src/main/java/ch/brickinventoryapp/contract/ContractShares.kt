@@ -640,11 +640,6 @@ public data class GuestWantedResponse(
 )
 
 @Serializable
-public data class POSTApiV2ShareLogout(
-    @SerialName("success") val success: Boolean,
-)
-
-@Serializable
 public data class Share(
     @SerialName("id") val id: Int,
     @SerialName("email") val email: String,
@@ -703,6 +698,11 @@ public data class ShareInviteRequest(
     @SerialName("show_purchase_prices") @EncodeDefault(EncodeDefault.Mode.NEVER) val showPurchasePrices: Boolean? = null,
     @SerialName("valid_days") @EncodeDefault(EncodeDefault.Mode.NEVER) val validDays: Int? = null,
     @SerialName("language") @EncodeDefault(EncodeDefault.Mode.NEVER) val language: String? = null,
+)
+
+@Serializable
+public data class ShareLogoutResponse(
+    @SerialName("success") val success: Boolean,
 )
 
 @Serializable
