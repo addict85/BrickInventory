@@ -9,7 +9,6 @@ import ch.brickinventoryapp.collection.ui.BarcodeUiState
 import ch.brickinventoryapp.collection.ui.dialogs.BarcodeDialogState
 import ch.brickinventoryapp.collection.ui.dialogs.BarcodeResultDialog
 import ch.brickinventoryapp.collection.ui.screens.AddSetDialog
-import ch.brickinventoryapp.collection.ui.screens.SetCard
 import ch.brickinventoryapp.collection.ui.screens.SetPreviewSource
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryActions
 import ch.brickinventoryapp.model.domain.CatalogSetView
@@ -22,6 +21,7 @@ import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
 import ch.brickinventoryapp.ui.testing.ImageRequests
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
+import ch.brickinventoryapp.uiinventory.gallery.SetCard
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule

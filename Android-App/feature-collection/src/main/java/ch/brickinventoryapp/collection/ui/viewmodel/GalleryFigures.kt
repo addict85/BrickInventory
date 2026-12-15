@@ -1,11 +1,11 @@
 package ch.brickinventoryapp.collection.ui.viewmodel
 
-import ch.brickinventoryapp.collection.ui.TilePrice
 import ch.brickinventoryapp.collection.ui.tilePrices
 import ch.brickinventoryapp.dataapi.finances.FinancesRepository
 import ch.brickinventoryapp.dataapi.stock.StockReconciliation
 import ch.brickinventoryapp.model.domain.AccountSelection
 import ch.brickinventoryapp.model.domain.MetricsView
+import ch.brickinventoryapp.model.domain.TilePrice
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.state.ui.viewmodel.refreshingOn
 import kotlinx.coroutines.ExperimentalCoroutinesApi

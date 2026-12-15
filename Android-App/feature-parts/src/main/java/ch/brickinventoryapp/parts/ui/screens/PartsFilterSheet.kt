@@ -10,22 +10,19 @@ import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.model.data.SparePartChoice
 import ch.brickinventoryapp.model.domain.CategoryChoice
 import ch.brickinventoryapp.model.domain.ColorPicker
-import ch.brickinventoryapp.model.domain.PartsMetricsView
 import ch.brickinventoryapp.parts.ui.PartsFilter
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.ui.FilterCount
 import ch.brickinventoryapp.ui.components.SortMenu
+import ch.brickinventoryapp.uiinventory.parts.PartsFilterRow
 import ch.brickinventoryapp.uiinventory.ui.AccountFilterSection
 import ch.brickinventoryapp.uiinventory.ui.ActiveFilter
 import ch.brickinventoryapp.uiinventory.ui.FilterChoice
 import ch.brickinventoryapp.uiinventory.ui.FilterSection
 import ch.brickinventoryapp.uiinventory.ui.FilterSheetFrame
-import ch.brickinventoryapp.uiinventory.ui.GalleryStatChip
 import ch.brickinventoryapp.uiinventory.ui.LocationFilterSection
-import ch.brickinventoryapp.uiinventory.ui.MetricsSeries
 import ch.brickinventoryapp.uiinventory.ui.ViewSection
 import ch.brickinventoryapp.uiinventory.ui.accountFilter
-import ch.brickinventoryapp.uiinventory.ui.partsBreakdown
 import ch.brickinventoryapp.uiinventory.ui.storageFilter
 
 /** The parts' filter sheet: account, storage location, spare parts, color and category, view. */
@@ -74,20 +71,6 @@ internal fun PartsFilterSheet(filter: PartsFilterContext, onClose: () -> Unit) {
             }
         }
         ViewSection(partsState.filter.view) { actions.setPartsView(it) }
-    }
-}
-
-/** The parts' key figures — first row of the grid, it scrolls along. */
-@Composable
-internal fun PartsMetrics(stats: PartsMetricsView) {
-    MetricsSeries(collapsible = true) {
-        GalleryStatChip(stats.uniqueParts, R.plurals.parts_stat_types)
-        GalleryStatChip(stats.uniqueColors, R.plurals.parts_stat_colors)
-        GalleryStatChip(
-            stats.partsTotal,
-            R.plurals.parts_stat_total,
-            partsBreakdown(stats.partsFromSets, stats.partsSingle)
-        )
     }
 }
 

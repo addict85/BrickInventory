@@ -1639,11 +1639,11 @@
     <string name="share_view_minifigs">Minifigure</string>
     <string name="share_view_wanted">Lista dei desideri</string>
     <string name="share_view_finances">Finanze</string>
-    <string name="share_search">Cerca numero o nome</string>
     <string name="share_empty">Ancora niente qui.</string>
     <string name="share_none_title">Nessuna collezione condivisa</string>
     <string name="share_none_text">Apri il link di un invito e la collezione compare qui.</string>
     <string name="share_remove">Rimuovi</string>
+    <string name="share_end_here">Termina su questo dispositivo</string>
     <string name="share_remove_title">Rimuovere la collezione condivisa?</string>
     <string name="share_remove_text">La collezione di %1$s lascia questo dispositivo. Per aprirla di nuovo servono il link d’invito e un nuovo codice.</string>
     <string name="share_ended_title">Questa condivisione è terminata</string>
@@ -1660,11 +1660,6 @@
     <string name="share_wrong_code">Il codice è errato o scaduto.</string>
     <string name="share_too_many">Troppi tentativi. Attendi un po’ e riprova.</string>
     <string name="share_failed">Non ha funzionato.</string>
-    <string name="share_market_value">Valore di mercato</string>
-    <string name="share_cost_basis">Costo d’acquisto</string>
-    <string name="share_profit">Guadagno</string>
-    <string name="share_purchase">Prezzo d’acquisto</string>
-    <string name="share_quantity">%1$d×</string>
     <string name="share_no_instructions">Nessuna istruzione per questo set.</string>
     <string name="shares_title">Condivisioni</string>
     <string name="shares_subtitle">Mostra parti della tua collezione a persone senza account – solo visualizzazione.</string>

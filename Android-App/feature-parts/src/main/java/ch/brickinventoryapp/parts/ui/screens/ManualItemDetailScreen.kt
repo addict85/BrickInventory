@@ -43,6 +43,7 @@ import ch.brickinventoryapp.ui.components.colorTranslator
 import ch.brickinventoryapp.ui.theme.LocalAccentSurfaces
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.util.fmtMoney
+import ch.brickinventoryapp.uiinventory.parts.PartDetailHeader
 import ch.brickinventoryapp.uiinventory.ui.AcquisitionSummarySection
 import ch.brickinventoryapp.uiinventory.ui.LocationField
 import ch.brickinventoryapp.uiinventory.ui.MarketPriceByCondition

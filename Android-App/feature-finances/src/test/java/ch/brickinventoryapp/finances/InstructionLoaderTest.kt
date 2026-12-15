@@ -4,8 +4,8 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.data.util.InstructionStore
 import ch.brickinventoryapp.dataapi.instructions.InstructionRepository
-import ch.brickinventoryapp.dataapi.share.SharedContent
 import ch.brickinventoryapp.dataapi.share.SharedPdf
+import ch.brickinventoryapp.dataapi.share.SharedPdfs
 import ch.brickinventoryapp.finances.ui.pdf.InstructionLoader
 import ch.brickinventoryapp.finances.ui.pdf.PdfHolder
 import ch.brickinventoryapp.finances.ui.pdf.PdfRenderConnection
@@ -53,19 +53,12 @@ class InstructionLoaderTest {
     }
 
     /** A share's server that records what was asked and stops there. */
-    private class Share : SharedContent {
+    private class Share : SharedPdfs {
         val asked = mutableListOf<SharedPdf>()
         override suspend fun instructionPdf(pdf: SharedPdf, progress: (Long, Long) -> Unit): ByteArray {
             asked += pdf
             throw Stop()
         }
-        override suspend fun sets(id: String, search: String, page: Int) = error("not asked")
-        override suspend fun parts(id: String, search: String, page: Int) = error("not asked")
-        override suspend fun minifigs(id: String, search: String, page: Int) = error("not asked")
-        override suspend fun wanted(id: String, search: String, page: Int) = error("not asked")
-        override suspend fun finances(id: String) = error("not asked")
-        override suspend fun set(id: String, setNumber: String) = error("not asked")
-        override suspend fun image(id: String, address: String) = error("not asked")
     }
 
     private fun loader(network: Recorder, share: Share = Share()) = InstructionLoader(

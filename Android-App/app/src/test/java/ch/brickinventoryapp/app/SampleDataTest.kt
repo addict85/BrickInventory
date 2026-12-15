@@ -1,9 +1,9 @@
 package ch.brickinventoryapp.app
 
 import ch.brickinventoryapp.app.testing.Examples
-import ch.brickinventoryapp.finances.ui.setRows
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.util.calendarDay
+import ch.brickinventoryapp.uiinventory.finances.setRows
 import ch.brickinventoryapp.uiinventory.ui.axisAmount
 import ch.brickinventoryapp.uiinventory.ui.tickDate
 import kotlinx.coroutines.Dispatchers

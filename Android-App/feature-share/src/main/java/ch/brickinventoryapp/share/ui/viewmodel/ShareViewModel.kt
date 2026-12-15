@@ -1,122 +1,125 @@
 package ch.brickinventoryapp.share.ui.viewmodel
 
-import android.graphics.BitmapFactory
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import ch.brickinventoryapp.dataapi.share.ReceivedShare
 import ch.brickinventoryapp.dataapi.share.ShareRepository
+import ch.brickinventoryapp.dataapi.share.ShareResult
 import ch.brickinventoryapp.dataapi.share.SharedContent
-import ch.brickinventoryapp.dataapi.share.SharedFinances
 import ch.brickinventoryapp.dataapi.share.SharedView
-import ch.brickinventoryapp.model.coroutines.BrickDispatchers
-import ch.brickinventoryapp.model.coroutines.Dispatcher
-import ch.brickinventoryapp.model.domain.Condition
-import ch.brickinventoryapp.model.domain.CurrencyCode
-import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.share.ui.ShareTarget
-import ch.brickinventoryapp.state.ui.PageState
-import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** One row of a shared list, already in the shape the screen draws. Prices only where the share has them. */
-public data class ShareRow(
-    val key: String,
-    val title: String,
-    val number: String,
-    val details: List<String> = emptyList(),
-    val quantity: Int? = null,
-    val image: String? = null,
-    val price: Money? = null,
-    val purchase: Money? = null,
-    /** Shown in the guest's language; a value this app does not know is left out rather than shown raw. */
-    val condition: Condition? = null,
-)
-
-/** The content of the selected view. */
-public sealed interface ShareContent {
-    public data object Loading : ShareContent
-
-    public data class Rows(
-        val rows: List<ShareRow>,
-        val total: Int,
-        val page: Int,
-        val currency: CurrencyCode = CurrencyCode.NONE,
-        val loadingMore: Boolean = false,
-    ) : ShareContent
-
-    public data class Finances(val finances: SharedFinances) : ShareContent
-
-    public data class Failure(val problem: ShareProblem) : ShareContent
-}
+/** The fixed order of the areas, as the owner's bar and collection switcher have them. */
+private val ORDER = listOf(SharedView.SETS, SharedView.PARTS, SharedView.MINIFIGS, SharedView.WANTED, SharedView.FINANCES)
 
 /**
- * A share's page. [views]: the shared views the server still allows, in a fixed order. [problem] stands for the
- * whole share (ended, session gone, certificate); the content's own failure only for the selected view.
+ * A share as a whole. [views]: what the server still shares, in the owner's order; [view] the open area.
+ * [problem] stands for the whole share (ended, session gone, certificate) and replaces every area.
  */
 public data class ShareUiState(
     val share: ReceivedShare? = null,
     val views: List<SharedView> = emptyList(),
-    val tab: SharedView? = null,
-    val search: String = "",
-    val content: ShareContent = ShareContent.Loading,
+    val view: SharedView? = null,
     val problem: ShareProblem? = null,
-    /** Pulled down: the rows stay while info and first page come anew. */
-    val refreshing: Boolean = false,
+    val loading: Boolean = true,
 )
 
-/** What the share screen can do; the ViewModel implements it, previews and tests pass their own. */
-public interface ShareActions {
-    public fun select(view: SharedView)
-    public fun search(text: String)
-    public fun more()
-    public fun retry()
-    public fun refresh()
-    public suspend fun image(address: String): ImageBitmap?
-}
-
 /**
- * The guest's look at one share: fresh info first (views and expiry may have changed), then the selected view.
- * Nothing is kept beyond this ViewModel: a share's data lives as long as its screen.
+ * The guest's look at one share, built from the owner's screens: fresh info first (views and expiry may have
+ * changed), then each area the first time it opens. Nothing is kept beyond this ViewModel.
  */
 @HiltViewModel
 public class ShareViewModel @Inject constructor(
     private val repository: ShareRepository,
     private val content: SharedContent,
-    @param:Dispatcher(BrickDispatchers.Default) private val compute: CoroutineDispatcher,
     saved: SavedStateHandle,
-) : ViewModel(), ShareActions {
+) : ViewModel() {
     public val id: String = saved.toRoute<ShareTarget.View>().id
 
     private val _state = MutableStateFlow(ShareUiState(share = repository.shares.value.firstOrNull { it.id == id }))
-    private val loader = ShareLoader(repository, content, id, PageState(_state), viewModelScope)
+    public val state: StateFlow<ShareUiState> = _state.asStateFlow()
 
-    public val state: StateFlow<ShareUiState> = _state
-        .onStart { if (_state.value.content == ShareContent.Loading) loader.open() }
-        .stateIn(viewModelScope, WHILE_SHOWN, _state.value)
+    // Each area reports for itself: a late refusal of one must not hide the area opened since.
+    private fun context(view: SharedView) = AreaContext(
+        viewModelScope,
+        content,
+        id,
+        PagerEvents(whole = { p -> _state.update { it.copy(problem = p) } }, hidden = { hide(view) }),
+    )
+    internal val gallery = GuestGallery(context(SharedView.SETS))
+    internal val parts = GuestParts(context(SharedView.PARTS))
+    internal val minifigs = GuestMinifigs(context(SharedView.MINIFIGS))
+    internal val wanted = GuestWanted(context(SharedView.WANTED))
+    internal val finances = GuestFinances(context(SharedView.FINANCES))
 
-    override fun select(view: SharedView): Unit = loader.select(view)
-
-    override fun search(text: String): Unit = loader.search(text)
-
-    override fun more(): Unit = loader.more()
-
-    override fun retry(): Unit = loader.open()
-
-    override fun refresh(): Unit = loader.open(refreshing = true)
-
-    override suspend fun image(address: String): ImageBitmap? {
-        val bytes = content.image(id, address) ?: return null
-        return withContext(compute) { BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }
+    init {
+        open()
     }
+
+    /** Info first; then the area that was open, or the first one shared. */
+    public fun open() {
+        viewModelScope.launch {
+            _state.update { it.copy(loading = true, problem = null) }
+            when (val r = repository.info(id)) {
+                is ShareResult.Ok -> {
+                    val views = ORDER.filter { it in r.value.views }
+                    _state.update {
+                        it.copy(
+                            share = r.value,
+                            views = views,
+                            view = it.view?.takeIf { v -> v in views } ?: views.firstOrNull(),
+                            loading = false
+                        )
+                    }
+                    _state.value.view?.let { area(it).start() }
+                }
+                else -> _state.update { it.copy(problem = r.problem() ?: ShareProblem.Other(""), loading = false) }
+            }
+        }
+    }
+
+    public fun select(view: SharedView) {
+        if (view !in _state.value.views) return
+        _state.update { it.copy(view = view) }
+        area(view).start()
+    }
+
+    /** Pulled down in an area: that area anew, and the info, whose expiry may have moved. */
+    public fun refresh(view: SharedView) {
+        viewModelScope.launch {
+            when (val r = repository.info(id)) {
+                is ShareResult.Ok -> _state.update { it.copy(share = r.value) }
+                else -> r.problem()?.let { p -> if (p !is ShareProblem.Offline) _state.update { it.copy(problem = p) } }
+            }
+        }
+        area(view).refresh()
+    }
+
+    /** The owner took [gone] back: it leaves the bar; was it open, the first one left opens. */
+    private fun hide(gone: SharedView) {
+        val views = _state.value.views - gone
+        val open = _state.value.view.takeIf { it != gone && it in views } ?: views.firstOrNull()
+        _state.update { it.copy(views = views, view = open) }
+        open?.let { area(it).start() }
+    }
+
+    private fun area(view: SharedView): GuestArea = when (view) {
+        SharedView.SETS -> gallery
+        SharedView.PARTS -> parts
+        SharedView.MINIFIGS -> minifigs
+        SharedView.WANTED -> wanted
+        SharedView.FINANCES -> finances
+    }
+
+    /** An image of the share's server, held in memory by the repository. */
+    public suspend fun image(address: String): ByteArray? = content.image(id, address)
 }

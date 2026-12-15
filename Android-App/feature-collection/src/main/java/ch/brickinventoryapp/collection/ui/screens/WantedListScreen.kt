@@ -56,7 +56,10 @@ import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.loadingIndicator
 import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.Spacing
+import ch.brickinventoryapp.uiinventory.gallery.label
 import ch.brickinventoryapp.uiinventory.ui.ScopeFilterRow
+import ch.brickinventoryapp.uiinventory.wanted.WANTED_COLUMN
+import ch.brickinventoryapp.uiinventory.wanted.WantedItemRow
 import ch.brickinventoryapp.uistate.OutboxNotice
 import ch.brickinventoryapp.uistate.errorKind
 import ch.brickinventoryapp.uistate.errorMessage

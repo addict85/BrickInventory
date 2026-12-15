@@ -68,7 +68,6 @@ import ch.brickinventoryapp.account.ui.screens.SettingsState
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
 import ch.brickinventoryapp.app.testing.Examples
 import ch.brickinventoryapp.catalog.ui.screens.CatalogSetCard
-import ch.brickinventoryapp.collection.ui.screens.SetCard
 import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testPartsRepository
 import ch.brickinventoryapp.model.appearance.Design
@@ -95,6 +94,7 @@ import ch.brickinventoryapp.ui.testing.SampleImages
 import ch.brickinventoryapp.ui.theme.AppCard
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.ui.util.fmtShare
+import ch.brickinventoryapp.uiinventory.gallery.SetCard
 import ch.brickinventoryapp.uiinventory.ui.FilterChoice
 import ch.brickinventoryapp.uiinventory.ui.FilterSection
 import org.junit.After

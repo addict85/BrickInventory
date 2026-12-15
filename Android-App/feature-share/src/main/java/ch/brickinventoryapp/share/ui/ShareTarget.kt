@@ -16,4 +16,10 @@ public sealed interface ShareTarget {
 
     /** One set of a share, with its instructions. */
     @Serializable public data class SetDetail(val id: String, val setNumber: String) : ShareTarget
+
+    /** A part ([colorId] set) or a minifigure ([colorId] null) of a share, and the sets that hold it. */
+    @Serializable public data class ComponentDetail(val id: String, val number: String, val colorId: Int? = null) : ShareTarget
+
+    /** One set of the wishlist; [condition] is the wire letter, the entry the guest tapped. */
+    @Serializable public data class WantedDetail(val id: String, val setNumber: String, val condition: String) : ShareTarget
 }

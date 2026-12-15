@@ -17,9 +17,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import ch.brickinventoryapp.collection.ui.PriceComparisonButton
 import ch.brickinventoryapp.collection.ui.SetDetailUiState
-import ch.brickinventoryapp.collection.ui.setComparisonUrl
 import ch.brickinventoryapp.collection.ui.viewmodel.INSTRUCTION_TYPES
 import ch.brickinventoryapp.collection.ui.viewmodel.SetDetailActions
 import ch.brickinventoryapp.collection.ui.viewmodel.SetDetailViewModel
@@ -47,6 +45,13 @@ import ch.brickinventoryapp.ui.title
 import ch.brickinventoryapp.ui.twoColumn
 import ch.brickinventoryapp.ui.util.fmtMoney
 import ch.brickinventoryapp.ui.util.fmtTag
+import ch.brickinventoryapp.uiinventory.setdetail.PriceComparisonButton
+import ch.brickinventoryapp.uiinventory.setdetail.PriceFetch
+import ch.brickinventoryapp.uiinventory.setdetail.setComparisonUrl
+import ch.brickinventoryapp.uiinventory.setdetail.setDetailHeroImage
+import ch.brickinventoryapp.uiinventory.setdetail.setDetailPriceSection
+import ch.brickinventoryapp.uiinventory.setdetail.setDetailStatChips
+import ch.brickinventoryapp.uiinventory.setdetail.setDetailValueTiles
 import ch.brickinventoryapp.uiinventory.ui.LocalColumnMap
 import ch.brickinventoryapp.uistate.Load
 import coil3.ImageLoader
@@ -178,7 +183,7 @@ internal fun SetDetailScreen(
             setDetailHeroImage(set, imageUrl, imageLoader, detailRetryState, detailScope) { showImageZoom = true }
             setDetailStatChips(set)
             setDetailValueTiles(set, price, pnlPct, ::fmtPrice)
-            setDetailPriceSection(detailState, price, history, currency, actions::refresh)
+            setDetailPriceSection(PriceFetch(detailState.priceFetch, detailState.historyFetch), price, history, currency, actions::refresh)
             setDetailComparison(set, addresses) { coroutineScope.launch { messages.showSnackbar(noAppText) } }
         }) {
             setDetailDetailsSection(

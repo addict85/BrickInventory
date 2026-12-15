@@ -12,6 +12,8 @@
  *   C  the rule `[data-theme=brick] .sg-header` removed → red: „Stein hell: Kopf im Stein-Blau“
  *   D  the lines on `theme-color` removed in theme-boot.js
  *      → red: all four cases (color of the browser bar)
+ *   E  (15.12.2026) the wait without `!window.oldPage` → red: „System hell, immer dunkel: Gerüst dunkel“
+ *      (measured on the page before the navigation, as the CI of PR #185 failed under load)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL, Chrome.
  */
@@ -40,8 +42,10 @@ test('startup skeleton follows the device setting and the design', async t => {
   b.listener.push(d => {
     if (d.method !== 'Fetch.requestPaused') return;
     const u = d.params.request.url;
-    if (d.params.resourceType === 'Document' || u.includes('theme-boot.js'))
-      b.tab('Fetch.continueRequest', { requestId: d.params.requestId }).catch(() => {});
+    const go = () => b.tab('Fetch.continueRequest', { requestId: d.params.requestId }).catch(() => {});
+    // The document comes late, so the old page stays a while after Page.navigate: the measurement must wait for the new one.
+    if (d.params.resourceType === 'Document') setTimeout(go, 300);
+    else if (u.includes('theme-boot.js')) go();
   });
   const messen = `(() => { const sg = document.getElementById('start-skeleton'); if (!sg) return null;
     const lin = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
@@ -62,9 +66,10 @@ test('startup skeleton follows the device setting and the design', async t => {
       await b.evaluate(
         fall.choice ? `localStorage.setItem('bim_dark', '${fall.choice}')` : `localStorage.removeItem('bim_dark')`,
       );
+      await b.evaluate('window.oldPage = true');
       await b.tab('Page.navigate', { url: `http://127.0.0.1:${app.port}/` });
       await app.until(
-        `!!document.getElementById('start-skeleton') && document.documentElement.dataset.theme === 'brick'`,
+        `!window.oldPage && !!document.getElementById('start-skeleton') && document.documentElement.dataset.theme === 'brick'`,
         'Gerüst steht',
       );
       const m = await b.evaluate(messen);

@@ -60,6 +60,7 @@ import ch.brickinventoryapp.dataapi.session.RequestBinding
 import ch.brickinventoryapp.dataapi.share.OwnSharesRepository
 import ch.brickinventoryapp.dataapi.share.ShareRepository
 import ch.brickinventoryapp.dataapi.share.SharedContent
+import ch.brickinventoryapp.dataapi.share.SharedPdfs
 import ch.brickinventoryapp.dataapi.stock.StockReconciliation
 import ch.brickinventoryapp.model.step.StepBinding
 import ch.brickinventoryapp.resources.LocalizedLanguage
@@ -107,6 +108,8 @@ internal abstract class RepositoryModule {
     @Binds abstract fun shares(r: ShareRepositoryImpl): ShareRepository
 
     @Binds abstract fun sharedContent(r: ShareRepositoryImpl): SharedContent
+
+    @Binds abstract fun sharedPdfs(r: ShareRepositoryImpl): SharedPdfs
 
     @Binds abstract fun ownShares(r: OwnSharesRepositoryImpl): OwnSharesRepository
 

@@ -1,12 +1,12 @@
 package ch.brickinventoryapp.collection
 
-import ch.brickinventoryapp.collection.ui.TilePrice
-import ch.brickinventoryapp.collection.ui.tileMarketPrice
 import ch.brickinventoryapp.collection.ui.tilePrices
 import ch.brickinventoryapp.contract.PnlSetRow
 import ch.brickinventoryapp.contract.mapping.asView
 import ch.brickinventoryapp.contract.testing.testPnlSetRow
 import ch.brickinventoryapp.model.domain.Money
+import ch.brickinventoryapp.model.domain.TilePrice
+import ch.brickinventoryapp.uiinventory.gallery.tileMarketPrice
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

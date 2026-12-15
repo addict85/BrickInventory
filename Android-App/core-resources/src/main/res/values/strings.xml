@@ -1600,11 +1600,11 @@
     <string name="share_view_minifigs">Minifigures</string>
     <string name="share_view_wanted">Wishlist</string>
     <string name="share_view_finances">Finances</string>
-    <string name="share_search">Search number or name</string>
     <string name="share_empty">Nothing here yet.</string>
     <string name="share_none_title">No shared collections</string>
     <string name="share_none_text">Open the link in an invitation and the collection appears here.</string>
     <string name="share_remove">Remove</string>
+    <string name="share_end_here">End on this device</string>
     <string name="share_remove_title">Remove shared collection?</string>
     <string name="share_remove_text">The collection of %1$s leaves this device. To open it again you need the invitation link and a new code.</string>
     <string name="share_ended_title">This share has ended</string>
@@ -1621,11 +1621,6 @@
     <string name="share_wrong_code">The code is wrong or has expired.</string>
     <string name="share_too_many">Too many attempts. Please wait a while and try again.</string>
     <string name="share_failed">That did not work.</string>
-    <string name="share_market_value">Market value</string>
-    <string name="share_cost_basis">Purchase cost</string>
-    <string name="share_profit">Profit</string>
-    <string name="share_purchase">Purchase price</string>
-    <string name="share_quantity">%1$d×</string>
     <string name="share_no_instructions">No instructions for this set.</string>
     <string name="shares_title">Shares</string>
     <string name="shares_subtitle">Show people without an account parts of your collection – view only.</string>

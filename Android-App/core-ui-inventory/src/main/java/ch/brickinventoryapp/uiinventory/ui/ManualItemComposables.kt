@@ -59,7 +59,8 @@ import coil3.request.crossfade
 public fun AcquisitionSummarySection(
     acquisitions: List<PurchaseView>,
     currency: CurrencyCode,
-    onEditPrices: () -> Unit
+    /** Null where nothing may change, as for a guest of a share: the purchases show, the button goes. */
+    onEditPrices: (() -> Unit)?
 ) {
     // With large text, the purchases go UNDER the label: next to it there was
     // so little width left for „CHF 700.00“ that the amount wrapped digit by digit.
@@ -76,6 +77,7 @@ public fun AcquisitionSummarySection(
             } else {
                 acquisitions.forEach { acq -> PurchaseRow(acq, currency) }
             }
+            if (onEditPrices == null) return@Column
             Spacer(Modifier.height(Spacing.tiny))
             // Visibly small below the purchases, tapped in 48 dp.
             SmallerButton(

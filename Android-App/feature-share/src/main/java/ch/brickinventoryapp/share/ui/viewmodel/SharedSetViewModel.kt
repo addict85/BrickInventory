@@ -1,76 +1,60 @@
 package ch.brickinventoryapp.share.ui.viewmodel
 
-import android.graphics.BitmapFactory
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
-import ch.brickinventoryapp.dataapi.share.ShareResult
 import ch.brickinventoryapp.dataapi.share.SharedContent
 import ch.brickinventoryapp.dataapi.share.SharedInstruction
 import ch.brickinventoryapp.dataapi.share.SharedPdf
 import ch.brickinventoryapp.dataapi.share.SharedSetDetail
-import ch.brickinventoryapp.model.coroutines.BrickDispatchers
-import ch.brickinventoryapp.model.coroutines.Dispatcher
+import ch.brickinventoryapp.model.domain.PriceHistoryView
+import ch.brickinventoryapp.model.domain.PurchaseView
 import ch.brickinventoryapp.share.ui.ShareTarget
-import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
-/** A shared set's detail: loading, the set with its instructions, or why it is not there. */
-public sealed interface SharedSetState {
-    public data object Loading : SharedSetState
-
-    public data class Ready(val detail: SharedSetDetail) : SharedSetState
-
-    public data class Failure(val problem: ShareProblem) : SharedSetState
-}
+/** A shared set's detail: the set with its instructions, its price history and its purchases, three answers. */
+public data class SharedSetState(
+    val detail: Loaded<SharedSetDetail> = Loaded(),
+    val history: Loaded<PriceHistoryView> = Loaded(),
+    val purchases: Loaded<List<PurchaseView>> = Loaded(),
+)
 
 /** One set of a share, fresh from the owner's server each time it opens; nothing of it is kept. */
 @HiltViewModel
 public class SharedSetViewModel @Inject constructor(
-    private val content: SharedContent,
-    @param:Dispatcher(BrickDispatchers.Default) private val compute: CoroutineDispatcher,
+    content: SharedContent,
     saved: SavedStateHandle,
 ) : ViewModel() {
     private val target = saved.toRoute<ShareTarget.SetDetail>()
+    public val id: String = target.id
     public val setNumber: String = target.setNumber
 
-    private val _state = MutableStateFlow<SharedSetState>(SharedSetState.Loading)
-    public val state: StateFlow<SharedSetState> = _state
-        .onStart { if (_state.value == SharedSetState.Loading) load() }
-        .stateIn(viewModelScope, WHILE_SHOWN, _state.value)
+    // A refusal here stands for this set only: the detail says it, the share's page stays as it is.
+    private val events = PagerEvents(whole = {}, hidden = {})
+    private val detailLoad = GuestSingle(viewModelScope, events) { content.set(target.id, target.setNumber) }
+    private val historyLoad = GuestSingle(viewModelScope, events) { content.setPriceHistory(target.id, target.setNumber) }
+    private val purchasesLoad = GuestSingle(viewModelScope, events) { content.setPurchases(target.id, target.setNumber) }
 
-    public fun retry(): Unit = load()
+    internal val detail: StateFlow<Loaded<SharedSetDetail>> = detailLoad.state
+    internal val history: StateFlow<Loaded<PriceHistoryView>> = historyLoad.state
+    internal val purchases: StateFlow<Loaded<List<PurchaseView>>> = purchasesLoad.state
 
-    private fun load() {
-        _state.value = SharedSetState.Loading
-        viewModelScope.launch {
-            _state.value = when (val r = content.set(target.id, target.setNumber)) {
-                is ShareResult.Ok -> SharedSetState.Ready(r.value)
-                // A set the share no longer shows reads like any other refusal: there is nothing to hide here.
-                else -> SharedSetState.Failure(r.problem() ?: ShareProblem.Other(""))
-            }
-        }
+    init {
+        retry()
+    }
+
+    public fun retry() {
+        detailLoad.reload()
+        historyLoad.reload()
+        purchasesLoad.reload()
     }
 
     /** What the viewer loads for [instruction]: this share's PDF, with the guest session. */
     public fun pdf(instruction: SharedInstruction): SharedPdf =
         SharedPdf(target.id, target.setNumber, instruction.id, instruction.manual)
-
-    public suspend fun image(address: String): ImageBitmap? {
-        val bytes = content.image(target.id, address) ?: return null
-        return withContext(compute) { BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }
-    }
 }
 
 /** The guest route of [this] PDF: the viewer's name for it, as on the web guest page. */

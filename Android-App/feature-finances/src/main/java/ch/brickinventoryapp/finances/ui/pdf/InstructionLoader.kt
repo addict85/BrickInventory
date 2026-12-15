@@ -5,8 +5,8 @@ import ch.brickinventoryapp.dataapi.instructions.INSTRUCTION_DISPLAY_FOLDER
 import ch.brickinventoryapp.dataapi.instructions.InstructionFiles
 import ch.brickinventoryapp.dataapi.instructions.InstructionRepository
 import ch.brickinventoryapp.dataapi.instructions.pdfStore
-import ch.brickinventoryapp.dataapi.share.SharedContent
 import ch.brickinventoryapp.dataapi.share.SharedPdf
+import ch.brickinventoryapp.dataapi.share.SharedPdfs
 import ch.brickinventoryapp.finances.ui.viewmodel.pdfWithOnceTicket
 import ch.brickinventoryapp.finances.ui.viewmodel.showsVouchers
 import ch.brickinventoryapp.model.coroutines.BrickDispatchers
@@ -53,7 +53,7 @@ internal class InstructionLoader @Inject constructor(
     /** Counts the pages in the isolated process (PdfRenderService), at the same time the readability test. */
     private val renderer: PdfRenderConnection,
     /** A share's instructions come from its own server, with the guest session. */
-    private val shares: SharedContent,
+    private val shares: SharedPdfs,
 ) : PdfLoader {
 
     override suspend fun loadShared(pdf: SharedPdf, open: PdfHolder, onConditionChange: (PdfLoadState) -> Unit): Pair<PdfSource, Int> {

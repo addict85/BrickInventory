@@ -21,7 +21,6 @@ import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.FigureOrder
 import ch.brickinventoryapp.model.domain.ManualMinifigView
 import ch.brickinventoryapp.model.domain.MemberView
-import ch.brickinventoryapp.model.domain.MinifigsMetricsView
 import ch.brickinventoryapp.parts.ui.MinifigsUiState
 import ch.brickinventoryapp.parts.ui.PartsSessionUiState
 import ch.brickinventoryapp.parts.ui.viewmodel.FiguresActions
@@ -51,10 +50,13 @@ import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.loadingIndicator
 import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.Spacing
+import ch.brickinventoryapp.uiinventory.parts.ManualFigTile
+import ch.brickinventoryapp.uiinventory.parts.MinifigCard
+import ch.brickinventoryapp.uiinventory.parts.MinifigTableRow
+import ch.brickinventoryapp.uiinventory.parts.MinifigsMetrics
+import ch.brickinventoryapp.uiinventory.parts.SectionHeader
 import ch.brickinventoryapp.uiinventory.ui.AccountFilterSection
 import ch.brickinventoryapp.uiinventory.ui.FilterSheetFrame
-import ch.brickinventoryapp.uiinventory.ui.GalleryStatChip
-import ch.brickinventoryapp.uiinventory.ui.MetricsSeries
 import ch.brickinventoryapp.uiinventory.ui.SearchWithFilter
 import ch.brickinventoryapp.uiinventory.ui.ViewSection
 import ch.brickinventoryapp.uiinventory.ui.accountFilter
@@ -188,18 +190,6 @@ internal fun MinifigsScreen(
 
     // Deleted in the detail (ManualItemDetailScreen, showDeleteConfirm) — at
     // the same spot as for the set.
-}
-
-/** The minifigures' key figures — first row of the grid, it scrolls along. */
-@Composable
-private fun MinifigsMetrics(minifigStats: MinifigsMetricsView) {
-    MetricsSeries(collapsible = true) {
-        // Numbers from the server (getMinifigStats): computed from the list, the
-        // manually entered figures, which are filtered out here, would be missing.
-        GalleryStatChip(minifigStats.types, R.plurals.minifigs_stat_types)
-        GalleryStatChip(minifigStats.totalQuantity, R.plurals.minifigs_stat_total)
-        GalleryStatChip(minifigStats.manual, R.plurals.minifigs_stat_manual)
-    }
 }
 
 private fun FigureOrder.label(): Int = when (this) {

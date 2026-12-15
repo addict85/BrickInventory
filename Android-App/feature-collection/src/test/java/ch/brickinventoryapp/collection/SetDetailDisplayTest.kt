@@ -54,6 +54,7 @@ import org.robolectric.annotation.Config
  *   history-error-without-class  ErrorHint of the price history without historyFetch.art → red “if the price history fails …”
  *   market-tile-without-condition  setDetailValueTiles without marketLabel (measured 02.12.2026)
  *       → red “the market tile names the condition …”
+ *   (15.12.2026) onMore without changeQuantityBy → red “the quantity control …” (steps [-1, -1])
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "de-rCH-w1000dp-h900dp-land")
@@ -183,6 +184,9 @@ class SetDetailDisplayTest {
         compose.waitForIdle()
         assertEquals(listOf(-1), actions.steps)
         assertEquals("the slider counts right away", 1, count("4"))
+        compose.onAllNodesWithContentDescription(ctx.getString(R.string.cd_qty_increase)).onFirst().performClick()
+        compose.onAllNodesWithContentDescription(ctx.getString(R.string.cd_qty_decrease)).onFirst().performClick()
+        assertEquals(listOf(-1, 1, -1), actions.steps)
         // Someone else's copies cannot be taken away: the server caps it and reports 3.
         set = falcon.copy(quantity = 3)
         compose.waitForIdle()
