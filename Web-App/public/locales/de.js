@@ -1130,7 +1130,7 @@ window.I18N_DE = {
   'pl.summary_sets_one': 'aus {n} Set',
   'pl.empty_title': 'Für diese Sets liegt noch keine Teileliste vor',
   'pl.empty_text':
-    'Die Teilelisten stammen aus dem Rebrickable-Katalog, den der Server regelmässig lädt. Ist Rebrickable nicht erreichbar oder fehlt der Schlüssel (Einstellungen → Rebrickable), bleibt sie leer. Später erneut versuchen.',
+    'Die Teilelisten stammen aus dem Rebrickable-Katalog, den der Server regelmässig lädt. Ist Rebrickable nicht erreichbar oder fehlt der Schlüssel (Mehr → Server-Verwaltung → Rebrickable API), bleibt sie leer. Später erneut versuchen.',
   'pl.empty_error_title': 'Die Bauliste konnte nicht geladen werden',
   'pl.empty_error_text':
     'Der Server hat beim Abruf einen Fehler gemeldet. Prüfe die Verbindung und versuche es erneut.',
@@ -1925,7 +1925,7 @@ window.I18N_DE = {
   'shares.intro':
     'Lade eine Person per E-Mail ein. Sie öffnet den Link, bekommt beim ersten Öffnen auf einem Gerät einen Code an diese Adresse und sieht danach die gewählten Bereiche. Ändern kann sie nichts; Gutscheine sind nie dabei.',
   'shares.mail_missing':
-    'Freigaben brauchen den E-Mail-Versand: Der Code fürs erste Öffnen geht per Mail an die eingeladene Person. Ein Administrator trägt den Mailserver unter Einstellungen → E-Mail ein (und setzt APP_BASE_URL).',
+    'Freigaben brauchen den E-Mail-Versand: Der Code fürs erste Öffnen geht per Mail an die eingeladene Person. Ein Administrator trägt den Mailserver unter Mehr → Server-Verwaltung → E-Mail / SMTP ein (und setzt APP_BASE_URL).',
   'shares.new_title': 'Person einladen',
   'shares.email': 'E-Mail-Adresse',
   'shares.invitee_name': 'Name der Person',

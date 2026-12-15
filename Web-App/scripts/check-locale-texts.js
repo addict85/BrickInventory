@@ -55,6 +55,22 @@ for (const [lang, [name]] of Object.entries(LOCALES))
 for (const [key, text] of Object.entries(locale('en', 'I18N_EN')))
   if (/\b(catalogs?|colors?)\b/i.test(String(text))) errors.push(`en.js ${key}: American spelling`);
 
+/** The app has no page “Einstellungen”/“Settings”: its places are “Mehr → …” and “Konto & Einstellungen → …”.
+ * Only these texts walk through another system's settings (a phone, a browser, rebrickable.com). */
+const FOREIGN_SETTINGS = ['es.how_android', 'es.how_ios', 'es.how_linux', 'setup.where_rb'];
+/** @type {Record<string, RegExp>} */
+const SETTINGS_PATH = { de: /(?<!Konto & )\bEinstellungen → /, en: /(?<!Account & )\bSettings → /i };
+const foreignSeen = new Set();
+for (const [lang, [name]] of Object.entries(LOCALES))
+  for (const [key, text] of Object.entries(locale(lang, name)))
+    if (SETTINGS_PATH[lang]?.test(String(text))) {
+      if (FOREIGN_SETTINGS.includes(key)) foreignSeen.add(key);
+      else
+        errors.push(`${lang}.js ${key}: “${lang === 'de' ? 'Einstellungen' : 'Settings'} →” names no place of the app`);
+    }
+for (const key of FOREIGN_SETTINGS.filter(k => !foreignSeen.has(k)))
+  errors.push(`${key} is listed in FOREIGN_SETTINGS but names no settings path any more`);
+
 /** Prefixes the code completes at run time (`instr.badge_${kind}`); a key under one counts as used. Each must
  * still occur in the code, or it would hide dead keys. */
 const DYNAMIC = [

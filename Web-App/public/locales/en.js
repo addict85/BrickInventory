@@ -1113,7 +1113,7 @@ window.I18N_EN = {
   'pl.summary_sets_one': 'from {n} set',
   'pl.empty_title': 'No parts list is available for these sets yet',
   'pl.empty_text':
-    'Parts lists come from the Rebrickable catalogue, which the server loads regularly. If Rebrickable is not reachable or the key is missing (Settings → Rebrickable), the list stays empty. Try again later.',
+    'Parts lists come from the Rebrickable catalogue, which the server loads regularly. If Rebrickable is not reachable or the key is missing (More → Server administration → Rebrickable API), the list stays empty. Try again later.',
   'pl.empty_error_title': 'The build list could not be loaded',
   'pl.empty_error_text': 'The server reported an error while loading. Check the connection and try again.',
   'pl.condition.any': 'Any',
@@ -1899,7 +1899,7 @@ window.I18N_EN = {
   'shares.intro':
     'Invite a person by email. They open the link, get a code at this address the first time they open it on a device, and then see the chosen areas. They cannot change anything; vouchers are never included.',
   'shares.mail_missing':
-    'Shares need email delivery: the code for the first open is mailed to the invited person. An administrator enters the mail server under Settings → Email (and sets APP_BASE_URL).',
+    'Shares need email delivery: the code for the first open is mailed to the invited person. An administrator enters the mail server under More → Server administration → Email / SMTP (and sets APP_BASE_URL).',
   'shares.new_title': 'Invite a person',
   'shares.email': 'Email address',
   'shares.invitee_name': 'Their name',
