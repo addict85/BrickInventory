@@ -452,7 +452,7 @@ services:
     # A heartbeat instead of HTTP: the process writes a file to /tmp every 30 s.
     healthcheck:
       test: ["CMD", "node", "-e",
-        "const t = require('fs').statSync('/tmp/brickinventory-jobs.lebt').mtimeMs; process.exit(Date.now() - t < 120000 ? 0 : 1)"]
+        "const t = require('fs').statSync('/tmp/brickinventory-jobs.alive').mtimeMs; process.exit(Date.now() - t < 120000 ? 0 : 1)"]
       interval: 30s
       timeout: 10s
       retries: 3

@@ -109,7 +109,8 @@ function probe(rule: string, v: unknown): string {
 export function buildCspReportRouter(clock: Clock) {
   return express
     .Router()
-    .post('/csp-bericht', express.raw({ type: () => true, limit: '8kb' }), (req: Request, res: Response) => {
+    // The old path for pages loaded before the update, until the date in UPGRADE.md#ausweichnamen.
+    .post(['/csp-report', '/csp-bericht'], express.raw({ type: () => true, limit: '8kb' }), (req: Request, res: Response) => {
       res.status(204).end();
       if (!cspMessageFree(req.ip ?? '?', clock.now())) return;
       let data: unknown;
