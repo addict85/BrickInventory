@@ -748,6 +748,7 @@ fun testBrowserSession(
 
 fun testCacheStatsResponse(
     dbPool: DbPool = testDbPool(),
+    lastBackupAt: String? = null,
     success: Boolean = false,
     prices: Int = 0,
     subsets: Int = 0,
@@ -757,6 +758,7 @@ fun testCacheStatsResponse(
     degraded: List<String> = emptyList(),
 ): CacheStatsResponse = CacheStatsResponse(
     dbPool = dbPool,
+    lastBackupAt = lastBackupAt,
     success = success,
     prices = prices,
     subsets = subsets,

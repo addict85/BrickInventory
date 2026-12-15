@@ -283,6 +283,7 @@ export type BrowserSession = {
 };
 export type CacheStatsResponse = {
   db_pool: DbPool;
+  last_backup_at: string | null;
   success: boolean;
   prices: number;
   subsets: number;

@@ -45,6 +45,7 @@ public data class BricksetQueueResponse(
 @Serializable
 public data class CacheStatsResponse(
     @SerialName("db_pool") val dbPool: DbPool,
+    @SerialName("last_backup_at") val lastBackupAt: String?,
     @SerialName("success") val success: Boolean,
     @SerialName("prices") val prices: Int,
     @SerialName("subsets") val subsets: Int,

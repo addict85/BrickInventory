@@ -2,7 +2,8 @@
 import fs from 'node:fs';
 import { FetchError } from '../infra/fetch';
 import { DAILY_JOBS } from './timesOfDay';
-import { SET_IMAGES_DIR } from '../infra/appPaths';
+import path from 'node:path';
+import { DATA_DIR, SET_IMAGES_DIR } from '../infra/appPaths';
 import { errorMessage, reportError, withoutMissingFile } from '../infra/error';
 import { Degradations, attempts } from '../infra/result';
 import { requestsPerMinute } from '../images';
@@ -54,6 +55,17 @@ export async function checkSource(
   }
 }
 
+/** scripts/backup.sh writes this file into the data folder after a complete backup; the admin sees from it
+ * how old the newest backup is, a missing one included. */
+const BACKUP_MARKER = path.join(DATA_DIR, '.last-backup');
+
+/** @returns ISO time of the last complete backup, null without a readable marker */
+export async function lastBackupAt(file = BACKUP_MARKER): Promise<string | null> {
+  const text = await fs.promises.readFile(file, 'utf8').catch(withoutMissingFile('management:backup-marker', ''));
+  const at = new Date(text.trim());
+  return text.trim() && !Number.isNaN(at.getTime()) ? at.toISOString() : null;
+}
+
 export async function cacheStats(k: ManagementContext) {
   const noQuota = { count: 0, limit: 0, remaining: 0 };
   const ab = new Degradations();
@@ -73,6 +85,7 @@ export async function cacheStats(k: ManagementContext) {
     price_stale: stale,
     rate_limits: { bricklink: rlBL, rebrickable: rlRB, brickset: rlBS },
     db_pool: k.db.getPoolStats(),
+    last_backup_at: await lastBackupAt(),
     ...ab.detail(),
   };
 }

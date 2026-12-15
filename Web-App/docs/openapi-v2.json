@@ -17745,6 +17745,12 @@
           "db_pool": {
             "$ref": "#/components/schemas/DbPool"
           },
+          "last_backup_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "success": {
             "type": "boolean"
           },
@@ -17787,6 +17793,7 @@
         },
         "required": [
           "db_pool",
+          "last_backup_at",
           "success",
           "prices",
           "subsets",

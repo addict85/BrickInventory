@@ -188,7 +188,8 @@ test('response fields are required where the server always delivers them: option
     parts: { free: 9, nullable: 20 },
     // +1 nullable: JobsResponse.db is typed now, its csv_cache.last_sync is null before the first sync.
     // +6 nullable: the admin log's entries and the price job's progress, z.unknown() before.
-    management: { free: 41, nullable: 58 },
+    // +1 nullable: CacheStatsResponse.last_backup_at, null before the first backup.sh run.
+    management: { free: 41, nullable: 59 },
     // The guest's projections: catalog names, years and prices are null where unknown, purchase
     // prices where the owner hides them; free guest_token, sent to the app alone, and the two
     // conditions of a price history, present only with an acquisition in them. +2 free, +6 nullable:

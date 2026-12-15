@@ -228,12 +228,22 @@ async function loadRateLimitStats() {
     if (bar) bar.style.width = rl?.limit ? Math.min(100, (100 * rl.count) / rl.limit) + '%' : '0';
   }
 }
+/** How old the newest backup is, in days; a week and more says so, none at all names the script.
+ * @param {string | null | undefined} at @param {number} [now] */
+function backupAge(at, now = Date.now()) {
+  if (!at) return tRaw('monitor.backup_none');
+  const days = Math.max(0, Math.floor((now - Date.parse(at)) / 86_400_000));
+  const age = days === 0 ? tRaw('monitor.backup_today') : tRaw('monitor.backup_days', { n: days });
+  return days >= 7 ? tRaw('monitor.backup_stale', { age }) : age;
+}
+
 async function loadCacheStats() {
   const d = await api('GET', '/v2/admin/cache-stats');
   if (!d.success) return;
   if (G('cs-prices')) G('cs-prices').textContent = String(d.prices || 0);
   if (G('cs-subsets')) G('cs-subsets').textContent = String(d.subsets || 0);
   if (G('cs-catalog')) G('cs-catalog').textContent = String(d.catalog || 0);
+  if (G('cs-backup')) G('cs-backup').textContent = backupAge(d.last_backup_at);
   // After a read error this shows 0; the hint says that it is not a real 0.
   if (d.degraded?.length) toast(tRaw('monitor.degraded', { parts: d.degraded.join(', ') }), 'info');
 }

@@ -360,6 +360,10 @@ Caddy), höchstens `/16` bzw. `/64`.
 
 Unverschlüsselt nur mit `BACKUP_PLAINTEXT=yes`.
 
+Nach einer vollständigen Sicherung schreibt das Skript die Zeit nach
+`data/.last-backup`; die Verwaltung (Hintergrundarbeiten → Zwischenspeicher)
+zeigt daraus „Letzte Sicherung: vor N Tagen“ und mahnt ab einer Woche.
+
 <a id="backup-vollstaendig"></a>
 Das Skript bricht ab, statt unvollständig zu sichern: Ist unter `data/` etwas
 nicht lesbar oder scheitert `tar`, endet es mit Exit 1 und entfernt das halbe
