@@ -1,4 +1,5 @@
 import type { Db } from '../db/database';
+import { SchemaNewerThanCode } from '../db/migrate';
 import { oldKey, dataKey } from '../src/infra/secret';
 import { config } from '../src/infra/config';
 import type { Services } from './wiring';
@@ -7,7 +8,12 @@ import { log } from '../src/infra/log';
 /** The schema, then the values its triggers read: the settings area owns them, the database layer
  * knows no areas. Every process that migrates or checks the schema goes through here. */
 export async function schemaReady(db: Db, d: Pick<Services, 'settings'>): Promise<void> {
-  await db.initSchemaOnce();
+  try {
+    await db.initSchemaOnce();
+  } catch (e) {
+    if (e instanceof SchemaNewerThanCode) throw new StartRefused(e.message);
+    throw e;
+  }
   await d.settings.syncEntryTimeZone(config().entryTimeZone);
 }
 

@@ -68,8 +68,10 @@ Protokoll, wenn:
   `beides`) nicht als Jobs-Rolle verbindet oder der reine Webprozess
   (`ROLE=web`) `assert_account` ausführen darf ([Jobs-Rolle](#jobsrolle));
   die letzte Prüfung lässt `DB_SUPERUSER_ALLOWED=1` mit Warnung durch;
-- die Datenbank älter als Migration 0050 ist ([Stichtag](#stichtag-0050)) oder
-  Migrationen offen sind, die nur der Dienst `migration` einspielen darf;
+- die Datenbank älter als Migration 0050 ist ([Stichtag](#stichtag-0050)),
+  Migrationen offen sind, die nur der Dienst `migration` einspielen darf, oder
+  sie schon eine Migration trägt, die dieses Image nicht kennt
+  ([Zurück auf eine ältere Fassung](#zurueck-auf-eine-aeltere-fassung));
 - der Datenschlüssel fehlt, kein gültiger Schlüssel ist, unter altem und neuem
   Namen oder in `data/` und `keys/` verschieden liegt, oder das angegebene
   Docker-Secret fehlt ([Datenschlüssel](#datenschluessel-ort)).
@@ -181,7 +183,17 @@ File `./keys:/app/keys`, `DATA_KEY_FILE=/app/keys/data-key` und
 `./data` — nur wenn der Schlüssel in `DATA_KEY` steht oder wirklich verloren
 ist; was er verschlüsselt hat, ist dann nicht mehr lesbar.
 
-**Zurück auf eine ältere Fassung:** Das alte Image kennt nur
+<a id="zurueck-auf-eine-aeltere-fassung"></a>
+**Zurück auf eine ältere Fassung:** Migrationen laufen nur vorwärts. Hat das
+neuere Image schon Migrationen eingespielt, verweigern `migration`, `app` und
+`jobs` des älteren Images den Start („The database is newer than this version
+(migration …)“), statt auf einem Schema zu arbeiten, das sie nicht kennen.
+Zurück geht es dann nur mit der Sicherung von vor dem Update
+([Sicherung](#backup-empfaenger), `scripts/restore.sh`) oder auf eine Fassung,
+die diese Migration schon enthält. Ohne neue Migration startet die ältere
+Fassung normal.
+
+Datenschlüssel bei einer älteren Fassung: Das alte Image kennt nur
 `./schluessel/datenschluessel` und legt sonst einen neuen Schlüssel an. Vorher
 also `mkdir -p schluessel && mv keys/data-key schluessel/datenschluessel`
 (bzw. innerhalb von `DATA_KEY_DIR=./schluessel`
