@@ -15,7 +15,7 @@ import {
 import type { Services } from '../../src/services';
 
 export function buildShareGuestRouter(d: Pick<Services, 'shares' | 'config'>) {
-  const router = contractRouter('/api/v2');
+  const router = contractRouter('/api/v2', null);
   const guest = (view?: Parameters<typeof guestGuard>[2], heavy = false) =>
     guestGuard(d.shares, d.config, view, { heavy });
 

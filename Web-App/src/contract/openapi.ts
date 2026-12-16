@@ -1,7 +1,7 @@
 /** docs/openapi-v2.json from the contract. Every named schema of an area becomes a component;
  * that way a set appears once in the file, not in every route. */
 import { z } from 'zod';
-import { type Route, ErrorBody, ErrorCode, PATH } from './base';
+import { type Access, type Route, ErrorBody, ErrorCode, PATH } from './base';
 import { AREAS } from './index';
 import { API_VERSION } from './version';
 import { REQUEST_PROOF } from './device';
@@ -14,6 +14,27 @@ const MIME: Record<NonNullable<Route['kind']>, string> = {
   zip: 'application/zip',
 };
 const URI = (id: string) => `#/components/schemas/${id}`;
+
+/** The credentials behind each `access`. The cookie names are those over TLS (src/http/sessionCookie.ts,
+ * src/shares/http/guestGuard.ts); without TLS they lose the `__Host-` prefix. */
+const SECURITY_SCHEMES = {
+  session: { type: 'apiKey', in: 'cookie', name: '__Host-bim.sid', description: 'The browser session.' },
+  token: { type: 'http', scheme: 'bearer', description: "An app's access token." },
+  shareGuest: { type: 'http', scheme: 'Share', description: "The app's guest session of a read-only share." },
+  shareCookie: {
+    type: 'apiKey',
+    in: 'cookie',
+    name: '__Host-bim.share',
+    description: "The browser's guest session of a read-only share.",
+  },
+};
+/** OpenAPI 3.1 allows role names in a requirement that is not OAuth: `admin` is the account's role. */
+const SECURITY: Record<Access, Partial<Record<keyof typeof SECURITY_SCHEMES, string[]>>[]> = {
+  public: [],
+  guest: [{ shareGuest: [] }, { shareCookie: [] }],
+  login: [{ session: [] }, { token: [] }],
+  admin: [{ session: ['admin'] }, { token: ['admin'] }],
+};
 
 /** All named schemas: export name → schema. A duplicate name is an error. */
 export function namedSchemas(): Map<string, z.ZodType> {
@@ -118,6 +139,7 @@ function operation(
   const all = [...parameters, ...ifMatch];
   const op: Record<string, unknown> = {
     tags: [tag],
+    security: SECURITY[r.access],
     ...(all.length ? { parameters: all } : {}),
     responses: {
       200: success(r, named),
@@ -175,6 +197,7 @@ export function openapi(): Record<string, unknown> {
     },
     paths: sorted(paths),
     components: {
+      securitySchemes: SECURITY_SCHEMES,
       schemas: sorted(schemas),
       headers: {
         [REQUEST_PROOF.header]: {

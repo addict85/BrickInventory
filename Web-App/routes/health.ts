@@ -6,10 +6,11 @@ import { DomainError } from '../src/infra/errorTexts';
 import { requestUserId, isAdmin } from '../src/account/http/login';
 import { publicStartState } from '../src/jobQueue';
 import { contractRouter } from '../src/http/contractRouter';
+import { accessGuards } from '../src/account/http/inbox';
 import type { Services } from '../src/services';
 
 export function buildHealthRouter(d: Pick<Services, 'jobQueue' | 'account' | 'management'>) {
-  const router = contractRouter('/api/v2');
+  const router = contractRouter('/api/v2', accessGuards(d.account));
 
   router.endpoint('GET /api/v2/startup-status', async (req, res) => {
     res.set('Cache-Control', 'no-store, no-cache, must-revalidate');

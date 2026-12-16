@@ -10,7 +10,7 @@
  *      “a set the share does not show …” (the id of another set answers 200)
  *   C  in routes/api/shareGuest.ts the PDF route behind guestGuard() without the view `sets` → red:
  *      “a share without sets …” (404 instead of 403)
- *   D  GUEST_DETAIL in src/account/http/inbox.ts without instructions/… → red: every subtest that fetches
+ *   D  `access: 'guest'` on the instructions route set to 'login' → red: every subtest that fetches
  *      a PDF (401 not_signed_in at the entrance)
  *   E  in src/shares/http/guestGuard.ts `continued` always false → red: “Range requests of the viewer
  *      do not draw …” (429 for the Range request)
@@ -22,7 +22,7 @@
  *      account, …” (the other set's upload answers 200)
  *   I  0158's policy as `row_security_share_owner(ARRAY['sets']) IS NOT NULL` and ownInstructions()
  *      without `user_id = ANY($1)` → red: “an upload of another account, …” (200); either alone stays green
- *   J  GUEST_DETAIL in src/account/http/inbox.ts without uploads/… → red: “an own upload comes …” (401)
+ *   J  `access: 'guest'` on the uploads route set to 'login' → red: “an own upload comes …” (401)
  *   K  the uploads route behind guestGuard() without the view `sets` → red: “a share without sets …”
  *      (404 instead of 403)
  *

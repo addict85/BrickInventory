@@ -296,8 +296,8 @@ function apiRoutes(app: express.Express, d: Services, k: AppConfig): void {
 /** The entrance in front of all /api/v2 routers. */
 function apiInbox(app: express.Express, d: Services): void {
   // ONE entrance: loginAtInbox requires a session or token for everything under
-  // /api/v2 except the explicitly public paths. The protection per route
-  // stays as a second line.
+  // /api/v2 the contract does not open (`access` public or guest). The router's
+  // guard per route stays as a second line.
   app.use('/api/v2', guardFor(d.account).loginAtInbox);
   // Then the budget per account, BEFORE the body: a rejected request should
   // no longer read its body (src/http/apiThrottle.ts).

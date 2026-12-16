@@ -1,7 +1,7 @@
-/** Global settings, import and export, setup, source and SMTP test; in settings.ts behind requireLogin. */
+/** Global settings, import and export, setup, source and SMTP test; attached by settings.ts. */
 import multer from 'multer';
 import { FORM_LIMITS } from '../../src/http/fileUpload';
-import { guardFor } from '../../src/account/http/inbox';
+import { accessGuards } from '../../src/account/http/inbox';
 import { accountGate } from '../../src/account/http/requestLimits';
 import { hasGlobalValues } from '../../src/management';
 import { isAdmin, userName } from '../../src/account/http/login';
@@ -15,10 +15,9 @@ import { log } from '../../src/infra/log';
 export function buildSettingsGlobalRouter(
   d: Pick<Services, 'settings' | 'mail' | 'account' | 'profile' | 'management' | 'clock'>,
 ) {
-  const { requireApiAdmin: requireAdmin, requireToken } = guardFor(d.account);
-  const router = contractRouter('/api/v2');
+  const router = contractRouter('/api/v2', accessGuards(d.account));
 
-  router.endpoint('POST /api/v2/settings', requireToken, async (req, res) => {
+  router.endpoint('POST /api/v2/settings', async (req, res) => {
     const uid = req.apiUser.user_id;
     // An administrator's global values go through the step guard like every administrator route.
     const admin = isAdmin(req) && hasGlobalValues(req.input);
@@ -28,13 +27,13 @@ export function buildSettingsGlobalRouter(
   });
 
   // Via readSettings(), so the masking does not get bypassed by the packaging.
-  router.endpoint('GET /api/v2/settings/raw', requireToken, async req => {
+  router.endpoint('GET /api/v2/settings/raw', async req => {
     return {
       settings: await d.settings.readSettings(req.apiUser.user_id, await asAdmin(d.account, req)),
     };
   });
 
-  router.endpoint('GET /api/v2/settings/export', requireToken, async (req, res) => {
+  router.endpoint('GET /api/v2/settings/export', async (req, res) => {
     const admin = await asAdmin(d.account, req);
     res.setHeader('Content-Type', 'application/json');
     res.setHeader(
@@ -44,7 +43,7 @@ export function buildSettingsGlobalRouter(
     res.json(await d.management.exportConfig(req.apiUser.user_id, admin, userName(req) ?? null));
   });
 
-  router.endpoint('GET /api/v2/settings/export/data', requireToken, async (req, res) => {
+  router.endpoint('GET /api/v2/settings/export/data', async (req, res) => {
     res.setHeader('Content-Type', 'application/zip');
     res.setHeader(
       'Content-Disposition',
@@ -62,7 +61,6 @@ export function buildSettingsGlobalRouter(
   });
   router.endpoint(
     'POST /api/v2/settings/import',
-    requireToken,
     accountGate('upload'),
     importUpload.single('file'),
     async (req, res) => {
@@ -74,7 +72,7 @@ export function buildSettingsGlobalRouter(
     },
   );
 
-  router.endpoint('POST /api/v2/settings/smtp-test', requireAdmin, async (req, res) => {
+  router.endpoint('POST /api/v2/settings/smtp-test', async (req, res) => {
     const uid = req.apiUser.user_id;
     // Otherwise the mail server would be a relay to any address for a captured administrator session.
     const tooOften = await d.account.accountThrottled('smtp-test', uid, 10, 60 * 60 * 1000);
@@ -90,7 +88,7 @@ export function buildSettingsGlobalRouter(
 
   // Open as long as the administrator has not completed it AND something
   // is missing — a configured installation never sees the wizard.
-  router.endpoint('GET /api/v2/settings/setup', requireAdmin, async req => {
+  router.endpoint('GET /api/v2/settings/setup', async req => {
     const value = async (k: string) => !!(await d.settings.globalValue(k));
     const password = await d.account.passwordSwitchDue(req.apiUser.user_id);
     const sources = {
@@ -108,13 +106,13 @@ export function buildSettingsGlobalRouter(
     return { open: !done && (password || !sources.rebrickable), change_password: password, sources };
   });
 
-  router.endpoint('POST /api/v2/settings/setup/complete', requireAdmin, async _req => {
+  router.endpoint('POST /api/v2/settings/setup/complete', async _req => {
     await d.settings.setGlobalValue('einrichtung_erledigt', '1');
     return {};
   });
 
   // Checks the STORED access with a small request.
-  router.endpoint('POST /api/v2/settings/test-source', requireAdmin, async req => {
+  router.endpoint('POST /api/v2/settings/test-source', async req => {
     const refusal = await d.management.checkSource(req.input.source);
     if (!refusal) return {};
     throw new DomainError(
@@ -125,7 +123,7 @@ export function buildSettingsGlobalRouter(
     );
   });
 
-  router.endpoint('POST /api/v2/settings/admin/theme', requireAdmin, async req => {
+  router.endpoint('POST /api/v2/settings/admin/theme', async req => {
     const theme = req.input.theme;
     await d.profile.setGlobalTheme(theme);
     return { theme };

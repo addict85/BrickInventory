@@ -42,7 +42,7 @@ declare global {
         created_at?: string | Date;
         must_change_password?: boolean;
       };
-      /** Set by requireLoginOrToken when authenticated via bearer/query token. */
+      /** Set by the entrance (loginAtInbox) and requireSessionOrTokenForFiles for a bearer token. */
       tokenUserId?: number;
       /** Why a presented token did not apply, if there is more to say than "invalid". */
       tokenRejection?:
@@ -61,10 +61,9 @@ declare global {
 }
 
 /**
- * Request AFTER requireToken/requireApiAdmin: `apiUser` is set there. The
- * VertragsRouter only passes this type on to steps behind a guard
- * that guarantees it (src/http/contractRouter.ts); without a guard a
- * handler with AuthedRequest is a compile error.
+ * Request behind the guard of a `login` or `admin` route: `apiUser` is set there. The contract
+ * router gives this type only to handlers whose contract entry names such an access
+ * (src/http/contractRouter.ts); on a `public` route AuthedRequest is a compile error.
  */
 declare global {
   type AuthedRequest = import('express').Request & {

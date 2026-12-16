@@ -60,7 +60,7 @@ export function guestGuard(
   view?: ShareView,
   o: { ranged?: boolean; heavy?: boolean } = {},
 ) {
-  return guard<GuestRequest>((req: Request, res: Response, next: NextFunction) => {
+  return guard<GuestRequest>('guest', (req: Request, res: Response, next: NextFunction) => {
     shares.guestSession(guestCredential(req, k)).then(async g => {
       if (view && !g.views.includes(view)) return next(new DomainError('forbidden', 'share_view_not_allowed'));
       // A PDF viewer reads a file in many Range requests; only the first fetch counts, or one large

@@ -10,12 +10,14 @@ import type { Services } from '../src/services';
 
 export function buildPagesRouter(d: Pick<Services, 'account' | 'profile' | 'images' | 'shares' | 'config'>) {
   const router = express.Router();
-  const { requireLoginOrToken, inboundLock } = guardFor(d.account);
+  const { requireSessionOrTokenForFiles, inboundLock } = guardFor(d.account);
 
   // Like the other file routes: whoever first has to change the password or set up
   // the second factor does not get images either.
-  router.get('/images/*path', loginOrGuest(d.shares, d.config, [requireLoginOrToken, inboundLock]), (req, res) =>
-    deliverImage(d, req, res),
+  router.get(
+    '/images/*path',
+    loginOrGuest(d.shares, d.config, [requireSessionOrTokenForFiles, inboundLock]),
+    (req, res) => deliverImage(d, req, res),
   );
 
   // The landing page of a share link (docs/sharing.md): the token stays in the fragment, the page sends

@@ -1,4 +1,4 @@
-import { viewOf, guardFor } from '../../src/account/http/inbox';
+import { viewOf, accessGuards } from '../../src/account/http/inbox';
 import { accountGate } from '../../src/account/http/requestLimits';
 import { csvReceive } from '../../src/http/fileUpload';
 import type { CsvImportReport } from '../../src/contract/csvFormat';
@@ -16,32 +16,25 @@ type Deps = Pick<
 >;
 
 export function buildPartsRouter(d: Deps) {
-  const { requireToken } = guardFor(d.account);
-  const router = contractRouter('/api/v2');
-  router.endpoint('GET /api/v2/parts', requireToken, req => getParts(d, req));
-  router.endpoint('GET /api/v2/parts/categories', requireToken, req => getPartsCategories(d, req));
-  router.endpoint(
-    'POST /api/v2/parts/import/csv',
-    requireToken,
-    accountGate('upload'),
-    csvReceive.single('file'),
-    req => postPartsImportCsv(d, req),
+  const router = contractRouter('/api/v2', accessGuards(d.account));
+  router.endpoint('GET /api/v2/parts', req => getParts(d, req));
+  router.endpoint('GET /api/v2/parts/categories', req => getPartsCategories(d, req));
+  router.endpoint('POST /api/v2/parts/import/csv', accountGate('upload'), csvReceive.single('file'), req =>
+    postPartsImportCsv(d, req),
   );
-  router.endpoint('GET /api/v2/parts/brick-colors', requireToken, () => getPartsBrickColors(d));
-  router.endpoint('POST /api/v2/parts', requireToken, req => postParts(d, req));
-  router.endpoint('PUT /api/v2/parts/:partNumber/:colorId', requireToken, req => putParts(d, req));
-  router.endpoint('PUT /api/v2/parts/:partNumber/:colorId/color', requireToken, req => putPartsColor(d, req));
-  router.endpoint('DELETE /api/v2/parts/:partNumber/:colorId', requireToken, req => deleteParts(d, req));
-  router.endpoint('GET /api/v2/parts/bl-color-map', requireToken, () => getPartsBlColorMap(d));
-  router.endpoint('POST /api/v2/parts/owned', requireToken, req => postPartsOwned(d, req));
-  router.endpoint('PUT /api/v2/parts/:partNumber/:colorId/storage', requireToken, req => putPartsStorage(d, req));
-  router.endpoint('GET /api/v2/parts/manual', requireToken, req => getPartsManual(d, req));
-  router.endpoint('GET /api/v2/parts/colors', requireToken, req => getPartsColors(d, req));
-  router.endpoint('GET /api/v2/parts/stats', requireToken, req => getPartsStats(d, req));
-  router.endpoint('GET /api/v2/parts/:partNumber/:colorId/price-history', requireToken, req =>
-    getPartsPriceHistory(d, req),
-  );
-  router.endpoint('GET /api/v2/parts/:partNumber/:colorId/sets', requireToken, req => getPartsSets(d, req));
+  router.endpoint('GET /api/v2/parts/brick-colors', () => getPartsBrickColors(d));
+  router.endpoint('POST /api/v2/parts', req => postParts(d, req));
+  router.endpoint('PUT /api/v2/parts/:partNumber/:colorId', req => putParts(d, req));
+  router.endpoint('PUT /api/v2/parts/:partNumber/:colorId/color', req => putPartsColor(d, req));
+  router.endpoint('DELETE /api/v2/parts/:partNumber/:colorId', req => deleteParts(d, req));
+  router.endpoint('GET /api/v2/parts/bl-color-map', () => getPartsBlColorMap(d));
+  router.endpoint('POST /api/v2/parts/owned', req => postPartsOwned(d, req));
+  router.endpoint('PUT /api/v2/parts/:partNumber/:colorId/storage', req => putPartsStorage(d, req));
+  router.endpoint('GET /api/v2/parts/manual', req => getPartsManual(d, req));
+  router.endpoint('GET /api/v2/parts/colors', req => getPartsColors(d, req));
+  router.endpoint('GET /api/v2/parts/stats', req => getPartsStats(d, req));
+  router.endpoint('GET /api/v2/parts/:partNumber/:colorId/price-history', req => getPartsPriceHistory(d, req));
+  router.endpoint('GET /api/v2/parts/:partNumber/:colorId/sets', req => getPartsSets(d, req));
   return router;
 }
 

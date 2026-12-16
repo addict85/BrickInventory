@@ -1,5 +1,5 @@
 /** Logging in by QR code; the app picks up its token once the web session confirms (src/account/deviceAuth/qrPairing.ts). */
-import { guardFor } from '../../src/account/http/inbox';
+import { accessGuards } from '../../src/account/http/inbox';
 import { signedInUserId, ipThrottle, perSession } from '../../src/account/http/login';
 import { requireStepUp } from '../../src/account/http/stepUp';
 import { contractRouter } from '../../src/http/contractRouter';
@@ -32,13 +32,12 @@ async function qrPickedUp(
 }
 
 export function buildQrRouter(d: Pick<Services, 'account'>) {
-  const { requireLoginOrToken: requireLogin } = guardFor(d.account);
-  const router = contractRouter('/api/v2/auth');
+  const router = contractRouter('/api/v2/auth', accessGuards(d.account));
 
   // The QR code only carries a one-time nonce (SHA-256 in qr_login_tokens),
   // no secret of the account; the flow is described in src/account/deviceAuth/qrPairing.ts.
   // POST, because the route creates a nonce; a GET could be triggered from foreign pages.
-  router.endpoint('POST /api/v2/auth/qr-token', requireLogin, async (req, res) => {
+  router.endpoint('POST /api/v2/auth/qr-token', async (req, res) => {
     // Like /token-create: a QR code opens a new, long-lived device access, so only from the
     // browser session and with a fresh proof; a stolen session alone must not pair a device.
     if (!perSession(req)) failDomain('forbidden', 'session_only');
@@ -91,14 +90,14 @@ export function buildQrRouter(d: Pick<Services, 'account'>) {
     },
   );
 
-  router.endpoint('GET /api/v2/auth/qr-pairing/:id', requireLogin, async req => {
+  router.endpoint('GET /api/v2/auth/qr-pairing/:id', async req => {
     if (!perSession(req)) failDomain('forbidden', 'session_only');
     const s = await d.account.pairingState(req.pathArgs.id, signedInUserId(req));
     if (!s) notFound();
     return { ...s };
   });
 
-  router.endpoint('POST /api/v2/auth/qr-pairing/:id/confirm', requireLogin, async req => {
+  router.endpoint('POST /api/v2/auth/qr-pairing/:id/confirm', async req => {
     if (!perSession(req)) failDomain('forbidden', 'session_only');
     const uid = signedInUserId(req);
     await d.account.confirmPairing(req.pathArgs.id, uid, req.input.code);
@@ -107,7 +106,7 @@ export function buildQrRouter(d: Pick<Services, 'account'>) {
     return {};
   });
 
-  router.endpoint('POST /api/v2/auth/qr-pairing/:id/reject', requireLogin, async req => {
+  router.endpoint('POST /api/v2/auth/qr-pairing/:id/reject', async req => {
     if (!perSession(req)) failDomain('forbidden', 'session_only');
     if (!(await d.account.rejectPairing(req.pathArgs.id, signedInUserId(req)))) notFound();
     return {};

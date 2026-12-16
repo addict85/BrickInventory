@@ -4,6 +4,7 @@ import { ipThrottle } from '../../src/account/http/login';
 import { asLanguage, LANGUAGES, errorText, responseLanguage, failDomain } from '../../src/infra/errorTexts';
 import { hintWithoutBaseUrl } from '../../src/infra/baseUrl';
 import { contractRouter, type OpenRequest, type Reply } from '../../src/http/contractRouter';
+import { accessGuards } from '../../src/account/http/inbox';
 import { passwordLack, USERNAME_RE, emailValid, nameValid } from '../../src/account';
 import { relyingParty } from '../../src/factors';
 import type { Services } from '../../src/services';
@@ -22,7 +23,7 @@ function registrationShortfall(e: OpenRequest<'POST /api/v2/auth/register'>['inp
 type Deps = Pick<Services, 'settings' | 'mail' | 'account' | 'config'>;
 
 export function buildRegistrationRouter(d: Deps) {
-  const router = contractRouter('/api/v2/auth');
+  const router = contractRouter('/api/v2/auth', accessGuards(d.account));
   router.endpoint('GET /api/v2/auth/registration-status', (req, res) => getAuthRegistrationStatus(d, req, res));
   router.endpoint('POST /api/v2/auth/register', ipThrottle(d.account, 'register', 5, 60 * 60 * 1000), req =>
     postAuthRegister(d, req),
