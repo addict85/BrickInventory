@@ -110,7 +110,7 @@ public class PinTrust(
         val newValue = spkiFingerprint(chain[0])
         val wanted = pins.pin(sheetPinKey(key))
         val issuer = issuerOf(chain, systemRoots.keys)
-        val known = knownIssuers(key)
+        val known = pins.knownIssuers(key)
         val accepted = wanted == newValue || wanted == null || fromCode || issuer != null && issuer in known
         if (!accepted) {
             throw reported(CertificateUnresolved(key, newValue, CertificateUnresolved.Kind.KEY_NEW, expected = wanted))
@@ -121,14 +121,10 @@ public class PinTrust(
         }
     }
 
-    /** The intermediates seen with a confirmed leaf of [key], newest first ([ISSUERS_KEPT] at most). */
-    private fun knownIssuers(key: String): List<String> =
-        pins.pin(issuerPinKey(key))?.split(' ')?.filter { it.isNotEmpty() }.orEmpty()
-
     /** May the leaf of a chain without host pass the leaf pin: the same key, or a renewal under a known issuer? */
     private fun renewedUnderKnownIssuer(chain: Array<X509Certificate>, key: String, sheet: String?): Boolean {
         val leaf = chain.firstOrNull()?.let(::spkiFingerprint) ?: return false
-        return sheet == null || leaf == sheet || issuerOf(chain, systemRoots.keys)?.let { it in knownIssuers(key) } == true
+        return sheet == null || leaf == sheet || issuerOf(chain, systemRoots.keys)?.let { it in pins.knownIssuers(key) } == true
     }
 
     /** Both are system roots of the same known family; the O= in the subject is chosen by each CA itself. */
@@ -294,3 +290,7 @@ private fun issuerOf(chain: Array<X509Certificate>, systemRoots: Set<String>): S
         it.subjectX500Principal == leaf.issuerX500Principal && runCatching { leaf.verify(it.publicKey) }.isSuccess
     }?.let(::spkiFingerprint)?.takeIf { it !in systemRoots }
 }
+
+/** The intermediates seen with a confirmed leaf of [key], newest first ([ISSUERS_KEPT] at most). */
+private fun PinStore.knownIssuers(key: String): List<String> =
+    pin(issuerPinKey(key))?.split(' ')?.filter { it.isNotEmpty() }.orEmpty()
