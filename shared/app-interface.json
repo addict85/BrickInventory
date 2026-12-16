@@ -1717,7 +1717,7 @@
     {
       "method": "POST",
       "path": "/api/v2/share/logout",
-      "type": "POSTApiV2ShareLogout",
+      "type": "ShareLogoutResponse",
       "query": [],
       "body": null,
       "body_fields": []
