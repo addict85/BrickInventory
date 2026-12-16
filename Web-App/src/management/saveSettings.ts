@@ -81,9 +81,7 @@ export async function saveSettings(kx: ManagementContext, e: SettingsInput, o: S
   const bricksetOld = await frame(() =>
     kx.transact(async t => {
       const previous =
-        global && e.api_limit_brickset !== undefined
-          ? parseInt((await t.settings.globalValue('api_limit_brickset')) || '100', 10)
-          : null;
+        global && e.api_limit_brickset !== undefined ? await t.settings.globalSetting('api_limit_brickset') : null;
       if (global) await writeGlobal(t, o.uid, e);
       for (const key of ACCOUNT_SETTINGS)
         if (key !== 'currency' && e[key] !== undefined) await t.settings.setUserSetting(o.uid, key, e[key]);

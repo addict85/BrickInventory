@@ -7,9 +7,9 @@
  *
  * Counter-checks (measured on 29.10.2026):
  *   A  the counter rebuilt (globalThis.__importe up and down again in runCsvImportFrom,
- *      addSetIntern only enqueues at 0) → red: “a
+ *      acquireSet() only enqueues at 0) → red: “a
  *      set of another account gets its follow-up work during the import”
- *   B  setImportFort only for status 'running' → red: “an interrupted import continues” (the run marked as orphaned stood still)
+ *   B  setImportProgress() only for status 'running' → red: “an interrupted import continues” (the run marked as orphaned stood still)
  *   C  in runCsvImportFrom `stand.current` not respected → red: “an interrupted import continues” (r2 was booked a second time)
  *   C' (13.11.2026) C repeated with real adding and provided Rebrickable
  *      → red: “an interrupted import continues” (91002-1 a second time)
@@ -57,7 +57,7 @@ test('CSV import as a job', { concurrency: 1 }, async t => {
   });
   const { lockUntilToEnd } = _req('db/txLock.js');
   const { LOCKS } = _req('src/infra/lockNamespaces.js');
-  /** The lock setErfassen() takes per set number; held until loslassen(). */
+  /** The lock acquireSet() takes per set number; held until letGo(). */
   const lock = { done: Promise.resolve() };
   const holdLock = (/** @type {string} */ sn) =>
     /** @type {Promise<void>} */ (

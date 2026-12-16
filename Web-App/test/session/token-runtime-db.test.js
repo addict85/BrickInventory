@@ -199,7 +199,7 @@ test('QR access: the lifetime is chosen by the creator, not by the redeemer', { 
     // ── 5. The fixed period locks out even when the sliding one is open ──
     //
     // The actual purpose of the second column. Without the condition in
-    // nutzerZumToken() it would only be decoration.
+    // userForToken() it would only be decoration.
     const expired = await callFn('/qr-token', {
       method: 'POST',
       headers: { cookie: keks },

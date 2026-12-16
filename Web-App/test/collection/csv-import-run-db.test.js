@@ -8,7 +8,7 @@
  *
  * Counter-checks (measured on 28.10.2026, repeated on 29.10. after the move into the
  * job — both red again):
- *   A  `isTimeout` back into the retry condition → red: “no second attempt after a timeout” (2 calls)
+ *   A  a retry after the timeout in bookRow() (src/sets/csvImportRun.ts) → red: “no second attempt after a timeout” (2 calls)
  *   B  jobUpdate in the loop without `run` (all three calls in
  *      runCsvImportFrom) → red: “a superseded run stops” (the old
  *      run kept booking all five sets)
@@ -45,7 +45,7 @@ test('CSV import: no double booking', { concurrency: 1 }, async t => {
   const { LOCKS } = _req('src/infra/lockNamespaces.js');
   /** @type {() => void} */
   let letGo = () => {};
-  /** Holds the lock of acquireSet() for `sn` until loslassen(); returns the end of the transaction. */
+  /** Holds the lock of acquireSet() for `sn` until letGo(); returns the end of the transaction. */
   const hold = async (/** @type {string} */ sn) => {
     /** @type {Promise<unknown>} */
     let end = Promise.resolve();

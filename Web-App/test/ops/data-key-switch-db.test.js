@@ -6,13 +6,13 @@
  * apply as long as A is available as DATA_KEY_ALT.
  *
  * Counter-checks (measured 05.11.2026, each alone):
- *   A  in umschluesseln() the branch for v2 with the previous key
+ *   A  in rekey() the branch for v2 with the previous key
  *      removed → red: “B alone reads everything” (API key, factor, PIN)
  *   B  in reencryptAllVouchers() the search value not renewed → red: “the
  *      search value of the number …”
  *   C  rekeyBuffer() always returns undefined → red: “B alone reads
  *      everything” (voucher PDF)
- *   D  in pruefeCode() the fallback to searchValueAlt removed → red: “a recovery code from before the rotation applies as long as A is available”
+ *   D  in checkCode() the fallback to searchValueOld() removed → red: “a recovery code from before the rotation applies as long as A is available”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */

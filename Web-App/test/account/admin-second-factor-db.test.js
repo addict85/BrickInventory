@@ -10,7 +10,7 @@
  *      token gets through) and “a passkey suffices”
  *   B  /zweiter-faktor/einrichten deleted from TO_SETUP → red:
  *      “… the setup works, afterwards everything”
- *   C  secondFactorRequired() also counts passkeys (hatPasskeys) → red: “a passkey alone is not enough”
+ *   C  secondFactorRequired() also counts passkeys (hasPasskeys()) → red: “a passkey alone is not enough”
  *   D  in signedInResponses `secondFactorRequired` always false → red:
  *      “login and /auth/me name the obligation”
  *

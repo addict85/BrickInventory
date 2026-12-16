@@ -6,7 +6,7 @@
  * Counter-checks (measured 03.11.2026, each alone):
  *   A  reportView(tab) removed in bindTabs → red: “tabs write the
  *      address” (stays “#/sammlung”) and the three following
- *   B  beiDialogWechsel(dialogSwitched) removed in router.js → red:
+ *   B  onDialogChange(dialogSwitched) removed in router.js → red:
  *      “back closes the dialog” (dialog stays, view switches)
  *   C  routeOnStart() removed in showApp → red: all four (the router
  *      never starts; “reload” shows the collection instead of the finances)

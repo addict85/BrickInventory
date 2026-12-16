@@ -3,9 +3,7 @@
  * bundle in jsdom, with a server response that the test holds back, breaks
  * or sends piece by piece.
  *
- * Counter-checks (measured 08.11.2026, each individually, reverted afterwards;
- * names in English since phase 2b round 5: `_laeuft`→`_busy`, `lies()`→`read()`,
- * `liesStrom`→`readStream`, `knoepfeStand()`→`updateButtons()`):
+ * Counter-checks (measured 08.11.2026, each individually, reverted afterwards):
  *   A  `_busy` removed from the condition in read() → red: “a second click
  *      starts no second run, a new file is rejected” (two requests)
  *   B  `_busy = false;` deleted in the finally of read() → red: “the latch

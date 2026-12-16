@@ -11,26 +11,14 @@ import { ownAccess } from '../../src/account';
 import { DEFAULT_CURRENCY } from '../../src/contract/currencies';
 
 /** Listed explicitly: the app only gets what it reads, no global or administrator fields. */
-const APP_FIELDS = [
-  'currency',
-  'price_condition',
-  'price_cache_ttl',
-  'default_price_condition',
-  'user_default_condition',
-] as const;
-
-const APP_DEFAULTS: Record<string, string> = {
+const APP_FIELDS = ['currency', 'price_condition', 'user_default_condition'] as const;
+const APP_DEFAULTS: Record<(typeof APP_FIELDS)[number], string> = {
   currency: DEFAULT_CURRENCY,
   price_condition: 'N',
-  price_cache_ttl: '24',
-  default_price_condition: 'N',
   user_default_condition: '',
 };
 
-type Deps = Pick<
-  Services,
-  'settings' | 'mail' | 'household' | 'account' | 'profile' | 'management' | 'config' | 'clock'
->;
+type Deps = Pick<Services, 'settings' | 'household' | 'account' | 'profile' | 'management' | 'config' | 'clock'>;
 
 export function buildSettingsRouter(d: Deps) {
   const router = contractRouter('/api/v2', accessGuards(d.account));
@@ -125,12 +113,14 @@ async function postSettingsSessionsEndOthers(
 
 async function getSettings(d: Deps, req: ContractRequest<'GET /api/v2/settings'>) {
   const uid = req.apiUser.user_id;
-  // readSettings(): price_cache_ttl and default_price_condition are global.
   const all = await d.settings.readSettings(uid, false);
-  const saved = Object.fromEntries(APP_FIELDS.map(field => [field, all[field] ?? APP_DEFAULTS[field] ?? '']));
+  const saved = Object.fromEntries(APP_FIELDS.map(field => [field, String(all[field] ?? APP_DEFAULTS[field])]));
   return {
     settings: {
       ...(saved as Record<(typeof APP_FIELDS)[number], string>),
+      // Global only: every price reader takes the installation's value, so no account row may show here.
+      price_cache_ttl: String(await d.settings.globalSetting('price_cache_ttl')),
+      default_price_condition: await d.settings.globalDefaultCondition(),
       // The rule stands once, in src/settings/settings.ts.
       effective_condition: await d.settings.userDefaultCondition(uid),
       // The account's effective theme, not the administrator's default.
@@ -143,7 +133,8 @@ async function getSettings(d: Deps, req: ContractRequest<'GET /api/v2/settings'>
 async function putSettings(d: Deps, req: ContractRequest<'PUT /api/v2/settings'>) {
   const uid = req.apiUser.user_id;
   // The account's own values, for web and app alike; server-wide values go through POST /settings (admin).
-  const allowed = ['currency', 'language', 'price_cache_ttl', 'remove_empty_vouchers'];
+  // Other keys are ignored, not refused: older apps still send price_cache_ttl and price_condition.
+  const allowed = ['currency', 'language', 'remove_empty_vouchers'];
   let updated = 0;
   for (const key of allowed) {
     if (req.input[key] !== undefined) {

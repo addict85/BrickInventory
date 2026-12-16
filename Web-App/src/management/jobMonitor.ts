@@ -252,7 +252,7 @@ async function schedules(
   const from: Record<string, { type: string; time?: string; minutes?: number }> = {};
   for (const dj of DAILY_JOBS)
     from[dj.monitorKey] = { type: 'daily', time: values[`job_time_${dj.name}`] || dj.default };
-  from.priceJob = { type: 'interval', minutes: parseInt(values.price_job_interval_minutes || '60', 10) };
+  from.priceJob = { type: 'interval', minutes: await k.settings.globalSetting('price_job_interval_minutes') };
   return from;
 }
 

@@ -7,8 +7,8 @@
  *   B  bim_lang kept on logout → red: same place („Anmeldemaske nicht in
  *      der Browsersprache“)
  *   C  .mon-table td again a flex row without wrapping → red: “logout, deleting in the household, offline banner, contrast mode” and “logout, deleting in the household, offline banner, contrast mode” (407 > 390)
- *   D  loeschWahl() without the household case → red: “logout, deleting in the household, offline banner, contrast mode” (accounts missing)
- *   E  fokusVerloren() returns immediately → red: same place (focus not on the set)
+ *   D  deletionChoice() without the household case → red: “logout, deleting in the household, offline banner, contrast mode” (accounts missing)
+ *   E  focusLost() returns immediately → red: same place (focus not on the set)
  *   F  .offline-band again top:0;z-index:120 → red: „Offline-Band“ (menu covered)
  *   F2 (11.12.2026) .offline-band again sticky at top:var(--band-top) below the bar → red: „Offline-Band“
  *   F3 (11.12.2026) measureBars() without the band in --bar-top (js/views/shell/mobile.js) → red: “offline band” (a control
@@ -18,19 +18,19 @@
  *      .toast-close without position:absolute → red: same place (✕ 65 px below the top edge)
  *   H  again loadGallery() and loadStats() on tab change → red: “logout, deleting in the household, offline banner, contrast mode”
  *      (twice /v2/stats)
- *   I  alsKarten() without phoneWidth() → red: “logout, deleting in the household, offline banner, contrast mode” (as a consequence
+ *   I  tablesView() without phoneWidth() → red: “logout, deleting in the household, offline banner, contrast mode” (as a consequence
  *      also „Drossel“ and “logout, deleting in the household, offline banner, contrast mode”: the table stays)
  *   K  „Ø Kaufpreis“ never chosen → red: “logout, deleting in the household, offline banner, contrast mode”
  *   L  .btn.bp in contrast mode without a border → red: “logout, deleting in the household, offline banner, contrast mode” (0px)
  *   M  theme-boot.js does not set data-rb-band → red: “logout, deleting in the household, offline banner, contrast mode”
- *   N  (14.11.2026, since UX check 25 without the column „Stückpreis“) wertMitStueck() also at quantity 1 with
+ *   N  (14.11.2026, since UX check 25 without the column „Stückpreis“) purchaseAmount() also at quantity 1 with
  *      „je …“ → red: „Finanzen“
  *   O  zoom button without data-i18n-aria → red: “logout, deleting in the household, offline banner, contrast mode” (aria-label German)
  *   P  „davon N nach Fehler“ never shown → red: “logout, deleting in the household, offline banner, contrast mode”
  *   Q  pl.first_set again without a reason → red: “logout, deleting in the household, offline banner, contrast mode” (lock without a reason); since round 24 without
  *      button: btn-pl-gen not hidden → red: „Bauliste“ (visible without a set)
  *   R  atPhoneSwitch() does not redraw the collection → red: “logout, deleting in the household, offline banner, contrast mode” (timeout), as a consequence „Drossel“, „Kontrastmodus“, „Abmelden …“
- *   S  (16.11.2026) in loeschWahl() „aus allen Konten“ again as the first (preselected) option →
+ *   S  (16.11.2026) in deletionChoice() „aus allen Konten“ again as the first (preselected) option →
  *      red: “logout, deleting in the household, offline banner, contrast mode”
  *
  * Without Chrome (CHROME_BIN, google-chrome, chromium) it is skipped.

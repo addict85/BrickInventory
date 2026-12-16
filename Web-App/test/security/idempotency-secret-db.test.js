@@ -9,7 +9,7 @@
  *      first “the TOTP secret is in no column of the database” (idempotency: 1)
  *   B  responseIsSecret() always returns false → red: cases 1–3 (the body is stored,
  *      albeit encrypted; the repetition gets 200 with replay)
- *   C  verschluessele() omitted in beende() → red: cases 4 and 5
+ *   C  encrypt() omitted in end() → red: cases 4 and 5
  *   D  migration 0086 replaced by `SELECT 1;` → red: case 5
  *   E  `geheim` removed from /auth/zweiter-faktor/codes in the contract → red:
  *      “every writing route …" (the route stands in the list of missing ones)
@@ -21,7 +21,7 @@
  * Counter-checks for the fingerprint (measured 02.11.2026), each red: “the
  * fingerprint does not reveal the password”:
  *   F  withoutSecrets() leaves password fields in place
- *   G  suchwert() replaced by the mere text (no HMAC)
+ *   G  searchValue() replaced by the mere text (no HMAC)
  *   H  deleteOldFingerprints() deletes nothing
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.

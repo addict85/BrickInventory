@@ -32900,7 +32900,9 @@
             "type": "string"
           },
           "price_cache_ttl": {
-            "type": "string"
+            "type": "string",
+            "deprecated": true,
+            "description": "deprecated, dropped with API version 3; use GET /api/v2/admin/cache-ttl instead"
           },
           "default_price_condition": {
             "type": "string"

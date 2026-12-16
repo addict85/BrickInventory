@@ -1,6 +1,6 @@
 /**
  * The total row under a list of purchases: sum and per-piece average come from the server, so that
- * neither client adds or divides money (the app's own averagePaid() is gone).
+ * neither client adds or divides money.
  *
  * Counter-checks (01.12.2026):
  *   A  average over all pieces instead of the priced ones → red: “weighted by quantity” (0.5647
