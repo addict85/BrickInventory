@@ -27,7 +27,12 @@ GitHub-Release).
 entsperrtes Gerät voraussetzen, und Funde automatischer Scanner ohne nachgewiesene Auswirkung.
 
 Das Bedrohungsmodell, die Schutzmassnahmen und die bewusst getragenen Restrisiken stehen in
-[`docs/SICHERHEIT.md`](docs/SICHERHEIT.md); was dort als Restrisiko steht, ist bekannt.
+[`docs/SICHERHEIT.md`](docs/SICHERHEIT.md); was dort als Restrisiko steht, ist bekannt. Dazu gehören
+die Ausnahme bekannter Adressen von der Sperre je Adresse (Sperre je Name und Tagesgrenze gelten
+weiter), die fehlende Sperrlistenprüfung der Android-App unter einem privaten Zertifikats-Pin und
+dass die App-Sperre nur die Oberfläche verdeckt (die Datenschlüssel hängen an der Gerätesperre).
+Die Abläufe von Anmeldung, Kopplung, signierten Anfragen und Freigaben zeigt
+[`docs/security-flows.md`](docs/security-flows.md).
 
 ---
 
@@ -38,4 +43,8 @@ vulnerability** in this repository. Include the affected component and version, 
 reproduce and the impact. We acknowledge within 7 days, assess within 30 days, fix in the next
 release and publish a GitHub security advisory (crediting you if you wish). Please allow up to
 90 days before public disclosure. Supported: the latest release only. The threat model and
-accepted residual risks are documented (in German) in `docs/SICHERHEIT.md`.
+accepted residual risks are documented (in German) in `docs/SICHERHEIT.md`, the login, pairing,
+request-signing and sharing flows in `docs/security-flows.md`. Known trade-offs include: addresses
+the owner signed in from are exempt from the per-address login lock (the per-name lock and the
+daily limit still apply); the Android app does not check revocation under a private certificate
+pin; the app lock only covers the UI, the data keys depend on the device lock.
