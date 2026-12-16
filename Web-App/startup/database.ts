@@ -1,6 +1,6 @@
 import type { Db } from '../db/database';
 import { SchemaNewerThanCode } from '../db/migrate';
-import { oldKey, dataKey } from '../src/infra/secret';
+import { oldKey, dataKey, DataKeyInDataFolder } from '../src/infra/secret';
 import { config } from '../src/infra/config';
 import type { Services } from './wiring';
 import { log } from '../src/infra/log';
@@ -130,8 +130,13 @@ export async function waitOnLegacyStock(d: Services, tick = 2000): Promise<void>
  */
 export async function prepareDatabase(db: Db, d: Services, o: { jobs?: boolean } = {}): Promise<void> {
   // At startup instead of at the first encryption: a wrong or old
-  // location of the key should appear in the startup log.
-  dataKey();
+  // location of the key should appear in the startup log, and a key stuck in data/ ends the start.
+  try {
+    dataKey();
+  } catch (e) {
+    if (e instanceof DataKeyInDataFolder) throw new StartRefused(`❌ ${e.message}`);
+    throw e;
+  }
   await warnAtSuperuser(db);
   await warnAtRowSecurityBypass(db);
   await schemaReady(db, d);
