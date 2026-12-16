@@ -25,10 +25,10 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
-import ch.brickinventoryapp.app.nav.Tab
 import ch.brickinventoryapp.collection.ui.CollectionTarget
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.ListAndDetail
+import ch.brickinventoryapp.ui.components.Tab
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule

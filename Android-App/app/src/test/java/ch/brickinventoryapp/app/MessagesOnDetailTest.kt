@@ -18,13 +18,13 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
-import ch.brickinventoryapp.app.nav.Tab
 import ch.brickinventoryapp.catalog.ui.screens.CatalogDetailActions
 import ch.brickinventoryapp.catalog.ui.screens.CatalogDetailScreen
 import ch.brickinventoryapp.collection.ui.CollectionTarget
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.ui.components.LocalMessages
+import ch.brickinventoryapp.ui.components.Tab
 import ch.brickinventoryapp.ui.testing.SampleImages
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.uistate.ErrorClass
