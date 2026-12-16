@@ -46,6 +46,9 @@
  *   T  (14.12.2026) row-names.grit matching r"^zz$" instead of r"^z$" → red: "row-names.ts reports what
  *      biome/row-names.grit says: nothing reported"; without `not … within JsImport()` npm run lint is red on
  *      every zod import
+ *   U  (16.12.2026) numeric-row-fields.grit without its fixture → red: "22 plugins …"/"no fixture for
+ *      numeric-row-fields.grit"; its includes in biome.json without the repository folders → red:
+ *      "numeric-row-fields.ts reports what biome/numeric-row-fields.grit says: nothing reported"
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -89,7 +92,7 @@ test('every grit plugin reports its planted violation and nothing else', t => {
     hitFiles.add(slash(d.location.path));
   }
   const plugins = fs.readdirSync(path.join(ROOT, 'biome')).filter(f => f.endsWith('.grit'));
-  assert.equal(plugins.length, 21, `${plugins.length} plugins; a new one needs a fixture`);
+  assert.equal(plugins.length, 22, `${plugins.length} plugins; a new one needs a fixture`);
   const fixtures = filesIn(path.join(FIXTURES, 'biome')).map(f => path.basename(f, path.extname(f)));
   for (const plugin of plugins) {
     const name = path.basename(plugin, '.grit');
