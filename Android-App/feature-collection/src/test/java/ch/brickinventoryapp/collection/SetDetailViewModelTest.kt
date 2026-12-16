@@ -8,14 +8,17 @@ import ch.brickinventoryapp.contract.testing.testSetItem
 import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.data.testing.testFinancesRepository
 import ch.brickinventoryapp.data.testing.testHouseholdRepository
+import ch.brickinventoryapp.data.testing.text
 import ch.brickinventoryapp.model.domain.AlarmDirection
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.SetTotals
 import ch.brickinventoryapp.model.file.FileReader
 import ch.brickinventoryapp.model.file.FileRef
+import ch.brickinventoryapp.model.file.Read
 import ch.brickinventoryapp.offline.OfflineStore.FollowUp
 import ch.brickinventoryapp.offline.Slots
+import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.testing.TestServices
 import ch.brickinventoryapp.state.testing.shown
 import ch.brickinventoryapp.uistate.ErrorClass
@@ -57,6 +60,8 @@ import org.junit.Test
  *      → red “a new fetch cancels the running one of the same section” (2 instead of 1)
  *   H  in loadPrice() and loadHistory() the error discarded again
  *      → red “if price and history fail, the error stands in the state …”
+ *   I  (16.12.2026) in loadInstructionHigh() the type check dropped → red “an instruction that is too large …”
+ *      (the Word file goes to the server, its refusal stands instead of the app's own message)
  *
  * Counter-checks, measured red as patches (patch since removed):
  *   set-detail-does-not-load-itself  the set detail loads nothing when shown
@@ -79,13 +84,13 @@ class SetDetailViewModelTest {
 
     private val noReader = object : FileReader { override suspend fun read(file: FileRef): Pair<String?, ByteArray>? = null }
 
-    private fun vm(setNumber: String = "75192-1") = t.track(
+    private fun vm(setNumber: String = "75192-1", reader: FileReader = noReader) = t.track(
         SetDetailViewModel(
             t.area(),
             t.sets(),
             SetDetailSources(t.setCatalog(), testFinancesRepository(t.api), testHouseholdRepository(t.api), t.alerts()),
             t.setFiles(),
-            noReader,
+            reader,
             SavedStateHandle(mapOf("setNumber" to setNumber))
         )
     ).shown { it.setDetailState }
@@ -262,5 +267,25 @@ class SetDetailViewModelTest {
         assertEquals(null, vm.setDetailState.value.priceFetch.errorMessage)
         assertEquals(null, vm.setDetailState.value.historyFetch.errorMessage)
         assertTrue("price there", vm.setDetailState.value.setPrice != null)
+    }
+
+    @Test
+    fun `an instruction that is too large, unreadable or of another type says so and sends nothing`() {
+        val cases = listOf(
+            Read.ToLarge to "t${R.string.csv_upload_too_big}",
+            Read.Content(null, ByteArray(3)) to "t${R.string.csv_upload_unreadable}",
+            Read.Content("application/msword", ByteArray(3)) to "t${R.string.instr_upload_wrong_type}",
+        )
+        for ((read, message) in cases) {
+            val reader = object : FileReader {
+                override suspend fun read(file: FileRef): Pair<String?, ByteArray>? = null
+                override suspend fun readAtMost(file: FileRef, limit: Long): Read = read
+            }
+            val vm = vm(reader = reader)
+            vm.loadInstructionHigh("75192-1", FileRef("content://anleitung"))
+            assertEquals(message, t.messages.text)
+            t.messages.acknowledge()
+        }
+        assertTrue("nothing uploaded", paths.requests.none { it.startsWith("POST") && "instructions" in it })
     }
 }

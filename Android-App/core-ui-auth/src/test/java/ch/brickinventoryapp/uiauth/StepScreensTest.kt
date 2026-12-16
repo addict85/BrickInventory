@@ -1,12 +1,16 @@
 package ch.brickinventoryapp.uiauth
 
+import android.app.KeyguardManager
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import ch.brickinventoryapp.auth.AppLock
 import ch.brickinventoryapp.auth.StepGuard
 import ch.brickinventoryapp.auth.WithoutLock
 import ch.brickinventoryapp.model.step.StepAction
@@ -18,16 +22,18 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 
 /**
  * The screens of core-auth's decisions, in this module: the step lock shows its content only after a
  * confirmation, asks on its own once and with the action it guards; the warning without a screen lock
  * goes on or stops; the lock screen asks on appearing and on the button; the copy warning stands only
- * below Android 13.
+ * below Android 13; the app lock's choice names why it is off without a screen lock.
  *
  * Counter-checks (seen red, each in the test it names):
  *   A  in StepLock `if (unlocked) content()` → always `content()` → red “the step lock shows its content only …”
  *   B  in SecretCopyWarning the early `return` dropped → red “the copy warning stands only below Android 13”
+ *   C  (16.12.2026) in AppLockChoice `possible` always true → red “without a screen lock the choice says so …”
  */
 @RunWith(RobolectricTestRunner::class)
 class StepScreensTest {
@@ -108,5 +114,36 @@ class StepScreensTest {
         level.intValue = 33
         compose.waitForIdle()
         compose.onNodeWithText(text(R.string.secret_copy_warning)).assertDoesNotExist()
+    }
+
+    private class Minutes(var stored: Int) : AppLock.Store {
+        override fun minutes() = stored
+        override fun setMinutes(minutes: Int) { stored = minutes }
+        override fun backgroundSince(): Long? = null
+        override fun rememberBackground(since: Long?) = Unit
+        override fun backgroundStart(): Int? = null
+        override fun rememberBackgroundStart(start: Int?) = Unit
+        override fun locked() = false
+        override fun setLocked(on: Boolean) = Unit
+    }
+
+    @Test
+    fun `without a screen lock the choice says so and stays off, with one it explains the lock`() {
+        val keyguard = shadowOf(compose.activity.getSystemService(KeyguardManager::class.java))
+        keyguard.setIsDeviceSecure(false)
+        val secure = mutableIntStateOf(0)
+        compose.setContent {
+            // Keyed so the choice reads the keyguard anew after the switch below.
+            key(secure.intValue) { AppLockChoice(AppLock({ 0L }, Minutes(0))) }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText(text(R.string.app_lock_without_screen_lock)).assertExists()
+        compose.onNodeWithText(text(R.string.app_lock_title)).assertIsNotEnabled()
+
+        keyguard.setIsDeviceSecure(true)
+        secure.intValue = 1
+        compose.waitForIdle()
+        compose.onNodeWithText(text(R.string.app_lock_hint)).assertExists()
+        compose.onNodeWithText(text(R.string.app_lock_without_screen_lock)).assertDoesNotExist()
     }
 }
