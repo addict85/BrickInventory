@@ -154,11 +154,13 @@ internal class RoomOutbox @Inject constructor(
     }
 
     // Like discarded items: rows of their own kind in `stock`, durable without a new table and gone with sign-out.
-    override suspend fun createdSets(area: String): List<CreatedSet> = stock.read(area, CREATED_SETS).mapNotNull { z ->
+    override suspend fun createdSets(area: String): List<CreatedSet> = stock.read(area, CREATED_SETS).mapNotNull(::createdSet)
+
+    // Outside the suspend function: a row from an older version that no longer reads is skipped, never a cancellation.
+    private fun createdSet(z: InventoryRow): CreatedSet? =
         runCatching { json.decodeFromString(CreatedSetRow.serializer(), z.content) }.getOrNull()?.let {
             CreatedSet(z.key, it.requested, it.created)
         }
-    }
 
     override suspend fun adopted(area: String, id: String) = stock.deleteKeys(area, CREATED_SETS, listOf(id))
 

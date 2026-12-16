@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.ui.testing
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.graphics.Canvas
 import android.graphics.Rect
@@ -33,12 +34,12 @@ import androidx.window.layout.WindowLayoutInfo
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import com.github.takahirom.roborazzi.captureRoboImage
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertTrue
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowDialog
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
 import java.time.Duration
 import java.util.Locale
 
@@ -119,6 +120,9 @@ class PhotoStudio(
      * The window as a foldable half opened with the fold across its middle (tabletop posture). Every
      * WindowInfoTracker reports that fold until [flat]; call it in @After.
      */
+    // The decorator is the hook androidx.window's own test rule uses; a fixture shared by every photo test can't
+    // be a JUnit rule of each test, and it never reaches the app.
+    @SuppressLint("RestrictedApi")
     fun halfOpened() {
         WindowInfoTracker.overrideDecorator(object : WindowInfoTrackerDecorator {
             override fun decorate(tracker: WindowInfoTracker): WindowInfoTracker = object : WindowInfoTracker {
@@ -133,6 +137,7 @@ class PhotoStudio(
     }
 
     /** Back to a window without a fold. */
+    @SuppressLint("RestrictedApi")
     fun flat() = WindowInfoTracker.reset()
 
     /** The language before loading: a ViewModel that forms its sentence while loading uses it. */

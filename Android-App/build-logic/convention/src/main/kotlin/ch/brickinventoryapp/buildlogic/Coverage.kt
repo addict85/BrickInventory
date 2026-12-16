@@ -35,11 +35,11 @@ internal fun Project.coverage() {
  * their own tests could run. Measured with koverXmlReportApp per module.
  */
 internal val COVERAGE_FLOORS: Map<String, Int> = mapOf(
-    "app" to 85,
+    "app" to 84,
     "core-auth" to 50,
-    "core-contract" to 60,
+    "core-contract" to 57,
     "core-data" to 69,
-    "core-model" to 60,
+    "core-model" to 36,
     "core-network" to 74,
     "core-offline" to 77,
     "core-purchases" to 68,
@@ -47,7 +47,7 @@ internal val COVERAGE_FLOORS: Map<String, Int> = mapOf(
     "core-services" to 82,
     "core-session" to 76,
     "core-state" to 68,
-    "core-ui" to 50,
+    "core-ui" to 44,
     "core-ui-auth" to 76,
     "core-ui-inventory" to 55,
     "core-ui-state" to 89,

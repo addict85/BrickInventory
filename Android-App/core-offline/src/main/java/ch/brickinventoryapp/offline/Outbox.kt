@@ -22,7 +22,7 @@ public data class OutboxItem(
  * area, in the order of enqueuing. On the device a Room table, so that
  * they survive a restart of the app; what the server rejected moves to [DiscardedItems].
  */
-public interface Outbox : DiscardedItems, HeldItems {
+public interface Outbox : DiscardedItems, HeldItems, CreatedSets {
     /**
      * An edit the server rejected; [target] names it for the hint („10001-1“).
      * [unreadable]: the item could no longer be read after an update and never went out.
@@ -58,17 +58,20 @@ public interface Outbox : DiscardedItems, HeldItems {
      */
     public suspend fun accept(area: String, id: Long, follow: Rebase?, created: CreatedSet?)
 
-    /** Sets created by an accepted item whose server row the local list has not taken yet; oldest first. */
-    public suspend fun createdSets(area: String): List<CreatedSet>
-
-    /** The local list has taken [id]'s server row (or the full reload will): forget it. */
-    public suspend fun adopted(area: String, id: String)
-
     /**
      * Takes [id] out of the outbox, records [discarded] and keeps [held], as one step on the device: dying between
      * hold and remove would leave the edit held and still queued, so it went out twice.
      */
     public suspend fun settle(area: String, id: Long, held: HeldItem?, discarded: DiscardedItem?)
+}
+
+/** What [Outbox.accept] recorded until the local list has taken the server's row. */
+public interface CreatedSets {
+    /** Sets created by an accepted item whose server row the local list has not taken yet; oldest first. */
+    public suspend fun createdSets(area: String): List<CreatedSet>
+
+    /** The local list has taken [id]'s server row (or the full reload will): forget it. */
+    public suspend fun adopted(area: String, id: String)
 }
 
 /**

@@ -109,7 +109,7 @@ public class PinTrust(
     private fun checkSheet(chain: Array<X509Certificate>, key: String, fromCode: Boolean) {
         val newValue = spkiFingerprint(chain[0])
         val wanted = pins.pin(sheetPinKey(key))
-        val issuer = issuerOf(chain)
+        val issuer = issuerOf(chain, systemRoots.keys)
         val known = knownIssuers(key)
         val accepted = wanted == newValue || wanted == null || fromCode || issuer != null && issuer in known
         if (!accepted) {
@@ -121,18 +121,6 @@ public class PinTrust(
         }
     }
 
-    /**
-     * The intermediate that signed the leaf, by SPKI; null if the leaf hangs directly from a system root, since
-     * "same issuer" would then mean any leaf of the CA. Searched among the sent certificates by signature, not by
-     * position: the server chooses the order.
-     */
-    private fun issuerOf(chain: Array<X509Certificate>): String? {
-        val leaf = chain.firstOrNull() ?: return null
-        return chain.drop(1).firstOrNull {
-            it.subjectX500Principal == leaf.issuerX500Principal && runCatching { leaf.verify(it.publicKey) }.isSuccess
-        }?.let(::spkiFingerprint)?.takeIf { it !in systemRoots }
-    }
-
     /** The intermediates seen with a confirmed leaf of [key], newest first ([ISSUERS_KEPT] at most). */
     private fun knownIssuers(key: String): List<String> =
         pins.pin(issuerPinKey(key))?.split(' ')?.filter { it.isNotEmpty() }.orEmpty()
@@ -140,7 +128,7 @@ public class PinTrust(
     /** May the leaf of a chain without host pass the leaf pin: the same key, or a renewal under a known issuer? */
     private fun renewedUnderKnownIssuer(chain: Array<X509Certificate>, key: String, sheet: String?): Boolean {
         val leaf = chain.firstOrNull()?.let(::spkiFingerprint) ?: return false
-        return sheet == null || leaf == sheet || issuerOf(chain)?.let { it in knownIssuers(key) } == true
+        return sheet == null || leaf == sheet || issuerOf(chain, systemRoots.keys)?.let { it in knownIssuers(key) } == true
     }
 
     /** Both are system roots of the same known family; the O= in the subject is chosen by each CA itself. */
@@ -293,4 +281,16 @@ private class ChainState(
         viaUserCa -> CertificateUnresolved.Kind.USER_CA
         else -> CertificateUnresolved.Kind.UNKNOWN_CA
     }
+}
+
+/**
+ * The intermediate that signed the leaf, by SPKI; null if the leaf hangs directly from a system root, since
+ * "same issuer" would then mean any leaf of the CA. Searched among the sent certificates by signature, not by
+ * position: the server chooses the order.
+ */
+private fun issuerOf(chain: Array<X509Certificate>, systemRoots: Set<String>): String? {
+    val leaf = chain.firstOrNull() ?: return null
+    return chain.drop(1).firstOrNull {
+        it.subjectX500Principal == leaf.issuerX500Principal && runCatching { leaf.verify(it.publicKey) }.isSuccess
+    }?.let(::spkiFingerprint)?.takeIf { it !in systemRoots }
 }

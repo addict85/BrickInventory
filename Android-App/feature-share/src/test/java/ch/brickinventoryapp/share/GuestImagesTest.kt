@@ -66,7 +66,10 @@ class GuestImagesTest {
     private fun hugePng(side: Int): ByteArray {
         fun chunk(type: String, data: ByteArray): ByteArray {
             val name = type.toByteArray()
-            val crc = CRC32().apply { update(name); update(data) }
+            val crc = CRC32().apply {
+                update(name)
+                update(data)
+            }
             return ByteBuffer.allocate(12 + data.size).putInt(data.size).put(name).put(data).putInt(crc.value.toInt()).array()
         }
         val header = ByteBuffer.allocate(13).putInt(side).putInt(side).put(byteArrayOf(1, 0, 0, 0, 0)).array()
