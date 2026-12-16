@@ -21,6 +21,7 @@ export const MAIL_EN: typeof MAIL_DE = {
     household: (names: string[]) => `the link to ${names.map(q).join(', ')} (these accounts could see your collection)`,
     address: (address: string) => `the pending change of your email address to ${address}`,
     invitations: (n: number) => `${n} open household invitation(s)`,
+    shares: (n: number) => `${n} active read-only share(s)`,
     lead: (parts: string) => ` Also removed: ${parts}.`,
   },
 
@@ -63,6 +64,10 @@ export const MAIL_EN: typeof MAIL_DE = {
       'someone entered the right password for your account but many wrong codes of the second factor. For up to 24 hours, sign-in only works with a recovery code or a passkey. Change your password: it is probably known.',
     confirmation_throttled: () =>
       'in a signed-in session or app of your account, the password or code was entered wrongly several times when confirming; further attempts are slowed down for now.',
+    share_created: (f: NoticeFacts) =>
+      `a read-only share to ${f.address} was created for your account. Whoever holds its link and code sees parts of your collection until the share ends. If that was not you, lock the account: that also revokes every share.`,
+    share_extended: (f: NoticeFacts) =>
+      `the read-only share to ${f.address} was extended. If that was not you, lock the account: that also revokes every share.`,
     voucher_revealed: (f: NoticeFacts) =>
       `voucher card numbers and PINs of your account were revealed for the first time in the sign-in ${q(f.passkey || 'Browser')}. If that was not you, lock the account and change your password.`,
     settings_changed: (f: NoticeFacts) => `${q(f.actor)} changed security-relevant settings: ${f.account}.`,

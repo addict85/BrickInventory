@@ -16,6 +16,8 @@ const LOCK_LINK: ReadonlySet<AccountNotice> = new Set([
   'passkey_added',
   'qr_access_added',
   'voucher_revealed',
+  'share_created',
+  'share_extended',
 ]);
 
 type Details = {

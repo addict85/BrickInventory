@@ -488,10 +488,12 @@ services:
       - -c
       - |
         set -eu
-        chown -R 10443:10443 /data /config /ca-root
-        chown 10443:10443 /ca-own
+        # As data-permissions.sh: root follows no symlink planted in a mount (find without -L,
+        # chown -h changes only the entry), -xdev stays on the volume.
+        find /data /config /ca-root -xdev -exec chown -h 10443:10443 {} +
+        chown -h 10443:10443 /ca-own
         for k in /ca-own/intermediate.key /ca-own/zwischen.key; do
-          if [ -e "$$k" ]; then chown 10443:10443 "$$k"; fi
+          if [ -e "$$k" ]; then chown -h 10443:10443 "$$k"; fi
         done
     volumes:
       - ${CADDY_DIR:-./caddy}/data:/data

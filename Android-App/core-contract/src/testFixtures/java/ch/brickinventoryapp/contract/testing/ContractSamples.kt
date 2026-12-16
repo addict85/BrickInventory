@@ -3064,6 +3064,9 @@ fun testNewShare(
     showPurchasePrices: Boolean = false,
     validDays: Int = 0,
     language: String = "",
+    password: String? = null,
+    code: String? = null,
+    passkey: JsonObject? = null,
 ): NewShare = NewShare(
     email = email,
     inviteeName = inviteeName,
@@ -3072,6 +3075,9 @@ fun testNewShare(
     showPurchasePrices = showPurchasePrices,
     validDays = validDays,
     language = language,
+    password = password,
+    code = code,
+    passkey = passkey,
 )
 
 fun testOthersEnded(

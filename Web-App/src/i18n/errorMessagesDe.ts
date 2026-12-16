@@ -270,6 +270,9 @@ export const DE = {
   share_views_required: 'Bitte mindestens einen Bereich zum Teilen wählen.',
   share_email_invalid: 'Bitte eine gültige E-Mail-Adresse eingeben.',
   share_name_required: 'Bitte einen Namen eingeben (höchstens 80 Zeichen).',
+  share_name_invalid: 'Der Name steht in der Einladungsmail: bitte ohne Adressen, Domains und Anführungszeichen.',
+  share_owner_name_invalid:
+    'Der angezeigte eigene Name steht in der Einladungsmail: bitte ohne Adressen, Domains und Anführungszeichen.',
   share_days_invalid: 'Die Gültigkeit muss zwischen 1 und 365 Tagen liegen.',
   too_many_shares: 'Höchstens {n} aktive Freigaben je Konto.',
   share_not_found: 'Diese Freigabe gibt es nicht.',

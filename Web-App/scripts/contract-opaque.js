@@ -10,6 +10,7 @@
  * still occur, as in contract-naming.js. */
 const ALLOWED = {
   '* requestBody.passkey.*': 'WebAuthn assertion as step-up proof, checked by @simplewebauthn/server',
+  'NewShare passkey.*': 'WebAuthn assertion as step-up proof in a named input, checked by @simplewebauthn/server',
   'POST /api/v2/auth/passkey/register requestBody.response.*':
     'WebAuthn attestation, checked by @simplewebauthn/server',
   'POST /api/v2/auth/passkey/login requestBody.response.*': 'WebAuthn assertion, checked by @simplewebauthn/server',

@@ -2,3 +2,5 @@
 export { createShares } from './area';
 export type { SharesServices } from './area';
 export { guestInfo } from './guest';
+// The account area ends shares with its other accesses; startup/wiring.ts hands it this function.
+export { endAllShares } from './repository/shares';

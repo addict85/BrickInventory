@@ -2022,10 +2022,13 @@
       "query": [],
       "body": "ShareInviteRequest",
       "body_fields": [
+        "code",
         "email",
         "invitee_name",
         "language",
         "owner_name",
+        "passkey",
+        "password",
         "show_purchase_prices",
         "valid_days",
         "views"
@@ -2038,6 +2041,9 @@
       "query": [],
       "body": "ShareExtendRequest",
       "body_fields": [
+        "code",
+        "passkey",
+        "password",
         "valid_days"
       ]
     },

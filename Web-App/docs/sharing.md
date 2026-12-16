@@ -13,7 +13,11 @@ Sammlung und kann nichts ändern. Code: `src/shares/`, Migration `0156-shares.sq
    (`sets`, `parts`, `minifigs`, `wanted`, `finances`), „Kaufpreise zeigen“ (Vorgabe an),
    Gültigkeit (Vorgabe 90 Tage, höchstens 365). Gutscheine gibt es nicht als Bereich.
    Ohne Mailserver und `APP_BASE_URL` (`mailReady`) ist das Anlegen gesperrt (503
-   `share_mail_not_ready`): Der Code erreicht den Gast nur per Mail.
+   `share_mail_not_ready`): Der Code erreicht den Gast nur per Mail. Eine Freigabe ist ein
+   dauerhafter Zugang: Anlegen und Verlängern verlangen den Step-up-Beweis (Passwort, mit zweitem
+   Faktor dessen Code oder ein Passkey; Web `withStepUp()`, App `StepUpGate`), und der Inhaber
+   bekommt eine Hinweis-Mail mit „Das war ich nicht – Konto sperren“. Beide Namen stehen in der
+   Einladungsmail und folgen der Regel der Gerätenamen (keine Adressen, Domains, Anführungszeichen).
 2. Der Server mailt den Link. Er speichert nur den SHA-256 des Tokens; „Erneut senden“ erzeugt
    deshalb einen neuen Token, der alte Link gilt dann nicht mehr. Schon bestätigte Geräte bleiben.
 3. Der Gast öffnet den Link. Die Seite liest den Token aus dem Fragment, nimmt ihn aus der
@@ -31,7 +35,10 @@ Sammlung und kann nichts ändern. Code: `src/shares/`, Migration `0156-shares.sq
 
 Widerruf löscht Gastsitzungen und offenen Code; ein abgelaufener oder widerrufener Link und jede
 Gastsitzung antworten sofort mit 401/410. Verlängern gilt ab heute und weckt bestätigte Geräte
-wieder auf. Eine Gastsitzung endet nach 30 Tagen ohne Nutzung.
+wieder auf. Eine Gastsitzung endet nach 30 Tagen ohne Nutzung. Sperrlink, Passwortwechsel,
+„Passwort vergessen“, Deaktivieren und jedes andere Beenden aller Zugänge des Kontos widerrufen
+alle seine Freigaben; ein deaktiviertes Besitzerkonto beendet die Freigabe auch für die Gastprüfung
+(410 `share_revoked`).
 
 ## API
 
@@ -39,11 +46,14 @@ Besitzer (angemeldet, Sitzung oder Token):
 
 | Route | Wirkung |
 |---|---|
-| `GET /api/v2/shares` | `{ mail_ready, shares: Share[] }`; je Freigabe Status (`active`/`expired`/`revoked`), zuletzt geöffnet, Geräte, letzte Zugriffe (`code_sent`/`confirmed`/`opened`, `web`/`app`) |
-| `POST /api/v2/shares` | `{ email, invitee_name, owner_name?, views[], show_purchase_prices?, valid_days?, language? }` → `{ share }`, mailt den Link |
-| `POST /api/v2/shares/:id/extend` | `{ valid_days? }` (Vorgabe 90) → `{ share }` |
+| `GET /api/v2/shares` | `{ mail_ready, shares: Share[] }`; je Freigabe Status (`active`/`expired`/`revoked`), zuletzt geöffnet, Geräte, letzte Zugriffe (`code_sent`/`confirmed`/`opened`, `web`/`app`): die zehn neuesten Anmeldeereignisse und daneben die zehn neuesten Öffnungen |
+| `POST /api/v2/shares` | `{ email, invitee_name, owner_name?, views[], show_purchase_prices?, valid_days?, language?, password?, code?, passkey? }` → `{ share }`, mailt den Link; Step-up (400 `current_password_required`/`second_factor_required` mit `step_up`), Namen sonst 400 `share_name_invalid`/`share_owner_name_invalid` |
+| `POST /api/v2/shares/:id/extend` | `{ valid_days?, password?, code?, passkey? }` (Vorgabe 90) → `{ share }`; Step-up wie oben |
 | `POST /api/v2/shares/:id/revoke` | → `{ share }` |
-| `POST /api/v2/shares/:id/resend` | neuer Token, neue Mail → `{ share }` |
+| `POST /api/v2/shares/:id/resend` | neuer Token, neue Mail → `{ share }`; höchstens 3 je Freigabe und Tag |
+
+Einladungsmails (Anlegen und Erneut senden zusammen) sind je Konto auf 10 je Stunde und 30 je Tag
+begrenzt (429 `too_many_requests`).
 
 Gast (ohne Konto; offen am Eingang, `PUBLIC_ROUTES`):
 
@@ -52,7 +62,7 @@ Gast (ohne Konto; offen am Eingang, `PUBLIC_ROUTES`):
 | `POST /api/v2/share/open` | `{ token, client? }` → `{ sent: true }`; gedrosselt je Adresse (20/h) und je Freigabe (5/h) |
 | `POST /api/v2/share/confirm` | `{ token, code, client? }` → `{ share, guest_token? }`; `guest_token` nur bei `client: "app"`, sonst Cookie; gedrosselt je Adresse (30/h) |
 | `POST /api/v2/share/logout` | beendet die Gastsitzung dieses Geräts |
-| `GET /api/v2/share/info` | `{ share: { owner_name, views, show_purchase_prices, expires_at, currency } }`, zählt als „geöffnet“ |
+| `GET /api/v2/share/info` | `{ share: { owner_name, views, show_purchase_prices, expires_at, currency } }`, zählt als „geöffnet“, höchstens einmal je Gastsitzung und Stunde |
 | `GET /api/v2/share/sets` · `parts` · `minifigs` · `wanted` | eigene Projektionen, `search`, `page`, `page_size`; die Filter und Sortierungen der Besitzerseite (Sets: `theme`, `sort`, nach Preis und Kaufdatum nur mit Kaufpreisen; Teile: `color`, `category`, `spare`, `order`, `exclude_manual`, `with_sets`; Figuren: `source`; Merkliste: `condition`, `sort`); ein nicht freigegebener Bereich ist 403 `share_view_not_allowed` |
 | `GET /api/v2/share/stats` | die Zähler über der Sammlung; Teile und Figuren nur, wenn die Freigabe sie zeigt, sonst 0 |
 | `GET /api/v2/share/parts/stats` · `colors` · `categories` · `manual` | Zähler, Farb- und Kategorienfilter, einzeln erfasste Teile (Kaufpreise nur mit „Kaufpreise zeigen“) |
@@ -70,8 +80,12 @@ Die Antworten haben die Form der Besitzerrouten (dieselben Feldnamen), jedes Fel
 die älteren Felder der App bleiben. Nur die Wertkurve (`/finances/overview`, `/finances`) zählt als
 teure Anfrage gegen das kleinere Budget.
 
-Die App schickt die Gastsitzung als `Authorization: Share <guest_token>`. Bilder (`/images/…`,
-`/api/v2/img-proxy`) nehmen Cookie und Kopfzeile ebenso.
+Die App schickt die Gastsitzung als `Authorization: Share <guest_token>`; anders als ein App-Token
+mit Anfrageschlüssel ist sie nicht an das Gerät gebunden (Restrisiko in `docs/SICHERHEIT.md`).
+Bilder (`/images/…`, `/api/v2/img-proxy`) nehmen Cookie und Kopfzeile ebenso. Über den Bild-Proxy
+holt ein Gast nur Adressen, die eine Antwort seiner Freigabe genannt hat (sonst 403): Der Server
+merkt sich die Bildadressen jeder Gastantwort vor dem Versand (`share_image_grants`, Migration 0160);
+am Client ändert sich nichts. Das Budget zählt je Freigabe.
 
 ## Gastseite
 
@@ -98,8 +112,8 @@ Tabellen, Filter, Sortierung, das Nachladen am Listenende, die Detaildialoge und
 
 Ein Gast mit „Sets“ sieht im Set-Dialog dieselben Anleitungen wie der Besitzer: die Katalogdaten
 (`shared_instructions`, je Set für alle Konten gleich) und danach die eigenen des Besitzers
-(Tabelle `instructions`, `manual: true`; Uploads unter `data/uploads/`, gemerkte Links nur mit
-`url`). Die Nummern beider Tabellen können gleich sein, deshalb hat jede ihre Dateiroute. Das PDF
+(Tabelle `instructions`, `manual: true`; Uploads unter `data/uploads/`, wo nur eigene Anleitungen
+liegen, gemerkte Links nur mit `url`). Die Nummern beider Tabellen können gleich sein, deshalb hat jede ihre Dateiroute. Das PDF
 öffnet im Betrachter der App: im Web über die Gastroute (Cookie), in der App über dieselbe Route
 mit der Gastsitzung, nur im Speicher (memfd, höchstens 64 MB) wie ein Gutschein-PDF, damit nichts
 einer Freigabe auf dem Gerät bleibt. Gutscheine sieht ein Gast nie. Fehlercodes: `share_revoked`,

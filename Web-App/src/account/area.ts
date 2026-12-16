@@ -21,6 +21,7 @@ import * as accessesService from './accesses';
 import * as startAdminService from './startAdmin';
 import * as accountsService from './accounts';
 import type { DevicesServices } from '../devices';
+import type { Db } from '../../db/database';
 import { access, type AccountDependencies, type AccountContext } from './context';
 import { sizeBcrypt } from './bcryptLimit';
 
@@ -30,7 +31,7 @@ export function createAccount(a: Omit<AccountDependencies, 'compartments'>, insp
   sizeBcrypt(a.config.bcryptWorker);
   return buildArea(
     { ...a, compartments: new Compartments() },
-    access,
+    (db: Db) => access(db, a.endShares),
     (k: AccountContext) => ({
       ...loginAndDevices(k),
       ...accounts(k),

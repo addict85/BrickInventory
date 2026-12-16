@@ -91,9 +91,12 @@ export function passwordSwitchDue(k: AccountContext, id: number): Promise<boolea
 
 const hashOf = (password: string) => hashPassword(password);
 
-export async function endAccesses(k: AccountContext, uid: number): Promise<void> {
+/** Shares go too: a reader an intruder invited would otherwise outlive the lock or the new password.
+ * @returns how many active shares ended */
+export async function endAccesses(k: AccountContext, uid: number): Promise<number> {
   await revokeAllTokens(k, uid);
   await endAllSessions(k, uid);
+  return k.foreignAccesses.endShares(uid);
 }
 
 async function startPasswordDone(k: AccountContext, uid: number): Promise<void> {
@@ -133,12 +136,15 @@ export async function setPasswordBack(k: AccountContext, tokenHash: string, pass
     async t => {
       const uid = (await t.accounts.resetSetPasswordAfter(tokenHash, hash))?.id;
       if (!uid) return null;
-      await endAccesses(t, uid);
+      const shares = await endAccesses(t, uid);
       await t.factors.revokePasskeys(uid);
       const household = await t.household.unlinkForeignAccess(uid);
       const address = await t.accounts.discardPendingAddress(uid);
       await deleteDailyLimit(t, uid);
-      return { uid, resolved: { household: household.mainAccounts, invitations: household.invitations, address } };
+      return {
+        uid,
+        resolved: { household: household.mainAccounts, invitations: household.invitations, address, shares },
+      };
     },
   );
   if (!r) return null;

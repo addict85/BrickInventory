@@ -268,6 +268,9 @@ export const EN: Record<keyof typeof DE, string> = {
   share_views_required: 'Please choose at least one area to share.',
   share_email_invalid: 'Please enter a valid email address.',
   share_name_required: 'Please enter a name (80 characters at most).',
+  share_name_invalid: 'The name appears in the invitation mail: please leave out addresses, domains and quotes.',
+  share_owner_name_invalid:
+    'Your shown name appears in the invitation mail: please leave out addresses, domains and quotes.',
   share_days_invalid: 'The validity must be between 1 and 365 days.',
   too_many_shares: 'At most {n} active shares per account.',
   share_not_found: 'This share does not exist.',

@@ -35,6 +35,8 @@ const { mailFake, enterMailServer } = require('../helpers/mail-fake');
 const { catalogSet, holdsSet, holdsPart, holdsMinifig } = require('../helpers/inventory');
 const db = S.testData();
 
+const { OWNER_PASSWORD, ownerHash, freshInviteLimit } = require('../helpers/share-owner');
+
 const sent = mailFake();
 const P = process.pid;
 const SET = `9${P % 10000}1-1`;
@@ -109,9 +111,10 @@ test("a guest reads the owner's views and nothing else", { concurrency: 1, timeo
   if (!(await dataOrSkip(t, _req))) return;
   await db.run('DELETE FROM users WHERE username = ANY($1)', [[MARKS.account, MARKS.member]]);
   const owner = (
-    await db.get(`INSERT INTO users (username, email, password_hash) VALUES ($1, $2, 'x') RETURNING id`, [
+    await db.get(`INSERT INTO users (username, email, password_hash) VALUES ($1, $2, $3) RETURNING id`, [
       MARKS.account,
       `${MARKS.account}@example.org`,
+      await ownerHash(),
     ])
   ).id;
   const member = (
@@ -189,7 +192,9 @@ test("a guest reads the owner's views and nothing else", { concurrency: 1, timeo
   /** A share of `views`, opened and confirmed as the app does; every read of it, answer by answer. */
   const readAll = async (views, prices) => {
     const email = `gv${P}_${++n}@example.org`;
+    await freshInviteLimit(db);
     const created = await call(ownerSrv.base, 'POST', '/api/v2/shares', {
+      password: OWNER_PASSWORD,
       email,
       invitee_name: 'Oma',
       owner_name: 'Lukas',

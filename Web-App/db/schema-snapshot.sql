@@ -1135,6 +1135,19 @@ CREATE POLICY owner_read ON share_codes FOR SELECT USING ((share_id IN ( SELECT 
    FROM shares s
   WHERE (s.user_id = ( SELECT row_security_account() AS row_security_account)))));
 
+CREATE TABLE share_image_grants (
+  share_id integer NOT NULL,
+  image_key text NOT NULL,
+  granted_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT share_image_grants_image_key_check CHECK ((image_key ~ '^[0-9a-f]{64}$'::text)),
+  CONSTRAINT share_image_grants_pkey PRIMARY KEY (share_id, image_key),
+  CONSTRAINT share_image_grants_share_id_fkey FOREIGN KEY (share_id) REFERENCES shares(id) ON DELETE CASCADE
+);
+ALTER TABLE share_image_grants ENABLE ROW LEVEL SECURITY;
+CREATE POLICY owner_read ON share_image_grants FOR SELECT USING ((share_id IN ( SELECT s.id
+   FROM shares s
+  WHERE (s.user_id = ( SELECT row_security_account() AS row_security_account)))));
+
 CREATE TABLE share_sessions (
   session_hash text NOT NULL,
   share_id integer NOT NULL,

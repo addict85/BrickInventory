@@ -1,6 +1,6 @@
 /** What the services get; separate from area.ts so no import cycle arises. */
 import type { AppConfig } from '../infra/config';
-import type { Db } from '../../db/database';
+import type { Db, DbInterface } from '../../db/database';
 import type { Compartments } from '../infra/cache';
 import { asSystem, bound, type Context } from '../infra/area';
 import * as setup from './repository/setup';
@@ -33,6 +33,9 @@ export interface AccountDependencies {
   throttle: ThrottleServices;
   devices: DevicesServices;
   factors: FactorsServices;
+  /** Shares sit above this area but are lasting access too: they end with the account's other accesses.
+   * startup/wiring.ts hands in the owner's function; returns how many active shares ended. */
+  endShares: (db: DbInterface, uid: number) => Promise<number>;
 }
 
 /** Credentials are under row-level security (0112): only whoever works without an account
@@ -176,5 +179,15 @@ const sessionAccess = (db: Db) => ({
   },
 });
 
-export const access = (db: Db) => ({ ...setupAccess(db), ...accountAccess(db), ...sessionAccess(db) });
+const FOREIGN_ACCESS = 'Access end: shares belong to another area, their tables to the system role (0156)';
+const foreignAccess = (db: Db, endShares: AccountDependencies['endShares']) => ({
+  foreignAccesses: { endShares: asSystem(db, FOREIGN_ACCESS, endShares) },
+});
+
+export const access = (db: Db, endShares: AccountDependencies['endShares']) => ({
+  ...setupAccess(db),
+  ...accountAccess(db),
+  ...sessionAccess(db),
+  ...foreignAccess(db, endShares),
+});
 export type AccountContext = Context<AccountDependencies, ReturnType<typeof access>>;

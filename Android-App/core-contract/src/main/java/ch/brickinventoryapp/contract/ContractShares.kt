@@ -9,6 +9,7 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 
 @Serializable
 public data class GuestAcquisition(
@@ -709,6 +710,9 @@ public data class ShareConfirmed(
 @Serializable
 public data class ShareExtendRequest(
     @SerialName("valid_days") @EncodeDefault(EncodeDefault.Mode.NEVER) val validDays: Int? = null,
+    @SerialName("password") @EncodeDefault(EncodeDefault.Mode.NEVER) val password: String? = null,
+    @SerialName("code") @EncodeDefault(EncodeDefault.Mode.NEVER) val code: String? = null,
+    @SerialName("passkey") @EncodeDefault(EncodeDefault.Mode.NEVER) val passkey: JsonObject? = null,
 )
 
 @Serializable
@@ -720,6 +724,9 @@ public data class ShareInviteRequest(
     @SerialName("show_purchase_prices") @EncodeDefault(EncodeDefault.Mode.NEVER) val showPurchasePrices: Boolean? = null,
     @SerialName("valid_days") @EncodeDefault(EncodeDefault.Mode.NEVER) val validDays: Int? = null,
     @SerialName("language") @EncodeDefault(EncodeDefault.Mode.NEVER) val language: String? = null,
+    @SerialName("password") @EncodeDefault(EncodeDefault.Mode.NEVER) val password: String? = null,
+    @SerialName("code") @EncodeDefault(EncodeDefault.Mode.NEVER) val code: String? = null,
+    @SerialName("passkey") @EncodeDefault(EncodeDefault.Mode.NEVER) val passkey: JsonObject? = null,
 )
 
 @Serializable

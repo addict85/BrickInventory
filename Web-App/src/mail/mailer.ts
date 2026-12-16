@@ -42,7 +42,13 @@ export type AccountNotice = keyof MailTexts['notice'];
 /** No secrets; a link only for cancelling or releasing, sent to the account itself. `household` names the accounts that see
  * this collection: an intruder could have added themselves there. */
 /** What "forgot password" ended besides the password. */
-export type ResetSideEffects = { household: string[]; invitations: number; address: string | null };
+export type ResetSideEffects = {
+  household: string[];
+  invitations: number;
+  address: string | null;
+  /** Shares that were still active and were revoked with the other accesses. */
+  shares?: number;
+};
 
 /** The one sentence about what happened to the account. */
 type NoticeDetails = {
@@ -76,6 +82,7 @@ function sideEffectsSentence(g: ResetSideEffects | undefined, L: MailTexts): str
   if (g.household.length) parts.push(L.sideEffects.household(g.household));
   if (g.address) parts.push(L.sideEffects.address(g.address));
   if (g.invitations) parts.push(L.sideEffects.invitations(g.invitations));
+  if (g.shares) parts.push(L.sideEffects.shares(g.shares));
   return parts.length ? L.sideEffects.lead(parts.join('; ')) : '';
 }
 

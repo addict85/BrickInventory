@@ -8,6 +8,7 @@ import ch.brickinventoryapp.dataapi.share.ShareAccess
 import ch.brickinventoryapp.dataapi.share.ShareEvent
 import ch.brickinventoryapp.dataapi.share.ShareInvitation
 import ch.brickinventoryapp.dataapi.share.SharedView
+import ch.brickinventoryapp.model.domain.StepUpProof
 import ch.brickinventoryapp.model.outcome.Outcome
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -22,6 +23,7 @@ import java.time.Instant
  *   A  asOwnShare maps ShareStatus.EXPIRED to ACTIVE → "the list reads every field …"
  *   B  recent without the client check (inApp always false) → "the list reads every field …"
  *   C  invite sends invitation.views in the caller's order → "an invitation lists its views in the server's order"
+ *   D  invite without `password = proof.password` → "an invitation lists its views …" (no proof in the body)
  */
 class OwnSharesRepositoryTest {
 
@@ -71,8 +73,9 @@ class OwnSharesRepositoryTest {
             validDays = 90,
             language = "de",
         )
-        val r = runBlocking { shares.invite(invitation) }
+        val r = runBlocking { shares.invite(invitation, StepUpProof(password = "Mein-Passwort-1")) }
         assertEquals(4, (r as Outcome.Success).data.id)
         assertTrue(paths.bodyBytes.single(), "\"views\":[\"sets\",\"finances\"]" in paths.bodyBytes.single())
+        assertTrue(paths.bodyBytes.single(), "\"password\":\"Mein-Passwort-1\"" in paths.bodyBytes.single())
     }
 }

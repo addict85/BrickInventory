@@ -1,7 +1,8 @@
 /** Read-only shares (docs/sharing.md): the owner's routes under /shares, the guest's under /share.
  * The guest's are open at the entrance (PUBLIC_ROUTES) and check the guest session themselves. */
 import { z } from 'zod';
-import { time, whole, wholes, added, query, Q, PAGE, PAGES_DETAIL, WITHOUT_BODY, type Route } from './base';
+import { time, whole, wholes, added, query, Q, PAGE, PAGES_DETAIL, WITHOUT_BODY, stepUpProof } from './base';
+import type { Route } from './base';
 import {
   FinanceOverviewResponse,
   OverviewCards,
@@ -50,7 +51,8 @@ export const SharesResponse = z.looseObject({
 });
 export const ShareResponse = z.looseObject({ success: z.literal(true), share: Share });
 
-export const NewShare = z.strictObject({
+/** Lasting access that outlives a captured session: creating and extending need a fresh proof. */
+const NEW_SHARE = stepUpProof({
   email: z.string().max(254),
   invitee_name: z.string().max(80),
   owner_name: z.string().max(80).nullable().optional(),
@@ -59,6 +61,7 @@ export const NewShare = z.strictObject({
   valid_days: z.number().int().min(1).max(365).optional(),
   language: z.enum(['de', 'en']).optional(),
 });
+export const NewShare = NEW_SHARE.input;
 
 /** What a guest learns about the share: the owner's chosen name, never the account. */
 export const GuestShare = z.looseObject({
@@ -504,9 +507,9 @@ const GUEST_VALUATION_LIST = query({ search: Q.text(), sort: z.enum(['name', 'va
 
 export const routes = {
   'GET /api/v2/shares': { small: true, response: SharesResponse },
-  'POST /api/v2/shares': { input: NewShare, response: ShareResponse },
+  'POST /api/v2/shares': { ...NEW_SHARE, response: ShareResponse },
   'POST /api/v2/shares/:id/extend': {
-    input: z.strictObject({ valid_days: z.number().int().min(1).max(365).optional() }),
+    ...stepUpProof({ valid_days: z.number().int().min(1).max(365).optional() }),
     response: ShareResponse,
   },
   'POST /api/v2/shares/:id/revoke': { input: WITHOUT_BODY, response: ShareResponse },

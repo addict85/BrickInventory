@@ -36,6 +36,7 @@ export const MAIL_DE = {
       `die Verknüpfung mit ${names.map(q).join(', ')} (diese Konten sahen deine Sammlung)`,
     address: (address: string) => `die ausstehende Änderung deiner E-Mail-Adresse auf ${address}`,
     invitations: (n: number) => `${n} offene Haushaltseinladung(en)`,
+    shares: (n: number) => `${n} aktive Freigabe(n) zum Ansehen`,
     lead: (parts: string) => ` Ausserdem aufgehoben: ${parts}.`,
   },
 
@@ -80,6 +81,10 @@ export const MAIL_DE = {
       'für dein Konto wurde das richtige Passwort, aber vielfach ein falscher Code des zweiten Faktors eingegeben. Bis zu 24 Stunden geht die Anmeldung nur mit einem Wiederherstellungscode oder Passkey. Ändere dein Passwort: Es ist vermutlich bekannt.',
     confirmation_throttled: () =>
       'in einer angemeldeten Sitzung oder App deines Kontos wurde beim Bestätigen mehrmals ein falsches Passwort oder ein falscher Code eingegeben; weitere Versuche werden vorerst gebremst.',
+    share_created: (f: NoticeFacts) =>
+      `für dein Konto wurde eine Freigabe zum Ansehen an ${f.address} angelegt. Wer Link und Code hat, sieht damit Teile deiner Sammlung, bis die Freigabe endet. Warst du das nicht, sperre das Konto: Das widerruft auch alle Freigaben.`,
+    share_extended: (f: NoticeFacts) =>
+      `die Freigabe zum Ansehen an ${f.address} wurde verlängert. Warst du das nicht, sperre das Konto: Das widerruft auch alle Freigaben.`,
     voucher_revealed: (f: NoticeFacts) =>
       `in der Anmeldung ${q(f.passkey || 'Browser')} deines Kontos wurden zum ersten Mal Gutschein-Nummern und -PINs angezeigt. Warst du das nicht, sperre das Konto und ändere dein Passwort.`,
     settings_changed: (f: NoticeFacts) =>

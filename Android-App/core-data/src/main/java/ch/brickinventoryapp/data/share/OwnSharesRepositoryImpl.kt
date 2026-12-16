@@ -7,6 +7,7 @@ import ch.brickinventoryapp.contract.ShareInviteRequest
 import ch.brickinventoryapp.contract.ShareResponse
 import ch.brickinventoryapp.contract.ShareStatus
 import ch.brickinventoryapp.contract.ShareView
+import ch.brickinventoryapp.data.account.passkeyJson
 import ch.brickinventoryapp.data.api.OwnSharesApi
 import ch.brickinventoryapp.data.repository.promised
 import ch.brickinventoryapp.data.repository.safeCall
@@ -18,6 +19,7 @@ import ch.brickinventoryapp.dataapi.share.ShareAccess
 import ch.brickinventoryapp.dataapi.share.ShareEvent
 import ch.brickinventoryapp.dataapi.share.ShareInvitation
 import ch.brickinventoryapp.dataapi.share.SharedView
+import ch.brickinventoryapp.model.domain.StepUpProof
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.util.parseInstant
 import javax.inject.Inject
@@ -32,7 +34,7 @@ internal class OwnSharesRepositoryImpl @Inject constructor(
     override suspend fun list(): Outcome<OwnShares> =
         safeCall { api.getOwnShares() }.promised({ it.success }) { r -> OwnShares(r.mailReady, r.shares.map { it.asOwnShare() }) }
 
-    override suspend fun invite(invitation: ShareInvitation): Outcome<OwnShare> = safeCall {
+    override suspend fun invite(invitation: ShareInvitation, proof: StepUpProof): Outcome<OwnShare> = safeCall {
         api.inviteShare(
             ShareInviteRequest(
                 email = invitation.email,
@@ -43,12 +45,19 @@ internal class OwnSharesRepositoryImpl @Inject constructor(
                 showPurchasePrices = invitation.showPurchasePrices,
                 validDays = invitation.validDays,
                 language = invitation.language,
+                password = proof.password,
+                code = proof.code,
+                passkey = passkeyJson(proof.passkey),
             )
         )
     }.share()
 
-    override suspend fun extend(id: Int, days: Int): Outcome<OwnShare> =
-        safeCall { api.extendShare(id, ShareExtendRequest(validDays = days)) }.share()
+    override suspend fun extend(id: Int, days: Int, proof: StepUpProof): Outcome<OwnShare> = safeCall {
+        api.extendShare(
+            id,
+            ShareExtendRequest(validDays = days, password = proof.password, code = proof.code, passkey = passkeyJson(proof.passkey)),
+        )
+    }.share()
 
     override suspend fun revoke(id: Int): Outcome<OwnShare> = safeCall { api.revokeShare(id) }.share()
 

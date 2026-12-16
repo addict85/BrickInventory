@@ -248,6 +248,9 @@ public data class NewShare(
     @SerialName("show_purchase_prices") val showPurchasePrices: Boolean = false,
     @SerialName("valid_days") val validDays: Int = 0,
     @SerialName("language") val language: String = "",
+    @SerialName("password") val password: String? = null,
+    @SerialName("code") val code: String? = null,
+    @SerialName("passkey") val passkey: JsonObject? = null,
 )
 
 @Serializable

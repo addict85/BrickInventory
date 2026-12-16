@@ -15,6 +15,10 @@
  *   E  #share-prices without `disabled` in views/shares/shares.html → red: “purchase prices only
  *      with finances” (usable without finances)
  *   F  createShare() sending the box as it stands → red: the same test (true without finances)
+ * Counter-checks (15.12.2026, each alone, bundle rebuilt):
+ *   G  createShare() calling api() directly instead of withStepUp() → red: “creating and extending ask
+ *      for the proof …” (no dialog, the refusal stays)
+ *   H  the same in extendShare() → red: the same test
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -169,6 +173,44 @@ test('extend, resend and revoke report and reload', async () => {
     d.getElementById('cd-confirm').click();
     assert.ok(await waitFor(() => toasts(d).includes('Freigabe widerrufen.')), toasts(d));
     assert.ok(await waitFor(() => loads() >= before + 3), 'each action reloads the list');
+  } finally {
+    w.close();
+  }
+});
+
+test('creating and extending ask for the proof the server wants and send it', async () => {
+  /** @type {{ password?: string }[]} */
+  const bodies = [];
+  const proven = (/** @type {object} */ answer) => (/** @type {string} */ _u, /** @type {any} */ req) => {
+    if (req.method !== 'POST') return { success: true, mail_ready: true, shares: [share(1)] };
+    const body = JSON.parse(req.body);
+    bodies.push(body);
+    return body.password
+      ? answer
+      : { $status: 400, success: false, code: 'current_password_required', error: 'Passwort', step_up: 'password' };
+  };
+  const { w, d } = await shares({
+    '/v2/shares': proven({ success: true, share: share(9) }),
+    '/v2/shares/1/extend': proven({ success: true, share: share(1, { expires_at: '2027-06-01T10:00:00Z' }) }),
+  });
+  const prove = async () => {
+    assert.ok(await waitFor(() => d.getElementById('stepup-modal').classList.contains('open')), 'no dialog');
+    d.getElementById('su-pw').value = 'Mein-Passwort-1';
+    d.getElementById('su-confirm').click();
+  };
+  try {
+    d.getElementById('share-email').value = 'ben@example.org';
+    d.getElementById('share-invitee').value = 'Ben';
+    d.getElementById('share-invite').click();
+    await prove();
+    assert.ok(await waitFor(() => toasts(d).includes('Einladung an ben@example.org verschickt.')), toasts(d));
+    d.getElementById('shares-list').querySelector('[data-click="extendShare"]').click();
+    await prove();
+    assert.ok(await waitFor(() => toasts(d).includes('verlängert bis')), toasts(d));
+    assert.deepEqual(
+      bodies.map(b => b.password ?? null),
+      [null, 'Mein-Passwort-1', null, 'Mein-Passwort-1'],
+    );
   } finally {
     w.close();
   }

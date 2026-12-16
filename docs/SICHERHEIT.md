@@ -232,9 +232,11 @@ betreibt, setzt beides ebenso.
   - Dauerhafte Zugänge, die eine erbeutete Sitzung überleben würden: dauerhaften App-Token
     anlegen (`POST /auth/token-create`), QR-Zugang anlegen (`POST /auth/qr-token`), Passkey
     anlegen und löschen (`POST /auth/passkey/register/options`, `DELETE /auth/passkeys/:id`,
-    immer, auch ohne TOTP) und einem Haushalt beitreten
+    immer, auch ohne TOTP), einem Haushalt beitreten
     (`POST /settings/household/redeem`; dort heisst das Codefeld `factor_code`, weil `code`
-    der Einladungscode ist).
+    der Einladungscode ist) und eine Freigabe zum Ansehen anlegen oder verlängern
+    (`POST /api/v2/shares`, `POST /api/v2/shares/:id/extend`: Link und Code lesen bis zum Ablauf
+    weiter, auch nach einer Sperre der erbeuteten Sitzung).
   - Für Sitzung **und** App-Token gleich.
   - Beweis: Mit aktivem zweitem Faktor nur dieser — TOTP-Code, Wiederherstellungscode
     oder Passkey mit Nutzerprüfung (UV); das Passwort allein genügt dann nicht. Ohne
@@ -267,7 +269,8 @@ betreibt, setzt beides ebenso.
     endgültig leeren, im Elternkonto samt Unterkonten) lässt sich nur aus einer Sicherung
     zurückholen: Im Browser verlangt es den Beweis, die Frage ist dort der einzige Dialog.
     App-Zugängen genügt die Anmeldung bis zum Tag in `APP_DELETION_STEP_UP_FROM` (Vorgabe
-    leer), weil ausgelieferte Apps diese Anfragen ohne Beweis senden — `mass-deletion-step-up-db`.
+    2027-03-01, `off` für nie; der Start warnt bei `off`), weil Apps bis android-v2026.12.10.3 diese
+    Anfragen ohne Beweis senden — `mass-deletion-step-up-db`, `start-warnings`.
   - Alle übrigen Schritte (Einstellungen, Token widerrufen, „andere beenden“, einzelne
     Einträge im Papierkorb, Verwalterrouten) fragen weiter nichts nach; ältere Apps dürfen die
     Felder dort senden, der Server übergeht sie (`legacyConfirmation()`) — `login-is-enough-db`.
@@ -287,21 +290,23 @@ betreibt, setzt beides ebenso.
   - Tests: `step-up-db` (jede markierte Route ohne Beweis abgelehnt, mit falschem
     abgelehnt, mit Beweis angenommen, Sitzung und Token), `household-join-db`,
     `passkeys-db`, `step-up-ui`, `step-up-lasting-access-browser` (Haushalt und QR im
-    echten Browser), `second-factor-sensitive-db`; in der App `SettingsViewModelTest`
-    (Haushaltsbeitritt über `StepUpGate`). Die App legt selbst weder App-Token noch
-    QR-Zugang noch Passkey an; diese Schritte gibt es nur in der Web-Oberfläche.
+    echten Browser), `second-factor-sensitive-db`, `share-lasting-access-db` und `shares-owner-ui`
+    (Freigaben); in der App `SettingsViewModelTest` (Haushaltsbeitritt über `StepUpGate`) und
+    `SharesPageTest` (Freigabe einladen und verlängern über `StepUpGate`). Die App legt selbst weder
+    App-Token noch QR-Zugang an; diese Schritte gibt es nur in der Web-Oberfläche.
   Die Mail an die alte Adresse trägt „Das war ich nicht“: ein Einmal-Link,
   der die Adressänderung zurücknimmt und alle Zugänge beendet — `email-not-me-db`.
   Die Hinweis-Mails nach Passwortwechsel, abgeschaltetem zweitem Faktor, neuem dauerhaftem
-  App-Zugang (Einstellungen), neuem Passkey, neuer QR-Kopplung, Haushaltsbeitritt und neuem
-  Gerät tragen
+  App-Zugang (Einstellungen), neuem Passkey, neuer QR-Kopplung, Haushaltsbeitritt, neuer oder
+  verlängerter Freigabe (`share_created`, `share_extended`) und neuem Gerät tragen
   „Das war ich nicht – Konto sperren“: ein signierter Link (7<!-- = LOCK_DAYS --> Tage, einmal
   gültig; der Verbrauch bleibt 8<!-- = USED_LINK_DAYS --> Tage vermerkt, länger als der Link
-  lebt; `src/account/accountLock.ts`, `deleteOldCounters()`), der alle Sitzungen, Tokens und Passkeys beendet, die bekannten
+  lebt; `src/account/accountLock.ts`, `deleteOldCounters()`), der alle Sitzungen, Tokens und Passkeys beendet, alle
+  Freigaben widerruft (Gastsitzungen und offene Codes fallen mit), die bekannten
   Geräte vergisst (0151), wie
   „Passwort vergessen“ die Verknüpfung mit Hauptkonten und offene Haushaltseinladungen
   löst, eine offene Adressänderung verwirft und das Passwort durch ein unbekanntes ersetzt;
-  die Mail `account_locked` nennt, was wegfiel. Eine App-Anmeldung (Passwort, Passkey, QR)
+  die Mail `account_locked` nennt, was wegfiel, auch die Zahl der widerrufenen aktiven Freigaben. Eine App-Anmeldung (Passwort, Passkey, QR)
   meldet nur noch die Datenbank als neues Gerät (0151); die frühere sofortige Mail
   `token_added` des Web-Prozesses entfiel dort, sie wiederholte die Meldung nur und liess sich
   vom Prozess selbst unterdrücken (Entscheid des Inhabers 08.12.2026). Zurück nur über „Passwort vergessen“,
@@ -348,7 +353,11 @@ betreibt, setzt beides ebenso.
   Höchstdauer, neue Sitzungs-ID beim Anmelden: `src/account/session/sessionDeadline.ts`,
   `src/account/accessEnd.ts` — `session-idle-db`, `session-max-duration`, `session-app-db`, `auth-sessions-db`.
 - Passwortwechsel und Kontolöschung beenden Sitzungen und Tokens —
-  `auth-sessions-db`, `token-runtime-db`.
+  `auth-sessions-db`, `token-runtime-db`. Jedes Beenden aller Zugänge (`endAccesses()` in
+  `src/account/accounts.ts`: Passwortwechsel, „Passwort vergessen“, Sperrlink, „Das war ich nicht“
+  bei der Adressänderung, Deaktivieren, fällige Übernahme durch den Verwalter) widerruft auch alle
+  Freigaben des Kontos, in derselben Transaktion (die Funktion reicht `startup/wiring.ts` aus
+  `src/shares` hinein) — `share-lasting-access-db`.
 - Beendete Sitzungen bleiben beendet: Jede Sitzung trägt
   `users.sitzungs_version` von der Anmeldung; wer Zugänge beendet (Passwort,
   Sperre, Rolle, Löschen, „andere beenden“, 2FA eingeschaltet), erhöht sie,
@@ -434,7 +443,10 @@ betreibt, setzt beides ebenso.
     der Schlüssel nicht (zehn Minuten nach der Anmeldung): Wer ihn später hinterlegen dürfte,
     könnte es auch mit einem gestohlenen Token. Die neue App bindet darum bei jeder Anmeldung;
     eine alte Familie endet spätestens mit ihrer festen Höchstdauer (`TOKEN_MAX_DAYS`). Ab dem
-    Tag in `REQUEST_PROOF_REQUIRED_FROM` (Vorgabe leer) gilt auch das nicht mehr: Eine Familie
+    Tag in `REQUEST_PROOF_REQUIRED_FROM` gilt auch das nicht mehr. Ab Werk ist der Wert leer (wie
+    `off`): Ein Vorgabedatum sperrte Geräte ohne Key Attestation und in der Web-App angelegte Tokens
+    ohne Zutun des Betreibers aus; dafür meldet jeder Start eine Warnung, bis ein Tag gesetzt ist
+    (`startWarnings()`, `start-warnings`). Mit einem Tag: Eine Familie
     ohne Schlüssel, deren Zehn-Minuten-Fenster vorbei ist, bekommt bei jeder Anfrage und beim
     Tausch 401 `request_proof_required` und muss neu anmelden — auch eine nach dem Tag angelegte,
     die ihren Schlüssel nicht hinterlegt hat. Die Geräteliste zeigt je Zugang „Gerätegebunden“
@@ -519,12 +531,13 @@ betreibt, setzt beides ebenso.
 - Kaufpreis umhängen: Eine fremde Erfassungs-ID antwortet wie eine fehlende
   (404 `kaufpreis_nicht_gefunden`), kein Orakel für vergebene IDs:
   `acquisitionMoveSource` in `src/household/household.ts` — `security-server-limits-db`.
-- Set-Bilder (`/images/sets/…`) nur im Blickfeld (Bestand, Merkliste,
-  Preisalarme des Haushalts), Anleitungen (`/data/instructions/…`) nur zu Sets
-  im Bestand; fremd und fehlend antworten gleich (404). Teile- und
-  Figurenbilder sind Katalog. Katalog, `/sets/info` und `/sets/barcode` nennen
-  `image_local` nur im Blickfeld: `src/images/imageScope.ts` —
-  `image-scope-db`, `catalog-images-db`.
+- Set-, Teile- und Figurenbilder (`/images/…`) sind Katalog: jedes angemeldete Konto und jeder
+  Gast bekommt sie, ebenso `image_local` in Katalog, `/sets/info` und `/sets/barcode` (seit 0105
+  zeigt die Katalogsuche Set-Bilder allen; `imageReleased()` in `src/images/imageScope.ts` prüft nur
+  den Pfad). Im Blickfeld bleiben Anleitungen (`/data/instructions/…` nur zu Sets im Bestand des
+  Haushalts, fremd und fehlend antworten gleich mit 404: `instructionReleased()` —
+  `idor-matrix-db`) und ein fremder Platzhalter-Eintrag: `/sets/info` antwortet für ihn wie für
+  eine nie erfasste Nummer (`setInfoForAccount()` in `src/sets/content.ts`).
 - Teile-Import (`POST /sets/:setNumber/parts`) nur für Sets im Blickfeld, für
   deren Besitzer: `routes/api/sets.ts` — `parts-import-ownership-db`.
 - Die Haushaltswährung stellt nur das Hauptkonto (Unterkonto: 403
@@ -765,9 +778,21 @@ Ablauf und API: `docs/sharing.md`. Code: `src/shares/`, Migration `0156-shares.s
   unbekannten Token dasselbe wie für einen gültigen.
 - **Drosseln**: Code anfordern 20/h je Adresse und 5/h je Freigabe (kein Fluten des Postfachs über
   einen weitergeleiteten Link), Bestätigen 30/h je Adresse (`src/throttle`, `rate_limit_attempts`).
+  Einladungsmails (Anlegen und „Erneut senden“ zusammen) 10/h und 30/Tag je Konto, „Erneut senden“
+  zusätzlich 3/Tag je Freigabe; sonst wäre der Mailserver ein Relais an frei gewählte Adressen
+  (429 `too_many_requests`, `src/shares/owner.ts` — `shares-db`).
+- **Namen in der Einladung**: Der Name des Gasts und der angezeigte eigene Name stehen in Betreff und
+  Text der Mail; für beide gilt die Regel der Gerätenamen (`devicesNameValid()`: keine Adressen,
+  Domains, Anführungszeichen), sonst 400 `share_name_invalid` bzw. `share_owner_name_invalid`. Ohne
+  eigenen Namen nimmt der Server den Benutzernamen, Punkte darin als Leerzeichen — `shares-db`.
+- **Dauerhafter Zugang des Kontos**: Anlegen und Verlängern verlangen den Step-up-Beweis (Sitzung und
+  App-Token gleich), danach meldet eine Mail an den Inhaber die Freigabe mit „Das war ich nicht –
+  Konto sperren“. Sperrlink, Passwortwechsel, „Passwort vergessen“, Deaktivieren und die übrigen
+  Wege von `endAccesses()` widerrufen alle Freigaben — `share-lasting-access-db`.
 - **Nur lesen, in der Datenbank**: Die Gastrouten setzen keinen Kontorahmen; jede Transaktion legt
   die Gastsitzung vor (`prove_share()`), die Funktion prüft Sitzung, Widerruf, Ablauf, Leerlauf
-  (30 Tage) und aktives Besitzerkonto. `row_security_account()` bleibt dabei leer, also greift
+  (30 Tage) und aktives Besitzerkonto; dieselbe Prüfung des Besitzerkontos macht die Gastprüfung der
+  App vorher und antwortet 410 `share_revoked` statt leerer Listen (`share-lasting-access-db`). `row_security_account()` bleibt dabei leer, also greift
   keine Schreibregel; nur die Regeln `share_read` (`FOR SELECT`) öffnen die Zeilen des Besitzers,
   je Bereich (`row_security_share_owner()`), dazu von `user_settings` nur Währung und
   Preisführer, dazu für „Sets“ die eigenen Anleitungen (`instructions`, Migration 0158). Gutscheine,
@@ -777,7 +802,8 @@ Ablauf und API: `docs/sharing.md`. Code: `src/shares/`, Migration `0156-shares.s
 - **Spalten maskiert, in der Datenbank** (Migration 0157): Sets, Teile, Figuren, ihre Käufe und
   die Teileübersicht liest ein Gast nur über die Views im Schema `guest_read` (gleiche Namen,
   zuerst im `search_path` der Gasttransaktion). Dort sind Lagerort immer und Kaufpreise ohne
-  „Kaufpreise zeigen“ `NULL`; die Basistabellen haben für diese Tabellen keine Regel
+  „Kaufpreise zeigen“ `NULL`, ebenso Kauftag und Erfassungszeit der Käufe (`day`, `created_at`,
+  Migration 0159); Menge, Zustand und Währung bleiben, die Anzahl je Eintrag braucht sie; die Basistabellen haben für diese Tabellen keine Regel
   `share_read` mehr. Nur die Laufzeitrolle darf die Views lesen, schreiben niemand (Rechte in
   `postgres/app-role.sh`, dazu ein Trigger, der jeden Schreibversuch abweist — `shares-db`).
 - **Eigene Projektionen**: Jeder Bereich hat eigene Felder (`src/shares/views.ts`,
@@ -797,6 +823,18 @@ Ablauf und API: `docs/sharing.md`. Code: `src/shares/`, Migration `0156-shares.s
   `src/infra/accountContext.ts`).
 - **Sofortiges Ende**: Widerruf löscht Gastsitzungen und Code; Ablauf und Widerruf antworten bei
   der nächsten Anfrage mit 410, eine unbekannte Sitzung mit 401.
+- **Bild-Proxy nur für Bilder der Freigabe**: Jede erfolgreiche Antwort einer Gastroute wird vor dem
+  Versand nach Bildadressen durchsucht (CDN-Adresse oder Proxy-Pfad); ihr Schlüssel (der
+  Cache-Schlüssel des Proxys) kommt in `share_image_grants` (Migration 0160, je Freigabe, fällt mit
+  ihr). `/api/v2/img-proxy` mit Gastsitzung liefert nur solche Adressen, jede andere ist 403. Die
+  Regel folgt den Antworten statt einer Liste von Bildspalten: Ein neues Feld einer Gastprojektion
+  ist so ohne zweite Liste abgedeckt. Lokale Bilder (`/images/…`) bleiben Katalog
+  (`src/shares/imageGrants.ts`, `loginOrGuest(…, { proxy: true })` — `guest-image-proxy-db`).
+- **Zugriffsprotokoll**: Es behält je Freigabe und Ereignis die 50 neuesten Einträge; „geöffnet“
+  schreibt `GET /share/info` höchstens einmal je Gastsitzung und Stunde (nur wenn die Anfrage die
+  Sitzung erneuert). Der Besitzer sieht die zehn neuesten Anmeldeereignisse (Code verschickt,
+  Gerät bestätigt) und daneben die zehn neuesten Öffnungen: Wiederholtes Öffnen verdrängt die
+  Bestätigung eines neuen Geräts nicht — `shares-db`.
 - **Browser**: Cookie `__Host-bim.share` (httpOnly, SameSite=Strict, Secure, endet mit der
   Freigabe, Gastgeheimnis mit dem Datenschlüssel verschlüsselt — `shares-db`); er zählt für die Herkunftsprüfung wie die Sitzung. Die Gastseite ist eine eigene
   Seite (`views/share.html`, `<html data-guest>`) aus den Vorlagen der App ohne deren schreibende
@@ -814,8 +852,8 @@ Ablauf und API: `docs/sharing.md`. Code: `src/shares/`, Migration `0156-shares.s
   Regel `share_read` nur für „Sets“) über `GET /api/v2/share/sets/:setNumber/uploads/:id`. Jede
   Route nimmt nur eine Zeile ihrer Tabelle zu einem Set, das die Freigabe zeigt, und nur die Datei,
   die diese Zeile nennt (unter `data/instructions/` bzw. `data/uploads/`, über `safeDataPath`), als
-  Anhang mit `sandbox`-CSP wie beim Besitzer. Gutscheine und Rechnungen, die ebenfalls unter
-  `data/uploads/` liegen, nennt keine Anleitungszeile. Range-Anfragen des PDF-Betrachters zählen nicht gegen das Gastbudget,
+  Anhang mit `sandbox`-CSP wie beim Besitzer. Unter `data/uploads/` liegen nur eigene Anleitungen;
+  Gutscheine liegen verschlüsselt unter `data/vouchers/` und erreicht keine Gastroute. Range-Anfragen des PDF-Betrachters zählen nicht gegen das Gastbudget,
   die erste Anfrage einer Datei schon (`guest-instructions-db`).
 - **Ohne Mailserver keine Freigabe**: Der Code hätte keinen zweiten Weg zum Gast.
 - Tests: `shares-db` (Ablauf, Drosseln, Ansichten, Isolation in der Datenbank, nur lesen),
@@ -1036,6 +1074,12 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
 - **Freigabe: Code offline**: Wer die Datenbank liest, kann einen achtstelligen Code aus seinem
   Hash in Sekunden erraten; er gilt aber nur 15 Minuten und braucht den Token, den die Datenbank
   ebenfalls nur gehasht kennt.
+- **Freigabe: Gastsitzung der App nicht gerätegebunden**: Der `guest_token` der App
+  (`Authorization: Share …`) trägt keine Anfragesignatur wie ein App-Token mit Anfrageschlüssel. Wer
+  ihn vom Gerät kopiert (Sicherung, Schadsoftware), liest wie der Gast, bis zu 30 Tage ohne Nutzung
+  oder bis Widerruf und Ablauf. Die App legt ihn verschlüsselt ab und hält die Daten nur im
+  Speicher; der Besitzer sieht das Gerät in „Geräte“ und widerruft. Eine Bindung bräuchte einen
+  eigenen Schlüssel je Gastsitzung in der App und ist offen.
 
 - **Erste Kopplung des Wurzelzertifikats**: Wer `/ca.crt` bei der ersten
   Installation auf einem Gerät abfängt, kann eine eigene Wurzel unterschieben.

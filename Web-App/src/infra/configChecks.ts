@@ -148,6 +148,20 @@ export function startWarnings(raw: NodeJS.ProcessEnv = process.env): string[] {
         'on the web service and ROLE: jobs on the jobs service, as compose.yaml does; for a deliberate single ' +
         'process set ROLE_COMBINED_CONFIRMED=1 (README.md “Web- und Job-Prozess”).',
     );
+  // Opt-in on purpose: from that day an app access without a request key (device without key
+  // attestation, token made in the web app) stops working. Said at every start so it is a decision.
+  const proofFrom = env.REQUEST_PROOF_REQUIRED_FROM?.trim() ?? '';
+  if (proofFrom === '' || proofFrom === 'off')
+    w.push(
+      '[start] REQUEST_PROOF_REQUIRED_FROM is not set: a copied app token without a request key keeps working ' +
+        'until its fixed maximum age (TOKEN_MAX_DAYS). Set a day (YYYY-MM-DD) once every app in use signs its ' +
+        'requests; from then such tokens get 401 request_proof_required (docs/SICHERHEIT.md, .env.example).',
+    );
+  if (env.APP_DELETION_STEP_UP_FROM?.trim() === 'off')
+    w.push(
+      '[start] APP_DELETION_STEP_UP_FROM=off: an app token empties the trash and clears the collection without ' +
+        'password, code or passkey. Remove the setting for the default day or set a day (YYYY-MM-DD).',
+    );
   if (dbWithoutTls(env))
     w.push(
       '[database] The database is on another machine, but the connection checks no certificate: ' +

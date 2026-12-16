@@ -5,19 +5,29 @@ import androidx.lifecycle.viewModelScope
 import ch.brickinventoryapp.account.ui.InviteForm
 import ch.brickinventoryapp.account.ui.ShareAction
 import ch.brickinventoryapp.account.ui.SharesUiState
+import ch.brickinventoryapp.dataapi.account.AccountRepository
+import ch.brickinventoryapp.dataapi.device.PasskeyOrigin
 import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.dataapi.share.OwnShare
 import ch.brickinventoryapp.dataapi.share.OwnSharesRepository
+import ch.brickinventoryapp.model.domain.StepUpProof
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.model.util.fmtDatum
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.session.Session
 import ch.brickinventoryapp.state.ui.PageState
+import ch.brickinventoryapp.state.ui.StepUpGate
+import ch.brickinventoryapp.state.ui.confirmWithPasskey
 import ch.brickinventoryapp.state.ui.errorMessage
 import ch.brickinventoryapp.state.ui.loadError
+import ch.brickinventoryapp.state.ui.stepUpKind
+import ch.brickinventoryapp.state.ui.stepUpRefusal
 import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
 import ch.brickinventoryapp.state.ui.viewmodel.refreshingOn
 import ch.brickinventoryapp.uistate.Load
+import ch.brickinventoryapp.uistate.PasskeyAsk
+import ch.brickinventoryapp.uistate.StepUpPrompt
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -53,7 +63,10 @@ internal interface SharesActions {
 internal class SharesViewModel @Inject constructor(
     private val repo: OwnSharesRepository,
     private val messages: MessageChannel,
-) : ViewModel(), SharesActions {
+    private val account: AccountRepository,
+    private val session: Session,
+    private val passkeyOrigin: PasskeyOrigin,
+) : ViewModel(), SharesActions, StepUpActions {
 
     private val _state = MutableStateFlow(SharesUiState())
 
@@ -61,7 +74,13 @@ internal class SharesViewModel @Inject constructor(
     internal val state: StateFlow<SharesUiState> = _state.refreshingOn(flowOf(Unit)) { load() }
         .stateIn(viewModelScope, WHILE_SHOWN, _state.value)
 
-    private val inviting = ShareInviting(repo, messages, PageState(_state), viewModelScope, ::load)
+    /** Inviting and extending open lasting access: the server asks for a fresh proof, the dialog answers it. */
+    private val gate = StepUpGate(viewModelScope, passkeyWithPassword = false) { account.stepUpKind() }
+
+    /** The open step-up dialog; null = none. */
+    internal val stepUp: StateFlow<StepUpPrompt?> = gate.prompt
+
+    private val inviting = ShareInviting(repo, messages, PageState(_state), gate, ::load)
 
     override fun load() {
         viewModelScope.launch {
@@ -80,8 +99,24 @@ internal class SharesViewModel @Inject constructor(
     override fun invite(language: String): Unit = inviting.send(language)
 
     /** 90 days from today, as the web's button says. */
-    override fun extend(id: Int) = act(id, ShareAction.EXTEND, { repo.extend(id, EXTEND_DAYS) }) { share ->
-        Message.Resource(R.string.shares_extended, listOf(fmtDatum(share.expiresAt, Locale.getDefault()).orEmpty()))
+    override fun extend(id: Int) {
+        if (_state.value.working != null || gate.open) return
+        _state.update { it.copy(working = id to ShareAction.EXTEND) }
+        gate.run(asked = false) { proof -> extendWith(id, proof) }
+    }
+
+    private suspend fun extendWith(id: Int, proof: StepUpProof): Outcome.Failure? {
+        val r = repo.extend(id, EXTEND_DAYS, proof)
+        if (r is Outcome.Failure && stepUpRefusal(r)) return r
+        when (r) {
+            is Outcome.Success -> {
+                messages.show(Message.Resource(R.string.shares_extended, listOf(fmtDatum(r.data.expiresAt, Locale.getDefault()).orEmpty())))
+                load()
+            }
+            is Outcome.Failure -> messages.show(errorMessage(r))
+        }
+        _state.update { it.copy(working = null) }
+        return null
     }
 
     override fun revoke(id: Int) = act(id, ShareAction.REVOKE, { repo.revoke(id) }) { Message.Resource(R.string.shares_revoked) }
@@ -106,6 +141,16 @@ internal class SharesViewModel @Inject constructor(
             _state.update { it.copy(working = null) }
         }
     }
+
+    override fun stepUpConfirm(value: String): Unit = gate.confirm(value)
+
+    override fun stepUpCancel() {
+        gate.cancel()
+        inviting.cancelled()
+        _state.update { it.copy(working = null) }
+    }
+
+    override fun stepUpPasskey(ask: PasskeyAsk): Unit = gate.confirmWithPasskey(account, session, ask, passkeyOrigin)
 
     private companion object {
         const val EXTEND_DAYS = 90

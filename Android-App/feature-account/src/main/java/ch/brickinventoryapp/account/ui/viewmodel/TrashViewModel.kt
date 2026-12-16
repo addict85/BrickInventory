@@ -59,8 +59,8 @@ public class TrashViewModel @Inject constructor(
         .stateIn(viewModelScope, WHILE_SHOWN, _state.value)
 
     /**
-     * Sent without a proof first: app accesses stay exempt until the operator sets
-     * APP_DELETION_STEP_UP_FROM, and asking for a password nobody needs would only train a reflex.
+     * Sent without a proof first: app accesses stay exempt until the day in
+     * APP_DELETION_STEP_UP_FROM (or with `off`), and asking for a password nobody needs would only train a reflex.
      */
     private val gate = StepUpGate(viewModelScope) { account.stepUpKind() }
 
