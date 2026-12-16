@@ -27,20 +27,17 @@ export async function apiRaw(method, path, o = {}) {
 }
 
 /**
- * The owner's code on a share's guest page: a read with a guest route goes there (and its answer may be
- * adapted to the owner's shape), anything else is refused on the page. A share that ended (401, 410)
- * is announced once, with its answer, for the page to say why.
+ * The owner's code on a share's guest page: a read with a guest route goes there in the owner's shape,
+ * anything else is refused on the page. A share that ended (401, 410) is announced once, with its
+ * answer, for the page to say why.
  * @param {string} method @param {string} path @param {Parameters<typeof apiRaw>[2]} o
  */
 async function guestCall(method, path, o) {
   const route = guestRoute(method, path);
   if (!route) return refused();
-  if (route.local) return new Response(JSON.stringify({ success: true, ...route.local }), { status: 200 });
   const res = await ownCall(method, route.path, o);
   if (res.status === 401 || res.status === 410) emit('shareEnded', res.clone());
-  if (!route.adapt || !res.ok) return res;
-  const body = route.adapt(await res.json());
-  return new Response(JSON.stringify(body), { status: res.status, headers: res.headers });
+  return res;
 }
 
 /** @param {string} method @param {string} path @param {Parameters<typeof apiRaw>[2]} [o] */

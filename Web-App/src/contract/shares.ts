@@ -1,18 +1,21 @@
 /** Read-only shares (docs/sharing.md): the owner's routes under /shares, the guest's under /share.
  * The guest's are open at the entrance (PUBLIC_ROUTES) and check the guest session themselves. */
 import { z } from 'zod';
-import { time, whole, wholes, added, query, Q, PAGE, PAGES_DETAIL, WITHOUT_BODY, type Route } from './base';
-import {
-  FinanceOverviewResponse,
-  OverviewCards,
-  OverviewExcluded,
-  OverviewSection,
-  OverviewChart,
-  PriceChartData,
-  PriceHistoryPoint,
-} from './finances';
+import { LANGUAGES } from '../infra/errorTexts';
+import { time, whole, wholes, added, query, Q, PAGE, PAGES_DETAIL, WITHOUT_BODY, stepUpProof } from './base';
+import type { Route } from './base';
+import { OverviewChart, PriceChartData, PriceHistoryPoint } from './finances';
 import { Instruction } from './sets';
 import { TILE_VALUES } from './shared';
+import {
+  GuestFinanceOverviewResponse,
+  GuestValuationMinifigsResponse,
+  GuestValuationPartsResponse,
+  GuestValuationSetsResponse,
+} from './sharesFinances';
+
+// The guest's value tables live apart, as the owner's do in finances.ts; their names stay in this area.
+export * from './sharesFinances';
 
 export const ShareView = z.enum(['sets', 'parts', 'minifigs', 'wanted', 'finances']);
 export const ShareStatus = z.enum(['active', 'expired', 'revoked']);
@@ -46,19 +49,23 @@ export const SharesResponse = z.looseObject({
   success: z.literal(true),
   /** Without mail delivery no share can be created: the code reaches the guest only by mail. */
   mail_ready: z.boolean(),
+  /** The languages an invitation can be written in; an older server sends none and knows de and en. */
+  languages: z.array(z.string()).optional(),
   shares: z.array(Share),
 });
 export const ShareResponse = z.looseObject({ success: z.literal(true), share: Share });
 
-export const NewShare = z.strictObject({
+/** Lasting access that outlives a captured session: creating and extending need a fresh proof. */
+const NEW_SHARE = stepUpProof({
   email: z.string().max(254),
   invitee_name: z.string().max(80),
   owner_name: z.string().max(80).nullable().optional(),
   views: z.array(ShareView).min(1).max(5),
   show_purchase_prices: z.boolean().optional(),
   valid_days: z.number().int().min(1).max(365).optional(),
-  language: z.enum(['de', 'en']).optional(),
+  language: z.enum(LANGUAGES).optional(),
 });
+export const NewShare = NEW_SHARE.input;
 
 /** What a guest learns about the share: the owner's chosen name, never the account. */
 export const GuestShare = z.looseObject({
@@ -136,6 +143,8 @@ export const GuestSetResponse = z.looseObject({
   currency: z.string(),
   set: GuestSet,
   instructions: z.array(GuestInstruction),
+  /** Market minus average purchase price, as the owner's price route gives it; null without purchase prices. */
+  ...added({ pnl_amount: z.number().nullable() }),
 });
 
 const GuestMarket = z.looseObject({
@@ -144,11 +153,16 @@ const GuestMarket = z.looseObject({
   purchase_price: z.number().nullable(),
   pnl_percent: z.number().nullable(),
 });
+/** The market price of one condition, as the guest sees it. */
+export const GuestPriceNow = z.looseObject({ avg_price: z.number().nullable(), qty_avg_price: z.number().nullable() });
 /** The set's price history in the owner's currency; the purchase point only with purchase prices. */
 export const GuestPriceHistoryResponse = z.looseObject({
   success: z.literal(true),
   /** The newest market price per condition, as the owner's history sends it. */
-  ...added({ set_number: z.string(), current: z.unknown() }),
+  ...added({
+    set_number: z.string(),
+    current: z.looseObject({ N: GuestPriceNow.nullable(), U: GuestPriceNow.nullable() }),
+  }),
   currency: z.string(),
   history_new: z.array(PriceHistoryPoint),
   history_used: z.array(PriceHistoryPoint),
@@ -320,6 +334,7 @@ export const GuestWantedResponse = z.looseObject({
   ...PAGES_DETAIL,
   currency: z.string(),
   items: z.array(GuestWanted),
+  ...added({ item: z.array(GuestWanted) }), // the owner's name for the rows; `items` for apps until API 3
 });
 /** What the catalog says about a wanted set, read from the server's own tables (no BrickLink call). */
 export const GuestCatalogFacts = z.looseObject({
@@ -401,85 +416,6 @@ export const GuestManualMinifigsResponse = z.looseObject({
   figs: z.array(GuestManualMinifig),
 });
 
-/** A purchase row of the finances; only sent where the owner shows purchase prices. */
-export const GuestValuationAcquisition = z.looseObject({
-  condition: z.string(),
-  quantity: whole,
-  created_at: time.nullable(),
-  purchase_price: z.number().nullable(),
-  purchase_total: z.number().nullable(),
-  avg_price: z.number().nullable(),
-  value_total: z.number().nullable(),
-  pnl_percent: z.number().nullable(),
-  price_estimated: z.boolean(),
-});
-/** What every valued row of the finances carries: market figures always, purchase figures only with
- * purchase prices (else null, and no purchase rows). */
-const GUEST_VALUED = {
-  quantity: whole,
-  condition: z.string().nullable(),
-  conditions: z.array(z.string()),
-  image_url: z.string().nullable(),
-  image_local: z.string().nullable(),
-  avg_price: z.number().nullable(),
-  value_total: z.number().nullable(),
-  purchase_price: z.number().nullable(),
-  purchase_total: z.number().nullable(),
-  pnl_percent: z.number().nullable(),
-  acquisitions: z.array(GuestValuationAcquisition),
-};
-export const GuestValuationSet = z.looseObject({
-  ...GUEST_VALUED,
-  set_number: z.string(),
-  name: z.string().nullable(),
-  year: whole.nullable(),
-  added_at: time.nullable(),
-  min_price: z.number().nullable(),
-  max_price: z.number().nullable(),
-  qty_avg_price: z.number().nullable(),
-  no_price: z.boolean(),
-  bl_unknown: z.boolean(),
-  price_pending: z.boolean(),
-  error: z.string().nullable(),
-  error_code: z.string().nullable(),
-});
-export const GuestValuationPart = z.looseObject({
-  ...GUEST_VALUED,
-  part_number: z.string(),
-  bl_part_number: z.string().nullable(),
-  part_name: z.string().nullable(),
-  color_id: whole,
-  color_name: z.string().nullable(),
-  color_hex: z.string().nullable(),
-});
-export const GuestValuationMinifig = z.looseObject({
-  ...GUEST_VALUED,
-  fig_number: z.string(),
-  bl_fig_number: z.string().nullable(),
-  fig_name: z.string().nullable(),
-  estimated_from_parts: z.boolean().nullable(),
-  coverage: z.number().nullable(),
-});
-const GUEST_VALUATION = { success: z.literal(true), ...PAGES_DETAIL, currency: z.string(), value_total: z.number() };
-export const GuestValuationSetsResponse = z.looseObject({ ...GUEST_VALUATION, sets: z.array(GuestValuationSet) });
-export const GuestValuationPartsResponse = z.looseObject({ ...GUEST_VALUATION, parts: z.array(GuestValuationPart) });
-export const GuestValuationMinifigsResponse = z.looseObject({
-  ...GUEST_VALUATION,
-  figs: z.array(GuestValuationMinifig),
-});
-/** The owner's overview; what the purchase prices make (cost basis, gain, sums paid, the purchase line)
- * is null unless the owner shows them. */
-export const GuestFinanceOverviewResponse = FinanceOverviewResponse.extend({
-  success: z.literal(true),
-  cards: OverviewCards.extend({ total_paid: z.number().nullable() }),
-  excluded: OverviewExcluded.extend({ without_market_price_cost: z.number().nullable() }),
-  sections: z.looseObject({
-    sets: OverviewSection.extend({ purchase: z.number().nullable() }),
-    parts: OverviewSection.extend({ purchase: z.number().nullable() }),
-    figs: OverviewSection.extend({ purchase: z.number().nullable() }),
-  }),
-});
-
 const GUEST_LIST = query({ search: Q.text(), ...PAGE });
 /** The owner's sorts; by price and by purchase date only where the share shows purchase prices. */
 const GUEST_SET_LIST = query({ search: Q.text(), theme: Q.text(), sort: Q.text(40), ...PAGE });
@@ -499,9 +435,9 @@ const GUEST_VALUATION_LIST = query({ search: Q.text(), sort: z.enum(['name', 'va
 
 export const routes = {
   'GET /api/v2/shares': { small: true, response: SharesResponse },
-  'POST /api/v2/shares': { input: NewShare, response: ShareResponse },
+  'POST /api/v2/shares': { ...NEW_SHARE, response: ShareResponse },
   'POST /api/v2/shares/:id/extend': {
-    input: z.strictObject({ valid_days: z.number().int().min(1).max(365).optional() }),
+    ...stepUpProof({ valid_days: z.number().int().min(1).max(365).optional() }),
     response: ShareResponse,
   },
   'POST /api/v2/shares/:id/revoke': { input: WITHOUT_BODY, response: ShareResponse },
@@ -523,8 +459,9 @@ export const routes = {
   'GET /api/v2/share/sets/:setNumber': { small: true, response: GuestSetResponse },
   'GET /api/v2/share/sets/:setNumber/acquisitions': { small: true, response: GuestAcquisitionsResponse },
   'GET /api/v2/share/sets/:setNumber/price-history': { small: true, response: GuestPriceHistoryResponse },
-  'GET /api/v2/share/sets/:setNumber/instructions/:id': { kind: 'pdf' },
-  'GET /api/v2/share/sets/:setNumber/uploads/:id': { kind: 'pdf' },
+  // A guest set's instructions name these in `local_path` (src/shares/views.ts); clients open it as given.
+  'GET /api/v2/share/sets/:setNumber/instructions/:id': { kind: 'pdf', linked: true },
+  'GET /api/v2/share/sets/:setNumber/uploads/:id': { kind: 'pdf', linked: true },
   'GET /api/v2/share/parts': { response: GuestPartsResponse, query: GUEST_PARTS_LIST },
   'GET /api/v2/share/parts/stats': { small: true, response: GuestPartsStatsResponse },
   'GET /api/v2/share/parts/colors': { small: true, response: GuestPartColorsResponse },
@@ -537,7 +474,13 @@ export const routes = {
   'GET /api/v2/share/minifigs/:figNumber': { small: true, response: GuestComponentResponse },
   'GET /api/v2/share/wanted': { response: GuestWantedResponse, query: GUEST_WANTED_LIST },
   'GET /api/v2/share/wanted/:setNumber': { small: true, response: GuestWantedDetailResponse },
-  'GET /api/v2/share/finances': { response: GuestFinancesResponse, query: query({ ...PAGE }) },
+  'GET /api/v2/share/finances': {
+    response: GuestFinancesResponse,
+    query: query({ ...PAGE }),
+    deprecated:
+      'Use GET /api/v2/share/finances/{sets,parts,minifigs,overview}, the views both guest clients read; ' +
+      'no released client calls it. Dropped with API version 3.',
+  },
   'GET /api/v2/share/finances/sets': { response: GuestValuationSetsResponse, query: GUEST_VALUATION_LIST },
   'GET /api/v2/share/finances/parts': { response: GuestValuationPartsResponse, query: GUEST_VALUATION_LIST },
   'GET /api/v2/share/finances/minifigs': { response: GuestValuationMinifigsResponse, query: GUEST_VALUATION_LIST },

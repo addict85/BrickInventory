@@ -122,6 +122,22 @@ von Hand ändern**: Die Web-CI ruft `npm run contract` und ist rot, sobald danac
 `git diff` etwas zeigt; der Android-Lauf vergleicht die Schnittstellen mit dem
 Erzeugten (`Android-App/tools/contract/contract-kotlin.test.js`).
 
+## `api-usage.json` — welche App welche Route ruft
+
+Beide Apps sollen dieselbe Schnittstelle nutzen. `Web-App/scripts/contract-usage.js` liest
+dafür den Code beider Seiten (die `api()`-, `apiRaw()`-, `stream()`- und `fetch()`-Aufrufe und
+Links der Web-Oberfläche samt `generic/guest-api.js`; `app-api.json` und `ApiAddresses` der App,
+jede Funktion nur, wenn Kotlin sie aufruft) und schreibt je Route, für wen sie ist (`owner`/`guest`),
+wer sie laut Vertrag ruft (`clients`) und wer sie wirklich ruft (`used_by`).
+
+Ohne `clients` ist eine Route für beide Apps. Wer nur eine App bedient, sagt im Vertrag warum
+(`clients: CALLERS.webAdministration`, `CALLERS.appDevice` …, `Web-App/src/contract/base.ts`);
+`ops` steht für Überwachung und Skripte des Betreibers. Eine Route, die nur noch ältere Apps rufen,
+trägt `deprecated` mit dem Ersatz und dem Ende. `npm run contract` (und im Android-Lauf
+`node scripts/contract-usage.js --check`) wird rot, wenn eine App eine Route ruft, die nicht für
+sie ist, eine Route für beide nur von einer gerufen wird, niemand eine nicht veraltete Route ruft
+oder eine App eine veraltete Route ruft.
+
 ## `idempotency.json` — wie lange der Server einen Schlüssel hält
 
 Die App wiederholt eine Änderung aus dem Offline-Ausgang mit demselben

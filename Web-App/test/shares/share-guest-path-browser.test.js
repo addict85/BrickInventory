@@ -197,7 +197,7 @@ test('the guest way in the browser', { concurrency: 1, timeout: 300_000 }, async
     await db.run(`INSERT INTO global_settings (key, value) VALUES ('app_theme', 'werkbank')
                   ON CONFLICT (key) DO UPDATE SET value = 'werkbank'`);
     await b.tab('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 3, mobile: true });
-    await b.tab('Emulation.setUserAgentOverride', { userAgent: IPHONE, acceptLanguage: 'fr-FR' });
+    await b.tab('Emulation.setUserAgentOverride', { userAgent: IPHONE, acceptLanguage: 'es-ES' });
     try {
       await phoneFromMail();
     } finally {
@@ -221,7 +221,7 @@ test('the guest way in the browser', { concurrency: 1, timeout: 300_000 }, async
     assert.equal(lower(arrival?.sent ?? {})['sec-fetch-site'], 'cross-site', 'arrival from another site');
     assert.equal(await b.evaluate(`document.documentElement.dataset.theme`), 'werkbank');
     assert.match(await b.evaluate(`getComputedStyle(document.body).backgroundImage`), /radial-gradient/);
-    // fr is not offered: English, not keys.
+    // es is not offered: English, not keys.
     assert.equal(
       await b.evaluate(`document.getElementById('share-banner-text').textContent`),
       'Shared by Lukas – view only',

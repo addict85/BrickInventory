@@ -24,6 +24,13 @@ Wie die App Änderungen ohne Netz annimmt und später an den Server bringt. Code
   bleibt der Posten **vorne** und der Lauf endet; alles dahinter wartet. Sonst
   könnte „Menge −1“ vor „Set anlegen“ ankommen.
 - Ein Lauf hält eine Sperre: Worker und App senden nie denselben Posten doppelt.
+- Auch der Übergang direkt → gepuffert hält die Reihenfolge: Schreibvorgänge eines
+  Speichers laufen nacheinander (`OfflineStore.serialized`). Die Prüfung „wartet
+  etwas?“, das Lesen der Basiszeile samt Fassung, der Direktversuch und das
+  allfällige Puffern geschehen in einem Zug. Ein zweiter Schreibvorgang wartet, bis
+  der erste angekommen oder eingereiht ist; er überholt ihn nicht und schickt nicht
+  dieselbe Fassung noch einmal (sonst hielte die App einen Konflikt gegen die eigene
+  Änderung). Geprüft: `DirectWriteOrderTest`.
 - Vor jedem Senden prüft der Lauf, ob der Bereich noch derselbe ist: Nach einem
   Kontowechsel ginge der Posten sonst unter dem fremden Token hinaus.
 - Geprüft: `ReconcileOnRoomTest` („random edits reach a fake server in order, each
@@ -49,7 +56,10 @@ Der Server ist die Quelle der Wahrheit; die App rechnet nicht gegen.
   - Beim Einreihen merkt sich die Änderung die Fassung, auf der sie gemacht wurde
     (`Editing.base`), und schickt sie als `If-Match`. Geht eine eigene Änderung
     durch, bekommen die nachfolgenden desselben Eintrags die neue Fassung aus der
-    Antwort (`Outbox.rebase`) — die eigene Änderung ist kein Konflikt.
+    Antwort (`Outbox.accept`) — die eigene Änderung ist kein Konflikt. Entfernen
+    des angenommenen Postens und Umstellen der Nachfolger sind **ein** Schritt (eine
+    Room-Transaktion): Ein Prozesstod dazwischen liesse die Nachfolger auf der alten
+    Fassung zurück.
   - Der Server lehnt mit **409 `edit_conflict`** ab, wenn die Fassung veraltet ist
     **und** die Änderung etwas überschreiben würde, das jetzt anders dasteht; ein
     positives Delta allein addiert sich weiter. Der Rumpf trägt unter `current` den
@@ -58,7 +68,11 @@ Der Server ist die Quelle der Wahrheit; die App rechnet nicht gegen.
     `outbox_held`, Fassung 5) und lädt die Liste neu. Die Leiste „Nicht übernommen“
     öffnet die Liste mit „Server-Stand ansehen“ (Server und eigene Werte der
     geänderten Felder), „Meine Änderung trotzdem übernehmen“ (neu eingereiht auf der
-    Fassung des Servers, mit neuem Schlüssel) und „Verwerfen“.
+    Fassung des Servers, mit neuem Schlüssel) und „Verwerfen“. Das erneute
+    Einreihen (`Outbox.requeue`) entnimmt den gehaltenen Posten und reiht ihn in
+    **einer** Transaktion ein, unter der Sperre der Liste samt lokaler Anwendung:
+    Nach einem Prozesstod steht er entweder noch unter „Nicht übernommen“ oder im
+    Ausgang, nie in keinem von beiden. Geprüft: `OutboxStepsTest`.
   - Der direkte Versuch (online, nichts wartet) hält einen Konflikt genauso
     (`directWithPrecondition`) und lädt die Liste neu; die Meldung kommt einmal, vom
     `OutboxNotifier`, nicht zusätzlich vom Bildschirm. Geht er durch, übernimmt die
@@ -78,6 +92,9 @@ Der Server ist die Quelle der Wahrheit; die App rechnet nicht gegen.
   WorkManager höchstens etwa 58 Stunden), wird ebenfalls verworfen.
 - Ein unlesbarer Posten (altes oder kaputtes Format) wird beim nächsten Lauf als
   verworfen gemeldet (`DiscardedItem.unreadable`), nie still gelöscht und nie zum Blocker.
+  Dasselbe gilt für einen unlesbaren gehaltenen Posten, der entnommen wird.
+- Ist die Meldungswarteschlange voll, wartet der Hinweis, bis eine andere Meldung
+  weggeräumt ist, statt verloren zu gehen (`MessageChannel.offer`).
 - Die App zeigt jeden verworfenen Posten einmal an (`OutboxNotifier`); nach dem
   Quittieren (`acknowledgeDiscarded`) ist er weg.
 

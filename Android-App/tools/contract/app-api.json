@@ -1,31 +1,52 @@
 {
   "_note": "Which routes the app calls, under which name and with which Kotlin parameters. Address, placeholders, response and body types come from the contract: Web-App/scripts/contract-kotlin-api.js generates core-data/.../data/api/*Api.kt (npm run contract).",
   "addresses": {
-    "_note": "Addresses the app builds itself (streams, downloads, the image proxy, sign-out without Retrofit): generated into core-model ApiAddresses.kt; each must start a contract path unless outsideContract says why not.",
+    "_note": "Addresses the app builds itself (streams, downloads, the image proxy, sign-out without Retrofit): generated into core-model ApiAddresses.kt; each must start a contract path unless outsideContract says why not, and names under routes the contract routes it serves (shared/api-usage.json).",
     "LOGOUT": {
-      "path": "api/v2/auth/logout"
+      "path": "api/v2/auth/logout",
+      "routes": [
+        "POST /api/v2/auth/logout"
+      ]
     },
     "ROTATE_TOKEN": {
-      "path": "api/v2/auth/rotate-token"
+      "path": "api/v2/auth/rotate-token",
+      "routes": [
+        "POST /api/v2/auth/rotate-token"
+      ]
     },
     "IMG_PROXY": {
       "path": "api/v2/img-proxy",
       "outsideContract": "served by routes/imgProxy.ts, not a JSON route"
     },
     "SET_ADD_STREAM": {
-      "path": "api/v2/sets/add-stream"
+      "path": "api/v2/sets/add-stream",
+      "routes": [
+        "POST /api/v2/sets/add-stream"
+      ]
     },
     "CSV_IMPORT_STREAM": {
-      "path": "api/v2/sets/import/csv/stream"
+      "path": "api/v2/sets/import/csv/stream",
+      "routes": [
+        "GET /api/v2/sets/import/csv/stream"
+      ]
     },
     "PARTS_LIST_PDF_STREAM": {
-      "path": "api/v2/sets/partslist-pdf/stream/"
+      "path": "api/v2/sets/partslist-pdf/stream/",
+      "routes": [
+        "GET /api/v2/sets/partslist-pdf/stream/{jobId}"
+      ]
     },
     "VOUCHERS": {
-      "path": "api/v2/vouchers/"
+      "path": "api/v2/vouchers/",
+      "routes": [
+        "GET /api/v2/vouchers/{id}/pdf"
+      ]
     },
     "VOUCHERS_EXPORT_PDF": {
-      "path": "api/v2/vouchers/export/pdf"
+      "path": "api/v2/vouchers/export/pdf",
+      "routes": [
+        "GET /api/v2/vouchers/export/pdf"
+      ]
     }
   },
   "interfaces": [
@@ -2421,17 +2442,6 @@
           ]
         },
         {
-          "name": "getPriceAlarms",
-          "route": "GET /api/v2/sets/{setNumber}/alert",
-          "params": [
-            {
-              "in": "path",
-              "name": "setNumber",
-              "type": "String"
-            }
-          ]
-        },
-        {
           "name": "setPriceAlarm",
           "route": "PUT /api/v2/sets/{setNumber}/alert",
           "params": [
@@ -3642,30 +3652,6 @@
           ],
           "doc": [
             "/** One set of the wanted list with its entries, price history and catalog facts. */"
-          ]
-        },
-        {
-          "name": "getShareFinances",
-          "route": "GET /api/v2/share/finances",
-          "params": [
-            {
-              "in": "header",
-              "wire": "Authorization",
-              "name": "auth",
-              "type": "String"
-            },
-            {
-              "in": "query",
-              "wire": "page",
-              "name": "page",
-              "type": "Int"
-            },
-            {
-              "in": "query",
-              "wire": "page_size",
-              "name": "pageSize",
-              "type": "Int"
-            }
           ]
         },
         {

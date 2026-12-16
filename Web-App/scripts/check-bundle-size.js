@@ -37,7 +37,11 @@ function measure() {
   try {
     buildDelivery(dir);
     const { startup, onDemand } = startupFiles(dir);
-    const locales = fs.readdirSync(path.join(PUBLIC, 'locales')).map(f => path.join(PUBLIC, 'locales', f));
+    // The core dictionaries load with the page; an area's texts are chunks and count under largestChunk.
+    const locales = fs
+      .readdirSync(path.join(PUBLIC, 'locales'))
+      .filter(f => f.endsWith('.js'))
+      .map(f => path.join(PUBLIC, 'locales', f));
     const share = startupFiles(dir, 'share.bundle.js');
     // The guest page's chunks carry a prefix of their own (buildDelivery); the app's parts are the rest.
     const isShare = (/** @type {string} */ f) => path.basename(f).startsWith('share-');

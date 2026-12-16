@@ -1314,14 +1314,6 @@
       "body_fields": []
     },
     {
-      "method": "GET",
-      "path": "/api/v2/sets/{setNumber}/alert",
-      "type": "PriceAlertsResponse",
-      "query": [],
-      "body": null,
-      "body_fields": []
-    },
-    {
       "method": "PUT",
       "path": "/api/v2/sets/{setNumber}/alert",
       "type": "PriceAlertResponse",
@@ -1652,23 +1644,6 @@
     },
     {
       "method": "GET",
-      "path": "/api/v2/share/finances",
-      "type": "GuestFinancesResponse",
-      "query": [
-        {
-          "name": "page",
-          "required": true
-        },
-        {
-          "name": "page_size",
-          "required": true
-        }
-      ],
-      "body": null,
-      "body_fields": []
-    },
-    {
-      "method": "GET",
       "path": "/api/v2/share/finances/minifigs",
       "type": "GuestValuationMinifigsResponse",
       "query": [
@@ -1742,7 +1717,7 @@
     {
       "method": "POST",
       "path": "/api/v2/share/logout",
-      "type": "POSTApiV2ShareLogout",
+      "type": "ShareLogoutResponse",
       "query": [],
       "body": null,
       "body_fields": []
@@ -2047,10 +2022,13 @@
       "query": [],
       "body": "ShareInviteRequest",
       "body_fields": [
+        "code",
         "email",
         "invitee_name",
         "language",
         "owner_name",
+        "passkey",
+        "password",
         "show_purchase_prices",
         "valid_days",
         "views"
@@ -2063,6 +2041,9 @@
       "query": [],
       "body": "ShareExtendRequest",
       "body_fields": [
+        "code",
+        "passkey",
+        "password",
         "valid_days"
       ]
     },

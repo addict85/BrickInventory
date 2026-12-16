@@ -603,6 +603,11 @@ export interface Tables {
     expires_at: Date;
     attempts: number;
   };
+  share_image_grants: {
+    share_id: number;
+    image_key: string;
+    granted_at: Date;
+  };
   share_sessions: {
     session_hash: string;
     share_id: number;

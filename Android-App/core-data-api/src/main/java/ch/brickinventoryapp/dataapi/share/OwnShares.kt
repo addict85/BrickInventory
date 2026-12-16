@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.dataapi.share
 
+import ch.brickinventoryapp.model.domain.StepUpProof
 import ch.brickinventoryapp.model.outcome.Outcome
 import java.time.Instant
 
@@ -29,10 +30,13 @@ public data class OwnShare(
     val recent: List<ShareAccess>,
 )
 
-/** The owner's list; without [mailReady] no invitation can be sent, because the code goes out by mail. */
-public data class OwnShares(val mailReady: Boolean, val shares: List<OwnShare>)
+/**
+ * The owner's list; without [mailReady] no invitation can be sent, because the code goes out by mail. [languages]
+ * are those an invitation can be written in, empty from an older server (de and en only).
+ */
+public data class OwnShares(val mailReady: Boolean, val shares: List<OwnShare>, val languages: List<String> = emptyList())
 
-/** A new invitation. [language] is the invitation mail's, `de` or `en`. */
+/** A new invitation. [language] is the invitation mail's, one the server offers (mailLanguage()). */
 public data class ShareInvitation(
     val email: String,
     val inviteeName: String,
@@ -50,10 +54,11 @@ public data class ShareInvitation(
 public interface OwnSharesRepository {
     public suspend fun list(): Outcome<OwnShares>
 
-    public suspend fun invite(invitation: ShareInvitation): Outcome<OwnShare>
+    /** A share is lasting access: the server wants a fresh [proof] (step-up), as for a new app token. */
+    public suspend fun invite(invitation: ShareInvitation, proof: StepUpProof): Outcome<OwnShare>
 
-    /** Valid for [days] counted from today, not from the old end. */
-    public suspend fun extend(id: Int, days: Int): Outcome<OwnShare>
+    /** Valid for [days] counted from today, not from the old end; it revives the access, so a [proof] too. */
+    public suspend fun extend(id: Int, days: Int, proof: StepUpProof): Outcome<OwnShare>
 
     public suspend fun revoke(id: Int): Outcome<OwnShare>
 

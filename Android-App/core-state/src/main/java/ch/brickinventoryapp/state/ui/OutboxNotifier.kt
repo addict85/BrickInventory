@@ -16,7 +16,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
@@ -35,19 +34,19 @@ public interface OutboxNotifier {
     public fun launch(scope: CoroutineScope)
 
     /** What waits, for the list behind the outbox bar. */
-    public val waiting: Flow<List<WaitingChange>> get() = flowOf(emptyList())
+    public val waiting: Flow<List<WaitingChange>>
 
     /** Drop one waiting change; false if it already went out. */
-    public suspend fun discard(id: Long): Boolean = false
+    public suspend fun discard(id: Long): Boolean
 
     /** Edits the server did not take over, until the user decides (conflict or refusal). */
-    public val held: Flow<List<HeldChange>> get() = flowOf(emptyList())
+    public val held: Flow<List<HeldChange>>
 
     /** „Meine Änderung trotzdem übernehmen“ / „Erneut versuchen“: queue it again. */
-    public suspend fun resend(id: Long): Boolean = false
+    public suspend fun resend(id: Long): Boolean
 
     /** Keep the server's state and give the held edit up. */
-    public suspend fun dropHeld(id: Long): Boolean = false
+    public suspend fun dropHeld(id: Long): Boolean
 }
 
 @Singleton
@@ -101,7 +100,11 @@ public class InitialObserver @Inject constructor(
             v.message.ifBlank { null } ?: Message.Resource(R.string.offline_discarded_without_reason)
         }
         val hint = Message.Resource(R.string.offline_discarded, listOf(v.target, reason))
-        messages.show(hint)
+        // A full queue drops the hint; then it waits for the next message to move up and offers it again.
+        while (!messages.offer(hint)) {
+            val shown = messages.message.value
+            messages.message.first { it != shown }
+        }
         messages.message.first { it == hint }
         messages.message.first { it != hint }
         situation.acknowledge(v)

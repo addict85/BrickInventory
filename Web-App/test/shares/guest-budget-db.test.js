@@ -27,6 +27,8 @@ const { mailFake, enterMailServer } = require('../helpers/mail-fake');
 const db = S.testData();
 const { GUEST_BUDGET, GUEST_FINANCES_BUDGET } = _req('src/shares/guestBudget.js');
 
+const { OWNER_PASSWORD, ownerHash } = require('../helpers/share-owner');
+
 const sent = mailFake();
 const P = process.pid;
 
@@ -34,8 +36,9 @@ test('a budget per share for the guest routes', { concurrency: 1 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;
   const name = `gb_owner_${P}`;
   await db.run('DELETE FROM users WHERE username = $1', [name]);
-  const ownerId = (await db.get(`INSERT INTO users (username, password_hash) VALUES ($1, 'x') RETURNING id`, [name]))
-    .id;
+  const ownerId = (
+    await db.get(`INSERT INTO users (username, password_hash) VALUES ($1, $2) RETURNING id`, [name, await ownerHash()])
+  ).id;
   await db.run(`INSERT INTO sets (user_id, set_number) VALUES ($1, '10001-1')`, [ownerId]);
   const leaveMail = await enterMailServer(db);
   t.after(async () => {
@@ -56,6 +59,7 @@ test('a budget per share for the guest routes', { concurrency: 1 }, async t => {
   };
   const email = `gb_${P}@example.org`;
   const created = await call(ownerSrv.base, 'POST', '/api/v2/shares', {
+    password: OWNER_PASSWORD,
     email,
     invitee_name: 'Oma',
     views: ['sets', 'finances'],

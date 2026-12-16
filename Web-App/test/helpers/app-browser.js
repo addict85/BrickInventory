@@ -106,7 +106,8 @@ function writeBrowserCoverage(result, dir = coverageDir(), bundle = process.env.
   return file;
 }
 
-async function cdp(wsUrl) {
+/** @param {string} wsUrl @param {{ isolated?: boolean }} [o] isolated: an own browser context (shared Chrome) */
+async function cdp(wsUrl, o = {}) {
   const ws = new WebSocket(wsUrl);
   await new Promise((r, f) => {
     ws.onopen = r;
@@ -133,7 +134,13 @@ async function cdp(wsUrl) {
       open.set(id, { r, f });
       ws.send(JSON.stringify({ id, method, params, sessionId }));
     });
-  const { targetId } = await sendIt('Target.createTarget', { url: 'about:blank' });
+  // In the shared Chrome every startApp gets a context of its own: cookies, storage, cache and service
+  // workers of one test never meet the next one's, as with a fresh profile.
+  const browserContextId = o.isolated ? (await sendIt('Target.createBrowserContext')).browserContextId : undefined;
+  const { targetId } = await sendIt('Target.createTarget', {
+    url: 'about:blank',
+    ...(browserContextId ? { browserContextId, width: 1280, height: 900 } : {}),
+  });
   const { sessionId } = await sendIt('Target.attachToTarget', { targetId, flatten: true });
   const tab = (m, p) => sendIt(m, p, sessionId);
   const evaluate = async expression => {
@@ -142,7 +149,64 @@ async function cdp(wsUrl) {
     return r.result.value;
   };
   // `send` reaches other targets too (a service worker), with their own session id.
-  return { tab, evaluate, eventList, listener, sessionId, send: sendIt, close: () => ws.close() };
+  const close = async () => {
+    if (browserContextId) await sendIt('Target.disposeBrowserContext', { browserContextId }).catch(() => {});
+    ws.close();
+  };
+  return { tab, evaluate, eventList, listener, sessionId, browserContextId, send: sendIt, close };
+}
+
+/**
+ * Starts a headless Chrome and returns its DevTools address. `after` registers the clean-up (t.after for a
+ * test, the runner's own list for the shared Chrome of test-run.js).
+ * @param {string} bin @param {(fn: () => unknown) => void} after
+ * @returns {Promise<{ wsUrl: string }>}
+ */
+async function launchChrome(bin, after) {
+  const t = { after };
+  // Chrome creates a Unix socket under TMPDIR (at most 107 characters); with a long
+  // TMPDIR it would abort with “Socket path too long”, so profile and TMPDIR then go under /tmp.
+  const basis = os.tmpdir().length > 60 && fs.existsSync('/tmp') ? '/tmp' : os.tmpdir();
+  const profileData = fs.mkdtempSync(path.join(basis, 'app-browser-'));
+  const browser = start(
+    t,
+    bin,
+    [
+      '--headless=new',
+      '--no-sandbox',
+      '--disable-gpu',
+      '--remote-debugging-port=0',
+      `--user-data-dir=${profileData}`,
+      '--window-size=1280,900',
+      'about:blank',
+    ],
+    { detached: true, env: { ...process.env, TMPDIR: basis } },
+  );
+  // Only delete after Chrome's end: t.after runs in registration order, and
+  // a hook that throws skips the following ones — Chrome would then keep running.
+  t.after(() => {
+    try {
+      fs.rmSync(profileData, { recursive: true, force: true, maxRetries: 5 });
+    } catch {
+      /* the system cleans up tmp */
+    }
+  });
+  // Up to 30 s because the start can take longer on the CI runner. If Chrome ends
+  // before, the helper aborts right away and shows Chrome's own output.
+  let wsUrl = null;
+  for (let i = 0; i < 300 && !wsUrl && browser.p.exitCode === null && browser.p.signalCode === null; i++) {
+    wsUrl = /DevTools listening on (ws:\/\/\S+)/.exec(browser.log())?.[1];
+    if (!wsUrl) await sleep(100);
+  }
+  // The cause stands in Chrome's first FATAL line; it belongs at the start of the message.
+  const cause = /^.*(?:FATAL|Socket path too long).*$/m.exec(browser.log())?.[0]?.trim();
+  if (!wsUrl)
+    throw new Error(
+      `Chrome reports no DevTools access (end: ${browser.p.exitCode ?? browser.p.signalCode ?? 'running'})` +
+        `${cause ? ` — ${cause}` : ''}:\n` +
+        browser.log().slice(-1500),
+    );
+  return { wsUrl };
 }
 
 /**
@@ -161,6 +225,7 @@ async function cdp(wsUrl) {
  *        whose URL matches the CDP pattern and contains `contains` get
  *        `antwort` as JSON (without `antwort` the real one), `delay` ms later
  * @param [opt.bundle] 'delivered': the delivered modules even when measuring coverage (tests of the chunks)
+ * @param [opt.ownBrowser] true: a Chrome of its own even when test-run.js shares one
  */
 async function startApp(t, opt = {}) {
   const bin = chrome();
@@ -245,10 +310,6 @@ async function startApp(t, opt = {}) {
   for (let i = 0; i < 40 && (await fetch(`http://127.0.0.1:${port}/api/v2/`).catch(() => null)) === null; i++)
     await sleep(250);
 
-  // Chrome creates a Unix socket under TMPDIR (at most 107 characters); with a long
-  // TMPDIR it would abort with “Socket path too long”, so profile and TMPDIR then go under /tmp.
-  const basis = os.tmpdir().length > 60 && fs.existsSync('/tmp') ? '/tmp' : os.tmpdir();
-  const profileData = fs.mkdtempSync(path.join(basis, 'app-browser-'));
   const measure = opt.bundle === 'delivered' ? '' : coverageDir();
   /** @type {null | (() => Promise<{ result: Parameters<typeof writeBrowserCoverage>[0] }>)} */
   let takeCoverage = null;
@@ -259,45 +320,10 @@ async function startApp(t, opt = {}) {
     const taken = await takeCoverage().catch(e => console.error(`[coverage] no browser coverage: ${e.message}`));
     if (taken) writeBrowserCoverage(taken.result, measure);
   });
-  const browser = start(
-    t,
-    bin,
-    [
-      '--headless=new',
-      '--no-sandbox',
-      '--disable-gpu',
-      '--remote-debugging-port=0',
-      `--user-data-dir=${profileData}`,
-      '--window-size=1280,900',
-      'about:blank',
-    ],
-    { detached: true, env: { ...process.env, TMPDIR: basis } },
-  );
-  // Only delete after Chrome's end: t.after runs in registration order, and
-  // a hook that throws skips the following ones — Chrome would then keep running.
-  t.after(() => {
-    try {
-      fs.rmSync(profileData, { recursive: true, force: true, maxRetries: 5 });
-    } catch {
-      /* the system cleans up tmp */
-    }
-  });
-  // Up to 30 s because the start can take longer on the CI runner. If Chrome ends
-  // before, the helper aborts right away and shows Chrome's own output.
-  let wsUrl = null;
-  for (let i = 0; i < 300 && !wsUrl && browser.p.exitCode === null && browser.p.signalCode === null; i++) {
-    wsUrl = /DevTools listening on (ws:\/\/\S+)/.exec(browser.log())?.[1];
-    if (!wsUrl) await sleep(100);
-  }
-  // The cause stands in Chrome's first FATAL line; it belongs at the start of the message.
-  const cause = /^.*(?:FATAL|Socket path too long).*$/m.exec(browser.log())?.[0]?.trim();
-  if (!wsUrl)
-    throw new Error(
-      `Chrome reports no DevTools access (end: ${browser.p.exitCode ?? browser.p.signalCode ?? 'running'})` +
-        `${cause ? ` — ${cause}` : ''}:\n` +
-        browser.log().slice(-1500),
-    );
-  const b = await cdp(wsUrl);
+  // test-run.js starts one Chrome for all browser files (TEST_CHROME_WS); alone a file starts its own.
+  const shared = !opt.ownBrowser && process.env.TEST_CHROME_WS ? process.env.TEST_CHROME_WS : '';
+  const wsUrl = shared || (await launchChrome(bin, fn => t.after(fn))).wsUrl;
+  const b = await cdp(wsUrl, { isolated: !!shared });
   t.after(() => b.close());
   await b.tab('Runtime.enable');
   await b.tab('Page.enable');
@@ -432,4 +458,4 @@ async function startApp(t, opt = {}) {
   return { reason: undefined, b, until, sleep, settle, port, uid, db, rejected, furtherCodes };
 }
 
-module.exports = { startApp, sleep, chrome };
+module.exports = { startApp, sleep, chrome, launchChrome, cdp };

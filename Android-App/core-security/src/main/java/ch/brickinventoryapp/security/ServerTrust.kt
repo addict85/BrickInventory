@@ -75,7 +75,7 @@ public fun interface SystemRoots {
     public fun contains(fingerprint: String): Boolean
 }
 
-/** The remembered pins: on the device SharedPreferences (DevicesStore), in the test a map. */
+/** The remembered pins: on the device SharedPreferences (DeviceTrust), in the test a map. */
 public interface PinStore {
     public fun pin(key: String): String?
     public fun rememberPin(key: String, fingerprint: String)

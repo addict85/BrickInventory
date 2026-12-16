@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import ch.brickinventoryapp.dataapi.share.ReceivedShare
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.HintText
@@ -46,6 +47,7 @@ public fun ReceivedScreen(
             onCancel = { asking = null },
         )
     }
+    val openLabel = stringResource(R.string.cd_details_open)
     Subpage(stringResource(R.string.share_received_title), snackbar, onBack) {
         if (shares.isEmpty()) {
             HintText(Icons.Outlined.FolderShared, stringResource(R.string.share_none_title), stringResource(R.string.share_none_text))
@@ -65,7 +67,9 @@ public fun ReceivedScreen(
                         IconButton(onClick = { asking = share.id }) { Icon(Icons.Outlined.Delete, stringResource(R.string.share_remove)) }
                     }
                 },
-                modifier = Modifier.clickable { onOpen(share.id) }.testTag("share-${share.id}"),
+                // Named like every other row that opens something: TalkBack says what a double tap does.
+                modifier = Modifier.clickable(role = Role.Button, onClickLabel = openLabel) { onOpen(share.id) }
+                    .testTag("share-${share.id}"),
             ) { Text(stringResource(R.string.share_banner, share.ownerName)) }
         }
     }

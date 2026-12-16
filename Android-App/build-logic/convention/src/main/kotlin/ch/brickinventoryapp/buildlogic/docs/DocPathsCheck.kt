@@ -34,7 +34,14 @@ abstract class DocPathsCheck : DefaultTask() {
         val modulesDoc = documents.files.firstOrNull { it.name == "MODULES.md" }
         val undescribed = modulesDoc?.let { DocPaths.undescribedModules(File(base, "settings.gradle.kts").readText(), it.readText()) }
             .orEmpty().map { "MODULES.md: no table row for module `$it`" }
-        val wrong = named + undescribed
+        val declared = mutableMapOf<String, MutableSet<String>>()
+        files.filter { "/src/main/" in it && it.endsWith(".kt") }.forEach { path ->
+            val module = path.substringBefore('/')
+            DocPaths.declaredTypes(File(base, path).readText()).forEach { declared.getOrPut(it) { mutableSetOf() } += module }
+        }
+        val misplaced = modulesDoc?.let { DocPaths.misplacedNames(it.readText(), declared) }
+            .orEmpty().map { "MODULES.md: `$it`" }
+        val wrong = named + undescribed + misplaced
         if (wrong.isNotEmpty()) throw GradleException("docs out of step with the code:\n  " + wrong.joinToString("\n  "))
     }
 }
@@ -45,7 +52,8 @@ class RootConvention : Plugin<Project> {
         val root = target.rootDir
         val check = target.tasks.register("docPathsCheck", DocPathsCheck::class.java) { t ->
             t.group = "verification"
-            t.description = "Resolves every file and test named in INVARIANTEN.md and docs/MODULES.md; every module has a table row."
+            t.description = "Resolves every file and test named in INVARIANTEN.md and docs/MODULES.md; " +
+                "every module has a table row, every type a row names lies in that module."
             t.documents.from(target.file("INVARIANTEN.md"), target.file("docs/MODULES.md"))
             t.root.set(root.path)
             // New or moved files change the answer without touching the documents.

@@ -55,7 +55,7 @@ const WITH_ALL_RIGHT = [
   ...['user_settings', 'users', 'admin_takeovers', 'webauthn_challenges', 'second_factor'],
   ...['second_factor_codes', 'request_keys', 'request_proof_nonces'],
   // read-only shares: the guest is found by token or session hash (src/shares)
-  ...['shares', 'share_codes', 'share_sessions', 'share_access_log'],
+  ...['shares', 'share_codes', 'share_sessions', 'share_access_log', 'share_image_grants'],
   // without account reference: catalog, price and image stores, run state
   ...['api_calls', 'api_cadence', 'app_logs', 'job_exclusive_locks', 'job_pauses', 'job_types'],
   ...['bl_mapping', 'catalog_cache', 'image_misses', 'image_wanted', 'run_state', 'minifig_parts_cache'],

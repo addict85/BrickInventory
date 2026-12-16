@@ -115,13 +115,19 @@ private val galleryActions = GuestGalleryActions({}, {}, {}, {}, {}, {})
 
 @Composable
 private fun Home(state: ShareUiState, content: @Composable (SharedView) -> Unit) =
-    ShareScreen(state, onSelect = {}, onRetry = {}, onRemove = {}, onBack = {}, area = content)
+    ShareScreen(state, onSelect = {}, onRetry = {}, onRemove = {}, area = content)
 
 @Preview(name = "guest-sets", widthDp = 411, heightDp = 891, locale = "de-rCH")
 @Preview(name = "guest-sets-fr", widthDp = 411, heightDp = 891, locale = "fr-rCH")
 @Preview(name = "guest-sets-it", widthDp = 411, heightDp = 891, locale = "it-rCH")
 @Composable
 private fun GuestSetsPreview() = PreviewFrame { Home(home) { GuestGallery(gallery, env(), galleryActions) } }
+
+/** The owner's frame on a tablet and a phone on its side: the side bar instead of the bottom bar. */
+@Preview(name = "guest-sets-tablet", widthDp = 1280, heightDp = 800, locale = "de-rCH")
+@Preview(name = "guest-sets-landscape", widthDp = 891, heightDp = 411, locale = "de-rCH")
+@Composable
+private fun GuestSetsWidePreview() = PreviewFrame { Home(home) { GuestGallery(gallery, env(), galleryActions) } }
 
 @Preview(name = "guest-sets-only", widthDp = 411, heightDp = 891, locale = "en")
 @Composable
@@ -152,7 +158,7 @@ private fun GuestPartsPreview() = PreviewFrame {
         facts = Loaded(SharedPartsFacts(PartsMetricsView(3, 3, 63, 63, 0), emptyList(), emptyList()), loading = false),
     )
     Home(home.copy(view = SharedView.PARTS)) {
-        GuestParts(state, env(), GuestPartsActions({}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> }))
+        GuestParts(state, env(), GuestPartsActions({}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> }, { _, _ -> }))
     }
 }
 
@@ -166,7 +172,7 @@ private fun GuestMinifigsPreview() = PreviewFrame {
         manual = Loaded(SharePage(emptyList(), 0), loading = false),
         stats = Loaded(MinifigsMetricsView(2, 5, 0), loading = false),
     )
-    Home(home.copy(view = SharedView.MINIFIGS)) { GuestMinifigs(state, env(), GuestMinifigsActions({}, {}, {}, {}, {}, {})) }
+    Home(home.copy(view = SharedView.MINIFIGS)) { GuestMinifigs(state, env(), GuestMinifigsActions({}, {}, {}, {}, {}, {}, {})) }
 }
 
 private val wanted = listOf(

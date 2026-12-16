@@ -44,9 +44,15 @@ spielen nur die jüngeren ein; bestehende brauchen nur die Dateien ab ihrem Stan
    über 0112 hinaus, ersetzt das bisherige `db/base.sql` diese Datei, bevor das
    neue erzeugt wird.
 3. **Abschneiden:** Dateien vor `MINIMUM_VERSION` mit `git rm` entfernen.
-   `db/migrate.ts` übergeht eingetragene Migrationen ohne Datei.
+   `db/migrate.ts` übergeht eingetragene Migrationen ohne Datei vor der jüngsten Datei;
+   eine jüngere stoppt den Start (älteres Image auf neuerem Schema).
 4. **UPGRADE.md:** ein Eintrag unter „Brechende Schritte“ mit dem Stichtag und
    der Fassung für den Zwischenschritt.
+5. **Ausweichnamen:** Ist der Tag aus `LEGACY_NAMES_END`
+   (`src/infra/configEnvironment.ts`) erreicht, fallen im selben Zug die
+   Ausweichwege der Liste in [UPGRADE.md](UPGRADE.md#ausweichnamen); `db/migrate.ts`
+   lehnt eine Datenbank, die jünger als der Code ist, weiterhin ab
+   (`refuseNewerSchema`), eine abgeschnittene ältere nicht.
 
 `test/db/schema-base-db.test.js` hält die Regel: Fehlen dürfen nur Dateien vor dem
 Stichtag, und das Abbild muss ihn enthalten.

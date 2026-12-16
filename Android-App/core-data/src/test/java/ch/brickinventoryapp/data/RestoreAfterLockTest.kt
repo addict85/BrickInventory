@@ -5,7 +5,6 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.test.core.app.ApplicationProvider
-import ch.brickinventoryapp.data.device.DevicesStore
 import ch.brickinventoryapp.data.testing.testTrustCipher
 import ch.brickinventoryapp.data.token.TokenStatus
 import ch.brickinventoryapp.data.token.TokenStore
@@ -109,7 +108,7 @@ class RestoreAfterLockTest {
         return testTokenStore(
             store,
             vault,
-            DevicesStore(ctx, disk, testTrustCipher()),
+            TestDevice(ctx, disk, testTrustCipher()),
             scope,
             lockWipe,
             lock = DeviceLock { vault.locked }

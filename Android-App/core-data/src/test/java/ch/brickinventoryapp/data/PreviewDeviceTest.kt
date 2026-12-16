@@ -6,7 +6,6 @@ import android.net.NetworkCapabilities
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.data.cache.PreviewMemory
-import ch.brickinventoryapp.data.device.DevicesStore
 import ch.brickinventoryapp.data.device.NetworkState
 import ch.brickinventoryapp.data.testing.testTrustCipher
 import ch.brickinventoryapp.dataapi.device.PrewarmNetwork
@@ -94,7 +93,7 @@ class PreviewDeviceTest {
     @Test
     fun `by default warming happens only on Wi-Fi`() = runBlocking {
         val store = PreferenceDataStoreFactory.create { File(ctx.filesDir, "vorwaermen-${System.nanoTime()}.preferences_pb") }
-        val device = DevicesStore(ctx, store, testTrustCipher())
+        val device = TestDevice(ctx, store, testTrustCipher()).prewarm
         val default = PrewarmNetwork.entries.associateWith { device.warmUpAllowed(it).first() }
         assertEquals(mapOf(PrewarmNetwork.WIFI to true, PrewarmNetwork.MOBILE to false, PrewarmNetwork.ROAMING to false), default)
         device.warmUpSet(PrewarmNetwork.ROAMING, true)

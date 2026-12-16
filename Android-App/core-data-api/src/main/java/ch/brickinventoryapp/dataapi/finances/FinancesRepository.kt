@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.dataapi.finances
 
 import ch.brickinventoryapp.model.domain.AccountSelection
+import ch.brickinventoryapp.model.domain.ChartPeriod
 import ch.brickinventoryapp.model.domain.FinanceOverviewView
 import ch.brickinventoryapp.model.domain.MetricsView
 import ch.brickinventoryapp.model.domain.ProfitView
@@ -17,7 +18,7 @@ public interface FinancesRepository : ValuationRepository, PriceHistoryRepositor
     public suspend fun getPnl(accounts: AccountSelection? = null): Outcome<ProfitView>
 
     /** Cards, price range and chart for [period] from one server snapshot. */
-    public suspend fun getOverview(period: String, accounts: AccountSelection? = null): Outcome<FinanceOverviewView>
+    public suspend fun getOverview(period: ChartPeriod, accounts: AccountSelection? = null): Outcome<FinanceOverviewView>
 
     public suspend fun getStats(accounts: AccountSelection? = null): Outcome<MetricsView?>
 
@@ -27,9 +28,9 @@ public interface FinancesRepository : ValuationRepository, PriceHistoryRepositor
      */
     public fun observeStats(): Flow<Local<MetricsView>>
     public fun observeProfit(): Flow<Local<ProfitView>>
-    public fun observeOverview(period: String): Flow<Local<FinanceOverviewView>>
+    public fun observeOverview(period: ChartPeriod): Flow<Local<FinanceOverviewView>>
 
     public suspend fun refreshStats(): Outcome<Unit>
     public suspend fun refreshProfit(): Outcome<Unit>
-    public suspend fun refreshOverview(period: String): Outcome<Unit>
+    public suspend fun refreshOverview(period: ChartPeriod): Outcome<Unit>
 }

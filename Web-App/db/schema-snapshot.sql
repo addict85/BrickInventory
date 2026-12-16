@@ -1135,6 +1135,19 @@ CREATE POLICY owner_read ON share_codes FOR SELECT USING ((share_id IN ( SELECT 
    FROM shares s
   WHERE (s.user_id = ( SELECT row_security_account() AS row_security_account)))));
 
+CREATE TABLE share_image_grants (
+  share_id integer NOT NULL,
+  image_key text NOT NULL,
+  granted_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT share_image_grants_image_key_check CHECK ((image_key ~ '^[0-9a-f]{64}$'::text)),
+  CONSTRAINT share_image_grants_pkey PRIMARY KEY (share_id, image_key),
+  CONSTRAINT share_image_grants_share_id_fkey FOREIGN KEY (share_id) REFERENCES shares(id) ON DELETE CASCADE
+);
+ALTER TABLE share_image_grants ENABLE ROW LEVEL SECURITY;
+CREATE POLICY owner_read ON share_image_grants FOR SELECT USING ((share_id IN ( SELECT s.id
+   FROM shares s
+  WHERE (s.user_id = ( SELECT row_security_account() AS row_security_account)))));
+
 CREATE TABLE share_sessions (
   session_hash text NOT NULL,
   share_id integer NOT NULL,
@@ -1182,7 +1195,7 @@ CREATE TABLE shares (
   last_opened_at timestamp with time zone,
   CONSTRAINT shares_email_check CHECK (((length(email) >= 3) AND (length(email) <= 254))),
   CONSTRAINT shares_invitee_name_check CHECK (((length(invitee_name) >= 1) AND (length(invitee_name) <= 80))),
-  CONSTRAINT shares_language_check CHECK ((language = ANY (ARRAY['de'::text, 'en'::text]))),
+  CONSTRAINT shares_language_check CHECK ((language = ANY (ARRAY['de'::text, 'en'::text, 'fr'::text, 'it'::text]))),
   CONSTRAINT shares_owner_name_check CHECK (((length(owner_name) >= 1) AND (length(owner_name) <= 80))),
   CONSTRAINT shares_pkey PRIMARY KEY (id),
   CONSTRAINT shares_token_hash_check CHECK ((token_hash ~ '^[0-9a-f]{64}$'::text)),

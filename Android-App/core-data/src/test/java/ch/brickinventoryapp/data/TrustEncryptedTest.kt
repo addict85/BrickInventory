@@ -3,9 +3,9 @@ package ch.brickinventoryapp.data
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
-import ch.brickinventoryapp.data.device.DevicesStore
+import ch.brickinventoryapp.data.device.DeviceMirror
+import ch.brickinventoryapp.data.device.DeviceTrust
 import ch.brickinventoryapp.data.testing.testTrustCipher
 import ch.brickinventoryapp.security.TrustCipher
 import org.junit.Assert.assertEquals
@@ -17,13 +17,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.io.File
 import java.io.IOException
 import java.util.Base64
 
 /**
  * Pins (TOFU) and the switch „trust user CAs“ lie encrypted in the mirror
- * of the DevicesStore; plaintext of older versions is taken over once and deleted.
+ * of the device mirror; plaintext of older versions is taken over once and deleted.
  * What cannot be decrypted means „no pin“ or „switch off“ — the
  * user confirms anew, an uncheckable value never counts as trust. A restart is
  * a new instance on the same SharedPreferences.
@@ -43,7 +42,7 @@ import java.util.Base64
  *                                    fails → red “without a key nothing stays …”
  *   code-pin-over-old-connection   holdBefore() does not call the listeners → red “a pin from the
  *                                    code applies only via a new connection”
- *   pin-names-without-adoption        prepareBefore() without adoptPinNames() → red “a pin
+ *   pin-names-without-adoption        prepare() without adoptPinNames() → red “a pin
  *                                    of an earlier version goes under a name …”
  *   pin-name-with-host                pinEntry() appends host and port again → red “no
  *                                    entry names the server”
@@ -54,21 +53,20 @@ class TrustEncryptedTest {
 
     private val ctx = ApplicationProvider.getApplicationContext<Context>()
     private val mirror: SharedPreferences =
-        ctx.getSharedPreferences(DevicesStore.DESIGN_MIRROR_FILE, Context.MODE_PRIVATE)
+        ctx.getSharedPreferences(DeviceMirror.FILE, Context.MODE_PRIVATE)
     private val host = "brick.example.org:443"
     private val fp = "sha256/AAAABBBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKKK="
 
     @Before
     fun empty() = mirror.edit(commit = true) { clear() }
 
-    /** As at app start: new instance, prepareBefore() before the first connection setup. */
-    private fun start(cipher: TrustCipher = testTrustCipher()): DevicesStore {
-        val store = PreferenceDataStoreFactory.create { File(ctx.filesDir, "vertrauen-${System.nanoTime()}.preferences_pb") }
-        return DevicesStore(ctx, store, cipher).also { it.prepareBefore() }
+    /** As at app start: new instance, prepare() before the first connection setup. */
+    private fun start(cipher: TrustCipher = testTrustCipher()): DeviceTrust {
+        return DeviceTrust(DeviceMirror(ctx), cipher).also { it.prepare() }
     }
 
     private fun plaintextOnDisk(): List<String> =
-        mirror.all.filter { (k, v) -> k == DevicesStore.USER_CA || k.startsWith(DevicesStore.PIN_PREFIX) || v == fp }
+        mirror.all.filter { (k, v) -> k == DeviceTrust.USER_CA || k.startsWith(DeviceTrust.PIN_PREFIX) || v == fp }
             .map { (k, v) -> "$k=$v" }
 
     @Test
@@ -92,9 +90,9 @@ class TrustEncryptedTest {
         }
         assertNull("Foreign key: no pin", start(testTrustCipher(8)).pin(host))
         assertFalse("Foreign key: switch off", start(testTrustCipher(8)).userCaAllowed())
-        val entry = start().trust.pinEntry(host)!!
+        val entry = start().pinEntry(host)!!
         mirror.edit(commit = true) {
-            putString(DevicesStore.USER_CA_SECRET, flip(mirror.getString(DevicesStore.USER_CA_SECRET, null)!!))
+            putString(DeviceTrust.USER_CA_SECRET, flip(mirror.getString(DeviceTrust.USER_CA_SECRET, null)!!))
             putString(entry, "kein-base64-%%%")
         }
         val g = start()
@@ -106,10 +104,10 @@ class TrustEncryptedTest {
     fun `a ciphertext under a foreign name does not count`() {
         val other = "anderer.example.org:443"
         val g0 = start().apply { rememberPin(other, fp) }
-        val secret = mirror.getString(g0.trust.pinEntry(other)!!, null)!!
+        val secret = mirror.getString(g0.pinEntry(other)!!, null)!!
         mirror.edit(commit = true) {
-            putString(g0.trust.pinEntry(host)!!, secret)
-            putString(DevicesStore.USER_CA_SECRET, secret)
+            putString(g0.pinEntry(host)!!, secret)
+            putString(DeviceTrust.USER_CA_SECRET, secret)
         }
         val g = start()
         assertNull("Another server's pin does not count for this one", g.pin(host))
@@ -120,9 +118,9 @@ class TrustEncryptedTest {
     @Test
     fun `plaintext is taken over once and deleted afterwards`() {
         mirror.edit(commit = true) {
-            putBoolean(DevicesStore.USER_CA_FROM_APPLIED, true)
-            putBoolean(DevicesStore.USER_CA, true)
-            putString(DevicesStore.PIN_PREFIX + host, fp)
+            putBoolean(DeviceTrust.USER_CA_FROM_APPLIED, true)
+            putBoolean(DeviceTrust.USER_CA, true)
+            putString(DeviceTrust.PIN_PREFIX + host, fp)
         }
         val g = start()
         assertEquals("The old pin still applies", fp, g.pin(host))
@@ -135,8 +133,8 @@ class TrustEncryptedTest {
     fun `plaintext placed later does not count and is deleted`() {
         start().rememberPin(host, fp)
         mirror.edit(commit = true) {
-            putBoolean(DevicesStore.USER_CA, true)
-            putString(DevicesStore.PIN_PREFIX + "boese.example.org:443", fp)
+            putBoolean(DeviceTrust.USER_CA, true)
+            putString(DeviceTrust.PIN_PREFIX + "boese.example.org:443", fp)
         }
         val g = start()
         assertFalse("plaintext put there later does not count", g.userCaAllowed())
@@ -149,8 +147,8 @@ class TrustEncryptedTest {
     fun `without a key nothing stays in plaintext and nothing counts as allowed`() {
         val broken = TrustCipher { throw IOException("Keystore gerade nicht bereit") }
         mirror.edit(commit = true) {
-            putBoolean(DevicesStore.USER_CA_FROM_APPLIED, true)
-            putBoolean(DevicesStore.USER_CA, true)
+            putBoolean(DeviceTrust.USER_CA_FROM_APPLIED, true)
+            putBoolean(DeviceTrust.USER_CA, true)
         }
         val g = start(broken)
         assertFalse("Plaintext not taken over does not count", g.userCaAllowed())
@@ -160,7 +158,7 @@ class TrustEncryptedTest {
         assertEquals("Confirmed, the pin applies until the process ends", fp, g.pin(host))
         assertEquals(
             "without a key nothing stays on disk in plaintext",
-            listOf("${DevicesStore.USER_CA}=true"),
+            listOf("${DeviceTrust.USER_CA}=true"),
             plaintextOnDisk()
         )
         assertTrue("With a key the leftover plaintext is taken over", start().userCaAllowed())
@@ -174,7 +172,7 @@ class TrustEncryptedTest {
             rememberPin("$host#blatt", fp)
         }
         val names = mirror.all.keys
-        assertTrue("Pins are stored: $names", names.count { it.startsWith(DevicesStore.PIN_NAME_PREFIX) } == 2)
+        assertTrue("Pins are stored: $names", names.count { it.startsWith(DeviceTrust.PIN_NAME_PREFIX) } == 2)
         assertFalse("A name reveals the server: $names", names.any { "example" in it || "443" in it })
     }
 
@@ -182,16 +180,16 @@ class TrustEncryptedTest {
     fun `a pin of an earlier version goes under a name without server and keeps applying`() {
         val g0 = start()
         g0.rememberPin(host, fp)
-        val entry = g0.trust.pinEntry(host)!!
+        val entry = g0.pinEntry(host)!!
         val secret = mirror.getString(entry, null)!!
         // This is how it lay in earlier versions: the same ciphertext, host and port in the name.
         mirror.edit(commit = true) {
             remove(entry)
-            putString(DevicesStore.PIN_SECRET_PREFIX + host, secret)
+            putString(DeviceTrust.PIN_SECRET_PREFIX + host, secret)
         }
         val g = start()
         assertEquals(fp, g.pin(host))
-        assertFalse("The old name is gone", mirror.contains(DevicesStore.PIN_SECRET_PREFIX + host))
+        assertFalse("The old name is gone", mirror.contains(DeviceTrust.PIN_SECRET_PREFIX + host))
         assertEquals(secret, mirror.getString(entry, null))
     }
 
@@ -212,7 +210,7 @@ class TrustEncryptedTest {
         val g = start()
         var newValue = 0
         g.onUserCaSwitch { newValue++ }
-        g.trust.holdBefore(host, fp)
+        g.holdBefore(host, fp)
         assertEquals(1, newValue)
         assertTrue(g.fromCode(host))
         assertEquals(fp, g.pin(host))

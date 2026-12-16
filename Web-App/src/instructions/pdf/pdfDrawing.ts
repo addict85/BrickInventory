@@ -9,6 +9,8 @@ import type { Payload } from '../../jobQueue';
 import type { Language } from '../../infra/errorTexts';
 import { PDF_DE } from '../../i18n/pdfDe';
 import { PDF_EN } from '../../i18n/pdfEn';
+import { PDF_FR } from '../../i18n/pdfFr';
+import { PDF_IT } from '../../i18n/pdfIt';
 
 /** In a worker_thread: pdfkit draws synchronously and with thousands of rows would stall
  * the event loop, which in the ROLE=both process also answers requests. */
@@ -18,7 +20,8 @@ type PdfSet = Payload<'pdf'>['sets'][number];
 type Texts = typeof PDF_DE;
 
 /** The PDF's texts; a job queued before the language field draws German, as it did then. */
-export const pdfTexts = (language: Language | undefined): Texts => (language === 'en' ? PDF_EN : PDF_DE);
+const PDF_TEXTS: Record<Language, Texts> = { de: PDF_DE, en: PDF_EN, fr: PDF_FR, it: PDF_IT };
+export const pdfTexts = (language: Language | undefined): Texts => PDF_TEXTS[language ?? 'de'] ?? PDF_DE;
 
 /** Only inside the image folder: the list comes from the client, an `image_local`
  * like `/images/../../…` would otherwise read foreign files into the PDF. */

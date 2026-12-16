@@ -469,6 +469,7 @@
     <string name="main_menu_logout">Abmelden</string>
     <string name="logout_confirm_title">Abmelden?</string>
     <string name="logout_confirm_text">Du meldest dich auf diesem Gerät ab. Zum Weiterarbeiten meldest du dich wieder mit deinem Passwort an.</string>
+    <string name="logout_remove_shares">Auch „Mit mir geteilt“ entfernen</string>
     <string name="main_menu_change_server">Server ändern</string>
     <string name="vm_settings_saved">Einstellungen gespeichert</string>
     <!-- The set-number check when the server cannot ask its catalog source (EntryViewModel.catalogUnavailable). -->
@@ -1421,6 +1422,7 @@
     <string name="csv_failed_rows_more">… (+%1$d)</string>
     <string name="csv_failed_rows_save">Fehlerhafte Zeilen herunterladen</string>
     <string name="csv_failed_rows_saved">Datei gespeichert</string>
+    <string name="csv_failed_rows_not_saved">Die Datei konnte nicht gespeichert werden.</string>
     <plurals name="catalog_owned_badge">
         <item quantity="one">In Sammlung</item>
         <item quantity="other">%1$d in Sammlung</item>
@@ -1572,6 +1574,8 @@
     <string name="share_code_label">Code aus der E-Mail</string>
     <string name="share_confirm">Sammlung öffnen</string>
     <string name="share_resend">Neuen Code senden</string>
+    <string name="share_pin_type">Die Einladung nennt das Zertifikat der eigenen Zertifizierungsstelle von %1$s. Ein Link von jemand anderem könnte genauso deren eigenes nennen; darum vertraut die App ihm erst mit dem Prüfcode aus zweiter Quelle: Frag die Person, die mit dir teilt (Webapp, Menü unter ihrem Namen → Android-App → Server-Zertifikat), oder schau im Browser am Computer nach: Schloss neben der Adresse → Zertifikatdetails → oberstes Zertifikat → „Öffentlicher Schlüssel, SHA-256“. Die letzten 32 Zeichen abtippen; Doppelpunkte und Leerzeichen sind egal.</string>
+    <string name="share_pin_check">Prüfen</string>
     <string name="share_banner">Geteilt von %1$s – nur ansehen</string>
     <string name="share_until">Verfügbar bis %1$s</string>
     <string name="share_view_sets">Sets</string>
@@ -1584,6 +1588,7 @@
     <string name="share_none_text">Öffne den Link in einer Einladung, dann erscheint die Sammlung hier.</string>
     <string name="share_remove">Entfernen</string>
     <string name="share_end_here">Auf diesem Gerät beenden</string>
+    <string name="share_end_short">Beenden</string>
     <string name="share_remove_title">Geteilte Sammlung entfernen?</string>
     <string name="share_remove_text">Die Sammlung von %1$s verschwindet von diesem Gerät. Um sie wieder zu öffnen, brauchst du den Link aus der Einladung und einen neuen Code.</string>
     <string name="share_ended_title">Diese Freigabe ist beendet</string>

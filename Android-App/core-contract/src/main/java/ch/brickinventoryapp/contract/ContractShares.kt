@@ -9,7 +9,7 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 @Serializable
 public data class GuestAcquisition(
@@ -336,7 +336,7 @@ public data class GuestPartsStatsResponseStats(
 public data class GuestPriceHistoryResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("set_number") val setNumber: String = "",
-    @SerialName("current") val current: JsonElement? = null,
+    @SerialName("current") val current: GuestPriceHistoryResponseCurrent? = null,
     @SerialName("currency") val currency: String,
     @SerialName("history_new") val historyNew: List<PriceHistoryPoint>,
     @SerialName("history_used") val historyUsed: List<PriceHistoryPoint>,
@@ -362,6 +362,18 @@ public data class GuestPriceHistoryResponseByConditionU(
     @SerialName("market_price") val marketPrice: Double?,
     @SerialName("purchase_price") val purchasePrice: Double?,
     @SerialName("pnl_percent") val pnlPercent: Double?,
+)
+
+@Serializable
+public data class GuestPriceHistoryResponseCurrent(
+    @SerialName("N") val n: GuestPriceNow?,
+    @SerialName("U") val u: GuestPriceNow?,
+)
+
+@Serializable
+public data class GuestPriceNow(
+    @SerialName("avg_price") val avgPrice: Double?,
+    @SerialName("qty_avg_price") val qtyAvgPrice: Double?,
 )
 
 @Serializable
@@ -402,6 +414,7 @@ public data class GuestSetResponse(
     @SerialName("currency") val currency: String,
     @SerialName("set") val set: GuestSet,
     @SerialName("instructions") val instructions: List<GuestInstruction>,
+    @SerialName("pnl_amount") val pnlAmount: Double? = null,
 )
 
 @Serializable
@@ -599,7 +612,7 @@ public data class GuestWanted(
 public data class GuestWantedDetailResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("set_number") val setNumber: String = "",
-    @SerialName("current") val current: JsonElement? = null,
+    @SerialName("current") val current: GuestWantedDetailResponseCurrent? = null,
     @SerialName("currency") val currency: String,
     @SerialName("history_new") val historyNew: List<PriceHistoryPoint>,
     @SerialName("history_used") val historyUsed: List<PriceHistoryPoint>,
@@ -630,6 +643,12 @@ public data class GuestWantedDetailResponseByConditionU(
 )
 
 @Serializable
+public data class GuestWantedDetailResponseCurrent(
+    @SerialName("N") val n: GuestPriceNow?,
+    @SerialName("U") val u: GuestPriceNow?,
+)
+
+@Serializable
 public data class GuestWantedResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("total") val total: Int,
@@ -637,11 +656,7 @@ public data class GuestWantedResponse(
     @SerialName("page_size") val pageSize: Int,
     @SerialName("currency") val currency: String,
     @SerialName("items") val items: List<GuestWanted>,
-)
-
-@Serializable
-public data class POSTApiV2ShareLogout(
-    @SerialName("success") val success: Boolean,
+    @SerialName("item") val item: List<GuestWanted> = emptyList(),
 )
 
 @Serializable
@@ -692,6 +707,9 @@ public data class ShareConfirmed(
 @Serializable
 public data class ShareExtendRequest(
     @SerialName("valid_days") @EncodeDefault(EncodeDefault.Mode.NEVER) val validDays: Int? = null,
+    @SerialName("password") @EncodeDefault(EncodeDefault.Mode.NEVER) val password: String? = null,
+    @SerialName("code") @EncodeDefault(EncodeDefault.Mode.NEVER) val code: String? = null,
+    @SerialName("passkey") @EncodeDefault(EncodeDefault.Mode.NEVER) val passkey: JsonObject? = null,
 )
 
 @Serializable
@@ -703,6 +721,14 @@ public data class ShareInviteRequest(
     @SerialName("show_purchase_prices") @EncodeDefault(EncodeDefault.Mode.NEVER) val showPurchasePrices: Boolean? = null,
     @SerialName("valid_days") @EncodeDefault(EncodeDefault.Mode.NEVER) val validDays: Int? = null,
     @SerialName("language") @EncodeDefault(EncodeDefault.Mode.NEVER) val language: String? = null,
+    @SerialName("password") @EncodeDefault(EncodeDefault.Mode.NEVER) val password: String? = null,
+    @SerialName("code") @EncodeDefault(EncodeDefault.Mode.NEVER) val code: String? = null,
+    @SerialName("passkey") @EncodeDefault(EncodeDefault.Mode.NEVER) val passkey: JsonObject? = null,
+)
+
+@Serializable
+public data class ShareLogoutResponse(
+    @SerialName("success") val success: Boolean,
 )
 
 @Serializable
@@ -737,5 +763,6 @@ public enum class ShareView {
 public data class SharesResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("mail_ready") val mailReady: Boolean,
+    @SerialName("languages") val languages: List<String> = emptyList(),
     @SerialName("shares") val shares: List<Share>,
 )

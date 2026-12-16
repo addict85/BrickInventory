@@ -11,7 +11,6 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonObject
 
 @Serializable
 public data class AddPartRequest(
@@ -43,7 +42,7 @@ public data class AddPartResponse(
 public data class BlColorTable(
     @SerialName("success") val success: Boolean,
     @SerialName("source") val source: String,
-    @SerialName("map") val map: JsonObject,
+    @SerialName("map") val map: Map<String, Int>,
     @SerialName("degraded") val degraded: List<String> = emptyList(),
 )
 

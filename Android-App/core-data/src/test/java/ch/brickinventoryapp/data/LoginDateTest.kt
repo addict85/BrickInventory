@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
 import androidx.test.core.app.ApplicationProvider
-import ch.brickinventoryapp.data.device.DevicesStore
 import ch.brickinventoryapp.data.testing.testTrustCipher
 import ch.brickinventoryapp.data.token.TokenStore
 import ch.brickinventoryapp.model.util.LockWipe
@@ -59,7 +58,7 @@ class LoginDateTest {
 
     private fun start(): TokenStore {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { areas += it }
-        return testTokenStore(store, Plain, DevicesStore(ctx, store, testTrustCipher()), scope, wipe).also { it.waitOnStart() }
+        return testTokenStore(store, Plain, TestDevice(ctx, store, testTrustCipher()), scope, wipe).also { it.waitOnStart() }
     }
 
     private fun signedIn(token: String = "tok-a"): TokenStore = start().also {

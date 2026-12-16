@@ -8,7 +8,6 @@ import ch.brickinventoryapp.model.domain.RunStatus
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
 
 @Serializable
 public data class ApiLimits(
@@ -45,7 +44,8 @@ public data class BricksetQueueResponse(
 
 @Serializable
 public data class CacheStatsResponse(
-    @SerialName("db_pool") val dbPool: JsonObject,
+    @SerialName("db_pool") val dbPool: DbPool,
+    @SerialName("last_backup_at") val lastBackupAt: String?,
     @SerialName("success") val success: Boolean,
     @SerialName("prices") val prices: Int,
     @SerialName("subsets") val subsets: Int,
@@ -294,7 +294,19 @@ public data class JobsResponseProxyHintVars(
 @Serializable
 public data class LogEntries(
     @SerialName("success") val success: Boolean,
-    @SerialName("entries") val entries: List<JsonObject>,
+    @SerialName("entries") val entries: List<LogEntriesEntriesEntry>,
+)
+
+@Serializable
+public data class LogEntriesEntriesEntry(
+    @SerialName("id") val id: Int,
+    @SerialName("occurred_at") val occurredAt: String,
+    @SerialName("action") val action: String,
+    @SerialName("details") val details: String?,
+    @SerialName("target_id") val targetId: Int?,
+    @SerialName("target_name") val targetName: String?,
+    @SerialName("admin_id") val adminId: Int?,
+    @SerialName("admin_name") val adminName: String?,
 )
 
 @Serializable
@@ -326,7 +338,7 @@ public data class PriceJobStateJob(
     @SerialName("last_run") val lastRun: String?,
     @SerialName("next_run") val nextRun: String?,
     @SerialName("last_errors") val lastErrors: Int,
-    @SerialName("log") val log: List<JsonElement?>,
+    @SerialName("log") val log: List<String>,
     @SerialName("last_duration") val lastDuration: Double? = null,
     @SerialName("last_updated") val lastUpdated: Double? = null,
     @SerialName("progress") val progress: PriceJobStateJobProgress? = null,
@@ -334,9 +346,9 @@ public data class PriceJobStateJob(
 
 @Serializable
 public data class PriceJobStateJobProgress(
-    @SerialName("current") val current: JsonElement?,
-    @SerialName("total") val total: JsonElement?,
-    @SerialName("set") val set: JsonElement?,
+    @SerialName("current") val current: Int,
+    @SerialName("total") val total: Int,
+    @SerialName("set") val set: String?,
 )
 
 @Serializable

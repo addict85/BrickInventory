@@ -15,6 +15,7 @@
  *   G  bildansicht() always false → red: “the browser's image view …”
  *   H  in cspMessageFree() the former split(':').slice(0, 4) instead of
  *      throttleAddress() → red: “shortened IPv6 addresses …” (20 instead of 10 free)
+ *   I  (15.12.2026) the old path dropped from the router → red: “the former path /csp-bericht …” (404)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -28,7 +29,7 @@ test('CSP reports', async t => {
   app.use(_req('src/http/cspReport.js').buildCspReportRouter(require('../helpers/sources').testServices().clock));
   const srv = app.listen(0);
   t.after(() => srv.close());
-  const basis = `http://127.0.0.1:${/** @type {import('node:net').AddressInfo} */ (srv.address()).port}/csp-bericht`;
+  const basis = `http://127.0.0.1:${/** @type {import('node:net').AddressInfo} */ (srv.address()).port}/csp-report`;
   const log = [];
   const original = console.warn;
   console.warn = (...a) => {
@@ -47,6 +48,15 @@ test('CSP reports', async t => {
     });
     return { status: r.status, text: await r.text() };
   };
+
+  await t.test('the former path /csp-bericht still takes reports from pages loaded before the update', async () => {
+    const r = await fetch(basis.replace('/csp-report', '/csp-bericht'), {
+      method: 'POST',
+      headers: { 'content-type': 'application/csp-report', 'x-forwarded-for': '198.51.100.77' },
+      body: '{}',
+    });
+    assert.equal(r.status, 204);
+  });
 
   await t.test('report-uri: rule, target and page, without the query part', async () => {
     const r = await notify(

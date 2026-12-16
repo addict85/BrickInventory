@@ -41,7 +41,7 @@ import org.robolectric.RobolectricTestRunner
  * Counter-checks (each alone, reverted):
  *   A  in PartsRepositoryImpl.updatePart `row?.version` → `null` → red “an offline edit names the version …”
  *      (no If-Match on the first request)
- *   B  `rebaseFollowers(area, p)` struck in Reconcile.jobRun → red “an offline edit names …” (the second edit
+ *   B  `followers(p, e.version)` → `null` in Reconcile.jobRun → red “an offline edit names …” (the second edit
  *      still names "7" and would collide with the device's own first edit)
  *   C  the `is SendOutcome.Conflict` branch holds nothing (only removes) → red “a conflict is held …” and
  *      “discarding a held edit …”

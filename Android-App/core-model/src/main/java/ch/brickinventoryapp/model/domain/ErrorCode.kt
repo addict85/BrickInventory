@@ -45,6 +45,7 @@ public enum class ErrorCode(public val identifier: String) {
     SHARE_MAIL_NOT_READY("share_mail_not_ready"),
     SHARE_EMAIL_INVALID("share_email_invalid"),
     SHARE_NAME_REQUIRED("share_name_required"),
+    SHARE_NAME_INVALID("share_name_invalid"),
     SHARE_VIEWS_REQUIRED("share_views_required");
 
     public companion object {

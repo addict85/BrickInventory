@@ -178,6 +178,7 @@ second_factor: rows
 second_factor_codes: rows
 share_access_log: rows
 share_codes: rows
+share_image_grants: rows
 share_sessions: rows
 shares: rows
 step_up_approvals: rows

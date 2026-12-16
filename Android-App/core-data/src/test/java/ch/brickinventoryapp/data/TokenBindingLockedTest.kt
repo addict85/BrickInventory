@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
 import androidx.test.core.app.ApplicationProvider
-import ch.brickinventoryapp.data.device.DevicesStore
 import ch.brickinventoryapp.data.redemption.RedemptionJob
 import ch.brickinventoryapp.data.redemption.RedemptionPlanner
 import ch.brickinventoryapp.data.testing.testTrustCipher
@@ -72,7 +71,7 @@ class TokenBindingLockedTest {
 
     private fun startParts(vault: TokenEncryption): TokenParts {
         val area = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { areas += it }
-        return testTokenParts(store, vault, DevicesStore(ctx, store, testTrustCipher()), area)
+        return testTokenParts(store, vault, TestDevice(ctx, store, testTrustCipher()), area)
     }
 
     private fun end() = areas.forEach { it.cancel() }.also { areas.clear() }

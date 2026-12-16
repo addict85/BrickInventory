@@ -52,6 +52,8 @@ internal data class SharesUiState(
     /** The list came at least once: a reload keeps it on screen instead of a spinner. */
     val loaded: Boolean = false,
     val mailReady: Boolean = false,
+    /** The mail languages the server offers for an invitation; empty from an older server. */
+    val languages: List<String> = emptyList(),
     val shares: List<OwnShare> = emptyList(),
     val form: InviteForm = InviteForm(),
     val invite: Operation = Operation.Done,

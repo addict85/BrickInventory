@@ -1,7 +1,6 @@
 package ch.brickinventoryapp.share
 
 import androidx.activity.ComponentActivity
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -10,33 +9,33 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.brickinventoryapp.dataapi.share.ShareResult
-import ch.brickinventoryapp.model.address.AddressRules
+import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.share.ui.screens.GuestComponentScreen
-import ch.brickinventoryapp.share.ui.screens.GuestWantedScreen
-import ch.brickinventoryapp.share.ui.viewmodel.SharedComponentViewModel
+import ch.brickinventoryapp.share.ui.screens.GuestSetItem
+import ch.brickinventoryapp.share.ui.screens.GuestWantedRoute
+import ch.brickinventoryapp.share.ui.viewmodel.ComponentLoads
 import ch.brickinventoryapp.share.ui.viewmodel.SharedWantedViewModel
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.lang.reflect.Proxy
 
 /**
- * The detail pages of a share's parts, minifigures and wishlist through their real ViewModels: the owner's header
+ * The details of a share's parts, minifigures and wishlist through their real loads: the owner's sheet with header
  * and „used in“ list, a set there opening the set detail, the wishlist's facts and links, and none of the
  * owner's storage field, take-over, price alert or delete.
  *
  * Counter-checks (15.12.2026, each alone, then reverted):
- *   A  SharedComponentViewModel asking part() for a figure (colorId null as 0) → red „a minifigure asks …“
- *   B  GuestComponentScreen's TableRow with onClick = {} → red „a part's detail …“ (nothing opened)
+ *   A  ComponentLoads asking part() for a figure (colorId null as 0) → red „a minifigure asks …“
+ *   B  SetItemDetail's UsedInSets with onOpenSet = {} → red „a part's detail …“ (nothing opened)
  *   C  GuestWantedScreen without WantedLinks → red „the wishlist detail …“ (no BrickLink button)
- *   D  GuestComponentScreen showing the spinner instead of AreaFailure → red „a part the share no longer …“
+ *   D  GuestSetItem passing Load.Loads for a failed answer → red „a part the share no longer …“ (a spinner)
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -50,18 +49,10 @@ class GuestDetailsTest {
     private val opened = mutableListOf<String>()
 
     private fun component(number: String, colorId: Int?) {
-        val args = buildMap<String, Any> {
-            put("id", "s1")
-            put("number", number)
-            colorId?.let { put("colorId", it) }
-        }
-        val vm = SharedComponentViewModel(server, SavedStateHandle(args))
+        val loads = ComponentLoads(CoroutineScope(Dispatchers.Main), server, "s1", number, colorId)
         val env = guest.env()
         compose.setContent {
-            BrickInventoryManagerTheme {
-                val usage by vm.usage.collectAsStateWithLifecycle()
-                GuestComponentScreen(usage, vm.number, env, { opened += it }, vm::retry, {})
-            }
+            BrickInventoryManagerTheme { GuestSetItem(loads, env, asDialog = false, onClose = {}, onOpenSet = { opened += it }) }
         }
         compose.waitForIdle()
     }
@@ -83,26 +74,17 @@ class GuestDetailsTest {
     }
 
     @Test
-    fun `a part the share no longer shows says so and offers to try again`() {
-        server.usage = ShareResult.Failed("nicht gefunden")
+    fun `a part the share no longer shows says so`() {
+        server.usage = ShareResult.Failure(Outcome.Failure.Server(404, "nicht gefunden"))
         component("3001", 5)
         compose.onNodeWithText("nicht gefunden", substring = true).assertExists()
-        compose.onNodeWithText(guest.text(R.string.common_retry)).assertExists()
     }
 
     @Test
     fun `the wishlist detail shows the facts, prices and links, without take-over or alert`() {
         val vm = SharedWantedViewModel(server, SavedStateHandle(mapOf("id" to "s1", "setNumber" to "75313-1", "condition" to "N")))
         val env = guest.env()
-        val addresses = Proxy.newProxyInstance(AddressRules::class.java.classLoader, arrayOf(AddressRules::class.java)) { _, m, _ ->
-            if (m.returnType == Boolean::class.javaPrimitiveType) false else null
-        } as AddressRules
-        compose.setContent {
-            BrickInventoryManagerTheme {
-                val detail by vm.detail.collectAsStateWithLifecycle()
-                GuestWantedScreen(detail, vm.setNumber, vm.condition, env, addresses, vm::retry) {}
-            }
-        }
+        compose.setContent { BrickInventoryManagerTheme { GuestWantedRoute(vm.loads, vm.condition, env, testAddresses) {} } }
         compose.waitForIdle()
         compose.onNodeWithTag("guest-wanted-detail").performScrollToNode(hasText("Star Wars"))
         compose.onNodeWithTag("guest-wanted-detail").performScrollToNode(hasText(guest.text(R.string.catalog_buy_bricklink)))

@@ -191,7 +191,6 @@ class LoginViewModelTest {
                 LoginSession(t.session, viewport, store, logout, NetworkAddressRules, RequestBinding.NONE),
                 QrPinRules(store, { it in roots }, NetworkAddressRules, question),
                 testAccountRepository(t.api),
-                t.hints,
                 saved,
                 testManagementRepository(t.api)
             )
@@ -268,6 +267,39 @@ class LoginViewModelTest {
             paths.responses["/api/v2/auth/register"] = """{"success":true,"email_sent":$sent,"console_mode":false}"""
             vm.forms.register("neu", "neu@example.org", "", "", "Neues-Passwort-1")
             assertEquals("email_sent=$sent", "t$sentence", vm.loginState.value.message.text)
+        }
+    }
+
+    /**
+     * The confirmation mail's language: French where the server's registration status offers it, English from an
+     * older server that names no languages (it would otherwise refuse "fr").
+     * Counter-checks (seen red): registrationOpen() not keeping `languages` → red (en instead of fr);
+     * register() sending appNumberLocale().language unchecked → red (fr to the older server).
+     */
+    @Test
+    fun `registration asks for French only where the server offers it`() {
+        val before = java.util.Locale.getDefault()
+        java.util.Locale.setDefault(java.util.Locale.forLanguageTag("fr-CH"))
+        try {
+            paths.responses["/api/v2/auth/register"] = """{"success":true,"email_sent":true,"console_mode":false}"""
+            for ((status, expected) in listOf(
+                """{"enabled":true,"languages":["de","en","fr","it"]}""" to "fr",
+                """{"enabled":true}""" to "en",
+            )) {
+                paths.responses["/api/v2/auth/registration-status"] = status
+                t.session.loginChanged(paths.server.url("/").toString(), loggedIn = false)
+                val vm = vm()
+                // The sign-in screen observes the status, as when the link to the form is shown.
+                val shown = CoroutineScope(Dispatchers.Main).launch { vm.registrationOpen.collect {} }
+                assertEquals(true, vm.registrationOpen.value)
+                val prior = paths.bodyBytes.size
+                vm.forms.register("neu", "neu@example.org", "", "", "Neues-Passwort-1")
+                shown.cancel()
+                val body = paths.bodyBytes.drop(prior).single { "\"username\"" in it }
+                assertTrue("$status → $body", "\"language\":\"$expected\"" in body)
+            }
+        } finally {
+            java.util.Locale.setDefault(before)
         }
     }
 

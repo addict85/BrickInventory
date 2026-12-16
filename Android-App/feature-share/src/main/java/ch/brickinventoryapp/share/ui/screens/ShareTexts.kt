@@ -9,20 +9,8 @@ import androidx.compose.material.icons.outlined.LockReset
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import ch.brickinventoryapp.dataapi.share.SharedView
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.share.ui.viewmodel.ShareProblem
-
-@Composable
-internal fun viewName(view: SharedView): String = stringResource(
-    when (view) {
-        SharedView.SETS -> R.string.share_view_sets
-        SharedView.PARTS -> R.string.share_view_parts
-        SharedView.MINIFIGS -> R.string.share_view_minifigs
-        SharedView.WANTED -> R.string.share_view_wanted
-        SharedView.FINANCES -> R.string.share_view_finances
-    },
-)
 
 /** Icon, heading and sentence of a problem that stands for the whole share. [owner] may be empty. */
 internal data class ProblemText(val symbol: ImageVector, val title: String, val text: String)

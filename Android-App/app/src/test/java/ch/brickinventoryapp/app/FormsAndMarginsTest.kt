@@ -52,7 +52,6 @@ import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.account.ui.screens.PriceAlarmsRoute
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
 import ch.brickinventoryapp.app.nav.AppTarget
-import ch.brickinventoryapp.app.nav.Tab
 import ch.brickinventoryapp.app.testing.Examples
 import ch.brickinventoryapp.collection.ui.BarcodeUiState
 import ch.brickinventoryapp.collection.ui.CollectionTarget
@@ -98,6 +97,7 @@ import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
 import ch.brickinventoryapp.ui.components.ProductImage
 import ch.brickinventoryapp.ui.components.Prompt
+import ch.brickinventoryapp.ui.components.Tab
 import ch.brickinventoryapp.ui.testing.SampleImages
 import ch.brickinventoryapp.ui.testing.driveUntil
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme

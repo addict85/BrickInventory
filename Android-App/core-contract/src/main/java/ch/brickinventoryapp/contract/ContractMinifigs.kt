@@ -10,7 +10,6 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonObject
 
 @Serializable
 public data class AddMinifigRequest(
@@ -54,10 +53,23 @@ public data class MinifigEditConflict(
 )
 
 @Serializable
+public data class MinifigPartRow(
+    @SerialName("part_number") val partNumber: String,
+    @SerialName("bl_part_number") val blPartNumber: String,
+    @SerialName("part_name") val partName: String?,
+    @SerialName("color_id") val colorId: Int,
+    @SerialName("color_name") val colorName: String?,
+    @SerialName("color_hex") val colorHex: String?,
+    @SerialName("is_spare") val isSpare: Boolean,
+    @SerialName("quantity") val quantity: Int,
+    @SerialName("image_url") val imageUrl: String?,
+)
+
+@Serializable
 public data class MinifigParts(
     @SerialName("success") val success: Boolean,
     @SerialName("source") val source: String,
-    @SerialName("parts") val parts: List<JsonObject>,
+    @SerialName("parts") val parts: List<MinifigPartRow>,
 )
 
 @Serializable

@@ -3,7 +3,6 @@ package ch.brickinventoryapp.data
 import android.content.Context
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
-import ch.brickinventoryapp.data.device.DevicesStore
 import ch.brickinventoryapp.data.testing.testTrustCipher
 import ch.brickinventoryapp.model.util.DeviceLock
 import ch.brickinventoryapp.model.util.LockWipe
@@ -78,7 +77,7 @@ class UnlockWakesReadTest {
     private fun scope() = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { areas += it }
 
     private fun start(wipe: LockWipe) =
-        testTokenStore(store, vault, DevicesStore(ctx, store, testTrustCipher()), scope(), wipe, lock = DeviceLock { vault.locked })
+        testTokenStore(store, vault, TestDevice(ctx, store, testTrustCipher()), scope(), wipe, lock = DeviceLock { vault.locked })
 
     @Test
     fun `the unlock wakes the token read of a process started while locked`() {
@@ -111,7 +110,7 @@ class UnlockWakesReadTest {
     @Test
     fun `an unlock between a locked attempt and the pause still wakes every read`() {
         val writer = scope()
-        testTokenStore(store, vault, DevicesStore(ctx, store, testTrustCipher()), writer, LockWipe(), lock = DeviceLock { vault.locked })
+        testTokenStore(store, vault, TestDevice(ctx, store, testTrustCipher()), writer, LockWipe(), lock = DeviceLock { vault.locked })
             .also {
                 runBlocking {
                     it.saveServerUrl("https://brick.example")

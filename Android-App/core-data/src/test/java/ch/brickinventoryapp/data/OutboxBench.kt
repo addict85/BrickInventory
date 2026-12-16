@@ -4,15 +4,13 @@ import ch.brickinventoryapp.data.local.EditingSender
 import ch.brickinventoryapp.data.local.Reconcile
 import ch.brickinventoryapp.data.local.SendOutcome
 import ch.brickinventoryapp.offline.Editing
-import ch.brickinventoryapp.offline.HeldItem
 import ch.brickinventoryapp.offline.Outbox
 import ch.brickinventoryapp.offline.OutboxPlanner
+import ch.brickinventoryapp.offline.Rebase
 import ch.brickinventoryapp.offline.testing.OutboxStorage
 import ch.brickinventoryapp.offline.testing.StorageInventory
 import ch.brickinventoryapp.offline.testing.testOfflineStore
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
 
 /**
  * Reconcile on the in-memory outbox, without Room, Robolectric or a server, so pitest can run it:
@@ -55,34 +53,14 @@ internal class ScriptedSender : EditingSender {
     }
 }
 
-/** The in-memory outbox plus what OutboxStorage leaves out: held edits, rebases, the clean-up before a run. */
+/** The in-memory outbox, recording the rebases and the clean-up before a run. */
 internal class RecordingOutbox(private val storage: OutboxStorage) : Outbox by storage {
-    val held = MutableStateFlow<List<Pair<String, HeldItem>>>(emptyList())
     val rebases = mutableListOf<List<String>>()
     var cleaned = mutableListOf<String>()
-    private var nextHeld = 100L
 
-    override suspend fun hold(area: String, item: HeldItem) {
-        held.value += area to item.copy(id = nextHeld++)
-    }
-
-    override fun held(area: String): Flow<List<HeldItem>> = held.map { l -> l.filter { it.first == area }.map { it.second } }
-
-    override suspend fun release(area: String, id: Long): HeldItem? {
-        val found = held.value.firstOrNull { it.first == area && it.second.id == id } ?: return null
-        held.value -= found
-        return found.second
-    }
-
-    // Through this class's hold, not the storage's: OutboxStorage keeps no held edits.
-    override suspend fun settle(area: String, id: Long, held: HeldItem?, discarded: Outbox.DiscardedItem?) {
-        discarded?.let { rememberDiscarded(area, it) }
-        held?.let { hold(area, it) }
-        remove(id)
-    }
-
-    override suspend fun rebase(area: String, entry: String, from: String, to: String) {
-        rebases += listOf(area, entry, from, to)
+    override suspend fun accept(area: String, id: Long, follow: Rebase?) {
+        follow?.let { rebases += listOf(area, it.entry, it.from, it.to) }
+        storage.accept(area, id, follow)
     }
 
     override suspend fun cleanUnreadable(area: String): Int {
@@ -90,5 +68,5 @@ internal class RecordingOutbox(private val storage: OutboxStorage) : Outbox by s
         return storage.cleanUnreadable(area)
     }
 
-    fun heldItems() = held.value.map { it.second }
+    suspend fun heldItems() = storage.held("a").first()
 }

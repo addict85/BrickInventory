@@ -33,6 +33,7 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.share.ui.viewmodel.Loaded
 import ch.brickinventoryapp.share.ui.viewmodel.Paged
 import ch.brickinventoryapp.ui.components.HintText
+import ch.brickinventoryapp.ui.components.LocalOpenDetail
 import ch.brickinventoryapp.ui.components.Moved
 import ch.brickinventoryapp.ui.components.ReadableColumns
 import ch.brickinventoryapp.ui.components.SkeletonRaster
@@ -142,6 +143,8 @@ private fun GuestRaster(
     gridState: LazyGridState,
 ) {
     val columns = ReadableColumns(160.dp)
+    // The set whose detail is open next to the gallery is marked, as the owner's.
+    val chosen = LocalOpenDetail.current
     BoxWithConstraints {
         val density = LocalDensity.current
         val singleColumn = with(columns) { density.count(maxWidth - Spacing.medium * 2, Spacing.small) } <= 1
@@ -160,7 +163,10 @@ private fun GuestRaster(
             itemsIndexed(page.sets, key = { _, s -> s.setNumber }) { index, set ->
                 Moved {
                     // The owner's tile shows only a market price (tileMarketPrice), never the purchase fallback.
-                    SetCard(set, env.serverUrl, env.imageLoader, actions.open, index, page.prices[set.setNumber], page.currency, row = row)
+                    SetCard(
+                        set, env.serverUrl, env.imageLoader, actions.open, index, page.prices[set.setNumber], page.currency,
+                        picked = set.setNumber == chosen, row = row,
+                    )
                 }
             }
             loadMore(state.sets.more, state.sets.loadingMore, page.sets.size, actions.more)

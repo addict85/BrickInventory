@@ -25,6 +25,8 @@
  *      Content-Type" (the valid v2 proof 401 instead of 200)
  *   K  (12.12.2026) readProof() drops `v` (every proof read as version 1) → red: "version 2 signs …"
  *      (a valid v2 proof 401 request_proof_invalid)
+ *   L  (15.12.2026) imageUser() asking requestUserId() again after the guard (as before) → red: "a valid proof
+ *      also opens images …" (/images 401 instead of 404: the second check spends the proof's nonce again)
  */
 require('../helpers/system-frame');
 const test = require('node:test');
@@ -160,6 +162,13 @@ test('device-bound app tokens', { concurrency: 1, timeout: 60_000 }, async t => 
       body: JSON.stringify({ name: 'Signiert' }),
     });
     assert.equal(created.status, 200, JSON.stringify(created.body));
+  });
+
+  await t.test('a valid proof also opens images and files', async () => {
+    for (const target of ['/images/sets/none.jpg', `/data/uploads/${uid}/x.pdf`]) {
+      const r = await signed(key, bound, target);
+      assert.equal(r.status, 404, `${target}: ${JSON.stringify(r.body)}`);
+    }
   });
 
   await t.test('the body must be the one signed', async () => {

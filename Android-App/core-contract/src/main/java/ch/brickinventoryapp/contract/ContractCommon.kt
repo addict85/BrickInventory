@@ -92,6 +92,14 @@ public data class CsvImportRow(
 )
 
 @Serializable
+public data class DbPool(
+    @SerialName("total") val total: Int,
+    @SerialName("idle") val idle: Int,
+    @SerialName("waiting") val waiting: Int,
+    @SerialName("active") val active: Int,
+)
+
+@Serializable
 public data class Done(
     @SerialName("success") val success: Boolean,
 )
@@ -240,6 +248,9 @@ public data class NewShare(
     @SerialName("show_purchase_prices") val showPurchasePrices: Boolean = false,
     @SerialName("valid_days") val validDays: Int = 0,
     @SerialName("language") val language: String = "",
+    @SerialName("password") val password: String? = null,
+    @SerialName("code") val code: String? = null,
+    @SerialName("passkey") val passkey: JsonObject? = null,
 )
 
 @Serializable

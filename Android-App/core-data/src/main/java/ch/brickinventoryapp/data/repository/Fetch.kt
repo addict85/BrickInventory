@@ -11,6 +11,7 @@ import ch.brickinventoryapp.offline.Domain
 import ch.brickinventoryapp.offline.Editing
 import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.OfflineStore.Effect
+import ch.brickinventoryapp.offline.serialized
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
@@ -67,21 +68,22 @@ private const val MAX_PAGES = 500
 /**
  * Write with an outbox: online directly, otherwise (or when something already waits, to keep the order) buffered and
  * applied locally. Both attempts carry the same Idempotency-Key, so a lost response does not make the server act twice.
+ * One write at a time ([serialized]): a direct attempt still running counts as waiting for the next.
  */
 internal suspend fun <T> OfflineStore.write(
     editing: Editing,
     spare: () -> T,
     direct: suspend (key: String) -> Outcome<T>,
-): Outcome<T> {
+): Outcome<T> = serialized {
     val key = queue.newKey()
-    if (queue.waiting() && queue.buffer(editing, key)) return Outcome.Success(spare(), buffered = true)
+    if (queue.waiting() && queue.buffer(editing, key)) return@serialized Outcome.Success(spare(), buffered = true)
     val before = area()
     val r = direct(key)
     if (r is Outcome.Failure && r.transient && queue.buffer(editing, key)) {
-        return Outcome.Success(spare(), buffered = true)
+        return@serialized Outcome.Success(spare(), buffered = true)
     }
     if (r is Outcome.Success) applyInSameArea(editing, before)
-    return r
+    r
 }
 
 /**

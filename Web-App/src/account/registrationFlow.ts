@@ -7,7 +7,7 @@ import { inSystemContext } from '../infra/accountContext';
 import { tokenDigest } from './deviceAuth';
 import { computeHowRegistration, register } from './accounts';
 import { targetThrottled } from './targetThrottle';
-import { asDuplicate } from '../infra/errorTexts';
+import { asDuplicate, type Language } from '../infra/errorTexts';
 import type { AccountContext } from './context';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -42,7 +42,7 @@ export interface Registration {
   first_name?: string | null | undefined;
   last_name?: string | null | undefined;
   password: string;
-  lang: 'de' | 'en';
+  lang: Language;
 }
 
 /** A taken address or a taken name computes as long as a new account.

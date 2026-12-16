@@ -24,7 +24,9 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -55,6 +57,22 @@ import ch.brickinventoryapp.ui.theme.Spacing
 public val LocalOpenDetail: ProvidableCompositionLocal<String?> = staticCompositionLocalOf<String?> { null }
 
 /**
+ * What the scaffold puts above its content (the collection switcher). A [ListAndDetail] takes it into its list
+ * column, so it does not span the detail as if it steered that too; [placed] tells the scaffold to leave it out.
+ */
+@Stable
+public class ListHeader {
+    public var placed: Boolean by mutableStateOf(false)
+        internal set
+
+    /** Set by the scaffold on every composition, like rememberUpdatedState. */
+    public var content: @Composable () -> Unit by mutableStateOf({})
+}
+
+/** The header of the surrounding scaffold; null where there is none. */
+public val LocalListHeader: ProvidableCompositionLocal<ListHeader?> = staticCompositionLocalOf<ListHeader?> { null }
+
+/**
  * List on the left, detail on the right — on wide windows ([ch.brickinventoryapp.ui.listAndDetail]). The list keeps a
  * good two-fifths, so its grid has two columns; the detail gets the rest and thus stays readable in one column. Whether
  * side by side is decided by the caller based on the window, because the scaffold (side rail) depends on it too.
@@ -75,17 +93,32 @@ public fun ListAndDetail(
     var row by remember { mutableStateOf<Rect?>(null) }
     val split = row?.let { r -> hinge?.let { hingeSplit(it.left, it.right, r.left, r.right) } }
     val density = LocalDensity.current
-    Row(modifier.fillMaxSize().onGloballyPositioned { row = it.boundsInWindow() }) {
-        if (split != null) {
-            // On a foldable the panes meet at the hinge: no text runs across the fold.
-            Box(Modifier.width(with(density) { split.first.toDp() }).fillMaxHeight()) { list() }
-            Spacer(Modifier.width(with(density) { split.second.toDp() }))
-        } else {
-            Box(Modifier.weight(0.42f).fillMaxHeight()) { list() }
-            VerticalDivider()
+    val header = LocalListHeader.current
+    if (header != null) {
+        DisposableEffect(header) {
+            header.placed = true
+            onDispose { header.placed = false }
         }
-        Box(Modifier.weight(0.58f).fillMaxHeight()) {
-            CompositionLocalProvider(LocalInDetailArea provides true) { detail() }
+    }
+    val withHeader: @Composable () -> Unit = {
+        Column(Modifier.fillMaxSize()) {
+            header?.content?.invoke()
+            Box(Modifier.weight(1f)) { list() }
+        }
+    }
+    Row(modifier.fillMaxSize().onGloballyPositioned { row = it.boundsInWindow() }) {
+        CompositionLocalProvider(LocalListHeader provides null) {
+            if (split != null) {
+                // On a foldable the panes meet at the hinge: no text runs across the fold.
+                Box(Modifier.width(with(density) { split.first.toDp() }).fillMaxHeight()) { withHeader() }
+                Spacer(Modifier.width(with(density) { split.second.toDp() }))
+            } else {
+                Box(Modifier.weight(0.42f).fillMaxHeight()) { withHeader() }
+                VerticalDivider()
+            }
+            Box(Modifier.weight(0.58f).fillMaxHeight()) {
+                CompositionLocalProvider(LocalInDetailArea provides true) { detail() }
+            }
         }
     }
 }

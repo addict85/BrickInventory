@@ -68,10 +68,19 @@ Drei Wege zum Zertifikat für `BRICK_HOST`, beim Start gewählt:
 
 Ohne einen davon startet Caddy nicht. Port 80 leitet nur um, `/ca.crt` gibt es nur
 über HTTPS, und das Log nennt den Fingerabdruck zum Vergleich. Nur `root.crt`
-verlässt Caddy: die Schleife im Startskript kopiert sie in das Volume `ca-root`,
+verlässt Caddy: die Schleife im Startskript (`caddy-entrypoint.sh`, in den Container eingehängt) kopiert sie in das Volume `ca-root`,
 das `app` nur lesend sieht. `CADDY_ENABLED=0` lässt `caddy` und
 `caddy-permissions` weg, für einen eigenen Proxy vor der App an `PROXY_IP`
 (README.md, „Eigener Proxy statt Caddy“).
+
+Mit einem öffentlichen Zertifikat merkt sich die Android-App neben der Wurzel auch
+den Schlüssel des Serverzertifikats (Android-App/docs/SECURITY.md, „Neuer
+Serverschlüssel unter öffentlicher CA“). Jede Erneuerung mit neuem Schlüssel fragt
+deshalb einmal nach dem neuen Fingerabdruck. Caddy erzeugt bei `BRICK_TLS=acme` mit
+jeder Erneuerung (etwa alle 60 Tage) einen neuen Schlüssel. Wer das Zertifikat vor
+einem eigenen Proxy selbst holt, erneuert besser mit demselben Schlüssel (certbot
+`--reuse-key`), damit die Rückfrage selten bleibt und nicht zur Gewohnheit wird. Mit
+der eigenen CA wird die Wurzel gepinnt; dort fragt keine Erneuerung.
 
 <a id="alte-namen"></a>
 <a id="alte-dienstnamen"></a>

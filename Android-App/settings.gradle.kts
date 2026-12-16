@@ -40,12 +40,8 @@ dependencyResolutionManagement {
 rootProject.name = "BrickInventoryManager"
 include(":app")
 
-// Dependencies only in this direction: app → feature-* → core-*; no area
-// knows another, and an area sees the data layer only through core-data-api. Among the core
-// modules: core-services → core-data → core-data-api, core-offline → core-security → core-network →
-// core-model; core-navigation → core-state → core-session → core-data-api; core-purchases → core-state; core-ui → core-auth, core-ui-state → core-model.
-// Inside app only app/di (and the Hilt root BrickInventoryApp) names the implementation modules.
-// The rule: build-logic/…/edges/ModuleEdges.kt (task moduleEdgesCheck).
+// Dependencies only in this direction: app → feature-* → core-*; no area knows another. The allowed
+// edges have one source: build-logic/…/edges/ModuleEdges.kt (task moduleEdgesCheck), described in docs/MODULES.md.
 include(":core-model")
 include(":core-ui-state")
 include(":core-contract")

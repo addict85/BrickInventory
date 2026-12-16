@@ -32,7 +32,6 @@ internal class StoreStockReconciliation @Inject constructor(
         figures()
     }
 
-    override fun setsChanged(): Flow<Unit> = store.altered(Slots.SETS)
     override fun partsChanged(): Flow<Unit> = store.altered(Slots.PARTS, Slots.MANUAL_PARTS)
     override fun minifigsChanged(): Flow<Unit> = store.altered(Slots.FIGURES, Slots.MANUAL_FIGURES)
     override fun inventoryChanged(): Flow<Unit> =

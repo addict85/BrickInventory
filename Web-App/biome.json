@@ -192,6 +192,10 @@
       ]
     },
     {
+      "path": "./biome/numeric-row-fields.grit",
+      "includes": ["src/*/repository/**", "src/*/readModel.ts", "src/*/readPort.ts"]
+    },
+    {
       "path": "./biome/row-names.grit",
       "includes": [
         "server.ts",

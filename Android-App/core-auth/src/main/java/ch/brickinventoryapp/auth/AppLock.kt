@@ -8,7 +8,16 @@ import kotlinx.coroutines.flow.asStateFlow
  * Locks the app after the chosen minutes in the background. [clock] is monotonic, so a changed clock extends nothing
  * and the count survives the process; [devicesStart] (BOOT_COUNT) detects the restart that resets it.
  */
-public class AppLock(private val clock: () -> Long, private val store: Store, private val devicesStart: () -> Int? = { null }) {
+public class AppLock(
+    private val clock: () -> Long,
+    private val store: Store,
+    /**
+     * Confirms a weaker lock before it applies (the activity's [StepGuard]). Without one, only stricter choices
+     * pass: otherwise whoever briefly holds the unlocked phone would turn the lock off in its own settings.
+     */
+    private val confirmWeaker: (next: () -> Unit) -> Unit = {},
+    private val devicesStart: () -> Int? = { null },
+) {
 
     /** Per device; [minutes] 0 means off. [locked] lives here, so rotating or ending the process doesn't unlock. */
     public interface Store {
@@ -28,7 +37,13 @@ public class AppLock(private val clock: () -> Long, private val store: Store, pr
     private val _locked = MutableStateFlow(store.locked())
     public val locked: StateFlow<Boolean> = _locked.asStateFlow()
 
+    /** A shorter deadline applies at once; off or a longer one only after [confirmWeaker]. */
     public fun setMinutes(minutes: Int) {
+        if (minutes == _minutes.value) return
+        if (stricter(minutes, _minutes.value)) apply(minutes) else confirmWeaker { apply(minutes) }
+    }
+
+    private fun apply(minutes: Int) {
         store.setMinutes(minutes)
         _minutes.value = minutes
     }
@@ -63,6 +78,9 @@ public class AppLock(private val clock: () -> Long, private val store: Store, pr
 
     public companion object {
         public const val MINUTE_MS: Long = 60_000L
+
+        /** Does [new] lock at least as soon as [old]? 0 is off and thus the weakest. */
+        internal fun stricter(new: Int, old: Int): Boolean = new != 0 && (old == 0 || new <= old)
 
         /** The choice in settings; 0 is off. */
         public val CHOICE: List<Int> = listOf(0, 1, 5, 15, 30)

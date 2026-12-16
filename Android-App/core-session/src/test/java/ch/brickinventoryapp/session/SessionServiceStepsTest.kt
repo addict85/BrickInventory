@@ -82,7 +82,6 @@ class SessionServiceStepsTest {
         override suspend fun parts(): Outcome<Unit> = Outcome.Success(Unit)
         override suspend fun figures(): Outcome<Unit> = Outcome.Success(Unit)
         override suspend fun stock() = Unit
-        override fun setsChanged(): Flow<Unit> = emptyFlow()
         override fun partsChanged(): Flow<Unit> = emptyFlow()
         override fun minifigsChanged(): Flow<Unit> = emptyFlow()
         override fun inventoryChanged(): Flow<Unit> = emptyFlow()

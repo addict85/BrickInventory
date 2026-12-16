@@ -6,7 +6,7 @@ import type { Query } from '../contract';
 import { periodFrom } from '../finances';
 import type { SharesContext } from './context';
 import type { Guest } from './guest';
-import { amount, ifPrices, image } from './views';
+import { amount, ifPrices, image, isoTime } from './views';
 
 type Row = Record<string, unknown>;
 const text = (v: unknown): string | null => (v === null || v === undefined ? null : String(v));
@@ -30,7 +30,7 @@ function valued(r: Row, g: Guest) {
       ? acqs.map(a => ({
           condition: String(a.condition ?? 'N'),
           quantity: Number(a.quantity ?? 0),
-          created_at: text(a.created_at),
+          created_at: isoTime(a.created_at),
           purchase_price: amount(a.purchase_price),
           purchase_total: amount(a.purchase_total),
           avg_price: amount(a.avg_price),
@@ -69,7 +69,7 @@ export async function guestValuationSets(k: SharesContext, g: Guest, q: Valuatio
       set_number: String(s.set_number),
       name: text(s.name),
       year: s.year == null ? null : Number(s.year),
-      added_at: text(s.added_at),
+      added_at: isoTime(s.added_at),
       min_price: amount(s.min_price),
       max_price: amount(s.max_price),
       qty_avg_price: amount(s.qty_avg_price),

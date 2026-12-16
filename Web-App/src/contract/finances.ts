@@ -1,5 +1,17 @@
 import { z } from 'zod';
-import { type Route, AccountName, time, whole, query, Q, outdated, PERCENT_TEXT, PAGE, PAGES_DETAIL } from './base';
+import {
+  type Route,
+  AccountName,
+  time,
+  whole,
+  query,
+  Q,
+  outdated,
+  PERCENT_TEXT,
+  PAGE,
+  PAGES_DETAIL,
+  CALLERS,
+} from './base';
 import { FigValuationItem, PartValuationItem, TILE_VALUES, ValuationAcquisition } from './shared';
 
 export const ConditionValuation = z.looseObject({
@@ -228,9 +240,19 @@ export const PriceHistoryPoint = z.looseObject({
   max_price: z.number().nullable().optional(),
 });
 
+/** The cached price row of one condition, avg_price already the market price (avg, else qty_avg). */
+export const PriceNow = z.looseObject({
+  condition: z.string(),
+  avg_price: z.number().nullable(),
+  qty_avg_price: z.number().nullable(),
+  min_price: z.number().nullable(),
+  max_price: z.number().nullable(),
+  fetched_at: time,
+});
+
 export const PriceHistoryResponse = z.looseObject({
   condition: z.string().nullable().optional(),
-  current: z.unknown().optional(),
+  current: z.looseObject({ N: PriceNow.nullable(), U: PriceNow.nullable() }).optional(),
   success: z.boolean(),
   /** Only for the set. */
   set_number: z.string().optional(),
@@ -328,6 +350,7 @@ export const ValuationResponse = z.looseObject({
 
 export const routes = {
   'GET /api/v2/sets/:setNumber/price': {
+    clients: CALLERS.appOwnRead,
     response: SetPriceResponse,
     query: query({
       accounts: Q.accounts,
@@ -360,7 +383,11 @@ export const routes = {
     response: FigsValuationResponse,
     query: query({ accounts: Q.accounts, ...PAGE }),
   },
-  'GET /api/v2/finance/pnl': { response: PnlResponse, query: query({ accounts: Q.accounts, ...PAGE }) },
+  'GET /api/v2/finance/pnl': {
+    clients: CALLERS.appOwnRead,
+    response: PnlResponse,
+    query: query({ accounts: Q.accounts, ...PAGE }),
+  },
   'GET /api/v2/finance/valuation': { response: ValuationResponse, query: query({ accounts: Q.accounts, ...PAGE }) },
   'GET /api/v2/finance/overview': {
     small: true,

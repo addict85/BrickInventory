@@ -1,0 +1,10 @@
+// NUMERIC arrives as number (db/database.ts) and the repositories cast counts to ::int: a row field
+// for money or a count typed as text is a lie the compiler then defends, and every caller ends up
+// converting it again. Type it number; a bigint count gets ::int in the SQL.
+language js
+
+TsPropertySignatureTypeMember(name=$name, type_annotation=$type) as $hit where {
+  $name <: r"^[A-Za-z_]*(?:price|_total|amount|coverage|_count)$",
+  $type <: contains TsStringType(),
+  register_diagnostic(span=$hit, message="Money or count typed as text in a row: NUMERIC arrives as number, cast counts with ::int.", severity="error")
+}

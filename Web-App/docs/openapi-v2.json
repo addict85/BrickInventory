@@ -125,7 +125,10 @@
             }
           }
         },
-        "x-small": true
+        "x-small": true,
+        "x-clients": [
+          "web"
+        ]
       }
     },
     "/api/v2/admin/brickset-queue": {
@@ -637,7 +640,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "ops"
+        ]
       }
     },
     "/api/v2/admin/image-diag/{setNumber}": {
@@ -678,7 +684,10 @@
             }
           }
         },
-        "x-small": true
+        "x-small": true,
+        "x-clients": [
+          "ops"
+        ]
       }
     },
     "/api/v2/admin/img-probe": {
@@ -727,7 +736,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "ops"
+        ]
       }
     },
     "/api/v2/admin/job-queue": {
@@ -879,7 +891,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "android"
+        ]
       }
     },
     "/api/v2/admin/job-queue/kind/{kind}": {
@@ -1084,7 +1099,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "web"
+        ]
       }
     },
     "/api/v2/admin/jobs": {
@@ -1207,7 +1225,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "ops"
+        ]
       }
     },
     "/api/v2/admin/redownload-missing-images": {
@@ -1618,7 +1639,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "web"
+        ]
       }
     },
     "/api/v2/auth/cancel-takeover": {
@@ -1667,7 +1691,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "web"
+        ]
       }
     },
     "/api/v2/auth/change-password": {
@@ -1806,7 +1833,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "web"
+        ]
       }
     },
     "/api/v2/auth/confirm-email/preview": {
@@ -1851,7 +1881,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "web"
+        ]
       }
     },
     "/api/v2/auth/email-not-me": {
@@ -1900,7 +1933,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "web"
+        ]
       }
     },
     "/api/v2/auth/forgot-password": {
@@ -1994,7 +2030,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "web"
+        ]
       }
     },
     "/api/v2/auth/login": {
@@ -2059,7 +2098,17 @@
                   "without_token": {
                     "type": "boolean"
                   },
-                  "label": {},
+                  "label": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 10000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "never_expires": {
                     "type": "boolean"
                   },
@@ -2209,7 +2258,17 @@
                   "with_token": {
                     "type": "boolean"
                   },
-                  "label": {},
+                  "label": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 10000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "never_expires": {
                     "type": "boolean"
                   },
@@ -2744,14 +2803,27 @@
                     "type": "string",
                     "maxLength": 200
                   },
-                  "label": {}
+                  "label": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 10000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
                 },
                 "additionalProperties": false
               }
             }
           }
         },
-        "x-secret": true
+        "x-secret": true,
+        "x-clients": [
+          "android"
+        ]
       }
     },
     "/api/v2/auth/qr-login/collect": {
@@ -2800,7 +2872,10 @@
             }
           }
         },
-        "x-secret": true
+        "x-secret": true,
+        "x-clients": [
+          "android"
+        ]
       }
     },
     "/api/v2/auth/qr-login/discard": {
@@ -2846,7 +2921,10 @@
             }
           }
         },
-        "x-secret": true
+        "x-secret": true,
+        "x-clients": [
+          "android"
+        ]
       }
     },
     "/api/v2/auth/qr-pairing/{id}": {
@@ -2886,7 +2964,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "web"
+        ]
       }
     },
     "/api/v2/auth/qr-pairing/{id}/confirm": {
@@ -2942,7 +3023,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "web"
+        ]
       }
     },
     "/api/v2/auth/qr-pairing/{id}/reject": {
@@ -2993,7 +3077,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "web"
+        ]
       }
     },
     "/api/v2/auth/qr-token": {
@@ -3101,7 +3188,10 @@
         "x-secret": true,
         "x-step-up": {
           "password": "password"
-        }
+        },
+        "x-clients": [
+          "web"
+        ]
       }
     },
     "/api/v2/auth/register": {
@@ -3209,7 +3299,8 @@
               }
             }
           }
-        }
+        },
+        "x-small": true
       }
     },
     "/api/v2/auth/resend-confirmation": {
@@ -3254,7 +3345,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "web"
+        ]
       }
     },
     "/api/v2/auth/reset-password": {
@@ -3303,7 +3397,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "web"
+        ]
       }
     },
     "/api/v2/auth/rotate-token": {
@@ -3344,7 +3441,10 @@
             }
           }
         },
-        "x-secret": true
+        "x-secret": true,
+        "x-clients": [
+          "android"
+        ]
       }
     },
     "/api/v2/auth/second-factor": {
@@ -3735,7 +3835,17 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "label": {},
+                  "label": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 10000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "never_expires": {
                     "type": "boolean"
                   },
@@ -3795,7 +3905,10 @@
         "x-secret": true,
         "x-step-up": {
           "password": "password"
-        }
+        },
+        "x-clients": [
+          "ops"
+        ]
       }
     },
     "/api/v2/auth/users": {
@@ -3825,7 +3938,10 @@
             }
           }
         },
-        "x-small": true
+        "x-small": true,
+        "x-clients": [
+          "web"
+        ]
       },
       "post": {
         "tags": [
@@ -3951,7 +4067,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "web"
+        ]
       }
     },
     "/api/v2/auth/users/{id}": {
@@ -4046,7 +4165,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "web"
+        ]
       }
     },
     "/api/v2/auth/users/{id}/active": {
@@ -4161,7 +4283,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "web"
+        ]
       }
     },
     "/api/v2/auth/users/{id}/admin": {
@@ -4276,7 +4401,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "web"
+        ]
       }
     },
     "/api/v2/auth/users/{id}/approve": {
@@ -4371,7 +4499,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "web"
+        ]
       }
     },
     "/api/v2/auth/users/{id}/password": {
@@ -4470,7 +4601,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "web"
+        ]
       }
     },
     "/api/v2/auth/users/{id}/second-factor": {
@@ -4565,7 +4699,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "web"
+        ]
       }
     },
     "/api/v2/catalog/bricklink": {
@@ -4605,7 +4742,9 @@
               }
             }
           }
-        }
+        },
+        "deprecated": true,
+        "description": "No client calls it: every set row carries its `bricklink` link. Dropped with API version 3."
       }
     },
     "/api/v2/catalog/meta": {
@@ -4903,7 +5042,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "android"
+        ]
       }
     },
     "/api/v2/device/key/nonce": {
@@ -4944,7 +5086,10 @@
             }
           }
         },
-        "x-secret": true
+        "x-secret": true,
+        "x-clients": [
+          "android"
+        ]
       }
     },
     "/api/v2/device/step/approval": {
@@ -5000,7 +5145,10 @@
             }
           }
         },
-        "x-secret": true
+        "x-secret": true,
+        "x-clients": [
+          "android"
+        ]
       }
     },
     "/api/v2/device/step/challenge": {
@@ -5053,7 +5201,10 @@
             }
           }
         },
-        "x-secret": true
+        "x-secret": true,
+        "x-clients": [
+          "android"
+        ]
       }
     },
     "/api/v2/finance/minifigs-valuation": {
@@ -5329,7 +5480,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "android"
+        ]
       }
     },
     "/api/v2/finance/valuation": {
@@ -5429,7 +5583,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "ops"
+        ]
       }
     },
     "/api/v2/health/live": {
@@ -5458,7 +5615,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "ops"
+        ]
       }
     },
     "/api/v2/health/ready": {
@@ -5487,7 +5647,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "ops"
+        ]
       }
     },
     "/api/v2/inventory": {
@@ -6357,7 +6520,10 @@
             }
           }
         },
-        "x-small": true
+        "x-small": true,
+        "x-clients": [
+          "web"
+        ]
       }
     },
     "/api/v2/minifigs/{figNumber}/price-history": {
@@ -7942,7 +8108,10 @@
             }
           }
         },
-        "x-small": true
+        "x-small": true,
+        "x-clients": [
+          "web"
+        ]
       }
     },
     "/api/v2/parts/brick-colors": {
@@ -8604,7 +8773,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "android"
+        ]
       }
     },
     "/api/v2/sets/{setNumber}": {
@@ -9188,7 +9360,10 @@
             }
           }
         },
-        "x-small": true
+        "x-small": true,
+        "x-clients": [
+          "web"
+        ]
       },
       "put": {
         "tags": [
@@ -9385,7 +9560,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "web"
+        ]
       }
     },
     "/api/v2/sets/{setNumber}/instructions/{id}": {
@@ -9486,7 +9664,10 @@
             }
           }
         },
-        "x-small": true
+        "x-small": true,
+        "x-clients": [
+          "web"
+        ]
       }
     },
     "/api/v2/sets/{setNumber}/instructions/upload": {
@@ -9699,7 +9880,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "android"
+        ]
       }
     },
     "/api/v2/sets/{setNumber}/parts": {
@@ -9750,7 +9934,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "web"
+        ]
       }
     },
     "/api/v2/sets/{setNumber}/parts-list": {
@@ -9865,7 +10052,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "android"
+        ]
       }
     },
     "/api/v2/sets/{setNumber}/price-history": {
@@ -10213,7 +10403,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "android"
+        ]
       }
     },
     "/api/v2/sets/export/rebrickable": {
@@ -10238,7 +10431,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "web"
+        ]
       }
     },
     "/api/v2/sets/household-members": {
@@ -11154,7 +11350,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "web"
+        ]
       }
     },
     "/api/v2/settings/admin/theme": {
@@ -11266,7 +11465,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "web"
+        ]
       }
     },
     "/api/v2/settings/export/data": {
@@ -11695,7 +11897,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "web"
+        ]
       }
     },
     "/api/v2/settings/raw": {
@@ -11724,7 +11929,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "web"
+        ]
       }
     },
     "/api/v2/settings/sessions": {
@@ -11754,7 +11962,10 @@
             }
           }
         },
-        "x-small": true
+        "x-small": true,
+        "x-clients": [
+          "web"
+        ]
       }
     },
     "/api/v2/settings/sessions/{sessionId}": {
@@ -11805,7 +12016,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "web"
+        ]
       }
     },
     "/api/v2/settings/sessions/end-others": {
@@ -11921,7 +12135,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "web"
+        ]
       }
     },
     "/api/v2/settings/setup/complete": {
@@ -11961,7 +12178,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "web"
+        ]
       }
     },
     "/api/v2/settings/smtp-test": {
@@ -12049,7 +12269,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "web"
+        ]
       }
     },
     "/api/v2/settings/test-source": {
@@ -12097,7 +12320,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "web"
+        ]
       }
     },
     "/api/v2/settings/theme": {
@@ -12155,7 +12381,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "web"
+        ]
       }
     },
     "/api/v2/settings/tokens": {
@@ -12372,7 +12601,9 @@
               }
             }
           }
-        }
+        },
+        "deprecated": true,
+        "description": "Use GET /api/v2/settings (settings.effective_condition), which both apps read. Kept for the app up to android-v2026.12.10; dropped with API version 3."
       }
     },
     "/api/v2/settings/user/theme": {
@@ -12454,7 +12685,10 @@
             }
           }
         },
-        "x-small": true
+        "x-small": true,
+        "x-clients": [
+          "web"
+        ]
       }
     },
     "/api/v2/share/confirm": {
@@ -12564,7 +12798,9 @@
               }
             }
           }
-        }
+        },
+        "deprecated": true,
+        "description": "Use GET /api/v2/share/finances/{sets,parts,minifigs,overview}, the views both guest clients read; no released client calls it. Dropped with API version 3."
       }
     },
     "/api/v2/share/finances/minifigs": {
@@ -13677,7 +13913,8 @@
               }
             }
           }
-        }
+        },
+        "x-linked": true
       }
     },
     "/api/v2/share/sets/{setNumber}/price-history": {
@@ -13763,7 +14000,8 @@
               }
             }
           }
-        }
+        },
+        "x-linked": true
       }
     },
     "/api/v2/share/stats": {
@@ -14024,7 +14262,52 @@
                     "type": "string",
                     "enum": [
                       "de",
-                      "en"
+                      "en",
+                      "fr",
+                      "it"
+                    ]
+                  },
+                  "password": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 1024
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "code": {
+                    "anyOf": [
+                      {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 64
+                          },
+                          {
+                            "type": "number"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "passkey": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {}
+                      },
+                      {
+                        "type": "null"
+                      }
                     ]
                   }
                 },
@@ -14037,6 +14320,9 @@
               }
             }
           }
+        },
+        "x-step-up": {
+          "password": "password"
         }
       }
     },
@@ -14088,12 +14374,58 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 365
+                  },
+                  "password": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 1024
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "code": {
+                    "anyOf": [
+                      {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 64
+                          },
+                          {
+                            "type": "number"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "passkey": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {}
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "additionalProperties": false
               }
             }
           }
+        },
+        "x-step-up": {
+          "password": "password"
         }
       }
     },
@@ -16047,7 +16379,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "web"
+        ]
       }
     },
     "/api/v2/wanted/{setNumber}/{condition}": {
@@ -17464,7 +17799,11 @@
             "propertyNames": {
               "type": "string"
             },
-            "additionalProperties": {}
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
           },
           "degraded": {
             "type": "array",
@@ -17536,7 +17875,36 @@
             "propertyNames": {
               "type": "string"
             },
-            "additionalProperties": {}
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "number": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "exact": {
+                  "type": "boolean"
+                },
+                "resolved": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "type",
+                "number",
+                "exact",
+                "resolved"
+              ],
+              "additionalProperties": {}
+            }
           }
         },
         "required": [
@@ -17670,11 +18038,13 @@
         "type": "object",
         "properties": {
           "db_pool": {
-            "type": "object",
-            "propertyNames": {
-              "type": "string"
-            },
-            "additionalProperties": {}
+            "$ref": "#/components/schemas/DbPool"
+          },
+          "last_backup_at": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "success": {
             "type": "boolean"
@@ -17718,6 +18088,7 @@
         },
         "required": [
           "db_pool",
+          "last_backup_at",
           "success",
           "prices",
           "subsets",
@@ -18485,6 +18856,38 @@
         ],
         "additionalProperties": {}
       },
+      "DbPool": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "idle": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "waiting": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "active": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "total",
+          "idle",
+          "waiting",
+          "active"
+        ],
+        "additionalProperties": {}
+      },
       "DefaultConditionResponse": {
         "type": "object",
         "properties": {
@@ -18843,6 +19246,8 @@
           "share_views_required",
           "share_email_invalid",
           "share_name_required",
+          "share_name_invalid",
+          "share_owner_name_invalid",
           "share_days_invalid",
           "too_many_shares",
           "share_not_found",
@@ -21205,7 +21610,36 @@
           "set_number": {
             "type": "string"
           },
-          "current": {},
+          "current": {
+            "type": "object",
+            "properties": {
+              "N": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/GuestPriceNow"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "U": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/GuestPriceNow"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "N",
+              "U"
+            ],
+            "additionalProperties": {}
+          },
           "currency": {
             "type": "string"
           },
@@ -21296,6 +21730,28 @@
           "history_used",
           "by_condition",
           "chart"
+        ],
+        "additionalProperties": {}
+      },
+      "GuestPriceNow": {
+        "type": "object",
+        "properties": {
+          "avg_price": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "qty_avg_price": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "avg_price",
+          "qty_avg_price"
         ],
         "additionalProperties": {}
       },
@@ -21526,6 +21982,12 @@
             "items": {
               "$ref": "#/components/schemas/GuestInstruction"
             }
+          },
+          "pnl_amount": {
+            "type": [
+              "number",
+              "null"
+            ]
           }
         },
         "required": [
@@ -22505,7 +22967,36 @@
           "set_number": {
             "type": "string"
           },
-          "current": {},
+          "current": {
+            "type": "object",
+            "properties": {
+              "N": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/GuestPriceNow"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "U": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/GuestPriceNow"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "N",
+              "U"
+            ],
+            "additionalProperties": {}
+          },
           "currency": {
             "type": "string"
           },
@@ -22646,6 +23137,12 @@
             "items": {
               "$ref": "#/components/schemas/GuestWanted"
             }
+          },
+          "item": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuestWanted"
+            }
           }
         },
         "required": [
@@ -22672,11 +23169,7 @@
             "$ref": "#/components/schemas/StartupStatus"
           },
           "db_pool": {
-            "type": "object",
-            "propertyNames": {
-              "type": "string"
-            },
-            "additionalProperties": {}
+            "$ref": "#/components/schemas/DbPool"
           },
           "uptime_seconds": {
             "type": "integer",
@@ -24126,9 +24619,71 @@
             "type": "array",
             "items": {
               "type": "object",
-              "propertyNames": {
-                "type": "string"
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "occurred_at": {
+                  "type": "string"
+                },
+                "action": {
+                  "type": "string"
+                },
+                "details": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "target_id": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "target_name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "admin_id": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "admin_name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
               },
+              "required": [
+                "id",
+                "occurred_at",
+                "action",
+                "details",
+                "target_id",
+                "target_name",
+                "admin_id",
+                "admin_name"
+              ],
               "additionalProperties": {}
             }
           }
@@ -24887,6 +25442,66 @@
         ],
         "additionalProperties": {}
       },
+      "MinifigPartRow": {
+        "type": "object",
+        "properties": {
+          "part_number": {
+            "type": "string"
+          },
+          "bl_part_number": {
+            "type": "string"
+          },
+          "part_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "color_id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "color_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "color_hex": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "is_spare": {
+            "type": "boolean"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "image_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "part_number",
+          "bl_part_number",
+          "part_name",
+          "color_id",
+          "color_name",
+          "color_hex",
+          "is_spare",
+          "quantity",
+          "image_url"
+        ],
+        "additionalProperties": {}
+      },
       "MinifigParts": {
         "type": "object",
         "properties": {
@@ -24900,11 +25515,7 @@
           "parts": {
             "type": "array",
             "items": {
-              "type": "object",
-              "propertyNames": {
-                "type": "string"
-              },
-              "additionalProperties": {}
+              "$ref": "#/components/schemas/MinifigPartRow"
             }
           }
         },
@@ -25071,7 +25682,52 @@
             "type": "string",
             "enum": [
               "de",
-              "en"
+              "en",
+              "fr",
+              "it"
+            ]
+          },
+          "password": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1024
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "code": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 64
+                  },
+                  {
+                    "type": "number"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "passkey": {
+            "anyOf": [
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              },
+              {
+                "type": "null"
+              }
             ]
           }
         },
@@ -26567,7 +27223,18 @@
               "null"
             ]
           },
-          "missingImages": {}
+          "missingImages": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
         },
         "required": [
           "success",
@@ -27300,7 +27967,36 @@
               "null"
             ]
           },
-          "current": {},
+          "current": {
+            "type": "object",
+            "properties": {
+              "N": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/PriceNow"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "U": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/PriceNow"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "N",
+              "U"
+            ],
+            "additionalProperties": {}
+          },
           "success": {
             "type": "boolean"
           },
@@ -27390,7 +28086,9 @@
               },
               "log": {
                 "type": "array",
-                "items": {}
+                "items": {
+                  "type": "string"
+                }
               },
               "last_duration": {
                 "type": [
@@ -27409,9 +28107,22 @@
                   {
                     "type": "object",
                     "properties": {
-                      "current": {},
-                      "total": {},
-                      "set": {}
+                      "current": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "total": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "set": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
                     },
                     "required": [
                       "current",
@@ -27472,6 +28183,50 @@
           "success",
           "job",
           "rate_limit"
+        ],
+        "additionalProperties": {}
+      },
+      "PriceNow": {
+        "type": "object",
+        "properties": {
+          "condition": {
+            "type": "string"
+          },
+          "avg_price": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "qty_avg_price": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "min_price": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "max_price": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "fetched_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "condition",
+          "avg_price",
+          "qty_avg_price",
+          "min_price",
+          "max_price",
+          "fetched_at"
         ],
         "additionalProperties": {}
       },
@@ -27958,6 +28713,12 @@
           },
           "mail_delivery": {
             "type": "boolean"
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -29266,6 +30027,12 @@
           "mail_ready": {
             "type": "boolean"
           },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "shares": {
             "type": "array",
             "items": {
@@ -30556,7 +31323,30 @@
         "properties": {
           "results": {
             "type": "array",
-            "items": {}
+            "items": {
+              "type": "object",
+              "properties": {
+                "number": {
+                  "type": "string"
+                },
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "added",
+                    "updated",
+                    "error"
+                  ]
+                },
+                "error": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "number",
+                "action"
+              ],
+              "additionalProperties": {}
+            }
           },
           "added": {
             "type": "integer",
@@ -30708,6 +31498,77 @@
           "success"
         ],
         "additionalProperties": {}
+      },
+      "WantedCorrection": {
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "bl_id": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "part",
+              "fig",
+              "set"
+            ]
+          },
+          "rb_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rb_color": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "condition": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 16
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "purchase_price": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "index",
+          "bl_id",
+          "kind"
+        ],
+        "additionalProperties": false
       },
       "WantedItem": {
         "type": "object",
@@ -31272,7 +32133,9 @@
               },
               "rejected": {
                 "type": "array",
-                "items": {}
+                "items": {
+                  "$ref": "#/components/schemas/WantedCorrection"
+                }
               }
             },
             "required": [

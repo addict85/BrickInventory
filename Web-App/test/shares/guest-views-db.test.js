@@ -16,6 +16,12 @@
  *      one view …” (200 instead of 403)
  *   F  in src/finances/calculation/valuation.ts rememberPricesForAccountBefore() without guestReading()
  *      → red: “no work queued for the owner” (a price_refresh job for the owner)
+ *   G  guestSetDetail() without pnl_amount → red: “with purchase prices …” (undefined instead of -3898.63)
+ *   H  (16.12.2026) guestSet() sending added_at through ifPrices() → red: “without purchase prices …” (the
+ *      set list's and the detail's entry date null)
+ *   I  guestValuationSets() sending added_at through ifPrices() → red: the same test (value table)
+ *   J  isoTime() returning String(v) for a Date → red: the same test (“Mon Feb 03 2025 …” in the value
+ *      table and the figures' set_added_at)
  *   Not red alone: guestWantedItem() without the sets check of `owned`, guestStats() counting unshared
  *   parts: the share proof's policies (migration 0156) already hide those rows; the projection keeps
  *   to the rule on its own as well.
@@ -35,6 +41,8 @@ const { mailFake, enterMailServer } = require('../helpers/mail-fake');
 const { catalogSet, holdsSet, holdsPart, holdsMinifig } = require('../helpers/inventory');
 const db = S.testData();
 
+const { OWNER_PASSWORD, ownerHash, freshInviteLimit } = require('../helpers/share-owner');
+
 const sent = mailFake();
 const P = process.pid;
 const SET = `9${P % 10000}1-1`;
@@ -47,6 +55,8 @@ const MARKS = {
   voucher: `77${P}`,
   alert: '9876.54',
 };
+/** The day the owner entered the set (sets.added_at): no purchase date, so the guest sees it as the owner does. */
+const ADDED = '2025-02-03';
 /** Purchase prices and their day: only with the owner's leave. */
 const PURCHASE = { set: '4711.13', part: '3333.71', fig: '2222.19', day: '2026-03-04' };
 /** Fields that name an account, a storage location or a version: never in a guest's answer. */
@@ -109,9 +119,10 @@ test("a guest reads the owner's views and nothing else", { concurrency: 1, timeo
   if (!(await dataOrSkip(t, _req))) return;
   await db.run('DELETE FROM users WHERE username = ANY($1)', [[MARKS.account, MARKS.member]]);
   const owner = (
-    await db.get(`INSERT INTO users (username, email, password_hash) VALUES ($1, $2, 'x') RETURNING id`, [
+    await db.get(`INSERT INTO users (username, email, password_hash) VALUES ($1, $2, $3) RETURNING id`, [
       MARKS.account,
       `${MARKS.account}@example.org`,
+      await ownerHash(),
     ])
   ).id;
   const member = (
@@ -126,6 +137,11 @@ test("a guest reads the owner's views and nothing else", { concurrency: 1, timeo
   await catalogSet(db, SET, { name: 'Gastset', year: 2024, theme: 'Probe', pieces: 99, minifigs: 1 });
   await holdsSet(db, owner, SET, 1, { price: Number(PURCHASE.set), addedAt: `${PURCHASE.day}T10:00:00Z` });
   await holdsSet(db, member, SET, 1, { price: 1 });
+  await db.run('UPDATE sets SET added_at = $3 WHERE user_id = $1 AND set_number = $2', [
+    owner,
+    SET,
+    `${ADDED}T09:00:00Z`,
+  ]);
   await db.run('UPDATE sets SET storage_id = $2 WHERE user_id = $1', [owner, storage]);
   await db.run(
     `INSERT INTO price_cache (set_number, condition, currency_code, min_price, avg_price, max_price, qty_avg_price, total_quantity, fetched_at)
@@ -189,7 +205,9 @@ test("a guest reads the owner's views and nothing else", { concurrency: 1, timeo
   /** A share of `views`, opened and confirmed as the app does; every read of it, answer by answer. */
   const readAll = async (views, prices) => {
     const email = `gv${P}_${++n}@example.org`;
+    await freshInviteLimit(db);
     const created = await call(ownerSrv.base, 'POST', '/api/v2/shares', {
+      password: OWNER_PASSWORD,
       email,
       invitee_name: 'Oma',
       owner_name: 'Lukas',
@@ -250,6 +268,18 @@ test("a guest reads the owner's views and nothing else", { concurrency: 1, timeo
       [WANTED, false],
     ]);
     assert.equal(body(`/api/v2/share/sets/${SET}/acquisitions`).acquisitions.length, 0);
+    // The entry date stands where the owner sees it, purchase prices or not.
+    const added = [
+      body('/api/v2/share/sets?page=1&page_size=60').sets[0].added_at,
+      body(`/api/v2/share/sets/${SET}`).set.added_at,
+      body('/api/v2/share/finances/sets').sets[0].added_at,
+      body('/api/v2/share/minifigs?source=set&page=1&page_size=60').figs.find(f => f.set_number === SET)?.set_added_at,
+    ];
+    // As the owner's answers send it (JSON of a Date): the app parses ISO 8601 only.
+    assert.deepEqual(
+      added.map(a => (typeof a === 'string' && /^\d{4}-\d\d-\d\dT/.test(a) ? a.slice(0, 10) : a)),
+      [ADDED, ADDED, ADDED, ADDED],
+    );
   });
 
   await t.test('with purchase prices: the purchases show, still nothing else of the owner', async () => {
@@ -261,6 +291,9 @@ test("a guest reads the owner's views and nothing else", { concurrency: 1, timeo
     assert.deepEqual(leaks(answers, true), []);
     const all = answers.map(a => a.text).join('\n');
     for (const [name, mark] of Object.entries(PURCHASE)) assert.ok(all.includes(mark), `purchase ${name} missing`);
+    // The owner's gain tile reads market minus purchase price; the guest's app draws the same tile.
+    const detail = JSON.parse(answers.find(a => a.url === `/api/v2/share/sets/${SET}`)?.text ?? '{}');
+    assert.equal(detail.pnl_amount, 812.5 - Number(PURCHASE.set));
   });
 
   await t.test('a share of one view: the others answer 403, the counters and the wanted list keep to it', async () => {

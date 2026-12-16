@@ -1,7 +1,7 @@
 /** Without login: registration, email confirmation and forgotten password.
  * Every response reveals equally little about whether an account exists. */
 import { ipThrottle } from '../../src/account/http/login';
-import { errorText, responseLanguage, failDomain } from '../../src/infra/errorTexts';
+import { asLanguage, LANGUAGES, errorText, responseLanguage, failDomain } from '../../src/infra/errorTexts';
 import { hintWithoutBaseUrl } from '../../src/infra/baseUrl';
 import { contractRouter, type OpenRequest, type Reply } from '../../src/http/contractRouter';
 import { passwordLack, USERNAME_RE, emailValid, nameValid } from '../../src/account';
@@ -82,6 +82,7 @@ async function getAuthRegistrationStatus(
     passkey: !!relyingParty(d.config.appBaseUrl),
     forgot_password: mail,
     mail_delivery: mail,
+    languages: [...LANGUAGES],
   });
 }
 
@@ -100,7 +101,7 @@ async function postAuthRegister(d: Deps, req: OpenRequest<'POST /api/v2/auth/reg
     first_name,
     last_name,
     password: password,
-    lang: language === 'en' ? 'en' : 'de',
+    lang: asLanguage(language),
   });
   // No sentence: both clients word the outcome from email_sent in the reader's language.
   return {

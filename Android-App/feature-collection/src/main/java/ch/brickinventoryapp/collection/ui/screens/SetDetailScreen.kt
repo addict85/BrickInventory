@@ -1,8 +1,6 @@
 package ch.brickinventoryapp.collection.ui.screens
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -15,7 +13,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.brickinventoryapp.collection.ui.SetDetailUiState
 import ch.brickinventoryapp.collection.ui.viewmodel.INSTRUCTION_TYPES
@@ -33,26 +30,24 @@ import ch.brickinventoryapp.state.ui.StorageUiState
 import ch.brickinventoryapp.ui.components.DetailTopAppBar
 import ch.brickinventoryapp.ui.components.ErrorHint
 import ch.brickinventoryapp.ui.components.LoadCircle
+import ch.brickinventoryapp.ui.components.MessageHost
 import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.components.StateHint
 import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.components.ZoomableImageDialog
+import ch.brickinventoryapp.ui.components.rememberMessages
 import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.LocalAccentSurfaces
-import ch.brickinventoryapp.ui.theme.ReadingWidth
-import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.title
-import ch.brickinventoryapp.ui.twoColumn
 import ch.brickinventoryapp.ui.util.fmtMoney
 import ch.brickinventoryapp.ui.util.fmtTag
-import ch.brickinventoryapp.uiinventory.setdetail.PriceComparisonButton
 import ch.brickinventoryapp.uiinventory.setdetail.PriceFetch
-import ch.brickinventoryapp.uiinventory.setdetail.setComparisonUrl
+import ch.brickinventoryapp.uiinventory.setdetail.SetDetailColumns
+import ch.brickinventoryapp.uiinventory.setdetail.setDetailComparison
 import ch.brickinventoryapp.uiinventory.setdetail.setDetailHeroImage
 import ch.brickinventoryapp.uiinventory.setdetail.setDetailPriceSection
 import ch.brickinventoryapp.uiinventory.setdetail.setDetailStatChips
 import ch.brickinventoryapp.uiinventory.setdetail.setDetailValueTiles
-import ch.brickinventoryapp.uiinventory.ui.LocalColumnMap
 import ch.brickinventoryapp.uistate.Load
 import coil3.ImageLoader
 import kotlinx.coroutines.launch
@@ -143,11 +138,12 @@ internal fun SetDetailScreen(
     // MinifigsScreen in a second, diverging version.
     fun fmtDate(time: Instant?) = fmtTag(time) ?: "—"
 
-    // Snackbar in its own scaffold instead of Toast: stays readable until TalkBack is done.
-    val messages = remember { SnackbarHostState() }
+    // The app's message host instead of Toast: stays readable until TalkBack is done, and the ViewModel's
+    // messages appear here instead of waiting for the next tab.
+    val messages = rememberMessages()
     val noAppText = stringResource(R.string.common_no_app_to_open)
     Scaffold(
-        snackbarHost = { SnackbarHost(messages) },
+        snackbarHost = { MessageHost(messages) },
         topBar = {
             SetDetailTopBar(set?.name ?: setNumber, onBack) {
                 if (undoPossible) onDelete(setNumber) else showSetDeleteConfirm = true
@@ -230,19 +226,6 @@ internal fun SetDetailScreen(
     }
 }
 
-/** Below the prices: what the set costs elsewhere is the next question after its value. */
-private fun LazyListScope.setDetailComparison(set: SetView, addresses: AddressRules, onNoApp: () -> Unit) {
-    val url = set.priceComparisonUrl?.takeIf { it.isNotBlank() } ?: setComparisonUrl(set.setNumber, set.name) ?: return
-    item(key = "preisvergleich") {
-        PriceComparisonButton(
-            url,
-            addresses,
-            onNoApp,
-            Modifier.padding(horizontal = Spacing.large, vertical = Spacing.tiny).fillMaxWidth()
-        )
-    }
-}
-
 /** Without a detail and without a preview: loading or failed — never a spinner with no end. */
 @Composable
 private fun SetDetailMissing(fetch: Load<*>, modifier: Modifier, onRetry: () -> Unit) {
@@ -303,39 +286,3 @@ private fun SetDetailTopBar(title: String, onBack: () -> Unit, onDelete: () -> U
         },
     )
 }
-
-/**
- * Two columns from "expanded" on — image and prices on the left, details, alert and manuals on the right:
- * single-column, a row's label and value sat an arm's length apart on the tablet. Single-column, the prices
- * come before the details: the value is the first question about a set, not the entry date.
- */
-@Composable
-private fun SetDetailColumns(modifier: Modifier, left: LazyListScope.() -> Unit, right: LazyListScope.() -> Unit) {
-    BoxWithConstraints(modifier.fillMaxSize()) {
-        val edge = PaddingValues(bottom = Spacing.veryLarge)
-        if (twoColumn(maxWidth.value)) {
-            Row(Modifier.fillMaxSize()) {
-                CompositionLocalProvider(LocalColumnMap provides true) {
-                    LazyColumn(Modifier.weight(1f).fillMaxHeight(), contentPadding = edge) { left() }
-                    LazyColumn(Modifier.weight(1f).fillMaxHeight(), contentPadding = edge) { right() }
-                }
-            }
-        } else {
-            // One column with a max width for all cards: in portrait on the tablet,
-            // the price history (SectionCard, reading width) sat narrower than the tiles above it.
-            val lateral = ((maxWidth - DETAIL_COLUMN) / 2).coerceAtLeast(0.dp)
-            CompositionLocalProvider(LocalColumnMap provides true) {
-                LazyColumn(
-                    Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = lateral, end = lateral, bottom = Spacing.veryLarge)
-                ) {
-                    left()
-                    right()
-                }
-            }
-        }
-    }
-}
-
-/** Max width of the single-column detail page: the reading width plus the cards' margin. */
-private val DETAIL_COLUMN = ReadingWidth.form + Spacing.large * 2

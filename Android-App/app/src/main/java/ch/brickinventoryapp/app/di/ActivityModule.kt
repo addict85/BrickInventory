@@ -37,8 +37,16 @@ internal object ActivityModule {
 
     @Provides
     @ActivityScoped
-    fun appLock(store: AppLock.Store, @ActivityContext context: Context): AppLock =
-        AppLock(SystemClock::elapsedRealtime, store) { devicesStarts(context) }
+    fun appLock(
+        store: AppLock.Store,
+        @ActivityContext context: Context,
+        guard: DevicesStepProtection,
+        appLanguage: LocalizedLanguage,
+    ): AppLock = AppLock(
+        SystemClock::elapsedRealtime,
+        store,
+        confirmWeaker = { next -> guard.confirm(appLanguage.localizedContext(context).getString(R.string.app_lock_title), next) },
+    ) { devicesStarts(context) }
 
     /** Toasts in the app language: below Android 13 the activity carries the system's. */
     @Provides

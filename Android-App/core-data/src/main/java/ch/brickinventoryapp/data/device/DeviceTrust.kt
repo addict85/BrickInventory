@@ -1,42 +1,62 @@
 package ch.brickinventoryapp.data.device
 
-import android.content.SharedPreferences
 import androidx.core.content.edit
-import ch.brickinventoryapp.data.device.DevicesStore.Companion.PIN_NAME_PREFIX
-import ch.brickinventoryapp.data.device.DevicesStore.Companion.PIN_PREFIX
-import ch.brickinventoryapp.data.device.DevicesStore.Companion.PIN_SECRET_PREFIX
-import ch.brickinventoryapp.data.device.DevicesStore.Companion.TRUST_ADOPTED
-import ch.brickinventoryapp.data.device.DevicesStore.Companion.USER_CA
-import ch.brickinventoryapp.data.device.DevicesStore.Companion.USER_CA_FROM_APPLIED
-import ch.brickinventoryapp.data.device.DevicesStore.Companion.USER_CA_SECRET
 import ch.brickinventoryapp.security.TrustCipher
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import javax.inject.Inject
+import javax.inject.Singleton
 
 // A stored value: installs before the English rename wrote "an", so the marker keeps it.
 private const val ENABLED_MARKER = "an"
 
 /**
  * Whom this device trusts: remembered pins, pins held from a scanned code and the switch for user CAs. In the
- * DevicesStore's synchronous mirror, because every connection setup asks; its own class because the takeover
- * of older plaintext and the in-memory pins concern only trust, not display or widget.
+ * synchronous [DeviceMirror], because every connection setup asks. One instance per process: the pins held from a
+ * code live only in memory.
  */
-internal class DeviceTrust(
-    mirror: Lazy<SharedPreferences>,
+@Singleton
+public class DeviceTrust @Inject constructor(
+    mirror: DeviceMirror,
     private val trustCipher: TrustCipher,
 ) : NetworkTrust {
-    private val designMirror by mirror
+    public companion object {
+        /** Plaintext of older versions; read only for the one-time takeover. */
+        public const val USER_CA: String = "nutzer_ca"
+        public const val USER_CA_SECRET: String = "nutzer_ca_geheim"
+
+        /** Set as soon as the default „user CAs off“ has been applied once. */
+        public const val USER_CA_FROM_APPLIED: String = "nutzer_ca_aus_angewandt"
+
+        /** Plaintext of older versions, like [USER_CA]; at the same time the binding of the ciphertext. */
+        public const val PIN_PREFIX: String = "pin:"
+
+        /** Older versions: host and port in the name. Read only until the takeover ([PIN_NAME_PREFIX]). */
+        public const val PIN_SECRET_PREFIX: String = "pin_geheim:"
+
+        /** The name from TrustCipher.name(): whoever reads the file does not learn the server. */
+        public const val PIN_NAME_PREFIX: String = "pin_n:"
+
+        /** Set after the takeover: plaintext that appears afterwards is only deleted. */
+        public const val TRUST_ADOPTED: String = "vertrauen_uebernommen"
+    }
+
+    private val designMirror by mirror.prefs
 
     private val userCaListener = CopyOnWriteArrayList<() -> Unit>()
     private val retained = ConcurrentHashMap<String, String>()
     private val retainedLeaf = ConcurrentHashMap<String, String>()
     private val unsecured = ConcurrentHashMap<String, String>()
 
-    /** Once before the first connection setup: user CAs off, plaintext and old pin names taken over. */
-    fun prepare() {
+    /**
+     * Once before the first connection setup (TokenStore waits for it): user CAs off, plaintext and old pin
+     * names taken over, the abolished cleartext switch removed.
+     */
+    internal fun prepare() {
         adoptOldCaStatus()
         trustAdoptPlaintext()
         adoptPinNames()
+        designMirror.edit { PlaintextRemainder.MIRROR.forEach { remove(it) } }
     }
 
     /** After switching the user CAs and before a pin from the code: new TLS context, open connections gone (client/ServerClient). */
@@ -114,7 +134,7 @@ internal class DeviceTrust(
     }
 
     /** Where the pin for [key] lies; null if the pins' key is not working right now. */
-    fun pinEntry(key: String): String? =
+    internal fun pinEntry(key: String): String? =
         trustCipher.name(PIN_PREFIX + key)?.let { PIN_NAME_PREFIX + it }
 
     /**
@@ -140,7 +160,7 @@ internal class DeviceTrust(
     // user confirms anew. A pin that cannot be encrypted applies only until the process ends
     // ([unsecured]), never in plaintext on disk.
     override fun pin(key: String): String? = retained[key] ?: rememberedPin(key)
-    fun rememberedPin(key: String): String? {
+    internal fun rememberedPin(key: String): String? {
         trustAdoptPlaintext()
         unsecured[key]?.let { return it }
         val secret = pinEntry(key)?.let { designMirror.getString(it, null) }
@@ -165,19 +185,19 @@ internal class DeviceTrust(
 
     // New TLS context, empty connection pool: a reused or
     // resumed connection never checked the pin from the code.
-    fun holdBefore(key: String, fingerprint: String) {
+    internal fun holdBefore(key: String, fingerprint: String) {
         retained[key] = fingerprint
         userCaListener.forEach { it() }
     }
     override fun fromCode(key: String): Boolean = retained.containsKey(key)
 
     // Like holdBefore: a resumed connection would never show the leaf to the comparison.
-    fun holdLeafBefore(key: String, leaf: String) {
+    internal fun holdLeafBefore(key: String, leaf: String) {
         retainedLeaf[key] = leaf
         userCaListener.forEach { it() }
     }
     override fun codeLeaf(key: String): String? = retainedLeaf[key]
-    fun forgetRetained(key: String) {
+    internal fun forgetRetained(key: String) {
         retained.remove(key)
         retainedLeaf.remove(key)
     }

@@ -1,6 +1,7 @@
 /** The imports other than the set CSV (which continues row-by-row in csvImportRun.ts).
  * The route submits and waits (runImport). */
 import { csvImportReport } from '../contract/csvFormat';
+import { WantedCorrection } from '../contract/wanted';
 import { DomainError } from '../infra/errorTexts';
 import { z } from 'zod';
 import type { JobRow, JobContext, Progress } from '../jobQueue';
@@ -11,17 +12,6 @@ import type { CollectionContext } from './context';
 const ACCOUNT = z.number().int().positive();
 const text = z.string();
 
-/** A correction to the wanted-list preview; the import matches `blId` against the entry. */
-const WantedCorrection = z.object({
-  index: z.number().int().min(0),
-  bl_id: z.string().max(64),
-  kind: z.enum(['part', 'fig', 'set']),
-  rb_id: z.string().max(64).nullish(),
-  rb_color: z.number().int().nullish(),
-  quantity: z.number().optional(),
-  condition: z.string().max(16).nullish(),
-  purchase_price: z.number().nullish(),
-});
 export const WantedCorrections = z.array(WantedCorrection).max(100_000);
 
 // Payload keys and source values are stored in the job table and read back by the job process after an

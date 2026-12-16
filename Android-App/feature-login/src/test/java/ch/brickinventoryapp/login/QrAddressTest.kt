@@ -166,7 +166,6 @@ class QrAddressTest {
                 LoginSession(t.session, viewport, store, logout, NetworkAddressRules, RequestBinding.NONE),
                 QrPinRules(store, { false }, NetworkAddressRules, CertificateQuestion()),
                 testAccountRepository(t.api),
-                t.hints,
                 SavedStateHandle(),
                 testManagementRepository(t.api)
             )

@@ -22,7 +22,7 @@ import ch.brickinventoryapp.ui.components.ProductImage
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.uiinventory.ui.MetricsSeries
-import ch.brickinventoryapp.uiinventory.ui.StatChipV2
+import ch.brickinventoryapp.uiinventory.ui.StatChip
 import coil3.ImageLoader
 
 /**
@@ -69,7 +69,7 @@ public fun PartDetailHeader(
         if (title != null) CatalogNameHint()
         if (metrics.isNotEmpty()) {
             MetricsSeries {
-                metrics.forEach { (label, value) -> StatChipV2(label = label, value = value) }
+                metrics.forEach { (label, value) -> StatChip(label = label, value = value) }
             }
         }
     }

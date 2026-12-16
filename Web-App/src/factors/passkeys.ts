@@ -208,7 +208,7 @@ export async function verifyAuthentication(
     credential: {
       id: reply.id,
       publicKey: new Uint8Array(k.public_key),
-      counter: Number(k.sign_count),
+      counter: k.sign_count,
       ...transports(k.transports),
     },
     requireUserVerification: true,

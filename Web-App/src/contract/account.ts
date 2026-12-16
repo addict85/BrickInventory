@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { input } from './input';
-import { type Route, time, Success, whole, legacyConfirmation, stepUpProof, WITHOUT_BODY, TEXT } from './base';
+import { type Route, time, Success, whole, legacyConfirmation, stepUpProof, WITHOUT_BODY, TEXT, CALLERS } from './base';
 import { GenericResponse } from './shared';
 
 export const AppToken = z.looseObject({
@@ -107,6 +107,8 @@ export const RegistrationStatusResponse = z.looseObject({
   passkey: z.boolean().optional(),
   forgot_password: z.boolean().optional(),
   mail_delivery: z.boolean().optional(),
+  /** The languages the server writes mails in; an older server sends none and knows de and en. */
+  languages: z.array(z.string()).optional(),
 });
 
 export const TokenRotation = z.looseObject({
@@ -284,8 +286,9 @@ const code = z
   .union([z.string().max(64), z.number()])
   .nullable()
   .optional();
-/** What a token should be called and how long it applies. `label` accepts any value: tokenLabel() shortens or replaces it. */
-const tokenRequest = { label: z.unknown().optional(), never_expires: z.boolean().optional(), scope: txt(20) };
+/** What a token should be called and how long it applies. A long `label` is shortened by tokenLabel(), not refused. */
+const label = z.string().max(10_000).nullable().optional();
+const tokenRequest = { label, never_expires: z.boolean().optional(), scope: txt(20) };
 const Credentials = z.strictObject({
   username: txt(254),
   password: txt(PASSWORD),
@@ -316,31 +319,38 @@ const adminLegacyConfirmation = <F extends z.ZodRawShape = Record<never, z.ZodTy
   legacyConfirmation(fields, 'admin_password');
 
 export const routes = {
-  'GET /api/v2/auth/registration-status': { response: RegistrationStatusResponse },
+  'GET /api/v2/auth/registration-status': { small: true, response: RegistrationStatusResponse },
   'GET /api/v2/auth/profile': { response: ProfileResponse },
   'GET /api/v2/auth/second-factor': { response: SecondFactorState },
   'GET /api/v2/auth/me': { response: MeResponse },
   'GET /api/v2/settings/tokens': { small: true, response: TokensResponse },
-  'GET /api/v2/settings/sessions': { small: true, response: SessionsResponse },
+  'GET /api/v2/settings/sessions': { clients: CALLERS.webSessions, small: true, response: SessionsResponse },
   'POST /api/v2/auth/login': { response: LoginResponse, input: Credentials, secret: true },
   'POST /api/v2/auth/qr-login': {
+    clients: CALLERS.appDevice,
     response: QrMessage,
-    input: z.strictObject({ token: txt(200), label: z.unknown().optional() }),
+    input: z.strictObject({ token: txt(200), label }),
     secret: true,
   },
   'POST /api/v2/auth/qr-login/collect': {
+    clients: CALLERS.appDevice,
     response: QrPickup,
     input: z.strictObject({ pickup: txt(100), preview: z.boolean().optional() }),
     secret: true,
   },
   'POST /api/v2/auth/qr-login/discard': {
+    clients: CALLERS.appDevice,
     response: Success,
     input: z.strictObject({ pickup: txt(100) }),
     secret: true,
   },
-  'GET /api/v2/auth/qr-pairing/:id': { response: QrPairingState },
-  'POST /api/v2/auth/qr-pairing/:id/confirm': { response: Success, input: z.strictObject({ code: txt(20) }) },
-  'POST /api/v2/auth/qr-pairing/:id/reject': { response: Success, input: WITHOUT_BODY },
+  'GET /api/v2/auth/qr-pairing/:id': { clients: CALLERS.webQrPairing, response: QrPairingState },
+  'POST /api/v2/auth/qr-pairing/:id/confirm': {
+    clients: CALLERS.webQrPairing,
+    response: Success,
+    input: z.strictObject({ code: txt(20) }),
+  },
+  'POST /api/v2/auth/qr-pairing/:id/reject': { clients: CALLERS.webQrPairing, response: Success, input: WITHOUT_BODY },
   'POST /api/v2/auth/logout': { input: WITHOUT_BODY, response: GenericResponse },
   'POST /api/v2/auth/register': { response: RegisterResponse, input: Registration },
   'POST /api/v2/auth/forgot-password': {
@@ -348,11 +358,17 @@ export const routes = {
     input: z.strictObject({ email: txt(254) }),
   },
   'POST /api/v2/auth/resend-confirmation': {
+    clients: CALLERS.webMailLink,
     response: ForgotPasswordResponse,
     input: z.strictObject({ email: txt(254) }),
   },
-  'POST /api/v2/auth/confirm-email': { response: Success, input: z.strictObject({ token: txt(200) }) },
+  'POST /api/v2/auth/confirm-email': {
+    clients: CALLERS.webMailLink,
+    response: Success,
+    input: z.strictObject({ token: txt(200) }),
+  },
   'POST /api/v2/auth/confirm-email/preview': {
+    clients: CALLERS.webMailLink,
     response: z.looseObject({ success: z.literal(true), username: z.string() }),
     input: z.strictObject({ token: txt(200) }),
   },
@@ -379,10 +395,20 @@ export const routes = {
     step: 'second_factor',
   },
   'DELETE /api/v2/settings/tokens/:tokenId': { response: TokenRevocation, ...legacyConfirmation() },
-  'DELETE /api/v2/settings/sessions/:sessionId': { response: TokenRevocation, input: WITHOUT_BODY },
-  'POST /api/v2/auth/rotate-token': { input: WITHOUT_BODY, response: TokenRotation, secret: true },
-  'GET /api/v2/auth/users': { small: true, response: AccountList },
+  'DELETE /api/v2/settings/sessions/:sessionId': {
+    clients: CALLERS.webSessions,
+    response: TokenRevocation,
+    input: WITHOUT_BODY,
+  },
+  'POST /api/v2/auth/rotate-token': {
+    clients: CALLERS.appDevice,
+    input: WITHOUT_BODY,
+    response: TokenRotation,
+    secret: true,
+  },
+  'GET /api/v2/auth/users': { clients: CALLERS.webAdministration, small: true, response: AccountList },
   'POST /api/v2/auth/users': {
+    clients: CALLERS.webAdministration,
     response: Success,
     ...adminLegacyConfirmation({
       is_admin: input.toggleOrNo('is_admin'),
@@ -392,23 +418,44 @@ export const routes = {
     }),
   },
   'PUT /api/v2/auth/users/:id/admin': {
+    clients: CALLERS.webAdministration,
     response: AdminRoute,
     ...adminLegacyConfirmation({ is_admin: input.flag('is_admin') }),
   },
   'PUT /api/v2/auth/users/:id/active': {
+    clients: CALLERS.webAdministration,
     response: AccountActive,
     ...adminLegacyConfirmation({ is_active: input.flag('is_active') }),
   },
-  'PUT /api/v2/auth/users/:id/approve': { response: Success, ...adminLegacyConfirmation() },
+  'PUT /api/v2/auth/users/:id/approve': {
+    clients: CALLERS.webAdministration,
+    response: Success,
+    ...adminLegacyConfirmation(),
+  },
   'PUT /api/v2/auth/users/:id/password': {
+    clients: CALLERS.webAdministration,
     response: AdminRoute,
     ...adminLegacyConfirmation({ password: z.string().max(PASSWORD).optional() }),
   },
-  'DELETE /api/v2/auth/users/:id': { response: AdminRoute, ...adminLegacyConfirmation() },
+  'DELETE /api/v2/auth/users/:id': {
+    clients: CALLERS.webAdministration,
+    response: AdminRoute,
+    ...adminLegacyConfirmation(),
+  },
   'DELETE /api/v2/auth/account': { response: Success, ...stepUpProof() },
-  'DELETE /api/v2/auth/users/:id/second-factor': { response: AdminRoute, ...adminLegacyConfirmation() },
-  'POST /api/v2/auth/token-create': { response: TokenCreated, ...stepUpProof(tokenRequest), secret: true },
+  'DELETE /api/v2/auth/users/:id/second-factor': {
+    clients: CALLERS.webAdministration,
+    response: AdminRoute,
+    ...adminLegacyConfirmation(),
+  },
+  'POST /api/v2/auth/token-create': {
+    clients: CALLERS.operator,
+    response: TokenCreated,
+    ...stepUpProof(tokenRequest),
+    secret: true,
+  },
   'POST /api/v2/auth/qr-token': {
+    clients: CALLERS.webQrPairing,
     response: QrToken,
     ...stepUpProof({
       validity: z
@@ -419,22 +466,27 @@ export const routes = {
     secret: true,
   },
   'POST /api/v2/auth/cancel-takeover': {
+    clients: CALLERS.webMailLink,
     response: Success,
     input: z.strictObject({ token: linkToken(200, 'cancel_link_invalid') }),
   },
   'POST /api/v2/auth/approve-login': {
+    clients: CALLERS.webMailLink,
     response: Success,
     input: z.strictObject({ token: linkToken(400, 'approval_link_invalid') }),
   },
   'POST /api/v2/auth/email-not-me': {
+    clients: CALLERS.webMailLink,
     response: Success,
     input: z.strictObject({ token: linkToken(200, 'cancel_link_invalid') }),
   },
   'POST /api/v2/auth/lock-account': {
+    clients: CALLERS.webMailLink,
     response: Success,
     input: z.strictObject({ token: linkToken(200, 'cancel_link_invalid') }),
   },
   'POST /api/v2/auth/reset-password': {
+    clients: CALLERS.webMailLink,
     response: ForgotPasswordResponse,
     input: z.strictObject({ token: txt(200), password: txt(PASSWORD) }),
   },

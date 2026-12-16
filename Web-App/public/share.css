@@ -9,5 +9,9 @@ html[data-guest] .ntab.ntab-collection[data-share-alone]{display:flex}
 #content .lcard{margin:2rem auto}
 .share-app{margin:1rem 0;padding:1rem;border:1px solid var(--bdr);border-radius:12px;background:var(--sur)}
 .share-banner{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;padding:.75rem 1rem;border-radius:12px;background:var(--b50);border:1px solid var(--bdr);font-weight:600;margin-bottom:1rem}
-.share-until{margin-left:auto;font-weight:400;color:var(--mut)}
-@media (max-width:640px){.share-until{margin-left:0}.share-logout-text{display:none}}
+/* --mut on the tinted banner stays below 4.5:1 in classic; --s600 is the labels' grey and holds it. */
+.share-until{margin-left:auto;font-weight:400;color:var(--s600)}
+.share-title{font-size:var(--fs-5);font-weight:800;line-height:1.3;margin:0 0 .75rem;color:var(--txt)}
+.share-card>p{margin:0 0 1rem}
+/* On a phone the icon alone; the words stay as the button's name (WCAG 4.1.2). */
+@media (max-width:640px){.share-until{margin-left:0}.share-logout-text{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}}

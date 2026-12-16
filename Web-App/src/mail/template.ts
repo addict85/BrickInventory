@@ -3,6 +3,7 @@
 
 import type { MailContext } from './context';
 import { fromTable } from '../infra/validate';
+import { asLanguage } from '../infra/errorTexts';
 
 /** `unknown`: values from the database and from forms flow in here. */
 export function esc(s: unknown) {
@@ -110,9 +111,11 @@ export function emailTemplate(
   preheader: string,
   content: string,
   theme: MailTheme = MAIL_THEMES.classic,
+  lang?: string,
 ) {
+  // The recipient's language, so that mail programs hyphenate, read aloud and translate it as such.
   return `<!DOCTYPE html>
-<html lang="de" xmlns="http://www.w3.org/1999/xhtml">
+<html lang="${asLanguage(lang)}" xmlns="http://www.w3.org/1999/xhtml">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">

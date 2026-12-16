@@ -32,7 +32,9 @@ import ch.brickinventoryapp.data.finances.VouchersRepositoryImpl
 import ch.brickinventoryapp.data.local.StoreStockReconciliation
 import ch.brickinventoryapp.data.parts.MinifigsRepositoryImpl
 import ch.brickinventoryapp.data.parts.PartsRepositoryImpl
+import ch.brickinventoryapp.data.service.PdfJobStream
 import ch.brickinventoryapp.data.share.OwnSharesRepositoryImpl
+import ch.brickinventoryapp.data.util.PartListVault
 import ch.brickinventoryapp.dataapi.account.AccountRepository
 import ch.brickinventoryapp.dataapi.account.AccountView
 import ch.brickinventoryapp.dataapi.account.HouseholdRepository
@@ -60,10 +62,12 @@ import ch.brickinventoryapp.offline.testing.StorageInventory
 import ch.brickinventoryapp.offline.testing.testOfflineStore
 import ch.brickinventoryapp.resources.LocalizedLanguage
 import ch.brickinventoryapp.security.CertificateQuestion
+import ch.brickinventoryapp.security.StoreCipher
 import ch.brickinventoryapp.security.TrustCipher
 import ch.brickinventoryapp.security.TrustStore
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import okhttp3.OkHttpClient
 
 // Test defaults don't belong in the @Inject constructors: there, whoever builds without Hilt
 // would silently get a transient store. The factories are named like the interfaces; whoever
@@ -130,6 +134,12 @@ fun testStockReconciliation(api: BrickApiService, store: OfflineStore): StockRec
 
 /** The device store's trust cipher with a fixed key: Robolectric has no Keystore. */
 fun testTrustCipher(key: Byte = 7): TrustCipher = TrustCipher { ByteArray(32) { key } }
+
+/** The PDF job's event stream over [client]; the stream asks the placeholder address, the client redirects it. */
+fun testPdfJobStream(client: OkHttpClient): PdfJobStream = PdfJobStream(client, BrickJson)
+
+/** The parts-list vault with a fixed key: Robolectric has no Keystore. */
+fun testPartListVault(key: Byte = 7): PartListVault = PartListVault(StoreCipher { ByteArray(32) { key } })
 
 /** A network situation the test sets; the device measures it via the ConnectivityManager. */
 fun testNetworkState(kind: () -> NetworkState.Kind): NetworkState = NetworkState(kind)

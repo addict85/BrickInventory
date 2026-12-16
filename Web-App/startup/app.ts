@@ -199,11 +199,11 @@ const securityHeaders =
         // Markup only via setHtml() (policy app); `default` only lets the own script addresses through.
         "require-trusted-types-for 'script'",
         'trusted-types app default',
-        'report-uri /csp-bericht',
+        'report-uri /csp-report',
         'report-to csp',
       ].join('; '),
     );
-    res.setHeader('Reporting-Endpoints', 'csp="/csp-bericht"');
+    res.setHeader('Reporting-Endpoints', 'csp="/csp-report"');
     next();
   };
 

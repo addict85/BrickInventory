@@ -2,13 +2,11 @@ package ch.brickinventoryapp.uiauth
 
 import android.os.Build
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.brickinventoryapp.auth.AppLock
+import ch.brickinventoryapp.ui.components.HiddenInRecents
 import ch.brickinventoryapp.ui.components.PrivacyShield
-import ch.brickinventoryapp.ui.components.findActivity
 import ch.brickinventoryapp.ui.util.LocalSdkLevel
 
 /**
@@ -24,9 +22,5 @@ public fun AppOverviewProtection(lock: AppLock) {
         PrivacyShield(coverage = false)
         return
     }
-    val activity = LocalContext.current.findActivity() ?: return
-    DisposableEffect(activity) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) activity.setRecentsScreenshotEnabled(false)
-        onDispose { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) activity.setRecentsScreenshotEnabled(true) }
-    }
+    HiddenInRecents()
 }

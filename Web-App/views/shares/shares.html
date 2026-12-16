@@ -6,7 +6,9 @@
         <h2 class="stit" data-ico="plus" data-i18n="shares.new_title">Person einladen</h2>
         <p class="text-medium" data-i18n="shares.intro">Lade eine Person per E-Mail ein.</p>
         <p class="info-note" role="note" id="shares-mail-missing" data-i18n="shares.mail_missing" hidden>Freigaben brauchen den E-Mail-Versand.</p>
-        <fieldset class="without-border" id="shares-form">
+        <!-- A form so Enter in a field invites (generic/actions.js); the fieldset locks it without mail. -->
+        <form data-submit="share-invite" novalidate>
+        <fieldset class="sform without-border" id="shares-form">
           <div class="fg"><label for="share-email" data-i18n="shares.email">E-Mail-Adresse</label><input type="email" id="share-email" autocomplete="off" maxlength="254" /></div>
           <div class="fg"><label for="share-invitee" data-i18n="shares.invitee_name">Name der Person</label><input type="text" id="share-invitee" autocomplete="off" maxlength="80" /></div>
           <div class="fg"><label for="share-owner" data-i18n="shares.owner_name">Dein Name in der Einladung</label><input type="text" id="share-owner" autocomplete="off" maxlength="80" /></div>
@@ -23,8 +25,9 @@
           </fieldset>
           <div class="fg"><label for="share-days" data-i18n="shares.validity">Gültig</label>
             <select class="w-auto" id="share-days"><option value="30">30</option><option value="90" selected>90</option><option value="180">180</option><option value="365">365</option></select></div>
-          <button type="button" class="btn bp" id="share-invite" data-click="createShare"><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg> <span data-i18n="shares.invite">Einladen</span></button>
+          <button type="button" class="btn bp top-aligned" id="share-invite" data-click="createShare"><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg> <span data-i18n="shares.invite">Einladen</span></button>
         </fieldset>
+        </form>
       </div>
       <div class="ssec space-bottom-125" id="shares-card">
         <h2 class="stit" data-i18n="shares.list_title">Deine Freigaben</h2>

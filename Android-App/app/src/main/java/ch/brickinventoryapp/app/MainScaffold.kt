@@ -1,33 +1,18 @@
 package ch.brickinventoryapp.app
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination
@@ -39,8 +24,8 @@ import ch.brickinventoryapp.account.csv.CsvImportUiState
 import ch.brickinventoryapp.account.csv.CsvProgress
 import ch.brickinventoryapp.account.ui.AccountTarget
 import ch.brickinventoryapp.app.nav.AppTarget
-import ch.brickinventoryapp.app.nav.Tab
 import ch.brickinventoryapp.app.nav.TargetEnvironment
+import ch.brickinventoryapp.catalog.ui.CatalogTarget
 import ch.brickinventoryapp.collection.ui.CollectionTarget
 import ch.brickinventoryapp.management.ui.ManagementTarget
 import ch.brickinventoryapp.parts.ui.PartsTarget
@@ -50,21 +35,23 @@ import ch.brickinventoryapp.ui.MIDDLE_WIDTH_DP
 import ch.brickinventoryapp.ui.NavigationMode
 import ch.brickinventoryapp.ui.TabTarget
 import ch.brickinventoryapp.ui.components.HeldBar
+import ch.brickinventoryapp.ui.components.ListHeader
+import ch.brickinventoryapp.ui.components.LocalListHeader
+import ch.brickinventoryapp.ui.components.LocalShownMessages
 import ch.brickinventoryapp.ui.components.LocalSnackbarSpace
 import ch.brickinventoryapp.ui.components.OutboxBar
+import ch.brickinventoryapp.ui.components.Tab
+import ch.brickinventoryapp.ui.components.TabBar
+import ch.brickinventoryapp.ui.components.TabSidebar
+import ch.brickinventoryapp.ui.components.TabTopBar
 import ch.brickinventoryapp.ui.components.WithTooltip
-import ch.brickinventoryapp.ui.components.focusFrame
+import ch.brickinventoryapp.ui.components.withBarCollapse
 import ch.brickinventoryapp.ui.forgetTab
 import ch.brickinventoryapp.ui.navigationMode
-import ch.brickinventoryapp.ui.theme.LocalAccentSurfaces
-import ch.brickinventoryapp.ui.theme.Shapes
-import ch.brickinventoryapp.ui.theme.Spacing
-import ch.brickinventoryapp.ui.theme.TabColors
 import ch.brickinventoryapp.ui.title
 import ch.brickinventoryapp.uistate.OutboxNotice
 import ch.brickinventoryapp.uistate.running
 import kotlinx.coroutines.flow.StateFlow
-import kotlin.math.roundToInt
 import kotlin.reflect.KClass
 
 /** The CSV import for the bar above the content: its state, and how to cancel it from the bar. */
@@ -127,6 +114,7 @@ fun MainScaffold(
     // screen is narrow and gets the bar at the bottom.
     // The snackbar lies above the content; its height lifts the add button above it.
     var snackbarHeight by remember { mutableIntStateOf(0) }
+    val listHeader = remember { ListHeader() }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val kind = navigationMode(maxWidth.value, LocalDensity.current.fontScale)
         val narrow = maxWidth.value < MIDDLE_WIDTH_DP
@@ -165,20 +153,24 @@ fun MainScaffold(
             ) { padding ->
                 Row(Modifier.fillMaxSize().padding(padding)) {
                     Column(Modifier.weight(1f).fillMaxHeight()) {
-                        // On the tablet the switcher belongs to the content, as wide as the search field
-                        // and the grid below. Next to an open set detail “Sets” stays selected.
+                        // With the side bar the switcher belongs to the content: next to a detail in the list's
+                        // column (ListAndDetail takes it), otherwise above it. Next to a set detail “Sets” stays selected.
                         val inCollection = currentDest?.isOneOf(COLLECTION + CollectionTarget.SetDetail::class) == true
-                        if (kind == NavigationMode.SIDEBAR && inCollection) {
-                            CollectionToggle(collectionTarget(currentDest), onChoice = toggle)
+                        val switcher = listHeader.takeIf { kind == NavigationMode.SIDEBAR && inCollection }
+                        switcher?.content = { currentDest?.let { CollectionToggle(collectionTarget(it), onChoice = toggle) } }
+                        SwitcherAbove(switcher, narrow) { collapse.state.collapsedFraction }
+                        // A detail next to its list shows its messages on this scaffold's host, not on a second one,
+                        // and takes the switcher into the list's column.
+                        CompositionLocalProvider(LocalShownMessages provides snackbarHostState, LocalListHeader provides switcher) {
+                            MainContent(
+                                csvImport,
+                                pendingChanges,
+                                waiting.heldCount(),
+                                with(LocalDensity.current) { snackbarHeight.toDp() },
+                                waiting?.let { { showWaiting = true } },
+                                content
+                            )
                         }
-                        MainContent(
-                            csvImport,
-                            pendingChanges,
-                            waiting.heldCount(),
-                            with(LocalDensity.current) { snackbarHeight.toDp() },
-                            waiting?.let { { showWaiting = true } },
-                            content
-                        )
                     }
                 }
             }
@@ -194,7 +186,6 @@ fun MainScaffold(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MainTopBar(title: String, navController: NavController, currentDest: NavDestination?, collapse: TopAppBarScrollBehavior) {
-    val accent = LocalAccentSurfaces.current
     // Subpages of “More” with a bottom bar carry the back arrow like the other
     // More subpages. It goes the same way as the back gesture: if both led to
     // different places, one would not know before tapping where one lands. Only without
@@ -204,26 +195,15 @@ private fun MainTopBar(title: String, navController: NavController, currentDest:
         if (navController.previousBackStackEntry != null && navController.popBackStack()) return
         if (!navController.popBackStack(AppTarget.More, inclusive = false)) navController.toTab(AppTarget.More)
     }
-    TopAppBar(
-        title = { Text(title, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() }) },
-        navigationIcon = {
-            if (moreSubpage) {
-                WithTooltip(stringResource(R.string.common_back)) {
-                    IconButton(onClick = { backFromMore() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.common_back))
-                    }
+    TabTopBar(title, collapse) {
+        if (moreSubpage) {
+            WithTooltip(stringResource(R.string.common_back)) {
+                IconButton(onClick = { backFromMore() }) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.common_back))
                 }
             }
-        },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = accent.bar,
-            titleContentColor = accent.onBar,
-            navigationIconContentColor = accent.onBar,
-            actionIconContentColor = accent.onBar,
-            scrolledContainerColor = accent.bar,
-        ),
-        scrollBehavior = collapse,
-    )
+        }
+    }
 }
 
 /** How many held edits the bar names; kept out of MainScaffold, which sits at detekt's complexity limit. */
@@ -303,49 +283,6 @@ fun TabScaffold(
     )
 }
 
-/** A navigation destination: icon with indicator, below it the label or (without [size]) only its name. */
-@Composable
-internal fun TabTarget(
-    chosen: Boolean,
-    name: String,
-    size: TextUnit?,
-    colors: TabColors,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    symbol: @Composable () -> Unit,
-) {
-    Column(
-        modifier.focusFrame(Shapes.tile).selectable(selected = chosen, onClick = onClick, role = Role.Tab)
-            .then(if (size == null) Modifier.semantics { contentDescription = name } else Modifier)
-            .padding(horizontal = Spacing.tiny, vertical = Spacing.medium),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.tiny),
-    ) {
-        Box(
-            Modifier.size(width = DISPLAY_WIDTH, height = DISPLAY_HEIGHT)
-                .background(if (chosen) colors.display else Color.Transparent, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            CompositionLocalProvider(LocalContentColor provides if (chosen) colors.onDisplay else colors.unselected) { symbol() }
-        }
-        if (size != null) {
-            Text(
-                name,
-                style = MaterialTheme.typography.labelMedium.copy(fontSize = size),
-                // Bold and in the primary color: the selected destination also differs in shape.
-                fontWeight = if (chosen) FontWeight.Bold else FontWeight.Medium,
-                color = if (chosen) colors.chosen else colors.unselected,
-                maxLines = 1,
-                overflow = TextOverflow.Clip,
-            )
-        }
-    }
-}
-
-/** Indicator size of a tab destination, as Material draws it. */
-private val DISPLAY_WIDTH = 56.dp
-private val DISPLAY_HEIGHT = 32.dp
-
 /** The key of the remembered scroll position; destinations without a list have none of their own. */
 internal fun rollKey(target: Any): String = (target as? TabTarget)?.rollKey ?: target.toString()
 
@@ -368,18 +305,9 @@ private val MORE: Set<KClass<out Any>> = setOf(
 private fun targetsOf(screen: Any): Set<KClass<out Any>> = when (screen) {
     CollectionTarget.Gallery -> COLLECTION + CollectionTarget.SetDetail::class
     CollectionTarget.Wanted -> setOf(CollectionTarget.Wanted::class, CollectionTarget.WantedItemDetail::class)
+    CatalogTarget.Catalog -> setOf(CatalogTarget.Catalog::class, CatalogTarget.CatalogDetail::class)
     AppTarget.More -> MORE
     else -> setOf(screen::class)
 }
 
 private fun NavDestination.isOneOf(targets: Set<KClass<out Any>>) = targets.any { hasRoute(it) }
-
-/**
- * The switcher below the app bar yields with it: at 200 % font switcher and search
- * would otherwise stay, and hardly anything of the first set would be visible.
- */
-private fun Modifier.withBarCollapse(share: () -> Float): Modifier = clipToBounds().layout { measurable, limits ->
-    val space = measurable.measure(limits)
-    val height = (space.height * (1f - share())).roundToInt()
-    layout(space.width, height) { space.place(0, height - space.height) }
-}

@@ -36,7 +36,8 @@ internal class AccountWorld(texts: Texts) : SampleWorld(texts) {
 
     fun csvUpload() = t.track(CsvUploadViewModel(t.session, t.sync, testManagementRepository(t.api), noFiles))
 
-    fun shares(repo: OwnSharesRepository = testOwnSharesRepository(t.api)) = t.track(SharesViewModel(repo, t.messages))
+    fun shares(repo: OwnSharesRepository = testOwnSharesRepository(t.api)) =
+        t.track(SharesViewModel(repo, t.messages, testAccountRepository(t.api), t.session, testPasskeyOrigin()))
 
     fun household() = t.track(HouseholdViewModel(t.session, t.filter(), t.sync, testHouseholdRepository(t.api)))
 

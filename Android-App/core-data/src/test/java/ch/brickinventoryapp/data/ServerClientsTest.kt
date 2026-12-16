@@ -9,7 +9,6 @@ import ch.brickinventoryapp.data.client.NetworkStores
 import ch.brickinventoryapp.data.client.buildInterceptorClient
 import ch.brickinventoryapp.data.client.buildRedemptionBase
 import ch.brickinventoryapp.data.client.serverConnectionSpecs
-import ch.brickinventoryapp.data.device.DevicesStore
 import ch.brickinventoryapp.data.di.NetworkModule
 import ch.brickinventoryapp.data.testing.testTrustCipher
 import ch.brickinventoryapp.data.token.TokenSwap
@@ -95,10 +94,10 @@ class ServerClientsTest {
     private val network: NetworkStores by lazy {
         runBlocking {
             val store = PreferenceDataStoreFactory.create { File(ctx.filesDir, "clients-${System.nanoTime()}.preferences_pb") }
-            val device = DevicesStore(ctx, store, testTrustCipher())
+            val device = TestDevice(ctx, store, testTrustCipher())
             val token = testTokenStore(store, PlainVault, device, area).also { it.waitOnStart() }
             token.saveServerUrl(server.url("/").toString())
-            NetworkStores(token, device, RequestKeyStore.NONE)
+            NetworkStores(token, device.trust, RequestKeyStore.NONE)
         }
     }
 
@@ -169,13 +168,13 @@ class ServerClientsTest {
     @Test
     fun `a refused request proof is reported as an unbound device, another 401 as expired`() = runBlocking {
         val store = PreferenceDataStoreFactory.create { File(ctx.filesDir, "unbound-${System.nanoTime()}.preferences_pb") }
-        val device = DevicesStore(ctx, store, testTrustCipher())
+        val device = TestDevice(ctx, store, testTrustCipher())
         val token = testTokenStore(store, PlainVault, device, area).also { it.waitOnStart() }
         token.saveServerUrl(server.url("/").toString())
         token.saveAuthToken("token-brickfan")
         val signal = SessionExpiredSignal()
         val client = buildInterceptorClient(
-            NetworkStores(token, device, RequestKeyStore.NONE),
+            NetworkStores(token, device.trust, RequestKeyStore.NONE),
             isApiClient = true,
             sessionExpired = signal,
             ctx = ctx,

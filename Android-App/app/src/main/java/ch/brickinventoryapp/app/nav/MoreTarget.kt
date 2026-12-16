@@ -3,6 +3,7 @@ package ch.brickinventoryapp.app.nav
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
@@ -10,6 +11,7 @@ import ch.brickinventoryapp.app.MoreScreen
 import ch.brickinventoryapp.app.ServerAdministration
 import ch.brickinventoryapp.app.openOfMore
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.share.ui.viewmodel.ReceivedViewModel
 import ch.brickinventoryapp.ui.util.openExtern
 import kotlinx.serialization.Serializable
 
@@ -27,6 +29,8 @@ internal fun NavGraphBuilder.moreTarget(u: TargetEnvironment) {
         val vm = u.activity.app
         val state by vm.state.collectAsStateWithLifecycle()
         val ctx = LocalContext.current
+        val received: ReceivedViewModel = hiltViewModel()
+        val shares by received.shares.collectAsStateWithLifecycle()
         val addresses = u.addressRules
         u.Tab(stringResource(R.string.nav_more)) {
             MoreScreen(
@@ -39,10 +43,15 @@ internal fun NavGraphBuilder.moreTarget(u: TargetEnvironment) {
                     }
                 },
                 isAdmin = state.isAdmin,
-                onLogout = {
-                    vm.logout()
-                    u.loggedOut()
+                onLogout = { removeShares ->
+                    val signOut = {
+                        vm.logout()
+                        u.loggedOut()
+                    }
+                    // The shares first: each ends its guest session at its server, then the account leaves.
+                    if (removeShares) received.removeAll(signOut) else signOut()
                 },
+                hasShares = shares.isNotEmpty(),
             )
         }
     }

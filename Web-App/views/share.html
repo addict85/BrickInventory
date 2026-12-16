@@ -8,6 +8,10 @@
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex, nofollow">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="manifest" href="/share.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#14181d" media="(prefers-color-scheme: dark)">
   <title>BrickInventory Manager</title>
   <link rel="stylesheet" href="/vendor/fonts/fonts.css?v=1">
   <link rel="stylesheet" href="/tokens.css?v=1">
@@ -32,14 +36,17 @@
 <!-- include shell/icons.html -->
 
 <div id="app">
-  <div class="offline-band" id="offline-band" role="status" hidden></div>
+  <!-- A guest changes nothing: the band names the last state instead of locked changes (generic/connection.js). -->
+  <div class="offline-band" id="offline-band" role="status" data-reason-key="share.offline_reason" hidden></div>
   <header>
     <div class="logo"><svg width="28" height="28" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" class="logo-image" aria-hidden="true" focusable="false"><rect x="18" y="38" width="84" height="68" rx="3" fill="#e63329"/><polygon points="18,38 30,20 102,20 102,38" fill="#cc2a21"/><polygon points="102,20 118,30 118,86 102,106" fill="#b5231c"/><rect x="24" y="54" width="72" height="40" rx="2" fill="#fff"/><rect x="29" y="58" width="46" height="15" rx="2" fill="#f5a800"/></svg><p class="brand">Brick<wbr>Inventory <span>Manager</span></p><span class="header-view" id="header-view" hidden></span></div>
     <div class="hright share-hright">
       <label class="vh" for="share-lang" data-i18n="share.language">Sprache</label>
       <select id="share-lang" class="share-lang w-auto">
-        <option value="de">Deutsch</option>
-        <option value="en">English</option>
+        <option value="de" lang="de">Deutsch</option>
+        <option value="en" lang="en">English</option>
+        <option value="fr" lang="fr">Français</option>
+        <option value="it" lang="it">Italiano</option>
       </select>
       <button type="button" class="btn bs btn-sm" id="share-logout" hidden><svg class="ico" aria-hidden="true"><use href="#i-logout"/></svg> <span class="share-logout-text" data-i18n="share.logout">Auf diesem Gerät beenden</span></button>
     </div>
@@ -50,9 +57,16 @@
   <main id="content" tabindex="-1">
     <div id="match-live" class="vh" role="status" aria-live="polite" aria-atomic="true"></div>
 
+    <!-- Until the server says whether this device already holds the share. -->
+    <section id="share-loading" data-page class="lcard max-440 share-card" aria-busy="true">
+      <h1 class="vh" data-i18n="common.loading">Laden…</h1>
+      <div class="skeleton-row short"></div><div class="skeleton-row"></div><div class="skeleton-row"></div>
+    </section>
+
     <!-- Before the code: request it, type it, or hand over to the app. -->
-    <section id="share-landing" class="lcard max-440" hidden>
-      <h1 class="login-subline" data-i18n="share.landing_title">Geteilte Sammlung ansehen</h1>
+    <section id="share-landing" data-page class="lcard max-440 share-card" hidden>
+      <h1 class="share-title" data-i18n="share.landing_title">Geteilte Sammlung ansehen</h1>
+      <p class="text-medium" data-i18n="share.landing_context">Jemand hat einen Teil seiner Sammlung mit dir geteilt – nur zum Ansehen, ohne Konto. Was geteilt ist, siehst du nach Eingabe des Codes.</p>
       <p class="text-medium" data-i18n="share.landing_text">Zum ersten Öffnen auf diesem Gerät schicken wir einen Code an die eingeladene E-Mail-Adresse.</p>
       <div class="share-app" id="share-app" hidden>
         <p class="text-medium" data-i18n="share.app_text">Mit der BrickInventory-App siehst du die Sammlung auch ohne Konto.</p>
@@ -64,7 +78,7 @@
       <form class="sform" id="share-code-form" hidden>
         <div class="fg">
           <label for="share-code" data-i18n="share.code_label">Code aus der E-Mail</label>
-          <input type="text" id="share-code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" spellcheck="false">
+          <input type="text" id="share-code" aria-describedby="share-error" inputmode="numeric" autocomplete="one-time-code" maxlength="12" spellcheck="false">
         </div>
         <button type="submit" class="btn bp button-wide" id="share-confirm" data-i18n="share.confirm">Ansehen</button>
         <button type="button" class="btn bs button-wide space-top-075" id="share-again" data-i18n="share.again">Neuen Code anfordern</button>
@@ -72,13 +86,20 @@
     </section>
 
     <!-- Revoked, expired, or no link at all. -->
-    <section id="share-ended" class="lcard max-440" hidden>
-      <h1 class="login-subline" id="share-ended-title" data-i18n="share.ended_title">Freigabe nicht verfügbar</h1>
+    <section id="share-ended" data-page class="lcard max-440 share-card" hidden>
+      <h1 class="share-title" id="share-ended-title" tabindex="-1" data-i18n="share.ended_title">Freigabe nicht verfügbar</h1>
       <p class="text-medium" id="share-ended-text"></p>
     </section>
 
+    <!-- No answer or a server error: the share is not lost, so no request for the link. -->
+    <section id="share-unreachable" data-page class="lcard max-440 share-card" hidden>
+      <h1 class="share-title" id="share-unreachable-title" tabindex="-1" data-i18n="startup.offline_title">Server nicht erreichbar</h1>
+      <p class="text-medium" data-i18n="share.unreachable_text">Ein neuer Versuch läuft von selbst, sobald die Verbindung zurück ist.</p>
+      <button type="button" class="btn bp button-wide" id="share-retry" data-i18n="startup.offline_button">Erneut versuchen</button>
+    </section>
+
     <!-- The owner's views (js/guest-app.js); only what the share holds keeps its place in the bar. -->
-    <div id="share-viewer" hidden>
+    <div id="share-viewer" data-page hidden>
       <div class="share-banner" role="note">
         <svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg>
         <span id="share-banner-text"></span>
@@ -118,7 +139,7 @@
 
 <script src="/locales/de.js?v=1" data-i18n-locale></script>
 <template id="pdfjs-source"><script type="module" src="/js/pdfjs-boot.js?v=1"></script></template>
-<template id="locale-sources"><script src="/locales/de.js?v=1" data-lang="de"></script><script src="/locales/en.js?v=1" data-lang="en"></script></template>
+<template id="locale-sources"><script src="/locales/de.js?v=1" data-lang="de"></script><script src="/locales/en.js?v=1" data-lang="en"></script><script src="/locales/fr.js?v=1" data-lang="fr"></script><script src="/locales/it.js?v=1" data-lang="it"></script></template>
 <script type="module" src="/js/share.bundle.js?v=1"></script>
 </body>
 </html>

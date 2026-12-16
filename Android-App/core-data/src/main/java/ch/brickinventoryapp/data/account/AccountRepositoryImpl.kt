@@ -157,7 +157,7 @@ internal class AccountRepositoryImpl @Inject constructor(
     // Create account and forgot password — both without an existing sign-in.
     override suspend fun getRegistrationStatus(): Outcome<RegistrationState> =
         safeCall { api.getRegistrationStatus() }.mapData {
-            RegistrationState(it.enabled, it.passkey, it.forgotPassword, it.mailDelivery)
+            RegistrationState(it.enabled, it.passkey, it.forgotPassword, it.mailDelivery, it.languages)
         }
 
     override suspend fun register(creation: AccountCreation): Outcome<Registration> =

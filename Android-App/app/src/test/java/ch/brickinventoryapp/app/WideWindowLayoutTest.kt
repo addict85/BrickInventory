@@ -15,9 +15,10 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
-import ch.brickinventoryapp.app.nav.Tab
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.ui.components.Tab
+import ch.brickinventoryapp.ui.components.TabSidebar
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.uiinventory.ui.SearchWithFilter
 import org.junit.Assert.assertEquals

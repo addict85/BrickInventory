@@ -66,8 +66,8 @@ export async function setManualCondition<R extends Key>(
 
   return rows.map(r => {
     const a = byKey.get(keyOf(r));
-    const acqCount = parseInt(String(a?.acq_count), 10) || 0;
-    const usedCount = parseInt(String(a?.used_count), 10) || 0;
+    const acqCount = a?.acq_count ?? 0;
+    const usedCount = a?.used_count ?? 0;
     return {
       ...r,
       condition: conditionFromAcquisitions(acqCount, usedCount),
@@ -75,7 +75,7 @@ export async function setManualCondition<R extends Key>(
       acq_count: acqCount,
       used_count: usedCount,
       // Weighted by quantity over the acquisitions, not the most recently written unit price.
-      avg_purchase_price: a?.avg_purchase_price != null ? Number(a.avg_purchase_price) : null,
+      avg_purchase_price: a?.avg_purchase_price ?? null,
     };
   });
 }

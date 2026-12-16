@@ -82,7 +82,7 @@ const OWNERS = {
   'src/parts': ['parts_catalog_pending', 'parts_summary', 'parts_summary_state', 'parts_version_user'],
   'src/wanted': ['wanted'],
   'src/vouchers': ['voucher_balance_throttle', 'vouchers', 'pdf_tickets'],
-  'src/shares': ['shares', 'share_codes', 'share_sessions', 'share_access_log'],
+  'src/shares': ['shares', 'share_codes', 'share_sessions', 'share_access_log', 'share_image_grants'],
 };
 
 /**

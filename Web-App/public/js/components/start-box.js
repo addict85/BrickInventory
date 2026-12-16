@@ -5,6 +5,7 @@ import { apiRaw } from '../generic/api.js';
 import { G } from '../generic/dom.js';
 import { viewState } from '../core/view-state.js';
 import { textFromParts } from './text-parts.js';
+import { fmtPct } from '../generic/format.js';
 
 /** The static startup scaffold from index.html gives way once login, app or startup progress show up. */
 export function removeStartupScaffold() {
@@ -19,7 +20,7 @@ function showStartupMain(s) {
   const pctEl = G('startup-pct');
   if (stepEl) stepEl.textContent = textFromParts(s.step_parts) || tRaw('startup.loading');
   if (barEl) barEl.style.width = pct + '%';
-  if (pctEl) pctEl.textContent = pct + '%';
+  if (pctEl) pctEl.textContent = fmtPct(pct, { sign: false, places: 0 });
 }
 
 /** Sub bar: a percentage in the sub-status fills it, any other text stands in place of the number.
@@ -35,9 +36,10 @@ function showStartupSub(s) {
   const subBar = G('startup-sub-bar');
   const subPctEl = G('startup-sub-pct');
   const subEl = G('startup-sub');
-  const subPct = subVal.match(/(\d+)%/);
+  // The server writes "42%" or "42 %" depending on its sentence; the number is shown in the UI's form.
+  const subPct = subVal.match(/(\d+)\s*%/);
   if (subBar) subBar.style.width = subPct ? subPct[1] + '%' : '0%';
-  if (subPctEl) subPctEl.textContent = subPct ? subPct[1] + '%' : subVal;
+  if (subPctEl) subPctEl.textContent = subPct ? fmtPct(Number(subPct[1]), { sign: false, places: 0 }) : subVal;
   if (subEl) subEl.textContent = textFromParts(s.step_parts);
 }
 

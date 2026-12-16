@@ -28,6 +28,7 @@ import ch.brickinventoryapp.dataapi.device.AppearanceStore
 import ch.brickinventoryapp.dataapi.session.PasswordRequired
 import ch.brickinventoryapp.dataapi.session.RequestBinding
 import ch.brickinventoryapp.dataapi.session.SecondFactorRequired
+import ch.brickinventoryapp.dataapi.stock.Baseline
 import ch.brickinventoryapp.finances.ui.viewmodel.VoucherViewModel
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.CsvImportStatusView
@@ -40,6 +41,7 @@ import ch.brickinventoryapp.purchases.PurchasesViewModel
 import ch.brickinventoryapp.security.TrustStore
 import ch.brickinventoryapp.session.SessionRepository
 import ch.brickinventoryapp.share.ui.ShareLinks
+import ch.brickinventoryapp.share.ui.viewmodel.ReceivedViewModel
 import ch.brickinventoryapp.state.testing.NumbersTexts
 import ch.brickinventoryapp.state.ui.MandatorySteps
 import ch.brickinventoryapp.state.ui.OutboxNotifier
@@ -60,6 +62,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
 import java.io.IOException
 
 /**
@@ -132,6 +135,8 @@ class TestApp(
             put<AccountDesignViewModel> { t.track(AccountDesignViewModel(testAccountRepository(t.api), t.session)) }
             put<CrashReportViewModel> { t.track(CrashReportViewModel(CrashReports.None, t.io)) }
             put<PurchasesViewModel> { world.purchases() }
+            // More asks whether the device holds received shares; the sample device holds none.
+            put { ReceivedViewModel(NoShares) }
             put<TrashViewModel> {
                 t.track(
                     TrashViewModel(
@@ -187,6 +192,11 @@ private object NoSession : SessionRepository {
 private object NoOutbox : OutboxNotifier {
     override val pending: StateFlow<Int> = MutableStateFlow(0)
     override fun launch(scope: CoroutineScope) = Unit
+    override val waiting: Flow<List<Baseline.WaitingChange>> = flowOf(emptyList())
+    override suspend fun discard(id: Long) = false
+    override val held: Flow<List<Baseline.HeldChange>> = flowOf(emptyList())
+    override suspend fun resend(id: Long) = false
+    override suspend fun dropHeld(id: Long) = false
 }
 
 private object NoCsvImport : CsvImportRepository, CsvImportRunner {

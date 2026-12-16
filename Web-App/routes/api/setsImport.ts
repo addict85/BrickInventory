@@ -6,7 +6,7 @@ import { accountGate } from '../../src/account/http/requestLimits';
 import { csvReceive } from '../../src/http/fileUpload';
 import { skippedHint } from '../../src/contract/csvFormat';
 import { sendCsv } from '../../src/http/csvResponse';
-import { responseLanguage, failDomain } from '../../src/infra/errorTexts';
+import { asLanguage, responseLanguage, failDomain } from '../../src/infra/errorTexts';
 import { openStream, StreamClosed, type Stream } from '../../src/account/http/stream';
 import { loginOrTokenGuard, signedInUserId } from '../../src/account/http/login';
 import { contractRouter } from '../../src/http/contractRouter';
@@ -68,7 +68,7 @@ export function buildSetsImportRouter(d: Pick<Services, 'account' | 'sets' | 'cl
     const stream = openStream(d.account, req, res, { onlyChanges: true, backpressure: `csv-import ${uid}` });
     // EventSource sets no headers, so the language comes as ?language=.
     const chosen = (req as express.Request & { queryArgs: { language?: string } }).queryArgs.language;
-    const language = chosen === 'en' || chosen === 'de' ? chosen : responseLanguage(req);
+    const language = chosen ? asLanguage(chosen) : responseLanguage(req);
     const sendStatus = async () => stream.send(await d.sets.csvImportStatusForStream(uid, req, language));
     // Subscribe first, then send the first state: otherwise an event between
     // read and subscribe is lost. Other workers report via LISTEN/NOTIFY; the tick catches anything missed.

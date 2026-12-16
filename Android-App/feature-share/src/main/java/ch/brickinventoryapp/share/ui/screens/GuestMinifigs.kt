@@ -29,11 +29,14 @@ import ch.brickinventoryapp.model.domain.MinifigsMetricsView
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.share.ui.viewmodel.Loaded
 import ch.brickinventoryapp.share.ui.viewmodel.Paged
+import ch.brickinventoryapp.ui.components.LocalOpenDetail
 import ch.brickinventoryapp.ui.components.Moved
 import ch.brickinventoryapp.ui.components.ReadableColumns
 import ch.brickinventoryapp.ui.components.SkeletonRaster
 import ch.brickinventoryapp.ui.components.SortMenu
+import ch.brickinventoryapp.ui.components.detailKey
 import ch.brickinventoryapp.ui.theme.Spacing
+import ch.brickinventoryapp.uiinventory.parts.MINIFIG_COLUMN
 import ch.brickinventoryapp.uiinventory.parts.ManualFigTile
 import ch.brickinventoryapp.uiinventory.parts.MinifigCard
 import ch.brickinventoryapp.uiinventory.parts.MinifigTableRow
@@ -55,6 +58,8 @@ public data class GuestMinifigsState(
 )
 
 /** What the guest's minifigures tab can do. */
+// The parameter object that keeps the screen's signature short, as the owner's GalleryEvents.
+@Suppress("LongParameterList")
 public class GuestMinifigsActions(
     public val search: (String) -> Unit,
     public val order: (FigureOrder) -> Unit,
@@ -62,6 +67,8 @@ public class GuestMinifigsActions(
     public val more: () -> Unit,
     public val refresh: () -> Unit,
     public val open: (figNumber: String) -> Unit,
+    /** A single figure opens the owner's page of a manual entry, a figure from sets its sheet. */
+    public val openManual: (figNumber: String) -> Unit,
 )
 
 /**
@@ -102,7 +109,7 @@ public fun GuestMinifigs(
         val manual = state.manual.value?.rows.orEmpty()
         when {
             page == null && failure != null -> AreaFailure(failure, actions.refresh)
-            page == null -> SkeletonRaster(ReadableColumns(120.dp), tileHeight = 196.dp, spacing = Spacing.small)
+            page == null -> SkeletonRaster(ReadableColumns(MINIFIG_COLUMN), tileHeight = 196.dp)
             page.rows.isEmpty() && manual.isEmpty() && searchInput.isNotBlank() -> NoHits(searchInput)
             else -> PullToRefreshBox(isRefreshing = state.figs.loading, onRefresh = actions.refresh, modifier = Modifier.fillMaxSize()) {
                 FigsGrid(state, page, manual, env, actions, gridState)
@@ -129,9 +136,11 @@ private fun FigsGrid(
 ) {
     val figs = remember(page.rows, state.order) { state.order.sort(page.rows.distinctBy { it.figNumber }) }
     val table = state.view == ListView.TABLE
+    // The figure whose detail is open next to it (wide window); its tile is marked, as the owner's.
+    val chosen = LocalOpenDetail.current
     LazyVerticalGrid(
         state = gridState,
-        columns = ReadableColumns(120.dp),
+        columns = ReadableColumns(MINIFIG_COLUMN),
         modifier = Modifier.testTag("guest-minifigs"),
         contentPadding = PaddingValues(Spacing.medium),
         horizontalArrangement = Arrangement.spacedBy(Spacing.small),
@@ -144,7 +153,7 @@ private fun FigsGrid(
                 key = "manual-header"
             ) { SectionHeader(stringResource(R.string.minifigs_manual_section)) }
             items(manual, key = { "manual-${it.id}" }) { fig ->
-                Moved { ManualFigTile(fig, env.serverUrl, env.imageLoader, env.currency) { actions.open(fig.figNumber) } }
+                Moved { ManualFigTile(fig, env.serverUrl, env.imageLoader, env.currency) { actions.openManual(fig.figNumber) } }
             }
             if (figs.isNotEmpty()) {
                 item(
@@ -164,7 +173,7 @@ private fun FigsGrid(
                         open
                     )
                 } else {
-                    MinifigCard(fig, env.serverUrl, env.imageLoader, open)
+                    MinifigCard(fig, env.serverUrl, env.imageLoader, open, picked = chosen == detailKey("fig", fig.figNumber))
                 }
             }
         }

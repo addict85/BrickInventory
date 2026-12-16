@@ -21,6 +21,9 @@ import java.util.Locale
  *   C  getNumberInstance instead of getPercentInstance (number without symbol) → red
  *      „ein Gewinn …“ and „ein Verlust …“
  *   D  fmtShare() without RoundingMode.DOWN → red „a share reads as whole percent …“ (99.9 % as 100 %; seen red)
+ *   E  percentSpacing() returning its input unchanged → red „French sets the percent sign apart …“
+ *      („+16.1%“ in Switzerland, the JDK's wide space in France)
+ *   F  percentSpacing() for every language → red „French sets the percent sign apart …“ (Italian „+16.1 %“)
  */
 class PercentFormatTest {
 
@@ -77,5 +80,17 @@ class PercentFormatTest {
             assertEquals(whole.format(0.5), fmtShare(0.5))
             assertEquals(whole.format(0.99), fmtShare(0.999))
         }
+    }
+
+    @Test
+    fun `French sets the percent sign apart with a narrow no-break space`() {
+        Locale.setDefault(Locale.FRENCH)
+        assertEquals("+16.1\u202F%", fmtPercent(16.1))
+        assertEquals("-4.5\u202F%", fmtPercent(-4.5))
+        assertEquals("50\u202F%", fmtShare(0.5))
+        Locale.setDefault(Locale.FRANCE)
+        assertEquals("+16,1\u202F%", fmtPercent(16.1))
+        Locale.setDefault(Locale.ITALIAN)
+        assertEquals("+16.1%", fmtPercent(16.1))
     }
 }

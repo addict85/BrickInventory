@@ -52,6 +52,17 @@
  *   W  GUEST_DETAIL in src/account/http/inbox.ts without wanted/… → red: the same test (401 at the entrance)
  *      (guestHistory() keeping the purchase points is not red there: migration 0157 already masks the
  *      price, see S)
+ * Counter-checks (measured 15.12.2026, each alone, then reverted):
+ *   X  in src/shares/owner.ts mailNames() without the devicesNameValid() checks → red: “names in the
+ *      invitation mail carry no address …” (200 instead of 400)
+ *   Y  inviteBudget() not called in createShare() → red: “invitation mails are limited …” (eleventh 200)
+ *   Z  the per-share limit left out of resendShare() → red: the same test (fourth resend 200)
+ *   AA noteOpened() without the `touched` check → red: “repeated opens neither flood …” (10 opens logged)
+ *      and “the guest opens the link …” (an open logged right after the confirmation)
+ *   AB logAccess() trimming across all events as before → red: the same test (the confirmation is gone)
+ *   AC recentOf() back to the newest ten entries → red: the same test (not in the owner's view)
+ *   AD migration 0159 passing created_at and day unmasked → red: “the database masks purchase prices …”
+ *      (the day shows without prices)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL, roles separated (npm test).
  */
@@ -68,6 +79,7 @@ const { dataOrSkip, missingPrecondition } = require('../helpers/db');
 const { testServer } = require('../helpers/server');
 const { mailFake, enterMailServer } = require('../helpers/mail-fake');
 const { holdsPart, holdsMinifig } = require('../helpers/inventory');
+const { OWNER_PASSWORD, ownerHash, freshInviteLimit } = require('../helpers/share-owner');
 const db = S.testData();
 const { Client } = require(path.join(__dirname, '..', '..', 'node_modules', 'pg'));
 
@@ -93,7 +105,10 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
   await db.run('DELETE FROM users WHERE username = ANY($1)', [names]);
   const ids = [];
   for (const n of names)
-    ids.push((await db.get(`INSERT INTO users (username, password_hash) VALUES ($1, 'x') RETURNING id`, [n])).id);
+    ids.push(
+      (await db.get(`INSERT INTO users (username, password_hash) VALUES ($1, $2) RETURNING id`, [n, await ownerHash()]))
+        .id,
+    );
   const [ownerId, otherId] = ids;
   const loc = await db.get(`INSERT INTO storage_locations (user_id, name) VALUES ($1, 'Keller links') RETURNING id`, [
     ownerId,
@@ -132,7 +147,14 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
     const text = await r.text();
     return { status: r.status, body: text ? JSON.parse(text) : null, cookie: r.headers.get('set-cookie') };
   };
-  const asOwner = (method, url, body) => call(ownerSrv.base, method, url, body);
+  /** Creating and extending need the step-up proof; every invitation here starts with a fresh limit. */
+  const asOwner = async (method, url, body) => {
+    if (method === 'POST' && /^\/api\/v2\/shares(\/\d+\/(extend|resend))?$/.test(url)) {
+      await freshInviteLimit(db);
+      if (!url.endsWith('/resend')) body = { password: OWNER_PASSWORD, ...body };
+    }
+    return call(ownerSrv.base, method, url, body);
+  };
   const asGuest = (method, url, body, headers) => call(guestSrv.base, method, url, body, headers);
 
   /** A share created by the owner, opened and confirmed as `client`; returns the guest's header. */
@@ -244,9 +266,10 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
     const mine = list.body.shares.find(s => s.id === created.body.share.id);
     assert.equal(mine.devices, 1);
     assert.ok(mine.last_opened_at);
+    // The open right after the confirmation is that confirmation; opens count from the next hour on.
     assert.deepEqual(
       mine.recent.map(e => e.event),
-      ['opened', 'confirmed', 'code_sent'],
+      ['confirmed', 'code_sent'],
     );
   });
 
@@ -481,6 +504,68 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
     },
   );
 
+  await t.test('names in the invitation mail carry no address, domain or quote', async () => {
+    const before = sent.length;
+    const named = (owner_name, invitee_name) =>
+      call(ownerSrv.base, 'POST', '/api/v2/shares', {
+        password: OWNER_PASSWORD,
+        email: `gast20_${P}@example.org`,
+        invitee_name,
+        owner_name,
+        views: ['sets'],
+      });
+    const owner = await named('Bank www.evil.example', 'Oma');
+    assert.deepEqual([owner.status, owner.body.code], [400, 'share_owner_name_invalid']);
+    const invitee = await named('Lukas', 'Oma, see evil.example');
+    assert.deepEqual([invitee.status, invitee.body.code], [400, 'share_name_invalid']);
+    assert.equal(sent.length, before, 'a refused name sent mail');
+  });
+
+  await t.test('invitation mails are limited per account, a resend also per share', async () => {
+    await freshInviteLimit(db);
+    const invite = n =>
+      call(ownerSrv.base, 'POST', '/api/v2/shares', {
+        password: OWNER_PASSWORD,
+        email: `gast3${n}_${P}@example.org`,
+        invitee_name: 'Oma',
+        views: ['sets'],
+      });
+    const first = await invite(0);
+    assert.equal(first.status, 200, JSON.stringify(first.body));
+    const resend = () => call(ownerSrv.base, 'POST', `/api/v2/shares/${first.body.share.id}/resend`, {});
+    for (let i = 0; i < 3; i++) assert.equal((await resend()).status, 200, `resend ${i + 1}`);
+    const fourth = await resend();
+    assert.deepEqual([fourth.status, fourth.body.code], [429, 'too_many_requests'], 'a fourth resend that day');
+    // Three resends counted against the account as well: six more invitations reach the tenth mail.
+    for (let n = 1; n <= 6; n++) assert.equal((await invite(n)).status, 200, `invitation ${n}`);
+    const before = sent.length;
+    const eleventh = await invite(7);
+    assert.deepEqual([eleventh.status, eleventh.body.code], [429, 'too_many_requests']);
+    assert.equal(sent.length, before, 'the refused invitation sent mail');
+    await freshInviteLimit(db);
+  });
+
+  await t.test('repeated opens neither flood the log nor push out the confirmation', async () => {
+    const g = await shareAndConfirm(`gast21_${P}@example.org`, ['sets']);
+    const opened = async () =>
+      (await db.get(`SELECT count(*)::int AS n FROM share_access_log WHERE share_id = $1 AND event = 'opened'`, [g.id]))
+        .n;
+    for (let i = 0; i < 10; i++)
+      assert.equal((await asGuest('GET', '/api/v2/share/info', undefined, g.auth)).status, 200);
+    assert.equal(await opened(), 0, 'opens within the hour of the confirmation are logged');
+    // Each open an hour after the last one counts; sixty of them leave the confirmation in place.
+    for (let i = 0; i < 60; i++) {
+      await db.run(`UPDATE share_sessions SET last_used_at = now() - interval '2 hours' WHERE share_id = $1`, [g.id]);
+      assert.equal((await asGuest('GET', '/api/v2/share/info', undefined, g.auth)).status, 200);
+    }
+    assert.equal(await opened(), 50, 'the opens are kept bounded');
+    const mine = (await asOwner('GET', '/api/v2/shares')).body.shares.find(x => x.id === g.id);
+    assert.ok(
+      mine.recent.some(e => e.event === 'confirmed'),
+      `the confirmation left the owner's view: ${JSON.stringify(mine.recent)}`,
+    );
+  });
+
   await t.test('the database opens only the shared views and writes nothing', async tt => {
     const WEB_URL = process.env.TEST_DB_WEB_URL;
     if (!WEB_URL || WEB_URL === process.env.TEST_DB_SU_URL)
@@ -564,6 +649,14 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
         const rows = await read(true, `SELECT storage_id FROM ${table} WHERE user_id = $1`);
         assert.ok(rows.length > 0, `${table}: no rows`);
         assert.deepEqual(new Set(rows.map(r => r.storage_id)), new Set([null]), `${table}: storage shown`);
+      }
+      // The purchase day tells as much as the price: hidden under the same switch.
+      for (const table of ['set_acquisitions', 'part_acquisitions', 'minifig_acquisitions']) {
+        const days = `SELECT created_at, day FROM ${table} WHERE user_id = $1`;
+        const shown = await read(true, days);
+        assert.ok(shown.length > 0 && shown.every(r => r.created_at !== null), `${table}: no days with prices`);
+        const hidden = (await read(false, days)).flatMap(r => [r.created_at, r.day]);
+        assert.deepEqual(new Set(hidden), new Set([null]), `${table}: purchase day shown without prices`);
       }
       // Past the views, the base tables open nothing to a share proof.
       assert.deepEqual(await read(true, 'SELECT id FROM public.set_acquisitions WHERE user_id = $1'), []);

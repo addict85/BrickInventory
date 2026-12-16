@@ -32,8 +32,7 @@ internal fun Project.coverage() {
  * and rounded down: it may rise, never sink.
  * The root's bound over all modules let a module go untested as long as the others made up for it.
  * Left out: core-navigation, core-data-api and core-resources hold interfaces, types and texts, no line
- * their own tests could run. core-ui-auth draws what core-auth decides; its screens run in the tests of
- * the app and the areas that show them. Measured with koverXmlReportApp per module.
+ * their own tests could run. Measured with koverXmlReportApp per module.
  */
 internal val COVERAGE_FLOORS: Map<String, Int> = mapOf(
     "app" to 85,
@@ -45,11 +44,11 @@ internal val COVERAGE_FLOORS: Map<String, Int> = mapOf(
     "core-offline" to 77,
     "core-purchases" to 68,
     "core-security" to 50,
-    "core-services" to 27,
+    "core-services" to 82,
     "core-session" to 76,
     "core-state" to 68,
     "core-ui" to 37,
-    "core-ui-auth" to 13,
+    "core-ui-auth" to 76,
     "core-ui-inventory" to 55,
     "core-ui-state" to 89,
     "feature-account" to 79,

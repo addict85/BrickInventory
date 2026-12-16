@@ -59,6 +59,8 @@ export const access = (db: Db) => ({
     touchSession: asSystem(db, GUEST, repository.touchSession),
     deleteSession: asSystem(db, GUEST, repository.deleteSession),
     logAccess: asSystem(db, GUEST, repository.logAccess),
+    grantImages: asSystem(db, GUEST, repository.grantImages),
+    imageGranted: asSystem(db, GUEST, repository.imageGranted),
   },
 });
 export type SharesContext = Context<SharesDependencies, ReturnType<typeof access>>;

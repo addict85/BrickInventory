@@ -15,16 +15,14 @@ import { queueForCdnFetch } from '../../http/accountLimit';
 import { imageType } from '../imgCacheServe';
 import { deliverFromCache } from './imageCacheDelivery';
 import { imgProxyFailures, countProxyError } from '../imgProxyStats';
-import { proxyAddress, proxyCacheKey } from '../images';
+import { proxyCacheKey, proxyTarget } from '../images';
 import type { Request, Response } from 'express';
 import type { Readable } from 'node:stream';
 import { FetchError, type FetchStream } from '../../infra/fetch';
 import { IMAGE_HEADERS, IMAGE_HEADERS_WITHOUT_REFERER } from '../../externalSources';
 import zlib from 'node:zlib';
 import { setImageComplete } from '../setImages';
-import { ALLOWED_IMAGE_HOSTS, hostAllowed } from '../../infra/foreignAddresses';
-
-import { onceDecoded, urlOrNull } from '../../infra/validate';
+import { urlOrNull } from '../../infra/validate';
 import type { ImagesServices } from '../area';
 
 /** What the proxy needs from the application: catalog (cache, preview, reservation) and account (login, tick). */
@@ -305,7 +303,7 @@ async function setImagePlan(d: ImageServices, uid: number, url: string, cacheFil
 
 export async function passThroughImage(d: ImageServices, req: Request, res: Response) {
   // Without mandatory login an open proxy (bandwidth, IP obfuscation).
-  const proxyUserId = await imageUser(d, req, res);
+  const proxyUserId = imageUser(req, res);
   if (!proxyUserId) return res.status(401).end();
   const target = proxyTarget(String(req.query.url || ''));
   if (typeof target === 'number') return res.status(target).end();
@@ -382,18 +380,6 @@ function retryLater(res: Response, status: 429 | 503, seconds: number) {
   res.setHeader('Retry-After', String(seconds));
   res.setHeader('Cache-Control', 'no-store');
   return res.status(status).end();
-}
-
-/** The address from ?url=, or the status with which it is rejected. */
-function proxyTarget(raw: string): string | number {
-  let url = raw;
-  if (!url?.startsWith('https://')) return 400;
-  // Rebrickable sometimes delivers pre-encoded addresses — decode once.
-  const decoded = onceDecoded(url);
-  if (decoded.startsWith('https://')) url = decoded;
-  // Only known image CDNs; an unreadable address is 403 as well.
-  if (!hostAllowed(url, ALLOWED_IMAGE_HOSTS)) return 403;
-  return proxyAddress(url) ?? url;
 }
 
 /** The CDN's response to the client and at the same time into the cache. */

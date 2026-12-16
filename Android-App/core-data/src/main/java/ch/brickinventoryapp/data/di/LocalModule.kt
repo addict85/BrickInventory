@@ -6,13 +6,19 @@ import ch.brickinventoryapp.data.cache.PreviewMemory
 import ch.brickinventoryapp.data.cache.PreviewPrewarmer
 import ch.brickinventoryapp.data.cache.cleanOldResponseStore
 import ch.brickinventoryapp.data.cache.openAccountStore
+import ch.brickinventoryapp.data.device.AlarmPrefs
 import ch.brickinventoryapp.data.device.AlarmStore
-import ch.brickinventoryapp.data.device.DevicesStore
+import ch.brickinventoryapp.data.device.AppearancePrefs
+import ch.brickinventoryapp.data.device.DeviceTrust
+import ch.brickinventoryapp.data.device.FailedRedemptionLog
+import ch.brickinventoryapp.data.device.LanguagePrefs
 import ch.brickinventoryapp.data.device.LanguageStore
 import ch.brickinventoryapp.data.device.NetworkTrust
+import ch.brickinventoryapp.data.device.PrewarmPrefs
 import ch.brickinventoryapp.data.device.RedemptionLog
 import ch.brickinventoryapp.data.device.TokenAdoption
 import ch.brickinventoryapp.data.device.TokenMirror
+import ch.brickinventoryapp.data.device.WidgetPrefs
 import ch.brickinventoryapp.data.file.InstructionDownload
 import ch.brickinventoryapp.data.local.EditingSender
 import ch.brickinventoryapp.data.local.PendingRedemptions
@@ -92,25 +98,25 @@ internal abstract class LocalModule {
 
     @Binds abstract fun baseline(a: Reconcile): Baseline
 
-    @Binds abstract fun device(p: DevicesStore): DevicesSettings
+    @Binds abstract fun device(p: PrewarmPrefs): DevicesSettings
 
     @Binds abstract fun sessionStore(p: AccountStore): SessionStore
 
-    @Binds abstract fun appearance(p: DevicesStore): AppearanceStore
+    @Binds abstract fun appearance(p: AppearancePrefs): AppearanceStore
 
-    @Binds abstract fun chartPeriod(p: DevicesStore): ChartPeriodStore
+    @Binds abstract fun chartPeriod(p: AppearancePrefs): ChartPeriodStore
 
-    @Binds abstract fun widgetStatusStore(p: DevicesStore): WidgetStatusStore
+    @Binds abstract fun widgetStatusStore(p: WidgetPrefs): WidgetStatusStore
 
-    @Binds abstract fun trustStore(p: DevicesStore): TrustStore
+    @Binds abstract fun trustStore(p: DeviceTrust): TrustStore
 
-    @Binds abstract fun networkTrust(p: DevicesStore): NetworkTrust
+    @Binds abstract fun networkTrust(p: DeviceTrust): NetworkTrust
 
-    @Binds abstract fun alarmStore(p: DevicesStore): AlarmStore
+    @Binds abstract fun alarmStore(p: AlarmPrefs): AlarmStore
 
-    @Binds abstract fun redemptionLog(p: DevicesStore): RedemptionLog
+    @Binds abstract fun redemptionLog(p: FailedRedemptionLog): RedemptionLog
 
-    @Binds abstract fun languageStore(p: DevicesStore): LanguageStore
+    @Binds abstract fun languageStore(p: LanguagePrefs): LanguageStore
 
     @Binds abstract fun access(p: TokenStore): Credentials
 

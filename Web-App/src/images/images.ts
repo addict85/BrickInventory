@@ -7,6 +7,7 @@ import path from 'node:path';
 import { Cache } from '../infra/cache';
 import { imageFilePresent } from './imageGuard';
 import { ALLOWED_IMAGE_HOSTS, hostAllowed } from '../infra/foreignAddresses';
+import { onceDecoded } from '../infra/validate';
 
 // Positive hits stay valid (previews are never deleted); negative ones
 // are rechecked after 10 min so that freshly created ones appear.
@@ -92,4 +93,27 @@ export function proxyCacheKey(url: string): string {
 export function proxyCachePathFor(url: string): string | null {
   if (!url) return null;
   return path.join(APP_ROOT, 'data', 'img_proxy_cache', proxyCacheKey(url));
+}
+
+/** The address from ?url=, or the status with which it is rejected. */
+export function proxyTarget(raw: string): string | number {
+  let url = raw;
+  if (!url?.startsWith('https://')) return 400;
+  // Rebrickable sometimes delivers pre-encoded addresses — decode once.
+  const decoded = onceDecoded(url);
+  if (decoded.startsWith('https://')) url = decoded;
+  // Only known image CDNs; an unreadable address is 403 as well.
+  if (!hostAllowed(url, ALLOWED_IMAGE_HOSTS)) return 403;
+  return proxyAddress(url) ?? url;
+}
+
+/** What a guest's image grant goes by (src/shares/imageGrants.ts): the proxy's own normalisation, from a
+ * CDN address or a proxy path as responses carry them, so a response and the later fetch meet on one
+ * key. Null for anything the proxy would not fetch. */
+export function imageGrantKey(value: string): string | null {
+  const raw = value.startsWith(`${IMG_PROXY_PATH}?`)
+    ? (new URLSearchParams(value.slice(IMG_PROXY_PATH.length + 1)).get('url') ?? '')
+    : value;
+  const target = proxyTarget(raw);
+  return typeof target === 'string' ? proxyCacheKey(target) : null;
 }

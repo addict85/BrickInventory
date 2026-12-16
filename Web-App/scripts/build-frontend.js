@@ -240,6 +240,33 @@ function objectKeys(/** @type {string} */ s, /** @type {number} */ open) {
 }
 
 /**
+ * The dispatcher (js/generic/actions.js) rejects a non-click handler that ACTION_EVENTS does not list for
+ * its event, with only a console warning: every such name in the markup must stand there, and every entry
+ * must still be used, or the list outlives the markup.
+ * @param {string[]} texts markup and modules without comments
+ * @param {Record<string, string[]>} events ACTION_EVENTS from js/core/action-events.js
+ * @param {Set<string>} [own] names the log viewer dispatches itself, in its own window
+ * @returns {string[]}
+ */
+function actionEventProblems(texts, events, own = new Set()) {
+  /** @type {Map<string, Set<string>>} */
+  const used = new Map(Object.keys(events).map(type => [type, new Set()]));
+  for (const s of texts)
+    for (const m of s.matchAll(/data-(change|input|blur|keydown)="([A-Za-z_$][\w$]*)"/g))
+      used.get(m[1] ?? '')?.add(m[2] ?? '');
+  const problems = [];
+  for (const [type, names] of used) {
+    const listed = events[type] ?? [];
+    for (const n of names)
+      if (!listed.includes(n) && !own.has(n))
+        problems.push(`data-${type}="${n}" is missing from ACTION_EVENTS.${type} (js/core/action-events.js)`);
+    for (const n of listed)
+      if (!names.has(n)) problems.push(`ACTION_EVENTS.${type} lists ${n}, but no markup has data-${type}="${n}"`);
+  }
+  return problems;
+}
+
+/**
  * Every handler name in the markup (data-click="…" etc. in index.html and the templates) must be
  * registered by some registerActions({ … }): the dispatcher ignores an unknown name, so the button
  * would silently do nothing. The log viewer runs in its own window with its own table.
@@ -253,9 +280,14 @@ function checkActions() {
     ...[...appModule().map(m => `js/${m}`), SHARE_ENTRY, `js/${GUEST_ENTRY}`].map(f =>
       fs.readFileSync(path.join(PUBLIC, f), 'utf8'),
     ),
-  ];
-  for (const text of texts) {
-    const s = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1');
+  ].map(text => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1'));
+  const { ACTION_EVENTS } = require(path.join(PUBLIC, 'js', 'core', 'action-events.js'));
+  const events = actionEventProblems(texts, ACTION_EVENTS, own);
+  if (events.length) {
+    console.error(`[build-frontend] ${events.join('\n[build-frontend] ')}`);
+    process.exit(1);
+  }
+  for (const s of texts) {
     for (const m of s.matchAll(/data-(?:click|change|input|blur|keydown)="([A-Za-z_$][\w$]*)"/g)) named.add(m[1]);
     for (const m of s.matchAll(/registerActions\(\{/g))
       for (const k of objectKeys(s, (m.index ?? 0) + m[0].length - 1)) registered.add(k);
@@ -402,7 +434,9 @@ function newestSource() {
     ...allScripts()
       .filter(f => f !== path.basename(OUT_REL) && f !== path.basename(SHARE_OUT_REL))
       .map(f => path.join(PUBLIC, 'js', f)),
-    ...fs.readdirSync(path.join(PUBLIC, 'locales')).map(f => path.join(PUBLIC, 'locales', f)),
+    ...fs
+      .readdirSync(path.join(PUBLIC, 'locales'), { recursive: true, encoding: 'utf8' })
+      .map(f => path.join(PUBLIC, 'locales', f)),
     path.join(PUBLIC, 'i18n.js'),
     ...viewTemplates().map(f => path.join(VIEWS, f)),
     __filename,
@@ -481,6 +515,7 @@ if (require.main === module) main();
 
 module.exports = {
   ENTRY,
+  actionEventProblems,
   OUT_REL,
   CHUNKS_REL,
   GUEST_ENTRY,

@@ -40,8 +40,17 @@ export async function logEntry(
 }
 
 export async function lastEntries(db: DbInterface, count = 200) {
-  return db.all<Record<string, unknown>>(
-    `SELECT p.id, p.occurred_at, p.action, p.details, p.target_id, p.target_name, p.admin_id, u.username AS verwalter_name
+  return db.all<{
+    id: number;
+    occurred_at: Date;
+    action: string;
+    details: string | null;
+    target_id: number | null;
+    target_name: string | null;
+    admin_id: number | null;
+    admin_name: string | null;
+  }>(
+    `SELECT p.id, p.occurred_at, p.action, p.details, p.target_id, p.target_name, p.admin_id, u.username AS admin_name
        FROM admin_log p LEFT JOIN users u ON u.id = p.admin_id
       ORDER BY p.occurred_at DESC, p.id DESC LIMIT $1`,
     [count],

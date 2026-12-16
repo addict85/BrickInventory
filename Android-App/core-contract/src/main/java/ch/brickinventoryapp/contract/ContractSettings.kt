@@ -10,7 +10,6 @@ import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonObject
 
 @Serializable
 public data class AppThemeResponse(
@@ -47,7 +46,7 @@ public data class DefaultConditionResponse(
 public data class Health(
     @SerialName("status") val status: String,
     @SerialName("startup") val startup: StartupStatus? = null,
-    @SerialName("db_pool") val dbPool: JsonObject = JsonObject(emptyMap()),
+    @SerialName("db_pool") val dbPool: DbPool? = null,
     @SerialName("uptime_seconds") val uptimeSeconds: Int = 0,
 )
 

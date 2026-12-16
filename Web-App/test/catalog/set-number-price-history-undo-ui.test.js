@@ -21,6 +21,8 @@
  *   J  (12.11.2026, UX check 19 M3: schedule fields now in the
  *      settings) the check for HH:MM removed in saveJobTime → red:
  *      “background jobs” (aria-invalid missing)
+ *   K  (15.12.2026) saveCurrency back on POST /settings instead of the account route PUT /settings
+ *      → red: “account: currency applies immediately”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -123,10 +125,10 @@ test('account: currency applies immediately, password has its own button', async
     );
     assert.match(d.getElementById('cd-msg').textContent, /Marktpreise/);
     d.getElementById('cd-confirm').click();
-    await waitFor(() => calls.some(a => a.method === 'POST' && a.url.endsWith('/v2/settings') && /CHF/.test(a.body)));
+    await waitFor(() => calls.some(a => a.method === 'PUT' && a.url.endsWith('/v2/settings') && /CHF/.test(a.body)));
     await waitFor(() => !d.getElementById('confirm-modal').classList.contains('open'));
     assert.ok(
-      calls.some(a => a.method === 'POST' && a.url.endsWith('/v2/settings') && JSON.parse(a.body).currency === 'CHF'),
+      calls.some(a => a.method === 'PUT' && a.url.endsWith('/v2/settings') && JSON.parse(a.body).currency === 'CHF'),
     );
     d.getElementById('pw-n').value = d.getElementById('pw-r').value = 'neu-Passwort-1';
     d.getElementById('btn-sav-pw').click();

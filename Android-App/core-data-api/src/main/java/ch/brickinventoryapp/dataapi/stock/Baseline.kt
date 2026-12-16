@@ -3,7 +3,6 @@ package ch.brickinventoryapp.dataapi.stock
 import ch.brickinventoryapp.model.domain.EntryValues
 import ch.brickinventoryapp.model.local.StockKind
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
 
 /** What happened during the sync — the UI reloads the affected lists. */
 public sealed class ReconcileEvent {
@@ -57,22 +56,22 @@ public interface Baseline {
     public fun pending(): Flow<Int>
 
     /** Held edits, oldest first; they stay until [resend] or [dropHeld]. */
-    public fun held(): Flow<List<HeldChange>> = flowOf(emptyList())
+    public fun held(): Flow<List<HeldChange>>
 
     /** Queue a held edit again („Meine Änderung trotzdem übernehmen“, „Erneut versuchen“); false if gone. */
-    public suspend fun resend(id: Long): Boolean = false
+    public suspend fun resend(id: Long): Boolean
 
     /** Give a held edit up; the server's state stays. */
-    public suspend fun dropHeld(id: Long): Boolean = false
+    public suspend fun dropHeld(id: Long): Boolean
 
     /** The waiting changes in the order they will be sent. */
-    public fun waiting(): Flow<List<WaitingChange>> = flowOf(emptyList())
+    public fun waiting(): Flow<List<WaitingChange>>
 
     /**
      * Drop a waiting change before it is sent. false if it is no longer waiting (sent meanwhile).
      * Like a refused change, the local list keeps it until the server state is fetched again.
      */
-    public suspend fun discard(id: Long): Boolean = false
+    public suspend fun discard(id: Long): Boolean
     public val events: Flow<ReconcileEvent>
 
     /** Refused items whose hint is still pending; the oldest first. */

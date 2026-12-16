@@ -11,25 +11,25 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
+import androidx.navigation.toRoute
 import ch.brickinventoryapp.dataapi.share.ReceivedShare
 import ch.brickinventoryapp.dataapi.share.ShareRepository
 import ch.brickinventoryapp.dataapi.share.SharedContent
 import ch.brickinventoryapp.dataapi.share.SharedPdf
 import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.model.domain.CurrencyCode
-import ch.brickinventoryapp.share.ui.screens.GuestComponentScreen
+import ch.brickinventoryapp.share.ui.screens.GuestDetailsEnv
 import ch.brickinventoryapp.share.ui.screens.GuestEnv
-import ch.brickinventoryapp.share.ui.screens.GuestWantedScreen
+import ch.brickinventoryapp.share.ui.screens.GuestManualRoute
+import ch.brickinventoryapp.share.ui.screens.GuestWantedRoute
 import ch.brickinventoryapp.share.ui.screens.ReceivedScreen
 import ch.brickinventoryapp.share.ui.screens.RedeemScreen
 import ch.brickinventoryapp.share.ui.screens.ShareAreaRoute
 import ch.brickinventoryapp.share.ui.screens.ShareScreen
-import ch.brickinventoryapp.share.ui.screens.SharedSetScreen
+import ch.brickinventoryapp.share.ui.screens.SharedSetRoute
 import ch.brickinventoryapp.share.ui.viewmodel.ReceivedViewModel
 import ch.brickinventoryapp.share.ui.viewmodel.RedeemViewModel
 import ch.brickinventoryapp.share.ui.viewmodel.ShareViewModel
-import ch.brickinventoryapp.share.ui.viewmodel.SharedComponentViewModel
-import ch.brickinventoryapp.share.ui.viewmodel.SharedSetState
 import ch.brickinventoryapp.share.ui.viewmodel.SharedSetViewModel
 import ch.brickinventoryapp.share.ui.viewmodel.SharedWantedViewModel
 import ch.brickinventoryapp.share.ui.viewmodel.address
@@ -56,7 +56,7 @@ public fun NavGraphBuilder.shareGraph(navigation: ShareNavigation) {
         LaunchedEffect(state.confirmed) {
             state.confirmed?.let { id -> nav.navigate(ShareTarget.View(id)) { popUpTo<ShareTarget.Redeem> { inclusive = true } } }
         }
-        RedeemScreen(state, vm::requestCode, vm::confirm, onBack = { nav.popBackStack() })
+        RedeemScreen(state, vm::requestCode, vm::confirm, onBack = { nav.popBackStack() }, onTypePin = vm::typePin)
     }
     composable<ShareTarget.Received> {
         val vm: ReceivedViewModel = hiltViewModel()
@@ -68,6 +68,7 @@ public fun NavGraphBuilder.shareGraph(navigation: ShareNavigation) {
         val received: ReceivedViewModel = hiltViewModel()
         val state by vm.state.collectAsStateWithLifecycle()
         val env = rememberGuestEnv(vm.id, state.share)
+        val details = remember(vm.id) { GuestDetailsEnv(NavGuestOpen(nav, vm.id), navigation.addressRules, navigation::openPdf) }
         ShareScreen(
             state,
             onSelect = vm::select,
@@ -76,70 +77,47 @@ public fun NavGraphBuilder.shareGraph(navigation: ShareNavigation) {
                 received.remove(vm.id)
                 nav.popBackStack()
             },
-            onBack = { nav.popBackStack() },
         ) { view ->
-            ShareAreaRoute(vm, view, env, NavGuestOpen(nav, vm.id))
+            ShareAreaRoute(vm, view, env, details)
         }
     }
     composable<ShareTarget.SetDetail> {
         val vm: SharedSetViewModel = hiltViewModel()
-        val detail by vm.detail.collectAsStateWithLifecycle()
-        val history by vm.history.collectAsStateWithLifecycle()
-        val purchases by vm.purchases.collectAsStateWithLifecycle()
-        SharedSetScreen(
-            SharedSetState(detail, history, purchases),
-            vm.setNumber,
-            rememberGuestEnv(vm.id),
-            navigation.addressRules,
-            onOpenPdf = { i ->
-                val pdf = vm.pdf(i)
-                navigation.openSharedPdf(pdf, pdf.address(), i.description.orEmpty())
-            },
-            onRetry = vm::retry,
-            onBack = { nav.popBackStack() },
-        )
+        SharedSetRoute(vm.loads, rememberGuestEnv(vm.loads.id), navigation.addressRules, navigation::openPdf) { nav.popBackStack() }
     }
-    composable<ShareTarget.ComponentDetail> {
-        val vm: SharedComponentViewModel = hiltViewModel()
-        val usage by vm.usage.collectAsStateWithLifecycle()
-        GuestComponentScreen(
-            usage,
-            vm.number,
-            rememberGuestEnv(vm.id),
-            onOpenSet = { nav.navigate(ShareTarget.SetDetail(vm.id, it)) },
-            onRetry = vm::retry,
-            onBack = { nav.popBackStack() },
-        )
+    composable<ShareTarget.ManualDetail> { entry ->
+        val target = entry.toRoute<ShareTarget.ManualDetail>()
+        // The entry comes from the share's single parts or figures, which its page below has loaded.
+        val share = remember(entry) { runCatching { nav.getBackStackEntry<ShareTarget.View>() }.getOrNull() }
+        val vm: ShareViewModel = if (share != null) hiltViewModel(share) else hiltViewModel()
+        GuestManualRoute(vm, target.number, target.colorId, rememberGuestEnv(target.id)) { nav.popBackStack() }
     }
     composable<ShareTarget.WantedDetail> {
         val vm: SharedWantedViewModel = hiltViewModel()
-        val detail by vm.detail.collectAsStateWithLifecycle()
-        GuestWantedScreen(detail, vm.setNumber, vm.condition, rememberGuestEnv(vm.id), navigation.addressRules, vm::retry) {
-            nav.popBackStack()
-        }
+        GuestWantedRoute(vm.loads, vm.condition, rememberGuestEnv(vm.loads.id), navigation.addressRules) { nav.popBackStack() }
     }
 }
 
-/** Where a guest's tap leads: the share's detail pages. */
+/** A share's PDF in the app's viewer; the viewer names it by its guest route. */
+private fun ShareNavigation.openPdf(pdf: SharedPdf, title: String) = openSharedPdf(pdf, pdf.address(), title)
+
+/** Where a guest's tap leads on the phone: the share's detail pages, as the owner's app opens its own. */
 public interface GuestOpen {
     public fun set(setNumber: String)
 
-    public fun part(partNumber: String, colorId: Int)
-
-    public fun minifig(figNumber: String)
-
     public fun wanted(setNumber: String, condition: String)
+
+    /** A manually entered part ([colorId] set) or figure. */
+    public fun manual(number: String, colorId: Int?)
 }
 
 /** The detail pages on the share's back stack. */
 private class NavGuestOpen(private val nav: NavHostController, private val id: String) : GuestOpen {
     override fun set(setNumber: String) = nav.navigate(ShareTarget.SetDetail(id, setNumber))
 
-    override fun part(partNumber: String, colorId: Int) = nav.navigate(ShareTarget.ComponentDetail(id, partNumber, colorId))
-
-    override fun minifig(figNumber: String) = nav.navigate(ShareTarget.ComponentDetail(id, figNumber))
-
     override fun wanted(setNumber: String, condition: String) = nav.navigate(ShareTarget.WantedDetail(id, setNumber, condition))
+
+    override fun manual(number: String, colorId: Int?) = nav.navigate(ShareTarget.ManualDetail(id, number, colorId))
 }
 
 /** The share's stored label and its images, for a destination that has no share page of its own. */

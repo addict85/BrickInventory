@@ -7,7 +7,6 @@ package ch.brickinventoryapp.contract
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonElement
 
 @Serializable
 public data class BalanceReply(
@@ -45,11 +44,18 @@ public data class Voucher(
 
 @Serializable
 public data class VoucherBatch(
-    @SerialName("results") val results: List<JsonElement?>,
+    @SerialName("results") val results: List<VoucherBatchResultsEntry>,
     @SerialName("added") val added: Int,
     @SerialName("updated") val updated: Int,
     @SerialName("errors") val errors: Int,
     @SerialName("total") val total: Int,
+)
+
+@Serializable
+public data class VoucherBatchResultsEntry(
+    @SerialName("number") val number: String,
+    @SerialName("action") val action: String,
+    @SerialName("error") val error: String = "",
 )
 
 @Serializable

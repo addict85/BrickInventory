@@ -47,6 +47,8 @@ const { mailFake, enterMailServer } = require('../helpers/mail-fake');
 const db = S.testData();
 const { GUEST_BUDGET } = _req('src/shares/guestBudget.js');
 
+const { OWNER_PASSWORD, ownerHash, freshInviteLimit } = require('../helpers/share-owner');
+
 const sent = mailFake();
 const P = process.pid;
 const SN = `8${P % 100000}-1`;
@@ -60,8 +62,9 @@ test('building instructions for a guest', { concurrency: 1, timeout: 120_000 }, 
   if (!(await dataOrSkip(t, _req))) return;
   const name = `gi_owner_${P}`;
   await db.run('DELETE FROM users WHERE username = $1', [name]);
-  const ownerId = (await db.get(`INSERT INTO users (username, password_hash) VALUES ($1, 'x') RETURNING id`, [name]))
-    .id;
+  const ownerId = (
+    await db.get(`INSERT INTO users (username, password_hash) VALUES ($1, $2) RETURNING id`, [name, await ownerHash()])
+  ).id;
   const other = `gi_other_${P}`;
   await db.run('DELETE FROM users WHERE username = $1', [other]);
   const otherId = (await db.get(`INSERT INTO users (username, password_hash) VALUES ($1, 'x') RETURNING id`, [other]))
@@ -140,7 +143,13 @@ test('building instructions for a guest', { concurrency: 1, timeout: 120_000 }, 
   /** A confirmed guest of a new share with `views`; returns its header and the share's id. */
   const guestOf = async (views, n) => {
     const email = `gi${n}_${P}@example.org`;
-    const created = await json(ownerSrv.base, 'POST', '/api/v2/shares', { email, invitee_name: 'Oma', views });
+    await freshInviteLimit(db);
+    const created = await json(ownerSrv.base, 'POST', '/api/v2/shares', {
+      password: OWNER_PASSWORD,
+      email,
+      invitee_name: 'Oma',
+      views,
+    });
     assert.equal(created.status, 200, JSON.stringify(created.body));
     const token = /\/share#t=([A-Za-z0-9_-]{43})/.exec(sent.find(m => m.to === email).text)[1];
     assert.equal((await json(guestSrv.base, 'POST', '/api/v2/share/open', { token })).status, 200);

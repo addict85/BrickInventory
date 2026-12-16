@@ -11,12 +11,16 @@ import ch.brickinventoryapp.model.local.StockKind
 import ch.brickinventoryapp.offline.Editing
 import ch.brickinventoryapp.offline.HeldItem
 import ch.brickinventoryapp.offline.Outbox.DiscardedItem
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -32,6 +36,9 @@ import org.junit.Test
  *   `if (store.area() != area)` check removed → red “an account switch stops the run before the next send”
  *   `code in RETRYABLE` → `code !in RETRYABLE` → red “a refusal another attempt may overcome is held, a final one not”
  *   `p.attempts + 1 < MAX_ATTEMPTS` → `p.attempts < MAX_ATTEMPTS` → red “after the last attempt the item is discarded and held”
+ *   `reportFinished(…)` struck in jobRun → red “a list reloads as soon as its last waiting item went out” (one event at the end)
+ *   `send()` back under `lock` (the outbox lock held over the network call) → red “discarding another item
+ *      answers while a send hangs” (timeout)
  */
 class ReconcileSendTest {
 
@@ -41,9 +48,9 @@ class ReconcileSendTest {
     private fun run() = runBlocking { bench.reconcile.send() }
 
     /** The events a run emits, collected while it runs. */
-    private fun runWithEvents(): Pair<ReconcileOutcome, List<ReconcileEvent>> = runBlocking {
+    private fun runWithEvents(count: Int = 1): Pair<ReconcileOutcome, List<ReconcileEvent>> = runBlocking {
         val events = async(start = CoroutineStart.UNDISPATCHED) {
-            withTimeoutOrNull(500) { bench.reconcile.events.take(1).toList() }.orEmpty()
+            withTimeoutOrNull(500) { bench.reconcile.events.take(count).toList() }.orEmpty()
         }
         bench.reconcile.send() to events.await()
     }
@@ -52,11 +59,15 @@ class ReconcileSendTest {
     fun `accepted items leave in order`() = runBlocking {
         bench.enqueue(Editing.SetQuantity("10305-1", 1))
         bench.enqueue(part)
-        val (outcome, events) = runWithEvents()
+        val (outcome, events) = runWithEvents(count = 2)
         assertEquals(ReconcileOutcome.DONE, outcome)
         assertEquals(listOf("10305-1" to "k-10305-1", "3001" to "k-3001"), bench.sender.sent)
         assertTrue(bench.waiting().isEmpty())
-        assertEquals("the lists of both kinds reload", listOf(ReconcileEvent.Sent(setOf(StockKind.SETS, StockKind.MANUAL_PARTS))), events)
+        assertEquals(
+            "the lists of both kinds reload",
+            listOf(ReconcileEvent.Sent(setOf(StockKind.SETS)), ReconcileEvent.Sent(setOf(StockKind.MANUAL_PARTS))),
+            events
+        )
         assertEquals(listOf("10305-1", "3001"), bench.sender.settled.map { it.first.target })
         assertEquals(
             "settled gets the acceptance and area",
@@ -178,5 +189,57 @@ class ReconcileSendTest {
         bench.enqueue(part, key = "unversioned")
         run()
         assertEquals(emptyList<List<String>>(), bench.outbox.rebases)
+    }
+
+    @Test
+    fun `a list reloads as soon as its last waiting item went out`() = runBlocking {
+        val log = mutableListOf<String>()
+        val collector = launch(Dispatchers.Unconfined) { bench.reconcile.events.collect { log += "reload $it" } }
+        bench.enqueue(Editing.SetQuantity("10305-1", 1))
+        bench.enqueue(part)
+        bench.enqueue(part.copy(change = QuantityChange(5)), key = "second")
+        bench.sender.beforeSend = { log += "send" }
+
+        run()
+        collector.cancel()
+
+        assertEquals(
+            listOf(
+                "send",
+                "reload ${ReconcileEvent.Sent(setOf(StockKind.SETS))}",
+                "send",
+                "send",
+                "reload ${ReconcileEvent.Sent(setOf(StockKind.MANUAL_PARTS))}"
+            ),
+            log
+        )
+    }
+
+    @Test
+    fun `discarding another item answers while a send hangs`() = runBlocking {
+        val started = CompletableDeferred<Unit>()
+        val gate = CompletableDeferred<Unit>()
+        val hanging = Reconcile(
+            bench.store,
+            bench.outbox,
+            EditingSender { b, _ ->
+                if (b.target == "3001") {
+                    started.complete(Unit)
+                    gate.await()
+                }
+                SendOutcome.Accepted()
+            }
+        )
+        val first = bench.enqueue(part)
+        val second = bench.enqueue(Editing.SetQuantity("10305-1", 1))
+        val run = async(Dispatchers.Default) { hanging.send() }
+        withTimeout(5_000) { started.await() }
+
+        assertTrue("another item goes at once", withTimeout(1_000) { hanging.discard(second) })
+        assertTrue("the one going out is not dropped mid-send", !withTimeout(1_000) { hanging.discard(first) })
+
+        gate.complete(Unit)
+        assertEquals(ReconcileOutcome.DONE, run.await())
+        assertTrue(bench.waiting().isEmpty())
     }
 }

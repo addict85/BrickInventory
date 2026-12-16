@@ -3,7 +3,6 @@ package ch.brickinventoryapp.data
 import android.app.Application
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
-import ch.brickinventoryapp.data.device.DevicesStore
 import ch.brickinventoryapp.data.testing.testTrustCipher
 import ch.brickinventoryapp.model.appearance.Design
 import kotlinx.coroutines.flow.first
@@ -30,11 +29,11 @@ class DesignStoreTest {
 
     private val ctx = ApplicationProvider.getApplicationContext<Application>()
 
-    private fun store() = DevicesStore(
+    private fun store() = TestDevice(
         ctx,
         PreferenceDataStoreFactory.create { File(ctx.filesDir, "design-${System.nanoTime()}.preferences_pb") },
         testTrustCipher()
-    )
+    ).appearance
 
     @Test
     fun `the remembered design is there immediately on the next start`() = runBlocking {

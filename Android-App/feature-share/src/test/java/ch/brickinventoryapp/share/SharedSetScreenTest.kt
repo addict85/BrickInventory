@@ -2,9 +2,14 @@ package ch.brickinventoryapp.share
 
 import android.content.Intent
 import androidx.activity.ComponentActivity
-import androidx.compose.runtime.getValue
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -12,31 +17,30 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.brickinventoryapp.dataapi.share.ShareResult
 import ch.brickinventoryapp.dataapi.share.SharedPdf
 import ch.brickinventoryapp.dataapi.share.SharedSetDetail
-import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.PurchaseView
 import ch.brickinventoryapp.model.domain.SetPriceView
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.share.ui.screens.SharedSetScreen
-import ch.brickinventoryapp.share.ui.viewmodel.SharedSetState
+import ch.brickinventoryapp.share.ui.screens.SharedSetRoute
 import ch.brickinventoryapp.share.ui.viewmodel.SharedSetViewModel
 import ch.brickinventoryapp.share.ui.viewmodel.address
 import ch.brickinventoryapp.ui.components.ZOOM_DIALOG_TAG
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
+import ch.brickinventoryapp.ui.util.fmtTag
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import java.lang.reflect.Proxy
+import java.time.Instant
 
 /**
  * A shared set's detail through the real ViewModel against an in-memory server, built from the owner's set
@@ -46,12 +50,15 @@ import java.lang.reflect.Proxy
  *
  * Counter-checks (15.12.2026, each alone, then reverted):
  *   A  SharedSetScreen's open() sending every instruction to the browser → red „a PDF opens in the viewer …“
- *   B  SharedSetViewModel.pdf() without instruction.manual → red „the owner's own PDF …“ (the catalog's route)
+ *   B  SetDetailLoads.pdf() without instruction.manual → red „the owner's own PDF …“ (the catalog's route)
  *   C  SharedPdf.address() always with "instructions" → red: the same test
  *   D  the empty list without its sentence → red „a set without instructions says so“
  *   E  AcquisitionSummarySection given an edit lambda again → red „the owner's detail without …“ (edit button)
  *   F  setDetailHeroImage with onZoom = {} → red „the set's image opens the app's zoom“
  *   G  AreaFailure without the share's own sentence for a gone session → red „a gone session …“
+ *   H  SharedSetScreen's AreaFailure without Modifier.padding(inner) → red: the same test (hint under the bar)
+ *   I  the own instruction's row naming i.url again → red „the owner's own PDF …“ (the guest route shows)
+ *   J  (16.12.2026) details() showing the entry date only with purchases → red „the entry date stands as the owner's …“
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -64,41 +71,19 @@ class SharedSetScreenTest {
     private val server = guest.server
     private val opened = mutableListOf<SharedPdf>()
 
-    /** Lets every https address go to the browser, as the app's rules do for a public page. */
-    private val addresses = Proxy.newProxyInstance(
-        AddressRules::class.java.classLoader,
-        arrayOf(AddressRules::class.java)
-    ) { _, method, args ->
-        when {
-            method.name == "external" -> (args?.get(0) as? String)?.takeIf { it.startsWith("https://") }
-            method.returnType == Boolean::class.javaPrimitiveType -> false
-            else -> null
-        }
-    } as AddressRules
-
     private fun show() {
         val vm = SharedSetViewModel(server, SavedStateHandle(mapOf("id" to "s1", "setNumber" to "75001-1")))
         val env = guest.env()
         compose.setContent {
-            BrickInventoryManagerTheme {
-                val detail by vm.detail.collectAsStateWithLifecycle()
-                val history by vm.history.collectAsStateWithLifecycle()
-                val purchases by vm.purchases.collectAsStateWithLifecycle()
-                SharedSetScreen(
-                    SharedSetState(detail, history, purchases),
-                    vm.setNumber,
-                    env,
-                    addresses,
-                    { opened += vm.pdf(it) },
-                    vm::retry,
-                    {}
-                )
-            }
+            BrickInventoryManagerTheme { SharedSetRoute(vm.loads, env, testAddresses, { pdf, _ -> opened += pdf }) {} }
         }
         compose.waitForIdle()
     }
 
-    private fun scrollTo(text: String) = compose.onNodeWithTag("shared-set").performScrollToNode(hasText(text, substring = true))
+    private fun scrollTo(text: String) =
+        compose.onNode(
+            hasScrollToNodeAction() and hasAnyAncestor(hasTestTag("shared-set"))
+        ).performScrollToNode(hasText(text, substring = true))
 
     @Test
     fun `the owner's detail without a control that changes the set`() {
@@ -130,6 +115,13 @@ class SharedSetScreenTest {
         compose.onNodeWithText("Eigenes Heft").performClick()
         assertEquals(listOf(SharedPdf("s1", "75001-1", 7, manual = true)), opened)
         assertEquals("/api/v2/share/sets/75001-1/uploads/7", opened.single().address())
+        // Its row names the owner's server as the owner's own row does, never the guest's internal route.
+        compose.onNode(
+            hasText("https://brick.example", substring = true) and hasAnyAncestor(hasTestTag("shared-instruction-own-7")),
+            useUnmergedTree = true
+        )
+            .assertExists()
+        compose.onNode(hasText("/api/", substring = true), useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test
@@ -158,6 +150,22 @@ class SharedSetScreenTest {
     }
 
     @Test
+    fun `the entry date stands as the owner's, also without purchase prices`() {
+        val added = Instant.parse("2025-02-03T09:00:00Z")
+        server.set = ShareResult.Ok(
+            SharedSetDetail(
+                FakeShares.aSet("75001-1", "Geteiltes Set").copy(addedAt = added),
+                SetPriceView("75001-1", CurrencyCode.CHF),
+                null,
+                emptyList()
+            )
+        )
+        show()
+        scrollTo(guest.text(R.string.detail_added))
+        compose.onNodeWithText(fmtTag(added)!!).assertExists()
+    }
+
+    @Test
     fun `a set without instructions says so`() {
         server.set = ShareResult.Ok(SharedSetDetail(FakeShares.aSet("75001-1", "Geteiltes Set"), SetPriceView("75001-1", CurrencyCode.CHF), null, emptyList()))
         show()
@@ -169,6 +177,11 @@ class SharedSetScreenTest {
         server.set = ShareResult.SessionInvalid
         show()
         compose.onNodeWithText(guest.text(R.string.share_session_title)).assertExists()
+        // Below the detail's top bar, as every state of the owner's pages: the hint keeps the Scaffold's padding.
+        val hint = compose.onNode(hasScrollAction() and hasAnyDescendant(hasText(guest.text(R.string.share_session_title))))
+            .fetchSemanticsNode().boundsInRoot
+        val bar = compose.onNode(isHeading() and hasText("75001-1")).fetchSemanticsNode().boundsInRoot
+        assertTrue("the hint starts under the bar ($hint, bar $bar)", hint.top >= bar.bottom)
         server.set = ShareResult.Ok(SharedSetDetail(FakeShares.aSet("75001-1", "Wieder da"), SetPriceView("75001-1", CurrencyCode.CHF), null, emptyList()))
         compose.onNodeWithText(guest.text(R.string.common_retry)).performScrollTo().performClick()
         compose.waitForIdle()

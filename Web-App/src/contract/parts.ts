@@ -1,4 +1,15 @@
-import { WITHOUT_BODY, CONDITION, IDENTIFIER, query, Q, PAGE, PAGES_DETAIL, editConflict, type Route } from './base';
+import {
+  WITHOUT_BODY,
+  CONDITION,
+  IDENTIFIER,
+  query,
+  Q,
+  PAGE,
+  PAGES_DETAIL,
+  editConflict,
+  type Route,
+  CALLERS,
+} from './base';
 import { z } from 'zod';
 import { input } from './input';
 import { NewManualPart } from './manualInput';
@@ -101,7 +112,8 @@ export const PartColorResponse = z.looseObject({
 export const BlColorTable = z.looseObject({
   success: z.literal(true),
   source: z.string(),
-  map: z.record(z.string(), z.unknown()),
+  /** Rebrickable color id → BrickLink color number. */
+  map: z.record(z.string(), z.number().int()),
   degraded: DEGRADED,
 });
 
@@ -189,5 +201,5 @@ export const routes = {
     precondition: PartEditConflict,
   },
   'POST /api/v2/parts/import/csv': { form: true, response: CsvImportResult },
-  'GET /api/v2/parts/bl-color-map': { small: true, response: BlColorTable },
+  'GET /api/v2/parts/bl-color-map': { clients: CALLERS.webFeature, small: true, response: BlColorTable },
 } satisfies Record<string, Route>;

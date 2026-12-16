@@ -144,7 +144,8 @@ echo "[backup] runtime data → $DATA_FILE"
 PART="$DATA_FILE.part"
 # Without pipefail a file carries tar's status out of the pipe.
 { tar czf - -C "$DATA_PARENT" ${RENAME:+--transform="s,^$RENAME,data,"} \
-    --exclude="$DATA_BASE/img_proxy_cache" --exclude="$DATA_BASE/.datenschluessel" "$DATA_BASE" || echo $? > "$WORK/tar"; } \
+    --exclude="$DATA_BASE/img_proxy_cache" --exclude="$DATA_BASE/.datenschluessel" \
+    --exclude="$DATA_BASE/.last-backup" "$DATA_BASE" || echo $? > "$WORK/tar"; } \
   | write_to "$PART"
 if [ -s "$WORK/tar" ]; then
   echo "[backup] ERROR: tar ended with status $(cat "$WORK/tar"); data/ not backed up." >&2
@@ -180,6 +181,13 @@ fi
 echo "[backup] removing old backups (> $KEEP_DAYS days)"
 find "$TARGET" \( -name 'db_*.sql.gz' -o -name 'db_*.sql.gz.age' \) -mtime "+$KEEP_DAYS" -delete
 find "$TARGET" \( -name 'data_*.tar.gz' -o -name 'data_*.tar.gz.age' \) -mtime "+$KEEP_DAYS" -delete
+
+# The admin page (Monitoring) reads this to say how old the newest backup is. Not fatal: the backup stands.
+if [ -d "$DATA" ]; then
+  date -u +%Y-%m-%dT%H:%M:%SZ > "$DATA/.last-backup.part" && chmod 644 "$DATA/.last-backup.part" \
+    && mv "$DATA/.last-backup.part" "$DATA/.last-backup" \
+    || echo "[backup] Note: $DATA/.last-backup not written; the admin page then shows no backup." >&2
+fi
 
 echo "[backup] done:"
 ls -lh "$TARGET" | tail -n 4

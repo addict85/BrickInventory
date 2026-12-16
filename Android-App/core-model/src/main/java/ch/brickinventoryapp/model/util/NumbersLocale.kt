@@ -31,3 +31,13 @@ private val SWISS_NUMBERS = Locale.forLanguageTag("de-CH")
  * here; the input parser (NumericInput) accepts both signs.
  */
 public fun webGrouping(formatted: String): String = formatted.replace('\u2019', '\'')
+
+/**
+ * French sets the percent sign apart with a narrow no-break space („+16,1 %“), whatever the number
+ * format's region writes: de-CH has none, fr-FR's CLDR a wide one depending on the JDK. Same rule as
+ * the web's fmtPct(). [language] is the app language, not the number format's locale.
+ */
+public fun percentSpacing(formatted: String, language: Locale): String =
+    if (language.language == "fr") formatted.replace(SPACE_AND_PERCENT, "\u202F%") else formatted
+
+private val SPACE_AND_PERCENT = Regex("""[\s\u00A0\u202F]*%""")

@@ -3,7 +3,6 @@ package ch.brickinventoryapp.offline
 import ch.brickinventoryapp.model.domain.EntryValues
 import ch.brickinventoryapp.offline.Outbox.DiscardedItem
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
 
 /**
  * A waiting entry; [id] rises with every enqueue and is thus the order.
@@ -53,21 +52,24 @@ public interface Outbox : DiscardedItems, HeldItems {
     public suspend fun empty()
 
     /**
-     * Later items of [entry] made on version [from] now carry [to]: the own edit before them went through,
-     * and its new version is no change from elsewhere.
+     * Takes the accepted [id] out and lets later items of [follow]'s entry carry its new version, as one step:
+     * dying in between would leave them on the old version, and the server would answer the device's own edit
+     * with a conflict.
      */
-    public suspend fun rebase(area: String, entry: String, from: String, to: String) {}
+    public suspend fun accept(area: String, id: Long, follow: Rebase?)
 
     /**
      * Takes [id] out of the outbox, records [discarded] and keeps [held], as one step on the device: dying between
-     * hold and remove would leave the edit held and still queued, so it went out twice. Default for in-memory stores.
+     * hold and remove would leave the edit held and still queued, so it went out twice.
      */
-    public suspend fun settle(area: String, id: Long, held: HeldItem?, discarded: DiscardedItem? = null) {
-        discarded?.let { rememberDiscarded(area, it) }
-        held?.let { hold(area, it) }
-        remove(id)
-    }
+    public suspend fun settle(area: String, id: Long, held: HeldItem?, discarded: DiscardedItem?)
 }
+
+/**
+ * Later items of [entry] made on version [from] now carry [to]: the own edit before them went through,
+ * and its new version is no change from elsewhere.
+ */
+public data class Rebase(val entry: String, val from: String, val to: String)
 
 /**
  * Edits the server did not take over, until the user decides — even across a restart. On the device
@@ -75,11 +77,17 @@ public interface Outbox : DiscardedItems, HeldItems {
  */
 public interface HeldItems {
     /** Keep an edit until the user decides; [item]'s id is assigned here. */
-    public suspend fun hold(area: String, item: HeldItem) {}
-    public fun held(area: String): Flow<List<HeldItem>> = flowOf(emptyList())
+    public suspend fun hold(area: String, item: HeldItem)
+    public fun held(area: String): Flow<List<HeldItem>>
 
-    /** Take [id] out of the held edits; null if it is gone already. */
-    public suspend fun release(area: String, id: Long): HeldItem? = null
+    /** Take [id] out of the held edits; null if it is gone already or can no longer be read (then reported). */
+    public suspend fun release(area: String, id: Long): HeldItem?
+
+    /**
+     * Moves held [id] back into the outbox as [editing] under [key], as one step: dying between taking it out and
+     * queuing it would lose an edit that exists only on this device. false if it is gone already.
+     */
+    public suspend fun requeue(area: String, id: Long, editing: Editing, now: Long, key: String): Boolean
 }
 
 /**

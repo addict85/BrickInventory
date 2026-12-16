@@ -8,10 +8,12 @@ Kotlin + Jetpack Compose App für den BrickInventory Manager Server.
 - **Android SDK** mit Plattform **37** (`compileSdk = targetSdk = 37`,
   `minSdk = 30`, siehe `build-logic/…/Sdk.kt`); die passenden Build-Tools holt
   AGP beim ersten Bau selbst, sobald die SDK-Lizenzen angenommen sind
-- Android Studio in einer Fassung, die **AGP 9.4** versteht — nur nötig, wenn
+- Android Studio in einer Fassung, die die AGP-Version aus `gradle/libs.versions.toml`
+  (`agp`) versteht — nur nötig, wenn
   in der IDE gearbeitet wird; auf der Kommandozeile reichen JDK und SDK
 - Gradle muss **nicht** installiert sein: der mitgelieferte Wrapper holt
-  Gradle 9.9.2 selbst (siehe *Gradle-Wrapper* weiter unten)
+  die Gradle-Version aus `gradle/wrapper/gradle-wrapper.properties` selbst
+  (siehe *Gradle-Wrapper* weiter unten)
 - BrickInventory Manager Server läuft und ist erreichbar
 
 ## Öffnen in Android Studio
@@ -66,7 +68,7 @@ Unter Windows `gradlew.bat` statt `./gradlew` verwenden.
 
 ### Erster Lauf dauert lange
 
-Der Wrapper lädt beim ersten Aufruf Gradle 9.9.2 (~140 MB), danach ziehen AGP,
+Der Wrapper lädt beim ersten Aufruf Gradle (~140 MB), danach ziehen AGP,
 Kotlin, KSP und die Abhängigkeiten nochmals einige hundert MB. Das passiert
 einmal pro Rechner; Gradle legt alles unter `~/.gradle/` ab.
 

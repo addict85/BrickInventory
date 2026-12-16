@@ -247,9 +247,8 @@ function ownersFields(sn, set) {
   background(loadLocationSelection(set.owners), 'set-detail:loadLocationSelection');
 }
 
-/** The accounts this one may write to, once; a share's guest writes to none and is not asked. */
-const writableAccounts = () =>
-  setDetailState.writableAccounts || isGuest() ? null : api('GET', '/v2/sets/household-members');
+/** The accounts this one may write to, once; for a share's guest the route table refuses it on the page. */
+const writableAccounts = () => (setDetailState.writableAccounts ? null : api('GET', '/v2/sets/household-members'));
 
 /** From "more actions" in set detail: the currently open set. */
 function reimportOpenSetParts() {

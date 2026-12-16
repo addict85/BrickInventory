@@ -9,7 +9,9 @@ import org.junit.Test
  * Counter-checks (each alone, this test red on the named row):
  *   matchesPath with `file.endsWith(token)` instead of "/$token" → "a path that only ends like the file";
  *   test classes from main too → "a test name of a main class"; `...` not expanded → "a path with an ellipsis";
- *   undescribedModules returning emptyList() → "every included module has a table row" red on `feature-share`.
+ *   undescribedModules returning emptyList() → "every included module has a table row" red on `feature-share`;
+ *   misplacedNames without the `owners.any { it in named }` exception → "a type named in another module's row" red
+ *   on the row that names its module; without `module in owners` red on every row.
  */
 class DocPathsTest {
 
@@ -58,5 +60,27 @@ class DocPathsTest {
             Nur im Text: `feature-share`.
         """.trimIndent()
         assertEquals(listOf("feature-share"), DocPaths.undescribedModules(settings, modules))
+    }
+
+    @Test
+    fun `a type named in another module's row is reported unless the row names its module`() {
+        val declared = mapOf(
+            "KeyBinding" to setOf("core-auth"),
+            "SharesViewModel" to setOf("feature-account"),
+            "Outcome" to setOf("core-model"),
+        )
+        val modules = """
+            | Modul | Paketstamm | Inhalt |
+            | --- | --- | --- |
+            | `core-auth` | `ch.brickinventoryapp.auth` | Schlüssel (`KeyBinding`), `Unbekannt` |
+            | `feature-share` | `ch.brickinventoryapp.share` | Freigaben (`SharesViewModel`) |
+            | `core-data` | `ch.brickinventoryapp.data` | Abrufhelfer; `Outcome` liegt in `core-model` |
+            Im Text: `SharesViewModel` unter keinem Modul.
+        """.trimIndent()
+        assertEquals(
+            listOf("SharesViewModel (feature-share, declared in feature-account)"),
+            DocPaths.misplacedNames(modules, declared)
+        )
+        assertEquals(setOf("A", "B", "C"), DocPaths.declaredTypes("class A\ninternal interface B { object C }\nfun d() = Unit"))
     }
 }

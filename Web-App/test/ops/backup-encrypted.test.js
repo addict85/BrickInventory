@@ -27,6 +27,8 @@
  *      aborts …” (exit 0, archive at the target)
  *   K  in backup.sh the check UNREADABLE deleted → red: “an unreadable file
  *      under data/ …” (tar only reported the error after the dump)
+ *   L  (15.12.2026) the marker block at the end of backup.sh deleted → red: “a complete backup leaves its
+ *      time …” (no data/.last-backup); lastBackupAt() without the date check → red: the same test (garbage)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -39,6 +41,7 @@ const { spawnSync, execFileSync } = require('node:child_process');
 const CALL_DEADLINE = 120_000;
 
 const ROOT = path.join(__dirname, '..', '..');
+const { lastBackupAt } = require('../helpers/sources').buildAndRequire()('src/management/service.js');
 const hasAge = spawnSync('age', ['--version']).status === 0;
 
 function setup(t, basis = os.tmpdir()) {
@@ -184,6 +187,20 @@ test('unencrypted only with BACKUP_PLAINTEXT=yes', t => {
       .sort(),
     ['data.tar.gz', 'db.sql.gz'],
   );
+});
+
+test('a complete backup leaves its time for the admin page, a refused one does not', async t => {
+  const a = setup(t);
+  const marker = path.join(a.work, 'data', '.last-backup');
+  assert.notEqual(a.lauf('backup.sh', [a.target]).status, 0, 'without recipients the backup is refused');
+  assert.equal(fs.existsSync(marker), false, 'a refused backup wrote its marker');
+  assert.equal(await lastBackupAt(marker), null);
+  const before = Date.now() - 1000;
+  assert.equal(a.lauf('backup.sh', [a.target], { BACKUP_PLAINTEXT: 'yes' }).status, 0);
+  const at = await lastBackupAt(marker);
+  assert.ok(at && Date.parse(at) >= before - 60_000 && Date.parse(at) <= Date.now(), `marker time: ${at}`);
+  fs.writeFileSync(marker, 'gestern');
+  assert.equal(await lastBackupAt(marker), null, 'text that is no time counts as no backup');
 });
 
 test('there is never plaintext at the target, not even during the backup', t => {

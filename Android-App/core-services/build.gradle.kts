@@ -9,6 +9,8 @@ plugins {
 
 android {
     namespace = "ch.brickinventoryapp.core.services"
+    // Robolectric reads the notification texts from core-resources.
+    testOptions.unitTests.isIncludeAndroidResources = true
 }
 
 dependencies {
@@ -25,4 +27,9 @@ dependencies {
     implementation(libs.androidx.hilt.work)
     ksp(libs.androidx.hilt.compiler)
 
+    // Workers against a test server: the real repositories and streams, WorkManager's test driver.
+    testImplementation(testFixtures(project(":core-data")))
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.ext.junit)
+    testImplementation(libs.androidx.work.testing)
 }

@@ -9,6 +9,7 @@ import ch.brickinventoryapp.data.repository.refreshSingle
 import ch.brickinventoryapp.data.repository.safeCall
 import ch.brickinventoryapp.dataapi.finances.FinancesRepository
 import ch.brickinventoryapp.model.domain.AccountSelection
+import ch.brickinventoryapp.model.domain.ChartPeriod
 import ch.brickinventoryapp.model.domain.FiguresValuationView
 import ch.brickinventoryapp.model.domain.FinanceOverviewView
 import ch.brickinventoryapp.model.domain.MetricsView
@@ -60,8 +61,8 @@ internal class FinancesRepositoryImpl @Inject constructor(
     override suspend fun getPnl(accounts: AccountSelection?): Outcome<ProfitView> =
         safeCall { api.getPnl(accounts?.request) }.mapData { it.asView() }
 
-    override suspend fun getOverview(period: String, accounts: AccountSelection?): Outcome<FinanceOverviewView> =
-        safeCall { api.getFinanceOverview(period, accounts?.request) }.mapData { it.asView() }
+    override suspend fun getOverview(period: ChartPeriod, accounts: AccountSelection?): Outcome<FinanceOverviewView> =
+        safeCall { api.getFinanceOverview(period.identifier, accounts?.request) }.mapData { it.asView() }
 
     override suspend fun getStats(accounts: AccountSelection?): Outcome<MetricsView?> =
         safeCall { api.getStats(accounts?.request) }.mapData { it.stats?.asView() }
@@ -73,8 +74,10 @@ internal class FinancesRepositoryImpl @Inject constructor(
     override fun observeFiguresValuation(): Flow<Local<FiguresValuationView>> = store.observe(Slots.FIGURES_VALUATION)
     override fun observeProfit(): Flow<Local<ProfitView>> = store.observe(Slots.PROFIT)
 
-    override fun observeOverview(period: String): Flow<Local<FinanceOverviewView>> =
-        store.observe(Slots.OVERVIEW).map { l -> Local(l.list.filter { it.period == period }.map { it.overview }, l.state, l.discarded) }
+    override fun observeOverview(period: ChartPeriod): Flow<Local<FinanceOverviewView>> =
+        store.observe(Slots.OVERVIEW).map { l ->
+            Local(l.list.filter { it.period == period.identifier }.map { it.overview }, l.state, l.discarded)
+        }
 
     override suspend fun refreshStats(): Outcome<Unit> = store.refreshSingle(Slots.METRICS) { getStats(null) }
     override suspend fun refreshValuation(): Outcome<Unit> = store.refreshSingle(Slots.VALUATION) { getValuation(null) }
@@ -83,9 +86,9 @@ internal class FinancesRepositoryImpl @Inject constructor(
         store.refreshSingle(Slots.FIGURES_VALUATION) { getMinifigsValuation(null) }
     override suspend fun refreshProfit(): Outcome<Unit> = store.refreshSingle(Slots.PROFIT) { getPnl(null) }
 
-    override suspend fun refreshOverview(period: String): Outcome<Unit> =
+    override suspend fun refreshOverview(period: ChartPeriod): Outcome<Unit> =
         store.refreshSingle(Slots.OVERVIEW, keepOthers = true) {
-            getOverview(period, null).mapData { PeriodOverview(period, it) }
+            getOverview(period, null).mapData { PeriodOverview(period.identifier, it) }
         }
 }
 

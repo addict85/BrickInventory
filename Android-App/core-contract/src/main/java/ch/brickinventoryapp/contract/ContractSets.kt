@@ -142,7 +142,7 @@ public data class PdfJobState(
     @SerialName("status") val status: RunStatus,
     @SerialName("error") val error: String?,
     @SerialName("etaSeconds") val etaSeconds: Double?,
-    @SerialName("missingImages") val missingImages: JsonElement?,
+    @SerialName("missingImages") val missingImages: Int?,
 )
 
 @Serializable

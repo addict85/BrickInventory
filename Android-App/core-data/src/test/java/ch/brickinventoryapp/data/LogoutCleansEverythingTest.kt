@@ -13,7 +13,7 @@ import ch.brickinventoryapp.data.account.AccountDataDeleter
 import ch.brickinventoryapp.data.account.AccountDataDeletion
 import ch.brickinventoryapp.data.account.BindingReset
 import ch.brickinventoryapp.data.cache.PreviewMemory
-import ch.brickinventoryapp.data.device.DevicesStore
+import ch.brickinventoryapp.data.device.AlarmPrefs
 import ch.brickinventoryapp.data.device.SessionEnd
 import ch.brickinventoryapp.data.session.AccountDataStep
 import ch.brickinventoryapp.data.session.AccountFilesStep
@@ -191,13 +191,13 @@ class LogoutCleansEverythingTest {
     fun `after sign-out every store is empty and the old key worthless`() = runBlocking {
         val address = server.url("/").toString().trimEnd('/')
         val store = PreferenceDataStoreFactory.create { File(ctx.filesDir, "abmelden-${System.nanoTime()}.preferences_pb") }
-        val device = DevicesStore(ctx, store, testTrustCipher())
+        val device = TestDevice(ctx, store, testTrustCipher())
         val parts = testTokenParts(store, tokenVault, device, area)
         val prefs = parts.store().also { it.waitOnStart() }
         prefs.saveServerUrl(address)
         prefs.saveAuthToken("token-brickfan")
         prefs.saveUsername("brickfan")
-        device.setAlarmBrand("2026-11-05T10:00:00Z")
+        device.alarm.setAlarmBrand("2026-11-05T10:00:00Z")
 
         val storeKey = StoreKey(File(ctx.noBackupFilesDir, "test.key"), PlainVault())
         val secret = StoreCipher { storeKey.forTarget("x") }.encrypt("Sammlung von brickfan".toByteArray(), "x/1")
@@ -252,7 +252,7 @@ class LogoutCleansEverythingTest {
             listOf(TokenStore.USERNAME, TokenStore.USERNAME_ENC, TokenStore.USERNAME_SECRET)
                 .any { it in plate.asMap() }
         )
-        assertFalse("Price alert brand", DevicesStore.ALARM_BRAND in plate.asMap())
+        assertFalse("Price alert brand", AlarmPrefs.ALARM_BRAND in plate.asMap())
         assertNull("Metrics", offline.read(Slots.METRICS)?.list?.takeIf { it.isNotEmpty() })
         assertNull("Stock", offline.read(Slots.SETS)?.list?.takeIf { it.isNotEmpty() })
         assertFalse("Outbox", offline.queue.waiting())
@@ -277,7 +277,7 @@ class LogoutCleansEverythingTest {
     @Test
     fun `a waiting sign-out job keeps the token key`() = runBlocking {
         val store = PreferenceDataStoreFactory.create { File(ctx.filesDir, "warten-${System.nanoTime()}.preferences_pb") }
-        val device = DevicesStore(ctx, store, testTrustCipher())
+        val device = TestDevice(ctx, store, testTrustCipher())
         val parts = testTokenParts(store, tokenVault, device, area)
         val prefs = parts.store().also { it.waitOnStart() }
         val storeKey = StoreKey(File(ctx.noBackupFilesDir, "warten.key"), PlainVault())

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { type Route, time, Success, WITHOUT_BODY } from './base';
+import { type Route, time, Success, WITHOUT_BODY, CALLERS } from './base';
 
 /** The steps the app puts behind its step guard (src/devices/deviceChallenge.ts). */
 export const ACTIONS = ['voucher', 'admin', 'second_factor'] as const;
@@ -47,8 +47,14 @@ export const REQUEST_PROOF = {
 export const KeyNonce = z.looseObject({ success: z.literal(true), nonce: z.string() });
 
 export const routes = {
-  'POST /api/v2/device/key/nonce': { response: KeyNonce, secret: true, input: WITHOUT_BODY },
+  'POST /api/v2/device/key/nonce': {
+    clients: CALLERS.appDevice,
+    response: KeyNonce,
+    secret: true,
+    input: WITHOUT_BODY,
+  },
   'POST /api/v2/device/key': {
+    clients: CALLERS.appDevice,
     response: Success,
     /** `chain`: the certificates of the keystore key (Base64 DER, leaf first). `public_key` alone
      * is sent by older apps; without a chain the server rejects them with `device_key_attestation`.
@@ -61,11 +67,13 @@ export const routes = {
     }),
   },
   'POST /api/v2/device/step/challenge': {
+    clients: CALLERS.appDevice,
     response: StepChallenge,
     secret: true,
     input: z.strictObject({ action: Action }),
   },
   'POST /api/v2/device/step/approval': {
+    clients: CALLERS.appDevice,
     response: StepApproval,
     secret: true,
     input: z.strictObject({ challenge: z.string().min(1).max(128), signature: z.string().min(1).max(512) }),

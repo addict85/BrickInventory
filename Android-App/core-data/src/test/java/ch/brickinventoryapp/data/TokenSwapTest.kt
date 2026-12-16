@@ -58,6 +58,9 @@ import org.junit.Test
  * Counter-check:
  *   N  loginDueSoon() without `!loginOverdue(…)` → red “in the last week the app asks …”
  * Counter-check:
+ *   P  in needed() `done.await(…)` → `false` (no parking) → red “needed on a network thread parks …” (the threads end
+ *      before the brake opens instead of waiting in needed())
+ * Counter-check:
  *   K  due() swaps with runBlocking in the caller instead of in the passed scope →
  *      red “due swaps in the application scope and returns immediately”
  * Counter-check (05.11.2026, measured with kotlinc locally; exchange-needed-without-deadline.patch):
@@ -280,11 +283,21 @@ class TokenSwapTest {
         val results = java.util.concurrent.ConcurrentLinkedQueue<String?>()
         val threads = List(4) { Thread { results += w.swapping.needed("alt", HERE, w.limit.generation) } }
         threads.forEach { it.start() }
-        Thread.sleep(200)
+        awaitParked(threads)
         w.brake!!.complete(Unit)
         threads.forEach { it.join(5_000) }
         assertEquals(List(4) { "neu" }, results.toList())
         assertEquals(listOf("rotiere alt", "speichere neu"), w.log)
+    }
+
+    /** Until every thread waits inside needed(): the brake must open only once all of them are parked. */
+    private fun awaitParked(threads: List<Thread>) {
+        val end = System.nanoTime() + 5_000_000_000L
+        val parked = setOf(Thread.State.WAITING, Thread.State.TIMED_WAITING)
+        while (threads.any { it.state !in parked }) {
+            check(System.nanoTime() < end) { "not parked: ${threads.map { it.state }}" }
+            Thread.yield()
+        }
     }
 
     /** With the test clock instead of waiting: the swap runs only when the scope processes it. */

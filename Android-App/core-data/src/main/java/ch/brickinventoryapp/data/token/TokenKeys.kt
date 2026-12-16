@@ -16,7 +16,7 @@ internal interface TokenPreferenceKeys {
     /** Earlier versions: under the pins' key, which also works locked. Like [SERVER_URL]. */
     val SERVER_URL_ENC: Preferences.Key<String>
 
-    /** Under the key of the details, which only works unlocked (DevicesStore.openDetail). */
+    /** Under the key of the details, which only works unlocked (DetailVault.openDetail). */
     val SERVER_URL_SECRET: Preferences.Key<String>
 
     /**

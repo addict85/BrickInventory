@@ -194,6 +194,12 @@ brickinventory:
       - 'StockGate.open'
       # Session sets it on a fresh sign-in, in the same module; everyone else reads isDue.
       - 'KeyBindingDue.due'
+  OwnMessageHost:
+    # The app's one host lives in AppNavigation; rememberMessages gives previews and tests one of their own.
+    # The guest screens (feature-share) still keep theirs: their ViewModels report nothing to the app's host.
+    active: true
+    excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**', '**/debug/**', '**/app/AppNavigation.kt',
+      '**/ui/components/Messages.kt', '**/feature-share/**']
   NavControllerInGraph:
     # Only an area's *Graph.kt navigates; screens take callbacks (no Navigator wrapper needed while this holds).
     active: true
@@ -219,6 +225,11 @@ brickinventory:
       - 'LocalSnackbarSpace'
       - 'LocalTransition'
       - 'LocalTargetVisibility'
+      # The list's column takes the scaffold's switcher next to a detail (ListAndDetail).
+      - 'LocalListHeader'
+      # The app's one message host: every screen shows ViewModel messages there, also outside the tab scaffold.
+      - 'LocalMessages'
+      - 'LocalShownMessages'
       # Platform: SDK level and build number, fixed for the process.
       - 'LocalSdkLevel'
       - 'LocalAppVersion'

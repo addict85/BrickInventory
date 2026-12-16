@@ -224,7 +224,7 @@ export type BarcodeResponse = {
 export type BlColorTable = {
   success: true;
   source: string;
-  map: Record<string, unknown>;
+  map: Record<string, number>;
   degraded?: string[];
   [field: string]: unknown;
 };
@@ -241,7 +241,17 @@ export type BrickColorsResponse = {
 };
 export type BricklinkLinks = {
   success: true;
-  links: Record<string, unknown>;
+  links: Record<
+    string,
+    {
+      type: string;
+      number: string;
+      url?: string | null;
+      exact: boolean;
+      resolved: boolean;
+      [field: string]: unknown;
+    }
+  >;
   [field: string]: unknown;
 };
 export type BricksetQueueEntry = {
@@ -272,7 +282,8 @@ export type BrowserSession = {
   [field: string]: unknown;
 };
 export type CacheStatsResponse = {
-  db_pool: Record<string, unknown>;
+  db_pool: DbPool;
+  last_backup_at: string | null;
   success: boolean;
   prices: number;
   subsets: number;
@@ -426,6 +437,13 @@ export type DashboardStats = {
   set_parts?: number;
   manual_parts?: number;
   total_minifigs: number;
+  [field: string]: unknown;
+};
+export type DbPool = {
+  total: number;
+  idle: number;
+  waiting: number;
+  active: number;
   [field: string]: unknown;
 };
 export type DefaultConditionResponse = {
@@ -699,6 +717,8 @@ export type ErrorCode =
   | 'share_views_required'
   | 'share_email_invalid'
   | 'share_name_required'
+  | 'share_name_invalid'
+  | 'share_owner_name_invalid'
   | 'share_days_invalid'
   | 'too_many_shares'
   | 'share_not_found'
@@ -1162,7 +1182,11 @@ export type GuestPartsStatsResponse = {
 export type GuestPriceHistoryResponse = {
   success: true;
   set_number?: string;
-  current?: unknown;
+  current?: {
+    N: GuestPriceNow | null;
+    U: GuestPriceNow | null;
+    [field: string]: unknown;
+  };
   currency: string;
   history_new: PriceHistoryPoint[];
   history_used: PriceHistoryPoint[];
@@ -1182,6 +1206,11 @@ export type GuestPriceHistoryResponse = {
     [field: string]: unknown;
   };
   chart: PriceChartData;
+  [field: string]: unknown;
+};
+export type GuestPriceNow = {
+  avg_price: number | null;
+  qty_avg_price: number | null;
   [field: string]: unknown;
 };
 export type GuestSet = {
@@ -1220,6 +1249,7 @@ export type GuestSetResponse = {
   currency: string;
   set: GuestSet;
   instructions: GuestInstruction[];
+  pnl_amount?: number | null;
   [field: string]: unknown;
 };
 export type GuestSetsResponse = {
@@ -1401,7 +1431,11 @@ export type GuestWanted = {
 export type GuestWantedDetailResponse = {
   success: true;
   set_number?: string;
-  current?: unknown;
+  current?: {
+    N: GuestPriceNow | null;
+    U: GuestPriceNow | null;
+    [field: string]: unknown;
+  };
   currency: string;
   history_new: PriceHistoryPoint[];
   history_used: PriceHistoryPoint[];
@@ -1432,12 +1466,13 @@ export type GuestWantedResponse = {
   page_size: number;
   currency: string;
   items: GuestWanted[];
+  item?: GuestWanted[];
   [field: string]: unknown;
 };
 export type Health = {
   status: 'ok' | 'starting';
   startup?: StartupStatus;
-  db_pool?: Record<string, unknown>;
+  db_pool?: DbPool;
   uptime_seconds?: number;
   [field: string]: unknown;
 };
@@ -1765,7 +1800,17 @@ export type KeyNonce = {
 };
 export type LogEntries = {
   success: true;
-  entries: Record<string, unknown>[];
+  entries: Array<{
+    id: number;
+    occurred_at: string;
+    action: string;
+    details: string | null;
+    target_id: number | null;
+    target_name: string | null;
+    admin_id: number | null;
+    admin_name: string | null;
+    [field: string]: unknown;
+  }>;
   [field: string]: unknown;
 };
 export type LoginResponse = {
@@ -1903,10 +1948,22 @@ export type MinifigEditConflict = {
   current: ManualMinifig | null;
   [field: string]: unknown;
 };
+export type MinifigPartRow = {
+  part_number: string;
+  bl_part_number: string;
+  part_name: string | null;
+  color_id: number;
+  color_name: string | null;
+  color_hex: string | null;
+  is_spare: boolean;
+  quantity: number;
+  image_url: string | null;
+  [field: string]: unknown;
+};
 export type MinifigParts = {
   success: true;
   source: string;
-  parts: Record<string, unknown>[];
+  parts: MinifigPartRow[];
   [field: string]: unknown;
 };
 export type MinifigStats = {
@@ -1942,7 +1999,10 @@ export type NewShare = {
   views: ShareView[];
   show_purchase_prices?: boolean;
   valid_days?: number;
-  language?: 'de' | 'en';
+  language?: 'de' | 'en' | 'fr' | 'it';
+  password?: string | null;
+  code?: string | number | null;
+  passkey?: Record<string, unknown> | null;
 };
 export type OthersEnded = {
   success: true;
@@ -2255,7 +2315,7 @@ export type PdfState = {
   status: string;
   error: string | null;
   etaSeconds: number | null;
-  missingImages: unknown;
+  missingImages: number | null;
   [field: string]: unknown;
 };
 export type PendingAlertsResponse = {
@@ -2416,7 +2476,11 @@ export type PriceHistoryPoint = {
 };
 export type PriceHistoryResponse = {
   condition?: string | null;
-  current?: unknown;
+  current?: {
+    N: PriceNow | null;
+    U: PriceNow | null;
+    [field: string]: unknown;
+  };
   success: boolean;
   set_number?: string;
   currency: string;
@@ -2437,13 +2501,13 @@ export type PriceJobState = {
     last_run: string | null;
     next_run: string | null;
     last_errors: number;
-    log: unknown[];
+    log: string[];
     last_duration?: number | null;
     last_updated?: number | null;
     progress?: {
-      current: unknown;
-      total: unknown;
-      set: unknown;
+      current: number;
+      total: number;
+      set: string | null;
       [field: string]: unknown;
     } | null;
     [field: string]: unknown;
@@ -2455,6 +2519,15 @@ export type PriceJobState = {
     date?: string | null;
     [field: string]: unknown;
   };
+  [field: string]: unknown;
+};
+export type PriceNow = {
+  condition: string;
+  avg_price: number | null;
+  qty_avg_price: number | null;
+  min_price: number | null;
+  max_price: number | null;
+  fetched_at: string;
   [field: string]: unknown;
 };
 export type Profile = {
@@ -2567,6 +2640,7 @@ export type RegistrationStatusResponse = {
   passkey?: boolean;
   forgot_password?: boolean;
   mail_delivery?: boolean;
+  languages?: string[];
   [field: string]: unknown;
 };
 export type Restored = {
@@ -2843,6 +2917,7 @@ export type ShareResponse = {
 export type SharesResponse = {
   success: true;
   mail_ready: boolean;
+  languages?: string[];
   shares: Share[];
   [field: string]: unknown;
 };
@@ -3120,7 +3195,12 @@ export type Voucher = {
   [field: string]: unknown;
 };
 export type VoucherBatch = {
-  results: unknown[];
+  results: Array<{
+    number: string;
+    action: 'added' | 'updated' | 'error';
+    error?: string;
+    [field: string]: unknown;
+  }>;
   added: number;
   updated: number;
   errors: number;
@@ -3150,6 +3230,16 @@ export type VoucherReply = {
   error?: string | null;
   code?: string | null;
   [field: string]: unknown;
+};
+export type WantedCorrection = {
+  index: number;
+  bl_id: string;
+  kind: 'part' | 'fig' | 'set';
+  rb_id?: string | null;
+  rb_color?: number | null;
+  quantity?: number;
+  condition?: string | null;
+  purchase_price?: number | null;
 };
 export type WantedItem = {
   theme_id: number | null;
@@ -3258,7 +3348,7 @@ export type WantedXmlResult = {
   aborted?: boolean;
   corrections?: {
     applied: number;
-    rejected: unknown[];
+    rejected: WantedCorrection[];
     [field: string]: unknown;
   };
   rebrickable?: {

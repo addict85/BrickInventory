@@ -5,8 +5,8 @@ import type { AccountContext } from '../context';
 /** The label appears in the device list; without a limit it could hold arbitrarily long lines. */
 const LABEL_MAX = 100;
 
-export function tokenLabel(raw: unknown, defaultValue: string): string {
-  const text = typeof raw === 'string' ? raw.trim() : '';
+export function tokenLabel(raw: string | null | undefined, defaultValue: string): string {
+  const text = raw?.trim() ?? '';
   return text ? Array.from(text).slice(0, LABEL_MAX).join('') : defaultValue;
 }
 

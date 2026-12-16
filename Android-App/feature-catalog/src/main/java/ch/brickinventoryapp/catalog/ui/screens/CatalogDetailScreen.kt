@@ -42,10 +42,12 @@ import ch.brickinventoryapp.ui.components.CatalogDetailRow
 import ch.brickinventoryapp.ui.components.DetailTopAppBar
 import ch.brickinventoryapp.ui.components.ErrorHint
 import ch.brickinventoryapp.ui.components.LoadCircle
+import ch.brickinventoryapp.ui.components.MessageHost
 import ch.brickinventoryapp.ui.components.ProductImage
 import ch.brickinventoryapp.ui.components.StateHint
 import ch.brickinventoryapp.ui.components.ZoomableImageDialog
 import ch.brickinventoryapp.ui.components.movementReduced
+import ch.brickinventoryapp.ui.components.rememberMessages
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
 import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.components.withFont
@@ -114,14 +116,15 @@ public fun CatalogDetailScreen(
     // rotation) (Lint: LocalContextGetResourceValueCall). In
     // the composition, Compose re-evaluates it on a change.
     val noAppText = stringResource(R.string.common_no_app_to_open)
-    // Snackbar in its own scaffold instead of Toast: stays readable until TalkBack is done.
-    val messages = remember { SnackbarHostState() }
+    // The app's message host instead of Toast: stays readable until TalkBack is done, and the ViewModel's
+    // messages appear here instead of waiting for the next tab.
+    val messages = rememberMessages()
     val area = rememberCoroutineScope()
 
     val roles = rememberScrollState()
 
     Scaffold(
-        snackbarHost = { SnackbarHost(messages) },
+        snackbarHost = { MessageHost(messages) },
         // The name sits in the bar as in the set detail (DetailTopAppBar), not only in the content.
         topBar = { DetailTopAppBar(title = detail?.name ?: setNumber, onBack = actions::back) }
     ) { padding ->

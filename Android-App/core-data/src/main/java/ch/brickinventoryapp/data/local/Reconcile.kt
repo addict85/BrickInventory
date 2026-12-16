@@ -22,6 +22,7 @@ import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.Outbox
 import ch.brickinventoryapp.offline.Outbox.DiscardedItem
 import ch.brickinventoryapp.offline.OutboxItem
+import ch.brickinventoryapp.offline.Rebase
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -100,8 +101,9 @@ internal enum class ReconcileOutcome {
 
 /**
  * Sends the outbox in order. An item leaves the outbox only when the server has accepted or refused it; on
- * „later“ it stays in front and everything behind it waits, so that the order holds. The lock prevents a
- * second run (worker and app at once) from sending the same item once more.
+ * „later“ it stays in front and everything behind it waits, so that the order holds. [running] keeps a second
+ * run (worker and app at once) from sending the same item once more; [lock] guards only the outbox steps, never a
+ * network call, so „Verwerfen“ and „Erneut versuchen“ answer at once even while a slow send is under way.
  */
 @Singleton
 internal class Reconcile @Inject constructor(
@@ -109,7 +111,11 @@ internal class Reconcile @Inject constructor(
     private val outbox: Outbox,
     private val sender: EditingSender,
 ) : Baseline {
+    private val running = Mutex()
     private val lock = Mutex()
+
+    /** The item a run is sending right now; read and written under [lock]. */
+    private var inFlight: Long? = null
     private val _events = MutableSharedFlow<ReconcileEvent>(extraBufferCapacity = 16)
     override val events: SharedFlow<ReconcileEvent> = _events.asSharedFlow()
 
@@ -125,16 +131,17 @@ internal class Reconcile @Inject constructor(
 
     override fun held(): Flow<List<HeldChange>> = store.held.items().map { l -> l.map { it.change() } }
 
-    // Under the send lock like [discard]: a run must not see the re-queued item half written.
+    // Under the outbox lock like [discard]: a run must not pick the re-queued item half written.
     override suspend fun resend(id: Long): Boolean = lock.withLock { store.held.resend(id) }
 
     override suspend fun dropHeld(id: Long): Boolean = store.held.drop(id)
 
     /**
-     * Under the send lock: an item that is going out right now is either sent or gone, never both.
-     * The local list still carries the edit; the reload (as after a refusal) restores the server state.
+     * An item that is going out right now is either sent or gone, never both: that one answers false at once
+     * instead of waiting for the server. The local list still carries the edit; the reload restores the server state.
      */
     override suspend fun discard(id: Long): Boolean = lock.withLock {
+        if (id == inFlight) return@withLock false
         val area = store.area() ?: return@withLock false
         val item = outbox.all(area).firstOrNull { it.id == id } ?: return@withLock false
         outbox.remove(id)
@@ -146,56 +153,77 @@ internal class Reconcile @Inject constructor(
         if (store.queue.waiting()) store.queue.scheduleSend()
     }
 
-    suspend fun send(): ReconcileOutcome = lock.withLock {
+    suspend fun send(): ReconcileOutcome = running.withLock {
         val area = store.area() ?: return@withLock ReconcileOutcome.NOT_SIGNED_IN
         val affected = mutableSetOf<StockKind>()
         // Before sending: what can no longer be read is reported instead of skipped.
-        outbox.cleanUnreadable(area)
+        lock.withLock { outbox.cleanUnreadable(area) }
         try {
             jobRun(area, affected)
         } finally {
+            lock.withLock { inFlight = null }
             if (affected.isNotEmpty()) _events.tryEmit(ReconcileEvent.Sent(affected))
         }
     }
 
+    private suspend fun next(area: String): OutboxItem? = lock.withLock { outbox.first(area).also { inFlight = it?.id } }
+
     private suspend fun jobRun(area: String, affected: MutableSet<StockKind>): ReconcileOutcome {
-        var p = outbox.first(area)
+        var p = next(area)
         while (p != null) {
             // Immediately before every send: the guard attaches the token that applies
             // NOW. After an account switch the item would otherwise go out under a foreign account.
             if (store.area() != area) return ReconcileOutcome.NOT_SIGNED_IN
-            when (val e = sender.send(p.editing, p.key)) {
-                is SendOutcome.Accepted -> {
-                    outbox.remove(p.id)
-                    affected += p.editing.kind
-                    rebaseFollowers(area, p, e.version)
-                    sender.settled(p.editing, e, area)
-                }
-                is SendOutcome.Conflict -> {
-                    // Held and removed in one step, as with a discard; the reload shows the server's state.
-                    outbox.settle(area, p.id, HeldItem(0, p.editing, p.created, conflict = true, server = e.server))
-                    affected += p.editing.kind
-                }
-                is SendOutcome.Rejected -> discard(area, p, e.message, e.httpCode, affected)
-                SendOutcome.Later -> {
-                    if (p.attempts + 1 < MAX_ATTEMPTS) {
-                        outbox.attemptFailed(p.id)
-                        return ReconcileOutcome.LATER
-                    }
-                    discard(area, p, "", null, affected)
-                }
-            }
-            p = outbox.first(area)
+            val e = sender.send(p.editing, p.key)
+            val later = lock.withLock { settle(area, p, e, affected) }
+            if (later) return ReconcileOutcome.LATER
+            if (e is SendOutcome.Accepted) sender.settled(p.editing, e, area)
+            reportFinished(area, p.editing.kind, affected)
+            p = next(area)
         }
         return ReconcileOutcome.DONE
     }
 
+    /** Applies the server's verdict on [p] to the outbox; true if it stays in front for a later run. */
+    private suspend fun settle(area: String, p: OutboxItem, e: SendOutcome, affected: MutableSet<StockKind>): Boolean {
+        when (e) {
+            is SendOutcome.Accepted -> {
+                outbox.accept(area, p.id, followers(p, e.version))
+                affected += p.editing.kind
+            }
+            is SendOutcome.Conflict -> {
+                // Held and removed in one step, as with a discard; the reload shows the server's state.
+                outbox.settle(area, p.id, HeldItem(0, p.editing, p.created, conflict = true, server = e.server), null)
+                affected += p.editing.kind
+            }
+            is SendOutcome.Rejected -> discard(area, p, e.message, e.httpCode, affected)
+            SendOutcome.Later -> {
+                if (p.attempts + 1 < MAX_ATTEMPTS) {
+                    outbox.attemptFailed(p.id)
+                    return true
+                }
+                discard(area, p, "", null, affected)
+            }
+        }
+        return false
+    }
+
+    /**
+     * Once the last waiting item of [kind] went out, its list reloads now rather than after the whole run:
+     * a long outbox otherwise keeps every list on its local assumption until the end.
+     */
+    private suspend fun reportFinished(area: String, kind: StockKind, affected: MutableSet<StockKind>) {
+        if (kind !in affected || outbox.all(area).any { it.editing.kind == kind }) return
+        affected -= kind
+        _events.tryEmit(ReconcileEvent.Sent(setOf(kind)))
+    }
+
     /** Queued edits of the same entry were made on the version this one replaced, not on a foreign change. */
-    private suspend fun rebaseFollowers(area: String, p: OutboxItem, version: String?) {
-        val entry = p.editing.entryKey ?: return
-        val from = p.editing.base ?: return
-        val to = version ?: return
-        outbox.rebase(area, entry, from, to)
+    private fun followers(p: OutboxItem, version: String?): Rebase? {
+        val entry = p.editing.entryKey ?: return null
+        val from = p.editing.base ?: return null
+        val to = version ?: return null
+        return Rebase(entry, from, to)
     }
 
     private suspend fun discard(area: String, p: OutboxItem, message: String, code: Int?, affected: MutableSet<StockKind>) {

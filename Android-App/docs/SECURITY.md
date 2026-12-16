@@ -52,7 +52,9 @@ Weil unter einer eigenen CA die Wurzel gepinnt wird und nicht das Blatt, überst
 der Pin die regelmässige Erneuerung des Serverzertifikats durch Caddy (alle paar
 Stunden). Unter einer öffentlichen CA fragt die App bei jedem neuen Serverschlüssel
 (Caddy erneuert ACME-Zertifikate standardmässig mit neuem Schlüssel, etwa alle 60
-Tage). Wechselt die Wurzel innerhalb einer Familie (ISRG Root X1 → X2, GTS R1 → R4
+Tage). Betreibern mit eigenem Proxy empfiehlt `Web-App/docs/ops/COMPOSE.md` darum die
+Erneuerung mit demselben Schlüssel (certbot `--reuse-key`): eine Rückfrage, die alle
+zwei Monate kommt, gewöhnt ans Bestätigen. Wechselt die Wurzel innerhalb einer Familie (ISRG Root X1 → X2, GTS R1 → R4
 usw.), fragt sie nicht; die Familien stehen fest in `CA_FAMILIES`, nicht im frei
 wählbaren `O=` des Subjekts. Andere Hosts prüft nur die System-CA-Liste.
 Nutzerinstallierte CAs zählen nur, wenn der Nutzer das in den Einstellungen
@@ -96,7 +98,7 @@ Der Ausgang liegt in derselben Datenbank: Senden braucht ohnehin das Token, und 
 | Ablage | Wie |
 | --- | --- |
 | Bestand (Room) samt Kennzahlen und Katalog-Metadaten | SQLCipher |
-| Widget-Zahlen | `TrustCipher.encryptDetail` (Schlüssel der Angaben, nur entsperrt; `DevicesStore.setWidgetStatus`) |
+| Widget-Zahlen | `TrustCipher.encryptDetail` (Schlüssel der Angaben, nur entsperrt; `WidgetPrefs.setWidgetStatus`) |
 | Vorschau-Ablage `files/vorschau/` | `StoreCipher`; Klartext älterer Fassungen wird verworfen |
 | Bild-Zwischenspeicher `cache/image_http_cache` | OkHttp-Cache auf `EncryptedFileSystem`; Coil hat keinen eigenen Plattencache mehr, ein Klartext-Rest älterer Fassungen fällt beim Start weg |
 | Gutschein-PDF (Nummer, PIN) | nie auf der Platte: in den Speicher geladen, gerendert aus einem memfd, der mit dem Betrachter oder dem Prozess vergeht |
@@ -120,9 +122,12 @@ Bildcaches, PDFs, Widget-Zahlen, Absturzberichte und alle Meldungen der App sind
 weg, die Marke des Preisalarms ebenfalls. Zuletzt erneuert `StoreKey` den
 Schlüssel (Datei und Keystore-Alias neu): Was mit dem alten verschlüsselt war, auch
 gelöschte Reste auf dem Flash, ist nicht mehr lesbar. `LogoutCleansEverythingTest`
-prüft das ausgeführt. Gast-Zugänge geteilter Sammlungen bleiben: Sie gehören nicht
-zum Konto und haben einen eigenen Schlüssel. Entfernen in „Mit mir geteilt“ beendet die
-Gastsitzung am Server und löscht den Zugang.
+prüft das ausgeführt. Gast-Zugänge geteilter Sammlungen gehören nicht zum Konto und haben
+einen eigenen Schlüssel; öffnen sie sich aber ohne Anmeldung, sähe die nächste Person am
+Gerät fremde Sammlungen. Darum bietet die Abmeldung „Auch „Mit mir geteilt“ entfernen“ an,
+standardmässig an: Jeder Zugang beendet seine Gastsitzung am Server und wird gelöscht, dann
+meldet sich das Konto ab. Wer sie behalten will, wählt die Option ab. Entfernen in „Mit mir
+geteilt“ tut dasselbe für einen Zugang.
 
 **Token und Ablagen unter `setUnlockedDeviceRequired`** (`UnlockVault`): Preisalarm,
 Widget und Ausgang arbeiten im Hintergrund nur in einem Prozess, der seit dem letzten

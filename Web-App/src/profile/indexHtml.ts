@@ -1,6 +1,7 @@
 /** data-theme already in the delivered HTML, so the page doesn't first flash the default theme. */
 import fs from 'node:fs';
 import { PUBLIC_DIR } from '../infra/appPaths';
+import { LANGUAGES } from '../infra/errorTexts';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { DESIGNS } from '../settings';
@@ -104,7 +105,7 @@ async function currentTheme(k: ProfileContext, userId?: number): Promise<string>
   return chosen;
 }
 
-const LANGS = ['de', 'en'];
+const LANGS: readonly string[] = LANGUAGES;
 
 /** Pulls the theme's stylesheets out of <template id="theme-styles"> and in front of the
  * template: as part of the HTML they hold the first paint like any stylesheet, so the page

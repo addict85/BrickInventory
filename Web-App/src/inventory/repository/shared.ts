@@ -19,21 +19,21 @@ export function entryMetrics(db: DbInterface, l: InventoryReadContract, kind: 'p
     part_number?: string;
     color_id?: number | null;
     fig_number?: string;
-    acq_count: string;
-    used_count: string;
+    acq_count: number;
+    used_count: number;
     avg_purchase_price: number | null;
   }>(
     kind === 'part'
       ? `SELECT part_number, color_id,
-                COUNT(*) AS acq_count,
-                COUNT(*) FILTER (WHERE condition = 'U') AS used_count,
+                COUNT(*)::int AS acq_count,
+                (COUNT(*) FILTER (WHERE condition = 'U'))::int AS used_count,
                 SUM(unit_price * quantity) FILTER (WHERE unit_price IS NOT NULL AND ${inAccountCurrency('e')})::numeric
                   / NULLIF(SUM(quantity) FILTER (WHERE unit_price IS NOT NULL AND ${inAccountCurrency('e')}), 0) AS avg_purchase_price
            FROM ${l.partAcquisitions('= ANY($1)')} e ${accountCurrencyJoin('e')}
           GROUP BY part_number, color_id`
       : `SELECT fig_number,
-                COUNT(*) AS acq_count,
-                COUNT(*) FILTER (WHERE condition = 'U') AS used_count,
+                COUNT(*)::int AS acq_count,
+                (COUNT(*) FILTER (WHERE condition = 'U'))::int AS used_count,
                 SUM(unit_price * quantity) FILTER (WHERE unit_price IS NOT NULL AND ${inAccountCurrency('e')})::numeric
                   / NULLIF(SUM(quantity) FILTER (WHERE unit_price IS NOT NULL AND ${inAccountCurrency('e')}), 0) AS avg_purchase_price
            FROM ${l.figAcquisitions('= ANY($1)')} e ${accountCurrencyJoin('e')}

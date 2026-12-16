@@ -6,7 +6,6 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.data.client.NetworkStores
 import ch.brickinventoryapp.data.client.buildInterceptorClient
-import ch.brickinventoryapp.data.device.DevicesStore
 import ch.brickinventoryapp.data.testing.testTrustCipher
 import ch.brickinventoryapp.data.token.TokenStore
 import ch.brickinventoryapp.data.util.AppCompatLanguage
@@ -104,9 +103,9 @@ class ServerTrustApi36Test {
     private val network: NetworkStores by lazy {
         runBlocking {
             val store = PreferenceDataStoreFactory.create { File(ctx.filesDir, "api36-${System.nanoTime()}.preferences_pb") }
-            val device = DevicesStore(ctx, store, testTrustCipher())
+            val device = TestDevice(ctx, store, testTrustCipher())
             tokens = testTokenStore(store, PlainVault, device, area).also { it.waitOnStart() }
-            NetworkStores(tokens, device, RequestKeyStore.NONE)
+            NetworkStores(tokens, device.trust, RequestKeyStore.NONE)
         }
     }
 

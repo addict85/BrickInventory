@@ -490,6 +490,7 @@
     <string name="main_menu_logout">Sign out</string>
     <string name="logout_confirm_title">Sign out?</string>
     <string name="logout_confirm_text">You will be signed out on this device. To continue, sign in again with your password.</string>
+    <string name="logout_remove_shares">Also remove collections shared with me</string>
     <string name="main_menu_change_server">Change server</string>
     <string name="vm_settings_saved">Settings saved</string>
     <!-- The set-number check when the server cannot ask its catalog source (EntryViewModel.catalogUnavailable). -->
@@ -1447,6 +1448,7 @@
     <string name="csv_failed_rows_more">… (+%1$d)</string>
     <string name="csv_failed_rows_save">Download failed rows</string>
     <string name="csv_failed_rows_saved">File saved</string>
+    <string name="csv_failed_rows_not_saved">The file could not be saved.</string>
     <plurals name="catalog_owned_badge">
         <item quantity="one">In collection</item>
         <item quantity="other">%1$d in collection</item>
@@ -1593,6 +1595,8 @@
     <string name="share_code_label">Code from the e-mail</string>
     <string name="share_confirm">Open collection</string>
     <string name="share_resend">Send a new code</string>
+    <string name="share_pin_type">The invitation names the certificate of %1$s’s own authority. A link from someone else could name theirs just the same, so the app trusts it only with its check code from a second source: ask the person who shares with you (web app, menu under their name → Android app → Server certificate), or in the browser on your computer: padlock next to the address → certificate details → topmost certificate → “Public key, SHA-256”. Type the last 32 characters; colons and spaces don\'t matter.</string>
+    <string name="share_pin_check">Check</string>
     <string name="share_banner">Shared by %1$s – view only</string>
     <string name="share_until">Available until %1$s</string>
     <string name="share_view_sets">Sets</string>
@@ -1605,6 +1609,7 @@
     <string name="share_none_text">Open the link in an invitation and the collection appears here.</string>
     <string name="share_remove">Remove</string>
     <string name="share_end_here">End on this device</string>
+    <string name="share_end_short">End</string>
     <string name="share_remove_title">Remove shared collection?</string>
     <string name="share_remove_text">The collection of %1$s leaves this device. To open it again you need the invitation link and a new code.</string>
     <string name="share_ended_title">This share has ended</string>

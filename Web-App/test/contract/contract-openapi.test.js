@@ -167,21 +167,30 @@ test('response fields are required where the server always delivers them: option
   const LIMIT = {
     inventory: { free: 10, nullable: 13 },
     settings: { free: 14, nullable: 10 },
-    minifigs: { free: 21, nullable: 27 },
-    finances: { free: 60, nullable: 132 },
+    // +4 nullable: the figure's part rows (MinifigPartRow), z.unknown() before.
+    minifigs: { free: 21, nullable: 31 },
+    // +6 nullable: the price history's `current` (PriceNow per condition), z.unknown() before.
+    finances: { free: 60, nullable: 138 },
     // +1 each: `degraded` on PieceChanged and HouseholdJoined, sent only when a part fell back.
     shared: { free: 36, nullable: 51 },
     device: { free: 0, nullable: 0 },
-    vouchers: { free: 10, nullable: 17 },
+    // +1 free: `error` of a batch result row, typed now instead of z.unknown().
+    vouchers: { free: 11, nullable: 17 },
     household: { free: 2, nullable: 4 },
-    catalog: { free: 2, nullable: 21 },
+    // +1 free, +1 nullable: `url` of the BrickLink links (BrickLinkRef), z.unknown() before.
+    catalog: { free: 3, nullable: 22 },
     // +1 free: AppToken.request_bound, missing from API-2 servers before it; the app reads their device list.
-    account: { free: 51, nullable: 55 },
-    wanted: { free: 32, nullable: 33 },
-    sets: { free: 39, nullable: 63 },
+    // +1 free: RegistrationStatusResponse.languages, missing from servers before fr/it; the app asks for en there.
+    account: { free: 52, nullable: 55 },
+    // +5 free, +4 nullable: the rejected corrections echo the optional fields of WantedCorrection.
+    wanted: { free: 37, nullable: 37 },
+    // +1 nullable: PdfState.missingImages, typed Int? instead of z.unknown().
+    sets: { free: 39, nullable: 64 },
     parts: { free: 9, nullable: 20 },
     // +1 nullable: JobsResponse.db is typed now, its csv_cache.last_sync is null before the first sync.
-    management: { free: 41, nullable: 52 },
+    // +6 nullable: the admin log's entries and the price job's progress, z.unknown() before.
+    // +1 nullable: CacheStatsResponse.last_backup_at, null before the first backup.sh run.
+    management: { free: 41, nullable: 59 },
     // The guest's projections: catalog names, years and prices are null where unknown, purchase
     // prices where the owner hides them; free guest_token, sent to the app alone, and the two
     // conditions of a price history, present only with an acquisition in them. +2 free, +6 nullable:
@@ -190,8 +199,12 @@ test('response fields are required where the server always delivers them: option
     // owner's nullable fields, and every purchase figure and date is null without the owner's leave.
     // +1 free: the share's currency, sent by GET /share/info alone (the confirmation has no guest frame).
     // +52 free: the owner's fields added to the routes the released app reads (contract `added()`): an
-    // app talking to an older server must still read its answers.
-    shares: { free: 58, nullable: 186 },
+    // app talking to an older server must still read its answers. +1 free: the guest wanted list's `item`,
+    // the owner's name for its rows, so the guest page needs no adapter (src/contract/guestRoutes.ts).
+    // +6 nullable (15.12.2026): the guest's `current` (GuestPriceNow per condition), z.unknown() before.
+    // +1 free: SharesResponse.languages, missing from servers before fr/it; the app invites in en there.
+    // +1 each: the guest set detail's pnl_amount, null without the owner's purchase prices.
+    shares: { free: 61, nullable: 193 },
   };
   const per = responseFields(openapi());
   const sum = Object.values(per).reduce((a, row) => a + row.fields, 0);

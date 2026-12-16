@@ -61,7 +61,9 @@ export const BalanceReply = z.looseObject({
 });
 
 export const VoucherBatch = z.looseObject({
-  results: z.array(z.unknown()),
+  results: z.array(
+    z.looseObject({ number: z.string(), action: z.enum(['added', 'updated', 'error']), error: z.string().optional() }),
+  ),
   added: z.number().int(),
   updated: z.number().int(),
   errors: z.number().int(),

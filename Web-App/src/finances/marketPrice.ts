@@ -34,7 +34,7 @@ export async function currentMarketPrice(
 
   // Requested condition first; the other one only if there is no price there.
   const cached = await k.marketPrices.setPriceFromCache(setNumber, effectiveCond, currency);
-  return cached ? Number(cached.market_price) : null;
+  return cached ? cached.market_price : null;
 }
 
 // Market prices for sets, parts and figures in one place, so that the condition rule
@@ -44,7 +44,7 @@ export async function currentMarketPrice(
 export async function partState(k: FinancesContext, userId: number, partNumber: string, colorId: number) {
   try {
     const row = await k.holdings.partEntryState(userId, partNumber, colorId);
-    if (row && parseInt(row.cnt, 10) > 0) return Number(row.any_used) > 0 ? 'U' : 'N';
+    if (row && row.cnt > 0) return (row.any_used ?? 0) > 0 ? 'U' : 'N';
   } catch (e) {
     reportError('parts:find-condition', e);
   }
@@ -217,12 +217,8 @@ export async function estimateMinifigsPrice(
     // Look in the cache first: otherwise every figure would cost one fetch per part.
     const ttl = Math.max(1, parseInt(await k.settings.globalValue('price_cache_ttl', '24'), 10));
     const cached = await k.marketPrices.estimatedMinifigsPrice(figNumber, cond0, currency, ttl);
-    const cachedPrice = Number(cached?.market_price) || 0;
-    if (cachedPrice > 0)
-      return {
-        price: cachedPrice,
-        coverage: cached?.coverage != null ? parseFloat(String(cached.coverage)) : null,
-      };
+    const cachedPrice = cached?.market_price ?? 0;
+    if (cachedPrice > 0) return { price: cachedPrice, coverage: cached?.coverage ?? null };
 
     const parts = await k.catalog.minifigParts(figNumber);
     if (!parts.length) {
@@ -282,7 +278,7 @@ export async function estimateMinifigsPrice(
 async function minifigCondition(k: FinancesContext, userId: number, figNumber: string): Promise<string> {
   try {
     const row = await k.holdings.minifigEntryState(userId, figNumber);
-    if (row && parseInt(row.cnt, 10) > 0) return Number(row.any_used) > 0 ? 'U' : 'N';
+    if (row && row.cnt > 0) return (row.any_used ?? 0) > 0 ? 'U' : 'N';
   } catch (e) {
     reportError('minifigs:find-condition', e);
   }

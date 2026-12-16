@@ -10,6 +10,11 @@
  *   C  in navigation.js the modifier check removed → red: “Ctrl click is left to the browser”
  *   D  in markGroup the `x.setAttribute('aria-current', 'page')` removed → red:
  *      “a plain click switches in place”
+ *   E  (15.12.2026) `!MENU_VIEWS.has(tab)` dropped in markGroup → red: “a page of the user menu marks
+ *      no tab …”
+ *   F  (15.12.2026) clearHits() not called in reportView → red: “a view change empties …”
+ *   G  (15.12.2026) localizeLinks() returns at once → red: “in English the links show the English paths”
+ *   H  (16.12.2026) localizeLinks() back to `LANG !== 'en'` → red: “in French and Italian …” (#/sammlung)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -75,4 +80,56 @@ test('Ctrl click is left to the browser', async () => {
   await tick(30);
   assert.equal(prevented, false, 'Ctrl click intercepted');
   assert.equal(d.getElementById('tab-catalog').classList.contains('active'), false, 'Ctrl click switched in place');
+});
+
+test('a page of the user menu marks no tab, a page behind "More" marks "More"', async () => {
+  const { d, w } = await ui();
+  const marked = () => [...d.querySelectorAll('nav .ntab[aria-current="page"]')].map(t => t.dataset.tab);
+  d.querySelector('.more-item[data-arg="alerts"]').dispatchEvent(
+    new w.MouseEvent('click', { bubbles: true, cancelable: true }),
+  );
+  await tick(50);
+  assert.deepEqual(marked(), ['more']);
+  d.querySelector('.umenu-item[data-arg="profile"]').dispatchEvent(
+    new w.MouseEvent('click', { bubbles: true, cancelable: true }),
+  );
+  await tick(50);
+  assert.ok(d.getElementById('tab-profile').classList.contains('active'), 'account not shown');
+  assert.deepEqual(marked(), [], '"More" claims to be the account page');
+});
+
+test('a view change empties the result announcement of the previous view', async () => {
+  const { d, w } = await ui();
+  d.getElementById('match-live').textContent = '4 Sets im Katalog';
+  d.querySelector('.ntab[data-tab="wanted"]').dispatchEvent(
+    new w.MouseEvent('click', { bubbles: true, cancelable: true }),
+  );
+  await tick(50);
+  assert.equal(d.getElementById('match-live').textContent, '');
+});
+
+test('in English the links show the English paths; the German ones still open', async () => {
+  const o = await openUi({}, { language: 'en' });
+  try {
+    await tick(50);
+    assert.equal(o.d.querySelector('.ntab[data-tab="gallery"]').getAttribute('href'), '#/collection');
+    assert.equal(o.d.querySelector('.ntab[data-tab="finance"]').getAttribute('href'), '#/finances');
+    o.w.location.hash = '#/merkliste';
+    await tick(80);
+    assert.ok(o.d.getElementById('tab-wanted').classList.contains('active'), 'the German path no longer opens');
+  } finally {
+    o.w.close();
+  }
+});
+
+test('in French and Italian the links show the English paths, as the address does', async () => {
+  for (const language of ['fr', 'it']) {
+    const o = await openUi({}, { language });
+    try {
+      await tick(50);
+      assert.equal(o.d.querySelector('.ntab[data-tab="gallery"]').getAttribute('href'), '#/collection', language);
+    } finally {
+      o.w.close();
+    }
+  }
 });

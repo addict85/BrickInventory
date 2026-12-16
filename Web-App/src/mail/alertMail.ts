@@ -93,6 +93,7 @@ export async function buildAlertMail(
          ${L.alert.why}
        </p>`,
       theme,
+      d.lang,
     ),
   };
 }
