@@ -1763,7 +1763,8 @@ input.alert-field[inputmode=decimal]{width:7.5em}
 .copy-code-3{user-select:all;font-size:var(--fs-3)}
 .overline{font-size:var(--fs-1);font-weight:700;color:var(--mut);margin-bottom:.5rem;text-transform:uppercase;letter-spacing:.5px}
 .framed-box{border:1px solid var(--bdr);border-radius:8px;padding:.6rem}
-.info-note{margin-top:.8rem;padding:.6rem .8rem;border-radius:8px;background:var(--b100);color:var(--b600)}
+/* Text in --b700, not --b600: classic light reached only 4.24:1 on --b100; --b700 passes 4.5:1 in every theme, light and dark. */
+.info-note{margin-top:.8rem;padding:.6rem .8rem;border-radius:8px;background:var(--b100);color:var(--b700)}
 .list-note{text-align:center;padding:1rem}
 .icon-block{width:1em;height:1em;display:block}
 .icon-inline{width:1.05em;height:1.05em;display:inline-block;vertical-align:-.18em}
