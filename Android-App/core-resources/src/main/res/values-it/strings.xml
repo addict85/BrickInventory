@@ -1272,6 +1272,7 @@
     <string name="outbox_compare_hint">«Applica comunque la mia modifica» sostituisce lo stato del server con i valori di questo dispositivo. «Scarta» mantiene lo stato del server.</string>
     <string name="outbox_compare_server">Server</string>
     <string name="outbox_compare_mine">Questo dispositivo</string>
+    <string name="outbox_compare_row_cd">%1$s: server %2$s, questo dispositivo %3$s</string>
     <string name="outbox_compare_quantity">Quantità</string>
     <string name="outbox_compare_price">Prezzo unitario</string>
     <string name="outbox_compare_bl">Numero BrickLink</string>

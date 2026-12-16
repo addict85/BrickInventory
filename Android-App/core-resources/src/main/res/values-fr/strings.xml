@@ -1272,6 +1272,7 @@
     <string name="outbox_compare_hint">« Appliquer quand même ma modification » remplace l’état du serveur par les valeurs de cet appareil. « Abandonner » conserve l’état du serveur.</string>
     <string name="outbox_compare_server">Serveur</string>
     <string name="outbox_compare_mine">Cet appareil</string>
+    <string name="outbox_compare_row_cd">%1$s : serveur %2$s, cet appareil %3$s</string>
     <string name="outbox_compare_quantity">Quantité</string>
     <string name="outbox_compare_price">Prix unitaire</string>
     <string name="outbox_compare_bl">Numéro BrickLink</string>

@@ -12,7 +12,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
@@ -181,7 +180,7 @@ internal fun PdfPages(
                 contentPadding = PaddingValues(Spacing.small),
                 verticalArrangement = Arrangement.spacedBy(Spacing.small)
             ) {
-                items((0 until pageCount).toList()) { index ->
+                items(pageCount, key = { it }) { index ->
                     PdfPage(source, index, renderWidthPx, render)
                 }
             }

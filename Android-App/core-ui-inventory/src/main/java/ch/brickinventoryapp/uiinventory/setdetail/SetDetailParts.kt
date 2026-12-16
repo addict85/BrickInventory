@@ -10,7 +10,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.MutableIntState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
@@ -43,9 +42,8 @@ import ch.brickinventoryapp.uiinventory.ui.ValueTiles
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.loading
 import coil3.ImageLoader
+import coil3.request.ImageRequest
 import coil3.request.crossfade
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 
 // The parts of the set detail that the owner and a guest of a share see alike: image, figures, value tiles
 // and price history. What changes the set (storage, quantity, alarm, own instructions) stays in its area.
@@ -163,18 +161,11 @@ public fun LazyListScope.setDetailStatChips(set: SetView) {
     }
 }
 
-/** The large set image with retry attempt and zoom trigger. */
+/** The large set image with zoom trigger; a first load error is retried once (ProductImage). */
 public fun LazyListScope.setDetailHeroImage(
     set: SetView,
     imageUrl: String?,
     imageLoader: ImageLoader,
-    /**
-     * Retry attempt. As a MutableState and not an Int: the error branch
-     * SETS it (`detailRetry.intValue = 1`) to make Coil try a second
-     * time — a plain Int would only be a copy here.
-     */
-    detailRetry: MutableIntState,
-    detailScope: CoroutineScope,
     onZoom: () -> Unit,
 ) {
     // ── Hero image card ────────────────────────────────────────────────
@@ -190,22 +181,14 @@ public fun LazyListScope.setDetailHeroImage(
             SharedImage(set.setNumber) { image ->
                 ProductImage(
                     model = imageUrl?.let {
-                        coil3.request.ImageRequest.Builder(LocalContext.current)
+                        ImageRequest.Builder(LocalContext.current)
                             .data(it)
-                            .memoryCacheKeyExtra("retry", detailRetry.intValue.toString())
                             .crossfade(!movementReduced())
                             .build()
                     },
                     imageLoader = imageLoader,
                     contentDescription = set.name,
-                    onState = { st ->
-                        if (st is coil3.compose.AsyncImagePainter.State.Error && detailRetry.intValue == 0) {
-                            detailScope.launch {
-                                kotlinx.coroutines.delay(1000)
-                                detailRetry.intValue = 1
-                            }
-                        }
-                    },
+                    retryAfterError = true,
                     modifier = image
                         .fillMaxWidth()
                         .height(200.dp)

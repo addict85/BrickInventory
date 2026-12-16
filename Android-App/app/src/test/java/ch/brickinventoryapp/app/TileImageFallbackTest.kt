@@ -38,7 +38,7 @@ import org.robolectric.annotation.Config
  *
  * Counter-check (run here): `onImageError()` no longer called in the gallery's SetCard → red
  * “the set tile falls back to the full resolution once”.
- * Counter-check (run here): `retryNonce == 0` → `retryNonce >= 0` in SetCard → red
+ * Counter-check: `if (once) retried = true` removed in ProductImage → red
  * “the gallery tile retries each address once …” (endless retries).
  * Counter-check (run here): `AsyncImagePainter.State.Error) onThumbError()` removed from
  * CatalogSetCard → red “the catalog tile falls back …”.
