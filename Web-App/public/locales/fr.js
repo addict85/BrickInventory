@@ -410,10 +410,9 @@ window.I18N_FR = {
     'Les clés d’accès ne sont pas encore configurées sur ce serveur – adresse-toi à l’administrateur.',
   'pk.browser': 'Ce navigateur ne peut pas utiliser de clés d’accès ici (HTTPS uniquement).',
   'apk.title': 'Télécharger l’app',
-  'apk.hint':
-    'Toujours la dernière version, directement depuis la publication sur GitHub. Android demande l’autorisation d’installer des apps depuis cette source quand tu ouvres le fichier.',
-  'apk.badge_small': 'Téléchargement direct',
-  'apk.badge_big': 'App Android (APK)',
+  'apk.hint': 'Installe-la depuis le Google Play Store. Les nouvelles versions y arrivent automatiquement.',
+  'apk.badge_small': 'Sur le Google Play Store',
+  'apk.badge_big': 'App Android',
   'settings.qr.title': 'Code QR pour l’app Android',
   'settings.qr.hint':
     'Scanne ce code dans l’app Android pour configurer automatiquement l’URL du serveur et la connexion. Le code est valable 5 minutes et ne peut être utilisé qu’une seule fois.',
