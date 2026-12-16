@@ -44,6 +44,8 @@ dependencies {
     testFixturesImplementation(libs.roborazzi.compose)
     testFixturesImplementation(libs.kotlinx.coroutines.android)
     testFixturesImplementation(libs.androidx.core.ktx)
+    // The photo studio reports a fold to WindowInfoTracker (tabletop posture).
+    testFixturesImplementation(libs.androidx.window)
     // The photos run with the real address rules, as in the app.
     testFixturesImplementation(project(":core-network"))
     // The same lower bounds as the module's other classpaths (build-logic, androidxAtLeast).
