@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ch.brickinventoryapp.dataapi.account.AccountRepository
 import ch.brickinventoryapp.dataapi.account.ManagementRepository
+import ch.brickinventoryapp.dataapi.device.PasskeyOrigin
 import ch.brickinventoryapp.login.ui.LoginForm
 import ch.brickinventoryapp.login.ui.LoginUiState
 import ch.brickinventoryapp.login.ui.SetupCheck
@@ -40,6 +41,7 @@ internal class LoginViewModel @Inject constructor(
     private val saved: SavedStateHandle,
     /** Only for the public start status: whether a typed address is a BrickInventory server at all. */
     private val probe: ManagementRepository,
+    passkeyOrigin: PasskeyOrigin,
 ) : ViewModel() {
 
     val state: StateFlow<AppUiState> = steps.session.state
@@ -57,7 +59,7 @@ internal class LoginViewModel @Inject constructor(
     internal val loginState: StateFlow<LoginUiState> = _loginState.asStateFlow()
 
     private val page = LoginPage(PageState(_loginState), viewModelScope, steps, account)
-    internal val password = PasswordSignIn(page)
+    internal val password = PasswordSignIn(page, passkeyOrigin)
     internal val qr = QrSignIn(page, pins)
     internal val forms = AccountForms(page)
 

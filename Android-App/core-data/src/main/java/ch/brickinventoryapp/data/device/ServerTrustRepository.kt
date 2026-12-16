@@ -1,13 +1,19 @@
 package ch.brickinventoryapp.data.device
 
+import ch.brickinventoryapp.dataapi.device.HeldPinStore
+import ch.brickinventoryapp.dataapi.device.LoginTrust
 import ch.brickinventoryapp.dataapi.device.PasskeyOrigin
 import ch.brickinventoryapp.dataapi.device.TrustRepository
 import ch.brickinventoryapp.model.trust.CodeCheck
 import ch.brickinventoryapp.model.trust.RpIdFinding
 import ch.brickinventoryapp.security.CertificateQuestion
+import ch.brickinventoryapp.security.PinStore
+import ch.brickinventoryapp.security.SystemRoots
 import ch.brickinventoryapp.security.TrustStore
 import ch.brickinventoryapp.security.checkRpId
+import ch.brickinventoryapp.security.foreignPinCounts as pinFromCodeCounts
 import ch.brickinventoryapp.security.hostOf
+import ch.brickinventoryapp.security.pinKey as securityPinKey
 import kotlinx.serialization.json.JsonObject
 import javax.inject.Inject
 
@@ -28,4 +34,23 @@ internal class ServerTrustRepository @Inject constructor(
 internal class SecurityPasskeyOrigin @Inject constructor() : PasskeyOrigin {
     override fun check(options: JsonObject, serverUrl: String): RpIdFinding = checkRpId(options, serverUrl)
     override fun host(serverUrl: String): String = hostOf(serverUrl)
+}
+
+/** core-security's pin rules behind [LoginTrust]: the handshake and the sign-in decide by the same code. */
+internal class SecurityLoginTrust @Inject constructor(
+    private val certificates: CertificateQuestion,
+    private val systemRoots: SystemRoots,
+) : LoginTrust {
+    override val question = certificates.open
+    override fun pinKey(serverUrl: String): String? = securityPinKey(serverUrl)
+    override fun foreignPinCounts(fingerprint: String, confirmed: String?): Boolean =
+        pinFromCodeCounts(fingerprint, confirmed, systemRoots)
+
+    override fun confirmByLeaf(held: HeldPinStore, leaf: String): CodeCheck {
+        val pins = object : PinStore {
+            override fun pin(key: String): String? = held.pin(key)
+            override fun rememberPin(key: String, fingerprint: String) = held.rememberPin(key, fingerprint)
+        }
+        return certificates.confirmByLeaf(pins, leaf)
+    }
 }

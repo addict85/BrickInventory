@@ -4,8 +4,10 @@ import androidx.lifecycle.SavedStateHandle
 import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testHouseholdRepository
+import ch.brickinventoryapp.data.testing.testLoginTrust
 import ch.brickinventoryapp.data.testing.testManagementRepository
 import ch.brickinventoryapp.data.testing.testPartsRepository
+import ch.brickinventoryapp.data.testing.testPasskeyOrigin
 import ch.brickinventoryapp.data.testing.text
 import ch.brickinventoryapp.dataapi.session.LoginStore
 import ch.brickinventoryapp.dataapi.session.RequestBinding
@@ -189,10 +191,11 @@ class LoginViewModelTest {
         return t.track(
             LoginViewModel(
                 LoginSession(t.session, viewport, store, logout, NetworkAddressRules, RequestBinding.NONE),
-                QrPinRules(store, { it in roots }, NetworkAddressRules, question),
+                QrPinRules(store, testLoginTrust(question) { it in roots }, NetworkAddressRules),
                 testAccountRepository(t.api),
                 saved,
-                testManagementRepository(t.api)
+                testManagementRepository(t.api),
+                testPasskeyOrigin(),
             )
         )
     }
