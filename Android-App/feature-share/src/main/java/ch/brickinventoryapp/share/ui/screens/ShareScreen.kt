@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.share.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,9 +23,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -46,7 +49,9 @@ import ch.brickinventoryapp.ui.NavigationMode
 import ch.brickinventoryapp.ui.components.CollectionSwitch
 import ch.brickinventoryapp.ui.components.ErrorHint
 import ch.brickinventoryapp.ui.components.HintText
+import ch.brickinventoryapp.ui.components.ListHeader
 import ch.brickinventoryapp.ui.components.LoadCircle
+import ch.brickinventoryapp.ui.components.LocalListHeader
 import ch.brickinventoryapp.ui.components.StateHint
 import ch.brickinventoryapp.ui.components.Tab
 import ch.brickinventoryapp.ui.components.TabBar
@@ -96,6 +101,7 @@ public fun ShareScreen(
     }
     val frame = GuestFrameParts(state, onSelect)
     val collapse = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val listHeader = remember { ListHeader() }
     LaunchedEffect(state.view) { collapse.state.heightOffset = 0f }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val kind = navigationMode(maxWidth.value, LocalDensity.current.fontScale)
@@ -119,9 +125,18 @@ public fun ShareScreen(
                 containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
             ) { inner ->
                 Column(Modifier.fillMaxSize().padding(inner)) {
-                    // On the tablet the switcher belongs to the content, as in the owner's frame.
-                    if (kind == NavigationMode.SIDEBAR) frame.Switcher()
-                    ShareContent(state, owner, onRetry, onRemove = { asking = true }, area)
+                    // As in the owner's frame: with the side bar the switcher belongs to the content, next to a
+                    // detail in the list's column (ListAndDetail takes it), otherwise above, yielding on a narrow window.
+                    val switcher = listHeader.takeIf { kind == NavigationMode.SIDEBAR }
+                    switcher?.content = { frame.Switcher() }
+                    if (switcher != null && !switcher.placed) {
+                        Box(if (narrow) Modifier.withBarCollapse { collapse.state.collapsedFraction } else Modifier) {
+                            switcher.content()
+                        }
+                    }
+                    CompositionLocalProvider(LocalListHeader provides switcher) {
+                        ShareContent(state, owner, onRetry, onRemove = { asking = true }, area)
+                    }
                 }
             }
         }
