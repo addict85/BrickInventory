@@ -1,13 +1,14 @@
 package ch.brickinventoryapp.data
 
-import ch.brickinventoryapp.data.local.EditingSender
 import ch.brickinventoryapp.data.local.Reconcile
 import ch.brickinventoryapp.data.local.ReconcileOutcome
 import ch.brickinventoryapp.data.local.SendOutcome
 import ch.brickinventoryapp.dataapi.stock.ReconcileEvent
+import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.EntryValues
 import ch.brickinventoryapp.model.domain.QuantityChange
 import ch.brickinventoryapp.model.local.StockKind
+import ch.brickinventoryapp.offline.CreatedSet
 import ch.brickinventoryapp.offline.Editing
 import ch.brickinventoryapp.offline.HeldItem
 import ch.brickinventoryapp.offline.Outbox.DiscardedItem
@@ -39,6 +40,10 @@ import org.junit.Test
  *   `reportFinished(…)` struck in jobRun → red “a list reloads as soon as its last waiting item went out” (one event at the end)
  *   `send()` back under `lock` (the outbox lock held over the network call) → red “discarding another item
  *      answers while a send hangs” (timeout)
+ *
+ * Counter-checks named, not yet measured:
+ *   `adoptCreated(area)` struck before the run in `send()` → red “a created set is adopted once …” (only "new")
+ *   `created(…)` → `null` in `settle` → red “a created set is adopted once …” (only "old")
  */
 class ReconcileSendTest {
 
@@ -68,13 +73,24 @@ class ReconcileSendTest {
             listOf(ReconcileEvent.Sent(setOf(StockKind.SETS)), ReconcileEvent.Sent(setOf(StockKind.MANUAL_PARTS))),
             events
         )
-        assertEquals(listOf("10305-1", "3001"), bench.sender.settled.map { it.first.target })
-        assertEquals(
-            "settled gets the acceptance and area",
-            SendOutcome.Accepted() to "a",
-            bench.sender.settled[1].let { it.second to it.third }
-        )
         assertEquals("the unreadable ones are reported first", listOf("a"), bench.outbox.cleaned)
+    }
+
+    @Test
+    fun `a created set is adopted once under its queued number, one a dead run left first`() = runBlocking {
+        val left = bench.enqueue(Editing.RecordSet(EntryRequest(setNumber = "6000")), key = "old")
+        bench.storage.accept("a", left, null, CreatedSet("old", "6000", "6000-1"))
+        bench.enqueue(Editing.RecordSet(EntryRequest(setNumber = "7820")), key = "new")
+        bench.sender.answer("7820", SendOutcome.Accepted(createdSet = "7820-1"))
+        bench.enqueue(part)
+
+        assertEquals(ReconcileOutcome.DONE, bench.reconcile.send())
+
+        assertEquals(
+            listOf(CreatedSet("old", "6000", "6000-1") to "a", CreatedSet("new", "7820", "7820-1") to "a"),
+            bench.sender.adopted
+        )
+        assertEquals(emptyList<CreatedSet>(), bench.outbox.createdSets("a"))
     }
 
     @Test
@@ -174,7 +190,7 @@ class ReconcileSendTest {
 
     @Test
     fun `a sender that names no version moves nothing`() = runBlocking {
-        val plain = Reconcile(bench.store, bench.outbox, EditingSender { _, _ -> SendOutcome.Accepted() })
+        val plain = Reconcile(bench.store, bench.outbox, answering { _, _ -> SendOutcome.Accepted() })
         bench.enqueue(part)
         assertEquals(ReconcileOutcome.DONE, plain.send())
         assertEquals(emptyList<List<String>>(), bench.outbox.rebases)
@@ -222,7 +238,7 @@ class ReconcileSendTest {
         val hanging = Reconcile(
             bench.store,
             bench.outbox,
-            EditingSender { b, _ ->
+            answering { b, _ ->
                 if (b.target == "3001") {
                     started.complete(Unit)
                     gate.await()

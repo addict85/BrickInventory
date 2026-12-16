@@ -16,6 +16,7 @@ import ch.brickinventoryapp.dataapi.stock.ReconcileEvent
 import ch.brickinventoryapp.model.domain.EntryValues
 import ch.brickinventoryapp.model.local.StockKind
 import ch.brickinventoryapp.model.outcome.Outcome
+import ch.brickinventoryapp.offline.CreatedSet
 import ch.brickinventoryapp.offline.Editing
 import ch.brickinventoryapp.offline.HeldItem
 import ch.brickinventoryapp.offline.OfflineStore
@@ -49,12 +50,12 @@ internal sealed class SendOutcome {
     data class Conflict(val server: EntryValues?) : SendOutcome()
 }
 
-internal fun interface EditingSender {
+internal interface EditingSender {
     /** [key] goes along as Idempotency-Key; it is the same on every retry. */
     suspend fun send(b: Editing, key: String): SendOutcome
 
-    /** After an accepted edit has left the outbox: bring what the server now knows into the store. */
-    suspend fun settled(b: Editing, accepted: SendOutcome.Accepted, area: String): Unit = Unit
+    /** After the item that created [set] has left the outbox: bring the set's server row into the store. */
+    suspend fun adopt(set: CreatedSet, area: String)
 }
 
 /**
@@ -134,7 +135,8 @@ internal class Reconcile @Inject constructor(
     // Under the outbox lock like [discard]: a run must not pick the re-queued item half written.
     override suspend fun resend(id: Long): Boolean = lock.withLock { store.held.resend(id) }
 
-    override suspend fun dropHeld(id: Long): Boolean = store.held.drop(id)
+    // Under the outbox lock like [resend] and [discard]: a decision on an item takes its turn with the run's steps.
+    override suspend fun dropHeld(id: Long): Boolean = lock.withLock { store.held.drop(id) }
 
     /**
      * An item that is going out right now is either sent or gone, never both: that one answers false at once
@@ -158,6 +160,8 @@ internal class Reconcile @Inject constructor(
         val affected = mutableSetOf<StockKind>()
         // Before sending: what can no longer be read is reported instead of skipped.
         lock.withLock { outbox.cleanUnreadable(area) }
+        // A run that died after an accept left its created sets on disk: their tiles are swapped now.
+        adoptCreated(area)
         try {
             jobRun(area, affected)
         } finally {
@@ -177,7 +181,7 @@ internal class Reconcile @Inject constructor(
             val e = sender.send(p.editing, p.key)
             val later = lock.withLock { settle(area, p, e, affected) }
             if (later) return ReconcileOutcome.LATER
-            if (e is SendOutcome.Accepted) sender.settled(p.editing, e, area)
+            if (e is SendOutcome.Accepted && e.createdSet != null) adoptCreated(area)
             reportFinished(area, p.editing.kind, affected)
             p = next(area)
         }
@@ -188,7 +192,7 @@ internal class Reconcile @Inject constructor(
     private suspend fun settle(area: String, p: OutboxItem, e: SendOutcome, affected: MutableSet<StockKind>): Boolean {
         when (e) {
             is SendOutcome.Accepted -> {
-                outbox.accept(area, p.id, followers(p, e.version))
+                outbox.accept(area, p.id, followers(p, e.version), created(p, e.createdSet))
                 affected += p.editing.kind
             }
             is SendOutcome.Conflict -> {
@@ -226,9 +230,24 @@ internal class Reconcile @Inject constructor(
         return Rebase(entry, from, to)
     }
 
+    private fun created(p: OutboxItem, number: String?): CreatedSet? {
+        val record = p.editing as? Editing.RecordSet ?: return null
+        return number?.let { CreatedSet(itemKey(p), record.wish.setNumber, it) }
+    }
+
+    /** Forgotten only once adopted: dying during the fetch leaves it for the next run. */
+    private suspend fun adoptCreated(area: String) {
+        for (set in outbox.createdSets(area)) {
+            sender.adopt(set, area)
+            outbox.adopted(area, set.id)
+        }
+    }
+
+    private fun itemKey(p: OutboxItem) = p.key.ifBlank { "posten-${p.id}" }
+
     private suspend fun discard(area: String, p: OutboxItem, message: String, code: Int?, affected: MutableSet<StockKind>) {
         // Hint, held edit and removal in one step: no death in between loses the hint or sends the edit twice.
-        val hint = DiscardedItem(p.key.ifBlank { "posten-${p.id}" }, p.editing.target, message, code)
+        val hint = DiscardedItem(itemKey(p), p.editing.target, message, code)
         // A refusal that may pass later (rights, a lock, never judged) waits for „Erneut versuchen“.
         val held = HeldItem(0, p.editing, p.created, conflict = false, message, code).takeIf { code == null || code in RETRYABLE }
         outbox.settle(area, p.id, held, hint)
@@ -295,10 +314,8 @@ internal class ServerSender @Inject constructor(
      * A set added offline has only its number and quantity locally; the full gallery reload after
      * the send takes seconds. Its server row carries name and image at once.
      */
-    override suspend fun settled(b: Editing, accepted: SendOutcome.Accepted, area: String) {
-        val number = accepted.createdSet ?: return
-        if (b !is Editing.RecordSet) return
-        sets.galleryRow(number)?.let { store.adoptGalleryRow(it, area, replaces = b.wish.setNumber) }
+    override suspend fun adopt(set: CreatedSet, area: String) {
+        sets.galleryRow(set.created)?.let { store.adoptGalleryRow(it, area, replaces = set.requested) }
     }
 
     override suspend fun send(b: Editing, key: String): SendOutcome = when (b) {
