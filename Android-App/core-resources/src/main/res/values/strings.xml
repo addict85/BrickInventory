@@ -1591,6 +1591,8 @@
     <string name="share_redeem_title">Shared collection</string>
     <string name="share_redeem_heading">A collection to view</string>
     <string name="share_redeem_text">Someone shares their collection on %1$s with you, to view only. To open it on this device, we send a code to the e-mail address you were invited with.</string>
+    <string name="share_redeem_server">Server: %1$s</string>
+    <string name="share_redeem_local">This address is on this device or in a local network. Only open the share if you know who shares from there.</string>
     <string name="share_send_code">Send code</string>
     <string name="share_code_sent">We sent you a code by e-mail. It is valid for 15 minutes.</string>
     <string name="share_code_label">Code from the e-mail</string>

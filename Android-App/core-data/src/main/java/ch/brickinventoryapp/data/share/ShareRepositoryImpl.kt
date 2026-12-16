@@ -28,6 +28,7 @@ import ch.brickinventoryapp.dataapi.share.SharedSetsPage
 import ch.brickinventoryapp.dataapi.share.SharedSetsQuery
 import ch.brickinventoryapp.dataapi.share.SharedView
 import ch.brickinventoryapp.dataapi.share.SharedWantedDetail
+import ch.brickinventoryapp.model.address.isLocalAddress
 import ch.brickinventoryapp.model.coroutines.ApplicationScope
 import ch.brickinventoryapp.model.coroutines.BrickDispatchers
 import ch.brickinventoryapp.model.coroutines.Dispatcher
@@ -57,6 +58,7 @@ import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.network.data.api.ErrorBody
+import ch.brickinventoryapp.security.SystemRoots
 import ch.brickinventoryapp.security.foreignPinCounts
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -122,7 +124,9 @@ internal class ShareRepositoryImpl @Inject constructor(
     override suspend fun pinPending(host: String, fingerprint: String?): Boolean {
         if (fingerprint == null || host to fingerprint in typed) return false
         val stored = withContext(io) { catchUnlessCancelled { store.load() }.getOrNull() }?.firstOrNull { it.host == host }?.fingerprint
-        return !foreignPinCounts(fingerprint, stored, clients.systemRoots)
+        // No public CA certifies a private address, so a system root there only stands for a link to an inner host.
+        val roots = if (isLocalAddress(host)) SystemRoots { false } else clients.systemRoots
+        return !foreignPinCounts(fingerprint, stored, roots)
     }
 
     override fun typePin(host: String, fingerprint: String, input: String): Boolean =

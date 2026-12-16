@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import ch.brickinventoryapp.dataapi.share.ShareRepository
 import ch.brickinventoryapp.dataapi.share.ShareResult
+import ch.brickinventoryapp.model.address.isLocalAddress
 import ch.brickinventoryapp.model.trust.Transcript
 import ch.brickinventoryapp.model.trust.fingerprintStart
 import ch.brickinventoryapp.share.ui.ShareLinks
@@ -29,7 +30,10 @@ public data class RedeemUiState(
     val pinStart: String? = null,
     /** How the last check code fitted; null before the first try. */
     val pinCheck: Transcript? = null,
-)
+) {
+    /** The host is this device or a private network: the screen says so beside the address. */
+    val local: Boolean get() = isLocalAddress(host)
+}
 
 /**
  * The code step of a share link: request the mail (POST /share/open), then confirm the code. Nothing is sent before
