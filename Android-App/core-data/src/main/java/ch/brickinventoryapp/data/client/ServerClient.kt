@@ -256,7 +256,7 @@ internal fun jobTrustFactory(prefs: NetworkTrust): (String, String?) -> javax.ne
  */
 internal fun followsTheServer(prefs: NetworkStores, client: OkHttpClient) {
     prefs.token.onServerSwitch { client.dispatcher.cancelAll() }
-    prefs.trust.onUserCaSwitch { client.connectionPool.evictAll() }
+    prefs.trust.onUserCaSwitch { dropConnections(client.connectionPool) }
 }
 
 /** A refused request proof: only a new sign-in binds this device's key, the person should hear that. */
