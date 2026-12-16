@@ -52,6 +52,7 @@ import ch.brickinventoryapp.ui.testing.PhotoStudio.Companion.ENGLISH
 import ch.brickinventoryapp.ui.testing.PhotoStudio.Companion.level
 import ch.brickinventoryapp.ui.testing.SampleImages
 import ch.brickinventoryapp.ui.testing.driveUntil
+import ch.brickinventoryapp.uiinventory.outbox.WaitingList
 import ch.brickinventoryapp.uistate.loading
 import org.junit.After
 import org.junit.Rule
