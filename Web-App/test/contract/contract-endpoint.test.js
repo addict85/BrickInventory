@@ -28,8 +28,11 @@ function server(t, mount, router) {
   return `http://127.0.0.1:${/** @type {import('node:net').AddressInfo} */ (srv.address()).port}`;
 }
 
+/** Guards that let every request through: these tests are about the envelope and the step brand, not access. */
+const PASS = { login: (_q, _s, next) => next(), admin: (_q, _s, next) => next() };
+
 test('the envelope sets success, the route only returns its result', async t => {
-  const r = contractRouterFn('/api/v2/auth');
+  const r = contractRouterFn('/api/v2/auth', PASS);
   r.endpoint('GET /api/v2/auth/users', () => ({ users: [] }));
   const basis = server(t, '/api/v2/auth', r);
   const a = await fetch(`${basis}/api/v2/auth/users`);
@@ -57,7 +60,7 @@ test('a key outside the contract or the prefix throws at build time', () => {
 });
 
 test('a route with a step brand only answers if the entrance checked exactly its step', async t => {
-  const r = contractRouterFn('/api/v2');
+  const r = contractRouterFn('/api/v2', PASS);
   r.endpoint('DELETE /api/v2/vouchers/:id', () => ({ success: true }));
   const app = express();
   app.use(express.json());

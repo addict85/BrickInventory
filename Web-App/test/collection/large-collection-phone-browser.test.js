@@ -1,14 +1,15 @@
 /**
- * A large collection on the phone (390 × 844) in real Chrome: the sets start as a compact list, a line
- * under the loaded part says how far the list goes („60 von 70 Sets“, then „70 Sets“), rows off screen
- * are skipped by the browser, and a click on „Karten“ is kept across a reload.
+ * A large collection on the phone (390 × 844) in real Chrome: the sets start as cards with the cards/list
+ * toggle in reach, a line under the loaded part says how far the list goes („60 von 70 Sets“, then
+ * „70 Sets“), cards off screen are skipped by the browser, and a click on „Liste“ (compact rows) is kept
+ * across a reload.
  *
  * Counter-checks (each alone, then reverted):
- *   A  in public/js/views/gallery/collection.js currentView() without the phone default ('grid')
- *      → red: “the phone starts with the compact list …”
+ *   A  the rule showing #tab-gallery .filter-bar > .vtgl in mobile.css removed → red: “the phone starts with
+ *      cards …” (toggle hidden)
  *   B  showCount() not called after loadGalleryMore() → red: “scrolling to the end …” (stays „60 von 70“)
- *   C  the content-visibility rule for #gallery .sc removed in styles.css → red: “rows off screen …”
- *   D  chooseGalleryView() without stored.set() → red: “a click on cards is kept …” (list again)
+ *   C  the content-visibility rule for #gallery .sc removed in styles.css → red: “cards off screen …”
+ *   D  chooseGalleryView() without stored.set() → red: “a click on the list is kept …” (cards again)
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -34,24 +35,21 @@ test('a large collection on the phone', { concurrency: 1, timeout: 300_000 }, as
   const { b, until, settle } = a;
   const count = () => b.evaluate(`document.getElementById('gallery-count').textContent.trim()`);
 
-  await t.test('the phone starts with the compact list and names the loaded part', async () => {
+  await t.test('the phone starts with cards, offers the list and names the loaded part', async () => {
     await until(`document.querySelectorAll('#gallery .sc').length >= 60`, 'first page');
     await settle();
-    const m = await b.evaluate(`(() => {
-      const row = document.querySelector('#gallery .sc').getBoundingClientRect();
-      return { rows: !!document.querySelector('#gallery .sgrid.set-rows'), height: Math.round(row.height),
-        width: Math.round(row.width), pressed: document.getElementById('vl').getAttribute('aria-pressed'),
-        visible: document.getElementById('vl').checkVisibility() };
-    })()`);
-    assert.equal(m.rows, true, 'tiles instead of rows');
-    assert.ok(m.height <= 120, `row ${m.height} px high`);
-    assert.ok(m.width > 300, `row only ${m.width} px wide`);
+    const m = await b.evaluate(`({ rows: !!document.querySelector('#gallery .sgrid.set-rows'),
+      pressed: document.getElementById('vg').getAttribute('aria-pressed'),
+      visible: document.getElementById('vl').checkVisibility() })`);
+    assert.equal(m.rows, false, 'rows before any choice');
     assert.equal(m.visible, true, 'cards/list toggle hidden');
     assert.equal(m.pressed, 'true');
-    assert.match(await count(), /^60 von 70 Sets/);
+    // The second page may already follow while the first settles; the line names whatever is loaded.
+    const loaded = await b.evaluate(`document.querySelectorAll('#gallery .sc').length`);
+    assert.match(await count(), loaded < SETS ? new RegExp(`^${loaded} von ${SETS} Sets`) : /^70 Sets$/);
   });
 
-  await t.test('rows off screen are skipped by the browser', async () => {
+  await t.test('cards off screen are skipped by the browser', async () => {
     assert.equal(
       await b.evaluate(`getComputedStyle(document.querySelector('#gallery .sc:last-child')).contentVisibility`),
       'auto',
@@ -65,15 +63,20 @@ test('a large collection on the phone', { concurrency: 1, timeout: 300_000 }, as
     assert.equal(await count(), '70 Sets');
   });
 
-  await t.test('a click on cards is kept across a reload', async () => {
-    await b.evaluate(`scrollTo(0, 0); document.getElementById('vg').click(); true`);
+  await t.test('a click on the list is kept across a reload', async () => {
+    await b.evaluate(`scrollTo(0, 0); document.getElementById('vl').click(); true`);
     await settle();
-    assert.equal(await b.evaluate(`!!document.querySelector('#gallery .sgrid.set-rows')`), false, 'still rows');
+    const row = await b.evaluate(`(() => { const r = document.querySelector('#gallery .sc').getBoundingClientRect();
+      return { rows: !!document.querySelector('#gallery .sgrid.set-rows'), height: Math.round(r.height),
+        width: Math.round(r.width) }; })()`);
+    assert.equal(row.rows, true, 'still cards');
+    assert.ok(row.height <= 120, `row ${row.height} px high`);
+    assert.ok(row.width > 300, `row only ${row.width} px wide`);
     await b.tab('Page.reload');
     await until(`document.querySelectorAll('#gallery .sc').length >= 60`, 'gallery after the reload', 300);
     await settle();
     const m = await b.evaluate(`({ rows: !!document.querySelector('#gallery .sgrid.set-rows'),
-      pressed: document.getElementById('vg').getAttribute('aria-pressed') })`);
-    assert.deepEqual(m, { rows: false, pressed: 'true' });
+      pressed: document.getElementById('vl').getAttribute('aria-pressed') })`);
+    assert.deepEqual(m, { rows: true, pressed: 'true' });
   });
 });

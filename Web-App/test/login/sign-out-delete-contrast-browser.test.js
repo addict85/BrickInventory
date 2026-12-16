@@ -215,9 +215,9 @@ async function bars(_t, a) {
         await b.evaluate(`[...document.querySelector('#tab-${tab} .filter-bar').children].filter(e => e.checkVisibility() && e.getBoundingClientRect().width > 2)
         .sort((x, y) => x.getBoundingClientRect().left - y.getBoundingClientRect().left).map(e => e.matches('.filter-button') ? 'Filter' + Math.round(e.getBoundingClientRect().width) : e.matches('.search-field') ? 'Suche' : e.className)`);
     }
-    assert.deepEqual(rowList.gallery, ['Filter44', 'Suche']);
-    // Parts additionally have cards/list (UX check 28, N8); filters and search stand the same.
-    assert.deepEqual(rowList.parts, [...rowList.gallery, 'vtgl'], 'Werkzeugleisten uneinheitlich');
+    // Sets and parts both offer cards/list on the phone: a large collection is one tap from compact rows.
+    assert.deepEqual(rowList.gallery, ['Filter44', 'Suche', 'vtgl']);
+    assert.deepEqual(rowList.parts, rowList.gallery, 'Werkzeugleisten uneinheitlich');
   } finally {
     await size(b, 1280, false);
   }

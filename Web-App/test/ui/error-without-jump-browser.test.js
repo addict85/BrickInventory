@@ -67,7 +67,9 @@ const CASES = [
   {
     name: 'Passwort',
     hash: '#/konto',
-    bereit: `!!document.getElementById('btn-sav-pw')?.getClientRects().length`,
+    // On the phone the account shows one section at a time: pick the password's first, as a person would.
+    bereit: `!!document.querySelector('.account-nav a[data-arg="account-t-password"]')`,
+    prior: `document.querySelector('.account-nav a[data-arg="account-t-password"]').click();`,
     trigger: `document.getElementById('pw-n').value = 'neu-Passwort-1'; document.getElementById('pw-r').value = 'anders-Passwort-1'; document.getElementById('btn-sav-pw').click();`,
     field: 'pw-r',
   },

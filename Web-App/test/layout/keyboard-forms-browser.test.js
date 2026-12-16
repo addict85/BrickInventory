@@ -91,8 +91,9 @@ async function draftDiscarded(_t, a) {
 
 async function filterButton(_t, a) {
   const { b, until } = a;
+  // Filter button and search stand alike; the collection additionally offers cards/list (.vtgl), like the parts.
   const rowList = sel =>
-    b.evaluate(`[...document.querySelector('${sel} .filter-bar').children].filter(e => e.checkVisibility() && e.getBoundingClientRect().width > 2)
+    b.evaluate(`[...document.querySelector('${sel} .filter-bar').children].filter(e => e.checkVisibility() && e.getBoundingClientRect().width > 2 && !e.matches('.vtgl'))
       .map(e => e.matches('.filter-button') ? 'Filter' + Math.round(e.getBoundingClientRect().width) : e.matches('.search-field') ? 'Suche' : e.tagName)`);
   try {
     for (const width of [390, 320]) {

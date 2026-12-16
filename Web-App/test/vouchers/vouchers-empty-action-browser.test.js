@@ -4,7 +4,7 @@
  * button brings the focus to its first field.
  *
  * Counter-checks (each alone, then reverted):
- *   A  in styles.css the rule hiding #vouchers-list .empty-actions at 1100 px removed → red: “1280 px …”
+ *   A  in styles.css the rule hiding #vouchers-list .voucher-first at 1100 px removed → red: “1280 px …”
  *   B  the empty state's button with arg 'v-amount' instead of 'v-number' → red: “390 px …”
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).

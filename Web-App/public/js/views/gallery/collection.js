@@ -25,14 +25,13 @@ const collectionState = viewState(() => ({
   total: 0,
 }));
 
-// A remembered click on cards or list wins everywhere. Without one the phone starts with the list: as
-// tiles two sets filled a screen, and 400 sets were a page of metres.
+// A remembered click on cards or list wins everywhere. Without one every width starts with cards, as the guest
+// page does; the phone shows the toggle, so a large collection is one tap away from the compact rows.
 const VIEW_KEY = 'bim_gallery_view';
 /** @returns {'grid' | 'list'} */
 function currentView() {
   const chosen = stored.get(VIEW_KEY);
-  if (chosen === 'grid' || chosen === 'list') return chosen;
-  return phoneWidth() ? 'list' : 'grid';
+  return chosen === 'list' ? 'list' : 'grid';
 }
 // On the phone the list keeps the tile's markup as one compact row each: a table row would be a screen high.
 const asTiles = () => currentView() === 'grid' || phoneWidth();
