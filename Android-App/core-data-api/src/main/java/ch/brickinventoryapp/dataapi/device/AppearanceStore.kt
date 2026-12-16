@@ -4,7 +4,7 @@ import ch.brickinventoryapp.model.appearance.Design
 
 /**
  * How the app looks on this device. Synchronous because already the first frame
- * depends on it; on the device the DevicesStore, in the test an in-memory version.
+ * depends on it; on the device AppearancePrefs, in the test an in-memory version.
  */
 public interface AppearanceStore {
     public fun rememberedDesign(): Design

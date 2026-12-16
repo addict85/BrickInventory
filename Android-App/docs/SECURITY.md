@@ -96,7 +96,7 @@ Der Ausgang liegt in derselben Datenbank: Senden braucht ohnehin das Token, und 
 | Ablage | Wie |
 | --- | --- |
 | Bestand (Room) samt Kennzahlen und Katalog-Metadaten | SQLCipher |
-| Widget-Zahlen | `TrustCipher.encryptDetail` (Schlüssel der Angaben, nur entsperrt; `DevicesStore.setWidgetStatus`) |
+| Widget-Zahlen | `TrustCipher.encryptDetail` (Schlüssel der Angaben, nur entsperrt; `WidgetPrefs.setWidgetStatus`) |
 | Vorschau-Ablage `files/vorschau/` | `StoreCipher`; Klartext älterer Fassungen wird verworfen |
 | Bild-Zwischenspeicher `cache/image_http_cache` | OkHttp-Cache auf `EncryptedFileSystem`; Coil hat keinen eigenen Plattencache mehr, ein Klartext-Rest älterer Fassungen fällt beim Start weg |
 | Gutschein-PDF (Nummer, PIN) | nie auf der Platte: in den Speicher geladen, gerendert aus einem memfd, der mit dem Betrachter oder dem Prozess vergeht |

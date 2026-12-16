@@ -7,7 +7,7 @@ public enum class PrewarmNetwork { WIFI, MOBILE, ROAMING }
 
 /**
  * Settings that concern only this device, not the account. A narrow
- * interface instead of the DevicesStore so that ViewModels can check them without Android
+ * interface instead of the stores (PrewarmPrefs, AlarmPrefs) so that ViewModels can check them without Android
  * and areas know no DataStore keys.
  */
 public interface DevicesSettings {

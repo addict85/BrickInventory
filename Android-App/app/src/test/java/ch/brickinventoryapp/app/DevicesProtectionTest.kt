@@ -14,7 +14,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.auth.StepGuard
-import ch.brickinventoryapp.data.device.DevicesStore
+import ch.brickinventoryapp.data.device.AppearancePrefs
+import ch.brickinventoryapp.data.device.DetailVault
+import ch.brickinventoryapp.data.device.DeviceMirror
+import ch.brickinventoryapp.data.device.DeviceTrust
+import ch.brickinventoryapp.data.device.LanguagePrefs
+import ch.brickinventoryapp.data.device.WidgetPrefs
 import ch.brickinventoryapp.data.redemption.RedemptionPlanner
 import ch.brickinventoryapp.data.testing.testTrustCipher
 import ch.brickinventoryapp.data.token.TokenParts
@@ -172,16 +177,22 @@ class DevicesProtectionTest {
     }
 
     /** Token and device store on their own DataStore, as Hilt wires them. */
-    private fun stores(): Pair<TokenStore, DevicesStore> {
+    private class Device(val trust: DeviceTrust, val appearance: AppearancePrefs)
+
+    private fun stores(): Pair<TokenStore, Device> {
         val ctx = ApplicationProvider.getApplicationContext<Context>()
         val store = PreferenceDataStoreFactory.create { File(ctx.filesDir, "test-${System.nanoTime()}.preferences_pb") }
-        val device = DevicesStore(ctx, store, testTrustCipher())
+        val mirror = DeviceMirror(ctx)
+        val cipher = testTrustCipher()
+        val details = DetailVault(cipher)
+        val trust = DeviceTrust(mirror, cipher)
+        val appearance = AppearancePrefs(store, mirror, LanguagePrefs(store, mirror), WidgetPrefs(mirror, details))
         val vault = object : TokenEncryption {
             override fun encrypt(plaintext: String) = plaintext
             override fun decrypt(saved: String) = saved
         }
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        return TokenStore(TokenParts(store, vault, device, scope, LockWipe(), DeviceLock { false }), { RedemptionPlanner {} }) to device
+        return TokenStore(TokenParts(store, vault, details, trust, scope, LockWipe(), DeviceLock { false }), { RedemptionPlanner {} }) to Device(trust, appearance)
     }
 
     /**
@@ -194,7 +205,7 @@ class DevicesProtectionTest {
         var cancelled = 0
         var userCa = 0
         prefs.onServerSwitch { cancelled++ }
-        device.onUserCaSwitch { userCa++ }
+        device.trust.onUserCaSwitch { userCa++ }
         kotlinx.coroutines.runBlocking {
             prefs.saveServerUrl("https://alt.example/brick")
             cancelled = 0
@@ -205,7 +216,7 @@ class DevicesProtectionTest {
             prefs.saveServerUrl("https://neu.example")
             assertEquals(2, cancelled)
         }
-        device.setUserCa(true)
+        device.trust.setUserCa(true)
         assertEquals("the TLS context is rebuilt after switching", 1, userCa)
     }
 
@@ -225,7 +236,7 @@ class DevicesProtectionTest {
 
     @Test
     fun `a new installation allows screenshots until the user hides the preview`() {
-        val (_, prefs) = stores()
+        val prefs = stores().second.appearance
         assertFalse("without a choice screenshots are blocked", prefs.hidePreview())
         prefs.applyPreviewHidden(true)
         assertTrue(prefs.hidePreview())

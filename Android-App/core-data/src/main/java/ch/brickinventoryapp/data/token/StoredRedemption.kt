@@ -1,7 +1,7 @@
 package ch.brickinventoryapp.data.token
 
 import androidx.datastore.preferences.core.Preferences
-import ch.brickinventoryapp.data.device.DevicesStore
+import ch.brickinventoryapp.data.device.DeviceTrust
 import ch.brickinventoryapp.data.redemption.RedemptionJob
 import ch.brickinventoryapp.data.redemption.RedemptionSource
 import ch.brickinventoryapp.data.token.TokenStore.Companion.AUTH_TOKEN_ENC
@@ -16,7 +16,7 @@ import ch.brickinventoryapp.security.pinKey
 internal class StoredRedemption(
     private val disk: TokenDisk,
     private val mirrors: TokenMirrors,
-    private val device: DevicesStore,
+    private val trust: DeviceTrust,
 ) : RedemptionSource {
     override suspend fun redemptionJob(): RedemptionJob? {
         val plate = disk.readPrefs()
@@ -34,6 +34,6 @@ internal class StoredRedemption(
     private fun jobFor(plate: Preferences, server: String, origin: String?): RedemptionJob? {
         val secret = plate[AUTH_TOKEN_ENC] ?: return null
         if (origin == null || origin != NetworkPolicy.origin(server)) return null
-        return RedemptionJob(server, secret, pinKey(server)?.let(device::pin), origin)
+        return RedemptionJob(server, secret, pinKey(server)?.let(trust::pin), origin)
     }
 }

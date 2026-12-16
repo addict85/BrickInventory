@@ -5,7 +5,6 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.test.core.app.ApplicationProvider
-import ch.brickinventoryapp.data.device.DevicesStore
 import ch.brickinventoryapp.data.testing.testTrustCipher
 import ch.brickinventoryapp.data.token.TokenParts
 import ch.brickinventoryapp.data.token.TokenStore
@@ -87,7 +86,7 @@ class TokenVaultTest {
 
     private fun startParts(vault: TokenEncryption = Fake(), cipher: TrustCipher = testTrustCipher()): TokenParts {
         val area = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { areas += it }
-        return testTokenParts(store, vault, DevicesStore(ctx, store, cipher), area).also { it.store().waitOnStart() }
+        return testTokenParts(store, vault, TestDevice(ctx, store, cipher), area).also { it.store().waitOnStart() }
     }
 
     private fun plate(): Preferences = runBlocking { store.data.first() }
