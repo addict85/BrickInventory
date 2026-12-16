@@ -67,6 +67,14 @@ wählbaren `O=` des Subjekts. Andere Hosts prüft nur die System-CA-Liste.
 Nutzerinstallierte CAs zählen nur, wenn der Nutzer das in den Einstellungen
 ausdrücklich einschaltet.
 
+**Kein Widerruf unter eigenem Pin.** Unter einer gepinnten eigenen CA prüft die App
+keinen Widerruf (`fitsToPin`, `isRevocationEnabled = false`): Caddys interne CA
+veröffentlicht weder Sperrliste noch OCSP, und eine Abfrage verriete Dritten den
+Server. Ein entwendeter Schlüssel der eigenen CA bleibt gültig, bis der Betreiber
+eine neue Wurzel erzeugt und die Geräte neu koppeln (QR-Code scannen oder Fingerabdruck
+abtippen); ein entwendetes Blatt, bis es abläuft (bei Caddy nach wenigen Stunden). Unter einer
+System-Wurzel gilt, was Android selbst prüft.
+
 **Gerätegebundenes Token.** Nach jeder Anmeldung erzeugt die App einen eigenen Anfrageschlüssel im Keystore
 (EC P-256, TEE, nicht exportierbar, ohne Nutzerauthentisierung) und hinterlegt ihn mit Key Attestation am Server
 (`RequestBindingImpl`). Ab dann signiert der Wächter jede Anfrage mit Token in der Kopfzeile `X-Request-Proof`:
@@ -192,7 +200,11 @@ Begründung und Stand: `docs/SICHERHEIT.md`, „Android: Resilienz“.
 
 **App-Sperre:** ein Sichtschutz der Oberfläche, keine Verschlüsselung. Sie
 verdeckt die App nach der gewählten Zeit im Hintergrund; Hintergrundarbeit läuft
-weiter, die Daten schützt der Keystore (siehe „Daten auf dem Gerät“). Das
+weiter, die Daten schützt der Keystore (siehe „Daten auf dem Gerät“). Kein
+Schlüssel hängt an ihr: Token, Ablage und Datenbank öffnen sich mit der
+Displaysperre des Geräts (`setUnlockedDeviceRequired`). Wer das entsperrte Gerät
+in der Hand hat, sieht hinter der App-Sperre nichts, doch Code mit der UID der App
+liest die Daten trotzdem; ohne Displaysperre schützt nur noch die Oberfläche. Das
 Widget verdeckt seine Beträge, sobald die Sperre greifen kann
 (`AppLock.hiddenWidget`). Entsperrt nur eine Signatur des eigenen Keystore-Schlüssels
 (Biometrie oder Displaysperre, `CryptoObject`); der Zustand auf der Platte trägt ein
