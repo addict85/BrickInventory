@@ -7,13 +7,12 @@ import { hasGlobalValues } from '../../src/management';
 import { isAdmin, userName } from '../../src/account/http/login';
 import { released, asAdmin } from '../../src/account/http/stepGuard';
 import { failDomain, DomainError, responseLanguage } from '../../src/infra/errorTexts';
-import { emailValid } from '../../src/infra/validate';
 import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 import { log } from '../../src/infra/log';
 
 export function buildSettingsGlobalRouter(
-  d: Pick<Services, 'settings' | 'mail' | 'account' | 'profile' | 'management' | 'clock'>,
+  d: Pick<Services, 'settings' | 'account' | 'profile' | 'management' | 'clock'>,
 ) {
   const { requireApiAdmin: requireAdmin, requireToken } = guardFor(d.account);
   const router = contractRouter('/api/v2');
@@ -75,41 +74,13 @@ export function buildSettingsGlobalRouter(
   );
 
   router.endpoint('POST /api/v2/settings/smtp-test', requireAdmin, async (req, res) => {
-    const uid = req.apiUser.user_id;
-    // Otherwise the mail server would be a relay to any address for a captured administrator session.
-    const tooOften = await d.account.accountThrottled('smtp-test', uid, 10, 60 * 60 * 1000);
-    if (tooOften) failDomain('too_many', 'too_many_requests', { minutes: tooOften.waitMin });
-
-    const own = (await d.account.profile(uid))?.email || '';
-    const to = (req.input.to || '').trim() || own;
-    if (!emailValid(to)) {
-      failDomain('invalid', 'no_target_email');
-    }
-    res.json(await d.mail.sendSmtpTest(to, responseLanguage(req)));
+    res.json(await d.management.smtpTest(req.apiUser.user_id, req.input.to, responseLanguage(req)));
   });
 
-  // Open as long as the administrator has not completed it AND something
-  // is missing — a configured installation never sees the wizard.
-  router.endpoint('GET /api/v2/settings/setup', requireAdmin, async req => {
-    const value = async (k: string) => !!(await d.settings.globalValue(k));
-    const password = await d.account.passwordSwitchDue(req.apiUser.user_id);
-    const sources = {
-      rebrickable: await value('rebrickable_api_key'),
-      brickset: await value('brickset_api_key'),
-      bricklink: (
-        await Promise.all(
-          ['bricklink_consumer_key', 'bricklink_consumer_secret', 'bricklink_token', 'bricklink_token_secret'].map(
-            value,
-          ),
-        )
-      ).every(Boolean),
-    };
-    const done = await value('einrichtung_erledigt');
-    return { open: !done && (password || !sources.rebrickable), change_password: password, sources };
-  });
+  router.endpoint('GET /api/v2/settings/setup', requireAdmin, req => d.management.setupWizard(req.apiUser.user_id));
 
   router.endpoint('POST /api/v2/settings/setup/complete', requireAdmin, async _req => {
-    await d.settings.setGlobalValue('einrichtung_erledigt', '1');
+    await d.management.completeSetup();
     return {};
   });
 
