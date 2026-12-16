@@ -1418,6 +1418,12 @@ p.mon-quiet{margin:0 0 .35rem}
 #gallery .price-badge .price-kind{flex:1 1 100%;font-size:var(--fs-0);line-height:1.3}
 #gallery .price-badge .price{white-space:nowrap}
 #gallery .price-badge .price-pnl{white-space:nowrap;text-align:right;margin-left:auto}
+/* Only the tiles near the screen are laid out and painted: with hundreds of sets every scroll and filter
+   otherwise recomputed the whole wall. "auto" remembers a drawn tile's height, so the scroll bar stays put. */
+#gallery .sc{content-visibility:auto;contain-intrinsic-size:auto 22rem}
+/* The brick studs stand above the tile; the paint containment that comes with it would cut them off. */
+[data-theme="brick"] #gallery .sgrid:not(.set-rows) .sc{content-visibility:visible}
+.list-count{margin:var(--sp-4) 0 0;text-align:center;font-size:var(--fs-1);color:var(--mut)}
 #gallery .scb > .price-badge[hidden] + .tile-date{margin-top:auto}
 #gallery .tile-date{min-height:1.35em}
 /* The price box closes the tile at the bottom, the purchase date stands above it: a wrapping date otherwise

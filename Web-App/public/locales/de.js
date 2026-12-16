@@ -678,6 +678,9 @@ window.I18N_DE = {
   // "Elemente", not "Sets": the same bar also shows the wanted list import, which creates parts and figures.
   'csv.items_progress': '{done} / {total} Elemente',
   'gallery.loading': 'Lade Sets…',
+  'gallery.count_partial': '{shown} von {total} Sets – weitere laden beim Scrollen',
+  'gallery.count_all': '{n} Sets',
+  'gallery.count_all_one': '{n} Set',
   'log.reload': '↻ Neu laden',
   'csv.timeout_retry': 'Zeitüberschreitung – bitte erneut importieren',
   'qr.regenerate': 'Neu generieren',
