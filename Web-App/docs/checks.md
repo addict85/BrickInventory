@@ -23,6 +23,7 @@ verlangt, dass jede dort genannte Datei auch hier vorkommt.
 | `biome/sql-in-repositories.grit` | Biome | SQL nur in Repositories und `readPort.ts` | `SELECT … FROM` in einem Dienst |
 | `biome/thin-routes.grit` | Biome | Routen bleiben dünn: kein `try`, keine eigene Fehlerantwort | `res.status(400).json(…)` in `routes/` |
 | `biome/transaction-body.grit` | Biome | in `k.transact` nur Abfragen über `t` | `k.db.get()` im Transaktionsrumpf |
+| `biome/ui-url-attributes.grit` | Biome | `href`, `src`, `srcset`, `action`, `formaction` in `html`-Templates nur über `safeUrl()` | `href="${link}"` |
 | `biome/ui-api-wrapper.grit` | Biome | die Oberfläche ruft die API nur über `api()`/`apiRaw()` | `fetch('/api/…')` in `public/js` |
 | `biome/ui-inline-style.grit` | Biome | keine Inline-Stile | `el.style.display = 'none'` |
 | `biome/ui-markup.grit` | Biome | Markup nur über `setHtml()`/`insertHtml()` | `el.innerHTML = s` |
