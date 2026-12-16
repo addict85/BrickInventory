@@ -7,7 +7,7 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.net.InetAddress
 import java.net.Socket
@@ -40,8 +40,9 @@ class DropConnectionsTest {
         dropConnections(client.connectionPool)
 
         assertEquals("the pool is empty", 0, client.connectionPool.connectionCount())
-        assertEquals("the socket was closed", 1, closedOn.size)
-        assertNotSame("the socket is not closed on the calling thread", Thread.currentThread(), closedOn.single())
+        // OkHttp may close the same plain socket twice (socket and raw socket); every close counts.
+        assertTrue("the socket was closed", closedOn.isNotEmpty())
+        assertTrue("the socket is not closed on the calling thread", closedOn.none { it === Thread.currentThread() })
     }
 
     private class RecordingFactory(private val closedOn: MutableList<Thread>) : SocketFactory() {
