@@ -44,10 +44,9 @@ test('Trusted Types', { timeout: 180_000 }, async t => {
   });
 
   await t.test('setHtml() builds the collection, innerHTML outside throws TypeError', async () => {
-    assert.ok(
-      (await app.b.evaluate(`document.querySelectorAll('#gallery .sc').length`)) > 0,
-      'no tile in the collection',
-    );
+    // The start waits for any gallery content; the tiles may follow it on a slow runner. On a timeout
+    // until() reports the server log, which says why they did not come.
+    await app.until(`document.querySelectorAll('#gallery .sc').length > 0`, 'tiles in the collection');
     const error = await app.b.evaluate(`(() => {
       const versuch = (f) => { try { f(); return 'kein Fehler'; } catch (e) { return e.name; } };
       const div = document.createElement('div');
