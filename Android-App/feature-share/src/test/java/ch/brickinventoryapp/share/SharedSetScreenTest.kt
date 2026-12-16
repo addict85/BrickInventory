@@ -30,6 +30,7 @@ import ch.brickinventoryapp.share.ui.viewmodel.SharedSetViewModel
 import ch.brickinventoryapp.share.ui.viewmodel.address
 import ch.brickinventoryapp.ui.components.ZOOM_DIALOG_TAG
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
+import ch.brickinventoryapp.ui.util.fmtTag
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -39,6 +40,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.time.Instant
 
 /**
  * A shared set's detail through the real ViewModel against an in-memory server, built from the owner's set
@@ -56,6 +58,7 @@ import org.robolectric.annotation.Config
  *   G  AreaFailure without the share's own sentence for a gone session → red „a gone session …“
  *   H  SharedSetScreen's AreaFailure without Modifier.padding(inner) → red: the same test (hint under the bar)
  *   I  the own instruction's row naming i.url again → red „the owner's own PDF …“ (the guest route shows)
+ *   J  (16.12.2026) details() showing the entry date only with purchases → red „the entry date stands as the owner's …“
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -144,6 +147,22 @@ class SharedSetScreenTest {
         show()
         compose.onNode(hasContentDescription("Geteiltes Set") and androidx.compose.ui.test.hasClickAction()).performClick()
         compose.onNodeWithTag(ZOOM_DIALOG_TAG).assertExists()
+    }
+
+    @Test
+    fun `the entry date stands as the owner's, also without purchase prices`() {
+        val added = Instant.parse("2025-02-03T09:00:00Z")
+        server.set = ShareResult.Ok(
+            SharedSetDetail(
+                FakeShares.aSet("75001-1", "Geteiltes Set").copy(addedAt = added),
+                SetPriceView("75001-1", CurrencyCode.CHF),
+                null,
+                emptyList()
+            )
+        )
+        show()
+        scrollTo(guest.text(R.string.detail_added))
+        compose.onNodeWithText(fmtTag(added)!!).assertExists()
     }
 
     @Test

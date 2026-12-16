@@ -16,6 +16,8 @@
  *      at the top)
  *   E  in public/js/generic/router.js showView() without the guest's redirect → red: “a view the share
  *      lacks …” (the address opens Finanzen)
+ *   F  (16.12.2026) in public/js/views/gallery/set-detail.js the entry date row behind guestSeesPrices() →
+ *      red: “a tile opens the set dialog …” (no “Erfasst am” without purchase prices)
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -56,6 +58,12 @@ test('the guest page is the app, read-only', { concurrency: 1, timeout: 300_000 
         image_local: `/images/sets/${nr}.jpg`,
       });
       await holdsSet(db, uid, nr, 1, { price: 49.5 });
+      // The entry date is no purchase date: the guest sees it without purchase prices, as the owner does.
+      await db.run('UPDATE sets SET added_at = $3 WHERE user_id = $1 AND set_number = $2', [
+        uid,
+        nr,
+        '2025-02-03T09:00:00Z',
+      ]);
       await catalogSet(db, '75012-1', { name: 'Zweites Set', year: 2019, theme: 'City', pieces: 300 });
       await holdsSet(db, uid, '75012-1', 2);
       // The part shows an image of the server, so its dialog has something to zoom.
@@ -117,6 +125,7 @@ test('the guest page is the app, read-only', { concurrency: 1, timeout: 300_000 
     assert.match(det, /Jahr\s+2021/);
     assert.match(det, /Thema\s+Ideas/);
     assert.match(det, /Teile laut Katalog\s+2.000/);
+    assert.match(det, /Erfasst am\s+\S*\s*03\.02\.2025/);
     await b.evaluate(`document.querySelector('#set-modal .zoom-button').click(); true`);
     await until(`document.getElementById('img-lightbox').classList.contains('open')`, 'zoom');
     assert.match(

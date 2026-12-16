@@ -33,6 +33,9 @@ export const image = (r: { image_local?: string | null; image_url?: string | nul
  * is no amount for a guest rather than text to parse. */
 export const amount = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const text = (v: unknown): string | null => (v === null || v === undefined ? null : String(v));
+/** A point in time as the owner's answers send it (JSON of a Date, ISO 8601): String(Date) is no format the
+ * app parses, and its date would then be missing. */
+export const isoTime = (v: unknown): string | null => (v instanceof Date ? v.toISOString() : text(v));
 /** Only where the owner shows purchase prices; null otherwise. */
 export const ifPrices = <T>(g: Guest, v: T): T | null => (g.showPurchasePrices ? v : null);
 
@@ -449,7 +452,7 @@ export async function guestManualParts(k: SharesContext, g: Guest, q: Query<'GET
         color_name: text(r.color_name),
         color_hex: text(r.color_hex),
         category_name: text(r.category_name),
-        created_at: ifPrices(g, text(r.created_at)),
+        created_at: ifPrices(g, isoTime(r.created_at)),
       };
     }),
   };
@@ -470,7 +473,7 @@ function guestMinifigRow(f: FigRow) {
     source: String(r.source ?? 'set'),
     set_number: text(r.set_number),
     in_sets: text(r.in_sets),
-    set_added_at: text(r.set_added_at),
+    set_added_at: isoTime(r.set_added_at),
     image_url: f.image_url ?? null,
     image_local: f.image_local ?? null,
   };
