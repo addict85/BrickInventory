@@ -1410,6 +1410,9 @@ window.I18N_FR = {
   'startup.offline_title': 'Serveur injoignable',
   'startup.offline_text': 'Nouvel essai automatique.',
   'startup.offline_button': 'Réessayer',
+  'startup.device_offline_title': 'Cet appareil est hors ligne',
+  'startup.device_offline_text':
+    'Pour protéger tes données, ta collection n’est pas enregistrée sur cet appareil. L’app se charge d’elle-même dès que la connexion revient.',
   'startup.session_open': 'Le serveur a un problème en ce moment',
   'startup.throttled_title': 'Trop de requêtes',
   'startup.throttled_text': 'Le serveur n’accepte pas d’autres requêtes en ce moment. Nouvel essai dans {sek} s.',

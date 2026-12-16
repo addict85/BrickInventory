@@ -1,13 +1,16 @@
 /**
  * The installed app without network (WU-14) in real Chrome: after sign-in the worker of /sw.js controls
  * the page; requests to the API never pass through it; with page and worker offline a reload still shows
- * the app's own start page with its card „Server nicht erreichbar“ instead of the browser's error page.
+ * the app's own start page with its card „Dieses Gerät ist offline“ (why no collection shows) instead of
+ * the browser's error page.
  *
  * Counter-checks (measured 14.12.2026, each alone, then reverted):
  *   A  in public/js/main.js offlineStart() not called → red: “the worker controls the page …”
  *   B  in src/profile/serviceWorker.ts the navigation answered by fetch(r) only → red: “offline, a reload
  *      shows …” (Chrome's error page, no #start-offline)
  *   C  the worker answering every same-origin GET with fetch(r) → red: “the API never passes …”
+ *   D  in public/js/components/start-box.js the deviceOffline() branch removed → red: “offline, a reload
+ *      shows …” (generic title „Server nicht erreichbar“ only after six seconds)
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -57,7 +60,11 @@ test('the installed app starts without network', { concurrency: 1, timeout: 240_
     try {
       await b.tab('Page.reload');
       await until(`document.getElementById('start-offline')?.hidden === false`, 'offline card', 300);
-      assert.match(await b.evaluate(`document.getElementById('start-offline-title').textContent`), /nicht erreichbar/);
+      assert.match(await b.evaluate(`document.getElementById('start-offline-title').textContent`), /offline/);
+      assert.match(
+        await b.evaluate(`document.getElementById('start-offline-text').textContent`),
+        /nicht auf dem Gerät gespeichert/,
+      );
     } finally {
       await b.tab('Network.emulateNetworkConditions', { ...OFFLINE, offline: false });
       await b.send('Network.emulateNetworkConditions', { ...OFFLINE, offline: false }, sessionId).catch(() => {});

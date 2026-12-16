@@ -1427,6 +1427,9 @@ window.I18N_EN = {
   'startup.offline_title': 'Server not reachable',
   'startup.offline_text': 'Retrying automatically.',
   'startup.offline_button': 'Try again',
+  'startup.device_offline_title': 'This device is offline',
+  'startup.device_offline_text':
+    'To protect your data, your collection is not stored on this device. The app loads by itself as soon as the connection is back.',
   'startup.session_open': 'The server has a problem right now',
   'startup.throttled_title': 'Too many requests',
   'startup.throttled_text': 'The server is not accepting further requests right now. Trying again in {sek} s.',

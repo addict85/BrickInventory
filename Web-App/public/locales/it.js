@@ -1408,6 +1408,9 @@ window.I18N_IT = {
   'startup.offline_title': 'Server non raggiungibile',
   'startup.offline_text': 'Nuovo tentativo automatico.',
   'startup.offline_button': 'Riprova',
+  'startup.device_offline_title': 'Questo dispositivo è offline',
+  'startup.device_offline_text':
+    'Per proteggere i tuoi dati, la collezione non viene salvata su questo dispositivo. L’app si carica da sola appena torna la connessione.',
   'startup.session_open': 'Il server ha un problema in questo momento',
   'startup.throttled_title': 'Troppe richieste',
   'startup.throttled_text': 'Il server non accetta altre richieste al momento. Nuovo tentativo tra {sek} s.',
