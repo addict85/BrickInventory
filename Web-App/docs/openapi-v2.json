@@ -3299,7 +3299,8 @@
               }
             }
           }
-        }
+        },
+        "x-small": true
       }
     },
     "/api/v2/auth/resend-confirmation": {
@@ -14261,7 +14262,9 @@
                     "type": "string",
                     "enum": [
                       "de",
-                      "en"
+                      "en",
+                      "fr",
+                      "it"
                     ]
                   },
                   "password": {
@@ -25673,7 +25676,9 @@
             "type": "string",
             "enum": [
               "de",
-              "en"
+              "en",
+              "fr",
+              "it"
             ]
           },
           "password": {
@@ -28702,6 +28707,12 @@
           },
           "mail_delivery": {
             "type": "boolean"
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -30009,6 +30020,12 @@
           },
           "mail_ready": {
             "type": "boolean"
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "shares": {
             "type": "array",

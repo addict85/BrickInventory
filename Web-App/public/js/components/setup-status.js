@@ -1,5 +1,5 @@
 import { registerActions } from '../core/registry.js';
-import { tRaw, locale } from '../../i18n.js';
+import { tRaw, languageLocale } from '../../i18n.js';
 import { api } from '../generic/api.js';
 import { G } from '../generic/dom.js';
 import { toast } from '../generic/messages.js';
@@ -82,7 +82,7 @@ function show(d) {
 
   G('es-ca-fp').textContent = d.ca?.existing ? d.ca.cert_sha256 || d.ca.fp_hex || '' : tRaw('es.ca_none');
   G('es-ca-time').textContent = d.ca?.valid_until
-    ? tRaw('es.ca_until', { date: new Date(d.ca.valid_until).toLocaleDateString(locale()) })
+    ? tRaw('es.ca_until', { date: new Date(d.ca.valid_until).toLocaleDateString(languageLocale()) })
     : '';
   G('es-ca-link').hidden = !d.ca?.existing;
 }

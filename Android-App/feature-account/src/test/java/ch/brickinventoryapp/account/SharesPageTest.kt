@@ -63,6 +63,8 @@ import java.time.Instant
  *   refused() without the field mapping → red "a refusal for the address stands at the field"
  *   (15.12.2026) ShareInviting.send() calling repo.invite without the gate → red "inviting and extending ask for
  *   the proof …" (no dialog); extend() without the gate → red there; SharesRoute without StepUpRoute → red there
+ *   SharesViewModel.load() not keeping `languages` → red "in French the invitation is French …" (en)
+ *   inviteLanguage() back to "de or else en" → red the same check (en)
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "de-rCH-w411dp-h891dp-port-xxhdpi")
@@ -88,9 +90,9 @@ class SharesPageTest {
         "created_at":"2026-08-01T09:00:00Z","expires_at":"2026-10-30T09:00:00Z","revoked_at":null,
         "last_opened_at":null,"status":"expired","devices":0,"recent":[]}"""
 
-    private fun show(mailReady: Boolean = true): SharesViewModel {
+    private fun show(mailReady: Boolean = true, languages: String = ""): SharesViewModel {
         val paths = world.paths.responses
-        paths["/api/v2/shares"] = """{"success":true,"mail_ready":$mailReady,"shares":[$anna,$ben]}"""
+        paths["/api/v2/shares"] = """{"success":true,"mail_ready":$mailReady,$languages"shares":[$anna,$ben]}"""
         for (action in listOf("extend", "revoke", "resend")) paths["/api/v2/shares/4/$action"] = """{"success":true,"share":$anna}"""
         val real = testOwnSharesRepository(world.t.api)
         val repo = object : OwnSharesRepository by real {
@@ -174,6 +176,28 @@ class SharesPageTest {
         assertEquals(30, body.getInt("valid_days"))
         assertEquals("de", body.getString("language"))
         assertEquals(Message.Resource(R.string.shares_invited, listOf("carla@example.org")), world.t.messages.message.value)
+    }
+
+    /** Sends the invitation of [show]'s page; returns the language the request names. */
+    private fun inviteLanguageSent(vm: SharesViewModel): String {
+        field(R.string.shares_email).performScrollTo().performTextInput("carla@example.org")
+        field(R.string.shares_invitee_name).performScrollTo().performTextInput("Carla")
+        answerInvite(200, """{"success":true,"share":$anna}""")
+        tap(R.string.shares_invite, vm)
+        return JSONObject(sent("/api/v2/shares").single()).getString("language")
+    }
+
+    @Test
+    @Config(qualifiers = "fr-rCH-w411dp-h891dp-port-xxhdpi")
+    fun `in French the invitation is French where the server offers it`() {
+        val vm = show(languages = """"languages":["de","en","fr","it"],""")
+        assertEquals("fr", inviteLanguageSent(vm))
+    }
+
+    @Test
+    @Config(qualifiers = "fr-rCH-w411dp-h891dp-port-xxhdpi")
+    fun `in French an older server gets an English invitation`() {
+        assertEquals("en", inviteLanguageSent(show()))
     }
 
     @Test

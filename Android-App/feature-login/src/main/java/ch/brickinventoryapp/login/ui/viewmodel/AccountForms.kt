@@ -3,9 +3,10 @@ package ch.brickinventoryapp.login.ui.viewmodel
 import ch.brickinventoryapp.model.domain.AccountCreation
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.text.Message
+import ch.brickinventoryapp.model.util.mailLanguage
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.ui.failed
-import ch.brickinventoryapp.state.ui.viewmodel.Messages
+import ch.brickinventoryapp.ui.util.appNumberLocale
 import ch.brickinventoryapp.uistate.Operation
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -14,12 +15,20 @@ import kotlinx.coroutines.launch
  * Creating an account and resetting a forgotten password: forms before there is any account to
  * sign in with. They never touch a token or a pin, so they stay apart from the sign-in steps.
  */
-internal class AccountForms(private val page: LoginPage, private val messages: Messages) {
+internal class AccountForms(private val page: LoginPage) {
     private val account = page.account
     private val state = page.state
 
+    /** The mail languages from the last registration status; empty from an older server. */
+    @Volatile
+    private var offered: List<String> = emptyList()
+
     /** Without an answer null, and the link stays hidden: a button leading nowhere is worse than none. */
-    suspend fun registrationOpen(): Boolean? = (account.getRegistrationStatus() as? Outcome.Success)?.data?.open
+    suspend fun registrationOpen(): Boolean? {
+        val status = (account.getRegistrationStatus() as? Outcome.Success)?.data ?: return null
+        offered = status.languages
+        return status.open
+    }
 
     fun register(username: String, email: String, firstName: String, lastName: String, password: String) {
         page.scope.launch {
@@ -31,7 +40,7 @@ internal class AccountForms(private val page: LoginPage, private val messages: M
                 lastName = lastName.trim().ifBlank { null },
                 password = password,
                 // The UI's language controls the confirmation email and the account setting.
-                language = messages.text(R.string.lang_code),
+                language = mailLanguage(appNumberLocale().language, offered),
             )
             when (val r = account.register(request)) {
                 is Outcome.Success -> {

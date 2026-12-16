@@ -44,7 +44,14 @@ public data class QrPickupState(
 )
 
 /** What the server offers without sign-in. */
-public data class RegistrationState(val open: Boolean, val passkey: Boolean, val passwordForget: Boolean, val mailSending: Boolean)
+public data class RegistrationState(
+    val open: Boolean,
+    val passkey: Boolean,
+    val passwordForget: Boolean,
+    val mailSending: Boolean,
+    /** The mail languages the server offers; empty from an older server, which knows de and en. */
+    val languages: List<String> = emptyList(),
+)
 
 /** A new account; [emailSent]: the confirmation mail went out; [withoutMailSending]: the link stands in the server log. */
 public data class Registration(val emailSent: Boolean, val withoutMailSending: Boolean)

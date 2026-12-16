@@ -6,6 +6,7 @@ import * as loadInstruction from './loadInstruction';
 import * as bricksetFollowUp from './bricksetFollowUp';
 import * as pdfGeneration from './pdf/pdfGeneration';
 import type { InstructionsContext } from './context';
+import { LANGUAGES } from '../infra/errorTexts';
 
 const SET_NUMBER = z.string().min(1).max(64);
 
@@ -28,7 +29,7 @@ const PdfPayload = z.object({
   sets: z.array(z.object({ set_number: z.string(), name: z.string().nullish() })),
   parts: z.array(PdfPart),
   /** The language of the request that ordered it; missing in jobs from before. */
-  language: z.enum(['de', 'en']).optional(),
+  language: z.enum(LANGUAGES).optional(),
 });
 const InstructionPayload = z.object({ set_number: SET_NUMBER, nur_ausweichquelle: z.boolean().optional() });
 

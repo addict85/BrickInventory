@@ -107,6 +107,8 @@ export const RegistrationStatusResponse = z.looseObject({
   passkey: z.boolean().optional(),
   forgot_password: z.boolean().optional(),
   mail_delivery: z.boolean().optional(),
+  /** The languages the server writes mails in; an older server sends none and knows de and en. */
+  languages: z.array(z.string()).optional(),
 });
 
 export const TokenRotation = z.looseObject({
@@ -317,7 +319,7 @@ const adminLegacyConfirmation = <F extends z.ZodRawShape = Record<never, z.ZodTy
   legacyConfirmation(fields, 'admin_password');
 
 export const routes = {
-  'GET /api/v2/auth/registration-status': { response: RegistrationStatusResponse },
+  'GET /api/v2/auth/registration-status': { small: true, response: RegistrationStatusResponse },
   'GET /api/v2/auth/profile': { response: ProfileResponse },
   'GET /api/v2/auth/second-factor': { response: SecondFactorState },
   'GET /api/v2/auth/me': { response: MeResponse },

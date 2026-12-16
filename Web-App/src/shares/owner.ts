@@ -1,5 +1,5 @@
 /** The owner's side of shares: create, list, extend, revoke, send again. */
-import { failDomain, notFound } from '../infra/errorTexts';
+import { asLanguage, LANGUAGES, failDomain, notFound, type Language } from '../infra/errorTexts';
 import { emailValid } from '../infra/validate';
 import { viaTls } from '../infra/baseUrl';
 import { tlsState } from '../infra/tlsRoot';
@@ -36,7 +36,7 @@ export interface ShareInput {
   views: string[];
   show_purchase_prices?: boolean | undefined;
   valid_days?: number | undefined;
-  language?: 'de' | 'en' | undefined;
+  language?: Language | undefined;
 }
 
 function asOwnerView(k: SharesContext, r: ShareRow & { devices?: number }, log: AccessEntry[]) {
@@ -77,7 +77,11 @@ export async function listShares(k: SharesContext, uid: number) {
   await k.repository.dropEnded(uid, ENDED_KEEP_DAYS);
   const rows = await k.repository.sharesOf(uid);
   const log = rows.length ? await k.repository.accessLogOf(rows.map(r => r.id)) : [];
-  return { mail_ready: await k.mail.mailReady(), shares: rows.map(r => asOwnerView(k, r, log)) };
+  return {
+    mail_ready: await k.mail.mailReady(),
+    languages: [...LANGUAGES],
+    shares: rows.map(r => asOwnerView(k, r, log)),
+  };
 }
 
 /** The link carries the token in the fragment, out of server and proxy logs. `fp` only for an internal
@@ -153,7 +157,7 @@ export async function createShare(k: SharesContext, uid: number, input: ShareInp
     ownerName,
     views,
     showPurchasePrices: input.show_purchase_prices ?? true,
-    language: language === 'en' ? 'en' : 'de',
+    language: asLanguage(language),
     tokenHash: secretHash(token),
     expiresAt: new Date(k.clock.now() + days * DAY_MS),
   });

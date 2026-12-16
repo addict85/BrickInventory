@@ -32,7 +32,9 @@ internal class OwnSharesRepositoryImpl @Inject constructor(
 ) : OwnSharesRepository {
 
     override suspend fun list(): Outcome<OwnShares> =
-        safeCall { api.getOwnShares() }.promised({ it.success }) { r -> OwnShares(r.mailReady, r.shares.map { it.asOwnShare() }) }
+        safeCall { api.getOwnShares() }.promised({ it.success }) { r ->
+            OwnShares(r.mailReady, r.shares.map { it.asOwnShare() }, r.languages)
+        }
 
     override suspend fun invite(invitation: ShareInvitation, proof: StepUpProof): Outcome<OwnShare> = safeCall {
         api.inviteShare(

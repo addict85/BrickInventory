@@ -133,7 +133,7 @@ export async function sendAccountNoticeMail(
     subject,
     text,
     ...(link ? { link: link.url } : {}),
-    html: emailTemplate(L.noticeMail.title, subject, `${html}${infoBox(note, theme)}`, theme),
+    html: emailTemplate(L.noticeMail.title, subject, `${html}${infoBox(note, theme)}`, theme, o.lang),
   });
 }
 
@@ -156,6 +156,7 @@ export async function sendPasswordResetMail(k: MailContext, to: string, token: s
        ${DIVIDER}
        <p style="margin:0;font-size:13px;color:#6b7280">${L.note}</p>`,
       theme,
+      lang,
     ),
   });
 }

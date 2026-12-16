@@ -4131,11 +4131,13 @@ fun testRegistrationStatusResponse(
     passkey: Boolean = false,
     forgotPassword: Boolean = false,
     mailDelivery: Boolean = false,
+    languages: List<String> = emptyList(),
 ): RegistrationStatusResponse = RegistrationStatusResponse(
     enabled = enabled,
     passkey = passkey,
     forgotPassword = forgotPassword,
     mailDelivery = mailDelivery,
+    languages = languages,
 )
 
 fun testRestored(
@@ -4525,10 +4527,12 @@ fun testShareResponse(
 fun testSharesResponse(
     success: Boolean = false,
     mailReady: Boolean = false,
+    languages: List<String> = emptyList(),
     shares: List<Share> = emptyList(),
 ): SharesResponse = SharesResponse(
     success = success,
     mailReady = mailReady,
+    languages = languages,
     shares = shares,
 )
 

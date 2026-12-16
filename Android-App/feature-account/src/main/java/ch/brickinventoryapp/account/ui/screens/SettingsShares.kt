@@ -42,6 +42,7 @@ import ch.brickinventoryapp.account.ui.viewmodel.SharesActions
 import ch.brickinventoryapp.account.ui.viewmodel.SharesViewModel
 import ch.brickinventoryapp.dataapi.share.SharedView
 import ch.brickinventoryapp.model.text.Message
+import ch.brickinventoryapp.model.util.mailLanguage
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.BoxRow
 import ch.brickinventoryapp.ui.components.ErrorHint
@@ -86,16 +87,16 @@ internal fun SharesPage(state: SharesUiState, actions: SharesActions, snackbarHo
         SharesList(state, actions)
     }
 
-/** The mail's language follows the app's; the server writes invitations in German or English only. */
+/** The mail's language follows the app's where the server offers it, else English (see mailLanguage()). */
 @Composable
-private fun mailLanguage(): String = if (LocalConfiguration.current.locales[0].language == "de") "de" else "en"
+private fun inviteLanguage(offered: List<String>): String = mailLanguage(LocalConfiguration.current.locales[0].language, offered)
 
 @Composable
 private fun InviteSection(state: SharesUiState, actions: SharesActions) {
     val form = state.form
     val open = state.mailReady && !state.invite.running
     val focus = remember { InviteField.entries.associateWith { FocusRequester() } }
-    val language = mailLanguage()
+    val language = inviteLanguage(state.languages)
     Section(stringResource(R.string.shares_new_title)) {
         Text(stringResource(R.string.shares_intro), style = MaterialTheme.typography.bodyMedium)
         if (!state.mailReady) {

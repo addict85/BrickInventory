@@ -180,7 +180,8 @@ test('response fields are required where the server always delivers them: option
     // +1 free, +1 nullable: `url` of the BrickLink links (BrickLinkRef), z.unknown() before.
     catalog: { free: 3, nullable: 22 },
     // +1 free: AppToken.request_bound, missing from API-2 servers before it; the app reads their device list.
-    account: { free: 51, nullable: 55 },
+    // +1 free: RegistrationStatusResponse.languages, missing from servers before fr/it; the app asks for en there.
+    account: { free: 52, nullable: 55 },
     // +5 free, +4 nullable: the rejected corrections echo the optional fields of WantedCorrection.
     wanted: { free: 37, nullable: 37 },
     // +1 nullable: PdfState.missingImages, typed Int? instead of z.unknown().
@@ -201,7 +202,8 @@ test('response fields are required where the server always delivers them: option
     // app talking to an older server must still read its answers. +1 free: the guest wanted list's `item`,
     // the owner's name for its rows, so the guest page needs no adapter (src/contract/guestRoutes.ts).
     // +6 nullable (15.12.2026): the guest's `current` (GuestPriceNow per condition), z.unknown() before.
-    shares: { free: 59, nullable: 192 },
+    // +1 free: SharesResponse.languages, missing from servers before fr/it; the app invites in en there.
+    shares: { free: 60, nullable: 192 },
   };
   const per = responseFields(openapi());
   const sum = Object.values(per).reduce((a, row) => a + row.fields, 0);

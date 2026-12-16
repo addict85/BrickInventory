@@ -12,7 +12,6 @@ import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.state.ui.PageState
 import ch.brickinventoryapp.state.ui.errorMessage
-import ch.brickinventoryapp.state.ui.viewmodel.Messages
 import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
 import ch.brickinventoryapp.state.ui.viewmodel.logoutSequence
 import ch.brickinventoryapp.state.ui.viewmodel.servers
@@ -38,7 +37,6 @@ internal class LoginViewModel @Inject constructor(
     private val steps: LoginSession,
     internal val pins: QrPinRules,
     account: AccountRepository,
-    messages: Messages,
     private val saved: SavedStateHandle,
     /** Only for the public start status: whether a typed address is a BrickInventory server at all. */
     private val probe: ManagementRepository,
@@ -61,7 +59,7 @@ internal class LoginViewModel @Inject constructor(
     private val page = LoginPage(PageState(_loginState), viewModelScope, steps, account)
     internal val password = PasswordSignIn(page)
     internal val qr = QrSignIn(page, pins)
-    internal val forms = AccountForms(page, messages)
+    internal val forms = AccountForms(page)
 
     /** Is registration open on this server? Asked while the sign-in screen is shown, anew per address. */
     @OptIn(ExperimentalCoroutinesApi::class)

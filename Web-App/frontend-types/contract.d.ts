@@ -1998,7 +1998,7 @@ export type NewShare = {
   views: ShareView[];
   show_purchase_prices?: boolean;
   valid_days?: number;
-  language?: 'de' | 'en';
+  language?: 'de' | 'en' | 'fr' | 'it';
   password?: string | null;
   code?: string | number | null;
   passkey?: Record<string, unknown> | null;
@@ -2639,6 +2639,7 @@ export type RegistrationStatusResponse = {
   passkey?: boolean;
   forgot_password?: boolean;
   mail_delivery?: boolean;
+  languages?: string[];
   [field: string]: unknown;
 };
 export type Restored = {
@@ -2915,6 +2916,7 @@ export type ShareResponse = {
 export type SharesResponse = {
   success: true;
   mail_ready: boolean;
+  languages?: string[];
   shares: Share[];
   [field: string]: unknown;
 };

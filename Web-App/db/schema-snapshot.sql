@@ -1195,7 +1195,7 @@ CREATE TABLE shares (
   last_opened_at timestamp with time zone,
   CONSTRAINT shares_email_check CHECK (((length(email) >= 3) AND (length(email) <= 254))),
   CONSTRAINT shares_invitee_name_check CHECK (((length(invitee_name) >= 1) AND (length(invitee_name) <= 80))),
-  CONSTRAINT shares_language_check CHECK ((language = ANY (ARRAY['de'::text, 'en'::text]))),
+  CONSTRAINT shares_language_check CHECK ((language = ANY (ARRAY['de'::text, 'en'::text, 'fr'::text, 'it'::text]))),
   CONSTRAINT shares_owner_name_check CHECK (((length(owner_name) >= 1) AND (length(owner_name) <= 80))),
   CONSTRAINT shares_pkey PRIMARY KEY (id),
   CONSTRAINT shares_token_hash_check CHECK ((token_hash ~ '^[0-9a-f]{64}$'::text)),
