@@ -305,7 +305,7 @@ async function setImagePlan(d: ImageServices, uid: number, url: string, cacheFil
 
 export async function passThroughImage(d: ImageServices, req: Request, res: Response) {
   // Without mandatory login an open proxy (bandwidth, IP obfuscation).
-  const proxyUserId = await imageUser(d, req, res);
+  const proxyUserId = imageUser(req, res);
   if (!proxyUserId) return res.status(401).end();
   const target = proxyTarget(String(req.query.url || ''));
   if (typeof target === 'number') return res.status(target).end();

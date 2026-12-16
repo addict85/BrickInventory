@@ -54,6 +54,8 @@ import java.util.concurrent.atomic.AtomicInteger
  *      red „a token without binding goes to no server“
  *   Q removes
  *      the line for SECOND_FACTOR_REQUIRED → red „ein 403 second_factor_required …“
+ *   S  (15.12.2026) 503 evaluated like 401 (`code in setOf(401, 403, 503)` and `code == 401 || code == 503` in
+ *      reportRejection) → red „a 503 server_busy on the token keeps the session …“ (2 expiries instead of 0)
  */
 class ServerGuardTest {
 
@@ -362,6 +364,19 @@ class ServerGuardTest {
         assertEquals("the confirmation asks again instead of signing out", 0, expired.get())
         assertEquals(401, fetch(c, "http://localhost:3000/api/v2/sets"))
         assertEquals(1, expired.get())
+    }
+
+    /** The server answers a failed token check with 503: the access is still valid, the app tries again. */
+    @Test
+    fun `a 503 server_busy on the token keeps the session, on the API and the image client`() {
+        codes["/api/v2/sets"] = 503
+        bodies["/api/v2/sets"] = """{"success":false,"code":"server_busy"}"""
+        codes["/images/sets/1.jpg"] = 503
+        bodies["/images/sets/1.jpg"] = """{"success":false,"code":"server_busy"}"""
+        assertEquals(503, fetch(client(State(basis())), "http://localhost:3000/api/v2/sets"))
+        assertEquals(503, fetch(client(State(basis()), api = false), basis() + "/images/sets/1.jpg"))
+        assertEquals("Bearer $TOKEN", requestsTo("/api/v2/sets").single().second)
+        assertEquals("no sign-out", 0, expired.get())
     }
 
     private companion object { const val TOKEN = "geheim-0123" }

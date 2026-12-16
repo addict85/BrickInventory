@@ -17,7 +17,6 @@ export {
   tokenValid,
   tokensCleanup,
   userForToken,
-  type TokenCheck,
 } from './deviceToken';
 export {
   QR_TTL_MS,

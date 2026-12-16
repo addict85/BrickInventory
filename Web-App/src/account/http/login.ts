@@ -1,10 +1,12 @@
 /** Here we only read from the request and write into the response; the
  * rules live in src/account/loginCheck.ts and loginLimiter.ts. */
 import type { Request, Response, NextFunction } from 'express';
-import { rotationDue, type TokenCheck, deviceSummary } from '../deviceAuth';
+import { rotationDue, deviceSummary } from '../deviceAuth';
 import type { LoginResult } from '../loginCheck';
 import { createHash } from 'node:crypto';
-import { reportAndDeliver } from '../../infra/error';
+import { errorMessage, reportAndDeliver } from '../../infra/error';
+import { DomainError } from '../../infra/errorTexts';
+import { log } from '../../infra/log';
 import { userId, signedInUserId } from '../../http/userId';
 import { sendError } from '../../http/httpResponse';
 import { attempts } from '../../infra/result';
@@ -94,6 +96,17 @@ async function saveNewSession(
   });
 }
 
+/** A failed check is no verdict on the token: a 401 would sign the app out and delete a valid access.
+ * The step goes to the log (never the token), the request ends as 503 and the app tries again. */
+async function unanswered<T>(step: string, check: Promise<T>): Promise<T> {
+  try {
+    return await check;
+  } catch (e) {
+    log.error(`[auth] ${step} failed, answered 503 instead of 401: ${errorMessage(e)}`);
+    throw new DomainError('unavailable', 'server_busy');
+  }
+}
+
 /** The whole user, not only the id: otherwise a handler would not know whether
  * it is an administrator. ?token= does not count, only the Authorization header. */
 export async function requestUserId(account: AccountServices, req: Request): Promise<number | null> {
@@ -101,12 +114,14 @@ export async function requestUserId(account: AccountServices, req: Request): Pro
   const auth = req.headers.authorization || '';
   const token: string | null = auth.startsWith('Bearer ') ? auth.slice(7) : null;
   if (!token) return null;
-  const check = await account
-    .checkToken(token, { ip: req.ip })
-    .catch(reportAndDeliver<TokenCheck>('auth:nutzerZumToken', { user: null }));
+  const check = await unanswered('token lookup', account.checkToken(token, { ip: req.ip }));
   if (check.reason) req.tokenRejection = check.reason;
-  const refusal = check.user ? await proofRefusal(account, req, token, check.user) : null;
-  if (refusal) req.tokenRejection = refusal;
+  const refusal = check.user ? await unanswered('request proof', proofRefusal(account, req, token, check.user)) : null;
+  if (refusal) {
+    // The path, never the query or the proof: an image proxy query names a foreign address.
+    log.warn(`[auth] request proof refused (${refusal}): ${req.method} ${req.path}`);
+    req.tokenRejection = refusal;
+  }
   const user = refusal ? null : check.user;
   // The notice travels with every response; the app then swaps by itself.
   if (user && rotationDue(user, account.clock.now()) && req.res) markRotationDue(req.res);
@@ -131,13 +146,16 @@ export function loginOrTokenGuard(account: AccountServices, opts: { timeoutMs?: 
         }, opts.timeoutMs)
       : null;
     let uid: number | null = null;
+    let failed = false;
     try {
       uid = await requestUserId(account, req);
     } catch (_) {
-      uid = null;
+      // Already logged with its step; a 401 here would sign the app out.
+      failed = true;
     }
     if (timer) clearTimeout(timer);
     if (res.headersSent) return; // the timeout was faster
+    if (failed) return sendError(req, res, 'unavailable', 'server_busy');
     // Images and files have no body and no contract route that would check one later.
     if (uid && bodyProofHolds(req) !== true) req.tokenRejection = 'request_proof_invalid';
     else if (uid) {

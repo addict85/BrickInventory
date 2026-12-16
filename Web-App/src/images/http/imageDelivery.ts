@@ -68,7 +68,7 @@ function originalInsteadOfPreview(res: Response, segments: string[], next: () =>
 }
 
 export async function deliverImage(d: ImageServices, req: Request, res: Response) {
-  const imgUserId = await imageUser(d, req, res);
+  const imgUserId = imageUser(req, res);
   if (!imgUserId)
     return res
       .status(401)
