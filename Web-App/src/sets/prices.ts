@@ -5,7 +5,7 @@ import type { ConditionState } from '../contract/input';
 import type { CsvImportReport } from '../contract/csvFormat';
 import * as repo from './repository/setDetail';
 import { setEntryMetrics } from './repository/sets';
-import { inTenThousandths, toCents } from '../contract/money';
+import { marketMinusPurchase } from '../contract/money';
 import { attempts } from '../infra/result';
 import type { SetsContext } from './context';
 import { DEFAULT_CURRENCY } from '../contract/currencies';
@@ -47,17 +47,10 @@ export async function setPrice(sk: SetsContext, uid: number, scopeChoice: Viewer
     max_price: pd.max_price,
     qty_avg_price: pd.qty_avg_price,
     from_cache: pd.from_cache,
+    // Against the same avg_purchase_price the set response carries.
     pnl_amount: marketMinusPurchase(market, purchase),
     no_price: noPrice,
   };
-}
-
-/** The set detail's gain tile: market price against the set's average purchase price, the same
- * avg_purchase_price the set response carries. Computed here so that no client subtracts money. */
-function marketMinusPurchase(market: number | null, purchase: number | null | undefined): number | null {
-  const m = inTenThousandths(market);
-  const p = inTenThousandths(purchase);
-  return m === null || p === null ? null : toCents(m - p);
 }
 
 /** The currency from the settings, not from the request: two sources

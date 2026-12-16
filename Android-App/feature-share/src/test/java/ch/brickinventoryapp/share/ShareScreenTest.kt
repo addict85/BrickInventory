@@ -7,6 +7,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -21,7 +22,9 @@ import ch.brickinventoryapp.dataapi.share.SharedView
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.SetSort
 import ch.brickinventoryapp.model.domain.TilePrice
+import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.share.ui.viewmodel.ReceivedViewModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -51,9 +54,12 @@ import java.time.Duration
  *   H  GuestGallery's sorts without the purchase-price filter → red „without purchase prices the gallery …“
  *      (price sort offered)
  *   K  the banner's „end on this device“ with onClick = {} → red „ending the share on this device …“
- *   L  AreaFailure's offline hint with onRetry = {} → red „a network failure …“
+ *   L  AreaFailure's offline hint with onRetry = {} → red „a network failure …“; problem() reading every
+ *      ShareResult.Failure as Other (not by Outcome.Failure.transient) → red there too (no offline hint)
  *   M  ShareScreen without the collection switcher → red „two parts of the collection …“
  *   J  GuestGallery.theme filter calling search instead → red „theme and sort go to the server …“
+ *   N  ReceivedViewModel.removeAll() calling [then] before the removals → red „sign-out with the shares …“
+ *      (signed out while the share still stood)
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -65,13 +71,16 @@ class ShareScreenTest {
     private val guest = GuestHarness(compose, { compose.activity })
     private val server = guest.server
 
+    /** A destination of the owner's bottom bar: selectable, named by its label. */
+    private fun bar(label: Int) = compose.onNode(isSelectable() and hasText(guest.text(label)))
+
     @Test
     fun `only the shared areas stand in the owner's bar`() {
         guest.show()
-        compose.onNodeWithText(guest.text(R.string.share_banner, "Anna")).assertExists()
-        compose.onNodeWithTag("guest-bar-sets").assertExists()
-        compose.onNodeWithTag("guest-bar-finances").assertExists()
-        compose.onNodeWithTag("guest-bar-wanted").assertDoesNotExist()
+        compose.onNodeWithText(guest.text(R.string.share_banner, "Anna"), substring = true).assertExists()
+        bar(R.string.nav_collection).assertExists()
+        bar(R.string.nav_finance).assertExists()
+        bar(R.string.nav_wanted_short).assertDoesNotExist()
         compose.onNodeWithTag("guest-collection").assertDoesNotExist()
     }
 
@@ -80,7 +89,7 @@ class ShareScreenTest {
         server.share = server.share.copy(views = setOf(SharedView.SETS, SharedView.MINIFIGS))
         guest.show()
         compose.onNodeWithTag("guest-collection").assertExists()
-        compose.onNodeWithTag("guest-bar-sets").assertDoesNotExist()
+        bar(R.string.nav_collection).assertDoesNotExist()
     }
 
     @Test
@@ -147,7 +156,7 @@ class ShareScreenTest {
     fun `a view the owner took back leaves the bar and the next one opens`() {
         server.sets = ShareResult.ViewNotAllowed
         guest.show()
-        compose.onNodeWithTag("guest-bar-sets").assertDoesNotExist()
+        bar(R.string.nav_collection).assertDoesNotExist()
         compose.onNodeWithTag("guest-finances").assertExists()
     }
 
@@ -172,8 +181,18 @@ class ShareScreenTest {
     }
 
     @Test
+    fun `sign-out with the shares ends each one at its server before the account leaves`() {
+        val vm = ReceivedViewModel(server)
+        var leftWith: List<String>? = null
+        vm.removeAll { leftWith = server.shares.value.map { it.id } }
+        compose.waitForIdle()
+        assertEquals(listOf("remove s1"), server.calls.filter { it.startsWith("remove") })
+        assertEquals("the account left only after every share", emptyList<String>(), leftWith)
+    }
+
+    @Test
     fun `a network failure offers try again, and trying again asks the server anew`() {
-        server.sets = ShareResult.Network
+        server.sets = ShareResult.Failure(Outcome.Failure.Network())
         guest.show()
         compose.onNodeWithText(guest.text(R.string.error_offline_title)).assertExists()
         val before = server.calls.count { it.startsWith("sets") }

@@ -203,7 +203,8 @@ test('response fields are required where the server always delivers them: option
     // the owner's name for its rows, so the guest page needs no adapter (src/contract/guestRoutes.ts).
     // +6 nullable (15.12.2026): the guest's `current` (GuestPriceNow per condition), z.unknown() before.
     // +1 free: SharesResponse.languages, missing from servers before fr/it; the app invites in en there.
-    shares: { free: 60, nullable: 192 },
+    // +1 each: the guest set detail's pnl_amount, null without the owner's purchase prices.
+    shares: { free: 61, nullable: 193 },
   };
   const per = responseFields(openapi());
   const sum = Object.values(per).reduce((a, row) => a + row.fields, 0);

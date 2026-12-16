@@ -57,6 +57,7 @@ import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.theme.colorFromHex
 import ch.brickinventoryapp.uiinventory.parts.ManualPartTile
+import ch.brickinventoryapp.uiinventory.parts.PART_COLUMN
 import ch.brickinventoryapp.uiinventory.parts.PartCard
 import ch.brickinventoryapp.uiinventory.parts.PartTableRow
 import ch.brickinventoryapp.uiinventory.parts.PartsFilterEntry
@@ -242,7 +243,7 @@ private fun PartsContent(
 ) {
     val stats = partsState.partsStats
     when (display) {
-        LoadingIndicator.LOADS -> SkeletonRaster(ReadableColumns(120.dp), tileHeight = 164.dp, spacing = Spacing.small)
+        LoadingIndicator.LOADS -> SkeletonRaster(ReadableColumns(PART_COLUMN), tileHeight = 164.dp, spacing = Spacing.small)
         LoadingIndicator.ERROR -> StateHint { ErrorHint(errorText, onRefresh, (partsState.partsFetch as? Load.Failure)?.kind) }
         LoadingIndicator.NO_HITS -> {
             // The key figures mean the whole collection; without a hit, the way back remains.
@@ -290,7 +291,7 @@ private fun PartsGrid(partsState: PartsUiState, gridState: LazyGridState, tiles:
     val imageLoader = tiles.imageLoader
     LazyVerticalGrid(
         state = gridState,
-        columns = ReadableColumns(120.dp),
+        columns = ReadableColumns(PART_COLUMN),
         // Space at the bottom for the entry button, otherwise it covers the last row.
         contentPadding = PaddingValues(
             start = Spacing.medium,

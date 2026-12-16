@@ -65,6 +65,8 @@ public fun Prompt(
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
     symbol: ImageVector? = null,
+    /** A choice that goes with the action, below the sentence (e.g. what sign-out takes along). */
+    extra: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     // Title as heading and name of the window: TalkBack names what it's about on opening.
     AlertDialog(
@@ -75,7 +77,12 @@ public fun Prompt(
         icon = symbol?.let { s -> { Icon(s, null, tint = MaterialTheme.colorScheme.error) } },
         title = { Text(title, Modifier.semantics { heading() }) },
         // Scrollable: at 200% text size a long sentence would otherwise reach under the buttons.
-        text = { Text(text, Modifier.verticalScroll(rememberScrollState())) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(text)
+                extra?.invoke(this)
+            }
+        },
         confirmButton = {
             TextButton(onClick = onConfirm) { Text(confirm, color = MaterialTheme.colorScheme.error) }
         },

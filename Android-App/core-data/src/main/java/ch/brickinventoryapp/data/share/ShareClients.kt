@@ -66,6 +66,11 @@ internal class ShareClients(
         ShareServer(base, http, api)
     }
 
+    /** Forgets the client of [host] with [fingerprint] and closes its idle connections. */
+    fun drop(host: String, fingerprint: String?) {
+        servers.remove(host to fingerprint)?.http?.connectionPool?.evictAll()
+    }
+
     private companion object {
         const val TIMEOUT_S = 20L
 

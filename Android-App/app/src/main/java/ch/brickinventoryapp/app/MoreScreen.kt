@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.CompareArrows
@@ -33,6 +34,7 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.UploadFile
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -134,12 +136,17 @@ internal val MORE_SECTIONS = listOf(
 fun MoreScreen(
     onTarget: (Any) -> Unit,
     isAdmin: Boolean,
-    onLogout: () -> Unit,
+    /** Sign-out; [removeShares] when the received shares go with it. */
+    onLogout: (removeShares: Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    /** Whether this device holds shares received as a guest: then sign-out offers to remove them too. */
+    hasShares: Boolean = false,
 ) {
     // Sign-out ends the session on this device; a mistap would mean password and second factor
     // from the start. That is why it asks like deleting a set.
     var logoutAsks by rememberSaveable { mutableStateOf(false) }
+    // On by default: sign-out hands the device over, and received shares open without an account.
+    var removeShares by rememberSaveable { mutableStateOf(true) }
     if (logoutAsks) {
         Prompt(
             title = stringResource(R.string.logout_confirm_title),
@@ -147,10 +154,11 @@ fun MoreScreen(
             confirm = stringResource(R.string.main_menu_logout),
             onConfirm = {
                 logoutAsks = false
-                onLogout()
+                onLogout(hasShares && removeShares)
             },
             onCancel = { logoutAsks = false },
             symbol = Icons.AutoMirrored.Outlined.Logout,
+            extra = if (hasShares) ({ RemoveSharesChoice(removeShares) { removeShares = it } }) else null,
         )
     }
     val sections = MORE_SECTIONS.filter { isAdmin || !it.adminOnly }
@@ -264,4 +272,17 @@ private fun MoreItem(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = Modifier.testTag("more-$id").clickable(role = Role.Button, onClick = onClick),
     ) { Text(stringResource(title), color = color) }
+}
+
+/** „Also remove received shares“ as a checkbox row: the whole row toggles it. */
+@Composable
+private fun RemoveSharesChoice(checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = Spacing.medium)
+            .toggleable(value = checked, role = Role.Checkbox, onValueChange = onChange).testTag("logout-remove-shares"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(checked = checked, onCheckedChange = null)
+        Text(stringResource(R.string.logout_remove_shares), Modifier.padding(start = Spacing.small))
+    }
 }

@@ -4,6 +4,7 @@
  * The shapes follow the owner's routes, so the web page draws them with the owner's own code. */
 import { pageFrom } from '../infra/page';
 import { DEFAULT_CURRENCY } from '../contract/currencies';
+import { marketMinusPurchase } from '../contract/money';
 import type { Query } from '../contract';
 import { buildChart } from '../finances';
 import { notFound } from '../infra/errorTexts';
@@ -169,9 +170,12 @@ async function heldSet(k: SharesContext, g: Guest, setNumber: string): Promise<S
 /** The owner's own instructions after the catalog's, as his set detail lists them (mergeInstructions). */
 export async function guestSetDetail(k: SharesContext, g: Guest, setNumber: string) {
   const s = await heldSet(k, g, setNumber);
+  const set = guestSet(s, g);
   return {
     currency: await ownerCurrency(k, g),
-    set: guestSet(s, g),
+    set,
+    // Null without purchase prices: guestSet() already leaves the average purchase price out.
+    pnl_amount: marketMinusPurchase(set.market_price, set.avg_purchase_price),
     instructions: (s.instructions as InstructionRow[]).map(i => {
       const hasFile = fileOf(i) !== null;
       return {
@@ -227,7 +231,7 @@ export async function guestSetPriceHistory(k: SharesContext, g: Guest, setNumber
 }
 
 /** The history of a set the share shows (held or wanted); the caller has checked that it does. */
-async function guestHistory(k: SharesContext, g: Guest, setNumber: string) {
+export async function guestHistory(k: SharesContext, g: Guest, setNumber: string) {
   const h = await k.finances.priceHistorySet([g.owner], setNumber, await ownerCurrency(k, g));
   const prices = g.showPurchasePrices;
   const keep = <T extends HistoryPoint>(rows: T[]) => (prices ? rows : rows.filter(p => !p.is_purchase_price));
@@ -502,51 +506,4 @@ export async function guestManualMinifigs(k: SharesContext, g: Guest, q: Query<'
       };
     }),
   };
-}
-
-type WantedRow = Awaited<ReturnType<SharesContext['wanted']['wantedItemsOf']>>[number];
-/** `owned` tells whether the owner holds the set: only where the share shows his sets anyway. */
-const guestWantedItem = (w: WantedRow, g: Guest) => ({
-  set_number: w.set_number,
-  name: w.name,
-  year: w.year,
-  pieces: w.num_parts,
-  condition: w.condition,
-  market_price: amount(w.market_price),
-  image: image(w),
-  num_parts: w.num_parts,
-  theme_id: w.theme_id ?? null,
-  created_at: w.created_at ?? null,
-  currency: w.currency,
-  image_url: w.image_url ?? null,
-  image_local: w.image_local ?? null,
-  owned: g.views.includes('sets') && !!w.owned,
-  price_comparison_url: w.price_comparison_url ?? null,
-});
-
-export async function guestWanted(k: SharesContext, g: Guest, q: Query<'GET /api/v2/share/wanted'>) {
-  const currency = await ownerCurrency(k, g);
-  // The filter reads search, condition and sort; the page fields are pageFrom's.
-  const { entries, ...page } = pageFrom(await k.wanted.wantedItemsOf([g.owner], undefined, currency, q), q);
-  const rows = entries.map(w => guestWantedItem(w, g));
-  return { ...page, currency, items: rows, item: rows };
-}
-
-/** A set of the wanted list with its market history and the catalog's facts: its entries (one per wanted
- * condition) as the list shows them. The owner may hold the set as well, so the history drops purchase
- * points as for a held set. The catalog is read from the server's tables only, for this set alone. */
-export async function guestWantedDetail(k: SharesContext, g: Guest, setNumber: string) {
-  const currency = await ownerCurrency(k, g);
-  const rows = await k.wanted.wantedItemsOf([g.owner], undefined, currency, { search: setNumber });
-  const items = rows.filter(w => w.set_number === setNumber).map(w => guestWantedItem(w, g));
-  if (!items.length) notFound('set_not_found');
-  const facts = await k.catalog.catalogFacts([g.owner], setNumber);
-  const catalog = facts && {
-    theme_name: facts.theme_name,
-    num_parts: facts.num_parts,
-    minifigs: facts.minifigs,
-    bricklink_url: facts.bricklink_url,
-    price_comparison_url: facts.price_comparison_url,
-  };
-  return { ...(await guestHistory(k, g, setNumber)), items, catalog };
 }

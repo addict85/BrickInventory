@@ -22,7 +22,6 @@ import ch.brickinventoryapp.account.ui.accountGraph
 import ch.brickinventoryapp.app.link.navigateTo
 import ch.brickinventoryapp.app.nav.ActivityState
 import ch.brickinventoryapp.app.nav.AppTarget
-import ch.brickinventoryapp.app.nav.Tab
 import ch.brickinventoryapp.app.nav.TargetEnvironment
 import ch.brickinventoryapp.app.nav.moreTarget
 import ch.brickinventoryapp.catalog.ui.CatalogTarget
@@ -42,6 +41,7 @@ import ch.brickinventoryapp.share.ui.shareGraph
 import ch.brickinventoryapp.state.ui.StartTarget
 import ch.brickinventoryapp.state.ui.startTarget
 import ch.brickinventoryapp.ui.components.LocalMessages
+import ch.brickinventoryapp.ui.components.Tab
 import ch.brickinventoryapp.ui.components.TransitionFrame
 import coil3.ImageLoader
 

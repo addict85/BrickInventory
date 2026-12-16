@@ -16,6 +16,7 @@
  *      one view …” (200 instead of 403)
  *   F  in src/finances/calculation/valuation.ts rememberPricesForAccountBefore() without guestReading()
  *      → red: “no work queued for the owner” (a price_refresh job for the owner)
+ *   G  guestSetDetail() without pnl_amount → red: “with purchase prices …” (undefined instead of -3898.63)
  *   Not red alone: guestWantedItem() without the sets check of `owned`, guestStats() counting unshared
  *   parts: the share proof's policies (migration 0156) already hide those rows; the projection keeps
  *   to the rule on its own as well.
@@ -266,6 +267,9 @@ test("a guest reads the owner's views and nothing else", { concurrency: 1, timeo
     assert.deepEqual(leaks(answers, true), []);
     const all = answers.map(a => a.text).join('\n');
     for (const [name, mark] of Object.entries(PURCHASE)) assert.ok(all.includes(mark), `purchase ${name} missing`);
+    // The owner's gain tile reads market minus purchase price; the guest's app draws the same tile.
+    const detail = JSON.parse(answers.find(a => a.url === `/api/v2/share/sets/${SET}`)?.text ?? '{}');
+    assert.equal(detail.pnl_amount, 812.5 - Number(PURCHASE.set));
   });
 
   await t.test('a share of one view: the others answer 403, the counters and the wanted list keep to it', async () => {

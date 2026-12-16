@@ -3,6 +3,7 @@ import * as owner from './owner';
 import * as guest from './guest';
 import * as views from './views';
 import * as finances from './viewsFinances';
+import * as wanted from './viewsWanted';
 import { claimGuestBudget } from './guestBudget';
 import { grantResponseImages, imageAllowedForGuest } from './imageGrants';
 import { access, type SharesDependencies, type SharesContext } from './context';
@@ -49,8 +50,8 @@ export function createShares(a: SharesDependencies, inspect?: Inspect<SharesCont
       guestMinifig: bound(k)(views.guestMinifig),
       guestParts: bound(k)(views.guestParts),
       guestMinifigs: bound(k)(views.guestMinifigs),
-      guestWanted: bound(k)(views.guestWanted),
-      guestWantedDetail: bound(k)(views.guestWantedDetail),
+      guestWanted: bound(k)(wanted.guestWanted),
+      guestWantedDetail: bound(k)(wanted.guestWantedDetail),
       guestFinances: bound(k)(finances.guestFinances),
     }),
     inspect,

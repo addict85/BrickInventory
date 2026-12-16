@@ -11,15 +11,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,26 +33,33 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ch.brickinventoryapp.dataapi.share.SharedView
 import ch.brickinventoryapp.dataapi.share.SharedWantedDetail
 import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.model.domain.Condition
+import ch.brickinventoryapp.model.domain.ManualMinifigView
+import ch.brickinventoryapp.model.domain.ManualPartView
 import ch.brickinventoryapp.model.domain.Money
-import ch.brickinventoryapp.model.domain.UsageView
+import ch.brickinventoryapp.model.domain.WantedItemView
 import ch.brickinventoryapp.model.util.resolveFullUrl
 import ch.brickinventoryapp.model.util.resolveFullUrlViaProxy
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.share.ui.viewmodel.ComponentLoads
 import ch.brickinventoryapp.share.ui.viewmodel.Loaded
+import ch.brickinventoryapp.share.ui.viewmodel.ShareViewModel
+import ch.brickinventoryapp.share.ui.viewmodel.WantedLoads
 import ch.brickinventoryapp.ui.components.CatalogDetailRow
 import ch.brickinventoryapp.ui.components.DetailTopAppBar
 import ch.brickinventoryapp.ui.components.LoadCircle
 import ch.brickinventoryapp.ui.components.ProductImage
 import ch.brickinventoryapp.ui.components.SectionTitle
 import ch.brickinventoryapp.ui.components.ZoomableImageDialog
-import ch.brickinventoryapp.ui.components.categoryTranslator
 import ch.brickinventoryapp.ui.components.colorTranslator
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
 import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.theme.AppCard
+import ch.brickinventoryapp.ui.theme.LocalAccentSurfaces
 import ch.brickinventoryapp.ui.theme.ReadingWidth
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.theme.centeredUntil
@@ -60,82 +67,116 @@ import ch.brickinventoryapp.ui.util.fmtInt
 import ch.brickinventoryapp.ui.util.fmtMoney
 import ch.brickinventoryapp.ui.util.fmtTag
 import ch.brickinventoryapp.ui.util.openExtern
-import ch.brickinventoryapp.ui.util.rememberTileImageWithFallback
-import ch.brickinventoryapp.uiinventory.parts.PartDetailHeader
+import ch.brickinventoryapp.uiinventory.parts.ManualItemFacts
+import ch.brickinventoryapp.uiinventory.parts.ManualItemHeader
+import ch.brickinventoryapp.uiinventory.parts.ManualValueTiles
+import ch.brickinventoryapp.uiinventory.parts.SetItemContent
+import ch.brickinventoryapp.uiinventory.parts.SetItemDetail
+import ch.brickinventoryapp.uiinventory.ui.DetailRow2
 import ch.brickinventoryapp.uiinventory.ui.PriceChart
-import ch.brickinventoryapp.uiinventory.ui.TableRow
-import ch.brickinventoryapp.uiinventory.ui.quantityFromSet
+import ch.brickinventoryapp.uiinventory.ui.SectionCard
+import ch.brickinventoryapp.uistate.Load
 import kotlinx.coroutines.launch
 
-/**
- * A part or minifigure of a share as the owner's detail sheet shows it: the header with image, zoom and figures,
- * and the owner's sets that hold it, each opening its set detail. No storage field: a guest changes nothing.
- */
-@OptIn(ExperimentalMaterial3Api::class)
+/** A part or figure from sets of a share as the owner's sheet (phone) or pane (wide window) shows it, without storage. */
 @Composable
-public fun GuestComponentScreen(
-    usage: Loaded<UsageView>,
-    number: String,
-    env: GuestEnv,
-    onOpenSet: (String) -> Unit,
-    onRetry: () -> Unit,
-    onBack: () -> Unit,
-) {
-    val header = usage.value?.header
+internal fun GuestSetItem(loads: ComponentLoads, env: GuestEnv, asDialog: Boolean, onClose: () -> Unit, onOpenSet: (String) -> Unit) {
+    val usage by loads.usage.collectAsStateWithLifecycle()
+    val failure = usage.failure
+    val fetch: Load<Unit> = when {
+        usage.value != null -> Load.Data(Unit)
+        failure != null -> failure.asLoad()
+        else -> Load.Loads
+    }
+    SetItemDetail(
+        SetItemContent(loads.number, fetch, usage.value?.header, usage.value?.sets.orEmpty()),
+        env.imageLoader,
+        env.serverUrl,
+        onClose = onClose,
+        onOpenSet = onOpenSet,
+        asDialog = asDialog,
+    )
+}
+
+/** A manual entry's page (phone): the entry from the share's single parts ([colorId] set) or figures. */
+@Composable
+public fun GuestManualRoute(vm: ShareViewModel, number: String, colorId: Int?, env: GuestEnv, onBack: () -> Unit) {
+    LaunchedEffect(colorId) { vm.prepare(if (colorId == null) SharedView.MINIFIGS else SharedView.PARTS) }
+    if (colorId == null) {
+        val manual by vm.minifigs.manual.state.collectAsStateWithLifecycle()
+        GuestManualScreen(null, manual.value?.rows?.firstOrNull { it.figNumber == number }, number, env, onBack)
+    } else {
+        val manual by vm.parts.manual.state.collectAsStateWithLifecycle()
+        GuestManualScreen(manual.value?.rows?.firstOrNull { it.partNumber == number && it.colorId == colorId }, null, number, env, onBack)
+    }
+}
+
+/**
+ * A manually entered part ([part]) or figure ([fig]) of a share as the owner's detail shows it: header, value tiles
+ * and the entry's quantity and colour. No quantity stepper, storage, purchases editor or delete.
+ */
+@Composable
+public fun GuestManualScreen(part: ManualPartView?, fig: ManualMinifigView?, number: String, env: GuestEnv, onBack: () -> Unit) {
+    val isFig = fig != null
+    val title = fig?.figName ?: part?.partName ?: number
+    val imageUrl = resolveFullUrlViaProxy(env.serverUrl, fig?.imageLocal ?: part?.imageLocal, fig?.imageUrl ?: part?.imageUrl)
     var zoom by rememberSaveable { mutableStateOf(false) }
-    val image = header?.let { resolveFullUrlViaProxy(env.serverUrl, it.imageLocal, it.imageUrl) }
-    Scaffold(topBar = { DetailTopAppBar(header?.name ?: number, onBack, subtitle = number, close = false) }) { inner ->
-        val value = usage.value
-        val failure = usage.failure
-        when {
-            value == null && failure != null -> AreaFailure(failure, onRetry)
-            value == null -> LoadCircle(Modifier.padding(inner))
-            else -> LazyColumn(
-                Modifier.fillMaxSize().padding(inner).testTag("guest-component"),
-                contentPadding = PaddingValues(Spacing.large),
-                verticalArrangement = Arrangement.spacedBy(Spacing.small),
-            ) {
-                item(key = "header") {
-                    val color = colorTranslator()
-                    val category = categoryTranslator()
-                    val chips = buildList {
-                        add(stringResource(R.string.setitem_total_qty) to quantityFromSet(header?.totalQuantity ?: 0))
-                        header?.colorName?.let { add(stringResource(R.string.setitem_color) to color(it)) }
-                        header?.categoryName?.let { add(stringResource(R.string.setitem_category) to category(it)) }
-                        if (header?.isSpare == true) add(stringResource(R.string.parts_spare_tag) to "✓")
-                    }
-                    PartDetailHeader(image, env.imageLoader, header?.name, chips, onZoom = { zoom = true })
-                    Spacer(Modifier.height(Spacing.medium))
-                    Text(
-                        stringResource(R.string.setitem_used_in),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    if (value.sets.isEmpty()) {
-                        Text(
-                            stringResource(R.string.setitem_used_in_none),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
+    val accent = LocalAccentSurfaces.current
+    Scaffold(
+        topBar = {
+            DetailTopAppBar(
+                title = title,
+                onBack = onBack,
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = accent.detailBar,
+                    titleContentColor = accent.onDetailBar,
+                    navigationIconContentColor = accent.onDetailBar,
+                    actionIconContentColor = accent.onDetailBar,
+                ),
+            )
+        },
+        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+    ) { padding ->
+        LazyColumn(
+            Modifier.fillMaxSize().padding(padding).testTag("guest-manual"),
+            contentPadding = PaddingValues(bottom = Spacing.veryLarge),
+        ) {
+            item {
+                ManualItemHeader(ManualItemFacts(isFig, number, title, part?.colorName, fig?.blFigNumber), imageUrl, env.imageLoader) {
+                    zoom = true
                 }
-                items(value.sets, key = { it.setNumber }) { s ->
-                    val (imageUrl, onImageError) = rememberTileImageWithFallback(env.serverUrl, s.imageLocal, s.imageUrl)
-                    TableRow(
-                        imageUrl = imageUrl,
-                        number = s.setNumber,
-                        name = s.setName,
-                        quantity = s.quantity,
-                        imageLoader = env.imageLoader,
-                        onImageError = onImageError,
-                        onClickLabel = stringResource(R.string.setitem_open_set),
-                        onClick = { onOpenSet(s.setNumber) },
+            }
+            item { GuestManualTiles(part, fig, env) }
+            item {
+                SectionCard(title = stringResource(R.string.detail_section_item)) {
+                    DetailRow2(
+                        stringResource(R.string.common_quantity),
+                        stringResource(R.string.gallery_quantity_badge, fig?.quantity ?: part?.quantity ?: 1)
                     )
+                    part?.colorName?.let { DetailRow2(stringResource(R.string.detail_color), colorTranslator()(it)) }
                 }
             }
         }
     }
-    if (zoom && image != null) ZoomableImageDialog(image, header.name, env.imageLoader) { zoom = false }
+    if (zoom && imageUrl != null) ZoomableImageDialog(imageUrl, title, env.imageLoader) { zoom = false }
+}
+
+/** The owner's tiles of a manual entry, in the order his tile reads the purchase price. */
+@Composable
+private fun GuestManualTiles(part: ManualPartView?, fig: ManualMinifigView?, env: GuestEnv) {
+    val purchase = if (fig != null) {
+        fig.avgPurchasePrice ?: fig.unitPrice ?: fig.purchasePrice
+    } else {
+        part?.avgPurchasePrice ?: part?.unitPrice ?: part?.purchasePrice
+    }
+    ManualValueTiles(fig?.avgPrice ?: part?.avgPrice, purchase, fig?.pnlPercent ?: part?.pnlPercent, env.currency)
+}
+
+/** A wishlist entry from its [loads]: a page of its own on the phone, the pane next to the list on a wide window. */
+@Composable
+public fun GuestWantedRoute(loads: WantedLoads, condition: Condition, env: GuestEnv, addresses: AddressRules, onBack: () -> Unit) {
+    val detail by loads.detail.collectAsStateWithLifecycle()
+    GuestWantedScreen(detail, loads.setNumber, condition, env, addresses, loads::retry, onBack)
 }
 
 /**
@@ -162,11 +203,11 @@ public fun GuestWantedScreen(
     val imageUrl = item?.let { resolveFullUrl(env.serverUrl, it.imageLocal, it.imageUrl) }
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
-        topBar = { DetailTopAppBar(item?.name ?: setNumber, onBack, close = false) },
+        topBar = { DetailTopAppBar(item?.name ?: setNumber, onBack) },
     ) { inner ->
         val failure = detail.failure
         when {
-            item == null && failure != null -> AreaFailure(failure, onRetry)
+            item == null && failure != null -> AreaFailure(failure, onRetry, Modifier.padding(inner))
             item == null || value == null -> LoadCircle(Modifier.padding(inner))
             else -> LazyColumn(
                 Modifier.fillMaxSize().padding(inner).testTag("guest-wanted-detail"),
@@ -208,7 +249,7 @@ public fun GuestWantedScreen(
 private const val IMAGE_STEPS = 5
 
 @Composable
-private fun WantedFacts(detail: SharedWantedDetail, item: ch.brickinventoryapp.model.domain.WantedItemView) {
+private fun WantedFacts(detail: SharedWantedDetail, item: WantedItemView) {
     val catalog = detail.catalog
     AppCard(Modifier.centeredUntil(ReadingWidth.form)) {
         Column(Modifier.padding(Spacing.medium), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {

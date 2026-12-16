@@ -36,6 +36,7 @@ import ch.brickinventoryapp.share.ui.viewmodel.Paged
 import ch.brickinventoryapp.share.ui.viewmodel.WantedQuery
 import ch.brickinventoryapp.ui.components.HintText
 import ch.brickinventoryapp.ui.components.LoadCircle
+import ch.brickinventoryapp.ui.components.LocalOpenDetail
 import ch.brickinventoryapp.ui.components.Moved
 import ch.brickinventoryapp.ui.components.SearchField
 import ch.brickinventoryapp.ui.components.SelectionChip
@@ -127,6 +128,8 @@ public fun GuestWanted(state: GuestWantedState, env: GuestEnv, actions: GuestWan
 
 @Composable
 private fun WantedGrid(state: GuestWantedState, page: SharePage<WantedItemView>, env: GuestEnv, actions: GuestWantedActions) {
+    // The entry whose detail is open next to the list (wide window) is marked, as the owner's.
+    val chosen = LocalOpenDetail.current
     BoxWithConstraints {
         val multiColumn = maxWidth >= WANTED_COLUMN * 2
         LazyVerticalGrid(
@@ -139,9 +142,14 @@ private fun WantedGrid(state: GuestWantedState, page: SharePage<WantedItemView>,
             // No keys from the rows alone: one set can stand twice, new and used.
             items(page.rows, key = { "${it.setNumber}|${it.condition.identifier}" }) { w ->
                 Moved {
-                    WantedItemRow(w, env.serverUrl, env.imageLoader, chosen = false, onOpen = {
-                        actions.open(w.setNumber, w.condition)
-                    }, multiColumn = multiColumn)
+                    WantedItemRow(
+                        w,
+                        env.serverUrl,
+                        env.imageLoader,
+                        chosen = chosen == "${w.setNumber}|${w.condition.identifier}",
+                        onOpen = { actions.open(w.setNumber, w.condition) },
+                        multiColumn = multiColumn,
+                    )
                 }
             }
             loadMore(state.items.more, state.items.loadingMore, page.rows.size, actions.more)

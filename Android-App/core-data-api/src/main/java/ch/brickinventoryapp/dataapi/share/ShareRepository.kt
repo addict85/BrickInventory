@@ -26,6 +26,7 @@ import ch.brickinventoryapp.model.domain.UsageView
 import ch.brickinventoryapp.model.domain.ValuationView
 import ch.brickinventoryapp.model.domain.WantedItemView
 import ch.brickinventoryapp.model.domain.WantedSort
+import ch.brickinventoryapp.model.outcome.Outcome
 import kotlinx.coroutines.flow.StateFlow
 
 /** The parts of a collection an owner can share; vouchers are never one of them. */
@@ -49,8 +50,9 @@ public data class ReceivedShare(
 )
 
 /**
- * The answer of a share call. Its own type rather than Outcome: each case leads the guest somewhere else (remove,
- * confirm again, hide a tab, retry), and a certificate that does not match the link must never read as a network hiccup.
+ * The answer of a share call: the account's error core ([Failure] with an [Outcome.Failure]) and the cases only a
+ * share has. Each of those leads the guest somewhere else (remove, confirm again, hide a tab), and a certificate
+ * that does not match the link must never read as a network hiccup.
  */
 public sealed interface ShareResult<out T> {
     public data class Ok<T>(val value: T) : ShareResult<T>
@@ -73,11 +75,8 @@ public sealed interface ShareResult<out T> {
     /** The server's certificate does not carry the link's fingerprint, or (without one) no trusted CA. */
     public data class CertificateRejected(val pinned: Boolean) : ShareResult<Nothing>
 
-    /** Unreachable or broken off: a retry may help. */
-    public data object Network : ShareResult<Nothing>
-
-    /** Any other answer, with the server's sentence if it sent one. */
-    public data class Failed(val message: String) : ShareResult<Nothing>
+    /** Everything else, in the account's terms: unreachable, timed out, another status with the server's sentence. */
+    public data class Failure(val cause: Outcome.Failure) : ShareResult<Nothing>
 }
 
 /** One page of a list; [total] counts all rows the search finds; [currency] of its prices, where it has any. */

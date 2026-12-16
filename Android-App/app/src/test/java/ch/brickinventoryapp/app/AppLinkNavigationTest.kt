@@ -15,19 +15,16 @@ import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.app.link.LinkEntryPoint
 import ch.brickinventoryapp.app.link.forwardLink
 import ch.brickinventoryapp.app.testing.HiltTestActivity
+import ch.brickinventoryapp.app.testing.NoShares
 import ch.brickinventoryapp.app.testing.RegisterHiltTestActivity
 import ch.brickinventoryapp.app.testing.TestApp
 import ch.brickinventoryapp.collection.ui.CollectionTarget
-import ch.brickinventoryapp.dataapi.share.ReceivedShare
-import ch.brickinventoryapp.dataapi.share.ShareRepository
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.share.ui.ShareTarget
 import ch.brickinventoryapp.share.ui.viewmodel.RedeemViewModel
 import ch.brickinventoryapp.state.ui.LinkInbox
 import ch.brickinventoryapp.ui.testing.driveUntil
 import ch.brickinventoryapp.uistate.ScannerOrigin
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -210,15 +207,5 @@ class AppLinkNavigationTest {
 
     private companion object {
         val SHARE_TOKEN = "S".repeat(43)
-
-        /** A guest share server that is never asked: opening the link must not mail anyone. */
-        object NoShares : ShareRepository {
-            override val shares: StateFlow<List<ReceivedShare>> = MutableStateFlow(emptyList())
-            override suspend fun find(host: String, token: String): String? = null
-            override suspend fun requestCode(host: String, fingerprint: String?, token: String) = error("no code without a tap")
-            override suspend fun confirm(host: String, fingerprint: String?, token: String, code: String) = error("not asked")
-            override suspend fun info(id: String) = error("not asked")
-            override suspend fun remove(id: String) = error("not asked")
-        }
     }
 }

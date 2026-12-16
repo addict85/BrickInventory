@@ -39,18 +39,17 @@ import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.components.QuantityStepper
 import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.components.ZoomableImageDialog
-import ch.brickinventoryapp.ui.components.colorTranslator
 import ch.brickinventoryapp.ui.theme.LocalAccentSurfaces
 import ch.brickinventoryapp.ui.theme.Spacing
-import ch.brickinventoryapp.ui.util.fmtMoney
-import ch.brickinventoryapp.uiinventory.parts.PartDetailHeader
+import ch.brickinventoryapp.uiinventory.parts.ManualItemFacts
+import ch.brickinventoryapp.uiinventory.parts.ManualItemHeader
+import ch.brickinventoryapp.uiinventory.parts.ManualValueTiles
 import ch.brickinventoryapp.uiinventory.ui.AcquisitionSummarySection
 import ch.brickinventoryapp.uiinventory.ui.LocationField
 import ch.brickinventoryapp.uiinventory.ui.MarketPriceByCondition
 import ch.brickinventoryapp.uiinventory.ui.PriceChart
 import ch.brickinventoryapp.uiinventory.ui.PriceLoadsRow
 import ch.brickinventoryapp.uiinventory.ui.SectionCard
-import ch.brickinventoryapp.uiinventory.ui.ValueTiles
 import ch.brickinventoryapp.uistate.loading
 import coil3.ImageLoader
 
@@ -189,10 +188,10 @@ internal fun ManualItemDetailScreen(
             verticalArrangement = Arrangement.spacedBy(0.dp)
         ) {
             // ── Header: image and key figures, the same as for a part from a set ──
-            item { ManualItemHeader(entry, imageUrl, imageLoader) { showImageZoom = true } }
+            item { EntryHeader(entry, imageUrl, imageLoader) { showImageZoom = true } }
 
             // ── Value tiles like in the set detail, in every theme ───────────────
-            item { ManualValueTiles(entry, uiState.manDetailState.acquisitionTotals, currency) }
+            item { EntryTiles(entry, uiState.manDetailState.acquisitionTotals, currency) }
 
             // ── Details: quantity and purchase prices ──────────────────────────────────
             item {
@@ -229,45 +228,23 @@ internal fun ManualItemDetailScreen(
 
 /** Image and key figures, the same as for a part from a set. */
 @Composable
-private fun ManualItemHeader(entry: ManualEntry, imageUrl: String?, imageLoader: ImageLoader, onZoom: () -> Unit) {
-    val labelNumber = stringResource(
-        if (entry.isFig) R.string.detail_fig_number else R.string.detail_part_number
-    )
-    val labelColor  = stringResource(R.string.detail_color)
-    val color = colorTranslator()
-    val chips = buildList {
-        add(labelNumber to entry.item.id)
-        entry.part?.colorName?.let { add(labelColor to color(it)) }
-        entry.fig?.blFigNumber?.let { add("BrickLink" to it) }
-    }
-    PartDetailHeader(
-        imageUrl,
-        imageLoader,
-        entry.title,
-        chips,
-        onZoom = onZoom,
-        Modifier.padding(horizontal = Spacing.large, vertical = Spacing.medium)
-    )
+private fun EntryHeader(entry: ManualEntry, imageUrl: String?, imageLoader: ImageLoader, onZoom: () -> Unit) {
+    val facts = ManualItemFacts(entry.isFig, entry.item.id, entry.title, entry.part?.colorName, entry.fig?.blFigNumber)
+    ManualItemHeader(facts, imageUrl, imageLoader, onZoom)
 }
 
-/** The same words as in the set detail: one scaffold, one text for „kein Preis“. */
+/** The tile's order (ManualTileFooter), then the purchases listed below: the tile said „unbekannt“ above a list of priced purchases. */
 @Composable
-private fun ManualValueTiles(entry: ManualEntry, sums: PurchaseSumsView, currency: CurrencyCode) {
+private fun EntryTiles(entry: ManualEntry, sums: PurchaseSumsView, currency: CurrencyCode) {
     val fig = entry.fig
     val part = entry.part
-    ValueTiles(
-        market = (fig?.avgPrice ?: part?.avgPrice)?.let { fmtMoney(it, currency) }
-            ?: stringResource(R.string.gallery_card_no_market),
-        // The tile's order (ManualTileFooter), then the purchases listed below: the tile said
-        // „unbekannt“ above a list of priced purchases.
-        purchase = (
-            fig?.avgPurchasePrice ?: fig?.unitPrice ?: fig?.purchasePrice
-                ?: part?.avgPurchasePrice ?: part?.unitPrice ?: part?.purchasePrice
-                ?: sums.averagePrice
-            )?.let { fmtMoney(it, currency) }
-            ?: stringResource(R.string.detail_purchase_none),
+    ManualValueTiles(
+        market = fig?.avgPrice ?: part?.avgPrice,
+        purchase = fig?.avgPurchasePrice ?: fig?.unitPrice ?: fig?.purchasePrice
+            ?: part?.avgPurchasePrice ?: part?.unitPrice ?: part?.purchasePrice
+            ?: sums.averagePrice,
         pnl = fig?.pnlPercent ?: part?.pnlPercent,
-        modifier = Modifier.padding(horizontal = Spacing.large).padding(bottom = Spacing.medium),
+        currency = currency,
     )
 }
 

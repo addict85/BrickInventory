@@ -2,6 +2,10 @@ package ch.brickinventoryapp.data.share
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import ch.brickinventoryapp.data.testing.ShareTls
+import ch.brickinventoryapp.data.testing.ShareTls.CADDY_ROOT
+import ch.brickinventoryapp.data.testing.ShareTls.cert
+import ch.brickinventoryapp.data.testing.ShareTls.trusting
 import ch.brickinventoryapp.dataapi.instructions.DownloadFailed
 import ch.brickinventoryapp.dataapi.share.ShareResult
 import ch.brickinventoryapp.dataapi.share.SharedInstruction
@@ -33,6 +37,7 @@ import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -40,16 +45,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
 import java.net.InetAddress
-import java.security.KeyFactory
-import java.security.KeyStore
-import java.security.cert.CertificateFactory
-import java.security.cert.X509Certificate
-import java.security.spec.PKCS8EncodedKeySpec
 import java.util.Base64
 import java.util.concurrent.TimeUnit
-import javax.net.ssl.KeyManagerFactory
-import javax.net.ssl.SSLContext
-import javax.net.ssl.TrustManagerFactory
 import javax.net.ssl.X509ExtendedTrustManager
 
 /**
@@ -84,6 +81,8 @@ import javax.net.ssl.X509ExtendedTrustManager
  *   M  wanted() sending null instead of `condition?.identifier` → red „the owner's filters …“ (no condition=U)
  *   O  (15.12.2026) requestCode() without the pinPending() check → red „a link's own root counts only once typed
  *      in …“ (the request reaches the server); pinPending() without the system-root branch → red there too
+ *   P  (15.12.2026) remove() without clients.drop() → red „a revoked share ends …“ (one open connection, the same
+ *      client)
  *   N  partsFacts() asking the colours before looking at the first answer → red „hidden purchase prices …“
  *      (5 requests); the overview mapping with costBasis ?: Money.NULL → red there too (0 instead of null)
  */
@@ -107,7 +106,8 @@ class ShareRepositoryTest {
         system: X509ExtendedTrustManager = trusting(CADDY_ROOT),
         dns: Dns = Dns.SYSTEM,
         store: GuestShareStore = GuestShareStore(ctx, vault, BrickJson, lockWipe),
-    ) = ShareRepositoryImpl(store, ShareClients({ system }, BrickJson, dns), Dispatchers.IO, scope, lockWipe)
+        clients: ShareClients = ShareClients({ system }, BrickJson, dns),
+    ) = ShareRepositoryImpl(store, clients, Dispatchers.IO, scope, lockWipe)
 
     @After
     fun tearDown() {
@@ -116,11 +116,7 @@ class ShareRepositoryTest {
     }
 
     private fun start(vararg bodies: Pair<Int, String>) {
-        val ks = KeyStore.getInstance("PKCS12").apply { load(null) }
-        val key = KeyFactory.getInstance("EC").generatePrivate(PKCS8EncodedKeySpec(Base64.getDecoder().decode(ROOT_SHEET_KEY)))
-        ks.setKeyEntry("k", key, PW, arrayOf(cert(ROOT_SHEET), cert(CADDY_ROOT)))
-        val kmf = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm()).apply { init(ks, PW) }
-        server.useHttps(SSLContext.getInstance("TLS").apply { init(kmf.keyManagers, null, null) }.socketFactory, false)
+        server.useHttps(ShareTls.serverSockets(), false)
         for ((status, body) in bodies) server.enqueue(MockResponse().setResponseCode(status).setBody(body))
         server.start()
     }
@@ -263,13 +259,18 @@ class ShareRepositoryTest {
     @Test
     fun `a revoked share ends with the server's reason and can be removed`() = runBlocking {
         start(200 to SENT, 200 to CONFIRMED, 410 to EXPIRED, 200 to LOGGED_OUT)
-        val repo = repository()
+        val clients = ShareClients({ trusting(CADDY_ROOT) }, BrickJson)
+        val repo = repository(clients = clients)
         val id = confirmed(repo)
         assertEquals(ShareResult.Ended(expired = true), repo.sets(id, SharedSetsQuery(), 1))
+        val held = clients.server(host(), null)
         repo.remove(id)
         assertTrue(repo.shares.value.isEmpty())
         repeat(3) { server.takeRequest() }
         assertEquals("/api/v2/share/logout", server.takeRequest(1, TimeUnit.SECONDS)!!.path)
+        // Nothing of the removed share's server stays open: its client is gone with its idle connections.
+        assertEquals("open connections after removal", 0, held.http.connectionPool.connectionCount())
+        assertNotSame("the removed share's client stays", held, clients.server(host(), null))
     }
 
     /** The last 32 hex characters, as the guest copies them from the owner's web app or the browser. */
@@ -323,7 +324,6 @@ class ShareRepositoryTest {
     }
 
     private companion object {
-        val PW = "test".toCharArray()
         val LINK = "L".repeat(43)
         const val GUEST = "guest-token-0123456789"
         const val EXPIRED = """{"success":false,"code":"share_expired","error":"abgelaufen"}"""
@@ -362,19 +362,6 @@ class ShareRepositoryTest {
         const val PDF = "%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\n%%EOF\n"
         const val MISSING = "File not found"
 
-        fun cert(b64: String): X509Certificate = CertificateFactory.getInstance("X.509")
-            .generateCertificate(Base64.getDecoder().decode(b64).inputStream()) as X509Certificate
-
-        fun trusting(root: String): X509ExtendedTrustManager {
-            val ks = KeyStore.getInstance("PKCS12").apply { load(null) }
-            ks.setCertificateEntry("w", cert(root))
-            return TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
-                .apply { init(ks) }.trustManagers.filterIsInstance<X509ExtendedTrustManager>().first()
-        }
-
         const val ROOT = "MIIBlTCCATugAwIBAgIUCbgn7Upu9fEAMGToKKauXo+baGUwCgYIKoZIzj0EAwIwFzEVMBMGA1UEAwwMQnJpY2sgV3VyemVsMCAXDTI2MTAzMDE1NDI1OFoYDzIxMjYxMDA2MTU0MjU4WjAXMRUwEwYDVQQDDAxCcmljayBXdXJ6ZWwwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAR8FJcl3BEyvVpJgfQ/T5qw/+pweuS6179KUZKyiCZGxiBp5q11Lyk/Z/qZ3lYWC8vf5F1vn/BNqU7bbKB3HhkPo2MwYTAdBgNVHQ4EFgQUXGDtWh02N49g+YF9OEkqvnoC1EgwHwYDVR0jBBgwFoAUXGDtWh02N49g+YF9OEkqvnoC1EgwDwYDVR0TAQH/BAUwAwEB/zAOBgNVHQ8BAf8EBAMCAQYwCgYIKoZIzj0EAwIDSAAwRQIhALnFIf/TxItrcCD4WHUT6D3XfqsMqHQ8Rx7Qjc7304s4AiADtT8yG+NtvZHTDM/cmC/eJWf/LsA1xnJTA5yXuGlxzg=="
-        const val CADDY_ROOT = "MIIBlTCCATugAwIBAgIUWfsD4SFXkS/uYDWYXA+OWZbAS0owCgYIKoZIzj0EAwIwFzEVMBMGA1UEAwwMQ2FkZHkgV3VyemVsMCAXDTI2MTAzMDIyMjg0NFoYDzIxMjYxMDA2MjIyODQ0WjAXMRUwEwYDVQQDDAxDYWRkeSBXdXJ6ZWwwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAASudcnAk+7NFzlNgXJlzLpv1WNLgSrYkYdxzHKOI9CAGktSDWCmqhJfXKbJezy/XJtJhb8No+g98CcCX+K4RZ7wo2MwYTAdBgNVHQ4EFgQULpDKa+iFWhIS/Vl4s94pdZYH43QwHwYDVR0jBBgwFoAULpDKa+iFWhIS/Vl4s94pdZYH43QwDwYDVR0TAQH/BAUwAwEB/zAOBgNVHQ8BAf8EBAMCAQYwCgYIKoZIzj0EAwIDSAAwRQIgDuvgqOOE7zjj0LE3ZMADdJ6CbM9zLc9uZyPLXQIcJ24CIQDvseM//f4Ymtat2eDiE0guayf6MFBXQwVmUEAs/h5jsA=="
-        const val ROOT_SHEET = "MIIBwjCCAWigAwIBAgIUJ5bQK16akXTtVJGiddkeeCeimhAwCgYIKoZIzj0EAwIwFzEVMBMGA1UEAwwMQ2FkZHkgV3VyemVsMCAXDTI2MTAzMDIyMjg0NFoYDzIxMjYxMDA2MjIyODQ0WjAUMRIwEAYDVQQDDAlsb2NhbGhvc3QwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAQkCXdFDKqjNGrBKlNNRxL4eL+CDWRzYEeNTxLPedxdqAmZELd0QILkTpIU3gnrMSNC92sr9JqJMj6bI6rbtqwHo4GSMIGPMAwGA1UdEwEB/wQCMAAwDgYDVR0PAQH/BAQDAgeAMBMGA1UdJQQMMAoGCCsGAQUFBwMBMBoGA1UdEQQTMBGCCWxvY2FsaG9zdIcEfwAAATAdBgNVHQ4EFgQUAZczQX6xjqiWuzi8ceAiL8aMRSgwHwYDVR0jBBgwFoAULpDKa+iFWhIS/Vl4s94pdZYH43QwCgYIKoZIzj0EAwIDSAAwRQIhAIDDuQsj3wEuClpl1bZMDbJQ1fnXG3pDWbfkcK9Nbkj1AiAoe+I71U9V5jog/wz5Y5bOc2YbEAw1q+grLMsqMP1jUA=="
-        const val ROOT_SHEET_KEY = "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgqZs7tPJIE6CpMc2pY0PdwG3yxUHoNpKYXMHNMTymB+KhRANCAAQkCXdFDKqjNGrBKlNNRxL4eL+CDWRzYEeNTxLPedxdqAmZELd0QILkTpIU3gnrMSNC92sr9JqJMj6bI6rbtqwH"
     }
 }

@@ -122,9 +122,12 @@ Bildcaches, PDFs, Widget-Zahlen, Absturzberichte und alle Meldungen der App sind
 weg, die Marke des Preisalarms ebenfalls. Zuletzt erneuert `StoreKey` den
 Schlüssel (Datei und Keystore-Alias neu): Was mit dem alten verschlüsselt war, auch
 gelöschte Reste auf dem Flash, ist nicht mehr lesbar. `LogoutCleansEverythingTest`
-prüft das ausgeführt. Gast-Zugänge geteilter Sammlungen bleiben: Sie gehören nicht
-zum Konto und haben einen eigenen Schlüssel. Entfernen in „Mit mir geteilt“ beendet die
-Gastsitzung am Server und löscht den Zugang.
+prüft das ausgeführt. Gast-Zugänge geteilter Sammlungen gehören nicht zum Konto und haben
+einen eigenen Schlüssel; öffnen sie sich aber ohne Anmeldung, sähe die nächste Person am
+Gerät fremde Sammlungen. Darum bietet die Abmeldung „Auch „Mit mir geteilt“ entfernen“ an,
+standardmässig an: Jeder Zugang beendet seine Gastsitzung am Server und wird gelöscht, dann
+meldet sich das Konto ab. Wer sie behalten will, wählt die Option ab. Entfernen in „Mit mir
+geteilt“ tut dasselbe für einen Zugang.
 
 **Token und Ablagen unter `setUnlockedDeviceRequired`** (`UnlockVault`): Preisalarm,
 Widget und Ausgang arbeiten im Hintergrund nur in einem Prozess, der seit dem letzten

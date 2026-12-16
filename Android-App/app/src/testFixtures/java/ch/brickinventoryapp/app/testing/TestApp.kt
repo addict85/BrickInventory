@@ -40,6 +40,7 @@ import ch.brickinventoryapp.purchases.PurchasesViewModel
 import ch.brickinventoryapp.security.TrustStore
 import ch.brickinventoryapp.session.SessionRepository
 import ch.brickinventoryapp.share.ui.ShareLinks
+import ch.brickinventoryapp.share.ui.viewmodel.ReceivedViewModel
 import ch.brickinventoryapp.state.testing.NumbersTexts
 import ch.brickinventoryapp.state.ui.MandatorySteps
 import ch.brickinventoryapp.state.ui.OutboxNotifier
@@ -132,6 +133,8 @@ class TestApp(
             put<AccountDesignViewModel> { t.track(AccountDesignViewModel(testAccountRepository(t.api), t.session)) }
             put<CrashReportViewModel> { t.track(CrashReportViewModel(CrashReports.None, t.io)) }
             put<PurchasesViewModel> { world.purchases() }
+            // More asks whether the device holds received shares; the sample device holds none.
+            put { ReceivedViewModel(NoShares) }
             put<TrashViewModel> {
                 t.track(
                     TrashViewModel(

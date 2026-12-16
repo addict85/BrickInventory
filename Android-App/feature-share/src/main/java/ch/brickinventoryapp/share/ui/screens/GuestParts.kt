@@ -30,15 +30,18 @@ import ch.brickinventoryapp.model.domain.PartView
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.share.ui.viewmodel.Loaded
 import ch.brickinventoryapp.share.ui.viewmodel.Paged
+import ch.brickinventoryapp.ui.components.LocalOpenDetail
 import ch.brickinventoryapp.ui.components.Moved
 import ch.brickinventoryapp.ui.components.ReadableColumns
 import ch.brickinventoryapp.ui.components.SkeletonRaster
 import ch.brickinventoryapp.ui.components.SortMenu
 import ch.brickinventoryapp.ui.components.categoryTranslator
 import ch.brickinventoryapp.ui.components.colorTranslator
+import ch.brickinventoryapp.ui.components.detailKey
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.theme.colorFromHex
 import ch.brickinventoryapp.uiinventory.parts.ManualPartTile
+import ch.brickinventoryapp.uiinventory.parts.PART_COLUMN
 import ch.brickinventoryapp.uiinventory.parts.PartCard
 import ch.brickinventoryapp.uiinventory.parts.PartTableRow
 import ch.brickinventoryapp.uiinventory.parts.PartsFilterEntry
@@ -74,6 +77,8 @@ public class GuestPartsActions(
     public val more: () -> Unit,
     public val refresh: () -> Unit,
     public val open: (partNumber: String, colorId: Int) -> Unit,
+    /** A single part opens the owner's page of a manual entry, a part from sets its sheet. */
+    public val openManual: (partNumber: String, colorId: Int) -> Unit,
 )
 
 /** The owner's three orders, under their words on the wire. */
@@ -123,7 +128,7 @@ public fun GuestParts(
         val manual = state.manual.value?.rows.orEmpty()
         when {
             page == null && failure != null -> AreaFailure(failure, actions.refresh)
-            page == null -> SkeletonRaster(ReadableColumns(120.dp), tileHeight = 164.dp, spacing = Spacing.small)
+            page == null -> SkeletonRaster(ReadableColumns(PART_COLUMN), tileHeight = 164.dp, spacing = Spacing.small)
             page.rows.isEmpty() && manual.isEmpty() && (active.isNotEmpty() || searchInput.isNotBlank()) -> NoHits(searchInput)
             else -> PullToRefreshBox(isRefreshing = state.parts.loading, onRefresh = actions.refresh, modifier = Modifier.fillMaxSize()) {
                 PartsGrid(state, page, manual, env, actions, gridState)
@@ -223,10 +228,12 @@ private fun PartsGrid(
     gridState: LazyGridState,
 ) {
     val distinct = remember(page.rows) { page.rows.distinctBy { "${it.partNumber}-${it.colorId}" } }
+    // The part whose detail is open next to it (wide window); its tile is marked, as the owner's.
+    val chosen = LocalOpenDetail.current
     val table = state.query.withSets
     LazyVerticalGrid(
         state = gridState,
-        columns = ReadableColumns(120.dp),
+        columns = ReadableColumns(PART_COLUMN),
         modifier = Modifier.testTag("guest-parts"),
         contentPadding = PaddingValues(Spacing.medium),
         horizontalArrangement = Arrangement.spacedBy(Spacing.small),
@@ -239,7 +246,14 @@ private fun PartsGrid(
                 key = "manual-header"
             ) { SectionHeader(stringResource(R.string.parts_manual_section)) }
             items(manual, key = { "manual-${it.id}" }) { part ->
-                Moved { ManualPartTile(part, env.serverUrl, env.imageLoader, env.currency) { actions.open(part.partNumber, part.colorId) } }
+                Moved {
+                    ManualPartTile(
+                        part,
+                        env.serverUrl,
+                        env.imageLoader,
+                        env.currency
+                    ) { actions.openManual(part.partNumber, part.colorId) }
+                }
             }
             if (distinct.isNotEmpty()) {
                 item(
@@ -258,7 +272,13 @@ private fun PartsGrid(
                 if (table) {
                     PartTableRow(part, env.serverUrl, env.imageLoader, open)
                 } else {
-                    PartCard(part, env.serverUrl, env.imageLoader, open)
+                    PartCard(
+                        part,
+                        env.serverUrl,
+                        env.imageLoader,
+                        open,
+                        picked = chosen == detailKey("part", part.partNumber, part.colorId)
+                    )
                 }
             }
         }

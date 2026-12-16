@@ -33,6 +33,7 @@ import ch.brickinventoryapp.share.ui.viewmodel.RedeemUiState
 import ch.brickinventoryapp.share.ui.viewmodel.ShareProblem
 import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.HintText
+import ch.brickinventoryapp.ui.components.OverlayGuard
 import ch.brickinventoryapp.ui.components.Subpage
 import ch.brickinventoryapp.ui.theme.ReadingWidth
 import ch.brickinventoryapp.ui.theme.Spacing
@@ -74,11 +75,18 @@ public fun RedeemScreen(
                 Text(stringResource(R.string.share_send_code))
             }
         } else {
+            // The code opens someone's collection: no foreign window may tap it in, as at the other code entries.
+            OverlayGuard()
             Text(stringResource(R.string.share_code_sent), style = MaterialTheme.typography.bodyMedium)
+            val wrong = state.problem == ShareProblem.WrongCode
             OutlinedTextField(
                 value = code,
-                onValueChange = { code = it.filter { c -> c.isLetterOrDigit() }.take(CODE_MAX) },
+                // Digits only, as the number keyboard offers them: the server's codes have eight.
+                onValueChange = { code = it.filter { c -> c.isDigit() }.take(CODE_MAX) },
                 label = { Text(stringResource(R.string.share_code_label)) },
+                isError = wrong,
+                // At the field, where the screen reader is when the code is wrong.
+                supportingText = if (wrong) ({ ErrorMessage(stringResource(R.string.share_wrong_code)) }) else null,
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { onConfirm(code) }),
@@ -90,7 +98,7 @@ public fun RedeemScreen(
             }
             TextButton(onClick = onRequestCode, enabled = !state.busy) { Text(stringResource(R.string.share_resend)) }
         }
-        state.problem?.let { problem ->
+        state.problem?.takeIf { it != ShareProblem.WrongCode || !state.codeSent }?.let { problem ->
             val text = problemText(problem, owner = "")
             ErrorMessage(listOf(text.title, text.text).filter { it.isNotBlank() }.joinToString(" "), Modifier.testTag("share-problem"))
         }

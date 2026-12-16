@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -22,6 +23,7 @@ import ch.brickinventoryapp.share.ui.viewmodel.RedeemViewModel
 import ch.brickinventoryapp.share.ui.viewmodel.ShareProblem
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,6 +43,9 @@ import org.robolectric.annotation.Config
  *   E  RedeemScreen without the stop for LinkLost → red „the code step shows the lost link …“ (send button stays)
  *   F  the problem back to a plain Text in the error colour → red „a wrong code says so“ (no live region: TalkBack
  *      stays silent); the code field without contentType → red there too („autofill offers the mailed code“)
+ *   G  the field without isError → red „a wrong code says so“ (no Error on share-code); the filter back to
+ *      isLetterOrDigit → red „nothing is mailed …“ (confirm 1234ab5678)
+ *   H  RedeemScreen without OverlayGuard → red „the code entry is protected against overlays“
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -74,7 +79,7 @@ class RedeemTest {
         val vm = show()
         assertEquals(emptyList<String>(), server.calls)
         compose.onNodeWithTag("share-send-code").performClick()
-        compose.onNodeWithTag("share-code").performTextInput("1234 5678")
+        compose.onNodeWithTag("share-code").performTextInput("1234 56ab78")
         compose.onNodeWithText(text(R.string.share_confirm)).performClick()
         compose.waitForIdle()
         assertEquals(listOf("open", "confirm 12345678"), server.calls)
@@ -93,6 +98,17 @@ class RedeemTest {
         ).assertExists()
         val field = compose.onNodeWithTag("share-code").fetchSemanticsNode()
         assertEquals("autofill offers the mailed code", ContentType.SmsOtpCode, field.config.firstOrNull { it.value is ContentType }?.value)
+        // At the field: the field itself is marked, and the sentence stands once, below it.
+        compose.onNodeWithTag("share-code").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Error))
+        assertEquals(1, compose.onAllNodes(hasText(text(R.string.share_wrong_code), substring = true)).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun `the code entry is protected against overlays`() {
+        show()
+        compose.onNodeWithTag("share-send-code").performClick()
+        compose.waitForIdle()
+        assertTrue("touches through a foreign window would get through", compose.activity.window.decorView.filterTouchesWhenObscured)
     }
 
     @Test
