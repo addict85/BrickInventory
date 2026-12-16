@@ -129,7 +129,7 @@ async function loadVouchers() {
           ico: 'voucher',
           title: tRaw('vouchers.empty'),
           text: tRaw('vouchers.empty_hint'),
-          button: { text: tRaw('vouchers.first'), click: 'focusField', arg: 'v-number', kind: 'bs' },
+          button: { text: tRaw('vouchers.first'), click: 'focusField', arg: 'v-number', kind: 'bs voucher-first' },
         }),
   );
   // Sum, "query all" and export have nothing to do without vouchers.

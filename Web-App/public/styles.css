@@ -1395,6 +1395,8 @@ p.mon-quiet{margin:0 0 .35rem}
   :is(#tab-profile,#tab-vouchers,#tab-alerts,#tab-locations,#tab-household) > :is(.ph,.sgroup-label,.danger-zone){grid-column:1 / -1}
   :is(#tab-profile,#tab-vouchers,#tab-alerts,#tab-locations,#tab-household) > .ssec{max-width:none;margin:0 0 1.25rem}
   #tab-profile > .danger-zone{max-width:none}
+  /* The voucher form stands right beside the empty list here; a second "add voucher" only repeated its title. */
+  #vouchers-list .empty-actions:has(.voucher-first){display:none}
 }
 
 /* Tiles of a row equally high: name at most two lines, year/theme and badges one line each, price and date
