@@ -1534,6 +1534,15 @@ input.alert-field[inputmode=decimal]{width:7.5em}
 .account-nav .settings-link{border-left:0;border-bottom:3px solid transparent;border-radius:0;white-space:nowrap}
 #tab-profile [tabindex="-1"],#tab-monitor .mon-title{scroll-margin-top:72px}
 @media(max-width:700px){.account-nav{flex-wrap:nowrap;overflow-x:auto}.account-nav .settings-link{flex:none}}
+/* Narrow, the account shows only the chosen section (account.js): the page stays one section long, and
+   its bar wraps instead of scrolling, so no tab stands cut off at the edge. The chosen tab is underlined. */
+@media(max-width:700px){
+  #tab-profile .account-nav{flex-wrap:wrap;overflow-x:visible}
+  #tab-profile .account-nav .settings-link{flex:1 1 auto;justify-content:center;white-space:normal}
+  #tab-profile .account-nav .settings-link[aria-current]{border-bottom-color:var(--b600);color:var(--b700,var(--b600))}
+  #tab-profile .account-nav[data-more]::after,#tab-profile .account-nav[data-more]::before{content:none}
+  #tab-profile[data-section] [data-account-section]:not(.account-current){display:none}
+}
 
 /* Setup: one service per step, the buttons in a fixed footer. */
 .wiz-title{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;font-size:var(--fs-4);font-weight:700;margin:0 0 .5rem}
