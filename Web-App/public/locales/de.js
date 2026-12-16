@@ -437,10 +437,9 @@ window.I18N_DE = {
   'pk.without_domain': 'Passkeys sind auf diesem Server noch nicht eingerichtet – bitte den Administrator fragen.',
   'pk.browser': 'Dieser Browser kann hier keine Passkeys benutzen (nur über HTTPS).',
   'apk.title': 'App herunterladen',
-  'apk.hint':
-    'Immer die neuste Fassung, direkt aus der Ablage auf GitHub. Android fragt beim Öffnen der Datei nach der Erlaubnis, Apps aus dieser Quelle zu installieren.',
-  'apk.badge_small': 'Direkt herunterladen',
-  'apk.badge_big': 'Android-App (APK)',
+  'apk.hint': 'Im Google Play Store installieren. Neue Fassungen kommen dort automatisch.',
+  'apk.badge_small': 'Im Google Play Store',
+  'apk.badge_big': 'Android-App',
   'settings.qr.title': 'QR-Code für die Android-App',
   'settings.qr.hint':
     'Scanne diesen Code in der Android-App, um Server-URL und Anmeldung automatisch zu konfigurieren. Der Code ist 5 Minuten gültig und kann nur einmal verwendet werden.',

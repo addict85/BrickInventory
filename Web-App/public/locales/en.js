@@ -432,10 +432,9 @@ window.I18N_EN = {
   'pk.without_domain': 'Passkeys are not set up on this server yet – please ask the administrator.',
   'pk.browser': 'This browser cannot use passkeys here (HTTPS only).',
   'apk.title': 'Download the app',
-  'apk.hint':
-    'Always the latest build, straight from the release on GitHub. Android will ask for permission to install apps from this source when you open the file.',
-  'apk.badge_small': 'Direct download',
-  'apk.badge_big': 'Android app (APK)',
+  'apk.hint': 'Install it from the Google Play Store. New versions arrive there automatically.',
+  'apk.badge_small': 'On the Google Play Store',
+  'apk.badge_big': 'Android app',
   'settings.qr.title': 'QR code for the Android app',
   'settings.qr.hint':
     'Scan this code in the Android app to configure server URL and login automatically. The code is valid for 5 minutes and can only be used once.',

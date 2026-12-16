@@ -409,10 +409,9 @@ window.I18N_IT = {
   'pk.without_domain': 'Le passkey non sono ancora configurate su questo server – rivolgiti all’amministratore.',
   'pk.browser': 'Questo browser non può usare passkey qui (solo HTTPS).',
   'apk.title': 'Scarica l’app',
-  'apk.hint':
-    'Sempre l’ultima versione, direttamente dalla release su GitHub. Android chiede l’autorizzazione a installare app da questa fonte quando apri il file.',
-  'apk.badge_small': 'Download diretto',
-  'apk.badge_big': 'App Android (APK)',
+  'apk.hint': 'Installala dal Google Play Store. Le nuove versioni arrivano lì automaticamente.',
+  'apk.badge_small': 'Sul Google Play Store',
+  'apk.badge_big': 'App Android',
   'settings.qr.title': 'Codice QR per l’app Android',
   'settings.qr.hint':
     'Scansiona questo codice nell’app Android per configurare automaticamente URL del server e accesso. Il codice è valido 5 minuti e può essere usato una sola volta.',
