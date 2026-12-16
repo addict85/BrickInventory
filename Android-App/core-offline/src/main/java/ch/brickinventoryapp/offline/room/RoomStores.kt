@@ -6,6 +6,7 @@ import ch.brickinventoryapp.model.domain.EntryValues
 import ch.brickinventoryapp.model.domain.asMoney
 import ch.brickinventoryapp.model.local.Local
 import ch.brickinventoryapp.model.local.StockKind
+import ch.brickinventoryapp.offline.CreatedSet
 import ch.brickinventoryapp.offline.Editing
 import ch.brickinventoryapp.offline.FilterColumns
 import ch.brickinventoryapp.offline.HeldItem
@@ -131,14 +132,17 @@ internal class RoomOutbox @Inject constructor(
         held?.let { hold(area, it) }
         dao.remove(id)
     }
+
     override suspend fun attemptFailed(id: Long) = dao.attemptFailed(id)
+
     override suspend fun empty() {
         dao.empty()
         db.held().empty()
     }
 
-    override suspend fun accept(area: String, id: Long, follow: Rebase?) = db.withTransaction {
+    override suspend fun accept(area: String, id: Long, follow: Rebase?, created: CreatedSet?) = db.withTransaction {
         dao.remove(id)
+        created?.let { remember(area, CREATED_SETS, it.id, json.encodeToString(CreatedSetRow.serializer(), CreatedSetRow.of(it))) }
         if (follow != null) {
             for (z in dao.all(area)) {
                 val e = read(z)?.editing ?: continue
@@ -148,6 +152,15 @@ internal class RoomOutbox @Inject constructor(
             }
         }
     }
+
+    // Like discarded items: rows of their own kind in `stock`, durable without a new table and gone with sign-out.
+    override suspend fun createdSets(area: String): List<CreatedSet> = stock.read(area, CREATED_SETS).mapNotNull { z ->
+        runCatching { json.decodeFromString(CreatedSetRow.serializer(), z.content) }.getOrNull()?.let {
+            CreatedSet(z.key, it.requested, it.created)
+        }
+    }
+
+    override suspend fun adopted(area: String, id: String) = stock.deleteKeys(area, CREATED_SETS, listOf(id))
 
     override suspend fun hold(area: String, item: HeldItem) {
         val server = item.server?.let { json.encodeToString(ServerF1.serializer(), ServerF1.of(it)) }
@@ -199,10 +212,15 @@ internal class RoomOutbox @Inject constructor(
     private val stock get() = db.stock()
 
     override suspend fun rememberDiscarded(area: String, v: DiscardedItem) {
-        val position = stock.read(area, DISCARDED).maxOfOrNull { it.position }?.plus(1) ?: 0
         val content = json.encodeToString(DiscardedRow.serializer(), DiscardedRow(v.target, v.message, v.httpCode, v.unreadable))
-        stock.deleteKeys(area, DISCARDED, listOf(v.id))
-        stock.addOne(listOf(InventoryRow(area, DISCARDED, v.id, position, content)))
+        remember(area, DISCARDED, v.id, content)
+    }
+
+    /** One row of an outbox [kind] in `stock`, behind the ones already there. */
+    private suspend fun remember(area: String, kind: String, key: String, content: String) {
+        val position = stock.read(area, kind).maxOfOrNull { it.position }?.plus(1) ?: 0
+        stock.deleteKeys(area, kind, listOf(key))
+        stock.addOne(listOf(InventoryRow(area, kind, key, position, content)))
     }
 
     override fun discarded(area: String): Flow<List<DiscardedItem>> =
@@ -242,12 +260,18 @@ internal const val DISCARDED = "AUSGANG_VERWORFEN"
 
 @Serializable
 internal data class DiscardedRow(
-    @SerialName(
-        "ziel"
-    ) val target: String,
-    @SerialName(
-        "meldung"
-    ) val message: String,
+    @SerialName("ziel") val target: String,
+    @SerialName("meldung") val message: String,
     val httpCode: Int? = null,
-    @SerialName("unlesbar") val unreadable: Boolean = false
+    @SerialName("unlesbar") val unreadable: Boolean = false,
 )
+
+/** The kind under which sets created from the outbox wait in `stock` until their tile is replaced. */
+internal const val CREATED_SETS = "OUTBOX_CREATED_SET"
+
+@Serializable
+internal data class CreatedSetRow(val requested: String, val created: String) {
+    companion object {
+        fun of(c: CreatedSet) = CreatedSetRow(c.requested, c.created)
+    }
+}

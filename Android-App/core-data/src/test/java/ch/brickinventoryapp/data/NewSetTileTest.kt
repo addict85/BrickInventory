@@ -43,8 +43,8 @@ import java.util.Collections
  *   B  in CreateWithStore always the bare RecordSet again → red “the streamed add …”
  *      (name null when Done arrives)
  *   C  adoptGalleryRow() without the area comparison → red “a row fetched while the account …”
- *   D  (stage 6f) Reconcile without the call of sender.settled() → red “a set sent from the
- *      outbox …” (only the bare local row „7820“, no server row)
+ *   D  (stage 6f) Reconcile without the call of adoptCreated() after the send → red “a set sent from
+ *      the outbox …” (only the bare local row „7820“, no server row)
  *   E  adoptOne() without laying the waiting edits over the row → red “a set sent from the
  *      outbox …” (quantity 1 instead of 3 while the +2 still waits)
  */
