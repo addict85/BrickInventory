@@ -42,18 +42,17 @@ function report(k: Pick<FinancesContext, 'clock'>, msg: string) {
   if (_log.length > 50) _log.length = 50;
 }
 
-// `string | number`: getGlobalSetting() delivers text, other callers a number.
 async function fetchAndCachePrice(
   k: FinancesContext,
   setNumber: string,
   condition: string,
   guideType: string,
   currency: string,
-  forceTtlHours?: string | number,
+  forceTtlHours = 0,
 ) {
   if (withoutBricklinkPrice(await k.catalog.catalogEntry(setNumber), k.clock.now())) return 'skipped_gear';
 
-  const ttl = Math.max(1, parseInt(String(forceTtlHours ?? ''), 10));
+  const ttl = Math.max(1, forceTtlHours);
   // The same freshness rule as in the request path: a zero row is retried after six hours as well.
   const present = await priceFromCache(k, setNumber, condition, currency, ttl);
   if (cacheUsable(present, ttl, k.clock.now())) return 'skipped';
@@ -135,7 +134,7 @@ async function refreshSet(
   sn: string,
   states: string[],
   currency: string,
-  ttl: string,
+  ttl: number,
   st: RunState,
 ) {
   let last = 'skipped';
@@ -162,7 +161,7 @@ async function refreshSet(
 /** 'sold' = prices actually achieved in the last six months; five sets in parallel. */
 async function refreshAccount(kx: FinancesContext, userId: number, setNumbers: string[], st: RunState, k?: JobContext) {
   const currency = await kx.settings.userValue(userId, 'currency', DEFAULT_CURRENCY);
-  const ttlHours = (await kx.settings.globalValue('price_cache_ttl', '24')) || '24';
+  const ttlHours = await kx.settings.globalSetting('price_cache_ttl');
   const valid = setNumbers.filter(sn => /^[a-zA-Z0-9]+-\d+$/.test(sn));
   // Three queries per account instead of per set.
   const states = await statesPerSet(kx, userId, valid);

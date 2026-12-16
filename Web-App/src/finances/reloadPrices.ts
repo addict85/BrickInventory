@@ -9,7 +9,7 @@ import type { FinancesContext } from './context';
 
 type Item = Payload<'price_refresh'>['items'][number];
 
-async function fetchOne(k: FinancesContext, p: Item, uid: number, currency: string, ttl: string): Promise<void> {
+async function fetchOne(k: FinancesContext, p: Item, uid: number, currency: string, ttl: number): Promise<void> {
   if (p.kind === 'set') await fetchPrice(k, p.number, p.condition, 'sold', currency, ttl);
   else if (p.kind === 'part') await fetchPartPrice(k, p.number, p.color, p.condition, currency, ttl);
   else if (p.kind === 'minifig') await fetchMinifigPrice(k, p.number, p.condition, currency, ttl);
@@ -18,7 +18,7 @@ async function fetchOne(k: FinancesContext, p: Item, uid: number, currency: stri
 
 /** If the daily quota is exhausted, the rest waits until tomorrow; a single failure does not stop the list. */
 async function reloadPrices(kx: FinancesContext, n: Payload<'price_refresh'>, k: JobContext): Promise<void> {
-  const ttl = (await kx.settings.globalValue('price_cache_ttl', '24')) || '24';
+  const ttl = await kx.settings.globalSetting('price_cache_ttl');
   for (const [i, p] of n.items.entries()) {
     checkAbort(k);
     if (!(await kx.externalSources.quotaFree('bricklink')).allowed)

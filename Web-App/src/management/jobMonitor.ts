@@ -255,7 +255,7 @@ async function schedules(
     };
   from.priceJob = {
     type: 'interval',
-    minutes: parseInt((await k.settings.globalValue('price_job_interval_minutes')) || '60', 10),
+    minutes: await k.settings.globalSetting('price_job_interval_minutes'),
   };
   return from;
 }

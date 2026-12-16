@@ -110,8 +110,7 @@ async function postAdminCacheClear(d: Deps, req: ContractRequest<'POST /api/v2/a
 }
 
 async function getAdminCacheTtl(d: Deps) {
-  const ttl = await d.settings.globalValue('price_cache_ttl');
-  return { ttl: ttl || '24' };
+  return { ttl: String(await d.settings.globalSetting('price_cache_ttl')) };
 }
 
 async function postAdminCacheTtl(d: Deps, req: ContractRequest<'POST /api/v2/admin/cache-ttl'>) {
@@ -138,7 +137,7 @@ async function putAdminApiLimits(d: Deps, req: ContractRequest<'PUT /api/v2/admi
   if (rebrickable !== undefined) await d.settings.setGlobalValue('api_limit_rebrickable', rebrickable);
   if (bricklink !== undefined) await d.settings.setGlobalValue('api_limit_bricklink', bricklink);
   if (brickset !== undefined) {
-    const oldLimit = parseInt((await d.settings.globalValue('api_limit_brickset')) || '100', 10);
+    const oldLimit = await d.settings.globalSetting('api_limit_brickset');
     await d.settings.setGlobalValue('api_limit_brickset', brickset);
     await d.management.bricksetLimitSet(oldLimit, Number(brickset));
   }
