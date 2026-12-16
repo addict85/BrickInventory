@@ -45,12 +45,6 @@ export async function rememberBlNumbers(
   );
 }
 
-/** So that the same part is not queried again and again; a mapping
- * once found stays. */
-export function rememberBlNumberUnchanged(k: CatalogContext, kind: BlKind, rbId: string): Promise<void> {
-  return k.blMapping.noteLookedUp(kind, rbId);
-}
-
 /** null for "no differing one known" — no row and row without value
  * together. Whoever must tell them apart asks blFetchNumber. */
 export function blNumberOf(
@@ -87,13 +81,19 @@ export async function blFetchNumbers(
   return out;
 }
 
-export function rememberBlColorNumber(k: CatalogContext, colorId: number, blColorId: number): Promise<void> {
-  return k.blMapping.writeBlColorNumber(colorId, blColorId);
+/** The catalog sync is the only writer; a duplicate color id keeps its last number. */
+export async function rememberBlColorNumbers(k: CatalogContext, pairs: { colorId: number; blColorId: number }[]) {
+  const unique = [...new Map(pairs.map(p => [p.colorId, p])).values()];
+  if (!unique.length) return;
+  await k.blMapping.writeBlColorNumbers(
+    unique.map(p => p.colorId),
+    unique.map(p => p.blColorId),
+  );
 }
 
-/** Rebrickable delivers `ext_ids` as a list or the list directly. */
-type ExternalNumbers = { external_ids?: { BrickLink?: { ext_ids?: number[] } & number[] } } | null | undefined;
-export function blColorNumberFrom(color: ExternalNumbers): number | null {
-  const id = color?.external_ids?.BrickLink?.ext_ids?.[0] ?? color?.external_ids?.BrickLink?.[0];
-  return id ?? null;
+/** Rebrickable color id → BrickLink color number; empty until the catalog sync loaded it. */
+export async function blColorChart(k: CatalogContext): Promise<Map<number, number>> {
+  const chart = new Map<number, number>();
+  for (const r of await k.blMapping.blColorNumbers()) chart.set(Number(r.id), Number(r.bl_color_id));
+  return chart;
 }

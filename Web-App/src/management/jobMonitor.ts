@@ -247,16 +247,12 @@ function pdfTile(): Tile {
 async function schedules(
   k: ManagementContext,
 ): Promise<Record<string, { type: string; time?: string; minutes?: number }>> {
+  // One read for all tiles: a query per job would grow with every new daily job.
+  const values = await k.settings.globalValuesWithoutSecrets();
   const from: Record<string, { type: string; time?: string; minutes?: number }> = {};
   for (const dj of DAILY_JOBS)
-    from[dj.monitorKey] = {
-      type: 'daily',
-      time: (await k.settings.globalValue(`job_time_${dj.name}`)) || dj.default,
-    };
-  from.priceJob = {
-    type: 'interval',
-    minutes: parseInt((await k.settings.globalValue('price_job_interval_minutes')) || '60', 10),
-  };
+    from[dj.monitorKey] = { type: 'daily', time: values[`job_time_${dj.name}`] || dj.default };
+  from.priceJob = { type: 'interval', minutes: parseInt(values.price_job_interval_minutes || '60', 10) };
   return from;
 }
 
