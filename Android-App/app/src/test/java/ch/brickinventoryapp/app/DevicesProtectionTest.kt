@@ -192,7 +192,8 @@ class DevicesProtectionTest {
             override fun decrypt(saved: String) = saved
         }
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        return TokenStore(TokenParts(store, vault, details, trust, scope, LockWipe(), DeviceLock { false }), { RedemptionPlanner {} }) to Device(trust, appearance)
+        val parts = TokenParts(store, vault, details, trust, scope, LockWipe(), DeviceLock { false })
+        return TokenStore(parts, { RedemptionPlanner {} }) to Device(trust, appearance)
     }
 
     /**
