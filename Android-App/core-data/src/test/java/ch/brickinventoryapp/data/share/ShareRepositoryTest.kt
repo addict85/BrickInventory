@@ -81,6 +81,8 @@ import javax.net.ssl.X509ExtendedTrustManager
  *   M  wanted() sending null instead of `condition?.identifier` → red „the owner's filters …“ (no condition=U)
  *   O  (15.12.2026) requestCode() without the pinPending() check → red „a link's own root counts only once typed
  *      in …“ (the request reaches the server); pinPending() without the system-root branch → red there too
+ *   Q  pinPending() taking clients.systemRoots for every host → red „a link's own root counts only once typed in …“
+ *      (localhost:… and 192.168.1.20:3000 count at once)
  *   P  (15.12.2026) remove() without clients.drop() → red „a revoked share ends …“ (one open connection, the same
  *      client)
  *   N  partsFacts() asking the colours before looking at the first answer → red „hidden purchase prices …“
@@ -294,7 +296,7 @@ class ShareRepositoryTest {
 
     @Test
     fun `a link's own root counts only once typed in, a system root at once`() = runBlocking {
-        start(200 to SENT, 200 to SENT)
+        start(200 to SENT)
         val own = spkiFingerprint(cert(CADDY_ROOT))
         val repo = repository(trusting(ROOT))
         assertTrue(repo.pinPending(host(), own))
@@ -305,10 +307,15 @@ class ShareRepositoryTest {
         repo.typeIn(own)
         assertFalse(repo.pinPending(host(), own))
         assertEquals(ShareResult.Ok(Unit), repo.requestCode(host(), own, LINK))
-        // Where the system knows the root, the link only narrows what is valid anyway.
+        // Where the system knows the root, the link only narrows what is valid anyway: on a public name.
         val public = repository(trusting(CADDY_ROOT))
-        assertFalse(public.pinPending(host(), own))
-        assertEquals(ShareResult.Ok(Unit), public.requestCode(host(), own, LINK))
+        assertFalse(public.pinPending("brick.example:443", own))
+        // On this device or a private network no public CA certifies, so the system root counts only typed in.
+        for (local in listOf(host(), "192.168.1.20:3000", "[fd00::1]:443", "10.0.0.2", "[fe80::1]", "127.0.0.1:8443")) {
+            assertTrue(local, public.pinPending(local, own))
+        }
+        public.typeIn(own)
+        assertFalse("typed in, the local host counts", public.pinPending(host(), own))
     }
 
     @Test
