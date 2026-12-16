@@ -45,13 +45,13 @@ internal class QrSignIn(private val page: LoginPage, private val pins: QrPinRule
     ) {
         val newValue = addresses.normalize(serverUrl)
         pins.qrRejected(serverUrl, newValue, fingerprint, pinSwitchInput)?.let { sentence ->
-            state.update { it.copy(login = Operation.Failed(Message.Resource(sentence))) }
+            state.update { it.copy(login = Operation.Failed(Message.Resource(sentence)), refused = null) }
             return
         }
         val key = if (fingerprint != null || leaf != null) pins.pinKey(newValue) else null
         val held = HeldPins(store)
         page.scope.launch {
-            state.update { it.copy(login = Operation.Running) }
+            state.update { it.copy(login = Operation.Running, refused = null) }
             if (key != null && fingerprint != null) store.holdBefore(key, fingerprint)
             if (key != null && leaf != null) store.holdLeafBefore(key, leaf)
             // The scanned address is only a pairing target until the browser and the account-yes confirm

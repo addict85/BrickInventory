@@ -88,6 +88,7 @@ class ShellPhotoTest {
     @After
     fun tearDown() {
         Locale.setDefault(before)
+        studio.flat()
         world.close()
     }
 
@@ -179,6 +180,36 @@ class ShellPhotoTest {
         ) { Scaffold(gallery) }
         studio.pause()
         studio.photo("scaffold-font200")
+    }
+
+    /**
+     * A phone across at 200 %: the side bar labels every destination (the window is wide enough), the gallery
+     * stands as rows. Counter-check (to be seen red when recorded): MainScaffold passing `iconsOnly = true`
+     * always → labels missing.
+     */
+    @Test
+    fun scaffoldLandscapeFont200() {
+        val gallery = world.gallery().also { it.loadSets() }
+        studio.show(
+            "scaffold-font200",
+            device = "landscape",
+            font = 2.0f,
+            ready = galleryDone(gallery),
+            condition = { gallery.galleryState.value }
+        ) { Scaffold(gallery) }
+        studio.pause()
+        studio.photo("scaffold-font200", device = "landscape")
+    }
+
+    /**
+     * A foldable on the table: the gallery sizes its entries for the half above the fold, so rows instead of
+     * tiles cut by the hinge. Counter-check (to be seen red when recorded): rememberTabletopFold() returning
+     * null → tiles across the fold.
+     */
+    @Test
+    fun scaffoldTabletop() {
+        studio.halfOpened()
+        scaffoldPhoto("tabletop")
     }
 
     /** Scrolled at 200 %: the switcher has yielded with the app bar, the sets take the height. */
