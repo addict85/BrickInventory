@@ -14,6 +14,8 @@ import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.testing.PhotoStudio
 import ch.brickinventoryapp.ui.testing.PhotoStudio.Companion.level
+import ch.brickinventoryapp.uiinventory.outbox.WaitingChangesDialog
+import ch.brickinventoryapp.uiinventory.outbox.WaitingList
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -58,7 +60,7 @@ class WaitingChangesPhotoTest {
         changes = listOf(
             WaitingChange(7, WaitingChange.Kind.SET_ADDED, "10276-1", SAVED, 1),
             WaitingChange(8, WaitingChange.Kind.SET_QUANTITY, "10001-1", SAVED + 60_000L, -1),
-        ),
+        ).map { it.shown() },
         held = listOf(
             HeldChange(
                 3,
@@ -79,7 +81,7 @@ class WaitingChangesPhotoTest {
                 message = "keine Berechtigung",
                 httpCode = 403,
             ),
-        ),
+        ).map { it.shown() },
     ) {}
 
     private fun listPhoto(dark: Boolean, font: Float) {
