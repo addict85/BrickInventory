@@ -26,6 +26,8 @@ test('toasts on the phone leave the focused button free', { timeout: 180_000 }, 
   const { b, until } = app;
   await b.evaluate(`location.hash = '#/konto'; true`);
   await until(`!!document.querySelector('#sf-surface [data-click="setupSecondFactor"]')`, 'profile');
+  // On the phone the account shows one section at a time.
+  await b.evaluate(`document.querySelector('.account-nav a[data-arg="account-t-sf"]').click(); true`);
   await b.evaluate(`document.querySelector('#sf-surface [data-click="setupSecondFactor"]').click(); true`);
   await until(`document.getElementById('stepup-modal').classList.contains('open')`, 'step-up');
   await b.evaluate(`document.getElementById('su-pw').value = 'app-Passwort-1';

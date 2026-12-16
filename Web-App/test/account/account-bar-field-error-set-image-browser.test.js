@@ -94,12 +94,13 @@ test('account bar, field error in the grid, bottom bar, set image', { concurrenc
     [390, true],
     [1280, false],
   ])
+    // On the phone the account shows one section and is too short to scroll (account-jump-bar-browser).
     for (const dark of [false, true])
       for (const [viewName, hash, bar] of [
         ['Konto', '#/konto', '#tab-profile .account-nav'],
         ['Hintergrundarbeiten', '#/hintergrund', '#tab-monitor .account-nav'],
         ['Einstellungen', '#/verwaltung/benutzer', '#global-settings-grid > .settings-nav'],
-      ])
+      ].filter(([viewName]) => !(phone && viewName === 'Konto')))
         await t.test(
           `M2 ${width} px ${dark ? 'dark' : 'light'}: jump bar ${viewName} scrolls with the page`,
           async () => {

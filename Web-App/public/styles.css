@@ -1395,6 +1395,8 @@ p.mon-quiet{margin:0 0 .35rem}
   :is(#tab-profile,#tab-vouchers,#tab-alerts,#tab-locations,#tab-household) > :is(.ph,.sgroup-label,.danger-zone){grid-column:1 / -1}
   :is(#tab-profile,#tab-vouchers,#tab-alerts,#tab-locations,#tab-household) > .ssec{max-width:none;margin:0 0 1.25rem}
   #tab-profile > .danger-zone{max-width:none}
+  /* The voucher form stands right beside the empty list here; a second "add voucher" only repeated its title. */
+  #vouchers-list .empty-actions:has(.voucher-first){display:none}
 }
 
 /* Tiles of a row equally high: name at most two lines, year/theme and badges one line each, price and date
@@ -1418,6 +1420,12 @@ p.mon-quiet{margin:0 0 .35rem}
 #gallery .price-badge .price-kind{flex:1 1 100%;font-size:var(--fs-0);line-height:1.3}
 #gallery .price-badge .price{white-space:nowrap}
 #gallery .price-badge .price-pnl{white-space:nowrap;text-align:right;margin-left:auto}
+/* Only the tiles near the screen are laid out and painted: with hundreds of sets every scroll and filter
+   otherwise recomputed the whole wall. "auto" remembers a drawn tile's height, so the scroll bar stays put. */
+#gallery .sc{content-visibility:auto;contain-intrinsic-size:auto 22rem}
+/* The brick studs stand above the tile; the paint containment that comes with it would cut them off. */
+[data-theme="brick"] #gallery .sgrid:not(.set-rows) .sc{content-visibility:visible}
+.list-count{margin:var(--sp-4) 0 0;text-align:center;font-size:var(--fs-1);color:var(--mut)}
 #gallery .scb > .price-badge[hidden] + .tile-date{margin-top:auto}
 #gallery .tile-date{min-height:1.35em}
 /* The price box closes the tile at the bottom, the purchase date stands above it: a wrapping date otherwise
@@ -1528,6 +1536,15 @@ input.alert-field[inputmode=decimal]{width:7.5em}
 .account-nav .settings-link{border-left:0;border-bottom:3px solid transparent;border-radius:0;white-space:nowrap}
 #tab-profile [tabindex="-1"],#tab-monitor .mon-title{scroll-margin-top:72px}
 @media(max-width:700px){.account-nav{flex-wrap:nowrap;overflow-x:auto}.account-nav .settings-link{flex:none}}
+/* Narrow, the account shows only the chosen section (account.js): the page stays one section long, and
+   its bar wraps instead of scrolling, so no tab stands cut off at the edge. The chosen tab is underlined. */
+@media(max-width:700px){
+  #tab-profile .account-nav{flex-wrap:wrap;overflow-x:visible}
+  #tab-profile .account-nav .settings-link{flex:1 1 auto;justify-content:center;white-space:normal}
+  #tab-profile .account-nav .settings-link[aria-current]{border-bottom-color:var(--b600);color:var(--b700,var(--b600))}
+  #tab-profile .account-nav[data-more]::after,#tab-profile .account-nav[data-more]::before{content:none}
+  #tab-profile[data-section] [data-account-section]:not(.account-current){display:none}
+}
 
 /* Setup: one service per step, the buttons in a fixed footer. */
 .wiz-title{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;font-size:var(--fs-4);font-weight:700;margin:0 0 .5rem}
