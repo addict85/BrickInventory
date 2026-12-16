@@ -3,7 +3,7 @@ import { tRaw } from '../../../i18n.js';
 import { api, apiRaw } from '../../generic/api.js';
 import { ico, G, setHtml, emptyState } from '../../generic/dom.js';
 import { fmtDate, fmtMoney, amountForField, counted } from '../../generic/format.js';
-import { responseError, amountFromField, fieldError } from '../../generic/form.js';
+import { responseError, amountFromField, fieldError, toggleSecret } from '../../generic/form.js';
 import { toast } from '../../generic/messages.js';
 import { accountCurrency, settingsSnapshot } from '../../core/state.js';
 import { COUNTRY_TO_CURRENCY } from '../../generic/currencies.js';
@@ -157,6 +157,8 @@ function clearForm() {
     const e = el(id);
     if (e) e.value = '';
   }
+  // A revealed PIN field would show the next voucher's PIN in plain text.
+  if (el('v-pin')?.type === 'text') toggleSecret('v-pin');
   const file = el('v-pdf');
   if (file) {
     file.value = '';
