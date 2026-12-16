@@ -1,16 +1,20 @@
 /**
  * The data key lives outside data/: from DATA_KEY_FILE, default
- * <APP_ROOT>/keys/data-key. An older installation with
- * data/.datenschluessel or the names from before the English rename
- * (schluessel/datenschluessel) keeps running and gets a warning; two
- * different keys stop the start. Every case runs in its own process
- * with its own APP_ROOT.
+ * <APP_ROOT>/keys/data-key. A key in data/.datenschluessel is moved there
+ * (or, as a copy of it, deleted); where that fails, operation refuses the
+ * start. The names from before the English rename (schluessel/datenschluessel)
+ * keep running with a warning; two different keys stop the start. Every case
+ * runs in its own process with its own APP_ROOT.
  *
  * Counter-checks (measured 01.11.2026):
  *   A  keyFile() without config().dataKeyFile → red: “the
  *      key from DATA_KEY_FILE …"
- *   B  fallback to data/.datenschluessel removed → red: “an old
- *      installation …" (new key, the old secrets would be lost)
+ *   B  fallback to data/.datenschluessel removed → red: “a key in data/ is
+ *      moved …" (new key, the old secrets would be lost)
+ *   I  leaveDataFolder() not called → red: “a key in data/ is moved …” and “a copy in
+ *      data/ …” (the file stays in data/)
+ *   J  refuseOrWarn() only warning, also in operation → red: “in operation a key that
+ *      cannot leave data/ …” (exit 0)
  *   C  comparison of the two files removed → red: “two different …"
  *   D  (30.11.2026) the /run/secrets/ check in dataKey() removed → red: “a missing Docker
  *      secret stops the start …” (a fresh key appears)
@@ -71,7 +75,7 @@ test('the key from DATA_KEY_FILE is used, nothing ends up in data/', t => {
   fs.writeFileSync(file, k + '\n', { mode: 0o600 });
   const r = load(root, { DATA_KEY_FILE: file });
   assert.equal(r.key, k, r.error);
-  assert.doesNotMatch(r.error, /Datenordner/);
+  assert.doesNotMatch(r.error, /data folder/);
   assert.deepEqual(fs.readdirSync(path.join(root, 'data')), []);
 });
 
@@ -85,21 +89,49 @@ test('without a key it is created under keys/, readable only by the owner', t =>
   assert.equal(load(root).key, r.key, 'the second start takes the same one');
 });
 
-test('an old installation with data/.datenschluessel keeps running and is warned', t => {
+test('a key in data/ is moved to the key file, readable only by the owner', t => {
   const root = installation(t),
     previous = randomValue();
-  fs.writeFileSync(path.join(root, 'data', '.datenschluessel'), previous, { mode: 0o600 });
+  fs.writeFileSync(path.join(root, 'data', '.datenschluessel'), previous, { mode: 0o644 });
   const fresh = path.join(root, 'keys', 'data-key');
   const r = load(root, { DATA_KEY_FILE: fresh });
   assert.equal(r.key, previous, r.error);
-  assert.match(r.error, /lies in the data folder .*move the file.*UPGRADE\.md/s);
-  assert.equal(fs.existsSync(fresh), false, 'a second key was created');
-  // After the move: no more warning.
-  fs.mkdirSync(path.dirname(fresh));
-  fs.renameSync(path.join(root, 'data', '.datenschluessel'), fresh);
+  assert.equal(fs.readFileSync(fresh, 'utf8').trim(), previous);
+  assert.equal(fs.statSync(fresh).mode & 0o077, 0);
+  assert.deepEqual(fs.readdirSync(path.join(root, 'data')), [], 'the key stayed in data/');
+  assert.match(r.error, /moved out of the data folder/);
   const afterwards = load(root, { DATA_KEY_FILE: fresh });
   assert.equal(afterwards.key, previous);
-  assert.doesNotMatch(afterwards.error, /Datenordner/);
+  assert.doesNotMatch(afterwards.error, /data folder/);
+});
+
+test('a copy in data/ of the key file is deleted', t => {
+  const root = installation(t),
+    k = randomValue();
+  fs.mkdirSync(path.join(root, 'keys'));
+  fs.writeFileSync(path.join(root, 'keys', 'data-key'), k);
+  fs.writeFileSync(path.join(root, 'data', '.datenschluessel'), `${k}\n`);
+  const r = load(root);
+  assert.equal(r.key, k, r.error);
+  assert.deepEqual(fs.readdirSync(path.join(root, 'data')), []);
+});
+
+test('in operation a key that cannot leave data/ refuses the start; in development it warns', t => {
+  const root = installation(t),
+    previous = randomValue();
+  const old = path.join(root, 'data', '.datenschluessel');
+  fs.writeFileSync(old, previous);
+  const readOnly = `require('node:fs').linkSync = () => {
+      throw Object.assign(new Error('EROFS: read-only file system, link'), { code: 'EROFS' });
+    };`;
+  const refused = load(root, { NODE_ENV: 'production' }, readOnly);
+  assert.equal(refused.key, null, 'the start went on with the key in data/');
+  assert.match(refused.error, /cannot be moved.*start refused.*UPGRADE\.md#datenschluessel-ort/s);
+  assert.equal(fs.readFileSync(old, 'utf8'), previous, 'the only key was deleted');
+  const warned = load(root, { NODE_ENV: 'development' }, readOnly);
+  assert.equal(warned.key, previous, warned.error);
+  assert.match(warned.error, /cannot be moved/);
+  assert.equal(fs.existsSync(path.join(root, 'keys', 'data-key')), false);
 });
 
 test('two different keys stop the startup: in data/, or under the old and the new name', t => {

@@ -49,6 +49,9 @@
  *   U  (16.12.2026) numeric-row-fields.grit without its fixture → red: "22 plugins …"/"no fixture for
  *      numeric-row-fields.grit"; its includes in biome.json without the repository folders → red:
  *      "numeric-row-fields.ts reports what biome/numeric-row-fields.grit says: nothing reported"
+ *   V  (16.12.2026) ui-url-attributes.grit without `after JsTemplateChunkElement()` matching the attribute
+ *      (regex r"^zz$") → red: "ui-url-attributes.ts reports what biome/ui-url-attributes.grit says: nothing
+ *      reported"; without its fixture → red: "23 plugins …"/"no fixture for ui-url-attributes.grit"
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -92,7 +95,7 @@ test('every grit plugin reports its planted violation and nothing else', t => {
     hitFiles.add(slash(d.location.path));
   }
   const plugins = fs.readdirSync(path.join(ROOT, 'biome')).filter(f => f.endsWith('.grit'));
-  assert.equal(plugins.length, 22, `${plugins.length} plugins; a new one needs a fixture`);
+  assert.equal(plugins.length, 23, `${plugins.length} plugins; a new one needs a fixture`);
   const fixtures = filesIn(path.join(FIXTURES, 'biome')).map(f => path.basename(f, path.extname(f)));
   for (const plugin of plugins) {
     const name = path.basename(plugin, '.grit');
