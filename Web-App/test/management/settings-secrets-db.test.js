@@ -7,8 +7,8 @@
  *
  * Also: mail server, account and sender are only seen by the admin.
  * Counter-check (measured on 28.10.2026): ONLY_ADMIN row removed in
- * globaleFuerAnsicht() → red: “settings never hand out secrets in plain text”.
- * Counter-check (measured on 29.10.2026): geheimnisMaske() again appends the last
+ * globalValuesForView() → red: “settings never hand out secrets in plain text”.
+ * Counter-check (measured on 29.10.2026): secretMask() again appends the last
  * four characters → red: “… the mask of bricklink_consumer_secret reveals 4711”.
  *
  * Counter-check (01.12.2026, routes now from the contract): secretMask() returns the value → red

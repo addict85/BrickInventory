@@ -13,7 +13,7 @@
  *      scrolls in its box, “Stand” lies outside)
  *   C  locale() again with fallback 'de-CH' → red: “number format …”,
  *      “foreign currency …” and “a language change rebuilds generated select fields, aria-label and placeholders” (placeholder “z. B. 79.99”)
- *   D  einstandZelle() without the branch for kaufpreis_original → red:
+ *   D  purchaseAmount() without the branch for original_purchase_total → red:
  *      “foreign currency and tile …”
  *   E  loadLocations() fills the select from /v2/storage again → red:
  *      “new storage location …”

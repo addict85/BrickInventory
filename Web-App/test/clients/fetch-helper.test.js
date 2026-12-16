@@ -6,11 +6,11 @@
  * — so the test sees the real caller, not only the helper.
  *
  * Counter-checks (measured on 01.11.2026):
- *   A  in src/images/setImages.ts the old fetch (https.get with
- *      tryGet(res.headers.location)) brought back → red: “downloadSetImage
+ *   A  in src/images/setImages.ts the old fetch (https.get that
+ *      follows res.headers.location unchecked) brought back → red: “downloadSetImage
  *      survives every redirect" (uncaughtException ERR_INVALID_URL)
  *   B  in fetch.ts the host list only checked for the start address
- *      (nextRedirect without o.hosts, sprung() only at u === start) → red:
+ *      (nextRedirect without o.hosts, redirectHop() only at u === start) → red:
  *      “foreign host is rejected" and “downloadSetImage survives …"
  *   C  in fetch.ts the count in the data handler of fetchHttps removed → red:
  *      “body without length over the limit"

@@ -3,7 +3,7 @@
  * a shortened tag or a value that is too short is unreadable, a regular one stays readable.
  *
  * Counter-checks (measured 16.11.2026):
- *   A  `authTagLength` and the minimum length deleted in oeffne() → red: “a 4-byte tag …”
+ *   A  `authTagLength` and the minimum length deleted in open() → red: “a 4-byte tag …”
  *      (the empty plain text was accepted, value and file)
  *   B  only the minimum length deleted (authTagLength stays) → green: Node then rejects the
  *      short tag itself; the minimum length is the second line, only A turns red

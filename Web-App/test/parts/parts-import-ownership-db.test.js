@@ -8,7 +8,7 @@
  *      account as before) → red: “a foreign set is not imported” and
  *      “the main account imports the sub-account's set for its owner”
  *   B  throttle removed → red: “at most 30 imports per hour per account”
- *   C  the marker `_leer` not read in alleTeileDesSets() → red: “an
+ *   C  the marker `_leer` not read in allSetParts() → red: “an
  *      empty response is remembered” (two fetches instead of one)
  *   D  (14.11.2026) in importPartsForSet() again a catch that reports
  *      and delivers 0 (formerly importPartsForSet) → red: “a failed

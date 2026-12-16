@@ -6,7 +6,7 @@
  * Counter-checks (measured on 11.11.2026):
  *   A  withAccessEnd() without db.transaction (fn called directly) → red:
  *      “reset: password and token stay” and “other accesses …”
- *   B  beendeAndereZugaenge() calls the body directly instead of via withAccessEnd()
+ *   B  endOther() calls the body directly instead of via withAccessEnd()
  *      → red: “other accesses: the token stays”
  */
 const test = require('node:test');

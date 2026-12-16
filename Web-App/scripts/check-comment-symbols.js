@@ -14,15 +14,49 @@ const path = require('node:path');
 const { parseSync } = require('@swc/core');
 
 const ROOT = path.join(__dirname, '..');
-/** Where comments are checked. */
-const CHECKED = ['server.ts', 'src', 'routes', 'jobs', 'db', 'clients', 'startup', 'public/js', 'public/i18n.js'];
+/** Where comments are checked; a test header's counter-check must name code that still exists, or nobody
+ * can repeat it. */
+const CHECKED = [
+  'server.ts',
+  'src',
+  'routes',
+  'jobs',
+  'db',
+  'clients',
+  'startup',
+  'public/js',
+  'public/i18n.js',
+  'scripts',
+  'test',
+];
 /** Where names may be defined or used; comments in here never count as a definition. */
-const CODE = [...CHECKED, 'scripts', 'test', 'types', 'frontend-types', 'public/locales'];
+const CODE = [...CHECKED, 'types', 'frontend-types', 'public/locales', '.dependency-cruiser.cjs', '../.github/scripts'];
 /** Words in these count as known: SQL columns, JSON keys of shared contracts, compiler options. */
 const WORDS = ['db', '../shared', 'docs/openapi-v2.json', 'tsconfig.json'];
+/** Folders whose shell scripts count as code: the start and operator scripts' functions. */
+const SHELL = ['.', 'scripts'];
 /** Names from outside the repository that comments explain: the WebAuthn user field, the field of an
  * Android key attestation, the Kotlin client's JSON option, the Android keystore's key export. */
-const FOREIGN = new Set(['displayName', 'attestationApplicationId', 'ignoreUnknownKeys', 'PublicKey', 'getEncoded']);
+const FOREIGN = new Set([
+  'displayName',
+  'attestationApplicationId',
+  'ignoreUnknownKeys',
+  'PublicKey',
+  'getEncoded',
+  // The attestation's other fields and the X.509 extensions the tests build.
+  'noAuthRequired',
+  'userAuthType',
+  'osPatchLevel',
+  'getCertificateChain',
+  'digitalSignature',
+  'nameConstraints',
+  // Options of npm, Biome, kotlinx.serialization and Caddy, and the plural suffix of i18n keys.
+  'devDependency',
+  'organizeImports',
+  'encodeDefaults',
+  'trusted_proxies_strict',
+  'x_one',
+]);
 const SKIP = /(?:^|\/)(?:node_modules|dist|coverage|fixtures|chunks)(?:\/|$)|\.bundle\.js$/;
 
 /** @param {string} p @param {(f: string) => boolean} want @returns {string[]} */
@@ -32,6 +66,14 @@ function walk(p, want) {
   if (fs.statSync(abs).isFile()) return want(abs) ? [abs] : [];
   return fs.readdirSync(abs).flatMap(n => walk(path.join(abs, n), want));
 }
+/** The shell scripts directly in a folder. @param {string} dir */
+const shellScripts = dir =>
+  fs.existsSync(dir)
+    ? fs
+        .readdirSync(dir)
+        .filter(n => n.endsWith('.sh'))
+        .map(n => path.join(dir, n))
+    : [];
 const isScript = (/** @type {string} */ f) => /\.(?:[cm]?js|ts)$/.test(f) && !f.endsWith('.d.ts.map');
 
 /** The text a literal node carries (string, template part, regex), else null. @param {any} n */
@@ -121,7 +163,7 @@ function staleIn(file, comments, known) {
   return out;
 }
 
-/** @param {{ root?: string, checked?: string[], code?: string[], words?: string[] }} [o]
+/** @param {{ root?: string, checked?: string[], code?: string[], words?: string[], shell?: string[] }} [o]
  * @returns {string[]} one line per name that occurs nowhere as code */
 function staleNames(o = {}) {
   const base = o.root ?? ROOT;
@@ -136,8 +178,11 @@ function staleNames(o = {}) {
     for (const n of s.names) known.add(n);
     if (checked.has(f)) commentsOf.set(path.relative(base, f), s.comments);
   }
-  for (const f of (o.words ?? WORDS).flatMap(p => walk(rel(p), x => /\.(?:sql|json)$/.test(x))))
-    for (const w of fs.readFileSync(f, 'utf8').match(/[A-Za-z_$][\w$]*/g) ?? []) known.add(w);
+  const wordFiles = [
+    ...(o.words ?? WORDS).flatMap(p => walk(rel(p), x => /\.(?:sql|json)$/.test(x))),
+    ...(o.shell ?? SHELL).flatMap(p => shellScripts(rel(p))),
+  ];
+  for (const f of wordFiles) for (const w of fs.readFileSync(f, 'utf8').match(/[A-Za-z_$][\w$]*/g) ?? []) known.add(w);
   return [...commentsOf].sort(([a], [b]) => a.localeCompare(b)).flatMap(([f, comments]) => staleIn(f, comments, known));
 }
 

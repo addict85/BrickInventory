@@ -15,7 +15,7 @@
  *      (76 px), add set 1280 (126 px), wishlist 390 (108 px gap
  *      between field and message)
  *   D  (15.11.2026) message in the grid cell without checking the neighbors
- *      (feldzelle() only top-aligned) → red: storage locations 1280 and 390
+ *      (fieldCell() only top-aligned) → red: storage locations 1280 and 390
  *      (“Hinzufügen” 27 or 47 px lower)
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).

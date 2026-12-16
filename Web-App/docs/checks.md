@@ -39,7 +39,7 @@ verlangt, dass jede dort genannte Datei auch hier vorkommt.
 | **Prüfskripte** (`scripts/check-*.js`) | | | |
 | `scripts/check-api-contract.js` | `npm run check-contract` (von Hand) | Antworten eines laufenden Servers passen zum Vertrag | eine GET-Route liefert ein Feld ohne Schema |
 | `scripts/check-bundle-size.js` | `npm run lint` | Bündelgrössen (gzip) unter `scripts/bundle-budget.json` | ein Budget unter der gemessenen Grösse |
-| `scripts/check-comment-symbols.js` | `npm run lint` | in Kommentaren genannte Namen gibt es noch, auch blosse Aufrufe | `// siehe ladeSets()` nach der Umbenennung |
+| `scripts/check-comment-symbols.js` | `npm run lint` | in Kommentaren genannte Namen gibt es noch, auch blosse Aufrufe und die Gegenproben in Testköpfen | `// siehe ladeSets()` nach der Umbenennung |
 | `scripts/check-counter-checks.js` | `npm run lint` | jede Gegenprobe im Testkopf nennt einen existierenden Test | `→ red: “ein Test, den es nicht gibt”` |
 | `scripts/check-deprecated.js` | `npm run typecheck:frontend` | die Oberfläche liest kein veraltetes Vertragsfeld | `settings.price_cache_ttl` in `public/js` |
 | `scripts/check-imports.js` | `npm run lint` | eine Importanweisung pro Modul | zwei Wert-Importe aus derselben Datei |

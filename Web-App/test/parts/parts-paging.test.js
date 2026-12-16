@@ -7,7 +7,7 @@
  *   A  in pageFromSummary the color filter again via
  *      `color_id = parseInt(o.color)` → red: “parts list against the database”
  *      (summary: color red)
- *   B  `Math.min(obergrenze, …)` deleted in seitengroesse() → red:
+ *   B  `Math.min(upperLimit, …)` deleted in resolvedPageSize() → red:
  *      “parts list against the database” (page_size 100000 gets through)
  *   C  `total` deleted from the return of partsQuery (live) → red: there
  *   D  in maybeLoadMoreParts the check for the active tab removed →

@@ -9,8 +9,8 @@
  *      database → red: “both instances draw on one budget” and “… 429 on the other”
  *   B  the PDF tickets back in a Map in the voucher compartments → red: “a ticket issued on A is
  *      redeemed once on B”
- *   C  the web lock of the previous version restored (server.ts with holdWebLock, its module and
- *      LOCKS.WEB_PROCESS) → red: “two real servers answer at the same time”
+ *   C  the web lock of the previous version restored (a lock in server.ts with a module of its
+ *      own and a WEB_PROCESS lock name) → red: “two real servers answer at the same time”
  *   D  in claimApiBudget a rejected claim adds its cost → red: “rejected requests do not count”
  *   E  in takeTicket the expiry check `expires_at >= …` replaced by TRUE → red: “after 60 s …”
  *

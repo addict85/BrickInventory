@@ -7,12 +7,12 @@
  * Counter-checks (measured on 28.10.2026):
  *   A  the value written unencrypted in setGlobalSetting → red:
  *      “global keys …”
- *   B  verschluessele() left out in POST /vouchers → red: “voucher PIN …”
- *   C  verschluesseleAltbestand() skips the vouchers → red:
+ *   B  encrypt() left out in POST /vouchers → red: “voucher PIN …”
+ *   C  the start's re-encryption (encryptLegacySecrets(), reencrypt()) skips the vouchers → red:
  *      “legacy stock …” (since 01.11.2026 reencryptNumbers()
  *      also re-encrypts the PIN)
  * Counter-check (measured on 29.10.2026):
- *   D  geheimnisMaske() again appends the last four characters → red:
+ *   D  secretMask() again appends the last four characters → red:
  *      “global keys …”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.

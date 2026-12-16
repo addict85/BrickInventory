@@ -8,15 +8,15 @@
  *   A  in establishSession() `req.session.regenerate(…)` replaced by a
  *      direct call of the callback → red: “the session ID …”
  *      (no new cookie, the old ID stays)
- *   B  in _bump() first `throw 0` (only process memory counts) → red:
+ *   B  in countAttempt() first `throw 0` (only process memory counts) → red:
  *      “a second process sees the lock”
- *   C  in _reserviere() the catch branch replaced by `throw fehler` → red:
+ *   C  in reserve() the catch branch replaced by `throw fehler` → red:
  *      “without a database the memory throttles”
  *   D  in /admin/cache-clear requireApiAdmin replaced by `(_q, _s, n) => n()` →
  *      red: “only … clears the price cache” (200 instead of 403)
  *   E  in minifigs.js the tile with imgUrl(…, false) (bundle rebuilt)
  *      → red: “minifigures and finances request preview images”
- *   F  `closeAllSse()` deleted in herunterfahren() → red: “open
+ *   F  `closeAllSse()` deleted in shutdown() (server.ts) → red: “open
  *      event streams …” (end only after the deadline of 8 s)
  */
 const test = require('node:test');

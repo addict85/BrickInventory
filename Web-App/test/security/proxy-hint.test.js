@@ -17,7 +17,7 @@
  *      deleted → red: “a single client address over an hour is reported — once, with UPSTREAM_PROXY”
  *   F  the time condition (`uhr() - seit < ONE_ADDRESS.ms`) deleted → red:
  *      “a single client address over an hour is reported — once, with UPSTREAM_PROXY”
- *   G  the call of eineAddress() deleted in proxyHint() → red:
+ *   G  the call of onlyClientAddress() deleted in proxyHint() → red:
  *      “a single client address over an hour is reported — once, with UPSTREAM_PROXY”
  */
 const test = require('node:test');

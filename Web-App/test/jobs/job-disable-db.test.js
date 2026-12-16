@@ -6,8 +6,8 @@
  * The timing is forced: a lock on the table holds the
  * occupation (UPDATE … RETURNING) while stoppe() is called.
  *
- * Counter-check (measured 01.11.2026): in pumpe() the check `if (beendet)`
- * after the occupation and the wait for pumpLauf in stoppe() removed → red:
+ * Counter-check (measured 01.11.2026): in pump() (jobs/jobWorker.ts) the check for
+ * the end after the claim and the wait for the pump in stop() removed → red:
  * “switching off during a claim” (status 'laeuft', the handler started).
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
