@@ -5,10 +5,10 @@
  * routes against a real database.
  *
  * Counter-checks (measured on 30.10.2026):
- *   A  in loeseChallengeEin() the DELETE … RETURNING replaced by a SELECT
+ *   A  in consumeChallenge() the DELETE … RETURNING replaced by a SELECT
  *      (challenge valid several times) → red: “a response only applies once …”
  *      (with the passkey without a counter the repetition went through)
- *   B  in anmeldungPruefen() additionally 'https://boese.test' allowed as origin
+ *   B  in verifyAuthentication() additionally 'https://boese.test' allowed as origin
  *      → red: “a foreign origin is rejected”
  *   C  requireUserVerification set to false when logging in without password → red:
  *      “without password user verification is needed”
@@ -16,27 +16,27 @@
  *      → red: “passkey as second factor …” (Bert's passkey opened Anna's account)
  *   E  stored counter ignored (counter: 0, UPDATE without counter condition)
  *      → red: “… and an old counter does not”
- *   F  (31.10.2026) in anmeldungPruefen() `...androidOrigins()` deleted from
+ *   F  (31.10.2026) in verifyAuthentication() `...androidOrigins()` deleted from
  *      expectedOrigin → red: “the registered app logs in …”
  *   G  (31.10.2026) in /passkey/anmelden `mit_token` ignored (always false) →
  *      red: “the registered app logs in …” (no token)
  * Counter-checks (measured 01.11.2026):
  *   H  (30.11.2026) /passkey/register/options drops the step-up proof → red:
  *      “with a second factor a new passkey needs the code” (200 without a code)
- *   I  setPasswordBack() without loescheAlleDesKontos → red: “resetting via mail …”
+ *   I  setPasswordBack() without deleteAllForAccount() → red: “resetting via mail …”
  *   J  hintInBackground() removed in /reset-password → red: “Passkeys”
  *   K  passkeys_widerrufen ignored → red: “a password change revokes passkeys only on request”
- *   L  (11.11.2026) in speichereChallenge() the count condition deleted → red:
+ *   L  (11.11.2026) in storeChallenge() the count condition deleted → red:
  *      “passkey as second factor instead of the TOTP code, only for the own account” (200 instead of 503)
  *   U  (01.12.2026) DELETE /passkeys/:id without proof when no factor is active → red:
  *      “deleting needs the password”
  * Counter-checks (measured 15.11.2026, each on its own; login options now signed instead of stored):
- *   M  in signierteFrist() the comparison of the signature deleted → red: “an invented …”
- *   N  in signierteFrist() the purpose not checked → red: “an invented …” (second factor 200)
- *   O  in anmeldungPruefen() vermerkeVerbraucht() skipped → red: “a response only applies once …”
- *   P  in speichereChallenge() without `WHERE zweck = $3` → red: “login options store nothing …”
+ *   M  in signedDeadline() the comparison of the signature deleted → red: “an invented …”
+ *   N  in signedDeadline() the purpose not checked → red: “an invented …” (second factor 200)
+ *   O  in verifyAuthentication() markConsumed() skipped → red: “a response only applies once …”
+ *   P  in storeChallenge() without `WHERE zweck = $3` → red: “login options store nothing …”
  *      (registering 503 with full login pots)
- *   Q  anmeldeOptionen() additionally with merkeChallenge() → red among others “login options store
+ *   Q  authenticationOptions() additionally with rememberChallenge() → red among others “login options store
  *      nothing …” (rows created) and every login (the note hits the stored row)
  * Counter-checks (measured 29.11.2026, user verification always required):
  *   R  verifyRegistration() with requireUserVerification: false → red: “every option set asks

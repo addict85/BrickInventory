@@ -3,9 +3,9 @@ import express from 'express';
 import type { z } from 'zod';
 import type { Request, Response, NextFunction } from 'express';
 import type { AppConfig } from '../infra/config';
-import { routeFor, type Key, type ResponseBody, type Input, type Query } from '../contract';
+import { routeFor, type AccessOf, type Key, type ResponseBody, type Input, type Query } from '../contract';
 import { unknownFields } from '../contract/unknownFields';
-import { FLAT_INPUT, ErrorBody, PATH, type PathOf, type Route } from '../contract/base';
+import { FLAT_INPUT, ErrorBody, PATH, type Access, type PathOf, type Route } from '../contract/base';
 import { LARGEST_ID, idValue } from '../infra/validate';
 import { handleRouteError, sendError } from './httpResponse';
 import { bodyProofHolds } from './bodyDigest';
@@ -27,7 +27,7 @@ export type ContractRequest<K extends Key, R extends Request = AuthedRequest> = 
 export function ifMatchOf(req: { ifMatch: string | null; apiUser: { user_id: number } }) {
   return req.ifMatch === null ? null : { expected: req.ifMatch, viewerId: req.apiUser.user_id };
 }
-/** The same without requireToken. */
+/** The same for a `public` route: nobody has to be signed in. */
 export type OpenRequest<K extends Key> = ContractRequest<K, Request>;
 
 /** A query value is a text: repeated (?a=1&a=2) it becomes a list, and
@@ -194,13 +194,25 @@ export function checkContract(
   return k.checkContract ? responseAgainstContract : null;
 }
 
-/** Middleware that guarantees the rest of the chain a narrower request (AuthedRequest behind requireToken);
- * only what guard() builds carries `ensures`, not any function in first position. */
+/** Middleware that guarantees the rest of the chain a narrower request (AuthedRequest behind `login`);
+ * `accepts` names the access it enforces, so the router can hold it against the contract. */
 export type Guard<R extends Request> = ((req: Request, res: Response, next: NextFunction) => void) & {
   readonly ensures: (r: R) => R;
+  readonly accepts: Access;
 };
-export function guard<R extends Request>(f: (req: Request, res: Response, next: NextFunction) => void): Guard<R> {
-  return Object.assign(f, { ensures: (r: R) => r });
+export function guard<R extends Request>(
+  accepts: Access,
+  f: (req: Request, res: Response, next: NextFunction) => void,
+): Guard<R> {
+  return Object.assign(f, { ensures: (r: R) => r, accepts });
+}
+const isGuard = (step: unknown): step is Guard<Request> => typeof step === 'function' && 'accepts' in step;
+
+/** The guards the router puts in front of a `login` or `admin` route; built from the account services
+ * (src/account/http/inbox.ts), which this layer does not know. */
+export interface AccessGuards {
+  readonly login: Guard<AuthedRequest>;
+  readonly admin: Guard<AuthedRequest>;
 }
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -244,6 +256,11 @@ type FitsContract<K extends Key, T> = [Surplus<K, T>] extends [never]
 /** An event of a stream in the same envelope as the query's response (contract: `event`). */
 export const inShell = <T extends object>(data: T) => ({ success: true as const, ...data });
 
+/** Keys of guest routes: their guard depends on the shared view, so the route passes it and the router checks it. */
+type GuestKey = { [K in Key]: AccessOf<K> extends 'guest' ? K : never }[Key];
+/** What the router's own guard leaves a handler: an account behind `login` and `admin`. */
+type GuardedRequest<K extends Key> = AccessOf<K> extends 'login' | 'admin' ? AuthedRequest : Request;
+
 type Handler<K extends Key, R extends Request, T extends ReturnValue<K> = ReturnValue<K>> = (
   req: ContractRequest<K, R>,
   res: Reply<K>,
@@ -252,16 +269,16 @@ type IntermediateStep = (req: Request, res: Response, next: NextFunction) => unk
 
 interface ContractRoutes<P extends string> {
   readonly prefix: P;
-  /** Registers the route of the contract key: method, path and types come from it.
-   * If a guard comes first, the route gets its request type. */
-  endpoint<K extends KeyBelow<P>, R extends Request, T extends ReturnValue<K>>(
+  /** Registers the route of the contract key: method, path, types and guard come from it.
+   * A guest route names its guest guard first, and the route gets its request type. */
+  endpoint<K extends KeyBelow<P> & GuestKey, R extends Request, T extends ReturnValue<K>>(
     key: K,
     w: Guard<R>,
     ...steps: [...IntermediateStep[], Handler<K, R, T>]
   ): ContractRouter<P>;
-  endpoint<K extends KeyBelow<P>, T extends ReturnValue<K>>(
+  endpoint<K extends Exclude<KeyBelow<P>, GuestKey>, T extends ReturnValue<K>>(
     key: K,
-    ...steps: [...IntermediateStep[], Handler<K, Request, T>]
+    ...steps: [...IntermediateStep[], Handler<K, GuardedRequest<K>, T>]
   ): ContractRouter<P>;
   /** Mounts a router with the same or a longer prefix. */
   attachOne<Q extends `${P}${string}`>(kind: ContractRouter<Q>): ContractRouter<P>;
@@ -294,8 +311,28 @@ function refuseUndecidedStepUp(key: string, res: Response): void {
   };
 }
 
-/** Checks inputs; the response check (checkContract) sits in front of the routers where the app mounts them. */
-export function contractRouter<P extends string>(prefix: P, o: { largeIds?: boolean } = {}): ContractRouter<P> {
+/** The guard of the route's `access`, first in its chain: no route depends on a guard mounted before it.
+ * A guard passed by hand must be the guest guard of a `guest` route; any other would contradict the contract. */
+function guardSteps(key: string, route: Route, steps: unknown[], guards: AccessGuards | null): unknown[] {
+  const own = steps.find(isGuard);
+  if (route.access === 'guest') {
+    if (!isGuard(steps[0]) || steps[0].accepts !== 'guest')
+      throw new Error(`${key}: a guest route names its guest guard first`);
+    return [];
+  }
+  if (own) throw new Error(`${key}: the router applies the guard of access '${route.access}', the route names its own`);
+  if (route.access === 'public') return [];
+  if (!guards) throw new Error(`${key}: access '${route.access}' needs the router's guards`);
+  return [guards[route.access]];
+}
+
+/** Checks inputs; the response check (checkContract) sits in front of the routers where the app mounts them.
+ * `guards` may be null for a router of `public` and `guest` routes only. */
+export function contractRouter<P extends string>(
+  prefix: P,
+  guards: AccessGuards | null,
+  o: { largeIds?: boolean } = {},
+): ContractRouter<P> {
   // As in the contract: a different spelling is a different route (404), not the same one without an entry.
   const router = express.Router({ caseSensitive: true });
   // A path ID that is too large would otherwise come out of PostgreSQL as a 500; jobs count in bigint (largeIds).
@@ -305,7 +342,7 @@ export function contractRouter<P extends string>(prefix: P, o: { largeIds?: bool
       idValue(value, atMost) === null ? sendError(req, res, 'invalid', 'id_invalid') : next(),
     );
   }
-  const login = (method: string, path: string, steps: unknown[]) =>
+  const mount = (method: string, path: string, steps: unknown[]) =>
     (router as unknown as Record<string, (p: string, ...s: unknown[]) => unknown>)[method.toLowerCase()]?.(
       path,
       ...steps,
@@ -318,8 +355,10 @@ export function contractRouter<P extends string>(prefix: P, o: { largeIds?: bool
       if (!route || !(path === prefix || path.startsWith(`${prefix}/`)))
         throw new Error(`${key} is not in the contract under ${prefix}`);
       const handler = steps.pop() as (req: Request, res: Response) => unknown;
+      const guarded = guardSteps(key, route, steps, guards);
       // As the last step before the route: responses from login and throttle (401, 429) stay.
-      login(method, path.slice(prefix.length) || '/', [
+      mount(method, path.slice(prefix.length) || '/', [
+        ...guarded,
         ...steps,
         (req: Request, res: Response, next: NextFunction) => {
           if (req.baseUrl.toLowerCase() !== prefix.toLowerCase()) throw new WrongMounted(prefix, req.baseUrl);

@@ -2,7 +2,7 @@
  * the job process in a thread of its own, so the web process stays free. */
 import { reportError } from '../../src/infra/error';
 import { streamFileToResponse } from '../../src/http/httpResponse';
-import { guardFor } from '../../src/account/http/inbox';
+import { accessGuards } from '../../src/account/http/inbox';
 import { accountGate } from '../../src/account/http/requestLimits';
 import { openStream, type Stream } from '../../src/account/http/stream';
 import { pdfKey, pdfTexts } from '../../src/instructions';
@@ -70,10 +70,9 @@ function deliverAndCleanOn(
 }
 
 export function buildPdfRouter(d: Pick<Services, 'jobQueue' | 'instructions' | 'account'>) {
-  const { requireToken } = guardFor(d.account);
-  const router = contractRouter('/api/v2');
+  const router = contractRouter('/api/v2', accessGuards(d.account));
 
-  router.endpoint('POST /api/v2/sets/partslist-pdf', requireToken, async req => {
+  router.endpoint('POST /api/v2/sets/partslist-pdf', async req => {
     const uid = req.apiUser.user_id;
     const { sets = [], parts = [] } = req.input;
     if (!parts.length) failDomain('invalid', 'no_parts');
@@ -86,7 +85,7 @@ export function buildPdfRouter(d: Pick<Services, 'jobQueue' | 'instructions' | '
     return { jobId: r.jobId };
   });
 
-  router.endpoint('GET /api/v2/sets/partslist-pdf/status/:jobId', requireToken, async req => {
+  router.endpoint('GET /api/v2/sets/partslist-pdf/status/:jobId', async req => {
     const job = await pdfJobReadFor(d, req.pathArgs.jobId, req.apiUser.user_id);
     if (!job) notFound('job_not_found');
     return {
@@ -98,22 +97,17 @@ export function buildPdfRouter(d: Pick<Services, 'jobQueue' | 'instructions' | '
   });
 
   // SSE instead of polling; the stream only sends on change.
-  router.endpoint(
-    'GET /api/v2/sets/partslist-pdf/stream/:jobId',
-    requireToken,
-    accountGate('stream'),
-    async (req, res) => {
-      const jobId = req.pathArgs.jobId;
-      const initial = await pdfJobReadFor(d, jobId, req.apiUser.user_id);
-      if (!initial) notFound('job_not_found');
-      const stream = openStream(d.account, req, res, { onlyChanges: true });
-      stream.send(streamStatus(initial));
-      if (finished(initial.status)) stream.end();
-      else sequenceJob(d, stream, jobId, req.apiUser.user_id);
-    },
-  );
+  router.endpoint('GET /api/v2/sets/partslist-pdf/stream/:jobId', accountGate('stream'), async (req, res) => {
+    const jobId = req.pathArgs.jobId;
+    const initial = await pdfJobReadFor(d, jobId, req.apiUser.user_id);
+    if (!initial) notFound('job_not_found');
+    const stream = openStream(d.account, req, res, { onlyChanges: true });
+    stream.send(streamStatus(initial));
+    if (finished(initial.status)) stream.end();
+    else sequenceJob(d, stream, jobId, req.apiUser.user_id);
+  });
 
-  router.endpoint('GET /api/v2/sets/partslist-pdf/download/:jobId', requireToken, async (req, res) => {
+  router.endpoint('GET /api/v2/sets/partslist-pdf/download/:jobId', async (req, res) => {
     const jobId = req.pathArgs.jobId;
     const pdfPath = await d.instructions.pdf.finishedFile(jobId, req.apiUser.user_id);
     deliverAndCleanOn(d, req, res, jobId, req.apiUser.user_id, pdfPath);

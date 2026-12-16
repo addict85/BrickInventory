@@ -72,12 +72,16 @@ export function minifigsForSet(db: DbInterface, setNumber: string) {
   );
 }
 
-export function minifigInventories(db: DbInterface, minifigNumbers: string[]) {
-  return db.all<{ set_num: string; id: number }>(
-    `SELECT set_num, id FROM ${rbInventoriesTable()} rb_inventories
-     WHERE set_num = ANY($1::text[])
-     ORDER BY version DESC`,
-    [minifigNumbers],
+/** The parts of the newest inventory of every given number (sets or minifigs), in one query. */
+export function partsOfNewestInventories(db: DbInterface, setNumbers: string[]) {
+  return db.all<InventoryPart & { set_num: string }>(
+    `SELECT i.set_num, ip.part_num, ip.color_id, ip.quantity
+     FROM (SELECT DISTINCT ON (set_num) set_num, id FROM ${rbInventoriesTable()} rb_inventories
+            WHERE set_num = ANY($1::text[])
+            ORDER BY set_num, version DESC) i
+     JOIN ${rbInventoryPartsTable()} ip ON ip.inventory_id = i.id
+     WHERE NOT ip.is_spare`,
+    [setNumbers],
   );
 }
 

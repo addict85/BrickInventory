@@ -119,6 +119,7 @@ export const BlColorTable = z.looseObject({
 
 export const routes = {
   'GET /api/v2/parts': {
+    access: 'login',
     response: PartsResponse,
     query: query({
       accounts: Q.accounts,
@@ -136,27 +137,32 @@ export const routes = {
     }),
   },
   'GET /api/v2/parts/:partNumber/:colorId/sets': {
+    access: 'login',
     small: true,
     response: UsingSetsResponse,
     query: query({ accounts: Q.accounts }),
   },
-  'GET /api/v2/parts/stats': { response: PartsStatsResponse, query: query({ accounts: Q.accounts }) },
-  'GET /api/v2/parts/brick-colors': { small: true, response: BrickColorsResponse },
+  'GET /api/v2/parts/stats': { access: 'login', response: PartsStatsResponse, query: query({ accounts: Q.accounts }) },
+  'GET /api/v2/parts/brick-colors': { access: 'login', small: true, response: BrickColorsResponse },
   'GET /api/v2/parts/colors': {
+    access: 'login',
     small: true,
     response: PartsFilterColorsResponse,
     query: query({ accounts: Q.accounts }),
   },
   'GET /api/v2/parts/categories': {
+    access: 'login',
     small: true,
     response: PartsCategoriesResponse,
     query: query({ accounts: Q.accounts }),
   },
   'GET /api/v2/parts/manual': {
+    access: 'login',
     response: ManualPartsResponse,
     query: query({ accounts: Q.accounts, search: Q.text(), storage: Q.text(), ...PAGE }),
   },
   'PUT /api/v2/parts/:partNumber/:colorId/color': {
+    access: 'login',
     response: PartColorResponse,
     query: query({ owner: Q.account }),
     input: z.strictObject({
@@ -166,6 +172,7 @@ export const routes = {
     }),
   },
   'POST /api/v2/parts/owned': {
+    access: 'login',
     response: HoldingResponse,
     query: query({ accounts: Q.accounts }),
     input: z.strictObject({
@@ -179,11 +186,9 @@ export const routes = {
         .optional(),
     }),
   },
-  'POST /api/v2/parts': {
-    response: AddPartResponse,
-    input: NewManualPart,
-  },
+  'POST /api/v2/parts': { access: 'login', response: AddPartResponse, input: NewManualPart },
   'PUT /api/v2/parts/:partNumber/:colorId': {
+    access: 'login',
     query: query({ owner: Q.account }),
     input: z.strictObject({
       quantity: input.quantityOrNothing(0, 100_000).optional(),
@@ -195,11 +200,17 @@ export const routes = {
     precondition: PartEditConflict,
   },
   'DELETE /api/v2/parts/:partNumber/:colorId': {
+    access: 'login',
     input: WITHOUT_BODY,
     response: MovedToTrash,
     query: query({ owner: Q.account }),
     precondition: PartEditConflict,
   },
-  'POST /api/v2/parts/import/csv': { form: true, response: CsvImportResult },
-  'GET /api/v2/parts/bl-color-map': { clients: CALLERS.webFeature, small: true, response: BlColorTable },
+  'POST /api/v2/parts/import/csv': { access: 'login', form: true, response: CsvImportResult },
+  'GET /api/v2/parts/bl-color-map': {
+    access: 'login',
+    clients: CALLERS.webFeature,
+    small: true,
+    response: BlColorTable,
+  },
 } satisfies Record<string, Route>;

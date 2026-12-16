@@ -76,6 +76,8 @@ export async function waitForStartup() {
   let retryNow = () => {};
   const button = G('start-again');
   if (button) button.onclick = () => retryNow();
+  const onOnline = () => retryNow();
+  addEventListener('online', onOnline);
   while (true) {
     try {
       const s = await startupStatus();
@@ -103,15 +105,34 @@ export async function waitForStartup() {
     } catch (e) {
       console.warn('[startup] poll error:', e instanceof Error ? e.message : e);
       errorSince ||= Date.now();
-      if (Date.now() - errorSince >= 6000) showOffline(true);
+      showPollFailure(errorSince);
     }
     await new Promise(r => {
       retryNow = () => r(undefined);
       setTimeout(r, errorSince ? 2000 : 600);
     });
   }
+  removeEventListener('online', onOnline);
   showOffline(false);
   if (ss) ss.hidden = true;
+}
+
+/** Without network the card shows at once; an unreachable server only after six seconds, since a
+ * restart is over by then. @param {number} errorSince */
+function showPollFailure(errorSince) {
+  if (deviceOffline()) showOffline(true, deviceOfflineTexts());
+  else if (Date.now() - errorSince >= 6000) showOffline(true);
+}
+
+/** The browser knows when the device itself has no network; then the reason is clear without waiting. */
+function deviceOffline() {
+  return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
+
+/** Offline the worker only holds the signed-out start page: collection data is not kept on the device
+ * (a shared or lost device would hand it out unencrypted), so the card says so instead of an empty app. */
+function deviceOfflineTexts() {
+  return { title: tRaw('startup.device_offline_title'), text: tRaw('startup.device_offline_text') };
 }
 /**
  * Box above the startup scaffold. Without texts the default "server unreachable"; startup progress and the
@@ -149,6 +170,8 @@ export async function checkSession() {
 const startBoxState = viewState(() => ({
   /** @type {ReturnType<typeof setInterval> | undefined} */
   sessionTimer: undefined,
+  /** @type {(() => void) | undefined} */
+  onOnline: undefined,
 }));
 /**
  * Startup scaffold with reason and "retry", while it's still open whether the session is valid. Throttled,
@@ -157,6 +180,7 @@ const startBoxState = viewState(() => ({
  */
 export function sessionUnresolved(d, waitSec, retry) {
   clearInterval(startBoxState.sessionTimer);
+  if (startBoxState.onOnline) removeEventListener('online', startBoxState.onOnline);
   let remaining = d.status === 429 ? Math.max(5, waitSec || 60) : 15;
   // Throttled, the server's message names minutes while the box counts seconds: two time statements for
   // the same wait. Then only the counter shows, under a title that names the reason.
@@ -164,17 +188,27 @@ export function sessionUnresolved(d, waitSec, retry) {
   // One sentence and the countdown; the status code only as a small detail for whoever reports it.
   const title = throttled ? 'startup.throttled_title' : d.status ? 'startup.session_open' : 'startup.offline_title';
   const code = !throttled && d.status ? ` ${tRaw('startup.error_code', { code: d.status })}` : '';
-  const render = () =>
+  const render = () => {
+    if (!d.status && deviceOffline()) {
+      const o = deviceOfflineTexts();
+      showOffline(true, { ...o, text: `${o.text} ${tRaw('startup.next_attempt', { sek: remaining })}` });
+      return;
+    }
     showOffline(true, {
       title: tRaw(title),
       text: throttled
         ? tRaw('startup.throttled_text', { sek: remaining })
         : `${tRaw('startup.session_open_text')} ${tRaw('startup.next_attempt', { sek: remaining })}${code}`,
     });
+  };
+  // The returning network answers sooner than the countdown; timer, button and event share one attempt.
   const retryAgain = () => {
     clearInterval(startBoxState.sessionTimer);
+    removeEventListener('online', retryAgain);
     retry();
   };
+  startBoxState.onOnline = retryAgain;
+  addEventListener('online', retryAgain);
   render();
   G('start-again').onclick = retryAgain;
   startBoxState.sessionTimer = setInterval(() => {

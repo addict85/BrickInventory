@@ -8,6 +8,7 @@ import ch.brickinventoryapp.data.local.classify
 import ch.brickinventoryapp.data.local.deleteClassify
 import ch.brickinventoryapp.dataapi.stock.ReconcileEvent
 import ch.brickinventoryapp.model.outcome.Outcome
+import ch.brickinventoryapp.offline.CreatedSet
 import ch.brickinventoryapp.offline.Editing
 import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.testing.OutboxStorage
@@ -62,6 +63,8 @@ class OutboxSyncTest {
             brake?.await()
             return response(b)
         }
+
+        override suspend fun adopt(set: CreatedSet, area: String) = Unit
     }
 
     /** Store and outbox held separately: the test checks the outbox, the store doesn't show it. */

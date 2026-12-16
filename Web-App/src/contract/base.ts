@@ -5,7 +5,16 @@
 import { z } from 'zod';
 import { ERRORS, type ErrorCode as Code } from '../infra/errorTexts';
 
+/** Who may call a route. `public`: anyone, the route checks itself what it needs (sign-in, health, a share's
+ * code). `guest`: the guest session of a read-only share, no account. `login`: a browser session or an app
+ * token. `admin`: the same of an administrator, on an app only with the device's release.
+ * The router applies the guard (src/http/contractRouter.ts) and the entrance opens `public` and `guest`;
+ * `step` and `stepUp` add their proofs on top. */
+export type Access = 'public' | 'guest' | 'login' | 'admin';
+
 export interface Route {
+  /** Mandatory, so a new route states who reaches it instead of inheriting it from a router or a list. */
+  access: Access;
   /** The body of a 2xx response. If missing, the response is not JSON (`kind`). */
   response?: z.ZodType;
   /** The body (for `form` the text fields); the route reads `req.input`. */

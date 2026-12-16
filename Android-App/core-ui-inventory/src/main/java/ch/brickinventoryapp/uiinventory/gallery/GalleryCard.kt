@@ -25,7 +25,6 @@ import ch.brickinventoryapp.ui.util.fmtPercent
 import ch.brickinventoryapp.ui.util.rememberTileImageWithFallback
 import coil3.ImageLoader
 import coil3.compose.AsyncImagePainter
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -50,13 +49,6 @@ public fun SetCard(
     // the `_thumb` file is missing (the server generates it after a CSV import)
     // — like data-orig in the web app; see util/ImageFallback.kt.
     val (imageUrl, onImageError) = rememberTileImageWithFallback(serverUrl, set.imageLocal, set.imageUrl)
-
-    // One delayed retry after a load error: right after
-    // entering, the image is often not ready yet on the server, and Coil never retries
-    // a failed request on its own. Tied to set number and address,
-    // so a reused tile counts anew; memoryCacheKeyExtra("retry", …)
-    var retryNonce by remember(set.setNumber, imageUrl) { mutableStateOf(0) }
-    val scope = rememberCoroutineScope()
 
     val isBrick = LocalIsBrickTheme.current
     val isStud = LocalIsStudTheme.current
@@ -118,25 +110,12 @@ public fun SetCard(
         TileImage(
             surface,
             set,
-            TileImageSource(imageUrl, imageLoader, retryNonce),
+            TileImageSource(imageUrl, imageLoader),
             look,
             badges,
-            onState = { st ->
-                if (st is coil3.compose.AsyncImagePainter.State.Error && retryNonce == 0) {
-                    // Delayed, not on the same moment: right after
-                    // entering, the server is still only generating the
-                    // preview.
-                    scope.launch {
-                        kotlinx.coroutines.delay(1000)
-                        retryNonce = 1
-                    }
-                } else if (st is coil3.compose.AsyncImagePainter.State.Error) {
-                    // The second attempt also failed — now fall back
-                    // to the full resolution (a missing
-                    // _thumb file is the most common reason).
-                    onImageError()
-                }
-            }
+            // ProductImage has already retried once (retryAfterError); a second error falls back to the
+            // full resolution, since a missing _thumb file is the most common reason.
+            onState = { st -> if (st is AsyncImagePainter.State.Error) onImageError() }
         )
     }
     val texts: @Composable (Modifier) -> Unit = { column ->

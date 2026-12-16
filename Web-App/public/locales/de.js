@@ -677,6 +677,9 @@ window.I18N_DE = {
   // "Elemente", not "Sets": the same bar also shows the wanted list import, which creates parts and figures.
   'csv.items_progress': '{done} / {total} Elemente',
   'gallery.loading': 'Lade Sets…',
+  'gallery.count_partial': '{shown} von {total} Sets – weitere laden beim Scrollen',
+  'gallery.count_all': '{n} Sets',
+  'gallery.count_all_one': '{n} Set',
   'log.reload': '↻ Neu laden',
   'csv.timeout_retry': 'Zeitüberschreitung – bitte erneut importieren',
   'qr.regenerate': 'Neu generieren',
@@ -814,7 +817,7 @@ window.I18N_DE = {
   // Stands below the condition badge if the file names no condition for this
   // item (CONDITION=X or nothing at all) — then the
   // account's default is created, and the preview says so.
-  'wanted.cond_default': 'Standard aus Konto & Einstellungen (Menü unter deinem Namen)',
+  'wanted.cond_default': 'Standard aus Konto & Einstellungen (unter «Mehr»)',
   // The first choice of the condition column in the preview. No empty entry:
   // "default" is a statement and not a gap — the same as CONDITION=X.
   'wanted.cond_default_opt': '— Standard —',
@@ -957,7 +960,7 @@ window.I18N_DE = {
   'page.sub.alerts': 'Du wirst benachrichtigt, sobald ein Preis den Grenzpreis über- oder unterschreitet.',
   'page.sub.locations': 'Wo deine Sets, Teile und Minifiguren liegen.',
   'page.sub.household': 'Die Sammlung mit anderen Konten teilen.',
-  'page.sub.more': 'Was nicht in der Leiste steht. Konto und Haushalt findest du im Menü unter deinem Namen.',
+  'page.sub.more': 'Alles, was nicht in der Leiste steht, auch Konto, Haushalt und Freigaben.',
   'page.sub.data': 'Daten als CSV sichern, CSV-Dateien und BrickLink-Wanted-Listen einlesen.',
   'page.sub.app': 'Die Android-App herunterladen und mit deinem Konto verbinden.',
   'finance.not_loaded': 'Preise noch nicht geladen',
@@ -1447,6 +1450,9 @@ window.I18N_DE = {
   'startup.offline_title': 'Server nicht erreichbar',
   'startup.offline_text': 'Ein neuer Versuch läuft von selbst.',
   'startup.offline_button': 'Erneut versuchen',
+  'startup.device_offline_title': 'Dieses Gerät ist offline',
+  'startup.device_offline_text':
+    'Deine Sammlung wird zum Schutz deiner Daten nicht auf dem Gerät gespeichert. Die App lädt von selbst, sobald die Verbindung zurück ist.',
   'startup.session_open': 'Der Server hat gerade ein Problem',
   'startup.throttled_title': 'Zu viele Anfragen',
   'startup.throttled_text': 'Der Server nimmt gerade keine weiteren Anfragen an. Neuer Versuch in {sek} s.',

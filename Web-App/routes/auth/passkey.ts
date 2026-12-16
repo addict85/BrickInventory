@@ -1,5 +1,5 @@
 /** Managing passkeys in the own account; logging in with them happens in routes/auth.ts. */
-import { guardFor } from '../../src/account/http/inbox';
+import { accessGuards } from '../../src/account/http/inbox';
 import { signedInUserId } from '../../src/account/http/login';
 import { requireStepUp } from '../../src/account/http/stepUp';
 import { contractRouter } from '../../src/http/contractRouter';
@@ -13,10 +13,9 @@ const passkeyName = (raw: unknown) =>
   typeof raw === 'string' && raw.trim() ? Array.from(raw.trim()).slice(0, NAME_MAX).join('') : 'Passkey';
 
 export function buildPasskeyRouter(d: Pick<Services, 'account' | 'factors' | 'config'>) {
-  const { requireLoginOrToken } = guardFor(d.account);
-  const router = contractRouter('/api/v2/auth');
+  const router = contractRouter('/api/v2/auth', accessGuards(d.account));
 
-  router.endpoint('GET /api/v2/auth/passkeys', requireLoginOrToken, async req => {
+  router.endpoint('GET /api/v2/auth/passkeys', async req => {
     return {
       available: !!relyingParty(d.config.appBaseUrl),
       passkeys: await d.factors.accountPasskeys(signedInUserId(req)),
@@ -26,7 +25,7 @@ export function buildPasskeyRouter(d: Pick<Services, 'account' | 'factors' | 'co
   // Session or app alike: a passkey is a lasting login, so it takes the step-up every time, and a
   // token alone (stolen, without password or code) cannot mint one. The app registers through
   // Android's Credential Manager; its origin is the enrolled certificate (androidOrigins).
-  router.endpoint('POST /api/v2/auth/passkey/register/options', requireLoginOrToken, async (req, res) => {
+  router.endpoint('POST /api/v2/auth/passkey/register/options', async (req, res) => {
     const uid = signedInUserId(req);
     // A passkey is a login of its own that survives "end other sessions": always a fresh proof.
     await requireStepUp(d.account, req, res);
@@ -36,7 +35,7 @@ export function buildPasskeyRouter(d: Pick<Services, 'account' | 'factors' | 'co
     return { options };
   });
 
-  router.endpoint('POST /api/v2/auth/passkey/register', requireLoginOrToken, async req => {
+  router.endpoint('POST /api/v2/auth/passkey/register', async req => {
     if (!devicesNameValid(req.input.name)) failDomain('invalid', 'device_name_invalid');
     const fresh = await d.factors.verifyRegistration(
       signedInUserId(req),
@@ -48,7 +47,7 @@ export function buildPasskeyRouter(d: Pick<Services, 'account' | 'factors' | 'co
     return { passkey: fresh };
   });
 
-  router.endpoint('DELETE /api/v2/auth/passkeys/:id', requireLoginOrToken, async (req, res) => {
+  router.endpoint('DELETE /api/v2/auth/passkeys/:id', async (req, res) => {
     const uid = signedInUserId(req);
     await requireStepUp(d.account, req, res);
     const id = req.pathArgs.id;

@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.app
+package ch.brickinventoryapp.uiinventory.outbox
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,13 +24,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.window.DialogProperties
-import ch.brickinventoryapp.dataapi.stock.Baseline.HeldChange
-import ch.brickinventoryapp.dataapi.stock.Baseline.WaitingChange
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.EntryValues
 import ch.brickinventoryapp.model.util.fmtStatus
@@ -44,16 +44,45 @@ import ch.brickinventoryapp.ui.util.appNumberLocale
 import ch.brickinventoryapp.ui.util.fmtAmount
 import ch.brickinventoryapp.ui.util.twentyFourHours
 
+/** What a change in the outbox does, for its line in the list; the app maps the data layer's kinds onto it. */
+public enum class ChangeKind {
+    SET_ADDED, SET_QUANTITY, WANTED_ADDED, WANTED_REMOVED, PART_ADDED, PART_CHANGED, PART_DELETED,
+    FIGURE_ADDED, FIGURE_CHANGED, FIGURE_DELETED,
+}
+
+/** A change still waiting for the server: [what] it does to [target], [amount] where it carries one, saved at [created] (ms). */
+public class WaitingChange(
+    public val id: Long,
+    public val what: ChangeKind,
+    public val target: String,
+    public val created: Long,
+    public val amount: Int? = null,
+)
+
+/**
+ * A change the server did not take over: on a [conflict] the entry changed elsewhere ([server] its state now,
+ * [mine] what this edit sets); otherwise a refusal with [message] another attempt may overcome.
+ */
+public class HeldChange(
+    public val id: Long,
+    public val what: ChangeKind,
+    public val target: String,
+    public val conflict: Boolean,
+    public val mine: EntryValues,
+    public val server: EntryValues? = null,
+    public val message: String = "",
+)
+
 /**
  * The outbox behind its bar: what waits, and [discard] for one change once confirmed; what the server did
  * not take over ([held]) with [resend] („trotzdem übernehmen“, „erneut versuchen“) and [dropHeld].
  */
-class WaitingList(
-    val changes: List<WaitingChange>,
-    val held: List<HeldChange> = emptyList(),
-    val resend: (Long) -> Unit = {},
-    val dropHeld: (Long) -> Unit = {},
-    val discard: (Long) -> Unit,
+public class WaitingList(
+    public val changes: List<WaitingChange>,
+    public val held: List<HeldChange> = emptyList(),
+    public val resend: (Long) -> Unit = {},
+    public val dropHeld: (Long) -> Unit = {},
+    public val discard: (Long) -> Unit,
 )
 
 /**
@@ -62,7 +91,7 @@ class WaitingList(
  * Prompt as every other step without a way back.
  */
 @Composable
-internal fun WaitingChangesDialog(list: WaitingList, onClose: () -> Unit) {
+public fun WaitingChangesDialog(list: WaitingList, onClose: () -> Unit) {
     var asked by rememberSaveable { mutableStateOf<Long?>(null) }
     var compared by rememberSaveable { mutableStateOf<Long?>(null) }
     // A held change exists only on this device: discarding it is as final as a waiting one.
@@ -217,14 +246,29 @@ private fun CompareDialog(h: HeldChange, onApply: () -> Unit, onDrop: () -> Unit
             }
         },
         confirmButton = { TextButton(onClick = onApply) { Text(stringResource(R.string.outbox_apply_anyway)) } },
-        dismissButton = { TextButton(onClick = onDrop) { Text(stringResource(R.string.outbox_discard_confirm)) } },
+        // Both decisions are final; whoever only wanted to look leaves with a neutral button, not with a guess
+        // whether tapping outside decides something.
+        dismissButton = {
+            TextButton(onClick = onClose) { Text(stringResource(R.string.detail_close)) }
+            TextButton(onClick = onDrop) { Text(stringResource(R.string.outbox_discard_confirm)) }
+        },
     )
 }
 
+/**
+ * One row of the comparison. TalkBack reads a data row as one sentence with the column names
+ * („Anzahl: Server 3, dieses Gerät 4“): merged, it only said „Anzahl, 3, 4“ and left the order to be guessed.
+ */
 @Composable
 private fun CompareLine(label: String, server: String, mine: String, head: Boolean = false) {
     val weight = if (head) FontWeight.SemiBold else FontWeight.Normal
-    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+    val spoken = stringResource(R.string.outbox_compare_row_cd, label, server, mine)
+    val reading = if (head) {
+        Modifier.semantics(mergeDescendants = true) {}
+    } else {
+        Modifier.clearAndSetSemantics { contentDescription = spoken }
+    }
+    Row(Modifier.fillMaxWidth().then(reading), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
         Text(server, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = weight)
         Text(mine, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = weight)
@@ -289,22 +333,22 @@ private fun WaitingRow(change: WaitingChange, onDiscard: () -> Unit) {
 
 /** What a waiting change does, in the words of the screens it came from. */
 @Composable
-internal fun waitingText(c: WaitingChange): String = waitingText(c.what, c.target, c.amount)
+private fun waitingText(c: WaitingChange): String = waitingText(c.what, c.target, c.amount)
 
 @Composable
-private fun waitingText(what: WaitingChange.Kind, target: String, amount: Int?): String = when (what) {
-    WaitingChange.Kind.SET_ADDED -> stringResource(R.string.outbox_set_added, target)
-    WaitingChange.Kind.SET_QUANTITY -> stringResource(
+private fun waitingText(what: ChangeKind, target: String, amount: Int?): String = when (what) {
+    ChangeKind.SET_ADDED -> stringResource(R.string.outbox_set_added, target)
+    ChangeKind.SET_QUANTITY -> stringResource(
         R.string.outbox_set_quantity,
         target,
         (amount ?: 0).let { if (it > 0) "+$it" else "−${-it}" }
     )
-    WaitingChange.Kind.WANTED_ADDED -> stringResource(R.string.outbox_wanted_added, target)
-    WaitingChange.Kind.WANTED_REMOVED -> stringResource(R.string.outbox_wanted_removed, target)
-    WaitingChange.Kind.PART_ADDED -> stringResource(R.string.outbox_part_added, target)
-    WaitingChange.Kind.PART_CHANGED -> stringResource(R.string.outbox_part_changed, target)
-    WaitingChange.Kind.PART_DELETED -> stringResource(R.string.outbox_part_deleted, target)
-    WaitingChange.Kind.FIGURE_ADDED -> stringResource(R.string.outbox_figure_added, target)
-    WaitingChange.Kind.FIGURE_CHANGED -> stringResource(R.string.outbox_figure_changed, target)
-    WaitingChange.Kind.FIGURE_DELETED -> stringResource(R.string.outbox_figure_deleted, target)
+    ChangeKind.WANTED_ADDED -> stringResource(R.string.outbox_wanted_added, target)
+    ChangeKind.WANTED_REMOVED -> stringResource(R.string.outbox_wanted_removed, target)
+    ChangeKind.PART_ADDED -> stringResource(R.string.outbox_part_added, target)
+    ChangeKind.PART_CHANGED -> stringResource(R.string.outbox_part_changed, target)
+    ChangeKind.PART_DELETED -> stringResource(R.string.outbox_part_deleted, target)
+    ChangeKind.FIGURE_ADDED -> stringResource(R.string.outbox_figure_added, target)
+    ChangeKind.FIGURE_CHANGED -> stringResource(R.string.outbox_figure_changed, target)
+    ChangeKind.FIGURE_DELETED -> stringResource(R.string.outbox_figure_deleted, target)
 }

@@ -16,6 +16,8 @@
  *      protection” (the third card is asked)
  *   G  copyVoucher() copies the grouped number → red: “number and PIN are copied raw, by hand when the
  *      clipboard refuses”; the execCommand fallback removed → red: the same test
+ *   H  (16.12.2026) #v-pin back to type="text" → red: “a new card is created …” (PIN masked); the
+ *      toggleSecret call in clearForm() removed → red: the same test (PIN still revealed after saving)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -71,6 +73,13 @@ test('a new card is created and the form starts over', async () => {
   try {
     d.getElementById('v-number').value = ' 6123 4567 8901 ';
     d.getElementById('v-pin').value = '0815';
+    const pin = d.getElementById('v-pin');
+    const eye = d.querySelector('[data-click="toggleSecret"][data-arg="v-pin"]');
+    assert.equal(pin.type, 'password', 'PIN masked');
+    eye.click();
+    assert.equal(pin.type, 'text', 'PIN revealed');
+    assert.equal(eye.getAttribute('aria-pressed'), 'true');
+    assert.equal(eye.getAttribute('aria-label'), 'PIN anzeigen');
     d.getElementById('v-amount').value = '25.50';
     d.getElementById('v-currency').value = 'EUR';
     d.getElementById('v-currency').dispatchEvent(new w.Event('change', { bubbles: true }));
@@ -80,6 +89,8 @@ test('a new card is created and the form starts over', async () => {
     const sent = calls.find(c => c.method === 'POST' && c.url.endsWith('/v2/vouchers'));
     assert.deepEqual(JSON.parse(sent.body), { number: '6123 4567 8901', pin: '0815', amount: 25.5, currency: 'EUR' });
     assert.equal(d.getElementById('v-number').value, '', 'form emptied');
+    assert.equal(pin.type, 'password', 'the next PIN is masked again');
+    assert.equal(eye.getAttribute('aria-pressed'), 'false');
     assert.equal(d.getElementById('v-currency').value, 'CHF', 'back to the country’s currency');
   } finally {
     w.close();

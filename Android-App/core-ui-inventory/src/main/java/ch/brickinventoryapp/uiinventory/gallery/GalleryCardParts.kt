@@ -74,8 +74,8 @@ internal class TileBadges(
     val waiting: (@Composable () -> Unit)? = null
 )
 
-/** Where the tile's image comes from; [retryNonce] makes Coil fetch it once more after an error. */
-internal class TileImageSource(val imageUrl: String?, val imageLoader: ImageLoader, val retryNonce: Int)
+/** Where the tile's image comes from. */
+internal class TileImageSource(val imageUrl: String?, val imageLoader: ImageLoader)
 
 /** The tile's market price; [amount] is null without one. */
 internal class TileMoney(val amount: Money?, val currency: CurrencyCode)
@@ -180,15 +180,14 @@ internal fun TileImage(
         SharedImage(set.setNumber) { image ->
             ProductImage(
                 model = source.imageUrl?.let {
-                    ImageRequest.Builder(ctx).data(it)
-                        .memoryCacheKeyExtra("retry", source.retryNonce.toString())
-                        .crossfade(soft).build()
+                    ImageRequest.Builder(ctx).data(it).crossfade(soft).build()
                 },
                 imageLoader = source.imageLoader,
                 // Without a description: the tile summarizes its content, and the
                 // name already stood below it as text — TalkBack would read it twice.
                 contentDescription = null,
                 onState = onState,
+                retryAfterError = true,
                 // Edge to edge, flush with the card's corners: the white image background fills the
                 // space ContentScale.Fit leaves free next to the image.
                 modifier = image

@@ -233,7 +233,7 @@ function responseFor(answers, url, o = {}) {
 
 const tick = (ms = 0) => new Promise(r => setTimeout(r, ms));
 
-/** Waits until `bedingung()` is true (at most `ms`). */
+/** Waits until `condition()` is true (at most `ms`). */
 async function waitFor(condition, ms = 3000) {
   const end = Date.now() + ms;
   while (Date.now() < end) {

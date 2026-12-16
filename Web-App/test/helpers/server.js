@@ -1,5 +1,5 @@
 /**
- * A server for a test: the app from startup/app.ts (baueApp) with the middleware chain
+ * A server for a test: the app from startup/app.ts (buildApp) with the middleware chain
  * and the routers of production, via the services of this test file. Only the
  * session store is provided; the session checks after it run for real.
  */
@@ -108,7 +108,7 @@ function testServer(_req, { session = {}, t } = {}) {
 }
 
 /**
- * Substitute path from the time before baueApp: own routers behind express.json(), without session
+ * Substitute path from the time before buildApp: own routers behind express.json(), without session
  * and administrator checks. Only for files not yet converted to testServer;
  * new tests use testServer.
  * @param {(path: string) => any} _req

@@ -8,7 +8,7 @@
  * Counter-checks (measured on 13.11.2026, each on its own, dist rebuilt):
  *   A  in rememberPricesBefore again one key per item list (hash) → red: “per
  *      account and currency one open job” (two open ones) and “concurrent …”
- *   B  in ergaenzePreisAuftrag `DO UPDATE …` replaced by `DO NOTHING` → red:
+ *   B  in enqueueList() (src/jobQueue/repository/jobs.ts) `DO UPDATE …` replaced by `DO NOTHING` → red:
  *      “per account and currency …” (the new items are missing)
  *   C  in setMoved again fixed 'pending' instead of OFFEN_ODER_ERSETZT → red:
  *      “the running one goes back while its follow-up job waiting” (23505)

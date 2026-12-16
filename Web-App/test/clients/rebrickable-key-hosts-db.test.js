@@ -7,7 +7,8 @@
  *      ALLOWED_API_HOSTS → red: “next on api.upcitemdb.com …” (fetch with key seen)
  *   B  only the host choice in httpsGetRobust back to ALLOWED_API_HOSTS (next check stays)
  *      → red: “requests with a key only go to rebrickable.com; without a key the EAN search stays allowed” (the next check alone does not catch this path)
- *   C  rebrickableRaw again with ALLOWED_API_HOSTS → red: “rebrickableRaw reaches no other host”
+ *   C  in jobRows() the check of `next` removed AND jobGet() with ALLOWED_API_HOSTS → red: “a background
+ *      run follows no next to another host”
  *   D  only the next check removed (host choice stays) → STAYS GREEN: the host choice alone
  *      holds back the key; the next check is the early, readable net in front of it.
  *
@@ -21,6 +22,7 @@ const { EventEmitter } = require('node:events');
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
 
 const { buildAndRequire, testData } = require('../helpers/sources');
+const { clientsAccess } = require('../helpers/https-stub');
 const _req = buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
 const db = testData();
@@ -61,8 +63,9 @@ test('the Rebrickable key stays with rebrickable.com', { concurrency: 1 }, async
     if (prior) await S.setGlobalSetting('rebrickable_api_key', prior);
     else await S.deleteGlobalValues('rebrickable_api_key');
   });
-  const { fetchSetParts, httpsGetRobust, rebrickableRaw } =
-    require('../helpers/sources').testServices().externalSources.sources;
+  const { fetchSetParts, setParts } = require('../helpers/sources').testServices().externalSources.sources;
+  // The transport is no longer in the services; its host choice is checked on the client itself.
+  const { httpsGetRobust } = _req('clients/rebrickable.js').createRebrickable(clientsAccess());
   const withKey = () => fetches.filter(a => Object.keys(a.head).some(k => k.toLowerCase() === 'authorization'));
 
   await t.test('next on api.upcitemdb.com is not followed', async () => {
@@ -105,11 +108,26 @@ test('the Rebrickable key stays with rebrickable.com', { concurrency: 1 }, async
     assert.equal(r.parts.length, 2, 'the second page is missing');
   });
 
-  await t.test('rebrickableRaw reaches no other host', async () => {
+  await t.test('a background run follows no next to another host', async () => {
     fetches.length = 0;
-    const r = await rebrickableRaw('https://lego.brickinstructions.com/x', 'geheim-123');
-    assert.equal(r.status, 0);
-    assert.equal(fetches.length, 0, 'the fetch with a key went out');
+    responseFor = url =>
+      url.includes('/lego/sets/')
+        ? {
+            status: 200,
+            body: JSON.stringify({
+              results: [{ part: { part_num: 'x' }, color: { id: 1 }, quantity: 1 }],
+              next: 'https://lego.brickinstructions.com/x',
+            }),
+          }
+        : { status: 200, body: '{}' };
+    const parts = [];
+    for await (const p of setParts('10294-1')) parts.push(p);
+    assert.equal(parts.length, 1, 'the first page is missing — the counter-check would prove nothing');
+    assert.deepEqual(
+      fetches.filter(a => new URL(a.url).hostname !== 'rebrickable.com').map(a => a.url),
+      [],
+      'the fetch with a key went out',
+    );
   });
 
   await t.test(

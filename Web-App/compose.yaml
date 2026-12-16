@@ -352,8 +352,8 @@ services:
       HSTS_INCLUDE_SUBDOMAINS: ${HSTS_INCLUDE_SUBDOMAINS:-}
       # The CA's root certificate for /ca.crt and the fingerprint in the QR code.
       CA_CERTIFICATE: /caddy-ca/root.crt
-      # Created by the first start. Older installations with data/.datenschluessel
-      # keep running and get the move explained at start (UPGRADE.md).
+      # Created by the service keys. An older data/.datenschluessel is copied here by keys
+      # and deleted from data/ by the start (UPGRADE.md#datenschluessel-ort).
       DATA_KEY_FILE: /app/keys/data-key
       # Only present during a rotation (scripts/rotate-data-key.sh).
       DATA_KEY_ALT_FILE: /app/keys/data-key.old

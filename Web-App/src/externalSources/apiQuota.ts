@@ -2,11 +2,11 @@ import type { DbInterface } from '../../db/database';
 import { currentAccount } from '../infra/accountContext';
 import * as repo from './repository/apiQuota';
 import type { ForeignSourcesContext } from './context';
+import { parseGlobal } from '../settings';
 
 export type ApiName = 'bricklink' | 'rebrickable' | 'brickset';
 
-export const REBRICKABLE_DEFAULT_DAILY = 25000;
-const DEFAULTS: Record<ApiName, number> = { bricklink: 4000, rebrickable: REBRICKABLE_DEFAULT_DAILY, brickset: 100 };
+export const REBRICKABLE_DEFAULT_DAILY = parseGlobal('api_limit_rebrickable', null);
 
 /** Per account (except admins): otherwise a sub-account would use up
  * everyone's quota. */
@@ -20,7 +20,7 @@ const ALL_ACCOUNTS = -1;
 const today = (k: ForeignSourcesContext) => k.clock.date().toISOString().slice(0, 10);
 
 export async function sourceLimit(k: ForeignSourcesContext, apiName: ApiName): Promise<number> {
-  return parseInt(await k.settings.globalValue(`api_limit_${apiName}`, ''), 10) || DEFAULTS[apiName] || 4000;
+  return k.settings.globalSetting(`api_limit_${apiName}`);
 }
 
 const limitPerAccount = (limit: number) => Math.max(1, Math.ceil(limit * SHARE_PER_ACCOUNT));

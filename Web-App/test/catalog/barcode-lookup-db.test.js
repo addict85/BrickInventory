@@ -218,7 +218,7 @@ test('a barcode scan asks as few sources as it can', { concurrency: 1 }, async t
       `INSERT INTO api_cadence (api, next_at) VALUES ('rebrickable', clock_timestamp())
        ON CONFLICT (api) DO UPDATE SET next_at = clock_timestamp()`,
     );
-    const r = await testServices().externalSources.sources.httpsGetRobust(
+    const r = await testServices().externalSources.sources.instructionImage(
       'https://lego.brickinstructions.com/instructions/60000/60391/001.jpg',
       {},
       3000,

@@ -2,11 +2,9 @@
  * PDF jobs against real routes: who owns a job, and how many may
  * someone start at the same time?
  *
- * Counter-check for the status stream (measured on 28.10.2026): in schreibeAuftrag()
- * the notify() removed → red: “the status stream reports the end immediately”
- * (only the 15-second fallback would have reported it). Since the status stands in the
- * job (migration 0083) repeated on 30.10.2026: in erledigt()
- * (src/jobQueue/jobs.ts) reportStatus() removed → red: the same test.
+ * Counter-check for the status stream (measured on 30.10.2026): reportStatus() removed in done()
+ * (src/jobQueue/service.ts) → red: “the status stream reports the end immediately” (only the
+ * 15-second fallback would have reported it).
  *
  * Counter-checks for the parts list (measured on 02.11.2026), each red: “the
  * parts list is checked …”: `eingabe: PdfInput` deleted from the contract;

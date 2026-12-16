@@ -64,6 +64,7 @@ export const MinifigParts = z.looseObject({
 
 export const routes = {
   'GET /api/v2/minifigs': {
+    access: 'login',
     response: MinifigsResponse,
     query: query({
       accounts: Q.accounts,
@@ -75,20 +76,24 @@ export const routes = {
     }),
   },
   'GET /api/v2/minifigs/:figNumber/sets': {
+    access: 'login',
     small: true,
     response: UsingSetsResponse,
     query: query({ accounts: Q.accounts }),
   },
   'GET /api/v2/minifigs/manual': {
+    access: 'login',
     response: ManualFigsResponse,
     query: query({ accounts: Q.accounts, search: Q.text(), ...PAGE }),
   },
-  'GET /api/v2/minifigs/stats': { response: MinifigStatsResponse, query: query({ accounts: Q.accounts }) },
-  'POST /api/v2/minifigs': {
-    response: AddMinifigResponse,
-    input: NewManualMinifig,
+  'GET /api/v2/minifigs/stats': {
+    access: 'login',
+    response: MinifigStatsResponse,
+    query: query({ accounts: Q.accounts }),
   },
+  'POST /api/v2/minifigs': { access: 'login', response: AddMinifigResponse, input: NewManualMinifig },
   'PUT /api/v2/minifigs/:figNumber': {
+    access: 'login',
     query: query({ owner: Q.account }),
     input: z.strictObject({
       quantity: input.quantityOrNothing(0, 100_000).optional(),
@@ -103,11 +108,17 @@ export const routes = {
     precondition: MinifigEditConflict,
   },
   'DELETE /api/v2/minifigs/:figNumber': {
+    access: 'login',
     input: WITHOUT_BODY,
     response: MovedToTrash,
     query: query({ owner: Q.account }),
     precondition: MinifigEditConflict,
   },
-  'POST /api/v2/minifigs/import/csv': { form: true, response: CsvImportResult },
-  'GET /api/v2/minifigs/:figNumber/parts': { clients: CALLERS.webFeature, small: true, response: MinifigParts },
+  'POST /api/v2/minifigs/import/csv': { access: 'login', form: true, response: CsvImportResult },
+  'GET /api/v2/minifigs/:figNumber/parts': {
+    access: 'login',
+    clients: CALLERS.webFeature,
+    small: true,
+    response: MinifigParts,
+  },
 } satisfies Record<string, Route>;

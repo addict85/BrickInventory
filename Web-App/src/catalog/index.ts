@@ -1,6 +1,5 @@
 /** The public face of the area: others import only from here, the cut below stays free. */
 export { isGuess } from './barcodeSource';
-export { blColorNumberFrom } from './blMapping';
 export { hasPrice, marketPriceFrom } from './bricklinkPrices';
 export { withoutBricklinkPrice } from './bricklinkMarker';
 export type { CatalogEntry } from './bricklinkPrices';
