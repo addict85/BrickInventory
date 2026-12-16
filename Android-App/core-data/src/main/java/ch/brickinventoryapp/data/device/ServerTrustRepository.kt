@@ -11,11 +11,11 @@ import ch.brickinventoryapp.security.PinStore
 import ch.brickinventoryapp.security.SystemRoots
 import ch.brickinventoryapp.security.TrustStore
 import ch.brickinventoryapp.security.checkRpId
-import ch.brickinventoryapp.security.foreignPinCounts as pinFromCodeCounts
 import ch.brickinventoryapp.security.hostOf
-import ch.brickinventoryapp.security.pinKey as securityPinKey
 import kotlinx.serialization.json.JsonObject
 import javax.inject.Inject
+import ch.brickinventoryapp.security.foreignPinCounts as pinFromCodeCounts
+import ch.brickinventoryapp.security.pinKey as securityPinKey
 
 /** The pin store and the open certificate question behind [TrustRepository]. */
 internal class ServerTrustRepository @Inject constructor(
