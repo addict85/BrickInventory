@@ -675,13 +675,23 @@ function asText(routes) {
 
 module.exports = { OUT_FILE, usage, asText };
 
+/** One read instead of exists-then-read, so nothing can change the file in between. @param {string} file */
+function readOrNull(file) {
+  try {
+    return fs.readFileSync(file, 'utf8');
+  } catch (e) {
+    if (/** @type {NodeJS.ErrnoException} */ (e).code === 'ENOENT') return null;
+    throw e;
+  }
+}
+
 // `node scripts/contract-usage.js [--check]`: the Android run checks the map without the rest of the
 // chain, since a Kotlin change alone can make it stale; `npm run contract` writes it.
 if (require.main === module) {
   const doc = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'openapi-v2.json'), 'utf8'));
   const { routes, problems } = usage(doc);
   const text = asText(routes);
-  const stale = fs.existsSync(OUT_FILE) ? fs.readFileSync(OUT_FILE, 'utf8') !== text : true;
+  const stale = readOrNull(OUT_FILE) !== text;
   if (problems.length) console.error(`routes and their clients disagree:\n  ${problems.join('\n  ')}`);
   if (stale && process.argv.includes('--check'))
     console.error('shared/api-usage.json is outdated, run `npm run contract`');

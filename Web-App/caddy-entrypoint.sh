@@ -11,7 +11,7 @@ case "${UPSTREAM_PROXY:-}" in
   none | keiner) export UPSTREAM_PROXY= ;;
   "" | *[!0-9A-Fa-f.:/\ ]*)
     echo "[caddy] ERROR: set UPSTREAM_PROXY in .env: none (Caddy reached directly) or the address(es) of the proxy in front." >&2
-    echo "[caddy]   Without it all clients behind Nginx Proxy Manager or the like share one address (README.md, „Proxy vor Caddy“)." >&2
+    echo "[caddy]   Without it all clients behind Nginx Proxy Manager or the like share one address (README.md, section 'Proxy vor Caddy')." >&2
     exit 1 ;;
 esac
 # A wide network would believe every device in it its address, and the per-address throttles would run empty. The same
@@ -35,7 +35,8 @@ fi
 if [ -s "$key" ]; then
   q=/ca-own/root.crt
   export BRICK_TLS_ISSUER=internal BRICK_TLS_OPTIONS='ca local'
-  export BRICK_OWN_CA="$(printf 'root {\ncert /ca-own/root.crt\n}\nintermediate {\ncert %s\nkey %s\n}' "$chain" "$key")"
+  BRICK_OWN_CA="$(printf 'root {\ncert /ca-own/root.crt\n}\nintermediate {\ncert %s\nkey %s\n}' "$chain" "$key")"
+  export BRICK_OWN_CA
 elif [ "${BRICK_TLS:-}" = acme ]; then
   case "${ACME_EMAIL:-}" in
     *[!A-Za-z0-9@._+-]*) echo "[caddy] ERROR: ACME_EMAIL contains characters that are not allowed." >&2; exit 1 ;;

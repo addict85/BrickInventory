@@ -55,6 +55,16 @@ function areaFile(area, lang, entries) {
   );
 }
 
+/** One read instead of exists-then-read, so nothing can change the file in between. @param {string} file */
+function readOrNull(file) {
+  try {
+    return fs.readFileSync(file, 'utf8');
+  } catch (e) {
+    if (/** @type {NodeJS.ErrnoException} */ (e).code === 'ENOENT') return null;
+    throw e;
+  }
+}
+
 function main() {
   const at = process.argv.indexOf('--keys');
   /** @type {Record<string, string[]>} */
@@ -70,7 +80,7 @@ function main() {
       if (!moved.length) continue;
       text = rest;
       const target = path.join(L.DIR, area, `${lang}.js`);
-      const before = fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : null;
+      const before = readOrNull(target);
       const kept = before
         ? (/export default \{\n([\s\S]*)\n\};/.exec(before)?.[1] ?? '').split(/\n(?= {2}'|\s*\/\/)/)
         : [];

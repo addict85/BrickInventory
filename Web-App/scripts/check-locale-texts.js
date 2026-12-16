@@ -164,7 +164,8 @@ function sources() {
  * @returns {string[]} unused keys, then dynamic prefixes the code no longer builds
  */
 function unusedKeys(keys, code, dynamic = DYNAMIC) {
-  const named = (/** @type {string} */ k) => new RegExp(`(^|[^\\w.])${k.replace(/\./g, '\\.')}($|[^\\w.])`).test(code);
+  const named = (/** @type {string} */ k) =>
+    new RegExp(`(^|[^\\w.])${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\w.])`).test(code);
   const dead = keys.filter(
     k => !named(k) && !(k.endsWith('_one') && named(k.slice(0, -4))) && !dynamic.some(p => k.startsWith(p)),
   );
