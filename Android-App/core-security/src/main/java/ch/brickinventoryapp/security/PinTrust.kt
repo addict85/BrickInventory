@@ -53,7 +53,7 @@ public class PinTrust(
         val publicPin = pin in systemRoots
         if (!publicPin && fitsToPin(chain, pin)) return
         val situation = situation(chain, with)
-        if (carriesPin(situation, pin, publicPin, fromCode)) return if (publicPin) checkSheet(chain[0], key, fromCode) else Unit
+        if (carriesPin(situation, pin, publicPin, fromCode)) return if (publicPin) checkSheet(chain, key, fromCode) else Unit
         val kind = if (fromCode) CertificateUnresolved.Kind.CODE_MISMATCH else CertificateUnresolved.Kind.CHANGED
         throw reported(CertificateUnresolved(key, situation.fingerprint, kind, expected = pin, sheet = spkiFingerprint(chain[0])))
     }
@@ -101,23 +101,46 @@ public class PinTrust(
         }
 
     /**
-     * Under a public root, any chain from that CA suffices; the leaf's key
-     * narrows it down to this server. If it's missing (older version), it is now remembered;
-     * a code from the signed-in screen swaps it without a question, otherwise the app asks.
+     * Under a public root, any chain from that CA suffices; the leaf's key narrows it down to this server. If it's
+     * missing (older version), it is now remembered; a code from the signed-in screen swaps it without a question.
+     * A new key signed by an intermediate already seen with a confirmed key of this server is a renewal and passes,
+     * so a routine ACME renewal does not train the user to type off; a key from any other intermediate asks.
      */
-    private fun checkSheet(sheet: X509Certificate, key: String, fromCode: Boolean) {
-        val newValue = spkiFingerprint(sheet)
+    private fun checkSheet(chain: Array<X509Certificate>, key: String, fromCode: Boolean) {
+        val newValue = spkiFingerprint(chain[0])
         val wanted = pins.pin(sheetPinKey(key))
-        if (wanted == newValue) return
-        if (wanted == null || fromCode) return pins.rememberPin(sheetPinKey(key), newValue)
-        throw reported(
-            CertificateUnresolved(
-                key,
-                newValue,
-                CertificateUnresolved.Kind.KEY_NEW,
-                expected = wanted
-            )
-        )
+        val issuer = issuerOf(chain)
+        val known = knownIssuers(key)
+        val accepted = wanted == newValue || wanted == null || fromCode || issuer != null && issuer in known
+        if (!accepted) {
+            throw reported(CertificateUnresolved(key, newValue, CertificateUnresolved.Kind.KEY_NEW, expected = wanted))
+        }
+        if (wanted != newValue) pins.rememberPin(sheetPinKey(key), newValue)
+        if (issuer != null && issuer !in known) {
+            pins.rememberPin(issuerPinKey(key), (listOf(issuer) + known).take(ISSUERS_KEPT).joinToString(" "))
+        }
+    }
+
+    /**
+     * The intermediate that signed the leaf, by SPKI; null if the leaf hangs directly from a system root, since
+     * "same issuer" would then mean any leaf of the CA. Searched among the sent certificates by signature, not by
+     * position: the server chooses the order.
+     */
+    private fun issuerOf(chain: Array<X509Certificate>): String? {
+        val leaf = chain.firstOrNull() ?: return null
+        return chain.drop(1).firstOrNull {
+            it.subjectX500Principal == leaf.issuerX500Principal && runCatching { leaf.verify(it.publicKey) }.isSuccess
+        }?.let(::spkiFingerprint)?.takeIf { it !in systemRoots }
+    }
+
+    /** The intermediates seen with a confirmed leaf of [key], newest first ([ISSUERS_KEPT] at most). */
+    private fun knownIssuers(key: String): List<String> =
+        pins.pin(issuerPinKey(key))?.split(' ')?.filter { it.isNotEmpty() }.orEmpty()
+
+    /** May the leaf of a chain without host pass the leaf pin: the same key, or a renewal under a known issuer? */
+    private fun renewedUnderKnownIssuer(chain: Array<X509Certificate>, key: String, sheet: String?): Boolean {
+        val leaf = chain.firstOrNull()?.let(::spkiFingerprint) ?: return false
+        return sheet == null || leaf == sheet || issuerOf(chain)?.let { it in knownIssuers(key) } == true
     }
 
     /** Both are system roots of the same known family; the O= in the subject is chosen by each CA itself. */
@@ -155,8 +178,8 @@ public class PinTrust(
         if (pin in systemRoots) {
             system()
             val root = spkiFingerprint(anchor(chain, foreignHosts.acceptedIssuers) ?: chain.last())
-            val sheet = ownServer()?.let { pins.pin(sheetPinKey(it)) }
-            val sheetFits = sheet == null || chain.firstOrNull()?.let(::spkiFingerprint) == sheet
+            val own = ownServer()
+            val sheetFits = own != null && renewedUnderKnownIssuer(chain, own, pins.pin(sheetPinKey(own)))
             if ((root == pin || sameOperator(pin, root)) && sheetFits) return
         } else if (fitsToPin(chain, pin)) return
         throw CertificateException("No host, so no comparison with the own server's pin")
@@ -235,6 +258,12 @@ public val CA_FAMILIES: Map<String, String> = mapOf(
     "i7WTqTvh0OioIruIfFR4kMPnBqrS2rdiVPl/s2uC/CY=" to "DigiCert", // Global Root G2
     "uUwZgwDOxcBXrQcntwu+kYFpkiVkOaezL0WYEZ3anJc=" to "DigiCert", // Global Root G3
 )
+
+/** Where the intermediates seen with a confirmed leaf are kept, beside [sheetPinKey]. */
+private fun issuerPinKey(key: String): String = "$key#issuer"
+
+/** CAs rotate between a few intermediates (Let's Encrypt: two to three per key type); older ones fall out. */
+private const val ISSUERS_KEPT = 4
 
 private const val EKU_SERVER = "1.3.6.1.5.5.7.3.1"
 private const val EKU_EACH = "2.5.29.37.0"
