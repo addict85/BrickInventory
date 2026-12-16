@@ -3,7 +3,7 @@ package ch.brickinventoryapp.data.token
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
-import ch.brickinventoryapp.data.device.DevicesStore
+import ch.brickinventoryapp.data.device.DetailVault
 import ch.brickinventoryapp.model.util.DeviceLock
 import ch.brickinventoryapp.security.VaultFinding
 import ch.brickinventoryapp.security.readPatient
@@ -28,7 +28,7 @@ internal class Info(
  */
 internal class TokenDetails(
     private val dataStore: DataStore<Preferences>,
-    private val device: DevicesStore,
+    private val device: DetailVault,
     private val pauseUntilUnlock: () -> suspend (Long) -> Unit,
     private val lock: DeviceLock,
 ) {

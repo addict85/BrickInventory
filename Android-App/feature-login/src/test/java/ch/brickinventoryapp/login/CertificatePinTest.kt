@@ -150,7 +150,7 @@ class CertificatePinTest {
             fromCode.remove(key)
         }
 
-        /** Like DevicesStore.holdBefore: valid, but not yet confirmed. */
+        /** Like DeviceTrust.holdBefore: valid, but not yet confirmed. */
         val fromCode = mutableSetOf<String>()
         fun holdBefore(key: String, fingerprint: String) {
             map[key] = fingerprint

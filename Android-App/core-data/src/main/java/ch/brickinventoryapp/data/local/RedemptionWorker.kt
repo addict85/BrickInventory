@@ -19,7 +19,8 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import ch.brickinventoryapp.data.device.DevicesStore
+import ch.brickinventoryapp.data.device.DetailVault
+import ch.brickinventoryapp.data.device.RedemptionLog
 import ch.brickinventoryapp.data.device.onlyUnlocked
 import ch.brickinventoryapp.data.di.Scopes
 import ch.brickinventoryapp.data.redemption.JobState
@@ -61,14 +62,15 @@ internal class RedemptionWorker @AssistedInject constructor(
     private val vault: TokenEncryption,
     private val areas: Scopes,
     private val lock: DeviceLock,
-    /** Reads the job (JobStore) and records a failed one (RedemptionLog). */
-    private val device: DevicesStore,
+    /** Reads the job (JobStore). */
+    private val details: DetailVault,
+    private val failures: RedemptionLog,
     private val appLanguage: LocalizedLanguage,
 ) : CoroutineWorker(context, params) {
 
     /** New ones only encrypted ([JOB]); a job of an older version still carries fields. */
     private fun situation(): JobState? {
-        inputData.getString(JOB)?.let { return device.jobStore().read(it) }
+        inputData.getString(JOB)?.let { return details.jobStore().read(it) }
         val server = inputData.getString(SERVER) ?: return null
         val secret = inputData.getString(TOKEN) ?: return null
         // Jobs of older versions without origin were meant for the registered server.
@@ -99,7 +101,7 @@ internal class RedemptionWorker @AssistedInject constructor(
             RedemptionStep.GIVEN_UP -> {
                 AppLog.warning("Logout", "Token not revoked on the server, job dropped")
                 // Giving up silently would mean: the token keeps applying at the server, and nobody knows.
-                device.rememberFailedRedemption(server)
+                failures.rememberFailedRedemption(server)
                 showMessage(applicationContext, server, appLanguage)
                 Result.failure()
             }
@@ -156,7 +158,7 @@ internal class RedemptionWorker @AssistedInject constructor(
 }
 
 /** The job under the details' key, the same for scheduler and worker. */
-internal fun DevicesStore.jobStore() = JobStore(this::encryptDetail, this::openDetail)
+internal fun DetailVault.jobStore() = JobStore(this::encryptDetail, this::openDetail)
 
 /** Whether a sign-out job still waits; it holds a token ciphertext under the token key. */
 internal fun interface PendingRedemptions {
@@ -166,7 +168,8 @@ internal fun interface PendingRedemptions {
 /** One job per sign-out; without network it waits, failed it comes back with backoff. */
 internal class WorkManagerRedemption @Inject constructor(
     @param:ApplicationContext private val context: Context,
-    private val device: DevicesStore,
+    private val vault: DetailVault,
+    private val failures: RedemptionLog,
     private val appLanguage: LocalizedLanguage,
     @param:Dispatcher(BrickDispatchers.IO) private val io: CoroutineDispatcher,
 ) : RedemptionPlanner, PendingRedemptions {
@@ -179,8 +182,8 @@ internal class WorkManagerRedemption @Inject constructor(
     override fun scheduleWork(job: RedemptionJob) {
         // Locked no ciphertext arises; then the user learns of it at the next start,
         // instead of the address lying readably in the queue.
-        val secret = device.jobStore().put(job)
-            ?: return device.rememberFailedRedemption(job.serverUrl)
+        val secret = vault.jobStore().put(job)
+            ?: return failures.rememberFailedRedemption(job.serverUrl)
         val work = OneTimeWorkRequestBuilder<RedemptionWorker>()
             .setInputData(Data.Builder().putString(RedemptionWorker.JOB, secret).build())
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())

@@ -106,7 +106,7 @@ private fun CacheCard(
             // ── On which networks pre-warming is allowed ──
             //
             // Three independent switches, one per situation; the reasoning stands at the
-            // keys in DevicesStore (VORWAERMEN_*).
+            // keys in PrewarmPrefs (WARM_UP_*).
             PrewarmNetworkChoice(networks, events.network)
 
             // Cache TTL

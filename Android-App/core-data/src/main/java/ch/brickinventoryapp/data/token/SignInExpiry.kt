@@ -3,7 +3,7 @@ package ch.brickinventoryapp.data.token
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
-import ch.brickinventoryapp.data.device.DevicesStore
+import ch.brickinventoryapp.data.device.DetailVault
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.security.VaultFinding
 import kotlinx.coroutines.flow.first
@@ -16,7 +16,7 @@ import java.security.MessageDigest
  * Writes go under the store's [tokenLimit], so a sign-in that replaces the token meanwhile does not get the old date.
  */
 internal class SignInExpiry(
-    private val device: DevicesStore,
+    private val device: DetailVault,
     private val dataStore: DataStore<Preferences>,
     private val tokenLimit: TokenLimit,
 ) {

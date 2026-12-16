@@ -5,7 +5,6 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.test.core.app.ApplicationProvider
-import ch.brickinventoryapp.data.device.DevicesStore
 import ch.brickinventoryapp.data.testing.testTrustCipher
 import ch.brickinventoryapp.security.TokenEncryption
 import kotlinx.coroutines.CompletableDeferred
@@ -46,7 +45,7 @@ class TokenStoredValueTest {
     private val area = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val file = File(ctx.filesDir, "token-${System.nanoTime()}.preferences_pb")
     private val real = PreferenceDataStoreFactory.create(scope = area) { file }
-    private val device = DevicesStore(
+    private val device = TestDevice(
         ctx,
         PreferenceDataStoreFactory.create { File(ctx.filesDir, "geraet-${System.nanoTime()}.preferences_pb") },
         testTrustCipher()
