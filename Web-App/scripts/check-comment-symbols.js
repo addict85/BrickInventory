@@ -5,8 +5,9 @@
  * A comment that names a symbol (`ending`, prepareDatabase(), `TOKEN_IDLE_DAYS`) points the reader at
  * code; after a rename it points at nothing and nobody notices. Every such name must occur as code
  * (identifier, property, string) somewhere in the repository, or as a word in SQL or JSON. Checked are
- * names in backticks that look like code (camelCase, snake_case, ALL_CAPS, `name()`) and bare camelCase
- * words, which in this code base are always names. `npm run lint` runs it.
+ * names in backticks that look like code (camelCase, snake_case, ALL_CAPS, `name()`), bare camelCase
+ * words, which in this code base are always names, and bare calls such as name() or a.b(k, uid) in any
+ * spelling. `npm run lint` runs it.
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -20,8 +21,8 @@ const CODE = [...CHECKED, 'scripts', 'test', 'types', 'frontend-types', 'public/
 /** Words in these count as known: SQL columns, JSON keys of shared contracts, compiler options. */
 const WORDS = ['db', '../shared', 'docs/openapi-v2.json', 'tsconfig.json'];
 /** Names from outside the repository that comments explain: the WebAuthn user field, the field of an
- * Android key attestation, the Kotlin client's JSON option. */
-const FOREIGN = new Set(['displayName', 'attestationApplicationId', 'ignoreUnknownKeys']);
+ * Android key attestation, the Kotlin client's JSON option, the Android keystore's key export. */
+const FOREIGN = new Set(['displayName', 'attestationApplicationId', 'ignoreUnknownKeys', 'PublicKey', 'getEncoded']);
 const SKIP = /(?:^|\/)(?:node_modules|dist|coverage|fixtures|chunks)(?:\/|$)|\.bundle\.js$/;
 
 /** @param {string} p @param {(f: string) => boolean} want @returns {string[]} */
@@ -96,6 +97,12 @@ function quotedNames(body) {
   const bare = body.replace(/`[^`\n]*`/g, q => ' '.repeat(q.length));
   for (const m of bare.matchAll(/(?<![\w$.@/-])[a-z]{2,}[A-Z][a-z][\w$]*(?![\w$/-])/g))
     if (m[0].length >= 3) out.push({ name: m[0], at: m.index });
+  // A bare call `name()`, `a.b()` or `name(k, uid)` is a name in any spelling: a renamed German
+  // function such as ladeSets() would otherwise pass as prose. A single letter in the parentheses
+  // is a plural, `item(s)`, not a call.
+  const CALL = /(?<![\w$.@/-])((?:[A-Za-z_$][\w$]*\.)*)([A-Za-z_$][\w$]*)\((?:[\w$.]{2,}(?:, ?[\w$.]+)*)?\)/g;
+  for (const m of bare.matchAll(CALL))
+    for (const w of [...(m[1] ?? '').split('.'), m[2] ?? '']) if (w.length >= 3) out.push({ name: w, at: m.index });
   return out;
 }
 
@@ -103,11 +110,14 @@ function quotedNames(body) {
  * @param {string} file @param {{ line: number, body: string }[]} comments @param {Set<string>} known */
 function staleIn(file, comments, known) {
   const out = [];
-  for (const c of comments)
+  for (const c of comments) {
+    const seen = new Set();
     for (const { name, at } of quotedNames(c.body)) {
-      if (known.has(name) || FOREIGN.has(name)) continue;
+      if (known.has(name) || FOREIGN.has(name) || seen.has(name)) continue;
+      seen.add(name);
       out.push(`${file}:${c.line + c.body.slice(0, at).split('\n').length - 1}: \`${name}\` names nothing in the code`);
     }
+  }
   return out;
 }
 
