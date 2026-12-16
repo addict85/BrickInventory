@@ -1472,6 +1472,7 @@
     <string name="csv_failed_rows_more">… (+%1$d)</string>
     <string name="csv_failed_rows_save">Scarica righe non riuscite</string>
     <string name="csv_failed_rows_saved">File salvato</string>
+    <string name="csv_failed_rows_not_saved">Impossibile salvare il file.</string>
     <plurals name="catalog_owned_badge">
         <item quantity="one">Nella collezione</item>
         <item quantity="many">%1$d nella collezione</item>
@@ -1632,6 +1633,8 @@
     <string name="share_code_label">Codice dall’e-mail</string>
     <string name="share_confirm">Apri collezione</string>
     <string name="share_resend">Invia un nuovo codice</string>
+    <string name="share_pin_type">L’invito indica il certificato dell’autorità propria di %1$s. Un link di qualcun altro potrebbe indicare allo stesso modo la propria; perciò l’app gli dà fiducia solo con il codice di controllo ottenuto da una seconda fonte: chiedilo alla persona che condivide con te (app web, menu sotto il suo nome → App Android → Certificato del server), oppure nel browser del computer: lucchetto accanto all’indirizzo → dettagli del certificato → certificato più in alto → «Chiave pubblica, SHA-256». Inserisci gli ultimi 32 caratteri; i due punti e gli spazi non contano.</string>
+    <string name="share_pin_check">Verifica</string>
     <string name="share_banner">Condivisa da %1$s – solo lettura</string>
     <string name="share_until">Disponibile fino al %1$s</string>
     <string name="share_view_sets">Set</string>

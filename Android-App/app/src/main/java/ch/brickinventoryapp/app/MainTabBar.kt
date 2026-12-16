@@ -7,6 +7,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -27,6 +29,7 @@ import ch.brickinventoryapp.app.nav.Tab
 import ch.brickinventoryapp.collection.ui.CollectionTarget
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.TabTarget
+import ch.brickinventoryapp.ui.components.ListHeader
 import ch.brickinventoryapp.ui.components.ViewToggle
 import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.components.focusFrame
@@ -35,6 +38,7 @@ import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.theme.TabColors
 import ch.brickinventoryapp.ui.theme.tabColors
+import kotlin.math.roundToInt
 
 /**
  * The bottom bar: Material's NavigationBar, every destination labelled in one size. Labels shrink at most to one and a
@@ -257,6 +261,26 @@ internal fun CollectionToggle(current: Any, onChoice: (Any) -> Unit, modifier: M
             vertical = Spacing.tiny
         ),
     )
+}
+
+/**
+ * The switcher above the content, unless a ListAndDetail took it into its list column. On a phone at large font
+ * the side bar is forced: there it yields with the app bar, or it and the search left room for hardly one set.
+ */
+@Composable
+internal fun SwitcherAbove(switcher: ListHeader?, narrow: Boolean, collapsed: () -> Float) {
+    if (switcher == null || switcher.placed) return
+    Box(if (narrow) Modifier.withBarCollapse(collapsed) else Modifier) { switcher.content() }
+}
+
+/**
+ * The switcher below the app bar yields with it: at 200 % font switcher and search
+ * would otherwise stay, and hardly anything of the first set would be visible.
+ */
+internal fun Modifier.withBarCollapse(share: () -> Float): Modifier = clipToBounds().layout { measurable, limits ->
+    val space = measurable.measure(limits)
+    val height = (space.height * (1f - share())).roundToInt()
+    layout(space.width, height) { space.place(0, height - space.height) }
 }
 
 /** Which part of the collection is open; next to a set detail “Sets” stays selected. */

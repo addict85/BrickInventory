@@ -1,6 +1,5 @@
 package ch.brickinventoryapp.account.ui.screens
 
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -31,6 +30,7 @@ import ch.brickinventoryapp.model.domain.CsvImportKind
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.Section
+import ch.brickinventoryapp.ui.components.rememberMessages
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
 import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.title
@@ -234,14 +234,18 @@ private data class CsvKind(
 private fun FailedRows(rows: List<CsvFailedRowView>) {
     val ctx = LocalContext.current
     val saved = stringResource(R.string.csv_failed_rows_saved)
+    val notSaved = stringResource(R.string.csv_failed_rows_not_saved)
+    val messages = rememberMessages()
+    val scope = rememberCoroutineScope()
     val save = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("text/csv")
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
+        // A provider without a stream fails just as one that throws: either way the file is not there.
         val written = runCatching {
-            ctx.contentResolver.openOutputStream(uri)?.use { it.write(failedRowsCsv(rows).toByteArray()) }
-        }.isSuccess
-        if (written) Toast.makeText(ctx, saved, Toast.LENGTH_SHORT).show()
+            ctx.contentResolver.openOutputStream(uri)?.use { it.write(failedRowsCsv(rows).toByteArray()) } != null
+        }.getOrDefault(false)
+        scope.launch { messages.showSnackbar(if (written) saved else notSaved) }
     }
     Text(
         stringResource(R.string.csv_failed_rows_title),

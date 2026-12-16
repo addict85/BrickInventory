@@ -20,6 +20,7 @@ import org.junit.Test
  *   MutableStateExposed without the private check → "a private backing flow"; without visitParameter →
  *   "a constructor property"; ignoring `allowed` → "a named exception"; locals not skipped → "a local in a flow".
  *   NavControllerInGraph without the file check → "the graph navigates".
+ *   OwnMessageHost matching by suffix (`endsWith("SnackbarHostState")`) → "a host of another name".
  *   RawLog without visitImportDirective → "an imported Log"; without the receiver check on print → "a printer's
  *   own print" (found where none is); without the kotlin.io branch → "a qualified println"; printStackTrace with
  *   arguments counted → "a stack trace into a writer".
@@ -173,6 +174,17 @@ class StructureRulesTest {
             "a stack trace into a writer" to ("fun f(e: Exception, w: java.io.PrintWriter) { e.printStackTrace(w) }" to 0),
             "a printer's own print" to ("fun f(m: PrintManager) { m.print(\"job\", a, b) }" to 0),
             "AppLog" to ("fun f() { AppLog.warn(\"t\", \"x\") }" to 0),
+        )
+    }
+
+    @Test
+    fun `OwnMessageHost finds a screen's own snackbar host`() {
+        table(OwnMessageHost(config("OwnMessageHost" to emptyMap())),
+            "a remembered host" to ("@Composable fun S() { val m = remember { SnackbarHostState() } }" to 1),
+            "a qualified host" to ("fun f() = androidx.compose.material3.SnackbarHostState()" to 1),
+            "the app's host" to ("@Composable fun S() { val m = rememberMessages() }" to 0),
+            "a host passed in" to ("@Composable fun S(m: SnackbarHostState) { MessageHost(m) }" to 0),
+            "a host of another name" to ("fun f() = PagerSnackbarHostState()" to 0),
         )
     }
 }

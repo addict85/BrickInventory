@@ -29,9 +29,11 @@ import ch.brickinventoryapp.finances.ui.viewmodel.pdfMaySavedBecome
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.DetailTopAppBar
 import ch.brickinventoryapp.ui.components.ErrorHint
+import ch.brickinventoryapp.ui.components.MessageHost
 import ch.brickinventoryapp.ui.components.StateHint
 import ch.brickinventoryapp.ui.components.ThrottledAnnouncement
 import ch.brickinventoryapp.ui.components.WithTooltip
+import ch.brickinventoryapp.ui.components.rememberMessages
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.util.fmtShare
 import kotlinx.coroutines.launch
@@ -119,9 +121,9 @@ internal fun PdfViewerScreen(
     onAgain: () -> Unit,
 ) {
     val ctx = LocalContext.current
-    // Feedback from printing and downloading as a snackbar in the app's own scaffold: a
+    // Feedback from printing and downloading on the app's message host: a
     // Toast disappeared before TalkBack had finished reading it, and carried no design.
-    val messages = remember { SnackbarHostState() }
+    val messages = rememberMessages()
     val area = rememberCoroutineScope()
     val report: (String?) -> Unit = { text -> if (text != null) area.launch { messages.showSnackbar(text) } }
     // The zoom belongs here and not in PdfPages: the buttons sit in the
@@ -138,7 +140,7 @@ internal fun PdfViewerScreen(
     KeepScreenOnWhile(state is PdfLoadState.Downloading || state is PdfLoadState.Rendering)
 
     Scaffold(
-        snackbarHost = { SnackbarHost(messages) },
+        snackbarHost = { MessageHost(messages) },
         topBar = {
             // The set name as the heading, two lines at large font.
             DetailTopAppBar(

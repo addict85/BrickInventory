@@ -39,7 +39,7 @@ public class BrickInventoryRules : RuleSetProvider {
         RuleSet(ruleSetId, listOf(StateWidth(config), MoneyAsDouble(config), RepositoryArea(config),
             LoadInComposable(config), ServiceLocal(config), RunCatchingSuspend(config), LogicInModule(config),
             InjectedDispatchers(config), LifecycleCollect(config), MutableStateExposed(config), NavControllerInGraph(config),
-            RawLog(config))
+            RawLog(config), OwnMessageHost(config))
             + architectureRules(config))
 }
 
@@ -360,6 +360,23 @@ public class NavControllerInGraph(config: Config = Config.empty) : Rule(config) 
 
     private companion object {
         val NAMES = setOf("navController", "NavController", "NavHostController", "rememberNavController")
+    }
+}
+
+/**
+ * The app has one message host (AppNavigation, rememberMessages in core-ui). A screen that builds its own shows
+ * only what it posts itself: what its ViewModel reports waits on the app's host until the next tab.
+ */
+public class OwnMessageHost(config: Config = Config.empty) : Rule(config) {
+    override val issue: Issue = Issue(javaClass.simpleName, Severity.Defect,
+        "Show messages on the app's host (rememberMessages), not on one of the screen's own.", Debt.FIVE_MINS)
+
+    override fun visitCallExpression(expression: KtCallExpression) {
+        super.visitCallExpression(expression)
+        val name = expression.calleeExpression?.text ?: return
+        if (name == "SnackbarHostState") {
+            report(CodeSmell(issue, Entity.from(expression), "SnackbarHostState(): use rememberMessages() and MessageHost."))
+        }
     }
 }
 

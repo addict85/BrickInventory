@@ -256,8 +256,13 @@ class MainActivity : OnlyLauncherStart() {
         // Here and not in the settings: the certificate dialog asks too.
         val userCaQuestion by trust.userCa.question.collectAsStateWithLifecycle()
         if (userCaQuestion) {
+            // Turning them on is what someone with the phone in hand would prepare for reading along:
+            // the yes counts only after the screen lock, like any other weakening step.
             UserCaDialog(
-                onYes = trust.userCa::confirm,
+                onYes = {
+                    val reason = appLanguage.localizedContext(this@MainActivity).getString(R.string.user_ca_question_title)
+                    stepGuard.confirm(reason) { trust.userCa.confirm() }
+                },
                 onCancel = trust.userCa::cancel,
             )
         }

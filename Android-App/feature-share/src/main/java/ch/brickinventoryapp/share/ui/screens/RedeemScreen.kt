@@ -47,6 +47,7 @@ public fun RedeemScreen(
     onRequestCode: () -> Unit,
     onConfirm: (String) -> Unit,
     onBack: () -> Unit,
+    onTypePin: (String) -> Unit = {},
 ) {
     val snackbar = remember { SnackbarHostState() }
     var code by rememberSaveable { mutableStateOf("") }
@@ -63,6 +64,10 @@ public fun RedeemScreen(
                 stringResource(R.string.share_redeem_heading),
                 stringResource(R.string.share_redeem_text, state.host),
             )
+        }
+        if (state.pinStart != null) {
+            PinStep(state, onTypePin)
+            return@Subpage
         }
         if (!state.codeSent) {
             Button(onClick = onRequestCode, enabled = !state.busy, modifier = Modifier.fillMaxWidth().testTag("share-send-code")) {

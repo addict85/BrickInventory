@@ -13,6 +13,7 @@ import ch.brickinventoryapp.model.domain.CatalogSetView
 import ch.brickinventoryapp.model.domain.CatalogSort
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.network.util.NetworkAddressRules
+import ch.brickinventoryapp.ui.components.ListAndDetail
 import ch.brickinventoryapp.ui.testing.PhotoStudio
 import ch.brickinventoryapp.ui.testing.SampleImages
 import ch.brickinventoryapp.ui.testing.driveUntil
@@ -122,6 +123,39 @@ class CatalogPhotoTest {
     @Test fun catalogFont200() = catalogPhoto(false, "phone", "catalog-font200", 2f)
 
     @Test fun catalogEmpty() = catalogPhoto(false, "phone", "catalog-empty", uiState = CatalogUiState())
+
+    /** On a tablet the list stays to the left of the detail, as CatalogGraph lays them out. */
+    @Test
+    fun catalogWithDetailTablet() {
+        val uiState = CatalogUiState(loadedPages = mapOf(1 to catalogSets), total = catalogSets.size)
+        studio.show("catalog-with-detail", device = "tablet") {
+            ListAndDetail(
+                onCloseDetail = {},
+                list = {
+                    CatalogScreen(
+                        uiState,
+                        serverUrl = "",
+                        catalog = NoCatalogActions,
+                        imageLoader = images,
+                        onSetClick = {},
+                        onAddClick = {},
+                    )
+                },
+                detail = {
+                    CatalogDetailScreen(
+                        setNumber = "10305-1",
+                        loaded = Load.Data(catalogDetail),
+                        imageLoader = images,
+                        serverUrl = "",
+                        actions = object : CatalogDetailActions {},
+                        addresses = NetworkAddressRules
+                    )
+                },
+            )
+        }
+        studio.pause()
+        studio.photo("catalog-with-detail", device = "tablet")
+    }
 
     @Test fun catalogError() = catalogPhoto(
         true,

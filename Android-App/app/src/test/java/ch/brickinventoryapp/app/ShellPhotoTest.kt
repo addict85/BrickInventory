@@ -16,11 +16,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -174,6 +178,21 @@ class ShellPhotoTest {
         ) { Scaffold(gallery) }
         studio.pause()
         studio.photo("scaffold-font200")
+    }
+
+    /** Scrolled at 200 %: the switcher has yielded with the app bar, the sets take the height. */
+    @Test
+    fun scaffoldFont200Scrolled() {
+        val gallery = world.gallery().also { it.loadSets() }
+        studio.show(
+            "scaffold-font200-scrolled",
+            font = 2.0f,
+            ready = galleryDone(gallery),
+            condition = { gallery.galleryState.value }
+        ) { Scaffold(gallery) }
+        compose.onAllNodes(hasScrollToIndexAction()).onFirst().performTouchInput { swipeUp() }
+        studio.pause()
+        studio.photo("scaffold-font200-scrolled")
     }
 
     /** The page “More”: all other destinations grouped, with the dot for a new version. */
