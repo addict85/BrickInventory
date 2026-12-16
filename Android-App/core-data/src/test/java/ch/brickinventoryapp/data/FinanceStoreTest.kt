@@ -4,6 +4,7 @@ import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.data.testing.TestStore
 import ch.brickinventoryapp.data.testing.testFinancesRepository
 import ch.brickinventoryapp.model.domain.AccountSelection
+import ch.brickinventoryapp.model.domain.ChartPeriod
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.outcome.Outcome
 import kotlinx.coroutines.flow.first
@@ -66,20 +67,20 @@ class FinanceStoreTest {
 
     @Test
     fun `each period of the overview is stored for itself`() = runBlocking {
-        repo.refreshOverview("week")
+        repo.refreshOverview(ChartPeriod.WEEK)
         paths.responses["/api/v2/finance/overview"] = overview(900.0)
-        repo.refreshOverview("month")
-        assertEquals(Money.from(812.5), repo.observeOverview("week").first().single?.cards?.marketValue)
-        assertEquals(Money.from(900.0), repo.observeOverview("month").first().single?.cards?.marketValue)
-        assertNull("a period never fetched has no row", repo.observeOverview("year").first().single)
+        repo.refreshOverview(ChartPeriod.MONTH)
+        assertEquals(Money.from(812.5), repo.observeOverview(ChartPeriod.WEEK).first().single?.cards?.marketValue)
+        assertEquals(Money.from(900.0), repo.observeOverview(ChartPeriod.MONTH).first().single?.cards?.marketValue)
+        assertNull("a period never fetched has no row", repo.observeOverview(ChartPeriod.YEAR).first().single)
     }
 
     @Test
     fun `a stored overview stays through a server error, with its time`() = runBlocking {
-        assertEquals(Outcome.Success(Unit), repo.refreshOverview("max"))
+        assertEquals(Outcome.Success(Unit), repo.refreshOverview(ChartPeriod.MAX))
         paths.codes["/api/v2/finance/overview"] = 500
-        assertTrue(repo.refreshOverview("max") is Outcome.Failure)
-        val stored = repo.observeOverview("max").first().single
+        assertTrue(repo.refreshOverview(ChartPeriod.MAX) is Outcome.Failure)
+        val stored = repo.observeOverview(ChartPeriod.MAX).first().single
         assertEquals(Money.from(812.5), stored?.cards?.marketValue)
         assertEquals(Instant.parse("2026-11-28T10:00:00Z"), stored?.asOf)
     }

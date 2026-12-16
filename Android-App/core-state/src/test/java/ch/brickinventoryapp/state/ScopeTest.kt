@@ -8,6 +8,10 @@ import ch.brickinventoryapp.model.domain.AccountSelection
 import ch.brickinventoryapp.state.ui.FilterStore
 import ch.brickinventoryapp.state.ui.Scope
 import ch.brickinventoryapp.state.ui.ScopeService
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
@@ -26,6 +30,8 @@ import java.io.File
  *   A  in loadMembers() the fallback to ALL removed → red „ein Filter auf ein Konto, das nicht mehr dazugehört, fällt auf alle zurück“
  *   B  in loadFilter() taking over the storage filters removed → red „die gemerkten Filter kommen aus der Ablage“
  *   C  in loginBegins() `store.forgetAll()` removed → red „eine Anmeldung beginnt mit allen Konten“
+ *   D  `choosing.withLock` struck in ScopeService.setAccount → red “two quick choices end on the later one, shown and
+ *      stored” (shown "7", stored "8")
  */
 class ScopeTest {
 
@@ -33,9 +39,18 @@ class ScopeTest {
     private class Store : FilterStore {
         val accounts = mutableMapOf<String, String>()
         val storage = mutableMapOf<String, String>()
+
+        /** The first write is stored at once but returns late, like a DataStore commit that waits for the disk. */
+        var slowFirst = false
         override suspend fun account(view: ScopeFilter.View) = accounts[view.key] ?: ScopeFilter.ALL
         override suspend fun storage(view: ScopeFilter.View) = storage[view.key] ?: ""
-        override suspend fun setAccount(view: ScopeFilter.View, value: String) { accounts[view.key] = value }
+        override suspend fun setAccount(view: ScopeFilter.View, value: String) {
+            accounts[view.key] = value
+            if (slowFirst) {
+                slowFirst = false
+                delay(100)
+            }
+        }
         override suspend fun applyStorage(view: ScopeFilter.View, value: String) { storage[view.key] = value }
         override suspend fun forgetAll() {
             accounts.clear()
@@ -71,6 +86,16 @@ class ScopeTest {
         assertEquals(AccountSelection.Own, glance.accountFor(ScopeFilter.View.GALLERY))
         assertNull("“all” does not travel along as a parameter", glance.accountFor(ScopeFilter.View.PARTS))
         assertEquals("Kiste 3", glance.storageFor(ScopeFilter.View.PARTS))
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `two quick choices end on the later one, shown and stored`() = runTest {
+        store.slowFirst = true
+        launch { glance.setAccount(ScopeFilter.View.GALLERY, "7") }
+        launch { glance.setAccount(ScopeFilter.View.GALLERY, "8") }
+        advanceUntilIdle()
+        assertEquals("8" to AccountSelection.Account(8), store.accounts["gallery"] to glance.accountFor(ScopeFilter.View.GALLERY))
     }
 
     @Test

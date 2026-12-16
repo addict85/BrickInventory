@@ -6,6 +6,12 @@ plugins {
     alias(libs.plugins.brickinventory.android.library)
     alias(libs.plugins.brickinventory.android.unittests)
     alias(libs.plugins.brickinventory.android.compose)
+    // Photos of the shared building blocks: owner and guest views draw the same ones, one golden covers both.
+    alias(libs.plugins.roborazzi)
+}
+
+roborazzi {
+    outputDir.set(file("src/test/screenshots"))
 }
 
 android {
@@ -27,5 +33,8 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.ext.junit)
     testImplementation(libs.androidx.ui.test.junit4)
+    testImplementation(testFixtures(project(":core-ui")))
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
     debugImplementation(libs.androidx.ui.test.manifest)
 }

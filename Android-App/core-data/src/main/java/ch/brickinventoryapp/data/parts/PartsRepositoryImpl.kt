@@ -54,6 +54,7 @@ import ch.brickinventoryapp.offline.FilterColumns
 import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.OfflineStore.FollowUp
 import ch.brickinventoryapp.offline.Slots
+import ch.brickinventoryapp.offline.serialized
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.json.Json
 import javax.inject.Inject
@@ -242,7 +243,8 @@ internal class PartsRepositoryImpl @Inject constructor(
         unitPrice: Money?,
         condition: Condition?,
         owner: Int?
-    ): Outcome<Unit> {
+    ): Outcome<Unit> = store.serialized {
+        // The base row and its version are read in the same turn as the write, so a second edit builds on the first.
         val row = manualRow(partNumber, colorId, owner)
         val change = QuantityChange(
             quantity = quantity,
@@ -257,13 +259,13 @@ internal class PartsRepositoryImpl @Inject constructor(
             }
         }
         if (r is Outcome.Success && !r.buffered) adoptVersion(partNumber, colorId, owner, r.data.version)
-        return r.done()
+        r.done()
     }
 
     /** Offline too: the part disappears from the list immediately, the server learns of it later. */
-    override suspend fun deletePart(partNumber: String, colorId: Int, owner: Int?): Outcome<Unit> {
+    override suspend fun deletePart(partNumber: String, colorId: Int, owner: Int?): Outcome<Unit> = store.serialized {
         val editing = Editing.DeletePart(partNumber, colorId, owner, manualRow(partNumber, colorId, owner)?.version)
-        return store.write(editing, { GenericResponse(success = true) }) { key ->
+        store.write(editing, { GenericResponse(success = true) }) { key ->
             store.directWithPrecondition(json, editing, Json::partConflict, ::refreshManualParts) {
                 api.deletePart(partNumber, colorId, owner, key, ifMatch(editing.base))
             }

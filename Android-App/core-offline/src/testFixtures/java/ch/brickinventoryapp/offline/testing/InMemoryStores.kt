@@ -4,16 +4,19 @@ import ch.brickinventoryapp.model.local.Local
 import ch.brickinventoryapp.model.local.StockKind
 import ch.brickinventoryapp.offline.Editing
 import ch.brickinventoryapp.offline.FilterColumns
+import ch.brickinventoryapp.offline.HeldItem
 import ch.brickinventoryapp.offline.LocalInventory
 import ch.brickinventoryapp.offline.LocalRow
 import ch.brickinventoryapp.offline.Outbox
 import ch.brickinventoryapp.offline.Outbox.DiscardedItem
 import ch.brickinventoryapp.offline.OutboxItem
+import ch.brickinventoryapp.offline.Rebase
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import java.util.concurrent.atomic.AtomicLong
 
 /** The stock in memory, for tests that need no Room. */
 class StorageInventory : LocalInventory {
@@ -46,11 +49,16 @@ class StorageInventory : LocalInventory {
     override suspend fun empty() { data.value = emptyMap() }
 }
 
-/** The outbox in memory, for tests that need no Room. */
+/**
+ * The outbox in memory, for tests that need no Room: queue, held edits and hints as the Room store keeps them,
+ * each step on one snapshot so that it is atomic like a transaction. Held ids start at 100, apart from item ids.
+ */
 class OutboxStorage : Outbox {
     private val item = MutableStateFlow<List<Pair<String, OutboxItem>>>(emptyList())
-    private val nextId = java.util.concurrent.atomic.AtomicLong(1)
+    private val nextId = AtomicLong(1)
     private val discarded = MutableStateFlow<List<Pair<String, DiscardedItem>>>(emptyList())
+    private val held = MutableStateFlow<List<Pair<String, HeldItem>>>(emptyList())
+    private val nextHeld = AtomicLong(100)
 
     override fun count(area: String): Flow<Int> =
         item.map { l -> l.count { it.first == area } }.distinctUntilChanged()
@@ -77,6 +85,46 @@ class OutboxStorage : Outbox {
     override suspend fun empty() {
         item.value = emptyList()
         discarded.value = emptyList()
+        held.value = emptyList()
+    }
+
+    override suspend fun accept(area: String, id: Long, follow: Rebase?) = item.update { l ->
+        l.filterNot { it.second.id == id }.map { (a, z) ->
+            val e = z.editing
+            if (a == area && follow != null && e.entryKey == follow.entry && e.base == follow.from) {
+                a to z.copy(editing = e.rebased(follow.to))
+            } else {
+                a to z
+            }
+        }
+    }
+
+    override suspend fun settle(area: String, id: Long, held: HeldItem?, discarded: DiscardedItem?) {
+        discarded?.let { rememberDiscarded(area, it) }
+        held?.let { hold(area, it) }
+        remove(id)
+    }
+
+    override suspend fun hold(area: String, item: HeldItem) {
+        held.update { it + (area to item.copy(id = nextHeld.getAndIncrement())) }
+    }
+
+    override fun held(area: String): Flow<List<HeldItem>> =
+        held.map { l -> l.filter { it.first == area }.map { it.second } }.distinctUntilChanged()
+
+    override suspend fun release(area: String, id: Long): HeldItem? {
+        var found: HeldItem? = null
+        held.update { l ->
+            found = l.firstOrNull { it.first == area && it.second.id == id }?.second
+            l.filterNot { it.first == area && it.second.id == id }
+        }
+        return found
+    }
+
+    override suspend fun requeue(area: String, id: Long, editing: Editing, now: Long, key: String): Boolean {
+        if (release(area, id) == null) return false
+        enqueue(area, editing, now, key)
+        return true
     }
 
     override suspend fun rememberDiscarded(area: String, v: DiscardedItem) =

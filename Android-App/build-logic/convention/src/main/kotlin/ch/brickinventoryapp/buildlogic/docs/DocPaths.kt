@@ -2,8 +2,9 @@ package ch.brickinventoryapp.buildlogic.docs
 
 /**
  * What INVARIANTEN.md and docs/MODULES.md name in backticks must exist: a `….kt` path ends a source
- * file's path, a `…Test` is a test class, a `tools/…` file lies there. A rule whose file was moved
- * otherwise points nowhere, and nobody notices until they need it.
+ * file's path, a `…Test` is a test class, a `tools/…` file lies there, and a type named in a module's row
+ * of the module table lies in that module. A rule whose file was moved otherwise points nowhere, and nobody
+ * notices until they need it.
  */
 object DocPaths {
     private val TOKEN = Regex("`([^`\\n]+)`")
@@ -39,6 +40,28 @@ object DocPaths {
         val rows = TABLE_ROW.findAll(modules).map { it.groupValues[1] }.toSet()
         return INCLUDE.findAll(settings).map { it.groupValues[1] }.filter { it !in rows }.toList()
     }
+
+    private val TYPE_NAME = Regex("""^[A-Z][A-Za-z0-9]*$""")
+    private val DECLARATION = Regex("""\b(?:class|interface|object|typealias)\s+([A-Z]\w*)""")
+
+    /** The type names declared in a main source [text]; [misplacedNames] maps them to their modules. */
+    fun declaredTypes(text: String): Set<String> = DECLARATION.findAll(text).map { it.groupValues[1] }.toSet()
+
+    /**
+     * Types the module table of [modules] names in a module's row although [declared] (type → modules declaring it)
+     * puts them elsewhere, unless the row also names that module: whoever reads the row looks in the wrong module.
+     */
+    fun misplacedNames(modules: String, declared: Map<String, Set<String>>): List<String> =
+        TABLE_ROW.findAll(modules).flatMap { row ->
+            val module = row.groupValues[1]
+            val line = modules.substring(row.range.first).substringBefore('\n')
+            val named = TOKEN.findAll(line).map { it.groupValues[1].trim() }.toList()
+            named.filter { TYPE_NAME.matches(it) && !TEST_NAME.matches(it) }.distinct().mapNotNull { type ->
+                val owners = declared[type].orEmpty()
+                val described = owners.isEmpty() || module in owners || owners.any { it in named }
+                if (described) null else "$type ($module, declared in ${owners.sorted().joinToString()})"
+            }
+        }.toList()
 
     private fun matchesPath(file: String, token: String): Boolean {
         val parts = token.replace("…", "...").split("/.../", "...")

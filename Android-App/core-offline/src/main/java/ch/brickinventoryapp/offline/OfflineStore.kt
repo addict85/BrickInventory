@@ -26,6 +26,7 @@ import ch.brickinventoryapp.model.local.Local
 import ch.brickinventoryapp.model.local.StockKind
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -35,9 +36,13 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import java.util.UUID
+import kotlin.coroutines.AbstractCoroutineContextElement
+import kotlin.coroutines.CoroutineContext
 
 /**
  * A local list with type, key, its [StoreShape], the columns by which
@@ -394,7 +399,7 @@ public class OfflineStore(
     public suspend fun <T : Any> adopt(domain: Domain<T>, list: List<T>, area: String? = null) {
         val areaId = area ?: area() ?: return
         stock.cleanOther(areaId)
-        // Under the lock: a puffere() between reading the outbox and
+        // Under the lock: a buffer() between reading the outbox and
         // writing would otherwise get lost with the server list.
         lists.lock(areaId, domain.kind).withLock {
             val waiting = outbox.all(areaId).map { it.editing }.filter { it.kind == domain.kind }
@@ -428,6 +433,9 @@ public class OfflineStore(
         for (kind in effect.kinds) lists.lock(areaId, kind).withLock { lists.applyLocked(kind, effect, areaId) }
     }
 
+    /** One write of this store at a time ([serialized]). */
+    internal val writeLock: Mutex = Mutex()
+
     /** On sign-out: lists and outbox of all areas. */
     public suspend fun empty() {
         stock.empty()
@@ -436,3 +444,17 @@ public class OfflineStore(
 }
 
 private fun valid(areaId: String?) = areaId?.takeIf { it.isNotBlank() }
+
+/**
+ * Runs [block] as the only write of this store at a time: whether something waits, the base row a precondition
+ * names, the direct attempt and its buffering happen in one turn, so two writes neither overtake each other nor
+ * send the same version twice. A nested call in the same coroutine runs inside the outer turn.
+ */
+public suspend fun <R> OfflineStore.serialized(block: suspend () -> R): R {
+    if (currentCoroutineContext()[WriteTurn]?.store === this) return block()
+    return writeLock.withLock { withContext(WriteTurn(this)) { block() } }
+}
+
+private class WriteTurn(val store: OfflineStore) : AbstractCoroutineContextElement(WriteTurn) {
+    companion object Key : CoroutineContext.Key<WriteTurn>
+}

@@ -660,11 +660,6 @@ public data class GuestWantedResponse(
 )
 
 @Serializable
-public data class POSTApiV2ShareLogout(
-    @SerialName("success") val success: Boolean,
-)
-
-@Serializable
 public data class Share(
     @SerialName("id") val id: Int,
     @SerialName("email") val email: String,
@@ -729,6 +724,11 @@ public data class ShareInviteRequest(
     @SerialName("password") @EncodeDefault(EncodeDefault.Mode.NEVER) val password: String? = null,
     @SerialName("code") @EncodeDefault(EncodeDefault.Mode.NEVER) val code: String? = null,
     @SerialName("passkey") @EncodeDefault(EncodeDefault.Mode.NEVER) val passkey: JsonObject? = null,
+)
+
+@Serializable
+public data class ShareLogoutResponse(
+    @SerialName("success") val success: Boolean,
 )
 
 @Serializable

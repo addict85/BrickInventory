@@ -23,6 +23,19 @@ public enum class SetSort(public val identifier: String) {
     }
 }
 
+/** The periods of the finance chart, by the server's name; a stored name of an older app falls back to [DEFAULT]. */
+public enum class ChartPeriod(public val identifier: String) {
+    WEEK("week"),
+    MONTH("month"),
+    YEAR("year"),
+    MAX("max");
+
+    public companion object {
+        public val DEFAULT: ChartPeriod = MONTH
+        public fun from(identifier: String?): ChartPeriod = entries.firstOrNull { it.identifier == identifier } ?: DEFAULT
+    }
+}
+
 /** The sort orders of the wishlist (MERK_SORTS): without quantity, the price is the market price. */
 public enum class WantedSort(public val identifier: String) {
     NEWEST("added_desc"),

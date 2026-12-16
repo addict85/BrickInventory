@@ -43,6 +43,7 @@ import ch.brickinventoryapp.dataapi.device.AppearanceStore
 import ch.brickinventoryapp.dataapi.device.WidgetStatusStore
 import ch.brickinventoryapp.dataapi.finances.FinancesRepository
 import ch.brickinventoryapp.dataapi.session.Credentials
+import ch.brickinventoryapp.model.domain.ChartPeriod
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.util.DeviceLock
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
@@ -127,7 +128,7 @@ class WidgetWorker @AssistedInject constructor(
             return true
         }
         // Failed: keep the last numbers and let WorkManager try again.
-        val overview = when (val r = finances.getOverview("week")) {
+        val overview = when (val r = finances.getOverview(ChartPeriod.WEEK)) {
             is Outcome.Success -> r.data
             is Outcome.Failure -> return false
         }

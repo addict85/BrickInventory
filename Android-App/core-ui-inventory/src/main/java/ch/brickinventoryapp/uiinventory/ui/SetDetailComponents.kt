@@ -45,7 +45,7 @@ import ch.brickinventoryapp.ui.util.fmtPercent
  * looked tappable.
  */
 @Composable
-public fun StatChipV2(label: String, value: String) {
+public fun StatChip(label: String, value: String) {
     Text(
         androidx.compose.ui.text.buildAnnotatedString {
             append(label)

@@ -105,7 +105,7 @@ import ch.brickinventoryapp.ui.util.fmtAmount
 import ch.brickinventoryapp.ui.util.fmtInt
 import ch.brickinventoryapp.uiinventory.ui.GalleryStatChip
 import ch.brickinventoryapp.uiinventory.ui.MetricsSeries
-import ch.brickinventoryapp.uiinventory.ui.StatChipV2
+import ch.brickinventoryapp.uiinventory.ui.StatChip
 import ch.brickinventoryapp.uiinventory.ui.partsBreakdown
 import ch.brickinventoryapp.uistate.ErrorClass
 import ch.brickinventoryapp.uistate.Load
@@ -756,7 +756,7 @@ class ScaffoldAndFormTest {
         show(font = 2f) {
             Box(Modifier.width(360.dp)) {
                 MetricsSeries {
-                    values.forEach { (label, value) -> StatChipV2(label, value) }
+                    values.forEach { (label, value) -> StatChip(label, value) }
                 }
             }
         }

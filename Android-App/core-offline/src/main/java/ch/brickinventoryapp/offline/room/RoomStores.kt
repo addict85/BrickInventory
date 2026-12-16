@@ -15,6 +15,7 @@ import ch.brickinventoryapp.offline.LocalRow
 import ch.brickinventoryapp.offline.Outbox
 import ch.brickinventoryapp.offline.Outbox.DiscardedItem
 import ch.brickinventoryapp.offline.OutboxItem
+import ch.brickinventoryapp.offline.Rebase
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -136,10 +137,15 @@ internal class RoomOutbox @Inject constructor(
         db.held().empty()
     }
 
-    override suspend fun rebase(area: String, entry: String, from: String, to: String) {
-        for (z in dao.all(area)) {
-            val e = read(z)?.editing ?: continue
-            if (e.entryKey == entry && e.base == from) dao.rewrite(z.id, InitialForm.encode(json, e.rebased(to)))
+    override suspend fun accept(area: String, id: Long, follow: Rebase?) = db.withTransaction {
+        dao.remove(id)
+        if (follow != null) {
+            for (z in dao.all(area)) {
+                val e = read(z)?.editing ?: continue
+                if (e.entryKey == follow.entry && e.base == follow.from) {
+                    dao.rewrite(z.id, InitialForm.encode(json, e.rebased(follow.to)))
+                }
+            }
         }
     }
 
@@ -162,11 +168,25 @@ internal class RoomOutbox @Inject constructor(
     override fun held(area: String): Flow<List<HeldItem>> =
         db.held().observe(area).map { rows -> rows.mapNotNull(::heldItem) }.acrossDeviceLock(gate)
 
-    override suspend fun release(area: String, id: Long): HeldItem? {
-        val row = db.held().one(area, id) ?: return null
+    // An unreadable row is reported like an unreadable outbox item, in the same step as its removal.
+    override suspend fun release(area: String, id: Long): HeldItem? = db.withTransaction {
+        val row = db.held().one(area, id) ?: return@withTransaction null
+        val item = heldItem(row)
+        if (item == null) {
+            val target = InitialForm.targetFrom(json, row.editing) ?: "?"
+            rememberDiscarded(area, DiscardedItem("held-${row.id}", target, row.message, row.httpCode, unreadable = true))
+        }
         db.held().remove(id)
-        return heldItem(row)
+        item
     }
+
+    override suspend fun requeue(area: String, id: Long, editing: Editing, now: Long, key: String): Boolean =
+        db.withTransaction {
+            if (db.held().one(area, id) == null) return@withTransaction false
+            enqueue(area, editing, now, key)
+            db.held().remove(id)
+            true
+        }
 
     private fun heldItem(z: HeldRow): HeldItem? {
         val editing = runCatching { InitialForm.decode(json, z.editing) }.getOrNull() ?: return null

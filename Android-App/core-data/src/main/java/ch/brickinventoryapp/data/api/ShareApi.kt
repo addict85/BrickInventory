@@ -23,10 +23,10 @@ import ch.brickinventoryapp.contract.GuestValuationPartsResponse
 import ch.brickinventoryapp.contract.GuestValuationSetsResponse
 import ch.brickinventoryapp.contract.GuestWantedDetailResponse
 import ch.brickinventoryapp.contract.GuestWantedResponse
-import ch.brickinventoryapp.contract.POSTApiV2ShareLogout
 import ch.brickinventoryapp.contract.ShareCodeSent
 import ch.brickinventoryapp.contract.ShareConfirmRequest
 import ch.brickinventoryapp.contract.ShareConfirmed
+import ch.brickinventoryapp.contract.ShareLogoutResponse
 import ch.brickinventoryapp.contract.ShareOpenRequest
 import retrofit2.Response
 import retrofit2.http.Body
@@ -56,7 +56,7 @@ internal interface ShareApi {
     @POST("api/v2/share/logout")
     suspend fun logoutShare(
         @Header("Authorization") auth: String,
-    ): Response<POSTApiV2ShareLogout>
+    ): Response<ShareLogoutResponse>
 
     @GET("api/v2/share/info")
     suspend fun getShareInfo(

@@ -80,6 +80,7 @@ const NAMES = {
   POSTApiV2AuthConfirmEmailPreview: 'EmailPreview',
   POSTApiV2MinifigsImportCsv: 'CsvImportResult',
   POSTApiV2SetsImportCsvCancel: 'GenericAdminResponse',
+  POSTApiV2ShareLogout: 'ShareLogoutResponse',
   PartsValuationResponsePartsEntry: 'PartValuationItem',
   PartsValuationResponsePartsEntryAcquisitionsEntry: 'ValuationAcquisition',
   PartsValuationResponsePartsEntryOwnersEntry: 'AccountName',

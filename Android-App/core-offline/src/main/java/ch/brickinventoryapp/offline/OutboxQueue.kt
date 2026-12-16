@@ -6,6 +6,7 @@ import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.offline.Outbox.DiscardedItem
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -75,6 +76,18 @@ public class OutboxQueue internal constructor(
         return true
     }
 
+    /**
+     * Move held [id] back into the outbox as [editing] and apply it locally, under the list's lock like [buffer]:
+     * a reload between both would otherwise lay the edit over the list twice.
+     */
+    internal suspend fun requeue(areaId: String, id: Long, editing: Editing): Boolean {
+        val queued = lists.lock(areaId, editing.kind).withLock {
+            outbox.requeue(areaId, id, editing, lists.clock(), newKey()).also { if (it) lists.applyLocked(editing.kind, editing, areaId) }
+        }
+        if (queued) catchUnlessCancelled { planner.scheduleWork() }
+        return queued
+    }
+
     /** Trigger sending, e.g. at start, in case something is still waiting from last time. */
     public fun scheduleSend(): Result<Unit> = runCatching { planner.scheduleWork() }
 
@@ -83,7 +96,7 @@ public class OutboxQueue internal constructor(
 
 /**
  * The edits of the current area the server did not take over (conflict, refusal), oldest first, and the
- * user's decision on each. Next to the [OutboxQueue], whose [OutboxQueue.buffer] queues a renewed attempt.
+ * user's decision on each. Next to the [OutboxQueue], which queues a renewed attempt.
  */
 public class HeldEdits internal constructor(
     private val outbox: Outbox,
@@ -98,13 +111,13 @@ public class HeldEdits internal constructor(
     /**
      * Queue a held edit once more, on the server's version where a conflict named one: a further change
      * elsewhere then collides again instead of being overwritten. A new key, because the old one would only
-     * replay the refusal. false if it is gone already.
+     * replay the refusal. false if it is gone already; the held row and the queued item are never both missing.
      */
     public suspend fun resend(id: Long): Boolean {
         val areaId = area() ?: return false
-        val item = outbox.release(areaId, id) ?: return false
+        val item = outbox.held(areaId).first().firstOrNull { it.id == id } ?: return false
         val editing = if (item.conflict) item.editing.rebased(item.server?.version) else item.editing
-        return queue.buffer(editing)
+        return queue.requeue(areaId, id, editing)
     }
 
     /**
