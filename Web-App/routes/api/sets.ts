@@ -1,47 +1,46 @@
 /** /api/v2/sets — create, read, change and delete a set. Storage and alerts,
  * import and instructions hang beside it as routers of their own (index.ts). The work lives in src/sets/. */
-import { viewOf, guardFor } from '../../src/account/http/inbox';
+import { viewOf, accessGuards } from '../../src/account/http/inbox';
 import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 import { failDomain, notFound } from '../../src/infra/errorTexts';
 
 export function buildSetsRouter(d: Pick<Services, 'household' | 'account' | 'sets'>) {
-  const { requireToken } = guardFor(d.account);
-  const router = contractRouter('/api/v2');
+  const router = contractRouter('/api/v2', accessGuards(d.account));
 
   // ── Fixed paths BEFORE the paths with :setNumber ─────────────────────────────
   // Otherwise Express reads "info" or "exists" as a set number.
 
-  router.endpoint('GET /api/v2/sets/info/:setNumber', requireToken, async req => {
+  router.endpoint('GET /api/v2/sets/info/:setNumber', async req => {
     return await d.sets.setInfoForAccount(req.apiUser.user_id, req.pathArgs.setNumber);
   });
 
   /** Only the scope of the asking account (own account or household). */
-  router.endpoint('GET /api/v2/sets/exists/:setNumber', requireToken, async req => {
+  router.endpoint('GET /api/v2/sets/exists/:setNumber', async req => {
     return d.sets.setPresent(req.apiUser.user_id, req.pathArgs.setNumber);
   });
 
-  router.endpoint('GET /api/v2/sets/barcode/:barcode', requireToken, async req => {
+  router.endpoint('GET /api/v2/sets/barcode/:barcode', async req => {
     const barcode = req.pathArgs.barcode;
     return (await d.sets.findSetByBarcode(barcode)) ?? notFound('barcode_not_a_set', { barcode });
   });
 
-  router.endpoint('GET /api/v2/sets/:setNumber/parts-list', requireToken, async req => {
+  router.endpoint('GET /api/v2/sets/:setNumber/parts-list', async req => {
     return await d.sets.partListWithEnrichment(req.pathArgs.setNumber);
   });
 
-  router.endpoint('GET /api/v2/sets/:setNumber/minifigs-list', requireToken, async req => {
+  router.endpoint('GET /api/v2/sets/:setNumber/minifigs-list', async req => {
     return await d.sets.minifigListForSet(req.pathArgs.setNumber);
   });
 
-  router.endpoint('GET /api/v2/sets', requireToken, async req => {
+  router.endpoint('GET /api/v2/sets', async req => {
     // Without page_size the list stays unlimited on purpose — for scripts and
     // older app versions.
     const r = await d.sets.readSets(viewOf(req), req.queryArgs);
     return { count: r.sets.length, total: r.total, sets: r.sets, ...(r.themes ? { themes: r.themes } : {}) };
   });
 
-  router.endpoint('GET /api/v2/sets/:setNumber/price', requireToken, async req => {
+  router.endpoint('GET /api/v2/sets/:setNumber/price', async req => {
     const uid = req.apiUser.user_id;
     const sn = req.pathArgs.setNumber;
     // Scope instead of own id: in a household the set often belongs to a sub-account.
@@ -50,24 +49,24 @@ export function buildSetsRouter(d: Pick<Services, 'household' | 'account' | 'set
     return { ...price };
   });
 
-  router.endpoint('GET /api/v2/sets/:setNumber/price-history', requireToken, async req => {
+  router.endpoint('GET /api/v2/sets/:setNumber/price-history', async req => {
     // The same implementation as /api/finance/price-history (src/finances/priceHistory.ts).
     const sn = req.pathArgs.setNumber;
     return { set_number: sn, ...(await d.sets.setPriceHistory(req.apiUser.user_id, viewOf(req), sn)) };
   });
 
   /** MUST come before /sets/:setNumber: otherwise Express reads "household-members" as a set number. */
-  router.endpoint('GET /api/v2/sets/household-members', requireToken, async req => {
+  router.endpoint('GET /api/v2/sets/household-members', async req => {
     return { members: await d.household.householdMembers(req.apiUser.user_id) };
   });
 
-  router.endpoint('GET /api/v2/sets/:setNumber', requireToken, async req => {
+  router.endpoint('GET /api/v2/sets/:setNumber', async req => {
     const set = await d.sets.readSet(viewOf(req), req.pathArgs.setNumber);
     if (!set) notFound('set_not_found');
     return { set };
   });
 
-  router.endpoint('POST /api/v2/sets', requireToken, async req => {
+  router.endpoint('POST /api/v2/sets', async req => {
     const e = req.input;
     // A job fetches catalog, image and market price; the response says so with `supplement`.
     const r = await d.sets.acquireSet({
@@ -86,7 +85,7 @@ export function buildSetsRouter(d: Pick<Services, 'household' | 'account' | 'set
     return { ...reply };
   });
 
-  router.endpoint('PUT /api/v2/sets/:setNumber', requireToken, async req => {
+  router.endpoint('PUT /api/v2/sets/:setNumber', async req => {
     const e = req.input;
     if (
       e.quantity === undefined &&
@@ -103,14 +102,14 @@ export function buildSetsRouter(d: Pick<Services, 'household' | 'account' | 'set
   });
 
   /** By default in the whole WRITE scope. */
-  router.endpoint('DELETE /api/v2/sets/:setNumber', requireToken, async req => {
+  router.endpoint('DELETE /api/v2/sets/:setNumber', async req => {
     const trash = await d.sets.deleteSetFor(viewOf(req), req.pathArgs.setNumber);
     if (!trash) notFound('set_not_found');
     return { trash };
   });
 
   /** The same implementation as the webapp path (src/sets/setMove.ts), so the app does not get rules of its own. */
-  router.endpoint('POST /api/v2/sets/:setNumber/move', requireToken, async req => {
+  router.endpoint('POST /api/v2/sets/:setNumber/move', async req => {
     const e = req.input;
     return await d.sets.moveSet(
       req.apiUser.user_id,

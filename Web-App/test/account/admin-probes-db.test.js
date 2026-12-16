@@ -5,7 +5,7 @@
  *
  * Counter-checks (22.11.2026, each alone):
  *   A  the route POST /api/v2/admin/img-probe removed → red “the image probe …” (404)
- *   B  requireApiAdmin removed from price-probe → red “without admin rights …” (200 instead of 403)
+ *   B  `access: 'admin'` on price-probe set to 'login' → red “without admin rights …” (200 instead of 403)
  *   C  imageProbe() without proxy_failures → red “the image probe …” (contract: field missing)
  */
 const test = require('node:test');

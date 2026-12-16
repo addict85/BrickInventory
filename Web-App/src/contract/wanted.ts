@@ -151,6 +151,7 @@ export const WantedItemDeleted = GenericResponse.extend({ deleted: whole });
 
 export const routes = {
   'GET /api/v2/wanted': {
+    access: 'login',
     response: WantedListResponse,
     query: query({
       accounts: Q.accounts,
@@ -160,8 +161,9 @@ export const routes = {
       ...PAGE,
     }),
   },
-  'GET /api/v2/wanted/:setNumber/prices': { small: true, response: WantedItemPricesResponse },
+  'GET /api/v2/wanted/:setNumber/prices': { access: 'login', small: true, response: WantedItemPricesResponse },
   'POST /api/v2/wanted': {
+    access: 'login',
     input: z.strictObject({
       set_number: TEXT(40),
       condition: CONDITION.nullable().optional(),
@@ -170,15 +172,18 @@ export const routes = {
     response: WantedItemReply,
   },
   'PUT /api/v2/wanted/:setNumber/:condition/owner': {
+    access: 'login',
     input: z.strictObject({ owner_user_id: IDENTIFIER.nullable().optional(), new_owner: IDENTIFIER }),
     response: WantedItemOwnerReply,
   },
   'DELETE /api/v2/wanted/:setNumber/:condition': {
+    access: 'login',
     input: WITHOUT_BODY,
     response: WantedItemDeleted,
     query: query({ owner_user_id: Q.account }),
   },
   'POST /api/v2/wanted/:setNumber/:condition/take-over': {
+    access: 'login',
     response: WantedItemTakeoverResponse,
     input: z.strictObject({
       quantity: input.pieceCount(),
@@ -189,11 +194,13 @@ export const routes = {
     }),
   },
   'POST /api/v2/wanted/import/csv': {
+    access: 'login',
     form: true,
     response: CsvImportResult,
     input: z.strictObject({ owner_user_id: Q.account.optional() }),
   },
   'POST /api/v2/wanted-list/import/xml': {
+    access: 'login',
     clients: CALLERS.webFeature,
     response: WantedXmlResult,
     form: true,

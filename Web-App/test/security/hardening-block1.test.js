@@ -12,7 +12,7 @@
  *      “a second process sees the lock”
  *   C  in _reserviere() the catch branch replaced by `throw fehler` → red:
  *      “without a database the memory throttles”
- *   D  in /admin/cache-clear requireApiAdmin replaced by `(_q, _s, n) => n()` →
+ *   D  in /admin/cache-clear the admin guard replaced by `(_q, _s, n) => n()` →
  *      red: “only … clears the price cache” (200 instead of 403)
  *   E  in minifigs.js the tile with imgUrl(…, false) (bundle rebuilt)
  *      → red: “minifigures and finances request preview images”

@@ -10,8 +10,8 @@
  *      “DELETE /api/v2/trash/:id runs without password and code” (400 second_factor_required)
  *   B  stepUpProof() on DELETE /api/v2/trash/:id in the contract → red: “a route outside the four
  *      takeover steps asks for no proof”
- *   C  requireToken removed from DELETE /api/v2/trash/:id → stays green: the login
- *      guard in front of the API routers answers 401 already (measured)
+ *   C  the router's `login` guard left out (guardSteps() in contractRouter.ts) → stays green: the login
+ *      guard in front of the API routers answers 401 already
  *   D  `password` dropped from legacyConfirmation() in the contract → red:
  *      “an old app's password field is ignored” (400 contract_violated)
  *

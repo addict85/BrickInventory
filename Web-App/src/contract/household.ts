@@ -50,18 +50,26 @@ export const HouseholdStatusResponse = z.looseObject({
 });
 
 export const routes = {
-  'GET /api/v2/settings/household': { small: true, response: HouseholdStatusResponse },
-  'GET /api/v2/sets/household-members': { small: true, response: HouseholdMembersResponse },
-  'POST /api/v2/settings/household/invite': { input: WITHOUT_BODY, response: HouseholdInviteResponse, secret: true },
+  'GET /api/v2/settings/household': { access: 'login', small: true, response: HouseholdStatusResponse },
+  'GET /api/v2/sets/household-members': { access: 'login', small: true, response: HouseholdMembersResponse },
+  'POST /api/v2/settings/household/invite': {
+    access: 'login',
+    input: WITHOUT_BODY,
+    response: HouseholdInviteResponse,
+    secret: true,
+  },
   'POST /api/v2/settings/household/redeem/check': {
+    access: 'login',
     response: HouseholdInviteCheckResponse,
     input: z.strictObject({ code: TEXT_OR_EMPTY(64) }),
   },
   'POST /api/v2/settings/household/redeem': {
+    access: 'login',
     response: HouseholdJoined,
     ...stepUpProof({ code: TEXT_OR_EMPTY(64) }, 'password', 'factor_code'),
   },
   'POST /api/v2/settings/household/unlink': {
+    access: 'login',
     input: z.strictObject({
       sub_user_id: IDENTIFIER.nullable().optional(),
       main_user_id: IDENTIFIER.nullable().optional(),
@@ -69,6 +77,7 @@ export const routes = {
     response: HouseholdUnlinked,
   },
   'POST /api/v2/settings/household/former/dismiss': {
+    access: 'login',
     input: z.strictObject({ sub_user_id: IDENTIFIER }),
     response: HouseholdUnlinked,
   },

@@ -1,6 +1,5 @@
-/** /api/v2/settings — one router, because the order before and after router.use(requireLogin)
- * is decided here in one place; settingsGlobal.ts hangs behind it. */
-import { bearerToken, guardFor } from '../../src/account/http/inbox';
+/** /api/v2/settings — the account's settings, accesses and household; settingsGlobal.ts hangs behind it. */
+import { bearerToken, accessGuards } from '../../src/account/http/inbox';
 import { buildSettingsGlobalRouter } from './settingsGlobal';
 import { requestUserId, perSession } from '../../src/account/http/login';
 import { requireStepUp } from '../../src/account/http/stepUp';
@@ -34,51 +33,35 @@ type Deps = Pick<
 >;
 
 export function buildSettingsRouter(d: Deps) {
-  const { requireToken, requireLoginOrToken } = guardFor(d.account);
-  const router = contractRouter('/api/v2');
+  const router = contractRouter('/api/v2', accessGuards(d.account));
 
-  const requireLogin = requireLoginOrToken;
   router.endpoint('GET /api/v2/settings/theme', (req, res) => getSettingsTheme(d, req, res));
-  router.endpoint('GET /api/v2/settings/tokens', requireToken, req => getSettingsTokens(d, req));
-  router.endpoint('DELETE /api/v2/settings/tokens/:tokenId', requireToken, req => deleteSettingsTokens(d, req));
+  router.endpoint('GET /api/v2/settings/tokens', req => getSettingsTokens(d, req));
+  router.endpoint('DELETE /api/v2/settings/tokens/:tokenId', req => deleteSettingsTokens(d, req));
 
-  browserSessionRoutes(router, d.account, requireToken);
-  router.endpoint('POST /api/v2/settings/sessions/end-others', requireToken, req =>
-    postSettingsSessionsEndOthers(d, req),
-  );
+  browserSessionRoutes(router, d.account);
+  router.endpoint('POST /api/v2/settings/sessions/end-others', req => postSettingsSessionsEndOthers(d, req));
 
-  router.endpoint('GET /api/v2/settings', requireToken, req => getSettings(d, req));
-  router.endpoint('PUT /api/v2/settings', requireToken, req => putSettings(d, req));
-  router.endpoint('GET /api/v2/settings/default-condition', requireToken, () => getSettingsDefaultCondition(d));
-  router.endpoint('GET /api/v2/settings/user/default-condition', requireToken, req =>
-    getSettingsUserDefaultCondition(d, req),
-  );
-  router.endpoint('POST /api/v2/settings/user/default-condition', requireToken, req =>
-    postSettingsUserDefaultCondition(d, req),
-  );
-  router.endpoint('GET /api/v2/settings/household', requireToken, req => getSettingsHousehold(d, req));
-  router.endpoint('POST /api/v2/settings/household/invite', requireToken, req => postSettingsHouseholdInvite(d, req));
-  router.endpoint('POST /api/v2/settings/household/redeem/check', requireToken, req =>
-    postSettingsHouseholdRedeemCheck(d, req),
-  );
-  router.endpoint('POST /api/v2/settings/household/redeem', requireToken, (req, res) =>
-    postSettingsHouseholdRedeem(d, req, res),
-  );
-  router.endpoint('POST /api/v2/settings/household/unlink', requireToken, req => postSettingsHouseholdUnlink(d, req));
-  router.endpoint('POST /api/v2/settings/household/former/dismiss', requireToken, req =>
-    postSettingsHouseholdFormerDismiss(d, req),
-  );
+  router.endpoint('GET /api/v2/settings', req => getSettings(d, req));
+  router.endpoint('PUT /api/v2/settings', req => putSettings(d, req));
+  router.endpoint('GET /api/v2/settings/default-condition', () => getSettingsDefaultCondition(d));
+  router.endpoint('GET /api/v2/settings/user/default-condition', req => getSettingsUserDefaultCondition(d, req));
+  router.endpoint('POST /api/v2/settings/user/default-condition', req => postSettingsUserDefaultCondition(d, req));
+  router.endpoint('GET /api/v2/settings/household', req => getSettingsHousehold(d, req));
+  router.endpoint('POST /api/v2/settings/household/invite', req => postSettingsHouseholdInvite(d, req));
+  router.endpoint('POST /api/v2/settings/household/redeem/check', req => postSettingsHouseholdRedeemCheck(d, req));
+  router.endpoint('POST /api/v2/settings/household/redeem', (req, res) => postSettingsHouseholdRedeem(d, req, res));
+  router.endpoint('POST /api/v2/settings/household/unlink', req => postSettingsHouseholdUnlink(d, req));
+  router.endpoint('POST /api/v2/settings/household/former/dismiss', req => postSettingsHouseholdFormerDismiss(d, req));
 
-  router.use('/settings', requireLogin);
-  router.endpoint('GET /api/v2/settings/tls', requireToken, () => getSettingsTls(d));
-  router.endpoint('POST /api/v2/settings/user/theme', requireToken, req => postSettingsUserTheme(d, req));
+  router.endpoint('GET /api/v2/settings/tls', () => getSettingsTls(d));
+  router.endpoint('POST /api/v2/settings/user/theme', req => postSettingsUserTheme(d, req));
 
   router.attachOne(buildSettingsGlobalRouter(d));
   return router;
 }
 
-// Before router.use(requireLogin): login and start screen need the
-// theme, and it reveals nothing about accounts.
+// Public: login and start screen need the theme, and it reveals nothing about accounts.
 async function getSettingsTheme(
   d: Deps,
   req: OpenRequest<'GET /api/v2/settings/theme'>,
@@ -90,7 +73,7 @@ async function getSettingsTheme(
   return await d.settings.themeFor(uid);
 }
 
-// Before router.use(requireLogin): the app manages its accesses with a token, not with a session.
+// The app manages its accesses with a token, not with a session.
 async function getSettingsTokens(d: Deps, req: ContractRequest<'GET /api/v2/settings/tokens'>) {
   const own = bearerToken(req);
   // LEAST over both deadlines: the user cares about the day on which this
@@ -253,18 +236,14 @@ async function postSettingsUserTheme(d: Deps, req: ContractRequest<'POST /api/v2
 }
 
 /** Browser sessions beside the app accesses: a lost laptop is signed out on its own, like a phone. */
-function browserSessionRoutes(
-  router: ReturnType<typeof contractRouter>,
-  account: Services['account'],
-  requireToken: ReturnType<typeof guardFor>['requireToken'],
-) {
-  router.endpoint('GET /api/v2/settings/sessions', requireToken, async req => {
+function browserSessionRoutes(router: ReturnType<typeof contractRouter>, account: Services['account']) {
+  router.endpoint('GET /api/v2/settings/sessions', async req => {
     const own = perSession(req) ? req.sessionID : null;
     return { sessions: await account.sessions.browserSessions(req.apiUser.user_id, own) };
   });
 
   /** Only a foreign session: the own one ends with "Abmelden". Login is enough, as for an app access. */
-  router.endpoint('DELETE /api/v2/settings/sessions/:sessionId', requireToken, async req => {
+  router.endpoint('DELETE /api/v2/settings/sessions/:sessionId', async req => {
     const own = perSession(req) ? req.sessionID : null;
     const r = await account.sessions.endBrowserSession(req.apiUser.user_id, req.pathArgs.sessionId, own);
     if (r.version !== null && perSession(req)) req.session.sessionVersion = r.version;
