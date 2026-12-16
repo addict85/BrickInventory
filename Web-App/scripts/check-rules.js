@@ -37,6 +37,7 @@ function rulesProblems(overview, files) {
       .filter(f => /^(check-.*|contract-(naming|opaque))\.js$/.test(f) && f !== 'check-rules.js')
       .map(f => `scripts/${f}`),
   ];
+  /** @type {{ rules: { file: string, rule: string, tool: string, counter_check: string }[] }} */
   const overview = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts', 'rules.json'), 'utf8'));
   // docs/checks.md is the readable table of the same rules; a rule missing there is a rule nobody looks up.
   const page = fs.readFileSync(path.join(ROOT, 'docs', 'checks.md'), 'utf8');
