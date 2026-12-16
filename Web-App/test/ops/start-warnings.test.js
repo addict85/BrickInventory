@@ -19,6 +19,8 @@
  *   P  (12.12.2026) the ROLE=both branch removed in startWarnings() → red: “ROLE=both in production …”
  *      (no warning line at the real start, none from startWarnings())
  *   Q  (12.12.2026) the ROLE_COMBINED_CONFIRMED query removed → red: “ROLE=both … confirmed: silent”
+ *   R  (15.12.2026) the date dropped from renamedInUse() → red: “an old variable name: warning with the
+ *      date …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -69,6 +71,15 @@ test('MAIL_CONSOLE_WITH_TOKEN=1 in production: startup refused', { timeout: 50_0
   const draft = await start({ ...db, MAIL_CONSOLE_WITH_TOKEN: '1', NODE_ENV: 'development' });
   assert.doesNotMatch(draft.log, /MAIL_CONSOLE_WITH_TOKEN/);
   assert.match(draft.log, /Database initialisation failed/);
+});
+
+test('an old variable name: warning with the date its fallback ends', { timeout: 50_000 }, async () => {
+  const db = { DATABASE_URL: 'postgres://u:eigenes@127.0.0.1:1/x', APP_BASE_URL: 'https://lego.example.org' };
+  const r = await start({ ...db, UPLOAD_KONTINGENT_MB: '5' });
+  assert.match(
+    r.log,
+    /⚠️ \[start\] variable renamed: UPLOAD_KONTINGENT_MB → UPLOAD_QUOTA_MB \(old name works until 2028-01-01\)/,
+  );
 });
 
 test('COOKIE_SECURE=0 in production: warning line at startup', { timeout: 50_000 }, async () => {

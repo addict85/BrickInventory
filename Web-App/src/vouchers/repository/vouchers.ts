@@ -6,7 +6,7 @@ export interface VoucherRow {
   id: number;
   number: string;
   pin: string | null;
-  amount: string | number;
+  amount: number;
   currency: string;
   pdf_path: string | null;
   created_at: string | Date;

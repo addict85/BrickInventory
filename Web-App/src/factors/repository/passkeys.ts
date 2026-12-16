@@ -80,15 +80,16 @@ export async function createCredential(
 }
 
 export function byCredentialId(db: DbInterface, credentialId: string, uid: number | null) {
-  return db.get<{ id: number; user_id: number; public_key: Buffer; sign_count: string; transports: string | null }>(
-    `SELECT id, user_id, public_key, sign_count, transports FROM passkeys
+  // The WebAuthn counter is a uint32 in a bigint column: float8 carries it exactly as a number.
+  return db.get<{ id: number; user_id: number; public_key: Buffer; sign_count: number; transports: string | null }>(
+    `SELECT id, user_id, public_key, sign_count::float8 AS sign_count, transports FROM passkeys
       WHERE credential_id = $1 AND ($2::int IS NULL OR user_id = $2::int)`,
     [credentialId, uid],
   );
 }
 
 /** Only if the counter is still the one read: two simultaneous logins do not both succeed. */
-export async function advanceCounter(db: DbInterface, id: number, fresh: number, old: string): Promise<boolean> {
+export async function advanceCounter(db: DbInterface, id: number, fresh: number, old: number): Promise<boolean> {
   return !!(
     await db.run('UPDATE passkeys SET sign_count = $2, last_used = NOW() WHERE id = $1 AND sign_count = $3', [
       id,

@@ -7,6 +7,8 @@
  *      label arrived untruncated, the object not as the default)
  *   B  truncating by UTF-16 units instead of by characters → red: “3. …” (a
  *      half emoji at the end)
+ *   C  (15.12.2026) `label` back to z.unknown() in src/contract/account.ts → red: “2. empty falls back …”
+ *      (an object was accepted)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL. Without DB: skip, unless
  * REQUIRE_DB=1.
@@ -65,13 +67,15 @@ test('token label at login', { concurrency: 1 }, async t => {
   t.after(() => new Promise(r => srv.close(r)));
 
   /** Log in and read the label of the token just issued. */
-  const labelAfter = async label => {
-    await db.run('DELETE FROM api_tokens WHERE user_id = $1', [uid]);
-    const r = await fetch(`http://localhost:${srv.address().port}${AUTH}/login`, {
+  const login = label =>
+    fetch(`http://localhost:${srv.address().port}${AUTH}/login`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ username: NAME, password: PASS, label }),
     });
+  const labelAfter = async label => {
+    await db.run('DELETE FROM api_tokens WHERE user_id = $1', [uid]);
+    const r = await login(label);
     const body = await r.json();
     assert.equal(r.status, 200, JSON.stringify(body));
     assert.ok(body.token, 'no token issued');
@@ -85,10 +89,14 @@ test('token label at login', { concurrency: 1 }, async t => {
     assert.equal(await labelAfter('  Galaxy S24  '), 'Galaxy S24', 'a short one stays, only trimmed');
   });
 
-  await t.test('2. non-text and empty fall back to the default', async () => {
-    assert.equal(await labelAfter({ name: 'x'.repeat(500) }), 'webapp-session');
-    assert.equal(await labelAfter(['a', 'b']), 'webapp-session');
+  await t.test('2. empty falls back to the default; a label that is no text is refused by the contract', async () => {
     assert.equal(await labelAfter('   '), 'webapp-session');
+    assert.equal(await labelAfter(null), 'webapp-session');
+    for (const wrong of [{ name: 'x'.repeat(500) }, ['a', 'b']]) {
+      const r = await login(wrong);
+      assert.equal(r.status, 400);
+      assert.equal((await r.json()).code, 'input_invalid');
+    }
   });
 
   await t.test('3. shortening goes by characters, not in the middle of one', async () => {

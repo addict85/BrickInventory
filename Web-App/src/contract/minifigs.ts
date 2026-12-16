@@ -45,10 +45,21 @@ export const MinifigStatsResponse = z.looseObject({
 });
 
 /** A figure's parts from the Rebrickable catalog; `source` says from where. */
+export const MinifigPartRow = z.looseObject({
+  part_number: z.string(),
+  bl_part_number: z.string(),
+  part_name: z.string().nullable(),
+  color_id: z.number().int(),
+  color_name: z.string().nullable(),
+  color_hex: z.string().nullable(),
+  is_spare: z.boolean(),
+  quantity: z.number().int(),
+  image_url: z.string().nullable(),
+});
 export const MinifigParts = z.looseObject({
   success: z.literal(true),
   source: z.string(),
-  parts: z.array(z.record(z.string(), z.unknown())),
+  parts: z.array(MinifigPartRow),
 });
 
 export const routes = {

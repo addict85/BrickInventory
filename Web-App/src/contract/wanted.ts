@@ -16,6 +16,18 @@ import {
 } from './base';
 import { CsvImportResult, DEGRADED, GenericResponse } from './shared';
 
+/** A hand correction to the wanted-list preview; the import matches `bl_id` against the entry at `index`. */
+export const WantedCorrection = z.object({
+  index: z.number().int().min(0),
+  bl_id: z.string().max(64),
+  kind: z.enum(['part', 'fig', 'set']),
+  rb_id: z.string().max(64).nullish(),
+  rb_color: z.number().int().nullish(),
+  quantity: z.number().optional(),
+  condition: z.string().max(16).nullish(),
+  purchase_price: z.number().nullish(),
+});
+
 export const CurrentPrice = z.looseObject({
   condition: z.string(),
   avg_price: z.number().nullable().optional(),
@@ -124,7 +136,7 @@ export const WantedXmlResult = z.looseObject({
   color_pending: whole.optional(),
   default_condition: z.string().optional(),
   aborted: z.boolean().optional(),
-  corrections: z.looseObject({ applied: whole, rejected: z.array(z.unknown()) }).optional(),
+  corrections: z.looseObject({ applied: whole, rejected: z.array(WantedCorrection) }).optional(),
   rebrickable: z
     .looseObject({
       asked: whole,

@@ -142,9 +142,9 @@ function setEntriesToValue(db: DbInterface, userId: number, setNumber: string) {
 }
 
 function setStateCounter(db: DbInterface, uids: number[], setNumber: string) {
-  return db.get<{ acq_count: string; used_count: string }>(
-    `SELECT COUNT(a.id)                                 AS acq_count,
-            COUNT(a.id) FILTER (WHERE a.condition='U')  AS used_count
+  return db.get<{ acq_count: number; used_count: number }>(
+    `SELECT COUNT(a.id)::int                                   AS acq_count,
+            (COUNT(a.id) FILTER (WHERE a.condition='U'))::int  AS used_count
        FROM sets s LEFT JOIN set_acquisitions a
          ON a.user_id = s.user_id AND a.set_number = s.set_number
       WHERE s.user_id = ANY($1) AND s.set_number=$2`,
@@ -154,7 +154,7 @@ function setStateCounter(db: DbInterface, uids: number[], setNumber: string) {
 
 function partEntryState(db: DbInterface, userId: number, partNumber: string, colorId: number) {
   return db.get<EntryState>(
-    `SELECT MAX(CASE WHEN condition='U' THEN 1 ELSE 0 END) AS any_used, COUNT(*) AS cnt
+    `SELECT MAX(CASE WHEN condition='U' THEN 1 ELSE 0 END) AS any_used, COUNT(*)::int AS cnt
        FROM part_acquisitions WHERE user_id=$1 AND part_number=$2 AND color_id=$3`,
     [userId, partNumber, colorId],
   );
@@ -162,7 +162,7 @@ function partEntryState(db: DbInterface, userId: number, partNumber: string, col
 
 function minifigEntryState(db: DbInterface, userId: number, figNumber: string) {
   return db.get<EntryState>(
-    `SELECT MAX(CASE WHEN condition='U' THEN 1 ELSE 0 END) AS any_used, COUNT(*) AS cnt
+    `SELECT MAX(CASE WHEN condition='U' THEN 1 ELSE 0 END) AS any_used, COUNT(*)::int AS cnt
        FROM minifig_acquisitions WHERE user_id=$1 AND fig_number=$2`,
     [userId, figNumber],
   );
@@ -207,8 +207,8 @@ function firstPurchaseForSet(db: DbInterface, uids: number[], setNumber: string,
 
 /** Condensed over ALL household owners: the same quantity weighting as the household valuation. */
 function purchaseAverageForSet(db: DbInterface, uids: number[], setNumber: string, currency: string) {
-  return db.all<{ condition: string; avg_purchase: number | null; qty: string }>(
-    `SELECT condition, ${averageOver('k')} AS avg_purchase, SUM(quantity) AS qty
+  return db.all<{ condition: string; avg_purchase: number | null; qty: number }>(
+    `SELECT condition, ${averageOver('k')} AS avg_purchase, SUM(quantity)::int AS qty
        FROM (SELECT condition, quantity, ${purchasePriceIn('purchase_price', '$3')} AS k
                FROM set_acquisitions x
               WHERE user_id = ANY($1) AND set_number = $2) e

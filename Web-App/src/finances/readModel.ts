@@ -28,7 +28,7 @@ export interface ManualEntry {
   color_id?: number | null;
   fig_number?: string;
   quantity: number;
-  unit_price: string | null;
+  unit_price: number | null;
   purchase_price_foreign: boolean;
   purchase_price_converted: boolean;
   currency: string;
@@ -105,7 +105,7 @@ export interface PriceSpace {
 export type StateRow = { set_number: string; c: string | null };
 /** A manual item under the user's own number; parts with their colour. */
 export type ItemKey = { kind: 'part'; number: string; color: number } | { kind: 'fig'; number: string };
-export type EntryState = { any_used: number | null; cnt: string };
+export type EntryState = { any_used: number | null; cnt: number };
 
 /** Read from the inventory (src/inventory). */
 export interface HoldingsReadModel {
@@ -117,7 +117,7 @@ export interface HoldingsReadModel {
   manualMinifigsToValuation(uids: number[]): Promise<ManualMinifig[]>;
   manualPartsToValuation(uids: number[]): Promise<ManualPart[]>;
   setEntriesToValue(userId: number, setNumber: string): Promise<{ quantity: number; condition: string | null }[]>;
-  setStateCounter(uids: number[], setNumber: string): Promise<{ acq_count: string; used_count: string } | undefined>;
+  setStateCounter(uids: number[], setNumber: string): Promise<{ acq_count: number; used_count: number } | undefined>;
   partEntryState(userId: number, partNumber: string, colorId: number): Promise<EntryState | undefined>;
   minifigEntryState(userId: number, figNumber: string): Promise<EntryState | undefined>;
   /** Set numbers held by any account of the scope. */
@@ -133,7 +133,7 @@ export interface HoldingsReadModel {
     uids: number[],
     setNumber: string,
     currency: string,
-  ): Promise<{ condition: string; avg_purchase: number | null; qty: string }[]>;
+  ): Promise<{ condition: string; avg_purchase: number | null; qty: number }[]>;
   /** Per condition, the quantity-weighted purchase price of one manual part (number and colour) or figure. */
   purchaseAveragesOfItem(
     key: ItemKey,

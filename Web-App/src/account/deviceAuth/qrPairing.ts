@@ -29,7 +29,7 @@ export async function create(
 export async function reportDevice(
   k: AccountContext,
   token: string | null | undefined,
-  device: unknown,
+  device: string | null | undefined,
   ip: string | null | undefined,
 ): Promise<{ pickup: string; code: string; uid: number } | null> {
   if (typeof token !== 'string' || !token.startsWith('bim:')) return null;

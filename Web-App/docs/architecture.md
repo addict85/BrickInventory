@@ -5,7 +5,9 @@ Wo was hingehört. Die Regeln selbst prüfen Werkzeuge: Importe und Schichten
 Verbote im Code Biome (`biome.json`, `biome/*.grit`), Typen `tsc` (streng), Freigabe-
 und Workflow-Eigenschaften `.github/scripts/release-guard.js`. `npm run lint` prüft
 dazu, dass die Gegenproben der Tests (`scripts/check-counter-checks.js`) und die in
-Kommentaren genannten Namen (`scripts/check-comment-symbols.js`) noch existieren.
+Kommentaren genannten Namen (`scripts/check-comment-symbols.js`) noch existieren. Die Übersicht
+aller eigenen Regeln mit Werkzeug und Gegenprobe steht als Daten in `scripts/rules.json`
+(vollständig gehalten von `scripts/check-rules.js`).
 
 ## Sprachen und Typprüfung
 
@@ -174,7 +176,10 @@ Systemrahmen läuft, prüft die Berechtigung selbst. Mehr in [`docs/SICHERHEIT.m
 Die Wahrheit sind die Migrationen in `db/migrations/`. Daraus erzeugt (nie von
 Hand geändert, jeweils von einem Test gegen die Datenbank geprüft):
 `db/base.sql` (Abbild für den Erststart), `db/schema-snapshot.sql` (Lesefassung
-für Reviews), `db/rows.ts` (Zeilentypen für die Repositories). Welcher Test welches
+für Reviews), `db/rows.ts` (Zeilentypen für die Repositories). Für Aggregat- und
+Join-Ergebnisse schreiben die Repositories die Zeilentypen selbst: `NUMERIC` kommt als
+`number` (`db/database.ts`), Zählungen werden im SQL mit `::int` zur Zahl;
+`biome/numeric-row-fields.grit` verbietet dort Geld- und Zählfelder als `string`. Welcher Test welches
 Abbild prüft und die Lücke beim `pg_dump`-Versionsvergleich: `docs/ops/MIGRATIONS.md`,
 „Zwei Schema-Abbilder“.
 
@@ -255,7 +260,10 @@ Kotlin-Typen) als Pflichtfeld dekodiert, liest oder sendet (`loggedIn`, `mustCha
 `secondFactorRequired`, `emailChanged`, `emailSent`, `waitSeconds`, `firstRealIndex`, `jobId`,
 `etaSeconds`, `missingImages`, Eingabe `newPassword`), dazu das gespeicherte `isWarning` der
 Importergebnisse und die BrickLink-Zustände `N`/`U`. Ein Eintrag, der im Vertrag nicht mehr
-vorkommt, ist ebenfalls ein Fehler. Weitere Abweichungen, die bleiben:
+vorkommt, ist ebenfalls ein Fehler. Ebenso bricht `npm run contract` bei einem Feld ohne
+Schema ab (`z.unknown()`, `record(…, unknown)`; `scripts/contract-opaque.js`): erlaubt sind nur
+die WebAuthn-Optionen und -Antworten, `Diagnose` und die Platzhalterwerte `vars`. Weitere
+Abweichungen, die bleiben:
 `currency`/`currency_code`, `total_value` neben `value_total`, `parts-list` neben `partslist-pdf`.
 Solche Felder markiert `outdated()` als `deprecated`: die Kotlin-Typen tragen dann
 `@Deprecated(level = ERROR)` und lesen sie optional, `contract.d.ts` trägt
@@ -301,6 +309,9 @@ bräche dort etwas:
 | `/anmeldung-freigeben`, `/email-nicht-ich`, `/uebernahme-abbrechen`, `/konto-sperren` | Mail-Links (`src/mail/mailer.ts`), `public/js/components/mail-link.js` | Links in schon versandten Mails |
 | Drosselschlüssel (`login-tag\|konto:…`, `login-bekannt`, `login-freigabe`, `login-freigabe-benutzt`, `konto-sperren-benutzt`, `passwort-bestaetigen`, `faktor-bestaetigen`, `faktor-anmeldung-konto`, `zweiter-faktor-code`, `freigabe-mail`, `profil-vergabe`, `sperr-hinweis`, `bestaetigung-erneut`, `email-vorschau`, `haushalt-pruefen`, `anleitung-neu` …) und HMAC-Kontexte (`anmeldename`, `anmeldeadresse`, `anmeldefreigabe`) | `src/account/loginLimiter.ts`, `loginCheck.ts`, `changeProfile.ts` | in `rate_limit_attempts` gespeichert (bis 30 Tage); ein neuer Kontext vergässe bekannte Adressen |
 | `einrichtung_erledigt` | `global_settings` | gespeicherte Einstellung |
+| `erfassung_zeitzone` | `global_settings`, `src/settings/settings.ts` | gespeicherte Einstellung; die SQL-Funktion aus Migration 0124 liest sie |
+| `jobs_lebenszeichen`, `altbestand_v2` | `run_state`, `startup/jobsProcess.ts`, `startup/database.ts` | in `run_state` gespeichert |
+| Herzschlagdatei `/tmp/brickinventory-jobs.lebt`, CSP-Pfad `/csp-bericht` | `startup/jobsProcess.ts`, `src/http/cspReport.ts` | Ausweichnamen neben `/tmp/brickinventory-jobs.alive` und `/csp-report`: eigene Compose-Dateien prüfen die alte Datei, offene Seiten melden an den alten Pfad; Stichtag in `docs/ops/UPGRADE.md#ausweichnamen` |
 | `attestation_widerruf`, Auftragsarten `zweit`, `neu`, `csv`, `ergaenzen` | Auftragszustand, Auftragsdaten | in `jobs`/`run_state` gespeichert |
 | AAD-Kontext `gutschein-pdf` | `src/vouchers/voucherFiles.ts` | Teil der Verschlüsselung gespeicherter Gutschein-PDFs |
 | `zeit`, `ergebnis` in `run_state.imgqueue_last_run` | `src/images/imageDemandRun.ts`, `src/management/jobMonitor.ts` | in `run_state` gespeichert |
@@ -322,8 +333,22 @@ bräche dort etwas:
 `share.html`, mit eigenem kleinem Bündel `js/share.bundle.js` aus `js/share-main.js`; die Ansichten
 des Besitzers lädt sie als Teil `js/guest-app.js`, docs/sharing.md): `scripts/build-frontend.js`
 (esbuild) baut aus `public/js/main.js` `public/js/app.bundle.js` (ein Erzeugnis, nicht
-in git). Ausserhalb des Bündels laufen nur `theme-boot.js`, die Wörterbücher in
-`public/locales/`, `pdfjs-boot.js` und `logviewer.js`.
+in git). Ausserhalb des Bündels laufen nur `theme-boot.js`, die Kern-Wörterbücher
+`public/locales/<sprache>.js`, `pdfjs-boot.js` und `logviewer.js`.
+
+<a id="woerterbuecher"></a>
+**Wörterbücher.** `public/locales/<sprache>.js` (klassisches Skript, `window.I18N_XX`) lädt die
+Seite blockierend, nur in der aktiven Sprache. Texte selten geöffneter Teile stehen je Bereich und
+Sprache in `public/locales/<bereich>/<sprache>.js` (Modul, `export default { … }`; heute `admin`,
+`setup`, `vouchers`): esbuild macht aus jeder Datei einen eigenen Chunk, und `main.js` lädt die
+Texte eines Teils vor seinen Modulen (`withTexts`, `loadAreaTexts` in `i18n.js`); ein
+Sprachwechsel holt die schon geladenen Bereiche in der neuen Sprache nach. Die Schlüssel von
+`<bereich>/de.js` bestimmen den Bereich. `node scripts/split-locales.js` verschiebt sie aus jeder
+Kerndatei `<sprache>.js` in `<bereich>/<sprache>.js` (Kommentare über einem Eintrag gehen mit) —
+eine neue Sprache oder ein Zweig mit den Texten noch im Kern (etwa `fr.js`, `it.js`) wird so mit
+einem Lauf aufgeteilt. `scripts/check-locale-texts.js` hält die Aufteilung: jede Sprache hat jede
+Bereichsdatei mit genau den Schlüsseln von `de`, kein Kern hält einen Bereichsschlüssel; alle
+übrigen Textregeln gelten über Kern und Bereiche zusammen (`scripts/locales.js` liest beide).
 
 Auch `public/index.html` und `public/share.html` sind Erzeugnisse: `buildPage()` setzt sie aus
 `views/index.html` und `views/share.html` zusammen.

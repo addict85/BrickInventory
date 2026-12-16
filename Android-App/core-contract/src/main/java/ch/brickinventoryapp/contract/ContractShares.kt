@@ -9,7 +9,6 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonElement
 
 @Serializable
 public data class GuestAcquisition(
@@ -336,7 +335,7 @@ public data class GuestPartsStatsResponseStats(
 public data class GuestPriceHistoryResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("set_number") val setNumber: String = "",
-    @SerialName("current") val current: JsonElement? = null,
+    @SerialName("current") val current: GuestPriceHistoryResponseCurrent? = null,
     @SerialName("currency") val currency: String,
     @SerialName("history_new") val historyNew: List<PriceHistoryPoint>,
     @SerialName("history_used") val historyUsed: List<PriceHistoryPoint>,
@@ -362,6 +361,18 @@ public data class GuestPriceHistoryResponseByConditionU(
     @SerialName("market_price") val marketPrice: Double?,
     @SerialName("purchase_price") val purchasePrice: Double?,
     @SerialName("pnl_percent") val pnlPercent: Double?,
+)
+
+@Serializable
+public data class GuestPriceHistoryResponseCurrent(
+    @SerialName("N") val n: GuestPriceNow?,
+    @SerialName("U") val u: GuestPriceNow?,
+)
+
+@Serializable
+public data class GuestPriceNow(
+    @SerialName("avg_price") val avgPrice: Double?,
+    @SerialName("qty_avg_price") val qtyAvgPrice: Double?,
 )
 
 @Serializable
@@ -599,7 +610,7 @@ public data class GuestWanted(
 public data class GuestWantedDetailResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("set_number") val setNumber: String = "",
-    @SerialName("current") val current: JsonElement? = null,
+    @SerialName("current") val current: GuestWantedDetailResponseCurrent? = null,
     @SerialName("currency") val currency: String,
     @SerialName("history_new") val historyNew: List<PriceHistoryPoint>,
     @SerialName("history_used") val historyUsed: List<PriceHistoryPoint>,
@@ -627,6 +638,12 @@ public data class GuestWantedDetailResponseByConditionU(
     @SerialName("market_price") val marketPrice: Double?,
     @SerialName("purchase_price") val purchasePrice: Double?,
     @SerialName("pnl_percent") val pnlPercent: Double?,
+)
+
+@Serializable
+public data class GuestWantedDetailResponseCurrent(
+    @SerialName("N") val n: GuestPriceNow?,
+    @SerialName("U") val u: GuestPriceNow?,
 )
 
 @Serializable

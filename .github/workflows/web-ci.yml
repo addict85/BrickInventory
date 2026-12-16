@@ -82,6 +82,9 @@ jobs:
       # (.dependency-cruiser.cjs), and the release properties of the workflows zizmor does not cover.
       - name: Lint, Formatierung, Schichten, Release-Wächter
         run: npm run lint && npm run format:check && npm run deps && node ../.github/scripts/release-guard.js
+      # Caddy's start script (shellcheck is on the runner image); -s sh: it runs under BusyBox sh.
+      - name: shellcheck caddy-entrypoint.sh
+        run: shellcheck -s sh caddy-entrypoint.sh
       # One command derives everything from the contract; a diff means a hand edit or a stale file.
       - name: Vertrag erzeugt und eingecheckt
         run: |

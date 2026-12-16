@@ -9,7 +9,6 @@ import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonElement
 
 @Serializable
 public data class CurrentByCondition(
@@ -24,6 +23,18 @@ public data class CurrentPrice(
     @SerialName("min_price") val minPrice: Double? = null,
     @SerialName("max_price") val maxPrice: Double? = null,
     @SerialName("fetched_at") val fetchedAt: String? = null,
+)
+
+@Serializable
+public data class WantedCorrection(
+    @SerialName("index") val index: Int,
+    @SerialName("bl_id") val blId: String,
+    @SerialName("kind") val kind: String,
+    @SerialName("rb_id") val rbId: String? = null,
+    @SerialName("rb_color") val rbColor: Int? = null,
+    @SerialName("quantity") val quantity: Double = 0.0,
+    @SerialName("condition") val condition: String? = null,
+    @SerialName("purchase_price") val purchasePrice: Double? = null,
 )
 
 @Serializable
@@ -139,7 +150,7 @@ public data class WantedXmlResult(
 @Serializable
 public data class WantedXmlResultCorrections(
     @SerialName("applied") val applied: Int,
-    @SerialName("rejected") val rejected: List<JsonElement?>,
+    @SerialName("rejected") val rejected: List<WantedCorrection>,
 )
 
 @Serializable

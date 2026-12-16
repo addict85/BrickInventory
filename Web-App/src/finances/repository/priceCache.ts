@@ -5,7 +5,7 @@ import { rbColorsTable } from '../../catalog/readPort';
 
 const PRICE_CACHE_COLS = 'set_number, condition, min_price, avg_price, max_price, qty_avg_price, fetched_at';
 
-/** numeric comes from the driver as text. */
+/** NUMERIC arrives as a number (db/database.ts). */
 export interface CachedSetPriceRow {
   set_number: string;
   condition: string;

@@ -112,7 +112,8 @@ export const PartColorResponse = z.looseObject({
 export const BlColorTable = z.looseObject({
   success: z.literal(true),
   source: z.string(),
-  map: z.record(z.string(), z.unknown()),
+  /** Rebrickable color id → BrickLink color number. */
+  map: z.record(z.string(), z.number().int()),
   degraded: DEGRADED,
 });
 

@@ -32,8 +32,8 @@ export interface ManualPart {
   quantity: number;
   image_url: string | null;
   image_local: string | null;
-  unit_price: string | null;
-  purchase_price: string;
+  unit_price: number | null;
+  purchase_price: number;
   source: string;
   condition: string;
   storage: string | null;

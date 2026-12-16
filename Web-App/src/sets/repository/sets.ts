@@ -145,13 +145,13 @@ const SET_SORTS = {
   qty_asc: 's.quantity ASC, s.added_at DESC',
 };
 
-/** acq_count and used_count are ::int, the prices numeric (text). */
+/** acq_count and used_count are ::int; NUMERIC arrives as number (db/database.ts). */
 export type SetListenRow = {
   set_number: string;
   acq_count: number;
   used_count: number;
-  avg_purchase_price: string | null;
-  purchase_total: string | null;
+  avg_purchase_price: number | null;
+  purchase_total: number | null;
   purchase_price_estimated?: boolean | null;
   image_local: string | null;
   owner_ids?: number[] | null;
@@ -339,13 +339,13 @@ export function ownInstructions(db: DbInterface, uids: number[], setNumbers: str
 
 export function setEntryMetrics(db: DbInterface, uids: number[], setNumber: string) {
   return db.get<{
-    acq_count: string;
-    used_count: string;
-    max_purchase_price: string | null;
-    avg_purchase_price: string | null;
-    purchase_total: string | null;
+    acq_count: number;
+    used_count: number;
+    max_purchase_price: number | null;
+    avg_purchase_price: number | null;
+    purchase_total: number | null;
   }>(
-    "SELECT COUNT(*) AS acq_count, COUNT(*) FILTER (WHERE condition='U') AS used_count," +
+    "SELECT COUNT(*)::int AS acq_count, (COUNT(*) FILTER (WHERE condition='U'))::int AS used_count," +
       ' MAX(purchase_price) AS max_purchase_price,' +
       ' SUM(purchase_price * quantity) FILTER (WHERE purchase_price IS NOT NULL)::numeric' +
       '   / NULLIF(SUM(quantity) FILTER (WHERE purchase_price IS NOT NULL), 0) AS avg_purchase_price,' +

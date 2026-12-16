@@ -1,6 +1,7 @@
 import { isTrusted, registerActions, resolveAction } from '../core/registry.js';
 import { loadAllParts, loadPart, partOfAction, partsPending } from '../core/on-demand.js';
 import { watchImages } from './image-events.js';
+import { ACTION_EVENTS } from '../core/action-events.js';
 
 // A delegated dispatcher for data-click & co. instead of onclick in markup: that way the CSP needs no
 // script-src 'unsafe-inline', and an overlooked XSS hole still runs into this line of defense.
@@ -46,66 +47,10 @@ function dispatch(name, el, args) {
   /** blur doesn't bubble — needs capture. */
   const NEEDS_CAPTURE = new Set(['blur', 'error', 'load']);
 
-  // Except for click, every event only accepts the handlers the markup actually uses for it;
-  // test/security/actions-protection.test.js checks this list against the markup.
+  // Except for click, every event only accepts the handlers the markup actually uses for it
+  // (core/action-events.js; scripts/build-frontend.js checks that list against the markup).
   /** @type {Record<string, Set<string>>} */
-  const ONLY = {
-    change: new Set([
-      'acqSave',
-      'changeAlertThreshold',
-      'autosaveSet',
-      'renameLocation',
-      'voucherFileSelected',
-      'saveVoucherCountry',
-      'saveRemoveEmpty',
-      'importAlertsCsv',
-      'importConfig',
-      'importFigsCsv',
-      'importWantedCsv',
-      'importPartsCsv',
-      'loadWanted',
-      'locationSelected',
-      'manAcqSave',
-      'manQtySave',
-      'wantedOwnerSelected',
-      'onScopeChange',
-      'onStorageChange',
-      'plFillStock',
-      'renderFigsAll',
-      'renderGallery',
-      'saveJobMinutes',
-      'saveJobTime',
-      'saveRegEnabled',
-      'setCatFilter',
-      'setColorFilter',
-      'setLangFromEl',
-      'setDark',
-      'setOwnDesign',
-      'saveAlert',
-      'saveAppDesign',
-      'saveCacheTtl',
-      'saveCurrency',
-      'saveState',
-      'saveSetLocation',
-      'sharePricesState',
-      'saveStandardState',
-      'saveDefaultCurrency',
-      'savePartColor',
-      'savePartLocation',
-      'startSetCsvImport',
-      'updateColorDot',
-      'uploadInstr',
-      'checkCurrency',
-      'wantedCorrectionColor',
-      'wantedCorrectionNumber',
-      'wantedCorrectionValue',
-      'wantedXmlSelected',
-      'toggleAlertState',
-    ]),
-    input: new Set(['alertTyped', 'filterFigs', 'finSearch']),
-    blur: new Set(['acqSave', 'locationTyped', 'manAcqSave', 'saveManualFigBl']),
-    keydown: new Set(['blurOnEnter', 'locationKeydown']),
-  };
+  const ONLY = Object.fromEntries(Object.entries(ACTION_EVENTS).map(([type, names]) => [type, new Set(names)]));
 
   // Delete, account, access, admin: only from elements our own code created (isTrusted), never from
   // injected markup.

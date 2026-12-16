@@ -537,6 +537,8 @@ async function main() {
     env = { ...env, TEST_DB_TEMPLATE: template, TEST_DB_BASIS: basis };
   }
   let code = 0;
+  /** @type {(() => unknown)[]} */
+  const cleanUps = [];
   try {
     const deadline = Number(process.env.TEST_DEADLINE_MS) || deadlineAtLast(60_000);
     if (deadline > 60_000)
@@ -544,9 +546,17 @@ async function main() {
     code = await withFollowUp(await run(remaining, n, env, deadline), env, deadline);
     code = (await withFollowUp(await run(single, 1, env, deadline), env, deadline)) || code;
     // Browser tests allow themselves 300 s; the runner's deadline applies per
-    // file and must not cut them off before that.
-    code = (await withFollowUp(await run(browser, nb, env, 300_000), env, 300_000)) || code;
+    // file and must not cut them off before that. TEST_CHROME_SHARED=1: one Chrome for all of them.
+    const chromeEnv = await sharedChrome(browser, cleanUps);
+    code =
+      (await withFollowUp(
+        await run(browser, nb, { ...env, ...chromeEnv }, 300_000),
+        { ...env, ...chromeEnv },
+        300_000,
+      )) || code;
   } finally {
+    // In registration order, as t.after: Chrome ends before its profile is removed.
+    for (const fn of cleanUps) await fn();
     if (admin) {
       await cleanUp(admin, basis ?? '', template, true).catch(() => {});
       await admin.end();
@@ -571,6 +581,22 @@ async function main() {
       `${Math.round((Date.now() - start) / 1000)} s; ${withoutTool(browser, files, source)}`,
   );
   process.exit(code);
+}
+
+/**
+ * With TEST_CHROME_SHARED=1 one headless Chrome serves every browser file, startApp isolating each test
+ * in a browser context of its own. Opt-in: measured on 15.12.2026 it was not faster than a Chrome per
+ * file (5 files: 60 s shared, 31 s own at load 20–26) and one shared run hung in settings-browser.
+ * @param {string[]} browser @param {(() => unknown)[]} cleanUps
+ * @returns {Promise<Record<string, string>>}
+ */
+async function sharedChrome(browser, cleanUps) {
+  if (!browser.length || process.env.TEST_CHROME_SHARED !== '1' || process.env.SKIP_BROWSER === '1') return {};
+  const helper = require(path.join(ROOT, 'test', 'helpers', 'app-browser.js'));
+  const bin = helper.chrome();
+  if (!bin) return {};
+  const { wsUrl } = await helper.launchChrome(bin, (/** @type {() => unknown} */ fn) => cleanUps.push(fn));
+  return { TEST_CHROME_WS: wsUrl };
 }
 
 /** postgres/app-role.sh against the template, as the base's superuser.

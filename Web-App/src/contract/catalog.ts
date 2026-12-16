@@ -75,7 +75,7 @@ export const CatalogYearDistributionResponse = z.looseObject({
 });
 
 /** BrickLink references per set number of the request. */
-export const BricklinkLinks = z.looseObject({ success: z.literal(true), links: z.record(z.string(), z.unknown()) });
+export const BricklinkLinks = z.looseObject({ success: z.literal(true), links: z.record(z.string(), BrickLinkRef) });
 
 export const routes = {
   'GET /api/v2/catalog/meta': { small: true, response: CatalogMetaResponse },

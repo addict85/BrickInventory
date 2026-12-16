@@ -61,6 +61,7 @@ async function runMigrations(
 
   const { rows }: { rows: Applied[] } = await client.query('SELECT name, checksum FROM schema_migrations');
   const done = new Set(rows.map(r => r.name));
+  refuseNewerSchema([...done], files);
   await checkApplied(client, dir, rows);
 
   const open = files.filter(f => !done.has(f));
@@ -116,6 +117,27 @@ async function renameChecksumColumn(client: ClientBase): Promise<void> {
         ALTER TABLE schema_migrations RENAME COLUMN pruefsumme TO checksum;
       END IF;
     END $$`);
+}
+
+/** The database carries a migration this code does not know. */
+export class SchemaNewerThanCode extends Error {
+  override name = 'SchemaNewerThanCode';
+}
+
+/** An older image on a schema that newer migrations already changed would work on columns, checks and
+ * policies it does not know. Unknown names below the last file are allowed: those are files cut off
+ * before MINIMUM_VERSION, not newer ones. Only `.sql` names count, as for the files. */
+export function refuseNewerSchema(applied: string[], files: string[]): void {
+  const last = files.at(-1);
+  if (last === undefined) return;
+  const known = new Set(files);
+  const newer = applied.filter(name => name.endsWith('.sql') && !known.has(name) && name > last).sort();
+  if (newer.length)
+    throw new SchemaNewerThanCode(
+      `❌ [database] The database is newer than this version (migration ${newer.at(-1)}, this image ends at ` +
+        `${last}) — start refused. Start an image that knows this migration again, or restore the backup ` +
+        'taken before the update (UPGRADE.md#zurueck-auf-eine-aeltere-fassung).',
+    );
 }
 
 /** SHA-256 of the content; line endings do not count (a Windows checkout is the same migration). */
@@ -189,7 +211,8 @@ export async function cleanOldBackupsOn(c: Querier, days = BACKUP_DEADLINE_DAYS)
   return n;
 }
 
-/** Migration files missing from schema_migrations; without the table all of them. */
+/** Migration files missing from schema_migrations; without the table all of them. Refuses a database
+ * that is newer than these files (refuseNewerSchema), so the runtime role checks that too. */
 export async function openMigrations(client: ClientBase): Promise<string[]> {
   const dir = path.join(__dirname, 'migrations');
   const files = fs.existsSync(dir)
@@ -199,9 +222,11 @@ export async function openMigrations(client: ClientBase): Promise<string[]> {
         .sort()
     : [];
   if (!(await client.query(`SELECT to_regclass('public.schema_migrations') AS t`)).rows[0].t) return files;
-  const finished = new Set(
-    (await client.query<{ name: string }>('SELECT name FROM schema_migrations')).rows.map(row => row.name),
+  const applied = (await client.query<{ name: string }>('SELECT name FROM schema_migrations')).rows.map(
+    row => row.name,
   );
+  refuseNewerSchema(applied, files);
+  const finished = new Set(applied);
   return files.filter(f => !finished.has(f));
 }
 

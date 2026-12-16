@@ -82,18 +82,19 @@ const mounts = service =>
 const secretNames = service => (service.secrets ?? []).map(s => s.source).sort();
 
 /**
- * The script behind Caddy's `command: [sh, -c, |]` as Compose passes it to the shell ($$ → $), from the
- * parsed compose.yaml: a test runs it without Docker.
+ * The script Caddy's `command: [sh, <path>]` runs, found through the bind mount compose.yaml puts at that
+ * path: a test runs it without Docker, and a command that no longer names the mounted file fails here.
  */
 function caddyStartScript() {
+  const fs = require('node:fs');
   const YAML = require('yaml');
-  const compose = YAML.parse(require('node:fs').readFileSync(path.join(ROOT, 'compose.yaml'), 'utf8'), {
-    merge: true,
-  });
-  const command = compose.services.caddy.command;
-  if (!Array.isArray(command) || command[0] !== 'sh' || command[1] !== '-c')
-    throw new Error(`caddy command is not [sh, -c, script]: ${JSON.stringify(command)}`);
-  return String(command[2]).replace(/\$\$/g, '$');
+  const compose = YAML.parse(fs.readFileSync(path.join(ROOT, 'compose.yaml'), 'utf8'), { merge: true });
+  const { command, volumes } = compose.services.caddy;
+  if (!Array.isArray(command) || command[0] !== 'sh' || command.length !== 2)
+    throw new Error(`caddy command is not [sh, script]: ${JSON.stringify(command)}`);
+  const mount = volumes.map(String).find(v => v.split(':')[1] === command[1]);
+  if (!mount) throw new Error(`no mount provides ${command[1]}`);
+  return fs.readFileSync(path.join(ROOT, mount.split(':')[0]), 'utf8');
 }
 
 module.exports = { ROOT, composeConfig, composeConfigWith, composeWithout, mounts, secretNames, caddyStartScript };

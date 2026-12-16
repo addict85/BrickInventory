@@ -107,28 +107,35 @@ function probe(rule: string, v: unknown): string {
 }
 
 export function buildCspReportRouter(clock: Clock) {
-  return express
-    .Router()
-    .post('/csp-bericht', express.raw({ type: () => true, limit: '8kb' }), (req: Request, res: Response) => {
-      res.status(204).end();
-      if (!cspMessageFree(req.ip ?? '?', clock.now())) return;
-      let data: unknown;
-      try {
-        data = JSON.parse(Buffer.isBuffer(req.body) ? req.body.toString('utf8') : '');
-      } catch {
-        return;
-      }
-      for (const v of violations(data)) {
-        const rule = directive(v.rule);
-        if (!rule || imageView(v.page)) continue;
-        const p = probe(rule, v.probe);
-        // The parts are already filtered; the replacement is the form CodeQL recognizes as protection.
-        log.warn(
-          `[csp] ${rule} blocked ${reportAddress(v.blocked, true)} on ${reportAddress(v.page)}${p ? ` (${p})` : ''}`.replace(
-            /\n|\r/g,
-            '',
-          ),
-        );
-      }
-    });
+  return (
+    express
+      .Router()
+      // The old path for pages loaded before the update, until the date in UPGRADE.md#ausweichnamen.
+      .post(
+        ['/csp-report', '/csp-bericht'],
+        express.raw({ type: () => true, limit: '8kb' }),
+        (req: Request, res: Response) => {
+          res.status(204).end();
+          if (!cspMessageFree(req.ip ?? '?', clock.now())) return;
+          let data: unknown;
+          try {
+            data = JSON.parse(Buffer.isBuffer(req.body) ? req.body.toString('utf8') : '');
+          } catch {
+            return;
+          }
+          for (const v of violations(data)) {
+            const rule = directive(v.rule);
+            if (!rule || imageView(v.page)) continue;
+            const p = probe(rule, v.probe);
+            // The parts are already filtered; the replacement is the form CodeQL recognizes as protection.
+            log.warn(
+              `[csp] ${rule} blocked ${reportAddress(v.blocked, true)} on ${reportAddress(v.page)}${p ? ` (${p})` : ''}`.replace(
+                /\n|\r/g,
+                '',
+              ),
+            );
+          }
+        },
+      )
+  );
 }

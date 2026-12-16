@@ -103,7 +103,8 @@ function startChecks(k: ReturnType<typeof config>, web: boolean): void {
     }
     for (const w of startWarnings()) log.warn(`⚠️ ${w}`);
   }
-  for (const v of k.renamed) log.warn(`⚠️ [start] variable renamed: ${v}, please switch .env over (UPGRADE.md 70).`);
+  for (const v of k.renamed)
+    log.warn(`⚠️ [start] variable renamed: ${v}, please switch .env over (UPGRADE.md#ausweichnamen).`);
   for (const v of k.deprecated) log.warn(`⚠️ [start] ${v} is no longer evaluated and can go (see UPGRADE.md).`);
   if (!k.appBaseUrl)
     hintWithoutBaseUrl(

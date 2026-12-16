@@ -19,10 +19,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 
-const { composeConfig, mounts } = require('../helpers/compose');
-
-/** The script behind Caddy's `command: [sh, -c, …]`, as Compose passes it ($$ → $). */
-const caddyScript = config => config.services.caddy.command[2].replace(/\$\$/g, '$');
+const { caddyStartScript, composeConfig, mounts } = require('../helpers/compose');
 
 test("no service except Caddy mounts Caddy's data, the app only the certificate", t => {
   const config = composeConfig(t);
@@ -51,7 +48,7 @@ test('the loop only copies root.crt, even if Caddy creates the CA only later', a
   const ca = path.join(tmp, 'data', 'caddy', 'pki', 'authorities', 'local'),
     vol = path.join(tmp, 'vol');
   fs.mkdirSync(vol);
-  const script = caddyScript(config);
+  const script = caddyStartScript();
   assert.match(script, /exec caddy run /, 'Caddy no longer starts at the end of the script');
   const rerouted = script
     .replaceAll('/data/', `${tmp}/data/`)

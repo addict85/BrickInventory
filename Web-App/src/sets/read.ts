@@ -57,15 +57,15 @@ export async function readSets(sk: SetsContext, userIdChoice: Viewer | Scope, qu
   const mapped = sets.map(s => ({
     ...s,
     ...(tiles.get(s.set_number) ?? NO_TILE),
-    purchase_total: s.purchase_total != null ? Number(s.purchase_total) : null,
+    purchase_total: s.purchase_total,
     // One used acquisition makes the set used (conditionFromAcquisitions).
     condition: conditionFromAcquisitions(s.acq_count, s.used_count),
     conditions: conditionsFromAcquisitions(s.acq_count, s.used_count),
-    avg_purchase_price: s.avg_purchase_price != null ? parseFloat(s.avg_purchase_price) : null,
+    avg_purchase_price: s.avg_purchase_price,
     image_local: resolveImageLocal(s.image_local),
     // Owners only in the household — in a single account "belongs to me" would only be noise.
     // Always there, even empty: array_agg returns NULL if the FILTER excludes everything.
-    ...(uids.length > 1 ? { owner_ids: (s.owner_ids || []).map(n => parseInt(String(n), 10)) } : {}),
+    ...(uids.length > 1 ? { owner_ids: s.owner_ids ?? [] } : {}),
     instructions: mergeInstructions(sharedBySet.get(s.set_number) || [], userBySet.get(s.set_number) || []),
   }));
 
@@ -84,8 +84,8 @@ export async function readSets(sk: SetsContext, userIdChoice: Viewer | Scope, qu
 export async function conditionAggregate(sk: SetsContext, userId: Scope, setNumber: string) {
   const uids = asIds(userId);
   const acq = await repo.setEntryMetrics(sk.db, uids, setNumber);
-  const acqCount = Number(acq?.acq_count) || 0;
-  const usedCount = Number(acq?.used_count) || 0;
+  const acqCount = acq?.acq_count ?? 0;
+  const usedCount = acq?.used_count ?? 0;
   return {
     condition: conditionFromAcquisitions(acqCount, usedCount),
     // The same fields as readSets(sk): the tile is updated after saving without
@@ -94,8 +94,8 @@ export async function conditionAggregate(sk: SetsContext, userId: Scope, setNumb
     acq_count: acqCount,
     used_count: usedCount,
     max_purchase_price: acq?.max_purchase_price ?? null,
-    avg_purchase_price: acq?.avg_purchase_price != null ? parseFloat(acq.avg_purchase_price) : null,
-    purchase_total: acq?.purchase_total != null ? Number(acq.purchase_total) : null,
+    avg_purchase_price: acq?.avg_purchase_price ?? null,
+    purchase_total: acq?.purchase_total ?? null,
   };
 }
 

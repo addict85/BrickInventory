@@ -67,7 +67,7 @@ authorityKeyIdentifier = keyid:always
 nameConstraints = critical, $SCOPE
 EOF
 
-# The file names (intermediate.*) are what Caddy's start script in compose.yaml reads.
+# The file names (intermediate.*) are what Caddy's start script (caddy-entrypoint.sh) reads.
 openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out "$WORK/root.key" 2>/dev/null
 openssl req -new -key "$WORK/root.key" -subj "/CN=BrickInventory Wurzel ($HOST)" -out "$WORK/root.csr"
 openssl x509 -req -in "$WORK/root.csr" -signkey "$WORK/root.key" -sha256 -days "$DAYS_ROOT" \

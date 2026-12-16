@@ -92,6 +92,14 @@ public data class CsvImportRow(
 )
 
 @Serializable
+public data class DbPool(
+    @SerialName("total") val total: Int,
+    @SerialName("idle") val idle: Int,
+    @SerialName("waiting") val waiting: Int,
+    @SerialName("active") val active: Int,
+)
+
+@Serializable
 public data class Done(
     @SerialName("success") val success: Boolean,
 )

@@ -7,9 +7,10 @@ import { textPart } from '../src/jobQueue';
 import type { Services } from './wiring';
 import { log } from '../src/infra/log';
 
-/** The healthcheck of the `jobs` service (compose.yaml) looks at the age of this file. */
-const HEARTBEAT_FILE = '/tmp/brickinventory-jobs.lebt';
-/** The admin sees from the same stamp in run_state whether a job process is running. */
+/** The healthcheck of the `jobs` service (compose.yaml) looks at the age of this file. An operator's own
+ * compose file still checks the old name, so both are written until the date in UPGRADE.md#ausweichnamen. */
+const HEARTBEAT_FILES = ['/tmp/brickinventory-jobs.alive', '/tmp/brickinventory-jobs.lebt'];
+/** The admin sees from the same stamp in run_state whether a job process is running; stored, hence German. */
 export const HEARTBEAT_KEY = 'jobs_lebenszeichen';
 const HEARTBEAT_MS = 30_000;
 /** If the worker does not complete a round for this long, the sign of life stays out. */
@@ -27,9 +28,10 @@ export interface JobsRun {
  * ends with writing to the database, so that a test can wait for it. */
 export function renewHeartbeat(d: Services, worker: JobsRun['worker']): Promise<void> {
   if (!worker || performance.now() - worker.lastRound() > STILL_AT_MOST_MS) return Promise.resolve();
-  fs.writeFile(HEARTBEAT_FILE, String(d.clock.now()), { mode: 0o600 }, e => {
-    if (e) reportError('jobs:heartbeat', e);
-  });
+  for (const file of HEARTBEAT_FILES)
+    fs.writeFile(file, String(d.clock.now()), { mode: 0o600 }, e => {
+      if (e) reportError('jobs:heartbeat', e);
+    });
   return d.jobQueue.setState(HEARTBEAT_KEY, d.clock.date().toISOString()).catch(logAndContinue('jobs:heartbeat'));
 }
 

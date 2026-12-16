@@ -28,10 +28,9 @@ const PRICE_SORTS = new Set(['price_desc', 'price_asc', 'purchase_desc', 'purcha
 
 export const image = (r: { image_local?: string | null; image_url?: string | null }) =>
   r.image_local || r.image_url || null;
-export const amount = (v: unknown): number | null => {
-  const n = typeof v === 'string' && v.trim() !== '' ? Number(v) : v;
-  return typeof n === 'number' && Number.isFinite(n) ? n : null;
-};
+/** The services hand rows on untyped; NUMERIC arrives as number (db/database.ts), so anything else
+ * is no amount for a guest rather than text to parse. */
+export const amount = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const text = (v: unknown): string | null => (v === null || v === undefined ? null : String(v));
 /** Only where the owner shows purchase prices; null otherwise. */
 export const ifPrices = <T>(g: Guest, v: T): T | null => (g.showPurchasePrices ? v : null);
@@ -227,8 +226,6 @@ export async function guestSetPriceHistory(k: SharesContext, g: Guest, setNumber
   return guestHistory(k, g, setNumber);
 }
 
-type Current = Record<string, { avg_price?: unknown; qty_avg_price?: unknown } | null | undefined>;
-
 /** The history of a set the share shows (held or wanted); the caller has checked that it does. */
 async function guestHistory(k: SharesContext, g: Guest, setNumber: string) {
   const h = await k.finances.priceHistorySet([g.owner], setNumber, await ownerCurrency(k, g));
@@ -250,12 +247,9 @@ async function guestHistory(k: SharesContext, g: Guest, setNumber: string) {
     ? h.chart
     : buildChart(h.chart.values.map(v => ({ name: v.name, rows: v.name === 'U' ? history_used : history_new })));
   // The market price per condition only, as the wanted detail reads it.
-  const current = Object.fromEntries(
-    Object.entries((h.current ?? {}) as Current).map(([c, v]) => [
-      c,
-      v ? { avg_price: amount(v.avg_price), qty_avg_price: amount(v.qty_avg_price) } : null,
-    ]),
-  );
+  const now = (v: { avg_price: number | null; qty_avg_price: number | null } | null) =>
+    v ? { avg_price: v.avg_price, qty_avg_price: v.qty_avg_price } : null;
+  const current = { N: now(h.current.N), U: now(h.current.U) };
   return { set_number: setNumber, current, currency: h.currency, history_new, history_used, by_condition, chart };
 }
 

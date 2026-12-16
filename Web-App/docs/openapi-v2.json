@@ -2098,7 +2098,17 @@
                   "without_token": {
                     "type": "boolean"
                   },
-                  "label": {},
+                  "label": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 10000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "never_expires": {
                     "type": "boolean"
                   },
@@ -2248,7 +2258,17 @@
                   "with_token": {
                     "type": "boolean"
                   },
-                  "label": {},
+                  "label": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 10000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "never_expires": {
                     "type": "boolean"
                   },
@@ -2783,7 +2803,17 @@
                     "type": "string",
                     "maxLength": 200
                   },
-                  "label": {}
+                  "label": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 10000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
                 },
                 "additionalProperties": false
               }
@@ -3804,7 +3834,17 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "label": {},
+                  "label": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 10000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "never_expires": {
                     "type": "boolean"
                   },
@@ -17664,7 +17704,11 @@
             "propertyNames": {
               "type": "string"
             },
-            "additionalProperties": {}
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
           },
           "degraded": {
             "type": "array",
@@ -17736,7 +17780,36 @@
             "propertyNames": {
               "type": "string"
             },
-            "additionalProperties": {}
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "number": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "exact": {
+                  "type": "boolean"
+                },
+                "resolved": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "type",
+                "number",
+                "exact",
+                "resolved"
+              ],
+              "additionalProperties": {}
+            }
           }
         },
         "required": [
@@ -17870,11 +17943,13 @@
         "type": "object",
         "properties": {
           "db_pool": {
-            "type": "object",
-            "propertyNames": {
-              "type": "string"
-            },
-            "additionalProperties": {}
+            "$ref": "#/components/schemas/DbPool"
+          },
+          "last_backup_at": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "success": {
             "type": "boolean"
@@ -17918,6 +17993,7 @@
         },
         "required": [
           "db_pool",
+          "last_backup_at",
           "success",
           "prices",
           "subsets",
@@ -18682,6 +18758,38 @@
           "total_instructions",
           "total_parts",
           "total_minifigs"
+        ],
+        "additionalProperties": {}
+      },
+      "DbPool": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "idle": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "waiting": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "active": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "total",
+          "idle",
+          "waiting",
+          "active"
         ],
         "additionalProperties": {}
       },
@@ -21405,7 +21513,36 @@
           "set_number": {
             "type": "string"
           },
-          "current": {},
+          "current": {
+            "type": "object",
+            "properties": {
+              "N": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/GuestPriceNow"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "U": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/GuestPriceNow"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "N",
+              "U"
+            ],
+            "additionalProperties": {}
+          },
           "currency": {
             "type": "string"
           },
@@ -21496,6 +21633,28 @@
           "history_used",
           "by_condition",
           "chart"
+        ],
+        "additionalProperties": {}
+      },
+      "GuestPriceNow": {
+        "type": "object",
+        "properties": {
+          "avg_price": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "qty_avg_price": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "avg_price",
+          "qty_avg_price"
         ],
         "additionalProperties": {}
       },
@@ -22705,7 +22864,36 @@
           "set_number": {
             "type": "string"
           },
-          "current": {},
+          "current": {
+            "type": "object",
+            "properties": {
+              "N": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/GuestPriceNow"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "U": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/GuestPriceNow"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "N",
+              "U"
+            ],
+            "additionalProperties": {}
+          },
           "currency": {
             "type": "string"
           },
@@ -22872,11 +23060,7 @@
             "$ref": "#/components/schemas/StartupStatus"
           },
           "db_pool": {
-            "type": "object",
-            "propertyNames": {
-              "type": "string"
-            },
-            "additionalProperties": {}
+            "$ref": "#/components/schemas/DbPool"
           },
           "uptime_seconds": {
             "type": "integer",
@@ -24326,9 +24510,71 @@
             "type": "array",
             "items": {
               "type": "object",
-              "propertyNames": {
-                "type": "string"
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "occurred_at": {
+                  "type": "string"
+                },
+                "action": {
+                  "type": "string"
+                },
+                "details": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "target_id": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "target_name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "admin_id": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "admin_name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
               },
+              "required": [
+                "id",
+                "occurred_at",
+                "action",
+                "details",
+                "target_id",
+                "target_name",
+                "admin_id",
+                "admin_name"
+              ],
               "additionalProperties": {}
             }
           }
@@ -25087,6 +25333,66 @@
         ],
         "additionalProperties": {}
       },
+      "MinifigPartRow": {
+        "type": "object",
+        "properties": {
+          "part_number": {
+            "type": "string"
+          },
+          "bl_part_number": {
+            "type": "string"
+          },
+          "part_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "color_id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "color_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "color_hex": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "is_spare": {
+            "type": "boolean"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "image_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "part_number",
+          "bl_part_number",
+          "part_name",
+          "color_id",
+          "color_name",
+          "color_hex",
+          "is_spare",
+          "quantity",
+          "image_url"
+        ],
+        "additionalProperties": {}
+      },
       "MinifigParts": {
         "type": "object",
         "properties": {
@@ -25100,11 +25406,7 @@
           "parts": {
             "type": "array",
             "items": {
-              "type": "object",
-              "propertyNames": {
-                "type": "string"
-              },
-              "additionalProperties": {}
+              "$ref": "#/components/schemas/MinifigPartRow"
             }
           }
         },
@@ -26767,7 +27069,18 @@
               "null"
             ]
           },
-          "missingImages": {}
+          "missingImages": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
         },
         "required": [
           "success",
@@ -27500,7 +27813,36 @@
               "null"
             ]
           },
-          "current": {},
+          "current": {
+            "type": "object",
+            "properties": {
+              "N": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/PriceNow"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "U": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/PriceNow"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "N",
+              "U"
+            ],
+            "additionalProperties": {}
+          },
           "success": {
             "type": "boolean"
           },
@@ -27590,7 +27932,9 @@
               },
               "log": {
                 "type": "array",
-                "items": {}
+                "items": {
+                  "type": "string"
+                }
               },
               "last_duration": {
                 "type": [
@@ -27609,9 +27953,22 @@
                   {
                     "type": "object",
                     "properties": {
-                      "current": {},
-                      "total": {},
-                      "set": {}
+                      "current": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "total": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "set": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
                     },
                     "required": [
                       "current",
@@ -27672,6 +28029,50 @@
           "success",
           "job",
           "rate_limit"
+        ],
+        "additionalProperties": {}
+      },
+      "PriceNow": {
+        "type": "object",
+        "properties": {
+          "condition": {
+            "type": "string"
+          },
+          "avg_price": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "qty_avg_price": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "min_price": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "max_price": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "fetched_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "condition",
+          "avg_price",
+          "qty_avg_price",
+          "min_price",
+          "max_price",
+          "fetched_at"
         ],
         "additionalProperties": {}
       },
@@ -30756,7 +31157,30 @@
         "properties": {
           "results": {
             "type": "array",
-            "items": {}
+            "items": {
+              "type": "object",
+              "properties": {
+                "number": {
+                  "type": "string"
+                },
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "added",
+                    "updated",
+                    "error"
+                  ]
+                },
+                "error": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "number",
+                "action"
+              ],
+              "additionalProperties": {}
+            }
           },
           "added": {
             "type": "integer",
@@ -30908,6 +31332,77 @@
           "success"
         ],
         "additionalProperties": {}
+      },
+      "WantedCorrection": {
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "bl_id": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "part",
+              "fig",
+              "set"
+            ]
+          },
+          "rb_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rb_color": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "condition": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 16
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "purchase_price": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "index",
+          "bl_id",
+          "kind"
+        ],
+        "additionalProperties": false
       },
       "WantedItem": {
         "type": "object",
@@ -31472,7 +31967,9 @@
               },
               "rejected": {
                 "type": "array",
-                "items": {}
+                "items": {
+                  "$ref": "#/components/schemas/WantedCorrection"
+                }
               }
             },
             "required": [

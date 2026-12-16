@@ -284,8 +284,9 @@ const code = z
   .union([z.string().max(64), z.number()])
   .nullable()
   .optional();
-/** What a token should be called and how long it applies. `label` accepts any value: tokenLabel() shortens or replaces it. */
-const tokenRequest = { label: z.unknown().optional(), never_expires: z.boolean().optional(), scope: txt(20) };
+/** What a token should be called and how long it applies. A long `label` is shortened by tokenLabel(), not refused. */
+const label = z.string().max(10_000).nullable().optional();
+const tokenRequest = { label, never_expires: z.boolean().optional(), scope: txt(20) };
 const Credentials = z.strictObject({
   username: txt(254),
   password: txt(PASSWORD),
@@ -326,7 +327,7 @@ export const routes = {
   'POST /api/v2/auth/qr-login': {
     clients: CALLERS.appDevice,
     response: QrMessage,
-    input: z.strictObject({ token: txt(200), label: z.unknown().optional() }),
+    input: z.strictObject({ token: txt(200), label }),
     secret: true,
   },
   'POST /api/v2/auth/qr-login/collect': {

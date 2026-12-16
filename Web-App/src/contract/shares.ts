@@ -144,11 +144,16 @@ const GuestMarket = z.looseObject({
   purchase_price: z.number().nullable(),
   pnl_percent: z.number().nullable(),
 });
+/** The market price of one condition, as the guest sees it. */
+export const GuestPriceNow = z.looseObject({ avg_price: z.number().nullable(), qty_avg_price: z.number().nullable() });
 /** The set's price history in the owner's currency; the purchase point only with purchase prices. */
 export const GuestPriceHistoryResponse = z.looseObject({
   success: z.literal(true),
   /** The newest market price per condition, as the owner's history sends it. */
-  ...added({ set_number: z.string(), current: z.unknown() }),
+  ...added({
+    set_number: z.string(),
+    current: z.looseObject({ N: GuestPriceNow.nullable(), U: GuestPriceNow.nullable() }),
+  }),
   currency: z.string(),
   history_new: z.array(PriceHistoryPoint),
   history_used: z.array(PriceHistoryPoint),

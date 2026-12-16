@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { AdminCondition, AdminTheme, TextPart } from './management';
+import { AdminCondition, AdminTheme, DbPool, TextPart } from './management';
 import {
   type Route,
   Success,
@@ -159,7 +159,7 @@ export const BackupRestored = z.looseObject({
 export const Health = z.looseObject({
   status: z.enum(['ok', 'starting']),
   startup: StartupStatus.optional(),
-  db_pool: z.record(z.string(), z.unknown()).optional(),
+  db_pool: DbPool.optional(),
   uptime_seconds: whole.optional(),
 });
 /** `ready` answers 503 in the shape of every error response, plus status "unavailable". */

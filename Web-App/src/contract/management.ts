@@ -138,8 +138,12 @@ export const RateLimits = z.looseObject({
   brickset: RateLimit,
 });
 
+export const DbPool = z.looseObject({ total: whole, idle: whole, waiting: whole, active: whole });
+
 export const CacheStatsResponse = z.looseObject({
-  db_pool: z.record(z.string(), z.unknown()),
+  db_pool: DbPool,
+  /** When scripts/backup.sh last finished (its marker in the data folder); null without one. */
+  last_backup_at: time.nullable(),
   success: z.boolean(),
   prices: z.number().int(),
   subsets: z.number().int(),
@@ -233,17 +237,28 @@ export const PriceJobState = z.looseObject({
     last_run: time.nullable(),
     next_run: time.nullable(),
     last_errors: whole,
-    log: z.array(z.unknown()),
+    log: z.array(z.string()),
     last_duration: z.number().nullable().optional(),
     last_updated: z.number().nullable().optional(),
-    progress: z.looseObject({ current: z.unknown(), total: z.unknown(), set: z.unknown() }).nullable().optional(),
+    progress: z.looseObject({ current: whole, total: whole, set: z.string().nullable() }).nullable().optional(),
   }),
   rate_limit: z.looseObject({ count: whole, limit: whole, remaining: whole, date: z.string().nullable().optional() }),
 });
-/** The admin shows the entries raw; their fields are the columns of app_logs. */
+/** The admin log, newest first; `admin_name` is the acting admin's user name (null once deleted). */
 export const LogEntries = z.looseObject({
   success: z.literal(true),
-  entries: z.array(z.record(z.string(), z.unknown())),
+  entries: z.array(
+    z.looseObject({
+      id: whole,
+      occurred_at: time,
+      action: z.string(),
+      details: z.string().nullable(),
+      target_id: whole.nullable(),
+      target_name: z.string().nullable(),
+      admin_id: whole.nullable(),
+      admin_name: z.string().nullable(),
+    }),
+  ),
 });
 export const ImageDiagnosis = z.looseObject({
   success: z.literal(true),

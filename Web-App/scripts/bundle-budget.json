@@ -1,10 +1,10 @@
 {
-  "$comment": "Gzip bytes the browser loads (scripts/check-bundle-size.js, run by npm run lint). Raise an entry only on purpose, with the reason in the commit message; lower it when a change makes room.",
-  "page": 29184,
-  "startupJs": 108544,
-  "largestChunk": 18432,
-  "shareBundle": 13312,
-  "guestViewer": 63488,
-  "styles": 52736,
-  "largestLocale": 35328
+  "$comment": "Gzip bytes the browser loads (scripts/check-bundle-size.js, run by npm run lint). Each entry is the measured size plus about 7 % (rounded up to 512 bytes), so a small change does not need a budget commit. Raise an entry beyond that only on purpose, with the reason in the commit message; lower it when a change makes room.",
+  "page": 30208,
+  "startupJs": 114176,
+  "largestChunk": 19456,
+  "shareBundle": 14336,
+  "guestViewer": 66560,
+  "styles": 54784,
+  "largestLocale": 28672
 }

@@ -32,10 +32,10 @@ test('Trusted Types', { timeout: 180_000 }, async t => {
     const csp = r.headers.get('content-security-policy') ?? '';
     assert.match(csp, /(^|; )require-trusted-types-for 'script'(;|$)/, csp);
     assert.match(csp, /(^|; )trusted-types app default(;|$)/, csp);
-    assert.match(csp, /(^|; )report-uri \/csp-bericht; report-to csp(;|$)/, csp);
-    assert.equal(r.headers.get('reporting-endpoints'), 'csp="/csp-bericht"');
+    assert.match(csp, /(^|; )report-uri \/csp-report; report-to csp(;|$)/, csp);
+    assert.equal(r.headers.get('reporting-endpoints'), 'csp="/csp-report"');
     // Also without an origin, as the browser sends a report: accepted, without content.
-    const report = await fetch(`http://127.0.0.1:${app.port}/csp-bericht`, {
+    const report = await fetch(`http://127.0.0.1:${app.port}/csp-report`, {
       method: 'POST',
       headers: { 'content-type': 'application/csp-report', 'sec-fetch-site': 'same-origin' },
       body: '{}',

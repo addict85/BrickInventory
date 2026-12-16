@@ -2,11 +2,11 @@ import type { DbInterface } from '../../../db/database';
 import { marketPriceSql } from '../readPort';
 
 export type State = 'N' | 'U';
-type PriceRow = { avg_price: string | null; qty_avg_price: string | null; condition: State };
+type PriceRow = { avg_price: number | null; qty_avg_price: number | null; condition: State };
 
 /** Only real prices above zero. */
 export function setPriceFromCache(db: DbInterface, setNumber: string, condition: string, currency: string) {
-  return db.get<{ market_price: string }>(
+  return db.get<{ market_price: number }>(
     `SELECT ${marketPriceSql()} AS market_price FROM price_cache
        WHERE set_number=$1 AND condition IN ('N','U') AND currency_code=$3 AND ${marketPriceSql()} IS NOT NULL
        ORDER BY (condition = $2) DESC LIMIT 1`,
@@ -40,8 +40,8 @@ export async function estimatedMinifigsPrices(db: DbInterface, minifigs: string[
   const rows = await db.all<{
     fig_number: string;
     condition: string;
-    market_price: string;
-    coverage: string | null;
+    market_price: number;
+    coverage: number | null;
     fetched_at: Date | null;
   }>(
     `SELECT fig_number, condition, ${marketPriceSql()} AS market_price, coverage, fetched_at FROM minifig_price_cache
@@ -50,8 +50,8 @@ export async function estimatedMinifigsPrices(db: DbInterface, minifigs: string[
   );
   for (const row of rows)
     from.set(`${row.fig_number}|${row.condition}`, {
-      price: Number(row.market_price),
-      coverage: row.coverage == null ? null : Number(row.coverage),
+      price: row.market_price,
+      coverage: row.coverage,
       fetched_at: row.fetched_at,
     });
   return from;
@@ -64,7 +64,7 @@ export function estimatedMinifigsPrice(
   currency: string,
   ttlHours: number,
 ) {
-  return db.get<{ market_price: string | null; coverage: string | null }>(
+  return db.get<{ market_price: number | null; coverage: number | null }>(
     `SELECT ${marketPriceSql()} AS market_price, coverage FROM minifig_price_cache
         WHERE fig_number = $1 AND condition = $2 AND currency_code = $3 AND estimated
           AND fetched_at > NOW() - make_interval(hours => $4)`,

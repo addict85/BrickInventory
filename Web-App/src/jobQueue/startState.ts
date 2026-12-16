@@ -32,7 +32,7 @@ export async function reportStartState(k: JobsContext, s: StartState): Promise<v
 export function publicStartState(
   s: StartState,
   signedIn = false,
-): Omit<StartState, 'parts'> & { step_parts: TextPart[] } {
+): Omit<StartState, 'parts' | 'sub'> & { step_parts: TextPart[]; sub: string | null } {
   return {
     ready: s.ready === true,
     step_parts: signedIn && Array.isArray(s.parts) ? s.parts : [],

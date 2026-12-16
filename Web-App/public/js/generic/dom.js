@@ -116,6 +116,14 @@ export function reportHits(text) {
   }, 700);
 }
 
+/** A view change empties the announcement: "4 sets in the catalogue" would otherwise still stand on the
+ * next page, and a pending one would speak there. */
+export function clearHits() {
+  clearTimeout(domState.hitsClock);
+  const el = G('match-live');
+  if (el) el.textContent = '';
+}
+
 /**
  * An empty state: icon, one sentence and, if there is one, the next step as a button. Texts come
  * already translated or as keys; escaping happens here.

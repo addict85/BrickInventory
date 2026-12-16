@@ -45,7 +45,10 @@ test('the installed app starts without network', { concurrency: 1, timeout: 240_
 
   await t.test('offline, a reload shows the app with its own card instead of the browser error', async () => {
     const { targetInfos } = await b.send('Target.getTargets');
-    const worker = targetInfos.find(x => x.type === 'service_worker');
+    // Only this test's worker: a shared Chrome (test-run.js) may hold another context's.
+    const worker = targetInfos.find(
+      x => x.type === 'service_worker' && (!b.browserContextId || x.browserContextId === b.browserContextId),
+    );
     assert.ok(worker, 'no worker target');
     const { sessionId } = await b.send('Target.attachToTarget', { targetId: worker.targetId, flatten: true });
     await b.send('Network.enable', {}, sessionId);
