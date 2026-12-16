@@ -743,8 +743,14 @@ window.I18N_FR = {
   'parts.stat.without_listen_one': 'La liste de pièces du set manque',
   'parts.stat.breakdown': '{sets} des sets · {single} isolées',
   'gallery.subtitle': 'Tous les sets de ta collection — avec prix d’achat, valeur marchande et emplacement.',
+  'gallery.subtitle_household':
+    'Tous les sets du ménage — sur tous les comptes, avec prix d’achat et valeur marchande.',
   'figs.subtitle': 'Toutes les minifigurines de ta collection — des sets et ajoutées individuellement.',
+  'figs.subtitle_household':
+    'Toutes les minifigurines du ménage — sur tous les comptes, des sets et ajoutées individuellement.',
   'parts.subtitle': 'Toutes les pièces de ta collection — des sets et ajoutées individuellement.',
+  'parts.subtitle_household':
+    'Toutes les pièces du ménage — sur tous les comptes, des sets et ajoutées individuellement.',
   'pl.subtitle': 'Rassemble les pièces d’un ou plusieurs sets — pour les remonter ou commander ce qui manque.',
   'parts.stat.total_label': 'Pièces au total',
   'parts.stat.unique': 'Types de pièces',

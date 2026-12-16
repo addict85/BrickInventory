@@ -761,8 +761,13 @@ window.I18N_EN = {
   'parts.stat.without_listen_one': 'Part list for the set is missing',
   'parts.stat.breakdown': '{sets} from sets · {single} single',
   'gallery.subtitle': 'All sets in your collection — with purchase price, market value and storage.',
+  'gallery.subtitle_household':
+    'All sets in the household — across all accounts, with purchase price and market value.',
   'figs.subtitle': 'All minifigures in your collection — from sets and added individually.',
+  'figs.subtitle_household':
+    'All minifigures in the household — across all accounts, from sets and added individually.',
   'parts.subtitle': 'All parts in your collection — from sets and added individually.',
+  'parts.subtitle_household': 'All parts in the household — across all accounts, from sets and added individually.',
   'pl.subtitle': 'Collects the parts of one or more sets — for rebuilding or ordering what is missing.',
   'parts.stat.total_label': 'Parts in total',
   'parts.stat.unique': 'Part types',

@@ -61,6 +61,13 @@ function initScopeSelects(members) {
   }
 }
 
+/** Own and household subtitle per view of the collection. */
+const SUBTITLES = {
+  gallery: ['gallery.subtitle', 'gallery.subtitle_household'],
+  parts: ['parts.subtitle', 'parts.subtitle_household'],
+  minifigs: ['figs.subtitle', 'figs.subtitle_household'],
+};
+
 /** Subtitle per header of the collection: with "all accounts" the page counts foreign inventory too, "your collection"
  * would then not be right. The title itself stays fixed so that the header does not jump while loading.
  * @param {string} view */
@@ -68,9 +75,11 @@ export function collectionSubtitle(view) {
   const el = G(view + '-sub'),
     choice = G('scope-' + view);
   if (!el) return;
-  const basis = { gallery: 'gallery', parts: 'parts', minifigs: 'figs' }[view];
+  const keys = SUBTITLES[/** @type {keyof typeof SUBTITLES} */ (view)];
+  if (!keys) return;
   const household = !!choice && !choice.hidden && choice.value === 'all';
-  const key = `${basis}.subtitle${household ? '_household' : ''}`;
+  // Whole keys, not built ones: scripts/check-locale-texts.js finds them as used.
+  const key = household ? keys[1] : keys[0];
   el.setAttribute('data-i18n', key);
   el.textContent = tRaw(key);
 }

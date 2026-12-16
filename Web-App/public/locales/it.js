@@ -740,8 +740,14 @@ window.I18N_IT = {
   'parts.stat.without_listen_one': 'Manca la lista dei pezzi del set',
   'parts.stat.breakdown': '{sets} dai set · {single} singoli',
   'gallery.subtitle': 'Tutti i set della tua collezione — con prezzo d’acquisto, valore di mercato e ubicazione.',
+  'gallery.subtitle_household':
+    'Tutti i set del nucleo domestico — su tutti gli account, con prezzo d’acquisto e valore di mercato.',
   'figs.subtitle': 'Tutte le minifigure della tua collezione — dai set e aggiunte singolarmente.',
+  'figs.subtitle_household':
+    'Tutte le minifigure del nucleo domestico — su tutti gli account, dai set e aggiunte singolarmente.',
   'parts.subtitle': 'Tutti i pezzi della tua collezione — dai set e aggiunti singolarmente.',
+  'parts.subtitle_household':
+    'Tutti i pezzi del nucleo domestico — su tutti gli account, dai set e aggiunti singolarmente.',
   'pl.subtitle': 'Raccoglie i pezzi di uno o più set — per rimontarli o ordinare ciò che manca.',
   'parts.stat.total_label': 'Pezzi in totale',
   'parts.stat.unique': 'Tipi di pezzi',
