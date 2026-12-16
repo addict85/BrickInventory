@@ -90,11 +90,11 @@ test('account bar, field error in the grid, bottom bar, set image', { concurrenc
     assert.deepEqual(await b.evaluate(visible(ELEMENTS)), Array(9).fill(true), 'after success');
   });
 
+  // On the phone the account shows one section and is too short to scroll (account-jump-bar-browser).
   for (const [width, phone] of [
     [390, true],
     [1280, false],
   ])
-    // On the phone the account shows one section and is too short to scroll (account-jump-bar-browser).
     for (const dark of [false, true])
       for (const [viewName, hash, bar] of [
         ['Konto', '#/konto', '#tab-profile .account-nav'],
