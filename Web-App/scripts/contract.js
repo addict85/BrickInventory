@@ -4,9 +4,10 @@
 /**
  * `npm run contract`: the one command that regenerates everything derived from the API contract,
  * in the order of the chain (shared/README.md): zod in src/contract → docs/openapi-v2.json →
- * frontend-types/contract.d.ts, the Kotlin types in core-contract and, with the app's route list
- * (Android-App/tools/contract/app-api.json), its Retrofit interfaces and shared/app-interface.json, and
- * which client calls which route (shared/api-usage.json, checked against the routes' `clients`).
+ * frontend-types/contract.d.ts, the guest page's route table, the Kotlin types in core-contract and,
+ * with the app's route list (Android-App/tools/contract/app-api.json), its Retrofit interfaces and
+ * shared/app-interface.json, and which client calls which route (shared/api-usage.json, checked against
+ * the routes' `clients`).
  * One entry, so no step can be forgotten; CI runs it and fails on a diff.
  */
 const fs = require('node:fs');
@@ -67,6 +68,10 @@ function main() {
   ];
   const types = require('./contract-frontend-types.js');
   write(types.TARGET_FILE, types.formatted(types.create(doc)));
+  const guest = require('./contract-guest-routes.js');
+  const { CONTRACT } = require(path.join(out, 'src', 'contract', 'index.js'));
+  const { GUEST_OF } = require(path.join(out, 'src', 'contract', 'guestRoutes.js'));
+  write(guest.TARGET_FILE, guest.formatted(guest.text(guest.create(CONTRACT, GUEST_OF))));
   const kotlin = require('./contract-kotlin-dtos.js');
   const want = kotlin.files(doc);
   if (CHECK) stale.push(...kotlin.stale(want).map(n => path.relative(ROOT, path.join(kotlin.SOURCE_ROOT, n))));

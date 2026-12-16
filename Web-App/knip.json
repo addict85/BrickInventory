@@ -7,6 +7,7 @@
     "startup/migrate.ts",
     "src/contract/index.ts",
     "src/contract/openapi.ts",
+    "src/contract/guestRoutes.ts",
     "public/js/main.js",
     "public/js/*-entry.js",
     "public/js/share-main.js",

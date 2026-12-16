@@ -1491,6 +1491,8 @@ window.I18N_EN = {
   // Guest page of a read-only share (share.html)
   'share.language': 'Language',
   'share.landing_title': 'View a shared collection',
+  'share.landing_context':
+    'Someone has shared part of their collection with you – to view only, no account needed. You will see what is shared once you enter the code.',
   'share.landing_text': 'The first time you open it on this device, we send a code to the invited email address.',
   'share.app_text': 'With the BrickInventory app you can view the collection without an account as well.',
   'share.app_open': 'Open in the app',
@@ -1505,6 +1507,8 @@ window.I18N_EN = {
   'share.revoked': 'This share has been revoked. Ask the person who shared it with you.',
   'share.expired': 'This share has expired. Ask the person who shared it with you whether they extend it.',
   'share.no_link': 'Please open the full link from the invitation.',
+  'share.unreachable_text': 'We will try again automatically once the connection is back.',
+  'share.offline_reason': 'What you see is the last state that loaded.',
   'share.logged_out': 'The view has ended on this device. You can open it again with the link from the invitation.',
   'share.banner': 'Shared by {name} – view only',
   'share.until': 'valid until {date}',

@@ -328,6 +328,7 @@ export const GuestWantedResponse = z.looseObject({
   ...PAGES_DETAIL,
   currency: z.string(),
   items: z.array(GuestWanted),
+  ...added({ item: z.array(GuestWanted) }), // the owner's name for the rows; `items` for apps until API 3
 });
 /** What the catalog says about a wanted set, read from the server's own tables (no BrickLink call). */
 export const GuestCatalogFacts = z.looseObject({

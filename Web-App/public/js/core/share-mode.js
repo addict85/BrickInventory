@@ -4,7 +4,7 @@
 import { viewState } from './view-state.js';
 
 /** @typedef {{ owner_name: string, views: string[], show_purchase_prices: boolean, expires_at: string, currency?: string }} GuestShare */
-/** @typedef {(method: string, path: string) => { path: string, adapt?: (body: any) => any, local?: any } | null} GuestRoute */
+/** @typedef {(method: string, path: string) => { path: string } | null} GuestRoute */
 
 const shareState = viewState(() => ({
   /** @type {GuestShare | null} */

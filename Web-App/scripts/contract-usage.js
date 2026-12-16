@@ -489,14 +489,33 @@ function htmlUse(file, ops) {
   return { used, problems };
 }
 
-/** Every route the web UI reaches. @param {any} doc */
-function webUsage(doc) {
-  const ops = operations(doc);
+/** The guest page's route table (scripts/contract-guest-routes.js): data, not call sites. Its owner
+ * column is what the owner's code calls anyway; the guest column is what guest-api.js loads with GET. */
+const GUEST_TABLE = path.join(ROOT, 'public', 'js', 'generic', 'guest-routes.js');
+
+/** The guest routes the table sends GETs to. @param {Op[]} ops */
+function guestTableUse(ops) {
   /** @type {Op[]} */
   const used = [];
   /** @type {string[]} */
   const problems = [];
-  const files = filesBelow(path.join(ROOT, 'public'), '.js').map(f => new WebFile(f, ops));
+  if (!fs.existsSync(GUEST_TABLE)) return { used, problems };
+  for (const m of fs.readFileSync(GUEST_TABLE, 'utf8').matchAll(/\[\s*'\/v2[^']*',\s*'(\/v2[^']*)'/g)) {
+    const route = `/api${/** @type {string} */ (m[1]).replace(/:(\w+)/g, '{$1}')}`;
+    const op = ops.find(o => o.method === 'GET' && o.path === route);
+    if (op) used.push(op);
+    else problems.push(`${path.relative(ROOT, GUEST_TABLE)}: GET ${route} matches no contract route`);
+  }
+  return { used, problems };
+}
+
+/** Every route the web UI reaches. @param {any} doc */
+function webUsage(doc) {
+  const ops = operations(doc);
+  const { used, problems } = guestTableUse(ops);
+  const files = filesBelow(path.join(ROOT, 'public'), '.js')
+    .filter(f => f !== GUEST_TABLE)
+    .map(f => new WebFile(f, ops));
   /** @type {Map<string, Wrapper>} */
   const wrappers = new Map();
   for (const w of files) w.findWrappers(wrappers);

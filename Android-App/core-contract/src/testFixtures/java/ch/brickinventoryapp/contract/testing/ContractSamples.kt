@@ -2315,6 +2315,7 @@ fun testGuestWantedResponse(
     pageSize: Int = 0,
     currency: String = "",
     items: List<GuestWanted> = emptyList(),
+    item: List<GuestWanted> = emptyList(),
 ): GuestWantedResponse = GuestWantedResponse(
     success = success,
     total = total,
@@ -2322,6 +2323,7 @@ fun testGuestWantedResponse(
     pageSize = pageSize,
     currency = currency,
     items = items,
+    item = item,
 )
 
 fun testHealth(

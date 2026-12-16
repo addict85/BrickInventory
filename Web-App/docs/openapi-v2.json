@@ -23128,6 +23128,12 @@
             "items": {
               "$ref": "#/components/schemas/GuestWanted"
             }
+          },
+          "item": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuestWanted"
+            }
           }
         },
         "required": [

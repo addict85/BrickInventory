@@ -1514,6 +1514,8 @@ window.I18N_DE = {
   // Guest page of a read-only share (share.html)
   'share.language': 'Sprache',
   'share.landing_title': 'Geteilte Sammlung ansehen',
+  'share.landing_context':
+    'Jemand hat einen Teil seiner Sammlung mit dir geteilt – nur zum Ansehen, ohne Konto. Was geteilt ist, siehst du nach Eingabe des Codes.',
   'share.landing_text': 'Zum ersten Öffnen auf diesem Gerät schicken wir einen Code an die eingeladene E-Mail-Adresse.',
   'share.app_text': 'Mit der BrickInventory-App siehst du die Sammlung auch ohne Konto.',
   'share.app_open': 'In der App öffnen',
@@ -1529,6 +1531,8 @@ window.I18N_DE = {
   'share.expired':
     'Diese Freigabe ist abgelaufen. Frag die Person, die sie mit dir geteilt hat, ob sie sie verlängert.',
   'share.no_link': 'Bitte öffne den vollständigen Link aus der Einladung.',
+  'share.unreachable_text': 'Ein neuer Versuch läuft von selbst, sobald die Verbindung zurück ist.',
+  'share.offline_reason': 'Angezeigt wird der letzte geladene Stand.',
   'share.logged_out':
     'Die Ansicht ist auf diesem Gerät beendet. Mit dem Link aus der Einladung kannst du sie wieder öffnen.',
   'share.banner': 'Geteilt von {name} – nur ansehen',

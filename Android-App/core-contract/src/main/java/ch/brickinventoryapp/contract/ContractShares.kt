@@ -655,6 +655,7 @@ public data class GuestWantedResponse(
     @SerialName("page_size") val pageSize: Int,
     @SerialName("currency") val currency: String,
     @SerialName("items") val items: List<GuestWanted>,
+    @SerialName("item") val item: List<GuestWanted> = emptyList(),
 )
 
 @Serializable

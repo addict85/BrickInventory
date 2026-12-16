@@ -526,13 +526,10 @@ const guestWantedItem = (w: WantedRow, g: Guest) => ({
 
 export async function guestWanted(k: SharesContext, g: Guest, q: Query<'GET /api/v2/share/wanted'>) {
   const currency = await ownerCurrency(k, g);
-  const items = await k.wanted.wantedItemsOf([g.owner], undefined, currency, {
-    search: q.search,
-    condition: q.condition,
-    sort: q.sort,
-  });
-  const { entries, ...page } = pageFrom(items, q);
-  return { ...page, currency, items: entries.map(w => guestWantedItem(w, g)) };
+  // The filter reads search, condition and sort; the page fields are pageFrom's.
+  const { entries, ...page } = pageFrom(await k.wanted.wantedItemsOf([g.owner], undefined, currency, q), q);
+  const rows = entries.map(w => guestWantedItem(w, g));
+  return { ...page, currency, items: rows, item: rows };
 }
 
 /** A set of the wanted list with its market history and the catalog's facts: its entries (one per wanted
