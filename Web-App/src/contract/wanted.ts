@@ -12,6 +12,7 @@ import {
   Q,
   PAGE,
   PAGES_DETAIL,
+  CALLERS,
 } from './base';
 import { CsvImportResult, DEGRADED, GenericResponse } from './shared';
 
@@ -181,6 +182,7 @@ export const routes = {
     input: z.strictObject({ owner_user_id: Q.account.optional() }),
   },
   'POST /api/v2/wanted-list/import/xml': {
+    clients: CALLERS.webFeature,
     response: WantedXmlResult,
     form: true,
     input: z.strictObject({ corrections: z.string().max(5_000_000).optional() }),

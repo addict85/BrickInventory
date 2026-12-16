@@ -5,7 +5,8 @@
  * `npm run contract`: the one command that regenerates everything derived from the API contract,
  * in the order of the chain (shared/README.md): zod in src/contract → docs/openapi-v2.json →
  * frontend-types/contract.d.ts, the Kotlin types in core-contract and, with the app's route list
- * (Android-App/tools/contract/app-api.json), its Retrofit interfaces and shared/app-interface.json.
+ * (Android-App/tools/contract/app-api.json), its Retrofit interfaces and shared/app-interface.json, and
+ * which client calls which route (shared/api-usage.json, checked against the routes' `clients`).
  * One entry, so no step can be forgotten; CI runs it and fails on a diff.
  */
 const fs = require('node:fs');
@@ -20,6 +21,8 @@ const CHECK = process.argv.includes('--check');
 const stale = [];
 /** @type {string[]} */
 let misnamed = [];
+/** @type {string[]} routes whose callers disagree with their `clients` (scripts/contract-usage.js) */
+let unclaimed = [];
 
 /** The file's text, or null when it does not exist: one read instead of exists-then-read. */
 function current(/** @type {string} */ file) {
@@ -83,6 +86,10 @@ function main() {
         .sort(),
     };
     write(APP_INTERFACE, `${JSON.stringify(appInterface, null, 2)}\n`);
+    const usage = require('./contract-usage.js');
+    const found = usage.usage(doc);
+    write(usage.OUT_FILE, usage.asText(found.routes));
+    unclaimed = found.problems;
   }
 }
 
@@ -90,6 +97,12 @@ if (require.main === module) {
   main();
   if (misnamed.length) {
     console.error(`field names on the wire are snake_case (docs/architecture.md):\n  ${misnamed.join('\n  ')}`);
+    process.exitCode = 1;
+  }
+  if (unclaimed.length) {
+    console.error(
+      `routes and their clients disagree (src/contract: clients, deprecated):\n  ${unclaimed.join('\n  ')}`,
+    );
     process.exitCode = 1;
   }
   if (stale.length) {

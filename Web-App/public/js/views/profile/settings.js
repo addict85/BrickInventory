@@ -128,7 +128,7 @@ async function saveCurrency() {
     G('s-cur').value = accountCurrency;
     return;
   }
-  const d = await api('POST', '/v2/settings', { currency: value });
+  const d = await api('PUT', '/v2/settings', { currency: value });
   if (!d.success) {
     showError(d);
     return;

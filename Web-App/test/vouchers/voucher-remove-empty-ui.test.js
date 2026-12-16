@@ -13,6 +13,8 @@
  *   D  'vouchers.removed_empty' in en.js deleted → red: i18n.test.js (key sets); here green, tRaw
  *      falls back to German — that test catches the gap.
  *   E  'saveRemoveEmpty' missing in ONLY.change (js/generic/actions.js) → red: “the box shows …” (not saved)
+ *   F  (15.12.2026) saveRemoveEmpty() back on POST /settings, the server settings → red: “the box shows …”
+ *      (not saved over PUT /settings, the account route both apps use)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -44,7 +46,7 @@ test('the box shows the stored switch and saves a click at once', async () => {
   const { w, d, calls } = await openUi({
     '/v2/vouchers': LIST,
     '/v2/settings/raw': RAW('1'),
-    '/v2/settings': { success: true },
+    '/v2/settings': { success: true, updated: 1 },
   });
   try {
     await view(w, 'vouchers');
@@ -54,11 +56,11 @@ test('the box shows the stored switch and saves a click at once', async () => {
     box.checked = false;
     box.dispatchEvent(new w.Event('change', { bubbles: true }));
     assert.ok(
-      await waitFor(() => calls.some(c => c.method === 'POST' && c.url.endsWith('/api/v2/settings'))),
+      await waitFor(() => calls.some(c => c.method === 'PUT' && c.url.endsWith('/api/v2/settings'))),
       'not saved',
     );
-    const post = calls.find(c => c.method === 'POST' && c.url.endsWith('/api/v2/settings'));
-    assert.deepEqual(JSON.parse(post.body), { remove_empty_vouchers: '0' });
+    const put = calls.find(c => c.method === 'PUT' && c.url.endsWith('/api/v2/settings'));
+    assert.deepEqual(JSON.parse(put.body), { remove_empty_vouchers: '0' });
     assert.ok(await waitFor(() => /gespeichert/i.test(text(d.getElementById('toasts')))));
     assert.equal(box.checked, false);
   } finally {

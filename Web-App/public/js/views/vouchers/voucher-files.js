@@ -160,7 +160,7 @@ async function saveRemoveEmpty() {
   const want = box.checked;
   box.checked = !want;
   const value = want ? '1' : '0';
-  const d = await api('POST', '/v2/settings', { remove_empty_vouchers: value });
+  const d = await api('PUT', '/v2/settings', { remove_empty_vouchers: value });
   if (d?.success) {
     box.checked = want;
     if (settingsSnapshot) settingsSnapshot.remove_empty_vouchers = value;

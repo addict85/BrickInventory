@@ -5,7 +5,6 @@ package ch.brickinventoryapp.data.api
 import ch.brickinventoryapp.contract.GuestAcquisitionsResponse
 import ch.brickinventoryapp.contract.GuestComponentResponse
 import ch.brickinventoryapp.contract.GuestFinanceOverviewResponse
-import ch.brickinventoryapp.contract.GuestFinancesResponse
 import ch.brickinventoryapp.contract.GuestManualMinifigsResponse
 import ch.brickinventoryapp.contract.GuestManualPartsResponse
 import ch.brickinventoryapp.contract.GuestMinifigStatsResponse
@@ -215,13 +214,6 @@ internal interface ShareApi {
         @Header("Authorization") auth: String,
         @Path("setNumber") setNumber: String,
     ): Response<GuestWantedDetailResponse>
-
-    @GET("api/v2/share/finances")
-    suspend fun getShareFinances(
-        @Header("Authorization") auth: String,
-        @Query("page") page: Int,
-        @Query("page_size") pageSize: Int,
-    ): Response<GuestFinancesResponse>
 
     /** Cards and value curve as the owner's overview shows them for [period]. */
     @GET("api/v2/share/finances/overview")

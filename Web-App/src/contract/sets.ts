@@ -1,7 +1,19 @@
 import { z } from 'zod';
 import { LARGEST_ID } from '../infra/validate';
 import { input } from './input';
-import { AccountName, type Route, time, whole, WITHOUT_BODY, IDENTIFIER, CONDITION, TEXT, query, Q } from './base';
+import {
+  AccountName,
+  type Route,
+  time,
+  whole,
+  WITHOUT_BODY,
+  IDENTIFIER,
+  CONDITION,
+  TEXT,
+  query,
+  Q,
+  CALLERS,
+} from './base';
 import {
   BrickLinkRef,
   CsvImportResult,
@@ -300,17 +312,21 @@ export const routes = {
     }),
   },
   'GET /api/v2/sets/:setNumber': { response: SetResponse, query: query({ accounts: Q.accounts }) },
-  'GET /api/v2/sets/:setNumber/instructions/fetch': { small: true, response: InstructionFetch },
+  'GET /api/v2/sets/:setNumber/instructions/fetch': {
+    clients: CALLERS.webFeature,
+    small: true,
+    response: InstructionFetch,
+  },
   'GET /api/v2/alerts/pending': {
     small: true,
     response: PendingAlertsResponse,
     query: query({ since: Q.text(40) }),
   },
   'GET /api/v2/alerts': { small: true, response: PriceAlertsResponse },
-  'GET /api/v2/sets/:setNumber/alert': { small: true, response: PriceAlertsResponse },
+  'GET /api/v2/sets/:setNumber/alert': { clients: CALLERS.webSingleRead, small: true, response: PriceAlertsResponse },
   'GET /api/v2/sets/:setNumber/parts-list': { small: true, response: SetPartsResponse },
   'GET /api/v2/sets/:setNumber/minifigs-list': { small: true, response: SetMinifigsResponse },
-  'GET /api/v2/sets/exists/:setNumber': { response: SetExistsResponse },
+  'GET /api/v2/sets/exists/:setNumber': { clients: CALLERS.appFeature, response: SetExistsResponse },
   'GET /api/v2/sets/barcode/:barcode': { response: BarcodeResponse },
   'POST /api/v2/sets/:setNumber/instructions/upload': {
     response: InstructionUploaded,
@@ -318,7 +334,7 @@ export const routes = {
     input: z.strictObject({ description: TEXT(500).optional() }),
   },
   'DELETE /api/v2/sets/:setNumber/instructions/:id': { input: WITHOUT_BODY, response: GenericResponse },
-  'POST /api/v2/sets': { response: AddSetResponse, input: NewSet },
+  'POST /api/v2/sets': { clients: CALLERS.appDevice, response: AddSetResponse, input: NewSet },
   'PUT /api/v2/sets/:setNumber': {
     input: z.strictObject({
       quantity: input.quantityOrNothing(0, 100_000).optional(),
@@ -348,6 +364,7 @@ export const routes = {
     query: query({ condition: z.enum(['N', 'U', 'n', 'u']) }),
   },
   'POST /api/v2/sets/:setNumber/move': {
+    clients: CALLERS.appFeature,
     input: z.strictObject({
       from_user_id: IDENTIFIER.nullable().optional(),
       to_user_id: IDENTIFIER,
@@ -361,12 +378,16 @@ export const routes = {
     query: query({ check: Q.toggle }),
   },
   'POST /api/v2/alerts/import/csv': { form: true, response: CsvImportResult },
-  'POST /api/v2/sets/:setNumber/instructions': { input: WITHOUT_BODY, response: InstructionsLoaded },
+  'POST /api/v2/sets/:setNumber/instructions': {
+    clients: CALLERS.webFeature,
+    input: WITHOUT_BODY,
+    response: InstructionsLoaded,
+  },
   'POST /api/v2/sets/partslist-pdf': { response: PdfJob, input: PdfInput },
   'GET /api/v2/sets/partslist-pdf/status/:jobId': { response: PdfState },
   'GET /api/v2/sets/partslist-pdf/download/:jobId': { kind: 'pdf' },
   'GET /api/v2/sets/partslist-pdf/stream/:jobId': { kind: 'stream', event: PdfState },
   'POST /api/v2/sets/add-stream': { kind: 'stream', input: NewSet },
-  'GET /api/v2/sets/export/rebrickable': { kind: 'csv' },
-  'POST /api/v2/sets/:setNumber/parts': { input: WITHOUT_BODY, response: PartsLoaded },
+  'GET /api/v2/sets/export/rebrickable': { clients: CALLERS.webFeature, kind: 'csv' },
+  'POST /api/v2/sets/:setNumber/parts': { clients: CALLERS.webFeature, input: WITHOUT_BODY, response: PartsLoaded },
 } satisfies Record<string, Route>;

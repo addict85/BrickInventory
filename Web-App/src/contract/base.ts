@@ -31,7 +31,42 @@ export interface Route {
   /** The route takes `If-Match` with the entry's `version` (req.ifMatch); a stale one is a 409 with
    * this body, so an offline edit cannot silently overwrite a newer one (editConflict). */
   precondition?: z.ZodType;
+  /** Who calls the route, when not both apps: a function only one app has (setup, device key), or `ops`
+   * for monitoring and the operator's scripts. scripts/contract-usage.js holds it against the clients' code. */
+  clients?: readonly Client[];
+  /** Kept only for released clients; the text says what replaces it and when it goes. No client may call it. */
+  deprecated?: string;
+  /** Reached through an address the server puts into a response (a guest's instruction PDF), so no client
+   * spells it and the usage check cannot see it. */
+  linked?: true;
 }
+
+/** The callers a route can name besides the two apps' default. */
+export type Client = 'web' | 'android' | 'ops';
+
+/** Routes only one app or the operator calls, by why; shared/api-usage.json shows who really does. */
+export const CALLERS = {
+  /** Server settings, setup, accounts and monitoring are administered in the web app. */
+  webAdministration: ['web'],
+  /** Links in mails (confirm, reset, approve, lock) open the web app. */
+  webMailLink: ['web'],
+  /** The web app shows the sign-in QR code that the app scans (appDevice). */
+  webQrPairing: ['web'],
+  /** Browser sessions; the app manages its accesses through /settings/tokens. */
+  webSessions: ['web'],
+  /** One entry, where the app reads the whole list into its offline store. */
+  webSingleRead: ['web'],
+  /** A function only the web app offers so far. */
+  webFeature: ['web'],
+  /** Device key, token rotation, QR sign-in and the offline outbox: nothing a browser has. */
+  appDevice: ['android'],
+  /** A function only the app offers so far (the camera's lookup among them). */
+  appFeature: ['android'],
+  /** Numbers the app reads on their own that the web app takes from the list or detail routes. */
+  appOwnRead: ['android'],
+  /** Compose health checks, the operator's scripts and diagnostics. */
+  operator: ['ops'],
+} as const satisfies Record<string, readonly Client[]>;
 
 /** Idempotency never repeats secret or stepped-up responses: a repeat would skip the proof. */
 export function notRetryable(route: Route | undefined): boolean {

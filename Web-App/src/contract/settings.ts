@@ -11,6 +11,7 @@ import {
   CONDITION,
   SETTINGS,
   SIMPLE,
+  CALLERS,
 } from './base';
 import { GLOBAL_RULES } from './globalRules';
 import { DEGRADED, GenericResponse } from './shared';
@@ -191,21 +192,39 @@ export const routes = {
     response: AdminTheme,
   },
   // `klein`: six fixed check steps that do not grow with the inventory.
-  'GET /api/v2/setup/state': { response: SetupState, small: true },
-  'GET /api/v2/settings/setup': { response: Setup },
-  'POST /api/v2/settings/setup/complete': { input: WITHOUT_BODY, response: Success },
-  'GET /api/v2/settings/raw': { response: RawSettings },
-  'GET /api/v2/settings/tls': { response: TlsState },
-  'GET /api/v2/settings/user/default-condition': { response: DefaultConditionResponse },
-  'POST /api/v2/settings': { response: Success, ...legacyConfirmation(settingFields, 'admin_password') },
-  'GET /api/v2/settings/export': { response: Backup },
-  'POST /api/v2/settings/import': { form: true, response: BackupRestored },
-  'GET /api/v2/health': { response: Health },
-  'GET /api/v2/health/live': { response: Heartbeat },
-  'GET /api/v2/health/ready': { response: Heartbeat },
+  'GET /api/v2/setup/state': { clients: CALLERS.webAdministration, response: SetupState, small: true },
+  'GET /api/v2/settings/setup': { clients: CALLERS.webAdministration, response: Setup },
+  'POST /api/v2/settings/setup/complete': {
+    clients: CALLERS.webAdministration,
+    input: WITHOUT_BODY,
+    response: Success,
+  },
+  'GET /api/v2/settings/raw': { clients: CALLERS.webAdministration, response: RawSettings },
+  'GET /api/v2/settings/tls': { clients: CALLERS.webAdministration, response: TlsState },
+  'GET /api/v2/settings/user/default-condition': {
+    response: DefaultConditionResponse,
+    deprecated:
+      'Use GET /api/v2/settings (settings.effective_condition), which both apps read. Kept for the app up to ' +
+      'android-v2026.12.10; dropped with API version 3.',
+  },
+  'POST /api/v2/settings': {
+    clients: CALLERS.webAdministration,
+    response: Success,
+    ...legacyConfirmation(settingFields, 'admin_password'),
+  },
+  'GET /api/v2/settings/export': { clients: CALLERS.webFeature, response: Backup },
+  'POST /api/v2/settings/import': { clients: CALLERS.webFeature, form: true, response: BackupRestored },
+  'GET /api/v2/health': { clients: CALLERS.operator, response: Health },
+  'GET /api/v2/health/live': { clients: CALLERS.operator, response: Heartbeat },
+  'GET /api/v2/health/ready': { clients: CALLERS.operator, response: Heartbeat },
   'GET /api/v2/settings/export/data': { kind: 'zip' },
-  'POST /api/v2/settings/smtp-test': { response: SmtpProbe, ...legacyConfirmation({ to: TEXT(320).optional() }) },
+  'POST /api/v2/settings/smtp-test': {
+    clients: CALLERS.webAdministration,
+    response: SmtpProbe,
+    ...legacyConfirmation({ to: TEXT(320).optional() }),
+  },
   'POST /api/v2/settings/test-source': {
+    clients: CALLERS.webAdministration,
     input: z.strictObject({ source: TEXT(40) }),
     response: Success,
   },

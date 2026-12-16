@@ -53,6 +53,7 @@ jobs:
               - 'Web-App/scripts/generate-word-lists.js'
               - 'Web-App/scripts/generate-password-rule.js'
               - 'Web-App/scripts/contract-kotlin-*.js'
+              - 'Web-App/scripts/contract-usage.js'
               - 'Web-App/docs/openapi-v2.json'
               - '.github/workflows/android*.yml'
               - '.github/actions/android-setup/**'
@@ -218,6 +219,9 @@ jobs:
       - uses: ./.github/actions/web-setup
       - name: Routen nehmen die erzeugten Typen, Schnittstelle, Release-Wege und Python-Prüfungen
         run: node --test ../Android-App/tools/contract/*.test.js ../Android-App/tools/*.test.js
+      # A Kotlin change alone can stop a call; shared/api-usage.json and the routes' clients must follow.
+      - name: Routennutzung beider Apps aktuell
+        run: node scripts/contract-usage.js --check
       - name: Erzeugte Design-Tokens aktuell
         run: node scripts/generate-design-tokens.js --check
       - name: Erzeugte Farb- und Kategoriewörter aktuell
