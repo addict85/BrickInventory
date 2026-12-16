@@ -2,6 +2,7 @@ package ch.brickinventoryapp.login.ui.viewmodel
 
 import ch.brickinventoryapp.login.ui.PasskeyQuery
 import ch.brickinventoryapp.login.ui.PasskeyResult
+import ch.brickinventoryapp.login.ui.RefusedField
 import ch.brickinventoryapp.model.domain.Login
 import ch.brickinventoryapp.model.domain.PASSKEY_SECOND_FACTOR
 import ch.brickinventoryapp.model.domain.PASSKEY_SIGN_IN
@@ -53,7 +54,7 @@ internal class PasswordSignIn(private val page: LoginPage) {
     /** Without a password: the Credential Manager offers this server's passkeys. */
     fun loginPasskey(query: PasskeyQuery) {
         scope.launch {
-            state.update { it.copy(login = Operation.Running) }
+            state.update { it.copy(login = Operation.Running, refused = null) }
             val response = fetchPasskey(PASSKEY_SIGN_IN, query) ?: return@launch
             when (val r = account.loginPasskey(store.serverUrlNow(), response, tokenScope())) {
                 is Outcome.Success -> afterResponse(r.data, "", withCode = false)
@@ -70,7 +71,7 @@ internal class PasswordSignIn(private val page: LoginPage) {
         passkey: (suspend () -> JsonObject?)? = null
     ) {
         val url = store.serverUrlNow()
-        state.update { it.copy(login = Operation.Running) }
+        state.update { it.copy(login = Operation.Running, refused = null) }
         val response = passkey?.let { it() ?: return }
         val withCode = !code.isNullOrBlank() || response != null
         when (val r = account.login(url, username, password, code?.trim()?.takeIf { it.isNotEmpty() }, tokenScope(), response)) {
@@ -82,7 +83,9 @@ internal class PasswordSignIn(private val page: LoginPage) {
             }
             is Outcome.Failure -> state.update {
                 it.copy(
-                    login = if (r.notBrickInventory) Operation.Failed(Message.Resource(R.string.setup_not_brickinventory)) else failed(r)
+                    login = if (r.notBrickInventory) Operation.Failed(Message.Resource(R.string.setup_not_brickinventory)) else failed(r),
+                    // 401 without a second factor: name or password; offline or a server error says nothing about them.
+                    refused = RefusedField.CREDENTIALS.takeIf { r is Outcome.Failure.Rejected },
                 )
             }
         }
@@ -99,7 +102,9 @@ internal class PasswordSignIn(private val page: LoginPage) {
             response.secondFactor -> state.update {
                 it.copy(
                     codeNeeded = true,
-                    login = Operation.Failed(if (withCode) response.error?.let(Message::Text) ?: refused else refused)
+                    login = Operation.Failed(if (withCode) response.error?.let(Message::Text) ?: refused else refused),
+                    // Without a code sent the server only asks for one; nothing typed was wrong yet.
+                    refused = RefusedField.CODE.takeIf { withCode }
                 )
             }
             response.success && newToken != null -> {
@@ -118,7 +123,7 @@ internal class PasswordSignIn(private val page: LoginPage) {
      * the signature would go to a different server than the one whose options were checked.
      */
     private suspend fun fetchPasskey(purpose: String, query: PasskeyQuery): JsonObject? {
-        state.update { it.copy(login = Operation.Running) }
+        state.update { it.copy(login = Operation.Running, refused = null) }
         val address = store.serverUrlNow()
         val options = when (val o = account.passkeyOptions(purpose)) {
             is Outcome.Success -> o.data.takeIf { it.isNotEmpty() } ?: return passkeyFailed(Message.Resource(R.string.login_passkey_error))
