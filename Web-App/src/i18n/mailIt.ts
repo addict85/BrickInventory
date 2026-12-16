@@ -22,6 +22,7 @@ export const MAIL_IT: typeof MAIL_DE = {
       `il collegamento con ${names.map(q).join(', ')} (questi account potevano vedere la tua collezione)`,
     address: (address: string) => `la modifica in sospeso del tuo indirizzo e-mail in ${address}`,
     invitations: (n: number) => `${n} invito/i al nucleo domestico aperto/i`,
+    shares: (n: number) => `${n} condivisione/i attiva/e in sola lettura`,
     lead: (parts: string) => ` Rimosso anche: ${parts}.`,
   },
 
@@ -66,6 +67,10 @@ export const MAIL_IT: typeof MAIL_DE = {
       'qualcuno ha inserito la password corretta del tuo account, ma molti codici errati del secondo fattore. Per al massimo 24 ore l’accesso funziona solo con un codice di recupero o una passkey. Cambia la password: probabilmente è nota.',
     confirmation_throttled: () =>
       'in una sessione connessa o in un’app del tuo account, la password o il codice sono stati inseriti più volte in modo errato durante una conferma; i tentativi successivi sono rallentati per ora.',
+    share_created: (f: NoticeFacts) =>
+      `per il tuo account è stata creata una condivisione in sola lettura verso ${f.address}. Chi ha il link e il codice vede parti della tua collezione finché la condivisione non termina. Se non eri tu, blocca l’account: così vengono revocate anche tutte le condivisioni.`,
+    share_extended: (f: NoticeFacts) =>
+      `la condivisione in sola lettura verso ${f.address} è stata prolungata. Se non eri tu, blocca l’account: così vengono revocate anche tutte le condivisioni.`,
     voucher_revealed: (f: NoticeFacts) =>
       `numeri di carta e PIN dei buoni del tuo account sono stati mostrati per la prima volta nell’accesso ${q(f.passkey || 'Browser')}. Se non eri tu, blocca l’account e cambia la password.`,
     settings_changed: (f: NoticeFacts) =>

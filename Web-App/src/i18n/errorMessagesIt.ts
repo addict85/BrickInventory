@@ -273,6 +273,9 @@ export const IT: Record<keyof typeof DE, string> = {
   share_views_required: 'Scegli almeno un’area da condividere.',
   share_email_invalid: 'Inserisci un indirizzo e-mail valido.',
   share_name_required: 'Inserisci un nome (al massimo 80 caratteri).',
+  share_name_invalid: 'Il nome compare nell’e-mail d’invito: senza indirizzi, domini né virgolette, per favore.',
+  share_owner_name_invalid:
+    'Il tuo nome visualizzato compare nell’e-mail d’invito: senza indirizzi, domini né virgolette, per favore.',
   share_days_invalid: 'La validità deve essere compresa tra 1 e 365 giorni.',
   too_many_shares: 'Al massimo {n} condivisioni attive per account.',
   share_not_found: 'Questa condivisione non esiste.',

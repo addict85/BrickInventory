@@ -273,6 +273,10 @@ export const FR: Record<keyof typeof DE, string> = {
   share_views_required: 'Choisis au moins un domaine à partager.',
   share_email_invalid: 'Saisis une adresse e-mail valide.',
   share_name_required: 'Saisis un nom (80 caractères au plus).',
+  share_name_invalid:
+    'Le nom figure dans l’e-mail d’invitation : sans adresses, domaines ni guillemets, s’il te plaît.',
+  share_owner_name_invalid:
+    'Ton nom affiché figure dans l’e-mail d’invitation : sans adresses, domaines ni guillemets, s’il te plaît.',
   share_days_invalid: 'La validité doit être comprise entre 1 et 365 jours.',
   too_many_shares: '{n} partages actifs au plus par compte.',
   share_not_found: 'Ce partage n’existe pas.',

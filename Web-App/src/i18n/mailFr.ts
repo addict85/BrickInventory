@@ -22,6 +22,7 @@ export const MAIL_FR: typeof MAIL_DE = {
       `le lien avec ${names.map(q).join(', ')} (ces comptes pouvaient voir ta collection)`,
     address: (address: string) => `le changement en attente de ton adresse e-mail vers ${address}`,
     invitations: (n: number) => `${n} invitation(s) de ménage ouverte(s)`,
+    shares: (n: number) => `${n} partage(s) actif(s) en lecture seule`,
     lead: (parts: string) => ` Également supprimé : ${parts}.`,
   },
 
@@ -65,6 +66,10 @@ export const MAIL_FR: typeof MAIL_DE = {
       'quelqu’un a saisi le bon mot de passe de ton compte, mais de nombreux codes erronés du deuxième facteur. Pendant 24 heures au plus, la connexion ne fonctionne qu’avec un code de récupération ou une clé d’accès. Change ton mot de passe : il est probablement connu.',
     confirmation_throttled: () =>
       'dans une session connectée ou une app de ton compte, le mot de passe ou le code a été saisi plusieurs fois de manière erronée lors d’une confirmation ; les tentatives suivantes sont ralenties pour l’instant.',
+    share_created: (f: NoticeFacts) =>
+      `un partage en lecture seule vers ${f.address} a été créé pour ton compte. Quiconque possède son lien et son code voit des parties de ta collection jusqu’à la fin du partage. Si ce n’était pas toi, verrouille le compte : cela révoque aussi tous les partages.`,
+    share_extended: (f: NoticeFacts) =>
+      `le partage en lecture seule vers ${f.address} a été prolongé. Si ce n’était pas toi, verrouille le compte : cela révoque aussi tous les partages.`,
     voucher_revealed: (f: NoticeFacts) =>
       `des numéros de carte et des PIN de bons de ton compte ont été affichés pour la première fois dans la connexion ${q(f.passkey || 'Navigateur')}. Si ce n’était pas toi, verrouille le compte et change ton mot de passe.`,
     settings_changed: (f: NoticeFacts) =>
