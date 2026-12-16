@@ -2,14 +2,14 @@
  * Findings of the UX review of 30.10.2026, on the real bundle in jsdom:
  *   - Purchase price 0: “gift” instead of a percentage in tile, finances table and
  *     set detail; the purchase price stands as “0,00 €”.
- *   - Pages behind the menu: only “Mehr” stays marked (as in the Android app), the page name …
+ *   - Pages behind the menu: no tab claims to be the page (WU-7, 15.12.2026), the page name …
  *
  * Counter-checks (measured on 30.10.2026; B to F applied together, each
  * made exactly its own case red):
  *   A  pnlBadge without the gift branch → red: “gift in tile, table
  *      and detail” (tile showed “+163.700,0 %”)
  *   B  markGroup(null) removed in openView → red: “menu page: …” (aria-current on
- *      “Sammlung”); since 29.11. markGroup(name) back to markGroup(null) → red, More unmarked
+ *      “Sammlung”)
  *   C  smeta-text again with substring(0,12) → red: “theme complete”
  *   D  referenceLine not drawn in the value chart → red: “value chart”
  *   E  setChartPeriod again over all .period-btn → red: “period without
@@ -152,13 +152,14 @@ test('gift in tile, table and detail', async () => {
   }
 });
 
-test('menu page: More marked, name in the header', async () => {
+test('menu page: no tab marked, name in the header', async () => {
   const { w, d } = await openUi({ '/v2/auth/profile': { success: true, user: { username: 'anna' } } });
   try {
     await view(w, 'profile');
+    // Only the user menu leads to the account (WU-7): "More" is not the current page there.
     assert.deepEqual(
       [...d.querySelectorAll('.ntab[aria-current], .ntab.group-active, .ntab.active')].map(x => x.dataset.tab),
-      ['more'],
+      [],
     );
     assert.equal(d.getElementById('header-view').hidden, false);
     assert.equal(text(d.getElementById('header-view')), 'Konto & Einstellungen');

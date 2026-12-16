@@ -396,10 +396,11 @@ function localized(hash) {
   return `#/${pathFor(view)}${m[2]}${query ? `?${query}` : ''}`;
 }
 
-/** The markup's links carry the German paths; in English they show the English ones (hover, copied
- * link). Both open everywhere, so this only changes what the reader sees. @param {ParentNode | null} root */
+/** The markup's links carry the German paths; in every other language they show the English ones (hover,
+ * copied link), as pathFor() does. Both open everywhere, so this only changes what the reader sees.
+ * @param {ParentNode | null} root */
 function localizeLinks(root) {
-  if (LANG !== 'en' || !root) return;
+  if (LANG === 'de' || !root) return;
   for (const a of root.querySelectorAll('a[href^="#/"]')) {
     const href = a.getAttribute('href') ?? '';
     const english = localized(href);

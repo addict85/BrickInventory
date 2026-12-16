@@ -14,6 +14,7 @@
  *      no tab …”
  *   F  (15.12.2026) clearHits() not called in reportView → red: “a view change empties …”
  *   G  (15.12.2026) localizeLinks() returns at once → red: “in English the links show the English paths”
+ *   H  (16.12.2026) localizeLinks() back to `LANG !== 'en'` → red: “in French and Italian …” (#/sammlung)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -118,5 +119,17 @@ test('in English the links show the English paths; the German ones still open', 
     assert.ok(o.d.getElementById('tab-wanted').classList.contains('active'), 'the German path no longer opens');
   } finally {
     o.w.close();
+  }
+});
+
+test('in French and Italian the links show the English paths, as the address does', async () => {
+  for (const language of ['fr', 'it']) {
+    const o = await openUi({}, { language });
+    try {
+      await tick(50);
+      assert.equal(o.d.querySelector('.ntab[data-tab="gallery"]').getAttribute('href'), '#/collection', language);
+    } finally {
+      o.w.close();
+    }
   }
 });
