@@ -56,10 +56,6 @@ public class ChoiceTrust(
 public fun spkiFingerprint(certificate: X509Certificate): String =
     Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-256").digest(certificate.publicKey.encoded))
 
-/** A fingerprint in the format of `fp`: Base64 of exactly 32 bytes. */
-public fun isFingerprint(text: String?): Boolean =
-    text != null && runCatching { Base64.getDecoder().decode(text.trim()).size == 32 }.getOrDefault(false)
-
 /** Under this key a pin applies: host and port, without scheme and path. */
 public fun pinKey(serverUrl: String): String? {
     val url = serverUrl.trim().trimEnd('/').toHttpUrlOrNull() ?: return null

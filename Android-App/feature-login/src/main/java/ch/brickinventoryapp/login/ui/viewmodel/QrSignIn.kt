@@ -6,7 +6,6 @@ import ch.brickinventoryapp.model.domain.QrPickupState
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.security.pinKey
 import ch.brickinventoryapp.session.qrError
 import ch.brickinventoryapp.state.ui.errorMessage
 import ch.brickinventoryapp.uistate.Operation
@@ -49,7 +48,7 @@ internal class QrSignIn(private val page: LoginPage, private val pins: QrPinRule
             state.update { it.copy(login = Operation.Failed(Message.Resource(sentence))) }
             return
         }
-        val key = if (fingerprint != null || leaf != null) pinKey(newValue) else null
+        val key = if (fingerprint != null || leaf != null) pins.pinKey(newValue) else null
         val held = HeldPins(store)
         page.scope.launch {
             state.update { it.copy(login = Operation.Running) }

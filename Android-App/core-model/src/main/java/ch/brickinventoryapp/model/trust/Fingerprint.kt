@@ -21,6 +21,10 @@ public fun fingerprintReadable(fp: String): String =
     runCatching { Base64.getDecoder().decode(fp) }.getOrNull()
         ?.joinToString(":") { "%02X".format(it) } ?: fp
 
+/** A fingerprint in the format of the QR field `fp`: Base64 of exactly 32 bytes (SPKI SHA-256). */
+public fun isFingerprint(text: String?): Boolean =
+    text != null && runCatching { Base64.getDecoder().decode(text.trim()).size == 32 }.getOrDefault(false)
+
 /**
  * Hex characters from the end of the fingerprint that must be typed in from a second source
  * (web app, browser). 32 = 128 bits: grinding own keys until the end matches stays out of
