@@ -129,6 +129,15 @@ function leaveDataFolder(previous: string, file: string, key: Buffer, kept: stri
   }
 }
 
+/** Warns about keys under names from before and takes the one in data/ out of it. */
+function settleOlder(file: string, previous: string, own: boolean, older: { f: string }[], k: Buffer): void {
+  const outside = older.filter(o => o.f !== previous);
+  if (!own && outside[0])
+    log.warn(`⚠️  [secret] ${file} is missing; using ${outside[0].f} (UPGRADE.md#schluessel-ordner).`);
+  for (const o of outside.slice(own ? 0 : 1)) log.warn(`⚠️  [secret] ${o.f} is a copy of ${file} — please delete it.`);
+  if (older.some(o => o.f === previous)) leaveDataFolder(previous, file, k, own ? file : (outside[0]?.f ?? null));
+}
+
 /** Order: DATA_KEY, the own file, a key under a name from before (with a warning); if
  * everything is missing, the own file is created. Older keys that differ stop the start:
  * guessing would lock away whatever the other one encrypted. A key in data/ leaves it. */
@@ -155,11 +164,7 @@ export function dataKey(): Buffer {
       `two different data keys: ${file} and ${differing.f}. Keep the valid one, remove the other (UPGRADE.md).`,
     );
   if (k) {
-    const outside = older.filter(o => o.f !== previous);
-    if (!own && outside[0])
-      log.warn(`⚠️  [secret] ${file} is missing; using ${outside[0].f} (UPGRADE.md#schluessel-ordner).`);
-    for (const o of outside.slice(own ? 0 : 1)) log.warn(`⚠️  [secret] ${o.f} is a copy of ${file} — please delete it.`);
-    if (older.some(o => o.f === previous)) leaveDataFolder(previous, file, k, own ? file : (outside[0]?.f ?? null));
+    settleOlder(file, previous, own !== null, older, k);
     S.loaded = k;
     return k;
   }
