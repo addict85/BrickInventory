@@ -434,6 +434,14 @@ hinter einem Lastverteiler teilen sie (`docker compose up --scale app=2`). Je
 Prozess zählt nur die Kontoschranke für gleichzeitige Uploads.
 
 <a id="ausweichnamen"></a>
+## Fassungen und Ausweichwege
+
+Der Server trägt eine semantische Fassung (`version` in `package.json`, ab 1.0.0); `GET
+/api/v2/health` nennt sie als `release`, die Startseite daneben den Bau (Commit). Jeder
+Ausweichweg für eine frühere Fassung steht in `compat.json` mit der Fassung, ab der er
+entfällt (`removeAfter`); `npm run lint` schlägt fehl, sobald die Fassung diese erreicht.
+Fällt einer weg, steht er hier unter „Brechende Schritte“.
+
 ## Ausweichnamen und ihr Ende
 
 Jede Umbenennung ins Englische (Dezember 2026) liess einen Ausweichweg für den alten
@@ -498,7 +506,9 @@ eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
   Fassung vor dem Entfernen der Startstufen aktualisieren (etwa `main` bei
   `a529cb3`), einmal starten, bis „schema up to date“ im Log steht, dann auf
   diese. Stand: `docker compose exec postgres psql -U brickinventory -c
-  "SELECT max(name) FROM schema_migrations"`.
+  "SELECT max(name) FROM schema_migrations"`. Die Dateien 0001–0049 sind seit 1.0.0
+  in `db/base.sql` gefaltet und nicht mehr im Baum; eine Datenbank, die sie einzeln
+  eingespielt hat, startet weiter (ihre Prüfsummen stehen in `db/foldedMigrations.ts`).
 - **Migration 0105/0106:** Set-Stammdaten nur aus `rb_sets`; Geräteschlüssel nur
   mit Android Key Attestation — alte App-Geräte koppeln neu.
 - **`./data` und Image ohne root:** ein eigener Dienst `daten-rechte` richtet

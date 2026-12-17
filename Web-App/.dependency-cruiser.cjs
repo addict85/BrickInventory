@@ -18,7 +18,7 @@ const LEAVES = '^src/([^/]+/(readContract|readModel|rows)|jobQueue/jobs)\\.ts$';
 const READ_PORT = '^src/[^/]+/readPort\\.ts$';
 /** db/ is infrastructure only: pool, migration, transactions, row types and SQL helpers without a table. */
 const DB_INFRASTRUCTURE =
-  '^db/(accounts|database|likeSearch|maintainTable|migrate|pgNotify|retry|rows|schemaStart|transaction|txLock|types)\\.ts$';
+  '^db/(accounts|database|foldedMigrations|likeSearch|maintainTable|migrate|pgNotify|retry|rows|schemaStart|transaction|txLock|types)\\.ts$';
 
 const levelRules = LEVELS.slice(0, -1).flatMap((level, i) =>
   level.map(area => ({

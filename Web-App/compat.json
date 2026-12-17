@@ -60,6 +60,11 @@
       "id": "stale-variables",
       "removeAfter": "2.0.0",
       "why": "Variables that are no longer read are named at startup instead of being ignored silently, so an operator can clean up .env."
+    },
+    {
+      "id": "migration-baseline",
+      "removeAfter": "2.0.0",
+      "why": "Migrations folded into the baseline are still recognised by name and checksum, so databases that applied them one by one pass."
     }
   ]
 }

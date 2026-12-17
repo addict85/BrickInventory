@@ -8,6 +8,7 @@ import type { ClientBase } from 'pg';
 import { reportError, errorMessage, logAndContinue } from '../src/infra/error';
 import type { DbInterface } from './types';
 import { log } from '../src/infra/log';
+import { FOLDED_MIGRATIONS } from './foldedMigrations';
 
 /** How long a migration waits for a lock and how often it tries. */
 interface LockPeriod {
@@ -152,7 +153,11 @@ async function checkApplied(client: ClientBase, dir: string, rows: Applied[]): P
   const changed: string[] = [];
   for (const r of rows) {
     const file = path.join(dir, r.name);
-    if (!fs.existsSync(file)) continue;
+    if (!fs.existsSync(file)) {
+      const folded = FOLDED_MIGRATIONS[r.name];
+      if (folded !== undefined && r.checksum !== null && r.checksum !== folded) changed.push(r.name);
+      continue;
+    }
     const actual = checksum(fs.readFileSync(file, 'utf8'));
     if (r.checksum === null)
       await client.query('UPDATE schema_migrations SET checksum = $2 WHERE name = $1', [r.name, actual]);

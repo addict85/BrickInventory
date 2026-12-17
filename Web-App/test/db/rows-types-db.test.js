@@ -23,7 +23,7 @@ process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:t
 const { buildAndRequire, testAccess } = require('../helpers/sources');
 const _req = buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
-const Z = require('../../scripts/row-types');
+const Z = require('../../scripts/generate/row-types');
 
 /** One value per PostgreSQL type; `typeof` or class, as node-pg delivers it. */
 const PROBE = {

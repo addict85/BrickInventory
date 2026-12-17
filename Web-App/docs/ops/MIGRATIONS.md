@@ -43,9 +43,11 @@ spielen nur die jüngeren ein; bestehende brauchen nur die Dateien ab ihrem Stan
    durchlaufen hat, ab `test/fixtures/base-until-0112.sql`. Rückt der Stichtag
    über 0112 hinaus, ersetzt das bisherige `db/base.sql` diese Datei, bevor das
    neue erzeugt wird.
-3. **Abschneiden:** Dateien vor `MINIMUM_VERSION` mit `git rm` entfernen.
-   `db/migrate.ts` übergeht eingetragene Migrationen ohne Datei vor der jüngsten Datei;
-   eine jüngere stoppt den Start (älteres Image auf neuerem Schema).
+3. **Abschneiden:** Dateien vor `MINIMUM_VERSION` mit `git rm` entfernen und ihre
+   Prüfsummen in `db/foldedMigrations.ts` eintragen. `db/migrate.ts` vergleicht
+   eingetragene Migrationen ohne Datei mit dieser Liste statt mit der Datei; eine
+   jüngere unbekannte stoppt den Start (älteres Image auf neuerem Schema). Zuletzt
+   abgeschnitten: 0001–0049 (Stichtag 0050, Fassung 1.0.0).
 4. **UPGRADE.md:** ein Eintrag unter „Brechende Schritte“ mit dem Stichtag und
    der Fassung für den Zwischenschritt.
 5. **Ausweichnamen:** Ist der Tag aus `LEGACY_NAMES_END`
