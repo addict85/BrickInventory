@@ -13,6 +13,7 @@ import ch.brickinventoryapp.model.domain.CatalogSetView
 import ch.brickinventoryapp.model.domain.CatalogSort
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.network.util.NetworkAddressRules
+import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.ListAndDetail
 import ch.brickinventoryapp.ui.testing.PhotoStudio
 import ch.brickinventoryapp.ui.testing.SampleImages
@@ -161,6 +162,6 @@ class CatalogPhotoTest {
         true,
         "phone",
         "catalog-error",
-        uiState = CatalogUiState(fetch = Load.Failure(ErrorClass.UNKNOWN, Message.Text("Serverfehler (500)")))
+        uiState = CatalogUiState(fetch = Load.Failure(ErrorClass.SERVER, Message.Resource(R.string.err_server, listOf(500))))
     )
 }
