@@ -185,6 +185,8 @@ jobs:
           ADMIN_PASSWORD: zap-run-admin-password
           # Without an address operation refuses to start; so ZAP checks the host filter too.
           APP_BASE_URL: http://localhost:3000
+          # One process for the scan; operation refuses ROLE=both without this confirmation.
+          ROLE_COMBINED_CONFIRMED: '1'
         run: bash ../.github/scripts/zap-server.sh
       # Passive run without sign-in; -I: warnings alone are not red, .github/zap-rules.tsv says what is.
       - name: ZAP-Baseline
