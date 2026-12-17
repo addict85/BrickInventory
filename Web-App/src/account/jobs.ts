@@ -2,8 +2,8 @@
  * notices go out from the jobs service, which the web process cannot stop (migration 0151). */
 import { z } from 'zod';
 import { jobKind, type JobKindRegistration } from '../jobQueue';
-import { deleteAccountFiles } from './removeAccount';
-import { sendSignInNotices } from './signInNotices';
+import { deleteAccountFiles } from './accounts/removeAccount';
+import { sendSignInNotices } from './login/signInNotices';
 import type { AccountContext } from './context';
 
 const AccountFiles = z.object({ user_id: z.number().int().positive() });

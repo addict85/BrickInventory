@@ -42,7 +42,7 @@ test('a refused login does not wait for the owner notices', { concurrency: 1 }, 
   replaceServices('factors', { isActive: async () => false });
 
   const { searchValue } = _req('src/infra/secret.js');
-  const { hashPassword } = _req('src/account/passwordHash.js');
+  const { hashPassword } = _req('src/account/credentials/passwordHash.js');
   const P = process.pid;
   // One pair per state: the counters per name of the first would shift the second's fifth failure.
   const [known, known5] = [`notice_known_${P}`, `notice_known5_${P}`];

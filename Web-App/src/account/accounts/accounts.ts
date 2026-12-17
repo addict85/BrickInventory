@@ -1,18 +1,18 @@
 /** Every path that changes a password ends all accesses afterwards — in one place, so no path forgets the step. */
-import { log } from '../infra/log';
-import { hashPassword } from './passwordHash';
-import * as repo from './repository/accounts';
-import { emptyTokenCache, tokenDigest, revokeAllTokens } from './deviceAuth';
-import { withAccessEnd, endAllSessions, accessTransaction } from './accessEnd';
-import { emailValid } from '../infra/validate';
-import { removeStartPassword } from './startPassword';
+import { log } from '../../infra/log';
+import { hashPassword } from '../credentials/passwordHash';
+import * as repo from '../repository/accounts';
+import { emptyTokenCache, tokenDigest, revokeAllTokens } from '../deviceAuth';
+import { withAccessEnd, endAllSessions, accessTransaction } from '../accesses/accessEnd';
+import { emailValid } from '../../infra/validate';
+import { removeStartPassword } from '../credentials/startPassword';
 import { rememberAdminAction } from './adminLog';
-import { asDuplicate, failDomain, notFound } from '../infra/errorTexts';
-import type { ResetSideEffects } from '../mail';
-import { hintInBackground } from './accountNotice';
-import { deleteDailyLimit } from './loginLimiter';
-import type { AccountContext } from './context';
-import type { TakeoverKind } from './repository/takeovers';
+import { asDuplicate, failDomain, notFound } from '../../infra/errorTexts';
+import type { ResetSideEffects } from '../../mail';
+import { hintInBackground } from '../accountNotice';
+import { deleteDailyLimit } from '../credentials/loginLimiter';
+import type { AccountContext } from '../context';
+import type { TakeoverKind } from '../repository/takeovers';
 
 /** Only report, change nothing: only the owner knows which address was meant. */
 export async function reportInvalidAddresses(k: AccountContext): Promise<number[]> {

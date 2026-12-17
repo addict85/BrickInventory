@@ -120,7 +120,7 @@ test('streams end with their access', { concurrency: 1 }, async t => {
 
   await t.test('all sessions ended (new session version): the stream ends', async () => {
     const s = await openIt(await session());
-    await _req('src/account/accessEnd.js').endAllSessions(uid);
+    await _req('src/account/accesses/accessEnd.js').endAllSessions(uid);
     await ending(s, 'alle Sitzungen beendet');
   });
 

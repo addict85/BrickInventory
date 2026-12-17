@@ -4,7 +4,7 @@
  * each process so that a valid token costs no additional query.
  * Replaced tokens of a family do not count (reuse detection). */
 import { throttleAddress } from '../../infra/throttleAddress';
-import { countRequest } from '../loginLimiter';
+import { countRequest } from '../credentials/loginLimiter';
 import { reportError } from '../../infra/error';
 import type { AccountContext } from '../context';
 import { processWide } from '../../infra/processWide';

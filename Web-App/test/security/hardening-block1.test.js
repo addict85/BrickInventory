@@ -99,11 +99,11 @@ test('hardening against the database', { concurrency: 1, timeout: 120_000 }, asy
 
   await t.test('login counter: a second process sees the lock', async () => {
     const IP = '203.0.113.7';
-    const a = _req('src/account/loginLimiter.js');
+    const a = _req('src/account/credentials/loginLimiter.js');
     assert.equal(await a.loginAllowed(IP, COUNTER), null, 'Precondition: free');
     for (let i = 0; i < a.MAX_ATTEMPTS; i++) await a.loginFailed(IP, COUNTER);
     // A freshly loaded module has empty memory, like a second worker process.
-    const file = path.join(ROOT, 'dist', 'src', 'account', 'loginLimiter.js');
+    const file = path.join(ROOT, 'dist', 'src', 'account', 'credentials', 'loginLimiter.js');
     delete require.cache[file];
     const b = require(file);
     assert.notEqual(a, b, 'Precondition: two module instances');
@@ -113,7 +113,7 @@ test('hardening against the database', { concurrency: 1, timeout: 120_000 }, asy
 
   await t.test('login counter: without a database the memory throttles', async () => {
     const IP = '203.0.113.8';
-    const l = _req('src/account/loginLimiter.js');
+    const l = _req('src/account/credentials/loginLimiter.js');
     const warn = console.warn;
     console.warn = () => {};
     await db.run('ALTER TABLE rate_limit_attempts RENAME TO rate_limit_attempts_weg');

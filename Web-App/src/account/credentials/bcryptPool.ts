@@ -1,4 +1,4 @@
-import { log } from '../infra/log';
+import { log } from '../../infra/log';
 import { Worker } from 'node:worker_threads';
 import fs from 'node:fs';
 import path from 'node:path';

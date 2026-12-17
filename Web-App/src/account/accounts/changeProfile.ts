@@ -1,18 +1,18 @@
 /** Profile of the own account: name, username and address. A new address only applies
  * after the link; the mails go through the mail area. */
 import crypto from 'node:crypto';
-import { mailBasisUrl } from '../infra/baseUrl';
-import { failDomain } from '../infra/errorTexts';
-import { attempts, valueOr } from '../infra/result';
-import { inSystemContext } from '../infra/accountContext';
-import { tokenDigest } from './deviceAuth';
-import { accountThrottled } from './targetThrottle';
-import { withAccessEnd } from './accessEnd';
+import { mailBasisUrl } from '../../infra/baseUrl';
+import { failDomain } from '../../infra/errorTexts';
+import { attempts, valueOr } from '../../infra/result';
+import { inSystemContext } from '../../infra/accountContext';
+import { tokenDigest } from '../deviceAuth';
+import { accountThrottled } from '../credentials/targetThrottle';
+import { withAccessEnd } from '../accesses/accessEnd';
 import { endAccesses } from './accounts';
-import { hintInBackground } from './accountNotice';
-import type { Account as AccountRow } from './repository/accounts';
-import type { AccountContext } from './context';
-import { USERNAME_RE, nameValid, emailValid } from './nameRules';
+import { hintInBackground } from '../accountNotice';
+import type { Account as AccountRow } from '../repository/accounts';
+import type { AccountContext } from '../context';
+import { USERNAME_RE, nameValid, emailValid } from '../nameRules';
 
 type Account = AccountRow;
 export interface ProfileInput {

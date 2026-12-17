@@ -12,11 +12,11 @@
  *      bytes …” (afterwards “a good password …”: the account already exists)
  *      (14.11.2026, argon2id: limit 1024 characters; length check deleted → red:
  *      “the rule itself” and “oversized passwords …”)
- *   E  (14.11.2026) hashe() in src/account/accounts.ts again bcrypt with 12 rounds → red:
+ *   E  (14.11.2026) hashe() in src/account/accounts/accounts.ts again bcrypt with 12 rounds → red:
  *      “every path hashes with the same costs” (four paths „anders“ instead of argon2id)
  *   C  /reset-password again only checks the length → red: “common
  *      passwords …” and “more than 72 bytes …” (only this route accepts it)
- *   D  src/account/startAdmin.ts takes ADMIN_PASSWORD unchecked → red: “a weak
+ *   D  src/account/registration/startAdmin.ts takes ADMIN_PASSWORD unchecked → red: “a weak
  *      ADMIN_PASSWORD …”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL (the last case recreates the
@@ -37,8 +37,8 @@ const { routerServer } = require('../helpers/server');
 const { mailFake, enterMailServer } = require('../helpers/mail-fake');
 mailFake();
 const db = testData();
-const { passwordLack } = _req('src/account/passwordRule.js');
-const { passwordFits, ARGON2_PREFIX } = _req('src/account/passwordHash.js');
+const { passwordLack } = _req('src/account/credentials/passwordRule.js');
+const { passwordFits, ARGON2_PREFIX } = _req('src/account/credentials/passwordHash.js');
 
 test('the rule itself', () => {
   assert.equal(passwordLack('Brick-Sammlung-2026'), null);
@@ -230,7 +230,7 @@ test('password rule on all paths', { concurrency: 1, timeout: 120_000 }, async t
     );
   });
 
-  // Counter-check (measured 11.11.2026): changeOwnPassword() (src/account/loginFlow.ts)
+  // Counter-check (measured 11.11.2026): changeOwnPassword() (src/account/login/loginFlow.ts)
   // lets password_too_short through → red (/change-password 200 instead of 400).
   await t.test('passwords that are too short are rejected on all five paths', async () => {
     const actual = [];

@@ -1,11 +1,11 @@
 /** The address comes as a value; which one a request has is decided by the HTTP layer. */
-import { log } from '../infra/log';
-import { singleValue } from '../infra/validate';
-import { reportAndDeliver } from '../infra/error';
-import { searchValue, sameSignature } from '../infra/secret';
-import { failDomain, type ErrorCode } from '../infra/errorTexts';
-import type { AccountContext } from './context';
-import { throttleAddress } from '../infra/throttleAddress';
+import { log } from '../../infra/log';
+import { singleValue } from '../../infra/validate';
+import { reportAndDeliver } from '../../infra/error';
+import { searchValue, sameSignature } from '../../infra/secret';
+import { failDomain, type ErrorCode } from '../../infra/errorTexts';
+import type { AccountContext } from '../context';
+import { throttleAddress } from '../../infra/throttleAddress';
 
 export const MAX_ATTEMPTS = 5;
 const WINDOW_MS = 15 * 60 * 1000;

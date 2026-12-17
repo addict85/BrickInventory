@@ -1,29 +1,29 @@
 /** The area's factory: services as closures over k (buildArea, src/infra/area.ts). */
 import { bound, buildArea, type Inspect } from '../infra/area';
 import { Compartments } from '../infra/cache';
-import * as loginCheck from './loginCheck';
-import * as loginFlow from './loginFlow';
+import * as loginCheck from './login/loginCheck';
+import * as loginFlow from './login/loginFlow';
 import * as deviceAuth from './deviceAuth';
 import { accountJobKinds } from './jobs';
 import * as accountNotice from './accountNotice';
-import * as signInNotices from './signInNotices';
+import * as signInNotices from './login/signInNotices';
 import * as sideRuns from './sideRuns';
-import * as changeProfile from './changeProfile';
-import * as loginLimiter from './loginLimiter';
-import * as registrationFlow from './registrationFlow';
-import * as adminActions from './adminActions';
-import * as adminLog from './adminLog';
-import * as accessEnd from './accessEnd';
-import * as targetThrottle from './targetThrottle';
-import * as passwordConfirmation from './passwordConfirmation';
+import * as changeProfile from './accounts/changeProfile';
+import * as loginLimiter from './credentials/loginLimiter';
+import * as registrationFlow from './registration/registrationFlow';
+import * as adminActions from './admin/adminActions';
+import * as adminLog from './accounts/adminLog';
+import * as accessEnd from './accesses/accessEnd';
+import * as targetThrottle from './credentials/targetThrottle';
+import * as passwordConfirmation from './credentials/passwordConfirmation';
 import * as session from './session';
-import * as accessesService from './accesses';
-import * as startAdminService from './startAdmin';
-import * as accountsService from './accounts';
+import * as accessesService from './accesses/accesses';
+import * as startAdminService from './registration/startAdmin';
+import * as accountsService from './accounts/accounts';
 import type { DevicesServices } from '../devices';
 import type { Db } from '../../db/database';
 import { access, type AccountDependencies, type AccountContext } from './context';
-import { sizeBcrypt } from './bcryptLimit';
+import { sizeBcrypt } from './credentials/bcryptLimit';
 
 export type { AccountDependencies, AccountContext } from './context';
 

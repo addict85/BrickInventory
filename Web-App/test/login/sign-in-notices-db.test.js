@@ -25,7 +25,7 @@
  *      sign-ins within an hour …” (a second mail)
  *   I  establishSession() (src/account/http/login.ts) without confirmDevice() → red: “a known
  *      device …” and “the first device …”
- *   J  lockByLink() (src/account/adminActions.ts) without forgetDevices() → red: ““This wasn’t
+ *   J  lockByLink() (src/account/admin/adminActions.ts) without forgetDevices() → red: ““This wasn’t
  *      me” forgets …” (the browser from before the lock stays silent)
  *   K  (13.12.2026) in src/account/http/deviceCookie.ts the plain secret written again → red: “a plain
  *      device cookie …” (the new cookie is the plain value); fromHeader() without the plain fallback
@@ -53,7 +53,7 @@ const { dataOrSkip, missingPrecondition } = require('../helpers/db');
 const { testServer } = require('../helpers/server');
 const db = testData();
 const bcrypt = require(path.join(__dirname, '..', '..', 'node_modules', 'bcryptjs'));
-const notices = _req('src/account/signInNotices.js');
+const notices = _req('src/account/login/signInNotices.js');
 const deviceToken = _req('src/account/deviceAuth/deviceToken.js');
 const { Client } = require(path.join(__dirname, '..', '..', 'node_modules', 'pg'));
 

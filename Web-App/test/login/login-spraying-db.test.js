@@ -52,8 +52,8 @@ test('limit per address across all names', { concurrency: 1 }, async t => {
     await db.run('DELETE FROM users WHERE id = $1', [uid]);
     await db.pool.end().catch(() => {});
   });
-  const { checkCredentials } = _req('src/account/loginCheck.js');
-  const lim = _req('src/account/loginLimiter.js');
+  const { checkCredentials } = _req('src/account/login/loginCheck.js');
+  const lim = _req('src/account/credentials/loginLimiter.js');
 
   await t.test('after 30 failed attempts against different names the address is locked', async () => {
     const request = { ip: IP, socket: {}, headers: {} };

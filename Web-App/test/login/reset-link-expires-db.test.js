@@ -23,7 +23,7 @@ const _req = buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
 const { testServer } = require('../helpers/server');
 const db = testData();
-const K = { ..._req('src/account/accounts.js'), ...require('../helpers/sources').testArea('account').accounts };
+const K = { ..._req('src/account/accounts/accounts.js'), ...require('../helpers/sources').testArea('account').accounts };
 const { tokenDigest } = _req('src/account/deviceAuth/deviceToken.js');
 const ADMIN_HASH = 'hash-of-an-admin-set-password';
 
@@ -113,7 +113,7 @@ test('reset links fall with password and address change', { concurrency: 1 }, as
     const sieger = answers.find(a => a[0] === 200)[2];
     const { password_hash } = await db.get('SELECT password_hash FROM users WHERE id = $1', [uid]);
     assert.ok(
-      await _req('src/account/passwordHash.js').passwordFits(sieger, password_hash),
+      await _req('src/account/credentials/passwordHash.js').passwordFits(sieger, password_hash),
       'the password of the request that got 200 applies',
     );
   });

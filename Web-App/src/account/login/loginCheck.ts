@@ -1,7 +1,7 @@
 /** Checking credentials: password, account state, second factor, brake. */
-import * as passwordRule from './passwordRule';
-import { BcryptOverload } from './bcryptLimit';
-import { needsNewHash, hashPassword, passwordFitsEvenly, DUMMY_HASH } from './passwordHash';
+import * as passwordRule from '../credentials/passwordRule';
+import { BcryptOverload } from '../credentials/bcryptLimit';
+import { needsNewHash, hashPassword, passwordFitsEvenly, DUMMY_HASH } from '../credentials/passwordHash';
 import {
   loginAllowed,
   knownLogin,
@@ -20,16 +20,16 @@ import {
   MAX_ATTEMPTS,
   type LoginEvent,
   type LoginMethod,
-} from './loginLimiter';
-import { accountThrottled } from './targetThrottle';
-import { duplicateAs, failDomain, type ErrorKind, type ErrorCode } from '../infra/errorTexts';
-import { hintInBackground } from './accountNotice';
-import { logAndContinue } from '../infra/error';
-import { tokenDigest } from './deviceAuth';
-import { accessTransaction } from './accessEnd';
-import { loginNameValid } from './nameRules';
-import type { AccountContext } from './context';
-import { relyingParty } from '../factors';
+} from '../credentials/loginLimiter';
+import { accountThrottled } from '../credentials/targetThrottle';
+import { duplicateAs, failDomain, type ErrorKind, type ErrorCode } from '../../infra/errorTexts';
+import { hintInBackground } from '../accountNotice';
+import { logAndContinue } from '../../infra/error';
+import { tokenDigest } from '../deviceAuth';
+import { accessTransaction } from '../accesses/accessEnd';
+import { loginNameValid } from '../nameRules';
+import type { AccountContext } from '../context';
+import { relyingParty } from '../../factors';
 
 const TAG_MS = 86_400_000;
 

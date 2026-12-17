@@ -11,8 +11,8 @@
         "db/**",
         "startup/**",
         "clients/**",
-        "!src/account/bcryptPool.ts",
-        "!src/account/passwordHash.ts"
+        "!src/account/credentials/bcryptPool.ts",
+        "!src/account/credentials/passwordHash.ts"
       ]
     },
     {

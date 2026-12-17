@@ -4,9 +4,9 @@
 import type { Request } from 'express';
 import { reportError } from '../../infra/error';
 import type { AccountServices } from '../area';
-import { atAccessChange } from '../accessChange';
+import { atAccessChange } from '../session/accessChange';
 
-export { reportAccessChange } from '../accessChange';
+export { reportAccessChange } from '../session/accessChange';
 
 const WATCH_TICK_MS = 15_000;
 

@@ -48,7 +48,7 @@ const { authenticator } = require('../helpers/webauthn');
 const db = testData();
 const zf = _req('src/factors/secondFactor.js');
 const { decrypt } = _req('src/infra/secret.js');
-const { passwordFits } = _req('src/account/passwordHash.js');
+const { passwordFits } = _req('src/account/credentials/passwordHash.js');
 const bcrypt = require(path.join(ROOT, 'node_modules', 'bcryptjs'));
 const PASS = 'Schritt-Passwort-1';
 const P = process.pid;
@@ -349,7 +349,7 @@ test('step-up for the takeover steps', { concurrency: 1 }, async t => {
     const r = await call(server(admin, 3), `DELETE /api/v2/auth/users/${lost}/second-factor`);
     ok(r);
     await db.run(`UPDATE admin_takeovers SET effective_at = NOW() - INTERVAL '1 minute' WHERE target_id = $1`, [lost]);
-    await _req('src/account/adminActions.js').runDueTakeoversFrom();
+    await _req('src/account/admin/adminActions.js').runDueTakeoversFrom();
     assert.equal(await zf.isActive(lost), false, 'the factor is gone');
     const log = await db.all('SELECT action FROM admin_log WHERE admin_id = $1 AND target_id = $2', [admin, lost]);
     assert.ok(

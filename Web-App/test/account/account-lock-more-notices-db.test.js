@@ -9,7 +9,7 @@
  *      qr_access_added → red: “the mails about a new access carry a lock link”
  *   B  joinHousehold() without lockToken(k, uid) → red: “the household mail carries a lock link
  *      that locks the account”
- *   C  unlinkForeignAccess() left out in lockByLink() (src/account/adminActions.ts) → red: the same
+ *   C  unlinkForeignAccess() left out in lockByLink() (src/account/admin/adminActions.ts) → red: the same
  *      (the household link and the invitation stay)
  *   D  sameSignature() in src/infra/secret.ts without the hex check → red: “a non-hex signature
  *      is an invalid link” (500 instead of 409)

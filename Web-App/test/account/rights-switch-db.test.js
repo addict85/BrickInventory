@@ -8,7 +8,7 @@
  *      “a change of rights and a deletion end the target's session”
  *
  * The target is an admin: since round 29 revocation and deletion are announced and
- * take effect in the cleanup run (src/account/adminActions.ts); the test executes it.
+ * take effect in the cleanup run (src/account/admin/adminActions.ts); the test executes it.
  *
  * Prerequisite: test DB (contents are touched!) via TEST_DATABASE_URL.
  * Without DB: skip. Run: REQUIRE_DB=1 npm test
@@ -95,7 +95,7 @@ test("a change of rights and a deletion end the target's session", { concurrency
     await db.run(`UPDATE admin_takeovers SET effective_at = NOW() - INTERVAL '1 minute' WHERE target_id = $1`, [
       idTarget,
     ]);
-    return _req('src/account/adminActions.js').runDueTakeoversFrom();
+    return _req('src/account/admin/adminActions.js').runDueTakeoversFrom();
   };
 
   try {

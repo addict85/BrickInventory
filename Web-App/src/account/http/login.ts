@@ -1,8 +1,8 @@
 /** Here we only read from the request and write into the response; the
- * rules live in src/account/loginCheck.ts and loginLimiter.ts. */
+ * rules live in src/account/login/loginCheck.ts and loginLimiter.ts. */
 import type { Request, Response, NextFunction } from 'express';
 import { rotationDue, deviceSummary } from '../deviceAuth';
-import type { LoginResult } from '../loginCheck';
+import type { LoginResult } from '../login/loginCheck';
 import { createHash } from 'node:crypto';
 import { errorMessage, reportAndDeliver } from '../../infra/error';
 import { DomainError } from '../../infra/errorTexts';

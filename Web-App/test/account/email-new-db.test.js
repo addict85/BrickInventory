@@ -381,7 +381,7 @@ test('new email address only after confirmation', { concurrency: 1 }, async t =>
         addr('h5'),
       ])
     ).id;
-    const { reportPendingAddresses } = _req('src/account/accounts.js');
+    const { reportPendingAddresses } = _req('src/account/accounts/accounts.js');
     assert.ok((await reportPendingAddresses()).includes(h5));
     assert.ok(!(await reportPendingAddresses()).includes(uid));
   });
