@@ -22,14 +22,14 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * TalkBack reaches the quantity as one stop: „Anzahl“ with the value as state, both steps as actions, and
- * the new value is announced (live region). The value is read once, not as a second node.
+ * TalkBack reaches the quantity as one stop: „Anzahl, 2“ in one node, both steps as actions, and the new
+ * value is announced (live region). The value is read once, inside that node, not as a second one.
  *
  * Counter-checks (to be seen red in the next run):
  *   the row without `semantics(mergeDescendants = true)` → red “one node carries label and value”
  *   customActions removed → red “both steps are actions”
  *   liveRegion removed → red “the value is announced”
- *   the value Text without clearAndSetSemantics → red “the value is not a node of its own”
+ *   the value Text with clearAndSetSemantics {} → red “one node carries label and value”
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "de-rCH")
@@ -38,10 +38,10 @@ class QuantityStepperSemanticsTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private fun stepper(): SemanticsNode =
+    private fun stepper(value: String): SemanticsNode =
         compose.onNode(
-            hasText(compose.activity.getString(R.string.common_quantity)) and
-                SemanticsMatcher.keyIsDefined(SemanticsProperties.StateDescription)
+            hasText(compose.activity.getString(R.string.common_quantity)) and hasText(value) and
+                SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion)
         ).fetchSemanticsNode("one node carries label and value")
 
     @Test
@@ -53,8 +53,7 @@ class QuantityStepperSemanticsTest {
             }
         }
         compose.waitForIdle()
-        val node = stepper()
-        assertEquals("value as state", "2", node.config.getOrNull(SemanticsProperties.StateDescription))
+        val node = stepper("2")
         assertEquals("the value is announced", LiveRegionMode.Polite, node.config.getOrNull(SemanticsProperties.LiveRegion))
         val actions = node.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.CustomActions).orEmpty()
         val more = compose.activity.getString(R.string.cd_qty_increase)
@@ -62,10 +61,10 @@ class QuantityStepperSemanticsTest {
         assertEquals("both steps are actions", listOf(more, fewer), actions.map { it.label })
         compose.runOnUiThread { actions.first { it.label == more }.action() }
         compose.waitForIdle()
-        assertEquals("a step changes the state", "3", stepper().config.getOrNull(SemanticsProperties.StateDescription))
+        stepper("3")
         assertEquals(
             "the value is not a node of its own",
-            0,
+            1,
             compose.onAllNodes(hasText("3")).fetchSemanticsNodes().size
         )
     }

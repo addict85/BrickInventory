@@ -18,11 +18,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -40,9 +38,9 @@ public fun QuantityStepper(quantity: Int, onFewer: () -> Unit, onMore: () -> Uni
     val more = stringResource(R.string.cd_qty_increase)
     Row(
         // One stop for TalkBack: „Anzahl, 2“ with both steps as actions, and the new value is announced after a
-        // step. The buttons stay their own targets for touch and Switch Access.
+        // step. The value is the merged text itself, not a state description, so it is read once and tests and
+        // screen readers find the same text. The buttons stay their own targets for touch and Switch Access.
         modifier.fillMaxWidth().padding(vertical = Spacing.tiny).semantics(mergeDescendants = true) {
-            stateDescription = "$quantity"
             liveRegion = LiveRegionMode.Polite
             customActions = listOf(
                 CustomAccessibilityAction(more) {
@@ -76,8 +74,7 @@ public fun QuantityStepper(quantity: Int, onFewer: () -> Unit, onMore: () -> Uni
                 "$quantity",
                 fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.bodyLarge,
-                // The row names the value as its state; read here too, it came twice.
-                modifier = Modifier.widthIn(min = 24.dp).clearAndSetSemantics {},
+                modifier = Modifier.widthIn(min = 24.dp),
                 textAlign = TextAlign.Center
             )
             WithTooltip(more) {
