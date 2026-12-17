@@ -8,17 +8,17 @@ export async function replaceCodes(tx: DbInterface, uid: number, hashes: string[
     await tx.run('INSERT INTO second_factor_codes (user_id, code_hash) VALUES ($1, $2)', [uid, h]);
 }
 
+// Before sign-in and for an admin the system role reaches the factor only through functions (0171): one
+// account per call, never the table.
+
 export async function readActive(db: DbInterface, uid: number): Promise<boolean> {
-  const r = await db.get<{ active: boolean }>('SELECT active FROM second_factor WHERE user_id = $1', [uid]);
+  const r = await db.get<{ active: boolean }>('SELECT factor_active($1) AS active', [uid]);
   return r?.active === true;
 }
 
 /** The accounts with an active factor, for the admin's account list. */
 export async function withActiveFactor(db: DbInterface, ids: number[]): Promise<Set<number>> {
-  const row = await db.all<{ user_id: number }>(
-    'SELECT user_id FROM second_factor WHERE active AND user_id = ANY($1::int[])',
-    [ids],
-  );
+  const row = await db.all<{ user_id: number }>('SELECT factors_active($1::int[]) AS user_id', [ids]);
   return new Set(row.map(r => r.user_id));
 }
 
@@ -53,31 +53,23 @@ export async function activate(tx: DbInterface, uid: number, step: number): Prom
   await tx.run('UPDATE second_factor SET active = TRUE, last_step = $2 WHERE user_id = $1', [uid, step]);
 }
 
-export function activeSecret(db: DbInterface, uid: number) {
-  return db.get<{ secret: string }>('SELECT secret FROM second_factor WHERE user_id = $1 AND active', [uid]);
+export async function activeSecret(db: DbInterface, uid: number): Promise<{ secret: string } | undefined> {
+  const r = await db.get<{ secret: string | null }>('SELECT factor_secret($1) AS secret', [uid]);
+  return r?.secret ? { secret: r.secret } : undefined;
 }
 
 /** The condition sits in the UPDATE itself: two simultaneous logins do not both succeed. */
 export async function consumeStep(db: DbInterface, uid: number, step: number): Promise<boolean> {
-  const r = await db.run('UPDATE second_factor SET last_step = $2 WHERE user_id = $1 AND active AND last_step < $2', [
-    uid,
-    step,
-  ]);
-  return (r.changes ?? 0) > 0;
+  const r = await db.get<{ ok: boolean }>('SELECT factor_consume_step($1, $2) AS ok', [uid, step]);
+  return r?.ok === true;
 }
 
 export async function consumeCode(db: DbInterface, uid: number, hash: string): Promise<boolean> {
-  const r = await db.run(
-    `UPDATE second_factor_codes SET consumed_at = NOW()
-      WHERE user_id = $1 AND code_hash = $2 AND consumed_at IS NULL
-        AND EXISTS (SELECT 1 FROM second_factor WHERE user_id = $1 AND active)`,
-    [uid, hash],
-  );
-  return (r.changes ?? 0) > 0;
+  const r = await db.get<{ ok: boolean }>('SELECT factor_consume_code($1, $2) AS ok', [uid, hash]);
+  return r?.ok === true;
 }
 
 /** Codes and factor together: in the caller's transaction (src/factors/secondFactor.ts, disable). */
 export async function remove(tx: DbInterface, uid: number): Promise<void> {
-  await tx.run('DELETE FROM second_factor_codes WHERE user_id = $1', [uid]);
-  await tx.run('DELETE FROM second_factor WHERE user_id = $1', [uid]);
+  await tx.get('SELECT factor_remove($1)', [uid]);
 }

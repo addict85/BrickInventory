@@ -65,25 +65,66 @@ Parameter (kein SQL aus Zeichenketten der Eingabe) bleiben die erste Wehr.
 **Zwei Systemrollen.** Den Zeilenschutz heben zwei Rollen auf (`BYPASSRLS`):
 `brickinventory_system` hält nur der Dienst `jobs` (Aufträge, Umschlüsselung,
 Aufräumen über alle Konten). Der Web-Prozess hat nur
-`brickinventory_system_web`; Migration 0119 gibt ihr
-- volle Zeilenrechte auf Zugang und Verwaltung (`users`, `user_sessions`,
-  `api_tokens*`, `passkeys`, `webauthn_challenges`, `zweiter_faktor*`,
-  `qr_login_tokens`, `geraete_*`, `schritt_*`, `rate_limit_attempts`,
-  `account_links`, `account_link_invites`, `household_former_links`,
-  `verwalter_uebernahmen`, `global_settings`), auf `user_settings` (Sprache einer
-  Mail vor der Anmeldung, Währung des ganzen Haushalts) und auf `auftraege`
-  (einstellen, vorziehen, abbrechen);
-- `verwaltungsprotokoll` nur lesen und anfügen;
+`brickinventory_system_web`; Migration 0119 und `WEB_TABLES` in
+`postgres/app-role.sh` geben ihr
+- volle Zeilenrechte auf Zugang und Verwaltung (`users`, `api_tokens*`,
+  `passkeys`, `webauthn_challenges`, `qr_login_tokens`, `device_*`, `step_up_*`,
+  `request_*`, `rate_limit_attempts`, `account_links`, `account_link_invites`,
+  `household_former_links`, `admin_takeovers`, `global_settings`, die Freigaben),
+  auf `user_settings` (Sprache einer Mail vor der Anmeldung, Währung des ganzen
+  Haushalts) und auf `jobs` (einstellen, vorziehen, abbrechen);
+- `admin_log` nur lesen und anfügen;
 - volle Zeilenrechte auf Tabellen ohne Kontobezug (Katalog, Preis- und
   Bildspeicher, Laufzustand), die auch die Laufzeitrolle hat;
 - aus dem Bestand nur Nummern ohne Konto (`sets.set_number`,
   `parts.part_number`/`source`, `minifigs.fig_number`) für die Übersichten der
   Verwaltung, dazu den Stand je Konto (`parts_version_user`), den Trigger beim
   Löschen eines Kontos hochzählen;
-- drei Funktionen der Eigentümerin: `konten_mit_set()` (nur die Zahl der Konten
-  mit einem Set), `konto_aus_sicherungen_loeschen()` (ein gelöschtes Konto
-  auch aus den Kopien vor Migrationen) und `confirm_known_device()` (Gerät bei
-  der Anmeldung, 0151). `known_devices` und `sign_in_notices` erreicht sie nicht.
+- Funktionen der Eigentümerin: `accounts_with_set()` (nur die Zahl der Konten
+  mit einem Set), `delete_account_from_backups()` (ein gelöschtes Konto
+  auch aus den Kopien vor Migrationen), `confirm_known_device()` (Gerät bei
+  der Anmeldung, 0151) und die **Anmeldefunktionen von 0171**.
+
+**Sitzungen und zweiter Faktor nur über Funktionen (0171).** Auf
+`user_sessions`, `second_factor` und `second_factor_codes` hat die
+Web-Systemrolle kein Tabellenrecht mehr; `user_sessions` erreicht auch
+`brickinventory_system` nur noch so. Der Sitzungsspeicher
+(`src/account/session/functionStore.ts`, statt connect-pg-simple) ruft
+`session_read/write/extend/remove/prune()` je mit dem SHA-256 einer Sitzungs-ID;
+die Sitzungen eines Kontos (Liste, Abmelden, Obergrenze, Versionswechsel) gehen
+über `account_sessions*()`, der zweite Faktor vor der Anmeldung über
+`factor_active/secret/consume_step/consume_code/remove()` und
+`factors_active()` (Verwaltung) — jeweils ein Hash oder ein Konto je Aufruf.
+Ein `SELECT * FROM user_sessions` oder ein Abzug aller TOTP-Geheimnisse mit
+einer Abfrage geht aus dem Web-Prozess nicht mehr. Das Konto einer Sitzung
+steht als berechnete Spalte `user_sessions.user_id` mit Index (0170): Die
+Abfragen je Konto lesen nicht mehr jede Zeile. Der Start prüft die Rollenform:
+Ein reiner Webprozess, dessen Systemrolle eine der drei Tabellen noch direkt
+erreicht, startet im Betrieb nicht (`checkWebSignInTables()`, Abhilfe:
+`app-role.sh` erneut, Dienst `db-grants`) — `system-role-web-db`.
+
+**Was weiter `BYPASSRLS` braucht, steht auf einer Liste.** Jeder Aufruf von
+`asSystem()`, `inSystemContext()` und `inSystemFrame()` steht mit Begründung je
+Datei in `Web-App/scripts/checks/system-frames.json`;
+`scripts/checks/check-system-frames.js` (`npm run lint`) lässt keinen neuen
+durch und verlangt, dass ein entfallener aus der Liste geht. Stand 0171: rund 200
+gebundene Repository-Funktionen und gut 20 Rahmen im Code, vor allem Anmeldung,
+Registrierung und Verwaltung von Konten (`users` noch zeilenweise: Hash und
+Status zu einem Namen, Adresswechsel, Verwaltungsliste), Passkeys vor der
+Anmeldung, Geräteschlüssel, Freigaben, Haushalt, Auftragswarteschlange und
+Katalogpflege. `BYPASSRLS` der Web-Systemrolle bleibt deshalb; ein vollständiger
+Entzug hiesse, diese Pfade ebenfalls in Funktionen zu fassen (offen, siehe
+„Bekannte Restrisiken“).
+
+**`FORCE ROW LEVEL SECURITY` (0172).** Alle Tabellen mit Policies erzwingen den
+Zeilenschutz auch für ihre Eigentümerin. Die Migrationsrolle (Eigentümerin der
+Datenbank) behält ihren Weg über eine ausdrückliche Policy `database_owner …
+TO pg_database_owner`: Migrationen und die `SECURITY DEFINER`-Funktionen der
+Eigentümerin arbeiten über alle Konten, und `FORCE` könnte sie ohnehin
+aufheben. Eine Rolle, die Tabellen besitzt, ohne die Datenbank zu besitzen
+(Restore unter fremdem Namen, alte Installation mit Laufzeitrolle als
+Eigentümerin), unterliegt den Policies; die Ausnahme steht sichtbar in
+`pg_policies` — `rls-coverage-db`.
 
 Gutscheine, Kaufpreise, Sammlung, Papierkorb, Merkliste, Preisalarme,
 Teilezusammenfassungen, Importe, Idempotenz und die Kopien vor Migrationen
@@ -96,11 +137,11 @@ Abhängigkeit, RCE), hat Laufzeit- und Web-Systemrolle, nicht die Jobs-Rolle. Mi
 der Laufzeitrolle erreicht er nur Konten, deren Sitzungs-ID oder Token er im
 Klartext hat — die Anfragen, die während des Einbruchs durch den Prozess laufen.
 Ein Konto nach dem anderen still über `app.account` lesen geht nicht mehr, und die
-Hashes, die die Web-Systemrolle in `user_sessions` und `api_tokens` lesen darf,
-taugen nicht als Nachweis.
+Hashes, die die Web-Systemrolle in `api_tokens` lesen darf, taugen nicht als
+Nachweis; Sitzungszeilen liest sie nur noch einzeln über ihren Hash (0171).
 
-Die Web-Systemrolle schreibt `user_sessions` und `api_tokens` (Sitzungsspeicher,
-Anmeldung, QR-Kopplung) und liest die Sitzungsversion. Wer Code im Web-Prozess
+Die Web-Systemrolle schreibt Sitzungen (über `session_write()`) und `api_tokens`
+(Anmeldung, QR-Kopplung) und liest die Sitzungsversion. Wer Code im Web-Prozess
 ausführt, kann damit selbst eine Sitzungszeile oder ein Token für ein beliebiges
 aktives Konto anlegen und es nachweisen. **Still geht das nicht mehr**
 (Migration 0151): Trigger der Eigentümerin schreiben für jede Zeile, die ein
@@ -1133,6 +1174,14 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
 „Daten auf dem Gerät“. Eine Änderung dieser Entscheidung gehört hierher.
 
 ## Bekannte Restrisiken
+
+- **Web-Systemrolle mit `BYPASSRLS`:** Sitzungen und zweiter Faktor gehen seit
+  0171 nur über Funktionen; `users` (Hash und Status zu einem Namen,
+  Adresswechsel, Verwaltung), `api_tokens`, `passkeys`, Geräteschlüssel,
+  Freigaben und Auftragswarteschlange erreicht die Rolle weiter zeilenweise.
+  Codeausführung im Web-Prozess liest damit weiterhin Passwort-Hashes und
+  Token-Hashes aller Konten (keine Nachweise, aber Material für Offline-Raten).
+  Welche Aufrufe das sind, hält `scripts/checks/system-frames.json` fest.
 
 - **Freigabe: Link und Postfach**: Wer den Link hat und das Postfach der eingeladenen Person
   mitliest (weitergeleitete Mail samt Code, geteiltes Postfach, übernommenes Konto), sieht die

@@ -21,7 +21,9 @@ const { noDb } = require('../helpers/db');
 const db = testData();
 const express = require(path.join(ROOT, 'node_modules', 'express'));
 const session = require(path.join(ROOT, 'node_modules', 'express-session'));
-const pgSession = require(path.join(ROOT, 'node_modules', 'connect-pg-simple'))(session);
+const { FunctionSessionStore } = require('../helpers/sources').buildAndRequire()(
+  'src/account/session/functionStore.js',
+);
 const PDFDocument = require('pdfkit'); // no directory path: pdfkit 0.20 only has `exports`
 
 /**
@@ -94,7 +96,7 @@ test('vouchers against a real database', { concurrency: 1 }, async t => {
   app.use(
     session({
       store: _req('src/account/session/sessionStore.js').hashSessionIds(
-        new pgSession({ pool: db.pool, tableName: 'user_sessions', createTableIfMissing: false }),
+        new FunctionSessionStore(db.pool, 86400),
       ),
       secret: process.env.SESSION_SECRET,
       resave: false,

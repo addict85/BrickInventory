@@ -25,7 +25,9 @@ const { dataOrSkip } = require('../helpers/db');
 const db = testData();
 const express = require(path.join(ROOT, 'node_modules', 'express'));
 const session = require(path.join(ROOT, 'node_modules', 'express-session'));
-const pgSession = require(path.join(ROOT, 'node_modules', 'connect-pg-simple'))(session);
+const { FunctionSessionStore } = require('../helpers/sources').buildAndRequire()(
+  'src/account/session/functionStore.js',
+);
 const bcrypt = require(path.join(ROOT, 'node_modules', 'bcryptjs'));
 
 const NAME = `pflicht_${process.pid}`,
@@ -48,7 +50,7 @@ test('start password: change it first, then everything else', { concurrency: 1 }
   app.use(
     session({
       store: _req('src/account/session/sessionStore.js').hashSessionIds(
-        new pgSession({ pool: db.pool, tableName: 'user_sessions' }),
+        new FunctionSessionStore(db.pool, 86400),
       ),
       secret: process.env.SESSION_SECRET,
       resave: false,

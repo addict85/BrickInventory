@@ -178,11 +178,12 @@ test('new-device notices', { concurrency: 1, timeout: 120_000 }, async t => {
     assert.deepEqual(await run(names[5], plainOld), [], 'the encrypted cookie is the same browser');
   });
 
+  // Through the session function of 0171, the only way the web system role writes a session row.
   await t.test('a session row written by the web system role → a notice it can neither drop nor delete', async () => {
     const plain = crypto.randomBytes(24).toString('base64url');
     const sid = sha(plain);
     const version = (await db.get('SELECT session_version FROM users WHERE id = $1', [web])).session_version;
-    await webSystem.query(`INSERT INTO user_sessions (sid, sess, expire) VALUES ($1, $2, now() + interval '1 hour')`, [
+    await webSystem.query(`SELECT session_write($1, $2, now() + interval '1 hour')`, [
       sid,
       JSON.stringify({ cookie: {}, userId: web, sessionVersion: version }),
     ]);
@@ -218,7 +219,7 @@ test('new-device notices', { concurrency: 1, timeout: 120_000 }, async t => {
     await webSystem.query('SELECT confirm_known_device($1, $2)', [old.access_hash, own]);
     // … then writes a session of its own and shows the same secret.
     const sid = sha(crypto.randomBytes(24).toString('base64url'));
-    await webSystem.query(`INSERT INTO user_sessions (sid, sess, expire) VALUES ($1, $2, now() + interval '1 hour')`, [
+    await webSystem.query(`SELECT session_write($1, $2, now() + interval '1 hour')`, [
       sid,
       JSON.stringify({ cookie: {}, userId: web }),
     ]);

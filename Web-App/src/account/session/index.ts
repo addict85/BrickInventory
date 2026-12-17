@@ -3,6 +3,7 @@
 export { sessionDeadlines, sessionIdleMs, sessionIdleSec, sessionMaxDuration } from './sessionDeadline';
 export { legacySessionNames } from './sessionLegacyNames';
 export { hashSessionIds, sessionDigest } from './sessionStore';
+export { FunctionSessionStore } from './functionStore';
 export { touchMs, touchThrottle } from './sessionTouch';
 export {
   currentSessionVersion,

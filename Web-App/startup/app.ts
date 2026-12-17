@@ -4,7 +4,6 @@ import type { Request, Response, NextFunction, RequestHandler } from 'express';
 import express from 'express';
 import session from 'express-session';
 import compression from 'compression';
-import connectPgSimple from 'connect-pg-simple';
 import type { Pool } from 'pg';
 import { cookieSafe, type AppConfig } from '../src/infra/config';
 import type { Clock } from '../src/infra/clock';
@@ -15,6 +14,7 @@ import {
   touchMs,
   touchThrottle,
   hashSessionIds,
+  FunctionSessionStore,
   sessionDeadlines,
   sessionIdleMs,
   sessionIdleSec,
@@ -202,20 +202,12 @@ const securityHeaders =
   };
 
 export function sessionInPostgres(pool: Pool, secret: string, k: AppConfig, clock: Clock): RequestHandler {
-  // In PostgreSQL, so that sessions survive a restart; the schema creates the table.
-  const PgSession = connectPgSimple(session);
-  const sessionStorage = new PgSession({
-    pool,
-    tableName: 'user_sessions',
-    createTableIfMissing: false,
-    pruneSessionInterval: 60 * 15,
-    // The row's expiry is the idle limit: pruning a row nobody touched for that long ends the session.
-    ttl: sessionIdleSec(k),
-    errorLog: err => {
-      if (!err.message?.includes('timeout') && !err.message?.includes('terminated')) {
-        log.error('[session-store]', err.message);
-      }
-    },
+  // In PostgreSQL, so that sessions survive a restart; only through the session functions (migration 0171).
+  // The row's expiry is the idle limit: pruning a row nobody touched for that long ends the session.
+  const sessionStorage = new FunctionSessionStore(pool, sessionIdleSec(k), err => {
+    if (!err.message?.includes('timeout') && !err.message?.includes('terminated')) {
+      log.error('[session-store]', err.message);
+    }
   });
 
   // Each request would otherwise rewrite its session row only to push the idle deadline; one write

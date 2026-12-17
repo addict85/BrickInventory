@@ -552,7 +552,9 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
         (await sys.query(`SELECT password_hash FROM users WHERE id = $1`, [A])).rows[0].password_hash,
         '$2b$10$geheim',
       );
-      assert.equal((await sys.query(`SELECT 1 FROM user_sessions WHERE sid = 'kt-sid'`)).rowCount, 1);
+      // Sessions only through the functions of migration 0171, even for the system role.
+      await assert.rejects(sys.query(`SELECT 1 FROM user_sessions WHERE sid = 'kt-sid'`), /permission denied/);
+      assert.ok((await sys.query(`SELECT session_read('kt-sid') AS s`)).rows[0].s);
     });
     await checkAccessRights(db, A);
     await as(db, null, null, c =>

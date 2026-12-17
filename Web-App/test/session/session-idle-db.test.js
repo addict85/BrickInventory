@@ -8,7 +8,7 @@
  *
  *   A  `ttl` removed from the store (the state BEFORE this change)
  *      → only case 1 red. The session lives on, because then the
- *        day of connect-pg-simple applies again.
+ *        day of the store’s default applies again.
  *   B  throttling 10000 ms with a 5 s period — i.e. longer than the period
  *      (measured again on 30.10.2026 with today's numbers, likewise A)
  *      → only case 2 red. The expiry is not carried along, the ACTIVE
@@ -40,7 +40,9 @@ const SESSION_IDLE_SEC = sessionIdleSec(DEFAULT);
 const TOUCH_MS = touchMs(SESSION_IDLE_MS);
 const express = require(path.join(ROOT, 'node_modules', 'express'));
 const session = require(path.join(ROOT, 'node_modules', 'express-session'));
-const pgSession = require(path.join(ROOT, 'node_modules', 'connect-pg-simple'))(session);
+const { FunctionSessionStore } = require('../helpers/sources').buildAndRequire()(
+  'src/account/session/functionStore.js',
+);
 
 /** An own identifier per run, so that the cleanup hits nothing foreign. */
 const UID = 990717;
@@ -52,12 +54,7 @@ const UID = 990717;
  * @param throttleMs period of the throttling; `null` = do not throttle at all.
  */
 async function startServer(ttlSec, throttleMs) {
-  const storage = new pgSession({
-    pool: db.pool,
-    tableName: 'user_sessions',
-    createTableIfMissing: false,
-    ...(ttlSec === null ? {} : { ttl: ttlSec }),
-  });
+  const storage = new FunctionSessionStore(db.pool, ttlSec ?? 86400);
   if (throttleMs !== null) touchThrottle(storage, throttleMs, require('../helpers/sources').testServices().clock);
   const app = express();
   app.use(
@@ -119,7 +116,7 @@ test('without activity the session expires', async t => {
       await who(base, keks),
       null,
       'after the idle period the session must no longer be valid — ' +
-        'if the session store lacks the `ttl`, the day of connect-pg-simple applies again',
+        'if the session store lacks the `ttl`, the day of the store’s default applies again',
     );
   } finally {
     await new Promise(r => srv.close(r));

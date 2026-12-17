@@ -156,7 +156,8 @@ share_access_log: id, share_id, occurred_at, event, client
 
 # What the web system role reaches past row security: access, administration,
 # account settings, jobs and tables without an account; never vouchers,
-# collection, finances or the copies before migrations. `rows` stands for
+# collection, finances or the copies before migrations. Sessions and the second
+# factor only through the functions of migration 0171 (SIGN_IN_FUNCTIONS). `rows` stands for
 # SELECT, INSERT, UPDATE, DELETE; a table with INSERT also gets its own sequences.
 export WEB_TABLES='
 account_link_invites: rows
@@ -174,8 +175,6 @@ qr_login_tokens: rows
 rate_limit_attempts: rows
 request_keys: rows
 request_proof_nonces: rows
-second_factor: rows
-second_factor_codes: rows
 share_access_log: rows
 share_codes: rows
 share_image_grants: rows
@@ -183,7 +182,6 @@ share_sessions: rows
 shares: rows
 step_up_approvals: rows
 step_up_challenges: rows
-user_sessions: rows
 user_settings: rows
 users: rows
 webauthn_challenges: rows
@@ -432,8 +430,10 @@ BEGIN
                   'new_email', 'new_email_token', 'new_email_until',
                   'email_revert_token', 'email_revert_until', 'email_revert_to']));
   END IF;
+  -- Sessions only through the functions of migration 0171, for both system roles too: one hash or
+  -- one account per call, never the table.
   IF pg_catalog.to_regclass('public.user_sessions') IS NOT NULL THEN
-    EXECUTE pg_catalog.format('REVOKE ALL ON public.user_sessions FROM %I', app_role);
+    EXECUTE pg_catalog.format('REVOKE ALL ON public.user_sessions FROM %I, %I', app_role, sys_role);
   END IF;
   -- What decides about access is written by the system role alone: in users the
   -- runtime role only changes first and last name, global settings it only reads;
@@ -568,6 +568,20 @@ BEGIN
                      writer, app_role, jobs_role, sys_role, web_role);
     END LOOP;
   END IF;
+  -- Session store, sessions of an account and the second factor before sign-in (migration 0171).
+  FOREACH writer IN ARRAY ARRAY['public.session_read(text)', 'public.session_write(text, json, timestamptz)',
+                                'public.session_extend(text, timestamptz)', 'public.session_remove(text)',
+                                'public.session_prune()', 'public.account_sessions(integer)',
+                                'public.account_sessions_end(integer, text)',
+                                'public.account_sessions_cap(integer, text, integer)',
+                                'public.account_sessions_end_versioned(integer, text, text, integer)',
+                                'public.factor_active(integer)', 'public.factors_active(integer[])',
+                                'public.factor_secret(integer)', 'public.factor_consume_step(integer, bigint)',
+                                'public.factor_consume_code(integer, text)', 'public.factor_remove(integer)'] LOOP
+    CONTINUE WHEN pg_catalog.to_regprocedure(writer) IS NULL;
+    EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, %I, %I', writer, app_role, jobs_role);
+    EXECUTE pg_catalog.format('GRANT EXECUTE ON FUNCTION %s TO %I, %I', writer, sys_role, web_role);
+  END LOOP;
   FOREACH writer IN ARRAY ARRAY['public.delete_account_from_backups(integer)', 'public.accounts_with_set(text)'] LOOP
     CONTINUE WHEN pg_catalog.to_regprocedure(writer) IS NULL;
     EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, %I', writer, app_role);
@@ -616,4 +630,4 @@ BEGIN
   END LOOP;
 END $$;
 SQL
-echo "[app-role] ${DB_MIGRATION_USER} owns the database, ${DB_APP_USER} only reads and writes rows, ${DB_JOBS_USER} likewise and names the account of a job, ${DB_SYSTEM_USER} likewise across all accounts, ${DB_SYSTEM_WEB_USER} only the access tables, ${DB_LESEN_USER} only reads the allowlist."
+echo "[app-role] ${DB_MIGRATION_USER} owns the database, ${DB_APP_USER} only reads and writes rows, ${DB_JOBS_USER} likewise and names the account of a job, ${DB_SYSTEM_USER} likewise across all accounts, ${DB_SYSTEM_WEB_USER} only the access tables (sessions and second factor through functions), ${DB_LESEN_USER} only reads the allowlist."

@@ -27,6 +27,9 @@
  *      0150 without its REVOKE … FROM PUBLIC → red: “… exactly these table privileges” (assert: true)
  *   J  (08.12.2026) a request without a row in user_sessions → red: “a request does not update the
  *      catalog itself …” (Nicht angemeldet: the database proves the account from the session)
+ *   K  (17.12.2026) `user_sessions: rows` back into WEB_TABLES of app-role.sh → red: “… exactly these
+ *      table privileges”; checkWebSignInTables() returning early → red: “a web process starts only
+ *      when its system role reaches no sign-in table directly”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -51,9 +54,9 @@ const WITH_ALL_RIGHT = [
   // access, household, administration, account settings and jobs
   ...['account_link_invites', 'account_links', 'api_tokens', 'api_tokens_consumed', 'jobs'],
   ...['device_nonces', 'device_keys', 'global_settings', 'household_former_links', 'passkeys'],
-  ...['qr_login_tokens', 'rate_limit_attempts', 'step_up_challenges', 'step_up_approvals', 'user_sessions'],
-  ...['user_settings', 'users', 'admin_takeovers', 'webauthn_challenges', 'second_factor'],
-  ...['second_factor_codes', 'request_keys', 'request_proof_nonces'],
+  ...['qr_login_tokens', 'rate_limit_attempts', 'step_up_challenges', 'step_up_approvals'],
+  ...['user_settings', 'users', 'admin_takeovers', 'webauthn_challenges'],
+  ...['request_keys', 'request_proof_nonces'],
   // read-only shares: the guest is found by token or session hash (src/shares)
   ...['shares', 'share_codes', 'share_sessions', 'share_access_log', 'share_image_grants'],
   // without account reference: catalog, price and image stores, run state
@@ -125,6 +128,34 @@ test('Web-Systemrolle', { concurrency: 1, timeout: 180_000 }, async t => {
       [WEB],
     );
     assert.deepEqual(fn, { copies: true, num: true, cleanUp: false, assert: false, record: false, bypass: true });
+    // Sessions and the second factor only through the functions of 0171, and those not for the runtime roles.
+    const signIn = ['session_read(text)', 'session_write(text, json, timestamptz)', 'account_sessions(integer)'];
+    signIn.push('account_sessions_end_versioned(integer, text, text, integer)', 'factor_secret(integer)');
+    for (const f of signIn) {
+      const who = await db.get(
+        `SELECT has_function_privilege($1, $3, 'EXECUTE') AS web, has_function_privilege($2, $3, 'EXECUTE') AS app`,
+        [WEB, decodeURIComponent(new URL(process.env.TEST_DB_WEB_URL).username), f],
+      );
+      assert.deepEqual(who, { web: true, app: false }, f);
+    }
+  });
+
+  await t.test('a web process starts only when its system role reaches no sign-in table directly', async () => {
+    const { checkWebSignInTables } = _req('startup/database.js');
+    await checkWebSignInTables(access, { jobs: false, operation: true });
+    // A role that still holds the table rights (the owner here) makes the web process refuse to start.
+    const { createDb, dbConfigFromEnvironment } = _req('db/database.js');
+    const { config } = _req('src/infra/config.js');
+    const owner = createDb({
+      ...dbConfigFromEnvironment(config()),
+      systemWeb: { connectionString: process.env.TEST_DB_OWN_URL },
+    });
+    t.after(() => owner.pool.end().catch(() => {}));
+    await assert.rejects(
+      checkWebSignInTables(owner, { jobs: false, operation: true }),
+      /reaches user_sessions, second_factor, second_factor_codes directly/,
+    );
+    await checkWebSignInTables(owner, { jobs: true, operation: true });
   });
 
   await t.test('every view reads with the rights of the querying role, the web role only the named ones', async tt => {

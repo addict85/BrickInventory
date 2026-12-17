@@ -20,7 +20,9 @@ const { sessionInPostgres } = _req('startup/app.js');
 const { config } = _req('src/infra/config.js');
 const express = require(path.join(ROOT, 'node_modules', 'express'));
 const session = require(path.join(ROOT, 'node_modules', 'express-session'));
-const pgSession = require(path.join(ROOT, 'node_modules', 'connect-pg-simple'))(session);
+const { FunctionSessionStore } = require('../helpers/sources').buildAndRequire()(
+  'src/account/session/functionStore.js',
+);
 
 const seen = [];
 let count = false;
@@ -30,12 +32,12 @@ db.pool.query = (text, ...rest) => {
   return oldQuery(text, ...rest);
 };
 const howOften = pattern => seen.filter(q => pattern.test(q)).length;
-const READ = /SELECT sess FROM "?user_sessions"?/;
-const WRITE = /UPDATE "?user_sessions"? SET expire/;
+const READ = /session_read\(/;
+const WRITE = /session_extend\(/;
 
 /** A server with a real session store; `deadline` controls the throttling. */
 async function startServer(deadline, store) {
-  const storage = new pgSession({ pool: db.pool, tableName: 'user_sessions', createTableIfMissing: false });
+  const storage = new FunctionSessionStore(db.pool, 86400);
   if (deadline !== null) touchThrottle(storage, deadline, require('../helpers/sources').testServices().clock);
   const app = express();
   app.use(

@@ -19,7 +19,9 @@ const AUTH = require('../helpers/sources').mounting('auth');
 const db = testData();
 const express = require(path.join(ROOT, 'node_modules', 'express'));
 const session = require(path.join(ROOT, 'node_modules', 'express-session'));
-const pgSession = require(path.join(ROOT, 'node_modules', 'connect-pg-simple'))(session);
+const { FunctionSessionStore } = require('../helpers/sources').buildAndRequire()(
+  'src/account/session/functionStore.js',
+);
 const bcrypt = require(path.join(ROOT, 'node_modules', 'bcryptjs'));
 
 const NAME = 'eine_anmeldung',
@@ -43,7 +45,7 @@ test('one address, two credentials — played through', { concurrency: 1 }, asyn
   app.use(
     session({
       store: _req('src/account/session/sessionStore.js').hashSessionIds(
-        new pgSession({ pool: db.pool, tableName: 'user_sessions' }),
+        new FunctionSessionStore(db.pool, 86400),
       ),
       secret: process.env.SESSION_SECRET,
       resave: false,

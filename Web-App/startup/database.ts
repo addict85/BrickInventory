@@ -78,6 +78,19 @@ export async function checkAccountProof(
   log.warn(`⚠️  [database] ${why} (DB_ALLOW_WEB_ACCOUNT_ASSERT=1).`);
 }
 
+/** A web-only process reaches sessions and the second factor only through the functions of migration 0171
+ * (docs/SICHERHEIT.md); a role that still holds the table rights would let code in the process dump them.
+ * postgres/app-role.sh (service db-grants) takes them away. */
+export async function checkWebSignInTables(db: Db, o: { jobs: boolean; operation: boolean }): Promise<void> {
+  if (o.jobs || !o.operation) return;
+  const open = await db.webSignInTablesOpen();
+  if (open.length)
+    throw new StartRefused(
+      `❌ [database] The web system role still reaches ${open.join(', ')} directly — start refused. ` +
+        'Run postgres/app-role.sh again (docker compose run --rm db-grants, UPGRADE.md#systemrolle).',
+    );
+}
+
 /** The marker in the run state. A restored older backup does not bring it
  * along; then the conversion runs again on the next start. */
 // compat: secrets-v1-upgrade
@@ -149,6 +162,7 @@ export async function prepareDatabase(db: Db, d: Services, o: { jobs?: boolean }
     );
   const k = config();
   await checkAccountProof(db, { jobs: o.jobs !== false, operation: k.operation, allowed: k.dbAllowWebAccountAssert });
+  await checkWebSignInTables(db, { jobs: o.jobs !== false, operation: k.operation });
   if (o.jobs === false) await waitOnLegacyStock(d);
   else {
     await legacyStockUpgrade(d);

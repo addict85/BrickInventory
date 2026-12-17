@@ -237,15 +237,8 @@ export async function deleteTokensOfAccount(
 
 /** Keeps the `keep` most recently used besides `own` (the hash of the id); the others fall. */
 export async function capSessions(db: DbInterface, userId: number, own: string, keep: number): Promise<number> {
-  return (
-    (
-      await db.run(
-        `DELETE FROM user_sessions WHERE sid IN (SELECT sid FROM user_sessions
-    WHERE sess::jsonb->>'userId' = $1 AND sid <> $2 ORDER BY expire DESC OFFSET $3)`,
-        [String(userId), own, keep],
-      )
-    ).changes || 0
-  );
+  const r = await db.get<{ n: number }>('SELECT account_sessions_cap($1, $2, $3) AS n', [userId, own, keep]);
+  return r?.n ?? 0;
 }
 
 /** Counts only tokens without a successor: a swapped one in its overlap is the same device. */
@@ -267,12 +260,7 @@ export async function deleteSessionsOfAccount(
   userId: number,
   except: string | null = null,
 ): Promise<void> {
-  if (except === null) await db.run("DELETE FROM user_sessions WHERE sess::jsonb->>'userId' = $1", [String(userId)]);
-  else
-    await db.run("DELETE FROM user_sessions WHERE sess::jsonb->>'userId' = $1 AND sid IS DISTINCT FROM $2", [
-      String(userId),
-      except,
-    ]);
+  await db.get('SELECT account_sessions_end($1, $2)', [userId, except]);
 }
 
 export interface SessionRow {
@@ -285,27 +273,18 @@ export interface SessionRow {
 
 /** The account's browser sessions; `sid` is the stored hash, never the cookie value. */
 export function sessionsOfAccount(db: DbInterface, userId: number): Promise<SessionRow[]> {
-  return db.all<SessionRow>(
-    `SELECT sid, sess::jsonb->>'device' AS device, sess::jsonb->>'signedInAt' AS signed_in_ms,
-            COALESCE(sess::jsonb->>'isAdmin' = 'true', false) AS is_admin, expire
-       FROM user_sessions WHERE sess::jsonb->>'userId' = $1 AND expire > NOW() ORDER BY expire DESC`,
-    [String(userId)],
-  );
+  return db.all<SessionRow>('SELECT sid, device, signed_in_ms, is_admin, expire FROM account_sessions($1)', [userId]);
 }
 
 /** Deletes one session and moves the account's others to the new version, so that only the ended one
  * fails the version check if a running request writes it back. */
 export async function endSessionRow(db: DbInterface, userId: number, sid: string, version: number): Promise<number> {
-  const gone = (
-    await db.run("DELETE FROM user_sessions WHERE sid = $2 AND sess::jsonb->>'userId' = $1", [String(userId), sid])
-  ).changes;
-  if (gone)
-    await db.run(
-      `UPDATE user_sessions SET sess = jsonb_set(sess::jsonb, '{sessionVersion}', to_jsonb($2::int))::json
-        WHERE sess::jsonb->>'userId' = $1`,
-      [String(userId), version],
-    );
-  return gone || 0;
+  const r = await db.get<{ n: number }>('SELECT account_sessions_end_versioned($1, $2, NULL, $3) AS n', [
+    userId,
+    sid,
+    version,
+  ]);
+  return r?.n ?? 0;
 }
 
 /** null: account missing or locked. */

@@ -28,7 +28,9 @@ const db = testData();
 const zf = _req('src/factors/secondFactor.js');
 const express = require(path.join(ROOT, 'node_modules', 'express'));
 const session = require(path.join(ROOT, 'node_modules', 'express-session'));
-const pgSession = require(path.join(ROOT, 'node_modules', 'connect-pg-simple'))(session);
+const { FunctionSessionStore } = require('../helpers/sources').buildAndRequire()(
+  'src/account/session/functionStore.js',
+);
 const bcrypt = require(path.join(ROOT, 'node_modules', 'bcryptjs'));
 const { authenticator } = require('../helpers/webauthn');
 
@@ -52,7 +54,7 @@ test('passkey only', { concurrency: 1 }, async t => {
   app.use(
     session({
       store: _req('src/account/session/sessionStore.js').hashSessionIds(
-        new pgSession({ pool: db.pool, tableName: 'user_sessions' }),
+        new FunctionSessionStore(db.pool, 86400),
       ),
       secret: process.env.SESSION_SECRET,
       resave: false,
