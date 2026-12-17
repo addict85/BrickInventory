@@ -1027,12 +1027,19 @@ L2-Massnahmen dort, wo Daten des Kontos liegen (sec17 B-N11):
   es keinen zweiten Menschen gibt. Wie sich das stärken lässt, steht im nächsten Abschnitt.
   Das Restrisiko steht unten („Updates der Android-App über Google Play“).
 - **Erstkontakt und neuer Serverschlüssel unter öffentlicher CA** (Prüfung
-  476e4a4, M1; Tiefprüfung A-S-5): Auf jeder Android-Version nur mit abgetipptem
-  Fingerabdruck aus dem Browser am Rechner — auch ab Android 16: Dass das System
-  Certificate Transparency auf dem eigenen TrustManager-Pfad der App durchsetzt, ist
-  nicht belegt (`CertificateUnresolved.transcriptNeeded`). Caddy behält seinen
-  Schlüssel beim Erneuern (`reuse_private_keys`, UPGRADE.md#schluessel-behalten), damit
-  die Frage selten und auffällig bleibt.
+  476e4a4, M1; Tiefprüfung A-S-5): Auf jeder Android-Version nur mit einer Bestätigung
+  aus zweiter Quelle — dem QR-Code der Webapp vom angemeldeten Bildschirm (Zertifikat-Code
+  unter Einstellungen → Server-Zertifikat oder Anmelde-Code mit `leaf`, beide über alle
+  32 Bytes) oder dem abgetippten Fingerabdruck (letzte 32 Hex-Zeichen). Ein Tipp genügt
+  nie, auch ab Android 16: Dass das System Certificate Transparency auf dem eigenen
+  TrustManager-Pfad der App durchsetzt, ist nicht belegt
+  (`CertificateUnresolved.transcriptNeeded`; ein Gerätetest bräuchte eine öffentlich
+  vertraute Kette ohne SCT). Ein neuer Serverschlüssel gilt nie still, auch nicht unter
+  einem schon gesehenen Zwischenzertifikat (`checkSheet()` in `PinTrust.kt`,
+  `CertificatePinTest`): Wer kurz DNS oder den DynDNS-Namen kontrolliert, bekäme dort ein
+  Zertifikat. Still gilt ein neuer Schlüssel nur über einen Code mit `fp` vom angemeldeten
+  Bildschirm. Caddy behält seinen Schlüssel beim Erneuern (`reuse_private_keys`,
+  UPGRADE.md#schluessel-behalten), damit die Frage selten und auffällig bleibt.
 - **Daten auf dem Gerät** (N1, N3): Adresse, Benutzername, Herkunft des Tokens,
   Widget-Zahlen und Abmeldeaufträge liegen unter einem Keystore-Schlüssel, der
   nur entsperrt arbeitet; ein Schlüssel ohne diese Bedingung bleibt nur für Pins

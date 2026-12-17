@@ -312,14 +312,15 @@ Für alle: `allowBackup="false"`, ohne Cloud-Sicherung und Geräteumzug
 
 ## Bewusst getragen
 
-- **Pin auf eine System-Wurzel:** Nach bestätigtem öffentlichem Zertifikat gilt jede
-  öffentlich gültige Kette samt Certificate Transparency (`CertificatePinTest`). Wer das
-  ausschliessen will, betreibt eine eigene CA.
-- **Neuer Serverschlüssel unter bekanntem Zwischenzertifikat:** Unterschreibt ein Zwischenzertifikat,
-  das schon ein bestätigtes Blatt des Servers unterschrieben hatte, gilt der neue Schlüssel still
-  (`security/PinTrust.kt`, `CertificatePinTest`). Eine Fehlausstellung genau dieses
-  Zwischenzertifikats käme durch, wie unter dem Wurzel-Pin allein; dafür fragt nicht jede
-  ACME-Erneuerung nach 32 Zeichen.
+- **Pin auf eine System-Wurzel:** Nach bestätigtem öffentlichem Zertifikat gilt für die
+  Wurzel jede Kette, die die Systemprüfung annimmt; der Blatt-Pin verlangt zusätzlich den
+  bekannten Serverschlüssel, ein neuer fragt immer (`CertificatePinTest`). Ob das System
+  dabei Certificate Transparency auf dem eigenen TrustManager-Pfad der App durchsetzt, ist
+  **nicht belegt**: `CertificatePinTest` läuft auf der JVM und zeigt nur, dass der Pin die
+  Systemprüfung nicht umgeht. Ein Gerätetest bräuchte eine öffentlich vertraute Kette ohne
+  SCT, die sich nicht herstellen lässt (nur System-Wurzeln unterliegen CT). Darum genügt
+  ein Tipp nie (`CertificateUnresolved.transcriptNeeded`). Wer das ausschliessen will,
+  betreibt eine eigene CA.
 - **Keine Root- oder Integritätserkennung, auch unter Play:** Ein Play-Integrity-Urteil
   prüfte nur, wer den Schlüssel des Play-Kontos hat, nicht der selbst betriebene Server;
   Geräte ohne Google-Dienste fielen heraus. Heikle Schritte sichert die Key Attestation am

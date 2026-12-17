@@ -64,7 +64,7 @@ public fun pinKey(serverUrl: String): String? {
 
 /**
  * Does a fingerprint point to a system root (without user CAs)? Such a pin
- * requires a publicly valid, CT-checked chain anyway; any other one from a
+ * requires a chain the system check accepts anyway; any other one from a
  * foreign source (QR code) only counts once typed in.
  */
 public fun interface SystemRoots {
