@@ -1132,9 +1132,13 @@ a{color:var(--b600);text-underline-offset:2px}
 .error-state p{margin:0 0 .9rem}
 /* First in #app and sticky at the very top; header and bar stick below it (--band-h from js/mobile.js), so it
    neither covers the user menu nor is left in the middle of the page when the header gives way. */
-.offline-band{position:sticky;top:0;z-index:101;display:flex;justify-content:center;gap:8px;padding:8px 16px;
+.offline-band{position:sticky;top:0;z-index:101;display:block;padding:8px 16px;
   background:var(--a100);color:var(--a-text);border-bottom:1px solid var(--bdr);font-size:var(--fs-2);font-weight:600;text-align:center}
 .offline-band[hidden]{display:none}
+/* Inline after the sentence: on the phone a box of its own made the band a line taller. */
+.offline-why,.offline-why>summary{display:inline}
+.offline-why>summary{cursor:pointer;text-decoration:underline;margin-left:.3em;padding:4px 0}
+.offline-why>p{margin:.3rem auto 0;max-width:60ch;font-weight:400}
 /* Compact on one line; when narrow the button goes below the text, closing stays at the top right. */
 .hint-band{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:4px 10px;padding:6px 16px;
   background:var(--b50);color:var(--txt);border-bottom:1px solid var(--bdr);font-size:var(--fs-2)}

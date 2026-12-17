@@ -38,7 +38,9 @@ export function showConnection(reachable) {
   const since = today
     ? tRaw('net.today', { time: fmtDate(connectionState.lastResponse, 'time') })
     : fmtDate(connectionState.lastResponse, 'datetime');
-  band.textContent =
+  // The app page keeps its "Why?" next to the text; the share page's band is the text itself.
+  const text = band.querySelector('.offline-text') || band;
+  text.textContent =
     (connectionState.lastResponse ? tRaw('net.offline_since', { time: since }) : tRaw('net.offline')) +
     ' ' +
     // The page may name its own consequence: a share's guest has no changes to lock (views/share.html).
