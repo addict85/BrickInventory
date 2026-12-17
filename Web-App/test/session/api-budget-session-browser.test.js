@@ -22,6 +22,9 @@
  *      “catalog list, search and year jumps …” (2 instead of 27): the held response carries the old
  *      window's remaining and undercuts every later step, as in CI on 9b58647a (“set detail -1”, 24 instead
  *      of 25); with the check green (measured 12.12.2026)
+ *   H  (17.12.2026) the catalog rows as capture rows (source 'api') → red: “catalog list, search and year
+ *      jumps …” ('the jumps load pages') and “after a 429 …” ('the first jump asks'): the catalog shows
+ *      only the 400 held sets, so the jumps find their pages already loaded
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -30,11 +33,12 @@ const { patternHousehold } = require('../helpers/inventory');
 
 const WANTED = 20;
 
+// The catalog comes from the CSV sync: capture rows ('api') would only show the 400 held sets.
 async function collection(db, uid) {
   await patternHousehold(db, uid);
   await db.run(`INSERT INTO rb_themes (id, name) VALUES (958001, 'Budget City') ON CONFLICT DO NOTHING`);
   await db.run(`INSERT INTO rb_sets (set_num, name, year, theme_id, num_parts, source)
-    SELECT 'b' || g || '-1', 'Budgetset ' || g, 1990 + g % 35, 958001, 100 + g, 'api'
+    SELECT 'b' || g || '-1', 'Budgetset ' || g, 1990 + g % 35, 958001, 100 + g, 'csv'
       FROM generate_series(1, 20000) g ON CONFLICT DO NOTHING`);
   await db.run(`INSERT INTO sets (user_id, set_number) SELECT $1, 'b' || g || '-1' FROM generate_series(1, 400) g`, [
     uid,
