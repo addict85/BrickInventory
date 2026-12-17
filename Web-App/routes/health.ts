@@ -3,11 +3,10 @@
  * (their contract shapes have none): docker, monitoring and the start skeleton read them as they are. */
 import { attempts, valueOr } from '../src/infra/result';
 import { DomainError } from '../src/infra/errorTexts';
-import { requestUserId, isAdmin } from '../src/account/http/login';
+import { requestUserId, isAdmin, accessGuards } from '../src/account/http';
 import { publicStartState } from '../src/jobQueue';
 import { contractRouter } from '../src/http/contractRouter';
 import { appRelease } from '../src/infra/appVersion';
-import { accessGuards } from '../src/account/http/inbox';
 import type { Services } from '../src/services';
 
 export function buildHealthRouter(d: Pick<Services, 'jobQueue' | 'account' | 'login' | 'accesses' | 'management'>) {

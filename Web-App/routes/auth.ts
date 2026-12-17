@@ -1,14 +1,22 @@
 /** Login, token and profile under /api/v2/auth; the sub-routers from routes/auth/ hang behind it. */
 import { log } from '../src/infra/log';
-import { accessGuards } from '../src/account/http/inbox';
+import {
+  accessGuards,
+  login,
+  establishSession,
+  userId,
+  signedInUserId,
+  ipThrottle,
+  reportAccessChange,
+  requireStepUp,
+  stepUpNotNeeded,
+  whoAmI,
+  proofRefusal,
+  grantOnboardingProof,
+} from '../src/account/http';
 import { cookieStaysFrom, sessionCookieName, sessionCookieOptions } from '../src/http/sessionCookie';
-import { login, establishSession, userId, signedInUserId, ipThrottle } from '../src/account/http/login';
 import type { Request, Response } from 'express';
-import { reportAccessChange } from '../src/account/http/accessWatch';
-import { requireStepUp, stepUpNotNeeded } from '../src/account/http/stepUp';
 import { failDomain, notFound, DomainError } from '../src/infra/errorTexts';
-import { whoAmI } from '../src/account/http/me';
-import { proofRefusal } from '../src/account/http/requestProof';
 import { buildUserRouter } from './auth/users';
 import { buildSecondFactorRouter } from './auth/secondFactor';
 import { buildRegistrationRouter } from './auth/registration';
@@ -26,7 +34,6 @@ import {
   type TokenWish,
 } from '../src/account';
 import type { Services } from '../src/services';
-import { grantOnboardingProof } from '../src/account/http/onboardingProof';
 type Refusal = Extract<Awaited<ReturnType<typeof login>>, { ok: false }>['refusal'];
 /** The same path after password and passkey. Token OR session: the session would carry the rights past the
  * token's scope. cookie_missing always, also as false: then the UI does not guess "without HTTPS" on a 401. */

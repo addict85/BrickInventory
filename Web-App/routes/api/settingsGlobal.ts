@@ -1,11 +1,8 @@
 /** Global settings, import and export, setup, source and SMTP test; attached by settings.ts. */
 import multer from 'multer';
 import { FORM_LIMITS } from '../../src/http/fileUpload';
-import { accessGuards } from '../../src/account/http/inbox';
-import { accountGate } from '../../src/account/http/requestLimits';
+import { accessGuards, accountGate, isAdmin, userName, released, asAdmin } from '../../src/account/http';
 import { hasGlobalValues } from '../../src/management';
-import { isAdmin, userName } from '../../src/account/http/login';
-import { released, asAdmin } from '../../src/account/http/stepGuard';
 import { failDomain, DomainError, responseLanguage } from '../../src/infra/errorTexts';
 import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';

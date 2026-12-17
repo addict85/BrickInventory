@@ -2,9 +2,7 @@
  * only scope, write permission and error translation. */
 import type express from 'express';
 import { failedRow } from '../../src/infra/error';
-import { viewOf, accessGuards } from '../../src/account/http/inbox';
-import { accountGate } from '../../src/account/http/requestLimits';
-import { watchViaAccess } from '../../src/account/http/accessWatch';
+import { viewOf, accessGuards, accountGate, watchViaAccess } from '../../src/account/http';
 import { failDomain } from '../../src/infra/errorTexts';
 import type { Correction } from '../../src/wanted';
 import { csvReceive, xmlReceive } from '../../src/http/fileUpload';

@@ -1,4 +1,4 @@
-import { viewOf, accessGuards } from '../../src/account/http/inbox';
+import { viewOf, accessGuards } from '../../src/account/http';
 import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 

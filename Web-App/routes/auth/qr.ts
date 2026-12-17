@@ -1,7 +1,5 @@
 /** Logging in by QR code; the app picks up its token once the web session confirms (src/account/deviceAuth/qrPairing.ts). */
-import { accessGuards } from '../../src/account/http/inbox';
-import { signedInUserId, ipThrottle, perSession } from '../../src/account/http/login';
-import { requireStepUp } from '../../src/account/http/stepUp';
+import { accessGuards, signedInUserId, ipThrottle, perSession, requireStepUp } from '../../src/account/http';
 import { contractRouter } from '../../src/http/contractRouter';
 import { assertLoginAllowed, devicesNameContentValid, reportLogin, QR_TTL_MS } from '../../src/account';
 import type { Services } from '../../src/services';

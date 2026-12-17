@@ -1,10 +1,9 @@
 /** Without login: registration, email confirmation and forgotten password.
  * Every response reveals equally little about whether an account exists. */
-import { ipThrottle } from '../../src/account/http/login';
+import { ipThrottle, accessGuards } from '../../src/account/http';
 import { asLanguage, LANGUAGES, errorText, responseLanguage, failDomain } from '../../src/infra/errorTexts';
 import { hintWithoutBaseUrl } from '../../src/infra/baseUrl';
 import { contractRouter, type OpenRequest, type Reply } from '../../src/http/contractRouter';
-import { accessGuards } from '../../src/account/http/inbox';
 import { passwordLack, USERNAME_RE, emailValid, nameValid } from '../../src/account';
 import { relyingParty } from '../../src/factors';
 import type { Services } from '../../src/services';

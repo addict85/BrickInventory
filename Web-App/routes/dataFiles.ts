@@ -1,12 +1,11 @@
 /** A file of its own, so a test can mount the real handlers. */
-import { guardFor } from '../src/account/http/inbox';
+import { guardFor, signedInUserId } from '../src/account/http';
 import { pathSegments } from '../src/http/httpResponse';
 import express, { type Request, type Response } from 'express';
 import path from 'node:path';
 import { deliverFile, fileMissing, FOREIGN_FILE_CSP } from '../src/http/serveFile';
 import { safeDataPath } from '../src/infra/dataPath';
 
-import { signedInUserId } from '../src/account/http/login';
 import type { Services } from '../src/services';
 
 type WildcardRequest = Request<{ path: string[] }>;

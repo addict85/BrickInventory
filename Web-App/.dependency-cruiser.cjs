@@ -223,7 +223,7 @@ const config = {
       comment: 'Another area is reached through its index.ts, so how an area cuts its files stays its business.',
       severity: 'error',
       from: { path: '^src/([^/]+)/' },
-      to: { path: '^src/(?!infra/|contract/|http/|i18n/)[^/]+/(?!index\\.ts$|http/|readModel\\.ts$|readPort\\.ts$).+', pathNot: '^src/$1/' },
+      to: { path: '^src/(?!infra/|contract/|http/|i18n/)[^/]+/(?!index\\.ts$|http/index\\.ts$|readModel\\.ts$|readPort\\.ts$).+', pathNot: '^src/$1/' },
     },
     {
       name: 'read-model-implemented-by-owner',
@@ -251,9 +251,11 @@ const config = {
     },
     {
       name: 'outer-only-via-index',
+      comment:
+        'Routes, jobs and the startup reach an area through index.ts, its HTTP side through http/index.ts. src/infra, src/http, src/contract and src/i18n are shared ground every layer imports file by file.',
       severity: 'error',
       from: { path: '^(routes|jobs|startup)/|^server\\.ts$' },
-      to: { path: '^src/(?!infra/|contract/|http/|i18n/)[^/]+/(?!index\\.ts$|http/|readPort\\.ts$).+' },
+      to: { path: '^src/(?!infra/|contract/|http/|i18n/)[^/]+/(?!index\\.ts$|http/index\\.ts$|readPort\\.ts$).+' },
     },
     {
       name: 'http-side-only-from-outside',

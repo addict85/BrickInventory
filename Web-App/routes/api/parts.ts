@@ -1,5 +1,4 @@
-import { viewOf, accessGuards } from '../../src/account/http/inbox';
-import { accountGate } from '../../src/account/http/requestLimits';
+import { viewOf, accessGuards, accountGate } from '../../src/account/http';
 import { csvReceive } from '../../src/http/fileUpload';
 import type { CsvImportReport } from '../../src/contract/csvFormat';
 import { normalizeLocation } from '../../src/inventory';

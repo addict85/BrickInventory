@@ -23,8 +23,13 @@ import {
   legacySessionNames,
 } from '../src/account';
 import { startPageStyleHash, type ProfileServices } from '../src/profile';
-import { checkSessionVersion } from '../src/account/http/sessionCheck';
-import { deviceCookieWriter } from '../src/account/http/deviceCookie';
+import {
+  checkSessionVersion,
+  deviceCookieWriter,
+  guardFor,
+  readBody,
+  stepProtectionAtInbox,
+} from '../src/account/http';
 import type { AccountEdge } from '../src/account';
 import { rememberRequest } from '../src/http/rememberAccount';
 import { proxyTrust } from '../src/infra/proxyTrust';
@@ -32,15 +37,12 @@ import { proxyHint } from '../src/http/proxyHint';
 import { onlyOwnOrigin, onlyOwnHost } from '../src/http/origin';
 import { API_VERSION, API_MIN_APP, checkAppVersion } from '../src/http/apiVersion';
 import { PUBLIC_DIR } from '../src/infra/appPaths';
-import { sendStartPage } from '../src/profile/http/startPage';
+import { sendStartPage } from '../src/profile/http';
 import { registerImgProxy } from '../routes/imgProxy';
-import { guardFor } from '../src/account/http/inbox';
-import { readBody } from '../src/account/http/requestLimits';
-import { stepProtectionAtInbox } from '../src/account/http/stepGuard';
 import { apiThrottle } from '../src/http/apiThrottle';
 import { httpMetrics, metricsEndpoint } from '../src/http/metrics';
 import { bodyDigestTap } from '../src/http/bodyDigest';
-import { idempotency } from '../src/idempotency/http/middleware';
+import { idempotency } from '../src/idempotency/http';
 import { buildDataFilesRouter } from '../routes/dataFiles';
 import { buildApiRouter } from '../routes/api/index';
 import { buildAuthRouter } from '../routes/auth';
