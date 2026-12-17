@@ -11,6 +11,7 @@
  *   E  #tab-parts .filter-bar > .vtgl hidden again → red: “N8 …” (toggle missing);
  *      the list card without display:grid → red: same place („Listenzeile 131 px hoch“)
  *   F  the rule for max-height 500px ineffective (50px) → red: “N9 …” (button over a card)
+ *   G  (17.12.2026) the inline rule for #bstat-sets-sub in mobile.css removed → red: “M1 …” (copies hidden)
  *
  * Without Chrome (CHROME_BIN, google-chrome, chromium) it is skipped.
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -44,7 +45,7 @@ test('metrics row, period as a segment, parts list and zoom on the phone', {
     await settle();
   };
 
-  await t.test('M1 390 px: "1 set · 0 parts · 0 minifigures" in one line, explanation below', async () => {
+  await t.test('M1 390 px: "1 set · 1 copy · 0 parts · 0 minifigures" in one line, explanation below', async () => {
     const stats = JSON.stringify({
       success: true,
       stats: {
@@ -88,13 +89,20 @@ test('metrics row, period as a segment, parts list and zoom on the phone', {
         lower: Math.max(...k.map(e => e.getBoundingClientRect().bottom)),
         hint: h.checkVisibility() ? h.textContent.trim() : '',
         hintTop: h.getBoundingClientRect().top,
-        visibleBelowRows: k.filter(e => e.querySelector('.bstat-s')?.checkVisibility()).length,
+        visibleBelowRows: k.filter(e => e.querySelector('.bstat-s:not(#bstat-sets-sub)')?.checkVisibility()).length,
+        copies: (() => {
+          const c = document.getElementById('bstat-sets-sub');
+          return c.checkVisibility() ? { text: c.textContent.trim(), top: Math.round(c.getBoundingClientRect().top) } : null;
+        })(),
       };
     })()`);
     assert.deepEqual(m.text, ['1 Set', '0 Teile', '0 Minifiguren']);
     assert.equal(m.points, 2, 'separator between three metrics');
     assert.equal(m.upper.length, 1, `metrics on several lines: ${m.upper}`);
     assert.equal(m.visibleBelowRows, 0);
+    // The copies stay in the row, as in the app: inline next to the sets, not as a line below.
+    assert.equal(m.copies?.text, '1 Exemplar');
+    assert.ok(Math.abs(m.copies.top - m.upper[0]) < 12, `copies outside the row: ${m.copies.top} vs ${m.upper[0]}`);
     assert.equal(m.hint, 'Teileliste für das Set fehlt noch');
     assert.ok(m.hintTop >= m.lower, 'explanatory sentence below the whole bar');
   });
