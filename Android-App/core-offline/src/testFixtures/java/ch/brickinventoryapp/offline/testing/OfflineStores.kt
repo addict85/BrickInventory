@@ -23,5 +23,6 @@ fun testOfflineStore(
     areaFlow: Flow<String?> = flow { emit(areaSource()) },
     log: (String) -> Unit = {},
     json: Json = BrickJson,
-    background: CoroutineDispatcher = Dispatchers.Default,
+    // Decodes where the list is emitted: the test's own dispatcher keeps the order, no real thread races it.
+    background: CoroutineDispatcher = Dispatchers.Unconfined,
 ): OfflineStore = OfflineStore(stock, outbox, areaSource, planner, clock, keySource, areaFlow, log, json, background)

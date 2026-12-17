@@ -32,10 +32,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -93,8 +91,7 @@ public class SetDetailViewModel @Inject constructor(
             }
         }
         launch {
-            sets.observeSets().map { l -> l.list.firstOrNull { it.setNumber == setNumber } }
-                .distinctUntilChanged().drop(1).collect {
+            sets.observeSet(setNumber).drop(1).collect {
                     if (_setDetailState.value.setDetail != null) {
                         requests.emit(Section.DETAIL)
                         requests.emit(Section.PURCHASES)
@@ -108,8 +105,7 @@ public class SetDetailViewModel @Inject constructor(
      * This set, as the gallery shows it from the store: the tile stands there until the
      * detail is loaded. From the same source instead of from the gallery's ViewModel.
      */
-    public val preview: StateFlow<SetView?> = sets.observeSets()
-        .map { l -> l.list.firstOrNull { it.setNumber == setNumber } }
+    public val preview: StateFlow<SetView?> = sets.observeSet(setNumber)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(PREVIEW_HOLD_MS), null)
 
     init {

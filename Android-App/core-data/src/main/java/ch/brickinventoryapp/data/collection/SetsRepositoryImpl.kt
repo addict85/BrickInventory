@@ -126,7 +126,9 @@ internal class SetsRepositoryImpl @Inject constructor(
                 theme = theme?.ifBlank { null },
                 storageLocation = storageLocation?.ifBlank { null }
             )
-        ).map { l -> l.copy(list = l.list.sorted(setOrder(sort))) }
+        ) { it.sorted(setOrder(sort)) }
+
+    override fun observeSet(setNumber: String): Flow<SetView?> = store.observeOne(Slots.SETS, setNumber)
 
     override suspend fun refreshSets(): Outcome<Unit> =
         store.refreshPaged(Slots.SETS, { r -> r.sets.map { it.asView() } }, { it.total }, retry) { page ->

@@ -6,6 +6,7 @@ import ch.brickinventoryapp.offline.LocalInventory
 import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.Outbox
 import ch.brickinventoryapp.offline.OutboxPlanner
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
@@ -25,6 +26,7 @@ internal fun openAccountStore(
     planner: OutboxPlanner,
     area: CoroutineScope,
     json: Json,
+    background: CoroutineDispatcher,
     cleanUp: () -> Unit,
 ): OfflineStore {
     // The application scope already runs on io (CoroutinesModule).
@@ -37,5 +39,6 @@ internal fun openAccountStore(
         areaFlow = owner.accountAreaFlow().map { it?.let(::areaName) }.stateIn(area, SharingStarted.Eagerly, null),
         log = { AppLog.warning("Store", it) },
         json = json,
+        background = background,
     )
 }
