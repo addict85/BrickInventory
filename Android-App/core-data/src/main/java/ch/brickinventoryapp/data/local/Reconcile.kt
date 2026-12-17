@@ -212,7 +212,7 @@ internal class Reconcile @Inject constructor(
     private suspend fun settle(area: String, p: OutboxItem, e: SendOutcome, affected: MutableSet<StockKind>): Boolean {
         when (e) {
             is SendOutcome.Accepted -> {
-                outbox.accept(area, p.id, followers(p, e.version), created(p, e.createdSet))
+                outbox.accept(area, p.id, p.followers(e.version), p.created(e.createdSet))
                 affected += p.editing.kind
             }
             is SendOutcome.Conflict -> {
@@ -242,19 +242,6 @@ internal class Reconcile @Inject constructor(
         _events.tryEmit(ReconcileEvent.Sent(setOf(kind)))
     }
 
-    /** Queued edits of the same entry were made on the version this one replaced, not on a foreign change. */
-    private fun followers(p: OutboxItem, version: String?): Rebase? {
-        val entry = p.editing.entryKey ?: return null
-        val from = p.editing.base ?: return null
-        val to = version ?: return null
-        return Rebase(entry, from, to)
-    }
-
-    private fun created(p: OutboxItem, number: String?): CreatedSet? {
-        val record = p.editing as? Editing.RecordSet ?: return null
-        return number?.let { CreatedSet(itemKey(p), record.wish.setNumber, it) }
-    }
-
     /** Forgotten only once adopted: dying during the fetch leaves it for the next run. */
     private suspend fun adoptCreated(area: String) {
         for (set in outbox.createdSets(area)) {
@@ -263,11 +250,9 @@ internal class Reconcile @Inject constructor(
         }
     }
 
-    private fun itemKey(p: OutboxItem) = p.key.ifBlank { "posten-${p.id}" }
-
     private suspend fun discard(area: String, p: OutboxItem, message: String, code: Int?, affected: MutableSet<StockKind>) {
         // Hint, held edit and removal in one step: no death in between loses the hint or sends the edit twice.
-        val hint = DiscardedItem(itemKey(p), p.editing.target, message, code)
+        val hint = DiscardedItem(p.itemKey(), p.editing.target, message, code)
         // A refusal that may pass later (rights, a lock, never judged) waits for „Erneut versuchen“.
         val held = HeldItem(0, p.editing, p.created, conflict = false, message, code).takeIf { code == null || code in RETRYABLE }
         outbox.settle(area, p.id, held, hint)
@@ -289,6 +274,21 @@ internal class Reconcile @Inject constructor(
         private val RETRYABLE = setOf(403, 409, 423)
     }
 }
+
+/** Queued edits of the same entry were made on the version this one replaced, not on a foreign change. */
+private fun OutboxItem.followers(version: String?): Rebase? {
+    val entry = editing.entryKey ?: return null
+    val from = editing.base ?: return null
+    val to = version ?: return null
+    return Rebase(entry, from, to)
+}
+
+private fun OutboxItem.created(number: String?): CreatedSet? {
+    val record = editing as? Editing.RecordSet ?: return null
+    return number?.let { CreatedSet(itemKey(), record.wish.setNumber, it) }
+}
+
+private fun OutboxItem.itemKey() = key.ifBlank { "posten-$id" }
 
 private fun OutboxItem.waiting(): WaitingChange {
     val (what, amount) = editing.kindAndAmount()

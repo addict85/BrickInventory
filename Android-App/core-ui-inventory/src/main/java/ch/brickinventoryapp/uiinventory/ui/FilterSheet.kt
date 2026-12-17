@@ -97,22 +97,7 @@ private fun SearchAndButtons(value: String, onValue: (String) -> Unit, placehold
         // With large text, capture sits in this row instead of floating: over a
         // list that shows only two entries, the floating button covered its text.
         val addHere = header.record.takeIf { large }
-        val buttons: @Composable () -> Unit = {
-            val follows = scanOn != null || sorting != null || addHere != null
-            FilterButton(header.activeFilter, header.onFilter, Modifier.padding(end = if (follows) Spacing.tiny else 14.dp))
-            if (sorting != null) Box(Modifier.padding(end = if (scanOn != null || addHere != null) Spacing.tiny else 14.dp)) { sorting() }
-            if (scanOn != null) {
-                ScanButton(
-                    scanOn,
-                    Modifier.padding(end = if (addHere != null) Spacing.tiny else 14.dp)
-                )
-            }
-            if (addHere != null) {
-                WithTooltip(addHere.first, Modifier.padding(end = 14.dp)) {
-                    FilledIconButton(onClick = addHere.second) { Icon(Icons.Default.Add, contentDescription = addHere.first) }
-                }
-            }
-        }
+        val buttons: @Composable () -> Unit = { HeaderButtonRow(header, addHere) }
         // With large text, the buttons go below the field: next to it, only „Suche…"
         // was left of the placeholder. A filter button alone stays next to it; on its own row
         // it stood lost above the grid (parts, figures).
@@ -139,6 +124,27 @@ private fun SearchAndButtons(value: String, onValue: (String) -> Unit, placehold
                 SearchField(value = value, onValue = onValue, placeholder = placeholder, modifier = Modifier.searchFieldWidth(this))
                 Row(verticalAlignment = Alignment.CenterVertically) { buttons() }
             }
+        }
+    }
+}
+
+/** Filter, sort, scan and (large text only) capture; the last one present ends flush with the grid's edge. */
+@Composable
+private fun HeaderButtonRow(header: HeaderButtons, addHere: Pair<String, () -> Unit>?) {
+    val scanOn = header.scanOn
+    val sorting = header.sorting
+    val follows = scanOn != null || sorting != null || addHere != null
+    FilterButton(header.activeFilter, header.onFilter, Modifier.padding(end = if (follows) Spacing.tiny else 14.dp))
+    if (sorting != null) Box(Modifier.padding(end = if (scanOn != null || addHere != null) Spacing.tiny else 14.dp)) { sorting() }
+    if (scanOn != null) {
+        ScanButton(
+            scanOn,
+            Modifier.padding(end = if (addHere != null) Spacing.tiny else 14.dp)
+        )
+    }
+    if (addHere != null) {
+        WithTooltip(addHere.first, Modifier.padding(end = 14.dp)) {
+            FilledIconButton(onClick = addHere.second) { Icon(Icons.Default.Add, contentDescription = addHere.first) }
         }
     }
 }

@@ -1,14 +1,11 @@
 package ch.brickinventoryapp.login.ui.screens
 
 import androidx.camera.core.*
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cloud
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -32,7 +29,6 @@ import ch.brickinventoryapp.login.ui.parseQrPayload
 import ch.brickinventoryapp.model.address.AddressError
 import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.ui.components.BrandsHeader
 import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.LocalAppVersion
 import ch.brickinventoryapp.ui.components.withFont
@@ -133,14 +129,7 @@ public fun SetupScreen(
     TwoPartLayout(
         partPadding = Spacing.huge,
         singlePadding = PaddingValues(Spacing.huge),
-        header = {
-            BrandsHeader(subtitle = stringResource(R.string.setup_subtitle))
-            onLanguage?.let { LanguageButton(language, it, Modifier.align(Alignment.CenterHorizontally)) }
-            if (addresses.plaintextLegacyStock(currentUrl, development)) {
-                Spacer(Modifier.height(Spacing.large))
-                LegacyStockCard(currentUrl)
-            }
-        },
+        header = { SetupHeader(language, onLanguage, legacyUrl = currentUrl.takeIf { addresses.plaintextLegacyStock(it, development) }) },
         pinned = { ContinueButton(input, ::save) },
     ) { wide ->
         if (!wide) Spacer(Modifier.height(Spacing.huge))
@@ -176,58 +165,6 @@ private fun SharesEntry(open: (() -> Unit)?) {
     Spacer(Modifier.height(Spacing.large))
     OutlinedButton(onClick = open, modifier = Modifier.fillMaxWidth().testTag("setup-shares")) {
         Text(stringResource(R.string.share_open_entry))
-    }
-}
-
-/**
- * A hint with instructions, not an error: a neutral surface with a border and lock,
- * because it is about encryption. primaryContainer was pink in Noppe and looked
- * like a malfunction with the info icon. The steps as a list instead of flowing text.
- */
-@Composable
-private fun LegacyStockCard(currentUrl: String) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.onSurface
-        ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
-        Row(Modifier.padding(Spacing.large), horizontalArrangement = Arrangement.spacedBy(Spacing.medium)) {
-            Icon(
-                Icons.Default.Lock,
-                null,
-                Modifier.size(withFont(24.dp)),
-                tint = MaterialTheme.colorScheme.primary
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                Text(stringResource(R.string.setup_legacy_stock_title), fontWeight = FontWeight.Bold)
-                Text(
-                    stringResource(R.string.setup_legacy_stock_text, currentUrl),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                listOf(R.string.setup_legacy_stock_step_qr, R.string.setup_legacy_stock_step_address)
-                    .forEachIndexed { i, step ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                            // A fixed digit column with tabular figures: "1." is narrower than
-                            // "2.", and the steps started at different distances from the left.
-                            Text(
-                                "${i + 1}.",
-                                Modifier.width(withFont(20.dp)),
-                                style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(stringResource(step), style = MaterialTheme.typography.bodyMedium)
-                        }
-                    }
-                Text(
-                    stringResource(R.string.setup_legacy_stock_after),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
     }
 }
 

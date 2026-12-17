@@ -25,14 +25,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.window.DialogProperties
-import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.EntryValues
 import ch.brickinventoryapp.model.util.fmtStatus
 import ch.brickinventoryapp.resources.R
@@ -42,7 +38,6 @@ import ch.brickinventoryapp.ui.components.windowEdge
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.theme.windowSurface
 import ch.brickinventoryapp.ui.util.appNumberLocale
-import ch.brickinventoryapp.ui.util.fmtAmount
 import ch.brickinventoryapp.ui.util.twentyFourHours
 
 /** What a change in the outbox does, for its line in the list; the app maps the data layer's kinds onto it. */
@@ -251,91 +246,6 @@ private fun DiscardButton(name: String, onClick: () -> Unit) {
     WithTooltip(name) {
         IconButton(onClick = onClick) { Icon(Icons.Default.Delete, name, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
-}
-
-/** Server and own values side by side, only for the fields the edit sets. */
-@Composable
-private fun CompareDialog(h: HeldChange, onApply: () -> Unit, onDrop: () -> Unit, onClose: () -> Unit) {
-    val title = stringResource(R.string.outbox_compare_title, h.target)
-    AlertDialog(
-        onDismissRequest = onClose,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-        modifier = Modifier.windowEdge().semantics { paneTitle = title },
-        containerColor = windowSurface(),
-        title = { Text(title, Modifier.semantics { heading() }) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                CompareLine("", stringResource(R.string.outbox_compare_server), stringResource(R.string.outbox_compare_mine), head = true)
-                for ((label, server, mine) in comparison(h.mine, h.server)) CompareLine(label, server, mine)
-                Text(
-                    stringResource(R.string.outbox_compare_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        },
-        confirmButton = { TextButton(onClick = onApply) { Text(stringResource(R.string.outbox_apply_anyway)) } },
-        // Both decisions are final; whoever only wanted to look leaves with a neutral button, not with a guess
-        // whether tapping outside decides something.
-        dismissButton = {
-            TextButton(onClick = onClose) { Text(stringResource(R.string.detail_close)) }
-            TextButton(onClick = onDrop) { Text(stringResource(R.string.outbox_discard_confirm)) }
-        },
-    )
-}
-
-/**
- * One row of the comparison. TalkBack reads a data row as one sentence with the column names
- * („Anzahl: Server 3, dieses Gerät 4“): merged, it only said „Anzahl, 3, 4“ and left the order to be guessed.
- */
-@Composable
-private fun CompareLine(label: String, server: String, mine: String, head: Boolean = false) {
-    val weight = if (head) FontWeight.SemiBold else FontWeight.Normal
-    val spoken = stringResource(R.string.outbox_compare_row_cd, label, server, mine)
-    val reading = if (head) {
-        Modifier.semantics(mergeDescendants = true) {}
-    } else {
-        Modifier.clearAndSetSemantics { contentDescription = spoken }
-    }
-    Row(Modifier.fillMaxWidth().then(reading), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
-        Text(server, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = weight)
-        Text(mine, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = weight)
-    }
-}
-
-/** (field, server, this device) for every field the own edit sets; a delete compares the entry itself. */
-@Composable
-private fun comparison(mine: EntryValues, server: EntryValues?): List<Triple<String, String, String>> {
-    val dash = "—"
-    if (mine.deleted) {
-        return listOf(
-            Triple(
-                stringResource(R.string.outbox_compare_entry),
-                stringResource(if (server?.deleted == true) R.string.outbox_compare_deleted else R.string.outbox_compare_present),
-                stringResource(R.string.outbox_compare_deleted)
-            )
-        )
-    }
-    return buildList {
-        mine.quantity?.let { add(Triple(stringResource(R.string.outbox_compare_quantity), server?.quantity?.toString() ?: dash, "$it")) }
-        add(
-            Triple(
-                stringResource(R.string.outbox_compare_price),
-                server?.unitPrice?.let { fmtAmount(it) } ?: dash,
-                mine.unitPrice?.let { fmtAmount(it) } ?: dash
-            )
-        )
-        mine.condition?.let { add(Triple(stringResource(R.string.common_condition), conditionText(server?.condition), conditionText(it))) }
-        mine.blNumber?.let { add(Triple(stringResource(R.string.outbox_compare_bl), server?.blNumber ?: dash, it)) }
-    }
-}
-
-@Composable
-private fun conditionText(c: Condition?): String = when (c) {
-    Condition.NEW -> stringResource(R.string.condition_new)
-    Condition.USED -> stringResource(R.string.condition_used)
-    null -> "—"
 }
 
 @Composable
