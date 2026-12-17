@@ -35,6 +35,7 @@ export function buildCatalogRouter(d: Pick<Services, 'account' | 'login' | 'acce
       q.sort,
       page,
       limit,
+      { cursor: q.cursor, with_total: q.with_total },
     );
     return { ...pageNo };
   });

@@ -112,6 +112,7 @@ export const IT: Record<keyof typeof DE, string> = {
   source_equals_target: 'L’account di origine e quello di destinazione sono uguali.',
   purchase_prices_required: 'Indica gli acquisti da spostare (acquisition_ids).',
   set_not_found: 'Set non trovato',
+  cursor_invalid: 'Il segnalibro di pagina non corrisponde a questo elenco. Ricarica l’elenco.',
   set_number_invalid: 'Non è un numero di set (lettere e cifre, ad es. 10294).',
   set_not_in_catalog: 'Set non trovato nel catalogo',
   catalog_not_loaded:

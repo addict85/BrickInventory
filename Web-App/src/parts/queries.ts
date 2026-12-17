@@ -1,5 +1,5 @@
 import * as repo from './repository/partsList';
-import { resolveImageLocal } from '../images';
+import { preloadImageLocals, resolveImageLocal } from '../images';
 import { type RbSetPart, firstBlNumber } from '../externalSources';
 import { asIds, type Viewer, type ScopeInput, type ScopeInput as Scope } from '../household';
 import { isSparePart, colorId } from '../contract/input';
@@ -8,6 +8,7 @@ import { clampPageSize, MAX_PAGE_SIZE, UNPAGED_LIMIT, SET_PARTS_MAX_PAGE_SIZE } 
 import { reportError } from '../infra/error';
 import { Degradations } from '../infra/result';
 import { guestReading } from '../infra/accountContext';
+import { keysetRequest, nextCursor, type KeysetRequest } from '../infra/keyset';
 import { withVersion, withoutVersion } from '../contract/setNumber';
 import type { PartsContext } from './context';
 
@@ -103,7 +104,7 @@ function resolvedPageSize(pageSize: unknown, withSet: boolean): number {
   return Math.min(upperLimit, Math.max(1, parseInt(String(pageSize), 10) || 100));
 }
 
-function partAsResponse(r: repo.PartRow) {
+function partAsResponse({ sort_key: _key, ...r }: repo.PartRow & { sort_key?: string }) {
   // The Kotlin model carries is_spare as a boolean; a '0' would fail the whole page.
   return {
     ...r,
@@ -113,20 +114,47 @@ function partAsResponse(r: repo.PartRow) {
   };
 }
 
-async function tryPartsSummary(k: PartsContext, userId: Scope, o: Record<string, unknown>) {
+/** Keyset mode answers with the cursor of the next page; the total comes from the first page's cursor. */
+function keysetDetail(
+  keyset: KeysetRequest | null,
+  rows: (repo.PartRow & { sort_key?: string })[],
+  size: number,
+  order: repo.PartsOrder,
+  counted: number | null,
+) {
+  const total = counted ?? keyset?.knownTotal ?? 0;
+  if (!keyset) return { total };
+  return { total, next_cursor: nextCursor(rows, size, total, r => repo.partsSortKey(order, r)) };
+}
+
+async function tryPartsSummary(
+  k: PartsContext,
+  userId: Scope,
+  o: Record<string, unknown>,
+  keyset: KeysetRequest | null,
+) {
   const uids = asIds(userId);
   // null means: the live query takes over. Fresh only if every account is.
   if (!(await summaryFresh(k, uids))) return null;
   const size = resolvedPageSize(o.page_size, !!o.set_number);
   const pg = Math.max(1, parseInt(String(o.page), 10) || 1);
+  const order = repo.partsOrder(o.order);
   try {
     const { total, rows } = await k.partsList.pageFromSummary(uids, partsFilter(o), {
       size: size,
       offset: (pg - 1) * size,
       withSets: !!o.withSets,
-      order: repo.partsOrder(o.order),
+      order,
+      after: keyset?.after ?? null,
+      count: keyset?.knownTotal == null,
     });
-    return { parts: rows.map(partAsResponse), total, source: 'summary', page_size: size };
+    await preloadImageLocals(rows.map(r => r.image_local));
+    return {
+      parts: rows.map(partAsResponse),
+      ...keysetDetail(keyset, rows, size, order, total),
+      source: 'summary',
+      page_size: size,
+    };
   } catch (e) {
     // A fallback, not an error: as with staleness, the live query takes over.
     reportError('parts:summary', e);
@@ -141,10 +169,12 @@ export async function partsQuery(k: PartsContext, userIdChoice: Viewer | Scope, 
   const page = query.page ?? 1;
   // The sets per part are only needed by the detail view; they cost time and payload.
   const withSets = query.with_sets === '1' || query.with_sets === true;
+  const keyset = keysetRequest(query.cursor, repo.PARTS_KEY_LENGTH, query.with_total);
+  const order = repo.partsOrder(query.order);
   // Live with a set or storage filter: the summary only knows storage in
   // aggregate, and the filter makes the quantity small anyway.
   if (filter.withoutManual && !filter.set_number && !filter.storage) {
-    const summary = await tryPartsSummary(k, uids, { ...query, page, withSets });
+    const summary = await tryPartsSummary(k, uids, { ...query, page, withSets }, keyset);
     if (summary) return summary;
   }
   const size = resolvedPageSize(query.page_size, !!filter.set_number);
@@ -154,11 +184,14 @@ export async function partsQuery(k: PartsContext, userIdChoice: Viewer | Scope, 
       size,
       offset,
       withSets: withSets,
-      order: repo.partsOrder(query.order),
+      order,
+      after: keyset?.after ?? null,
+      count: keyset?.knownTotal == null,
     }),
     filter.withoutManual ? Promise.resolve([]) : k.partsList.usedManualParts(uids),
   ]);
   // One "used" acquisition makes the part used; without one, 'N'.
+  await preloadImageLocals(rows.map(r => r.image_local));
   const usedKeys = new Set(used.filter(r => Number(r.any_used) > 0).map(r => `${r.pid}|${r.color_id}`));
   const parts = rows.map(p => ({
     ...partAsResponse(p),
@@ -183,7 +216,7 @@ export async function partsQuery(k: PartsContext, userIdChoice: Viewer | Scope, 
     const fallback = await partsFallbackSource(k, String(query.set_number), ab);
     if (fallback) return fallback;
   }
-  return { parts, total, source: 'db', page_size: size, ...ab.detail() };
+  return { parts, ...keysetDetail(keyset, rows, size, order, total), source: 'db', page_size: size, ...ab.detail() };
 }
 
 /** The category from the own catalog, else from rb_parts: Rebrickable's set-parts

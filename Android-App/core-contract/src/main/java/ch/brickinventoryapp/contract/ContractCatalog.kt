@@ -76,6 +76,7 @@ public data class CatalogSetsResponse(
     @SerialName("page_size") val pageSize: Int,
     @SerialName("pages") val pages: Int,
     @SerialName("sets") val sets: List<CatalogSetItem>,
+    @SerialName("next_cursor") val nextCursor: String? = null,
 )
 
 @Serializable

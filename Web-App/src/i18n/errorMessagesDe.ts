@@ -109,6 +109,7 @@ export const DE = {
   source_equals_target: 'Quell- und Zielkonto sind identisch.',
   purchase_prices_required: 'Bitte die zu verschiebenden Kaufpreise angeben (acquisition_ids).',
   set_not_found: 'Set nicht gefunden',
+  cursor_invalid: 'Die Seitenmarke passt nicht zu dieser Liste. Bitte die Liste neu laden.',
   set_number_invalid: 'Das ist keine Setnummer (Buchstaben und Ziffern, z. B. 10294).',
   set_not_in_catalog: 'Set nicht im Katalog gefunden',
   catalog_not_loaded:

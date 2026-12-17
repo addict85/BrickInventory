@@ -863,6 +863,7 @@ fun testCatalogSetsResponse(
     pageSize: Int = 0,
     pages: Int = 0,
     sets: List<CatalogSetItem> = emptyList(),
+    nextCursor: String? = null,
 ): CatalogSetsResponse = CatalogSetsResponse(
     success = success,
     total = total,
@@ -870,6 +871,7 @@ fun testCatalogSetsResponse(
     pageSize = pageSize,
     pages = pages,
     sets = sets,
+    nextCursor = nextCursor,
 )
 
 fun testCatalogTheme(
@@ -3464,6 +3466,7 @@ fun testPartsResponse(
     pageSize: Int = 0,
     parts: List<Part> = emptyList(),
     degraded: List<String> = emptyList(),
+    nextCursor: String? = null,
     error: String = "",
 ): PartsResponse = PartsResponse(
     source = source,
@@ -3473,6 +3476,7 @@ fun testPartsResponse(
     pageSize = pageSize,
     parts = parts,
     degraded = degraded,
+    nextCursor = nextCursor,
     error = error,
 )
 

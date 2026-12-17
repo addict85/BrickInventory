@@ -5617,6 +5617,29 @@
               "pattern": "^\\d{1,10}$"
             },
             "deprecated": true
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 2000
+            }
+          },
+          {
+            "name": "with_total",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1",
+                "true",
+                "false"
+              ]
+            }
           }
         ],
         "responses": {
@@ -8013,6 +8036,29 @@
                 "color",
                 "name",
                 "quantity"
+              ]
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 2000
+            }
+          },
+          {
+            "name": "with_total",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1",
+                "true",
+                "false"
               ]
             }
           }
@@ -20718,6 +20764,12 @@
             "items": {
               "$ref": "#/components/schemas/CatalogSetItem"
             }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -21329,6 +21381,7 @@
           "source_equals_target",
           "purchase_prices_required",
           "set_not_found",
+          "cursor_invalid",
           "set_number_invalid",
           "set_not_in_catalog",
           "catalog_not_loaded",
@@ -22433,6 +22486,12 @@
             "items": {
               "type": "string"
             }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [

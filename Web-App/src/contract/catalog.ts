@@ -62,6 +62,8 @@ export const CatalogSetsResponse = z.looseObject({
   page_size: z.number().int(),
   pages: z.number().int(),
   sets: z.array(CatalogSetItem),
+  /** Only with `cursor` in the query: the next page's cursor, null on the last page. */
+  next_cursor: z.string().nullable().optional(),
 });
 
 export const YearCount = z.looseObject({
@@ -90,6 +92,10 @@ export const routes = {
       sort: Q.text(40),
       ...PAGE,
       limit: outdated(Q.number(), 'page_size'),
+      /** Keyset pages: empty for the first page, then next_cursor of the previous one. */
+      cursor: Q.text(2000),
+      /** With a cursor: count again instead of carrying the first page's total. */
+      with_total: Q.toggle,
     }),
   },
   'GET /api/v2/catalog/sets/:setNumber': { access: 'login', response: CatalogSetDetailResponse },

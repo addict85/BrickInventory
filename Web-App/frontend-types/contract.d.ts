@@ -363,6 +363,7 @@ export type CatalogSetsResponse = {
   page_size: number;
   pages: number;
   sets: CatalogSetItem[];
+  next_cursor?: string | null;
   [field: string]: unknown;
 };
 export type CatalogTheme = {
@@ -572,6 +573,7 @@ export type ErrorCode =
   | 'source_equals_target'
   | 'purchase_prices_required'
   | 'set_not_found'
+  | 'cursor_invalid'
   | 'set_number_invalid'
   | 'set_not_in_catalog'
   | 'catalog_not_loaded'
@@ -908,6 +910,7 @@ export type GET_api_v2_parts = {
     [field: string]: unknown;
   }>;
   degraded?: string[];
+  next_cursor?: string | null;
   [field: string]: unknown;
 };
 export type GuestAcquisition = {
