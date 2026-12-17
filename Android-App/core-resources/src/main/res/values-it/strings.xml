@@ -150,8 +150,7 @@
     <!-- ══════════════ Gallery screen ══════════════ -->
     <string name="gallery_search_placeholder">Cerca…</string>
     <string name="gallery_no_sets">Ancora nessun set</string>
-    <string name="gallery_empty_hint">Aggiungi il tuo primo set con il suo numero o scansiona il codice a barre sulla scatola. Se non compaiono dettagli, forse al server manca ancora la chiave Rebrickable. La inserisce chi gestisce il server.</string>
-    <string name="gallery_empty_hint_admin">Aggiungi il tuo primo set con il suo numero o scansiona il codice a barre sulla scatola. Se non compaiono dettagli, forse al server manca ancora la chiave gratuita di Rebrickable. Controlla in Altro → Amministrazione server → Rebrickable.</string>
+    <string name="gallery_empty_hint">Aggiungi il tuo primo set – digita il numero o scansiona il codice a barre sulla scatola.</string>
     <string name="gallery_add_first">Aggiungi il tuo primo set</string>
     <string name="gallery_no_results">Nessun risultato per «%1$s»</string>
     <string name="gallery_quantity_badge">×%1$d</string>
@@ -501,7 +500,7 @@
     <string name="logout_remove_shares">Rimuovi anche le collezioni condivise con me</string>
     <string name="main_menu_change_server">Cambia server</string>
     <string name="vm_settings_saved">Impostazioni salvate</string>
-    <string name="vm_catalog_key_missing">Il server non può cercare %1$s: non è configurata nessuna chiave Rebrickable. Inserisci i dettagli a mano.</string>
+    <string name="vm_catalog_key_missing">Il server non può cercare %1$s: non è ancora configurata nessuna chiave Rebrickable. Un admin la inserisce in Altro → Amministrazione server → Rebrickable. Nel frattempo inserisci i dettagli a mano.</string>
     <string name="vm_catalog_throttled">Al momento Rebrickable limita le richieste. Riprova tra un minuto o inserisci %1$s a mano.</string>
     <string name="vm_catalog_unreachable">Al momento il server non raggiunge Rebrickable. Riprova più tardi o inserisci %1$s a mano.</string>
     <string name="vm_catalog_not_loaded">Il catalogo del server non è ancora caricato. Inserisci %1$s a mano.</string>

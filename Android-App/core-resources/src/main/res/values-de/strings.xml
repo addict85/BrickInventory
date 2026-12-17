@@ -137,8 +137,7 @@
     <!-- ══════════════ Gallery screen ══════════════ -->
     <string name="gallery_search_placeholder">Suchen…</string>
     <string name="gallery_no_sets">Noch keine Sets</string>
-    <string name="gallery_empty_hint">Füge dein erstes Set über die Setnummer hinzu oder scanne den Barcode auf der Schachtel. Kommen keine Angaben dazu, fehlt dem Server vielleicht noch der Rebrickable-Schlüssel. Den trägt die Person ein, die den Server verwaltet.</string>
-    <string name="gallery_empty_hint_admin">Füge dein erstes Set über die Setnummer hinzu oder scanne den Barcode auf der Schachtel. Kommen keine Angaben dazu, fehlt dem Server vielleicht noch der kostenlose Rebrickable-Schlüssel. Prüfen unter Mehr → Server-Verwaltung → Rebrickable.</string>
+    <string name="gallery_empty_hint">Füge dein erstes Set hinzu – Setnummer eintippen oder den Barcode auf der Schachtel scannen.</string>
     <string name="gallery_add_first">Erstes Set hinzufügen</string>
     <string name="gallery_no_results">Keine Treffer für „%1$s“</string>
     <string name="gallery_quantity_badge">×%1$d</string>
@@ -473,7 +472,7 @@
     <string name="main_menu_change_server">Server ändern</string>
     <string name="vm_settings_saved">Einstellungen gespeichert</string>
     <!-- The set-number check when the server cannot ask its catalog source (EntryViewModel.catalogUnavailable). -->
-    <string name="vm_catalog_key_missing">Der Server kann %1$s nicht nachschlagen: Es ist kein Rebrickable-Schlüssel eingerichtet. Gib die Angaben von Hand ein.</string>
+    <string name="vm_catalog_key_missing">Der Server kann %1$s nicht nachschlagen: Es ist noch kein Rebrickable-Schlüssel eingerichtet. Ein Admin trägt ihn unter Mehr → Server-Verwaltung → Rebrickable ein. Gib die Angaben bis dahin von Hand ein.</string>
     <string name="vm_catalog_throttled">Rebrickable bremst gerade die Abfragen. Versuche es in einer Minute wieder oder gib %1$s von Hand ein.</string>
     <string name="vm_catalog_unreachable">Der Server erreicht Rebrickable gerade nicht. Versuche es später wieder oder gib %1$s von Hand ein.</string>
     <string name="vm_catalog_not_loaded">Der Katalog des Servers ist noch nicht geladen. Gib %1$s von Hand ein.</string>

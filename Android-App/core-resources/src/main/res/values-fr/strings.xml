@@ -150,8 +150,7 @@
     <!-- ══════════════ Gallery screen ══════════════ -->
     <string name="gallery_search_placeholder">Rechercher…</string>
     <string name="gallery_no_sets">Pas encore de sets</string>
-    <string name="gallery_empty_hint">Ajoute ton premier set par son numéro ou scanne le code-barres sur la boîte. Si aucun détail n’apparaît, il manque peut-être encore la clé Rebrickable sur le serveur. C’est la personne qui gère le serveur qui la saisit.</string>
-    <string name="gallery_empty_hint_admin">Ajoute ton premier set par son numéro ou scanne le code-barres sur la boîte. Si aucun détail n’apparaît, il manque peut-être encore la clé Rebrickable gratuite sur le serveur. Vérifie sous Plus → Administration du serveur → Rebrickable.</string>
+    <string name="gallery_empty_hint">Ajoute ton premier set – tape son numéro ou scanne le code-barres sur la boîte.</string>
     <string name="gallery_add_first">Ajouter ton premier set</string>
     <string name="gallery_no_results">Aucun résultat pour « %1$s »</string>
     <string name="gallery_quantity_badge">×%1$d</string>
@@ -501,7 +500,7 @@
     <string name="logout_remove_shares">Retirer aussi les collections partagées avec moi</string>
     <string name="main_menu_change_server">Changer de serveur</string>
     <string name="vm_settings_saved">Paramètres enregistrés</string>
-    <string name="vm_catalog_key_missing">Le serveur ne peut pas rechercher %1$s : aucune clé Rebrickable n’est configurée. Saisis les détails à la main.</string>
+    <string name="vm_catalog_key_missing">Le serveur ne peut pas rechercher %1$s : aucune clé Rebrickable n’est encore configurée. Un admin la saisit sous Plus → Administration du serveur → Rebrickable. D’ici là, saisis les détails à la main.</string>
     <string name="vm_catalog_throttled">Rebrickable limite les requêtes en ce moment. Réessaie dans une minute ou saisis %1$s à la main.</string>
     <string name="vm_catalog_unreachable">Le serveur ne peut pas joindre Rebrickable en ce moment. Réessaie plus tard ou saisis %1$s à la main.</string>
     <string name="vm_catalog_not_loaded">Le catalogue du serveur n’est pas encore chargé. Saisis %1$s à la main.</string>

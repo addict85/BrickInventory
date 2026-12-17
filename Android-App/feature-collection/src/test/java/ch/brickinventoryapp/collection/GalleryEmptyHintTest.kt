@@ -1,6 +1,8 @@
 package ch.brickinventoryapp.collection
 
 import android.content.Context
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ApplicationProvider
@@ -20,11 +22,12 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * The empty collection names the missing Rebrickable key; only an admin can enter it, so only
- * an admin is told to, everyone else learns who does.
+ * The empty collection is a call to add the first set, without guessing at a missing Rebrickable key: that is
+ * named only when a lookup reports it (vm_catalog_key_missing, EntryViewModelTest).
  *
- * Counter-check (seen red 02.12.2026): GalleryEmpty always showing the admin text → red
- * “a normal user is not told to enter the key”; always the user text → red “an admin …”.
+ * Counter-check (17.12.2026, to be seen red in the next run): GalleryEmpty with a text that mentions
+ * Rebrickable again → red “the empty collection does not guess at the key”; without its hint → red
+ * “the empty collection asks for the first set”.
  */
 @RunWith(RobolectricTestRunner::class)
 class GalleryEmptyHintTest {
@@ -34,7 +37,7 @@ class GalleryEmptyHintTest {
 
     private val ctx: Context = ApplicationProvider.getApplicationContext()
 
-    private fun showEmpty(admin: Boolean) {
+    private fun showEmpty() {
         val events = GalleryEvents(
             search = {},
             theme = {},
@@ -49,21 +52,21 @@ class GalleryEmptyHintTest {
         val images = coil3.ImageLoader.Builder(ctx).build()
         compose.setContent {
             BrickInventoryManagerTheme {
-                GalleryScreen(state, events, images, onScanBarcode = {}, onSetClick = {}, admin = admin)
+                GalleryScreen(state, events, images, onScanBarcode = {}, onSetClick = {})
             }
         }
         compose.waitForIdle()
     }
 
     @Test
-    fun `a normal user is not told to enter the key`() {
-        showEmpty(admin = false)
+    fun `the empty collection asks for the first set`() {
+        showEmpty()
         compose.onNodeWithText(ctx.getString(R.string.gallery_empty_hint)).assertExists()
     }
 
     @Test
-    fun `an admin is told where to enter the key`() {
-        showEmpty(admin = true)
-        compose.onNodeWithText(ctx.getString(R.string.gallery_empty_hint_admin)).assertExists()
+    fun `the empty collection does not guess at the key`() {
+        showEmpty()
+        compose.onAllNodes(hasText("Rebrickable", substring = true)).assertCountEquals(0)
     }
 }
