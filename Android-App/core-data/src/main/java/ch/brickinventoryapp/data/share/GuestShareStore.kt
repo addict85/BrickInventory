@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import java.io.IOException
 import javax.inject.Inject
@@ -59,6 +60,7 @@ internal class GuestShareStore(
 
     private val store by prefs
     private val records = MutableStateFlow<List<GuestRecord>?>(null)
+    private var hosts: Set<String>? = null
 
     /** Empty until [load] has read the disk. */
     val all: StateFlow<List<GuestRecord>?> = records.asStateFlow()
@@ -86,6 +88,29 @@ internal class GuestShareStore(
     @Synchronized
     fun forgetInMemory() {
         records.value = null
+        hosts = null
+    }
+
+    /** The foreign servers the guest said yes to; under the same vault, a host is as private as an owner's name. */
+    @Synchronized
+    fun trustedHosts(): Set<String> {
+        hosts?.let { return it }
+        val read = store.getString(KEY_HOSTS, null)?.let { saved ->
+            when (val f = vault.open(saved)) {
+                is VaultFinding.Readable -> runCatching { json.decodeFromString(HOSTS, f.plaintext).toSet() }.getOrDefault(emptySet())
+                VaultFinding.Gone -> emptySet()
+                VaultFinding.LockedState -> throw IOException("guest vault locked")
+            }
+        }.orEmpty()
+        hosts = read
+        return read
+    }
+
+    @Synchronized
+    fun trustHost(host: String) {
+        val all = trustedHosts() + host
+        store.edit(commit = true) { putString(KEY_HOSTS, vault.encrypt(json.encodeToString(HOSTS, all.sorted()))) }
+        hosts = all
     }
 
     fun find(id: String): GuestRecord? = load().firstOrNull { it.id == id }
@@ -109,6 +134,8 @@ internal class GuestShareStore(
     companion object {
         const val FILE = "guest_shares"
         private const val KEY = "records"
+        private const val KEY_HOSTS = "trusted_hosts"
+        private val HOSTS = ListSerializer(String.serializer())
         private val LIST = ListSerializer(GuestRecord.serializer())
     }
 }

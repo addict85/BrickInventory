@@ -1572,6 +1572,10 @@
     <string name="share_redeem_text">Jemand teilt die eigene Sammlung auf %1$s mit dir, nur zum Ansehen. Damit sie sich auf diesem Gerät öffnet, schicken wir einen Code an die E-Mail-Adresse, an die die Einladung ging.</string>
     <string name="share_redeem_server">Server: %1$s</string>
     <string name="share_redeem_local">Diese Adresse liegt auf diesem Gerät oder in einem lokalen Netz. Öffne die Freigabe nur, wenn du weisst, wer von dort teilt.</string>
+    <string name="share_foreign_title">Fremder Server</string>
+    <string name="share_foreign_text">Dieser Link führt zu %1$s, nicht zu deinem eigenen Server. Was er zeigt, kommt von dort und nicht aus deiner Sammlung. Fahre nur fort, wenn du eine Einladung von diesem Server erwartest.</string>
+    <string name="share_foreign_trust">Diesem Server vertrauen</string>
+    <string name="share_foreign_cancel">Abbrechen</string>
     <string name="share_send_code">Code senden</string>
     <string name="share_code_sent">Wir haben dir einen Code per E-Mail geschickt. Er gilt 15 Minuten.</string>
     <string name="share_code_label">Code aus der E-Mail</string>
