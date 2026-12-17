@@ -11,7 +11,7 @@ import { userId, signedInUserId } from '../../http/userId';
 import { sendError } from '../../http/httpResponse';
 import { attempts } from '../../infra/result';
 import type { AccountServices } from '../area';
-import { deviceSecret } from './deviceCookie';
+import { deviceSecret, sentDeviceSecret } from './deviceCookie';
 import type { AppConfig } from '../../infra/config';
 import { bodyProofHolds } from '../../http/bodyDigest';
 import { proofRefusal } from './requestProof';
@@ -35,13 +35,15 @@ export function address(req: Request): string {
 
 export function login(
   account: AccountServices,
+  config: Readonly<AppConfig>,
   req: Request,
   username: string | null | undefined,
   password: string | null | undefined,
   code?: string | number | null | undefined,
   passkeyResponse?: unknown,
 ): Promise<LoginResult> {
-  return account.checkCredentials({ ip: address(req) }, username, password, code, passkeyResponse);
+  const device = sentDeviceSecret(req, config);
+  return account.checkCredentials({ ip: address(req), device }, username, password, code, passkeyResponse);
 }
 
 /** New session id against session fixation; save immediately so the next request already knows the new id.

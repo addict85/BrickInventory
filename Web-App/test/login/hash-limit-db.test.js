@@ -119,10 +119,12 @@ test('with a full limit, the login answers 503', { concurrency: 1 }, async t => 
 
   const session = {};
   const { base } = testServer(_req, { session, t });
+  // One browser throughout: its device cookie makes the sign-in known after the first success.
+  const DEVICE = `schranke-${process.pid}`.padEnd(43, 'x');
   const post = async (route, body) => {
     const r = await fetch(`${base}/api/v2/auth${route}`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', cookie: `device=${DEVICE}; __Host-device=${DEVICE}` },
       body: JSON.stringify(body),
     });
     return { status: r.status, body: await r.json() };
@@ -147,7 +149,7 @@ test('with a full limit, the login answers 503', { concurrency: 1 }, async t => 
   const afterwards = await post('/login', { username: NAME, password: PASS });
   assert.equal(afterwards.status, 200, JSON.stringify(afterwards.body));
 
-  // Now the login from here is known: it waits at the front, a foreign one is rejected.
+  // Now the login on this device is known: it waits at the front, a foreign one is rejected.
   for (let i = 0; i < cores * 9; i++) occupied.push(hashGate.run(() => new Promise(r => open.push(r))));
   try {
     delete session.userId;

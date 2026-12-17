@@ -37,6 +37,11 @@ function fromHeader(header: string, name: string): string | null {
   return null;
 }
 
+/** Only the secret the browser sent, without making one: the login's "known device" check. */
+export function sentDeviceSecret(req: Request, k: Readonly<AppConfig>): string | null {
+  return fromHeader(String(req.headers?.cookie ?? ''), deviceCookieName(k));
+}
+
 /** The secret the browser sent, or a new one. Set again at every sign-in: a browser in use keeps
  * its cookie past the 400 days and stays known. Not over http where it would need Secure, like the
  * session cookie: the browser would drop it. */

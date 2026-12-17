@@ -118,7 +118,7 @@ async function postAuthLogin(
 ) {
   const { username, password, code: secondCode, without_token, passkey } = req.input;
   if (!devicesNameContentValid(req.input.label)) failDomain('invalid', 'device_name_invalid');
-  const check = await login(d.account, req, username, password, secondCode, passkey);
+  const check = await login(d.account, d.config, req, username, password, secondCode, passkey);
   if (!check.ok) loginRejections(check.refusal);
   // A full-scope token carries admin rights: a password alone (phishable) mints only `app`.
   const wish = check.method === 'password' ? { ...req.input, scope: 'app' } : req.input;

@@ -1,8 +1,8 @@
 /**
- * Daily limit per account: a known address bypasses the brake per account; after 50
- * failed attempts in 24 hours the password therefore only counts together with the code of the
- * second factor. Unknown addresses count together, every known one on its own: a stranger
- * thus does not lock the owner out on the owner's devices. The owner with a factor still gets
+ * Daily limit per account: a known device (the browser's device cookie) bypasses the brake per
+ * account; after 50 failed attempts in 24 hours the password therefore only counts together with
+ * the code of the second factor. Unknown devices count together, every known one on its own: a
+ * stranger thus does not lock the owner out on the owner's devices. The owner with a factor still gets
  * in, without a factor via „Passwort vergessen“ (that clears the counters); he gets a mail.
  *
  * Above the limit the refusal is a missing or wrong code's (401), not a 429 of its own: that told an
@@ -88,10 +88,12 @@ test('daily login limit per account', { concurrency: 1 }, async t => {
     return zf.hotp(zf.fromBase32(secret), zf.timeStep(Date.now()));
   };
   const { base } = testServer(_req, { t });
+  const DEVICE = `tagesgrenze-${P}`.padEnd(43, 'x');
   const signIn = async (name, password, withCode) => {
     const r = await fetch(`${base}${AUTH}/login`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      // A fixed device secret: the first successful sign-in makes this browser known.
+      headers: { 'content-type': 'application/json', cookie: `device=${DEVICE}; __Host-device=${DEVICE}` },
       body: JSON.stringify({
         username: name,
         password: password,
@@ -101,13 +103,13 @@ test('daily login limit per account', { concurrency: 1 }, async t => {
     });
     return { status: r.status, body: await r.json().catch(() => null) };
   };
-  /** The shared counter of unknown addresses, or with `hier` the one of this known address. */
+  /** The shared counter of unknown devices, or with `atHere` the one of this known device. */
   const tagKey = async (name, atHere) => {
     if (!atHere) return `login-tag|konto:${id[name]}`;
     const b = await db.get('SELECT key FROM rate_limit_attempts WHERE key LIKE $1', [
-      `login-bekannt|%|konto:${id[name]}`,
+      `login-known-device|%|konto:${id[name]}`,
     ]);
-    return `login-tag|konto:${id[name]}|${b.key.split('|')[1]}`;
+    return `login-tag|konto:${id[name]}|d:${b.key.split('|')[1]}`;
   };
   const dailyCounter = async (name, atHere) =>
     (await db.get('SELECT count FROM rate_limit_attempts WHERE key = $1', [await tagKey(name, atHere)]))?.count ?? 0;
@@ -118,15 +120,15 @@ test('daily login limit per account', { concurrency: 1 }, async t => {
       [await tagKey(name, atHere), n],
     );
 
-  // Both accounts log in once from here: the address is known from now on.
+  // Both accounts log in once on this device: it is known from now on.
   assert.equal((await signIn(WITHOUT, PASS)).status, 200);
   assert.equal((await signIn(WITH, PASS, await code())).status, 200);
 
   await t.test('the 50th failed attempt reaches the limit, the owner gets a mail', async () => {
     await setCounter(WITHOUT, 48, true);
     assert.equal((await signIn(WITHOUT, 'falsch-geraten-1')).status, 401);
-    assert.equal(await dailyCounter(WITHOUT, true), 49, 'a failed attempt from a known address counts');
-    assert.equal(await dailyCounter(WITHOUT), 0, '… at this address, not in the shared counter');
+    assert.equal(await dailyCounter(WITHOUT, true), 49, 'a failed attempt from a known device counts');
+    assert.equal(await dailyCounter(WITHOUT), 0, '… on this device, not in the shared counter');
     assert.equal((await signIn(WITHOUT, 'falsch-geraten-2')).status, 401);
     assert.equal(await dailyCounter(WITHOUT, true), 50);
     assert.ok(
@@ -135,7 +137,7 @@ test('daily login limit per account', { concurrency: 1 }, async t => {
     );
   });
 
-  await t.test('above the limit: the password alone is not enough, even from the known address', async () => {
+  await t.test('above the limit: the password alone is not enough, even from the known device', async () => {
     const r = await signIn(WITHOUT, PASS);
     assert.equal(r.status, 401, JSON.stringify(r.body));
     assert.equal(r.body.code, 'second_factor_required');
@@ -176,13 +178,13 @@ test('daily login limit per account', { concurrency: 1 }, async t => {
     assert.equal((await signIn(WITHOUT, fresh)).status, 200);
   });
 
-  await t.test('50 failed attempts by a stranger do not lock the known address, an unknown one is locked', async () => {
+  await t.test('50 failed attempts by a stranger do not lock the known device, an unknown one is locked', async () => {
     const fresh = 'neues-Passwort-nach-Link-17';
     await setCounter(WITHOUT, 50);
     const r = await signIn(WITHOUT, fresh);
     assert.equal(r.status, 200, JSON.stringify(r.body));
-    // Without a known row the same address is foreign: there the shared counter applies.
-    await db.run('DELETE FROM rate_limit_attempts WHERE key LIKE $1', [`login-bekannt|%|konto:${id[WITHOUT]}`]);
+    // Without a known row the same device is foreign: there the shared counter applies.
+    await db.run('DELETE FROM rate_limit_attempts WHERE key LIKE $1', [`login-known-device|%|konto:${id[WITHOUT]}`]);
     assert.equal((await signIn(WITHOUT, fresh)).body?.code, 'second_factor_required');
   });
 

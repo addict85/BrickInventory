@@ -15,6 +15,10 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## Jüngste Fassung
 
+- Anmeldung: Als „bekannt“ (Ausnahme von Konto- und Adressbremse, Vorrang unter Last) gilt jetzt der
+  Browser, der sich schon angemeldet hat (Geräte-Cookie), nicht mehr die Adresse. Ein Fremder hinter
+  demselben Router oder Proxy trifft so auf die Bremse des Kontos. Jeder Browser verliert den Vorrang
+  einmal bis zur nächsten Anmeldung.
 - Registrierung: Die Mail „Benutzername schon vergeben“ geht serverweit höchstens zehnmal je Stunde
   hinaus; darüber bleibt sie still aus. Die Bremse je Zieladresse zählt `name+tag@` wie `name@`.
 - **Betreiber:** Ein Prozess mit `ROLE=both` oder ohne `ROLE` startet im Betrieb nicht mehr; das Image

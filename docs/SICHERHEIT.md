@@ -339,10 +339,15 @@ betreibt, setzt beides ebenso.
   Passwort erst danach zeigen); ein geänderter Name blendet es wieder aus.
 - Sperre je Adresse und je Konto mit wachsender Wartezeit:
   `src/account/loginLimiter.ts` — `login-lock-db`, `ip-throttle-parallel-db`.
+- „Bekannt“ ist ein Browser, der sich mit diesem Konto schon angemeldet hat
+  (Geräte-Cookie `__Host-device`, 30 Tage), nicht eine Adresse: Ein Fremder
+  hinter demselben NAT oder Proxy erbt so die Ausnahme des Inhabers von der
+  Kontobremse und der Adresssperre nicht. Die App schickt kein Geräte-Cookie
+  und gilt nie als bekannt — `login-lock-db`, `login-spraying-db`,
+  `login-known-device-db`.
 - Tagesgrenze: Nach 50 Fehlversuchen in 24 Stunden gilt das Passwort nur noch
-  mit zweitem Faktor. Unbekannte Adressen zählen gemeinsam, jede bekannte
-  Adresse (dort zuletzt erfolgreich angemeldet, 30 Tage) für sich; ein Fremder
-  sperrt den Inhaber so nicht an seinen Geräten aus. „Passwort vergessen“ leert
+  mit zweitem Faktor. Unbekannte Geräte zählen gemeinsam, jedes bekannte
+  Gerät für sich; ein Fremder sperrt den Inhaber so nicht an seinen Geräten aus. „Passwort vergessen“ leert
   alle Zähler. Ohne zweiten Faktor bekommt der Inhaber für einen gesperrten neuen
   Ort einen signierten, einmal gültigen Link, der diese Adresse einen Tag lang wie
   eine bekannte zählen lässt (je Adresse eine Mail pro Stunde, zehn am Tag):
@@ -697,9 +702,11 @@ betreibt, setzt beides ebenso.
   im Klartext und werden nach einem Tag aufgeräumt. `login-bekannt|…` (Vorrang
   bekannter Anmeldungen, 30 Tage) und `login-erfolg|…` (1 Tag) tragen statt der
   IP deren HMAC mit eigenem Teilschlüssel des Datenschlüssels, Konten stehen
-  als `konto:<id>` oder als HMAC des Namens — `login-known-address-db`.
-  Bei der Umstellung verlor jede bekannte Adresse einmal den Vorrang, bis zur
-  nächsten erfolgreichen Anmeldung.
+  als `konto:<id>` oder als HMAC des Namens. Seit „bekannt“ am Geräte-Cookie hängt,
+  heissen sie `login-known-device|…` und `login-device-success|…` und tragen das HMAC
+  des Gerätegeheimnisses, nie das Geheimnis oder die Adresse — `login-known-device-db`.
+  Die alten Zeilen räumt die Bereinigung ab; jeder Browser verliert den Vorrang
+  einmal bis zur nächsten erfolgreichen Anmeldung.
 
 ### Lieferkette (5)
 - Actions per Commit-SHA, Images per Digest — zizmor (`security.yml`), `compose-hardening`.
@@ -1122,11 +1129,12 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
   hat, kann vor der App einen eigenen Anfrageschlüssel hinterlegen; die App bekommt dann
   `device_key_exists`, ihre Anfragen scheitern und sie meldet sich ab. Der Eindringling bleibt,
   bis der Zugang in der Geräteliste endet (Hinweis-Mail „Neue Anmeldung“ wie bisher).
-- **Tagesgrenze von unbekannten Adressen**: 50 Fehlversuche eines Fremden
-  sperren die Passwortanmeldung ohne zweiten Faktor für einen Tag an jeder
-  Adresse, an der sich der Inhaber noch nicht angemeldet hat (neues Gerät,
-  neues Netz). Bekannte Adressen, Passkey und „Passwort vergessen“ bleiben
-  offen; die Mail an den Inhaber meldet die Grenze.
+- **Tagesgrenze an unbekannten Geräten**: 50 Fehlversuche eines Fremden
+  sperren die Passwortanmeldung ohne zweiten Faktor für einen Tag auf jedem
+  Gerät, mit dem sich der Inhaber noch nicht angemeldet hat (neuer Browser,
+  gelöschte Cookies, die App). Bekannte Browser, Passkey, der Freigabelink
+  der Mail und „Passwort vergessen“ bleiben offen; die Mail an den Inhaber
+  meldet die Grenze.
 - **Passkeys ohne zweiten Faktor**: Ein Konto ohne TOTP kann sich mit Passkey
   ODER Passwort anmelden; der Passkey verschärft die Passwortanmeldung nicht.
   Passkeys brauchen einen Namen in `APP_BASE_URL` (keine IP-Adresse).

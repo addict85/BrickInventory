@@ -11,7 +11,7 @@
  *   C  createToken() without capTokens() → red: “at most 50 tokens …”
  *   D  capTokens() without `ersetzt_durch IS NULL` → red: the same check (the
  *      exchanged token in its overlap dropped)
- *   E  knownLogin() without the counter `login-erfolg` → red: “after 30
+ *   E  knownLogin() without the success counter → red: “after 30
  *      logins …”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -149,14 +149,15 @@ test('upper limits for sessions, tokens and priority', { concurrency: 1 }, async
     );
   });
 
-  await t.test('after 30 logins per address and account only without priority', async () => {
+  await t.test('after 30 logins per device and account only without priority', async () => {
     const L = _req('src/account/loginLimiter.js');
-    const ip = '203.0.113.77';
-    assert.equal(await L.knownLogin(ip, NAME), false, 'an unknown device has no priority');
-    for (let i = 0; i < L.SUCCESSES_WITH_PRIORITY - 1; i++) await L.loginSucceeded(ip, NAME);
-    assert.equal(await L.knownLogin(ip, NAME), true);
-    await L.loginSucceeded(ip, NAME);
-    assert.equal(await L.knownLogin(ip, NAME), false, 'after 30 sign-ins …');
+    const ip = '203.0.113.77',
+      device = `grenze-geraet-${process.pid}`.padEnd(43, 'x');
+    assert.equal(await L.knownLogin(device, NAME), false, 'an unknown device has no priority');
+    for (let i = 0; i < L.SUCCESSES_WITH_PRIORITY - 1; i++) await L.loginSucceeded(ip, NAME, device);
+    assert.equal(await L.knownLogin(device, NAME), true);
+    await L.loginSucceeded(ip, NAME, device);
+    assert.equal(await L.knownLogin(device, NAME), false, 'after 30 sign-ins …');
     assert.equal(await L.loginAllowed(ip, NAME), null, 'the soft limit does not lock');
     await L.giveLoginSpaceFree(ip, NAME);
   });

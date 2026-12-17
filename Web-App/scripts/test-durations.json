@@ -315,7 +315,7 @@
  "test/login/login-daily-limit-db.test.js": 4.5,
  "test/login/login-fields-empty-browser.test.js": 3.1,
  "test/login/login-is-enough-db.test.js": 2.1,
- "test/login/login-known-address-db.test.js": 1.1,
+ "test/login/login-known-device-db.test.js": 1.1,
  "test/login/login-limits-reveal-nothing-db.test.js": 4,
  "test/login/login-lock-db.test.js": 7,
  "test/login/login-log-db.test.js": 6.4,

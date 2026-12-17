@@ -30,14 +30,22 @@ const _entered = (name: string) => singleValue(name).toLowerCase();
 const _key = (ip: string, name: string) => `login|${throttleAddress(ip)}|${namedDigest(_entered(name))}`;
 const _addressKey = (ip: string) => `login-adresse|${throttleAddress(ip)}`;
 const _nameKey = (name: string) => `login-name|${singleValue(name).toLowerCase()}`;
-/** The known row lives 30 days and the reading role reads the table: it only
- * holds the HMAC of the address; it stays the same for the same address and keeps counting. */
+/** The release link counts for an address; the reading role reads the table, so only its HMAC. */
 function addressDigest(ip: string): string {
   // biome-ignore lint/plugin/german-names: HKDF purpose of stored values; a new one forgets them
   return searchValue('anmeldeadresse', throttleAddress(ip));
 }
-const _knownKey = (ip: string, name: string) => `login-bekannt|${addressDigest(ip)}|${singleValue(name).toLowerCase()}`;
-const _successKey = (ip: string, key: string) => `login-erfolg|${addressDigest(ip)}|${key}`;
+/** "Known" means this browser signed in to the account before (its device cookie, deviceCookie.ts), not
+ * this address: behind a shared NAT a stranger would otherwise inherit the owner's exemption from the
+ * account's brake. The row lives 30 days and holds only an HMAC of the device secret. */
+function deviceDigest(device: string): string {
+  return searchValue('login-device', device);
+}
+const _knownKey = (device: string, key: string) => `login-known-device|${deviceDigest(device)}|${key}`;
+const _successKey = (device: string, key: string) => `login-device-success|${deviceDigest(device)}|${key}`;
+async function knownDevice(k: AccountContext, device: string | null | undefined, key: string): Promise<boolean> {
+  return !!device && !!(await k.throttle.counterState(_knownKey(device, key), KNOWN_MIN));
+}
 
 /** Name and email of an account count together, otherwise every limit would apply twice.
  * Lower-cased by PostgreSQL as on login: JS turns "İ" into two characters. */
@@ -61,11 +69,16 @@ export type Lock = { code: ErrorCode; vars: { minutes: number } };
 /** Occupies the attempt; loginFailed, loginSucceeded, brakedAttempt or giveLoginSpaceFree release it.
  * @returns a lock the requester caused (address, or address and entered name), `'braked'` when the
  *   account's own brake holds, or null */
-export async function loginAllowed(k: AccountContext, ip: string, username: string): Promise<Lock | 'braked' | null> {
+export async function loginAllowed(
+  k: AccountContext,
+  ip: string,
+  username: string,
+  device?: string | null,
+): Promise<Lock | 'braked' | null> {
   const key = await accountKey(k, username);
-  // Known: only the lock per address and account. Total lock and waiting time could otherwise
+  // Known device: only the lock per address and entered name. Total lock and waiting time could otherwise
   // be turned against the owner; behind a proxy everyone shares one address.
-  const known = !!(await k.throttle.counterState(_knownKey(ip, key), KNOWN_MIN));
+  const known = await knownDevice(k, device, key);
   const total = await k.throttle.reserve(
     _addressKey(ip),
     WINDOW_MIN,
@@ -118,25 +131,25 @@ export async function loginFailed(
   k: AccountContext,
   ip: string,
   username: string,
+  device?: string | null,
 ): Promise<{ n: number; dailyLimit: boolean }> {
   const key = await accountKey(k, username);
   await k.throttle.countAttempt(_key(ip, username), WINDOW_MIN);
   const n = await k.throttle.countAttempt(_nameKey(key), WINDOW_MIN);
   await k.throttle.countAttempt(_addressKey(ip), WINDOW_MIN);
-  const tag = await k.throttle.countAttempt(await _tagKey(k, ip, key), ACCOUNT_WINDOW_MIN);
+  const tag = await k.throttle.countAttempt(await _tagKey(k, ip, key, device), ACCOUNT_WINDOW_MIN);
   return { n, dailyLimit: tag === MAX_PER_ACCOUNT_DAY };
 }
 
-/** A known address bypasses the brake per account; whoever sits there would otherwise guess 480 times a day.
+/** A known device bypasses the brake per account; whoever holds it would otherwise guess 480 times a day.
  * Above that the password only applies with a second factor; passkey and "forgot password" stay
- * open, resetting clears the counter. Known addresses count separately: otherwise
+ * open, resetting clears the counter. Known devices and released addresses count separately: otherwise
  * a stranger with 50 attempts would lock the owner out even on their own devices. */
 const MAX_PER_ACCOUNT_DAY = 50;
-async function _tagKey(k: AccountContext, ip: string, key: string): Promise<string> {
-  const own =
-    !!(await k.throttle.counterState(_knownKey(ip, key), KNOWN_MIN)) ||
-    !!(await k.throttle.counterState(_releaseKey(key, addressDigest(ip)), ACCOUNT_WINDOW_MIN));
-  return own ? `login-tag|${key}|${addressDigest(ip)}` : `login-tag|${key}`;
+async function _tagKey(k: AccountContext, ip: string, key: string, device?: string | null): Promise<string> {
+  if (device && (await knownDevice(k, device, key))) return `login-tag|${key}|d:${deviceDigest(device)}`;
+  const released = !!(await k.throttle.counterState(_releaseKey(key, addressDigest(ip)), ACCOUNT_WINDOW_MIN));
+  return released ? `login-tag|${key}|${addressDigest(ip)}` : `login-tag|${key}`;
 }
 
 /** Above the daily limit a stranger would lock the owner out at every new place: a signed, single-use
@@ -161,8 +174,13 @@ export async function approveLogin(k: AccountContext, token: string): Promise<vo
     failDomain('conflict', 'approval_link_invalid');
   await k.throttle.countAttempt(_releaseKey(`konto:${uid}`, fingerprint), ACCOUNT_WINDOW_MIN);
 }
-export async function dailyLimitReached(k: AccountContext, ip: string, username: string): Promise<boolean> {
-  const key = await _tagKey(k, ip, await accountKey(k, username));
+export async function dailyLimitReached(
+  k: AccountContext,
+  ip: string,
+  username: string,
+  device?: string | null,
+): Promise<boolean> {
+  const key = await _tagKey(k, ip, await accountKey(k, username), device);
   return ((await k.throttle.counterState(key, ACCOUNT_WINDOW_MIN))?.count ?? 0) >= MAX_PER_ACCOUNT_DAY;
 }
 export async function deleteDailyLimit(k: AccountContext, uid: number): Promise<void> {
@@ -206,25 +224,38 @@ export function reportLogin(details: { ip?: string | undefined; account: number;
   });
 }
 
-export async function loginSucceeded(k: AccountContext, ip: string, username: string): Promise<void> {
+export async function loginSucceeded(
+  k: AccountContext,
+  ip: string,
+  username: string,
+  device?: string | null,
+): Promise<void> {
   const key = await accountKey(k, username);
   await k.throttle.forgetCounter(_key(ip, username));
   await k.throttle.forgetCounter(_nameKey(key));
   // Only release: a success does not reset the address counter after failed attempts against other accounts.
   await k.throttle.releaseSlot(_addressKey(ip));
-  await k.throttle.countAttempt(_knownKey(ip, key), KNOWN_MIN);
-  await k.throttle.countAttempt(_successKey(ip, key), WINDOW_MIN);
+  // An app sends no device cookie: it stays unknown and meets the account's brake like any stranger.
+  if (!device) return;
+  await k.throttle.countAttempt(_knownKey(device, key), KNOWN_MIN);
+  await k.throttle.countAttempt(_successKey(device, key), WINDOW_MIN);
 }
 
 /** Soft limit: whoever logs in more often only loses the priority. A hard one would hit
  * the owner, and against the load the locks and the limit already work. */
 export const SUCCESSES_WITH_PRIORITY = 30;
 
-/** This address last logged in with this name, and not too often. */
-export async function knownLogin(k: AccountContext, ip: string, username: string): Promise<boolean> {
+/** This device last logged in with this name, and not too often. */
+export async function knownLogin(
+  k: AccountContext,
+  device: string | null | undefined,
+  username: string,
+): Promise<boolean> {
   const key = await accountKey(k, username);
-  if (!(await k.throttle.counterState(_knownKey(ip, key), KNOWN_MIN))) return false;
-  return ((await k.throttle.counterState(_successKey(ip, key), WINDOW_MIN))?.count ?? 0) < SUCCESSES_WITH_PRIORITY;
+  if (!device || !(await knownDevice(k, device, key))) return false;
+  return (
+    ((await k.throttle.counterState(_successKey(device, key), WINDOW_MIN))?.count ?? 0) < SUCCESSES_WITH_PRIORITY
+  );
 }
 
 /** Every unknown name creates a row; without cleanup the table would grow with every guess. */
