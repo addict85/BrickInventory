@@ -53,7 +53,8 @@ function sendPlaceholder(res: Response) {
     return res.status(404).end();
   }
   res.setHeader('Content-Type', 'image/svg+xml');
-  res.setHeader('Cache-Control', 'private, max-age=3600');
+  // The server asks the CDN again only after days (imageMisses.ts); a day here spares the scroll the round trip.
+  res.setHeader('Cache-Control', 'private, max-age=86400');
   return res.status(200).end(placeholder);
 }
 

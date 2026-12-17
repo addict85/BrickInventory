@@ -33,6 +33,7 @@
  *      red: “images/sets counts in the cap …” (0 instead of 1 deleted)
  *   L  (07.12.2026) the 429 with Retry-After tick.waitMin * 60 again → red: “the fourth foreign image
  *      is throttled …” (Retry-After 60)
+ *   M  (17.12.2026) the placeholder back to `max-age=3600` → red: “a missing image comes as a placeholder …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -216,12 +217,18 @@ test('a missing image comes as a placeholder, and the server remembers it', asyn
     fetched.length = 0;
     const fetchRaw = async () => {
       const r = await fetch(basis + encodeURIComponent(address));
-      return { status: r.status, kind: r.headers.get('content-type'), body: Buffer.from(await r.arrayBuffer()) };
+      return {
+        status: r.status,
+        kind: r.headers.get('content-type'),
+        cache: r.headers.get('cache-control'),
+        body: Buffer.from(await r.arrayBuffer()),
+      };
     };
     const erst = await fetchRaw();
     assert.equal(erst.status, 200, 'A 404 of the CDN goes to the browser as an error');
     assert.equal(erst.kind, 'image/svg+xml');
     assert.ok(erst.body.equals(placeholder), 'The placeholder is not delivered');
+    assert.equal(erst.cache, 'private, max-age=86400', 'the browser asks for the placeholder again within the day');
     assert.equal(fetched.length, 2, 'Before giving up the proxy asks once more without a referer');
     const secondTry = await fetchRaw();
     assert.ok(secondTry.status === 200 && secondTry.body.equals(placeholder));
