@@ -32,12 +32,15 @@ export interface CatalogChoice {
   untilYear?: number | null;
 }
 
-/** A capture placeholder ('Set …' without data) would only reveal that someone captured the number. */
-const PLACEHOLDER = `(rb.source = 'api' AND rb.name = 'Set ' || rb.set_num
-  AND rb.year IS NULL AND rb.theme_id IS NULL AND rb.num_parts IS NULL)`;
+/** A capture row ('api': a placeholder or a set fetched for one account) exists because some account recorded
+ * the number; only the CSV is everyone's catalog. Shown only to the scope ($1) that holds the set. */
+const CAPTURE = `rb.source = 'api'`;
+const heldInScope = (l: CatalogReadContract) =>
+  `EXISTS (SELECT 1 FROM ${l.setHoldings('= ANY($1)')} h WHERE h.set_number = rb.set_num)`;
 
+/** params[0] must be the scope's account ids. */
 function catalogWhere(l: CatalogReadContract, f: CatalogChoice, params: unknown[]): string {
-  const where: string[] = [`NOT ${PLACEHOLDER}`];
+  const where: string[] = [`(NOT ${CAPTURE} OR ${heldInScope(l)})`];
   // "75192" also matches "75192-1".
   if (f.q) {
     params.push(containsPattern(f.q));
@@ -61,8 +64,14 @@ function catalogWhere(l: CatalogReadContract, f: CatalogChoice, params: unknown[
   return `WHERE ${where.join(' AND ')}`;
 }
 
-export function setsPerYearFiltered(db: DbInterface, l: CatalogReadContract, f: CatalogChoice, descending: boolean) {
-  const params: unknown[] = [];
+export function setsPerYearFiltered(
+  db: DbInterface,
+  l: CatalogReadContract,
+  accounts: number[],
+  f: CatalogChoice,
+  descending: boolean,
+) {
+  const params: unknown[] = [accounts];
   return db.all<{ year: number | null; n: number }>(
     `SELECT rb.year, COUNT(*)::int AS n FROM rb_sets rb ${catalogWhere(l, f, params)}
                   GROUP BY rb.year ORDER BY rb.year ${descending ? 'DESC NULLS FIRST' : 'ASC NULLS LAST'}`,
@@ -101,8 +110,13 @@ const ownershipJoin = (
                     FROM ${l.setHoldings('= ANY($1)')} s ${l.setQuantityJoin('s', 'sm', '= ANY($1)')}
                    GROUP BY s.set_number) b ON b.set_number = rb.set_num`;
 
-export async function catalogCount(db: DbInterface, l: CatalogReadContract, f: CatalogChoice): Promise<number> {
-  const params: unknown[] = [];
+export async function catalogCount(
+  db: DbInterface,
+  l: CatalogReadContract,
+  accounts: number[],
+  f: CatalogChoice,
+): Promise<number> {
+  const params: unknown[] = [accounts];
   return (
     (await db.get<{ n: number }>(`SELECT COUNT(*)::int AS n FROM rb_sets rb ${catalogWhere(l, f, params)}`, params))
       ?.n ?? 0
@@ -142,7 +156,7 @@ export function catalogRow(db: DbInterface, l: CatalogReadContract, accounts: nu
        FROM rb_sets rb
        ${IMAGE_JOIN}
        ${ownershipJoin(l)}
-      WHERE rb.set_num = $2 AND (b.set_number IS NOT NULL OR NOT ${PLACEHOLDER})`,
+      WHERE rb.set_num = $2 AND (b.set_number IS NOT NULL OR NOT ${CAPTURE})`,
     [accounts, setNumber],
   );
 }

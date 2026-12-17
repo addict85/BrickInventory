@@ -15,6 +15,9 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## Jüngste Fassung
 
+- Katalog und Set-Infos: Ein Set, das nur durch die Erfassung eines anderen Kontos in den Katalog kam
+  (nicht in der Rebrickable-CSV), erscheint für andere Konten nicht mehr in `/sets/info`, Katalogliste,
+  Jahresverteilung und Katalogdetail.
 - Anmeldung: Als „bekannt“ (Ausnahme von Konto- und Adressbremse, Vorrang unter Last) gilt jetzt der
   Browser, der sich schon angemeldet hat (Geräte-Cookie), nicht mehr die Adresse. Ein Fremder hinter
   demselben Router oder Proxy trifft so auf die Bremse des Kontos. Jeder Browser verliert den Vorrang

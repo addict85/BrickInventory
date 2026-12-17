@@ -14,6 +14,7 @@ export function buildCatalogRouter(d: Pick<Services, 'account' | 'catalog'>) {
   router.endpoint('GET /api/v2/catalog/year-distribution', requireToken, async req => {
     const q = req.queryArgs;
     const years = await d.catalog.yearDistribution(
+      req.apiUser.user_id,
       { q: (q.q ?? '').trim(), themeId: q.theme_id || null },
       q.sort !== 'year_asc',
     );

@@ -540,8 +540,11 @@ betreibt, setzt beides ebenso.
   zeigt die Katalogsuche Set-Bilder allen; `imageReleased()` in `src/images/imageScope.ts` prüft nur
   den Pfad). Im Blickfeld bleiben Anleitungen (`/data/instructions/…` nur zu Sets im Bestand des
   Haushalts, fremd und fehlend antworten gleich mit 404: `instructionReleased()` —
-  `idor-matrix-db`) und ein fremder Platzhalter-Eintrag: `/sets/info` antwortet für ihn wie für
-  eine nie erfasste Nummer (`setInfoForAccount()` in `src/sets/content.ts`).
+  `idor-matrix-db`) und fremde Erfassungszeilen (`rb_sets.source = 'api'`: Platzhalter oder für ein
+  Konto nachgeladene Sets, die die Rebrickable-CSV nicht kennt): `/sets/info`, Katalogliste,
+  Jahresverteilung und Katalogdetail antworten für sie wie für eine nie erfasste Nummer; nur der
+  Haushalt, der das Set hält, sieht sie (`setInfoForAccount()` in `src/sets/content.ts`,
+  `catalogWhere()` in `src/catalog/repository/catalogSearch.ts`) — `catalog-capture-rows-db`.
 - Teile-Import (`POST /sets/:setNumber/parts`) nur für Sets im Blickfeld, für
   deren Besitzer: `routes/api/sets.ts` — `parts-import-ownership-db`.
 - Die Haushaltswährung stellt nur das Hauptkonto (Unterkonto: 403
@@ -1174,11 +1177,11 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
   sieht ein anderer Prozess eine beendete Sitzung bis zu 5 s später als
   beendet (im eigenen Prozess sofort).
 - **ZAP ohne Anmeldung**: Der Baseline-Lauf sieht nur die öffentlichen Seiten.
-- **Gemeinsamer Set-Katalog**: `set_catalog` füllt sich beim Erfassen. Name
-  und Daten eines Sets (etwa über `/sets/info`) verraten deshalb weiterhin,
-  dass es jemand auf dem Server erfasst hat — nur das Bild nicht mehr. Ebenso
-  erscheinen geteilte Anleitungen eines selbst erfassten Sets sofort, wenn sie
-  schon jemand geladen hatte.
+- **Geteilte Anleitungen**: `shared_instructions` gilt serverweit je Setnummer. Ausgeliefert werden
+  sie nur zu Sets im eigenen Bestand; wer ein Set erfasst, dessen Anleitungen schon jemand geladen
+  hatte, sieht sie aber sofort statt nach dem Abruf und erfährt so, dass es irgendwann ein anderes
+  Konto erfasst hatte (nicht welches, nicht wann). Hingenommen: Anleitungen sind öffentlich, und je
+  Konto neu laden kostete jedem Haushalt die Kontingente der Quellen.
 - **Bilder der Container** (`postgres`, die Basis von `Dockerfile.caddy`, ZAP)
   sind per Digest fest und veralten damit; Dependabot schlägt neue Fassungen vor
   (ZAP und die Dienst-Container der Workflows nicht). Eine hingenommene Lücke

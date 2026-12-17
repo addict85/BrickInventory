@@ -26,7 +26,8 @@ export function setMaster(db: DbInterface, setNumber: string) {
     `SELECT ${SET.name} AS name, ${SET.year} AS year, ${SET.theme} AS theme,
            ${SET.parts} AS pieces, ${SET.minifigs} AS minifigs, c.image_url, c.image_local,
            ${SET.name} = 'Set ' || rs.set_num AND ${SET.year} IS NULL AND ${SET.theme} IS NULL
-             AND ${SET.parts} IS NULL AS placeholder
+             AND ${SET.parts} IS NULL AS placeholder,
+           rs.source = 'api' AS captured
       FROM (SELECT $1::text AS nr) x
       ${setMasterJoin('x.nr')}
       LEFT JOIN ${setCatalogTable()} c ON c.set_number = x.nr
