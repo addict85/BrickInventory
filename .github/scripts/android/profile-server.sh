@@ -14,7 +14,7 @@ PROFILE_USER="$user" PROFILE_PASSWORD="$password" node scripts/ops/profile-accou
 CA_DIR="$RUNNER_TEMP/ca" sh scripts/ops/setup-ca.sh "$PROFILE_HOST"
 fingerprint=$(openssl x509 -in "$RUNNER_TEMP/ca/root.crt" -pubkey -noout \
   | openssl pkey -pubin -outform der | openssl dgst -sha256 -r | cut -d' ' -f1)
-SESSION_SECRET=$(openssl rand -hex 32) PORT=3000 APP_BASE_URL="$server" DB_SUPERUSER_ALLOWED=1 \
+SESSION_SECRET=$(openssl rand -hex 32) PORT=3000 APP_BASE_URL="$server" DB_ALLOW_SUPERUSER=1 \
   nohup node dist/server.js > "$RUNNER_TEMP/server.log" 2>&1 &
 cat > "$RUNNER_TEMP/Caddyfile" <<EOF
 {
