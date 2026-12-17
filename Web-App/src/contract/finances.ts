@@ -350,6 +350,7 @@ export const ValuationResponse = z.looseObject({
 
 export const routes = {
   'GET /api/v2/sets/:setNumber/price': {
+    access: 'login',
     clients: CALLERS.appOwnRead,
     response: SetPriceResponse,
     query: query({
@@ -361,38 +362,49 @@ export const routes = {
     }),
   },
   'GET /api/v2/sets/:setNumber/price-history': {
+    access: 'login',
     small: true,
     response: PriceHistoryResponse,
     query: query({ accounts: Q.accounts }),
   },
   'GET /api/v2/parts/:partNumber/:colorId/price-history': {
+    access: 'login',
     small: true,
     response: PriceHistoryResponse,
     query: query({ accounts: Q.accounts }),
   },
   'GET /api/v2/minifigs/:figNumber/price-history': {
+    access: 'login',
     small: true,
     response: PriceHistoryResponse,
     query: query({ accounts: Q.accounts }),
   },
   'GET /api/v2/finance/parts-valuation': {
+    access: 'login',
     response: PartsValuationResponse,
     query: query({ accounts: Q.accounts, ...PAGE }),
   },
   'GET /api/v2/finance/minifigs-valuation': {
+    access: 'login',
     response: FigsValuationResponse,
     query: query({ accounts: Q.accounts, ...PAGE }),
   },
   'GET /api/v2/finance/pnl': {
+    access: 'login',
     clients: CALLERS.appOwnRead,
     response: PnlResponse,
     query: query({ accounts: Q.accounts, ...PAGE }),
   },
-  'GET /api/v2/finance/valuation': { response: ValuationResponse, query: query({ accounts: Q.accounts, ...PAGE }) },
+  'GET /api/v2/finance/valuation': {
+    access: 'login',
+    response: ValuationResponse,
+    query: query({ accounts: Q.accounts, ...PAGE }),
+  },
   'GET /api/v2/finance/overview': {
+    access: 'login',
     small: true,
     response: FinanceOverviewResponse,
     query: query({ accounts: Q.accounts, period: Q.text(20) }),
   },
-  'GET /api/v2/stats': { response: StatsResponse, query: query({ accounts: Q.accounts }) },
+  'GET /api/v2/stats': { access: 'login', response: StatsResponse, query: query({ accounts: Q.accounts }) },
 } satisfies Record<string, Route>;

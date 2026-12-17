@@ -7,7 +7,8 @@ und Workflow-Eigenschaften `.github/scripts/release-guard.js`. `npm run lint` pr
 dazu, dass die Gegenproben der Tests (`scripts/checks/check-counter-checks.js`) und die in
 Kommentaren genannten Namen (`scripts/checks/check-comment-symbols.js`) noch existieren. Die Übersicht
 aller eigenen Regeln mit Werkzeug und Gegenprobe steht als Daten in `scripts/checks/rules.json`
-(vollständig gehalten von `scripts/checks/check-rules.js`).
+(vollständig gehalten von `scripts/checks/check-rules.js`), lesbar mit Beispielen in
+[`docs/checks.md`](checks.md).
 
 ## Sprachen und Typprüfung
 
@@ -26,7 +27,7 @@ und `api.d.ts`, Ergänzungen fremder Pakete in `types/augmentations.d.ts`.
 `scripts/` ist nach Zweck geteilt: `checks/` (Prüfungen für `npm run lint`/`deps`, mit
 ihren Daten wie `rules.json` und `layers.js`), `generate/` (alles, was Dateien erzeugt:
 Vertrag, Kotlin-Typen, Wortlisten, Schema-Abzug), `ops/` (Betrieb: Sicherung, Schlüssel,
-Zertifikate, Lasttest). Bau und Testlauf (`build-ts.js`, `build-frontend.js`, `version.js`,
+Zertifikate, Lasttest, Demo). Bau und Testlauf (`build-ts.js`, `build-frontend.js`, `version.js`,
 `test-run.js`, `coverage.js`) bleiben oben. Die Betriebsskripte unter ihrem alten Pfad
 (`scripts/backup.sh` …) leiten nur noch weiter (`compat.json`, `script-old-paths`).
 
@@ -84,7 +85,8 @@ src/i18n/         unterste Stufe: Fehler-, Mail- und PDF-Texte Deutsch/Englisch,
   in `buildServices`; Server und Tests rufen dieselbe Funktion.
 - Routen sind Fabriken (`buildXRouter(d)`), rufen Dienste nur über `d`, fangen
   nichts (`biome/thin-routes.grit`) und fassen keine Dateien an (`routes-no-file-system`); den
-  Fehlerweg hängt nur `startup/app.ts` an.
+  Fehlerweg hängt nur `startup/app.ts` an. Entscheidungen wie Drosselung, Empfänger oder ob der
+  Einrichtungsassistent offen ist, trifft der Dienst (`src/management/setupWizard.ts`), nicht die Route.
 - Mehrstufiges Schreiben ist ein Dienst mit `k.transact(async t => …)`; der Rumpf
   schreibt nur über `t` (`biome/transaction-body.grit`), Repositories nehmen den
   `tx` des Aufrufers. Eine Abfrage am ungebundenen Zugang mitten in einer
@@ -92,9 +94,15 @@ src/i18n/         unterste Stufe: Fehler-, Mail- und PDF-Texte Deutsch/Englisch,
 - SQL steht nur in `src/<bereich>/repository*` und `db/`
   (`biome/sql-in-repositories.grit`); Abrufe nach draussen nur über
   `src/infra/fetch.ts`, Klienten nur über `src/externalSources/sources.ts`.
-- Zeit über `k.clock` (Routen und HTTP-Hülle: `d.clock`, reine Funktionen bekommen `now`;
-  `biome/clock.grit`), Konfiguration über `k.config` (Routen: `d.config`); `config()` liest nur
-  der Start (`biome/config-at-start.grit`).
+- Zeit über `k.clock` (Routen, Start und Auftragsworker: `d.clock`, reine Funktionen bekommen
+  `now`; `biome/clock.grit` gilt für `src/`, `routes/`, `startup/`, `jobs/`, `db/` und `clients/`),
+  Konfiguration über `k.config` (Routen: `d.config`); `config()` liest nur der Start
+  (`biome/config-at-start.grit`).
+- Einstellungen: `src/settings/registry.ts` hält je Schlüssel Bereich (global oder Konto),
+  Vorgabe, Leser und Regel. Leser holen globale Werte typisiert über
+  `settings.globalSetting(key)` statt mit eigener Vorgabe; ein Kontoschlüssel ohne Eintrag wird
+  nicht geschrieben. Die Regeln der globalen Werte stehen in `src/contract/globalRules.ts`,
+  weil der Vertrag sie veröffentlicht.
 
 ## Aufbau eines Bereichs
 

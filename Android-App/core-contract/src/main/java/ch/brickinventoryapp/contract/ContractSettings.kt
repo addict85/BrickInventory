@@ -144,7 +144,8 @@ public data class TlsState(
 public data class UserSettings(
     @SerialName("currency") val currency: CurrencyCode,
     @SerialName("price_condition") val priceCondition: Condition,
-    @SerialName("price_cache_ttl") val priceCacheTtl: String,
+    @Deprecated("deprecated, dropped with API version 3; use GET /api/v2/admin/cache-ttl instead", level = DeprecationLevel.ERROR)
+    @SerialName("price_cache_ttl") val priceCacheTtl: String? = null,
     @SerialName("default_price_condition") val defaultPriceCondition: Condition,
     @SerialName("user_default_condition") val userDefaultCondition: Condition?,
     @SerialName("effective_condition") val effectiveCondition: Condition,

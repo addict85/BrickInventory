@@ -96,7 +96,7 @@ async function seed() {
   await db.run('CREATE SCHEMA public');
   await db.initSchema();
   // initSchema() only creates the base tables; account_links and
-  // account_link_invites come from db/migrations/0005. Without this step
+  // account_link_invites come from migration 0005 (folded into db/base.sql). Without this step
   // the test would run against a schema that does not exist in production.
   const client = await db.pool.connect();
   try {

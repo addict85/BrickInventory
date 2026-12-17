@@ -1,7 +1,6 @@
 import type { DbInterface } from '../../../db/database';
 import { marketPriceSql } from '../readPort';
 import type { Tables } from '../../../db/rows';
-import { rbColorsTable } from '../../catalog/readPort';
 
 const PRICE_CACHE_COLS = 'set_number, condition, min_price, avg_price, max_price, qty_avg_price, fetched_at';
 
@@ -77,12 +76,6 @@ export function rememberSetHistory(
   return db.run(
     'INSERT INTO price_history (set_number, condition, currency_code, avg_price, qty_avg_price, min_price, max_price) VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING',
     [setNumber, condition, currency, p.avg, p.qavg, p.min, p.max],
-  );
-}
-
-export function blColors(db: DbInterface) {
-  return db.all<{ id: number; bl_color_id: number }>(
-    `SELECT id, bl_color_id FROM ${rbColorsTable()} rb_colors WHERE bl_color_id IS NOT NULL`,
   );
 }
 

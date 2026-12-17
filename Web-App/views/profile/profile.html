@@ -14,7 +14,7 @@
         <a class="settings-link" href="#account-t-danger" data-click="jumpToAccount" data-arg="account-t-danger" data-i18n="settings.danger_zone">Gefahrenzone</a>
       </div>
 
-      <section class="ssec space-bottom-125" id="profile-settings-card" aria-labelledby="account-t-appearance">
+      <section class="ssec space-bottom-125" id="profile-settings-card" aria-labelledby="account-t-appearance" data-account-section="account-t-appearance">
         <h2 class="stit" id="account-t-appearance" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg> <span data-i18n="account.appearance">Darstellung</span></h2>
         <p class="hint-paragraph space-bottom-075" data-i18n="account.appearance_hint">Jede Änderung gilt sofort.</p>
         <div class="profile-grid">
@@ -59,7 +59,7 @@
         </div>
       </section>
 
-      <section class="ssec space-bottom-125" aria-labelledby="account-t-profile">
+      <section class="ssec space-bottom-125" aria-labelledby="account-t-profile" data-account-section="account-t-profile">
         <h2 class="stit" id="account-t-profile" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-profile"/></svg> <span data-i18n="account.profile">Profil</span></h2>
         <form class="only-content sform" data-submit="btn-sav-prof">
           <div class="profile-grid">
@@ -76,7 +76,7 @@
         </form>
       </section>
 
-      <section class="ssec space-bottom-125" aria-labelledby="account-t-password">
+      <section class="ssec space-bottom-125" aria-labelledby="account-t-password" data-account-section="account-t-password">
         <h2 class="stit" id="account-t-password" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg> <span data-i18n="settings.password.change">Passwort ändern</span></h2>
         <form class="only-content sform" data-submit="btn-sav-pw">
           <div class="profile-grid">
@@ -93,21 +93,21 @@
 
 
       <!-- Second factor (TOTP) — content drawn by js/second-factor.js -->
-      <div class="ssec space-bottom-125">
+      <div class="ssec space-bottom-125" data-account-section="account-t-sf">
         <h2 class="stit" id="account-t-sf" tabindex="-1" data-i18n="sf.title" data-ico="lock">Zweiter Faktor</h2>
         <p class="hint-paragraph space-bottom-075" data-i18n="sf.hint">Zusätzlich zum Passwort ein Code aus einer Authenticator-App (z. B. Aegis, Google Authenticator, 1Password). Schützt, falls jemand dein Passwort kennt.</p>
         <div id="sf-surface"></div>
       </div>
 
       <!-- Passkeys — content drawn by js/passkeys.js -->
-      <div class="ssec space-bottom-125">
+      <div class="ssec space-bottom-125" data-account-section="account-t-pk">
         <h2 class="stit" id="account-t-pk" tabindex="-1" data-i18n="pk.title" data-ico="key">Passkeys</h2>
         <p class="hint-paragraph space-bottom-075" data-i18n="pk.hint">Anmelden ohne Passwort mit Fingerabdruck, Gesicht oder Geräte-PIN. Mit eingeschaltetem zweitem Faktor ersetzt ein Passkey auch den Code.</p>
         <div id="pk-surface"></div>
       </div>
 
       <!-- Signed-in devices: see and revoke the issued accesses -->
-      <div class="ssec space-bottom-125">
+      <div class="ssec space-bottom-125" data-account-section="account-t-devices">
         <h2 class="stit" id="account-t-devices" tabindex="-1" data-i18n="tokens.title" data-ico="key">Angemeldete Geräte</h2>
         <p class="text-medium space-bottom-1" data-i18n="tokens.hint">Hier stehen alle Browser und Apps, die mit deinem Konto angemeldet sind. Ein verlorenes oder verkauftes Gerät meldest du hier ab, ohne dein Passwort zu ändern.</p>
         <div id="tokens-tbl"></div>
@@ -118,8 +118,8 @@
       </div>
 
       <!-- Danger zone — visible to all users -->
-      <div class="sgroup-label text-danger" id="account-t-danger" tabindex="-1" data-i18n="settings.danger_zone" data-ico="warning">Gefahrenzone</div>
-      <div class="ssec danger-zone">
+      <div class="sgroup-label text-danger" id="account-t-danger" data-account-section="account-t-danger" tabindex="-1" data-i18n="settings.danger_zone" data-ico="warning">Gefahrenzone</div>
+      <div class="ssec danger-zone" data-account-section="account-t-danger">
         <p class="text-medium space-bottom-075" data-i18n="settings.danger.hint">Gelöschtes liegt 30 Tage im Papierkorb (Mehr → Papierkorb) und wird danach endgültig entfernt.</p>
         <button class="btn bd" id="btn-dall" data-writing data-i18n="settings.delete_all_btn" data-ico="delete">Alle meine Daten löschen</button>
         <p class="text-medium space-top-125 space-bottom-075" data-i18n="settings.delete_account.hint">Das Konto selbst löschen: endgültig, ohne Papierkorb.</p>

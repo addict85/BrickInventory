@@ -211,6 +211,24 @@ export function writeSetParts(
   );
 }
 
+/** Quantities of several sets in one statement; name, color and image stay in the catalogs. */
+export function writeSetPartQuantities(
+  dbh: Writer,
+  setNumbers: string[],
+  numbers: string[],
+  colors: number[],
+  quantities: number[],
+) {
+  return dbh.run(
+    `
+    INSERT INTO set_parts (set_number, part_number, color_id, quantity, is_spare)
+    SELECT s, p, f, q, false FROM unnest($1::text[], $2::text[], $3::int[], $4::int[]) AS x(s, p, f, q)
+    ON CONFLICT (set_number, part_number, color_id) DO UPDATE
+      SET quantity = EXCLUDED.quantity, updated_at = NOW()`,
+    [setNumbers, numbers, colors, quantities],
+  );
+}
+
 export function writeMinifigsCatalog(
   dbh: Writer,
   numbers: string[],

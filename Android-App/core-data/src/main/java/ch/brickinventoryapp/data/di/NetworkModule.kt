@@ -7,6 +7,7 @@ import ch.brickinventoryapp.data.cache.PreviewMemory
 import ch.brickinventoryapp.data.client.NetworkStores
 import ch.brickinventoryapp.data.client.buildInterceptorClient
 import ch.brickinventoryapp.data.client.buildRedemptionBase
+import ch.brickinventoryapp.data.client.dropConnections
 import ch.brickinventoryapp.data.client.followsTheServer
 import ch.brickinventoryapp.data.client.jobTrustFactory
 import ch.brickinventoryapp.data.client.systemRoots
@@ -263,10 +264,7 @@ internal object NetworkModule {
     /** After a change of trust: open connections carried the old one. */
     @Provides
     fun provideConnectionDrop(@ApiClient client: OkHttpClient, @RotationClient rotation: OkHttpClient): ConnectionDrop =
-        ConnectionDrop {
-            client.connectionPool.evictAll()
-            rotation.connectionPool.evictAll()
-        }
+        ConnectionDrop { dropConnections(client.connectionPool, rotation.connectionPool) }
 
     @Provides
     @Singleton

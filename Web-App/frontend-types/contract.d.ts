@@ -3097,6 +3097,7 @@ export type User = {
 export type UserSettings = {
   currency: string;
   price_condition: string;
+  /** @deprecated deprecated, dropped with API version 3; use GET /api/v2/admin/cache-ttl instead */
   price_cache_ttl: string;
   default_price_condition: string;
   user_default_condition: string | null;

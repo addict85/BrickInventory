@@ -2,43 +2,12 @@
  * has names and images. loadSetImages.ts loads images in the background; until
  * then the CDN address applies. */
 import { withVersion } from '../contract/setNumber';
-import { parseThrottleWait as ptw } from '../externalSources';
-import { pathSegment, numbersList } from '../infra/foreignAddresses';
+import { firstBlNumber } from '../externalSources';
 import type * as repo from './repository/partsEnrichment';
 import { NO_COLOR } from '../contract/input';
+import type { SetPartRow } from '../catalog';
 import type { CatalogSyncContext } from './context';
 import { log } from '../infra/log';
-
-/** Without a type parameter TypeScript infers `unknown` for `new Promise`. */
-type JobHttpResult = { status: number; body: string };
-
-async function apiGet(k: CatalogSyncContext, url: string, rbKey: string) {
-  let serverErrors = 0;
-  while (true) {
-    if (!(await k.externalSources.consumeRebrickableDaily())) return null;
-    await k.externalSources.throttle.background.waitForSlot();
-    const result: JobHttpResult = await k.externalSources.sources.rebrickableRaw(url, rbKey);
-    if (result.status === 429) {
-      const wait = ptw(result.body);
-      k.externalSources.throttle.background.throttle(wait);
-      await new Promise(r => setTimeout(r, wait));
-      continue;
-    }
-    if (result.status >= 500 || result.status === 0) {
-      if (serverErrors++ === 0) {
-        await new Promise(r => setTimeout(r, 10000));
-        continue;
-      }
-      return null;
-    }
-    if (result.status !== 200) return null;
-    try {
-      return JSON.parse(result.body);
-    } catch (_) {
-      return null;
-    }
-  }
-}
 
 async function enrichSetParts(k: CatalogSyncContext, setNumber: string) {
   const n = withVersion(setNumber);
@@ -59,48 +28,38 @@ async function enrichSetParts(k: CatalogSyncContext, setNumber: string) {
 
   if (!missing.length) return;
 
-  const rbKey = await k.externalSources.sources.getRbKey();
-  if (!rbKey) {
+  if (!(await k.externalSources.sources.getRbKey())) {
     log.info('[parts-enrich] No API key');
     return;
   }
 
-  const apiParts = await fetchApiParts(k, n, rbKey);
-  await supplementBlNumbers(k, apiParts, [...new Set(csvParts.map(p => p.part_num))], rbKey);
+  const apiParts = await fetchApiParts(k, n);
+  await supplementBlNumbers(k, apiParts, [...new Set(csvParts.map(p => p.part_num))]);
   await rememberPartsForSet(k, n, csvParts, apiParts);
-  await supplementSetMinifigs(k, n, rbKey);
+  await supplementSetMinifigs(k, n);
 }
 
 type ApiPart = {
-  part_name: string;
+  part_name: string | null;
   bl_part_num: string | null;
   image_url: string | null;
-  color_name: string;
-  color_hex: string;
-  quantity: number;
+  color_name: string | null;
+  color_hex: string | null;
 };
 
 /** The set's parts according to Rebrickable, per "part_num|color_id". */
-async function fetchApiParts(k: CatalogSyncContext, n: string, rbKey: string): Promise<Record<string, ApiPart>> {
+async function fetchApiParts(k: CatalogSyncContext, n: string): Promise<Record<string, ApiPart>> {
   const apiParts: Record<string, ApiPart> = {};
-  let url = `https://rebrickable.com/api/v3/lego/sets/${pathSegment(n)}/parts/?page_size=500&inc_part_details=1`;
-  while (url) {
-    const data = await apiGet(k, url, rbKey);
-    if (!data) break;
-    for (const item of data.results || []) {
-      const p = item.part,
-        c = item.color;
-      if (!p || !c) continue;
-      apiParts[`${p.part_num}|${c.id}`] = {
-        part_name: p.name,
-        bl_part_num: p.external_ids?.BrickLink?.[0] || null,
-        image_url: p.part_img_url || null,
-        color_name: c.name,
-        color_hex: c.rgb,
-        quantity: item.quantity,
-      };
-    }
-    url = data.next || null;
+  for await (const item of k.externalSources.sources.setParts(n)) {
+    const p = item.part,
+      c = item.color;
+    apiParts[`${p.part_num}|${c.id}`] = {
+      part_name: p.name ?? null,
+      bl_part_num: firstBlNumber(p.external_ids),
+      image_url: p.part_img_url || null,
+      color_name: c.name ?? null,
+      color_hex: c.rgb ?? null,
+    };
   }
   return apiParts;
 }
@@ -108,136 +67,95 @@ async function fetchApiParts(k: CatalogSyncContext, n: string, rbKey: string): P
 /** All numbers from the CSV, not only from the API response: that may be
  * incomplete. */
 async function supplementBlNumbers(
-  kx: CatalogSyncContext,
+  k: CatalogSyncContext,
   apiParts: Record<string, ApiPart>,
-  missingBl: string[],
-  rbKey: string,
+  partNumbers: string[],
 ): Promise<void> {
-  const BATCH = 500;
-  for (let i = 0; i < missingBl.length; i += BATCH) {
-    const batch = missingBl.slice(i, i + BATCH);
-    const blUrl = `https://rebrickable.com/api/v3/lego/parts/?part_nums=${numbersList(batch)}&page_size=500`;
-    const blData = await apiGet(kx, blUrl, rbKey);
-    if (!blData) continue;
-    for (const part of blData.results || []) {
-      const blId = part.external_ids?.BrickLink?.[0] || null;
-
-      if (blId) {
-        for (const colorId of Object.keys(apiParts)
-          .filter(k => k.startsWith(part.part_num + '|'))
-          .map(k => k.split('|')[1])) {
-          const key = `${part.part_num}|${colorId}`;
-          if (apiParts[key]) apiParts[key].bl_part_num = blId;
-        }
-        await kx.catalog.rememberBlNumber('part', part.part_num, blId);
-      }
+  for await (const { parts } of k.externalSources.sources.partsByNumbers(partNumbers)) {
+    const found = parts.filter((p): p is { partNumber: string; blNumber: string } => !!p.blNumber);
+    for (const { partNumber, blNumber } of found) {
+      for (const key of Object.keys(apiParts))
+        if (key.startsWith(`${partNumber}|`)) apiParts[key]!.bl_part_num = blNumber;
     }
+    await k.catalog.rememberBlNumbers(
+      'part',
+      found.map(p => ({ rbId: p.partNumber, blId: p.blNumber })),
+    );
   }
 }
 
+/** Three statements for the whole set instead of four per part. */
 async function rememberPartsForSet(
   k: CatalogSyncContext,
   n: string,
-  csvParts: Awaited<ReturnType<typeof repo.partsOfInventory>>,
+  csvParts: repo.InventoryPart[],
   apiParts: Record<string, ApiPart>,
 ): Promise<void> {
-  const blMapRows = await k.partsEnrichment.blMappings(csvParts.map(p => p.part_num));
-  const blMap: Record<string, string | null> = {};
-  for (const r of blMapRows) blMap[r.rb_id] = r.bl_id;
+  const blMap = new Map<string, string | null>();
+  for (const r of await k.partsEnrichment.blMappings(csvParts.map(p => p.part_num))) blMap.set(r.rb_id, r.bl_id);
 
-  for (const p of csvParts) {
+  const rows: SetPartRow[] = csvParts.map(p => {
     // Rebrickable names a colorless part with NO_COLOR, the CSV sometimes with NULL.
-    const key = `${p.part_num}|${p.color_id ?? NO_COLOR}`;
-    const info: Partial<ApiPart> = apiParts[key] ?? {};
-    const blPartNum = info.bl_part_num || blMap[p.part_num] || null;
-    // Into the MAPPING: the number belongs to the part, not to set, part and color.
-    if (blPartNum) await k.catalog.rememberBlNumber('part', p.part_num, blPartNum);
-    // No name without a Rebrickable response — the part number does not belong in the catalog as a verified name.
-    await k.catalog.rememberPart(p.part_num, info.part_name);
-    await k.catalog.rememberPartColor(
-      p.part_num,
-      p.color_id ?? NO_COLOR,
-      info.color_name,
-      info.color_hex,
-      info.image_url,
-    );
-    await k.catalog.rememberSetPart(n, p.part_num, p.color_id ?? NO_COLOR, p.quantity || 1, false);
-  }
+    const colorId = p.color_id ?? NO_COLOR;
+    const info: Partial<ApiPart> = apiParts[`${p.part_num}|${colorId}`] ?? {};
+    return {
+      partNumber: p.part_num,
+      // No name without a Rebrickable response — the part number does not belong in the catalog as a verified name.
+      partName: info.part_name ?? null,
+      category: null,
+      colorId,
+      colorName: info.color_name ?? null,
+      colorHex: info.color_hex ?? null,
+      imageUrl: info.image_url ?? null,
+      imageLocal: null,
+      quantity: p.quantity || 1,
+      isSpare: false,
+      blNumber: info.bl_part_num || blMap.get(p.part_num) || null,
+    };
+  });
+  await k.catalog.rememberSetPartRows(n, rows);
+  // Into the MAPPING: the number belongs to the part, not to set, part and color.
+  await k.catalog.rememberBlNumbers(
+    'part',
+    rows.map(r => ({ rbId: r.partNumber, blId: r.blNumber ?? '' })),
+  );
 }
 
-async function supplementSetMinifigs(k: CatalogSyncContext, n: string, rbKey: string): Promise<void> {
-  const existingFigs = await k.partsEnrichment.minifigsInSetCatalog(n);
-
-  if (!existingFigs) {
-    const figsData = await apiGet(
-      k,
-      `https://rebrickable.com/api/v3/lego/sets/${pathSegment(n)}/minifigs/?page_size=100`,
-      rbKey,
-    );
-    if (figsData?.results?.length) {
-      type RbMinifig = { set_num: string; set_name?: string; quantity?: number; set_img_url?: string };
-      const figs: RbMinifig[] = figsData.results;
-      await k.catalog.rememberMinifigs(
-        figs.map(f => ({ figNumber: f.set_num, figName: f.set_name || null, imageUrl: f.set_img_url || null })),
-      );
-      await k.catalog.rememberSetMinifigs(
-        n,
-        figs.map(f => ({ figNumber: f.set_num, quantity: f.quantity })),
-      );
-    }
-  }
-}
-
-/** Per minifig the parts of its newest inventory (first because of ORDER BY DESC). */
-async function minifigParts(k: CatalogSyncContext, figs: { fig_number: string; quantity: number }[]) {
-  const invRows = await k.partsEnrichment.minifigInventories(figs.map(f => f.fig_number));
-  const invMap: Record<string, number> = {};
-  for (const r of invRows) {
-    if (!invMap[r.set_num]) invMap[r.set_num] = r.id;
-  }
-  const figPartsMap: Record<string, { parts: repo.InventoryPart[]; figQty: number }> = {};
-  for (const fig of figs) {
-    const invId = invMap[fig.fig_number];
-    if (invId)
-      figPartsMap[fig.fig_number] = { parts: await k.partsEnrichment.partsOfInventory(invId), figQty: fig.quantity };
-  }
-  return figPartsMap;
+async function supplementSetMinifigs(k: CatalogSyncContext, n: string): Promise<void> {
+  if (await k.partsEnrichment.minifigsInSetCatalog(n)) return;
+  const figs = await k.externalSources.sources.setMinifigs(n);
+  if (!figs.length) return;
+  await k.catalog.rememberMinifigs(figs);
+  await k.catalog.rememberSetMinifigs(n, figs);
 }
 
 /** Only numbers that were never looked up go to the API; the BrickLink number is remembered per part. */
-async function lookUpBlNumbers(k: CatalogSyncContext, partNums: Set<string>, rbKey: string): Promise<void> {
+async function lookUpBlNumbers(k: CatalogSyncContext, partNums: Set<string>): Promise<void> {
   const known = new Set((await k.partsEnrichment.blMappings([...partNums])).map(r => r.rb_id));
   const needsBl = [...partNums].filter(pn => !known.has(String(pn)));
-  const BATCH = 500;
-  for (let i = 0; i < needsBl.length; i += BATCH) {
-    const batch = needsBl.slice(i, i + BATCH);
-    const url = `https://rebrickable.com/api/v3/lego/parts/?part_nums=${numbersList(batch)}&page_size=500`;
-    const data = await apiGet(k, url, rbKey);
-    for (const p of data?.results || []) {
-      const blId = p.external_ids?.BrickLink?.[0] || null;
-      await k.catalog.rememberBlNumber('part', p.part_num, blId || p.part_num);
-    }
+  for await (const { parts } of k.externalSources.sources.partsByNumbers(needsBl)) {
+    await k.catalog.rememberBlNumbers(
+      'part',
+      parts.map(p => ({ rbId: p.partNumber, blId: p.blNumber || p.partNumber })),
+    );
   }
 }
 
 async function enrichSetMinifigs(k: CatalogSyncContext, setNumber: string) {
   const n = withVersion(setNumber);
-  const rbKey = await k.externalSources.sources.getRbKey();
-  if (!rbKey) return;
+  if (!(await k.externalSources.sources.getRbKey())) return;
 
   const figs = await k.partsEnrichment.minifigsForSet(n);
   if (!figs.length) return;
-  const figPartsMap = await minifigParts(k, figs);
-  const allPartNums = new Set(Object.values(figPartsMap).flatMap(f => f.parts.map(p => p.part_num)));
-  if (!allPartNums.size) return;
+  // The newest inventory per figure, all figures in one query.
+  const figParts = await k.partsEnrichment.partsOfNewestInventories(figs.map(f => f.fig_number));
+  if (!figParts.length) return;
 
-  await lookUpBlNumbers(k, allPartNums, rbKey);
-  for (const [figNum, { parts }] of Object.entries(figPartsMap)) {
-    for (const p of parts) {
-      // Without the BrickLink number: it is stored once per part in bl_mapping.
-      await k.catalog.rememberSetPart(figNum, p.part_num, p.color_id ?? NO_COLOR, p.quantity || 1, false);
-    }
-  }
+  await lookUpBlNumbers(k, new Set(figParts.map(p => p.part_num)));
+  // Without the BrickLink number: it is stored once per part in bl_mapping.
+  await k.catalog.rememberSetPartQuantities(
+    figParts.map(p => ({ setNumber: p.set_num, partNumber: p.part_num, colorId: p.color_id, quantity: p.quantity })),
+  );
 }
 
 export { enrichSetParts, enrichSetMinifigs };

@@ -1,0 +1,12 @@
+// html`` escapes quotes and brackets, not schemes: a javascript: or foreign address that starts an
+// href, src or form target stays a live link. safeUrl() (core/escaping.js) lets only same origin,
+// http(s) and image data through; a fixed prefix in the template ("/x.css?v=${…}") is safe already.
+language js
+
+JsTemplateElement(expression=$e) as $hit where {
+  $hit <: within JsTemplateExpression(tag=`html`),
+  $hit <: after JsTemplateChunkElement() as $chunk,
+  $chunk <: r"(?s).*\b(?:href|src|srcset|action|formaction)\s*=\s*[\"']?$",
+  not $e <: `safeUrl($...)`,
+  register_diagnostic(span=$e, message="An address that starts a URL attribute in html`` goes through safeUrl().", severity="error")
+}

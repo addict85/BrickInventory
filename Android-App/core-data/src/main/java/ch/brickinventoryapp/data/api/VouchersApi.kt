@@ -27,7 +27,7 @@ public interface VouchersApi {
 
     // ── Vouchers (LEGO gift cards in the own profile) ──
     //
-    // The same addresses as the web app; requireToken accepts session and bearer.
+    // The same addresses as the web app; `access: 'login'` accepts session and bearer.
     // Vouchers strictly belong to their owner, hence no `accounts` parameter.
     @GET("api/v2/vouchers")
     public suspend fun getVouchers(): Response<VoucherList>

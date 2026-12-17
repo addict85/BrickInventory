@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.app
+package ch.brickinventoryapp.parts
 
 import android.content.Context
 import android.os.Looper
@@ -23,7 +23,6 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
-import ch.brickinventoryapp.app.testing.Examples
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.parts.ui.screens.MinifigsRoute
 import ch.brickinventoryapp.parts.ui.screens.PartsRoute
@@ -69,7 +68,7 @@ class ManualItemsFirstTest {
     private val before = Locale.getDefault()
     private val ctx: Context = ApplicationProvider.getApplicationContext()
     private val images = SampleImages.loader(ctx)
-    private val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
+    private val world = PartsWorld(ContextTexts(ApplicationProvider.getApplicationContext()))
 
     init { Locale.setDefault(Locale.forLanguageTag("de-CH")) }
 

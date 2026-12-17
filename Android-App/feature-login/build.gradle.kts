@@ -12,7 +12,6 @@ dependencies {
     implementation(project(":core-ui-state"))
     // Interfaces only: the implementation reaches the area through Hilt in the app.
     implementation(project(":core-data-api"))
-    implementation(project(":core-security"))
     implementation(project(":core-ui"))
     implementation(project(":core-auth"))
     implementation(project(":core-ui-auth"))
@@ -29,6 +28,8 @@ dependencies {
     testImplementation(project(":core-data"))
     // The real address rules (NetworkAddressRules) instead of a double.
     testImplementation(project(":core-network"))
+    // The tests build chains and certificate questions; the area itself sees them only via LoginTrust.
+    testImplementation(project(":core-security"))
     testImplementation(testFixtures(project(":core-state")))
     // Photo studio, sample images and recorded image requests (core-ui testFixtures).
     testImplementation(testFixtures(project(":core-ui")))

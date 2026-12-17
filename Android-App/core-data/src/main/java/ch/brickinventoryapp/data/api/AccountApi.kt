@@ -96,7 +96,7 @@ public interface AccountApi {
     // ── Create account and forgot password ──
     //
     // Without sign-in, because they are needed before there is a token; the server
-    // keeps them before requireLogin (`routes/auth.ts`).
+    // marks them `access: 'public'` in the contract.
     @GET("api/v2/auth/registration-status")
     public suspend fun getRegistrationStatus(): Response<RegistrationStatusResponse>
 
@@ -155,7 +155,7 @@ public interface AccountApi {
     // ── Signed-in devices ────────────────────────────────────────────────────
     // Both addresses existed already; they were only session-bound and thus
     // not reachable for the app. Since the token management they take
-    // session OR bearer token (requireLoginOrToken), like the rest of /api/v2.
+    // session OR bearer token (`access: 'login'`), like the rest of /api/v2.
     @GET("api/v2/settings/tokens")
     public suspend fun getTokens(): Response<TokensResponse>
 

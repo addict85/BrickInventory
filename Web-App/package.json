@@ -27,6 +27,7 @@
     "design:tokens": "node scripts/generate/generate-design-tokens.js",
     "schema:snapshot": "node scripts/generate/schema-snapshot.js",
     "screenshots": "node scripts/generate/screenshots.js",
+    "demo": "node scripts/ops/demo.js",
     "schema:rows": "node scripts/generate/row-types.js",
     "contract": "node scripts/generate/contract.js",
     "icons": "node scripts/generate/generate-app-icons.js"

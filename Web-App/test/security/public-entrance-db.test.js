@@ -1,16 +1,16 @@
 /**
- * Open without login at the entrance (PUBLIC_ROUTES, src/account/http/inbox.ts) is exactly
- * what the app calls before it has a token (`without_token` in shared/app-interface.json),
- * plus named exceptions; Caddy buffers each open POST as a sign-in path. The app's "No" on
- * the QR screen (POST /auth/qr-login/discard) comes without session and token.
+ * Open without login at the entrance (`access` 'public' or 'guest' in src/contract, OPEN_ROUTES in
+ * src/account/http/inbox.ts) is exactly what the app calls before it has a token (`without_token` in
+ * shared/app-interface.json), plus named exceptions; Caddy buffers each open POST as a sign-in path.
+ * The app's "No" on the QR screen (POST /auth/qr-login/discard) comes without session and token.
  *
- * Counter-checks (measured 22.11.2026, each on its own):
- *   A  'POST /auth/qr-login/discard' removed from PUBLIC_ROUTES → red: “the app's No
+ * Counter-checks (measured 22.11.2026 on the hand list the contract's `access` replaced, each on its own):
+ *   A  POST /auth/qr-login/discard closed (`access: 'login'`) → red: “the app's No
  *      without session is stored” (401 instead of 200) and “the app's sign-in screen calls
  *      only open routes” (verwerfen missing)
  *   B  '/api/v2/auth/cancel-takeover' removed from the Caddyfile matcher → red:
  *      “Caddy buffers every open POST” (missing in Caddy)
- *   C  'POST /auth/settings-probe' added to PUBLIC_ROUTES → red: “every open route
+ *   C  a POST that needs a login opened (`access: 'public'`) → red: “every open route
  *      is named” and “Caddy buffers every open POST” (an open route nobody calls without login)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -31,7 +31,7 @@ const db = testData();
 const bcrypt = require(path.join(__dirname, '..', '..', 'node_modules', 'bcryptjs'));
 
 const WEB = path.join(__dirname, '..', '..');
-const { PUBLIC_ROUTES, isPublicRoute } = _req('src/account/http/inbox.js');
+const { OPEN_ROUTES, isPublicRoute } = _req('src/account/http/inbox.js');
 /** What the app needs from the server, generated from its source (Android-App/tools/contract). */
 const APP = require('../helpers/contract').appInterface();
 const withoutPrefix = (/** @type {string} */ r) => r.replace(' /api/v2/', ' /');
@@ -59,6 +59,11 @@ const EXCEPTIONS = {
   'POST /auth/approve-login': 'web',
   'POST /auth/email-not-me': 'web',
   'POST /auth/lock-account': 'web',
+  // Startup and health: docker, monitoring and the start skeleton, mounted before the entrance.
+  'GET /startup-status': 'ops',
+  'GET /health': 'ops',
+  'GET /health/live': 'ops',
+  'GET /health/ready': 'ops',
   // The guest of a read-only share (views/share.html, later the app's guest mode): no account at all.
   'POST /share/open': 'share',
   'POST /share/confirm': 'share',
@@ -80,6 +85,14 @@ const EXCEPTIONS = {
   'GET /share/finances/parts': 'share',
   'GET /share/finances/minifigs': 'share',
   'GET /share/finances/overview': 'share',
+  'GET /share/sets/:setNumber': 'share',
+  'GET /share/sets/:setNumber/acquisitions': 'share',
+  'GET /share/sets/:setNumber/price-history': 'share',
+  'GET /share/sets/:setNumber/instructions/:id': 'share',
+  'GET /share/sets/:setNumber/uploads/:id': 'share',
+  'GET /share/parts/:partNumber/:colorId': 'share',
+  'GET /share/minifigs/:figNumber': 'share',
+  'GET /share/wanted/:setNumber': 'share',
 };
 
 test("the app's sign-in screen calls only open routes, and every open route is named", () => {
@@ -89,7 +102,7 @@ test("the app's sign-in screen calls only open routes, and every open route is n
   const closed = [...screen].filter(r => !isPublicRoute(...r.split(' ')));
   assert.deepEqual(closed, [], "the app's login calls these without a token");
   assert.deepEqual(
-    [...PUBLIC_ROUTES].sort(),
+    [...OPEN_ROUTES].sort(),
     [...new Set([...screen, ...Object.keys(EXCEPTIONS)])].sort(),
     "open = the app's login + named exceptions",
   );
@@ -140,7 +153,7 @@ test('Caddy buffers every open POST as a sign-in path', { skip: !CADDY && 'no Ca
   walk(caddyConfig());
   assert.equal(found.length, 1, `sign-in matchers: ${found.length}`);
   assert.match(found[0].limit, /"handler":"request_body","max_size":16000/, 'the sign-in paths are not limited');
-  const open = PUBLIC_ROUTES.filter(r => r.startsWith('POST ')).map(r => `/api/v2${r.slice(5)}`);
+  const open = OPEN_ROUTES.filter(r => r.startsWith('POST ')).map(r => `/api/v2${r.slice(5)}`);
   assert.deepEqual([...found[0].paths].sort(), [...open].sort());
 });
 

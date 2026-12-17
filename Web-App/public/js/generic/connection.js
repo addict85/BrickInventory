@@ -390,6 +390,11 @@ if (typeof window !== 'undefined') {
   window.addEventListener('online', () => showConnection(true));
 }
 
+/** Without network right now: the banner is up, or the browser itself knows it is offline. */
+export function isOffline() {
+  return connectionState.offline || (typeof navigator !== 'undefined' && navigator.onLine === false);
+}
+
 /** A response arrived: remember the time (for "state of …") and clear the banner. */
 export function receiveResponse() {
   connectionState.lastResponse = new Date();

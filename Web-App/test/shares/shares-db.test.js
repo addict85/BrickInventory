@@ -37,7 +37,7 @@
  *   O  guestSet() returning the purchase price regardless of the toggle → red: the same test
  *   P  in routes/api/shareGuest.ts the part detail behind guest() without its view → red: the same test
  *      (a sets-only share reads the part, 200 instead of 403)
- *   Q  in src/account/http/inbox.ts isPublicRoute() without GUEST_DETAIL → red: the same test (the
+ *   Q  in src/account/http/inbox.ts isPublicRoute() opening only `public`, not `guest` → red: the same test (the
  *      detail reads end at the entrance with 401 not_signed_in)
  *   R  guestSetPriceHistory() passing by_condition's purchase price regardless of the toggle → red:
  *      the same test
@@ -49,7 +49,7 @@
  *      that reads sets, parts or figures as a guest (the base tables open nothing)
  *   V  (14.12.2026) in routes/api/shareGuest.ts the wanted detail behind guest() without its view → red:
  *      “the wanted detail reads …” (a sets-only share reads it, 200 instead of 403)
- *   W  GUEST_DETAIL in src/account/http/inbox.ts without wanted/… → red: the same test (401 at the entrance)
+ *   W  `access: 'guest'` on GET /share/wanted/:setNumber set to 'login' → red: the same test (401 at the entrance)
  *      (guestHistory() keeping the purchase points is not red there: migration 0157 already masks the
  *      price, see S)
  * Counter-checks (measured 15.12.2026, each alone, then reverted):

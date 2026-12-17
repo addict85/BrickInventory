@@ -4,8 +4,10 @@ import androidx.lifecycle.SavedStateHandle
 import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testHouseholdRepository
+import ch.brickinventoryapp.data.testing.testLoginTrust
 import ch.brickinventoryapp.data.testing.testManagementRepository
 import ch.brickinventoryapp.data.testing.testPartsRepository
+import ch.brickinventoryapp.data.testing.testPasskeyOrigin
 import ch.brickinventoryapp.dataapi.session.LoginStore
 import ch.brickinventoryapp.dataapi.session.RequestBinding
 import ch.brickinventoryapp.login.ui.qrAddressInvalid
@@ -16,7 +18,6 @@ import ch.brickinventoryapp.login.ui.viewmodel.QrPinRules
 import ch.brickinventoryapp.model.address.AddressError
 import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.network.util.NetworkPolicy
-import ch.brickinventoryapp.security.CertificateQuestion
 import ch.brickinventoryapp.session.testing.SessionFake
 import ch.brickinventoryapp.state.testing.StorageStore
 import ch.brickinventoryapp.state.testing.TestServices
@@ -164,10 +165,11 @@ class QrAddressTest {
         val vm = t.track(
             LoginViewModel(
                 LoginSession(t.session, viewport, store, logout, NetworkAddressRules, RequestBinding.NONE),
-                QrPinRules(store, { false }, NetworkAddressRules, CertificateQuestion()),
+                QrPinRules(store, testLoginTrust(), NetworkAddressRules),
                 testAccountRepository(t.api),
                 SavedStateHandle(),
-                testManagementRepository(t.api)
+                testManagementRepository(t.api),
+                testPasskeyOrigin(),
             )
         )
         vm.qr.loginWithQrToken("https://brick.meinserver.ch@evil.example", "bim:x")

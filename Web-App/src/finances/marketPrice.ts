@@ -52,11 +52,11 @@ export async function partState(k: FinancesContext, userId: number, partNumber: 
 }
 
 async function cacheSettings(k: FinancesContext, viewerId: number): Promise<{ currency: string; ttl: number }> {
-  const [currency, ttlRaw] = await Promise.all([
+  const [currency, ttl] = await Promise.all([
     k.settings.userValue(viewerId, 'currency', DEFAULT_CURRENCY),
-    k.settings.globalValue('price_cache_ttl', '24'),
+    k.settings.globalSetting('price_cache_ttl'),
   ]);
-  return { currency: String(currency), ttl: Math.max(1, parseInt(String(ttlRaw), 10)) };
+  return { currency: String(currency), ttl };
 }
 
 /** The first cached price over the keys, the requested condition before the other one. */
@@ -178,7 +178,7 @@ export async function marketPriceWithOrigin(
   condition: string | null = null,
 ) {
   const currency = await k.settings.userValue(userId, 'currency', DEFAULT_CURRENCY);
-  const ttlHours = (await k.settings.globalValue('price_cache_ttl', '24')) || '24';
+  const ttlHours = await k.settings.globalSetting('price_cache_ttl');
   const effCond = condition || (await partState(k, userId, partNumber, colorId));
   const priceData = await priceOrNone(
     fetchPartPrice(k, partNumber, colorId, effCond, currency, ttlHours, null, userId),
@@ -215,7 +215,7 @@ export async function estimateMinifigsPrice(
     const cond0 = conditionOf(condition, DEFAULT_PRICE_CONDITION);
 
     // Look in the cache first: otherwise every figure would cost one fetch per part.
-    const ttl = Math.max(1, parseInt(await k.settings.globalValue('price_cache_ttl', '24'), 10));
+    const ttl = await k.settings.globalSetting('price_cache_ttl');
     const cached = await k.marketPrices.estimatedMinifigsPrice(figNumber, cond0, currency, ttl);
     const cachedPrice = cached?.market_price ?? 0;
     if (cachedPrice > 0) return { price: cachedPrice, coverage: cached?.coverage ?? null };
@@ -241,7 +241,7 @@ export async function estimateMinifigsPrice(
       // filled memory.
       const blPartNum = p.bl_part_num || p.part_num;
       try {
-        const priceData = await priceOrNone(fetchPartPrice(k, blPartNum, p.color_id ?? NO_COLOR, cond, currency, 24));
+        const priceData = await priceOrNone(fetchPartPrice(k, blPartNum, p.color_id ?? NO_COLOR, cond, currency, ttl));
         const unitPrice = marketPriceFrom(priceData);
         if (unitPrice !== null) {
           total += unitPrice * (p.quantity || 1);
@@ -294,11 +294,12 @@ export async function figMarketPriceWithOrigin(
 ) {
   const currency = await k.settings.userValue(userId, 'currency', DEFAULT_CURRENCY);
   const effCond = condition || (await minifigCondition(k, userId, figNumber));
+  const ttl = await k.settings.globalSetting('price_cache_ttl');
   // BrickLink first, even without an own bl_fig_number: usually the own
   // number matches the BrickLink number.
   for (const num of [blFigNumber, figNumber]) {
     if (!num) continue;
-    const priceData = await priceOrNone(fetchMinifigPrice(k, num, effCond, currency, 24));
+    const priceData = await priceOrNone(fetchMinifigPrice(k, num, effCond, currency, ttl));
     // The fallback is adopted, but named — as for the parts.
     const price = marketPriceFrom(priceData);
     if (price !== null)

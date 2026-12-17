@@ -315,6 +315,11 @@ Für alle: `allowBackup="false"`, ohne Cloud-Sicherung und Geräteumzug
 - **Pin auf eine System-Wurzel:** Nach bestätigtem öffentlichem Zertifikat gilt jede
   öffentlich gültige Kette samt Certificate Transparency (`CertificatePinTest`). Wer das
   ausschliessen will, betreibt eine eigene CA.
+- **Neuer Serverschlüssel unter bekanntem Zwischenzertifikat:** Unterschreibt ein Zwischenzertifikat,
+  das schon ein bestätigtes Blatt des Servers unterschrieben hatte, gilt der neue Schlüssel still
+  (`security/PinTrust.kt`, `CertificatePinTest`). Eine Fehlausstellung genau dieses
+  Zwischenzertifikats käme durch, wie unter dem Wurzel-Pin allein; dafür fragt nicht jede
+  ACME-Erneuerung nach 32 Zeichen.
 - **Keine Root- oder Integritätserkennung, auch unter Play:** Ein Play-Integrity-Urteil
   prüfte nur, wer den Schlüssel des Play-Kontos hat, nicht der selbst betriebene Server;
   Geräte ohne Google-Dienste fielen heraus. Heikle Schritte sichert die Key Attestation am

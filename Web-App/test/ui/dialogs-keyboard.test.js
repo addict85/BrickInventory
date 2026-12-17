@@ -7,7 +7,7 @@
  *
  * Counter-checks (25.10., measured):
  *   A  data-dialog-close removed from the ✕ of the set dialog → red: guard and Escape
- *   B  Tab branch removed in tasteGedrueckt()      → red: “Tab leaves the dialog"
+ *   B  Tab branch removed in keyPressed()      → red: “Tab leaves the dialog"
  *   C  focus return removed                        → red: “Escape closes, and the focus returns”
  *   D  exception for input fields removed          → red: “Escape in the field closes"
  *   E  (28.10.) the exception again for every field instead of only for table cells

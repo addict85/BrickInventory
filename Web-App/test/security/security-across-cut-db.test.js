@@ -40,7 +40,7 @@ const { spawn, execFileSync } = require('node:child_process');
 
 const URL_DB = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
 process.env.DATABASE_URL = URL_DB;
-// Links in mails only exist with a fixed address (routes/auth.ts, getBaseUrl).
+// Links in mails only exist with a fixed address (src/infra/baseUrl.ts, mailBasisUrl).
 process.env.APP_BASE_URL = 'http://localhost';
 const ROOT = path.join(__dirname, '..', '..');
 const { buildAndRequire, testData } = require('../helpers/sources');

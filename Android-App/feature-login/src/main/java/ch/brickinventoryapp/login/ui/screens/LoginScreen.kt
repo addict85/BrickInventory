@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.auth.StepGuard
 import ch.brickinventoryapp.login.ui.LoginForm
 import ch.brickinventoryapp.login.ui.QrAccount
+import ch.brickinventoryapp.login.ui.RefusedField
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.BrandsHeader
@@ -48,6 +49,8 @@ public data class LoginScreenState(
     val serverUrl: String,
     val form: LoginForm = LoginForm.LOGIN,
     val login: Operation = Operation.Done,
+    /** The fields [login] failed on; marked only while that failure stands. */
+    val refused: RefusedField? = null,
     /** The server refused without accepting: it may lack a code, so the screen offers the code field. */
     val codeNeeded: Boolean = false,
     val registrationOpen: Boolean? = null,
@@ -266,10 +269,11 @@ internal fun FormMessage(
             horizontalArrangement = Arrangement.spacedBy(Spacing.small),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            // Body size like the form's fields: the sentence that says what went wrong must not be the smallest on the card.
             Icon(
                 icon,
                 null,
-                Modifier.size(16.dp),
+                Modifier.size(withFont(20.dp)),
                 tint = if (error) {
                     MaterialTheme.colorScheme.onErrorContainer
                 } else {
@@ -285,7 +289,7 @@ internal fun FormMessage(
                 } else {
                     MaterialTheme.colorScheme.onSecondaryContainer
                 },
-                style = MaterialTheme.typography.bodySmall
+                style = MaterialTheme.typography.bodyMedium
             )
         }
     }

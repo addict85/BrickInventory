@@ -50,7 +50,7 @@ export async function rememberPartColor(
   fromValue: From = null,
 ) {
   if (!partNumber) return;
-  // Without a value KEINE_FARBE applies, never 0 (black).
+  // Without a value NO_COLOR applies, never 0 (black).
   const color = readColor(colorId);
   const name = nullIfEmpty(colorName),
     code = nullIfEmpty(colorHex);
@@ -95,6 +95,27 @@ export async function rememberSetPart(
 ) {
   if (!setNumber || !partNumber) return;
   await master.writeSetPart(dbh, setNumber, partNumber, readColor(colorId), quantity || 1, isSpare);
+}
+
+/** Like rememberSetPart for many sets at once; a key named twice counts once (ON CONFLICT
+ * must not hit a row twice in one statement). */
+export async function rememberSetPartQuantities(
+  k: CatalogContext,
+  rows: { setNumber: string; partNumber: string; colorId: number | null | undefined; quantity: number }[],
+  dbh: Writer = k.db,
+) {
+  const list = perKey(
+    rows.filter(r => r.setNumber && r.partNumber).map(r => ({ ...r, colorId: readColor(r.colorId) })),
+    r => `${r.setNumber}|${r.partNumber}|${r.colorId}`,
+  );
+  if (!list.length) return;
+  await master.writeSetPartQuantities(
+    dbh,
+    list.map(r => r.setNumber),
+    list.map(r => r.partNumber),
+    list.map(r => r.colorId),
+    list.map(r => r.quantity || 1),
+  );
 }
 
 export interface SetPartRow {

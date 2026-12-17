@@ -8,9 +8,9 @@
  * The name of the shadow table (`<tabelle>_import`) derives solely from the
  * table name, so it is the same for ALL runs. Two concurrent
  * imports of the same table are reachable: the daily run calls csvSync.run(),
- * and an admin can trigger /admin/trigger-csv-sync in parallel — the latch
- * `_csvSyncRunning` in server.ts only protects the manual path against itself
- * and lives in the memory of ONE process anyway.
+ * and an admin can trigger /admin/trigger-csv-sync in parallel — a latch in
+ * process memory would only protect the manual path against itself, and only in ONE
+ * process.
  *
  * Before an earlier round one of the two runs then failed at CREATE with
  * “duplicate key value violates unique constraint pg_type_typname_nsp_index" —

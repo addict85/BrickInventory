@@ -5,23 +5,58 @@
  * A comment that names a symbol (`ending`, prepareDatabase(), `TOKEN_IDLE_DAYS`) points the reader at
  * code; after a rename it points at nothing and nobody notices. Every such name must occur as code
  * (identifier, property, string) somewhere in the repository, or as a word in SQL or JSON. Checked are
- * names in backticks that look like code (camelCase, snake_case, ALL_CAPS, `name()`) and bare camelCase
- * words, which in this code base are always names. `npm run lint` runs it.
+ * names in backticks that look like code (camelCase, snake_case, ALL_CAPS, `name()`), bare camelCase
+ * words, which in this code base are always names, and bare calls such as name() or a.b(k, uid) in any
+ * spelling. `npm run lint` runs it.
  */
 const fs = require('node:fs');
 const path = require('node:path');
 const { parseSync } = require('@swc/core');
 
 const ROOT = path.join(__dirname, '..', '..');
-/** Where comments are checked. */
-const CHECKED = ['server.ts', 'src', 'routes', 'jobs', 'db', 'clients', 'startup', 'public/js', 'public/i18n.js'];
+/** Where comments are checked; a test header's counter-check must name code that still exists, or nobody
+ * can repeat it. */
+const CHECKED = [
+  'server.ts',
+  'src',
+  'routes',
+  'jobs',
+  'db',
+  'clients',
+  'startup',
+  'public/js',
+  'public/i18n.js',
+  'scripts',
+  'test',
+];
 /** Where names may be defined or used; comments in here never count as a definition. */
-const CODE = [...CHECKED, 'scripts', 'test', 'types', 'frontend-types', 'public/locales'];
+const CODE = [...CHECKED, 'types', 'frontend-types', 'public/locales', '.dependency-cruiser.cjs', '../.github/scripts'];
 /** Words in these count as known: SQL columns, JSON keys of shared contracts, compiler options. */
 const WORDS = ['db', '../shared', 'docs/openapi-v2.json', 'tsconfig.json'];
+/** Folders whose shell scripts count as code: the start and operator scripts' functions. */
+const SHELL = ['.', 'scripts'];
 /** Names from outside the repository that comments explain: the WebAuthn user field, the field of an
- * Android key attestation, the Kotlin client's JSON option. */
-const FOREIGN = new Set(['displayName', 'attestationApplicationId', 'ignoreUnknownKeys']);
+ * Android key attestation, the Kotlin client's JSON option, the Android keystore's key export. */
+const FOREIGN = new Set([
+  'displayName',
+  'attestationApplicationId',
+  'ignoreUnknownKeys',
+  'PublicKey',
+  'getEncoded',
+  // The attestation's other fields and the X.509 extensions the tests build.
+  'noAuthRequired',
+  'userAuthType',
+  'osPatchLevel',
+  'getCertificateChain',
+  'digitalSignature',
+  'nameConstraints',
+  // Options of npm, Biome, kotlinx.serialization and Caddy, and the plural suffix of i18n keys.
+  'devDependency',
+  'organizeImports',
+  'encodeDefaults',
+  'trusted_proxies_strict',
+  'x_one',
+]);
 const SKIP = /(?:^|\/)(?:node_modules|dist|coverage|fixtures|chunks)(?:\/|$)|\.bundle\.js$/;
 
 /** @param {string} p @param {(f: string) => boolean} want @returns {string[]} */
@@ -31,6 +66,14 @@ function walk(p, want) {
   if (fs.statSync(abs).isFile()) return want(abs) ? [abs] : [];
   return fs.readdirSync(abs).flatMap(n => walk(path.join(abs, n), want));
 }
+/** The shell scripts directly in a folder. @param {string} dir */
+const shellScripts = dir =>
+  fs.existsSync(dir)
+    ? fs
+        .readdirSync(dir)
+        .filter(n => n.endsWith('.sh'))
+        .map(n => path.join(dir, n))
+    : [];
 const isScript = (/** @type {string} */ f) => /\.(?:[cm]?js|ts)$/.test(f) && !f.endsWith('.d.ts.map');
 
 /** The text a literal node carries (string, template part, regex), else null. @param {any} n */
@@ -96,6 +139,12 @@ function quotedNames(body) {
   const bare = body.replace(/`[^`\n]*`/g, q => ' '.repeat(q.length));
   for (const m of bare.matchAll(/(?<![\w$.@/-])[a-z]{2,}[A-Z][a-z][\w$]*(?![\w$/-])/g))
     if (m[0].length >= 3) out.push({ name: m[0], at: m.index });
+  // A bare call `name()`, `a.b()` or `name(k, uid)` is a name in any spelling: a renamed German
+  // function such as ladeSets() would otherwise pass as prose. A single letter in the parentheses
+  // is a plural, `item(s)`, not a call.
+  const CALL = /(?<![\w$.@/-])((?:[A-Za-z_$][\w$]*\.)*)([A-Za-z_$][\w$]*)\((?:[\w$.]{2,}(?:, ?[\w$.]+)*)?\)/g;
+  for (const m of bare.matchAll(CALL))
+    for (const w of [...(m[1] ?? '').split('.'), m[2] ?? '']) if (w.length >= 3) out.push({ name: w, at: m.index });
   return out;
 }
 
@@ -103,15 +152,18 @@ function quotedNames(body) {
  * @param {string} file @param {{ line: number, body: string }[]} comments @param {Set<string>} known */
 function staleIn(file, comments, known) {
   const out = [];
-  for (const c of comments)
+  for (const c of comments) {
+    const seen = new Set();
     for (const { name, at } of quotedNames(c.body)) {
-      if (known.has(name) || FOREIGN.has(name)) continue;
+      if (known.has(name) || FOREIGN.has(name) || seen.has(name)) continue;
+      seen.add(name);
       out.push(`${file}:${c.line + c.body.slice(0, at).split('\n').length - 1}: \`${name}\` names nothing in the code`);
     }
+  }
   return out;
 }
 
-/** @param {{ root?: string, checked?: string[], code?: string[], words?: string[] }} [o]
+/** @param {{ root?: string, checked?: string[], code?: string[], words?: string[], shell?: string[] }} [o]
  * @returns {string[]} one line per name that occurs nowhere as code */
 function staleNames(o = {}) {
   const base = o.root ?? ROOT;
@@ -126,8 +178,11 @@ function staleNames(o = {}) {
     for (const n of s.names) known.add(n);
     if (checked.has(f)) commentsOf.set(path.relative(base, f), s.comments);
   }
-  for (const f of (o.words ?? WORDS).flatMap(p => walk(rel(p), x => /\.(?:sql|json)$/.test(x))))
-    for (const w of fs.readFileSync(f, 'utf8').match(/[A-Za-z_$][\w$]*/g) ?? []) known.add(w);
+  const wordFiles = [
+    ...(o.words ?? WORDS).flatMap(p => walk(rel(p), x => /\.(?:sql|json)$/.test(x))),
+    ...(o.shell ?? SHELL).flatMap(p => shellScripts(rel(p))),
+  ];
+  for (const f of wordFiles) for (const w of fs.readFileSync(f, 'utf8').match(/[A-Za-z_$][\w$]*/g) ?? []) known.add(w);
   return [...commentsOf].sort(([a], [b]) => a.localeCompare(b)).flatMap(([f, comments]) => staleIn(f, comments, known));
 }
 

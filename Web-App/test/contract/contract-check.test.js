@@ -31,7 +31,9 @@ const { config, setConfig } = _req('src/infra/config.js');
 
 /** A router with real contract keys that answers whatever the test wants. */
 function server(t, answers, check = checkContract(config())) {
-  const router = contractRouterFn('/api/v2/auth');
+  // The admin route needs guards; here they let everything through, the check of the response is the subject.
+  const pass = (_q, _s, next) => next();
+  const router = contractRouterFn('/api/v2/auth', { login: pass, admin: pass });
   router.endpoint('GET /api/v2/auth/registration-status', (_req, res) =>
     res.status(answers.status ?? 200).json(answers.body),
   );

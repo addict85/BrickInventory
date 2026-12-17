@@ -2,6 +2,17 @@ import { z } from 'zod';
 import { input } from './input';
 import { type Route, time, Success, whole, legacyConfirmation, stepUpProof, WITHOUT_BODY, TEXT, CALLERS } from './base';
 import { GenericResponse } from './shared';
+import {
+  PasskeyCreated,
+  PasskeyList,
+  PasskeyOptions,
+  SecondFactorCodes,
+  SecondFactorSetup,
+  SecondFactorState,
+} from './accountFactors';
+
+// The factor schemas live apart, as the guest's value tables do in sharesFinances.ts.
+export * from './accountFactors';
 
 export const AppToken = z.looseObject({
   token_id: z.string(),
@@ -145,29 +156,6 @@ export const TokensResponse = z.looseObject({
   error: z.string().nullable().optional(),
 });
 
-export const SecondFactorCodes = z.looseObject({
-  success: z.boolean(),
-  codes: z.array(z.string()),
-  error: z.string().nullable().optional(),
-});
-
-export const SecondFactorSetup = z.looseObject({
-  success: z.boolean(),
-  secret: z.string().nullable(),
-  otpauth: z.string().nullable(),
-  error: z.string().nullable().optional(),
-});
-
-export const SecondFactorState = z.looseObject({
-  success: z.boolean(),
-  active: z.boolean(),
-  codes_left: z.number().int(),
-  /** Open codes could be of the old kind (before 01.11.2026) and then only apply until then. */
-  /** Always null since 0148 (codes of the old kind deleted); the app's type still requires it. */
-  old_codes_until: time.nullable(),
-  error: z.string().nullable().optional(),
-});
-
 /** The admin's account list (web only). */
 export const AccountInList = z.looseObject({
   id: whole,
@@ -208,24 +196,6 @@ export const QrToken = z.looseObject({
   fp: z.string().optional(),
   cert_sha256: z.string().optional(),
   leaf: z.string().optional(),
-});
-export const Passkey = z.looseObject({
-  id: whole,
-  name: z.string().nullable(),
-  transports: z.string().nullable(),
-  created_at: time,
-  last_used: time.nullable(),
-});
-export const PasskeyList = z.looseObject({
-  success: z.literal(true),
-  available: z.boolean(),
-  passkeys: z.array(Passkey),
-});
-/** The options go to WebAuthn (navigator.credentials) unchanged; their shape is defined by @simplewebauthn. */
-export const PasskeyOptions = z.looseObject({ success: z.literal(true), options: z.record(z.string(), z.unknown()) });
-export const PasskeyCreated = z.looseObject({
-  success: z.literal(true),
-  passkey: z.looseObject({ id: whole, name: z.string() }),
 });
 /** Like the password login: with `mit_token` (app) the token comes along too. */
 export const PasskeyLogin = LoginResponse.extend({
@@ -319,61 +289,84 @@ const adminLegacyConfirmation = <F extends z.ZodRawShape = Record<never, z.ZodTy
   legacyConfirmation(fields, 'admin_password');
 
 export const routes = {
-  'GET /api/v2/auth/registration-status': { small: true, response: RegistrationStatusResponse },
-  'GET /api/v2/auth/profile': { response: ProfileResponse },
-  'GET /api/v2/auth/second-factor': { response: SecondFactorState },
-  'GET /api/v2/auth/me': { response: MeResponse },
-  'GET /api/v2/settings/tokens': { small: true, response: TokensResponse },
-  'GET /api/v2/settings/sessions': { clients: CALLERS.webSessions, small: true, response: SessionsResponse },
-  'POST /api/v2/auth/login': { response: LoginResponse, input: Credentials, secret: true },
+  'GET /api/v2/auth/registration-status': { access: 'public', small: true, response: RegistrationStatusResponse },
+  'GET /api/v2/auth/profile': { access: 'login', response: ProfileResponse },
+  'GET /api/v2/auth/second-factor': { access: 'login', response: SecondFactorState },
+  'GET /api/v2/auth/me': { access: 'public', response: MeResponse },
+  'GET /api/v2/settings/tokens': { access: 'login', small: true, response: TokensResponse },
+  'GET /api/v2/settings/sessions': {
+    access: 'login',
+    clients: CALLERS.webSessions,
+    small: true,
+    response: SessionsResponse,
+  },
+  'POST /api/v2/auth/login': { access: 'public', response: LoginResponse, input: Credentials, secret: true },
   'POST /api/v2/auth/qr-login': {
+    access: 'public',
     clients: CALLERS.appDevice,
     response: QrMessage,
     input: z.strictObject({ token: txt(200), label }),
     secret: true,
   },
   'POST /api/v2/auth/qr-login/collect': {
+    access: 'public',
     clients: CALLERS.appDevice,
     response: QrPickup,
     input: z.strictObject({ pickup: txt(100), preview: z.boolean().optional() }),
     secret: true,
   },
   'POST /api/v2/auth/qr-login/discard': {
+    access: 'public',
     clients: CALLERS.appDevice,
     response: Success,
     input: z.strictObject({ pickup: txt(100) }),
     secret: true,
   },
-  'GET /api/v2/auth/qr-pairing/:id': { clients: CALLERS.webQrPairing, response: QrPairingState },
+  'GET /api/v2/auth/qr-pairing/:id': { access: 'login', clients: CALLERS.webQrPairing, response: QrPairingState },
   'POST /api/v2/auth/qr-pairing/:id/confirm': {
+    access: 'login',
     clients: CALLERS.webQrPairing,
     response: Success,
     input: z.strictObject({ code: txt(20) }),
   },
-  'POST /api/v2/auth/qr-pairing/:id/reject': { clients: CALLERS.webQrPairing, response: Success, input: WITHOUT_BODY },
-  'POST /api/v2/auth/logout': { input: WITHOUT_BODY, response: GenericResponse },
-  'POST /api/v2/auth/register': { response: RegisterResponse, input: Registration },
+  'POST /api/v2/auth/qr-pairing/:id/reject': {
+    access: 'login',
+    clients: CALLERS.webQrPairing,
+    response: Success,
+    input: WITHOUT_BODY,
+  },
+  'POST /api/v2/auth/logout': { access: 'public', input: WITHOUT_BODY, response: GenericResponse },
+  'POST /api/v2/auth/register': { access: 'public', response: RegisterResponse, input: Registration },
   'POST /api/v2/auth/forgot-password': {
+    access: 'public',
     response: ForgotPasswordResponse,
     input: z.strictObject({ email: txt(254) }),
   },
   'POST /api/v2/auth/resend-confirmation': {
+    access: 'public',
     clients: CALLERS.webMailLink,
     response: ForgotPasswordResponse,
     input: z.strictObject({ email: txt(254) }),
   },
   'POST /api/v2/auth/confirm-email': {
+    access: 'public',
     clients: CALLERS.webMailLink,
     response: Success,
     input: z.strictObject({ token: txt(200) }),
   },
   'POST /api/v2/auth/confirm-email/preview': {
+    access: 'public',
     clients: CALLERS.webMailLink,
     response: z.looseObject({ success: z.literal(true), username: z.string() }),
     input: z.strictObject({ token: txt(200) }),
   },
-  'PUT /api/v2/auth/profile': { response: ProfileSaved, ...stepUpProof(ProfileChange, 'password_current') },
+  'PUT /api/v2/auth/profile': {
+    access: 'login',
+    response: ProfileSaved,
+    ...stepUpProof(ProfileChange, 'password_current'),
+  },
   'POST /api/v2/auth/change-password': {
+    access: 'login',
     response: GenericResponse,
     ...stepUpProof(
       { newPassword: z.string().max(PASSWORD).optional(), passkeys_revoked: z.boolean().optional() },
@@ -381,33 +374,44 @@ export const routes = {
     ),
   },
   'POST /api/v2/auth/second-factor/setup': {
+    access: 'login',
     response: SecondFactorSetup,
     ...stepUpProof(),
     secret: true,
     step: 'second_factor',
   },
-  'POST /api/v2/auth/second-factor/confirm': { response: SecondFactorCodes, input: CodeOnly, secret: true },
-  'POST /api/v2/auth/second-factor/disable': { response: GenericResponse, ...stepUpProof() },
+  'POST /api/v2/auth/second-factor/confirm': {
+    access: 'login',
+    response: SecondFactorCodes,
+    input: CodeOnly,
+    secret: true,
+  },
+  'POST /api/v2/auth/second-factor/disable': { access: 'login', response: GenericResponse, ...stepUpProof() },
   'POST /api/v2/auth/second-factor/codes': {
+    access: 'login',
     response: SecondFactorCodes,
     ...stepUpProof(),
     secret: true,
     step: 'second_factor',
   },
-  'DELETE /api/v2/settings/tokens/:tokenId': { response: TokenRevocation, ...legacyConfirmation() },
+  'DELETE /api/v2/settings/tokens/:tokenId': { access: 'login', response: TokenRevocation, ...legacyConfirmation() },
   'DELETE /api/v2/settings/sessions/:sessionId': {
+    access: 'login',
     clients: CALLERS.webSessions,
     response: TokenRevocation,
     input: WITHOUT_BODY,
   },
+  // Public, it checks itself: an unlimited token past the mandatory deadline still applies here.
   'POST /api/v2/auth/rotate-token': {
+    access: 'public',
     clients: CALLERS.appDevice,
     input: WITHOUT_BODY,
     response: TokenRotation,
     secret: true,
   },
-  'GET /api/v2/auth/users': { clients: CALLERS.webAdministration, small: true, response: AccountList },
+  'GET /api/v2/auth/users': { access: 'admin', clients: CALLERS.webAdministration, small: true, response: AccountList },
   'POST /api/v2/auth/users': {
+    access: 'admin',
     clients: CALLERS.webAdministration,
     response: Success,
     ...adminLegacyConfirmation({
@@ -418,43 +422,51 @@ export const routes = {
     }),
   },
   'PUT /api/v2/auth/users/:id/admin': {
+    access: 'admin',
     clients: CALLERS.webAdministration,
     response: AdminRoute,
     ...adminLegacyConfirmation({ is_admin: input.flag('is_admin') }),
   },
   'PUT /api/v2/auth/users/:id/active': {
+    access: 'admin',
     clients: CALLERS.webAdministration,
     response: AccountActive,
     ...adminLegacyConfirmation({ is_active: input.flag('is_active') }),
   },
   'PUT /api/v2/auth/users/:id/approve': {
+    access: 'admin',
     clients: CALLERS.webAdministration,
     response: Success,
     ...adminLegacyConfirmation(),
   },
   'PUT /api/v2/auth/users/:id/password': {
+    access: 'admin',
     clients: CALLERS.webAdministration,
     response: AdminRoute,
     ...adminLegacyConfirmation({ password: z.string().max(PASSWORD).optional() }),
   },
   'DELETE /api/v2/auth/users/:id': {
+    access: 'admin',
     clients: CALLERS.webAdministration,
     response: AdminRoute,
     ...adminLegacyConfirmation(),
   },
-  'DELETE /api/v2/auth/account': { response: Success, ...stepUpProof() },
+  'DELETE /api/v2/auth/account': { access: 'login', response: Success, ...stepUpProof() },
   'DELETE /api/v2/auth/users/:id/second-factor': {
+    access: 'admin',
     clients: CALLERS.webAdministration,
     response: AdminRoute,
     ...adminLegacyConfirmation(),
   },
   'POST /api/v2/auth/token-create': {
+    access: 'login',
     clients: CALLERS.operator,
     response: TokenCreated,
     ...stepUpProof(tokenRequest),
     secret: true,
   },
   'POST /api/v2/auth/qr-token': {
+    access: 'login',
     clients: CALLERS.webQrPairing,
     response: QrToken,
     ...stepUpProof({
@@ -466,34 +478,40 @@ export const routes = {
     secret: true,
   },
   'POST /api/v2/auth/cancel-takeover': {
+    access: 'public',
     clients: CALLERS.webMailLink,
     response: Success,
     input: z.strictObject({ token: linkToken(200, 'cancel_link_invalid') }),
   },
   'POST /api/v2/auth/approve-login': {
+    access: 'public',
     clients: CALLERS.webMailLink,
     response: Success,
     input: z.strictObject({ token: linkToken(400, 'approval_link_invalid') }),
   },
   'POST /api/v2/auth/email-not-me': {
+    access: 'public',
     clients: CALLERS.webMailLink,
     response: Success,
     input: z.strictObject({ token: linkToken(200, 'cancel_link_invalid') }),
   },
   'POST /api/v2/auth/lock-account': {
+    access: 'public',
     clients: CALLERS.webMailLink,
     response: Success,
     input: z.strictObject({ token: linkToken(200, 'cancel_link_invalid') }),
   },
   'POST /api/v2/auth/reset-password': {
+    access: 'public',
     clients: CALLERS.webMailLink,
     response: ForgotPasswordResponse,
     input: z.strictObject({ token: txt(200), password: txt(PASSWORD) }),
   },
-  'GET /api/v2/auth/passkeys': { small: true, response: PasskeyList },
-  'DELETE /api/v2/auth/passkeys/:id': { response: Deleted, ...stepUpProof() },
-  'POST /api/v2/auth/passkey/register/options': { response: PasskeyOptions, ...stepUpProof() },
+  'GET /api/v2/auth/passkeys': { access: 'login', small: true, response: PasskeyList },
+  'DELETE /api/v2/auth/passkeys/:id': { access: 'login', response: Deleted, ...stepUpProof() },
+  'POST /api/v2/auth/passkey/register/options': { access: 'login', response: PasskeyOptions, ...stepUpProof() },
   'POST /api/v2/auth/passkey/register': {
+    access: 'login',
     response: PasskeyCreated,
     input: z.strictObject({
       name: optionalText(100),
@@ -501,10 +519,12 @@ export const routes = {
     }),
   },
   'POST /api/v2/auth/passkey/login/options': {
+    access: 'public',
     input: z.strictObject({ purpose: TEXT(40).optional() }),
     response: PasskeyOptions,
   },
   'POST /api/v2/auth/passkey/login': {
+    access: 'public',
     response: PasskeyLogin,
     secret: true,
     input: z.strictObject({
@@ -514,6 +534,7 @@ export const routes = {
     }),
   },
   'POST /api/v2/settings/sessions/end-others': {
+    access: 'login',
     response: OthersEnded,
     ...legacyConfirmation({ accesses: z.boolean().optional() }),
   },

@@ -12,6 +12,7 @@ import {
   SETTINGS,
   SIMPLE,
   CALLERS,
+  outdated,
 } from './base';
 import { GLOBAL_RULES } from './globalRules';
 import { DEGRADED, GenericResponse } from './shared';
@@ -63,7 +64,8 @@ export const DefaultConditionResponse = z.looseObject({
 export const UserSettings = z.looseObject({
   currency: z.string(),
   price_condition: z.string(),
-  price_cache_ttl: z.string(),
+  // The installation's value; no account can set its own.
+  price_cache_ttl: outdated(z.string(), 'GET /api/v2/admin/cache-ttl'),
   default_price_condition: z.string(),
   user_default_condition: z.string().nullable(),
   effective_condition: z.string(),
@@ -176,56 +178,75 @@ export const SmtpProbe = z.looseObject({
 export const SettingsSaved = GenericResponse.extend({ updated: whole });
 
 export const routes = {
-  'GET /api/v2/settings/theme': { response: AppThemeResponse },
-  'GET /api/v2/settings': { response: SettingsResponse },
-  'GET /api/v2/settings/default-condition': { response: DefaultConditionResponse },
-  'GET /api/v2/startup-status': { response: StartupStatus, small: true },
+  'GET /api/v2/settings/theme': { access: 'public', response: AppThemeResponse },
+  'GET /api/v2/settings': { access: 'login', response: SettingsResponse },
+  'GET /api/v2/settings/default-condition': { access: 'login', response: DefaultConditionResponse },
+  'GET /api/v2/startup-status': { access: 'public', response: StartupStatus, small: true },
   'POST /api/v2/settings/user/theme': {
+    access: 'login',
     input: z.strictObject({ theme: TEXT(40).nullable().optional() }),
     response: AppThemeResponse,
   },
-  'PUT /api/v2/settings': { input: SETTINGS, response: SettingsSaved },
+  'PUT /api/v2/settings': { access: 'login', input: SETTINGS, response: SettingsSaved },
   'POST /api/v2/settings/user/default-condition': {
+    access: 'login',
     input: z.strictObject({ condition: CONDITION.nullable().optional() }),
     response: AdminCondition,
   },
   'POST /api/v2/settings/admin/theme': {
+    access: 'admin',
     input: z.strictObject({ theme: GLOBAL_RULES.app_theme }),
     response: AdminTheme,
   },
   // `klein`: six fixed check steps that do not grow with the inventory.
-  'GET /api/v2/setup/state': { clients: CALLERS.webAdministration, response: SetupState, small: true },
-  'GET /api/v2/settings/setup': { clients: CALLERS.webAdministration, response: Setup },
+  // Public: the login page asks what is still missing before the first account.
+  'GET /api/v2/setup/state': {
+    access: 'public',
+    clients: CALLERS.webAdministration,
+    response: SetupState,
+    small: true,
+  },
+  'GET /api/v2/settings/setup': { access: 'admin', clients: CALLERS.webAdministration, response: Setup },
   'POST /api/v2/settings/setup/complete': {
+    access: 'admin',
     clients: CALLERS.webAdministration,
     input: WITHOUT_BODY,
     response: Success,
   },
-  'GET /api/v2/settings/raw': { clients: CALLERS.webAdministration, response: RawSettings },
-  'GET /api/v2/settings/tls': { clients: CALLERS.webAdministration, response: TlsState },
+  'GET /api/v2/settings/raw': { access: 'login', clients: CALLERS.webAdministration, response: RawSettings },
+  'GET /api/v2/settings/tls': { access: 'login', clients: CALLERS.webAdministration, response: TlsState },
   'GET /api/v2/settings/user/default-condition': {
+    access: 'login',
     response: DefaultConditionResponse,
     deprecated:
       'Use GET /api/v2/settings (settings.effective_condition), which both apps read. Kept for the app up to ' +
       'android-v2026.12.10; dropped with API version 3.',
   },
   'POST /api/v2/settings': {
+    access: 'login',
     clients: CALLERS.webAdministration,
     response: Success,
     ...legacyConfirmation(settingFields, 'admin_password'),
   },
-  'GET /api/v2/settings/export': { clients: CALLERS.webFeature, response: Backup },
-  'POST /api/v2/settings/import': { clients: CALLERS.webFeature, form: true, response: BackupRestored },
-  'GET /api/v2/health': { clients: CALLERS.operator, response: Health },
-  'GET /api/v2/health/live': { clients: CALLERS.operator, response: Heartbeat },
-  'GET /api/v2/health/ready': { clients: CALLERS.operator, response: Heartbeat },
-  'GET /api/v2/settings/export/data': { kind: 'zip' },
+  'GET /api/v2/settings/export': { access: 'login', clients: CALLERS.webFeature, response: Backup },
+  'POST /api/v2/settings/import': {
+    access: 'login',
+    clients: CALLERS.webFeature,
+    form: true,
+    response: BackupRestored,
+  },
+  'GET /api/v2/health': { access: 'public', clients: CALLERS.operator, response: Health },
+  'GET /api/v2/health/live': { access: 'public', clients: CALLERS.operator, response: Heartbeat },
+  'GET /api/v2/health/ready': { access: 'public', clients: CALLERS.operator, response: Heartbeat },
+  'GET /api/v2/settings/export/data': { access: 'login', kind: 'zip' },
   'POST /api/v2/settings/smtp-test': {
+    access: 'admin',
     clients: CALLERS.webAdministration,
     response: SmtpProbe,
     ...legacyConfirmation({ to: TEXT(320).optional() }),
   },
   'POST /api/v2/settings/test-source': {
+    access: 'admin',
     clients: CALLERS.webAdministration,
     input: z.strictObject({ source: TEXT(40) }),
     response: Success,

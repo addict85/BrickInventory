@@ -2,6 +2,8 @@ package ch.brickinventoryapp.share
 
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -19,6 +21,7 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.share.ui.PendingShareLink
 import ch.brickinventoryapp.share.ui.ShareLinks
 import ch.brickinventoryapp.share.ui.screens.RedeemScreen
+import ch.brickinventoryapp.share.ui.viewmodel.RedeemUiState
 import ch.brickinventoryapp.share.ui.viewmodel.RedeemViewModel
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.Assert.assertEquals
@@ -33,8 +36,9 @@ import java.util.Base64
  * A link that names its server's own root: the code step asks for the root's check code first and offers to send
  * the code only once it fits. The repository itself refuses any request before (ShareRepositoryTest).
  *
- * Counter-check (seen red): RedeemScreen without the PinStep branch → red “nothing to send before the check code”
- * (the send button stands at once).
+ * Counter-checks: RedeemScreen without the PinStep branch → red “nothing to send before the check code” (seen red;
+ * the send button stands at once); RedeemUiState.local always false → red “the server stands on its own line …”
+ * (no warning for 192.168.1.20); the host line removed → red there too.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -81,5 +85,20 @@ class RedeemPinTest {
         compose.onNodeWithTag("share-send-code").performScrollTo().performClick()
         compose.waitForIdle()
         assertEquals(listOf("open"), server.base.calls)
+    }
+
+    @Test
+    fun `the server stands on its own line, a local one with a warning`() {
+        var host by mutableStateOf("192.168.1.20:3000")
+        compose.setContent {
+            BrickInventoryManagerTheme { RedeemScreen(RedeemUiState(host), onRequestCode = {}, onConfirm = {}, onBack = {}) }
+        }
+        compose.onNodeWithText(compose.activity.getString(R.string.share_redeem_server, host)).assertExists()
+        compose.onNodeWithTag("share-host-local").assertExists()
+
+        host = "brick.example"
+        compose.waitForIdle()
+        compose.onNodeWithText(compose.activity.getString(R.string.share_redeem_server, host)).assertExists()
+        assertEquals("a public name needs no warning", 0, compose.onAllNodesWithTag("share-host-local").fetchSemanticsNodes().size)
     }
 }

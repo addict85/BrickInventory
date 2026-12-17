@@ -19,7 +19,7 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..', '..');
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
-// Links in mails only exist with a fixed address (routes/auth.ts, getBaseUrl).
+// Links in mails only exist with a fixed address (src/infra/baseUrl.ts, mailBasisUrl).
 process.env.APP_BASE_URL = 'http://localhost';
 // Otherwise the console shows the recipient address only masked (src/mail/mailer.ts).
 process.env.MAIL_CONSOLE_WITH_TOKEN = '1';

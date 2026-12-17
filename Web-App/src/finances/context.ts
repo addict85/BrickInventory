@@ -87,7 +87,6 @@ const priceAccess = (db: Db) => ({
     setPricesLatest: bound(db)(priceCache.setPricesLatest),
     rememberSetPrice: bound(db)(priceCache.rememberSetPrice),
     rememberSetHistory: bound(db)(priceCache.rememberSetHistory),
-    blColors: bound(db)(priceCache.blColors),
     partsPricesLatest: bound(db)(priceCache.partsPricesLatest),
     marketPriceFromCache: bound(db)(priceCache.marketPriceFromCache),
     marketPriceFromHistory: bound(db)(priceCache.marketPriceFromHistory),

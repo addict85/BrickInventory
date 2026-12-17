@@ -5,7 +5,7 @@
  * works again. The token query itself checks is_active.
  *
  * Counter-checks (measured 01.11.2026):
- *   A  endAccesses() omitted in setzeAktiv() → red: “token and session
+ *   A  endAccesses() omitted in setActiveFlag() → red: “token and session
  *      stop applying immediately" (“token still applies": 200 from the cache)
  *   B  `AND u.is_active` removed in validToken() → red: “the token query
  *      checks is_active"

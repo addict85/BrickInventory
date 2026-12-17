@@ -6,7 +6,7 @@
  * still asks after COMMIT gets the pool.
  *
  * Counter-checks (measured 05.11.2026):
- *   A  the query of txClient() deleted in all() → red: “a service without
+ *   A  watch() deleted in all() → red: “a service without
  *      tx parameter sees what the transaction wrote”
  *   B  transaction() without a savepoint (the inner one runs on its own
  *      connection) → red: “a failed inner transaction …”, the
@@ -15,11 +15,11 @@
  *      row of the inner one stays
  *   C  `stand.offen = false` after COMMIT deleted → red: “whoever asks after COMMIT
  *      gets the pool”
- *   D  (14.11.2026) the release not checked in txStand() → red: “a service without
+ *   D  (14.11.2026) the release not checked in openTx() → red: “a service without
  *      tx parameter … without release it throws”
  *   Since the context `t` is built via tx.db (14.11.2026, w5-vertrag), measured:
- *   E  wache() emptied in database.ts → red: “… on the unbound access it throws”
- *   F  in umbau() (src/infra/area.ts) the access not replaced (`aus.db = db` deleted)
+ *   E  watch() emptied in database.ts → red: “… on the unbound access it throws”
+ *   F  in rebuild() (src/infra/area.ts) the access not replaced (`aus.db = db` deleted)
  *      → red: the same check and “a failed inner transaction …” (the set over
  *      tx.db asks via the unbound access)
  *

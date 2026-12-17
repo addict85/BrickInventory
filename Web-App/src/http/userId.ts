@@ -1,8 +1,7 @@
 import type { Request } from 'express';
 
-/** ONE answer for session and token: before, the question stood in two orders.
- * It lives in src/infra (the lowest level) because the throttle sits there: infra
- * may import neither an HTTP side nor a higher area (scripts/checks/layers.js). */
+/** One answer for session, app token and API user: throttle, guards and routes must agree on who
+ * asks, or a budget could be charged to one account while the route serves another. */
 export function userId(req: Request): number | null {
   const raw = req.session?.userId ?? req.tokenUserId ?? req.apiUser?.user_id;
   if (raw == null) return null;

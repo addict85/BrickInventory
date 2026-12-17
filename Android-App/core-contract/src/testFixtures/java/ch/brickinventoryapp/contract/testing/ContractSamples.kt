@@ -4823,7 +4823,7 @@ fun testUser(
 fun testUserSettings(
     currency: CurrencyCode = CurrencyCode.NONE,
     priceCondition: Condition = Condition.NEW,
-    priceCacheTtl: String = "",
+    priceCacheTtl: String? = null,
     defaultPriceCondition: Condition = Condition.NEW,
     userDefaultCondition: Condition? = null,
     effectiveCondition: Condition = Condition.NEW,

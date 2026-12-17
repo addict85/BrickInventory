@@ -5,7 +5,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -160,12 +159,6 @@ internal fun SetDetailScreen(
         // Full resolution — like the web app's detail dialog (`admin.js`, "m-img",
         // fullUrl()). The preview card and zoom use the same address.
         val imageUrl = resolveFullUrl(serverUrl, set.imageLocal, set.imageUrl)
-        // One delayed retry — as in the gallery tile: right
-        // after entering, the file is often not ready yet on the server, and Coil
-        // never retries on its own; the area would stay empty until the next
-        // open.
-        val detailRetryState = remember(set.setNumber, imageUrl) { mutableIntStateOf(0) }
-        val detailScope = rememberCoroutineScope()
 
         // The file picker for a manual. Here and not in the section below: a
         // `LazyListScope` isn't a Composable context, and a launcher recreated on
@@ -176,7 +169,7 @@ internal fun SetDetailScreen(
         ) { uri -> if (uri != null) actions.loadInstructionHigh(setNumber, FileRef(uri.toString())) }
 
         SetDetailColumns(Modifier.padding(padding), left = {
-            setDetailHeroImage(set, imageUrl, imageLoader, detailRetryState, detailScope) { showImageZoom = true }
+            setDetailHeroImage(set, imageUrl, imageLoader) { showImageZoom = true }
             setDetailStatChips(set)
             setDetailValueTiles(set, price, pnlPct, ::fmtPrice)
             setDetailPriceSection(PriceFetch(detailState.priceFetch, detailState.historyFetch), price, history, currency, actions::refresh)

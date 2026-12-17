@@ -117,7 +117,7 @@ test('instruction files under /data/instructions', { concurrency: 1 }, async t =
       .toBuffer();
     assert.ok(page.length > 500, 'the probe needs more than 500 bytes');
     testSources(t2, {
-      httpsGetRobust: async url =>
+      instructionImage: async url =>
         /\/001\.jpg$/.test(url) ? { status: 200, buffer: page } : { status: 404, buffer: Buffer.alloc(0) },
     });
     const file = path.join(INSTR, `${SN}_brickinstructions.pdf`);

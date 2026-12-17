@@ -1,5 +1,7 @@
 package ch.brickinventoryapp.login.ui.viewmodel
 
+import ch.brickinventoryapp.dataapi.device.HeldPinStore
+import ch.brickinventoryapp.dataapi.device.LoginTrust
 import ch.brickinventoryapp.dataapi.session.LoginStore
 import ch.brickinventoryapp.model.address.AddressError
 import ch.brickinventoryapp.model.address.AddressRules
@@ -7,11 +9,6 @@ import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.trust.CodeCheck
 import ch.brickinventoryapp.model.trust.Transcript
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.security.CertificateQuestion
-import ch.brickinventoryapp.security.PinStore
-import ch.brickinventoryapp.security.SystemRoots
-import ch.brickinventoryapp.security.foreignPinCounts
-import ch.brickinventoryapp.security.pinKey
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 
@@ -22,10 +19,12 @@ import javax.inject.Inject
  */
 internal class QrPinRules @Inject constructor(
     private val store: LoginStore,
-    private val systemRoots: SystemRoots,
+    private val trust: LoginTrust,
     private val addresses: AddressRules,
-    private val question: CertificateQuestion,
 ) {
+    /** The key a pin for [serverUrl] is remembered under; null for anything but https. */
+    fun pinKey(serverUrl: String): String? = trust.pinKey(serverUrl)
+
     /**
      * Why the code is not accepted, as a sentence; null if it is valid. A foreign
      * key from the code only counts when typed off (mustTypeIn), otherwise the
@@ -67,7 +66,7 @@ internal class QrPinRules @Inject constructor(
     fun mustTypeIn(serverUrl: String, fingerprint: String?): Boolean {
         if (fingerprint == null) return false
         val key = pinKey(addresses.normalize(serverUrl)) ?: return false
-        return !foreignPinCounts(fingerprint, store.rememberedPin(key), systemRoots)
+        return !trust.foreignPinCounts(fingerprint, store.rememberedPin(key))
     }
 
     /**
@@ -94,11 +93,11 @@ internal class QrPinRules @Inject constructor(
     ): Outcome<T> {
         val r = fetch()
         val key = pinKey(address) ?: return r
-        if (r !is Outcome.Failure || question.open.value?.key != key) return r
+        if (r !is Outcome.Failure || trust.question.value?.key != key) return r
         // The code just scanned names the server's key: the same comparison as scanning it in the dialog,
         // but its yes is only held, since a planted code must not outlive a failed or refused pairing.
-        if (leaf != null && held != null && question.confirmByLeaf(held, leaf) == CodeCheck.MATCHES) return fetch()
-        question.open.first { it == null }
+        if (leaf != null && held != null && trust.confirmByLeaf(held, leaf) == CodeCheck.MATCHES) return fetch()
+        trust.question.first { it == null }
         if (store.rememberedPin(key) != null) return fetch()
         onDeclined()
         return r
@@ -109,7 +108,7 @@ internal class QrPinRules @Inject constructor(
  * The pins a scanned code's server key answered, held for the pairing only: [keep] after the yes to the
  * account writes them for good, [forget] drops whatever is still held. One instance per pairing.
  */
-internal class HeldPins(private val store: LoginStore) : PinStore {
+internal class HeldPins(private val store: LoginStore) : HeldPinStore {
     private val held = linkedMapOf<String, String>()
 
     override fun pin(key: String): String? = held[key] ?: store.rememberedPin(key)
