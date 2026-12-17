@@ -6,11 +6,16 @@ import { mailBasisUrl } from '../infra/baseUrl';
 import { inSystemContext } from '../infra/accountContext';
 import { tokenDigest } from './deviceAuth';
 import { computeHowRegistration, register } from './accounts';
-import { targetThrottled } from './targetThrottle';
+import { globalThrottled, targetThrottled } from './targetThrottle';
+import { log } from '../infra/log';
 import { asDuplicate, type Language } from '../infra/errorTexts';
 import type { AccountContext } from './context';
 
 const HOUR_MS = 60 * 60 * 1000;
+/** A taken name is the one answer of the registration that tells a stranger something about other accounts.
+ * The brakes per sender and target address do not stop many addresses and mailboxes together; on a home
+ * server real collisions are rare, so a small server-wide budget costs the owner nothing. */
+const NAME_TAKEN_MAILS_PER_HOUR = 10;
 const RESET_VALID_MIN = 60,
   RESET_PAUSE_MIN = 15,
   MIN_DURATION_MS = 400;
@@ -56,6 +61,11 @@ export async function tryRegistration(k: AccountContext, r: Registration): Promi
   }
   if (await k.accounts.nameTaken(r.username, 0)) {
     await computeHowRegistration(r.password);
+    // Above the budget no mail, and the same answer as a sent one: a different answer would be the leak.
+    if (await globalThrottled(k, 'name-taken-mail', NAME_TAKEN_MAILS_PER_HOUR, HOUR_MS)) {
+      log.warn('[registration] name_taken_budget_exhausted', { event: 'name_taken_budget_exhausted' });
+      return !!mailBasisUrl(k.config.appBaseUrl);
+    }
     return sendOut(k, basis => k.mail.mailUsernameTaken(r.email, r.lang, basis));
   }
   return newAccount(k, r);

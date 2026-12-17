@@ -15,6 +15,8 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## Jüngste Fassung
 
+- Registrierung: Die Mail „Benutzername schon vergeben“ geht serverweit höchstens zehnmal je Stunde
+  hinaus; darüber bleibt sie still aus. Die Bremse je Zieladresse zählt `name+tag@` wie `name@`.
 - **Betreiber:** Ein Prozess mit `ROLE=both` oder ohne `ROLE` startet im Betrieb nicht mehr; das Image
   gibt keine Rolle mehr vor. `compose.yaml` setzt `ROLE` je Dienst und braucht nichts. Eigene
   Compose-Dateien setzen `ROLE: web`/`ROLE: jobs`, ein bewusster Einzelprozess

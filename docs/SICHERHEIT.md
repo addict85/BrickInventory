@@ -186,7 +186,7 @@ betreibt, setzt beides ebenso.
   Zahl gleichzeitiger Passwortprüfungen begrenzt die Schranke des Servers
   (`src/account/hashLimit.ts`, Vorrang bekannter Anmeldungen, sonst 503),
   die Raten je Adresse und Konto zählt der Server — `caddy-login-brake`,
-  `bcrypt-limit-db`.
+  `hash-limit-db`.
 - Passwörter als argon2id (64 MiB, 3 Durchläufe, Parallelität 1 — die speicherarme Wahl aus
   RFC 9106, über der OWASP-Untergrenze von 19 MiB: `src/account/passwordHash.ts`); ein
   alter bcrypt-Hash gilt, bis die nächste Anmeldung ihn ersetzt — `password-argon2-db`. bcrypt rechnet dafür in
@@ -641,8 +641,18 @@ betreibt, setzt beides ebenso.
 - Fremdkontingent: je Nicht-Verwalter ein Viertel, alle zusammen die Hälfte;
   Aufträge zählen beim Konto, das sie eingestellt hat:
   `src/externalSources/apiQuota.ts`, `src/jobQueue/jobs.ts` — `api-quota-account-db`.
-- Je Zieladresse (gehasht): Registrierung 3/h (429), „Passwort vergessen“ 3/h
-  (still keine Mail): `src/account/targetThrottle.ts` — `mail-foreign-text-db`.
+- Je Zieladresse (gehasht, `name+tag@` zählt als `name@`): Registrierung 3/h (429),
+  „Passwort vergessen“ 3/h (still keine Mail): `src/account/targetThrottle.ts` —
+  `mail-foreign-text-db`, `security-across-cut-db`.
+- Registrierung mit vergebenem Benutzernamen: Die Antwort gleicht der eines neuen
+  Kontos, die Mail „Name vergeben“ geht an die angegebene Adresse. Das ist die
+  eine Rückmeldung, die einem Fremden etwas über andere Konten sagt, und lässt
+  sich nicht ganz vermeiden (wer einen freien Namen registriert, weiss auch, dass
+  er frei war). Neben 5/h je Absender und 3/h je Zieladresse gehen darum
+  serverweit höchstens 10<!-- = NAME_TAKEN_MAILS_PER_HOUR --> solche Mails je Stunde
+  hinaus; darüber bleibt die Mail still aus, die Antwort bleibt gleich, und das
+  Protokoll meldet `name_taken_budget_exhausted`: `src/account/registrationFlow.ts`
+  — `security-across-cut-db`.
 - Prüfung eines Haushaltscodes (`redeem/pruefen`) 30/h je Konto —
   `household-join-db`.
 - Jede angemeldete Anfrage zählt in ein Budget je Konto: 1200<!-- = BUDGET --> Einheiten je
