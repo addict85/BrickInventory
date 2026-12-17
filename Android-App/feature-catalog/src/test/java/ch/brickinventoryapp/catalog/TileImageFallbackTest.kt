@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.app
+package ch.brickinventoryapp.catalog
 
 import android.content.Context
 import android.graphics.Bitmap

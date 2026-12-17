@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.app
+package ch.brickinventoryapp.catalog
 
 import android.content.Context
 import androidx.compose.foundation.background

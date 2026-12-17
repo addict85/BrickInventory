@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.app
+package ch.brickinventoryapp.services
 
 import android.app.Notification
 import android.content.Context

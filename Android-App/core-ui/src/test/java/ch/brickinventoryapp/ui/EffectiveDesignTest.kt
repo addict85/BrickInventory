@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.app
+package ch.brickinventoryapp.ui
 
 import ch.brickinventoryapp.model.appearance.Brightness
 import ch.brickinventoryapp.model.appearance.Design

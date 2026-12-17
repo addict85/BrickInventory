@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.app
+package ch.brickinventoryapp.data
 
 import ch.brickinventoryapp.data.util.PartListVault
 import ch.brickinventoryapp.security.StoreCipher

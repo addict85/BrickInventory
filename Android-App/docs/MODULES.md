@@ -82,3 +82,10 @@ App bleibt `ch.brickinventoryapp.R`. Was ein Modul dem anderen zeigt, ist
 öffentlich, der Rest `internal`. Die Bibliothekskonventionen schalten dafür den Explicit-API-Modus ein
 (`build-logic`, `explicitApi()`): Jede öffentliche Deklaration trägt `public` und einen
 Rückgabetyp; Testhilfen in `src/testFixtures` sind ausgenommen.
+
+Ein Test liegt im Modul des Codes, den er ausführt: Bildschirme und Bausteine eines Bereichs in dessen
+`src/test`, samt Referenzbildern unter `src/test/screenshots` (Fotostudio, Beispielbilder und Bildanfragen
+aus den testFixtures von `core-ui`, Beispielwelt aus denen von `core-state`). In `app/src/test` bleibt, was
+die Verdrahtung der App braucht: Navigation über alle Bereiche, `TestApp`, Aktivität, Sperre, Widget und
+Tests, die Bildschirme mehrerer Bereiche nebeneinander prüfen.
+
