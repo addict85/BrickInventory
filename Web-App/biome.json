@@ -446,21 +446,6 @@
       }
     },
     {
-      "includes": ["public/js/generic/actions.js"],
-      "linter": {
-        "rules": {
-          "complexity": {
-            "noExcessiveLinesPerFunction": {
-              "level": "error",
-              "options": {
-                "maxLines": 280
-              }
-            }
-          }
-        }
-      }
-    },
-    {
       "includes": [
         "server.ts",
         "src/**",
