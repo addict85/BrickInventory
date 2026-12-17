@@ -186,7 +186,11 @@ test('import as one menu', async () => {
       const menu = bar.querySelector('details');
       // Plus in the set menu "last import" (UI review 17 M4), hidden as long as there is none; the link to
       // the data page closes the list and is no import of its own.
-      assert.equal(menu.querySelectorAll('.import-toggle > :not([hidden]):not([data-arg="data"])').length, 3, `${tab}: drei Importwege`);
+      assert.equal(
+        menu.querySelectorAll('.import-toggle > :not([hidden]):not([data-arg="data"])').length,
+        3,
+        `${tab}: drei Importwege`,
+      );
       assert.ok(menu.querySelector('.import-toggle > a[data-arg="data"]'), `${tab}: Weg zur Datenseite`);
       menu.open = true;
       d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
