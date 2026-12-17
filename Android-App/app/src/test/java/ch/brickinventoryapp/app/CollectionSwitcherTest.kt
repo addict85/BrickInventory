@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.collection
+package ch.brickinventoryapp.app
 
 import android.content.Context
 import androidx.compose.foundation.lazy.LazyColumn
