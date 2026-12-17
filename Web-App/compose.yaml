@@ -347,6 +347,7 @@ services:
       SESSION_ADMIN_MAX_HOURS: ${SESSION_ADMIN_MAX_HOURS:-12}
       TOKEN_IDLE_DAYS: ${TOKEN_IDLE_DAYS:-}
       TOKEN_MAX_DAYS: ${TOKEN_MAX_DAYS:-}
+      REQUIRE_SECOND_FACTOR: ${REQUIRE_SECOND_FACTOR:-}
       HSTS_MAX_AGE: ${HSTS_MAX_AGE:-}
       HSTS_INCLUDE_SUBDOMAINS: ${HSTS_INCLUDE_SUBDOMAINS:-}
       # The CA's root certificate for /ca.crt and the fingerprint in the QR code.

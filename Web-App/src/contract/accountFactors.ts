@@ -36,6 +36,14 @@ export const PasskeyList = z.looseObject({
   success: z.literal(true),
   available: z.boolean(),
   passkeys: z.array(Passkey),
+  /** „Nur Passkey“ as chosen; it applies only while a passkey exists (`passkey_only_active`). */
+  passkey_only: z.boolean().optional(),
+  passkey_only_active: z.boolean().optional(),
+});
+export const PasskeyOnlyState = z.looseObject({
+  success: z.literal(true),
+  passkey_only: z.boolean(),
+  passkey_only_active: z.boolean(),
 });
 /** The options go to WebAuthn (navigator.credentials) unchanged; their shape is defined by @simplewebauthn. */
 export const PasskeyOptions = z.looseObject({ success: z.literal(true), options: z.record(z.string(), z.unknown()) });

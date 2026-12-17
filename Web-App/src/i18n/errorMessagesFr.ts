@@ -15,6 +15,8 @@ export const FR: Record<keyof typeof DE, string> = {
   request_proof_invalid:
     'La signature de l’appareil ne correspond pas à cette requête. Vérifie l’horloge de l’appareil ou connecte-toi à nouveau.',
   passkey_invalid: 'La clé d’accès n’a pas été acceptée.',
+  passkey_required: 'Ce compte ne peut être confirmé qu’avec une clé d’accès.',
+  passkey_only_needs_passkey: 'Configure d’abord une clé d’accès avant d’activer « clé d’accès uniquement ».',
   cancel_link_invalid: 'Le lien est invalide, déjà utilisé, ou la modification est déjà entrée en vigueur.',
   approval_link_invalid: 'Le lien d’autorisation est invalide, expiré ou déjà utilisé.',
   passkey_without_domain:
@@ -75,7 +77,7 @@ export const FR: Record<keyof typeof DE, string> = {
   password_change_required: 'Change d’abord le mot de passe provisoire.',
   last_admin: 'Au moins un administrateur actif doit rester. Nomme d’abord un autre compte administrateur.',
   second_factor_mandatory:
-    'Les comptes administrateur ont besoin d’un deuxième facteur. Configure d’abord une application d’authentification.',
+    'Ce compte a besoin d’un deuxième facteur. Configure d’abord une application d’authentification.',
   all_fields_required: 'Tous les champs sont obligatoires',
   password_reset_not_configured:
     'La réinitialisation du mot de passe par e-mail n’est pas configurée sur ce serveur. Contacte la personne qui l’exploite.',

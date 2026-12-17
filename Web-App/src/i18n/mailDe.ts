@@ -71,6 +71,8 @@ export const MAIL_DE = {
     second_factor_enabled: () =>
       'für dein Konto wurde ein zweiter Faktor (Authenticator-App) eingerichtet. Alle anderen Anmeldungen und App-Zugänge wurden beendet.',
     second_factor_disabled: () => 'der zweite Faktor deines Kontos wurde abgeschaltet.',
+    passkey_only_enabled: () => 'für dein Konto gilt jetzt «Nur Passkey»: Das Passwort öffnet es nicht mehr.',
+    passkey_only_disabled: () => '«Nur Passkey» wurde für dein Konto abgeschaltet: Das Passwort öffnet es wieder.',
     account_locked: (f: NoticeFacts) =>
       `dein Konto wurde über den Link in einer Hinweis-Mail gesperrt: Alle Anmeldungen, App-Zugänge und Passkeys sind beendet, das Passwort gilt nicht mehr. Setze über „Passwort vergessen“ ein neues.${f.removed}`,
     login_throttled: () =>

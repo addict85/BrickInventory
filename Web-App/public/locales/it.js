@@ -197,7 +197,7 @@ window.I18N_IT = {
   'required.rule': 'Almeno {n} caratteri, non una password comune.',
   'sf_required.title': 'Configura un secondo fattore',
   'sf_required.hint':
-    'Gli account amministratore necessitano di un secondo fattore. Configura ora un’app di autenticazione; l’applicazione si apre dopo.',
+    'Questo account necessita di un secondo fattore (gli account amministratore sempre, su alcuni server tutti gli account). Configura ora un’app di autenticazione; l’applicazione si apre dopo.',
   'sf_required.logout': 'Esci',
   'sf_required.done': 'L’app di autenticazione è configurata. Salva ora i codici di recupero; l’app si apre dopo.',
   'settings.password.revoke_passkeys': 'Rimuovi anche tutte le passkey',
@@ -408,6 +408,14 @@ window.I18N_IT = {
   'pk.cancelled': 'Finestra della passkey annullata.',
   'pk.without_domain': 'Le passkey non sono ancora configurate su questo server – rivolgiti all’amministratore.',
   'pk.browser': 'Questo browser non può usare passkey qui (solo HTTPS).',
+  'pk.only.label': 'Solo passkey: accedere e confermare senza password',
+  'pk.only.hint':
+    'Da quel momento solo una passkey apre questo account; la password non vale né per l’accesso né per confermare. Senza passkey la password torna a valere.',
+  'pk.only.needs': 'Configura prima una passkey; poi la password si può disattivare.',
+  'pk.only.resting':
+    '«Solo passkey» è scelto, ma vale solo con una passkey; fino ad allora la password apre l’account.',
+  'pk.only.on': 'Solo passkey: la password non apre più l’account.',
+  'pk.only.off': 'La password torna a valere.',
   'apk.title': 'Scarica l’app',
   'apk.hint': 'Installala dal Google Play Store. Le nuove versioni arrivano lì automaticamente.',
   'apk.badge_small': 'Sul Google Play Store',

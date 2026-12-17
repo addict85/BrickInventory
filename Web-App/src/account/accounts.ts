@@ -12,6 +12,7 @@ import type { ResetSideEffects } from '../mail';
 import { hintInBackground } from './accountNotice';
 import { deleteDailyLimit } from './loginLimiter';
 import type { AccountContext } from './context';
+import { passkeyOnlyActive } from './passkeyOnly';
 import type { TakeoverKind } from './repository/takeovers';
 
 /** Only report, change nothing: only the owner knows which address was meant. */
@@ -74,9 +75,27 @@ export async function accountDisplayName(k: AccountContext, id: number): Promise
   return (await k.accounts.accountShort(id))?.username ?? String(id);
 }
 
-/** The password alone does not carry administrator rights; a passkey does not replace TOTP here. */
+/** The password alone does not carry administrator rights; a passkey does not replace TOTP here. With
+ * REQUIRE_SECOND_FACTOR=all every account needs a factor; there „Nur Passkey“ counts, since then no
+ * password alone opens the account either. */
 export async function openFactorRequired(k: AccountContext, uid: number, admin: boolean): Promise<boolean> {
-  return admin && !(await k.factors.isActive(uid));
+  if (await k.factors.isActive(uid)) return false;
+  if (admin) return true;
+  return k.config.requireSecondFactor === 'all' && !(await passkeyOnlyActive(k, uid));
+}
+
+/** The stored choice and whether it applies now (it needs a passkey). */
+export async function passkeyOnlyState(k: AccountContext, uid: number) {
+  return {
+    passkey_only: await k.accesses.passkeyOnlyChoice(uid),
+    passkey_only_active: await passkeyOnlyActive(k, uid),
+  };
+}
+
+/** Switching it on needs a passkey, or the account would lock itself out at once. */
+export async function setPasskeyOnly(k: AccountContext, uid: number, on: boolean): Promise<void> {
+  if (on && !(await k.factors.hasPasskeys(uid))) failDomain('conflict', 'passkey_only_needs_passkey');
+  await k.accesses.setPasskeyOnly(uid, on);
 }
 
 /** The setup step "account": one exists, and an administrator has replaced the start password. */

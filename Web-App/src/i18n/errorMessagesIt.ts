@@ -15,6 +15,8 @@ export const IT: Record<keyof typeof DE, string> = {
   request_proof_invalid:
     'La firma del dispositivo non corrisponde a questa richiesta. Controlla l’orologio del dispositivo o accedi di nuovo.',
   passkey_invalid: 'La passkey non è stata accettata.',
+  passkey_required: 'Questo account si conferma solo con una passkey.',
+  passkey_only_needs_passkey: 'Configura prima una passkey per attivare «solo passkey».',
   cancel_link_invalid: 'Il link non è valido, è già stato usato o la modifica è già entrata in vigore.',
   approval_link_invalid: 'Il link di autorizzazione non è valido, è scaduto o è già stato usato.',
   passkey_without_domain: 'Le passkey non sono configurate su questo server. Accedi con la tua password.',
@@ -73,8 +75,7 @@ export const IT: Record<keyof typeof DE, string> = {
   current_password_wrong: 'La password attuale è errata',
   password_change_required: 'Cambia prima la password provvisoria.',
   last_admin: 'Deve restare almeno un amministratore attivo. Nomina prima un altro account amministratore.',
-  second_factor_mandatory:
-    'Gli account amministratore necessitano di un secondo fattore. Configura prima un’app di autenticazione.',
+  second_factor_mandatory: 'Questo account necessita di un secondo fattore. Configura prima un’app di autenticazione.',
   all_fields_required: 'Tutti i campi sono obbligatori',
   password_reset_not_configured:
     'Il ripristino della password via e-mail non è configurato su questo server. Contatta chi lo gestisce.',

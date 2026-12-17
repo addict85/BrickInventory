@@ -57,6 +57,8 @@ export const MAIL_IT: typeof MAIL_DE = {
     second_factor_enabled: () =>
       'è stato configurato un secondo fattore (app di autenticazione) per il tuo account. Tutti gli altri accessi e i token dell’app sono stati terminati.',
     second_factor_disabled: () => 'il secondo fattore del tuo account è stato disattivato.',
+    passkey_only_enabled: () => 'il tuo account ora è «solo passkey»: la password non lo apre più.',
+    passkey_only_disabled: () => '«solo passkey» è stato disattivato per il tuo account: la password lo apre di nuovo.',
     account_locked: (f: NoticeFacts) =>
       `il tuo account è stato bloccato tramite il link di un’e-mail di avviso: tutti gli accessi, i token dell’app e le passkey sono stati terminati e la password non funziona più. Imposta una nuova password tramite «Password dimenticata».${f.removed}`,
     login_throttled: () =>

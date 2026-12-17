@@ -14,6 +14,8 @@ export const EN: Record<keyof typeof DE, string> = {
   request_proof_invalid:
     "The device's signature does not match this request. Please check the device clock or sign in again.",
   passkey_invalid: 'The passkey was not accepted.',
+  passkey_required: 'This account can only be confirmed with a passkey.',
+  passkey_only_needs_passkey: 'Set up a passkey before switching on “passkey only”.',
   cancel_link_invalid: 'The link is invalid, already used, or the change has already taken effect.',
   approval_link_invalid: 'The approval link is invalid, expired or already used.',
   passkey_without_domain: 'Passkeys are not set up on this server. Please sign in with your password.',
@@ -70,7 +72,7 @@ export const EN: Record<keyof typeof DE, string> = {
   current_password_wrong: 'Current password is wrong',
   password_change_required: 'Please change the temporary password first.',
   last_admin: 'At least one active administrator must remain. Please make another account an administrator first.',
-  second_factor_mandatory: 'Administrator accounts need a second factor. Please set up an authenticator app first.',
+  second_factor_mandatory: 'This account needs a second factor. Please set up an authenticator app first.',
   all_fields_required: 'All fields are required',
   password_reset_not_configured:
     'Password reset by email is not set up on this server. Please contact the person who runs it.',

@@ -214,7 +214,7 @@ window.I18N_DE = {
   'required.rule': 'Mindestens {n} Zeichen, kein häufig verwendetes Passwort.',
   'sf_required.title': 'Zweiten Faktor einrichten',
   'sf_required.hint':
-    'Administratorkonten brauchen einen zweiten Faktor. Bitte jetzt einen Code-Generator einrichten, danach öffnet sich die Anwendung.',
+    'Dieses Konto braucht einen zweiten Faktor (Administratorkonten immer, auf manchen Servern alle Konten). Bitte jetzt einen Code-Generator einrichten, danach öffnet sich die Anwendung.',
   'sf_required.logout': 'Abmelden',
   'sf_required.done':
     'Der Code-Generator ist eingerichtet. Bitte jetzt die Wiederherstellungscodes sichern, danach öffnet sich die Anwendung.',
@@ -436,6 +436,14 @@ window.I18N_DE = {
   'pk.cancelled': 'Passkey-Dialog abgebrochen.',
   'pk.without_domain': 'Passkeys sind auf diesem Server noch nicht eingerichtet – bitte den Administrator fragen.',
   'pk.browser': 'Dieser Browser kann hier keine Passkeys benutzen (nur über HTTPS).',
+  'pk.only.label': 'Nur Passkey: Anmelden und Bestätigen ohne Passwort',
+  'pk.only.hint':
+    'Danach öffnet nur noch ein Passkey dieses Konto; das Passwort gilt weder bei der Anmeldung noch zum Bestätigen. Ohne Passkey gilt das Passwort wieder.',
+  'pk.only.needs': 'Zuerst einen Passkey einrichten, dann lässt sich das Passwort abschalten.',
+  'pk.only.resting':
+    '«Nur Passkey» ist gewählt, gilt aber erst wieder mit einem Passkey; bis dahin öffnet das Passwort das Konto.',
+  'pk.only.on': 'Nur noch Passkey: Das Passwort öffnet das Konto nicht mehr.',
+  'pk.only.off': 'Das Passwort gilt wieder.',
   'apk.title': 'App herunterladen',
   'apk.hint': 'Im Google Play Store installieren. Neue Fassungen kommen dort automatisch.',
   'apk.badge_small': 'Im Google Play Store',

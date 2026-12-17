@@ -80,6 +80,8 @@ function accounts(k: AccountContext) {
     passwordSwitchDue: bound(k)(accountsService.passwordSwitchDue),
     accountConfigured: bound(k)(accountsService.accountConfigured),
     openFactorRequired: bound(k)(accountsService.openFactorRequired),
+    passkeyOnlyState: bound(k)(accountsService.passkeyOnlyState),
+    setPasskeyOnly: bound(k)(accountsService.setPasskeyOnly),
     setPasswordPerLink: bound(k)(accountsService.setPasswordPerLink),
     addAccount: bound(k)(accountsService.addAccount),
     removeAccount: bound(k)(adminActions.accountRemoveBy),

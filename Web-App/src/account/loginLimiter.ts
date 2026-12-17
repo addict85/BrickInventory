@@ -253,9 +253,7 @@ export async function knownLogin(
 ): Promise<boolean> {
   const key = await accountKey(k, username);
   if (!device || !(await knownDevice(k, device, key))) return false;
-  return (
-    ((await k.throttle.counterState(_successKey(device, key), WINDOW_MIN))?.count ?? 0) < SUCCESSES_WITH_PRIORITY
-  );
+  return ((await k.throttle.counterState(_successKey(device, key), WINDOW_MIN))?.count ?? 0) < SUCCESSES_WITH_PRIORITY;
 }
 
 /** Every unknown name creates a row; without cleanup the table would grow with every guess. */

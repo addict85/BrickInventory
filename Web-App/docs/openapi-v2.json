@@ -2606,6 +2606,110 @@
         }
       }
     },
+    "/api/v2/auth/passkey-only": {
+      "put": {
+        "tags": [
+          "account"
+        ],
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyOnlyState"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "password": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 1024
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "code": {
+                    "anyOf": [
+                      {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 64
+                          },
+                          {
+                            "type": "number"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "passkey": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {}
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "enabled"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "x-step-up": {
+          "password": "password"
+        },
+        "x-clients": [
+          "web"
+        ]
+      }
+    },
     "/api/v2/auth/passkey/login": {
       "post": {
         "tags": [
@@ -21086,6 +21190,8 @@
           "request_proof_required",
           "request_proof_invalid",
           "passkey_invalid",
+          "passkey_required",
+          "passkey_only_needs_passkey",
           "cancel_link_invalid",
           "approval_link_invalid",
           "passkey_without_domain",
@@ -28973,6 +29079,12 @@
             "items": {
               "$ref": "#/components/schemas/Passkey"
             }
+          },
+          "passkey_only": {
+            "type": "boolean"
+          },
+          "passkey_only_active": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -29054,6 +29166,27 @@
           "user",
           "never_expires",
           "cookie_missing"
+        ],
+        "additionalProperties": {}
+      },
+      "PasskeyOnlyState": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": true
+          },
+          "passkey_only": {
+            "type": "boolean"
+          },
+          "passkey_only_active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "success",
+          "passkey_only",
+          "passkey_only_active"
         ],
         "additionalProperties": {}
       },

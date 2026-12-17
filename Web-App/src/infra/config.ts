@@ -59,6 +59,8 @@ export interface AppConfig {
   /** Upper bound of a device access from login on; the swap inherits it, then the app signs in again. */
   tokenMaxDays: number;
   role: Role;
+  /** Who must set up a code generator before anything else works (openFactorRequired). */
+  requireSecondFactor: 'admins' | 'all';
   /** For a hint at startup. */
   deprecated: string[];
   /** Old variable names still in use (`ALT → NEU`), for a warning at startup. */
@@ -154,6 +156,11 @@ const role = z
   .transform(v => v.toLowerCase())
   .transform(v => (v === 'beides' ? 'both' : v))
   .pipe(z.enum(['web', 'jobs', 'both'], 'is neither web nor jobs nor both'));
+
+const secondFactorScope = z
+  .string()
+  .transform(v => v.toLowerCase())
+  .pipe(z.enum(['admins', 'all'], 'is neither admins nor all'));
 
 const fingerprint = (f: string) => f.replace(/:/g, '').toUpperCase();
 /** Every signing key (own, Play App Signing, debug) yields a different hash; which version a
@@ -265,6 +272,7 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
     tokenIdleDays: int('TOKEN_IDLE_DAYS', 90, 1, 36_500),
     tokenMaxDays: int('TOKEN_MAX_DAYS', 90, 1, 365),
     role: readVariable(env, 'ROLE', role, 'both', f),
+    requireSecondFactor: readVariable(env, 'REQUIRE_SECOND_FACTOR', secondFactorScope, 'admins', f),
     deprecated: STALE.filter(n => env[n]?.trim()),
     renamed: renamedInUse(raw),
     pgPoolMax: optionalInt('PG_POOL_MAX', 1, 1000),

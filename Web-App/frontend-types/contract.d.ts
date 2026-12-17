@@ -488,6 +488,8 @@ export type ErrorCode =
   | 'request_proof_required'
   | 'request_proof_invalid'
   | 'passkey_invalid'
+  | 'passkey_required'
+  | 'passkey_only_needs_passkey'
   | 'cancel_link_invalid'
   | 'approval_link_invalid'
   | 'passkey_without_domain'
@@ -2256,6 +2258,8 @@ export type PasskeyList = {
   success: true;
   available: boolean;
   passkeys: Passkey[];
+  passkey_only?: boolean;
+  passkey_only_active?: boolean;
   [field: string]: unknown;
 };
 export type PasskeyLogin = {
@@ -2274,6 +2278,12 @@ export type PasskeyLogin = {
   never_expires: boolean;
   token_info?: TokenDetails | null;
   cookie_missing: boolean;
+  [field: string]: unknown;
+};
+export type PasskeyOnlyState = {
+  success: true;
+  passkey_only: boolean;
+  passkey_only_active: boolean;
   [field: string]: unknown;
 };
 export type PasskeyOptions = {
@@ -3413,6 +3423,7 @@ export type Route =
   | { m: 'POST'; p: '/v2/auth/login'; a: LoginResponse }
   | { m: 'POST'; p: '/v2/auth/logout'; a: GenericResponse }
   | { m: 'GET'; p: '/v2/auth/me'; a: MeResponse }
+  | { m: 'PUT'; p: '/v2/auth/passkey-only'; a: PasskeyOnlyState }
   | { m: 'POST'; p: '/v2/auth/passkey/login'; a: PasskeyLogin }
   | { m: 'POST'; p: '/v2/auth/passkey/login/options'; a: PasskeyOptions }
   | { m: 'POST'; p: '/v2/auth/passkey/register'; a: PasskeyCreated }

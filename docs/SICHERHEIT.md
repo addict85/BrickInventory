@@ -391,6 +391,17 @@ betreibt, setzt beides ebenso.
   `PASSKEY_ANDROID_CERTIFICATES` eingetragenen App-Zertifikat — beim Anmelden wie beim
   Anlegen; die App legt Passkeys über den Credential Manager an, mit demselben Step-up wie
   der Browser: `src/factors/passkeys.ts` — `passkeys-db`. TOTP: `src/factors/secondFactor.ts` — `second-factor-db`.
+- „Nur Passkey“ je Konto (`users.passkey_only`, Migration 0163, Konto → Passkeys): Solange das
+  Konto einen Passkey hat, öffnen weder Passwort noch TOTP-Code es, und als Step-up-Beweis
+  zählt nur der Passkey. Die Anmeldung antwortet dabei wie ein Konto mit aktivem Faktor
+  (`second_factor_required`), verrät also weder die Wahl noch das Passwort. Umschalten verlangt
+  beide Richtungen den Step-up, Einschalten einen Passkey; jede Änderung meldet eine Mail,
+  das Abschalten mit „Konto sperren“. Ohne Passkey (letzter entfernt, „Konto sperren“) gilt das
+  Passwort wieder — `passkey-only-db`.
+- `REQUIRE_SECOND_FACTOR=all` (Vorgabe `admins`): Jedes Konto ohne TOTP und ohne wirksames
+  „Nur Passkey“ bekommt nach der Anmeldung nur die Einrichtung des Code-Generators (403
+  `second_factor_mandatory` für alles andere, wie bei Verwaltern): `openFactorRequired()` in
+  `src/account/accounts.ts` — `admin-second-factor-db`.
 - Schrittschutz der App: Den Geräteschlüssel nimmt der Server nur mit Android
   Key Attestation an (`src/devices/attestation/`): Kette bis zu Googles Wurzel,
   kein Glied auf Googles Widerrufsliste, Schlüssel im TEE oder StrongBox mit
@@ -1158,9 +1169,15 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
   von 50 Fehlversuchen, die jeder bekannte Browser für sich zählt. Ein Fremder hinter derselben
   Adresse (NAT, Proxy) erbt sie nicht. Ablauf:
   [security-flows.md](security-flows.md#1-anmeldung-im-browser-passwort-totp-passkey).
-- **Passkeys ohne zweiten Faktor**: Ein Konto ohne TOTP kann sich mit Passkey
-  ODER Passwort anmelden; der Passkey verschärft die Passwortanmeldung nicht.
-  Passkeys brauchen einen Namen in `APP_BASE_URL` (keine IP-Adresse).
+- **Zweiter Faktor für normale Konten nur auf Wunsch**: Mit der Vorgabe
+  `REQUIRE_SECOND_FACTOR=admins` reicht für ein normales Konto das Passwort. Ein Konto ohne
+  TOTP kann sich mit Passkey ODER Passwort anmelden; erst „Nur Passkey“ schaltet das Passwort
+  ab. Wer das für alle will, setzt `REQUIRE_SECOND_FACTOR=all`. Passkeys brauchen einen Namen
+  in `APP_BASE_URL` (keine IP-Adresse).
+- **„Nur Passkey“ und das Postfach**: Wer das Postfach liest, kann über „Konto sperren“ alle
+  Passkeys widerrufen und mit „Passwort vergessen“ ein neues Passwort setzen; danach gilt das
+  Passwort wieder. Das ist der Rückweg des Inhabers, der alle Passkeys verloren hat, und so
+  stark wie das Postfach (wie vor „Nur Passkey“).
 - **Haushalt nach einem Einbruch**: „Passwort vergessen“ und „Konto sperren“ lösen nur
   die Verknüpfung nach oben (Hauptkonten, die dieses Konto sehen) und offene Einladungen.
   Unterkonten, die der Eindringling diesem Konto angehängt hat, bleiben; sie sehen nichts
@@ -1223,7 +1240,7 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
   einem Weg in Play (Dienstkonto in der Environment `release`), kann Updates einliefern.
 - **Step-up ohne zweiten Faktor ist das Passwort**: Wer Sitzung und Passwort zusammen
   abgreift (Phishing-Seite, Schadsoftware im Browser), besteht den Step-up. Mit TOTP oder
-  Passkey nicht. Ausgleich: Hinweis-Mail mit „Das war ich nicht – Konto sperren“ nach
+  „Nur Passkey“ nicht. Ausgleich: Hinweis-Mail mit „Das war ich nicht – Konto sperren“ nach
   Passwortwechsel, abgeschaltetem Faktor und jedem neuen dauerhaften Zugang, die Mail an die alte Adresse mit „Das war ich
   nicht“, Bestätigungsbremse je Zugang und Konto mit Mail an den Inhaber.
 - **Passkey als Step-up nur mit zweitem Faktor, auch in der App**: Wie in der Web-App
@@ -1248,7 +1265,7 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
 | Restrisiko | Kontrolle, die es begrenzt | Wo geprüft |
 | --- | --- | --- |
 | Erbeutete Sitzung oder App-Token | Step-up für E-Mail, Passwort, 2FA, Konto löschen und jeden dauerhaften Zugang (Token, QR, Passkey, Haushalt); Leerlauf- und Höchstdauer; „andere beenden“; Sitzungsversion; App-Token mit Anfrageschlüssel nur mit Signatur des Geräts | `step-up-db`, `session-version-db`, `session-idle-db`, `request-proof-db` |
-| Erbeutetes Passwort | zweiter Faktor (Pflicht für Verwalter), Tages- und Kontobremse, kein `voll`-Token aus dem Passwort allein | `second-factor-db`, `login-daily-limit-db`, `full-scope-token-db` |
+| Erbeutetes Passwort | zweiter Faktor (Pflicht für Verwalter, mit `REQUIRE_SECOND_FACTOR=all` für alle), „Nur Passkey“, Tages- und Kontobremse, kein `voll`-Token aus dem Passwort allein | `second-factor-db`, `login-daily-limit-db`, `full-scope-token-db` |
 | Unbemerkte Kontoänderung | Hinweis-Mails mit „Das war ich nicht“ (Adresse) und „Konto sperren“ (Passwort, 2FA, neuer Zugang, Haushalt) | `email-not-me-db`, `account-lock-db`, `account-lock-more-notices-db`, `access-hint-db` |
 | Verwalter als Angreifer | 24-Stunden-Ankündigung, Mail an Ziel und alle Verwalter, anfügbares Verwaltungsprotokoll | `admin-takeover-db` |
 | Bösartige Bilder | Kopfprüfung, sharp `limitInputPixels`, Jimp nur nach der Kopfprüfung | `image-pixel-limit` |

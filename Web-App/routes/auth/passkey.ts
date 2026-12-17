@@ -16,10 +16,20 @@ export function buildPasskeyRouter(d: Pick<Services, 'account' | 'factors' | 'co
   const router = contractRouter('/api/v2/auth', accessGuards(d.account));
 
   router.endpoint('GET /api/v2/auth/passkeys', async req => {
+    const uid = signedInUserId(req);
     return {
       available: !!relyingParty(d.config.appBaseUrl),
-      passkeys: await d.factors.accountPasskeys(signedInUserId(req)),
+      passkeys: await d.factors.accountPasskeys(uid),
+      ...(await d.account.passkeyOnlyState(uid)),
     };
+  });
+
+  router.endpoint('PUT /api/v2/auth/passkey-only', async (req, res) => {
+    const uid = signedInUserId(req);
+    await requireStepUp(d.account, req, res);
+    await d.account.setPasskeyOnly(uid, req.input.enabled);
+    d.account.hintInBackground(uid, req.input.enabled ? 'passkey_only_enabled' : 'passkey_only_disabled');
+    return await d.account.passkeyOnlyState(uid);
   });
 
   // Session or app alike: a passkey is a lasting login, so it takes the step-up every time, and a

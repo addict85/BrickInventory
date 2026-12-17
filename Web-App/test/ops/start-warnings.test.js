@@ -138,4 +138,3 @@ test('remote database without verified TLS: warning', () => {
   ])
     assert.deepEqual(tls(near), [], JSON.stringify(near));
 });
-

@@ -1314,7 +1314,7 @@
         <item quantity="other">Passaggio %1$d di %2$d: %3$s</item>
     </plurals>
     <string name="alerts_intro_more">Ricevi un avviso per ogni superamento — lo stesso avviso può scattare di nuovo solo dopo che il prezzo è tornato dall’altra parte.</string>
-    <string name="zf_required_short">I diritti di amministratore richiedono un secondo fattore.</string>
+    <string name="zf_required_short">Questo account richiede un secondo fattore.</string>
     <string name="zf_share">Condividi</string>
     <string name="zf_codes_save">Salva come file</string>
     <string name="zf_share_title">Codici di recupero</string>

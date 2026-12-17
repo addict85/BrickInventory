@@ -5,6 +5,7 @@ import { GenericResponse } from './shared';
 import {
   PasskeyCreated,
   PasskeyList,
+  PasskeyOnlyState,
   PasskeyOptions,
   SecondFactorCodes,
   SecondFactorSetup,
@@ -509,6 +510,13 @@ export const routes = {
   },
   'GET /api/v2/auth/passkeys': { access: 'login', small: true, response: PasskeyList },
   'DELETE /api/v2/auth/passkeys/:id': { access: 'login', response: Deleted, ...stepUpProof() },
+  // Both directions take the step-up: switching off reopens the password, switching on locks other devices out.
+  'PUT /api/v2/auth/passkey-only': {
+    access: 'login',
+    clients: CALLERS.webFeature,
+    response: PasskeyOnlyState,
+    ...stepUpProof({ enabled: z.boolean() }),
+  },
   'POST /api/v2/auth/passkey/register/options': { access: 'login', response: PasskeyOptions, ...stepUpProof() },
   'POST /api/v2/auth/passkey/register': {
     access: 'login',

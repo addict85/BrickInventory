@@ -1336,6 +1336,7 @@ CREATE TABLE users (
   email_revert_token text,
   email_revert_until timestamp with time zone,
   email_revert_to text,
+  passkey_only boolean NOT NULL DEFAULT false,
   CONSTRAINT users_pkey PRIMARY KEY (id),
   CONSTRAINT users_username_key UNIQUE (username)
 );

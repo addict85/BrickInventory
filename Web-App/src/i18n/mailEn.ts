@@ -54,6 +54,8 @@ export const MAIL_EN: typeof MAIL_DE = {
     second_factor_enabled: () =>
       'a second factor (authenticator app) was set up for your account. All other sign-ins and app tokens were ended.',
     second_factor_disabled: () => 'the second factor of your account was turned off.',
+    passkey_only_enabled: () => 'your account is now “passkey only”: the password no longer opens it.',
+    passkey_only_disabled: () => '“passkey only” was turned off for your account: the password opens it again.',
     account_locked: (f: NoticeFacts) =>
       `your account was locked via the link in a notice mail: all sign-ins, app tokens and passkeys were ended and the password no longer works. Set a new password via “Forgot password”.${f.removed}`,
     login_throttled: () =>

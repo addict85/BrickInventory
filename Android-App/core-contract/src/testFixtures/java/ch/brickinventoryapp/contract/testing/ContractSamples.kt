@@ -215,6 +215,7 @@ import ch.brickinventoryapp.contract.Passkey
 import ch.brickinventoryapp.contract.PasskeyCreated
 import ch.brickinventoryapp.contract.PasskeyCreatedPasskey
 import ch.brickinventoryapp.contract.PasskeyList
+import ch.brickinventoryapp.contract.PasskeyOnlyState
 import ch.brickinventoryapp.contract.PasskeyOptions
 import ch.brickinventoryapp.contract.PasswordSet
 import ch.brickinventoryapp.contract.PdfInputPartsEntry
@@ -3546,10 +3547,24 @@ fun testPasskeyList(
     success: Boolean = false,
     available: Boolean = false,
     passkeys: List<Passkey> = emptyList(),
+    passkeyOnly: Boolean = false,
+    passkeyOnlyActive: Boolean = false,
 ): PasskeyList = PasskeyList(
     success = success,
     available = available,
     passkeys = passkeys,
+    passkeyOnly = passkeyOnly,
+    passkeyOnlyActive = passkeyOnlyActive,
+)
+
+fun testPasskeyOnlyState(
+    success: Boolean = false,
+    passkeyOnly: Boolean = false,
+    passkeyOnlyActive: Boolean = false,
+): PasskeyOnlyState = PasskeyOnlyState(
+    success = success,
+    passkeyOnly = passkeyOnly,
+    passkeyOnlyActive = passkeyOnlyActive,
 )
 
 fun testPasskeyOptions(

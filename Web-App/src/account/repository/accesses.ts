@@ -399,6 +399,18 @@ export async function legacyHashCost(db: DbInterface): Promise<number | null> {
   return row?.cost ?? null;
 }
 
+export async function setPasskeyOnly(db: DbInterface, id: number, on: boolean): Promise<void> {
+  await db.run('UPDATE users SET passkey_only = $2 WHERE id = $1', [id, on]);
+}
+
+/** The stored choice; it applies only together with a passkey (passkeyOnly.ts). */
+export async function passkeyOnlyChoice(db: DbInterface, id: number): Promise<boolean> {
+  return (
+    (await db.get<{ passkey_only: boolean }>('SELECT passkey_only FROM users WHERE id = $1', [id]))?.passkey_only ===
+    true
+  );
+}
+
 export function passwordHash(db: DbInterface, id: number) {
   return db.get<{ password_hash: string }>('SELECT password_hash FROM users WHERE id = $1', [id]);
 }

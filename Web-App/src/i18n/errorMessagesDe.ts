@@ -13,6 +13,8 @@ export const DE = {
   request_proof_invalid:
     'Die Signatur des Geräts passt nicht zu dieser Anfrage. Bitte die Uhrzeit des Geräts prüfen oder neu anmelden.',
   passkey_invalid: 'Der Passkey wurde nicht angenommen.',
+  passkey_required: 'Dieses Konto lässt sich nur mit einem Passkey bestätigen.',
+  passkey_only_needs_passkey: 'Für «Nur Passkey» zuerst einen Passkey einrichten.',
   cancel_link_invalid: 'Der Link ist ungültig, schon benutzt, oder die Änderung ist schon wirksam.',
   approval_link_invalid: 'Der Freigabelink ist ungültig, abgelaufen oder schon benutzt.',
   passkey_without_domain: 'Passkeys sind auf diesem Server nicht eingerichtet. Bitte mit Passwort anmelden.',
@@ -71,8 +73,7 @@ export const DE = {
   password_change_required: 'Bitte zuerst das vorläufige Passwort ändern.',
   last_admin:
     'Es muss mindestens ein aktiver Administrator bleiben. Bitte zuerst ein anderes Konto zum Administrator machen.',
-  second_factor_mandatory:
-    'Administratorkonten brauchen einen zweiten Faktor. Bitte zuerst einen Code-Generator einrichten.',
+  second_factor_mandatory: 'Dieses Konto braucht einen zweiten Faktor. Bitte zuerst einen Code-Generator einrichten.',
   all_fields_required: 'Alle Felder erforderlich',
   password_reset_not_configured:
     'Passwort-Zurücksetzen per E-Mail ist auf diesem Server nicht eingerichtet. Bitte wende dich an die Person, die ihn betreibt.',

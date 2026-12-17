@@ -29,6 +29,7 @@ import { tokenDigest } from './deviceAuth';
 import { accessTransaction } from './accessEnd';
 import { loginNameValid } from './nameRules';
 import type { AccountContext } from './context';
+import { passkeyOnlyActive } from './passkeyOnly';
 import { relyingParty } from '../factors';
 
 const TAG_MS = 86_400_000;
@@ -163,14 +164,13 @@ export async function checkCredentials(
   if (locked) return lockedRefusal(k, { ip, name, password, withFactor }, locked);
 
   const user = await k.accesses.accountToLogin(name);
-  // The factor lookup runs for unknown names too (id 0 has none): the same queries, the same time.
-  const factorOn = await k.factors.isActive(user?.id ?? 0);
+  const { passkeyOnly, factorOn } = await factorState(k, user?.id ?? 0);
   const limited = await overDailyLimit(k, at, name, user?.id, factorOn && withFactor);
   if (!withFactor && (!user || factorOn || limited)) return askForCode(k, at, name, user, password);
   if (limited) return asWrongCode(k, at, name, user?.id, password);
   const passwordRefusal = await checkPassword(k, at, name, user, password, withFactor);
   if (passwordRefusal || !user) return passwordRefusal ?? refusal('not_signed_in', 'credentials_invalid');
-  const factor = await checkSecondFactor(k, { at, name, uid: user.id }, { code, passkeyResponse });
+  const factor = await checkSecondFactor(k, { at, name, uid: user.id, passkeyOnly }, { code, passkeyResponse });
   if ('refused' in factor) return factor.refused;
   const method = factor.method;
   // Only now, after password and second factor: the plaintext only exists on a login.
@@ -184,6 +184,13 @@ export async function checkCredentials(
 }
 
 type LoginUser = Awaited<ReturnType<AccountContext['accesses']['accountToLogin']>>;
+
+/** Runs for unknown names too (id 0 has none): the same queries, the same time. „Nur Passkey“ answers
+ * like an active factor, so it reveals neither itself nor the password. */
+async function factorState(k: AccountContext, uid: number): Promise<{ passkeyOnly: boolean; factorOn: boolean }> {
+  const passkeyOnly = await passkeyOnlyActive(k, uid);
+  return { passkeyOnly, factorOn: (await k.factors.isActive(uid)) || passkeyOnly };
+}
 
 /** Even without a hit, against DUMMY_HASH: the same time for unknown names (passwordFitsEvenly). Whoever last logged in
  * from here waits at the front under load: a flood of foreign addresses does not lock them out.
@@ -254,21 +261,22 @@ function codeRefusal(k: AccountContext, code: ErrorCode): LoginResult {
  * its own would confirm the password (the owner learns of a guessed code by mail). */
 async function checkSecondFactor(
   k: AccountContext,
-  who: { at: At; name: string; uid: number },
+  who: { at: At; name: string; uid: number; passkeyOnly: boolean },
   factor: { code: string | number | null | undefined; passkeyResponse?: unknown },
 ): Promise<{ refused: LoginResult } | { method: LoginMethod }> {
-  const { at, name, uid } = who;
+  const { at, name, uid, passkeyOnly } = who;
   const { code, passkeyResponse } = factor;
-  if (!(await k.factors.isActive(uid))) return { method: 'password' };
+  if (!passkeyOnly && !(await k.factors.isActive(uid))) return { method: 'password' };
   const withPasskey = passkeyResponse !== undefined && passkeyResponse !== null;
   const onlyFallbackPath = !withPasskey && (await factorCodeLocked(k, uid));
+  // „Nur Passkey“: a code is refused like a wrong one, whatever it is.
   const valid = withPasskey
     ? (await k.factors.verifyAuthentication(passkeyResponse, 'second_factor', uid)) === uid
-    : await k.factors.checkCode(uid, code, !onlyFallbackPath);
+    : !passkeyOnly && (await k.factors.checkCode(uid, code, !onlyFallbackPath));
   if (!valid) {
     await failedAttempt(k, 'second_factor_wrong', at, name, uid);
     // Immediately, not only with the account lock: whoever guesses here knows the password.
-    const reached = !withPasskey && (await factorCodeWrong(k, uid));
+    const reached = !withPasskey && !passkeyOnly && (await factorCodeWrong(k, uid));
     if (reached) hintInBackground(k, uid, 'second_factor_locked');
     return { refused: codeRefusal(k, 'credentials_or_code_invalid') };
   }

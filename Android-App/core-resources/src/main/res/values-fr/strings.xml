@@ -1314,7 +1314,7 @@
         <item quantity="other">Étape %1$d sur %2$d : %3$s</item>
     </plurals>
     <string name="alerts_intro_more">Tu es averti une fois par franchissement — la même alerte ne peut se déclencher à nouveau qu’après que le prix est repassé de l’autre côté.</string>
-    <string name="zf_required_short">Les droits d’administrateur exigent un deuxième facteur.</string>
+    <string name="zf_required_short">Ce compte exige un deuxième facteur.</string>
     <string name="zf_share">Partager</string>
     <string name="zf_codes_save">Enregistrer comme fichier</string>
     <string name="zf_share_title">Codes de récupération</string>

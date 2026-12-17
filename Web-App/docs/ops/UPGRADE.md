@@ -485,6 +485,12 @@ Ausweichnamen und bleiben.
 Ab Migration 0050; eine Zeile je Änderung, die von Hand etwas verlangt oder
 eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
 
+<a id="zweiter-faktor-alle"></a>
+- **Zweiter Faktor für alle (Dezember 2026, wahlweise):** `REQUIRE_SECOND_FACTOR=all` in `.env`
+  lässt jedes Konto ohne Code-Generator nach der Anmeldung nur noch diesen einrichten (wie bisher
+  Verwalter); ein Konto mit „Nur Passkey“ und Passkey ist ausgenommen. Ohne die Zeile ändert sich
+  nichts. Migration 0163 (`users.passkey_only`) spielt `docker compose up -d` ein; wer ohne Docker
+  betreibt, ruft danach wie immer `postgres/app-role.sh` auf.
 <a id="rolle-getrennt"></a>
 - **Kombinierter Prozess nur noch bestätigt (Dezember 2026):** Das Image gibt
   kein `ROLE=both` mehr vor, und ein Prozess mit `ROLE=both` (oder ganz ohne

@@ -11,6 +11,7 @@ import type { ErrorKind, ErrorCode } from '../infra/errorTexts';
 import { accountThrottled } from './targetThrottle';
 import { hintInBackground } from './accountNotice';
 import type { AccountContext } from './context';
+import { passkeyOnlyActive } from './passkeyOnly';
 
 /** Domain, not HTTP: the HTTP layer chooses the status (src/http/errorKind.ts). */
 export type ConfirmationRejection = {
@@ -87,6 +88,21 @@ export async function checkStepUp(
   proof: StepUpProof,
   passkeyAlone = false,
 ): Promise<ConfirmationRejection | null> {
+  // „Nur Passkey“: neither password nor code proves the step, or a phished one would undo the choice.
+  if (await passkeyOnlyActive(k, uid)) {
+    const tagged = (r: ConfirmationRejection | null) => r && { ...r, stepUp: 'second_factor' as const, passkey: true };
+    if (blank(proof.passkey)) return tagged({ kind: 'invalid', code: 'passkey_required' });
+    return tagged(
+      await braked(
+        k,
+        'factor',
+        uid,
+        method,
+        async () => (await k.factors.verifyAuthentication(proof.passkey, 'second_factor', uid)) === uid,
+        'passkey_invalid',
+      ),
+    );
+  }
   const factor = await k.factors.isActive(uid);
   const passkey = (factor || passkeyAlone) && (await k.factors.hasPasskeys(uid)) ? { passkey: true } : {};
   const viaPasskey = !blank(proof.passkey) && (factor || 'passkey' in passkey);

@@ -719,6 +719,7 @@ export interface Tables {
     email_revert_token: string | null;
     email_revert_until: Date | null;
     email_revert_to: string | null;
+    passkey_only: boolean;
   };
   voucher_balance_throttle: {
     id: number;

@@ -15,6 +15,11 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## Jüngste Fassung
 
+- Konto → Passkeys: „Nur Passkey“ schaltet das Passwort für Anmeldung und Bestätigung ab, solange
+  ein Passkey eingerichtet ist (Migration 0163). Die Android-App zeigt dann bei der Anmeldung mit
+  Passwort die Codeabfrage und die Meldung des Servers; anmelden geht dort mit Passkey.
+- **Betreiber:** `REQUIRE_SECOND_FACTOR=all` in `.env` verlangt von jedem Konto einen
+  Code-Generator (oder „Nur Passkey“), bevor die Anwendung öffnet; Vorgabe bleibt `admins`.
 - `scripts/setup-secrets.sh` fragt bei einer neuen Installation, ob der Datenschlüssel als
   Docker-Secret entstehen soll (`DATA_KEY_SECRET=yes`), übernimmt einen vorhandenen Byte für Byte und
   trägt `COMPOSE_FILE` in `.env` ein. README und UPGRADE.md sagen ausdrücklich, `keys/` und

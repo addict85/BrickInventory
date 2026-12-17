@@ -168,6 +168,8 @@ const sessionAccess = (db: Db) => ({
     passwordHash: asSystem(db, SYSTEM_ROLE_ONLY, accesses.passwordHash),
     legacyHashCost: asSystem(db, SYSTEM_ROLE_ONLY, accesses.legacyHashCost),
     replacePasswordHash: asSystem(db, SYSTEM_ROLE_ONLY, accesses.replacePasswordHash),
+    passkeyOnlyChoice: asSystem(db, SYSTEM_ROLE_ONLY, accesses.passkeyOnlyChoice),
+    setPasskeyOnly: asSystem(db, ACCESS, accesses.setPasskeyOnly),
   },
   signIns: {
     confirmKnownDevice: asSystem(db, SIGN_IN_NOTICES, signIns.confirmKnownDevice),

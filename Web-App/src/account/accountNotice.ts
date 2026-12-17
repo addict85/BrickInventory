@@ -12,6 +12,7 @@ import { lockToken } from './accountLock';
 const LOCK_LINK: ReadonlySet<AccountNotice> = new Set([
   'password_changed',
   'second_factor_disabled',
+  'passkey_only_disabled',
   'token_added',
   'passkey_added',
   'qr_access_added',

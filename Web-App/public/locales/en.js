@@ -212,7 +212,7 @@ window.I18N_EN = {
   'required.rule': 'At least {n} characters, not a commonly used password.',
   'sf_required.title': 'Set up a second factor',
   'sf_required.hint':
-    'Administrator accounts need a second factor. Please set up an authenticator app now; the application opens afterwards.',
+    'This account needs a second factor (administrator accounts always, on some servers every account). Please set up an authenticator app now; the application opens afterwards.',
   'sf_required.logout': 'Sign out',
   'sf_required.done': 'The authenticator app is set up. Please save the recovery codes now; the app opens afterwards.',
   'settings.password.revoke_passkeys': 'Also remove all passkeys',
@@ -431,6 +431,14 @@ window.I18N_EN = {
   'pk.cancelled': 'Passkey dialogue cancelled.',
   'pk.without_domain': 'Passkeys are not set up on this server yet – please ask the administrator.',
   'pk.browser': 'This browser cannot use passkeys here (HTTPS only).',
+  'pk.only.label': 'Passkey only: sign in and confirm without a password',
+  'pk.only.hint':
+    'From then on only a passkey opens this account; the password counts neither at sign-in nor for confirming. Without a passkey the password applies again.',
+  'pk.only.needs': 'Set up a passkey first; then the password can be switched off.',
+  'pk.only.resting':
+    '“Passkey only” is chosen but applies again only with a passkey; until then the password opens the account.',
+  'pk.only.on': 'Passkey only: the password no longer opens the account.',
+  'pk.only.off': 'The password applies again.',
   'apk.title': 'Download the app',
   'apk.hint': 'Install it from the Google Play Store. New versions arrive there automatically.',
   'apk.badge_small': 'On the Google Play Store',

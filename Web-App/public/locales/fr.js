@@ -197,7 +197,7 @@ window.I18N_FR = {
   'required.rule': 'Au moins {n} caractères, pas un mot de passe courant.',
   'sf_required.title': 'Configurer un deuxième facteur',
   'sf_required.hint':
-    'Les comptes administrateur ont besoin d’un deuxième facteur. Configure maintenant une application d’authentification ; l’application s’ouvre ensuite.',
+    'Ce compte a besoin d’un deuxième facteur (les comptes administrateur toujours, sur certains serveurs tous les comptes). Configure maintenant une application d’authentification ; l’application s’ouvre ensuite.',
   'sf_required.logout': 'Se déconnecter',
   'sf_required.done':
     'L’application d’authentification est configurée. Enregistre maintenant les codes de récupération ; l’app s’ouvre ensuite.',
@@ -409,6 +409,14 @@ window.I18N_FR = {
   'pk.without_domain':
     'Les clés d’accès ne sont pas encore configurées sur ce serveur – adresse-toi à l’administrateur.',
   'pk.browser': 'Ce navigateur ne peut pas utiliser de clés d’accès ici (HTTPS uniquement).',
+  'pk.only.label': 'Clé d’accès uniquement : se connecter et confirmer sans mot de passe',
+  'pk.only.hint':
+    'Ensuite, seule une clé d’accès ouvre ce compte ; le mot de passe ne compte ni à la connexion ni pour confirmer. Sans clé d’accès, le mot de passe vaut à nouveau.',
+  'pk.only.needs': 'Configure d’abord une clé d’accès ; ensuite le mot de passe peut être désactivé.',
+  'pk.only.resting':
+    '« Clé d’accès uniquement » est choisi, mais ne s’applique qu’avec une clé d’accès ; d’ici là, le mot de passe ouvre le compte.',
+  'pk.only.on': 'Clé d’accès uniquement : le mot de passe n’ouvre plus le compte.',
+  'pk.only.off': 'Le mot de passe vaut à nouveau.',
   'apk.title': 'Télécharger l’app',
   'apk.hint': 'Installe-la depuis le Google Play Store. Les nouvelles versions y arrivent automatiquement.',
   'apk.badge_small': 'Sur le Google Play Store',

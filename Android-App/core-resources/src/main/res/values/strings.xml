@@ -1301,7 +1301,7 @@
         <item quantity="other">Step %1$d of %2$d: %3$s</item>
     </plurals>
     <string name="alerts_intro_more">You are notified once per crossing — the same alert can only fire again after the price has moved back to the other side.</string>
-    <string name="zf_required_short">Administrator rights require a second factor.</string>
+    <string name="zf_required_short">This account requires a second factor.</string>
     <string name="zf_share">Share</string>
     <string name="zf_codes_save">Save as file</string>
     <string name="zf_share_title">Recovery codes</string>

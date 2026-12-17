@@ -167,7 +167,31 @@ async function loadPasskeys() {
         <div class="fg"><label for="pk-name">${tRaw('pk.name')}</label><input type="text" id="pk-name" maxlength="60" /></div>
         <div><button type="button" class="btn bp btn-sm" id="pk-new" data-click="addPasskey"${genuine()}>${tRaw('pk.add')}</button></div>
       </form>`;
-  setHtml(f, html`${list}${addForm}`);
+  setHtml(f, html`${list}${passkeyOnlyRow(d)}${addForm}`);
+}
+
+/** „Nur Passkey“: the switch is offered once a passkey exists; a stored choice without one says it rests.
+ * @param {{ passkeys: unknown[], passkey_only?: boolean, passkey_only_active?: boolean }} d */
+function passkeyOnlyRow(d) {
+  const resting = d.passkey_only && !d.passkey_only_active;
+  return html`<div class="fg space-top-075">
+    <label class="row items-center gap-8 cursor-pointer"><input class="w-auto" type="checkbox" id="pk-only" data-change="setPasskeyOnly"${genuine()}${d.passkey_only ? ' checked' : ''}${d.passkeys.length || d.passkey_only ? '' : ' disabled'} aria-describedby="pk-only-hint" /> <span>${tRaw('pk.only.label')}</span></label>
+    <p class="text-small hint-paragraph" id="pk-only-hint">${tRaw(resting ? 'pk.only.resting' : d.passkeys.length ? 'pk.only.hint' : 'pk.only.needs')}</p>
+  </div>`;
+}
+
+async function setPasskeyOnly() {
+  const box = /** @type {HTMLInputElement | null} */ (G('pk-only'));
+  if (!box) return;
+  const enabled = box.checked;
+  const d = await withStepUp(proof => api('PUT', '/v2/auth/passkey-only', { enabled, ...proof }));
+  if (!d?.success) {
+    box.checked = !enabled;
+    if (d) showError(d);
+    return;
+  }
+  toast(tRaw(enabled ? 'pk.only.on' : 'pk.only.off'), 'success');
+  loadPasskeys();
 }
 
 async function addPasskey() {
@@ -220,6 +244,6 @@ async function deletePasskey(id, name) {
 }
 
 // Names below are registry-exposed (index.html/connection.js) — kept unchanged.
-registerActions({ passkeyLogin, loadPasskeys, addPasskey, deletePasskey });
+registerActions({ passkeyLogin, loadPasskeys, addPasskey, deletePasskey, setPasskeyOnly });
 
 registerView('profile', { open: loadPasskeys, reload: loadPasskeys });
