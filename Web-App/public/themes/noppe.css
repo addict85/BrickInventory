@@ -26,6 +26,9 @@
 
   /* The stud shape is in styles.css under :root — two themes use it, so it belongs to none alone. */
 }
+/* The shared orange reaches 2.6:1 on white; a chart line needs 3:1. Android darkens it at runtime (withContrast
+   in Theme.kt); the web takes the darker tone directly, which also keeps the ink text of the "used" badge at 4.6:1. */
+[data-theme="noppe"]:not([data-dark]),[data-theme="hochglanz"]:not([data-dark]){--chart-used:#d46300}
 /* Light: set number and profit in tables lie on a tinted ground; brand red and the standard green only
    reached 4.44:1 and 4.43:1 there. */
 [data-theme="noppe"]:not([data-dark]),[data-theme="hochglanz"]:not([data-dark]){--b600:#c01b21;--profit:#11652f}

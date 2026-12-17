@@ -48,6 +48,7 @@ verlangt, dass jede dort genannte Datei auch hier vorkommt.
 | `scripts/checks/check-facade-width.js` | `npm run lint` | eine Fassade (`area.ts`) hat höchstens 30 Dienste; breitere Bereiche stehen in `WIDER` und dürfen nur schrumpfen | fünf Dienste mehr in `src/account/login/area.ts` |
 | `scripts/checks/check-imports.js` | `npm run lint` | eine Importanweisung pro Modul | zwei Wert-Importe aus derselben Datei |
 | `scripts/checks/check-locale-texts.js` | `npm run lint` | Oberflächentexte: Menüpfade, alte Namen, keine toten Schlüssel | ein Schlüssel, den kein Code liest |
+| `scripts/checks/check-contrast.js` | `npm run lint` | Farb-Tokens aller Designs, hell und dunkel: Text ≥ 4,5:1, Diagrammlinien und Feldränder ≥ 3:1 | `--mut` im Design «brick» wieder `#52606f` (4,32:1 auf dem Seitengrund) |
 | `scripts/checks/check-security-doc.js` | `npm run lint` | Zahlen in `docs/SICHERHEIT.md` gleich dem Code | eine markierte Zahl nur im Dokument geändert |
 | `scripts/checks/check-table-owners.js` | `npm run deps` | Tabellen schreibt und liest nur ihr Besitzer | `INSERT` in eine fremde Tabelle |
 | `scripts/checks/check-unused.js` | `npm run deps` (knip) | keine unbenutzten Dateien und Exporte | ein Export, den niemand importiert |
