@@ -4,6 +4,7 @@ import { rebrickableSetImage } from '../images';
 import { normalizeSetNumber, possibleSetNumber } from '../contract/setNumber';
 import { failDomain } from '../infra/errorTexts';
 import * as repo from './repository/sets';
+import { journalBooking } from './repository/importJournal';
 import { attempts, valueOr } from '../infra/result';
 import { aliasTarget } from './setNumbers';
 import type { SetsContext } from './context';
@@ -21,14 +22,15 @@ export interface Acquisition {
   recordedAt?: string | null;
 }
 
-/** Call in a transaction with its context (`t`). */
-export async function bookEntry(sk: SetsContext, e: Acquisition) {
+/** Call in a transaction with its context (`t`). A booking of an import run is journalled, so that the
+ * run can be taken back (undoSetCsvImport). */
+export async function bookEntry(sk: SetsContext, e: Acquisition, importRun?: { run: string; setCreated: boolean }) {
   const pp =
     e.purchasePrice !== null && e.purchasePrice !== undefined && !Number.isNaN(e.purchasePrice)
       ? e.purchasePrice
       : null;
   const cond = e.condition === 'N' || e.condition === 'U' ? e.condition : 'N';
-  await sk.inventory.bookDailyEntry('set', e.account, [e.setNumber], {
+  const booked = await sk.inventory.bookDailyEntry('set', e.account, [e.setNumber], {
     quantity: e.quantity,
     price: pp,
     condition: cond,
@@ -36,6 +38,13 @@ export async function bookEntry(sk: SetsContext, e: Acquisition) {
     currency: e.currency ?? null,
     createdAt: e.recordedAt ?? null,
   });
+  if (importRun && booked.id !== null)
+    await journalBooking(sk.db, e.account, importRun.run, {
+      setNumber: e.setNumber,
+      acquisitionId: booked.id,
+      quantity: Math.max(1, e.quantity),
+      setCreated: importRun.setCreated,
+    });
 }
 
 export interface ExistingSet {
@@ -89,6 +98,8 @@ export interface NewSet {
   ifPresent?: 'melden' | 'aufstocken';
   /** The CSV import only asks Brickset in the follow-up work ('csv'). */
   rework?: ReworkKind;
+  /** The CSV import run that books: its bookings can be taken back. */
+  importRun?: string;
 }
 
 export type SetRecorded =
@@ -141,8 +152,9 @@ export async function acquireSet(sk: SetsContext, e: NewSet): Promise<SetRecorde
           afterSeconds: e.supplementAfterSeconds ?? 0,
         },
       );
+    const journal = (setCreated: boolean) => (e.importRun ? { run: e.importRun, setCreated } : undefined);
     if (e.ifPresent === 'aufstocken' && (await repo.setRowOfAccount(t.db, owner, sn))) {
-      await bookEntry(t, acquisition);
+      await bookEntry(t, acquisition, journal(false));
       // Only a named place: the account's default would otherwise move an already sorted set.
       if (location && e.storage) await t.inventory.locationService.setLocation('set', [owner], [sn], location);
       await followUp('zweit');
@@ -154,7 +166,7 @@ export async function acquireSet(sk: SetsContext, e: NewSet): Promise<SetRecorde
     }
     const catalog = await t.catalog.rememberCatalogPlaceholder(sn, rebrickableSetImage(sn));
     await t.inventory.createSet(owner, sn);
-    await bookEntry(t, acquisition);
+    await bookEntry(t, acquisition, journal(true));
     if (location) await t.inventory.locationService.setLocation('set', [owner], [sn], location);
     await followUp('ergaenzen');
     return {

@@ -4,6 +4,8 @@
  *
  * Counter-check (22.11.2026): express.static with `index: 'index.html'` instead of `index: false`
  * (startup/app.ts) → red “the start page …” (no data-signed-out, no version).
+ * Counter-check (17.12.2026, intended): the login footer back to data-version (the full build with its
+ * commit) → red “the start page …” at “the login footer names the release, not the commit”.
  */
 require('../helpers/system-frame');
 const test = require('node:test');
@@ -24,5 +26,11 @@ test('the start page comes from the renderer', { concurrency: 1 }, async t => {
   assert.equal(r.status, 200);
   assert.match(html, /<html[^>]*\sdata-signed-out/, 'the skeleton without a session comes from the renderer');
   assert.match(html, /<html[^>]*\sdata-theme="[a-z]+"/);
-  assert.match(html, /data-version>Version [\w.+-]+</, 'the footer carries no version');
+  assert.match(html, /data-build-version>Version [\w.+-]+</, 'the "More" page carries no build');
+  const login = /class="start-footer login-release">([\s\S]*?)<\/p>/.exec(html)?.[1].replace(/<[^>]+>/g, '');
+  assert.equal(
+    login,
+    `Version ${_req('src/infra/appVersion.js').appRelease()}`,
+    'the login footer names the release, not the commit',
+  );
 });

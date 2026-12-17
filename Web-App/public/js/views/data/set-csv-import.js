@@ -15,6 +15,7 @@ import {
 } from '../../components/progress.js';
 import { importCounter, logRow, addCsvLog, setProgBar } from '../../generic/progress-steps.js';
 import { confirmDelete } from '../../generic/confirm-prompt.js';
+import { confirmCsvPreview } from '../../components/csv-preview.js';
 import { viewState } from '../../core/view-state.js';
 
 // Set CSV import from the gallery: preflight check, the job's stream, and polling if the stream drops.
@@ -31,26 +32,20 @@ async function startSetCsvImport() {
     fd.append('file', file);
     return fd;
   };
-  // Let it read first, then ask: the import increases the quantity for existing sets, while adding a
-  // single set rejects the same set. Anyone who picks a file twice should find out beforehand.
+  // Read first and show what would be written: an import tops up sets already there (adding a single
+  // set refuses them) and skips lines with errors. Nothing is written before the preview's button.
   const preflight = await api('POST', '/v2/sets/import/csv?check=1', formData());
   if (!preflight.success) {
     showError(preflight);
     fi.value = '';
     return;
   }
-  if (
-    (preflight.existing ?? 0) > 0 &&
-    !(await confirmDelete(
-      tRaw('csv.present_title'),
-      tRaw('csv.present_text', {
-        n: preflight.existing ?? 0,
-        numbers: (preflight.existing_numbers || []).slice(0, 5).join(', '),
-      }),
-      'import',
-      { button: 'csv.present_button', kind: 'bp' },
-    ))
-  ) {
+  const preview = preflight.preview ?? {
+    new_rows: Math.max(0, (preflight.total ?? 0) - (preflight.existing ?? 0)),
+    increased_rows: preflight.existing ?? 0,
+    errors: [],
+  };
+  if (!(await confirmCsvPreview(file.name, preflight.total ?? 0, preview, preflight.skipped_rows ?? []))) {
     fi.value = '';
     return;
   }
@@ -162,10 +157,32 @@ function finishCsvImport(s, ctx, fi) {
   }
   const counter = importCounter(s, 'csv.warnings_n');
   G('prog-footer').textContent = `${tRaw('csv.rows_read', { n: s.total ?? 0 })} · ${counter}`;
-  showImportCompletion();
+  showImportCompletion(s);
   emit('collectionLoad');
-  toast(tRaw('csv.import_message', { result: counter }), s.err ? 'error' : s.warn ? 'info' : 'success');
+  // The open dialog already says it at the top; a red toast on top repeated it. Minimized, the toast reports.
+  if (!G('progress-overlay').classList.contains('open'))
+    toast(tRaw('csv.import_message', { result: counter }), s.err ? 'error' : s.warn ? 'info' : 'success');
   if (fi) fi.value = '';
+}
+
+/** «Import rückgängig»: the server takes back the account's last run (src/sets/csvImport.ts). */
+async function undoSetCsvImport() {
+  hideProgress();
+  if (
+    !(await confirmDelete(tRaw('csv.undo_title'), tRaw('csv.undo_text'), 'delete', {
+      button: 'csv.undo',
+      kind: 'bd',
+    }))
+  )
+    return;
+  const d = await api('POST', '/v2/sets/import/csv/undo');
+  if (!d.success) {
+    showError(d);
+    return;
+  }
+  G('btn-undo-import').hidden = true;
+  toast(tRaw('csv.undone', { removed: d.sets_removed, reduced: d.sets_reduced }), 'success');
+  emit('setsChanged');
 }
 
 const setCsvImportState = viewState(() => ({
@@ -234,4 +251,5 @@ async function csvPollLoop(ctx, fi) {
 registerActions({
   startSetCsvImport,
   downloadFailedRows,
+  undoSetCsvImport,
 });

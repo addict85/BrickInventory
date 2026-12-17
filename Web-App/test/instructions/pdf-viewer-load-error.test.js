@@ -40,10 +40,10 @@ async function shownFor(status) {
 }
 
 test('the PDF viewer explains HTTP errors in German', async t => {
-  await t.test('404: the file is missing or unreadable, “Neu laden” helps', async () => {
+  await t.test('404: the file is missing or unreadable, “Anleitungen neu laden” helps', async () => {
     const text = await shownFor(404);
     assert.match(text, /nicht vorhanden oder nicht lesbar/);
-    assert.match(text, /Neu laden/);
+    assert.match(text, /Anleitungen neu laden/);
     assert.doesNotMatch(text, /Unexpected server response/);
   });
 

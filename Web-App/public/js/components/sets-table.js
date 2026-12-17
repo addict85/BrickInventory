@@ -17,17 +17,21 @@ export const COLUMNS_SORT = /** @type {Record<string, [string, string]>} */ ({
   year: ['year_desc', 'year_asc'],
   qty: ['qty_desc', 'qty_asc'],
   purchase: ['purchase_desc', 'purchase_asc'],
+  // Money first by the largest amount: whoever sorts by value looks for the expensive sets.
+  cost: ['purchase_total_desc', 'purchase_total_asc'],
+  value: ['value_desc', 'value_asc'],
+  pnl: ['pnl_desc', 'pnl_asc'],
 });
-/** @param {string} field @param {string} text */
-function sortHead(field, text) {
+/** @param {string} field @param {string} text @param {string} [cls] */
+function sortHead(field, text, cls = '') {
   const so = G('gsort')?.value || '';
   const state = COLUMNS_SORT[field].includes(so) ? (so.endsWith('_desc') ? 'descending' : 'ascending') : 'none';
-  return html`<th aria-sort="${state}"><button type="button" class="sort-button" data-click="sortSets" data-arg="${field}">${text}</button></th>`;
+  return html`<th aria-sort="${state}"${cls ? html` class="${cls}"` : ''}><button type="button" class="sort-button" data-click="sortSets" data-arg="${field}">${text}</button></th>`;
 }
 
 /** @param {Tile[]} list */
 export function setsTable(list) {
-  return html`<div class="tw"><table class="dt" aria-label="${tRaw('nav.collection')}"><thead><tr><th>${tRaw('col.image_th')}</th>${sortHead('num', tRaw('col.nr'))}${sortHead('name', tRaw('col.name'))}${sortHead('year', tRaw('detail.year'))}<th>${tRaw('detail.theme')}</th><th>${tRaw('detail.pieces')}</th><th>${tRaw('detail.minifigs')}</th>${sortHead('qty', tRaw('detail.qty'))}${sortHead('purchase', tRaw('gallery.card.bought'))}<th class="number">${tRaw('finance.col.purchase')}</th><th class="number">${tRaw('finance.stat.value')}</th><th>${tRaw('detail.instructions')}</th>${isGuest() ? '' : html`<th><span class="vh">${tRaw('common.actions')}</span></th>`}</tr></thead><tbody>${list.map(tableRow)}</tbody></table></div>`;
+  return html`<div class="tw"><table class="dt" aria-label="${tRaw('nav.collection')}"><thead><tr><th>${tRaw('col.image_th')}</th>${sortHead('num', tRaw('col.nr'))}${sortHead('name', tRaw('col.name'))}${sortHead('year', tRaw('detail.year'))}<th>${tRaw('detail.theme')}</th><th>${tRaw('detail.pieces')}</th><th>${tRaw('detail.minifigs')}</th>${sortHead('qty', tRaw('detail.qty'))}${sortHead('purchase', tRaw('gallery.card.bought'))}${sortHead('cost', tRaw('finance.col.purchase'), 'number')}${sortHead('value', tRaw('finance.stat.value'), 'number')}${sortHead('pnl', tRaw('finance.total_pnl'), 'number')}<th>${tRaw('detail.instructions')}</th>${isGuest() ? '' : html`<th><span class="vh">${tRaw('common.actions')}</span></th>`}</tr></thead><tbody>${list.map(tableRow)}</tbody></table></div>`;
 }
 
 /** Amount for the whole quantity (the server's), with the unit price underneath: as in Finances.
@@ -48,13 +52,20 @@ function purchaseCell(s) {
   return s.purchase_price_estimated ? estimatedPurchase(amount) : amount;
 }
 
-/** Market value of the quantity with the trend against the purchase price. @param {Tile} s */
+/** Market value of the quantity. @param {Tile} s */
 function valueCell(s) {
   if (s.tile_value_total == null || !s.tile_price) return html`<span class="text-mut">—</span>`;
-  const buy = s.avg_purchase_price ?? s.max_purchase_price;
-  const pnl = isGift(buy) ? '' : pnlBadge(s.tile_pnl_pct, buy);
   const qty = s.quantity || 1;
-  return html`${fmtN(s.tile_value_total, accountCurrency)}${qty > 1 ? html`<span class="fin-per">${tRaw('finance.per', { price: fmtN(s.tile_price, accountCurrency) })}</span>` : ''}${pnl ? html`<span class="tab-pnl" title="${tRaw('gallery.card.pnl_hint')}"><span class="vh">${tRaw('gallery.card.pnl_hint')}: </span>${pnl}</span>` : ''}`;
+  return html`${fmtN(s.tile_value_total, accountCurrency)}${qty > 1 ? html`<span class="fin-per">${tRaw('finance.per', { price: fmtN(s.tile_price, accountCurrency) })}</span>` : ''}`;
+}
+
+/** The development against the purchase price, in its own column so that it sorts. @param {Tile} s */
+function pnlCell(s) {
+  const buy = s.avg_purchase_price ?? s.max_purchase_price;
+  const pnl = s.tile_value_total == null || isGift(buy) ? '' : pnlBadge(s.tile_pnl_pct, buy);
+  return pnl
+    ? html`<span title="${tRaw('gallery.card.pnl_hint')}">${pnl}</span>`
+    : html`<span class="text-mut">—</span>`;
 }
 
 /** @param {Tile} s */
@@ -68,7 +79,7 @@ export function tableRow(s) {
     <td>${s.pieces ? s.pieces.toLocaleString(locale()) : '—'}</td><td>${s.minifigs || '—'}</td>
     <td><span class="qbadge">×${s.quantity}</span></td>
     <td class="text-small">${s.last_purchase ? fmtDate(s.last_purchase) : '—'}</td>
-    <td class="number">${purchaseCell(s)}</td><td class="number" data-tab-value-for="${s.set_number}">${valueCell(s)}</td>
+    <td class="number">${purchaseCell(s)}</td><td class="number" data-tab-value-for="${s.set_number}">${valueCell(s)}</td><td class="number">${pnlCell(s)}</td>
     <td>${s.instructions?.length ? html`<span class="ibadge">${ico('list')}${s.instructions.length}</span>` : '—'}</td>
     ${isGuest() ? '' : rowActions(s, name)}
   </tr>`;

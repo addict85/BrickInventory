@@ -1658,6 +1658,15 @@
         "android"
       ]
     },
+    "POST /api/v2/sets/import/csv/undo": {
+      "audience": "owner",
+      "clients": [
+        "web"
+      ],
+      "used_by": [
+        "web"
+      ]
+    },
     "GET /api/v2/sets/info/{setNumber}": {
       "audience": "owner",
       "clients": [

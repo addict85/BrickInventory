@@ -2,8 +2,8 @@
  * The set CSV import in the UI (UI review 17: M2–M4, accessibility
  * H3), real bundle in jsdom, server responses as from
  * csv-import-check-db.test.js:
- *   - If sets already exist, the UI asks before starting; “cancel”
- *     starts nothing.
+ *   - Before anything is written, a preview names new sets, more copies and the lines with errors;
+ *     “cancel” starts nothing.
  *   - As long as the job waits, the dialog says “Waiting …” instead of 0 %.
  *   - The result names the line, marks errors and unknown items by colour, icon and a spoken prefix
  *     and counts the lines read; an entry without set number and line is missing.
@@ -12,8 +12,8 @@
  *   - After reloading an entry in the import menu leads to the result.
  *
  * Counter-checks (measured 05.11.2026, each alone, bundle rebuilt):
- *   A  in startSetCsvImport the confirmation removed → red: “existing sets:
- *      ask first” (second request without pruefen)
+ *   A  (17.12.2026) in startSetCsvImport the confirmCsvPreview() call removed → red: “the preview
+ *      names what would be written …” (second request without check)
  *   B  in csvApplyOverlayStatus the waiting text removed → red: “result list with rows, colors and read rows” (no “Wartet”)
  *   C  logRow without the line number (wo = set_number) → red:
  *      “result list with rows, colors and read rows”
@@ -31,6 +31,14 @@
  *   K  (12.12.2026) csvLogLine without icon and hidden prefix (text only, as before) → red: “result
  *      list with rows, colors and read rows”
  *   L  (12.12.2026) „Fehler als CSV“ back to data-ico="export" → red: the same check (upload icon)
+ *
+ * Counter-checks (17.12.2026, intended):
+ *   M  finishCsvImport() toasting while the dialog is open → red: “result list with rows, colors and
+ *      read rows” (a toast duplicates the dialog)
+ *   N  showImportCompletion() without setHtml(prog-title-icon) → red: the same check (turning arrows
+ *      in the title of a finished import)
+ *   O  showImportSummary() not called → red: the same check (no summary above the list, no undo)
+ *   P  undoSetCsvImport() without the POST → red: “undo asks, then takes the run back”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -39,7 +47,7 @@ const { openUi, waitFor, tick } = require('../helpers/ui');
 const RESULTS = [
   { row: 2, set_number: '10200-1', success: true, action: 'added', quantity: 1 },
   { row: 4, set_number: 'abc', success: false, error: 'Das ist keine Setnummer' },
-  { row: 5, set_number: '10312-1', success: false, code: 'csv_quantity_invalid', error: 'Menge „x“ ungültig' },
+  { row: 5, set_number: '10312-1', success: false, code: 'csv_quantity_invalid', error: 'Anzahl «x» ungültig' },
   { row: 6, set_number: '99999-1', success: true, action: 'added', quantity: 1, catalog_pending: true },
   { row: 7, set_number: '', success: false, code: 'csv_no_set_number', error: 'keine Setnummer' },
   { success: true, action: 'updated' },
@@ -57,6 +65,12 @@ const DONE = {
   finished_at: new Date().toISOString(),
 };
 
+/** The preview's main button, once it is there. */
+async function startFromPreview(d) {
+  assert.ok(await waitFor(() => d.getElementById('csv-preview-modal').classList.contains('open')), 'Preview');
+  d.getElementById('csvp-start').click();
+}
+
 /** Choose a file as the browser would. */
 function chooseFile(w, d) {
   const field = d.getElementById('csv-file');
@@ -67,24 +81,45 @@ function chooseFile(w, d) {
   field.dispatchEvent(new w.Event('change', { bubbles: true }));
 }
 
-test('existing sets: ask first, cancel starts nothing', async () => {
+const PREVIEW = {
+  success: true,
+  total: 6,
+  started: false,
+  existing: 1,
+  existing_numbers: ['10305-1'],
+  preview: {
+    new_rows: 3,
+    increased_rows: 1,
+    errors: [{ row: 5, set_number: '10312-1', code: 'csv_quantity_invalid', error: 'Anzahl «x» ungültig' }],
+  },
+  skipped_rows: [7],
+};
+
+test('the preview names what would be written, cancel starts nothing', async () => {
   const posts = [];
   const { w, d, settle } = await openUi({
     '/v2/sets/import/csv': u => {
       posts.push(new URL(u, 'http://x').searchParams.get('check'));
-      return { success: true, total: 8, started: false, existing: 2, existing_numbers: ['10305-1', '10200-1'] };
+      return PREVIEW;
     },
   });
   try {
     chooseFile(w, d);
-    assert.ok(
-      await waitFor(() => d.getElementById('confirm-modal').classList.contains('open')),
-      'Confirmation prompt appears',
+    const modal = d.getElementById('csv-preview-modal');
+    assert.ok(await waitFor(() => modal.classList.contains('open')), 'Preview appears');
+    assert.deepEqual(
+      [...d.querySelectorAll('#csvp-summary li')].map(li => li.textContent.trim()),
+      ['3 neue Sets', '1 weiteres Exemplar eines Sets, das schon da ist', '2 Zeilen mit Fehlern'],
     );
-    assert.match(d.getElementById('cd-msg').textContent, /2 Sets .* schon in der Sammlung \(10305-1, 10200-1\)/);
-    d.getElementById('cd-cancel').click();
+    assert.deepEqual(
+      [...d.querySelectorAll('#csvp-errors li')].map(li => li.textContent.trim()),
+      ['Zeile 5 · 10312-1: Anzahl «x» ungültig', 'Zeile 7 · nicht lesbar'],
+    );
+    assert.equal(d.getElementById('csvp-start').textContent, '4 Zeilen importieren');
+    d.getElementById('csvp-cancel').click();
     await settle();
     assert.deepEqual(posts, ['1'], 'only the check ran');
+    assert.ok(!modal.classList.contains('open'));
     assert.ok(!d.getElementById('progress-overlay').classList.contains('open'));
   } finally {
     w.close();
@@ -96,7 +131,7 @@ test('result list with rows, colors and read rows', async () => {
     started = false;
   const { w, d } = await openUi({
     '/v2/sets/import/csv': u => {
-      if (u.includes('pruefen=1')) return { success: true, total: 8, started: false, existing: 0 };
+      if (u.includes('check=1')) return PREVIEW;
       started = true;
       return { success: true, total: 8, started: true };
     },
@@ -110,6 +145,7 @@ test('result list with rows, colors and read rows', async () => {
   });
   try {
     chooseFile(w, d);
+    await startFromPreview(d);
     const ovl = d.getElementById('progress-overlay');
     assert.ok(await waitFor(() => ovl.classList.contains('open')), 'Progress open');
     assert.equal(ovl.getAttribute('role'), 'dialog');
@@ -130,12 +166,19 @@ test('result list with rows, colors and read rows', async () => {
     assert.deepEqual(lines, [
       'ok|#i-ok|Erfolg: Zeile 2 · 10200-1 – hinzugefügt',
       'er|#i-error|Fehler: Zeile 4 · abc: Das ist keine Setnummer',
-      'er|#i-error|Fehler: Zeile 5 · 10312-1: Menge „x“ ungültig',
+      'er|#i-error|Fehler: Zeile 5 · 10312-1: Anzahl «x» ungültig',
       'warn|#i-warning|Hinweis: Zeile 6 · 99999-1 – hinzugefügt — nicht im Katalog',
       'er|#i-error|Fehler: Zeile 7: keine Setnummer',
     ]);
     assert.match(d.getElementById('prog-footer').textContent, /8 Zeilen gelesen · 1 ok, 1 Warnung, 3 Fehler/);
-    assert.equal(d.querySelector('#toasts .toast .toast-text')?.textContent, 'Import: 1 ok, 1 Warnung, 3 Fehler');
+    assert.equal(d.querySelector('#toasts .toast'), null, 'a toast duplicates the dialog');
+    assert.equal(
+      d.getElementById('csv-summary').textContent.replace(/\s+/g, ' ').trim(),
+      '1 übernommen · 1 Warnung · 3 Fehler',
+    );
+    assert.equal(d.querySelector('#prog-title-icon use')?.getAttribute('href'), '#i-ok', 'still turning arrows');
+    assert.equal(d.getElementById('btn-undo-import').hidden, false, 'no «Import rückgängig»');
+    assert.equal(d.getElementById('csv-log').getAttribute('role'), 'list');
     assert.equal(d.getElementById('prog-bar-wrap').getAttribute('aria-valuenow'), '100');
     assert.equal(ovl.querySelector('.prog-minimize').hidden, true, 'still „Minimieren“ after completion');
     assert.equal(d.getElementById('btn-close-import').hidden, false, 'no „Schliessen“');
@@ -158,7 +201,7 @@ test('result list with rows, colors and read rows', async () => {
     assert.deepEqual((await files[0].text()).trim().split('\n'), [
       '"set_number","error"',
       '"abc","Das ist keine Setnummer"',
-      '"10312-1","Menge „x“ ungültig"',
+      '"10312-1","Anzahl «x» ungültig"',
       '"","keine Setnummer"',
     ]);
   } finally {
@@ -171,7 +214,7 @@ test('focus on cancel at the end stays in the dialog', async () => {
     started = false;
   const { w, d } = await openUi({
     '/v2/sets/import/csv': u => {
-      if (u.includes('pruefen=1')) return { success: true, total: 8, started: false, existing: 0 };
+      if (u.includes('check=1')) return PREVIEW;
       started = true;
       return { success: true, total: 8, started: true };
     },
@@ -184,6 +227,7 @@ test('focus on cancel at the end stays in the dialog', async () => {
   });
   try {
     chooseFile(w, d);
+    await startFromPreview(d);
     const cancel = d.getElementById('btn-cancel-import');
     assert.ok(await waitFor(() => cancel.hidden === false), 'Cancel visible while running');
     cancel.focus();
@@ -217,6 +261,35 @@ test('an old import stays out of the menu', async () => {
   try {
     await settle();
     assert.equal(d.getElementById('last-import').hidden, true);
+  } finally {
+    w.close();
+  }
+});
+
+test('undo asks, then takes the run back', async () => {
+  const undo = [];
+  const { w, d } = await openUi({
+    '/v2/sets/import/csv/status': DONE,
+    '/v2/sets/import/csv/undo': () => {
+      undo.push(1);
+      return { success: true, sets_removed: 2, sets_reduced: 1 };
+    },
+  });
+  try {
+    const button = d.getElementById('last-import');
+    assert.ok(await waitFor(() => !button.hidden), 'Entry visible');
+    button.click();
+    const again = d.getElementById('btn-undo-import');
+    assert.ok(await waitFor(() => !again.hidden), 'no «Import rückgängig» on the last import');
+    again.click();
+    assert.ok(await waitFor(() => d.getElementById('confirm-modal').classList.contains('open')), 'asks first');
+    assert.deepEqual(undo, [], 'took back before asking');
+    d.getElementById('cd-confirm').click();
+    assert.ok(await waitFor(() => undo.length === 1), 'no undo request');
+    assert.ok(
+      await waitFor(() => /Papierkorb: 2, Anzahl zurückgesetzt: 1/.test(d.getElementById('toasts').textContent)),
+      'no message',
+    );
   } finally {
     w.close();
   }

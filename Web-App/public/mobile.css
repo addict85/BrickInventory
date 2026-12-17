@@ -665,8 +665,20 @@
   .toast-close { min-width: 44px; min-height: 44px; top: 0; right: 0; }
   .toast:has(> .toast-close) { padding-right: 48px; }
 }
+/* Filter button and search share one row down to 320 px: the general narrow rule above puts every search
+   field on a row of its own, which pushed the first card a whole row lower. */
 @container main (min-width: 15em) and (max-width: 22em) {
-  .filter-bar > input.search-field { flex: 1 1 8rem; width: auto !important; }
+  main .filter-bar > input.search-field { flex: 1 1 8rem; width: auto !important; }
+}
+/* 320 px: the counts line goes, the cards come first; the same figures stand in Finances and on each page. */
+@media (max-width: 359px) {
+  #tab-gallery :is(.brick-stats, .bstat-hint) { display: none; }
+}
+@media (max-width: 640px) {
+  /* A card scrolled to by keyboard or search stops above the floating add button, not under it. */
+  html:has(:is(#tab-gallery, #tab-parts, #tab-minifigs).active) {
+    scroll-padding-bottom: calc(var(--floating-bottom) + var(--floating-height) + .5rem);
+  }
 }
 /* Very large text: floating, the button covered search field and figures; it then stands right at the title
    below "•••", the title keeps its width. */

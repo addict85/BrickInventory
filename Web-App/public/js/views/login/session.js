@@ -333,22 +333,16 @@ function loginFieldsFilled() {
 }
 
 /** The server answers every failed login without a code alike: wrong password, unknown name, locked,
- * or a second factor still missing (no oracle). Most often it is the factor, so without a code this is
- * a neutral hint naming both cases, not an error at the password; the code field opens. Only a refused
- * code is an error. A passkey works instead of the code (js/views/profile/passkeys.js).
+ * or a second factor still missing (no oracle). So it is an error at the password first, naming the code
+ * as the other possible cause; the code row opens as an optional field, but the focus stays on the
+ * password, the usual culprit. A passkey works instead of the code (js/views/profile/passkeys.js).
  * @param {import('../../../../frontend-types/api').ApiResponse<'POST', '/v2/auth/login'>} d @param {string} code */
 function askSecondFactor(d, code) {
   G('lc').value = '';
   G('lc-passkey').hidden = !d.passkey;
-  if (code) {
-    formError(G('lerr'), d.error || tRaw('login.refused'), ['lp', 'lc']);
-    return;
-  }
-  const hint = G('login-hint');
-  hint.textContent = tRaw('login.code_maybe');
-  hint.hidden = false;
   showCodeRow(true);
-  G('lc').focus();
+  if (code) formError(G('lerr'), d.error || tRaw('login.refused'), ['lp', 'lc']);
+  else formError(G('lerr'), tRaw('login.code_maybe'), ['lp']);
 }
 G('lc-open').onclick = () => {
   showCodeRow(true);

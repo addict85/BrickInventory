@@ -140,6 +140,9 @@ const SET_SORTS = {
   purchase_asc: 'a.last_purchase ASC NULLS LAST, s.added_at DESC',
   price_desc: 'COALESCE(a.max_purchase_price, 0) DESC',
   price_asc: 'COALESCE(a.max_purchase_price, 0) ASC',
+  // The table's purchase price column: what the whole quantity cost, unpriced sets last.
+  purchase_total_desc: 'a.avg_purchase_price * s.quantity DESC NULLS LAST, s.added_at DESC',
+  purchase_total_asc: 'a.avg_purchase_price * s.quantity ASC NULLS LAST, s.added_at DESC',
   // quantity comes from the subquery; added_at orders equal quantities deterministically.
   qty_desc: 's.quantity DESC, s.added_at DESC',
   qty_asc: 's.quantity ASC, s.added_at DESC',

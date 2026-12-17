@@ -23,7 +23,7 @@ export function proxyTrust(
 }
 
 function proxyErrorText(wrong: string[], onlyToWide: boolean): string {
-  const list = wrong.map(f => `„${f}"`).join(', ');
+  const list = wrong.map(f => `«${f}»`).join(', ');
   if (onlyToWide)
     return (
       `TRUST_PROXY contains ${list}: a network of more than 8 addresses (IPv4 wider than /29, IPv6 wider than /120). ` +

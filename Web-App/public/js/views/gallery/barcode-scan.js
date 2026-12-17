@@ -18,12 +18,15 @@ async function boxFormats() {
   return BOX_FORMATS.filter(f => supported.includes(f));
 }
 
-/** Shows the scan button only where the browser can read box codes, elsewhere the hint. */
+/** A camera aimed at a box is a phone's job: at a desk the hint where scanning works only adds noise. */
+const touchDevice = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+
+/** Shows the scan button only where the browser can read box codes, elsewhere the hint, on touch devices only. */
 async function initBarcodeScan() {
   const button = G('btn-add-scan');
   if (!button) return;
   const formats = await boxFormats();
-  G('add-scan-missing').hidden = formats.length > 0;
+  G('add-scan-missing').hidden = formats.length > 0 || !touchDevice();
   if (!formats.length) return;
   button.hidden = false;
   button.onclick = () => loadPart('barcode').then(() => jumpTo('barcodeScan', formats), reportTo('barcode-scan'));

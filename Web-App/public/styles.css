@@ -75,6 +75,10 @@
     .login-hint[hidden]{display:none}
     /* While the code row is open it carries the passkey choice (login-panels.js showCodeRow). */
     #btn-passkey[data-code-asked]{display:none}
+    /* A secondary way in reads as a link under the main button, not as a button competing with it. */
+    .text-button{background:none;border:0;padding:.5rem .25rem;min-height:44px;font:inherit;font-size:var(--fs-2);color:var(--b600);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+    .login-code-open{display:block;margin:.5rem auto 0}
+    .login-code-open[hidden]{display:none}
     .login-warning{background:var(--a100);color:var(--a-text);border-color:var(--a500)}
     .lerr{background:var(--r100);color:var(--r700);padding:10px 14px;border-radius:8px;font-size:var(--fs-3);margin-bottom:1rem}
 
@@ -147,6 +151,10 @@
     /* A grid, not CSS columns: columns filled one side first and left the other half empty; in rows the
        groups of a row line up and the empty cells stay at the end. */
     .more-page{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(22rem,100%),1fr));gap:1rem 2rem;max-width:56rem}
+    /* The full build (with commit) for problem reports; the login page shows only a release number. */
+    .more-version{grid-column:1/-1;text-align:left;margin-top:0}
+    .more-version:empty{display:none}
+    .login-release:has(> [data-release]:empty){display:none}
     .more-group{background:var(--sur);border:1px solid var(--bdr);border-radius:var(--rad,12px);
                 padding:.35rem;margin:0}
     .more-title{color:var(--mut);font-size:var(--fs-1);font-weight:700;text-transform:uppercase;letter-spacing:.04em;
@@ -323,7 +331,18 @@
     /* Global CSV import progress bar — inline in header */
     /* Detail panel */
 
-    .csv-log{max-height:260px;overflow-y:auto;background:var(--s50);border:1px solid var(--bdr);border-radius:8px;padding:8px;font-size:var(--fs-1);font-family:var(--mono);margin-top:.75rem}
+    .csv-log{max-height:260px;overflow-y:auto;background:var(--s50);border:1px solid var(--bdr);border-radius:8px;padding:8px;font-size:var(--fs-2);margin-top:.75rem}
+    /* The result in one line above the list: counts with a mark each, not only colour (WCAG 1.4.1). */
+    .csv-summary-line{display:flex;flex-wrap:wrap;gap:.25rem .4rem;align-items:center;margin:-.5rem 0 1rem;font-weight:600;font-size:var(--fs-3)}
+    .csv-summary-line .ico,.csv-summary .ico{width:1em;height:1em;vertical-align:-.15em;margin-right:.25em}
+    :is(.csv-summary-line,.csv-summary) .csv-summary-ok{color:var(--g700)}
+    :is(.csv-summary-line,.csv-summary) .csv-summary-er{color:var(--r700)}
+    :is(.csv-summary-line,.csv-summary) .csv-summary-warn{color:var(--txt)}
+    .prog-title-icon{display:inline-flex}
+    /* The CSV preview: counts as a short list, the skipped lines below it in their own scroll box. */
+    .csv-summary{list-style:none;margin:0 0 1rem;padding:0;display:grid;gap:.35rem;font-size:var(--fs-3);font-weight:600}
+    .csv-errors-title{font-size:var(--fs-2);font-weight:700;margin:0 0 .35rem}
+    .csv-errors{max-height:200px;overflow-y:auto;margin:0 0 1rem;padding:.5rem .5rem .5rem 1.5rem;background:var(--s50);border:1px solid var(--bdr);border-radius:8px;font-size:var(--fs-2);overflow-wrap:anywhere}
     .csv-log-line{display:flex;gap:6px;align-items:baseline;padding:2px 0;border-bottom:1px solid var(--bdr);overflow-wrap:anywhere}.csv-log-line>.ico{flex:none;width:1em;height:1em;align-self:center}.csv-log-line>span:last-child{min-width:0}
     .csv-log-line.ok{color:var(--g700)}.csv-log-line.er{color:var(--r700)}.csv-log-line.warn{color:var(--txt);border-left:3px solid var(--a500);padding-left:6px}
 
@@ -445,8 +464,18 @@
     .char-counter{display:block;font-size:var(--fs-1);color:var(--mut);margin-top:2px}
     .char-counter[hidden]{display:none}
     .sort-button{background:none;border:0;padding:0;font:inherit;color:inherit;text-align:inherit;cursor:pointer;min-height:32px;min-width:32px;text-transform:inherit;letter-spacing:inherit}
-    th[aria-sort="ascending"] .sort-button::after{content:" ▲";font-size:.8em}
-    th[aria-sort="descending"] .sort-button::after{content:" ▼";font-size:.8em}
+    th[aria-sort="ascending"] .sort-button::after{content:" ▲" / "";font-size:.8em}
+    th[aria-sort="descending"] .sort-button::after{content:" ▼" / "";font-size:.8em}
+    /* Unsorted columns show that they sort; aria-sort already tells screen readers, so no spoken text. */
+    th[aria-sort="none"] .sort-button::after{content:" ↕" / "";font-size:.8em;opacity:.5}
+    th.number .sort-button{text-align:right}
+    /* Long tables keep their column heads: the table scrolls in its own box below the page's bars, the
+       head sticks at its top. The box has to scroll both ways, since overflow-x already makes it the
+       scroll container a sticky head would measure from. On the phone rows become cards (mobile.css). */
+    @media (min-width:641px){
+      main .tw:has(> .dt > thead){max-height:calc(100dvh - var(--bar-top,7.5rem) - 1.5rem);overflow:auto}
+      main .tw > .dt > thead th{position:sticky;top:0;z-index:2}
+    }
     .fin-search-row{display:flex;margin:0 0 .75rem}
     .fin-search-row .search-field{flex:1 1 16rem;max-width:28rem}
     .fin-search-row .search-field:disabled{opacity:.5;cursor:not-allowed}
@@ -1399,12 +1428,13 @@ p.mon-quiet{margin:0 0 .35rem}
   #vouchers-list .empty-state .voucher-first{display:none}
 }
 
-/* Tiles of a row equally high: name at most two lines, year/theme and badges one line each, price and date
-   aligned to the bottom. A one-line name reserves no second line: the free space gathers above the price. */
+/* Tiles of a row equally high: name at most two lines, then the meta block (year/theme, badges, date, price)
+   pushed to the bottom as one piece. A one-line name or a missing «Gebraucht» chip leaves the free space
+   above the meta block, so year, badges and price line up across a row. */
 :is(#gallery,#catalog-grid) .sc{display:flex;flex-direction:column}
 :is(#gallery,#catalog-grid) .sc > .scb{flex:1 1 auto;display:flex;flex-direction:column}
 :is(#gallery,#catalog-grid) .sname{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
-:is(#gallery,#catalog-grid) .smeta{flex-direction:column;align-items:flex-start;gap:4px}
+:is(#gallery,#catalog-grid) .smeta{flex-direction:column;align-items:flex-start;gap:4px;margin-top:auto}
 /* Long themes wrap instead of being cut: neither keyboard nor phone sees the title tooltip.
    The tile only shortens after two lines. */
 :is(#gallery,#catalog-grid) .smeta-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;width:100%;overflow:hidden}
@@ -1415,7 +1445,7 @@ p.mon-quiet{margin:0 0 .35rem}
 /* Price in fixed lines: kind above, amount left, development right — also with "Gift". */
 /* Flex with wrapping instead of a grid: if the profit does not fit next to the amount it moves to the next
    line instead of running into it. */
-#gallery .price-badge{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 6px;margin-top:auto}
+#gallery .price-badge{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 6px}
 #gallery .price-badge[hidden]{display:none}
 #gallery .price-badge .price-kind{flex:1 1 100%;font-size:var(--fs-0);line-height:1.3}
 #gallery .price-badge .price{white-space:nowrap}
@@ -1426,7 +1456,6 @@ p.mon-quiet{margin:0 0 .35rem}
 /* The brick studs stand above the tile; the paint containment that comes with it would cut them off. */
 [data-theme="brick"] #gallery .sgrid:not(.set-rows) .sc{content-visibility:visible}
 .list-count{margin:var(--sp-4) 0 0;text-align:center;font-size:var(--fs-1);color:var(--mut)}
-#gallery .scb > .price-badge[hidden] + .tile-date{margin-top:auto}
 #gallery .tile-date{min-height:1.35em}
 /* The price box closes the tile at the bottom, the purchase date stands above it: a wrapping date otherwise
    put the box lower than in the neighbouring tiles. */
@@ -1634,7 +1663,6 @@ input.alert-field[inputmode=decimal]{width:7.5em}
 .mon-single[open] > summary::before{transform:rotate(45deg)}
 .btn[aria-disabled="true"]{opacity:.6;cursor:not-allowed}
 #gallery .dt :is(th,td).number{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-#gallery .dt .tab-pnl{display:block;font-size:var(--fs-1)}
 /* Disclosures open with a short fade instead of jumping; with reduced motion the rule above switches every animation off. */
 @keyframes expand{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 .umenu-pop:not([hidden]),details[open] > :is(.import-toggle,.more-list){animation:expand .14s ease-out}

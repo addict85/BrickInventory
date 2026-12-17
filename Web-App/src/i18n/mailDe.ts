@@ -15,7 +15,7 @@ export interface NoticeFacts {
   removed: string;
 }
 
-const q = (s: string) => `„${s}“`;
+const q = (s: string) => `«${s}»`;
 
 export const MAIL_DE = {
   hello: 'Hallo',
@@ -74,11 +74,11 @@ export const MAIL_DE = {
     passkey_only_enabled: () => 'für dein Konto gilt jetzt «Nur Passkey»: Das Passwort öffnet es nicht mehr.',
     passkey_only_disabled: () => '«Nur Passkey» wurde für dein Konto abgeschaltet: Das Passwort öffnet es wieder.',
     account_locked: (f: NoticeFacts) =>
-      `dein Konto wurde über den Link in einer Hinweis-Mail gesperrt: Alle Anmeldungen, App-Zugänge und Passkeys sind beendet, das Passwort gilt nicht mehr. Setze über „Passwort vergessen“ ein neues.${f.removed}`,
+      `dein Konto wurde über den Link in einer Hinweis-Mail gesperrt: Alle Anmeldungen, App-Zugänge und Passkeys sind beendet, das Passwort gilt nicht mehr. Setze über «Passwort vergessen» ein neues.${f.removed}`,
     login_throttled: () =>
       'für dein Konto gab es mehrere fehlgeschlagene Anmeldeversuche; weitere Versuche werden vorerst gebremst.',
     login_daily_limit: () =>
-      'für dein Konto gab es 50 fehlgeschlagene Anmeldeversuche in 24 Stunden. Mit dem Passwort geht die Anmeldung vorerst nur zusammen mit dem zweiten Faktor; Passkey und „Passwort vergessen“ gehen wie bisher. Ändere dein Passwort, falls es bekannt sein könnte.',
+      'für dein Konto gab es 50 fehlgeschlagene Anmeldeversuche in 24 Stunden. Mit dem Passwort geht die Anmeldung vorerst nur zusammen mit dem zweiten Faktor; Passkey und «Passwort vergessen» gehen wie bisher. Ändere dein Passwort, falls es bekannt sein könnte.',
     second_factor_locked: () =>
       'für dein Konto wurde das richtige Passwort, aber vielfach ein falscher Code des zweiten Faktors eingegeben. Bis zu 24 Stunden geht die Anmeldung nur mit einem Wiederherstellungscode oder Passkey. Ändere dein Passwort: Es ist vermutlich bekannt.',
     confirmation_throttled: () =>
@@ -103,7 +103,7 @@ export const MAIL_DE = {
   noticeMail: {
     subject: 'BrickInventory Manager — Änderung an deinem Konto',
     title: 'Konto geändert',
-    note: 'Warst du das nicht, setze dein Passwort über „Passwort vergessen“ zurück und prüfe Menü → Konto und Menü → Haushalt — oder wende dich an den Administrator.',
+    note: 'Warst du das nicht, setze dein Passwort über «Passwort vergessen» zurück und prüfe Menü → Konto und Menü → Haushalt — oder wende dich an den Administrator.',
     cancelButton: 'Änderung abbrechen',
     releaseButton: 'Anmeldung freigeben',
     household: (names: string) => `Diese Konten sehen und ändern deine Sammlung: ${names}.`,
@@ -135,7 +135,7 @@ export const MAIL_DE = {
       several
         ? 'bei deinem Konto haben sich neue Geräte angemeldet:'
         : 'bei deinem Konto hat sich ein neues Gerät angemeldet:',
-    note: 'Warst du das, musst du nichts tun. Sonst sperre das Konto über den Button und setze danach über „Passwort vergessen“ ein neues Passwort.',
+    note: 'Warst du das, musst du nichts tun. Sonst sperre das Konto über den Button und setze danach über «Passwort vergessen» ein neues Passwort.',
     label: (label: string) => ` ${q(label)}`,
   },
 
@@ -182,7 +182,7 @@ export const MAIL_DE = {
       subject: 'BrickInventory Manager — Registrierung mit deiner E-Mail-Adresse',
       title: 'Registrierungsversuch',
       said: 'jemand hat versucht, mit deiner E-Mail-Adresse ein neues Konto anzulegen. Du hast schon eines; geändert wurde nichts.',
-      note: 'Hast du dein Passwort vergessen, nutze „Passwort vergessen“ auf der Anmeldeseite.',
+      note: 'Hast du dein Passwort vergessen, nutze «Passwort vergessen» auf der Anmeldeseite.',
       noteInText: true,
     },
   },

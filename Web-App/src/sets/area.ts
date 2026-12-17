@@ -55,6 +55,7 @@ export function createSets(a: Omit<SetsDependencies, 'compartments'>, inspect?: 
       reloadInstructions: bound(sk)(instructions.reloadInstructions),
       startSetCsvImport: bound(sk)(csvImport.startSetCsvImport),
       cancelSetCsvImport: bound(sk)(csvImport.cancelSetCsvImport),
+      undoSetCsvImport: bound(sk)(csvImport.undoSetCsvImport),
       csvImportState: bound(sk)(csvImport.csvImportState),
       csvImportStatusForStream: bound(sk)(csvImport.csvImportStatusForStream),
       subscribeCsvImportStatus: bound(sk)(csvImport.subscribeCsvImportStatus),

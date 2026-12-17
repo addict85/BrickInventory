@@ -13,6 +13,62 @@ import type { Query } from '../contract';
 import { attempts } from '../infra/result';
 import type { SetsContext } from './context';
 
+type TileFields = { tile_value_total: number | null; tile_pnl_pct: number | null };
+type ValueSort = { key: (t: TileFields) => number | null; descending: boolean };
+
+/** Sorts by what finances compute per set (market value, development): SQL does not know these numbers,
+ * so every set is valued first and the page is cut afterwards. Sets without a value come last. */
+const VALUE_SORTS: Record<string, ValueSort> = {
+  value_desc: { key: t => t.tile_value_total, descending: true },
+  value_asc: { key: t => t.tile_value_total, descending: false },
+  pnl_desc: { key: t => t.tile_pnl_pct, descending: true },
+  pnl_asc: { key: t => t.tile_pnl_pct, descending: false },
+};
+
+function byValue<T>(rows: T[], tileOf: (r: T) => TileFields, sort: ValueSort) {
+  const keyed = rows.map((r, i) => ({ r, i, v: sort.key(tileOf(r)) }));
+  keyed.sort((a, b) => {
+    if (a.v === null || b.v === null) return a.v === b.v ? a.i - b.i : a.v === null ? 1 : -1;
+    return (sort.descending ? b.v - a.v : a.v - b.v) || a.i - b.i;
+  });
+  return keyed.map(k => k.r);
+}
+
+type PageCut = { size: number; offset: number } | null;
+
+/** The page of set rows with their tiles; a value sort reads every set and cuts the page after valuing. */
+async function setPage(
+  sk: SetsContext,
+  uids: number[],
+  viewer: number,
+  query: Query<'GET /api/v2/sets'>,
+  pageCut: PageCut,
+) {
+  const { search, theme, sort, page = 1, page_size = null } = query;
+  const valueSort = typeof sort === 'string' && Object.hasOwn(VALUE_SORTS, sort) ? VALUE_SORTS[sort]! : null;
+  const listed = await repo.setList(sk.db, uids, {
+    search,
+    theme,
+    sort: valueSort ? undefined : sort,
+    storage: query.storage,
+    page: valueSort ? null : pageCut,
+    themes: !!page_size && parseInt(String(page), 10) <= 1,
+  });
+  if (!valueSort) return { ...listed, tiles: null };
+  const tiles = await sk.finances.setTiles(
+    viewer,
+    uids,
+    listed.sets.map(r => r.set_number),
+  );
+  const ordered = byValue(listed.sets, r => tiles.get(r.set_number) ?? NO_TILE, valueSort);
+  return {
+    sets: pageCut ? ordered.slice(pageCut.offset, pageCut.offset + pageCut.size) : ordered,
+    countRow: pageCut ? { c: ordered.length } : null,
+    themeRows: listed.themeRows,
+    tiles,
+  };
+}
+
 /** Filtering and sorting on the server, so that they work together with page-wise
  * loading. Without page_size everything — that is how the Android app calls. */
 export async function readSets(sk: SetsContext, userIdChoice: Viewer | Scope, query: Query<'GET /api/v2/sets'> = {}) {
@@ -21,16 +77,12 @@ export async function readSets(sk: SetsContext, userIdChoice: Viewer | Scope, qu
   const uids = asIds(userId);
   // The column list is in the repository; the response only carries what the
   // clients read.
-  const { search, theme, sort, page = 1, page_size = null } = query;
+  const { page = 1, page_size = null } = query;
   const size = page_size ? clampPageSize(page_size, 60) : null;
-  const { sets, countRow, themeRows } = await repo.setList(sk.db, uids, {
-    search,
-    theme,
-    sort,
-    storage: query.storage,
-    page: size ? { size: size, offset: (Math.max(1, parseInt(String(page), 10) || 1) - 1) * size } : null,
-    themes: !!page_size && parseInt(String(page), 10) <= 1,
-  });
+  const pageCut = size ? { size: size, offset: (Math.max(1, parseInt(String(page), 10) || 1) - 1) * size } : null;
+  // The tile's amounts come computed from finances, so that no client multiplies money.
+  const viewer = typeof userIdChoice === 'object' && 'user' in userIdChoice ? userIdChoice.user : (uids[0] ?? 0);
+  const { sets, countRow, themeRows, tiles: valued } = await setPage(sk, uids, viewer, query, pageCut);
 
   // Instructions only for the sets of THIS page; without sets both queries are dropped.
   const pageSetNumbers = sets.map(r => r.set_number);
@@ -51,9 +103,7 @@ export async function readSets(sk: SetsContext, userIdChoice: Viewer | Scope, qu
     if (!userBySet.has(i.set_number)) userBySet.set(i.set_number, []);
     userBySet.get(i.set_number).push(i);
   }
-  // The tile's amounts come computed from finances, so that no client multiplies money.
-  const viewer = typeof userIdChoice === 'object' && 'user' in userIdChoice ? userIdChoice.user : (uids[0] ?? 0);
-  const tiles = await sk.finances.setTiles(viewer, uids, pageSetNumbers);
+  const tiles = valued ?? (await sk.finances.setTiles(viewer, uids, pageSetNumbers));
   const mapped = sets.map(s => ({
     ...s,
     ...(tiles.get(s.set_number) ?? NO_TILE),

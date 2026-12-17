@@ -627,6 +627,7 @@ export type ErrorCode =
   | 'field_too_high'
   | 'field_not_boolean'
   | 'no_import_running'
+  | 'import_undo_unavailable'
   | 'pdf_not_ready'
   | 'pdf_not_available'
   | 'pdf_job_running'
@@ -2701,6 +2702,25 @@ export type SetCsvImportStarted = {
   existing_numbers: string[];
   skipped?: number;
   skipped_hint?: string;
+  preview?: {
+    new_rows: number;
+    increased_rows: number;
+    errors: Array<{
+      row: number | null;
+      set_number: string;
+      code: string;
+      error: string;
+      [field: string]: unknown;
+    }>;
+    [field: string]: unknown;
+  };
+  skipped_rows?: number[];
+  [field: string]: unknown;
+};
+export type SetCsvImportUndone = {
+  success: boolean;
+  sets_removed: number;
+  sets_reduced: number;
   [field: string]: unknown;
 };
 export type SetExistsResponse = {
@@ -3539,6 +3559,7 @@ export type Route =
   | { m: 'POST'; p: '/v2/sets/import/csv'; a: SetCsvImportStarted }
   | { m: 'POST'; p: '/v2/sets/import/csv/cancel'; a: POST_api_v2_sets_import_csv_cancel }
   | { m: 'GET'; p: '/v2/sets/import/csv/status'; a: CsvImportStatus }
+  | { m: 'POST'; p: '/v2/sets/import/csv/undo'; a: SetCsvImportUndone }
   | { m: 'GET'; p: `/v2/sets/info/${string}`; a: SetInfoResponse }
   | { m: 'POST'; p: '/v2/sets/partslist-pdf'; a: PdfJob }
   | { m: 'GET'; p: `/v2/sets/partslist-pdf/status/${string}`; a: PdfState }

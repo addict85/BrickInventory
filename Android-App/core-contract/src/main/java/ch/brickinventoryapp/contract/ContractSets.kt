@@ -210,6 +210,28 @@ public data class QuantityChangedDroppedEntry(
 )
 
 @Serializable
+public data class SetCsvImportStartedPreview(
+    @SerialName("new_rows") val newRows: Int,
+    @SerialName("increased_rows") val increasedRows: Int,
+    @SerialName("errors") val errors: List<SetCsvImportStartedPreviewErrorsEntry>,
+)
+
+@Serializable
+public data class SetCsvImportStartedPreviewErrorsEntry(
+    @SerialName("row") val row: Int?,
+    @SerialName("set_number") val setNumber: String,
+    @SerialName("code") val code: String,
+    @SerialName("error") val error: String,
+)
+
+@Serializable
+public data class SetCsvImportUndone(
+    @SerialName("success") val success: Boolean,
+    @SerialName("sets_removed") val setsRemoved: Int,
+    @SerialName("sets_reduced") val setsReduced: Int,
+)
+
+@Serializable
 public data class SetExistsResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("exists") val exists: Boolean,

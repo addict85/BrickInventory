@@ -14,14 +14,14 @@ export type NewEntry = {
 };
 
 /** In one statement against the index, so that concurrent acquisitions
- * add up. @returns whether topped up */
+ * add up. @returns whether topped up, and the row booked into */
 export async function addEntryAdd(
   dbh: DbInterface,
   kind: AcquisitionKind,
   userId: number,
   key: (string | number)[],
   e: NewEntry,
-): Promise<boolean> {
+): Promise<{ merged: boolean; id: number | null }> {
   const shape = SHAPES[kind];
   const cols = [
     'user_id',
@@ -45,13 +45,31 @@ export async function addEntryAdd(
     'price_estimated',
     'currency',
   ];
-  const row = await dbh.get<{ merged: boolean }>(
+  const row = await dbh.get<{ merged: boolean; id: number }>(
     `INSERT INTO ${shape.table} AS t (${cols.join(', ')}) VALUES (${ph.join(', ')})
      ON CONFLICT (${target.join(', ')}) DO UPDATE SET quantity = t.quantity + EXCLUDED.quantity
-     RETURNING (xmax <> 0) AS merged`,
+     RETURNING (xmax <> 0) AS merged, id`,
     vals,
   );
-  return !!row?.merged;
+  return { merged: !!row?.merged, id: row?.id ?? null };
+}
+
+/** Takes `quantity` back out of a row of the accounts; a row with no more than that goes.
+ * @returns whether the row still existed */
+export async function withdrawEntry(
+  tx: DbInterface,
+  kind: AcquisitionKind,
+  id: number,
+  accounts: number[],
+  quantity: number,
+): Promise<boolean> {
+  const reduced = await tx.run(
+    `UPDATE ${SHAPES[kind].table} SET quantity = quantity - $1 WHERE id = $2 AND user_id = ANY($3) AND quantity > $1`,
+    [quantity, id, accounts],
+  );
+  if (reduced.changes) return true;
+  const removed = await tx.run(`DELETE FROM ${SHAPES[kind].table} WHERE id = $1 AND user_id = ANY($2)`, [id, accounts]);
+  return !!removed.changes;
 }
 
 export type Features = { condition: string; price: number | null; estimated: boolean; currency: string | null };

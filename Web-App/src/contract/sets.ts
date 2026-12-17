@@ -246,7 +246,22 @@ export const SetCsvImportStarted = z.looseObject({
   existing_numbers: z.array(z.string()),
   skipped: whole.optional(),
   skipped_hint: z.string().optional(),
+  /** Only for `check`: what the import would write, before anything is written. */
+  preview: z
+    .looseObject({
+      new_rows: whole,
+      increased_rows: whole,
+      errors: z
+        .array(z.looseObject({ row: whole.nullable(), set_number: z.string(), code: z.string(), error: z.string() }))
+        .max(500),
+    })
+    .optional(),
+  /** Only for `check`: lines the reader could not use at all. */
+  skipped_rows: z.array(whole).max(500).optional(),
 });
+
+/** What «Import rückgängig» took back: sets the run created (now in the trash) and sets it topped up. */
+export const SetCsvImportUndone = GenericResponse.extend({ sets_removed: whole, sets_reduced: whole });
 
 /** `count` part kinds, `pieces` their total quantity. */
 export const PartsLoaded = z.looseObject({ success: z.literal(true), count: whole, pieces: whole });
@@ -395,6 +410,12 @@ export const routes = {
     form: true,
     response: SetCsvImportStarted,
     query: query({ check: Q.toggle }),
+  },
+  'POST /api/v2/sets/import/csv/undo': {
+    access: 'login',
+    clients: CALLERS.webFeature,
+    input: WITHOUT_BODY,
+    response: SetCsvImportUndone,
   },
   'POST /api/v2/alerts/import/csv': { access: 'login', form: true, response: CsvImportResult },
   'POST /api/v2/sets/:setNumber/instructions': {
