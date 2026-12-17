@@ -8,6 +8,7 @@ export {
   touchMs,
   touchThrottle,
   hashSessionIds,
+  FunctionSessionStore,
   sessionDigest,
   sessionIdleMs,
   sessionIdleSec,

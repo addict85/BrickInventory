@@ -1,7 +1,5 @@
-/** State that deliberately belongs to the process and not to an access. Everything else is kept
- * by an area in its compartments (cache.ts), so that two accesses in one
- * process (tests, tools) do not deceive each other. Whoever stores something here
- * names the reason in REASONS. */
+/** State that belongs to the process, not an access; areas keep the rest in compartments so two accesses
+ * in one process do not deceive each other. Each entry names its reason in REASONS. */
 import { Compartments } from './cache';
 
 export const REASONS = {

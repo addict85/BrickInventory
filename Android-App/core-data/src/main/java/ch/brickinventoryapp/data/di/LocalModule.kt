@@ -20,15 +20,11 @@ import ch.brickinventoryapp.data.device.TokenAdoption
 import ch.brickinventoryapp.data.device.TokenMirror
 import ch.brickinventoryapp.data.device.WidgetPrefs
 import ch.brickinventoryapp.data.file.InstructionDownload
-import ch.brickinventoryapp.data.local.EditingSender
-import ch.brickinventoryapp.data.local.PendingRedemptions
-import ch.brickinventoryapp.data.local.Reconcile
-import ch.brickinventoryapp.data.local.ServerSender
-import ch.brickinventoryapp.data.local.WorkManagerPlanner
-import ch.brickinventoryapp.data.local.WorkManagerRedemption
 import ch.brickinventoryapp.data.message.MessageQueue
 import ch.brickinventoryapp.data.redemption.LogoutState
+import ch.brickinventoryapp.data.redemption.PendingRedemptions
 import ch.brickinventoryapp.data.redemption.RedemptionPlanner
+import ch.brickinventoryapp.data.redemption.WorkManagerRedemption
 import ch.brickinventoryapp.data.session.AccountDataStep
 import ch.brickinventoryapp.data.session.AccountFilesStep
 import ch.brickinventoryapp.data.session.AccountStore
@@ -67,8 +63,9 @@ import ch.brickinventoryapp.dataapi.session.ServerLogout
 import ch.brickinventoryapp.dataapi.session.SessionCleanup
 import ch.brickinventoryapp.dataapi.session.SessionExpiredSignal
 import ch.brickinventoryapp.dataapi.session.SessionStore
-import ch.brickinventoryapp.dataapi.stock.Baseline
 import ch.brickinventoryapp.model.coroutines.ApplicationScope
+import ch.brickinventoryapp.model.coroutines.BrickDispatchers
+import ch.brickinventoryapp.model.coroutines.Dispatcher
 import ch.brickinventoryapp.offline.LocalInventory
 import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.Outbox
@@ -81,27 +78,22 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.serialization.json.Json
 import javax.inject.Singleton
 
 /**
- * The local store: Room (core-offline) for lists and outbox, WorkManager for
- * sending. The logic (OfflineStore, sync) knows only the interfaces and is
+ * The local store: Room (core-offline) for lists and outbox; sending it is core-data-sync
+ * (SyncModule). The logic (OfflineStore) knows only the interfaces and is
  * thus checkable without Android.
  */
 @Module
 @InstallIn(SingletonComponent::class)
 internal abstract class LocalModule {
-    @Binds abstract fun planner(p: WorkManagerPlanner): OutboxPlanner
-
     @Binds abstract fun redemption(p: WorkManagerRedemption): RedemptionPlanner
 
     @Binds abstract fun pendingRedemptions(p: WorkManagerRedemption): PendingRedemptions
-
-    @Binds abstract fun sender(s: ServerSender): EditingSender
-
-    @Binds abstract fun baseline(a: Reconcile): Baseline
 
     @Binds abstract fun device(p: PrewarmPrefs): DevicesSettings
 
@@ -200,7 +192,8 @@ internal abstract class LocalModule {
             @ApplicationScope area: CoroutineScope,
             json: Json,
             @ApplicationContext ctx: Context,
-        ): OfflineStore = openAccountStore(stock, outbox, owner, planner, area, json) {
+            @Dispatcher(BrickDispatchers.Default) background: CoroutineDispatcher,
+        ): OfflineStore = area.openAccountStore(stock, outbox, owner, planner, json, background) {
             cleanOldResponseStore(ctx.noBackupFilesDir, ctx.cacheDir)
         }
     }

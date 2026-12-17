@@ -14,9 +14,7 @@ import { viewState } from '../../core/view-state.js';
 import { registerTarget } from '../../core/targets.js';
 
 const setupState = viewState(() => ({
-  // ═══ First-run setup wizard (server: routes/api/settings.ts /settings/einrichtung) ═
-  // Admins only, and only while something is still missing. "Later" just closes it — the wizard comes back
-  // on the next login, until it is completed.
+  // Setup wizard: admins only, while something is missing; "Later" closes it until the next login.
   /** The steps of this pass; "password" only while the start password still applies. */
   /** @type {string[]} */
   steps: [],
@@ -82,11 +80,8 @@ function sourceError(source, text, details = '', fields = []) {
     );
 }
 
-/**
- * The wizard only opens on its own while the start password still applies or the collection is empty.
- * Over a populated collection it would otherwise jump in right after rendering; there, the hint banner
- * about the Rebrickable key is enough.
- */
+/** Opens by itself only while the start password applies or the collection is empty; otherwise the hint
+ * banner is enough. */
 async function checkSetup() {
   const d = await api('GET', '/v2/settings/setup');
   if (!d?.success || !d.open) return;

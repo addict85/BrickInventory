@@ -699,6 +699,7 @@ export interface Tables {
     sid: string;
     sess: unknown;
     expire: Date;
+    user_id: number | null;
   };
   user_settings: {
     user_id: number;

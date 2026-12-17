@@ -1,6 +1,4 @@
-// The server administration (administrators): source credentials and limits, mail, registration,
-// caches, defaults for new accounts, the app theme and the sub-pages of the settings tab. Fills
-// its fields when the account settings are applied ('settingsApplied').
+// Server administration; fills its fields on 'settingsApplied'.
 import { stored } from '../../core/storage.js';
 import { emit, subscribe } from '../../core/events.js';
 import { registerTarget } from '../../core/targets.js';
@@ -247,6 +245,15 @@ async function loadCacheStats() {
   // After a read error this shows 0; the hint says that it is not a real 0.
   if (d.degraded?.length) toast(tRaw('monitor.degraded', { parts: d.degraded.join(', ') }), 'info');
 }
+/** App accesses without a request key: REQUEST_PROOF_REQUIRED_FROM ends them on its day. */
+async function loadRequestBinding() {
+  const d = await api('GET', '/v2/admin/request-binding');
+  if (!d.success || typeof d.unbound_families !== 'number' || !G('cs-unbound')) return;
+  const n = d.unbound_families.toLocaleString(locale());
+  G('cs-unbound').textContent = d.required_from
+    ? tRaw('monitor.unbound_due', { n, day: d.required_from })
+    : tRaw('monitor.unbound_never', { n });
+}
 async function loadApiLimits() {
   const d = await api('GET', '/v2/admin/api-limits');
   if (!d.success) return;
@@ -256,8 +263,7 @@ async function loadApiLimits() {
 }
 
 /**
- * Save a credential. All fields empty means "credential removed", not "saved": that phrasing sounded
- * as if a key was still stored.
+ * All fields empty says "removed", not "saved", which sounded as if a key remained.
  * @param {Record<string, string>} values @param {'bricklink'|'rebrickable'|'brickset'} service @param {string} limitId @param {string} button
  */
 async function saveApiCredential(values, service, limitId, button) {
@@ -349,10 +355,9 @@ const SECTION_PATHS = {
   'settings-config': 'konfiguration',
 };
 /**
- * Global settings as sub-pages: exactly one section shows at a time, and the nav shows which.
- * Remembered per browser so a reload doesn't jump back to the first section.
- * @param {string|null} id  section; unknown or empty means the first
- * @param {Event} [ev]      the link click — it then doesn't jump
+ * One section at a time, remembered per browser so a reload stays there.
+ * @param {string|null} id section; unknown or empty means the first
+ * @param {Event} [ev] the link click; it then does not jump
  */
 function settingsSection(id, ev) {
   ev?.preventDefault();
@@ -422,6 +427,7 @@ registerView('monitor', {
     loadMonitor();
     loadCacheStats();
     loadRateLimitStats();
+    loadRequestBinding();
   },
   reload: () => {
     loadMonitor();

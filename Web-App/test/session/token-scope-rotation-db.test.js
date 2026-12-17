@@ -54,7 +54,9 @@ const auth = _req('src/account/deviceAuth/deviceToken.js');
 const tokenCache = _req('src/account/deviceAuth/tokenCache.js');
 const express = require(path.join(ROOT, 'node_modules', 'express'));
 const session = require(path.join(ROOT, 'node_modules', 'express-session'));
-const pgSession = require(path.join(ROOT, 'node_modules', 'connect-pg-simple'))(session);
+const { FunctionSessionStore } = require('../helpers/sources').buildAndRequire()(
+  'src/account/session/functionStore.js',
+);
 const bcrypt = require(path.join(ROOT, 'node_modules', 'bcryptjs'));
 
 const NAME = 'scope_chef',
@@ -84,9 +86,7 @@ test('tokens with scope, expiry and rotation', { concurrency: 1 }, async t => {
   app.use(express.json());
   app.use(
     session({
-      store: _req('src/account/session/sessionStore.js').hashSessionIds(
-        new pgSession({ pool: db.pool, tableName: 'user_sessions' }),
-      ),
+      store: _req('src/account/session/sessionStore.js').hashSessionIds(new FunctionSessionStore(db.pool, 86400)),
       secret: process.env.SESSION_SECRET,
       resave: false,
       saveUninitialized: false,

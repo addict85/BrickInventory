@@ -67,15 +67,10 @@ async function openWantedDetail(arg) {
   setAlertField('mk-m');
   background(loadAlert(set_number), 'wanted-detail:loadAlert');
 
-  // Ask BrickLink only when the cache has no price in this condition: each /prices call draws on the account's
-  // daily BrickLink quota, and the price run keeps the cache of wanted items fresh. Otherwise the cached rows
-  // of /price-history below suffice.
+  // BrickLink only without a cached price in this condition: each call draws on the daily quota.
   if (w.market_price == null) loadMarketPrices(arg, set_number);
 
-  // Catalog: theme, parts, minifigs, BrickLink. If it fails (a set rb_sets doesn't know), the block stays
-  // as is — the row's own figures are then all there is.
-  // Without a name the catalog doesn't know the set (see row()); the request would only end in a 404 in
-  // the console.
+  // Without a name the catalog does not know the set and the request would only 404.
   if (w.name)
     api('GET', `/v2/catalog/sets/${encodeURIComponent(set_number)}`)
       .then(d => {
@@ -93,9 +88,7 @@ async function openWantedDetail(arg) {
           for (const el of document.querySelectorAll('#mk-m-det .pending-value')) el.replaceWith(DASH);
       });
 
-  // The HISTORY — the rows above it are already there. It comes from price_history, which the hourly
-  // price job fills; since this change, for a wanted item too (src/finances/priceRun.ts). A fresh wanted
-  // item therefore starts with only one point, and a line needs two — that's not a bug, it's the start.
+  // The hourly price job fills the history; a fresh wanted item starts with one point.
   api('GET', `/v2/sets/${encodeURIComponent(set_number)}/price-history`)
     .then(ph => showHistory(arg, w, ph))
     .catch(reportTo('wanted-detail'));
@@ -128,8 +121,7 @@ function showHistory(arg, w, ph) {
 }
 
 /**
- * A share's guest: catalog facts and history in one read of the guest route, without a BrickLink lookup,
- * an alert or an owner to choose.
+ * A guest reads catalog facts and history in one call, without a BrickLink lookup, alert or owner choice.
  * @param {string} arg @param {WantedRow} w
  */
 async function guestDetail(arg, w) {
@@ -219,12 +211,7 @@ function ownerSelect(w) {
                   data-change="wantedOwnerSelected" data-arg="${`${w.set_number}|${w.condition}|${w.user_id}`}">`}${accounts.map(k => html`${html`<option value="${k.id}"${k.id === w.user_id ? ' selected' : ''}>`}${html`${k.username}${k.is_self ? html`${' '}${tRaw('household.me')}` : ''}</option>`}`)}${html`</select>`}`;
 }
 
-/**
- * Give the wanted item to another account.
- *
- * The key in data-arg carries the OLD owner — the server needs to know WHERE it's moving from, and the
- * select only knows the target.
- */
+/** data-arg carries the old owner; the select only knows the target. */
 /** @param {string} arg */
 async function wantedOwnerSelected(arg) {
   const { set_number, condition, owner_user_id } = parseKey(arg);
@@ -239,9 +226,7 @@ async function wantedOwnerSelected(arg) {
     showError(d);
     return;
   }
-  // "was already there" is not an error, but not a move either — as with adding, the message tells the two
-  // cases apart. settings.saved instead of a new text: "Saved" already exists in the language file, and
-  // two identically-worded entries drift apart at the next polish pass.
+  // "was already there" is no move; settings.saved reuses the existing "Saved".
   toast(tRaw(d.merged ? 'wanted.already' : 'settings.saved'), 'success');
   emit('wantedChanged');
   // The detail is tied to the old key (it carries the owner) — reopen with the new one, otherwise it shows
@@ -250,12 +235,7 @@ async function wantedOwnerSelected(arg) {
   else await openWantedDetail(`${set_number}|${condition}|${next}`);
 }
 
-/**
- * Fill in theme, parts and minifigs — as TEXT, not as new markup.
- *
- * textContent, not innerHTML: the theme name comes from the catalog and is therefore foreign text. This
- * way it can never be read as markup, and no esc() is needed in yet another place.
- */
+/** textContent: the theme name is foreign text and must never be read as markup. */
 /** @param {{ theme_name?: string | null, num_parts?: number | null, minifigs?: number | null } | null | undefined} catalog @param {WantedRow} w */
 function fillCatalogInfo(catalog, w) {
   const set = (/** @type {string} */ id, /** @type {string} */ value) => {

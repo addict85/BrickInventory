@@ -8,7 +8,7 @@ import ch.brickinventoryapp.contract.changeForPiece
 import ch.brickinventoryapp.contract.changeForSet
 import ch.brickinventoryapp.contract.mapping.asView
 import ch.brickinventoryapp.data.api.HouseholdApi
-import ch.brickinventoryapp.data.local.asSummary
+import ch.brickinventoryapp.data.repository.asSummary
 import ch.brickinventoryapp.data.repository.done
 import ch.brickinventoryapp.data.repository.mapData
 import ch.brickinventoryapp.data.repository.promised

@@ -66,6 +66,8 @@ const masterAccess = (db: Db, l: CatalogReadContract) => ({
     catalogCount: withContract(db, l)(catalogSearch.catalogCount),
     catalogRows: withContract(db, l)(catalogSearch.catalogRows),
     catalogRow: withContract(db, l)(catalogSearch.catalogRow),
+    catalogSortKey: catalogSearch.catalogSortKey,
+    catalogKeyLength: catalogSearch.catalogKeyLength,
     catalogEmpty: bound(db)(catalogSearch.catalogEmpty),
     minifigsInInventory: bound(db)(catalogSearch.minifigsOfInventory),
   },

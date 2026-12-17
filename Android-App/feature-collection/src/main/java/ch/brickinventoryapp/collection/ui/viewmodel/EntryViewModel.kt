@@ -12,8 +12,8 @@ import ch.brickinventoryapp.dataapi.collection.WantedRepository
 import ch.brickinventoryapp.model.domain.CatalogSetView
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.EntryRequest
-import ch.brickinventoryapp.session.AppUiState
-import ch.brickinventoryapp.session.Session
+import ch.brickinventoryapp.state.session.AppUiState
+import ch.brickinventoryapp.state.session.Session
 import ch.brickinventoryapp.state.ui.PageState
 import ch.brickinventoryapp.state.ui.viewmodel.AreaContext
 import ch.brickinventoryapp.state.ui.viewmodel.FilterChoice

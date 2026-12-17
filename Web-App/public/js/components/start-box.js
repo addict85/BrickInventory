@@ -63,9 +63,7 @@ function showStartupScreen(ss) {
 
 export async function waitForStartup() {
   const ss = G('startup-screen');
-  // No hard overall timeout: downloading/importing the Rebrickable CSVs on a fresh install can take many
-  // minutes. Instead only give up once progress has not changed at all for a while (server stuck) — as long
-  // as progress keeps being reported, waiting continues.
+  // No overall timeout: a fresh import can take many minutes. Give up only when progress stops changing.
   const STALL_TIMEOUT = 180000; // 3 min without any status change → give up
   let lastChangeAt = Date.now();
   let lastSig = '';
@@ -135,8 +133,7 @@ function deviceOfflineTexts() {
   return { title: tRaw('startup.device_offline_title'), text: tRaw('startup.device_offline_text') };
 }
 /**
- * Box above the startup scaffold. Without texts the default "server unreachable"; startup progress and the
- * unresolved session share the box, so each caller sets its own texts.
+ * Startup progress and the unresolved session share the box, so each caller sets its own texts.
  * @param {boolean} on @param {{ title?: string, text?: string }} [o]
  */
 export function showOffline(on, o = {}) {
@@ -191,14 +188,14 @@ export function sessionUnresolved(d, waitSec, retry) {
   const render = () => {
     if (!d.status && deviceOffline()) {
       const o = deviceOfflineTexts();
-      showOffline(true, { ...o, text: `${o.text} ${tRaw('startup.next_attempt', { sek: remaining })}` });
+      showOffline(true, { ...o, text: `${o.text} ${tRaw('startup.next_attempt', { seconds: remaining })}` });
       return;
     }
     showOffline(true, {
       title: tRaw(title),
       text: throttled
-        ? tRaw('startup.throttled_text', { sek: remaining })
-        : `${tRaw('startup.session_open_text')} ${tRaw('startup.next_attempt', { sek: remaining })}${code}`,
+        ? tRaw('startup.throttled_text', { seconds: remaining })
+        : `${tRaw('startup.session_open_text')} ${tRaw('startup.next_attempt', { seconds: remaining })}${code}`,
     });
   };
   // The returning network answers sooner than the countdown; timer, button and event share one attempt.

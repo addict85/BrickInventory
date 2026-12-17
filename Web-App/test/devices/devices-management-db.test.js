@@ -21,7 +21,9 @@ const SETTINGS = '/api/v2/settings';
 const db = testData();
 const express = require(path.join(ROOT, 'node_modules', 'express'));
 const session = require(path.join(ROOT, 'node_modules', 'express-session'));
-const pgSession = require(path.join(ROOT, 'node_modules', 'connect-pg-simple'))(session);
+const { FunctionSessionStore } = require('../helpers/sources').buildAndRequire()(
+  'src/account/session/functionStore.js',
+);
 const bcrypt = require(path.join(ROOT, 'node_modules', 'bcryptjs'));
 
 const NAME = 'geraete_test',
@@ -40,9 +42,7 @@ test('list and lock out accesses — via session AND via token', { concurrency: 
   app.use(express.json());
   app.use(
     session({
-      store: _req('src/account/session/sessionStore.js').hashSessionIds(
-        new pgSession({ pool: db.pool, tableName: 'user_sessions' }),
-      ),
+      store: _req('src/account/session/sessionStore.js').hashSessionIds(new FunctionSessionStore(db.pool, 86400)),
       secret: process.env.SESSION_SECRET,
       resave: false,
       saveUninitialized: false,

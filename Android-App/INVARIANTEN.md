@@ -83,11 +83,12 @@ Dateien: `auth/KeyBinding.kt`, `data/account/StepBindingImpl.kt`,
 `auth/StrongBoxFirst.kt` · Tests: `KeyBindingTest`, `StepBindingTest`,
 `StrongBoxFirstTest`
 
-**Ein OkHttp-Stack.** Ausserhalb von core-data kein eigener `OkHttpClient.Builder()`: Er
+**Ein OkHttp-Stack.** Ausserhalb von core-data und core-data-share kein eigener `OkHttpClient.Builder()`: Er
 liefe am Wächter vorbei (Token, Klartext-Verbot, 401). Abweichende Zeiten über `newBuilder()`
-des injizierten Clients. core-data baut drei Grundlagen: Server (mit Wächter), Entwertung (ohne
-Wächter, mit dem Token des Auftrags) und Gast-Freigabe (ohne Wächter und ohne Token, eigener Pin je Host).
-Dateien: `finances/ui/pdf/InstructionLoader.kt`, `data/client/ServerClient.kt`, `data/share/ShareClients.kt` · Test: `InstructionDownloadTest`
+des injizierten Clients. core-data baut zwei Grundlagen: Server (mit Wächter) und Entwertung (ohne
+Wächter, mit dem Token des Auftrags); core-data-share die dritte, Gast-Freigabe (ohne Wächter und ohne Token,
+eigener Pin je Host, mit den TLS-Regeln von core-data).
+Dateien: `finances/ui/pdf/InstructionLoader.kt`, `data/client/ServerClient.kt`, `datashare/ShareClients.kt` · Test: `InstructionDownloadTest`
 
 **Outcome hat zwei Varianten.** Kein `else` in einem `when` über `Outcome`: Eine neue
 Variante soll den Bau dort brechen, wo sie behandelt werden muss.
@@ -110,7 +111,7 @@ Datei: `model/json/BrickJson.kt` · Test: `BrickJsonTest` · Prüfung: detekt `b
 (Fassung 1) abgelegt, nie als Server-Anfrage; eine unverträgliche Änderung bekommt eine
 neue Fassung daneben. Lesen schreibt nie; ein unlesbarer Posten wird über
 `cleanUnreadable()` als verworfen gemeldet, nie still gelöscht.
-Dateien: `offline/InitialForm.kt`, `offline/room/RoomStores.kt`, `data/local/Reconcile.kt` ·
+Dateien: `offline/InitialForm.kt`, `offline/room/RoomStores.kt`, `datasync/Reconcile.kt` ·
 Tests: `InitialFormTest`, `InventoryDatabaseTest`, `OutboxNotifierTest`
 
 **Eine Ablage.** Was offline gelten soll, liegt als Fach (`StockKind`) in der Room-Ablage,
@@ -131,13 +132,13 @@ checkt das Schema unter `core-offline/schemas` ein. Test: `StockMigrationTest`
 Fassung, auf der sie gemacht wurde (`Editing.base`, `If-Match`); ein 409 `edit_conflict` wird
 gehalten (`outbox_held`), nie verworfen, auch beim direkten Versuch (`directWithPrecondition`).
 „Trotzdem übernehmen“ reiht neu ein, auf der Fassung des Servers und mit neuem Idempotency-Key.
-Nach einer direkt angenommenen Änderung gilt die Fassung der Antwort. Dateien: `data/local/Reconcile.kt`, `data/local/Precondition.kt`,
+Nach einer direkt angenommenen Änderung gilt die Fassung der Antwort. Dateien: `datasync/Reconcile.kt`, `data/repository/Precondition.kt`,
 `offline/OutboxQueue.kt` · Test: `OutboxConflictTest`
 
 **Ein Schlüssel lebt 72 Stunden.** Vor jedem Senden misst der Ausgang das Alter eines Postens; älter als
 `keyExpiryHours` (`shared/idempotency.json`) weniger sechs Stunden wird er gehalten, nicht gesendet, und geht nur
 als neue Änderung mit neuem Schlüssel hinaus. Versuche allein zählen nicht: gesperrt oder ohne Netz zählt keiner.
-Datei: `data/local/Reconcile.kt` · Test: `OutboxKeyExpiryTest`
+Datei: `datasync/Reconcile.kt` · Test: `OutboxKeyExpiryTest`
 
 **Zeit aus einer Quelle.** Wandzeit über `Clock` (core-model, Hilt), Fristen über `Uptime` (core-auth); kein
 direkter Aufruf der Systemuhren im Hauptcode. Prüfung: detekt `brickinventory: SystemTime`

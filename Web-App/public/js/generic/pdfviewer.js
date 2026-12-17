@@ -18,20 +18,17 @@ const pdfviewerState = viewState(() => ({
   baseScale: 1, // factor "page fills the width"
   pageW: 0,
   pageH: 0, // page size at scale 1, from PDF.js
-  // Counts every zoom change. A render that runs across a change would otherwise hang its canvas into
-  // a placeholder that has a different size by now — the page would be distorted. See _renderPdfPage.
+  // A render across a zoom change would hang its canvas into a placeholder of another size (_renderPdfPage).
   zoomGen: 0,
 }));
 const _pdfRenderTasks = new Map();
 
-// The zoom is a factor on "page fills the width" (baseScale), so 1 is the lower stop: further out
-// there is nothing more to see. The app's image zoom has the same lower limit.
+// 1 is "page fills the width", the lower stop like the app's image zoom.
 const PDF_ZOOM_MIN = 1;
 const PDF_ZOOM_MAX = 5;
 const PDF_ZOOM_STEP = 1.25; // one press on + or −
 
-// Upper bound of the canvas in pixels of area. The bar is memory, not the browser's limit
-// (16384 per side): 16 MPixel are about 60 MB and suffice for every zoom level one wants to read.
+// A memory bound, not the browser's 16384 per side: 16 MPixel (about 60 MB) suffice for any zoom.
 const PDF_CANVAS_MAX_PX = 16e6;
 
 /**
@@ -41,9 +38,9 @@ const PDF_CANVAS_MAX_PX = 16e6;
  */
 async function loadPdfjs() {
   if (window.pdfjsLib) return window.pdfjsLib;
-  const vorlage = document.getElementById('pdfjs-source');
+  const template = document.getElementById('pdfjs-source');
   const source =
-    vorlage instanceof HTMLTemplateElement ? vorlage.content.querySelector('script')?.getAttribute('src') : null;
+    template instanceof HTMLTemplateElement ? template.content.querySelector('script')?.getAttribute('src') : null;
   if (!source) return undefined;
   try {
     await import(source);
@@ -98,8 +95,7 @@ export async function openPdfViewer(url, title, opt = {}) {
             disableRange: false, // use byte range requests
             rangeChunkSize: 262144, // 256 KB
             withCredentials: true, // send the session cookie (same-origin) along
-            // A PDF also comes from foreign sources: no eval for fonts (dropped anyway from PDF.js 5, the
-            // CSP forbids it) and no script in the PDF.
+            // A PDF can come from anywhere: no eval for fonts (the CSP forbids it) and no script.
             isEvalSupported: false,
             enableScripting: false,
           },
@@ -198,8 +194,7 @@ async function _renderPdfPage(pdf, n, ph) {
   try {
     const page = await pdf.getPage(n);
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    // The bar acts on the AREA, not on a side length: a landscape page has the same
-    // pixel count as a portrait one, only distributed differently.
+    // The bound is on the area, so landscape and portrait pages get the same pixel count.
     let scale = pdfviewerState.baseScale * pdfviewerState.zoom * dpr;
     const surface = pdfviewerState.pageW * scale * (pdfviewerState.pageH * scale);
     if (surface > PDF_CANVAS_MAX_PX) scale *= Math.sqrt(PDF_CANVAS_MAX_PX / surface);
@@ -213,8 +208,7 @@ async function _renderPdfPage(pdf, n, ph) {
     _pdfRenderTasks.set(n, task);
     await task.promise;
     _pdfRenderTasks.delete(n);
-    // Zoomed in the meantime: this canvas has the old resolution. Once hung in, the new pass
-    // would abort above (canvas already there), and the page would stay coarse until the next zoom.
+    // Zoomed meanwhile: this canvas is too coarse, and hung in it would block the new pass.
     if (gen !== pdfviewerState.zoomGen) {
       canvas.width = 0;
       canvas.height = 0;
@@ -251,8 +245,7 @@ function _unloadPdfPage(n, ph) {
 }
 
 /**
- * Set the zoom and keep one point in place: the same scrollTop reaches four times less far in a
- * document four times as tall, so without an anchor zooming in at page 12 lands at page 40.
+ * Keeps one point in place: the same scrollTop reaches less far in a taller document.
  * @param {number} newValue desired factor; clamped to [MIN, MAX]
  * @param {number|null} anchorX point to keep, in CSS pixels from the container's left edge; null = center
  * @param {number|null} anchorY like anchorX, vertically
@@ -273,8 +266,7 @@ function _pdfSetZoom(newValue, anchorX, anchorY) {
   pdfviewerState.zoom = target;
   pdfviewerState.zoomGen++;
 
-  // First remove all canvases, then resize the placeholders: a canvas with width:100% would otherwise briefly
-  // state distorted.
+  // Canvases first, then placeholders, or a width:100% canvas shows distorted for a moment.
   /** @type {NodeListOf<HTMLElement>} */ (container.querySelectorAll('.pdf-page-ph')).forEach(ph => {
     _unloadPdfPage(parseInt(ph.dataset.page ?? '', 10), ph);
     _pdfMassPlaceholder(ph);
@@ -283,9 +275,7 @@ function _pdfSetZoom(newValue, anchorX, anchorY) {
   container.scrollLeft = docX * target - ax;
   container.scrollTop = docY * target - ay;
 
-  // The observer does NOT report by itself when an observed element only changes size and
-  // stays visible — the visible pages would stay empty. observe() however always delivers a first
-  // callback, so register anew. (disconnect() before, otherwise double registration.)
+  // The observer does not report a resize of a visible page, but observe() always calls back once.
   if (pdfviewerState.observer) {
     pdfviewerState.observer.disconnect();
     _pdfObserveAll(container);
@@ -303,8 +293,7 @@ function _pdfShowFactor() {
   }
   const minus = G('pdf-viewer-zoom-out'),
     plus = G('pdf-viewer-zoom-in');
-  // Disable at the stop. `disabled` is binding for screen readers and keyboard; the greying out is only
-  // its accompaniment, not the signal.
+  // `disabled` is what screen readers and keyboard rely on; the grey is only its look.
   if (minus) minus.disabled = pdfviewerState.zoom <= PDF_ZOOM_MIN + 1e-4;
   if (plus) plus.disabled = pdfviewerState.zoom >= PDF_ZOOM_MAX - 1e-4;
 }
@@ -381,8 +370,7 @@ function closePdfViewer() {
   document.body.classList.remove('pdf-open');
 }
 
-// Printing: open the native viewer in a new tab (prints all pages reliably, without having to render the whole
-// PDF in memory for printing).
+// Printing opens the native viewer in a new tab instead of rendering the whole PDF in memory.
 function printPdfViewer() {
   if (pdfviewerState.currentUrl) {
     try {

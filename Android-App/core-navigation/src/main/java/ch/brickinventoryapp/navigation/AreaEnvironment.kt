@@ -4,7 +4,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavHostController
 import ch.brickinventoryapp.model.address.AddressRules
-import ch.brickinventoryapp.session.AppUiState
+import ch.brickinventoryapp.state.session.AppUiState
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
 import ch.brickinventoryapp.uistate.OutboxNotice

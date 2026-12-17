@@ -5,6 +5,7 @@ import type { Request } from 'express';
 import { familyFrom } from '../../devices';
 import { bodyProofHolds, PROOF_HEADER } from '../../http/bodyDigest';
 import { readProof } from '../../http/requestProofHeader';
+import { appApiLevel } from '../../http/apiVersion';
 import { tokenDigest } from '../deviceAuth';
 import type { AccountEdge } from '../area';
 
@@ -26,6 +27,7 @@ export async function proofRefusal(
     target: req.originalUrl,
     tokenDigest: tokenDigest(token),
     contentType: (req.headers['content-type'] ?? '').trim().toLowerCase(),
+    appApi: appApiLevel(req),
     proof,
   });
   if (r === 'unbound') return null;

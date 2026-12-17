@@ -106,10 +106,13 @@ const VALUED = {
   max_price: z.number().nullable().optional(),
   min_price: z.number().nullable().optional(),
   purchase_total: z.number().nullable(),
+  // compat: contract-outdated-fields
   qty_avg_price: outdated(z.number().nullable(), 'avg_price'),
   pnl_pct: PERCENT_TEXT,
   pnl_percent: z.number().nullable(),
+  // compat: contract-outdated-fields
   display_value: outdated(z.string().nullable(), 'value_total'),
+  // compat: contract-outdated-fields
   total_value: outdated(z.string(), 'value_total'),
   value_total: z.number().nullable(),
   acquisitions: z.array(ValuationAcquisition),
@@ -287,6 +290,8 @@ export const PartsResponse = z.looseObject({
   page_size: z.number().int(),
   parts: z.array(Part),
   degraded: DEGRADED,
+  /** Only with `cursor` in the query: the next page's cursor, null on the last page. */
+  next_cursor: z.string().nullable().optional(),
 });
 
 export const SetPartsResponse = z.looseObject({
@@ -316,3 +321,11 @@ export const UsingSetsResponse = z.looseObject({
 
 /** Deleting moves into the trash; the identifiers bring it back. */
 export const MovedToTrash = GenericResponse.extend({ trash: z.array(z.number().int()) });
+
+/** A sign-in's token wish plus the app's request key with its attestation (Base64 DER, leaf first), challenge from
+ * POST /auth/bind-nonce: bound to the new token in the same request, answered as `request_key_bound`
+ * (docs/SICHERHEIT.md, “Gerätegebundene App-Tokens”). */
+export const withRequestKey = <T extends z.ZodRawShape>(wish: T) => ({
+  ...wish,
+  request_key: z.strictObject({ chain: z.array(z.string().min(1).max(8192)).min(1).max(8) }).optional(),
+});

@@ -41,6 +41,7 @@ export const FigsValuationResponse = z.looseObject({
   ...PAGES_DETAIL,
   currency: z.string(),
   figs: z.array(FigValuationItem),
+  // compat: contract-outdated-fields
   total_value: outdated(z.string(), 'value_total'),
   value_total: z.number(),
   prices_pending: z.number().int(),
@@ -53,6 +54,7 @@ export const PartsValuationResponse = z.looseObject({
   ...PAGES_DETAIL,
   currency: z.string(),
   parts: z.array(PartValuationItem),
+  // compat: contract-outdated-fields
   total_value: outdated(z.string(), 'value_total'),
   value_total: z.number(),
   prices_pending: z.number().int(),
@@ -97,6 +99,7 @@ export const PnlSetRow = z.looseObject({
   current_price: z.number().nullable(),
   baseline_price: z.number().nullable(),
   pnl_pct: PERCENT_TEXT,
+  // compat: contract-outdated-fields
   baseline_pnl_pct: outdated(z.string().nullable().optional(), 'baseline_pnl_percent'),
   pnl_amount: z.number().nullable(),
   pnl_percent: z.number().nullable(),
@@ -337,6 +340,7 @@ export const ValuationResponse = z.looseObject({
   ttl_hours: z.string(),
   success: z.boolean(),
   ...PAGES_DETAIL,
+  // compat: contract-outdated-fields
   total_value: outdated(z.string(), 'value_total'),
   value_total: z.number(),
   prices_pending: z.number().int(),

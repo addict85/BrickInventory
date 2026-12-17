@@ -62,7 +62,7 @@ export default {
   'vouchers.balance_all': 'Guthaben aller Karten abfragen',
   'vouchers.balance_one': 'Guthaben bei LEGO abfragen',
   'vouchers.balance_running': 'Guthaben wird abgefragt…',
-  'vouchers.balance_wait': 'noch {sek} s bis zur nächsten Abfrage ({number})',
+  'vouchers.balance_wait': 'noch {seconds} s bis zur nächsten Abfrage ({number})',
   'vouchers.balance_progress': 'Karte {n} von {total} ({number})',
   'vouchers.balance_done': '{number}: {amount}',
   'vouchers.balance_currency': 'Die Währung wurde auf {currency} geändert — so steht sie auf der Karte.',

@@ -18,7 +18,6 @@ dependencies {
     implementation(project(":core-ui-inventory"))
     implementation(project(":core-state"))
     implementation(project(":core-navigation"))
-    implementation(project(":core-session"))
     implementation(project(":core-resources"))
     // A passkey as step-up proof via the Credential Manager (screens/StepUpDialog.kt).
     implementation(libs.androidx.credentials)
@@ -28,6 +27,8 @@ dependencies {
 
     // The tests build the repositories themselves (core-data testFixtures).
     testImplementation(project(":core-data"))
+    // The owner's list of shares (testOwnSharesRepository).
+    testImplementation(testFixtures(project(":core-data-share")))
     testImplementation(testFixtures(project(":core-state")))
     // Photo studio, sample images and recorded image requests (core-ui testFixtures).
     testImplementation(testFixtures(project(":core-ui")))

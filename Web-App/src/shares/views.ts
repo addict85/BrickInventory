@@ -1,7 +1,5 @@
-/** What a guest sees per view: own projections over the owner's data, read under the share proof
- * (migration 0156), so the database itself refuses every write. Fields are named one by one: no
- * storage location, note, source, account or household data; purchase prices only where allowed.
- * The shapes follow the owner's routes, so the web page draws them with the owner's own code. */
+/** Own projections over the owner's data under the share proof (migration 0156), so the database refuses
+ * every write. Fields one by one, no locations, notes or account data; shapes follow the owner's routes. */
 import { pageFrom } from '../infra/page';
 import { DEFAULT_CURRENCY } from '../contract/currencies';
 import { marketMinusPurchase } from '../contract/money';

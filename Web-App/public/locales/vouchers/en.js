@@ -63,7 +63,7 @@ export default {
   'vouchers.balance_all': 'Query balance of all cards',
   'vouchers.balance_one': 'Query balance at LEGO',
   'vouchers.balance_running': 'Querying the balance…',
-  'vouchers.balance_wait': '{sek} s until the next query ({number})',
+  'vouchers.balance_wait': '{seconds} s until the next query ({number})',
   'vouchers.balance_progress': 'Card {n} of {total} ({number})',
   'vouchers.balance_done': '{number}: {amount}',
   'vouchers.balance_currency': 'The currency was changed to {currency} — that is what the card says.',

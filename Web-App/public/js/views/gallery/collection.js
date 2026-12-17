@@ -1,5 +1,4 @@
-// The collection: metrics, gallery (tiles and list), set CSV import and deletion. It also
-// reloads when a lower-level module emits 'setsChanged' or 'stockChanged'.
+// The collection: metrics, gallery, set CSV import and deletion; reloads on 'setsChanged' or 'stockChanged'.
 import { subscribe } from '../../core/events.js';
 import { skeletonTiles, listLoadError } from '../../components/components.js';
 import { registerActions } from '../../core/registry.js';
@@ -26,8 +25,7 @@ const collectionState = viewState(() => ({
   total: 0,
 }));
 
-// A remembered click on cards or list wins everywhere. Without one every width starts with cards, as the guest
-// page does; the phone shows the toggle, so a large collection is one tap away from the compact rows.
+// A remembered choice wins; otherwise cards, as on the guest page.
 const VIEW_KEY = 'bim_gallery_view';
 /** @returns {'grid' | 'list'} */
 function currentView() {
@@ -49,8 +47,7 @@ function applySetAggregate(agg) {
   setGallerySets(gallerySets.map(s => (s.set_number === agg.set_number ? { ...s, ...agg } : s)));
   if (gallerySets !== before) renderGallery();
 }
-// ── Infinite scroll of the gallery ───────────────────────────────────────────────
-// Filtering and sorting is done by the server: searching via gallerySets only searched the pages already loaded.
+// The server filters and sorts; searching the loaded pages only searched those.
 const GAL_PAGE_SIZE = 60;
 const galleryGuard = loadGuard();
 
@@ -156,9 +153,8 @@ function bindGallerySentinel() {
 }
 
 /**
- * restore=true reloads the depth already scrolled to in one request and keeps the scroll position:
- * starting over at page 1 shrank the document, the browser jumped to the top, and the still visible
- * sentinel never fired again. The server caps page_size at 500; beyond that the sentinel takes over.
+ * restore=true reloads the scrolled depth in one request (capped at 500); restarting at page 1 jumped to
+ * the top and the sentinel never fired again.
  * @param {{restore?: boolean}} [opts]
  */
 async function loadGallery(opts = {}) {
@@ -166,20 +162,17 @@ async function loadGallery(opts = {}) {
   // Remember depth and position BEFORE anything is reset.
   const depth = opts.restore ? Math.max(1, collectionState.page) : 1;
   const scrollY = opts.restore ? window.scrollY : null;
-  // A multiple of GAL_PAGE_SIZE under the server cap — otherwise the page math for the next load-more
-  // no longer lines up.
+  // A multiple of GAL_PAGE_SIZE, or the next page's math no longer lines up.
   const fetchSize = Math.min(depth * GAL_PAGE_SIZE, 480);
 
-  // Placeholder only without tiles: an existing list stays until the response arrives, otherwise an
-  // empty wall flashed up.
+  // Placeholders only without tiles, or an empty wall flashed up.
   const gal = G('gallery');
   if (!gallerySets.length || !gal.querySelector('.sgrid, .tw, .empty')) {
     setHtml(gal, skeletonTiles(8, tRaw('gallery.loading')));
   }
   galleryGuard.start();
   collectionState.page = 1;
-  // Until the first page is there, the sentinel loads nothing more: otherwise it would request page 2 of
-  // a stale list.
+  // No more loading before the first page, or it would request page 2 of a stale list.
   collectionState.done = true;
   collectionState.loadingMore = false;
   const hadList = gallerySets.length > 0;
@@ -214,8 +207,7 @@ async function loadGallery(opts = {}) {
   }
   renderGallery();
   loadStats();
-  // Only jump back AFTER drawing — before that the document is still short and the browser would clip
-  // the position again.
+  // Jump back only after drawing, or the short document clips the position.
   if (scrollY != null) requestAnimationFrame(() => window.scrollTo({ top: scrollY, behavior: 'instant' }));
 }
 
@@ -230,13 +222,11 @@ function showCount() {
 }
 
 function renderGallery() {
-  // Filtering and sorting is done by the server (src/sets/read.ts) — this only draws what
-  // is already loaded. Otherwise a filter would merely search the currently loaded page.
+  // The server filters and sorts (src/sets/read.ts); this only draws what is loaded.
   const q = G('gs')?.value?.toLowerCase() || '';
   const list = gallerySets;
   const c = G('gallery');
-  // A filter with no search text (theme, storage location) is a filter too: otherwise "No sets yet"
-  // would show over a collection that is merely hidden.
+  // A filter without search text is a filter too, or "No sets yet" shows over a hidden collection.
   const filtered = !!(q || G('gtheme')?.value || locationMode('gallery'));
   // Without a single set, the fields filter and sort nothing (N5).
   G('tab-gallery')?.classList.toggle('collection-empty', !list.length && !filtered);
@@ -297,16 +287,14 @@ G('vg').onclick = () => chooseGalleryView('grid');
 G('vl').onclick = () => chooseGalleryView('list');
 showViewToggle();
 atPhoneSwitch(showViewToggle);
-// Search debounced by 250 ms: every keystroke reloads (search and sort are computed by the server) and
-// rebuilds the whole grid plus the lazy-image observer — noticeably choppy for large collections.
+// Debounced: every keystroke reloads and rebuilds the grid.
 G('gs').addEventListener('input', () => {
   clearTimeout(G('gs')._t);
   G('gs')._t = setTimeout(loadGallery, 250);
 });
 G('gsort').addEventListener('change', () => loadGallery());
 
-// CSV template download: German column names in German (the importer reads both), with examples for a
-// price, a used copy and a set without anything but its number.
+// CSV template with German column names in German (the importer reads both) and examples.
 G('btn-set-csv-template').onclick = e => {
   e.preventDefault();
   const csv =

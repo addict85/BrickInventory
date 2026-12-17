@@ -200,7 +200,8 @@ export const MAIL_DE = {
     title: 'Haushalt verknüpft',
     said: (main: string) =>
       `dein Konto ist jetzt Unterkonto von ${main}. Dieses Konto sieht und ändert deine Sammlung.`,
-    note: 'Warst du das nicht, melde dich an, ändere dein Passwort und verlasse den Haushalt unter Menü → Haushalt — oder wende dich an den Administrator.',
+    note: 'Willst du das nicht mehr, löse die Verknüpfung unter Mehr → Haushalt. Warst du das nicht, melde dich an, ändere dein Passwort und verlasse den Haushalt — oder wende dich an den Administrator.',
+    leave: 'Haushalt öffnen, um die Verknüpfung zu lösen',
   },
 
   share: {

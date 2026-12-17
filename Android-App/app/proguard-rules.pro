@@ -1,4 +1,6 @@
--keepattributes *Annotation*
+# Only annotations a reader can see at run time (Retrofit's on methods and parameters, defaults of
+# annotation members) stay in the APK; the invisible ones serve only tools that ran before R8.
+-keepattributes RuntimeVisibleAnnotations,RuntimeVisibleParameterAnnotations,RuntimeVisibleTypeAnnotations,AnnotationDefault
 # API models are renamed like any class: JSON field names live in the generated serializer,
 # and kotlinx-serialization-core's own R8 rule keeps Companion, serializer() and INSTANCE.
 # tools/apk-check.py checks on the finished APK that a model is renamed.

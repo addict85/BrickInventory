@@ -1,6 +1,4 @@
-// The own account's settings: profile, password, theme, currency and valuation condition, and
-// deleting the stock or the account. What only administrators set is in server-admin.js;
-// household, user management, alerts and storage locations have their own files.
+// The own account's settings; admin-only settings are in server-admin.js.
 import { emit } from '../../core/events.js';
 import { registerActions } from '../../core/registry.js';
 import { I18N, LANG, applyLang, tRaw } from '../../../i18n.js';

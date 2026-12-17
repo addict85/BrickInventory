@@ -1,6 +1,4 @@
-// The wanted list as loaded, and what the list and its detail dialog both do with an entry:
-// name its condition, read its key, delete it, take it over into the collection. A change
-// announces itself ('wantedChanged'); the list reloads.
+// The wanted list as loaded and what list and detail both do with an entry; 'wantedChanged' reloads.
 import { emit } from '../core/events.js';
 import { t, tRaw } from '../../i18n.js';
 import { api } from '../generic/api.js';
@@ -78,9 +76,8 @@ export function closeTakeover() {
 }
 
 /**
- * Step 2: do it. The rule lives on the server (addSet, then the wanted item and alert go away). The
- * condition is sent twice — in the path the wanted item's, in the body the recorded one — because you can
- * end up buying something other than what you wished for.
+ * The rule lives on the server. The condition goes twice (path: wished, body: bought), because one can
+ * buy something other than wished.
  */
 export async function confirmTakeover() {
   if (!wantedListState.takeover) return;
@@ -105,8 +102,7 @@ export async function confirmTakeover() {
     );
     if (!d?.success) return;
     closeTakeover();
-    // 'exists' means: the set was already in view. The wanted item is still fulfilled and disappears —
-    // otherwise it would state for something you already have.
+    // 'exists': the set was already owned; the wanted item is fulfilled all the same and goes.
     toast(tRaw(d.action === 'exists' ? 'wanted.taken_existing' : 'wanted.taken'), 'success');
     emit('wantedChanged');
     emit('collectionLoad');

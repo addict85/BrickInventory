@@ -18,8 +18,8 @@ import ch.brickinventoryapp.parts.ui.PlPart
 import ch.brickinventoryapp.parts.ui.PlSet
 import ch.brickinventoryapp.parts.ui.normalized
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.session.AppUiState
-import ch.brickinventoryapp.session.Session
+import ch.brickinventoryapp.state.session.AppUiState
+import ch.brickinventoryapp.state.session.Session
 import ch.brickinventoryapp.state.ui.errorMessage
 import ch.brickinventoryapp.state.ui.viewmodel.Messages
 import ch.brickinventoryapp.state.ui.viewmodel.logoutSequence

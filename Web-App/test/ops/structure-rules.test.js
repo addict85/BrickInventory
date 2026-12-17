@@ -52,6 +52,9 @@
  *   V  (16.12.2026) ui-url-attributes.grit without `after JsTemplateChunkElement()` matching the attribute
  *      (regex r"^zz$") → red: "ui-url-attributes.ts reports what biome/ui-url-attributes.grit says: nothing
  *      reported"; without its fixture → red: "23 plugins …"/"no fixture for ui-url-attributes.grit"
+ *   W  (17.12.2026) german-identifiers.grit without its fixture → red: "no fixture for german-identifiers.grit"
+ *   X  (17.12.2026) area-only-via-index without the `http/index.ts` exception → red: "src/sets/toHttp.ts
+ *      reports exactly its rules"
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -95,7 +98,7 @@ test('every grit plugin reports its planted violation and nothing else', t => {
     hitFiles.add(slash(d.location.path));
   }
   const plugins = fs.readdirSync(path.join(ROOT, 'biome')).filter(f => f.endsWith('.grit'));
-  assert.equal(plugins.length, 23, `${plugins.length} plugins; a new one needs a fixture`);
+  assert.equal(plugins.length, 24, `${plugins.length} plugins; a new one needs a fixture`);
   const fixtures = filesIn(path.join(FIXTURES, 'biome')).map(f => path.basename(f, path.extname(f)));
   for (const plugin of plugins) {
     const name = path.basename(plugin, '.grit');

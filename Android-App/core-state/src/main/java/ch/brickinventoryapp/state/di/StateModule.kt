@@ -1,8 +1,8 @@
 package ch.brickinventoryapp.state.di
 
-import ch.brickinventoryapp.session.FilterSource
-import ch.brickinventoryapp.session.LogoutProcess
-import ch.brickinventoryapp.session.WarmUp
+import ch.brickinventoryapp.state.session.FilterSource
+import ch.brickinventoryapp.state.session.LogoutProcess
+import ch.brickinventoryapp.state.session.WarmUp
 import ch.brickinventoryapp.state.ui.CollectionWarmUp
 import ch.brickinventoryapp.state.ui.FilterStore
 import ch.brickinventoryapp.state.ui.InitialObserver
@@ -47,7 +47,7 @@ public object StateModule {
     // The ViewModels only see interfaces, so tests can swap them out without Hilt; the implementations are singletons.
     @Provides public fun provideScope(b: ScopeService): Scope = b
 
-    // The session (core-session) loads after sign-in via these steps of the scope.
+    // The session (state.session) loads after sign-in via these steps of the scope.
     @Provides public fun provideFilterSource(b: ScopeService): FilterSource = b
 
     @Provides public fun provideOutboxNotifier(a: InitialObserver): OutboxNotifier = a

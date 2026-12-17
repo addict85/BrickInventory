@@ -9,6 +9,7 @@ import type { ManagementContext } from './context';
 type LastStatus = Awaited<ReturnType<ManagementContext['jobQueue']['lastPerKind']>>[number];
 
 /** `label` and `sub` are German for the released app; clients name a tile by its key and render `sub_parts`. */
+// compat: contract-outdated-fields
 export interface Tile {
   label: string;
   status: 'idle' | 'running' | 'done' | 'error';

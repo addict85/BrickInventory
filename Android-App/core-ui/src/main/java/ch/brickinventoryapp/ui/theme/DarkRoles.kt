@@ -64,18 +64,18 @@ internal fun darkRoles(design: Design): DarkRoles {
         else -> t("s200") to t("txt")
     }
     return DarkRoles(
-        primary = t("b600"), onPrimary = t("auf-primaer"),
+        primary = t("b600"), onPrimary = t("on-primary"),
         primaryContainer = t("b50"), onPrimaryContainer = t("b700"),
-        secondary = t("b700"), onSecondary = t("auf-primaer"),
+        secondary = t("b700"), onSecondary = t("on-primary"),
         secondaryContainer = secondSurface, onSecondaryContainer = onSecondSurface,
-        tertiary = t("a500"), onTertiary = t("auf-primaer"),
-        tertiaryContainer = t("a100"), onTertiaryContainer = t("a-schrift"),
+        tertiary = t("a500"), onTertiary = t("on-primary"),
+        tertiaryContainer = t("a100"), onTertiaryContainer = t("a-text"),
         background = t("bg"), surface = t("sur"), surfaceVariant = t("s200"),
         onSurface = t("txt"), onSurfaceVariant = t("mut"),
         // s500, not s400: a border needs 3:1 even on the highest surface level too.
         outline = t("s500"), outlineVariant = t("bdr"),
         error = t("r500"),
-        success = t("gewinn"), warning = t("a500"),
+        success = t("profit"), warning = t("a500"),
         chartNew = t("chart-new"), chartUsed = t("chart-used"),
         chartRaster = t("s200"), chartDimmed = t("s400"),
     )
@@ -86,10 +86,10 @@ internal data class BrickDecorColors(val studs: Long, val slate: Long, val onSla
 
 /**
  * The brick decoration in the dark variant of „brick“, as with [data-dunkel] on the web (`themes/brick.css`):
- * studs --b400, slate tile --b600 with text --auf-primaer. In light mode they're the same tokens from
+ * studs --b400, slate tile --b600 with text --on-primary. In light mode they're the same tokens from
  * DesignTokens.kt; hardcoded, the light tones stayed in place even in the dark theme.
  */
 internal fun darkBrickDecor(): BrickDecorColors {
     fun t(name: String) = argb(darkToken(Design.BRICK, name) ?: error("Token --$name is missing in the dark version"))
-    return BrickDecorColors(studs = t("b400"), slate = t("b600"), onSlate = t("auf-primaer"))
+    return BrickDecorColors(studs = t("b400"), slate = t("b600"), onSlate = t("on-primary"))
 }

@@ -53,9 +53,7 @@ function checkCurrency() {
 function row(g) {
   const k = _plaintext.get(g.id);
   const openPin = _visible.has(g.id) && !!k;
-  // The number in groups of four: 19 digits in one go cannot be read when typing them at the checkout, and
-  // that is exactly what it is for. First remove the own separators, otherwise they count ("6123 -456 7-89"). Still the
-  // RAW number is copied — with spaces no payment field accepts it.
+  // Groups of four for reading at the checkout; the raw number is copied, since no payment field takes spaces.
   const number = groupNumber(k ? k.number : g.number);
   return html`
     <div class="voucher-row" data-id="${g.id}">
@@ -232,9 +230,8 @@ async function updateVoucher(v) {
   await loadVouchers();
 }
 
-/** The PDF did not yield enough. What WAS read is filled in — the user adds the rest and presses once
- * more, with the same file. That is the difference between "did not work" and "the amount is still
- * missing here". @param {{ number?: string, pin?: string, amount?: number | string | null, currency?: string }} g what the server read @param {VoucherInput} v */
+/** What was read is filled in; the user adds the rest and sends the same file again.
+ * @param {{ number?: string, pin?: string, amount?: number | string | null, currency?: string }} g what the server read @param {VoucherInput} v */
 function fillFromPdf(g, v) {
   if (g.number && !v.number) el('v-number').value = g.number;
   if (g.pin && !v.pin) el('v-pin').value = g.pin;
@@ -242,9 +239,8 @@ function fillFromPdf(g, v) {
   if (g.currency && el('v-currency')) el('v-currency').value = g.currency;
 }
 
-/** FormData instead of api(): the helper sends JSON. A file only goes as multipart, and the browser sets
- * `Content-Type` itself in the process (including boundary) — setting it here breaks the request. Only
- * filled-in fields are sent: an empty field would overwrite what was read from the PDF with nothing.
+/** Multipart, with the browser setting Content-Type and boundary; only filled fields go, or empty ones
+ * would overwrite what the PDF gave.
  * @param {File} file @param {VoucherInput} v */
 async function uploadVoucherPdf(file, v) {
   const form = new FormData();
@@ -359,13 +355,7 @@ async function toggleVoucherPin(id) {
   loadVouchers();
 }
 
-/**
- * Save the issuing country — a global setting.
- *
- * A path of its own and not the big save button of the settings page: the field stands in the
- * voucher section, and whoever chooses something there expects it to apply. The server only accepts the value from an
- * admin — that is why the field is not even visible for everyone else (`admin-only` in its template).
- */
+/** Its own save path: whoever chooses in the voucher section expects it to apply. Admins only. */
 async function saveVoucherCountry() {
   const field = el('voucher-country');
   if (!field) return;

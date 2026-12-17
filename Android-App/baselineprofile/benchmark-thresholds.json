@@ -1,0 +1,9 @@
+{
+  "_why": "Upper bounds for the CI emulator (software rendering, no GPU), not for a phone: a run above them means a regression of the kind that doubles a time, not noise. Keys: benchmark class.method[parameter] → metric path → limit in ms.",
+  "StartupBenchmark.startup[COLD]": { "metrics.timeToInitialDisplayMs.median": 4000 },
+  "StartupBenchmark.startup[WARM]": { "metrics.timeToInitialDisplayMs.median": 2000 },
+  "GalleryScrollBenchmark.scrollGallery": {
+    "sampledMetrics.frameDurationCpuMs.P90": 40,
+    "sampledMetrics.frameOverrunMs.P90": 30
+  }
+}

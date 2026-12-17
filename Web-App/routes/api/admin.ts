@@ -1,5 +1,5 @@
 /** /api/v2/admin — the contract marks every route `admin`, so no handler can forget the check. */
-import { accessGuards } from '../../src/account/http/inbox';
+import { accessGuards } from '../../src/account/http';
 import { proxyHintStatus } from '../../src/http/proxyHint';
 import { pageFrom } from '../../src/infra/page';
 import { contractRouter, type ContractRequest } from '../../src/http/contractRouter';
@@ -17,6 +17,7 @@ type Deps = Pick<
   | 'accountAdmin'
   | 'externalSources'
   | 'management'
+  | 'devices'
 >;
 
 export function buildAdminRouter(d: Deps) {
@@ -33,6 +34,7 @@ export function buildAdminRouter(d: Deps) {
   router.endpoint('POST /api/v2/admin/forget-image-misses', req => postAdminForgetImageMisses(d, req));
   router.endpoint('POST /api/v2/admin/cache-clear', req => postAdminCacheClear(d, req));
   router.endpoint('GET /api/v2/admin/cache-ttl', () => getAdminCacheTtl(d));
+  router.endpoint('GET /api/v2/admin/request-binding', () => d.devices.bindingOverview());
   router.endpoint('POST /api/v2/admin/cache-ttl', req => postAdminCacheTtl(d, req));
   router.endpoint('POST /api/v2/admin/default-condition', req => postAdminDefaultCondition(d, req));
   router.endpoint('GET /api/v2/admin/api-limits', () => getAdminApiLimits(d));

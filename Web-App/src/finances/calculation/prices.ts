@@ -233,10 +233,8 @@ export type RowSeen = (row: CacheRow, stale: boolean) => void;
 const olderThan = (row: CacheRow, ttlHours: number, now: number) =>
   !row.fetched_at || now - new Date(row.fetched_at).getTime() >= ttlHours * 3600000;
 
-/** Only the cache: a list should not wait for BrickLink. A price counts until a newer one
- * replaces it — the TTL only reports it as due for a refetch, otherwise counts and totals
- * would drift through the day with the same holdings. Fallback to the other condition; if
- * both are freshly empty there is no price, if one is missing it is pending. */
+/** Only the cache, so a list never waits for BrickLink. A price counts until replaced (the TTL only marks
+ * it due), or totals would drift during the day. The other condition is the fallback. */
 export function priceFromStock(
   read: (condition: 'N' | 'U') => CacheRow | null | undefined,
   condition: 'N' | 'U',

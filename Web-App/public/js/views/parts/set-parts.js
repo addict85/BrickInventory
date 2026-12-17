@@ -12,9 +12,7 @@ import { registerActions } from '../../core/registry.js';
 import { emit } from '../../core/events.js';
 import { background } from '../../generic/error-capture.js';
 import { guestHides, isGuest } from '../../core/share-mode.js';
-// Detail dialog for parts and minifigs from sets: with zoom and the list of sets they occur in, without
-// a market price and without an editable quantity — the quantity comes from the inventories. Same frame
-// as openManDetail.
+// Detail of parts and minifigs from sets: no market price, quantity from the inventories.
 /** The sets a part or minifig occurs in, as a clickable list. @param {{ set_number: string, name?: string | null, set_name?: string | null, image_local?: string | null, image_url?: string | null, quantity?: number | null }[]} sets */
 function usedInList(sets) {
   // The sets as a table (image, number, name) like in the Finances tab: as running text each name sat
@@ -61,9 +59,7 @@ function itemRows(type, id, color, item) {
   if (item?.category_name) rows.push(detailRow(t('setitem.category'), categoryName(String(item.category_name))));
   if (item?.is_spare) rows.push(detailRow(t('parts.spare_tag'), ico('ok')));
 
-  // Storage location for parts only: a minifig sits in its set, whose location is in the set detail. The
-  // field writes to every row of the part/color pair, because it means the part, not one of its rows.
-  // Where things are kept is the owner's, never a share's guest's.
+  // Parts only (a minifig sits in its set); written to every row of the part/color pair. Never a guest's.
   if (type === 'part' && !isGuest()) {
     // The location list belongs to the owner, as with a set. owner_ids instead of owners, because grouped
     // part rows carry no owner badge.
@@ -119,9 +115,7 @@ async function openSetItemDetail(type, id, colorId) {
   G('setitem-tit').textContent = item?.name || id;
   G('setitem-sub').textContent = id + (item?.color_name ? ' · ' + colorName(item.color_name) : '');
 
-  // Image as in the manual dialog: through the server proxy at full resolution. data-orig feeds the zoom
-  // (openImageLightboxFromEl in actions.js) — without this attribute there would be no zooming, and that
-  // was exactly part of what was asked for.
+  // Through the proxy at full resolution; data-orig feeds the zoom.
   const raw = item?.image_local || item?.image_url || '';
   const full = raw ? imgUrl(fullUrl(raw), false) : '';
   if (full) setDialogImage(imgEl, full, full);
@@ -142,8 +136,7 @@ async function openSetItemDetail(type, id, colorId) {
 }
 
 /**
- * Save a part's or minifig's storage location, on leaving the field (otherwise an intermediate state per
- * keystroke). `this` instead of a fixed id, because two dialogs share this handler.
+ * On leaving the field, not per keystroke; `this`, because two dialogs share the handler.
  * @this {unknown}
  */
 async function savePartLocation() {

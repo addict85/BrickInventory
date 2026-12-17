@@ -28,8 +28,8 @@ import ch.brickinventoryapp.data.testing.testTrashRepository
 import ch.brickinventoryapp.dataapi.session.BindingState
 import ch.brickinventoryapp.dataapi.session.RequestBinding
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.session.testing.SessionFake
 import ch.brickinventoryapp.state.testing.ContextTexts
+import ch.brickinventoryapp.state.testing.SessionFake
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.ui.util.fmtTag
 import org.json.JSONObject

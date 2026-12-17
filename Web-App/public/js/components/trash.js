@@ -8,9 +8,7 @@ import { html, joinHtml } from '../core/escaping.js';
 import { confirmDelete, withStepUp } from '../generic/confirm-prompt.js';
 import { emit } from '../core/events.js';
 
-// ═══ Trash (settings → data) ═══════════════════════════════════════════════
-// The server stores a snapshot on deletion (src/inventory/trash.ts); here it is shown,
-// restored or removed permanently.
+// Trash: the server keeps a snapshot on deletion (src/inventory/trash.ts); shown, restored or removed here.
 
 // The browser gets the stored kinds until API version 3 (src/contract/version.ts), then the English ones.
 // biome-ignore lint/plugin/german-names: stored trash kinds (src/contract/inventory.ts)

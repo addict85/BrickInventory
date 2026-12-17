@@ -17,7 +17,7 @@ import ch.brickinventoryapp.model.domain.PartEntry
 import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.parts.ui.PartsTarget
 import ch.brickinventoryapp.parts.ui.viewmodel.PartsViewModel
-import ch.brickinventoryapp.purchases.ManualItemDetailUiState
+import ch.brickinventoryapp.state.purchases.ManualItemDetailUiState
 import ch.brickinventoryapp.state.testing.TestServices
 import ch.brickinventoryapp.state.testing.shown
 import ch.brickinventoryapp.uistate.colorName

@@ -13,7 +13,7 @@ internal inline fun <T, R> Outcome<T>.mapData(f: (T) -> R): Outcome<R> = when (t
  * A success whose body [success] negates becomes a refusal with the server's sentence;
  * otherwise [f]. That way no caller knows the wire format's `success` field.
  */
-internal inline fun <T, R> Outcome<T>.promised(success: (T) -> Boolean, sentence: (T) -> String?, f: (T) -> R): Outcome<R> =
+public inline fun <T, R> Outcome<T>.promised(success: (T) -> Boolean, sentence: (T) -> String?, f: (T) -> R): Outcome<R> =
     when (this) {
         is Outcome.Success -> if (success(data)) {
             Outcome.Success(f(data), state, buffered)
@@ -24,7 +24,7 @@ internal inline fun <T, R> Outcome<T>.promised(success: (T) -> Boolean, sentence
     }
 
 /** For responses without `error` in the contract: an error comes there as an HTTP error, the refusal stays without a sentence. */
-internal inline fun <T, R> Outcome<T>.promised(success: (T) -> Boolean, f: (T) -> R): Outcome<R> =
+public inline fun <T, R> Outcome<T>.promised(success: (T) -> Boolean, f: (T) -> R): Outcome<R> =
     promised(success, { null }, f)
 
 /** For actions whose response nobody reads. */

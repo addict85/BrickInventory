@@ -28,7 +28,9 @@ export async function deliverFromCache(
   // Pass the length: a reverse proxy may buffer a chunked response.
   if (hits.size !== null) res.setHeader('Content-Length', String(hits.size));
   if (hits.etag) res.setHeader('ETag', hits.etag);
-  res.setHeader('Cache-Control', 'private, max-age=86400, must-revalidate');
+  // Checked and complete, under a fixed CDN address: a week, then a cheap 304 via the ETag. Not immutable:
+  // the CDN may replace an image under the same address.
+  res.setHeader('Cache-Control', 'private, max-age=604800, must-revalidate');
   // If the browser already knows the file, an empty 304 is enough.
   if (req.fresh) {
     res.status(304).end();

@@ -47,6 +47,7 @@ const ACCOUNT_COLUMNS = ['user_id', 'main_user_id', 'sub_user_id'];
 /** Deliberately without a key — with a reason. */
 const WITHOUT_KEY = new Map([
   ['parts_version_user.user_id', 'Die Zähltrigger schreiben dort auch beim kaskadierten Löschen eines Kontos'],
+  ['user_sessions.user_id', 'Aus sess abgeleitet (0170); removeAccount löscht die Sitzungen selbst'],
 ]);
 
 async function schemaImage(db) {

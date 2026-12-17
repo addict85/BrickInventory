@@ -8,6 +8,7 @@ import ch.brickinventoryapp.data.account.BindingSchedule
 import ch.brickinventoryapp.data.account.HouseholdRepositoryImpl
 import ch.brickinventoryapp.data.account.ManagementRepositoryImpl
 import ch.brickinventoryapp.data.account.RequestBindingImpl
+import ch.brickinventoryapp.data.account.SignInBinding
 import ch.brickinventoryapp.data.account.StepBindingImpl
 import ch.brickinventoryapp.data.account.StoreAccountView
 import ch.brickinventoryapp.data.account.WorkManagerBinding
@@ -22,11 +23,8 @@ import ch.brickinventoryapp.data.device.SecurityPasskeyOrigin
 import ch.brickinventoryapp.data.device.ServerTrustRepository
 import ch.brickinventoryapp.data.finances.FinancesRepositoryImpl
 import ch.brickinventoryapp.data.finances.VouchersRepositoryImpl
-import ch.brickinventoryapp.data.local.StoreStockReconciliation
 import ch.brickinventoryapp.data.parts.MinifigsRepositoryImpl
 import ch.brickinventoryapp.data.parts.PartsRepositoryImpl
-import ch.brickinventoryapp.data.share.OwnSharesRepositoryImpl
-import ch.brickinventoryapp.data.share.ShareRepositoryImpl
 import ch.brickinventoryapp.data.util.AppCompatLanguage
 import ch.brickinventoryapp.data.util.InstructionStore
 import ch.brickinventoryapp.dataapi.account.AccountRepository
@@ -59,11 +57,6 @@ import ch.brickinventoryapp.dataapi.parts.PartsLookupRepository
 import ch.brickinventoryapp.dataapi.parts.PartsRepository
 import ch.brickinventoryapp.dataapi.parts.StorageLocationsRepository
 import ch.brickinventoryapp.dataapi.session.RequestBinding
-import ch.brickinventoryapp.dataapi.share.OwnSharesRepository
-import ch.brickinventoryapp.dataapi.share.ShareRepository
-import ch.brickinventoryapp.dataapi.share.SharedContent
-import ch.brickinventoryapp.dataapi.share.SharedPdfs
-import ch.brickinventoryapp.dataapi.stock.StockReconciliation
 import ch.brickinventoryapp.model.step.StepBinding
 import ch.brickinventoryapp.resources.LocalizedLanguage
 import dagger.Binds
@@ -107,14 +100,6 @@ internal abstract class RepositoryModule {
 
     @Binds abstract fun account(r: AccountRepositoryImpl): AccountRepository
 
-    @Binds abstract fun shares(r: ShareRepositoryImpl): ShareRepository
-
-    @Binds abstract fun sharedContent(r: ShareRepositoryImpl): SharedContent
-
-    @Binds abstract fun sharedPdfs(r: ShareRepositoryImpl): SharedPdfs
-
-    @Binds abstract fun ownShares(r: OwnSharesRepositoryImpl): OwnSharesRepository
-
     @Binds abstract fun signIn(r: AccountRepositoryImpl): SignInRepository
 
     @Binds abstract fun deviceAccess(r: AccountRepositoryImpl): DeviceAccessRepository
@@ -139,9 +124,9 @@ internal abstract class RepositoryModule {
 
     @Binds abstract fun bindingReset(r: RequestBindingImpl): BindingReset
 
-    @Binds abstract fun bindingSchedule(w: WorkManagerBinding): BindingSchedule
+    @Binds abstract fun signInBinding(r: RequestBindingImpl): SignInBinding
 
-    @Binds abstract fun stock(s: StoreStockReconciliation): StockReconciliation
+    @Binds abstract fun bindingSchedule(w: WorkManagerBinding): BindingSchedule
 
     @Binds abstract fun accountView(v: StoreAccountView): AccountView
 

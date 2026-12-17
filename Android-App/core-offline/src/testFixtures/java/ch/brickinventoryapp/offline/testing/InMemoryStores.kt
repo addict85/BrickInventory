@@ -26,6 +26,12 @@ class StorageInventory : LocalInventory {
     override fun observe(area: String, kind: StockKind): Flow<Local<LocalRow>> =
         data.map { it[area to kind] ?: Local(emptyList(), null) }.distinctUntilChanged()
 
+    override fun observe(area: String, kind: StockKind, filter: FilterColumns): Flow<Local<LocalRow>> =
+        observe(area, kind).map { l -> l.copy(list = l.list.filter { filter.hits(it.columns) }) }.distinctUntilChanged()
+
+    override fun observeOne(area: String, kind: StockKind, key: String): Flow<LocalRow?> =
+        observe(area, kind).map { l -> l.list.firstOrNull { it.key == key } }.distinctUntilChanged()
+
     override suspend fun read(area: String, kind: StockKind) =
         data.value[area to kind] ?: Local(emptyList(), null)
 
@@ -74,6 +80,8 @@ class OutboxStorage : Outbox {
     override suspend fun all(area: String) = item.value.filter { it.first == area }.map { it.second }
 
     override suspend fun first(area: String) = all(area).minByOrNull { it.id }
+
+    override suspend fun countOf(area: String, kind: StockKind) = all(area).count { it.editing.kind == kind }
 
     /** In memory nothing is stored as text, so nothing is unreadable. */
     override suspend fun cleanUnreadable(area: String) = 0

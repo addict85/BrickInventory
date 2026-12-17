@@ -25,10 +25,8 @@ export function bearerToken(req: { headers: { authorization?: string | undefined
   return auth.startsWith('Bearer ') ? auth.slice(7) : null;
 }
 
-/** Open at the entrance is what the contract opens (`public` and `guest`; the guest routes check the guest
- * session themselves); everything else needs a login there, so a route is closed unless its entry says
- * otherwise. `path` is relative to /api/v2, where the entrance is mounted; HEAD counts as GET because
- * Express answers it with the GET route. */
+/** Open at the entrance is only what the contract opens (`public`, `guest`), so a route is closed unless
+ * its entry says otherwise. `path` is relative to /api/v2; HEAD counts as GET, as Express answers it. */
 export function isPublicRoute(method: string, path: string): boolean {
   const access = routeForRequest(method === 'HEAD' ? 'GET' : method, `/api/v2${path}`)?.access;
   return access === 'public' || access === 'guest';

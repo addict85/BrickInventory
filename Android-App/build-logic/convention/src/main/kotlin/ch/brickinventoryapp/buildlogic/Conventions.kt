@@ -12,6 +12,7 @@ import org.gradle.api.services.BuildService
 import org.gradle.api.services.BuildServiceParameters
 import org.gradle.api.tasks.testing.Test
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
+import org.jetbrains.kotlin.compose.compiler.gradle.ComposeCompilerGradlePluginExtension
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinBaseExtension
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
@@ -136,6 +137,22 @@ class AndroidComposeConvention : Plugin<Project> {
             val bom = target.libs.findLibrary("androidx.compose.bom").get()
             target.dependencies.add("implementation", target.dependencies.platform(bom))
             target.group("implementation", "compose")
+            composeCompiler(target)
+        }
+    }
+
+    /**
+     * One stability file for every module: the models of core-model are compiled without the Compose compiler,
+     * so it would count them unstable and recompose every row whose list did not change. With
+     * `-PcomposeCompilerReports=true` each module writes its reports and metrics to build/compose-compiler.
+     */
+    private fun composeCompiler(target: Project) {
+        val compose = target.extensions.getByType(ComposeCompilerGradlePluginExtension::class.java)
+        compose.stabilityConfigurationFiles.add(target.rootProject.layout.projectDirectory.file("config/compose-stability.conf"))
+        if (target.providers.gradleProperty("composeCompilerReports").orNull.toBoolean()) {
+            val out = target.layout.buildDirectory.dir("compose-compiler")
+            compose.reportsDestination.set(out)
+            compose.metricsDestination.set(out)
         }
     }
 }

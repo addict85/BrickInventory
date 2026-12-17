@@ -1,15 +1,10 @@
-/** Building blocks of the API contract. Responses are open objects (looseObject):
- * an additional field breaks no client (the app reads with
- * ignoreUnknownKeys). Inputs and queries are closed (strictObject):
- * a mistyped field name is a 400 instead of silently ignored. */
+/** Responses are open (an added field breaks no client, the app ignores unknown keys); inputs and
+ * queries are closed, so a mistyped field is a 400 instead of ignored. */
 import { z } from 'zod';
 import { ERRORS, type ErrorCode as Code } from '../infra/errorTexts';
 
-/** Who may call a route. `public`: anyone, the route checks itself what it needs (sign-in, health, a share's
- * code). `guest`: the guest session of a read-only share, no account. `login`: a browser session or an app
- * token. `admin`: the same of an administrator, on an app only with the device's release.
- * The router applies the guard (src/http/contractRouter.ts) and the entrance opens `public` and `guest`;
- * `step` and `stepUp` add their proofs on top. */
+/** `public`: the route checks what it needs itself; `guest`: a share's guest session; `login`: a session
+ * or app token; `admin`: an administrator's, on an app only with the device's release. */
 export type Access = 'public' | 'guest' | 'login' | 'admin';
 
 export interface Route {
@@ -29,8 +24,7 @@ export interface Route {
   form?: true;
   /** The response carries an access, code or plaintext: it is never stored. */
   secret?: true;
-  /** An app token first needs the device key's approval for this step
-   * (src/account/http/stepGuard.ts); on the contract so that it is attached to the route and not to a path pattern. */
+  /** An app token needs the device key's approval; on the contract, so it binds the route, not a path. */
   step?: 'voucher' | 'second_factor';
   /** A step needing a fresh proof (src/account/http/stepUp.ts); `password` and `code` name its
    * fields, `code` only where the body already uses `code` for something else. */
@@ -92,8 +86,7 @@ export const outdated = <T extends z.ZodType>(s: T, insteadOf: string) =>
 export const PERCENT_TEXT = outdated(z.string().nullable().optional(), 'pnl_percent');
 
 const inPath = (pattern: RegExp) => z.string().regex(pattern);
-/** A row identifier in the path; digits become a number. The upper bound (int4
- * or the jobs' bigint) is set per router by contractRouter. */
+/** Digits become a number; contractRouter sets the upper bound per router (int4 or bigint). */
 const idInPath = inPath(/^\d{1,15}$/)
   .transform(Number)
   .pipe(z.number().int().min(1));
@@ -120,12 +113,10 @@ type Names<P extends string> = P extends `${string}/:${infer N}/${infer R}`
     ? N
     : never;
 export type PathOf<K extends string> = { [N in Names<K> & keyof typeof PATH]: z.output<(typeof PATH)[N]> };
-/** A point in time as ISO text. Only the TS type carries the brand: in the route
- * a Date may still stand there, res.json writes it as text (wire). */
+/** ISO text on the wire; the brand is type-only, so a route may still hold a Date. */
 export const time = z.string().brand<'Zeit'>();
 type Time = z.output<typeof time>;
-/** Without the index signature of the open objects: otherwise no interface would fit
- * (it lacks one), and a mistyped field name would go unnoticed. */
+/** Without the open objects' index signature, which no interface has and which hides typos. */
 export type Wire<T> = T extends Time
   ? string | Date
   : T extends readonly (infer E)[]
@@ -142,10 +133,8 @@ export const ErrorBody = z.looseObject({
   code: z.string().regex(/^[a-z][a-z0-9_]*$/),
 });
 
-/** The codes from errorTexts.ts as a component of their own: the app branches on them
- * (Fehlercode.kt), and Android-App/tools/contract/contract-kotlin.test.js keeps both lists together. The
- * runtime check above stays with the pattern because codes outside the table are
- * sent as well (vertrag_verletzt). */
+/** A component of its own, because the app branches on the codes (contract-kotlin.test.js keeps both
+ * lists together); the runtime check keeps the pattern, since codes outside the table are sent too. */
 export const ErrorCode = z.enum(Object.keys(ERRORS) as [Code, ...Code[]]);
 
 export const Success = z.looseObject({ success: z.literal(true) });
@@ -194,9 +183,7 @@ export function stepUpProof<
 }
 
 export const SIMPLE = z.union([z.string(), z.number(), z.boolean(), z.null()]);
-/** For every writing route without its own schema: only simple values and lists
- * of them. An object instead of a text ({"$ne":1}) would otherwise end up as
- * "[object Object]" in the table or slip past a check. */
+/** Only simple values and lists: an object ({"$ne":1}) would land as "[object Object]" or slip a check. */
 export const FLAT_INPUT = z.record(z.string(), z.union([SIMPLE, z.array(SIMPLE)]));
 
 /** A route without a body: a field sent along would be a misunderstanding. */
@@ -241,6 +228,7 @@ export const added = <T extends Record<string, z.ZodType>>(shape: T) =>
     [K in keyof T]: z.ZodOptional<T[K]>;
   };
 /** Pages of a long list; without page_size everything (older app versions). */
+// compat: contract-outdated-fields
 export const PAGE = { page: Q.number(), page_size: Q.number() };
 /** What a page says about the whole list (src/infra/page.ts). */
 export const PAGES_DETAIL = { total: whole, page: whole, page_size: whole };

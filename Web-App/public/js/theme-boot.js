@@ -1,6 +1,4 @@
-// Runs blocking in the <head>, before the first paint: the login and landing page then also carry the
-// right theme right away. First the last known value, then reconciling with the server — so nothing
-// flashes and nothing goes stale.
+// Blocking in <head>, before the first paint: the last known theme first, then the server's.
 
 (() => {
   // Storage keys and values were German until the English renaming; move them once so nobody loses
@@ -36,8 +34,7 @@
   var ALLOWED = ['classic', 'brick', 'werkbank', 'farbfaecher', 'noppe', 'hochglanz'];
 
   /**
-   * Applies a theme. An empty value means "no information" and changes nothing: falling back to classic
-   * made the page jump on login and wrote the wrong value into the cache.
+   * An empty value changes nothing: falling back to classic made the page jump on login.
    * @param {string | null | undefined} theme
    * @param {boolean} [wait] only switch once the stylesheets are loaded
    */
@@ -55,8 +52,7 @@
   }
 
   /**
-   * Fetches a theme's stylesheets from <template id="theme-styles">. On a switch, `next` only runs once
-   * they are there — otherwise the page would sit unstyled for a moment.
+   * On a switch `next` runs once the stylesheets are there, or the page sits unstyled for a moment.
    * @param {string} theme @param {() => void} next @param {boolean} [wait]
    */
   function loadStyles(theme, next, wait) {
@@ -95,10 +91,7 @@
     /* no storage, no placeholder */
   }
 
-  // ── Dark mode follows the system, per device (profile settings) ────────────────────
-  // Only the DEVICE knows whether it wants dark mode. The default is "system": on a dark system, the dark
-  // variant of the SAME theme (data-dark, colors from tokens.css). Whoever picks "server" keeps the
-  // theme without a variant.
+  // Only the device knows whether it wants dark mode: by default the system decides.
   var DARK_KEY = 'bim_dark';
   var systemDark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
   /** @type {string | null} */

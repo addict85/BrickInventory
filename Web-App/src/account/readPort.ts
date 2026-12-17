@@ -10,6 +10,13 @@ export function familyAlive(account: string, since: string): string {
   AND date_trunc('milliseconds', t.created_at) = ${since}::timestamptz)`;
 }
 
+/** Every living token family (a token without successor and past none of its deadlines); columns `uid`, `since`. */
+export function liveFamiliesSql(): string {
+  return `SELECT DISTINCT t.user_id AS uid, date_trunc('milliseconds', t.created_at) AS since FROM api_tokens t
+   WHERE t.replaced_by IS NULL AND (t.expires_at IS NULL OR t.expires_at > now())
+     AND (t.hard_expires_at IS NULL OR t.hard_expires_at > now())`;
+}
+
 /** Account and family of the token with hash `hash`; columns `uid`, `since`. */
 export function tokenFamilySql(hash: string): string {
   return `SELECT user_id AS uid, date_trunc('milliseconds', created_at) AS since FROM api_tokens WHERE token = ${hash}`;

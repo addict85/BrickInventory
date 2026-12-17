@@ -85,7 +85,7 @@
 <!-- include shell/icons.html -->
 
 <!-- import-detail-panel removed — clicking bar reopens overlay -->
-<div id="import-detail-panel" hidden><span id="gib-stats"></span><span id="gib-panel-set"></span><div id="gib-prog-wrap"><div id="gib-panel-fill"></div><div id="gib-panel-footer"></div></div><div id="gib-log" role="list"></div></div>
+<div id="import-detail-panel" hidden><span id="import-bar-stats"></span><span id="import-bar-panel-set"></span><div id="import-bar-prog-wrap"><div id="import-bar-panel-fill"></div><div id="import-bar-panel-footer"></div></div><div id="import-bar-log" role="list"></div></div>
 
 <!-- include login/startup.html -->
 
@@ -95,7 +95,8 @@
 
 <!-- APP -->
 <div id="app" hidden>
-  <div class="offline-band" id="offline-band" role="status" hidden></div>
+  <div class="offline-band" id="offline-band" role="status" hidden><span class="offline-text"></span>
+    <details class="offline-why"><summary data-i18n="net.offline_why">Wieso?</summary><p data-i18n="net.offline_explained">Die Web-App speichert jede Änderung sofort auf dem Server und legt im Browser nichts zwischen. Ohne Verbindung ginge eine Eingabe verloren; deshalb sind Ändern und Löschen gesperrt, bis die Verbindung zurück ist. Anzeigen, Suchen und Filtern gehen weiter. Die Android-App kann offline weiterarbeiten und gleicht ihre Änderungen später ab.</p></details></div>
   <!-- include shell/header.html -->
 
   <!-- include shell/nav.html -->

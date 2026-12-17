@@ -1,5 +1,5 @@
-// The import bar in the page header is a closed subject: to the outside gibCheckOnLoad() and
-// resetGive() count, the rest is internals.
+// The import bar in the page header is a closed subject: to the outside importBarCheckOnLoad() and
+// resetImportBar() count, the rest is internals.
 import { html } from '../core/escaping.js';
 import { registerActions } from '../core/registry.js';
 import { apiRaw, api, apiData, stream } from '../generic/api.js';
@@ -15,40 +15,40 @@ import { viewState } from '../core/view-state.js';
 
 const progressState = viewState(() => ({
   /** @type {ReturnType<typeof setInterval> | null} */
-  gibTimer: null, // Polling fallback timer (only if SSE fails)
+  importBarTimer: null, // Polling fallback timer (only if SSE fails)
   /**
    * @typedef {import('../../../frontend-types/contract').ImportRow} ImportResult
    * @typedef {import('../../../frontend-types/contract').CsvImportStatus} ImportStatus
    */
   /** @type {{ close: () => void } | null} */
-  gibSse: null, // active stream (SSE), if available
-  gibLastCount: 0,
+  importBarSse: null, // active stream (SSE), if available
+  importBarLastCount: 0,
   /** @type {number | null} */
-  gibCheckTimer: null,
+  importBarCheckTimer: null,
   /** The result of the last completed import, as long as it is at most one day old. */
   /** @type {ImportStatus | null} */
   lastImport: null,
   csvPollActive: false,
 }));
 
-/** @typedef {{ running: boolean, done: number, total: number, pct: number }} GibProgress */
+/** @typedef {{ running: boolean, done: number, total: number, pct: number }} ImportBarProgress */
 
-/** The header bar. @param {ImportStatus} s @param {GibProgress} p */
-function gibHeader(s, p) {
-  const _gibEl = G('global-import-bar');
-  if (!_gibEl) return;
-  if (p.running) _gibEl.hidden = false;
-  G('gib-fill').style.width = p.pct + '%';
-  G('gib-bar').setAttribute('aria-valuenow', String(p.pct));
-  gibExpanded();
-  G('gib-text').textContent = p.running
+/** The header bar. @param {ImportStatus} s @param {ImportBarProgress} p */
+function importBarHeader(s, p) {
+  const barEl = G('global-import-bar');
+  if (!barEl) return;
+  if (p.running) barEl.hidden = false;
+  G('import-bar-fill').style.width = p.pct + '%';
+  G('import-bar-progress').setAttribute('aria-valuenow', String(p.pct));
+  importBarExpanded();
+  G('import-bar-text').textContent = p.running
     ? `${p.done}/${p.total} (${fmtPct(p.pct, { sign: false, places: 0 })})`
     : importCounter(s);
 }
 
 /** The overlay while it is open (also in the second window or after minimizing). @param {ImportStatus} s
- * @param {GibProgress} p */
-function gibOverlay(s, p) {
+ * @param {ImportBarProgress} p */
+function importBarOverlay(s, p) {
   if (!G('progress-overlay')?.classList.contains('open')) return;
   const { done, total } = p;
   G('prog-title-txt').textContent = tRaw('csv.import_title');
@@ -63,21 +63,21 @@ function gibOverlay(s, p) {
   G('prog-set-name').textContent = s.current ? tRaw('csv.processing', { set: s.current, done, total }) : waiting;
 }
 
-/** The detail area. @param {ImportStatus} s @param {GibProgress} p */
-function gibDetails(s, p) {
+/** The detail area. @param {ImportStatus} s @param {ImportBarProgress} p */
+function importBarDetails(s, p) {
   const { done, total } = p;
   setHtml(
-    G('gib-stats'),
+    G('import-bar-stats'),
     html`${Number(s.ok) || 0} ${ico('ok')} · ${Number(s.warn) || 0} ${ico('warning')} · ${Number(s.err) || 0} ${ico('error')}`,
   );
-  const gpw = G('gib-prog-wrap');
+  const gpw = G('import-bar-prog-wrap');
   if (gpw && p.running) {
-    G('gib-panel-fill').style.width = p.pct + '%';
-    G('gib-panel-footer').textContent =
+    G('import-bar-panel-fill').style.width = p.pct + '%';
+    G('import-bar-panel-footer').textContent =
       `${tRaw('csv.items_progress', { done, total })} (${fmtPct(p.pct, { sign: false, places: 0 })})`;
-    if (s.current) G('gib-panel-set').textContent = tRaw('csv.processing', { set: s.current, done, total });
+    if (s.current) G('import-bar-panel-set').textContent = tRaw('csv.processing', { set: s.current, done, total });
   }
-  G('gib-stats').textContent = [
+  G('import-bar-stats').textContent = [
     `${s.ok || 0} ok`,
     tRaw('csv.warnings_n', { n: s.warn || 0 }),
     tRaw('csv.errors_n', { n: s.err || 0 }),
@@ -86,7 +86,7 @@ function gibDetails(s, p) {
 
 /** Import finished: only hide the header bar, never close the overlay by itself — the user may still be
  * reading the results. @param {ImportStatus} s */
-function gibFinished(s) {
+function importBarFinished(s) {
   rememberLastImport(s);
   setTimeout(() => {
     G('global-import-bar').hidden = true;
@@ -94,13 +94,13 @@ function gibFinished(s) {
   }, 5000);
   showImportCompletion();
   emit('setsChanged');
-  gibStop();
+  importBarStop();
 }
 
 /** @param {ImportStatus | null | undefined} s */
-function gibApplyStatus(s) {
+function importBarApplyStatus(s) {
   if (!s?.success || !s.status) {
-    gibStop();
+    importBarStop();
     return;
   }
   const done = s.done || 0;
@@ -111,62 +111,62 @@ function gibApplyStatus(s) {
     total,
     pct: total > 0 ? Math.round((done / total) * 100) : 0,
   };
-  gibHeader(s, p);
-  gibOverlay(s, p);
-  gibDetails(s, p);
+  importBarHeader(s, p);
+  importBarOverlay(s, p);
+  importBarDetails(s, p);
   // Append new log lines — only if the CSV polling loop does not already write them (_csvPollActive = true
   // means: this window started the import, the loop writes the log)
-  if (!progressState.csvPollActive && s.results && s.results.length > progressState.gibLastCount) {
-    s.results.slice(progressState.gibLastCount).forEach(r => {
+  if (!progressState.csvPollActive && s.results && s.results.length > progressState.importBarLastCount) {
+    s.results.slice(progressState.importBarLastCount).forEach(r => {
       const row = logRow(r);
-      if (row) gibAddLog(row.text, row.kind);
+      if (row) importBarAddLog(row.text, row.kind);
     });
   }
-  if (s.results) progressState.gibLastCount = s.results.length;
-  if (!p.running) gibFinished(s);
+  if (s.results) progressState.importBarLastCount = s.results.length;
+  if (!p.running) importBarFinished(s);
 }
 
 // Polling fallback: fetch the status once and render it.
-async function gibPoll() {
+async function importBarPoll() {
   try {
     const s = await apiData('GET', '/v2/sets/import/csv/status');
-    if (s) gibApplyStatus(s);
+    if (s) importBarApplyStatus(s);
   } catch (_) {}
 }
 
 /** The header button says whether the progress dialog it controls is open. */
-function gibExpanded() {
-  G('gib-button')?.setAttribute('aria-expanded', String(!!G('progress-overlay')?.classList.contains('open')));
+function importBarExpanded() {
+  G('import-bar-button')?.setAttribute('aria-expanded', String(!!G('progress-overlay')?.classList.contains('open')));
 }
 
-function gibToggle() {
+function importBarToggle() {
   if (!loggedInAccount) return;
   const overlay = G('progress-overlay');
   if (overlay?.classList.contains('open')) {
     // Already open — minimize back to header bar
     hideProgress();
   } else if (overlay) {
-    // Opening from header bar click — initialize overlay in CSV mode so gibPoll() can write into it (needed
+    // Opening from header bar click — initialize overlay in CSV mode so importBarPoll() can write into it (needed
     // if this is a second browser window)
     if (!progressState.csvPollActive) {
       showProgress(tRaw('csv.import_title'), true);
-      // Immediately fill with whatever gibPoll already knows
-      gibPoll();
+      // Immediately fill with whatever importBarPoll already knows
+      importBarPoll();
     } else {
       // This window already runs the import loop — only show it again
       overlay.classList.add('open');
     }
   }
-  gibExpanded();
+  importBarExpanded();
 }
 
 /**
  * @param {string} text
  * @param {'ok' | 'warn' | 'er'} kind
  */
-function gibAddLog(text, kind) {
+function importBarAddLog(text, kind) {
   // Write into the overlay's CSV log AND into the detail log
-  for (const logId of ['csv-log', 'gib-log']) {
+  for (const logId of ['csv-log', 'import-bar-log']) {
     const log = G(logId);
     if (!log) continue;
     log.appendChild(csvLogLine(text, kind));
@@ -176,65 +176,66 @@ function gibAddLog(text, kind) {
 
 // Starts the live monitoring: preferably SSE, with automatic fallback to polling if the browser cannot do
 // EventSource or the stream fails.
-export function gibStart() {
-  if (progressState.gibSse || progressState.gibTimer) return; // already running
-  progressState.gibLastCount = 0;
-  G('gib-log').replaceChildren();
+export function importBarStart() {
+  if (progressState.importBarSse || progressState.importBarTimer) return; // already running
+  progressState.importBarLastCount = 0;
+  G('import-bar-log').replaceChildren();
   G('global-import-bar').hidden = false;
-  G('gib-text').textContent = tRaw('csv.running_text');
-  G('gib-fill').style.width = '0%';
-  G('gib-bar').setAttribute('aria-valuenow', '0');
+  G('import-bar-text').textContent = tRaw('csv.running_text');
+  G('import-bar-fill').style.width = '0%';
+  G('import-bar-progress').setAttribute('aria-valuenow', '0');
 
   // No token in the address: with withCredentials EventSource sends the session cookie, and a ?token=
   // would appear in the proxy log and in the history.
   const s = stream(`/v2/sets/import/csv/stream?language=${encodeURIComponent(LANG)}`, {
-    event: gibApplyStatus,
+    event: importBarApplyStatus,
     // Connection lost/rejected → fall back to polling as long as no fallback is running yet.
     error: () => {
-      if (progressState.gibSse === s) progressState.gibSse = null;
-      if (!progressState.gibTimer) {
-        progressState.gibTimer = setInterval(gibPoll, 1500);
-        gibPoll();
+      if (progressState.importBarSse === s) progressState.importBarSse = null;
+      if (!progressState.importBarTimer) {
+        progressState.importBarTimer = setInterval(importBarPoll, 1500);
+        importBarPoll();
       }
     },
   });
   if (s) {
-    progressState.gibSse = s;
+    progressState.importBarSse = s;
     return;
   }
   // No EventSource available → polling
-  progressState.gibTimer = setInterval(gibPoll, 1500);
-  gibPoll();
+  progressState.importBarTimer = setInterval(importBarPoll, 1500);
+  importBarPoll();
 }
 
-function gibStop() {
-  if (progressState.gibSse) {
-    progressState.gibSse.close();
-    progressState.gibSse = null;
+function importBarStop() {
+  if (progressState.importBarSse) {
+    progressState.importBarSse.close();
+    progressState.importBarSse = null;
   }
-  if (progressState.gibTimer) {
-    clearInterval(progressState.gibTimer);
-    progressState.gibTimer = null;
+  if (progressState.importBarTimer) {
+    clearInterval(progressState.importBarTimer);
+    progressState.importBarTimer = null;
   }
 }
 
 // Start polling on load (finds an import from any window)
-export async function gibCheckOnLoad() {
-  if (progressState.gibCheckTimer) return;
+export async function importBarCheckOnLoad() {
+  if (progressState.importBarCheckTimer) return;
   let failures = 0;
 
   // After several failures keep retrying more slowly instead of running against a wall in a three-second tick.
   const notJson = (/** @type {number} */ status) => {
-    if (++failures === 3) console.warn('[gibCheck] response is not JSON (status ' + status + ') — polling paused');
-    if (failures >= 3 && progressState.gibCheckTimer) {
-      clearInterval(progressState.gibCheckTimer);
-      progressState.gibCheckTimer = setInterval(doCheck, 30000);
+    if (++failures === 3)
+      console.warn('[importBarCheck] response is not JSON (status ' + status + ') — polling paused');
+    if (failures >= 3 && progressState.importBarCheckTimer) {
+      clearInterval(progressState.importBarCheckTimer);
+      progressState.importBarCheckTimer = setInterval(doCheck, 30000);
     }
   };
   async function doCheck() {
-    if (progressState.gibTimer || progressState.gibSse) {
-      clearInterval(progressState.gibCheckTimer);
-      progressState.gibCheckTimer = null;
+    if (progressState.importBarTimer || progressState.importBarSse) {
+      clearInterval(progressState.importBarCheckTimer);
+      progressState.importBarCheckTimer = null;
       return;
     }
     // Without login there is nothing to check; in a hidden tab every query counted against the budget.
@@ -242,9 +243,7 @@ export async function gibCheckOnLoad() {
     try {
       const r = await apiRaw('GET', '/v2/sets/import/csv/status');
 
-      // Check the response first, then parse. If a reverse proxy or tunnel stands in front, it delivers an HTML error page
-      // on restart or dropout — r.json() then threw "Unexpected token '<'". That is not an error
-      // of the app, but it should not produce a stack trace in the console either.
+      // Check before parsing: a proxy in front answers a restart with an HTML page, which is no app error.
       const ct = r.headers.get('content-type') || '';
       if (!r.ok || !ct.includes('application/json')) {
         notJson(r.status);
@@ -254,17 +253,17 @@ export async function gibCheckOnLoad() {
       const s = await r.json();
       rememberLastImport(s);
       if (s.success && (s.status === 'running' || s.status === 'pending')) {
-        clearInterval(progressState.gibCheckTimer);
-        progressState.gibCheckTimer = null;
-        gibStart();
+        clearInterval(progressState.importBarCheckTimer);
+        progressState.importBarCheckTimer = null;
+        importBarStart();
       }
     } catch {
-      if (++failures === 3) console.warn('[gibCheck] unreachable — polling slowed down');
+      if (++failures === 3) console.warn('[importBarCheck] unreachable — polling slowed down');
     }
   }
   doCheck();
   // Every 10 s: an import from another window appears somewhat later, the own one starts the bar itself.
-  progressState.gibCheckTimer = setInterval(doCheck, 10000);
+  progressState.importBarCheckTimer = setInterval(doCheck, 10000);
 }
 
 const LAST_IMPORT_MS = 24 * 3600_000;
@@ -336,16 +335,16 @@ export function showImportCompletion(s) {
  * Sets the bar to "nothing running". A function instead of lines at logout: whoever resets from outside
  * would otherwise have to know the internals of this file and keep every new variable in mind.
  */
-export function resetGive() {
+export function resetImportBar() {
   const bar = G('global-import-bar');
   if (bar) bar.hidden = true;
-  gibStop();
-  if (progressState.gibCheckTimer) {
-    clearInterval(progressState.gibCheckTimer);
-    progressState.gibCheckTimer = null;
+  importBarStop();
+  if (progressState.importBarCheckTimer) {
+    clearInterval(progressState.importBarCheckTimer);
+    progressState.importBarCheckTimer = null;
   }
-  progressState.gibLastCount = 0;
-  const log = G('gib-log');
+  progressState.importBarLastCount = 0;
+  const log = G('import-bar-log');
   if (log) log.replaceChildren();
 }
 
@@ -359,7 +358,7 @@ function closeImportProgress() {
 
 registerActions({
   closeImportProgress,
-  gibToggle,
+  importBarToggle,
   hideProgress,
   showLastImport,
 });
@@ -400,10 +399,10 @@ export function hideProgress() {
   G('progress-overlay').classList.remove('open');
   G('prog-steps').hidden = false;
   // When minimizing, show the header bar if an import is running
-  if ((progressState.gibTimer || progressState.gibSse) && loggedInAccount) {
+  if ((progressState.importBarTimer || progressState.importBarSse) && loggedInAccount) {
     G('global-import-bar').hidden = false;
   }
-  gibExpanded();
+  importBarExpanded();
 }
 
 /** Is the CSV import running from this window (then its loop shows the log)? */

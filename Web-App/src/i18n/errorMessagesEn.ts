@@ -108,6 +108,7 @@ export const EN: Record<keyof typeof DE, string> = {
   source_equals_target: 'Source and target account are the same.',
   purchase_prices_required: 'Please name the purchases to move (acquisition_ids).',
   set_not_found: 'Set not found',
+  cursor_invalid: 'The page marker does not belong to this list. Please reload the list.',
   set_number_invalid: 'That is not a set number (letters and digits, e.g. 10294).',
   set_not_in_catalog: 'Set not found in the catalogue',
   catalog_not_loaded:
@@ -206,7 +207,7 @@ export const EN: Record<keyof typeof DE, string> = {
   pdf_unreadable: 'The file could not be read as a PDF.',
   no_voucher_in_pdf: 'No voucher could be recognised in this PDF. Please add the voucher manually.',
   balance_pin_missing: 'The card PIN is required for the balance query.',
-  balance_interval: 'At most one card is queried every {sek} seconds. Please wait another {wait} seconds.',
+  balance_interval: 'At most one card is queried every {seconds} seconds. Please wait another {wait} seconds.',
   balance_bot_protection: 'LEGO rejected the query (bot protection). The query is paused for another {min} minutes.',
   balance_failed: 'The balance could not be queried: {reason}',
   balance_country_invalid: 'The configured card country is unknown. Please choose one under Menu → Vouchers.',

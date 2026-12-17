@@ -2,7 +2,7 @@
 <!-- No baseline: only findings that are intended, each with its reason. -->
 <lint>
     <!-- Swiss spelling (ss instead of ß, the app counts in CHF): only suggestions with ß such as
-         „Vergrössern“ → „Vergrößern“ are excluded; any other German typo stays a finding.
+         «Vergrössern» → «Vergrößern» are excluded; any other German typo stays a finding.
          With checkDependencies this covers core-resources too. -->
     <issue id="Typos">
         <ignore regexp="mean.*ß" />

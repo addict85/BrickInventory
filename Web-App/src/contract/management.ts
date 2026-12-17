@@ -41,6 +41,7 @@ export const TextPart = z.object({
 export const JobProgress = z.looseObject({
   done: z.number().int().nullable().optional(),
   total: z.number().int().nullable().optional(),
+  // compat: contract-outdated-fields
   text: outdated(z.string().nullable().optional(), 'parts'),
   parts: z.array(TextPart).optional(),
 });
@@ -154,6 +155,13 @@ export const CacheStatsResponse = z.looseObject({
   degraded: z.array(z.string()).optional(),
 });
 
+/** App accesses without a request key and the day from which they end (null: never). */
+export const RequestBindingResponse = z.looseObject({
+  success: z.literal(true),
+  unbound_families: z.number().int(),
+  required_from: z.string().nullable(),
+});
+
 export const CacheTtlResponse = z.looseObject({
   success: z.boolean(),
   ttl: z.string(),
@@ -186,10 +194,12 @@ export const JobStatus = z.looseObject({
   queue: z.number().int().nullable().optional(),
   queue_last_run: z.union([z.string(), z.number()]).nullable().optional(),
   /** The tile's name is its key in `jobs`. */
+  // compat: contract-outdated-fields
   label: outdated(z.string(), 'the key in jobs'),
   status: z.string(),
   progress: z.number().int(),
   total: z.number().int(),
+  // compat: contract-outdated-fields
   sub: outdated(z.string().nullable().optional(), 'sub_parts'),
   sub_parts: z.array(TextPart),
 });
@@ -319,6 +329,11 @@ export const routes = {
   'GET /api/v2/admin/brickset-queue': { access: 'admin', response: BricksetQueueResponse, query: query(PAGE) },
   'GET /api/v2/admin/cache-stats': { access: 'admin', response: CacheStatsResponse, small: true },
   'GET /api/v2/admin/cache-ttl': { access: 'admin', response: CacheTtlResponse },
+  'GET /api/v2/admin/request-binding': {
+    access: 'admin',
+    clients: CALLERS.webAdministration,
+    response: RequestBindingResponse,
+  },
   'GET /api/v2/admin/api-limits': { access: 'admin', response: ApiLimitsResponse },
   'GET /api/v2/admin/job-queue': {
     access: 'admin',

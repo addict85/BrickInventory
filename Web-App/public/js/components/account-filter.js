@@ -1,8 +1,5 @@
-/**
- * The account filter applies per view: whoever sees the household in the gallery may want only their
- * own numbers in the finances. The server filters (accounts=), otherwise total and valuation would not
- * match. The choice is kept in localStorage only.
- */
+/** Per view, because the household in the gallery may want only its own numbers in the finances. The
+ * server filters (accounts=), otherwise total and valuation would not match. */
 import { stored } from '../core/storage.js';
 
 export const SCOPE_VIEWS = ['gallery', 'parts', 'minifigs', 'finance', 'wanted'];
@@ -77,13 +74,7 @@ function resetLocationModi() {
   for (const view of LOCATION_VIEWS) stored.remove('bim_location_' + view);
 }
 
-/**
- * Append `storage=` — only if filtering.
- *
- * No special value for "without storage location": whoever searches for that is really asking "what do I still have to put away", and
- * that is a different question than "where is X". It would get an answer of its own, not an entry in this
- * filter.
- */
+/** Append `storage=` only if filtering. No value for "without location": that is a different question. */
 /** @param {URLSearchParams} p @param {string} view */
 export function addLocationParam(p, view) {
   const m = locationMode(view);

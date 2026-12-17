@@ -18,7 +18,7 @@ const list = (v4: string[], v6: string[]) => {
 };
 
 /** Never a target: self, link-local (cloud metadata services), multicast. */
-const NIE = list(['0.0.0.0/8', '169.254.0.0/16', '224.0.0.0/4', '240.0.0.0/4'], ['::/128', 'fe80::/10', 'ff00::/8']);
+const NEVER = list(['0.0.0.0/8', '169.254.0.0/16', '224.0.0.0/4', '240.0.0.0/4'], ['::/128', 'fe80::/10', 'ff00::/8']);
 const LOOPBACK = list(['127.0.0.0/8'], ['::1/128']);
 /** Private, CGNAT, ULA, site-local and documentation: for a public service there is nothing
  * to fetch there, but an operator can assign them internally. 6to4 (including relay anycast 192.88.99.0/24) and
@@ -73,7 +73,7 @@ const type = (ip: string) => (net.isIPv6(ip) ? 'ipv6' : 'ipv4');
 function publicAddress(raw: string): boolean {
   if (!net.isIP(raw)) return false;
   const ip = normalized(raw);
-  return ![NIE, LOOPBACK, INTERN].some(b => b.check(ip, type(ip)));
+  return ![NEVER, LOOPBACK, INTERN].some(b => b.check(ip, type(ip)));
 }
 
 type Interfaces = ReturnType<typeof os.networkInterfaces>;
@@ -84,7 +84,7 @@ type Interfaces = ReturnType<typeof os.networkInterfaces>;
 export function mailServerAddress(raw: string, o: { inContainer?: boolean; interfaces?: Interfaces } = {}): boolean {
   if (!net.isIP(raw)) return false;
   const ip = normalized(raw);
-  if (NIE.check(ip, type(ip))) return false;
+  if (NEVER.check(ip, type(ip))) return false;
   if (!(o.inContainer ?? inContainer())) return true;
   if (LOOPBACK.check(ip, type(ip))) return false;
   const own = new net.BlockList();

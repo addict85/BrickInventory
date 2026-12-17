@@ -12,7 +12,7 @@ import { inTransactionPath, rowsContext } from '../src/infra/accountContext';
 import {
   runningTx,
   contextProof,
-  contextCheckSql,
+  contextCheck,
   checkProven,
   txQueries,
   commitCompanion,
@@ -124,6 +124,10 @@ export interface Db extends DbInterface, Access<Db> {
   escapesRowSecurity(): Promise<boolean>;
   /** Whether the runtime role may name an account without its secret (assert_account, migration 0150). */
   mayAssertAccount(): Promise<boolean>;
+  /** The sign-in tables the role of the HTTP system frame still reaches directly instead of through the
+   * functions of migration 0171 (empty in the role form of postgres/app-role.sh), and whether that role
+   * is a superuser, which no REVOKE can narrow. */
+  webSignInTablesOpen(): Promise<{ tables: string[]; superuser: boolean }>;
   /** Whether set_config('app.account') still opens an account to the runtime role (before migration 0150). */
   settingOpensAccount(): Promise<boolean>;
   ownConnection(): Promise<Client>;
@@ -199,7 +203,7 @@ function watch(r: Frame): void {
 
 /** Outside a transaction: without account and system frame directly over the
  * pool, otherwise in a short one of its own so the proof applies and the
- * check before COMMIT (contextCheckSql) holds. The parts go out in the pipeline at once;
+ * check before COMMIT (contextCheck) holds. The parts go out in the pipeline at once;
  * if the query fails, the COMMIT ends the aborted transaction as ROLLBACK. The
  * connection only goes back into the pool when idle, i.e. without proof. */
 async function query(r: Frame, sql: string, params?: unknown[]): Promise<QueryResult> {
@@ -213,18 +217,19 @@ async function query(r: Frame, sql: string, params?: unknown[]): Promise<QueryRe
     broken = e;
   };
   client.on('error', teardown);
+  const check = contextCheck(proof.account, proof.share);
   try {
-    const [start, proven, result, check, end] = await Promise.allSettled([
+    const [start, proven, result, checked, end] = await Promise.allSettled([
       client.query('BEGIN'),
       client.query(proof.sql, proof.params),
       client.query(sql, params),
-      client.query(contextCheckSql(proof.account, proof.share)),
+      client.query(check.sql, check.params),
       client.query('COMMIT'),
     ]);
     if (client.getTransactionStatus() !== 'I') broken ??= new Error('connection not idle after COMMIT');
     for (const x of [start, proven]) if (x.status === 'rejected') throw x.reason;
     checkProven((proven as PromiseFulfilledResult<QueryResult>).value, proof);
-    for (const x of [result, check, end]) if (x.status === 'rejected') throw x.reason;
+    for (const x of [result, checked, end]) if (x.status === 'rejected') throw x.reason;
     return (result as PromiseFulfilledResult<QueryResult>).value;
   } finally {
     client.off('error', teardown);
@@ -264,7 +269,10 @@ async function oneTimeTransaction<T>(
     const result = await inTransactionPath(state, () => fn(handle(state)));
     await commitCompanion()?.(handle(state));
     state.open = false;
-    if (!rowsContext().system) await client.query(contextCheckSql(state.account, state.share));
+    if (!rowsContext().system) {
+      const check = contextCheck(state.account, state.share);
+      await client.query(check.sql, check.params);
+    }
     await client.query('COMMIT');
     return result;
   } catch (e) {
@@ -439,7 +447,7 @@ export function createDb(k: DbConfig, o: { firstStart?: FirstStart } = {}): Db {
     await c.connect();
     return c;
   }
-  const dieBasis = () => initSchema(ownConnection, o.firstStart);
+  const initBase = () => initSchema(ownConnection, o.firstStart);
 
   const access: Db = {
     pool,
@@ -453,8 +461,8 @@ export function createDb(k: DbConfig, o: { firstStart?: FirstStart } = {}): Db {
       await query(r, sql);
     },
     transaction,
-    initSchema: dieBasis,
-    initSchemaOnce: () => initSchemaOnce(pool, dieBasis),
+    initSchema: initBase,
+    initSchemaOnce: () => initSchemaOnce(pool, initBase),
     ownConnection,
     withCommitCompanion,
     notification: new Notification(k.connection, (sql, p) => run(sql, p)),
@@ -486,6 +494,15 @@ export function createDb(k: DbConfig, o: { firstStart?: FirstStart } = {}): Db {
         )
       ).rows[0]?.may === true,
     settingOpensAccount: () => settingOpensAccount(pool),
+    webSignInTablesOpen: async () => {
+      const r = await systemWebPool.query<{ tables: string[]; superuser: boolean }>(
+        `SELECT ARRAY(SELECT t FROM unnest(ARRAY['user_sessions', 'second_factor', 'second_factor_codes']) t
+                       WHERE to_regclass('public.' || t) IS NOT NULL
+                         AND has_table_privilege('public.' || t, 'SELECT, INSERT, UPDATE, DELETE')) AS tables,
+                (SELECT rolsuper FROM pg_roles WHERE rolname = current_user) AS superuser`,
+      );
+      return { tables: r.rows[0]?.tables ?? [], superuser: r.rows[0]?.superuser === true };
+    },
   };
   return access;
 }

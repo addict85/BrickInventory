@@ -1,5 +1,4 @@
-// Building blocks for views (detail row, loading indicator, empty and error state): what should look the
-// same everywhere is built in one place.
+// Building blocks for views, so what should look the same is built in one place.
 import { api } from '../generic/api.js';
 import { ico, G, setHtml } from '../generic/dom.js';
 import { counted, fmtBig, fmtPct, isGift, todayIso } from '../generic/format.js';
@@ -39,8 +38,7 @@ export function detailRow(label, value, o = {}) {
  * @param {{ class?: string, small?: boolean }} [o]  small: an area, e.g. for the chart; class: e.g. extra padding
  */
 export function loadDisplay(text, o = {}) {
-  // Without text only the spinner — that is how the parts summary does it, where it already says next to it what is
-  // being waited for.
+  // Without text only the spinner, where the text next to it already says what is awaited.
   const content = o.small
     ? html`<div class="skeleton-surface"></div>`
     : html`<div class="skeleton-row"></div><div class="skeleton-row"></div><div class="skeleton-row short"></div>`;
@@ -71,10 +69,7 @@ export function skeletonRows(count, text) {
 }
 
 /**
- * A value that may be missing — otherwise an empty field stands in the row.
- *
- * The callers wrote `${x || '—'}` or `${x ?? '–'}` for this, with two different dashes. Here it is
- * one.
+ * One dash for a missing value instead of `x || '—'` and `x ?? '–'`.
  * @param {unknown} value
  */
 export function orStroke(value) {
@@ -95,13 +90,12 @@ function errorState(o) {
 }
 
 /**
- * Did loading a list fail? Then a list already shown stays (with a message), otherwise
- * `target` shows the error state.
+ * A list already shown stays (with a message), otherwise `target` shows the error state.
  * @param {HTMLElement|null} target
  * @template D
- * @param {D} d          response of api() — null counts as an error
+ * @param {D} d response of api(); null counts as an error
  * @param {{ again: string, arg?: string, keep?: boolean, title?: string }} o
- * @returns {d is Extract<D, { success: false }>} true if it was an error and the caller should stop
+ * @returns {d is Extract<D, { success: false }>} true if the caller should stop
  */
 export function listLoadError(target, d, o) {
   const a =
@@ -131,10 +125,9 @@ export function listLoadError(target, d, o) {
 }
 
 /**
- * A server error (5xx) tells a layperson nothing. What is shown is what they can do; the raw text is under
- * "details" for the report to the admin. The admin themselves gets the way to the log. 4xx texts
- * are written understandably by the server itself.
- * @param {{ networkError?: boolean, status?: number, error?: unknown, waitSec?: unknown } | null | undefined} d response of api()
+ * A 5xx tells a layperson nothing: show what they can do, the raw text under "details". 4xx texts come
+ * readable from the server.
+ * @param {{ networkError?: boolean, status?: number, error?: unknown, errorCode?: number, waitSec?: unknown } | null | undefined} d response of api()
  * @returns {{ reason: string, details?: string }}
  */
 export function clearerReason(d) {
@@ -144,7 +137,7 @@ export function clearerReason(d) {
   if (!d || (d.status ?? 0) >= 500 || !d.error)
     return {
       reason: tRaw(loggedInAccount?.isAdmin ? 'list.server_error_admin' : 'list.server_error'),
-      details: d?.error ? String(d.error) : undefined,
+      details: d?.errorCode ? tRaw('api.error_code', { status: d.errorCode }) : d?.error ? String(d.error) : undefined,
     };
   return { reason: String(d.error) };
 }
@@ -160,13 +153,11 @@ export function partsBreakdown(fromSets, single) {
 }
 
 /**
- * The keyboard path of a clickable table row: a real button in a cell. The row itself stays
- * clickable for the mouse but no longer takes focus; a focusable <tr> told screen readers neither
- * role nor target.
+ * A real button in a cell: a focusable <tr> told screen readers neither role nor target. The <span>
+ * keeps the space in "Brick 2 x 4 (Black)" inside the flex button.
  * @param {{ click: string, arg?: string | number, arg2?: string | number, arg3?: string | number }} target
- * @param {import('../core/escaping.js').Markup | string} visible  content of the cell
- * @param {string} name  name of the button; contains the visible text
- * Content in a <span>: in the flex button the space in "Brick 2 x 4 (Black)" would otherwise disappear.
+ * @param {import('../core/escaping.js').Markup | string} visible content of the cell
+ * @param {string} name name of the button; contains the visible text
  */
 export function rowsButton(target, visible, name) {
   return html`<button type="button" class="row-open" data-click="${target.click}"${target.arg !== undefined ? html` data-arg="${target.arg}"` : ''}${target.arg2 !== undefined ? html` data-arg2="${target.arg2}"` : ''}${target.arg3 !== undefined ? html` data-arg3="${target.arg3}"` : ''} aria-label="${name}"><span>${visible}</span></button>`;
@@ -188,14 +179,14 @@ export function tileOpen(o) {
   return html`<button type="button" class="tile-open" tabindex="-1" data-click="${o.click}"${args}${o.k.attr}${key}>${prefix}${o.label}</button>`;
 }
 
-/** A tile's name only from number and name, the rest as description: an aria-label missed "label in
- * name". @param {number} [parts] describing elements; `k.teil(i)` gives id and aria-hidden */
+/** Name from number and name only, the rest as description ("label in name").
+ * @param {number} [parts] describing elements; `k.part(i)` gives id and aria-hidden */
 export function tileName(parts = 1) {
   const id = `tile-${++componentsState.tileNr}`;
   const ids = Array.from({ length: parts }, (_, i) => `${id}-${i + 1}`);
   return {
     attr: html` aria-describedby="${ids.join(' ')}"`,
-    teil: (/** @type {number} */ i) => html` id="${ids[i]}" aria-hidden="true"`,
+    part: (/** @type {number} */ i) => html` id="${ids[i]}" aria-hidden="true"`,
   };
 }
 
@@ -241,9 +232,7 @@ export function ownerBadges(item) {
 }
 
 /**
- * One badge per captured condition, from `conditions` from the server. New is the rule: on its own it is
- * only read out, so the card shows a badge where the condition is the exception (as the app does).
- * A table column passes `always`, where an empty cell would read as "unknown".
+ * New is the rule and gets a badge only with `always` (a table column, where empty reads as unknown).
  * @param {{ conditions?: string[] | null, condition?: string | null } | null | undefined} item
  */
 export function condBadges(item, always = false) {
@@ -294,9 +283,7 @@ export function closeCapture(kind) {
 }
 
 /**
- * Upload the chosen CSV file and report the result — one version for parts, figures, wishlist and
- * alerts. Skipped rows and additional hints are in the message everywhere, otherwise a patchy
- * import would look like a complete one.
+ * Skipped rows and hints go into the message, otherwise a patchy import looks complete.
  * @typedef {{ success: boolean, error?: string, added?: number, updated?: number, errors?: number,
  *   skipped?: number, skipped_hint?: string, [field: string]: unknown }} CsvResult
  * @param {{ field: string, path: string, fields?: Record<string, string>,

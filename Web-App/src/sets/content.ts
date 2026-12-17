@@ -188,15 +188,35 @@ async function storeSetMinifigs(
   n: string,
   figs: Array<{ fig_number: string; fig_name: string | null; quantity: number; image_url: string | null }>,
 ) {
-  for (const f of figs) {
-    let image = f.image_url || null;
-    if (!image)
-      image =
-        valueOr(await attempts('sets:minifig-info', k.externalSources.sources.getMinifigInfo(f.fig_number)), null)
-          ?.image_url || null;
-    await k.catalog.rememberMinifig(f.fig_number, f.fig_name, image);
-    await k.catalog.rememberSetMinifigs(n, [{ figNumber: f.fig_number, quantity: f.quantity }]);
-  }
+  const imageOf = async (f: (typeof figs)[number]) =>
+    f.image_url ||
+    valueOr(await attempts('sets:minifig-info', k.externalSources.sources.getMinifigInfo(f.fig_number)), null)
+      ?.image_url ||
+    null;
+  const images = await mapLimited(figs, MINIFIG_INFO_PARALLEL, imageOf);
+  await k.catalog.rememberMinifigs(
+    figs.map((f, i) => ({ figNumber: f.fig_number, figName: f.fig_name, imageUrl: images[i] ?? null })),
+  );
+  await k.catalog.rememberSetMinifigs(
+    n,
+    figs.map(f => ({ figNumber: f.fig_number, quantity: f.quantity })),
+  );
+}
+
+/** Rebrickable throttles per key: a few lookups at once, not one per figure of a large set. */
+const MINIFIG_INFO_PARALLEL = 4;
+
+async function mapLimited<T, R>(items: T[], limit: number, f: (item: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await f(items[i]!);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
 }
 
 /** Only for sets in scope and throttled: every import can cost Rebrickable quota. */

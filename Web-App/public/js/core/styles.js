@@ -1,7 +1,5 @@
-// The CSP forbids style attributes, so injected markup cannot reshape the page. Layout lives in CSS
-// classes and visibility in the hidden attribute; values that are only known at runtime come through
-// their own attributes with a fixed shape: a color, a number. They cannot set more than this one
-// property each.
+// The CSP forbids style attributes, so injected markup cannot reshape the page: layout in classes,
+// runtime values through attributes of a fixed shape (a color, a number), one property each.
 const COLOR = /^(#[0-9A-Fa-f]{6}|var\(--[a-z0-9-]+\))$/;
 const NUMBER = /^\d{1,5}(\.\d{1,3})?$/;
 /** @type {Array<[string, (el: HTMLElement, v: string) => void]>} */

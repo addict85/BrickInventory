@@ -29,7 +29,9 @@ const { noDb } = require('../helpers/db');
 const db = testData();
 const express = require(path.join(ROOT, 'node_modules', 'express'));
 const session = require(path.join(ROOT, 'node_modules', 'express-session'));
-const pgSession = require(path.join(ROOT, 'node_modules', 'connect-pg-simple'))(session);
+const { FunctionSessionStore } = require('../helpers/sources').buildAndRequire()(
+  'src/account/session/functionStore.js',
+);
 
 test('upper limits for sessions, tokens and priority', { concurrency: 1 }, async t => {
   try {
@@ -94,9 +96,7 @@ test('upper limits for sessions, tokens and priority', { concurrency: 1 }, async
     const app = express();
     app.use(
       session({
-        store: _req('src/account/session/sessionStore.js').hashSessionIds(
-          new pgSession({ pool: db.pool, tableName: 'user_sessions' }),
-        ),
+        store: _req('src/account/session/sessionStore.js').hashSessionIds(new FunctionSessionStore(db.pool, 86400)),
         secret: 'grenze-test-geheimnis-lang-genug',
         resave: false,
         saveUninitialized: false,

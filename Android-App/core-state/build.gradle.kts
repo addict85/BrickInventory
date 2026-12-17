@@ -1,6 +1,7 @@
-// What the areas share without knowing each other: the scope (Scope.kt), texts, the foundation
-// of the area ViewModels and the AppViewModel — without Compose; the surroundings of destinations
-// live in core-navigation. What only the app knows (widget) comes in as an interface.
+// What the areas share without knowing each other: the session (state.session), the scope (Scope.kt),
+// texts, the foundation of the area ViewModels, the AppViewModel and the purchases of an entry
+// (state.purchases) — without Compose; the surroundings of destinations live in core-navigation.
+// What only the app knows (widget) comes in as an interface.
 plugins {
     alias(libs.plugins.brickinventory.android.library)
     alias(libs.plugins.brickinventory.android.unittests)
@@ -17,7 +18,6 @@ dependencies {
     api(project(":core-model"))
     implementation(project(":core-ui-state"))
     implementation(project(":core-data-api"))
-    implementation(project(":core-session"))
     implementation(project(":core-resources"))
     implementation(libs.androidx.core.ktx)
     api(libs.androidx.lifecycle.runtime.ktx)
@@ -26,10 +26,12 @@ dependencies {
     api(libs.androidx.lifecycle.viewmodel)
 
     testFixturesApi(testFixtures(project(":core-data")))
-    testFixturesApi(testFixtures(project(":core-session")))
+    // The outbox's report to the screens (testStockReconciliation).
+    testFixturesApi(testFixtures(project(":core-data-sync")))
+    // Sessions and the sign-out fake build on their own coroutines.
+    testFixturesImplementation(libs.kotlinx.coroutines.android)
     testFixturesImplementation(project(":core-data"))
     testFixturesImplementation(project(":core-ui-state"))
-    testFixturesImplementation(project(":core-session"))
     testFixturesImplementation(project(":core-offline"))
     // The tests assemble real repositories and the preview store; the main code sees only core-data-api.
     testImplementation(project(":core-data"))

@@ -123,10 +123,9 @@ test('session ids are stored hashed', { concurrency: 1, timeout: 60_000 }, async
     const cookie = await signIn();
     const sid = idFrom(cookie);
     const { accessAppliesStill } = _req('src/account/http/accessWatch.js');
-    const session = require(path.join(__dirname, '..', '..', 'node_modules', 'express-session'));
-    const pgSession = require(path.join(__dirname, '..', '..', 'node_modules', 'connect-pg-simple'))(session);
+    const { FunctionSessionStore } = _req('src/account/session/functionStore.js');
     const store = _req('src/account/session/sessionStore.js').hashSessionIds(
-      new pgSession({ pool: db.systemPool, tableName: 'user_sessions', createTableIfMissing: false }),
+      new FunctionSessionStore(db.systemPool, 86400),
     );
     const sessionObj = (await db.get('SELECT sess FROM user_sessions WHERE sid = $1', [sessionDigest(sid)])).sess;
     const req = { session: sessionObj, sessionID: sid, sessionStore: store, headers: {} };

@@ -15,12 +15,12 @@ jedem Push, der `Android-App/` berührt. Der Job `build` macht nacheinander:
 4. `assembleRelease bundleRelease`
 5. `:app:lintRelease` (Warnungen sind Fehler) und `detekt` (Baseline leer)
 6. Rückstand der Abhängigkeiten melden (`tools/versions-check.py`)
-7. Mutationstests: `:core-security:pitest :core-network:pitest :core-offline:pitest :core-data:pitest :core-auth:pitest`
+7. Mutationstests: `:core-security:pitest :core-network:pitest :core-offline:pitest :core-data-sync:pitest :core-auth:pitest`
    (`build-logic/…/Mutation.kt`); rot unter der Schwelle im Build-Skript des
    Moduls, die Punktzahl steht in der Zusammenfassung des Laufs
    (schreibt die pitest-Aufgabe selbst). In core-offline laufen nur die JVM-Tests (Room-
-   und SQLCipher-Tests brauchen Robolectric). In core-data mutiert pitest nur den Ausgang
-   (`data.local` ohne die WorkManager-Worker) und führt nur dessen reine JVM-Tests aus
+   und SQLCipher-Tests brauchen Robolectric). In core-data-sync mutiert pitest den Ausgang
+   (ohne den WorkManager-Worker) und führt nur dessen reine JVM-Tests aus
    (`targetTests` im Build-Skript): Die übrigen Tests brauchen Robolectric oder den
    Testserver, beides läuft in den pitest-Minions nicht. Die Schnittstellen zum Server
    sind dort Proxys (`ServerSenderTest`), der Ausgang liegt im Speicher (`OutboxBench`).
@@ -109,9 +109,19 @@ Beispielsammlung an – Name und Passwort zufällig, nur in diesem Lauf –, nim
 legt es als Artefakt `baseline-profile` ab und schlägt es als Pull-Request auf dem Zweig
 `baseline-profile/<basis>` vor. Geheimnisse oder Variablen im Repository braucht er nicht.
 
+Im selben Modul liegen die Makrobenchmarks: Kalt- und Warmstart (`StartupBenchmark`,
+`StartupTimingMetric`) und Bildzeiten beim Blättern durch die Galerie
+(`GalleryScrollBenchmark`, `FrameTimingMetric`). Sie teilen Anmeldung und Gerät mit dem
+Generator (`AppSession.kt`) und laufen gegen den Build-Typ `benchmarkRelease`, also den
+Release mit Profil. Der Workflow `android-benchmark.yml` misst sie wöchentlich und auf Abruf mit
+demselben Testserver und vergleicht die Mediane mit
+`baselineprofile/benchmark-thresholds.json` (Schwellen für den CI-Emulator, nicht für ein
+Telefon). Lokal: `./gradlew :baselineprofile:pixel6Api34ProfileBenchmarkReleaseAndroidTest
+-Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.enabledRules=Macrobenchmark`.
+
 - Jede Gegenprobe steht im Kopf ihres Tests: was kaputt gemacht wurde und welcher
-  Test rot war. `core-security`, `core-network`, `core-offline` und `core-data` (Paket
-  `data.local`) prüft zusätzlich pitest mit einer Schwelle.
+  Test rot war. `core-security`, `core-network`, `core-offline`, `core-data-sync` und
+  `core-auth` prüft zusätzlich pitest mit einer Schwelle.
 - ViewModel- und Oberflächentests laufen im Takt: `PathServer.onTick()` antwortet
   ohne Netz im aufrufenden Faden und liest jede Antwort gegen das DTO der Methode.
 

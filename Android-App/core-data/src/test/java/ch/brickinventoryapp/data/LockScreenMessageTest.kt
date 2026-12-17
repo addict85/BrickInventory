@@ -5,7 +5,7 @@ import android.content.Context
 import androidx.core.app.NotificationCompat
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.data.device.onlyUnlocked
-import ch.brickinventoryapp.data.local.RedemptionWorker
+import ch.brickinventoryapp.data.redemption.RedemptionWorker
 import ch.brickinventoryapp.resources.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

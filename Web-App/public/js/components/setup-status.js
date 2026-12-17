@@ -6,10 +6,8 @@ import { toast } from '../generic/messages.js';
 import { viewState } from '../core/view-state.js';
 import { registerTarget } from '../core/targets.js';
 
-// ═══ Setup status (server: routes/api/setup.ts) ═
-// The login page checks with this what is still missing before the first account, and
-// explains installing the root certificate. The response carries only flags and the public
-// certificate (src/profile/setupStatus.ts) — no accounts, no keys.
+// Setup status (routes/api/setup.ts): what is missing before the first account; only flags and the
+// public certificate, no accounts or keys.
 
 /** Order of the checks; the texts sit as fixed keys next to them, so every i18n key can be found by
  * searching. */

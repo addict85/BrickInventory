@@ -5,9 +5,7 @@ import { FORM_LIMITS, totalSufficesFor } from '../../src/http/fileUpload';
 import { FOREIGN_FILE_CSP } from '../../src/http/serveFile';
 import { DomainError, fileError, type ErrorCode, failDomain } from '../../src/infra/errorTexts';
 import { GAP_SEC, TICKET_SEC, readAs, masked, type VoucherRow } from '../../src/vouchers';
-import { accessGuards } from '../../src/account/http/inbox';
-import { accountGate } from '../../src/account/http/requestLimits';
-import { requireRevealRelease } from '../../src/account/http/revealRelease';
+import { accessGuards, accountGate, requireRevealRelease } from '../../src/account/http';
 import { pageFrom } from '../../src/infra/page';
 import { contractRouter, type ContractRequest, type Reply } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
@@ -35,7 +33,7 @@ function locked(reason: string, waitSeconds: number): never {
       ? ['too_many_requests', { minutes: min }]
       : reason === 'botschutz'
         ? ['balance_bot_protection', { min }]
-        : ['balance_interval', { sek: GAP_SEC, wait: waitSeconds }];
+        : ['balance_interval', { seconds: GAP_SEC, wait: waitSeconds }];
   throw new DomainError('too_many', code, vars, { reason, waitSeconds });
 }
 
@@ -95,7 +93,7 @@ async function postVouchersPdf(d: Deps, req: ContractRequest<'POST /api/v2/vouch
   if (!req.file) failDomain('invalid', 'no_file');
   const r = await d.vouchers.voucherFromPdf(req.apiUser.user_id, req.file.buffer, req.input);
   // Its own block so the frontend can tell from one field which case happened.
-  if (r.kind === 'stapel') return { multiple: r.report };
+  if (r.kind === 'batch') return { multiple: r.report };
   return { voucher: forOuter(r.row), parsed: readAs(r.parsed) };
 }
 

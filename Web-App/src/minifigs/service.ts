@@ -18,16 +18,16 @@ export async function partsOfMinifig(kx: MinifigsContext, figNumber: string) {
 
   const partRows = await kx.minifigParts.inventoryPartsOfMinifig(invId);
 
-  let kat = await catalogParts(kx, figNumber);
-  if (!kat.length || kat.some(r => !r.bl_part_number || r.bl_part_number === r.part_number)) {
+  let catalogRows = await catalogParts(kx, figNumber);
+  if (!catalogRows.length || catalogRows.some(r => !r.bl_part_number || r.bl_part_number === r.part_number)) {
     const parentSet = await kx.minifigParts.setWithMinifig(figNumber);
     const enrich = parentSet
       ? kx.catalogSync.enrichSetMinifigs(parentSet.set_number)
       : kx.catalogSync.enrichSetParts(figNumber);
     await enrich.catch(logAndContinue('figs:enrich'));
-    kat = await catalogParts(kx, figNumber);
+    catalogRows = await catalogParts(kx, figNumber);
   }
-  const byPart = new Map(kat.map(r => [`${r.part_number}|${r.color_id}`, r]));
+  const byPart = new Map(catalogRows.map(r => [`${r.part_number}|${r.color_id}`, r]));
   const parts = partRows.map(p => {
     const k = byPart.get(`${p.part_number}|${p.color_id}`);
     return {
@@ -45,5 +45,5 @@ export async function partsOfMinifig(kx: MinifigsContext, figNumber: string) {
       )
       .catch(logAndContinue('figs:download-set-images'));
   });
-  return { parts, source: kat.length ? 'enriched' : 'csv_cache' };
+  return { parts, source: catalogRows.length ? 'enriched' : 'csv_cache' };
 }

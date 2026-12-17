@@ -29,21 +29,6 @@ const TARGET_DARK_KT = path.join(path.dirname(TARGET_KT), 'DarkTokens.kt');
 const HINT = 'GENERATED from shared/design-tokens.json — do NOT edit by hand.';
 
 /**
- * CSS names for the few token keys of the shared file that are still German. The app
- * reads the same keys (DarkTokens.kt), so the file keeps them and only the web side
- * translates — one place instead of every stylesheet.
- */
-const CSS_NAMES = {
-  'auf-primaer': 'on-primary',
-  'a-schrift': 'a-text',
-  gewinn: 'profit',
-  faecher: 'fan',
-  stein: 'brick',
-};
-/** @param {string} key token key or list prefix in shared/design-tokens.json */
-const cssToken = key => CSS_NAMES[/** @type {keyof typeof CSS_NAMES} */ (key)] ?? key;
-
-/**
  * Wrap text into lines, word by word: a regex once swallowed words at the line ends,
  * and a wrap that loses text is worse than none.
  * @param {string} text @param {number} [width] @returns {string[]}
@@ -82,7 +67,7 @@ function buildCss(data) {
               ),
             ]
           : [];
-        return [...before, `  --${cssToken(name)}: ${value};`];
+        return [...before, `  --${name}: ${value};`];
       })
       .join('\n');
     return `${selector} {\n${lines}\n}`;
@@ -114,7 +99,7 @@ function buildCss(data) {
   }
   // Enumerated colour series: one loop over the lists instead of a copied block per theme.
   for (const list of Object.values(data.listen || {})) {
-    const prefix = cssToken(list.praefix);
+    const prefix = list.praefix;
     const lines = list.werte
       .map((/** @type {string} */ value, /** @type {number} */ i) => `  --${prefix}-${i}: ${value};`)
       .join('\n');
@@ -272,4 +257,4 @@ if (require.main === module) {
 }
 
 // For the check: the same calculation, without writing.
-module.exports = { buildCss, buildKotlin, buildKotlinDark, cssToken, SOURCE, TARGET_CSS, TARGET_KT, TARGET_DARK_KT };
+module.exports = { buildCss, buildKotlin, buildKotlinDark, SOURCE, TARGET_CSS, TARGET_KT, TARGET_DARK_KT };

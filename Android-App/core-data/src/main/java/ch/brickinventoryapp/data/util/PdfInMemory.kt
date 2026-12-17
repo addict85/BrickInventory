@@ -29,7 +29,7 @@ internal suspend fun loadPdfIntoMemory(
     }
 
 /** Reads an answer's PDF up to [limit] bytes; an announced or actual length above it fails. Blocking. */
-internal suspend fun readPdfIntoMemory(body: ResponseBody, limit: Long, progress: (loaded: Long, total: Long) -> Unit): ByteArray {
+public suspend fun readPdfIntoMemory(body: ResponseBody, limit: Long, progress: (loaded: Long, total: Long) -> Unit): ByteArray {
     val total = body.contentLength()
     if (total > limit) throw IOException("PDF too large: $total bytes")
     val content = ByteArrayOutputStream(if (total > 0) total.toInt() else 64 * 1024)

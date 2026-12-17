@@ -7,10 +7,8 @@ export interface RenumberedHoldings {
   merged_acquisitions: number;
 }
 
-/** One account, in the caller's transaction. Acquisitions of the same day, condition and price
- * merge their quantities (the unique index would refuse two rows); parts and figures of the set are
- * catalog copies, so a duplicate at the target is the same fact. A merged source row stays until
- * dropRenumberedSet(): rows of higher owners still point at it. */
+/** In the caller's transaction. Same day, condition and price merge (the unique index would refuse two);
+ * a merged source row stays until dropRenumberedSet(), since higher owners still point at it. */
 export async function renumberHoldings(
   db: DbInterface,
   uid: number,

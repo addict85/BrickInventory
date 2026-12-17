@@ -1,11 +1,10 @@
 /** The pages of the UI: images under /images/ and the links from emails.
  * The fallback to the start page stays the last route in server.ts. */
 import express from 'express';
-import { sendStartPage, tokenToFragment } from '../src/profile/http/startPage';
-import { deliverImage } from '../src/images/http/imageDelivery';
-import { guardFor } from '../src/account/http/inbox';
-import { loginOrGuest } from '../src/shares/http/guestGuard';
-import { sendSharePage } from '../src/shares/http/sharePage';
+import { sendStartPage, tokenToFragment } from '../src/profile/http';
+import { deliverImage } from '../src/images/http';
+import { guardFor } from '../src/account/http';
+import { loginOrGuest, sendSharePage } from '../src/shares/http';
 import type { Services } from '../src/services';
 
 export function buildPagesRouter(

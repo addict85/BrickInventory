@@ -1,26 +1,23 @@
 package ch.brickinventoryapp.network.util
 
 import ch.brickinventoryapp.model.time.Clock
+import ch.brickinventoryapp.model.trust.RequestSigner
 import ch.brickinventoryapp.network.di.proceedSigned
 import okhttp3.Interceptor
 import okhttp3.Request
+import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import okio.Buffer
+import okio.HashingSink
+import okio.blackholeSink
+import okio.buffer
 import java.io.IOException
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Base64
 import java.util.Date
 import java.util.concurrent.atomic.AtomicLong
-
-/**
- * The device's request key (core-security, Keystore). Null while there is none: the request then goes out
- * unsigned, which the server accepts only for an access that never registered a key.
- */
-public fun interface RequestSigner {
-    public fun sign(message: ByteArray): ByteArray?
-}
 
 /** The server's clock as its Date header shows it: a proof must lie within two minutes of it, the device's may not. */
 public class ServerClock(private val local: () -> Long = Clock.System::now) {
@@ -45,10 +42,15 @@ public class ServerClock(private val local: () -> Long = Clock.System::now) {
 internal object RequestProof {
     const val HEADER: String = "X-Request-Proof"
 
-    /** One body, written once: the bytes hashed are the bytes sent, also for a one-shot or multipart body. */
+    /**
+     * A one-shot body is read into memory once, so the bytes hashed are the bytes sent. A body that can be
+     * written again (bytes, a file, multipart of these) stays as it is: [signed] hashes it while writing it
+     * into a digest, and OkHttp writes the same bytes once more to the network.
+     */
     fun buffered(request: Request): Request {
         val body = request.body ?: return request
         if (body.isDuplex()) throw IOException("A duplex body cannot be signed")
+        if (!body.isOneShot()) return request
         val bytes = Buffer().also(body::writeTo).readByteArray()
         return request.newBuilder().method(request.method, bytes.toRequestBody(body.contentType())).build()
     }
@@ -60,7 +62,7 @@ internal object RequestProof {
             .takeIf { it.isNotBlank() } ?: return request
         val ts = clock.nowSeconds()
         val nonce = URL.encodeToString(ByteArray(NONCE_BYTES).also(random::nextBytes))
-        val body = URL.encodeToString(sha256(Buffer().also { request.body?.writeTo(it) }.readByteArray()))
+        val body = URL.encodeToString(digest(request.body))
         val lines = listOf(
             "BrickInventory-Request/$VERSION",
             request.method,
@@ -88,6 +90,13 @@ internal object RequestProof {
     }
 
     private fun sha256(bytes: ByteArray): ByteArray = MessageDigest.getInstance("SHA-256").digest(bytes)
+
+    /** SHA-256 of the body as it is written, without holding its bytes. */
+    private fun digest(body: RequestBody?): ByteArray {
+        val hashing = HashingSink.sha256(blackholeSink())
+        hashing.buffer().use { sink -> body?.writeTo(sink) }
+        return hashing.hash.toByteArray()
+    }
 
     private fun hex(bytes: ByteArray): String = bytes.joinToString("") { "%02x".format(it) }
 

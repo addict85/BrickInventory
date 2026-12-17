@@ -1,6 +1,6 @@
 import type * as repo from './repository/catalogSearch';
 
-import { fileMaster, imageIfPresent, resolveImageLocal } from '../images';
+import { fileMaster, imageIfPresent, preloadImageLocals, resolveImageLocal } from '../images';
 import { resolveSingle, resolveViaInterface } from './bricklinkLink';
 import { forSet } from './priceComparison';
 import { newestInventory } from './rbInventory';
@@ -9,6 +9,7 @@ import { Cache } from '../infra/cache';
 import { attempts } from '../infra/result';
 import { failDomain, notFound } from '../infra/errorTexts';
 import { reportError } from '../infra/error';
+import { keysetRequest, nextCursor } from '../infra/keyset';
 import { RebrickableLocked, RebrickableThrottled } from '../externalSources';
 import { setDetails } from './rebrickableCatalog';
 import type { CatalogContext } from './context';
@@ -22,7 +23,7 @@ const themesStorage = (k: CatalogContext) =>
   k.compartments.slot('themeTree', () => new Cache<0, ThemeTree>(1, { ms: THEME_CACHE_TTL, now: () => k.clock.now() }));
 
 async function getThemeTree(k: CatalogContext): Promise<ThemeTree> {
-  const remembered = themesStorage(k).hole(0);
+  const remembered = themesStorage(k).get(0);
   if (remembered) return remembered;
   const rows = await k.catalogSearch.themes();
   const byId = new Map<number, ThemeNode>();
@@ -113,6 +114,7 @@ export async function yearDistribution(k: CatalogContext, userId: number, f: Cat
   return k.catalogSearch.setsPerYearFiltered(scope, await choose(k, { q: f.q, themeId: f.themeId }), descending);
 }
 
+/** `keyset`: page by cursor (keysetRequest); the count runs on its first page or when asked for. */
 export async function catalogPage(
   k: CatalogContext,
   userId: number,
@@ -120,14 +122,18 @@ export async function catalogPage(
   sortRaw: unknown,
   page: number,
   limit: number,
+  keyset: { cursor?: string | undefined; with_total?: boolean | undefined } = {},
 ) {
   const choice = await choose(k, f);
   const scope = await k.household.scopeIds(userId);
-  const [total, sets] = await Promise.all([
-    k.catalogSearch.catalogCount(scope, choice),
-    k.catalogSearch.catalogRows(scope, choice, sortRaw, limit, (page - 1) * limit),
+  const ks = keysetRequest(keyset.cursor, k.catalogSearch.catalogKeyLength(sortRaw), keyset.with_total);
+  const [counted, sets] = await Promise.all([
+    ks?.knownTotal != null ? null : k.catalogSearch.catalogCount(scope, choice),
+    k.catalogSearch.catalogRows(scope, choice, sortRaw, limit, (page - 1) * limit, ks?.after ?? null),
   ]);
+  const total = counted ?? ks?.knownTotal ?? 0;
   const tree = await getThemeTree(k);
+  await preloadImageLocals(sets.map(s => s.image_local));
   // The list triggers no image work; missing images are fetched by the image proxy.
   return {
     total,
@@ -139,6 +145,7 @@ export async function catalogPage(
       image_local: resolveImageLocal(s.image_local) ?? null,
       theme_name: tree.pathName.get(s.theme_id) || null,
     })),
+    ...(ks ? { next_cursor: nextCursor(sets, limit, total, r => k.catalogSearch.catalogSortKey(sortRaw, r)) } : {}),
   };
 }
 

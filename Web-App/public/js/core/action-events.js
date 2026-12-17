@@ -1,7 +1,6 @@
 /**
- * Except for click, every delegated event only accepts the handlers listed here for it
- * (generic/actions.js). Data of its own so that scripts/build-frontend.js checks it against the markup:
- * every non-click handler name in the markup stands here, and every entry is still used there.
+ * Except click, a delegated event only takes the handlers listed here; build-frontend.js checks the list
+ * against the markup both ways.
  * @type {Record<'change' | 'input' | 'blur' | 'keydown', string[]>}
  */
 export const ACTION_EVENTS = {

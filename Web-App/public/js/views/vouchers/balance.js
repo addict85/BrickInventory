@@ -7,9 +7,7 @@ import { toast, showError } from '../../generic/messages.js';
 import { vouchers } from '../../components/voucher-list.js';
 import { emit } from '../../core/events.js';
 
-// Query the LEGO balance on demand. The limit (one request per 30s across all users) is set by the
-// server; the UI obeys it: on 429 it waits waitSeconds and asks the same card again. A batch route would
-// otherwise hold a connection open for minutes.
+// The server limits balance queries; on 429 the UI waits waitSeconds and asks the same card again.
 
 /** How many times at most to retry the same card when the rate limit is braking. */
 const RETRY_LIMIT = 4;
@@ -25,16 +23,14 @@ const _wait = (/** @type {number} */ ms) => new Promise(r => setTimeout(r, ms));
 async function waitVisibly(seconds, number) {
   const status = G('vouchers-balance-status');
   for (let rest = seconds; rest > 0; rest--) {
-    if (status) status.textContent = tRaw('vouchers.balance_wait', { sek: rest, number: number });
+    if (status) status.textContent = tRaw('vouchers.balance_wait', { seconds: rest, number: number });
     await _wait(1000);
   }
 }
 
 /**
- * Query one card — without pacing, without reloading.
- *
- * Returns what the caller needs to know: whether it worked, and if not, whether it was the rate limit
- * (worth waiting for) or bot protection (then it STOPS — asking again is exactly what must not happen).
+ * Without pacing: says whether it was the rate limit (wait) or bot protection (stop, asking again is
+ * what must not happen).
  * @param {number | string} id
  * @returns {Promise<{ kind: 'ok', response: import('../../../../frontend-types/contract').BalanceReply } | { kind: 'space', waitSeconds: number } | { kind: 'botschutz' | 'error', error: string }>}
  */
@@ -112,9 +108,8 @@ async function queryBalance(id) {
   }
 }
 
-/** One voucher, retried while the server asks for spacing. @returns {Promise<'ok' | 'removed' | 'failed' | 'stop'>}
- * `stop`: bot protection — this is where it STOPS, not just skips this card. The remaining cards would hit
- * the same wall, and no more requests get generated in that case.
+/** Retried while the server asks for spacing; `stop` on bot protection ends the whole run.
+ * @returns {Promise<'ok' | 'removed' | 'failed' | 'stop'>}
  * @param {{ id: number, number: string }} g @param {() => void} progress */
 async function queryOneBalance(g, progress) {
   for (let attempt = 1; attempt <= RETRY_LIMIT; attempt++) {

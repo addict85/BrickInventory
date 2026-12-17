@@ -2,9 +2,9 @@ package ch.brickinventoryapp.state
 
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.CurrencyCode
-import ch.brickinventoryapp.session.AppUiState
-import ch.brickinventoryapp.session.testing.InMemoryAccountValues
-import ch.brickinventoryapp.session.testing.testSession
+import ch.brickinventoryapp.state.session.AppUiState
+import ch.brickinventoryapp.state.testing.InMemoryAccountValues
+import ch.brickinventoryapp.state.testing.testSession
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

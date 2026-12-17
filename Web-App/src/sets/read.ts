@@ -1,11 +1,12 @@
 import { forSet } from '../catalog';
 import { mergeInstructions } from '../instructions';
 import { NO_TILE } from '../finances';
-import { resolveImageLocal } from '../images';
+import { preloadImageLocals, resolveImageLocal } from '../images';
 import { reportError } from '../infra/error';
 import * as repo from './repository/sets';
 import { asIds, type Viewer, type ScopeInput as Scope } from '../household';
 import { clampPageSize, conditionFromAcquisitions, conditionsFromAcquisitions } from '../inventory';
+import { readTogether } from '../infra/area';
 
 // Read queries; condition from the acquisitions.
 
@@ -16,8 +17,9 @@ import type { SetsContext } from './context';
 type TileFields = { tile_value_total: number | null; tile_pnl_pct: number | null };
 type ValueSort = { key: (t: TileFields) => number | null; descending: boolean };
 
-/** Sorts by what finances compute per set (market value, development): SQL does not know these numbers,
- * so every set is valued first and the page is cut afterwards. Sets without a value come last. */
+/** Sorts by what finances compute per set (market value, development). The valuation has one path
+ * (finances/setValue.ts); a copy in SQL would be a second truth. So the filtered set numbers are valued
+ * first, and only the page's rows are read in full. Sets without a value come last. */
 const VALUE_SORTS: Record<string, ValueSort> = {
   value_desc: { key: t => t.tile_value_total, descending: true },
   value_asc: { key: t => t.tile_value_total, descending: false },
@@ -34,44 +36,65 @@ function byValue<T>(rows: T[], tileOf: (r: T) => TileFields, sort: ValueSort) {
   return keyed.map(k => k.r);
 }
 
-type PageCut = { size: number; offset: number } | null;
+type PageCut = { size: number; offset: number };
 
-/** The page of set rows with their tiles; a value sort reads every set and cuts the page after valuing. */
+/** Without page_size (older apps) a list stops here: a response must not hold an unbounded inventory.
+ * Far above any real collection, so those apps still get everything. */
+export const SET_UNPAGED_LIMIT = 5000;
+
+/** A value sort: every filtered set is valued, the page is cut from that order and only its rows are read. */
+async function valueSortedPage(
+  sk: SetsContext,
+  uids: number[],
+  viewer: number,
+  query: Query<'GET /api/v2/sets'>,
+  sort: ValueSort,
+  pageCut: PageCut,
+  themes: boolean,
+) {
+  const filter = { search: query.search, theme: query.theme, storage: query.storage };
+  const numbers = (await repo.filteredSetNumbers(sk.db, uids, filter)).map(r => r.set_number);
+  const tiles = await sk.finances.setTiles(viewer, uids, numbers);
+  const ordered = byValue(numbers, n => tiles.get(n) ?? NO_TILE, sort);
+  const page = ordered.slice(pageCut.offset, pageCut.offset + pageCut.size);
+  const listed = await repo.setList(sk.db, uids, { ...filter, only: page, page: null, themes });
+  const rowOf = new Map(listed.sets.map(r => [r.set_number, r]));
+  return {
+    sets: page.flatMap(n => rowOf.get(n) ?? []),
+    countRow: { c: ordered.length },
+    themeRows: listed.themeRows,
+    tiles,
+  };
+}
+
+/** The page of set rows with their tiles. */
 async function setPage(
   sk: SetsContext,
   uids: number[],
   viewer: number,
   query: Query<'GET /api/v2/sets'>,
   pageCut: PageCut,
+  paged: boolean,
 ) {
-  const { search, theme, sort, page = 1, page_size = null } = query;
+  const { search, theme, sort, page = 1 } = query;
   const valueSort = typeof sort === 'string' && Object.hasOwn(VALUE_SORTS, sort) ? VALUE_SORTS[sort]! : null;
-  const listed = await repo.setList(sk.db, uids, {
-    search,
-    theme,
-    sort: valueSort ? undefined : sort,
-    storage: query.storage,
-    page: valueSort ? null : pageCut,
-    themes: !!page_size && parseInt(String(page), 10) <= 1,
-  });
-  if (!valueSort) return { ...listed, tiles: null };
-  const tiles = await sk.finances.setTiles(
-    viewer,
-    uids,
-    listed.sets.map(r => r.set_number),
-  );
-  const ordered = byValue(listed.sets, r => tiles.get(r.set_number) ?? NO_TILE, valueSort);
-  return {
-    sets: pageCut ? ordered.slice(pageCut.offset, pageCut.offset + pageCut.size) : ordered,
-    countRow: pageCut ? { c: ordered.length } : null,
-    themeRows: listed.themeRows,
-    tiles,
-  };
+  const themes = paged && parseInt(String(page), 10) <= 1;
+  if (valueSort) return valueSortedPage(sk, uids, viewer, query, valueSort, pageCut, themes);
+  const filter = { search, theme, sort, storage: query.storage };
+  const listed = await repo.setList(sk.db, uids, { ...filter, page: pageCut, count: paged, themes });
+  // An unpaged list counts only when it reached the limit: then the total says what was cut.
+  const countRow =
+    !paged && listed.sets.length >= pageCut.size ? await repo.setCount(sk.db, uids, filter) : listed.countRow;
+  return { ...listed, countRow, tiles: null };
 }
 
 /** Filtering and sorting on the server, so that they work together with page-wise
- * loading. Without page_size everything — that is how the Android app calls. */
-export async function readSets(sk: SetsContext, userIdChoice: Viewer | Scope, query: Query<'GET /api/v2/sets'> = {}) {
+ * loading. Without page_size up to SET_UNPAGED_LIMIT — that is how older Android apps call. */
+export function readSets(sk: SetsContext, userIdChoice: Viewer | Scope, query: Query<'GET /api/v2/sets'> = {}) {
+  return readTogether(sk, t => readSetsIn(t, userIdChoice, query));
+}
+
+async function readSetsIn(sk: SetsContext, userIdChoice: Viewer | Scope, query: Query<'GET /api/v2/sets'>) {
   const userId = await sk.household.scopeFrom(userIdChoice);
   // asIds(), so that older callers with a bare ID keep working.
   const uids = asIds(userId);
@@ -79,10 +102,12 @@ export async function readSets(sk: SetsContext, userIdChoice: Viewer | Scope, qu
   // clients read.
   const { page = 1, page_size = null } = query;
   const size = page_size ? clampPageSize(page_size, 60) : null;
-  const pageCut = size ? { size: size, offset: (Math.max(1, parseInt(String(page), 10) || 1) - 1) * size } : null;
+  const pageCut = size
+    ? { size: size, offset: (Math.max(1, parseInt(String(page), 10) || 1) - 1) * size }
+    : { size: SET_UNPAGED_LIMIT, offset: 0 };
   // The tile's amounts come computed from finances, so that no client multiplies money.
   const viewer = typeof userIdChoice === 'object' && 'user' in userIdChoice ? userIdChoice.user : (uids[0] ?? 0);
-  const { sets, countRow, themeRows, tiles: valued } = await setPage(sk, uids, viewer, query, pageCut);
+  const { sets, countRow, themeRows, tiles: valued } = await setPage(sk, uids, viewer, query, pageCut, !!size);
 
   // Instructions only for the sets of THIS page; without sets both queries are dropped.
   const pageSetNumbers = sets.map(r => r.set_number);
@@ -104,6 +129,7 @@ export async function readSets(sk: SetsContext, userIdChoice: Viewer | Scope, qu
     userBySet.get(i.set_number).push(i);
   }
   const tiles = valued ?? (await sk.finances.setTiles(viewer, uids, pageSetNumbers));
+  await preloadImageLocals(sets.map(s => s.image_local));
   const mapped = sets.map(s => ({
     ...s,
     ...(tiles.get(s.set_number) ?? NO_TILE),
@@ -122,7 +148,7 @@ export async function readSets(sk: SetsContext, userIdChoice: Viewer | Scope, qu
   // One query for the whole page instead of one per row.
   const withOwners = await sk.household.attachOwners(uids, mapped);
 
-  // With a total count for infinite scroll; without pagination total is the length.
+  // With a total count for infinite scroll; without pagination total is the length unless the limit cut it.
   return {
     sets: withOwners,
     total: countRow ? countRow.c : mapped.length,

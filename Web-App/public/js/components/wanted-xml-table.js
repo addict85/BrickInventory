@@ -19,9 +19,7 @@ function outcomeTexts(p) {
   const future = !!xmlState.report?.preview;
   const outcome =
     tRaw(p.outcome === 'created' && !future ? 'wanted.out_created_done' : `wanted.out_${p.outcome}`) || p.outcome;
-  // The reason in the viewer's language. `reason` from the server is a German sentence — right for the log,
-  // wrong in an English table (seen exactly that way on the running server). If the code is missing (for
-  // outcome 'error' the exception message is there instead), the sentence stays as is.
+  // `reason` is a German sentence for the log; the code gives the viewer's language when there is one.
   const reason = p.reason_code ? t(`wanted.reason_${p.reason_code}`, { blColor: p.bl_color }) : p.reason || '';
   return { outcome, reason };
 }
@@ -42,10 +40,8 @@ function defaultConditionCell(p) {
 function correctionCells(p, i) {
   const correction = xmlState.corrections.get(i) || {};
 
-  // The values from the file, pre-filled and editable. Here any deviation from the original value counts
-  // as a correction — unlike the empty correction fields to the right, where empty means "left alone".
-  // Every field names its column and item: a screen reader would otherwise hear "spinner 1" with no tie to
-  // the row.
+  // Here any deviation from the file counts as a correction (unlike the empty fields to the right). Each
+  // field names column and item for screen readers.
   const id = p.bl_id;
   const field = (
     /** @type {string} */ name,
@@ -143,12 +139,7 @@ export function drawTable(d) {
   background(fillColorChoices(), 'wanted-xml-table:fillColorChoices');
 }
 
-/**
- * Fill the color dropdowns — AFTER drawing.
- *
- * /v2/parts/brick-colors goes over the network the first time; the table shouldn't wait for it. Until
- * then every dropdown shows "unchanged", and that is exactly the right default.
- */
+/** After drawing: the colors arrive over the network, and "unchanged" is the right default meanwhile. */
 async function fillColorChoices() {
   const colors = await loadBrickColors();
   if (!colors?.length) return;
@@ -189,9 +180,8 @@ function wantedCorrectionColor() {
 }
 
 /**
- * Per editable field: the value into the correction, or the text to put back into the field. Nothing
- * unusable is sent: the server would reject the whole correction, and the color next to it would be lost
- * too. @type {Record<string, (k: Record<string, unknown>, p: Item, raw: string) => string | undefined>}
+ * Nothing unusable is sent: the server would reject the whole correction, the color next to it too.
+ * @type {Record<string, (k: Record<string, unknown>, p: Item, raw: string) => string | undefined>}
  */
 const CORRECTION_FIELDS = {
   quantity: (k, p, raw) => {
@@ -220,9 +210,7 @@ const CORRECTION_FIELDS = {
 };
 
 /**
- * A pre-filled preview field (quantity, condition, purchase price). Its own handler, because it compares
- * against the report instead of checking for empty: typing back the original value takes the correction
- * back.
+ * Compares with the report instead of checking for empty: typing the original back takes the correction back.
  * @this {unknown}
  */
 function wantedCorrectionValue() {
@@ -261,9 +249,8 @@ function setCorrection(i, k) {
 
 registerActions({ wantedCorrectionColor, wantedCorrectionValue, wantedCorrectionNumber });
 
-/** The open file, the corrections (index → { rb_id?, rb_color? }) and the last report. The file stays
- * in memory until the import: the second step sends it again with the corrections, so the server
- * never has to keep someone else's file until they confirm. */
+/** The file stays in memory until the import and is sent again with the corrections, so the server never
+ * keeps someone else's file. */
 export const xmlState = {
   /** @type {File | null} */
   file: null,

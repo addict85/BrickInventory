@@ -363,6 +363,7 @@ export type CatalogSetsResponse = {
   page_size: number;
   pages: number;
   sets: CatalogSetItem[];
+  next_cursor?: string | null;
   [field: string]: unknown;
 };
 export type CatalogTheme = {
@@ -572,6 +573,7 @@ export type ErrorCode =
   | 'source_equals_target'
   | 'purchase_prices_required'
   | 'set_not_found'
+  | 'cursor_invalid'
   | 'set_number_invalid'
   | 'set_not_in_catalog'
   | 'catalog_not_loaded'
@@ -908,6 +910,7 @@ export type GET_api_v2_parts = {
     [field: string]: unknown;
   }>;
   degraded?: string[];
+  next_cursor?: string | null;
   [field: string]: unknown;
 };
 export type GuestAcquisition = {
@@ -1826,6 +1829,7 @@ export type LoginResponse = {
   never_expires: boolean;
   token_info?: TokenDetails | null;
   cookie_missing: boolean;
+  request_key_bound?: boolean;
   [field: string]: unknown;
 };
 export type LoginUser = {
@@ -2280,6 +2284,7 @@ export type PasskeyLogin = {
   never_expires: boolean;
   token_info?: TokenDetails | null;
   cookie_missing: boolean;
+  request_key_bound?: boolean;
   [field: string]: unknown;
 };
 export type PasskeyOnlyState = {
@@ -2653,6 +2658,12 @@ export type RegistrationStatusResponse = {
   forgot_password?: boolean;
   mail_delivery?: boolean;
   languages?: string[];
+  [field: string]: unknown;
+};
+export type RequestBindingResponse = {
+  success: true;
+  unbound_families: number;
+  required_from: string | null;
   [field: string]: unknown;
 };
 export type Restored = {
@@ -3428,6 +3439,7 @@ export type Route =
   | { m: 'POST'; p: '/v2/admin/price-probe'; a: Diagnose }
   | { m: 'POST'; p: '/v2/admin/redownload-missing-images'; a: AdminStarted }
   | { m: 'POST'; p: '/v2/admin/reimport-instructions'; a: InstructionsEnqueued }
+  | { m: 'GET'; p: '/v2/admin/request-binding'; a: RequestBindingResponse }
   | { m: 'POST'; p: '/v2/admin/trigger-csv-sync'; a: POST_api_v2_sets_import_csv_cancel }
   | { m: 'POST'; p: '/v2/admin/trigger-price-job'; a: AdminStarted }
   | { m: 'GET'; p: '/v2/alerts'; a: PriceAlertsResponse }
@@ -3435,6 +3447,7 @@ export type Route =
   | { m: 'GET'; p: '/v2/alerts/pending'; a: PendingAlertsResponse }
   | { m: 'DELETE'; p: '/v2/auth/account'; a: DELETE_api_v2_trash_id }
   | { m: 'POST'; p: '/v2/auth/approve-login'; a: DELETE_api_v2_trash_id }
+  | { m: 'POST'; p: '/v2/auth/bind-nonce'; a: KeyNonce }
   | { m: 'POST'; p: '/v2/auth/cancel-takeover'; a: DELETE_api_v2_trash_id }
   | { m: 'POST'; p: '/v2/auth/change-password'; a: GenericResponse }
   | { m: 'POST'; p: '/v2/auth/confirm-email'; a: DELETE_api_v2_trash_id }

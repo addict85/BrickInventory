@@ -44,10 +44,8 @@ export function convertedText(a, totals) {
 }
 
 /**
- * Price of an acquisition in its own currency. A market price the server inserted is not a
- * paid amount and therefore carries "≈".
- * A purchase in a foreign currency carries the ISO code ("79,99 USD", "$" could also be CAD or AUD) and the amount
- * that sums and finances compute with ("≈ 74,06 €", rate of the purchase day).
+ * An inserted market price is not a paid amount and carries "≈". A foreign currency shows its ISO code
+ * ("$" could be CAD) and the converted amount sums use.
  * @param {{ currency?: string | null, price_estimated?: boolean, account_price?: number | null }} a
  * @param {number | null | undefined} amount
  */

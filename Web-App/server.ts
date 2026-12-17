@@ -17,18 +17,15 @@ import { closeBufferAndTicks } from './startup/shutdown';
 import { registerCollectors, startMetricsServer } from './startup/metrics';
 import { inSystemContext } from './src/infra/accountContext';
 
-// Imports are hoisted, so this is the earliest point a statement can run: every later log line,
-// including those of module bodies that log lazily, then comes out as JSON.
+// The earliest statement after the hoisted imports: every later log line comes out as JSON.
 installLog();
 
-// Only log: a rejected promise is usually a side task without catch;
-// requests and jobs keep their state in the database. A restart would tear
-// down all running requests and streams for it (unlike uncaughtException).
+// Only log: usually a side task without catch, and a restart would tear down every running
+// request and stream. After an uncaught exception the state is uncertain; Docker restarts.
 process.on('unhandledRejection', (reason: unknown) => {
   log.error('[unhandledRejection] Unhandled promise rejection:', errorMessage(reason));
 });
 process.on('uncaughtException', err => {
-  // The state is uncertain afterwards (half-open transactions); Docker takes care of the restart.
   log.error('[uncaughtException] Uncaught exception:', err.stack || err.message);
   void emptyLog();
   setTimeout(() => process.exit(1), 500).unref();
@@ -44,11 +41,9 @@ function sessionSecret(): string {
   return r.secret;
 }
 
-/** Below Docker's default stop timeout of 10 s, so the process ends itself (and flushes its log)
- * before Docker sends SIGKILL. */
+/** Below Docker's 10 s stop timeout: the process exits and flushes its log before SIGKILL. */
 const SHUTDOWN_TIMEOUT_MS = 8000;
 
-/** What the start holds and the shutdown needs; a second signal finds `ending` set. */
 interface Run {
   ending: boolean;
   jobs: JobsRun | null;
@@ -79,7 +74,6 @@ async function shutdown(
       await new Promise<void>(resolve => httpServer.close(() => resolve()));
       log.info('[shutdown] no open HTTP connections left');
     }
-    // Running jobs stop safely and go back into the table.
     if (jobs && run.jobs) await stopJobs(services, run.jobs);
     await closeBufferAndTicks(access, services);
     await access.pool.end().catch(logAndContinue('server:end'));
@@ -92,9 +86,7 @@ async function shutdown(
   }
 }
 
-/** In operation a ban means data at risk (example database password, reset links in the log), so the
- * process refuses to run rather than serve; development skips bans so a laptop starts without a full
- * .env. Renamed and dropped variables only warn: an operator's old .env must keep working. */
+/** In operation a ban (data at risk) refuses the start; development skips bans, old names only warn. */
 function startChecks(k: ReturnType<typeof config>, web: boolean): void {
   if (k.operation) {
     const bans = startBans();
@@ -120,17 +112,14 @@ function startChecks(k: ReturnType<typeof config>, web: boolean): void {
 }
 
 async function startListeners(services: Services, web: boolean): Promise<void> {
-  // Hints into the log: one that fails holds up neither the start nor the others.
   const hints: [string, () => Promise<unknown>][] = [
     ['start:smtp-legacy', () => services.mail.reportSmtpLegacySetting()],
     ...services.account.addressHints(),
   ];
   if (web) for (const [where, hint] of hints) await hint().catch(logAndContinue(where));
   if (web) services.account.listenOnRevocation();
-  // Every process caches household links; without the change signal a removed link would keep
-  // granting access in the other process until its cache entry expires (HOUSEHOLD_TTL_MS).
+  // Without the change signal a removed household link keeps granting access from another process's cache.
   services.household.listenOnChanges();
-  // A global value from another process (follow-up run, second web process) clears the setup state.
   if (web) services.settings.listenForGlobalChanges();
 }
 
@@ -142,13 +131,11 @@ async function start(): Promise<void> {
   startChecks(k, web);
   const secret = web ? sessionSecret() : '';
   log.info(`[start] process ${process.pid}, role ${k.role}`);
-  // Database access and wiring are created here, not on import of a module;
-  // acquisitions and settings trigger their follow-up work in every process.
+  // Created here, not on import: acquisitions and settings start follow-up work in every process.
   const { db: access, services } = wireProcess();
 
   try {
-    // System context: migrations, the first account and re-keying touch every account, and row
-    // security would show a request context none of their rows.
+    // System context: migrations, the first account and re-keying touch the rows of every account.
     await inSystemContext('start', () => prepareDatabase(access, services, { jobs }));
   } catch (e) {
     if (e instanceof StartRefused) {
@@ -161,7 +148,6 @@ async function start(): Promise<void> {
   }
   logToDatabase(access.pool);
   registerCollectors(access, services.jobQueue);
-  // The web process serves /metrics itself (startup/app.ts); the jobs-only one has no HTTP server.
   if (!web && k.metricsPort) startMetricsServer(k.metricsPort, k.metricsToken);
   await startListeners(services, web);
 
@@ -183,8 +169,7 @@ async function start(): Promise<void> {
   process.on('SIGINT', () => {
     void shutdown(run, 'SIGINT', httpServer, jobs, access, services);
   });
-  // Not inside inSystemContext: a job runs as its account, and only kinds registered as
-  // cross-account get the system context (inJobFrame in src/jobQueue/service.ts).
+  // Outside inSystemContext: a job runs as its account (inJobFrame in src/jobQueue/service.ts).
   if (jobs) run.jobs = await startJobs(services);
 }
 

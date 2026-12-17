@@ -27,18 +27,18 @@
       <!-- Inline CSV import progress -->
       <div id="global-import-bar" class="import-bar" hidden>
         <span class="text-1"><svg class="ico" aria-hidden="true"><use href="#i-set"/></svg></span>
-        <div class="import-bar-bar" id="gib-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="CSV-Import" data-i18n="csv.import_title" data-i18n-attr="aria-label">
-          <div id="gib-fill" class="bar-fill"></div>
+        <div class="import-bar-bar" id="import-bar-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="CSV-Import" data-i18n="csv.import_title" data-i18n-attr="aria-label">
+          <div id="import-bar-fill" class="bar-fill"></div>
         </div>
         <!-- The only way back to log, cancel and result once minimized: a real button for keyboard and screen reader. -->
-        <button type="button" class="import-bar-button" id="gib-button" data-click="gibToggle" aria-expanded="false" aria-controls="progress-overlay"><span class="vh" data-i18n="csv.import_title">CSV-Import</span> <span id="gib-text">0%</span> <span id="gib-chevron" aria-hidden="true">▾</span></button>
+        <button type="button" class="import-bar-button" id="import-bar-button" data-click="importBarToggle" aria-expanded="false" aria-controls="progress-overlay"><span class="vh" data-i18n="csv.import_title">CSV-Import</span> <span id="import-bar-text">0%</span> <span id="import-bar-chevron" aria-hidden="true">▾</span></button>
       </div>
       <div class="umenu">
         <!-- ── THE MENU IN THE USER NAME ── -->
         <div class="umenu-wrap">
           <button class="ubadge ubadge-button" id="btn-umenu" data-click="userMenu"
                   aria-haspopup="true" aria-expanded="false"
-                  aria-controls="umenu-pop"><svg class="ico ubadge-ico" aria-hidden="true"><use href="#i-profile"/></svg><span class="ubadge-name" id="ubadge">—</span><span class="ubadge-stripes" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></span><span class="vh" data-i18n="menu.open">Menü</span></button>
+                  aria-controls="umenu-pop"><svg class="ico ubadge-ico" aria-hidden="true"><use href="#i-profile"/></svg><span class="ubadge-name" id="ubadge">—</span><span class="ubadge-stripes" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-expand"/></svg></span><span class="vh" data-i18n="menu.account">Kontomenü</span></button>
           <div class="umenu-pop" id="umenu-pop" role="menu" aria-labelledby="btn-umenu" hidden>
             <!-- Only the account, as a shortcut: tools and stock live on "Mehr", which lists this group as well. -->
             <div class="umenu-group-title" id="umenu-gr-account" role="presentation" data-i18n="more.group_account">Konto</div>

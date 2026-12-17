@@ -15,7 +15,7 @@ import * as imageDemand from './repository/imageDemand';
 import type { Clock } from '../infra/clock';
 
 /** Fetch and shrink the set image via the context instead of the import: that way a
- * test replaces network and sharp at the wiring (buildServices) instead of bending modules. */
+ * test replaces network and sharp at the wiring (buildServices) instead of patching modules. */
 export interface ImageWorker {
   /** Loads the set image into images/sets; null if it fails (`info.status` names the HTTP code). */
   loadSetImage(url: string, setNumber: string, info?: { status?: number }): Promise<string | null>;

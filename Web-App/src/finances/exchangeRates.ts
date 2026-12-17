@@ -47,10 +47,10 @@ export async function reloadRates(
 export async function scheduleRateFetch(
   k: FinancesContext,
   now = k.clock.date(),
-  morgen = false,
+  tomorrow = false,
 ): Promise<string | null> {
   const target = new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + (morgen ? 1 : 0), 15, 30),
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + (tomorrow ? 1 : 0), 15, 30),
   );
   const sec = Math.max(0, Math.round((target.getTime() - now.getTime()) / 1000));
   return k.jobQueue.enqueue(
@@ -58,7 +58,7 @@ export async function scheduleRateFetch(
     {},
     {
       key: `exchange_rates:${target.toISOString().slice(0, 10)}`,
-      afterSeconds: morgen ? sec : 0,
+      afterSeconds: tomorrow ? sec : 0,
       maxAttempts: 6,
     },
   );

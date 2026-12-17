@@ -111,7 +111,13 @@ public data class LoginRequest(
     @SerialName("label") val label: String = "Android App",
     @SerialName("never_expires") val neverExpires: Boolean = false,
     @SerialName("scope") val scope: String = TOKEN_SCOPE_APP,
+    @SerialName("request_key") @EncodeDefault(EncodeDefault.Mode.NEVER) val requestKey: LoginRequestRequestKey? = null,
     @SerialName("passkey") @EncodeDefault(EncodeDefault.Mode.NEVER) val passkey: JsonObject? = null,
+)
+
+@Serializable
+public data class LoginRequestRequestKey(
+    @SerialName("chain") val chain: List<String>,
 )
 
 @Serializable
@@ -124,6 +130,7 @@ public data class LoginResponse(
     @SerialName("never_expires") val neverExpires: Boolean,
     @SerialName("token_info") val tokenInfo: TokenInfo? = null,
     @SerialName("cookie_missing") val cookieMissing: Boolean,
+    @SerialName("request_key_bound") val requestKeyBound: Boolean = false,
 )
 
 @Serializable
@@ -180,6 +187,12 @@ public data class PasskeyLoginRequest(
     @SerialName("label") val label: String = "Android App",
     @SerialName("never_expires") val neverExpires: Boolean = false,
     @SerialName("scope") val scope: String = TOKEN_SCOPE_APP,
+    @SerialName("request_key") @EncodeDefault(EncodeDefault.Mode.NEVER) val requestKey: PasskeyLoginRequestRequestKey? = null,
+)
+
+@Serializable
+public data class PasskeyLoginRequestRequestKey(
+    @SerialName("chain") val chain: List<String>,
 )
 
 @Serializable

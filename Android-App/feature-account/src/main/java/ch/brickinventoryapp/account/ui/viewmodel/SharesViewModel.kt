@@ -15,7 +15,7 @@ import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.model.util.fmtDatum
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.session.Session
+import ch.brickinventoryapp.state.session.Session
 import ch.brickinventoryapp.state.ui.PageState
 import ch.brickinventoryapp.state.ui.StepUpGate
 import ch.brickinventoryapp.state.ui.confirmWithPasskey

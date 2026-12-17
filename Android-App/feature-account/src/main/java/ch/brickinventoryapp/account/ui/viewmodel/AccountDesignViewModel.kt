@@ -8,7 +8,7 @@ import ch.brickinventoryapp.dataapi.account.AccountRepository
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.DesignState
 import ch.brickinventoryapp.model.outcome.Outcome
-import ch.brickinventoryapp.session.Session
+import ch.brickinventoryapp.state.session.Session
 import ch.brickinventoryapp.state.ui.failed
 import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
 import ch.brickinventoryapp.state.ui.viewmodel.refreshingOn

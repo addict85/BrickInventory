@@ -4,10 +4,8 @@ import { fmtDate } from './format.js';
 import { viewState } from '../core/view-state.js';
 
 const connectionState = viewState(() => ({
-  // Connection banner and locking of writing buttons without network. The API wrapper reports every response and
-  // every network error here; the views know nothing about it.
-  // Without network the page keeps showing the last state. The banner says that it is one and from when — otherwise
-  // one takes old numbers for current ones.
+  // The API wrapper reports every response here; the views know nothing about it. Offline the banner says
+  // the page shows a state from a given time, or old numbers pass for current.
   /** @type {Date | null} */
   lastResponse: null,
   offline: false,
@@ -38,7 +36,9 @@ export function showConnection(reachable) {
   const since = today
     ? tRaw('net.today', { time: fmtDate(connectionState.lastResponse, 'time') })
     : fmtDate(connectionState.lastResponse, 'datetime');
-  band.textContent =
+  // The app page keeps its "Why?" next to the text; the share page's band is the text itself.
+  const text = band.querySelector('.offline-text') || band;
+  text.textContent =
     (connectionState.lastResponse ? tRaw('net.offline_since', { time: since }) : tRaw('net.offline')) +
     ' ' +
     // The page may name its own consequence: a share's guest has no changes to lock (views/share.html).
@@ -47,17 +47,12 @@ export function showConnection(reachable) {
   lockWrites(true);
 }
 
-// Without a connection every change fails. Instead of showing a message only after the click, the
-// writing controls are locked and name the banner as the reason via aria-describedby. Whether a button
-// writes is decided by its action, not by its name: a word in the name missed handlers like revokeToken.
-// Every registered action is in exactly one of the two lists (test/collection/offline-rating-ui.test.js).
-// Fields that save on change (autosave) count as well: offline their input would be lost without a word.
+// Offline the writing controls are locked and name the banner via aria-describedby. Whether a button
+// writes is decided by its action, not its name; autosave fields count too.
 const SERVED = 'button, input[type=file], .import-menu > summary, [data-click], [data-change], [data-input]';
 
 /**
- * Handlers that change server state via POST/PUT/PATCH/DELETE (also via another handler), plus the
- * openers of forms that can only save (capture, edit, adopt): filled in offline,
- * the input would be lost.
+ * Handlers that change server state, plus openers of forms that can only save.
  * @internal the offline test checks every registered handler against both lists
  */
 export const WRITING_ACTIONS = new Set([
@@ -216,7 +211,7 @@ export const READING_ACTIONS = new Set([
   'toggleSecret',
   'sharePricesState',
   'toggleDeviceDetails',
-  'gibToggle',
+  'importBarToggle',
   'cancelVoucher',
   'voucherFileSelected',
   'exportVouchers',

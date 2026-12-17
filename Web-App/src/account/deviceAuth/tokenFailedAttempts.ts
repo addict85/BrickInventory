@@ -1,8 +1,6 @@
-/** Unknown bearer tokens cost database queries before apiThrottle knows an
- * account. Counting happens in rate_limit_attempts so that several web processes share the same
- * limit; writes only happen on a failed attempt, the lock itself is remembered by
- * each process so that a valid token costs no additional query.
- * Replaced tokens of a family do not count (reuse detection). */
+/** Unknown bearer tokens cost queries before apiThrottle knows an account. Counted in the database so web
+ * processes share the limit, written only on failure; the lock is remembered per process. Replaced tokens
+ * of a family do not count (reuse detection). */
 import { throttleAddress } from '../../infra/throttleAddress';
 import { countRequest } from '../credentials';
 import { reportError } from '../../infra/error';

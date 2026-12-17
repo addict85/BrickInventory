@@ -9,6 +9,7 @@
  *   B  grantImagesOnSend() not called in guestGuard() → red: the same test (the shown image 403)
  *   C  imageGrantKey() taking the proxy path as it stands instead of its `url` → red: the same test
  *      (the image named as proxy path 403)
+ *   D  the CSP line in routes/imgProxy.ts removed → red: “a proxied image must not carry the app CSP”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -81,7 +82,7 @@ test('the image proxy for a guest', { concurrency: 1, timeout: 120_000 }, async 
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
     const text = await r.text();
-    return { status: r.status, text };
+    return { status: r.status, text, csp: r.headers.get('content-security-policy') };
   };
   const proxy = (base, url, headers = {}) =>
     call(base, 'GET', `/api/v2/img-proxy?url=${encodeURIComponent(url)}`, undefined, headers);
@@ -122,6 +123,8 @@ test('the image proxy for a guest', { concurrency: 1, timeout: 120_000 }, async 
     fs.writeFileSync(f, Buffer.alloc(200, 7));
     fs.writeFileSync(`${f}.ct`, 'image/jpeg');
     files.push(f, `${f}.ct`);
-    assert.equal((await proxy(ownerSrv.base, other)).status, 200);
+    const r = await proxy(ownerSrv.base, other);
+    assert.equal(r.status, 200);
+    assert.equal(r.csp, "sandbox; default-src 'none'", 'a proxied image must not carry the app CSP');
   });
 });

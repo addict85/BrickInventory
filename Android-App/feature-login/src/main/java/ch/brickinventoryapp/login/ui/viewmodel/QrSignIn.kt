@@ -7,7 +7,7 @@ import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.session.qrError
+import ch.brickinventoryapp.state.session.qrError
 import ch.brickinventoryapp.state.ui.errorMessage
 import ch.brickinventoryapp.uistate.Operation
 import ch.brickinventoryapp.uistate.ended

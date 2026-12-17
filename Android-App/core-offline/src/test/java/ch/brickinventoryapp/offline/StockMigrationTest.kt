@@ -43,6 +43,9 @@ import java.util.UUID
  * Counter-checks for 4 → 5 (Robolectric, local): MIGRATION_4_5 left out of MIGRATIONS → every test that
  * migrates to version 5 red (Room finds no path from 4 to 5); its index left out → the same three red (Room's
  * schema check after the migration).
+ * Counter-checks for 5 → 6 (Robolectric, local): the Kotlin backfill of `shape` left out → red „version 5 becomes 6 …“
+ * (the row with fassung 2 keeps null); the LIKE update left out → red there too (plain rows keep null); the kind
+ * of a new item not written → red at „a new item counts only for its own list“.
  * A change to the schema of the newest version is no use as a counter-check: Room
  * rewrites it when compiling.
  */
@@ -232,6 +235,36 @@ class StockMigrationTest {
             assertEquals(held.copy(id = back.id), back)
             assertEquals(back, runBlocking { outbox.release("a", back.id) })
             assertEquals(emptyList<HeldItem>(), runBlocking { outbox.held("a").first() })
+        } finally {
+            room.close()
+            context.deleteDatabase(name)
+        }
+    }
+
+    @Test
+    fun `version 5 becomes 6, every row knows its stored form and an old outbox item counts for every list`() {
+        val name = "migration-5-6.db"
+        context.deleteDatabase(name)
+        SQLiteDatabase.openOrCreateDatabase(context.getDatabasePath(name).apply { parentFile?.mkdirs() }, null).use { old ->
+            afterSchema(old, 5)
+            val rows = listOf("plain" to PART, "second" to """{"fassung":2,"period":"week"}""", "broken" to """{"fassung":"zwei"}""")
+            for ((key, content) in rows)
+                old.execSQL(
+                    "INSERT INTO stock (area, kind, `key`, position, content) VALUES ('a', 'VALUE_HISTORY', ?, 0, ?)",
+                    arrayOf(key, content)
+                )
+            old.execSQL("INSERT INTO outbox (id, area, editing, created, attempts, `key`) VALUES (5, 'a', ?, 42, 0, 'k-5')", arrayOf(EDIT))
+        }
+        val room = Room.databaseBuilder(context, InventoryDatabase::class.java, name)
+            .addMigrations(*InventoryDatabase.MIGRATIONS).allowMainThreadQueries().build()
+        try {
+            val rows = runBlocking { RoomInventory(room, StockGate()).read("a", StockKind.VALUE_HISTORY) }.list
+            assertEquals(mapOf("plain" to 1, "second" to 2, "broken" to null), rows.associate { it.key to it.shape })
+            val outbox = RoomOutbox(room, StockGate(), BrickJson)
+            assertEquals("an item from before counts for any list", 1, runBlocking { outbox.countOf("a", StockKind.PARTS) })
+            runBlocking { outbox.enqueue("a", Editing.DeletePart("3001", 5, null, "7"), 43, "k-6") }
+            assertEquals("a new item counts only for its own list", 1, runBlocking { outbox.countOf("a", StockKind.SETS) })
+            assertEquals(2, runBlocking { outbox.countOf("a", StockKind.MANUAL_PARTS) })
         } finally {
             room.close()
             context.deleteDatabase(name)

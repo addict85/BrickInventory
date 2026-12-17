@@ -14,6 +14,8 @@ data class ModuleEdge(val of: String, val configuration: String, val after: Stri
 object ModuleEdges {
     val cores: Map<String, Set<String>> = mapOf(
         "core-model" to emptySet(),
+        // The only Logcat writer; its debug gate is an Android BuildConfig, so it cannot live in core-model.
+        "core-log" to emptySet(),
         // UI state without Compose: the state layer holds it, the data layer never sees it.
         "core-ui-state" to setOf("core-model"),
         // The wire format knows domain and display types, not the other way round.
@@ -21,13 +23,18 @@ object ModuleEdges {
         // Texts, and which text names a server error code.
         "core-resources" to setOf("core-model"),
         "core-network" to setOf("core-model"),
-        // Vault and TLS trust lie below Room and the offline store.
-        "core-security" to setOf("core-model", "core-network"),
+        // Vault and TLS trust lie below Room and the offline store, and beside the network rules: the request
+        // key's interface (RequestSigner) lies in core-model, so neither knows the other.
+        "core-security" to setOf("core-model", "core-log"),
         "core-offline" to setOf("core-model", "core-security"),
         // What the areas see of the data layer: interfaces and their types, without any implementation (state and
         // signals lie in core-data, pure rules in core-model; detekt's modules/core-data-api.yml forbids mutable flows).
         "core-data-api" to setOf("core-model"),
-        "core-data" to setOf("core-model", "core-data-api", "core-contract", "core-resources", "core-network", "core-security", "core-offline"),
+        "core-data" to setOf("core-model", "core-data-api", "core-contract", "core-resources", "core-log", "core-network", "core-security", "core-offline"),
+        // Sending the outbox: with the repositories' Retrofit interfaces and request builders, above them.
+        "core-data-sync" to setOf("core-model", "core-data-api", "core-contract", "core-offline", "core-data"),
+        // Shares: a client per share server with the data layer's TLS rules and Retrofit interfaces, above them.
+        "core-data-share" to setOf("core-model", "core-data-api", "core-contract", "core-network", "core-security", "core-data"),
         // It depends on core-data, never the other way round.
         "core-services" to setOf("core-resources", "core-data-api", "core-data"),
         // Proof of presence on the device (app lock, step guard, Keystore keys): below the UI.
@@ -38,16 +45,12 @@ object ModuleEdges {
         "core-ui-auth" to setOf("core-model", "core-resources", "core-ui", "core-auth"),
         // Only presentation: with data or state it would become the detour on which areas know each other after all.
         "core-ui-inventory" to setOf("core-model", "core-ui-state", "core-resources", "core-ui"),
-        // The session lies below the state: it knows neither filters nor ViewModels, and the data layer
-        // only through core-data-api; Hilt in the app brings the implementation.
-        "core-session" to setOf("core-model", "core-resources", "core-data-api"),
-        // The state lies below the UI: screens read it, it knows no Compose component.
+        // Session, scope and the ViewModels several areas share lie below the UI: screens read them, they know no
+        // Compose component, and the data layer only through core-data-api (Hilt in the app brings the implementation).
         // Trust decisions come through core-data-api (TrustRepository), not from core-security.
-        "core-state" to setOf("core-model", "core-ui-state", "core-resources", "core-data-api", "core-session"),
-        // Purchases of an entry: two areas show them, so they lie above the state, as a module of their own.
-        "core-purchases" to setOf("core-model", "core-ui-state", "core-resources", "core-data-api", "core-session", "core-state"),
-        // The environment of the areas (NavController, images, snackbar) above the state.
-        "core-navigation" to setOf("core-model", "core-ui-state", "core-session", "core-state"),
+        "core-state" to setOf("core-model", "core-ui-state", "core-resources", "core-data-api"),
+        // The environment of the areas (NavController, images, snackbar): Compose above the state, so a module of its own.
+        "core-navigation" to setOf("core-model", "core-ui-state", "core-state"),
     )
 
     /**
@@ -55,15 +58,15 @@ object ModuleEdges {
      * AddressRules (core-model), trust as TrustRepository and LoginTrust, the rest through core-data-api;
      * Hilt in the app brings the implementation.
      */
-    val depthCores: Set<String> = setOf("core-network", "core-security", "core-offline", "core-data")
+    val depthCores: Set<String> = setOf("core-network", "core-security", "core-offline", "core-data", "core-data-sync", "core-data-share")
 
     /**
      * Core modules without Compose: state, data and everything below. A Compose type there would pull
      * UI below the state, and via it an area would reach what it should not know.
      */
     val withoutUi: Set<String> = setOf(
-        "core-model", "core-ui-state", "core-contract", "core-network", "core-security", "core-auth", "core-offline", "core-data-api", "core-data", "core-services",
-        "core-session", "core-state", "core-purchases",
+        "core-model", "core-log", "core-ui-state", "core-contract", "core-network", "core-security", "core-auth", "core-offline", "core-data-api", "core-data", "core-data-sync", "core-data-share", "core-services",
+        "core-state",
     )
 
     /**
@@ -77,7 +80,7 @@ object ModuleEdges {
         if (module in jvmOnly) "$module stays plain Kotlin (ModuleEdges.jvmOnly): use brickinventory.jvm.library" else null
 
     /** Who includes core-contract: only the repositories translate; the store holds domain types. */
-    val wireMarker: Set<String> = setOf("core-data")
+    val wireMarker: Set<String> = setOf("core-data", "core-data-share", "core-data-sync")
 
     private val uisPlugins = setOf("brickinventory.android.compose", "brickinventory.android.feature", "kotlin.compose")
 
@@ -97,6 +100,7 @@ object ModuleEdges {
             "setup (feature-login) offers the language before sign-in",
         "TrustViewModel" to "certificate question above every destination (activity) and in the settings (feature-account)",
         "DevicesSettingsViewModel" to "device switches in feature-account and feature-management",
+        "PurchasesViewModel" to "purchases of a set (feature-collection) and of a manual part or figure (feature-parts)",
     )
 
     /** What does not match between the ViewModels in core-state ([found]) and [stateViewModels]. */
@@ -134,7 +138,7 @@ object ModuleEdges {
             k.onlyTest && reverseTest(k) -> "${k.of} tests with ${k.after}, which builds on ${k.of}: the test belongs in ${k.after}"
             k.onlyTest -> null
             k.after == "core-contract" && k.of !in wireMarker ->
-                "${k.of} knows the wire format: only ${wireMarker.sorted().joinToString(" and ")} maps it"
+                "${k.of} knows the wire format: only ${wireMarker.sorted().joinToString(", ")} map it"
             k.of.startsWith("feature-") && !k.after.startsWith("core-") -> "${k.of} depends on ${k.after}"
             k.of.startsWith("feature-") && k.after in depthCores ->
                 "${k.of} depends on ${k.after}, which lies below the state"
@@ -149,18 +153,13 @@ object ModuleEdges {
      * Modules that implement what core-data-api and core-model only declare. The app needs them on its
      * classpath for Hilt, but its screens and ViewModels must not reach past the interfaces the areas see.
      */
-    val implementations: Set<String> = setOf("core-data", "core-services", "core-network", "core-security", "core-offline")
+    val implementations: Set<String> = setOf("core-data", "core-data-sync", "core-data-share", "core-services", "core-network", "core-security", "core-offline")
 
     /**
      * Files in app/src/main outside di/ that may still name an implementation module, each with a reason.
      * None at present: the Application hands its process-start steps to di/ProcessStart.
      */
     val appWiring: Map<String, String> = emptyMap()
-
-    /** Single names from implementation modules every app file may use, each with a reason. */
-    val appSharedNames: Map<String, String> = mapOf(
-        "ch.brickinventoryapp.network.util.AppLog" to "the only Logcat writer, debug builds only; it carries no data access",
-    )
 
     private val implementationName = Regex(
         """\bch\.brickinventoryapp\.(${implementations.joinToString("|") { packageStem(it) }})\.[\w.]*\w""",
@@ -178,7 +177,7 @@ object ModuleEdges {
         if (file.startsWith("di/") || file in appWiring) {
             emptyList()
         } else {
-            found.filterNot { name -> appSharedNames.keys.any { name == it || name.startsWith("$it.") } }.map { name ->
+            found.map { name ->
                 val module = implementations.first { name.startsWith("ch.brickinventoryapp.${packageStem(it)}.") }
                 "app/$file names $name from $module: implementation modules only in app/di/ (ModuleEdges.appWiring)"
             }

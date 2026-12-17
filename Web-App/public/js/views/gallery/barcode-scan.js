@@ -1,7 +1,5 @@
-// Scan the barcode on a set box into the add-set dialog. Only the browser's own BarcodeDetector reads the code:
-// a bundled decoder library would be a large foreign dependency for a convenience the phone app already offers.
-// Without the detector (or without a product-code format) the button stays hidden and a hint says where scanning
-// works, since the README promises it; typing works as before. The scanner (barcode-reader.js) loads on the first press.
+// Only the browser's BarcodeDetector: a bundled decoder would be a large dependency for what the app
+// already offers. Without it the button hides and a hint says where scanning works.
 import { G } from '../../generic/dom.js';
 import { loadPart } from '../../core/on-demand.js';
 import { jumpTo } from '../../core/targets.js';

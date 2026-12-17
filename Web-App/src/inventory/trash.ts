@@ -11,6 +11,7 @@ import { ENGLISH_TRASH_KINDS_FROM } from '../contract/version';
 export type Kind = PaperKind;
 
 /** The stored kinds stay; only the wire value changes for a client that reads the English one. */
+// compat: trash-kinds-old-app
 // biome-ignore lint/plugin/german-names: the stored kinds being translated
 const ENGLISH_KIND = { set: 'set', teil: 'part', figur: 'minifig' } as const;
 export type WireKind = Kind | 'part' | 'minifig';

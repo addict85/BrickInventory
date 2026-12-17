@@ -1,8 +1,6 @@
 /** The own second factor (src/factors/secondFactor.ts). Setting up, turning off and new recovery
  * codes are takeover steps: each needs a fresh step-up proof (src/account/http/stepUp.ts). */
-import { accessGuards } from '../../src/account/http/inbox';
-import { signedInUserId, accessOf, secondFactorRequired } from '../../src/account/http/login';
-import { requireStepUp } from '../../src/account/http/stepUp';
+import { accessGuards, signedInUserId, accessOf, secondFactorRequired, requireStepUp } from '../../src/account/http';
 import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 import { failDomain } from '../../src/infra/errorTexts';

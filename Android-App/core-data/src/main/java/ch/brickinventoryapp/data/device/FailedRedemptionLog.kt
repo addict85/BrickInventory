@@ -1,7 +1,7 @@
 package ch.brickinventoryapp.data.device
 
 import androidx.core.content.edit
-import ch.brickinventoryapp.network.util.AppLog
+import ch.brickinventoryapp.log.AppLog
 import ch.brickinventoryapp.security.VaultFinding
 import javax.inject.Inject
 import javax.inject.Singleton

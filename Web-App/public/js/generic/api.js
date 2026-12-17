@@ -10,9 +10,7 @@ export { apiRaw };
 // cache apply the same way for all.
 
 /**
- * JSON of a response whose fields should stay unchanged (e.g. an own
- * `status` that api() would overwrite with the HTTP status). null on a network error,
- * error status or a response that is not JSON.
+ * For a response whose own fields (e.g. `status`) api() would overwrite. null on any failure.
  * @template {string} M
  * @template {string} P
  * @param {M} method @param {P} path
@@ -35,7 +33,15 @@ function failedBody(data, status) {
     success: false,
     status,
     error: String(data.error || tRaw('api.server_error', { status })),
+    ...(data.error ? {} : { errorCode: status }),
   };
+}
+
+/** A proxy's error page or an empty body: only the status is known, and it goes behind "Details".
+ * @param {boolean} ok @param {number} status */
+function notJson(ok, status) {
+  if (ok) return { success: false, status, error: tRaw('api.unexpected') };
+  return { success: false, status, error: tRaw('api.server_error', { status }), errorCode: status };
 }
 
 /** What the session reacts to: an ended session, a password change or a second factor that is due.
@@ -47,10 +53,8 @@ function afterResponse(status, path, data) {
 }
 
 /**
- * Call of the own API with a JSON response. Always delivers an object, never an exception: every failure
- * (network, proxy error page, status without `success`) comes as `{ success: false, error, status }`, as from the
- * server. The response type is delivered by the contract (frontend-types/api.d.ts) if the path is written as a literal or
- * template. FormData goes as an upload, everything else as JSON.
+ * Never throws: every failure comes as `{ success: false, error, status }`, like the server's. Typed by the
+ * contract when the path is a literal or template.
  * @template {string} M
  * @template {string} P
  * @param {M} method
@@ -74,11 +78,7 @@ export async function api(method, path, body, o = {}) {
     data = await res.json();
   } catch (_) {
     console.warn('[api]', method, path, 'response is not JSON (status ' + res.status + ')');
-    return {
-      success: false,
-      status: res.status,
-      error: res.ok ? tRaw('api.unexpected') : tRaw('api.server_error', { status: res.status }),
-    };
+    return notJson(res.ok, res.status);
   }
   const isObject = !!data && typeof data === 'object';
   if (res.status === 429 && data && isObject) data.waitSec = Number(res.headers.get('Retry-After')) || 0;
@@ -90,11 +90,9 @@ export async function api(method, path, body, o = {}) {
 }
 
 /**
- * An event stream of the own API: EventSource with the session cookie, every event as an object according to the
- * contract (`Stream` in frontend-types/contract.d.ts). Without EventSource null; then the caller polls.
- * If the stream breaks off, it is closed, and `error` decides about the fallback.
+ * null without EventSource, then the caller polls; on a break the stream closes and `error` decides.
  * @template {string} P
- * @param {P} path  without `/api`, e.g. `/v2/sets/import/csv/stream`
+ * @param {P} path without `/api`, e.g. `/v2/sets/import/csv/stream`
  * @param {{ event: (e: import('../../../frontend-types/api').StreamEvent<P>) => void, error: () => void }} o
  * @returns {{ close: () => void } | null}
  */
@@ -142,9 +140,7 @@ export function errorMessage(e) {
   return text || tRaw('common.unknown_error');
 }
 
-// ── Cache for read accesses ─────────────────────────────────────────────────
-// Without network, lists show this tab's last loaded state instead of an error. sessionStorage: only
-// this tab, gone on logout (emptyCache).
+// Offline, lists show this tab's last state instead of an error; sessionStorage ends with the tab or logout.
 const ZS = 'bim_api:';
 
 const ZS_PATHS = /^\/v2\/(wanted|sets|stats|parts|minifigs|finance\/|catalog\/sets\?)/;

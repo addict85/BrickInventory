@@ -255,6 +255,7 @@ import ch.brickinventoryapp.contract.RateLimits
 import ch.brickinventoryapp.contract.RawSettings
 import ch.brickinventoryapp.contract.RegisterResponse
 import ch.brickinventoryapp.contract.RegistrationStatusResponse
+import ch.brickinventoryapp.contract.RequestBindingResponse
 import ch.brickinventoryapp.contract.Restored
 import ch.brickinventoryapp.contract.SecondFactorCodes
 import ch.brickinventoryapp.contract.SecondFactorSetupResponse
@@ -863,6 +864,7 @@ fun testCatalogSetsResponse(
     pageSize: Int = 0,
     pages: Int = 0,
     sets: List<CatalogSetItem> = emptyList(),
+    nextCursor: String? = null,
 ): CatalogSetsResponse = CatalogSetsResponse(
     success = success,
     total = total,
@@ -870,6 +872,7 @@ fun testCatalogSetsResponse(
     pageSize = pageSize,
     pages = pages,
     sets = sets,
+    nextCursor = nextCursor,
 )
 
 fun testCatalogTheme(
@@ -2867,6 +2870,7 @@ fun testLoginResponse(
     neverExpires: Boolean = false,
     tokenInfo: TokenInfo? = null,
     cookieMissing: Boolean = false,
+    requestKeyBound: Boolean = false,
 ): LoginResponse = LoginResponse(
     success = success,
     token = token,
@@ -2876,6 +2880,7 @@ fun testLoginResponse(
     neverExpires = neverExpires,
     tokenInfo = tokenInfo,
     cookieMissing = cookieMissing,
+    requestKeyBound = requestKeyBound,
 )
 
 fun testManualFigsResponse(
@@ -3464,6 +3469,7 @@ fun testPartsResponse(
     pageSize: Int = 0,
     parts: List<Part> = emptyList(),
     degraded: List<String> = emptyList(),
+    nextCursor: String? = null,
     error: String = "",
 ): PartsResponse = PartsResponse(
     source = source,
@@ -3473,6 +3479,7 @@ fun testPartsResponse(
     pageSize = pageSize,
     parts = parts,
     degraded = degraded,
+    nextCursor = nextCursor,
     error = error,
 )
 
@@ -4158,6 +4165,16 @@ fun testRegistrationStatusResponse(
     forgotPassword = forgotPassword,
     mailDelivery = mailDelivery,
     languages = languages,
+)
+
+fun testRequestBindingResponse(
+    success: Boolean = false,
+    unboundFamilies: Int = 0,
+    requiredFrom: String? = null,
+): RequestBindingResponse = RequestBindingResponse(
+    success = success,
+    unboundFamilies = unboundFamilies,
+    requiredFrom = requiredFrom,
 )
 
 fun testRestored(

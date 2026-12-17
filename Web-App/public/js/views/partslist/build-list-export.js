@@ -52,8 +52,7 @@ function etaCountdown(btn) {
 }
 
 /**
- * Until the job is done: the result comes over the event stream the moment it is ready; polling only
- * where the stream does not open or breaks off.
+ * The event stream delivers the result; polling only where it does not open or breaks.
  * @param {string} jobId @param {HTMLElement | null} btn @returns {Promise<void>}
  */
 function pdfJobDone(jobId, btn) {
@@ -168,9 +167,7 @@ function missingParts() {
     const diff = need - have;
     if (diff > 0) {
       const rbColor = parseInt(inp.dataset.rbColor ?? '', 10) || 0;
-      // `data-color` is empty if the catalog knows no BrickLink color
-      // (see plRenderTable). The map is asked once more, because it may not yet have been loaded when the table
-      // was drawn.
+      // The map is asked again: it may have arrived after the table was drawn.
       const raw = inp.dataset.color;
       const fromCard = buildList.rbToBl[rbColor];
       const blColor = fromCard ?? (raw === '' || raw === undefined ? null : parseInt(raw, 10));
@@ -277,9 +274,7 @@ async function plExportBricklink() {
 
   const expanded = await resolveMinifigs(missing);
 
-  // Items without a known BrickLink color do not go along, they are named: a guessed color orders
-  // the wrong part, and one only notices at the parcel. Figures (type M) have no color and are never
-  // affected.
+  // Items without a BrickLink color are named, not sent: a guessed color orders the wrong part.
   const withoutColor = expanded.filter(m => m.type !== 'M' && (m.color === null || m.color === undefined));
   const exportable = expanded.filter(m => !withoutColor.includes(m));
 

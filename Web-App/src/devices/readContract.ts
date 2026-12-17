@@ -3,4 +3,5 @@
 export interface DevicesReadContract {
   familyAlive(account: string, since: string): string;
   tokenFamilySql(hash: string): string;
+  liveFamiliesSql(): string;
 }

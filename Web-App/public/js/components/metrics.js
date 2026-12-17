@@ -2,7 +2,9 @@
 import { tRaw } from '../../i18n.js';
 import { api } from '../generic/api.js';
 import { partsBreakdown } from './components.js';
-import { G } from '../generic/dom.js';
+import { G, setHtml } from '../generic/dom.js';
+import { html } from '../core/escaping.js';
+import { loggedInAccount, settingsSnapshot } from '../core/state.js';
 import { fmtBig } from '../generic/format.js';
 import { scopeQuery } from './account-filter.js';
 
@@ -27,28 +29,29 @@ export async function loadStats() {
   // showing under "mine only".
   const d = await api('GET', `/v2/stats${scopeQuery('gallery')}`);
   if (d.success && d.stats) {
-    // "x Sets · y Exemplare", as in the app: Sets are distinct numbers, the copies sit below
-    // (only when they differ).
+    // "x Sets · y Exemplare", always, as in the app: Sets are distinct numbers, copies count each box.
     const qty = d.stats.total_quantity || d.stats.total_sets;
     metric('bstat-sets', 'gallery.stat.sets', d.stats.total_sets);
     const copies = G('bstat-sets-sub');
     if (copies) {
-      const differs = qty !== d.stats.total_sets;
-      if (differs) {
-        copies.dataset.i18n = 'gallery.stat.copies';
-        copies.dataset.i18nVars = JSON.stringify({ n: qty });
-      } else {
-        delete copies.dataset.i18n;
-        delete copies.dataset.i18nVars;
-      }
-      copies.textContent = differs ? tRaw('gallery.stat.copies', { n: qty }) : '';
+      copies.dataset.i18n = 'gallery.stat.copies';
+      copies.dataset.i18nVars = JSON.stringify({ n: qty });
+      copies.textContent = tRaw('gallery.stat.copies', { n: qty });
     }
     metric('bstat-parts', 'gallery.stat.parts', d.stats.total_parts || 0);
     // 0 parts despite having sets means: the part lists are still missing. Without this sentence it
     // would look like a bug. On a phone it sits in #bstat-hint below the whole row, not inside it.
     const noLists = !d.stats.total_parts && d.stats.total_sets > 0;
     const explanation = noLists ? tRaw('parts.stat.without_listen', { n: d.stats.total_sets }) : '';
-    G('bstat-parts-sub').textContent = explanation || partsBreakdown(d.stats.set_parts ?? 0, d.stats.manual_parts ?? 0);
+    // Without a Rebrickable key no list can arrive: an administrator gets the way to enter it right here.
+    const keyMissing =
+      noLists && loggedInAccount?.isAdmin && !String(settingsSnapshot?.rebrickable_api_key || '').trim();
+    setHtml(
+      G('bstat-parts-sub'),
+      keyMissing
+        ? html`${explanation} <button type="button" class="text-button bstat-action" data-click="openRbHint">${tRaw('rb_key.banner_link')}</button>`
+        : html`${explanation || partsBreakdown(d.stats.set_parts ?? 0, d.stats.manual_parts ?? 0)}`,
+    );
     G('bstat-hint').textContent = explanation;
     metric('bstat-minifigs', 'gallery.stat.minifigs', d.stats.total_minifigs || 0);
     metric('bstat-instr', 'gallery.stat.instructions', d.stats.total_instructions || 0);

@@ -227,8 +227,8 @@ async function writeManualPart(
       if (wish) out.quantity = await t.inventory.adjustManualQuantity('part', uid, key, wish, cond, price);
       // Into the LATEST acquisition: there NULL means "no price known", the 0 shown
       // on display is formed by the read query.
-      if (unit) await t.inventory.setNewest('part', 'preis', unit.unitPrice, uid, key);
-      if (newCondition) await t.inventory.setNewest('part', 'zustand', newCondition, uid, key);
+      if (unit) await t.inventory.setNewest('part', 'price', unit.unitPrice, uid, key);
+      if (newCondition) await t.inventory.setNewest('part', 'condition', newCondition, uid, key);
       const after = await t.manualParts.manualPartWithCondition(uid, partNumber, colorId);
       return { ...out, version: after?.version ?? existing.version, ...ab.detail() };
     },
@@ -309,6 +309,8 @@ async function partInfo(k: PartsContext, partNumber: string, colorId: number, ty
   };
 }
 
+// German headers come from exports before the English CSV names.
+// compat: import-old-export-names
 async function importPartRow(k: PartsContext, uid: number, row: CsvRow, partNumber: string): Promise<PartImportResult> {
   const part = V0.parsedInput(NewManualPart, {
     part_number: partNumber,

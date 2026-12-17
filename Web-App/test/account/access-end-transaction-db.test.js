@@ -33,7 +33,7 @@ async function seed() {
   await db.exec(`CREATE FUNCTION bremse_an() RETURNS boolean LANGUAGE sql AS $$ SELECT false $$;
     CREATE FUNCTION bremse() RETURNS trigger LANGUAGE plpgsql AS $$
     BEGIN
-      IF bremse_an() THEN RAISE EXCEPTION 'erzwungen'; END IF;
+      IF public.bremse_an() THEN RAISE EXCEPTION 'erzwungen'; END IF;
       RETURN NULL;
     END $$;
     CREATE TRIGGER bremse BEFORE DELETE ON passkeys FOR EACH STATEMENT EXECUTE FUNCTION bremse();

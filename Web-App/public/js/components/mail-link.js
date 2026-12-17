@@ -5,11 +5,8 @@ import { formError } from '../generic/form.js';
 import { viewState } from '../core/view-state.js';
 
 const mailLinkState = viewState(() => ({
-  // Links from emails that work without being logged in: cancel an announced admin action
-  // (server: src/account/admin/adminActions.ts), release a login past the daily limit
-  // (src/account/credentials/loginLimiter.ts), take back an address change (src/account/accounts/changeProfile.ts) and lock
-  // the account after a password or second-factor change (src/account/accountLock.ts).
-  // Only the button acts (POST): a mail provider's link scanner would otherwise do it by itself.
+  // Mail links that work signed out (admin action, login release, address change, account lock). Only the
+  // button acts (POST): a mail scanner following the link would otherwise do it.
   /** @type {{ token: string, kind: 'cancel' | 'release' | 'notMe' | 'lock' } | null} */
   open: null,
 }));

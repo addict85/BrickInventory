@@ -221,9 +221,7 @@ function keyPressed(ev) {
   const dialog = topDialog();
   if (!dialog) return;
   if (ev.key === 'Escape') {
-    // Escape closes on the first press, even from a field. The exception is fields in a table
-    // (corrections in the wanted-list preview): there it only leaves the cell, so that not every
-    // correction vanishes along with the dialog.
+    // Escape closes at once, except in table fields (wanted-list corrections), where it only leaves the cell.
     const active = /** @type {HTMLElement | null} */ (document.activeElement);
     if (
       active &&

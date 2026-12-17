@@ -10,6 +10,7 @@
  *   E  the second header set without 'Accept-Encoding': 'identity' → red “both attempts ask uncompressed”
  *   F  raw.destroy() removed from res.on('close') → red “an aborted client request releases …”
  *   G  the streamed path with `public, max-age=86400` → red “streamed briefly, cached with ETag”
+ *   K  (17.12.2026) the cache hit back to `max-age=86400` → red “streamed briefly, cached with ETag” (a week)
  *   H  the discard on a body error removed (tmp renamed anyway) → red “a cut-off response …”
  *   I  (07.12.2026) the count on the decompressor in unpacked() removed → red “a gzip bomb …” (64 MB to
  *      the client and into the cache)
@@ -267,7 +268,7 @@ test('streamed briefly, cached with ETag', async t => {
   assert.ok(await until(() => fs.existsSync(cached(u))));
   const second = await fetch(proxied(u));
   await second.arrayBuffer();
-  assert.match(second.headers.get('cache-control') ?? '', /must-revalidate/);
+  assert.equal(second.headers.get('cache-control'), 'private, max-age=604800, must-revalidate');
   const etag = second.headers.get('etag');
   assert.match(etag ?? '', /^"c-\d+-\d+"$/);
 });

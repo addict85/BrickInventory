@@ -65,9 +65,9 @@ function firstCached(
   keys: string[],
   condition: string | null | undefined,
 ): number | undefined {
-  const zst = conditionOf(condition);
+  const cond = conditionOf(condition);
   for (const k of keys)
-    for (const c of [zst, zst === 'N' ? 'U' : 'N']) {
+    for (const c of [cond, cond === 'N' ? 'U' : 'N']) {
       const value = cache.get(`${k}|${c}`);
       if (value != null) return value;
     }

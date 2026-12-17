@@ -28,11 +28,11 @@ import ch.brickinventoryapp.parts.ui.viewmodel.FiguresActions
 import ch.brickinventoryapp.parts.ui.viewmodel.MinifigsViewModel
 import ch.brickinventoryapp.parts.ui.viewmodel.PartsActions
 import ch.brickinventoryapp.parts.ui.viewmodel.PartsViewModel
-import ch.brickinventoryapp.purchases.ManualItemDetailUiState
-import ch.brickinventoryapp.purchases.PurchasesActions
-import ch.brickinventoryapp.purchases.PurchasesViewModel
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.session.AppUiState
+import ch.brickinventoryapp.state.purchases.ManualItemDetailUiState
+import ch.brickinventoryapp.state.purchases.PurchasesActions
+import ch.brickinventoryapp.state.purchases.PurchasesViewModel
+import ch.brickinventoryapp.state.session.AppUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
 import ch.brickinventoryapp.ui.components.DetailTopAppBar
 import ch.brickinventoryapp.ui.components.Prompt

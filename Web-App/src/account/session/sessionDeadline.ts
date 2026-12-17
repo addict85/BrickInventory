@@ -6,7 +6,7 @@ export const IDLE_DEFAULT_MIN = DEFAULT.sessionIdleMin;
 
 export const sessionIdleMs = (k: Pick<AppConfig, 'sessionIdleMin'>) => k.sessionIdleMin * 60_000;
 
-/** In seconds for connect-pg-simple; computed once instead of in two places. */
+/** In seconds for the session store; computed once instead of in two places. */
 export const sessionIdleSec = (k: Pick<AppConfig, 'sessionIdleMin'>) => Math.round(sessionIdleMs(k) / 1000);
 
 // The idle deadline slides: whoever works daily would otherwise stay

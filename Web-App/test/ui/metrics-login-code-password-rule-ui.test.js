@@ -17,9 +17,15 @@
  *      from the start)
  *   H  (01.12.2026) the sets metric back to the number of copies → red: “M1 several sets …”
  *      (4 instead of 3, no „4 Exemplare“ below)
+ *   N  (17.12.2026) metrics.js without the keyMissing button → red: “M1 no parts and no Rebrickable key …”
+ *   M  (17.12.2026) the copies again only when they differ from the sets → red: “M1 a set without a parts
+ *      list …” (empty instead of „1 Exemplar“)
  *   E  btn-sav-pw again with return after the error at the first field → red: “N6 …” (repetition without message)
  *   F  totalsTable() again with area rows in the tbody → red: “N7 …” („Bereichssummen doppelt“)
  *   G  auth.without_https again with COOKIE_SECURE=0 → red: “N10 …” (operator hint up front)
+ *   L  login() again with tRaw('auth.cookie_missing_admin') for everyone → red: “N10 …” (COOKIE_SECURE
+ *      shown to an account that is no administrator); the reverse, tRaw('auth.cookie_missing') for
+ *      everyone → red: “N10 … an administrator gets the server setting”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -46,8 +52,24 @@ test('M1 a set without a parts list: singular, explanation below the bar', async
   try {
     await waitFor(() => text(d.getElementById('bstat-sets')) === '1');
     assert.deepEqual(labels(d), ['Set', 'Teile', 'Minifigur', 'Anleitung']);
+    assert.equal(text(d.getElementById('bstat-sets-sub')), '1 Exemplar', 'copies show even when equal');
     assert.equal(text(d.getElementById('bstat-hint')), 'Teileliste für das Set fehlt noch');
     assert.equal(d.querySelector('.bstat-erklaert'), null, 'the metric itself is no longer rebuilt');
+  } finally {
+    w.close();
+  }
+});
+
+test('M1 no parts and no Rebrickable key: the zero tile leads to entering it', async () => {
+  const { w, d } = await openUi({
+    ...stats({ total_sets: 2, total_quantity: 2, total_parts: 0 }),
+    '/v2/settings/raw': { success: true, settings: { currency: 'EUR', language: 'de', rebrickable_api_key: '' } },
+  });
+  try {
+    await waitFor(() => text(d.getElementById('bstat-sets')) === '2');
+    const button = d.querySelector('#bstat-parts-sub button[data-click="openRbHint"]');
+    assert.ok(button, text(d.getElementById('bstat-parts-sub')));
+    assert.match(text(d.getElementById('bstat-parts-sub')), /^Teilelisten für 2 Sets fehlen noch Schlüssel eintragen$/);
   } finally {
     w.close();
   }
@@ -260,6 +282,27 @@ test('N10 without HTTPS: up front only "unencrypted", the operator hint only wit
     assert.equal(text(upfront), 'Verbindung unverschlüsselt: Passwort und Sitzung gehen ungeschützt durchs Netz.');
     assert.doesNotMatch(text(d.getElementById('login-screen')), /COOKIE_SECURE/);
     d.getElementById('lu').value = 'anna';
+    d.getElementById('lp').value = 'richtig-Passwort-1';
+    d.getElementById('btn-login').click();
+    await waitFor(() => !d.getElementById('login-hint').hidden);
+    // Not an administrator: no server setting, only who can help.
+    assert.doesNotMatch(text(d.getElementById('login-hint')), /COOKIE_SECURE|README/);
+    assert.match(text(d.getElementById('login-hint')), /wende dich an die Person, die BrickInventory betreibt/);
+  } finally {
+    w.close();
+  }
+});
+
+test('N10 without HTTPS: an administrator gets the server setting to change', async () => {
+  const { w, d } = await openUi(
+    {
+      '/v2/auth/login': { success: true, user: { id: 1, username: 'admin', is_admin: true }, cookie_missing: true },
+    },
+    { loggedIn: false, url: 'http://192.168.1.20/' },
+  );
+  try {
+    await waitFor(() => typeof d.getElementById('btn-login')?.onclick === 'function');
+    d.getElementById('lu').value = 'admin';
     d.getElementById('lp').value = 'richtig-Passwort-1';
     d.getElementById('btn-login').click();
     await waitFor(() => !d.getElementById('login-hint').hidden);

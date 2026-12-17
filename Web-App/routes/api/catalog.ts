@@ -1,5 +1,4 @@
-import { accessGuards } from '../../src/account/http/inbox';
-import { pageQueue } from '../../src/account/http/requestLimits';
+import { accessGuards, pageQueue } from '../../src/account/http';
 import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 
@@ -35,6 +34,7 @@ export function buildCatalogRouter(d: Pick<Services, 'account' | 'login' | 'acce
       q.sort,
       page,
       limit,
+      { cursor: q.cursor, with_total: q.with_total },
     );
     return { ...pageNo };
   });

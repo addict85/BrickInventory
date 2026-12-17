@@ -1,8 +1,6 @@
 /** Visible is what the caller may write: the own account and, as main account, the sub-accounts. */
 import type { Request, Response } from 'express';
-import { accessGuards } from '../../src/account/http/inbox';
-import { requireStepUp, stepUpNotNeeded } from '../../src/account/http/stepUp';
-import { isAppToken } from '../../src/account/http/stepGuard';
+import { accessGuards, requireStepUp, stepUpNotNeeded, isAppToken } from '../../src/account/http';
 import { contractRouter } from '../../src/http/contractRouter';
 import { appApiLevel } from '../../src/http/apiVersion';
 import { kindForClient } from '../../src/inventory';

@@ -1,6 +1,5 @@
-// Where the owner's reads go for a share's guest: the table npm run contract writes from the contract's
-// `guestOf` (guest-routes.js). Whatever is not in it, and every write, never leaves the page
-// (generic/api-raw.js): the owner's routes stay closed to guests, and their side effects with them.
+// A guest's reads follow guest-routes.js; anything else and every write stays on the page, so the owner's
+// routes and their side effects stay closed.
 import { setGuestRoutes } from '../core/share-mode.js';
 import { GUEST_ROUTES } from './guest-routes.js';
 

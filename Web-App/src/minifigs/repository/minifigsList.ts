@@ -26,6 +26,8 @@ export async function groupedMinifigs(
     source?: string | null;
     setNumber: string | null;
     page: { size: number; offset: number } | null;
+    /** With a page: count the groups beside it (default). */
+    count?: boolean;
   },
 ) {
   const { search, source } = f;
@@ -52,15 +54,16 @@ export async function groupedMinifigs(
     figLimit = ` LIMIT $${figParams.length - 1} OFFSET $${figParams.length}`;
   }
   // The count needs no join on sets.
-  const figCount = f.page
-    ? await db.get<{ c: number }>(
-        `SELECT COUNT(*)::int AS c FROM (
+  const figCount =
+    f.page && f.count !== false
+      ? await db.get<{ c: number }>(
+          `SELECT COUNT(*)::int AS c FROM (
          SELECT 1 FROM ${minifigsTable()} m
          ${minifigViewJoin('m.user_id', 'm.fig_number')}
          WHERE ${where} GROUP BY LOWER(TRIM(m.fig_number)), m.source) g`,
-        params,
-      )
-    : null;
+          params,
+        )
+      : null;
 
   const figs = await db.all<Row<{ fig_number: string; image_local: string | null; owner_ids: number[] | null }>>(
     `

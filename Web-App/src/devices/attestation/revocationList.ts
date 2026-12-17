@@ -38,7 +38,7 @@ export function applicableList(value: string | null, atMostDays: number, now: Da
     reportError('attestation:revocation-list', e);
     return null;
   }
-  const alter = now.getTime() - new Date(l?.state).getTime();
-  if (!Array.isArray(l?.nummern) || !(alter >= -CLOCK_SLACK_MS && alter <= atMostDays * 86_400_000)) return null;
+  const age = now.getTime() - new Date(l?.state).getTime();
+  if (!Array.isArray(l?.nummern) || !(age >= -CLOCK_SLACK_MS && age <= atMostDays * 86_400_000)) return null;
   return new Set(l.nummern);
 }

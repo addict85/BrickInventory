@@ -121,8 +121,7 @@ function captureForSet(nr) {
   jumpTo('setDetail', nr);
 }
 
-/** The form empties, the gallery reloads; background jobs are still running, so every tab refreshes
- * periodically. If the stream couldn't fill in name and image, a job catches up after a minute.
+/** Background jobs still run, so tabs refresh periodically; a job fills name and image after a minute if needed.
  * @param {import('../../generic/progress-steps.js').SseEvent} ev the final event of the stream */
 function afterSetAdded(ev) {
   hideProgress();

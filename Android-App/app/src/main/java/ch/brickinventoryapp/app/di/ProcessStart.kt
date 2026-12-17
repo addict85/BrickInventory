@@ -21,13 +21,13 @@ import ch.brickinventoryapp.data.util.cleanOldPartListOn
 import ch.brickinventoryapp.data.util.cleanUpConfidentialPdfs
 import ch.brickinventoryapp.data.util.cleanUpPlaintextInstructions
 import ch.brickinventoryapp.dataapi.language.AppLanguage
+import ch.brickinventoryapp.log.AppLog
 import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
-import ch.brickinventoryapp.network.util.AppLog
 import ch.brickinventoryapp.security.cleanPlaintextImageCachesOn
 import ch.brickinventoryapp.services.alarm.PriceAlarmWorker
-import ch.brickinventoryapp.session.SessionRepository
+import ch.brickinventoryapp.state.session.SessionRepository
 import ch.brickinventoryapp.state.ui.OutboxNotifier
 import dagger.Binds
 import dagger.Lazy

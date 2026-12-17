@@ -15,7 +15,7 @@ const OUT_FILE = path.join(__dirname, '..', '..', 'db/schema-snapshot.sql');
 async function schemaText(db) {
   const columns = await db.all(`
     SELECT c.relname AS table_name, a.attname AS column_name, format_type(a.atttypid, a.atttypmod) AS type,
-           a.attnotnull AS not_null, pg_get_expr(d.adbin, d.adrelid) AS default_expr
+           a.attnotnull AS not_null, pg_get_expr(d.adbin, d.adrelid) AS default_expr, a.attgenerated = 's' AS generated
       FROM pg_class c
       JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = 'public'
       JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
@@ -62,14 +62,23 @@ async function schemaText(db) {
   for (const t of tables) {
     const rows = fromValue(columns, t).map(
       s =>
-        `  ${s.column_name} ${s.type}${s.not_null ? ' NOT NULL' : ''}${s.default_expr != null ? ` DEFAULT ${s.default_expr}` : ''}`,
+        `  ${s.column_name} ${s.type}${s.not_null ? ' NOT NULL' : ''}${
+          s.default_expr == null
+            ? ''
+            : s.generated
+              ? ` GENERATED ALWAYS AS (${s.default_expr}) STORED`
+              : ` DEFAULT ${s.default_expr}`
+        }`,
     );
     rows.push(...fromValue(limits, t).map(k => `  CONSTRAINT ${k.name} ${k.def}`));
     parts.push('', `CREATE TABLE ${t} (`, rows.join(',\n'), ');');
     parts.push(...fromValue(indexes, t).map(i => `${i.def.replace(/ ON public\./, ' ON ')};`));
     parts.push(...fromValue(trigger, t).map(g => `${g.def.replace(/ ON public\./, ' ON ')};`));
     for (const row of fromValue(rowSecurity, t))
-      parts.push(`ALTER TABLE ${t} ${row.forced ? 'FORCE' : 'ENABLE'} ROW LEVEL SECURITY;`);
+      parts.push(
+        `ALTER TABLE ${t} ENABLE ROW LEVEL SECURITY;`,
+        ...(row.forced ? [`ALTER TABLE ${t} FORCE ROW LEVEL SECURITY;`] : []),
+      );
     parts.push(
       ...fromValue(rules, t).map(
         r =>

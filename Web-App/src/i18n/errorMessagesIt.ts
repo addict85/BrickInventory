@@ -112,6 +112,7 @@ export const IT: Record<keyof typeof DE, string> = {
   source_equals_target: 'L’account di origine e quello di destinazione sono uguali.',
   purchase_prices_required: 'Indica gli acquisti da spostare (acquisition_ids).',
   set_not_found: 'Set non trovato',
+  cursor_invalid: 'Il segnalibro di pagina non corrisponde a questo elenco. Ricarica l’elenco.',
   set_number_invalid: 'Non è un numero di set (lettere e cifre, ad es. 10294).',
   set_not_in_catalog: 'Set non trovato nel catalogo',
   catalog_not_loaded:
@@ -209,7 +210,7 @@ export const IT: Record<keyof typeof DE, string> = {
   pdf_unreadable: 'Non è stato possibile leggere il file come PDF.',
   no_voucher_in_pdf: 'In questo PDF non è stato riconosciuto alcun buono. Aggiungi il buono manualmente.',
   balance_pin_missing: 'Per consultare il saldo serve il PIN della carta.',
-  balance_interval: 'Al massimo una carta viene consultata ogni {sek} secondi. Attendi ancora {wait} secondi.',
+  balance_interval: 'Al massimo una carta viene consultata ogni {seconds} secondi. Attendi ancora {wait} secondi.',
   balance_bot_protection:
     'LEGO ha rifiutato la richiesta (protezione anti-bot). La consultazione è sospesa per altri {min} minuti.',
   balance_failed: 'Non è stato possibile consultare il saldo: {reason}',

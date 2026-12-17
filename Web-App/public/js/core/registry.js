@@ -7,9 +7,7 @@ import { adoptStaticMarkup, isStaticMarkup } from './static-markup.js';
 const _actions = new Map();
 
 /**
- * Register handlers, at the end of each module as `registerActions({ loadGallery, openModal })`: the
- * shorthand keeps key and function name from drifting apart, and the build checks every name the
- * markup uses (checkActions in scripts/build-frontend.js).
+ * The shorthand `registerActions({ loadGallery })` keeps key and name together; the build checks every name.
  * @param {Record<string, Function>} map
  */
 export function registerActions(map) {
@@ -23,9 +21,7 @@ export function registerActions(map) {
   }
 }
 
-/** Only registered handlers, no fallback to window: otherwise every global
- * function (open, close, print …) would be callable from injected markup. The
- * log viewer in the popup resolves its handlers itself (js/logviewer.js).
+/** No fallback to window: injected markup could call any global (open, print …).
  * @param {string} name
  * @returns {Function|null} */
 export function resolveAction(name) {

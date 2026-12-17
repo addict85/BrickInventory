@@ -139,7 +139,7 @@ test('registration, categories, phone, terms', { timeout: 300_000 }, async t => 
     });
     try {
       await until(`!document.getElementById('offline-band').hidden`, 'Band');
-      assert.match(await b.evaluate(text('#offline-band')), /seit heute, \d\d:\d\d\./);
+      assert.match(await b.evaluate(text('#offline-band')), /Stand von heute, \d\d:\d\d\./);
     } finally {
       await b.tab('Network.emulateNetworkConditions', {
         offline: false,

@@ -1,8 +1,6 @@
 /** /api/v2/settings — the account's settings, accesses and household; settingsGlobal.ts hangs behind it. */
-import { bearerToken, accessGuards } from '../../src/account/http/inbox';
+import { bearerToken, accessGuards, requestUserId, perSession, requireStepUp } from '../../src/account/http';
 import { buildSettingsGlobalRouter } from './settingsGlobal';
-import { requestUserId, perSession } from '../../src/account/http/login';
-import { requireStepUp } from '../../src/account/http/stepUp';
 import { tlsInfo } from '../../src/infra/tlsRoot';
 import { contractRouter, type ContractRequest, type Reply, type OpenRequest } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';

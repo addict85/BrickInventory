@@ -134,8 +134,11 @@ dependencies {
     implementation(project(":core-ui-state"))
     implementation(project(":core-resources"))
     implementation(project(":core-data"))
+    implementation(project(":core-data-sync"))
+    implementation(project(":core-data-share"))
     implementation(project(":core-data-api"))
-    // Logging and NetworkPolicy.
+    implementation(project(":core-log"))
+    // NetworkPolicy.
     implementation(project(":core-network"))
     implementation(project(":core-security"))
     implementation(project(":core-services"))
@@ -144,9 +147,7 @@ dependencies {
     implementation(project(":core-ui-auth"))
     implementation(project(":core-ui-inventory"))
     implementation(project(":core-state"))
-    implementation(project(":core-purchases"))
     implementation(project(":core-navigation"))
-    implementation(project(":core-session"))
     implementation(project(":feature-login"))
     implementation(project(":feature-catalog"))
     implementation(project(":feature-collection"))
@@ -156,6 +157,8 @@ dependencies {
     implementation(project(":feature-management"))
     implementation(project(":feature-share"))
     testImplementation(testFixtures(project(":core-state")))
+    // The guest's repository as the app builds it (testShares).
+    testImplementation(testFixtures(project(":core-data-share")))
     // Photo studio, sample images and recorded image requests (core-ui testFixtures).
     testImplementation(testFixtures(project(":core-ui")))
     // The fixtures compile against what the unit tests bring anyway; compileOnly, so the device
@@ -167,7 +170,7 @@ dependencies {
         testFixturesCompileOnly(lib)
     }
     for (m in listOf(":core-model", ":core-ui-state", ":core-resources", ":core-data-api", ":core-data", ":core-network", ":core-security", ":core-services", ":core-ui", ":core-auth", ":core-ui-auth",
-        ":core-state", ":core-purchases", ":core-session", ":feature-collection", ":feature-parts", ":feature-finances", ":feature-account", ":feature-share")) {
+        ":core-state", ":feature-collection", ":feature-parts", ":feature-finances", ":feature-account", ":feature-share")) {
         testFixturesCompileOnly(project(m))
     }
     // The same lower bounds as for the module's other classpaths (build-logic, androidxAtLeast).

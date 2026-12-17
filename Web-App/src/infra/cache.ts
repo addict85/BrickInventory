@@ -11,7 +11,7 @@ export class Cache<K, V> {
     private readonly expiry: { ms: number; now: () => number } | null = null,
   ) {}
 
-  hole(k: K): V | undefined {
+  get(k: K): V | undefined {
     const e = this.entries.get(k);
     if (!e) return undefined;
     if (this.expiry && e.until <= this.expiry.now()) {

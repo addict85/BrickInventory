@@ -134,7 +134,7 @@ export async function createVoucherWithPdf(
 }
 
 export type FromPdf =
-  | { kind: 'stapel'; report: Awaited<ReturnType<typeof batchCreate>> }
+  | { kind: 'batch'; report: Awaited<ReturnType<typeof batchCreate>> }
   | { kind: 'created'; row: VoucherRow; parsed: ParsedVoucher };
 
 /** The form fields: how the frontend prefills them after a rejection. */
@@ -156,10 +156,10 @@ export async function voucherFromPdf(
   typed: VoucherChange,
 ): Promise<FromPdf> {
   const reading = await readInBackground(pdf);
-  if (reading.kind === 'zu_viele_seiten')
+  if (reading.kind === 'too_many_pages')
     failDomain('unprocessable', 'pdf_too_many_pages', { pages: reading.pages, max: MAX_PAGES });
-  if (reading.kind === 'unlesbar') failDomain('unprocessable', 'pdf_unreadable');
-  if (reading.batch.length >= 2) return { kind: 'stapel', report: await batchCreate(k, uid, reading.batch) };
+  if (reading.kind === 'unreadable') failDomain('unprocessable', 'pdf_unreadable');
+  if (reading.batch.length >= 2) return { kind: 'batch', report: await batchCreate(k, uid, reading.batch) };
   // The media type is a claim by the client: what is checked is the signature, since
   // the file goes out later as application/pdf. A decompression bomb would otherwise
   // reach pdf-lib, which unpacks without a limit.
@@ -299,10 +299,8 @@ async function removeIfEmpty(k: VoucherContext, uid: number, id: number, amount:
   return repo(k).markDeleted(uid, id, k.clock.now());
 }
 
-/** It checks the PIN and the country BEFORE the throttle: a call that cannot
- * succeed should not use up the one slot per 30 seconds for everyone. The
- * country applies to the whole installation, because a card is only valid in
- * the shop of its issuing country. */
+/** PIN and country are checked before the throttle, so a call that cannot succeed does not use the one
+ * slot per 30 seconds. The country is the installation's: a card only works in its country's shop. */
 export async function checkBalance(k: VoucherContext, uid: number, id: number): Promise<BalanceResult> {
   const old = await existing(k, uid, id);
   if (!old.pin) failDomain('invalid', 'balance_pin_missing');

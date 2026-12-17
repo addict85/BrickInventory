@@ -1,7 +1,5 @@
-/** The server's logger: modules call `log.info(…)` explicitly instead of a patched console, so a
- * log line is visible at its call site and nothing depends on load order. Installed (server.ts),
- * every line is a JSON line for Docker and log collectors and also goes into app_logs for the
- * admin; without it (tests, scripts) the line goes to the console as before. */
+/** Explicit `log.info(…)` instead of a patched console, so nothing depends on load order. Installed, every
+ * line is JSON and also goes to app_logs; in tests and scripts it goes to the console. */
 import { format } from 'node:util';
 import * as logs from './repository/appLogs';
 import { processWide } from './processWide';

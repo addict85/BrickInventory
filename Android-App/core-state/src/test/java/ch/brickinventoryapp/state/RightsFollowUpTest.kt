@@ -2,7 +2,7 @@ package ch.brickinventoryapp.state
 
 import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.data.testing.testAccountRepository
-import ch.brickinventoryapp.session.followUpRights
+import ch.brickinventoryapp.state.session.followUpRights
 import ch.brickinventoryapp.state.testing.TestServices
 import kotlinx.coroutines.runBlocking
 import org.junit.After

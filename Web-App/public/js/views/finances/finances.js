@@ -75,8 +75,8 @@ function financeLoading() {
   return hadTable;
 }
 
-/** Load failure: reason and "retry" once, at the top of the chart box; cards with no number are dropped
- * (five "—"s above the message looked like an empty collection). @param {Parameters<typeof listLoadError>[1]} d
+/** Reason and "retry" once; cards without a number go (five "—" looked like an empty collection).
+ * @param {Parameters<typeof listLoadError>[1]} d
  * @param {boolean} hadTable @returns {boolean} true if it was an error */
 function financeFailed(d, hadTable) {
   const inBox = !hadTable && !hasCurve();
@@ -97,9 +97,7 @@ function financeFailed(d, hadTable) {
   return true;
 }
 
-/** Without a list, chips and search filter nothing; usable, they would look as if there was something
- * to filter. Disabled alone they would still look like controls, so the class also hides the period
- * picker. @param {boolean} enabled */
+/** Without a list there is nothing to filter, so the controls hide. @param {boolean} enabled */
 function filterEnabled(enabled) {
   for (const el of queryAll('#fin-filter button, #fin-search')) {
     /** @type {HTMLButtonElement} */ (el).disabled = !enabled;
@@ -187,9 +185,7 @@ function priceHeads(sortable = false) {
   return html`${html`<th class="number"${sortState('purchase', sortable)}>${sortButton('purchase', sortable, tRaw('finance.col.purchase'))}</th>`}${html`<th class="number"${sortState('value', sortable)}>${sortButton('value', sortable, tRaw('finance.grand.value'))}</th>`}${short('finance.total_pnl', tRaw('finance.pnl_short'))}`;
 }
 
-// ── Many items: search, sort, in blocks ──────────────────────────
-// 1,500 sets produced 1,578 rows all at once (101,738 px, 51,000 nodes). Shown in blocks instead; search
-// and sort act on all items, the totals keep describing the whole inventory.
+// 1,500 sets were 51,000 nodes at once: shown in blocks; search, sort and totals still cover everything.
 const FIN_BLOCK = 100;
 const financesState = viewState(() => ({
   search: '',
@@ -376,11 +372,7 @@ function finFilterApply() {
 }
 
 /**
- * A chip was clicked.
- *
- * "all" clears the selection; the other three toggle their row kind on and off individually. Deselecting
- * the last kind leads to the empty set — which again means ALL. A view that stayed empty after
- * deselecting would not be a filter, but an empty page.
+ * "all" clears; deselecting the last kind also means all, since an empty view is no filter.
  * @param {string} kind
  */
 function finFilter(kind) {

@@ -70,22 +70,16 @@ async function loadAlertOverview() {
       // set's two possible alerts.
       const key = `${a.set_number}|${a.condition}`;
       const last = a.last_price == null ? '' : t('alerts.last', { price: fmtN(a.last_price, a.currency_code) });
-      // "armed" vs "fired" is never carried by color alone, since green and grey look the same to people
-      // with red-green color blindness: word, shape (filled/outlined) and symbol (●/○) each carry it on
-      // their own, same as elsewhere in the app.
+      // Never by color alone (red-green blindness): word, shape and symbol each carry the state.
       const badge = a.triggered
         ? html`<span class="alert-badge alert-badge-off">${tRaw('alerts.fired')}</span>`
         : html`<span class="alert-badge alert-badge-on">${tRaw('alerts.armed')}</span>`;
-      // Image like in Finances: first the downloaded copy, then the address from the own collection,
-      // lastly the catalog's. An alert on a set one does NOT own only has the last one — which is why it's
-      // in the response at all.
+      // The catalog image is all a set one does not own has, which is why it is in the response.
       const imageSource = a.image_local || a.image_url || a.set_img_url || '';
       const image = imageSource
         ? imageTag({ src: imgUrl(thumbUrl(imageSource) || imageSource, true), alt: '', class: 'image-38', ph: 'set' })
         : html`<span class="image-ph image-38" aria-hidden="true">${placeholderContent('set')}</span>`;
-      // The row opens the set detail, but only if the set is in the collection — otherwise an error would
-      // show instead of the dialog. The field and delete button have their own data-click, otherwise every
-      // click into the field would open the dialog above it.
+      // The row opens the detail only for owned sets; field and delete button have their own data-click.
       const opens = a.owns ? html` class="cursor-pointer" data-click="openModal" data-arg="${a.set_number}"` : '';
       return html`<div class="alert-item"${opens}>
       ${image}

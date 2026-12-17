@@ -1,7 +1,5 @@
-/** The app's step guard, bound to the server: only a keystore key
- * that signs only after device unlock or strong biometrics opens the
- * sensitive steps of an app token. Its attestation proves that; without it
- * a stolen token would register a key without a lock. */
+/** Only a keystore key that signs after unlock or strong biometrics opens an app token's sensitive steps;
+ * its attestation proves that. */
 import { createPublicKey, randomBytes, verify, X509Certificate, type KeyObject } from 'node:crypto';
 import type { Family } from './repository/deviceKeys';
 import type { ACTIONS } from '../contract/device';

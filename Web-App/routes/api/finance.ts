@@ -1,5 +1,5 @@
 import { ERRORS, responseLanguage, errorText, type ErrorCode } from '../../src/infra/errorTexts';
-import { viewOf, accessGuards } from '../../src/account/http/inbox';
+import { viewOf, accessGuards } from '../../src/account/http';
 import { singleValue } from '../../src/infra/validate';
 import { pageFrom } from '../../src/infra/page';
 import { contractRouter } from '../../src/http/contractRouter';

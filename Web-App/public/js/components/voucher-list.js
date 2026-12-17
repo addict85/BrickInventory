@@ -1,6 +1,4 @@
-// The most recently loaded vouchers and what several voucher modules share: the list view writes
-// the list, the balance lookup reads it; number grouping, the card currency and the plain
-// number and PIN fetched on demand.
+// The last loaded vouchers and what the voucher modules share (grouping, currency, revealed number and PIN).
 import { api } from '../generic/api.js';
 import { html } from '../core/escaping.js';
 import { G } from '../generic/dom.js';
@@ -51,12 +49,7 @@ export function revealing(call) {
   });
 }
 
-/**
- * The copy icon — two sheets, as everywhere else.
- *
- * Inline and not as a font character: an emoji looks different on every system and is missing entirely with some
- * fonts. `currentColor` lets it adopt the button's color, i.e. also in dark mode.
- */
+/** Inline, not an emoji (looks different everywhere); `currentColor` follows the button, dark mode too. */
 export const COPY_ICON_SVG = html`<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
   stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13"
   height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;

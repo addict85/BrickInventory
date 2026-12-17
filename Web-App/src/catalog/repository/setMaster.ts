@@ -39,10 +39,8 @@ export function rememberSetCatalog(
 const PLACEHOLDER_SQL =
   "(rs.name = 'Set ' || rs.set_num AND rs.year IS NULL AND rs.theme_id IS NULL AND rs.num_parts IS NULL)";
 
-/** Created without network: the placeholder makes the set readable until the job fetches the catalog.
- * If rb_sets already knows the set (CSV), its row stays. The image address is known without network
- * (CSV row, else the CDN address from the set number), so the new tile shows its image at once
- * through the proxy instead of waiting for the job. */
+/** Created without network so the set is readable until the job fetches the catalog; an existing rb_sets
+ * row stays. The image address is known offline, so the tile shows its image at once through the proxy. */
 export async function rememberCatalogPlaceholder(dbh: DbInterface, setNumber: string, cdnImageUrl: string) {
   await dbh.run(
     "INSERT INTO rb_sets (set_num, name, source) VALUES ($1, 'Set ' || $1, 'api') ON CONFLICT (set_num) DO NOTHING",

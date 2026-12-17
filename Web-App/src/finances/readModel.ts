@@ -1,8 +1,5 @@
-/** What the finances read from the inventory and the wanted list, as data. Finances sit below those
- * areas, so they declare the shape here and the owners implement it next to their tables
- * (src/inventory/repository/financeReadModel.ts, src/wanted/repository/financeReadModel.ts);
- * startup/wiring.ts injects both. No SQL of a foreign table lives in this area; without imports, so
- * that the owners' repositories may read it (a leaf, .dependency-cruiser.cjs). */
+/** What the finances read from inventory and wanted list, as a shape the owners implement next to their
+ * tables (financeReadModel.ts); a leaf without imports, so their repositories may read it. */
 
 /** A set purchase, purchase price in the account currency (`id` breaks ties of equal timestamps). */
 export interface SetEntryRow {

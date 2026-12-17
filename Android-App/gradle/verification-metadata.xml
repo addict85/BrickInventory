@@ -65,6 +65,7 @@
             <trusting group="com.android.tools.layoutlib"/>
             <trusting group="com.android.tools.lint"/>
             <trusting group="com.android.tools.utp"/>
+            <trusting group="com.google.android.gms"/>
          </trusted-key>
          <trusted-key id="0F06FF86BEEAF4E71866EE5232EE5355A6BC6E42">
             <trusting group="androidx.annotation"/>
@@ -92,6 +93,7 @@
             <trusting group="androidx.test.services"/>
             <trusting group="androidx.tracing"/>
             <trusting group="androidx.window"/>
+            <trusting group="com.google.android.gms"/>
             <trusting group="com.google.android.gms" name="play-services-identity-credentials" version="16.0.0-alpha08"/>
          </trusted-key>
          <trusted-key id="10F3C7A02ECA55E502BADCF3991EFB94DB91127D" group="org.ow2" name="ow2" version="1.5.1"/>

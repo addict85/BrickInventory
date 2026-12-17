@@ -3,10 +3,10 @@ package ch.brickinventoryapp.state
 import ch.brickinventoryapp.data.message.MessageQueue
 import ch.brickinventoryapp.data.testing.FakeApi
 import ch.brickinventoryapp.data.testing.TestStore
-import ch.brickinventoryapp.data.testing.testStockReconciliation
 import ch.brickinventoryapp.dataapi.stock.Baseline
 import ch.brickinventoryapp.dataapi.stock.Baseline.DiscardedChange
 import ch.brickinventoryapp.dataapi.stock.ReconcileEvent
+import ch.brickinventoryapp.datasync.testing.testStockReconciliation
 import ch.brickinventoryapp.model.local.StockKind
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R

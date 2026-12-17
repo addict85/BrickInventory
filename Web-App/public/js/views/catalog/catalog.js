@@ -1,6 +1,6 @@
 // The catalog: search sets, show details and add them to the collection.
 import { subscribe } from '../../core/events.js';
-import { loadDisplay, listLoadError } from '../../components/components.js';
+import { skeletonTiles, listLoadError } from '../../components/components.js';
 import { registerActions } from '../../core/registry.js';
 import { loadGuard } from '../../core/load-guard.js';
 import { locale, tRaw } from '../../../i18n.js';
@@ -84,9 +84,7 @@ function _bindCatalogControls() {
     if (to && from && parseInt(to, 10) < parseInt(from, 10)) from = to;
     setCatalogYearRange(from, to);
   });
-  // The from-to slider is gone — filtering happens via the two select fields at the top, jumping via
-  // the bar on the right edge. The infinite scroll's sentinel is gone too: the page that just comes into view
-  // is loaded (see _observePages).
+  // Filters are the two selects at the top; the page in view loads (see _observePages).
 }
 
 async function loadCatalogMeta() {
@@ -100,8 +98,8 @@ async function loadCatalogMeta() {
     html`${html`<option value="">${tRaw('catalog.filter.all_themes')}</option>`}${(d.themes || []).map(th => html`<option value="${th.id}"${String(th.id) === cur ? ' selected' : ''}>${th.name} (${th.set_count})</option>`)}`,
   );
   // Year dropdowns (from/to): descending from max to min
-  const { year_min: of, year_max: bis } = d;
-  if (of && bis) {
+  const { year_min: first, year_max: last } = d;
+  if (first && last) {
     const mk = (
       /** @type {HTMLElement | null} */ el,
       /** @type {string} */ placeholderKey,
@@ -110,7 +108,7 @@ async function loadCatalogMeta() {
     ) => {
       // "from 2015" instead of just "2015": otherwise the field shows a number when chosen that does not say which bound it is.
       let opts = html`<option value="">${tRaw(placeholderKey)}</option>`;
-      for (let y = bis; y >= of; y--) {
+      for (let y = last; y >= first; y--) {
         opts = html`${opts}${html`<option value="${y}"${String(y) === cur ? ' selected' : ''}>${tRaw(yearKey, { year: y })}</option>`}`;
       }
       if (el) setHtml(el, opts);
@@ -177,9 +175,7 @@ function _catQuery(page) {
   return p.toString();
 }
 
-/** One block per page. The first one is filled, the others only hold space: ONE empty block instead of 60
- * placeholder tiles, with 25,000 sets that would be 25,000 elements. The height comes from the measured
- * first page, because the number of columns depends on the window. */
+/** One empty block per page instead of placeholder tiles (25,000 elements); its height from the first page. */
 function catalogPages() {
   const blocks = [];
   for (let page = 1; page <= catalogState.pageCount; page++) {
@@ -197,7 +193,7 @@ async function loadCatalogSets() {
   loadCatalog.start();
   resetPages();
   const grid = G('catalog-grid');
-  setHtml(grid, loadDisplay(tRaw('catalog.loading')));
+  setHtml(grid, skeletonTiles(8, tRaw('catalog.loading')));
   _catState.page = 1;
   const d = await loadCatalog.whenCurrent(api('GET', `/v2/catalog/sets?${_catQuery(1)}`));
   if (d === undefined) return;
@@ -289,12 +285,7 @@ function _yearOnPosition() {
   return catalogState.yearDistribution[catalogState.yearDistribution.length - 1]?.year ?? null;
 }
 
-/**
- * Fetch the year distribution for the current filters.
- *
- * From the SERVER, because only it knows the filters: a distribution over the whole catalog would be just as wrong
- * with a theme or search text set as the former linear estimate. Once per list build, not while scrolling.
- */
+/** From the server, which knows the filters; once per list build, not while scrolling. */
 async function _loadYearDistribution() {
   const p = new URLSearchParams();
   if (_catState.q) p.set('q', _catState.q);

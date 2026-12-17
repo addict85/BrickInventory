@@ -16,10 +16,8 @@ export function voucherFile(userId: number, pdfPath: string): string | null {
   return target.startsWith(base + path.sep) ? target : null;
 }
 
-/** The location under vouchers/ (account/voucher.pdf) as context: a file copied
- * into another voucher or another account stays unreadable.
- * NOTE: the literal tag ('gutschein-pdf') is part of the encryption AAD for
- * files already on disk — it must not change, even though the code around it does. */
+/** The location under vouchers/ is the context, so a file copied elsewhere stays unreadable. The tag
+ * 'gutschein-pdf' is part of the AAD of files on disk and must never change. */
 function fileContext(file: string) {
   return context('gutschein-pdf', path.relative(VOUCHER_DIR, file).split(path.sep).join('/'));
 }
@@ -51,12 +49,12 @@ export async function readVoucherPdfOrNothing(file: string | null): Promise<Buff
  * `all` (key rotation): then anything only the previous key opens is renewed. */
 // compat: secrets-v1-upgrade
 export async function encryptLegacyVoucherFiles(o: { all?: boolean } = {}): Promise<number> {
-  if (!fs.existsSync(VOUCHER_DIR)) return 0;
+  const accounts = await fs.promises.readdir(VOUCHER_DIR).catch(withoutMissingFile('voucher:list', [] as string[]));
   let n = 0;
-  for (const account of fs.readdirSync(VOUCHER_DIR).filter(k => /^\d+$/.test(k))) {
+  for (const account of accounts.filter(k => /^\d+$/.test(k))) {
     const dir = path.join(VOUCHER_DIR, account);
-    if (!fs.statSync(dir).isDirectory()) continue;
-    for (const name of fs.readdirSync(dir).filter(f => /^\d+\.pdf$/.test(f))) {
+    if (!(await fs.promises.stat(dir)).isDirectory()) continue;
+    for (const name of (await fs.promises.readdir(dir)).filter(f => /^\d+\.pdf$/.test(f))) {
       const file = path.join(dir, name);
       const raw = await fs.promises.readFile(file);
       if (isEncryptedBuffer(raw)) {

@@ -1,6 +1,6 @@
 package ch.brickinventoryapp.data.util
 
-import ch.brickinventoryapp.network.util.AppLog
+import ch.brickinventoryapp.log.AppLog
 import okhttp3.logging.HttpLoggingInterceptor
 
 /**

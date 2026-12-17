@@ -81,19 +81,12 @@ export function checkProven(r: QueryResult, proof: ContextProof): void {
 }
 
 /** Injected SQL that knows another live secret could prove a second account in the middle: before
- * COMMIT the proven account must still be the frame's, otherwise the transaction ends as ROLLBACK. */
-export function contextCheckSql(account: number | null, share: number | null = null): string {
-  if (share !== null)
-    return (
-      `DO $$BEGIN IF public.row_security_account() IS NOT NULL OR public.row_security_share() IS DISTINCT FROM ${Math.trunc(share)} THEN ` +
-      `RAISE EXCEPTION 'the proven share changed within the transaction' USING ERRCODE = '42501'; END IF; END$$`
-    );
-  const expected = account === null ? 'NULL' : String(Math.trunc(account));
-  return (
-    `DO $$BEGIN IF public.row_security_account() IS DISTINCT FROM ${expected} THEN ` +
-    `RAISE EXCEPTION 'the proven account changed within the transaction' USING ERRCODE = '42501'; END IF; END$$`
-  );
+ * COMMIT the proven account must still be the frame's, otherwise the transaction ends as ROLLBACK.
+ * A function (migration 0167), so the connection plans it once instead of on every query. */
+export function contextCheck(account: number | null, share: number | null = null): { sql: string; params: unknown[] } {
+  return { sql: CONTEXT_CHECK, params: [account, share] };
 }
+const CONTEXT_CHECK = 'SELECT public.assert_context_unchanged($1::integer, $2::integer)';
 
 /** If the account changes in the middle of the transaction (asRequest), the proof follows. */
 async function contextSync(state: TxState): Promise<void> {

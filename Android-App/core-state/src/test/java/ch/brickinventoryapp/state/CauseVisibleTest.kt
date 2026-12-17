@@ -1,7 +1,7 @@
 package ch.brickinventoryapp.state
 
 import ch.brickinventoryapp.model.outcome.Outcome
-import ch.brickinventoryapp.session.qrError
+import ch.brickinventoryapp.state.session.qrError
 import ch.brickinventoryapp.state.ui.withTechnicalCause
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

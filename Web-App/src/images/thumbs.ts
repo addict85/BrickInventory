@@ -96,10 +96,10 @@ export async function previewFrom(localPath: string) {
     // Logged: a generator that keeps failing would otherwise only look like slow previews.
     log.error(`[thumb] preview failed for ${localPath}: ${errorMessage(e)}`);
     try {
-      const rest = fs
-        .readdirSync(path.dirname(fsPath))
-        .filter(f => f.startsWith(path.basename(thumbFs)) && f.endsWith('.tmp.jpg'));
-      for (const r of rest) fs.unlinkSync(path.join(path.dirname(fsPath), r));
+      const rest = (await fs.promises.readdir(path.dirname(fsPath))).filter(
+        f => f.startsWith(path.basename(thumbFs)) && f.endsWith('.tmp.jpg'),
+      );
+      await Promise.all(rest.map(r => fs.promises.unlink(path.join(path.dirname(fsPath), r))));
     } catch (e) {
       reportError('preview:leftovers', e);
     }

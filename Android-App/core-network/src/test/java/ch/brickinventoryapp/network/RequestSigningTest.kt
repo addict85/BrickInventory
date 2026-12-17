@@ -1,9 +1,9 @@
 package ch.brickinventoryapp.network
 
+import ch.brickinventoryapp.model.trust.RequestSigner
 import ch.brickinventoryapp.network.di.AccessState
 import ch.brickinventoryapp.network.di.ServerGuard
 import ch.brickinventoryapp.network.util.NetworkPolicy
-import ch.brickinventoryapp.network.util.RequestSigner
 import ch.brickinventoryapp.network.util.ServerClock
 import okhttp3.MediaType
 import okhttp3.MediaType.Companion.toMediaType
@@ -51,6 +51,8 @@ import kotlin.math.abs
  *   H  the Content-Type line left out of the signed text → red in every test that verifies a proof (the server's
  *      version 2 message ends with it); `v=2` left out of the header → red there too (read as version 1)
  *   I  contentType() without lowercase() → red "the content type is signed as the server reads it"
+ *   J  buffered() copies every body again (the isOneShot() check removed) → red "a body that can be written again
+ *      is hashed while written, never copied" (another body instance reaches the network)
  */
 class RequestSigningTest {
 
@@ -176,6 +178,22 @@ class RequestSigningTest {
             }
         }
         assertEquals(200, execute(Request.Builder().url(server.url("/api/v2/x")).post(once).build()))
+        assertValid(server.takeRequest())
+    }
+
+    @Test
+    fun `a body that can be written again is hashed while written, never copied`() {
+        server.enqueue(MockResponse().setBody("{}"))
+        val chunk = ByteArray(64 * 1024) { it.toByte() }
+        val large = object : RequestBody() {
+            override fun contentType(): MediaType = "application/pdf".toMediaType()
+            override fun contentLength() = chunk.size * 64L
+            override fun writeTo(sink: BufferedSink) = repeat(64) { sink.write(chunk) }
+        }
+        var sent: RequestBody? = null
+        val c = client().newBuilder().addNetworkInterceptor { chain -> chain.proceed(chain.request().also { sent = it.body }) }.build()
+        assertEquals(200, execute(Request.Builder().url(server.url("/api/v2/sets/1/files")).post(large).build(), c))
+        assertTrue("the caller's body goes out as it is", sent === large)
         assertValid(server.takeRequest())
     }
 

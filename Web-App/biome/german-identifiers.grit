@@ -1,0 +1,20 @@
+// German words in identifiers (CLAUDE.md, "Sprache"), matched as whole words of a camelCase,
+// snake_case or CONSTANT name, so English words that contain them (`emit`, `undo`) pass. Strings are
+// german-names.grit's job. Names that are stored or on the wire stay and are listed below.
+language js
+
+or {
+  JsIdentifierBinding() as $hit,
+  TsIdentifierBinding() as $hit,
+  JsReferenceIdentifier() as $hit,
+  JsLiteralMemberName() as $hit,
+  JsName() as $hit
+} where {
+  $hit <: r"(?s)(?:(?:.*[^A-Za-z])?(?:abbrechen|abh|alle|anleitung|anleitungen|anzahl|anzeigen|auftraege|auftrag|ausgabe|bauliste|benutzer|betrag|bild|bilder|bis|daten|deckel|eingabe|einstellung|einstellungen|erf|erfassung|erfassungen|ergaenzen|ergebnis|erst|farbe|fehler|feld|felder|fertig|figur|figuren|freigabe|fuer|geheim|geheimnis|geheimnisse|gestern|gib|gutschein|gutscheine|haushalt|heute|hinweis|hole|holen|kat|katalog|kategorie|kaufpreis|keine|klein|knopf|konto|lager|lauf|leer|liste|loeschen|meldung|menge|merkliste|mit|morgen|nach|nein|neu|neue|nie|noch|nummer|nummern|nur|oder|ohne|ort|orte|papierkorb|passwort|preis|preise|pruefen|quelle|rechte|richtung|sammlung|schluessel|schon|schritt|schritte|schwelle|seite|seiten|sek|setzen|sitzung|sortierung|spalte|spalten|speichern|stapel|stein|steine|suche|teil|teile|thema|und|unlesbar|vergleich|versuch|versuche|verwaltung|viele|voll|von|vorlage|waehrung|war|wert|werte|zaehler|zahl|zeigen|zeile|zeilen|zeit|ziel|zst|zu|zustand|zweit)(?:[^a-z].*)?|.*(?:Abbrechen|Abh|Alle|Anleitung|Anleitungen|Anzahl|Anzeigen|Auftraege|Auftrag|Ausgabe|Bauliste|Benutzer|Betrag|Bild|Bilder|Bis|Daten|Deckel|Eingabe|Einstellung|Einstellungen|Erf|Erfassung|Erfassungen|Ergaenzen|Ergebnis|Erst|Farbe|Fehler|Feld|Felder|Fertig|Figur|Figuren|Freigabe|Fuer|Geheim|Geheimnis|Geheimnisse|Gestern|Gib|Gutschein|Gutscheine|Haushalt|Heute|Hinweis|Hole|Holen|Kat|Katalog|Kategorie|Kaufpreis|Keine|Klein|Knopf|Konto|Lager|Lauf|Leer|Liste|Loeschen|Meldung|Menge|Merkliste|Mit|Morgen|Nach|Nein|Neu|Neue|Nie|Noch|Nummer|Nummern|Nur|Oder|Ohne|Ort|Orte|Papierkorb|Passwort|Preis|Preise|Pruefen|Quelle|Rechte|Richtung|Sammlung|Schluessel|Schon|Schritt|Schritte|Schwelle|Seite|Seiten|Sek|Setzen|Sitzung|Sortierung|Spalte|Spalten|Speichern|Stapel|Stein|Steine|Suche|Teil|Teile|Thema|Und|Unlesbar|Vergleich|Versuch|Versuche|Verwaltung|Viele|Voll|Von|Vorlage|Waehrung|War|Wert|Werte|Zaehler|Zahl|Zeigen|Zeile|Zeilen|Zeit|Ziel|Zst|Zu|Zustand|Zweit)(?:[^a-z].*)?|(?:.*[^A-Za-z])?(?:ABBRECHEN|ABH|ALLE|ANLEITUNG|ANLEITUNGEN|ANZAHL|ANZEIGEN|AUFTRAEGE|AUFTRAG|AUSGABE|BAULISTE|BENUTZER|BETRAG|BILD|BILDER|BIS|DATEN|DECKEL|EINGABE|EINSTELLUNG|EINSTELLUNGEN|ERF|ERFASSUNG|ERFASSUNGEN|ERGAENZEN|ERGEBNIS|ERST|FARBE|FEHLER|FELD|FELDER|FERTIG|FIGUR|FIGUREN|FREIGABE|FUER|GEHEIM|GEHEIMNIS|GEHEIMNISSE|GESTERN|GIB|GUTSCHEIN|GUTSCHEINE|HAUSHALT|HEUTE|HINWEIS|HOLE|HOLEN|KAT|KATALOG|KATEGORIE|KAUFPREIS|KEINE|KLEIN|KNOPF|KONTO|LAGER|LAUF|LEER|LISTE|LOESCHEN|MELDUNG|MENGE|MERKLISTE|MIT|MORGEN|NACH|NEIN|NEU|NEUE|NIE|NOCH|NUMMER|NUMMERN|NUR|ODER|OHNE|ORT|ORTE|PAPIERKORB|PASSWORT|PREIS|PREISE|PRUEFEN|QUELLE|RECHTE|RICHTUNG|SAMMLUNG|SCHLUESSEL|SCHON|SCHRITT|SCHRITTE|SCHWELLE|SEITE|SEITEN|SEK|SETZEN|SITZUNG|SORTIERUNG|SPALTE|SPALTEN|SPEICHERN|STAPEL|STEIN|STEINE|SUCHE|TEIL|TEILE|THEMA|UND|UNLESBAR|VERGLEICH|VERSUCH|VERSUCHE|VERWALTUNG|VIELE|VOLL|VON|VORLAGE|WAEHRUNG|WAR|WERT|WERTE|ZAEHLER|ZAHL|ZEIGEN|ZEILE|ZEILEN|ZEIT|ZIEL|ZST|ZU|ZUSTAND|ZWEIT)(?:[^A-Za-z].*)?)",
+  not $hit <: r"(?s)[\x27\x22].*",
+  // Stored or bookmarked names: follow-up steps and job payloads (management/, instructions/,
+  // externalSources/), run state and revocation lists as JSON, trash kinds, the old export field and
+  // the URL parameters in router.js.
+  not $hit <: r"^(?:anleitungen|geheimnisse|katalog|set_bilder|schritt|versuch|nur_ausweichquelle|zeit|ergebnis|nummern|gutschein_land|teil|figur|einstellungen|suche|thema|sortierung|von|bis|zustand|farbe|kategorie)$",
+  register_diagnostic(span=$hit, message="German word in an identifier: name it in English (stored names go on the list in biome/german-identifiers.grit).", severity="error")
+}

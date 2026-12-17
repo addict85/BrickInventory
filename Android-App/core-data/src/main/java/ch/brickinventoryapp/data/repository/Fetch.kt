@@ -136,11 +136,11 @@ internal suspend fun <T : Any> OfflineStore.refreshList(domain: Domain<T>, call:
 
 /**
  * A Retrofit response as Outcome: server message and code are kept,
- * transport errors are marked as temporary. Top-level because the
- * outbox (data/local) also sends with it without being a repository.
+ * transport errors are marked as temporary. Top-level and public because the
+ * outbox (core-data-sync) and the shares (core-data-share) send with it without being a repository.
  */
 @Suppress("TooGenericExceptionCaught") // The boundary: every error becomes an Outcome here.
-internal suspend fun <T> safeCall(call: suspend () -> Response<T>): Outcome<T> {
+public suspend fun <T> safeCall(call: suspend () -> Response<T>): Outcome<T> {
     return try {
         val response = call()
         if (response.isSuccessful) {

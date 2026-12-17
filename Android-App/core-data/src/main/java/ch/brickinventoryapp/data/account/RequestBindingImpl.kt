@@ -5,12 +5,12 @@ import ch.brickinventoryapp.data.api.DeviceApi
 import ch.brickinventoryapp.data.repository.safeCall
 import ch.brickinventoryapp.dataapi.session.BindingState
 import ch.brickinventoryapp.dataapi.session.RequestBinding
+import ch.brickinventoryapp.log.AppLog
 import ch.brickinventoryapp.model.coroutines.BrickDispatchers
 import ch.brickinventoryapp.model.coroutines.Dispatcher
 import ch.brickinventoryapp.model.domain.ErrorCode
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
-import ch.brickinventoryapp.network.util.AppLog
 import ch.brickinventoryapp.security.RequestKeyStore
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
@@ -25,6 +25,19 @@ internal enum class BindingStep { DONE, AGAIN, GIVEN_UP }
 internal interface BindingSchedule {
     fun start()
     fun cancel()
+}
+
+/** The request key for the sign-in request itself; NONE sends none (tests, clients without a device key). */
+internal interface SignInBinding {
+    suspend fun chainForSignIn(): List<String>?
+    fun signedInWith(bound: Boolean)
+
+    companion object {
+        val NONE: SignInBinding = object : SignInBinding {
+            override suspend fun chainForSignIn(): List<String>? = null
+            override fun signedInWith(bound: Boolean) = Unit
+        }
+    }
 }
 
 /** Ends the binding at sign-out: no attempt may bind the next account's access to this account's key. */
@@ -44,16 +57,50 @@ internal class RequestBindingImpl @Inject constructor(
     private val journal: BindingJournal,
     private val schedule: BindingSchedule,
     @param:Dispatcher(BrickDispatchers.IO) private val io: CoroutineDispatcher,
-) : RequestBinding, BindingReset {
+) : RequestBinding, BindingReset, SignInBinding {
+
+    /** Set when the sign-in request itself carried the key and the server bound it: nothing left to deposit. */
+    @Volatile private var boundAtSignIn = false
+
+    /** The chain made for the last sign-in attempt; a second attempt (code, passkey) within the window reuses it. */
+    @Volatile private var signInChain: Pair<Long, List<String>>? = null
 
     override fun afterSignIn() {
+        if (boundAtSignIn) {
+            boundAtSignIn = false
+            journal.clear()
+            return
+        }
         journal.begin()
         schedule.start()
+    }
+
+    /**
+     * A fresh key whose attestation carries the server's bind nonce, for the sign-in request itself (server: same
+     * request, no window for a copied token). Null when the server has no nonce (an older version) or the device
+     * cannot attest: the sign-in then goes out without, and [afterSignIn] deposits as before.
+     */
+    override suspend fun chainForSignIn(): List<String>? {
+        val nowMillis = journal.nowMillis()
+        signInChain?.let { (at, chain) -> if (nowMillis - at < REUSE_MILLIS) return chain }
+        val nonce = (safeCall { api.bindNonce() } as? Outcome.Success)?.data?.nonce ?: return null
+        val challenge = catchUnlessCancelled { Base64.getUrlDecoder().decode(nonce) }.getOrNull() ?: return null
+        val chain = withContext(io) { catchUnlessCancelled { key.createWithAttestation(challenge) }.getOrNull() }
+        if (chain == null || chain.size < 2) return null
+        return chain.map { Base64.getEncoder().encodeToString(it) }.also { signInChain = nowMillis to it }
+    }
+
+    /** What the server answered to the key sent along; only a token that is bound skips the deposit. */
+    override fun signedInWith(bound: Boolean) {
+        boundAtSignIn = bound
+        if (bound) signInChain = null
     }
 
     override fun state(): BindingState = journal.state()
 
     override fun forget() {
+        boundAtSignIn = false
+        signInChain = null
         schedule.cancel()
         journal.clear()
         key.discard()
@@ -101,6 +148,9 @@ internal class RequestBindingImpl @Inject constructor(
 
     private companion object {
         const val PURPOSE = "request"
+
+        /** Below the server's ten minutes for a bind nonce, with room for a slow second factor. */
+        const val REUSE_MILLIS = 5 * 60 * 1000L
         val FINAL_CODES = setOf(ErrorCode.DEVICE_KEY_DEADLINE, ErrorCode.DEVICE_KEY_EXISTS)
     }
 }

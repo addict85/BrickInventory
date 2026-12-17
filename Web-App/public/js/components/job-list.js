@@ -94,9 +94,7 @@ const jobRow = (a, multiple) => {
   </tr>`;
 };
 
-/** Per kind the jobs by status, the next run (the earliest waiting job) and the retries after an error.
- * A waiting job due later is the planned next run of a schedule, not open work: it shows as the next run
- * only, otherwise "open" stayed at 1 after "now" because the schedule plans its next run at once.
+/** A waiting job due later is the next planned run, not open work.
  * @param {import('../../../frontend-types/api').ApiSuccess<'GET', '/v2/admin/job-queue'>} d the job queue */
 function jobCounts(d) {
   /** @type {Record<string, Record<string, number>>} */
@@ -169,7 +167,7 @@ export async function showJobs() {
   const perKind = d.jobs.filter(a => a.status === 'pending' || a.status === 'running').map(a => a.type);
   const multiple = new Set(perKind.filter((kind, i) => perKind.indexOf(kind) !== i));
   const pause = (/** @type {QueuePause} */ p) =>
-    t('monitor.jobs.pause', { kind: kindName(p.type), bis: fmtDate(p.until_at, 'when'), reason: p.reason || '' });
+    t('monitor.jobs.pause', { kind: kindName(p.type), to: fmtDate(p.until_at, 'when'), reason: p.reason || '' });
   setHtml(
     el,
     html`

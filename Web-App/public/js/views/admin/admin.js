@@ -196,13 +196,7 @@ async function toggleBricksetQueue(btn) {
   btn.textContent = tRaw('monitor.collapse');
 }
 
-/**
- * Fetch and render the queue — without toggling.
- *
- * Pulled out of toggleBricksetQueue() so retry and delete can reload the list. Before, both only went
- * through the toggle, and calling it would have collapsed the view instead of refreshing it — so the
- * entry, attempt counter and retry_after stayed visibly unchanged after a click.
- */
+/** Without toggling, so retry and delete can reload the list instead of collapsing it. */
 async function loadBricksetQueue() {
   const panel = G('brickset-queue-panel');
   if (!panel) return;
@@ -251,11 +245,7 @@ async function loadBricksetQueue() {
   panel.hidden = false;
 }
 
-/**
- * The element first, then data-arg: with data-self="1" the dispatcher (js/generic/actions.js) puts the button
- * there first. Reversed, the button ended up as the set number in the address, and the server never found
- * an entry.
- */
+/** The element first: with data-self="1" the dispatcher passes the button first. */
 /** @param {HTMLButtonElement} btn @param {string} setNumber */
 async function retryBricksetQueueEntry(btn, setNumber) {
   btn.disabled = true;

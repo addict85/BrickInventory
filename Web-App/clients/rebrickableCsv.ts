@@ -44,7 +44,7 @@ export async function loadCatalogCsv(file: string, target: string, o: CsvDownloa
     },
   });
   // A gzip bomb ends at the cap, not at the disk.
-  const deckel = new Transform({
+  const cap = new Transform({
     transform(piece: Buffer, _k, next) {
       unpacked += piece.length;
       next(
@@ -56,5 +56,5 @@ export async function loadCatalogCsv(file: string, target: string, o: CsvDownloa
     },
   });
   // An abort ends the request (fetch.ts) and thereby the whole chain.
-  await pipeline(a.stream(), counter, createGunzip(), deckel, fs.createWriteStream(target));
+  await pipeline(a.stream(), counter, createGunzip(), cap, fs.createWriteStream(target));
 }

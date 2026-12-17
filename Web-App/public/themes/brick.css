@@ -12,8 +12,8 @@
   --bg:#c9d5e2;                 /* Page background behind the base plate */
   --screen-bg:#c9d5e2;          /* Login/startup screen (before login) */
   --rad:14px;
-  /* The base plate (#e6ecf2) is darker than white; grey and profit text on it need darker tones to keep 4.5:1. */
-  --mut:#52606f;
+  /* Base plate (#e6ecf2) and page (#c9d5e2) are darker than white; grey text needs this tone for 4.5:1 on both. */
+  --mut:#4d5a68;
   --profit:#136c35;
   --sh0:0 1px 2px rgba(45,71,99,.10);
   --sh1:0 3px 10px rgba(45,71,99,.12);

@@ -22,9 +22,9 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.account.ui.screens.SharesRoute
 import ch.brickinventoryapp.account.ui.viewmodel.SharesViewModel
-import ch.brickinventoryapp.data.testing.testOwnSharesRepository
 import ch.brickinventoryapp.dataapi.share.OwnShares
 import ch.brickinventoryapp.dataapi.share.OwnSharesRepository
+import ch.brickinventoryapp.datashare.testing.testOwnSharesRepository
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R

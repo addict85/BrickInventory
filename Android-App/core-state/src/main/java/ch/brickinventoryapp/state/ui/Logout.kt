@@ -4,8 +4,8 @@ import ch.brickinventoryapp.dataapi.session.LogoutPath
 import ch.brickinventoryapp.dataapi.session.ServerLogout
 import ch.brickinventoryapp.dataapi.session.SessionCleanup
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
-import ch.brickinventoryapp.session.LogoutProcess
-import ch.brickinventoryapp.session.Session
+import ch.brickinventoryapp.state.session.LogoutProcess
+import ch.brickinventoryapp.state.session.Session
 import javax.inject.Inject
 
 /**

@@ -1,8 +1,15 @@
 package ch.brickinventoryapp.offline
 
 import ch.brickinventoryapp.model.domain.EntryValues
+import ch.brickinventoryapp.model.local.StockKind
 import ch.brickinventoryapp.offline.Outbox.DiscardedItem
 import kotlinx.coroutines.flow.Flow
+
+/**
+ * Key prefix for an item without Idempotency-Key. Stays German: discarded and created entries
+ * are stored under it, and older rows must still match.
+ */
+public const val STORED_ITEM_KEY_PREFIX: String = "posten-"
 
 /**
  * A waiting entry; [id] rises with every enqueue and is thus the order.
@@ -22,7 +29,7 @@ public data class OutboxItem(
  * area, in the order of enqueuing. On the device a Room table, so that
  * they survive a restart of the app; what the server rejected moves to [DiscardedItems].
  */
-public interface Outbox : DiscardedItems, HeldItems, CreatedSets {
+public interface Outbox : OutboxCounts, DiscardedItems, HeldItems, CreatedSets {
     /**
      * An edit the server rejected; [target] names it for the hint („10001-1“).
      * [unreadable]: the item could no longer be read after an update and never went out.
@@ -35,7 +42,6 @@ public interface Outbox : DiscardedItems, HeldItems, CreatedSets {
         val unreadable: Boolean = false,
     )
 
-    public fun count(area: String): Flow<Int>
     public suspend fun enqueue(area: String, editing: Editing, now: Long, key: String): Long
 
     /** Only readable items; reading changes nothing, unreadable ones are cleared only by [cleanUnreadable]. */
@@ -63,6 +69,14 @@ public interface Outbox : DiscardedItems, HeldItems, CreatedSets {
      * hold and remove would leave the edit held and still queued, so it went out twice.
      */
     public suspend fun settle(area: String, id: Long, held: HeldItem?, discarded: DiscardedItem?)
+}
+
+/** How much waits, without reading the items. */
+public interface OutboxCounts {
+    public fun count(area: String): Flow<Int>
+
+    /** Items of [kind] still waiting; an item of unknown kind (written before schema 6) counts for every kind. */
+    public suspend fun countOf(area: String, kind: StockKind): Int
 }
 
 /** What [Outbox.accept] recorded until the local list has taken the server's row. */

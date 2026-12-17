@@ -17,7 +17,7 @@
  *      `fullUrl(rawImgSrc)` alone stays green: fullUrl() now routes a
  *      CDN address via the proxy itself (bilder-proxy-oberflaeche D).
  *   E  (30.11.2026) de.js reset.invalid_token back to “Ungültiger Token.” → red: “the German texts the page loads speak plain language, not jargon”
- *   G  (02.12.2026) katName() returns `label` instead of categoryName(label) → red: “category names: …”
+ *   G  (02.12.2026) categoryLabel() returns `label` instead of categoryName(label) → red: “category names: …”
  *      (de); categoryName() without `if (LANG !== 'de') return en;` → red: the same check (en);
  *      `', '` for a comma replaced by `' , '` → red: the same check (de, „Stangen, Leitern …“)
  *   F  (16.11.2026) users.role.user (de) back to “Benutzer” → red: “the roles are called …”; maillink.cancel.ok back to “übrigen Verwalter”, FEHLER.admins_only (de)
@@ -223,9 +223,9 @@ test('the purchase price detail dialog loads the part image in full size via the
 
 test('the German texts the page loads speak plain language, not jargon', async () => {
   // Terms a user should not have to know (UX review 30.11.2026). Exceptions name a field the way
-  // BrickLink labels it on its own page, where the administrator copies the value from.
+  // BrickLink labels it on its own page: the one sentence that lists BrickLink's field names.
   const JARGON = /\bToken\b|\bHTTP\b|Timeout|Konsole|\bJobs?\b|Job-|\(Code \d|Material You|Verarbeite:/;
-  const BRICKLINK_LABELS = new Set(['settings.bl.tv', 'settings.bl.ts']);
+  const BRICKLINK_LABELS = new Set(['settings.bl.names']);
   const o = await openUi({}, { language: 'de' });
   try {
     await o.waitFor(() => o.d.documentElement.lang === 'de');

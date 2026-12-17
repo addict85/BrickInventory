@@ -1,0 +1,48 @@
+// Shares: the guest's view of someone else's share (own client per share server, guest key, stored
+// access) and the owner's list of shares given. Above core-data: it shares its Retrofit interfaces,
+// TLS rules and fetch helpers; core-data never knows it, no area sees past core-data-api.
+plugins {
+    alias(libs.plugins.brickinventory.android.library)
+    alias(libs.plugins.brickinventory.android.unittests)
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.brickinventory.android.hilt)
+}
+
+android {
+    namespace = "ch.brickinventoryapp.core.datashare"
+    // testShares() and testOwnSharesRepository() for the tests of app and feature-account.
+    testFixtures.enable = true
+    // The Robolectric tests read the resources.
+    testOptions.unitTests.isIncludeAndroidResources = true
+}
+
+dependencies {
+    api(project(":core-model"))
+    // What it implements (ShareRepository, SharedContent, OwnSharesRepository).
+    implementation(project(":core-data-api"))
+    // ShareApi, OwnSharesApi, the server's TLS rules and the fetch helpers.
+    implementation(project(":core-data"))
+    // Only internally: the repositories map the wire format to view types.
+    implementation(project(":core-contract"))
+    // The guest proof on each request (GuestProof).
+    implementation(project(":core-network"))
+    // Guest keys, token vault and pins of a share's server.
+    implementation(project(":core-security"))
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.okhttp)
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.kotlinx.serialization)
+
+    testFixturesImplementation(project(":core-data"))
+    testFixturesImplementation(project(":core-data-api"))
+    testFixturesImplementation(project(":core-security"))
+    testFixturesImplementation(testFixtures(project(":core-data")))
+    testFixturesImplementation(libs.kotlinx.coroutines.android)
+    // testShares() builds ShareRepositoryImpl, whose account comes in as a Provider.
+    testFixturesImplementation(libs.javax.inject)
+    testImplementation(testFixtures(project(":core-data")))
+    testImplementation(testFixtures(project(":core-contract")))
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.ext.junit)
+}

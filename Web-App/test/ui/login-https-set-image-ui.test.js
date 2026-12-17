@@ -16,7 +16,8 @@ const assert = require('node:assert/strict');
 const { openUi, switchTab, waitFor } = require('../helpers/ui');
 
 const text = el => (el?.textContent || '').replace(/\s+/g, ' ').trim();
-const COOKIE_MISSING = /^Anmeldung erfolgreich, aber der Browser hat das Sitzungs-Cookie nicht gespeichert\./;
+const COOKIE_MISSING =
+  /^Anmeldung erfolgreich, aber der Browser hat sie nicht behalten, weil die Verbindung nicht verschlüsselt ist\./;
 const WITHOUT_SESSION = { $status: 401, success: false, error: 'Nicht angemeldet', code: 'not_signed_in' };
 
 /** @param {{ sicher: boolean, url?: string, login: object, afterwards?: object }} f */

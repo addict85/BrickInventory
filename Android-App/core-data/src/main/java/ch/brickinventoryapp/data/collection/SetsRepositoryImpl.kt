@@ -10,7 +10,7 @@ import ch.brickinventoryapp.data.account.GALLERY_PAGE_SIZE
 import ch.brickinventoryapp.data.account.asRequest
 import ch.brickinventoryapp.data.api.SetsApi
 import ch.brickinventoryapp.data.device.NetworkState.RetryPolicy
-import ch.brickinventoryapp.data.local.asRequest
+import ch.brickinventoryapp.data.repository.asRequest
 import ch.brickinventoryapp.data.repository.caughtUp
 import ch.brickinventoryapp.data.repository.done
 import ch.brickinventoryapp.data.repository.mapData
@@ -126,7 +126,9 @@ internal class SetsRepositoryImpl @Inject constructor(
                 theme = theme?.ifBlank { null },
                 storageLocation = storageLocation?.ifBlank { null }
             )
-        ).map { l -> l.copy(list = l.list.sorted(setOrder(sort))) }
+        ) { it.sorted(setOrder(sort)) }
+
+    override fun observeSet(setNumber: String): Flow<SetView?> = store.observeOne(Slots.SETS, setNumber)
 
     override suspend fun refreshSets(): Outcome<Unit> =
         store.refreshPaged(Slots.SETS, { r -> r.sets.map { it.asView() } }, { it.total }, retry) { page ->
@@ -174,13 +176,13 @@ internal class SetsRepositoryImpl @Inject constructor(
  * reloading the whole gallery takes seconds with a large collection: until then the tile showed
  * neither name nor image. Null when the fetch fails; the full reload still follows.
  */
-internal suspend fun SetsApi.galleryRow(setNumber: String): SetView? =
+public suspend fun SetsApi.galleryRow(setNumber: String): SetView? =
     when (val r = safeCall { getSet(setNumber) }) {
         is Outcome.Success -> r.data.set?.asView()
         is Outcome.Failure -> null
     }
 
 /** Replaces the set's row in the store, unless the account changed while fetching. */
-internal suspend fun OfflineStore.adoptGalleryRow(row: SetView, before: String?, replaces: String? = null) {
+public suspend fun OfflineStore.adoptGalleryRow(row: SetView, before: String?, replaces: String? = null) {
     if (before != null && area() == before) adoptOne(Slots.SETS, row, before, replaces)
 }

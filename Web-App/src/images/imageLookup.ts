@@ -17,7 +17,7 @@ function imageMasterFromPath(webPath: string): string {
 }
 
 export async function cdnForMissingImage(k: ImagesContext, webPath: string): Promise<string | null> {
-  const remembered = cdnStorage(k).hole(webPath);
+  const remembered = cdnStorage(k).get(webPath);
   if (remembered) return remembered.url;
   const master = imageMasterFromPath(webPath);
   let url: string | null = null;

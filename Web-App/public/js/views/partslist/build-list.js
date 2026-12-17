@@ -88,9 +88,7 @@ function plRenderSets() {
     ),
   );
 }
-// The first render runs on 'appStart' (startApp() in js/views/login/session.js, called by js/main.js AFTER all modules are evaluated).
-// In the module body it ran too early: with mutual imports the translation object from i18n.js is then not
-// initialized yet, and t() throws.
+// The first render runs on 'appStart'; in the module body i18n.js was not initialized yet and t() threw.
 
 /**
  * @param {number} i
@@ -105,8 +103,7 @@ function plRemoveSet(i) {
   if (buildList.sets.length) plGenerate();
 }
 
-/** Merging happens by the Rebrickable number, because the inventory is queried by it: several mold
- * variants share one BrickLink number, and merged by it the demand would count twice, the inventory once.
+/** Merged by Rebrickable number like the inventory query; by BrickLink number mold variants counted twice.
  * @param {Record<string, PlPart>} combined @param {string} setNumber @param {Record<string, number>} rbToBlColor
  * @returns {Promise<boolean>} false when the list could not be read */
 async function plAddSetParts(combined, setNumber, rbToBlColor) {
@@ -267,9 +264,7 @@ async function plFillStock() {
   if (!fields.length) return;
   const onlyLose = !!G('pl-stock-lose')?.checked;
 
-  // `data-key` is `<rbPartNum>__<rbColorId>` — the Rebrickable notation.
-  // Exactly that is also in the own parts table; the BrickLink number next to it is only there for the export
-  // and is no good for the reconciliation.
+  // `data-key` is `<rbPartNum>__<rbColorId>` like the own parts table; the BrickLink number is for the export.
   const parts = fields
     .map(el => {
       const [num, color] = String(el.dataset.key || '').split('__');
@@ -279,10 +274,7 @@ async function plFillStock() {
 
   const b = G('btn-pl-stock');
   const free = buttonBusy(b);
-  // The scope comes from THIS view, no longer from the parts tab.
-  // `own` and `all` are the names the server knows anyway
-  // (src/household/household.ts, scopeIds) — so the choice is only a different operation of the same thing,
-  // not a second concept next to it.
+  // The scope comes from this view; `own` and `all` are the server's names (scopeIds).
   const withSubs = !!G('pl-stock-subs')?.checked;
   const d = await api('POST', `/v2/parts/owned${withSubs ? '' : '?accounts=own'}`, { parts: parts });
   free();

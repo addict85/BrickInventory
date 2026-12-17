@@ -61,9 +61,7 @@ function allMinifigs() {
   return minifigsState.allFigsCache;
 }
 
-// ── Infinite scroll of the minifigures ──────────────────────────────────────
-// As in gallery, catalog and parts view. Search and source filter go to the server: filtering on the client over
-// allFigsCache would only search the loaded page with page-wise loading.
+// Search and source filter go to the server: on the client they would only search the loaded page.
 const FIG_PAGE_SIZE = 60;
 const minifigsGuard = loadGuard();
 
@@ -136,9 +134,10 @@ async function loadMinifigs() {
   minifigsState.page = 1;
   minifigsState.done = false;
   minifigsState.loadingMore = false;
-  // An old error state gives way to the skeleton while reloading (as in the wishlist).
+  // First load or an old error state: card placeholders instead of an empty area (as in the collection).
   const list = G('figs-list');
-  if (list?.querySelector('.error-state')) setHtml(list, skeletonTiles(8, tRaw('common.loading')));
+  if (list && (!list.children.length || list.querySelector('.error-state')))
+    setHtml(list, skeletonTiles(8, tRaw('common.loading')));
   const d = await minifigsGuard.whenCurrent(api('GET', `/v2/minifigs?${figParams(1)}`));
   if (d === undefined) return;
   if (listLoadError(G('figs-list'), d, { again: 'loadMinifigs', keep: minifigsState.allFigsCache.length > 0 })) return;
@@ -207,9 +206,7 @@ function appendFigs(batch) {
 
 /**
  * @param {(Minifig | ManualMinifig)[]} list
- * @param {HTMLElement} [target] target container. Default is #figs-list.
- *        If another one is passed, a page can be rendered detached and
- *        appended afterwards — see appendFigs().
+ * @param {HTMLElement} [target] default #figs-list; another one renders detached (appendFigs())
  */
 function renderFigs(list, target) {
   const el = target || G('figs-list');
@@ -354,9 +351,7 @@ function renderManualFigsTable() {
       const img = imgSrc
         ? imageTag({ src: imgSrc, alt: '', class: 'man-tile-img', ph: 'minifig' })
         : html`<span class="image-ph man-tile-img" aria-hidden="true">${placeholderContent('minifig')}</span>`;
-      // Quantity-weighted purchase price over the acquisitions (the server computes it). unit_price is the most recently
-      // written single value of the master row — with two acquisitions at different prices it was
-      // wrong.
+      // The server's weighted purchase price; unit_price is only the last single value written.
       const figPrice = f.avg_purchase_price ?? f.unit_price ?? f.purchase_price;
       const priceStr = figPrice != null ? tRaw('finance.per', { price: fmtN(figPrice, accountCurrency) }) : '—';
       const condBadge = condBadges(f);
@@ -373,7 +368,7 @@ function renderManualFigsTable() {
         ${img}
         <div class="man-tile-num" aria-hidden="true">${f.fig_number}</div>
         <div class="man-tile-name">${open}</div>
-        <div class="tile-more"${k.teil(0)}>
+        <div class="tile-more"${k.part(0)}>
         <div class="tag-row">
           <span class="qbadge">×${f.quantity}</span>${condBadge}${ownerBadges(f)}
         </div>

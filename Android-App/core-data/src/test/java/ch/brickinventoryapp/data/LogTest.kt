@@ -1,7 +1,7 @@
 package ch.brickinventoryapp.data
 
 import ch.brickinventoryapp.data.util.networkRecording
-import ch.brickinventoryapp.network.util.AppLog
+import ch.brickinventoryapp.log.AppLog
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -17,7 +17,7 @@ import java.util.Collections
 
 /**
  * What the app writes to logcat: in release nothing, in the debug build neither token
- * nor bodies. That nobody but the wrapper network/util/AppLog.kt writes is the detekt rule RawLog's job.
+ * nor bodies. That nobody but the wrapper log/AppLog.kt writes is the detekt rule RawLog's job.
  *
  * Counter-checks:
  *   A  in AppLog.warning() `if (writes())` removed → red “a muted wrapper

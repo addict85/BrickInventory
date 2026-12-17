@@ -1,6 +1,5 @@
-// Entry point of the bundle and the explicit load order: core, generic, components, views (layers in
-// scripts/build-frontend.js). Every file under js/ is listed here or in a part's entry, because the bundle script
-// checks completeness from the entry point. The import graph is cycle-free (.dependency-cruiser.cjs).
+// Entry point and load order of the bundle; every file under js/ is listed here or in a part's entry,
+// because the bundle script checks completeness from the entry.
 
 // Kern
 import './core/styles.js';

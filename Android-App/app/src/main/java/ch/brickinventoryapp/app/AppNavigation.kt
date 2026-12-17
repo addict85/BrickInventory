@@ -8,6 +8,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -174,7 +175,7 @@ internal fun tabTheBar(): List<Tab> {
         listOf(
             Tab(CollectionTarget.Gallery, { Icon(Icons.Default.ViewInAr, null) }, collection),
             Tab(FinanceTarget.Finance, { Icon(Icons.AutoMirrored.Filled.ShowChart, null) }, finances),
-            Tab(CatalogTarget.Catalog, { Icon(Icons.Default.TravelExplore, null) }, catalog),
+            Tab(CatalogTarget.Catalog, { Icon(Icons.AutoMirrored.Filled.MenuBook, null) }, catalog),
             Tab(CollectionTarget.Wanted, { Icon(Icons.Default.Bookmark, null) }, wanted),
             Tab(AppTarget.More, { Icon(Icons.Default.MoreHoriz, null) }, more),
         )

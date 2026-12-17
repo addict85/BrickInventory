@@ -109,7 +109,7 @@ src/i18n/         unterste Stufe: Fehler-, Mail- und PDF-Texte Deutsch/Englisch,
 Jeder Bereich unter `src/<bereich>/` folgt derselben Vorlage:
 
 ```
-index.ts         öffentliche Seite: andere importieren nur sie (dazu readPort.ts, readModel.ts, http/)
+index.ts         öffentliche Seite: andere importieren nur sie (dazu readPort.ts, readModel.ts, http/index.ts)
 area.ts          Fabrik createX (buildArea) mit den gebundenen Diensten
 context.ts       Abhängigkeiten und gebundene Repositories (k)
 <name>.ts        Dienste, Fachlogik; Gruppen dürfen Unterordner bilden (finances/calculation/)
@@ -117,14 +117,15 @@ repository/      SQL über die eigenen Tabellen, eine Datei je Tabellengruppe
 readPort.ts      SQL-Bausteine über die eigenen Tabellen für höhere Bereiche (optional)
 readContract.ts  Form der Bausteine höherer Bereiche, die dieser liest (optional)
 readModel.ts     Form der Zeilen, die höhere Besitzer liefern (optional)
-http/            Express-Seite des Bereichs, wenn sie nicht in routes/ gehört (optional)
+http/            Express-Seite des Bereichs, wenn sie nicht in routes/ gehört; nach aussen nur http/index.ts (optional)
 jobs.ts          die Auftragsarten des Bereichs (optional)
 ```
 
 Durchgesetzt wird das Wesentliche von Werkzeugen: SQL nur in `repository/` und
 `readPort.ts` (`biome/sql-in-repositories.grit`), Express nur in `routes/`,
 `src/http/` und `src/<bereich>/http/` (`express-only-at-http-edge`), fremde Bereiche
-nur über `index.ts` (`area-only-via-index`). Ohne `repository/` bleiben Bereiche
+nur über `index.ts` und `http/index.ts` (`area-only-via-index`, für `routes/`, `jobs/`, `startup/`
+und `server.ts` `outer-only-via-index`). Ohne `repository/` bleiben Bereiche
 ohne Datenbankzugriff: `mail` (verschickt nur) und `profile` (liest über das Konto). `jobQueue`
 ist die Warteschlange selbst; ihr `jobs.ts` ist das Verzeichnis aller Nutzlasten,
 nicht eine Auftragsart. `src/infra`, `src/http`, `src/contract` und `src/i18n` sind
@@ -331,6 +332,19 @@ sie in drei Schritten; gespeicherte Zeilen bleiben in jedem Schritt gültig.
    Vertrag. Eine Migration schreibt dann `trash.type` um und ersetzt den CHECK;
    bis dahin übersetzt der Server nur auf der Leitung. Weil Einträge nach 30 Tagen
    verfallen, betrifft sie nur die Zeilen des letzten Monats.
+
+## Zwei PDF-Bibliotheken
+
+`@cantoo/pdf-lib` liest und bearbeitet vorhandene PDFs (Gutschein-Upload: Seiten zählen,
+in Einzelseiten teilen, die Vorlage befüllen). `pdfkit` erzeugt die Teileliste und das PDF aus
+Anleitungsbildern. Eine allein reicht nicht:
+
+- pdfkit kann keine vorhandenen PDFs öffnen.
+- pdf-lib hält das ganze Dokument im Speicher und schreibt es erst mit `save()`; die Teileliste
+  einer grossen Sammlung hat Tausende Zeilen mit Bildern und wird deshalb gestreamt
+  (`buildPdf` in `src/instructions/pdf/pdfDrawing.ts`).
+- pdf-lib kennt keinen Textfluss (Umbruch in einer Spaltenbreite, rechtsbündig, Zeilenvorschub,
+  Seitenwechsel). Das müsste die Teileliste selbst nachbauen.
 
 ## Deutsche Namen, die bleiben
 

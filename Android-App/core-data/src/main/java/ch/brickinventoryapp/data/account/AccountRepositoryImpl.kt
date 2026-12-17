@@ -3,8 +3,10 @@ package ch.brickinventoryapp.data.account
 import ch.brickinventoryapp.contract.EndOthersRequest
 import ch.brickinventoryapp.contract.ForgotPasswordRequest
 import ch.brickinventoryapp.contract.LoginRequest
+import ch.brickinventoryapp.contract.LoginRequestRequestKey
 import ch.brickinventoryapp.contract.LoginResponse
 import ch.brickinventoryapp.contract.PasskeyLoginRequest
+import ch.brickinventoryapp.contract.PasskeyLoginRequestRequestKey
 import ch.brickinventoryapp.contract.PasskeyOptionsRequest
 import ch.brickinventoryapp.contract.PasskeyRegisterRequest
 import ch.brickinventoryapp.contract.PasswordChange
@@ -28,6 +30,7 @@ import ch.brickinventoryapp.data.repository.withoutContent
 import ch.brickinventoryapp.dataapi.account.AccountRepository
 import ch.brickinventoryapp.dataapi.account.LoginReply
 import ch.brickinventoryapp.dataapi.account.RedemptionOutcome
+import ch.brickinventoryapp.log.AppLog
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.AccountCreation
 import ch.brickinventoryapp.model.domain.AccountOwner
@@ -52,7 +55,6 @@ import ch.brickinventoryapp.model.domain.StepUpProof
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.model.util.parseInstant
-import ch.brickinventoryapp.network.util.AppLog
 import ch.brickinventoryapp.network.util.NetworkPolicy
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -69,6 +71,7 @@ import javax.inject.Singleton
 internal class AccountRepositoryImpl @Inject constructor(
     private val api: AccountApi,
     private val json: Json,
+    private val binding: SignInBinding,
 ) : AccountRepository {
 
     // No Authorization header here: the OkHttp interceptor in client/ServerClient.kt
@@ -89,17 +92,22 @@ internal class AccountRepositoryImpl @Inject constructor(
         passkey: JsonObject?
     ): Outcome<LoginReply> {
         var routes = SecondFactorRefusal()
+        // The request key rides along: the server binds it to the new token in this very request.
+        val requestKey = binding.chainForSignIn()?.let(::LoginRequestRequestKey)
         val r = safeCall {
             // never_expires means „persistent up to the server's maximum lifetime“ (TOKEN_MAX_DAYS,
             // default 90), not „without an end“: the server caps it, the app signs out itself.
             val https = NetworkPolicy.isHttps(serverUrl)
-            val response = if (passkey != null) {
-                api.loginWithPasskey(
-                    LoginRequest(username = username, password = password, passkey = passkey, scope = scope, neverExpires = https)
-                )
-            } else {
-                api.login(LoginRequest(username = username, password = password, code = code, scope = scope, neverExpires = https))
-            }
+            val request = LoginRequest(
+                username = username,
+                password = password,
+                code = code.takeIf { passkey == null },
+                scope = scope,
+                neverExpires = https,
+                requestKey = requestKey,
+                passkey = passkey,
+            )
+            val response = if (passkey != null) api.loginWithPasskey(request) else api.login(request)
             if (response.code() == 401) {
                 val body = response.errorBody()?.string()
                 body?.let { decodeOrNull<SecondFactorRefusal>(json, it) }?.let { routes = it }
@@ -109,7 +117,10 @@ internal class AccountRepositoryImpl @Inject constructor(
             }
         }
         return when (r) {
-            is Outcome.Success -> Outcome.Success(LoginReply(r.data.asLogin(), routes.passkey), state = r.state, buffered = r.buffered)
+            is Outcome.Success -> {
+                if (r.data.token != null) binding.signedInWith(r.data.requestKeyBound)
+                Outcome.Success(LoginReply(r.data.asLogin(), routes.passkey), state = r.state, buffered = r.buffered)
+            }
             is Outcome.Failure -> r
         }
     }
@@ -119,16 +130,22 @@ internal class AccountRepositoryImpl @Inject constructor(
         safeCall { api.passkeyOptions(PasskeyOptionsRequest(purpose = purpose)) }.mapData { it.options }
 
     /** Without a password; the same token as with [login], with the same rules for expiry. */
-    override suspend fun loginPasskey(serverUrl: String, response: JsonObject, scope: String): Outcome<Login> =
-        safeCall {
+    override suspend fun loginPasskey(serverUrl: String, response: JsonObject, scope: String): Outcome<Login> {
+        val requestKey = binding.chainForSignIn()?.let(::PasskeyLoginRequestRequestKey)
+        return safeCall {
             api.loginPasskey(
                 PasskeyLoginRequest(
                     response = response,
                     scope = scope,
-                    neverExpires = NetworkPolicy.isHttps(serverUrl)
+                    neverExpires = NetworkPolicy.isHttps(serverUrl),
+                    requestKey = requestKey,
                 )
             )
-        }.mapData { it.asLogin() }
+        }.mapData {
+            if (it.token != null) binding.signedInWith(it.requestKeyBound)
+            it.asLogin()
+        }
+    }
 
     override suspend fun qrLogin(token: String, label: String): Outcome<QrPairing> =
         safeCall { api.qrLogin(QrLoginRequest(token = token, label = label)) }
@@ -341,5 +358,5 @@ private data class SecondFactorRefusal(
 internal fun StepUpProof.asRequest() = SecondFactorRequest(password = password, code = code, passkey = passkeyJson(passkey))
 
 /** The assertion as a JSON object; something unreadable goes as no passkey, and the server asks again. */
-internal fun passkeyJson(json: String?): JsonObject? =
+public fun passkeyJson(json: String?): JsonObject? =
     json?.let { runCatching { Json.parseToJsonElement(it).jsonObject }.getOrNull() }
