@@ -55,6 +55,12 @@ test('startup skeleton follows the device setting and the design', async t => {
       dark: document.documentElement.hasAttribute('data-dark'),
       bar: [...document.querySelectorAll('meta[name=theme-color]')].map(m => m.content) }; })()`;
 
+  // Start from the held skeleton, not from the running app: its theme sync could write bim_dark back
+  // between the setItem below and the navigation, and the first case then saw the server's value.
+  await b.evaluate('window.oldPage = true');
+  await b.tab('Page.navigate', { url: `http://127.0.0.1:${app.port}/` });
+  await app.until(`!window.oldPage && !!document.getElementById('start-skeleton')`, 'Gerüst vor dem ersten Fall');
+
   for (const fall of CASES) {
     await t.test(fall.name, async () => {
       await b.tab('Emulation.setEmulatedMedia', {
