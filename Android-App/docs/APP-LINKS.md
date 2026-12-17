@@ -35,6 +35,13 @@ place: `app/link/OpenLink.kt`.
   IPv6 ULA; literals only, names are not resolved, `isLocalAddress`) opens only with `fp`, and
   there even a system root must be typed in: no public CA certifies such an address. The code
   step names the server on its own line and warns for such a host.
+- A link may arrive over a running account session and chooses its server freely. Unless
+  `{host}` is the signed-in account's own server, the host of a share already stored, or one
+  the guest confirmed before, the code step first shows it as a **foreign server** («Fremder
+  Server», the host in large type, the local-address warning where it applies) and sends
+  nothing until „Diesem Server vertrauen“ (`RedeemViewModel.trustHost`, `ForeignHostTest`).
+  The yes is remembered per host under the guest vault (`GuestShareStore.trustHost`,
+  `ForeignHostsTest`); „Abbrechen“ leaves without a request.
 - The token sits in the query because a `brickinventory://` link reaches no server; the web app's
   mail link and fallback keep it in the fragment.
 - Links only navigate; none adds, changes or deletes data, since any app may send one.

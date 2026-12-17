@@ -1,0 +1,21 @@
+<!-- Set CSV import: what the file would write, before anything is written (like the wanted list's preview). -->
+<div class="ovl" id="csv-preview-modal" role="dialog" aria-modal="true" aria-labelledby="csvp-title" aria-describedby="csvp-summary">
+  <div class="modal max-560">
+    <div class="mhd">
+      <div>
+        <h2 class="mtit" id="csvp-title" data-i18n="csv.preview_title">CSV-Import prüfen</h2>
+        <div class="text-small space-top-2" id="csvp-file"></div>
+      </div>
+      <button class="btn bs btn-sm" id="csvp-close" data-dialog-close aria-label="Schliessen" data-i18n="common.close" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <ul class="csv-summary" id="csvp-summary"></ul>
+    <div id="csvp-errors-wrap" hidden>
+      <h3 class="csv-errors-title" data-i18n="csv.preview_errors">Diese Zeilen werden übersprungen</h3>
+      <ul class="csv-errors" id="csvp-errors"></ul>
+    </div>
+    <div class="button-row-center button-row-wide">
+      <button type="button" class="btn bs min-100" id="csvp-cancel" data-first-focus data-i18n="common.cancel">Abbrechen</button>
+      <button type="button" class="btn bp min-100" id="csvp-start" data-writing data-i18n="csv.preview_start">Importieren</button>
+    </div>
+  </div>
+</div>

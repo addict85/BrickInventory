@@ -12,8 +12,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.compose.*
 import ch.brickinventoryapp.BuildConfig
 import ch.brickinventoryapp.account.csv.CsvImportViewModel
@@ -136,8 +138,9 @@ class MainActivity : OnlyLauncherStart() {
         // The app was closed: an entry activity stored the target before the start.
         adoptMessageTarget()
         // Only after a fresh sign-in: the server accepts a key just then, and a new attempt
-        // replaces the Keystore key a bound access already uses.
-        lifecycleScope.launch { vm.keyBindings.collect { stepGuard.bindToServer() } }
+        // replaces the Keystore key a bound access already uses. Only while started: a binding
+        // due in the background waits (keyBindings keeps it due) instead of working for a hidden window.
+        lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { vm.keyBindings.collect { stepGuard.bindToServer() } } }
 
         setContent {
             // Design chosen globally by the admin. Deliberately collect ONLY this field:
@@ -154,7 +157,7 @@ class MainActivity : OnlyLauncherStart() {
             AppOverviewProtection(appLock)
             val view = appearance(theme, brightness, isSystemInDarkTheme(), systemColors, android.os.Build.VERSION.SDK_INT)
             BrickInventoryManagerTheme(theme = view.design, dark = view.dark, systemColors = view.systemColors) {
-                // Only this module knows the version; the areas read it here.
+                // BuildConfig exists only in :app; the feature modules read the version from here.
                 CompositionLocalProvider(
                     LocalAppVersion provides AppVersion(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
                     LocalAppLock provides appLock,
@@ -165,7 +168,8 @@ class MainActivity : OnlyLauncherStart() {
                         val locked by appLock.locked.collectAsStateWithLifecycle()
                         // Once: a new object on every recomposition of the gate would recompose the whole route.
                         val state = remember { activityState() }
-                        LockGate(locked) { navController ->
+                        val session by vm.sessionGeneration.collectAsStateWithLifecycle()
+                        LockGate(locked, session) { navController ->
                             BrickInventoryRoute(state, imageLoader, navController)
                             // Without a screen lock the step guard asks here instead of silently letting through.
                             WithoutLockWarning(stepGuard.withoutLock)

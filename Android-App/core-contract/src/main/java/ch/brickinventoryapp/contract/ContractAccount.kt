@@ -1,4 +1,4 @@
-// Generated from Web-App/docs/openapi-v2.json by Web-App/scripts/contract-kotlin-dtos.js.
+// Generated from Web-App/docs/openapi-v2.json by Web-App/scripts/generate/contract-kotlin-dtos.js.
 // Do not edit by hand: npm run contract (in the Web-App folder).
 @file:Suppress("ConstructorParameterNaming", "MatchingDeclarationName", "LongParameterList")
 @file:OptIn(ExperimentalSerializationApi::class)
@@ -169,6 +169,8 @@ public data class PasskeyList(
     @SerialName("success") val success: Boolean,
     @SerialName("available") val available: Boolean,
     @SerialName("passkeys") val passkeys: List<Passkey>,
+    @SerialName("passkey_only") val passkeyOnly: Boolean = false,
+    @SerialName("passkey_only_active") val passkeyOnlyActive: Boolean = false,
 )
 
 @Serializable
@@ -178,6 +180,13 @@ public data class PasskeyLoginRequest(
     @SerialName("label") val label: String = "Android App",
     @SerialName("never_expires") val neverExpires: Boolean = false,
     @SerialName("scope") val scope: String = TOKEN_SCOPE_APP,
+)
+
+@Serializable
+public data class PasskeyOnlyState(
+    @SerialName("success") val success: Boolean,
+    @SerialName("passkey_only") val passkeyOnly: Boolean,
+    @SerialName("passkey_only_active") val passkeyOnlyActive: Boolean,
 )
 
 @Serializable

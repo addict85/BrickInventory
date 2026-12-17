@@ -7,8 +7,10 @@ import { DomainError } from '../../infra/errorTexts';
 import { logAndContinue } from '../../infra/error';
 import { decryptCookie, encryptCookie } from '../../infra/secret';
 import { guard } from '../../http/contractRouter';
+import { PROOF_HEADER } from '../../http/bodyDigest';
+import { readProof } from '../../http/requestProofHeader';
 import type { SharesServices } from '../area';
-import type { Guest } from '../guest';
+import type { Guest, GuestRequestFacts } from '../guest';
 import type { ShareView } from '../rules';
 
 export type GuestRequest = Request & { guest: Guest };
@@ -52,6 +54,18 @@ export function guestCredential(req: Request, k: Readonly<AppConfig>): string | 
   return sealed === null ? null : decryptCookie(sealed, PURPOSE);
 }
 
+/** What the device key of a bound app session signed; a valid proof's body digest is checked before the route. */
+function requestFacts(req: Request): GuestRequestFacts {
+  const proof = readProof(req.headers[PROOF_HEADER]);
+  if (proof !== null && proof !== 'malformed') req.expectedBodyDigest = Buffer.from(proof.body, 'base64url');
+  return {
+    method: req.method,
+    target: req.originalUrl,
+    contentType: (req.headers['content-type'] ?? '').trim().toLowerCase(),
+    proof,
+  };
+}
+
 /** Only this frame reaches the owner's rows: the account of a session in the same browser does not
  * travel along, the source is replaced by the guest alone. */
 export function guestGuard(
@@ -61,7 +75,7 @@ export function guestGuard(
   o: { ranged?: boolean; heavy?: boolean } = {},
 ) {
   return guard<GuestRequest>('guest', (req: Request, res: Response, next: NextFunction) => {
-    shares.guestSession(guestCredential(req, k)).then(async g => {
+    shares.guestSession(guestCredential(req, k), requestFacts(req)).then(async g => {
       if (view && !g.views.includes(view)) return next(new DomainError('forbidden', 'share_view_not_allowed'));
       // A PDF viewer reads a file in many Range requests; only the first fetch counts, or one large
       // instruction would use up the budget of every guest of the share. A file costs no query.
@@ -129,7 +143,7 @@ export function loginOrGuest(
       return;
     }
     shares
-      .guestSession(secret)
+      .guestSession(secret, requestFacts(req))
       .then(async g => ({
         g,
         allowed: !o.proxy || (await shares.imageAllowedForGuest(g, String(req.query.url ?? ''))),

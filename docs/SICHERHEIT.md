@@ -108,7 +108,7 @@ Konto bekommt (INSERT, Upsert, geänderte `userId` oder `sid`, neues oder
 umgeschriebenes Token) eine Meldung in `sign_in_notices`; der Dienst `jobs`
 schickt sie nach rund zwei Minuten als Mail „Neue Anmeldung“ mit „Das war ich
 nicht – Konto sperren“, höchstens eine je Konto und Stunde
-(`src/account/signInNotices.ts`). Laufzeit- und Web-Systemrolle können die
+(`src/account/login/signInNotices.ts`). Laufzeit- und Web-Systemrolle können die
 Meldungen weder ändern noch löschen und `known_devices` nicht schreiben. Fallen
 lassen kann eine Meldung nur die Datenbank selbst:
 - `confirm_known_device()` mit dem Geheimnis des Geräte-Cookies `__Host-device`
@@ -149,12 +149,11 @@ Was bleibt, ehrlich:
 
 Mit `ROLE=both` hat der eine Prozess die Jobs-Rolle; eingeschleuster Code darf
 dort jedes Konto per `assert_account()` nennen, der Gewinn gegen Codeausführung
-entfällt. Wer ihn will, betreibt `app` und `jobs` getrennt (Docker-Standard). Das
-Image selbst gibt `ROLE=both` vor, damit eigene Compose-Dateien ohne `ROLE` weiter
-starten; im Betrieb warnt der Start dann laut (`[start] ROLE=both`), eine
-Verweigerung gibt es von sich aus nicht, weil im Container nichts eine Compose-Datei von einem
-nackten `docker run` unterscheidet. Wer die Verweigerung will, setzt `STRICT_ROLE=1`
-(Startverbot für `ROLE=both`, ausser mit `ROLE_COMBINED_CONFIRMED=1`). Eigene Compose-Dateien setzen `ROLE` je Dienst. Wer
+entfällt. Darum verweigert der Start im Betrieb einen Prozess mit `ROLE=both`
+oder ohne `ROLE` (`[start] ROLE=both … start refused`); das Image gibt keine Rolle
+vor, `compose.yaml` setzt `ROLE: web` und `ROLE: jobs`. Wer bewusst einen Prozess
+betreibt, bestätigt es mit `ROLE_COMBINED_CONFIRMED=1` und verzichtet auf diese
+Schicht; `npm run dev` ist ausgenommen. Wer
 Code im Dienst `jobs` ausführt, hat Jobs- und volle Systemrolle. Dagegen helfen nur
 Lieferkette, Container-Härtung (ohne root, schreibgeschützt) und die getrennte
 Migrationsrolle, die keinem Prozess der App gehört. Das Verwaltungsprotokoll ist
@@ -176,7 +175,7 @@ betreibt, setzt beides ebenso.
   bestätigter Warnung, Abgleich des Fingerabdrucks): `compose.yaml`,
   `Caddyfile`, `routes/certificate.ts` — `compose-hardening`, `tls-root-db`.
 - Keine CA ohne Namensbeschränkung als stiller Rückfall: Caddy startet nur mit
-  eigener, auf `BRICK_HOST` beschränkter CA (`scripts/setup-ca.sh`), mit
+  eigener, auf `BRICK_HOST` beschränkter CA (`scripts/ops/setup-ca.sh`), mit
   `BRICK_TLS=acme` (öffentlicher Name) oder ausdrücklich mit
   `CA_WITHOUT_NAME_CONSTRAINTS=yes`; ohne Aussteller aus dem Startskript ist
   das Caddyfile ungültig. Das Protokoll von Caddy und `setup-ca.sh`
@@ -185,11 +184,11 @@ betreibt, setzt beides ebenso.
 - Anmeldewege (Passwort, Passkey, QR, Registrierung, Rücksetzen) nehmen an
   Caddy Rümpfe bis 16 KB an und gehen ohne Verbindungsgrenze an die App: Die
   Zahl gleichzeitiger Passwortprüfungen begrenzt die Schranke des Servers
-  (`src/account/bcryptLimit.ts`, Vorrang bekannter Anmeldungen, sonst 503),
+  (`src/account/credentials/hashLimit.ts`, Vorrang bekannter Anmeldungen, sonst 503),
   die Raten je Adresse und Konto zählt der Server — `caddy-login-brake`,
-  `bcrypt-limit-db`.
+  `hash-limit-db`.
 - Passwörter als argon2id (64 MiB, 3 Durchläufe, Parallelität 1 — die speicherarme Wahl aus
-  RFC 9106, über der OWASP-Untergrenze von 19 MiB: `src/account/passwordHash.ts`); ein
+  RFC 9106, über der OWASP-Untergrenze von 19 MiB: `src/account/credentials/passwordHash.ts`); ein
   alter bcrypt-Hash gilt, bis die nächste Anmeldung ihn ersetzt — `password-argon2-db`. bcrypt rechnet dafür in
   höchstens 4 Worker-Threads (weniger bei kleinerem cgroup-Kontingent, mehr
   mit `BCRYPT_WORKERS`); untätige enden nach 60 s — `bcrypt-pool`.
@@ -246,7 +245,7 @@ betreibt, setzt beides ebenso.
   - Ein Mechanismus: Die Route trägt im Vertrag `stepUp` (`stepUpProof()` in
     `src/contract/base.ts`, OpenAPI `x-step-up`), prüft mit `requireStepUp()`
     (`src/account/http/stepUp.ts`, Regel `checkStepUp()` in
-    `src/account/passwordConfirmation.ts`) oder entscheidet ausdrücklich
+    `src/account/credentials/passwordConfirmation.ts`) oder entscheidet ausdrücklich
     `stepUpNotNeeded()`. Antwortet eine so markierte Route mit Erfolg, ohne entschieden
     zu haben, macht `contractRouter` daraus 500. Idempotenz wiederholt solche Antworten
     nie. Ohne Beweis 400 `current_password_required` bzw. `second_factor_required` mit
@@ -315,8 +314,8 @@ betreibt, setzt beides ebenso.
   64 Hex-Zeichen besteht, ist „Link ungültig“ (`sameSignature` in `src/infra/secret.ts`).
 - Der Code beim Einrichten des zweiten Faktors hat eine Bremse je Konto
   **und** Zugang (Sitzung, gehasht, oder Token-Familie über `created_at`, das
-  der Tausch erbt): `src/account/passwordConfirmation.ts`,
-  `src/account/loginLimiter.ts` — `second-factor-db`.
+  der Tausch erbt): `src/account/credentials/passwordConfirmation.ts`,
+  `src/account/credentials/loginLimiter.ts` — `second-factor-db`.
 - Kein Passwort-Orakel für gesperrte und unbestätigte Konten: Sie bekommen bei
   richtigem Passwort dieselbe Antwort wie bei falschem (ohne Code
   `second_factor_required`, mit Code `credentials_or_code_invalid`; gezählt als Fehlversuch). Einen neuen Bestätigungslink gibt
@@ -331,7 +330,7 @@ betreibt, setzt beides ebenso.
   die Sperre nach 20 falschen Codes in 24 Stunden (danach nur noch Wiederherstellungscode
   oder Passkey) zeigt sich nicht als eigene Antwort, nur per Mail an den Inhaber. Das
   Passkey-Angebot (`passkey`) richtet sich nach dem Server, nicht nach dem Konto
-  (`src/account/loginCheck.ts`) — `login-password-oracle-db`, `second-factor-db`,
+  (`src/account/login/loginCheck.ts`) — `login-password-oracle-db`, `second-factor-db`,
   `second-factor-daily-limit-db`. Auch ein falsches Passwort auf einem Konto **ohne**
   zweiten Faktor antwortet ohne Code `second_factor_required` (`checkPassword()`): Ein
   solches Konto unterscheidet sich so nicht von einem unbekannten Namen oder einem Konto
@@ -339,22 +338,27 @@ betreibt, setzt beides ebenso.
   `second_factor_required` das Codefeld (im Web mit dem Hinweis, dass sich Name und
   Passwort erst danach zeigen); ein geänderter Name blendet es wieder aus.
 - Sperre je Adresse und je Konto mit wachsender Wartezeit:
-  `src/account/loginLimiter.ts` — `login-lock-db`, `ip-throttle-parallel-db`.
+  `src/account/credentials/loginLimiter.ts` — `login-lock-db`, `ip-throttle-parallel-db`.
+- „Bekannt“ ist ein Browser, der sich mit diesem Konto schon angemeldet hat
+  (Geräte-Cookie `__Host-device`, 30 Tage), nicht eine Adresse: Ein Fremder
+  hinter demselben NAT oder Proxy erbt so die Ausnahme des Inhabers von der
+  Kontobremse und der Adresssperre nicht. Die App schickt kein Geräte-Cookie
+  und gilt nie als bekannt — `login-lock-db`, `login-spraying-db`,
+  `login-known-device-db`.
 - Tagesgrenze: Nach 50 Fehlversuchen in 24 Stunden gilt das Passwort nur noch
-  mit zweitem Faktor. Unbekannte Adressen zählen gemeinsam, jede bekannte
-  Adresse (dort zuletzt erfolgreich angemeldet, 30 Tage) für sich; ein Fremder
-  sperrt den Inhaber so nicht an seinen Geräten aus. „Passwort vergessen“ leert
+  mit zweitem Faktor. Unbekannte Geräte zählen gemeinsam, jedes bekannte
+  Gerät für sich; ein Fremder sperrt den Inhaber so nicht an seinen Geräten aus. „Passwort vergessen“ leert
   alle Zähler. Ohne zweiten Faktor bekommt der Inhaber für einen gesperrten neuen
   Ort einen signierten, einmal gültigen Link, der diese Adresse einen Tag lang wie
   eine bekannte zählen lässt (je Adresse eine Mail pro Stunde, zehn am Tag):
-  `src/account/loginLimiter.ts` — `login-daily-limit-db`.
+  `src/account/credentials/loginLimiter.ts` — `login-daily-limit-db`.
 - Sitzung: `httpOnly`, `sameSite=strict`, `secure` hinter TLS (sonst `auto`: Secure,
   sobald die Anfrage über https kam — `session-cookie-db`), Leerlauf- und
   Höchstdauer, neue Sitzungs-ID beim Anmelden: `src/account/session/sessionDeadline.ts`,
-  `src/account/accessEnd.ts` — `session-idle-db`, `session-max-duration`, `session-app-db`, `auth-sessions-db`.
+  `src/account/accesses/accessEnd.ts` — `session-idle-db`, `session-max-duration`, `session-app-db`, `auth-sessions-db`.
 - Passwortwechsel und Kontolöschung beenden Sitzungen und Tokens —
   `auth-sessions-db`, `token-runtime-db`. Jedes Beenden aller Zugänge (`endAccesses()` in
-  `src/account/accounts.ts`: Passwortwechsel, „Passwort vergessen“, Sperrlink, „Das war ich nicht“
+  `src/account/accounts/accounts.ts`: Passwortwechsel, „Passwort vergessen“, Sperrlink, „Das war ich nicht“
   bei der Adressänderung, Deaktivieren, fällige Übernahme durch den Verwalter) widerruft auch alle
   Freigaben des Kontos, in derselben Transaktion (die Funktion reicht `startup/wiring.ts` aus
   `src/shares` hinein) — `share-lasting-access-db`.
@@ -366,7 +370,7 @@ betreibt, setzt beides ebenso.
   laufenden Anfrage zurückgeschriebene Zeile gilt damit nicht mehr:
   `src/account/session/sessionVersion.ts` — `session-version-db`, `session-version-processes-db`.
 - Drosseln je Adresse zählen ein IPv6-/64 als eine Adresse, IPv4 in IPv6 als
-  IPv4: `drosselAdresse` in `src/account/loginLimiter.ts` — `throttle-ipv6-db`.
+  IPv4: `drosselAdresse` in `src/account/credentials/loginLimiter.ts` — `throttle-ipv6-db`.
 - App-Anmeldung: Token mit fester Höchstdauer ab Anmeldung, die der Tausch erbt:
   `TOKEN_MAX_DAYS`, Vorgabe 90<!-- = TOKEN_MAX_DAYS --> Tage. Jeder Zugang endet so; ein
   Wunsch der App nach mehr wird auf diese Grenze gekürzt, Altbestände ohne Ende kappt der
@@ -387,6 +391,17 @@ betreibt, setzt beides ebenso.
   `PASSKEY_ANDROID_CERTIFICATES` eingetragenen App-Zertifikat — beim Anmelden wie beim
   Anlegen; die App legt Passkeys über den Credential Manager an, mit demselben Step-up wie
   der Browser: `src/factors/passkeys.ts` — `passkeys-db`. TOTP: `src/factors/secondFactor.ts` — `second-factor-db`.
+- „Nur Passkey“ je Konto (`users.passkey_only`, Migration 0164, Konto → Passkeys): Solange das
+  Konto einen Passkey hat, öffnen weder Passwort noch TOTP-Code es, und als Step-up-Beweis
+  zählt nur der Passkey. Die Anmeldung antwortet dabei wie ein Konto mit aktivem Faktor
+  (`second_factor_required`), verrät also weder die Wahl noch das Passwort. Umschalten verlangt
+  beide Richtungen den Step-up, Einschalten einen Passkey; jede Änderung meldet eine Mail,
+  das Abschalten mit „Konto sperren“. Ohne Passkey (letzter entfernt, „Konto sperren“) gilt das
+  Passwort wieder — `passkey-only-db`.
+- `REQUIRE_SECOND_FACTOR=all` (Vorgabe `admins`): Jedes Konto ohne TOTP und ohne wirksames
+  „Nur Passkey“ bekommt nach der Anmeldung nur die Einrichtung des Code-Generators (403
+  `second_factor_mandatory` für alles andere, wie bei Verwaltern): `openFactorRequired()` in
+  `src/account/accounts/accounts.ts` — `admin-second-factor-db`.
 - Schrittschutz der App: Den Geräteschlüssel nimmt der Server nur mit Android
   Key Attestation an (`src/devices/attestation/`): Kette bis zu Googles Wurzel,
   kein Glied auf Googles Widerrufsliste, Schlüssel im TEE oder StrongBox mit
@@ -453,7 +468,7 @@ betreibt, setzt beides ebenso.
     oder „Nicht gerätegebunden“ (`request_bound`) — `request-proof-required-db`.
   - `request-proof-db`; in der App `RequestSigningTest`, `RequestKeyBindingTest`,
     `LogoutCleansEverythingTest`.
-- Passwörter vergleicht nur `passwortPasst` (`src/account/passwordHash.ts`):
+- Passwörter vergleicht nur `passwortPasst` (`src/account/credentials/passwordHash.ts`):
   `bcrypt.compare` steht nur im Pool, `@node-rs/argon2` nur dort —
   `login-is-enough-db`. Den Notausgang des Verwalters
   (`DELETE /auth/users/:id/zweiter-faktor`) gibt es nur für fremde Konten.
@@ -476,13 +491,13 @@ betreibt, setzt beides ebenso.
   das Ziel und alle Verwalter. Das Ziel bricht ab durch Anmeldung (Passwort,
   Passkey, QR-Abholung) oder über den einmal gültigen Link in seiner Mail; eine
   fällige Übernahme entfällt, wenn das Ziel inzwischen deaktiviert wurde:
-  `src/account/adminActions.ts` — `admin-takeover-db`.
+  `src/account/admin/adminActions.ts` — `admin-takeover-db`.
 - AES-GCM nur mit vollem 16-Byte-Tag: `src/infra/secret.ts` — `secret-tag-length`.
 - Passwort zurücksetzen widerruft Tokens, Sitzungen und alle Passkeys und löst
   ausserdem, was ein Eindringling angelegt haben könnte: die Verknüpfung mit
   Hauptkonten über diesem Konto (der Haushalt nach oben), offene
   Haushaltseinladungen und eine ausstehende Adressänderung; die Hinweis-Mail
-  nennt, was wegfiel (`setzePasswortZurueck` in `src/account/accounts.ts`) —
+  nennt, was wegfiel (`setzePasswortZurueck` in `src/account/accounts/accounts.ts`) —
   `password-forgotten-foreign-access-db`. Der Wechsel widerruft Passkeys auf
   Wunsch der API (`passkeys_widerrufen`); die Oberfläche belegt das Häkchen vor. Hinweis-Mail bei neuem Passkey und bei
   Passwortwechsel/-rücksetzung, mit den Konten, die die Sammlung sehen —
@@ -536,8 +551,11 @@ betreibt, setzt beides ebenso.
   zeigt die Katalogsuche Set-Bilder allen; `imageReleased()` in `src/images/imageScope.ts` prüft nur
   den Pfad). Im Blickfeld bleiben Anleitungen (`/data/instructions/…` nur zu Sets im Bestand des
   Haushalts, fremd und fehlend antworten gleich mit 404: `instructionReleased()` —
-  `idor-matrix-db`) und ein fremder Platzhalter-Eintrag: `/sets/info` antwortet für ihn wie für
-  eine nie erfasste Nummer (`setInfoForAccount()` in `src/sets/content.ts`).
+  `idor-matrix-db`) und fremde Erfassungszeilen (`rb_sets.source = 'api'`: Platzhalter oder für ein
+  Konto nachgeladene Sets, die die Rebrickable-CSV nicht kennt): `/sets/info`, Katalogliste,
+  Jahresverteilung und Katalogdetail antworten für sie wie für eine nie erfasste Nummer; nur der
+  Haushalt, der das Set hält, sieht sie (`setInfoForAccount()` in `src/sets/content.ts`,
+  `catalogWhere()` in `src/catalog/repository/catalogSearch.ts`) — `catalog-capture-rows-db`.
 - Teile-Import (`POST /sets/:setNumber/parts`) nur für Sets im Blickfeld, für
   deren Besitzer: `routes/api/sets.ts` — `parts-import-ownership-db`.
 - Die Haushaltswährung stellt nur das Hauptkonto (Unterkonto: 403
@@ -584,7 +602,7 @@ betreibt, setzt beides ebenso.
   sonst ruft `https.get`/`fetch`), `download-limits`, `img-proxy-size`.
   Hosts exakt (Unterdomänen nur über `*.`-Eintrag, nur bei `lego.com`), nur
   Standardport, keine Userinfo: `hostErlaubt` in `src/infra/foreignAddresses.ts` — `redirects`.
-  Ausgenommen sind nur `scripts/loadtest.js` und `scripts/check-api-contract.js`,
+  Ausgenommen sind nur `scripts/ops/loadtest.js` und `scripts/checks/check-api-contract.js`,
   die von der Kommandozeile den eigenen Server rufen.
 - Bild-Proxy: Cache-Schlüssel ohne Zeitstempel im Anfrageteil, CDN-Abrufe je
   Konto gedrosselt (`IMAGE_FETCHES_PER_MINUTE`), Cache gedeckelt
@@ -642,8 +660,18 @@ betreibt, setzt beides ebenso.
 - Fremdkontingent: je Nicht-Verwalter ein Viertel, alle zusammen die Hälfte;
   Aufträge zählen beim Konto, das sie eingestellt hat:
   `src/externalSources/apiQuota.ts`, `src/jobQueue/jobs.ts` — `api-quota-account-db`.
-- Je Zieladresse (gehasht): Registrierung 3/h (429), „Passwort vergessen“ 3/h
-  (still keine Mail): `src/account/targetThrottle.ts` — `mail-foreign-text-db`.
+- Je Zieladresse (gehasht, `name+tag@` zählt als `name@`): Registrierung 3/h (429),
+  „Passwort vergessen“ 3/h (still keine Mail): `src/account/credentials/targetThrottle.ts` —
+  `mail-foreign-text-db`, `security-across-cut-db`.
+- Registrierung mit vergebenem Benutzernamen: Die Antwort gleicht der eines neuen
+  Kontos, die Mail „Name vergeben“ geht an die angegebene Adresse. Das ist die
+  eine Rückmeldung, die einem Fremden etwas über andere Konten sagt, und lässt
+  sich nicht ganz vermeiden (wer einen freien Namen registriert, weiss auch, dass
+  er frei war). Neben 5/h je Absender und 3/h je Zieladresse gehen darum
+  serverweit höchstens 10<!-- = NAME_TAKEN_MAILS_PER_HOUR --> solche Mails je Stunde
+  hinaus; darüber bleibt die Mail still aus, die Antwort bleibt gleich, und das
+  Protokoll meldet `name_taken_budget_exhausted`: `src/account/registration/registrationFlow.ts`
+  — `security-across-cut-db`.
 - Prüfung eines Haushaltscodes (`redeem/pruefen`) 30/h je Konto —
   `household-join-db`.
 - Jede angemeldete Anfrage zählt in ein Budget je Konto: 1200<!-- = BUDGET --> Einheiten je
@@ -683,14 +711,16 @@ betreibt, setzt beides ebenso.
   — `secrets-encrypted-db`, `account-files-db`.
 - Mail-Links ohne Token in den Protokollen: `src/mail/transport.ts`.
 - Aufbewahrung von Adressen in `rate_limit_attempts` (Anmeldebremsen,
-  `src/account/loginLimiter.ts`): Die Zeilen `login|<Adresse>|<Konto>`
+  `src/account/credentials/loginLimiter.ts`): Die Zeilen `login|<Adresse>|<Konto>`
   und `login-adresse|<Adresse>` stehen mit der IP (IPv6 als /64)
   im Klartext und werden nach einem Tag aufgeräumt. `login-bekannt|…` (Vorrang
   bekannter Anmeldungen, 30 Tage) und `login-erfolg|…` (1 Tag) tragen statt der
   IP deren HMAC mit eigenem Teilschlüssel des Datenschlüssels, Konten stehen
-  als `konto:<id>` oder als HMAC des Namens — `login-known-address-db`.
-  Bei der Umstellung verlor jede bekannte Adresse einmal den Vorrang, bis zur
-  nächsten erfolgreichen Anmeldung.
+  als `konto:<id>` oder als HMAC des Namens. Seit „bekannt“ am Geräte-Cookie hängt,
+  heissen sie `login-known-device|…` und `login-device-success|…` und tragen das HMAC
+  des Gerätegeheimnisses, nie das Geheimnis oder die Adresse — `login-known-device-db`.
+  Die alten Zeilen räumt die Bereinigung ab; jeder Browser verliert den Vorrang
+  einmal bis zur nächsten erfolgreichen Anmeldung.
 
 ### Lieferkette (5)
 - Actions per Commit-SHA, Images per Digest — zizmor (`security.yml`), `compose-hardening`.
@@ -715,7 +745,7 @@ betreibt, setzt beides ebenso.
   `.github/scripts/release-guard.js`. Das Caddy-Image (`addict85/brickinventory-caddy`) läuft durch
   dieselben Schritte (Bau ohne Cache, Trivy vor der Signatur, cosign keyless,
   Provenance, Stückliste aus Trivy); compose.yaml nimmt es nur als geprüften
-  Digest (`CADDY_IMAGE`, `scripts/check-image.sh`) — `workflow-signature`,
+  Digest (`CADDY_IMAGE`, `scripts/ops/check-image.sh`) — `workflow-signature`,
   `image-check`.
 - Der Test-Schlüssel `Web-App/test/fixtures/fetch-test.key` (mit
   `fetch-test.crt`, selbstsigniert, `CN=abruf-test`, SHA-256
@@ -758,6 +788,13 @@ betreibt, setzt beides ebenso.
   `Dockerfile.caddy`; der Job `trivy-own-build` prüft das Ergebnis ohne
   Ausnahmen. Ein Digest, der hinter seinem Tag zurückliegt, wird gemeldet —
   `.github/scripts/release-guard.js`, `compose-operation`.
+- Abhängigkeiten der App: Der Job `android-dependencies` schreibt die Gradle-Lockfiles
+  (`tools/dependency-locking.init.gradle`) und prüft sie mit Trivy; er ist die Bedingung
+  vor dem Signieren (`security-green.sh`). Der Job `osv-scanner` prüft dieselben Lockfiles,
+  `settings-gradle.lockfile` und `Web-App/package-lock.json` zusätzlich gegen die
+  OSV-Datenbank (GitHub-Advisories); Ausnahmen mit Grund und Ablauf in
+  `.github/osv-scanner.toml`. Beide haben eine Gegenprobe (log4j-core 2.14.1), die rot
+  sein muss, sonst ist der Lauf rot.
 - `docker-publish.yml` baut ohne Cache (`no-cache: true`): Den GHA-Cache auf
   `main` beschreibt auch die CI mit allen Entwicklungspaketen. Vor `cosign
   sign` prüft Trivy den veröffentlichten Digest; `web-ci.yml` prüft nach
@@ -846,6 +883,10 @@ Ablauf und API: `docs/sharing.md`. Code: `src/shares/`, Migration `0156-shares.s
   jeden Host annehmen, und der App-Link geht an keinen Server, also darf der Token dort in der
   Query stehen. Die App prüft Host (ohne userinfo), Port und Token-Form und spricht nur `https`;
   mit `fp` pinnt sie die Wurzel wie bei der QR-Kopplung, sonst gilt das Systemvertrauen.
+  Ein Link wählt seinen Server frei und kann über einer laufenden Kontositzung ankommen: Ist der
+  Host weder der eigene Server des Kontos noch der einer gespeicherten Freigabe noch schon
+  bestätigt, nennt der Code-Schritt ihn zuerst als «Fremder Server» und schickt nichts vor dem Ja
+  (`ForeignHostTest`, `ForeignHostsTest`, `Android-App/docs/APP-LINKS.md`).
 - **Anleitungen**: Ein Gast mit „Sets“ sieht zu einem gezeigten Set dieselben Anleitungen wie der
   Besitzer: die Katalog-Anleitungen (`shared_instructions`) über
   `GET /api/v2/share/sets/:setNumber/instructions/:id`, die eigenen (Tabelle `instructions`,
@@ -887,11 +928,11 @@ Ablauf und API: `docs/sharing.md`. Code: `src/shares/`, Migration `0156-shares.s
   Event-Triggern bricht es ab — `db-role-db` (stellt den Angriff mit eigenem
   `set_config` und Operator nach). Wer selbst als Superuser `psql` in dieser
   Datenbank öffnet, setzt `PGOPTIONS='-c search_path=pg_catalog,pg_temp'`.
-- `scripts/restore.sh` spielt den Dump als Migrationsrolle ein, in einer
+- `scripts/ops/restore.sh` spielt den Dump als Migrationsrolle ein, in einer
   Transaktion; Funktionen und Prüfregeln aus dem Dump laufen nie als
   Superuser — `backup-restore-db`.
 - Sitzungsgeheimnis und alle Datenbankpasswörter nur als Docker-Secrets
-  (`./secrets/`, Ordner 700, `scripts/setup-secrets.sh`), kein
+  (`./secrets/`, Ordner 700, `scripts/ops/setup-secrets.sh`), kein
   Dienst bekommt sie als Umgebungsvariable (`docker inspect`) —
   `compose-secrets`, `secrets-set-up`, `db-role-db`. Klartext
   nur als bewusste Ausnahme (Port 3000 in `compose.yaml` einkommentieren,
@@ -912,7 +953,7 @@ Ablauf und API: `docs/sharing.md`. Code: `src/shares/`, Migration `0156-shares.s
 - Ohne `NODE_ENV` gelten alle Regeln des Betriebs (Startverbote, Superuser-
   Verbot, verborgene 5xx-Texte, sicheres Cookie); nur `development` und
   `test` lockern sie — `operation-without-node-env-db`.
-- Der Datenschlüssel lässt sich wechseln (`scripts/rotate-data-key.sh`,
+- Der Datenschlüssel lässt sich wechseln (`scripts/ops/rotate-data-key.sh`,
   `DATA_KEY_ALT_FILE`); der Start schreibt alles mit dem neuen neu —
   `data-key-switch-db`.
 - Gelöschte Konten verschwinden auch aus den Kopien `vor_migration_*`; diese
@@ -925,8 +966,8 @@ Ablauf und API: `docs/sharing.md`. Code: `src/shares/`, Migration `0156-shares.s
   Tabelle oder Spalte bleibt unlesbar, bis sie dort steht; Tokens, Sitzungen,
   Passwort-Hashes, TOTP, Einstellungswerte und Gutschein-PINs stehen nicht
   darin — `db-role-db`.
-- `scripts/restore.sh` entpackt ein data-Archiv nur, wenn es aus Dateien und
-  Ordnern unter `data/` besteht (`scripts/check-archive.sh`) — `restore-archive`.
+- `scripts/ops/restore.sh` entpackt ein data-Archiv nur, wenn es aus Dateien und
+  Ordnern unter `data/` besteht (`scripts/ops/check-archive.sh`) — `restore-archive`.
 - Container ohne Capabilities ausser den nötigen, `read_only`,
   `no-new-privileges`, und mit Grenzen für Speicher, Prozesse und CPU
   (`mem_limit`, `pids_limit`, `cpus`) — `compose-limits-key`.
@@ -946,15 +987,16 @@ Ablauf und API: `docs/sharing.md`. Code: `src/shares/`, Migration `0156-shares.s
 
 ## Android: Resilienz (MASVS)
 
-**Verteilung:** Die App kommt über **Google Play** (Play App Signing). Google signiert die
-ausgelieferte App mit dem App-Signaturschlüssel des Projekts, den der Inhaber einmal per PEPK
-hinterlegt hat (derselbe Schlüssel wie in `Android-App/tools/release-certificate.sha256`); das
-Bundle signiert die CI mit dem App-Signaturschlüssel (wahlweise mit einem Upload-Schlüssel,
-`ANDROID_AAB_SCHLUESSEL=upload`, docs/ANDROID-RELEASE.md Schritt 8). Die App
-installiert und prüft keine Updates selbst (`REQUEST_INSTALL_PACKAGES` fehlt, siehe
-„Bekannte Restrisiken“). Das APK an jeder GitHub-Release trägt dieselbe Signatur und ist nur
-eine nachprüfbare Kopie (Bescheinigung über Sigstore); eine von dort installierte App bekommt
-ihre Updates ebenfalls aus Play.
+**Verteilung:** Die App kommt **nur über Google Play** (Play App Signing, seit 17.12.2026 ohne
+APK an GitHub). Google signiert die ausgelieferte App mit dem von Google erzeugten
+App-Signaturschlüssel (`A9:AE:57:70:…:DD:0F`); weder Inhaber noch GitHub halten ihn. Der Server
+nimmt Passkeys und den Geräteschlüssel nur von Apps an, deren Zertifikat in
+`PASSKEY_ANDROID_CERTIFICATES` steht (Werte in `Android-App/tools/release-certificate.sha256`;
+der frühere eigene Schlüssel bleibt dort, bis keine GitHub-Fassung mehr im Einsatz ist). Das Bundle signiert die CI nur mit
+dem Upload-Schlüssel (docs/ANDROID-RELEASE.md Schritt 6). Die App installiert und prüft keine
+Updates selbst (`REQUEST_INSTALL_PACKAGES` fehlt, siehe „Bekannte Restrisiken“). Die
+GitHub-Release eines Etiketts ist nur ein Eintrag ohne Anhang; bescheinigt (Sigstore) wird das
+eingelieferte Bundle.
 
 Angestrebt ist **MASVS L1 ohne RESILIENCE (Profil „L1“, nicht „R“)**, mit einzelnen
 L2-Massnahmen dort, wo Daten des Kontos liegen (sec17 B-N11):
@@ -1016,23 +1058,38 @@ L2-Massnahmen dort, wo Daten des Kontos liegen (sec17 B-N11):
   `core-security/…/PinTrust.kt`); eine interne CA veröffentlicht keine. Ein vom Server
   zurückgezogenes, aber noch gültiges Zertifikat dieser CA nimmt die App also an, solange
   seine Kette bis zum Pin reicht. Abhilfe bei Verdacht ist ein neuer Schlüssel der CA
-  (`scripts/setup-ca.sh`) und neues Koppeln; unter einem öffentlichen Pin gilt die
+  (`scripts/ops/setup-ca.sh`) und neues Koppeln; unter einem öffentlichen Pin gilt die
   Systemprüfung des Geräts.
-- **Release-Signatur** (N5): Der Signierschlüssel liegt als Base64-Secret in der
-  GitHub-Environment `release` (`.github/workflows/android-signing.yml`); ein Upload-Schlüssel
-  für Play ist wahlweise (Entscheid des Inhabers 08.12.2026: keine Pflicht). Dass der Inhaber
-  seine eigene Freigabe erteilen darf
-  (`prevent_self_review` aus), meldet der Workflow nur als Warnung und bleibt so: Bewusste
-  Entscheidung des Ein-Personen-Projekts, eine harte Bedingung sperrte jedes Release, solange
-  es keinen zweiten Menschen gibt. Wie sich das stärken lässt, steht im nächsten Abschnitt.
-  Das Restrisiko steht unten („Updates der Android-App über Google Play“).
+- **Release-Signatur** (N5): Der App-Signaturschlüssel liegt nicht bei GitHub, nur bei Google
+  Play (Play App Signing) und offline beim Inhaber. Der Server vertraut seiner Signatur über die
+  Key Attestation des Schrittschutzes; wer ihn aus einer Environment erbeutete, signierte
+  Updates, die Server und Geräte annehmen. Die CI signiert kein APK mehr, sondern nur das Bundle,
+  und zwar mit dem Upload-Schlüssel aus der Environment `release`; fehlt er, bricht der Lauf ab
+  (`release-keys.sh`) — `ci-scripts.test.js`, „a real release signs the bundle only with the
+  upload key“. Ein Bundle mit dem App-Zertifikat hält *Bundle und APK prüfen* auf
+  (`release-check.py bundle`, `release-check.test.js`); jedes Secret steht in genau einem
+  Schritt (`release-guard.js`). Dass der Inhaber seine eigene Freigabe erteilen darf (`prevent_self_review` aus),
+  meldet der Workflow als Warnung, ausser ein *Wait timer* von mindestens 30 Minuten steht
+  (`env-protected.sh`): Bewusste Entscheidung des Ein-Personen-Projekts, eine harte Bedingung
+  sperrte jedes Release, solange es keinen zweiten Menschen gibt. Was der Inhaber dafür einmal
+  tut (Upload-Schlüssel und Play-Dienstkonto hinterlegen, alte Secrets und die Environment
+  `release-beschreibung` löschen, Wartezeit oder zweiter Prüfer): `docs/ANDROID-RELEASE.md`,
+  „Umstellung vom 17.12.2026“ und Teil 1, Schritte 1, 6 und 7. Das Restrisiko steht
+  unten („Updates der Android-App über Google Play“).
 - **Erstkontakt und neuer Serverschlüssel unter öffentlicher CA** (Prüfung
-  476e4a4, M1; Tiefprüfung A-S-5): Auf jeder Android-Version nur mit abgetipptem
-  Fingerabdruck aus dem Browser am Rechner — auch ab Android 16: Dass das System
-  Certificate Transparency auf dem eigenen TrustManager-Pfad der App durchsetzt, ist
-  nicht belegt (`CertificateUnresolved.transcriptNeeded`). Caddy behält seinen
-  Schlüssel beim Erneuern (`reuse_private_keys`, UPGRADE.md#schluessel-behalten), damit
-  die Frage selten und auffällig bleibt.
+  476e4a4, M1; Tiefprüfung A-S-5): Auf jeder Android-Version nur mit einer Bestätigung
+  aus zweiter Quelle — dem QR-Code der Webapp vom angemeldeten Bildschirm (Zertifikat-Code
+  unter Einstellungen → Server-Zertifikat oder Anmelde-Code mit `leaf`, beide über alle
+  32 Bytes) oder dem abgetippten Fingerabdruck (letzte 32 Hex-Zeichen). Ein Tipp genügt
+  nie, auch ab Android 16: Dass das System Certificate Transparency auf dem eigenen
+  TrustManager-Pfad der App durchsetzt, ist nicht belegt
+  (`CertificateUnresolved.transcriptNeeded`; ein Gerätetest bräuchte eine öffentlich
+  vertraute Kette ohne SCT). Ein neuer Serverschlüssel gilt nie still, auch nicht unter
+  einem schon gesehenen Zwischenzertifikat (`checkSheet()` in `PinTrust.kt`,
+  `CertificatePinTest`): Wer kurz DNS oder den DynDNS-Namen kontrolliert, bekäme dort ein
+  Zertifikat. Still gilt ein neuer Schlüssel nur über einen Code mit `fp` vom angemeldeten
+  Bildschirm. Caddy behält seinen Schlüssel beim Erneuern (`reuse_private_keys`,
+  UPGRADE.md#schluessel-behalten), damit die Frage selten und auffällig bleibt.
 - **Daten auf dem Gerät** (N1, N3): Adresse, Benutzername, Herkunft des Tokens,
   Widget-Zahlen und Abmeldeaufträge liegen unter einem Keystore-Schlüssel, der
   nur entsperrt arbeitet; ein Schlüssel ohne diese Bedingung bleibt nur für Pins
@@ -1047,13 +1104,15 @@ Bundle in Play einzuliefern; was Play an die Geräte gibt, entscheidet der Track
 Drei Wege machen daraus mehr als eine Hürde; jeder lässt sich einzeln einführen.
 Workflow-Änderungen dafür bespricht der Inhaber vorher, sie stehen hier nur als Vorschlag.
 
-1. **Offline signieren** (`ANDROID_SIGNIERWEG=offline`, `docs/ANDROID-RELEASE.md`, Schritt 7):
-   Upload- und Release-Schlüssel liegen dann nicht mehr bei GitHub; ein erbeutetes Konto
-   liefert kein Bundle mehr ein, das Play annimmt.
+1. **Upload-Schlüssel offline** (`docs/ANDROID-RELEASE.md`, Schritt 6): Der
+   App-Signaturschlüssel liegt schon nicht bei GitHub. Wer auch den Upload-Schlüssel
+   herausnehmen will, signiert das Bundle offline und liefert es von Hand in der Play Console
+   ein; ein erbeutetes Konto liefert dann kein Bundle mehr ein, das Play annimmt. Bis dahin
+   bremst der *Wait timer* in `release` (Schritt 1).
 2. **Zweiter Prüfer.** Eine zweite Person (eigenes Konto mit Zwei-Faktor) unter
-   *Settings → Environments → release* und *release-beschreibung* als
+   *Settings → Environments → release* als
    *Required reviewer* eintragen und *Prevent self-review* einschalten; die Warnung
-   „Selbstfreigabe“ im Lauf *APK signieren* fehlt dann. Der zweite Prüfer gibt nur
+   „Selbstfreigabe“ im Lauf *Bundle signieren* fehlt dann. Der zweite Prüfer gibt nur
    frei, wenn Etikett, Commit und Änderungen zu einer angekündigten Fassung passen.
    *Allow administrators to bypass* bleibt aus (der Workflow prüft es).
    - Prüfen: `gh api repos/<besitzer>/<repo>/environments/release --jq '.protection_rules'`
@@ -1086,12 +1145,14 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
 - **Freigabe: Code offline**: Wer die Datenbank liest, kann einen achtstelligen Code aus seinem
   Hash in Sekunden erraten; er gilt aber nur 15 Minuten und braucht den Token, den die Datenbank
   ebenfalls nur gehasht kennt.
-- **Freigabe: Gastsitzung der App nicht gerätegebunden**: Der `guest_token` der App
-  (`Authorization: Share …`) trägt keine Anfragesignatur wie ein App-Token mit Anfrageschlüssel. Wer
-  ihn vom Gerät kopiert (Sicherung, Schadsoftware), liest wie der Gast, bis zu 30 Tage ohne Nutzung
-  oder bis Widerruf und Ablauf. Die App legt ihn verschlüsselt ab und hält die Daten nur im
-  Speicher; der Besitzer sieht das Gerät in „Geräte“ und widerruft. Eine Bindung bräuchte einen
-  eigenen Schlüssel je Gastsitzung in der App und ist offen.
+- **Freigabe: Gastsitzung älterer Apps nicht gerätegebunden**: Neue App-Fassungen binden die
+  Gastsitzung beim Bestätigen an einen eigenen Schlüssel je Freigabe (`request_key`, Migration 0163);
+  jede Anfrage braucht dann `X-Request-Proof`, ein kopierter `guest_token` öffnet nichts
+  (`share-guest-proof-db`). Ohne Attestierung: Der Schlüssel bindet an das Gerät, das den Code
+  bestätigt hat, nicht an eine geprüfte App — wer den Code hat, kann ohnehin bestätigen. Sitzungen
+  älterer Apps ohne Schlüssel gelten im Übergang weiter, enden aber nach 7 statt 30 Tagen ohne
+  Nutzung; der Besitzer sieht sie unter der Freigabe („ohne Geräteschlüssel“) und widerruft. Ab
+  `REQUEST_PROOF_REQUIRED_FROM` enden sie, und eine App-Bestätigung ohne Schlüssel wird abgelehnt.
 
 - **Erste Kopplung des Wurzelzertifikats**: Wer `/ca.crt` bei der ersten
   Installation auf einem Gerät abfängt, kann eine eigene Wurzel unterschieben.
@@ -1101,7 +1162,7 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
 - **Reichweite der internen CA**: Ein Gerät, das die Wurzel installiert,
   vertraut ihr für jede Adresse. Wer `caddy/data/` (Schlüssel) erbeutet, kann
   diesen Geräten jede Seite vortäuschen. Die App vertraut nur dem gepinnten
-  Schlüssel. Die eigene CA aus `scripts/setup-ca.sh` ist auf `BRICK_HOST`
+  Schlüssel. Die eigene CA aus `scripts/ops/setup-ca.sh` ist auf `BRICK_HOST`
   namensbeschränkt; nur mit `CA_WITHOUT_NAME_CONSTRAINTS=yes` gilt Caddys eigene
   CA für jede Adresse.
 - **Klartext**: Wer Port 3000 wieder veröffentlicht, schickt im Browser
@@ -1125,33 +1186,43 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
   hat, kann vor der App einen eigenen Anfrageschlüssel hinterlegen; die App bekommt dann
   `device_key_exists`, ihre Anfragen scheitern und sie meldet sich ab. Der Eindringling bleibt,
   bis der Zugang in der Geräteliste endet (Hinweis-Mail „Neue Anmeldung“ wie bisher).
-- **Tagesgrenze von unbekannten Adressen**: 50 Fehlversuche eines Fremden
-  sperren die Passwortanmeldung ohne zweiten Faktor für einen Tag an jeder
-  Adresse, an der sich der Inhaber noch nicht angemeldet hat (neues Gerät,
-  neues Netz). Bekannte Adressen, Passkey und „Passwort vergessen“ bleiben
-  offen; die Mail an den Inhaber meldet die Grenze.
-- **Bekannte Adressen und die Anmeldebremse**: Eine Adresse, an der sich das Konto in den
-  letzten 30 Tagen angemeldet hat, ist von der Sperre je Adresse über alle Namen (30 in 15
-  Minuten) und von der wachsenden Wartezeit je Konto ausgenommen (`loginAllowed()` in
-  `src/account/loginLimiter.ts`). Sonst könnte ein Fremder den Inhaber an dessen eigenem
-  Anschluss aussperren, und hinter einem Proxy teilen sich alle eine Adresse. Dafür rät, wer
-  dieselbe Adresse wie der Inhaber hat (gleiches NAT, gleicher Proxy), schneller. Weiter gelten
-  dort die Sperre je Adresse und eingegebenem Namen (5 in 15 Minuten) und die Tagesgrenze von
-  50 Fehlversuchen, die jede bekannte Adresse für sich zählt; darüber gilt das Passwort nur
-  noch mit zweitem Faktor. Ablauf: [security-flows.md](security-flows.md#1-anmeldung-im-browser-passwort-totp-passkey).
-- **Passkeys ohne zweiten Faktor**: Ein Konto ohne TOTP kann sich mit Passkey
-  ODER Passwort anmelden; der Passkey verschärft die Passwortanmeldung nicht.
-  Passkeys brauchen einen Namen in `APP_BASE_URL` (keine IP-Adresse).
+- **Tagesgrenze an unbekannten Geräten**: 50 Fehlversuche eines Fremden
+  sperren die Passwortanmeldung ohne zweiten Faktor für einen Tag auf jedem
+  Gerät, mit dem sich der Inhaber noch nicht angemeldet hat (neuer Browser,
+  gelöschte Cookies, die App). Bekannte Browser, Passkey, der Freigabelink
+  der Mail und „Passwort vergessen“ bleiben offen; die Mail an den Inhaber
+  meldet die Grenze.
+- **Bekannte Browser und die Anmeldebremse**: Ein Browser, der sich in den letzten 30 Tagen mit
+  dem Konto angemeldet hat (Geräte-Cookie), ist von der Sperre je Adresse über alle Namen (30 in
+  15 Minuten) und von der wachsenden Wartezeit je Konto ausgenommen (`loginAllowed()` in
+  `src/account/credentials/loginLimiter.ts`). Wer das Geräte-Cookie stiehlt, erbt diese Ausnahme; weiter
+  gelten dann die Sperre je Adresse und eingegebenem Namen (5 in 15 Minuten) und die Tagesgrenze
+  von 50 Fehlversuchen, die jeder bekannte Browser für sich zählt. Ein Fremder hinter derselben
+  Adresse (NAT, Proxy) erbt sie nicht. Ablauf:
+  [security-flows.md](security-flows.md#1-anmeldung-im-browser-passwort-totp-passkey).
+- **Zweiter Faktor für normale Konten nur auf Wunsch**: Mit der Vorgabe
+  `REQUIRE_SECOND_FACTOR=admins` reicht für ein normales Konto das Passwort. Ein Konto ohne
+  TOTP kann sich mit Passkey ODER Passwort anmelden; erst „Nur Passkey“ schaltet das Passwort
+  ab. Wer das für alle will, setzt `REQUIRE_SECOND_FACTOR=all`. Passkeys brauchen einen Namen
+  in `APP_BASE_URL` (keine IP-Adresse).
+- **„Nur Passkey“ und das Postfach**: Wer das Postfach liest, kann über „Konto sperren“ alle
+  Passkeys widerrufen und mit „Passwort vergessen“ ein neues Passwort setzen; danach gilt das
+  Passwort wieder. Das ist der Rückweg des Inhabers, der alle Passkeys verloren hat, und so
+  stark wie das Postfach (wie vor „Nur Passkey“).
 - **Haushalt nach einem Einbruch**: „Passwort vergessen“ und „Konto sperren“ lösen nur
   die Verknüpfung nach oben (Hauptkonten, die dieses Konto sehen) und offene Einladungen.
   Unterkonten, die der Eindringling diesem Konto angehängt hat, bleiben; sie sehen nichts
   von diesem Konto, und die Hinweis-Mail an jedes Unterkonto meldet den Beitritt.
-- **Datenschlüssel auf demselben Rechner**: `keys/` liegt neben `data/`.
-  Wer den ganzen Rechner hat, hat auch die Geheimnisse; nur eine Sicherung von
-  `data/` allein gibt sie nicht preis. Wahlweise kommt der Schlüssel als Docker-Secret
-  (`compose.data-key-secret.yaml`, `DATA_KEY_FILE=/run/secrets/data_key`); fehlt es,
-  startet der Server nicht, statt einen neuen anzulegen (UPGRADE.md#datenschluessel-secret) —
-  `data-key-location`, `compose-secrets`.
+- **Datenschlüssel auf demselben Rechner**: Der Schlüssel liegt in `keys/` oder als
+  Docker-Secret in `secrets/`, in beiden Fällen auf dem Server. Wer den ganzen Rechner
+  hat, hat auch die Geheimnisse. Eine Sicherung gibt sie nicht preis: `backup.sh` nimmt
+  den Schlüssel nie mit, und README/UPGRADE verlangen, `keys/` und `secrets/` aus
+  Ordnersicherungen auszunehmen. Bei einer neuen Installation fragt
+  `scripts/ops/setup-secrets.sh`, ob der Schlüssel als Docker-Secret
+  (`compose.data-key-secret.yaml`, über `COMPOSE_FILE` in `.env`) entstehen soll; fehlt
+  das Secret, startet der Server nicht, statt einen neuen anzulegen
+  (UPGRADE.md#datenschluessel-secret) — `data-key-location`, `compose-secrets`,
+  `secrets-set-up`.
 - **Eine erbeutete Sitzung reicht für die Sammlung, nicht für Dauer**: Wer eine offene
   Sitzung oder einen App-Token hat (mit Anfrageschlüssel nur zusammen mit dem Gerät), liest und ändert die Sammlung, beendet andere Zugänge
   und nutzt Verwalterrouten (Token nur mit Scope `voll` und Schrittfreigabe des Geräts) —
@@ -1178,11 +1249,11 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
   sieht ein anderer Prozess eine beendete Sitzung bis zu 5 s später als
   beendet (im eigenen Prozess sofort).
 - **ZAP ohne Anmeldung**: Der Baseline-Lauf sieht nur die öffentlichen Seiten.
-- **Gemeinsamer Set-Katalog**: `set_catalog` füllt sich beim Erfassen. Name
-  und Daten eines Sets (etwa über `/sets/info`) verraten deshalb weiterhin,
-  dass es jemand auf dem Server erfasst hat — nur das Bild nicht mehr. Ebenso
-  erscheinen geteilte Anleitungen eines selbst erfassten Sets sofort, wenn sie
-  schon jemand geladen hatte.
+- **Geteilte Anleitungen**: `shared_instructions` gilt serverweit je Setnummer. Ausgeliefert werden
+  sie nur zu Sets im eigenen Bestand; wer ein Set erfasst, dessen Anleitungen schon jemand geladen
+  hatte, sieht sie aber sofort statt nach dem Abruf und erfährt so, dass es irgendwann ein anderes
+  Konto erfasst hatte (nicht welches, nicht wann). Hingenommen: Anleitungen sind öffentlich, und je
+  Konto neu laden kostete jedem Haushalt die Kontingente der Quellen.
 - **Bilder der Container** (`postgres`, die Basis von `Dockerfile.caddy`, ZAP)
   sind per Digest fest und veralten damit; Dependabot schlägt neue Fassungen vor
   (ZAP und die Dienst-Container der Workflows nicht). Eine hingenommene Lücke
@@ -1196,11 +1267,17 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
 - **Updates der Android-App über Google Play**: Die App installiert keine Pakete
   selbst und verlangt `REQUEST_INSTALL_PACKAGES` nicht; die Prüfung des fertigen
   APK (`tools/manifest-permissions.txt`) ist rot, sobald die Berechtigung wieder
-  auftaucht. Restrisiko: Wer das Play-Konto erbeutet oder den Signierschlüssel zusammen mit
-  einem Weg in Play (Dienstkonto in der Environment `release`), kann Updates einliefern.
+  auftaucht. Restrisiko: Wer das Play-Konto erbeutet oder die Environment `release` (dort liegen
+  Upload-Schlüssel und Play-Dienstkonto), kann höchstens ein mit dem Upload-Schlüssel signiertes
+  Bundle in einen Test-Track einliefern; in die Produktion hebt es erst der Inhaber in der Play
+  Console, und den Upload-Schlüssel setzt Google auf Antrag zurück. Den App-Signaturschlüssel,
+  dem der Server vertraut, erreicht über GitHub niemand: Er liegt nur bei Google und offline beim
+  Inhaber. Seit nur noch Play ausliefert, gibt es keinen zweiten Weg auf die Geräte mehr, an dem
+  ein veraltetes oder untergeschobenes APK hängen könnte; frühere GitHub-Releases mit APK bleiben
+  unveränderlich stehen, bekommen aber keine neue Fassung.
 - **Step-up ohne zweiten Faktor ist das Passwort**: Wer Sitzung und Passwort zusammen
   abgreift (Phishing-Seite, Schadsoftware im Browser), besteht den Step-up. Mit TOTP oder
-  Passkey nicht. Ausgleich: Hinweis-Mail mit „Das war ich nicht – Konto sperren“ nach
+  „Nur Passkey“ nicht. Ausgleich: Hinweis-Mail mit „Das war ich nicht – Konto sperren“ nach
   Passwortwechsel, abgeschaltetem Faktor und jedem neuen dauerhaften Zugang, die Mail an die alte Adresse mit „Das war ich
   nicht“, Bestätigungsbremse je Zugang und Konto mit Mail an den Inhaber.
 - **Passkey als Step-up nur mit zweitem Faktor, auch in der App**: Wie in der Web-App
@@ -1225,7 +1302,7 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
 | Restrisiko | Kontrolle, die es begrenzt | Wo geprüft |
 | --- | --- | --- |
 | Erbeutete Sitzung oder App-Token | Step-up für E-Mail, Passwort, 2FA, Konto löschen und jeden dauerhaften Zugang (Token, QR, Passkey, Haushalt); Leerlauf- und Höchstdauer; „andere beenden“; Sitzungsversion; App-Token mit Anfrageschlüssel nur mit Signatur des Geräts | `step-up-db`, `session-version-db`, `session-idle-db`, `request-proof-db` |
-| Erbeutetes Passwort | zweiter Faktor (Pflicht für Verwalter), Tages- und Kontobremse, kein `voll`-Token aus dem Passwort allein | `second-factor-db`, `login-daily-limit-db`, `full-scope-token-db` |
+| Erbeutetes Passwort | zweiter Faktor (Pflicht für Verwalter, mit `REQUIRE_SECOND_FACTOR=all` für alle), „Nur Passkey“, Tages- und Kontobremse, kein `voll`-Token aus dem Passwort allein | `second-factor-db`, `login-daily-limit-db`, `full-scope-token-db` |
 | Unbemerkte Kontoänderung | Hinweis-Mails mit „Das war ich nicht“ (Adresse) und „Konto sperren“ (Passwort, 2FA, neuer Zugang, Haushalt) | `email-not-me-db`, `account-lock-db`, `account-lock-more-notices-db`, `access-hint-db` |
 | Verwalter als Angreifer | 24-Stunden-Ankündigung, Mail an Ziel und alle Verwalter, anfügbares Verwaltungsprotokoll | `admin-takeover-db` |
 | Bösartige Bilder | Kopfprüfung, sharp `limitInputPixels`, Jimp nur nach der Kopfprüfung | `image-pixel-limit` |

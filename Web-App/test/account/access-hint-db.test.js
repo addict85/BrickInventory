@@ -13,7 +13,7 @@
  *   E  hintInBackground() removed in PUT /users/:id/password → red:
  *      “password set by an admin”
  * Counter-check (measured 04.11.2026):
- *   F  (08.12.2026) hintInBackground('token_added') back in loginResponse() (src/account/loginFlow.ts) →
+ *   F  (08.12.2026) hintInBackground('token_added') back in loginResponse() (src/account/login/loginFlow.ts) →
  *      red: “a login sends no immediate token mail” (the database reports it, sign-in-notices-db)
  *   G  hintInBackground() removed in /zweiter-faktor/bestaetigen or /abschalten
  *      → red: “own second factor set up and switched off”
@@ -136,7 +136,7 @@ test('mails on new accesses', { concurrency: 1 }, async t => {
   // `zwei` is an administrator: the change is announced and only applies in the cleanup run after the period.
   const due = async () => {
     await db.run(`UPDATE admin_takeovers SET effective_at = NOW() - INTERVAL '1 minute' WHERE target_id = $1`, [two]);
-    assert.equal(await _req('src/account/adminActions.js').runDueTakeoversFrom(), 1);
+    assert.equal(await _req('src/account/admin/adminActions.js').runDueTakeoversFrom(), 1);
   };
 
   await t.test('removed second factor', async () => {

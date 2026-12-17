@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.security
 
 import ch.brickinventoryapp.model.trust.CertificateUnresolved
+import ch.brickinventoryapp.model.trust.CodeCheck
 import ch.brickinventoryapp.model.trust.Transcript
 import ch.brickinventoryapp.model.trust.fingerprintReadable
 import ch.brickinventoryapp.model.trust.fingerprintStart
@@ -119,12 +120,12 @@ import javax.net.ssl.X509ExtendedTrustManager
  * Counter-checks for the server certificate from the code (`leaf`, 29.11.2026, local JUnit):
  *   AI in check() the call of checkCodeLeaf() removed → red “a code's server key that the
  *      server does not show stops the first contact …” and “… even under the code's own root”;
- * Counter-checks for the renewal under a known intermediate (16.12.2026, local JUnit, not yet run):
- *   AL checkSheet() without `|| issuer in known` → red “a new server key from the intermediate seen before …”
- *      (KEY_NEW for PUB3_SHEET2);
- *   AM checkSheet() accepting any issuer (`issuer != null`) → red “a new server key under the same public root
- *      deliberately asks” (ZW_B passes silently); the private root keeps its own path (“the server key binds only
- *      under a public root …”, “a different key under the remembered pin …”)
+ * Counter-checks for a new key under the intermediate seen before (17.12.2026, not yet run):
+ *   AL checkSheet() accepting a key signed by the leaf's previous intermediate (the rule of 16.12.2026) → red
+ *      “a new server key asks even from the intermediate seen before …” (no KEY_NEW for PUB3_SHEET2);
+ *   AM withoutHost() without the leaf comparison (`sheetFits = true`) → red “without a host a new server key
+ *      under the public pin is refused”;
+ *   AN adopt() storing under `f.key` instead of `f.storeKey` → red “a new server key asks …” (“The root pin stays”)
  * That this holds on API 36 too is checked by core-data's ServerTrustApi36Test.
  */
 class CertificatePinTest {
@@ -753,23 +754,45 @@ class CertificatePinTest {
     }
 
     /**
-     * Caddy renews an ACME certificate with a new key about every 60 days. Signed by the intermediate already seen
-     * with this server's confirmed key, that is a renewal and asks nothing; a key from another intermediate still
-     * asks (the test above, ZW_A → ZW_B).
+     * Whoever briefly controls the DNS gets a certificate from the very intermediate the server uses; a new key under
+     * it must still ask. Caddy keeps its key on renewal (`reuse_private_keys`), so a routine renewal does not.
      */
     @Test
-    fun `a new server key from the intermediate seen before passes without a question`() {
+    fun `a new server key asks even from the intermediate seen before, a code from the web app confirms it`() {
         launch(PUB3_SHEET1_KEY, listOf(PUB3_SHEET1, PUB3_ZW))
         assertFalse(fetch(system(PUB3_ROOT)))
         assertTrue(question.confirm(pins, copied()))
-        assertTrue("the first pass after the yes notes the intermediate", fetch(system(PUB3_ROOT)))
+        assertTrue(fetch(system(PUB3_ROOT)))
 
         newServer(PUB3_SHEET2_KEY, listOf(PUB3_SHEET2, PUB3_ZW))
-        assertTrue("a renewal under the same intermediate", fetch(system(PUB3_ROOT)))
-        assertNull("no question for a routine renewal", question.open.value)
-        assertEquals("the new key is the leaf pin now", spkiFingerprint(cert(PUB3_SHEET2)), pins.pin(sheetPinKey(own())))
+        assertFalse("the same intermediate does not let a new key through", fetch(system(PUB3_ROOT)))
+        assertEquals(0, server.requestCount)
+        val f = question.open.value!!
+        assertEquals(CertificateUnresolved.Kind.KEY_NEW, f.kind)
+        assertEquals(spkiFingerprint(cert(PUB3_SHEET1)), f.expected)
+        assertEquals(spkiFingerprint(cert(PUB3_SHEET1)), pins.pin(sheetPinKey(own())))
+
+        val foreignCode = "brickinventory-cert:v1:spki-sha256:" + hex(spkiFingerprint(cert(PUB3_SHEET1)))
+        assertEquals(CodeCheck.FITS_NOT, question.confirmByCode(pins, foreignCode))
+        val code = "brickinventory-cert:v1:spki-sha256:" + hex(spkiFingerprint(cert(PUB3_SHEET2)))
+        assertEquals("the certificate code from the web app confirms the new key", CodeCheck.MATCHES, question.confirmByCode(pins, code))
+        assertEquals(spkiFingerprint(cert(PUB3_SHEET2)), pins.pin(sheetPinKey(own())))
         assertEquals("The root pin stays", spkiFingerprint(cert(PUB3_ROOT)), pins.pin(own()))
+        assertTrue(fetch(system(PUB3_ROOT)))
     }
+
+    @Test
+    fun `without a host a new server key under the public pin is refused`() {
+        val sys = system(PUB3_ROOT)
+        val tm = PinTrust(sys, pins, ownServer = { "nas:8443" }, question = question, foreignHosts = sys)
+        pins.rememberPin("nas:8443", spkiFingerprint(cert(PUB3_ROOT)))
+        pins.rememberPin(sheetPinKey("nas:8443"), spkiFingerprint(cert(PUB3_SHEET1)))
+        tm.checkServerTrusted(arrayOf(cert(PUB3_SHEET1), cert(PUB3_ZW)), "ECDHE_ECDSA")
+        val renewed = runCatching { tm.checkServerTrusted(arrayOf(cert(PUB3_SHEET2), cert(PUB3_ZW)), "ECDHE_ECDSA") }
+        assertTrue("a new key needs a host and a question", renewed.isFailure)
+    }
+
+    private fun hex(fp: String) = Base64.getDecoder().decode(fp).joinToString("") { "%02x".format(it) }
 
     @Test
     fun `without a remembered server key it is recorded on the first pass`() {

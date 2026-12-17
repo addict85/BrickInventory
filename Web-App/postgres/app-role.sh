@@ -18,7 +18,7 @@ from_file() {
   eval "file=\${$1_FILE:-}"
   [ -n "$file" ] || return 0
   if eval "[ -n \"\${$1:-}\" ]"; then echo "[app-role] $1 and $1_FILE are both set - only one of them." >&2; exit 1; fi
-  [ -r "$file" ] || { echo "[app-role] $1_FILE=$file is not readable - see scripts/setup-secrets.sh." >&2; exit 1; }
+  [ -r "$file" ] || { echo "[app-role] $1_FILE=$file is not readable - see scripts/ops/setup-secrets.sh." >&2; exit 1; }
   eval "$1=\$(cat \"\$file\")"
   export "$1"
 }
@@ -29,10 +29,10 @@ from_file DB_SYSTEM_PASSWORD
 from_file DB_SYSTEM_WEB_PASSWORD
 from_file DB_JOBS_PASSWORD
 from_file PGWEB_DB_PASSWORD
-: "${DB_APP_PASSWORD:?DB_APP_PASSWORD missing - sh scripts/setup-secrets.sh, see UPGRADE.md}"
-: "${DB_MIGRATION_PASSWORD:?DB_MIGRATION_PASSWORD missing - sh scripts/setup-secrets.sh, see UPGRADE.md#migrationsrolle}"
-: "${DB_SYSTEM_PASSWORD:?DB_SYSTEM_PASSWORD missing - sh scripts/setup-secrets.sh, see UPGRADE.md#systemrolle}"
-: "${DB_JOBS_PASSWORD:?DB_JOBS_PASSWORD missing - sh scripts/setup-secrets.sh, see UPGRADE.md#jobsrolle}"
+: "${DB_APP_PASSWORD:?DB_APP_PASSWORD missing - sh scripts/ops/setup-secrets.sh, see UPGRADE.md}"
+: "${DB_MIGRATION_PASSWORD:?DB_MIGRATION_PASSWORD missing - sh scripts/ops/setup-secrets.sh, see UPGRADE.md#migrationsrolle}"
+: "${DB_SYSTEM_PASSWORD:?DB_SYSTEM_PASSWORD missing - sh scripts/ops/setup-secrets.sh, see UPGRADE.md#systemrolle}"
+: "${DB_JOBS_PASSWORD:?DB_JOBS_PASSWORD missing - sh scripts/ops/setup-secrets.sh, see UPGRADE.md#jobsrolle}"
 SU_PASSWORD="${PGPASSWORD:-${POSTGRES_PASSWORD:-}}"
 if [ "$DB_APP_PASSWORD" = "$SU_PASSWORD" ]; then
   echo "[app-role] DB_APP_PASSWORD must differ from DB_PASSWORD." >&2

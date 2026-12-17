@@ -9,6 +9,8 @@ export interface SetMaster {
   image_local: string | null;
   /** Created by acquireSet without a catalog: only says that some account captured the number. */
   placeholder?: boolean;
+  /** A capture row (rb_sets.source 'api'), not from the Rebrickable CSV: some account caused it. */
+  captured?: boolean;
 }
 export interface ListedPart {
   part_number: string;

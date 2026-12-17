@@ -1,0 +1,94 @@
+#!/usr/bin/env node
+'use strict';
+/**
+ * Fallbacks for earlier versions end: every one is an entry in compat.json with `removeAfter`, and
+ * this check fails once package.json's version reaches it. Without a due version a fallback stays
+ * forever, because nobody knows whether an installation still needs it.
+ *
+ * Call: node scripts/checks/check-compat.js [root]
+ */
+const fs = require('node:fs');
+const path = require('node:path');
+
+/** Folders and files holding fallbacks; tests and generated output are not searched. */
+const SEARCHED = ['server.ts', 'src', 'routes', 'startup', 'jobs', 'db', 'clients', 'scripts', 'compose.yaml'];
+const MARKER = /compat: ([a-z0-9-]+)/g;
+const SKIP = new Set(['node_modules', 'dist', 'migrations']);
+
+/** @param {string} v @returns {number[] | null} major, minor, patch; a pre-release counts as its release */
+function semver(v) {
+  const m = /^(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$/.exec(v);
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+}
+
+/** @param {number[]} a @param {number[]} b */
+function compare(a, b) {
+  for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return (a[i] ?? 0) - (b[i] ?? 0);
+  return 0;
+}
+
+/** @param {string} root @param {string} rel @param {Map<string, string[]>} found */
+function collect(root, rel, found) {
+  const full = path.join(root, rel);
+  // No stat before the read (CodeQL js/file-system-race): a folder lists, anything else is read, and
+  // a path that vanished in between is skipped.
+  /** @type {string} */
+  let text;
+  try {
+    for (const name of fs.readdirSync(full)) if (!SKIP.has(name)) collect(root, path.join(rel, name), found);
+    return;
+  } catch (e) {
+    const code = /** @type {NodeJS.ErrnoException} */ (e).code;
+    if (code === 'ENOENT') return;
+    if (code !== 'ENOTDIR') throw e;
+  }
+  if (rel === path.join('scripts', 'checks', 'check-compat.js')) return;
+  try {
+    text = fs.readFileSync(full, 'utf8');
+  } catch (e) {
+    if (/** @type {NodeJS.ErrnoException} */ (e).code === 'ENOENT') return;
+    throw e;
+  }
+  for (const m of text.matchAll(MARKER)) {
+    const id = /** @type {string} */ (m[1]);
+    found.set(id, [...(found.get(id) ?? []), rel]);
+  }
+}
+
+/** @param {string} root @returns {string[]} findings */
+function check(root) {
+  const version = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version;
+  /** @type {{ entries: { id: string, removeAfter: string, why: string }[] }} */
+  const registry = JSON.parse(fs.readFileSync(path.join(root, 'compat.json'), 'utf8'));
+  const findings = [];
+  const current = semver(version);
+  if (!current) return [`package.json: version ${version} is no semantic version`];
+  /** @type {Map<string, string[]>} */
+  const found = new Map();
+  for (const rel of SEARCHED) collect(root, rel, found);
+  const ids = new Set();
+  for (const e of registry.entries) {
+    if (ids.has(e.id)) findings.push(`compat.json: ${e.id} is listed twice`);
+    ids.add(e.id);
+    const due = semver(e.removeAfter);
+    if (!due) findings.push(`compat.json: ${e.id} removeAfter ${e.removeAfter} is no semantic version`);
+    else if (compare(current, due) >= 0)
+      findings.push(`compat.json: ${e.id} was due with ${e.removeAfter} (now ${version}); remove the fallback`);
+    if (!e.why?.trim()) findings.push(`compat.json: ${e.id} says no why`);
+    if (!found.has(e.id)) findings.push(`compat.json: ${e.id} has no \`compat: ${e.id}\` marker in the code`);
+  }
+  for (const [id, files] of found)
+    if (!ids.has(id)) findings.push(`${files[0]}: marker compat: ${id} has no entry in compat.json`);
+  return findings;
+}
+
+if (require.main === module) {
+  const findings = check(path.resolve(process.argv[2] ?? path.join(__dirname, '..', '..')));
+  if (findings.length) {
+    process.stderr.write(`${findings.join('\n')}\n`);
+    process.exit(1);
+  }
+  console.log('[compat] every fallback has an entry and is not yet due');
+}
+
+module.exports = { check, semver, compare };

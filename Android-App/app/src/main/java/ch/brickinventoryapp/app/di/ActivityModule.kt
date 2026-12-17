@@ -2,13 +2,13 @@ package ch.brickinventoryapp.app.di
 
 import android.app.Activity
 import android.content.Context
-import android.os.SystemClock
 import android.widget.Toast
 import androidx.fragment.app.FragmentActivity
 import ch.brickinventoryapp.app.AppLockStore
 import ch.brickinventoryapp.app.devicesStarts
 import ch.brickinventoryapp.auth.AppLock
 import ch.brickinventoryapp.auth.DevicesStepProtection
+import ch.brickinventoryapp.auth.Uptime
 import ch.brickinventoryapp.model.coroutines.BrickDispatchers
 import ch.brickinventoryapp.model.coroutines.Dispatcher
 import ch.brickinventoryapp.model.step.StepBinding
@@ -42,8 +42,9 @@ internal object ActivityModule {
         @ActivityContext context: Context,
         guard: DevicesStepProtection,
         appLanguage: LocalizedLanguage,
+        uptime: Uptime,
     ): AppLock = AppLock(
-        SystemClock::elapsedRealtime,
+        uptime::elapsed,
         store,
         confirmWeaker = { next -> guard.confirm(appLanguage.localizedContext(context).getString(R.string.app_lock_title), next) },
     ) { devicesStarts(context) }
@@ -56,6 +57,7 @@ internal object ActivityModule {
         binding: StepBinding,
         appLanguage: LocalizedLanguage,
         @Dispatcher(BrickDispatchers.Default) compute: CoroutineDispatcher,
+        uptime: Uptime,
     ): DevicesStepProtection {
         fun text(id: Int) = appLanguage.localizedContext(activity).getString(id)
         fun toast(text: String) = Toast.makeText(activity, text, Toast.LENGTH_LONG).show()
@@ -67,6 +69,7 @@ internal object ActivityModule {
             // The server's sentence says what to do (sign in again, set up a screen lock).
             declined = { message -> toast(message ?: text(R.string.step_server_error)) },
             withoutAttestation = { toast(text(R.string.step_without_attestation)) },
+            uptime = uptime,
         ) { text(R.string.step_subtitle) }
     }
 }

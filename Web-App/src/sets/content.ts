@@ -17,14 +17,15 @@ export async function setInfo(sk: SetsContext, setNumber: string): Promise<SetMa
   return (await repo.setMaster(sk.db, withVersion(setNumber))) ?? null;
 }
 
-/** What the asking account may learn about a number: a foreign placeholder
- * answers like a never captured number, otherwise it would reveal another account's acquisition. */
+/** What the asking account may learn about a number: only the Rebrickable CSV is everyone's catalog. A
+ * capture row (placeholder or fetched later) exists because some account recorded the set, so a foreign one
+ * answers like a never captured number; otherwise it would reveal another account's acquisition. */
 export async function setInfoForAccount(sk: SetsContext, uid: number, setNumber: string) {
   const n = (await aliasTarget(sk, setNumber)) ?? withVersion(setNumber);
   const master = await setInfo(sk, n);
-  const foreignPlaceholder = !!master?.placeholder && !(await sk.images.setNumberInScope(uid, n));
-  if (!master || foreignPlaceholder) return { set_number: n, name: n, in_catalog: false as const };
-  const { placeholder: _placeholder, ...row } = master;
+  const foreign = !!(master?.placeholder || master?.captured) && !(await sk.images.setNumberInScope(uid, n));
+  if (!master || foreign) return { set_number: n, name: n, in_catalog: false as const };
+  const { placeholder: _placeholder, captured: _captured, ...row } = master;
   return { set_number: n, ...row, name: row.name || n, in_catalog: true as const };
 }
 

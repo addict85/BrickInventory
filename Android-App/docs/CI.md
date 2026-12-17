@@ -15,7 +15,7 @@ jedem Push, der `Android-App/` berührt. Der Job `build` macht nacheinander:
 4. `assembleRelease bundleRelease`
 5. `:app:lintRelease` (Warnungen sind Fehler) und `detekt` (Baseline leer)
 6. Rückstand der Abhängigkeiten melden (`tools/versions-check.py`)
-7. Mutationstests: `:core-security:pitest :core-network:pitest :core-offline:pitest :core-data:pitest`
+7. Mutationstests: `:core-security:pitest :core-network:pitest :core-offline:pitest :core-data:pitest :core-auth:pitest`
    (`build-logic/…/Mutation.kt`); rot unter der Schwelle im Build-Skript des
    Moduls, die Punktzahl steht in der Zusammenfassung des Laufs
    (schreibt die pitest-Aufgabe selbst). In core-offline laufen nur die JVM-Tests (Room-
@@ -41,53 +41,36 @@ lesendem Cache) stehen in `.github/actions/android-setup`.
 Die Test- und Lint-Berichte
 hängen als Artefakt am Lauf (auch bei rotem Lauf — gerade dann werden sie gebraucht).
 
-Die APK **nicht**: Sie wird als Anhang an der Release ihres Etiketts abgelegt;
-der feste Link folgt immer der als „Latest“ markierten —
-
-<https://github.com/addict85/BrickInventory/releases/latest/download/BrickInventory.apk>
-
-Bis zum 2.11.2026 lag sie im Release `apk-neuste`. Seit *Immutable releases*
-lässt sich dort kein Anhang mehr ersetzen; `apk-neuste` ist eingefroren. Ab dem
-ersten Etikett nach `android-v2026.11.12.1` gilt der Link oben (diese Release
-selbst trägt nur `BrickInventory-<versionCode>.apk`). Eine vorher installierte
-App fragt weiter bei `apk-neuste` und braucht das Update **einmal von Hand**.
-
-Der Grund steht ausführlich im Workflow: GitHub packt **jedes** Artefakt in ein
-Zip, auch eine einzelne Datei, und es gibt dagegen keinen Schalter (»There is
-currently no way to download artifacts in a format other than a Zip«, Anleitung
-von `actions/upload-artifact`). Ein Release-Anhang wird roh ausgeliefert,
-braucht kein GitHub-Konto und verfällt nicht nach 90 Tagen. Angelegt wird eine
-Release **nur** aus einem Etikett `android-v…`, dessen Commit auf `main` liegt — nicht
-aus Zweigen, Pull-Requests oder jedem Push auf `main`.
+Das Release-APK liegt nur einen Tag unsigniert im Artefakt `apk-unsigniert`: Die App kommt nur
+über Google Play. Das APK eines Baus wird geprüft (Manifest, R8, 16-KB-Ausrichtung), aber weder
+signiert noch veröffentlicht; die
+Releases bis zur Umstellung am 17.12.2026 tragen noch APK-Anhänge, neue Releases nur einen
+Eintrag ohne Anhang. Der frühere Link `…/releases/latest/download/BrickInventory.apk` endet
+seither mit 404.
 
 **Veröffentlichen:** auf dem gewünschten Stand von `main`
 
 ```
-git tag android-v2026.11.03 origin/main
-git push origin android-v2026.11.03
+git tag android-v2026.12.17 origin/main
+git push origin android-v2026.12.17
 ```
 
-Der Lauf zum Etikett baut und probesigniert; danach startet
-`android-release.yml` **aus `main`**, signiert (nach Freigabe in den Environments
-`release` und `release-beschreibung`), prüft, bescheinigt die Herkunft des APK
-und ersetzt den Anhang. Was dafür in GitHub eingestellt sein muss, steht in
-`docs/ANDROID-RELEASE.md`.
-Prüfen lässt sich die Herkunft mit
-`gh attestation verify BrickInventory.apk --repo addict85/BrickInventory`.
+Der Lauf zum Etikett baut, signiert das Bundle zur Probe mit einem Wegwerfschlüssel und prüft
+Bundle und APK; danach startet `android-release.yml` **aus `main`**, signiert das Bundle mit dem
+Upload-Schlüssel (nach Freigabe in der Environment `release`), prüft es, bescheinigt seine
+Herkunft, liefert es in Google Play ein und legt den Release-Eintrag an. Was dafür in GitHub und
+Play eingestellt sein muss, steht in `docs/ANDROID-RELEASE.md`.
 
-Signiert wird in `android-signing.yml` (Job *APK signieren*), der nur das
-unsignierte APK aus dem Baulauf bekommt, geprüft gegen dessen Prüfsummen, und
-keinen Projektcode ausführt (kein Checkout, kein Gradle; `zipalign`/`apksigner`
-aus dem SDK des Runners). Echt signiert nur `android-release.yml`, das immer in
-der Fassung von `main` läuft: Die Environments `release` und
-`release-beschreibung` lassen nur den Zweig `main` zu, ein Etikett mit eigenem
-Workflow bekommt keinen Schlüssel. Vorher prüft `android-release.yml`, dass das
-Etikett auf `main` liegt. Die vier Secrets `KEYSTORE_BASE64`,
-`KEYSTORE_PASSWORT`, `KEY_ALIAS` und `KEY_PASSWORT` liegen in `release`, der
-Beschreibungsschlüssel (verschlüsselt, mit `BESCHREIBUNG_PASS`) in
-`release-beschreibung`. Danach prüft *APK prüfen* das signierte APK (R8,
-16-KB-Ausrichtung), erst dann veröffentlicht `release` — erneut nach Freigabe.
-Siehe `docs/ANDROID-RELEASE.md` (Teil 2, *Release signieren*).
+Signiert wird in `android-signing.yml` (Job *Bundle signieren*), der nur das unsignierte Bundle
+aus dem Baulauf bekommt, geprüft gegen dessen Prüfsumme, und keinen Projektcode ausführt (nur
+`.github/scripts/release`, kein Gradle; `jarsigner` aus dem JDK des Runners). Echt signiert nur
+`android-release.yml`, das immer in der Fassung von `main` läuft: Die Environment `release` lässt
+nur den Zweig `main` zu, ein Etikett mit eigenem Workflow bekommt keinen Schlüssel. Die vier
+Secrets `UPLOAD_KEYSTORE_BASE64`, `UPLOAD_KEYSTORE_PASSWORT`, `UPLOAD_KEY_ALIAS` und
+`UPLOAD_KEY_PASSWORT` liegen in `release`, ebenso `PLAY_SERVICE_ACCOUNT_JSON` (Pflicht); der
+App-Signaturschlüssel liegt nur bei Google Play und offline beim Inhaber. Danach prüft *Bundle
+und APK prüfen* ohne Schlüssel, dass das Bundle nicht das App-Zertifikat trägt, und das APK
+desselben Baus; erst dann liefert `play` ein — erneut nach Freigabe.
 
 ## Tests
 
@@ -121,14 +104,14 @@ Die eingecheckte Fassung ist von Hand gesetzt (Start, Anmeldung, Hauptreiter), b
 Lauf mit Emulator sie ersetzt. Das macht jede Nacht der Workflow
 `android-baseline-profile.yml`: Er startet im Runner einen eigenen Testserver (Postgres als
 Dienst, Web-App aus `Web-App/`, davor Caddy mit einer CA nur für `10.0.2.2` aus
-`scripts/setup-ca.sh`), legt mit `Web-App/scripts/profile-account.js` ein Wegwerfkonto mit
+`scripts/ops/setup-ca.sh`), legt mit `Web-App/scripts/ops/profile-account.js` ein Wegwerfkonto mit
 Beispielsammlung an – Name und Passwort zufällig, nur in diesem Lauf –, nimmt das Profil auf,
 legt es als Artefakt `baseline-profile` ab und schlägt es als Pull-Request auf dem Zweig
 `baseline-profile/<basis>` vor. Geheimnisse oder Variablen im Repository braucht er nicht.
 
 - Jede Gegenprobe steht im Kopf ihres Tests: was kaputt gemacht wurde und welcher
-  Test rot war. `core-security`, `core-network` und `core-offline` prüft
-  zusätzlich pitest mit einer Schwelle.
+  Test rot war. `core-security`, `core-network`, `core-offline` und `core-data` (Paket
+  `data.local`) prüft zusätzlich pitest mit einer Schwelle.
 - ViewModel- und Oberflächentests laufen im Takt: `PathServer.onTick()` antwortet
   ohne Netz im aufrufenden Faden und liest jede Antwort gegen das DTO der Methode.
 

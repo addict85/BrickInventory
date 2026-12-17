@@ -3,14 +3,15 @@
 import { subscribe } from '../../core/events.js';
 import { skeletonTiles, listLoadError } from '../../components/components.js';
 import { registerActions } from '../../core/registry.js';
-import { tRaw } from '../../../i18n.js';
+import { LANG, tRaw } from '../../../i18n.js';
 import { html } from '../../core/escaping.js';
 import { api } from '../../generic/api.js';
 import { loadGuard } from '../../core/load-guard.js';
 import { observeLazyImages } from '../../generic/images.js';
 import { reportHits, G, insertHtml, setHtml, phoneWidth, atPhoneSwitch } from '../../generic/dom.js';
 import { addScopeParam, addLocationParam, locationMode } from '../../components/account-filter.js';
-import { setGallerySets, gallerySets } from '../../core/state.js';
+import { gallerySets } from '../../core/state.js';
+import { setGallerySets } from '../../core/state-store.js';
 import { COLUMNS_SORT, setsTable, tableRow } from '../../components/sets-table.js';
 import { loadStats } from '../../components/metrics.js';
 import { galleryEmpty, galleryNoHits, gridCard } from '../../components/set-cards.js';
@@ -304,11 +305,14 @@ G('gs').addEventListener('input', () => {
 });
 G('gsort').addEventListener('change', () => loadGallery());
 
-// CSV template download
+// CSV template download: German column names in German (the importer reads both), with examples for a
+// price, a used copy and a set without anything but its number.
 G('btn-set-csv-template').onclick = e => {
   e.preventDefault();
   const csv =
-    'set_number,quantity,purchase_price,condition,acquired_at\n60098-1,1,49.99,N,2024-01-15\n75192-1,2,,U,\n10497-1,1,,,\n';
+    LANG === 'de'
+      ? 'Setnummer,Anzahl,Kaufpreis,Zustand,Gekauft am\n60098-1,1,49.99,N,15.01.2024\n75192-1,2,,U,\n10497-1,1,,,\n'
+      : 'set_number,quantity,purchase_price,condition,acquired_at\n60098-1,1,49.99,N,2024-01-15\n75192-1,2,,U,\n10497-1,1,,,\n';
   const a = document.createElement('a');
   a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
   a.download = 'sets-template.csv';

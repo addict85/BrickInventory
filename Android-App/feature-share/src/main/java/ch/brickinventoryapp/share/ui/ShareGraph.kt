@@ -56,7 +56,14 @@ public fun NavGraphBuilder.shareGraph(navigation: ShareNavigation) {
         LaunchedEffect(state.confirmed) {
             state.confirmed?.let { id -> nav.navigate(ShareTarget.View(id)) { popUpTo<ShareTarget.Redeem> { inclusive = true } } }
         }
-        RedeemScreen(state, vm::requestCode, vm::confirm, onBack = { nav.popBackStack() }, onTypePin = vm::typePin)
+        RedeemScreen(
+            state,
+            vm::requestCode,
+            vm::confirm,
+            onBack = { nav.popBackStack() },
+            onTypePin = vm::typePin,
+            onTrustHost = vm::trustHost,
+        )
     }
     composable<ShareTarget.Received> {
         val vm: ReceivedViewModel = hiltViewModel()

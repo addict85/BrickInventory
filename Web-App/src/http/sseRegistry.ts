@@ -1,5 +1,6 @@
+/** Open event streams of this process: they never end by themselves, so shutdown closes them
+ * here first, or httpServer.close() would wait for them until its deadline. */
 import { processWide } from '../infra/processWide';
-// So that shutting down ends streams.
 
 /** What is needed here from an open response. */
 interface Stream {

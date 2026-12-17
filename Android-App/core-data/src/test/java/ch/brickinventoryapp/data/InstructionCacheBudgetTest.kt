@@ -6,6 +6,7 @@ import ch.brickinventoryapp.data.file.InstructionDownload
 import ch.brickinventoryapp.data.util.InstructionStore
 import ch.brickinventoryapp.dataapi.instructions.INSTRUCTION_EXTENSION
 import ch.brickinventoryapp.dataapi.instructions.INSTRUCTION_PREFIX
+import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.security.StoreCipher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -37,7 +38,8 @@ class InstructionCacheBudgetTest {
         Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(200).message("OK")
             .body("%PDF-1.4 instruction".toResponseBody("application/pdf".toMediaType())).build()
     }.build()
-    private val download = InstructionDownload(ctx, client, InstructionStore(StoreCipher { ByteArray(32) { 4 } }), Dispatchers.Unconfined)
+    private val download =
+        InstructionDownload(ctx, client, InstructionStore(StoreCipher { ByteArray(32) { 4 } }), Dispatchers.Unconfined, Clock.System)
 
     private fun cached(name: String, megabytes: Long, age: Long) = File(
         ctx.cacheDir,

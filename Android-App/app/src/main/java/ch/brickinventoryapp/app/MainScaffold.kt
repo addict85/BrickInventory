@@ -93,7 +93,7 @@ fun MainScaffold(
     // on the phone title and switcher otherwise stood permanently above the content.
     // A new destination starts with a visible bar.
     val collapse = TopAppBarDefaults.enterAlwaysScrollBehavior()
-    LaunchedEffect(currentDest?.id) { collapse.state.heightOffset = 0f }
+    CollapseOnEntry(collapse, currentDest?.id)
 
     fun isSelected(screen: Any) =
         currentDest?.hierarchy?.any { d -> d.isOneOf(targetsOf(screen)) } == true
@@ -118,20 +118,13 @@ fun MainScaffold(
     var snackbarHeight by remember { mutableIntStateOf(0) }
     val listHeader = remember { ListHeader() }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val kind = navigationMode(maxWidth.value, LocalDensity.current.fontScale)
+        val kind = navigationMode(maxWidth.value)
         val narrow = maxWidth.value < MIDDLE_WIDTH_DP
-        val railCap = maxWidth / 4
         // On wide windows the side bar stands at full height on the left, app bar
         // and content to the right of it — the same destinations as below, “More” included.
         Row(Modifier.fillMaxSize()) {
             if (kind == NavigationMode.SIDEBAR) {
-                TabSidebar(
-                    bottomNavItems,
-                    ::isSelected,
-                    ::tabChoose,
-                    iconsOnly = narrow,
-                    widthCap = railCap
-                )
+                TabSidebar(bottomNavItems, ::isSelected, ::tabChoose)
             }
             Scaffold(
                 modifier = Modifier.weight(1f).nestedScroll(collapse.nestedScrollConnection),

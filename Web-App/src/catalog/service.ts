@@ -108,8 +108,9 @@ async function choose(k: CatalogContext, f: CatalogFilter): Promise<repo.Catalog
 }
 
 /** NULL years come first in descending order, as in the list. */
-export async function yearDistribution(k: CatalogContext, f: CatalogFilter, descending: boolean) {
-  return k.catalogSearch.setsPerYearFiltered(await choose(k, { q: f.q, themeId: f.themeId }), descending);
+export async function yearDistribution(k: CatalogContext, userId: number, f: CatalogFilter, descending: boolean) {
+  const scope = await k.household.scopeIds(userId);
+  return k.catalogSearch.setsPerYearFiltered(scope, await choose(k, { q: f.q, themeId: f.themeId }), descending);
 }
 
 export async function catalogPage(
@@ -121,9 +122,10 @@ export async function catalogPage(
   limit: number,
 ) {
   const choice = await choose(k, f);
+  const scope = await k.household.scopeIds(userId);
   const [total, sets] = await Promise.all([
-    k.catalogSearch.catalogCount(choice),
-    k.catalogSearch.catalogRows(await k.household.scopeIds(userId), choice, sortRaw, limit, (page - 1) * limit),
+    k.catalogSearch.catalogCount(scope, choice),
+    k.catalogSearch.catalogRows(scope, choice, sortRaw, limit, (page - 1) * limit),
   ]);
   const tree = await getThemeTree(k);
   // The list triggers no image work; missing images are fetched by the image proxy.

@@ -2606,6 +2606,110 @@
         }
       }
     },
+    "/api/v2/auth/passkey-only": {
+      "put": {
+        "tags": [
+          "account"
+        ],
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyOnlyState"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "password": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 1024
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "code": {
+                    "anyOf": [
+                      {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 64
+                          },
+                          {
+                            "type": "number"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "passkey": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {}
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "enabled"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "x-step-up": {
+          "password": "password"
+        },
+        "x-clients": [
+          "web"
+        ]
+      }
+    },
     "/api/v2/auth/passkey/login": {
       "post": {
         "tags": [
@@ -11904,6 +12008,57 @@
         }
       }
     },
+    "/api/v2/sets/import/csv/undo": {
+      "post": {
+        "tags": [
+          "sets"
+        ],
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetCsvImportUndone"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "x-clients": [
+          "web"
+        ]
+      }
+    },
     "/api/v2/sets/info/{setNumber}": {
       "get": {
         "tags": [
@@ -14292,6 +14447,10 @@
                       "web",
                       "app"
                     ]
+                  },
+                  "request_key": {
+                    "type": "string",
+                    "maxLength": 200
                   }
                 },
                 "required": [
@@ -21086,6 +21245,8 @@
           "request_proof_required",
           "request_proof_invalid",
           "passkey_invalid",
+          "passkey_required",
+          "passkey_only_needs_passkey",
           "cancel_link_invalid",
           "approval_link_invalid",
           "passkey_without_domain",
@@ -21223,6 +21384,7 @@
           "field_too_high",
           "field_not_boolean",
           "no_import_running",
+          "import_undo_unavailable",
           "pdf_not_ready",
           "pdf_not_available",
           "pdf_job_running",
@@ -25244,6 +25406,9 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
+          },
+          "release": {
+            "type": "string"
           }
         },
         "required": [
@@ -28973,6 +29138,12 @@
             "items": {
               "$ref": "#/components/schemas/Passkey"
             }
+          },
+          "passkey_only": {
+            "type": "boolean"
+          },
+          "passkey_only_active": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -29054,6 +29225,27 @@
           "user",
           "never_expires",
           "cookie_missing"
+        ],
+        "additionalProperties": {}
+      },
+      "PasskeyOnlyState": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": true
+          },
+          "passkey_only": {
+            "type": "boolean"
+          },
+          "passkey_only_active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "success",
+          "passkey_only",
+          "passkey_only_active"
         ],
         "additionalProperties": {}
       },
@@ -30998,6 +31190,73 @@
           },
           "skipped_hint": {
             "type": "string"
+          },
+          "preview": {
+            "type": "object",
+            "properties": {
+              "new_rows": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "increased_rows": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "errors": {
+                "maxItems": 500,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "row": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "set_number": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "row",
+                    "set_number",
+                    "code",
+                    "error"
+                  ],
+                  "additionalProperties": {}
+                }
+              }
+            },
+            "required": [
+              "new_rows",
+              "increased_rows",
+              "errors"
+            ],
+            "additionalProperties": {}
+          },
+          "skipped_rows": {
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
           }
         },
         "required": [
@@ -31006,6 +31265,30 @@
           "started",
           "existing",
           "existing_numbers"
+        ],
+        "additionalProperties": {}
+      },
+      "SetCsvImportUndone": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "sets_removed": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "sets_reduced": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "success",
+          "sets_removed",
+          "sets_reduced"
         ],
         "additionalProperties": {}
       },
@@ -31977,6 +32260,11 @@
             "$ref": "#/components/schemas/ShareStatus"
           },
           "devices": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "unbound_devices": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991

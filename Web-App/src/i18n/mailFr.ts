@@ -56,6 +56,10 @@ export const MAIL_FR: typeof MAIL_DE = {
     second_factor_enabled: () =>
       'un deuxième facteur (application d’authentification) a été configuré pour ton compte. Toutes les autres connexions et tous les jetons d’app ont été terminés.',
     second_factor_disabled: () => 'le deuxième facteur de ton compte a été désactivé.',
+    passkey_only_enabled: () =>
+      'ton compte est désormais en « clé d’accès uniquement » : le mot de passe ne l’ouvre plus.',
+    passkey_only_disabled: () =>
+      '« clé d’accès uniquement » a été désactivé pour ton compte : le mot de passe l’ouvre à nouveau.',
     account_locked: (f: NoticeFacts) =>
       `ton compte a été verrouillé via le lien d’un e-mail d’avis : toutes les connexions, tous les jetons d’app et toutes les clés d’accès ont été terminés et le mot de passe ne fonctionne plus. Définis un nouveau mot de passe via « Mot de passe oublié ».${f.removed}`,
     login_throttled: () =>

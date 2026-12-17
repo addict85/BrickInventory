@@ -6,10 +6,10 @@ import android.os.Looper
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material.icons.filled.ViewInAr
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SnackbarHostState
@@ -204,7 +204,7 @@ internal class GuestParity(private val compose: ComposeContentTestRule) : AutoCl
         val tabs = listOf(
             Tab(CollectionTarget.Gallery, { Icon(Icons.Default.ViewInAr, null) }, text(R.string.nav_collection)),
             Tab(FinanceTarget.Finance, { Icon(Icons.AutoMirrored.Filled.ShowChart, null) }, text(R.string.nav_finance)),
-            Tab(CatalogTarget.Catalog, { Icon(Icons.AutoMirrored.Filled.MenuBook, null) }, text(R.string.nav_catalog)),
+            Tab(CatalogTarget.Catalog, { Icon(Icons.Default.TravelExplore, null) }, text(R.string.nav_catalog)),
             Tab(CollectionTarget.Wanted, { Icon(Icons.Default.Bookmark, null) }, text(R.string.nav_wanted_short)),
             Tab(AppTarget.More, { Icon(Icons.Default.MoreHoriz, null) }, text(R.string.nav_more)),
         )

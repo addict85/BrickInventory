@@ -71,7 +71,7 @@ test('list and lock out accesses — via session AND via token', { concurrency: 
     const phone = await signIn({ label: 'Pixel 8', never_expires: true });
     const tablet = await signIn({ label: 'Tablet', never_expires: true });
     // Session and token come from separate logins: a token login creates no session.
-    const cookie = (await signIn({ without_token: true })).cookie.split(';')[0];
+    const cookie = ((await signIn({ without_token: true })).cookie ?? assert.fail('no cookie')).split(';')[0];
 
     // ── 1. Via the SESSION (web app) ────────────────────────────────────────
     const perSession = await callFn(SETTINGS + '/tokens', { headers: { cookie } });

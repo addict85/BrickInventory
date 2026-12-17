@@ -26,7 +26,11 @@ function streamStatus(job: {
 }
 
 /** The only way of the three fetch routes to a job: only the own one; a read error goes on. */
-function pdfJobReadFor(d: Pick<Services, 'jobQueue' | 'instructions' | 'account'>, id: string, userId: number) {
+function pdfJobReadFor(
+  d: Pick<Services, 'jobQueue' | 'instructions' | 'account' | 'login' | 'accesses'>,
+  id: string,
+  userId: number,
+) {
   return d.instructions.pdf.read(id, userId);
 }
 
@@ -35,7 +39,7 @@ const finished = (s: string | undefined) => s === 'done' || s === 'error';
 /** NOTIFY reports the state, no matter in which process the job runs; without a payload (on reconnect) and in the
  * fallback tick it also checks, in case a signal got lost during a connection outage. */
 function sequenceJob(
-  d: Pick<Services, 'jobQueue' | 'instructions' | 'account'>,
+  d: Pick<Services, 'jobQueue' | 'instructions' | 'account' | 'login' | 'accesses'>,
   stream: Stream,
   jobId: string,
   uid: number,
@@ -54,7 +58,7 @@ function sequenceJob(
 /** streamFileToResponse instead of pipe(): the cleanup can remove the file between check and open, and a read stream
  * error without a listener ends the process. Cleanup only happens after complete delivery. */
 function deliverAndCleanOn(
-  d: Pick<Services, 'jobQueue' | 'instructions' | 'account'>,
+  d: Pick<Services, 'jobQueue' | 'instructions' | 'account' | 'login' | 'accesses'>,
   req: Request,
   res: Response,
   jobId: string,
@@ -69,8 +73,8 @@ function deliverAndCleanOn(
   streamFileToResponse(res, pdfPath, cleanUp, req);
 }
 
-export function buildPdfRouter(d: Pick<Services, 'jobQueue' | 'instructions' | 'account'>) {
-  const router = contractRouter('/api/v2', accessGuards(d.account));
+export function buildPdfRouter(d: Pick<Services, 'jobQueue' | 'instructions' | 'account' | 'login' | 'accesses'>) {
+  const router = contractRouter('/api/v2', accessGuards(d));
 
   router.endpoint('POST /api/v2/sets/partslist-pdf', async req => {
     const uid = req.apiUser.user_id;
@@ -101,7 +105,7 @@ export function buildPdfRouter(d: Pick<Services, 'jobQueue' | 'instructions' | '
     const jobId = req.pathArgs.jobId;
     const initial = await pdfJobReadFor(d, jobId, req.apiUser.user_id);
     if (!initial) notFound('job_not_found');
-    const stream = openStream(d.account, req, res, { onlyChanges: true });
+    const stream = openStream(d, req, res, { onlyChanges: true });
     stream.send(streamStatus(initial));
     if (finished(initial.status)) stream.end();
     else sequenceJob(d, stream, jobId, req.apiUser.user_id);

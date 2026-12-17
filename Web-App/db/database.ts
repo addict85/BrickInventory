@@ -50,6 +50,10 @@ pgTypes.setTypeParser(pgTypes.builtins.NUMERIC, numericAsNumber);
 // At most two processes (web and jobs) with 15 connections each: far below
 // max_connections, with room for tools and the CSV import process.
 const DEFAULT_POOL = 15;
+/** Pool timings no installation had a reason to change, so .env no longer offers them. connectMs is what the
+ * image always set (5 s): a database that does not answer sooner is down. A hanging transaction ends after
+ * idleTxMs, otherwise it would hold advisory and row locks indefinitely. */
+const POOL_TUNING = { min: 2, idleMs: 30_000, connectMs: 5_000, idleTxMs: 60_000, lockMs: 10_000 } as const;
 
 /** What a connection needs; the process reads it once and passes it on. */
 export interface DbConfig {
@@ -75,12 +79,12 @@ export function dbConfigFromEnvironment(K: Readonly<AppConfig>): DbConfig {
     strict: K.nodeEnv === 'test',
     pool: {
       max: K.pgPoolMax ?? DEFAULT_POOL,
-      min: K.pgPoolMin,
-      idleTimeoutMillis: K.pgIdleMs,
-      connectionTimeoutMillis: K.pgConnMs,
+      min: POOL_TUNING.min,
+      idleTimeoutMillis: POOL_TUNING.idleMs,
+      connectionTimeoutMillis: POOL_TUNING.connectMs,
       // Via the connection options instead of per request. The time zone of the
       // entry day is stored in the database (settings.syncEntryTimeZone).
-      options: `-c statement_timeout=${K.pgStmtMs} -c idle_in_transaction_session_timeout=${K.pgIdleTxMs} -c lock_timeout=${K.pgLockMs}`,
+      options: `-c statement_timeout=${K.pgStmtMs} -c idle_in_transaction_session_timeout=${POOL_TUNING.idleTxMs} -c lock_timeout=${POOL_TUNING.lockMs}`,
       keepAlive: true,
       keepAliveInitialDelayMillis: 10000,
     },

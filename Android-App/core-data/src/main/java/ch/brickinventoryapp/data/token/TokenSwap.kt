@@ -2,6 +2,7 @@ package ch.brickinventoryapp.data.token
 
 import ch.brickinventoryapp.dataapi.account.SwappedToken
 import ch.brickinventoryapp.model.outcome.Outcome
+import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.network.di.RotationReason
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -110,7 +111,7 @@ internal class TokenSwap(
     private val state: suspend () -> TokenStatus,
     private val replace: suspend (before: TokenStatus, newValue: String, requestOrigin: String?) -> Boolean,
     private val rotate: suspend (oldToken: String) -> Outcome<SwappedToken>,
-    private val clock: () -> Long = System::currentTimeMillis,
+    private val clock: () -> Long = Clock.System::now,
     private val pauses: List<Long> = listOf(2_000, 10_000, 30_000),
     /** For [due]: the application scope, so that the swap survives leaving a screen. */
     private val background: CoroutineScope,

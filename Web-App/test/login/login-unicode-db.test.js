@@ -58,7 +58,7 @@ test('Unicode spellings of the same address', { concurrency: 1 }, async t => {
     await db.run('DELETE FROM users WHERE id = $1', [uid]);
     await db.pool.end().catch(() => {});
   });
-  const { checkCredentials } = _req('src/account/loginCheck.js');
+  const { checkCredentials } = _req('src/account/login/loginCheck.js');
 
   await t.test('after five failed attempts the Unicode spelling is locked too', async () => {
     const request = { ip: '203.0.113.9', socket: {}, headers: {} };

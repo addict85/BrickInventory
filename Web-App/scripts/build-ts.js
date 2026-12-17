@@ -136,10 +136,15 @@ function removeOrphaned(out) {
         goBy(abs);
         continue;
       }
-      if (!ASSET_EXT.includes(path.extname(entry.name))) continue;
+      const ext = path.extname(entry.name);
+      const compiled = ext === '.js';
+      if (!compiled && !ASSET_EXT.includes(ext)) continue;
       // Inversion of copyAssets(): dst = out + (abs - ROOT)
       const source = path.join(ROOT, path.relative(out, abs));
-      if (!fs.existsSync(source)) {
+      // A module moved into a folder of the same name would otherwise be shadowed by its old .js:
+      // require('./x') prefers x.js over x/index.js.
+      const sources = compiled ? [source.slice(0, -3) + '.ts', source] : [source];
+      if (!sources.some(f => fs.existsSync(f))) {
         fs.unlinkSync(abs);
         route.push(path.relative(out, abs));
       }

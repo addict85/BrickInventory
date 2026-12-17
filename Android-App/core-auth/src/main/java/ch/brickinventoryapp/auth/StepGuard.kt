@@ -1,7 +1,6 @@
 package ch.brickinventoryapp.auth
 
 import android.app.KeyguardManager
-import android.os.SystemClock
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
 import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import androidx.biometric.BiometricPrompt
@@ -12,6 +11,7 @@ import androidx.lifecycle.lifecycleScope
 import ch.brickinventoryapp.model.step.StepAction
 import ch.brickinventoryapp.model.step.StepBinding
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -39,25 +39,58 @@ public fun StepGuard.forTarget(action: StepAction): StepGuard {
 }
 
 /**
+ * The screen lock as the step guard sees it: whether the device has one, and the prompt with or without a
+ * Keystore signature. An interface so the guard's decisions run in a unit test without BiometricPrompt.
+ */
+public interface ScreenLock {
+    public fun secure(): Boolean
+
+    /** The signature released by the Keystore; null on cancellation or a lock error. */
+    public suspend fun unlock(reason: String, signature: Signature): Signature?
+
+    /** Only the screen lock, without a Keystore key: for steps the server opens without one. */
+    public suspend fun unlockWithoutKey(reason: String): Boolean
+}
+
+/**
  * Strong biometrics or the device credential. Confirmed is only what the Keystore releases and the server accepts
- * ([StepFlow]); without a device key ([StepAction.lockWithoutKey]) only the screen lock. [subtitle] comes from
- * outside because below Android 13 the activity carries the system language.
+ * ([StepFlow]); without a device key ([StepAction.lockWithoutKey]) only the screen lock. Lock, key, scope and
+ * [uptime] come in from outside, so each path is a unit test; the activity constructor below wires the device.
  */
 public class DevicesStepProtection(
-    private val activity: FragmentActivity,
+    private val lock: ScreenLock,
+    private val key: StepKey,
+    /** The activity's lifecycle: a prompt or binding that outlives it would touch a dead window. */
+    private val scope: CoroutineScope,
     /** Where the attested key is generated: seconds of Keystore work, never on the main thread. */
     private val keystore: CoroutineDispatcher,
-    private val noKey: () -> Unit = {},
+    private val uptime: Uptime,
     private val binding: StepBinding = StepBinding.WITHOUT,
+    private val noKey: () -> Unit = {},
     /** The server rejected it; null: no response. */
     private val declined: (message: String?) -> Unit = {},
     /** The device cannot generate a key with attestation; sensitive steps then only work in the web app. */
     private val withoutAttestation: () -> Unit = {},
-    private val subtitle: () -> String,
 ) : StepGuard {
+    /** The device: BiometricPrompt on [activity], the Keystore key, the activity's lifecycle scope. */
+    public constructor(
+        activity: FragmentActivity,
+        keystore: CoroutineDispatcher,
+        noKey: () -> Unit = {},
+        binding: StepBinding = StepBinding.WITHOUT,
+        declined: (message: String?) -> Unit = {},
+        withoutAttestation: () -> Unit = {},
+        uptime: Uptime = Uptime.Device,
+        // Below Android 13 the activity carries the system language, so the caller supplies the text.
+        subtitle: () -> String,
+    ) : this(
+        BiometricScreenLock(activity, subtitle), DevicesKey, activity.lifecycleScope, keystore, uptime, binding, noKey,
+        declined, withoutAttestation
+    )
+
     // Per action: the release on the server also applies only to one.
     private val deadlines = mutableMapOf<StepAction, ConfirmationDeadline>()
-    private val flow = StepFlow(binding, StepApproval(DevicesKey::public))
+    private val flow = StepFlow(binding, StepApproval(key::public))
 
     /** The follow-up question without a screen lock; the activity shows it as a dialog. */
     public val withoutLock: WithoutLock = WithoutLock()
@@ -67,9 +100,9 @@ public class DevicesStepProtection(
 
     /** After signing in: only then does the server accept the key ([KeyBinding]). */
     public fun bindToServer() {
-        if (activity.getSystemService<KeyguardManager>()?.isDeviceSecure != true) return
-        activity.lifecycleScope.launch {
-            when (val a = KeyBinding(binding, DevicesKey, keystore).bind()) {
+        if (!lock.secure()) return
+        scope.launch {
+            when (val a = KeyBinding(binding, key, keystore).bind()) {
                 KeyBinding.Verdict.Bound -> Unit
                 KeyBinding.Verdict.WithoutAttestation -> withoutAttestation()
                 is KeyBinding.Verdict.Rejected -> a.message?.let(declined)
@@ -80,12 +113,12 @@ public class DevicesStepProtection(
     override fun confirm(reason: String, next: () -> Unit): Unit = confirm(reason, StepAction.LOCAL, next)
 
     override fun confirm(reason: String, action: StepAction, next: () -> Unit) {
-        val deadline = deadlines.getOrPut(action) { ConfirmationDeadline(clock = SystemClock::elapsedRealtime) }
+        val deadline = deadlines.getOrPut(action) { ConfirmationDeadline(clock = uptime::elapsed) }
         if (deadline.applies()) {
             next()
             return
         }
-        if (activity.getSystemService<KeyguardManager>()?.isDeviceSecure != true) {
+        if (!lock.secure()) {
             withoutLock.question(reason) {
                 deadline.confirmed()
                 next()
@@ -94,12 +127,12 @@ public class DevicesStepProtection(
         }
         // Without a bound key, no proceeding except where the server needs none (StepFlow.confirmWithoutKey):
         // a fallback to the bare follow-up question would be exactly the path a hooked-up callback opens.
-        val signature = runCatching { DevicesKey.signature() }.getOrNull()
-        activity.lifecycleScope.launch {
+        val signature = runCatching { key.signature() }.getOrNull()
+        scope.launch {
             val a = if (signature == null) {
-                flow.confirmWithoutKey(action) { unlockWithoutKey(reason) }
+                flow.confirmWithoutKey(action) { lock.unlockWithoutKey(reason) }
             } else {
-                flow.confirm(action) { unlock(reason, signature) }
+                flow.confirm(action) { lock.unlock(reason, signature) }
             }
             when (a) {
                 StepFlow.Verdict.Next -> {
@@ -112,13 +145,16 @@ public class DevicesStepProtection(
             }
         }
     }
+}
 
-    /** The signature released by the Keystore; null on cancellation or a lock error. */
-    private suspend fun unlock(reason: String, signature: Signature): Signature? =
+/** Strong biometrics or the device credential on [activity]; [subtitle] in the app's language. */
+internal class BiometricScreenLock(private val activity: FragmentActivity, private val subtitle: () -> String) : ScreenLock {
+    override fun secure(): Boolean = activity.getSystemService<KeyguardManager>()?.isDeviceSecure == true
+
+    override suspend fun unlock(reason: String, signature: Signature): Signature? =
         prompt(reason, BiometricPrompt.CryptoObject(signature)) { it.cryptoObject?.signature }
 
-    /** Only the screen lock, without a Keystore key: for steps the server opens without one. */
-    private suspend fun unlockWithoutKey(reason: String): Boolean = prompt(reason, null) { true } ?: false
+    override suspend fun unlockWithoutKey(reason: String): Boolean = prompt(reason, null) { true } ?: false
 
     private suspend fun <T> prompt(
         reason: String,

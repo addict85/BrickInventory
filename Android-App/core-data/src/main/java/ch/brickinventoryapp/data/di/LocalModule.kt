@@ -26,6 +26,7 @@ import ch.brickinventoryapp.data.local.Reconcile
 import ch.brickinventoryapp.data.local.ServerSender
 import ch.brickinventoryapp.data.local.WorkManagerPlanner
 import ch.brickinventoryapp.data.local.WorkManagerRedemption
+import ch.brickinventoryapp.data.message.MessageQueue
 import ch.brickinventoryapp.data.redemption.LogoutState
 import ch.brickinventoryapp.data.redemption.RedemptionPlanner
 import ch.brickinventoryapp.data.session.AccountDataStep
@@ -34,9 +35,13 @@ import ch.brickinventoryapp.data.session.AccountStore
 import ch.brickinventoryapp.data.session.CleanupStep
 import ch.brickinventoryapp.data.session.CrashReportsStep
 import ch.brickinventoryapp.data.session.DevicesCleanup
+import ch.brickinventoryapp.data.session.ExpiredState
 import ch.brickinventoryapp.data.session.ImageCachesStep
 import ch.brickinventoryapp.data.session.NotificationsStep
+import ch.brickinventoryapp.data.session.PasswordRequiredState
 import ch.brickinventoryapp.data.session.RequestKeyStep
+import ch.brickinventoryapp.data.session.RightsState
+import ch.brickinventoryapp.data.session.SecondFactorState
 import ch.brickinventoryapp.data.session.SessionEndStep
 import ch.brickinventoryapp.data.session.StoreKeyStep
 import ch.brickinventoryapp.data.session.TokenKeyStep
@@ -170,19 +175,19 @@ internal abstract class LocalModule {
 
     companion object {
         @Provides @Singleton
-        fun messages(): MessageChannel = MessageChannel()
+        fun messages(): MessageChannel = MessageQueue()
 
         @Provides @Singleton
-        fun passwordRequired(): PasswordRequired = PasswordRequired()
+        fun passwordRequired(): PasswordRequired = PasswordRequiredState()
 
         @Provides @Singleton
-        fun factorRequired(): SecondFactorRequired = SecondFactorRequired()
+        fun factorRequired(): SecondFactorRequired = SecondFactorState()
 
         @Provides @Singleton
-        fun rightsSignal(): RightsSignal = RightsSignal()
+        fun rightsSignal(): RightsSignal = RightsState()
 
         @Provides @Singleton
-        fun sessionExpired(): SessionExpiredSignal = SessionExpiredSignal()
+        fun sessionExpired(): SessionExpiredSignal = ExpiredState()
 
         /** The store of the signed-in account; opening it also clears the response cache it replaced. */
         @Provides

@@ -1,9 +1,9 @@
 /**
  * 320 px with 200 % text (page font and browser setting) in real Chrome: the page title in the header
- * does not run under the account button, the section tabs of settings and account stand whole
- * (wrapped, not cut off at a scrolling edge), and the bottom bar keeps one row — icons only, each with
- * its name as aria-label. On the desktop, a tile with a one-line set name has no blank line before
- * «Jahr · Thema».
+ * does not run under the account button, the section tabs of settings and account stand whole (wrapped,
+ * not cut off at a scrolling edge), and the bottom bar keeps one row — icons only, each with its name as
+ * aria-label. On the desktop, the meta block of a tile (year,
+ * theme, badges, date, price) sits at the bottom, level with its neighbours in the row.
  *
  * Counter-checks (measured 08.12.2026, each alone):
  *   A  mobile.css `.hright { min-width: auto }` back to min-width: 0 → red: “320 px, page 200 %” and
@@ -12,7 +12,11 @@
  *      (“Erscheinungsbild … cut off”)
  *   C  the old two-row bar with names (flex 0 0 33.333 %) back → red: both (bar in 2 rows)
  *   D  i18n.js without aria-label on the tabs → red: both (icon without a name)
- *   E  styles.css `.sname` back with min-height:2.6em → red: “tiles: no blank line under a short name”
+ *   E  styles.css `.sname` back with min-height:2.6em → red: “tiles: the meta block sits at the bottom of the row” (two lines under «Titanic»)
+ *
+ * Counter-checks (17.12.2026, intended):
+ *   F  `margin-top:auto` dropped from `:is(#gallery,#catalog-grid) .smeta` → red: “tiles: the meta block
+ *      sits at the bottom of the row” (a one-line name pulls its meta block up)
  *
  * Without Chrome it is skipped. Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -57,7 +61,7 @@ test('320 px, 200 % text: header, section tabs, bar; tiles', { timeout: 300_000 
   const { b, until, settle } = app;
   await settle();
 
-  await t.test('tiles: no blank line under a short name', async () => {
+  await t.test('tiles: the meta block sits at the bottom of the row', async () => {
     await b.tab('Emulation.setDeviceMetricsOverride', {
       width: 1280,
       height: 900,
@@ -72,13 +76,23 @@ test('320 px, 200 % text: header, section tabs, bar; tiles', { timeout: 300_000 
       const of = name => { const s = tile(name); const n = s.querySelector('.sname').getBoundingClientRect();
         const line = parseFloat(getComputedStyle(s.querySelector('.sname')).lineHeight);
         return { lines: Math.round(n.height / line), gap: Math.round(s.querySelector('.smeta').getBoundingClientRect().top - n.bottom) }; };
-      return { short: of('Titanic'), long: of('Millennium Falcon Ultimate Collector Series') }; })()`);
+      // Per row: from the meta block's bottom to the tile's bottom, among tiles whose date and price take the
+      // same room. Pushed down, the block ends at the same height whatever the name above it.
+      const rows = new Map();
+      for (const s of document.querySelectorAll('#gallery .sc')) {
+        const r = s.getBoundingClientRect();
+        const date = s.querySelector('.tile-date')?.getBoundingClientRect().height ?? 0;
+        const price = s.querySelector('.price-badge:not([hidden])')?.getBoundingClientRect().height ?? 0;
+        const key = Math.round(r.top) + '|' + Math.round(date) + '|' + Math.round(price);
+        rows.set(key, [...(rows.get(key) || []), Math.round(r.bottom - s.querySelector('.smeta').getBoundingClientRect().bottom)]);
+      }
+      const uneven = [...rows.values()].filter(v => v.length > 1 && Math.max(...v) - Math.min(...v) > 1);
+      return { short: of('Titanic'), long: of('Millennium Falcon Ultimate Collector Series'),
+        compared: [...rows.values()].filter(v => v.length > 1).length, uneven }; })()`);
     assert.equal(m.long.lines, 2, `test data: the long name is not on two lines (${JSON.stringify(m)})`);
     assert.equal(m.short.lines, 1, `blank line under «Titanic» (${JSON.stringify(m)})`);
-    assert.ok(
-      m.short.gap <= m.long.gap + 1,
-      `«Titanic» further from Jahr · Thema than a long name (${JSON.stringify(m)})`,
-    );
+    assert.ok(m.compared > 0, `no row with comparable tiles (${JSON.stringify(m)})`);
+    assert.deepEqual(m.uneven, [], `meta blocks at different heights in a row (${JSON.stringify(m)})`);
   });
 
   for (const mode of ['page', 'browser']) {

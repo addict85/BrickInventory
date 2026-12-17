@@ -29,6 +29,11 @@
  *      “double slashes hit the same route …” (08.11.2026)
  *   J  (09.11.2026) in sessionCookieOptions() again `sameSite: 'lax'` → red:
  *      “the session cookie is httpOnly and SameSite=Strict”
+ *   K  (17.12.2026) the globalThrottled() query removed in tryRegistration() → red: “above the server-wide
+ *      budget a taken name sends no mail …” (the eleventh mail goes out)
+ *   L  (17.12.2026) the budget branch returns false instead of the sent answer → red: the same test
+ *      (the bodies differ)
+ *   M  (17.12.2026) mailbox() keeps the `+tag` in targetThrottled() → red: “a +tag is the same mailbox …”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -76,7 +81,9 @@ test('security across the board', { concurrency: 1, timeout: 180_000 }, async t 
   await db.run(
     "INSERT INTO global_settings (key, value) VALUES ('registration_enabled', '1') ON CONFLICT (key) DO UPDATE SET value = '1'",
   );
-  await db.run("DELETE FROM rate_limit_attempts WHERE key LIKE 'register|%' OR key LIKE '%quer_%'");
+  await db.run(
+    "DELETE FROM rate_limit_attempts WHERE key LIKE 'register|%' OR key LIKE 'register-ziel|%' OR key LIKE 'name-taken-mail|%' OR key LIKE '%quer_%'",
+  );
   const mailBack = await enterMailServer(db);
   t.after(async () => {
     await mailBack();
@@ -235,6 +242,47 @@ test('security across the board', { concurrency: 1, timeout: 180_000 }, async t 
     const fresh = await register(NEU2, `neu2_${MAIL}`);
     await db.run('DELETE FROM users WHERE username = $1', [NEU2]);
     assert.deepEqual(taken.body, fresh.body);
+  });
+
+  await t.test('above the server-wide budget a taken name sends no mail, with the same answer', async sub => {
+    const { base } = testServer(_req, { t });
+    await db.run("DELETE FROM rate_limit_attempts WHERE key LIKE 'register|%'");
+    // Ten mails already went out this hour, from other senders and addresses.
+    await db.run(
+      `INSERT INTO rate_limit_attempts (key, count, first_at, last_at) VALUES ('name-taken-mail|all', 10, NOW(), NOW())
+       ON CONFLICT (key) DO UPDATE SET count = 10, first_at = NOW()`,
+    );
+    sub.after(() => db.run("DELETE FROM rate_limit_attempts WHERE key = 'name-taken-mail|all'"));
+    const register = (username, email) =>
+      fetch(`${base}/api/v2/auth/register`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ username, email, password: 'Neues-Passwort-1' }),
+      }).then(async r => ({ status: r.status, body: await r.json() }));
+    const target = `budget_${MAIL}`;
+    const before = sent.length;
+    const silent = await register(NAME, target);
+    assert.equal(silent.status, 200, JSON.stringify(silent.body));
+    assert.deepEqual(
+      sent.slice(before).filter(m => m.to === target),
+      [],
+      'the eleventh name-taken mail went out',
+    );
+    assert.deepEqual(silent.body, { success: true, email_sent: true, console_mode: false });
+  });
+
+  await t.test('a +tag is the same mailbox for the brake per target address', async () => {
+    const { base } = testServer(_req, { t });
+    await db.run("DELETE FROM rate_limit_attempts WHERE key LIKE 'register|%' OR key LIKE 'register-ziel|%'");
+    const register = email =>
+      fetch(`${base}/api/v2/auth/register`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ username: NAME, email, password: 'Neues-Passwort-1' }),
+      }).then(r => r.status);
+    const statuses = [];
+    for (const tag of ['a', 'b', 'c', 'd']) statuses.push(await register(`tag_${process.pid}+${tag}@example.org`));
+    assert.deepEqual(statuses, [200, 200, 200, 429]);
   });
 });
 

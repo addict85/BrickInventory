@@ -9,6 +9,7 @@ import ch.brickinventoryapp.management.ui.viewmodel.MonitoringActions
 import ch.brickinventoryapp.management.ui.viewmodel.MonitoringUiState
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.text.Message
+import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.preview.PreviewFrame
 import ch.brickinventoryapp.ui.preview.previewActions
 import ch.brickinventoryapp.uistate.ErrorClass
@@ -48,6 +49,6 @@ private fun MonitoringLoadingPreview() = PreviewFrame {
 @Preview(name = "monitoring-error", widthDp = 411, heightDp = 891, locale = "de-rCH")
 @Composable
 private fun MonitoringErrorPreview() = PreviewFrame(dark = true) {
-    val error = Load.Failure(ErrorClass.SERVER, Message.Text("Serverfehler (500)"))
+    val error = Load.Failure(ErrorClass.SERVER, Message.Resource(R.string.err_server, listOf(500)))
     Monitoring(MonitoringUiState(settingsFetch = error), BackgroundUiState(fetch = error))
 }

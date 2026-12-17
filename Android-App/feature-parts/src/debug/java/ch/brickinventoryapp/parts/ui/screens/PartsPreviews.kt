@@ -12,6 +12,7 @@ import ch.brickinventoryapp.parts.ui.PartsUiState
 import ch.brickinventoryapp.parts.ui.PlSet
 import ch.brickinventoryapp.parts.ui.viewmodel.FiguresActions
 import ch.brickinventoryapp.parts.ui.viewmodel.PartsActions
+import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
 import ch.brickinventoryapp.ui.preview.PreviewFrame
@@ -66,7 +67,7 @@ private fun PartsLoadingPreview() = PreviewFrame { Parts(PartsUiState(partsFetch
 @Preview(name = "parts-error", widthDp = 411, heightDp = 891, locale = "de-rCH")
 @Composable
 private fun PartsErrorPreview() = PreviewFrame(dark = true) {
-    Parts(PartsUiState(partsFetch = Load.Failure(ErrorClass.SERVER, Message.Text("Serverfehler (500)"))))
+    Parts(PartsUiState(partsFetch = Load.Failure(ErrorClass.SERVER, Message.Resource(R.string.err_server, listOf(500)))))
 }
 
 @Composable

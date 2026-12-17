@@ -8,7 +8,9 @@
  *      “server.ts: TRUST_PROXY=false — X-Forwarded-For is ignored”
  *   C  proxyTrust('') delivers true → red: “proxyTrust: whom X-Forwarded-For is believed”
  *   D  (27.10.) default again with uniquelocal → red: “proxyTrust: whom X-Forwarded-For is believed”
- *   E  (27.10.) exception for known addresses removed → red: “the lock per name does not lock out the owner”
+ *   E  (27.10.) exception for known devices removed → red: “the lock per name does not lock out the owner”
+ *   E2 (17.12.2026) loginAllowed() keys “known” by the address again instead of the device cookie
+ *      → red: the same test (“a stranger behind the owner’s address waits too …”)
  *   G  (27.10.) app.disable('x-powered-by') removed → red: “server.ts: TRUST_PROXY=false — X-Forwarded-For is ignored” (“The server reveals X-Powered-By”)
  *   J  (29.10.) default without TRUST_PROXY again the Docker network → red:
  *      „ohne TRUST_PROXY dem Docker-Netz vertraut: 172.18.0.2"
@@ -44,7 +46,7 @@ const { noDb } = require('../helpers/db');
 const AUTH = require('../helpers/sources').mounting('auth');
 const db = testData();
 const { proxyTrust } = _req('src/infra/proxyTrust.js');
-const { MAX_ATTEMPTS, waitTimeSeconds } = _req('src/account/loginLimiter.js');
+const { MAX_ATTEMPTS, waitTimeSeconds } = _req('src/account/credentials/loginLimiter.js');
 const express = require(path.join(ROOT, 'node_modules', 'express'));
 const bcrypt = require(path.join(ROOT, 'node_modules', 'bcryptjs'));
 
@@ -203,16 +205,25 @@ test('the lock per name does not lock out the owner', { concurrency: 1 }, async 
   app.use(AUTH, require('../helpers/sources').routerFrom(_req, 'routes/auth.js'));
   const srv = app.listen(0);
   t.after(() => new Promise(r => srv.close(r)));
-  const signIn = async (password, ip, name = NAME) =>
+  const OWNER_DEVICE = `sperre-geraet-${process.pid}`.padEnd(43, 'x');
+  const signIn = async (password, ip, name = NAME, /** @type {string | null} */ device = null) =>
     (
       await fetch(`http://127.0.0.1:${srv.address().port}${AUTH}/login`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
+        headers: {
+          'content-type': 'application/json',
+          'x-forwarded-for': ip,
+          ...(device ? { cookie: `device=${device}; __Host-device=${device}` } : {}),
+        },
         body: JSON.stringify({ username: name, password }),
       })
     ).status;
 
-  assert.equal(await signIn(PASS, '198.51.100.7'), 200, 'Precondition: the owner has been there before');
+  assert.equal(
+    await signIn(PASS, '198.51.100.7', NAME, OWNER_DEVICE),
+    200,
+    'Precondition: the owner has been there before',
+  );
   // An attacker distributes his failed attempts — across name AND email.
   for (let i = 0; i < MAX_ATTEMPTS; i++)
     assert.equal(
@@ -221,7 +232,12 @@ test('the lock per name does not lock out the owner', { concurrency: 1 }, async 
       `Attempt ${i + 1}`,
     );
   assert.equal(await signIn(PASS, '203.0.113.200'), 401, 'an unknown address waits — name and e-mail count together');
-  assert.equal(await signIn(PASS, '198.51.100.7'), 200, 'the owner still gets in from the known address');
+  assert.equal(
+    await signIn(PASS, '198.51.100.7'),
+    401,
+    'a stranger behind the owner’s address waits too: known is the device, not the address',
+  );
+  assert.equal(await signIn(PASS, '203.0.113.201', NAME, OWNER_DEVICE), 200, 'the owner’s device still gets in');
 });
 
 test('server.ts: TRUST_PROXY=false — X-Forwarded-For is ignored', { concurrency: 1, timeout: 120_000 }, async t => {
@@ -250,6 +266,7 @@ test('server.ts: TRUST_PROXY=false — X-Forwarded-For is ignored', { concurrenc
       TRUST_PROXY: 'false',
       DB_SUPERUSER_ALLOWED: '1',
       APP_BASE_URL_MISSING_OK: '1',
+      ROLE_COMBINED_CONFIRMED: '1',
     },
   });
   let log = '';

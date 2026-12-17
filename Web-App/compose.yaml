@@ -21,6 +21,7 @@ x-logging: &logging
 
 # Settings from .env for app and jobs. Empty means the server's default (.env.example
 # names each), so every setting is made in .env and this file stays as released.
+# ${NEW:-${OLD:-…}} keeps a German name from before the English rename working (compat: env-renamed-variables).
 x-settings: &settings
   APP_BASE_URL: ${APP_BASE_URL:-https://${BRICK_HOST}}
   TZ: ${TZ:-}
@@ -45,13 +46,15 @@ x-settings: &settings
   ATTESTATION_REVOCATION_DAYS: ${ATTESTATION_REVOCATION_DAYS:-}
   ATTESTATION_PATCH_MINIMUM: ${ATTESTATION_PATCH_MINIMUM:-}
   PG_POOL_MAX: ${PG_POOL_MAX:-}
+  PG_STMT_MS: ${PG_STMT_MS:-}
+  CONTRACT_SAMPLE_PERCENT: ${CONTRACT_SAMPLE_PERCENT:-}
+  # No longer read (constants since 1.0.0); passed on so the start names a value left in .env
+  # (compat: stale-variables).
   PG_POOL_MIN: ${PG_POOL_MIN:-}
   PG_IDLE_MS: ${PG_IDLE_MS:-}
   PG_CONN_MS: ${PG_CONN_MS:-}
-  PG_STMT_MS: ${PG_STMT_MS:-}
   PG_IDLE_TX_MS: ${PG_IDLE_TX_MS:-}
   PG_LOCK_MS: ${PG_LOCK_MS:-}
-  STRICT_ROLE: ${STRICT_ROLE:-}
 
 services:
 
@@ -63,9 +66,9 @@ services:
     # ./pgdata (16) stays as a fallback.
     # The stock postgres:18-alpine plus postgres/app-role.sh (Dockerfile.postgres), as a
     # signature-checked digest: the role script then comes with the same release as the
-    # migrations. scripts/check-image.sh writes POSTGRES_IMAGE into .env; whoever builds
+    # migrations. scripts/ops/check-image.sh writes POSTGRES_IMAGE into .env; whoever builds
     # themselves sets an own name (only `postgres` has `build:`).
-    image: ${POSTGRES_IMAGE:?POSTGRES_IMAGE missing in .env - run sh scripts/check-image.sh once (UPGRADE.md#image-digest)}
+    image: ${POSTGRES_IMAGE:?POSTGRES_IMAGE missing in .env - run sh scripts/ops/check-image.sh once (UPGRADE.md#image-digest)}
     pull_policy: missing
     build:
       context: .
@@ -76,7 +79,7 @@ services:
     environment:
       POSTGRES_DB:       brickinventory
       POSTGRES_USER:     brickinventory
-      # Passwords only as files (secrets below, scripts/setup-secrets.sh):
+      # Passwords only as files (secrets below, scripts/ops/setup-secrets.sh):
       # `docker inspect` shows environment variables to everyone with Docker access.
       POSTGRES_PASSWORD_FILE: /run/secrets/db_password
       # For app-role.sh in the image when a new database is created.
@@ -122,7 +125,7 @@ services:
   # role may do what: docs/ops/COMPOSE.md, „Datenbankrollen“.
   db-roles: &db-role
     # The same image as postgres (see there).
-    image: ${POSTGRES_IMAGE:?POSTGRES_IMAGE missing in .env - run sh scripts/check-image.sh once (UPGRADE.md#image-digest)}
+    image: ${POSTGRES_IMAGE:?POSTGRES_IMAGE missing in .env - run sh scripts/ops/check-image.sh once (UPGRADE.md#image-digest)}
     pull_policy: missing
     container_name: brickinventory-db-roles
     logging: *logging
@@ -169,7 +172,7 @@ services:
   # (docs/ops/COMPOSE.md, „Datenschlüssel“).
   keys:
     # The same image as app (see there).
-    image: ${BRICK_IMAGE:?BRICK_IMAGE missing in .env - run sh scripts/check-image.sh once (UPGRADE.md#image-digest)}
+    image: ${BRICK_IMAGE:?BRICK_IMAGE missing in .env - run sh scripts/ops/check-image.sh once (UPGRADE.md#image-digest)}
     pull_policy: missing
     container_name: brickinventory-keys
     logging: *logging
@@ -197,7 +200,7 @@ services:
   # Root sees only ./data and no network (docs/ops/COMPOSE.md, „Einmal-Dienste“).
   data-permissions:
     # The same image as app (see there).
-    image: ${BRICK_IMAGE:?BRICK_IMAGE missing in .env - run sh scripts/check-image.sh once (UPGRADE.md#image-digest)}
+    image: ${BRICK_IMAGE:?BRICK_IMAGE missing in .env - run sh scripts/ops/check-image.sh once (UPGRADE.md#image-digest)}
     pull_policy: missing
     container_name: brickinventory-data-permissions
     logging: *logging
@@ -233,7 +236,7 @@ services:
   # `docker compose logs migration`). No way out: db-net only.
   migration:
     # The same image as app (see there).
-    image: ${BRICK_IMAGE:?BRICK_IMAGE missing in .env - run sh scripts/check-image.sh once (UPGRADE.md#image-digest)}
+    image: ${BRICK_IMAGE:?BRICK_IMAGE missing in .env - run sh scripts/ops/check-image.sh once (UPGRADE.md#image-digest)}
     pull_policy: missing
     container_name: brickinventory-migration
     logging: *logging
@@ -270,10 +273,10 @@ services:
   # ── BrickInventory Manager app ──────────────────────────────────────────────────
   app:
     # One image for keys, data-permissions, migration, app and jobs, as a digest: a tag
-    # can be moved. scripts/check-image.sh verifies the signature and writes
+    # can be moved. scripts/ops/check-image.sh verifies the signature and writes
     # BRICK_IMAGE into .env. Whoever builds themselves sets BRICK_IMAGE to an
     # own name; only `app` has `build:`, so `--build` builds once.
-    image: ${BRICK_IMAGE:?BRICK_IMAGE missing in .env - run sh scripts/check-image.sh once (UPGRADE.md#image-digest)}
+    image: ${BRICK_IMAGE:?BRICK_IMAGE missing in .env - run sh scripts/ops/check-image.sh once (UPGRADE.md#image-digest)}
     pull_policy: missing
     build:
       context: .
@@ -319,7 +322,7 @@ services:
       # a backup of ./data includes them.
       - ${APP_DATA_DIR:-./data}:/app/data
       # The data key for stored secrets, apart from ./data: a backup of data/
-      # (scripts/backup.sh) thus never contains it. Read-only: the service
+      # (scripts/ops/backup.sh) thus never contains it. Read-only: the service
       # `keys` creates it, so a bug in the server
       # cannot overwrite it.
       - ${DATA_KEY_DIR:-./keys}:/app/keys:ro
@@ -330,7 +333,7 @@ services:
       <<: *settings
 
       # ── Secrets as files (secrets below) ────────────────────────────────────
-      # scripts/setup-secrets.sh creates them. The server reads X_FILE
+      # scripts/ops/setup-secrets.sh creates them. The server reads X_FILE
       # and refuses a session secret below 32 characters.
       SESSION_SECRET_FILE: /run/secrets/session_secret
 
@@ -348,6 +351,7 @@ services:
       SESSION_ADMIN_MAX_HOURS: ${SESSION_ADMIN_MAX_HOURS:-12}
       TOKEN_IDLE_DAYS: ${TOKEN_IDLE_DAYS:-}
       TOKEN_MAX_DAYS: ${TOKEN_MAX_DAYS:-}
+      REQUIRE_SECOND_FACTOR: ${REQUIRE_SECOND_FACTOR:-}
       HSTS_MAX_AGE: ${HSTS_MAX_AGE:-}
       HSTS_INCLUDE_SUBDOMAINS: ${HSTS_INCLUDE_SUBDOMAINS:-}
       # The CA's root certificate for /ca.crt and the fingerprint in the QR code.
@@ -355,7 +359,7 @@ services:
       # Created by the service keys. An older data/.datenschluessel is copied here by keys
       # and deleted from data/ by the start (UPGRADE.md#datenschluessel-ort).
       DATA_KEY_FILE: /app/keys/data-key
-      # Only present during a rotation (scripts/rotate-data-key.sh).
+      # Only present during a rotation (scripts/ops/rotate-data-key.sh).
       DATA_KEY_ALT_FILE: /app/keys/data-key.old
       # PORT: 3000
       # NODE_ENV: production
@@ -401,7 +405,7 @@ services:
   # them. The migration service has applied the migrations before.
   jobs:
     # The same image as app (see there).
-    image: ${BRICK_IMAGE:?BRICK_IMAGE missing in .env - run sh scripts/check-image.sh once (UPGRADE.md#image-digest)}
+    image: ${BRICK_IMAGE:?BRICK_IMAGE missing in .env - run sh scripts/ops/check-image.sh once (UPGRADE.md#image-digest)}
     pull_policy: missing
     container_name: brickinventory-jobs
     logging: *logging
@@ -467,7 +471,7 @@ services:
   caddy-permissions:
     # The same Caddy image as caddy (see there): the official one would bring a
     # second, unverified Caddy binary into operation, although only chown runs here.
-    image: ${CADDY_IMAGE:?CADDY_IMAGE missing in .env - run sh scripts/check-image.sh once (UPGRADE.md#caddy-image)}
+    image: ${CADDY_IMAGE:?CADDY_IMAGE missing in .env - run sh scripts/ops/check-image.sh once (UPGRADE.md#caddy-image)}
     pull_policy: missing
     container_name: brickinventory-caddy-permissions
     scale: ${CADDY_ENABLED:-1}
@@ -503,10 +507,10 @@ services:
 
   caddy:
     # Dockerfile.caddy (official base by digest, go-jose updated),
-    # built and keyless-signed by docker-publish.yml; scripts/check-image.sh
+    # built and keyless-signed by docker-publish.yml; scripts/ops/check-image.sh
     # verifies the signature and writes CADDY_IMAGE as a digest. Whoever builds
     # themselves sets CADDY_IMAGE to an own name and calls `up -d --build`.
-    image: ${CADDY_IMAGE:?CADDY_IMAGE missing in .env - run sh scripts/check-image.sh once (UPGRADE.md#caddy-image)}
+    image: ${CADDY_IMAGE:?CADDY_IMAGE missing in .env - run sh scripts/ops/check-image.sh once (UPGRADE.md#caddy-image)}
     pull_policy: missing
     build:
       context: .
@@ -576,7 +580,7 @@ services:
   # (profile legacy-names). The services are keys, data-permissions, caddy-permissions
   # and db-roles now (docs/ops/COMPOSE.md, „Alte Namen“).
   schluessel: &legacy-name
-    image: ${BRICK_IMAGE:?BRICK_IMAGE missing in .env - run sh scripts/check-image.sh once (UPGRADE.md#image-digest)}
+    image: ${BRICK_IMAGE:?BRICK_IMAGE missing in .env - run sh scripts/ops/check-image.sh once (UPGRADE.md#image-digest)}
     profiles: [legacy-names]
     restart: "no"
     entrypoint: ["true"]
@@ -600,7 +604,7 @@ volumes:
   ca-wurzel:
 
 # Secrets as files under /run/secrets/ instead of environment variables.
-# Create them (and take them over from an old .env): sh scripts/setup-secrets.sh.
+# Create them (and take them over from an old .env): sh scripts/ops/setup-secrets.sh.
 # The folder is open to its owner only (700); the files themselves are
 # readable (444) like Docker secrets in Swarm, so the services read them without root.
 secrets:

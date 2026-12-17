@@ -36,6 +36,7 @@ function start(env, ms = 25_000) {
         PATH: process.env.PATH,
         PORT: '39651',
         SESSION_SECRET: 'ohne-node-env-geheimnis-lang-genug-12345',
+        ROLE_COMBINED_CONFIRMED: '1',
         APP_BASE_URL: 'https://lego.example.org',
         ...env,
       },

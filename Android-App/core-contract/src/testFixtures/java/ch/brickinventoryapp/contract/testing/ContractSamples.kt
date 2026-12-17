@@ -1,4 +1,4 @@
-// Generated from Web-App/docs/openapi-v2.json by Web-App/scripts/contract-kotlin-dtos.js.
+// Generated from Web-App/docs/openapi-v2.json by Web-App/scripts/generate/contract-kotlin-dtos.js.
 // Do not edit by hand: npm run contract (in the Web-App folder).
 @file:Suppress("FunctionNaming", "LongParameterList")
 
@@ -215,6 +215,7 @@ import ch.brickinventoryapp.contract.Passkey
 import ch.brickinventoryapp.contract.PasskeyCreated
 import ch.brickinventoryapp.contract.PasskeyCreatedPasskey
 import ch.brickinventoryapp.contract.PasskeyList
+import ch.brickinventoryapp.contract.PasskeyOnlyState
 import ch.brickinventoryapp.contract.PasskeyOptions
 import ch.brickinventoryapp.contract.PasswordSet
 import ch.brickinventoryapp.contract.PdfInputPartsEntry
@@ -261,6 +262,9 @@ import ch.brickinventoryapp.contract.SecondFactorStateResponse
 import ch.brickinventoryapp.contract.SeparatedAccount
 import ch.brickinventoryapp.contract.SessionsResponse
 import ch.brickinventoryapp.contract.SetAggregate
+import ch.brickinventoryapp.contract.SetCsvImportStartedPreview
+import ch.brickinventoryapp.contract.SetCsvImportStartedPreviewErrorsEntry
+import ch.brickinventoryapp.contract.SetCsvImportUndone
 import ch.brickinventoryapp.contract.SetExistsResponse
 import ch.brickinventoryapp.contract.SetInfoResponse
 import ch.brickinventoryapp.contract.SetItem
@@ -947,6 +951,8 @@ fun testCsvImportResult(
     started: Boolean = false,
     existing: Int = 0,
     existingNumbers: List<String> = emptyList(),
+    preview: SetCsvImportStartedPreview? = null,
+    skippedRows: List<Int> = emptyList(),
 ): CsvImportResult = CsvImportResult(
     success = success,
     total = total,
@@ -960,6 +966,8 @@ fun testCsvImportResult(
     started = started,
     existing = existing,
     existingNumbers = existingNumbers,
+    preview = preview,
+    skippedRows = skippedRows,
 )
 
 fun testCsvImportStatus(
@@ -2333,11 +2341,13 @@ fun testHealth(
     startup: StartupStatus? = null,
     dbPool: DbPool? = null,
     uptimeSeconds: Int = 0,
+    release: String = "",
 ): Health = Health(
     status = status,
     startup = startup,
     dbPool = dbPool,
     uptimeSeconds = uptimeSeconds,
+    release = release,
 )
 
 fun testHeartbeat(
@@ -3546,10 +3556,24 @@ fun testPasskeyList(
     success: Boolean = false,
     available: Boolean = false,
     passkeys: List<Passkey> = emptyList(),
+    passkeyOnly: Boolean = false,
+    passkeyOnlyActive: Boolean = false,
 ): PasskeyList = PasskeyList(
     success = success,
     available = available,
     passkeys = passkeys,
+    passkeyOnly = passkeyOnly,
+    passkeyOnlyActive = passkeyOnlyActive,
+)
+
+fun testPasskeyOnlyState(
+    success: Boolean = false,
+    passkeyOnly: Boolean = false,
+    passkeyOnlyActive: Boolean = false,
+): PasskeyOnlyState = PasskeyOnlyState(
+    success = success,
+    passkeyOnly = passkeyOnly,
+    passkeyOnlyActive = passkeyOnlyActive,
 )
 
 fun testPasskeyOptions(
@@ -4222,6 +4246,38 @@ fun testSetAggregate(
     purchaseTotal = purchaseTotal,
 )
 
+fun testSetCsvImportStartedPreview(
+    newRows: Int = 0,
+    increasedRows: Int = 0,
+    errors: List<SetCsvImportStartedPreviewErrorsEntry> = emptyList(),
+): SetCsvImportStartedPreview = SetCsvImportStartedPreview(
+    newRows = newRows,
+    increasedRows = increasedRows,
+    errors = errors,
+)
+
+fun testSetCsvImportStartedPreviewErrorsEntry(
+    row: Int? = null,
+    setNumber: String = "",
+    code: String = "",
+    error: String = "",
+): SetCsvImportStartedPreviewErrorsEntry = SetCsvImportStartedPreviewErrorsEntry(
+    row = row,
+    setNumber = setNumber,
+    code = code,
+    error = error,
+)
+
+fun testSetCsvImportUndone(
+    success: Boolean = false,
+    setsRemoved: Int = 0,
+    setsReduced: Int = 0,
+): SetCsvImportUndone = SetCsvImportUndone(
+    success = success,
+    setsRemoved = setsRemoved,
+    setsReduced = setsReduced,
+)
+
 fun testSetExistsResponse(
     success: Boolean = false,
     exists: Boolean = false,
@@ -4466,6 +4522,7 @@ fun testShare(
     lastOpenedAt: String? = null,
     status: ShareStatus = ShareStatus.ACTIVE,
     devices: Int = 0,
+    unboundDevices: Int = 0,
     recent: List<ShareAccess> = emptyList(),
 ): Share = Share(
     id = id,
@@ -4481,6 +4538,7 @@ fun testShare(
     lastOpenedAt = lastOpenedAt,
     status = status,
     devices = devices,
+    unboundDevices = unboundDevices,
     recent = recent,
 )
 

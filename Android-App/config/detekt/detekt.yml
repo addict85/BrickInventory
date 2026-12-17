@@ -176,6 +176,18 @@ brickinventory:
     # Dispatchers come injected so a test's scheduler sees the work; CoroutinesModule names the pools once.
     active: true
     excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**', '**/CoroutinesModule.kt']
+  SystemTime:
+    # Time from Clock or Uptime, so a test fixes it; the two seams are the only readers of the system clocks.
+    active: true
+    excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**', '**/model/time/Clock.kt', '**/auth/Uptime.kt']
+  AlertDialogSurface:
+    # Every AlertDialog on windowSurface() (INVARIANTEN.md); the default container loses its edge on the page.
+    active: true
+    excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**']
+  RememberedResource:
+    # An executor or ML Kit client from remember {} is closed in a DisposableEffect (INVARIANTEN.md, „Aufräumen“).
+    active: true
+    excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**']
   LifecycleCollect:
     # collectAsState keeps collecting in the background; the lifecycle variant stops at onStop.
     active: true

@@ -1,11 +1,11 @@
 package ch.brickinventoryapp.state
 
 import ch.brickinventoryapp.data.cache.PreviewMemory
+import ch.brickinventoryapp.data.message.MessageQueue
 import ch.brickinventoryapp.data.testing.text
 import ch.brickinventoryapp.dataapi.device.AlarmPlanner
 import ch.brickinventoryapp.dataapi.device.DevicesSettings
 import ch.brickinventoryapp.dataapi.device.PrewarmNetwork
-import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.security.StoreCipher
@@ -64,7 +64,7 @@ class DevicesSettingsViewModelTest {
 
     private val store = Store()
     private val planner = Planner()
-    private val channel = MessageChannel()
+    private val channel = MessageQueue()
     private val root = Files.createTempDirectory("vorschau").toFile()
     private val preview = PreviewMemory({ root }, StoreCipher { ByteArray(32) { 4 } }) { ByteArray(32) { 14 } }
     private lateinit var vm: DevicesSettingsViewModel

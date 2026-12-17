@@ -9,7 +9,7 @@
  *      qr_access_added → red: “the mails about a new access carry a lock link”
  *   B  joinHousehold() without lockToken(k, uid) → red: “the household mail carries a lock link
  *      that locks the account”
- *   C  unlinkForeignAccess() left out in lockByLink() (src/account/adminActions.ts) → red: the same
+ *   C  unlinkForeignAccess() left out in lockByLink() (src/account/admin/adminActions.ts) → red: the same
  *      (the household link and the invitation stay)
  *   D  sameSignature() in src/infra/secret.ts without the hex check → red: “a non-hex signature
  *      is an invalid link” (500 instead of 409)
@@ -79,9 +79,9 @@ test('lock link in the notices about a new access', { concurrency: 1 }, async t 
   await t.test('the mails about a new access carry a lock link', async () => {
     const account = testArea('account');
     account.hintInBackground(uid, 'token_added', 'Probe');
-    assert.match((await mailTo(/App-Zugang \(„Probe“\)/))?.text ?? '', LINK, 'token_added');
+    assert.match((await mailTo(/App-Zugang \(«Probe»\)/))?.text ?? '', LINK, 'token_added');
     account.hintInBackground(uid, 'passkey_added', 'Telefon');
-    assert.match((await mailTo(/Passkey \(„Telefon“\)/))?.text ?? '', LINK, 'passkey_added');
+    assert.match((await mailTo(/Passkey \(«Telefon»\)/))?.text ?? '', LINK, 'passkey_added');
     account.hintInBackground(uid, 'qr_access_added');
     assert.match((await mailTo(/QR-Code/))?.text ?? '', LINK, 'qr_access_added');
   });
@@ -111,7 +111,7 @@ test('lock link in the notices about a new access', { concurrency: 1 }, async t 
     );
     assert.equal(open.n, 0, 'the open invitation stays');
     const locked = await mailTo(/gesperrt/);
-    assert.match(locked?.text ?? '', new RegExp(`Verknüpfung mit „${MAIN}“`));
+    assert.match(locked?.text ?? '', new RegExp(`Verknüpfung mit «${MAIN}»`));
     assert.match(locked?.text ?? '', /1 offene Haushaltseinladung/);
   });
 

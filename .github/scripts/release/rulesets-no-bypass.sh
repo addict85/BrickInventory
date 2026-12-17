@@ -20,10 +20,10 @@ for ID in $MAIN $TAGS; do
   fi
   NAME=$(printf '%s' "$R" | jq -r '.name')
   if ! printf '%s' "$R" | jq -e 'has("bypass_actors")' >/dev/null; then
-    echo "::error title=Umgehung nicht lesbar::The token does not see the bypass list of “$NAME”. Create the secret REGELN_LESETOKEN in the environment release (docs/ANDROID-RELEASE.md, step 6). Nothing is signed."
+    echo "::error title=Umgehung nicht lesbar::The token does not see the bypass list of “$NAME”. Create the secret REGELN_LESETOKEN in the environment release (docs/ANDROID-RELEASE.md, step 5). Nothing is signed."
     exit 1
   fi
-  # Only the role Repository admin may create a tag (step 3); nobody for main.
+  # Only the role Repository admin may create a tag (step 2); nobody for main.
   if [ "$(printf '%s' "$R" | jq -r '.target')" = tag ]; then
     FOREIGN=$(printf '%s' "$R" | jq '[.bypass_actors[] | select(.actor_type != "RepositoryRole" or .actor_id != 5)] | length')
   else

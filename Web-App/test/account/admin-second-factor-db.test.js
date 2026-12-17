@@ -13,6 +13,10 @@
  *   C  secondFactorRequired() also counts passkeys (hasPasskeys()) → red: “a passkey alone is not enough”
  *   D  in signedInResponses `secondFactorRequired` always false → red:
  *      “login and /auth/me name the obligation”
+ * REQUIRE_SECOND_FACTOR=all (17.12.2026, each on its own):
+ *   E  openFactorRequired() ignores requireSecondFactor → red: “REQUIRE_SECOND_FACTOR=all: an ordinary
+ *      account …” (200 instead of 403)
+ *   F  passkey-only not counted there → red: the same test (the passkey-only account gets 403)
  *
  * REQUIRE_DB=1.
  */
@@ -25,7 +29,7 @@ process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:t
 process.env.SESSION_SECRET = 'test-secret-lang-genug-fuer-die-pruefung';
 
 const ROOT = path.join(__dirname, '..', '..');
-const { buildAndRequire, testData } = require('../helpers/sources');
+const { buildAndRequire, testData, environment } = require('../helpers/sources');
 const _req = buildAndRequire();
 const { noDb } = require('../helpers/db');
 const db = testData();
@@ -48,7 +52,7 @@ function server(t, session, token) {
   });
   app.use(
     '/api/v2',
-    _req('src/account/http/inbox.js').guardFor(require('../helpers/sources').testServices().account).loginAtInbox,
+    _req('src/account/http/inbox.js').guardFor(require('../helpers/sources').testServices()).loginAtInbox,
   );
   app.use('/api/v2', require('../helpers/sources').routerFrom(_req, 'routes/api/index.js'));
   app.use('/api/v2/auth', require('../helpers/sources').routerFrom(_req, 'routes/auth.js'));
@@ -152,5 +156,25 @@ test('second factor for admins', { concurrency: 1 }, async t => {
       `pk-${P}`,
     ]);
     assert.equal((await pk('GET', '/settings')).status, 403);
+  });
+
+  await t.test('REQUIRE_SECOND_FACTOR=all: an ordinary account only gets the setup, passkey-only counts', async t2 => {
+    environment({ REQUIRE_SECOND_FACTOR: 'all' });
+    t2.after(() => environment({ REQUIRE_SECOND_FACTOR: undefined }));
+    const ordinary = server(t, { userId: user, username: NAMES[1], isAdmin: false });
+    const r = await ordinary('GET', '/settings');
+    assert.deepEqual([r.status, r.body.code], [403, 'second_factor_mandatory']);
+    assert.equal((await ordinary('GET', '/auth/me')).body.user.secondFactorRequired, true);
+    assert.equal((await ordinary('GET', '/auth/second-factor')).status, 200, 'the setup stays open');
+    await db.run(`INSERT INTO passkeys (user_id, credential_id, public_key) VALUES ($1, $2, '\\x00')`, [
+      user,
+      `pk-user-${P}`,
+    ]);
+    assert.equal((await ordinary('GET', '/settings')).status, 403, 'a passkey without passkey-only is not enough');
+    await db.run('UPDATE users SET passkey_only = true WHERE id = $1', [user]);
+    assert.equal((await ordinary('GET', '/settings')).status, 200, 'passkey-only with a passkey counts');
+    environment({ REQUIRE_SECOND_FACTOR: 'admins' });
+    await db.run('UPDATE users SET passkey_only = false WHERE id = $1', [user]);
+    assert.equal((await ordinary('GET', '/settings')).status, 200, 'admins: ordinary accounts are free');
   });
 });

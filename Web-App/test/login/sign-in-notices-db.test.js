@@ -25,7 +25,7 @@
  *      sign-ins within an hour …” (a second mail)
  *   I  establishSession() (src/account/http/login.ts) without confirmDevice() → red: “a known
  *      device …” and “the first device …”
- *   J  lockByLink() (src/account/adminActions.ts) without forgetDevices() → red: ““This wasn’t
+ *   J  lockByLink() (src/account/admin/adminActions.ts) without forgetDevices() → red: ““This wasn’t
  *      me” forgets …” (the browser from before the lock stays silent)
  *   K  (13.12.2026) in src/account/http/deviceCookie.ts the plain secret written again → red: “a plain
  *      device cookie …” (the new cookie is the plain value); fromHeader() without the plain fallback
@@ -53,7 +53,7 @@ const { dataOrSkip, missingPrecondition } = require('../helpers/db');
 const { testServer } = require('../helpers/server');
 const db = testData();
 const bcrypt = require(path.join(__dirname, '..', '..', 'node_modules', 'bcryptjs'));
-const notices = _req('src/account/signInNotices.js');
+const notices = _req('src/account/login/signInNotices.js');
 const deviceToken = _req('src/account/deviceAuth/deviceToken.js');
 const { Client } = require(path.join(__dirname, '..', '..', 'node_modules', 'pg'));
 
@@ -143,7 +143,7 @@ test('new-device notices', { concurrency: 1, timeout: 120_000 }, async t => {
     const mails = await run(names[0], known);
     assert.equal(mails.length, 1);
     assert.match(mails[0].text, /hat sich ein neues Gerät angemeldet/);
-    assert.match(mails[0].text, /Browser „Firefox · Linux“ — \d{4}-\d\d-\d\d \d\d:\d\d UTC/);
+    assert.match(mails[0].text, /Browser «Firefox · Linux» — \d{4}-\d\d-\d\d \d\d:\d\d UTC/);
     assert.match(mails[0].text, LINK);
     assert.equal(await open(known), 0);
   });
@@ -231,7 +231,7 @@ test('new-device notices', { concurrency: 1, timeout: 120_000 }, async t => {
     const token = await deviceToken.createToken(app, 'Pixel 9', true);
     const mails = await run(names[3], app);
     assert.equal(mails.length, 1, 'the new app token');
-    assert.match(mails[0].text, /App „Pixel 9“/);
+    assert.match(mails[0].text, /App «Pixel 9»/);
     const swap = await deviceToken.rotateToken(token, '192.0.2.10');
     assert.ok(swap?.token);
     assert.equal(await open(app), 0, 'the renewal is dropped at COMMIT');
@@ -301,7 +301,7 @@ test('new-device notices', { concurrency: 1, timeout: 120_000 }, async t => {
     for (let i = 0; i < 3; i++) await signIn(names[2]);
     const first = await run(names[2], bundle);
     assert.equal(first.length, 1);
-    assert.equal((first[0].text.match(/Browser „Firefox · Linux“/g) ?? []).length, 3, 'all three in one mail');
+    assert.equal((first[0].text.match(/Browser «Firefox · Linux»/g) ?? []).length, 3, 'all three in one mail');
     assert.match(first[0].text, /haben sich neue Geräte angemeldet/);
     await signIn(names[2]);
     // Within the hour of the mail: waits, even past the wait of the jobs service.
@@ -313,6 +313,6 @@ test('new-device notices', { concurrency: 1, timeout: 120_000 }, async t => {
     assert.equal(await open(bundle), 1, 'the fourth waits');
     const later = await run(names[2], bundle);
     assert.equal(later.length, 1, 'after the hour');
-    assert.equal((later[0].text.match(/Browser „Firefox · Linux“/g) ?? []).length, 1);
+    assert.equal((later[0].text.match(/Browser «Firefox · Linux»/g) ?? []).length, 1);
   });
 });

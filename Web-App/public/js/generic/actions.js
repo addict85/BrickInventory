@@ -39,163 +39,186 @@ function dispatch(name, el, args) {
   else run(fn);
 }
 
-(() => {
-  /** Events caught via delegation on document. No mouseenter/mouseleave: hovering with the mouse is not
-   * intent, and injected markup would trigger actions without a click. */
-  const DELEGATED = ['click', 'change', 'input', 'blur', 'keydown'];
+/** blur doesn't bubble — needs capture. */
+const NEEDS_CAPTURE = new Set(['blur', 'error', 'load']);
 
-  /** blur doesn't bubble — needs capture. */
-  const NEEDS_CAPTURE = new Set(['blur', 'error', 'load']);
+// Except for click, every event only accepts the handlers the markup actually uses for it
+// (core/action-events.js; scripts/build-frontend.js checks that list against the markup).
+/** @type {Record<string, Set<string>>} */
+const ONLY = Object.fromEntries(Object.entries(ACTION_EVENTS).map(([type, names]) => [type, new Set(names)]));
 
-  // Except for click, every event only accepts the handlers the markup actually uses for it
-  // (core/action-events.js; scripts/build-frontend.js checks that list against the markup).
-  /** @type {Record<string, Set<string>>} */
-  const ONLY = Object.fromEntries(Object.entries(ACTION_EVENTS).map(([type, names]) => [type, new Set(names)]));
+// Delete, account, access, admin: only from elements our own code created (isTrusted), never from
+// injected markup.
+const DANGEROUS = new Set([
+  'delSet',
+  'delSetStop',
+  'delInstr',
+  'acqDelete',
+  'manAcqDelete',
+  'deleteManualFig',
+  'deleteManualFigStop',
+  'deleteManualPartStop',
+  'deleteWantedItem',
+  'stopDeleteWantedItem',
+  'deleteWantedDetail',
+  'deleteVoucher',
+  'deleteAlert',
+  'deleteLocation',
+  'deleteFromTrashPermanently',
+  'emptyTrash',
+  'deleteBricksetQueueEntry',
+  'revokeToken',
+  'revokeOtherTokens',
+  'addPasskey',
+  'deletePasskey',
+  'confirmQrPairing',
+  'rejectQrPairing',
+  'setupSecondFactor',
+  'newRecoveryCodes',
+  'disableSecondFactor',
+  'resetSecondFactor',
+  'createHouseholdInvite',
+  'redeemHouseholdInvite',
+  'unlinkHousehold',
+  'unlinkFromParent',
+  'delUser',
+  'unlockAccount',
+  'toggleAdmin',
+  'toggleActive',
+  'openRpw',
+  'saveRegEnabled',
+  'importConfig',
+  'cancelJob',
+  'emptyJobKind',
+]);
 
-  // Delete, account, access, admin: only from elements our own code created (isTrusted), never from
-  // injected markup.
-  const DANGEROUS = new Set([
-    'delSet',
-    'delSetStop',
-    'delInstr',
-    'acqDelete',
-    'manAcqDelete',
-    'deleteManualFig',
-    'deleteManualFigStop',
-    'deleteManualPartStop',
-    'deleteWantedItem',
-    'stopDeleteWantedItem',
-    'deleteWantedDetail',
-    'deleteVoucher',
-    'deleteAlert',
-    'deleteLocation',
-    'deleteFromTrashPermanently',
-    'emptyTrash',
-    'deleteBricksetQueueEntry',
-    'revokeToken',
-    'revokeOtherTokens',
-    'addPasskey',
-    'deletePasskey',
-    'confirmQrPairing',
-    'rejectQrPairing',
-    'setupSecondFactor',
-    'newRecoveryCodes',
-    'disableSecondFactor',
-    'resetSecondFactor',
-    'createHouseholdInvite',
-    'redeemHouseholdInvite',
-    'unlinkHousehold',
-    'unlinkFromParent',
-    'delUser',
-    'unlockAccount',
-    'toggleAdmin',
-    'toggleActive',
-    'openRpw',
-    'saveRegEnabled',
-    'importConfig',
-    'cancelJob',
-    'emptyJobKind',
-  ]);
-
-  /**
-   * @param {string} type
-   */
-  function attrFor(type) {
-    return 'data-' + type;
+/**
+ * Delegated data-<type> actions: finds the element, rejects what the event or the origin does not allow
+ * and collects the arguments.
+ * @param {string} type
+ * @param {Event} ev
+ */
+function handle(type, ev) {
+  const attr = `data-${type}`;
+  const el = /** @type {HTMLElement | null | undefined} */ (
+    /** @type {Element | null} */ (ev.target)?.closest?.(`[${attr}]`)
+  );
+  if (!el) return;
+  const name = el.getAttribute(attr);
+  if (name === null || (ONLY[type] && !ONLY[type].has(name)) || (DANGEROUS.has(name) && !isTrusted(el))) {
+    console.warn('[actions] rejected:', type, name);
+    return;
   }
+  dispatch(name, el, argumentsOf(el, ev));
+}
 
-  /**
-   * @param {string} type
-   * @param {Event} ev
-   */
-  function handle(type, ev) {
-    const el = /** @type {HTMLElement | null | undefined} */ (
-      /** @type {Element | null} */ (ev.target)?.closest?.(`[${attrFor(type)}]`)
-    );
-    if (!el) return;
-    const name = el.getAttribute(attrFor(type));
-    if (name === null || (ONLY[type] && !ONLY[type].has(name)) || (DANGEROUS.has(name) && !isTrusted(el))) {
-      console.warn('[actions] rejected:', type, name);
-      return;
-    }
-
-    // Arguments: data-arg, data-arg2, data-arg3 … in that order; data-val="1" appends the field's value.
-    /** @type {unknown[]} */
-    const args = [];
-    // data-self="1": the element as the first argument, for handlers that work on it (triggerCsvSync).
-    if (el.dataset.self === '1') args.push(el);
-    for (const key of ['data-arg', 'data-arg2', 'data-arg3', 'data-arg4', 'data-arg5', 'data-arg6']) {
-      if (!el.hasAttribute(key)) break;
-      args.push(el.getAttribute(key));
-    }
-    if (el.dataset.val === '1') args.push(/** @type {HTMLInputElement} */ (el).value);
-    args.push(ev);
-    dispatch(name, el, args);
+/**
+ * Arguments: data-arg, data-arg2, data-arg3 … in that order; data-val="1" appends the field's value.
+ * data-self="1": the element as the first argument, for handlers that work on it (triggerCsvSync).
+ * @param {HTMLElement} el @param {Event} ev @returns {unknown[]}
+ */
+function argumentsOf(el, ev) {
+  /** @type {unknown[]} */
+  const args = [];
+  if (el.dataset.self === '1') args.push(el);
+  for (const key of ['data-arg', 'data-arg2', 'data-arg3', 'data-arg4', 'data-arg5', 'data-arg6']) {
+    if (!el.hasAttribute(key)) break;
+    args.push(el.getAttribute(key));
   }
+  if (el.dataset.val === '1') args.push(/** @type {HTMLInputElement} */ (el).value);
+  args.push(ev);
+  return args;
+}
 
-  for (const type of DELEGATED) {
-    document.addEventListener(type, ev => handle(type, ev), NEEDS_CAPTURE.has(type));
-  }
+// Cards and rows with data-click are not buttons; with tabindex the keyboard operates them like one
+// (Enter, and Space for role=button).
+const NATIVE = new Set(['BUTTON', 'A', 'INPUT', 'SELECT', 'TEXTAREA', 'LABEL', 'SUMMARY']);
 
-  // Cards and rows with data-click are not buttons; with tabindex and this block the keyboard operates
-  // them like one (Enter, and Space for role=button).
-  const NATIVE = new Set(['BUTTON', 'A', 'INPUT', 'SELECT', 'TEXTAREA', 'LABEL', 'SUMMARY']);
-  document.addEventListener('keydown', ev => {
-    const el = ev.target;
-    if (
-      !(el instanceof HTMLElement) ||
-      NATIVE.has(el.tagName) ||
-      !el.hasAttribute?.('data-click') ||
-      !el.hasAttribute('tabindex')
-    )
-      return;
-    // The card's corner button (delete cross, catalog plus) is a mouse shortcut (aria-hidden, no button
-    // allowed inside the card); the key named in aria-keyshortcuts is its keyboard path.
-    const shortcut = ev.key === 'Delete' || ev.key === '+';
-    const cross =
-      shortcut && el.matches(`[aria-keyshortcuts~="${ev.key}"]`) ? el.querySelector(':scope > .ca > .delbtn') : null;
-    // Only disabled when the button itself is missing (offline); without hovering the corner is just empty.
-    if (cross && getComputedStyle(cross).display !== 'none') {
-      ev.preventDefault();
-      // The undo message names the key (js/components/deletion.js): whoever pressed it by accident learns why.
-      if (ev.key === 'Delete') document.dispatchEvent(new CustomEvent('bim:delete-key'));
-      /** @type {HTMLElement} */
-      (cross).click();
-      return;
-    }
-    const space = ev.key === ' ' && el.getAttribute('role') === 'button';
-    if (ev.key !== 'Enter' && !space) return;
-    ev.preventDefault();
-    el.click();
-  });
+/** @param {KeyboardEvent} ev */
+function keyboardActivation(ev) {
+  const el = ev.target;
+  if (
+    !(el instanceof HTMLElement) ||
+    NATIVE.has(el.tagName) ||
+    !el.hasAttribute?.('data-click') ||
+    !el.hasAttribute('tabindex')
+  )
+    return;
+  if (cornerShortcut(ev, el)) return;
+  const space = ev.key === ' ' && el.getAttribute('role') === 'button';
+  if (ev.key !== 'Enter' && !space) return;
+  ev.preventDefault();
+  el.click();
+}
 
-  watchImages();
+/**
+ * The card's corner button (delete cross, catalog plus) is a mouse shortcut (aria-hidden, no button
+ * allowed inside the card); the key named in aria-keyshortcuts is its keyboard path.
+ * @param {KeyboardEvent} ev @param {HTMLElement} el @returns {boolean} whether the key went to the corner
+ */
+function cornerShortcut(ev, el) {
+  const shortcut = ev.key === 'Delete' || ev.key === '+';
+  const cross =
+    shortcut && el.matches(`[aria-keyshortcuts~="${ev.key}"]`) ? el.querySelector(':scope > .ca > .delbtn') : null;
+  // Only disabled when the button itself is missing (offline); without hovering the corner is just empty.
+  if (!cross || getComputedStyle(cross).display === 'none') return false;
+  ev.preventDefault();
+  // The undo message names the key (js/components/deletion.js): whoever pressed it by accident learns why.
+  if (ev.key === 'Delete') document.dispatchEvent(new CustomEvent('bim:delete-key'));
+  /** @type {HTMLElement} */
+  (cross).click();
+  return true;
+}
 
-  // Login and password fields sit in a <form> so password managers save and fill reliably. It's never
-  // actually submitted: a real submit would reload the page; instead the button from data-submit runs.
-  document.addEventListener('submit', ev => {
-    const form = ev.target;
-    if (!(form instanceof HTMLFormElement)) return;
-    ev.preventDefault();
-    const id = form.getAttribute('data-submit');
-    if (!id) return;
-    const button = /** @type {HTMLButtonElement | null} */ (document.getElementById(id));
-    if (button && !button.disabled) button.click();
-  });
-  // With more than one text field and no submit button, the browser doesn't submit on Enter (hidden
-  // fields count too). Then Enter here triggers the button named by `data-submit`.
-  document.addEventListener('keydown', ev => {
-    if (ev.key !== 'Enter' || ev.isComposing || ev.defaultPrevented) return;
-    const field = ev.target;
-    if (!(field instanceof HTMLInputElement) || /^(button|submit|reset|checkbox|radio|file|image)$/.test(field.type))
-      return;
-    const id = field.form?.getAttribute('data-submit');
-    if (!id || field.form?.querySelector('[type="submit"]')) return;
-    ev.preventDefault();
-    const button = /** @type {HTMLButtonElement|null} */ (document.getElementById(id));
-    if (button && !button.disabled) button.click();
-  });
-})();
+/** @param {string | null | undefined} id */
+function clickSubmitButton(id) {
+  if (!id) return;
+  const button = /** @type {HTMLButtonElement | null} */ (document.getElementById(id));
+  if (button && !button.disabled) button.click();
+}
+
+// Login and password fields sit in a <form> so password managers save and fill reliably. It's never
+// actually submitted: a real submit would reload the page; instead the button from data-submit runs.
+/** @param {Event} ev */
+function submitViaButton(ev) {
+  const form = ev.target;
+  if (!(form instanceof HTMLFormElement)) return;
+  ev.preventDefault();
+  clickSubmitButton(form.getAttribute('data-submit'));
+}
+
+// With more than one text field and no submit button, the browser doesn't submit on Enter (hidden
+// fields count too). Then Enter here triggers the button named by `data-submit`.
+/** @param {KeyboardEvent} ev */
+function enterSubmits(ev) {
+  if (ev.key !== 'Enter' || ev.isComposing || ev.defaultPrevented) return;
+  const field = ev.target;
+  if (!(field instanceof HTMLInputElement) || /^(button|submit|reset|checkbox|radio|file|image)$/.test(field.type))
+    return;
+  const id = field.form?.getAttribute('data-submit');
+  if (!id || field.form?.querySelector('[type="submit"]')) return;
+  ev.preventDefault();
+  clickSubmitButton(id);
+}
+
+/** @param {string} type @returns {(ev: Event) => void} */
+const delegated = type => ev => handle(type, ev);
+
+/** Every listener on document, per event type and in the order they run. Delegation covers no
+ * mouseenter/mouseleave: hovering is not intent, and injected markup would trigger actions without a click. */
+/** @type {Record<string, ((ev: any) => void)[]>} */
+const LISTENERS = {
+  click: [delegated('click')],
+  change: [delegated('change')],
+  input: [delegated('input')],
+  blur: [delegated('blur')],
+  keydown: [delegated('keydown'), keyboardActivation, enterSubmits],
+  submit: [submitViaButton],
+};
+
+for (const [type, listeners] of Object.entries(LISTENERS))
+  for (const listener of listeners) document.addEventListener(type, listener, NEEDS_CAPTURE.has(type));
+watchImages();
 
 // Generic helpers for the markup: the dispatcher calls with `this` = the triggering element and the event
 // as the last argument. Handlers of a domain register in the module that implements them.

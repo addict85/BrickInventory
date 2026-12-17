@@ -13,6 +13,8 @@
  *      (ok 4, warn 0)
  *   D  in startSetCsvImport alreadyPresent() replaced by [] → red: “the
  *      check names existing sets and starts nothing”
+ *   E  (17.12.2026, intended) previewOf() counting a set already there as new → red: the same check
+ *      (increased_rows 0 instead of 1)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -79,6 +81,14 @@ test('CSV import: check, rows and sums', { concurrency: 1 }, async t => {
     assert.equal(p.total, 8, 'eight data rows read');
     assert.equal(p.existing, 1);
     assert.deepEqual(p.existing_numbers, ['10305-1']);
+    // The preview splits every row: new set, another copy, or an error with its line.
+    assert.equal(p.preview.increased_rows, 1, 'another copy of 10305-1');
+    assert.equal(p.preview.new_rows + p.preview.increased_rows + p.preview.errors.length, 8);
+    assert.deepEqual(
+      p.preview.errors.filter(e => e.code !== 'set_number_invalid').map(e => `${e.row}:${e.code}`),
+      ['5:csv_quantity_invalid', '7:csv_no_set_number', '8:csv_quantity_invalid'],
+    );
+    assert.match(p.preview.errors.find(e => e.row === 5).error, /Anzahl «x» ungültig/);
     assert.equal(await db.get('SELECT 1 FROM import_status WHERE user_id=$1', [uid]), undefined, 'no run created');
   });
 
@@ -104,8 +114,8 @@ test('CSV import: check, rows and sums', { concurrency: 1 }, async t => {
       '8:10319-1:csv_quantity_invalid',
       '9:10326-1:ok',
     ]);
-    assert.match(s.results[3].error, /Menge „x“ ungültig/);
-    assert.match(s.results[6].error, /Menge „-2“ ungültig/);
+    assert.match(s.results[3].error, /Anzahl «x» ungültig/);
+    assert.match(s.results[6].error, /Anzahl «-2» ungültig/);
     assert.deepEqual(booked, ['10200-1×1', '10305-1×2', '99999-1×1', '10326-1×1'], 'only valid rows booked');
   });
 

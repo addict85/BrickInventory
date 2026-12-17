@@ -2,6 +2,7 @@ package ch.brickinventoryapp.data.share
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import ch.brickinventoryapp.data.testing.NO_ACCOUNT
 import ch.brickinventoryapp.data.testing.ShareTls
 import ch.brickinventoryapp.data.testing.ShareTls.CADDY_ROOT
 import ch.brickinventoryapp.data.testing.ShareTls.cert
@@ -24,6 +25,7 @@ import ch.brickinventoryapp.model.domain.WantedSort
 import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.trust.fingerprintReadable
 import ch.brickinventoryapp.model.util.LockWipe
+import ch.brickinventoryapp.security.GuestKeys
 import ch.brickinventoryapp.security.TokenEncryption
 import ch.brickinventoryapp.security.spkiFingerprint
 import kotlinx.coroutines.CoroutineScope
@@ -109,7 +111,7 @@ class ShareRepositoryTest {
         dns: Dns = Dns.SYSTEM,
         store: GuestShareStore = GuestShareStore(ctx, vault, BrickJson, lockWipe),
         clients: ShareClients = ShareClients({ system }, BrickJson, dns),
-    ) = ShareRepositoryImpl(store, clients, Dispatchers.IO, scope, lockWipe)
+    ) = ShareRepositoryImpl(store, clients, Dispatchers.IO, scope, lockWipe, GuestKeys.NONE, NO_ACCOUNT)
 
     @After
     fun tearDown() {

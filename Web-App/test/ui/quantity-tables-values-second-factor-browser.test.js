@@ -9,6 +9,8 @@
  *      button 716)
  *   C  tableRow() (components/sets-table.js) without [data-tab-value-for] → red: “table view with purchase price and market value”
  *      (market value „—“)
+ *   O  (17.12.2026) pnlCell() (components/sets-table.js) always „—“ → red: “table view with purchase price and
+ *      market value” (trend in its own column)
  *   D  the unit price column including its cells back → red: “finances without an empty column”; parts/figures
  *      again with an empty state cell → red: same place
  *   E  finance.stat.purchase_basis back to its earlier, longer text → red: “finance terms”; finance.basis.computed
@@ -303,29 +305,40 @@ async function tableView(_t, a) {
   const { b, until } = a;
   await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
   await b.evaluate(`document.getElementById('vl').click(); true`);
-  await until(`!!document.querySelector('#gallery table')`, 'Tabelle');
-  // Re-sorted, the list reloads: the table stands there before the prices, the market value comes afterwards.
-  await b.evaluate(`document.querySelector('#gallery thead [data-click="sortSets"][data-arg="num"]').click(); true`);
-  // Wait for the market value column itself: a later redraw briefly resets it to „—“.
-  await a.settle();
-  await until(
-    `(() => { const head = [...document.querySelectorAll('#gallery thead th')].map(k => k.textContent.trim());
-      const z = document.querySelector('#gallery tr[data-arg="75192-1"]')?.children[head.indexOf('Marktwert')];
-      return /€.*%/.test(z?.textContent || ''); })()`,
-    'Marktwert mit Entwicklung in der Tabelle',
-  );
-  const m =
-    await b.evaluate(`(() => { const head = [...document.querySelectorAll('#gallery thead th')].map(k => k.textContent.trim());
-    const cell = (nr, k) => { const z = document.querySelector('#gallery tr[data-arg="' + nr + '"]').children[head.indexOf(k)].cloneNode(true);
-      z.querySelectorAll('.vh').forEach(v => v.remove()); return z.textContent.replace(/\\s+/g, ' ').trim(); };
-    return { head, untertitel: ${text('#tab-gallery .ptitle-sub')},
-      falcon: [cell('75192-1', 'Kaufpreis'), cell('75192-1', 'Marktwert')], geschenk: cell('10300-1', 'Kaufpreis') }; })()`);
-  await b.evaluate(`document.getElementById('vg').click(); true`);
-  assert.match(m.untertitel, /Kaufpreis und Marktwert|Kaufpreis, Marktwert/, 'Testdaten: Untertitel verspricht beides');
-  assert.ok(m.head.includes('Kaufpreis') && m.head.includes('Marktwert'), `columns missing: ${m.head.join(' | ')}`);
-  assert.match(m.falcon[0], /^650,00\s€$/);
-  assert.match(m.falcon[1], /^801,50\s€\s*\+23,3\s%$/, `market value with trend: ${m.falcon[1]}`);
-  assert.equal(m.geschenk, 'Geschenk');
+  // Back to the tiles even when red: the later checks click tiles.
+  try {
+    await until(`!!document.querySelector('#gallery table')`, 'Tabelle');
+    // Re-sorted, the list reloads: the table stands there before the prices, the market value comes afterwards.
+    await b.evaluate(`document.querySelector('#gallery thead [data-click="sortSets"][data-arg="num"]').click(); true`);
+    // Wait for the market value itself: a later redraw briefly resets it to „—“.
+    await a.settle();
+    await until(
+      `(() => { const head = [...document.querySelectorAll('#gallery thead th')].map(k => k.textContent.trim());
+        const z = document.querySelector('#gallery tr[data-arg="75192-1"]')?.children[head.indexOf('Marktwert')];
+        return /€/.test(z?.textContent || ''); })()`,
+      'Marktwert in der Tabelle',
+    );
+    const m =
+      await b.evaluate(`(() => { const head = [...document.querySelectorAll('#gallery thead th')].map(k => k.textContent.trim());
+      const cell = (nr, k) => { const z = document.querySelector('#gallery tr[data-arg="' + nr + '"]').children[head.indexOf(k)].cloneNode(true);
+        z.querySelectorAll('.vh').forEach(v => v.remove()); return z.textContent.replace(/\\s+/g, ' ').trim(); };
+      return { head, untertitel: ${text('#tab-gallery .ptitle-sub')},
+        falcon: [cell('75192-1', 'Kaufpreis'), cell('75192-1', 'Marktwert'), cell('75192-1', 'Gewinn / Verlust')],
+        geschenk: cell('10300-1', 'Kaufpreis') }; })()`);
+    assert.match(
+      m.untertitel,
+      /Kaufpreis und Marktwert|Kaufpreis, Marktwert/,
+      'Testdaten: Untertitel verspricht beides',
+    );
+    for (const k of ['Kaufpreis', 'Marktwert', 'Gewinn / Verlust'])
+      assert.ok(m.head.includes(k), `column ${k} missing: ${m.head.join(' | ')}`);
+    assert.match(m.falcon[0], /^650,00\s€$/);
+    assert.match(m.falcon[1], /^801,50\s€$/, `market value: ${m.falcon[1]}`);
+    assert.match(m.falcon[2], /^\+23,3\s%$/, `trend in its own column: ${m.falcon[2]}`);
+    assert.equal(m.geschenk, 'Geschenk');
+  } finally {
+    await b.evaluate(`document.getElementById('vg').click(); true`);
+  }
 }
 
 async function financeColumns(_t, a) {

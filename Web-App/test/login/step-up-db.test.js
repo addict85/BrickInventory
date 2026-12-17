@@ -48,7 +48,7 @@ const { authenticator } = require('../helpers/webauthn');
 const db = testData();
 const zf = _req('src/factors/secondFactor.js');
 const { decrypt } = _req('src/infra/secret.js');
-const { passwordFits } = _req('src/account/passwordHash.js');
+const { passwordFits } = _req('src/account/credentials/passwordHash.js');
 const bcrypt = require(path.join(ROOT, 'node_modules', 'bcryptjs'));
 const PASS = 'Schritt-Passwort-1';
 const P = process.pid;
@@ -77,6 +77,8 @@ const REVEAL = [
 const MASS_DELETION = ['DELETE /api/v2/trash', 'DELETE /api/v2/inventory'];
 /** Marked `stepUp` too, they need a mail server: test/security/share-lasting-access-db.test.js. */
 const SHARES = ['POST /api/v2/shares', 'POST /api/v2/shares/:id/extend'];
+/** Marked `stepUp` too, switching needs a passkey first: test/login/passkey-only-db.test.js. */
+const PASSKEY_ONLY = ['PUT /api/v2/auth/passkey-only'];
 /** The steps that create lasting access, with a body that succeeds once proven. */
 const LASTING = {
   'POST /api/v2/auth/token-create': { label: 'Probe', scope: 'app' },
@@ -143,7 +145,7 @@ test('step-up for the takeover steps', { concurrency: 1 }, async t => {
   await t.test('every stepUp route is tested here', () => {
     const { CONTRACT } = _req('src/contract/index.js');
     const marked = Object.keys(CONTRACT).filter(k => CONTRACT[k].stepUp);
-    assert.deepEqual(marked.sort(), [...ROUTES, ...REVEAL, ...MASS_DELETION, ...SHARES].sort());
+    assert.deepEqual(marked.sort(), [...ROUTES, ...REVEAL, ...MASS_DELETION, ...SHARES, ...PASSKEY_ONLY].sort());
   });
 
   // ── Without a second factor: the password ──
@@ -349,7 +351,7 @@ test('step-up for the takeover steps', { concurrency: 1 }, async t => {
     const r = await call(server(admin, 3), `DELETE /api/v2/auth/users/${lost}/second-factor`);
     ok(r);
     await db.run(`UPDATE admin_takeovers SET effective_at = NOW() - INTERVAL '1 minute' WHERE target_id = $1`, [lost]);
-    await _req('src/account/adminActions.js').runDueTakeoversFrom();
+    await _req('src/account/admin/adminActions.js').runDueTakeoversFrom();
     assert.equal(await zf.isActive(lost), false, 'the factor is gone');
     const log = await db.all('SELECT action FROM admin_log WHERE admin_id = $1 AND target_id = $2', [admin, lost]);
     assert.ok(

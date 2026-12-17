@@ -6,6 +6,7 @@ import { format } from 'node:util';
 import * as logs from './repository/appLogs';
 import { processWide } from './processWide';
 import { requestContext } from './accountContext';
+import { counter } from './metrics';
 
 export { requestContext } from './accountContext';
 
@@ -44,6 +45,18 @@ type Querier = logs.Querier;
 
 const MAX_TEXT = 4000;
 const REPORT_GAP_MS = 60_000;
+/** Rows per INSERT: one statement stays below the parameter limit and one round trip. */
+const BATCH_MAX = 500;
+/** Rows waiting while a write is in flight or the database is slow: past this the oldest go; stdout keeps
+ * every line, app_logs is only the admin's view and must not cost memory without bound. */
+const PENDING_MAX = 2000;
+/** The longest a line waits before it is written; the timer is not pushed back by further lines. */
+const FLUSH_MS = 1500;
+
+const dropped = counter(
+  'app_logs_dropped_total',
+  'Log lines not written to app_logs (buffer_full: dropped under backpressure; write_failed: INSERT failed).',
+);
 
 /** Large objects truncated before they travel through buffer and DB. */
 function logText(a: unknown): string {
@@ -93,6 +106,8 @@ interface State {
   pool: Querier | null;
   pending: { level: string; message: string }[];
   timer: NodeJS.Timeout | null;
+  /** The one INSERT in flight: a slow database gets no second one, the lines wait in `pending`. */
+  writing: Promise<void> | null;
   failed: number;
   lastError: string;
   lastlyReported: number;
@@ -145,13 +160,42 @@ function reportWriteError(): void {
   P.z.lastlyReported = P.z.output.now();
 }
 
+/** Writes the next batch, or waits for the one in flight; at most one INSERT runs at a time. */
 export function emptyLog(): Promise<void> {
-  if (!P.z?.pool || !P.z.pending.length) return Promise.resolve();
-  const rows = P.z.pending.splice(0);
-  return logs.writeLogRows(P.z.pool, rows).then(
-    () => undefined,
-    (e: unknown) => writeError(rows.length, e),
-  );
+  const sink = P.z;
+  if (!sink?.pool) return Promise.resolve();
+  if (sink.writing) return sink.writing;
+  if (!sink.pending.length) return Promise.resolve();
+  const rows = sink.pending.splice(0, BATCH_MAX);
+  sink.writing = logs
+    .writeLogRows(sink.pool, rows)
+    .then(
+      () => undefined,
+      (e: unknown) => {
+        dropped.inc({ reason: 'write_failed' }, rows.length);
+        writeError(rows.length, e);
+      },
+    )
+    .finally(() => {
+      sink.writing = null;
+      if (sink.pending.length) scheduleWrite(sink);
+    });
+  return sink.writing;
+}
+
+/** A full batch goes at once, a smaller one after FLUSH_MS at the latest. */
+function scheduleWrite(sink: State): void {
+  if (sink.writing) return;
+  if (sink.pending.length >= BATCH_MAX) {
+    void emptyLog();
+    return;
+  }
+  if (sink.timer) return;
+  sink.timer = setTimeout(() => {
+    sink.timer = null;
+    void emptyLog();
+  }, FLUSH_MS);
+  sink.timer.unref();
 }
 
 export function logToDatabase(pool: Querier): void {
@@ -175,23 +219,21 @@ export async function stopLog(): Promise<void> {
   if (P.z.timer) clearTimeout(P.z.timer);
   if (P.z.onCleanupTick) clearInterval(P.z.onCleanupTick);
   P.z.timer = P.z.onCleanupTick = null;
-  await emptyLog();
+  // Every batch, not only the next: each round takes rows out of `pending`, so this ends.
+  while (P.z?.pool && (P.z.pending.length || P.z.writing)) await emptyLog();
   reportWriteError();
-  P.z.pool = null;
+  if (P.z) P.z.pool = null;
 }
 
-/** app_logs keeps the previous text format; the log view reads it like that. Without a pool the
- * buffer would grow without limit; every line is on stdout anyway. */
+/** app_logs keeps the previous text format; the log view reads it like that. Before the pool is set the
+ * lines wait (up to PENDING_MAX) and logToDatabase writes them. */
 function buffer(sink: NonNullable<typeof P.z>, level: string, args: unknown[], rid: string | undefined): void {
   const { message, context } = split(args);
   const text = `[${pidTag}${rid ? '/' + rid : ''}] ${message}${context ? ' ' + logText(context) : ''}`;
   sink.pending.push({ level, message: text.substring(0, MAX_TEXT) });
-  if (sink.pending.length > 500) sink.pending.splice(0, sink.pending.length - 500);
-  if (sink.timer) clearTimeout(sink.timer);
-  sink.timer = setTimeout(() => {
-    if (P.z) P.z.timer = null;
-    void emptyLog();
-  }, 1500);
+  if (sink.pending.length > PENDING_MAX)
+    dropped.inc({ reason: 'buffer_full' }, sink.pending.splice(0, sink.pending.length - PENDING_MAX).length);
+  if (sink.pool) scheduleWrite(sink);
 }
 
 /** Returns a function that restores the old state (tests). */
@@ -201,6 +243,7 @@ export function installLog(output: Output = PROCESS): () => void {
     pool: null,
     pending: [],
     timer: null,
+    writing: null,
     failed: 0,
     lastError: '',
     lastlyReported: -Infinity,

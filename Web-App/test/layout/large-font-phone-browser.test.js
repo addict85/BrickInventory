@@ -208,7 +208,7 @@ async function emptyCollection(_t, a, kid) {
       return { text: ${text('#gallery .empty p')}, button: imp?.checkVisibility() ? imp.textContent.trim() : '', right: innerWidth - s.right, upper: s.top - w.top,
         title: getComputedStyle(document.querySelector('#tab-gallery .ph h1')).opacity }; })()`);
     assert.equal(m.title, '0', 'Test data: title invisible on the phone');
-    assert.match(m.text, /CSV-Datei.*BrickLink-XML/);
+    assert.match(m.text, /CSV-Datei/);
     assert.equal(m.button, 'Importieren', 'no import button of its own in the empty state');
     await b.evaluate(`document.querySelector('#gallery .empty [data-click="importInto"]').click(); true`);
     await a.until(

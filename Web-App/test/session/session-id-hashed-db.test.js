@@ -130,9 +130,9 @@ test('session ids are stored hashed', { concurrency: 1, timeout: 60_000 }, async
     );
     const sessionObj = (await db.get('SELECT sess FROM user_sessions WHERE sid = $1', [sessionDigest(sid)])).sess;
     const req = { session: sessionObj, sessionID: sid, sessionStore: store, headers: {} };
-    assert.equal(await accessAppliesStill(services.account, req), true);
+    assert.equal(await accessAppliesStill(services, req), true);
     await db.run('DELETE FROM user_sessions WHERE sid = $1', [sessionDigest(sid)]);
-    assert.equal(await accessAppliesStill(services.account, req), false);
+    assert.equal(await accessAppliesStill(services, req), false);
   });
 
   await t.test('the migration hashes old rows, once', async () => {

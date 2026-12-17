@@ -39,11 +39,12 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /**
- * The switcher Sets | Parts | Minifigures with the side bar: on a phone at 200 % it yields with the app bar when
- * the list scrolls, and next to a detail it stands in the list's column instead of across both.
+ * The switcher Sets | Parts | Minifigures: on a phone at 200 % (bottom bar, switcher below the app bar) it yields
+ * with the app bar when the list scrolls, and next to a detail it stands in the list's column instead of across both.
  *
  * Counter-checks (seen red):
  *   A  SwitcherAbove without withBarCollapse on narrow windows → red “scrolled, the switcher has yielded”
+ *      (until 17.12.2026 a phone at 200 % had the side bar; since then the top bar's withBarCollapse carries it)
  *   B  ListAndDetail without the header in its list column (and without claiming it)
  *      → red “the switcher ends before the detail”
  */

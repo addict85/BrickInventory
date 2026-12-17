@@ -1,11 +1,9 @@
 /** The public face of the area: others import only from here, the cut below stays free. */
-export { SignedIn, TokenWish } from './loginFlow';
+export { assertLoginAllowed, type SignedIn, type TokenWish } from './login';
 
 export { OVERLAP_MS, ownAccess, tokenDigest, QR_TTL_MS } from './deviceAuth';
-export { assertLoginAllowed } from './loginCheck';
-export { passwordLack } from './passwordRule';
+export { passwordLack, reportLogin } from './credentials';
 export { USERNAME_RE, emailValid, devicesNameValid, devicesNameContentValid, nameValid } from './nameRules';
-export { reportLogin } from './loginLimiter';
 export {
   touchMs,
   touchThrottle,
@@ -18,7 +16,14 @@ export {
   legacySessionNames,
 } from './session';
 
-export { checkProfileChange } from './changeProfile';
+export { checkProfileChange } from './accounts';
 
 export { createAccount } from './area';
-export type { AccountServices } from './area';
+export type {
+  AccountEdge,
+  AccountServices,
+  LoginServices,
+  RegistrationServices,
+  AccountAdminServices,
+  AccessesServices,
+} from './area';

@@ -1,5 +1,5 @@
 // Texts of the administration part in fr: loaded with the part (public/js/main.js), not with the
-// page. The keys of admin/de.js define the area; scripts/split-locales.js moves them out of fr.js.
+// page. The keys of admin/de.js define the area; scripts/generate/split-locales.js moves them out of fr.js.
 export default {
   'settings.cache_cleared': 'Cache des prix vidé',
   'settings.all_cache.cleared': 'Tous les caches vidés',
@@ -95,8 +95,8 @@ export default {
   'monitor.backup_today': 'aujourd’hui',
   'monitor.backup_days': 'il y a {n} jours',
   'monitor.backup_days_one': 'il y a {n} jour',
-  'monitor.backup_stale': '{age} – plus ancienne qu’une semaine, exécuter régulièrement scripts/backup.sh',
-  'monitor.backup_none': 'aucune trouvée – scripts/backup.sh les écrit (UPGRADE.md, « Sicherung »)',
+  'monitor.backup_stale': '{age} – plus ancienne qu’une semaine, exécuter régulièrement scripts/ops/backup.sh',
+  'monitor.backup_none': 'aucune trouvée – scripts/ops/backup.sh les écrit (UPGRADE.md, « Sicherung »)',
   'monitor.job_running': 'Tâche en arrière-plan en cours…',
   'monitor.current': 'En cours : {set}',
   'monitor.next_run': 'Prochaine exécution :',

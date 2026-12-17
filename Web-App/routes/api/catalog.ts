@@ -3,8 +3,8 @@ import { pageQueue } from '../../src/account/http/requestLimits';
 import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 
-export function buildCatalogRouter(d: Pick<Services, 'account' | 'catalog'>) {
-  const router = contractRouter('/api/v2', accessGuards(d.account));
+export function buildCatalogRouter(d: Pick<Services, 'account' | 'login' | 'accesses' | 'catalog'>) {
+  const router = contractRouter('/api/v2', accessGuards(d));
 
   router.endpoint('GET /api/v2/catalog/meta', async _req => {
     return await d.catalog.catalogMeta();
@@ -13,6 +13,7 @@ export function buildCatalogRouter(d: Pick<Services, 'account' | 'catalog'>) {
   router.endpoint('GET /api/v2/catalog/year-distribution', async req => {
     const q = req.queryArgs;
     const years = await d.catalog.yearDistribution(
+      req.apiUser.user_id,
       { q: (q.q ?? '').trim(), themeId: q.theme_id || null },
       q.sort !== 'year_asc',
     );

@@ -35,7 +35,7 @@ const tokenCache = _req('src/account/deviceAuth/tokenCache.js');
 const brake = _req('src/account/deviceAuth/tokenFailedAttempts.js');
 const loginAtInbox = (...a) =>
   _req('src/account/http/inbox.js')
-    .guardFor(require('../helpers/sources').testServices().account)
+    .guardFor(require('../helpers/sources').testServices())
     .loginAtInbox(...a);
 const pgNotify = require('../helpers/sources').testAccess().notification;
 const { until } = require('../helpers/time');

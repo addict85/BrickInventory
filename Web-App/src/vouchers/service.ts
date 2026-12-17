@@ -241,7 +241,7 @@ export async function purgeDeletedVouchers(k: VoucherContext): Promise<number> {
 
 export async function voucherPlaintext(k: VoucherContext, uid: number, id: number): Promise<VoucherRow> {
   const row = await existing(k, uid, id);
-  await k.account.admin.rememberAdminAction(uid, uid, 'voucher_plaintext', masked(row).number);
+  await k.accountAdmin.rememberAdminAction(uid, uid, 'voucher_plaintext', masked(row).number);
   return row;
 }
 
@@ -251,12 +251,12 @@ export async function releasePdf(k: VoucherContext, uid: number, id: number | nu
   if (id === null) {
     const n = (await voucherList(k, uid)).length;
     if (!n) failDomain('not_found', 'no_vouchers');
-    await k.account.admin.rememberAdminAction(uid, uid, 'voucher_export', `${n}`);
+    await k.accountAdmin.rememberAdminAction(uid, uid, 'voucher_export', `${n}`);
     return issueTicket(k, uid, 'export');
   }
   // Every voucher has a PDF: without an original, voucherPdf() fills the LEGO template.
   const row = await existing(k, uid, id);
-  await k.account.admin.rememberAdminAction(uid, uid, 'voucher_pdf', masked(row).number);
+  await k.accountAdmin.rememberAdminAction(uid, uid, 'voucher_pdf', masked(row).number);
   return issueTicket(k, uid, String(id));
 }
 

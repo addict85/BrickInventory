@@ -120,18 +120,33 @@ export async function withStepUp(call, passwordField = 'password', codeField = '
   for (let attempt = 0; attempt < 5; attempt++) {
     const a = /** @type {{ step_up?: string, passkey?: boolean, code?: string, error?: string } | null} */ (d);
     if (!a?.step_up || a.code === 'too_many_failed_attempts') return d;
-    const proof = await askProof(
-      a.step_up === 'password',
-      !!a.passkey && !!confirmPromptState.fetchPasskey,
-      attempt ? (a.code === 'current_password_wrong' ? tRaw('stepup.password_wrong') : a.error) : '',
-      about,
-    );
+    const proof = await nextProof(a, attempt, about);
     if (!proof) return null;
     d = await call(
       'password' in proof ? { [passwordField]: proof.password } : 'code' in proof ? { [codeField]: proof.code } : proof,
     );
   }
   return d;
+}
+
+/** What the refusal `a` asks for: the dialog, or at once the passkey.
+ * @param {{ step_up?: string, passkey?: boolean, code?: string, error?: string }} a @param {number} attempt
+ * @param {{ title: string, text: string, confirm?: string }} [about] */
+function nextProof(a, attempt, about) {
+  if (a.code === 'passkey_required' && confirmPromptState.fetchPasskey) return passkeyAtOnce();
+  return askProof(
+    a.step_up === 'password',
+    !!a.passkey && !!confirmPromptState.fetchPasskey,
+    attempt ? (a.code === 'current_password_wrong' ? tRaw('stepup.password_wrong') : a.error) : '',
+    about,
+  );
+}
+
+/** „Nur Passkey“: no field would be accepted, so the browser's passkey dialog comes at once; null if cancelled.
+ * @returns {Promise<{ passkey: object } | null>} */
+async function passkeyAtOnce() {
+  const passkey = await confirmPromptState.fetchPasskey?.();
+  return passkey ? { passkey } : null;
 }
 
 /** The refusal under its field, linked for screen readers; an empty text clears it.

@@ -2,6 +2,7 @@ package ch.brickinventoryapp.data.local
 
 import ch.brickinventoryapp.contract.GenericResponse
 import ch.brickinventoryapp.contract.UpdateQuantityRequest
+import ch.brickinventoryapp.core.data.BuildConfig
 import ch.brickinventoryapp.data.api.MinifigsApi
 import ch.brickinventoryapp.data.api.PartsApi
 import ch.brickinventoryapp.data.api.SetsApi
@@ -32,6 +33,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -178,6 +180,12 @@ internal class Reconcile @Inject constructor(
             // Immediately before every send: the guard attaches the token that applies
             // NOW. After an account switch the item would otherwise go out under a foreign account.
             if (store.area() != area) return ReconcileOutcome.NOT_SIGNED_IN
+            if (tooOld(p)) {
+                lock.withLock { holdTooOld(area, p, affected) }
+                reportFinished(area, p.editing.kind, affected)
+                p = next(area)
+                continue
+            }
             val e = sender.send(p.editing, p.key)
             val later = lock.withLock { settle(area, p, e, affected) }
             if (later) return ReconcileOutcome.LATER
@@ -188,11 +196,23 @@ internal class Reconcile @Inject constructor(
         return ReconcileOutcome.DONE
     }
 
+    /**
+     * Counted in time, not attempts: a locked device or a dead network retries without counting, yet the server forgets
+     * the key after keyExpiryHours all the same. Measured on the store's clock, the one that dated [OutboxItem.created].
+     */
+    private fun tooOld(p: OutboxItem): Boolean = store.queue.now() - p.created >= SEND_WINDOW_MS
+
+    /** Sent now, a lost first answer would make it act twice; the user decides whether it goes out as a new edit. */
+    private suspend fun holdTooOld(area: String, p: OutboxItem, affected: MutableSet<StockKind>) {
+        outbox.settle(area, p.id, HeldItem(0, p.editing, p.created, conflict = false, expired = true), null)
+        affected += p.editing.kind
+    }
+
     /** Applies the server's verdict on [p] to the outbox; true if it stays in front for a later run. */
     private suspend fun settle(area: String, p: OutboxItem, e: SendOutcome, affected: MutableSet<StockKind>): Boolean {
         when (e) {
             is SendOutcome.Accepted -> {
-                outbox.accept(area, p.id, followers(p, e.version), created(p, e.createdSet))
+                outbox.accept(area, p.id, p.followers(e.version), p.created(e.createdSet))
                 affected += p.editing.kind
             }
             is SendOutcome.Conflict -> {
@@ -222,19 +242,6 @@ internal class Reconcile @Inject constructor(
         _events.tryEmit(ReconcileEvent.Sent(setOf(kind)))
     }
 
-    /** Queued edits of the same entry were made on the version this one replaced, not on a foreign change. */
-    private fun followers(p: OutboxItem, version: String?): Rebase? {
-        val entry = p.editing.entryKey ?: return null
-        val from = p.editing.base ?: return null
-        val to = version ?: return null
-        return Rebase(entry, from, to)
-    }
-
-    private fun created(p: OutboxItem, number: String?): CreatedSet? {
-        val record = p.editing as? Editing.RecordSet ?: return null
-        return number?.let { CreatedSet(itemKey(p), record.wish.setNumber, it) }
-    }
-
     /** Forgotten only once adopted: dying during the fetch leaves it for the next run. */
     private suspend fun adoptCreated(area: String) {
         for (set in outbox.createdSets(area)) {
@@ -243,11 +250,9 @@ internal class Reconcile @Inject constructor(
         }
     }
 
-    private fun itemKey(p: OutboxItem) = p.key.ifBlank { "posten-${p.id}" }
-
     private suspend fun discard(area: String, p: OutboxItem, message: String, code: Int?, affected: MutableSet<StockKind>) {
         // Hint, held edit and removal in one step: no death in between loses the hint or sends the edit twice.
-        val hint = DiscardedItem(itemKey(p), p.editing.target, message, code)
+        val hint = DiscardedItem(p.itemKey(), p.editing.target, message, code)
         // A refusal that may pass later (rights, a lock, never judged) waits for „Erneut versuchen“.
         val held = HeldItem(0, p.editing, p.created, conflict = false, message, code).takeIf { code == null || code in RETRYABLE }
         outbox.settle(area, p.id, held, hint)
@@ -259,10 +264,31 @@ internal class Reconcile @Inject constructor(
         /** With WorkManager's backoff about 58 h; the server keeps keys longer (OutboxRetryWindowTest). */
         const val MAX_ATTEMPTS: Int = 20
 
+        /** Hours before the server's key expiry (shared/idempotency.json) after which nothing is sent: clock skew, a slow send. */
+        const val SAFETY_HOURS: Int = 6
+
+        /** How long an item may go out under its first key; older ones are held. */
+        val SEND_WINDOW_MS: Long = TimeUnit.HOURS.toMillis((BuildConfig.IDEMPOTENCY_KEY_EXPIRY_HOURS - SAFETY_HOURS).toLong())
+
         /** Refusals another attempt may overcome: no right yet, a conflict other than an edit's, a lock. */
         private val RETRYABLE = setOf(403, 409, 423)
     }
 }
+
+/** Queued edits of the same entry were made on the version this one replaced, not on a foreign change. */
+private fun OutboxItem.followers(version: String?): Rebase? {
+    val entry = editing.entryKey ?: return null
+    val from = editing.base ?: return null
+    val to = version ?: return null
+    return Rebase(entry, from, to)
+}
+
+private fun OutboxItem.created(number: String?): CreatedSet? {
+    val record = editing as? Editing.RecordSet ?: return null
+    return number?.let { CreatedSet(itemKey(), record.wish.setNumber, it) }
+}
+
+private fun OutboxItem.itemKey() = key.ifBlank { "posten-$id" }
 
 private fun OutboxItem.waiting(): WaitingChange {
     val (what, amount) = editing.kindAndAmount()
@@ -270,7 +296,7 @@ private fun OutboxItem.waiting(): WaitingChange {
 }
 
 private fun HeldItem.change(): HeldChange =
-    HeldChange(id, editing.kindAndAmount().first, editing.target, created, conflict, editing.values(), server, message, httpCode)
+    HeldChange(id, editing.kindAndAmount().first, editing.target, created, conflict, editing.values(), server, message, httpCode, expired)
 
 /** What the edit sets, for the comparison with the server's state. */
 private fun Editing.values(): EntryValues = when (this) {

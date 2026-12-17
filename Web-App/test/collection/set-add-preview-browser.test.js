@@ -27,9 +27,22 @@ const ENTER = { ...key('Enter', 'Enter', 13), text: '\r' };
 test('add dialog: image of the chosen set', { timeout: 180_000 }, async t => {
   const a = await startApp(t, {
     name: `preview_${process.pid}`,
+    // Catalog rows from the CSV: a capture row ('api') shows only to the account that holds the set.
     holding: async db => {
-      await catalogSet(db, '88431-1', { name: 'Preview Harbour', year: 2024, pieces: 300, image_url: CDN });
-      await catalogSet(db, '88432-1', { name: 'Preview Lighthouse', year: 2024, pieces: 200, image_local: LOCAL });
+      await catalogSet(db, '88431-1', {
+        name: 'Preview Harbour',
+        year: 2024,
+        pieces: 300,
+        image_url: CDN,
+        provenance: 'csv',
+      });
+      await catalogSet(db, '88432-1', {
+        name: 'Preview Lighthouse',
+        year: 2024,
+        pieces: 200,
+        image_local: LOCAL,
+        provenance: 'csv',
+      });
     },
   });
   if (a.reason) {

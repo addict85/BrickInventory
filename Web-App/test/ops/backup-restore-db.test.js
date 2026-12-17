@@ -166,7 +166,7 @@ test('backup and restore', async t => {
         `#!/bin/sh\n[ "$5" = pg_dump ] && printf '%s\\n' "$@" > '${path.join(tmp, 'args')}'\nprintf -- '-- PostgreSQL database dump complete\\n'\n`,
         { mode: 0o755 },
       );
-      const r = spawnSync('sh', [path.join(ROOT, 'scripts', 'backup.sh'), path.join(tmp, 'target')], {
+      const r = spawnSync('sh', [path.join(ROOT, 'scripts', 'ops', 'backup.sh'), path.join(tmp, 'target')], {
         cwd: work,
         encoding: 'utf8',
         env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, BACKUP_PLAINTEXT: 'yes' },
@@ -360,7 +360,7 @@ test('backup.sh: the data key does not go into the archive', t => {
   fs.writeFileSync(path.join(work, 'data', '.datenschluessel'), key, { mode: 0o600 });
 
   const backUp = env =>
-    spawnSync('sh', [path.join(ROOT, 'scripts', 'backup.sh'), path.join(tmp, 'ziel')], {
+    spawnSync('sh', [path.join(ROOT, 'scripts', 'ops', 'backup.sh'), path.join(tmp, 'ziel')], {
       cwd: work,
       encoding: 'utf8',
       env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, BACKUP_PLAINTEXT: 'yes', ...env },
@@ -423,7 +423,7 @@ for (const [name, layout] of Object.entries({
     const key = 'n'.repeat(44);
     fs.writeFileSync(path.join(work, layout.dir, layout.file), key, { mode: 0o600 });
     const vault = path.join(tmp, 'tresor');
-    const r = spawnSync('sh', [path.join(ROOT, 'scripts', 'backup.sh'), path.join(tmp, 'ziel')], {
+    const r = spawnSync('sh', [path.join(ROOT, 'scripts', 'ops', 'backup.sh'), path.join(tmp, 'ziel')], {
       cwd: work,
       encoding: 'utf8',
       env: {
@@ -593,7 +593,7 @@ esac
   fs.mkdirSync(path.join(tmp, 'keys'));
   fs.writeFileSync(path.join(tmp, 'keys', 'data-key'), 'k');
   const back = dump =>
-    spawnSync('sh', [path.join(ROOT, 'scripts', 'restore.sh'), dump], {
+    spawnSync('sh', [path.join(ROOT, 'scripts', 'ops', 'restore.sh'), dump], {
       cwd: tmp,
       // The confirmation asks for "yes"; the owner's old answer "ja" stays accepted.
       input: 'ja\n',

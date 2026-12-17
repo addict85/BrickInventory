@@ -30,17 +30,17 @@ type Refusal = Extract<Awaited<ReturnType<typeof login>>, { ok: false }>['refusa
 /** The same path after password and passkey. Token OR session: the session would carry the rights past the
  * token's scope. cookie_missing always, also as false: then the UI does not guess "without HTTPS" on a 401. */
 async function signedInResponses(
-  d: Pick<Services, 'account' | 'config' | 'clock'>,
+  d: Pick<Services, 'account' | 'login' | 'accesses' | 'accountAdmin' | 'config' | 'clock'>,
   req: Request,
   res: Response,
   user: SignedIn,
   wish: TokenWish,
   withToken: boolean,
 ) {
-  await d.account.admin.cancelTakeovers(Number(user.id));
+  await d.accountAdmin.cancelTakeovers(Number(user.id));
   if (!withToken) {
     await establishSession(
-      d.account,
+      d,
       req,
       {
         userId: Number(user.id),
@@ -56,7 +56,7 @@ async function signedInResponses(
   }
   res.json({
     success: true,
-    ...(await d.account.loginResponse(user, wish, withToken, req.ip)),
+    ...(await d.login.loginResponse(user, wish, withToken, req.ip)),
     cookie_missing: !withToken && cookieStaysFrom(req, d.config),
   });
 }
@@ -72,16 +72,29 @@ function loginRejections(refusal: Refusal): never {
   throw new DomainError(kind, code, vars, extra);
 }
 
-type Deps = Pick<Services, 'settings' | 'mail' | 'account' | 'factors' | 'profile' | 'config' | 'clock'>;
+type Deps = Pick<
+  Services,
+  | 'settings'
+  | 'mail'
+  | 'account'
+  | 'login'
+  | 'accesses'
+  | 'accountAdmin'
+  | 'registration'
+  | 'factors'
+  | 'profile'
+  | 'config'
+  | 'clock'
+>;
 
 export function buildAuthRouter(d: Deps) {
-  const router = contractRouter('/api/v2/auth', accessGuards(d.account));
+  const router = contractRouter('/api/v2/auth', accessGuards(d));
 
   // One guard for session AND token: the app has no session.
   router.endpoint('POST /api/v2/auth/login', (req, res) => postAuthLogin(d, req, res));
   router.endpoint('POST /api/v2/auth/logout', (req, res) => postAuthLogout(d, req, res));
   router.endpoint('GET /api/v2/auth/me', (req, res) => getAuthMe(d, req, res));
-  router.endpoint('POST /api/v2/auth/rotate-token', ipThrottle(d.account, 'token-rotieren', 120, 60 * 60 * 1000), req =>
+  router.endpoint('POST /api/v2/auth/rotate-token', ipThrottle(d, 'token-rotieren', 120, 60 * 60 * 1000), req =>
     postAuthRotateToken(d, req),
   );
   router.endpoint('POST /api/v2/auth/token-create', (req, res) => postAuthTokenCreate(d, req, res));
@@ -91,13 +104,11 @@ export function buildAuthRouter(d: Deps) {
   router.endpoint('POST /api/v2/auth/change-password', (req, res) => postAuthChangePassword(d, req, res));
   router.endpoint(
     'POST /api/v2/auth/passkey/login/options',
-    ipThrottle(d.account, 'passkey-optionen', 60, 60 * 60 * 1000),
+    ipThrottle(d, 'passkey-optionen', 60, 60 * 60 * 1000),
     req => postAuthPasskeyLoginOptions(d, req),
   );
-  router.endpoint(
-    'POST /api/v2/auth/passkey/login',
-    ipThrottle(d.account, 'passkey-login', 30, 60 * 60 * 1000),
-    (req, res) => postAuthPasskeyLogin(d, req, res),
+  router.endpoint('POST /api/v2/auth/passkey/login', ipThrottle(d, 'passkey-login', 30, 60 * 60 * 1000), (req, res) =>
+    postAuthPasskeyLogin(d, req, res),
   );
 
   router.attachOne(buildQrRouter(d));
@@ -116,7 +127,7 @@ async function postAuthLogin(
 ) {
   const { username, password, code: secondCode, without_token, passkey } = req.input;
   if (!devicesNameContentValid(req.input.label)) failDomain('invalid', 'device_name_invalid');
-  const check = await login(d.account, req, username, password, secondCode, passkey);
+  const check = await login(d, d.config, req, username, password, secondCode, passkey);
   if (!check.ok) loginRejections(check.refusal);
   // A full-scope token carries admin rights: a password alone (phishable) mints only `app`.
   const wish = check.method === 'password' ? { ...req.input, scope: 'app' } : req.input;
@@ -131,7 +142,7 @@ async function postAuthLogout(
 ) {
   const auth = String(req.headers.authorization || '');
   // An error goes to the client: if the logout were reported as successful, the token would stay valid.
-  if (auth.startsWith('Bearer ')) await d.account.deleteToken(auth.slice(7));
+  if (auth.startsWith('Bearer ')) await d.login.deleteToken(auth.slice(7));
   // destroy only exists with session middleware; the app calls without a cookie.
   if (req.session?.destroy) {
     req.session.destroy(() => {
@@ -146,19 +157,19 @@ async function postAuthLogout(
 
 /** Session OR token; without login 200 for the browser, 401 for a token. */
 function getAuthMe(d: Deps, req: OpenRequest<'GET /api/v2/auth/me'>, res: Reply<'GET /api/v2/auth/me'>) {
-  return whoAmI(d.account, req, res);
+  return whoAmI(d, req, res);
 }
 
 /** Public: an unlimited token only applies here after the mandatory deadline. */
 async function postAuthRotateToken(d: Deps, req: OpenRequest<'POST /api/v2/auth/rotate-token'>) {
   const auth = String(req.headers.authorization || '');
   const previous = auth.startsWith('Bearer ') ? auth.slice(7) : '';
-  const user = previous ? (await d.account.checkToken(previous, { ip: req.ip, purpose: 'rotation' })).user : null;
+  const user = previous ? (await d.login.checkToken(previous, { ip: req.ip, purpose: 'rotation' })).user : null;
   if (!user) failDomain('not_signed_in', 'token_invalid');
   // A bound family swaps only with the device's signature: a copied token cannot extend itself.
-  const refusal = await proofRefusal(d.account, req, previous, user);
+  const refusal = await proofRefusal(d, req, previous, user);
   if (refusal) failDomain('not_signed_in', refusal);
-  const t = await d.account.rotateToken(previous, req.ip);
+  const t = await d.login.rotateToken(previous, req.ip);
   if (!t) failDomain('not_signed_in', 'token_invalid');
   return {
     token: t.token,
@@ -184,9 +195,9 @@ async function postAuthTokenCreate(
 ) {
   if (!req.session?.userId) failDomain('forbidden', 'session_only');
   if (!devicesNameContentValid(req.input.label)) failDomain('invalid', 'device_name_invalid');
-  await requireStepUp(d.account, req, res);
+  await requireStepUp(d, req, res);
   const userId = signedInUserId(req);
-  const t = await d.account.devicesTokenIssue(userId, req.input.label, req.input.scope, req.ip);
+  const t = await d.login.devicesTokenIssue(userId, req.input.label, req.input.scope, req.ip);
   return { token: t.token, label: t.label, never_expires: false, token_info: t.token_info };
 }
 
@@ -204,7 +215,7 @@ async function putAuthProfile(
   const { username, email, first_name, last_name } = req.input;
   const user = await d.account.accountDetail(userId(req)!);
   if (!user) notFound('user_not_found');
-  if (checkProfileChange(user, req.input)) await requireStepUp(d.account, req, res);
+  if (checkProfileChange(user, req.input)) await requireStepUp(d, req, res);
   else stepUpNotNeeded(res);
   const r = await d.account.changeProfile(user, { username, email, first_name, last_name });
   if (r.emailChanged) return { emailChanged: true, emailSent: r.emailSent ?? false };
@@ -218,7 +229,7 @@ async function deleteAuthAccount(
   res: Reply<'DELETE /api/v2/auth/account'>,
 ) {
   const uid = signedInUserId(req);
-  await requireStepUp(d.account, req, res);
+  await requireStepUp(d, req, res);
   await d.account.removeAccount(uid, null);
   log.info(`[account] account ${uid} deleted itself`);
   req.session.destroy(() =>
@@ -236,12 +247,12 @@ async function postAuthChangePassword(
   if (!newPassword) failDomain('invalid', 'all_fields_required');
   const uid = userId(req);
   if (uid == null) failDomain('not_signed_in', 'not_signed_in');
-  await requireStepUp(d.account, req, res, req.session?.mustChangePassword === true ? 'password_change' : undefined);
+  await requireStepUp(d, req, res, req.session?.mustChangePassword === true ? 'password_change' : undefined);
   // Ends all accesses, including the own; the session is rebuilt afterwards.
-  const account = await d.account.changeOwnPassword(uid, newPassword, req.input.passkeys_revoked === true);
+  const account = await d.login.changeOwnPassword(uid, newPassword, req.input.passkeys_revoked === true);
   if (req.session?.userId && account) {
     await establishSession(
-      d.account,
+      d,
       req,
       {
         userId: uid,

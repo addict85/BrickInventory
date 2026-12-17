@@ -36,6 +36,7 @@ export const ACTION_EVENTS = {
     'setLangFromEl',
     'setDark',
     'setOwnDesign',
+    'setPasskeyOnly',
     'saveAlert',
     'saveAppDesign',
     'saveCacheTtl',

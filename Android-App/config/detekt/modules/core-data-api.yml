@@ -1,0 +1,24 @@
+# Read after detekt.yml for core-data-api only (Detekt.kt); the later file wins, so the shared imports
+# are repeated. The module holds interfaces and their types (ModuleEdges.cores): a mutable flow or a lock
+# here is state, i.e. an implementation, and belongs in core-data, where Hilt binds it.
+style:
+  ForbiddenImport:
+    active: true
+    excludes: ['**/src/test/**', '**/src/androidTest/**', '**/src/testFixtures/**']
+    imports:
+      - value: 'androidx.lifecycle.AndroidViewModel'
+        reason: 'inject @ApplicationContext instead, so the ViewModel can be built in a JVM test'
+      - value: 'okhttp3.*'
+        reason: 'only the data layer talks HTTP'
+      - value: 'retrofit2.*'
+        reason: 'only the data layer talks HTTP'
+      - value: 'ch.brickinventoryapp.data.api.*'
+        reason: 'areas see repositories, not the Retrofit interfaces'
+      - value: 'ch.brickinventoryapp.contract.*'
+        reason: 'only core-data translates the wire format'
+      - value: 'kotlinx.coroutines.flow.MutableStateFlow'
+        reason: 'state is an implementation: core-data holds it, core-data-api only its interface'
+      - value: 'kotlinx.coroutines.flow.MutableSharedFlow'
+        reason: 'state is an implementation: core-data holds it, core-data-api only its interface'
+      - value: 'kotlinx.coroutines.sync.*'
+        reason: 'locks guard an implementation; core-data holds it'

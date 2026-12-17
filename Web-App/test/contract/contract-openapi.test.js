@@ -166,7 +166,8 @@ test('response fields are required where the server always delivers them: option
   // is null where unknown.
   const LIMIT = {
     inventory: { free: 10, nullable: 13 },
-    settings: { free: 14, nullable: 10 },
+    // +1 free: Health.release, missing from servers before 1.0.0; the login page and the app read it.
+    settings: { free: 15, nullable: 10 },
     // +4 nullable: the figure's part rows (MinifigPartRow), z.unknown() before.
     minifigs: { free: 21, nullable: 31 },
     // +6 nullable: the price history's `current` (PriceNow per condition), z.unknown() before.
@@ -181,11 +182,14 @@ test('response fields are required where the server always delivers them: option
     catalog: { free: 3, nullable: 22 },
     // +1 free: AppToken.request_bound, missing from API-2 servers before it; the app reads their device list.
     // +1 free: RegistrationStatusResponse.languages, missing from servers before fr/it; the app asks for en there.
-    account: { free: 52, nullable: 55 },
+    // +2 free: PasskeyList.passkey_only(_active), missing from servers before „Nur Passkey“.
+    account: { free: 54, nullable: 55 },
     // +5 free, +4 nullable: the rejected corrections echo the optional fields of WantedCorrection.
     wanted: { free: 37, nullable: 37 },
     // +1 nullable: PdfState.missingImages, typed Int? instead of z.unknown().
-    sets: { free: 39, nullable: 64 },
+    // +2 free, +1 nullable: the CSV import's preview and skipped_rows, sent only for `check`; a preview
+    // error without a line number has row null.
+    sets: { free: 41, nullable: 65 },
     parts: { free: 9, nullable: 20 },
     // +1 nullable: JobsResponse.db is typed now, its csv_cache.last_sync is null before the first sync.
     // +6 nullable: the admin log's entries and the price job's progress, z.unknown() before.
@@ -204,7 +208,8 @@ test('response fields are required where the server always delivers them: option
     // +6 nullable (15.12.2026): the guest's `current` (GuestPriceNow per condition), z.unknown() before.
     // +1 free: SharesResponse.languages, missing from servers before fr/it; the app invites in en there.
     // +1 each: the guest set detail's pnl_amount, null without the owner's purchase prices.
-    shares: { free: 61, nullable: 193 },
+    // +1 free: Share.unbound_devices, added() for the released app.
+    shares: { free: 62, nullable: 193 },
   };
   const per = responseFields(openapi());
   const sum = Object.values(per).reduce((a, row) => a + row.fields, 0);

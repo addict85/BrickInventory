@@ -140,6 +140,9 @@ const SET_SORTS = {
   purchase_asc: 'a.last_purchase ASC NULLS LAST, s.added_at DESC',
   price_desc: 'COALESCE(a.max_purchase_price, 0) DESC',
   price_asc: 'COALESCE(a.max_purchase_price, 0) ASC',
+  // The table's purchase price column: what the whole quantity cost, unpriced sets last.
+  purchase_total_desc: 'a.avg_purchase_price * s.quantity DESC NULLS LAST, s.added_at DESC',
+  purchase_total_asc: 'a.avg_purchase_price * s.quantity ASC NULLS LAST, s.added_at DESC',
   // quantity comes from the subquery; added_at orders equal quantities deterministically.
   qty_desc: 's.quantity DESC, s.added_at DESC',
   qty_asc: 's.quantity ASC, s.added_at DESC',
@@ -302,12 +305,15 @@ export async function setList(db: DbInterface, uids: number[], f: SetFilter) {
 
   const [sets, countRow, themeRows] = await Promise.all([
     db.all<Row<SetListenRow>>(
-      `SELECT ${SET_COLS}${SET_OWNER_COL},
+      // MATERIALIZED: right after a bulk import the statistics still say one row, and the planner
+      // then re-ran the grouped purchases once per set (400 sets: 2 s instead of 30 ms).
+      `WITH a AS MATERIALIZED (${acquisitionAggregate()})
+      SELECT ${SET_COLS}${SET_OWNER_COL},
       a.max_purchase_price, a.avg_purchase_price, a.purchase_price_estimated, a.last_purchase,
       ROUND(a.avg_purchase_price * s.quantity, 2) AS purchase_total,
       COALESCE(a.acq_count, 0)::int AS acq_count, COALESCE(a.used_count, 0)::int AS used_count
       FROM ${setsFrom}
-      LEFT JOIN (${acquisitionAggregate()}) a ON a.set_number = s.set_number
+      LEFT JOIN a ON a.set_number = s.set_number
       WHERE ${whereSql} ORDER BY ${orderSql}${limitSql}`,
       listParams,
     ),

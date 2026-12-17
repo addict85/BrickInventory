@@ -18,6 +18,11 @@ android {
     buildFeatures {
         buildConfig = true
     }
+    // The server's key lifetime from the one source both apps share: Reconcile holds edits older than that.
+    val idempotency = rootProject.file("../shared/idempotency.json").readText()
+    val expiryHours = Regex("\"keyExpiryHours\"\\s*:\\s*(\\d+)").find(idempotency)?.groupValues?.get(1)
+        ?: throw GradleException("shared/idempotency.json: keyExpiryHours missing")
+    defaultConfig.buildConfigField("int", "IDEMPOTENCY_KEY_EXPIRY_HOURS", expiryHours)
 
     // The Robolectric tests read the resources.
     testOptions.unitTests.isIncludeAndroidResources = true
@@ -74,6 +79,8 @@ dependencies {
     testFixturesImplementation(testFixtures(project(":core-contract")))
     testFixturesImplementation(project(":core-security"))
     testFixturesImplementation(libs.kotlinx.coroutines.android)
+    // testShares() builds ShareRepositoryImpl, whose account comes in as a Provider.
+    testFixturesImplementation(libs.javax.inject)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)
     // The encrypted stock as the app opens it, and server answers in wire format.
@@ -88,7 +95,7 @@ dependencies {
     testImplementation(libs.androidx.test.ext.junit)
 }
 
-// OutboxRetryWindowTest reads the server's key lifetime; a change there must rerun the tests.
+// OutboxRetryWindowTest reads the server's key lifetime; a change there must rerun the tests (BuildConfig follows by itself).
 tasks.withType<Test>().configureEach {
     inputs.file(rootProject.file("../shared/idempotency.json")).withPathSensitivity(PathSensitivity.RELATIVE)
 }
@@ -102,6 +109,6 @@ mutation {
         "ch.brickinventoryapp.data.local.OutboxWorker_*", "ch.brickinventoryapp.data.local.RedemptionWorker*",
         "ch.brickinventoryapp.data.local.WorkManager*")
     targetTests.set(listOf("ReconcileSendTest", "ReconcileListsTest", "ServerSenderTest", "StockReconciliationTest",
-        "OutboxLockTest", "OutboxLockedRetryTest").map { "ch.brickinventoryapp.data.$it" })
+        "OutboxLockTest", "OutboxLockedRetryTest", "OutboxKeyExpiryTest").map { "ch.brickinventoryapp.data.$it" })
     threshold.set(83)
 }

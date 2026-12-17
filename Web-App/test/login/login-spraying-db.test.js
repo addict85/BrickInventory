@@ -9,10 +9,13 @@
  *      “expired counters are deleted …”
  *
  * A flood of foreign failed attempts does not lock the owner out on his known device
- * (behind a proxy everybody shares one address).
- * Counter-check (measured 13.11.2026):
- *   C  in loginAllowed `bekannt ||` before the total lock deleted →
- *      red: „bekannt: trotz gesperrter Adresse angemeldet“
+ * (behind a proxy everybody shares one address); "known" is the browser's device cookie, so a
+ * stranger behind the same address still meets the account's brake.
+ * Counter-checks:
+ *   C  (13.11.2026) in loginAllowed `known ||` before the total lock deleted →
+ *      red: “known: signed in despite a locked address”
+ *   D  (17.12.2026) knownDevice() again true for the address alone (device ignored) → red: “a stranger
+ *      behind the same address …” (signed in past the account's brake)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -52,8 +55,8 @@ test('limit per address across all names', { concurrency: 1 }, async t => {
     await db.run('DELETE FROM users WHERE id = $1', [uid]);
     await db.pool.end().catch(() => {});
   });
-  const { checkCredentials } = _req('src/account/loginCheck.js');
-  const lim = _req('src/account/loginLimiter.js');
+  const { checkCredentials } = _req('src/account/login/loginCheck.js');
+  const lim = _req('src/account/credentials/loginLimiter.js');
 
   await t.test('after 30 failed attempts against different names the address is locked', async () => {
     const request = { ip: IP, socket: {}, headers: {} };
@@ -65,9 +68,10 @@ test('limit per address across all names', { concurrency: 1 }, async t => {
     assert.equal(r.refusal?.kind, 'too_many');
   });
 
-  await t.test('whoever has already logged in from here gets in despite the locked address', async () => {
-    const request = { ip: IP, socket: {}, headers: {} };
-    await lim.loginSucceeded(IP, NAME);
+  const DEVICE = `spray-geraet-${process.pid}`.padEnd(43, 'x');
+  await t.test('whoever has already logged in on this device gets in despite the locked address', async () => {
+    const request = { ip: IP, device: DEVICE };
+    await lim.loginSucceeded(IP, NAME, DEVICE);
     const r = await checkCredentials(request, NAME, 'richtig-geheim');
     assert.equal(r.ok, true, `known: signed in despite a locked address (${JSON.stringify(r.refusal)})`);
     assert.equal(
@@ -81,6 +85,21 @@ test('limit per address across all names', { concurrency: 1 }, async t => {
       'too_many',
       'the lock per address and account stays',
     );
+  });
+
+  await t.test('a stranger behind the same address meets the account brake, the owner device does not', async () => {
+    await db.run(`DELETE FROM rate_limit_attempts WHERE key LIKE $1`, [`%${IP}%`]);
+    // The owner signed in behind this address; then many failures from elsewhere: a long account brake.
+    await lim.loginSucceeded(IP, NAME, DEVICE);
+    await db.run(
+      `INSERT INTO rate_limit_attempts (key, count, first_at, last_at) VALUES ($1, 12, NOW(), NOW())
+       ON CONFLICT (key) DO UPDATE SET count = 12, first_at = NOW(), last_at = NOW()`,
+      [`login-name|konto:${uid}`],
+    );
+    const stranger = await checkCredentials({ ip: IP }, NAME, 'richtig-geheim');
+    assert.notEqual(stranger.ok, true, 'a stranger behind the same address signed in past the account brake');
+    const own = await checkCredentials({ ip: IP, device: DEVICE }, NAME, 'richtig-geheim');
+    assert.equal(own.ok, true, `the owner's device is known (${JSON.stringify(own.refusal)})`);
   });
 
   await t.test('expired counters are deleted, fresh ones stay', async () => {

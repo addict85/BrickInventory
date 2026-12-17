@@ -90,9 +90,8 @@ RUN chmod +x docker-entrypoint.sh
 ENV NODE_ENV=production
 ENV PORT=3000
 ENV NODE_OPTIONS="--max-old-space-size=384"
-# One process for web and jobs; compose.yaml splits them with ROLE=web and ROLE=jobs. Kept as the default
-# because own compose files without ROLE rely on it; the start warns loudly instead (configChecks.ts).
-ENV ROLE=both
+# No ROLE default: compose.yaml sets ROLE=web and ROLE=jobs per service, and a process without ROLE runs
+# combined, which the start refuses without ROLE_COMBINED_CONFIRMED=1 (configChecks.ts).
 
 # ── Database ───────────────────────────────────────────────────────────────────
 ENV PGHOST=postgres
@@ -105,9 +104,6 @@ ENV PGDATABASE=brickinventory
 # ── DB connection pool ────────────────────────────────────────────────────────
 # PG_POOL_MAX is deliberately unset: the default in db/database.ts (15 per process) is
 # enough for web and jobs. Whoever changes it sets it visibly in compose.yaml.
-ENV PG_POOL_MIN=2
-ENV PG_IDLE_MS=30000
-ENV PG_CONN_MS=5000
 ENV PG_STMT_MS=30000
 
 EXPOSE 3000

@@ -15,6 +15,11 @@ BrickLink verfolgen, Anleitungen automatisch von Brickset holen.
 
 </div>
 
+> **Für Prüfende:** [`docs/PRUEFUNG.md`](docs/PRUEFUNG.md) führt durch Architektur,
+> die wichtigsten Sicherheitsentscheide mit Beleg (Datei, Zeile, Test), die bewusst
+> getragenen Restrisiken und alle Prüfbefehle. Eine Demo mit Beispieldaten startet mit
+> `npm run demo` im Ordner `Web-App/`.
+
 ---
 
 ## Die Oberfläche
@@ -85,32 +90,33 @@ cd BrickInventory/Web-App
 cp .env.example .env
 echo BRICK_HOST=nas.example.lan >> .env   # Name oder IP-Adresse des Servers
 echo UPSTREAM_PROXY=none >> .env   # oder die Adresse eines Proxys davor (README, „Proxy vor Caddy“)
-sh scripts/setup-secrets.sh      # Sitzungsgeheimnis und DB-Passwörter nach ./secrets/
-sudo sh scripts/setup-ca.sh          # eigene CA, die nur für BRICK_HOST gilt
-sh scripts/check-image.sh               # Signatur prüfen, Image als Digest in .env, pull (braucht cosign)
+sh scripts/ops/setup-secrets.sh      # Sitzungsgeheimnis und DB-Passwörter nach ./secrets/
+sudo sh scripts/ops/setup-ca.sh          # eigene CA, die nur für BRICK_HOST gilt
+sh scripts/ops/check-image.sh               # Signatur prüfen, Image als Digest in .env, pull (braucht cosign)
 docker compose up -d
-docker compose logs migration | grep "Erstes Administratorkonto"   # wo das Startpasswort von admin steht
+docker compose logs migration | grep "First administrator account"   # nennt die Datei mit dem Startpasswort
 ```
 
 → `https://<BRICK_HOST>` (Port 80 leitet um). Das Wurzelzertifikat der eigenen
 CA liegt unter `https://<BRICK_HOST>/ca.crt` (die Warnung einmal bestätigen); vor dem Installieren auf einem
-Gerät den Fingerabdruck vergleichen, den `scripts/setup-ca.sh` ausgibt.
+Gerät den Fingerabdruck vergleichen, den `scripts/ops/setup-ca.sh` ausgibt.
 
 - **Öffentlicher Name statt eigener CA:** `BRICK_TLS=acme` (und optional
-  `ACME_EMAIL`) in `.env`; `scripts/setup-ca.sh` entfällt, das Zertifikat
+  `ACME_EMAIL`) in `.env`; `scripts/ops/setup-ca.sh` entfällt, das Zertifikat
   kommt von Let's Encrypt.
 - **Geheimnisse** stehen nicht in `.env`, sondern als Dateien in
   `./secrets/` und gehen als Docker-Secrets in die Container.
 - **Das Image** zieht compose nur als Digest aus `BRICK_IMAGE`; das trägt
-  `scripts/check-image.sh` nach bestandener Signaturprüfung ein (cosign
+  `scripts/ops/check-image.sh` nach bestandener Signaturprüfung ein (cosign
   muss installiert sein).
 - **Selbst bauen** statt ziehen: `BRICK_IMAGE=brickinventory:lokal` in `.env`,
   dann `docker compose up -d --build`.
-- **Update:** `sh scripts/check-image.sh && docker compose up -d`; vorher
+- **Update:** `sh scripts/ops/check-image.sh && docker compose up -d`; vorher
   `Web-App/docs/ops/UPGRADE.md` lesen.
 
-Das Passwort des Kontos `admin` steht nur beim allerersten Start im Protokoll
-und muss bei der ersten Anmeldung geändert werden. Einzelheiten, Sicherung und
+Das Startpasswort des Kontos `admin` steht in `data/admin-startpasswort.txt` (nur für den
+Dienst lesbar; das Protokoll des ersten Starts nennt die Datei) und muss bei der ersten
+Anmeldung geändert werden; danach verschwindet die Datei. Einzelheiten, Sicherung und
 alle Variablen: [`Web-App/README.md`](Web-App/README.md).
 
 ### Auf dem Raspberry Pi
@@ -129,7 +135,7 @@ Bildverarbeitung fiele still auf den langsamen Rückfall zurück.
 
 Jedes veröffentlichte Image ist mit [cosign](https://docs.sigstore.dev/)
 signiert (keyless, aus dem Workflow `docker-publish.yml` auf `main`).
-`scripts/check-image.sh` prüft das vor jeder Übernahme; von Hand:
+`scripts/ops/check-image.sh` prüft das vor jeder Übernahme; von Hand:
 
 ```bash
 cosign verify addict85/brickinventory:latest \
@@ -191,21 +197,20 @@ cd Android-App
 ./gradlew assembleRelease      # → app/build/outputs/apk/release/
 ```
 
-Die App kommt über **Google Play** und aktualisiert sich dort. Dasselbe signierte APK
-liegt als bescheinigte Kopie an jeder Release — **ein Klick, kein Zip, kein GitHub-Konto**:
+Die App kommt **nur über Google Play** und aktualisiert sich dort:
+<https://play.google.com/store/apps/details?id=ch.brickinventoryapp>.
 
-**<https://github.com/addict85/BrickInventory/releases/latest/download/BrickInventory.apk>**
+Jedes Etikett `android-v…` auf `main` signiert das App-Bundle mit dem Upload-Schlüssel und
+liefert es in Play ein
+([Android-Release](https://github.com/addict85/BrickInventory/actions/workflows/android-release.yml));
+die GitHub-Release des Etiketts ist nur ein Eintrag ohne APK. Siehe
+[`docs/ANDROID-RELEASE.md`](docs/ANDROID-RELEASE.md).
 
-Der Link bleibt über alle Builds derselbe: GitHub leitet ihn auf die als
-„Latest“ markierte Release um, und jedes Etikett `android-v…` legt eine neue,
-unveränderliche Release mit dem APK an
-([Android-Release](https://github.com/addict85/BrickInventory/actions/workflows/android-release.yml)).
-Signiert und veröffentlicht wird nur ein Etikett auf `main`; andere Zweige ergeben ein
-unsigniertes APK, das nur als Artefakt des Laufs liegt. Siehe [`docs/ANDROID-RELEASE.md`](docs/ANDROID-RELEASE.md).
-
-Der frühere Link `…/releases/download/apk-neuste/BrickInventory.apk` ist eingefroren
-(Stand 2.11.2026). Eine App, die vor der Umstellung auf Play installiert wurde, findet
-das Update nicht selbst: einmal über Google Play installieren (gleiche Signatur, die Daten bleiben).
+Bis zum 17.12.2026 lag zusätzlich ein APK an jeder Release; die Links
+`…/releases/latest/download/BrickInventory.apk` und `…/apk-neuste/…` liefern keine neue
+Fassung mehr. Eine so installierte App bekommt Updates über Google Play (gleiche Signatur,
+die Daten bleiben): einmal den Play-Eintrag öffnen und aktualisieren
+(`docs/ANDROID-RELEASE.md`, „Umstellung vom 17.12.2026“).
 
 ---
 
@@ -218,9 +223,12 @@ Android-App/   Kotlin + Jetpack Compose, Hilt, Retrofit, CameraX + ML Kit
 
 | | Web-App | Android-App |
 | --- | --- | --- |
-| Sprache | TypeScript (~33 300 Zeilen im Server) | Kotlin (138 Dateien) |
-| Tests | 578 Testdateien | 120 Testdateien, 575 Prüfungen |
+| Sprache | TypeScript (~65 000 Zeilen im Server, mit Kommentaren) | Kotlin (789 Dateien) |
+| Tests | 633 Testdateien | 519 Testdateien, ~2 400 Prüfungen (`@Test`) |
 | Laufzeit | Node 26, PostgreSQL 18 | Android 11+ (API 30) |
+
+Zahlen Stand 17.12.2026 (`git ls-files` über `src/main` und `src/test`/`src/androidTest`
+bzw. `Web-App/test/**/*.test.js`).
 
 Die Begründung einer Änderung steht in ihrer Commit-Nachricht (`git log -p`);
 was Betreiber beim Update tun, in

@@ -56,13 +56,13 @@ Danach:
 | --- | --- |
 | `./gradlew testDebugUnitTest :core-model:test` | JVM-Unit-Tests aller Module (core-model ist reines Kotlin und hat `test`), Bericht je Modul unter `*/build/reports/tests/` |
 | `./gradlew assembleDebug` | `app/build/outputs/apk/debug/app-debug.apk` — mit dem Debug-Schlüssel signiert, als eigenes Paket `ch.brickinventoryapp.debug` neben der Release-App installierbar |
-| `./gradlew assembleRelease` | `app/build/outputs/apk/release/BrickInventory.apk` — minifiziert; signiert nur, wenn die Schlüsselwerte gesetzt sind (siehe unten) |
+| `./gradlew assembleRelease` | `app/build/outputs/apk/release/BrickInventory.apk` — minifiziert; signiert nur, wenn die Schlüsselwerte `BRICK_KEYSTORE_*` gesetzt sind (siehe „Release“) |
 | `./gradlew lintRelease` | `app/build/reports/lint-results-release.html` |
 | `./gradlew resolveLockedClasspaths --write-locks` | erneuert die `gradle.lockfile` je Modul nach einer Änderung an Abhängigkeiten; ohne das bricht der Bau ab, sobald sich eine Fassung ändert |
 | `./gradlew detekt` | Kotlin-Prüfung je Modul, Funde unter `*/build/reports/detekt/detekt.txt`; rot bei jedem Fund |
 | `./gradlew ktlintCheck` / `ktlintFormat` | Nur die ktlint-Regeln (detekt-formatting, Einstellungen aus `detekt.yml`): prüfen bzw. umschreiben; `detekt` prüft sie ohnehin mit |
 | `./gradlew installDebug` | baut und installiert auf dem angeschlossenen Gerät (`adb devices`) |
-| `./gradlew clean` | löscht `app/build/` |
+| `./gradlew clean` | löscht die `build/`-Ordner aller Module (nicht `build-logic/`, das ein eigener Bau ist) |
 
 Unter Windows `gradlew.bat` statt `./gradlew` verwenden.
 
@@ -76,7 +76,9 @@ Benötigte Hosts — hinter einem restriktiven Proxy müssen diese erreichbar se
 
 - `services.gradle.org` (die Gradle-Distribution)
 - `dl.google.com` / `maven.google.com` (AGP, AndroidX, ML Kit, das SDK selbst)
-- `repo1.maven.org` (Kotlin, Retrofit, OkHttp, Coil, Hilt)
+- `maven-central.storage-download.googleapis.com` (Googles Kopie von Maven Central: Kotlin, Retrofit, OkHttp,
+  Coil, Hilt; `settings.gradle.kts` fragt sie zuerst, auch die Robolectric-Tests laden ihr Android von dort)
+- `repo.maven.apache.org` (Maven Central selbst, nur für das, was der Kopie fehlt)
 - `plugins.gradle.org` (Plugin-Auflösung)
 
 ## Erster Start
@@ -106,9 +108,18 @@ Angemeldete Geräte verwaltet die Web-App unter Konto & Einstellungen → Gerät
 - Bilder lädt Coil über den Bild-Client; auf der Platte liegen nur dessen
   verschlüsselter HTTP-Zwischenspeicher und die Vorschau-Ablage.
 
+## Release
+
+Ausgeliefert wird die App **nur über Google Play**: Ein Etikett `android-v…` auf `main` baut das
+App-Bundle, die CI signiert es mit dem Upload-Schlüssel und liefert es in Play ein; Play signiert
+mit dem App-Signaturschlüssel. Ein APK wird nicht veröffentlicht. Lokal signiert
+`assembleRelease` mit eigenen Werten (`BRICK_KEYSTORE_PATH`, `BRICK_KEYSTORE_PASSWORD`,
+`BRICK_KEY_ALIAS`, `BRICK_KEY_PASSWORD`) — nur für eigene Geräte, nicht als zweiter Vertriebsweg.
+Alles Weitere: [../docs/ANDROID-RELEASE.md](../docs/ANDROID-RELEASE.md).
+
 ## Weiter
 
-- [../docs/ANDROID-RELEASE.md](../docs/ANDROID-RELEASE.md) — Release signieren, Zertifikat, Etikett, Beschreibungsschlüssel, Einstellungen in GitHub
+- [../docs/ANDROID-RELEASE.md](../docs/ANDROID-RELEASE.md) — Release über Google Play, Upload-Schlüssel, Zertifikat, Etikett, Einstellungen in GitHub und Play; lokal signieren
 - [docs/CI.md](docs/CI.md) — Continuous Integration, Testarten, Abhängigkeiten und Lieferkette
 - [docs/SECURITY.md](docs/SECURITY.md) — Datenschutz, Netz, Daten auf dem Gerät, Manipulationsschutz
 - [docs/MODULES.md](docs/MODULES.md) — Module und ihre Grenzen

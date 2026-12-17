@@ -116,6 +116,7 @@ async function checkMinimumVersion(client: import('pg').ClientBase): Promise<voi
   if (!newEnough)
     throw new Error(
       `the database is older than migration ${MINIMUM_VERSION}. First update to a version from before the ` +
-        'removal of the earlier start stages, then to this one (UPGRADE.md#stichtag-0050).',
+        'removal of the earlier start stages (main at a529cb3), start it once until "schema up to date", then to this ' +
+        'one (UPGRADE.md#stichtag-0050).',
     );
 }

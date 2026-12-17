@@ -141,9 +141,9 @@ function buildFoundation(db: Db, { imageWorker, sources, config, clock }: Assign
   );
   const devices = createDevices({ db, clock, config, jobQueue, readContract: accountRead }, show('devices'));
   const factors = createFactors({ db, clock, config, settings }, show('factors'));
-  const account = createAccount(
+  const { account, login, registration, accountAdmin, accesses } = createAccount(
     { db, clock, config, settings, jobQueue, household, mail, throttle, devices, factors, endShares: endAllShares },
-    show('account'),
+    show,
   );
   const profile = createProfile({ db, clock, config, settings, account, mail }, show('profile'));
   const idempotency = createIdempotency({ db, clock }, show('idempotency'));
@@ -196,6 +196,10 @@ function buildFoundation(db: Db, { imageWorker, sources, config, clock }: Assign
     devices,
     factors,
     account,
+    login,
+    registration,
+    accountAdmin,
+    accesses,
     profile,
     idempotency,
     externalSources,
@@ -210,7 +214,8 @@ function buildAreas(db: Db, components: Assigned): Services {
   const show = inspectIn(components.contexts);
   const foundation = buildFoundation(db, components, show);
   const { throttle, settings, mail, jobQueue, household, factors } = foundation;
-  const { account, idempotency, externalSources, images, catalog, catalogSync, instructions } = foundation;
+  const { account, accountAdmin, idempotency, externalSources, images, catalog, catalogSync, instructions } =
+    foundation;
   const { config, clock } = components;
   // The finances read the inventory and the wanted list through the owners' own repositories.
   const financeReadModel = (d: DbInterface) => ({ ...inventoryFinanceReadModel(d), ...wantedFinanceReadModel(d) });
@@ -267,7 +272,7 @@ function buildAreas(db: Db, components: Assigned): Services {
   // The wanted list sits above the sets; it moves its rows when a set number moves.
   sets.atAccountRenumbered((d, uid, from, to) => wanted.over(d).renumberWanted(uid, from, to));
   const vouchers = createVouchers(
-    { db, clock, settings, account, externalSources, throttle, jobQueue },
+    { db, clock, settings, accountAdmin, externalSources, throttle, jobQueue },
     show('vouchers'),
   );
   const collection = createCollection(
@@ -282,6 +287,7 @@ function buildAreas(db: Db, components: Assigned): Services {
       jobQueue,
       factors,
       account,
+      accountAdmin,
       idempotency,
       catalog,
       catalogSync,
@@ -325,7 +331,7 @@ export function wireProcess(): { db: Db; services: Services } {
   const db = createDb(dbConfigFromEnvironment(k), {
     firstStart: async () => {
       if (!finished.d) throw new Error('first start before the wiring');
-      await finished.d.account.createStartAdmin();
+      await finished.d.registration.createStartAdmin();
     },
   });
   finished.d = buildServices(db, { config: k });

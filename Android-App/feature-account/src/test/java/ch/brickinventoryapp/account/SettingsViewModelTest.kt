@@ -11,6 +11,7 @@ import ch.brickinventoryapp.model.domain.AlarmDirection
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.Money
+import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.testing.TestServices
 import ch.brickinventoryapp.state.testing.shown
@@ -171,7 +172,9 @@ class SettingsViewModelTest {
 
     @Test
     fun `a redeemed invitation loads status and household accounts`() {
-        val vm = t.track(HouseholdViewModel(t.session, t.filter(), t.sync, testHouseholdRepository(t.api))).shown { it.householdState }
+        val vm = t.track(
+            HouseholdViewModel(t.session, t.filter(), t.sync, testHouseholdRepository(t.api), Clock.System)
+        ).shown { it.householdState }
         join(vm, " ABC123 ")
         assertTrue("accounts there", t.viewport.accounts.value.householdMembers.size == 2)
         assertTrue("status there", vm.householdState.value.status?.isSub == true)
@@ -211,7 +214,7 @@ class SettingsViewModelTest {
     }
 
     private fun householdVm() =
-        t.track(HouseholdViewModel(t.session, t.filter(), t.sync, testHouseholdRepository(t.api))).shown { it.householdState }
+        t.track(HouseholdViewModel(t.session, t.filter(), t.sync, testHouseholdRepository(t.api), Clock.System)).shown { it.householdState }
 
     private fun redeemBodies() = paths.requests.indices.filter {
         paths.requests[it].endsWith(
@@ -275,7 +278,9 @@ class SettingsViewModelTest {
         paths.responses["/api/v2/settings/household/redeem"] =
             """{"success":false,"code":"too_many_failed_attempts","error":"Bitte in 5 Min. erneut"}"""
         paths.codes["/api/v2/settings/household/redeem"] = 429
-        val vm = t.track(HouseholdViewModel(t.session, t.filter(), t.sync, testHouseholdRepository(t.api))).shown { it.householdState }
+        val vm = t.track(
+            HouseholdViewModel(t.session, t.filter(), t.sync, testHouseholdRepository(t.api), Clock.System)
+        ).shown { it.householdState }
         join(vm, "ABC123")
         assertTrue("Response", vm.householdState.value.fetch is Load.Failure)
         assertEquals("Bitte in 5 Min. erneut", vm.householdState.value.fetch.errorMessage.text)

@@ -7,8 +7,8 @@ import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 import { failDomain } from '../../src/infra/errorTexts';
 
-export function buildSecondFactorRouter(d: Pick<Services, 'account' | 'factors'>) {
-  const router = contractRouter('/api/v2/auth', accessGuards(d.account));
+export function buildSecondFactorRouter(d: Pick<Services, 'account' | 'login' | 'accesses' | 'factors'>) {
+  const router = contractRouter('/api/v2/auth', accessGuards(d));
 
   router.endpoint('GET /api/v2/auth/second-factor', async req => {
     return await d.factors.status(signedInUserId(req));
@@ -17,8 +17,8 @@ export function buildSecondFactorRouter(d: Pick<Services, 'account' | 'factors'>
   router.endpoint('POST /api/v2/auth/second-factor/setup', async (req, res) => {
     const uid = signedInUserId(req);
     if (await d.factors.isActive(uid)) failDomain('conflict', 'second_factor_already_active');
-    const forced = await secondFactorRequired(d.account, req);
-    await requireStepUp(d.account, req, res, forced ? 'second_factor_setup' : undefined);
+    const forced = await secondFactorRequired(d, req);
+    await requireStepUp(d, req, res, forced ? 'second_factor_setup' : undefined);
     const secret = await d.factors.beginSetup(uid);
     if (!secret) failDomain('conflict', 'second_factor_already_active');
     const u = await d.account.accountSummary(uid);
@@ -29,11 +29,11 @@ export function buildSecondFactorRouter(d: Pick<Services, 'account' | 'factors'>
   // could just as well change the password; requiring a session would protect nothing.
   router.endpoint('POST /api/v2/auth/second-factor/confirm', async req => {
     const uid = signedInUserId(req);
-    const r = await d.account.confirmThrottled(uid, accessOf(req), { kind: 'setup', code: req.input.code });
+    const r = await d.login.confirmThrottled(uid, accessOf(req), { kind: 'setup', code: req.input.code });
     if (!r.ok) failDomain(r.refusal.kind, r.refusal.code, r.refusal.vars);
     const codes = r.codes;
     const header = String(req.headers.authorization || '');
-    const { version } = await d.account.sessions.endOther(uid, {
+    const { version } = await d.accesses.endOther(uid, {
       session: req.session?.userId ? req.sessionID : null,
       token: header.startsWith('Bearer ') ? header.slice(7) : null,
       accesses: true,
@@ -46,7 +46,7 @@ export function buildSecondFactorRouter(d: Pick<Services, 'account' | 'factors'>
   router.endpoint('POST /api/v2/auth/second-factor/disable', async (req, res) => {
     const uid = signedInUserId(req);
     if (!(await d.factors.isActive(uid))) failDomain('conflict', 'second_factor_not_active');
-    await requireStepUp(d.account, req, res);
+    await requireStepUp(d, req, res);
     await d.factors.disable(uid);
     d.account.hintInBackground(uid, 'second_factor_disabled');
     return {};
@@ -55,7 +55,7 @@ export function buildSecondFactorRouter(d: Pick<Services, 'account' | 'factors'>
   router.endpoint('POST /api/v2/auth/second-factor/codes', async (req, res) => {
     const uid = signedInUserId(req);
     if (!(await d.factors.isActive(uid))) failDomain('conflict', 'second_factor_not_active');
-    await requireStepUp(d.account, req, res);
+    await requireStepUp(d, req, res);
     return { codes: await d.factors.renewCodes(uid) };
   });
   return router;

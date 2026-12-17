@@ -27,8 +27,8 @@ const { dataOrSkip } = require('../helpers/db');
 const db = testData();
 const argon2 = require('@node-rs/argon2');
 const bcrypt = require('bcryptjs');
-const { checkCredentials } = _req('src/account/loginCheck.js');
-const { hashPassword } = _req('src/account/passwordHash.js');
+const { checkCredentials } = _req('src/account/login/loginCheck.js');
+const { hashPassword } = _req('src/account/credentials/passwordHash.js');
 
 /** Minimal request: checkCredentials only needs the IP of it (counter). */
 const request = (i = 7) => ({ ip: `203.0.113.${i}`, headers: {}, socket: {} });
@@ -75,8 +75,8 @@ test('an unknown login name computes the same hash as a wrong password', async t
 
 test('with an old bcrypt hash in the table, every path runs one argon2 and one bcrypt compare', async t => {
   if (!(await dataOrSkip(t, _req))) return;
-  const { bcryptPool } = _req('src/account/bcryptLimit.js');
-  const { legacyHashesChanged } = _req('src/account/loginCheck.js');
+  const { bcryptPool } = _req('src/account/credentials/hashLimit.js');
+  const { legacyHashesChanged } = _req('src/account/login/loginCheck.js');
   const names = ['zeit_alt', 'zeit_neu'];
   const legacyHash = bcrypt.hashSync('richtigesPasswort1', 12);
   const currentHash = await hashPassword('richtigesPasswort1');

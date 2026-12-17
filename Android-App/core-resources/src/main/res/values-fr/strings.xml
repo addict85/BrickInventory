@@ -150,8 +150,7 @@
     <!-- ══════════════ Gallery screen ══════════════ -->
     <string name="gallery_search_placeholder">Rechercher…</string>
     <string name="gallery_no_sets">Pas encore de sets</string>
-    <string name="gallery_empty_hint">Ajoute ton premier set par son numéro ou scanne le code-barres sur la boîte. Si aucun détail n’apparaît, il manque peut-être encore la clé Rebrickable sur le serveur. C’est la personne qui gère le serveur qui la saisit.</string>
-    <string name="gallery_empty_hint_admin">Ajoute ton premier set par son numéro ou scanne le code-barres sur la boîte. Si aucun détail n’apparaît, il manque peut-être encore la clé Rebrickable gratuite sur le serveur. Vérifie sous Plus → Administration du serveur → Rebrickable.</string>
+    <string name="gallery_empty_hint">Ajoute ton premier set – tape son numéro ou scanne le code-barres sur la boîte.</string>
     <string name="gallery_add_first">Ajouter ton premier set</string>
     <string name="gallery_no_results">Aucun résultat pour « %1$s »</string>
     <string name="gallery_quantity_badge">×%1$d</string>
@@ -501,7 +500,7 @@
     <string name="logout_remove_shares">Retirer aussi les collections partagées avec moi</string>
     <string name="main_menu_change_server">Changer de serveur</string>
     <string name="vm_settings_saved">Paramètres enregistrés</string>
-    <string name="vm_catalog_key_missing">Le serveur ne peut pas rechercher %1$s : aucune clé Rebrickable n’est configurée. Saisis les détails à la main.</string>
+    <string name="vm_catalog_key_missing">Le serveur ne peut pas rechercher %1$s : aucune clé Rebrickable n’est encore configurée. Un admin la saisit sous Plus → Administration du serveur → Rebrickable. D’ici là, saisis les détails à la main.</string>
     <string name="vm_catalog_throttled">Rebrickable limite les requêtes en ce moment. Réessaie dans une minute ou saisis %1$s à la main.</string>
     <string name="vm_catalog_unreachable">Le serveur ne peut pas joindre Rebrickable en ce moment. Réessaie plus tard ou saisis %1$s à la main.</string>
     <string name="vm_catalog_not_loaded">Le catalogue du serveur n’est pas encore chargé. Saisis %1$s à la main.</string>
@@ -1081,18 +1080,18 @@
     <string name="cert_title_first_contact">Faire confiance à ce serveur ?</string>
     <string name="cert_title_unknown">Certificat inconnu</string>
     <string name="cert_title_changed">Le certificat du serveur a changé</string>
-    <string name="cert_text_first_contact_type">Première connexion à %1$s – un faux certificat aurait la même apparence. Scanne le code QR de la web app (menu sous ton nom → Android app).</string>
-    <string name="cert_first_contact_input">Dans le navigateur de ton ordinateur : cadenas à côté de l’adresse → détails du certificat → certificat le plus haut → « Clé publique, SHA-256 ». Tape les 32 derniers caractères ; les deux-points et les espaces n’ont pas d’importance.</string>
-    <string name="cert_text_unknown">Le certificat de %1$s est auto-émis ou provient de ta propre autorité. Confirme-le avec le code QR de la web app.</string>
-    <string name="cert_text_changed">%1$s présente un autre certificat qu’avant ; rien n’a été envoyé. Accepte-le seulement si tu as toi-même modifié le serveur.</string>
-    <string name="cert_previous">Confirmé auparavant</string>
+    <string name="cert_text_first_contact_type">Première connexion à %1$s. Pour que personne ne s’interpose, confirme le serveur une fois avec le code QR de la web app.</string>
+    <string name="cert_first_contact_input">Sans caméra : dans les détails du certificat de cette page, le navigateur de ton ordinateur affiche la « Clé publique (SHA-256) » du certificat le plus haut. Tape ici ses 32 derniers caractères ; les deux-points et les espaces n’ont pas d’importance.</string>
+    <string name="cert_text_unknown">%1$s utilise un certificat créé par lui-même. Pour que personne ne s’interpose, confirme-le une fois avec le code QR de la web app.</string>
+    <string name="cert_text_changed">%1$s présente un autre certificat qu’avant ; rien n’a été envoyé. Accepte-le seulement si tu as toi-même modifié le serveur.</string>
+    <string name="cert_previous">Code de contrôle confirmé auparavant</string>
     <string name="cert_trust">Faire confiance à ce certificat</string>
     <string name="cert_trust_new">Accepter le nouveau certificat</string>
-    <string name="cert_title_key_new">Le serveur a une nouvelle clé</string>
-    <string name="cert_text_key_new">%1$s a une nouvelle clé ; rien n’a été envoyé. C’est normal après un renouvellement – sinon, ne l’accepte pas.</string>
+    <string name="cert_title_key_new">Le serveur a un nouveau certificat</string>
+    <string name="cert_text_key_new">%1$s présente un nouveau certificat ; rien n’a été envoyé. C’est normal après un renouvellement – confirme-le avec un nouveau code QR.</string>
     <string name="cert_user_ca">Utiliser plutôt une autorité installée sur cet appareil</string>
-    <string name="cert_changed_input">Dans la web app, dans le menu sous ton nom → Android app → Server certificate, tu trouves le code de contrôle (32 caractères, p. ex. 3FA2 81C0…). Tape-le ici ; les espaces n’ont pas d’importance.</string>
-    <string name="cert_key_new_input">Dans le navigateur de ton ordinateur : détails du certificat → certificat le plus bas (celui du serveur) → « Clé publique, SHA-256 ». Tape les 32 derniers caractères de la nouvelle valeur ; les deux-points n’ont pas d’importance.</string>
+    <string name="cert_changed_input">Dans la web app, menu sous ton nom → App Android → Certificat du serveur affiche le « Code de contrôle pour l’app » (32 caractères en blocs de quatre, p. ex. 3FA2 81C0 …). Tape-le ici ; les espaces n’ont pas d’importance.</string>
+    <string name="cert_key_new_input">Sans caméra : dans les détails du certificat de cette page, le navigateur de ton ordinateur affiche la « Clé publique (SHA-256) » du certificat le plus bas (celui du serveur). Tape ici ses 32 derniers caractères ; les deux-points et les espaces n’ont pas d’importance.</string>
     <string name="cert_changed_qr">Sinon, scanne un nouveau code QR de la web app.</string>
     <string name="cert_scan_qr">Scanner le code QR</string>
     <string name="cert_manual_compare">Sans code QR : taper l’empreinte</string>
@@ -1103,7 +1102,7 @@
     <string name="cert_scan_not_code">Ce n’est pas un code QR de la web app. Scanne le code dans le menu sous ton nom → Android app.</string>
     <string name="cert_scan_without_leaf">Ce code QR n’indique aucun certificat de serveur : la web app tourne sans https ou est plus ancienne que l’app. Compare sans code QR.</string>
     <string name="cert_scan_unknown_version">Cette version de l’app ne connaît pas ce code de certificat. Mets l’app à jour ou compare l’empreinte à la main.</string>
-    <string name="cert_unknown_input">Dans la web app, dans le menu sous ton nom → Android app → Server certificate, tu trouves le code de contrôle (32 caractères, p. ex. 3FA2 81C0…). Tape-le ici ; les espaces n’ont pas d’importance.</string>
+    <string name="cert_unknown_input">Dans la web app, menu sous ton nom → App Android → Certificat du serveur affiche le « Code de contrôle pour l’app » (32 caractères en blocs de quatre, p. ex. 3FA2 81C0 …). Tape-le ici ; les espaces n’ont pas d’importance.</string>
     <string name="cert_input_wrong">Cela ne correspond pas à l’empreinte de ce serveur.</string>
     <string name="cert_input_too_short">Caractères saisis : %1$d sur %2$d.</string>
     <string name="cert_input_counter">%1$d/%2$d</string>
@@ -1264,7 +1263,10 @@
     <string name="outbox_held_title">Non appliqué</string>
     <string name="outbox_held_hint">Le serveur n’a pas repris ces modifications. Décide pour chacune ; d’ici là, l’état du serveur s’applique.</string>
     <string name="outbox_held_conflict">modifié ailleurs entre-temps</string>
+    <string name="outbox_held_expired">trop ancienne, veuillez vérifier</string>
+    <string name="outbox_send_as_new">Envoyer comme nouvelle modification</string>
     <string name="outbox_held_refused">non accepté par le serveur : %1$s</string>
+    <string name="outbox_held_forbidden">Pas d’autorisation, par exemple parce que le partage est en lecture seule. Renvoyer n’y change rien – abandonne la modification.</string>
     <string name="outbox_server_state">Voir l’état du serveur</string>
     <string name="outbox_apply_anyway">Appliquer quand même ma modification</string>
     <string name="outbox_retry">Réessayer</string>
@@ -1314,7 +1316,7 @@
         <item quantity="other">Étape %1$d sur %2$d : %3$s</item>
     </plurals>
     <string name="alerts_intro_more">Tu es averti une fois par franchissement — la même alerte ne peut se déclencher à nouveau qu’après que le prix est repassé de l’autre côté.</string>
-    <string name="zf_required_short">Les droits d’administrateur exigent un deuxième facteur.</string>
+    <string name="zf_required_short">Ce compte exige un deuxième facteur.</string>
     <string name="zf_share">Partager</string>
     <string name="zf_codes_save">Enregistrer comme fichier</string>
     <string name="zf_share_title">Codes de récupération</string>
@@ -1632,6 +1634,10 @@
     <string name="share_redeem_text">Quelqu’un partage avec toi sa collection sur %1$s, en lecture seule. Pour l’ouvrir sur cet appareil, nous envoyons un code à l’adresse e-mail avec laquelle tu as été invité.</string>
     <string name="share_redeem_server">Serveur : %1$s</string>
     <string name="share_redeem_local">Cette adresse se trouve sur cet appareil ou dans un réseau local. N’ouvre le partage que si tu sais qui partage depuis là.</string>
+    <string name="share_foreign_title">Serveur étranger</string>
+    <string name="share_foreign_text">Ce lien mène à %1$s, pas à ton propre serveur. Ce qu’il affiche vient de là et non de ta collection. Ne continue que si tu attends une invitation de ce serveur.</string>
+    <string name="share_foreign_trust">Faire confiance à ce serveur</string>
+    <string name="share_foreign_cancel">Annuler</string>
     <string name="share_send_code">Envoyer le code</string>
     <string name="share_code_sent">Nous t’avons envoyé un code par e-mail. Il est valable 15 minutes.</string>
     <string name="share_code_label">Code de l’e-mail</string>

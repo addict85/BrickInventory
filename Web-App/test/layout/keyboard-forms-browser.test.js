@@ -19,6 +19,12 @@
  *   O  focusIfDa() without el.focus() → red: “focus after undo” (stays on the heading)
  *   P  #tab-monitor .mon-buttons .btn without hyphens:manual → red: “cancel on one line” (42 > 33 px)
  *
+ * Counter-checks (17.12.2026, intended):
+ *   Q  `value_desc` dropped from VALUE_SORTS in src/sets/read.ts → red: “table of the sets” (market value
+ *      not sorted descending)
+ *   R  the sticky rule `main .tw > .dt > thead th` removed from styles.css → red: “table of the sets”
+ *      (column heads scroll away)
+ *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -175,6 +181,25 @@ async function setsTable(_t, a) {
       await b.evaluate(`document.activeElement.dataset.arg`),
       'name',
       'Focus not on the header after sorting',
+    );
+
+    // Money columns sort on the server too, the largest first; the head stays in view.
+    const known = ['75192-1', '10294-1', '21318-1', '10300-1'];
+    const order = `[...document.querySelectorAll('#gallery tbody tr')].map(z => z.dataset.arg).filter(n => ${JSON.stringify(known)}.includes(n))`;
+    const column = (/** @type {string} */ f) =>
+      `document.querySelector('#gallery [data-arg="${f}"]').closest('th').getAttribute('aria-sort')`;
+    await b.evaluate(`document.querySelector('#gallery [data-click="sortSets"][data-arg="value"]').click(); true`);
+    await until(`${column('value')} === 'descending'`, 'Marktwert absteigend');
+    await a.settle();
+    assert.deepEqual(await b.evaluate(order), known, 'market value not sorted descending');
+    await b.evaluate(`document.querySelector('#gallery [data-click="sortSets"][data-arg="pnl"]').click(); true`);
+    await until(`${column('pnl')} === 'descending'`, 'Gewinn absteigend');
+    await a.settle();
+    assert.deepEqual((await b.evaluate(order)).slice(0, 2), ['75192-1', '10294-1'], 'profit not sorted descending');
+    assert.equal(
+      await b.evaluate(`getComputedStyle(document.querySelector('#gallery thead th')).position`),
+      'sticky',
+      'column heads scroll away',
     );
   } finally {
     await b.evaluate(`(() => { const s = document.getElementById('gsort'); s.value = 'added_desc';

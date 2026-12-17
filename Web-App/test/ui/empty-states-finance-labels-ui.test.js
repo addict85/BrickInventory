@@ -10,6 +10,7 @@
  *   A  `second:` removed from galleryEmpty (set-cards.js) → red: “empty collection: own import button”
  *   E  (11.12.2026) the button again with its own text and the import icon → red: the same test (two
  *      different „Importieren“)
+ *   F  (17.12.2026) gallery.empty_hint again with „oder einer BrickLink-XML-Liste“ → red: the same test
  *   B  in finances.js `G('fin-more').hidden = empty;` removed → red: “finances without data: no fold-out”
  *   C  priceStatusBadge again returns the check mark for a normal price → red: “status column only for deviations, …”
  *   D  in value-curve.js the badge again before the period label → red:
@@ -37,7 +38,10 @@ test('empty collection: own import button', async () => {
       menu.querySelector('.import-file use').getAttribute('href'),
     );
     assert.ok(btn.classList.contains('only-phone'), 'shown next to the labelled menu on wide screens');
-    assert.match(o.d.querySelector('#gallery .empty p').textContent, /CSV-Datei.*BrickLink-XML/);
+    // The sets import reads CSV only; the hint promises no BrickLink XML.
+    const hint = o.d.querySelector('#gallery .empty p').textContent;
+    assert.match(hint, /CSV-Datei/);
+    assert.doesNotMatch(hint, /BrickLink-XML/);
     btn.click();
     assert.ok(await waitFor(() => o.d.querySelector('#tab-gallery details.import-menu').open), 'menu stays shut');
   } finally {

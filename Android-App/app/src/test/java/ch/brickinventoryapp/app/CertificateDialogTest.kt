@@ -18,7 +18,9 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.app.ui.components.CertificateDialog
 import ch.brickinventoryapp.app.ui.components.CodeScan
+import ch.brickinventoryapp.app.ui.components.checkCode
 import ch.brickinventoryapp.app.ui.components.closable
+import ch.brickinventoryapp.app.ui.components.fingerprintBlocks
 import ch.brickinventoryapp.model.trust.CertificateUnresolved
 import ch.brickinventoryapp.model.trust.CodeCheck
 import ch.brickinventoryapp.model.trust.Transcript
@@ -74,6 +76,9 @@ import java.util.Base64
  *   (q) cert_text_first_contact_type back to the former 162-character text → red “every explanation …”
  *   (r) cert_manual_compare back to „Ohne QR-Code“ / “Without QR code” → red “the way without a QR code
  *       names the fingerprint …”
+ *   (s) 17.12.2026, to be seen red in the next run: FingerprintDisplay and CodeDeviationDialog back to
+ *       fingerprintReadable() (colon pairs) → red “a changed key shows the previously confirmed check code …”
+ *       and “if the server deviates from the code …”
  */
 @RunWith(RobolectricTestRunner::class)
 class CertificateDialogTest {
@@ -173,6 +178,14 @@ class CertificateDialogTest {
     }
 
     @Test
+    fun `a changed key shows the previously confirmed check code in blocks of four`() {
+        val before = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+        show(CertificateUnresolved.Kind.CHANGED, expected = before)
+        assertEquals("0000 0000 0000 0000 0000 0000 0000 0000", checkCode(before))
+        assertEquals("the previous check code as the web app showed it", 1, shown(checkCode(before)))
+    }
+
+    @Test
     fun `without a known CA only the beginning is shown`() {
         show(CertificateUnresolved.Kind.UNKNOWN_CA)
         assertEquals(0, shown(hex.takeLast(47)))
@@ -184,8 +197,8 @@ class CertificateDialogTest {
         val aloud = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
         show(CertificateUnresolved.Kind.CODE_MISMATCH, expected = aloud)
         compose.onNodeWithText(ctx.getString(R.string.cert_title_code_mismatch)).assertExists()
-        assertEquals("the server's value is shown in full", 1, shown(hex))
-        assertEquals("the code's value is shown in full", 1, shown(fingerprintReadable(aloud)))
+        assertEquals("the server's value is shown in full, in blocks of four", 1, shown(fingerprintBlocks(fp)))
+        assertEquals("the code's value is shown in full, in blocks of four", 1, shown(fingerprintBlocks(aloud)))
         assertEquals("no button to trust", 0, shown(ctx.getString(R.string.cert_trust)))
         assertEquals(
             "no field to type it in",

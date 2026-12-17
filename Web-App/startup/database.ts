@@ -80,6 +80,7 @@ export async function checkAccountProof(
 
 /** The marker in the run state. A restored older backup does not bring it
  * along; then the conversion runs again on the next start. */
+// compat: secrets-v1-upgrade
 export const LEGACY_STOCK_BRAND = 'altbestand_v2';
 
 /** Once per database, before the first request and without a way out: decrypt()

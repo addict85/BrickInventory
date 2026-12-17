@@ -17,7 +17,7 @@
  *   F  BACKUP_PLAINTEXT no longer respected (branch deleted) → red:
  *      “unencrypted only with BACKUP_PLAINTEXT=yes"
  * Counter-checks (measured 04.11.2026, each alone):
- *   G  scripts/backup.sh at state 5c2e641 (gzip/tar write to the target, age
+ *   G  scripts/ops/backup.sh at state 5c2e641 (gzip/tar write to the target, age
  *      afterwards) → red: “there is never plaintext at the target, not even during the backup” (db_….sql.gz seen)
  *   H  in backup.sh the removal of $PART in the trap deleted → red: “a dump without an end marker leaves nothing at the target”
  *   I  in restore.sh the pre-pass against backslash lines deleted → red:
@@ -70,8 +70,8 @@ exit 0
   const recipient = hasAge ? fs.readFileSync(identity, 'utf8').match(/public key: (age1\w+)/)[1] : 'age1probe';
   const env = { ...process.env, PATH: `${bin}:${process.env.PATH}` };
   const scriptList = {
-    'backup.sh': path.join(ROOT, 'scripts', 'backup.sh'),
-    'restore.sh': path.join(ROOT, 'scripts', 'restore.sh'),
+    'backup.sh': path.join(ROOT, 'scripts', 'ops', 'backup.sh'),
+    'restore.sh': path.join(ROOT, 'scripts', 'ops', 'restore.sh'),
   };
   const run = (script, args, more = {}, input = '') =>
     spawnSync('sh', [scriptList[script], ...args], {
@@ -311,7 +311,7 @@ test('an unreadable file under data/ aborts before the dump', t => {
     fs.chownSync(secret, 0, 0);
     const script = path.join(a.tmp, 'backup.sh');
     for (const f of ['backup.sh', 'data-key-location.sh', 'env-setting.sh'])
-      fs.copyFileSync(path.join(ROOT, 'scripts', f), path.join(a.tmp, f));
+      fs.copyFileSync(path.join(ROOT, 'scripts', 'ops', f), path.join(a.tmp, f));
     fs.chmodSync(script, 0o755);
     r = spawnSync('setpriv', ['--reuid=65534', '--regid=65534', '--clear-groups', 'sh', script, a.target], {
       cwd: a.work,

@@ -5,6 +5,7 @@ import { GenericResponse } from './shared';
 import {
   PasskeyCreated,
   PasskeyList,
+  PasskeyOnlyState,
   PasskeyOptions,
   SecondFactorCodes,
   SecondFactorSetup,
@@ -249,7 +250,7 @@ const txt = (n: number) => z.string().max(n).optional();
 const linkToken = (max: number, code: 'cancel_link_invalid' | 'approval_link_invalid') =>
   input.requiredText(max, 'conflict', code);
 const optionalText = (n: number) => z.string().max(n).nullable().optional();
-/** For an admin account: from when the change applies (src/account/adminActions.ts). */
+/** For an admin account: from when the change applies (src/account/admin/adminActions.ts). */
 export const AdminRoute = Success.extend({ effective_at: z.string().optional() });
 const PASSWORD = 1024;
 const code = z
@@ -509,6 +510,13 @@ export const routes = {
   },
   'GET /api/v2/auth/passkeys': { access: 'login', small: true, response: PasskeyList },
   'DELETE /api/v2/auth/passkeys/:id': { access: 'login', response: Deleted, ...stepUpProof() },
+  // Both directions take the step-up: switching off reopens the password, switching on locks other devices out.
+  'PUT /api/v2/auth/passkey-only': {
+    access: 'login',
+    clients: CALLERS.webFeature,
+    response: PasskeyOnlyState,
+    ...stepUpProof({ enabled: z.boolean() }),
+  },
   'POST /api/v2/auth/passkey/register/options': { access: 'login', response: PasskeyOptions, ...stepUpProof() },
   'POST /api/v2/auth/passkey/register': {
     access: 'login',

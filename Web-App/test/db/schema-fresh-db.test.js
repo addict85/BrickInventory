@@ -155,7 +155,7 @@ test('fresh database', { concurrency: 1, timeout: 180_000 }, async t => {
   });
 
   await t.test('db/schema-snapshot.sql shows the schema that results', async () => {
-    const { schemaText, OUT_FILE: FILE } = require(path.join(ROOT, 'scripts', 'schema-snapshot.js'));
+    const { schemaText, OUT_FILE: FILE } = require(path.join(ROOT, 'scripts', 'generate', 'schema-snapshot.js'));
     const checkedIn = require('node:fs').readFileSync(FILE, 'utf8');
     assert.equal(
       await schemaText(db),

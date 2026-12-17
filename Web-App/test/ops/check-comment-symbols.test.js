@@ -1,5 +1,5 @@
 /**
- * scripts/check-comment-symbols.js on planted files: a name in a comment must exist as code somewhere;
+ * scripts/checks/check-comment-symbols.js on planted files: a name in a comment must exist as code somewhere;
  * names in code, tests and SQL count as known, names that only occur in comments do not.
  *
  * Counter-checks (measured 12.12.2026 and 16.12.2026, each alone):
@@ -15,7 +15,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { staleNames } = require('../../scripts/check-comment-symbols.js');
+const { staleNames } = require('../../scripts/checks/check-comment-symbols.js');
 
 /** @param {Record<string, string>} files */
 function check(files) {

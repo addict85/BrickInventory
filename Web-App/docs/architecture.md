@@ -1,13 +1,13 @@
 # Architektur der Web-App
 
 Wo was hingehört. Die Regeln selbst prüfen Werkzeuge: Importe und Schichten
-`.dependency-cruiser.cjs` mit der Rangfolge aus `scripts/layers.js` (`npm run deps`),
+`.dependency-cruiser.cjs` mit der Rangfolge aus `scripts/checks/layers.js` (`npm run deps`),
 Verbote im Code Biome (`biome.json`, `biome/*.grit`), Typen `tsc` (streng), Freigabe-
 und Workflow-Eigenschaften `.github/scripts/release-guard.js`. `npm run lint` prüft
-dazu, dass die Gegenproben der Tests (`scripts/check-counter-checks.js`) und die in
-Kommentaren genannten Namen (`scripts/check-comment-symbols.js`) noch existieren. Die Übersicht
-aller eigenen Regeln mit Werkzeug und Gegenprobe steht als Daten in `scripts/rules.json`
-(vollständig gehalten von `scripts/check-rules.js`), lesbar mit Beispielen in
+dazu, dass die Gegenproben der Tests (`scripts/checks/check-counter-checks.js`) und die in
+Kommentaren genannten Namen (`scripts/checks/check-comment-symbols.js`) noch existieren. Die Übersicht
+aller eigenen Regeln mit Werkzeug und Gegenprobe steht als Daten in `scripts/checks/rules.json`
+(vollständig gehalten von `scripts/checks/check-rules.js`), lesbar mit Beispielen in
 [`docs/checks.md`](checks.md).
 
 ## Sprachen und Typprüfung
@@ -16,13 +16,20 @@ aller eigenen Regeln mit Werkzeug und Gegenprobe steht als Daten in `scripts/rul
 |---|---|---|---|
 | Server (`server.ts`, `src/`, `routes/`, `jobs/`, `db/`, `clients/`, `startup/`) | TypeScript | `npm run typecheck` (`tsconfig.json`, streng) | `scripts/build-ts.js` (esbuild) nach `dist/` |
 | Oberfläche (`public/js/`, `public/i18n.js`) | JavaScript mit JSDoc-Typen, ES-Module | `npm run typecheck:frontend` (`tsconfig.frontend.json`, `checkJs`, streng; die zwei klassischen Skripte über `tsconfig.frontend-scripts.json`) | `scripts/build-frontend.js` (esbuild) zum Bündel |
-| Tests (`test/`) | JavaScript, CommonJS | `npm run typecheck:tests` (`tsconfig.test.json`, `checkJs`, streng ohne `noImplicitAny` und `strictNullChecks`) | laufen gegen `dist/` (`buildAndRequire`) |
+| Tests (`test/`) | JavaScript, CommonJS | `npm run typecheck:tests` (`tsconfig.test.json`, `checkJs`, streng; `noImplicitAny` und `strictNullChecks` über `scripts/checks/check-test-strictness.js` für alle Dateien ausser der schrumpfenden Liste `test/strictness-exceptions.json`) | laufen gegen `dist/` (`buildAndRequire`) |
 | Werkzeuge (`scripts/`) | JavaScript, CommonJS | Biome; die von der Oberfläche geladenen über `tsconfig.frontend-scripts.json` | — |
 
 Die Typen des API-Vertrags kommen für alle drei aus einer Quelle: `src/contract`
 (zod) für den Server, das daraus erzeugte `frontend-types/contract.d.ts` für
 Oberfläche und Tests. Eigene Typen der Oberfläche stehen in `frontend-types/ui.d.ts`
 und `api.d.ts`, Ergänzungen fremder Pakete in `types/augmentations.d.ts`.
+
+`scripts/` ist nach Zweck geteilt: `checks/` (Prüfungen für `npm run lint`/`deps`, mit
+ihren Daten wie `rules.json` und `layers.js`), `generate/` (alles, was Dateien erzeugt:
+Vertrag, Kotlin-Typen, Wortlisten, Schema-Abzug), `ops/` (Betrieb: Sicherung, Schlüssel,
+Zertifikate, Lasttest, Demo). Bau und Testlauf (`build-ts.js`, `build-frontend.js`, `version.js`,
+`test-run.js`, `coverage.js`) bleiben oben. Die Betriebsskripte unter ihrem alten Pfad
+(`scripts/ops/backup.sh` …) leiten nur noch weiter (`compat.json`, `script-old-paths`).
 
 **Warum die Oberfläche JavaScript bleibt:** Der Browser lädt genau den Code, den
 jsdom und Chrome in den Tests ausführen; esbuild bündelt nur. JSDoc mit `checkJs`
@@ -39,7 +46,7 @@ wie der Betrieb.
 |---|---|
 | `web` | HTTP: Oberfläche (`public/`), API unter `/api/v2`, Bild-Proxy, `/metrics` |
 | `jobs` | Hintergrundarbeit aus der Tabelle `jobs`, Zeitpläne |
-| `both` | beides in einem Prozess (Entwicklung, kleine Installationen); der alte Wert `beides` gilt weiter; im Betrieb warnt der Start ohne `ROLE_COMBINED_CONFIRMED=1` |
+| `both` | beides in einem Prozess (Entwicklung, kleine Installationen); der alte Wert `beides` gilt weiter; im Betrieb verweigert der Start ohne `ROLE_COMBINED_CONFIRMED=1` |
 
 Prozesse sprechen über PostgreSQL miteinander (Tabellen, `LISTEN/NOTIFY` über
 `db/pgNotify.ts`), nicht über Speicher; mehrere Web-Prozesse auf einer Datenbank
@@ -66,7 +73,7 @@ src/i18n/         unterste Stufe: Fehler-, Mail- und PDF-Texte Deutsch/Englisch,
 ```
 
 - Ein Bereich importiert nur Bereiche tieferer Stufen (`LEVELS` in
-  `scripts/layers.js`), andere nur über seine `index.ts`.
+  `scripts/checks/layers.js`), andere nur über seine `index.ts`.
 - `src/infra` kennt keinen Bereich (`infra-knows-no-domain`). Ein Format, das
   Klienten und tiefe Bereiche mit dem Vertrag teilen (Setnummer, Gutscheinwerte,
   Geldbeträge, Teilenummern und Farben, das CSV-Format), steht in `src/contract`; was nur ein Bereich braucht (Passwortregel,
@@ -124,11 +131,31 @@ nicht eine Auftragsart. `src/infra`, `src/http`, `src/contract` und `src/i18n` s
 keine Bereiche, sondern die Stufen darunter.
 
 Ein grosser Bereich darf Teilbereiche mit eigener `index.ts` bilden, wenn ein Teil eine
-eigene Aufgabe hat, aber Kontext und Repositories mit dem Rest teilt: im Konto
-`account/session/` (Browser-Sitzungen) und `account/deviceAuth/` (App-Zugang, Token,
-QR-Kopplung). Der Rest des Bereichs erreicht sie nur über ihre `index.ts`
-(`account-session-only-via-index`, `account-deviceAuth-only-via-index`);
-Repositories und HTTP-Seite bleiben in `account/repository/` und `account/http/`.
+eigene Aufgabe hat, aber Kontext und Repositories mit dem Rest teilt. Das Konto ist so
+geschnitten (`ACCOUNT_LAYERS` in `scripts/checks/layers.js`, von unten nach oben):
+
+| Teilbereich | Aufgabe | Fassade in `Services` |
+|---|---|---|
+| `credentials/` | Hashing (bcrypt, argon2, Worker-Pool), Passwortregel, Startpasswort, Anmelde- und Zielbremsen | — |
+| `session/` | Browser-Sitzungen: Digest, Fristen, Sitzungsversion | — |
+| `deviceAuth/` | App-Zugang: Token, Rotation, Token-Cache, QR-Kopplung | — |
+| `accesses/` | Sitzungen und Zugänge des eigenen Kontos und ihr gemeinsames Ende | `accesses` |
+| `accounts/` | Konten, Profil, Entfernen, Verwaltungsprotokoll | (über `account`) |
+| `login/` | Anmeldeprüfung, was danach folgt, Hinweise auf neue Geräte | `login` |
+| `registration/` | Registrierung, Bestätigungs- und Rücksetzlinks, erster Verwalter | `registration` |
+| `admin/` | Verwalter an fremden Konten, Übernahmen | `accountAdmin` |
+
+Unter allen liegt der Kern im Wurzelordner (`ACCOUNT_KERNEL`: `context.ts`, `readPort.ts`,
+`accountNotice.ts`, `accountLock.ts`, `nameRules.ts`, `repository/`); darüber `area.ts`
+(baut alle Fassaden über dieselben Abhängigkeiten, `buildAccountArea`, und die Fassade
+`account`), `index.ts`, `sideRuns.ts` und `jobs.ts`. dependency-cruiser hält den Schnitt:
+`account-layer:<teil>` (nur tiefere Teilbereiche), `account-<teil>-only-via-index`,
+`account-kernel-below-sub-areas` und `account-sub-areas-reach-only-the-kernel`. Die
+HTTP-Seite (`account/http/`) nimmt `AccountEdge` (`account`, `login`, `accesses`).
+
+Eine Fassade bleibt schmal: `scripts/checks/check-facade-width.js` (in `npm run lint`) zählt die
+Dienste jeder `area.ts` und lässt höchstens 30 zu. Breitere Bereiche stehen dort in `WIDER`
+mit ihrer heutigen Breite; ein Eintrag darf nur sinken.
 
 ## Aufrufrahmen
 
@@ -196,7 +223,7 @@ Abbild prüft und die Lücke beim `pg_dump`-Versionsvergleich: `docs/ops/MIGRATI
 Jede Tabelle hat einen Besitzer; nur sein Bereich schreibt hinein, andere rufen
 dessen Dienst. Wer die Daten eines anderen Bereichs liest, wählt den Weg nach zwei
 Fragen: Steht der Leser über oder unter dem Besitzer (`LEVELS` in
-`scripts/layers.js`)? Und braucht er die fremde Tabelle *in* seiner eigenen Abfrage
+`scripts/checks/layers.js`)? Und braucht er die fremde Tabelle *in* seiner eigenen Abfrage
 (Join, Filter, Zählung in einem Statement) oder nur fertige Zeilen?
 
 | Leser | braucht | Weg | Beispiel |
@@ -223,8 +250,8 @@ Versionsprüfung und Haushaltsblick gelten für alle drei gleich. `inventory` st
 sein Lesemodell bekommt. `src/sets` besitzt nur, was allein das Set betrifft: eigene Anleitungen,
 Nummern-Aliase und gemerkte Barcodes.
 
-Die Besitzerkarte steht als Daten in `scripts/table-owners.js` (Bereich → Tabellen), nicht hier:
-`scripts/check-table-owners.js` in `npm run deps` liest daraus und aus dem SQL-Text unter `src/` und
+Die Besitzerkarte steht als Daten in `scripts/checks/table-owners.js` (Bereich → Tabellen), nicht hier:
+`scripts/checks/check-table-owners.js` in `npm run deps` liest daraus und aus dem SQL-Text unter `src/` und
 `db/`, was dependency-cruiser nicht sieht. Es meldet
 
 - jede Tabelle aus `db/schema-snapshot.sql` ohne Besitzer (eine neue Tabelle bekommt mit ihrer
@@ -261,7 +288,7 @@ der Router setzt `{ success: true, … }` davor. Unter `/api/v2` ist alles engli
 Server und App werden zusammen aktualisiert. Neue Pfade englisch im Plural mit
 Bindestrich, Pfadparameter `:setNumber`, `:partNumber`, `:figNumber`, `:id` (eigene Formate:
 `:tokenId`, `:jobId`), Felder `snake_case`. `npm run contract` prüft die Feldnamen
-(`scripts/contract-naming.js`) und bricht bei einem neuen `camelCase`-Feld ab; veraltete
+(`scripts/generate/contract-naming.js`) und bricht bei einem neuen `camelCase`-Feld ab; veraltete
 Felder (`outdated()`) gehen durch. Die Ausnahmeliste dort nennt je Feld den Grund und
 enthält nur Felder, die die veröffentlichte App (android-v2026.11.30, ihre erzeugten
 Kotlin-Typen) als Pflichtfeld dekodiert, liest oder sendet (`loggedIn`, `mustChangePassword`,
@@ -269,13 +296,13 @@ Kotlin-Typen) als Pflichtfeld dekodiert, liest oder sendet (`loggedIn`, `mustCha
 `etaSeconds`, `missingImages`, Eingabe `newPassword`), dazu das gespeicherte `isWarning` der
 Importergebnisse und die BrickLink-Zustände `N`/`U`. Ein Eintrag, der im Vertrag nicht mehr
 vorkommt, ist ebenfalls ein Fehler. Ebenso bricht `npm run contract` bei einem Feld ohne
-Schema ab (`z.unknown()`, `record(…, unknown)`; `scripts/contract-opaque.js`): erlaubt sind nur
+Schema ab (`z.unknown()`, `record(…, unknown)`; `scripts/generate/contract-opaque.js`): erlaubt sind nur
 die WebAuthn-Optionen und -Antworten, `Diagnose` und die Platzhalterwerte `vars`. Weitere
 Abweichungen, die bleiben:
 `currency`/`currency_code`, `total_value` neben `value_total`, `parts-list` neben `partslist-pdf`.
 Solche Felder markiert `outdated()` als `deprecated`: die Kotlin-Typen tragen dann
 `@Deprecated(level = ERROR)` und lesen sie optional, `contract.d.ts` trägt
-`@deprecated`, und `scripts/check-deprecated.js` (in `typecheck:frontend`) lässt die
+`@deprecated`, und `scripts/checks/check-deprecated.js` (in `typecheck:frontend`) lässt die
 Oberfläche sie nicht lesen. Der Server sendet sie bis API-Version 3 weiter.
 
 ### Ablaufplan: Papierkorb-Arten `teil` und `figur`
@@ -315,7 +342,7 @@ bräche dort etwas:
 |---|---|---|
 | `X-Token-Rotation: faellig` | `markRotationDue()` | die veröffentlichte App vergleicht den Wert |
 | `/anmeldung-freigeben`, `/email-nicht-ich`, `/uebernahme-abbrechen`, `/konto-sperren` | Mail-Links (`src/mail/mailer.ts`), `public/js/components/mail-link.js` | Links in schon versandten Mails |
-| Drosselschlüssel (`login-tag\|konto:…`, `login-bekannt`, `login-freigabe`, `login-freigabe-benutzt`, `konto-sperren-benutzt`, `passwort-bestaetigen`, `faktor-bestaetigen`, `faktor-anmeldung-konto`, `zweiter-faktor-code`, `freigabe-mail`, `profil-vergabe`, `sperr-hinweis`, `bestaetigung-erneut`, `email-vorschau`, `haushalt-pruefen`, `anleitung-neu` …) und HMAC-Kontexte (`anmeldename`, `anmeldeadresse`, `anmeldefreigabe`) | `src/account/loginLimiter.ts`, `loginCheck.ts`, `changeProfile.ts` | in `rate_limit_attempts` gespeichert (bis 30 Tage); ein neuer Kontext vergässe bekannte Adressen |
+| Drosselschlüssel (`login-tag\|konto:…`, `login-bekannt`, `login-freigabe`, `login-freigabe-benutzt`, `konto-sperren-benutzt`, `passwort-bestaetigen`, `faktor-bestaetigen`, `faktor-anmeldung-konto`, `zweiter-faktor-code`, `freigabe-mail`, `profil-vergabe`, `sperr-hinweis`, `bestaetigung-erneut`, `email-vorschau`, `haushalt-pruefen`, `anleitung-neu` …) und HMAC-Kontexte (`anmeldename`, `anmeldeadresse`, `anmeldefreigabe`) | `src/account/credentials/loginLimiter.ts`, `loginCheck.ts`, `changeProfile.ts` | in `rate_limit_attempts` gespeichert (bis 30 Tage); ein neuer Kontext vergässe bekannte Adressen |
 | `einrichtung_erledigt` | `global_settings` | gespeicherte Einstellung |
 | `erfassung_zeitzone` | `global_settings`, `src/settings/settings.ts` | gespeicherte Einstellung; die SQL-Funktion aus Migration 0124 liest sie |
 | `jobs_lebenszeichen`, `altbestand_v2` | `run_state`, `startup/jobsProcess.ts`, `startup/database.ts` | in `run_state` gespeichert |
@@ -351,12 +378,12 @@ Sprache in `public/locales/<bereich>/<sprache>.js` (Modul, `export default { …
 `setup`, `vouchers`): esbuild macht aus jeder Datei einen eigenen Chunk, und `main.js` lädt die
 Texte eines Teils vor seinen Modulen (`withTexts`, `loadAreaTexts` in `i18n.js`); ein
 Sprachwechsel holt die schon geladenen Bereiche in der neuen Sprache nach. Die Schlüssel von
-`<bereich>/de.js` bestimmen den Bereich. `node scripts/split-locales.js` verschiebt sie aus jeder
+`<bereich>/de.js` bestimmen den Bereich. `node scripts/generate/split-locales.js` verschiebt sie aus jeder
 Kerndatei `<sprache>.js` in `<bereich>/<sprache>.js` (Kommentare über einem Eintrag gehen mit) —
 eine neue Sprache oder ein Zweig mit den Texten noch im Kern (etwa `fr.js`, `it.js`) wird so mit
-einem Lauf aufgeteilt. `scripts/check-locale-texts.js` hält die Aufteilung: jede Sprache hat jede
+einem Lauf aufgeteilt. `scripts/checks/check-locale-texts.js` hält die Aufteilung: jede Sprache hat jede
 Bereichsdatei mit genau den Schlüsseln von `de`, kein Kern hält einen Bereichsschlüssel; alle
-übrigen Textregeln gelten über Kern und Bereiche zusammen (`scripts/locales.js` liest beide).
+übrigen Textregeln gelten über Kern und Bereiche zusammen (`scripts/generate/locales.js` liest beide).
 
 Auch `public/index.html` und `public/share.html` sind Erzeugnisse: `buildPage()` setzt sie aus
 `views/index.html` und `views/share.html` zusammen.
@@ -380,10 +407,13 @@ Kein Modul einer Schicht importiert einen Einstieg (`ui-no-entry-import`); die G
 (`share-main.js`) nimmt nur Kern und Allgemein (`ui-share-page-no-app-view`), die Ansichten des
 Besitzers erst mit `guest-app.js`, das kein anderes Modul lädt (`ui-app-no-guest-app`).
 
-- **Zustand:** Geteilter Zustand steht in `state.js` (mit Settern), der eigene
-  Zustand eines Moduls in einem `viewState()` (`view-state.js`); lose Modul-`let`
-  verbietet `biome/view-state.grit`. Meldet sich ein anderes Konto an, lädt die
-  Seite neu (`previousAccount` in `session.js`): kein Modulzustand überlebt.
+- **Zustand:** Geteilter Zustand steht in `core/state-store.js` (Variablen mit Settern); gelesen
+  wird er über `core/state.js`, das nur die lebenden Bindungen weiterreicht. Schreiben dürfen nur
+  Ansichten, Einstiege und die drei Komponenten, denen ein Stück gehört (`app-shell.js`,
+  `login-panels.js`, `detail-fields.js`; `ui-state-writers`). Der eigene Zustand eines Moduls
+  steht in einem `viewState()` (`view-state.js`); lose Modul-`let` verbietet
+  `biome/view-state.grit`. Meldet sich ein anderes Konto an, lädt die Seite neu
+  (`previousAccount` in `session.js`): kein Modulzustand überlebt.
 - **Handler:** Markup nennt Aktionen nur als `data-click`, `data-change` …;
   `registry.js` ordnet sie zu (die CSP verbietet Inline-Handler), und der Build
   bricht ab, wenn ein Name im Markup nirgends registriert ist.
@@ -408,10 +438,10 @@ Besitzers erst mit `guest-app.js`, das kein anderes Modul lädt (`ui-app-no-gues
   eingebundenes Markup gilt wie das der Seite als eigenes (`core/static-markup.js`,
   `ui-static-markup-importers`); `templateHtml()` nimmt nur den Typ `ViewTemplate` eines
   `.html`-Imports.
-- **Grössenbudget:** `scripts/check-bundle-size.js` (in `npm run lint`) baut in ein
+- **Grössenbudget:** `scripts/checks/check-bundle-size.js` (in `npm run lint`) baut in ein
   temporäres Verzeichnis und vergleicht die gzip-Grössen von Seite, Start-JavaScript,
   grösstem Chunk, Gastseite, Stylesheets und grösstem Wörterbuch mit
-  `scripts/bundle-budget.json`.
+  `scripts/checks/bundle-budget.json`.
 - **Markup:** Tag `html` (maskiert jeden Wert), nur über `setHtml()`/`insertHtml()`
   in die Seite (`biome/ui-markup.grit`). Sichtbarkeit über das `hidden`-Attribut,
   Aussehen über Klassen (`biome/ui-inline-style.grit`); nur Laufzeitwerte (Breite,
@@ -420,3 +450,43 @@ Besitzers erst mit `guest-app.js`, das kein anderes Modul lädt (`ui-app-no-gues
 - **Prüfung:** jsdom-Tests über das echte Bündel (`test/helpers/ui.js`) oder echte
   Module (`moduleWindow()` in `test/helpers/bundle.js`), Chrome-Tests über
   `test/helpers/app-browser.js`.
+
+### Lebenslauf einer Ansicht
+
+Eine Ansicht durchläuft vier Schritte; keiner braucht den Import einer anderen Ansicht.
+
+1. **Einbinden:** Das Markup steht in `index.html` (oder kommt per `mountTemplate()` mit dem
+   Chunk). Beim Laden meldet das Modul seine Handler (`registerActions`), seine Haken
+   (`registerView(name, { open, reload, reset, leave })`) und seine Abos (`subscribe`) an.
+2. **Zustand:** `open` lädt Daten in den eigenen `viewState()`; was andere Ansichten sehen
+   sollen, geht über einen Setter aus `state-store.js`.
+3. **Ereignisse:** `data-click` & Co. laufen über `generic/actions.js` zum Handler; was andere
+   betrifft, meldet die Ansicht mit `emit()`, statt sie zu rufen.
+4. **Abbau:** `leave` hält Abfragen und Zeitgeber an; was danach noch eintrifft, prüft, ob es
+   noch gilt. Einen Kontowechsel räumt das Neuladen der Seite ab.
+
+Beispiel, der Monitor der Verwaltung (`views/admin/admin.js`, gekürzt):
+
+```js
+const adminState = viewState(() => ({ jobPollTimer: null }));     // 2. eigener Zustand
+
+function nextJobPoll(ms) {
+  const timer = setTimeout(() => ifVisible(() => adminState.jobPollTimer === timer && pollJobStatus()), ms);
+  adminState.jobPollTimer = timer;                                 // 4. nur der letzte Zeitgeber gilt
+}
+function stopJobPolling() {
+  if (adminState.jobPollTimer) clearTimeout(adminState.jobPollTimer);
+  adminState.jobPollTimer = null;
+}
+
+registerActions({ triggerCsvSync, queueCatalogImages /* … */ });  // 1. + 3. Handler
+registerView('monitor', {
+  open: () => { stopJobPolling(); pollJobStatus(); },              // 2. laden
+  leave: stopJobPolling,                                           // 4. abbauen
+});
+```
+
+Die Navigation (`views/shell/navigation.js`) ruft beim Öffnen eines Tabs `runView(tab, 'open')`
+und beim Wechsel weg vom Monitor `runView('monitor', 'leave')` (`core/view-hooks.js`); ist der
+Teil noch nicht geladen, lädt `on-demand.js` ihn und holt die Haken nach. Eine Ansicht mit
+Zeitgebern oder offenen Strömen braucht `leave` und einen Aufruf dort.

@@ -158,7 +158,7 @@ test('only plain email addresses', { concurrency: 1 }, async t => {
     console.warn = (...a) => lines.push(a.join(' '));
     let ids;
     try {
-      ids = await _req('src/account/accounts.js').reportInvalidAddresses();
+      ids = await _req('src/account/accounts/accounts.js').reportInvalidAddresses();
     } finally {
       console.warn = warn;
     }

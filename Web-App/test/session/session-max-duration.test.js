@@ -30,7 +30,7 @@ const { sessionMaxDuration } = _req('src/account/session/sessionDeadline.js');
 const { legacySessionNames } = _req('src/account/session/sessionLegacyNames.js');
 const establishSession = (req, data) =>
   _req('src/account/http/login.js').establishSession(
-    require('../helpers/sources').testServices().account,
+    require('../helpers/sources').testServices(),
     req,
     data,
     require('../helpers/sources').liveConfig(),

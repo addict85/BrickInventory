@@ -203,6 +203,7 @@ async function subsetOf(db, userId, partNumber, colorId = 0) {
  * ('api' as default: that is how adding creates it).
  */
 async function catalogSet(db, setNumber, f = {}) {
+  /** @type {number | null} */
   let themeId = null;
   if (f.theme) {
     let h = 0;

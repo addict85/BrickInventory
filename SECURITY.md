@@ -19,8 +19,8 @@ GitHub-Sicherheitshinweis und nennen dich auf Wunsch. Bitte gib uns bis zur Behe
 aber 90 Tage, Zeit, bevor du Details veröffentlichst.
 
 **Unterstützt** wird jeweils die neueste Fassung (Web-App: aktueller Stand von `main` bzw. das
-neueste Image; Android-App: die neueste Fassung im Play Store bzw. an der neuesten
-GitHub-Release).
+neueste Image; Android-App: die neueste Fassung im Play Store; APKs an älteren GitHub-Releases werden nicht
+mehr aktualisiert).
 
 **Im Rahmen:** alles in diesem Repository. **Nicht im Rahmen:** Lücken in Diensten Dritter
 (Rebrickable, BrickLink, Brickset, LEGO), Angriffe, die vollen Zugriff auf den Server oder ein

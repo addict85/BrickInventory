@@ -2,6 +2,7 @@ package ch.brickinventoryapp.uiinventory.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -88,7 +89,7 @@ private fun SearchAndButtons(value: String, onValue: (String) -> Unit, placehold
     val sorting = header.sorting
     // As wide as the grid below it (ReadingWidth.kt): if the bar ended at 840 dp,
     // it stood on the tablet right in the middle over the tiles.
-    Box(Modifier.fillMaxWidth()) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
         // Filter, sort and scan all the same: three icons with a tooltip and a name for
         // TalkBack. On the tablet, „Filter“ was labeled next to two bare icons.
         // The number on the icon also says how many filters are active.
@@ -96,26 +97,13 @@ private fun SearchAndButtons(value: String, onValue: (String) -> Unit, placehold
         // With large text, capture sits in this row instead of floating: over a
         // list that shows only two entries, the floating button covered its text.
         val addHere = header.record.takeIf { large }
-        val buttons: @Composable () -> Unit = {
-            val follows = scanOn != null || sorting != null || addHere != null
-            FilterButton(header.activeFilter, header.onFilter, Modifier.padding(end = if (follows) Spacing.tiny else 14.dp))
-            if (sorting != null) Box(Modifier.padding(end = if (scanOn != null || addHere != null) Spacing.tiny else 14.dp)) { sorting() }
-            if (scanOn != null) {
-                ScanButton(
-                    scanOn,
-                    Modifier.padding(end = if (addHere != null) Spacing.tiny else 14.dp)
-                )
-            }
-            if (addHere != null) {
-                WithTooltip(addHere.first, Modifier.padding(end = 14.dp)) {
-                    FilledIconButton(onClick = addHere.second) { Icon(Icons.Default.Add, contentDescription = addHere.first) }
-                }
-            }
-        }
+        val buttons: @Composable () -> Unit = { HeaderButtonRow(header, addHere) }
         // With large text, the buttons go below the field: next to it, only „Suche…"
         // was left of the placeholder. A filter button alone stays next to it; on its own row
         // it stood lost above the grid (parts, figures).
-        val stacked = large && (scanOn != null || sorting != null || addHere != null)
+        // A wide row (landscape, tablet) has room for the placeholder beside the buttons; stacked there, they
+        // took a second row of a low window.
+        val stacked = large && maxWidth < ONE_ROW_WIDTH && (scanOn != null || sorting != null || addHere != null)
         if (stacked) {
             Column {
                 SearchField(value = value, onValue = onValue, placeholder = placeholder, modifier = Modifier.fillMaxWidth())
@@ -139,6 +127,30 @@ private fun SearchAndButtons(value: String, onValue: (String) -> Unit, placehold
         }
     }
 }
+
+/** Filter, sort, scan and (large text only) capture; the last one present ends flush with the grid's edge. */
+@Composable
+private fun HeaderButtonRow(header: HeaderButtons, addHere: Pair<String, () -> Unit>?) {
+    val scanOn = header.scanOn
+    val sorting = header.sorting
+    val follows = scanOn != null || sorting != null || addHere != null
+    FilterButton(header.activeFilter, header.onFilter, Modifier.padding(end = if (follows) Spacing.tiny else 14.dp))
+    if (sorting != null) Box(Modifier.padding(end = if (scanOn != null || addHere != null) Spacing.tiny else 14.dp)) { sorting() }
+    if (scanOn != null) {
+        ScanButton(
+            scanOn,
+            Modifier.padding(end = if (addHere != null) Spacing.tiny else 14.dp)
+        )
+    }
+    if (addHere != null) {
+        WithTooltip(addHere.first, Modifier.padding(end = 14.dp)) {
+            FilledIconButton(onClick = addHere.second) { Icon(Icons.Default.Add, contentDescription = addHere.first) }
+        }
+    }
+}
+
+/** From this width search field and buttons share one row at large font too. */
+private val ONE_ROW_WIDTH = 600.dp
 
 /** An active filter: what it shows and how it's removed. */
 public data class ActiveFilter(val text: String, val remove: () -> Unit)

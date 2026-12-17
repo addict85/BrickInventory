@@ -36,8 +36,8 @@ require('../helpers/sources').replaceServices('mail', {
 const { accessOrSkip } = require('../helpers/db');
 const { until } = require('../helpers/time');
 const zf = _req('src/factors/secondFactor.js');
-const lim = _req('src/account/loginLimiter.js');
-const { checkCredentials } = _req('src/account/loginCheck.js');
+const lim = _req('src/account/credentials/loginLimiter.js');
+const { checkCredentials } = _req('src/account/login/loginCheck.js');
 const bcrypt = require(path.join(__dirname, '..', '..', 'node_modules', 'bcryptjs'));
 const PASS = 'Tagesschranke-Passwort-1';
 const IP = '198.51.100.44';

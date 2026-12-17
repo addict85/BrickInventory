@@ -7,6 +7,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -49,6 +50,7 @@ public fun RedeemScreen(
     onConfirm: (String) -> Unit,
     onBack: () -> Unit,
     onTypePin: (String) -> Unit = {},
+    onTrustHost: () -> Unit = {},
 ) {
     val snackbar = remember { SnackbarHostState() }
     var code by rememberSaveable { mutableStateOf("") }
@@ -58,6 +60,14 @@ public fun RedeemScreen(
             val text = problemText(stop, owner = "")
             Hint { HintText(text.symbol, text.title, text.text) }
             return@Subpage
+        }
+        when (state.hostTrusted) {
+            null -> return@Subpage
+            false -> {
+                ForeignServer(state, onTrustHost, onBack)
+                return@Subpage
+            }
+            true -> Unit
         }
         Hint {
             HintText(
@@ -117,6 +127,38 @@ public fun RedeemScreen(
             ErrorMessage(listOf(text.title, text.text).filter { it.isNotBlank() }.joinToString(" "), Modifier.testTag("share-problem"))
         }
     }
+}
+
+/**
+ * Before anything is sent to a server the link alone chose: its name stands large, as a foreign server, so a page
+ * from there cannot pass for the user's own collection; a local address is warned about. Nothing goes out on „no“.
+ */
+@Composable
+private fun ForeignServer(state: RedeemUiState, onTrust: () -> Unit, onCancel: () -> Unit) {
+    Hint {
+        HintText(
+            Icons.Outlined.Warning,
+            stringResource(R.string.share_foreign_title),
+            stringResource(R.string.share_foreign_text, state.host),
+        )
+        Text(
+            state.host,
+            style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.testTag("share-foreign-host"),
+        )
+        if (state.local) {
+            Text(
+                stringResource(R.string.share_redeem_local),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.testTag("share-host-local"),
+            )
+        }
+    }
+    Button(onClick = onTrust, modifier = Modifier.fillMaxWidth().testTag("share-trust-host")) {
+        Text(stringResource(R.string.share_foreign_trust))
+    }
+    TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.share_foreign_cancel)) }
 }
 
 @Composable

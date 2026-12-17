@@ -1,4 +1,4 @@
-// Generated from Web-App/docs/openapi-v2.json by Web-App/scripts/contract-kotlin-dtos.js.
+// Generated from Web-App/docs/openapi-v2.json by Web-App/scripts/generate/contract-kotlin-dtos.js.
 // Do not edit by hand: npm run contract (in the Web-App folder).
 @file:Suppress("ConstructorParameterNaming", "MatchingDeclarationName", "LongParameterList")
 @file:OptIn(ExperimentalSerializationApi::class)
@@ -68,6 +68,8 @@ public data class CsvImportResult(
     @SerialName("started") val started: Boolean = false,
     @SerialName("existing") val existing: Int = 0,
     @SerialName("existing_numbers") val existingNumbers: List<String> = emptyList(),
+    @SerialName("preview") val preview: SetCsvImportStartedPreview? = null,
+    @SerialName("skipped_rows") val skippedRows: List<Int> = emptyList(),
 )
 
 @Serializable

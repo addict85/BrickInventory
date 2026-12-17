@@ -81,7 +81,9 @@ async function csvProgress(_t, a) {
   const { b, until } = a;
   await b.evaluate(`document.querySelector('.ntab[data-tab="gallery"]').click(); true`);
   await b.evaluate(file('#csv-file', 'sets.csv', 'text/csv', 'set_number,quantity\n75192-1,1\n99999-1,abc\n'));
-  // If a set is already in the stock, the UI asks first.
+  // The preview comes first; if a set is already in the stock, the UI asks as well.
+  await until(`document.getElementById('csv-preview-modal').classList.contains('open')`, 'CSV preview open');
+  await b.evaluate(`document.getElementById('csvp-start').click(); true`);
   await b.evaluate(`new Promise(r => { const t0 = Date.now(); (function w() { const c = document.getElementById('confirm-modal');
       if (c && c.classList.contains('open')) { document.getElementById('cd-confirm').click(); r(true); }
       else if (document.getElementById('progress-overlay').classList.contains('open') || Date.now() - t0 > 5000) r(true); else setTimeout(w, 100); })(); })`);

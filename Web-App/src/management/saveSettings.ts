@@ -1,5 +1,5 @@
 /** POST /settings without HTTP. Here instead of in src/settings, because mail, log
- * and Brickset queue are higher levels (scripts/layers.js). */
+ * and Brickset queue are higher levels (scripts/checks/layers.js). */
 import { SECRET_KEYS, isMasked, isValidGlobalValue } from '../settings';
 import { failDomain } from '../infra/errorTexts';
 import { inSystemContext } from '../infra/accountContext';
@@ -50,7 +50,7 @@ async function writeGlobal(kx: ManagementContext, uid: number, e: SettingsInput)
     if (String(e[key]) !== String((await kx.settings.globalValue(key)) ?? '')) changed.push(key);
     await kx.settings.setGlobalValue(key, e[key]);
   }
-  if (changed.length) await kx.account.admin.rememberAdminAction(uid, uid, 'settings_changed', changed.join(', '));
+  if (changed.length) await kx.accountAdmin.rememberAdminAction(uid, uid, 'settings_changed', changed.join(', '));
   // Whoever saved the mail form has seen the hint about the old exception.
   if (GLOBAL_SETTINGS.some(k => k.startsWith('smtp_') && e[k] !== undefined))
     await kx.settings.deleteGlobalValues('smtp_insecure_tls');

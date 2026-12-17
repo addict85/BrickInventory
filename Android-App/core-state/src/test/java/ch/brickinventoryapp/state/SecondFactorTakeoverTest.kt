@@ -2,9 +2,9 @@ package ch.brickinventoryapp.state
 
 import ch.brickinventoryapp.contract.LoginResponse
 import ch.brickinventoryapp.contract.testing.decodeCompleted
+import ch.brickinventoryapp.data.session.SecondFactorState
 import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.data.testing.testAccountRepository
-import ch.brickinventoryapp.dataapi.session.SecondFactorRequired
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.session.adoptAccount
 import ch.brickinventoryapp.state.testing.TestServices
@@ -42,7 +42,7 @@ class SecondFactorTakeoverTest {
     fun `auth me with obligation shows the setup and keeps the admin right`() = runBlocking {
         paths.responses["/api/v2/auth/me"] =
             """{"success":true,"user":{"id":1,"username":"brickfan","is_admin":true,"secondFactorRequired":true}}"""
-        val required = SecondFactorRequired()
+        val required = SecondFactorState()
         t.session.adoptAccount(account, required)
         assertTrue("the mask for the second factor appears", required.needed.value)
         assertTrue("/auth/me passes the right on", t.session.state.value.isAdmin)
@@ -51,7 +51,7 @@ class SecondFactorTakeoverTest {
     @Test
     fun `auth me without obligation leaves the app open`() = runBlocking {
         paths.responses["/api/v2/auth/me"] = """{"success":true,"user":{"id":1,"username":"brickfan","is_admin":true}}"""
-        val required = SecondFactorRequired()
+        val required = SecondFactorState()
         t.session.adoptAccount(account, required)
         assertFalse("without a field no obligation", required.needed.value)
         assertTrue(t.session.state.value.isAdmin)

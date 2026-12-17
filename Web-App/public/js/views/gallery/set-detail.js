@@ -3,7 +3,8 @@
 import { emit } from '../../core/events.js';
 import { registerTarget } from '../../core/targets.js';
 import { registerActions } from '../../core/registry.js';
-import { accountCurrency, loggedInAccount, gallerySets, openSet, setOpenSet } from '../../core/state.js';
+import { accountCurrency, loggedInAccount, gallerySets, openSet } from '../../core/state.js';
+import { setOpenSet } from '../../core/state-store.js';
 import { esc, html } from '../../core/escaping.js';
 import { api } from '../../generic/api.js';
 import { fullUrl, setDialogImage, PLACEHOLDER_SET } from '../../generic/images.js';
@@ -91,11 +92,7 @@ function setDetailHtml(sn, acqs) {
     ${detailRow(t('detail.pieces_catalog'), set.pieces ? set.pieces.toLocaleString(locale()) : '—', PAIR)}
     ${detailRow(t('detail.minifigs_catalog'), orStroke(set.minifigs), { valueId: 'm-minifigs-val', pair: true })}
     ${storageRow(set, sn)}
-    ${detailRow(
-      t('detail.created'),
-      html`${ico('calendar')} ${addedFmt} <span class="text-small">(${tRaw('detail.created_hint')})</span>`,
-      { class: 'dr-quiet', pair: true },
-    )}</dl>`;
+    ${detailRow(t('detail.created'), html`${ico('calendar')} ${addedFmt}`, { class: 'dr-quiet', pair: true })}</dl>`;
   const alert = isGuest()
     ? html``
     : html`<dl>${detailRow(

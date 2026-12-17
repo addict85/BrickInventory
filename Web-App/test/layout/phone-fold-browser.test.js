@@ -8,6 +8,11 @@
  *      „320: erste Karte über der Falz“ (top 573, bar 583)
  *   B  the three rules on #gallery .price-badge again as a grid minmax(0,1fr) auto → red:
  *      „390: Preis und Nachbar überlappen“
+ *
+ * Counter-checks (17.12.2026, intended):
+ *   C  `main` dropped from the 15–22em search rule in mobile.css → red: “320: filter button and search
+ *      share a row” (the search on a row of its own)
+ *   D  the 359 px rule hiding #tab-gallery .brick-stats removed → red: “320: no counts line”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -26,7 +31,11 @@ const messen = `(() => {
     const landscape = price.right > neighbor.left + 0.5 && price.left < neighbor.right && price.bottom > neighbor.top + 0.5 && price.top < neighbor.bottom;
     return landscape ? [b.textContent.trim()] : [];
   });
+  const filter = document.querySelector('#tab-gallery .filter-button').getBoundingClientRect();
+  const search = document.getElementById('gs').getBoundingClientRect();
   return { upper: k ? Math.round(k.top) : null, bar: Math.round(bar.top),
+           oneRow: Math.abs(filter.top - search.top) < 8 && search.width > 0,
+           counts: document.querySelector('#tab-gallery .brick-stats').checkVisibility(),
            karten: document.querySelectorAll('#gallery .price-badge:not([hidden])').length, ueberlapp,
            breit: document.documentElement.scrollWidth };
 })()`;
@@ -61,5 +70,7 @@ test('collection on the phone: card above the fold, prices without overlap', { t
     assert.ok(m.karten >= 2, `${width}: too few price rows checked (${m.karten})`);
     assert.deepEqual(m.ueberlapp, [], `${width}: price and neighbour overlap`);
     assert.equal(m.breit, width, `${width}: waagrechtes Scrollen`);
+    assert.equal(m.oneRow, true, `${width}: filter button and search share a row`);
+    if (width === 320) assert.equal(m.counts, false, '320: no counts line');
   }
 });

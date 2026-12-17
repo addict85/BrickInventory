@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.data.file.InstructionDownload
 import ch.brickinventoryapp.data.util.InstructionStore
 import ch.brickinventoryapp.dataapi.instructions.pdfStore
+import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.security.StoreCipher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -77,7 +78,7 @@ class InstructionDownloadTest {
         }.build()
         val address = server.url("/api/v2/instructions/42/file").toString()
         val target = pdfStore(ctx.cacheDir, address, false)!!
-        val download = InstructionDownload(ctx, api, store, StandardTestDispatcher(testScheduler))
+        val download = InstructionDownload(ctx, api, store, StandardTestDispatcher(testScheduler), Clock.System)
 
         download.load(address, target, once = false) { _, _ -> }
 

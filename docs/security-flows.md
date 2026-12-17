@@ -13,25 +13,25 @@ sequenceDiagram
     participant S as Server
     participant DB as PostgreSQL
     B->>S: POST /api/v2/auth/login {username, password}
-    S->>DB: loginAllowed(): Sperre je Adresse, je Adresse+Name, je Konto
+    S->>DB: loginAllowed(): Sperre je Adresse, je Adresse+Name, je Konto (bekannter Browser: Geräte-Cookie)
     alt gesperrt
         S-->>B: 429 too_many_failed_attempts
     end
-    S->>S: Passwort gegen bcrypt (auch für unbekannte Namen, gleiche Zeit)
+    S->>S: Passwort gegen argon2id (auch für unbekannte Namen, gleiche Zeit)
     alt zweiter Faktor an, unbekannter Name oder Tagesgrenze
         S-->>B: 401 second_factor_required (+ passkey: true)
         B->>S: POST /api/v2/auth/login {…, code} oder {…, passkey}
         S->>S: checkSecondFactor(): TOTP oder Passkey dieses Kontos
     end
-    S->>DB: loginSucceeded(): Adresse gilt 30 Tage als bekannt
+    S->>DB: loginSucceeded(): dieser Browser (Geräte-Cookie) gilt 30 Tage als bekannt
     S->>S: session.regenerate() (neue Sitzungs-ID), Sitzungsversion
     S-->>B: Set-Cookie Sitzung (httpOnly, SameSite=Strict, Secure hinter TLS)
     Note over B,S: Passkey allein: POST /auth/passkey/login/options,<br/>dann /auth/passkey/login → dieselbe Sitzung
 ```
 
 - Route und Antwort: `routes/auth.ts` (`postAuthLogin`, `postAuthPasskeyLogin`, `signedInResponses`).
-- Prüfung: `src/account/loginCheck.ts` (`checkCredentials`, `askForCode`, `checkSecondFactor`).
-- Drosseln und Tagesgrenze: `src/account/loginLimiter.ts` (`loginAllowed`, `loginFailed`, `_tagKey`).
+- Prüfung: `src/account/login/loginCheck.ts` (`checkCredentials`, `askForCode`, `checkSecondFactor`).
+- Drosseln und Tagesgrenze: `src/account/credentials/loginLimiter.ts` (`loginAllowed`, `loginFailed`, `_tagKey`).
 - Sitzung: `src/account/http/login.ts` (`establishSession`, `saveNewSession`).
 - Ein reines Passwort ergibt für die App nur ein Token mit Scope `app` (`postAuthLogin`).
 
@@ -59,7 +59,7 @@ sequenceDiagram
 ```
 
 - Server: `routes/auth/qr.ts`, `src/account/deviceAuth/qrPairing.ts` (nur SHA-256 von Nonce, Abholwert
-  und Code in der Datenbank; drei Fehlversuche), `src/account/loginFlow.ts` (`fp`, `leaf` nur über TLS),
+  und Code in der Datenbank; drei Fehlversuche), `src/account/login/loginFlow.ts` (`fp`, `leaf` nur über TLS),
   `src/infra/tlsRoot.ts` (`fp` = SPKI-SHA-256, Base64).
 - App: `feature-login/…/login/ui/QrLogin.kt` (Format, `fp`/`leaf` nur mit `https://`),
   `core-security/…/security/PinTrust.kt` (`checkCodeLeaf`, `fitsToPin`, `carriesPin`),

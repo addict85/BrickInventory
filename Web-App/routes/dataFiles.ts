@@ -18,8 +18,8 @@ function asAttachment(res: Response, file: string): void {
   res.attachment(path.basename(file));
 }
 
-export function buildDataFilesRouter(d: Pick<Services, 'household' | 'account' | 'images'>) {
-  const { inboundLock, requireSessionOrTokenForFiles } = guardFor(d.account);
+export function buildDataFilesRouter(d: Pick<Services, 'household' | 'account' | 'login' | 'accesses' | 'images'>) {
+  const { inboundLock, requireSessionOrTokenForFiles } = guardFor(d);
   const router = express.Router();
 
   // Invoices and vouchers: never into a cache, not even a rejection. Hence before the

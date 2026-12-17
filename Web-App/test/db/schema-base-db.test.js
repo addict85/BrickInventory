@@ -62,7 +62,7 @@ test('first start via db/base.sql', { concurrency: 1, timeout: 180_000 }, async 
   // Like server.ts: the access gets the first start along, which creates the first account.
   const mod = require(path.join(ROOT, 'dist', 'db', 'database.js'));
   const db = mod.createDb(mod.dbConfigFromEnvironment(require('../helpers/sources').currentConfig()), {
-    firstStart: () => require('../helpers/sources').testServices().account.createStartAdmin(),
+    firstStart: () => require('../helpers/sources').testServices().registration.createStartAdmin(),
   });
   t.after(async () => {
     await db.pool.end().catch(() => {});
@@ -188,7 +188,7 @@ test('db/base.sql is generated, not written', { concurrency: 1, timeout: 180_000
   });
 
   await t.test('db/base.sql is an unchanged image of the database it creates', async tt => {
-    const sk = require(path.join(ROOT, 'scripts', 'schema-snapshot.js'));
+    const sk = require(path.join(ROOT, 'scripts', 'generate', 'schema-snapshot.js'));
     const createdWith = Number((file.match(/^-- Generated with pg_dump (\d+)\./m) || [])[1]);
     let now = null;
     try {

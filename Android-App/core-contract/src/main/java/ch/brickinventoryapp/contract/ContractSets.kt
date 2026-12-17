@@ -1,4 +1,4 @@
-// Generated from Web-App/docs/openapi-v2.json by Web-App/scripts/contract-kotlin-dtos.js.
+// Generated from Web-App/docs/openapi-v2.json by Web-App/scripts/generate/contract-kotlin-dtos.js.
 // Do not edit by hand: npm run contract (in the Web-App folder).
 @file:Suppress("ConstructorParameterNaming", "MatchingDeclarationName", "LongParameterList")
 @file:OptIn(ExperimentalSerializationApi::class)
@@ -207,6 +207,28 @@ public data class QuantityChangedDroppedEntry(
     @SerialName("price_estimated") val priceEstimated: Boolean,
     @SerialName("condition") val condition: String,
     @SerialName("date") val date: String?,
+)
+
+@Serializable
+public data class SetCsvImportStartedPreview(
+    @SerialName("new_rows") val newRows: Int,
+    @SerialName("increased_rows") val increasedRows: Int,
+    @SerialName("errors") val errors: List<SetCsvImportStartedPreviewErrorsEntry>,
+)
+
+@Serializable
+public data class SetCsvImportStartedPreviewErrorsEntry(
+    @SerialName("row") val row: Int?,
+    @SerialName("set_number") val setNumber: String,
+    @SerialName("code") val code: String,
+    @SerialName("error") val error: String,
+)
+
+@Serializable
+public data class SetCsvImportUndone(
+    @SerialName("success") val success: Boolean,
+    @SerialName("sets_removed") val setsRemoved: Int,
+    @SerialName("sets_reduced") val setsReduced: Int,
 )
 
 @Serializable

@@ -18,7 +18,7 @@ import { released } from '../../src/account/http/stepGuard';
 import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 
-type Deps = Pick<Services, 'account' | 'sets' | 'config'>;
+type Deps = Pick<Services, 'account' | 'login' | 'accesses' | 'sets' | 'instructions' | 'config'>;
 
 /** Ownership and quota BEFORE writing, otherwise up to 50 MB would sit on the disk. */
 const uploadPrecheck =
@@ -34,19 +34,19 @@ const uploadPrecheck =
   };
 
 export function buildSetsInstructionsRouter(d: Deps) {
-  const router = contractRouter('/api/v2', accessGuards(d.account));
+  const router = contractRouter('/api/v2', accessGuards(d));
 
   router.endpoint('POST /api/v2/sets/:setNumber/instructions', async (req, res) => {
     // The administrator deletes shared instructions: the same step guard as every administrator route.
     const admin = isAdmin(req);
-    if (admin && !(await released(d.account, req, res, 'admin'))) return;
+    if (admin && !(await released(d, req, res, 'admin'))) return;
     const { instructions, job } = await d.sets.reloadInstructions(req.apiUser.user_id, req.pathArgs.setNumber, admin);
     res.status(202);
     return { instructions, count: instructions.length, job_id: job };
   });
 
   router.endpoint('GET /api/v2/sets/:setNumber/instructions/fetch', async req => {
-    return { state: await d.sets.instructionFetchState(req.pathArgs.setNumber) };
+    return { state: await d.instructions.instructionFetchState(req.pathArgs.setNumber) };
   });
 
   const uploadInstr = privateReceive({

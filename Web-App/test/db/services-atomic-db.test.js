@@ -3,9 +3,9 @@
  * voucher row and PDF, reading and writing when changing a voucher.
  *
  * Counter-checks (measured 13.11.2026, each on its own, dist rebuilt):
- *   A  createAccount (src/account/accounts.ts) without db.transaction, the body directly →
+ *   A  createAccount (src/account/accounts/accounts.ts) without db.transaction, the body directly →
  *      red: “if the log entry fails, there is no account”
- *   B  setActive() (src/account/adminActions.ts) without withAccessEnd → red:
+ *   B  setActive() (src/account/admin/adminActions.ts) without withAccessEnd → red:
  *      “… the account stays active”
  *   C  createVoucherWithPdf (src/vouchers/service.ts) without the deletion in the
  *      catch → red: “… no orphaned file”
@@ -31,7 +31,8 @@ const { accessOrSkip } = require('../helpers/db');
 const replace = (rel, extra) => {
   const file = require.resolve(path.join(sources.DIST, rel));
   _req(rel);
-  require.cache[file].exports = Object.assign({}, require.cache[file].exports, extra);
+  const cached = require.cache[file] ?? assert.fail(`${rel} is not loaded`);
+  cached.exports = Object.assign({}, cached.exports, extra);
 };
 const outage = { log: false, rememberPdf: false, writePdf: false };
 const broken = was => {
@@ -48,6 +49,7 @@ replace('src/vouchers/voucherFiles.js', {
 
 /** Two readers: the first waits after reading until the second has begun
  * to read. Without a row lock both then read the same old state. */
+/** @type {{ n: number, secondOne: Promise<unknown>, secondPresent?: () => void } | null} */
 let limit = null;
 const origRepo = _req('src/vouchers/repository/vouchers.js');
 const withLimit =
@@ -55,9 +57,9 @@ const withLimit =
   async (...a) => {
     const s = limit;
     const turn = s ? ++s.n : 0;
-    if (turn === 2) s.secondPresent();
+    if (turn === 2) s?.secondPresent?.();
     const row = await origRepo[name](...a);
-    if (turn === 1) await s.secondOne;
+    if (turn === 1) await s?.secondOne;
     return row;
   };
 replace('src/vouchers/repository/vouchers.js', {
@@ -80,7 +82,7 @@ test('services write all or nothing', { concurrency: 1, timeout: 60_000 }, async
     ).id;
   const chef = await fresh(`${NAME}-chef`, true);
   const user = await fresh(`${NAME}-nutzer`);
-  const K = require('../helpers/sources').testServices().account;
+  const { account: K, accountAdmin } = require('../helpers/sources').testServices();
   const G = _req('src/vouchers/service.js');
   const dir = path.join(_req('src/vouchers/index.js').VOUCHER_DIR, String(user));
   t.after(async () => {
@@ -107,7 +109,7 @@ test('services write all or nothing', { concurrency: 1, timeout: 60_000 }, async
   });
 
   await t.test('if the log entry fails while locking, the account stays active', async () => {
-    await disrupt('log', () => K.admin.setActive(chef, user, false));
+    await disrupt('log', () => accountAdmin.setActive(chef, user, false));
     assert.equal((await db.get('SELECT is_active FROM users WHERE id = $1', [user])).is_active, true);
   });
 
@@ -131,9 +133,10 @@ test('services write all or nothing', { concurrency: 1, timeout: 60_000 }, async
 
   await t.test('two concurrent changes lose none', async () => {
     const row = await G.createVoucher(user, { number: '6000444455556666', pin: '111', amount: 10 });
-    let secondPresent;
-    limit = { n: 0, secondOne: new Promise(r => (secondPresent = r)) };
-    limit.secondPresent = secondPresent;
+    /** @type {() => void} */
+    let secondPresent = () => {};
+    const secondOne = new Promise(r => (secondPresent = () => r(undefined)));
+    limit = { n: 0, secondOne, secondPresent };
     try {
       await Promise.all([
         G.changeVoucher(user, row.id, { amount: 42 }),

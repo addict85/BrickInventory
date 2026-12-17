@@ -16,15 +16,14 @@
  *   N  dbWithoutTls() always delivers false → red: “remote database …”
  *   O  (06.11.2026) in dbWithoutTls() the rule for names without a dot deleted →
  *      red: “remote database …” ({"PGHOST":"db-brickinventory"})
- *   P  (12.12.2026) the ROLE=both branch removed in startWarnings() → red: “ROLE=both in production …”
- *      (no warning line at the real start, none from startWarnings())
- *   Q  (12.12.2026) the ROLE_COMBINED_CONFIRMED query removed → red: “ROLE=both … confirmed: silent”
  *   R  (15.12.2026) the date dropped from renamedInUse() → red: “an old variable name: warning with the
  *      date …”
  *   R2 (15.12.2026) the REQUEST_PROOF_REQUIRED_FROM branch removed in startWarnings() → red: “request
  *      signing and app mass deletion: a warning until decided …”
  *   S  APP_DELETION_STEP_UP_FROM back to the default null in loadConfig() → red: “app mass deletion asks
  *      for the proof from a default day …”
+ *   T  (17.12.2026) PG_LOCK_MS dropped from STALE in config.ts → red: “a pool knob that is no longer read …”
+ *      (not named); PG_LOCK_MS read again with a range check → red: the same (the start stops on "abc")
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -46,6 +45,7 @@ function start(env, ms = 20000) {
         NODE_ENV: 'production',
         PORT: '39649',
         SESSION_SECRET: 'startverbot-geheimnis-lang-genug-1234567',
+        ROLE: 'web',
         ...env,
       },
     });
@@ -115,6 +115,12 @@ test('request signing and app mass deletion: a warning until decided, none once 
   assert.deepEqual(about({ APP_DELETION_STEP_UP_FROM: '2027-06-01' }, 'APP_DELETION_STEP_UP_FROM'), []);
 });
 
+test('a pool knob that is no longer read is named at the start, whatever its value', () => {
+  const env = { DATABASE_URL: 'postgres://u:p@127.0.0.1/x' };
+  assert.deepEqual(loadConfig({ ...env, PG_LOCK_MS: 'abc', PG_IDLE_MS: '' }).deprecated, ['PG_LOCK_MS']);
+  assert.deepEqual(loadConfig(env).deprecated, []);
+});
+
 test('app mass deletion asks for the proof from a default day; `off` is never', () => {
   const env = { DATABASE_URL: 'postgres://u:p@127.0.0.1/x' };
   assert.equal(loadConfig(env).appDeletionStepUpFrom?.toISOString(), '2027-03-01T00:00:00.000Z');
@@ -139,25 +145,4 @@ test('remote database without verified TLS: warning', () => {
     { DATABASE_URL: 'postgres://u:p@db-brickinventory:5432/x' },
   ])
     assert.deepEqual(tls(near), [], JSON.stringify(near));
-});
-
-test('ROLE=both in production: one loud warning at the real start, not a ban', { timeout: 50_000 }, async () => {
-  const db = { DATABASE_URL: 'postgres://u:eigenes@127.0.0.1:1/x', APP_BASE_URL: 'https://lego.example.org' };
-  // Without ROLE the process takes both roles: that is the npm start default.
-  const r = await start(db);
-  assert.equal((r.log.match(/⚠️ \[start\] ROLE=both/g) ?? []).length, 1, r.log.slice(-600));
-  assert.match(r.log, /Database initialisation failed/, 'only a warning, no ban');
-  const separate = await start({ ...db, ROLE: 'web' });
-  assert.doesNotMatch(separate.log, /ROLE=both/);
-});
-
-test('ROLE=both deliberately confirmed: silent; web and jobs alone: silent', () => {
-  const role = env => startWarnings({ NODE_ENV: 'production', ...env }).filter(x => x.includes('ROLE=both'));
-  assert.equal(role({}).length, 1);
-  assert.equal(role({ ROLE: 'both' }).length, 1);
-  assert.equal(role({ ROLE: 'beides' }).length, 1, 'the old spelling');
-  assert.deepEqual(role({ ROLE: 'both', ROLE_COMBINED_CONFIRMED: '1' }), []);
-  assert.deepEqual(role({ ROLE: 'web' }), []);
-  assert.deepEqual(role({ ROLE: 'jobs' }), []);
-  assert.deepEqual(startWarnings({ NODE_ENV: 'development' }), [], 'outside operation nothing');
 });

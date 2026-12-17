@@ -1,7 +1,7 @@
 // Layer and import rules of the server and the UI (npm run deps). A dependency that breaks one is
 // rejected here instead of by a regex in a test; docs/architecture.md describes the layers.
 const path = require('node:path');
-const { LEVELS, FINANCE_LAYERS } = require('./scripts/layers');
+const { LEVELS, FINANCE_LAYERS, ACCOUNT_LAYERS, ACCOUNT_KERNEL } = require('./scripts/checks/layers');
 
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const areaPath = a => (a.endsWith('.ts') ? `^${esc(a)}$` : `^${esc(a)}/`);
@@ -18,7 +18,7 @@ const LEAVES = '^src/([^/]+/(readContract|readModel|rows)|jobQueue/jobs)\\.ts$';
 const READ_PORT = '^src/[^/]+/readPort\\.ts$';
 /** db/ is infrastructure only: pool, migration, transactions, row types and SQL helpers without a table. */
 const DB_INFRASTRUCTURE =
-  '^db/(accounts|database|likeSearch|maintainTable|migrate|pgNotify|retry|rows|schemaStart|transaction|txLock|types)\\.ts$';
+  '^db/(accounts|database|foldedMigrations|likeSearch|maintainTable|migrate|pgNotify|retry|rows|schemaStart|transaction|txLock|types)\\.ts$';
 
 const levelRules = LEVELS.slice(0, -1).flatMap((level, i) =>
   level.map(area => ({
@@ -38,10 +38,45 @@ const financeRules = FINANCE_LAYERS.slice(0, -1).map((layer, i) => ({
   to: { path: `^src/finances/calculation/(${FINANCE_LAYERS.slice(i + 1).join('|')})\\.ts$` },
 }));
 
+const ACCOUNT_SUBS = `^src/account/(${ACCOUNT_LAYERS.join('|')})/`;
+const ACCOUNT_KERNEL_FILES = `^src/account/((${ACCOUNT_KERNEL.join('|')})\\.ts$|repository/)`;
+
+const accountRules = [
+  ...ACCOUNT_LAYERS.slice(0, -1).map((sub, i) => ({
+    name: `account-layer:${sub}`,
+    comment: 'An account sub-area imports only sub-areas below it (ACCOUNT_LAYERS).',
+    severity: 'error',
+    from: { path: `^src/account/${sub}/` },
+    to: { path: `^src/account/(${ACCOUNT_LAYERS.slice(i + 1).join('|')})/` },
+  })),
+  ...ACCOUNT_LAYERS.map(sub => ({
+    name: `account-${sub}-only-via-index`,
+    comment: `account/${sub} is a sub-area: the rest of the account area reaches it through its index.ts.`,
+    severity: 'error',
+    from: { pathNot: `^src/account/${sub}/` },
+    to: { path: `^src/account/${sub}/(?!index\\.ts$)` },
+  })),
+  {
+    name: 'account-kernel-below-sub-areas',
+    comment: 'Every sub-area builds on the kernel; a kernel file reaching up into one closes a cycle.',
+    severity: 'error',
+    from: { path: ACCOUNT_KERNEL_FILES },
+    to: { path: ACCOUNT_SUBS },
+  },
+  {
+    name: 'account-sub-areas-reach-only-the-kernel',
+    comment: 'The root above the kernel (area.ts, index.ts, side runs, jobs) assembles the sub-areas; they never import it.',
+    severity: 'error',
+    from: { path: ACCOUNT_SUBS },
+    to: { path: '^src/account/[^/]+\\.ts$', pathNot: ACCOUNT_KERNEL_FILES },
+  },
+];
+
 const config = {
   forbidden: [
     ...levelRules,
     ...financeRules,
+    ...accountRules,
     {
       name: 'i18n-is-data',
       comment: 'The message catalogs are text only; whatever decides lives in src/infra/errorTexts.ts above them.',
@@ -65,7 +100,7 @@ const config = {
     },
     {
       name: 'no-orphans',
-      comment: 'A module without imports either way is dead; unused exports and files: scripts/check-unused.js (knip).',
+      comment: 'A module without imports either way is dead; unused exports and files: scripts/checks/check-unused.js (knip).',
       severity: 'error',
       from: {
         orphan: true,
@@ -132,7 +167,7 @@ const config = {
     {
       name: 'worker-knows-no-domain',
       severity: 'error',
-      from: { path: '^jobs/jobWorker\\.ts$' },
+      from: { path: '^jobs/job(Worker|Dispatch|Lease|Failure)\\.ts$' },
       to: { path: '^src/', pathNot: '^src/(jobQueue|infra)/' },
     },
     {
@@ -190,13 +225,6 @@ const config = {
       from: { path: '^src/([^/]+)/' },
       to: { path: '^src/(?!infra/|contract/|http/|i18n/)[^/]+/(?!index\\.ts$|http/|readModel\\.ts$|readPort\\.ts$).+', pathNot: '^src/$1/' },
     },
-    ...['session', 'deviceAuth'].map(sub => ({
-      name: `account-${sub}-only-via-index`,
-      comment: `account/${sub} is a sub-area: the rest of the account area reaches it through its index.ts.`,
-      severity: 'error',
-      from: { pathNot: `^src/account/${sub}/` },
-      to: { path: `^src/account/${sub}/(?!index\\.ts$)` },
-    })),
     {
       name: 'read-model-implemented-by-owner',
       comment:
@@ -288,6 +316,21 @@ const config = {
       severity: 'error',
       from: { path: tier('core', 'generic', 'components', 'views') },
       to: { path: '^public/js/[^/]+\\.js$' },
+    },
+    {
+      name: 'ui-state-writers',
+      comment:
+        'Shared state changes in few places: views, entries and the components that own a piece of it (shell: settings and currency, login panels: gallery reset, detail fields: open set). Everyone else reads core/state.js.',
+      severity: 'error',
+      from: {
+        pathNot: [
+          '^public/js/core/state\\.js$',
+          '^public/js/views/',
+          '^public/js/[^/]+\\.js$',
+          '^public/js/components/(app-shell|login-panels|detail-fields)\\.js$',
+        ],
+      },
+      to: { path: '^public/js/core/state-store\\.js$' },
     },
     {
       name: 'ui-static-markup-importers',

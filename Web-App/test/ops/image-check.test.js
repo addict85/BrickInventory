@@ -1,5 +1,5 @@
 /**
- * scripts/check-image.sh takes over app and Caddy image only after a passed
+ * scripts/ops/check-image.sh takes over app and Caddy image only after a passed
  * signature check and only as a digest; compose.yaml does not start without them.
  * The real script runs in a sandbox, `cosign` and `docker` are substitutes.
  *
@@ -76,7 +76,7 @@ cat <<'X'\n${cosignResponse}\nX\nexit ${cosignCode}\n`,
   fs.writeFileSync(path.join(bin, 'docker'), `#!/bin/sh\necho "docker $*" >> "${location}/docker.log"\n`, {
     mode: 0o755,
   });
-  const r = spawnSync('sh', [path.join(ROOT, 'scripts', 'check-image.sh')], {
+  const r = spawnSync('sh', [path.join(ROOT, 'scripts', 'ops', 'check-image.sh')], {
     cwd: location,
     encoding: 'utf8',
     env: { PATH: `${bin}:/usr/bin:/bin` },
@@ -167,7 +167,7 @@ test('without cosign: abort with a hint', t => {
   fs.mkdirSync(bin);
   for (const w of ['sed', 'tail', 'dirname'])
     fs.symlinkSync(spawnSync('sh', ['-c', `command -v ${w}`], { encoding: 'utf8' }).stdout.trim(), path.join(bin, w));
-  const r = spawnSync('/bin/sh', [path.join(ROOT, 'scripts', 'check-image.sh')], {
+  const r = spawnSync('/bin/sh', [path.join(ROOT, 'scripts', 'ops', 'check-image.sh')], {
     cwd: location,
     encoding: 'utf8',
     env: { PATH: bin },
@@ -196,13 +196,13 @@ test('without BRICK_IMAGE, CADDY_IMAGE and POSTGRES_IMAGE compose does not start
   }
   const without = call({ CADDY_IMAGE: 'y', POSTGRES_IMAGE: 'z' });
   assert.notEqual(without.status, 0);
-  assert.match(without.stderr, /BRICK_IMAGE missing in \.env - run sh scripts\/check-image\.sh once/);
+  assert.match(without.stderr, /BRICK_IMAGE missing in \.env - run sh scripts\/ops\/check-image\.sh once/);
   const withoutCaddy = call({ BRICK_IMAGE: 'x', POSTGRES_IMAGE: 'z' });
   assert.notEqual(withoutCaddy.status, 0);
-  assert.match(withoutCaddy.stderr, /CADDY_IMAGE missing in \.env - run sh scripts\/check-image\.sh once/);
+  assert.match(withoutCaddy.stderr, /CADDY_IMAGE missing in \.env - run sh scripts\/ops\/check-image\.sh once/);
   const withoutPostgres = call({ BRICK_IMAGE: 'x', CADDY_IMAGE: 'y' });
   assert.notEqual(withoutPostgres.status, 0);
-  assert.match(withoutPostgres.stderr, /POSTGRES_IMAGE missing in \.env - run sh scripts\/check-image\.sh once/);
+  assert.match(withoutPostgres.stderr, /POSTGRES_IMAGE missing in \.env - run sh scripts\/ops\/check-image\.sh once/);
   const withIt = JSON.parse(
     call({
       BRICK_IMAGE: `addict85/brickinventory@${D1}`,

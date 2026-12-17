@@ -4,6 +4,7 @@
 plugins {
     alias(libs.plugins.brickinventory.android.library)
     alias(libs.plugins.brickinventory.android.unittests)
+    alias(libs.plugins.brickinventory.mutation)
 }
 
 android {
@@ -22,4 +23,15 @@ dependencies {
     // The clipboard is checked under Robolectric.
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.ext.junit)
+}
+
+// pitest (build-logic, Mutation.kt) on the decisions of lock and step guard. The Keystore, the biometric prompt and
+// the clipboard only run on a device or under Robolectric, which pitest's minions do not load.
+mutation {
+    targetClasses.add("ch.brickinventoryapp.auth.*")
+    excludedClasses.addAll("ch.brickinventoryapp.auth.KeystoreKey*", "ch.brickinventoryapp.auth.DevicesKey*",
+        "ch.brickinventoryapp.auth.AppLockKey*", "ch.brickinventoryapp.auth.BiometricScreenLock*",
+        "ch.brickinventoryapp.auth.SecretClipboard*", "ch.brickinventoryapp.auth.Uptime*", "ch.brickinventoryapp.auth.AppUnlockingKt*")
+    excludedTests.addAll("ch.brickinventoryapp.auth.SecretClipboardTest", "ch.brickinventoryapp.auth.DeviceLockTest")
+    threshold.set(75)
 }

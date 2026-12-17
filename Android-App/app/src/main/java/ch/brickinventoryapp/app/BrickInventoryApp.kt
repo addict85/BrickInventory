@@ -28,7 +28,8 @@ class BrickInventoryApp : Application(), Configuration.Provider {
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
 
-    /** The crash reports of this device; Settings shows the newest (CrashReportViewModel, via AppModule). */
+    /** Not injected: onCreate installs it before Hilt builds anything, since a crash during that is the
+     * one most worth a report. Settings shows the newest (CrashReportViewModel, via AppModule). */
     internal val crashes: CrashRecorder by lazy {
         CrashRecorder(File(noBackupFilesDir, "crashes"), "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
     }

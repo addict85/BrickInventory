@@ -13,8 +13,11 @@ const key = fs.readFileSync(path.join(FIX, 'fetch-test.key'));
 const cert = fs.readFileSync(path.join(FIX, 'fetch-test.crt'));
 
 /** A fixture under test/fixtures/clients/, as text or (binary) as Buffer. */
-const fixture = (/** @type {string} */ name, binary = false) =>
-  fs.readFileSync(path.join(FIX, 'clients', name), binary ? undefined : 'utf8');
+/** @type {{ (name: string): string, (name: string, binary: true): Buffer }} */
+const fixture = /** @type {any} */ (
+  (/** @type {string} */ name, binary = false) =>
+    binary ? fs.readFileSync(path.join(FIX, 'clients', name)) : fs.readFileSync(path.join(FIX, 'clients', name), 'utf8')
+);
 
 /**
  * @typedef {{ host: string, method: string, path: string, headers: Record<string, any>, body: string }} Call

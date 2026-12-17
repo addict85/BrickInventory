@@ -3,6 +3,8 @@ package ch.brickinventoryapp.data.share
 import ch.brickinventoryapp.data.api.ShareApi
 import ch.brickinventoryapp.data.client.dropConnections
 import ch.brickinventoryapp.data.client.serverConnectionSpecs
+import ch.brickinventoryapp.network.util.GuestProof
+import ch.brickinventoryapp.network.util.RequestSigner
 import ch.brickinventoryapp.security.SystemRoots
 import ch.brickinventoryapp.security.pinKey
 import ch.brickinventoryapp.security.spkiFingerprint
@@ -42,6 +44,9 @@ internal class ShareClients(
 
     private val servers = ConcurrentHashMap<Pair<String, String?>, ShareServer>()
 
+    /** The key that signs a guest token's requests; the repository sets it, it knows which share a token is. */
+    @Volatile var signerFor: (token: String) -> RequestSigner? = { null }
+
     /** Is [fingerprint] a root the system trusts? Such a pin only narrows what is publicly valid anyway. */
     val systemRoots: SystemRoots = SystemRoots { fingerprint -> system().acceptedIssuers.any { spkiFingerprint(it) == fingerprint } }
 
@@ -51,6 +56,7 @@ internal class ShareClients(
         val trust = fingerprint?.let { trustJob(system, system, checkNotNull(pinKey(base.toString())), it) } ?: system
         val http = OkHttpClient.Builder()
             .dns(dns)
+            .addInterceptor(GuestProof({ token -> signerFor(token) }))
             .followRedirects(false)
             .followSslRedirects(false)
             .sslSocketFactory(SSLContext.getInstance("TLS").apply { init(null, arrayOf(trust), null) }.socketFactory, trust)

@@ -3,12 +3,12 @@ package ch.brickinventoryapp.app
 import androidx.lifecycle.SavedStateHandle
 import ch.brickinventoryapp.collection.ui.viewmodel.GalleryFigures
 import ch.brickinventoryapp.collection.ui.viewmodel.GalleryViewModel
+import ch.brickinventoryapp.data.message.MessageQueue
 import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.data.testing.testFinancesRepository
 import ch.brickinventoryapp.data.testing.testPartsRepository
 import ch.brickinventoryapp.data.testing.testSetsRepository
 import ch.brickinventoryapp.data.testing.text
-import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.parts.ui.viewmodel.PartsViewModel
 import ch.brickinventoryapp.state.testing.TestServices
 import kotlinx.coroutines.Dispatchers
@@ -67,7 +67,7 @@ class MessageChannelTest {
     fun `the channel is writable and readable from outside`() {
         // Without that no ViewModel can use it — and the first one that
         // tries builds its own again.
-        val channel = MessageChannel()
+        val channel = MessageQueue()
         channel.show("gespeichert")
         assertEquals("AppNavigation.kt collects the read-only view", "gespeichert", channel.text)
         channel.acknowledge()

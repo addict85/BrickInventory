@@ -33,8 +33,6 @@ public fun GalleryAndDetailRoute(
     onScanBarcode: () -> Unit,
     gridState: LazyGridState = rememberLazyGridState(),
     onSearchBarcode: () -> Unit = {},
-    /** Only an admin can enter the Rebrickable key; the empty collection says so to the others. */
-    admin: Boolean = false,
     /** Closes the open detail; back then closes it before it leaves the gallery, as in [ListAndDetail]. */
     onCloseDetail: (() -> Unit)? = null,
     /** The scaffold's outbox, named by the offline hint (Tab hands it over). */
@@ -46,9 +44,14 @@ public fun GalleryAndDetailRoute(
         list = {
             CompositionLocalProvider(LocalOpenDetail provides open) {
                 GalleryRoute(
-                    vm = gallery, entryVm = entryVm, imageLoader = imageLoader,
-                    onScanBarcode = onScanBarcode, onSetClick = onSetClick, gridState = gridState,
-                    onSearchBarcode = onSearchBarcode, admin = admin, outbox = outbox
+                    vm = gallery,
+                    entryVm = entryVm,
+                    imageLoader = imageLoader,
+                    onScanBarcode = onScanBarcode,
+                    onSetClick = onSetClick,
+                    gridState = gridState,
+                    onSearchBarcode = onSearchBarcode,
+                    outbox = outbox
                 )
             }
         },

@@ -1,7 +1,7 @@
 /**
  * „Das war ich nicht“: the mail to the old address carries a one-time link that discards
  * the pending new address — or restores the old one if the new one was already confirmed —
- * and ends every session and token of the account (src/account/changeProfile.ts).
+ * and ends every session and token of the account (src/account/accounts/changeProfile.ts).
  *
  * Counter-checks (measured 29.11.2026, each alone):
  *   A  in revertEmailChange() endAccesses() left out → red: “the link discards the pending
