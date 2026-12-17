@@ -10,6 +10,7 @@ import ch.brickinventoryapp.offline.room.RoomOutbox
 import ch.brickinventoryapp.offline.room.StockGate
 import ch.brickinventoryapp.offline.testing.testOfflineStore
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.take
@@ -92,7 +93,10 @@ class StoreObservationTest {
         store.adopt(names, listOf("Brick", "Plate"))
         stock.syncRows("a", StockKind.PARTS, stock.read("a", StockKind.PARTS).list + LocalRow("x", "kein Text", FilterColumns("x")))
         val views = mutableListOf<List<String>>()
-        val job = launch { store.observe(names, FilterColumns(searchText = "b")).map { it.list }.take(2).toList(views) }
+        // Rows and status are two queries: a status change can arrive before the rows, so count list changes only.
+        val job = launch {
+            store.observe(names, FilterColumns(searchText = "b")).map { it.list }.distinctUntilChanged().take(2).toList(views)
+        }
         while (views.isEmpty()) yield()
         store.adopt(names, listOf("Brick", "Bar", "Plate"))
         job.join()
