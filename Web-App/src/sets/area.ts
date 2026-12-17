@@ -29,7 +29,6 @@ export function createSets(a: Omit<SetsDependencies, 'compartments'>, inspect?: 
       setsAsCsv: bound(sk)(service.setsAsCsv),
       readSets: bound(sk)(read.readSets),
       readSet: bound(sk)(read.readSet),
-      instructionFetchState: (setNumber: string) => sk.instructions.instructionFetchState(setNumber),
       withSetAggregate: bound(sk)(read.withSetAggregate),
       deleteSet: bound(sk)(remove.deleteSet),
       deleteSetFor: bound(sk)(remove.deleteSetFor),

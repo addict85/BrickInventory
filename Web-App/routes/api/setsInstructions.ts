@@ -18,7 +18,7 @@ import { released } from '../../src/account/http/stepGuard';
 import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 
-type Deps = Pick<Services, 'account' | 'login' | 'accesses' | 'sets' | 'config'>;
+type Deps = Pick<Services, 'account' | 'login' | 'accesses' | 'sets' | 'instructions' | 'config'>;
 
 /** Ownership and quota BEFORE writing, otherwise up to 50 MB would sit on the disk. */
 const uploadPrecheck =
@@ -46,7 +46,7 @@ export function buildSetsInstructionsRouter(d: Deps) {
   });
 
   router.endpoint('GET /api/v2/sets/:setNumber/instructions/fetch', async req => {
-    return { state: await d.sets.instructionFetchState(req.pathArgs.setNumber) };
+    return { state: await d.instructions.instructionFetchState(req.pathArgs.setNumber) };
   });
 
   const uploadInstr = privateReceive({
