@@ -11,7 +11,7 @@
     "build": "node scripts/generate/generate-design-tokens.js && node scripts/generate/generate-word-lists.js && node scripts/generate/generate-password-rule.js && node scripts/build-ts.js --outdir dist && node scripts/build-frontend.js",
     "typecheck": "tsc --noEmit",
     "typecheck:frontend": "tsc -p tsconfig.frontend.json && tsc -p tsconfig.frontend-scripts.json && node scripts/checks/check-deprecated.js",
-    "typecheck:tests": "tsc -p tsconfig.test.json",
+    "typecheck:tests": "tsc -p tsconfig.test.json && node scripts/checks/check-test-strictness.js",
     "lint": "biome lint --error-on-warnings . && node scripts/checks/check-counter-checks.js && node scripts/checks/check-comment-symbols.js && node scripts/checks/check-imports.js && node scripts/checks/check-bundle-size.js && node scripts/checks/check-security-doc.js && node scripts/checks/check-locale-texts.js && node scripts/checks/check-rules.js && node scripts/checks/check-compat.js",
     "format:check": "biome format .",
     "format:all": "biome format --write .",

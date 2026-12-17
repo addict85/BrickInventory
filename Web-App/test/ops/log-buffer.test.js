@@ -19,7 +19,9 @@ const { renderMetrics } = load('src/infra/metrics.js');
 
 /** A pool whose INSERTs wait until `release()`; `rows` counts what arrived per statement. */
 function slowPool() {
+  /** @type {number[]} */
   const rows = [];
+  /** @type {(() => void)[]} */
   let open = [];
   return {
     rows,
@@ -29,10 +31,10 @@ function slowPool() {
       open = [];
       for (const r of now) r();
     },
-    query(sql, values) {
+    query(/** @type {string} */ sql, /** @type {unknown[]} */ values) {
       if (!sql.startsWith('INSERT')) return Promise.resolve();
       rows.push((values ?? []).length / 2);
-      return new Promise(r => open.push(r));
+      return new Promise(r => open.push(() => r(undefined)));
     },
   };
 }
@@ -40,7 +42,7 @@ function slowPool() {
 async function droppedFull() {
   const line = (await renderMetrics())
     .split('\n')
-    .find(l => l.startsWith('app_logs_dropped_total{reason="buffer_full"}'));
+    .find((/** @type {string} */ l) => l.startsWith('app_logs_dropped_total{reason="buffer_full"}'));
   return line ? Number(line.split(' ').at(-1)) : 0;
 }
 
@@ -71,9 +73,10 @@ test('a slow database gets one INSERT at a time, and the oldest lines over the c
 test('shutdown writes every batch that is left', async t => {
   const back = installLog(quiet);
   t.after(back);
+  /** @type {number[]} */
   const rows = [];
   logToDatabase({
-    query: (sql, values) => {
+    query: (/** @type {string} */ sql, /** @type {unknown[]} */ values) => {
       if (sql.startsWith('INSERT')) rows.push((values ?? []).length / 2);
       return Promise.resolve();
     },

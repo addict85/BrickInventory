@@ -128,7 +128,7 @@ async function countBody(url) {
   let ended = 'complete';
   try {
     const r = await fetch(url);
-    for await (const c of r.body) n += c.length;
+    for await (const c of r.body ?? assert.fail('response without body')) n += c.length;
   } catch {
     ended = 'aborted';
   }
@@ -210,7 +210,7 @@ test('an aborted client request releases the CDN connection', async t => {
   });
   const ac = new AbortController();
   const r = await fetch(proxied(u), { signal: ac.signal });
-  const reader = r.body.getReader();
+  const reader = (r.body ?? assert.fail('response without body')).getReader();
   await reader.read();
   ac.abort();
   assert.ok(await until(() => closed, 3000), 'the CDN connection stays open');

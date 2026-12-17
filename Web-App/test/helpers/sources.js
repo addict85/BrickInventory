@@ -62,12 +62,17 @@ function buildDist() {
 
 /** The test file's access: db/database no longer knows an access of the process;
  *  a test gets it like the server from its entry point, here from here. */
+/** @type {any} */
 let _testDb = null;
+/** @type {any} */
 let _ownDb = null;
 /** Create the accesses; set by buildAndRequire(). */
+/** @type {(() => any) | null} */
 let _accessFactory = null;
 /** Builds services and contexts of this test file; set by buildAndRequire(). */
+/** @type {(() => { d: any, contexts: Record<string, any> }) | null} */
 let _serviceFactory = null;
+/** @type {{ d: any, contexts: Record<string, any> } | null} */
 let _builtOnce = null;
 /** Replacements (replaceServices), remembered even before the first build. */
 const _spare = [];
@@ -77,8 +82,9 @@ const _spare = [];
 function testServices() {
   if (!_serviceFactory) throw new Error('testServices() only after buildAndRequire()');
   if (!_builtOnce) {
-    _builtOnce = _serviceFactory();
-    for (const [b, e] of _spare) Object.assign(_builtOnce.d[b], e);
+    const built = _serviceFactory();
+    for (const [b, e] of _spare) Object.assign(built.d[b], e);
+    _builtOnce = built;
   }
   return _builtOnce.d;
 }
@@ -88,7 +94,7 @@ function testServices() {
 /** @param {string} area @returns {any} */
 function testContext(area) {
   testServices();
-  const k = _builtOnce.contexts[area];
+  const k = _builtOnce?.contexts[area];
   if (!k) throw new Error(`no context for ${area}`);
   return k;
 }
@@ -150,6 +156,7 @@ function testArea(area) {
     },
   );
 }
+/** @type {(() => any) | null} */
 let _dataFactory = null;
 /** The services' image machinery (src/catalog/context.ts): one per file, even if it
  *  calls buildAndRequire() several times, so that a replaced part does not get lost. */
@@ -351,7 +358,7 @@ function testData() {
   if (!_dataFactory) throw new Error('testData() only after buildAndRequire()');
   return _dataHandle;
 }
-const _dataHandle = new Proxy(/** @type {any} */ ({}), { get: (_z, k) => _dataFactory()[k] });
+const _dataHandle = new Proxy(/** @type {any} */ ({}), { get: (_z, k) => _dataFactory?.()[k] });
 
 /** Switches environment variables (undefined deletes) and lets config() reread
  *  them: the server reads them once at startup (src/infra/config.ts). */

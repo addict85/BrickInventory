@@ -63,8 +63,8 @@ test('exchange rates: fetch, conversion, fallback', { concurrency: 1 }, async t 
   const srv = http
     .createServer((q, a) => {
       fetched.push(q.url);
-      if (q.url.endsWith('/eurofxref-hist.zip')) return a.end(zip);
-      if (q.url.endsWith('/eurofxref-daily.xml')) return a.end(TAG);
+      if ((q.url ?? '').endsWith('/eurofxref-hist.zip')) return a.end(zip);
+      if ((q.url ?? '').endsWith('/eurofxref-daily.xml')) return a.end(TAG);
       a.statusCode = 404;
       a.end();
     })

@@ -67,7 +67,7 @@ test('create account', { concurrency: 1 }, async t => {
   };
   const a = await callFn(AUTH + '/login', { username: CHEF, password: PASS, without_token: true });
   assert.equal(a.status, 200, JSON.stringify(a.body));
-  const cookie = a.cookie.split(';')[0];
+  const cookie = (a.cookie ?? assert.fail('no session cookie')).split(';')[0];
   const account = n => db.get('SELECT id, is_admin FROM users WHERE username = $1', [n]);
 
   await t.test('an account without admin password, but not without a session', async () => {

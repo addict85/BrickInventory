@@ -26,6 +26,7 @@
     { "rule": "Module state in one viewState() object", "file": "biome/view-state.grit", "tool": "npm run lint (Biome plugin)", "counter_check": "a module-level let in a view → lint red" },
     { "rule": "API contract against a running server", "file": "scripts/checks/check-api-contract.js", "tool": "npm run check-contract (by hand)", "counter_check": "a GET route answering a field its schema lacks → script exit 1" },
     { "rule": "Bundle budgets (gzip)", "file": "scripts/checks/check-bundle-size.js", "tool": "npm run lint", "counter_check": "a budget below its measured size in scripts/checks/bundle-budget.json → lint red" },
+    { "rule": "Tests are strict (null checks, implicit any) except a shrinking list", "file": "scripts/checks/check-test-strictness.js", "tool": "npm run typecheck:tests", "counter_check": "a new test with an untyped parameter → typecheck:tests red" },
     { "rule": "Every fallback for an earlier version has a due version", "file": "scripts/checks/check-compat.js", "tool": "npm run lint", "counter_check": "package.json version raised to a removeAfter in compat.json → lint red" },
     { "rule": "Symbols named in comments exist", "file": "scripts/checks/check-comment-symbols.js", "tool": "npm run lint", "counter_check": "a comment naming `noSuchFunction()` → lint red" },
     { "rule": "Test headers name counter-checks that exist", "file": "scripts/checks/check-counter-checks.js", "tool": "npm run lint", "counter_check": "→ red: “a test name that does not exist” in a header → lint red" },

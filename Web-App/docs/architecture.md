@@ -16,7 +16,7 @@ aller eigenen Regeln mit Werkzeug und Gegenprobe steht als Daten in `scripts/che
 |---|---|---|---|
 | Server (`server.ts`, `src/`, `routes/`, `jobs/`, `db/`, `clients/`, `startup/`) | TypeScript | `npm run typecheck` (`tsconfig.json`, streng) | `scripts/build-ts.js` (esbuild) nach `dist/` |
 | Oberfläche (`public/js/`, `public/i18n.js`) | JavaScript mit JSDoc-Typen, ES-Module | `npm run typecheck:frontend` (`tsconfig.frontend.json`, `checkJs`, streng; die zwei klassischen Skripte über `tsconfig.frontend-scripts.json`) | `scripts/build-frontend.js` (esbuild) zum Bündel |
-| Tests (`test/`) | JavaScript, CommonJS | `npm run typecheck:tests` (`tsconfig.test.json`, `checkJs`, streng ohne `noImplicitAny` und `strictNullChecks`) | laufen gegen `dist/` (`buildAndRequire`) |
+| Tests (`test/`) | JavaScript, CommonJS | `npm run typecheck:tests` (`tsconfig.test.json`, `checkJs`, streng; `noImplicitAny` und `strictNullChecks` über `scripts/checks/check-test-strictness.js` für alle Dateien ausser der schrumpfenden Liste `test/strictness-exceptions.json`) | laufen gegen `dist/` (`buildAndRequire`) |
 | Werkzeuge (`scripts/`) | JavaScript, CommonJS | Biome; die von der Oberfläche geladenen über `tsconfig.frontend-scripts.json` | — |
 
 Die Typen des API-Vertrags kommen für alle drei aus einer Quelle: `src/contract`
