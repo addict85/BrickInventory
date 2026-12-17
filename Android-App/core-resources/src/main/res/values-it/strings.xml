@@ -982,7 +982,7 @@
     <string name="step_server_error">Il server non ha accettato la conferma. Riprova.</string>
     <string name="app_lock_set_up">Con una nuova installazione è impostato su 5 minuti se il telefono ha un blocco schermo. Copre l’app e chiede l’impronta o il blocco del dispositivo; puoi cambiarlo in qualsiasi momento nelle impostazioni.</string>
     <string name="app_lock_title">Blocca l’app</string>
-    <string name="app_lock_hint">Dopo questi minuti in background l’app chiede l’impronta o il blocco del dispositivo.</string>
+    <string name="app_lock_hint">Dopo questi minuti in background l’app chiede l’impronta o il blocco del dispositivo. Nasconde solo la schermata; i dati sono protetti dal blocco schermo del telefono.</string>
     <string name="app_lock_without_screen_lock">Richiede un blocco schermo su questo dispositivo. Senza, il tuo accesso è conservato anche sotto una chiave utilizzabile in qualsiasi momento; chi ha il telefono entra nell’app. Imposta un blocco in Impostazioni → Sicurezza.</string>
     <string name="app_lock_from">Disattivato</string>
     <string name="app_lock_minutes">%1$d min</string>
