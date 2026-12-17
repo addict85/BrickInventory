@@ -311,7 +311,7 @@ test('an unreadable file under data/ aborts before the dump', t => {
     fs.chownSync(secret, 0, 0);
     const script = path.join(a.tmp, 'backup.sh');
     for (const f of ['backup.sh', 'data-key-location.sh', 'env-setting.sh'])
-      fs.copyFileSync(path.join(ROOT, 'scripts', f), path.join(a.tmp, f));
+      fs.copyFileSync(path.join(ROOT, 'scripts', 'ops', f), path.join(a.tmp, f));
     fs.chmodSync(script, 0o755);
     r = spawnSync('setpriv', ['--reuid=65534', '--regid=65534', '--clear-groups', 'sh', script, a.target], {
       cwd: a.work,

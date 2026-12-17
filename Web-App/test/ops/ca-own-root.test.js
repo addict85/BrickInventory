@@ -304,7 +304,7 @@ test("the start script chooses own CA, acme or explicitly Caddy's CA — otherwi
     assert.notEqual(r.ended, 0);
     assert.equal(r.environment, null, 'Caddy was started');
     assert.equal(r.root, null, 'the app gets Caddy’s unrestricted root');
-    assert.match(r.stderr, /scripts\/setup-ca\.sh/);
+    assert.match(r.stderr, /scripts\/ops\/setup-ca\.sh/);
     assert.match(r.stderr, /BRICK_TLS=acme/);
     assert.match(r.stderr, /CA_WITHOUT_NAME_CONSTRAINTS=yes/);
   });

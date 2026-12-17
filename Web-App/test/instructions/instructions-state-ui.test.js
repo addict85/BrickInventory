@@ -67,6 +67,6 @@ for (const [fetch, expected, label] of [
   });
 
 test('instructions in the set detail: offline', async () => {
-  const expected = 'Anleitungen gerade nicht abrufbar (Quelle nicht erreichbar). Später «Neu laden».';
+  const expected = 'Anleitungen gerade nicht abrufbar (Quelle nicht erreichbar). Später «Anleitungen neu laden».';
   assert.equal((await emptyText('none', expected, true)).text, expected);
 });

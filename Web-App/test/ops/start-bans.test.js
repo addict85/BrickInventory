@@ -147,7 +147,12 @@ test('without APP_BASE_URL in production: startup refused, only explicitly allow
 
 test('outside production no ban, with an own password none', () => {
   assert.deepEqual(startBans({ NODE_ENV: 'development' }), [], 'outside production no ban');
-  const basis = { NODE_ENV: 'production', PGPASSWORD: 'eigenes', APP_BASE_URL: 'https://lego.example.org' };
+  const basis = {
+    NODE_ENV: 'production',
+    PGPASSWORD: 'eigenes',
+    APP_BASE_URL: 'https://lego.example.org',
+    ROLE: 'web',
+  };
   assert.deepEqual(startBans({ ...basis, TRUST_PROXY: '172.28.73.10' }), []);
   assert.equal(startBans({ ...basis, TRUST_PROXY: '1' }).length, 1);
 });

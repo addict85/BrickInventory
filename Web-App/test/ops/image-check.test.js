@@ -196,13 +196,13 @@ test('without BRICK_IMAGE, CADDY_IMAGE and POSTGRES_IMAGE compose does not start
   }
   const without = call({ CADDY_IMAGE: 'y', POSTGRES_IMAGE: 'z' });
   assert.notEqual(without.status, 0);
-  assert.match(without.stderr, /BRICK_IMAGE missing in \.env - run sh scripts\/check-image\.sh once/);
+  assert.match(without.stderr, /BRICK_IMAGE missing in \.env - run sh scripts\/ops\/check-image\.sh once/);
   const withoutCaddy = call({ BRICK_IMAGE: 'x', POSTGRES_IMAGE: 'z' });
   assert.notEqual(withoutCaddy.status, 0);
-  assert.match(withoutCaddy.stderr, /CADDY_IMAGE missing in \.env - run sh scripts\/check-image\.sh once/);
+  assert.match(withoutCaddy.stderr, /CADDY_IMAGE missing in \.env - run sh scripts\/ops\/check-image\.sh once/);
   const withoutPostgres = call({ BRICK_IMAGE: 'x', CADDY_IMAGE: 'y' });
   assert.notEqual(withoutPostgres.status, 0);
-  assert.match(withoutPostgres.stderr, /POSTGRES_IMAGE missing in \.env - run sh scripts\/check-image\.sh once/);
+  assert.match(withoutPostgres.stderr, /POSTGRES_IMAGE missing in \.env - run sh scripts\/ops\/check-image\.sh once/);
   const withIt = JSON.parse(
     call({
       BRICK_IMAGE: `addict85/brickinventory@${D1}`,

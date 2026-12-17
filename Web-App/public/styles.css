@@ -471,8 +471,9 @@
     th.number .sort-button{text-align:right}
     /* Long tables keep their column heads: the table scrolls in its own box below the page's bars, the
        head sticks at its top. The box has to scroll both ways, since overflow-x already makes it the
-       scroll container a sticky head would measure from. On the phone rows become cards (mobile.css). */
-    @media (min-width:641px){
+       scroll container a sticky head would measure from. On the phone rows become cards (mobile.css). With
+       large font the box would leave a few rows between the bars: then the page scrolls alone (min-height in em). */
+    @media (min-width:641px) and (min-height:30em){
       main .tw:has(> .dt > thead){max-height:calc(100dvh - var(--bar-top,7.5rem) - 1.5rem);overflow:auto}
       main .tw > .dt > thead th{position:sticky;top:0;z-index:2}
     }
