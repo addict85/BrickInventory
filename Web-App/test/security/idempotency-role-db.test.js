@@ -1,6 +1,6 @@
 /**
  * The idempotency middleware answers from storage before the route checks its
- * administrator guard (requireApiAdmin). A stored administrator response
+ * administrator guard (`access: 'admin'`). A stored administrator response
  * must therefore not be delivered to an app token of the same account.
  * Checked on the real chain in front of /api/v2 (apiInbox) with real tokens.
  *

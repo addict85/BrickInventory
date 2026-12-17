@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.app
+package ch.brickinventoryapp.parts
 
 import android.content.Context
 import androidx.compose.material3.MaterialTheme
@@ -8,7 +8,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
-import ch.brickinventoryapp.app.testing.Examples
 import ch.brickinventoryapp.data.testing.testFinancesRepository
 import ch.brickinventoryapp.data.testing.testHouseholdRepository
 import ch.brickinventoryapp.data.testing.testMinifigsRepository
@@ -51,7 +50,7 @@ class ManualItemDetailDisplayTest {
     val compose = createComposeRule()
 
     private val ctx: Context = ApplicationProvider.getApplicationContext()
-    private val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
+    private val world = PartsWorld(ContextTexts(ApplicationProvider.getApplicationContext()))
 
     @After
     fun tearDown() = world.close()

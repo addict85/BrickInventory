@@ -13,6 +13,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -50,6 +52,7 @@ import ch.brickinventoryapp.ui.components.SkeletonRaster
 import ch.brickinventoryapp.ui.components.SortMenu
 import ch.brickinventoryapp.ui.components.UndoMessage
 import ch.brickinventoryapp.ui.components.largeFont
+import ch.brickinventoryapp.ui.components.rememberTabletopFold
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
 import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.components.withFont
@@ -408,6 +411,9 @@ private fun GalleryEmpty(addOn: () -> Unit, onScanBarcode: () -> Unit) {
     }
 }
 
+/** Name, number, theme and price below a tile's image at normal font, with the card's padding. */
+private val TILE_TEXT_HEIGHT = 150.dp
+
 /** Figures and tiles; the set whose detail is open next to it is marked. */
 @Composable
 private fun GalleryRaster(
@@ -420,13 +426,20 @@ private fun GalleryRaster(
     val stats = gallery.stats
     val chosen = LocalOpenDetail.current
     val columns = ReadableColumns(160.dp)
-    // List rows as soon as only one column fits or the font is large: at 130%
-    // a tile otherwise stood across the full width, the image took two thirds of the height
-    // and one set filled the screen.
-    BoxWithConstraints {
+    val fold = rememberTabletopFold()
+    var top by remember { mutableFloatStateOf(0f) }
+    // List rows as soon as only one column fits, the font is large or a tile would not fit the visible
+    // height: at 130 % a tile stood across the full width and one set filled the screen, and in phone
+    // landscape three square-ish tiles were taller than the window and the add button sat on the third.
+    BoxWithConstraints(Modifier.onGloballyPositioned { top = it.boundsInWindow().top }) {
         val density = LocalDensity.current
-        val singleColumn = with(columns) { density.count(maxWidth - Spacing.medium * 2, Spacing.small) } <= 1
-        val row = largeFont() || singleColumn
+        val available = maxWidth - Spacing.medium * 2
+        val count = with(columns) { density.count(available, Spacing.small) }.coerceAtLeast(1)
+        val tileWidth = (available - Spacing.small * (count - 1)) / count
+        // In tabletop posture only the part above the fold is looked at.
+        val visible = fold?.let { with(density) { (it - top).toDp() } }?.takeIf { it > 0.dp }?.coerceAtMost(maxHeight) ?: maxHeight
+        val tooTall = tileWidth / IMAGE_ASPECT_RATIO + TILE_TEXT_HEIGHT > visible
+        val row = largeFont() || count <= 1 || tooTall
         LazyVerticalGrid(
             columns = columns,
             state = gridState,

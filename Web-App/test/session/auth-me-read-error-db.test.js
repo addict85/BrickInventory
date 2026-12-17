@@ -10,7 +10,7 @@
  * next(e) → red: “with session …” (500 internal_error; the session version is no longer
  * cached without a listen connection, src/account/session/sessionVersion.ts).
  *
- * Counter-check (measured 01.12.2026): answerMe in routes/auth.ts writing the refusal itself again
+ * Counter-check (measured 01.12.2026): getAuthMe() in routes/auth.ts writing the refusal itself again
  * (res.status(401).json({ success: false, … })) → red: “a refused token …” (no request_id).
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.

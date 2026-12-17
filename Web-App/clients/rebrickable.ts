@@ -10,7 +10,7 @@ import { errorMessage, reportAndDeliver, reportError, withoutMissingFile } from 
 import { withVersion } from '../src/contract/setNumber';
 import type { ClientsAccess } from './access';
 import { RebrickableLocked, RebrickableThrottled } from './rebrickableErrors';
-import { attempts } from '../src/infra/result';
+import { API_MAX_BYTES, BASE, createRebrickableJobs, dailyQuotaFree } from './rebrickableJobs';
 import type { z } from 'zod';
 import {
   RbSet,
@@ -23,6 +23,8 @@ import {
   RbPartColor,
   rbPage,
   checkResponse,
+  firstBlNumber,
+  parseThrottleWait,
 } from './responses';
 import {
   ALLOWED_DOWNLOAD_HOSTS,
@@ -33,8 +35,6 @@ import {
 } from '../src/infra/foreignAddresses';
 import { log } from '../src/infra/log';
 
-const BASE = 'https://rebrickable.com/api/v3';
-
 /** A part row as /lego/sets/{id}/parts returns it. */
 export type RbSetPart = z.output<typeof RbSetPartSchema>;
 const SetPartPage = rbPage(RbSetPartSchema);
@@ -44,31 +44,12 @@ async function getRbKey(rb: Rb): Promise<string | null> {
   return (await rb.method.key('rebrickable_api_key')) || null;
 }
 
-/** When in doubt let it through: an exceeded daily quota only costs
- * calls — the opposite of the login counter, where the fallback locks. */
-async function dailyQuotaFree(rb: Rb): Promise<boolean> {
-  const r = await attempts('pace:check-and-count-quota', rb.method.count('rebrickable'));
-  return r.ok ? r.value.allowed : true;
-}
-
-/** Response: {"detail": "… Expected available in 2 seconds."} */
-export function parseThrottleWait(body: string) {
-  try {
-    const data = typeof body === 'string' ? JSON.parse(body) : body;
-    const match = data?.detail?.match(/(\d+)\s*second/);
-    if (match) return parseInt(match[1], 10) * 1000 + 500;
-  } catch (e) {
-    reportError('quota:read-retry-after', e);
-  }
-  return 5000;
-}
-
 /** A GET with daily quota and throttle. Every failure (no key, quota, network, status) is
  * null: the callers then search on the next path. */
 async function rebrickableJson<T extends z.ZodType>(rb: Rb, path: string, schema: T): Promise<z.output<T> | null> {
   const key = await getRbKey(rb);
   if (!key) return null;
-  if (!(await dailyQuotaFree(rb))) {
+  if (!(await dailyQuotaFree(rb.method))) {
     log.info(`[rebrickable] daily limit reached — ${path} skipped`);
     return null;
   }
@@ -82,8 +63,6 @@ async function rebrickableJson<T extends z.ZodType>(rb: Rb, path: string, schema
   }
 }
 
-/** Rebrickable API responses are paged; 32 MB is plenty for each page. */
-const API_MAX_BYTES = 32 * 1024 * 1024;
 const BROWSER_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 
@@ -129,23 +108,6 @@ async function httpsGetRobust(
   }
 }
 
-/** A request without its own retry: the caller (background runs) handles throttle
- * and daily quota. A network error is status 0, not a throw. */
-export async function rebrickableRaw(url: string, rbKey: string): Promise<{ status: number; body: string }> {
-  return fetchHttps(url, {
-    hosts: ALLOWED_REBRICKABLE_HOSTS,
-    maxBytes: API_MAX_BYTES,
-    timeoutMs: 30_000,
-    headers: { Authorization: `key ${rbKey}`, 'User-Agent': 'BrickInventory/1.0' },
-  }).then(
-    r => ({ status: r.status, body: r.body.toString('utf8') }),
-    (e: unknown) => {
-      reportError('rebrickable:fetch', e);
-      return { status: 0, body: '' };
-    },
-  );
-}
-
 async function rbGet<T extends z.ZodType>(
   rb: Rb,
   apiPath: string,
@@ -155,7 +117,7 @@ async function rbGet<T extends z.ZodType>(
   const key = await getRbKey(rb);
   if (!key) throw new RebrickableLocked('no_key', 'Rebrickable API key not configured.');
   await rb.method.throttle.foreground.waitForSlot();
-  if (!(await dailyQuotaFree(rb))) {
+  if (!(await dailyQuotaFree(rb.method))) {
     // The number from the shared counter, so the text follows the limit.
     const { limit } = await rb.method.quotaStatus('rebrickable');
     throw new RebrickableLocked('quota', `Rebrickable daily limit reached (${limit}/day). Try again tomorrow.`);
@@ -191,7 +153,7 @@ async function fetchSetParts(rb: Rb, n: string): Promise<{ parts: RbSetPart[]; r
   let url: string | null = `${BASE}/lego/sets/${pathSegment(n)}/parts/?page_size=500&inc_part_details=1`;
   let pages = 0;
   while (url && pages++ < 40) {
-    if (!(await dailyQuotaFree(rb))) {
+    if (!(await dailyQuotaFree(rb.method))) {
       log.error(
         `[rebrickable] daily limit (${(await rb.method.quotaStatus('rebrickable')).limit}/day) reached — ${n} skipped`,
       );
@@ -389,7 +351,7 @@ async function fetchMinifigParts(
 ): Promise<{ part_num: string; color_id: number; quantity: number; bl_part_num: string | null }[] | null> {
   const key = await getRbKey(rb);
   if (!key) return null;
-  if (!(await dailyQuotaFree(rb))) {
+  if (!(await dailyQuotaFree(rb.method))) {
     log.error(
       `[rebrickable] daily limit (${(await rb.method.quotaStatus('rebrickable')).limit}/day) reached — minifig parts for ${figNumber} skipped`,
     );
@@ -458,12 +420,6 @@ async function lookupPart(rb: Rb, partNumber: string, colorId?: number | null) {
 }
 
 // BrickLink → Rebrickable for wanted lists; otherwise the tree goes the other way (external_ids).
-
-/** The first BrickLink number of a part; Rebrickable returns them as a list. */
-function firstBlNumber(ext: Record<string, unknown> | null | undefined): string | null {
-  const bl = ext?.BrickLink;
-  return Array.isArray(bl) && bl[0] != null ? String(bl[0]) : null;
-}
 
 function carriesBlNumber(row: unknown, blId: string): boolean {
   const ext = (row as { external_ids?: Record<string, unknown> } | null)?.external_ids;
@@ -539,6 +495,7 @@ export function createRebrickable(method: ClientsAccess) {
     getBrickColors: bound(getBrickColors),
     getRbKey: bound(getRbKey),
     httpsGetRobust: bound(httpsGetRobust),
+    ...createRebrickableJobs(method, () => getRbKey(r)),
     blPartToRb: bound(blPartToRb),
     blFilterIneffective: bound(blFilterIneffective),
   };
@@ -546,4 +503,4 @@ export function createRebrickable(method: ClientsAccess) {
 
 export type Rebrickable = ReturnType<typeof createRebrickable>;
 
-export { downloadFile, sleep, firstBlNumber };
+export { downloadFile, sleep, firstBlNumber, parseThrottleWait };

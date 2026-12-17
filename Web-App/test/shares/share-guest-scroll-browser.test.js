@@ -68,7 +68,8 @@ test('the guest page scrolls', { concurrency: 1, timeout: 300_000 }, async t => 
     }
     await until(`${TILES} === ${SETS}`, 'all sets');
     assert.ok(pages.includes(2) && pages.includes(3), `pages loaded: ${pages}`);
-    assert.match(await b.evaluate(`document.getElementById('gallery').innerText`), new RegExp(`Set ${SETS - 1}\\b`));
+    // textContent, not innerText: cards off screen carry content-visibility: auto and drop out of the rendered text.
+    assert.match(await b.evaluate(`document.getElementById('gallery').textContent`), new RegExp(`Set ${SETS - 1}\\b`));
   });
 
   await t.test("on a desktop, wheel and the app's scroll bar move the page", async () => {

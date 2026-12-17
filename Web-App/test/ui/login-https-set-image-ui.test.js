@@ -7,7 +7,7 @@
  *   B  withoutHttps() only with isSecureContext (without location.protocol) → red: “older server without the information, http://localhost: the cookie hint anyway”
  *      („Sitzung abgelaufen“) and “N1 … http://localhost” (hint hidden)
  *   C  hint login-without-https never shown → red: “N1” in both cases without HTTPS
- *   D  filterBedienbar() without the class finances-error → red: “N3 …” (in the error case)
+ *   D  filterEnabled() without the class finances-error → red: “N3 …” (in the error case)
  *   E  zoomStatus() without the branch for the button → red: “N7 …” (button stays disabled with an image)
  *   F  sessionEnded without !_cookieSet → red: “server confirms the cookie (keks_fehlt: false): a 401 means expired” (cookie hint instead of „abgelaufen“)
  */

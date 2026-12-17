@@ -3,11 +3,11 @@
  * and no table header wraps (1280 and 1440 px, DE and EN).
  *
  * Counter-checks (measured on 03.11.2026):
- *   A  in setRow again `fmtMoney(purchase,cur)` instead of einstandZelle → red:
+ *   A  in setRow again `fmtMoney(purchase,cur)` instead of purchaseCell() → red:
  *      “cost: column yields the sum” (column 250 €, sum 300 €)
  *   B  status column of the sets back to sp-40 and `.dt-fin th{white-space:nowrap;…}`
  *      removed → red: “headers in one line” (“Preis” two lines)
- *   C  in preisKoepfe() again the full header t('finance.total_pnl') → red:
+ *   C  in priceHeads() again the full header t('finance.total_pnl') → red:
  *      “headers in one line” (de 1280: Gewinn/Verlust sticks out over the column)
  *   D  (01.12.2026) the server's purchase_total as the unit price again → red: “cost basis: the column
  *      yields the sum” (100 instead of 200): the client no longer multiplies

@@ -27,7 +27,7 @@
  *   I  in fromCdn `imgProxyFailures.notFound++` or `.error++` deleted → red:
  *      “errors are counted and logged”; likewise the message
  *      “CDN answered …” on console.info instead of console.error for 403
- *   J  in bildProbe() `looks_like` without the JPEG branch or the probe without
+ *   J  in imageProbe() `looks_like` without the JPEG branch or the probe without
  *      'Accept-Encoding': 'identity' → red: “the probe shows WHAT …”
  *   K  (15.11.2026) in cleanImageCacheOn() the loop over images/sets deleted →
  *      red: “images/sets counts in the cap …” (0 instead of 1 deleted)

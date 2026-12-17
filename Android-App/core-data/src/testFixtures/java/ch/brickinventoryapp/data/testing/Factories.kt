@@ -25,6 +25,7 @@ import ch.brickinventoryapp.data.collection.SetsRepositoryImpl
 import ch.brickinventoryapp.data.collection.WantedRepositoryImpl
 import ch.brickinventoryapp.data.device.NetworkState
 import ch.brickinventoryapp.data.device.NetworkState.RetryPolicy
+import ch.brickinventoryapp.data.device.SecurityLoginTrust
 import ch.brickinventoryapp.data.device.SecurityPasskeyOrigin
 import ch.brickinventoryapp.data.device.ServerTrustRepository
 import ch.brickinventoryapp.data.finances.FinancesRepositoryImpl
@@ -45,6 +46,7 @@ import ch.brickinventoryapp.dataapi.collection.AlarmRepository
 import ch.brickinventoryapp.dataapi.collection.SetFilesRepository
 import ch.brickinventoryapp.dataapi.collection.SetsRepository
 import ch.brickinventoryapp.dataapi.collection.WantedRepository
+import ch.brickinventoryapp.dataapi.device.LoginTrust
 import ch.brickinventoryapp.dataapi.device.PasskeyOrigin
 import ch.brickinventoryapp.dataapi.device.TrustRepository
 import ch.brickinventoryapp.dataapi.finances.FinancesRepository
@@ -63,6 +65,7 @@ import ch.brickinventoryapp.offline.testing.testOfflineStore
 import ch.brickinventoryapp.resources.LocalizedLanguage
 import ch.brickinventoryapp.security.CertificateQuestion
 import ch.brickinventoryapp.security.StoreCipher
+import ch.brickinventoryapp.security.SystemRoots
 import ch.brickinventoryapp.security.TrustCipher
 import ch.brickinventoryapp.security.TrustStore
 import kotlinx.coroutines.CoroutineDispatcher
@@ -150,6 +153,10 @@ fun testTrustRepository(store: TrustStore, question: CertificateQuestion = Certi
 
 /** The real rpId rule: tests check that a foreign server's options are refused. */
 fun testPasskeyOrigin(): PasskeyOrigin = SecurityPasskeyOrigin()
+
+/** The sign-in's pin rules over [question], with [systemRoots] standing in for the device's CA store. */
+fun testLoginTrust(question: CertificateQuestion = CertificateQuestion(), systemRoots: SystemRoots = SystemRoots { false }): LoginTrust =
+    SecurityLoginTrust(question, systemRoots)
 
 /** The app language as tests see it: no AppCompat locale switch, texts from the context as given. */
 object TestAppLanguage : ch.brickinventoryapp.dataapi.language.AppLanguage, LocalizedLanguage {

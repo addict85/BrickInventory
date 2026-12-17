@@ -43,15 +43,13 @@ function lookupTable<S, W>(clock: Clock, hole: (key: S) => Promise<W | null>) {
 /** The whole table (about 200 rows), loaded once per access and shared: per key
  * every unknown color would remain a query of its own, parallel valuators would each load it themselves. */
 type ColorState = { memo: Map<number, number> | null; time: number; load: Promise<Map<number, number>> | null };
-export async function colorChart(k: FinancesContext): Promise<Map<number, number>> {
-  const st = k.compartments.slot<ColorState>('farbkarte', () => ({ memo: null, time: 0, load: null }));
+async function colorChart(k: FinancesContext): Promise<Map<number, number>> {
+  const st = k.compartments.slot<ColorState>('colorChart', () => ({ memo: null, time: 0, load: null }));
   const now = k.clock.now();
   if (st.memo && now - st.time < SUPPLEMENT_TTL_MS) return st.memo;
   if (st.load) return st.load;
   st.load = (async () => {
-    const rows = await k.priceCache.blColors();
-    const memo = new Map<number, number>();
-    for (const r of rows) memo.set(Number(r.id), r.bl_color_id);
+    const memo = await k.catalog.blColorChart();
     // An EMPTY table is NOT remembered: before the first reconciliation it is empty,
     // and refusing every translation for ten minutes would mean ignoring the reconciliation.
     if (memo.size) Object.assign(st, { memo, time: now });
@@ -64,7 +62,7 @@ export async function colorChart(k: FinancesContext): Promise<Map<number, number
   }
 }
 
-/** KEINE_FARBE is 0 at BrickLink, Rebrickable's 0 is black. @returns null if the map
+/** NO_COLOR becomes 0 at BrickLink, Rebrickable's 0 is black. @returns null if the map
  * is not readable: with the Rebrickable color the price of another part would come back. */
 export async function resolveBlColorId(k: FinancesContext, rbColorId: number): Promise<number | null> {
   if (rbColorId == null || rbColorId === NO_COLOR) return 0;

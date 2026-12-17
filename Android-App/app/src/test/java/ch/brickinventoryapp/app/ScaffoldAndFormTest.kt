@@ -73,8 +73,6 @@ import ch.brickinventoryapp.catalog.ui.screens.CatalogDetailScreen
 import ch.brickinventoryapp.collection.ui.CollectionTarget
 import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testPartsRepository
-import ch.brickinventoryapp.dataapi.stock.Baseline.HeldChange
-import ch.brickinventoryapp.dataapi.stock.Baseline.WaitingChange
 import ch.brickinventoryapp.finances.ui.screens.FinanceRoute
 import ch.brickinventoryapp.login.ui.screens.LoginActions
 import ch.brickinventoryapp.login.ui.screens.LoginScreen
@@ -103,6 +101,10 @@ import ch.brickinventoryapp.ui.theme.ReadingWidth
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.util.fmtAmount
 import ch.brickinventoryapp.ui.util.fmtInt
+import ch.brickinventoryapp.uiinventory.outbox.ChangeKind
+import ch.brickinventoryapp.uiinventory.outbox.HeldChange
+import ch.brickinventoryapp.uiinventory.outbox.WaitingChange
+import ch.brickinventoryapp.uiinventory.outbox.WaitingList
 import ch.brickinventoryapp.uiinventory.ui.GalleryStatChip
 import ch.brickinventoryapp.uiinventory.ui.MetricsSeries
 import ch.brickinventoryapp.uiinventory.ui.StatChip
@@ -278,8 +280,8 @@ class ScaffoldAndFormTest {
         val discarded = mutableListOf<Long>()
         var changes by mutableStateOf(
             listOf(
-                WaitingChange(7, WaitingChange.Kind.SET_ADDED, "10276-1", 1_793_000_000_000L, 1),
-                WaitingChange(8, WaitingChange.Kind.SET_QUANTITY, "10001-1", 1_793_000_060_000L, -1)
+                WaitingChange(7, ChangeKind.SET_ADDED, "10276-1", 1_793_000_000_000L, 1),
+                WaitingChange(8, ChangeKind.SET_QUANTITY, "10001-1", 1_793_000_060_000L, -1)
             )
         )
         show {
@@ -324,22 +326,19 @@ class ScaffoldAndFormTest {
             listOf(
                 HeldChange(
                     3,
-                    WaitingChange.Kind.PART_CHANGED,
+                    ChangeKind.PART_CHANGED,
                     "3001",
-                    1_793_000_000_000L,
                     conflict = true,
                     mine = EntryValues(quantity = 4, unitPrice = Money.from(2.0), condition = Condition.NEW),
                     server = EntryValues(quantity = 3, unitPrice = Money.from(5.0), condition = Condition.USED, version = "12")
                 ),
                 HeldChange(
                     4,
-                    WaitingChange.Kind.FIGURE_DELETED,
+                    ChangeKind.FIGURE_DELETED,
                     "fig-1",
-                    1_793_000_000_000L,
                     conflict = false,
                     mine = EntryValues(deleted = true),
-                    message = "Figur ist gesperrt",
-                    httpCode = 409
+                    message = "Figur ist gesperrt"
                 )
             )
         )
@@ -373,9 +372,10 @@ class ScaffoldAndFormTest {
         compose.waitForIdle()
         assertEquals("looking is not deciding", listOf(4L), resent)
         compose.onNodeWithText(ctx.getString(R.string.outbox_compare_server)).fetchSemanticsNode()
-        compose.onNodeWithText(fmtAmount(Money.from(5.0)!!)).fetchSemanticsNode()
-        compose.onNodeWithText(fmtAmount(Money.from(2.0)!!)).fetchSemanticsNode()
-        compose.onNodeWithText(ctx.getString(R.string.condition_used)).fetchSemanticsNode()
+        fun row(label: Int, server: String, mine: String) =
+            compose.onNodeWithContentDescription(ctx.getString(R.string.outbox_compare_row_cd, ctx.getString(label), server, mine))
+        row(R.string.outbox_compare_price, fmtAmount(Money.from(5.0)!!), fmtAmount(Money.from(2.0)!!)).fetchSemanticsNode()
+        row(R.string.common_condition, ctx.getString(R.string.condition_used), ctx.getString(R.string.condition_new)).fetchSemanticsNode()
         compose.onNode(hasText(ctx.getString(R.string.outbox_apply_anyway)) and hasClickAction()).performClick()
         compose.waitForIdle()
         assertEquals(listOf(4L, 3L), resent)
@@ -396,13 +396,12 @@ class ScaffoldAndFormTest {
             listOf(
                 HeldChange(
                     4,
-                    WaitingChange.Kind.FIGURE_DELETED,
+                    ChangeKind.FIGURE_DELETED,
                     "fig-1",
-                    1_793_000_000_000L,
                     conflict = false,
                     mine = EntryValues(deleted = true),
                     message = "keine Berechtigung",
-                    httpCode = 403
+                    forbidden = true
                 )
             )
         )

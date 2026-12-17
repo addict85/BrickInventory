@@ -55,7 +55,7 @@ Besitzer (angemeldet, Sitzung oder Token):
 Einladungsmails (Anlegen und Erneut senden zusammen) sind je Konto auf 10 je Stunde und 30 je Tag
 begrenzt (429 `too_many_requests`).
 
-Gast (ohne Konto; offen am Eingang, `PUBLIC_ROUTES`):
+Gast (ohne Konto; offen am Eingang, im Vertrag `access` 'public' oder 'guest'):
 
 | Route | Wirkung |
 |---|---|

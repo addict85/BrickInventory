@@ -20,7 +20,7 @@
  * Counter-checks for revocation list, RootOfTrust and patch level (measured 14.11.2026):
  *   H  in checkChain() the line with `e.revoked.has(…)` deleted → red:
  *      “a chain with a revoked serial number …”
- *   I  in seriennummer() `.replace(/^0+(?=.)/, '')` deleted → red: “the serial number stands as in Google's list: hex lower case, without the leading zero”
+ *   I  in serialNumber() `.replace(/^0+(?=.)/, '')` deleted → red: “the serial number stands as in Google's list: hex lower case, without the leading zero”
  *   J  in checkBoot() the check for BOOT_VERIFIED deleted → red:
  *      “a device with unverified boot …”
  *   K  in checkBoot() `if (!gesperrt[0]) return 'bootloader_unlocked'` deleted →

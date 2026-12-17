@@ -17,6 +17,7 @@ import ch.brickinventoryapp.data.collection.AlarmRepositoryImpl
 import ch.brickinventoryapp.data.collection.SetFilesRepositoryImpl
 import ch.brickinventoryapp.data.collection.SetsRepositoryImpl
 import ch.brickinventoryapp.data.collection.WantedRepositoryImpl
+import ch.brickinventoryapp.data.device.SecurityLoginTrust
 import ch.brickinventoryapp.data.device.SecurityPasskeyOrigin
 import ch.brickinventoryapp.data.device.ServerTrustRepository
 import ch.brickinventoryapp.data.finances.FinancesRepositoryImpl
@@ -44,6 +45,7 @@ import ch.brickinventoryapp.dataapi.collection.AlarmRepository
 import ch.brickinventoryapp.dataapi.collection.SetFilesRepository
 import ch.brickinventoryapp.dataapi.collection.SetsRepository
 import ch.brickinventoryapp.dataapi.collection.WantedRepository
+import ch.brickinventoryapp.dataapi.device.LoginTrust
 import ch.brickinventoryapp.dataapi.device.PasskeyOrigin
 import ch.brickinventoryapp.dataapi.device.TrustRepository
 import ch.brickinventoryapp.dataapi.finances.FinancesRepository
@@ -152,4 +154,6 @@ internal abstract class RepositoryModule {
     @Binds abstract fun trust(t: ServerTrustRepository): TrustRepository
 
     @Binds abstract fun passkeyOrigin(o: SecurityPasskeyOrigin): PasskeyOrigin
+
+    @Binds abstract fun loginTrust(t: SecurityLoginTrust): LoginTrust
 }

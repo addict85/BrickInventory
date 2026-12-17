@@ -1272,6 +1272,7 @@
     <string name="outbox_compare_hint">« Appliquer quand même ma modification » remplace l’état du serveur par les valeurs de cet appareil. « Abandonner » conserve l’état du serveur.</string>
     <string name="outbox_compare_server">Serveur</string>
     <string name="outbox_compare_mine">Cet appareil</string>
+    <string name="outbox_compare_row_cd">%1$s : serveur %2$s, cet appareil %3$s</string>
     <string name="outbox_compare_quantity">Quantité</string>
     <string name="outbox_compare_price">Prix unitaire</string>
     <string name="outbox_compare_bl">Numéro BrickLink</string>
@@ -1629,6 +1630,8 @@
     <string name="share_redeem_title">Collection partagée</string>
     <string name="share_redeem_heading">Une collection à consulter</string>
     <string name="share_redeem_text">Quelqu’un partage avec toi sa collection sur %1$s, en lecture seule. Pour l’ouvrir sur cet appareil, nous envoyons un code à l’adresse e-mail avec laquelle tu as été invité.</string>
+    <string name="share_redeem_server">Serveur : %1$s</string>
+    <string name="share_redeem_local">Cette adresse se trouve sur cet appareil ou dans un réseau local. N’ouvre le partage que si tu sais qui partage depuis là.</string>
     <string name="share_send_code">Envoyer le code</string>
     <string name="share_code_sent">Nous t’avons envoyé un code par e-mail. Il est valable 15 minutes.</string>
     <string name="share_code_label">Code de l’e-mail</string>

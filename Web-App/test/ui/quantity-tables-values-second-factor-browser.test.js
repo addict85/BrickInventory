@@ -7,7 +7,7 @@
  *      without aria-disabled → red: same place (not locked)
  *   B  .load-dot again height:1px → red: “floating button hides nothing” (parts 390 px: closing line 751 >
  *      button 716)
- *   C  updateGalleryPrices() without [data-tabwert-for] → red: “table view with purchase price and market value”
+ *   C  tableRow() (components/sets-table.js) without [data-tab-value-for] → red: “table view with purchase price and market value”
  *      (market value „—“)
  *   D  the unit price column including its cells back → red: “finances without an empty column”; parts/figures
  *      again with an empty state cell → red: same place

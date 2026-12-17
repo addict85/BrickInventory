@@ -4,11 +4,11 @@
  * a router under a foreign prefix does not answer under a path outside the contract.
  *
  * Counter-checks (14.11.2026):
- *   A  in endpunkt() `res.json({ success: true, ...r })` replaced by `res.json(r)` → red:
+ *   A  in endpoint() `res.json({ success: true, ...r })` replaced by `res.json(r)` → red:
  *      “the envelope sets success”.
  *   B  the check of req.baseUrl against the prefix deleted → red: “a foreign prefix is a 500, no response under a wrong path”.
- *   C  in endpunkt() the lookup in the contract (`routeFor`) skipped → red: “a key outside …”.
- *   D  (15.11.2026) in endpunkt() the check of res.locals.schritt deleted → red:
+ *   C  in endpoint() the lookup in the contract (`routeFor`) skipped → red: “a key outside …”.
+ *   D  (15.11.2026) in endpoint() the check of res.locals.schritt deleted → red:
  *      “a route with a step brand only answers if the entrance checked exactly its step” (200 instead of 403 for `keiner` and `zweiter_faktor`).
  */
 const test = require('node:test');
@@ -28,8 +28,11 @@ function server(t, mount, router) {
   return `http://127.0.0.1:${/** @type {import('node:net').AddressInfo} */ (srv.address()).port}`;
 }
 
+/** Guards that let every request through: these tests are about the envelope and the step brand, not access. */
+const PASS = { login: (_q, _s, next) => next(), admin: (_q, _s, next) => next() };
+
 test('the envelope sets success, the route only returns its result', async t => {
-  const r = contractRouterFn('/api/v2/auth');
+  const r = contractRouterFn('/api/v2/auth', PASS);
   r.endpoint('GET /api/v2/auth/users', () => ({ users: [] }));
   const basis = server(t, '/api/v2/auth', r);
   const a = await fetch(`${basis}/api/v2/auth/users`);
@@ -57,7 +60,7 @@ test('a key outside the contract or the prefix throws at build time', () => {
 });
 
 test('a route with a step brand only answers if the entrance checked exactly its step', async t => {
-  const r = contractRouterFn('/api/v2');
+  const r = contractRouterFn('/api/v2', PASS);
   r.endpoint('DELETE /api/v2/vouchers/:id', () => ({ success: true }));
   const app = express();
   app.use(express.json());

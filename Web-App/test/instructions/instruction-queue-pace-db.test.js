@@ -1,11 +1,11 @@
 /**
  * The tick of the instruction queue applies to real fetches, not passes: for a
- * set with an instruction setAnleitungenLaden asks no foreign server.
+ * set with an instruction loadSetInstructions() asks no foreign server.
  *
  * What is counted are the fetches themselves (every source of the services, every http(s) request),
  * no duration: that also measured the setup of services and connections and broke under load.
  *
- * Counter-check (measured 14.11.2026): in setAnleitungenLaden the return at
+ * Counter-check (measured 14.11.2026): in loadSetInstructions the return at
  * `existing > 0` deleted → red (“no foreign server”: scrapeInstructions and
  * brickset.getInstructions counted).
  */

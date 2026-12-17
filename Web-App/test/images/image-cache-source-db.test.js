@@ -8,7 +8,7 @@
  *   A  imagesFromCatalog() no longer resets the client's image_url/image_local
  *      → red: “the client's local path stays” and
  *      “the client's image address is fetched”
- *   B  (03.11.2026) teilbilder() additionally reads part_color_custom → red:
+ *   B  (03.11.2026) the catalog's part image query additionally reads part_color_custom → red:
  *      “a typed-in address is stored for everyone”
  *   C  setNumberFromImageAddress() again with the old, unanchored
  *      pattern on the whole address → red: “…?/media/sets/10294-1.jpg yields

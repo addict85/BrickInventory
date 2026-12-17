@@ -66,6 +66,10 @@ beschrieben.
 
 Abschnitt „Entwickeln“ im [`README.md`](README.md), ausführlich in
 [`Web-App/README.md`](Web-App/README.md) und [`Android-App/README.md`](Android-App/README.md).
+Zum Ausprobieren mit Beispieldaten genügt in `Web-App/`
+`DEMO_DATABASE_URL=postgres://… npm run demo` (Konten und Passwörter stehen danach auf der
+Konsole; Abschnitt „Demo mit Beispieldaten“ im [`Web-App/README.md`](Web-App/README.md#demo-mit-beispieldaten)).
+Einen Überblick für Prüfende gibt [`docs/PRUEFUNG.md`](docs/PRUEFUNG.md).
 
 Vor einem Pull-Request laufen dieselben Prüfungen wie in der CI:
 

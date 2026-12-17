@@ -35,6 +35,8 @@ import org.robolectric.RobolectricTestRunner
  * Counter-checks (run here, :core-ui:testDebugUnitTest):
  *   onState forwarded without the throttledFor() branch → red „a 429 …“ (one request instead of two)
  *   throttledFor() waiting on every HTTP error (404 included) → red „a 404 …“ (two requests instead of one)
+ *   `if (once) retried = true` removed → red „retryAfterError …“ (a third request, the error never arrives)
+ *   `retryAfterError &&` removed from `once` → red „a 404 …“ (two requests instead of one)
  */
 @RunWith(RobolectricTestRunner::class)
 class ProductImageThrottleTest {
@@ -62,7 +64,7 @@ class ProductImageThrottleTest {
             )
         }.coroutineContext(Dispatchers.Main.immediate).interceptorCoroutineContext(Dispatchers.Main.immediate).build()
 
-    private fun show(images: ImageLoader) {
+    private fun show(images: ImageLoader, retryAfterError: Boolean = false) {
         compose.mainClock.autoAdvance = false
         compose.setContent {
             BrickInventoryManagerTheme {
@@ -71,7 +73,8 @@ class ProductImageThrottleTest {
                     images,
                     null,
                     Modifier.size(120.dp),
-                    onState = { states += it }
+                    onState = { states += it },
+                    retryAfterError = retryAfterError,
                 )
             }
         }
@@ -106,5 +109,21 @@ class ProductImageThrottleTest {
         assertEquals(1, asked.size)
         assertEquals(1, placeholders())
         assertTrue(states.any { it is AsyncImagePainter.State.Error })
+    }
+
+    @Test
+    fun `retryAfterError asks once more after a second before the caller sees the error`() {
+        show(loader(404, refusals = 2), retryAfterError = true)
+        assertEquals(1, asked.size)
+        assertTrue("the first error reached the caller: $states", states.none { it is AsyncImagePainter.State.Error })
+
+        compose.mainClock.advanceTimeBy(RETRY_AFTER_ERROR_MS + 100)
+        compose.waitForIdle()
+        assertEquals(2, asked.size)
+        assertTrue(states.any { it is AsyncImagePainter.State.Error })
+
+        compose.mainClock.advanceTimeBy(60_000)
+        compose.waitForIdle()
+        assertEquals("asked a third time", 2, asked.size)
     }
 }

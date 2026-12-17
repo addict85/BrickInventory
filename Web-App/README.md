@@ -36,23 +36,22 @@ entsteht und warum:
    ein, `docker inspect` zeigt sie so nicht. In `.env` gehören sie nicht.
 3. **`./caddy/ca/`** hält die eigene CA (Abschnitt unten). Ohne sie startet
    Caddy nur mit `BRICK_TLS=acme` (öffentlicher Name, Let's Encrypt) oder dem
-   ausdrücklichen Schalter `CA_WITHOUT_NAME_CONSTRAINTS=yes` (UPGRADE.md,
-   Abschnitt 33). Die App selbst veröffentlicht keinen Port.
+   ausdrücklichen Schalter `CA_WITHOUT_NAME_CONSTRAINTS=yes` ([UPGRADE.md#ca-einrichten](docs/ops/UPGRADE.md#ca-einrichten)). Die App selbst veröffentlicht keinen Port.
 4. **Das Image** `addict85/brickinventory` gilt für `app`, `jobs`, `keys`,
    `data-permissions` und `migration`. `scripts/check-image.sh` prüft mit `cosign verify` die
    Signatur des Tags (`BRICK_TAG`, Vorgabe `latest`), trägt den geprüften
    Digest als `BRICK_IMAGE` in `.env` ein und zieht ihn; ohne `BRICK_IMAGE`
-   startet compose nicht. cosign muss dafür installiert sein (UPGRADE.md,
-   Abschnitt 42). Ebenso prüft es `addict85/brickinventory-caddy` und trägt
-   es als `CADDY_IMAGE` ein (Abschnitt 52), dazu `addict85/brickinventory-postgres`
+   startet compose nicht. cosign muss dafür installiert sein ([UPGRADE.md#image-digest](docs/ops/UPGRADE.md#image-digest)). Ebenso prüft es `addict85/brickinventory-caddy` und trägt
+   es als `CADDY_IMAGE` ein ([UPGRADE.md#caddy-image](docs/ops/UPGRADE.md#caddy-image)), dazu `addict85/brickinventory-postgres`
    (PostgreSQL mit dem Rollenskript) als `POSTGRES_IMAGE`. Wer selbst baut, setzt
    `BRICK_IMAGE=brickinventory:lokal`, `CADDY_IMAGE=brickinventory-caddy:lokal`
    und `POSTGRES_IMAGE=brickinventory-postgres:lokal` und nimmt
    `docker compose up -d --build`.
-5. **Das Konto `admin`** bekommt beim allerersten Start ein Zufallspasswort,
-   das nur in diesem Protokoll steht und bei der ersten Anmeldung geändert
-   werden muss. Den ersten Start macht der Dienst `migration`
-   (`docker compose logs migration`).
+5. **Das Konto `admin`** bekommt beim allerersten Start ein Zufallspasswort in
+   `data/admin-startpasswort.txt` (nur für den Dienst lesbar; der letzte Befehl oben
+   zeigt es), das bei der ersten Anmeldung geändert werden muss; danach verschwindet
+   die Datei. Den ersten Start macht der Dienst `migration`; sein Protokoll
+   (`docker compose logs migration`) nennt nur den Pfad, nicht das Passwort.
 
 **Update:** `sh scripts/check-image.sh && docker compose up -d` (selbst gebaut:
 `docker compose up -d --build`). Vorher `UPGRADE.md` lesen; die Abschnitte
@@ -64,8 +63,8 @@ Vor der App steht Caddy (`compose.yaml`, `Caddyfile`). Er macht TLS mit einer
 eigenen, lokalen CA (`tls internal`) für `BRICK_HOST` und leitet an die App
 weiter; die App selbst veröffentlicht keinen Port mehr. Caddy kommt aus
 `Dockerfile.caddy` (offizielle Basis per Digest, Go-Module nachgezogen),
-gebaut und signiert wie das App-Image (`CADDY_IMAGE`, Abschnitt 52 in
-UPGRADE.md); selbst gebaut dauert es einige Minuten. Die CA liegt unter
+gebaut und signiert wie das App-Image (`CADDY_IMAGE`,
+[UPGRADE.md#caddy-image](docs/ops/UPGRADE.md#caddy-image)); selbst gebaut dauert es einige Minuten. Die CA liegt unter
 `./caddy/data/` — mitsichern. Der App-Container sieht davon nur das öffentliche
 Wurzelzertifikat (Volume `ca-root`), nie den Schlüssel der CA.
 
@@ -97,8 +96,8 @@ an. Auf dem Server liegt dann nur der Schlüssel der Zwischenstelle
 für `BRICK_HOST`. Ohne `./caddy/ca/` startet Caddy nicht — ausser mit
 `BRICK_TLS=acme` (ein öffentlicher Name, Zertifikat von Let's Encrypt, keine
 eigene Wurzel auf den Geräten) oder ausdrücklich mit
-`CA_WITHOUT_NAME_CONSTRAINTS=yes` (Caddys unbeschränkte CA). Umstieg einer bestehenden Installation: `UPGRADE.md`,
-Abschnitt 32.
+`CA_WITHOUT_NAME_CONSTRAINTS=yes` (Caddys unbeschränkte CA). Umstieg einer bestehenden Installation:
+[UPGRADE.md#ca-einrichten](docs/ops/UPGRADE.md#ca-einrichten).
 
 ### Proxy vor Caddy
 
@@ -189,7 +188,8 @@ volumes:
 ```
 
 Bilder brauchen **kein eigenes Volume**: Sie liegen unter `data/images/`
-(Sets in `data/images/sets/`, Teile in `data/part_images/`), Vorschaubilder
+(Sets in `data/images/sets/`, Teile in `data/images/parts/`, Minifiguren in
+`data/images/minifigs/`), Vorschaubilder
 jeweils als `<name>_thumb.jpg` daneben. Ein Backup von `data/` erfasst damit
 alles.
 
@@ -265,12 +265,13 @@ Antwort zurück und nennt sie in Fehlerantworten als `request_id`. Ein
 Zeilenumbruch in einer Meldung wird zu `⏎`: Eine Meldung bleibt ein Eintrag.
 
 ### DB-Pool-Größe anpassen
-Normalerweise **nicht nötig**: Jeder Prozess hält höchstens 15 Verbindungen,
-`app` und `jobs` zusammen also 30. Nur wenn die PostgreSQL-Instanz ein
-kleines `max_connections` hat, in `compose.yaml` (bei beiden Diensten):
-```yaml
-environment:
-  PG_POOL_MAX: 40   # mehr parallele Verbindungen
+Normalerweise **nicht nötig**: Jeder Verbindungspool hält höchstens 15 Verbindungen
+(`DEFAULT_POOL` in `db/database.ts`). Ein Prozess hat einen Pool je Datenbankrolle, die er
+nutzt (Laufzeit-, System- und System-Web-Rolle; ohne eigene Rolle teilen sie einen). Wer
+mehr oder weniger braucht, etwa bei einem kleinen `max_connections`, setzt den Wert in
+`.env`; `compose.yaml` reicht ihn an `app` und `jobs` weiter:
+```bash
+PG_POOL_MAX=40   # Höchstzahl je Pool
 ```
 
 ## Manuell starten (ohne Compose)
@@ -300,6 +301,32 @@ npm run dev        # baut das Bündel, startet den Server mit tsx watch (NODE_EN
 Ohne `npm run dev` geht es auch gebaut: `npm run build`, dann
 `NODE_ENV=development node dist/server.js`. In der Entwicklung sind
 `SESSION_SECRET` und `APP_BASE_URL` nicht Pflicht.
+
+### Demo mit Beispieldaten
+
+Für eine Prüfung oder Vorführung startet ein Befehl den Server mit drei fertigen Konten:
+
+```bash
+# Ein PostgreSQL-Benutzer, der Datenbanken anlegen darf, z. B.:
+docker run -d --name bim-demo-pg -e POSTGRES_PASSWORD=demo -p 5432:5432 postgres:18-alpine
+DEMO_DATABASE_URL=postgres://postgres:demo@127.0.0.1:5432/postgres npm run demo
+# Optionen: npm run demo -- --port=3001 --keep
+```
+
+`scripts/ops/demo.js` legt die Datenbank `brickinventory_demo` neu an, führt die Migrationen
+aus, baut `dist/` bei Bedarf und startet `dist/server.js` mit `NODE_ENV=development`. Auf der
+Konsole stehen danach die Zugänge (alle mit dem Passwort `Demo-Passwort-2026`):
+
+| Konto | Inhalt |
+|---|---|
+| `demo` | 300 erfundene Sets (Nummern 91xxx/92xxx) mit Kaufpreis, Lagerort und einem Jahr Preisverlauf |
+| `leer` | leeres Konto (erster Eindruck, leere Zustände) |
+| `admin` | Verwalter mit zweitem Faktor; TOTP-Geheimnis, `otpauth://`-Adresse und ein Wiederherstellungscode werden ausgegeben |
+
+Ctrl+C beendet den Server und löscht die Datenbank (mit `--keep` bleibt sie). Statt
+`DEMO_DATABASE_URL` genügt `TEST_DATABASE_URL`. Mit `NODE_ENV=production` verweigert das Skript
+den Start. Ohne Internet melden Hintergrundläufe (Anleitungen, Wechselkurse) Abruffehler im
+Log; die Oberfläche ist davon nicht betroffen.
 
 ## Entwickeln
 
@@ -495,8 +522,8 @@ Sitzung oder Token des Kontos), am Schema nur als `brickinventory_migration`.
 | `TOKEN_MAX_DAYS` | Höchstdauer eines Gerätezugangs ab der Anmeldung in Tagen (Vorgabe `90`, `1` bis `365`). Der Tausch (Rotation) verlängert sie nicht; danach meldet sich die App neu an. Einen Zugang ohne Ablauf gibt es nicht. |
 | `REQUEST_PROOF_REQUIRED_FROM` | Ab diesem Tag (`JJJJ-MM-TT`, UTC) muss jeder App-Zugang seine Anfragen mit dem Geräteschlüssel signieren. Ein Zugang ohne Anfrageschlüssel (App vor der Anfragesignatur, Gerät ohne Key Attestation, über die API angelegter Token) bekommt zehn Minuten nach seiner Anmeldung — beim Tausch wie bei jeder Anfrage — `401 request_proof_required` und muss sich mit einer aktuellen App neu anmelden. Leer (Vorgabe) oder `off`: solche Zugänge arbeiten weiter unsigniert, und jeder Start meldet dazu eine Warnung. Ob ein Zugang gebunden ist, zeigt die Geräteliste im Konto. |
 | `APP_DELETION_STEP_UP_FROM` | Ab diesem Tag (`JJJJ-MM-TT`, UTC) muss auch die App vor „Papierkorb leeren“ und „Alle Daten löschen“ mit Passwort, Code oder Passkey bestätigen; der Browser fragt immer. Vorgabe `2027-03-01`; Apps bis android-v2026.12.10.3 können die Rückfrage nicht beantworten. `off`: Für die App genügt die Anmeldung, jeder Start meldet dazu eine Warnung. |
-| `SESSION_IDLE_MINUTES` | Minuten ohne Betrieb, nach denen eine **Webapp-Sitzung** abgemeldet wird (Vorgabe `240`, also vier Stunden). Betrifft nur den Browser — die Android-App kommt mit Bearer-Token und ohne Cookie, für sie gilt `TOKEN_IDLE_DAYS`. Die Frist GLEITET: Solange jemand arbeitet, läuft sie nicht ab; sie zählt ab der letzten Anfrage. `0` schaltet die Frist **nicht** ab. |
-| `SESSION_MAX_HOURS` | Stunden ab der Anmeldung, nach denen eine **Webapp-Sitzung** endet, auch wenn sie benutzt wird (Vorgabe `168`, eine Woche). Anders als `SESSION_IDLE_MINUTES` gleitet diese Frist nicht. Ein ungültiger Wert fällt mit einer Logzeile auf die Vorgabe zurück. |
+| `SESSION_IDLE_MINUTES` | Minuten ohne Betrieb, nach denen eine **Webapp-Sitzung** abgemeldet wird (Vorgabe `240`, also vier Stunden). Betrifft nur den Browser — die Android-App kommt mit Bearer-Token und ohne Cookie, für sie gilt `TOKEN_IDLE_DAYS`. Die Frist GLEITET: Solange jemand arbeitet, läuft sie nicht ab; sie zählt ab der letzten Anfrage. Abschalten lässt sie sich nicht: `0` ist ungültig und verweigert wie jeder ungültige Wert den Start. |
+| `SESSION_MAX_HOURS` | Stunden ab der Anmeldung, nach denen eine **Webapp-Sitzung** endet, auch wenn sie benutzt wird (Vorgabe `168`, eine Woche). Anders als `SESSION_IDLE_MINUTES` gleitet diese Frist nicht. Ein ungültiger Wert verweigert den Start mit einer Meldung, die die Variable nennt. |
 | `SESSION_ADMIN_IDLE_MINUTES`, `SESSION_ADMIN_MAX_HOURS` | Kürzere Fristen für **Verwaltersitzungen** im Browser: Leerlauf in Minuten (Vorgabe `30`) und Höchstdauer ab der Anmeldung in Stunden (Vorgabe `12`). Höchstens so lang wie `SESSION_IDLE_MINUTES` bzw. `SESSION_MAX_HOURS`. Jede Anfrage der offenen Seite zählt als Betrieb. |
 
 Siehe `UPGRADE.md` für die Änderungen gegenüber der Vorgängerfassung.
@@ -608,7 +635,8 @@ scripts/test-durations.json` dieselbe Messung.
 
 Die API gibt es nur unter `/api/v2/`. Ihr Vertrag (zod-Schemata in
 `src/contract/`) wird im Testlauf an jeder Antwort geprüft; der Abgleich
-mit der Android-App liest deren Retrofit-Schnittstelle (`app-endpunkte`).
+mit der Android-App liest `shared/app-interface.json` (aus dem Quelltext der App erzeugt;
+`test/contract/app-interface.test.js`).
 
 Regeln für neue Tests stehen in `CLAUDE.md` im Wurzelordner: Ein Test prüft
 Verhalten, nicht Quelltext; er nennt im Kopf seine Gegenprobe (was kaputt

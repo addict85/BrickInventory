@@ -99,8 +99,9 @@ export const PdfGrant = z.looseObject({
 });
 
 export const routes = {
-  'GET /api/v2/vouchers': { response: VoucherList, query: query(PAGE) },
+  'GET /api/v2/vouchers': { access: 'login', response: VoucherList, query: query(PAGE) },
   'POST /api/v2/vouchers': {
+    access: 'login',
     input: z.strictObject({
       number: VOUCHER_NUMBER,
       pin: VOUCHER_PIN.optional(),
@@ -110,6 +111,7 @@ export const routes = {
     response: VoucherReply,
   },
   'PUT /api/v2/vouchers/:id': {
+    access: 'login',
     input: z.strictObject({
       number: NUMBER_OR_MASK.optional(),
       pin: PIN_OR_MASK.optional(),
@@ -118,10 +120,16 @@ export const routes = {
     }),
     response: VoucherReply,
   },
-  'DELETE /api/v2/vouchers/:id': { response: GenericResponse, ...legacyConfirmation(), step: 'voucher' },
+  'DELETE /api/v2/vouchers/:id': {
+    access: 'login',
+    response: GenericResponse,
+    ...legacyConfirmation(),
+    step: 'voucher',
+  },
   // Undo of the delete within RESTORE_DAYS; no confirmation: it gives back what was there, it reveals nothing.
-  'POST /api/v2/vouchers/:id/restore': { input: WITHOUT_BODY, response: VoucherReply },
+  'POST /api/v2/vouchers/:id/restore': { access: 'login', input: WITHOUT_BODY, response: VoucherReply },
   'POST /api/v2/vouchers/pdf': {
+    access: 'login',
     form: true,
     response: VoucherReply,
     input: z.strictObject({
@@ -131,25 +139,32 @@ export const routes = {
       currency: VOUCHER_CURRENCY.optional(),
     }),
   },
-  'POST /api/v2/vouchers/:id/balance': { input: WITHOUT_BODY, response: BalanceReply },
+  'POST /api/v2/vouchers/:id/balance': { access: 'login', input: WITHOUT_BODY, response: BalanceReply },
   'POST /api/v2/vouchers/:id/plaintext': {
+    access: 'login',
     response: VoucherPlaintext,
     ...stepUpProof(),
     secret: true,
     step: 'voucher',
   },
   'POST /api/v2/vouchers/:id/pdf-grant': {
+    access: 'login',
     response: PdfGrant,
     ...stepUpProof(),
     secret: true,
     step: 'voucher',
   },
   'POST /api/v2/vouchers/export/pdf-grant': {
+    access: 'login',
     response: PdfGrant,
     ...stepUpProof(),
     secret: true,
     step: 'voucher',
   },
-  'GET /api/v2/vouchers/:id/pdf': { kind: 'pdf', query: query({ ticket: Q.text(200), download: Q.toggle }) },
-  'GET /api/v2/vouchers/export/pdf': { kind: 'pdf', query: query({ ticket: Q.text(200) }) },
+  'GET /api/v2/vouchers/:id/pdf': {
+    access: 'login',
+    kind: 'pdf',
+    query: query({ ticket: Q.text(200), download: Q.toggle }),
+  },
+  'GET /api/v2/vouchers/export/pdf': { access: 'login', kind: 'pdf', query: query({ ticket: Q.text(200) }) },
 } satisfies Record<string, Route>;

@@ -1,7 +1,9 @@
 package ch.brickinventoryapp.login.ui.viewmodel
 
+import ch.brickinventoryapp.dataapi.device.PasskeyOrigin
 import ch.brickinventoryapp.login.ui.PasskeyQuery
 import ch.brickinventoryapp.login.ui.PasskeyResult
+import ch.brickinventoryapp.login.ui.RefusedField
 import ch.brickinventoryapp.model.domain.Login
 import ch.brickinventoryapp.model.domain.PASSKEY_SECOND_FACTOR
 import ch.brickinventoryapp.model.domain.PASSKEY_SIGN_IN
@@ -12,8 +14,6 @@ import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.model.trust.RpIdFinding
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.security.checkRpId
-import ch.brickinventoryapp.security.hostOf
 import ch.brickinventoryapp.state.ui.errorMessage
 import ch.brickinventoryapp.state.ui.failed
 import ch.brickinventoryapp.state.ui.passkeyFailureMessage
@@ -30,7 +30,7 @@ import kotlinx.serialization.json.jsonObject
  * here the address is the stored one and its certificate is already trusted, so none of the pin
  * rules apply; what has to hold is that a passkey answer goes to that same address.
  */
-internal class PasswordSignIn(private val page: LoginPage) {
+internal class PasswordSignIn(private val page: LoginPage, private val origin: PasskeyOrigin) {
     private val account = page.account
     private val store = page.steps.store
     private val state = page.state
@@ -53,7 +53,7 @@ internal class PasswordSignIn(private val page: LoginPage) {
     /** Without a password: the Credential Manager offers this server's passkeys. */
     fun loginPasskey(query: PasskeyQuery) {
         scope.launch {
-            state.update { it.copy(login = Operation.Running) }
+            state.update { it.copy(login = Operation.Running, refused = null) }
             val response = fetchPasskey(PASSKEY_SIGN_IN, query) ?: return@launch
             when (val r = account.loginPasskey(store.serverUrlNow(), response, tokenScope())) {
                 is Outcome.Success -> afterResponse(r.data, "", withCode = false)
@@ -70,7 +70,7 @@ internal class PasswordSignIn(private val page: LoginPage) {
         passkey: (suspend () -> JsonObject?)? = null
     ) {
         val url = store.serverUrlNow()
-        state.update { it.copy(login = Operation.Running) }
+        state.update { it.copy(login = Operation.Running, refused = null) }
         val response = passkey?.let { it() ?: return }
         val withCode = !code.isNullOrBlank() || response != null
         when (val r = account.login(url, username, password, code?.trim()?.takeIf { it.isNotEmpty() }, tokenScope(), response)) {
@@ -82,7 +82,9 @@ internal class PasswordSignIn(private val page: LoginPage) {
             }
             is Outcome.Failure -> state.update {
                 it.copy(
-                    login = if (r.notBrickInventory) Operation.Failed(Message.Resource(R.string.setup_not_brickinventory)) else failed(r)
+                    login = if (r.notBrickInventory) Operation.Failed(Message.Resource(R.string.setup_not_brickinventory)) else failed(r),
+                    // 401 without a second factor: name or password; offline or a server error says nothing about them.
+                    refused = RefusedField.CREDENTIALS.takeIf { r is Outcome.Failure.Rejected },
                 )
             }
         }
@@ -99,7 +101,9 @@ internal class PasswordSignIn(private val page: LoginPage) {
             response.secondFactor -> state.update {
                 it.copy(
                     codeNeeded = true,
-                    login = Operation.Failed(if (withCode) response.error?.let(Message::Text) ?: refused else refused)
+                    login = Operation.Failed(if (withCode) response.error?.let(Message::Text) ?: refused else refused),
+                    // Without a code sent the server only asks for one; nothing typed was wrong yet.
+                    refused = RefusedField.CODE.takeIf { withCode }
                 )
             }
             response.success && newToken != null -> {
@@ -114,21 +118,21 @@ internal class PasswordSignIn(private val page: LoginPage) {
 
     /**
      * null if it does not continue; the state already says why in that case. The rpId must be the host of the
-     * configured address (util/PasskeyHerkunft), and the address must not change until the answer: otherwise
+     * configured address (PasskeyOrigin), and the address must not change until the answer: otherwise
      * the signature would go to a different server than the one whose options were checked.
      */
     private suspend fun fetchPasskey(purpose: String, query: PasskeyQuery): JsonObject? {
-        state.update { it.copy(login = Operation.Running) }
+        state.update { it.copy(login = Operation.Running, refused = null) }
         val address = store.serverUrlNow()
         val options = when (val o = account.passkeyOptions(purpose)) {
             is Outcome.Success -> o.data.takeIf { it.isNotEmpty() } ?: return passkeyFailed(Message.Resource(R.string.login_passkey_error))
             is Outcome.Failure -> return passkeyFailed(errorMessage(o))
         }
         if (store.serverUrlNow() != address) return passkeyFailed(Message.Resource(R.string.login_passkey_error))
-        when (checkRpId(options, address)) {
+        when (origin.check(options, address)) {
             RpIdFinding.MATCHES -> Unit
             RpIdFinding.MISSING -> return passkeyFailed(Message.Resource(R.string.login_passkey_rpid_missing))
-            RpIdFinding.FOREIGN -> return passkeyFailed(Message.Resource(R.string.login_passkey_rpid_foreign, listOf(hostOf(address))))
+            RpIdFinding.FOREIGN -> return passkeyFailed(Message.Resource(R.string.login_passkey_rpid_foreign, listOf(origin.host(address))))
         }
         val outcome = query.fetch(options.toString())
         if (store.serverUrlNow() != address) return passkeyFailed(Message.Resource(R.string.login_passkey_error))

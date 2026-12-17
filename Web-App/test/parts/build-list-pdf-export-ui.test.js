@@ -4,7 +4,7 @@
  * finished file is downloaded; every way it can fail ends in a message and a usable button.
  *
  * Counter-checks (measured 12.12.2026, each alone, reverted afterwards):
- *   A  in trySSE() the `status === 'done'` branch removed → red: “the stream reports the countdown, then the
+ *   A  in pdfJobDone() the `status === 'done'` branch removed → red: “the stream reports the countdown, then the
  *      file is downloaded” and “a download the server refuses is named, not saved” (no download)
  *   B  in pollPdfStatus() the `if (!r.ok)` early end removed → red: “a status the server cannot deliver ends
  *      the waiting at once”

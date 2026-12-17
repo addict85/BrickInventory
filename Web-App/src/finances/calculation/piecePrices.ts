@@ -6,15 +6,7 @@ import { logAndContinue } from '../../infra/error';
 import { failDomain } from '../../infra/errorTexts';
 import { attempts } from '../../infra/result';
 import type { FinancesContext } from '../context';
-import {
-  type Hours,
-  type PriceData,
-  type PriceLeader,
-  type PriceSource,
-  fetchPriceWithFallback,
-  hours,
-  numberFrom,
-} from './prices';
+import { type PriceData, type PriceLeader, type PriceSource, fetchPriceWithFallback, numberFrom } from './prices';
 import { resolveBlColorId, resolveBlPartNumber } from './blLookup';
 
 /** Otherwise every part would ask per condition individually. Keys as in fetchPartPrice:
@@ -94,7 +86,7 @@ export async function fetchPartPrice(
   rbColorId: number,
   condition: string,
   currency: string,
-  ttlHours: Hours,
+  ttl: number,
   stock: Map<string, CachedPriceRow> | null = null,
   account: number | null = null,
 ): Promise<PriceData> {
@@ -102,7 +94,6 @@ export async function fetchPartPrice(
   if (color === null) failDomain('not_found', 'no_bricklink_price');
   const number = await resolveBlPartNumber(k, partNumber, account);
   const f = Number(color) || 0;
-  const ttl = hours(ttlHours);
   const cache = k.priceCache;
   const source: PriceSource = {
     name: `Part price ${partNumber}${number !== partNumber ? ` (bl ${number})` : ''} color ${color} (rb color ${rbColorId})`,
@@ -127,10 +118,9 @@ export async function fetchMinifigPrice(
   figNumber: string,
   condition: string,
   currency: string,
-  ttlHours: Hours,
+  ttl: number,
   stock: Map<string, CachedPriceRow> | null = null,
 ): Promise<PriceData> {
-  const ttl = hours(ttlHours);
   const cache = k.priceCache;
   const source: PriceSource = {
     name: `Minifig price ${figNumber}`,

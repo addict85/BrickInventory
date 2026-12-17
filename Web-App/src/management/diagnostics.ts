@@ -138,7 +138,7 @@ function imageKind(b: Buffer): string {
 /** With `live` also BrickLink's response. */
 export async function priceProbe(k: ManagementContext, uid: number, setNumber: string, live: boolean) {
   const ab = new Degradations();
-  const [setRow, acqs, cacheRows, histRows, currRow, ttlRow] = await Promise.all([
+  const [setRow, acqs, cacheRows, histRows, currRow, ttlHours] = await Promise.all([
     k.management.sampleSet(uid, setNumber),
     k.management.sampleAcquisitions(uid, setNumber),
     k.management.samplePriceCache(setNumber),
@@ -148,7 +148,7 @@ export async function priceProbe(k: ManagementContext, uid: number, setNumber: s
       k.settings.foreignUserValue(uid, 'currency').then(value => (value === null ? undefined : { value })),
       null,
     ),
-    k.settings.globalValue('price_cache_ttl'),
+    k.settings.globalSetting('price_cache_ttl'),
   ]);
 
   // The same rule as conditionFromAcquisitions(): one used acquisition is enough.
@@ -164,8 +164,8 @@ export async function priceProbe(k: ManagementContext, uid: number, setNumber: s
       chosen_for_price: chosen,
       hint: 'One used acquisition makes the set used, otherwise new; if the UI differs from chosen_for_price, the UI is wrong.',
     },
-    currency: currRow?.value || (await k.settings.globalValue('default_currency')) || DEFAULT_CURRENCY,
-    ttl_hours: parseInt(ttlRow || '24', 10),
+    currency: currRow?.value || (await k.settings.globalSetting('default_currency')),
+    ttl_hours: ttlHours,
     price_cache: cacheRows,
     price_history_last5: histRows,
   };

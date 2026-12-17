@@ -6,11 +6,11 @@
  * v1 and plain text beforehand — database and voucher PDFs.
  *
  * Counter-checks (measured 01.11.2026):
- *   A  setAad() deleted in versiegle() and oeffne() → red: “swapped …”
+ *   A  setAAD() deleted in seal() and open() → red: “swapped …”
  *      (the PIN is readable in the foreign account)
- *   B  entschluessele() again returns plain text without a prefix → red:
+ *   B  decrypt() again returns plain text without a prefix → red:
  *      “plain text and v1 …”
- *   C  prepareDatabase() without verschluesseleAltbestand() → red:
+ *   C  prepareDatabase() without encryptLegacySecrets() → red:
  *      “a v1 legacy stock …” (TOTP and SMTP password stay v1)
  *   D  encryptLegacyVoucherFiles() no longer reads BIENC1 (only
  *      plain text) → red: “a v1 legacy stock …” (PDF stays BIENC1)

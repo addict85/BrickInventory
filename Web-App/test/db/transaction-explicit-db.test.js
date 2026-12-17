@@ -5,10 +5,10 @@
  * run inside it. Stock locks are an option of k.transact.
  *
  * Counter-checks (measured 14.11.2026, each on its own):
- *   A  in txStand() (db/database.ts) the line `if (freigabe.getStore() !== t) throw …`
+ *   A  in openTx() (db/database.ts) the check `t.db === r.self`
  *      deleted → red: “k.db in the body throws …”, “a captured k …”, “a service of
  *      another scope …” (k.household ran silently in the transaction)
- *   B  in gebundenAn() (src/infra/area.ts) the dependencies passed on unwrapped
+ *   B  in rebuild() (src/infra/area.ts) the dependencies passed on unwrapped
  *      (`aus[name] = wert`) → red: “a service of another scope via t …”
  *      (UnboundQuery from the household)
  *   C  in transaction() (db/database.ts) the preamble with lockInventories() deleted → red:
@@ -16,7 +16,7 @@
  *      likewise test/db/lock-namespaces-db.test.js “an account's inventory lock …”
  *   D  the sorting deleted in lockInventories() → red: “opposite directions …”
  *      (the second waited for the lock of the larger account)
- *   F  in anTransaktion() the line `notification: huelle(…)` deleted → red: “a signal
+ *   F  in handle() (db/database.ts) the line `notification: access.notification.over(…)` deleted → red: “a signal
  *      via t …” (notify() ran via the unbound access and swallowed UnboundQuery)
  *   E  in inSystemFrame() (src/infra/area.ts) again `return f()` instead of throwing
  *      → red: “a service in the system context inside a transaction without it throws”

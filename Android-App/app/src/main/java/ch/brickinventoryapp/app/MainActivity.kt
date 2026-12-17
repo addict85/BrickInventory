@@ -154,7 +154,7 @@ class MainActivity : OnlyLauncherStart() {
             AppOverviewProtection(appLock)
             val view = appearance(theme, brightness, isSystemInDarkTheme(), systemColors, android.os.Build.VERSION.SDK_INT)
             BrickInventoryManagerTheme(theme = view.design, dark = view.dark, systemColors = view.systemColors) {
-                // Only this module knows the version; the areas read it here.
+                // BuildConfig exists only in :app; the feature modules read the version from here.
                 CompositionLocalProvider(
                     LocalAppVersion provides AppVersion(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
                     LocalAppLock provides appLock,

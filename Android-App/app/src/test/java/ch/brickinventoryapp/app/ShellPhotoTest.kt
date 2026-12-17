@@ -52,6 +52,7 @@ import ch.brickinventoryapp.ui.testing.PhotoStudio.Companion.ENGLISH
 import ch.brickinventoryapp.ui.testing.PhotoStudio.Companion.level
 import ch.brickinventoryapp.ui.testing.SampleImages
 import ch.brickinventoryapp.ui.testing.driveUntil
+import ch.brickinventoryapp.uiinventory.outbox.WaitingList
 import ch.brickinventoryapp.uistate.loading
 import org.junit.After
 import org.junit.Rule
@@ -87,6 +88,7 @@ class ShellPhotoTest {
     @After
     fun tearDown() {
         Locale.setDefault(before)
+        studio.flat()
         world.close()
     }
 
@@ -181,11 +183,12 @@ class ShellPhotoTest {
     }
 
     /**
-     * A phone in landscape at 200 %: the side bar keeps “More” on screen, the switcher takes one row and the
-     * title has yielded, so sets are visible on entry.
+     * A phone across at 200 %: the side bar keeps “More” on screen (only the selected destination labelled when
+     * the height is short), the switcher takes one row and the title has yielded, so sets are visible on entry.
+     * Counter-check (to be seen red when recorded): TabSidebar without its height check → “More” below the edge.
      */
     @Test
-    fun scaffoldFont200Landscape() {
+    fun scaffoldLandscapeFont200() {
         val gallery = world.gallery().also { it.loadSets() }
         studio.show(
             "scaffold-font200",
@@ -196,6 +199,17 @@ class ShellPhotoTest {
         ) { Scaffold(gallery) }
         studio.pause()
         studio.photo("scaffold-font200", device = "landscape")
+    }
+
+    /**
+     * A foldable on the table: the gallery sizes its entries for the half above the fold, so rows instead of
+     * tiles cut by the hinge. Counter-check (to be seen red when recorded): rememberTabletopFold() returning
+     * null → tiles across the fold.
+     */
+    @Test
+    fun scaffoldTabletop() {
+        studio.halfOpened()
+        scaffoldPhoto("tabletop")
     }
 
     /** Scrolled at 200 %: the switcher has yielded with the app bar, the sets take the height. */

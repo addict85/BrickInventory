@@ -11,7 +11,7 @@
  *   C  (29.10.) wirksam() never sets data-dark → red: “stays light";
  *      wirksam() again with 'werkbank' on a dark system → red: “the design
  *      stays"
- *   D  (29.10.) folgtSystem() again with === 'system' → red: “without a choice the
+ *   D  (29.10.) effective() in theme-boot.js again with === 'system' → red: “without a choice the
  *      device follows the system” (data-dark was missing)
  *   E  (30.11.2026) the line `if (!serverTheme) reapply();` after apply(cached) removed → red:
  *      “first visit without a served or cached theme …”

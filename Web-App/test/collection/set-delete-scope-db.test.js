@@ -7,7 +7,7 @@
  *
  * Counter-check (carried out): schreibbereich in both routes back to the
  * own ID → the first substep ends in 404 again.
- * Counter-check (measured 09.11.2026): the session branch removed in requireToken →
+ * Counter-check (measured 09.11.2026): the session branch removed in requireSessionOrToken →
  * red: „Webapp: … 401 !== 200“. The app path comes without a session, with a real token;
  * a wrong token results in 401 (own assertion before the loop).
  *

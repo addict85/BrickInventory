@@ -5,9 +5,9 @@
  * the database (fail closed).
  *
  * Counter-checks (measured on 30.10.2026):
- *   A  `_tokenCache.clear()` removed in emptyTokenCache() → red: “the
+ *   A  `empty(k)` removed in emptyTokenCache() → red: “the
  *      token administration clears the cache” and “a password change …”
- *   B  `_tokenCache.delete(token)` removed in tokenForgotten() → red:
+ *   B  `c.entries.delete(token)` removed in tokenForgotten() → red:
  *      “logout applies immediately”
  *   C  (08.11.) TOKEN_TTL_MS again 60 s → red: “without notification a
  *      revoked token applies at most for the cache period” (token still applies after 6 s)

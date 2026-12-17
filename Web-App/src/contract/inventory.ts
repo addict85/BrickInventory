@@ -151,21 +151,25 @@ const AcquisitionChange = z.strictObject({
 
 export const routes = {
   'GET /api/v2/sets/:setNumber/acquisitions': {
+    access: 'login',
     small: true,
     response: AcquisitionsResponse,
     query: query({ accounts: Q.accounts }),
   },
   'GET /api/v2/parts/:partNumber/:colorId/acquisitions': {
+    access: 'login',
     small: true,
     response: AcquisitionsResponse,
     query: query({ accounts: Q.accounts }),
   },
   'GET /api/v2/minifigs/:figNumber/acquisitions': {
+    access: 'login',
     small: true,
     response: AcquisitionsResponse,
     query: query({ accounts: Q.accounts }),
   },
   'GET /api/v2/storage/locations': {
+    access: 'login',
     small: true,
     response: StorageStockResponse,
     query: query({
@@ -173,56 +177,83 @@ export const routes = {
       accounts: Q.accounts.meta({ deprecated: true, description: 'not evaluated: the list follows the permission' }),
     }),
   },
-  'GET /api/v2/storage': { small: true, response: StoragesResponse, query: query({ accounts: Q.accounts }) },
+  'GET /api/v2/storage': {
+    access: 'login',
+    small: true,
+    response: StoragesResponse,
+    query: query({ accounts: Q.accounts }),
+  },
   'PUT /api/v2/minifigs/:figNumber/storage': {
+    access: 'login',
     input: z.strictObject({ storage: TEXT().nullable().optional() }),
     response: StorageResponse,
   },
-  'PUT /api/v2/sets/:setNumber/acquisitions/:id': { response: AcquisitionReply, input: AcquisitionChange },
-  'DELETE /api/v2/sets/:setNumber/acquisitions/:id': { input: WITHOUT_BODY, response: AcquisitionReply },
+  'PUT /api/v2/sets/:setNumber/acquisitions/:id': {
+    access: 'login',
+    response: AcquisitionReply,
+    input: AcquisitionChange,
+  },
+  'DELETE /api/v2/sets/:setNumber/acquisitions/:id': {
+    access: 'login',
+    input: WITHOUT_BODY,
+    response: AcquisitionReply,
+  },
   'PUT /api/v2/parts/:partNumber/:colorId/acquisitions/:id': {
+    access: 'login',
     response: AcquisitionReply,
     input: AcquisitionChange,
   },
   'DELETE /api/v2/parts/:partNumber/:colorId/acquisitions/:id': {
+    access: 'login',
     input: WITHOUT_BODY,
     response: DeleteWithQuantityResponse,
   },
-  'PUT /api/v2/minifigs/:figNumber/acquisitions/:id': { response: AcquisitionReply, input: AcquisitionChange },
+  'PUT /api/v2/minifigs/:figNumber/acquisitions/:id': {
+    access: 'login',
+    response: AcquisitionReply,
+    input: AcquisitionChange,
+  },
   'DELETE /api/v2/minifigs/:figNumber/acquisitions/:id': {
+    access: 'login',
     input: WITHOUT_BODY,
     response: DeleteWithQuantityResponse,
   },
   'PUT /api/v2/sets/:setNumber/storage': {
+    access: 'login',
     input: z.strictObject({ storage: TEXT().nullable().optional() }),
     response: StorageResponse,
   },
   'PUT /api/v2/parts/:partNumber/:colorId/storage': {
+    access: 'login',
     input: z.strictObject({ storage: TEXT().nullable().optional() }),
     response: StorageResponse,
   },
   'POST /api/v2/storage/locations': {
+    access: 'login',
     input: z.strictObject({ name: TEXT().optional(), owner: IDENTIFIER.optional() }),
     response: StorageEntryResponse,
     query: query({ owner: STORAGE_ACCOUNTS }),
   },
   'PUT /api/v2/storage/locations/:id': {
+    access: 'login',
     input: z.strictObject({ name: TEXT().optional(), owner: IDENTIFIER.optional() }),
     response: StorageEntryResponse,
     query: query({ owner: STORAGE_ACCOUNTS }),
   },
   'DELETE /api/v2/storage/locations/:id': {
+    access: 'login',
     input: WITHOUT_BODY,
     response: StorageResponse,
     query: query({ owner: STORAGE_ACCOUNTS }),
   },
   'PUT /api/v2/storage/default': {
+    access: 'login',
     input: z.strictObject({ id: IDENTIFIER.nullable().optional() }),
     response: StorageDefaultResponse,
   },
-  'GET /api/v2/trash': { small: true, response: Trash },
-  'POST /api/v2/trash/:id/restore': { input: WITHOUT_BODY, response: Restored },
-  'DELETE /api/v2/trash/:id': { response: Success, ...legacyConfirmation() },
-  'DELETE /api/v2/trash': { response: TrashEmptied, ...stepUpProof() },
-  'DELETE /api/v2/inventory': { response: HoldingCleared, ...stepUpProof() },
+  'GET /api/v2/trash': { access: 'login', small: true, response: Trash },
+  'POST /api/v2/trash/:id/restore': { access: 'login', input: WITHOUT_BODY, response: Restored },
+  'DELETE /api/v2/trash/:id': { access: 'login', response: Success, ...legacyConfirmation() },
+  'DELETE /api/v2/trash': { access: 'login', response: TrashEmptied, ...stepUpProof() },
+  'DELETE /api/v2/inventory': { access: 'login', response: HoldingCleared, ...stepUpProof() },
 } satisfies Record<string, Route>;

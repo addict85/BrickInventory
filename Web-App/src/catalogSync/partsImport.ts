@@ -3,10 +3,9 @@ import path from 'node:path';
 import { type JobRun, textPart } from '../jobQueue';
 import fs from 'node:fs';
 import { PART_IMAGES_DIR } from '../infra/appPaths';
-import { type RbSetPart, firstBlNumber, parseThrottleWait } from '../externalSources';
+import { type RbSetPart, firstBlNumber } from '../externalSources';
 import { logAndContinue, reportError } from '../infra/error';
 import { withVersion } from '../contract/setNumber';
-import { numbersList } from '../infra/foreignAddresses';
 import type { CatalogSyncContext } from './context';
 
 /** The local file of a part image, if it was already downloaded. */
@@ -77,42 +76,13 @@ export async function enqueueSetPartImages(k: CatalogSyncContext, n: string, row
     await k.jobQueue.enqueue('images', { set_number: n }, { key: `images:${n}`, maxAttempts: 3 });
 }
 
-function fetchPage(k: CatalogSyncContext, url: string, rbKey: string): Promise<{ status: number; body: string }> {
-  return k.externalSources.sources.rebrickableRaw(url, rbKey);
-}
-
-type BlPage = { results?: { part_num: string; external_ids?: { BrickLink?: string[] } }[] };
-
-/** Numbers without a BrickLink id are remembered as unchanged, so they are not asked again. */
-async function rememberBlPage(k: CatalogSyncContext, batch: string[], data: BlPage | null): Promise<void> {
-  for (const part of data?.results || []) {
-    const blIds = part.external_ids?.BrickLink;
-    const blNum = Array.isArray(blIds) && blIds.length > 0 ? blIds[0]! : part.part_num;
-    await k.catalog.rememberBlNumber('part', part.part_num, blNum).catch(logAndContinue('bl-numbers:remember'));
-  }
-  const returned = new Set((data?.results || []).map(p => p.part_num));
-  for (const pn of batch) {
-    if (!returned.has(pn))
-      await k.catalog.rememberBlNumberUnchanged('part', pn).catch(logAndContinue('bl-numbers:remember'));
-  }
-}
-
-function parseBlPage(body: string): BlPage | null | undefined {
-  try {
-    return JSON.parse(body);
-  } catch (e) {
-    reportError('bl-numbers:response', e);
-    return undefined;
-  }
-}
-
 /** Marks the CSV job's progress while it reloads BrickLink numbers: the monitor shows that as its own tile. */
 export const BL_IDS_STAGE = 'bl_ids';
 
-/** An empty bl_id means "looked up" and does not trigger a second reload. */
+/** An empty bl_id means "looked up" and does not trigger a second reload. Numbers Rebrickable
+ * does not return are noted as looked up too (same number = no differing one), so they are not asked again. */
 export async function reloadBlNumbers(k: CatalogSyncContext, run: JobRun = {}) {
-  const rbKey = await k.settings.globalValue('rebrickable_api_key');
-  if (!rbKey) return;
+  if (!(await k.externalSources.sources.getRbKey())) return;
   const missing = await k.setContent.partsWithoutBlMapping();
   if (!missing.length) return;
 
@@ -125,29 +95,17 @@ export async function reloadBlNumbers(k: CatalogSyncContext, run: JobRun = {}) {
       parts: [textPart('part_mapped', { n: Math.min(n, missing.length), total: missing.length })],
     });
   await state(0);
-  const BATCH = 500;
-  let serverErrors = 0;
-  for (let i = 0; i < missing.length; i += BATCH) {
-    if (run.signal?.aborted || !(await k.externalSources.consumeRebrickableDaily())) break;
-    await k.externalSources.throttle.background.waitForSlot();
-    const batch: string[] = missing.slice(i, i + BATCH).map(r => r.part_number);
-    const result = await fetchPage(
-      k,
-      `https://rebrickable.com/api/v3/lego/parts/?part_nums=${numbersList(batch)}&page_size=500`,
-      rbKey,
-    );
-    // Throttled: wait as told and repeat; a server error once after 10 s, a second one ends the run.
-    const serverError = result.status >= 500 || result.status === 0;
-    if (serverError && serverErrors++ > 0) break;
-    if (result.status === 429 || serverError) {
-      await new Promise(r => setTimeout(r, result.status === 429 ? parseThrottleWait(result.body) : 10000));
-      i -= BATCH;
-      continue;
-    }
-    if (result.status !== 200) continue;
-    const data = parseBlPage(result.body);
-    if (data === undefined) continue;
-    await state(i + BATCH);
-    await rememberBlPage(k, batch, data);
+  let done = 0;
+  for await (const { asked, parts } of k.externalSources.sources.partsByNumbers(missing.map(r => r.part_number))) {
+    const found = new Map(parts.map(p => [p.partNumber, p.blNumber || p.partNumber]));
+    await k.catalog
+      .rememberBlNumbers(
+        'part',
+        asked.map(pn => ({ rbId: pn, blId: found.get(pn) ?? pn })),
+      )
+      .catch(logAndContinue('bl-numbers:remember'));
+    done += asked.length;
+    await state(done);
+    if (run.signal?.aborted) break;
   }
 }

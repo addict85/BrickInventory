@@ -49,6 +49,8 @@ import ch.brickinventoryapp.ui.components.withBarCollapse
 import ch.brickinventoryapp.ui.forgetTab
 import ch.brickinventoryapp.ui.navigationMode
 import ch.brickinventoryapp.ui.title
+import ch.brickinventoryapp.uiinventory.outbox.WaitingChangesDialog
+import ch.brickinventoryapp.uiinventory.outbox.WaitingList
 import ch.brickinventoryapp.uistate.OutboxNotice
 import ch.brickinventoryapp.uistate.running
 import kotlinx.coroutines.flow.StateFlow
@@ -269,7 +271,12 @@ fun TabScaffold(
         // Tab tapped → start at the top.
         onTabTapped = { target -> vm.scrollMemory.forgetTab(rollKey(target)) },
         pendingChanges = open,
-        waiting = WaitingList(waiting, held, { vm.decide(OutboxDecision.Resend(it)) }, { vm.decide(OutboxDecision.DropHeld(it)) }) {
+        waiting = WaitingList(
+            remember(waiting) { waiting.map { it.shown() } },
+            remember(held) { held.map { it.shown() } },
+            { vm.decide(OutboxDecision.Resend(it)) },
+            { vm.decide(OutboxDecision.DropHeld(it)) },
+        ) {
             vm.decide(OutboxDecision.Discard(it))
         },
         content = content

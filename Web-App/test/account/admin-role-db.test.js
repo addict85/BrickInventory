@@ -16,7 +16,7 @@ process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:t
 const { buildAndRequire, testData } = require('../helpers/sources');
 const _req = buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
-// Read the address from server.ts — see einhaengung() in helpers/sources.js.
+// Read the address from server.ts — see mounting() in helpers/sources.js.
 const AUTH = require('../helpers/sources').mounting('auth');
 const { routerServer } = require('../helpers/server');
 const db = testData();
