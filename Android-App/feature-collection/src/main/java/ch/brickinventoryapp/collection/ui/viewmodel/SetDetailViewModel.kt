@@ -92,11 +92,11 @@ public class SetDetailViewModel @Inject constructor(
         }
         launch {
             sets.observeSet(setNumber).drop(1).collect {
-                    if (_setDetailState.value.setDetail != null) {
-                        requests.emit(Section.DETAIL)
-                        requests.emit(Section.PURCHASES)
-                    }
+                if (_setDetailState.value.setDetail != null) {
+                    requests.emit(Section.DETAIL)
+                    requests.emit(Section.PURCHASES)
                 }
+            }
         }
         _setDetailState.collect { send(it) }
     }.stateIn(viewModelScope, WHILE_SHOWN, SetDetailUiState())

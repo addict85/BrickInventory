@@ -81,7 +81,7 @@ class StoreObservationTest {
         store.adopt(names, listOf("b", "a"))
         decodedOn.clear()
         var arrangedOn = ""
-        val list = store.observe(names, arrange = { l -> arrangedOn = thread(); l.sorted() }).first()
+        val list = store.observe(names, arrange = { l -> l.sorted().also { arrangedOn = thread() } }).first()
         assertEquals(listOf("a", "b"), list.list)
         assertEquals(listOf("store-decode", "store-decode"), decodedOn.toList())
         assertEquals("store-decode", arrangedOn)

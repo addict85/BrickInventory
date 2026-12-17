@@ -247,7 +247,8 @@ class StockMigrationTest {
         context.deleteDatabase(name)
         SQLiteDatabase.openOrCreateDatabase(context.getDatabasePath(name).apply { parentFile?.mkdirs() }, null).use { old ->
             afterSchema(old, 5)
-            for ((key, content) in listOf("plain" to PART, "second" to """{"fassung":2,"period":"week"}""", "broken" to """{"fassung":"zwei"}"""))
+            val rows = listOf("plain" to PART, "second" to """{"fassung":2,"period":"week"}""", "broken" to """{"fassung":"zwei"}""")
+            for ((key, content) in rows)
                 old.execSQL(
                     "INSERT INTO stock (area, kind, `key`, position, content) VALUES ('a', 'VALUE_HISTORY', ?, 0, ?)",
                     arrayOf(key, content)

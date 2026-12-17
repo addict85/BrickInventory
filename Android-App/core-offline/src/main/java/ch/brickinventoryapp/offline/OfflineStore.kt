@@ -27,7 +27,6 @@ import ch.brickinventoryapp.model.local.StockKind
 import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
@@ -35,8 +34,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.sync.Mutex
@@ -241,7 +240,7 @@ public class OfflineStore(
     private val log: (String) -> Unit = {},
     private val json: Json,
     /** Where lists are decoded and sorted; on the device the injected Default dispatcher. */
-    private val background: CoroutineDispatcher = Dispatchers.Default,
+    private val background: CoroutineDispatcher,
 ) {
     /**
      * What a write changes in the local lists. Two kinds, so that the type
