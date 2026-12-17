@@ -1,6 +1,5 @@
 // First: an invalid value ends the start with a message before any module reads it.
 import { config } from './startup/checkConfig';
-// installLog() below turns every log line into a JSON line that goes to app_logs once the pool is up.
 import { installLog, log, logToDatabase, emptyLog } from './src/infra/log';
 import http, { type Server } from 'node:http';
 import type { Db } from './db/database';
@@ -93,7 +92,9 @@ async function shutdown(
   }
 }
 
-/** Bans end the start in operation; warnings, renamed and dropped variables only go to the log. */
+/** In operation a ban means data at risk (example database password, reset links in the log), so the
+ * process refuses to run rather than serve; development skips bans so a laptop starts without a full
+ * .env. Renamed and dropped variables only warn: an operator's old .env must keep working. */
 function startChecks(k: ReturnType<typeof config>, web: boolean): void {
   if (k.operation) {
     const bans = startBans();
@@ -126,7 +127,8 @@ async function startListeners(services: Services, web: boolean): Promise<void> {
   ];
   if (web) for (const [where, hint] of hints) await hint().catch(logAndContinue(where));
   if (web) services.account.listenOnRevocation();
-  // Web and jobs (also separate processes) clear their household memory on every change.
+  // Every process caches household links; without the change signal a removed link would keep
+  // granting access in the other process until its cache entry expires (HOUSEHOLD_TTL_MS).
   services.household.listenOnChanges();
   // A global value from another process (follow-up run, second web process) clears the setup state.
   if (web) services.settings.listenForGlobalChanges();
@@ -145,7 +147,8 @@ async function start(): Promise<void> {
   const { db: access, services } = wireProcess();
 
   try {
-    // Migrations, first start and re-keying go across all accounts.
+    // System context: migrations, the first account and re-keying touch every account, and row
+    // security would show a request context none of their rows.
     await inSystemContext('start', () => prepareDatabase(access, services, { jobs }));
   } catch (e) {
     if (e instanceof StartRefused) {

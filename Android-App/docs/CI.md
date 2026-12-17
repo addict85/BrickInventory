@@ -130,8 +130,8 @@ legt es als Artefakt `baseline-profile` ab und schlägt es als Pull-Request auf 
 `baseline-profile/<basis>` vor. Geheimnisse oder Variablen im Repository braucht er nicht.
 
 - Jede Gegenprobe steht im Kopf ihres Tests: was kaputt gemacht wurde und welcher
-  Test rot war. `core-security`, `core-network` und `core-offline` prüft
-  zusätzlich pitest mit einer Schwelle.
+  Test rot war. `core-security`, `core-network`, `core-offline` und `core-data` (Paket
+  `data.local`) prüft zusätzlich pitest mit einer Schwelle.
 - ViewModel- und Oberflächentests laufen im Takt: `PathServer.onTick()` antwortet
   ohne Netz im aufrufenden Faden und liest jede Antwort gegen das DTO der Methode.
 
