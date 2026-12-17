@@ -56,8 +56,10 @@ flowchart LR
 
   subgraph Android["Android-App (Gradle-Module)"]
     direction TB
-    app[app] --> feat["feature-*"] --> state["core-state / core-session"] --> dataapi[core-data-api]
+    app[app] --> feat["feature-*"] --> state["core-state"] --> dataapi[core-data-api]
     data[core-data] -.implementiert.-> dataapi
+    sync["core-data-sync<br/>(Ausgang)"] & share["core-data-share<br/>(Freigaben)"] -.implementiert.-> dataapi
+    sync & share --> data
     data --> net[core-network] & sec[core-security] & off["core-offline<br/>(Room + SQLCipher)"] & contract[core-contract]
   end
 
