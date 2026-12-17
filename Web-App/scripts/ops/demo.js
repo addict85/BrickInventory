@@ -67,7 +67,7 @@ function demoSets() {
     sets.push({
       nr: `${92000 + i}-1`,
       name: `${ADJECTIVES[i % ADJECTIVES.length]} ${NOUNS[Math.floor(i / ADJECTIVES.length) % NOUNS.length]} ${i + 1}`,
-      theme: THEMES[i % THEMES.length],
+      theme: THEMES[i % THEMES.length] ?? 'Gebäude',
       year: 2015 + Math.floor(rnd() * 11),
       pieces,
       minifigs: Math.floor(rnd() * 6),
