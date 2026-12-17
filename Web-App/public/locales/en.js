@@ -854,6 +854,7 @@ window.I18N_EN = {
   // screen reader then read out "catalog.year_from", in both languages.
   'import.csv_file': 'CSV file',
   'import.menu': 'Import',
+  'import.all_data': 'All import and export options',
   'import.csv_read': 'Read CSV file',
   'import.template_download': 'Download CSV template',
   'import.bricklink_xml': 'Read BrickLink wanted list (XML)',
@@ -1172,7 +1173,7 @@ window.I18N_EN = {
     'Purchase price taken from the “used” market price — BrickLink has no price for “new”.',
 
   'vouchers.number': 'Voucher number *',
-  'menu.open': 'Menu',
+  'menu.account': 'Account menu',
   'vouchers.pin': 'PIN',
   'login.user_empty': 'Please enter your username or email.',
   'login.password_empty': 'Please enter your password.',

@@ -829,6 +829,7 @@ window.I18N_IT = {
   'parts.color_label': 'Colore',
   'import.csv_file': 'File CSV',
   'import.menu': 'Importa',
+  'import.all_data': 'Tutto su importazione ed esportazione',
   'import.csv_read': 'Leggi file CSV',
   'import.template_download': 'Scarica modello CSV',
   'import.bricklink_xml': 'Leggi lista dei desideri BrickLink (XML)',
@@ -1149,7 +1150,7 @@ window.I18N_IT = {
   'price.from_other_condition_used':
     'Prezzo d’acquisto ripreso dal prezzo di mercato «usato» — BrickLink non ha un prezzo per «nuovo».',
   'vouchers.number': 'Numero del buono *',
-  'menu.open': 'Menu',
+  'menu.account': 'Menu dell’account',
   'vouchers.pin': 'PIN',
   'login.user_empty': 'Inserisci il tuo nome utente o la tua e-mail.',
   'login.password_empty': 'Inserisci la tua password.',
