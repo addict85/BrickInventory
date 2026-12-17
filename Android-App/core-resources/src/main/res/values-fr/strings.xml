@@ -982,7 +982,7 @@
     <string name="step_server_error">Le serveur n’a pas accepté la confirmation. Réessaie.</string>
     <string name="app_lock_set_up">Lors d’une nouvelle installation, il est réglé sur 5 minutes si le téléphone a un verrouillage d’écran. Il masque l’app et demande ton empreinte ou le verrouillage de l’appareil ; tu peux le modifier à tout moment dans les paramètres.</string>
     <string name="app_lock_title">Verrouiller l’app</string>
-    <string name="app_lock_hint">Après ce nombre de minutes en arrière-plan, l’app demande ton empreinte ou le verrouillage de l’appareil.</string>
+    <string name="app_lock_hint">Après ce nombre de minutes en arrière-plan, l’app demande ton empreinte ou le verrouillage de l’appareil. Elle masque seulement l’affichage ; tes données sont protégées par le verrouillage de l’écran du téléphone.</string>
     <string name="app_lock_without_screen_lock">Nécessite un verrouillage d’écran sur cet appareil. Sans lui, ta connexion est aussi conservée sous une clé utilisable à tout moment ; qui a le téléphone entre dans l’app. Configure un verrouillage sous Paramètres → Sécurité.</string>
     <string name="app_lock_from">Désactivé</string>
     <string name="app_lock_minutes">%1$d min</string>

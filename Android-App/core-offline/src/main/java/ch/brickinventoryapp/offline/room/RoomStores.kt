@@ -17,6 +17,7 @@ import ch.brickinventoryapp.offline.Outbox
 import ch.brickinventoryapp.offline.Outbox.DiscardedItem
 import ch.brickinventoryapp.offline.OutboxItem
 import ch.brickinventoryapp.offline.Rebase
+import ch.brickinventoryapp.offline.STORED_ITEM_KEY_PREFIX
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -137,7 +138,7 @@ internal class RoomOutbox @Inject constructor(
         for (z in unreadable) {
             // First record the hint, then remove: if the process dies in between, the hint stays.
             val target = InitialForm.targetFrom(json, z.editing) ?: "?"
-            rememberDiscarded(area, DiscardedItem(z.key.ifBlank { "posten-${z.id}" }, target, "", null, unreadable = true))
+            rememberDiscarded(area, DiscardedItem(z.key.ifBlank { "$STORED_ITEM_KEY_PREFIX${z.id}" }, target, "", null, unreadable = true))
             dao.remove(z.id)
         }
         return unreadable.size

@@ -35,7 +35,8 @@ internal class OutboxWorker @AssistedInject constructor(
     override suspend fun doWork(): Result = outboxResult(lock::locked) { sync.send() }
 
     companion object {
-        const val NAME = "ausgang-senden"
+        /** Unique work name; German, as WorkManager has queued work under it on existing installs. */
+        const val STORED_WORK_NAME = "ausgang-senden"
 
         /** First retry delay; doubled per run up to WorkManager's cap (OutboxRetryWindowTest sums it). */
         const val BACKOFF_SECONDS = 30L
@@ -65,6 +66,6 @@ internal class WorkManagerPlanner @Inject constructor(
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, OutboxWorker.BACKOFF_SECONDS, TimeUnit.SECONDS)
             .build()
-        WorkManager.getInstance(context).enqueueUniqueWork(OutboxWorker.NAME, ExistingWorkPolicy.APPEND_OR_REPLACE, job)
+        WorkManager.getInstance(context).enqueueUniqueWork(OutboxWorker.STORED_WORK_NAME, ExistingWorkPolicy.APPEND_OR_REPLACE, job)
     }
 }

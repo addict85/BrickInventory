@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
@@ -254,8 +255,10 @@ internal fun TileTexts(
             )
             // Without a name (added offline, details not fetched yet) the title already is the number; an empty
             // line keeps the tile as tall as its neighbours instead of repeating it.
+            // Monospace like the web's `.snum`: Plus Jakarta Sans draws the hyphen almost as wide as an en dash.
             Text(
                 if (set.name == null) "" else set.setNumber,
+                fontFamily = FontFamily.Monospace,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
