@@ -190,8 +190,8 @@
   },
   "_listen_warum": "Color series a theme ENUMERATES instead of naming them individually. They stand here and not in the themes above because their length belongs to the theme, not their role: the eleventh tone has no name of its own, it is simply the eleventh. From them --<praefix>-0..n in tokens.css and a listOf(...) in DesignTokens.kt are generated.",
   "listen": {
-    "faecher": {
-      "praefix": "faecher",
+    "fan": {
+      "praefix": "fan",
       "kotlin": "FanColors",
       "warum": "The theme fan of the design \"farbfaecher\": twelve tones of equal lightness and chroma, only the hue changes — that way no theme stands out louder than another. The mapping is theme number modulo twelve. DELIBERATELY a fixed list instead of a calculation: a color formula would have to be rebuilt identically in CSS and in Kotlin, and exactly such pairs drift apart. A list can be generated.",
       "werte": [
@@ -209,8 +209,8 @@
         "#bb2f5e"
       ]
     },
-    "steine": {
-      "praefix": "stein",
+    "bricks": {
+      "praefix": "brick",
       "kotlin": "BrickColors",
       "warum": "The lid colors of the theme \"noppe\": six building brick tones the tile wall cycles through. They mean NOTHING — unlike the fan above, where the color is the theme. Here it gives rhythm, and that is exactly the catch of this theme: whoever knows the fan looks for information here that does not exist. Six and not twelve, so that the repetition stays readable as rhythm instead of chance. The mapping is the position in the list modulo six.",
       "werte": [
@@ -242,17 +242,17 @@
       "txt": "#e6e9ed",
       "mut": "#9aa3af",
       "screen-bg": "#14181d",
-      "auf-primaer": "#0b1a2e",
+      "on-primary": "#0b1a2e",
       "g100": "#1d2a20",
       "g500": "#6fbf7f",
       "g700": "#7fcf8f",
-      "gewinn": "#7fcf8f",
+      "profit": "#7fcf8f",
       "r100": "#2c1c1c",
       "r500": "#e07a72",
       "r700": "#f08c84",
       "a100": "#2a2418",
       "a500": "#d9a84e",
-      "a-schrift": "#e0b462",
+      "a-text": "#e0b462",
       "p100": "#241d2e",
       "p600": "#b087d6"
     },

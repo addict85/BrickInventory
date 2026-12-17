@@ -23,7 +23,7 @@ import java.awt.Color
  * Counter-checks:
  *   C  `erbt` not resolved in darkToken() → red „`hochglanz` erbt die Farben von `noppe`“ and the three role checks (b600 missing, classic kicks in)
  *   D  outline at s400 instead of s500 → red „borders stand out with 3 to 1“
- *   E  onPrimary at "txt" instead of "auf-primaer" → red „Text auf Flächen ist lesbar“
+ *   E  onPrimary at "txt" instead of "on-primary" → red „Text auf Flächen ist lesbar“
  * Counter-checks:
  *   F  darkBrickDecor() with the light studs (#6d94b8) → red „die Stein-Dekoration wird im Dunkeln dunkel“
  *   G  the text on the slate tile left white → red there too
@@ -108,7 +108,7 @@ class DarkTokensTest {
      * One accent per design: selected chips and the tonal button (secondaryContainer)
      * sit in the dark in the hue of the main color or neutral — classic and brick
      * showed amber next to light blue ("Weiter" brown/gold under the blue QR button).
-     * Counter-check: classic put back on a100/a-schrift → red.
+     * Counter-check: classic put back on a100/a-text → red.
      */
     @Test
     fun `in the dark every design carries an accent`() {
