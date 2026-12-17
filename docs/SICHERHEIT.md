@@ -184,7 +184,7 @@ betreibt, setzt beides ebenso.
 - Anmeldewege (Passwort, Passkey, QR, Registrierung, Rücksetzen) nehmen an
   Caddy Rümpfe bis 16 KB an und gehen ohne Verbindungsgrenze an die App: Die
   Zahl gleichzeitiger Passwortprüfungen begrenzt die Schranke des Servers
-  (`src/account/bcryptLimit.ts`, Vorrang bekannter Anmeldungen, sonst 503),
+  (`src/account/hashLimit.ts`, Vorrang bekannter Anmeldungen, sonst 503),
   die Raten je Adresse und Konto zählt der Server — `caddy-login-brake`,
   `bcrypt-limit-db`.
 - Passwörter als argon2id (64 MiB, 3 Durchläufe, Parallelität 1 — die speicherarme Wahl aus

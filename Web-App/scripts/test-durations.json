@@ -306,7 +306,7 @@
  "test/layout/ui-workbench-calculator-browser.test.js": 41.6,
  "test/layout/ui-workbench-phone-browser.test.js": 41.4,
  "test/layout/view-mass-browser.test.js": 7.2,
- "test/login/bcrypt-limit-db.test.js": 1.7,
+ "test/login/hash-limit-db.test.js": 1.7,
  "test/login/bcrypt-pool.test.js": 4,
  "test/login/first-start-admin-browser.test.js": 3.9,
  "test/login/forgot-password-db.test.js": 5.1,

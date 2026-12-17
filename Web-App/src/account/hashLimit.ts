@@ -7,11 +7,11 @@ import { processWide } from '../infra/processWide';
 /** Every password check costs computing time and memory (argon2id, old bcrypt hashes, passwordHash.ts).
  * The brakes per address and account do not help against many addresses; this limit fixes the
  * number of concurrent runs, and whoever would have to wait too long gets 503. */
-export class BcryptOverload extends Error {
+export class HashOverload extends Error {
   status = 503;
   code = 'server_busy' as const;
   constructor() {
-    super('bcrypt: too many concurrent checks');
+    super('password hashing: too many concurrent checks');
   }
 }
 
@@ -29,7 +29,7 @@ export function newLimit(concurrent: number, waitingAtMost: number, waitTimeMs: 
       running++;
       return Promise.resolve();
     }
-    if (!priority && queue.length >= waitingAtMost) return Promise.reject(new BcryptOverload());
+    if (!priority && queue.length >= waitingAtMost) return Promise.reject(new HashOverload());
     return new Promise((next, cancel) => {
       const go = () => {
         clearTimeout(deadline);
@@ -37,7 +37,7 @@ export function newLimit(concurrent: number, waitingAtMost: number, waitTimeMs: 
       };
       const deadline = setTimeout(() => {
         queue.splice(queue.indexOf(go), 1);
-        cancel(new BcryptOverload());
+        cancel(new HashOverload());
       }, waitTimeMs);
       if (priority) queue.unshift(go);
       else queue.push(go);
@@ -103,7 +103,7 @@ const sized = () => {
   return B as { gate: Gate; pool: Pool };
 };
 
-export const bcryptGate: Gate = {
+export const hashGate: Gate = {
   run: (work, priority) => sized().gate.run(work, priority),
   state: () => sized().gate.state(),
 };

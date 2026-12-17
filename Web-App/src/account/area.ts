@@ -23,7 +23,7 @@ import * as accountsService from './accounts';
 import type { DevicesServices } from '../devices';
 import type { Db } from '../../db/database';
 import { access, type AccountDependencies, type AccountContext } from './context';
-import { sizeBcrypt } from './bcryptLimit';
+import { sizeBcrypt } from './hashLimit';
 
 export type { AccountDependencies, AccountContext } from './context';
 

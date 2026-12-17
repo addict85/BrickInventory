@@ -1,13 +1,13 @@
 /**
- * At most as many concurrent bcrypt runs as the barrier allows
- * (src/account/bcryptLimit.ts); behind it a bounded queue with a
+ * At most as many concurrent password hash runs (argon2id, old bcrypt) as the barrier allows
+ * (src/account/hashLimit.ts); behind it a bounded queue with a
  * deadline, everything beyond gets 503 server_busy at login. (A signed-in
  * session checks no password any more, docs/SICHERHEIT.md.)
  *
  * Counter-checks (measured on 03.11.2026, each alone):
  *   A  in newLimit() the queue limit removed → red: both
  *      tests (the surplus one waited instead of being rejected)
- *   B  checkCredentials() without bcryptGate.run() → red: “with a full limit, the login answers 503” (the login got through)
+ *   B  checkCredentials() without hashGate.run() → red: “with a full limit, the login answers 503” (the login got through)
  *
  * Whoever last logged in from this address with this name waits
  * at the front and is not rejected because of the queue length (round 12, H3).
@@ -32,7 +32,7 @@ const _req = buildAndRequire();
 const { noDb } = require('../helpers/db');
 const { testServer } = require('../helpers/server');
 const db = testData();
-const { newLimit, bcryptGate, BcryptOverload } = _req('src/account/bcryptLimit.js');
+const { newLimit, hashGate, HashOverload } = _req('src/account/hashLimit.js');
 const bcrypt = require(path.join(ROOT, 'node_modules', 'bcryptjs'));
 
 test.after(async () => {
@@ -48,7 +48,7 @@ test('the limit lets n run, m wait and rejects the rest', async () => {
   const c = s.run(async () => 'c');
   await assert.rejects(
     s.run(async () => 'd'),
-    BcryptOverload,
+    HashOverload,
   );
   assert.deepEqual(s.state(), { running: 2, waiting: 1 });
   open.shift()('a');
@@ -62,7 +62,7 @@ test('the limit lets n run, m wait and rejects the rest', async () => {
     y = s.run(blocked);
   await assert.rejects(
     s.run(async () => 'z'),
-    BcryptOverload,
+    HashOverload,
   );
   assert.deepEqual(s.state(), { running: 2, waiting: 0 });
   for (const r of open.splice(0)) r();
@@ -83,7 +83,7 @@ test('priority: to the front of the queue, even if it is full', async () => {
   }, true);
   await assert.rejects(
     s.run(async () => 'x'),
-    BcryptOverload,
+    HashOverload,
   );
   assert.deepEqual(s.state(), { running: 1, waiting: 2 });
   open.shift()();
@@ -132,13 +132,13 @@ test('with a full limit, the login answers 503', { concurrency: 1 }, async t => 
   const cores = Math.max(2, os.availableParallelism());
   const open = [];
   const occupied = [];
-  for (let i = 0; i < cores * 9; i++) occupied.push(bcryptGate.run(() => new Promise(r => open.push(r))));
-  assert.deepEqual(bcryptGate.state(), { running: cores, waiting: cores * 8 });
+  for (let i = 0; i < cores * 9; i++) occupied.push(hashGate.run(() => new Promise(r => open.push(r))));
+  assert.deepEqual(hashGate.state(), { running: cores, waiting: cores * 8 });
   try {
     const login = await post('/login', { username: NAME, password: PASS });
     assert.deepEqual([login.status, login.body.code], [503, 'server_busy'], JSON.stringify(login.body));
   } finally {
-    while (open.length || bcryptGate.state().running) {
+    while (open.length || hashGate.state().running) {
       for (const r of open.splice(0)) r();
       await new Promise(r => setImmediate(r));
     }
@@ -148,19 +148,19 @@ test('with a full limit, the login answers 503', { concurrency: 1 }, async t => 
   assert.equal(afterwards.status, 200, JSON.stringify(afterwards.body));
 
   // Now the login from here is known: it waits at the front, a foreign one is rejected.
-  for (let i = 0; i < cores * 9; i++) occupied.push(bcryptGate.run(() => new Promise(r => open.push(r))));
+  for (let i = 0; i < cores * 9; i++) occupied.push(hashGate.run(() => new Promise(r => open.push(r))));
   try {
     delete session.userId;
     const known = post('/login', { username: NAME, password: PASS });
     const foreign = await post('/login', { username: `${NAME}_x`, password: PASS });
     assert.deepEqual([foreign.status, foreign.body.code], [503, 'server_busy']);
-    for (let i = 0; i < 200 && bcryptGate.state().waiting <= cores * 8; i++) await new Promise(r => setTimeout(r, 10));
-    assert.equal(bcryptGate.state().waiting, cores * 8 + 1, 'the known sign-in does not wait');
+    for (let i = 0; i < 200 && hashGate.state().waiting <= cores * 8; i++) await new Promise(r => setTimeout(r, 10));
+    assert.equal(hashGate.state().waiting, cores * 8 + 1, 'the known sign-in does not wait');
     open.shift()();
     const r = await known;
     assert.equal(r.status, 200, JSON.stringify(r.body));
   } finally {
-    while (open.length || bcryptGate.state().running) {
+    while (open.length || hashGate.state().running) {
       for (const r of open.splice(0)) r();
       await new Promise(r => setImmediate(r));
     }

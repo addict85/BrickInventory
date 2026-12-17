@@ -1,4 +1,4 @@
-import { BcryptOverload } from './bcryptLimit';
+import { HashOverload } from './hashLimit';
 import { passwordFits } from './passwordHash';
 import {
   confirmationLocked,
@@ -121,7 +121,7 @@ export async function checkStepUp(
     },
     'current_password_wrong',
   ).catch((e: unknown) => {
-    if (e instanceof BcryptOverload) return { kind: 'unavailable', code: 'server_busy' } as ConfirmationRejection;
+    if (e instanceof HashOverload) return { kind: 'unavailable', code: 'server_busy' } as ConfirmationRejection;
     throw e;
   });
   return r && { ...r, stepUp: 'password', ...passkey };

@@ -1,10 +1,10 @@
 /** argon2id: no limit of 72 bytes, and memory costs slow down graphics cards when guessing. Old bcrypt hashes
  * still apply until the next login replaces them (loginCheck.ts). */
 import { hash, hashSync, verify } from '@node-rs/argon2';
-import { bcryptPool, bcryptGate } from './bcryptLimit';
+import { bcryptPool, hashGate } from './hashLimit';
 
 /** RFC 9106's memory-constrained choice (64 MiB, 3 passes), above OWASP's floor of 19 MiB: memory is what a
- * guessing GPU lacks. bcryptGate caps concurrent hashes at four, so at most 256 MiB besides the 384 MiB heap in
+ * guessing GPU lacks. hashGate caps concurrent hashes at four, so at most 256 MiB besides the 384 MiB heap in
  * the 1 GiB app container. Older hashes differ in ARGON2_PREFIX and are replaced at the next login. */
 export const ARGON2_COST = { memoryCost: 65_536, timeCost: 3, parallelism: 1 } as const;
 export const ARGON2_PREFIX = `$argon2id$v=19$m=${ARGON2_COST.memoryCost},t=${ARGON2_COST.timeCost},p=${ARGON2_COST.parallelism}$`;
@@ -14,7 +14,7 @@ export const needsNewHash = (saved: string): boolean => !saved.startsWith(ARGON2
 
 export function passwordFits(password: string | null | undefined, saved: string, priority = false): Promise<boolean> {
   const p = String(password);
-  return bcryptGate.run(() => compareOne(p, saved), priority);
+  return hashGate.run(() => compareOne(p, saved), priority);
 }
 
 const compareOne = (p: string, saved: string): Promise<boolean> =>
@@ -41,7 +41,7 @@ export function passwordFitsEvenly(
 ): Promise<boolean> {
   if (legacyCost === null) return passwordFits(password, saved, priority);
   const p = String(password);
-  return bcryptGate.run(async () => {
+  return hashGate.run(async () => {
     const other = saved.startsWith('$argon2') ? await bcryptDummy(legacyCost) : DUMMY_HASH;
     const [fits] = await Promise.all([compareOne(p, saved), compareOne(p, other)]);
     return fits;
@@ -49,7 +49,7 @@ export function passwordFitsEvenly(
 }
 
 export function hashPassword(password: string | null | undefined): Promise<string> {
-  return bcryptGate.run(() => hash(String(password), ARGON2_COST));
+  return hashGate.run(() => hash(String(password), ARGON2_COST));
 }
 
 /** Only at startup (first account, comparison value for unknown names), before requests come. */

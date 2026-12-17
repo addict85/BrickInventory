@@ -1,6 +1,6 @@
 /** Checking credentials: password, account state, second factor, brake. */
 import * as passwordRule from './passwordRule';
-import { BcryptOverload } from './bcryptLimit';
+import { HashOverload } from './hashLimit';
 import { needsNewHash, hashPassword, passwordFitsEvenly, DUMMY_HASH } from './passwordHash';
 import {
   loginAllowed,
@@ -213,7 +213,7 @@ async function hashCompared(
   try {
     return await passwordFitsEvenly(password, user?.password_hash || DUMMY_HASH, await legacyHashCost(k), priority);
   } catch (e) {
-    if (!(e instanceof BcryptOverload)) throw e;
+    if (!(e instanceof HashOverload)) throw e;
     await giveLoginSpaceFree(k, ip, name);
     return refusal('unavailable', 'server_busy');
   }
@@ -315,7 +315,7 @@ async function lockedRefusal(
   try {
     await passwordFitsEvenly(a.password, DUMMY_HASH, await legacyHashCost(k), false);
   } catch (e) {
-    if (!(e instanceof BcryptOverload)) throw e;
+    if (!(e instanceof HashOverload)) throw e;
     await giveBrakedSpaceFree(k, ip, name);
     return refusal('unavailable', 'server_busy');
   }

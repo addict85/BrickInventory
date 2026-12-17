@@ -79,7 +79,7 @@ test('an idle worker does not keep the process alive', () => {
 });
 
 test('login checks old bcrypt hashes via the pool', async () => {
-  const { bcryptPool } = _req('src/account/bcryptLimit.js');
+  const { bcryptPool } = _req('src/account/hashLimit.js');
   const { passwordFits } = _req('src/account/passwordHash.js');
   assert.equal(await passwordFits('Geheim-2026', bcrypt.hashSync('Geheim-2026', 4)), true);
   assert.ok(bcryptPool.state().worker >= 1 && !bcryptPool.state().mainThread, JSON.stringify(bcryptPool.state()));
@@ -98,7 +98,7 @@ test('an idle worker ends after the idle time', async t => {
 });
 
 test('the number of workers is capped', () => {
-  const { bcryptWorkers: bcryptWorker, quotaCores } = _req('src/account/bcryptLimit.js');
+  const { bcryptWorkers: bcryptWorker, quotaCores } = _req('src/account/hashLimit.js');
   const { loadConfig } = _req('src/infra/config.js');
   assert.equal(bcryptWorker(null, 64, null), 4, '64 cores without a quota');
   assert.equal(bcryptWorker(null, 64, 1), 2, '64 cores, quota 1');
