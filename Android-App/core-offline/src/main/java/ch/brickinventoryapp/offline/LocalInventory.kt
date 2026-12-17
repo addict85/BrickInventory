@@ -26,8 +26,16 @@ public data class FilterColumns(
             (sparePart == null || row.sparePart == sparePart) && (condition == null || row.condition == condition)
 }
 
-/** A row: key, the model as the server delivered it (JSON), and its filter columns. */
-public data class LocalRow(val key: String, val content: String, val columns: FilterColumns = FilterColumns())
+/**
+ * A row: key, the model as the server delivered it (JSON), and its filter columns. [shape] is the version of the
+ * row's stored form, null when unknown (then it is read from [content]).
+ */
+public data class LocalRow(
+    val key: String,
+    val content: String,
+    val columns: FilterColumns = FilterColumns(),
+    val shape: Int? = null,
+)
 
 /**
  * The local store of the stock, separated per area (server and account). On the device Room
@@ -36,6 +44,12 @@ public data class LocalRow(val key: String, val content: String, val columns: Fi
  */
 public interface LocalInventory {
     public fun observe(area: String, kind: StockKind): Flow<Local<LocalRow>>
+
+    /** Only the rows [filter] matches, asked anew by the store itself on every change to the list. */
+    public fun observe(area: String, kind: StockKind, filter: FilterColumns): Flow<Local<LocalRow>>
+
+    /** The one row with [key]; null while there is none. */
+    public fun observeOne(area: String, kind: StockKind, key: String): Flow<LocalRow?>
     public suspend fun read(area: String, kind: StockKind): Local<LocalRow>
 
     /** Only the rows that [filter] matches, in the order of the list. */

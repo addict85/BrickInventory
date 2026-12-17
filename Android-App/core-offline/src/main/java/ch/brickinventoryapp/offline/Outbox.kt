@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.offline
 
 import ch.brickinventoryapp.model.domain.EntryValues
+import ch.brickinventoryapp.model.local.StockKind
 import ch.brickinventoryapp.offline.Outbox.DiscardedItem
 import kotlinx.coroutines.flow.Flow
 
@@ -41,6 +42,9 @@ public interface Outbox : DiscardedItems, HeldItems, CreatedSets {
     /** Only readable items; reading changes nothing, unreadable ones are cleared only by [cleanUnreadable]. */
     public suspend fun all(area: String): List<OutboxItem>
     public suspend fun first(area: String): OutboxItem?
+
+    /** How many items of [kind] still wait, without reading them; an item of unknown kind counts. */
+    public suspend fun countOf(area: String, kind: StockKind): Int
 
     /**
      * Report unreadable items as discarded and then remove them — never silently: they carry

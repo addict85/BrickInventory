@@ -5,6 +5,8 @@ import ch.brickinventoryapp.offline.LocalInventory
 import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.Outbox
 import ch.brickinventoryapp.offline.OutboxPlanner
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.serialization.json.Json
@@ -21,4 +23,5 @@ fun testOfflineStore(
     areaFlow: Flow<String?> = flow { emit(areaSource()) },
     log: (String) -> Unit = {},
     json: Json = BrickJson,
-): OfflineStore = OfflineStore(stock, outbox, areaSource, planner, clock, keySource, areaFlow, log, json)
+    background: CoroutineDispatcher = Dispatchers.Default,
+): OfflineStore = OfflineStore(stock, outbox, areaSource, planner, clock, keySource, areaFlow, log, json, background)

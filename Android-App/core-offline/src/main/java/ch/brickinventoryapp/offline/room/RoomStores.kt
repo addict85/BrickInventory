@@ -19,6 +19,7 @@ import ch.brickinventoryapp.offline.OutboxItem
 import ch.brickinventoryapp.offline.Rebase
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -32,10 +33,24 @@ internal class RoomInventory @Inject constructor(
 ) : LocalInventory {
     private val dao get() = db.stock()
 
+    // Room re-runs a query on every write to `stock`, whatever list it touched: comparing the rows costs less
+    // than decoding them all again above.
     override fun observe(area: String, kind: StockKind): Flow<Local<LocalRow>> =
         combine(dao.observe(area, kind.name), dao.observeStatus(area, kind.name)) { rows, state ->
             Local(rows.map(::asLocal), state)
-        }.acrossDeviceLock(gate)
+        }.distinctUntilChanged().acrossDeviceLock(gate)
+
+    override fun observe(area: String, kind: StockKind, filter: FilterColumns): Flow<Local<LocalRow>> = with(filter) {
+        val rows = dao.observeFilter(
+            area, kind.name, searchText?.let(::containsPattern), theme, storageLocation, color, category, sparePart, condition
+        )
+        combine(rows, dao.observeStatus(area, kind.name)) { r, state -> Local(r.map(::asLocal), state) }
+            .distinctUntilChanged().acrossDeviceLock(gate)
+    }
+
+    // Room re-runs the query on every write to the table; only a change to this row goes on.
+    override fun observeOne(area: String, kind: StockKind, key: String): Flow<LocalRow?> =
+        dao.observeOne(area, kind.name, key).distinctUntilChanged().map { it?.let(::asLocal) }.acrossDeviceLock(gate)
 
     override suspend fun read(area: String, kind: StockKind) =
         Local(dao.read(area, kind.name).map(::asLocal), dao.state(area, kind.name))
@@ -73,13 +88,13 @@ internal class RoomInventory @Inject constructor(
 }
 
 private fun asLocal(z: InventoryRow) = with(z) {
-    LocalRow(key, content, FilterColumns(searchText, theme, storageLocation, color, category, sparePart, condition))
+    LocalRow(key, content, FilterColumns(searchText, theme, storageLocation, color, category, sparePart, condition), shape)
 }
 
 private fun asRow(z: LocalRow, area: String, kind: StockKind, position: Int) = with(z.columns) {
     InventoryRow(
         area, kind.name, z.key, position, z.content, searchText.orEmpty(), theme, storageLocation, color, category,
-        sparePart, condition
+        sparePart, condition, z.shape
     )
 }
 
@@ -106,11 +121,14 @@ internal class RoomOutbox @Inject constructor(
                 area = area,
                 editing = InitialForm.encode(json, editing),
                 created = now,
-                key = key
+                key = key,
+                kind = editing.kind.name,
             )
         )
 
     override suspend fun all(area: String) = dao.all(area).mapNotNull { read(it) }
+
+    override suspend fun countOf(area: String, kind: StockKind): Int = dao.countOf(area, kind.name)
 
     override suspend fun first(area: String): OutboxItem? = dao.all(area).firstNotNullOfOrNull { read(it) }
 

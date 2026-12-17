@@ -41,16 +41,19 @@ internal class AreaLists(
     }
 
     fun <T : Any> encode(domain: Domain<T>, list: List<T>) =
-        list.map { LocalRow(domain.key(it), domain.form.encode(json, it), domain.columns(it)) }
+        list.map { LocalRow(domain.key(it), domain.form.encode(json, it), domain.columns(it), domain.form.version) }
 
     /**
      * Rows that can no longer be read are dropped instead of blocking the list —
      * but not silently: their number stands in [Local.discarded] and goes into the [log].
      */
     fun <T : Any> decode(domain: Domain<T>, l: Local<LocalRow>): Local<T> {
-        val read = l.list.mapNotNull { z -> runCatching { domain.form.decode(json, z.content) }.getOrNull() }
+        val read = l.list.mapNotNull { z -> decodeOne(domain, z) }
         val discarded = l.list.size - read.size
         if (discarded > 0) log("Store ${domain.kind}: $discarded of ${l.list.size} rows unreadable, discarded")
         return Local(read, l.state, discarded)
     }
+
+    fun <T : Any> decodeOne(domain: Domain<T>, z: LocalRow): T? =
+        runCatching { domain.form.decode(json, z.content, z.shape) }.getOrNull()
 }
