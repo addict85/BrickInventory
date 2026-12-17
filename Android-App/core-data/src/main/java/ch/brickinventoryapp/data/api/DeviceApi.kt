@@ -24,6 +24,9 @@ internal interface DeviceApi {
     @POST("api/v2/device/key/nonce")
     suspend fun keyNonce(): Response<KeyNonceResponse>
 
+    @POST("api/v2/auth/bind-nonce")
+    suspend fun bindNonce(): Response<KeyNonceResponse>
+
     @POST("api/v2/device/step/challenge")
     suspend fun stepChallenge(
         @Body request: StepChallengeRequest,

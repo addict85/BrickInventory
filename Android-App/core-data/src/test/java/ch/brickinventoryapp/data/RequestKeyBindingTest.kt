@@ -41,6 +41,8 @@ import java.util.concurrent.TimeUnit
  *   F  the window check in BindingJournal.state() removed → red "after the window the state is failed"
  *   G  DEVICE_KEY_DEADLINE treated like any other failure → red "a deadline refusal ends the attempts"
  *   H  forget() without journal.clear() → red "sign-out ends the binding"
+ *   I  afterSignIn() ignoring the binding at sign-in → red "a key bound at sign-in needs no deposit afterwards"
+ *      (the deposit scheduled again); the chain cache dropped → red "a sign-in the server did not bind …" (two keys)
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -194,5 +196,42 @@ class RequestKeyBindingTest {
         assertEquals(BindingState.NONE, b.state())
         assertEquals("a leftover job binds nothing", BindingStep.DONE, b.attempt())
         assertEquals(0, server.requestCount)
+    }
+
+    @Test
+    fun `a key bound at sign-in needs no deposit afterwards`() = runBlocking {
+        val key = twoCertificates()
+        val b = binding(key)
+        server.enqueue(nonceResponse())
+        assertEquals(listOf("Cgs=", Base64.getEncoder().encodeToString(byteArrayOf(12))), b.chainForSignIn())
+        assertArrayEquals("the bind nonce's bytes are the challenge", nonce, key.challenge)
+        assertEquals("/api/v2/auth/bind-nonce", server.takeRequest().path)
+        b.signedInWith(bound = true)
+        b.afterSignIn()
+        assertEquals("nothing left to deposit", 0, schedule.started)
+        assertEquals(BindingState.NONE, b.state())
+    }
+
+    @Test
+    fun `a sign-in the server did not bind deposits as before`() = runBlocking {
+        val key = twoCertificates()
+        val b = binding(key)
+        server.enqueue(nonceResponse())
+        val first = b.chainForSignIn()
+        assertEquals("the code step reuses the chain", first, b.chainForSignIn())
+        assertEquals(1, key.created)
+        assertEquals(1, server.requestCount)
+        b.signedInWith(bound = false)
+        b.afterSignIn()
+        assertEquals(1, schedule.started)
+        assertEquals(BindingState.PENDING, b.state())
+    }
+
+    @Test
+    fun `without a bind nonce the sign-in goes out without a key`() = runBlocking {
+        val key = twoCertificates()
+        server.enqueue(TestApi.response("""{"success":false,"error":"not found"}""", 404))
+        assertEquals(null, binding(key).chainForSignIn())
+        assertEquals("an older server: no key made", 0, key.created)
     }
 }

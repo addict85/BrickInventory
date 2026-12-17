@@ -21,6 +21,7 @@ import {
   devicesNameContentValid,
   reportLogin,
   checkProfileChange,
+  tokenDigest,
   type SignedIn,
   type TokenWish,
 } from '../src/account';
@@ -36,6 +37,7 @@ async function signedInResponses(
   user: SignedIn,
   wish: TokenWish,
   withToken: boolean,
+  requestKey?: { chain: string[] } | undefined,
 ) {
   await d.accountAdmin.cancelTakeovers(Number(user.id));
   if (!withToken) {
@@ -54,10 +56,15 @@ async function signedInResponses(
     else if (await d.account.openFactorRequired(Number(user.id), user.is_admin === true))
       grantOnboardingProof(req, 'second_factor_setup', d.clock.now());
   }
+  const answer = await d.login.loginResponse(user, wish, withToken, req.ip);
+  // With the key in the same request the new family is bound before its token ever leaves the server.
+  const token = 'token' in answer && typeof answer.token === 'string' ? answer.token : null;
+  const bound = token && requestKey ? await d.login.bindAtSignIn(tokenDigest(token), requestKey.chain) : null;
   res.json({
     success: true,
-    ...(await d.login.loginResponse(user, wish, withToken, req.ip)),
+    ...answer,
     cookie_missing: !withToken && cookieStaysFrom(req, d.config),
+    ...(bound === null ? {} : { request_key_bound: bound }),
   });
 }
 
@@ -94,6 +101,10 @@ export function buildAuthRouter(d: Deps) {
   router.endpoint('POST /api/v2/auth/login', (req, res) => postAuthLogin(d, req, res));
   router.endpoint('POST /api/v2/auth/logout', (req, res) => postAuthLogout(d, req, res));
   router.endpoint('GET /api/v2/auth/me', (req, res) => getAuthMe(d, req, res));
+  // No state on the server: the nonce carries its own time and signature (src/devices/requestProof.ts).
+  router.endpoint('POST /api/v2/auth/bind-nonce', ipThrottle(d, 'bind-nonce', 120, 60 * 60 * 1000), () => ({
+    nonce: d.login.bindNonce(),
+  }));
   router.endpoint('POST /api/v2/auth/rotate-token', ipThrottle(d, 'token-rotieren', 120, 60 * 60 * 1000), req =>
     postAuthRotateToken(d, req),
   );
@@ -131,7 +142,7 @@ async function postAuthLogin(
   if (!check.ok) loginRejections(check.refusal);
   // A full-scope token carries admin rights: a password alone (phishable) mints only `app`.
   const wish = check.method === 'password' ? { ...req.input, scope: 'app' } : req.input;
-  await signedInResponses(d, req, res, check.user as SignedIn, wish, without_token !== true);
+  await signedInResponses(d, req, res, check.user as SignedIn, wish, without_token !== true, req.input.request_key);
 }
 
 /** End the session AND invalidate the token, so one call clears both. */
@@ -290,5 +301,5 @@ async function postAuthPasskeyLogin(
   const locked = assertLoginAllowed(user);
   if (locked) failDomain(locked.kind, locked.code);
   reportLogin({ ip: req.ip, account: user.id, method: 'passkey' });
-  await signedInResponses(d, req, res, user, req.input, req.input.with_token === true);
+  await signedInResponses(d, req, res, user, req.input, req.input.with_token === true, req.input.request_key);
 }

@@ -8,6 +8,7 @@ import ch.brickinventoryapp.data.account.BindingSchedule
 import ch.brickinventoryapp.data.account.HouseholdRepositoryImpl
 import ch.brickinventoryapp.data.account.ManagementRepositoryImpl
 import ch.brickinventoryapp.data.account.RequestBindingImpl
+import ch.brickinventoryapp.data.account.SignInBinding
 import ch.brickinventoryapp.data.account.StepBindingImpl
 import ch.brickinventoryapp.data.account.StoreAccountView
 import ch.brickinventoryapp.data.account.WorkManagerBinding
@@ -138,6 +139,8 @@ internal abstract class RepositoryModule {
     @Binds abstract fun requestBinding(r: RequestBindingImpl): RequestBinding
 
     @Binds abstract fun bindingReset(r: RequestBindingImpl): BindingReset
+
+    @Binds abstract fun signInBinding(r: RequestBindingImpl): SignInBinding
 
     @Binds abstract fun bindingSchedule(w: WorkManagerBinding): BindingSchedule
 

@@ -603,6 +603,12 @@
           "params": []
         },
         {
+          "name": "bindNonce",
+          "route": "POST /api/v2/auth/bind-nonce",
+          "params": [],
+          "withoutToken": true
+        },
+        {
           "name": "stepChallenge",
           "route": "POST /api/v2/device/step/challenge",
           "params": [

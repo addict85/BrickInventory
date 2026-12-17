@@ -288,7 +288,7 @@
       ]
     },
     "src/devices/context.ts": {
-      "why": "Device keys, nonces and request keys are checked before the token's account is proven.",
+      "why": "Device keys, nonces and request keys are checked before the token's account is proven. The administration counts the unbound accesses of every account.",
       "sites": [
         "asSystem: deviceKey.familyOfTokens",
         "asSystem: deviceKey.familyKey",
@@ -304,7 +304,8 @@
         "asSystem: requestKey.familyRequestKey",
         "asSystem: requestKey.createRequestKey",
         "asSystem: requestKey.takeProofNonce",
-        "asSystem: requestKey.cleanupProofNonces"
+        "asSystem: requestKey.cleanupProofNonces",
+        "asSystem: requestKey.unboundFamilies"
       ]
     },
     "src/jobQueue/context.ts": {

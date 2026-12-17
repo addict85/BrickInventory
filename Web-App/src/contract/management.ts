@@ -154,6 +154,13 @@ export const CacheStatsResponse = z.looseObject({
   degraded: z.array(z.string()).optional(),
 });
 
+/** App accesses without a request key and the day from which they end (null: never). */
+export const RequestBindingResponse = z.looseObject({
+  success: z.literal(true),
+  unbound_families: z.number().int(),
+  required_from: z.string().nullable(),
+});
+
 export const CacheTtlResponse = z.looseObject({
   success: z.boolean(),
   ttl: z.string(),
@@ -319,6 +326,11 @@ export const routes = {
   'GET /api/v2/admin/brickset-queue': { access: 'admin', response: BricksetQueueResponse, query: query(PAGE) },
   'GET /api/v2/admin/cache-stats': { access: 'admin', response: CacheStatsResponse, small: true },
   'GET /api/v2/admin/cache-ttl': { access: 'admin', response: CacheTtlResponse },
+  'GET /api/v2/admin/request-binding': {
+    access: 'admin',
+    clients: CALLERS.webAdministration,
+    response: RequestBindingResponse,
+  },
   'GET /api/v2/admin/api-limits': { access: 'admin', response: ApiLimitsResponse },
   'GET /api/v2/admin/job-queue': {
     access: 'admin',

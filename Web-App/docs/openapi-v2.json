@@ -1635,6 +1635,50 @@
         }
       }
     },
+    "/api/v2/admin/request-binding": {
+      "get": {
+        "tags": [
+          "management"
+        ],
+        "security": [
+          {
+            "session": [
+              "admin"
+            ]
+          },
+          {
+            "token": [
+              "admin"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestBindingResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-clients": [
+          "web"
+        ]
+      }
+    },
     "/api/v2/admin/trigger-csv-sync": {
       "post": {
         "tags": [
@@ -2023,6 +2067,51 @@
         },
         "x-clients": [
           "web"
+        ]
+      }
+    },
+    "/api/v2/auth/bind-nonce": {
+      "post": {
+        "tags": [
+          "device"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyNonce"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "x-secret": true,
+        "x-clients": [
+          "android"
         ]
       }
     },
@@ -2512,6 +2601,25 @@
                     "type": "string",
                     "maxLength": 20
                   },
+                  "request_key": {
+                    "type": "object",
+                    "properties": {
+                      "chain": {
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 8192
+                        }
+                      }
+                    },
+                    "required": [
+                      "chain"
+                    ],
+                    "additionalProperties": false
+                  },
                   "passkey": {
                     "anyOf": [
                       {
@@ -2778,6 +2886,25 @@
                   "scope": {
                     "type": "string",
                     "maxLength": 20
+                  },
+                  "request_key": {
+                    "type": "object",
+                    "properties": {
+                      "chain": {
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 8192
+                        }
+                      }
+                    },
+                    "required": [
+                      "chain"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "additionalProperties": false
@@ -26967,6 +27094,9 @@
           },
           "cookie_missing": {
             "type": "boolean"
+          },
+          "request_key_bound": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -29218,6 +29348,9 @@
           },
           "cookie_missing": {
             "type": "boolean"
+          },
+          "request_key_bound": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -30984,6 +31117,32 @@
         },
         "required": [
           "enabled"
+        ],
+        "additionalProperties": {}
+      },
+      "RequestBindingResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": true
+          },
+          "unbound_families": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "required_from": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "success",
+          "unbound_families",
+          "required_from"
         ],
         "additionalProperties": {}
       },

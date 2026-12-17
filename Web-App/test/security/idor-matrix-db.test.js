@@ -187,7 +187,8 @@ test('IDOR: identifiers of another household give 403/404 on every route', {
     const out = {
       users: (await db.all('SELECT * FROM users WHERE id = $1', [victim])).map(row => JSON.stringify(row)),
     };
-    for (const { table_name: tab, column_name: sp } of columns)
+    // The victim's own session row moves its expiry with every own request (user_id since 0170).
+    for (const { table_name: tab, column_name: sp } of columns.filter(c => c.table_name !== 'user_sessions'))
       out[`${tab}.${sp}`] = (await db.all(`SELECT * FROM "${tab}" WHERE "${sp}" = $1`, [victim]))
         .map(row => JSON.stringify(row))
         .sort();

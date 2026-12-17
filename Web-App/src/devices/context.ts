@@ -37,6 +37,9 @@ export const access = (db: Db, l: DevicesReadContract) => ({
   requestKeys: {
     familyRequestKey: asSystem(db, WITHOUT_ACCOUNT, requestKey.familyRequestKey),
     boundFamilies: bound(db)(requestKey.boundFamilies),
+    unboundFamilies: bound(l)(
+      asSystem(db, 'Admin: counts the unbound app accesses of every account', requestKey.unboundFamilies),
+    ),
     createRequestKey: bound(l)(asSystem(db, WITHOUT_ACCOUNT, requestKey.createRequestKey)),
     takeProofNonce: asSystem(db, WITHOUT_ACCOUNT, requestKey.takeProofNonce),
     cleanupProofNonces: asSystem(db, 'Cleanup across all accounts', requestKey.cleanupProofNonces),

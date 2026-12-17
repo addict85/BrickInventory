@@ -247,6 +247,15 @@ async function loadCacheStats() {
   // After a read error this shows 0; the hint says that it is not a real 0.
   if (d.degraded?.length) toast(tRaw('monitor.degraded', { parts: d.degraded.join(', ') }), 'info');
 }
+/** App accesses without a request key: REQUEST_PROOF_REQUIRED_FROM ends them on its day. */
+async function loadRequestBinding() {
+  const d = await api('GET', '/v2/admin/request-binding');
+  if (!d.success || typeof d.unbound_families !== 'number' || !G('cs-unbound')) return;
+  const n = d.unbound_families.toLocaleString(locale());
+  G('cs-unbound').textContent = d.required_from
+    ? tRaw('monitor.unbound_due', { n, day: d.required_from })
+    : tRaw('monitor.unbound_never', { n });
+}
 async function loadApiLimits() {
   const d = await api('GET', '/v2/admin/api-limits');
   if (!d.success) return;
@@ -422,6 +431,7 @@ registerView('monitor', {
     loadMonitor();
     loadCacheStats();
     loadRateLimitStats();
+    loadRequestBinding();
   },
   reload: () => {
     loadMonitor();
