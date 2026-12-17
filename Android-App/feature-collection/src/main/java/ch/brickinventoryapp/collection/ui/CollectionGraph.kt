@@ -127,8 +127,13 @@ private fun NavGraphBuilder.galleryTarget(navigation: CollectionNavigation) {
                         ) {}
                     } else {
                         GalleryRoute(
-                            vm = galleryVm, entryVm = entryVm, imageLoader = navigation.images,
-                            onScanBarcode = scan, onSetClick = open, gridState = galleryGridState, onSearchBarcode = searchScan,
+                            vm = galleryVm,
+                            entryVm = entryVm,
+                            imageLoader = navigation.images,
+                            onScanBarcode = scan,
+                            onSetClick = open,
+                            gridState = galleryGridState,
+                            onSearchBarcode = searchScan,
                             outbox = outbox
                         )
                     }

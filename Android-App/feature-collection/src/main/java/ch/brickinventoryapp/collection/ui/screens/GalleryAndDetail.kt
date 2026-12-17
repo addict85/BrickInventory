@@ -44,9 +44,14 @@ public fun GalleryAndDetailRoute(
         list = {
             CompositionLocalProvider(LocalOpenDetail provides open) {
                 GalleryRoute(
-                    vm = gallery, entryVm = entryVm, imageLoader = imageLoader,
-                    onScanBarcode = onScanBarcode, onSetClick = onSetClick, gridState = gridState,
-                    onSearchBarcode = onSearchBarcode, outbox = outbox
+                    vm = gallery,
+                    entryVm = entryVm,
+                    imageLoader = imageLoader,
+                    onScanBarcode = onScanBarcode,
+                    onSetClick = onSetClick,
+                    gridState = gridState,
+                    onSearchBarcode = onSearchBarcode,
+                    outbox = outbox
                 )
             }
         },

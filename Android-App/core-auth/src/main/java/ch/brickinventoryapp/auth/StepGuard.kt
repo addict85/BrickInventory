@@ -83,8 +83,10 @@ public class DevicesStepProtection(
         uptime: Uptime = Uptime.Device,
         // Below Android 13 the activity carries the system language, so the caller supplies the text.
         subtitle: () -> String,
-    ) : this(BiometricScreenLock(activity, subtitle), DevicesKey, activity.lifecycleScope, keystore, uptime, binding, noKey,
-        declined, withoutAttestation)
+    ) : this(
+        BiometricScreenLock(activity, subtitle), DevicesKey, activity.lifecycleScope, keystore, uptime, binding, noKey,
+        declined, withoutAttestation
+    )
 
     // Per action: the release on the server also applies only to one.
     private val deadlines = mutableMapOf<StepAction, ConfirmationDeadline>()

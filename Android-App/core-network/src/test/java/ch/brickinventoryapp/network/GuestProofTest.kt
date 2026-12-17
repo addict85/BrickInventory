@@ -64,7 +64,14 @@ class GuestProofTest {
         val f = r.getHeader("X-Request-Proof")!!.split(';').associate { it.substringBefore('=') to it.substringAfter('=') }
         val digest = sha256(GUEST.toByteArray()).joinToString("") { "%02x".format(it) }
         val message = listOf(
-            "BrickInventory-Request/2", "GET", "/api/v2/share/sets?page=2", f["ts"], f["nonce"], f["body"], digest, "",
+            "BrickInventory-Request/2",
+            "GET",
+            "/api/v2/share/sets?page=2",
+            f["ts"],
+            f["nonce"],
+            f["body"],
+            digest,
+            "",
         ).joinToString("\n")
         val holds = Signature.getInstance("SHA256withECDSA").run {
             initVerify(keys.public)
