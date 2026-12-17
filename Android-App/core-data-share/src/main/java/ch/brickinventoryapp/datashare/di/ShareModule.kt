@@ -6,6 +6,7 @@ import ch.brickinventoryapp.dataapi.share.SharedContent
 import ch.brickinventoryapp.dataapi.share.SharedPdfs
 import ch.brickinventoryapp.datashare.OwnSharesRepositoryImpl
 import ch.brickinventoryapp.datashare.ShareRepositoryImpl
+import ch.brickinventoryapp.datashare.SharedContentImpl
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -17,7 +18,7 @@ import dagger.hilt.components.SingletonComponent
 internal abstract class ShareModule {
     @Binds abstract fun shares(r: ShareRepositoryImpl): ShareRepository
 
-    @Binds abstract fun sharedContent(r: ShareRepositoryImpl): SharedContent
+    @Binds abstract fun sharedContent(r: SharedContentImpl): SharedContent
 
     @Binds abstract fun sharedPdfs(r: ShareRepositoryImpl): SharedPdfs
 

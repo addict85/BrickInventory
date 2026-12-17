@@ -4,61 +4,25 @@ import android.util.LruCache
 import ch.brickinventoryapp.contract.GuestShare
 import ch.brickinventoryapp.contract.ShareConfirmRequest
 import ch.brickinventoryapp.contract.ShareOpenRequest
-import ch.brickinventoryapp.contract.mapping.asTilePrice
-import ch.brickinventoryapp.contract.mapping.asView
-import ch.brickinventoryapp.contract.mapping.historyView
-import ch.brickinventoryapp.contract.mapping.priceView
-import ch.brickinventoryapp.data.api.ShareApi
 import ch.brickinventoryapp.data.util.readAtMost
 import ch.brickinventoryapp.data.util.readPdfIntoMemory
 import ch.brickinventoryapp.dataapi.instructions.DownloadFailed
 import ch.brickinventoryapp.dataapi.instructions.INSTRUCTION_IN_STORAGE_UNTIL
 import ch.brickinventoryapp.dataapi.session.Credentials
 import ch.brickinventoryapp.dataapi.share.ReceivedShare
-import ch.brickinventoryapp.dataapi.share.SharePage
 import ch.brickinventoryapp.dataapi.share.ShareRepository
 import ch.brickinventoryapp.dataapi.share.ShareResult
-import ch.brickinventoryapp.dataapi.share.SharedCatalogFacts
-import ch.brickinventoryapp.dataapi.share.SharedContent
-import ch.brickinventoryapp.dataapi.share.SharedInstruction
-import ch.brickinventoryapp.dataapi.share.SharedPartsFacts
-import ch.brickinventoryapp.dataapi.share.SharedPartsQuery
 import ch.brickinventoryapp.dataapi.share.SharedPdf
-import ch.brickinventoryapp.dataapi.share.SharedSetDetail
-import ch.brickinventoryapp.dataapi.share.SharedSetsPage
-import ch.brickinventoryapp.dataapi.share.SharedSetsQuery
+import ch.brickinventoryapp.dataapi.share.SharedPdfs
 import ch.brickinventoryapp.dataapi.share.SharedView
-import ch.brickinventoryapp.dataapi.share.SharedWantedDetail
 import ch.brickinventoryapp.model.address.isLocalAddress
 import ch.brickinventoryapp.model.coroutines.ApplicationScope
 import ch.brickinventoryapp.model.coroutines.BrickDispatchers
 import ch.brickinventoryapp.model.coroutines.Dispatcher
-import ch.brickinventoryapp.model.data.SparePartChoice
-import ch.brickinventoryapp.model.domain.CategoryView
-import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
-import ch.brickinventoryapp.model.domain.ErrorCode
-import ch.brickinventoryapp.model.domain.FigureView
-import ch.brickinventoryapp.model.domain.FiguresValuationView
-import ch.brickinventoryapp.model.domain.FilterColorView
-import ch.brickinventoryapp.model.domain.FinanceOverviewView
-import ch.brickinventoryapp.model.domain.ManualMinifigView
-import ch.brickinventoryapp.model.domain.ManualPartView
-import ch.brickinventoryapp.model.domain.MetricsView
-import ch.brickinventoryapp.model.domain.MinifigsMetricsView
-import ch.brickinventoryapp.model.domain.Origin
-import ch.brickinventoryapp.model.domain.PartView
-import ch.brickinventoryapp.model.domain.PartsValuationView
-import ch.brickinventoryapp.model.domain.PriceHistoryView
-import ch.brickinventoryapp.model.domain.PurchaseView
-import ch.brickinventoryapp.model.domain.UsageView
-import ch.brickinventoryapp.model.domain.ValuationView
-import ch.brickinventoryapp.model.domain.WantedItemView
-import ch.brickinventoryapp.model.domain.WantedSort
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
-import ch.brickinventoryapp.network.data.api.ErrorBody
 import ch.brickinventoryapp.security.GuestKeys
 import ch.brickinventoryapp.security.SystemRoots
 import ch.brickinventoryapp.security.foreignPinCounts
@@ -70,22 +34,15 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.SerializationException
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
-import retrofit2.Response
-import java.io.IOException
-import java.net.SocketTimeoutException
 import java.security.MessageDigest
-import java.security.cert.CertificateException
 import java.util.Base64
 import java.util.Collections
-import java.util.IdentityHashMap
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Provider
 import javax.inject.Singleton
-import javax.net.ssl.SSLPeerUnverifiedException
 
 /**
  * Guest access to read-only shares. Only [GuestShareStore] writes to disk, and only the credential; lists and
@@ -101,7 +58,7 @@ internal class ShareRepositoryImpl @Inject constructor(
     private val keys: GuestKeys,
     /** The signed-in account's server: a share there is no foreign server. A provider, read only when a link opens. */
     private val credentials: Provider<Credentials>,
-) : ShareRepository, SharedContent {
+) : ShareRepository, SharedPdfs, ShareReads {
 
     private val images = object : LruCache<String, ByteArray>(IMAGE_CACHE_BYTES) {
         override fun sizeOf(key: String, value: ByteArray) = value.size
@@ -205,143 +162,6 @@ internal class ShareRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun stats(id: String): ShareResult<MetricsView> = read(id) { auth ->
-        ask { getShareStats(auth) }.then { it.stats.asView() }
-    }
-
-    override suspend fun sets(id: String, query: SharedSetsQuery, page: Int): ShareResult<SharedSetsPage> = read(id) { auth ->
-        ask { getShareSets(auth, query.search.orNull(), query.theme.orNull(), query.sort.identifier, page, PAGE_SIZE) }.then { r ->
-            SharedSetsPage(
-                sets = r.sets.map { it.asView() },
-                prices = r.sets.associate { it.setNumber to it.asTilePrice() },
-                total = r.total,
-                themes = r.themes,
-                currency = CurrencyCode(r.currency),
-            )
-        }
-    }
-
-    override suspend fun set(id: String, setNumber: String): ShareResult<SharedSetDetail> = read(id) { auth ->
-        ask { getShareSet(auth, setNumber) }.then { r ->
-            SharedSetDetail(
-                set = r.set.asView(),
-                price = r.priceView(),
-                pnlPercent = r.set.pnlPercent,
-                instructions = r.instructions.map { SharedInstruction(it.id, it.description, it.url, it.hasFile, it.manual) },
-            )
-        }
-    }
-
-    override suspend fun setPriceHistory(id: String, setNumber: String): ShareResult<PriceHistoryView> = read(id) { auth ->
-        ask { getShareSetPriceHistory(auth, setNumber) }.then { it.asView() }
-    }
-
-    override suspend fun setPurchases(id: String, setNumber: String): ShareResult<List<PurchaseView>> = read(id) { auth ->
-        ask { getShareSetAcquisitions(auth, setNumber) }.then { r -> r.acquisitions.mapIndexed { i, a -> a.asView(i) } }
-    }
-
-    override suspend fun parts(id: String, query: SharedPartsQuery, page: Int): ShareResult<SharePage<PartView>> = read(id) { auth ->
-        val spare = when (query.spare) {
-            SparePartChoice.ALL -> null
-            SparePartChoice.WITHOUT -> "0"
-            SparePartChoice.ONLY -> "1"
-        }
-        ask {
-            getShareParts(
-                auth, query.search.orNull(), query.color.orNull(), query.category.orNull(), spare, query.order,
-                query.excludeManual.toggle(), query.withSets.toggle(), page, PAGE_SIZE,
-            )
-        }.then { r -> SharePage(r.parts.map { it.asView() }, r.total) }
-    }
-
-    override suspend fun partsFacts(id: String): ShareResult<SharedPartsFacts> = read(id) { auth ->
-        // Three small answers for one sheet: the first refusal stands for all of them.
-        val stats = ask { getSharePartsStats(auth) }
-        if (stats !is ShareResult.Ok) return@read stats.failure()
-        val colors = ask { getSharePartColors(auth) }
-        if (colors !is ShareResult.Ok) return@read colors.failure()
-        ask { getSharePartCategories(auth) }.then { c ->
-            SharedPartsFacts(
-                stats.value.stats.asView(),
-                colors.value.colors.map { FilterColorView(it.colorName, it.colorHex, it.uniqueParts, it.totalQuantity) },
-                c.categories.map { CategoryView(it.categoryName, it.label, it.uniqueParts, it.totalQuantity) },
-            )
-        }
-    }
-
-    override suspend fun manualParts(id: String, search: String, page: Int): ShareResult<SharePage<ManualPartView>> = read(id) { auth ->
-        ask { getShareManualParts(auth, search.orNull(), page, PAGE_SIZE) }.then { r ->
-            SharePage(r.parts.mapIndexed { i, p -> p.asView().copy(id = rowId(page, i)) }, r.total)
-        }
-    }
-
-    override suspend fun part(id: String, partNumber: String, colorId: Int): ShareResult<UsageView> = read(id) { auth ->
-        ask { getSharePart(auth, partNumber, colorId) }.then { it.asView() }
-    }
-
-    override suspend fun minifigs(id: String, search: String, source: Origin?, page: Int): ShareResult<SharePage<FigureView>> =
-        read(id) { auth ->
-            ask { getShareMinifigs(auth, search.orNull(), source?.identifier, page, PAGE_SIZE) }.then { r ->
-                SharePage(r.figs.map { it.asView() }, r.total)
-            }
-        }
-
-    override suspend fun minifigStats(id: String): ShareResult<MinifigsMetricsView> = read(id) { auth ->
-        ask { getShareMinifigStats(auth) }.then { MinifigsMetricsView(it.stats.types, it.stats.totalQuantity, it.stats.manual) }
-    }
-
-    override suspend fun manualMinifigs(id: String, search: String, page: Int): ShareResult<SharePage<ManualMinifigView>> =
-        read(id) { auth ->
-            ask { getShareManualMinifigs(auth, search.orNull(), page, PAGE_SIZE) }.then { r ->
-                SharePage(r.figs.mapIndexed { i, f -> f.asView().copy(id = rowId(page, i)) }, r.total)
-            }
-        }
-
-    override suspend fun minifig(id: String, figNumber: String): ShareResult<UsageView> = read(id) { auth ->
-        ask { getShareMinifig(auth, figNumber) }.then { it.asView() }
-    }
-
-    override suspend fun wanted(
-        id: String,
-        search: String,
-        condition: Condition?,
-        sort: WantedSort,
-        page: Int,
-    ): ShareResult<SharePage<WantedItemView>> = read(id) { auth ->
-        ask { getShareWanted(auth, search.orNull(), condition?.identifier, sort.identifier, page, PAGE_SIZE) }.then { r ->
-            SharePage(r.items.map { it.asView(r.currency) }, r.total, CurrencyCode(r.currency))
-        }
-    }
-
-    override suspend fun wantedItem(id: String, setNumber: String): ShareResult<SharedWantedDetail> = read(id) { auth ->
-        ask { getShareWantedItem(auth, setNumber) }.then { r ->
-            SharedWantedDetail(
-                items = r.items.map { it.asView(r.currency) },
-                history = r.historyView(),
-                catalog = r.catalog?.let {
-                    SharedCatalogFacts(it.themeName, it.numParts, it.minifigs, it.bricklinkUrl, it.priceComparisonUrl)
-                },
-            )
-        }
-    }
-
-    override suspend fun financeOverview(id: String, period: String): ShareResult<FinanceOverviewView> = read(id) { auth ->
-        ask { getShareFinanceOverview(auth, period) }.then { it.asView() }
-    }
-
-    override suspend fun valuedSets(id: String, search: String, sort: String): ShareResult<ValuationView> = read(id) { auth ->
-        ask { getShareValuationSets(auth, search.orNull(), sort) }.then { it.asView() }
-    }
-
-    override suspend fun valuedParts(id: String, search: String, sort: String): ShareResult<PartsValuationView> = read(id) { auth ->
-        ask { getShareValuationParts(auth, search.orNull(), sort) }.then { it.asView() }
-    }
-
-    override suspend fun valuedMinifigs(id: String, search: String, sort: String): ShareResult<FiguresValuationView> =
-        read(id) { auth ->
-            ask { getShareValuationMinifigs(auth, search.orNull(), sort) }.then { it.asView() }
-        }
-
     // The memfd bound of the viewer: what fits there needs no file, and nothing of a share lands on disk.
     override suspend fun instructionPdf(pdf: SharedPdf, progress: (Long, Long) -> Unit): ByteArray = withContext(io) {
         val record = catchUnlessCancelled { store.find(pdf.share) }.getOrNull() ?: throw DownloadFailed(HTTP_UNAUTHORIZED)
@@ -359,7 +179,8 @@ internal class ShareRepositoryImpl @Inject constructor(
         body.use { readPdfIntoMemory(it, INSTRUCTION_IN_STORAGE_UNTIL, progress) }
     }
 
-    override suspend fun image(id: String, address: String): ByteArray? = withContext(io) {
+    /** An image of the share's server, kept in memory only; [SharedContentImpl] hands it to the screens. */
+    suspend fun image(id: String, address: String): ByteArray? = withContext(io) {
         val key = "$id|$address"
         images.get(key)?.let { return@withContext it }
         val record = catchUnlessCancelled { store.find(id) }.getOrNull() ?: return@withContext null
@@ -389,14 +210,8 @@ internal class ShareRepositoryImpl @Inject constructor(
         images.snapshot().keys.filter { it.startsWith("$id|") }.forEach(images::remove)
     }
 
-    /** One guest call against the share's server: [block] names the route, its answer is sorted into the cases. */
-    private suspend fun <T> read(id: String, block: suspend ShareCalls.(auth: String) -> ShareResult<T>): ShareResult<T> =
+    override suspend fun <T> read(id: String, block: suspend ShareCalls.(auth: String) -> ShareResult<T>): ShareResult<T> =
         withRecord(id) { record, server -> ShareCalls(server.api, record.fingerprint).block(auth(record)) }
-
-    /** The routes of one share's server; [ask] sorts an answer into the cases the guest screens handle. */
-    private class ShareCalls(private val api: ShareApi, private val fingerprint: String?) {
-        suspend fun <W> ask(block: suspend ShareApi.() -> Response<W>): ShareResult<W> = call(fingerprint) { api.block() }
-    }
 
     private suspend fun <T> withRecord(id: String, block: suspend (GuestRecord, ShareServer) -> ShareResult<T>): ShareResult<T> {
         val record = withContext(io) { catchUnlessCancelled { store.find(id) }.getOrNull() } ?: return ShareResult.SessionInvalid
@@ -433,7 +248,6 @@ internal class ShareRepositoryImpl @Inject constructor(
     private companion object {
         const val CLIENT = "app"
         const val AUTHORIZATION = "Authorization"
-        const val PAGE_SIZE = PAGE_ROWS
         const val IMG_PROXY = "api/v2/img-proxy"
         const val IMAGE_CACHE_BYTES = 8 * 1024 * 1024
         const val IMAGE_MAX_BYTES = 4L * 1024 * 1024
@@ -451,81 +265,3 @@ internal class ShareRepositoryImpl @Inject constructor(
             MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
     }
 }
-
-/** One call, its answer sorted into the cases the guest screens handle. */
-@Suppress("TooGenericExceptionCaught") // Retrofit and the converter throw anything; each becomes a case, cancellation stays.
-internal suspend fun <W> call(fingerprint: String?, block: suspend () -> Response<W>): ShareResult<W> = try {
-    val r = block()
-    if (r.isSuccessful) {
-        r.body()?.let { ShareResult.Ok(it) } ?: ShareResult.Failure(Outcome.Failure.EmptyResponse())
-    } else {
-        refusal(r.code(), ErrorBody.read(r.errorBody()?.string()))
-    }
-} catch (_: SocketTimeoutException) {
-    ShareResult.Failure(Outcome.Failure.Timeout)
-} catch (e: IOException) {
-    if (e.causes().any { it is CertificateException || it is SSLPeerUnverifiedException }) {
-        ShareResult.CertificateRejected(pinned = fingerprint != null)
-    } else {
-        ShareResult.Failure(Outcome.Failure.Network(e.message))
-    }
-} catch (e: SerializationException) {
-    ShareResult.Failure(Outcome.Failure.Unknown(e.message))
-}
-
-internal fun refusal(status: Int, body: ErrorBody): ShareResult<Nothing> = when {
-    status == HTTP_GONE -> ShareResult.Ended(expired = body.errorCode == ErrorCode.SHARE_EXPIRED)
-    status == HTTP_UNAUTHORIZED -> ShareResult.SessionInvalid
-    body.errorCode == ErrorCode.SHARE_VIEW_NOT_ALLOWED -> ShareResult.ViewNotAllowed
-    body.errorCode == ErrorCode.SHARE_CODE_INVALID -> ShareResult.CodeInvalid
-    status == HTTP_TOO_MANY -> ShareResult.TooMany
-    else -> ShareResult.Failure(Outcome.Failure.Server(status, body.text.orEmpty(), body.errorCode))
-}
-
-/**
- * Causes and suppressed failures: OkHttp tries every address of a host and throws the first failure (e.g. a
- * refused ::1) with the later ones, such as the pin refusal on 127.0.0.1, only suppressed.
- */
-private fun Throwable.causes(): Set<Throwable> {
-    val seen = Collections.newSetFromMap(IdentityHashMap<Throwable, Boolean>())
-    val open = ArrayDeque(listOf(this))
-    while (open.isNotEmpty()) {
-        val e = open.removeFirst()
-        if (seen.add(e)) {
-            e.cause?.let(open::add)
-            open.addAll(e.suppressed)
-        }
-    }
-    return seen
-}
-
-private inline fun <W, T> ShareResult<W>.then(map: (W) -> T): ShareResult<T> = when (this) {
-    is ShareResult.Ok -> ShareResult.Ok(map(value))
-    else -> failure()
-}
-
-/** A failure carries no value: the same case under the other type. */
-private fun <T> ShareResult<*>.failure(): ShareResult<T> = when (this) {
-    is ShareResult.Ok -> error("an answer is no failure")
-    is ShareResult.Ended -> this
-    is ShareResult.CertificateRejected -> this
-    is ShareResult.Failure -> this
-    is ShareResult.SessionInvalid -> this
-    is ShareResult.ViewNotAllowed -> this
-    is ShareResult.CodeInvalid -> this
-    is ShareResult.TooMany -> this
-}
-
-private fun String.orNull() = ifBlank { null }
-
-/** A guest's single parts carry no entry id; their place in the whole list keeps the owner's row keys apart. */
-private fun rowId(page: Int, index: Int) = (page - 1) * PAGE_ROWS + index + 1
-
-private const val PAGE_ROWS = 60
-
-/** The guest routes' switches (`Q.toggle`): "1" or left out. */
-private fun Boolean.toggle() = if (this) "1" else null
-
-private const val HTTP_UNAUTHORIZED = 401
-private const val HTTP_GONE = 410
-private const val HTTP_TOO_MANY = 429

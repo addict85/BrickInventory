@@ -124,7 +124,7 @@ class GuestBindingTest {
         val pair = keys.held.values.single()
         assertTrue("the public half of the share's key", sent.contentEquals(pair.public.encoded))
 
-        assertTrue(repo.sets(id, SharedSetsQuery(), 1) is ShareResult.Ok)
+        assertTrue(SharedContentImpl(repo).sets(id, SharedSetsQuery(), 1) is ShareResult.Ok)
         val r = next()
         val f = r.getHeader("X-Request-Proof")!!.split(';').associate { it.substringBefore('=') to it.substringAfter('=') }
         val digest = sha256(GUEST.toByteArray()).joinToString("") { "%02x".format(it) }

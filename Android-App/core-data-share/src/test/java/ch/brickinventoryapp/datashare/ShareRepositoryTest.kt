@@ -113,6 +113,9 @@ class ShareRepositoryTest {
         clients: ShareClients = ShareClients({ system }, BrickJson, dns),
     ) = ShareRepositoryImpl(store, clients, Dispatchers.IO, scope, lockWipe, GuestKeys.NONE, NO_ACCOUNT)
 
+    /** What the guest screens read, over the same access. */
+    private val ShareRepositoryImpl.content: SharedContentImpl get() = SharedContentImpl(this)
+
     @After
     fun tearDown() {
         server.shutdown()
@@ -151,7 +154,7 @@ class ShareRepositoryTest {
         assertTrue("no guest record written", prefs.contains("v1:"))
         for (secret in listOf(GUEST, "Anna", LINK)) assertFalse("$secret in plaintext preferences", prefs.contains(secret))
 
-        assertTrue(repo.sets(id, SharedSetsQuery(), 1) is ShareResult.Ok)
+        assertTrue(repo.content.sets(id, SharedSetsQuery(), 1) is ShareResult.Ok)
         assertEquals("Share $GUEST", server.takeRequest(1, TimeUnit.SECONDS)!!.getHeader("Authorization"))
     }
 
@@ -160,9 +163,9 @@ class ShareRepositoryTest {
         start(200 to SENT, 200 to CONFIRMED, 200 to SETS, 200 to VALUED_SETS)
         val repo = repository()
         val id = confirmed(repo)
-        val sets = repo.sets(id, SharedSetsQuery(), 1) as ShareResult.Ok
+        val sets = repo.content.sets(id, SharedSetsQuery(), 1) as ShareResult.Ok
         assertEquals("Geteiltes Set", sets.value.sets.single().name)
-        val finances = repo.valuedSets(id, "", "value") as ShareResult.Ok
+        val finances = repo.content.valuedSets(id, "", "value") as ShareResult.Ok
         assertEquals(null, finances.value.sets.single().purchasePrice)
         assertTrue("a database was created: ${ctx.databaseList().toList()}", ctx.databaseList().isEmpty())
         val written = File(ctx.applicationInfo.dataDir).walkTopDown().filter { it.isFile }.toList()
@@ -190,7 +193,7 @@ class ShareRepositoryTest {
         start(200 to SENT, 200 to CONFIRMED, 200 to SET, 200 to PDF, 404 to MISSING, 200 to PDF)
         val repo = repository()
         val id = confirmed(repo)
-        val detail = (repo.set(id, "75001-1") as ShareResult.Ok).value
+        val detail = (repo.content.set(id, "75001-1") as ShareResult.Ok).value
         assertEquals("Geteiltes Set", detail.set.name)
         assertEquals(
             listOf(
@@ -221,18 +224,18 @@ class ShareRepositoryTest {
         start(200 to SENT, 200 to CONFIRMED, 200 to SETS, 200 to PARTS, 200 to WANTED, 200 to EMPTY_PURCHASES)
         val repo = repository()
         val id = confirmed(repo)
-        val sets = (repo.sets(id, SharedSetsQuery("rot", "Star Wars", SetSort.PRICE_DESCENDING), 2) as ShareResult.Ok).value
+        val sets = (repo.content.sets(id, SharedSetsQuery("rot", "Star Wars", SetSort.PRICE_DESCENDING), 2) as ShareResult.Ok).value
         val set = sets.sets.single()
         // An older server's single `image` path becomes the owner's local image; the tile falls back to the market price.
         assertEquals("/images/sets/75001-1.jpg" to null, set.imageLocal to set.imageUrl)
         assertEquals(TilePrice(Money.from(99.5), 12.5, "market"), sets.prices["75001-1"])
         assertEquals(listOf("Probe"), sets.themes)
         val query = SharedPartsQuery(spare = SparePartChoice.ONLY, order = "name", withSets = true)
-        val parts = repo.parts(id, query, 1) as ShareResult.Ok
+        val parts = repo.content.parts(id, query, 1) as ShareResult.Ok
         assertEquals(PartView("3001", partName = "Stein 2x4", colorId = 5, colorName = "Rot", totalQuantity = 7), parts.value.rows.single())
-        val wanted = (repo.wanted(id, "", Condition.USED, WantedSort.NAME, 1) as ShareResult.Ok).value
+        val wanted = (repo.content.wanted(id, "", Condition.USED, WantedSort.NAME, 1) as ShareResult.Ok).value
         assertEquals(Condition.USED to CurrencyCode.CHF, wanted.rows.single().condition to wanted.rows.single().currency)
-        assertEquals(ShareResult.Ok(emptyList<Any>()), repo.setPurchases(id, "75001-1"))
+        assertEquals(ShareResult.Ok(emptyList<Any>()), repo.content.setPurchases(id, "75001-1"))
         repeat(2) { server.takeRequest() }
         assertEquals(
             "/api/v2/share/sets?search=rot&theme=Star%20Wars&sort=price_desc&page=2&page_size=60",
@@ -251,10 +254,10 @@ class ShareRepositoryTest {
         start(200 to SENT, 200 to CONFIRMED, 200 to OVERVIEW, 403 to NOT_SHARED)
         val repo = repository()
         val id = confirmed(repo)
-        val overview = (repo.financeOverview(id, "1y") as ShareResult.Ok).value
+        val overview = (repo.content.financeOverview(id, "1y") as ShareResult.Ok).value
         assertEquals(Money.from(120.5), overview.cards.marketValue)
         assertEquals(null to null, overview.cards.costBasis to overview.cards.pnlAmount)
-        assertEquals(ShareResult.ViewNotAllowed, repo.partsFacts(id))
+        assertEquals(ShareResult.ViewNotAllowed, repo.content.partsFacts(id))
         repeat(2) { server.takeRequest() }
         assertEquals("/api/v2/share/finances/overview?period=1y", server.takeRequest(1, TimeUnit.SECONDS)!!.path)
         assertEquals("/api/v2/share/parts/stats", server.takeRequest(1, TimeUnit.SECONDS)!!.path)
@@ -267,7 +270,7 @@ class ShareRepositoryTest {
         val clients = ShareClients({ trusting(CADDY_ROOT) }, BrickJson)
         val repo = repository(clients = clients)
         val id = confirmed(repo)
-        assertEquals(ShareResult.Ended(expired = true), repo.sets(id, SharedSetsQuery(), 1))
+        assertEquals(ShareResult.Ended(expired = true), repo.content.sets(id, SharedSetsQuery(), 1))
         val held = clients.server(host(), null)
         repo.remove(id)
         assertTrue(repo.shares.value.isEmpty())

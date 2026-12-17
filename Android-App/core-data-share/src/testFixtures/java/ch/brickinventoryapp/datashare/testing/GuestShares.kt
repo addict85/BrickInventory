@@ -11,6 +11,7 @@ import ch.brickinventoryapp.datashare.GuestShareStore
 import ch.brickinventoryapp.datashare.OwnSharesRepositoryImpl
 import ch.brickinventoryapp.datashare.ShareClients
 import ch.brickinventoryapp.datashare.ShareRepositoryImpl
+import ch.brickinventoryapp.datashare.SharedContentImpl
 import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.security.GuestKeys
@@ -48,5 +49,5 @@ fun testShares(ctx: Context, scope: CoroutineScope): Pair<ShareRepository, Share
         GuestKeys.NONE,
         NO_ACCOUNT,
     )
-    return repo to repo
+    return repo to SharedContentImpl(repo)
 }
