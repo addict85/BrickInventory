@@ -59,7 +59,7 @@ test('passkey only', { concurrency: 1 }, async t => {
       saveUninitialized: false,
     }),
   );
-  app.use('/api/v2', _req('src/account/http/inbox.js').guardFor(testServices().account).loginAtInbox);
+  app.use('/api/v2', _req('src/account/http/inbox.js').guardFor(testServices()).loginAtInbox);
   app.use('/api/v2/auth', routerFrom(_req, 'routes/auth.js'));
   app.use(_req('src/http/httpResponse.js').errorResponse(_req('src/infra/config.js').config()));
   const srv = app.listen(0);
