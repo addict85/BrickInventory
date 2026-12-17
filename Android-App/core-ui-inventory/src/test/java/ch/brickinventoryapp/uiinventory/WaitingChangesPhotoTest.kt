@@ -6,14 +6,15 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
-import ch.brickinventoryapp.dataapi.stock.Baseline.HeldChange
-import ch.brickinventoryapp.dataapi.stock.Baseline.WaitingChange
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.EntryValues
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.testing.PhotoStudio
 import ch.brickinventoryapp.ui.testing.PhotoStudio.Companion.level
+import ch.brickinventoryapp.uiinventory.outbox.ChangeKind
+import ch.brickinventoryapp.uiinventory.outbox.HeldChange
+import ch.brickinventoryapp.uiinventory.outbox.WaitingChange
 import ch.brickinventoryapp.uiinventory.outbox.WaitingChangesDialog
 import ch.brickinventoryapp.uiinventory.outbox.WaitingList
 import org.junit.After
@@ -58,30 +59,28 @@ class WaitingChangesPhotoTest {
 
     private val list = WaitingList(
         changes = listOf(
-            WaitingChange(7, WaitingChange.Kind.SET_ADDED, "10276-1", SAVED, 1),
-            WaitingChange(8, WaitingChange.Kind.SET_QUANTITY, "10001-1", SAVED + 60_000L, -1),
-        ).map { it.shown() },
+            WaitingChange(7, ChangeKind.SET_ADDED, "10276-1", SAVED, 1),
+            WaitingChange(8, ChangeKind.SET_QUANTITY, "10001-1", SAVED + 60_000L, -1),
+        ),
         held = listOf(
             HeldChange(
                 3,
-                WaitingChange.Kind.PART_CHANGED,
+                ChangeKind.PART_CHANGED,
                 "3001",
-                SAVED,
                 conflict = true,
                 mine = EntryValues(quantity = 4, unitPrice = Money.from(2.0), condition = Condition.NEW),
                 server = EntryValues(quantity = 3, unitPrice = Money.from(5.0), condition = Condition.USED, version = "12"),
             ),
             HeldChange(
                 4,
-                WaitingChange.Kind.FIGURE_DELETED,
+                ChangeKind.FIGURE_DELETED,
                 "sw0001",
-                SAVED,
                 conflict = false,
                 mine = EntryValues(deleted = true),
                 message = "keine Berechtigung",
-                httpCode = 403,
+                forbidden = true,
             ),
-        ).map { it.shown() },
+        ),
     ) {}
 
     private fun listPhoto(dark: Boolean, font: Float) {
