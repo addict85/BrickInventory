@@ -1,6 +1,4 @@
-// Browser storage is a convenience: with storage blocked (privacy settings, some embedded views) even
-// reading `window.localStorage` throws, and one unguarded access at module load left a white page.
-// Every access goes through here, so a failure means "nothing remembered" instead of an exception.
+// With storage blocked even reading `window.localStorage` throws; one unguarded access left a white page.
 
 /** @param {'localStorage' | 'sessionStorage'} kind */
 function store(kind) {

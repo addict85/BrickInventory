@@ -1,6 +1,4 @@
-// Wanted lists from BrickLink: first a preview like the parts list, where you can correct entries and
-// add Rebrickable numbers, then the import — for sets, parts and figures, wherever the items show up
-// afterwards.
+// BrickLink wanted lists: a preview to correct, then the import for sets, parts and figures.
 import { emit } from '../../core/events.js';
 import { registerActions } from '../../core/registry.js';
 import { tRaw } from '../../../i18n.js';
@@ -48,9 +46,7 @@ function updateButtons() {
 async function wantedXmlSelected() {
   const el = this instanceof HTMLInputElement ? this : null;
   if (!el?.files?.[0]) return;
-  // While an import is running, don't accept a new file: it would swap out xmlState.file mid-write. The button
-  // next to it can be disabled, but this one is a <label> around a hidden field — it never turns grey, so
-  // the input is rejected here instead.
+  // No new file while an import runs; the <label> button cannot be disabled, so it is refused here.
   if (wantedXmlState.busy) {
     toast(tRaw('import.running'), 'info');
     el.value = '';
@@ -85,10 +81,7 @@ async function writeWantedXml() {
 }
 
 /**
- * The one path to the server, for both steps.
- *
- * Two separate paths could have drifted apart — then the preview would promise something the import
- * doesn't do. The same reasoning applies server-side in the wanted list import.
+ * One path for both steps, so the preview never promises what the import does not do.
  * @param {boolean} write
  */
 async function read(write) {
@@ -106,10 +99,8 @@ async function read(write) {
 }
 
 /**
- * Set or hide the progress bar. It distinguishes two phases (asking Rebrickable, writing), with a line
- * underneath — a bar with no label would leave open what you're waiting for.
- * @param {{phase:string,done:number,total:number}|null} state
- *   null hides it (before the first run, after the last).
+ * Two phases with a line, so one knows what is being waited for.
+ * @param {{phase:string,done:number,total:number}|null} state null hides it
  */
 function drawProgress(state) {
   const box = G('wanted-xml-progress');

@@ -17,10 +17,8 @@ export const JOB_BUDGET = 20;
 
 export const COST = { normal: 1, fetch: 5, job: 25 } as const;
 
-/** What starts a job, an upload or a run of several seconds.
- * Deliberately enumerated instead of "everything under /admin": a new route should
- * stand out here and not silently land in the normal budget. Contract keys instead of path patterns:
- * what gets classified is the route Express will find, not a spelling of it. */
+/** Enumerated, not "everything under /admin", so a new heavy route stands out; contract keys classify the
+ * route Express finds, not a spelling of it. */
 const JOBS: ReadonlySet<Key> = new Set<Key>([
   'POST /api/v2/sets/partslist-pdf',
   'POST /api/v2/sets/import/csv',
@@ -35,10 +33,8 @@ const JOBS: ReadonlySet<Key> = new Set<Key>([
   'GET /api/v2/settings/export/data',
 ]);
 
-/** Calls to a service WITHOUT a daily quota: the image CDN (catalog set image), the UPCitemdb barcode
- * lookup, the LEGO voucher shop and the instruction PDF download the route queues. BrickLink, Rebrickable
- * and Brickset are left out on purpose: checkAndCountQuota (src/externalSources/apiQuota.ts) caps them
- * per account and day, a second weight here only made normal browsing hit 429. */
+/** Services without a daily quota. BrickLink, Rebrickable and Brickset are capped per account and day by
+ * checkAndCountQuota; a second weight here made normal browsing hit 429. */
 const FOREIGN_FETCH: ReadonlySet<Key> = new Set<Key>([
   'GET /api/v2/catalog/sets/:setNumber',
   'GET /api/v2/sets/barcode/:barcode',

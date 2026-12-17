@@ -1,6 +1,5 @@
-// State that several views read. It lives in its own module at the very bottom, so that no view
-// has to import another just to get at it. Readers import core/state.js; the setters stay here, and
-// .dependency-cruiser.cjs (ui-state-writers) names who may import them.
+// State several views read, at the very bottom so no view imports another for it; the setters stay here
+// (ui-state-writers names who may import them).
 import { setNumbersCurrency } from '../../i18n.js';
 
 /**

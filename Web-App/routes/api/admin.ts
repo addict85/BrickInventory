@@ -1,5 +1,5 @@
 /** /api/v2/admin — the contract marks every route `admin`, so no handler can forget the check. */
-import { accessGuards } from '../../src/account/http/inbox';
+import { accessGuards } from '../../src/account/http';
 import { proxyHintStatus } from '../../src/http/proxyHint';
 import { pageFrom } from '../../src/infra/page';
 import { contractRouter, type ContractRequest } from '../../src/http/contractRouter';

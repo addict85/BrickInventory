@@ -1,7 +1,5 @@
-// Elements whose markup we wrote ourselves: the page as delivered and templates from views/ that a
-// part mounts later. Dangerous actions run only from these or from rendered markup with genuine()
-// (registry.js); injected HTML is in neither. Only registry.js and generic/templates.js import this
-// module (dependency-cruiser `ui-static-markup-importers`).
+// Markup we wrote ourselves (the page and view templates); dangerous actions run only from it or from
+// rendered markup with genuine(). Only registry.js and generic/templates.js import this.
 
 const ACTION_ELEMENTS = '[data-click],[data-change],[data-input],[data-blur],[data-keydown]';
 const _static = new WeakSet();

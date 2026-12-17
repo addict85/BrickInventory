@@ -1,7 +1,7 @@
 /** Behind login (the key is valid per account). Stored BEFORE the response
  * goes out: if the connection drops, the retry already finds it. */
 import type { Request, Response, NextFunction } from 'express';
-import { userId } from '../../account/http/login';
+import { userId } from '../../account/http';
 import { reportError } from '../../infra/error';
 import * as service from '../service';
 import { routeForRequest } from '../../contract';

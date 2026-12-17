@@ -135,9 +135,7 @@ async function exportVouchers() {
     if (!open.length) {
       toast(tRaw('vouchers.export_done', { n: findings.length }), 'success');
     } else {
-      // tRaw instead of t(), because a toast is plain text: t() escapes, and 9'325 would visibly become
-      // "9&#39;325". The numbers are in the message, so that one knows which card on paper carries the old
-      // amount.
+      // tRaw: a toast is plain text, t() would show 9&#39;325.
       toast(
         tRaw('vouchers.export_done', { n: findings.length }) +
           ' — ' +

@@ -34,7 +34,7 @@ export async function preloadImageLocals(localPaths: Iterable<string | null | un
   const open = new Set<string>();
   for (const p of localPaths) {
     const t = p ? thumbOf(p) : null;
-    if (t && _thumbCache.hole(t.thumbFs) === undefined) open.add(t.thumbFs);
+    if (t && _thumbCache.get(t.thumbFs) === undefined) open.add(t.thumbFs);
   }
   await Promise.all(
     [...open].map(f =>
@@ -51,7 +51,7 @@ export function resolveImageLocal(localPath: string | null | undefined) {
   const t = thumbOf(localPath);
   if (!t) return localPath;
 
-  const hit = _thumbCache.hole(t.thumbFs);
+  const hit = _thumbCache.get(t.thumbFs);
   if (hit !== undefined) return hit ? t.thumbPath : localPath;
 
   // A single row outside a list; lists check ahead with preloadImageLocals().
@@ -78,7 +78,7 @@ const _existsCache = new Cache<string, boolean>(20000, ELAPSED);
 /** Returns the preview-preferred path on a hit, otherwise null.
  * @param publicRelPath e.g. "/images/sets/10283-1.jpg" */
 export function imageIfPresent(publicRelPath: string) {
-  const hit = _existsCache.hole(publicRelPath);
+  const hit = _existsCache.get(publicRelPath);
   if (hit !== undefined) return hit ? resolveImageLocal(publicRelPath) : null;
 
   const fsPath = publicRelPath.startsWith('/images/')

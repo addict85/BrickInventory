@@ -10,7 +10,7 @@ import { loggedInAccount } from '../core/state.js';
 import { setSettingsSnapshot, setAccountCurrency } from '../core/state-store.js';
 import { routeOnStart } from '../generic/router.js';
 import { removeStartupScaffold } from './start-box.js';
-import { gibCheckOnLoad } from './progress.js';
+import { importBarCheckOnLoad } from './progress.js';
 import { loadHouseholdMembers } from './account-locations.js';
 import { showOpenAlerts } from './price-alert-field.js';
 import { loadPart } from '../core/on-demand.js';
@@ -21,7 +21,7 @@ import { reportTo } from '../generic/error-capture.js';
 export function showApp() {
   emit('appShown');
   setTimeout(() => {
-    gibCheckOnLoad();
+    importBarCheckOnLoad();
   }, 1000);
   G('login-screen').hidden = true;
   G('app').hidden = false;
@@ -33,9 +33,8 @@ export function showApp() {
   const household = loadHouseholdMembers();
   // Price alerts fired since the last visit — the counterpart to the Android app's hourly fetch.
   showOpenAlerts();
-  // ?set=<number> opens the set directly (button of the price alert mail). Here and not on load, because only
-  // here a session exists. Opening happens via the address #/set/…: routeOnStart() below closes every
-  // dialog the address does not name. The parameter is dropped, so that F5 does not redeem a link again.
+  // ?set=<number> (price alert mail) opens the set here, where a session exists; dropped afterwards so F5
+  // does not redeem it again. routeOnStart() closes every dialog the address does not name.
   const setFromLink = new URLSearchParams(location.search).get('set');
   if (setFromLink) history.replaceState({}, '', `${location.pathname}#/set/${encodeURIComponent(setFromLink)}`);
   // Apply saved language immediately (from localStorage) so static elements translate before server responds

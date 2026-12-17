@@ -65,6 +65,7 @@ export const UserSettings = z.looseObject({
   currency: z.string(),
   price_condition: z.string(),
   // The installation's value; no account can set its own.
+  // compat: contract-outdated-fields
   price_cache_ttl: outdated(z.string(), 'GET /api/v2/admin/cache-ttl'),
   default_price_condition: z.string(),
   user_default_condition: z.string().nullable(),

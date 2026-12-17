@@ -1,6 +1,4 @@
-// The build list (Bauliste) of this page visit: chosen sets, the generated parts list and the
-// Rebrickable → BrickLink color map. Shared by the list view (build-list.js) and its exports
-// (build-list-export.js); it lives only until the page is left.
+// The build list of this page visit, shared by build-list.js and build-list-export.js.
 
 /**
  * @typedef {{ set_number: string, name: string, unknown?: boolean }} PlSet

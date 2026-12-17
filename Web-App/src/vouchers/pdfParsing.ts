@@ -237,10 +237,8 @@ export function pdfText(data: Buffer): string {
 function valuesFromText(text: string): ParsedVoucher {
   const w = CURRENCIES.join('|');
 
-  // First the phrasings that NAME the amount, then "any number next to a
-  // currency code": the fine print could happen to contain one. All
-  // repetitions bounded: the text is foreign, and `\s*` next to `[…\s]+?`
-  // costs quadratic time on long runs of whitespace.
+  // Phrasings that name the amount first; the fine print could hold another number. All repetitions are
+  // bounded: `\s*` next to `[…\s]+?` costs quadratic time on long whitespace.
   const amountPatterns = [
     new RegExp(`im\\s{1,9}Wert\\s{1,9}von\\s{1,9}([\\d'’.,\\s]{1,30}?)\\s{0,9}(${w})\\b`, 'i'),
     new RegExp(`value\\s{1,9}of\\s{1,9}([\\d'’.,\\s]{1,30}?)\\s{0,9}(${w})\\b`, 'i'),

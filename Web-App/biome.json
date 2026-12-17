@@ -178,6 +178,23 @@
       ]
     },
     {
+      "path": "./biome/german-identifiers.grit",
+      "includes": [
+        "server.ts",
+        "src/**",
+        "jobs/**",
+        "routes/**",
+        "db/*.ts",
+        "startup/**",
+        "clients/**",
+        "public/js/**",
+        "public/i18n.js",
+        "!public/js/app.bundle.js",
+        "!public/js/share.bundle.js",
+        "!src/i18n/**"
+      ]
+    },
+    {
       "path": "./biome/genitive-names.grit",
       "includes": [
         "server.ts",

@@ -1,7 +1,5 @@
-/** The image proxy reaches every address of its host list; a guest gets only the images its share's
- * responses named. Each guest response is searched for image addresses before it leaves, the proxy
- * asks the same keys afterwards. Following the responses instead of the owner's tables keeps a new
- * field in a guest projection covered without a second list of image columns. */
+/** A guest gets only the images its share's responses named: each response is searched before it
+ * leaves, so a new field in a guest projection is covered without a list of image columns. */
 import { imageGrantKey } from '../images';
 import type { SharesContext } from './context';
 import type { Guest } from './guest';

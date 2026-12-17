@@ -18,7 +18,7 @@
  *   C  logRow without the line number (wo = set_number) → red:
  *      “result list with rows, colors and read rows”
  *   D  role="status" removed from #prog-footer → red: “result list with rows, colors and read rows”
- *   E  rememberLastImport() not called in gibCheckOnLoad → red: “after
+ *   E  rememberLastImport() not called in importBarCheckOnLoad → red: “after
  *      reloading” (entry stays hidden)
  *   F  csvPollLoop again with api() instead of apiData() → red: “result list with rows, colors and read rows” (api() overwrites `status` with 200, the completion never comes)
  *   G  csv.import_message removed from de.js → red: “result list with rows, colors and read rows”

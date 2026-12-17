@@ -21,9 +21,7 @@ function reportUnexpected(source, error) {
 }
 
 /**
- * Does the error come from our own code? The net listens on the window and also catches rejections from
- * browser extensions (MetaMask); reported as an "unexpected error", that sent people looking for the bug
- * in our own code.
+ * The window also catches rejections from browser extensions; reported as ours they sent people bug hunting.
  * @param {unknown} error
  */
 function fromUs(error) {
@@ -38,11 +36,8 @@ export function bindGlobalErrorHandlers() {
   window.addEventListener('unhandledrejection', ev => {
     if (fromUs(ev.reason)) reportUnexpected('promise', ev.reason);
   });
-  // Resource errors (images) also go through 'error', but don't bubble up to window — only real script
-  // errors arrive here.
-  // Without an error object the browser reports it itself, e.g. "ResizeObserver loop …" at a large font
-  // size: the user can't do anything about that, and a red toast would send them looking for a bug that
-  // isn't one.
+  // Only script errors bubble to window. Without an error object the browser reports itself (e.g.
+  // "ResizeObserver loop"), which the user cannot fix.
   window.addEventListener('error', ev => {
     if (!ev.error || /^ResizeObserver loop/.test(ev.message || '')) {
       console.warn('[script]', ev.message);

@@ -69,9 +69,8 @@ function resetPartsFilter() {
   partsFilterChanged();
 }
 
-// Page by page with infinite scroll instead of the whole wall at once: all part/color combinations were 20 MB
-// and tens of thousands of nodes per tab switch. A color can run across the page boundary; _partsLastColor therefore appends
-// the new page to the last group instead of a second heading.
+// Paged instead of the whole wall (20 MB of nodes per tab switch); a color across a page boundary
+// continues its group (_partsLastColor).
 
 const PARTS_PAGE_SIZE = 100;
 const partsState = viewState(() => ({
@@ -196,9 +195,7 @@ function preparePartsShell() {
   } else {
     setHtml(main, html`<div class="parts-list"></div>`);
   }
-  // parts-list and parts-body are children of #parts-main and are replaced on every rebuild — hence
-  // classes instead of IDs. The sentinel on the other hand stands statically in index.html (like cat-sentinel) and survives the
-  // mode switch.
+  // parts-list and parts-body are replaced on every rebuild, hence classes; the sentinel is static.
   bindPartsSentinel();
 }
 
@@ -352,8 +349,7 @@ atPhoneSwitch(() => {
 async function loadManualParts() {
   const [d, v] = await Promise.all([
     api('GET', `/v2/parts/manual${manualQuery('parts', 'parts-search')}`),
-    // The same filter as the list above: otherwise counter and quantity from one scope would state next to
-    // a sum from another.
+    // The same filter as the list, or counter and sum would come from different scopes.
     api('GET', `/v2/finance/parts-valuation${scopeQuery('parts')}`),
   ]);
   if (!d.success) return;
@@ -420,7 +416,7 @@ function manualPartTile(p) {
     <div class="man-tile-num" title="${p.part_number}" aria-hidden="true">${p.bl_part_number || p.part_number}</div>
     <div class="man-tile-name">${open}</div>
     ${colorRow}
-    <div class="tile-more"${k.teil(0)}>
+    <div class="tile-more"${k.part(0)}>
     <div class="tag-row">
       <span class="qbadge">×${p.quantity}</span>${condBadge}${ownerBadges(p)}
     </div>

@@ -110,10 +110,8 @@ async function getFrom(k: MailContext) {
   return (await setting(k, 'smtp_from')) || 'BrickInventory Manager <noreply@brickinventory.local>';
 }
 
-/** No token unless MAIL_CONSOLE_WITH_TOKEN=1: the console ends up in
- * app_logs, and a reset link grants access to the account. NODE_ENV is not good
- * enough — "development" is quickly set on a real server. The link comes from
- * the sender, not from the text: there, an input could slip in a foreign URL. */
+/** No token without MAIL_CONSOLE_WITH_TOKEN=1: the console reaches app_logs, and NODE_ENV is set to
+ * development too easily. The link comes from the sender, so input cannot slip in a foreign URL. */
 export function linkForConsole(link: string | undefined, flag: string | undefined): string | null {
   const url = link && /^https?:\/\/\S+$/.test(link) ? link : null;
   if (!url) return null;

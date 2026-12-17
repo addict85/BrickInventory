@@ -5,15 +5,11 @@ import { applyStyles } from '../core/styles.js';
 import { roveGrids } from '../core/roving-grid.js';
 import { isGuest } from '../core/share-mode.js';
 
-// Small DOM helpers every view needs: get elements, icons, empty state, busy buttons. Without
-// dependencies beyond escaping and language, so that every module can load them.
+// Small DOM helpers every view needs, without dependencies beyond escaping and language.
 
-// function instead of const: other modules call G() & co. already while loading themselves. A const arrow function would
-// then still be in the temporal dead zone and throw "G is not a function".
+// function, not const: other modules call G() while loading, and a const would still be in the dead zone.
 /**
- * Typed as a form element: most calls read .value, .checked or .disabled. For another
- * element these fields are simply empty — type checking should catch the real errors, not every
- * field access.
+ * Typed as a form element: most calls read .value or .checked; type checking should catch real errors.
  * @param {string} id
  * @returns {Field}
  */
@@ -33,8 +29,7 @@ export function setTone(el, tone) {
 }
 
 /**
- * querySelectorAll as HTMLElement[]: the UI only queries HTML elements, and dataset, style and
- * hidden belong to HTMLElement, not to Element.
+ * As HTMLElement[]: dataset and hidden belong to HTMLElement, not Element.
  * @param {string} sel @param {ParentNode} [root]
  * @returns {HTMLElement[]}
  */
@@ -116,8 +111,7 @@ export function reportHits(text) {
   }, 700);
 }
 
-/** A view change empties the announcement: "4 sets in the catalogue" would otherwise still stand on the
- * next page, and a pending one would speak there. */
+/** A view change empties the announcement, or the old count would stand on the next page. */
 export function clearHits() {
   clearTimeout(domState.hitsClock);
   const el = G('match-live');
@@ -163,16 +157,14 @@ export function resetButton(view) {
 }
 
 /**
- * Locks a button for the duration of a call and remembers its label instead of setting it anew
- * afterwards: hard-coded texts were translated wrongly, and a briefly empty button looked like an error.
+ * Remembers the label instead of setting it anew: hard-coded texts were translated wrongly.
  * @param {HTMLButtonElement | HTMLInputElement} btn
  * @param {string} [running] a label during the work, only where the button reports progress (PDF)
  * @returns {(text?: string) => void} release; with an argument a different final label ("regenerate")
  */
 export function buttonBusy(btn, running) {
   const before = btn.textContent;
-  // Freeze the width before anything changes: a shorter waiting text would otherwise make the whole flex row
-  // next to it slide along.
+  // Freeze the width, or a shorter waiting text makes the flex row slide.
   const width = btn.offsetWidth;
   const minBefore = btn.style.minWidth;
   if (width) btn.style.minWidth = width + 'px';
@@ -184,30 +176,18 @@ export function buttonBusy(btn, running) {
     btn.disabled = false;
     btn.classList.remove('occupied');
     btn.removeAttribute('aria-busy');
-    // Only reset what was set at all — otherwise the release would rewrite a label
-    // that was never gone.
+    // Only reset what was set, or the release rewrites a label that never went.
     if (text !== undefined) btn.textContent = text;
     else if (running !== undefined) btn.textContent = before;
-    // Give back the own default, do not blindly clear: a button that carries a min-width by itself
-    // keeps it.
+    // Give back the own default, so a button's own min-width stays.
     btn.style.minWidth = minBefore;
   };
 }
 
-/**
- * Icon for the BrickLink XML buttons: a file with angle brackets shows what the button does. The
- * brick already stood for parts and sets, and redrawing the foreign BrickLink logo would be
- * presumptuous.
- */
+/** A file with angle brackets for the BrickLink XML buttons; the brick already means parts and sets. */
 export const XML_ICON_SVG = html`<svg class="icon-inline" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M10 12.5 8 14.5l2 2"/><path d="M14 12.5l2 2-2 2"/></svg>`;
 
-/**
- * Trash icon for delete buttons on tiles and in list rows.
- *
- * `currentColor` instead of a fixed color: the button determines the color via its
- * CSS (white on red background for .delbtn, red on light background for .bd), the icon adopts it. That way it fits
- * into both environments without a second version.
- */
+/** `currentColor`: the button's CSS decides the color, so one icon fits .delbtn and .bd. */
 export const TRASH_ICON_SVG = html`<svg class="icon-block" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>`;
 
 /**

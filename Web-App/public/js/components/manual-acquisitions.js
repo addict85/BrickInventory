@@ -153,10 +153,7 @@ function manAcqBody(acqId, field, value) {
     if (!purchaseDateValid(`acq-date-field-${acqId}`)) return null;
     body.date = value;
   } else if (field === 'owner') {
-    // Owner change = moving exactly this acquisition row. A manually recorded item has no content —
-    // only quantity and acquisition move (src/sets/setMove.ts, manualEntryReassign). NO
-    // from_user_id: the server reads the sender from the row itself (moveSource) — here it was
-    // the viewer, see acqSave().
+    // An owner change moves exactly this acquisition row; no from_user_id, the server reads the sender from it.
     body.owner_user_id = parseInt(value, 10);
   } else body.condition = value;
   return body;

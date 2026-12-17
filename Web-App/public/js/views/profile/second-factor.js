@@ -14,10 +14,8 @@ import { viewState } from '../../core/view-state.js';
 import { drawQrCode } from '../../generic/qr-loader.js';
 
 const secondFactorState = viewState(() => ({
-  // ═══ Second factor in the profile (server: src/factors/secondFactor.ts) ══════════════
-  // Flow: QR code and key → confirm code → show the ten recovery codes once. After that: disable
-  // or get new codes.
-  // On the login screen, while an admin still has to set it up (js/generic/api.js reports it).
+  // Second factor (src/factors/secondFactor.ts): QR code, confirm, ten recovery codes once; also on the
+  // login screen while an admin still has to set it up.
   mandatory: false,
   /** The setup an admin's "set up again" has already started. @type {import('../../../../frontend-types/contract').SecondFactorSetup | null} */
   started: null,

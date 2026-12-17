@@ -210,7 +210,7 @@ export const IT: Record<keyof typeof DE, string> = {
   pdf_unreadable: 'Non è stato possibile leggere il file come PDF.',
   no_voucher_in_pdf: 'In questo PDF non è stato riconosciuto alcun buono. Aggiungi il buono manualmente.',
   balance_pin_missing: 'Per consultare il saldo serve il PIN della carta.',
-  balance_interval: 'Al massimo una carta viene consultata ogni {sek} secondi. Attendi ancora {wait} secondi.',
+  balance_interval: 'Al massimo una carta viene consultata ogni {seconds} secondi. Attendi ancora {wait} secondi.',
   balance_bot_protection:
     'LEGO ha rifiutato la richiesta (protezione anti-bot). La consultazione è sospesa per altri {min} minuti.',
   balance_failed: 'Non è stato possibile consultare il saldo: {reason}',

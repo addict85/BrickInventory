@@ -1,8 +1,4 @@
-// ── Own scroll bar for the whole application ────────────────────────────────
-//
-// ── Why a file of its own ─────────────────────────────────────
-//
-// From the outside it only needs G() — it does the rest itself.
+// Own scroll bar for the whole application; from outside it only needs G().
 import { html } from '../core/escaping.js';
 import { G, setHtml } from './dom.js';
 import { viewState } from '../core/view-state.js';
@@ -72,9 +68,7 @@ export function initScrollbar() {
   let drag = false,
     grabOffset = 0;
 
-  // Throttled via requestAnimationFrame: a scroll event fires dozens of times per second, and
-  // drawScrollbar() READS layout (scrollHeight). Unthrottled that forces a recalculation per event
-  // — the page then feels sluggish, although the server answered long ago.
+  // Throttled by requestAnimationFrame: drawScrollbar() reads layout, which per scroll event is sluggish.
   let requested = false;
   const retrace = () => {
     if (requested) return;

@@ -7,10 +7,7 @@ import { viewState } from '../core/view-state.js';
 const zoomGesturesState = viewState(() => ({
   /** @type {Zoom} */
   z: { zoom: () => 1, setZoom: () => {}, step: 1.25 },
-  //
-  // The browser can zoom by itself (the page has no user-scalable=no), but it zooms the viewport:
-  // header and buttons grow along, and the image becomes soft because the canvas stays the same. Here
-  // the PAGE is zoomed and re-rendered instead, which is why the viewer intercepts the gesture.
+  // The browser would zoom the viewport (header grows, canvas goes soft); the viewer re-renders the page.
   pinchGap: 0,
   pinchZoom: 1,
 }));

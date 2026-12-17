@@ -4,8 +4,7 @@ import { toast } from './messages.js';
 import { readAmount, amountExample, todayIso, browserWritesDateHowApp, fmtDate } from './format.js';
 import { PASSWORD_MIN_CHARS } from '../../password-rule.js';
 
-// Forms: messages at the field, password rules, amounts from inputs. One version for all dialogs, so that
-// screen readers and highlighting react the same everywhere.
+// Messages at the field, password rules, amounts: one version so screen readers react the same everywhere.
 
 /**
  * The web app checked the length at none of the five places that set a password, and ran into the
@@ -36,9 +35,7 @@ export function passwordRuleText(p) {
 }
 
 /**
- * Does the input look like a set number? Digits, before them at most a letter prefix of real numbers
- * (llca30, comcon001), after them a version suffix (-1). The server checks itself; here the point is that
- * "abc" is not even created as set "abc-1".
+ * Digits with an optional letter prefix (llca30) and version suffix (-1), so "abc" never becomes "abc-1".
  * @param {string} input
  */
 export function isSetNumber(input) {
@@ -79,9 +76,7 @@ function fieldCell(cell) {
 }
 
 /**
- * Puts the message below the form row, not into it: in a flex row it would otherwise push the button
- * next to it aside or lift the neighbors out of alignment. If the field stands alone on its line, it stays
- * directly below it.
+ * Below the form row, not inside it, where it would push the neighbours out of line.
  * @param {HTMLElement} field @param {HTMLElement} message
  */
 function errorPlace(field, message) {
@@ -89,9 +84,7 @@ function errorPlace(field, message) {
   let anchor = field.closest('.price-with-currency, .secret-field') ?? field;
   let group = anchor.parentElement?.closest('.fg') ?? null;
   if (group && !group.contains(anchor)) group = null;
-  // In the grid the field group itself is the cell: the message stays in its column below the field. Behind the
-  // row it otherwise stood at the left below both columns, even for the right field. Only next to other fields, top
-  // aligned; a bottom-aligned button next to it would be pushed down by the growing cell.
+  // In a grid the field group is the cell, so the message stays in its column; top aligned only next to fields.
   if (group && fieldCell(group)) {
     if (anchor.nextElementSibling !== message) anchor.insertAdjacentElement('afterend', message);
     return;
@@ -101,8 +94,7 @@ function errorPlace(field, message) {
   while (kind.parentElement && sideBySide(kind.parentElement)) {
     const neighbors = linesNeighbors(kind);
     if (!neighbors.length) break;
-    // Wrapping row or grid: as a line of its own behind the last neighbors (.field-error spans all
-    // columns), the lines below only move down.
+    // In a wrapping row or grid the message gets its own line behind the last neighbour.
     const s = getComputedStyle(kind.parentElement);
     if (/grid$/.test(s.display) || s.flexWrap !== 'nowrap') {
       anchor = [kind, ...neighbors].reduce((x, y) => (x.compareDocumentPosition(y) & 4 ? y : x));
@@ -164,8 +156,7 @@ export function fieldError(id, text) {
 }
 
 /**
- * A refusal from the server: if its code belongs to a field of the form, the message stands there (like
- * fieldError), otherwise as a toast.
+ * A code that belongs to a field shows there (like fieldError), otherwise as a toast.
  * @param {object | null | undefined} d response of api()
  * @param {Record<string, string>} fields error code → field ID
  * @param {string} fallback text if the response has none
@@ -236,9 +227,8 @@ export function purchaseDateValid(id) {
 }
 
 /**
- * Reads a money field; if the content is not a number (or negative), the message stands at the field and `ok` is false
- * — then nothing is sent.
- * @param {string|HTMLInputElement} field  ID or element
+ * Not a number or negative: the message stands at the field, `ok` is false and nothing is sent.
+ * @param {string|HTMLInputElement} field ID or element
  * @param {string} [negative] key of the message for a negative amount (default: purchase price)
  * @returns {{ ok: boolean, value: number|null }}
  */
@@ -266,10 +256,9 @@ export function amountFromField(field, negative = 'common.amount_negative') {
 
 // ── FORMS ─────────────────────────────────────────────────────────────────
 /**
- * Bind a form's errors to the affected fields: aria-invalid marks the field, aria-describedby
- * lets screen readers announce the message at the field, and the focus jumps into the first one so that one corrects
- * right away. Without text, message and markings disappear.
- * @param {HTMLElement} box  the message field (role=alert)
+ * aria-invalid and aria-describedby tie the message to the fields, and focus jumps to the first.
+ * Without text, message and markings go.
+ * @param {HTMLElement} box the message field (role=alert)
  * @param {string} text
  * @param {string[]} [fields] IDs of the affected fields
  */
@@ -304,8 +293,7 @@ if (typeof document !== 'undefined')
     if (f?.getAttribute('aria-invalid') === 'true') f.removeAttribute('aria-invalid');
   });
 
-// A field with maxlength silently cut off while typing ("…Weihnachtss"). With data-counter, from ten characters
-// before the limit it says below how many there are, and at the limit that no more fit.
+// maxlength cut silently ("…Weihnachtss"); data-counter says from ten characters before the limit how many remain.
 if (typeof document !== 'undefined')
   document.addEventListener('input', ev => {
     const f = ev.target instanceof HTMLInputElement && ev.target.hasAttribute('data-counter') ? ev.target : null;
@@ -327,9 +315,8 @@ if (typeof document !== 'undefined')
   });
 
 /**
- * A date field writes the date in the browser's language ("06/01/2026"), not the app's. Below a field
- * with data-date-echo the chosen date stands in the app's language, tied to the field for screen readers;
- * when the browser already writes like the app the line stays hidden.
+ * A date field writes in the browser's language; data-date-echo repeats the date in the app's, hidden
+ * when both agree.
  * @param {HTMLInputElement} f
  */
 export function echoDate(f) {

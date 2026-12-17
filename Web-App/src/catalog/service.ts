@@ -23,7 +23,7 @@ const themesStorage = (k: CatalogContext) =>
   k.compartments.slot('themeTree', () => new Cache<0, ThemeTree>(1, { ms: THEME_CACHE_TTL, now: () => k.clock.now() }));
 
 async function getThemeTree(k: CatalogContext): Promise<ThemeTree> {
-  const remembered = themesStorage(k).hole(0);
+  const remembered = themesStorage(k).get(0);
   if (remembered) return remembered;
   const rows = await k.catalogSearch.themes();
   const byId = new Map<number, ThemeNode>();

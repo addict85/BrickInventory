@@ -24,11 +24,7 @@ function resetFilter(view) {
 }
 
 /**
- * Switch — reloads ONLY the affected view, as with the account filter.
- *
- * In the parts tab BOTH lists: since the storage location filter also hits the manually captured parts
- * (manualPartsList), switching without loadManualParts() would be a half-applied filter — at the top
- * unfiltered, at the bottom filtered. The same reasoning as for onScopeChange() below.
+ * Only the affected view; in the parts tab both lists, or the filter would apply to one half.
  * @param {string} view
  */
 function onStorageChange(view) {
@@ -40,10 +36,7 @@ function onStorageChange(view) {
 }
 
 /**
- * Switch — reloads ONLY the affected view.
- *
- * The choice applies per view; reloading all four at the same time would touch three views nobody
- * is looking at right now, and trigger price fetches along the way.
+ * Only the affected view: reloading all four would fetch prices for views nobody looks at.
  * @param {string} view
  */
 function onScopeChange(view) {
@@ -56,9 +49,8 @@ function onScopeChange(view) {
   else runView(view, 'reload');
 }
 
-// A real language change rebuilds the open view, also the pages behind the menu (profile, trash …):
-// their texts are drawn by script and would stay in the old language until the next visit. The gallery
-// is only redrawn: a reload emptied the grid in between.
+// A language change rebuilds the open view, whose texts come from script; the gallery only redraws
+// (a reload emptied the grid in between).
 subscribe('languageChanged', ({ realSwitch }) => {
   if (!realSwitch) return;
   const active = document.querySelector('.tab.active')?.id.replace(/^tab-/, '');

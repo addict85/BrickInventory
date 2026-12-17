@@ -1,7 +1,5 @@
-// Suggestions from the catalog under the set-number field of the add dialog, by number or name.
-// Follows the ARIA combobox pattern (list autocomplete): focus stays in the field, arrow keys move
-// the active option (aria-activedescendant), Enter takes it, Escape closes the list. Few people
-// know a set's number by heart; the name is what they remember.
+// Catalog suggestions by number or name (few know a number by heart), as an ARIA combobox: focus stays
+// in the field, arrows move aria-activedescendant, Enter takes, Escape closes.
 import { tRaw } from '../../i18n.js';
 import { api } from '../generic/api.js';
 import { html } from '../core/escaping.js';

@@ -13,11 +13,10 @@ const refused = () =>
   });
 
 /**
- * Every path to the own API runs through here: language, connection banner and the end of the session (401) then
- * apply to uploads, downloads and streams too. Only throws on a network error or abort; the caller checks
- * the status.
+ * Every own API call, so language, connection banner and the 401 apply to uploads and streams too. Throws
+ * only on a network error or abort.
  * @param {string} method
- * @param {string} path  without `/api`, e.g. `/v2/sets`
+ * @param {string} path without `/api`, e.g. `/v2/sets`
  * @param {{ body?: FormData | object | null, signal?: AbortSignal, headers?: Record<string, string>, cache?: RequestCache }} [o]
  * @returns {Promise<Response>}
  */
@@ -27,9 +26,8 @@ export async function apiRaw(method, path, o = {}) {
 }
 
 /**
- * The owner's code on a share's guest page: a read with a guest route goes there in the owner's shape,
- * anything else is refused on the page. A share that ended (401, 410) is announced once, with its
- * answer, for the page to say why.
+ * On a guest page a read with a guest route goes there, anything else is refused; an ended share is
+ * announced once.
  * @param {string} method @param {string} path @param {Parameters<typeof apiRaw>[2]} o
  */
 async function guestCall(method, path, o) {

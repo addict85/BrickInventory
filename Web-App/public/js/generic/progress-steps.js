@@ -20,9 +20,7 @@ export function importCounter(s, warnKey = 'csv.warnings_n') {
 }
 
 /**
- * A line for the import log, or null: a line without a set number says nothing (it appeared 322 times
- * as "undefined – updated"). One version for both logs, so that the guard is not missing in one
- * place.
+ * null for a line without a set number (it appeared 322 times as "undefined – updated").
  * @param {ImportResult | null | undefined} r
  * @param {string} [warnExtra]
  */
@@ -47,10 +45,8 @@ export function logRow(r, warnExtra = '') {
       };
     return { ok: true, kind: /** @type {const} */ ('ok'), text: wo + ' – ' + was };
   }
-  // `warnExtra` only for the CSV import: there a note means
-  // "timeout, will be retried". In the wanted list import it means "open, no
-  // Rebrickable number" — the same sentence would simply be wrong there. The addition therefore comes from the caller and
-  // not from here.
+  // `warnExtra` comes from the caller: a note means "timeout" in the CSV import but "no Rebrickable number"
+  // in the wanted list import.
   if (r.isWarning) {
     return {
       ok: false,
@@ -61,9 +57,7 @@ export function logRow(r, warnExtra = '') {
   return { ok: false, kind: /** @type {const} */ ('er'), text: wo + ': ' + (r.error || tRaw('settings.error')) };
 }
 
-// `extra` was dropped: it wrote into a `.step-count` field that only the
-// removed parts/part image steps had. Without these steps there is no element left it
-// could have written into.
+// `extra` is gone with the parts/part image steps that had a `.step-count` field.
 /**
  * @param {string} stepId
  * @param {string} state
@@ -118,9 +112,7 @@ export function addCsvLog(text, kind) {
 /** An event of the stream when capturing; `step` says which fields it carries.
  * @typedef {{ step?: string, set?: string, set_number?: string, action?: string, error?: string, [field: string]: unknown }} SseEvent */
 
-// SSE events when capturing a set. Only set data and image are waited for; instructions, parts and
-// price run in the background afterwards, and a bar for work nobody is waiting for would be a
-// claim.
+// SSE events when adding a set: only data and image are waited for; the rest runs in the background.
 /**
  * @param {SseEvent} ev
  * @param {string} singleSetName

@@ -1,5 +1,4 @@
-// The set detail dialog: display, quantity, instructions, image zoom. It sits above the gallery and
-// the acquisition dialog; code that must open it from elsewhere uses jumpTo('setDetail', …) from targets.js.
+// The set detail dialog; code elsewhere opens it with jumpTo('setDetail', …).
 import { emit } from '../../core/events.js';
 import { registerTarget } from '../../core/targets.js';
 import { registerActions } from '../../core/registry.js';
@@ -34,9 +33,7 @@ import { stored } from '../../core/storage.js';
 import { guestHides, guestSeesPrices, isGuest } from '../../core/share-mode.js';
 
 const setDetailState = viewState(() => ({
-  // Moving happens only per acquisition (the acquisition dialog, row by row), never for a whole set:
-  // several acquisitions of one set in a household can belong to different accounts. The server needs
-  // acquisition_ids for that.
+  // Moving only per acquisition: one set's acquisitions may belong to different accounts.
   detailRun: 0,
   /** Accounts this account may write to (server: household members); null = not loaded yet.
    * @type {number[] | null} */
@@ -49,15 +46,12 @@ const setDetailState = viewState(() => ({
 
 const PAIR = { pair: true };
 
-/** Content of the set dialog from openSet and the acquisitions: value under the image on the left,
- * the fields on the right; the price history itself is static markup below both, full width.
- * @param {string} sn @param {import('../../../../frontend-types/contract').Acquisition[]} acqs */
+/** @param {string} sn @param {import('../../../../frontend-types/contract').Acquisition[]} acqs */
 function setDetailHtml(sn, acqs) {
   const set = openSet;
   if (!set) return null;
   const addedFmt = set.added_at ? fmtDate(set.added_at) : '—';
-  // Market price and its movement per condition, from the same query as the price history; here only
-  // the placeholder. A single value for the whole set mixed new and used.
+  // Per condition, from the price history query; one value for the whole set mixed new and used.
   const priceRow = html`<div class="m-value-header" id="m-market-rows" data-header="1" role="group" aria-label="${tRaw('detail.value')}"><div class="skeleton-row"></div><div class="skeleton-row short"></div></div>`;
   const pnlRow = '';
   const qtyRow = detailRow(t('detail.qty'), quantityBlock(set, acqs, setDetailState.writableAccounts), {
@@ -66,8 +60,7 @@ function setDetailHtml(sn, acqs) {
     pair: true,
   });
 
-  // Acquisition summary: compact read-only rows + button to open full editor. A share's guest reads the
-  // rows only where the owner shows purchase prices, and has nothing to edit.
+  // A guest reads the rows only where the owner shows purchase prices, and edits nothing.
   const editPrices = isGuest()
     ? ''
     : html`<button class="btn bs btn-sm detail-button" data-click="openAcqModal" data-arg="${sn}">${ico('edit')} ${tRaw('detail.edit_prices')}</button>`;
@@ -82,8 +75,7 @@ function setDetailHtml(sn, acqs) {
 
   const left = html`${priceRow}${pnlRow}`;
   setHtml(G('m-sparkline-content'), html`<span class="text-small">${tRaw('common.loading')}</span>`);
-  // Both counts are the catalog's (the set as sold), not what this account owns: the label says so,
-  // because the metric tiles above the collection count owned pieces.
+  // The catalog's counts (the set as sold), unlike the owned pieces in the tiles above.
   const right = html`<dl>
     ${acqRows}
     ${detailRow(t('detail.year'), orStroke(set.year), PAIR)}
@@ -177,8 +169,7 @@ async function openModal(sn) {
   // A row of the finances names a set the share may not show: then it does not open.
   if (guestHides('sets')) return;
   const run = ++setDetailState.detailRun;
-  // The dialog appears right away, with a placeholder: on a slow connection nothing happened until
-  // the answer arrived, and a second tap opened it twice.
+  // Shown at once with a placeholder: on a slow connection a second tap opened it twice.
   G('m-tit').textContent = sn;
   G('m-subtitle').textContent = '';
   setDialogImage(G('m-img'), PLACEHOLDER_SET, PLACEHOLDER_SET);
@@ -255,9 +246,7 @@ function reimportOpenSetParts() {
 // Escape closes the zoom via js/generic/dialogs.js, like every dialog.
 G('set-modal').addEventListener('click', e => e.target === e.currentTarget && closeModal());
 
-/** Save right away when closing: the dialog forgets openSet, and a change 400 ms after "−" was
- * closed got lost. Observed instead of hooked into every close path (button, Esc, backdrop,
- * acquisition dialog). */
+/** Saves on close, observed rather than hooked into each close path: a change just before closing was lost. */
 function saveQuantityNow() {
   if (setDetailState.autosaveTimer !== null) clearTimeout(setDetailState.autosaveTimer);
   setDetailState.autosaveTimer = null;
@@ -292,9 +281,7 @@ function quantityPerAccount(account, step) {
 }
 
 /**
- * Save, then reload everything in the detail that depends on quantity (stepper, acquisition prices,
- * the value header with gains/losses, and the acquisition line in the chart). A decrease names the
- * acquisition that went away and offers Undo like a delete; an increase names the estimated price.
+ * A decrease names the acquisition that went and offers Undo; an increase names the estimated price.
  * @param {{ quantity?: number, quantity_delta?: number, owner_user_id?: number }} body @param {number} step
  * @param {Element | null} field @param {import('../../core/state.js').Tile | null} [set] the set, even if the dialog is already closed
  */
@@ -333,9 +320,7 @@ function reportRemovedPurchase(sn, d, accountId) {
 }
 
 /**
- * Re-fetch the set and its acquisitions, and redraw the quantity block, the acquisition prices, the
- * header line and the value header with its chart. Focus stays on the pressed button, the feedback
- * sits at the field.
+ * Focus stays on the pressed button, the feedback at the field.
  * @param {string} sn @param {Element | null} field
  */
 async function refreshDetail(sn, field) {
@@ -355,8 +340,7 @@ async function refreshDetail(sn, field) {
   if (sumEl) setHtml(sumEl, summary(acqs, sn));
   if (G('acq-modal').classList.contains('open')) renderAcqModalBody(sn, acqs, ad?.totals);
   setHtml(G('m-subtitle'), subtitle(d.set));
-  // The pressed button has been replaced; focus goes to its successor, or, if that is disabled (last
-  // "−"), to "+".
+  // The pressed button was replaced; focus goes to its successor, or to "+" when that is disabled.
   const accountId = field instanceof HTMLElement ? field.dataset.arg : undefined;
   const buttons = accountId ? [...(quantityEl?.querySelectorAll(`[data-arg="${accountId}"]`) || [])] : [];
   const target =
@@ -377,8 +361,7 @@ async function refreshDetail(sn, field) {
 }
 
 /**
- * "+" creates an acquisition, usually with the market price as an estimate. That changes the
- * finances, so the toast says so with the amount and offers "Change" instead of only reporting "Saved".
+ * "+" usually adds the market price as an estimate, which changes the finances: the toast says so.
  * @param {string} sn @param {import('../../../../frontend-types/contract').Acquisition[] | null | undefined} acqs @param {number} n
  */
 function reportNewCopies(sn, acqs, n) {
@@ -394,8 +377,7 @@ function reportNewCopies(sn, acqs, n) {
   toast(text, 'success', { text: tRaw('acq.change'), fn: () => openAcqModal(sn) });
 }
 
-// No separate confirmation here anymore — delSet() asks (see there). The dialog closes only on an
-// actual delete; otherwise it would state empty after a "Cancel".
+// delSet() asks; the dialog closes only on an actual delete.
 G('btn-md').onclick = async () => {
   if (!openSet) return;
   if (await delSet(openSet.set_number)) closeModal();
@@ -425,8 +407,7 @@ function mQtyInc() {
 
 registerActions({ mQtyDec, mQtyInc });
 
-// Which sections of the set dialog are open is a per-browser habit: whoever never reads the instructions
-// keeps them folded for every set.
+// Open sections are a per-browser habit.
 const SECTIONS_KEY = 'bim_set_sections_closed';
 const sections = () =>
   /** @type {HTMLDetailsElement[]} */ ([...document.querySelectorAll('#set-modal details.m-section')]);

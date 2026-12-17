@@ -1,6 +1,4 @@
-// Log viewer window (monitor.js opens it via window.open). A separate file because the window
-// inherits the opener's CSP and blocks inline scripts. Translations arrive as data attributes on
-// <body>, the login via the session cookie. Its own closure: none of this should become global.
+// Its own file because the popup inherits the opener's CSP; translations come as data attributes on <body>.
 (() => {
   const body = document.body;
   const BASE = body.dataset.base || '';

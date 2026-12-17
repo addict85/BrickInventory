@@ -42,9 +42,7 @@ function updateColorDot() {
 function renderColorDropdown() {
   const sel = G('ap-color-select');
   if (!sel) return;
-  // data-name stays the English Rebrickable name — it is adopted as parts.color_name when saving
-  // and needed for BrickLink reconciliations. Only the visible text is translated, with the same function as
-  // the color display and the filter in the parts tab.
+  // data-name stays the English Rebrickable name for BrickLink matching; only the text is translated.
   setHtml(
     sel,
     html`${html`<option value="">${tRaw('parts.no_color_dash')}</option>`}${partAddState.brickColors.map(c => html`<option value="${c.id}" data-name="${(c.name || '').replace(/"/g, '&quot;')}" data-hex="${rawHex(c.hex)}">${colorName(c.name)}</option>`)}`,

@@ -1,6 +1,5 @@
 /** Storage locations and price alerts of the sets; paths of their own, hence independent of the order in sets.ts. */
-import { viewOf, accessGuards } from '../../src/account/http/inbox';
-import { accountGate } from '../../src/account/http/requestLimits';
+import { viewOf, accessGuards, accountGate } from '../../src/account/http';
 import { csvReceive } from '../../src/http/fileUpload';
 import { conditionOf } from '../../src/contract/input';
 import { contractRouter } from '../../src/http/contractRouter';

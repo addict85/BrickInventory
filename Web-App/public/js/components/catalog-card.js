@@ -48,12 +48,10 @@ export function catCard(s) {
   const ownedBadge = s.owned
     ? html`<span class="ibadge owned-badge">${ico('ok')}${s.owned_quantity > 1 ? tRaw('catalog.owned_badge_n', { n: s.owned_quantity }) : tRaw('catalog.owned_badge')}</span>`
     : '';
-  // The theme tone for the design "farbfaecher" (themes/farbfaecher.css reads it as --fan-hue). Always
-  // set, not only with the design active: the variable costs nothing, and a query of the active design
-  // here would be a second place that has to know it. Without a theme number it stays away — then the
-  // stripe shows nothing instead of something wrong.
-  const thema = s.theme_id;
-  const hue = thema != null && Number.isInteger(thema) ? html` data-fan="${((thema % 12) + 12) % 12}"` : '';
+  // The theme tone for the design "farbfaecher" (--fan-hue), always set: checking the active design here
+  // would be a second place that knows it. Without a theme number the stripe stays empty.
+  const themeId = s.theme_id;
+  const hue = themeId != null && Number.isInteger(themeId) ? html` data-fan="${((themeId % 12) + 12) % 12}"` : '';
   const k = tileName();
   const open = tileOpen({
     click: 'openCatModal',
@@ -68,7 +66,7 @@ export function catCard(s) {
     <div class="scb">
       <div class="snum" aria-hidden="true">${s.set_number}</div>
       <div class="sname">${open}</div>
-      <div class="smeta"${k.teil(0)}>
+      <div class="smeta"${k.part(0)}>
         <span class="smeta-text"${themeShort ? html` title="${themeShort}"` : ''}>${s.year || '—'}${themeShort ? html`${' · '}${themeShort}` : ''}</span>
         <div class="sbadges">
           ${s.num_parts ? html`<span class="parts-number">${tRaw('catalog.pieces_n', { n: s.num_parts.toLocaleString(locale()) })}</span>` : ''}

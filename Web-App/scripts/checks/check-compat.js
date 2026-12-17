@@ -11,9 +11,20 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 /** Folders and files holding fallbacks; tests and generated output are not searched. */
-const SEARCHED = ['server.ts', 'src', 'routes', 'startup', 'jobs', 'db', 'clients', 'scripts', 'compose.yaml'];
+const SEARCHED = [
+  'server.ts',
+  'src',
+  'routes',
+  'startup',
+  'jobs',
+  'db',
+  'clients',
+  'scripts',
+  'public/js',
+  'compose.yaml',
+];
 const MARKER = /compat: ([a-z0-9-]+)/g;
-const SKIP = new Set(['node_modules', 'dist', 'migrations']);
+const SKIP = new Set(['node_modules', 'dist', 'migrations', 'chunks', 'app.bundle.js', 'share.bundle.js']);
 
 /** @param {string} v @returns {number[] | null} major, minor, patch; a pre-release counts as its release */
 function semver(v) {

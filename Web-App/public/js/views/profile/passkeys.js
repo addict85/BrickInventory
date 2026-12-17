@@ -9,9 +9,7 @@ import { html } from '../../core/escaping.js';
 import { confirmDelete, withStepUp, setPasskeyFetch } from '../../generic/confirm-prompt.js';
 import { registerView } from '../../core/view-hooks.js';
 
-// ═══ Passkeys (server: src/factors/repository/passkeys.ts, routes/auth.ts) ═══════════════
-// No third-party script: the server sends the options as JSON (Base64URL), the browser needs an
-// ArrayBuffer — the conversion both ways lives here.
+// Passkeys (src/factors/repository/passkeys.ts): no third-party script, the Base64URL conversion lives here.
 
 const toBuffer = (/** @type {string} */ b64u) => {
   const b64 = b64u
@@ -26,8 +24,7 @@ const toText = (/** @type {ArrayBuffer} */ buffer) => {
   return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 };
 /**
- * The server's options as JSON: buffers sit there as Base64url. The contract (PasskeyOptions) leaves their
- * fields open; those are WebAuthn's.
+ * Buffers sit there as Base64url; the fields are WebAuthn's.
  * @typedef {{ id: string, type?: string, transports?: string[] }} IdJson
  * @typedef {{ challenge: string, user?: { id: string, name: string, displayName: string },
  *   excludeCredentials?: IdJson[], allowCredentials?: IdJson[], [field: string]: unknown }} OptionsJson

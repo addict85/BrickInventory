@@ -10,11 +10,11 @@ import { viewState } from '../core/view-state.js';
 import { subscribe } from '../core/events.js';
 import { PATHS, PATHS_EN } from './route-paths.js';
 
-// Every view as #/path, filters as a query behind it: a hash router needs no server routes, and
-// login links (?token=, ?set=) stay untouched. Open dialogs are history entries, so that "back"
-// closes them.
+// A hash router needs no server routes and leaves login links (?token=, ?set=) alone; open dialogs are
+// history entries, so "back" closes them.
 
 /** Earlier paths keep working: bookmarks, links in old mails and older apps point there. */
+// compat: ui-old-addresses
 const ALIASES = { app: 'app', einstellungen: 'settings' };
 /** @type {Record<string, string>} */
 const VIEW = {

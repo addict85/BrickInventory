@@ -151,8 +151,8 @@ export function crosses(direction: Direction, price: number, threshold: number):
   return direction === 'below' ? price < threshold : price > threshold;
 }
 
-/** The TRANSITION is reported, not the state. Sending comes as a parameter
- * so that a test can replace it without bending the module. */
+/** The transition is reported, not the state. Sending is a parameter, so a test replaces it
+ * without patching the module. */
 export type AlarmPost = Pick<MailServices, 'buildAlertMail' | 'sendMail'>;
 
 export async function checkSet(k: FinancesContext, setNumber: string, post: AlarmPost): Promise<number> {

@@ -1,6 +1,4 @@
-// QRCode.js is only needed when pairing a device, setting up a second factor or showing the
-// certificate code, so it is not loaded on every start. Its address stands as an inert <script> in a
-// <template> in index.html (like PDF.js), so the markup keeps naming it.
+// QRCode.js loads only when needed; its address stands as an inert <script> in a <template>, like PDF.js.
 import { viewState } from '../core/view-state.js';
 
 /** @typedef {typeof QRCode} QrLib */
@@ -14,9 +12,9 @@ const qrState = viewState(() => ({
 function loadQrCode() {
   if (typeof QRCode !== 'undefined') return Promise.resolve(QRCode);
   if (qrState.loading) return qrState.loading;
-  const vorlage = document.getElementById('qrcode-source');
+  const template = document.getElementById('qrcode-source');
   const source =
-    vorlage instanceof HTMLTemplateElement ? vorlage.content.querySelector('script')?.getAttribute('src') : null;
+    template instanceof HTMLTemplateElement ? template.content.querySelector('script')?.getAttribute('src') : null;
   if (!source) return Promise.resolve(undefined);
   qrState.loading = new Promise(done => {
     const s = document.createElement('script');
@@ -33,8 +31,7 @@ function loadQrCode() {
 }
 
 /**
- * Draws `text` as a QR code into `box`. Until the library is there (or if it never comes) the text
- * itself stands in the box; a later call for different text wins over a slow first one.
+ * Until the library is there the text itself stands in the box; a later call wins over a slow first one.
  * @param {HTMLElement} box
  * @param {string} text
  * @param {Record<string, unknown>} options size for QRCode.js

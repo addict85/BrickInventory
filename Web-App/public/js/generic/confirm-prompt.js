@@ -105,14 +105,12 @@ export function setPasskeyFetch(fn) {
 }
 
 /**
- * The steps that need a fresh proof (account takeover, new lasting access): the server names
- * the proof it wants (`step_up`), the dialog asks for exactly that and repeats.
+ * The server names the proof it wants (`step_up`); the dialog asks for exactly that and repeats.
  * @template T
  * @param {(proof: Record<string, unknown>) => Promise<T>} call
  * @param {string} [passwordField] the route's name for the password
  * @param {string} [codeField] the route's name for the factor's code
- * @param {{ title: string, text: string, confirm?: string }} [about] what is being confirmed: the proof's dialog then is
- *   the only question, instead of a yes/no dialog followed by a second one for the proof
+ * @param {{ title: string, text: string, confirm?: string }} [about] makes the proof dialog the only question
  * @returns {Promise<T | null>} the response, or null when cancelled
  */
 export async function withStepUp(call, passwordField = 'password', codeField = 'code', about) {

@@ -86,7 +86,7 @@ export async function allSetParts(k: CatalogContext, setNumber: string) {
     await k.rebrickableCache.partListFromCache(n),
   );
   if (remembered) return remembered;
-  if (emptyLists(k).hole(n)) return [];
+  if (emptyLists(k).get(n)) return [];
   const { parts, refused } = await k.externalSources.sources.fetchSetParts(n);
   // A refusal (403) is remembered as an empty list so that not every import asks again.
   if (parts.length > 0 || refused) await k.rebrickableCache.rememberPartList(n, JSON.stringify(parts));

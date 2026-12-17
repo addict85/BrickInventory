@@ -1,6 +1,4 @@
-// Jump targets: a lower module opens a view that sits above it (the set detail from an
-// acquisition, a view from the router) without importing it. The view registers itself on load;
-// an import the other way round would be a cycle in the module graph.
+// A lower module opens a view above it through a target the view registers; an import would be a cycle.
 
 /**
  * @typedef {object} Targets

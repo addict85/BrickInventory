@@ -149,7 +149,7 @@ const SET_SORTS = {
 };
 
 /** acq_count and used_count are ::int; NUMERIC arrives as number (db/database.ts). */
-export type SetListenRow = {
+export type SetListRow = {
   set_number: string;
   acq_count: number;
   used_count: number;
@@ -314,7 +314,7 @@ export async function setList(db: DbInterface, uids: number[], f: SetFilter) {
   }
 
   const [sets, countRow, themeRows] = await Promise.all([
-    db.all<Row<SetListenRow>>(
+    db.all<Row<SetListRow>>(
       // MATERIALIZED: right after a bulk import the statistics still say one row, and the planner
       // then re-ran the grouped purchases once per set (400 sets: 2 s instead of 30 ms).
       `WITH a AS MATERIALIZED (${acquisitionAggregate()})

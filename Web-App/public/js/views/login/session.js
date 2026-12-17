@@ -1,6 +1,5 @@
-// Login, logout and building the application afterwards. The module stands at the very top of the import graph: it
-// may start or clear every view, and no view imports it. The API wrapper only reports a
-// session end as an event; the reaction happens here.
+// Login, logout and building the app afterwards. At the top of the import graph: it may start or clear
+// every view; the API wrapper only reports a session end as an event.
 import { stored, tabStored } from '../../core/storage.js';
 import { registerActions } from '../../core/registry.js';
 import { html } from '../../core/escaping.js';
@@ -48,8 +47,7 @@ subscribe('passwordChangeRequired', () => showRequiredSwitch());
 subscribe('secondFactorRequired', () => showSecondRequired());
 
 const sessionState = viewState(() => ({
-  /** The last account this page held (expired or logged out): if another one logs in, the page reloads, so no
-   * module state, cache or list of the previous account reaches it. */
+  /** Another account logging in reloads the page, so nothing of the previous one reaches it. */
   previousAccount: /** @type {number | null} */ (null),
   /** Time of the last login via the form (for the case above). */
   signedInUm: 0,
@@ -67,18 +65,14 @@ const sessionState = viewState(() => ({
    */
   verifyEmail: null,
 }));
-/**
- * A 401 means: the session is no longer valid. Instead of one hint per click above old data it goes
- * back to the login with "session expired" — as in the Android app.
- */
+/** A 401 goes back to the login with "session expired" instead of a hint per click, as in the app. */
 subscribe('sessionEnded', path => {
   if (path.startsWith('/v2/auth/me') || path.startsWith('/v2/auth/login')) return;
   if (!loggedInAccount) return; // was never logged in — nothing to end
   sessionState.previousAccount = loggedInAccount.id;
   const wasAdmin = loggedInAccount.isAdmin;
   setAccount(null);
-  // Already without a session right after login, on a page without HTTPS: the Secure cookie is missing.
-  // "Expired" sent the operator into a loop of repeated logins.
+  // No session right after login without HTTPS means the Secure cookie is missing, not an expiry.
   const withoutCookie = Date.now() - sessionState.signedInUm < 60_000 && !sessionState.cookieSet && withoutHttps();
   showLogin({ expired: true, hint: withoutCookie ? cookieMissingText(wasAdmin) : undefined });
 });
@@ -87,8 +81,7 @@ subscribe('sessionEnded', path => {
 const cookieMissingText = admin => tRaw(admin ? 'auth.cookie_missing_admin' : 'auth.cookie_missing');
 /** http://localhost counts as a secure context for the browser, but carries no Secure cookie from the server. */
 const withoutHttps = () => window.isSecureContext === false || location.protocol === 'http:';
-// Up front only the sentence for every user; what the operator has to do (COOKIE_SECURE) is said by auth.cookie_missing
-// only when the cookie is really missing.
+// The operator's part (COOKIE_SECURE) only when the cookie is really missing.
 const _withoutHttpsHint = G('login-without-https');
 if (_withoutHttpsHint) _withoutHttpsHint.hidden = !withoutHttps();
 
@@ -202,24 +195,20 @@ G('btn-reset')?.addEventListener('click', async () => {
 // ── AUTH ──────────────────────────────────────────────
 
 async function checkAuth() {
-  // Apply the language (from localStorage or browser language) immediately, so that the login/registration
-  // and startup screens are translated BEFORE login too (so far applyLang only ran after login in showApp).
+  // The language applies before login, so login and startup screens are translated.
   applyLang(LANG, false);
   await waitForStartup();
   const { d, waitSec } = await checkSession();
-  // The login mask is already usable while this question runs. Whoever has logged in meanwhile
-  // would otherwise get the mask back from the late answer "no", although the session is valid.
+  // A late "no" must not bring back the mask after a login in the meantime.
   if (loggedInAccount) return;
-  // "Not logged in" (also as a bare 401) leads to the mask; throttling, server errors or no network say
-  // nothing about the session, and the mask would suggest it is gone.
+  // Only "not logged in" leads to the mask; throttling or errors say nothing about the session.
   if (d.status === 401) d.loggedIn = false;
   if (typeof d.loggedIn !== 'boolean') {
     sessionUnresolved(d, waitSec, checkAuth);
     return;
   }
   showOffline(false);
-  // The user is under `user` with `is_admin`, as in the login response; loggedInAccount keeps isAdmin, id and
-  // username. Even when logged in (new address in the profile) confirmation comes first, then the application opens.
+  // Even when logged in, a new address is confirmed first, then the application opens.
   sessionState.verifySignedIn = !!d.loggedIn;
   if (sessionState.verifyToken) showConfirmationTarget(!!d.loggedIn);
   // Logged in means: `user` is there; the contract leaves it optional because /auth/me also answers when logged out.
@@ -326,8 +315,7 @@ for (const id of ['lu', 'lp', 'lc'])
       doLogin();
     }
   });
-/** Empty required fields are reported by the field itself, as in the other forms. The code field is
- * never required: whoever opened it without having a factor signs in with it left empty.
+/** The code field is never required: whoever opened it without a factor signs in with it empty.
  * @returns {boolean} whether all are filled */
 function loginFieldsFilled() {
   const empty = LOGIN_REQUIRED.filter(([id]) => !(id === 'lp' ? G(id).value : G(id).value.trim()));
@@ -336,10 +324,8 @@ function loginFieldsFilled() {
   return !empty.length;
 }
 
-/** The server answers every failed login without a code alike: wrong password, unknown name, locked,
- * or a second factor still missing (no oracle). So it is an error at the password first, naming the code
- * as the other possible cause; the code row opens as an optional field, but the focus stays on the
- * password, the usual culprit. A passkey works instead of the code (js/views/profile/passkeys.js).
+/** The server answers every failed login alike (no oracle), so the error stands at the password, naming
+ * the code as the other cause; the code row opens, focus stays on the password.
  * @param {import('../../../../frontend-types/api').ApiResponse<'POST', '/v2/auth/login'>} d @param {string} code */
 function askSecondFactor(d, code) {
   G('lc').value = '';
@@ -353,8 +339,8 @@ G('lc-open').onclick = () => {
   G('lc').focus();
 };
 
-/** Every login starts with "all accounts" — BEFORE showApp(), so that the select fields are created right
- * away with the reset value. @param {import('../../../../frontend-types/api').ApiResponse<'POST', '/v2/auth/login'>} d */
+/** "All accounts" before showApp(), so the selects are created with the reset value.
+ * @param {import('../../../../frontend-types/api').ApiResponse<'POST', '/v2/auth/login'>} d */
 function enterAfterLogin(d) {
   if (sessionState.previousAccount !== null && sessionState.previousAccount !== d.user?.id) {
     location.reload();
@@ -417,8 +403,7 @@ async function doLogin() {
 G('btn-logout').onclick = async () => {
   // A token from an older login is invalidated along with it.
   const _wt = tabStored.get('webToken');
-  // Logged out first: running requests that now end with 401 do not report "session expired".
-  // Offline the reload below waits; a login of another account meanwhile reloads instead.
+  // Logged out first, so requests ending with 401 do not report "session expired".
   sessionState.previousAccount = loggedInAccount?.id ?? null;
   setAccount(null);
   await background(
@@ -428,8 +413,7 @@ G('btn-logout').onclick = async () => {
     'session:apiRaw',
   );
   tabStored.remove('webToken');
-  // Reload instead of cleaning up: lists, dialogs, title and language of the previous account would otherwise stay in the document.
-  // The login mask then speaks the browser's language again.
+  // Reload instead of cleaning up, or the previous account's lists, dialogs and language would stay.
   stored.remove('bim_lang');
   showLogin();
   if (navigator.onLine !== false) location.replace('/');

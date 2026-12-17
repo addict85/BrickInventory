@@ -188,6 +188,7 @@ export function escapeLike(s: unknown): string {
 /** Choices of the QR dialog; above TOKEN_MAX_DAYS they are cut to it (tokenDays). There is no
  * "unbegrenzt" any more, it removed the only automatic rip cord for a lost device: the old
  * choice is still accepted from older pages and means the bound. */
+// compat: token-unlimited-choice
 const TOKEN_RUNTIMES: Record<string, number> = {
   '1m': 30,
   '2m': 60,

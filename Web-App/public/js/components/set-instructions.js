@@ -81,8 +81,7 @@ function renderInstructions(instr, sn, fetch) {
 }
 
 /**
- * Draws the list; without automatic instructions it then asks why (still searching, source unreachable)
- * and draws again, as long as the same detail is still open.
+ * Without automatic instructions it asks why and redraws while the same detail is open.
  * @param {import('../../../frontend-types/contract').Instruction[]} instr @param {string} sn
  * @param {() => boolean} stillOpen
  */

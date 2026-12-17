@@ -80,7 +80,7 @@ export async function householdOf(k: HouseholdContext, uid: number): Promise<Hou
   const id = parseInt(String(uid), 10);
   checkRequester(id);
   const store = memory(k);
-  const hits = store.hole(id);
+  const hits = store.get(id);
   // Return copies: a caller that modifies the list would otherwise modify
   // the remembered state of all following requests.
   if (hits) return { ...hits, memberIds: [...hits.memberIds], parentIds: [...hits.parentIds] };
@@ -317,9 +317,8 @@ export async function writeTargetOrNull(
   return (await mayWriteFor(k, actorId, target)) ? target : null;
 }
 
-/** From the acquisition row, not from the request: the database knows better
- * than any dialog whom the row belongs to. A foreign row answers like a
- * missing one, otherwise 403 next to 404 would reveal which IDs are taken.
+/** The owner comes from the row, not the request. A foreign row answers like a missing one, or 403 next
+ * to 404 would reveal taken IDs.
  * @throws 404 kaufpreis_nicht_gefunden if the row is missing or not writable */
 export async function moveSource(
   k: HouseholdContext,

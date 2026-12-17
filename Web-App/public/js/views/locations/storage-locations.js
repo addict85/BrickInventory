@@ -14,9 +14,8 @@ import { background } from '../../generic/error-capture.js';
 // Settings, storage locations section: the pool of locations the detail fields pick from; create, rename,
 // set as default, delete.
 
-/** Minifigs show up on their OWN, not lumped in with part counts (src/inventory/storageLocation.ts): "18 part
- * types" would otherwise sometimes mean 18 part types and sometimes 12 plus 6 minifigs. Occupied: the server
- * refuses the delete; disabled says so beforehand, with the reason.
+/** Minifigs count on their own, or "18 part types" would sometimes hide 6 figures. Occupied disables
+ * delete beforehand with the reason.
  * @param {{ sets?: unknown, parts?: unknown, minifigs?: unknown } | undefined} occ */
 function occupancyOf(occ) {
   if (!occ) return { how: tRaw('storage.unused'), occupied: false };
@@ -40,9 +39,7 @@ function occupancyOf(occ) {
 export async function loadLocationManagement() {
   const el = G('storage-list');
   if (!el) return;
-  // Both lists together: `locations` says what can be CHOSEN, `storage` what is actually IN there. Without
-  // the second, nothing would show next to each location, and the refusal to delete ("something's still in
-  // there") would come out of nowhere.
+  // `locations` says what can be chosen, `storage` what is in there; without it a refused delete came from nowhere.
   const [v, b] = await Promise.all([api('GET', '/v2/storage/locations'), api('GET', '/v2/storage?accounts=own')]);
   if (!v?.success) return;
   // A new or renamed location shows up right away in the collection form's selects.
@@ -55,10 +52,8 @@ export async function loadLocationManagement() {
   }
   // Feature request: being able to set a storage location as the default in settings, with a star icon.
   const defaultId = v.preset?.id ?? null;
-  // The grid sits on the list, and the rows are display:contents: that way every row shares the same column
-  // widths, and the name field doesn't get squeezed narrow by the occupancy text next to it. minmax(0,1fr) so
-  // a long name doesn't blow out the column. The divider sits on each cell, so the cells stretch to the row's
-  // height: centred, they ended at different heights and the line broke into pieces.
+  // Rows are display:contents so all share the list's columns; the divider sits on each cell so it runs
+  // unbroken at the row's height.
   setHtml(
     el,
     html`${html`<div class="text-small space-bottom-6">`}${html`${tRaw('storage.default_hint')}</div>`}${html`<div class="location-grid location-table">`}${locations.map(
@@ -121,9 +116,7 @@ function locationKeydown(ev) {
  */
 async function renameLocation(id, value) {
   const name = String(value || '').trim();
-  // Empty does NOT mean delete here: when renaming, a field cleared out is almost always a slip, and delete
-  // has its own button right next to it. (On the LOCATION AT THE SET it's the other way round — there,
-  // clearing is the natural gesture to drop the assignment.)
+  // Empty does not delete when renaming (a slip, and delete has its own button), unlike at the set.
   if (!name) {
     fieldError(`location-${id}`, tRaw('storage.name_missing'));
     return;
@@ -159,9 +152,7 @@ async function toggleLocationDefault(id, was) {
     return;
   }
   await loadLocationManagement();
-  // The collection forms are already showing — without this follow-up they'd show the old state until
-  // someone reloads the page. Same gesture as the collection-condition default, which calls
-  // initDefaultCondition() after saving.
+  // The open collection forms would show the old state until a reload.
   loadLocationDefault();
 }
 

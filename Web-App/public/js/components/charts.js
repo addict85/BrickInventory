@@ -75,9 +75,7 @@ export function renderMarketRows(ph, targetId = 'm-market-rows') {
 }
 
 /**
- * The series of the price history per condition, from the server's chart data (src/finances/chartData.ts). Before
- * firstRealIndex there are padded zeros; the purchase price on the purchase day is not a market price and stands as a point
- * there.
+ * Before firstRealIndex the server pads zeros; the purchase price on its day is a point, not a market price.
  * @param {PriceData} data @returns {{ key: string, name: string, color: string, pts: { x: string, y: number }[], purchase: number, purchaseTag: string | null }[]}
  */
 function priceRows(data) {
@@ -108,7 +106,6 @@ function priceRows(data) {
 }
 
 /**
- * A series as a line with a gradient area; a single point as a circle.
  * `gid` is unique per chart, otherwise a second SVG would take the first gradient.
  * @param {{ color: string, pts: { x: string, y: number }[] }} sd @param {string} gid
  * @param {(d: string) => number} xOf @param {(v: number) => number} yOf @param {number} bottom @param {number} f
@@ -136,8 +133,7 @@ function purchaseDot(sd, x, y, f) {
 }
 
 /**
- * One series in the legend, placed from the left edge instead of from the axis: with a large font the
- * axis margin is so wide that "Neuware" would otherwise break off on the right.
+ * Placed from the left edge: with a large font the axis margin would push "Neuware" off the right.
  * @param {PriceRow} sd @param {number} i @param {number} n @param {number} W @param {number} hCurve @param {number} f
  */
 function legendEntry(sd, i, n, W, hCurve, f) {
@@ -171,13 +167,13 @@ function crosshairDots(series, xOf, yOf, fmtDay) {
   });
 }
 
-/** What a screen reader hears instead of the picture. @param {PriceRow[]} series @param {string} of @param {string} bis @param {number} min */
-function chartSummary(series, of, bis, min) {
+/** What a screen reader hears instead of the picture. @param {PriceRow[]} series @param {string} from @param {string} to @param {number} min */
+function chartSummary(series, from, to, min) {
   return [
     tRaw('detail.chart.summary', {
       title: tRaw('detail.price_history'),
-      of,
-      bis,
+      from,
+      to,
       rows: series
         .map(sd =>
           tRaw('detail.chart.series', { name: sd.name, value: fmtN(sd.pts[sd.pts.length - 1].y, accountCurrency) }),
@@ -213,14 +209,11 @@ const chartsState = viewState(() => ({
 }));
 
 /**
- * Price history with two lines (new and used) on a common scale. The x position comes from the date,
- * not from the index: used prices often start later, and stretched series would show a comparison that
- * does not exist.
- * @param {PriceData} data
- *   Response of /v2/sets/:number/price-history
- * @param {string} [uid]  abbreviation for the gradient IDs in the SVG
+ * x comes from the date, not the index: used prices often start later.
+ * @param {PriceData} data response of /v2/sets/:number/price-history
+ * @param {string} [uid] prefix for the gradient IDs
  * @param {number} [width]
- * @param {Set<string>} [medium] conditions whose purchase price is the average of several purchases ("Ø purchase price")
+ * @param {Set<string>} [medium] conditions whose purchase price averages several purchases
  * @returns {import('../core/escaping.js').SafeHtml} SVG markup or a hint text
  */
 export function priceChartSVG(data, uid = `p${++chartsState.nextId}`, width = 700, medium = new Set()) {
@@ -236,8 +229,8 @@ export function priceChartSVG(data, uid = `p${++chartsState.nextId}`, width = 70
   const purchases = series.filter(sd => sd.purchase > 0);
   const vals = [...series.flatMap(sd => sd.pts.map(p => p.y)), ...purchases.map(sd => sd.purchase)];
   const division = niceSplit(Math.min(...vals), Math.max(...vals), 4);
-  const min = Math.max(0, division.of),
-    range = division.bis - min || 1;
+  const min = Math.max(0, division.from),
+    range = division.to - min || 1;
   const f = fontFactor(),
     fs = 12 * f;
   const W = width;

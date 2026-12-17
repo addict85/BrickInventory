@@ -1,14 +1,18 @@
 /** Adding sets in bulk and as a stream: CSV import with progress, export, adding with supplement. */
 import type express from 'express';
 import { publicError } from '../../src/infra/error';
-import { accessGuards } from '../../src/account/http/inbox';
-import { accountGate } from '../../src/account/http/requestLimits';
+import {
+  accessGuards,
+  accountGate,
+  openStream,
+  StreamClosed,
+  type Stream,
+  signedInUserId,
+} from '../../src/account/http';
 import { csvReceive } from '../../src/http/fileUpload';
 import { skippedHint } from '../../src/contract/csvFormat';
 import { sendCsv } from '../../src/http/csvResponse';
 import { asLanguage, responseLanguage, failDomain } from '../../src/infra/errorTexts';
-import { openStream, StreamClosed, type Stream } from '../../src/account/http/stream';
-import { signedInUserId } from '../../src/account/http/login';
 import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 

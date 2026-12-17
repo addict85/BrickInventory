@@ -27,10 +27,8 @@ export const ALLOWED_API_HOSTS = ['rebrickable.com', 'lego.brickinstructions.com
  * and a response with `next` pointing to one of them would otherwise get it too. */
 export const ALLOWED_REBRICKABLE_HOSTS = ['rebrickable.com'];
 
-/** Exact host including port (`u.host` omits the default port); subdomains only
- * with an explicit "*." entry, because an S3 bucket "x.bdpinstructions" does not
- * belong to the bucket "bdpinstructions". "evil@host" and "host:22" look allowed
- * but aim elsewhere. Unparsable means: do NOT fetch. */
+/** Exact host with port (`u.host` drops the default); subdomains only with "*.", since bucket
+ * "x.bdpinstructions" is not "bdpinstructions". Unparsable means: do not fetch. */
 export function hostAllowed(url: string, list: readonly string[]): boolean {
   let u: URL;
   try {

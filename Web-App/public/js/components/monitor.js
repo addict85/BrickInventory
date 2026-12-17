@@ -72,9 +72,8 @@ async function saveJobSchedule(name, payload, field) {
   else showError(d);
 }
 
-// The schedules are in the settings (field); here, under "background jobs", only as text with a
-// link there: observing and configuring in one place were three save paths side by side.
-// The time as a text field in 24 h form: <input type="time"> shows the browser's form ("03:00 AM").
+// The schedules are configured in the settings only; observing and configuring in one place meant three
+// save paths. A text field in 24 h form, because <input type="time"> shows "03:00 AM".
 /** @param {Record<string, import('../../../frontend-types/contract').JobSchedule> | null | undefined} schedules @param {string} k */
 const schedInput = (schedules, k) => {
   const sc = schedules?.[k];

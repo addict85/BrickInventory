@@ -1,6 +1,5 @@
-// Markup that most sessions never show (administration, setup) is not in index.html: its part
-// imports the template from views/ and mounts it into the empty placeholder the page keeps, before
-// the part's modules run. The placeholder stays, so navigation and dialogs keep their element.
+// Markup most sessions never show lives in views/; its part mounts it into the placeholder the page keeps,
+// so navigation and dialogs keep their element.
 import { translateWithin } from '../../i18n.js';
 import { templateHtml } from '../core/escaping.js';
 import { emit } from '../core/events.js';
@@ -10,9 +9,7 @@ import { fillCurrencySelects } from './currencies.js';
 import { G, setHtml } from './dom.js';
 
 /**
- * Fills the placeholder `#id` with a template, once; the content then behaves like the page's own
- * markup: translated, its actions trusted, its currency pickers filled and its `admin-only` parts
- * shown to administrators (startup passes it missed).
+ * Once; the content then behaves like the page's own markup (translated, trusted, pickers filled).
  * @param {string} id
  * @param {ViewTemplate} template
  */

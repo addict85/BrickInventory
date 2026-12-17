@@ -23,8 +23,8 @@ function portfolioSummary(when, vals, cur, costLine, min) {
   return [
     tRaw('finance.chart.summary', {
       title: tRaw('finance.chart.label'),
-      of: when(0),
-      bis: when(n - 1),
+      from: when(0),
+      to: when(n - 1),
       start: fmtN(vals[0], cur),
       end: fmtN(vals[n - 1], cur),
     }),
@@ -76,8 +76,7 @@ function tickText(date, kind) {
 }
 
 /**
- * The value curve exactly as the server placed it: points, ticks on both axes and the cost basis line in
- * fractions of the area (0 left/bottom, 1 right/top). Nothing is scaled here, so the app draws the same.
+ * Drawn exactly as the server placed it (fractions of the area), so the app draws the same.
  * @param {import('../../../frontend-types/contract').FinanceOverviewResponse['chart']} chart
  * @param {number} [width] @param {string} [cur]
  */
@@ -85,7 +84,7 @@ export function portfolioChartSVG(chart, width = 700, cur = accountCurrency) {
   const pts = chart.points;
   const vals = pts.map(p => p.value);
   const ticks = chart.y_ticks.map(t => t.value);
-  const division = { of: ticks[0] ?? 0, bis: ticks[ticks.length - 1] ?? 0, values: ticks };
+  const division = { from: ticks[0] ?? 0, to: ticks[ticks.length - 1] ?? 0, values: ticks };
   const ref = chart.reference_line;
   const refText = ref ? `${tRaw('finance.chart.purchase_price')} ${fmtN(ref.value, cur)}` : '';
   const { f, fs, W, situation, PAD, legendBelow, refLegend, hCurve, H, iw, ih, bottom } = portfolioLayout(
@@ -105,7 +104,7 @@ export function portfolioChartSVG(chart, width = 700, cur = accountCurrency) {
     const y = yAt(t.frac).toFixed(1);
     return html`${html`<line x1="${PAD.l}" y1="${y}" x2="${W - PAD.r}" y2="${y}" stroke="var(--mut)" stroke-opacity=".22" stroke-width="1"/>`}${situation.inside ? '' : html`<text x="${PAD.l - 8 * f}" y="${(yAt(t.frac) + 4 * f).toFixed(1)}" font-size="${fs}" fill="var(--mut)" text-anchor="end" font-family="inherit">${axesAmount(t.value, step, cur, f >= 1.5)}</text>`}`;
   });
-  const lo = division.of;
+  const lo = division.from;
   const axisBreak =
     lo > 0
       ? html`<g class="axis-break"><rect x="${PAD.l - 6}" y="${bottom - 12}" width="12" height="7" fill="var(--sur)"/>

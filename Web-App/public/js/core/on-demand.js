@@ -1,6 +1,4 @@
-// Parts of the UI that most sessions never open (administration, setup, vouchers, barcode camera) load on
-// first use: esbuild puts each import() into its own chunk. Only the entry (main.js) names the
-// modules; views and actions ask for a part by name, so no lower module imports a view.
+// Rarely used parts load on first use, each import() in its own chunk; only main.js names the modules.
 
 /** @type {Map<string, () => Promise<unknown>>} */
 const _loaders = new Map();

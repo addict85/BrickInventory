@@ -1,12 +1,7 @@
 // Writes wanted lists, the reverse direction of wanted-xml.js. A separate, DOM-free file so a test can
 // read it in — build-list.js already touches the document when it loads.
 
-/**
- * Maximum upload size, in bytes.
- *
- * BrickLink help 207: "maximum file size allowed for upload is 204800 bytes". Named once, because
- * otherwise the number would sit in both this module and its test.
- */
+/** BrickLink help 207: at most 204800 bytes per upload. */
 import { esc } from '../core/escaping.js';
 
 /** @internal the test sizes its pieces against it */
@@ -20,9 +15,7 @@ export const BL_UPLOAD_MAX_BYTES = 204800;
  */
 function item(p) {
   const lines = [`<ITEMTYPE>${esc(p.type)}</ITEMTYPE>`, `<ITEMID>${esc(p.part)}</ITEMID>`];
-  // COLOR only when a BRICKLINK number is known. `null` means "unknown" and is different from 0 — 0 is
-  // "(Not Applicable)" at BrickLink and BLACK at Rebrickable. Confusing the two already ruined an import
-  // on 10/19.
+  // COLOR only with a BrickLink number: 0 is "(Not Applicable)" at BrickLink but BLACK at Rebrickable.
   if (p.color !== null && p.color !== undefined) lines.push(`<COLOR>${Number(p.color)}</COLOR>`);
   lines.push(`<MINQTY>${Math.max(1, Math.round(p.qty))}</MINQTY>`);
   // CONDITION only when it says something. X is BrickLink's default ("doesn't matter"), and writing it
@@ -39,11 +32,7 @@ export function buildWantedXml(items) {
   return `<INVENTORY>\n${items.map(item).join('\n')}\n</INVENTORY>\n`;
 }
 
-/**
- * Cut the list into chunks BrickLink accepts. Measured in bytes (TextEncoder), because umlauts take more
- * bytes than characters. A single item that's too big on its own still gets its own chunk, instead of
- * silently going missing.
- */
+/** Chunks measured in bytes (umlauts take more); an item too big alone still gets its own chunk. */
 /** @param {Parameters<typeof item>[0][]} items */
 export function buildWantedXmlPieces(items, limit = BL_UPLOAD_MAX_BYTES) {
   if (!items.length) return [buildWantedXml([])];

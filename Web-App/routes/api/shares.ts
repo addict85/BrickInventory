@@ -1,6 +1,5 @@
 /** /api/v2/shares — the owner's read-only shares (src/shares). */
-import { accessGuards } from '../../src/account/http/inbox';
-import { requireStepUp } from '../../src/account/http/stepUp';
+import { accessGuards, requireStepUp } from '../../src/account/http';
 import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 

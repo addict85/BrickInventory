@@ -62,7 +62,7 @@ export default {
   'vouchers.balance_all': 'Demander le solde de toutes les cartes',
   'vouchers.balance_one': 'Consulter le solde chez LEGO',
   'vouchers.balance_running': 'Consultation du solde…',
-  'vouchers.balance_wait': '{sek} s jusqu’à la prochaine consultation ({number})',
+  'vouchers.balance_wait': '{seconds} s jusqu’à la prochaine consultation ({number})',
   'vouchers.balance_progress': 'Carte {n} sur {total} ({number})',
   'vouchers.balance_done': '{number} : {amount}',
   'vouchers.balance_currency': 'La devise a été changée en {currency} — c’est ce qu’indique la carte.',

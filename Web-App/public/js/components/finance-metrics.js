@@ -29,9 +29,8 @@ function showCostCard(o) {
   G('fin-cost-basis-sub').textContent = tRaw('finance.stat.purchase_hint');
 }
 
-/** The one headline value: everything with a market price, as in the app. The comparable part
- * belongs to the P&L card, which computes with it. Without a value the card says how many
- * positions lack a market price instead of "—". @param {Overview} o */
+/** The one headline value, as in the app; without one the card says how many positions lack a
+ * market price. @param {Overview} o */
 function showValueCard(o) {
   const c = o.cards;
   titleWithHelp(G('fin-value-title'), tRaw('finance.stat.value'), false);

@@ -141,10 +141,9 @@ export async function loginFailed(
   return { n, dailyLimit: tag === MAX_PER_ACCOUNT_DAY };
 }
 
-/** A known device bypasses the brake per account; whoever holds it would otherwise guess 480 times a day.
- * Above that the password only applies with a second factor; passkey and "forgot password" stay
- * open, resetting clears the counter. Known devices and released addresses count separately: otherwise
- * a stranger with 50 attempts would lock the owner out even on their own devices. */
+/** A known device bypasses the account brake, but at most 480 guesses a day; above that the password
+ * needs a second factor (passkey and reset stay open). Known devices and released addresses count
+ * apart, so a stranger cannot lock the owner out of their own devices. */
 const MAX_PER_ACCOUNT_DAY = 50;
 async function _tagKey(k: AccountContext, ip: string, key: string, device?: string | null): Promise<string> {
   if (device && (await knownDevice(k, device, key))) return `login-tag|${key}|d:${deviceDigest(device)}`;

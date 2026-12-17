@@ -1,6 +1,5 @@
-// Windowed loading of the catalog instead of infinite scroll: the year bar jumps into the middle of the list,
-// and an appended list would have nothing above and below. One block per page; what comes into view is loaded,
-// placeholders keep the height free.
+// Windowed instead of infinite scroll: the year bar jumps into the middle of the list. Placeholders keep
+// the height of pages not yet loaded.
 import { clearerReason } from './components.js';
 import { toast } from '../generic/messages.js';
 import { G, queryAll, queryOne, setHtml } from '../generic/dom.js';
@@ -67,13 +66,8 @@ export function watchPages(pageCount, fetchPage, filled) {
   _observePages();
 }
 
-/**
- * Derive the height of the empty blocks from the FIRST, real page.
- *
- * Measured instead of computed: how many tiles fit side by side is decided by the window width; every
- * estimate would be off for another window. And a wrong height is expensive here — the list jumps
- * when loading more, and one loses the spot one was just at.
- */
+/** Measured on the first real page, not computed: the window decides how many tiles fit, and a wrong
+ * height makes the list jump. */
 function _setPlaceholderHeight() {
   const first = queryOne('#catalog-grid .cat-page[data-page="1"]');
   if (!first) return;
@@ -180,10 +174,7 @@ function _observePages() {
 }
 
 /**
- * Load a page and fill its block.
- *
- * Pages already loaded or currently loading are skipped — without this check every
- * scroll step triggered the same fetch several times.
+ * Pages loaded or loading are skipped; otherwise every scroll step fetched again.
  * @param {number} page
  */
 async function loadPage(page) {

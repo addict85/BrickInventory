@@ -91,6 +91,7 @@ export const routes = {
       year_to: Q.numberOrEmpty,
       sort: Q.text(40),
       ...PAGE,
+      // compat: contract-outdated-fields
       limit: outdated(Q.number(), 'page_size'),
       /** Keyset pages: empty for the first page, then next_cursor of the previous one. */
       cursor: Q.text(2000),

@@ -153,12 +153,12 @@ export async function rememberSetPartRows(
 ) {
   if (!setNumber || !rows.length) return;
   const parts = perKey(rows, row => row.partNumber);
-  const kat = (v: string | null) => (nullIfEmpty(v) === 'Unknown' ? null : nullIfEmpty(v));
+  const category = (v: string | null) => (nullIfEmpty(v) === 'Unknown' ? null : nullIfEmpty(v));
   await master.writePartsCatalog(
     dbh,
     parts.map(row => row.partNumber),
     parts.map(row => nullIfEmpty(row.partName)),
-    parts.map(row => kat(row.category)),
+    parts.map(row => category(row.category)),
   );
 
   const colors = perKey(rows, row => `${row.partNumber}|${row.colorId}`);

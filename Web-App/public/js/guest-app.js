@@ -1,6 +1,5 @@
-// The guest's viewer of a share: the owner's own views, dialogs and router on views/share.html, loaded by
-// share-main.js as a chunk once the share is open. Its reads go to the guest routes (generic/guest-api.js),
-// writes never leave the page, and no control that writes is shown (generic/read-only.js).
+// The guest's viewer: the owner's views on share.html, loaded as a chunk once the share is open; reads
+// through guest-api.js, no writes, no writing controls (read-only.js).
 import { emit, subscribe } from './core/events.js';
 import { tRaw } from '../i18n.js';
 import { fmtDate } from './generic/format.js';

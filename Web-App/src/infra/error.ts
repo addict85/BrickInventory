@@ -29,10 +29,8 @@ export function reportAndDeliver<T>(context: string, spare: T) {
   };
 }
 
-/** After an error in the transaction PostgreSQL accepts no more commands
- * (25P02); a substitute value would hide the cause behind this follow-up error. A
- * database error therefore always propagates, another one only in tests; in
- * production it is reported loudly because the body keeps computing with the substitute. */
+/** After an error PostgreSQL refuses further commands (25P02), and a substitute would hide the cause:
+ * database errors always propagate, others in tests; in production they are reported loudly. */
 export function checkFallbackInTransaction(context: string, e: unknown): void {
   const tx = transactionOfPath();
   if (!tx?.spoils(e)) return;

@@ -45,9 +45,8 @@ export function galleryEmpty(filtered, q) {
 }
 
 /**
- * Price and percentage of the tile with a label: without it there was no telling whether the amount was
- * the market or purchase price, or what the percentage was computed against. Without a loaded market
- * price, the quantity-weighted purchase price shows instead.
+ * Labelled, or nobody can tell market from purchase price; without a market price the weighted purchase
+ * price shows.
  * @param {Tile} s
  */
 function priceLine(s) {
@@ -75,9 +74,8 @@ function priceLine(s) {
   return html`${kind}<span class="price">${amount}</span>${each}${pct ? html`<span class="price-pnl">${pct}</span>` : ''}`;
 }
 
-/** thumbUrl() only applies to locally stored images (the _thumb variant). Sets with no local copy go
- * through the proxy — there imgUrl(…, true) produces the scaled-down version, otherwise full resolution
- * would load for a tile. No alt text: the tile is a button, its text already names the set. @param {Tile} s */
+/** thumbUrl() only knows local images; others take the proxy's scaled version. No alt text: the tile is
+ * a button whose text names the set. @param {Tile} s */
 function gridImage(s) {
   const src = s.image_local || s.image_url || '';
   if (!src) return html`<span class="image-ph" aria-hidden="true">${placeholderContent('set')}</span>`;
@@ -85,9 +83,7 @@ function gridImage(s) {
   return imageTag({ src: thumb || src, alt: '', orig: imgUrl(fullUrl(src)), fade: true, ph: 'set' });
 }
 
-/** The date of the last purchase: when importing, the date added to the account was the same day for every
- * set and said nothing. With several purchases (often within a household), the tile shows it is the most
- * recent one. @param {Tile} s @param {string} buyFmt */
+/** The last purchase, not the import day (the same for every set). @param {Tile} s @param {string} buyFmt */
 function gridBuyText(s, buyFmt) {
   const buys = Number(s.acq_count) || 0;
   return buys > 1
@@ -118,9 +114,7 @@ function tile(s, click, removable) {
   const img = gridImage(s);
   // Without a loaded market price, the quantity-weighted purchase price, not the highest one.
   const price = priceLine(s);
-  // The date of the last purchase: when importing, the date added to the account was the same day for
-  // every set and said nothing. With several purchases (often within a household), the tile shows it is
-  // the most recent one.
+  // The last purchase, not the import day (the same for every set).
   const buyFmt = s.last_purchase ? fmtDate(s.last_purchase) : '';
   const buyText = gridBuyText(s, buyFmt);
   // Condition: the server delivers the conditions present as an aggregate — one badge per condition, see
@@ -145,12 +139,12 @@ function tile(s, click, removable) {
     <div class="scb">
       <div class="snum" aria-hidden="true">${s.set_number}</div>
       <div class="sname">${open}</div>
-      <div class="smeta"${k.teil(0)}>
+      <div class="smeta"${k.part(0)}>
         <span class="smeta-text"${s.theme ? html` title="${s.theme}"` : ''}>${s.year || '—'}${s.theme ? html`${' · '}${s.theme}` : ''}</span>
         <div class="sbadges">${gridBadges(s, condBadge, unknown)}</div>
       </div>
-      <div class="price-badge"${k.teil(1)} data-price-for="${s.set_number}"${price ? '' : ' hidden'}>${price}</div>
-      ${buyFmt ? html`<div class="tile-date"${k.teil(2)} title="${t('gallery.card.bought')}">${ico('calendar')} ${buyText}</div>` : html`<div class="tile-date" ${k.teil(2)}></div>`}
+      <div class="price-badge"${k.part(1)} data-price-for="${s.set_number}"${price ? '' : ' hidden'}>${price}</div>
+      ${buyFmt ? html`<div class="tile-date"${k.part(2)} title="${t('gallery.card.bought')}">${ico('calendar')} ${buyText}</div>` : html`<div class="tile-date" ${k.part(2)}></div>`}
     </div>
     ${remove}
   </div>`;

@@ -1,11 +1,11 @@
 import { acquisitionDaySql, ENTRY_TABLES as SHAPES, type AcquisitionKind } from '../readPort';
 import type { DbInterface } from '../../../db/database';
 
-export type NewestField = 'preis' | 'zustand';
+export type NewestField = 'price' | 'condition';
 
 /** The set literally: there is exactly one place that describes the last set acquisition. */
 function newestSetEntry(db: DbInterface, field: NewestField, value: number | string | null, uid: number, sn: string) {
-  const column = field === 'preis' ? 'purchase_price' : 'condition';
+  const column = field === 'price' ? 'purchase_price' : 'condition';
   return db.run(
     `UPDATE set_acquisitions SET ${column} = $1
                  WHERE id = (SELECT id FROM set_acquisitions
@@ -15,7 +15,7 @@ function newestSetEntry(db: DbInterface, field: NewestField, value: number | str
   );
 }
 
-/** For parts and figures 0 means "bought for nothing"; without a price NULL stands there. */
+/** For parts and figures 0 means "bought for nothing"; without a price the column is NULL. */
 export async function setNewest(
   db: DbInterface,
   kind: AcquisitionKind,
@@ -30,7 +30,7 @@ export async function setNewest(
   }
   const s = SHAPES[kind];
   const where = s.keys.map((k, i) => `a.${k} = $${i + 3}`).join(' AND ');
-  const target = field === 'preis' ? `${s.price} = NULLIF($1::numeric, 0)` : 'condition = $1';
+  const target = field === 'price' ? `${s.price} = NULLIF($1::numeric, 0)` : 'condition = $1';
   await db.run(
     `UPDATE ${s.table} SET ${target}
       WHERE id = (SELECT a.id FROM ${s.table} a WHERE a.user_id = $2 AND ${where}

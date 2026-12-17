@@ -101,6 +101,7 @@ const ACCOUNT_IMPORT = ['currency', 'user_default_condition'];
 type GlobalImport = NonNullable<z.output<typeof ConfigExport>['global']>;
 
 /** Exports before migration 0137 name the voucher country in German. */
+// compat: import-old-export-names
 function withVoucherCountry(raw: GlobalImport | undefined): GlobalImport | undefined {
   return raw && 'gutschein_land' in raw && !('voucher_country' in raw)
     ? { ...raw, voucher_country: raw.gutschein_land }

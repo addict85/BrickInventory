@@ -9,10 +9,8 @@ export function sessionCookieName(k: Readonly<AppConfig>): string {
   return cookieSafe(k) ? NAME_TLS : NAME_WITHOUT_TLS;
 }
 
-/** For deleting too: without Secure the browser discards the delete command. No maxAge.
- * Strict: no link from a foreign page carries the session along. The UI
- * fetches everything from its own site and thus stays logged in even after a
- * mail link; mail links themselves need no session. */
+/** For deleting too: without Secure the browser drops the delete. Strict: no foreign link carries the
+ * session; mail links need none. */
 export function sessionCookieOptions(k: Readonly<AppConfig>): CookieOptions & { path: '/' } {
   return { path: '/', httpOnly: true, sameSite: 'strict', secure: cookieSafe(k) };
 }

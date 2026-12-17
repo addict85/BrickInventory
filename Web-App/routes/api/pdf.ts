@@ -2,9 +2,7 @@
  * the job process in a thread of its own, so the web process stays free. */
 import { reportError } from '../../src/infra/error';
 import { streamFileToResponse } from '../../src/http/httpResponse';
-import { accessGuards } from '../../src/account/http/inbox';
-import { accountGate } from '../../src/account/http/requestLimits';
-import { openStream, type Stream } from '../../src/account/http/stream';
+import { accessGuards, accountGate, openStream, type Stream } from '../../src/account/http';
 import { pdfKey, pdfTexts } from '../../src/instructions';
 import { failDomain, notFound, responseLanguage } from '../../src/infra/errorTexts';
 import type { Request, Response } from 'express';

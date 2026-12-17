@@ -38,10 +38,8 @@ function keysOf(positions: Position[]): CurveKeys {
 /** An item's prices per bucket: the last one, and the first one for where the curve begins. */
 type Series = Map<string, { last: number; first: number }>;
 
-/** Price per bucket for one item and condition, carried forward over gaps and, before its
- * first record, held at that first price: the curve shows TODAY's holdings over time, so a
- * position whose history starts late does not appear as growth of the collection. The first
- * bucket takes its first price, so a period by month begins where the one by day begins. */
+/** Carried over gaps and held at the first price before its record: the curve shows today's holdings, so
+ * a late history is no growth. */
 function priceAt(series: Series | undefined, buckets: string[]): number[] | null {
   if (!series?.size) return null;
   const first = buckets.find(b => series.has(b));
@@ -54,11 +52,8 @@ function priceAt(series: Series | undefined, buckets: string[]): number[] | null
 }
 
 /**
- * The value of exactly these positions over the period, from the price histories of sets, parts
- * and figures, weighted per condition like the cards. A position without any history is flat at
- * today's price: there is nothing to reconstruct, and leaving it out would make the curve end
- * below the market value. The last point is today with `endValue`, the cards' market value, so
- * the curve ends where the cards stand by construction.
+ * Weighted per condition like the cards; a position without history is flat at today's price. The last
+ * point is `endValue`, so the curve ends where the cards stand.
  */
 export async function valueCurve(
   k: FinancesContext,

@@ -13,9 +13,7 @@ const inHousehold = set => (set?.owners || []).some(o => !loggedInAccount || o.i
 export const accountName = accountDisplay;
 
 /**
- * Quantity per account from the acquisitions; the own account first. In a household each account
- * has its own stepper: a single total with "−" silently removed the own account's purchase even
- * when the other one's was meant.
+ * A stepper per account: one total with "−" removed the own purchase when another's was meant.
  * @param {import('../../../frontend-types/contract').SetItem} set @param {import('../../../frontend-types/contract').Acquisition[]} acqs
  */
 function quantitiesByAccount(set, acqs) {
@@ -35,9 +33,7 @@ function quantitiesByAccount(set, acqs) {
 }
 
 /**
- * Without a household, the plain field; in a household, one row per account (stepper only where
- * writing is allowed). "−" on the very last copy of the whole set is missing on purpose: that is a
- * delete and goes through the "Delete" action.
+ * "−" on the very last copy is missing on purpose: that is a delete.
  * @param {import('../../../frontend-types/contract').SetItem} set @param {import('../../../frontend-types/contract').Acquisition[]} acqs
  * @param {number[] | null} writable accounts this one may change; null: not known yet (all)
  */

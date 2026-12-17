@@ -207,7 +207,7 @@ export const EN: Record<keyof typeof DE, string> = {
   pdf_unreadable: 'The file could not be read as a PDF.',
   no_voucher_in_pdf: 'No voucher could be recognised in this PDF. Please add the voucher manually.',
   balance_pin_missing: 'The card PIN is required for the balance query.',
-  balance_interval: 'At most one card is queried every {sek} seconds. Please wait another {wait} seconds.',
+  balance_interval: 'At most one card is queried every {seconds} seconds. Please wait another {wait} seconds.',
   balance_bot_protection: 'LEGO rejected the query (bot protection). The query is paused for another {min} minutes.',
   balance_failed: 'The balance could not be queried: {reason}',
   balance_country_invalid: 'The configured card country is unknown. Please choose one under Menu → Vouchers.',

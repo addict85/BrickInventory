@@ -106,10 +106,13 @@ const VALUED = {
   max_price: z.number().nullable().optional(),
   min_price: z.number().nullable().optional(),
   purchase_total: z.number().nullable(),
+  // compat: contract-outdated-fields
   qty_avg_price: outdated(z.number().nullable(), 'avg_price'),
   pnl_pct: PERCENT_TEXT,
   pnl_percent: z.number().nullable(),
+  // compat: contract-outdated-fields
   display_value: outdated(z.string().nullable(), 'value_total'),
+  // compat: contract-outdated-fields
   total_value: outdated(z.string(), 'value_total'),
   value_total: z.number().nullable(),
   acquisitions: z.array(ValuationAcquisition),

@@ -11,7 +11,7 @@ import {
   guestCookieValue,
   guestCredential,
   guestGuard,
-} from '../../src/shares/http/guestGuard';
+} from '../../src/shares/http';
 import type { Services } from '../../src/services';
 
 export function buildShareGuestRouter(d: Pick<Services, 'shares' | 'config'>) {
