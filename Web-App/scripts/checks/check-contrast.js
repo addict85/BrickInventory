@@ -30,7 +30,7 @@ const STATES = [
 ];
 const TEXT = 4.5;
 const GRAPHIC = 3;
-/** [foreground, background, minimum, where it is used] */
+/** @type {[string, string, number, string][]} [foreground, background, minimum, where it is used] */
 const PAIRS = [
   ['--txt', '--bg', TEXT, 'body text on the page'],
   ['--txt', '--sur', TEXT, 'body text on cards and dialogs'],
@@ -110,7 +110,8 @@ function simpleSelector(rest, state) {
   if (attr) {
     const attrs = rootAttributes(state);
     const value = attr[2] ?? attr[3] ?? attr[4];
-    const hit = attr[1] in attrs && (value === undefined || attrs[attr[1]] === value);
+    const name = attr[1] ?? '';
+    const hit = name in attrs && (value === undefined || attrs[name] === value);
     return hit ? { length: attr[0].length, spec: 1000 } : null;
   }
   const fn = /^:(is|where|not)\(/.exec(rest);
@@ -155,10 +156,11 @@ function properties(state) {
       for (const decl of splitTop(r.body, ';')) {
         const m = /^(--[\w-]+)\s*:\s*([\s\S]+)$/.exec(decl);
         if (!m) continue;
+        const [, name = '', value = ''] = m;
         order++;
-        const old = props.get(m[1]);
+        const old = props.get(name);
         if (!old || spec >= old.spec)
-          props.set(m[1], { value: m[2].replace(/!important\s*$/, '').trim(), spec, order });
+          props.set(name, { value: value.replace(/!important\s*$/, '').trim(), spec, order });
       }
     }
   return new Map([...props].map(([k, v]) => [k, v.value]));
@@ -184,13 +186,14 @@ function color(v) {
   if (s === 'black') return { r: 0, g: 0, b: 0, a: 1 };
   let m = /^#([0-9a-f]{3,8})$/.exec(s);
   if (m) {
-    const h = m[1].length <= 4 ? [...m[1]].map(c => c + c).join('') : m[1];
+    const hex = m[1] ?? '';
+    const h = hex.length <= 4 ? [...hex].map(c => c + c).join('') : hex;
     const n = (/** @type {number} */ i) => parseInt(h.slice(i, i + 2), 16);
     return { r: n(0), g: n(2), b: n(4), a: h.length === 8 ? n(6) / 255 : 1 };
   }
   m = /^rgba?\(([^)]*)\)$/.exec(s);
   if (m) {
-    const [r = 0, g = 0, b = 0, a = 1] = m[1]
+    const [r = 0, g = 0, b = 0, a = 1] = (m[1] ?? '')
       .split(/[\s,/]+/)
       .filter(Boolean)
       .map(Number);
@@ -198,10 +201,11 @@ function color(v) {
   }
   m = /^color-mix\(\s*in srgb\s*,([\s\S]*)\)$/.exec(s);
   if (m) {
-    const [x, y] = splitTop(m[1], ',').map(p => {
+    const [x, y] = splitTop(m[1] ?? '', ',').map(p => {
       const pm = /^([\s\S]*?)\s+([\d.]+)%$/.exec(p);
-      return { c: color(pm ? pm[1] : p), p: pm ? Number(pm[2]) / 100 : null };
+      return { c: color(pm?.[1] ?? p), p: pm ? Number(pm[2]) / 100 : null };
     });
+    if (!x || !y) throw new Error(`color-mix() needs two colours: ${v}`);
     const px = x.p ?? (y.p === null ? 0.5 : 1 - y.p);
     const mix = (/** @type {'r'|'g'|'b'|'a'} */ k) => x.c[k] * px + y.c[k] * (1 - px);
     return { r: mix('r'), g: mix('g'), b: mix('b'), a: mix('a') };
@@ -221,11 +225,11 @@ const luminance = c =>
   [c.r, c.g, c.b]
     .map(x => x / 255)
     .map(x => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4))
-    .reduce((s, x, i) => s + x * [0.2126, 0.7152, 0.0722][i], 0);
+    .reduce((s, x, i) => s + x * ([0.2126, 0.7152, 0.0722][i] ?? 0), 0);
 /** @param {Rgba} a @param {Rgba} b */
 function ratio(a, b) {
-  const [l1, l2] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (l1 + 0.05) / (l2 + 0.05);
+  const [la, lb] = [luminance(a), luminance(b)];
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
 }
 
 /** Every pair below its minimum, as readable lines. */
