@@ -24,7 +24,6 @@
             <trusting group="androidx.activity"/>
             <trusting group="androidx.appcompat"/>
             <trusting group="androidx.benchmark"/>
-            <trusting group="androidx.biometric"/>
             <trusting group="androidx.camera"/>
             <trusting group="androidx.camera.featurecombinationquery"/>
             <trusting group="androidx.camera.viewfinder"/>
@@ -80,7 +79,6 @@
             <trusting group="androidx.compose.runtime"/>
             <trusting group="androidx.compose.ui"/>
             <trusting group="androidx.core"/>
-            <trusting group="androidx.credentials"/>
             <trusting group="androidx.exifinterface"/>
             <trusting group="androidx.graphics"/>
             <trusting group="androidx.lifecycle"/>

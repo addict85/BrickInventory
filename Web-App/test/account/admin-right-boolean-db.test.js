@@ -45,7 +45,16 @@ test('Verwalterrecht als boolean', { concurrency: 1 }, async t => {
       [full, true],
       [app, false],
     ]) {
-      const req = { method: 'GET', path: '/x', headers: { authorization: `Bearer ${token}` }, ip: '127.0.0.1' };
+      const headers = { authorization: `Bearer ${token}` };
+      // Like an Express request: the request proof reads the API level through req.get().
+      const req = {
+        method: 'GET',
+        path: '/x',
+        originalUrl: '/x',
+        headers,
+        ip: '127.0.0.1',
+        get: h => headers[h.toLowerCase()],
+      };
       await new Promise((next, error) => {
         const res = { status: () => res, json: r => error(new Error(JSON.stringify(r))), setHeader: () => {} };
         requireSessionOrToken(req, res, next);
