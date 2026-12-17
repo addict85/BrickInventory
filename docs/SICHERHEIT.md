@@ -758,6 +758,13 @@ betreibt, setzt beides ebenso.
   `Dockerfile.caddy`; der Job `trivy-own-build` prüft das Ergebnis ohne
   Ausnahmen. Ein Digest, der hinter seinem Tag zurückliegt, wird gemeldet —
   `.github/scripts/release-guard.js`, `compose-operation`.
+- Abhängigkeiten der App: Der Job `android-dependencies` schreibt die Gradle-Lockfiles
+  (`tools/dependency-locking.init.gradle`) und prüft sie mit Trivy; er ist die Bedingung
+  vor dem Signieren (`security-green.sh`). Der Job `osv-scanner` prüft dieselben Lockfiles,
+  `settings-gradle.lockfile` und `Web-App/package-lock.json` zusätzlich gegen die
+  OSV-Datenbank (GitHub-Advisories); Ausnahmen mit Grund und Ablauf in
+  `.github/osv-scanner.toml`. Beide haben eine Gegenprobe (log4j-core 2.14.1), die rot
+  sein muss, sonst ist der Lauf rot.
 - `docker-publish.yml` baut ohne Cache (`no-cache: true`): Den GHA-Cache auf
   `main` beschreibt auch die CI mit allen Entwicklungspaketen. Vor `cosign
   sign` prüft Trivy den veröffentlichten Digest; `web-ci.yml` prüft nach
