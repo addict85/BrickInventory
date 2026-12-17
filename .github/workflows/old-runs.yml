@@ -10,6 +10,7 @@ on:
     workflows:
       - Android-App
       - Android-Baseline-Profil
+      - Android-Benchmark
       - Android-Etikett setzen
       - Android-Herkunft
       - Android-Release

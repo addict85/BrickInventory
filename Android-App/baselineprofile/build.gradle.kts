@@ -1,5 +1,6 @@
-// Generates the app's Baseline Profile: start-up and the main tabs on an emulator that
-// Gradle creates (`./gradlew :app:generateBaselineProfile`). A test module: it ships nothing.
+// Generates the app's Baseline Profile (start-up and the main tabs) and runs the Macrobenchmarks
+// (start, gallery) on an emulator Gradle creates (`./gradlew :app:generateBaselineProfile`).
+// A test module: it ships nothing.
 plugins {
     alias(libs.plugins.brickinventory.android.test)
     alias(libs.plugins.baselineprofile)

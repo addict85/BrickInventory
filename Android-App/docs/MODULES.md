@@ -69,7 +69,7 @@ des Moduls, die Konvention prüft sie nur. Ein SDK-Sprung ist eine Zeile in
 | `feature-management` | `ch.brickinventoryapp.management` | Monitoring für Verwalter |
 | `feature-share` | `ch.brickinventoryapp.share` | Freigaben: Ansicht für Gäste (nur online, nur lesen) aus den Bausteinen der Besitzeransichten; die Verwaltung für den Besitzer liegt in `feature-account` |
 | `app` | `ch.brickinventoryapp.app` | Setzt die Navigation zusammen (jeder Bereich hält seine Routen, fremde Ziele öffnet er über Rückrufe, die nur `TargetEnvironment` erfüllt), Hilt-Einstieg, Activity, CSV-Import-Balken, Widget |
-| `baselineprofile` | `ch.brickinventoryapp.baselineprofile` | Erzeugt das Baseline-Profil der App auf einem verwalteten Gerät (Makrobenchmark); kein Teil der ausgelieferten App |
+| `baselineprofile` | `ch.brickinventoryapp.baselineprofile` | Erzeugt das Baseline-Profil der App und misst Start und Galerie (Makrobenchmarks) auf einem verwalteten Gerät; kein Teil der ausgelieferten App |
 
 Jedes Modul hat seinen eigenen Paketstamm: Paket = Stamm + bisheriger
 Unterpfad (`ui.screens` in `feature-collection` heisst
