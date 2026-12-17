@@ -30,10 +30,10 @@ import ch.brickinventoryapp.data.redemption.RedemptionJob
 import ch.brickinventoryapp.data.redemption.RedemptionPlanner
 import ch.brickinventoryapp.data.redemption.RedemptionStep
 import ch.brickinventoryapp.data.redemption.redemptionStep
+import ch.brickinventoryapp.log.AppLog
 import ch.brickinventoryapp.model.coroutines.BrickDispatchers
 import ch.brickinventoryapp.model.coroutines.Dispatcher
 import ch.brickinventoryapp.model.util.DeviceLock
-import ch.brickinventoryapp.network.util.AppLog
 import ch.brickinventoryapp.network.util.NetworkPolicy
 import ch.brickinventoryapp.resources.LocalizedLanguage
 import ch.brickinventoryapp.resources.R

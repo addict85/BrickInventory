@@ -23,6 +23,7 @@ import org.junit.Test
  *   j) the name pattern without `\b` and the trailing `\.` → red „implementation names in a source …“
  *      (dataapi and xch.brickinventoryapp were taken for core-data)
  *   k) core-auth back in cores["core-ui"] → red „the design system draws no lock“
+ *   l) core-network back in cores["core-security"] → red „vault and network rules do not know each other“
  */
 class ModuleEdgesTest {
 
@@ -95,6 +96,14 @@ class ModuleEdgesTest {
     ))
 
     @Test
+    fun `vault and network rules do not know each other`() = assertRows(listOf(
+        edge("core-security", "core-log") to null,
+        edge("core-security", "core-network") to "layering of the core modules: core-security depends on core-network",
+        edge("core-network", "core-security") to "layering of the core modules: core-network depends on core-security",
+        edge("core-security", "core-network", "testImplementation") to null,
+    ))
+
+    @Test
     fun `core-state does not know the network`() = assertRows(listOf(
         edge("core-state", "core-session") to null,
         edge("core-state", "core-network") to "layering of the core modules: core-state depends on core-network",
@@ -157,7 +166,6 @@ class ModuleEdgesTest {
                 mapOf(
                     "di/AppModule.kt" to listOf("ch.brickinventoryapp.data.device.StartDestination"),
                     "di/ProcessStart.kt" to listOf("ch.brickinventoryapp.services.alarm.PriceAlarmWorker"),
-                    "MainActivity.kt" to listOf("ch.brickinventoryapp.network.util.AppLog", "ch.brickinventoryapp.network.util.AppLog.warning"),
                 ),
             ),
         )
@@ -167,7 +175,7 @@ class ModuleEdgesTest {
                     "implementation modules only in app/di/ (ModuleEdges.appWiring)",
                 "app/nav/di/Hidden.kt names ch.brickinventoryapp.security.Transcript from core-security: " +
                     "implementation modules only in app/di/ (ModuleEdges.appWiring)",
-                "app/MainActivity.kt names ch.brickinventoryapp.network.util.AppLogger from core-network: " +
+                "app/MainActivity.kt names ch.brickinventoryapp.network.util.NetworkPolicy from core-network: " +
                     "implementation modules only in app/di/ (ModuleEdges.appWiring)",
                 "app/BrickInventoryApp.kt names ch.brickinventoryapp.data.di.Scopes from core-data: " +
                     "implementation modules only in app/di/ (ModuleEdges.appWiring)",
@@ -176,7 +184,7 @@ class ModuleEdgesTest {
                 mapOf(
                     "csv/CsvImportViewModel.kt" to listOf("ch.brickinventoryapp.data.stream.CsvImportRepository"),
                     "nav/di/Hidden.kt" to listOf("ch.brickinventoryapp.security.Transcript"),
-                    "MainActivity.kt" to listOf("ch.brickinventoryapp.network.util.AppLogger"),
+                    "MainActivity.kt" to listOf("ch.brickinventoryapp.network.util.NetworkPolicy"),
                     "BrickInventoryApp.kt" to listOf("ch.brickinventoryapp.data.di.Scopes"),
                 ),
             ),

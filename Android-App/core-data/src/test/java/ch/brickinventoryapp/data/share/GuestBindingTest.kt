@@ -9,8 +9,8 @@ import ch.brickinventoryapp.data.testing.ShareTls.trusting
 import ch.brickinventoryapp.dataapi.share.ShareResult
 import ch.brickinventoryapp.dataapi.share.SharedSetsQuery
 import ch.brickinventoryapp.model.json.BrickJson
+import ch.brickinventoryapp.model.trust.RequestSigner
 import ch.brickinventoryapp.model.util.LockWipe
-import ch.brickinventoryapp.network.util.RequestSigner
 import ch.brickinventoryapp.security.GuestKeys
 import ch.brickinventoryapp.security.TokenEncryption
 import kotlinx.coroutines.CoroutineScope

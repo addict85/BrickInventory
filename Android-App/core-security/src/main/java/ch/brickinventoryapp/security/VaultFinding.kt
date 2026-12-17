@@ -1,8 +1,8 @@
 package ch.brickinventoryapp.security
 
+import ch.brickinventoryapp.log.AppLog
 import ch.brickinventoryapp.model.util.DeviceLock
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
-import ch.brickinventoryapp.network.util.AppLog
 import java.io.IOException
 
 /**

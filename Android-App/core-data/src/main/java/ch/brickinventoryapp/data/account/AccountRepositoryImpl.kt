@@ -30,6 +30,7 @@ import ch.brickinventoryapp.data.repository.withoutContent
 import ch.brickinventoryapp.dataapi.account.AccountRepository
 import ch.brickinventoryapp.dataapi.account.LoginReply
 import ch.brickinventoryapp.dataapi.account.RedemptionOutcome
+import ch.brickinventoryapp.log.AppLog
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.AccountCreation
 import ch.brickinventoryapp.model.domain.AccountOwner
@@ -54,7 +55,6 @@ import ch.brickinventoryapp.model.domain.StepUpProof
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.model.util.parseInstant
-import ch.brickinventoryapp.network.util.AppLog
 import ch.brickinventoryapp.network.util.NetworkPolicy
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable

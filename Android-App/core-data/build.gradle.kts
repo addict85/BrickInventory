@@ -43,7 +43,7 @@ dependencies {
     // Only internally: the repositories map the wire format to domain and view types.
     implementation(project(":core-contract"))
     testImplementation(testFixtures(project(":core-contract")))
-    // Guards and network policy. Whoever names something from it themselves (NetworkPolicy, AppLog)
+    // Guards and network policy. Whoever names something from it themselves (NetworkPolicy)
     // includes core-network themselves; nothing of it reaches beyond core-data.
     implementation(project(":core-network"))
     // Vault, store key and TLS trust; the areas that show something of it name it themselves.
@@ -52,6 +52,7 @@ dependencies {
     // the UI sees the outbox only through what the repositories report.
     implementation(project(":core-offline"))
     implementation(project(":core-resources"))
+    implementation(project(":core-log"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.kotlinx.coroutines.android)
     // Network only as implementation: no module above should see OkHttp or Retrofit,

@@ -1,7 +1,6 @@
-package ch.brickinventoryapp.network
+package ch.brickinventoryapp.log
 
 import android.util.Log
-import ch.brickinventoryapp.network.util.AppLog
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test

@@ -135,7 +135,8 @@ dependencies {
     implementation(project(":core-resources"))
     implementation(project(":core-data"))
     implementation(project(":core-data-api"))
-    // Logging and NetworkPolicy.
+    implementation(project(":core-log"))
+    // NetworkPolicy.
     implementation(project(":core-network"))
     implementation(project(":core-security"))
     implementation(project(":core-services"))

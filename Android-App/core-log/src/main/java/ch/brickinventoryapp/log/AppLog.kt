@@ -1,6 +1,6 @@
-package ch.brickinventoryapp.network.util
+package ch.brickinventoryapp.log
 
-import ch.brickinventoryapp.core.network.BuildConfig
+import ch.brickinventoryapp.core.log.BuildConfig
 
 /**
  * The app's only place that writes to Logcat, and only in a debug build:
