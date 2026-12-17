@@ -157,7 +157,7 @@ function baselineProtection(app: express.Express, k: AppConfig, clock: Clock): v
 }
 
 const securityHeaders =
-  (hstsAlter: number, subdomains: boolean, production: boolean) =>
+  (hstsMaxAge: number, subdomains: boolean, production: boolean) =>
   (req: Request, res: Response, next: NextFunction): void => {
     res.setHeader('X-Frame-Options', 'SAMEORIGIN');
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -171,9 +171,8 @@ const securityHeaders =
     // HSTS only over TLS. req.secure, because Express only accepts X-Forwarded-Proto from a
     // trusted proxy; any client can send the raw header.
     const viaTls = req.secure;
-    // hstsAlter: default one year, 0 switches it off.
-    if (viaTls && hstsAlter !== 0) {
-      res.setHeader('Strict-Transport-Security', `max-age=${hstsAlter}${subdomains ? '; includeSubDomains' : ''}`);
+    if (viaTls && hstsMaxAge !== 0) {
+      res.setHeader('Strict-Transport-Security', `max-age=${hstsMaxAge}${subdomains ? '; includeSubDomains' : ''}`);
     }
 
     res.setHeader(
@@ -224,7 +223,8 @@ export function sessionInPostgres(pool: Pool, secret: string, k: AppConfig, cloc
     },
   });
 
-  // Written throttled (src/account/session/sessionTouch.ts).
+  // Each request would otherwise rewrite its session row only to push the idle deadline; one write
+  // per interval keeps the deadline close enough at a fraction of the load (src/account/session/sessionTouch.ts).
   touchThrottle(sessionStorage, touchMs(sessionIdleMs(k)), clock);
   // Outermost, so that the throttle's memory also only keys by the hash.
   hashSessionIds(sessionStorage);
