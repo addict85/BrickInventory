@@ -65,6 +65,11 @@
       "id": "migration-baseline",
       "removeAfter": "2.0.0",
       "why": "Migrations folded into the baseline are still recognised by name and checksum, so databases that applied them one by one pass."
+    },
+    {
+      "id": "db-superuser-allowed-all",
+      "removeAfter": "2.0.0",
+      "why": "DB_SUPERUSER_ALLOWED=1 lifted the superuser, row security bypass and web assert_account start checks at once; it still sets all three new switches, with a start warning."
     }
   ]
 }

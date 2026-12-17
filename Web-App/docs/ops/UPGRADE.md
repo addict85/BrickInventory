@@ -69,7 +69,7 @@ Protokoll, wenn:
   (Migration 0150 fehlt), ein Prozess mit Aufträgen (`ROLE=jobs` oder
   `beides`) nicht als Jobs-Rolle verbindet oder der reine Webprozess
   (`ROLE=web`) `assert_account` ausführen darf ([Jobs-Rolle](#jobsrolle));
-  die letzte Prüfung lässt `DB_SUPERUSER_ALLOWED=1` mit Warnung durch;
+  die letzte Prüfung lässt `DB_ALLOW_WEB_ACCOUNT_ASSERT=1` mit Warnung durch;
 - die Datenbank älter als Migration 0050 ist ([Stichtag](#stichtag-0050)),
   Migrationen offen sind, die nur der Dienst `migration` einspielen darf, oder
   sie schon eine Migration trägt, die dieses Image nicht kennt
@@ -82,7 +82,8 @@ Der Dienst `keys` legt keinen neuen Schlüssel an, solange `./data` schon
 Daten enthält ([Schlüsselordner](#schluessel-ordner)); dann starten auch `app`
 und `jobs` nicht.
 
-Laut, aber erlaubt (Warnung bei jedem Start): `DB_SUPERUSER_ALLOWED=1`,
+Laut, aber erlaubt (Warnung bei jedem Start): `DB_ALLOW_SUPERUSER=1`,
+`DB_ALLOW_ROW_SECURITY_BYPASS=1`, `DB_ALLOW_WEB_ACCOUNT_ASSERT=1`,
 `CA_WITHOUT_NAME_CONSTRAINTS=yes`, ein Datenschlüssel noch in `data/` oder unter
 seinem alten Namen `datenschluessel`.
 
@@ -266,8 +267,18 @@ verweigert der Server den Start und nennt diesen Schritt.
 **Superuser-Ausnahme:** Als Superuser oder als Rolle, die den Zeilenschutz
 umgeht, startet der Server im Betrieb nicht (`COPY … PROGRAM` hiesse bei einer
 Lücke Codeausführung auf dem Datenbankhost; Zeilenschutz schützte nichts).
-Wer das bewusst so betreibt, setzt `DB_SUPERUSER_ALLOWED=1`; der Start warnt
-dann bei jedem Lauf.
+Wer das bewusst so betreibt, hebt genau die eine Sperre auf, die er braucht;
+der Start warnt dann bei jedem Lauf:
+
+| Schalter | hebt auf |
+|---|---|
+| `DB_ALLOW_SUPERUSER=1` | Verbindung als Superuser |
+| `DB_ALLOW_ROW_SECURITY_BYPASS=1` | Laufzeitrolle ist Eigentümerin der Tabellen oder hat `BYPASSRLS` |
+| `DB_ALLOW_WEB_ACCOUNT_ASSERT=1` | der reine Webprozess darf `assert_account` ausführen |
+
+Der frühere Sammelschalter `DB_SUPERUSER_ALLOWED=1` setzt bis 2.0.0 weiterhin
+alle drei, mit eigener Warnung beim Start; ersetzen durch den Schalter, der
+wirklich gebraucht wird.
 
 <a id="migrationsrolle"></a>
 **Migrationsrolle:** Nur der Dienst `migration` kennt ihr Passwort; er spielt

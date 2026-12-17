@@ -244,7 +244,7 @@ test('the database proves the account itself', { concurrency: 1, timeout: 120_00
     await checkAccountProof(jobsAccess, { jobs: true, ...strict });
     await assert.rejects(checkAccountProof(webAccess, { jobs: true, ...strict }), /jobs role/);
     await assert.rejects(checkAccountProof(jobsAccess, { jobs: false, ...strict }), /assert_account/);
-    // Allowed on purpose (DB_SUPERUSER_ALLOWED=1) or outside operation: only a warning.
+    // Allowed on purpose (DB_ALLOW_WEB_ACCOUNT_ASSERT=1) or outside operation: only a warning.
     await checkAccountProof(jobsAccess, { jobs: false, operation: true, allowed: true });
     await checkAccountProof(jobsAccess, { jobs: false, operation: false, allowed: false });
   });

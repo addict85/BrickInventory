@@ -155,6 +155,13 @@ export function startWarnings(raw: NodeJS.ProcessEnv = process.env): string[] {
       '[start] APP_DELETION_STEP_UP_FROM=off: an app token empties the trash and clears the collection without ' +
         'password, code or passkey. Remove the setting for the default day or set a day (YYYY-MM-DD).',
     );
+  // compat: db-superuser-allowed-all
+  if (readVariable(env, 'DB_SUPERUSER_ALLOWED', flag, false, []))
+    w.push(
+      '[start] DB_SUPERUSER_ALLOWED=1 lifts three database start checks at once (superuser, row security bypass, ' +
+        'assert_account in the web process). Set only the one you need: DB_ALLOW_SUPERUSER, ' +
+        'DB_ALLOW_ROW_SECURITY_BYPASS or DB_ALLOW_WEB_ACCOUNT_ASSERT (UPGRADE.md#superuser-ausnahme).',
+    );
   if (dbWithoutTls(env))
     w.push(
       '[database] The database is on another machine, but the connection checks no certificate: ' +

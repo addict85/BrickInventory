@@ -18,8 +18,14 @@
  *   E  in warnAtSuperuser() rolsuper no longer respected → red:
  *      “existing installation” (the start also warns as app role)
  *   O  (04.11.2026) in warnAtSuperuser() the start ban without
- *      DB_SUPERUSER_ALLOWED deleted → red: “existing installation”
+ *      DB_ALLOW_SUPERUSER deleted → red: “existing installation”
  *      (production starts as superuser)
+ *   O2 (17.12.2026) warnAtSuperuser() reading dbAllowRowSecurityBypass instead of
+ *      dbAllowSuperuser → red: “the other two switches let a superuser start”;
+ *      the legacy default `allowAll` dropped from DB_ALLOW_SUPERUSER in config.ts →
+ *      red: “the former switch no longer opens the superuser start”;
+ *      warnAtRowSecurityBypass() reading dbAllowSuperuser → red: “allowing a
+ *      superuser also lets the owner start as runtime role”
  *   F  PGOPTIONS and `SET search_path` removed → red: “the migration role
  *      slips nothing under the superuser” (an operator of the role creates a
  *      superuser role)
@@ -344,11 +350,21 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
       );
     const ban = warning(url(previous));
     assert.equal(ban.status, 1, `production starts as superuser: ${ban.stdout}`);
-    assert.match(ban.stderr, /superuser — start refused.*DB_SUPERUSER_ALLOWED=1/);
+    assert.match(ban.stderr, /superuser — start refused.*DB_ALLOW_SUPERUSER=1/);
+    assert.match(
+      warning(url(previous), { DB_ALLOW_SUPERUSER: '1' }).stdout,
+      /WARNUNG=true/,
+      'with the escape hatch the startup does not warn',
+    );
+    assert.equal(
+      warning(url(previous), { DB_ALLOW_ROW_SECURITY_BYPASS: '1', DB_ALLOW_WEB_ACCOUNT_ASSERT: '1' }).status,
+      1,
+      'the other two switches let a superuser start',
+    );
     assert.match(
       warning(url(previous), { DB_SUPERUSER_ALLOWED: '1' }).stdout,
       /WARNUNG=true/,
-      'with the escape hatch the startup does not warn',
+      'the former switch no longer opens the superuser start',
     );
     assert.match(warning(url(previous, ROLE, PASSWORD)).stdout, /WARNUNG=false/);
     assert.match(warning(url(previous, MIG, MIG_PW)).stdout, /WARNUNG=false/);
@@ -925,11 +941,16 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
     );
     const asOwner = warning(url(fresh, MIG, MIG_PW));
     assert.equal(asOwner.status, 1, `owner as runtime role: ${asOwner.stdout}`);
-    assert.match(asOwner.stderr, /owns the tables or has BYPASSRLS.*start refused.*DB_SUPERUSER_ALLOWED=1/s);
+    assert.match(asOwner.stderr, /owns the tables or has BYPASSRLS.*start refused.*DB_ALLOW_ROW_SECURITY_BYPASS=1/s);
+    assert.equal(
+      warning(url(fresh, MIG, MIG_PW), { DB_ALLOW_SUPERUSER: '1' }).status,
+      1,
+      'allowing a superuser also lets the owner start as runtime role',
+    );
     const asSys = warning(url(fresh, SYS, SYS_PW));
     assert.equal(asSys.status, 1, `system role as runtime role: ${asSys.stdout}`);
     assert.match(
-      warning(url(fresh, MIG, MIG_PW), { DB_SUPERUSER_ALLOWED: '1' }).stdout,
+      warning(url(fresh, MIG, MIG_PW), { DB_ALLOW_ROW_SECURITY_BYPASS: '1' }).stdout,
       /WARNUNG=true/,
       'with the explicit escape it starts anyway, only with a warning',
     );

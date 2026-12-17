@@ -34,8 +34,13 @@ export interface AppConfig {
   development: boolean;
   /** Everything except development/test: even without NODE_ENV the production prohibitions apply. */
   operation: boolean;
-  /** Way out for starting as a database superuser in production (UPGRADE.md). */
-  dbSuperuserAllowed: boolean;
+  /** Three separate ways out of the database start checks in production (UPGRADE.md#superuser-ausnahme):
+   * connecting as superuser, a runtime role that escapes row security, a web process that may assert_account. */
+  dbAllowSuperuser: boolean;
+  dbAllowRowSecurityBypass: boolean;
+  dbAllowWebAccountAssert: boolean;
+  /** DB_SUPERUSER_ALLOWED=1 still opens all three; startup warns about it. */
+  dbAllowAllLegacy: boolean;
   port: number;
   hstsMaxAge: number;
   /** Off by default: other hosts under the same name may still speak plain http. */
@@ -254,12 +259,17 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
   const attestationRoots = text('ATTESTATION_ROOTS');
   if (attestationRoots && !development) f.push('ATTESTATION_ROOTS applies only with NODE_ENV=development or test');
 
+  // compat: db-superuser-allowed-all
+  const allowAll = readVariable(env, 'DB_SUPERUSER_ALLOWED', flag, false, f);
   const k: AppConfig = {
     production: nodeEnv === 'production',
     nodeEnv,
     development,
     operation: !development,
-    dbSuperuserAllowed: readVariable(env, 'DB_SUPERUSER_ALLOWED', flag, false, f),
+    dbAllowSuperuser: readVariable(env, 'DB_ALLOW_SUPERUSER', flag, allowAll, f),
+    dbAllowRowSecurityBypass: readVariable(env, 'DB_ALLOW_ROW_SECURITY_BYPASS', flag, allowAll, f),
+    dbAllowWebAccountAssert: readVariable(env, 'DB_ALLOW_WEB_ACCOUNT_ASSERT', flag, allowAll, f),
+    dbAllowAllLegacy: allowAll,
     port: int('PORT', 3000, 1, 65535),
     hstsMaxAge: int('HSTS_MAX_AGE', 31_536_000, 0, 2 ** 31 - 1),
     hstsIncludeSubdomains: readVariable(env, 'HSTS_INCLUDE_SUBDOMAINS', flag, false, f),
