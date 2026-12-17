@@ -14,10 +14,13 @@ dieser Signatur über die Key Attestation des Schrittschutzes; wer ihn in GitHub
 signierte Updates, die Server und Geräte annehmen. Die App installiert keine Updates selbst.
 Begründung der Sicherheitsentscheide: `docs/SICHERHEIT.md`, „Android: Resilienz“.
 
-**Zertifikat auf den Geräten:** Weil Play mit dem App-Signaturschlüssel neu signiert, trägt
-die installierte App weiter das Zertifikat aus `Android-App/tools/release-certificate.sha256`
-(Teil 2, *Release-Zertifikat*). Die Key Attestation am Server prüft genau dieses; an ihr ändert
-die Umstellung nichts, solange Play den bisherigen Schlüssel hält (PEPK, Schritt 7.6).
+**Zertifikat auf den Geräten:** Play signiert die App mit dem eigenen, von Google erzeugten
+App-Signaturschlüssel (SHA-256 `A9:AE:57:70:…:DD:0F`, seit 23.11.2026). Der frühere eigene
+Schlüssel (`A5:1F:F2:F4:…:AF:06`) trug nur die APKs von GitHub. Beide stehen in
+`Android-App/tools/release-certificate.sha256`; das Bundle darf keinen der beiden tragen. Der
+Server nimmt Passkeys und den Geräteschlüssel des Schrittschutzes nur von Apps an, deren
+Zertifikat in `PASSKEY_ANDROID_CERTIFICATES` steht: Dort gehören beide Werte hin, bis niemand
+mehr die GitHub-Fassung nutzt (Umstellung, Punkt 4).
 
 ## Umstellung vom 17.12.2026 (einmal, für den Inhaber)
 
@@ -28,13 +31,17 @@ Was sich ändert und was dafür einmal zu tun ist. Alles Weitere steht in den Sc
 1. `PLAY_SERVICE_ACCOUNT_JSON` als Secret in der Environment `release` (Schritt 7). Bisher blieb
    es ohne das Secret bei einem Hinweis; jetzt ist Play der einzige Weg und der Job `play`
    bricht ohne es ab.
-2. Die App existiert in der Play Console, die erste Fassung ist von Hand hochgeladen und Play
-   App Signing nutzt den **bisherigen** App-Signaturschlüssel (PEPK) — Schritt 7.5 und 7.6.
-   Ohne PEPK signiert Play mit einem eigenen Schlüssel: Dann passt die App nicht mehr zu
-   `release-certificate.sha256`, der Server nähme den Geräteschlüssel des Schrittschutzes nicht
-   an, und GitHub-Installationen liessen sich nicht über Play aktualisieren.
-3. Die vier `UPLOAD_*`-Secrets in `release` (Schritt 6) — unverändert Pflicht, falls noch nicht
-   angelegt.
+2. Die App existiert in der Play Console, die erste Fassung ist von Hand hochgeladen; Play App
+   Signing ist aktiv (Schritt 7.5 und 7.6). Play nutzt den von Google erzeugten Schlüssel
+   `A9:AE:57:70:…:DD:0F`, nicht den früheren eigenen (bewusst so belassen, 17.12.2026).
+3. Die vier `UPLOAD_*`-Secrets in `release` (Schritt 6) mit dem Keystore des in der Play Console
+   registrierten Upload-Schlüssels (`F6:F2:E3:8E:…:20:34`); fehlt dieser Keystore, in der Play
+   Console *Zurücksetzung anfordern* und einen neuen registrieren.
+4. Auf jedem Server in `.env`:
+   `PASSKEY_ANDROID_CERTIFICATES=A51FF2F425D94B6F31A06B7805013CC801791B28E58404DC26C7C8298380AF06,A9AE57703D66CD7760F9691132FCE467FF5BB899B1B832E5463BD61CC0DDFD0F`
+   und den Dienst neu starten. Ohne den Play-Wert lehnt der Server Passkeys und den
+   Geräteschlüssel der Play-Fassung ab. Den ersten Wert streichen, sobald niemand mehr die
+   GitHub-Fassung nutzt.
 
 **Löschen (wird nicht mehr gelesen):**
 
@@ -54,16 +61,12 @@ nach der Umstellung wird „Latest“ und trägt kein APK; der frühere feste Li
 veralteten Fassung. Wer ältere APK-Releases ganz entfernen will, löscht sie von Hand
 (*Releases → … → Delete*); das Etikett bleibt durch das Ruleset geschützt.
 
-**Wer die App aus GitHub installiert hat:** Die GitHub-APKs trugen das Zertifikat aus
-`release-certificate.sha256`. Hält Play denselben Schlüssel (PEPK), ist die Play-Fassung ein
-gewöhnliches Update: im Play Store die App öffnen und *Aktualisieren* bzw. *Installieren*;
-Daten und Anmeldung bleiben. Das setzt voraus, dass die Fassung im Track des Nutzers liegt
-(Produktion, oder der Nutzer ist Tester des Test-Tracks) und ihr versionCode über dem
-installierten liegt (er zählt die Commits und steigt von selbst). Ob Play eine so
-übernommene App danach **automatisch** aktualisiert, hängt von Android-Version und Installer-Eintrag
-ab und ist nicht geprüft; im Zweifel einmal von Hand über den Play-Eintrag. Ohne PEPK (Play
-mit eigenem Schlüssel) geht das nicht: dann deinstallieren und aus Play neu installieren — die
-Daten auf dem Gerät sind dann weg, die Sammlung liegt auf dem Server.
+**Wer die App aus GitHub installiert hat:** Die GitHub-APKs tragen den früheren eigenen
+Schlüssel, die Play-Fassung den von Google. Android nimmt sie darum nicht als Update an: Die
+GitHub-Fassung deinstallieren und die App aus Play installieren, danach neu anmelden und das
+Server-Zertifikat erneut bestätigen. Die Sammlung liegt auf dem Server und bleibt; verloren
+gehen nur Anmeldung, wartende Offline-Änderungen (vorher synchronisieren lassen) und der
+Zwischenspeicher auf dem Gerät.
 
 ## Teil 1: Einstellungen in GitHub und Google Play
 
@@ -258,12 +261,12 @@ ist es eine Wiederholung und er liefert nichts erneut ein.
    (`app-release.aab` aus dem Artefakt `bundle-signiert` eines Release-Laufs, der bis *Bundle
    und APK prüfen* grün war); erst danach nimmt die API Bundles an. Paketname:
    `ch.brickinventoryapp`.
-6. App-Signatur: *Vorhandenen App-Signaturschlüssel verwenden* und den bisherigen
-   Release-Schlüssel per PEPK hochladen — sonst trägt die Play-Fassung eine andere Signatur als
-   `release-certificate.sha256`: Der Server nähme den Geräteschlüssel des Schrittschutzes nicht
-   mehr an (die Key Attestation nennt die Signatur der App), und früher aus GitHub installierte
-   Apps liessen sich nicht über Play aktualisieren. Den Schlüssel danach offline sichern (zwei
-   Datenträger, getrennt).
+6. App-Signatur: Play App Signing ist mit einem von Google erzeugten Schlüssel aktiv
+   (`A9:AE:57:70:…:DD:0F`). Dessen SHA-256 steht in `release-certificate.sha256` und gehört auf
+   jedem Server in `PASSKEY_ANDROID_CERTIFICATES` (Umstellung, Punkt 4), sonst nimmt der Server
+   Passkeys und den Geräteschlüssel der App nicht an. Den früheren eigenen Schlüssel offline
+   sichern (zwei Datenträger, getrennt); er wird nur noch gebraucht, falls je wieder eine
+   GitHub-Fassung signiert werden müsste.
 
 Play-Console-Arbeit, die keine Schnittstelle abnimmt (Store-Eintrag, Datensicherheit,
 Testende): `Android-App/PLAYSTORE.md`.

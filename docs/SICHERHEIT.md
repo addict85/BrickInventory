@@ -988,10 +988,11 @@ Ablauf und API: `docs/sharing.md`. Code: `src/shares/`, Migration `0156-shares.s
 ## Android: Resilienz (MASVS)
 
 **Verteilung:** Die App kommt **nur über Google Play** (Play App Signing, seit 17.12.2026 ohne
-APK an GitHub). Google signiert die ausgelieferte App mit dem App-Signaturschlüssel des Projekts,
-den der Inhaber einmal per PEPK hinterlegt (derselbe Schlüssel wie in
-`Android-App/tools/release-certificate.sha256`; darum ändert sich das Zertifikat der
-installierten App und die Key Attestation am Server nicht). Das Bundle signiert die CI nur mit
+APK an GitHub). Google signiert die ausgelieferte App mit dem von Google erzeugten
+App-Signaturschlüssel (`A9:AE:57:70:…:DD:0F`); weder Inhaber noch GitHub halten ihn. Der Server
+nimmt Passkeys und den Geräteschlüssel nur von Apps an, deren Zertifikat in
+`PASSKEY_ANDROID_CERTIFICATES` steht (Werte in `Android-App/tools/release-certificate.sha256`;
+der frühere eigene Schlüssel bleibt dort, bis keine GitHub-Fassung mehr im Einsatz ist). Das Bundle signiert die CI nur mit
 dem Upload-Schlüssel (docs/ANDROID-RELEASE.md Schritt 6). Die App installiert und prüft keine
 Updates selbst (`REQUEST_INSTALL_PACKAGES` fehlt, siehe „Bekannte Restrisiken“). Die
 GitHub-Release eines Etiketts ist nur ein Eintrag ohne Anhang; bescheinigt (Sigstore) wird das

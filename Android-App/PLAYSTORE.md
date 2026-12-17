@@ -47,12 +47,12 @@ Also:
 
 1. Play Console → **App erstellen**, Name *BrickInventory Manager*, Sprache,
    App/Spiel, kostenlos/kostenpflichtig.
-2. Beim App-Signatur-Einrichten **„Vorhandenen App-Signaturschlüssel verwenden“**
-   wählen und den bisherigen Release-Schlüssel per PEPK hochladen
-   (`docs/ANDROID-RELEASE.md`, Abschnitt 7): Nur so trägt die Play-Fassung die Signatur
-   aus `tools/release-certificate.sha256`, nur so nimmt der Server den Geräteschlüssel des
-   Schrittschutzes an (die Key Attestation nennt die Signatur der App), und nur so lassen
-   sich früher aus GitHub installierte APKs über Play aktualisieren.
+2. App-Signatur: Play App Signing mit dem von Google erzeugten Schlüssel (so eingerichtet am
+   23.11.2026, SHA-256 `A9:AE:57:70:…:DD:0F`). Der Wert steht in
+   `tools/release-certificate.sha256` und muss auf jedem Server in
+   `PASSKEY_ANDROID_CERTIFICATES` stehen (`docs/ANDROID-RELEASE.md`, Umstellung Punkt 4).
+   Früher aus GitHub installierte APKs tragen einen anderen Schlüssel und lassen sich nicht
+   über Play aktualisieren: einmal deinstallieren und aus Play installieren.
 3. Ein mit deinem Upload-Schlüssel signiertes Bundle **von Hand** hochladen
    (Artefakt `bundle-signiert` eines Release-Laufs: `docs/ANDROID-RELEASE.md`,
    Abschnitt 7.5).
