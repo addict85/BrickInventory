@@ -184,11 +184,13 @@ window.I18N_DE = {
   'settings.error': 'Fehler',
   'api.unreachable': 'Keine Verbindung zum Server — bitte später erneut versuchen.',
   'auth.cookie_missing':
+    'Anmeldung erfolgreich, aber der Browser hat sie nicht behalten, weil die Verbindung nicht verschlüsselt ist. Bitte wende dich an die Person, die BrickInventory betreibt.',
+  'auth.cookie_missing_admin':
     'Anmeldung erfolgreich, aber der Browser hat das Sitzungs-Cookie nicht gespeichert. Die App braucht HTTPS – oder auf dem Server COOKIE_SECURE=0 (siehe README, «Ohne HTTPS»).',
   'auth.without_https': 'Verbindung unverschlüsselt: Passwort und Sitzung gehen ungeschützt durchs Netz.',
   'auth.session_expired': 'Sitzung abgelaufen — bitte erneut anmelden.',
-  'api.server_error':
-    'Der Server hat gerade ein Problem. Deine Daten sind sicher; bitte gleich noch einmal versuchen. (Fehlercode {status})',
+  'api.server_error': 'Der Server hat gerade ein Problem. Deine Daten sind sicher; bitte gleich noch einmal versuchen.',
+  'api.error_code': 'Fehlercode {status}',
   'api.unexpected': 'Etwas ist schiefgelaufen. Bitte die Seite neu laden.',
   'list.error_title': 'Die Liste konnte nicht geladen werden',
   'list.server_error':
@@ -1468,10 +1470,12 @@ window.I18N_DE = {
   'startup.throttled_title': 'Zu viele Anfragen',
   'startup.throttled_text': 'Der Server nimmt gerade keine weiteren Anfragen an. Neuer Versuch in {sek} s.',
   'startup.next_attempt': 'Neuer Versuch in {sek} s.',
-  'settings.bl.ck': 'Anwendungsschlüssel (Consumer Key)',
-  'settings.bl.cs': 'Anwendungsgeheimnis (Consumer Secret)',
-  'settings.bl.tv': 'Zugangsschlüssel (Token Value)',
-  'settings.bl.ts': 'Zugangsgeheimnis (Token Secret)',
+  'settings.bl.ck': 'Anwendungsschlüssel',
+  'settings.bl.cs': 'Anwendungsgeheimnis',
+  'settings.bl.tv': 'Zugangsschlüssel',
+  'settings.bl.ts': 'Zugangsgeheimnis',
+  'settings.bl.names':
+    'BrickLink nennt die vier Werte in dieser Reihenfolge Consumer Key, Consumer Secret, Token Value und Token Secret.',
   'wanted.added_already_da': 'Auf die Merkliste gesetzt – das Set ist schon in deiner Sammlung (×{n}).',
   'sf.codes_file': 'Als Datei speichern',
   'more.group_prices': 'Preise und Gutscheine',

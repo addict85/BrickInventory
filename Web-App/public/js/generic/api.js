@@ -35,7 +35,15 @@ function failedBody(data, status) {
     success: false,
     status,
     error: String(data.error || tRaw('api.server_error', { status })),
+    ...(data.error ? {} : { errorCode: status }),
   };
+}
+
+/** A proxy's error page or an empty body: only the status is known, and it goes behind "Details".
+ * @param {boolean} ok @param {number} status */
+function notJson(ok, status) {
+  if (ok) return { success: false, status, error: tRaw('api.unexpected') };
+  return { success: false, status, error: tRaw('api.server_error', { status }), errorCode: status };
 }
 
 /** What the session reacts to: an ended session, a password change or a second factor that is due.
@@ -74,11 +82,7 @@ export async function api(method, path, body, o = {}) {
     data = await res.json();
   } catch (_) {
     console.warn('[api]', method, path, 'response is not JSON (status ' + res.status + ')');
-    return {
-      success: false,
-      status: res.status,
-      error: res.ok ? tRaw('api.unexpected') : tRaw('api.server_error', { status: res.status }),
-    };
+    return notJson(res.ok, res.status);
   }
   const isObject = !!data && typeof data === 'object';
   if (res.status === 429 && data && isObject) data.waitSec = Number(res.headers.get('Retry-After')) || 0;

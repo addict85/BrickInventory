@@ -167,12 +167,14 @@ window.I18N_FR = {
   'settings.error': 'Erreur',
   'api.unreachable': 'Pas de connexion au serveur — réessaie plus tard.',
   'auth.cookie_missing':
+    'Connecté, mais le navigateur n’a pas conservé la connexion parce que la liaison n’est pas chiffrée. Adresse-toi à la personne qui exploite BrickInventory.',
+  'auth.cookie_missing_admin':
     'Connecté, mais le navigateur n’a pas enregistré le cookie de session. L’app nécessite HTTPS – ou COOKIE_SECURE=0 sur le serveur (voir README, « Ohne HTTPS »).',
   'auth.without_https':
     'Connexion non chiffrée : le mot de passe et la session circulent sans protection sur le réseau.',
   'auth.session_expired': 'Session expirée — reconnecte-toi.',
-  'api.server_error':
-    'Le serveur a un problème en ce moment. Tes données sont en sécurité ; réessaie sous peu. (Code d’erreur {status})',
+  'api.server_error': 'Le serveur a un problème en ce moment. Tes données sont en sécurité ; réessaie sous peu.',
+  'api.error_code': 'Code d’erreur {status}',
   'api.unexpected': 'Une erreur s’est produite. Recharge la page.',
   'list.error_title': 'La liste n’a pas pu être chargée',
   'list.server_error':
@@ -1429,10 +1431,12 @@ window.I18N_FR = {
   'startup.throttled_title': 'Trop de requêtes',
   'startup.throttled_text': 'Le serveur n’accepte pas d’autres requêtes en ce moment. Nouvel essai dans {sek} s.',
   'startup.next_attempt': 'Nouvel essai dans {sek} s.',
-  'settings.bl.ck': 'Consumer key',
-  'settings.bl.cs': 'Consumer secret',
-  'settings.bl.tv': 'Token value',
-  'settings.bl.ts': 'Token secret',
+  'settings.bl.ck': 'Clé d’application',
+  'settings.bl.cs': 'Secret d’application',
+  'settings.bl.tv': 'Clé d’accès',
+  'settings.bl.ts': 'Secret d’accès',
+  'settings.bl.names':
+    'BrickLink appelle les quatre valeurs, dans cet ordre, Consumer Key, Consumer Secret, Token Value et Token Secret.',
   'wanted.added_already_da': 'Ajouté à la liste de souhaits – ce set est déjà dans ta collection (×{n}).',
   'sf.codes_file': 'Enregistrer comme fichier',
   'more.group_prices': 'Prix et bons',

@@ -182,11 +182,13 @@ window.I18N_EN = {
   'settings.error': 'Error',
   'api.unreachable': 'No connection to the server — please try again later.',
   'auth.cookie_missing':
+    'Signed in, but the browser did not keep the sign-in because the connection is not encrypted. Please contact the person who runs BrickInventory.',
+  'auth.cookie_missing_admin':
     'Signed in, but the browser did not store the session cookie. The app needs HTTPS – or COOKIE_SECURE=0 on the server (see README, “Ohne HTTPS”).',
   'auth.without_https': 'Connection not encrypted: password and session travel unprotected over the network.',
   'auth.session_expired': 'Session expired — please sign in again.',
-  'api.server_error':
-    'The server has a problem right now. Your data is safe; please try again shortly. (Error code {status})',
+  'api.server_error': 'The server has a problem right now. Your data is safe; please try again shortly.',
+  'api.error_code': 'Error code {status}',
   'api.unexpected': 'Something went wrong. Please reload the page.',
   'list.error_title': 'The list could not be loaded',
   'list.server_error':
@@ -1448,10 +1450,12 @@ window.I18N_EN = {
   'startup.throttled_title': 'Too many requests',
   'startup.throttled_text': 'The server is not accepting further requests right now. Trying again in {sek} s.',
   'startup.next_attempt': 'Retrying in {sek} s.',
-  'settings.bl.ck': 'Consumer key',
-  'settings.bl.cs': 'Consumer secret',
-  'settings.bl.tv': 'Token value',
-  'settings.bl.ts': 'Token secret',
+  'settings.bl.ck': 'Application key',
+  'settings.bl.cs': 'Application secret',
+  'settings.bl.tv': 'Access key',
+  'settings.bl.ts': 'Access secret',
+  'settings.bl.names':
+    'BrickLink calls the four values, in this order, Consumer Key, Consumer Secret, Token Value and Token Secret.',
   'wanted.added_already_da': 'Added to the wishlist – this set is already in your collection (×{n}).',
   'sf.codes_file': 'Save as file',
   'more.group_prices': 'Prices and vouchers',

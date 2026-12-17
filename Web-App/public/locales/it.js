@@ -168,11 +168,13 @@ window.I18N_IT = {
   'settings.error': 'Errore',
   'api.unreachable': 'Nessuna connessione al server — riprova più tardi.',
   'auth.cookie_missing':
+    'Accesso effettuato, ma il browser non l’ha mantenuto perché la connessione non è cifrata. Rivolgiti alla persona che gestisce BrickInventory.',
+  'auth.cookie_missing_admin':
     'Accesso effettuato, ma il browser non ha salvato il cookie di sessione. L’app richiede HTTPS – oppure COOKIE_SECURE=0 sul server (vedi README, «Ohne HTTPS»).',
   'auth.without_https': 'Connessione non cifrata: password e sessione viaggiano senza protezione sulla rete.',
   'auth.session_expired': 'Sessione scaduta — accedi di nuovo.',
-  'api.server_error':
-    'Il server ha un problema al momento. I tuoi dati sono al sicuro; riprova tra poco. (Codice di errore {status})',
+  'api.server_error': 'Il server ha un problema al momento. I tuoi dati sono al sicuro; riprova tra poco.',
+  'api.error_code': 'Codice di errore {status}',
   'api.unexpected': 'Si è verificato un errore. Ricarica la pagina.',
   'list.error_title': 'Non è stato possibile caricare l’elenco',
   'list.server_error':
@@ -1427,10 +1429,12 @@ window.I18N_IT = {
   'startup.throttled_title': 'Troppe richieste',
   'startup.throttled_text': 'Il server non accetta altre richieste al momento. Nuovo tentativo tra {sek} s.',
   'startup.next_attempt': 'Nuovo tentativo tra {sek} s.',
-  'settings.bl.ck': 'Consumer key',
-  'settings.bl.cs': 'Consumer secret',
-  'settings.bl.tv': 'Token value',
-  'settings.bl.ts': 'Token secret',
+  'settings.bl.ck': 'Chiave applicazione',
+  'settings.bl.cs': 'Segreto applicazione',
+  'settings.bl.tv': 'Chiave di accesso',
+  'settings.bl.ts': 'Segreto di accesso',
+  'settings.bl.names':
+    'BrickLink chiama i quattro valori, in quest’ordine, Consumer Key, Consumer Secret, Token Value e Token Secret.',
   'wanted.added_already_da': 'Aggiunto alla lista dei desideri – questo set è già nella tua collezione (×{n}).',
   'sf.codes_file': 'Salva come file',
   'more.group_prices': 'Prezzi e buoni',
