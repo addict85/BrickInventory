@@ -1,11 +1,11 @@
 import { encrypt, decrypt, rekey, context } from '../infra/secret';
-import { failDomain, fileError, LANGUAGES } from '../infra/errorTexts';
+import { failDomain, fileError } from '../infra/errorTexts';
 import { GLOBAL_RULES, DESIGNS, type GlobalKey } from '../contract/globalRules';
 import * as repo from './repository/values';
 import type { DbInterface } from '../../db/database';
 import type { SettingsContext } from './context';
 import { processEvent } from '../infra/event';
-import { CURRENCY_LIST, DEFAULT_CURRENCY } from '../contract/currencies';
+import { isValidUserValue, parseGlobal, type GlobalValue, type TypedGlobalKey } from './registry';
 
 /** Stored as text; with a fallback the result is text or the fallback, never `any`. */
 export async function getSetting(k: SettingsContext, userId: number, key: string): Promise<string | null | undefined>;
@@ -51,36 +51,25 @@ export async function getGlobalSetting(k: SettingsContext, key: string, fallback
   return reveal(key, await k.repository.globalValue(key)) ?? fallback;
 }
 
-// What an account may set itself: these values land in pages, PDFs and
-// price lookups; "XYZ" as a currency would silently null out every valuation.
-export const CURRENCIES = new Set<string>(CURRENCY_LIST);
-export { DESIGNS };
-const USER_RULES: Record<string, (v: string) => boolean> = {
-  currency: v => CURRENCIES.has(v),
-  language: v => (LANGUAGES as readonly string[]).includes(v),
-  user_default_condition: v => v === 'N' || v === 'U' || v === '',
-  price_cache_ttl: v => /^\d{1,4}$/.test(v) && +v >= 1 && +v <= 8760,
-  app_theme: v => DESIGNS.includes(v),
-  remove_empty_vouchers: v => v === '0' || v === '1',
-};
+export { DESIGNS, isValidUserValue };
 
-/** Validates and writes; currency applies per household and therefore only
- * goes through setUserSetting (userSetting.ts). */
 /** Switches are stored as '1'/'0'; the app sends JSON booleans, which the contract turns into text. */
 const SWITCHES = new Set(['remove_empty_vouchers']);
 const switchValue = (v: string) => (v === 'true' ? '1' : v === 'false' ? '0' : v);
 
+/** Validates against the registry and writes; currency applies per household and therefore only
+ * goes through setUserSetting (userSetting.ts). */
 export async function writeUserSetting(k: SettingsContext, userId: number, key: string, value: unknown): Promise<void> {
   const raw = String(value).trim();
   const v = SWITCHES.has(key) ? switchValue(raw) : raw;
   if (key === 'currency') throw new Error('Currency only via setUserSetting');
-  const rule = USER_RULES[key];
-  if (rule && !rule(v)) failDomain('invalid', 'value_invalid');
+  if (!isValidUserValue(key, v)) failDomain('invalid', 'value_invalid');
   await k.repository.writeUserValue(userId, key, v);
 }
 
-export function isValidUserValue(key: string, value: string): boolean {
-  return USER_RULES[key]?.(value) ?? true;
+/** A global value as its type, with the registry's default for a missing or unreadable row. */
+export async function globalSetting<K extends TypedGlobalKey>(k: SettingsContext, key: K): Promise<GlobalValue<K>> {
+  return parseGlobal(key, await getGlobalSetting(k, key));
 }
 
 /** Own value → global default → 'N'; one place instead of three versions. */
@@ -104,8 +93,7 @@ export async function conditionForPrice(
 }
 
 export async function globalDefaultCondition(k: SettingsContext): Promise<'N' | 'U'> {
-  const g = await k.repository.globalValue('default_price_condition');
-  return g === 'U' ? 'U' : 'N';
+  return globalSetting(k, 'default_price_condition');
 }
 
 const ruleFor = (key: string) => (Object.hasOwn(GLOBAL_RULES, key) ? GLOBAL_RULES[key as GlobalKey] : undefined);
@@ -159,7 +147,7 @@ export async function syncEntryTimeZone(k: SettingsContext, zone: string): Promi
 
 /** Open only at exactly '1'; a missing row stays closed. */
 export async function registrationOpen(k: SettingsContext): Promise<boolean> {
-  return (await getGlobalSetting(k, 'registration_enabled')) === '1';
+  return globalSetting(k, 'registration_enabled');
 }
 
 /** `AND value = $3`: if another process has since written the row again, it stays as it is. */
@@ -233,7 +221,7 @@ export async function readSettings(
 ): Promise<Record<string, unknown>> {
   const raw = Object.fromEntries((await k.repository.globalValues()).map(r => [r.key, reveal(r.key, r.value)]));
   // The effective currency: both front ends would otherwise each guess a default of their own.
-  const currency = String(raw.default_currency || DEFAULT_CURRENCY);
+  const currency = parseGlobal('default_currency', raw.default_currency as string | undefined);
   return { ...globalValuesForView(raw, !!isAdmin), currency, ...(await userSettings(k, userId)) };
 }
 
@@ -251,8 +239,7 @@ export async function themeFor(
   k: SettingsContext,
   userId?: number | null,
 ): Promise<{ theme: string; preset: string; own: string | null }> {
-  const g = await getGlobalSetting(k, 'app_theme');
-  const preset = g && DESIGNS.includes(g) ? g : 'classic';
+  const preset = await globalSetting(k, 'app_theme');
   const u = userId ? await k.repository.userValue(userId, 'app_theme') : null;
   const own = u && DESIGNS.includes(u) ? u : null;
   return { theme: own ?? preset, preset, own };

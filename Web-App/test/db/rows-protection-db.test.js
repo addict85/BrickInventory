@@ -14,22 +14,22 @@
  *      “login …”
  *   M  jobs deleted from the list in 0112 → red: “jobs and
  *      credentials …”
- *   N  in createAccount() zugaenge again with bindeZugang → red: “login
+ *   N  in createAccount() zugaenge again with bound(db) → red: “login
  *      finds the token …” (token invalid, revocation deletes nothing)
- *   O  the check of the pool deleted in txStand() → red: „inSystemContext
+ *   O  the check of the pool deleted in checkFrame() → red: „inSystemContext
  *      mitten in der Transaktion …“ (ran inside it, without an error)
  *   P  the worker as before (whole run in inJobFrame(), runAsJobAccount()
- *      with imNamenVon) → red: “a job runs in the system context only if …”
+ *      keeping the caller's frame instead of asRequest()) → red: “a job runs in the system context only if …”
  *      (without marker [A,B,C], account [A,B,C])
- *   Q  only runAsJobAccount() with imNamenVon instead of asRequest → red: the same
+ *   Q  only runAsJobAccount() keeping the caller's frame instead of asRequest() → red: the same
  *      (account [A,B,C]: the caller's system context stays)
  *
  * Counter-checks system context per function (measured 14.11.2026, each on its own):
  *   R  in src/account/context.ts passkeys.desKontos and konten.accessesOfAccount again
  *      in the list of the system context → red: “an account reads its passkeys and
  *      tokens …” (account A saw the passkey and the token of C)
- *   S  pdfJobs again entirely with bindeImSystemrahmen and without `AND user_id = $2`
- *      in pdfAuftragZeile → red: “a PDF job of a foreign account …”
+ *   S  the PDF jobs again entirely with asSystem() and without `AND user_id = $2`
+ *      in their row query → red: “a PDF job of a foreign account …”
  *
  * Counter-check credentials only of the own account (migration 0114, measured 14.11.2026):
  *   T  in 0114 again `user_id = ANY (row_security_accounts())` instead of `= row_security_account()`
@@ -43,7 +43,7 @@
  *      “with account A …”, “a sub-account …”, „ohne Konto …“, “foreign user_id …”,
  *      „inSystemContext mitten …“, “a signal handler …”, “a request inherits …”;
  *      only the policy removed (RLS on) → the same and “a job …” (0 rows)
- *   B  in contextSql() (now contextProof(), db/transaction.ts) always '' → red: all subtests
+ *   B  in contextProof() (db/transaction.ts) always '' → red: all subtests
  *   C  set_config(…, false) instead of true for app.account → red: „ohne Konto …“ (the
  *      connection carries account A on) and “in the system context …”
  *   D  row_security_accounts() without the sub-accounts → red: “with account A …”,
@@ -51,7 +51,7 @@
  *   E  in inJobFrame() the marker KONTOUEBERGREIFEND not respected → red: “a job …”
  *   F  after ROLLBACK TO SAVEPOINT stand.kontext not reset → red:
  *      „inSystemContext mitten … Sicherungspunkt“ (account A saw only B)
- *   G  AsyncResource.bind left out in Benachrichtigung.listen() → red: “a
+ *   G  AsyncResource.bind left out in Notification.listen() → red: “a
  *      signal handler …” (it queries in the context of C)
  *   H  asRequest() without clearing the system context → red: “a request inherits …”
  *   I  in redeemInvitation() the currencies read without inSystemContext() →

@@ -14,7 +14,7 @@
  *      “the import skips the registration”
  *   D  (02.11.) passkey/passwort_vergessen fixed true → red: “login methods
  *      only when the server supports them” (without APP_BASE_URL true); only
- *      basisUrl() without mailConfigured() → red (without SMTP true)
+ *      mailBasisUrl() without mailConfigured() → red (without SMTP true)
  *   F  (04.11.) registration-status and /register without mailReady() → red:
  *      “without mail sending it stays closed …”; likewise the check when switching on
  *      in POST /settings removed

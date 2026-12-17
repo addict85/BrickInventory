@@ -1,17 +1,16 @@
-import { guardFor } from '../../src/account/http/inbox';
+import { accessGuards } from '../../src/account/http/inbox';
 import { pageQueue } from '../../src/account/http/requestLimits';
 import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 
 export function buildCatalogRouter(d: Pick<Services, 'account' | 'login' | 'accesses' | 'catalog'>) {
-  const { requireToken } = guardFor(d);
-  const router = contractRouter('/api/v2');
+  const router = contractRouter('/api/v2', accessGuards(d));
 
-  router.endpoint('GET /api/v2/catalog/meta', requireToken, async _req => {
+  router.endpoint('GET /api/v2/catalog/meta', async _req => {
     return await d.catalog.catalogMeta();
   });
 
-  router.endpoint('GET /api/v2/catalog/year-distribution', requireToken, async req => {
+  router.endpoint('GET /api/v2/catalog/year-distribution', async req => {
     const q = req.queryArgs;
     const years = await d.catalog.yearDistribution(
       { q: (q.q ?? '').trim(), themeId: q.theme_id || null },
@@ -20,7 +19,7 @@ export function buildCatalogRouter(d: Pick<Services, 'account' | 'login' | 'acce
     return { years };
   });
 
-  router.endpoint('GET /api/v2/catalog/sets', requireToken, pageQueue, async req => {
+  router.endpoint('GET /api/v2/catalog/sets', pageQueue, async req => {
     const q = req.queryArgs;
     const page = Math.max(1, q.page ?? 1);
     const limit = Math.min(200, Math.max(1, q.page_size ?? q.limit ?? 60));
@@ -39,7 +38,7 @@ export function buildCatalogRouter(d: Pick<Services, 'account' | 'login' | 'acce
     return { ...pageNo };
   });
 
-  router.endpoint('GET /api/v2/catalog/sets/:setNumber', requireToken, async req => {
+  router.endpoint('GET /api/v2/catalog/sets/:setNumber', async req => {
     const set = await d.catalog.catalogSet(req.apiUser.user_id, req.pathArgs.setNumber);
     // `set: null`: Rebrickable knows the number, the local catalog does not have it yet.
     if (!set) await d.catalog.checkMissingSet(req.pathArgs.setNumber);
@@ -47,7 +46,7 @@ export function buildCatalogRouter(d: Pick<Services, 'account' | 'login' | 'acce
   });
 
   // Links for a whole catalog page from one query, without a BrickLink call.
-  router.endpoint('GET /api/v2/catalog/bricklink', requireToken, async req => {
+  router.endpoint('GET /api/v2/catalog/bricklink', async req => {
     const raw = (req.queryArgs.sets ?? '').trim();
     if (!raw) {
       return { links: {} };

@@ -3,6 +3,7 @@ package ch.brickinventoryapp.data
 import ch.brickinventoryapp.data.local.EditingSender
 import ch.brickinventoryapp.data.local.Reconcile
 import ch.brickinventoryapp.data.local.SendOutcome
+import ch.brickinventoryapp.offline.CreatedSet
 import ch.brickinventoryapp.offline.Editing
 import ch.brickinventoryapp.offline.Outbox
 import ch.brickinventoryapp.offline.OutboxPlanner
@@ -34,7 +35,7 @@ internal class OutboxBench(var area: String? = "a") {
 internal class ScriptedSender : EditingSender {
     val answers = mutableMapOf<String, ArrayDeque<SendOutcome>>()
     val sent = mutableListOf<Pair<String, String>>()
-    val settled = mutableListOf<Triple<Editing, SendOutcome.Accepted, String>>()
+    val adopted = mutableListOf<Pair<CreatedSet, String>>()
     val versions = mutableMapOf<String, String>()
     var beforeSend: () -> Unit = {}
 
@@ -48,9 +49,16 @@ internal class ScriptedSender : EditingSender {
         return answers[b.target]?.removeFirstOrNull() ?: SendOutcome.Accepted(version = versions[key])
     }
 
-    override suspend fun settled(b: Editing, accepted: SendOutcome.Accepted, area: String) {
-        settled += Triple(b, accepted, area)
+    override suspend fun adopt(set: CreatedSet, area: String) {
+        adopted += set to area
     }
+}
+
+/** A sender that only answers; tests of created sets take [ScriptedSender], which records them. */
+internal fun answering(answer: suspend (Editing, String) -> SendOutcome): EditingSender = object : EditingSender {
+    override suspend fun send(b: Editing, key: String): SendOutcome = answer(b, key)
+
+    override suspend fun adopt(set: CreatedSet, area: String) = Unit
 }
 
 /** The in-memory outbox, recording the rebases and the clean-up before a run. */
@@ -58,9 +66,9 @@ internal class RecordingOutbox(private val storage: OutboxStorage) : Outbox by s
     val rebases = mutableListOf<List<String>>()
     var cleaned = mutableListOf<String>()
 
-    override suspend fun accept(area: String, id: Long, follow: Rebase?) {
+    override suspend fun accept(area: String, id: Long, follow: Rebase?, created: CreatedSet?) {
         follow?.let { rebases += listOf(area, it.entry, it.from, it.to) }
-        storage.accept(area, id, follow)
+        storage.accept(area, id, follow, created)
     }
 
     override suspend fun cleanUnreadable(area: String): Int {

@@ -5,7 +5,7 @@
  * back, the button catches up on the start immediately, and the hint disappears.
  *
  * Counter-checks (measured 05.11.2026, each alone, bundle rebuilt):
- *   A  in waitForStartup the call zeigeOffline(true) removed → red: “without
+ *   A  in waitForStartup the call showOffline(true) removed → red: “without
  *      server” (no hint after 8 s)
  *   B  knopf.onclick not set → red: “without server” (the login only came
  *      with the next tick, not immediately)

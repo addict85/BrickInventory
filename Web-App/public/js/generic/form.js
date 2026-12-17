@@ -354,3 +354,17 @@ if (typeof document !== 'undefined')
     document.addEventListener(kind, ev => {
       if (ev.target instanceof HTMLInputElement && ev.target.hasAttribute('data-date-echo')) echoDate(ev.target);
     });
+
+/**
+ * Show or re-hide a masked field (the eye button): passwords, keys of the server, the PIN of a voucher.
+ * @param {string} id
+ */
+export function toggleSecret(id) {
+  const field = /** @type {HTMLInputElement | null} */ (G(id));
+  const btn = document.querySelector(`[data-click="toggleSecret"][data-arg="${id}"]`);
+  if (!field || !btn) return;
+  const reveal = field.type === 'password';
+  field.type = reveal ? 'text' : 'password';
+  btn.setAttribute('aria-pressed', String(reveal));
+  btn.querySelector('use')?.setAttribute('href', reveal ? '#i-eye-close' : '#i-eye');
+}

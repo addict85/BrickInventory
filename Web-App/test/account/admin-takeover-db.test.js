@@ -9,7 +9,7 @@
  *   A  (22.11.2026) factorByAdmin removes the factor immediately again for a non-administrator
  *      (adminOrJustBeen check back) → red: “a normal account: password and factor also only
  *      after the deadline …” (no effective_at, factor gone at once)
- *   B  (22.11.2026) passwordByAdmin sets the password immediately (setForeignPassword) → red:
+ *   B  (22.11.2026) passwordByAdmin sets the password immediately → red:
  *      the same check, “an administrator account: announced …” and eight more (no effective_at)
  *   C  in adminOrJustBeen only is_admin → red (measured anew 16.11.): “deactivating,
  *      revoking the role and deleting …” (after revocation a password immediately instead of announced)
@@ -19,7 +19,7 @@
  *      “… whoever lost the role no longer enforces anything” (the hash was replaced)
  *   F  in the cleanup run `endAccesses` deleted → red: “an admin account: announced, effective only after the deadline, then the accesses end”
  * Counter-checks (measured 16.11.2026, each alone):
- *   G  in aktivSetzen (adminActions.ts) the announcement deleted → red: “deactivating,
+ *   G  in setActive() (adminActions.ts) the announcement deleted → red: “deactivating,
  *      revoking the role and deleting …” (deactivated immediately, no effective_at)
  *   H  in executeTeardown the branch `loeschen` routed to deactivate → red: the same check
  *      (the account stayed)

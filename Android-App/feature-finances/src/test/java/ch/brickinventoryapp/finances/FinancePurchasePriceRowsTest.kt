@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.app
+package ch.brickinventoryapp.finances
 
 import android.content.Context
 import androidx.compose.material3.MaterialTheme
@@ -8,7 +8,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
-import ch.brickinventoryapp.app.testing.Examples
 import ch.brickinventoryapp.finances.ui.screens.FinanceRoute
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.resources.R
@@ -46,7 +45,7 @@ class FinancePurchasePriceRowsTest {
 
     private val ctx: Context = ApplicationProvider.getApplicationContext()
     private val before = Locale.getDefault()
-    private val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
+    private val world = FinancesWorld(ContextTexts(ApplicationProvider.getApplicationContext()))
 
     init { Locale.setDefault(Locale.forLanguageTag("de-CH")) }
 

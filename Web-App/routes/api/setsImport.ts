@@ -1,14 +1,14 @@
 /** Adding sets in bulk and as a stream: CSV import with progress, export, adding with supplement. */
 import type express from 'express';
 import { publicError } from '../../src/infra/error';
-import { guardFor } from '../../src/account/http/inbox';
+import { accessGuards } from '../../src/account/http/inbox';
 import { accountGate } from '../../src/account/http/requestLimits';
 import { csvReceive } from '../../src/http/fileUpload';
 import { skippedHint } from '../../src/contract/csvFormat';
 import { sendCsv } from '../../src/http/csvResponse';
 import { asLanguage, responseLanguage, failDomain } from '../../src/infra/errorTexts';
 import { openStream, StreamClosed, type Stream } from '../../src/account/http/stream';
-import { loginOrTokenGuard, signedInUserId } from '../../src/account/http/login';
+import { signedInUserId } from '../../src/account/http/login';
 import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 
@@ -50,20 +50,15 @@ async function supplementInStream(
 }
 
 export function buildSetsImportRouter(d: Pick<Services, 'account' | 'login' | 'accesses' | 'sets' | 'clock'>) {
-  const { requireToken } = guardFor(d);
-  const router = contractRouter('/api/v2');
+  const router = contractRouter('/api/v2', accessGuards(d));
 
   // ── CSV import: progress as a query and as a stream ──────────────────────────
-  // 503 after 3 s instead of waiting: the status routes hang on every open
-  // page and must not pile up when the database is full.
-  const stateGuard = loginOrTokenGuard(d, { timeoutMs: 3000 });
-
-  router.endpoint('GET /api/v2/sets/import/csv/status', stateGuard, async (req, res) => {
+  router.endpoint('GET /api/v2/sets/import/csv/status', async (req, res) => {
     res.json(await d.sets.csvImportState(signedInUserId(req), req));
   });
 
   // Open streams per account are counted by accountGate('stream') for all streams together.
-  router.endpoint('GET /api/v2/sets/import/csv/stream', stateGuard, accountGate('stream'), async (req, res) => {
+  router.endpoint('GET /api/v2/sets/import/csv/stream', accountGate('stream'), async (req, res) => {
     const uid = signedInUserId(req);
     const stream = openStream(d, req, res, { onlyChanges: true, backpressure: `csv-import ${uid}` });
     // EventSource sets no headers, so the language comes as ?language=.
@@ -78,36 +73,30 @@ export function buildSetsImportRouter(d: Pick<Services, 'account' | 'login' | 'a
     await sendStatus();
   });
 
-  router.endpoint(
-    'POST /api/v2/sets/import/csv',
-    requireToken,
-    accountGate('upload'),
-    csvReceive.single('file'),
-    async req => {
-      if (!req.file) failDomain('invalid', 'no_file');
-      const { total, skipped, existing, started } = await d.sets.startSetCsvImport(
-        signedInUserId(req),
-        req.file.buffer.toString('utf-8'),
-        req.queryArgs.check === true,
-      );
-      // Skipped rows belong in the immediate response; the import continues.
-      return {
-        total,
-        started,
-        existing: existing.length,
-        existing_numbers: existing.slice(0, 20),
-        skipped: skipped.length || undefined,
-        skipped_hint: skippedHint(skipped, responseLanguage(req)) || undefined,
-      };
-    },
-  );
+  router.endpoint('POST /api/v2/sets/import/csv', accountGate('upload'), csvReceive.single('file'), async req => {
+    if (!req.file) failDomain('invalid', 'no_file');
+    const { total, skipped, existing, started } = await d.sets.startSetCsvImport(
+      signedInUserId(req),
+      req.file.buffer.toString('utf-8'),
+      req.queryArgs.check === true,
+    );
+    // Skipped rows belong in the immediate response; the import continues.
+    return {
+      total,
+      started,
+      existing: existing.length,
+      existing_numbers: existing.slice(0, 20),
+      skipped: skipped.length || undefined,
+      skipped_hint: skippedHint(skipped, responseLanguage(req)) || undefined,
+    };
+  });
 
-  router.endpoint('POST /api/v2/sets/import/csv/cancel', requireToken, async req => {
+  router.endpoint('POST /api/v2/sets/import/csv/cancel', async req => {
     await d.sets.cancelSetCsvImport(signedInUserId(req));
     return {};
   });
 
-  router.endpoint('GET /api/v2/sets/export/rebrickable', requireToken, async (req, res) => {
+  router.endpoint('GET /api/v2/sets/export/rebrickable', async (req, res) => {
     sendCsv(
       res,
       `rebrickable-sets-${d.clock.date().toISOString().substring(0, 10)}.csv`,
@@ -116,7 +105,7 @@ export function buildSetsImportRouter(d: Pick<Services, 'account' | 'login' | 'a
     );
   });
 
-  router.endpoint('POST /api/v2/sets/add-stream', requireToken, accountGate('stream'), async (req, res) => {
+  router.endpoint('POST /api/v2/sets/add-stream', accountGate('stream'), async (req, res) => {
     const e = req.input;
     const uid = signedInUserId(req);
     // Create first, then stream: an already existing set answers "exists", there is nothing to follow.
@@ -140,7 +129,7 @@ export function buildSetsImportRouter(d: Pick<Services, 'account' | 'login' | 'a
     await supplementInStream(d, openStream(d, req, res, { heartbeat: false }), req, r);
   });
 
-  router.endpoint('POST /api/v2/sets/:setNumber/parts', requireToken, async req => {
+  router.endpoint('POST /api/v2/sets/:setNumber/parts', async req => {
     return d.sets.importPartsForSet(signedInUserId(req), req.pathArgs.setNumber);
   });
   return router;

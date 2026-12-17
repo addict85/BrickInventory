@@ -5,6 +5,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -16,6 +20,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.AnnotatedString
+import ch.brickinventoryapp.login.ui.RefusedField
 import ch.brickinventoryapp.login.ui.screens.LoginActions
 import ch.brickinventoryapp.login.ui.screens.LoginScreen
 import ch.brickinventoryapp.login.ui.screens.LoginScreenState
@@ -88,6 +93,23 @@ class LoginOptionalCodeTest {
     private fun signIn() {
         compose.onNode(hasText(ctx.getString(R.string.login_button)) and hasClickAction()).performScrollTo().performClick()
         compose.waitForIdle()
+    }
+
+    /**
+     * Counter-checks: the name field's isError back to `nameMissing` alone → red “name”; the marks without the
+     * check on a standing failure → red “cleared”.
+     */
+    @Test
+    fun `a refused password marks name and password, only while the failure stands`() {
+        state = refused().copy(codeNeeded = false, refused = RefusedField.CREDENTIALS)
+        show()
+        val error = SemanticsMatcher.keyIsDefined(SemanticsProperties.Error)
+        val fields = compose.onAllNodes(hasSetTextAction())
+        fields[0].assert(error, { "name" })
+        fields[1].assert(error, { "password" })
+        state = state.copy(login = Operation.Running)
+        compose.waitForIdle()
+        compose.onAllNodes(hasSetTextAction() and error).assertCountEquals(0)
     }
 
     @Test

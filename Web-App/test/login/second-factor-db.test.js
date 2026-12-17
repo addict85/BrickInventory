@@ -3,11 +3,11 @@
  * the whole flow via the real login.
  *
  * Counter-checks (25.10., measured):
- *   A  istAktiv check removed in checkCredentials() → red: “login with second factor — played through”
- *   B  `last_step < $2` removed in pruefeCode()     → red: “login with second factor — played through”
+ *   A  isActive() check removed in checkCredentials() → red: “login with second factor — played through”
+ *   B  `last_step < $2` removed in checkCode()     → red: “login with second factor — played through”
  *   C  loginFailed removed for the wrong code      → red: “login with second factor — played through”
  *   D  hotp(): offset from the first instead of the last byte → red: RFC vectors
- *   F  (28.10.) beendeAndereZugaenge() removed on confirming → red: “login with second factor — played through”
+ *   F  (28.10.) endOther() removed on confirming → red: “login with second factor — played through”
  *   H  (01.11.) hashCode() again as bare SHA-256 → red: “login with second factor — played through”;
  *      randomBytes(7)/10 characters → red: format
  *   L  (07.12.2026) checkCode() again trying the unsalted SHA-256 of a 10-character code → red:

@@ -1,7 +1,7 @@
 /** Purchase price acquisitions; the rules live in src/collection/acquisitions.ts. */
 import { acquisitionTotals } from '../../src/inventory';
 import { Degradations } from '../../src/infra/result';
-import { viewOf, guardFor } from '../../src/account/http/inbox';
+import { viewOf, accessGuards } from '../../src/account/http/inbox';
 import type { AcquisitionKind } from '../../src/collection';
 import { contractRouter, type ContractRequest } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
@@ -56,10 +56,9 @@ const minifigKey: Key = p => [String(p.figNumber)];
 export function buildAcquisitionsRouter(
   d: Pick<Services, 'account' | 'login' | 'accesses' | 'inventory' | 'parts' | 'minifigs' | 'collection'>,
 ) {
-  const { requireToken } = guardFor(d);
-  const router = contractRouter('/api/v2');
+  const router = contractRouter('/api/v2', accessGuards(d));
 
-  router.endpoint('GET /api/v2/sets/:setNumber/acquisitions', requireToken, async req => {
+  router.endpoint('GET /api/v2/sets/:setNumber/acquisitions', async req => {
     const uid = req.apiUser.user_id;
     // Scope: in a household the purchase prices of a set often belong to several accounts.
     // If reading fails, the app shows an empty list instead of an error page;
@@ -73,25 +72,21 @@ export function buildAcquisitionsRouter(
     if (!rows) return { acquisitions: [], totals: withoutClearAmount(acquisitionTotals([])), ...ab.detail() };
     return { ...(await inAccountCurrency(d, rows, uid)), owner_user_id: uid };
   });
-  router.endpoint('PUT /api/v2/sets/:setNumber/acquisitions/:id', requireToken, change(d, 'set', setKey));
-  router.endpoint('DELETE /api/v2/sets/:setNumber/acquisitions/:id', requireToken, remove(d, 'set', setKey));
+  router.endpoint('PUT /api/v2/sets/:setNumber/acquisitions/:id', change(d, 'set', setKey));
+  router.endpoint('DELETE /api/v2/sets/:setNumber/acquisitions/:id', remove(d, 'set', setKey));
 
-  router.endpoint('GET /api/v2/parts/:partNumber/:colorId/acquisitions', requireToken, async req => {
+  router.endpoint('GET /api/v2/parts/:partNumber/:colorId/acquisitions', async req => {
     const rows = await d.parts.partAcquisitions(viewOf(req), req.pathArgs.partNumber, req.pathArgs.colorId);
     return { ...(await inAccountCurrency(d, rows, req.apiUser.user_id)), owner_user_id: req.apiUser.user_id };
   });
-  router.endpoint('PUT /api/v2/parts/:partNumber/:colorId/acquisitions/:id', requireToken, change(d, 'part', partKey));
-  router.endpoint(
-    'DELETE /api/v2/parts/:partNumber/:colorId/acquisitions/:id',
-    requireToken,
-    remove(d, 'part', partKey),
-  );
+  router.endpoint('PUT /api/v2/parts/:partNumber/:colorId/acquisitions/:id', change(d, 'part', partKey));
+  router.endpoint('DELETE /api/v2/parts/:partNumber/:colorId/acquisitions/:id', remove(d, 'part', partKey));
 
-  router.endpoint('GET /api/v2/minifigs/:figNumber/acquisitions', requireToken, async req => {
+  router.endpoint('GET /api/v2/minifigs/:figNumber/acquisitions', async req => {
     const rows = await d.minifigs.minifigAcquisitions(viewOf(req), req.pathArgs.figNumber);
     return { ...(await inAccountCurrency(d, rows, req.apiUser.user_id)), owner_user_id: req.apiUser.user_id };
   });
-  router.endpoint('PUT /api/v2/minifigs/:figNumber/acquisitions/:id', requireToken, change(d, 'fig', minifigKey));
-  router.endpoint('DELETE /api/v2/minifigs/:figNumber/acquisitions/:id', requireToken, remove(d, 'fig', minifigKey));
+  router.endpoint('PUT /api/v2/minifigs/:figNumber/acquisitions/:id', change(d, 'fig', minifigKey));
+  router.endpoint('DELETE /api/v2/minifigs/:figNumber/acquisitions/:id', remove(d, 'fig', minifigKey));
   return router;
 }

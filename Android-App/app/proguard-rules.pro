@@ -10,15 +10,8 @@
 -keep enum ch.brickinventoryapp.uistate.ScannerOrigin { *; }
 
 # ── ML Kit / Play Services ────────────────────────────────────────────────────
-# ML Kit is closed source and heavily reflective (registrars found via manifest metadata).
-# Narrower rules (registrar constructors only) still crashed release builds under R8 full
-# mode, so its packages are kept whole; that costs some APK size.
--keep class com.google.mlkit.** { *; }
--keep class com.google.android.gms.internal.mlkit_vision_barcode.** { *; }
--keep class com.google.android.gms.internal.mlkit_vision_common.** { *; }
--keep class com.google.android.gms.internal.mlkit_common.** { *; }
-# Deliberately broad: Google's code, not ours, so its names reveal nothing about the app.
--keep class com.google.android.gms.common.** { *; }
+# ML Kit and Play Services ship their own consumer rules; keeping their packages whole only cost
+# APK size. The registrars are found by name via manifest metadata, so their constructors stay.
 -keep class * implements com.google.firebase.components.ComponentRegistrar {
     <init>();
 }

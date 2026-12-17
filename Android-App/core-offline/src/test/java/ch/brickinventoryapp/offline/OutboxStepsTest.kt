@@ -89,7 +89,7 @@ class OutboxStepsTest {
         outbox.enqueue("a", edit.copy(change = QuantityChange(5)), 2, "k2")
         failing("UPDATE")
 
-        val died = runCatching { outbox.accept("a", first, Rebase(edit.entryKey, "v1", "v2")) }.exceptionOrNull()
+        val died = runCatching { outbox.accept("a", first, Rebase(edit.entryKey, "v1", "v2"), null) }.exceptionOrNull()
 
         assertTrue(died is SQLiteException)
         assertEquals(listOf("k1" to "v1", "k2" to "v1"), restarted().all("a").map { it.key to it.editing.base })
@@ -102,7 +102,7 @@ class OutboxStepsTest {
         outbox.enqueue("a", edit.copy(change = QuantityChange(5)), 2, "k2")
         outbox.enqueue("a", Editing.EditPart("3002", 5, QuantityChange(1), owner = null, base = "v1"), 3, "k3")
 
-        outbox.accept("a", first, Rebase(edit.entryKey, "v1", "v2"))
+        outbox.accept("a", first, Rebase(edit.entryKey, "v1", "v2"), null)
 
         assertEquals(listOf("k2" to "v2", "k3" to "v1"), restarted().all("a").map { it.key to it.editing.base })
     }

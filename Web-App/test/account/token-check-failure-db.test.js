@@ -6,7 +6,7 @@
  * Counter-checks (15.12.2026, each alone, then reverted):
  *   A  in requestUserId() the token lookup caught to `{ user: null }` again (as before) → red: “a failed token
  *      lookup …” (401 not_signed_in instead of 503)
- *   B  in loginOrTokenGuard() the catch back to `uid = null` → red: both “a failed … lookup” tests
+ *   B  in sessionOrTokenForFiles() the catch back to `uid = null` → red: both “a failed … lookup” tests
  *      (401 not_signed_in instead of 503)
  *   C  unanswered() rethrowing the original error instead of server_busy → red: both “a failed … lookup”
  *      tests (500 internal_error instead of 503)

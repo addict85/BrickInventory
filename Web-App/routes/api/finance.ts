@@ -1,5 +1,5 @@
 import { ERRORS, responseLanguage, errorText, type ErrorCode } from '../../src/infra/errorTexts';
-import { viewOf, guardFor } from '../../src/account/http/inbox';
+import { viewOf, accessGuards } from '../../src/account/http/inbox';
 import { singleValue } from '../../src/infra/validate';
 import { pageFrom } from '../../src/infra/page';
 import { contractRouter } from '../../src/http/contractRouter';
@@ -20,10 +20,9 @@ function translated<T extends { error?: unknown; error_code?: unknown }>(
 }
 
 export function buildFinanceRouter(d: Pick<Services, 'account' | 'login' | 'accesses' | 'finances'>) {
-  const { requireToken } = guardFor(d);
-  const router = contractRouter('/api/v2');
+  const router = contractRouter('/api/v2', accessGuards(d));
 
-  router.endpoint('GET /api/v2/finance/valuation', requireToken, async req => {
+  router.endpoint('GET /api/v2/finance/valuation', async req => {
     const data = await d.finances.valueSets(req.apiUser.user_id, viewOf(req));
     // No `rate_limit` in the response: it cost three queries per call and
     // is shown in the monitoring.
@@ -33,25 +32,25 @@ export function buildFinanceRouter(d: Pick<Services, 'account' | 'login' | 'acce
     return { total_value: data.totals.qty_avg, value_total: Number(data.totals.qty_avg), ...data, sets, ...page };
   });
 
-  router.endpoint('GET /api/v2/finance/parts-valuation', requireToken, async req => {
+  router.endpoint('GET /api/v2/finance/parts-valuation', async req => {
     const data = await d.finances.valueParts(req.apiUser.user_id, viewOf(req));
     const { entries: parts, ...page } = pageFrom(translated(data.parts, req), req.queryArgs);
     return { ...data, parts, ...page };
   });
 
-  router.endpoint('GET /api/v2/finance/minifigs-valuation', requireToken, async req => {
+  router.endpoint('GET /api/v2/finance/minifigs-valuation', async req => {
     const data = await d.finances.valueMinifigs(req.apiUser.user_id, viewOf(req));
     const { entries: figs, ...page } = pageFrom(translated(data.figs, req), req.queryArgs);
     return { ...data, figs, ...page };
   });
 
-  router.endpoint('GET /api/v2/finance/pnl', requireToken, async req => {
+  router.endpoint('GET /api/v2/finance/pnl', async req => {
     const data = await d.finances.gainAndLoss(req.apiUser.user_id, viewOf(req));
     const { entries: sets, ...page } = pageFrom(data.sets, req.queryArgs);
     return { ...data, sets, ...page };
   });
 
-  router.endpoint('GET /api/v2/finance/overview', requireToken, async req => {
+  router.endpoint('GET /api/v2/finance/overview', async req => {
     const period = periodFrom(singleValue(req.queryArgs.period, 'max'));
     return await d.finances.financeOverview(req.apiUser.user_id, viewOf(req), period);
   });

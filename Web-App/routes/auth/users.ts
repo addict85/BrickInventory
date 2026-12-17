@@ -1,6 +1,6 @@
 /** User management for administrators: every change is logged. The admin login is
  * enough; the owner decided against asking for the password again. */
-import { guardFor } from '../../src/account/http/inbox';
+import { accessGuards } from '../../src/account/http/inbox';
 import { userId, signedInUserId, userName } from '../../src/account/http/login';
 import { contractRouter } from '../../src/http/contractRouter';
 import { passwordLack, USERNAME_RE } from '../../src/account';
@@ -8,15 +8,14 @@ import type { Services } from '../../src/services';
 import { failDomain, notFound } from '../../src/infra/errorTexts';
 
 export function buildUserRouter(d: Pick<Services, 'account' | 'login' | 'accesses' | 'accountAdmin'>) {
-  const { requireApiAdmin: requireAdmin } = guardFor(d);
-  const router = contractRouter('/api/v2/auth');
+  const router = contractRouter('/api/v2/auth', accessGuards(d));
 
-  router.endpoint('GET /api/v2/auth/users', requireAdmin, async _req => {
+  router.endpoint('GET /api/v2/auth/users', async _req => {
     const users = await d.account.accountsList();
     return { users };
   });
 
-  router.endpoint('POST /api/v2/auth/users', requireAdmin, async req => {
+  router.endpoint('POST /api/v2/auth/users', async req => {
     const { username, password } = req.input;
     if (!username || !password) failDomain('invalid', 'username_password');
     if (!USERNAME_RE.test(String(username))) failDomain('invalid', 'username_invalid');
@@ -36,7 +35,7 @@ export function buildUserRouter(d: Pick<Services, 'account' | 'login' | 'accesse
     return {};
   });
 
-  router.endpoint('PUT /api/v2/auth/users/:id/admin', requireAdmin, async req => {
+  router.endpoint('PUT /api/v2/auth/users/:id/admin', async req => {
     const targetId = req.pathArgs.id;
     // Strict: "false" is truthy in JavaScript and would otherwise revoke no rights.
     const expected = req.input.is_admin;
@@ -55,7 +54,7 @@ export function buildUserRouter(d: Pick<Services, 'account' | 'login' | 'accesse
     return {};
   });
 
-  router.endpoint('PUT /api/v2/auth/users/:id/active', requireAdmin, async req => {
+  router.endpoint('PUT /api/v2/auth/users/:id/active', async req => {
     const targetId = req.pathArgs.id;
     const expected = req.input.is_active;
     if (targetId === userId(req)) failDomain('invalid', 'deactivate_own_account');
@@ -65,7 +64,7 @@ export function buildUserRouter(d: Pick<Services, 'account' | 'login' | 'accesse
   });
 
   // For registrations whose confirmation mail never arrived: the administrator vouches for the address.
-  router.endpoint('PUT /api/v2/auth/users/:id/approve', requireAdmin, async req => {
+  router.endpoint('PUT /api/v2/auth/users/:id/approve', async req => {
     const targetId = req.pathArgs.id;
     if (!(await d.account.accountExists(targetId))) notFound('user_not_found');
     await d.accountAdmin.unlockRegistration(signedInUserId(req), targetId);
@@ -73,7 +72,7 @@ export function buildUserRouter(d: Pick<Services, 'account' | 'login' | 'accesse
   });
 
   /** Without the target's current password: the administrator sets a new one. */
-  router.endpoint('PUT /api/v2/auth/users/:id/password', requireAdmin, async req => {
+  router.endpoint('PUT /api/v2/auth/users/:id/password', async req => {
     const { password } = req.input || {};
     const targetId = req.pathArgs.id;
     if (targetId === userId(req)) failDomain('invalid', 'own_account_password');
@@ -85,13 +84,13 @@ export function buildUserRouter(d: Pick<Services, 'account' | 'login' | 'accesse
     return r.effectiveFrom ? { effective_at: r.effectiveFrom.toISOString() } : {};
   });
 
-  router.endpoint('DELETE /api/v2/auth/users/:id', requireAdmin, async req => {
+  router.endpoint('DELETE /api/v2/auth/users/:id', async req => {
     const effective = await d.account.removeAccount(req.pathArgs.id, signedInUserId(req));
     return effective ? { effective_at: effective.toISOString() } : {};
   });
 
   // Emergency exit when phone AND recovery codes are gone.
-  router.endpoint('DELETE /api/v2/auth/users/:id/second-factor', requireAdmin, async req => {
+  router.endpoint('DELETE /api/v2/auth/users/:id/second-factor', async req => {
     const id = req.pathArgs.id;
     if (id === userId(req)) failDomain('invalid', 'own_second_factor');
     const r = await d.accountAdmin.factorByAdmin(signedInUserId(req), id);

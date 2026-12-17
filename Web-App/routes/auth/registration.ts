@@ -4,6 +4,7 @@ import { ipThrottle } from '../../src/account/http/login';
 import { asLanguage, LANGUAGES, errorText, responseLanguage, failDomain } from '../../src/infra/errorTexts';
 import { hintWithoutBaseUrl } from '../../src/infra/baseUrl';
 import { contractRouter, type OpenRequest, type Reply } from '../../src/http/contractRouter';
+import { accessGuards } from '../../src/account/http/inbox';
 import { passwordLack, USERNAME_RE, emailValid, nameValid } from '../../src/account';
 import { relyingParty } from '../../src/factors';
 import type { Services } from '../../src/services';
@@ -22,7 +23,7 @@ function registrationShortfall(e: OpenRequest<'POST /api/v2/auth/register'>['inp
 type Deps = Pick<Services, 'settings' | 'mail' | 'account' | 'login' | 'accesses' | 'registration' | 'config'>;
 
 export function buildRegistrationRouter(d: Deps) {
-  const router = contractRouter('/api/v2/auth');
+  const router = contractRouter('/api/v2/auth', accessGuards(d));
   router.endpoint('GET /api/v2/auth/registration-status', (req, res) => getAuthRegistrationStatus(d, req, res));
   router.endpoint('POST /api/v2/auth/register', ipThrottle(d, 'register', 5, 60 * 60 * 1000), req =>
     postAuthRegister(d, req),
@@ -85,7 +86,7 @@ async function postAuthRegister(d: Deps, req: OpenRequest<'POST /api/v2/auth/reg
   const lack = registrationShortfall(req.input);
   if (lack || !username || !email || !password) failDomain('invalid', lack ?? 'registration_fields');
   // Counts every attempt, whether the address exists or not: the rejection reveals nothing.
-  const target = await d.login.targetThrottled('register-ziel', email, 3, 60 * 60 * 1000);
+  const target = await d.account.targetThrottled('register-ziel', email, 3, 60 * 60 * 1000);
   if (target) failDomain('too_many', 'too_many_requests', { minutes: target.waitMin });
   const sent = await d.registration.tryRegistration({
     username,

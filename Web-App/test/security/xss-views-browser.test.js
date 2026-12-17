@@ -3,7 +3,7 @@
  * rendered through the main views, in real Chrome.
  *
  * Counter-checks (measured):
- *   A  in the collection tile name (collection.js) the name put in ungeprueft()
+ *   A  in the collection tile name (collection.js) the name put in rawHtml()
  *      (before the rework: esc() removed) → red: „Sammlung“ with img[onerror]
  *   B  esc() removed in the storage location field (storage-locations.js) (before the rework) → red:
  *      „Lagerorte“

@@ -8,8 +8,8 @@
  * 03.11.2026, A and B again on 01.12.2026 against `docker compose config`, each alone):
  *   A  mem_limit deleted for caddy → red: “every service has limits" (caddy)
  *   B  ./keys for jobs again without :ro → red: “… read-only" (jobs)
- *   C  in the script the check for the old key deleted → red: “an
- *      old key in data/ stays the only one"
+ *   C  in the script the branch for the old key deleted → red: “an old key in data/
+ *      is copied into the key folder" (a fresh key instead of the old one)
  *   D  in the script `umask 077` and `chmod 400` deleted → red: “only the
  *      owner reads it"
  *   E  `|| true` after chown/chmod removed → red: “a chown that CIFS refuses
@@ -130,13 +130,15 @@ test('the key is created once, only the owner reads it', t => {
   assert.equal(fs.readFileSync(file, 'utf8'), firstOne, 'a second run replaces the key');
 });
 
-test('an old key in data/ stays the only one', t => {
+test('an old key in data/ is copied into the key folder', t => {
   const { location, lauf: run, file } = sandbox();
   t.after(() => fs.rmSync(location, { recursive: true, force: true }));
-  fs.writeFileSync(path.join(location, 'data', '.datenschluessel'), Buffer.alloc(32, 7).toString('base64'));
+  const previous = Buffer.alloc(32, 7).toString('base64');
+  fs.writeFileSync(path.join(location, 'data', '.datenschluessel'), previous);
   const r = run();
   assert.equal(r.status, 0, r.stderr);
-  assert.equal(fs.existsSync(file), false, 'a second key next to the old one');
+  assert.equal(fs.readFileSync(file, 'utf8'), previous, 'a second key next to the old one');
+  assert.equal(fs.statSync(file).mode & 0o777, 0o400);
 });
 
 test('a chown that CIFS refuses does not stop the key from being created', t => {

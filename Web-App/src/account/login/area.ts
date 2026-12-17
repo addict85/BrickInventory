@@ -1,7 +1,7 @@
 /** The sign-in facade: credentials check, tokens and their rotation, QR pairing, new-device notices. */
 import { bound, type Inspect } from '../../infra/area';
 import type { DevicesServices } from '../../devices';
-import { accountThrottled, confirmThrottled, targetThrottled } from '../credentials';
+import { confirmThrottled } from '../credentials';
 import {
   checkToken,
   confirmPairing,
@@ -49,8 +49,6 @@ export function createLogin(a: AccountDependencies, inspect?: Inspect<AccountCon
       pairingState: bound(k)(pairingState),
       confirmPairing: bound(k)(confirmPairing),
       rejectPairing: bound(k)(rejectPairing),
-      targetThrottled: bound(k)(targetThrottled),
-      accountThrottled: bound(k)(accountThrottled),
       confirmThrottled: bound(k)(confirmThrottled),
       // The HTTP side (http/) has no context; it measures sessions and proofs with the same time.
       clock: k.clock,

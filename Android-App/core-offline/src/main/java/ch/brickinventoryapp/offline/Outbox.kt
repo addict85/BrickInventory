@@ -22,7 +22,7 @@ public data class OutboxItem(
  * area, in the order of enqueuing. On the device a Room table, so that
  * they survive a restart of the app; what the server rejected moves to [DiscardedItems].
  */
-public interface Outbox : DiscardedItems, HeldItems {
+public interface Outbox : DiscardedItems, HeldItems, CreatedSets {
     /**
      * An edit the server rejected; [target] names it for the hint („10001-1“).
      * [unreadable]: the item could no longer be read after an update and never went out.
@@ -32,7 +32,7 @@ public interface Outbox : DiscardedItems, HeldItems {
         val target: String,
         val message: String,
         val httpCode: Int?,
-        val unreadable: Boolean = false
+        val unreadable: Boolean = false,
     )
 
     public fun count(area: String): Flow<Int>
@@ -52,11 +52,11 @@ public interface Outbox : DiscardedItems, HeldItems {
     public suspend fun empty()
 
     /**
-     * Takes the accepted [id] out and lets later items of [follow]'s entry carry its new version, as one step:
-     * dying in between would leave them on the old version, and the server would answer the device's own edit
-     * with a conflict.
+     * Takes the accepted [id] out, lets later items of [follow]'s entry carry its new version and records [created],
+     * as one step: dying in between would leave the followers on the old version (the server would answer the
+     * device's own edit with a conflict) or forget which set the server made of the queued number.
      */
-    public suspend fun accept(area: String, id: Long, follow: Rebase?)
+    public suspend fun accept(area: String, id: Long, follow: Rebase?, created: CreatedSet?)
 
     /**
      * Takes [id] out of the outbox, records [discarded] and keeps [held], as one step on the device: dying between
@@ -65,11 +65,26 @@ public interface Outbox : DiscardedItems, HeldItems {
     public suspend fun settle(area: String, id: Long, held: HeldItem?, discarded: DiscardedItem?)
 }
 
+/** What [Outbox.accept] recorded until the local list has taken the server's row. */
+public interface CreatedSets {
+    /** Sets created by an accepted item whose server row the local list has not taken yet; oldest first. */
+    public suspend fun createdSets(area: String): List<CreatedSet>
+
+    /** The local list has taken [id]'s server row (or the full reload will): forget it. */
+    public suspend fun adopted(area: String, id: String)
+}
+
 /**
  * Later items of [entry] made on version [from] now carry [to]: the own edit before them went through,
  * and its new version is no change from elsewhere.
  */
 public data class Rebase(val entry: String, val from: String, val to: String)
+
+/**
+ * The server created set [created] for an item queued as [requested]; [id] is the item's key. Kept on disk until
+ * the local row has been replaced, so that a restart right after the send still swaps the bare local tile.
+ */
+public data class CreatedSet(val id: String, val requested: String, val created: String)
 
 /**
  * Edits the server did not take over, until the user decides — even across a restart. On the device

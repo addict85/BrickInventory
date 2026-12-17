@@ -1,5 +1,5 @@
 import type { DbInterface } from '../../../db/database';
-import type { BlKind } from '../readPort';
+import { rbColorsTable, type BlKind } from '../readPort';
 
 /** NULLIF(bl, rb) is THE one spelling for "no differing number";
  * a second form would mean two statements for the same thing. */
@@ -44,11 +44,6 @@ export async function writeBlNumbers(
      ${ONLY_FILL_EMPTY}`,
     [kind, rbIds, blIds],
   );
-}
-
-/** DO NOTHING: the note "looked up" does not overwrite a mapping that was found. */
-export async function noteLookedUp(db: DbInterface, kind: BlKind, rbId: string): Promise<void> {
-  await db.run('INSERT INTO bl_mapping (type, rb_id, bl_id) VALUES ($1,$2,NULL) ON CONFLICT DO NOTHING', [kind, rbId]);
 }
 
 /** The own row of the accounts `accounts` (in their order) before the shared one. */
@@ -103,6 +98,18 @@ export function effectiveNumbers(db: DbInterface, kind: BlKind, rbIds: string[],
   );
 }
 
-export async function writeBlColorNumber(db: DbInterface, colorId: number, blColorId: number): Promise<void> {
-  await db.run('UPDATE rb_colors SET bl_color_id = $1 WHERE id = $2', [blColorId, colorId]);
+/** Only colors the catalog knows: the CSV import creates the rows, the sync adds the number. */
+export async function writeBlColorNumbers(db: DbInterface, colorIds: number[], blColorIds: number[]): Promise<void> {
+  await db.run(
+    `UPDATE ${rbColorsTable()} rb_colors SET bl_color_id = x.bl
+       FROM unnest($1::int[], $2::int[]) AS x(id, bl)
+      WHERE rb_colors.id = x.id AND rb_colors.bl_color_id IS DISTINCT FROM x.bl`,
+    [colorIds, blColorIds],
+  );
+}
+
+export function blColorNumbers(db: DbInterface) {
+  return db.all<{ id: number; bl_color_id: number }>(
+    `SELECT id, bl_color_id FROM ${rbColorsTable()} rb_colors WHERE bl_color_id IS NOT NULL`,
+  );
 }

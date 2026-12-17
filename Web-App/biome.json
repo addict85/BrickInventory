@@ -146,6 +146,10 @@
       "includes": ["public/js/**"]
     },
     {
+      "path": "./biome/ui-url-attributes.grit",
+      "includes": ["public/js/**"]
+    },
+    {
       "path": "./biome/ui-api-wrapper.grit",
       "includes": [
         "public/js/**",

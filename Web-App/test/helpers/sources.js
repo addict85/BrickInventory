@@ -112,7 +112,7 @@ function areaPage(area) {
 }
 
 /** Records what the images note (rememberUsed, src/images/imageDemand.ts): at the buffer
- *  itself, so that every path there counts. `ende()` stops again. */
+ *  itself, so that every path there counts. `end()` stops again. */
 /** @param {any} [context] @returns {{ notes: [string, string][], end: () => void }} */
 function imageNotes(context = testContext('images')) {
   const buffer = context.compartments.slot('image_demand:buffer', () => new Map());
@@ -125,7 +125,7 @@ function imageNotes(context = testContext('images')) {
   return { notes, end: () => delete buffer.set };
 }
 
-/** Like the former xBereich(): services of a scope, read access falls back to its context.
+/** Services of a scope; read access falls back to its context.
  *  Writing goes to the services. */
 /** @param {string} area @returns {any} */
 function testArea(area) {

@@ -128,6 +128,7 @@ private fun NavGraphBuilder.loginTarget(navigation: LoginNavigation) {
                 state = LoginScreenState(
                     serverUrl = state.serverUrl,
                     login = loginUiState.login,
+                    refused = loginUiState.refused,
                     qrConfirmation = loginUiState.qrConfirmation,
                     codeNeeded = loginUiState.codeNeeded,
                     form = loginUiState.form,

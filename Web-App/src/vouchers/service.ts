@@ -307,7 +307,7 @@ export async function checkBalance(k: VoucherContext, uid: number, id: number): 
   const old = await existing(k, uid, id);
   if (!old.pin) failDomain('invalid', 'balance_pin_missing');
   const country = String(
-    (await k.settings.globalValue('voucher_country', '')) ||
+    (await k.settings.globalSetting('voucher_country')) ||
       countryForCurrency(await k.settings.userValue(uid, 'currency', DEFAULT_CURRENCY)),
   );
   if (!countryAllowed(country)) failDomain('invalid', 'balance_country_invalid');

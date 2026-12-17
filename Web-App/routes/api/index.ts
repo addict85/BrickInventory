@@ -55,9 +55,9 @@ export function buildApiRouter(
     | 'clock'
   >,
 ) {
-  const router = contractRouter('/api/v2');
+  const router = contractRouter('/api/v2', null);
 
-  router.attachOne(buildSetupRouter(d)); // /setup/state (public, see loginAtInbox)
+  router.attachOne(buildSetupRouter(d)); // /setup/state (public)
   router.attachOne(buildPdfRouter(d)); // /sets/partslist-pdf/*
   router.attachOne(buildSetsRouter(d)); // /sets, /sets/barcode, /sets/:setNumber/*
   router.attachOne(buildSetsStorageRouter(d)); // /storage, /alerts, /sets/:setNumber/{storage,alert}
@@ -75,7 +75,7 @@ export function buildApiRouter(
   router.attachOne(buildTrashRouter(d)); // /trash — deleted items (see 0041)
   router.attachOne(buildDeviceRouter(d)); // /device — the app's device key and step release (see 0103)
   router.attachOne(buildSharesRouter(d)); // /shares — the owner's read-only shares
-  router.attachOne(buildShareGuestRouter(d)); // /share — the guest of a share (public, see loginAtInbox)
+  router.attachOne(buildShareGuestRouter(d)); // /share — the guest of a share (access 'guest')
   router.attachOne(buildMiscRouter(d)); // /stats + endpoint overview under /
   return router;
 }

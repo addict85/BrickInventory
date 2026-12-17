@@ -3,11 +3,11 @@
  * request; catalog, image and market price are fetched by the job „nacharbeit/ergaenzen“.
  *
  * Counter-checks (measured 09.11.2026, each on its own):
- *   A  the call repo.addLockSet() removed in setErfassen() → red:
+ *   A  the call repo.addLockSet() removed in acquireSet() → red:
  *      “added concurrently, created exactly once” (8 instead of 1 'added')
- *   B  in setErfassen() `await setAngaben(sn)` inserted before creating → red:
+ *   B  in acquireSet() `await setAngaben(sn)` inserted before creating → red:
  *      “the request asks no network …” (network calls 1 instead of 0)
- *   C  enqueue() left out in setErfassen() → red: “… and enqueues the job”
+ *   C  enqueue() left out in acquireSet() → red: “… and enqueues the job”
  *   D  in setSupplement() the loop over the acquisitions without a price removed →
  *      red: “the job completes catalog and purchase price” (price null)
  *   E  (10.11.) in rememberCatalogPlaceholder() (src/catalog/repository/setMaster.ts) the

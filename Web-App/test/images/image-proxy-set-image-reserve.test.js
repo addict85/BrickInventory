@@ -7,7 +7,7 @@
  * setImageComplete()/bildVormerken() deleted → red: “a missing set image is reserved”.
  * Counter-check (08.11.2026): the call storeAsSetImage() deleted in passThroughImage()
  * → red: “what the proxy has lies under images/sets afterwards”.
- * Counter-checks (09.11.2026): bildVormerken() again before deliverFromCache() and
+ * Counter-checks (09.11.2026): imageOnceReserve() called again before deliverFromCache() and
  * the throttle, without reserveOnce() → red: “one note per set” (3 instead of 1)
  * and “above the throttle the note stays out” (1 instead of 0).
  */

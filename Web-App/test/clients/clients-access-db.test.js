@@ -5,8 +5,8 @@
  *
  * Counter-checks (measured on 14.11.2026):
  *   A  in clients/rebrickable.ts a module-wide `let _z` set by every
- *      createRebrickable(z) and read in getRbKey() instead of `z` (the former
- *      verdrahteKlienten(): the last one wins) → red: “two clients …”
+ *      createRebrickable(z) and read in getRbKey() instead of `z` (the last
+ *      one wins) → red: “two clients …”
  *      (both fetches carried “key zweiter”)
  *   B  in createForeignSources() `key: async () => ''` → red: “via the
  *      services fetches carry …” (no fetch, result null)

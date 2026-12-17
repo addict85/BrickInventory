@@ -1,18 +1,17 @@
 /** /api/v2/shares — the owner's read-only shares (src/shares). */
-import { guardFor } from '../../src/account/http/inbox';
+import { accessGuards } from '../../src/account/http/inbox';
 import { requireStepUp } from '../../src/account/http/stepUp';
 import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 
 export function buildSharesRouter(d: Pick<Services, 'account' | 'login' | 'accesses' | 'shares'>) {
-  const { requireToken } = guardFor(d);
-  const router = contractRouter('/api/v2');
+  const router = contractRouter('/api/v2', accessGuards(d));
 
-  router.endpoint('GET /api/v2/shares', requireToken, req => d.shares.listShares(req.apiUser.user_id));
+  router.endpoint('GET /api/v2/shares', req => d.shares.listShares(req.apiUser.user_id));
 
   // Creating and extending open lasting access: a fresh proof first, then a notice with "lock the
   // account", so a captured session cannot hand itself a reader that outlives the lock.
-  router.endpoint('POST /api/v2/shares', requireToken, async (req, res) => {
+  router.endpoint('POST /api/v2/shares', async (req, res) => {
     await requireStepUp(d, req, res);
     const uid = req.apiUser.user_id;
     const me = req.apiUser.username ?? (await d.account.accountSummary(uid))?.username ?? '';
@@ -21,7 +20,7 @@ export function buildSharesRouter(d: Pick<Services, 'account' | 'login' | 'acces
     return { share };
   });
 
-  router.endpoint('POST /api/v2/shares/:id/extend', requireToken, async (req, res) => {
+  router.endpoint('POST /api/v2/shares/:id/extend', async (req, res) => {
     await requireStepUp(d, req, res);
     const uid = req.apiUser.user_id;
     const share = await d.shares.extendShare(uid, req.pathArgs.id, req.input.valid_days);
@@ -29,11 +28,11 @@ export function buildSharesRouter(d: Pick<Services, 'account' | 'login' | 'acces
     return { share };
   });
 
-  router.endpoint('POST /api/v2/shares/:id/revoke', requireToken, async req => ({
+  router.endpoint('POST /api/v2/shares/:id/revoke', async req => ({
     share: await d.shares.revokeShare(req.apiUser.user_id, req.pathArgs.id),
   }));
 
-  router.endpoint('POST /api/v2/shares/:id/resend', requireToken, async req => ({
+  router.endpoint('POST /api/v2/shares/:id/resend', async req => ({
     share: await d.shares.resendShare(req.apiUser.user_id, req.pathArgs.id),
   }));
   return router;

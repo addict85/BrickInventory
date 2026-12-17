@@ -6,11 +6,11 @@
  * Counter-checks (measured on 30.10.2026):
  *   A  in tlsStatusFrom() hashed over the whole certificate (zert.raw) instead of over SPKI
  *      → red: “fingerprint = Base64 SHA-256 of the SPKI …”
- *   B  in tlsStand() the cache not bound to mtime → red:
+ *   B  in tlsState() the cache not bound to mtime → red:
  *      “/ca.crt, settings and QR code …” (old fp after swapping the file)
  *   C  the https condition for `fp` removed in /qr-token → red: the same
  *      check (fp for the http address)
- *   D  cookieSafe() without hinterTls → red: “cookie only over TLS …”
+ *   D  cookieSafe() without behindTls → red: “cookie only over TLS …”
  *   E  (09.11.2026) zert_sha256 from the SPKI instead of from the whole certificate →
  *      red: “for comparison on the device …”
  *   F  (14.11.2026, HTTPS only now) in /ca.crt the refusal without req.secure

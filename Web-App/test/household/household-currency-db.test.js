@@ -7,12 +7,12 @@
  * Counter-checks (measured 01.11.2026):
  *   A  in setzeHaushaltswaehrung only write the own account → red: “the
  *      main account's change applies in the whole household”
- *   C  the check hatHauptkonto() removed → red: “a sub-account does not change the
+ *   C  the check hasMainAccount() removed → red: “a sub-account does not change the
  *      household currency”
  *   D  the throttle removed → red: “at most five changes per hour”
- *   E  (02.11.2026) eigenerHaushalt() undirected again (over main AND
+ *   E  (02.11.2026) ownHousehold() undirected again (over main AND
  *      sub-accounts) → red: “a shared sub-account does not pull a foreign main account along” (Missing expected rejection: erik changes along)
- *   F  (02.11.2026) the check fremdGeteilt() removed → red: the same
+ *   F  (02.11.2026) the check sharedWithForeignMain() removed → red: the same
  *      check (Missing expected rejection: dora changes without erik)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.

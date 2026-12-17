@@ -12,8 +12,8 @@
  *   C  passwordFits() calls bcrypt.compare in the main thread again → red: “login checks old bcrypt hashes via the pool”
  *   D  in naechster() the idle timer deleted → red: “an idle
  *      worker ends after the idle time” (1 instead of 0 workers)
- *   E  bcryptArbeiter() without the upper limit 4 → red: “without a worker file the main thread computes”;
- *      without `kontingent` → red: “64 cores, quota 1”
+ *   E  bcryptWorkers() without the upper limit 4 → red: “without a worker file the main thread computes”;
+ *      without `quota` → red: “64 cores, quota 1”
  *   F  quotaCores() reads only cgroup v1 → red: “cgroup v2: 1.5 cores”
  */
 const test = require('node:test');

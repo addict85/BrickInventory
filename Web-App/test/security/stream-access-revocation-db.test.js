@@ -1,7 +1,7 @@
 /**
  * An open stream ends as soon as its access ends: logging out the token or
  * the session, new session version (all sessions ended). Checked on the
- * CSV progress stream of the real app (baueApp); the tick without an event (revocation
+ * CSV progress stream of the real app (buildApp); the tick without an event (revocation
  * in another process) on watchViaAccess() with a short tick.
  *
  * Counter-checks (measured 12.11.2026, each on its own):

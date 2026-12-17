@@ -4,8 +4,10 @@ import androidx.lifecycle.SavedStateHandle
 import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testHouseholdRepository
+import ch.brickinventoryapp.data.testing.testLoginTrust
 import ch.brickinventoryapp.data.testing.testManagementRepository
 import ch.brickinventoryapp.data.testing.testPartsRepository
+import ch.brickinventoryapp.data.testing.testPasskeyOrigin
 import ch.brickinventoryapp.data.testing.text
 import ch.brickinventoryapp.dataapi.session.LoginStore
 import ch.brickinventoryapp.dataapi.session.RequestBinding
@@ -13,6 +15,7 @@ import ch.brickinventoryapp.login.ui.LoginForm
 import ch.brickinventoryapp.login.ui.PasskeyQuery
 import ch.brickinventoryapp.login.ui.PasskeyResult
 import ch.brickinventoryapp.login.ui.QrAccount
+import ch.brickinventoryapp.login.ui.RefusedField
 import ch.brickinventoryapp.login.ui.SetupCheck
 import ch.brickinventoryapp.login.ui.viewmodel.LoginSession
 import ch.brickinventoryapp.login.ui.viewmodel.LoginViewModel
@@ -189,10 +192,11 @@ class LoginViewModelTest {
         return t.track(
             LoginViewModel(
                 LoginSession(t.session, viewport, store, logout, NetworkAddressRules, RequestBinding.NONE),
-                QrPinRules(store, { it in roots }, NetworkAddressRules, question),
+                QrPinRules(store, testLoginTrust(question) { it in roots }, NetworkAddressRules),
                 testAccountRepository(t.api),
                 saved,
-                testManagementRepository(t.api)
+                testManagementRepository(t.api),
+                testPasskeyOrigin(),
             )
         )
     }
@@ -318,6 +322,30 @@ class LoginViewModelTest {
         assertTrue("Sentence of the server", vm.loginState.value.login.errorMessage != null)
         assertEquals("Code fehlt", vm.loginState.value.login.errorMessage.text)
         assertTrue(store.log.none { it.startsWith("token:") })
+    }
+
+    /**
+     * Counter-checks: `refused` on the plain 401 left null → red “a wrong password”; CODE set without a
+     * code sent → red “the first ask for a code”; CREDENTIALS for every failure → red “a server error”.
+     */
+    @Test
+    fun `only a refusal of what was typed marks the fields`() {
+        val vm = vm()
+        paths.codes["/api/v2/auth/login"] = 500
+        paths.responses["/api/v2/auth/login"] = """{"success":false,"error":"kaputt"}"""
+        vm.password.login("brickfan", "geheim")
+        assertNull("a server error says nothing about the fields", vm.loginState.value.refused)
+
+        paths.codes["/api/v2/auth/login"] = 401
+        paths.responses["/api/v2/auth/login"] = """{"success":false,"error":"Falsch"}"""
+        vm.password.login("brickfan", "falsch")
+        assertEquals("a wrong password marks name and password", RefusedField.CREDENTIALS, vm.loginState.value.refused)
+
+        paths.responses["/api/v2/auth/login"] = """{"success":false,"second_factor":true,"error":"Code fehlt"}"""
+        vm.password.login("brickfan", "geheim")
+        assertNull("the first ask for a code marks nothing", vm.loginState.value.refused)
+        vm.password.login("brickfan", "geheim", code = "000000")
+        assertEquals("a wrong code marks the code field", RefusedField.CODE, vm.loginState.value.refused)
     }
 
     /** Counter-check (01.12.2026): forgetCode() left empty → red here (the code field stayed). */

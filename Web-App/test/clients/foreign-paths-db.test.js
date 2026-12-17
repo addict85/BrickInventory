@@ -8,7 +8,7 @@
  * intercepted https.get.
  *
  * Counter-checks (measured on 30.10.2026):
- *   A  in getAllSetPartsApi() again `${n}` instead of `${pathSegment(n)}` → red:
+ *   A  in fetchSetParts() (clients/rebrickable.ts) again `${n}` instead of `${pathSegment(n)}` → red:
  *      “leaves the path segment”
  *   B  pathSegment() without the check for dot segments → red: ““..” gets through”
  *   C  (05.11.2026) setNumber in PATH without pattern (TEXT) → red: “gets through at the

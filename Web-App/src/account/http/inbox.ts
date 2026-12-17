@@ -1,14 +1,16 @@
 /** The guards of the API entrance: who may pass without login, the blocks before a password change or a
- * missing second factor, and requireToken/requireApiAdmin, which bundle login and is_admin so no admin
- * endpoint omits the check. The entrance (startup/app.ts) and every router take the same ones. */
+ * missing second factor, and the guards the contract router puts in front of `login` and `admin` routes.
+ * The entrance (startup/app.ts) and every router take the same ones. */
 import type { Request, Response, NextFunction } from 'express';
 import { errorMessage } from '../../infra/error';
 import { log } from '../../infra/log';
 import { DomainError, failDomain } from '../../infra/errorTexts';
-import { guard } from '../../http/contractRouter';
+import { guard, type AccessGuards } from '../../http/contractRouter';
+import { CONTRACT, routeForRequest } from '../../contract';
+import type { Route } from '../../contract/base';
 import type { Viewer } from '../../household';
 import type { AccountEdge } from '../area';
-import { loginOrTokenGuard, requestUserId, sendTokenRejection, secondFactorRequired } from './login';
+import { sessionOrTokenForFiles, requestUserId, sendTokenRejection, secondFactorRequired } from './login';
 import { requireRelease } from './stepGuard';
 import { proofRefusal } from './requestProof';
 
@@ -23,68 +25,20 @@ export function bearerToken(req: { headers: { authorization?: string | undefined
   return auth.startsWith('Bearer ') ? auth.slice(7) : null;
 }
 
-/** Everything else requires login right at the entrance: a new route that forgets its own protection is thereby closed,
- * not open. Exact paths instead of patterns, so the Caddyfile (`@anmeldung`) and the app's sign-in screens can be held
- * against this list (test/security/public-entrance-db.test.js). */
-export const PUBLIC_ROUTES: ReadonlyArray<string> = [
-  'GET /settings/theme',
-  // The login page uses it to check what is still missing before the first d.account.
-  'GET /setup/state',
-  'GET /auth/me',
-  'GET /auth/registration-status',
-  'POST /auth/login',
-  'POST /auth/logout',
-  'POST /auth/qr-login',
-  'POST /auth/qr-login/collect',
-  'POST /auth/qr-login/discard',
-  'POST /auth/register',
-  'POST /auth/forgot-password',
-  'POST /auth/reset-password',
-  'POST /auth/resend-confirmation',
-  'POST /auth/confirm-email',
-  'POST /auth/confirm-email/preview',
-  // Checks itself: an unlimited token after the mandatory deadline only applies there.
-  'POST /auth/rotate-token',
-  'POST /auth/cancel-takeover',
-  'POST /auth/approve-login',
-  'POST /auth/email-not-me',
-  'POST /auth/lock-account',
-  'POST /auth/passkey/login',
-  'POST /auth/passkey/login/options',
-  // The guest of a read-only share has no account; the routes check the guest session themselves.
-  'POST /share/open',
-  'POST /share/confirm',
-  'POST /share/logout',
-  'GET /share/info',
-  'GET /share/sets',
-  'GET /share/stats',
-  'GET /share/parts',
-  'GET /share/parts/stats',
-  'GET /share/parts/colors',
-  'GET /share/parts/categories',
-  'GET /share/parts/manual',
-  'GET /share/minifigs',
-  'GET /share/minifigs/stats',
-  'GET /share/minifigs/manual',
-  'GET /share/wanted',
-  'GET /share/finances',
-  'GET /share/finances/sets',
-  'GET /share/finances/parts',
-  'GET /share/finances/minifigs',
-  'GET /share/finances/overview',
-];
-const PUBLIC = new Set(PUBLIC_ROUTES);
-
-/** `path` relative to /api/v2, where the entrance is mounted; HEAD counts as GET because Express answers
- * it with the GET route. */
-/** The guest's detail reads, one segment per path argument; the guard checks the guest session. */
-const GUEST_DETAIL =
-  /^\/share\/(sets\/[^/]+(\/price-history|\/acquisitions|\/(instructions|uploads)\/\d+)?|parts\/[^/]+\/[^/]+|minifigs\/[^/]+|wanted\/[^/]+)$/;
-
+/** Open at the entrance is what the contract opens (`public` and `guest`; the guest routes check the guest
+ * session themselves); everything else needs a login there, so a route is closed unless its entry says
+ * otherwise. `path` is relative to /api/v2, where the entrance is mounted; HEAD counts as GET because
+ * Express answers it with the GET route. */
 export function isPublicRoute(method: string, path: string): boolean {
-  const m = method === 'HEAD' ? 'GET' : method;
-  return PUBLIC.has(`${m} ${path}`) || (m === 'GET' && GUEST_DETAIL.test(path));
+  const access = routeForRequest(method === 'HEAD' ? 'GET' : method, `/api/v2${path}`)?.access;
+  return access === 'public' || access === 'guest';
 }
+
+/** The open routes relative to /api/v2, for the Caddyfile (`@anmeldung`) and the app's sign-in screens
+ * (test/security/public-entrance-db.test.js). */
+export const OPEN_ROUTES: ReadonlyArray<string> = Object.entries(CONTRACT as Record<string, Route>)
+  .filter(([, r]) => r.access === 'public' || r.access === 'guest')
+  .map(([key]) => key.replace(' /api/v2/', ' /'));
 
 /** Start password or one set by an administrator: until it is replaced, only the change works.
  * The server only accepts the device key right after login, so here as well. */
@@ -98,9 +52,19 @@ const TO_SETUP: ReadonlyArray<readonly [string, RegExp]> = [
 ];
 
 /** The guards of the entrance, built from the account services: the entrance
- * (startup/app.ts) and every router take the same ones. */
+ * (startup/app.ts), the file routes and every router take the same ones. */
 export function guardFor(d: AccountEdge) {
-  return { ...inboxFor(d), ...tokenGuardFor(d), requireLoginOrToken: loginOrTokenGuard(d) };
+  return {
+    ...inboxFor(d),
+    ...accessGuardsFor(d),
+    requireSessionOrTokenForFiles: sessionOrTokenForFiles(d),
+  };
+}
+
+/** For contractRouter(): the guard of each access that needs an account. */
+export function accessGuards(d: AccountEdge): AccessGuards {
+  const { requireSessionOrToken, requireAdmin } = accessGuardsFor(d);
+  return { login: requireSessionOrToken, admin: requireAdmin };
 }
 
 function inboxFor(d: AccountEdge) {
@@ -143,8 +107,9 @@ function inboxFor(d: AccountEdge) {
   return { loginAtInbox, inboundLock };
 }
 
-function tokenGuardFor(d: AccountEdge) {
-  const requireToken = guard<AuthedRequest>((req, _res, next) => {
+function accessGuardsFor(d: AccountEdge) {
+  /** A browser session or an app's bearer token. */
+  const requireSessionOrToken = guard<AuthedRequest>('login', (req, _res, next) => {
     // Already checked at the entrance: no second database access.
     if (req.apiUser) return next();
     if (req.session?.userId) {
@@ -167,16 +132,19 @@ function tokenGuardFor(d: AccountEdge) {
       })
       .catch((e: unknown) => {
         // A failed check is no verdict on the token: a 401 would sign the app out (requestUserId).
-        log.error(`[auth] token check in requireToken failed, answered 503 instead of 401: ${errorMessage(e)}`);
+        log.error(
+          `[auth] token check in requireSessionOrToken failed, answered 503 instead of 401: ${errorMessage(e)}`,
+        );
         next(new DomainError('unavailable', 'server_busy'));
       });
   });
 
   return {
-    requireToken,
-    /** Without system frame: whoever goes through accounts enters it in the service (src/account/context.ts). */
-    requireApiAdmin: guard<AuthedRequest>((req, res, next) => {
-      requireToken(req, res, (e?: unknown) => {
+    requireSessionOrToken,
+    /** A session or token of an administrator. Without system frame: whoever goes through accounts enters it
+     * in the service (src/account/context.ts). */
+    requireAdmin: guard<AuthedRequest>('admin', (req, res, next) => {
+      requireSessionOrToken(req, res, (e?: unknown) => {
         if (e) return next(e);
         if (!req.apiUser?.is_admin) return next(new DomainError('forbidden', 'admins_only'));
         // Here instead of in a path list: this way no administrator route gets past the device lock.

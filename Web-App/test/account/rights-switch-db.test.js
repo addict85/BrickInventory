@@ -4,7 +4,7 @@
  * Counter-checks (measured on 28.10.):
  *   A  (26.11.2026) a password check back into PUT /users/:id/admin (the
  *      request carries no password, the login is enough) → red: “revocation failed”
- *   B  protokolliere() before deleting removed → red: log without
+ *   B  rememberAdminAction() before deleting removed → red: log without
  *      “a change of rights and a deletion end the target's session”
  *
  * The target is an admin: since round 29 revocation and deletion are announced and

@@ -50,9 +50,16 @@
  *      (selection shortened “All conditions”)
  * Counter-check (08.12.2026, bar icons-only at large text): i18n.js without aria-label on the tabs →
  *   320 px page font 200 % red in every view (“Leiste: … abgeschnitten”, icon without a name).
+ * Every route of generic/route-paths.js is measured: a route without a place in VIEWS is a finding of its own.
+ * Counter-checks (16.12.2026, each alone, still to be run with the suite):
+ *   V  .info-note back to color:var(--b600) → classic, both devices, light: “Sicht shares” (axe
+ *      color-contrast 4.24:1 on #shares-mail-missing)
+ *   W  'trash' taken out of VIEW_ROUTES → every file red: “every route is measured” (["trash"])
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
 const { startApp, sleep } = require('./app-browser');
 const { patternHousehold } = require('./inventory');
 const { AXE_RUN, LAYOUT, tabCheck } = require('./layout-measurement');
@@ -79,6 +86,20 @@ const PDF =
   '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n' +
   '3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 400]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n';
 const switchTab = r => klick(`.ntab[data-tab="${r}"]`);
+/** The routes of the bar (tabs) and of the page “Mehr” (views); together every route of route-paths.js. */
+const TAB_ROUTES = ['gallery', 'parts', 'minifigs', 'partslist', 'finance', 'wanted', 'catalog', 'monitor', 'more'];
+const VIEW_ROUTES = [
+  'profile',
+  'vouchers',
+  'alerts',
+  'locations',
+  'household',
+  'data',
+  'app',
+  'shares',
+  'trash',
+  'comparison',
+];
 /** @type {[string, string[]][]} */
 const VIEWS = [
   ['Sammlung', [switchTab('gallery')]],
@@ -89,6 +110,7 @@ const VIEWS = [
   ['Merkliste', [switchTab('wanted')]],
   ['Katalog', [switchTab('catalog')]],
   ['Hintergrundarbeiten', [switchTab('monitor')]],
+  ['Mehr', [switchTab('more')]],
   // All sections at once: otherwise they stand alone, the same is measured.
   [
     'Einstellungen',
@@ -97,9 +119,7 @@ const VIEWS = [
       `document.querySelectorAll('#global-settings-grid > .ssec').forEach(a => a.classList.add('settings-active')); true`,
     ],
   ],
-  ...['profile', 'vouchers', 'alerts', 'locations', 'household', 'data', 'app'].map(
-    s => /** @type {[string, string[]]} */ ([`Sicht ${s}`, [klick(`.umenu-item[data-arg="${s}"]`)]]),
-  ),
+  ...VIEW_ROUTES.map(s => /** @type {[string, string[]]} */ ([`Sicht ${s}`, [klick(`.more-item[data-arg="${s}"]`)]])),
   ['Benutzermenü', [switchTab('gallery'), klick('#btn-umenu')]],
   [
     'Import-Menü',
@@ -197,6 +217,17 @@ function checkUi(design, device) {
       return;
     }
     const { b } = app;
+    // “settings” is the tab “Einstellungen” below; a new route without a place here would go unmeasured.
+    const { PATHS } = await import(
+      pathToFileURL(path.join(__dirname, '..', '..', 'public', 'js', 'generic', 'route-paths.js')).href
+    );
+    const measured = new Set([...TAB_ROUTES, ...VIEW_ROUTES, 'settings']);
+    await t.test('every route is measured', () =>
+      assert.deepEqual(
+        Object.keys(PATHS).filter(r => !measured.has(r)),
+        [],
+      ),
+    );
     const [w, h, mobileView] = DEVICES[device];
     await b.tab('Emulation.setDeviceMetricsOverride', {
       width: w,

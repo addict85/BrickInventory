@@ -12,7 +12,7 @@
  *      bytes …” (afterwards “a good password …”: the account already exists)
  *      (14.11.2026, argon2id: limit 1024 characters; length check deleted → red:
  *      “the rule itself” and “oversized passwords …”)
- *   E  (14.11.2026) hashe() in src/account/accounts/accounts.ts again bcrypt with 12 rounds → red:
+ *   E  (14.11.2026) hashOf() in src/account/accounts/accounts.ts again bcrypt with 12 rounds → red:
  *      “every path hashes with the same costs” (four paths „anders“ instead of argon2id)
  *   C  /reset-password again only checks the length → red: “common
  *      passwords …” and “more than 72 bytes …” (only this route accepts it)

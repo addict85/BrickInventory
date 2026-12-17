@@ -55,7 +55,7 @@ async function brickinstructionsFund(k: InstructionsContext, n: string) {
   const baseUrl = `https://lego.brickinstructions.com/instructions/${folder}/${baseNum}`;
   const pageUrl = `https://lego.brickinstructions.com/lego_instructions/set/${baseNum}/`;
   const hdrs = { 'User-Agent': 'Mozilla/5.0 (compatible; BrickManager/3.0)', Referer: pageUrl };
-  const probe = await k.externalSources.sources.httpsGetRobust(`${baseUrl}/001.jpg`, hdrs, 3000);
+  const probe = await k.externalSources.sources.instructionImage(`${baseUrl}/001.jpg`, hdrs, 3000);
   if (probe.status !== 200 || !probe.buffer || probe.buffer.length <= 500) return null;
   return { baseUrl, pageUrl, hdrs, firstImage: probe.buffer };
 }
@@ -265,7 +265,7 @@ async function collectAndBuildPDF(
   for (let p = 2; p <= 99; p++) {
     await sleep(500);
     try {
-      const r = await k.externalSources.sources.httpsGetRobust(
+      const r = await k.externalSources.sources.instructionImage(
         `${baseUrl}/${String(p).padStart(3, '0')}.jpg`,
         hdrs,
         8000,

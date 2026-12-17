@@ -2,7 +2,7 @@ package ch.brickinventoryapp.login.ui
 
 import ch.brickinventoryapp.model.address.AddressError
 import ch.brickinventoryapp.model.address.AddressRules
-import ch.brickinventoryapp.security.isFingerprint
+import ch.brickinventoryapp.model.trust.isFingerprint
 
 /**
  * A sign-in QR code `{"url", "token": "bim:…", "fp", "leaf"}`. Optional `fp` (SPKI SHA-256) and `leaf` are the keys the

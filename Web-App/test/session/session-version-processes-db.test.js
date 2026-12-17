@@ -5,7 +5,7 @@
  * the database applies.
  *
  * Counter-checks (measured 16.11.2026, each on its own):
- *   A  verbinde() deleted in listenOnSessionVersion() → red: “an increment
+ *   A  connect() deleted in listenOnSessionVersion() → red: “an increment
  *      from another process applies immediately” (the old version stayed)
  *   B  melde() deleted in increaseSessionVersion() → red: “an increment here notifies
  *      the others”

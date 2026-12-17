@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.auth.StepGuard
 import ch.brickinventoryapp.login.ui.LoginForm
+import ch.brickinventoryapp.login.ui.RefusedField
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.LoginTitle
 import ch.brickinventoryapp.ui.components.PasswordField
@@ -41,6 +42,7 @@ import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
+import ch.brickinventoryapp.uistate.Operation
 import ch.brickinventoryapp.uistate.errorMessage
 import ch.brickinventoryapp.uistate.running
 
@@ -86,7 +88,8 @@ internal fun LoginFields(
     // Every refusal reads alike (no hint whether the account has a factor), so the code field
     // waits behind a button instead of telling accounts without a factor to enter one.
     val offerCode = state.codeNeeded && !input.codeOpen && !state.login.running
-    CredentialFields(input, typed, offerCode, tried, focusMgr, logIn)
+    val refused = state.refused.takeIf { state.login is Operation.Failed }
+    CredentialFields(input, typed, offerCode, tried, refused, focusMgr, logIn)
 
     state.login.errorMessage?.sentence()?.let { FormMessage(it, error = true) }
 
@@ -109,15 +112,18 @@ private fun CredentialFields(
     onInput: (InputChange) -> Unit,
     offerCode: Boolean,
     tried: Boolean,
+    /** The server turned these down: marked as errors, the message below the fields says why. */
+    refused: RefusedField?,
     focusMgr: FocusManager,
     logIn: () -> Unit,
 ) {
     val nameMissing = tried && input.username.isBlank()
     val passwordMissing = tried && input.password.isBlank()
+    val credentialsRefused = refused == RefusedField.CREDENTIALS
     OutlinedTextField(
         value = input.username, onValueChange = { v -> onInput { it.copy(username = v) } },
         label = { Text(stringResource(R.string.login_username_or_email)) },
-        isError = nameMissing,
+        isError = nameMissing || credentialsRefused,
         supportingText = if (nameMissing) ({ Text(stringResource(R.string.login_username_or_email_missing)) }) else null,
         leadingIcon = { Icon(Icons.Default.Person, null) },
         // For the password manager: it only fills what it recognizes as a sign-in field.
@@ -133,7 +139,7 @@ private fun CredentialFields(
         label = stringResource(R.string.login_password),
         modifier = Modifier.fillMaxWidth(),
         hint = if (passwordMissing) stringResource(R.string.login_password_missing) else null,
-        faulty = passwordMissing,
+        faulty = passwordMissing || credentialsRefused,
         imeAction = if (input.codeOpen) ImeAction.Next else ImeAction.Done,
         keyboardActions = KeyboardActions(
             onNext = { focusMgr.moveFocus(FocusDirection.Down) },
@@ -159,6 +165,7 @@ private fun CredentialFields(
             value = input.code, onValueChange = { v -> onInput { it.copy(code = v.take(24)) } },
             label = { Text(stringResource(R.string.login_code)) },
             supportingText = { Text(stringResource(R.string.login_code_hint)) },
+            isError = refused == RefusedField.CODE,
             leadingIcon = { Icon(Icons.Default.Key, null) },
             // No SmsOtpCode: the code comes from an authenticator app, not by SMS, and
             // Compose has no autofill type for TOTP. The system otherwise offered SMS codes.

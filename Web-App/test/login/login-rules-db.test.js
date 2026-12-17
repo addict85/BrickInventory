@@ -5,8 +5,8 @@
  * the token fails, the app gets an error instead of a half success.
  *
  * Counter-checks (measured 08.11.2026, each on its own):
- *   A  in loeseQrTokenEin `AND used_at IS NULL` deleted → red: “QR access:
- *      one-time …” (today melde() in src/account/repository/qrPairing.ts)
+ *   A  in report() (src/account/repository/qrPairing.ts) `AND used_at IS NULL` deleted → red:
+ *      “QR access: one-time …”
  *   B  in POST /qr-token `expires_in: 1800` → red: the same check
  *   C  in PUT /profile the check with USERNAME_RE deleted → red:
  *      “profile: username …”; nameTaken() without LOWER() → red: there

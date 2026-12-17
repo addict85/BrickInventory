@@ -6,7 +6,7 @@ import { accountJobKinds } from './jobs';
 import * as accountNotice from './accountNotice';
 import * as sideRuns from './sideRuns';
 import * as accounts from './accounts';
-import { countRequest, sizeBcrypt } from './credentials';
+import { accountThrottled, countRequest, sizeBcrypt, targetThrottled } from './credentials';
 import { listenOnRevocation, createAccesses } from './accesses';
 import {
   accountRemoveBy,
@@ -56,6 +56,8 @@ function accountServices(k: AccountContext) {
     hintInBackground: bound(k)(accountNotice.hintInBackground),
     joinHousehold: bound(k)(accountNotice.joinHousehold),
     countRequest: bound(k)(countRequest),
+    targetThrottled: bound(k)(targetThrottled),
+    accountThrottled: bound(k)(accountThrottled),
     cancelTakeoverByLink: bound(k)(cancelTakeoverByLink),
     revertEmailByLink: bound(k)(revertEmailByLink),
     approveLoginByLink: bound(k)(approveLoginByLink),

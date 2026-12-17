@@ -40,7 +40,7 @@ https-Adresse eintragen).
 | QR-Code mit `leaf` | Neuere Webapps nennen zusätzlich den Schlüssel des Server-Zertifikats. Solange der Code gehalten wird, muss der Server genau diesen Schlüssel zeigen, sonst geht nichts hinaus und der Dialog „Der Server passt nicht zum QR-Code“ lässt sich nicht bestätigen. Passt er und ist die Kette öffentlich gültig (erster Kontakt oder neuer Schlüssel unter einer System-Wurzel), beantwortet der Code die Frage selbst (`QrPinRules.afterCertificateQuestion` → `confirmByLeaf`, derselbe Vergleich wie ein Scan im Dialog), ohne zweiten Scan und ohne Abtippen. Wurzel und Blatt werden dabei nur gehalten (`HeldPins`) und erst nach bestätigter Kopplung und dem Ja zum Konto gespeichert; scheitert oder endet die Kopplung vorher, bleibt nichts zurück. Unter einer unbekannten oder Nutzer-CA, oder wenn schon ein anderer Pin gilt, beantwortet `leaf` nichts: Ein Code kann von jedem stammen, der Dialog verlangt wie bei `fp` das Abtippen. Codes ohne `leaf` (ältere Server) und unbekannte Felder liest die App wie bisher. |
 | Adresse von Hand | Beim ersten Kontakt bricht der Handshake ab, bevor etwas gesendet wird. Ein Dialog zeigt den Fingerabdruck in derselben Schreibweise wie die Webapp unter Einstellungen → Server-Zertifikat (`AB:CD:…`): bei einer Kette, die das System kennt (öffentliche CA), den der Wurzel aus dem System-Speicher, sonst den des obersten Zertifikats der Kette. Gespeichert wird er erst, wenn der Fingerabdruck abgeschrieben ist (Zertifikatdetails des Browsers am Rechner, oberstes Zertifikat) oder ein QR-Code der Webapp passt: der Zertifikat-Code über den ganzen Fingerabdruck, der Anmelde-Code unter Mehr → Android-App über sein `leaf` (alle 32 Bytes gegen das gezeigte Blatt, auch unter öffentlicher CA). Der Scan ist im Dialog der Hauptweg, Abtippen steht hinter „Ohne QR-Code“ — auf allen Android-Versionen: Dass das System Certificate Transparency auch auf dem eigenen TrustManager-Pfad der App durchsetzt, ist nicht belegt, ein Tipp genügt darum nie. |
 | Zertifikat später anders | Passt keine Kette mehr zum gespeicherten Fingerabdruck, geht nichts hinaus. Der Dialog zeigt den bisherigen und den neuen Fingerabdruck; übernommen wird nur, wenn man mindestens die letzten 32 Hex-Zeichen des neuen aus einer zweiten Quelle abschreibt (Webapp oder Zertifikatdetails des Browsers) — oder per neuem QR-Code. |
-| Neuer Serverschlüssel unter öffentlicher CA | Ist eine System-Wurzel gepinnt, merkt sich die App zusätzlich den Schlüssel des Blatts (zweiter Pin, `host:port#blatt`). Zeigt der Server später einen anderen, geht nichts hinaus; der Dialog „Der Server hat einen neuen Schlüssel“ nennt beide, übernommen wird erst mit abgeschriebenem neuem Fingerabdruck oder still über einen Code mit `fp` vom angemeldeten Bildschirm. Ältere Fassungen ohne zweiten Pin merken ihn beim nächsten Verbindungsaufbau. |
+| Neuer Serverschlüssel unter öffentlicher CA | Ist eine System-Wurzel gepinnt, merkt sich die App zusätzlich den Schlüssel des Blatts (zweiter Pin, `host:port#blatt`) und die Zwischenzertifikate, die bestätigte Blätter dieses Servers unterschrieben haben (bis zu vier, `host:port#issuer`). Unterschreibt eines davon den neuen Schlüssel, gilt er still als Erneuerung. Sonst geht nichts hinaus; der Dialog „Der Server hat einen neuen Schlüssel“ nennt beide, übernommen wird erst mit abgeschriebenem neuem Fingerabdruck oder still über einen Code mit `fp` vom angemeldeten Bildschirm. Ältere Fassungen ohne zweiten Pin merken ihn beim nächsten Verbindungsaufbau. |
 
 Die Dialoge zum Fingerabdruck erklären in einfachen Worten, was er ist und in
 drei Schritten, wo er in der Webapp steht (Texte `cert_text_*`, `setup_qr_pin_type`).
@@ -50,15 +50,30 @@ ausweisen darf (EKU `serverAuth` oder gar keine EKU-Angabe).
 
 Weil unter einer eigenen CA die Wurzel gepinnt wird und nicht das Blatt, übersteht
 der Pin die regelmässige Erneuerung des Serverzertifikats durch Caddy (alle paar
-Stunden). Unter einer öffentlichen CA fragt die App bei jedem neuen Serverschlüssel
-(Caddy erneuert ACME-Zertifikate standardmässig mit neuem Schlüssel, etwa alle 60
-Tage). Betreibern mit eigenem Proxy empfiehlt `Web-App/docs/ops/COMPOSE.md` darum die
-Erneuerung mit demselben Schlüssel (certbot `--reuse-key`): eine Rückfrage, die alle
-zwei Monate kommt, gewöhnt ans Bestätigen. Wechselt die Wurzel innerhalb einer Familie (ISRG Root X1 → X2, GTS R1 → R4
+Stunden). Unter einer öffentlichen CA erneuert Caddy ACME-Zertifikate standardmässig
+mit neuem Schlüssel, etwa alle 60 Tage; eine Rückfrage, die alle zwei Monate kommt,
+gewöhnt ans Bestätigen. Darum gilt ein neuer Schlüssel still, wenn ihn ein
+Zwischenzertifikat unterschrieben hat, das schon ein bestätigtes Blatt dieses Servers
+unterschrieben hatte (Vergleich über den öffentlichen Schlüssel und die Signatur, nicht
+über Namen oder Reihenfolge der Kette; ein Blatt direkt unter einer Wurzel zählt nie).
+Der Preis: Ein fehlausgestelltes Zertifikat genau dieses Zwischenzertifikats für den
+eigenen Host käme ohne Rückfrage durch, wie es unter dem Wurzel-Pin allein ohnehin der
+Fall wäre (Certificate Transparency macht es sichtbar, nicht unmöglich). Ein Schlüssel
+unter einem anderen Zwischenzertifikat fragt weiter, auch bei derselben CA. Wer das
+nicht tragen will, erneuert mit demselben Schlüssel (certbot `--reuse-key`, empfohlen in
+`Web-App/docs/ops/COMPOSE.md`) oder betreibt eine eigene CA. Wechselt die Wurzel innerhalb einer Familie (ISRG Root X1 → X2, GTS R1 → R4
 usw.), fragt sie nicht; die Familien stehen fest in `CA_FAMILIES`, nicht im frei
 wählbaren `O=` des Subjekts. Andere Hosts prüft nur die System-CA-Liste.
 Nutzerinstallierte CAs zählen nur, wenn der Nutzer das in den Einstellungen
 ausdrücklich einschaltet.
+
+**Kein Widerruf unter eigenem Pin.** Unter einer gepinnten eigenen CA prüft die App
+keinen Widerruf (`fitsToPin`, `isRevocationEnabled = false`): Caddys interne CA
+veröffentlicht weder Sperrliste noch OCSP, und eine Abfrage verriete Dritten den
+Server. Ein entwendeter Schlüssel der eigenen CA bleibt gültig, bis der Betreiber
+eine neue Wurzel erzeugt und die Geräte neu koppeln (QR-Code scannen oder Fingerabdruck
+abtippen); ein entwendetes Blatt, bis es abläuft (bei Caddy nach wenigen Stunden). Unter einer
+System-Wurzel gilt, was Android selbst prüft.
 
 **Gerätegebundenes Token.** Nach jeder Anmeldung erzeugt die App einen eigenen Anfrageschlüssel im Keystore
 (EC P-256, TEE, nicht exportierbar, ohne Nutzerauthentisierung) und hinterlegt ihn mit Key Attestation am Server
@@ -185,7 +200,11 @@ Begründung und Stand: `docs/SICHERHEIT.md`, „Android: Resilienz“.
 
 **App-Sperre:** ein Sichtschutz der Oberfläche, keine Verschlüsselung. Sie
 verdeckt die App nach der gewählten Zeit im Hintergrund; Hintergrundarbeit läuft
-weiter, die Daten schützt der Keystore (siehe „Daten auf dem Gerät“). Das
+weiter, die Daten schützt der Keystore (siehe „Daten auf dem Gerät“). Kein
+Schlüssel hängt an ihr: Token, Ablage und Datenbank öffnen sich mit der
+Displaysperre des Geräts (`setUnlockedDeviceRequired`). Wer das entsperrte Gerät
+in der Hand hat, sieht hinter der App-Sperre nichts, doch Code mit der UID der App
+liest die Daten trotzdem; ohne Displaysperre schützt nur noch die Oberfläche. Das
 Widget verdeckt seine Beträge, sobald die Sperre greifen kann
 (`AppLock.hiddenWidget`). Entsperrt nur eine Signatur des eigenen Keystore-Schlüssels
 (Biometrie oder Displaysperre, `CryptoObject`); der Zustand auf der Platte trägt ein

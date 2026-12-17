@@ -19,7 +19,7 @@ function asAttachment(res: Response, file: string): void {
 }
 
 export function buildDataFilesRouter(d: Pick<Services, 'household' | 'account' | 'login' | 'accesses' | 'images'>) {
-  const { inboundLock, requireLoginOrToken } = guardFor(d);
+  const { inboundLock, requireSessionOrTokenForFiles } = guardFor(d);
   const router = express.Router();
 
   // Invoices and vouchers: never into a cache, not even a rejection. Hence before the
@@ -34,7 +34,7 @@ export function buildDataFilesRouter(d: Pick<Services, 'household' | 'account' |
   router.get(
     '/data/uploads/*path',
     noStore,
-    requireLoginOrToken,
+    requireSessionOrTokenForFiles,
     inboundLock,
     async (req: WildcardRequest, res: Response) => {
       const userId = signedInUserId(req);
@@ -54,7 +54,7 @@ export function buildDataFilesRouter(d: Pick<Services, 'household' | 'account' |
   // otherwise the same 404 as for a missing file.
   router.get(
     '/data/instructions/*path',
-    requireLoginOrToken,
+    requireSessionOrTokenForFiles,
     inboundLock,
     async (req: WildcardRequest, res: Response) => {
       const segments = pathSegments(req, 'path');

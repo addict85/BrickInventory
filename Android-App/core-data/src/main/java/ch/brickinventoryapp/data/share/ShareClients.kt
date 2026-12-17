@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.data.share
 
 import ch.brickinventoryapp.data.api.ShareApi
+import ch.brickinventoryapp.data.client.dropConnections
 import ch.brickinventoryapp.data.client.serverConnectionSpecs
 import ch.brickinventoryapp.security.SystemRoots
 import ch.brickinventoryapp.security.pinKey
@@ -68,7 +69,7 @@ internal class ShareClients(
 
     /** Forgets the client of [host] with [fingerprint] and closes its idle connections. */
     fun drop(host: String, fingerprint: String?) {
-        servers.remove(host to fingerprint)?.http?.connectionPool?.evictAll()
+        servers.remove(host to fingerprint)?.http?.connectionPool?.let { dropConnections(it) }
     }
 
     private companion object {

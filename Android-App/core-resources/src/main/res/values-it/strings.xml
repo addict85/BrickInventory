@@ -1272,6 +1272,7 @@
     <string name="outbox_compare_hint">«Applica comunque la mia modifica» sostituisce lo stato del server con i valori di questo dispositivo. «Scarta» mantiene lo stato del server.</string>
     <string name="outbox_compare_server">Server</string>
     <string name="outbox_compare_mine">Questo dispositivo</string>
+    <string name="outbox_compare_row_cd">%1$s: server %2$s, questo dispositivo %3$s</string>
     <string name="outbox_compare_quantity">Quantità</string>
     <string name="outbox_compare_price">Prezzo unitario</string>
     <string name="outbox_compare_bl">Numero BrickLink</string>
@@ -1629,6 +1630,8 @@
     <string name="share_redeem_title">Collezione condivisa</string>
     <string name="share_redeem_heading">Una collezione da vedere</string>
     <string name="share_redeem_text">Qualcuno condivide con te la sua collezione su %1$s, solo in lettura. Per aprirla su questo dispositivo, inviamo un codice all’indirizzo e-mail con cui sei stato invitato.</string>
+    <string name="share_redeem_server">Server: %1$s</string>
+    <string name="share_redeem_local">Questo indirizzo si trova su questo dispositivo o in una rete locale. Apri la condivisione solo se sai chi condivide da lì.</string>
     <string name="share_send_code">Invia codice</string>
     <string name="share_code_sent">Ti abbiamo inviato un codice per e-mail. È valido 15 minuti.</string>
     <string name="share_code_label">Codice dall’e-mail</string>

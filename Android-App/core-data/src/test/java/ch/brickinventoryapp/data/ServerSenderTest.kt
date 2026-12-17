@@ -38,6 +38,7 @@ import ch.brickinventoryapp.model.domain.SetTotals
 import ch.brickinventoryapp.model.domain.WantedRequest
 import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.outcome.Outcome
+import ch.brickinventoryapp.offline.CreatedSet
 import ch.brickinventoryapp.offline.Editing
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.encodeToString
@@ -273,16 +274,11 @@ class ServerSenderTest {
         answers["addSet"] = ok(testAddSetResponse(success = true, setNumber = "7820-1"))
         answers["getSet"] = error(404)
         val record = Editing.RecordSet(EntryRequest("7820"))
-        val accepted = sender.send(record, "s")
-        assertEquals(SendOutcome.Accepted(createdSet = "7820-1"), accepted)
-        sender.settled(record, accepted as SendOutcome.Accepted, "a")
-        sender.settled(Editing.SetQuantity("7820-1", 1), accepted, "a")
+        assertEquals(SendOutcome.Accepted(createdSet = "7820-1"), sender.send(record, "s"))
+        sender.adopt(CreatedSet("s", "7820", "7820-1"), "a")
         assertEquals(listOf("getSet" to listOf("7820-1")), calls.filter { it.first == "getSet" })
         answers["addSet"] = ok(testAddSetResponse(success = true, setNumber = ""))
-        val blank = sender.send(record, "blank")
-        assertEquals(SendOutcome.Accepted(), blank)
-        sender.settled(record, blank as SendOutcome.Accepted, "a")
-        assertEquals("without a number nothing to fetch", 1, calls.count { it.first == "getSet" })
+        assertEquals("without a number nothing to adopt", SendOutcome.Accepted(), sender.send(record, "blank"))
     }
 
     @Test

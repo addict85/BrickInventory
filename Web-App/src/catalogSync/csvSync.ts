@@ -1,6 +1,5 @@
 /** Load the Rebrickable CSVs daily: the local catalog saves one API call
  * per display and the daily quota. */
-import { blColorNumberFrom } from '../catalog';
 import { type Payload, type JobRun as CsvRun, type TextPart, textPart } from '../jobQueue';
 import { reloadBlNumbers } from './partsImport';
 import { errorMessage, logAndContinue, withoutMissingFile } from '../infra/error';
@@ -8,7 +7,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DATA_DIR } from '../infra/appPaths';
 import { fork as _fork } from 'node:child_process';
-import { attempts } from '../infra/result';
 import type { CatalogSyncContext } from './context';
 import { log } from '../infra/log';
 
@@ -205,37 +203,15 @@ async function loadEverything(
   }
 }
 
+/** The only writer of the BrickLink color numbers; readers take them from the catalog. Without an
+ * answer the previous mapping stays, the next reconciliation tries again. */
 async function loadBlColors(k: CatalogSyncContext): Promise<void> {
-  const key = await k.externalSources.sources.getRbKey();
-  if (!key) return;
   report('[colors] Fetching BrickLink color mapping from Rebrickable API…');
-  let page = 1,
-    count = 0,
-    hasNext = true;
-  while (hasNext) {
-    // Without an answer the previous mapping stays; the next reconciliation tries again.
-    const fetch = await attempts(
-      'csv-sync:fetch',
-      k.externalSources.sources.httpsGetRobust(
-        `https://rebrickable.com/api/v3/lego/colors/?page_size=200&page=${page}`,
-        { Authorization: `key ${key}` },
-        30000,
-      ),
-    );
-    if (!fetch.ok || fetch.value.status !== 200) break;
-    const { body } = fetch.value;
-    const data = JSON.parse(body) as { results?: Record<string, unknown>[]; next?: string | null };
-    for (const c of data.results || []) {
-      const blId = blColorNumberFrom(c);
-      if (blId != null) {
-        await k.catalog.rememberBlColorNumber(Number(c.id), blId);
-        count++;
-      }
-    }
-    hasNext = !!data.next;
-    page++;
-  }
-  report(`[colors] BrickLink color mapping: ${count} colors cached`);
+  const pairs: { colorId: number; blColorId: number }[] = [];
+  for await (const c of k.externalSources.sources.colors())
+    if (c.blColorId !== null) pairs.push({ colorId: c.id, blColorId: c.blColorId });
+  await k.catalog.rememberBlColorNumbers(pairs);
+  report(`[colors] BrickLink color mapping: ${pairs.length} colors cached`);
 }
 
 async function run(k: CatalogSyncContext, csvRun: CsvRun = {}, process: ImportProcess = null) {

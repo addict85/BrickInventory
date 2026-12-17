@@ -11,11 +11,11 @@ function registerImgProxy(
   app: Express,
   d: Pick<Services, 'account' | 'login' | 'accesses' | 'images' | 'shares' | 'config'>,
 ) {
-  const { requireLoginOrToken, inboundLock } = guardFor(d);
+  const { requireSessionOrTokenForFiles, inboundLock } = guardFor(d);
   const passThrough = (req: Request, res: Response) => passThroughImage(d, req, res);
   app.get(
     IMG_PROXY_PATH,
-    loginOrGuest(d.shares, d.config, [requireLoginOrToken, inboundLock], { proxy: true }),
+    loginOrGuest(d.shares, d.config, [requireSessionOrTokenForFiles, inboundLock], { proxy: true }),
     passThrough,
   );
 }
