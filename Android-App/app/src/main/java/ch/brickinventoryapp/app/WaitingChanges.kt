@@ -172,6 +172,8 @@ private fun HeldRow(h: HeldChange, onCompare: () -> Unit, onRetry: () -> Unit, o
                 Text(
                     if (h.conflict) {
                         stringResource(R.string.outbox_held_conflict)
+                    } else if (h.expired) {
+                        stringResource(R.string.outbox_held_expired)
                     } else {
                         stringResource(
                             R.string.outbox_held_refused,
@@ -190,7 +192,8 @@ private fun HeldRow(h: HeldChange, onCompare: () -> Unit, onRetry: () -> Unit, o
         if (h.conflict) {
             TextButton(onClick = onCompare) { Text(stringResource(R.string.outbox_server_state)) }
         } else {
-            TextButton(onClick = onRetry) { Text(stringResource(R.string.outbox_retry)) }
+            // Past the key's life only a new edit may go out: the label says so, the action is the same requeue.
+            TextButton(onClick = onRetry) { Text(stringResource(if (h.expired) R.string.outbox_send_as_new else R.string.outbox_retry)) }
         }
     }
 }

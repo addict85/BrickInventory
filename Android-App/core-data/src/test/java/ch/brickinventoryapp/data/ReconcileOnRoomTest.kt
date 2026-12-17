@@ -88,7 +88,7 @@ class ReconcileOnRoomTest {
         assertEquals(1, outbox.all("a").size)
         assertEquals("Reading does not write: the unreadable item is still there", 2, outbox.count("a").first())
 
-        val sync = Reconcile(testOfflineStore(stock, outbox, { "a" }), outbox) { _, _ -> SendOutcome.Accepted() }
+        val sync = Reconcile(testOfflineStore(stock, outbox, { "a" }, clock = { 60_000L }), outbox) { _, _ -> SendOutcome.Accepted() }
         assertEquals(ReconcileOutcome.DONE, sync.send())
         assertEquals(listOf(DiscardedItem("k0", "10001-1", "", null, unreadable = true)), outbox.discarded("a").first())
         assertEquals(0, outbox.count("a").first())

@@ -82,6 +82,8 @@ Der Server ist die Quelle der Wahrheit; die App rechnet nicht gegen.
     Web-Oberfläche schickt `If-Match` seit sie die Fassung kennt.
 - Eine Ablehnung, die ein späterer Versuch überwinden kann (403, 409, 423, oder nie
   beurteilt nach `MAX_ATTEMPTS`), wird zusätzlich gehalten und bietet „Erneut versuchen“.
+  Ein Posten, der zu alt für seinen Schlüssel ist, wird ohne Senden gehalten
+  (siehe „Idempotency-Key“).
 
 ## Verworfen (`discarded`)
 
@@ -116,7 +118,16 @@ Der Server ist die Quelle der Wahrheit; die App rechnet nicht gegen.
   `EXPIRY_HOURS` daran, `OutboxRetryWindowTest` rechnet die Versuchsdauer der App
   nach und verlangt, dass sie kürzer ist. Wer `MAX_ATTEMPTS` oder den Backoff
   erhöht, sieht dort rot und hebt zuerst den Wert in `shared/`.
-- Nicht mitgezählt ist Zeit, in der WorkManager gar nicht läuft (kein Netz,
-  Standby-Bucket des Geräts): Sie verlängert die Spanne, ohne dass ein Versuch
-  zählt. Ein Gerät, das nach einer verlorenen Antwort drei Tage ohne Netz bleibt,
-  kann eine Änderung darum noch zweimal wirken lassen.
+- Versuche allein reichen nicht: Zeit, in der WorkManager gar nicht läuft (kein
+  Netz, Standby-Bucket, gesperrtes Gerät), zählt keinen Versuch. Darum misst
+  `Reconcile` vor jedem Senden auch das **Alter** des Postens (`now - created` auf
+  der Uhr der Ablage, die ihn datiert hat). Ist er älter als `keyExpiryHours` minus
+  `Reconcile.SAFETY_HOURS` (6 Stunden Reserve für Uhrabweichung und langsames
+  Senden), geht er nicht mehr hinaus, sondern wird **gehalten** (`HeldItem.expired`).
+  Die Liste „Nicht übernommen“ zeigt ihn als „zu alt, bitte prüfen“ mit „Als neue
+  Änderung senden“ (neu eingereiht mit neuem Schlüssel und neuem Datum) und
+  „Verwerfen“. Der Wert kommt aus `shared/idempotency.json` als
+  `BuildConfig.IDEMPOTENCY_KEY_EXPIRY_HOURS` (`core-data/build.gradle.kts`).
+  In Room liegt die Markierung in der Spalte `message` (`EXPIRED_MARK`), ohne neue
+  Schemafassung. Geprüft: `OutboxKeyExpiryTest` (ein 73 Stunden alter Posten wird
+  gehalten, nicht gesendet).

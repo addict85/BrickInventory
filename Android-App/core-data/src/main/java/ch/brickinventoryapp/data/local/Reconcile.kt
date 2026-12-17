@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.data.local
 
 import ch.brickinventoryapp.contract.GenericResponse
+import ch.brickinventoryapp.core.data.BuildConfig
 import ch.brickinventoryapp.contract.UpdateQuantityRequest
 import ch.brickinventoryapp.data.api.MinifigsApi
 import ch.brickinventoryapp.data.api.PartsApi
@@ -31,6 +32,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -174,6 +176,12 @@ internal class Reconcile @Inject constructor(
             // Immediately before every send: the guard attaches the token that applies
             // NOW. After an account switch the item would otherwise go out under a foreign account.
             if (store.area() != area) return ReconcileOutcome.NOT_SIGNED_IN
+            if (tooOld(p)) {
+                lock.withLock { holdTooOld(area, p, affected) }
+                reportFinished(area, p.editing.kind, affected)
+                p = next(area)
+                continue
+            }
             val e = sender.send(p.editing, p.key)
             val later = lock.withLock { settle(area, p, e, affected) }
             if (later) return ReconcileOutcome.LATER
@@ -182,6 +190,18 @@ internal class Reconcile @Inject constructor(
             p = next(area)
         }
         return ReconcileOutcome.DONE
+    }
+
+    /**
+     * Counted in time, not attempts: a locked device or a dead network retries without counting, yet the server forgets
+     * the key after keyExpiryHours all the same. Measured on the store's clock, the one that dated [OutboxItem.created].
+     */
+    private fun tooOld(p: OutboxItem): Boolean = store.queue.now() - p.created >= SEND_WINDOW_MS
+
+    /** Sent now, a lost first answer would make it act twice; the user decides whether it goes out as a new edit. */
+    private suspend fun holdTooOld(area: String, p: OutboxItem, affected: MutableSet<StockKind>) {
+        outbox.settle(area, p.id, HeldItem(0, p.editing, p.created, conflict = false, expired = true), null)
+        affected += p.editing.kind
     }
 
     /** Applies the server's verdict on [p] to the outbox; true if it stays in front for a later run. */
@@ -240,6 +260,12 @@ internal class Reconcile @Inject constructor(
         /** With WorkManager's backoff about 58 h; the server keeps keys longer (OutboxRetryWindowTest). */
         const val MAX_ATTEMPTS: Int = 20
 
+        /** Hours before the server's key expiry (shared/idempotency.json) after which nothing is sent: clock skew, a slow send. */
+        const val SAFETY_HOURS: Int = 6
+
+        /** How long an item may go out under its first key; older ones are held. */
+        val SEND_WINDOW_MS: Long = TimeUnit.HOURS.toMillis((BuildConfig.IDEMPOTENCY_KEY_EXPIRY_HOURS - SAFETY_HOURS).toLong())
+
         /** Refusals another attempt may overcome: no right yet, a conflict other than an edit's, a lock. */
         private val RETRYABLE = setOf(403, 409, 423)
     }
@@ -251,7 +277,7 @@ private fun OutboxItem.waiting(): WaitingChange {
 }
 
 private fun HeldItem.change(): HeldChange =
-    HeldChange(id, editing.kindAndAmount().first, editing.target, created, conflict, editing.values(), server, message, httpCode)
+    HeldChange(id, editing.kindAndAmount().first, editing.target, created, conflict, editing.values(), server, message, httpCode, expired)
 
 /** What the edit sets, for the comparison with the server's state. */
 private fun Editing.values(): EntryValues = when (this) {

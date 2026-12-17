@@ -1264,6 +1264,8 @@
     <string name="outbox_held_title">Non appliqué</string>
     <string name="outbox_held_hint">Le serveur n’a pas repris ces modifications. Décide pour chacune ; d’ici là, l’état du serveur s’applique.</string>
     <string name="outbox_held_conflict">modifié ailleurs entre-temps</string>
+    <string name="outbox_held_expired">trop ancienne, veuillez vérifier</string>
+    <string name="outbox_send_as_new">Envoyer comme nouvelle modification</string>
     <string name="outbox_held_refused">non accepté par le serveur : %1$s</string>
     <string name="outbox_server_state">Voir l’état du serveur</string>
     <string name="outbox_apply_anyway">Appliquer quand même ma modification</string>
