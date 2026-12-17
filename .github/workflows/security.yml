@@ -310,6 +310,19 @@ jobs:
           mkdir -p osv-counter-check/module
           printf '%s\n' 'org.apache.logging.log4j:log4j-core:2.14.1=releaseRuntimeClasspath' 'empty=' \
             > osv-counter-check/module/gradle.lockfile
+      # Only the lock files: a recursive scan also reads gradle/verification-metadata.xml, which lists
+      # every build tool (AGP, lint, detekt) with checksums, not what the app ships.
+      - name: Lockfiles auflisten
+        id: locks
+        run: |
+          {
+            echo 'args<<EOF'
+            echo '--config=.github/osv-scanner.toml'
+            find Android-App -name gradle.lockfile -not -path '*/build/*' | sort | sed 's/^/--lockfile=gradle.lockfile:/'
+            echo '--lockfile=gradle.lockfile:Android-App/settings-gradle.lockfile'
+            echo '--lockfile=Web-App/package-lock.json'
+            echo 'EOF'
+          } >> "$GITHUB_OUTPUT"
       - name: Gegenprobe (muss rot sein)
         id: counter_check
         continue-on-error: true
@@ -325,9 +338,4 @@ jobs:
       - name: Bekannte Lücken
         uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
         with:
-          scan-args: |-
-            --config=.github/osv-scanner.toml
-            --lockfile=gradle.lockfile:Android-App/settings-gradle.lockfile
-            --lockfile=Web-App/package-lock.json
-            --recursive
-            Android-App
+          scan-args: ${{ steps.locks.outputs.args }}
