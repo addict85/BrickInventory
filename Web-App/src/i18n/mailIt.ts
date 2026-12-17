@@ -186,7 +186,8 @@ export const MAIL_IT: typeof MAIL_DE = {
     title: 'Nucleo domestico collegato',
     said: (main: string) =>
       `il tuo account è ora un sotto-account di ${main}. Quell’account può vedere e modificare la tua collezione.`,
-    note: 'Se non eri tu, accedi, cambia la password ed esci dal nucleo domestico in Menu → Nucleo domestico — oppure chiedi all’amministratore.',
+    note: 'Se non lo vuoi più, scollega in Altro → Nucleo domestico. Se non eri tu, accedi, cambia la password ed esci dal nucleo domestico — oppure chiedi all’amministratore.',
+    leave: 'Apri il nucleo domestico per scollegare',
   },
 
   share: {

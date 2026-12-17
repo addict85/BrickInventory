@@ -187,7 +187,8 @@ export const MAIL_FR: typeof MAIL_DE = {
     title: 'Ménage lié',
     said: (main: string) =>
       `ton compte est désormais un sous-compte de ${main}. Ce compte peut voir et modifier ta collection.`,
-    note: 'Si ce n’était pas toi, connecte-toi, change ton mot de passe et quitte le ménage sous Menu → Ménage — ou demande à l’administrateur.',
+    note: 'Si tu ne le veux plus, délie sous Plus → Ménage. Si ce n’était pas toi, connecte-toi, change ton mot de passe et quitte le ménage — ou demande à l’administrateur.',
+    leave: 'Ouvrir le ménage pour délier',
   },
 
   share: {

@@ -1051,9 +1051,9 @@ window.I18N_IT = {
   'household.redeem_hint':
     'Inserisci il codice dell’account principale. L’account principale vedrà e modificherà poi la tua collezione; puoi rimuovere il collegamento in qualsiasi momento.',
   'household.redeem_submit': 'Accetta invito',
-  'household.redeem_question': 'Accettare l’invito di «{name}»?',
+  'household.redeem_question': 'Dare all’account «{name}» accesso al tuo inventario?',
   'household.redeem_confirm_text':
-    '«{name}» potrà poi vedere e modificare i tuoi set, pezzi e minifigure. Puoi rimuovere il collegamento in qualsiasi momento in Nucleo domestico.',
+    'L’account «{name}» ottiene accesso in lettura e scrittura a tutto il tuo inventario: può vedere, modificare ed eliminare i tuoi set, pezzi e minifigure. Puoi annullarlo in qualsiasi momento in Altro → Nucleo domestico con «Scollega».',
   'household.redeem_empty': 'Inserisci un codice d’invito.',
   'household.redeem_ok': 'Collegato con {name}.',
   'household.unlink_self': 'Scollega',

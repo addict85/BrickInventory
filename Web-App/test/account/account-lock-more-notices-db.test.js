@@ -13,6 +13,8 @@
  *      (the household link and the invitation stay)
  *   D  sameSignature() in src/infra/secret.ts without the hex check → red: “a non-hex signature
  *      is an invalid link” (500 instead of 409)
+ *   E  (17.12.2026) sendHouseholdLinkedMail() without the household link → red: “the household mail carries a
+ *      lock link that locks the account” (no way back to “Unlink”)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -97,6 +99,9 @@ test('lock link in the notices about a new access', { concurrency: 1 }, async t 
     const token = (mail?.text.match(LINK) ?? [])[1];
     assert.ok(token, mail?.text);
     assert.match(mail?.html ?? '', /konto-sperren#token=/, 'the button in the HTML part');
+    // Whoever joined on purpose gets the way back too, not only the emergency lock.
+    assert.match(mail?.text ?? '', /https:\/\/inventar\.example\.org\/#\/household/, 'no way back to “Unlink”');
+    assert.match(mail?.html ?? '', /href="https:\/\/inventar\.example\.org\/#\/household"/, 'no household link in HTML');
 
     const r = await call(anonymous, '/auth/lock-account', { token });
     assert.equal(r.status, 200, JSON.stringify(r.body));

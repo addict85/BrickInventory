@@ -1073,9 +1073,9 @@ window.I18N_EN = {
   'household.redeem_hint':
     'Enter the code from the main account. The main account will then see and edit your collection; you can remove the link at any time.',
   'household.redeem_submit': 'Accept invitation',
-  'household.redeem_question': 'Accept the invitation from “{name}”?',
+  'household.redeem_question': 'Give the account “{name}” access to your inventory?',
   'household.redeem_confirm_text':
-    '“{name}” will then be able to see and change your sets, parts and minifigures. You can remove the link at any time under Household.',
+    'The account “{name}” gets read and write access to your whole inventory: it can see, change and delete your sets, parts and minifigures. You can take this back at any time under More → Household with “Unlink”.',
   'household.redeem_empty': 'Please enter an invitation code.',
   'household.redeem_ok': 'Linked with {name}.',
   'household.unlink_self': 'Unlink',

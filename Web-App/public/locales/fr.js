@@ -1053,9 +1053,9 @@ window.I18N_FR = {
   'household.redeem_hint':
     'Saisis le code du compte principal. Le compte principal verra et modifiera alors ta collection ; tu peux supprimer le lien à tout moment.',
   'household.redeem_submit': 'Accepter l’invitation',
-  'household.redeem_question': 'Accepter l’invitation de « {name} » ?',
+  'household.redeem_question': 'Donner au compte « {name} » l’accès à ton inventaire ?',
   'household.redeem_confirm_text':
-    '« {name} » pourra alors voir et modifier tes sets, pièces et minifigurines. Tu peux supprimer le lien à tout moment sous Ménage.',
+    'Le compte « {name} » obtient un accès en lecture et en écriture à tout ton inventaire : il peut voir, modifier et supprimer tes sets, pièces et minifigurines. Tu peux revenir en arrière à tout moment sous Plus → Ménage avec « Délier ».',
   'household.redeem_empty': 'Saisis un code d’invitation.',
   'household.redeem_ok': 'Lié à {name}.',
   'household.unlink_self': 'Délier',

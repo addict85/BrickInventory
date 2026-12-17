@@ -1088,9 +1088,9 @@ window.I18N_DE = {
   'household.redeem_hint':
     'Gib den Code aus dem Hauptkonto ein. Das Hauptkonto sieht und bearbeitet danach deine Sammlung; du kannst die Verknüpfung jederzeit lösen.',
   'household.redeem_submit': 'Einladung annehmen',
-  'household.redeem_question': 'Einladung von «{name}» annehmen?',
+  'household.redeem_question': 'Konto «{name}» Zugriff auf deinen Bestand geben?',
   'household.redeem_confirm_text':
-    '«{name}» kann danach deine Sets, Teile und Minifiguren sehen und ändern. Lösen kannst du die Verknüpfung jederzeit unter Haushalt.',
+    'Das Konto «{name}» erhält Lese- und Schreibzugriff auf deinen ganzen Bestand: Es kann deine Sets, Teile und Minifiguren sehen, ändern und löschen. Zurücknehmen kannst du das jederzeit unter Mehr → Haushalt mit «Verknüpfung lösen».',
   'household.redeem_empty': 'Bitte Einladungscode eingeben.',
   'household.redeem_ok': 'Mit {name} verknüpft.',
   'household.unlink_self': 'Verknüpfung lösen',
