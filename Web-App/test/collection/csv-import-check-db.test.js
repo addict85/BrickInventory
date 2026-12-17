@@ -104,8 +104,8 @@ test('CSV import: check, rows and sums', { concurrency: 1 }, async t => {
       '8:10319-1:csv_quantity_invalid',
       '9:10326-1:ok',
     ]);
-    assert.match(s.results[3].error, /Menge „x“ ungültig/);
-    assert.match(s.results[6].error, /Menge „-2“ ungültig/);
+    assert.match(s.results[3].error, /Anzahl «x» ungültig/);
+    assert.match(s.results[6].error, /Anzahl «-2» ungültig/);
     assert.deepEqual(booked, ['10200-1×1', '10305-1×2', '99999-1×1', '10326-1×1'], 'only valid rows booked');
   });
 

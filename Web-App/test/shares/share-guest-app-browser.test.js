@@ -17,7 +17,7 @@
  *   E  in public/js/generic/router.js showView() without the guest's redirect → red: “a view the share
  *      lacks …” (the address opens Finanzen)
  *   F  (16.12.2026) in public/js/views/gallery/set-detail.js the entry date row behind guestSeesPrices() →
- *      red: “a tile opens the set dialog …” (no “Erfasst am” without purchase prices)
+ *      red: “a tile opens the set dialog …” (no “Hinzugefügt am” without purchase prices)
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -125,7 +125,7 @@ test('the guest page is the app, read-only', { concurrency: 1, timeout: 300_000 
     assert.match(det, /Jahr\s+2021/);
     assert.match(det, /Thema\s+Ideas/);
     assert.match(det, /Teile laut Katalog\s+2.000/);
-    assert.match(det, /Erfasst am\s+\S*\s*03\.02\.2025/);
+    assert.match(det, /Hinzugefügt am\s+\S*\s*03\.02\.2025/);
     await b.evaluate(`document.querySelector('#set-modal .zoom-button').click(); true`);
     await until(`document.getElementById('img-lightbox').classList.contains('open')`, 'zoom');
     assert.match(

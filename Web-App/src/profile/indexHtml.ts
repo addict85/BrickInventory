@@ -6,7 +6,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { DESIGNS } from '../settings';
 import { stampAssetsCached } from '../infra/assetStamp';
-import { appVersion } from '../infra/appVersion';
+import { appVersion, releaseVersion } from '../infra/appVersion';
 import { attempts } from '../infra/result';
 import type { ProfileContext } from './context';
 import { processWide } from '../infra/processWide';
@@ -64,10 +64,14 @@ async function readIndex(production: boolean): Promise<string> {
   return Z.html;
 }
 
-/** The login screen names the shipped build; without a known version the line stays empty. */
+/** The login screen names only a release number; the full build (with its commit) stands on the
+ * "More" page, where someone reporting a problem looks. Without a known version both stay empty. */
 function insertVersion(html: string, version: string): string {
-  const v = version && version !== 'unknown' ? `Version ${version.replace(/[^\w.+-]/g, '')}` : '';
-  return html.replace(/(<div class="start-footer" data-version>)[^<]*(<\/div>)/, `$1${v}$2`);
+  const known = version && version !== 'unknown' ? version.replace(/[^\w.+-]/g, '') : '';
+  const release = known ? releaseVersion(known) : null;
+  return html
+    .replace(/(<div class="start-footer" data-version>)[^<]*(<\/div>)/, `$1${release ? `Version ${release}` : ''}$2`)
+    .replace(/(<p class="[^"]*" data-build-version>)[^<]*(<\/p>)/, `$1${known ? `Version ${known}` : ''}$2`);
 }
 
 /** Every link marked data-source-link points to the configured source (AGPL section 13): a fork that

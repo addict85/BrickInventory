@@ -1,7 +1,7 @@
 /**
  * UX check 28 on the real bundle in jsdom: singular and plural of the metrics and their explanation (M1), the
- * neutral refusal and the optional code field (M2), all field errors of the password rule at once (N6), no duplicate
- * sums in the finances (N7) and the hint without HTTPS in user language (N10).
+ * refusal that names password and code alike and the optional code field (M2), all field errors of the password
+ * rule at once (N6), no duplicate sums in the finances (N7) and the hint without HTTPS in user language (N10).
  *
  * Counter-checks (measured 15.11.2026, each on its own, bundle rebuilt):
  *   A  kennzahl() writes only the number (label stays „Sets“) → red: “M1 a set …” („Set“ ≠ „Sets“)
@@ -9,8 +9,10 @@
  *   C  (07.12.2026) lc back in the required check of loginFieldsFilled → red: “M2 a missing code …”
  *      (no second request: the code is optional, an account without a factor may open the field too)
  *   D  the lc-open click handler without lc.focus() → red: “M2 “I have a code” opens …”
- *   I  askSecondFactor() back to formError() at the password without a code → red: “M2 a missing
- *      code …” (the error stands, the password is marked)
+ *   I  (17.12.2026) askSecondFactor() back to the blue hint in #login-hint without formError() → red:
+ *      “M2 a missing code …” (no error in #lerr, the password not marked)
+ *   K  askSecondFactor() with G('lc').focus() after showCodeRow(true) → red: “M2 a missing code …”
+ *      (the focus left the password)
  *   J  #lc-open hidden again in views/login/login.html → red: “M2 a missing code …” (not offered
  *      from the start)
  *   H  (01.12.2026) the sets metric back to the number of copies → red: “M1 several sets …”
@@ -65,7 +67,7 @@ test('M1 several sets with parts: plural, no explanation', async () => {
   }
 });
 
-test('M2 a missing code is a neutral hint, not an error at the password', async () => {
+test('M2 a missing code is an error at the password that names the code too', async () => {
   const { w, d, calls } = await openUi(
     {
       '/v2/auth/login': {
@@ -87,11 +89,13 @@ test('M2 a missing code is a neutral hint, not an error at the password', async 
     d.getElementById('btn-login').click();
     await waitFor(() => !d.getElementById('lc-row').hidden);
     assert.equal(logins().length, 1);
-    assert.equal(text(d.getElementById('lerr')), '', 'no error');
-    assert.match(text(d.getElementById('login-hint')), /^Falls du einen zweiten Faktor eingerichtet hast/);
-    assert.equal(d.getElementById('lp').getAttribute('aria-invalid'), null, 'the password is not marked');
+    assert.match(text(d.getElementById('lerr')), /^Anmeldung fehlgeschlagen\. .*zweiten Faktor/, 'an error first');
+    assert.equal(d.getElementById('lerr').getAttribute('role'), 'alert');
+    assert.equal(d.getElementById('login-hint').hidden, true, 'no blue hint besides it');
+    assert.equal(d.getElementById('lp').getAttribute('aria-invalid'), 'true', 'the password is marked');
     assert.equal(d.getElementById('lp').value, 'richtig-Passwort-1', 'the password stays');
-    assert.equal(d.activeElement?.id, 'lc', 'the focus goes to the code field');
+    assert.equal(d.activeElement?.id, 'lp', 'the focus stays on the password');
+    assert.match(text(d.querySelector('label[for="lc"]')), /\(optional\)$/, 'the code field says it is optional');
     assert.equal(d.getElementById('lc-open').hidden, true);
 
     d.getElementById('btn-login').click();

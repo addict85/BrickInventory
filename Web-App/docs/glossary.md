@@ -47,9 +47,14 @@ migrations before 0127 still say).
 | Nachlauf | follow-up (run) | afterrun |
 | Protokoll | log | protocol |
 | Einstellungen | settings | config (config = environment, `config()`) |
+| Setnummer (Feld und Fehlermeldung gleich) | set number (`set_number`) | Set (Nummer oder Name), Nummer |
+| Anzahl (eines Sets, einer Erfassung) | quantity | Menge, Stückzahl |
+| Hinzugefügt am (Tag der Erfassung im Konto) | added at (`added_at`) | Erfasst am, Kaufdatum |
+| Importlauf (CSV, rückgängig machbar) | import run (`run_id`) | batch, job |
 
 Rules
 
 - Identifiers, file names, database objects and API v2 use the right column.
 - User-facing texts stay German (`public/locales/de.js`, mails, UI error texts).
+- German texts quote with «…» (Swiss usage), never „…“ or "…"; French and Italian likewise.
 - A new concept gets a row here before it gets a name in the code.

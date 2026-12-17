@@ -39,7 +39,7 @@ const { openUi, waitFor, tick } = require('../helpers/ui');
 const RESULTS = [
   { row: 2, set_number: '10200-1', success: true, action: 'added', quantity: 1 },
   { row: 4, set_number: 'abc', success: false, error: 'Das ist keine Setnummer' },
-  { row: 5, set_number: '10312-1', success: false, code: 'csv_quantity_invalid', error: 'Menge „x“ ungültig' },
+  { row: 5, set_number: '10312-1', success: false, code: 'csv_quantity_invalid', error: 'Anzahl «x» ungültig' },
   { row: 6, set_number: '99999-1', success: true, action: 'added', quantity: 1, catalog_pending: true },
   { row: 7, set_number: '', success: false, code: 'csv_no_set_number', error: 'keine Setnummer' },
   { success: true, action: 'updated' },
@@ -130,7 +130,7 @@ test('result list with rows, colors and read rows', async () => {
     assert.deepEqual(lines, [
       'ok|#i-ok|Erfolg: Zeile 2 · 10200-1 – hinzugefügt',
       'er|#i-error|Fehler: Zeile 4 · abc: Das ist keine Setnummer',
-      'er|#i-error|Fehler: Zeile 5 · 10312-1: Menge „x“ ungültig',
+      'er|#i-error|Fehler: Zeile 5 · 10312-1: Anzahl «x» ungültig',
       'warn|#i-warning|Hinweis: Zeile 6 · 99999-1 – hinzugefügt — nicht im Katalog',
       'er|#i-error|Fehler: Zeile 7: keine Setnummer',
     ]);
@@ -158,7 +158,7 @@ test('result list with rows, colors and read rows', async () => {
     assert.deepEqual((await files[0].text()).trim().split('\n'), [
       '"set_number","error"',
       '"abc","Das ist keine Setnummer"',
-      '"10312-1","Menge „x“ ungültig"',
+      '"10312-1","Anzahl «x» ungültig"',
       '"","keine Setnummer"',
     ]);
   } finally {

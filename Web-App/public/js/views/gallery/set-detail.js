@@ -91,11 +91,7 @@ function setDetailHtml(sn, acqs) {
     ${detailRow(t('detail.pieces_catalog'), set.pieces ? set.pieces.toLocaleString(locale()) : '—', PAIR)}
     ${detailRow(t('detail.minifigs_catalog'), orStroke(set.minifigs), { valueId: 'm-minifigs-val', pair: true })}
     ${storageRow(set, sn)}
-    ${detailRow(
-      t('detail.created'),
-      html`${ico('calendar')} ${addedFmt} <span class="text-small">(${tRaw('detail.created_hint')})</span>`,
-      { class: 'dr-quiet', pair: true },
-    )}</dl>`;
+    ${detailRow(t('detail.created'), html`${ico('calendar')} ${addedFmt}`, { class: 'dr-quiet', pair: true })}</dl>`;
   const alert = isGuest()
     ? html``
     : html`<dl>${detailRow(

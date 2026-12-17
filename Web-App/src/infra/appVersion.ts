@@ -17,3 +17,10 @@ export function appVersion(assigned: string | null): string {
   G.v ||= 'unknown';
   return G.v;
 }
+
+/** The release number for the login page, or null: a commit hash (`git describe` without a tag, or a
+ * build after a tag) means nothing to a user signing in and belongs on the "More" page only. */
+export function releaseVersion(version: string): string | null {
+  const m = /^v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)$/.exec(version.trim());
+  return m ? m[1]! : null;
+}

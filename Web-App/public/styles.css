@@ -75,6 +75,10 @@
     .login-hint[hidden]{display:none}
     /* While the code row is open it carries the passkey choice (login-panels.js showCodeRow). */
     #btn-passkey[data-code-asked]{display:none}
+    /* A secondary way in reads as a link under the main button, not as a button competing with it. */
+    .text-button{background:none;border:0;padding:.5rem .25rem;min-height:44px;font:inherit;font-size:var(--fs-2);color:var(--b600);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+    .login-code-open{display:block;margin:.5rem auto 0}
+    .login-code-open[hidden]{display:none}
     .login-warning{background:var(--a100);color:var(--a-text);border-color:var(--a500)}
     .lerr{background:var(--r100);color:var(--r700);padding:10px 14px;border-radius:8px;font-size:var(--fs-3);margin-bottom:1rem}
 
@@ -147,6 +151,9 @@
     /* A grid, not CSS columns: columns filled one side first and left the other half empty; in rows the
        groups of a row line up and the empty cells stay at the end. */
     .more-page{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(22rem,100%),1fr));gap:1rem 2rem;max-width:56rem}
+    /* The full build (with commit) for problem reports; the login page shows only a release number. */
+    .more-version{grid-column:1/-1;text-align:left;margin-top:0}
+    .more-version:empty{display:none}
     .more-group{background:var(--sur);border:1px solid var(--bdr);border-radius:var(--rad,12px);
                 padding:.35rem;margin:0}
     .more-title{color:var(--mut);font-size:var(--fs-1);font-weight:700;text-transform:uppercase;letter-spacing:.04em;

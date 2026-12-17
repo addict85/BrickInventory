@@ -17,21 +17,21 @@ export const DE = {
   approval_link_invalid: 'Der Freigabelink ist ungültig, abgelaufen oder schon benutzt.',
   passkey_without_domain: 'Passkeys sind auf diesem Server nicht eingerichtet. Bitte mit Passwort anmelden.',
   unlimited_https_only:
-    '„Unbegrenzt“ gibt es nur, wenn der Server über HTTPS erreichbar ist (APP_BASE_URL mit https://).',
+    '«Unbegrenzt» gibt es nur, wenn der Server über HTTPS erreichbar ist (APP_BASE_URL mit https://).',
   token_not_issued: 'Anmeldung fehlgeschlagen: Token konnte nicht ausgestellt werden.',
   account_deactivated: 'Konto deaktiviert. Bitte einen Administrator kontaktieren.',
   email_not_confirmed: 'E-Mail-Adresse noch nicht bestätigt. Bitte prüfe dein Postfach.',
   too_many_requests: 'Zu viele Anfragen — bitte in {minutes} Min. erneut versuchen',
   too_many_failed_attempts: 'Zu viele Fehlversuche — bitte in {minutes} Min. erneut versuchen',
   account_daily_limit:
-    'Zu viele Fehlversuche für dieses Konto in 24 Stunden. Anmelden geht jetzt nur mit Passwort und Code des zweiten Faktors, mit Passkey, nach „Passwort vergessen“ oder über den Link „Anmeldung freigeben“, den das Konto per Mail bekommt.',
+    'Zu viele Fehlversuche für dieses Konto in 24 Stunden. Anmelden geht jetzt nur mit Passwort und Code des zweiten Faktors, mit Passkey, nach «Passwort vergessen» oder über den Link «Anmeldung freigeben», den das Konto per Mail bekommt.',
   credentials_invalid: 'Benutzername oder Passwort falsch',
   credentials_or_code_invalid:
     'Benutzername, Passwort oder Code stimmt nicht. Nach mehreren falschen Codes geht es nur noch mit einem Wiederherstellungscode oder Passkey.',
   enter_name_or_email: 'Bitte Benutzername oder E-Mail-Adresse eingeben.',
   registration_disabled: 'Registrierung ist deaktiviert.',
   registration_needs_mail:
-    'Die Registrierung braucht den E-Mail-Versand: Zuerst unter „E-Mail“ den Mailserver eintragen (und APP_BASE_URL setzen).',
+    'Die Registrierung braucht den E-Mail-Versand: Zuerst unter «E-Mail» den Mailserver eintragen (und APP_BASE_URL setzen).',
   account_not_pending: 'Dieses Konto wartet nicht auf Freischaltung.',
   registration_fields: 'Benutzername, E-Mail und Passwort sind erforderlich.',
   username_password: 'Benutzername und Passwort erforderlich',
@@ -47,7 +47,7 @@ export const DE = {
   password_too_long: 'Das Passwort ist zu lang: höchstens 1024 Zeichen.',
   password_too_common: 'Dieses Passwort ist zu häufig oder aus Datenlecks bekannt. Bitte ein anderes wählen.',
   current_password_required: 'Aktuelles Passwort erforderlich',
-  password_via_change_password: 'Das Passwort wird über „Passwort ändern" geändert.',
+  password_via_change_password: 'Das Passwort wird über «Passwort ändern» geändert.',
   foreign_origin: 'Diese Anfrage kam nicht von dieser Seite.',
   foreign_host: 'Dieser Server antwortet nur unter {address}.',
   confirmation_link_invalid: 'Der Bestätigungslink ist ungültig oder abgelaufen.',
@@ -66,7 +66,7 @@ export const DE = {
     'Die Bestätigung mit der Gerätesperre wurde nicht angenommen. Wurde ein Fingerabdruck neu eingerichtet, bitte neu anmelden.',
   import_interrupted:
     'Der Import wurde unterbrochen — der Server wurde neu gestartet oder der Import hing. Bitte erneut starten.',
-  import_row_interrupted: 'Der Server wurde während dieses Sets neu gestartet — bitte die Menge prüfen.',
+  import_row_interrupted: 'Der Server wurde während dieses Sets neu gestartet — bitte die Anzahl prüfen.',
   current_password_wrong: 'Aktuelles Passwort falsch',
   password_change_required: 'Bitte zuerst das vorläufige Passwort ändern.',
   last_admin:
@@ -77,7 +77,7 @@ export const DE = {
   password_reset_not_configured:
     'Passwort-Zurücksetzen per E-Mail ist auf diesem Server nicht eingerichtet. Bitte wende dich an die Person, die ihn betreibt.',
   token_password_required: 'Token und Passwort erforderlich.',
-  own_account_password: 'Für das eigene Konto bitte „Passwort ändern" benutzen.',
+  own_account_password: 'Für das eigene Konto bitte «Passwort ändern» benutzen.',
   own_admin_role: 'Eigene Administratorrolle kann nicht entfernt werden',
   user_not_found: 'Benutzer nicht gefunden',
   deactivate_own_account: 'Das eigene Konto lässt sich nicht deaktivieren.',
@@ -102,9 +102,9 @@ export const DE = {
   storage_duplicate: 'Diesen Lagerort gibt es schon.',
   storage_unknown: 'Diesen Lagerort gibt es nicht (mehr).',
   storage_in_use: 'In diesem Lagerort liegt noch etwas — erst umräumen, dann löschen.',
-  alert_direction_invalid: 'Die Richtung muss „unter“ oder „über“ sein.',
+  alert_direction_invalid: 'Die Richtung muss «unter» oder «über» sein.',
   alert_threshold_invalid: 'Die Schwelle muss eine Zahl grösser als null sein.',
-  alert_condition_invalid: 'Der Zustand muss „N“ (neu) oder „U“ (gebraucht) sein.',
+  alert_condition_invalid: 'Der Zustand muss «N» (neu) oder «U» (gebraucht) sein.',
   source_equals_target: 'Quell- und Zielkonto sind identisch.',
   purchase_prices_required: 'Bitte die zu verschiebenden Kaufpreise angeben (acquisition_ids).',
   set_not_found: 'Set nicht gefunden',
@@ -119,7 +119,7 @@ export const DE = {
   rebrickable_unreachable: 'Rebrickable ist gerade nicht erreichbar. Bitte die Internetverbindung des Servers prüfen.',
   set_number_required: 'set_number erforderlich',
   set_parameter_missing: 'Parameter set fehlt',
-  barcode_not_a_set: 'Kein Set für „{barcode}“ gefunden. Bitte Setnummer manuell eingeben.',
+  barcode_not_a_set: 'Kein Set für «{barcode}» gefunden. Bitte Setnummer manuell eingeben.',
   barcode_sources_slow:
     'Die Set-Quellen antworten gerade langsam. Die Suche läuft weiter – bitte in ein paar Sekunden nochmals scannen oder die Setnummer eingeben.',
   part_not_manual: 'Teil nicht gefunden oder nicht manuell hinzugefügt',
@@ -155,7 +155,7 @@ export const DE = {
   csv_no_data_rows: 'Keine Datenzeilen in der Datei',
   csv_no_usable_row: 'Keine brauchbare Zeile gefunden — übersprungen: Zeile {rows}',
   csv_skipped: '{count} Zeile(n) übersprungen (Zeile {rows})',
-  csv_quantity_invalid: 'Menge „{value}“ ungültig',
+  csv_quantity_invalid: 'Anzahl «{value}» ungültig',
   csv_no_set_number: 'keine Setnummer',
   import_timeout: 'Zeitüberschreitung',
   import_quota: 'Abruflimit erreicht',
@@ -213,8 +213,8 @@ export const DE = {
   corrections_invalid: 'Die Korrekturen sind nicht lesbar (kein gültiges JSON-Array).',
   no_wanted_list: 'Das ist keine BrickLink-Wanted-Liste (kein <INVENTORY> in der Datei).',
   id_invalid: 'Ungültige ID',
-  input_invalid: 'Ungültige Eingabe im Feld „{field}“',
-  field_unknown: 'Unbekanntes Feld „{field}“',
+  input_invalid: 'Ungültige Eingabe im Feld «{field}»',
+  field_unknown: 'Unbekanntes Feld «{field}»',
   not_found: 'Nicht gefunden',
   purchase_price_not_found: 'Kaufpreis nicht gefunden',
   date_invalid: 'Ungültiges Datum',
@@ -244,7 +244,7 @@ export const DE = {
   smtp_certificate:
     'Zertifikat des Mailservers nicht bestätigt ({reason}). Unter Menü → Einstellungen → E-Mail das Zertifikat (PEM) oder seinen SHA-256-Fingerabdruck eintragen.',
   smtp_no_starttls:
-    'Der Mailserver bietet kein STARTTLS an; unverschlüsselt wird nichts gesendet. Port 465 mit „SSL/TLS“ wählen oder STARTTLS am Mailserver einschalten.',
+    'Der Mailserver bietet kein STARTTLS an; unverschlüsselt wird nichts gesendet. Port 465 mit «SSL/TLS» wählen oder STARTTLS am Mailserver einschalten.',
   smtp_error: 'SMTP-Verbindung fehlgeschlagen: {reason}',
   no_target_email: 'Keine Ziel-E-Mail-Adresse angegeben. Bitte eine E-Mail-Adresse eingeben.',
   url_invalid: 'Ungültige URL',
@@ -265,7 +265,7 @@ export const DE = {
   alerts_currency_moved:
     '{count} Alarm(e) standen in einer anderen Währung als {currency}. Die Schwellen wurden unverändert übernommen und gelten jetzt in {currency} — die Zahlen bitte nachsehen.',
   share_mail_not_ready:
-    'Freigaben brauchen den E-Mail-Versand: Der Code fürs erste Öffnen geht per Mail an die eingeladene Person. Zuerst unter „E-Mail“ den Mailserver eintragen (und APP_BASE_URL setzen).',
+    'Freigaben brauchen den E-Mail-Versand: Der Code fürs erste Öffnen geht per Mail an die eingeladene Person. Zuerst unter «E-Mail» den Mailserver eintragen (und APP_BASE_URL setzen).',
   share_mail_failed: 'Die Einladung konnte nicht verschickt werden; die Freigabe wurde nicht angelegt.',
   share_views_required: 'Bitte mindestens einen Bereich zum Teilen wählen.',
   share_email_invalid: 'Bitte eine gültige E-Mail-Adresse eingeben.',

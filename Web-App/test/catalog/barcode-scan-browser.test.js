@@ -14,6 +14,8 @@
  * Counter-check (each alone):
  *   E  initBarcodeScan() without setting #add-scan-missing → red: “without BarcodeDetector the
  *      button stays hidden and a hint says where scanning works”
+ *   F  `|| !touchDevice()` dropped in initBarcodeScan() → red: “at a desk without BarcodeDetector no
+ *      hint” (the phone hint stands in the desktop dialog)
  *
  * Without Chrome (CHROME_BIN, google-chrome, chromium) it is skipped.
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -24,8 +26,17 @@ const { startApp } = require('../helpers/app-browser');
 
 const EAN = '5702016370157';
 
-/** Stubs for the next page load: a detector with the given formats and a camera from a canvas. */
-const stubs = formats => `(() => {
+/** Stubs for the next page load: a detector with the given formats, a camera from a canvas and, with
+ * `coarse`, a touch screen as the only pointer. */
+const stubs = (formats, coarse = false) => `(() => {
+  if (${JSON.stringify(coarse)}) {
+    const own = window.matchMedia.bind(window);
+    window.matchMedia = q => {
+      const m = own(q);
+      if (/pointer:\\s*coarse/.test(q)) Object.defineProperty(m, 'matches', { value: true });
+      return m;
+    };
+  }
   if (${JSON.stringify(formats)} === null) { delete window.BarcodeDetector; return; }
   let calls = 0;
   window.BarcodeDetector = class {
@@ -63,9 +74,9 @@ test('barcode scan in the add-set dialog', { concurrency: 1, timeout: 300_000 },
   const { b, until, settle } = app;
   let script = null;
   /** Reload with the stubs in place; the session cookie keeps the login. */
-  const reloadWith = async formats => {
+  const reloadWith = async (formats, coarse = false) => {
     if (script) await b.tab('Page.removeScriptToEvaluateOnNewDocument', { identifier: script });
-    script = (await b.tab('Page.addScriptToEvaluateOnNewDocument', { source: stubs(formats) })).identifier;
+    script = (await b.tab('Page.addScriptToEvaluateOnNewDocument', { source: stubs(formats, coarse) })).identifier;
     await b.tab('Page.reload', {});
     await until(
       `document.readyState === 'complete' && getComputedStyle(document.getElementById('app')).display !== 'none'`,
@@ -82,10 +93,18 @@ test('barcode scan in the add-set dialog', { concurrency: 1, timeout: 300_000 },
 
   const hintShown = `document.getElementById('add-scan-missing').checkVisibility()`;
   await t.test('without BarcodeDetector the button stays hidden and a hint says where scanning works', async () => {
-    await reloadWith(null);
+    await reloadWith(null, true);
     assert.equal(await b.evaluate(`'BarcodeDetector' in window`), false, 'Precondition: no detector');
     assert.equal(await b.evaluate(buttonShown), false);
     await until(hintShown, 'hint shown');
+  });
+
+  await t.test('at a desk without BarcodeDetector no hint', async () => {
+    await reloadWith(null);
+    assert.equal(await b.evaluate(`matchMedia('(pointer: coarse)').matches`), false, 'Precondition: mouse');
+    await settle();
+    assert.equal(await b.evaluate(buttonShown), false);
+    assert.equal(await b.evaluate(hintShown), false, 'the phone hint stands in the desktop dialog');
   });
 
   await t.test('only QR support: the button stays hidden', async () => {

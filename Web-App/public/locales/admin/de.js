@@ -96,7 +96,7 @@ export default {
   'monitor.backup_days': 'vor {n} Tagen',
   'monitor.backup_days_one': 'vor {n} Tag',
   'monitor.backup_stale': '{age} – älter als eine Woche, scripts/backup.sh regelmässig laufen lassen',
-  'monitor.backup_none': 'keine gefunden – scripts/backup.sh schreibt sie (UPGRADE.md, „Sicherung“)',
+  'monitor.backup_none': 'keine gefunden – scripts/backup.sh schreibt sie (UPGRADE.md, «Sicherung»)',
   'monitor.job_running': 'Läuft im Hintergrund…',
   'monitor.current': 'Aktuell: {set}',
   'monitor.next_run': 'Nächster Lauf:',
