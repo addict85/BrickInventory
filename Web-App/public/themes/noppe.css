@@ -27,7 +27,7 @@
   /* The stud shape is in styles.css under :root — two themes use it, so it belongs to none alone. */
 }
 /* The shared orange reaches 2.6:1 on white; a chart line needs 3:1. Android darkens it at runtime (withContrast
-   in Theme.kt); the web takes the darker tone directly, which also keeps the ink text of the "used" badge at 4.6:1. */
+   in Theme.kt); the web takes the darker tone directly. Not for the "used" badge: its ink text needs the light orange. */
 [data-theme="noppe"]:not([data-dark]),[data-theme="hochglanz"]:not([data-dark]){--chart-used:#d46300}
 /* Light: set number and profit in tables lie on a tinted ground; brand red and the standard green only
    reached 4.44:1 and 4.43:1 there. */
@@ -168,14 +168,15 @@
 [data-theme="noppe"] table th,[data-theme="hochglanz"] table th{border-bottom:2px solid #e4e8ef}
 
 /* ── Condition badges ──
-   New vs. used as everywhere; they get the ink edge but carry the chart colours so badge and line belong together. */
+   New vs. used as everywhere; they get the ink edge but carry the chart colours so badge and line belong together.
+   "Used" keeps the light shared orange: on the darker line tone the gloss gradient pulls the ink text below 4.5:1. */
 [data-theme="noppe"] .cond-new,[data-theme="hochglanz"] .cond-new{
   background:var(--chart-new);color:#fff;border:2px solid var(--ink);font-weight:800;
 }
 /* Dark: the chart colour is light; the text takes the (then dark) ink. */
 [data-theme="noppe"][data-dark] .cond-new,[data-theme="hochglanz"][data-dark] .cond-new{color:var(--ink)}
 [data-theme="noppe"] .cond-used,[data-theme="hochglanz"] .cond-used{
-  background:var(--chart-used);color:var(--ink);border:2px solid var(--ink);font-weight:800;
+  background:var(--brick-4);color:var(--ink);border:2px solid var(--ink);font-weight:800;
 }
 
 /* ── Finances: market value in the colour of its curve ──
