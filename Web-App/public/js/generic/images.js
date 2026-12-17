@@ -6,10 +6,7 @@ import { viewState } from '../core/view-state.js';
 // placeholder of its kind instead of the browser icon.
 
 /**
- * A preview image from a template. If it does not load, actions.js puts the placeholder of its kind (`ph`) in
- * its place — the same image as for an entry without any image, instead of the browser icon for broken
- * images.
- * `nearView`: the address waits in data-src until loadNearView() sees the tile near the view.
+ * A broken image gets the placeholder of its kind (`ph`); `nearView` waits in data-src for loadNearView().
  * @param {{ src: string, alt: string, ph?: 'set'|'part'|'minifig', class?: string,
  *           orig?: string, fade?: boolean, nearView?: boolean }} o
  */
@@ -95,9 +92,7 @@ function isProxyPath(src) {
 }
 
 /**
- * Shorten addresses pointing to the own server to their path: imgEl.src delivers the absolute address, and the
- * proxy rightly rejects itself as a target (open redirect). Without that, the zoom broke with
- * 403.
+ * imgEl.src is absolute, and the proxy rejects its own origin as a target (open redirect).
  * @param {string} src
  * @returns {string} path if the address points to the own origin, otherwise unchanged
  */
@@ -110,8 +105,7 @@ function stripOwnOrigin(src) {
 export const PLACEHOLDER_SET = '/assets/set-placeholder.svg';
 
 /**
- * Reassign a fixed dialog image. The flags of the error handling (actions.js) are attached to the element and
- * would stay from the last opening: the second time there was then no placeholder, only a broken image.
+ * The error-handling flags stay on the element; without a reset the second opening showed a broken image.
  * @param {HTMLElement} el @param {string} src @param {string} [orig]
  */
 export function setDialogImage(el, src, orig) {
@@ -158,10 +152,9 @@ export function zoomStatus(img) {
 }
 
 /**
- * The address under which an image is loaded. `thumb` only has an effect for images via the proxy; for local
- * files the server decides (image_local is already the right address, see thumbUrl()).
+ * `thumb` only matters through the proxy; for local files the server decides.
  * @param {string | null | undefined} src
- * @param {boolean | 'only'} [thumb]  'only': only the reduced version, never load the original afterwards
+ * @param {boolean | 'only'} [thumb] 'only': the reduced version, never the original afterwards
  */
 export function imgUrl(src, thumb) {
   if (!src) return '';
@@ -175,13 +168,9 @@ export function imgUrl(src, thumb) {
   // Other relative paths (e.g. /assets/…) unchanged.
   if (src.startsWith('/')) return src;
 
-  // Everything absolute goes via the proxy — regardless of the host. Which hosts are allowed is decided
-  // exclusively by the server (ALLOWED_IMAGE_HOSTS in src/infra/foreignAddresses.ts); a second, diverging
-  // allowlist test in the client would only be another place one forgets to maintain.
+  // Everything absolute through the proxy: only the server decides allowed hosts (ALLOWED_IMAGE_HOSTS).
   if (/^https?:\/\//.test(src)) {
-    // Previews are created in the proxy. `thumb` 'only' uses an existing one but computes no new one: for the
-    // catalog with 25,000 foreign sets one scrolls past. The own inventory gets the preview
-    // (true).
+    // 'only' computes no new preview: the catalog has 25,000 sets one scrolls past.
     const tp = thumb === 'only' ? '&thumb=1&gen=0' : thumb ? '&thumb=1' : '';
     return IMG_PROXY + '?url=' + encodeURIComponent(src) + tp;
   }
@@ -189,10 +178,7 @@ export function imgUrl(src, thumb) {
 }
 
 /**
- * Counterpart to thumbUrl(): delivers the full resolution.
- *
- * Needed because some sets have image_local pointing directly at the _thumb file (the server may have stored it
- * like that) — and because the detail view and zoom should show the large version, not the tile size.
+ * Some image_local addresses point at the _thumb file, but detail and zoom want the large version.
  * @param {string | null | undefined} src
  * @returns {string}
  */
@@ -275,10 +261,8 @@ function startNearView(img) {
 }
 
 /**
- * Loads images from imageTag({ nearView: true }) only while their tile is near the view, and cancels a load
- * that scrolls away unfinished: the browser keeps lazy requests running, and while scrolling fast they took
- * the connections and the proxy's CDN slots from the tiles in view. The tile is watched, not the image: an
- * image waiting for its retry is hidden, and a hidden element never intersects.
+ * Cancels loads that scroll away, because fast scrolling took the connections from the tiles in view.
+ * The tile is watched: an image waiting for a retry is hidden and never intersects.
  * @param {ParentNode} root
  */
 export function loadNearView(root) {
@@ -308,8 +292,7 @@ export function loadNearView(root) {
 }
 
 /**
- * A near-view image that failed is asked again later instead of turning into the placeholder for good: the
- * proxy answers 429/503 while it is busy, and an image cannot read Retry-After.
+ * Asked again later instead of failing for good: a busy proxy answers 429/503.
  * @param {HTMLImageElement} img
  * @returns {boolean} false when the retries are used up (the ordinary error handling takes over)
  */

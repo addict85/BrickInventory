@@ -20,15 +20,13 @@ function startDeadline(el) {
   status.timer = status.duration ? setTimeout(() => el.remove(), status.duration) : null;
 }
 
-/** Error texts of the 401 responses: requests still running fail after the
- * end of the session with exactly this text. As a toast it would contradict the one
- * hint in the login card; toast() therefore leaves it out. */
+/** Requests still running after the session ended fail with these texts; as toasts they would contradict
+ * the one hint in the login card. */
 const _expiredSessionMessages = new Set();
 
 /**
- * Read a message aloud through one of two fixed live regions: status politely, errors at once. The
- * toasts themselves are not live: a region that appears together with its text is often not announced,
- * and an alert nested in a polite region is announced twice or not at all.
+ * Two fixed live regions: a region that appears with its text is often not announced, and an alert inside
+ * a polite region is announced twice or not at all.
  * @param {string} text @param {boolean} error
  */
 function announce(text, error) {
@@ -161,11 +159,8 @@ export function toast(msg, type = 'info', action, details) {
   return el;
 }
 
-/**
- * On the phone the toasts sit at the bottom, where the forms end in their primary button. If they would
- * cover the focused control, they go to the top for as long as they are there: a confirmation must never
- * hide the button that comes next. Measured at the bottom position, so the choice does not flip-flop.
- */
+/** On a phone the toasts move to the top while they would cover the focused control; measured at the
+ * bottom position so the choice does not flip-flop. */
 function placeToasts() {
   const c = G('toasts');
   if (!c) return;
@@ -191,10 +186,8 @@ document.addEventListener('focusin', placeSoon);
 document.addEventListener('scroll', placeSoon, { capture: true, passive: true });
 
 /**
- * The one error message for a failed request or action: the server's sentence when it sent one,
- * otherwise the general "Fehler". In one place, so no caller shows an empty red toast or its own
- * wording for the same case.
- * The status code goes behind "Details": only useful for reporting, not for reading.
+ * The server's sentence or the general "Fehler", in one place so no caller shows an empty toast. The
+ * status code goes behind "Details".
  * @param {{ error?: string | null, errorCode?: number } | null | undefined} result
  */
 export function showError(result) {
@@ -220,11 +213,9 @@ export function rememberSessionEnd(text) {
 const _fieldDeadlines = new WeakMap();
 
 /**
- * THE one rule for saving: single values save immediately, forms with "save" — and both
- * confirm at the place where something was changed ("saved ✓", read aloud). A toast at the screen edge
- * was far away from the field, and with autosave often none came at all.
- * @param {Element | null | undefined} field the field or the button; an ancestor with data-feedback
- *   determines the place, otherwise the message stands directly behind it
+ * Single values save at once, forms with "save"; both confirm at the field, because a toast at the edge
+ * was far away and with autosave often missing.
+ * @param {Element | null | undefined} field the field or button; an ancestor with data-feedback decides the place
  * @param {string} [text]
  */
 export function reportAtField(field, text = tRaw('field.saved')) {

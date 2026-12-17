@@ -28,9 +28,7 @@ import { background, reportTo } from '../../generic/error-capture.js';
 /** @typedef {import('../../../../frontend-types/contract').AcquisitionTotals} AcquisitionTotals */
 /** @typedef {import('../../../../frontend-types/contract').Acquisition} Acquisition */
 
-// Detail dialog and acquisitions of manually recorded parts and minifigs; the #acq-modal window is
-// shared with the set's acquisition dialog (purchase-dialogs.js).
-// ── MANUAL ITEM DETAIL MODAL (parts + minifigs) ─────────────────────────
+// Detail dialog and acquisitions of manual parts and minifigs; #acq-modal is shared with the set's.
 
 /** The rows of the detail dialog for a manually recorded part or minifig.
  * @param {string} type @param {string} id @param {number} colorId @param {{ quantity?: number, user_id?: number | null, bl_fig_number?: string | null, color_hex?: string | null, color_name?: string | null, storage?: string | null }} item @param {Acquisition[]} acqs @param {{ totals?: { priced_rows?: number, quantity?: number } } | null | undefined} ad
@@ -84,9 +82,7 @@ function manDetailRows(type, id, colorId, item, acqs, ad) {
     );
   }
 
-  // Storage location also in the detail of manually recorded parts and minifigs: the same control and
-  // the same save path as for parts from sets, only the address depends on the type. The location list
-  // belongs to the owner.
+  // The same location control and save path as for parts from sets; the list belongs to the owner.
   background(loadLocationSelection(item?.user_id != null ? [item.user_id] : []), 'manual-detail:loadLocationSelection');
   rows.push(
     detailRow(
@@ -181,14 +177,10 @@ async function openManDetail(type, id, colorId) {
       : parts?.find(p => p.part_number === id && (p.color_id || 0) === target.colorId);
 
   let item = find(manualMinifigs(), manualParts());
-  // The caches of the parts and minifigs tabs follow their own search, location and account filters;
-  // the finance table does not. If the entry is missing it is therefore looked up unfiltered — the
-  // tab's cache stays as it is.
+  // The tab caches follow their filters and the finance table does not, so a missing entry is looked up unfiltered.
   if (!item && type === 'fig') item = find((await api('GET', '/v2/minifigs/manual'))?.figs, undefined);
   if (!item && type !== 'fig') item = find(undefined, (await api('GET', '/v2/parts/manual'))?.parts);
-  // Remember the CARD's owner. In a household the manual section shows entries of all accounts; without
-  // this, the server wrote to the caller's row. MEASURED: the main account set the quantity of the
-  // child's card to 99 — the own one changed (before 5|9, after 99|9), and the response still said "success".
+  // The card's owner: without it the server wrote the caller's row in a household.
   target.owner = item?.user_id ?? undefined;
   // Goes along as If-Match: a change made elsewhere meanwhile becomes a question, not an overwrite.
   target.version = item?.version ?? null;
@@ -197,9 +189,7 @@ async function openManDetail(type, id, colorId) {
   G('man-detail-tit').textContent = String(item.fig_name || item.part_name || id);
   G('man-detail-sub').textContent = id + (item.color_name ? ' · ' + colorName(String(item.color_name)) : '');
 
-  // Full resolution via the server proxy, not directly from the CDN: the browser never loads foreign
-  // image addresses itself (hotlink protection, cache). The zoom opens data-orig, so it gets the same
-  // full resolution and never the preview a list shows.
+  // Through the proxy, never from the CDN directly; data-orig gives the zoom the same full resolution.
   const rawImgSrc = item.image_local || item.image_url || '';
   const imgSrc = rawImgSrc ? imgUrl(fullUrl(rawImgSrc), false) : '';
   if (imgSrc) setDialogImage(imgEl, imgSrc, imgSrc);
@@ -231,9 +221,7 @@ async function openManDetail(type, id, colorId) {
 }
 
 /**
- * Fill the color list separately from drawing: the first fetch goes to Rebrickable, the dialog
- * stays open meanwhile. If it fails, the current color remains the only choice — better than a
- * list without it.
+ * Filled after drawing (the first fetch goes to Rebrickable); on failure the current color stays the only choice.
  * @param {number} current
  */
 async function fillColorChoices(current) {
@@ -241,9 +229,7 @@ async function fillColorChoices(current) {
   if (!sel) return;
   const colors = await loadBrickColors();
   if (!colors?.length || !G('man-color-choice')) return;
-  // data-name stays the English Rebrickable name — it travels along as color_name and is needed for
-  // BrickLink matching. Only the visible text is translated, with the same function as in the parts
-  // tab (renderColorDropdown in minifigs.js).
+  // data-name stays the English Rebrickable name for BrickLink matching; only the text is translated.
   setHtml(
     sel,
     colors.map(
@@ -251,17 +237,14 @@ async function fillColorChoices(current) {
         html`${html`<option value="${c.id}" data-name="${(c.name || '').replace(/"/g, '&quot;')}" `}${html`data-hex="${rawHex(c.hex)}"${Number(c.id) === Number(current) ? ' selected' : ''}>`}${html`${colorName(c.name)}</option>`}`,
     ),
   );
-  // If the list does not know today's color (older inventories, a color Rebrickable has retired), it
-  // would have vanished after the replace and the selection would sit on a FOREIGN color — without
-  // anyone having changed anything. Then it is added back at the front.
+  // A color the list no longer knows is added back, or the select would sit on a foreign color.
   if (!colors.some(c => Number(c.id) === Number(current))) {
     insertHtml(sel, 'afterbegin', html`<option value="${Number(current) || 0}" selected>${String(current)}</option>`);
   }
 }
 
 /**
- * Change a manual part's color (the rules live in src/parts/changeColor.ts). The dialog then reopens
- * with the new color: it is part of the address, the old dialog pointed into nothing.
+ * The dialog reopens with the new color, which is part of its address (src/parts/changeColor.ts).
  * @this {unknown}
  */
 async function savePartColor() {

@@ -85,10 +85,7 @@ function sparePartBadge(p) {
 /** @param {PartRow} p */
 export function partsCard(p) {
   const k = tileName();
-  // data-orig feeds the zoom (actions.js, openImageLightboxFromEl): VIA the server proxy in full
-  // resolution (imgUrl(fullUrl(...), false)), no longer the raw CDN address directly in the browser. Unlike
-  // for sets deliberately so — at the user's request the parts' detail image should also go through the backend, not
-  // bypass the server directly to the CDN.
+  // data-orig feeds the zoom through the server proxy at full resolution, not the CDN address directly.
   const rawSrc = p.image_local || p.image_url || '';
   // The tile opens the detail dialog: for a part from a set it is the only place with the full-size
   // image and the sets it comes from.

@@ -1,6 +1,4 @@
-// What mobile.css cannot do declaratively: table cells get their column label stamped into
-// data-label, instead of touching ten templates and forgetting future ones. Always runs, only
-// takes effect on narrow screens.
+// Stamps column labels into data-label for mobile.css, instead of touching every template.
 import { subscribe } from '../../core/events.js';
 import { rollKind } from '../../generic/dom.js';
 
@@ -106,9 +104,7 @@ import { rollKind } from '../../generic/dom.js';
   start();
   if (!started) document.addEventListener('DOMContentLoaded', start);
 
-  // ── 3. Scrolling section bar in settings ──────────────────────
-  // On a phone it scrolls sideways; without an edge hint nobody saw the sections behind it. data-more
-  // tells the CSS which side still has more.
+  // An edge hint for the sideways-scrolling section bar; data-more says which side has more.
   /**
    * @param {HTMLElement} nav
    */
@@ -139,9 +135,7 @@ import { rollKind } from '../../generic/dom.js';
     if (slot) bindSectionBars(slot);
   });
 
-  // ── 4. Hide the header when scrolling down ───────────────────────
-  // Only the class; mobile.css hides it, and only at low height (200% zoom, landscape), where header,
-  // banner and nav take up nearly half the screen. Scrolling up or focus in the header brings it back.
+  // Only at low height (200% zoom, landscape), where header and nav take half the screen.
   let lastHeight = window.scrollY;
   window.addEventListener(
     'scroll',
@@ -158,10 +152,8 @@ import { rollKind } from '../../generic/dom.js';
   for (const bar of document.querySelectorAll('header, nav:not(.settings-nav)'))
     bar.addEventListener('focusin', () => document.documentElement.classList.remove('header-remove'));
 
-  // ── 5. Room for the fixed bars ─────────────────────────────────────
-  // A field scrolled only just into view, with the bar sitting over it (WCAG 2.4.11). The heights
-  // change with font size and width; scroll-padding in styles.css reads them. Measured before
-  // scrolling (focusin).
+  // A focused field must not sit under a fixed bar (WCAG 2.4.11); scroll-padding reads the heights,
+  // measured before scrolling.
   function measureBars() {
     const root = document.documentElement,
       header = /** @type {HTMLElement|null} */ (document.querySelector('header'));

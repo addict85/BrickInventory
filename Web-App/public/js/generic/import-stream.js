@@ -46,9 +46,7 @@ function dispatchLines(lines, onEvent) {
  * @param {AbortSignal} signal
  */
 async function readSSE(res, onEvent, signal) {
-  // If the server answers with JSON instead of a stream, the matter is decided (e.g.: set already in
-  // scope). The response goes through as one event; otherwise the display would wait for a data: line that
-  // never comes.
+  // JSON instead of a stream decides the matter (e.g. set already there); passed on as one event.
   if ((res.headers.get('content-type') || '').includes('application/json')) {
     const data = await res.json().catch(() => null);
     if (data) onEvent({ step: data.success === false ? 'error' : 'done', ...data });

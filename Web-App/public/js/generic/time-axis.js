@@ -43,10 +43,8 @@ function monthTicks(from, to, max) {
 }
 
 /**
- * Ticks of a time axis with uniform labels: hours within a day, days up to three months, beyond that
- * months ("Nov. 2025"). Days in German as digits like every date in the text ("13.09." for "13.09.2026");
- * "13. Sept." next to it read like a second format. English with month names like fmtDate.
- * @param {number} from @param {number} to  milliseconds
+ * Hours, days up to three months, then months. German days as digits like every date in the text.
+ * @param {number} from @param {number} to milliseconds
  * @param {number} maxStrokes
  * @returns {{ t: number, text: string }[]}
  */

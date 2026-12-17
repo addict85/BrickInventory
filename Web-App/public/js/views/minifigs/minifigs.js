@@ -61,9 +61,7 @@ function allMinifigs() {
   return minifigsState.allFigsCache;
 }
 
-// ── Infinite scroll of the minifigures ──────────────────────────────────────
-// As in gallery, catalog and parts view. Search and source filter go to the server: filtering on the client over
-// allFigsCache would only search the loaded page with page-wise loading.
+// Search and source filter go to the server: on the client they would only search the loaded page.
 const FIG_PAGE_SIZE = 60;
 const minifigsGuard = loadGuard();
 
@@ -208,9 +206,7 @@ function appendFigs(batch) {
 
 /**
  * @param {(Minifig | ManualMinifig)[]} list
- * @param {HTMLElement} [target] target container. Default is #figs-list.
- *        If another one is passed, a page can be rendered detached and
- *        appended afterwards — see appendFigs().
+ * @param {HTMLElement} [target] default #figs-list; another one renders detached (appendFigs())
  */
 function renderFigs(list, target) {
   const el = target || G('figs-list');
@@ -355,9 +351,7 @@ function renderManualFigsTable() {
       const img = imgSrc
         ? imageTag({ src: imgSrc, alt: '', class: 'man-tile-img', ph: 'minifig' })
         : html`<span class="image-ph man-tile-img" aria-hidden="true">${placeholderContent('minifig')}</span>`;
-      // Quantity-weighted purchase price over the acquisitions (the server computes it). unit_price is the most recently
-      // written single value of the master row — with two acquisitions at different prices it was
-      // wrong.
+      // The server's weighted purchase price; unit_price is only the last single value written.
       const figPrice = f.avg_purchase_price ?? f.unit_price ?? f.purchase_price;
       const priceStr = figPrice != null ? tRaw('finance.per', { price: fmtN(figPrice, accountCurrency) }) : '—';
       const condBadge = condBadges(f);

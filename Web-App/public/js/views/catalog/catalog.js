@@ -84,9 +84,7 @@ function _bindCatalogControls() {
     if (to && from && parseInt(to, 10) < parseInt(from, 10)) from = to;
     setCatalogYearRange(from, to);
   });
-  // The from-to slider is gone — filtering happens via the two select fields at the top, jumping via
-  // the bar on the right edge. The infinite scroll's sentinel is gone too: the page that just comes into view
-  // is loaded (see _observePages).
+  // Filters are the two selects at the top; the page in view loads (see _observePages).
 }
 
 async function loadCatalogMeta() {
@@ -177,9 +175,7 @@ function _catQuery(page) {
   return p.toString();
 }
 
-/** One block per page. The first one is filled, the others only hold space: ONE empty block instead of 60
- * placeholder tiles, with 25,000 sets that would be 25,000 elements. The height comes from the measured
- * first page, because the number of columns depends on the window. */
+/** One empty block per page instead of placeholder tiles (25,000 elements); its height from the first page. */
 function catalogPages() {
   const blocks = [];
   for (let page = 1; page <= catalogState.pageCount; page++) {
@@ -289,12 +285,7 @@ function _yearOnPosition() {
   return catalogState.yearDistribution[catalogState.yearDistribution.length - 1]?.year ?? null;
 }
 
-/**
- * Fetch the year distribution for the current filters.
- *
- * From the SERVER, because only it knows the filters: a distribution over the whole catalog would be just as wrong
- * with a theme or search text set as the former linear estimate. Once per list build, not while scrolling.
- */
+/** From the server, which knows the filters; once per list build, not while scrolling. */
 async function _loadYearDistribution() {
   const p = new URLSearchParams();
   if (_catState.q) p.set('q', _catState.q);

@@ -13,9 +13,7 @@ import { gallerySets, loggedInAccount, openSet } from '../core/state.js';
 /** @typedef {import('../core/state.js').Tile} Tile */
 
 /**
- * Which copies to delete. The own set goes without a question (the toast offers "undo"); if the set also
- * belongs to other accounts, it names accounts and quantities and lets you choose: otherwise the other
- * account's copy was silently deleted too.
+ * A set that other accounts own too asks which copies go; otherwise theirs went silently as well.
  * @param {string} sn @param {string} name @param {Tile | null | undefined} set
  * @returns {Promise<string | null>} '' for all accounts, an account id, or null if cancelled
  */

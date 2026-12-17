@@ -1,5 +1,4 @@
-// Tabs, user menu, views and the filters that reload several lists. Each view registers what it
-// does on open, reset and reload (view-hooks.js); the router reaches the views via targets.js.
+// Tabs, user menu and views; each view registers its hooks (view-hooks.js), the router uses targets.js.
 import { registerTarget } from '../../core/targets.js';
 import { registerActions } from '../../core/registry.js';
 import { G, queryAll, queryOne, rollKind } from '../../generic/dom.js';
@@ -24,8 +23,7 @@ function syncTabTitleIcon(tab) {
   if (!nav || !slot) return;
   // Everything before the .tab-label is the icon (emoji text node or <svg>).
   const label = nav.querySelector('.tab-label');
-  // Copies instead of outerHTML: re-read as text, the icon's style would state there as a style attribute again,
-  // and the CSP forbids that.
+  // Copies, not outerHTML: re-read as text the icon's style would become a style attribute (CSP).
   const copies = [];
   for (const node of nav.childNodes) {
     if (node === label) break;
@@ -34,17 +32,13 @@ function syncTabTitleIcon(tab) {
   slot.replaceChildren(...copies);
 }
 
-/**
- * Sets, parts and minifigures share ONE target in the bar ("collection"); switching happens at the top of the
- * page. Parts and minifigures keep their invisible tab — code and restoration address them
- * through it.
- */
+/** Sets, parts and minifigures share one bar target; parts and minifigures keep their hidden tab, which
+ * code and restoration address. */
 const COLLECTION = ['gallery', 'parts', 'minifigs'];
 
 /** Pages reached through "More" (besides the VIEWS): while one is open, "More" stays marked in the bar. */
 const MORE_TABS = ['more', 'partslist', 'settings', 'monitor'];
-/** Views only the user menu offers (views/shell/header.html): "More" does not lead there, so it is not
- * marked as the current page while one is open; the page heading names it. */
+/** Views only the user menu offers; "More" is not marked current for them. */
 const MENU_VIEWS = new Set(['profile', 'household', 'shares', 'app']);
 
 /** @param {string | null | undefined} tab */
@@ -60,8 +54,7 @@ function markGroup(tab) {
     if (b.dataset.arg === tab) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
   });
-  // That way screen readers learn which tab is open. "Collection" only counts as the current page if
-  // the view's own tab is not visible (on the phone).
+  // "Collection" counts as current only where the view's own tab is hidden (phone).
   const open = document.querySelector('.ntab.active');
   const openVisible = !!open?.getClientRects().length;
   document.querySelectorAll('.ntab').forEach(x => {
@@ -80,10 +73,7 @@ function openTab(name, ev) {
   if (fromMenu) focusOnTitle(G('tab-' + name));
 }
 
-/**
- * After a choice in the menu the focus is on a now hidden entry and would fall to the page start;
- * the heading of the new page is the place where keyboard and screen reader continue.
- */
+/** The focus would fall to the page start; the new page's heading is where keyboard and reader continue. */
 /** @param {HTMLElement | null} surface */
 function focusOnTitle(surface) {
   const title = /** @type {HTMLElement|null} */ (surface?.querySelector('.ptitle') ?? null);
@@ -123,8 +113,7 @@ function bindTabs() {
     if (t._tabBound) return;
     t._tabBound = true;
     t.addEventListener('click', ev => {
-      // The tabs are links (#/path), so a new tab or window still works; a plain click switches in place and
-      // the router writes the address with the view's filters itself.
+      // Links, so a new tab still works; a plain click switches in place.
       if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button > 0) return;
       ev.preventDefault();
       document.querySelectorAll('.ntab').forEach(x => {
@@ -142,8 +131,7 @@ function bindTabs() {
       markGroup(tab);
       showPageName(G('tab-' + tab), sub);
       syncTabTitleIcon(tab);
-      // The year label at the scroll bar belongs ONLY in the catalog. Without this unregistering the function registered there
-      // kept delivering a year — even in the gallery, where the number means nothing.
+      // The year label belongs only to the catalog; unregistered it would label the gallery too.
       if (tab !== 'catalog') setScrollLabel(null);
       loadTab(tab);
       if (tab !== 'monitor') runView('monitor', 'leave');
@@ -197,8 +185,7 @@ function openView(name, ev) {
   showPageName(surface, true);
   closeMenu();
   reportView(name);
-  // To the top: otherwise the view opens at the spot where the previous one was scrolled, and one sees the
-  // middle of a foreign page.
+  // To the top, or the view opens where the previous one was scrolled.
   window.scrollTo({ top: 0, behavior: rollKind() });
   if (fromMenu) focusOnTitle(surface);
   runView(name, 'open');
@@ -234,10 +221,7 @@ const navigationState = viewState(() => ({
    */
   titleObserver: null,
 }));
-/**
- * Open set detail: the window title names the set, after closing the page again. Observed
- * instead of set at every closing path: button, Esc, background and the purchase price dialog close it.
- */
+/** The window title names the open set; observed instead of hooked into every close path. */
 function observeSetDetail() {
   const dialog = G('set-modal'),
     title = G('m-tit');
@@ -272,10 +256,8 @@ function observeTitle(surface) {
     h1 = surface?.querySelector('.ptitle');
   navigationState.titleObserver?.disconnect();
   if (!header || !h1 || typeof IntersectionObserver !== 'function') return;
-  // Measured on the real header bar (taller than 64 px at 200 % font) and immediately, not only in the first
-  // callback: until then the previous page's state applied, and the title briefly stood twice below each other.
-  // Scrolled down, the header lies above the window and its bottom is negative; IntersectionObserver
-  // rejects the resulting "--Npx" with an exception, so the margin never goes below 0.
+  // Measured at once on the real header: until the first callback the title stood twice. Never below 0,
+  // IntersectionObserver throws on a negative margin.
   const bar = Math.max(0, document.querySelector('header')?.getBoundingClientRect().bottom ?? 64);
   header.classList.toggle('title-visible', h1.getBoundingClientRect().bottom > bar);
   navigationState.titleObserver = new IntersectionObserver(
@@ -320,8 +302,7 @@ function importInto(tab) {
   });
 }
 
-/** Shop prices for one set; the address comes from the server's catalog entry, the one place
- * that knows the provider. A name finds its set through the catalog search first. */
+/** The shop address comes from the server's catalog entry; a name finds its set through the search first. */
 async function openComparison() {
   const field = /** @type {HTMLInputElement | null} */ (G('comparison-query'));
   const query = field?.value.trim() ?? '';

@@ -29,9 +29,7 @@ function lightboxBackdrop(ev) {
 }
 
 /**
- *
- * Prefers data-orig over this.src: since the switch to thumbnails the tiles show a shrunk version, which
- * would look blurry in the zoom. data-orig carries the full resolution.
+ * data-orig before this.src: tiles show a shrunk version that looks blurry in the zoom.
  * @this {HTMLElement}
  */
 function openImageLightboxFromEl() {

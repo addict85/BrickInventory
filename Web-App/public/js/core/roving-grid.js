@@ -1,6 +1,4 @@
-// One tab stop per tile grid (collection, catalog, parts, minifigures): with up to 480 tiles every tile
-// as its own stop made the page unusable by keyboard. Tab enters at the active tile, the arrow keys follow
-// the visible columns, Home/End jump to the ends; the active tile's corner button is the one more stop.
+// One tab stop per grid (480 tiles as stops made the page unusable); arrows follow the visible columns.
 import { tRaw } from '../../i18n.js';
 
 const GRID = '.sgrid, .parts-grid, .man-grid';

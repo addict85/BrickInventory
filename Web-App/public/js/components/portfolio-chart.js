@@ -76,8 +76,7 @@ function tickText(date, kind) {
 }
 
 /**
- * The value curve exactly as the server placed it: points, ticks on both axes and the cost basis line in
- * fractions of the area (0 left/bottom, 1 right/top). Nothing is scaled here, so the app draws the same.
+ * Drawn exactly as the server placed it (fractions of the area), so the app draws the same.
  * @param {import('../../../frontend-types/contract').FinanceOverviewResponse['chart']} chart
  * @param {number} [width] @param {string} [cur]
  */

@@ -1,5 +1,4 @@
-// Account and storage location fields: household members, account filter and the storage location fields of the capture paths. One
-// shared source, so that all forms show the same list.
+// Account and storage location fields from one source, so all forms show the same list.
 import { api } from '../generic/api.js';
 import { G, setHtml } from '../generic/dom.js';
 import { SCOPE_VIEWS, scopeMode, setScopeMode } from './account-filter.js';
@@ -12,16 +11,12 @@ import { viewState } from '../core/view-state.js';
 /** @typedef {import('../../../frontend-types/contract').HouseholdMember} HouseholdMember */
 
 /**
- * Make the account filter per view visible and fill it with the stored value.
- *
- * Stays hidden as long as the account has no sub-accounts: a filter with exactly one possible answer is
- * not a choice but a question that does not arise.
+ * Hidden without sub-accounts: a filter with one possible answer is no choice.
  * @param {HouseholdMember[]} members
  */
 function initScopeSelects(members) {
   const isMain = members.length > 1;
-  // All, own, then every sub-account by name. "Sub-accounts" as a collective item added nothing; the
-  // server still understands accounts=subs for older apps.
+  // All, own, then each sub-account; the server still understands accounts=subs from older apps.
   const subs = members.filter(m => !m.is_self);
   const opts = joinHtml([
     html`<option value="all">${tRaw('household.scope_all')}</option>`,
@@ -37,8 +32,7 @@ function initScopeSelects(members) {
       continue;
     }
     setHtml(el, opts);
-    // A stored choice may point to an account that has since been unlinked — then fall back to "all"
-    // instead of showing an empty selection.
+    // A stored choice may point to an unlinked account; then "all" instead of an empty selection.
     const saved = scopeMode(view);
     el.value = [...el.options].some(o => o.value === saved) ? saved : 'all';
     if (el.value !== saved) setScopeMode(view, el.value);
@@ -47,13 +41,11 @@ function initScopeSelects(members) {
 
   for (const view of ['gallery', 'parts', 'minifigs']) collectionSubtitle(view);
 
-  // The parts list's switch "include sub-accounts" follows the same rule: invisible without sub-accounts.
-  // It lives here because isMain is determined here from the same response.
+  // The parts list's "include sub-accounts" follows the same rule, from the same response.
   const subsBox = G('pl-stock-subs-box');
   if (subsBox) {
     subsBox.hidden = !isMain;
-    // No check mark if there is nothing to include: otherwise the choice would stay set invisibly when the last
-    // sub-account is unlinked and would keep having an effect.
+    // Unchecked without sub-accounts, or the choice would stay active invisibly.
     if (!isMain) {
       const cb = G('pl-stock-subs');
       if (cb) cb.checked = false;
@@ -68,8 +60,7 @@ const SUBTITLES = {
   minifigs: ['figs.subtitle', 'figs.subtitle_household'],
 };
 
-/** Subtitle per header of the collection: with "all accounts" the page counts foreign inventory too, "your collection"
- * would then not be right. The title itself stays fixed so that the header does not jump while loading.
+/** With "all accounts" the page counts foreign inventory, so the subtitle says so; the title stays fixed.
  * @param {string} view */
 export function collectionSubtitle(view) {
   const el = G(view + '-sub'),
@@ -86,11 +77,7 @@ export function collectionSubtitle(view) {
 
 const accountLocationsState = viewState(() => ({
   /**
-   * The household's accounts, as they were last loaded.
-   *
-   * Remembered because not every selection is in index.html: the wishlist's detail builds its rows when
-   * opening and needs the list then — long after loadHouseholdMembers(). A second fetch would be a second
-   * state of the same response.
+   * Remembered because the wishlist detail builds its rows long after loadHouseholdMembers().
    * @type {HouseholdMember[]}
    */
   household: [],
@@ -103,18 +90,14 @@ export function householdAccounts() {
   return accountLocationsState.household;
 }
 
-/**
- * Account selection when capturing, only in the household: for an account without links the server delivers exactly
- * one entry, and a selection with one option stays hidden.
- */
+/** Only in a household: with one entry the selection stays hidden. */
 export async function loadHouseholdMembers() {
   const d = await api('GET', '/v2/sets/household-members');
   const members = d?.members || [];
   accountLocationsState.household = members;
   // The same response decides about the account filter: more than one account means a main account with sub-accounts.
   initScopeSelects(members);
-  // The storage locations in ONE go: they fill the select fields of the filters AND the shared <datalist> of the
-  // input fields. Two calls would be two states of the same list.
+  // One call fills the filter selects and the shared <datalist>, so both show the same state.
   const locations = background(loadLocations(members.map(m => m.id)), 'account-locations:loadLocations');
   // The preselected location for the capture fields, see loadLocationDefault().
   background(loadLocationDefault(), 'account-locations:loadLocationDefault');
@@ -151,8 +134,7 @@ function drawAccountSelection(members) {
   }
 }
 
-// Generated select fields carry texts in the language they were built in; redraw them on a change, the
-// choice stays. loadLocations() updates the storage locations including stock and filters.
+// Generated selects carry the language they were built in; redraw them on a change, keeping the choice.
 subscribe('languageChanged', () => {
   if (!accountLocationsState.household.length) return;
   initScopeSelects(accountLocationsState.household);
@@ -160,10 +142,8 @@ subscribe('languageChanged', () => {
   background(loadLocations(), 'account-locations:loadLocations');
 });
 
-/**
- * The storage location fields of the five capture paths, drawn once from locationBlock() instead of five times in the HTML.
- * Together with the account selection, because both wait until the household is loaded.
- */
+/** The location fields of the five capture paths, drawn once; with the account selection, since both
+ * wait for the household. */
 const ACQUISITION_LOCATION_FIELDS = ['add-storage', 'ap-storage', 'af-storage', 'cat-m-storage', 'mk-take-storage'];
 
 /**
@@ -175,10 +155,8 @@ function drawLocationField(id, value) {
   const slot = G(`${id}-slot`);
   if (!slot) return;
   setHtml(slot, locationBlock(id, value));
-  // The visible label is in the HTML, the two controls are created here — a `for=` pointing at them
-  // would be a dangling reference in the source (test/ui/a11y.test.js reports exactly that, rightly). aria-labelledby
-  // establishes the connection at runtime, and that for BOTH: select and text field carry the same name,
-  // because they are the same field.
+  // The controls are created here, so a `for=` would dangle in the markup; aria-labelledby names both,
+  // select and text field, because they are the same field.
   for (const el of slot.children) el.setAttribute('aria-labelledby', `${id}-label`);
   slot.dataset.drawn = '1';
 }
@@ -192,10 +170,7 @@ function drawLocationFields() {
   }
 }
 
-/**
- * The default lives with the stock (/v2/storage/locations), not with the occupied places. Only a still empty
- * field is filled in afterwards: whoever has chosen by themselves in the meantime keeps their choice.
- */
+/** The default comes with the stock and fills only a still empty field, so a choice made meanwhile stays. */
 export async function loadLocationDefault() {
   const d = await api('GET', '/v2/storage/locations');
   if (!d?.success) return;
@@ -216,8 +191,7 @@ export function emptyLocationField(id) {
     drawLocationField(id, accountLocationsState.locationDefault);
     return;
   }
-  // Without a slot the composite field does not exist; then the old path stays. Today each of the
-  // five capture paths has one (public/ index.html), but a form without a slot should not crash here.
+  // A form without a slot keeps the old path instead of crashing.
   const field = G(id),
     sel = G(`${id}-sel`);
   if (field) {

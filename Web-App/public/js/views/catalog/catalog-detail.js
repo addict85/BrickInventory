@@ -50,9 +50,7 @@ async function openCatModal(setNumber) {
     G('cat-m-det'),
     rows.map(([k, v]) => detailRow(k, String(v))),
   );
-  // The purchase link comes ready-made from the server (bricklinkLink.ts): built from the Rebrickable number, it was
-  // wrong for gear, books and collectible figures. If the item is not unambiguous, it points to the search — never
-  // hide it.
+  // The link comes from the server (bricklinkLink.ts); when ambiguous it points to the search, never hidden.
   const bl = s.bricklink;
   const blBtn = G('cat-m-bricklink');
   blBtn.href = bl?.url || `https://www.bricklink.com/v2/search.page?q=${encodeURIComponent(s.set_number)}`;

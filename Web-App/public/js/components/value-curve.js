@@ -54,9 +54,7 @@ export const overviewQuery = () =>
 /** Is a curve already showing? Then it stays put if the metrics fail to load. */
 export const hasCurve = () => !!valueCurveState.last?.chart.enough_history;
 
-/** Redraw at the container's current width. Hidden (width 0), the curve stays as it is: otherwise a
- * rotation on another tab would draw it at the fallback width, and back on Finances the font would be
- * half the size. Becoming visible triggers this again. */
+/** Hidden (width 0) it stays as it is: drawn at the fallback width the font came back half size. */
 function redrawCurve() {
   const el = G('portfolio-chart');
   if (!valueCurveState.last?.chart.enough_history || !el?.querySelector('svg') || !el.clientWidth) return;
@@ -74,8 +72,7 @@ window.addEventListener('resize', redrawCurve);
     new ResizeObserver(() => requestAnimationFrame(redrawCurve)).observe(el);
 }
 
-/** Notice instead of a curve, when the snapshot could not be fetched — same pattern as a list's error state,
- * just smaller.
+/** A notice like a list's error state, when the snapshot could not be fetched.
  * @param {boolean} offline @param {{ networkError?: boolean, status?: number, error?: unknown } | null | undefined} d */
 function chartUnavailable(offline, d) {
   const { reason, details } = offline ? { reason: tRaw('api.unreachable') } : clearerReason(d);

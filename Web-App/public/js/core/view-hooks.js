@@ -1,7 +1,5 @@
-// What a view does when the navigation opens it, clears its filters, reloads it (account or
-// storage filter, language) or leaves it. The views register their hooks when loaded; the
-// navigation calls them by name and imports no view (.dependency-cruiser.cjs ui-view-to-view).
-// Several modules may add to one view (the parts tab loads its list and the color list).
+// Hooks a view registers for open, reset, reload and leave; the navigation calls them by name and
+// imports no view. Several modules may add to one view.
 
 import { loadPart, pendingPartOf } from './on-demand.js';
 
@@ -26,9 +24,8 @@ function hooksOf(view, hook) {
   return entry?.[hook] ?? (hook === 'reload' ? entry?.open : undefined) ?? [];
 }
 
-/** Runs every function of the hook; `reload` falls back to `open` for views without one. A view
- * whose part is not loaded yet (on-demand.js) runs what is there now and the part's hooks once it
- * arrives; leaving or resetting a view never loads it.
+/** `reload` falls back to `open`. A view whose part is not loaded runs its hooks once it arrives;
+ * leaving or resetting never loads it.
  * @param {string} view @param {Hook} hook @returns {boolean} whether the view knew the hook */
 export function runView(view, hook) {
   const fns = hooksOf(view, hook);

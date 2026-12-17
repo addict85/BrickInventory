@@ -1,5 +1,4 @@
-// The price alert field in a detail dialog (set, wanted entry): threshold, above/below, saved
-// while typing; and the alerts that fired since the last visit.
+// The price alert field in a detail dialog, saved while typing, and the alerts fired since the last visit.
 import { stored } from '../core/storage.js';
 import { registerActions } from '../core/registry.js';
 import { html } from '../core/escaping.js';
@@ -34,18 +33,14 @@ export function setAlertField(prefix) {
 const alertId = (/** @type {string} */ part) => `${priceAlertFieldState.alertField}-alert-${part}`;
 
 /**
- * The alert block — formulated ONCE, used by both dialogs.
- *
- * The wishlist item detail shows the same alert: it is the same entry in price_alerts, with the same key.
- * A second form for it would be the next place where a rule is only updated on one of the two paths
- * — that has already happened several times in this tree.
+ * One alert block for both dialogs: the wishlist detail edits the same price_alerts entry, and a second
+ * form would be another place for a rule to drift.
  * @param {string} sn
- * @param {string} [state] condition of the inventory: a used set is mostly looked for used.
+ * @param {string} [state] condition of the inventory: a used set is mostly looked for used
  */
 export function alertBlock(sn, prefix = 'm', state = 'N') {
   const p = prefix === 'mk-m' ? 'mk-m' : 'm';
-  // The look is in styles.css under .alert-field, not here: the fixed height in the style attribute cut the
-  // chosen entry down to six pixels (measured in the browser, reasoning there).
+  // The look is in styles.css (.alert-field): a fixed height here cut the chosen entry to six pixels.
   return html`
       <select id="${p}-alert-cond" class="alert-field" aria-label="${tRaw('detail.alert')}: ${tRaw('common.condition')}" data-change="toggleAlertState" data-arg="${sn}">
         <option value="N"${state !== 'U' ? ' selected' : ''}>${tRaw('common.condition_new')}</option>
@@ -100,8 +95,7 @@ export async function loadAlert(sn) {
 function showAlertMarker(a) {
   const st = G(alertId('state'));
   if (!st) return;
-  // The flag says whether a notification was already sent. Showing it is the difference between "the alert is set"
-  // and "the alert has fired" — otherwise one wonders why no more mail comes.
+  // Whether a notification went out: "set" versus "fired", or one wonders why no more mail comes.
   st.textContent = !a ? '' : a.triggered ? tRaw('detail.alert_fired') : tRaw('detail.alert_armed');
   st.className = a ? `alert-status alert-badge alert-badge-${a.triggered ? 'off' : 'on'}` : 'alert-status';
 }
@@ -117,12 +111,7 @@ function toggleAlertState(sn) {
   return loadAlert(sn);
 }
 
-/**
- * How long it must be quiet before saving while typing.
- *
- * The same number as in the app (AlarmInput.QUIET_MS) — if the two drift apart, the same
- * field behaves differently in two places without anyone noticing.
- */
+/** The same as AlarmInput.QUIET_MS in the app, so the field behaves the same in both. */
 const ALERT_REST = 800;
 
 /**
@@ -144,11 +133,8 @@ function alertTyped(sn) {
 }
 
 /**
- * Save or delete the price alert — IMMEDIATELY.
- *
- * For the direction: it is chosen, not typed, and a quiet period on a single choice would only be a
- * delay without gain. A still running quiet period is discarded, so that the old
- * direction does not follow shortly afterwards.
+ * The direction is chosen, not typed, so it saves at once; a running quiet period is dropped so the old
+ * direction does not follow.
  * @param {string} sn
  */
 function saveAlert(sn) {
@@ -189,8 +175,7 @@ async function sendAlert(sn, direction, raw) {
   }
   // Only the flag, not the field — the reasoning is at showAlertMarker().
   showAlertMarker(remove ? undefined : (d.alert ?? undefined));
-  // Saving happens without a button, so the confirmation must say what was saved and be in view: on the
-  // phone the field may sit at the dialog's lower edge.
+  // Saved without a button, so the confirmation says what and stays in view at the dialog's lower edge.
   const state = G(alertId('state'));
   reportAtField(
     state,
@@ -215,8 +200,7 @@ export async function showOpenAlerts() {
   // Without `now` no new marker — and without a new marker better save nothing at all than a wrong one.
   if (!d?.success || !d.now) return;
   stored.set(key, String(d.now));
-  // First visit: only remember, report nothing. Otherwise a freshly logged-in account would be hit with thresholds
-  // that were crossed weeks ago.
+  // The first visit only remembers, or a new login gets thresholds crossed weeks ago.
   if (!mark) return;
   const sub = tRaw('detail.alert_below'),
     via = tRaw('detail.alert_above');

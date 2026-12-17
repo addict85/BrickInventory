@@ -1,6 +1,5 @@
-// The guest page of a share (views/share.html) carries <html data-guest>: the owner's modules then draw
-// read-only, and every call goes through the guest's routes. The page is a guest's from the first
-// byte, so nothing a script does can turn the owner's page into one or back.
+// The guest page carries <html data-guest> from the first byte: modules draw read-only and call the guest
+// routes, and no script can turn the owner's page into a guest's.
 import { viewState } from './view-state.js';
 
 /** @typedef {{ owner_name: string, views: string[], show_purchase_prices: boolean, expires_at: string, currency?: string }} GuestShare */

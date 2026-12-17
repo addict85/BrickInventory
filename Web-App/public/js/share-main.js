@@ -1,6 +1,5 @@
-// The guest page of a read-only share (views/share.html, docs/sharing.md): link, code and hand-over in this
-// small bundle; the owner's views load as a chunk (guest-app.js) once the share is open. The token
-// arrives in the fragment and leaves the address bar at once.
+// The guest page of a share (docs/sharing.md) in a small bundle; the token arrives in the fragment and
+// leaves the address bar at once.
 
 import { LANG, applyLang, tRaw } from '../i18n.js';
 import { apiRaw } from './generic/api-raw.js';
@@ -104,10 +103,8 @@ function message(id, text) {
 }
 
 /**
- * Hand-over to the app on Android: the app's own scheme with a fixed package, so only the real app gets
- * it and no https filter is needed; a brickinventory:// link reaches no server, so the token may sit in
- * its query. Whenever the app does not open, the browser loads the fallback: this page with `mark`
- * (docs/sharing.md). @param {'web=1' | 'tried=1'} mark
+ * The app's own scheme with a fixed package, so only the real app gets it; such a link reaches no server,
+ * so the token may sit in its query. @param {'web=1' | 'tried=1'} mark
  */
 function appIntent(mark) {
   const fp = state.fp ? `&fp=${encodeURIComponent(state.fp)}` : '';
@@ -227,9 +224,8 @@ async function start() {
   applyLang(LANG, false);
   bind();
   readFragment();
-  // Once per link from the invitation, a guest session or not, and before anything is awaited: Chrome lets
-  // a page opened from another app pass on to an app without a tap only for a short while. Blocked or without
-  // the app, Chrome loads the fallback with `tried=1`, which never tries again; a reload carries no fragment.
+  // Before anything is awaited: Chrome lets a page from another app hand over to an app without a tap only
+  // briefly. `tried=1` never tries again.
   if (android() && state.fresh && !state.tried) location.replace(appIntent('tried=1'));
   window.addEventListener('online', () => {
     if (!G('share-unreachable').hidden) void openShare();

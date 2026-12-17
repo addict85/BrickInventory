@@ -7,9 +7,7 @@ import { ACTION_EVENTS } from '../core/action-events.js';
 // script-src 'unsafe-inline', and an overlooked XSS hole still runs into this line of defense.
 
 /**
- * Runs a registered handler. Views load their part before their controls can be used
- * (view-hooks.js); a name no part has registered yet waits for the parts as a safety net, and its
- * handler then runs after the event, too late to cancel it.
+ * A name no part registered yet waits for the parts as a safety net; it then runs too late to cancel the event.
  * @param {string} name @param {HTMLElement} el @param {unknown[]} args
  */
 function dispatch(name, el, args) {
@@ -113,8 +111,7 @@ function handle(type, ev) {
 }
 
 /**
- * Arguments: data-arg, data-arg2, data-arg3 … in that order; data-val="1" appends the field's value.
- * data-self="1": the element as the first argument, for handlers that work on it (triggerCsvSync).
+ * data-arg, data-arg2 … in order; data-val="1" appends the value, data-self="1" passes the element first.
  * @param {HTMLElement} el @param {Event} ev @returns {unknown[]}
  */
 function argumentsOf(el, ev) {
@@ -152,8 +149,7 @@ function keyboardActivation(ev) {
 }
 
 /**
- * The card's corner button (delete cross, catalog plus) is a mouse shortcut (aria-hidden, no button
- * allowed inside the card); the key named in aria-keyshortcuts is its keyboard path.
+ * The corner button is a mouse shortcut (no button may sit inside the card); aria-keyshortcuts is its key.
  * @param {KeyboardEvent} ev @param {HTMLElement} el @returns {boolean} whether the key went to the corner
  */
 function cornerShortcut(ev, el) {

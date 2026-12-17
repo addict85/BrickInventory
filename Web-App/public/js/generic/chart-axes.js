@@ -5,9 +5,7 @@ import { locale, tRaw } from '../../i18n.js';
 import { html } from '../core/escaping.js';
 
 /**
- * Width of the chart in pixels: the viewBox gets the width of the container, so that a font of 12
- * units is also 12 px on the phone (before: 700 units on 390 px, i.e. about 5 px). Without layout
- * (jsdom) 700.
+ * The viewBox takes the container width, so 12 units are 12 px on a phone too. 700 without layout (jsdom).
  * @param {Element|null} el
  */
 export function chartWidth(el, fallback = 700) {
@@ -40,9 +38,8 @@ function axesEdge(division, cur, fs) {
 }
 
 /**
- * Left margin and position of the axis amounts. If less than a good half remained next to them for the curve
- * (phone, large font), the amounts state inside above their grid lines: otherwise at 320 px and
- * 200 % 15 px of curve would remain.
+ * With less than half the width left for the curve (phone, large font) the amounts move inside above
+ * their grid lines.
  * @param {Split} division
  * @param {string} cur
  * @param {number} fs
@@ -55,9 +52,7 @@ export function axesSituation(division, cur, fs, W, right) {
   return { inside, links: inside ? Math.round(fs * 0.5) : border };
 }
 
-// ── Chart axes ──────────────────────────────────────────────────────────────
-// Values in steps of 1, 2 or 5 times a power of ten (nobody reads 4'219 / 4'441), time as a real
-// axis instead of by index — otherwise a month would be as wide as a day.
+// Steps of 1, 2 or 5 times a power of ten (nobody reads 4'219); time as a real axis, not by index.
 
 /** Axis division: first and last tick, all values in between. @typedef {{ from: number, to: number, values: number[] }} Split */
 
@@ -124,9 +119,7 @@ export function xLabel(stripes, y, right, f, fs) {
   });
 }
 
-// ── Shared parts of the two charts ──────────────────────────────────────────
-// Price history and value chart share axes, cost basis line and crosshair, so that the same quantity looks
-// the same in both and is operated the same way.
+// Shared by price history and value chart, so the same quantity looks and works the same.
 
 /**
  * Amount on the y axis: with currency, decimal places only for steps below 1.
@@ -209,8 +202,7 @@ export function yAmountsInner(division, min, yOf, links, cur, f, avoid = []) {
 }
 
 /**
- * Lines for a label in `space` px. 0.68 em per character: with 0.62 a label like "purchase price 205.00 €"
- * fit into one line by calculation and was cut off on the left.
+ * 0.68 em per character: with 0.62 a label fit by calculation and was cut off.
  * @param {string} text @param {number} space @param {number} f
  */
 function wrap(text, space, f) {

@@ -13,9 +13,7 @@ import { drawQrCode } from '../../generic/qr-loader.js';
 import { openAccountSection } from '../../components/account.js';
 
 const accessesState = viewState(() => ({
-  // Account access: app tokens, QR sign-in and the TLS certificate for the app.
-  // After scanning, the app announces itself with a device name and shows a code; only once it is typed in
-  // here does it get its access. A photographed QR code alone does not open an account this way.
+  // An app gets access only once its code is typed in here; a photographed QR code alone opens nothing.
   /** @type {{ id: number, timer: ReturnType<typeof setInterval> } | null} */
   pairing: null,
   // Module-wide, so a new code stops the old one's expiry counter instead of being blanked at 0.
@@ -150,9 +148,7 @@ async function generateQrCode() {
       release();
       return;
     }
-    // Only the address the server names (APP_BASE_URL): the one in the browser's address bar is the
-    // viewer's own, e.g. a LAN address that doesn't exist away from home. Better no code than one that
-    // scans to the wrong place.
+    // Only the server's address (APP_BASE_URL): the browser's may be a LAN address that does not exist away from home.
     const serverUrl = d.url;
 
     // With `fp` (the CA root's fingerprint), the app pins the certificate; with `leaf` (the server's own
@@ -177,9 +173,8 @@ async function generateQrCode() {
 
 G('btn-gen-qr').onclick = generateQrCode;
 
-// Sign individual devices out one at a time: otherwise the only option for a lost phone or laptop was
-// changing the password, which throws out every access. Browsers are sessions, apps are tokens; the
-// list shows both, because to the user both are simply "a device that is signed in".
+// One device at a time: otherwise a lost phone meant changing the password. Sessions and tokens are both
+// just "a signed-in device".
 
 /**
  * "—" if never used: `new Date(null)` would be 1970-01-01.
@@ -285,11 +280,7 @@ async function loadTokens() {
   );
 }
 
-/**
- * The CA root's fingerprint, for manual comparison — the same value appears as `fp` in the QR code
- * for signing in, and as a QR code of its own for the app's certificate question.
- * Without an internal CA (a foreign proxy), only whether HTTPS applies is shown.
- */
+/** The same value as `fp` in the sign-in QR code; without an internal CA only whether HTTPS applies. */
 async function loadTls() {
   const target = G('tls-surface');
   if (!target) return;
@@ -338,9 +329,7 @@ function checkCode(fpHex) {
 }
 
 /**
- * What the app scans at its certificate question (CertificateCode.kt): versioned, so it can refuse a
- * format it does not know, and with all 32 bytes — a short code could be ground out with a key of
- * one's own. Derived here from `fp_hex` so the API needs no second spelling of the same value.
+ * Versioned, and with all 32 bytes (a short code could be ground out); derived from `fp_hex`.
  * @param {string | undefined} fpHex
  */
 function certificateCode(fpHex) {

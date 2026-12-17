@@ -1,6 +1,4 @@
-// Fields shared by several detail dialogs: storage location (select with new entry), price alert and
-// closing the set dialog. Lives below the views, so that set detail, wishlist and part detail use them
-// the same way.
+// Fields shared by the detail dialogs (set, wishlist, part), below the views so they behave the same.
 import { registerActions } from '../core/registry.js';
 import { html, joinHtml } from '../core/escaping.js';
 import { api } from '../generic/api.js';
@@ -25,8 +23,7 @@ async function saveSetLocation(sn) {
     showError(d);
     return;
   }
-  // The list in the background carries the place as well — without updating it the tile showed the old one until
-  // someone reloads.
+  // The list behind carries the place too; without the update the tile kept the old one.
   const entry = (gallerySets || []).find(x => x.set_number === sn);
   if (entry) entry.storage = d.storage ?? null;
   if (openSet && openSet.set_number === sn) openSet.storage = d.storage ?? null;
@@ -51,10 +48,7 @@ const detailFieldsState = viewState(() => ({
 }));
 
 /**
- * Remember the stock and update already drawn select fields.
- *
- * The places come over the network, but the dialog is already there. Without updating, the first display showed
- * an empty selection — and that is exactly when one looks.
+ * The dialog is open before the places arrive; without the update its first display was empty.
  * @param {unknown[] | null | undefined} names
  */
 function setLocationStock(names) {
@@ -64,8 +58,7 @@ function setLocationStock(names) {
   for (const sel of /** @type {NodeListOf<HTMLSelectElement>} */ (
     document.querySelectorAll('select[data-place-selection]')
   )) {
-    // If the selection is currently at "new place", it should stay there — otherwise it would jump away from someone
-    // while typing.
+    // At "new place" the selection stays, or it would jump away while typing.
     const wasNew = isNewEntry(sel);
     const before = sel.value;
     setHtml(sel, locationOptions(before));
@@ -81,8 +74,7 @@ function locationOptions(value) {
   const known = detailFieldsState.locations.includes(value);
   return [
     html`<option value="">${tRaw('detail.storage_none')}</option>`,
-    // A place the stock does not know (yet) — e.g. because it was only just typed in — must still
-    // be there, otherwise the display would jump back to "—".
+    // A place just typed in is not in the stock yet; without it the display jumps back to "—".
     ...(value && !known ? [html`<option value="${value}" selected>${value}</option>`] : []),
     ...detailFieldsState.locations.map(o => html`<option value="${o}"${o === value ? ' selected' : ''}>${o}</option>`),
     // ALWAYS last: setLocationStock() picks it up via options.length - 1.
@@ -91,13 +83,10 @@ function locationOptions(value) {
 }
 
 /**
- * The storage location as a selection that also accepts new values: a datalist looked like a text field and did not
- * open. Saving still goes via the text field, so that the saving rule exists only once.
- * @param {string} id  identifier of the text field (m-storage, setitem-storage); the
- *   selection gets the same one with the suffix "-sel".
- * @param {string | null | undefined} value  current storage location, or empty.
- * @param {import('../core/escaping.js').SafeHtml | ''} [attrs]  further attributes for the text field (data-change,
- *   data-part, …), from html``.
+ * A select that accepts new values (a datalist did not open); saving stays with the text field.
+ * @param {string} id the text field (m-storage, setitem-storage); the select gets "-sel" appended
+ * @param {string | null | undefined} value current storage location, or empty
+ * @param {import('../core/escaping.js').SafeHtml | ''} [attrs] further attributes for the text field, from html``
  */
 export function locationBlock(id, value, attrs = '') {
   const place = String(value || '');
@@ -127,15 +116,12 @@ function locationSelected(id) {
   }
   field.hidden = true;
   field.value = sel.value;
-  // The change event by hand: a programmatically set value triggers none. Via the
-  // event delegation (actions.js) it lands at exactly the handler that also saves an input made by
-  // hand.
+  // A value set by code fires no change event; through actions.js it reaches the saving handler.
   field.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
 /**
- * A new place has been typed completely. The field's change event has already saved; here only the
- * selection next to it is updated. `this` is the field (the dispatcher calls with the element as receiver).
+ * The field's change event has saved already; only the select is updated.
  * @this {HTMLInputElement}
  */
 function locationTyped() {
@@ -172,8 +158,7 @@ export async function loadLocationSelection(owner) {
 }
 
 /**
- * The whole stock is up for choice (/v2/storage/locations), even a new, empty place; the filters only show
- * occupied places (/v2/storage), because an empty place would find nothing there.
+ * Every place is a choice, even an empty one; the filters show only occupied places.
  * @param {number[]} [accounts] household accounts; without a value the most recently named ones
  */
 export async function loadLocations(accounts) {
@@ -200,8 +185,7 @@ export async function loadLocations(accounts) {
 }
 
 /**
- * The quantity field in the set detail including "−": for one copy "−" would be deletion; the button stays reachable
- * and says where that is done. Here, because the purchase price dialog updates the quantity too.
+ * For one copy "−" would delete; the button stays reachable and says where that is done.
  * @param {number} [quantity] new value; without it only align the button with the field
  */
 export function setQuantitiesField(quantity) {
@@ -217,8 +201,7 @@ export function setQuantitiesField(quantity) {
   else minus.removeAttribute('aria-describedby');
 }
 
-// Here and not in the set detail: the purchase price dialog closes it too, and that one lies below in the import
-// graph.
+// Here, because the purchase price dialog below in the import graph closes it too.
 export function closeModal() {
   G('set-modal').classList.remove('open');
   setOpenSet(null);
@@ -254,8 +237,7 @@ function initStorageSelects(locations) {
       continue;
     }
     setHtml(el, opts);
-    // If the stored choice points to a place that has since become empty, an empty label would otherwise state here
-    // above a filtered list — the same trap as with the account filter.
+    // A stored place that is empty now would label a filtered list with nothing.
     const saved = locationMode(view);
     el.value = [...el.options].some(o => o.value === saved) ? saved : '';
     if (el.value !== saved) setLocationMode(view, el.value);

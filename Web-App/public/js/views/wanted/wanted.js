@@ -35,13 +35,7 @@ import { attachSetSuggest } from '../../components/set-suggest.js';
 import { isGuest } from '../../core/share-mode.js';
 /** @typedef {import('../../../../frontend-types/contract').WantedItem} WantedRow */
 
-/**
- * One row.
- *
- * Deliberately a LIST, not a wall of tiles like the gallery: a wanted list is read and worked through,
- * not admired. The note ("gift for grandson") matters here as much as the image, and a tile would have
- * no room for it.
- */
+/** A list, not tiles: a wanted list is worked through, and the note matters as much as the image. */
 /** @param {WantedRow} w */
 function row(w) {
   // Image via imgUrl(), not thumbUrl() alone: thumbUrl() passes a foreign address through unchanged, the
@@ -103,11 +97,7 @@ function row(w) {
     </div>`;
 }
 
-/**
- * Search, condition, sort and owner as request parameters, in the same shape as galleryParams() — without
- * a page (the list doesn't paginate) and without a storage location (a wanted item has none). Filtering
- * happens on the server.
- */
+/** Like galleryParams(), without a page (no paging) and without a location; filtered on the server. */
 function wantedParams() {
   const p = new URLSearchParams();
   const q = G('mks')?.value?.trim();
@@ -241,8 +231,7 @@ async function catalogToWanted() {
 }
 
 /**
- * Feedback after adding to the wanted list. If the set is already in the collection, the toast says so:
- * the "already have it" badge was otherwise only visible in the list.
+ * A set already in the collection says so in the toast, not only in the list's badge.
  * @param {boolean | undefined} isNew @param {string} num
  */
 async function wantedAddedToast(isNew, num) {
@@ -296,11 +285,7 @@ registerActions({
 registerView('wanted', { open: loadWanted, reset: resetWantedFilter });
 
 /**
- * Delete a wanted item from its row.
- *
- * Since 24.09 the row opens the detail view across its WHOLE area — back then because it no longer had a
- * button. Now it has one again, and that's exactly why it needs the same stop-wrapped form as the tiles
- * next to it.
+ * The whole row opens the detail, so the button needs the stop-wrapped form like the tiles.
  * @param {string} arg
  * @param {Event | undefined} ev
  */

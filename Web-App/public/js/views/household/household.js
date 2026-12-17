@@ -12,8 +12,7 @@ import { subscribe } from '../../core/events.js';
 // linked accounts; the rules for it live in the server (src/household).
 
 /**
- * Inviting and joining need both sides: the main account creates, the other redeems. Depending on the role
- * only one of the boxes stands there — a button the server always rejects is worse than none.
+ * Only the box for the own role: a button the server always rejects is worse than none.
  * @internal the settings test drives it through moduleWindow()
  */
 export async function loadHousehold() {
@@ -23,9 +22,7 @@ export async function loadHousehold() {
 }
 
 /**
- * The household card: parent accounts and sub-accounts are two independent sections, because an account can be both
- * at the same time. Below, the hint about accounts that were only visible via a chain and no longer
- * are.
+ * Parents and sub-accounts are separate sections, because an account can be both.
  * @param {import('../../../../frontend-types/contract').HouseholdStatusResponse} d
  */
 function renderHousehold(d) {
@@ -132,10 +129,8 @@ async function redeemHouseholdInvite() {
     return;
   }
   const name = p.inviter.username;
-  // The main account then sees and changes the own collection — hence the question naming it. It
-  // stands in the proof's dialog: a yes/no first and the password right after asked twice. The
-  // route always demands the proof, so the first call without one links nothing.
-  // The invitation code already takes `code`: the factor's code travels as `factor_code`.
+  // The question names the collection the main account will see; it stands in the proof dialog so the
+  // user is not asked twice. The factor's code travels as `factor_code` (`code` is the invitation).
   const d = await withStepUp(
     proof => api('POST', '/v2/settings/household/redeem', { code, ...proof }),
     'password',

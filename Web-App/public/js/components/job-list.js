@@ -94,9 +94,7 @@ const jobRow = (a, multiple) => {
   </tr>`;
 };
 
-/** Per kind the jobs by status, the next run (the earliest waiting job) and the retries after an error.
- * A waiting job due later is the planned next run of a schedule, not open work: it shows as the next run
- * only, otherwise "open" stayed at 1 after "now" because the schedule plans its next run at once.
+/** A waiting job due later is the next planned run, not open work.
  * @param {import('../../../frontend-types/api').ApiSuccess<'GET', '/v2/admin/job-queue'>} d the job queue */
 function jobCounts(d) {
   /** @type {Record<string, Record<string, number>>} */

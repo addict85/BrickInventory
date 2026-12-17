@@ -106,9 +106,7 @@ async function loadLog() {
   );
 }
 /**
- * There's nothing to do here against your own account (the server rejects it regardless);
- * the row says so. The rare and heavy actions sit behind "More", so a row isn't made up of
- * five framed buttons.
+ * The own account's row says so (the server refuses anyway); rare actions sit behind "More".
  * @param {Account} u
  */
 function userActions(u) {

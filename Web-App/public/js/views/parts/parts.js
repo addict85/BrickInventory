@@ -69,9 +69,8 @@ function resetPartsFilter() {
   partsFilterChanged();
 }
 
-// Page by page with infinite scroll instead of the whole wall at once: all part/color combinations were 20 MB
-// and tens of thousands of nodes per tab switch. A color can run across the page boundary; _partsLastColor therefore appends
-// the new page to the last group instead of a second heading.
+// Paged instead of the whole wall (20 MB of nodes per tab switch); a color across a page boundary
+// continues its group (_partsLastColor).
 
 const PARTS_PAGE_SIZE = 100;
 const partsState = viewState(() => ({
@@ -196,9 +195,7 @@ function preparePartsShell() {
   } else {
     setHtml(main, html`<div class="parts-list"></div>`);
   }
-  // parts-list and parts-body are children of #parts-main and are replaced on every rebuild — hence
-  // classes instead of IDs. The sentinel on the other hand stands statically in index.html (like cat-sentinel) and survives the
-  // mode switch.
+  // parts-list and parts-body are replaced on every rebuild, hence classes; the sentinel is static.
   bindPartsSentinel();
 }
 

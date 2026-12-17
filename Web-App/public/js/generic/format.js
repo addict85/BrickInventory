@@ -70,10 +70,8 @@ function decimalSign(s, last) {
 }
 
 /**
- * An amount from an input field. Comma and dot are both decimal separators, spaces and ' are
- * thousands separators; a single separator with exactly three digits after it counts as thousands if the
- * language writes it that way ("1.234" de-DE). Empty → null; not a number → NaN, so that the caller reports at the field
- * instead of silently cutting "149,95" to 149.
+ * Comma and dot are decimal separators, spaces and ' group thousands; one separator with three digits
+ * groups if the language does. NaN for non-numbers, so "149,95" is reported, not cut to 149.
  * @param {unknown} raw
  * @returns {number|null}
  */
@@ -125,9 +123,8 @@ function percentSpacing(text) {
 }
 
 /**
- * Percent in the UI's form (de-DE "+51,1 %", en-GB "+51.1%", fr "+16.1 %"), so that it does not stand in a
- * second notation next to the amounts from fmtN().
- * @param {number|string} v  percentage value (51.1, not 0.511)
+ * In the UI's notation, like the amounts from fmtN().
+ * @param {number|string} v percentage value (51.1, not 0.511)
  * @param {{sign?: boolean, places?: number}} [o]
  */
 export function fmtPct(v, o = {}) {
@@ -200,10 +197,10 @@ function dateOptions(kind) {
 }
 
 /**
- * A date the same everywhere: "05.01.2024" (de), "5 Jan 2024" (en), not the browser's toLocaleDateString().
+ * The same everywhere, not the browser's toLocaleDateString().
  * @param {string|number|Date|null|undefined} v
- * @param {'tag'|'time'|'datetime'|'lang'|'when'} [kind]  lang: "1. Juni 2026"; when: "10:03" today, otherwise
- *   "tomorrow 10:03", "yesterday 10:03" or date with time
+ * @param {'tag'|'time'|'datetime'|'lang'|'when'} [kind] lang: "1. Juni 2026"; when: "10:03" today,
+ *   otherwise "tomorrow 10:03", "yesterday 10:03" or date with time
  * @returns {string}
  */
 export function fmtDate(v, kind = 'tag') {

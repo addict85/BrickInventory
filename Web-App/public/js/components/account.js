@@ -115,9 +115,8 @@ export function showUsernames() {
 const SECTION_KEY = 'bim_account_section';
 
 /**
- * The account's chosen section. On a narrow screen (mobile.css) only it shows: with all seven below each
- * other the page was 3000 px long and the bar cut off its last tabs. Wider, every section stays visible and
- * the bar only jumps. Kept for this tab, so a reload stays in the section. @param {string | null} id
+ * On a narrow screen only the chosen section shows (all seven were 3000 px long); kept per tab so a
+ * reload stays there. @param {string | null} id
  */
 function chooseAccountSection(id) {
   const tab = G('tab-profile');
@@ -136,8 +135,7 @@ function chooseAccountSection(id) {
 chooseAccountSection(tabStored.get(SECTION_KEY));
 
 /**
- * Jump bar in the account (and the background jobs): the link shows its section, scrolls there and gives
- * the heading the focus, so that keyboard and screen reader continue there. No hash: that belongs to the router.
+ * Focus moves to the heading so keyboard and screen reader continue there; no hash, that is the router's.
  * @param {string} id @param {Event} [ev]
  */
 function jumpToAccount(id, ev) {

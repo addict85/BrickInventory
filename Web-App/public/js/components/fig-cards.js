@@ -15,9 +15,7 @@ function figTileExtras(f) {
     f.source === 'manual'
       ? html`<div class="ca"><button type="button" class="delbtn" tabindex="-1" data-click="deleteManualFigStop"${genuine()} data-arg="${f.fig_number}" data-arg2="${f.user_id || ''}" data-key-hint="${tRaw('tile.delete_key')}" title="${tRaw('figs.delete')}" aria-label="${tRaw('tile.delete_named', { name: f.fig_number })}">${TRASH_ICON_SVG}</button></div>`
       : '';
-  // Condition only for manually captured figures — those from sets have none of their own. The
-  // owner badge on the other hand always: "whom does this belong to?" arises just the same for the figure from a
-  // child's set.
+  // Condition only for manual figures (set figures have none); the owner badge always.
   const condBadge = f.source === 'manual' ? html`<div class="tag-row-center">${condBadges(f)}</div>` : '';
   const owner = ownerBadges(f) ? html`<div class="tag-row-center">${ownerBadges(f)}</div>` : '';
   return { delBtn, condBadge, owner };
@@ -29,10 +27,7 @@ export function figCard(f) {
   const dateVal = /** @type {string | null} */ (f.set_added_at || null);
   const captured = dateVal ? fmtDate(dateVal) : '';
   const { delBtn, condBadge, owner } = figTileExtras(f);
-  // Manually captured figures have their own dialog (purchase prices, quantity editable); those from sets
-  // the new one without price and without quantity change. The tile decides by the source, so that
-  // BOTH cases are right — even if this list today only
-  // loads `source=set`.
+  // The tile decides by the source which dialog opens, so both cases stay right.
   const k = tileName();
   const click = f.source === 'manual' ? 'openManDetail' : 'openSetItemDetail';
   const open = tileOpen({

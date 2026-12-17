@@ -1,6 +1,4 @@
-// Events between modules. A lower module reports what happened; whoever must react listens. That
-// way the core (API wrapper, progress, trash) needs no import of the views that reload. Delivery
-// is synchronous, in subscription order.
+// A lower module reports, whoever must react listens: the core needs no import of the views. Synchronous.
 
 /**
  * Name → payload. A new event is entered here; a typo in the name or a wrong payload is then

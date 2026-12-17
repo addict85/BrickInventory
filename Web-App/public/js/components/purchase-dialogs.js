@@ -144,9 +144,7 @@ export function renderAcqModalBody(sn, acqs, totals) {
 
   markup = html`${markup}${html`</tbody></table></div>`}`;
 
-  // Sum row: the server computes it (acquisitionTotals in src/inventory/acquisitions.ts) and delivers it
-  // as `totals`. Before, the calculation stood here and three more times elsewhere — twice in this file,
-  // twice in the app, and with different price fields.
+  // The server computes the sum (acquisitionTotals); four copies of it here and in the app had drifted.
   markup = html`${markup}${acqSummary(totals)}`;
 
   setWithFocus(G('acq-modal-body'), markup);
@@ -178,9 +176,7 @@ function acqBody(id, field, value) {
   return body;
 }
 
-/** After an owner change almost everything on the screen is wrong: quantities, sums, owner badges.
- * Better reload than update four places individually. restore: without it the user lands at page 1
- * again after the change; that way position and loaded depth are kept. @param {string} sn
+/** After an owner change almost everything shown is wrong: reload, keeping position and depth. @param {string} sn
  * @param {import('../../../frontend-types/api').ApiResponse<'PUT', `/v2/sets/${string}/acquisitions/${string}`>} d */
 function afterOwnerChange(sn, d) {
   if (!d.success) {
@@ -239,9 +235,7 @@ async function acqSave(sn, id, field, value) {
     if (f && f !== document.activeElement) f.value = amountForField(body.purchase_price);
   }
   refreshSum(sn);
-  // If a purchase price is captured in a condition for the first time, a NEW row arises for it (the server
-  // delivers by_condition only for conditions with an acquisition). Without this reload it would only appear
-  // on the next opening of the dialog.
+  // A first purchase in a condition adds a by_condition row, which only a reload shows.
   api('GET', `/v2/sets/${sn}/price-history`).then(renderMarketRows).catch(reportTo('purchase-dialogs'));
   // Pull gallery and finances along: purchase price and quantity affect the tile and the evaluation, which
   // would otherwise stay old until reloading. restore, so that the change does not cost the scrolled depth.

@@ -1,7 +1,5 @@
 import { viewState } from './view-state.js';
-// One single version of escaping, with no access to document: the DOM-free bricklink-xml.js needs
-// it too, and a second escaper next to it is exactly the duplication that already drifted apart
-// once before.
+// One escaper without document access, because the DOM-free bricklink-xml.js needs it too.
 
 /**
  * Make text safe for HTML and XML: the five entities. `&` first, otherwise `<` would end up as
@@ -17,9 +15,8 @@ export function esc(s) {
     .replace(/'/g, '&#39;');
 }
 
-// Views are built with innerHTML from templates; every value from the database, a CSV or a
-// third-party API must go through one of these helpers, otherwise every free text field is a
-// stored XSS. esc() for text, safeUrl() for src/href, escHex() for colors.
+// Every value from the database, a CSV or a third party goes through these, or a free text field is a
+// stored XSS.
 
 /** Only same origin, http(s) and image data; unescaped, for html``, which escapes itself. @param {unknown} u */
 export function safeUrl(u) {
@@ -54,10 +51,8 @@ export function rawHex(hex) {
   return /^[0-9A-Fa-f]{6}$/.test(v) ? v : '';
 }
 
-// Trusted Types (CSP `require-trusted-types-for 'script'`): the browser only accepts markup as
-// TrustedHTML. The `app` policy only stamps the one piece of text that asHtml() just built from
-// SafeHtml; any other call, even with its object, is rejected. Everything else hits `default` and
-// fails.
+// Trusted Types: the `app` policy stamps only the text asHtml() just built from SafeHtml; everything
+// else hits `default` and fails.
 const tt =
   /** @type {{ trustedTypes?: { createPolicy(n: string, r: object): { createHTML(s: string): unknown } } }} */ (
     /** @type {unknown} */ (globalThis)
@@ -141,9 +136,7 @@ function toText(value) {
 }
 
 /**
- * Template for markup that escapes every interpolated value. Only pieces that themselves come
- * from html`` (or rawHtml()) pass through unescaped; lists are concatenated, null/undefined/false
- * drop out. A forgotten esc() is then no longer an XSS, just visible text.
+ * Escapes every value except pieces from html`` itself, so a forgotten esc() is visible text, not XSS.
  * @param {TemplateStringsArray} parts
  * @param {...unknown} values
  */
@@ -154,8 +147,7 @@ export function html(parts, ...values) {
 }
 
 /**
- * Join finished pieces from html`` into one, with a separator: instead of rawHtml(list.join('')),
- * which would let every string through unchecked. A raw string in the list is a bug, not markup.
+ * Instead of rawHtml(list.join('')), which would let every string through; a raw string here is a bug.
  * @param {readonly Markup[]} parts
  * @param {SafeHtml | string} [separator] text is escaped
  */
@@ -177,8 +169,7 @@ export function templateHtml(template) {
 }
 
 /**
- * Markup without checking, for a string literal written into the call (biome/ui-raw-html.grit refuses
- * anything else): only there can a reviewer see every character. Built markup comes from html``.
+ * Only for a literal in the call (biome/ui-raw-html.grit), where a reviewer sees every character.
  * @public the one sanctioned way around html``, kept even while no view needs it
  * @param {unknown} text
  */

@@ -243,9 +243,7 @@ export async function importBarCheckOnLoad() {
     try {
       const r = await apiRaw('GET', '/v2/sets/import/csv/status');
 
-      // Check the response first, then parse. If a reverse proxy or tunnel stands in front, it delivers an HTML error page
-      // on restart or dropout — r.json() then threw "Unexpected token '<'". That is not an error
-      // of the app, but it should not produce a stack trace in the console either.
+      // Check before parsing: a proxy in front answers a restart with an HTML page, which is no app error.
       const ct = r.headers.get('content-type') || '';
       if (!r.ok || !ct.includes('application/json')) {
         notJson(r.status);

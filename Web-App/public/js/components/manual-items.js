@@ -1,7 +1,5 @@
-// Manually captured parts and figures: the shared table, query and CSV-status helpers, and the
-// last loaded lists with their writes. The minifigs and parts tabs, the item detail and the wanted
-// XML all use them; a write announces itself ('figsChanged', 'manualPartsChanged') and the tab that
-// shows the list reloads it, so no view imports another.
+// Manual parts and figures, shared by their tabs, the item detail and the wanted XML. A write announces
+// itself ('figsChanged', 'manualPartsChanged') and the showing tab reloads, so no view imports another.
 import { emit, subscribe } from '../core/events.js';
 import { genuine, registerActions } from '../core/registry.js';
 import { condBadges, ownerBadges, rowsButton } from './components.js';
@@ -47,9 +45,7 @@ export function setManualParts(list) {
 }
 
 /**
- * A manual entry as a write addresses it: kind, number, color, the CARD's owner and the version it was
- * loaded with. The owner matters in a household: without it the server wrote the caller's own row
- * while the foreign card was clicked (src/household/household.ts).
+ * With the card's owner: without it the server wrote the caller's own row in a household.
  * @typedef {{ type: string, id: string, colorId: number, owner?: number | string, version?: string | null }} EntryRef
  */
 
@@ -85,9 +81,7 @@ function adoptState(ref, state) {
 }
 
 /**
- * PUT or DELETE with the version the entry was loaded with (If-Match). When it was changed elsewhere
- * meanwhile (409 edit_conflict) the input stays where it is; the user loads the server state into the
- * form, overwrites it on the server's version, or cancels.
+ * With If-Match: on a 409 the input stays, and the user reloads, overwrites or cancels.
  * @param {EntryRef} ref
  * @param {'PUT' | 'DELETE'} method
  * @param {object | null} body
@@ -166,11 +160,7 @@ export async function updateManualFig(figNumber, body, owner, ref, showServerSta
 /**
  * @param {string} partNumber
  * @param {number} colorId
- * @param {number|string} [owner]  owner of the CARD. In the household the
- *   manual area shows the entries of all accounts with badge and trash;
- *   without this value the server always deleted the caller's row —
- *   the foreign card was clicked, the own one was gone, and the response said
- *   "success". Reasoning and measurement in src/household/household.ts.
+ * @param {number|string} [owner] owner of the card; without it the server deleted the caller's own row
  * @param {EntryRef} [ref] with its version
  */
 export async function deleteManualPart(partNumber, colorId, owner, ref) {
@@ -206,10 +196,8 @@ export async function updateManualPart(partNumber, colorId, body, owner, ref, sh
 }
 
 /**
- * Hint when the purchase price comes from the other condition: BrickLink often lists only one. Adopt and
- * mark it, so that the fallback is neither invisible nor leaves the field empty. One helper for parts and
- * figures.
- * @param {string | null | undefined} state 'N' | 'U' | null — null means "nothing to say".
+ * BrickLink often lists only one condition: adopt the other's price and mark it.
+ * @param {string | null | undefined} state 'N' | 'U' | null (nothing to say)
  */
 export function priceOriginHint(state) {
   if (state !== 'N' && state !== 'U') return '';
@@ -237,17 +225,14 @@ export function csvImportStatus(elId, state, msg) {
 }
 
 /**
- * Query part of the manual lists: account filter AND search text. scopeQuery() alone let the search pass the
- * manual tiles by, although the filter bar stands above both lists. Filtering happens on the server.
- * @param {string} view     name of the scope ('parts' | 'minifigs')
- * @param {string} searchId  ID of the filter bar's search field
+ * The account filter and the search text; scopeQuery() alone let the search pass the manual tiles by.
+ * @param {string} view name of the scope ('parts' | 'minifigs')
+ * @param {string} searchId ID of the filter bar's search field
  */
 export function manualQuery(view, searchId) {
   const p = new URLSearchParams();
   addScopeParam(p, view);
-  // The storage location filter stands in the same bar and thus belongs to the same promise. It only exists
-  // for gallery and parts (LOCATION_VIEWS in account-filter.js); for 'minifigs' addLocationParam appends nothing, and
-  // that is why manualMinifigsList does not know it either.
+  // The location filter exists only for gallery and parts (LOCATION_VIEWS); for 'minifigs' nothing is added.
   addLocationParam(p, view);
   const q = G(searchId)?.value?.trim();
   if (q) p.set('search', q);
@@ -298,9 +283,8 @@ function manualRow(p, isPart, kind) {
 }
 
 /**
- * The manually captured items as a table: the view switch stands above both lists and must apply to
- * both. One function for parts and figures, so that the two tables do not drift apart.
- * @param {(ManualPart | ManualMinifig)[]} items  the entries from the respective cache.
+ * One table function for parts and figures, so the two do not drift apart.
+ * @param {(ManualPart | ManualMinifig)[]} items the entries from the respective cache
  * @param {'part'|'fig'} kind
  */
 export function manualTable(items, kind) {

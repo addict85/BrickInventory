@@ -1,6 +1,5 @@
-// The guest of a share sees the owner's views without a single control that writes: whatever
-// connection.js would lock offline is removed here, and so is each [data-owner-only] area. Read
-// from the markup, so a new writing button of the owner's needs nothing here to stay hidden.
+// A guest sees no writing control: what connection.js locks offline goes, and so does [data-owner-only].
+// Read from the markup, so a new owner button needs nothing here.
 import { writes } from './connection.js';
 
 const SERVED = 'button, input, select, textarea, summary, label, a, [data-click], [data-change], [data-input]';

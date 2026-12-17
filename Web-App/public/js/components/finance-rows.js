@@ -1,5 +1,4 @@
-// The rows of the finance tables (sets, parts, figures) and their sums: one row per purchase,
-// the market value for its condition, the status of the price. finances.js decides what is shown.
+// Rows and sums of the finance tables; finances.js decides what is shown.
 import { condBadges, ownerBadges, accountDisplay, pnlBadge, estimatedPurchase, rowsButton } from './components.js';
 import { colorName, t, tRaw } from '../../i18n.js';
 import { html, joinHtml } from '../core/escaping.js';
@@ -8,18 +7,13 @@ import { ico } from '../generic/dom.js';
 import { fmtDate, fmtMoney, fmtN, fmtPct } from '../generic/format.js';
 /** @typedef {{ withoutMarket: number, partial: boolean, valued: number, total: number, costBasis: number | null, marketValue: number }} FinBasis */
 
-/**
- * "Market price present or not" badge with only two states: whether the price came from the
- * cache or fresh changes nothing about the number. title AND aria-label, otherwise it is an
- * unexplained symbol for screen readers too.
- */
+/** Two states: cache or fresh does not change the number. title and aria-label for screen readers. */
 /** @param {{ error?: string | null, error_code?: string | null, no_price?: boolean | null, bl_unknown?: boolean | null }} s */
 function priceStatusBadge(s, neutral = false) {
   // Without BrickLink access nothing was fetched, so nothing failed: the reason alone, grey.
   if (s.error && s.error_code === 'no_bricklink_access')
     return html`<span class="pst pst-empty" title="${s.error}" role="img" aria-label="${s.error}">–</span>`;
-  // If the price is missing almost everywhere (service hasn't run yet), it is not this row's
-  // error: grey instead of red, with the reason in the tooltip.
+  // Missing almost everywhere means the service has not run: grey, not red, reason in the tooltip.
   if (s.error) {
     const title = `${t('finance.price_failed')}: ${s.error}`;
     return html`<span class="pst ${neutral ? 'pst-empty' : 'pst-err'}" title="${title}" role="img" aria-label="${title}">${neutral ? '–' : ico('warning')}</span>`;
@@ -29,8 +23,7 @@ function priceStatusBadge(s, neutral = false) {
     const title = t(s.bl_unknown ? 'finance.price_unknown_bl' : 'finance.price_none');
     return html`<span class="pst pst-empty" title="${title}" role="img" aria-label="${title}">–</span>`;
   }
-  // A price is the normal case: the column only speaks up for rows that deviate, a check mark in
-  // every row was noise that hid the few that matter.
+  // The column speaks only for rows that deviate; a check mark everywhere hid the few that matter.
   return '';
 }
 
@@ -41,8 +34,8 @@ function priceStatusBadge(s, neutral = false) {
 /** @typedef {import('../../../frontend-types/contract').PartsValuationResponse['parts'][number] | import('../../../frontend-types/contract').FigsValuationResponse['figs'][number]} ManualItem */
 /** @typedef {ManualItem['acquisitions'][number]} ManualAcquisition */
 
-/** When rows from several accounts show, each names its account — even the viewer's own; otherwise
- * the same set twice looks like a bug. @param {{ owners?: { id: number, username: string }[] }} it @param {boolean} multiAccount */
+/** Rows from several accounts each name their account, or the same set twice looks like a bug.
+ * @param {{ owners?: { id: number, username: string }[] }} it @param {boolean} multiAccount */
 function owners(it, multiAccount) {
   return multiAccount && it.owners?.length
     ? it.owners.map(
@@ -53,8 +46,8 @@ function owners(it, multiAccount) {
 }
 
 const condBadge = (/** @type {string} */ c) => condBadges({ conditions: [c] });
-/** Row's market value, with the unit price underneath when there's more than one, as with the purchase
- * price: a dedicated column for it was almost always empty for sets. @param {number} total @param {number} unit @param {unknown} qty @param {string} cur */
+/** The unit price goes underneath when there is more than one; its own column was mostly empty.
+ * @param {number} total @param {number} unit @param {unknown} qty @param {string} cur */
 const valueWithUnit = (total, unit, qty, cur) =>
   (parseInt(String(qty), 10) || 1) > 1 && unit > 0
     ? html`${fmtN(total, cur)}<span class="fin-per">${tRaw('finance.per', { price: fmtN(unit, cur) })}</span>`
@@ -63,8 +56,7 @@ const valueWithUnit = (total, unit, qty, cur) =>
 const noValue = () =>
   html`<span class="text-mut" title="${tRaw('finance.price_missing_short')}"><span aria-hidden="true">—</span><span class="vh">${tRaw('finance.price_missing_short')}</span></span>`;
 /**
- * Parts and minifigs rows open their detail like the card in the gallery tab: a table where only the
- * set rows react to a click would look broken.
+ * Parts and minifig rows open their detail too, or the table would look broken.
  * @param {{ fig_number?: string, part_number?: string, color_id?: number }} it */
 const manTarget = (/** @type {{ fig_number?: string, part_number?: string, color_id?: number }} */ it) =>
   it.fig_number
@@ -98,9 +90,8 @@ function belowPurchase(total, cur) {
   return html`<span class="fin-sub-purchase"> · ${tRaw('finance.col.purchase')} ${fmtMoney(total, cur)}</span>`;
 }
 
-/** Without a market price: a dash under the column header on desktop, worded out on a phone and without an
- * empty P&L cell. The phone words the same state as the status symbol on desktop: "none known"
- * and "fetch failed" are different things to fix. */
+/** Without a market price: a dash on desktop, words on a phone ("none known" and "fetch failed" are
+ * different things to fix). */
 const noMarket = (failed = false) =>
   html`<span class="fin-strich">${noValue()}</span><span class="fin-no-market">${tRaw(failed ? 'finance.legend.error' : 'finance.no_market_price')}</span>`;
 /** The phone words the same state as the status symbol: only a real fetch error reads "failed",
@@ -109,8 +100,8 @@ const noMarket = (failed = false) =>
 const fetchFailed = (s, neutral) => !!s.error && !neutral && s.error_code !== 'no_bricklink_access';
 const noPnl = () => html`<span class="text-mut fin-guv-empty">—</span>`;
 
-/** The numbers of a row: of the acquisition if there is one, else of the item. avg_price first — as
- * everywhere since the price-model switch. @param {ManualItem} it @param {ManualAcquisition | null} acq */
+/** The acquisition's numbers if there is one, else the item's; avg_price first.
+ * @param {ManualItem} it @param {ManualAcquisition | null} acq */
 function pmValues(it, acq) {
   const src = acq ?? it;
   const purchase = src.purchase_price != null ? Number(src.purchase_price) : null;
@@ -175,9 +166,7 @@ function setImage(source) {
   return imageTag({ src: imgUrl(thumbUrl(source) || source, true), orig: imgUrl(fullUrl(source)), alt: '', ph: 'set' });
 }
 
-// One full row per purchase-price entry, each with the market price for its own condition: otherwise a
-// used entry would also value a newly-bought copy as used. No totals row and no indentation — the rows
-// are peer purchases, not a breakdown.
+// One row per purchase with the market price of its own condition, or a used entry would value a new copy.
 /** @param {ValuedSet} s @param {SetAcquisition | null} acq @param {RowContext} ctx */
 export function setRow(s, acq, ctx) {
   const { cur, errorNeutral } = ctx;
@@ -190,8 +179,7 @@ export function setRow(s, acq, ctx) {
   // Per-row P&L from the server, against THIS entry's purchase price.
   const pnl = acq ? acq.pnl_percent : s.pnl_percent;
   const dateSrc = acq ? acq.created_at : s.added_at;
-  // The error message lives in the status symbol (tooltip), not in the total: there it broke the
-  // column into five lines.
+  // The error lives in the status tooltip; in the total it broke the column into five lines.
   return html`<tr class="cursor-pointer" data-click="openModal" data-arg="${s.set_number}">
   <td class="fin-image">${setImage(s.image_local || s.image_url)}</td>
   <td class="fin-detail"><span class="number-small">${s.set_number}</span></td>
@@ -205,9 +193,8 @@ export function setRow(s, acq, ctx) {
 </tr>`;
 }
 
-/** Under all sections: the total over every section (only when there are several — with one it
- * would repeat that table's sum) and the comparable positions, the only pair whose difference is
- * a gain or loss. Absent when neither adds anything.
+/** The total over all sections (only with several) and the comparable positions, the only pair whose
+ * difference is a gain or loss.
  * @param {{ sets: number, parts: number, figs: number, all: number }} purchase
  * @param {{ sets: number, parts: number, figs: number, all: number }} value @param {string} cur
  * @param {FinBasis} basis @param {boolean} severalSections */
@@ -246,8 +233,7 @@ function purchaseCell(unit, total, qty, cur, acq) {
  * @param {string} cur @param {{ original_purchase_total?: number, purchase_currency?: string } | null} [acq]
  */
 function purchaseAmount(unit, total, qty, cur, acq) {
-  // In a foreign currency with no rate the price doesn't count towards the total, but is still shown: a
-  // dash would mean "unknown".
+  // A foreign price without a rate is shown but not summed; a dash would mean "unknown".
   if (total == null && acq?.original_purchase_total != null)
     return html`${fmtMoney(acq.original_purchase_total, acq.purchase_currency)}<span class="fin-per">${tRaw('finance.not_converted')}</span>`;
   if (total == null || unit == null) return html`<span class="text-mut">—</span>`;
@@ -255,8 +241,7 @@ function purchaseAmount(unit, total, qty, cur, acq) {
   return html`${fmtMoney(total, cur)}<span class="fin-per">${tRaw('finance.per', { price: fmtMoney(unit, cur) })}</span>`;
 }
 
-/** What the "status" column's symbols mean; one entry per line without a break, otherwise "⚠" stood alone
- * at the end of the line. */
+/** One entry per line without a break, or "⚠" stood alone at the line end. */
 export function legend() {
   const entry = (
     /** @type {string} */ cls,
