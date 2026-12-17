@@ -17,6 +17,7 @@ const SCRIPT = path.join(__dirname, '..', '..', 'postgres', 'app-role.sh');
  */
 function runAppRole(basis, database, r) {
   const u = new URL(basis);
+  /** @type {import('node:child_process').SpawnSyncReturns<string> | null} */
   let last = null;
   for (let attempt = 0; attempt < 5; attempt++) {
     last = spawnSync('sh', [SCRIPT], {

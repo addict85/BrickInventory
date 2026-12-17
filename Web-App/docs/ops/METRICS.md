@@ -16,6 +16,9 @@ ohne `METRICS_TOKEN` nur vom selben Rechner ohne Proxy, mit Token nur mit
 | `jobs_queue` | gauge | `type`, `status` | Aufträge in der Tabelle, beim Abruf gelesen |
 | `jobs_heartbeat_age_seconds` | gauge | — | Alter des Lebenszeichens des Auftragsprozesses; fehlt ohne eines |
 | `db_pool_connections` | gauge | `pool`, `state` | Verbindungen je Pool (`total`, `idle`, `waiting`) |
+| `contract_responses_sampled_total` | counter | — | Antworten, die im Betrieb stichprobenweise gegen den API-Vertrag geprüft wurden (`CONTRACT_SAMPLE_PERCENT`, Vorgabe 1 %) |
+| `contract_response_mismatch_total` | counter | `route` | geprüfte Antworten, die vom Vertrag abweichen; die Antwort ging unverändert hinaus, das Log nennt die Abweichung höchstens alle 10 Minuten je Route |
+| `app_logs_dropped_total` | counter | `reason` | Logzeilen, die nicht in `app_logs` kamen: `buffer_full` (Datenbank zu langsam, mehr als 2000 warten), `write_failed` (INSERT gescheitert); auf stdout stehen sie trotzdem |
 
 `test/ops/metrics-db.test.js` hält die Tabelle mit dem Code zusammen: Jede Familie, die
 ein Lauf erzeugt, muss hier stehen.

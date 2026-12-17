@@ -3,7 +3,7 @@
  * the real route, not on the source text.
  *
  * Counter-checks (measured):
- *   a) withInventoryLock → db.transaction (lock gone)  → A red, B+C green
+ *   a) `locks` in moveSet() removed (lock gone)      → A red, B+C green
  *   b) fromId → toId                                    → A+C red, B green
  *   c) key 'alle' instead of sn                         → A red, B+C green
  *   d) key fixed '75192-1' instead of sn                → B red, A+C green

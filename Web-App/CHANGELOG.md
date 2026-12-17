@@ -13,6 +13,31 @@ git ls-tree --name-only 83d65e5d Web-App/CHANGELOG/    # die Teile
 git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 ```
 
+## 1.0.0 (Dezember 2026)
+
+Erste Fassung mit semantischer Nummer. Ab hier zählen `package.json`, `compat.json` und
+UPGRADE.md in Fassungen; die Startseite nennt weiter den Bau (Commit), `GET /api/v2/health`
+dazu die Fassung (`release`).
+
+- Stand: Web-App (Sammlung, Teile, Minifiguren, Wunschliste, Preise und Gutscheine, Haushalt,
+  Freigaben, Anleitungen) und Android-App gegen `/api/v2`; Betrieb mit Docker Compose,
+  signierten Images, eigener CA oder Let's Encrypt, getrennten Datenbankrollen und
+  verschlüsselter Sicherung.
+- Jeder Ausweichweg für eine frühere Fassung (deutsche Variablennamen, `ROLE=beides`,
+  alte Sitzungsfelder, bcrypt-Hashes, v1-Geheimnisse, doppelte Vertragsfelder …) steht in
+  `compat.json` und entfällt spätestens mit 2.0.0.
+- Die Migrationen 0001–0049 sind in `db/base.sql` gefaltet; unterstützt wird ein Update ab
+  Migration 0050 (UPGRADE.md, „Stichtag Migration 0050“).
+- `scripts/` ist geordnet (`checks/`, `generate/`, `ops/`); die Betriebsskripte laufen unter
+  `scripts/ops/…`, der alte Pfad leitet bis 2.0.0 weiter.
+- `.env.example` beginnt mit dem Pflichtteil (Host, Proxy davor, Images; Geheimnisse und CA über
+  die Skripte); alles andere steht unter „Feineinstellungen“. `PG_POOL_MIN`, `PG_IDLE_MS`,
+  `PG_CONN_MS`, `PG_IDLE_TX_MS` und `PG_LOCK_MS` sind feste Werte im Code; noch gesetzt nennt der
+  Start sie, statt abzubrechen.
+- Neu: `CONTRACT_SAMPLE_PERCENT` (Vorgabe 1): so viele Antworten prüft der Server nach dem Senden
+  gegen den Vertrag und zählt Abweichungen (`contract_response_mismatch_total`). Logzeilen, die
+  `app_logs` unter Last nicht mehr aufnimmt, zählt `app_logs_dropped_total`.
+
 ## Jüngste Fassung
 
 - Server-Verwaltung heisst in der Adresse jetzt `#/verwaltung`; alte Lesezeichen auf `#/einstellungen`

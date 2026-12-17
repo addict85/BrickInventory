@@ -23,8 +23,8 @@ function authenticator(RP, ORIGIN) {
         [1, 2],
         [3, -7],
         [-1, 1],
-        [-2, Buffer.from(jwk.x, 'base64url')],
-        [-3, Buffer.from(jwk.y, 'base64url')],
+        [-2, Buffer.from(jwk.x ?? '', 'base64url')],
+        [-3, Buffer.from(jwk.y ?? '', 'base64url')],
       ]),
     ),
   );

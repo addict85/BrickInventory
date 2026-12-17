@@ -1,5 +1,5 @@
 // Texts of the administration part in de: loaded with the part (public/js/main.js), not with the
-// page. The keys of admin/de.js define the area; scripts/split-locales.js moves them out of de.js.
+// page. The keys of admin/de.js define the area; scripts/generate/split-locales.js moves them out of de.js.
 export default {
   'settings.cache_cleared': 'Gespeicherte Preise gelöscht',
   'settings.all_cache.cleared': 'Zwischenspeicher geleert',
@@ -95,8 +95,8 @@ export default {
   'monitor.backup_today': 'heute',
   'monitor.backup_days': 'vor {n} Tagen',
   'monitor.backup_days_one': 'vor {n} Tag',
-  'monitor.backup_stale': '{age} – älter als eine Woche, scripts/backup.sh regelmässig laufen lassen',
-  'monitor.backup_none': 'keine gefunden – scripts/backup.sh schreibt sie (UPGRADE.md, «Sicherung»)',
+  'monitor.backup_stale': '{age} – älter als eine Woche, scripts/ops/backup.sh regelmässig laufen lassen',
+  'monitor.backup_none': 'keine gefunden – scripts/ops/backup.sh schreibt sie (UPGRADE.md, «Sicherung»)',
   'monitor.job_running': 'Läuft im Hintergrund…',
   'monitor.current': 'Aktuell: {set}',
   'monitor.next_run': 'Nächster Lauf:',

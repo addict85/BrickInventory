@@ -154,6 +154,7 @@
     /* The full build (with commit) for problem reports; the login page shows only a release number. */
     .more-version{grid-column:1/-1;text-align:left;margin-top:0}
     .more-version:empty{display:none}
+    .login-release:has(> [data-release]:empty){display:none}
     .more-group{background:var(--sur);border:1px solid var(--bdr);border-radius:var(--rad,12px);
                 padding:.35rem;margin:0}
     .more-title{color:var(--mut);font-size:var(--fs-1);font-weight:700;text-transform:uppercase;letter-spacing:.04em;

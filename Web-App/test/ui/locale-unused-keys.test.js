@@ -1,5 +1,5 @@
 /**
- * The dead-key rule of scripts/check-locale-texts.js (in `npm run lint`) on planted code: a key no source
+ * The dead-key rule of scripts/checks/check-locale-texts.js (in `npm run lint`) on planted code: a key no source
  * names is reported, a plural `_one` counts through its base, a key under a dynamic prefix counts, and a
  * prefix the code no longer builds is reported too; the real dictionaries have no dead key.
  *
@@ -14,7 +14,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { unusedKeys } = require('../../scripts/check-locale-texts');
+const { unusedKeys } = require('../../scripts/checks/check-locale-texts');
 
 test('a key named only as part of a longer one is dead', () => {
   assert.deepEqual(unusedKeys(['share.more', 'share.more_items'], "tRaw('share.more_items')", []), [
@@ -35,8 +35,12 @@ test('a key under a dynamic prefix counts; a prefix the code no longer builds is
 });
 
 test('the dictionaries have no dead key', () => {
-  const r = spawnSync(process.execPath, [path.join(__dirname, '..', '..', 'scripts', 'check-locale-texts.js')], {
-    encoding: 'utf8',
-  });
+  const r = spawnSync(
+    process.execPath,
+    [path.join(__dirname, '..', '..', 'scripts', 'checks', 'check-locale-texts.js')],
+    {
+      encoding: 'utf8',
+    },
+  );
   assert.equal(r.status, 0, r.stderr);
 });

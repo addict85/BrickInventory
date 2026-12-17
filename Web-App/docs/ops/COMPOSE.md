@@ -61,7 +61,7 @@ Datei in `./secrets/` (`SECRETS_DIR`) und geht nur an die Dienste, die es brauch
 
 Drei Wege zum Zertifikat für `BRICK_HOST`, beim Start gewählt:
 
-- eine eigene, auf `BRICK_HOST` beschränkte CA in `CADDY_DIR/ca` (`scripts/setup-ca.sh`);
+- eine eigene, auf `BRICK_HOST` beschränkte CA in `CADDY_DIR/ca` (`scripts/ops/setup-ca.sh`);
 - `BRICK_TLS=acme`: ein öffentlicher Name mit Let's Encrypt, ohne eigene CA;
 - `CA_WITHOUT_NAME_CONSTRAINTS=yes`: Caddys eigene CA, auf jedem Gerät für jede
   Adresse gültig — nur ausdrücklich, nie als stiller Rückfall.

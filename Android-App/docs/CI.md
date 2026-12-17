@@ -124,7 +124,7 @@ Die eingecheckte Fassung ist von Hand gesetzt (Start, Anmeldung, Hauptreiter), b
 Lauf mit Emulator sie ersetzt. Das macht jede Nacht der Workflow
 `android-baseline-profile.yml`: Er startet im Runner einen eigenen Testserver (Postgres als
 Dienst, Web-App aus `Web-App/`, davor Caddy mit einer CA nur für `10.0.2.2` aus
-`scripts/setup-ca.sh`), legt mit `Web-App/scripts/profile-account.js` ein Wegwerfkonto mit
+`scripts/ops/setup-ca.sh`), legt mit `Web-App/scripts/ops/profile-account.js` ein Wegwerfkonto mit
 Beispielsammlung an – Name und Passwort zufällig, nur in diesem Lauf –, nimmt das Profil auf,
 legt es als Artefakt `baseline-profile` ab und schlägt es als Pull-Request auf dem Zweig
 `baseline-profile/<basis>` vor. Geheimnisse oder Variablen im Repository braucht er nicht.

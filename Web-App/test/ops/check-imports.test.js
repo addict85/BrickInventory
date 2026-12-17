@@ -1,5 +1,5 @@
 /**
- * scripts/check-imports.js on planted files: two import statements from one module in one file are
+ * scripts/checks/check-imports.js on planted files: two import statements from one module in one file are
  * reported; a type-only import next to the value import of the same module is not.
  *
  * Counter-checks (measured 13.12.2026, each alone):
@@ -11,7 +11,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { findings } = require('../../scripts/check-imports.js');
+const { findings } = require('../../scripts/checks/check-imports.js');
 
 /** @param {Record<string, string>} files */
 function check(files) {

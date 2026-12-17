@@ -106,8 +106,8 @@ test('without checking success a field is undefined, not unknown', () => {
 });
 
 test('a deprecated field carries @deprecated, and the UI check reads it as gone', () => {
-  const { create } = require('../../scripts/contract-frontend-types.js');
-  const { withoutDeprecated } = require('../../scripts/check-deprecated.js');
+  const { create } = require('../../scripts/generate/contract-frontend-types.js');
+  const { withoutDeprecated } = require('../../scripts/checks/check-deprecated.js');
   const d = create({
     components: {
       schemas: {

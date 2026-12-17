@@ -6,7 +6,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { DESIGNS } from '../settings';
 import { stampAssetsCached } from '../infra/assetStamp';
-import { appVersion, releaseVersion } from '../infra/appVersion';
+import { appRelease, appVersion } from '../infra/appVersion';
 import { attempts } from '../infra/result';
 import type { ProfileContext } from './context';
 import { processWide } from '../infra/processWide';
@@ -64,14 +64,18 @@ async function readIndex(production: boolean): Promise<string> {
   return Z.html;
 }
 
-/** The login screen names only a release number; the full build (with its commit) stands on the
- * "More" page, where someone reporting a problem looks. Without a known version both stay empty. */
+/** The full build (release and commit) stands on the "More" page, where someone reporting a problem
+ * looks; the login page names only the release (data-release). Without a known version it stays empty. */
 function insertVersion(html: string, version: string): string {
-  const known = version && version !== 'unknown' ? version.replace(/[^\w.+-]/g, '') : '';
-  const release = known ? releaseVersion(known) : null;
-  return html
-    .replace(/(<div class="start-footer" data-version>)[^<]*(<\/div>)/, `$1${release ? `Version ${release}` : ''}$2`)
-    .replace(/(<p class="[^"]*" data-build-version>)[^<]*(<\/p>)/, `$1${known ? `Version ${known}` : ''}$2`);
+  const known = version && version !== 'unknown' ? `Version ${version.replace(/[^\w.+-]/g, '')}` : '';
+  return html.replace(/(<p class="[^"]*" data-build-version>)[^<]*(<\/p>)/, `$1${known}$2`);
+}
+
+/** Every element marked data-release gets the semantic version: unlike the commit description of
+ * data-version it reads the same for every build of one release, which is what operators compare. */
+function insertRelease(html: string, release: string): string {
+  const r = release === 'unknown' ? '' : release.replace(/[^\w.+-]/g, '');
+  return html.replace(/(<(\w+)\b[^>]*\sdata-release\b[^>]*>)[^<]*(<\/\2>)/g, `$1${r}$3`);
 }
 
 /** Every link marked data-source-link points to the configured source (AGPL section 13): a fork that
@@ -167,6 +171,7 @@ export async function startPageHtml(k: ProfileContext, userId?: number): Promise
 
     // Stamp LAST, or the German locale file's stamp would end up on the English one.
     out = insertVersion(out, appVersion(k.config.appVersion));
+    out = insertRelease(out, appRelease());
     out = insertSourceLink(out, k.config.sourceUrl);
     return stampAssetsCached(out, PUBLIC_DIR);
   } catch (_) {

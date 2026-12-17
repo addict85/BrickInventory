@@ -91,6 +91,7 @@ test('a second account cannot be proven unnoticed within a request', { concurren
   });
 
   await t.test('a second proof inside a transaction ends it as an error', async () => {
+    /** @type {unknown[] | null} */
     let seen = null;
     await assert.rejects(
       as(A, () =>

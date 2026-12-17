@@ -87,7 +87,7 @@ test('CSV import: undo the last run', { concurrency: 1 }, async t => {
     );
     const trash = await db.all('SELECT number FROM trash WHERE user_id=$1', [uid]);
     assert.deepEqual(
-      trash.map(r => r.number),
+      trash.map((/** @type {{ number: string }} */ r) => r.number),
       ['10200-1'],
       'the created set is not in the trash',
     );

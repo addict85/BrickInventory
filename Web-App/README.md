@@ -16,9 +16,9 @@ Im Ordner mit `compose.yaml`, Schritt für Schritt:
 cp .env.example .env
 echo BRICK_HOST=nas.example.lan >> .env   # Name oder IP-Adresse des Servers
 echo UPSTREAM_PROXY=none >> .env         # oder die Adresse eines Proxys davor (README, „Proxy vor Caddy“)
-sh scripts/setup-secrets.sh      # Sitzungsgeheimnis und DB-Passwörter nach ./secrets/
-sudo sh scripts/setup-ca.sh          # eigene CA, die nur für BRICK_HOST gilt (siehe unten)
-sh scripts/check-image.sh               # Signatur prüfen, Image als Digest in .env, pull (braucht cosign)
+sh scripts/ops/setup-secrets.sh      # Sitzungsgeheimnis und DB-Passwörter nach ./secrets/
+sudo sh scripts/ops/setup-ca.sh          # eigene CA, die nur für BRICK_HOST gilt (siehe unten)
+sh scripts/ops/check-image.sh               # Signatur prüfen, Image als Digest in .env, pull (braucht cosign)
 docker compose up -d
 docker compose exec app cat /app/data/admin-startpasswort.txt   # Erstpasswort von admin
 ```
@@ -38,7 +38,7 @@ entsteht und warum:
    Caddy nur mit `BRICK_TLS=acme` (öffentlicher Name, Let's Encrypt) oder dem
    ausdrücklichen Schalter `CA_WITHOUT_NAME_CONSTRAINTS=yes` ([UPGRADE.md#ca-einrichten](docs/ops/UPGRADE.md#ca-einrichten)). Die App selbst veröffentlicht keinen Port.
 4. **Das Image** `addict85/brickinventory` gilt für `app`, `jobs`, `keys`,
-   `data-permissions` und `migration`. `scripts/check-image.sh` prüft mit `cosign verify` die
+   `data-permissions` und `migration`. `scripts/ops/check-image.sh` prüft mit `cosign verify` die
    Signatur des Tags (`BRICK_TAG`, Vorgabe `latest`), trägt den geprüften
    Digest als `BRICK_IMAGE` in `.env` ein und zieht ihn; ohne `BRICK_IMAGE`
    startet compose nicht. cosign muss dafür installiert sein ([UPGRADE.md#image-digest](docs/ops/UPGRADE.md#image-digest)). Ebenso prüft es `addict85/brickinventory-caddy` und trägt
@@ -53,7 +53,7 @@ entsteht und warum:
    die Datei. Den ersten Start macht der Dienst `migration`; sein Protokoll
    (`docker compose logs migration`) nennt nur den Pfad, nicht das Passwort.
 
-**Update:** `sh scripts/check-image.sh && docker compose up -d` (selbst gebaut:
+**Update:** `sh scripts/ops/check-image.sh && docker compose up -d` (selbst gebaut:
 `docker compose up -d --build`). Vorher `UPGRADE.md` lesen; die Abschnitte
 stehen in zeitlicher Reihenfolge.
 
@@ -75,7 +75,7 @@ Browsers einmal bestätigen. Weil das Gerät dieser Verbindung noch nicht traut,
 kann die Datei unterwegs ausgetauscht sein; **vor dem Installieren den
 SHA-256-Fingerabdruck auf dem Gerät mit dem auf dem Server vergleichen**
 (`docker compose logs caddy | grep Fingerabdruck` oder die Ausgabe von
-`scripts/setup-ca.sh`). Er steht auch in den Einstellungen unter „Sicherheit“; die
+`scripts/ops/setup-ca.sh`). Er steht auch in den Einstellungen unter „Sicherheit“; die
 Android-App braucht das nicht: Sie pinnt den Fingerabdruck aus dem QR-Code und
 vertraut der Wurzel ohne systemweite Installation. Schritt für
 Schritt: `UPGRADE.md#wurzelzertifikat`.
@@ -85,12 +85,12 @@ Wurzelzertifikat gilt auf dem Gerät für jede Adresse, die es nicht
 ausdrücklich ausschliesst. Caddys eigene CA schliesst nichts aus: Wer ihren
 Schlüssel aus `./caddy/data/` oder einer Sicherung davon bekommt, stellt
 Zertifikate für Bank und Mail aus, denen jedes Gerät mit dieser Wurzel
-traut. Deshalb vor dem ersten Start `sudo sh scripts/setup-ca.sh`: Es legt
+traut. Deshalb vor dem ersten Start `sudo sh scripts/ops/setup-ca.sh`: Es legt
 unter `./caddy/ca/` eine Wurzel an, die nur für `BRICK_HOST` gilt (Name
 Constraints; bei einem Namen sind IP-Adressen ganz ausgeschlossen), und eine
 Zwischenstelle (rund zehn Jahre), mit der Caddy signiert. Den Schlüssel der
 Wurzel verwirft das Skript; wer ihn behalten will, gibt mit
-`sudo ROOT_KEY_TARGET=/media/usb/wurzel.key sh scripts/setup-ca.sh` einen Ort ausserhalb des Servers
+`sudo ROOT_KEY_TARGET=/media/usb/wurzel.key sh scripts/ops/setup-ca.sh` einen Ort ausserhalb des Servers
 an. Auf dem Server liegt dann nur der Schlüssel der Zwischenstelle
 (`./caddy/ca/intermediate.key`, wie ein Passwort behandeln); auch er taugt nur
 für `BRICK_HOST`. Ohne `./caddy/ca/` startet Caddy nicht — ausser mit
@@ -194,7 +194,7 @@ jeweils als `<name>_thumb.jpg` daneben. Ein Backup von `data/` erfasst damit
 alles.
 
 ### Datenbankpasswörter
-`scripts/setup-secrets.sh` legt in `./secrets/` je eine Datei an:
+`scripts/ops/setup-secrets.sh` legt in `./secrets/` je eine Datei an:
 `db_password` (Superuser `brickinventory`, nur `postgres`, `db-roles` und `db-grants`),
 `db_app_password` (Laufzeitrolle `brickinventory_app`, mit der sich die App
 verbindet: nur Zeilen lesen und schreiben, und Kontozeilen nur mit der Sitzung
@@ -371,12 +371,12 @@ ein einzelner `node --test test/<datei>` baut es selbst, wenn es fehlt oder
 ## Sicherung
 
 ```bash
-./scripts/backup.sh            # pg_dump + data/ nach ./backups, mit age verschlüsselt
+./scripts/ops/backup.sh            # pg_dump + data/ nach ./backups, mit age verschlüsselt
 ```
 Sicherungen sind **immer verschlüsselt**: Die öffentlichen age-Schlüssel der
 Empfänger stehen in `./backup-recipients.txt` (einer je Zeile); der private
 Schlüssel liegt auf einem anderen Rechner und wird nur zum Wiederherstellen
-gebraucht (`BACKUP_AGE_IDENTITY=… ./scripts/restore.sh …`). Ohne Empfänger
+gebraucht (`BACKUP_AGE_IDENTITY=… ./scripts/ops/restore.sh …`). Ohne Empfänger
 sichert das Skript nichts, ausser mit ausdrücklichem `BACKUP_PLAINTEXT=yes`.
 Einrichten: UPGRADE.md#ca-einrichten.
 Ein Dateikopie-Backup von `pgdata/` bei laufendem PostgreSQL ist **wertlos**.
@@ -384,13 +384,13 @@ Ein Dateikopie-Backup von `pgdata/` bei laufendem PostgreSQL ist **wertlos**.
 **Regelmässig sichern** — der Server tut es nicht von selbst. Ein Eintrag in
 der crontab des Rechners (`crontab -e`), täglich um 3:10 Uhr:
 ```
-10 3 * * * cd /opt/brickinventory && ./scripts/backup.sh >> backups/backup.log 2>&1
+10 3 * * * cd /opt/brickinventory && ./scripts/ops/backup.sh >> backups/backup.log 2>&1
 ```
 Ältere Sicherungen als `BACKUP_KEEP_DAYS` (Standard 30) räumt das Skript selbst weg.
 
 **Das Wiederherstellen einmal ausprobieren**, solange nichts passiert ist —
 eine Sicherung, die sich nicht einspielen lässt, merkt man sonst erst im
-Ernstfall: `./scripts/restore.sh <db_….sql.gz> <data_….tar.gz>` auf einer
+Ernstfall: `./scripts/ops/restore.sh <db_….sql.gz> <data_….tar.gz>` auf einer
 Testinstallation (eigenes Verzeichnis, eigene `compose.yaml`), danach
 anmelden und eine Sammlung durchsehen.
 
@@ -461,7 +461,7 @@ COMMIT;
 SQL
 ```
 Die Nummern in den beiden `NOT IN`-Listen **bleiben** stehen. Vorher
-`./scripts/backup.sh` — Löschen lässt sich nicht zurücknehmen; zum Nachsehen
+`./scripts/ops/backup.sh` — Löschen lässt sich nicht zurücknehmen; zum Nachsehen
 `BEGIN;` … `ROLLBACK;` statt `COMMIT;` laufen lassen, die Zeilenzahlen kommen
 trotzdem.
 
@@ -483,7 +483,7 @@ Leserolle `brickinventory_lesen`: nur `SELECT`, ohne Passwort-Hashes, Tokens,
 Sitzungen, Schlüssel des zweiten Faktors und Einstellungswerte.
 
 ```bash
-PGWEB=ja sh scripts/setup-secrets.sh   # einmal: Passwort der Leserolle
+PGWEB=ja sh scripts/ops/setup-secrets.sh   # einmal: Passwort der Leserolle
 docker compose up -d db-roles                    # setzt es
 docker compose exec postgres psql -h 127.0.0.1 -U brickinventory_lesen -d brickinventory
 ```
@@ -514,7 +514,7 @@ Sitzung oder Token des Kontos), am Schema nur als `brickinventory_migration`.
 | `SESSION_SECRET` | Pflicht in Produktion (der Start bricht sonst ab). Mit Docker als Datei: `SESSION_SECRET_FILE` (setzt `compose.yaml`). |
 | `NODE_ENV` | Nur `development` und `test` lockern die Regeln (Startverbote, Superuser-Verbot, Fehlertexte, sicheres Cookie). **Ohne Angabe gelten die Regeln des Betriebs** wie mit `production`. |
 | `PGSSLMODE` | TLS zur Datenbank. Liegt sie auf einem anderen Rechner (nicht `postgres`, nicht Loopback), `verify-full` setzen (oder `sslmode=verify-full` in `DATABASE_URL`); sonst warnt der Start mit `[datenbank]`. |
-| `DATA_KEY_ALT_FILE` | Nur während eines Schlüsselwechsels: der vorige Datenschlüssel (`scripts/rotate-data-key.sh`, UPGRADE.md#datenschluessel-wechseln). |
+| `DATA_KEY_ALT_FILE` | Nur während eines Schlüsselwechsels: der vorige Datenschlüssel (`scripts/ops/rotate-data-key.sh`, UPGRADE.md#datenschluessel-wechseln). |
 | `MAIL_CONSOLE_WITH_TOKEN` | Ohne SMTP schreibt der Server jede Mail ins Log, den Link darin **ohne Token** — das Log sieht jeder Verwalter, und ein Rücksetz-Link ist ein Zugang zum Konto. Die Empfängeradresse steht dort maskiert (`m…@example.org`). `1` zeigt den vollständigen Link und die volle Adresse, etwa auf einem Entwicklungsrechner ohne Mailserver. Mit `NODE_ENV=production` verweigert der Server damit den Start. |
 | `BRICK_HOST` | Name oder IP-Adresse des Servers für Caddy (Pflicht mit `compose.yaml`). Ohne `APP_BASE_URL` gilt `https://BRICK_HOST`. Passkeys brauchen einen Namen, keine IP-Adresse. |
 | `CA_CERTIFICATE` | Pfad zum Wurzelzertifikat der internen CA (setzt `compose.yaml`). Daraus kommen `/ca.crt` und der Fingerabdruck `fp` im QR-Code. |
@@ -590,7 +590,7 @@ Die betroffenen Dateien überspringen sich dann selbst.
 
 **Aufbau:** Die Testdateien liegen in Ordnern nach Bereich, wie `src/` und
 `views/` gegliedert; die Art steht im Namen. Ein Dateiname kommt im Baum nur
-einmal vor (`scripts/check-counter-checks.js` prüft das), damit ein Verweis
+einmal vor (`scripts/checks/check-counter-checks.js` prüft das), damit ein Verweis
 `x.test.js` in einer Gegenprobe eindeutig bleibt.
 
 | Ordner | Inhalt |

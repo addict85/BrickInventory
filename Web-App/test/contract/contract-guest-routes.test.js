@@ -1,5 +1,5 @@
 /**
- * The guest page's route table of `npm run contract` (scripts/contract-guest-routes.js) on planted
+ * The guest page's route table of `npm run contract` (scripts/generate/contract-guest-routes.js) on planted
  * contracts: a guest route maps the owner's path with its placeholders and query fields, an owner route a
  * mapped pattern would catch is refused before it, and a line that names no owner route or other
  * placeholders stops the run.
@@ -12,7 +12,7 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { create } = require('../../scripts/contract-guest-routes.js');
+const { create } = require('../../scripts/generate/contract-guest-routes.js');
 
 const shape = (...keys) => ({ shape: Object.fromEntries(keys.map(k => [k, {}])) });
 

@@ -95,10 +95,10 @@ jobs:
           [ -z "$untracked" ] || { echo "::error::generated but not checked in: $untracked"; exit 1; }
       # The colour and category vocabularies of both UIs come from shared/*-words.json.
       - name: Erzeugte Farb- und Kategoriewörter aktuell
-        run: node scripts/generate-word-lists.js --check
+        run: node scripts/generate/generate-word-lists.js --check
       # The password minimum length of server, browser and app comes from shared/password-rule.json.
       - name: Erzeugte Passwort-Mindestlänge aktuell
-        run: node scripts/generate-password-rule.js --check
+        run: node scripts/generate/generate-password-rule.js --check
       # The bundle and its on-demand chunks come from this build and are not checked in.
       - name: Bauen
         run: |

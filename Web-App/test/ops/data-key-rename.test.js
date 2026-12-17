@@ -1,6 +1,6 @@
 /**
  * The key folder moved from ./schluessel/datenschluessel to ./keys/data-key. create-keys.sh
- * (the service `schluessel`) and scripts/rotate-data-key.sh really run here, with the
+ * (the service `schluessel`) and scripts/ops/rotate-data-key.sh really run here, with the
  * container paths bent into a sandbox: an existing install never gets a fresh key.
  *
  * Counter-checks (measured 06.12.2026, each alone):
@@ -121,7 +121,7 @@ test('a rotation in the old folder keeps the previous key and creates the new on
   fs.mkdirSync(bin);
   fs.writeFileSync(path.join(bin, 'docker'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
   // The installation folder on the host is `app` here: ./schluessel, no ./keys, no .env.
-  const rotate = spawnSync('sh', [path.join(ROOT, 'scripts', 'rotate-data-key.sh'), 'start'], {
+  const rotate = spawnSync('sh', [path.join(ROOT, 'scripts', 'ops', 'rotate-data-key.sh'), 'start'], {
     cwd: app,
     encoding: 'utf8',
     env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, DATA_KEY_DIR: '' },

@@ -108,7 +108,7 @@ test('passwords assigned by an admin only apply until the first change', {
     });
     const body = await r.json();
     assert.equal(r.status, 200, `${name}: ${JSON.stringify(body)}\n${log.slice(-800)}`);
-    return { keks: r.headers.get('set-cookie').split(';')[0], user: body.user };
+    return { keks: (r.headers.get('set-cookie') ?? assert.fail('no cookie')).split(';')[0], user: body.user };
   };
   const chefKeks = (await signIn(CHEF, CHEF_PW, codes[0])).keks;
 
@@ -124,7 +124,7 @@ test('passwords assigned by an admin only apply until the first change', {
       body: JSON.stringify({ current: taken, newPassword: `Eigenes-Passwort-${P}-neu` }),
     });
     assert.equal(w.status, 200, await w.clone().text());
-    const keks = w.headers.get('set-cookie').split(';')[0];
+    const keks = (w.headers.get('set-cookie') ?? assert.fail('no cookie')).split(';')[0];
     assert.equal((await callFn(keks, '/api/v2/stats')).status, 200);
   }
 

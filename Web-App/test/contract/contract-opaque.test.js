@@ -1,5 +1,5 @@
 /**
- * The opaque-field check of `npm run contract` (scripts/contract-opaque.js) on planted documents: a
+ * The opaque-field check of `npm run contract` (scripts/generate/contract-opaque.js) on planted documents: a
  * `z.unknown()` field, an array of unknown and a bare record are named with where they stand; a loose
  * object's `additionalProperties: {}` is not; an allowed place passes, also through a `*` route, and an
  * allowed place that no longer occurs is named.
@@ -12,7 +12,7 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { opaqueViolations } = require('../../scripts/contract-opaque.js');
+const { opaqueViolations } = require('../../scripts/generate/contract-opaque.js');
 
 /** @param {Record<string, unknown>} schema */
 const doc = schema => ({
@@ -55,7 +55,7 @@ test('an allowed place passes, also through a * route; one that no longer occurs
   const allowed = { '* requestBody.passkey.*': 'webauthn', 'GET /api/v2/things gone': 'stale' };
   const passkey = { type: 'object', additionalProperties: {} };
   assert.deepEqual(opaqueViolations(doc({ properties: { passkey } }), allowed).sort(), [
-    'GET /api/v2/things gone is allowed in scripts/contract-opaque.js but no longer opaque',
+    'GET /api/v2/things gone is allowed in scripts/generate/contract-opaque.js but no longer opaque',
     'GET /api/v2/things passkey.* accepts anything (z.unknown()): give it a schema',
   ]);
 });

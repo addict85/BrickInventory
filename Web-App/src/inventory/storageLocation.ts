@@ -13,7 +13,7 @@ export const LOCATION_MAX_CHARS = 60;
 export type StorageKind = StorageTable;
 
 /** Empty and NULL are the same: an empty text would be a place called "nothing"
- * in every selection list (db/migrations/0018-lagerort.sql). */
+ * in every selection list (migration 0018, folded into db/base.sql). */
 export function normalizeLocation(v: unknown): string | null {
   const s = String(v ?? '').trim();
   if (!s) return null;

@@ -64,13 +64,7 @@ export interface AppConfig {
   /** Old variable names still in use (`ALT → NEU`), for a warning at startup. */
   renamed: string[];
   pgPoolMax: number | null;
-  pgPoolMin: number;
-  pgIdleMs: number;
-  pgConnMs: number;
   pgStmtMs: number;
-  /** A hanging transaction would otherwise hold advisory and row locks indefinitely. */
-  pgIdleTxMs: number;
-  pgLockMs: number;
   adminPassword: string;
   appBaseUrl: string | null;
   /** Where the running code is published (AGPL section 13); a modified fork points to its own. */
@@ -104,6 +98,9 @@ export interface AppConfig {
   behindTls: boolean;
   /** Only in tests: check responses against the API contract (src/http/contractRouter.ts). */
   checkContract: boolean;
+  /** Share of responses (0–1) checked against the contract in operation; a deviation is only
+   * logged and counted (contract_response_mismatch_total), the response stays as it is. */
+  contractSampleRate: number;
   /** SHA-256 of the app's signing certificates, 64 hex characters in upper case. */
   androidCertificates: string[];
   androidPackage: string;
@@ -145,13 +142,21 @@ export class ConfigError extends Error {
   }
 }
 
-/** If it is still in an old compose.yaml, startup says so. */
-const STALE = ['WEB_WORKERS'] as const;
+/** No longer read: still set in an .env or an own compose file, startup names them instead of ignoring them.
+ * The pool timings became constants in db/database.ts (1.0.0); no installation had a reason to tune them. */
+// compat: stale-variables
+const STALE = ['WEB_WORKERS', 'PG_POOL_MIN', 'PG_IDLE_MS', 'PG_CONN_MS', 'PG_IDLE_TX_MS', 'PG_LOCK_MS'] as const;
+
+const percent = z
+  .string()
+  .transform(Number)
+  .refine(n => Number.isFinite(n) && n >= 0 && n <= 100, 'is not a percentage from 0 to 100');
 
 /** 'beides' is the value from before the English names; it still means both. */
 const role = z
   .string()
   .transform(v => v.toLowerCase())
+  // compat: role-beides
   .transform(v => (v === 'beides' ? 'both' : v))
   .pipe(z.enum(['web', 'jobs', 'both'], 'is neither web nor jobs nor both'));
 
@@ -268,12 +273,7 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
     deprecated: STALE.filter(n => env[n]?.trim()),
     renamed: renamedInUse(raw),
     pgPoolMax: optionalInt('PG_POOL_MAX', 1, 1000),
-    pgPoolMin: int('PG_POOL_MIN', 2, 0, 1000),
-    pgIdleMs: int('PG_IDLE_MS', 30_000, 0, 86_400_000),
-    pgConnMs: int('PG_CONN_MS', 30_000, 0, 600_000),
     pgStmtMs: int('PG_STMT_MS', 30_000, 0, 86_400_000),
-    pgIdleTxMs: int('PG_IDLE_TX_MS', 60_000, 0, 86_400_000),
-    pgLockMs: int('PG_LOCK_MS', 10_000, 0, 86_400_000),
     adminPassword: env.ADMIN_PASSWORD || '',
     appBaseUrl: basis,
     sourceUrl: readVariable(env, 'SOURCE_URL', httpsAddress, DEFAULT_SOURCE_URL, f),
@@ -301,6 +301,7 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
     caCertificate: text('CA_CERTIFICATE'),
     behindTls: !!basis && /^https:\/\//i.test(basis),
     checkContract: env.CHECK_CONTRACT?.trim() === '1',
+    contractSampleRate: readVariable(env, 'CONTRACT_SAMPLE_PERCENT', percent, 1, f) / 100,
     androidCertificates: readVariable(env, 'PASSKEY_ANDROID_CERTIFICATES', androidCertificates, [], f),
     androidPackage: readVariable(env, 'PASSKEY_ANDROID_PACKAGE', packageName, 'ch.brickinventoryapp', f),
     attestationRoots,

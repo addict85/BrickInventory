@@ -238,7 +238,7 @@ test('a database from db/base.sql has the rights of the migrated one', { timeout
 
   // pg_dump takes the start rows by table name; a renamed table would leave them out.
   await t.test('… and the same start data', async () => {
-    const { BASE_DATA } = require(path.join(ROOT, 'scripts', 'schema-snapshot.js'));
+    const { BASE_DATA } = require(path.join(ROOT, 'scripts', 'generate', 'schema-snapshot.js'));
     const rows = async db => {
       const c = new Client({ connectionString: url(db) });
       await c.connect();
