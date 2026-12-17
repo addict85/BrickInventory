@@ -8,7 +8,7 @@
   "scripts": {
     "start": "NODE_ENV=production node dist/server.js",
     "dev": "node scripts/build-frontend.js && NODE_ENV=development tsx watch server.ts",
-    "build": "node scripts/generate/generate-design-tokens.js && node scripts/generate/generate-word-lists.js && node scripts/generate/generate-password-rule.js && node scripts/build-ts.js --outdir dist && node scripts/build-frontend.js",
+    "build": "node scripts/generate/generate-design-tokens.js && node scripts/generate/generate-word-lists.js && node scripts/generate/generate-password-rule.js && node scripts/build-ts.js --outdir dist && node scripts/build-frontend.js && node scripts/precompress.js",
     "typecheck": "tsc --noEmit",
     "typecheck:frontend": "tsc -p tsconfig.frontend.json && tsc -p tsconfig.frontend-scripts.json && node scripts/checks/check-deprecated.js",
     "typecheck:tests": "tsc -p tsconfig.test.json && node scripts/checks/check-test-strictness.js",
