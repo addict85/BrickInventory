@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Release and signing properties that zizmor does not express: who may trigger a signed artifact,
 // which job holds keys, that checks run on a digest before it is signed or tagged, which bytes the
-// images and the APK are built from, and that the release scripts sign with pinned tools. Steps are
+// images and the app bundle are built from, and that no APK is signed or published. Steps are
 // found by `id`, never by their (German) display name. Pinning of actions, token rights, credentials
 // and cache poisoning are zizmor's (security.yml).
 // Run from Web-App/ (it reads the yaml package there): node ../.github/scripts/release-guard.js
@@ -99,18 +99,29 @@ for (const c of [...FROM_MAIN_HERE, "github.event.workflow_run.conclusion == 'su
 // Only `inherit`, no explicit secrets: the environment secrets reach the called jobs only that way,
 // and the caller itself has no environment, so it cannot hold any key to pass on.
 must(release.jobs.signing.secrets === 'inherit', 'android-release passes anything but inherit to the signer');
-must(json(release.jobs.release.needs) === json(['tag', 'signing', 'attest']), 'release does not wait for tag, signing, attest');
-must(release.jobs.release.environment === 'release', 'release publishes without the release environment');
+// Play gets only an attested bundle, and the release record follows only a delivered one.
+must(json(release.jobs.play.needs) === json(['tag', 'signing', 'attest']), 'play does not wait for tag, signing, attest');
+must(json(release.jobs.release.needs) === json(['tag', 'signing', 'play']), 'release does not wait for tag, signing, play');
+for (const id of ['play', 'release']) must(release.jobs[id].environment === 'release', `${id} runs without the release environment`);
+// Each secret in exactly one step: the upload key where the bundle is signed, the Play account where it is delivered.
+const secretSteps = name =>
+  ['android.yml', 'android-signing.yml', 'android-release.yml', 'android-attestation.yml'].flatMap(file =>
+    Object.entries(wf(file).jobs).flatMap(([id, j]) =>
+      (j.steps ?? []).filter(st => json(st).includes(`secrets.${name}`)).map(st => `${file}:${id}:${st.id}`),
+    ),
+  );
+must(json(secretSteps('PLAY_SERVICE_ACCOUNT_JSON')) === json(['android-release.yml:play:play_key']), `PLAY_SERVICE_ACCOUNT_JSON in ${secretSteps('PLAY_SERVICE_ACCOUNT_JSON')}`);
+for (const key of ['UPLOAD_KEYSTORE_BASE64', 'UPLOAD_KEYSTORE_PASSWORT', 'UPLOAD_KEY_ALIAS', 'UPLOAD_KEY_PASSWORT'])
+  must(json(secretSteps(key)) === json(['android-signing.yml:sign:keys']), `${key} in ${secretSteps(key)}`);
 const filter = android.jobs.changes.steps.find(s => s.id === 'filter')?.with?.filters ?? '';
 for (const p of ['.github/workflows/android*.yml', '.github/scripts/release/**', '.github/scripts/android/**'])
   must(filter.includes(`'${p}'`), `android.yml path filter misses ${p}`);
 
-// The signing jobs hold keys: only the signing scripts, at the workflow's own commit, no project code.
+// The jobs with a key hold only the release scripts, at the workflow's own commit, no project code.
 const signing = wf('android-signing.yml');
 must(json(Object.keys(signing.on)) === json(['workflow_call']), 'android-signing.yml has its own trigger');
 must(signing.jobs.sign.environment === "${{ inputs.real && 'release' || '' }}", 'sign: keys outside the real run');
-for (const id of ['sign', 'describe']) {
-  const j = signing.jobs[id];
+for (const [id, j] of [['sign', signing.jobs.sign], ['play', release.jobs.play]]) {
   const checkout = j.steps.find(s => /^actions\/checkout@/.test(s.uses ?? '')).with;
   must(checkout.ref === '${{ github.workflow_sha }}', `${id} checks out another commit`);
   must(checkout['sparse-checkout'] === '.github/scripts/release', `${id} checks out more than the signing scripts`);
@@ -120,27 +131,22 @@ for (const file of ['android.yml', 'android-signing.yml', 'android-release.yml',
   for (const [id, j] of Object.entries(wf(file).jobs))
     must(!j['runs-on'] || j['runs-on'] === 'ubuntu-24.04', `${file}:${id} runs on a changing image`);
 
-// sign.sh: pinned build tools, a probe APK nobody installs, a description valid for seven days, no PEM export.
-const sign = read('.github/scripts/release/sign.sh');
-must(/TOOLS="\$ANDROID_HOME\/build-tools\/\d+\.\d+\.\d+"/.test(sign), 'sign.sh: build tools "the newest of the image"');
-must(
-  /[0-9a-f]{64} "\$TOOLS\/zipalign"[\s\\]+[0-9a-f]{64} "\$TOOLS\/lib\/apksigner\.jar"[\s\\]+\| sha256sum -c -/.test(sign),
-  'sign.sh: the signing tools are not pinned',
-);
-must(
-  /if \[ "\$REAL" != "true" \]; then\n\s+mv "\$APK_OUT" "\$OUT_DIR\/apk\/release\/BrickInventory\.apk\.probe-nicht-installieren"/.test(sign),
-  'sign.sh: the probe APK keeps an installable name',
-);
-must(/\$\(\(ISSUED \+ 7 \* 86400\)\)/.test(sign), 'sign.sh: the description is not valid for seven days');
-must(!/openssl pkcs12|-exportcert|version\.sig/.test(sign), 'sign.sh: PEM export of the APK key');
+// The app comes only from Google Play: no release script signs an APK or attaches a file to a release,
+// and the bundle is checked against the app certificate before it leaves.
+const releaseScripts = fs.readdirSync(path.join(ROOT, '.github/scripts/release')).map(f => [f, read(`.github/scripts/release/${f}`)]);
+for (const [f, text] of releaseScripts) {
+  must(!/apksigner[^\n]*\bsign\b|zipalign -f/.test(text), `${f} signs an APK`);
+  must(!/gh release upload|gh release create "\$\w+" "?\$/.test(text), `${f} attaches a file to a release`);
+}
+must(/jarsigner -keystore "\$S\/upload\.jks"/.test(read('.github/scripts/release/sign.sh')), 'sign.sh does not sign with the upload key');
+must(/release-check\.py bundle .* tools\/release-certificate\.sha256/.test(read('.github/scripts/release/release-verify.sh')), 'release-verify.sh does not compare the bundle with the app certificate');
+must(index(signing.jobs.check, 'verify') >= 0 && json(signing.jobs.check.needs) === json('sign'), 'the bundle is not checked after signing');
 const cert = read('Android-App/tools/release-certificate.sha256')
   .split('\n')
   .map(z => z.split('#')[0].trim())
   .find(z => /^[0-9a-f]{64}$/.test(z));
 must(read('docs/ANDROID-RELEASE.md').includes(`SHA-256 ${cert}`), 'docs/ANDROID-RELEASE.md does not name the certificate');
-const publish = read('.github/scripts/release/publish.sh');
-for (const s of ['tools/release-certificate.sha256', 'Signierzertifikat SHA-256: \\`$CERT\\`', 'apksigner verify --print-certs'])
-  must(publish.includes(s), `publish.sh without “${s}”`);
+must(read('.github/scripts/release/publish.sh').includes('tools/release-certificate.sha256'), 'publish.sh does not name the app certificate');
 
 // New checksums decide which bytes the build accepts: they come as a pull request, never as a push.
 const jobs = android.jobs;

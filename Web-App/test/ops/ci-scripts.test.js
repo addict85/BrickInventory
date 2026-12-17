@@ -18,10 +18,11 @@
  *   J  web-changes.sh: `shared/|` removed from PATTERN → red “a change under shared/ runs the suite”
  *   K  compose-images.sh: `@sha256` → `@sha512` in the sed pattern → red “the pinned images are read”;
  *      (06.12.2026) the line reading Dockerfile.postgres deleted → red: the same check (no image found)
- *   L  (17.12.2026, not yet run) sign-route.sh: the `secret)` branch back to a warning → red “the app key as a
- *      secret stops the release”; release-keys.sh writing signing.jks from KEYSTORE_BASE64 again → red “without
- *      the upload key nothing is signed” (the file exists); env-protected.sh without the `$WAIT` condition → red
- *      “a wait timer of 30 minutes stands in for a second reviewer”
+ *   L  (17.12.2026) release-keys.sh writing signing.jks from KEYSTORE_BASE64 again → red “the app key is never
+ *      written”; release-keys.sh `!= true` → `!= yes` (a probe key in the release) → red “without the upload
+ *      key nothing is signed”;
+ *      env-protected.sh without the `$WAIT` condition → red “a wait timer of 30 minutes stands in for a second
+ *      reviewer”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -93,24 +94,9 @@ test('the environment needs a reviewer, no admin bypass and only the branch main
   assert.match(short.stdout, /::warning title=Selbstfreigabe::/, 'five minutes are no time to notice');
 });
 
-// The server trusts the app signature via key attestation: the app key never lies in GitHub.
-test('a real release signs the APK offline and the bundle only with the upload key', t => {
-  const route = env =>
-    W.runScript(t, 'release/sign-route.sh', {
-      env: { REAL: 'true', TAG: 'android-v1', APK_EXPECTED: 'a', AAB_EXPECTED: 'b', ROUTE: '', BUNDLE_KEY: '', ...env },
-      bin: W.ghAnswering(t, { 'releases?per_page=100': 'signiert-android-v1', 'release download': '' }),
-    });
-  const plain = route({});
-  assert.equal(plain.status, 0, plain.log);
-  assert.deepEqual(plain.out, { route: 'offline', bundle_key: 'upload' }, 'without a variable the route is offline');
-  const secret = route({ ROUTE: 'secret' });
-  assert.notEqual(secret.status, 0, 'the app key as a secret stops the release');
-  assert.match(secret.stdout, /KEYSTORE_BASE64/);
-  assert.deepEqual(secret.out, {});
-  assert.notEqual(route({ BUNDLE_KEY: 'app' }).status, 0, 'a bundle with the app key stops the release');
-  assert.notEqual(route({ ROUTE: 'cloud' }).status, 0, 'an unknown route');
-
-  const keys = env => W.runScript(t, 'release/release-keys.sh', { env });
+// The server trusts the app signature via key attestation: the app key never lies in GitHub, Play holds it.
+test('a real release signs the bundle only with the upload key', t => {
+  const keys = env => W.runScript(t, 'release/release-keys.sh', { env: { REAL: 'true', ...env } });
   const appKeyOnly = {
     KEYSTORE_BASE64: Buffer.from('app-key').toString('base64'),
     KS_PASS: 'p',
@@ -120,6 +106,11 @@ test('a real release signs the APK offline and the bundle only with the upload k
   const missing = keys(appKeyOnly);
   assert.notEqual(missing.status, 0, 'without the upload key nothing is signed');
   assert.match(missing.stdout, /Upload-Schlüssel fehlt/);
+  assert.equal(
+    fs.existsSync(path.join(missing.dir, 'keys', 'upload.jks')),
+    false,
+    'without the upload key nothing is signed',
+  );
   assert.equal(fs.existsSync(path.join(missing.dir, 'keys', 'signing.jks')), false, 'the app key is never written');
   const upload = keys({
     ...appKeyOnly,
@@ -157,15 +148,10 @@ test('only a real tag on the built commit, lying on main, is signed', t => {
 test('the checksums come only from the one green handover of the build run', t => {
   const a = 'a'.repeat(64),
     b = 'b'.repeat(64);
-  const read = (jobs, note, env = {}, extra = {}) =>
+  const read = (jobs, note) =>
     W.runScript(t, 'release/handover-sums.sh', {
-      env: { RUN: '99', TAG: 'android-v1', ...env },
-      bin: W.ghAnswering(t, {
-        'actions/runs/99/jobs': jobs,
-        'check-runs/55/annotations': note,
-        releases: 'signiert-android-v1\n',
-        ...extra,
-      }),
+      env: { RUN: '99' },
+      bin: W.ghAnswering(t, { 'actions/runs/99/jobs': jobs, 'check-runs/55/annotations': note }),
     });
   const ok = read('55', `apk=${a} aab=${b}`);
   assert.equal(ok.status, 0, ok.log);
@@ -173,53 +159,33 @@ test('the checksums come only from the one green handover of the build run', t =
   assert.notEqual(read('55 56', `apk=${a} aab=${b}`).status, 0, 'two handovers do not count');
   assert.notEqual(read('55', '').status, 0, 'without an annotation nothing counts');
   assert.notEqual(read('55', `apk=${a} aab=${b}; rm`).status, 0, 'a mangled annotation does not count');
-  // Offline signing: the approval is only asked once the owner's signed files are there.
-  const offline = read('55', `apk=${a} aab=${b}`, { SIGNING_ROUTE: 'offline' }, { releases: 'android-v0\n' });
-  assert.notEqual(offline.status, 0, 'offline without signed files goes on');
-  assert.match(offline.summary, /signiert-android-v1/);
-  const unset = read('55', `apk=${a} aab=${b}`, {}, { releases: 'android-v0\n' });
-  assert.notEqual(unset.status, 0, 'without a variable the route is offline too');
-  assert.equal(
-    read('55', `apk=${a} aab=${b}`, { SIGNING_ROUTE: 'offline' }, { releases: 'signiert-android-v1-2\n' }).status,
-    0,
-  );
   // The job the query names is the handover job of android.yml.
   assert.equal(W.job('android.yml', 'handover').name, 'Übergabe an das Signieren');
 });
 
-/** Three files and their checksums in a scratch folder. */
-function signedFiles(t) {
-  const dir = W.scratch(t, 'signed-');
-  const content = {
-    'apk/release/BrickInventory.apk': 'apk',
-    'version-signiert.json': '{}',
-    'bundle/release/app-release.aab': 'aab',
-  };
-  for (const [f, s] of Object.entries(content)) {
-    fs.mkdirSync(path.join(dir, 'signiert', path.dirname(f)), { recursive: true });
-    fs.writeFileSync(path.join(dir, 'signiert', f), s);
-  }
-  const sum = s => crypto.createHash('sha256').update(s).digest('hex');
-  return { dir, sums: { APK_EXPECTED: sum('apk'), DESCRIPTION_EXPECTED: sum('{}'), AAB_EXPECTED: sum('aab') } };
-}
-
 test('a job goes on only with the bytes the previous job measured', t => {
-  const { dir, sums } = signedFiles(t);
-  const apk = path.join(dir, 'signiert', 'apk/release/BrickInventory.apk');
+  const dir = W.scratch(t, 'signed-');
+  const aab = path.join(dir, 'signiert', 'bundle/release/app-release.aab');
+  fs.mkdirSync(path.dirname(aab), { recursive: true });
+  fs.writeFileSync(aab, 'aab');
+  const AAB_EXPECTED = crypto.createHash('sha256').update('aab').digest('hex');
   const run = (...args) => W.runScript(t, 'release/sums.sh', { args }).status;
-  assert.equal(run(sums.APK_EXPECTED, apk), 0);
-  assert.notEqual(run('', apk), 0, 'an empty checksum passes');
-  assert.notEqual(run('x'.repeat(64), apk), 0, 'a malformed checksum passes');
-  fs.writeFileSync(apk, 'apk ');
-  assert.notEqual(run(sums.APK_EXPECTED, apk), 0, 'a changed byte passes');
+  assert.equal(run(AAB_EXPECTED, aab), 0);
+  assert.notEqual(run('', aab), 0, 'an empty checksum passes');
+  assert.notEqual(run('x'.repeat(64), aab), 0, 'a malformed checksum passes');
+  fs.writeFileSync(aab, 'aab ');
+  assert.notEqual(run(AAB_EXPECTED, aab), 0, 'a changed byte passes');
 
   // The attestation workflow runs no script of the repository; its check is inline.
   const step = W.step(W.job('android-attestation.yml', 'attest'), 'checksums');
   const attest = () =>
-    spawnSync('bash', ['-e', '-c', step.run], { encoding: 'utf8', env: { ...process.env, RUNNER_TEMP: dir, ...sums } });
-  fs.writeFileSync(apk, 'apk');
+    spawnSync('bash', ['-e', '-c', step.run], {
+      encoding: 'utf8',
+      env: { ...process.env, RUNNER_TEMP: dir, AAB_EXPECTED },
+    });
+  fs.writeFileSync(aab, 'aab');
   assert.equal(attest().status, 0, attest().stderr);
-  fs.writeFileSync(path.join(dir, 'signiert', 'version-signiert.json'), '{ }');
+  fs.writeFileSync(aab, 'aab ');
   assert.notEqual(attest().status, 0, 'a changed byte is attested');
 });
 

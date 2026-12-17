@@ -1,8 +1,10 @@
 name: Android-Release
 
-# Signs and publishes a tag android-v…, always in the version on main: after a green run of
-# Android-App for the tag, or by hand with the tag as input. The tag is only a data source
-# (artifacts by checksum); its own workflow never reaches an environment (docs/ANDROID-RELEASE.md).
+# Signs the app bundle of a tag android-v… with the upload key and delivers it to Google Play, the
+# only way the app is distributed; the GitHub release of the tag only records it, without an APK.
+# Always in the version on main: after a green run of Android-App for the tag, or by hand with the
+# tag as input. The tag is only a data source (artifacts by checksum); its own workflow never
+# reaches an environment (docs/ANDROID-RELEASE.md).
 on:
   workflow_run: # zizmor: ignore[dangerous-triggers] only push runs of android-v tags of this repository (if: below)
     workflows: [Android-App]
@@ -10,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Etikett android-v…, dessen grüner Baulauf signiert und veröffentlicht wird'
+        description: 'Etikett android-v…, dessen grüner Baulauf signiert und in Google Play eingeliefert wird'
         type: string
         required: true
 
@@ -65,8 +67,6 @@ jobs:
         id: sums
         env:
           RUN: ${{ steps.tag.outputs.run }}
-          TAG: ${{ steps.tag.outputs.tag }}
-          SIGNING_ROUTE: ${{ vars.ANDROID_SIGNIERWEG }}
         run: bash .github/scripts/release/handover-sums.sh
 
   signing:
@@ -75,14 +75,13 @@ jobs:
       actions: read
       contents: read
     uses: ./.github/workflows/android-signing.yml
-    # The called jobs read their keys from the environments release and release-beschreibung; GitHub
-    # hands those environment secrets to a called workflow only with inherit (the run of 3 Dec 2026
-    # failed without it). Repository secrets of the same names must not exist (docs/ANDROID-RELEASE.md).
+    # The called job reads the upload key from the environment release; GitHub hands environment
+    # secrets to a called workflow only with inherit (the run of 3 Dec 2026 failed without it).
+    # Repository secrets of the same names must not exist (docs/ANDROID-RELEASE.md).
     secrets: inherit # zizmor: ignore[secrets-inherit] the callee is a workflow of this repository on main
     with:
       real: true
       run: ${{ needs.tag.outputs.run }}
-      tag: ${{ needs.tag.outputs.tag }}
       commit: ${{ needs.tag.outputs.commit }}
       sha256_apk: ${{ needs.tag.outputs.sha256_apk }}
       sha256_aab: ${{ needs.tag.outputs.sha256_aab }}
@@ -96,19 +95,61 @@ jobs:
       attestations: write
     uses: ./.github/workflows/android-attestation.yml
     with:
-      sha256_apk: ${{ needs.signing.outputs.sha256_apk }}
-      sha256_description: ${{ needs.signing.outputs.sha256_description }}
       sha256_aab: ${{ needs.signing.outputs.sha256_aab }}
 
-  # The only job with write access: what lands here every installed app fetches as an update.
-  release:
+  # Google Play, the only distribution. Only the release scripts at the workflow's own commit (main)
+  # are checked out: the service account sees no code of the built tag and no third-party action.
+  play:
     needs: [tag, signing, attest]
     environment: release
     runs-on: ubuntu-24.04
-    # Two tags at once would both check against the same old version.
+    timeout-minutes: 20
+    # Two tags at once would both check against the same versionCode in Play.
     concurrency:
       group: android-release-newest
       cancel-in-progress: false
+    permissions:
+      contents: read
+    steps:
+      - name: Einlieferskripte holen
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.workflow_sha }}
+          sparse-checkout: .github/scripts/release
+          persist-credentials: false
+      - name: Signiertes Bundle holen
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with: { name: bundle-signiert, path: '${{ runner.temp }}/signed' }
+      - name: Bundle gegen die Prüfsumme des Signierjobs
+        env: { AAB: '${{ needs.signing.outputs.sha256_aab }}' }
+        run: bash .github/scripts/release/sums.sh "$AAB" "$RUNNER_TEMP/signed/bundle/release/app-release.aab"
+      # Its own step, like the upload key: no other step sees this secret.
+      - name: Play-Schlüssel bereitstellen
+        id: play_key
+        env: { ACCOUNT: '${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}' }
+        run: bash .github/scripts/release/play-key.sh
+      - name: In Google Play einliefern
+        id: play_upload
+        env:
+          PACKAGE: ch.brickinventoryapp
+          # PLAY_STATUS=draft brings back the manual step in the Play Console.
+          TRACK: ${{ vars.PLAY_TRACK || 'internal' }}
+          STATUS: ${{ vars.PLAY_STATUS || 'completed' }}
+        run: >-
+          BUNDLE="$RUNNER_TEMP/signed/bundle/release/app-release.aab"
+          META="$RUNNER_TEMP/signed/apk/release/output-metadata.json"
+          bash .github/scripts/release/play-upload.sh
+      # play-upload.sh removes the key when it runs; a cancelled or skipped delivery leaves it here.
+      - name: Play-Schlüssel entfernen
+        id: play_key_cleanup
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/play"
+
+  # The only job with write access: a record of the delivered version, notes only, no attachment.
+  release:
+    needs: [tag, signing, play]
+    environment: release
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     defaults:
@@ -117,87 +158,17 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
-      - name: Signiertes APK holen
+      - name: Signiertes Bundle holen
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with: { name: apk-signiert, path: Android-App/app/build/outputs }
-      - name: Artefakt gegen die Prüfsummen des Signierjobs
-        env:
-          APK: ${{ needs.signing.outputs.sha256_apk }}
-          DESCRIPTION: ${{ needs.signing.outputs.sha256_description }}
-          AAB: ${{ needs.signing.outputs.sha256_aab }}
-        run: >-
-          bash ../.github/scripts/release/sums.sh "$APK" app/build/outputs/apk/release/BrickInventory.apk
-          "$DESCRIPTION" app/build/outputs/version-signiert.json "$AAB" app/build/outputs/bundle/release/app-release.aab
-      - name: BrickInventory.apk als Release bereitstellen
+        with: { name: bundle-signiert, path: Android-App/app/build/outputs }
+      - name: Bundle gegen die Prüfsumme des Signierjobs
+        env: { AAB: '${{ needs.signing.outputs.sha256_aab }}' }
+        run: bash ../.github/scripts/release/sums.sh "$AAB" app/build/outputs/bundle/release/app-release.aab
+      - name: Release-Eintrag ohne Anhang anlegen
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE: ${{ needs.tag.outputs.tag }}
           COMMIT: ${{ needs.tag.outputs.commit }}
-        run: bash ../.github/scripts/release/publish.sh
-
-  # Google Play test track, without checkout and without a third-party action: the service account
-  # sees no code of the repository. Without PLAY_SERVICE_ACCOUNT_JSON it stays a notice.
-  play:
-    needs: [tag, signing, release]
-    environment: release
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    permissions: {}
-    steps:
-      - name: Signiertes Bundle holen
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with: { name: apk-signiert, path: signed }
-      - name: Bundle gegen die Prüfsumme des Signierjobs
-        env: { AAB_EXPECTED: '${{ needs.signing.outputs.sha256_aab }}' }
-        run: printf '%s  %s\n' "$AAB_EXPECTED" signed/bundle/release/app-release.aab | sha256sum -c -
-      # Its own step, like the signing keys: no other step sees this secret.
-      - name: Play-Schlüssel bereitstellen
-        id: play_key
-        env: { ACCOUNT: '${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}' }
-        run: |
-          set -euo pipefail
-          if [ -z "$ACCOUNT" ]; then
-            echo "::notice title=Google Play::PLAY_SERVICE_ACCOUNT_JSON is missing in the environment release; nothing delivered."
-            echo "present=false" >> "$GITHUB_OUTPUT"; exit 0
-          fi
-          S="$RUNNER_TEMP/play"; (umask 077; mkdir -p "$S"; printf '%s' "$ACCOUNT" > "$S/account.json"; jq -r .private_key "$S/account.json" > "$S/key.pem")
-          echo "present=true" >> "$GITHUB_OUTPUT"
-      - name: In Google Play einliefern
-        if: steps.play_key.outputs.present == 'true'
-        env:
-          PACKAGE: ch.brickinventoryapp
-          # PLAY_STATUS=draft brings back the manual step in the Play Console, e.g. for a new app.
+          AAB_SUM: ${{ needs.signing.outputs.sha256_aab }}
           TRACK: ${{ vars.PLAY_TRACK || 'internal' }}
-          STATUS: ${{ vars.PLAY_STATUS || 'completed' }}
-        run: |
-          set -euo pipefail
-          S="$RUNNER_TEMP/play"; b64url() { base64 -w0 | tr '+/' '-_' | tr -d '='; }; NOW=$(date +%s)
-          # A failing curl ends the step with set -e; the key must not outlive it on the runner.
-          trap 'rm -f "$S/key.pem" "$S/account.json"' EXIT
-          HEADER=$(printf '{"alg":"RS256","typ":"JWT"}' | b64url)
-          CLAIMS=$(jq -cn --arg iss "$(jq -r .client_email "$S/account.json")" --arg aud "$(jq -r .token_uri "$S/account.json")" \
-            --argjson iat "$NOW" --argjson exp "$((NOW + 600))" \
-            '{iss:$iss, scope:"https://www.googleapis.com/auth/androidpublisher", aud:$aud, iat:$iat, exp:$exp}' | b64url)
-          SIG=$(printf '%s.%s' "$HEADER" "$CLAIMS" | openssl dgst -sha256 -sign "$S/key.pem" | b64url)
-          TOKEN=$(curl -fsS "$(jq -r .token_uri "$S/account.json")" \
-            -d grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer -d "assertion=$HEADER.$CLAIMS.$SIG" | jq -r .access_token)
-          rm -f "$S/key.pem" "$S/account.json"; echo "::add-mask::$TOKEN"
-          API="https://androidpublisher.googleapis.com/androidpublisher/v3/applications/$PACKAGE"; AUTH="Authorization: Bearer $TOKEN"
-          # --fail-with-body: Google's 400 names the reason; the token request keeps -f, its body holds the token.
-          EDIT=$(curl -sS --fail-with-body -X POST -H "$AUTH" "$API/edits" | jq -r .id)
-          CODE=$(curl -sS --fail-with-body -X POST -H "$AUTH" -H 'Content-Type: application/octet-stream' \
-            --data-binary @signed/bundle/release/app-release.aab \
-            "https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/$PACKAGE/edits/$EDIT/bundles?uploadType=media" | jq -r .versionCode)
-          if ! curl -sS -f -H "$AUTH" "$API/edits/$EDIT/tracks/$TRACK" > /dev/null; then
-            NAMES=$(curl -sS -f -H "$AUTH" "$API/edits/$EDIT/tracks" | jq -r '[.tracks[].track] | join(", ")')
-            echo "::error title=Google Play::Track “$TRACK” unknown. Available: $NAMES (variable PLAY_TRACK)."; exit 1
-          fi
-          jq -n --arg t "$TRACK" --arg c "$CODE" --arg s "$STATUS" '{track:$t, releases:[{versionCodes:[$c], status:$s}]}' \
-            | curl -sS --fail-with-body -X PUT -H "$AUTH" -H 'Content-Type: application/json' --data @- "$API/edits/$EDIT/tracks/$TRACK" | jq -c .
-          curl -sS --fail-with-body -X POST -H "$AUTH" "$API/edits/$EDIT:commit" | jq -c '{id}'
-          printf '## Google Play\nversionCode %s im Track `%s` (Status `%s`) eingeliefert.\n' "$CODE" "$TRACK" "$STATUS" >> "$GITHUB_STEP_SUMMARY"
-      # The trap above only runs when the delivery starts; a cancelled or skipped delivery leaves the files here.
-      - name: Play-Schlüssel entfernen
-        id: play_key_cleanup
-        if: always()
-        run: rm -rf "$RUNNER_TEMP/play"
+        run: bash ../.github/scripts/release/publish.sh

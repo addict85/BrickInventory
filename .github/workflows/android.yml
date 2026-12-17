@@ -1,7 +1,8 @@
 name: Android-App
 
 # Builds and tests the app on every branch; the job `changes` skips it when no Android-relevant path
-# changed. Tags android-v… build what android-release.yml signs. Steps: .github/scripts/android/.
+# changed. Tags android-v… build the bundle android-release.yml signs and delivers to Google Play.
+# Steps: .github/scripts/android/.
 on:
   push:
     branches: ['**']
@@ -151,8 +152,8 @@ jobs:
             Android-App/app/build/reports/lint-results-release.html
           if-no-files-found: ignore
           retention-days: 14
-      # Handover to signing: the raw release attachment, never a zip (tools/release-paths.test.js).
-      - name: Unsigniertes APK an den Signierjob übergeben
+      # Handover to signing: the bundle is signed, the APK of the same build only checked, never published.
+      - name: Unsigniertes Ergebnis an den Signierjob übergeben
         if: success()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -171,7 +172,7 @@ jobs:
     runs-on: ubuntu-24.04
     permissions: {}
     steps:
-      - name: Unsigniertes APK holen
+      - name: Unsigniertes Ergebnis holen
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with: { name: apk-unsigniert, path: '${{ runner.temp }}/input' }
       - name: Prüfsummen des Baujobs bezeugen
@@ -187,7 +188,7 @@ jobs:
             "$AAB_EXPECTED" "$RUNNER_TEMP/input/bundle/release/app-release.aab" | sha256sum -c -
           echo "::notice title=Prüfsummen zum Signieren::apk=$APK_EXPECTED aab=$AAB_EXPECTED"
 
-  # Probe signature on the same route as the release, with throwaway keys (android-signing.yml).
+  # Probe signature on the same route as the release, with a throwaway upload key (android-signing.yml).
   signing:
     needs: build
     permissions:
@@ -196,7 +197,6 @@ jobs:
     uses: ./.github/workflows/android-signing.yml
     with:
       real: false
-      tag: ${{ github.ref_name }}
       commit: ${{ github.sha }}
       sha256_apk: ${{ needs.build.outputs.sha256_apk }}
       sha256_aab: ${{ needs.build.outputs.sha256_aab }}
