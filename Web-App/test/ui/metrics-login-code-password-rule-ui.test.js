@@ -17,6 +17,7 @@
  *      from the start)
  *   H  (01.12.2026) the sets metric back to the number of copies → red: “M1 several sets …”
  *      (4 instead of 3, no „4 Exemplare“ below)
+ *   N  (17.12.2026) metrics.js without the keyMissing button → red: “M1 no parts and no Rebrickable key …”
  *   M  (17.12.2026) the copies again only when they differ from the sets → red: “M1 a set without a parts
  *      list …” (empty instead of „1 Exemplar“)
  *   E  btn-sav-pw again with return after the error at the first field → red: “N6 …” (repetition without message)
@@ -54,6 +55,21 @@ test('M1 a set without a parts list: singular, explanation below the bar', async
     assert.equal(text(d.getElementById('bstat-sets-sub')), '1 Exemplar', 'copies show even when equal');
     assert.equal(text(d.getElementById('bstat-hint')), 'Teileliste für das Set fehlt noch');
     assert.equal(d.querySelector('.bstat-erklaert'), null, 'the metric itself is no longer rebuilt');
+  } finally {
+    w.close();
+  }
+});
+
+test('M1 no parts and no Rebrickable key: the zero tile leads to entering it', async () => {
+  const { w, d } = await openUi({
+    ...stats({ total_sets: 2, total_quantity: 2, total_parts: 0 }),
+    '/v2/settings/raw': { success: true, settings: { currency: 'EUR', language: 'de', rebrickable_api_key: '' } },
+  });
+  try {
+    await waitFor(() => text(d.getElementById('bstat-sets')) === '2');
+    const button = d.querySelector('#bstat-parts-sub button[data-click="openRbHint"]');
+    assert.ok(button, text(d.getElementById('bstat-parts-sub')));
+    assert.match(text(d.getElementById('bstat-parts-sub')), /^Teilelisten für 2 Sets fehlen noch Schlüssel eintragen$/);
   } finally {
     w.close();
   }

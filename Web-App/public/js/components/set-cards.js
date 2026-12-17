@@ -91,8 +91,8 @@ function gridImage(s) {
 function gridBuyText(s, buyFmt) {
   const buys = Number(s.acq_count) || 0;
   return buys > 1
-    ? html`<span>${tRaw('gallery.card.purchases', { n: buys })}</span> ${buyFmt}`
-    : html`<span>${tRaw('detail.added')}</span> ${buyFmt}`;
+    ? html`<span>${tRaw('gallery.card.purchases', { n: buys })}</span> <span class="tile-date-value">${buyFmt}</span>`
+    : html`<span class="tile-date-word">${tRaw('detail.added')}</span> <span class="tile-date-value">${buyFmt}</span>`;
 }
 
 /** @param {Tile} s @param {unknown} condBadge @param {boolean} unknown */

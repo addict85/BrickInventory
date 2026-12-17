@@ -2,7 +2,9 @@
 import { tRaw } from '../../i18n.js';
 import { api } from '../generic/api.js';
 import { partsBreakdown } from './components.js';
-import { G } from '../generic/dom.js';
+import { G, setHtml } from '../generic/dom.js';
+import { html } from '../core/escaping.js';
+import { loggedInAccount, settingsSnapshot } from '../core/state.js';
 import { fmtBig } from '../generic/format.js';
 import { scopeQuery } from './account-filter.js';
 
@@ -41,7 +43,15 @@ export async function loadStats() {
     // would look like a bug. On a phone it sits in #bstat-hint below the whole row, not inside it.
     const noLists = !d.stats.total_parts && d.stats.total_sets > 0;
     const explanation = noLists ? tRaw('parts.stat.without_listen', { n: d.stats.total_sets }) : '';
-    G('bstat-parts-sub').textContent = explanation || partsBreakdown(d.stats.set_parts ?? 0, d.stats.manual_parts ?? 0);
+    // Without a Rebrickable key no list can arrive: an administrator gets the way to enter it right here.
+    const keyMissing =
+      noLists && loggedInAccount?.isAdmin && !String(settingsSnapshot?.rebrickable_api_key || '').trim();
+    setHtml(
+      G('bstat-parts-sub'),
+      keyMissing
+        ? html`${explanation} <button type="button" class="text-button bstat-action" data-click="openRbHint">${tRaw('rb_key.banner_link')}</button>`
+        : html`${explanation || partsBreakdown(d.stats.set_parts ?? 0, d.stats.manual_parts ?? 0)}`,
+    );
     G('bstat-hint').textContent = explanation;
     metric('bstat-minifigs', 'gallery.stat.minifigs', d.stats.total_minifigs || 0);
     metric('bstat-instr', 'gallery.stat.instructions', d.stats.total_instructions || 0);
