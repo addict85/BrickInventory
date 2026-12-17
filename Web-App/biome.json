@@ -315,7 +315,17 @@
       }
     },
     {
-      "includes": ["server.ts", "src/**", "routes/**", "startup/**", "scripts/**", "public/js/**"],
+      "includes": [
+        "server.ts",
+        "src/**",
+        "routes/**",
+        "startup/**",
+        "jobs/**",
+        "db/**",
+        "clients/**",
+        "scripts/**",
+        "public/js/**"
+      ],
       "linter": {
         "rules": {
           "complexity": {
