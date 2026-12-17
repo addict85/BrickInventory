@@ -47,7 +47,7 @@ internal class PdfExportManager @Inject constructor(
     private val partListVault: PartListVault,
     private val areas: Scopes,
     @param:ApplicationContext private val context: Context,
-    private val clock: Clock = Clock.System,
+    private val clock: Clock,
 ) {
     private val _state = MutableStateFlow<PdfExportState>(PdfExportState.Idle)
     val state = _state.asStateFlow()

@@ -57,7 +57,7 @@ public class SessionService @Inject constructor(
     private val logoutProcess: LogoutProcess,
     private val addresses: AddressRules,
     @param:ApplicationScope private val area: CoroutineScope,
-    private val clock: Clock = Clock.System,
+    private val clock: Clock,
 ) : SessionRepository {
 
     private val started = AtomicBoolean(false)

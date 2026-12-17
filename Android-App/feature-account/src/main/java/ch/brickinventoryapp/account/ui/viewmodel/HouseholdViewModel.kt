@@ -45,7 +45,7 @@ public class HouseholdViewModel @Inject constructor(
     private val sync: StockReconciliation,
     private val household: HouseholdRepository,
     /** The time from which an invitation is valid; fixed in tests, otherwise the expiry date drifts in the image. */
-    private val clock: Clock = Clock.System,
+    private val clock: Clock,
 ) : ViewModel(), FilterChoice by filter {
 
     public val state: StateFlow<AppUiState> = session.state

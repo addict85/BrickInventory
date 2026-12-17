@@ -14,6 +14,7 @@ import ch.brickinventoryapp.dataapi.session.SessionStore
 import ch.brickinventoryapp.dataapi.stock.StockReconciliation
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.text.Message
+import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.testing.testSession
@@ -102,6 +103,7 @@ class SessionServiceStepsTest {
             },
             addresses = NetworkAddressRules,
             area = area,
+            clock = Clock.System,
         )
         try {
             service.launch()
