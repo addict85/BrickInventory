@@ -7,8 +7,11 @@ import { IMG_PROXY_PATH } from '../src/images';
 import { loginOrGuest } from '../src/shares/http/guestGuard';
 import type { Services } from '../src/services';
 
-function registerImgProxy(app: Express, d: Pick<Services, 'account' | 'images' | 'shares' | 'config'>) {
-  const { requireLoginOrToken, inboundLock } = guardFor(d.account);
+function registerImgProxy(
+  app: Express,
+  d: Pick<Services, 'account' | 'login' | 'accesses' | 'images' | 'shares' | 'config'>,
+) {
+  const { requireLoginOrToken, inboundLock } = guardFor(d);
   const passThrough = (req: Request, res: Response) => passThroughImage(d, req, res);
   app.get(
     IMG_PROXY_PATH,

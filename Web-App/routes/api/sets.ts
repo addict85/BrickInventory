@@ -5,8 +5,8 @@ import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 import { failDomain, notFound } from '../../src/infra/errorTexts';
 
-export function buildSetsRouter(d: Pick<Services, 'household' | 'account' | 'sets'>) {
-  const { requireToken } = guardFor(d.account);
+export function buildSetsRouter(d: Pick<Services, 'household' | 'account' | 'login' | 'accesses' | 'sets'>) {
+  const { requireToken } = guardFor(d);
   const router = contractRouter('/api/v2');
 
   // ── Fixed paths BEFORE the paths with :setNumber ─────────────────────────────

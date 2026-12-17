@@ -6,7 +6,7 @@ import { familyFrom, type Proof } from '../../devices';
 import { bodyProofHolds, PROOF_HEADER } from '../../http/bodyDigest';
 import { REQUEST_PROOF } from '../../contract/device';
 import { tokenDigest } from '../deviceAuth';
-import type { AccountServices } from '../area';
+import type { AccountEdge } from '../area';
 
 export type ProofRefusal = 'request_proof_required' | 'request_proof_invalid';
 
@@ -33,7 +33,7 @@ function readProof(raw: string | string[] | undefined): Proof | 'malformed' | nu
 
 /** null when the request may go on; a body still flowing is checked again before the route. */
 export async function proofRefusal(
-  account: AccountServices,
+  d: AccountEdge,
   req: Request,
   token: string,
   user: { user_id: number; created_at?: unknown },
@@ -42,7 +42,7 @@ export async function proofRefusal(
   // Without a family there is no request key either.
   if (!f) return null;
   const proof = readProof(req.headers[PROOF_HEADER]);
-  const r = await account.checkRequestProof(f, {
+  const r = await d.login.checkRequestProof(f, {
     method: req.method,
     target: req.originalUrl,
     tokenDigest: tokenDigest(token),

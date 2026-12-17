@@ -3,9 +3,7 @@
  * that must be changed at first login. */
 import { log } from '../../infra/log';
 import crypto from 'node:crypto';
-import { passwordLack } from '../credentials/passwordRule';
-import { removeStartPassword, writeStartPassword } from '../credentials/startPassword';
-import { hashPasswordImmediately } from '../credentials/passwordHash';
+import { passwordLack, removeStartPassword, writeStartPassword, hashPasswordImmediately } from '../credentials';
 import type { AccountContext } from '../context';
 
 export async function createStartAdmin(k: AccountContext): Promise<void> {

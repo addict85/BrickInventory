@@ -39,10 +39,10 @@ function locked(reason: string, waitSeconds: number): never {
   throw new DomainError('too_many', code, vars, { reason, waitSeconds });
 }
 
-type Deps = Pick<Services, 'account' | 'vouchers' | 'config' | 'clock'>;
+type Deps = Pick<Services, 'account' | 'login' | 'accesses' | 'vouchers' | 'config' | 'clock'>;
 
 export function buildVouchersRouter(d: Deps) {
-  const { requireToken } = guardFor(d.account);
+  const { requireToken } = guardFor(d);
   const router = contractRouter('/api/v2');
 
   /** PDF only: only text is read out, a photo the server could not read anyway. */
@@ -112,7 +112,7 @@ async function postVouchersExportPdfGrant(
   req: ContractRequest<'POST /api/v2/vouchers/export/pdf-grant'>,
   res: Reply<'POST /api/v2/vouchers/export/pdf-grant'>,
 ) {
-  await requireRevealRelease(d.account, req, res);
+  await requireRevealRelease(d, req, res);
   return { ticket: await d.vouchers.releasePdf(req.apiUser.user_id, null), valid_seconds: TICKET_SEC };
 }
 
@@ -155,7 +155,7 @@ async function postVouchersPlaintext(
   req: ContractRequest<'POST /api/v2/vouchers/:id/plaintext'>,
   res: Reply<'POST /api/v2/vouchers/:id/plaintext'>,
 ) {
-  await requireRevealRelease(d.account, req, res);
+  await requireRevealRelease(d, req, res);
   const id = req.pathArgs.id;
   const row = await d.vouchers.voucherPlaintext(req.apiUser.user_id, id);
   return { id: row.id, number: row.number, pin: row.pin };
@@ -166,7 +166,7 @@ async function postVouchersPdfGrant(
   req: ContractRequest<'POST /api/v2/vouchers/:id/pdf-grant'>,
   res: Reply<'POST /api/v2/vouchers/:id/pdf-grant'>,
 ) {
-  await requireRevealRelease(d.account, req, res);
+  await requireRevealRelease(d, req, res);
   const id = req.pathArgs.id;
   return { ticket: await d.vouchers.releasePdf(req.apiUser.user_id, id), valid_seconds: TICKET_SEC };
 }

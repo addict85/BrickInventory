@@ -121,7 +121,7 @@ async function importGlobal(kx: ManagementContext, uid: number, global: GlobalIm
     imported++;
   }
   if (changed.length)
-    await kx.account.admin.rememberAdminAction(uid, uid, 'settings_changed', `Import: ${changed.join(', ')}`);
+    await kx.accountAdmin.rememberAdminAction(uid, uid, 'settings_changed', `Import: ${changed.join(', ')}`);
   return imported;
 }
 

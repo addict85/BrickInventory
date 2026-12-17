@@ -7,11 +7,20 @@ import type { Services } from '../../src/services';
 
 type Deps = Pick<
   Services,
-  'settings' | 'jobQueue' | 'catalog' | 'catalogSync' | 'account' | 'externalSources' | 'management'
+  | 'settings'
+  | 'jobQueue'
+  | 'catalog'
+  | 'catalogSync'
+  | 'account'
+  | 'login'
+  | 'accesses'
+  | 'accountAdmin'
+  | 'externalSources'
+  | 'management'
 >;
 
 export function buildAdminRouter(d: Deps) {
-  const { requireApiAdmin } = guardFor(d.account);
+  const { requireApiAdmin } = guardFor(d);
   const router = contractRouter('/api/v2', { largeIds: true });
   router.endpoint('GET /api/v2/admin/job-queue', requireApiAdmin, req => getAdminJobQueue(d, req));
   router.endpoint('POST /api/v2/admin/job-queue/:id/cancel', requireApiAdmin, req => postAdminJobQueueCancel(d, req));
@@ -80,7 +89,7 @@ async function postAdminTriggerCsvSync(d: Deps) {
 }
 
 async function getAdminAuditLog(d: Deps) {
-  return { entries: await d.account.admin.managementLog() };
+  return { entries: await d.accountAdmin.managementLog() };
 }
 
 async function getAdminCacheStats(d: Deps) {

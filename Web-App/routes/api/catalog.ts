@@ -3,8 +3,8 @@ import { pageQueue } from '../../src/account/http/requestLimits';
 import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 
-export function buildCatalogRouter(d: Pick<Services, 'account' | 'catalog'>) {
-  const { requireToken } = guardFor(d.account);
+export function buildCatalogRouter(d: Pick<Services, 'account' | 'login' | 'accesses' | 'catalog'>) {
+  const { requireToken } = guardFor(d);
   const router = contractRouter('/api/v2');
 
   router.endpoint('GET /api/v2/catalog/meta', requireToken, async _req => {

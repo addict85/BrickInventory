@@ -12,11 +12,21 @@ import { DEFAULT_CURRENCY } from '../../src/contract/currencies';
 
 type Deps = Pick<
   Services,
-  'settings' | 'jobQueue' | 'household' | 'account' | 'catalog' | 'finances' | 'inventory' | 'parts' | 'collection'
+  | 'settings'
+  | 'jobQueue'
+  | 'household'
+  | 'account'
+  | 'login'
+  | 'accesses'
+  | 'catalog'
+  | 'finances'
+  | 'inventory'
+  | 'parts'
+  | 'collection'
 >;
 
 export function buildPartsRouter(d: Deps) {
-  const { requireToken } = guardFor(d.account);
+  const { requireToken } = guardFor(d);
   const router = contractRouter('/api/v2');
   router.endpoint('GET /api/v2/parts', requireToken, req => getParts(d, req));
   router.endpoint('GET /api/v2/parts/categories', requireToken, req => getPartsCategories(d, req));

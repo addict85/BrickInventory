@@ -24,7 +24,7 @@ import {
 import { startPageStyleHash, type ProfileServices } from '../src/profile';
 import { checkSessionVersion } from '../src/account/http/sessionCheck';
 import { deviceCookieWriter } from '../src/account/http/deviceCookie';
-import type { AccountServices } from '../src/account';
+import type { AccountEdge } from '../src/account';
 import { rememberRequest } from '../src/http/rememberAccount';
 import { proxyTrust } from '../src/infra/proxyTrust';
 import { proxyHint } from '../src/http/proxyHint';
@@ -72,12 +72,7 @@ export function buildApp({ pool, config, sessionSecret, services, sessionStorage
   // Before the first app.use: an /API/… would otherwise hit the same route, but no contract entry.
   app.set('case sensitive routing', true);
   baselineProtection(app, config, services.clock);
-  sessionRow(
-    app,
-    sessionStorage ?? sessionInPostgres(pool, sessionSecret, config, services.clock),
-    services.account,
-    config,
-  );
+  sessionRow(app, sessionStorage ?? sessionInPostgres(pool, sessionSecret, config, services.clock), services, config);
   filesAndImages(app, services, config);
   apiRoutes(app, services, config);
   fallbacks(app, services.profile, config);
@@ -241,12 +236,12 @@ export function sessionInPostgres(pool: Pool, secret: string, k: AppConfig, cloc
   });
 }
 
-function sessionRow(app: express.Express, store: RequestHandler, account: AccountServices, k: AppConfig): void {
+function sessionRow(app: express.Express, store: RequestHandler, d: AccountEdge, k: AppConfig): void {
   app.use(deviceCookieWriter(k));
   app.use(store);
   app.use(legacySessionNames());
-  app.use(checkSessionVersion(account));
-  app.use(sessionMaxDuration(sessionDeadlines(k), account.clock));
+  app.use(checkSessionVersion(d));
+  app.use(sessionMaxDuration(sessionDeadlines(k), d.account.clock));
 }
 
 function filesAndImages(app: express.Express, d: Services, config: AppConfig): void {
@@ -298,12 +293,12 @@ function apiInbox(app: express.Express, d: Services): void {
   // ONE entrance: loginAtInbox requires a session or token for everything under
   // /api/v2 except the explicitly public paths. The protection per route
   // stays as a second line.
-  app.use('/api/v2', guardFor(d.account).loginAtInbox);
+  app.use('/api/v2', guardFor(d).loginAtInbox);
   // Then the budget per account, BEFORE the body: a rejected request should
   // no longer read its body (src/http/apiThrottle.ts).
   app.use('/api/v2', apiThrottle(d.throttle, d.clock));
   // Sensitive steps of an app token only after the device lock (src/account/http/stepGuard.ts).
-  app.use('/api/v2', stepProtectionAtInbox(d.account));
+  app.use('/api/v2', stepProtectionAtInbox(d));
   // Read bodies only after login: unauthenticated there are only 16 KB (readBody).
   app.use('/api/v2', readBody);
   app.use('/api/v2', idempotency(d.idempotency));

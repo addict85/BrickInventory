@@ -15,7 +15,11 @@ function withoutClearAmount<T extends { amount: number | null }>(sum: T) {
 /** Sum in the account currency (src/inventory/acquisitions.ts), in the shape of the contract. */
 async function inAccountCurrency<
   T extends Parameters<Services['inventory']['acquisitionsInAccountCurrency']>[0][number],
->(d: Pick<Services, 'account' | 'inventory' | 'parts' | 'minifigs' | 'collection'>, rows: T[], viewer: number) {
+>(
+  d: Pick<Services, 'account' | 'login' | 'accesses' | 'inventory' | 'parts' | 'minifigs' | 'collection'>,
+  rows: T[],
+  viewer: number,
+) {
   const { acquisitions, totals } = await d.inventory.acquisitionsInAccountCurrency(rows, viewer);
   return { acquisitions, totals: withoutClearAmount(totals) };
 }
@@ -29,12 +33,20 @@ type AcquisitionRequest<E = unknown> = AuthedRequest & {
 type Change = AcquisitionRequest<ContractRequest<'PUT /api/v2/sets/:setNumber/acquisitions/:id'>['input']>;
 
 const change =
-  (d: Pick<Services, 'account' | 'inventory' | 'parts' | 'minifigs' | 'collection'>, kind: AcquisitionKind, key: Key) =>
+  (
+    d: Pick<Services, 'account' | 'login' | 'accesses' | 'inventory' | 'parts' | 'minifigs' | 'collection'>,
+    kind: AcquisitionKind,
+    key: Key,
+  ) =>
   (req: Change) =>
     d.collection.changeAcquisition(kind, req.apiUser.user_id, req.pathArgs.id, key(req.pathArgs), req.input);
 
 const remove =
-  (d: Pick<Services, 'account' | 'inventory' | 'parts' | 'minifigs' | 'collection'>, kind: AcquisitionKind, key: Key) =>
+  (
+    d: Pick<Services, 'account' | 'login' | 'accesses' | 'inventory' | 'parts' | 'minifigs' | 'collection'>,
+    kind: AcquisitionKind,
+    key: Key,
+  ) =>
   (req: AcquisitionRequest) =>
     d.collection.deleteAcquisition(kind, req.apiUser.user_id, req.pathArgs.id, key(req.pathArgs));
 const setKey: Key = p => [String(p.setNumber)];
@@ -42,9 +54,9 @@ const partKey: Key = p => [String(p.partNumber), Number(p.colorId)];
 const minifigKey: Key = p => [String(p.figNumber)];
 
 export function buildAcquisitionsRouter(
-  d: Pick<Services, 'account' | 'inventory' | 'parts' | 'minifigs' | 'collection'>,
+  d: Pick<Services, 'account' | 'login' | 'accesses' | 'inventory' | 'parts' | 'minifigs' | 'collection'>,
 ) {
-  const { requireToken } = guardFor(d.account);
+  const { requireToken } = guardFor(d);
   const router = contractRouter('/api/v2');
 
   router.endpoint('GET /api/v2/sets/:setNumber/acquisitions', requireToken, async req => {

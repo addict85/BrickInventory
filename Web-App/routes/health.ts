@@ -8,14 +8,14 @@ import { publicStartState } from '../src/jobQueue';
 import { contractRouter } from '../src/http/contractRouter';
 import type { Services } from '../src/services';
 
-export function buildHealthRouter(d: Pick<Services, 'jobQueue' | 'account' | 'management'>) {
+export function buildHealthRouter(d: Pick<Services, 'jobQueue' | 'account' | 'login' | 'accesses' | 'management'>) {
   const router = contractRouter('/api/v2');
 
   router.endpoint('GET /api/v2/startup-status', async (req, res) => {
     res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
     res.set('Pragma', 'no-cache');
     res.set('Expires', '0');
-    const signedIn = !!valueOr(await attempts('startup-status:login', requestUserId(d.account, req)), null);
+    const signedIn = !!valueOr(await attempts('startup-status:login', requestUserId(d, req)), null);
     res.json(publicStartState(await d.jobQueue.currentStartState(), signedIn));
   });
 
@@ -32,7 +32,7 @@ export function buildHealthRouter(d: Pick<Services, 'jobQueue' | 'account' | 'ma
   // Deliberately without step guard: the details carry nothing secret, and a
   // monitoring asks with a token without a device key.
   router.endpoint('GET /api/v2/health', async (req, res) => {
-    const admin = !!valueOr(await attempts('health:login', requestUserId(d.account, req)), null) && isAdmin(req);
+    const admin = !!valueOr(await attempts('health:login', requestUserId(d, req)), null) && isAdmin(req);
     res.json(await d.management.healthReport(admin));
   });
   return router;

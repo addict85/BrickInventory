@@ -2,7 +2,7 @@
 import type { AppConfig } from '../infra/config';
 import type { Db, DbInterface } from '../../db/database';
 import type { Compartments } from '../infra/cache';
-import { asSystem, bound, type Context } from '../infra/area';
+import { asSystem, bound, buildArea, type Context, type Inspect } from '../infra/area';
 import * as setup from './repository/setup';
 import * as accounts from './repository/accounts';
 import * as log from './repository/log';
@@ -191,3 +191,13 @@ export const access = (db: Db, endShares: AccountDependencies['endShares']) => (
   ...foreignAccess(db, endShares),
 });
 export type AccountContext = Context<AccountDependencies, ReturnType<typeof access>>;
+
+/** Every facade of the area is built over the same dependencies and access: the sub-areas share the
+ * compartments (token cache, session versions), so a change one of them makes the others see at once. */
+export function buildAccountArea<D extends object>(
+  a: AccountDependencies,
+  services: (k: AccountContext) => D,
+  inspect?: Inspect<AccountContext>,
+) {
+  return buildArea(a, (db: Db) => access(db, a.endShares), services, inspect);
+}

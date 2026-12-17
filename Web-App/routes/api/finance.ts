@@ -19,8 +19,8 @@ function translated<T extends { error?: unknown; error_code?: unknown }>(
   );
 }
 
-export function buildFinanceRouter(d: Pick<Services, 'account' | 'finances'>) {
-  const { requireToken } = guardFor(d.account);
+export function buildFinanceRouter(d: Pick<Services, 'account' | 'login' | 'accesses' | 'finances'>) {
+  const { requireToken } = guardFor(d);
   const router = contractRouter('/api/v2');
 
   router.endpoint('GET /api/v2/finance/valuation', requireToken, async req => {

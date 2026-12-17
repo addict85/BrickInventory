@@ -13,16 +13,16 @@ import type { Services } from '../../src/services';
 import { log } from '../../src/infra/log';
 
 export function buildSettingsGlobalRouter(
-  d: Pick<Services, 'settings' | 'mail' | 'account' | 'profile' | 'management' | 'clock'>,
+  d: Pick<Services, 'settings' | 'mail' | 'account' | 'login' | 'accesses' | 'profile' | 'management' | 'clock'>,
 ) {
-  const { requireApiAdmin: requireAdmin, requireToken } = guardFor(d.account);
+  const { requireApiAdmin: requireAdmin, requireToken } = guardFor(d);
   const router = contractRouter('/api/v2');
 
   router.endpoint('POST /api/v2/settings', requireToken, async (req, res) => {
     const uid = req.apiUser.user_id;
     // An administrator's global values go through the step guard like every administrator route.
     const admin = isAdmin(req) && hasGlobalValues(req.input);
-    if (admin && !(await released(d.account, req, res, 'admin'))) return;
+    if (admin && !(await released(d, req, res, 'admin'))) return;
     await d.management.saveSettings(req.input, { uid, admin, name: userName(req) ?? '' });
     return {};
   });
@@ -30,12 +30,12 @@ export function buildSettingsGlobalRouter(
   // Via readSettings(), so the masking does not get bypassed by the packaging.
   router.endpoint('GET /api/v2/settings/raw', requireToken, async req => {
     return {
-      settings: await d.settings.readSettings(req.apiUser.user_id, await asAdmin(d.account, req)),
+      settings: await d.settings.readSettings(req.apiUser.user_id, await asAdmin(d, req)),
     };
   });
 
   router.endpoint('GET /api/v2/settings/export', requireToken, async (req, res) => {
-    const admin = await asAdmin(d.account, req);
+    const admin = await asAdmin(d, req);
     res.setHeader('Content-Type', 'application/json');
     res.setHeader(
       'Content-Disposition',
@@ -69,7 +69,7 @@ export function buildSettingsGlobalRouter(
       if (!req.file) failDomain('invalid', 'no_file');
       // As administrator the import writes global values and reschedules the jobs.
       const admin = isAdmin(req);
-      if (admin && !(await released(d.account, req, res, 'admin'))) return;
+      if (admin && !(await released(d, req, res, 'admin'))) return;
       return await d.management.importConfig(req.apiUser.user_id, admin, req.file.buffer);
     },
   );
@@ -77,7 +77,7 @@ export function buildSettingsGlobalRouter(
   router.endpoint('POST /api/v2/settings/smtp-test', requireAdmin, async (req, res) => {
     const uid = req.apiUser.user_id;
     // Otherwise the mail server would be a relay to any address for a captured administrator session.
-    const tooOften = await d.account.accountThrottled('smtp-test', uid, 10, 60 * 60 * 1000);
+    const tooOften = await d.login.accountThrottled('smtp-test', uid, 10, 60 * 60 * 1000);
     if (tooOften) failDomain('too_many', 'too_many_requests', { minutes: tooOften.waitMin });
 
     const own = (await d.account.profile(uid))?.email || '';

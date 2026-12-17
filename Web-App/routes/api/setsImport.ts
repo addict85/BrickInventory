@@ -16,7 +16,7 @@ import type { Services } from '../../src/services';
  * supplement aborts. The stream is open: an error becomes the last event, no
  * status code anymore. `success` belongs to it: the clients read it like a response. */
 async function supplementInStream(
-  services: Pick<Services, 'account' | 'sets'>,
+  services: Pick<Services, 'account' | 'login' | 'accesses' | 'sets'>,
   stream: Stream,
   req: express.Request,
   r: { set_number: string; owner: number; name?: string | null; catalog_pending?: boolean },
@@ -49,14 +49,14 @@ async function supplementInStream(
   stream.end();
 }
 
-export function buildSetsImportRouter(d: Pick<Services, 'account' | 'sets' | 'clock'>) {
-  const { requireToken } = guardFor(d.account);
+export function buildSetsImportRouter(d: Pick<Services, 'account' | 'login' | 'accesses' | 'sets' | 'clock'>) {
+  const { requireToken } = guardFor(d);
   const router = contractRouter('/api/v2');
 
   // ── CSV import: progress as a query and as a stream ──────────────────────────
   // 503 after 3 s instead of waiting: the status routes hang on every open
   // page and must not pile up when the database is full.
-  const stateGuard = loginOrTokenGuard(d.account, { timeoutMs: 3000 });
+  const stateGuard = loginOrTokenGuard(d, { timeoutMs: 3000 });
 
   router.endpoint('GET /api/v2/sets/import/csv/status', stateGuard, async (req, res) => {
     res.json(await d.sets.csvImportState(signedInUserId(req), req));
@@ -65,7 +65,7 @@ export function buildSetsImportRouter(d: Pick<Services, 'account' | 'sets' | 'cl
   // Open streams per account are counted by accountGate('stream') for all streams together.
   router.endpoint('GET /api/v2/sets/import/csv/stream', stateGuard, accountGate('stream'), async (req, res) => {
     const uid = signedInUserId(req);
-    const stream = openStream(d.account, req, res, { onlyChanges: true, backpressure: `csv-import ${uid}` });
+    const stream = openStream(d, req, res, { onlyChanges: true, backpressure: `csv-import ${uid}` });
     // EventSource sets no headers, so the language comes as ?language=.
     const chosen = (req as express.Request & { queryArgs: { language?: string } }).queryArgs.language;
     const language = chosen ? asLanguage(chosen) : responseLanguage(req);
@@ -137,7 +137,7 @@ export function buildSetsImportRouter(d: Pick<Services, 'account' | 'sets' | 'cl
       res.json({ success: true, ...r });
       return;
     }
-    await supplementInStream(d, openStream(d.account, req, res, { heartbeat: false }), req, r);
+    await supplementInStream(d, openStream(d, req, res, { heartbeat: false }), req, r);
   });
 
   router.endpoint('POST /api/v2/sets/:setNumber/parts', requireToken, async req => {

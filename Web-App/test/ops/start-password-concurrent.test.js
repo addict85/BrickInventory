@@ -18,7 +18,9 @@ const { spawn } = require('node:child_process');
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'startpasswort-gleich-'));
 process.env.APP_ROOT = root;
 const _req = require('../helpers/sources').buildAndRequire();
-const mod = require.resolve(path.join(__dirname, '..', '..', 'dist', 'src', 'account', 'credentials', 'startPassword.js'));
+const mod = require.resolve(
+  path.join(__dirname, '..', '..', 'dist', 'src', 'account', 'credentials', 'startPassword.js'),
+);
 
 test.after(() => fs.rmSync(root, { recursive: true, force: true }));
 

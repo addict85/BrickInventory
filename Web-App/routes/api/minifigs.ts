@@ -13,10 +13,19 @@ import { DEFAULT_CURRENCY } from '../../src/contract/currencies';
 export function buildMinifigsRouter(
   d: Pick<
     Services,
-    'settings' | 'jobQueue' | 'household' | 'account' | 'finances' | 'inventory' | 'minifigs' | 'collection'
+    | 'settings'
+    | 'jobQueue'
+    | 'household'
+    | 'account'
+    | 'login'
+    | 'accesses'
+    | 'finances'
+    | 'inventory'
+    | 'minifigs'
+    | 'collection'
   >,
 ) {
-  const { requireToken } = guardFor(d.account);
+  const { requireToken } = guardFor(d);
   const router = contractRouter('/api/v2');
 
   router.endpoint('GET /api/v2/minifigs', requireToken, async req => {

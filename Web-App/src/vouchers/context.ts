@@ -6,7 +6,7 @@ import * as balanceThrottle from './repository/balanceThrottle';
 import * as vouchers from './repository/vouchers';
 import * as pdfTickets from './repository/pdfTickets';
 import type { SettingsServices } from '../settings';
-import type { AccountServices } from '../account';
+import type { AccountAdminServices } from '../account';
 import type { JobsServices } from '../jobQueue';
 import type { ExternalSourcesServices } from '../externalSources';
 import type { Compartments } from '../infra/cache';
@@ -16,7 +16,7 @@ export interface VoucherDependencies {
   clock: Clock;
   db: Db;
   settings: SettingsServices;
-  account: AccountServices;
+  accountAdmin: AccountAdminServices;
   throttle: ThrottleServices;
   externalSources: ExternalSourcesServices;
   /** For the nightly run: each account's cards under that account's row security. */

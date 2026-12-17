@@ -1,17 +1,21 @@
 /** Administrator actions on foreign accounts: change and log entry in one transaction. A missing entry would conceal
  * the change, an entry without a change would claim one that never happened. */
 import crypto from 'node:crypto';
-import { accountDisplayName, setActiveFlag, setAdminFlag, endAccesses } from '../accounts/accounts';
-import { withAccessEnd, accessTransaction } from '../accesses/accessEnd';
+import {
+  accountDisplayName,
+  setActiveFlag,
+  setAdminFlag,
+  endAccesses,
+  rememberAdminAction,
+  removeAccount,
+  revertEmailChange,
+} from '../accounts';
+import { withAccessEnd, accessTransaction } from '../accesses';
 import { duplicateAs, failDomain, notFound } from '../../infra/errorTexts';
-import { rememberAdminAction } from '../accounts/adminLog';
 import { hintInBackground, adminHintInBackground } from '../accountNotice';
-import { hashPassword } from '../credentials/passwordHash';
+import { hashPassword, approveLogin } from '../credentials';
 import { forgetSessionVersion } from '../session';
 import { tokenDigest } from '../deviceAuth';
-import { removeAccount } from '../accounts/removeAccount';
-import { approveLogin } from '../credentials/loginLimiter';
-import { revertEmailChange } from '../accounts/changeProfile';
 import { lockTokenAccount } from '../accountLock';
 import type { Takeover, TakeoverKind } from '../repository/takeovers';
 import type { AccountContext } from '../context';

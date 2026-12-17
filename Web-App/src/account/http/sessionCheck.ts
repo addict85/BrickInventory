@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from 'express';
-import type { AccountServices } from '../area';
+import type { AccountEdge } from '../area';
 import { DomainError } from '../../infra/errorTexts';
 import { reportError } from '../../infra/error';
 
@@ -10,12 +10,12 @@ function busy(e: unknown): DomainError {
 }
 
 /** regenerate instead of destroy: a login with the old cookie needs an empty session. */
-export function checkSessionVersion(account: AccountServices) {
+export function checkSessionVersion(d: AccountEdge) {
   return async (req: Request, _res: Response, next: NextFunction) => {
     const s = req.session;
     if (!s?.userId) return next();
     try {
-      if ((await account.sessions.currentVersion(s.userId)) === (s.sessionVersion ?? 0)) return next();
+      if ((await d.accesses.currentVersion(s.userId)) === (s.sessionVersion ?? 0)) return next();
     } catch (e) {
       return next(busy(e));
     }

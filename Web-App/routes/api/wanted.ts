@@ -35,7 +35,7 @@ function correctionsFrom(raw: string | undefined): Correction[] | undefined | nu
 /** The intermediate states as NDJSON lines. If the access ends, the stream ends; the job keeps running on its own. The
  * headers are out: an error comes as the last LINE, otherwise the client waits for a report that never comes. */
 async function importInStream(
-  d: Pick<Services, 'settings' | 'household' | 'account' | 'wanted' | 'collection'>,
+  d: Pick<Services, 'settings' | 'household' | 'account' | 'login' | 'accesses' | 'wanted' | 'collection'>,
   req: express.Request,
   res: express.Response,
   uid: number,
@@ -51,7 +51,7 @@ async function importInStream(
     res.write(JSON.stringify(o) + '\n');
     (res as unknown as { flush?: () => void }).flush?.();
   };
-  const watch = watchViaAccess(d.account, req, () => {
+  const watch = watchViaAccess(d, req, () => {
     row(failedRow({ code: 'access_ended' }, 'wanted-import:stream', req));
     res.end();
   });
@@ -63,8 +63,10 @@ async function importInStream(
   if (!res.writableEnded) res.end();
 }
 
-export function buildWantedRouter(d: Pick<Services, 'settings' | 'household' | 'account' | 'wanted' | 'collection'>) {
-  const { requireToken } = guardFor(d.account);
+export function buildWantedRouter(
+  d: Pick<Services, 'settings' | 'household' | 'account' | 'login' | 'accesses' | 'wanted' | 'collection'>,
+) {
+  const { requireToken } = guardFor(d);
   const router = contractRouter('/api/v2');
 
   // Scope as everywhere: whoever looks for a gift sees the grandchildren's wanted items.

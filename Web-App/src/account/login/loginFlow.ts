@@ -1,6 +1,6 @@
 /** What happens after a successful check: issue token, change password, create QR access. The routes in routes/auth.ts
  * check, call and respond; session and cookie stay there, because they hang on the request. */
-import * as K from '../accounts/accounts';
+import * as K from '../accounts';
 import {
   createToken,
   runtimeDays,
@@ -16,7 +16,7 @@ import { hintWithoutBaseUrl, viaTls } from '../../infra/baseUrl';
 import { tlsState } from '../../infra/tlsRoot';
 import { leafFingerprint } from '../../infra/tlsLeaf';
 import { failDomain } from '../../infra/errorTexts';
-import { passwordLack } from '../credentials/passwordRule';
+import { passwordLack } from '../credentials';
 import { attempts, valueOr } from '../../infra/result';
 import type { AccountContext } from '../context';
 

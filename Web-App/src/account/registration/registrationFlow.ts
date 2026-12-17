@@ -5,8 +5,8 @@ import { logAndContinue, reportAndDeliver } from '../../infra/error';
 import { mailBasisUrl } from '../../infra/baseUrl';
 import { inSystemContext } from '../../infra/accountContext';
 import { tokenDigest } from '../deviceAuth';
-import { computeHowRegistration, register } from '../accounts/accounts';
-import { targetThrottled } from '../credentials/targetThrottle';
+import { computeHowRegistration, register } from '../accounts';
+import { targetThrottled } from '../credentials';
 import { asDuplicate, type Language } from '../../infra/errorTexts';
 import type { AccountContext } from '../context';
 

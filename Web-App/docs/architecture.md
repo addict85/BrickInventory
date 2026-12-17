@@ -116,11 +116,27 @@ nicht eine Auftragsart. `src/infra`, `src/http`, `src/contract` und `src/i18n` s
 keine Bereiche, sondern die Stufen darunter.
 
 Ein grosser Bereich darf Teilbereiche mit eigener `index.ts` bilden, wenn ein Teil eine
-eigene Aufgabe hat, aber Kontext und Repositories mit dem Rest teilt: im Konto
-`account/session/` (Browser-Sitzungen) und `account/deviceAuth/` (App-Zugang, Token,
-QR-Kopplung). Der Rest des Bereichs erreicht sie nur über ihre `index.ts`
-(`account-session-only-via-index`, `account-deviceAuth-only-via-index`);
-Repositories und HTTP-Seite bleiben in `account/repository/` und `account/http/`.
+eigene Aufgabe hat, aber Kontext und Repositories mit dem Rest teilt. Das Konto ist so
+geschnitten (`ACCOUNT_LAYERS` in `scripts/layers.js`, von unten nach oben):
+
+| Teilbereich | Aufgabe | Fassade in `Services` |
+|---|---|---|
+| `credentials/` | Hashing (bcrypt, argon2, Worker-Pool), Passwortregel, Startpasswort, Anmelde- und Zielbremsen | — |
+| `session/` | Browser-Sitzungen: Digest, Fristen, Sitzungsversion | — |
+| `deviceAuth/` | App-Zugang: Token, Rotation, Token-Cache, QR-Kopplung | — |
+| `accesses/` | Sitzungen und Zugänge des eigenen Kontos und ihr gemeinsames Ende | `accesses` |
+| `accounts/` | Konten, Profil, Entfernen, Verwaltungsprotokoll | (über `account`) |
+| `login/` | Anmeldeprüfung, was danach folgt, Hinweise auf neue Geräte | `login` |
+| `registration/` | Registrierung, Bestätigungs- und Rücksetzlinks, erster Verwalter | `registration` |
+| `admin/` | Verwalter an fremden Konten, Übernahmen | `accountAdmin` |
+
+Unter allen liegt der Kern im Wurzelordner (`ACCOUNT_KERNEL`: `context.ts`, `readPort.ts`,
+`accountNotice.ts`, `accountLock.ts`, `nameRules.ts`, `repository/`); darüber `area.ts`
+(baut alle Fassaden über dieselben Abhängigkeiten, `buildAccountArea`, und die Fassade
+`account`), `index.ts`, `sideRuns.ts` und `jobs.ts`. dependency-cruiser hält den Schnitt:
+`account-layer:<teil>` (nur tiefere Teilbereiche), `account-<teil>-only-via-index`,
+`account-kernel-below-sub-areas` und `account-sub-areas-reach-only-the-kernel`. Die
+HTTP-Seite (`account/http/`) nimmt `AccountEdge` (`account`, `login`, `accesses`).
 
 ## Aufrufrahmen
 

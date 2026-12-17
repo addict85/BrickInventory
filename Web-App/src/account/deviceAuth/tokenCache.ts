@@ -2,7 +2,7 @@
  * per request because the app fires many requests in parallel when opening;
  * it may only apply as long as a revocation reliably reaches it. */
 import type { TokenScope } from '../repository/accesses';
-import { reportAccessChange } from '../session/accessChange';
+import { reportAccessChange } from '../session';
 import { processEvent } from '../../infra/event';
 import type { AccountContext } from '../context';
 

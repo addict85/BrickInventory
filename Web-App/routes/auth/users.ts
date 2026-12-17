@@ -7,8 +7,8 @@ import { passwordLack, USERNAME_RE } from '../../src/account';
 import type { Services } from '../../src/services';
 import { failDomain, notFound } from '../../src/infra/errorTexts';
 
-export function buildUserRouter(d: Pick<Services, 'account'>) {
-  const { requireApiAdmin: requireAdmin } = guardFor(d.account);
+export function buildUserRouter(d: Pick<Services, 'account' | 'login' | 'accesses' | 'accountAdmin'>) {
+  const { requireApiAdmin: requireAdmin } = guardFor(d);
   const router = contractRouter('/api/v2/auth');
 
   router.endpoint('GET /api/v2/auth/users', requireAdmin, async _req => {
@@ -42,7 +42,7 @@ export function buildUserRouter(d: Pick<Services, 'account'>) {
     const expected = req.input.is_admin;
     if (targetId === userId(req) && !expected) failDomain('invalid', 'own_admin_role');
     if (!(await d.account.accountExists(targetId))) notFound('user_not_found');
-    const r = await d.account.admin.setAdminRole(signedInUserId(req), targetId, expected);
+    const r = await d.accountAdmin.setAdminRole(signedInUserId(req), targetId, expected);
     if (r.effectiveFrom) return { effective_at: r.effectiveFrom.toISOString() };
     if (r.changed && expected)
       d.account.adminHintInBackground('admin_appointed', {
@@ -60,7 +60,7 @@ export function buildUserRouter(d: Pick<Services, 'account'>) {
     const expected = req.input.is_active;
     if (targetId === userId(req)) failDomain('invalid', 'deactivate_own_account');
     if (!(await d.account.accountExists(targetId))) notFound('user_not_found');
-    const r = await d.account.admin.setActive(signedInUserId(req), targetId, expected);
+    const r = await d.accountAdmin.setActive(signedInUserId(req), targetId, expected);
     return r.effectiveFrom ? { is_active: true, effective_at: r.effectiveFrom.toISOString() } : { is_active: expected };
   });
 
@@ -68,7 +68,7 @@ export function buildUserRouter(d: Pick<Services, 'account'>) {
   router.endpoint('PUT /api/v2/auth/users/:id/approve', requireAdmin, async req => {
     const targetId = req.pathArgs.id;
     if (!(await d.account.accountExists(targetId))) notFound('user_not_found');
-    await d.account.admin.unlockRegistration(signedInUserId(req), targetId);
+    await d.accountAdmin.unlockRegistration(signedInUserId(req), targetId);
     return {};
   });
 
@@ -80,7 +80,7 @@ export function buildUserRouter(d: Pick<Services, 'account'>) {
     const lack = passwordLack(password, (await d.account.accountSummary(targetId))?.username);
     if (lack) failDomain('invalid', lack);
 
-    const r = await d.account.admin.passwordByAdmin(signedInUserId(req), targetId, password ?? '');
+    const r = await d.accountAdmin.passwordByAdmin(signedInUserId(req), targetId, password ?? '');
     if (!r) notFound('user_not_found');
     return r.effectiveFrom ? { effective_at: r.effectiveFrom.toISOString() } : {};
   });
@@ -94,7 +94,7 @@ export function buildUserRouter(d: Pick<Services, 'account'>) {
   router.endpoint('DELETE /api/v2/auth/users/:id/second-factor', requireAdmin, async req => {
     const id = req.pathArgs.id;
     if (id === userId(req)) failDomain('invalid', 'own_second_factor');
-    const r = await d.account.admin.factorByAdmin(signedInUserId(req), id);
+    const r = await d.accountAdmin.factorByAdmin(signedInUserId(req), id);
     return r.effectiveFrom ? { effective_at: r.effectiveFrom.toISOString() } : {};
   });
   return router;

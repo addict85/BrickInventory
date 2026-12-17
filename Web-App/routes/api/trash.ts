@@ -8,8 +8,10 @@ import { appApiLevel } from '../../src/http/apiVersion';
 import { kindForClient } from '../../src/inventory';
 import type { Services } from '../../src/services';
 
-export function buildTrashRouter(d: Pick<Services, 'account' | 'inventory' | 'collection' | 'config'>) {
-  const { requireToken } = guardFor(d.account);
+export function buildTrashRouter(
+  d: Pick<Services, 'account' | 'login' | 'accesses' | 'inventory' | 'collection' | 'config'>,
+) {
+  const { requireToken } = guardFor(d);
   const router = contractRouter('/api/v2');
 
   /** Wiping everything at once can only be undone from a backup, so a stolen session must not
@@ -18,7 +20,7 @@ export function buildTrashRouter(d: Pick<Services, 'account' | 'inventory' | 'co
   const guardMassDeletion = async (req: Request, res: Response) => {
     const from = d.config.appDeletionStepUpFrom;
     if (isAppToken(req) && (!from || d.account.clock.now() < from.getTime())) stepUpNotNeeded(res);
-    else await requireStepUp(d.account, req, res);
+    else await requireStepUp(d, req, res);
   };
 
   router.endpoint('GET /api/v2/trash', requireToken, async req => {

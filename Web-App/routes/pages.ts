@@ -8,9 +8,11 @@ import { loginOrGuest } from '../src/shares/http/guestGuard';
 import { sendSharePage } from '../src/shares/http/sharePage';
 import type { Services } from '../src/services';
 
-export function buildPagesRouter(d: Pick<Services, 'account' | 'profile' | 'images' | 'shares' | 'config'>) {
+export function buildPagesRouter(
+  d: Pick<Services, 'account' | 'login' | 'accesses' | 'profile' | 'images' | 'shares' | 'config'>,
+) {
   const router = express.Router();
-  const { requireLoginOrToken, inboundLock } = guardFor(d.account);
+  const { requireLoginOrToken, inboundLock } = guardFor(d);
 
   // Like the other file routes: whoever first has to change the password or set up
   // the second factor does not get images either.

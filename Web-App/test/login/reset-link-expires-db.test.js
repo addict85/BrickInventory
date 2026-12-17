@@ -23,7 +23,10 @@ const _req = buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
 const { testServer } = require('../helpers/server');
 const db = testData();
-const K = { ..._req('src/account/accounts/accounts.js'), ...require('../helpers/sources').testArea('account').accounts };
+const K = {
+  ..._req('src/account/accounts/accounts.js'),
+  ...require('../helpers/sources').testArea('account').accounts,
+};
 const { tokenDigest } = _req('src/account/deviceAuth/deviceToken.js');
 const ADMIN_HASH = 'hash-of-an-admin-set-password';
 
@@ -73,7 +76,7 @@ test('reset links fall with password and address change', { concurrency: 1 }, as
           await K.rememberEmailNew(uid, `neu_${p}@example.org`, tokenDigest(`mail${p}`), new Date(Date.now() + 60_000));
           assert.equal(
             !!(await require('../helpers/sources')
-              .testArea('account')
+              .testArea('login')
               .verifyEmailToken(`mail${p}`)
               .catch(() => null)),
             true,
