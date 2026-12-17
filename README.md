@@ -15,6 +15,11 @@ BrickLink verfolgen, Anleitungen automatisch von Brickset holen.
 
 </div>
 
+> **Für Prüfende:** [`docs/PRUEFUNG.md`](docs/PRUEFUNG.md) führt durch Architektur,
+> die wichtigsten Sicherheitsentscheide mit Beleg (Datei, Zeile, Test), die bewusst
+> getragenen Restrisiken und alle Prüfbefehle. Eine Demo mit Beispieldaten startet mit
+> `npm run demo` im Ordner `Web-App/`.
+
 ---
 
 ## Die Oberfläche

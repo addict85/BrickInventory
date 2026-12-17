@@ -2,7 +2,7 @@
 
 *English version below.*
 
-Stand: 12. Dezember 2026
+Stand: 17. Dezember 2026
 
 ## Verantwortlich und Kontakt
 
@@ -114,7 +114,7 @@ der oben genannten Adresse.
 
 # Privacy Policy – BrickInventory
 
-Last updated: 12 December 2026
+Last updated: 17 December 2026
 
 ## Controller and contact
 
