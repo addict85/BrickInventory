@@ -2,7 +2,7 @@
  * Strict response check in tests: a field the contract does not name is
  * reported, also in open objects (looseObject), lists, unions and
  * extensions; a record() describes arbitrary keys and reports none.
- * The second part checks the wiring in vertragsRouter on the real router.
+ * The second part checks the wiring in contractRouter() on the real router.
  *
  * Counter-checks (measured on 11.11.2026):
  *   A  in unknownFields() `else if (offen) funde.add(…)` removed → red:

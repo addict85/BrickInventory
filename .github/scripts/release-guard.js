@@ -52,6 +52,22 @@ for (const [file, base, n] of [
   const f = froms(file);
   must(f.length === n && f.every(b => new RegExp(`^${base}:[\\w.-]+@sha256:[0-9a-f]{64}$`).test(b)), `${file}: base not by digest: ${f}`);
 }
+// Every container a workflow starts (services, job container, ZAP's image) is pinned by digest too: a
+// moved tag would run foreign code next to the test database or the server under test.
+const DIGEST = /^[\w./-]+(:[\w.-]+)?@sha256:[0-9a-f]{64}$/;
+for (const file of fs.readdirSync(path.join(ROOT, '.github/workflows')).filter(f => /\.ya?ml$/.test(f)))
+  for (const [id, j] of Object.entries(wf(file).jobs)) {
+    const images = [
+      ...Object.values(j.services ?? {}).map(sv => sv.image),
+      typeof j.container === 'string' ? j.container : j.container?.image,
+      ...(j.steps ?? []).flatMap(st => [
+        st.with?.docker_name,
+        /^docker:\/\//.test(st.uses ?? '') ? st.uses.slice('docker://'.length) : undefined,
+        ...Object.entries(st.env ?? {}).filter(([k]) => /_IMAGE$/.test(k)).map(([, v]) => v),
+      ]),
+    ].filter(i => typeof i === 'string' && !i.includes('${{'));
+    for (const i of images) must(DIGEST.test(i), `${file}:${id}: image not by digest: ${i}`);
+  }
 must(/^RUN xcaddy build v\d+\.\d+\.\d+ /m.test(read('Web-App/Dockerfile.caddy')), 'Dockerfile.caddy: xcaddy without a fixed version');
 const copied = [...read('Web-App/Dockerfile').matchAll(/^COPY (?!--from)(.*) \.\/$/gm)].flatMap(m => m[1].split(/\s+/));
 for (const s of ['docker-entrypoint.sh', 'create-keys.sh', 'data-permissions.sh'])

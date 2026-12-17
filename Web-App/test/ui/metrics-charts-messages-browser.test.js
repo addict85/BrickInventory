@@ -12,11 +12,11 @@
  *      by the font size and fontFactor delivers 1 (the old state) →
  *      red: “chart grows with the font”
  *   D  in openModal again only toast('Fehler') → red: “unknown set”
- *   E  nutzerAktionen without the exception for the own account → red:
+ *   E  userActions() without the exception for the own account → red:
  *      “no actions against the own account”
  *   F  in the set dialog the classes v-more open-up removed → red: “more
  *      actions overlay the content” (the list stands in the footer)
- *   G  in zeigeDesignWahl the locking of the appearance removed → red:
+ *   G  in showThemeChoice() the locking of the appearance removed → red:
  *      “werkbank locks the appearance”
  *   H  the value line again fixed var(--chart-new) → red: “value line in the
  *      accent color”

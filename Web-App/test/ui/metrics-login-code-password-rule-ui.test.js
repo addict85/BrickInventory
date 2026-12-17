@@ -4,7 +4,7 @@
  * sums in the finances (N7) and the hint without HTTPS in user language (N10).
  *
  * Counter-checks (measured 15.11.2026, each on its own, bundle rebuilt):
- *   A  kennzahl() writes only the number (label stays „Sets“) → red: “M1 a set …” („Set“ ≠ „Sets“)
+ *   A  metric() writes only the number (label stays „Sets“) → red: “M1 a set …” („Set“ ≠ „Sets“)
  *   B  #bstat-hinweis not filled → red: “M1 a set …” (explanation missing below the bar)
  *   C  (07.12.2026) lc back in the required check of loginFieldsFilled → red: “M2 a missing code …”
  *      (no second request: the code is optional, an account without a factor may open the field too)
@@ -16,7 +16,7 @@
  *   H  (01.12.2026) the sets metric back to the number of copies → red: “M1 several sets …”
  *      (4 instead of 3, no „4 Exemplare“ below)
  *   E  btn-sav-pw again with return after the error at the first field → red: “N6 …” (repetition without message)
- *   F  summenTabelle again with area rows in the tbody → red: “N7 …” („Bereichssummen doppelt“)
+ *   F  totalsTable() again with area rows in the tbody → red: “N7 …” („Bereichssummen doppelt“)
  *   G  auth.without_https again with COOKIE_SECURE=0 → red: “N10 …” (operator hint up front)
  */
 const test = require('node:test');

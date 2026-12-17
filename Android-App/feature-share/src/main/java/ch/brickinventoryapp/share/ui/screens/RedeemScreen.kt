@@ -65,6 +65,20 @@ public fun RedeemScreen(
                 stringResource(R.string.share_redeem_heading),
                 stringResource(R.string.share_redeem_text, state.host),
             )
+            // The link alone picks the server: the address stands on its own line, before anything is sent there.
+            Text(
+                stringResource(R.string.share_redeem_server, state.host),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.testTag("share-host"),
+            )
+            if (state.local) {
+                Text(
+                    stringResource(R.string.share_redeem_local),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.testTag("share-host-local"),
+                )
+            }
         }
         if (state.pinStart != null) {
             PinStep(state, onTypePin)

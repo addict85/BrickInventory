@@ -3,7 +3,7 @@
  * UI makes of server responses and clicks.
  *
  * Counter-checks (measured 03.11.2026, each on its own):
- *   A  `if (await setUnbekannt(num)) return;` removed in doAddSet → red:
+ *   A  `if (await checkUnknown(num)) return;` removed in addSet() → red:
  *      “unknown set number” (creates immediately)
  *   B  filter on purchase days removed in priceChartSVG → red: “price history”
  *      (curve with 3 instead of 2 points)

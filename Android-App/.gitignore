@@ -36,3 +36,6 @@ Thumbs.db
 !gradle/wrapper/gradle-wrapper.jar
 !gradlew
 !gradlew.bat
+
+# Kotlin compiler session data of the Gradle build (Kotlin 2.x); a build output, not source.
+.kotlin/

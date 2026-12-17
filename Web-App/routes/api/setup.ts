@@ -2,10 +2,11 @@
  * are switches and the root certificate — both are already available under /ca.crt. */
 import { isAdmin, ipThrottle } from '../../src/account/http/login';
 import { contractRouter } from '../../src/http/contractRouter';
+import { accessGuards } from '../../src/account/http/inbox';
 import type { Services } from '../../src/services';
 
 export function buildSetupRouter(d: Pick<Services, 'account' | 'profile'>) {
-  const router = contractRouter('/api/v2');
+  const router = contractRouter('/api/v2', accessGuards(d.account));
 
   router.endpoint(
     'GET /api/v2/setup/state',

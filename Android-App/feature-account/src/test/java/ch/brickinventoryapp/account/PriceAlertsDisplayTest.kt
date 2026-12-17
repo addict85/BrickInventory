@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.app
+package ch.brickinventoryapp.account
 
 import android.content.Context
 import android.content.res.Configuration
@@ -21,7 +21,6 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.account.ui.screens.PriceAlarmsRoute
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
-import ch.brickinventoryapp.app.testing.Examples
 import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testPartsRepository
 import ch.brickinventoryapp.model.appearance.Design
@@ -72,7 +71,7 @@ class PriceAlertsDisplayTest {
 
     private val ctx: Context = ApplicationProvider.getApplicationContext()
     private val before = Locale.getDefault()
-    private val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
+    private val world = AccountWorld(ContextTexts(ApplicationProvider.getApplicationContext()))
 
     init { Locale.setDefault(Locale.forLanguageTag("de-CH")) }
 

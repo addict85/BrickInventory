@@ -1,6 +1,5 @@
 import { asIds, type Viewer } from '../household';
 import type { InventoryContext } from './context';
-import { DEFAULT_CURRENCY } from '../contract/currencies';
 
 /** Span all three domains and therefore belong to none of them. */
 export async function getStats(k: InventoryContext, userIdChoice: Viewer | number | number[]) {
@@ -18,8 +17,8 @@ export async function getStats(k: InventoryContext, userIdChoice: Viewer | numbe
     k.metrics.partsSingle(uids),
   ]);
   const ownState = await k.settings.valueInView(uids, 'user_default_condition');
-  const globalCond = await k.settings.globalValue('default_price_condition');
-  const effectiveCondition = ownState && ['N', 'U'].includes(ownState) ? ownState : globalCond || 'N';
+  const effectiveCondition =
+    ownState && ['N', 'U'].includes(ownState) ? ownState : await k.settings.globalSetting('default_price_condition');
   const pieces = Number(partsRow?.t ?? 0);
   const single = Number(singleRow?.t ?? 0);
   return {
@@ -32,7 +31,7 @@ export async function getStats(k: InventoryContext, userIdChoice: Viewer | numbe
     manual_parts: single,
     total_minifigs: Number(minifigsRow?.t ?? 0),
     total_instructions: Number(instrRow?.total_instructions ?? 0),
-    currency: cur?.value || (await k.settings.globalValue('default_currency')) || DEFAULT_CURRENCY,
+    currency: cur?.value || (await k.settings.globalSetting('default_currency')),
     user_default_condition: ownState || null,
     default_condition: effectiveCondition,
   };

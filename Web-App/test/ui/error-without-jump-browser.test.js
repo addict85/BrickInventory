@@ -15,7 +15,7 @@
  *      (76 px), add set 1280 (126 px), wishlist 390 (108 px gap
  *      between field and message)
  *   D  (15.11.2026) message in the grid cell without checking the neighbors
- *      (feldzelle() only top-aligned) → red: storage locations 1280 and 390
+ *      (fieldCell() only top-aligned) → red: storage locations 1280 and 390
  *      (“Hinzufügen” 27 or 47 px lower)
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
@@ -67,7 +67,9 @@ const CASES = [
   {
     name: 'Passwort',
     hash: '#/konto',
-    bereit: `!!document.getElementById('btn-sav-pw')?.getClientRects().length`,
+    // On the phone the account shows one section at a time: pick the password's first, as a person would.
+    bereit: `!!document.querySelector('.account-nav a[data-arg="account-t-password"]')`,
+    prior: `document.querySelector('.account-nav a[data-arg="account-t-password"]').click();`,
     trigger: `document.getElementById('pw-n').value = 'neu-Passwort-1'; document.getElementById('pw-r').value = 'anders-Passwort-1'; document.getElementById('btn-sav-pw').click();`,
     field: 'pw-r',
   },

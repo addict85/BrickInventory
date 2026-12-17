@@ -6,7 +6,7 @@ import { registerActions } from '../../core/registry.js';
 import { I18N, LANG, applyLang, tRaw } from '../../../i18n.js';
 import { api } from '../../generic/api.js';
 import { G, setHtml } from '../../generic/dom.js';
-import { responseError, fieldError, passwordRuleText } from '../../generic/form.js';
+import { responseError, fieldError, passwordRuleText, toggleSecret } from '../../generic/form.js';
 import { _updateLangSelect, applyTheme, initDefaultCondition, showUsernames } from '../../components/account.js';
 import { reportAtField, toast, showError } from '../../generic/messages.js';
 import {
@@ -307,20 +307,6 @@ G('btn-account-delete').onclick = async () => {
 
 // Importing wanted lists lives with sets, parts and minifigs (js/views/wanted/wanted-xml.js), not here any more:
 // you import where you see the entries afterwards.
-
-/**
- * Show or re-hide a masked field (the eye button).
- * @param {string} id
- */
-function toggleSecret(id) {
-  const field = G(id);
-  const btn = document.querySelector(`[data-click="toggleSecret"][data-arg="${id}"]`);
-  if (!field || !btn) return;
-  const reveal = field.type === 'password';
-  field.type = reveal ? 'text' : 'password';
-  btn.setAttribute('aria-pressed', String(reveal));
-  btn.querySelector('use')?.setAttribute('href', reveal ? '#i-eye-close' : '#i-eye');
-}
 
 registerActions({
   saveCurrency,

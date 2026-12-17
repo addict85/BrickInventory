@@ -4,7 +4,7 @@
  * estimated amount and offers “change”, the purchase price list explains “≈”.
  *
  * Counter-checks (measured on 03.11.2026):
- *   A  in autosaveSet the call meldeNeueExemplare(...) removed and again
+ *   A  in autosaveSet the call reportNewCopies(...) removed and again
  *      always toast('Gespeichert') → red: timeout “toast names the estimated price”
  *      (only “Gespeichert” comes)
  *   B  legendEstimated() returns '' → red: “the purchase price list explains ≈”

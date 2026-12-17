@@ -8,7 +8,7 @@
  *      proof …” (no mail to the old address)
  *   C  `password` accepted again in PUT /profile → red: “password only via
  *      change-password"
- *   D  getBaseUrl() falls back to the Host header in production again → red:
+ *   D  mailBasisUrl() falls back to the Host header in production again → red:
  *      “in production without APP_BASE_URL no link from the Host header"
  *   A  (30.11.2026) PUT /profile reads the proof from `password` instead of `password_current`
  *      → red: “a new address needs the proof …” and “other fields too” (400 instead of 200)

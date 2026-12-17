@@ -12,7 +12,7 @@
  *      data” and “no row of the victim changes”
  *   Green, by contrast, stayed removing the ownership check only when renaming
  *   or deleting a storage location: there the service already checks ownership
- *   once before (ortName), the second place is backup.
+ *   once before (locationName), the second place is backup.
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */

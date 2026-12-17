@@ -10,6 +10,10 @@
  *   C  in rbGet() `if (status === 404) return null` removed → red: “unknown set: null …”
  *   D  in blPartToRb() the cross-check of path 1 removed → red: “BrickLink → Rebrickable …”
  *   E  in rbGet() the 429 line removed (plain Error again) → red: “429: waits as told …”
+ *   F  in jobGet() the 429 branch ends the run instead of waiting → red: “background runs: a 429 is waited out …”
+ *   G  in partsByNumbers() `if (answer.stop) return` removed → red: “… a lasting server error ends the run”
+ *      (the second batch is asked)
+ *   H  in blColorNumber() only the bare list read → red: “background runs: a 429 …” (Black without 11)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -340,15 +344,98 @@ test('a hanging Rebrickable ends at the deadline: null for rebrickableJson', asy
   assert.ok(stub.calls.length >= 1 && stub.calls.length <= 3, `${stub.calls.length} requests`);
 });
 
-test('rebrickableRaw: no retry, a network error is status 0', async t => {
-  let n = 0;
-  await httpsStub(t, (_c, res) => (n++ === 0 ? reply(res, 429, 'langsam') : res.socket?.destroy()));
-  assert.deepEqual(await rb.rebrickableRaw('https://rebrickable.com/api/v3/lego/sets/', 'k'), {
-    status: 429,
-    body: 'langsam',
-  });
-  assert.deepEqual(await rb.rebrickableRaw('https://rebrickable.com/api/v3/lego/sets/', 'k'), { status: 0, body: '' });
-  assert.deepEqual(await rb.rebrickableRaw('https://example.org/', 'k'), { status: 0, body: '' });
+test('background runs: a 429 is waited out, colors page by page with their BrickLink number', async t => {
+  let throttledOnce = false;
+  const stub = await httpsStub(
+    t,
+    byPath({
+      [`${API}/colors/`]: (c, res) => {
+        if (!throttledOnce) {
+          throttledOnce = true;
+          return reply(res, 429, { detail: 'Request was throttled. Expected available in 0 seconds.' });
+        }
+        if (c.path.includes('page=2'))
+          return reply(res, 200, {
+            results: [{ id: 15, name: 'White', rgb: 'FFFFFF', external_ids: { BrickLink: [1] } }],
+            next: 'https://example.org/colors/?page=3',
+          });
+        reply(res, 200, {
+          results: [
+            { id: 0, name: 'Black', rgb: '05131D', external_ids: { BrickLink: { ext_ids: [11] } } },
+            { id: 9999, name: 'Unknown', rgb: null },
+          ],
+          next: 'https://rebrickable.com/api/v3/lego/colors/?page=2',
+        });
+      },
+    }),
+  );
+  const row = clientsAccess();
+  const k = rb.createRebrickable(row);
+  const colors = [];
+  for await (const c of k.colors()) colors.push(c);
+  assert.deepEqual(colors, [
+    { id: 0, name: 'Black', hex: '05131D', blColorId: 11 },
+    { id: 9999, name: 'Unknown', hex: null, blColorId: null },
+    { id: 15, name: 'White', hex: 'FFFFFF', blColorId: 1 },
+  ]);
+  assert.deepEqual(row.seen.throttled, [500], 'the 429 pauses every process');
+  assert.deepEqual(
+    stub.calls.map(c => c.host),
+    ['rebrickable.com', 'rebrickable.com', 'rebrickable.com'],
+    'a foreign next gets no request',
+  );
+  assert.equal(row.seen.counted.length, 3, 'every request counts against the daily quota');
+});
+
+test('background runs: part numbers in batches; a lasting server error ends the run', async t => {
+  const stub = await httpsStub(
+    t,
+    byPath({
+      [`${API}/parts/`]: (c, res) =>
+        c.path.includes('kaputt')
+          ? reply(res, 502, 'Bad Gateway')
+          : reply(res, 200, {
+              results: [{ part_num: '3001', external_ids: { BrickLink: ['3001x'] } }, { part_num: '3002' }],
+            }),
+    }),
+  );
+  const k = rb.createRebrickable(clientsAccess());
+  const batches = [];
+  for await (const b of k.partsByNumbers(['3001', '3002'])) batches.push(b);
+  assert.deepEqual(batches, [
+    {
+      asked: ['3001', '3002'],
+      parts: [
+        { partNumber: '3001', blNumber: '3001x' },
+        { partNumber: '3002', blNumber: null },
+      ],
+    },
+  ]);
+  assert.match(stub.calls[0].path, /part_nums=3001,3002&page_size=500/);
+
+  // 501 numbers are two batches; the first fails twice (10 s apart), the second is never asked.
+  const numbers = ['kaputt', ...Array.from({ length: 500 }, (_, i) => `n${i}`)];
+  stub.calls.length = 0;
+  // Captured before the mock: real time lets the stub answer while the client's clock is moved by hand.
+  const realTimeout = setTimeout;
+  const realWait = (/** @type {number} */ ms) => new Promise(r => realTimeout(r, ms));
+  mock.timers.enable({ apis: ['setTimeout'] });
+  t.after(() => mock.timers.reset());
+  const run = (async () => {
+    const seen = [];
+    for await (const b of k.partsByNumbers(numbers)) seen.push(b);
+    return seen;
+  })();
+  while (stub.calls.length < 2) {
+    await realWait(20);
+    mock.timers.tick(2_000);
+  }
+  assert.deepEqual(await run, []);
+  assert.equal(stub.calls.length, 2, 'once retried, then the run ends');
+
+  const without = rb.createRebrickable(clientsAccess({ keys: { rebrickable_api_key: '' } }));
+  for await (const _ of without.partsByNumbers(['3001'])) assert.fail('without a key nothing is asked');
+  assert.equal(stub.calls.length, 2);
 });
 
 test('downloads: only allowed hosts, only complete files with the right start', async t => {

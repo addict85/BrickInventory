@@ -9,6 +9,9 @@ import ch.brickinventoryapp.uistate.Operation
  */
 public enum class LoginForm { LOGIN, REGISTER, FORGOT_PASSWORD }
 
+/** Which input the server turned down at sign-in; the screen marks those fields next to the message. */
+public enum class RefusedField { CREDENTIALS, CODE }
+
 /**
  * Sign in, create an account and "forgot password" — a state of its own, because only the
  * sign-in screen reads it. Whether one is signed in (`isLoggedIn`) stays in
@@ -46,6 +49,8 @@ internal data class LoginUiState(
      * is being corrected; transient messages go into the message channel.
      */
     val login: Operation = Operation.Done,
+    /** What [login] failed on when the server refused the input; null for every other reason (offline, server error). */
+    val refused: RefusedField? = null,
     /** The code one types into the browser after a QR scan; null without a running pairing. */
     val qrConfirmation: String? = null,
     /** After the confirmation in the browser: which account on which server; the token only after the yes. */

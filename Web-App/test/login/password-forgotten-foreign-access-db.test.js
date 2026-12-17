@@ -13,7 +13,7 @@
  *      is discarded”, “the mail names …”
  *   D  the DELETE on account_link_invites replaced by nothing → red: “open invitations …”,
  *      “the mail names …”
- *   E  the household part switched off in geloestSatz() → red: “the mail names …”
+ *   E  the household part switched off in sideEffectsSentence() → red: “the mail names …”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */

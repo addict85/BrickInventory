@@ -75,7 +75,7 @@ test('price alert mail: the button and its absence', async t => {
     assert.match(m.subject, /10179-1/);
 
     // Exactly that was missing: the owner saw a missing button, the operator saw
-    // nothing. getBaseUrl() in routes/auth.ts closed the same gap long
+    // nothing. mailBasisUrl() (src/infra/baseUrl.ts) closed the same gap long
     // ago — with the same means.
     assert.ok(
       collected.some(line => line.includes('APP_BASE_URL')),

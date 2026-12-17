@@ -12,6 +12,7 @@ import { tRaw } from '../../i18n.js';
 import { jumpTo } from '../core/targets.js';
 import { instructionRow } from './instruction-row.js';
 import { isGuest } from '../core/share-mode.js';
+import { isOffline } from '../generic/connection.js';
 
 /** Without instructions the server says why: still searching, the source unreachable, or none exist.
  * @param {'none' | 'pending' | 'unreachable' | undefined} fetch */
@@ -65,6 +66,7 @@ function renderInstructions(instr, sn, fetch) {
       <div class="text-small space-top-6" id="instr-upload-status" role="status"></div>
     </div>`;
 
+  // The empty text is no live region (role=status): it would be read out on every open of a detail.
   // The title with the count is the section's summary (index.html, #m-sec-instr).
   G('m-instr-count').textContent = instr.length ? `(${instr.length})` : '';
   setHtml(
@@ -73,7 +75,7 @@ function renderInstructions(instr, sn, fetch) {
     <div class="row flex-wrap items-center instr-head">
       ${!guest && (loggedInAccount?.isAdmin || !instr.some(i => !i.is_manual)) ? html`<button data-click="redownloadInstr" data-arg="${sn}" class="btn bs btn-sm btn-mini">${tRaw('instr.reload')}</button>` : ''}
     </div>
-    ${items.length ? items : html`<div class="text-medium" role="status">${emptyText(fetch)}</div>`}
+    ${items.length ? items : html`<div class="text-medium instr-empty">${emptyText(fetch)}</div>`}
     ${uploadForm}`,
   );
 }
@@ -85,11 +87,15 @@ function renderInstructions(instr, sn, fetch) {
  * @param {() => boolean} stillOpen
  */
 export function showInstructions(instr, sn, stillOpen) {
-  renderInstructions(instr, sn);
+  // Offline nothing could have been found: the list says so instead of "none found".
   // Why none came is the owner's question (and a lookup on his behalf), not a guest's.
-  if (isGuest() || instr.some(i => !i.is_manual)) return;
+  const asks = !isGuest() && !instr.some(i => !i.is_manual);
+  renderInstructions(instr, sn, asks && isOffline() ? 'unreachable' : undefined);
+  if (!asks || isOffline()) return;
   api('GET', `/v2/sets/${sn}/instructions/fetch`).then(f => {
-    if (f?.success && stillOpen() && G('set-modal')?.classList.contains('open')) renderInstructions(instr, sn, f.state);
+    if (!stillOpen() || !G('set-modal')?.classList.contains('open')) return;
+    if (f?.success) renderInstructions(instr, sn, f.state);
+    else if (f?.networkError) renderInstructions(instr, sn, 'unreachable');
   });
 }
 

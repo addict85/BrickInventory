@@ -21,12 +21,21 @@ place: `app/link/OpenLink.kt`.
 - A set number is 1–20 characters of `0-9 A-Z a-z -`.
 - Anything else (query, fragment, port, user, extra path segments, other hosts) is not a
   target: the app starts on its normal start screen.
-- `share` is the one form with a query (`ShareLink.kt`): `{host}` is a plain name, an IPv4 or a
-  bracketed IPv6 literal with an optional port 1–65535 — no user info, path or fragment; `t` is
-  the 43-character base64url token, `fp` (optional, percent-encoded) the SHA-256 of the root's
+- `share` is the one form with a query (`ShareLink.kt`): `{host}` is a plain name, an IPv4 (no
+  leading zeros) or a bracketed IPv6 literal with an optional port 1–65535 — no user info, path
+  or fragment; `t` is the 43-character base64url token, `fp` (optional, percent-encoded) the SHA-256 of the root's
   public key in Base64. Only `t` and `fp`, each once. The app always speaks https to `{host}`;
-  with `fp` it pins that root (QR rules, `trustJob`), without it the system CAs decide. The
-  token sits in the query because a `brickinventory://` link reaches no server; the web app's
+  without `fp` the system CAs decide. With `fp` the chain must carry that root (`trustJob`),
+  but anyone can make a link, so the root counts only under the QR sign-in's rule
+  (`foreignPinCounts`): at once if it is a system root or the root of a share already stored
+  for the host, otherwise only after its last 32 hex characters are typed in from a second
+  source (the owner's web app or the browser's certificate details). Until then the code step
+  shows the typing field and sends nothing (`ShareRepository.pinPending`).
+- A host on this device or a private network (`localhost`, loopback, link-local, RFC 1918,
+  IPv6 ULA; literals only, names are not resolved, `isLocalAddress`) opens only with `fp`, and
+  there even a system root must be typed in: no public CA certifies such an address. The code
+  step names the server on its own line and warns for such a host.
+- The token sits in the query because a `brickinventory://` link reaches no server; the web app's
   mail link and fallback keep it in the fragment.
 - Links only navigate; none adds, changes or deletes data, since any app may send one.
 - Without a sign-in the target waits and opens after the sign-in (`AppLink.needsSignIn`).

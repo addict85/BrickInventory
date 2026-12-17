@@ -10,7 +10,7 @@
  *   D  uploadPrecheck removed from the route → red: “rejected before the
  *      content arrives” (no response as long as the content is missing) and “for a
  *      set the account does not have” — the ownership check stands there now (28.10.2026)
- *   E  (04.11.2026) chmod of the file removed in the upload → red: “readable only by the service, even in an older folder” (0644); privaterFolder() without chmod → red: the same check
+ *   E  (04.11.2026) chmod of the file removed in the upload → red: “readable only by the service, even in an older folder” (0644); privateFolder() without chmod → red: the same check
  *      (the already existing folder stayed 0755)
  *   F  (14.11.2026) in uploadPrecheck the total limit deleted → red: “above the limit
  *      of all accounts …” (no response as long as the content is missing); additionally the check

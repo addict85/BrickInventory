@@ -61,7 +61,7 @@ class ReconcileOnRoomTest {
         val sent = mutableListOf<Int>()
         var network = false
         val key = mutableSetOf<String>()
-        val sync = Reconcile(store, outbox) { b, k ->
+        val sender = answering { b, k ->
             key += k
             if (!network) {
                 SendOutcome.Later
@@ -70,6 +70,7 @@ class ReconcileOnRoomTest {
                 SendOutcome.Accepted()
             }
         }
+        val sync = Reconcile(store, outbox, sender)
         assertEquals(ReconcileOutcome.LATER, sync.send())
         assertEquals(1, outbox.first("a")!!.attempts)
         network = true
@@ -88,7 +89,8 @@ class ReconcileOnRoomTest {
         assertEquals(1, outbox.all("a").size)
         assertEquals("Reading does not write: the unreadable item is still there", 2, outbox.count("a").first())
 
-        val sync = Reconcile(testOfflineStore(stock, outbox, { "a" }, clock = { 60_000L }), outbox) { _, _ -> SendOutcome.Accepted() }
+        val store = testOfflineStore(stock, outbox, { "a" }, clock = { 60_000L })
+        val sync = Reconcile(store, outbox, answering { _, _ -> SendOutcome.Accepted() })
         assertEquals(ReconcileOutcome.DONE, sync.send())
         assertEquals(listOf(DiscardedItem("k0", "10001-1", "", null, unreadable = true)), outbox.discarded("a").first())
         assertEquals(0, outbox.count("a").first())
@@ -111,7 +113,7 @@ class ReconcileOnRoomTest {
             for (step in steps) store.queue.buffer(Editing.SetQuantity("1-1", step))
             val applied = mutableListOf<Int>()
             val seenKeys = mutableSetOf<String>()
-            val sync = Reconcile(store, outbox) { b, key ->
+            val sender = answering { b, key ->
                 when (random.nextInt(3)) {
                     0 -> SendOutcome.Later
                     else -> {
@@ -121,6 +123,7 @@ class ReconcileOnRoomTest {
                     }
                 }
             }
+            val sync = Reconcile(store, outbox, sender)
             var runs = 0
             while (sync.send() == ReconcileOutcome.LATER) assert(++runs < 500) { "seed $seed: never done" }
             assertEquals("seed $seed: order or count of the applied edits", steps, applied)

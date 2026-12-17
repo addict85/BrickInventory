@@ -48,12 +48,14 @@ export const KeyNonce = z.looseObject({ success: z.literal(true), nonce: z.strin
 
 export const routes = {
   'POST /api/v2/device/key/nonce': {
+    access: 'login',
     clients: CALLERS.appDevice,
     response: KeyNonce,
     secret: true,
     input: WITHOUT_BODY,
   },
   'POST /api/v2/device/key': {
+    access: 'login',
     clients: CALLERS.appDevice,
     response: Success,
     /** `chain`: the certificates of the keystore key (Base64 DER, leaf first). `public_key` alone
@@ -67,12 +69,14 @@ export const routes = {
     }),
   },
   'POST /api/v2/device/step/challenge': {
+    access: 'login',
     clients: CALLERS.appDevice,
     response: StepChallenge,
     secret: true,
     input: z.strictObject({ action: Action }),
   },
   'POST /api/v2/device/step/approval': {
+    access: 'login',
     clients: CALLERS.appDevice,
     response: StepApproval,
     secret: true,

@@ -8,9 +8,9 @@ import { html, safeUrl } from '../../core/escaping.js';
 import { confirmDelete, withStepUp } from '../../generic/confirm-prompt.js';
 import { registerView } from '../../core/view-hooks.js';
 import { viewState } from '../../core/view-state.js';
-import { jumpTo } from '../../core/targets.js';
 import { loggedInAccount } from '../../core/state.js';
 import { drawQrCode } from '../../generic/qr-loader.js';
+import { openAccountSection } from '../../components/account.js';
 
 const accessesState = viewState(() => ({
   // Account access: app tokens, QR sign-in and the TLS certificate for the app.
@@ -416,10 +416,7 @@ async function revokeOtherTokens() {
 /** From the Android-App page, where the list used to be, to its place in the account. @param {Event} [ev] */
 function openDevices(ev) {
   ev?.preventDefault();
-  jumpTo('view', 'profile');
-  const heading = G('account-t-devices');
-  (heading?.closest('.ssec') ?? heading)?.scrollIntoView({ block: 'start' });
-  heading?.focus({ preventScroll: true });
+  openAccountSection('account-t-devices');
 }
 
 // ── Register handlers with the dispatcher (see js/core/registry.js) ──────────────

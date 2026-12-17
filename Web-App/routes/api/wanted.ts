@@ -2,7 +2,7 @@
  * only scope, write permission and error translation. */
 import type express from 'express';
 import { failedRow } from '../../src/infra/error';
-import { viewOf, guardFor } from '../../src/account/http/inbox';
+import { viewOf, accessGuards } from '../../src/account/http/inbox';
 import { accountGate } from '../../src/account/http/requestLimits';
 import { watchViaAccess } from '../../src/account/http/accessWatch';
 import { failDomain } from '../../src/infra/errorTexts';
@@ -64,11 +64,10 @@ async function importInStream(
 }
 
 export function buildWantedRouter(d: Pick<Services, 'settings' | 'household' | 'account' | 'wanted' | 'collection'>) {
-  const { requireToken } = guardFor(d.account);
-  const router = contractRouter('/api/v2');
+  const router = contractRouter('/api/v2', accessGuards(d.account));
 
   // Scope as everywhere: whoever looks for a gift sees the grandchildren's wanted items.
-  router.endpoint('GET /api/v2/wanted', requireToken, async req => {
+  router.endpoint('GET /api/v2/wanted', async req => {
     const ids = viewOf(req);
     // The READER's currency; price_cache is keyed per currency, so it
     // belongs in the query.
@@ -83,7 +82,7 @@ export function buildWantedRouter(d: Pick<Services, 'settings' | 'household' | '
   });
 
   /** All three paths (catalog, set number, barcode) end up here, so the rules do not depend on the path. */
-  router.endpoint('POST /api/v2/wanted', requireToken, async req => {
+  router.endpoint('POST /api/v2/wanted', async req => {
     const { set_number, condition, owner_user_id } = req.input;
     if (!set_number) failDomain('invalid', 'set_number_required');
     const owner = await d.household.writeTarget(req.apiUser.user_id, owner_user_id);
@@ -92,7 +91,7 @@ export function buildWantedRouter(d: Pick<Services, 'settings' | 'household' | '
   });
 
   // Two account checks: out of the one AND into the other account.
-  router.endpoint('PUT /api/v2/wanted/:setNumber/:condition/owner', requireToken, async req => {
+  router.endpoint('PUT /api/v2/wanted/:setNumber/:condition/owner', async req => {
     const from = await d.household.writeTarget(req.apiUser.user_id, req.input.owner_user_id);
     const to = await d.household.writeTarget(req.apiUser.user_id, req.input.new_owner);
     const r = await d.wanted.moveWantedItem(from, req.pathArgs.setNumber, req.pathArgs.condition, to);
@@ -100,21 +99,21 @@ export function buildWantedRouter(d: Pick<Services, 'settings' | 'household' | '
   });
 
   /** The condition is in the path because it belongs to the key: the same set can be wanted new AND used. */
-  router.endpoint('DELETE /api/v2/wanted/:setNumber/:condition', requireToken, async req => {
+  router.endpoint('DELETE /api/v2/wanted/:setNumber/:condition', async req => {
     const owner = await d.household.writeTarget(req.apiUser.user_id, req.queryArgs.owner_user_id);
     const route = await d.wanted.removeWantedItem(owner, req.pathArgs.setNumber, req.pathArgs.condition);
     return { deleted: route };
   });
 
   /** BOTH conditions, freshly fetched. */
-  router.endpoint('GET /api/v2/wanted/:setNumber/prices', requireToken, async req => {
+  router.endpoint('GET /api/v2/wanted/:setNumber/prices', async req => {
     const sn = req.pathArgs.setNumber;
     const prices = await d.wanted.pricesForBothConditions(req.apiUser.user_id, sn);
     return { set_number: sn, ...prices };
   });
 
   /** The rule lives in wanted.ts:fulfillWantedItem(); here only who may write remains. */
-  router.endpoint('POST /api/v2/wanted/:setNumber/:condition/take-over', requireToken, async req => {
+  router.endpoint('POST /api/v2/wanted/:setNumber/:condition/take-over', async req => {
     const owner = await d.household.writeTarget(req.apiUser.user_id, req.input.owner_user_id);
     const r = await d.wanted.fulfillWantedItem(
       req.apiUser.user_id,
@@ -127,28 +126,21 @@ export function buildWantedRouter(d: Pick<Services, 'settings' | 'household' | '
   });
 
   /** The counterpart of wantedListCsv(). */
-  router.endpoint(
-    'POST /api/v2/wanted/import/csv',
-    requireToken,
-    accountGate('upload'),
-    csvReceive.single('file'),
-    async req => {
-      if (!req.file) failDomain('invalid', 'no_file');
-      const owner = await d.household.writeTarget(req.apiUser.user_id, req.input.owner_user_id);
+  router.endpoint('POST /api/v2/wanted/import/csv', accountGate('upload'), csvReceive.single('file'), async req => {
+    if (!req.file) failDomain('invalid', 'no_file');
+    const owner = await d.household.writeTarget(req.apiUser.user_id, req.input.owner_user_id);
 
-      return await d.collection.runImport<CsvImportReport>(req.apiUser.user_id, 'wanted_csv', {
-        owner,
-        text: req.file.buffer.toString('utf-8'),
-      });
-    },
-  );
+    return await d.collection.runImport<CsvImportReport>(req.apiUser.user_id, 'wanted_csv', {
+      owner,
+      text: req.file.buffer.toString('utf-8'),
+    });
+  });
 
   /** The preview is the DEFAULT: without `write=1` nothing is created, because the third confidence level of the
    * mapping is only a guess. The computation happens in the job (src/collection/wantedXmlImport.ts); with `stream=1` its
    * intermediate states go out as NDJSON lines instead of one JSON response (app). */
   router.endpoint(
     'POST /api/v2/wanted-list/import/xml',
-    requireToken,
     accountGate('upload'),
     xmlReceive.single('file'),
     async (req, res) => {

@@ -67,7 +67,7 @@
         </div>
         <div class="fg">
           <label for="v-pin" data-i18n="vouchers.pin">PIN</label>
-          <input type="text" id="v-pin" inputmode="numeric" autocomplete="off" />
+          <div class="secret-field"><input type="password" id="v-pin" inputmode="numeric" autocomplete="off" spellcheck="false" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="v-pin" aria-pressed="false" aria-controls="v-pin" aria-label="PIN anzeigen" data-i18n="vouchers.pin_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div>
         </div>
       </div>
 

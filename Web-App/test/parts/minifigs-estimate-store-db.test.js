@@ -11,7 +11,7 @@
  *      `cond` → part 1 red (both conditions 2 × 3 = 6, not 4 and 6).
  *   c) rememberEstimatedMinifigsHistory() not called → part 1 red (history empty).
  *   d) in setPriceFromCache() `ORDER BY (condition = $2) DESC` → `ASC` → part 2 red.
- *   e) in aktuellerMarktpreis() the guard `if (!condition)` removed → part 2 red
+ *   e) in currentMarketPrice() the guard `if (!condition)` removed → part 2 red
  *      (the acquisition „Neu“ overrules the requested condition: 10 instead of 20).
  */
 const test = require('node:test');

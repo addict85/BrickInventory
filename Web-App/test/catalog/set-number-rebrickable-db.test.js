@@ -14,7 +14,7 @@
  *   D  proxyImageUrl() for cdn.rebrickable.com only → red “… Brickset's image through the proxy”
  *   E  plausible() true for every hit → red “a single plausible hit …” (three hits, number kept);
  *      `hits.length >= 1` instead of `=== 1` → red “an ambiguous search …” (40999-1 became 40999-2)
- *   F  renumberAccount() without merging same-day acquisitions → red “the repair moves …”, “a second
+ *   F  renumberHoldings() without merging same-day acquisitions → red “the repair moves …”, “a second
  *      run …” and “typing the old number …” (the unique index idx_set_acq_acquisition_day refuses
  *      the update, the transaction rolls back, nothing moved)
  *   G  acquireSet() without aliasTarget() → red “typing the old number …” (5010881-1 created anew)

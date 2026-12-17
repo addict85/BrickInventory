@@ -6,6 +6,7 @@ import * as service from './service';
 import * as health from './health';
 import * as jobMonitor from './jobMonitor';
 import * as saveSettings from './saveSettings';
+import * as setupWizard from './setupWizard';
 import * as background from './background';
 import { access, type ManagementDependencies, type ManagementContext } from './context';
 
@@ -42,6 +43,9 @@ export function createManagement(a: ManagementDependencies, inspect?: Inspect<Ma
       databaseReady: bound(k)(health.databaseReady),
       jobMonitor: bound(k)(jobMonitor.jobMonitor),
       saveSettings: bound(k)(saveSettings.saveSettings),
+      setupWizard: bound(k)(setupWizard.setupWizard),
+      completeSetup: bound(k)(setupWizard.completeSetup),
+      smtpTest: bound(k)(setupWizard.smtpTest),
       jobsOverview: bound(k)(background.jobsOverview),
       clearJobType: bound(k)(background.clearJobType),
     }),

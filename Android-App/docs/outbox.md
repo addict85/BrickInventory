@@ -24,6 +24,8 @@ Wie die App Änderungen ohne Netz annimmt und später an den Server bringt. Code
   bleibt der Posten **vorne** und der Lauf endet; alles dahinter wartet. Sonst
   könnte „Menge −1“ vor „Set anlegen“ ankommen.
 - Ein Lauf hält eine Sperre: Worker und App senden nie denselben Posten doppelt.
+  „Verwerfen“, „Erneut versuchen“ und das Aufgeben eines gehaltenen Postens nehmen
+  die Sperre der Ausgangsschritte, nie die des Netzaufrufs.
 - Auch der Übergang direkt → gepuffert hält die Reihenfolge: Schreibvorgänge eines
   Speichers laufen nacheinander (`OfflineStore.serialized`). Die Prüfung „wartet
   etwas?“, das Lesen der Basiszeile samt Fassung, der Direktversuch und das
@@ -43,6 +45,11 @@ Der Server ist die Quelle der Wahrheit; die App rechnet nicht gegen.
 
 - **Angenommen** (2xx, auch ohne Rumpf): Der Posten geht aus dem Ausgang, die
   betroffenen Listen werden neu geladen und zeigen den Stand des Servers.
+  Legt der Server ein neues Set an, merkt sich derselbe Schritt seine Nummer
+  (`CreatedSet`, in `stock` wie die verworfenen Hinweise); danach ersetzt die
+  Server-Zeile die lokale Kachel, und erst dann wird der Eintrag vergessen. Stirbt der
+  Prozess dazwischen, holt der nächste Lauf das zuerst nach. Geprüft:
+  `ReconcileAfterDeathTest`.
 - **Abgelehnt** (4xx ausser 401/408/429, oder `success: false`): Wiederholen ändert
   nichts. Der Posten wird **verworfen** (`discarded`, siehe unten), die lokale
   Liste vom Server neu geladen — die lokale Wirkung verschwindet damit.

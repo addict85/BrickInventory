@@ -3,7 +3,7 @@ import type express from 'express';
 import path from 'node:path';
 import { pathParam } from '../../src/http/httpResponse';
 import { failDomain, notFound } from '../../src/infra/errorTexts';
-import { guardFor } from '../../src/account/http/inbox';
+import { accessGuards } from '../../src/account/http/inbox';
 import { accountGate } from '../../src/account/http/requestLimits';
 import {
   privateFolder,
@@ -34,10 +34,9 @@ const uploadPrecheck =
   };
 
 export function buildSetsInstructionsRouter(d: Deps) {
-  const { requireToken } = guardFor(d.account);
-  const router = contractRouter('/api/v2');
+  const router = contractRouter('/api/v2', accessGuards(d.account));
 
-  router.endpoint('POST /api/v2/sets/:setNumber/instructions', requireToken, async (req, res) => {
+  router.endpoint('POST /api/v2/sets/:setNumber/instructions', async (req, res) => {
     // The administrator deletes shared instructions: the same step guard as every administrator route.
     const admin = isAdmin(req);
     if (admin && !(await released(d.account, req, res, 'admin'))) return;
@@ -46,7 +45,7 @@ export function buildSetsInstructionsRouter(d: Deps) {
     return { instructions, count: instructions.length, job_id: job };
   });
 
-  router.endpoint('GET /api/v2/sets/:setNumber/instructions/fetch', requireToken, async req => {
+  router.endpoint('GET /api/v2/sets/:setNumber/instructions/fetch', async req => {
     return { state: await d.sets.instructionFetchState(req.pathArgs.setNumber) };
   });
 
@@ -59,7 +58,6 @@ export function buildSetsInstructionsRouter(d: Deps) {
 
   router.endpoint(
     'POST /api/v2/sets/:setNumber/instructions/upload',
-    requireToken,
     accountGate('upload'),
     uploadPrecheck(d),
     uploadInstr.single('file'),
@@ -75,7 +73,7 @@ export function buildSetsInstructionsRouter(d: Deps) {
     },
   );
 
-  router.endpoint('DELETE /api/v2/sets/:setNumber/instructions/:id', requireToken, async req => {
+  router.endpoint('DELETE /api/v2/sets/:setNumber/instructions/:id', async req => {
     await d.sets.deleteInstruction(signedInUserId(req), req.pathArgs.id);
     return {};
   });

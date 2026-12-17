@@ -5,7 +5,7 @@
  * text does not promise „bleibt leer“, and the headings follow the level.
  *
  * Counter-checks (measured on 03.11.2026):
- *   A  the inventory check removed in pruefeEinrichtung → red: “filled
+ *   A  the inventory check removed in checkSetup() → red: “filled
  *      collection: no wizard, but the banner”
  *   B  the Rebrickable heading again <h3> → red: “empty collection:
  *      wizard, text and headings” (levels 3,2,2; axe alone stayed
@@ -13,9 +13,9 @@
  *   C  setup.rb_hint again „… bleibt die Sammlung leer …“ → red: the same check
  *   D  (04.11.) in setupSource the check for an empty field removed
  *      → red: “check key: error at the field, in plain text” (no error at the field)
- *   E  (04.11.) quellenFehler no longer shows the details → red: the same
+ *   E  (04.11.) sourceError() no longer shows the details → red: the same
  *      check („Technische Details“ missing)
- *   F  (04.11.) discardToasts removed in zeige() → red: the same check
+ *   F  (04.11.) discardToasts() removed in render() → red: the same check
  *      (toast „Verbindung steht“ stays standing in the next step)
  *   G  (04.11.) in POST /settings the exception for the first key also switched off
  *      in the setup → red: the same check (password question,
