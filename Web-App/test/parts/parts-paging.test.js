@@ -12,6 +12,8 @@
  *   C  `total` deleted from the return of partsQuery (live) → red: there
  *   D  in maybeLoadMoreParts the check for the active tab removed →
  *      red: “loading more only happens in the visible parts tab”
+ *   F  (17.12.2026) afterKey() compares the first sort column only (ties of the same colour skipped)
+ *      → red: “parts list against the database” (db/color: keyset order)
  *   E  manQtyChange without parseInt(delta) → red: “arguments from data-arg …”
  *      (quantity "21" instead of 3); toggleAdmin with `const cur = !!isAdmin` → red: there
  *      (is_admin false instead of true)
@@ -89,6 +91,23 @@ test('parts list against the database: pages, color filter and upper bound on bo
       `${route}: colour red`,
     );
     assert.equal((await H.partsQuery(U, { ...query, page_size: 100000 })).page_size, 500, `${route}: upper limit`);
+    // Keyset pages walk the same order as OFFSET, ties included, and carry the first page's total.
+    for (const order of ['color', 'name', 'quantity']) {
+      const key = p => `${p.part_number}|${p.color_id}`;
+      const whole = (await H.partsQuery(U, { ...query, order, page_size: 50 })).parts.map(key);
+      const walked = [];
+      let cursor = '';
+      for (let i = 0; i < 5 && cursor !== null; i++) {
+        const r = await H.partsQuery(U, { ...query, order, page_size: 1, cursor });
+        assert.equal(r.total, 3, `${route}/${order}: total on keyset page ${i + 1}`);
+        walked.push(...r.parts.map(key));
+        cursor = r.next_cursor;
+      }
+      assert.deepEqual(walked, whole, `${route}/${order}: keyset order`);
+    }
+    await assert.rejects(H.partsQuery(U, { ...query, page_size: 1, cursor: 'kein-cursor' }), {
+      code: 'cursor_invalid',
+    });
   };
   await check('db');
   // The set path may do more at once (a whole parts list), but not arbitrarily much.

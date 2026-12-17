@@ -1530,6 +1530,22 @@ BEGIN
   RETURN uid;
 END $function$;
 
+CREATE OR REPLACE FUNCTION assert_context_unchanged(expected_account integer, expected_share integer)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+BEGIN
+  IF expected_share IS NOT NULL THEN
+    IF row_security_account() IS NOT NULL
+       OR row_security_share() IS DISTINCT FROM expected_share THEN
+      RAISE EXCEPTION 'the proven share changed within the transaction' USING ERRCODE = '42501';
+    END IF;
+  ELSIF row_security_account() IS DISTINCT FROM expected_account THEN
+    RAISE EXCEPTION 'the proven account changed within the transaction' USING ERRCODE = '42501';
+  END IF;
+END $function$;
+
 CREATE OR REPLACE FUNCTION bump_parts_version_acquisition_upd()
  RETURNS trigger
  LANGUAGE plpgsql

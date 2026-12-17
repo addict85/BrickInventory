@@ -166,7 +166,11 @@ export type SetFilter = {
   storage?: unknown;
   sort?: unknown;
   page: { size: number; offset: number } | null;
+  /** With a page: the total count beside it. */
+  count?: boolean;
   themes: boolean;
+  /** Only these set numbers (the page a value sort cut). */
+  only?: string[] | null;
 };
 
 /** The accounts' sets as subquery `s`. In the household one set, ONE row,
@@ -229,10 +233,17 @@ const SET_COLS = [
   .join(', ');
 
 /** Search, theme and storage location as one condition over the set source; $1 is the account list. */
-function setListWhere(uids: number[], f: SetFilter): { whereSql: string; params: unknown[] } {
+function setListWhere(
+  uids: number[],
+  f: Pick<SetFilter, 'search' | 'theme' | 'storage' | 'only'>,
+): { whereSql: string; params: unknown[] } {
   const { search, theme, storage } = f;
   const where = uids.length > 1 ? [] : ['s.user_id = ANY($1)'];
   const params: unknown[] = [uids];
+  if (f.only) {
+    params.push(f.only);
+    where.push(`s.set_number = ANY($${params.length})`);
+  }
   if (theme) {
     params.push(theme);
     where.push(`s.theme = $${params.length}`);
@@ -295,7 +306,6 @@ export async function setList(db: DbInterface, uids: number[], f: SetFilter) {
   // fromTable: direct access also delivers inherited properties.
   const orderSql = fromTable(SET_SORTS, f.sort, SET_SORTS.added_desc);
 
-  // Without page_size unlimited.
   const listParams = [...params];
   let limitSql = '';
   if (f.page) {
@@ -317,13 +327,30 @@ export async function setList(db: DbInterface, uids: number[], f: SetFilter) {
       WHERE ${whereSql} ORDER BY ${orderSql}${limitSql}`,
       listParams,
     ),
-    f.page
-      ? db.get<{ c: number }>(`SELECT COUNT(*)::int AS c FROM ${setsFrom} WHERE ${whereSql}`, params)
-      : Promise.resolve(null),
+    f.page && f.count !== false ? setCount(db, uids, f) : Promise.resolve(null),
     // Only on the first page.
     f.themes ? ownedThemes(db, uids) : Promise.resolve(null),
   ]);
   return { sets, countRow, themeRows };
+}
+
+export function setCount(db: DbInterface, uids: number[], f: Pick<SetFilter, 'search' | 'theme' | 'storage'>) {
+  const { whereSql, params } = setListWhere(uids, f);
+  return db.get<{ c: number }>(`SELECT COUNT(*)::int AS c FROM ${setsSource(uids)} WHERE ${whereSql}`, params);
+}
+
+/** The filtered set numbers in the list's default order, without the purchase aggregates: a value
+ * sort values these first and then reads the full rows of its page only. */
+export function filteredSetNumbers(
+  db: DbInterface,
+  uids: number[],
+  f: Pick<SetFilter, 'search' | 'theme' | 'storage'>,
+) {
+  const { whereSql, params } = setListWhere(uids, f);
+  return db.all<{ set_number: string }>(
+    `SELECT s.set_number FROM ${setsSource(uids)} WHERE ${whereSql} ORDER BY ${SET_SORTS.added_desc}`,
+    params,
+  );
 }
 
 export function sharedInstructions(db: DbInterface, setNumbers: string[], uids: number[]) {

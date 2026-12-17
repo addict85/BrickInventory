@@ -206,18 +206,24 @@ async function imageTile(k: ManagementContext, ab: Degradations): Promise<Tile> 
   };
 }
 
-function pdfTile(): Tile {
+/** One status per job file; an unreadable one is reported and counts as neither. */
+async function pdfJobStatus(file: string): Promise<string | undefined> {
+  try {
+    return (JSON.parse(await fs.promises.readFile(path.join(PDF_JOB_DIR, file), 'utf8')) as { status?: string }).status;
+  } catch (e) {
+    reportError('admin:read-pdf-job', e);
+    return undefined;
+  }
+}
+
+async function pdfTile(): Promise<Tile> {
   let inProgress = 0,
     finished = 0;
   try {
-    for (const f of fs.readdirSync(PDF_JOB_DIR).filter((f: string) => f.endsWith('.json'))) {
-      try {
-        const j = JSON.parse(fs.readFileSync(path.join(PDF_JOB_DIR, f), 'utf8')) as { status?: string };
-        if (j.status === 'running') inProgress++;
-        else if (j.status === 'done') finished++;
-      } catch (e) {
-        reportError('admin:read-pdf-job', e);
-      }
+    const files = (await fs.promises.readdir(PDF_JOB_DIR)).filter((f: string) => f.endsWith('.json'));
+    for (const status of await Promise.all(files.map(pdfJobStatus))) {
+      if (status === 'running') inProgress++;
+      else if (status === 'done') finished++;
     }
   } catch (e) {
     reportError('admin:read-job-folder', e);
@@ -273,7 +279,7 @@ export async function jobMonitor(k: ManagementContext) {
   const instruction = instructionsTile(jobs.instrQueue ?? {}, instructions);
   if (instruction) jobs.instrQueue = instruction;
   [jobs.bricksetRetry, jobs.imgDl] = await Promise.all([bricksetTile(k, ab), imageTile(k, ab)]);
-  jobs.pdfJobs = pdfTile();
+  jobs.pdfJobs = await pdfTile();
   return {
     jobs,
     schedules: await schedules(k),

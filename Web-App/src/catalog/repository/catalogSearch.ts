@@ -2,6 +2,7 @@ import type { DbInterface } from '../../../db/database';
 import { LIKE_ESCAPE as E, containsPattern } from '../../../db/likeSearch';
 import type { CatalogReadContract } from '../readContract';
 import { fromTable } from '../../infra/validate';
+import { afterKey, type KeyColumn, type KeyValue } from '../../infra/keyset';
 
 export type Theme = { id: number; name: string; parent_id: number | null };
 
@@ -79,14 +80,33 @@ export function setsPerYearFiltered(
   );
 }
 
+type SortField = 'year' | 'name' | 'num_parts' | 'set_number';
+type SortColumn = KeyColumn & { field: SortField };
+const column = (field: SortField, descending = false): SortColumn => ({
+  field,
+  descending,
+  sql: field === 'set_number' ? 'rb.set_num' : `rb.${field}`,
+});
+/** The set number last makes every order unique, so a keyset can continue after any row. */
 const ORDERS = {
-  year_desc: 'rb.year DESC, rb.set_num ASC',
-  year_asc: 'rb.year ASC, rb.set_num ASC',
-  name_asc: 'rb.name ASC, rb.set_num ASC',
-  num_asc: 'rb.set_num ASC',
-  parts_desc: 'rb.num_parts DESC, rb.set_num ASC',
-  parts_asc: 'rb.num_parts ASC, rb.set_num ASC',
-} as const;
+  year_desc: [column('year', true), column('set_number')],
+  year_asc: [column('year'), column('set_number')],
+  name_asc: [column('name'), column('set_number')],
+  num_asc: [column('set_number')],
+  parts_desc: [column('num_parts', true), column('set_number')],
+  parts_asc: [column('num_parts'), column('set_number')],
+} as const satisfies Record<string, SortColumn[]>;
+
+function orderOf(order: unknown): readonly SortColumn[] {
+  // fromTable: ?sort=constructor must not yield an inherited property.
+  return fromTable(ORDERS, order, ORDERS.year_desc);
+}
+
+/** The sort key of a returned row; the cursor of the next page carries it. */
+export function catalogSortKey(order: unknown, row: CatalogSet): KeyValue[] {
+  return orderOf(order).map(c => row[c.field]);
+}
+export const catalogKeyLength = (order: unknown) => orderOf(order).length;
 
 export interface CatalogSet {
   set_number: string;
@@ -123,6 +143,7 @@ export async function catalogCount(
   );
 }
 
+/** `after`: a keyset page continues after this sort key; `offset` then stays 0. */
 export function catalogRows(
   db: DbInterface,
   l: CatalogReadContract,
@@ -131,12 +152,13 @@ export function catalogRows(
   order: unknown,
   limit: number,
   offset: number,
+  after: KeyValue[] | null = null,
 ) {
-  // fromTable: ?sort=constructor must not yield an inherited property.
-  const sortSql = fromTable(ORDERS, order, ORDERS.year_desc);
+  const columns = orderOf(order);
+  const sortSql = columns.map(c => `${c.sql} ${c.descending ? 'DESC' : 'ASC'}`).join(', ');
   const params: unknown[] = [accounts];
-  const whereSql = catalogWhere(l, f, params);
-  params.push(limit, offset);
+  const whereSql = catalogWhere(l, f, params) + (after ? ` AND ${afterKey([...columns], after, params)}` : '');
+  params.push(limit, after ? 0 : offset);
   return db.all<CatalogSet>(
     `SELECT ${SET_COLUMNS}
        FROM rb_sets rb

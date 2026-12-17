@@ -287,6 +287,8 @@ export const PartsResponse = z.looseObject({
   page_size: z.number().int(),
   parts: z.array(Part),
   degraded: DEGRADED,
+  /** Only with `cursor` in the query: the next page's cursor, null on the last page. */
+  next_cursor: z.string().nullable().optional(),
 });
 
 export const SetPartsResponse = z.looseObject({

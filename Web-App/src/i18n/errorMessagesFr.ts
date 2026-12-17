@@ -113,6 +113,7 @@ export const FR: Record<keyof typeof DE, string> = {
   source_equals_target: 'Le compte source et le compte cible sont identiques.',
   purchase_prices_required: 'Indique les achats à déplacer (acquisition_ids).',
   set_not_found: 'Set introuvable',
+  cursor_invalid: 'Le repère de page ne correspond pas à cette liste. Veuillez recharger la liste.',
   set_number_invalid: 'Ce n’est pas un numéro de set (lettres et chiffres, p. ex. 10294).',
   set_not_in_catalog: 'Set introuvable dans le catalogue',
   catalog_not_loaded:

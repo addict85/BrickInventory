@@ -51,12 +51,12 @@ export async function readVoucherPdfOrNothing(file: string | null): Promise<Buff
  * `all` (key rotation): then anything only the previous key opens is renewed. */
 // compat: secrets-v1-upgrade
 export async function encryptLegacyVoucherFiles(o: { all?: boolean } = {}): Promise<number> {
-  if (!fs.existsSync(VOUCHER_DIR)) return 0;
+  const accounts = await fs.promises.readdir(VOUCHER_DIR).catch(withoutMissingFile('voucher:list', [] as string[]));
   let n = 0;
-  for (const account of fs.readdirSync(VOUCHER_DIR).filter(k => /^\d+$/.test(k))) {
+  for (const account of accounts.filter(k => /^\d+$/.test(k))) {
     const dir = path.join(VOUCHER_DIR, account);
-    if (!fs.statSync(dir).isDirectory()) continue;
-    for (const name of fs.readdirSync(dir).filter(f => /^\d+\.pdf$/.test(f))) {
+    if (!(await fs.promises.stat(dir)).isDirectory()) continue;
+    for (const name of (await fs.promises.readdir(dir)).filter(f => /^\d+\.pdf$/.test(f))) {
       const file = path.join(dir, name);
       const raw = await fs.promises.readFile(file);
       if (isEncryptedBuffer(raw)) {

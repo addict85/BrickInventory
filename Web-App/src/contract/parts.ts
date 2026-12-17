@@ -134,6 +134,10 @@ export const routes = {
       with_sets: Q.toggle,
       storage: Q.text(),
       order: z.enum(['color', 'name', 'quantity']),
+      /** Keyset pages: empty for the first page, then next_cursor of the previous one. */
+      cursor: Q.text(2000),
+      /** With a cursor: count again instead of carrying the first page's total. */
+      with_total: Q.toggle,
     }),
   },
   'GET /api/v2/parts/:partNumber/:colorId/sets': {

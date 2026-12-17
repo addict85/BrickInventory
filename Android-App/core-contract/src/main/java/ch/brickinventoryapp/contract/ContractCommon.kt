@@ -399,6 +399,7 @@ public data class PartsResponse(
     @SerialName("page_size") val pageSize: Int,
     @SerialName("parts") val parts: List<Part>,
     @SerialName("degraded") val degraded: List<String> = emptyList(),
+    @SerialName("next_cursor") val nextCursor: String? = null,
     @SerialName("error") val error: String = "",
 )
 

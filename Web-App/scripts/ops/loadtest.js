@@ -33,6 +33,24 @@ const USERS = arg('users', 20); // concurrent virtual users
 const DURATION_S = arg('dauer', 10); // measurement duration per pass
 const N_SETS = arg('sets', 800); // collection size (as in pass 119)
 
+// Counts every statement and every connection taken from a pool: what one request costs the database.
+const pg = require('pg');
+const usage = { statements: 0, connections: 0 };
+/** @type {any} */
+const clientProto = pg.Client.prototype;
+/** @type {any} */
+const poolProto = pg.Pool.prototype;
+const query = clientProto.query;
+clientProto.query = function (/** @type {any[]} */ ...a) {
+  usage.statements++;
+  return query.apply(this, a);
+};
+const connect = poolProto.connect;
+poolProto.connect = function (/** @type {any[]} */ ...a) {
+  usage.connections++;
+  return connect.apply(this, a);
+};
+
 const dbModule = require(path.join(ROOT, 'dist/db/database.js'));
 const db = dbModule.createDb(
   dbModule.dbConfigFromEnvironment(
@@ -282,6 +300,17 @@ async function main() {
     const median = percentile(w, 0.5);
     alone[name] = median;
     console.log(`  ${name.padEnd(24)} ${median.toFixed(0).padStart(6)} ms`);
+  }
+
+  // ── Database cost per request: statements and pool connections, alone ───────
+  console.log('\nDatabase cost per request (mean of 5):');
+  for (const [name, path] of PATHS) {
+    const before = { ...usage };
+    for (let i = 0; i < 5; i++) await miss(base, path);
+    const per = (/** @type {'statements' | 'connections'} */ k) => ((usage[k] - before[k]) / 5).toFixed(1);
+    console.log(
+      `  ${name.padEnd(24)} ${per('statements').padStart(6)} statements  ${per('connections').padStart(5)} connections`,
+    );
   }
 
   // ── Pass 2: USERS concurrently, for DURATION_S ──────────────────────────────

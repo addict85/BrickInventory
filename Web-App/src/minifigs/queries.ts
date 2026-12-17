@@ -1,4 +1,4 @@
-import { resolveImageLocal } from '../images';
+import { preloadImageLocals, resolveImageLocal } from '../images';
 import { asIds, type Viewer } from '../household';
 import { clampPageSize, conditionFromAcquisitions, conditionsFromAcquisitions } from '../inventory';
 import { withVersion } from '../contract/setNumber';
@@ -7,7 +7,10 @@ import type { MinifigsContext } from './context';
 
 // Read queries for minifigs.
 
-/** Without page_size, unchanged behavior — the Android app calls it this way. */
+/** Without page_size (that is how the Android app calls) a list stops here: far above any real collection,
+ * but a response must not hold an unbounded inventory. */
+const FIG_UNPAGED_LIMIT = 5000;
+
 type MinifigsQuery = {
   search?: string | undefined;
   source?: string | undefined;
@@ -24,12 +27,22 @@ export async function readMinifigs(
   // asIds(), so older callers with a bare ID keep working.
   const uids = asIds(userId);
   const size = page_size ? clampPageSize(page_size, 60) : null;
-  const { figCount, figs } = await k.minifigsList.groupedMinifigs(uids, {
+  const filter = {
     search: search ?? null,
     source: source ?? null,
     setNumber: set_number ? withVersion(set_number) : null,
-    page: size ? { size: size, offset: (Math.max(1, page || 1) - 1) * size } : null,
+  };
+  const listed = await k.minifigsList.groupedMinifigs(uids, {
+    ...filter,
+    page: size ? { size: size, offset: (Math.max(1, page || 1) - 1) * size } : { size: FIG_UNPAGED_LIMIT, offset: 0 },
+    count: !!size,
   });
+  const { figs } = listed;
+  // Unpaged, the count runs only when the limit cut the list: the total then says how much is missing.
+  const figCount =
+    !size && figs.length >= FIG_UNPAGED_LIMIT
+      ? (await k.minifigsList.groupedMinifigs(uids, { ...filter, page: { size: 0, offset: 0 } })).figCount
+      : listed.figCount;
 
   // One "used" acquisition is enough for the minifig to count as used.
   const usedFigRows = await k.minifigsList.conditionCountsOfManualMinifigs(uids);
@@ -37,6 +50,7 @@ export async function readMinifigs(
     usedFigRows.map(r => [r.fkey, r] as [string, { acq_count: number; used_count: number }]),
   );
 
+  await preloadImageLocals(figs.map(f => f.image_local));
   const condition = (f: { fig_number: unknown }) => conditionByMinifig.get(String(f.fig_number).trim().toLowerCase());
   const mappedFigs = figs.map(({ owner_ids, ...f }) => ({
     ...f,

@@ -179,7 +179,8 @@ test('response fields are required where the server always delivers them: option
     vouchers: { free: 11, nullable: 17 },
     household: { free: 2, nullable: 4 },
     // +1 free, +1 nullable: `url` of the BrickLink links (BrickLinkRef), z.unknown() before.
-    catalog: { free: 3, nullable: 22 },
+    // +1 each: CatalogSetsResponse.next_cursor, sent only for a keyset page and null on the last one.
+    catalog: { free: 4, nullable: 23 },
     // +1 free: AppToken.request_bound, missing from API-2 servers before it; the app reads their device list.
     // +1 free: RegistrationStatusResponse.languages, missing from servers before fr/it; the app asks for en there.
     // +2 free: PasskeyList.passkey_only(_active), missing from servers before „Nur Passkey“.
@@ -190,7 +191,8 @@ test('response fields are required where the server always delivers them: option
     // +2 free, +1 nullable: the CSV import's preview and skipped_rows, sent only for `check`; a preview
     // error without a line number has row null.
     sets: { free: 41, nullable: 65 },
-    parts: { free: 9, nullable: 20 },
+    // +1 each: PartsResponse.next_cursor, sent only for a keyset page and null on the last one.
+    parts: { free: 10, nullable: 21 },
     // +1 nullable: JobsResponse.db is typed now, its csv_cache.last_sync is null before the first sync.
     // +6 nullable: the admin log's entries and the price job's progress, z.unknown() before.
     // +1 nullable: CacheStatsResponse.last_backup_at, null before the first backup.sh run.

@@ -14,6 +14,8 @@ caddy
 test
 *.log
 public/js/app.bundle.js
+public/**/*.br
+public/**/*.gz
 geheimnisse
 secrets
 backup-empfaenger.txt

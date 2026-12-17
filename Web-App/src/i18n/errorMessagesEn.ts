@@ -108,6 +108,7 @@ export const EN: Record<keyof typeof DE, string> = {
   source_equals_target: 'Source and target account are the same.',
   purchase_prices_required: 'Please name the purchases to move (acquisition_ids).',
   set_not_found: 'Set not found',
+  cursor_invalid: 'The page marker does not belong to this list. Please reload the list.',
   set_number_invalid: 'That is not a set number (letters and digits, e.g. 10294).',
   set_not_in_catalog: 'Set not found in the catalogue',
   catalog_not_loaded:

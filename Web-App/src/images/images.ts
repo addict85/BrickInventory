@@ -16,21 +16,48 @@ const NEGATIVE_MS = 10 * 60 * 1000;
 const ELAPSED = { ms: Number.POSITIVE_INFINITY, now: () => performance.now() };
 const _thumbCache = new Cache<string, boolean>(20000, ELAPSED);
 
-export function resolveImageLocal(localPath: string | null | undefined) {
-  if (!localPath) return localPath;
+function thumbOf(localPath: string): { thumbPath: string; thumbFs: string } | null {
   const ext = path.extname(localPath);
   const thumbPath = localPath.replace(ext, '_thumb.jpg');
-  let thumbFs: string;
-  if (thumbPath.startsWith('/data/')) thumbFs = path.join(APP_ROOT, thumbPath.slice(1));
-  else if (thumbPath.startsWith('/images/')) thumbFs = path.join(IMAGES_DIR, thumbPath.slice('/images/'.length));
-  else return localPath;
+  if (thumbPath.startsWith('/data/')) return { thumbPath, thumbFs: path.join(APP_ROOT, thumbPath.slice(1)) };
+  if (thumbPath.startsWith('/images/'))
+    return { thumbPath, thumbFs: path.join(IMAGES_DIR, thumbPath.slice('/images/'.length)) };
+  return null;
+}
 
-  const hit = _thumbCache.hole(thumbFs);
-  if (hit !== undefined) return hit ? thumbPath : localPath;
-
-  const exists = fs.existsSync(thumbFs);
+const rememberThumb = (thumbFs: string, exists: boolean) =>
   _thumbCache.set(thumbFs, exists, exists ? undefined : NEGATIVE_MS);
-  return exists ? thumbPath : localPath;
+
+/** Checks the previews of a whole list at once without blocking the event loop; resolveImageLocal()
+ * then answers each row from the cache. */
+export async function preloadImageLocals(localPaths: Iterable<string | null | undefined>): Promise<void> {
+  const open = new Set<string>();
+  for (const p of localPaths) {
+    const t = p ? thumbOf(p) : null;
+    if (t && _thumbCache.hole(t.thumbFs) === undefined) open.add(t.thumbFs);
+  }
+  await Promise.all(
+    [...open].map(f =>
+      fs.promises.access(f).then(
+        () => rememberThumb(f, true),
+        () => rememberThumb(f, false),
+      ),
+    ),
+  );
+}
+
+export function resolveImageLocal(localPath: string | null | undefined) {
+  if (!localPath) return localPath;
+  const t = thumbOf(localPath);
+  if (!t) return localPath;
+
+  const hit = _thumbCache.hole(t.thumbFs);
+  if (hit !== undefined) return hit ? t.thumbPath : localPath;
+
+  // A single row outside a list; lists check ahead with preloadImageLocals().
+  const exists = fs.existsSync(t.thumbFs);
+  rememberThumb(t.thumbFs, exists);
+  return exists ? t.thumbPath : localPath;
 }
 
 export const IMG_PROXY_PATH = '/api/v2/img-proxy';

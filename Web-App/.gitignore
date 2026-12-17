@@ -18,6 +18,11 @@ public/index.html
 public/index.html.*.tmp
 public/share.html
 public/share.html.*.tmp
+# Brotli and gzip beside the public files (scripts/precompress.js, part of npm run build).
+public/**/*.br
+public/**/*.gz
+public/**/*.br.*.tmp
+public/**/*.gz.*.tmp
 
 # Laufzeitdaten: Bilder, Vorschaubilder, Uploads, Zwischenstände. Verankert, weil
 # views/data/ (Vorlagen der Ansicht „Daten“) Quellcode ist.

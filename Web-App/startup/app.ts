@@ -4,6 +4,7 @@ import type { Request, Response, NextFunction, RequestHandler } from 'express';
 import express from 'express';
 import session from 'express-session';
 import compression from 'compression';
+import { precompressed } from '../src/http/precompressed';
 import connectPgSimple from 'connect-pg-simple';
 import type { Pool } from 'pg';
 import { cookieSafe, type AppConfig } from '../src/infra/config';
@@ -252,6 +253,7 @@ function filesAndImages(app: express.Express, d: Services, config: AppConfig): v
   registerImgProxy(app, d);
 
   app.use(buildPagesRouter(d));
+  app.use(precompressed(PUBLIC_DIR, '7d'));
   app.use(
     express.static(PUBLIC_DIR, {
       // `/` goes through the renderer (src/profile/indexHtml.ts), not as a file.

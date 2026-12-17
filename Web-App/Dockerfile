@@ -37,6 +37,10 @@ RUN APP_VERSION="$APP_VERSION" node scripts/build-ts.js --outdir dist
 # (--minify-static); the sources in the repository stay readable.
 RUN node scripts/build-frontend.js && node scripts/build-frontend.js --minify-static
 
+# Brotli and gzip beside every text file in public/, after its last change above: the server sends
+# them as they are (src/http/precompressed.ts) instead of compressing on every request.
+RUN node scripts/precompress.js
+
 # Drop devDependencies before node_modules goes into the runtime image; only here,
 # because esbuild was needed until now.
 RUN npm prune --omit=dev --ignore-scripts && npm cache clean --force

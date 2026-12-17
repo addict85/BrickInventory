@@ -20,6 +20,7 @@ import {
   blMappingTable,
 } from '../../catalog/readPort';
 import { containsPattern } from '../../../db/likeSearch';
+import { afterKey, type KeyColumn, type KeyValue } from '../../infra/keyset';
 import { partsSearch } from './partsHoldings';
 export * from './partsHoldings';
 
@@ -41,12 +42,26 @@ export type PartsOrder = 'color' | 'name' | 'quantity';
 export function partsOrder(value: unknown): PartsOrder {
   return value === 'name' || value === 'quantity' ? value : 'color';
 }
-/** The last key makes the pages stable. */
-function orderSql(o: PartsOrder, sp: { color: string; name: string; quantity: string; number: string }): string {
-  if (o === 'name') return `${sp.name} ASC, ${sp.color} ASC, ${sp.number} ASC`;
-  if (o === 'quantity') return `${sp.quantity} DESC, ${sp.name} ASC, ${sp.number} ASC`;
-  return `${sp.color} ASC, ${sp.name} ASC`;
+type SortParts = { color: string; name: string; quantity: string; number: [string, string] };
+/** The number keys last make the order unique: stable pages, and a keyset can continue after any row. */
+function orderColumns(o: PartsOrder, sp: SortParts): KeyColumn[] {
+  const asc = (sql: string): KeyColumn => ({ sql, descending: false });
+  const number = sp.number.map(asc);
+  if (o === 'name') return [asc(sp.name), asc(sp.color), ...number];
+  if (o === 'quantity') return [{ sql: sp.quantity, descending: true }, asc(sp.name), ...number];
+  return [asc(sp.color), asc(sp.name), ...number];
 }
+const orderSql = (columns: KeyColumn[]) => columns.map(c => `${c.sql} ${c.descending ? 'DESC' : 'ASC'}`).join(', ');
+
+/** The sort key of a returned row, in the order of orderColumns(); `number` is the row's own group key. */
+export function partsSortKey(o: PartsOrder, r: PartRow & { sort_key?: string }): KeyValue[] {
+  const number: KeyValue[] = [r.sort_key ?? r.part_number, r.color_id];
+  const quantity = r.total_quantity == null ? null : Number(r.total_quantity);
+  if (o === 'name') return [r.part_name, r.color_name, ...number];
+  if (o === 'quantity') return [quantity, r.part_name, ...number];
+  return [r.color_name, r.part_name, ...number];
+}
+export const PARTS_KEY_LENGTH = 4;
 
 export interface PartRow {
   part_number: string;
@@ -69,6 +84,10 @@ export interface Page {
   offset: number;
   withSets: boolean;
   order: PartsOrder;
+  /** Keyset: continue after this sort key instead of skipping `offset` rows. */
+  after?: KeyValue[] | null;
+  /** Without the total count (a keyset page after the first). */
+  count?: boolean;
 }
 
 export function stockColors(db: DbInterface, uids: number[], fromSummary: boolean) {
@@ -103,7 +122,7 @@ export function stockColors(db: DbInterface, uids: number[], fromSummary: boolea
   );
 }
 
-export async function pageFromSummary(db: DbInterface, uids: number[], f: PartsFilter, s: Page) {
+function summaryWhere(uids: number[], f: PartsFilter) {
   const cond: string[] = ['user_id = ANY($1)'];
   const params: unknown[] = [uids];
   // The filter sends the color name, not the ID — same as the live path.
@@ -127,7 +146,22 @@ export async function pageFromSummary(db: DbInterface, uids: number[], f: PartsF
     cond.push(partsSearch('part_number', 'part_name', 'bl_part_number', params.length + 1));
     params.push(containsPattern(f.search));
   }
-  const where = cond.join(' AND ');
+  return { where: cond.join(' AND '), params };
+}
+
+function summaryCount(db: DbInterface, where: string, params: unknown[], multi: boolean) {
+  return multi
+    ? db.get<{ c: number }>(
+        `SELECT COUNT(*)::int AS c FROM (
+              SELECT 1 FROM parts_summary WHERE ${where} GROUP BY part_key, color_id
+            ) t`,
+        params,
+      )
+    : db.get<{ c: number }>(`SELECT COUNT(*)::int AS c FROM parts_summary WHERE ${where}`, params);
+}
+
+export async function pageFromSummary(db: DbInterface, uids: number[], f: PartsFilter, s: Page) {
+  const { where, params } = summaryWhere(uids, f);
   const multi = uids.length > 1;
   const cols = multi
     ? `MIN(part_number) AS part_number, MIN(bl_part_number) AS bl_part_number, color_id,
@@ -140,33 +174,30 @@ export async function pageFromSummary(db: DbInterface, uids: number[], f: PartsF
     : `part_number, bl_part_number, color_id, part_name, color_name, color_hex,
        category_name, image_url, image_local, is_spare, total_quantity::int, storage` + (s.withSets ? ', in_sets' : '');
   const groupSql = multi ? ' GROUP BY part_key, color_id' : '';
-  const orderSqlStr = orderSql(
+  const columns = orderColumns(
     s.order,
     multi
       ? {
           color: 'MIN(color_name)',
           name: 'MIN(part_name)',
           quantity: 'SUM(total_quantity)',
-          number: 'part_key, color_id',
+          number: ['part_key', 'color_id'],
         }
-      : { color: 'color_name', name: 'part_name', quantity: 'total_quantity', number: 'part_key, color_id' },
+      : { color: 'color_name', name: 'part_name', quantity: 'total_quantity', number: ['part_key', 'color_id'] },
   );
+  const pageParams = [...params];
+  const after = s.after ? afterKey(columns, s.after, pageParams) : null;
+  const afterSql = after ? (multi ? ` HAVING ${after}` : ` AND ${after}`) : '';
   const [count, rows] = await Promise.all([
-    multi
-      ? db.get<{ c: number }>(
-          `SELECT COUNT(*)::int AS c FROM (
-                  SELECT 1 FROM parts_summary WHERE ${where} GROUP BY part_key, color_id
-                ) t`,
-          params,
-        )
-      : db.get<{ c: number }>(`SELECT COUNT(*)::int AS c FROM parts_summary WHERE ${where}`, params),
-    db.all<PartRow>(
-      `SELECT ${cols} FROM parts_summary WHERE ${where}${groupSql}
-            ORDER BY ${orderSqlStr} LIMIT ${Number(s.size)} OFFSET ${Number(s.offset)}`,
-      params,
+    s.count === false ? null : summaryCount(db, where, params, multi),
+    db.all<PartRow & { sort_key: string }>(
+      `SELECT ${cols}, part_key AS sort_key FROM parts_summary
+        WHERE ${where}${multi ? '' : afterSql}${groupSql}${multi ? afterSql : ''}
+        ORDER BY ${orderSql(columns)} LIMIT ${Number(s.size)} OFFSET ${s.after ? 0 : Number(s.offset)}`,
+      pageParams,
     ),
   ]);
-  return { total: count?.c ?? 0, rows };
+  return { total: count?.c ?? null, rows };
 }
 
 function partsWhere(uids: number[], f: PartsFilter) {
@@ -212,7 +243,7 @@ function partsWhere(uids: number[], f: PartsFilter) {
 
 /** With a set filter, no set-count multiplier, because that is about the parts OF a set. */
 export async function pageLive(db: DbInterface, uids: number[], f: PartsFilter, s: Page) {
-  const { where, params, pi } = partsWhere(uids, f);
+  const { where, params } = partsWhere(uids, f);
   // ::int: total_quantity's JSON type must not depend on the branch.
   const qtyExpr = f.set_number
     ? `SUM(${subsetFrom('p', 'part')})::int`
@@ -228,6 +259,14 @@ export async function pageLive(db: DbInterface, uids: number[], f: PartsFilter, 
        SELECT 1 ${joinClause} WHERE ${where}
        GROUP BY ${blNumberSql('p.part_number')}, p.color_id
      ) g`;
+  const columns = orderColumns(s.order, {
+    color: `MIN(${PART.colorName})`,
+    name: `MIN(${PART.name})`,
+    quantity: qtyExpr,
+    number: [blNumberSql('p.part_number'), 'p.color_id'],
+  });
+  const pageParams = [...params];
+  const having = s.after ? ` HAVING ${afterKey(columns, s.after, pageParams)}` : '';
   const partsSql = `
     SELECT
       ${blNumberSql('p.part_number')} AS part_number,
@@ -251,18 +290,13 @@ export async function pageLive(db: DbInterface, uids: number[], f: PartsFilter, 
       }
     ${joinClause}
     WHERE ${where}
-    GROUP BY ${blNumberSql('p.part_number')}, p.color_id
-    ORDER BY ${orderSql(s.order, {
-      color: `MIN(${PART.colorName})`,
-      name: `MIN(${PART.name})`,
-      quantity: qtyExpr,
-      number: `${blNumberSql('p.part_number')}, p.color_id`,
-    })} LIMIT $${pi} OFFSET $${pi + 1}`;
+    GROUP BY ${blNumberSql('p.part_number')}, p.color_id${having}
+    ORDER BY ${orderSql(columns)} LIMIT $${pageParams.length + 1} OFFSET $${pageParams.length + 2}`;
   const [count, rows] = await Promise.all([
-    db.get<{ c: number }>(countSql, params),
-    db.all<PartRow>(partsSql, [...params, s.size, s.offset]),
+    s.count === false ? null : db.get<{ c: number }>(countSql, params),
+    db.all<PartRow>(partsSql, [...pageParams, s.size, s.after ? 0 : s.offset]),
   ]);
-  return { total: count?.c ?? 0, rows };
+  return { total: count?.c ?? null, rows };
 }
 
 export function usedManualParts(db: DbInterface, uids: number[]) {
