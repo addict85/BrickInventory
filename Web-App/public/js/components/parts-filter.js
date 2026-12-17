@@ -105,8 +105,7 @@ export const partsEmpty = {
 };
 
 /**
- * One empty state for the whole tab: it only stands there if neither manually captured parts nor parts from
- * sets are visible. An empty parts list disappears silently as long as the other one shows something.
+ * One empty state for the whole tab, shown only when neither parts list has entries.
  * @param {boolean} [manualEmpty]
  */
 export function reconcilePartsEmpty(manualEmpty) {

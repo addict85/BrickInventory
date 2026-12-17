@@ -209,8 +209,7 @@ const imagesState = viewState(() => ({
 }));
 
 /**
- * Fades images in when they become visible and marks already loaded ones immediately: after innerHTML all
- * <img> start at opacity 0, and until the observer answers, a briefly white tile wall would otherwise state there.
+ * Marks loaded images at once: they start at opacity 0, and until the observer answers the wall would be white.
  * @param {ParentNode} [root]
  */
 export function observeLazyImages(root) {

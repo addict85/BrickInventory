@@ -349,8 +349,7 @@ atPhoneSwitch(() => {
 async function loadManualParts() {
   const [d, v] = await Promise.all([
     api('GET', `/v2/parts/manual${manualQuery('parts', 'parts-search')}`),
-    // The same filter as the list above: otherwise counter and quantity from one scope would state next to
-    // a sum from another.
+    // The same filter as the list, or counter and sum would come from different scopes.
     api('GET', `/v2/finance/parts-valuation${scopeQuery('parts')}`),
   ]);
   if (!d.success) return;

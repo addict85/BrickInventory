@@ -102,8 +102,7 @@ export async function confirmTakeover() {
     );
     if (!d?.success) return;
     closeTakeover();
-    // 'exists' means: the set was already in view. The wanted item is still fulfilled and disappears —
-    // otherwise it would state for something you already have.
+    // 'exists': the set was already owned; the wanted item is fulfilled all the same and goes.
     toast(tRaw(d.action === 'exists' ? 'wanted.taken_existing' : 'wanted.taken'), 'success');
     emit('wantedChanged');
     emit('collectionLoad');

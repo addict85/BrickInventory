@@ -15,7 +15,7 @@ function newestSetEntry(db: DbInterface, field: NewestField, value: number | str
   );
 }
 
-/** For parts and figures 0 means "bought for nothing"; without a price NULL stands there. */
+/** For parts and figures 0 means "bought for nothing"; without a price the column is NULL. */
 export async function setNewest(
   db: DbInterface,
   kind: AcquisitionKind,

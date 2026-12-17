@@ -215,8 +215,7 @@ const navigationState = viewState(() => ({
   /** Page that was empty when the menu opened it: its heading gets the focus once mounted. */
   titleFocusFor: '',
   /**
-   * On the phone the page name only stands in the header once the heading has scrolled out; otherwise it would state
-   * twice below each other.
+   * On a phone the header names the page only once the heading has scrolled out, or it shows twice.
    * @type {IntersectionObserver | null}
    */
   titleObserver: null,

@@ -67,7 +67,7 @@ async function refreshSum(sn) {
  */
 async function loadAcqModal(sn) {
   const ad = await api('GET', `/v2/sets/${sn}/acquisitions`);
-  // A read error is not an empty list: otherwise "—" would state there as if there were no acquisition.
+  // A read error is not an empty list, so no "—" as if there were no acquisition.
   if (!ad.success) {
     showError(ad);
     return;

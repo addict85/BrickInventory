@@ -182,8 +182,8 @@ export async function loadLocationDefault() {
 }
 
 /**
- * Establish the initial state: a place from before would look like a default. If there is a default, it
- * stands there; drawn instead of set, so that select and text field say the same thing.
+ * A place from before would look like a default, so only the default is shown; drawn, not set, so
+ * select and text field agree.
  * @param {string} id
  */
 export function emptyLocationField(id) {

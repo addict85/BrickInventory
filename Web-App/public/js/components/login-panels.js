@@ -18,8 +18,7 @@ import { reportTo } from '../generic/error-capture.js';
 
 /**
  * @param {string} name
- * @param {boolean} [focus] After a click on a switch link: the link disappears with its field, and
- *   without a new target the focus would state on BODY — keyboard and screen reader would start at the top again.
+ * @param {boolean} [focus] after a switch link, which disappears; otherwise focus falls to BODY
  */
 export function showPanel(name, focus = false) {
   ['login', 'register', 'forgot', 'reset', 'verify', 'maillink', 'required-change', 'second-factor-required'].forEach(
