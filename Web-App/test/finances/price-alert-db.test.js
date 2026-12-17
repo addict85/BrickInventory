@@ -103,7 +103,7 @@ test('price alert against a real database', async t => {
       ['condition', 'X'],
     ]) {
       const input = { direction: 'below', threshold: 200, condition: 'N', [field]: value };
-      // Checked on `code`, not on the message: fachfehler() sets as
+      // Checked on `code`, not on the message: failDomain() sets as
       // `message` the GERMAN sentence — a test on it would break on every
       // rephrasing without the behavior changing.
       await assert.rejects(

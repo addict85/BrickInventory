@@ -2,10 +2,10 @@
     <!-- The same groups and order as "More" in the Android app (MoreScreen.kt). -->
     <div class="tab" id="tab-more">
       <div class="ph"><div><h1 class="ptitle" data-tab-title="more"><span class="ptitle-icon"></span><span data-i18n="nav.more">Mehr</span></h1>
-        <p class="ptitle-sub" data-i18n="page.sub.more">Was nicht in der Leiste steht. Konto und Haushalt findest du im Menü unter deinem Namen.</p></div></div>
+        <p class="ptitle-sub" data-i18n="page.sub.more">Alles, was nicht in der Leiste steht, auch Konto, Haushalt und Freigaben.</p></div></div>
       <div class="more-page">
-        <!-- Account, household and app live in the menu under the user name, which every page shows; here
-             only what has no other place, the most used first (price alerts, trash). -->
+        <!-- Every area is reachable from here: on the phone the menu under the user name shows no name and is
+             easy to miss, so the account group stands here too (as on "More" in the app). Most used first. -->
         <section class="more-group" aria-labelledby="more-gr-prices">
           <h2 class="more-title" id="more-gr-prices" data-i18n="more.group_prices">Preise und Gutscheine</h2>
           <a class="more-item" href="#/alarme" data-more-id="alerts" data-click="openView" data-arg="alerts"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg><span data-i18n="more.alerts">Preisalarme</span></a>
@@ -18,6 +18,13 @@
           <a class="more-item" href="#/lagerorte" data-more-id="locations" data-click="openView" data-arg="locations"><svg class="ico" aria-hidden="true"><use href="#i-location"/></svg><span data-i18n="more.locations">Lagerorte</span></a>
           <a class="more-item" href="#/daten" data-more-id="data" data-click="openView" data-arg="data"><svg class="ico" aria-hidden="true"><use href="#i-import"/></svg><span data-i18n="more.data">Import und Export</span></a>
           <a class="more-item" href="#/bauliste" data-more-id="partslist" data-click="openTab" data-arg="partslist"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg><span data-i18n="more.partslist">Bauliste</span></a>
+        </section>
+        <section class="more-group" aria-labelledby="more-gr-account">
+          <h2 class="more-title" id="more-gr-account" data-i18n="more.group_account">Konto</h2>
+          <a class="more-item" href="#/konto" data-more-id="profile" data-click="openView" data-arg="profile"><svg class="ico" aria-hidden="true"><use href="#i-profile"/></svg><span data-i18n="more.profile">Konto &amp; Einstellungen</span></a>
+          <a class="more-item" href="#/haushalt" data-more-id="household" data-click="openView" data-arg="household"><svg class="ico" aria-hidden="true"><use href="#i-household"/></svg><span data-i18n="more.household">Haushalt</span></a>
+          <a class="more-item" href="#/freigaben" data-more-id="shares" data-click="openView" data-arg="shares"><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg><span data-i18n="more.shares">Freigaben</span></a>
+          <a class="more-item" href="#/android-app" data-more-id="app" data-click="openView" data-arg="app"><svg class="ico" aria-hidden="true"><use href="#i-app"/></svg><span data-i18n="more.app">Android-App</span></a>
         </section>
         <section class="more-group admin-only" aria-labelledby="more-gr-admin" hidden>
           <h2 class="more-title" id="more-gr-admin" data-i18n="more.group_admin">Verwaltung</h2>

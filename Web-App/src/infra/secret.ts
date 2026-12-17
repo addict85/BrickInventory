@@ -24,7 +24,7 @@ export function keyFile(): string {
   return config().dataKeyFile || path.join(APP_ROOT, 'keys', 'data-key');
 }
 
-/** The location used by older installations; it is part of every backup of data/. */
+/** The location used by older installations; it is part of every backup of data/, so the key leaves it. */
 function oldKeyFile(): string {
   return path.join(DATA_DIR, '.datenschluessel');
 }
@@ -66,17 +66,81 @@ function readKeyOrRenamed(file: string): Buffer | null {
   return found;
 }
 
-function warnAlterLocation(previous: string, fresh: string): void {
-  log.warn(
-    `⚠️  [secret] The data key lies in the data folder (${previous}) and so in every backup of data/. ` +
-      `Please move it: stop the server, move the file to ${fresh} (compose.yaml: ./keys/data-key) ` +
-      'and start again — steps in UPGRADE.md#datenschluessel-ort.',
-  );
+/** A key that has to stay in data/ is in every backup of it: in operation that ends the start
+ * (startup/database.ts turns this into StartRefused), elsewhere it is only warned about. */
+export class DataKeyInDataFolder extends Error {
+  override name = 'DataKeyInDataFolder';
+}
+
+function refuseOrWarn(why: string): void {
+  const message =
+    `[secret] ${why} It lies in every backup of data/ — start refused in operation. ` +
+    'Steps in UPGRADE.md#datenschluessel-ort.';
+  if (config().operation) throw new DataKeyInDataFolder(message);
+  log.warn(`⚠️  ${message}`);
+}
+
+/** Writes completely first, then links: link() never replaces a key a second process saved first,
+ * and nobody reads a half-written file. Returns the key that is now in the file. */
+function saveKey(file: string, key: Buffer): Buffer {
+  fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+  const tmp = `${file}.${process.pid}`;
+  fs.writeFileSync(tmp, key.toString('base64'), { mode: 0o600 });
+  try {
+    fs.linkSync(tmp, file);
+    return key;
+  } catch (e) {
+    // Only a faster second process is fine: a key that was never saved would lock away all secrets
+    // at the next start, so any other failure stops this one.
+    const theirs = readSecretKey(file);
+    if (!theirs) throw e;
+    return theirs;
+  } finally {
+    fs.rmSync(tmp, { force: true });
+  }
+}
+
+/** The key in data/ leaves it: moved to `file` when no copy outside data/ exists (`kept` null),
+ * deleted when one does. */
+function leaveDataFolder(previous: string, file: string, key: Buffer, kept: string | null): void {
+  if (!kept) {
+    // A Docker secret is the host's file; the server must not try to create it.
+    if (file.startsWith('/run/secrets/')) {
+      refuseOrWarn(`The data key lies in ${previous}, the Docker secret ${file} is missing.`);
+      return;
+    }
+    let saved: Buffer;
+    try {
+      saved = saveKey(file, key);
+    } catch (e) {
+      refuseOrWarn(`The data key lies in ${previous} and cannot be moved to ${file} (${(e as Error).message}).`);
+      return;
+    }
+    if (!saved.equals(key))
+      throw new Error(
+        `two different data keys: ${file} and ${previous}. Keep the valid one, remove the other (UPGRADE.md).`,
+      );
+  }
+  try {
+    fs.rmSync(previous);
+    log.warn(`⚠️  [secret] The data key moved out of the data folder: ${previous} removed, the key is ${kept ?? file}.`);
+  } catch (e) {
+    refuseOrWarn(`${previous} is a copy of the data key and cannot be deleted (${(e as Error).message}).`);
+  }
+}
+
+/** Warns about keys under names from before and takes the one in data/ out of it. */
+function settleOlder(file: string, previous: string, own: boolean, older: { f: string }[], k: Buffer): void {
+  const outside = older.filter(o => o.f !== previous);
+  if (!own && outside[0])
+    log.warn(`⚠️  [secret] ${file} is missing; using ${outside[0].f} (UPGRADE.md#schluessel-ordner).`);
+  for (const o of outside.slice(own ? 0 : 1)) log.warn(`⚠️  [secret] ${o.f} is a copy of ${file} — please delete it.`);
+  if (older.some(o => o.f === previous)) leaveDataFolder(previous, file, k, own ? file : (outside[0]?.f ?? null));
 }
 
 /** Order: DATA_KEY, the own file, a key under a name from before (with a warning); if
  * everything is missing, the own file is created. Older keys that differ stop the start:
- * guessing would lock away whatever the other one encrypted. */
+ * guessing would lock away whatever the other one encrypted. A key in data/ leaves it. */
 export function dataKey(): Buffer {
   if (S.loaded) return S.loaded;
   const env = config().dataKey;
@@ -100,43 +164,17 @@ export function dataKey(): Buffer {
       `two different data keys: ${file} and ${differing.f}. Keep the valid one, remove the other (UPGRADE.md).`,
     );
   if (k) {
-    older.forEach((o, i) => {
-      if (!own && i === 0) {
-        if (o.f === previous) warnAlterLocation(previous, file);
-        else log.warn(`⚠️  [secret] ${file} is missing; using ${o.f} (UPGRADE.md#schluessel-ordner).`);
-      } else {
-        const where = o.f === previous ? ' and lies in every backup of data/' : '';
-        log.warn(`⚠️  [secret] ${o.f} is a copy of ${file}${where} — please delete it.`);
-      }
-    });
+    settleOlder(file, previous, own !== null, older, k);
     S.loaded = k;
     return k;
   }
   // A missing Docker secret is a deployment error: a fresh key would lock away every stored secret.
   if (file.startsWith('/run/secrets/'))
     throw new Error(
-      `Docker secret ${file} missing: compose.data-key-secret.yaml expects ./geheimnisse/data_key (UPGRADE.md#datenschluessel-secret)`,
+      `Docker secret ${file} missing: compose.data-key-secret.yaml expects ./secrets/data_key (UPGRADE.md#datenschluessel-secret)`,
     );
-  const fresh = crypto.randomBytes(32);
-  fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
-  // Write completely first, then link: link() fails if a
-  // second process was faster, and nobody reads a half-written file.
-  const tmp = `${file}.${process.pid}`;
-  fs.writeFileSync(tmp, fresh.toString('base64'), { mode: 0o600 });
-  let result: Buffer = fresh;
-  try {
-    fs.linkSync(tmp, file);
-  } catch (e) {
-    // Only a faster second process is fine: a key that was never saved would lock away all secrets
-    // at the next start, so any other failure stops this one.
-    const theirs = readSecretKey(file);
-    if (!theirs) throw e;
-    result = theirs;
-  } finally {
-    fs.rmSync(tmp, { force: true });
-  }
-  S.loaded = result;
-  return result;
+  S.loaded = saveKey(file, crypto.randomBytes(32));
+  return S.loaded;
 }
 
 /** The previous key of a rotation: what only it opens stays readable until startup

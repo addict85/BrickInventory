@@ -10,10 +10,10 @@
  *      „TRUST_PROXY=docker“
  *   C  startBans() without the query on NODE_ENV → red: “outside production no ban, with an own password none”
  * Counter-checks (measured 04.11.2026):
- *   D  sitzungsGeheimnis() again with `!config().production` instead of
+ *   D  sessionSecretRule() again with `!config().production` instead of
  *      `config().entwicklung` → red: “without NODE_ENV no public
  *      session secret” (both cases start)
- *   E  the early call of sitzungsGeheimnis() deleted in starte() → red:
+ *   E  the early call of sessionSecretRule() deleted in starte() → red:
  *      the same check (the start only fails at the database, without a reason)
  *   G  the message on APP_BASE_URL deleted in server.ts → red: “without
  *      APP_BASE_URL in production …” (with the exception no message)
@@ -26,7 +26,7 @@
  * Counter-checks (measured 08.11.2026, each on its own):
  *   K  'change-me-to-a-long-random-string' deleted from PLACEHOLDER_SECRETS
  *      → red: “example value and too short session secret …”
- *   L  the minimum length deleted in sitzungsGeheimnis() → red: the same check
+ *   L  the minimum length deleted in sessionSecretRule() → red: the same check
  * Counter-checks (measured 14.12.2026, each on its own):
  *   M  the STRICT_ROLE branch removed in startBans() → red: “STRICT_ROLE=1 refuses ROLE=both …” (the
  *      process starts up to the database)

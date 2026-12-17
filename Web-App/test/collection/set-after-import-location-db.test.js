@@ -11,7 +11,7 @@
  *      and date”
  *   C  the targeted DELETE removed in importMinifigs → red: “a
  *      dropped minifigure goes, a typed-in one stays”
- *   D  in merkeSetTeile the merging per part and color removed → red:
+ *   D  in rememberSetPartRows() the merging per part and color removed → red:
  *      “build part and spare part of the same color” (ON CONFLICT DO UPDATE command
  *      cannot affect row a second time) and as a consequence the two parts tests
  *   E  (01.12.2026) importParts() counting the spare part into `pieces` → red: “build part and

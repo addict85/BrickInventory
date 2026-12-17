@@ -11,7 +11,7 @@
  *   C  check secondFactorRequired deleted in inboundLock → red:
  *      “an admin without a second factor is locked”, “password change” stays green
  *   D  (09.11.2026) in routes/pages.ts the image route again without
- *      requireLoginOrToken, inboundLock → red: both lock subtests for
+ *      requireSessionOrTokenForFiles, inboundLock → red: both lock subtests for
  *      /images/parts/probe.png (200 instead of 403)
  *
  * REQUIRE_DB=1.

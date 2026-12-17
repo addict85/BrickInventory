@@ -1,12 +1,11 @@
 import * as repo from './repository/partsList';
-import { blColorNumberFrom } from '../catalog';
 import { resolveImageLocal } from '../images';
 import { type RbSetPart, firstBlNumber } from '../externalSources';
 import { asIds, type Viewer, type ScopeInput, type ScopeInput as Scope } from '../household';
 import { isSparePart, colorId } from '../contract/input';
 import { summaryFresh } from './summary';
 import { clampPageSize, MAX_PAGE_SIZE, UNPAGED_LIMIT, SET_PARTS_MAX_PAGE_SIZE } from '../inventory';
-import { reportError, logAndContinue } from '../infra/error';
+import { reportError } from '../infra/error';
 import { Degradations } from '../infra/result';
 import { guestReading } from '../infra/accountContext';
 import { withVersion, withoutVersion } from '../contract/setNumber';
@@ -213,45 +212,12 @@ export async function partStatsQuery(k: PartsContext, userIdChoice: Viewer | Sco
   );
 }
 
+/** Reads only: the catalog sync is the one writer (csvSync loadBlColors). Before its first run
+ * the map is empty and `source` says so; the client then leaves the BrickLink color open. */
 export async function blColorMapQuery(k: PartsContext) {
-  // farbkarte() caches the map for ten minutes.
-  const chart = await k.finances.colorChart();
-  if (chart.size > 0) {
-    const map: Record<string, number> = {};
-    for (const [id, blId] of chart) map[id] = blId;
-    return { map, source: 'db' };
-  }
-  const key = await k.externalSources.sources.getRbKey();
-  if (!key) return { map: {}, source: 'empty' };
-  // If the fetch breaks off, the table is incomplete; `degraded` says so.
-  const ab = new Degradations();
-  // Typed, otherwise TypeScript would see `{}` as empty and `map[c.id] = …` as an error.
-  let page = 1,
-    map: Record<string, number> = {},
-    hasNext = true;
-  while (hasNext) {
-    const { status, body } = await ab.orElse(
-      'rebrickable_farben',
-      k.externalSources.sources.httpsGetRobust(
-        `https://rebrickable.com/api/v3/lego/colors/?page_size=200&page=${page}`,
-        { Authorization: `key ${key}` },
-        15000,
-      ),
-      { status: 0, body: '' },
-    );
-    if (status !== 200) break;
-    const data = JSON.parse(body);
-    for (const c of data.results || []) {
-      const blId = blColorNumberFrom(c);
-      if (blId != null) {
-        map[c.id] = blId;
-        k.catalog.rememberBlColorNumber(c.id, blId).catch(logAndContinue('parts:remember-bl-color-number'));
-      }
-    }
-    hasNext = !!data.next;
-    page++;
-  }
-  return { map, source: 'api', ...ab.detail() };
+  const map: Record<string, number> = {};
+  for (const [id, blId] of await k.catalog.blColorChart()) map[id] = blId;
+  return { map, source: Object.keys(map).length ? 'db' : 'empty' };
 }
 
 /** @param viewerId whose settings (currency) apply; `userId` says whose data is read.

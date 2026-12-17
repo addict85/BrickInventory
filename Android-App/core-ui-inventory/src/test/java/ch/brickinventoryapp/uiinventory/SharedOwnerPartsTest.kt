@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -149,10 +147,8 @@ class SharedOwnerPartsTest {
         val price = SetPriceView("75192-1", CurrencyCode.CHF, avgPrice = Money.fromText("899.00"))
         compose.setContent {
             BrickInventoryManagerTheme {
-                val retry = mutableIntStateOf(0)
-                val scope = rememberCoroutineScope()
                 LazyColumn {
-                    setDetailHeroImage(set, "https://img.example/75192.jpg", ImageLoader(compose.activity), retry, scope) { zoomed++ }
+                    setDetailHeroImage(set, "https://img.example/75192.jpg", ImageLoader(compose.activity)) { zoomed++ }
                     setDetailStatChips(set)
                     setDetailValueTiles(set, price, 20.0) { "CHF " + it?.toString() }
                     setDetailPriceSection(

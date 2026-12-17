@@ -20,7 +20,7 @@
  *      the same test (two at once)
  *   G  in verschoben() always count the attempts → red: “postponing
  *      only counts when it should”
- *   H  folgeplan() empty in the worker → red: “after a scheduled run
+ *   H  followUpPlan() empty in the worker → red: “after a scheduled run
  *      the next one is pending”
  *   I  in erledigt() the condition `status = 'running'` removed → red: “an
  *      aborted job stays aborted”

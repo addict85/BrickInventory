@@ -5,7 +5,7 @@
  * two billion each blow the `::int` of the quantity sum.
  *
  * Counter-checks (measured 10.11.2026):
- * - acquisitions.ts: mengeDesBestands again with `.catch(reportAndDeliver(…, null))`
+ * - src/collection/acquisitions.ts: holdingQuantity() again with `.catch(reportAndDeliver(…, null))`
  *   AND in db/transaction.ts (newTxStatus) `verdirbt: () => false` → red: “the cause arrives”
  *   (25P02 instead of 22003, the cleanup ran into the dead transaction).
  *   Only the old catch, guard active → green: the guard alone carries.

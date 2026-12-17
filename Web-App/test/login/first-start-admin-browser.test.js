@@ -20,7 +20,7 @@
  *      code at the field”
  *   F  the setup again in <div class="sform"> instead of <form> → red:
  *      “Enter in the code field confirms”
- *   G  in zeigeCodes the switch of the introduction removed → red: “correct
+ *   G  in showCodes() the switch of the introduction removed → red: “correct
  *      code shows the recovery codes” (introduction “Bitte jetzt …”)
  */
 const test = require('node:test');

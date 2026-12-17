@@ -8,7 +8,7 @@
  * Counter-checks (measured 09.11.2026):
  *   A  in server.ts `app.use('/api/v2', stepProtectionAtInbox)` deleted →
  *      red: “without a device key …” (plain text 200 instead of 403)
- *   B  in requireApiAdmin again `next()` instead of requireRelease() → red:
+ *   B  in requireAdmin again `next()` instead of requireRelease() → red:
  *      “administrator routes …” (/admin/cache-ttl 200 without approval)
  *   C  in resolveOne() the signature not checked (`passt = true`) → red:
  *      “a foreign signature …”
@@ -24,8 +24,8 @@
  *      from QR pairing …”
  *   I  in routes/api/settings.ts POST /settings without freigegeben() → red:
  *      “every administrator path …” (POST /settings without approval 200); the same per
- *      path for smtp-test, einrichtung and quelle-testen with `requireToken`
- *      instead of `requireAdmin`, for import and instructions without freigegeben()
+ *      path for smtp-test, einrichtung and quelle-testen with `access: 'login'`
+ *      instead of `'admin'`, for import and instructions without freigegeben()
  *   J  in /settings/raw `isAdmin(req)` instead of asAdmin() → red:
  *      „ohne Freigabe zeigt /settings/raw nur Kontowerte“
  *   K  (14.11.2026) in depositKey() `if (!widerrufen) return …` deleted and

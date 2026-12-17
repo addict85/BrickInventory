@@ -6,7 +6,6 @@ import * as overview from './overview';
 import * as priceHistory from './priceHistory';
 import * as valuationService from './calculation/valuation';
 import * as pieceValuation from './calculation/pieceValuation';
-import * as blLookup from './calculation/blLookup';
 import * as gainLossService from './calculation/profitLoss';
 import * as prices from './calculation/prices';
 import * as priceRunService from './priceRun';
@@ -62,7 +61,6 @@ export function createFinances(a: Omit<FinancesDependencies, 'compartments'>, in
       setState: bound(k)(prices.conditionForSet),
       emptyPriceCache: bound(k)(prices.emptyPriceCache),
       fetchPrice: bound(k)(prices.fetchPrice),
-      colorChart: bound(k)(blLookup.colorChart),
       fetchPriceForSet: bound(k)(priceRunService.fetchPriceForSet),
       purchasePriceFromInput: bound(k)(priceRule.purchasePriceFromInput),
       manualPurchasePrice: bound(k)(priceRule.manualPurchasePrice),

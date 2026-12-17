@@ -2,11 +2,13 @@
  * scripts/check-comment-symbols.js on planted files: a name in a comment must exist as code somewhere;
  * names in code, tests and SQL count as known, names that only occur in comments do not.
  *
- * Counter-checks (measured 12.12.2026, each alone):
+ * Counter-checks (measured 12.12.2026 and 16.12.2026, each alone):
  *   A  staleIn() skips every name (the known-check always true) → red: “a renamed field in a comment is reported”
  *   B  comment names counted as known (names from the comment text added) → red: “a renamed field in a comment is reported”
  *   C  the bare camelCase scan removed → red: “a bare camelCase word is checked, prose and JSDoc tags are not”
  *   D  the SQL/JSON words not read → red: “names from code, tests and SQL pass”
+ *   E  (16.12.2026) the scan of bare calls removed → red:
+ *      “a bare call names a function in any spelling, a plural in parentheses does not”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -57,4 +59,18 @@ test('a bare camelCase word is checked, prose and JSDoc tags are not', () => {
     ].join('\n'),
   });
   assert.deepEqual(stale, ['src/c.ts:1: `manuellesTeilAnlegen` names nothing in the code']);
+});
+
+test('a bare call names a function in any spelling, a plural in parentheses does not', () => {
+  const stale = check({
+    'src/d.ts': [
+      '/** Calls ladeSets() and Konto.pruefe(uid) before helper(k, uid); one item(s) per row. */',
+      'export function helper(k: number, uid: number) { return k + uid; }',
+    ].join('\n'),
+  });
+  assert.deepEqual(stale, [
+    'src/d.ts:1: `ladeSets` names nothing in the code',
+    'src/d.ts:1: `Konto` names nothing in the code',
+    'src/d.ts:1: `pruefe` names nothing in the code',
+  ]);
 });

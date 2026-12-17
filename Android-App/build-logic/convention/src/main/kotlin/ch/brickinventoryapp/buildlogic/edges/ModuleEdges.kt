@@ -50,16 +50,11 @@ object ModuleEdges {
     )
 
     /**
-     * Network and vault lie below the state. No area knows the network: address rules come as
-     * AddressRules (core-model). The vault only for the sign-in, which checks certificates itself.
+     * Network, vault, offline store and data layer lie below the state; no area knows them. Address rules come as
+     * AddressRules (core-model), trust as TrustRepository and LoginTrust, the rest through core-data-api;
+     * Hilt in the app brings the implementation.
      */
-    val depthCores: Map<String, Set<String>> = mapOf(
-        "core-network" to emptySet(),
-        "core-security" to setOf("feature-login"),
-        "core-offline" to emptySet(),
-        // The areas know the data layer only through core-data-api; Hilt in the app brings the implementation.
-        "core-data" to emptySet(),
-    )
+    val depthCores: Set<String> = setOf("core-network", "core-security", "core-offline", "core-data")
 
     /**
      * Core modules without Compose: state, data and everything below. A Compose type there would pull
@@ -140,7 +135,7 @@ object ModuleEdges {
             k.after == "core-contract" && k.of !in wireMarker ->
                 "${k.of} knows the wire format: only ${wireMarker.sorted().joinToString(" and ")} maps it"
             k.of.startsWith("feature-") && !k.after.startsWith("core-") -> "${k.of} depends on ${k.after}"
-            k.of.startsWith("feature-") && k.after in depthCores && k.of !in depthCores.getValue(k.after) ->
+            k.of.startsWith("feature-") && k.after in depthCores ->
                 "${k.of} depends on ${k.after}, which lies below the state"
             k.of.startsWith("core-") && k.after !in cores[k.of].orEmpty() ->
                 "layering of the core modules: ${k.of} depends on ${k.after}" +

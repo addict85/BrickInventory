@@ -12,7 +12,7 @@ import org.junit.Test
  *   b) reverseTest without the `implemented` lookup → red „a test with core-data-api …“
  *   c) `k.onlyTest -> null` removed → red „test edges below the module are allowed“
  *   d) the wire-format branch removed → red „only core-data knows the wire format“
- *   e) the depthCores branch without `k.of !in …` → red „core-security only for feature-login“
+ *   e) the depthCores branch removed → red „no area knows network, vault or data layer“
  *   f) core-network back in cores["core-state"] → red „core-state does not know the network“ and
  *      „the same violation is reported once“
  *   g) stateViewModelViolations without the second half → red „a listed ViewModel must exist“
@@ -79,8 +79,8 @@ class ModuleEdgesTest {
     ))
 
     @Test
-    fun `core-security only for feature-login, network and data never for an area`() = assertRows(listOf(
-        edge("feature-login", "core-security") to null,
+    fun `no area knows network, vault or data layer`() = assertRows(listOf(
+        edge("feature-login", "core-security") to "feature-login depends on core-security, which lies below the state",
         edge("feature-parts", "core-security") to "feature-parts depends on core-security, which lies below the state",
         edge("feature-login", "core-network") to "feature-login depends on core-network, which lies below the state",
         edge("feature-parts", "core-data") to "feature-parts depends on core-data, which lies below the state",

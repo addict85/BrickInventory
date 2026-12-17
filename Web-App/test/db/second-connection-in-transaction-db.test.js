@@ -5,14 +5,14 @@
  * Own system pool with the same role: what matters is the second connection.
  *
  * Counter-checks (measured 13.11.2026, each alone):
- *   A  in txStand() the line `throw new SecondConnectionInTransaction(…)` deleted → red:
+ *   A  in checkFrame() the line `throw new SecondConnectionInTransaction(…)` deleted → red:
  *      “system frame within an account transaction is rejected” and “… and the other way round: a request within a transaction of the system frame” (the
  *      query ran on another connection, pg_backend_pid differed)
- *   B  inTransaction back via txStand() (throws) → red: “inTransaction …”
+ *   B  inTransaction back via checkFrame() (throws) → red: “inTransaction …”
  *   C  in redeemInvitation() (src/household/household.ts) inSystemContext again
  *      only around the two getSetting() inside k.transact → red in
  *      test/db/rows-protection-db.test.js “whoever joins a household …” (SecondConnectionInTransaction)
- *   D  in txStand() the pool check deleted entirely → red: the first two
+ *   D  in checkFrame() the pool check deleted entirely → red: the first two
  *      (14.11.2026 again: now UnboundQuery instead of SecondConnectionInTransaction)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.

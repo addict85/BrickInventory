@@ -7,7 +7,7 @@
  *   A  deleteSetFor ignores the account selection (chosen = writable) → red “accounts can only narrow …”
  *      (own deletes the sub-account's set too). Without the cut against writeScope it stays green: no
  *      view reaches beyond the write scope today (household-db), the cut only guards that.
- *   B  deleteAll deletes the sets in writeScope(uid) instead of [uid] → red “delete everything …”
+ *   B  deleteEverythingOwn() deletes the sets in writeScope(uid) instead of [uid] → red “delete everything …”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL (content is emptied!).
  */

@@ -1,5 +1,5 @@
 /** Read-only shares (docs/sharing.md): the owner's routes under /shares, the guest's under /share.
- * The guest's are open at the entrance (PUBLIC_ROUTES) and check the guest session themselves. */
+ * The guest's are `access: 'guest'`: open at the entrance, their guard checks the guest session. */
 import { z } from 'zod';
 import { LANGUAGES } from '../infra/errorTexts';
 import { time, whole, wholes, added, query, Q, PAGE, PAGES_DETAIL, WITHOUT_BODY, stepUpProof } from './base';
@@ -434,57 +434,86 @@ const GUEST_WANTED_LIST = query({ search: Q.text(), condition: z.enum(['N', 'U',
 const GUEST_VALUATION_LIST = query({ search: Q.text(), sort: z.enum(['name', 'value', 'pnl', 'purchase']), ...PAGE });
 
 export const routes = {
-  'GET /api/v2/shares': { small: true, response: SharesResponse },
-  'POST /api/v2/shares': { ...NEW_SHARE, response: ShareResponse },
+  'GET /api/v2/shares': { access: 'login', small: true, response: SharesResponse },
+  'POST /api/v2/shares': { access: 'login', ...NEW_SHARE, response: ShareResponse },
   'POST /api/v2/shares/:id/extend': {
+    access: 'login',
     ...stepUpProof({ valid_days: z.number().int().min(1).max(365).optional() }),
     response: ShareResponse,
   },
-  'POST /api/v2/shares/:id/revoke': { input: WITHOUT_BODY, response: ShareResponse },
-  'POST /api/v2/shares/:id/resend': { input: WITHOUT_BODY, response: ShareResponse },
+  'POST /api/v2/shares/:id/revoke': { access: 'login', input: WITHOUT_BODY, response: ShareResponse },
+  'POST /api/v2/shares/:id/resend': { access: 'login', input: WITHOUT_BODY, response: ShareResponse },
 
   'POST /api/v2/share/open': {
+    access: 'public',
     input: z.strictObject({ token: TOKEN, client: GuestClient.optional() }),
     response: ShareCodeSent,
   },
   'POST /api/v2/share/confirm': {
+    access: 'public',
     input: z.strictObject({ token: TOKEN, code: z.string().max(16), client: GuestClient.optional() }),
     response: ShareConfirmed,
     secret: true,
   },
-  'POST /api/v2/share/logout': { input: WITHOUT_BODY, response: z.looseObject({ success: z.literal(true) }) },
-  'GET /api/v2/share/info': { small: true, response: GuestShareResponse },
-  'GET /api/v2/share/sets': { response: GuestSetsResponse, query: GUEST_SET_LIST },
-  'GET /api/v2/share/stats': { small: true, response: GuestStatsResponse },
-  'GET /api/v2/share/sets/:setNumber': { small: true, response: GuestSetResponse },
-  'GET /api/v2/share/sets/:setNumber/acquisitions': { small: true, response: GuestAcquisitionsResponse },
-  'GET /api/v2/share/sets/:setNumber/price-history': { small: true, response: GuestPriceHistoryResponse },
+  'POST /api/v2/share/logout': {
+    access: 'public',
+    input: WITHOUT_BODY,
+    response: z.looseObject({ success: z.literal(true) }),
+  },
+  'GET /api/v2/share/info': { access: 'guest', small: true, response: GuestShareResponse },
+  'GET /api/v2/share/sets': { access: 'guest', response: GuestSetsResponse, query: GUEST_SET_LIST },
+  'GET /api/v2/share/stats': { access: 'guest', small: true, response: GuestStatsResponse },
+  'GET /api/v2/share/sets/:setNumber': { access: 'guest', small: true, response: GuestSetResponse },
+  'GET /api/v2/share/sets/:setNumber/acquisitions': {
+    access: 'guest',
+    small: true,
+    response: GuestAcquisitionsResponse,
+  },
+  'GET /api/v2/share/sets/:setNumber/price-history': {
+    access: 'guest',
+    small: true,
+    response: GuestPriceHistoryResponse,
+  },
   // A guest set's instructions name these in `local_path` (src/shares/views.ts); clients open it as given.
-  'GET /api/v2/share/sets/:setNumber/instructions/:id': { kind: 'pdf', linked: true },
-  'GET /api/v2/share/sets/:setNumber/uploads/:id': { kind: 'pdf', linked: true },
-  'GET /api/v2/share/parts': { response: GuestPartsResponse, query: GUEST_PARTS_LIST },
-  'GET /api/v2/share/parts/stats': { small: true, response: GuestPartsStatsResponse },
-  'GET /api/v2/share/parts/colors': { small: true, response: GuestPartColorsResponse },
-  'GET /api/v2/share/parts/categories': { small: true, response: GuestPartCategoriesResponse },
-  'GET /api/v2/share/parts/manual': { response: GuestManualPartsResponse, query: GUEST_LIST },
-  'GET /api/v2/share/parts/:partNumber/:colorId': { small: true, response: GuestComponentResponse },
-  'GET /api/v2/share/minifigs': { response: GuestMinifigsResponse, query: GUEST_MINIFIG_LIST },
-  'GET /api/v2/share/minifigs/stats': { small: true, response: GuestMinifigStatsResponse },
-  'GET /api/v2/share/minifigs/manual': { response: GuestManualMinifigsResponse, query: GUEST_LIST },
-  'GET /api/v2/share/minifigs/:figNumber': { small: true, response: GuestComponentResponse },
-  'GET /api/v2/share/wanted': { response: GuestWantedResponse, query: GUEST_WANTED_LIST },
-  'GET /api/v2/share/wanted/:setNumber': { small: true, response: GuestWantedDetailResponse },
+  'GET /api/v2/share/sets/:setNumber/instructions/:id': { access: 'guest', kind: 'pdf', linked: true },
+  'GET /api/v2/share/sets/:setNumber/uploads/:id': { access: 'guest', kind: 'pdf', linked: true },
+  'GET /api/v2/share/parts': { access: 'guest', response: GuestPartsResponse, query: GUEST_PARTS_LIST },
+  'GET /api/v2/share/parts/stats': { access: 'guest', small: true, response: GuestPartsStatsResponse },
+  'GET /api/v2/share/parts/colors': { access: 'guest', small: true, response: GuestPartColorsResponse },
+  'GET /api/v2/share/parts/categories': { access: 'guest', small: true, response: GuestPartCategoriesResponse },
+  'GET /api/v2/share/parts/manual': { access: 'guest', response: GuestManualPartsResponse, query: GUEST_LIST },
+  'GET /api/v2/share/parts/:partNumber/:colorId': { access: 'guest', small: true, response: GuestComponentResponse },
+  'GET /api/v2/share/minifigs': { access: 'guest', response: GuestMinifigsResponse, query: GUEST_MINIFIG_LIST },
+  'GET /api/v2/share/minifigs/stats': { access: 'guest', small: true, response: GuestMinifigStatsResponse },
+  'GET /api/v2/share/minifigs/manual': { access: 'guest', response: GuestManualMinifigsResponse, query: GUEST_LIST },
+  'GET /api/v2/share/minifigs/:figNumber': { access: 'guest', small: true, response: GuestComponentResponse },
+  'GET /api/v2/share/wanted': { access: 'guest', response: GuestWantedResponse, query: GUEST_WANTED_LIST },
+  'GET /api/v2/share/wanted/:setNumber': { access: 'guest', small: true, response: GuestWantedDetailResponse },
   'GET /api/v2/share/finances': {
+    access: 'guest',
     response: GuestFinancesResponse,
     query: query({ ...PAGE }),
     deprecated:
       'Use GET /api/v2/share/finances/{sets,parts,minifigs,overview}, the views both guest clients read; ' +
       'no released client calls it. Dropped with API version 3.',
   },
-  'GET /api/v2/share/finances/sets': { response: GuestValuationSetsResponse, query: GUEST_VALUATION_LIST },
-  'GET /api/v2/share/finances/parts': { response: GuestValuationPartsResponse, query: GUEST_VALUATION_LIST },
-  'GET /api/v2/share/finances/minifigs': { response: GuestValuationMinifigsResponse, query: GUEST_VALUATION_LIST },
+  'GET /api/v2/share/finances/sets': {
+    access: 'guest',
+    response: GuestValuationSetsResponse,
+    query: GUEST_VALUATION_LIST,
+  },
+  'GET /api/v2/share/finances/parts': {
+    access: 'guest',
+    response: GuestValuationPartsResponse,
+    query: GUEST_VALUATION_LIST,
+  },
+  'GET /api/v2/share/finances/minifigs': {
+    access: 'guest',
+    response: GuestValuationMinifigsResponse,
+    query: GUEST_VALUATION_LIST,
+  },
   'GET /api/v2/share/finances/overview': {
+    access: 'guest',
     small: true,
     response: GuestFinanceOverviewResponse,
     query: query({ period: Q.text(20) }),

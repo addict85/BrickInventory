@@ -1,8 +1,8 @@
 /**
  * 320 px with 200 % text (page font and browser setting) in real Chrome: the page title in the header
- * does not run under the account button, the section tabs of the settings stand whole (wrapped, not cut
- * off at a scrolling edge), the account's jump bar keeps one scrolling row, and the bottom bar keeps one
- * row — icons only, each with its name as aria-label. On the desktop, the meta block of a tile (year,
+ * does not run under the account button, the section tabs of settings and account stand whole (wrapped,
+ * not cut off at a scrolling edge), and the bottom bar keeps one row — icons only, each with its name as
+ * aria-label. On the desktop, the meta block of a tile (year,
  * theme, badges, date, price) sits at the bottom, level with its neighbours in the row.
  *
  * Counter-checks (measured 08.12.2026, each alone):
@@ -12,13 +12,11 @@
  *      (“Erscheinungsbild … cut off”)
  *   C  the old two-row bar with names (flex 0 0 33.333 %) back → red: both (bar in 2 rows)
  *   D  i18n.js without aria-label on the tabs → red: both (icon without a name)
- *   E  styles.css `.sname` back with min-height:2.6em → red: “tiles: no blank line under a short name”
+ *   E  styles.css `.sname` back with min-height:2.6em → red: “tiles: the meta block sits at the bottom of the row” (two lines under «Titanic»)
  *
  * Counter-checks (17.12.2026, intended):
  *   F  `margin-top:auto` dropped from `:is(#gallery,#catalog-grid) .smeta` → red: “tiles: the meta block
  *      sits at the bottom of the row” (a one-line name pulls its meta block up)
- *   G  .account-nav back in the wrapping rule of `@container main (max-width: 15em)` → red: “320 px,
- *      page 200 %” and “320 px, browser 200 %” (Konto: Sprungleiste in 3 Zeilen)
  *
  * Without Chrome it is skipped. Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -37,12 +35,7 @@ const MEASURE = `(() => {
   const button = box(document.getElementById('btn-umenu'));
   for (const e of document.querySelectorAll('header .logo .brand, header .logo .header-view'))
     if (e.checkVisibility() && cross(box(e), button)) f.push('Kopf: «' + e.textContent.trim() + '» unter dem Kontoknopf');
-  // The account's jump bar is one row that scrolls sideways; wrapped it took three lines.
-  for (const nav of document.querySelectorAll('.tab.active .account-nav')) {
-    const rows = new Set([...nav.querySelectorAll('.settings-link')].map(a => Math.round(box(a).top))).size;
-    if (nav.checkVisibility() && rows > 1) f.push('Sprungleiste in ' + rows + ' Zeilen');
-  }
-  for (const nav of document.querySelectorAll('.tab.active .settings-nav')) {
+  for (const nav of document.querySelectorAll('.tab.active :is(.account-nav, .settings-nav)')) {
     if (!nav.checkVisibility()) continue;
     const n = box(nav);
     if (nav.scrollWidth > nav.clientWidth + 1) f.push('Abschnitte scrollen waagerecht');

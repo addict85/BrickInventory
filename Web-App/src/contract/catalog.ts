@@ -78,8 +78,9 @@ export const CatalogYearDistributionResponse = z.looseObject({
 export const BricklinkLinks = z.looseObject({ success: z.literal(true), links: z.record(z.string(), BrickLinkRef) });
 
 export const routes = {
-  'GET /api/v2/catalog/meta': { small: true, response: CatalogMetaResponse },
+  'GET /api/v2/catalog/meta': { access: 'login', small: true, response: CatalogMetaResponse },
   'GET /api/v2/catalog/sets': {
+    access: 'login',
     response: CatalogSetsResponse,
     query: query({
       q: Q.text(),
@@ -91,13 +92,15 @@ export const routes = {
       limit: outdated(Q.number(), 'page_size'),
     }),
   },
-  'GET /api/v2/catalog/sets/:setNumber': { response: CatalogSetDetailResponse },
+  'GET /api/v2/catalog/sets/:setNumber': { access: 'login', response: CatalogSetDetailResponse },
   'GET /api/v2/catalog/year-distribution': {
+    access: 'login',
     small: true,
     response: CatalogYearDistributionResponse,
     query: query({ q: Q.text(), theme_id: Q.numberOrEmpty, sort: Q.text(40) }),
   },
   'GET /api/v2/catalog/bricklink': {
+    access: 'login',
     response: BricklinkLinks,
     query: query({ sets: Q.text(4000) }),
     deprecated: 'No client calls it: every set row carries its `bricklink` link. Dropped with API version 3.',

@@ -2,6 +2,7 @@ package ch.brickinventoryapp.offline.testing
 
 import ch.brickinventoryapp.model.local.Local
 import ch.brickinventoryapp.model.local.StockKind
+import ch.brickinventoryapp.offline.CreatedSet
 import ch.brickinventoryapp.offline.Editing
 import ch.brickinventoryapp.offline.FilterColumns
 import ch.brickinventoryapp.offline.HeldItem
@@ -59,6 +60,7 @@ class OutboxStorage : Outbox {
     private val discarded = MutableStateFlow<List<Pair<String, DiscardedItem>>>(emptyList())
     private val held = MutableStateFlow<List<Pair<String, HeldItem>>>(emptyList())
     private val nextHeld = AtomicLong(100)
+    private val created = MutableStateFlow<List<Pair<String, CreatedSet>>>(emptyList())
 
     override fun count(area: String): Flow<Int> =
         item.map { l -> l.count { it.first == area } }.distinctUntilChanged()
@@ -86,18 +88,27 @@ class OutboxStorage : Outbox {
         item.value = emptyList()
         discarded.value = emptyList()
         held.value = emptyList()
+        created.value = emptyList()
     }
 
-    override suspend fun accept(area: String, id: Long, follow: Rebase?) = item.update { l ->
-        l.filterNot { it.second.id == id }.map { (a, z) ->
-            val e = z.editing
-            if (a == area && follow != null && e.entryKey == follow.entry && e.base == follow.from) {
-                a to z.copy(editing = e.rebased(follow.to))
-            } else {
-                a to z
+    override suspend fun accept(area: String, id: Long, follow: Rebase?, created: CreatedSet?) {
+        created?.let { c -> this.created.update { l -> l.filterNot { it.first == area && it.second.id == c.id } + (area to c) } }
+        item.update { l ->
+            l.filterNot { it.second.id == id }.map { (a, z) ->
+                val e = z.editing
+                if (a == area && follow != null && e.entryKey == follow.entry && e.base == follow.from) {
+                    a to z.copy(editing = e.rebased(follow.to))
+                } else {
+                    a to z
+                }
             }
         }
     }
+
+    override suspend fun createdSets(area: String): List<CreatedSet> = created.value.filter { it.first == area }.map { it.second }
+
+    override suspend fun adopted(area: String, id: String) =
+        created.update { l -> l.filterNot { it.first == area && it.second.id == id } }
 
     override suspend fun settle(area: String, id: Long, held: HeldItem?, discarded: DiscardedItem?) {
         discarded?.let { rememberDiscarded(area, it) }

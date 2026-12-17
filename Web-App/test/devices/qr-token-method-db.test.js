@@ -29,7 +29,7 @@ process.env.APP_BASE_URL = 'https://lego.example.org';
 const { buildAndRequire, testData } = require('../helpers/sources');
 const _req = buildAndRequire();
 const { noDb } = require('../helpers/db');
-// Read the address from server.ts — see einhaengung() in helpers/sources.js.
+// Read the address from server.ts — see mounting() in helpers/sources.js.
 const AUTH = require('../helpers/sources').mounting('auth');
 const db = testData();
 const express = require(path.join(ROOT, 'node_modules', 'express'));

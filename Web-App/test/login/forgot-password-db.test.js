@@ -7,7 +7,7 @@
  *
  * Second test: without APP_BASE_URL no reset link goes out, not even with NODE_ENV=development.
  * Counter-checks (25.10., measured):
- *   A  resetLinkMoeglich() always returns true → red: “reset link only with APP_BASE_URL, never from the Host header — even outside production”
+ *   A  mailBasisUrl() always returns an address → red: “reset link only with APP_BASE_URL, never from the Host header — even outside production”
  *   B  check only after the user search, with 200 for unknown ones → red: “reveals the e-mail"
  *   C  (01.11., measured) lock in forgot-password again only at NODE_ENV=production → red: “reset link only with APP_BASE_URL, never from the Host header — even outside production”
  * Third test, counter-checks (01.11., measured): pause condition removed in the UPDATE → red
@@ -23,13 +23,13 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..', '..');
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
-// Links in mails only exist with a fixed address (routes/auth.ts, getBaseUrl).
+// Links in mails only exist with a fixed address (src/infra/baseUrl.ts, mailBasisUrl).
 environment({ APP_BASE_URL: 'http://localhost' });
 environment({ SESSION_SECRET: 'test-secret-lang-genug-fuer-die-pruefung' });
 
 const _req = require('../helpers/sources').buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
-// Read the address from server.ts — see einhaengung() in helpers/sources.js.
+// Read the address from server.ts — see mounting() in helpers/sources.js.
 const AUTH = require('../helpers/sources').mounting('auth');
 const db = testData();
 const express = require(path.join(ROOT, 'node_modules', 'express'));

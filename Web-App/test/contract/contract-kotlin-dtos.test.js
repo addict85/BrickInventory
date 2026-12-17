@@ -7,16 +7,16 @@
  * Counter-checks (measured 14.11.2026):
  *   A  in ContractCatalog.kt the field year_min deleted from CatalogMetaResponse → red:
  *      “the checked-in Kotlin types are generated from openapi-v2.json”
- *   B  in the generator leerwert() without a branch for lists (always `null`) → red: “lists,
+ *   B  in the generator emptyValue() without a branch for lists (always `null`) → red: “lists,
  *      references …”, “a domain type replaces …” and A
  *   C  in the generator anyOf with null no longer nullable → red: “a field with a null branch …”
- *   D  in rumpffeld() the line for Z.NULL_SEND deleted → red: “an optional
+ *   D  in bodyField() the line for Z.NULL_SEND deleted → red: “an optional
  *      body field only goes out when set …”
- *   E  in vereine() required taken from the first form instead of from all → red:
+ *   E  in unite() required taken from the first form instead of from all → red:
  *      “shapes with the same name become one: fields merged, required only where all require it”
  *   F  in withSlotType() the domain type not inserted (String stays) → red: “a domain type
  *      replaces the text …”
- *   G  (15.11.2026) in klasse() `|| withoutEmptyValue(t)` deleted → red: “a required response field has no default, an optional one reads as its empty value” and “the checked-in Kotlin types …”
+ *   G  (15.11.2026) in responseType() `|| withoutEmptyValue(t)` deleted → red: “a required response field has no default, an optional one reads as its empty value” and “the checked-in Kotlin types …”
  *   H  (28.11.2026) in kind() a required response field again `= emptyValue(t)` → red: “a required
  *      response field has no default …”, “lists, references …” and the checked-in check
  *   I  in kind() the refusal of DEFAULTS for required fields deleted → red: “a default for a

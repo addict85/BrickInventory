@@ -1,10 +1,10 @@
 /**
  * is_admin of the access is a boolean on every path: token with scope
- * `voll` true, with `app` false; requireToken passes it on to req.apiUser like that.
+ * `voll` true, with `app` false; requireSessionOrToken passes it on to req.apiUser like that.
  *
  * Counter-checks (measured on 11.11.2026):
  *   A  in checkToken() back to `… ? 1 : 0` → red: both parts
- *   B  in requireToken `is_admin: user.is_admin ? 1 : 0` → red: “requireToken
+ *   B  in requireSessionOrToken `is_admin: user.is_admin ? 1 : 0` → red: “requireSessionOrToken
  *      passes a boolean on”
  */
 const test = require('node:test');
@@ -37,8 +37,8 @@ test('Verwalterrecht als boolean', { concurrency: 1 }, async t => {
     assert.equal((await A.checkToken(app)).user?.is_admin, false);
   });
 
-  await t.test('requireToken passes a boolean on', async () => {
-    const { requireToken } = _req('src/account/http/inbox.js').guardFor(
+  await t.test('requireSessionOrToken passes a boolean on', async () => {
+    const { requireSessionOrToken } = _req('src/account/http/inbox.js').guardFor(
       require('../helpers/sources').testServices().account,
     );
     for (const [token, want] of [
@@ -48,7 +48,7 @@ test('Verwalterrecht als boolean', { concurrency: 1 }, async t => {
       const req = { method: 'GET', path: '/x', headers: { authorization: `Bearer ${token}` }, ip: '127.0.0.1' };
       await new Promise((next, error) => {
         const res = { status: () => res, json: r => error(new Error(JSON.stringify(r))), setHeader: () => {} };
-        requireToken(req, res, next);
+        requireSessionOrToken(req, res, next);
       });
       assert.equal(req.apiUser.is_admin, want);
     }

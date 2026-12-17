@@ -15,16 +15,27 @@ import { COLUMNS_SORT, setsTable, tableRow } from '../../components/sets-table.j
 import { loadStats } from '../../components/metrics.js';
 import { galleryEmpty, galleryNoHits, gridCard } from '../../components/set-cards.js';
 import { viewState } from '../../core/view-state.js';
+import { stored } from '../../core/storage.js';
 
 /** @typedef {import('../../core/state.js').Tile} Tile */
 const collectionState = viewState(() => ({
-  curView: 'grid',
   page: 1,
   done: false,
   loadingMore: false,
   total: 0,
 }));
-const asTiles = () => collectionState.curView === 'grid' || phoneWidth();
+
+// A remembered click on cards or list wins everywhere. Without one every width starts with cards, as the guest
+// page does; the phone shows the toggle, so a large collection is one tap away from the compact rows.
+const VIEW_KEY = 'bim_gallery_view';
+/** @returns {'grid' | 'list'} */
+function currentView() {
+  const chosen = stored.get(VIEW_KEY);
+  return chosen === 'list' ? 'list' : 'grid';
+}
+// On the phone the list keeps the tile's markup as one compact row each: a table row would be a screen high.
+const asTiles = () => currentView() === 'grid' || phoneWidth();
+const tileClass = () => (currentView() === 'list' ? 'sgrid set-rows' : 'sgrid');
 
 /**
  * Takes over the condition aggregate from the server: recomputing it locally used the most recently
@@ -77,6 +88,7 @@ async function loadGalleryMore() {
     setGallerySets(gallerySets.concat(batch));
     if (gallerySets.length >= (collectionState.total || 0)) collectionState.done = true;
     appendGallery(batch);
+    showCount();
     kickGallerySentinel(); // see explanation there
   } catch (_) {
     /* silent: the sentinel tries again on the next scroll */
@@ -206,6 +218,16 @@ async function loadGallery(opts = {}) {
   if (scrollY != null) requestAnimationFrame(() => window.scrollTo({ top: scrollY, behavior: 'instant' }));
 }
 
+/** "120 of 400" under the loaded part: endless scrolling otherwise gives no idea how far the list goes. */
+function showCount() {
+  const el = G('gallery-count');
+  if (!el) return;
+  const n = gallerySets.length;
+  const total = Math.max(collectionState.total || 0, n);
+  el.hidden = !n;
+  el.textContent = n < total ? tRaw('gallery.count_partial', { shown: n, total }) : tRaw('gallery.count_all', { n });
+}
+
 function renderGallery() {
   // Filtering and sorting is done by the server (src/sets/read.ts) — this only draws what
   // is already loaded. Otherwise a filter would merely search the currently loaded page.
@@ -219,12 +241,13 @@ function renderGallery() {
   G('tab-gallery')?.classList.toggle('collection-empty', !list.length && !filtered);
   if (filtered)
     reportHits(list.length ? tRaw('match.sets', { n: collectionState.total || list.length }) : galleryNoHits(q));
+  showCount();
   if (!list.length) {
     setHtml(c, galleryEmpty(filtered, q));
     return;
   }
   if (asTiles()) {
-    setHtml(c, html`<div class="sgrid">${list.map(gridCard)}</div>`);
+    setHtml(c, html`<div class="${tileClass()}">${list.map(gridCard)}</div>`);
     observeLazyImages(c);
   } else {
     setHtml(c, setsTable(list));
@@ -255,22 +278,24 @@ function showFilterNumber() {
 atPhoneSwitch(() => {
   if (G('gallery')?.querySelector('.sgrid, .tw, .empty.empty-state:not(.error-state)')) renderGallery();
 });
-G('vg').onclick = () => {
-  collectionState.curView = 'grid';
-  G('vg').classList.add('active');
-  G('vl').classList.remove('active');
-  G('vg').setAttribute('aria-pressed', 'true');
-  G('vl').setAttribute('aria-pressed', 'false');
+/** The toggle shows the view in effect, also the phone's default before any click. */
+function showViewToggle() {
+  const list = currentView() === 'list';
+  G('vl').classList.toggle('active', list);
+  G('vg').classList.toggle('active', !list);
+  G('vl').setAttribute('aria-pressed', String(list));
+  G('vg').setAttribute('aria-pressed', String(!list));
+}
+/** @param {'grid' | 'list'} view */
+function chooseGalleryView(view) {
+  stored.set(VIEW_KEY, view);
+  showViewToggle();
   renderGallery();
-};
-G('vl').onclick = () => {
-  collectionState.curView = 'list';
-  G('vl').classList.add('active');
-  G('vg').classList.remove('active');
-  G('vl').setAttribute('aria-pressed', 'true');
-  G('vg').setAttribute('aria-pressed', 'false');
-  renderGallery();
-};
+}
+G('vg').onclick = () => chooseGalleryView('grid');
+G('vl').onclick = () => chooseGalleryView('list');
+showViewToggle();
+atPhoneSwitch(showViewToggle);
 // Search debounced by 250 ms: every keystroke reloads (search and sort are computed by the server) and
 // rebuilds the whole grid plus the lazy-image observer — noticeably choppy for large collections.
 G('gs').addEventListener('input', () => {

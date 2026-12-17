@@ -4,7 +4,7 @@
  * text is escaped, a raw string in the list throws.
  *
  * Counter-checks (measured 12.11.2026, each alone):
- *   A  in verbinde() the check for SicheresHtml replaced by `void x;` → red:
+ *   A  in joinHtml() the check for SafeHtml replaced by `void x;` → red:
  *      “a raw string throws” (it came through escaped and would not stand out)
  *   B  the separator appended without einsetzen() → red: “a separator as text is escaped”
  */

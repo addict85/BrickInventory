@@ -313,7 +313,7 @@ test('vouchers against a real database', { concurrency: 1 }, async t => {
     // ticket check removed → red „ohne Ticket kein PDF“; in redeemTicket() the
     // deletion left out → red „ein Ticket gilt einmal“; the comparison of the target
     // deleted → red „… nur für sein PDF“; (26.11.2026) a password check back into the
-    // release → red “the approval needs only the login”; protokolliere() removed → red
+    // release → red “the approval needs only the login”; rememberAdminAction() removed → red
     // „die Freigabe steht im Protokoll“; period set to -1 s → red „… 60 Sekunden“.
     await t.test('the PDF only with a one-time ticket from an approval', async () => {
       const list = await (await hole('/api/v2/vouchers', cookieGrandparent)).json();
@@ -484,7 +484,7 @@ test('vouchers against a real database', { concurrency: 1 }, async t => {
 
     // Counter-checks (measured 03.11.2026, each on its own): forOuter() again with
     // z.number/z.pin → red „die Liste zeigt nur das Ende“; (26.11.2026) a password check
-    // back into /plaintext → red “… the plain text with the login …”; protokolliere()
+    // back into /plaintext → red “… the plain text with the login …”; rememberAdminAction()
     // removed → red „… steht im Protokoll“.
     await t.test('the list shows only the end, the plain text with the login, and it is in the log', async () => {
       const list = (await (await hole('/api/v2/vouchers', cookieGrandparent)).json()).vouchers;

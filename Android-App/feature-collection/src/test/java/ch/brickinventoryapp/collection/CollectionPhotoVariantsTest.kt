@@ -13,6 +13,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -111,19 +112,21 @@ class CollectionPhotoVariantsTest {
         design: String = "classic",
         dark: Boolean = false,
         language: String? = PhotoStudio.GERMAN,
-        font: Float = 1f
+        font: Float = 1f,
+        device: String = "phone",
     ) {
         val vm = world.gallery().also { it.loadSets() }
         studio.show(
             name,
             design,
             dark,
+            device = device,
             language = language,
             font = font,
             ready = galleryDone(vm),
             condition = { vm.galleryState.value }
         ) { Gallery(vm) }
-        studio.photo(name, design, dark)
+        studio.photo(name, design, dark, device)
     }
 
     private fun detailPhoto(
@@ -460,12 +463,25 @@ class CollectionPhotoVariantsTest {
         studio.photo("gallery-font200", device = "tablet")
     }
 
+    /**
+     * A phone across: every set fits the grid's height, so the add button never sits on one cut off.
+     * Counter-check: `tooTall` left out of the row choice in GalleryRaster → red “Millennium Falcon taller …”
+     * (three 4:3 tiles side by side stood higher than the grid).
+     */
     @Test
     fun galleryAcross() {
         val vm = world.gallery().also { it.loadSets() }
         studio.show("gallery", device = "landscape", ready = galleryDone(vm), condition = { vm.galleryState.value }) { Gallery(vm) }
         studio.photo("gallery", device = "landscape")
+        val grid = compose.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().maxOf { it.boundsInRoot.height }
+        val card = compose.onAllNodes(hasText("Millennium Falcon", substring = true) and hasClickAction())
+            // size, not boundsInRoot: the grid clips, a cut-off tile would look exactly as high as the grid.
+            .fetchSemanticsNodes().maxOf { it.size.height.toFloat() }
+        Assert.assertTrue("Millennium Falcon taller than the grid ($card > $grid)", card <= grid)
     }
+
+    /** Across at 200 %: rows, figures and search stay usable in the low window. */
+    @Test fun galleryAcrossFont200() = galleryPhoto("gallery-font200", font = 2.0f, device = "landscape")
 
     // ── Scanner, barcode and purchases ──
 

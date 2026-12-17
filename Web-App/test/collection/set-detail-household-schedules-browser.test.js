@@ -5,15 +5,15 @@
  * is told by the counter-checks.
  *
  * Counter-checks (measured 12.11.2026, each on its own, bundle rebuilt):
- *   A  in mengenBlock() `if (!inHousehold(set))` to `if (true)` → red:
+ *   A  in quantityBlock() `if (!inHousehold(set))` to `if (true)` → red:
  *      “set detail in the household, schedules, tiles” (no row per account)
  *   B  in untertitel() again only the foreign accounts → red: same place
  *      („Konto: …_kind“ instead of „Konten: r19_… (ich), …_kind“)
- *   C  ladeSetNachtraege(sn) removed in frischeDetailAuf() → red: same place
+ *   C  loadSetFollowups(sn) removed in refreshDetail() → red: same place
  *      (chart still names 205,00 €)
  *   D  owner_user_id left out in quantityPerAccount() → red: same place (toast
  *      names the own purchase of 01.06.)
- *   E  reportAtField() removed in frischeDetailAuf() → red: same place (no
+ *   E  reportAtField() removed in refreshDetail() → red: same place (no
  *      „Gespeichert ✓“)
  *   F  in monitor.js the schedule fields back into the services table → red:
  *      “set detail in the household, schedules, tiles” (fields under background jobs)

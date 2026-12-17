@@ -15,7 +15,6 @@ export {
   firstBlNumber,
   firstZipFile,
   readHistory,
-  parseThrottleWait,
   rbPage,
   readDailyRates,
 } from './sources';

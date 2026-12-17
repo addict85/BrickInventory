@@ -60,6 +60,11 @@ public fun ProductImage(
     imageBackground: Boolean = false,
     /** Padding of the image to the edge of its area; the background reaches to the edge. */
     innerGap: Dp = 0.dp,
+    /**
+     * Ask once more, [RETRY_AFTER_ERROR_MS] after the first error, before [onState] sees it: right after a set is
+     * entered the server often has not written the file yet, and Coil never retries a failed request itself.
+     */
+    retryAfterError: Boolean = false,
 ) {
     // Keyed on the target, not the request: a freshly built ImageRequest per
     // composition would otherwise reset the state constantly.
@@ -67,6 +72,7 @@ public fun ProductImage(
     var loaded by remember(target) { mutableStateOf(false) }
     // A new attempt rebuilds the AsyncImage: Coil never asks again for a request that failed.
     var attempt by remember(target) { mutableIntStateOf(0) }
+    var retried by remember(target) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     // In the dark theme a dark surface from the theme instead of muted white: a light-gray
@@ -93,8 +99,13 @@ public fun ProductImage(
                         loaded = st is AsyncImagePainter.State.Success
                         // Throttled by the server: wait as asked and try the same address again. Passed on,
                         // the caller fell back to the full resolution, which the same budget refuses, and
-                        // the tile stayed empty until it was scrolled away.
-                        val wait = (st as? AsyncImagePainter.State.Error)?.let { throttledFor(it.result.throwable) }
+                        // the tile stayed empty until it was scrolled away. Any other error waits
+                        // one short retry if the caller asked for it (retryAfterError).
+                        val error = (st as? AsyncImagePainter.State.Error)?.result?.throwable
+                        val throttled = error?.let(::throttledFor)
+                        val once = error != null && throttled == null && retryAfterError && !retried
+                        if (once) retried = true
+                        val wait = throttled ?: RETRY_AFTER_ERROR_MS.takeIf { once }
                         if (wait != null) {
                             scope.launch {
                                 delay(wait)
@@ -127,6 +138,7 @@ private const val HTTP_UNAVAILABLE = 503
 private const val THROTTLE_MIN_MS = 2_000L
 private const val THROTTLE_DEFAULT_MS = 30_000L
 private const val THROTTLE_MAX_MS = 10 * 60_000L
+internal const val RETRY_AFTER_ERROR_MS = 1_000L
 
 /** The background of set images: white like their own background. */
 internal val IMAGE_BACKGROUND = Color.White

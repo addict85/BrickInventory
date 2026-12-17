@@ -21,6 +21,7 @@
     { "rule": "No inline styles in the UI", "file": "biome/ui-inline-style.grit", "tool": "npm run lint (Biome plugin)", "counter_check": "el.style.display = 'none' → lint red" },
     { "rule": "Markup only through setHtml()/insertHtml()", "file": "biome/ui-markup.grit", "tool": "npm run lint (Biome plugin)", "counter_check": "el.innerHTML = s in public/js → lint red" },
     { "rule": "rawHtml() only with a literal", "file": "biome/ui-raw-html.grit", "tool": "npm run lint (Biome plugin)", "counter_check": "rawHtml(text) with a variable → lint red" },
+    { "rule": "An address starting a URL attribute in html`` goes through safeUrl()", "file": "biome/ui-url-attributes.grit", "tool": "npm run lint (Biome plugin)", "counter_check": "html`<a href=\"${to}\">` in public/js → lint red" },
     { "rule": "Browser storage only through core/storage.js", "file": "biome/ui-storage.grit", "tool": "npm run lint (Biome plugin)", "counter_check": "localStorage.getItem() in a view → lint red" },
     { "rule": "Module state in one viewState() object", "file": "biome/view-state.grit", "tool": "npm run lint (Biome plugin)", "counter_check": "a module-level let in a view → lint red" },
     { "rule": "API contract against a running server", "file": "scripts/check-api-contract.js", "tool": "npm run check-contract (by hand)", "counter_check": "a GET route answering a field its schema lacks → script exit 1" },
