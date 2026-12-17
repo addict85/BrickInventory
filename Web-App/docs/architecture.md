@@ -138,6 +138,10 @@ Unter allen liegt der Kern im Wurzelordner (`ACCOUNT_KERNEL`: `context.ts`, `rea
 `account-kernel-below-sub-areas` und `account-sub-areas-reach-only-the-kernel`. Die
 HTTP-Seite (`account/http/`) nimmt `AccountEdge` (`account`, `login`, `accesses`).
 
+Eine Fassade bleibt schmal: `scripts/check-facade-width.js` (in `npm run lint`) zählt die
+Dienste jeder `area.ts` und lässt höchstens 30 zu. Breitere Bereiche stehen dort in `WIDER`
+mit ihrer heutigen Breite; ein Eintrag darf nur sinken.
+
 ## Aufrufrahmen
 
 „Wer fragt“ steht an einer Stelle, im Aufrufrahmen (`src/infra/accountContext.ts`,
