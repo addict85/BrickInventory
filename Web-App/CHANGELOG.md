@@ -30,6 +30,13 @@ dazu die Fassung (`release`).
   Migration 0050 (UPGRADE.md, „Stichtag Migration 0050“).
 - `scripts/` ist geordnet (`checks/`, `generate/`, `ops/`); die Betriebsskripte laufen unter
   `scripts/ops/…`, der alte Pfad leitet bis 2.0.0 weiter.
+- `.env.example` beginnt mit dem Pflichtteil (Host, Proxy davor, Images; Geheimnisse und CA über
+  die Skripte); alles andere steht unter „Feineinstellungen“. `PG_POOL_MIN`, `PG_IDLE_MS`,
+  `PG_CONN_MS`, `PG_IDLE_TX_MS` und `PG_LOCK_MS` sind feste Werte im Code; noch gesetzt nennt der
+  Start sie, statt abzubrechen.
+- Neu: `CONTRACT_SAMPLE_PERCENT` (Vorgabe 1): so viele Antworten prüft der Server nach dem Senden
+  gegen den Vertrag und zählt Abweichungen (`contract_response_mismatch_total`). Logzeilen, die
+  `app_logs` unter Last nicht mehr aufnimmt, zählt `app_logs_dropped_total`.
 
 ## Jüngste Fassung
 
