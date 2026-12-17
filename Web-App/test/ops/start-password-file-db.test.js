@@ -4,10 +4,10 @@
  * the first own password change the file disappears.
  *
  * Counter-checks (measured 09.11.2026, each on its own):
- *   A  in createStartAdmin() (src/account/startAdmin.ts) the password additionally output via
+ *   A  in createStartAdmin() (src/account/registration/startAdmin.ts) the password additionally output via
  *      console.log → red: “the log names the path, not the password”
  *   B  in writeStartPassword() `mode: 0o644` → red: “only the service can read it”
- *   C  in changeOwnPassword() (src/account/accounts.ts) startPasswordDone()
+ *   C  in changeOwnPassword() (src/account/accounts/accounts.ts) startPasswordDone()
  *      deleted → red: “the first password change deletes the file”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL (the schema is created anew).
@@ -64,7 +64,7 @@ test('initial password in a file instead of the log', async t => {
 
   await t.test("the file carries the account's password", async () => {
     assert.equal(name, 'admin');
-    assert.ok(await _req('src/account/passwordHash.js').passwordFits(password, admin.password_hash));
+    assert.ok(await _req('src/account/credentials/passwordHash.js').passwordFits(password, admin.password_hash));
     assert.equal(admin.must_change_password, true);
   });
   await t.test('only the service can read it', () => {
@@ -76,7 +76,7 @@ test('initial password in a file instead of the log', async t => {
     assert.ok(!log.includes(password), 'password in the log');
   });
   await t.test('the first password change deletes the file', async () => {
-    await _req('src/account/accounts.js').changeOwnPassword(admin.id, 'ein-neues-langes-Passwort-42');
+    await _req('src/account/accounts/accounts.js').changeOwnPassword(admin.id, 'ein-neues-langes-Passwort-42');
     assert.equal(fs.existsSync(file), false);
   });
 });

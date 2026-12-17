@@ -43,6 +43,7 @@ verlangt, dass jede dort genannte Datei auch hier vorkommt.
 | `scripts/check-comment-symbols.js` | `npm run lint` | in Kommentaren genannte Namen gibt es noch, auch blosse Aufrufe und die Gegenproben in Testköpfen | `// siehe ladeSets()` nach der Umbenennung |
 | `scripts/check-counter-checks.js` | `npm run lint` | jede Gegenprobe im Testkopf nennt einen existierenden Test | `→ red: “ein Test, den es nicht gibt”` |
 | `scripts/check-deprecated.js` | `npm run typecheck:frontend` | die Oberfläche liest kein veraltetes Vertragsfeld | `settings.price_cache_ttl` in `public/js` |
+| `scripts/check-facade-width.js` | `npm run lint` | eine Fassade (`area.ts`) hat höchstens 30 Dienste; breitere Bereiche stehen in `WIDER` und dürfen nur schrumpfen | fünf Dienste mehr in `src/account/login/area.ts` |
 | `scripts/check-imports.js` | `npm run lint` | eine Importanweisung pro Modul | zwei Wert-Importe aus derselben Datei |
 | `scripts/check-locale-texts.js` | `npm run lint` | Oberflächentexte: Menüpfade, alte Namen, keine toten Schlüssel | ein Schlüssel, den kein Code liest |
 | `scripts/check-security-doc.js` | `npm run lint` | Zahlen in `docs/SICHERHEIT.md` gleich dem Code | eine markierte Zahl nur im Dokument geändert |

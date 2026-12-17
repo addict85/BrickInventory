@@ -6,7 +6,7 @@ import { asSystem, bound, type Context } from '../infra/area';
 import * as management from './repository/management';
 import type { SettingsServices } from '../settings';
 import type { JobsServices } from '../jobQueue';
-import type { AccountServices } from '../account';
+import type { AccountAdminServices, AccountServices } from '../account';
 import type { FactorsServices } from '../factors';
 import type { IdempotencyServices } from '../idempotency';
 import type { CatalogServices } from '../catalog';
@@ -26,6 +26,7 @@ export interface ManagementDependencies {
   settings: SettingsServices;
   jobQueue: JobsServices;
   account: AccountServices;
+  accountAdmin: AccountAdminServices;
   factors: FactorsServices;
   idempotency: IdempotencyServices;
   catalog: CatalogServices;

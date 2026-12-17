@@ -56,9 +56,9 @@ test('accesses end completely or not at all', { concurrency: 1 }, async t => {
   if (!(await dataOrSkip(t, _req, { runMigrate: false }))) return;
   t.after(() => db.pool.end().catch(() => {}));
   const uid = await seed();
-  const K = _req('src/account/accounts.js');
+  const K = _req('src/account/accounts/accounts.js');
   const A = _req('src/account/deviceAuth/deviceToken.js');
-  const accessExpiry = _req('src/account/accessEnd.js');
+  const accessExpiry = _req('src/account/accesses/accessEnd.js');
   const tokens = async () =>
     (await db.all('SELECT token FROM api_tokens WHERE user_id=$1 ORDER BY token', [uid])).map(row => row.token);
   const state = () => db.get('SELECT password_hash, session_version FROM users WHERE id=$1', [uid]);

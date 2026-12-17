@@ -20,7 +20,7 @@ process.env.DATA_KEY_FILE = path.join(lock, 'datei', 'unter', 'datenschluessel')
 
 const { buildAndRequire } = require('../helpers/sources');
 const _req = buildAndRequire();
-const limiter = _req('src/account/loginLimiter.js');
+const limiter = _req('src/account/credentials/loginLimiter.js');
 
 test('without a data key the login brake refuses instead of hashing unkeyed', async () => {
   await assert.rejects(

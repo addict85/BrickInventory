@@ -1,6 +1,6 @@
 /**
  * An administrator resets password or second factor of another account, deactivates it,
- * revokes the role or deletes it (routes/auth/users.ts, src/account/adminActions.ts).
+ * revokes the role or deletes it (routes/auth/users.ts, src/account/admin/adminActions.ts).
  * Password and factor only apply after 24 hours for every account, the rest if the target is
  * an administrator (or just was), in the cleanup run; a login of the target (password, passkey,
  * QR collection) or the link from its mail cancels it. Via the real routes and the runtime role.
@@ -40,7 +40,7 @@ const { dataOrSkip } = require('../helpers/db');
 const { testServer } = require('../helpers/server');
 const { until } = require('../helpers/time');
 const db = S.testData();
-const { hashPassword, passwordFits } = _req('src/account/passwordHash.js');
+const { hashPassword, passwordFits } = _req('src/account/credentials/passwordHash.js');
 const zf = _req('src/factors/secondFactor.js');
 const { decrypt } = _req('src/infra/secret.js');
 /** A real second factor; the recovery codes come back. */
@@ -130,7 +130,7 @@ test('admin takes over an account', { concurrency: 1, timeout: 180_000 }, async 
   const factor = uid => db.run(`INSERT INTO second_factor (user_id, secret, active) VALUES ($1, 'x', true)`, [uid]);
   const due = async uid => {
     await db.run(`UPDATE admin_takeovers SET effective_at = NOW() - INTERVAL '1 minute' WHERE target_id = $1`, [uid]);
-    return _req('src/account/adminActions.js').runDueTakeoversFrom();
+    return _req('src/account/admin/adminActions.js').runDueTakeoversFrom();
   };
   const open = async uid =>
     (await db.all('SELECT type FROM admin_takeovers WHERE target_id = $1 ORDER BY type', [uid])).map(row => row.type);
@@ -182,7 +182,7 @@ test('admin takes over an account', { concurrency: 1, timeout: 180_000 }, async 
     const f = await callFn('DELETE', `/users/${vw}/second-factor`, { admin_password: PASS });
     for (const r of [p, f]) inTime(r);
     assert.deepEqual(await state(vw), { tokens: 1, sessions: 1, factor: 1, newPassword: false });
-    assert.equal(await _req('src/account/adminActions.js').runDueTakeoversFrom(), 0, 'before the deadline');
+    assert.equal(await _req('src/account/admin/adminActions.js').runDueTakeoversFrom(), 0, 'before the deadline');
     assert.equal(await due(vw), 2);
     assert.deepEqual(await state(vw), { tokens: 0, sessions: 0, factor: 0, newPassword: true });
     assert.deepEqual(await open(vw), []);
@@ -266,7 +266,7 @@ test('admin takes over an account', { concurrency: 1, timeout: 180_000 }, async 
     assert.deepEqual([(await accounts(vw8)).is_active, (await state(vw8)).newPassword], [false, false]);
     // b) deactivated another way since the announcement
     inTime(await callFn('PUT', `/users/${vw9}/password`, { password: NEW, admin_password: PASS }));
-    await S.asAccount(chef, () => _req('src/account/adminActions.js').persistActive(chef, vw9, false), {
+    await S.asAccount(chef, () => _req('src/account/admin/adminActions.js').persistActive(chef, vw9, false), {
       admin: true,
     });
     await due(vw9);

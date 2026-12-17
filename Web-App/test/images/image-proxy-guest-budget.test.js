@@ -18,7 +18,7 @@ S.replaceServices('images', { setNumberInScope: async () => true });
 test('guest image fetches count against the share', async t => {
   const express = require('express');
   const passThroughImage = (...a) => _req('src/images/http/imageProxy.js').passThroughImage(S.testServices(), ...a);
-  const { countRequest } = _req('src/account/loginLimiter.js');
+  const { countRequest } = _req('src/account/credentials/loginLimiter.js');
   const OWNER = 900_000 + (process.pid % 1000);
   const SHARE = `share:${process.pid}`;
 

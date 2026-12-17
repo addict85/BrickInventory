@@ -1,6 +1,6 @@
 /** What happens after a successful check: issue token, change password, create QR access. The routes in routes/auth.ts
  * check, call and respond; session and cookie stay there, because they hang on the request. */
-import * as K from './accounts';
+import * as K from '../accounts';
 import {
   createToken,
   runtimeDays,
@@ -10,15 +10,15 @@ import {
   tokenScope,
   QR_TTL_MS,
   createQrPairing,
-} from './deviceAuth';
-import { hintInBackground } from './accountNotice';
-import { hintWithoutBaseUrl, viaTls } from '../infra/baseUrl';
-import { tlsState } from '../infra/tlsRoot';
-import { leafFingerprint } from '../infra/tlsLeaf';
-import { failDomain } from '../infra/errorTexts';
-import { passwordLack } from './passwordRule';
-import { attempts, valueOr } from '../infra/result';
-import type { AccountContext } from './context';
+} from '../deviceAuth';
+import { hintInBackground } from '../accountNotice';
+import { hintWithoutBaseUrl, viaTls } from '../../infra/baseUrl';
+import { tlsState } from '../../infra/tlsRoot';
+import { leafFingerprint } from '../../infra/tlsLeaf';
+import { failDomain } from '../../infra/errorTexts';
+import { passwordLack } from '../credentials';
+import { attempts, valueOr } from '../../infra/result';
+import type { AccountContext } from '../context';
 
 export type SignedIn = { id: number | string; username: string; is_admin: boolean; must_change_password?: boolean };
 /** What the token should be called and how long it applies; the contract checks both login paths. */

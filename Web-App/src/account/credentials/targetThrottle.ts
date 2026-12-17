@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { countRequest } from './loginLimiter';
-import type { AccountContext } from './context';
+import type { AccountContext } from '../context';
 
 /** Per TARGET ADDRESS, not per sender: via changing IP addresses a
  * stranger could otherwise flood a mailbox. The hash is counted so that the counter table

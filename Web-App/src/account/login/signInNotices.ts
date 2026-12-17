@@ -1,12 +1,12 @@
 /** New-device notices: the database writes them (migration 0151), the web process may only drop the
  * one of a device it recognises, and the jobs service sends the rest. */
-import { log } from '../infra/log';
-import { inSystemContext } from '../infra/accountContext';
-import { reportError } from '../infra/error';
-import { lockToken } from './accountLock';
-import { sessionDigest } from './session';
-import type { AccountContext } from './context';
-import type { SignInNotice } from './repository/signInNotices';
+import { log } from '../../infra/log';
+import { inSystemContext } from '../../infra/accountContext';
+import { reportError } from '../../infra/error';
+import { lockToken } from '../accountLock';
+import { sessionDigest } from '../session';
+import type { AccountContext } from '../context';
+import type { SignInNotice } from '../repository/signInNotices';
 
 /** Long enough for confirm_known_device() of the same sign-in to drop the notice first. */
 const NOTICE_WAIT_S = 120;

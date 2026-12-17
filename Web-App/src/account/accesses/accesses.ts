@@ -1,11 +1,11 @@
 /** The app accesses of an account in the settings: read and end one or
  * all others. The token cache would otherwise still apply briefly. */
 import { createHash } from 'node:crypto';
-import { hintInBackground } from './accountNotice';
-import { emptyTokenCache } from './deviceAuth';
-import { sessionDigest, sessionDeadlines, sessionIdleMs, increaseSessionVersion } from './session';
+import { hintInBackground } from '../accountNotice';
+import { emptyTokenCache } from '../deviceAuth';
+import { sessionDigest, sessionDeadlines, sessionIdleMs, increaseSessionVersion } from '../session';
 import { withAccessEnd } from './accessEnd';
-import type { AccountContext } from './context';
+import type { AccountContext } from '../context';
 
 /** `request_bound`: the family signs every request with its device key; an unbound one works with the token
  * alone, which the owner should see before REQUEST_PROOF_REQUIRED_FROM ends it. */

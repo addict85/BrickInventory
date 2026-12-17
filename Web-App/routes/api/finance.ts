@@ -19,8 +19,8 @@ function translated<T extends { error?: unknown; error_code?: unknown }>(
   );
 }
 
-export function buildFinanceRouter(d: Pick<Services, 'account' | 'finances'>) {
-  const router = contractRouter('/api/v2', accessGuards(d.account));
+export function buildFinanceRouter(d: Pick<Services, 'account' | 'login' | 'accesses' | 'finances'>) {
+  const router = contractRouter('/api/v2', accessGuards(d));
 
   router.endpoint('GET /api/v2/finance/valuation', async req => {
     const data = await d.finances.valueSets(req.apiUser.user_id, viewOf(req));

@@ -1,14 +1,14 @@
 /** Registration, new confirmation link and forgotten password. Every path answers the same whether the account exists
  * or not; the feedback goes by mail to the address, not to the requester. */
 import crypto from 'node:crypto';
-import { logAndContinue, reportAndDeliver } from '../infra/error';
-import { mailBasisUrl } from '../infra/baseUrl';
-import { inSystemContext } from '../infra/accountContext';
-import { tokenDigest } from './deviceAuth';
-import { computeHowRegistration, register } from './accounts';
-import { targetThrottled } from './targetThrottle';
-import { asDuplicate, type Language } from '../infra/errorTexts';
-import type { AccountContext } from './context';
+import { logAndContinue, reportAndDeliver } from '../../infra/error';
+import { mailBasisUrl } from '../../infra/baseUrl';
+import { inSystemContext } from '../../infra/accountContext';
+import { tokenDigest } from '../deviceAuth';
+import { computeHowRegistration, register } from '../accounts';
+import { targetThrottled } from '../credentials';
+import { asDuplicate, type Language } from '../../infra/errorTexts';
+import type { AccountContext } from '../context';
 
 const HOUR_MS = 60 * 60 * 1000;
 const RESET_VALID_MIN = 60,

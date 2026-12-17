@@ -43,4 +43,20 @@ const FINANCE_LAYERS = [
   'profitLoss',
 ];
 
-module.exports = { LEVELS, FINANCE_LAYERS };
+/** The sub-areas of src/account, from bottom to top: each imports only lower ones. Below all of them
+ * sits the kernel (ACCOUNT_KERNEL); area.ts, index.ts and the side runs at the root sit above. */
+const ACCOUNT_LAYERS = [
+  'credentials',
+  'session',
+  'deviceAuth',
+  'accesses',
+  'accounts',
+  'login',
+  'registration',
+  'admin',
+];
+
+/** Files at the root of src/account every sub-area may use: context, notices, lock and name rules. */
+const ACCOUNT_KERNEL = ['context', 'readPort', 'accountNotice', 'accountLock', 'nameRules'];
+
+module.exports = { LEVELS, FINANCE_LAYERS, ACCOUNT_LAYERS, ACCOUNT_KERNEL };

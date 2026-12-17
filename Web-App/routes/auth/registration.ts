@@ -20,52 +20,44 @@ function registrationShortfall(e: OpenRequest<'POST /api/v2/auth/register'>['inp
   return null;
 }
 
-type Deps = Pick<Services, 'settings' | 'mail' | 'account' | 'config'>;
+type Deps = Pick<Services, 'settings' | 'mail' | 'account' | 'login' | 'accesses' | 'registration' | 'config'>;
 
 export function buildRegistrationRouter(d: Deps) {
-  const router = contractRouter('/api/v2/auth', accessGuards(d.account));
+  const router = contractRouter('/api/v2/auth', accessGuards(d));
   router.endpoint('GET /api/v2/auth/registration-status', (req, res) => getAuthRegistrationStatus(d, req, res));
-  router.endpoint('POST /api/v2/auth/register', ipThrottle(d.account, 'register', 5, 60 * 60 * 1000), req =>
+  router.endpoint('POST /api/v2/auth/register', ipThrottle(d, 'register', 5, 60 * 60 * 1000), req =>
     postAuthRegister(d, req),
   );
   router.endpoint(
     'POST /api/v2/auth/resend-confirmation',
-    ipThrottle(d.account, 'bestaetigung-erneut', 5, 60 * 60 * 1000),
+    ipThrottle(d, 'bestaetigung-erneut', 5, 60 * 60 * 1000),
     req => postAuthResendConfirmation(d, req),
   );
-  router.endpoint(
-    'POST /api/v2/auth/confirm-email/preview',
-    ipThrottle(d.account, 'email-vorschau', 30, 60 * 60 * 1000),
-    req => postAuthConfirmEmailPreview(d, req),
+  router.endpoint('POST /api/v2/auth/confirm-email/preview', ipThrottle(d, 'email-vorschau', 30, 60 * 60 * 1000), req =>
+    postAuthConfirmEmailPreview(d, req),
   );
-  router.endpoint(
-    'POST /api/v2/auth/confirm-email',
-    ipThrottle(d.account, 'email-bestaetigen', 30, 60 * 60 * 1000),
-    req => postAuthConfirmEmail(d, req),
+  router.endpoint('POST /api/v2/auth/confirm-email', ipThrottle(d, 'email-bestaetigen', 30, 60 * 60 * 1000), req =>
+    postAuthConfirmEmail(d, req),
   );
-  router.endpoint(
-    'POST /api/v2/auth/forgot-password',
-    ipThrottle(d.account, 'forgot-password', 5, 60 * 60 * 1000),
-    req => postAuthForgotPassword(d, req),
+  router.endpoint('POST /api/v2/auth/forgot-password', ipThrottle(d, 'forgot-password', 5, 60 * 60 * 1000), req =>
+    postAuthForgotPassword(d, req),
   );
-  router.endpoint(
-    'POST /api/v2/auth/reset-password',
-    ipThrottle(d.account, 'reset-password', 10, 60 * 60 * 1000),
-    req => postAuthResetPassword(d, req),
+  router.endpoint('POST /api/v2/auth/reset-password', ipThrottle(d, 'reset-password', 10, 60 * 60 * 1000), req =>
+    postAuthResetPassword(d, req),
   );
   router.endpoint(
     'POST /api/v2/auth/cancel-takeover',
     // biome-ignore lint/plugin/german-names: throttle key stored in rate_limit_attempts
-    ipThrottle(d.account, 'uebernahme-abbrechen', 20, 60 * 60 * 1000),
+    ipThrottle(d, 'uebernahme-abbrechen', 20, 60 * 60 * 1000),
     req => postAuthCancelTakeover(d, req),
   );
-  router.endpoint('POST /api/v2/auth/email-not-me', ipThrottle(d.account, 'email-nicht-ich', 20, 60 * 60 * 1000), req =>
+  router.endpoint('POST /api/v2/auth/email-not-me', ipThrottle(d, 'email-nicht-ich', 20, 60 * 60 * 1000), req =>
     postAuthEmailNotMe(d, req),
   );
-  router.endpoint('POST /api/v2/auth/lock-account', ipThrottle(d.account, 'konto-sperren', 20, 60 * 60 * 1000), req =>
+  router.endpoint('POST /api/v2/auth/lock-account', ipThrottle(d, 'konto-sperren', 20, 60 * 60 * 1000), req =>
     postAuthLockAccount(d, req),
   );
-  router.endpoint('POST /api/v2/auth/approve-login', ipThrottle(d.account, 'login-release', 20, 60 * 60 * 1000), req =>
+  router.endpoint('POST /api/v2/auth/approve-login', ipThrottle(d, 'login-release', 20, 60 * 60 * 1000), req =>
     postAuthApproveLogin(d, req),
   );
   return router;
@@ -96,7 +88,7 @@ async function postAuthRegister(d: Deps, req: OpenRequest<'POST /api/v2/auth/reg
   // Counts every attempt, whether the address exists or not: the rejection reveals nothing.
   const target = await d.account.targetThrottled('register-ziel', email, 3, 60 * 60 * 1000);
   if (target) failDomain('too_many', 'too_many_requests', { minutes: target.waitMin });
-  const sent = await d.account.tryRegistration({
+  const sent = await d.registration.tryRegistration({
     username,
     email,
     first_name,
@@ -120,19 +112,19 @@ async function postAuthResendConfirmation(d: Deps, req: OpenRequest<'POST /api/v
     hintWithoutBaseUrl('bestaetigung-erneut', 'confirmation mails are not sent.');
     failDomain('unavailable', 'confirmation_not_configured');
   }
-  await d.account.resendConfirmation(String(email));
+  await d.registration.resendConfirmation(String(email));
   return { message: errorText('confirmation_sent', responseLanguage(req)) };
 }
 
 async function postAuthConfirmEmailPreview(d: Deps, req: OpenRequest<'POST /api/v2/auth/confirm-email/preview'>) {
   const token = req.input.token;
-  const username = token ? await d.account.nameToConfirmation(String(token)) : null;
+  const username = token ? await d.registration.nameToConfirmation(String(token)) : null;
   if (!username) failDomain('invalid', 'confirmation_link_invalid');
   return { username };
 }
 
 async function postAuthConfirmEmail(d: Deps, req: OpenRequest<'POST /api/v2/auth/confirm-email'>) {
-  await d.account.verifyEmailToken(req.input.token);
+  await d.login.verifyEmailToken(req.input.token);
   return {};
 }
 
@@ -145,7 +137,7 @@ async function postAuthForgotPassword(d: Deps, req: OpenRequest<'POST /api/v2/au
     failDomain('unavailable', 'password_reset_not_configured');
   }
   // Always the same answer after the same minimum duration, whether the address exists or not.
-  await d.account.resetLinkRequest(String(email));
+  await d.registration.resetLinkRequest(String(email));
   return { message: errorText('reset_link_sent', responseLanguage(req)) };
 }
 
@@ -154,13 +146,13 @@ async function postAuthResetPassword(d: Deps, req: OpenRequest<'POST /api/v2/aut
   if (!token || !password) failDomain('invalid', 'token_password_required');
   const lack = passwordLack(password);
   if (lack) failDomain('invalid', lack);
-  const user = await d.account.accountToResetLink(token);
+  const user = await d.registration.accountToResetLink(token);
   if (!user) failDomain('invalid', 'token_invalid');
   // Only the account behind the token knows the name; the rule applies as on all other paths.
   const nameLack = passwordLack(password, user.username);
   if (nameLack) failDomain('invalid', nameLack);
   // Only the request that consumes the link sets its password.
-  const uid = await d.account.setPasswordPerLink(token, password);
+  const uid = await d.registration.setPasswordPerLink(token, password);
   if (!uid) failDomain('invalid', 'token_invalid');
   return { message: errorText('password_reset_done', responseLanguage(req)) };
 }

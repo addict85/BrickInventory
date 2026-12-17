@@ -5,7 +5,7 @@ import { emit, subscribe } from './core/events.js';
 import { tRaw } from '../i18n.js';
 import { fmtDate } from './generic/format.js';
 import { G } from './generic/dom.js';
-import { setAccountCurrency } from './core/state.js';
+import { setAccountCurrency } from './core/state-store.js';
 import { guestSeesPrices, guestShows, setGuestShare } from './core/share-mode.js';
 import { useGuestRoutes } from './generic/guest-api.js';
 import { enforceReadOnly } from './generic/read-only.js';

@@ -6,7 +6,7 @@ import { familyFrom, RELEASE_AT_MOST_S, RELEASE_IDLE_S } from '../../devices';
 import { DomainError } from '../../infra/errorTexts';
 import { accessOf, signedInUserId } from './login';
 import { isAppToken } from './stepGuard';
-import type { AccountServices } from '../area';
+import type { AccountEdge } from '../area';
 
 const IDLE_MS = RELEASE_IDLE_S * 1000;
 const AT_MOST_MS = RELEASE_AT_MOST_S * 1000;
@@ -25,10 +25,10 @@ function sessionWindowOpen(req: Request, now: number): boolean {
 
 /** Only for routes with `stepUp` and `step: 'voucher'`; the step guard at the inbox ran before. */
 export async function requireRevealRelease(
-  account: AccountServices,
+  d: AccountEdge,
   req: Request,
   res: Response,
-  now = account.clock.now(),
+  now = d.account.clock.now(),
 ): Promise<void> {
   const app = isAppToken(req);
   // For an app token the guard already slid a key-signed or proven window (stepRelease).
@@ -38,7 +38,7 @@ export async function requireRevealRelease(
   }
   const input = (req as Request & { input?: Input }).input ?? {};
   const uid = signedInUserId(req);
-  const r = await account.confirmThrottled(uid, accessOf(req), {
+  const r = await d.login.confirmThrottled(uid, accessOf(req), {
     kind: 'step_up',
     proof: { password: input.password, code: input.code, passkey: input.passkey },
     passkeyAlone: true,
@@ -48,15 +48,15 @@ export async function requireRevealRelease(
     throw new DomainError(kind, code, vars, { step_up: stepUp, ...(passkey ? { passkey: true } : {}) });
   }
   const f = familyFrom(req.apiUser);
-  if (app && f) await account.openProvenRelease(f, 'voucher');
+  if (app && f) await d.login.openProvenRelease(f, 'voucher');
   else if (req.session?.userId) req.session.voucherRelease = { until: now + IDLE_MS, max: now + AT_MOST_MS };
-  await noticeFirstReveal(account, req, uid);
+  await noticeFirstReveal(d, req, uid);
   res.locals.stepUp = 'checked';
 }
 
-async function noticeFirstReveal(account: AccountServices, req: Request, uid: number): Promise<void> {
-  const seen = await account.countRequest('voucher-reveal', `${uid}:${accessOf(req)}`, NOTICE_WINDOW_MS);
+async function noticeFirstReveal(d: AccountEdge, req: Request, uid: number): Promise<void> {
+  const seen = await d.account.countRequest('voucher-reveal', `${uid}:${accessOf(req)}`, NOTICE_WINDOW_MS);
   if (seen.count > 1) return;
   const label = req.session?.userId ? req.session.device : undefined;
-  account.hintInBackground(uid, 'voucher_revealed', label ?? (isAppToken(req) ? 'App' : 'Browser'));
+  d.account.hintInBackground(uid, 'voucher_revealed', label ?? (isAppToken(req) ? 'App' : 'Browser'));
 }

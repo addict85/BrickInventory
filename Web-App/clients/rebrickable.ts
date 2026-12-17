@@ -144,6 +144,43 @@ async function fetchSet(rb: Rb, number: string) {
   return rbGet(rb, `/lego/sets/${pathSegment(number)}/`, RbSet);
 }
 
+/** One page of a part list. `stop` ends the list where it stands (limit, network, 404, other
+ * status, unreadable body); each cause is logged where it happens. */
+type PartsPage = { kind: 'page'; parts: RbSetPart[]; next: string | null } | { kind: 'refused' } | { kind: 'stop' };
+
+async function fetchPartsPage(rb: Rb, key: string, url: string, page: number, n: string): Promise<PartsPage> {
+  if (!(await dailyQuotaFree(rb.method))) {
+    log.error(
+      `[rebrickable] daily limit (${(await rb.method.quotaStatus('rebrickable')).limit}/day) reached — ${n} skipped`,
+    );
+    return { kind: 'stop' };
+  }
+  await rb.method.throttle.foreground.waitForSlot();
+  let status: number, body: string;
+  try {
+    ({ status, body } = await httpsGetRobust(rb, url, { Authorization: `key ${key}` }, 60000));
+  } catch (e) {
+    log.error(`  Parts page ${page} failed: ${errorMessage(e)}`);
+    return { kind: 'stop' };
+  }
+  if (status === 403) {
+    log.info(`  Parts HTTP 403 for ${n} — set not found or access denied, skipping`);
+    return { kind: 'refused' };
+  }
+  if (status === 404) return { kind: 'stop' };
+  if (status !== 200) {
+    log.error(`  Parts HTTP ${status}`);
+    return { kind: 'stop' };
+  }
+  try {
+    const data = checkResponse('Rebrickable', SetPartPage, JSON.parse(body));
+    return { kind: 'page', parts: data.results || [], next: data.next ?? null };
+  } catch (e) {
+    reportError('rebrickable:parts-page', e);
+    return { kind: 'stop' };
+  }
+}
+
 /** The part list page by page. `refused`: Rebrickable answered 403 (set unknown or no
  * access) — the caller should notice that. */
 async function fetchSetParts(rb: Rb, n: string): Promise<{ parts: RbSetPart[]; refused: boolean }> {
@@ -153,40 +190,13 @@ async function fetchSetParts(rb: Rb, n: string): Promise<{ parts: RbSetPart[]; r
   let url: string | null = `${BASE}/lego/sets/${pathSegment(n)}/parts/?page_size=500&inc_part_details=1`;
   let pages = 0;
   while (url && pages++ < 40) {
-    if (!(await dailyQuotaFree(rb.method))) {
-      log.error(
-        `[rebrickable] daily limit (${(await rb.method.quotaStatus('rebrickable')).limit}/day) reached — ${n} skipped`,
-      );
-      break;
-    }
-    await rb.method.throttle.foreground.waitForSlot();
-    let status: number, body: string;
-    try {
-      ({ status, body } = await httpsGetRobust(rb, url, { Authorization: `key ${key}` }, 60000));
-    } catch (e) {
-      log.error(`  Parts page ${pages} failed: ${errorMessage(e)}`);
-      break;
-    }
-    if (status === 403) {
-      log.info(`  Parts HTTP 403 for ${n} — set not found or access denied, skipping`);
-      return { parts: allParts, refused: true };
-    }
-    if (status === 404) break;
-    if (status !== 200) {
-      log.error(`  Parts HTTP ${status}`);
-      break;
-    }
-    let data: z.output<typeof SetPartPage>;
-    try {
-      data = checkResponse('Rebrickable', SetPartPage, JSON.parse(body));
-    } catch (e) {
-      reportError('rebrickable:parts-page', e);
-      break;
-    }
-    allParts.push(...(data.results || []));
+    const page = await fetchPartsPage(rb, key, url, pages, n);
+    if (page.kind === 'refused') return { parts: allParts, refused: true };
+    if (page.kind === 'stop') break;
+    allParts.push(...page.parts);
     // Otherwise a foreign `next` would receive the key.
-    url = data.next && hostAllowed(String(data.next), ALLOWED_REBRICKABLE_HOSTS) ? data.next : null;
-    if (data.next && !url) log.error(`  Parts page ${pages}: next points to a foreign host, ${n} stays incomplete`);
+    url = page.next && hostAllowed(String(page.next), ALLOWED_REBRICKABLE_HOSTS) ? page.next : null;
+    if (page.next && !url) log.error(`  Parts page ${pages}: next points to a foreign host, ${n} stays incomplete`);
     if (url) await sleep(500);
   }
   return { parts: allParts, refused: false };

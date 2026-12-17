@@ -1,8 +1,12 @@
 /** Checking credentials: password, account state, second factor, brake. */
-import * as passwordRule from './passwordRule';
-import { BcryptOverload } from './bcryptLimit';
-import { needsNewHash, hashPassword, passwordFitsEvenly, DUMMY_HASH } from './passwordHash';
 import {
+  PASSWORD_MIN_CHARS,
+  passwordToShort,
+  BcryptOverload,
+  needsNewHash,
+  hashPassword,
+  passwordFitsEvenly,
+  DUMMY_HASH,
   loginAllowed,
   knownLogin,
   giveLoginSpaceFree,
@@ -20,16 +24,16 @@ import {
   MAX_ATTEMPTS,
   type LoginEvent,
   type LoginMethod,
-} from './loginLimiter';
-import { accountThrottled } from './targetThrottle';
-import { duplicateAs, failDomain, type ErrorKind, type ErrorCode } from '../infra/errorTexts';
-import { hintInBackground } from './accountNotice';
-import { logAndContinue } from '../infra/error';
-import { tokenDigest } from './deviceAuth';
-import { accessTransaction } from './accessEnd';
-import { loginNameValid } from './nameRules';
-import type { AccountContext } from './context';
-import { relyingParty } from '../factors';
+  accountThrottled,
+} from '../credentials';
+import { duplicateAs, failDomain, type ErrorKind, type ErrorCode } from '../../infra/errorTexts';
+import { hintInBackground } from '../accountNotice';
+import { logAndContinue } from '../../infra/error';
+import { tokenDigest } from '../deviceAuth';
+import { accessTransaction } from '../accesses';
+import { loginNameValid } from '../nameRules';
+import type { AccountContext } from '../context';
+import { relyingParty } from '../../factors';
 
 const TAG_MS = 86_400_000;
 
@@ -60,8 +64,7 @@ export async function verifyEmailToken(
 }
 
 /** A constant, so all routes that set a password check the same length. */
-export const PASSWORD_MIN_CHARS = passwordRule.PASSWORD_MIN_CHARS;
-export const passwordToShort = passwordRule.passwordToShort;
+export { PASSWORD_MIN_CHARS, passwordToShort };
 
 /** After a successful password check. The rejection comes as a CODE, because the
  * route knows which language the requester sees.

@@ -2,7 +2,7 @@ import os from 'node:os';
 import fs from 'node:fs';
 import path from 'node:path';
 import { newPool, type Pool } from './bcryptPool';
-import { processWide } from '../infra/processWide';
+import { processWide } from '../../infra/processWide';
 
 /** Every password check costs computing time and memory (argon2id, old bcrypt hashes, passwordHash.ts).
  * The brakes per address and account do not help against many addresses; this limit fixes the

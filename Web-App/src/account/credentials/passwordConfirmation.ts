@@ -7,10 +7,10 @@ import {
   reportLoginEvent,
   type Brake,
 } from './loginLimiter';
-import type { ErrorKind, ErrorCode } from '../infra/errorTexts';
+import type { ErrorKind, ErrorCode } from '../../infra/errorTexts';
 import { accountThrottled } from './targetThrottle';
-import { hintInBackground } from './accountNotice';
-import type { AccountContext } from './context';
+import { hintInBackground } from '../accountNotice';
+import type { AccountContext } from '../context';
 
 /** Domain, not HTTP: the HTTP layer chooses the status (src/http/errorKind.ts). */
 export type ConfirmationRejection = {

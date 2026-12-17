@@ -2,14 +2,14 @@
  * fall in one transaction: if a session were left over, the deleted account would still be signed in. */
 import fs from 'node:fs';
 import path from 'node:path';
-import { DATA_DIR } from '../infra/appPaths';
-import * as repo from './repository/accounts';
-import { increaseSessionVersion } from './session';
-import { emptyTokenCache } from './deviceAuth';
-import { reportError } from '../infra/error';
-import { failDomain, notFound } from '../infra/errorTexts';
-import { inSystemContext } from '../infra/accountContext';
-import type { AccountContext } from './context';
+import { DATA_DIR } from '../../infra/appPaths';
+import * as repo from '../repository/accounts';
+import { increaseSessionVersion } from '../session';
+import { emptyTokenCache } from '../deviceAuth';
+import { reportError } from '../../infra/error';
+import { failDomain, notFound } from '../../infra/errorTexts';
+import { inSystemContext } from '../../infra/accountContext';
+import type { AccountContext } from '../context';
 
 /** @param through the administrator who deletes; null if the account deletes itself */
 export async function removeAccount(k: AccountContext, target: number, through: number | null): Promise<void> {

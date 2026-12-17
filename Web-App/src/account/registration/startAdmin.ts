@@ -1,12 +1,10 @@
 /** The first account of a new installation. The same password rule applies as
  * for every other account; a weak ADMIN_PASSWORD is replaced by a random one
  * that must be changed at first login. */
-import { log } from '../infra/log';
+import { log } from '../../infra/log';
 import crypto from 'node:crypto';
-import { passwordLack } from './passwordRule';
-import { removeStartPassword, writeStartPassword } from './startPassword';
-import { hashPasswordImmediately } from './passwordHash';
-import type { AccountContext } from './context';
+import { passwordLack, removeStartPassword, writeStartPassword, hashPasswordImmediately } from '../credentials';
+import type { AccountContext } from '../context';
 
 export async function createStartAdmin(k: AccountContext): Promise<void> {
   if (await k.startAdmin.accountsPresent()) {

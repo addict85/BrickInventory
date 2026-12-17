@@ -1,9 +1,9 @@
 /** End sessions and accesses of an account when something about its protection changes. */
-import { increaseSessionVersion, listenOnSessionVersion, forgetSessionVersion, sessionDigest } from './session';
-import { tokenDigest, ACCESSES_AT_MOST, listenOnTokenRevocation, emptyTokenCache } from './deviceAuth';
-import { inSystemContext } from '../infra/accountContext';
-import { inSystemFrame } from '../infra/area';
-import type { AccountContext } from './context';
+import { increaseSessionVersion, listenOnSessionVersion, forgetSessionVersion, sessionDigest } from '../session';
+import { tokenDigest, ACCESSES_AT_MOST, listenOnTokenRevocation, emptyTokenCache } from '../deviceAuth';
+import { inSystemContext } from '../../infra/accountContext';
+import { inSystemFrame } from '../../infra/area';
+import type { AccountContext } from '../context';
 
 /** Token cache and session versions of this process follow the revocations of the others (NOTIFY). */
 export function listenOnRevocation(k: AccountContext): void {
