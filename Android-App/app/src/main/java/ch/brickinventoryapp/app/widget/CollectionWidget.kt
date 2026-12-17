@@ -57,9 +57,9 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
+import kotlinx.serialization.json.Json
 import java.time.ZoneId
 import java.util.concurrent.TimeUnit
-import kotlinx.serialization.json.Json
 /**
  * The most recently fetched numbers. The widget reads only here and thus shows the last state
  * even without network; only [WidgetWorker] fetches. Encrypted like the

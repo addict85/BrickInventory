@@ -16,10 +16,6 @@ import ch.brickinventoryapp.model.coroutines.Dispatcher
 import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.io.File
-import java.io.IOException
-import java.util.concurrent.TimeUnit
-import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -29,6 +25,10 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
 import okhttp3.ResponseBody
+import java.io.File
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+import javax.inject.Inject
 
 /**
  * Generous upper bound for one instruction PDF on disk. Without it a broken or

@@ -15,10 +15,6 @@ import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.io.File
-import javax.inject.Inject
-import javax.inject.Singleton
-import kotlin.math.roundToLong
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -27,6 +23,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.io.File
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlin.math.roundToLong
 
 /** Where the export stands, as field values; the parts list and the worker read it. */
 internal sealed interface PdfExportState {

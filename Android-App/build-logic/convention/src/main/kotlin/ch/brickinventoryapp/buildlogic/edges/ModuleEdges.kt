@@ -24,7 +24,8 @@ object ModuleEdges {
         // Vault and TLS trust lie below Room and the offline store.
         "core-security" to setOf("core-model", "core-network"),
         "core-offline" to setOf("core-model", "core-security"),
-        // What the areas see of the data layer: interfaces and their types, without any implementation.
+        // What the areas see of the data layer: interfaces and their types, without any implementation (state and
+        // signals lie in core-data, pure rules in core-model; detekt's modules/core-data-api.yml forbids mutable flows).
         "core-data-api" to setOf("core-model"),
         "core-data" to setOf("core-model", "core-data-api", "core-contract", "core-resources", "core-network", "core-security", "core-offline"),
         // It depends on core-data, never the other way round.

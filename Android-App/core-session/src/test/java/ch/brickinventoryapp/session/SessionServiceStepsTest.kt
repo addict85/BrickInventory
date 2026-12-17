@@ -1,15 +1,15 @@
 package ch.brickinventoryapp.session
 
+import ch.brickinventoryapp.data.message.MessageQueue
+import ch.brickinventoryapp.data.session.ExpiredState
+import ch.brickinventoryapp.data.session.RightsState
+import ch.brickinventoryapp.data.session.SecondFactorState
 import ch.brickinventoryapp.data.testing.FakeApi
 import ch.brickinventoryapp.data.testing.StorageSessionStore
 import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testManagementRepository
-import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.dataapi.session.ExpiryReason
 import ch.brickinventoryapp.dataapi.session.LogoutPath
-import ch.brickinventoryapp.dataapi.session.RightsSignal
-import ch.brickinventoryapp.dataapi.session.SecondFactorRequired
-import ch.brickinventoryapp.dataapi.session.SessionExpiredSignal
 import ch.brickinventoryapp.dataapi.session.SessionStore
 import ch.brickinventoryapp.dataapi.stock.StockReconciliation
 import ch.brickinventoryapp.model.outcome.Outcome
@@ -61,10 +61,10 @@ class SessionServiceStepsTest {
         override val authToken: Flow<String> = combine(store.token, writes) { token, _ -> token }
     }
     private val session = testSession()
-    private val messages = MessageChannel()
+    private val messages = MessageQueue()
     private val steps = mutableListOf<String>()
     private var path: LogoutPath? = null
-    private val expired = SessionExpiredSignal()
+    private val expired = ExpiredState()
 
     private val filters = object : FilterSource {
         override suspend fun loadFilter() { steps += "filter" }
@@ -92,8 +92,8 @@ class SessionServiceStepsTest {
         val account = testAccountRepository(fake.api)
         val service = SessionService(
             prefs = prefs,
-            signals = SessionSignals(prefs, expired, RightsSignal(), messages, session, account, NetworkAddressRules),
-            accountSync = AccountSync(account, testManagementRepository(fake.api), prefs, session, SecondFactorRequired()),
+            signals = SessionSignals(prefs, expired, RightsState(), messages, session, account, NetworkAddressRules),
+            accountSync = AccountSync(account, testManagementRepository(fake.api), prefs, session, SecondFactorState()),
             followUp = LoginFollowUp(filters, stock) { steps += "warm" },
             logoutProcess = LogoutProcess {
                 steps += "logout"

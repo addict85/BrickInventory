@@ -25,7 +25,6 @@ import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.StepUpKind
 import ch.brickinventoryapp.uistate.StepUpPrompt
 import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -33,6 +32,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 /**
  * The household: linking, invitations, unlinking; the rules are the server's (`src/household/rules.ts`). Errors live

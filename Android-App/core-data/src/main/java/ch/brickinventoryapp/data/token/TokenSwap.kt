@@ -4,8 +4,6 @@ import ch.brickinventoryapp.dataapi.account.SwappedToken
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.network.di.RotationReason
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -18,6 +16,8 @@ import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
  * How a swap ended. DISCARDED: during the swap there was a sign-out, a new

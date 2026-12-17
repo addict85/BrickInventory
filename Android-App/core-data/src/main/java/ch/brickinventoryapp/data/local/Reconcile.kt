@@ -1,8 +1,8 @@
 package ch.brickinventoryapp.data.local
 
 import ch.brickinventoryapp.contract.GenericResponse
-import ch.brickinventoryapp.core.data.BuildConfig
 import ch.brickinventoryapp.contract.UpdateQuantityRequest
+import ch.brickinventoryapp.core.data.BuildConfig
 import ch.brickinventoryapp.data.api.MinifigsApi
 import ch.brickinventoryapp.data.api.PartsApi
 import ch.brickinventoryapp.data.api.SetsApi

@@ -1,6 +1,6 @@
-package ch.brickinventoryapp.data
+package ch.brickinventoryapp.model
 
-import ch.brickinventoryapp.dataapi.alarm.AlarmInput
+import ch.brickinventoryapp.model.domain.AlarmInput
 import ch.brickinventoryapp.model.domain.Money
 import org.junit.Test
 

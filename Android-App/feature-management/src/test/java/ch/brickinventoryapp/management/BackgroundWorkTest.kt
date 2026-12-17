@@ -2,12 +2,12 @@ package ch.brickinventoryapp.management
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import ch.brickinventoryapp.data.message.MessageQueue
 import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.data.testing.TestApi
 import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testManagementRepository
 import ch.brickinventoryapp.data.testing.text
-import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.management.ui.screens.jobKindText
 import ch.brickinventoryapp.management.ui.viewmodel.MonitoringViewModel
 import ch.brickinventoryapp.model.domain.JobStatus
@@ -67,7 +67,7 @@ class BackgroundWorkTest {
 
     private val paths = PathServer("/api/v2/admin/job-queue" to list)
     private val dir = File(System.getProperty("java.io.tmpdir"), "bim-hg-${System.nanoTime()}")
-    private val channel = MessageChannel()
+    private val channel = MessageQueue()
     private val vm = TestApi.forTarget(paths.server).let { api ->
         MonitoringViewModel(testManagementRepository(api), testAccountRepository(api), channel, SavedStateHandle())
     }

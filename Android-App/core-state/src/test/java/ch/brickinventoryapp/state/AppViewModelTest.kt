@@ -1,9 +1,9 @@
 package ch.brickinventoryapp.state
 
+import ch.brickinventoryapp.data.message.MessageQueue
+import ch.brickinventoryapp.data.session.PasswordRequiredState
+import ch.brickinventoryapp.data.session.SecondFactorState
 import ch.brickinventoryapp.data.testing.FakeApi
-import ch.brickinventoryapp.dataapi.message.MessageChannel
-import ch.brickinventoryapp.dataapi.session.PasswordRequired
-import ch.brickinventoryapp.dataapi.session.SecondFactorRequired
 import ch.brickinventoryapp.dataapi.stock.Baseline
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.session.Session
@@ -65,9 +65,9 @@ class AppViewModelTest {
 
     private val steps = SessionSteps()
     private val session: Session = t.session
-    private val channel = MessageChannel()
-    private val password = PasswordRequired()
-    private val factor = SecondFactorRequired()
+    private val channel = MessageQueue()
+    private val password = PasswordRequiredState()
+    private val factor = SecondFactorState()
     private val outbox = object : OutboxNotifier {
         override val pending: StateFlow<Int> = MutableStateFlow(3)
         override fun launch(scope: CoroutineScope) = Unit

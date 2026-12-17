@@ -1,7 +1,7 @@
 package ch.brickinventoryapp.data
 
+import ch.brickinventoryapp.data.message.MessageQueue
 import ch.brickinventoryapp.data.testing.text
-import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.model.text.Message
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -23,7 +23,7 @@ class MessageQueueTest {
 
     @Test
     fun `the second message waits for the acknowledgement of the first`() {
-        val channel = MessageChannel()
+        val channel = MessageQueue()
         channel.show("gespeichert")
         channel.show("offline gemerkt")
         assertEquals("gespeichert", channel.text)
@@ -35,7 +35,7 @@ class MessageQueueTest {
 
     @Test
     fun `a resource stays a domain value until the UI shows it`() {
-        val channel = MessageChannel()
+        val channel = MessageQueue()
         channel.show(Message.Resource(7, listOf(3)))
         channel.show(Message.Resource(7, listOf(3)))
         channel.show(Message.Resource(7, listOf(4)))
@@ -48,7 +48,7 @@ class MessageQueueTest {
 
     @Test
     fun `the same message in a row comes once, null shows nothing`() {
-        val channel = MessageChannel()
+        val channel = MessageQueue()
         channel.show(null as String?)
         assertNull(channel.text)
         repeat(3) { channel.show("Netzfehler") }
@@ -63,7 +63,7 @@ class MessageQueueTest {
 
     @Test
     fun `at most five wait, the oldest stay`() {
-        val channel = MessageChannel()
+        val channel = MessageQueue()
         (1..10).forEach { channel.show("m$it") }
         val seen = mutableListOf<String>()
         while (true) {
@@ -75,7 +75,7 @@ class MessageQueueTest {
 
     @Test
     fun `concurrent writers lose nothing`() {
-        val channel = MessageChannel()
+        val channel = MessageQueue()
         val pool = Executors.newFixedThreadPool(4)
         val go = CountDownLatch(1)
         val done = CountDownLatch(4)

@@ -35,10 +35,10 @@ import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
-import java.io.File
-import javax.inject.Inject
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.io.File
+import javax.inject.Inject
 
 /** One thing the process does once at start, outside any activity; bound into a set in [StartModule]. */
 internal fun interface StartStep {

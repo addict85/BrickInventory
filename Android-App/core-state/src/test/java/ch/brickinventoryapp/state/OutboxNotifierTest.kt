@@ -1,9 +1,9 @@
 package ch.brickinventoryapp.state
 
+import ch.brickinventoryapp.data.message.MessageQueue
 import ch.brickinventoryapp.data.testing.FakeApi
 import ch.brickinventoryapp.data.testing.TestStore
 import ch.brickinventoryapp.data.testing.testStockReconciliation
-import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.dataapi.stock.Baseline
 import ch.brickinventoryapp.dataapi.stock.Baseline.DiscardedChange
 import ch.brickinventoryapp.dataapi.stock.ReconcileEvent
@@ -69,7 +69,7 @@ class OutboxNotifierTest {
     fun `things saved offline are reported, sent reloads, rejected says why`() = runTest {
         val situation = State()
         val fake = FakeApi()
-        val channel = MessageChannel()
+        val channel = MessageQueue()
         val notifier = InitialObserver(situation, testStockReconciliation(fake.api, TestStore()), channel)
         notifier.launch(backgroundScope)
         runCurrent()
@@ -101,7 +101,7 @@ class OutboxNotifierTest {
     @Test
     fun `a discarded item stays until its hint is cleared, then the next one comes`() = runTest {
         val situation = State()
-        val channel = MessageChannel()
+        val channel = MessageQueue()
         val first = DiscardedChange("k1", "10001-1", "gibt es nicht", 404)
         val second = DiscardedChange("k2", "10002-1", "gibt es auch nicht", 404)
         situation.discarded.value = listOf(first, second)
@@ -118,7 +118,7 @@ class OutboxNotifierTest {
     @Test
     fun `a full message queue delays the discarded hints instead of losing them`() = runTest {
         val situation = State()
-        val channel = MessageChannel()
+        val channel = MessageQueue()
         // One message on screen and five waiting: the queue takes no more.
         repeat(6) { channel.show("Meldung $it") }
         val first = DiscardedChange("k1", "10001-1", "gibt es nicht", 404)
@@ -142,7 +142,7 @@ class OutboxNotifierTest {
     @Test
     fun `an item unreadable after the update is reported as such`() = runTest {
         val situation = State()
-        val channel = MessageChannel()
+        val channel = MessageQueue()
         situation.discarded.value = listOf(DiscardedChange("k1", "10001-1", "", null, unreadable = true))
         InitialObserver(situation, testStockReconciliation(FakeApi().api, TestStore()), channel).launch(backgroundScope)
         runCurrent()
@@ -156,7 +156,7 @@ class OutboxNotifierTest {
     @Test
     fun `a second start does not follow the outbox twice`() = runTest {
         val situation = State()
-        val channel = MessageChannel()
+        val channel = MessageQueue()
         val notifier = InitialObserver(situation, testStockReconciliation(FakeApi().api, TestStore()), channel)
         notifier.launch(backgroundScope)
         notifier.launch(backgroundScope)

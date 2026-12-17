@@ -1,15 +1,15 @@
 package ch.brickinventoryapp.network.util
 
 import ch.brickinventoryapp.model.time.Clock
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import okio.Buffer
 import java.io.IOException
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Base64
 import java.util.Date
 import java.util.concurrent.atomic.AtomicLong
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
-import okio.Buffer
 
 /**
  * The device's request key (core-security, Keystore). Null while there is none: the request then goes out
