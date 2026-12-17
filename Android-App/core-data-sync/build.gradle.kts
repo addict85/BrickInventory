@@ -67,6 +67,8 @@ dependencies {
     androidTestImplementation(testFixtures(project(":core-offline")))
     androidTestImplementation(testFixtures(project(":core-contract")))
     androidTestImplementation(testFixtures(project(":core-data")))
+    // The store key of the encrypted stock, as the app opens it.
+    androidTestImplementation(project(":core-security"))
 }
 
 // OutboxRetryWindowTest reads the server's key lifetime; a change there must rerun the tests (BuildConfig follows by itself).
