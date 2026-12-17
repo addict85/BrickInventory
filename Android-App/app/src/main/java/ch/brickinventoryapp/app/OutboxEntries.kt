@@ -10,8 +10,11 @@ import ch.brickinventoryapp.uiinventory.outbox.WaitingChange
 
 internal fun Baseline.WaitingChange.shown(): WaitingChange = WaitingChange(id, what.shown(), target, created, amount)
 
-internal fun Baseline.HeldChange.shown(): HeldChange =
-    HeldChange(id, what.shown(), target, conflict, mine, server, message, forbidden = httpCode == HTTP_FORBIDDEN, expired = expired)
+internal fun Baseline.HeldChange.shown(): HeldChange = HeldChange(
+    id, what.shown(), target, conflict, mine, server, message,
+    forbidden = httpCode == HTTP_FORBIDDEN,
+    expired = expired,
+)
 
 /** The status of a refusal for lack of permission; sending again does not change it. */
 private const val HTTP_FORBIDDEN = 403
