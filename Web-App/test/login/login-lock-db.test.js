@@ -46,7 +46,7 @@ const { noDb } = require('../helpers/db');
 const AUTH = require('../helpers/sources').mounting('auth');
 const db = testData();
 const { proxyTrust } = _req('src/infra/proxyTrust.js');
-const { MAX_ATTEMPTS, waitTimeSeconds } = _req('src/account/loginLimiter.js');
+const { MAX_ATTEMPTS, waitTimeSeconds } = _req('src/account/credentials/loginLimiter.js');
 const express = require(path.join(ROOT, 'node_modules', 'express'));
 const bcrypt = require(path.join(ROOT, 'node_modules', 'bcryptjs'));
 

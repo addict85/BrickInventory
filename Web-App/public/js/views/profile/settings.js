@@ -9,13 +9,8 @@ import { G, setHtml } from '../../generic/dom.js';
 import { responseError, fieldError, passwordRuleText, toggleSecret } from '../../generic/form.js';
 import { _updateLangSelect, applyTheme, initDefaultCondition, showUsernames } from '../../components/account.js';
 import { reportAtField, toast, showError } from '../../generic/messages.js';
-import {
-  accountCurrency,
-  loggedInAccount,
-  settingsSnapshot,
-  setAccountCurrency,
-  setSettingsSnapshot,
-} from '../../core/state.js';
+import { accountCurrency, loggedInAccount, settingsSnapshot } from '../../core/state.js';
+import { setAccountCurrency, setSettingsSnapshot } from '../../core/state-store.js';
 import { html } from '../../core/escaping.js';
 import { confirmDelete, withStepUp } from '../../generic/confirm-prompt.js';
 import { DEFAULT_CURRENCY } from '../../generic/currencies.js';

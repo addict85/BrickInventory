@@ -128,8 +128,6 @@ public fun GalleryRoute(
     gridState: LazyGridState = rememberLazyGridState(),
     /** The scanner for the search field (the scan next to the filter), not for adding. */
     onSearchBarcode: () -> Unit = {},
-    /** Only an admin can enter the Rebrickable key; the empty collection says so to the others. */
-    admin: Boolean = false,
     /** The scaffold's outbox, named by the offline hint (Tab hands it over). */
     outbox: OutboxNotice = OutboxNotice.None,
 ) {
@@ -163,7 +161,6 @@ public fun GalleryRoute(
         onSearchBarcode = onSearchBarcode,
         onSetClick = onSetClick,
         gridState = gridState,
-        admin = admin,
         outbox = outbox,
     )
 }
@@ -178,7 +175,6 @@ internal fun GalleryScreen(
     onSetClick: (String) -> Unit,
     gridState: LazyGridState = rememberLazyGridState(),
     onSearchBarcode: () -> Unit = {},
-    admin: Boolean = false,
     outbox: OutboxNotice = OutboxNotice.None,
 ) {
     val gallery = uiState.gallery
@@ -242,7 +238,7 @@ internal fun GalleryScreen(
                     uiState,
                     searchInput,
                     onRefresh = events.refresh,
-                    empty = { GalleryEmpty(admin, addOn = { showAddDialog = true }, onScanBarcode) },
+                    empty = { GalleryEmpty(addOn = { showAddDialog = true }, onScanBarcode) },
                 ) { GalleryRaster(uiState, imageLoader, gridState, onSetClick) }
             }
         }
@@ -380,16 +376,16 @@ private fun GalleryContent(
 }
 
 /**
- * The empty collection: add and scan, the same dialog as the plus button. The missing-key hint
- * tells an admin what to do; everyone else only that the server's admin enters it.
+ * The empty collection: a call to add the first set, by number or barcode, the same dialog as the plus button.
+ * A missing Rebrickable key is named only when a lookup reports it (vm_catalog_key_missing), not here on suspicion.
  */
 @Composable
-private fun GalleryEmpty(admin: Boolean, addOn: () -> Unit, onScanBarcode: () -> Unit) {
+private fun GalleryEmpty(addOn: () -> Unit, onScanBarcode: () -> Unit) {
     GalleryHint {
         Image(painterResource(R.drawable.ic_logo), null, Modifier.size(64.dp))
         Text(stringResource(R.string.gallery_no_sets), fontWeight = FontWeight.SemiBold)
         Text(
-            stringResource(if (admin) R.string.gallery_empty_hint_admin else R.string.gallery_empty_hint),
+            stringResource(R.string.gallery_empty_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center

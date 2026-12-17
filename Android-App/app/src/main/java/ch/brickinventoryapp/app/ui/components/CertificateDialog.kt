@@ -40,7 +40,6 @@ import androidx.compose.ui.window.DialogProperties
 import ch.brickinventoryapp.model.trust.CertificateUnresolved
 import ch.brickinventoryapp.model.trust.CodeCheck
 import ch.brickinventoryapp.model.trust.Transcript
-import ch.brickinventoryapp.model.trust.fingerprintReadable
 import ch.brickinventoryapp.model.trust.fingerprintStart
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.ErrorMessage
@@ -236,6 +235,11 @@ private fun ScanChoice(scan: ScanOffer) {
         Spacer(Modifier.width(Spacing.small))
         Text(stringResource(R.string.cert_scan_qr))
     }
+    Text(
+        stringResource(R.string.setup_qr_where),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
     scanError(scan.finding)?.let {
         ErrorMessage(stringResource(it), style = MaterialTheme.typography.bodySmall)
     }
@@ -255,13 +259,16 @@ private fun TrustButton(changed: Boolean, active: Boolean, onClick: () -> Unit) 
     ) { Text(stringResource(if (changed) R.string.cert_trust_new else R.string.cert_trust)) }
 }
 
-/** Previous and new fingerprint; of the new one only the beginning. */
+/**
+ * The previously confirmed key as the check code the web app showed for it (last 32 characters in blocks of
+ * four), so it can be held against the old note; of the new one only the beginning.
+ */
 @Composable
 private fun FingerprintDisplay(question: CertificateUnresolved, changed: Boolean) {
     question.expected?.let {
         Text(stringResource(R.string.cert_previous), style = MaterialTheme.typography.labelMedium)
         Text(
-            fingerprintReadable(it),
+            checkCode(it),
             fontFamily = FontFamily.Monospace,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -279,8 +286,8 @@ private fun FingerprintDisplay(question: CertificateUnresolved, changed: Boolean
 }
 
 /**
- * Server and scanned code name different keys: nothing to confirm, only
- * to explain. Both values are shown in full, nothing is typed here.
+ * Server and scanned code name different keys: nothing to confirm, only to explain. Both values are shown
+ * in full and in blocks of four, so they can be compared block by block; nothing is typed here.
  */
 @Composable
 private fun CodeDeviationDialog(question: CertificateUnresolved, onClose: () -> Unit) {
@@ -295,11 +302,11 @@ private fun CodeDeviationDialog(question: CertificateUnresolved, onClose: () -> 
                 Text(stringResource(R.string.cert_text_code_mismatch, question.key.substringBeforeLast(':')))
                 question.expected?.let {
                     Text(stringResource(R.string.cert_aloud_code), style = MaterialTheme.typography.labelMedium)
-                    Text(fingerprintReadable(it), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
+                    Text(fingerprintBlocks(it), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
                 }
                 Text(stringResource(R.string.cert_from_server), style = MaterialTheme.typography.labelMedium)
                 Text(
-                    fingerprintReadable(question.fingerprint),
+                    fingerprintBlocks(question.fingerprint),
                     fontFamily = FontFamily.Monospace,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error

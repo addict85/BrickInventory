@@ -19,6 +19,7 @@ import ch.brickinventoryapp.model.domain.SetView
 import ch.brickinventoryapp.model.domain.WantedItemView
 import ch.brickinventoryapp.model.local.Local
 import ch.brickinventoryapp.model.outcome.Outcome
+import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.offline.Domain
 import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.Slots
@@ -60,7 +61,7 @@ internal class StoreAccountView @Inject constructor(
     class ServerList<A, T>(
         private val store: OfflineStore,
         private val trigger: Array<Domain<*>>,
-        private val clock: () -> Long = System::currentTimeMillis,
+        private val clock: () -> Long = Clock.System::now,
         private val fetch: suspend (A) -> Outcome<List<T>>,
     ) : AccountView.ServerView<A, T> {
         private data class Item<A, T>(val area: String, val query: A, val list: Local<T>)

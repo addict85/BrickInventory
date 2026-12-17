@@ -1,6 +1,6 @@
 /**
  * At most as many concurrent password hash runs (argon2id, old bcrypt) as the barrier allows
- * (src/account/hashLimit.ts); behind it a bounded queue with a
+ * (src/account/credentials/hashLimit.ts); behind it a bounded queue with a
  * deadline, everything beyond gets 503 server_busy at login. (A signed-in
  * session checks no password any more, docs/SICHERHEIT.md.)
  *
@@ -32,7 +32,7 @@ const _req = buildAndRequire();
 const { noDb } = require('../helpers/db');
 const { testServer } = require('../helpers/server');
 const db = testData();
-const { newLimit, hashGate, HashOverload } = _req('src/account/hashLimit.js');
+const { newLimit, hashGate, HashOverload } = _req('src/account/credentials/hashLimit.js');
 const bcrypt = require(path.join(ROOT, 'node_modules', 'bcryptjs'));
 
 test.after(async () => {

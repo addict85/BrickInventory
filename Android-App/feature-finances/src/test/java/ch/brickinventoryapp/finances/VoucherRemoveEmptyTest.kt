@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.finances
 
 import androidx.lifecycle.SavedStateHandle
+import ch.brickinventoryapp.data.message.MessageQueue
 import ch.brickinventoryapp.data.testing.RowsServer
 import ch.brickinventoryapp.data.testing.TestApi
 import ch.brickinventoryapp.data.testing.testAccountRepository
@@ -72,7 +73,7 @@ class VoucherRemoveEmptyTest {
     fun setUp() {
         Dispatchers.setMain(tick)
         server = RowsServer()
-        channel = MessageChannel()
+        channel = MessageQueue()
         vm = VoucherViewModel(
             repo = testVouchersRepository(server.api),
             texts = NumbersTexts,

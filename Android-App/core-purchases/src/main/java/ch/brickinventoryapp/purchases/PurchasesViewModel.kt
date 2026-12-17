@@ -3,11 +3,11 @@ package ch.brickinventoryapp.purchases
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ch.brickinventoryapp.dataapi.account.AcquisitionsRepository
-import ch.brickinventoryapp.dataapi.alarm.AlarmInput
 import ch.brickinventoryapp.dataapi.finances.PriceHistoryRepository
 import ch.brickinventoryapp.dataapi.parts.MinifigsRepository
 import ch.brickinventoryapp.dataapi.parts.PartsRepository
 import ch.brickinventoryapp.dataapi.stock.StockReconciliation
+import ch.brickinventoryapp.model.domain.AlarmInput
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.ItemKind
 import ch.brickinventoryapp.model.domain.Money

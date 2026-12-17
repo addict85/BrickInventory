@@ -17,8 +17,8 @@ const assert = require('node:assert/strict');
 
 // Build to dist/ instead of in place — see helpers/sources.js.
 const _req = require('../helpers/sources').buildAndRequire();
-const { assertLoginAllowed } = _req('src/account/loginCheck.js');
-const { ARGON2_COST } = _req('src/account/passwordHash.js');
+const { assertLoginAllowed } = _req('src/account/login/loginCheck.js');
+const { ARGON2_COST } = _req('src/account/credentials/passwordHash.js');
 const { USERNAME_RE } = _req('src/account/nameRules.js');
 const { escapeLike } = _req('src/account/deviceAuth/deviceToken.js');
 

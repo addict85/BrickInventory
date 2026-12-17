@@ -15,6 +15,7 @@ import ch.brickinventoryapp.dataapi.parts.ExportResult
 import ch.brickinventoryapp.dataapi.parts.PdfFailure
 import ch.brickinventoryapp.model.domain.PartListJob
 import ch.brickinventoryapp.model.outcome.Outcome
+import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.services.service.PdfExportManager
 import ch.brickinventoryapp.services.service.PdfExportState
@@ -101,6 +102,7 @@ class PdfExportTest {
         vault,
         Scopes(area, Dispatchers.IO, Dispatchers.Unconfined),
         harness.ctx,
+        Clock.System,
     )
 
     // The provider is declared in the app manifest only; the tap notification reads its authority from there.

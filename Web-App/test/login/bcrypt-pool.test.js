@@ -1,5 +1,5 @@
 /**
- * bcrypt computes in worker threads (src/account/bcryptPool.ts, security review
+ * bcrypt computes in worker threads (src/account/credentials/bcryptPool.ts, security review
  * round 13, H1): the main thread stays responsive during the checks, an
  * idle worker does not keep the process alive, and without a worker file
  * the main thread computes as before.
@@ -27,7 +27,7 @@ const fs = require('node:fs');
 const ROOT = path.join(__dirname, '..', '..');
 const S = require('../helpers/sources');
 const _req = S.buildAndRequire();
-const { newPool } = _req('src/account/bcryptPool.js');
+const { newPool } = _req('src/account/credentials/bcryptPool.js');
 const bcrypt = require(path.join(ROOT, 'node_modules', 'bcryptjs'));
 
 /** Share of the time the main thread's event loop was busy (not waiting) while `work` ran. Load
@@ -71,7 +71,7 @@ test('without a worker file the main thread computes', async () => {
 });
 
 test('an idle worker does not keep the process alive', () => {
-  const code = `const { newPool } = require(${JSON.stringify(path.join(S.DIST, 'src/account/bcryptPool.js'))});
+  const code = `const { newPool } = require(${JSON.stringify(path.join(S.DIST, 'src/account/credentials/bcryptPool.js'))});
     newPool(1).hash('x', 4).then((h) => console.log(h.length));`;
   const r = spawnSync(process.execPath, ['-e', code], { encoding: 'utf8', timeout: 15_000 });
   assert.equal(r.signal, null, 'an idle worker …: the process did not end by itself');
@@ -79,8 +79,8 @@ test('an idle worker does not keep the process alive', () => {
 });
 
 test('login checks old bcrypt hashes via the pool', async () => {
-  const { bcryptPool } = _req('src/account/hashLimit.js');
-  const { passwordFits } = _req('src/account/passwordHash.js');
+  const { bcryptPool } = _req('src/account/credentials/hashLimit.js');
+  const { passwordFits } = _req('src/account/credentials/passwordHash.js');
   assert.equal(await passwordFits('Geheim-2026', bcrypt.hashSync('Geheim-2026', 4)), true);
   assert.ok(bcryptPool.state().worker >= 1 && !bcryptPool.state().mainThread, JSON.stringify(bcryptPool.state()));
   await bcryptPool.finish();
@@ -98,7 +98,7 @@ test('an idle worker ends after the idle time', async t => {
 });
 
 test('the number of workers is capped', () => {
-  const { bcryptWorkers: bcryptWorker, quotaCores } = _req('src/account/hashLimit.js');
+  const { bcryptWorkers: bcryptWorker, quotaCores } = _req('src/account/credentials/hashLimit.js');
   const { loadConfig } = _req('src/infra/config.js');
   assert.equal(bcryptWorker(null, 64, null), 4, '64 cores without a quota');
   assert.equal(bcryptWorker(null, 64, 1), 2, '64 cores, quota 1');

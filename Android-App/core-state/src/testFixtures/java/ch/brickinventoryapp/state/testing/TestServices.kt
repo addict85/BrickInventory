@@ -2,6 +2,7 @@ package ch.brickinventoryapp.state.testing
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import ch.brickinventoryapp.data.message.MessageQueue
 import ch.brickinventoryapp.data.testing.BrickApiService
 import ch.brickinventoryapp.data.testing.FakeApi
 import ch.brickinventoryapp.data.testing.PathServer
@@ -30,7 +31,6 @@ import ch.brickinventoryapp.dataapi.collection.SetsRepository
 import ch.brickinventoryapp.dataapi.collection.WantedRepository
 import ch.brickinventoryapp.dataapi.finances.FinancesRepository
 import ch.brickinventoryapp.dataapi.finances.VouchersRepository
-import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.dataapi.parts.MinifigsRepository
 import ch.brickinventoryapp.dataapi.parts.PartsRepository
 import ch.brickinventoryapp.dataapi.stock.StockReconciliation
@@ -84,7 +84,7 @@ class TestServices(val api: BrickApiService, texts: Texts = NumbersTexts, val io
 
     val session = testSession()
     val viewport = ScopeService(StorageStore(), testHouseholdRepository(api), testPartsRepository(api))
-    val messages = MessageChannel()
+    val messages = MessageQueue()
 
     /** One store for all of this test's repositories: what one writes, the others' lists see. */
     val store = TestStore()

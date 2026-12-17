@@ -128,6 +128,8 @@ public fun SetupScreen(
 
     // Header (brand, hint about an old entry) and action (QR, address, next) as two
     // parts: in landscape they sit side by side, otherwise „Weiter“ was below the fold.
+    val focus = remember { FocusRequester() }
+    val input = AddressInput(url, error, touched, check, focus)
     TwoPartLayout(
         partPadding = Spacing.huge,
         singlePadding = PaddingValues(Spacing.huge),
@@ -139,16 +141,17 @@ public fun SetupScreen(
                 LegacyStockCard(currentUrl)
             }
         },
-    ) {
-        Spacer(Modifier.height(Spacing.huge))
+        pinned = { ContinueButton(input, ::save) },
+    ) { wide ->
+        if (!wide) Spacer(Modifier.height(Spacing.huge))
         ScanChoice(main = url.isBlank() || error != null, scanInvalid = scanInvalid) {
             scanInvalid = false
             showScanner = true
         }
         Spacer(Modifier.height(Spacing.large))
-        val focus = remember { FocusRequester() }
         AddressCard(
-            AddressInput(url, error, touched, check, focus),
+            input,
+            buttonInCard = !wide,
             onUrl = {
                 url = it
                 if (check != SetupCheck.Running) onEdit()
@@ -289,13 +292,14 @@ private class AddressInput(
 @Composable
 private fun AddressCard(
     input: AddressInput,
+    /** False beside the brand: there „Weiter“ stays pinned at the bottom of the column (TwoPartLayout). */
+    buttonInCard: Boolean,
     onUrl: (String) -> Unit,
     onLeft: () -> Unit,
     save: () -> Unit,
     result: @Composable () -> Unit
 ) {
     val shown = input.error.takeIf { input.touched }
-    val running = input.check == SetupCheck.Running
     var focused by remember { mutableStateOf(false) }
     AppCard {
         Column(Modifier.padding(Spacing.large)) {
@@ -321,23 +325,33 @@ private fun AddressCard(
                 supportingText = { AddressHint(shown) },
                 isError = shown != null,
             )
-            Spacer(Modifier.height(Spacing.large))
-            // Filled: tonal, it sat almost invisible on the card (1.02:1) and looked active
-            // when it was actually disabled. Disabled, it stays pale until the address is valid.
-            Button(
-                onClick = save,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                enabled = input.url.isNotBlank() && input.error == null && !running,
-            ) {
-                if (running) {
-                    CircularProgressIndicator(Modifier.size(withFont(18.dp)), strokeWidth = 2.dp)
-                    Spacer(Modifier.width(Spacing.small))
-                    Text(stringResource(R.string.setup_checking), fontWeight = FontWeight.Bold)
-                } else {
-                    Text(stringResource(R.string.setup_continue), fontWeight = FontWeight.Bold)
-                }
+            if (buttonInCard) {
+                Spacer(Modifier.height(Spacing.large))
+                ContinueButton(input, save)
             }
             result()
+        }
+    }
+}
+
+/**
+ * „Weiter“. Filled: tonal, it sat almost invisible on the card (1.02:1) and looked active when it was
+ * actually disabled. Disabled, it stays pale until the address is valid.
+ */
+@Composable
+private fun ContinueButton(input: AddressInput, save: () -> Unit) {
+    val running = input.check == SetupCheck.Running
+    Button(
+        onClick = save,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        enabled = input.url.isNotBlank() && input.error == null && !running,
+    ) {
+        if (running) {
+            CircularProgressIndicator(Modifier.size(withFont(18.dp)), strokeWidth = 2.dp)
+            Spacer(Modifier.width(Spacing.small))
+            Text(stringResource(R.string.setup_checking), fontWeight = FontWeight.Bold)
+        } else {
+            Text(stringResource(R.string.setup_continue), fontWeight = FontWeight.Bold)
         }
     }
 }

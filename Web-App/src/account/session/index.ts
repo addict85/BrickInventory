@@ -11,3 +11,4 @@ export {
   listenOnSessionVersion,
   sessionVersionFromDb,
 } from './sessionVersion';
+export { atAccessChange, reportAccessChange } from './accessChange';

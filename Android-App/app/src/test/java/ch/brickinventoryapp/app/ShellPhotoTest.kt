@@ -183,9 +183,9 @@ class ShellPhotoTest {
     }
 
     /**
-     * A phone across at 200 %: the side bar labels every destination (the window is wide enough), the gallery
-     * stands as rows. Counter-check (to be seen red when recorded): MainScaffold passing `iconsOnly = true`
-     * always → labels missing.
+     * A phone across at 200 %: the side bar keeps “More” on screen (only the selected destination labelled when
+     * the height is short), the switcher takes one row and the title has yielded, so sets are visible on entry.
+     * Counter-check (to be seen red when recorded): TabSidebar without its height check → “More” below the edge.
      */
     @Test
     fun scaffoldLandscapeFont200() {

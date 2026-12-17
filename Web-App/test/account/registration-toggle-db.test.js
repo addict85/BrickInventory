@@ -163,7 +163,7 @@ test('registration and yes/no settings', { concurrency: 1 }, async t => {
   });
 
   await t.test('the administrator approves an open registration', async () => {
-    const { assertLoginAllowed } = _req('src/account/loginCheck.js');
+    const { assertLoginAllowed } = _req('src/account/login/loginCheck.js');
     const fresh = (await db.get('SELECT id FROM users WHERE username = $1', [NEW])).id;
     const row = () => db.get('SELECT * FROM users WHERE id = $1', [fresh]);
     const inList = async () => (await callIt('GET', '/auth/users')).body.users.find(u => u.id === fresh);

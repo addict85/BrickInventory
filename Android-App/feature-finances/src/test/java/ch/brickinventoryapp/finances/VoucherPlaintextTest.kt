@@ -2,6 +2,7 @@ package ch.brickinventoryapp.finances
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import ch.brickinventoryapp.data.message.MessageQueue
 import ch.brickinventoryapp.data.testing.TestApi
 import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testPasskeyOrigin
@@ -88,7 +89,7 @@ class VoucherPlaintextTest {
         server = MockWebServer()
         server.start()
         cacheDir = File(System.getProperty("java.io.tmpdir"), "bim-klar-${System.nanoTime()}").apply { mkdirs() }
-        channel = MessageChannel()
+        channel = MessageQueue()
         vm = VoucherViewModel(
             repo = testVouchersRepository(TestApi.forTarget(server)),
             texts = NumbersTexts,

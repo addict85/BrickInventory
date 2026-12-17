@@ -260,7 +260,7 @@ test('login with second factor — played through', { concurrency: 1 }, async t 
     );
     assert.equal(await zf.isActive(idV), true);
     assert.equal((await remove(idS)).status, 200, 'a foreign factor can no longer be removed');
-    // Announced like every takeover (src/account/adminActions.ts); effective in the cleanup run.
+    // Announced like every takeover (src/account/admin/adminActions.ts); effective in the cleanup run.
     assert.equal(await zf.isActive(idS), true);
     assert.equal(await require('../helpers/admin').takeoverNow(_req, db, idS), 1);
     assert.equal(await zf.isActive(idS), false);

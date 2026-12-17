@@ -16,6 +16,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -29,8 +36,25 @@ import ch.brickinventoryapp.ui.theme.Spacing
  */
 @Composable
 public fun QuantityStepper(quantity: Int, onFewer: () -> Unit, onMore: () -> Unit, modifier: Modifier = Modifier) {
+    val fewer = stringResource(R.string.cd_qty_decrease)
+    val more = stringResource(R.string.cd_qty_increase)
     Row(
-        modifier.fillMaxWidth().padding(vertical = Spacing.tiny),
+        // One stop for TalkBack: „Anzahl, 2“ with both steps as actions, and the new value is announced after a
+        // step. The buttons stay their own targets for touch and Switch Access.
+        modifier.fillMaxWidth().padding(vertical = Spacing.tiny).semantics(mergeDescendants = true) {
+            stateDescription = "$quantity"
+            liveRegion = LiveRegionMode.Polite
+            customActions = listOf(
+                CustomAccessibilityAction(more) {
+                    onMore()
+                    true
+                },
+                CustomAccessibilityAction(fewer) {
+                    onFewer()
+                    true
+                },
+            )
+        },
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -43,21 +67,22 @@ public fun QuantityStepper(quantity: Int, onFewer: () -> Unit, onMore: () -> Uni
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.medium)
         ) {
-            WithTooltip(stringResource(R.string.cd_qty_decrease)) {
+            WithTooltip(fewer) {
                 QuantitiesButton(onClick = onFewer) {
-                    Icon(Icons.Default.Remove, stringResource(R.string.cd_qty_decrease), Modifier.size(withFont(18.dp)))
+                    Icon(Icons.Default.Remove, fewer, Modifier.size(withFont(18.dp)))
                 }
             }
             Text(
                 "$quantity",
                 fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.widthIn(min = 24.dp),
+                // The row names the value as its state; read here too, it came twice.
+                modifier = Modifier.widthIn(min = 24.dp).clearAndSetSemantics {},
                 textAlign = TextAlign.Center
             )
-            WithTooltip(stringResource(R.string.cd_qty_increase)) {
+            WithTooltip(more) {
                 QuantitiesButton(onClick = onMore) {
-                    Icon(Icons.Default.Add, stringResource(R.string.cd_qty_increase), Modifier.size(withFont(18.dp)))
+                    Icon(Icons.Default.Add, more, Modifier.size(withFont(18.dp)))
                 }
             }
         }

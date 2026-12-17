@@ -150,7 +150,7 @@ test('upper limits for sessions, tokens and priority', { concurrency: 1 }, async
   });
 
   await t.test('after 30 logins per device and account only without priority', async () => {
-    const L = _req('src/account/loginLimiter.js');
+    const L = _req('src/account/credentials/loginLimiter.js');
     const ip = '203.0.113.77',
       device = `grenze-geraet-${process.pid}`.padEnd(43, 'x');
     assert.equal(await L.knownLogin(device, NAME), false, 'an unknown device has no priority');

@@ -24,7 +24,10 @@ const { buildAndRequire, testData } = require('../helpers/sources');
 const _req = buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
 const db = testData();
-const K = { ..._req('src/account/accounts.js'), ...require('../helpers/sources').testArea('account').accounts };
+const K = {
+  ..._req('src/account/accounts/accounts.js'),
+  ...require('../helpers/sources').testArea('account').accounts,
+};
 /** The service throws the refusal; here it becomes a value so that concurrent calls stay countable. */
 const LAST = 'last_admin';
 const asValue = p => p.catch(e => (e?.code === LAST ? LAST : Promise.reject(e)));

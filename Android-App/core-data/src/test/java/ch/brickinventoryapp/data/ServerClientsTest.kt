@@ -10,11 +10,11 @@ import ch.brickinventoryapp.data.client.buildInterceptorClient
 import ch.brickinventoryapp.data.client.buildRedemptionBase
 import ch.brickinventoryapp.data.client.serverConnectionSpecs
 import ch.brickinventoryapp.data.di.NetworkModule
+import ch.brickinventoryapp.data.session.ExpiredState
 import ch.brickinventoryapp.data.testing.testTrustCipher
 import ch.brickinventoryapp.data.token.TokenSwap
 import ch.brickinventoryapp.data.util.AppCompatLanguage
 import ch.brickinventoryapp.dataapi.session.ExpiryReason
-import ch.brickinventoryapp.dataapi.session.SessionExpiredSignal
 import ch.brickinventoryapp.network.di.ServerGuard
 import ch.brickinventoryapp.network.util.ImageHostGuard
 import ch.brickinventoryapp.security.CertificateQuestion
@@ -104,7 +104,7 @@ class ServerClientsTest {
     private fun apiClient() = buildInterceptorClient(
         network,
         isApiClient = true,
-        sessionExpired = SessionExpiredSignal(),
+        sessionExpired = ExpiredState(),
         ctx = ctx,
         appLanguage = AppCompatLanguage(),
         question = CertificateQuestion()
@@ -118,7 +118,7 @@ class ServerClientsTest {
         ctx,
         network,
         AppCompatLanguage(),
-        SessionExpiredSignal(),
+        ExpiredState(),
         previews,
         CertificateQuestion(),
         StoreKey(File(ctx.noBackupFilesDir, "clients.schluessel"), PlainVault)
@@ -128,7 +128,7 @@ class ServerClientsTest {
         ctx,
         network,
         AppCompatLanguage(),
-        SessionExpiredSignal(),
+        ExpiredState(),
         CertificateQuestion(),
         TokenSwap(
             state = { error("not used") },
@@ -172,7 +172,7 @@ class ServerClientsTest {
         val token = testTokenStore(store, PlainVault, device, area).also { it.waitOnStart() }
         token.saveServerUrl(server.url("/").toString())
         token.saveAuthToken("token-brickfan")
-        val signal = SessionExpiredSignal()
+        val signal = ExpiredState()
         val client = buildInterceptorClient(
             NetworkStores(token, device.trust, RequestKeyStore.NONE),
             isApiClient = true,

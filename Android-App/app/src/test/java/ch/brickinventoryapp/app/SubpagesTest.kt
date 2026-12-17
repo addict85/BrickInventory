@@ -50,6 +50,7 @@ import ch.brickinventoryapp.data.testing.testPartsRepository
 import ch.brickinventoryapp.data.testing.testPasskeyOrigin
 import ch.brickinventoryapp.dataapi.session.RequestBinding
 import ch.brickinventoryapp.model.appearance.Design
+import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.parts.ui.PartListUiState
 import ch.brickinventoryapp.parts.ui.screens.PartsListRoute
 import ch.brickinventoryapp.parts.ui.screens.PartsListScreen
@@ -257,7 +258,8 @@ class SubpagesTest {
                 world.t.session,
                 world.t.filter(),
                 world.t.sync,
-                testHouseholdRepository(world.t.api)
+                testHouseholdRepository(world.t.api),
+                Clock.System,
             )
         ).also { it.loadHousehold() }
         show { HouseholdRoute(vm, remember { SnackbarHostState() }, onBack = {}) }
@@ -294,7 +296,8 @@ class SubpagesTest {
                 world.t.session,
                 world.t.filter(),
                 world.t.sync,
-                testHouseholdRepository(world.t.api)
+                testHouseholdRepository(world.t.api),
+                Clock.System,
             )
         ).also { it.loadHousehold() }
         show { HouseholdRoute(vm, remember { SnackbarHostState() }, onBack = {}) }
@@ -372,7 +375,8 @@ class SubpagesTest {
                 world.t.session,
                 world.t.filter(),
                 world.t.sync,
-                testHouseholdRepository(world.t.api)
+                testHouseholdRepository(world.t.api),
+                Clock.System,
             )
         ).also { it.loadHousehold() }
         show { HouseholdRoute(vm, remember { SnackbarHostState() }, onBack = {}) }

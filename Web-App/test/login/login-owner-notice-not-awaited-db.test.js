@@ -42,7 +42,7 @@ test('a refused login does not wait for the owner notices', { concurrency: 1 }, 
   replaceServices('factors', { isActive: async () => false });
 
   const { searchValue } = _req('src/infra/secret.js');
-  const { hashPassword } = _req('src/account/passwordHash.js');
+  const { hashPassword } = _req('src/account/credentials/passwordHash.js');
   const P = process.pid;
   // One pair per state: the counters per name of the first would shift the second's fifth failure.
   const [known, known5] = [`notice_known_${P}`, `notice_known5_${P}`];
@@ -68,7 +68,7 @@ test('a refused login does not wait for the owner notices', { concurrency: 1 }, 
   /** One refused attempt from its own address and its duration in ms. @param {string} name @param {string} [address] */
   const attempt = async (name, address = `198.51.100.${ip++}`) => {
     const start = process.hrtime.bigint();
-    const r = await testServices().account.checkCredentials({ ip: address }, name, 'falschesPasswort9');
+    const r = await testServices().login.checkCredentials({ ip: address }, name, 'falschesPasswort9');
     assert.ok(!r.ok, 'precondition: refused');
     return Number(process.hrtime.bigint() - start) / 1e6;
   };

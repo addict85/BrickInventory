@@ -30,8 +30,8 @@ sequenceDiagram
 ```
 
 - Route und Antwort: `routes/auth.ts` (`postAuthLogin`, `postAuthPasskeyLogin`, `signedInResponses`).
-- Prüfung: `src/account/loginCheck.ts` (`checkCredentials`, `askForCode`, `checkSecondFactor`).
-- Drosseln und Tagesgrenze: `src/account/loginLimiter.ts` (`loginAllowed`, `loginFailed`, `_tagKey`).
+- Prüfung: `src/account/login/loginCheck.ts` (`checkCredentials`, `askForCode`, `checkSecondFactor`).
+- Drosseln und Tagesgrenze: `src/account/credentials/loginLimiter.ts` (`loginAllowed`, `loginFailed`, `_tagKey`).
 - Sitzung: `src/account/http/login.ts` (`establishSession`, `saveNewSession`).
 - Ein reines Passwort ergibt für die App nur ein Token mit Scope `app` (`postAuthLogin`).
 
@@ -59,7 +59,7 @@ sequenceDiagram
 ```
 
 - Server: `routes/auth/qr.ts`, `src/account/deviceAuth/qrPairing.ts` (nur SHA-256 von Nonce, Abholwert
-  und Code in der Datenbank; drei Fehlversuche), `src/account/loginFlow.ts` (`fp`, `leaf` nur über TLS),
+  und Code in der Datenbank; drei Fehlversuche), `src/account/login/loginFlow.ts` (`fp`, `leaf` nur über TLS),
   `src/infra/tlsRoot.ts` (`fp` = SPKI-SHA-256, Base64).
 - App: `feature-login/…/login/ui/QrLogin.kt` (Format, `fp`/`leaf` nur mit `https://`),
   `core-security/…/security/PinTrust.kt` (`checkCodeLeaf`, `fitsToPin`, `carriesPin`),

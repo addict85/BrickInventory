@@ -16,7 +16,13 @@ import type { IdempotencyServices } from './idempotency';
 import type { CatalogServices } from './catalog';
 import type { CatalogSyncServices } from './catalogSync';
 import type { InstructionsServices } from './instructions';
-import type { AccountServices } from './account';
+import type {
+  AccountServices,
+  LoginServices,
+  RegistrationServices,
+  AccountAdminServices,
+  AccessesServices,
+} from './account';
 import type { MailServices } from './mail';
 import type { ProfileServices } from './profile';
 import type { WantedServices } from './wanted';
@@ -40,6 +46,10 @@ export interface Services {
   devices: DevicesServices;
   factors: FactorsServices;
   account: AccountServices;
+  login: LoginServices;
+  registration: RegistrationServices;
+  accountAdmin: AccountAdminServices;
+  accesses: AccessesServices;
   profile: ProfileServices;
   idempotency: IdempotencyServices;
   externalSources: ExternalSourcesServices;

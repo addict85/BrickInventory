@@ -9,8 +9,8 @@ import { failDomain } from '../../src/infra/errorTexts';
 
 const family = (req: AuthedRequest) => (isAppToken(req) ? familyFrom(req.apiUser) : null);
 
-export function buildDeviceRouter(d: Pick<Services, 'account' | 'devices'>) {
-  const router = contractRouter('/api/v2', accessGuards(d.account));
+export function buildDeviceRouter(d: Pick<Services, 'account' | 'login' | 'accesses' | 'devices'>) {
+  const router = contractRouter('/api/v2', accessGuards(d));
 
   router.endpoint('POST /api/v2/device/key/nonce', async req => {
     const f = family(req);

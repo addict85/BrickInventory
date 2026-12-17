@@ -48,6 +48,9 @@ public class AppViewModel @Inject constructor(
     /** Splash and start screen wait for it (Session.loginKnown). */
     public val loginKnown: StateFlow<Boolean> = session.loginKnown
 
+    /** Rises with every sign-out; the activity replaces every screen's ViewModels with it (SessionScope in the app). */
+    public val sessionGeneration: StateFlow<Long> = session.logouts
+
     /**
      * One element per fresh sign-in, for the device-key binding (MainActivity). A recreated
      * activity collects anew and gets nothing: the server would refuse a key that late.

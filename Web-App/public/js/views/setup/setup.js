@@ -8,7 +8,8 @@ import { hideRbHint, showRbHint } from '../../components/account.js';
 import { toast, discardToasts, showError } from '../../generic/messages.js';
 import { openCapture, clearerReason } from '../../components/components.js';
 import { html } from '../../core/escaping.js';
-import { accountCurrency, setAccountCurrency } from '../../core/state.js';
+import { accountCurrency } from '../../core/state.js';
+import { setAccountCurrency } from '../../core/state-store.js';
 import { viewState } from '../../core/view-state.js';
 import { registerTarget } from '../../core/targets.js';
 

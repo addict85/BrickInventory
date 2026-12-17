@@ -13,10 +13,19 @@ import { DEFAULT_CURRENCY } from '../../src/contract/currencies';
 export function buildMinifigsRouter(
   d: Pick<
     Services,
-    'settings' | 'jobQueue' | 'household' | 'account' | 'finances' | 'inventory' | 'minifigs' | 'collection'
+    | 'settings'
+    | 'jobQueue'
+    | 'household'
+    | 'account'
+    | 'login'
+    | 'accesses'
+    | 'finances'
+    | 'inventory'
+    | 'minifigs'
+    | 'collection'
   >,
 ) {
-  const router = contractRouter('/api/v2', accessGuards(d.account));
+  const router = contractRouter('/api/v2', accessGuards(d));
 
   router.endpoint('GET /api/v2/minifigs', async req => {
     // Without page_size unchanged behavior — the Android app calls it that way.

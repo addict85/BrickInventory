@@ -21,7 +21,7 @@ function passwordToShortText() {
   return tRaw('settings.password.too_short', { n: PASSWORD_MIN_CHARS });
 }
 
-/** The same limit as PASSWORD_MAX_CHARS in the server (src/account/passwordRule.ts). */
+/** The same limit as PASSWORD_MAX_CHARS in the server (src/account/credentials/passwordRule.ts). */
 const PASSWORD_MAX_CHARS = 1024;
 
 /**

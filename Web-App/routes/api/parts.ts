@@ -12,11 +12,21 @@ import { DEFAULT_CURRENCY } from '../../src/contract/currencies';
 
 type Deps = Pick<
   Services,
-  'settings' | 'jobQueue' | 'household' | 'account' | 'catalog' | 'finances' | 'inventory' | 'parts' | 'collection'
+  | 'settings'
+  | 'jobQueue'
+  | 'household'
+  | 'account'
+  | 'login'
+  | 'accesses'
+  | 'catalog'
+  | 'finances'
+  | 'inventory'
+  | 'parts'
+  | 'collection'
 >;
 
 export function buildPartsRouter(d: Deps) {
-  const router = contractRouter('/api/v2', accessGuards(d.account));
+  const router = contractRouter('/api/v2', accessGuards(d));
   router.endpoint('GET /api/v2/parts', req => getParts(d, req));
   router.endpoint('GET /api/v2/parts/categories', req => getPartsCategories(d, req));
   router.endpoint('POST /api/v2/parts/import/csv', accountGate('upload'), csvReceive.single('file'), req =>

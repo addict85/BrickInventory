@@ -20,7 +20,7 @@ const { buildAndRequire, testData } = require('../helpers/sources');
 const _req = buildAndRequire();
 const { noDb } = require('../helpers/db');
 const db = testData();
-const limiter = _req('src/account/loginLimiter.js');
+const limiter = _req('src/account/credentials/loginLimiter.js');
 
 test('known login: bound to the device, stored as a fingerprint', { concurrency: 1 }, async t => {
   try {

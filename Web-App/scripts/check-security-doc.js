@@ -24,7 +24,10 @@ const SOURCES = {
   USED_LINK_DAYS: ['src/throttle/repository/attempts.ts', /const USED_LINK_DAYS = (\d+);/],
   GUEST_BUDGET: ['src/shares/guestBudget.ts', /export const GUEST_BUDGET = (\d+);/],
   GUEST_FINANCES_BUDGET: ['src/shares/guestBudget.ts', /export const GUEST_FINANCES_BUDGET = (\d+);/],
-  NAME_TAKEN_MAILS_PER_HOUR: ['src/account/registrationFlow.ts', /const NAME_TAKEN_MAILS_PER_HOUR = (\d+);/],
+  NAME_TAKEN_MAILS_PER_HOUR: [
+    'src/account/registration/registrationFlow.ts',
+    /const NAME_TAKEN_MAILS_PER_HOUR = (\d+);/,
+  ],
 };
 
 /** @type {string[]} */

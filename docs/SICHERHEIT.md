@@ -108,7 +108,7 @@ Konto bekommt (INSERT, Upsert, geänderte `userId` oder `sid`, neues oder
 umgeschriebenes Token) eine Meldung in `sign_in_notices`; der Dienst `jobs`
 schickt sie nach rund zwei Minuten als Mail „Neue Anmeldung“ mit „Das war ich
 nicht – Konto sperren“, höchstens eine je Konto und Stunde
-(`src/account/signInNotices.ts`). Laufzeit- und Web-Systemrolle können die
+(`src/account/login/signInNotices.ts`). Laufzeit- und Web-Systemrolle können die
 Meldungen weder ändern noch löschen und `known_devices` nicht schreiben. Fallen
 lassen kann eine Meldung nur die Datenbank selbst:
 - `confirm_known_device()` mit dem Geheimnis des Geräte-Cookies `__Host-device`
@@ -184,11 +184,11 @@ betreibt, setzt beides ebenso.
 - Anmeldewege (Passwort, Passkey, QR, Registrierung, Rücksetzen) nehmen an
   Caddy Rümpfe bis 16 KB an und gehen ohne Verbindungsgrenze an die App: Die
   Zahl gleichzeitiger Passwortprüfungen begrenzt die Schranke des Servers
-  (`src/account/hashLimit.ts`, Vorrang bekannter Anmeldungen, sonst 503),
+  (`src/account/credentials/hashLimit.ts`, Vorrang bekannter Anmeldungen, sonst 503),
   die Raten je Adresse und Konto zählt der Server — `caddy-login-brake`,
   `hash-limit-db`.
 - Passwörter als argon2id (64 MiB, 3 Durchläufe, Parallelität 1 — die speicherarme Wahl aus
-  RFC 9106, über der OWASP-Untergrenze von 19 MiB: `src/account/passwordHash.ts`); ein
+  RFC 9106, über der OWASP-Untergrenze von 19 MiB: `src/account/credentials/passwordHash.ts`); ein
   alter bcrypt-Hash gilt, bis die nächste Anmeldung ihn ersetzt — `password-argon2-db`. bcrypt rechnet dafür in
   höchstens 4 Worker-Threads (weniger bei kleinerem cgroup-Kontingent, mehr
   mit `BCRYPT_WORKERS`); untätige enden nach 60 s — `bcrypt-pool`.
@@ -245,7 +245,7 @@ betreibt, setzt beides ebenso.
   - Ein Mechanismus: Die Route trägt im Vertrag `stepUp` (`stepUpProof()` in
     `src/contract/base.ts`, OpenAPI `x-step-up`), prüft mit `requireStepUp()`
     (`src/account/http/stepUp.ts`, Regel `checkStepUp()` in
-    `src/account/passwordConfirmation.ts`) oder entscheidet ausdrücklich
+    `src/account/credentials/passwordConfirmation.ts`) oder entscheidet ausdrücklich
     `stepUpNotNeeded()`. Antwortet eine so markierte Route mit Erfolg, ohne entschieden
     zu haben, macht `contractRouter` daraus 500. Idempotenz wiederholt solche Antworten
     nie. Ohne Beweis 400 `current_password_required` bzw. `second_factor_required` mit
@@ -314,8 +314,8 @@ betreibt, setzt beides ebenso.
   64 Hex-Zeichen besteht, ist „Link ungültig“ (`sameSignature` in `src/infra/secret.ts`).
 - Der Code beim Einrichten des zweiten Faktors hat eine Bremse je Konto
   **und** Zugang (Sitzung, gehasht, oder Token-Familie über `created_at`, das
-  der Tausch erbt): `src/account/passwordConfirmation.ts`,
-  `src/account/loginLimiter.ts` — `second-factor-db`.
+  der Tausch erbt): `src/account/credentials/passwordConfirmation.ts`,
+  `src/account/credentials/loginLimiter.ts` — `second-factor-db`.
 - Kein Passwort-Orakel für gesperrte und unbestätigte Konten: Sie bekommen bei
   richtigem Passwort dieselbe Antwort wie bei falschem (ohne Code
   `second_factor_required`, mit Code `credentials_or_code_invalid`; gezählt als Fehlversuch). Einen neuen Bestätigungslink gibt
@@ -330,7 +330,7 @@ betreibt, setzt beides ebenso.
   die Sperre nach 20 falschen Codes in 24 Stunden (danach nur noch Wiederherstellungscode
   oder Passkey) zeigt sich nicht als eigene Antwort, nur per Mail an den Inhaber. Das
   Passkey-Angebot (`passkey`) richtet sich nach dem Server, nicht nach dem Konto
-  (`src/account/loginCheck.ts`) — `login-password-oracle-db`, `second-factor-db`,
+  (`src/account/login/loginCheck.ts`) — `login-password-oracle-db`, `second-factor-db`,
   `second-factor-daily-limit-db`. Auch ein falsches Passwort auf einem Konto **ohne**
   zweiten Faktor antwortet ohne Code `second_factor_required` (`checkPassword()`): Ein
   solches Konto unterscheidet sich so nicht von einem unbekannten Namen oder einem Konto
@@ -338,7 +338,7 @@ betreibt, setzt beides ebenso.
   `second_factor_required` das Codefeld (im Web mit dem Hinweis, dass sich Name und
   Passwort erst danach zeigen); ein geänderter Name blendet es wieder aus.
 - Sperre je Adresse und je Konto mit wachsender Wartezeit:
-  `src/account/loginLimiter.ts` — `login-lock-db`, `ip-throttle-parallel-db`.
+  `src/account/credentials/loginLimiter.ts` — `login-lock-db`, `ip-throttle-parallel-db`.
 - „Bekannt“ ist ein Browser, der sich mit diesem Konto schon angemeldet hat
   (Geräte-Cookie `__Host-device`, 30 Tage), nicht eine Adresse: Ein Fremder
   hinter demselben NAT oder Proxy erbt so die Ausnahme des Inhabers von der
@@ -351,14 +351,14 @@ betreibt, setzt beides ebenso.
   alle Zähler. Ohne zweiten Faktor bekommt der Inhaber für einen gesperrten neuen
   Ort einen signierten, einmal gültigen Link, der diese Adresse einen Tag lang wie
   eine bekannte zählen lässt (je Adresse eine Mail pro Stunde, zehn am Tag):
-  `src/account/loginLimiter.ts` — `login-daily-limit-db`.
+  `src/account/credentials/loginLimiter.ts` — `login-daily-limit-db`.
 - Sitzung: `httpOnly`, `sameSite=strict`, `secure` hinter TLS (sonst `auto`: Secure,
   sobald die Anfrage über https kam — `session-cookie-db`), Leerlauf- und
   Höchstdauer, neue Sitzungs-ID beim Anmelden: `src/account/session/sessionDeadline.ts`,
-  `src/account/accessEnd.ts` — `session-idle-db`, `session-max-duration`, `session-app-db`, `auth-sessions-db`.
+  `src/account/accesses/accessEnd.ts` — `session-idle-db`, `session-max-duration`, `session-app-db`, `auth-sessions-db`.
 - Passwortwechsel und Kontolöschung beenden Sitzungen und Tokens —
   `auth-sessions-db`, `token-runtime-db`. Jedes Beenden aller Zugänge (`endAccesses()` in
-  `src/account/accounts.ts`: Passwortwechsel, „Passwort vergessen“, Sperrlink, „Das war ich nicht“
+  `src/account/accounts/accounts.ts`: Passwortwechsel, „Passwort vergessen“, Sperrlink, „Das war ich nicht“
   bei der Adressänderung, Deaktivieren, fällige Übernahme durch den Verwalter) widerruft auch alle
   Freigaben des Kontos, in derselben Transaktion (die Funktion reicht `startup/wiring.ts` aus
   `src/shares` hinein) — `share-lasting-access-db`.
@@ -370,7 +370,7 @@ betreibt, setzt beides ebenso.
   laufenden Anfrage zurückgeschriebene Zeile gilt damit nicht mehr:
   `src/account/session/sessionVersion.ts` — `session-version-db`, `session-version-processes-db`.
 - Drosseln je Adresse zählen ein IPv6-/64 als eine Adresse, IPv4 in IPv6 als
-  IPv4: `drosselAdresse` in `src/account/loginLimiter.ts` — `throttle-ipv6-db`.
+  IPv4: `drosselAdresse` in `src/account/credentials/loginLimiter.ts` — `throttle-ipv6-db`.
 - App-Anmeldung: Token mit fester Höchstdauer ab Anmeldung, die der Tausch erbt:
   `TOKEN_MAX_DAYS`, Vorgabe 90<!-- = TOKEN_MAX_DAYS --> Tage. Jeder Zugang endet so; ein
   Wunsch der App nach mehr wird auf diese Grenze gekürzt, Altbestände ohne Ende kappt der
@@ -401,7 +401,7 @@ betreibt, setzt beides ebenso.
 - `REQUIRE_SECOND_FACTOR=all` (Vorgabe `admins`): Jedes Konto ohne TOTP und ohne wirksames
   „Nur Passkey“ bekommt nach der Anmeldung nur die Einrichtung des Code-Generators (403
   `second_factor_mandatory` für alles andere, wie bei Verwaltern): `openFactorRequired()` in
-  `src/account/accounts.ts` — `admin-second-factor-db`.
+  `src/account/accounts/accounts.ts` — `admin-second-factor-db`.
 - Schrittschutz der App: Den Geräteschlüssel nimmt der Server nur mit Android
   Key Attestation an (`src/devices/attestation/`): Kette bis zu Googles Wurzel,
   kein Glied auf Googles Widerrufsliste, Schlüssel im TEE oder StrongBox mit
@@ -468,7 +468,7 @@ betreibt, setzt beides ebenso.
     oder „Nicht gerätegebunden“ (`request_bound`) — `request-proof-required-db`.
   - `request-proof-db`; in der App `RequestSigningTest`, `RequestKeyBindingTest`,
     `LogoutCleansEverythingTest`.
-- Passwörter vergleicht nur `passwortPasst` (`src/account/passwordHash.ts`):
+- Passwörter vergleicht nur `passwortPasst` (`src/account/credentials/passwordHash.ts`):
   `bcrypt.compare` steht nur im Pool, `@node-rs/argon2` nur dort —
   `login-is-enough-db`. Den Notausgang des Verwalters
   (`DELETE /auth/users/:id/zweiter-faktor`) gibt es nur für fremde Konten.
@@ -491,13 +491,13 @@ betreibt, setzt beides ebenso.
   das Ziel und alle Verwalter. Das Ziel bricht ab durch Anmeldung (Passwort,
   Passkey, QR-Abholung) oder über den einmal gültigen Link in seiner Mail; eine
   fällige Übernahme entfällt, wenn das Ziel inzwischen deaktiviert wurde:
-  `src/account/adminActions.ts` — `admin-takeover-db`.
+  `src/account/admin/adminActions.ts` — `admin-takeover-db`.
 - AES-GCM nur mit vollem 16-Byte-Tag: `src/infra/secret.ts` — `secret-tag-length`.
 - Passwort zurücksetzen widerruft Tokens, Sitzungen und alle Passkeys und löst
   ausserdem, was ein Eindringling angelegt haben könnte: die Verknüpfung mit
   Hauptkonten über diesem Konto (der Haushalt nach oben), offene
   Haushaltseinladungen und eine ausstehende Adressänderung; die Hinweis-Mail
-  nennt, was wegfiel (`setzePasswortZurueck` in `src/account/accounts.ts`) —
+  nennt, was wegfiel (`setzePasswortZurueck` in `src/account/accounts/accounts.ts`) —
   `password-forgotten-foreign-access-db`. Der Wechsel widerruft Passkeys auf
   Wunsch der API (`passkeys_widerrufen`); die Oberfläche belegt das Häkchen vor. Hinweis-Mail bei neuem Passkey und bei
   Passwortwechsel/-rücksetzung, mit den Konten, die die Sammlung sehen —
@@ -661,7 +661,7 @@ betreibt, setzt beides ebenso.
   Aufträge zählen beim Konto, das sie eingestellt hat:
   `src/externalSources/apiQuota.ts`, `src/jobQueue/jobs.ts` — `api-quota-account-db`.
 - Je Zieladresse (gehasht, `name+tag@` zählt als `name@`): Registrierung 3/h (429),
-  „Passwort vergessen“ 3/h (still keine Mail): `src/account/targetThrottle.ts` —
+  „Passwort vergessen“ 3/h (still keine Mail): `src/account/credentials/targetThrottle.ts` —
   `mail-foreign-text-db`, `security-across-cut-db`.
 - Registrierung mit vergebenem Benutzernamen: Die Antwort gleicht der eines neuen
   Kontos, die Mail „Name vergeben“ geht an die angegebene Adresse. Das ist die
@@ -670,7 +670,7 @@ betreibt, setzt beides ebenso.
   er frei war). Neben 5/h je Absender und 3/h je Zieladresse gehen darum
   serverweit höchstens 10<!-- = NAME_TAKEN_MAILS_PER_HOUR --> solche Mails je Stunde
   hinaus; darüber bleibt die Mail still aus, die Antwort bleibt gleich, und das
-  Protokoll meldet `name_taken_budget_exhausted`: `src/account/registrationFlow.ts`
+  Protokoll meldet `name_taken_budget_exhausted`: `src/account/registration/registrationFlow.ts`
   — `security-across-cut-db`.
 - Prüfung eines Haushaltscodes (`redeem/pruefen`) 30/h je Konto —
   `household-join-db`.
@@ -711,7 +711,7 @@ betreibt, setzt beides ebenso.
   — `secrets-encrypted-db`, `account-files-db`.
 - Mail-Links ohne Token in den Protokollen: `src/mail/transport.ts`.
 - Aufbewahrung von Adressen in `rate_limit_attempts` (Anmeldebremsen,
-  `src/account/loginLimiter.ts`): Die Zeilen `login|<Adresse>|<Konto>`
+  `src/account/credentials/loginLimiter.ts`): Die Zeilen `login|<Adresse>|<Konto>`
   und `login-adresse|<Adresse>` stehen mit der IP (IPv6 als /64)
   im Klartext und werden nach einem Tag aufgeräumt. `login-bekannt|…` (Vorrang
   bekannter Anmeldungen, 30 Tage) und `login-erfolg|…` (1 Tag) tragen statt der
@@ -1164,7 +1164,7 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
 - **Bekannte Browser und die Anmeldebremse**: Ein Browser, der sich in den letzten 30 Tagen mit
   dem Konto angemeldet hat (Geräte-Cookie), ist von der Sperre je Adresse über alle Namen (30 in
   15 Minuten) und von der wachsenden Wartezeit je Konto ausgenommen (`loginAllowed()` in
-  `src/account/loginLimiter.ts`). Wer das Geräte-Cookie stiehlt, erbt diese Ausnahme; weiter
+  `src/account/credentials/loginLimiter.ts`). Wer das Geräte-Cookie stiehlt, erbt diese Ausnahme; weiter
   gelten dann die Sperre je Adresse und eingegebenem Namen (5 in 15 Minuten) und die Tagesgrenze
   von 50 Fehlversuchen, die jeder bekannte Browser für sich zählt. Ein Fremder hinter derselben
   Adresse (NAT, Proxy) erbt sie nicht. Ablauf:
