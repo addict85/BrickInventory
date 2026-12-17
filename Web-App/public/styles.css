@@ -740,7 +740,9 @@
     @media (hover:hover){.ii a:hover{text-decoration:underline}}
 
     /* TOAST */
-    #toasts{position:fixed;bottom:1.25rem;right:1.25rem;display:flex;flex-direction:column;gap:7px;z-index:9999}
+    #toasts{position:fixed;bottom:1.25rem;right:1.25rem;display:flex;flex-direction:column;gap:7px;z-index:9999;pointer-events:none}
+    /* The container may span more than its toasts (top and bottom set); only the toasts themselves take taps. */
+    #toasts>*{pointer-events:auto}
     /* Wide screens: bottom centre. At the top right they covered the banner's and the set dialog's
        buttons; a dialog's footer keeps its buttons at the sides, so the middle is free. */
     @media (min-width:641px){#toasts{left:50%;right:auto;transform:translateX(-50%);align-items:center}}
