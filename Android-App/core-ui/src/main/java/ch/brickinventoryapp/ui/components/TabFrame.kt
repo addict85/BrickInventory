@@ -36,6 +36,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -62,7 +63,8 @@ import kotlin.math.roundToInt
 // The frame of a tab destination: top bar, bottom bar and side bar. Here and not in the app, because a share's
 // guest gets the owner's frame too, with only the shared destinations.
 
-/** A destination of the bottom bar: route, icon and label. */
+/** A destination of the bottom bar: route, icon and label. Immutable: [target] is a route object, never changed. */
+@Immutable
 public data class Tab(val target: Any, val symbol: @Composable () -> Unit, val label: String)
 
 /**

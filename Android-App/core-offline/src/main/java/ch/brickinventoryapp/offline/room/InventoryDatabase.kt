@@ -16,15 +16,20 @@ import androidx.room.Update
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
 /**
  * A row of a local list: the server model as JSON ([content]) and next to it the columns the server filters
  * by. Without network the same query answers the search here; a new display field still needs no migration,
- * only a new filter does.
+ * only a new filter does. [shape] is the stored form's version (since 6), so reading parses the text once.
+ * The index serves `ORDER BY position`: the primary key covers only area and kind before it.
  */
-@Entity(tableName = "stock", primaryKeys = ["area", "kind", "key"])
+@Entity(tableName = "stock", primaryKeys = ["area", "kind", "key"], indices = [Index("area", "kind", "position")])
 internal data class InventoryRow(
     val area: String,
     val kind: String,
@@ -38,6 +43,7 @@ internal data class InventoryRow(
     val category: String? = null,
     val sparePart: Boolean? = null,
     val condition: String? = null,
+    val shape: Int? = null,
 )
 
 /** When the server last delivered a list — for „Offline – Stand von …“. */
@@ -46,7 +52,8 @@ internal data class InventoryStatus(val area: String, val kind: String, val stat
 
 /**
  * An outbox item; [id] rises and is the order of sending.
- * [key] is the item's Idempotency-Key (since version 2).
+ * [key] is the item's Idempotency-Key (since version 2). [kind] is the list it changes (since 6), so a run can
+ * count what still waits per list; null for an item written before, which then counts for every list.
  */
 @Entity(tableName = "outbox", indices = [Index("area")])
 internal data class OutboxRow(
@@ -56,6 +63,7 @@ internal data class OutboxRow(
     val created: Long,
     val attempts: Int = 0,
     @ColumnInfo(defaultValue = "''") val key: String,
+    val kind: String? = null,
 )
 
 /**
@@ -80,18 +88,14 @@ internal abstract class InventoryDao {
     @Query("SELECT * FROM stock WHERE area = :area AND kind = :kind ORDER BY position")
     abstract fun observe(area: String, kind: String): Flow<List<InventoryRow>>
 
+    @Query("SELECT * FROM stock WHERE area = :area AND kind = :kind AND `key` = :key")
+    abstract fun observeOne(area: String, kind: String, key: String): Flow<InventoryRow?>
+
     @Query("SELECT * FROM stock WHERE area = :area AND kind = :kind ORDER BY position")
     abstract suspend fun read(area: String, kind: String): List<InventoryRow>
 
     /** The filters as at the server; a null parameter does not restrict. [search] is a LIKE pattern. */
-    @Query(
-        """SELECT * FROM stock WHERE area = :area AND kind = :kind
-        AND (:search IS NULL OR searchText LIKE :search ESCAPE '\')
-        AND (:theme IS NULL OR theme = :theme) AND (:storageLocation IS NULL OR storageLocation = :storageLocation)
-        AND (:color IS NULL OR color = :color) AND (:category IS NULL OR category = :category)
-        AND (:sparePart IS NULL OR sparePart = :sparePart) AND (:condition IS NULL OR condition = :condition)
-        ORDER BY position"""
-    )
+    @Query(FILTER)
     abstract suspend fun filter(
         area: String,
         kind: String,
@@ -103,6 +107,19 @@ internal abstract class InventoryDao {
         sparePart: Boolean?,
         condition: String?,
     ): List<InventoryRow>
+
+    @Query(FILTER)
+    abstract fun observeFilter(
+        area: String,
+        kind: String,
+        search: String?,
+        theme: String?,
+        storageLocation: String?,
+        color: String?,
+        category: String?,
+        sparePart: Boolean?,
+        condition: String?,
+    ): Flow<List<InventoryRow>>
 
     @Query("SELECT state FROM stock_state WHERE area = :area AND kind = :kind")
     abstract fun observeStatus(area: String, kind: String): Flow<Long?>
@@ -162,10 +179,22 @@ internal abstract class InventoryDao {
     abstract suspend fun emptyStates()
 }
 
+/** The query of [InventoryDao.filter] and [InventoryDao.observeFilter]. */
+private const val FILTER = """SELECT * FROM stock WHERE area = :area AND kind = :kind
+        AND (:search IS NULL OR searchText LIKE :search ESCAPE '\')
+        AND (:theme IS NULL OR theme = :theme) AND (:storageLocation IS NULL OR storageLocation = :storageLocation)
+        AND (:color IS NULL OR color = :color) AND (:category IS NULL OR category = :category)
+        AND (:sparePart IS NULL OR sparePart = :sparePart) AND (:condition IS NULL OR condition = :condition)
+        ORDER BY position"""
+
 @Dao
 internal interface OutboxDao {
     @Query("SELECT COUNT(*) FROM outbox WHERE area = :area")
     fun count(area: String): Flow<Int>
+
+    /** Items of [kind], and those of unknown kind written before version 6. */
+    @Query("SELECT COUNT(*) FROM outbox WHERE area = :area AND (kind = :kind OR kind IS NULL)")
+    suspend fun countOf(area: String, kind: String): Int
 
     @Insert
     suspend fun addOne(row: OutboxRow): Long
@@ -209,7 +238,7 @@ internal interface HeldDao {
  * the schema from core-offline/schemas: the outbox carries changes that exist only
  * here — a destructive fresh start would lose them.
  */
-@Database(entities = [InventoryRow::class, InventoryStatus::class, OutboxRow::class, HeldRow::class], version = 5, exportSchema = true)
+@Database(entities = [InventoryRow::class, InventoryStatus::class, OutboxRow::class, HeldRow::class], version = 6, exportSchema = true)
 internal abstract class InventoryDatabase : RoomDatabase() {
     abstract fun stock(): InventoryDao
     abstract fun outbox(): OutboxDao
@@ -219,7 +248,7 @@ internal abstract class InventoryDatabase : RoomDatabase() {
         const val NAME = "bestand.db"
 
         /** All migrations, in the order of the versions. */
-        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
 
         /**
          * Room closes the database once nothing has used it for [autoCloseMs]; with auto-close on, Room also
@@ -321,6 +350,34 @@ internal val MIGRATION_4_5 = object : Migration(4, 5) {
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_outbox_held_area` ON `outbox_held` (`area`)")
     }
 }
+
+/**
+ * 5 → 6: the stored form's version gets its own column, the list order an index, an outbox item its list kind.
+ * Only rows naming a `fassung` are parsed here; all others are version 1. Outbox items keep kind null:
+ * reading them would hang the migration on today's outbox form, and null counts them for every list.
+ */
+internal val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `stock` ADD COLUMN `shape` INTEGER")
+        db.execSQL("ALTER TABLE `outbox` ADD COLUMN `kind` TEXT")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_stock_area_kind_position` ON `stock` (`area`, `kind`, `position`)")
+        db.execSQL("UPDATE `stock` SET `shape` = 1 WHERE `content` NOT LIKE '%\"fassung\"%'")
+        val named = mutableListOf<Array<String>>()
+        db.query("SELECT area, kind, `key`, content FROM `stock` WHERE `shape` IS NULL").use { c ->
+            while (c.moveToNext()) named += Array(4) { c.getString(it) }
+        }
+        for ((area, kind, key, content) in named) {
+            val shape = storedShape(content) ?: continue
+            db.execSQL("UPDATE `stock` SET `shape` = ? WHERE area = ? AND kind = ? AND `key` = ?", arrayOf<Any>(shape, area, kind, key))
+        }
+    }
+}
+
+/** The `fassung` of a stored row, 1 without it; null if the text is no JSON object (it stays for the reader to judge). */
+internal fun storedShape(content: String): Int? = runCatching {
+    val field = Json.parseToJsonElement(content).jsonObject["fassung"]
+    if (field == null) 1 else field.jsonPrimitive.int
+}.getOrNull()
 
 internal val TABLES_RENAMED_IN_4 = mapOf("bestand" to "stock", "bestand_stand" to "stock_state", "ausgang" to "outbox")
 

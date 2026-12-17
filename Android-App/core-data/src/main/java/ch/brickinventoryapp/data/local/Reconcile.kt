@@ -237,7 +237,7 @@ internal class Reconcile @Inject constructor(
      * a long outbox otherwise keeps every list on its local assumption until the end.
      */
     private suspend fun reportFinished(area: String, kind: StockKind, affected: MutableSet<StockKind>) {
-        if (kind !in affected || outbox.all(area).any { it.editing.kind == kind }) return
+        if (kind !in affected || outbox.countOf(area, kind) > 0) return
         affected -= kind
         _events.tryEmit(ReconcileEvent.Sent(setOf(kind)))
     }

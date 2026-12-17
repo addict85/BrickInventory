@@ -26,6 +26,7 @@ import ch.brickinventoryapp.model.local.Local
 import ch.brickinventoryapp.model.local.StockKind
 import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
@@ -34,8 +35,8 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -238,6 +239,8 @@ public class OfflineStore(
     /** Where a report about discarded items goes; on the device the log. */
     private val log: (String) -> Unit = {},
     private val json: Json,
+    /** Where lists are decoded and sorted; on the device the injected Default dispatcher. */
+    private val background: CoroutineDispatcher,
 ) {
     /**
      * What a write changes in the local lists. Two kinds, so that the type
@@ -356,14 +359,29 @@ public class OfflineStore(
     /** The valid area, scattered; null = not signed in, then nothing is stored. */
     public suspend fun area(): String? = valid(catchUnlessCancelled { areaSource() }.getOrNull())
 
+    /**
+     * The local list, only with the rows [filter] matches, put in order by [arrange]. Room asks the filtered
+     * query anew on every change, so what was changed offline also appears in a filtered view. Decoding and
+     * [arrange] run on [background]: a list of thousands of rows would otherwise be read on the collector's thread.
+     */
     @OptIn(ExperimentalCoroutinesApi::class)
-    public fun <T : Any> observe(domain: Domain<T>): Flow<Local<T>> = current.flatMapLatest { areaId ->
-        if (areaId == null) {
-            flowOf(Local(emptyList(), null))
-        } else {
-            stock.observe(areaId, domain.kind).map { lists.decode(domain, it) }
-        }
-    }
+    public fun <T : Any> observe(
+        domain: Domain<T>,
+        filter: FilterColumns = FilterColumns(),
+        arrange: (List<T>) -> List<T> = { it },
+    ): Flow<Local<T>> = current.flatMapLatest { areaId ->
+        when {
+            areaId == null -> flowOf(Local(emptyList(), null))
+            filter == FilterColumns() -> stock.observe(areaId, domain.kind)
+            else -> stock.observe(areaId, domain.kind, filter)
+        }.map { rows -> lists.decode(domain, rows).let { l -> l.copy(list = arrange(l.list)) } }
+    }.flowOn(background)
+
+    /** One row of [domain] by its key, without reading the whole list; null while there is none. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    public fun <T : Any> observeOne(domain: Domain<T>, key: String): Flow<T?> = current.flatMapLatest { areaId ->
+        if (areaId == null) flowOf(null) else stock.observeOne(areaId, domain.kind, key).map { z -> z?.let { lists.decodeOne(domain, it) } }
+    }.distinctUntilChanged().flowOn(background)
 
     /**
      * Every later change to one of the [slots] — for key figures the
@@ -372,18 +390,6 @@ public class OfflineStore(
      */
     public fun altered(vararg slots: Domain<*>): Flow<Unit> =
         merge(*slots.map { f -> observe(f).map { it.list }.distinctUntilChanged().drop(1).map { } }.toTypedArray())
-
-    /**
-     * The local list, only with the rows [filter] matches — asked anew on every change,
-     * so that what was changed offline also appears in a filtered view.
-     */
-    @OptIn(ExperimentalCoroutinesApi::class)
-    public fun <T : Any> observe(domain: Domain<T>, filter: FilterColumns): Flow<Local<T>> =
-        if (filter == FilterColumns()) {
-            observe(domain)
-        } else {
-            observe(domain).mapLatest { all -> if (all.state == null) all else filter(domain, filter) ?: all }
-        }
 
     public suspend fun <T : Any> read(domain: Domain<T>): Local<T>? {
         val areaId = area() ?: return null

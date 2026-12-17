@@ -109,6 +109,16 @@ Beispielsammlung an – Name und Passwort zufällig, nur in diesem Lauf –, nim
 legt es als Artefakt `baseline-profile` ab und schlägt es als Pull-Request auf dem Zweig
 `baseline-profile/<basis>` vor. Geheimnisse oder Variablen im Repository braucht er nicht.
 
+Im selben Modul liegen die Makrobenchmarks: Kalt- und Warmstart (`StartupBenchmark`,
+`StartupTimingMetric`) und Bildzeiten beim Blättern durch die Galerie
+(`GalleryScrollBenchmark`, `FrameTimingMetric`). Sie teilen Anmeldung und Gerät mit dem
+Generator (`AppSession.kt`) und laufen gegen den Build-Typ `benchmarkRelease`, also den
+Release mit Profil. Der Workflow `android-benchmark.yml` misst sie wöchentlich und auf Abruf mit
+demselben Testserver und vergleicht die Mediane mit
+`baselineprofile/benchmark-thresholds.json` (Schwellen für den CI-Emulator, nicht für ein
+Telefon). Lokal: `./gradlew :baselineprofile:pixel6Api34ProfileBenchmarkReleaseAndroidTest
+-Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.enabledRules=Macrobenchmark`.
+
 - Jede Gegenprobe steht im Kopf ihres Tests: was kaputt gemacht wurde und welcher
   Test rot war. `core-security`, `core-network`, `core-offline` und `core-data` (Paket
   `data.local`) prüft zusätzlich pitest mit einer Schwelle.

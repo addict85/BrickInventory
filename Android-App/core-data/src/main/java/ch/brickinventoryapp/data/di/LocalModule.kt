@@ -69,6 +69,8 @@ import ch.brickinventoryapp.dataapi.session.SessionExpiredSignal
 import ch.brickinventoryapp.dataapi.session.SessionStore
 import ch.brickinventoryapp.dataapi.stock.Baseline
 import ch.brickinventoryapp.model.coroutines.ApplicationScope
+import ch.brickinventoryapp.model.coroutines.BrickDispatchers
+import ch.brickinventoryapp.model.coroutines.Dispatcher
 import ch.brickinventoryapp.offline.LocalInventory
 import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.Outbox
@@ -81,6 +83,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.serialization.json.Json
 import javax.inject.Singleton
@@ -200,7 +203,8 @@ internal abstract class LocalModule {
             @ApplicationScope area: CoroutineScope,
             json: Json,
             @ApplicationContext ctx: Context,
-        ): OfflineStore = openAccountStore(stock, outbox, owner, planner, area, json) {
+            @Dispatcher(BrickDispatchers.Default) background: CoroutineDispatcher,
+        ): OfflineStore = area.openAccountStore(stock, outbox, owner, planner, json, background) {
             cleanOldResponseStore(ctx.noBackupFilesDir, ctx.cacheDir)
         }
     }

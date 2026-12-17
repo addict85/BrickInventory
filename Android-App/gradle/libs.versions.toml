@@ -1,9 +1,9 @@
 [versions]
 camerax                     = "1.7.0"
 mlkitBarcode                = "18.3.1"   # unbundled: Play services deliver the model
-# Text recognition bundled (com.google.mlkit): no download via Play, usable offline
-# right away; costs about 4 MB of APK.
-mlkitTextRec                = "16.0.1"
+# Text recognition unbundled like the barcode: the app needs Play services anyway (Play only,
+# passkeys); the manifest fetches the model at install time. Bundled it cost about 4 MB of APK.
+mlkitTextRec                = "19.0.2"
 # 9.5.0 stays out: the release APK then lacked texts that reachable code uses
 # (“APK against R8 losses” red, green with 9.4.1). Raise only once that is resolved.
 agp                         = "9.5.3"
@@ -171,7 +171,7 @@ camerax-camera2                     = { group = "androidx.camera",            na
 camerax-lifecycle                   = { group = "androidx.camera",            name = "camera-lifecycle",                  version.ref = "camerax" }
 camerax-view                        = { group = "androidx.camera",            name = "camera-view",                       version.ref = "camerax" }
 mlkit-barcode                       = { group = "com.google.android.gms",     name = "play-services-mlkit-barcode-scanning", version.ref = "mlkitBarcode" }
-mlkit-textrec                       = { group = "com.google.mlkit",           name = "text-recognition",                     version.ref = "mlkitTextRec" }
+mlkit-textrec                       = { group = "com.google.android.gms",     name = "play-services-mlkit-text-recognition", version.ref = "mlkitTextRec" }
 robolectric                         = { group = "org.robolectric",            name = "robolectric",                       version.ref = "robolectric" }
 roborazzi                           = { group = "io.github.takahirom.roborazzi", name = "roborazzi",                    version.ref = "roborazzi" }
 roborazzi-compose                   = { group = "io.github.takahirom.roborazzi", name = "roborazzi-compose",            version.ref = "roborazzi" }

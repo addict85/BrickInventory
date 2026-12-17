@@ -78,9 +78,9 @@ automatisieren:
   Gegenstellen der App (dieselbe Liste steht in der App unter Einstellungen →
   Datenschutz):
   - die von dir betriebene Web-App — alle Daten des Kontos;
-  - **Google Play-Dienste** für den Barcode-Scan (ML Kit, nachgeladen) und Passkeys
-    (Credential Manager); die Texterkennung (ML Kit) läuft auf dem Gerät, ihren
-    Kanal für Nutzungsstatistiken an Google nimmt die App heraus;
+  - **Google Play-Dienste** für Barcode-Scan und Texterkennung (ML Kit, Modelle
+    nachgeladen, Erkennung auf dem Gerät) und Passkeys (Credential Manager); den
+    Kanal von ML Kit für Nutzungsstatistiken an Google nimmt die App heraus;
   - fremde Websites (BrickLink, Hersteller-Anleitungen) nur auf Tipp, im Browser.
   Bilder laden nie direkt von einem CDN, sondern über den Proxy deines Servers.
 - **Inhaltsbewertung** (Fragebogen).

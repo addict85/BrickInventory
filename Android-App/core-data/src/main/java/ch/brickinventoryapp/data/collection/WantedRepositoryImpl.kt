@@ -35,7 +35,6 @@ import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.OfflineStore.FollowUp
 import ch.brickinventoryapp.offline.Slots
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -48,8 +47,9 @@ internal class WantedRepositoryImpl @Inject constructor(
 ) : WantedRepository {
 
     override fun observeWanted(search: String?, condition: Condition?, sort: WantedSort?): Flow<Local<WantedItemView>> =
-        store.observe(Slots.WANTED_LIST, FilterColumns(searchText = search?.ifBlank { null }, condition = condition?.identifier))
-            .map { l -> l.copy(list = l.list.sorted(rememberOrder(sort))) }
+        store.observe(Slots.WANTED_LIST, FilterColumns(searchText = search?.ifBlank { null }, condition = condition?.identifier)) {
+            it.sorted(rememberOrder(sort))
+        }
 
     /** The wishlist comes whole, without pages: the total is the length of the response. */
     override suspend fun refreshWanted(): Outcome<Unit> =

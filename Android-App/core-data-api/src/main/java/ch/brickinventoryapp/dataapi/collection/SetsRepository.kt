@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.Flow
  * price alerts, catalog information and files each have their own repository —
  * a screen depends only on what it needs.
  */
-public interface SetsRepository {
+public interface SetsRepository : SetLookup {
     /** Set numbers with a change still waiting for the server — the tile says „wartet“. */
     public fun observeWaiting(): kotlinx.coroutines.flow.Flow<Set<String>>
 
@@ -93,4 +93,10 @@ public interface SetsRepository {
         /** Every own set, manual part and figure into the trash (restorable); how many went. Step-up as for [emptyTrash]. */
         public suspend fun deleteOwnInventory(proof: StepUpProof): Outcome<Int>
     }
+}
+
+/** One set from the gallery's store, for a screen that shows only it: the store reads its row, not the list. */
+public interface SetLookup {
+    /** The set as the gallery shows it; null while the store has no row for it. */
+    public fun observeSet(setNumber: String): Flow<SetView?>
 }
