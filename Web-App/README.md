@@ -301,6 +301,32 @@ Ohne `npm run dev` geht es auch gebaut: `npm run build`, dann
 `NODE_ENV=development node dist/server.js`. In der Entwicklung sind
 `SESSION_SECRET` und `APP_BASE_URL` nicht Pflicht.
 
+### Demo mit Beispieldaten
+
+Für eine Prüfung oder Vorführung startet ein Befehl den Server mit drei fertigen Konten:
+
+```bash
+# Ein PostgreSQL-Benutzer, der Datenbanken anlegen darf, z. B.:
+docker run -d --name bim-demo-pg -e POSTGRES_PASSWORD=demo -p 5432:5432 postgres:18-alpine
+DEMO_DATABASE_URL=postgres://postgres:demo@127.0.0.1:5432/postgres npm run demo
+# Optionen: npm run demo -- --port=3001 --keep
+```
+
+`scripts/ops/demo.js` legt die Datenbank `brickinventory_demo` neu an, führt die Migrationen
+aus, baut `dist/` bei Bedarf und startet `dist/server.js` mit `NODE_ENV=development`. Auf der
+Konsole stehen danach die Zugänge (alle mit dem Passwort `Demo-Passwort-2026`):
+
+| Konto | Inhalt |
+|---|---|
+| `demo` | 300 erfundene Sets (Nummern 91xxx/92xxx) mit Kaufpreis, Lagerort und einem Jahr Preisverlauf |
+| `leer` | leeres Konto (erster Eindruck, leere Zustände) |
+| `admin` | Verwalter mit zweitem Faktor; TOTP-Geheimnis, `otpauth://`-Adresse und ein Wiederherstellungscode werden ausgegeben |
+
+Ctrl+C beendet den Server und löscht die Datenbank (mit `--keep` bleibt sie). Statt
+`DEMO_DATABASE_URL` genügt `TEST_DATABASE_URL`. Mit `NODE_ENV=production` verweigert das Skript
+den Start. Ohne Internet melden Hintergrundläufe (Anleitungen, Wechselkurse) Abruffehler im
+Log; die Oberfläche ist davon nicht betroffen.
+
 ## Entwickeln
 
 ```bash
