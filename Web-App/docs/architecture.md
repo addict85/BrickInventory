@@ -332,6 +332,19 @@ sie in drei Schritten; gespeicherte Zeilen bleiben in jedem Schritt gültig.
    bis dahin übersetzt der Server nur auf der Leitung. Weil Einträge nach 30 Tagen
    verfallen, betrifft sie nur die Zeilen des letzten Monats.
 
+## Zwei PDF-Bibliotheken
+
+`@cantoo/pdf-lib` liest und bearbeitet vorhandene PDFs (Gutschein-Upload: Seiten zählen,
+in Einzelseiten teilen, die Vorlage befüllen). `pdfkit` erzeugt die Teileliste und das PDF aus
+Anleitungsbildern. Eine allein reicht nicht:
+
+- pdfkit kann keine vorhandenen PDFs öffnen.
+- pdf-lib hält das ganze Dokument im Speicher und schreibt es erst mit `save()`; die Teileliste
+  einer grossen Sammlung hat Tausende Zeilen mit Bildern und wird deshalb gestreamt
+  (`buildPdf` in `src/instructions/pdf/pdfDrawing.ts`).
+- pdf-lib kennt keinen Textfluss (Umbruch in einer Spaltenbreite, rechtsbündig, Zeilenvorschub,
+  Seitenwechsel). Das müsste die Teileliste selbst nachbauen.
+
 ## Deutsche Namen, die bleiben
 
 Der Code ist englisch (CLAUDE.md, „Sprache“). Deutsch bleiben nur Werte, die
