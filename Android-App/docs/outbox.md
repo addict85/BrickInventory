@@ -1,8 +1,9 @@
 # Offline-Ausgang (Outbox)
 
 Wie die App Änderungen ohne Netz annimmt und später an den Server bringt. Code:
-`core-offline` (`OutboxQueue`, `Outbox`, Room-Tabelle `outbox`), `core-data`
-(`Reconcile`, `ServerSender`, `OutboxWorker`), Hinweise in `core-state`
+`core-offline` (`OutboxQueue`, `Outbox`, Room-Tabelle `outbox`), `core-data-sync`
+(`Reconcile`, `ServerSender`, `OutboxWorker`; die Anfragen und die Einordnung der Antwort
+`SendOutcome` teilt es mit den Repositories in `core-data`), Hinweise in `core-state`
 (`OutboxNotifier`).
 
 ## Annehmen
@@ -134,7 +135,7 @@ Der Server ist die Quelle der Wahrheit; die App rechnet nicht gegen.
   Die Liste „Nicht übernommen“ zeigt ihn als „zu alt, bitte prüfen“ mit „Als neue
   Änderung senden“ (neu eingereiht mit neuem Schlüssel und neuem Datum) und
   „Verwerfen“. Der Wert kommt aus `shared/idempotency.json` als
-  `BuildConfig.IDEMPOTENCY_KEY_EXPIRY_HOURS` (`core-data/build.gradle.kts`).
+  `BuildConfig.IDEMPOTENCY_KEY_EXPIRY_HOURS` (`core-data-sync/build.gradle.kts`).
   In Room liegt die Markierung in der Spalte `message` (`EXPIRED_MARK`), ohne neue
   Schemafassung. Geprüft: `OutboxKeyExpiryTest` (ein 73 Stunden alter Posten wird
   gehalten, nicht gesendet).

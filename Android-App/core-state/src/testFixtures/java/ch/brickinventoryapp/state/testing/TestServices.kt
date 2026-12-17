@@ -18,7 +18,6 @@ import ch.brickinventoryapp.data.testing.testPartsRepository
 import ch.brickinventoryapp.data.testing.testSetCatalogRepository
 import ch.brickinventoryapp.data.testing.testSetFilesRepository
 import ch.brickinventoryapp.data.testing.testSetsRepository
-import ch.brickinventoryapp.data.testing.testStockReconciliation
 import ch.brickinventoryapp.data.testing.testVouchersRepository
 import ch.brickinventoryapp.data.testing.testWantedRepository
 import ch.brickinventoryapp.dataapi.account.AccountView
@@ -34,6 +33,7 @@ import ch.brickinventoryapp.dataapi.finances.VouchersRepository
 import ch.brickinventoryapp.dataapi.parts.MinifigsRepository
 import ch.brickinventoryapp.dataapi.parts.PartsRepository
 import ch.brickinventoryapp.dataapi.stock.StockReconciliation
+import ch.brickinventoryapp.datasync.testing.testStockReconciliation
 import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.state.ui.FilterStore

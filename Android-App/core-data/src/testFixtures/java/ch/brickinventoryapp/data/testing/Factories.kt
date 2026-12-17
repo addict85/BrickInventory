@@ -14,7 +14,6 @@ import ch.brickinventoryapp.data.api.FinancesApi
 import ch.brickinventoryapp.data.api.HouseholdApi
 import ch.brickinventoryapp.data.api.ManagementApi
 import ch.brickinventoryapp.data.api.MinifigsApi
-import ch.brickinventoryapp.data.api.OwnSharesApi
 import ch.brickinventoryapp.data.api.PartsApi
 import ch.brickinventoryapp.data.api.SetsApi
 import ch.brickinventoryapp.data.api.VouchersApi
@@ -31,11 +30,9 @@ import ch.brickinventoryapp.data.device.SecurityPasskeyOrigin
 import ch.brickinventoryapp.data.device.ServerTrustRepository
 import ch.brickinventoryapp.data.finances.FinancesRepositoryImpl
 import ch.brickinventoryapp.data.finances.VouchersRepositoryImpl
-import ch.brickinventoryapp.data.local.StoreStockReconciliation
 import ch.brickinventoryapp.data.parts.MinifigsRepositoryImpl
 import ch.brickinventoryapp.data.parts.PartsRepositoryImpl
 import ch.brickinventoryapp.data.service.PdfJobStream
-import ch.brickinventoryapp.data.share.OwnSharesRepositoryImpl
 import ch.brickinventoryapp.data.util.PartListVault
 import ch.brickinventoryapp.dataapi.account.AccountRepository
 import ch.brickinventoryapp.dataapi.account.AccountView
@@ -54,8 +51,6 @@ import ch.brickinventoryapp.dataapi.finances.FinancesRepository
 import ch.brickinventoryapp.dataapi.finances.VouchersRepository
 import ch.brickinventoryapp.dataapi.parts.MinifigsRepository
 import ch.brickinventoryapp.dataapi.parts.PartsRepository
-import ch.brickinventoryapp.dataapi.share.OwnSharesRepository
-import ch.brickinventoryapp.dataapi.stock.StockReconciliation
 import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.Outbox
@@ -117,24 +112,12 @@ fun testHouseholdRepository(api: HouseholdApi, store: OfflineStore = TestStore()
 fun testManagementRepository(api: ManagementApi, io: CoroutineDispatcher = Dispatchers.IO): ManagementRepository =
     ManagementRepositoryImpl(api, io)
 
-fun testOwnSharesRepository(api: OwnSharesApi): OwnSharesRepository = OwnSharesRepositoryImpl(api)
-
 fun testCatalogRepository(api: CatalogApi, store: OfflineStore = TestStore()): CatalogRepository =
     CatalogRepositoryImpl(api, store, RetryPolicy.ONCE)
 
 /** The view over chosen accounts; with the same [store] as the repositories, so writing asks it again. */
 fun testAccountView(api: BrickApiService, store: OfflineStore = TestStore()): AccountView =
     StoreAccountView(api, api, api, store, RetryPolicy.ONCE)
-
-/** Sets, parts and figures on one shared [store]. */
-fun testStockReconciliation(api: BrickApiService, store: OfflineStore): StockReconciliation =
-    StoreStockReconciliation(
-        SetsRepositoryImpl(api, store, RetryPolicy.ONCE),
-        WantedRepositoryImpl(api, store, RetryPolicy.ONCE),
-        PartsRepositoryImpl(api, store, RetryPolicy.ONCE, BrickJson),
-        MinifigsRepositoryImpl(api, store, RetryPolicy.ONCE, BrickJson),
-        store
-    )
 
 /** The device store's trust cipher with a fixed key: Robolectric has no Keystore. */
 fun testTrustCipher(key: Byte = 7): TrustCipher = TrustCipher { ByteArray(32) { key } }

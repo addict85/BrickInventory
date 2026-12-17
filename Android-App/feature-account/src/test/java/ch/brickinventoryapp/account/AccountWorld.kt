@@ -11,11 +11,11 @@ import ch.brickinventoryapp.account.ui.viewmodel.SharesViewModel
 import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testHouseholdRepository
 import ch.brickinventoryapp.data.testing.testManagementRepository
-import ch.brickinventoryapp.data.testing.testOwnSharesRepository
 import ch.brickinventoryapp.data.testing.testPartsRepository
 import ch.brickinventoryapp.data.testing.testPasskeyOrigin
 import ch.brickinventoryapp.dataapi.session.RequestBinding
 import ch.brickinventoryapp.dataapi.share.OwnSharesRepository
+import ch.brickinventoryapp.datashare.testing.testOwnSharesRepository
 import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.state.testing.SampleWorld
 import ch.brickinventoryapp.state.testing.SessionFake

@@ -15,12 +15,12 @@ jedem Push, der `Android-App/` berührt. Der Job `build` macht nacheinander:
 4. `assembleRelease bundleRelease`
 5. `:app:lintRelease` (Warnungen sind Fehler) und `detekt` (Baseline leer)
 6. Rückstand der Abhängigkeiten melden (`tools/versions-check.py`)
-7. Mutationstests: `:core-security:pitest :core-network:pitest :core-offline:pitest :core-data:pitest :core-auth:pitest`
+7. Mutationstests: `:core-security:pitest :core-network:pitest :core-offline:pitest :core-data-sync:pitest :core-auth:pitest`
    (`build-logic/…/Mutation.kt`); rot unter der Schwelle im Build-Skript des
    Moduls, die Punktzahl steht in der Zusammenfassung des Laufs
    (schreibt die pitest-Aufgabe selbst). In core-offline laufen nur die JVM-Tests (Room-
-   und SQLCipher-Tests brauchen Robolectric). In core-data mutiert pitest nur den Ausgang
-   (`data.local` ohne die WorkManager-Worker) und führt nur dessen reine JVM-Tests aus
+   und SQLCipher-Tests brauchen Robolectric). In core-data-sync mutiert pitest den Ausgang
+   (ohne den WorkManager-Worker) und führt nur dessen reine JVM-Tests aus
    (`targetTests` im Build-Skript): Die übrigen Tests brauchen Robolectric oder den
    Testserver, beides läuft in den pitest-Minions nicht. Die Schnittstellen zum Server
    sind dort Proxys (`ServerSenderTest`), der Ausgang liegt im Speicher (`OutboxBench`).
@@ -120,8 +120,8 @@ Telefon). Lokal: `./gradlew :baselineprofile:pixel6Api34ProfileBenchmarkReleaseA
 -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.enabledRules=Macrobenchmark`.
 
 - Jede Gegenprobe steht im Kopf ihres Tests: was kaputt gemacht wurde und welcher
-  Test rot war. `core-security`, `core-network`, `core-offline` und `core-data` (Paket
-  `data.local`) prüft zusätzlich pitest mit einer Schwelle.
+  Test rot war. `core-security`, `core-network`, `core-offline`, `core-data-sync` und
+  `core-auth` prüft zusätzlich pitest mit einer Schwelle.
 - ViewModel- und Oberflächentests laufen im Takt: `PathServer.onTick()` antwortet
   ohne Netz im aufrufenden Faden und liest jede Antwort gegen das DTO der Methode.
 

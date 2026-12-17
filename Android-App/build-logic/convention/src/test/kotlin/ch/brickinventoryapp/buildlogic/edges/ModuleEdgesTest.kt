@@ -68,8 +68,8 @@ class ModuleEdgesTest {
     @Test
     fun `only core-data knows the wire format`() = assertRows(listOf(
         edge("core-data", "core-contract") to null,
-        edge("core-state", "core-contract") to "core-state knows the wire format: only core-data maps it",
-        edge("feature-parts", "core-contract") to "feature-parts knows the wire format: only core-data maps it",
+        edge("core-state", "core-contract") to "core-state knows the wire format: only core-data, core-data-share, core-data-sync map it",
+        edge("feature-parts", "core-contract") to "feature-parts knows the wire format: only core-data, core-data-share, core-data-sync map it",
     ))
 
     @Test

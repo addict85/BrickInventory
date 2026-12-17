@@ -31,6 +31,10 @@ object ModuleEdges {
         // signals lie in core-data, pure rules in core-model; detekt's modules/core-data-api.yml forbids mutable flows).
         "core-data-api" to setOf("core-model"),
         "core-data" to setOf("core-model", "core-data-api", "core-contract", "core-resources", "core-log", "core-network", "core-security", "core-offline"),
+        // Sending the outbox: with the repositories' Retrofit interfaces and request builders, above them.
+        "core-data-sync" to setOf("core-model", "core-data-api", "core-contract", "core-offline", "core-data"),
+        // Shares: a client per share server with the data layer's TLS rules and Retrofit interfaces, above them.
+        "core-data-share" to setOf("core-model", "core-data-api", "core-contract", "core-network", "core-security", "core-data"),
         // It depends on core-data, never the other way round.
         "core-services" to setOf("core-resources", "core-data-api", "core-data"),
         // Proof of presence on the device (app lock, step guard, Keystore keys): below the UI.
@@ -54,14 +58,14 @@ object ModuleEdges {
      * AddressRules (core-model), trust as TrustRepository and LoginTrust, the rest through core-data-api;
      * Hilt in the app brings the implementation.
      */
-    val depthCores: Set<String> = setOf("core-network", "core-security", "core-offline", "core-data")
+    val depthCores: Set<String> = setOf("core-network", "core-security", "core-offline", "core-data", "core-data-sync", "core-data-share")
 
     /**
      * Core modules without Compose: state, data and everything below. A Compose type there would pull
      * UI below the state, and via it an area would reach what it should not know.
      */
     val withoutUi: Set<String> = setOf(
-        "core-model", "core-log", "core-ui-state", "core-contract", "core-network", "core-security", "core-auth", "core-offline", "core-data-api", "core-data", "core-services",
+        "core-model", "core-log", "core-ui-state", "core-contract", "core-network", "core-security", "core-auth", "core-offline", "core-data-api", "core-data", "core-data-sync", "core-data-share", "core-services",
         "core-state",
     )
 
@@ -76,7 +80,7 @@ object ModuleEdges {
         if (module in jvmOnly) "$module stays plain Kotlin (ModuleEdges.jvmOnly): use brickinventory.jvm.library" else null
 
     /** Who includes core-contract: only the repositories translate; the store holds domain types. */
-    val wireMarker: Set<String> = setOf("core-data")
+    val wireMarker: Set<String> = setOf("core-data", "core-data-share", "core-data-sync")
 
     private val uisPlugins = setOf("brickinventory.android.compose", "brickinventory.android.feature", "kotlin.compose")
 
@@ -134,7 +138,7 @@ object ModuleEdges {
             k.onlyTest && reverseTest(k) -> "${k.of} tests with ${k.after}, which builds on ${k.of}: the test belongs in ${k.after}"
             k.onlyTest -> null
             k.after == "core-contract" && k.of !in wireMarker ->
-                "${k.of} knows the wire format: only ${wireMarker.sorted().joinToString(" and ")} maps it"
+                "${k.of} knows the wire format: only ${wireMarker.sorted().joinToString(", ")} map it"
             k.of.startsWith("feature-") && !k.after.startsWith("core-") -> "${k.of} depends on ${k.after}"
             k.of.startsWith("feature-") && k.after in depthCores ->
                 "${k.of} depends on ${k.after}, which lies below the state"
@@ -149,7 +153,7 @@ object ModuleEdges {
      * Modules that implement what core-data-api and core-model only declare. The app needs them on its
      * classpath for Hilt, but its screens and ViewModels must not reach past the interfaces the areas see.
      */
-    val implementations: Set<String> = setOf("core-data", "core-services", "core-network", "core-security", "core-offline")
+    val implementations: Set<String> = setOf("core-data", "core-data-sync", "core-data-share", "core-services", "core-network", "core-security", "core-offline")
 
     /**
      * Files in app/src/main outside di/ that may still name an implementation module, each with a reason.

@@ -126,7 +126,7 @@ private fun trustServer(prefs: NetworkStores, question: CertificateQuestion): Pi
  * on TLS 1.2. Plaintext only in the debug build, where the guard lets http to the
  * development hosts through (NetworkPolicy.connectionAllowed).
  */
-internal fun serverConnectionSpecs(development: Boolean = NetworkPolicy.development): List<ConnectionSpec> =
+public fun serverConnectionSpecs(development: Boolean = NetworkPolicy.development): List<ConnectionSpec> =
     listOf(ConnectionSpec.RESTRICTED_TLS) + if (development) listOf(ConnectionSpec.CLEARTEXT) else emptyList()
 
 /** Token, trust and the request key together: the server clients need these, nothing else from the stores. */

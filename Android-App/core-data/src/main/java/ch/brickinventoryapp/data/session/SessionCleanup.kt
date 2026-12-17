@@ -7,7 +7,7 @@ import ch.brickinventoryapp.data.account.BindingReset
 import ch.brickinventoryapp.data.cache.PreviewMemory
 import ch.brickinventoryapp.data.device.SessionEnd
 import ch.brickinventoryapp.data.di.ImageClient
-import ch.brickinventoryapp.data.local.PendingRedemptions
+import ch.brickinventoryapp.data.redemption.PendingRedemptions
 import ch.brickinventoryapp.data.util.cleanUpAccountFiles
 import ch.brickinventoryapp.data.util.cleanUpConfidentialPdfs
 import ch.brickinventoryapp.data.util.cleanUpInstructions

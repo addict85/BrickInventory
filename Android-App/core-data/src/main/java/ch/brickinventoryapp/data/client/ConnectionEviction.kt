@@ -12,7 +12,7 @@ private const val EVICT_WAIT_MS = 1_500L
  * are taps on the main thread (NetworkOnMainThreadException). The caller still waits, bounded, so
  * the very next request cannot reuse a connection that carried the old trust.
  */
-internal fun dropConnections(vararg pools: ConnectionPool) {
+public fun dropConnections(vararg pools: ConnectionPool) {
     val done = CountDownLatch(1)
     thread(name = "drop-connections", isDaemon = true) {
         try {

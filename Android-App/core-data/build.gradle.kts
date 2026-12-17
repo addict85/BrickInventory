@@ -1,5 +1,5 @@
-// Network (Retrofit, OkHttp), DataStore, repositories, sending the outbox and
-// the Hilt modules for it. Room and the offline store lie in core-offline, vault and
+// Network (Retrofit, OkHttp), DataStore, repositories and the Hilt modules for them.
+// Sending the outbox lies above in core-data-sync, guest shares in core-data-share. Room and the offline store lie in core-offline, vault and
 // TLS trust in core-security. Knows no UI: what the app has to contribute
 // (start destination, AppVersion) comes in via Hilt.
 plugins {
@@ -7,7 +7,6 @@ plugins {
     alias(libs.plugins.brickinventory.android.unittests)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.brickinventory.android.hilt)
-    alias(libs.plugins.brickinventory.mutation)
 }
 
 android {
@@ -18,22 +17,9 @@ android {
     buildFeatures {
         buildConfig = true
     }
-    // The server's key lifetime from the one source both apps share: Reconcile holds edits older than that.
-    val idempotency = rootProject.file("../shared/idempotency.json").readText()
-    val expiryHours = Regex("\"keyExpiryHours\"\\s*:\\s*(\\d+)").find(idempotency)?.groupValues?.get(1)
-        ?: throw GradleException("shared/idempotency.json: keyExpiryHours missing")
-    defaultConfig.buildConfigField("int", "IDEMPOTENCY_KEY_EXPIRY_HOURS", expiryHours)
 
     // The Robolectric tests read the resources.
     testOptions.unitTests.isIncludeAndroidResources = true
-    // The outbox on the encrypted stock with a real socket (android.yml, job device-tests): Robolectric
-    // runs Room on the host's plain SQLite (OutboxOnTheDeviceTest).
-    defaultConfig.testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-    testOptions.managedDevices.allDevices.create("pixel6Api34", com.android.build.api.dsl.ManagedVirtualDevice::class.java) {
-        device = "Pixel 6"
-        apiLevel = 34
-        systemImageSource = "aosp-atd"
-    }
 }
 
 dependencies {
@@ -82,11 +68,6 @@ dependencies {
     testFixturesImplementation(libs.kotlinx.coroutines.android)
     // testShares() builds ShareRepositoryImpl, whose account comes in as a Provider.
     testFixturesImplementation(libs.javax.inject)
-    androidTestImplementation(libs.androidx.test.ext.junit)
-    androidTestImplementation(libs.androidx.test.runner)
-    // The encrypted stock as the app opens it, and server answers in wire format.
-    androidTestImplementation(testFixtures(project(":core-offline")))
-    androidTestImplementation(testFixtures(project(":core-contract")))
     testFixturesApi(libs.bundles.unit.tests)
     testFixturesApi(libs.retrofit)
     testFixturesApi(libs.retrofit.kotlinx.serialization)
@@ -94,22 +75,4 @@ dependencies {
     // Robolectric-Tests (InventoryDatabaseTest, stores, network clients).
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.ext.junit)
-}
-
-// OutboxRetryWindowTest reads the server's key lifetime; a change there must rerun the tests (BuildConfig follows by itself).
-tasks.withType<Test>().configureEach {
-    inputs.file(rootProject.file("../shared/idempotency.json")).withPathSensitivity(PathSensitivity.RELATIVE)
-}
-
-// pitest (build-logic, Mutation.kt) on the outbox logic (`data.local`). Most tests of the module need Robolectric
-// or the test server, which pitest's minions do not run, so only the outbox's JVM tests are named. The WorkManager
-// workers run only on a device; their decisions stand in Reconcile and outboxResult, which are mutated.
-mutation {
-    targetClasses.add("ch.brickinventoryapp.data.local.*")
-    excludedClasses.addAll("ch.brickinventoryapp.data.local.OutboxWorker", "ch.brickinventoryapp.data.local.OutboxWorker$*",
-        "ch.brickinventoryapp.data.local.OutboxWorker_*", "ch.brickinventoryapp.data.local.RedemptionWorker*",
-        "ch.brickinventoryapp.data.local.WorkManager*")
-    targetTests.set(listOf("ReconcileSendTest", "ReconcileListsTest", "ServerSenderTest", "StockReconciliationTest",
-        "OutboxLockTest", "OutboxLockedRetryTest", "OutboxKeyExpiryTest").map { "ch.brickinventoryapp.data.$it" })
-    threshold.set(83)
 }

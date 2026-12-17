@@ -41,30 +41,30 @@ import retrofit2.http.Streaming
  * Read-only shares as a guest (ShareRepository): a client per share server, no account token;
  * the guest session goes as `Authorization: Share <guest_token>`.
  */
-internal interface ShareApi {
+public interface ShareApi {
 
     @POST("api/v2/share/open")
-    suspend fun requestShareCode(
+    public suspend fun requestShareCode(
         @Body body: ShareOpenRequest,
     ): Response<ShareCodeSent>
 
     @POST("api/v2/share/confirm")
-    suspend fun confirmShare(
+    public suspend fun confirmShare(
         @Body body: ShareConfirmRequest,
     ): Response<ShareConfirmed>
 
     @POST("api/v2/share/logout")
-    suspend fun logoutShare(
+    public suspend fun logoutShare(
         @Header("Authorization") auth: String,
     ): Response<ShareLogoutResponse>
 
     @GET("api/v2/share/info")
-    suspend fun getShareInfo(
+    public suspend fun getShareInfo(
         @Header("Authorization") auth: String,
     ): Response<GuestShareResponse>
 
     @GET("api/v2/share/sets")
-    suspend fun getShareSets(
+    public suspend fun getShareSets(
         @Header("Authorization") auth: String,
         @Query("search") search: String? = null,
         @Query("theme") theme: String? = null,
@@ -75,27 +75,27 @@ internal interface ShareApi {
 
     /** The collection's counters over the shared views only. */
     @GET("api/v2/share/stats")
-    suspend fun getShareStats(
+    public suspend fun getShareStats(
         @Header("Authorization") auth: String,
     ): Response<GuestStatsResponse>
 
     /** One shared set with its instructions, the catalog's and the owner's own. */
     @GET("api/v2/share/sets/{setNumber}")
-    suspend fun getShareSet(
+    public suspend fun getShareSet(
         @Header("Authorization") auth: String,
         @Path("setNumber") setNumber: String,
     ): Response<GuestSetResponse>
 
     /** The purchases of a shared set; empty unless the share shows purchase prices. */
     @GET("api/v2/share/sets/{setNumber}/acquisitions")
-    suspend fun getShareSetAcquisitions(
+    public suspend fun getShareSetAcquisitions(
         @Header("Authorization") auth: String,
         @Path("setNumber") setNumber: String,
     ): Response<GuestAcquisitionsResponse>
 
     /** The price history of a shared set in the owner's currency. */
     @GET("api/v2/share/sets/{setNumber}/price-history")
-    suspend fun getShareSetPriceHistory(
+    public suspend fun getShareSetPriceHistory(
         @Header("Authorization") auth: String,
         @Path("setNumber") setNumber: String,
     ): Response<GuestPriceHistoryResponse>
@@ -103,7 +103,7 @@ internal interface ShareApi {
     /** An instruction PDF of a shared set, streamed: the caller reads it with an upper bound. */
     @Streaming
     @GET("api/v2/share/sets/{setNumber}/instructions/{id}")
-    suspend fun downloadShareInstruction(
+    public suspend fun downloadShareInstruction(
         @Header("Authorization") auth: String,
         @Path("setNumber") setNumber: String,
         @Path("id") id: Int,
@@ -112,14 +112,14 @@ internal interface ShareApi {
     /** The owner's own instruction file of a shared set, streamed like the catalog's. */
     @Streaming
     @GET("api/v2/share/sets/{setNumber}/uploads/{id}")
-    suspend fun downloadShareUpload(
+    public suspend fun downloadShareUpload(
         @Header("Authorization") auth: String,
         @Path("setNumber") setNumber: String,
         @Path("id") id: Int,
     ): Response<okhttp3.ResponseBody>
 
     @GET("api/v2/share/parts")
-    suspend fun getShareParts(
+    public suspend fun getShareParts(
         @Header("Authorization") auth: String,
         @Query("search") search: String? = null,
         @Query("color") color: String? = null,
@@ -134,25 +134,25 @@ internal interface ShareApi {
 
     /** The counters above the shared parts. */
     @GET("api/v2/share/parts/stats")
-    suspend fun getSharePartsStats(
+    public suspend fun getSharePartsStats(
         @Header("Authorization") auth: String,
     ): Response<GuestPartsStatsResponse>
 
     /** The colours of the parts filter. */
     @GET("api/v2/share/parts/colors")
-    suspend fun getSharePartColors(
+    public suspend fun getSharePartColors(
         @Header("Authorization") auth: String,
     ): Response<GuestPartColorsResponse>
 
     /** The categories of the parts filter. */
     @GET("api/v2/share/parts/categories")
-    suspend fun getSharePartCategories(
+    public suspend fun getSharePartCategories(
         @Header("Authorization") auth: String,
     ): Response<GuestPartCategoriesResponse>
 
     /** The parts the owner recorded one by one. */
     @GET("api/v2/share/parts/manual")
-    suspend fun getShareManualParts(
+    public suspend fun getShareManualParts(
         @Header("Authorization") auth: String,
         @Query("search") search: String? = null,
         @Query("page") page: Int,
@@ -161,14 +161,14 @@ internal interface ShareApi {
 
     /** One shared part and the owner's sets that contain it. */
     @GET("api/v2/share/parts/{partNumber}/{colorId}")
-    suspend fun getSharePart(
+    public suspend fun getSharePart(
         @Header("Authorization") auth: String,
         @Path("partNumber") partNumber: String,
         @Path("colorId") colorId: Int,
     ): Response<GuestComponentResponse>
 
     @GET("api/v2/share/minifigs")
-    suspend fun getShareMinifigs(
+    public suspend fun getShareMinifigs(
         @Header("Authorization") auth: String,
         @Query("search") search: String? = null,
         @Query("source") source: String? = null,
@@ -178,13 +178,13 @@ internal interface ShareApi {
 
     /** The counters above the shared minifigures. */
     @GET("api/v2/share/minifigs/stats")
-    suspend fun getShareMinifigStats(
+    public suspend fun getShareMinifigStats(
         @Header("Authorization") auth: String,
     ): Response<GuestMinifigStatsResponse>
 
     /** The minifigures the owner recorded one by one. */
     @GET("api/v2/share/minifigs/manual")
-    suspend fun getShareManualMinifigs(
+    public suspend fun getShareManualMinifigs(
         @Header("Authorization") auth: String,
         @Query("search") search: String? = null,
         @Query("page") page: Int,
@@ -193,13 +193,13 @@ internal interface ShareApi {
 
     /** One shared minifigure and the owner's sets that contain it. */
     @GET("api/v2/share/minifigs/{figNumber}")
-    suspend fun getShareMinifig(
+    public suspend fun getShareMinifig(
         @Header("Authorization") auth: String,
         @Path("figNumber") figNumber: String,
     ): Response<GuestComponentResponse>
 
     @GET("api/v2/share/wanted")
-    suspend fun getShareWanted(
+    public suspend fun getShareWanted(
         @Header("Authorization") auth: String,
         @Query("search") search: String? = null,
         @Query("condition") condition: String? = null,
@@ -210,21 +210,21 @@ internal interface ShareApi {
 
     /** One set of the wanted list with its entries, price history and catalog facts. */
     @GET("api/v2/share/wanted/{setNumber}")
-    suspend fun getShareWantedItem(
+    public suspend fun getShareWantedItem(
         @Header("Authorization") auth: String,
         @Path("setNumber") setNumber: String,
     ): Response<GuestWantedDetailResponse>
 
     /** Cards and value curve as the owner's overview shows them for [period]. */
     @GET("api/v2/share/finances/overview")
-    suspend fun getShareFinanceOverview(
+    public suspend fun getShareFinanceOverview(
         @Header("Authorization") auth: String,
         @Query("period") period: String,
     ): Response<GuestFinanceOverviewResponse>
 
     /** The valued sets, all rows. */
     @GET("api/v2/share/finances/sets")
-    suspend fun getShareValuationSets(
+    public suspend fun getShareValuationSets(
         @Header("Authorization") auth: String,
         @Query("search") search: String? = null,
         @Query("sort") sort: String? = null,
@@ -232,7 +232,7 @@ internal interface ShareApi {
 
     /** The valued single parts, all rows. */
     @GET("api/v2/share/finances/parts")
-    suspend fun getShareValuationParts(
+    public suspend fun getShareValuationParts(
         @Header("Authorization") auth: String,
         @Query("search") search: String? = null,
         @Query("sort") sort: String? = null,
@@ -240,7 +240,7 @@ internal interface ShareApi {
 
     /** The valued single minifigures, all rows. */
     @GET("api/v2/share/finances/minifigs")
-    suspend fun getShareValuationMinifigs(
+    public suspend fun getShareValuationMinifigs(
         @Header("Authorization") auth: String,
         @Query("search") search: String? = null,
         @Query("sort") sort: String? = null,

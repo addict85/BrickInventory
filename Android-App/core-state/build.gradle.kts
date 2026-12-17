@@ -26,6 +26,8 @@ dependencies {
     api(libs.androidx.lifecycle.viewmodel)
 
     testFixturesApi(testFixtures(project(":core-data")))
+    // The outbox's report to the screens (testStockReconciliation).
+    testFixturesApi(testFixtures(project(":core-data-sync")))
     // Sessions and the sign-out fake build on their own coroutines.
     testFixturesImplementation(libs.kotlinx.coroutines.android)
     testFixturesImplementation(project(":core-data"))

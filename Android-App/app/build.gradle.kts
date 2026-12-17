@@ -134,6 +134,8 @@ dependencies {
     implementation(project(":core-ui-state"))
     implementation(project(":core-resources"))
     implementation(project(":core-data"))
+    implementation(project(":core-data-sync"))
+    implementation(project(":core-data-share"))
     implementation(project(":core-data-api"))
     implementation(project(":core-log"))
     // NetworkPolicy.
@@ -155,6 +157,8 @@ dependencies {
     implementation(project(":feature-management"))
     implementation(project(":feature-share"))
     testImplementation(testFixtures(project(":core-state")))
+    // The guest's repository as the app builds it (testShares).
+    testImplementation(testFixtures(project(":core-data-share")))
     // Photo studio, sample images and recorded image requests (core-ui testFixtures).
     testImplementation(testFixtures(project(":core-ui")))
     // The fixtures compile against what the unit tests bring anyway; compileOnly, so the device
