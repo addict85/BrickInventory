@@ -16,7 +16,10 @@ test('phone: taps in the set dialog reach the quantity stepper', { timeout: 180_
   const app = await startApp(t, {
     name: `dialogtap_${process.pid}`,
     phone: true,
-    holding: async (db, uid) => {
+    holding: async (
+      /** @type {ReturnType<typeof import('../helpers/sources').testData>} */ db,
+      /** @type {number} */ uid,
+    ) => {
       await catalogSet(db, '10305-1', { name: 'Löwenritterburg', theme: 'Icons', year: 2022, pieces: 4514 });
       await holdsSet(db, uid, '10305-1', 1);
     },

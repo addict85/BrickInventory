@@ -101,7 +101,11 @@ test('lock link in the notices about a new access', { concurrency: 1 }, async t 
     assert.match(mail?.html ?? '', /konto-sperren#token=/, 'the button in the HTML part');
     // Whoever joined on purpose gets the way back too, not only the emergency lock.
     assert.match(mail?.text ?? '', /https:\/\/inventar\.example\.org\/#\/household/, 'no way back to “Unlink”');
-    assert.match(mail?.html ?? '', /href="https:\/\/inventar\.example\.org\/#\/household"/, 'no household link in HTML');
+    assert.match(
+      mail?.html ?? '',
+      /href="https:\/\/inventar\.example\.org\/#\/household"/,
+      'no household link in HTML',
+    );
 
     const r = await call(anonymous, '/auth/lock-account', { token });
     assert.equal(r.status, 200, JSON.stringify(r.body));
