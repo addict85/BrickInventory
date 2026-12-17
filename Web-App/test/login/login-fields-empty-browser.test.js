@@ -34,6 +34,9 @@ test('login fields after the session expired and after logout', { timeout: 180_0
       '',
       'Precondition: password in the field',
     );
+    // A request still running from the start writes its session back via upsert (connect-pg-simple set()),
+    // so the deleted row would come back and no 401 would ever arrive.
+    await app.settle();
     await app.db.run(`DELETE FROM user_sessions`);
     // Two views in the same beat: the collection reloads while the parts already get 401.
     await app.b.evaluate(`document.querySelector('.ntab[data-tab="finance"]').click();
