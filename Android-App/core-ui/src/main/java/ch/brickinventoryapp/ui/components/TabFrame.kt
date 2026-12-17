@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.add
@@ -17,9 +16,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -49,7 +50,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.ui.theme.LocalAccentSurfaces
@@ -112,9 +112,9 @@ public fun <T> CollectionSwitch(options: List<Pair<T, String>>, chosen: T, onCho
 }
 
 /**
- * The bottom bar: Material's NavigationBar, every destination labelled in one size. Labels shrink at most to one and a
- * half times the normal size, otherwise the bar would override the system setting; if even that does not fit, only the
- * selected destination keeps its label and grows wider, the others carry their name for TalkBack and as a tooltip.
+ * The bottom bar: Material's NavigationBar, every destination labelled in one size, also at large font. The labels
+ * grow at most to [NAV_LABEL_MAX_SCALE] and shrink to fit down to the normal size; what still does not fit ends in an
+ * ellipsis. A side rail on the phone took a quarter of the width, and dropping labels made bookmark and book alike.
  */
 @Composable
 public fun TabBar(
@@ -130,34 +130,19 @@ public fun TabBar(
     // A margin left and right: at 200 % “More” hit the screen edge.
     val insets = NavigationBarDefaults.windowInsets.add(WindowInsets(left = BAR_EDGE, right = BAR_EDGE))
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val sentence = with(density) {
+        val scale = with(density) {
             val inner = maxWidth.toPx() - insets.getLeft(this, direction) - insets.getRight(this, direction) -
                 ITEM_GAP.toPx() * (targets.size - 1)
-            tabSet(
-                targets.map { meter.measure(it.label, style).size.width.toFloat() },
-                targets.indexOfFirst { chosen(it.target) },
+            navLabelScale(
+                targets.map { meter.measure(it.label, style, softWrap = false, maxLines = 1).size.width.toFloat() },
                 inner,
                 LABEL_SLACK.toPx(),
-                DISPLAY_MIN.toPx(),
                 fontScale
             )
         }
         NavigationBar(containerColor = colors.bar, windowInsets = insets) {
-            targets.forEachIndexed { i, (screen, icon, name) ->
-                val labeled = sentence.all || i == sentence.chosen
-                // NavigationBarItem weighs itself 1f; the wider selected destination needs its own Row.
-                Row(Modifier.weight(if (i == sentence.chosen) sentence.weight else 1f)) {
-                    val item: @Composable RowScope.() -> Unit = {
-                        TabItem(
-                            chosen(screen),
-                            name,
-                            if (labeled) style.fontSize * sentence.factor else null,
-                            colors,
-                            { onChoice(screen) }
-                        ) { icon() }
-                    }
-                    if (labeled) item() else WithTooltip(name, Modifier.fillMaxWidth()) { Row { item() } }
-                }
+            targets.forEach { (screen, icon, name) ->
+                TabItem(chosen(screen), name, style.fontSize * scale, colors, { onChoice(screen) }) { icon() }
             }
         }
     }
@@ -171,7 +156,7 @@ public fun TabBar(
 private fun RowScope.TabItem(
     chosen: Boolean,
     name: String,
-    size: TextUnit?,
+    size: TextUnit,
     colors: TabColors,
     onClick: () -> Unit,
     symbol: @Composable () -> Unit,
@@ -180,22 +165,16 @@ private fun RowScope.TabItem(
         selected = chosen,
         onClick = onClick,
         icon = symbol,
-        modifier = Modifier.focusFrame(Shapes.tile)
-            .then(if (size == null) Modifier.semantics { contentDescription = name } else Modifier),
-        label = size?.let { s ->
-            {
-                // Only as wide as the text: the slot is wider, and an unwrapped line laid out
-                // at slot width counts as overflowing.
-                Text(
-                    name,
-                    Modifier.width(IntrinsicSize.Max),
-                    fontSize = s,
-                    fontWeight = if (chosen) FontWeight.Bold else FontWeight.Medium,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Clip
-                )
-            }
+        modifier = Modifier.focusFrame(Shapes.tile),
+        label = {
+            // The semantics keep the whole name, so TalkBack reads it even where the ellipsis cuts it.
+            Text(
+                name,
+                fontSize = size,
+                fontWeight = if (chosen) FontWeight.Bold else FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         },
         colors = NavigationBarItemDefaults.colors(
             selectedIconColor = colors.onDisplay,
@@ -207,50 +186,55 @@ private fun RowScope.TabItem(
     )
 }
 
-/** The side bar becomes as wide as the longest label needs at full size. */
+/**
+ * The side bar of wide windows. Every destination keeps its label at full size while the height allows; a low
+ * window (landscape at 200 %) first caps the labels like the bottom bar, then keeps only the selected one. It
+ * scrolls as a last resort, so “More” never ends up below the screen edge.
+ */
 @Composable
 public fun TabSidebar(
     targets: List<Tab>,
     chosen: (Any) -> Boolean,
     onChoice: (Any) -> Unit,
-    /**
-     * A phone at large font: only the selected destination keeps its label (as in the bottom bar), the
-     * others carry their name for TalkBack and as a tooltip. All labelled at 200 %, the bar took a third
-     * of the width and the content wrapped every second line.
-     */
-    iconsOnly: Boolean = false,
-    /** With [iconsOnly]: the widest the bar may become; its label shrinks to fit, at most to [TAB_MIN_SCALE]. */
-    widthCap: Dp = Dp.Infinity,
 ) {
     val colors = tabColors(MaterialTheme.colorScheme)
-    val size = MaterialTheme.typography.labelMedium.fontSize
-    val compact = if (iconsOnly) {
-        compactRail(
-            targets.firstOrNull { chosen(it.target) } ?: targets.maxBy { it.label.length },
-            widthCap
-        )
-    } else {
-        null
-    }
-    Surface(color = MaterialTheme.colorScheme.surface) {
-        Column(
-            Modifier.fillMaxHeight()
-                .then(
-                    if (compact != null) Modifier.width(compact.width) else Modifier.width(IntrinsicSize.Max).widthIn(min = SIDEBAR_WIDTH)
-                )
-                .windowInsetsPadding(NavigationRailDefaults.windowInsets).padding(vertical = Spacing.medium).selectableGroup(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            // Centred in the height: at the top, five targets left a tablet's bar empty below the middle.
-            verticalArrangement = Arrangement.Center,
-        ) {
-            targets.forEach { (screen, icon, name) ->
-                val selected = chosen(screen)
-                if (compact != null && !selected) {
-                    WithTooltip(name, Modifier.fillMaxWidth()) {
-                        RailTarget(false, name, null, colors, { onChoice(screen) }, Modifier.fillMaxWidth()) { icon() }
+    val base = MaterialTheme.typography.labelMedium
+    val meter = rememberTextMeasurer()
+    val density = LocalDensity.current
+    BoxWithConstraints(Modifier.fillMaxHeight()) {
+        val rail = with(density) {
+            val insets = NavigationRailDefaults.windowInsets
+            val available = maxHeight.toPx() - insets.getTop(this) - insets.getBottom(this) - (Spacing.medium * 2).toPx()
+            val target = (Spacing.medium * 2 + DISPLAY_HEIGHT).toPx()
+            val line = { factor: Float ->
+                meter.measure("Ag", base.copy(fontSize = base.fontSize * factor)).size.height + Spacing.tiny.toPx()
+            }
+            val capped = minOf(fontScale, NAV_LABEL_MAX_SCALE) / fontScale
+            when {
+                targets.size * (target + line(1f)) <= available -> RailLabels(base.fontSize, all = true)
+                targets.size * (target + line(capped)) <= available -> RailLabels(base.fontSize * capped, all = true)
+                else -> RailLabels(base.fontSize * capped, all = false)
+            }
+        }
+        Surface(color = MaterialTheme.colorScheme.surface) {
+            Column(
+                // fillMaxHeight before the scroll keeps its minimum height, so the destinations stay centred.
+                Modifier.fillMaxHeight().width(IntrinsicSize.Max).widthIn(min = SIDEBAR_WIDTH)
+                    .verticalScroll(rememberScrollState())
+                    .windowInsetsPadding(NavigationRailDefaults.windowInsets).padding(vertical = Spacing.medium).selectableGroup(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                // Centred in the height: at the top, five targets left a tablet's bar empty below the middle.
+                verticalArrangement = Arrangement.Center,
+            ) {
+                targets.forEach { (screen, icon, name) ->
+                    val selected = chosen(screen)
+                    if (!rail.all && !selected) {
+                        WithTooltip(name, Modifier.fillMaxWidth()) {
+                            RailTarget(false, name, null, colors, { onChoice(screen) }, Modifier.fillMaxWidth()) { icon() }
+                        }
+                    } else {
+                        RailTarget(selected, name, rail.size, colors, { onChoice(screen) }, Modifier.fillMaxWidth()) { icon() }
                     }
-                } else {
-                    RailTarget(selected, name, compact?.size ?: size, colors, { onChoice(screen) }, Modifier.fillMaxWidth()) { icon() }
                 }
             }
         }
@@ -296,57 +280,34 @@ private fun RailTarget(
     }
 }
 
-/** Width and label size of the compact side bar. */
-private class CompactRail(val width: Dp, val size: TextUnit)
+/** Label size of the side bar, and whether every destination keeps its label or only the selected one. */
+private class RailLabels(val size: TextUnit, val all: Boolean)
 
 /**
- * As wide as the selected label needs, not the widest: measured over all five, „Sammlung“ made the bar a
- * quarter of the phone on every tab. A tab change replaces the content anyway, so its width may follow.
+ * The factor on the label size of the bottom bar, from the label widths at full size ([widths], px), the bar's
+ * inner width [total] and the font scale [font]: as large as the widest label fits, at most [NAV_LABEL_MAX_SCALE]
+ * times and at least once the normal size. Below that an ellipsis is easier to read than 7 sp.
  */
-@Composable
-private fun compactRail(selected: Tab, cap: Dp): CompactRail {
-    val style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
-    val meter = rememberTextMeasurer()
-    val label = meter.measure(selected.label, style, softWrap = false, maxLines = 1).size.width.toFloat()
-    return with(LocalDensity.current) {
-        val inner = Spacing.tiny * 2 + LABEL_SLACK
-        val floor = minOf(fontScale, TAB_MIN_SCALE) / fontScale
-        val factor = if (label <= 0f) 1f else ((cap - inner).toPx() / label).coerceIn(floor, 1f)
-        CompactRail(maxOf(SIDEBAR_WIDTH, (label * factor).toDp() + inner), style.fontSize * factor)
-    }
-}
-
-/** How the bottom bar is labelled: all with [factor] of the full size, or only [chosen] with [weight]. */
-public data class TabSet(val all: Boolean, val factor: Float, val chosen: Int, val weight: Float)
-
-/**
- * From the widths of the labels at full size ([widths], px, without [edge]) and the
- * font scale [font]: whether all fit, how far they shrink, otherwise how wide the selected destination becomes.
- */
-public fun tabSet(widths: List<Float>, chosen: Int, total: Float, edge: Float, minTarget: Float, font: Float): TabSet {
+public fun navLabelScale(widths: List<Float>, total: Float, edge: Float, font: Float): Float {
+    val ceiling = minOf(font, NAV_LABEL_MAX_SCALE) / font
+    val floor = minOf(ceiling, 1f / font)
+    val widest = widths.maxOrNull()?.takeIf { it > 0f } ?: return ceiling
     val share = total / widths.size - edge
-    val floor = minOf(font, TAB_MIN_SCALE) / font
-    val factor = minOf(1f, share / (widths.maxOrNull() ?: 1f))
-    if (factor >= floor || chosen < 0 || widths.size < 2) return TabSet(true, maxOf(factor, floor), chosen, 1f)
-    val needed = widths[chosen] + edge
-    val rest = (total - needed) / (widths.size - 1)
-    if (rest >= minTarget) return TabSet(false, 1f, chosen, needed / rest)
-    val free = total - minTarget * (widths.size - 1)
-    return TabSet(false, ((free - edge) / widths[chosen]).coerceIn(floor, 1f), chosen, free / minTarget)
+    return (share / widest).coerceIn(floor, ceiling)
 }
 
-/** No label becomes smaller than one and a half times the normal size (WCAG 1.4.4). */
-private const val TAB_MIN_SCALE = 1.5f
-
-/** Width of an unlabelled destination: indicator and margin. */
-private val DISPLAY_MIN = 64.dp
+/**
+ * Navigation labels grow with the system font only up to here: five labels at 200 % do not fit a phone's
+ * width, and the content of the screen needs the large font more than the bar does.
+ */
+public const val NAV_LABEL_MAX_SCALE: Float = 1.3f
 
 /** Material's gap between two NavigationBarItems; the labels have to fit without it. */
 private val ITEM_GAP = 8.dp
 
 /**
  * The label may use its whole item; 2 dp absorb rounding. More, and „Sammlung“ no longer
- * fitted a fifth of a phone at normal size: only the selected destination was labelled.
+ * fitted a fifth of a phone at normal size.
  */
 private val LABEL_SLACK = 2.dp
 

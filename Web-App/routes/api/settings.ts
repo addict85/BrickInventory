@@ -18,16 +18,19 @@ const APP_DEFAULTS: Record<(typeof APP_FIELDS)[number], string> = {
   user_default_condition: '',
 };
 
-type Deps = Pick<Services, 'settings' | 'household' | 'account' | 'profile' | 'management' | 'config' | 'clock'>;
+type Deps = Pick<
+  Services,
+  'settings' | 'household' | 'account' | 'login' | 'accesses' | 'profile' | 'management' | 'config' | 'clock'
+>;
 
 export function buildSettingsRouter(d: Deps) {
-  const router = contractRouter('/api/v2', accessGuards(d.account));
+  const router = contractRouter('/api/v2', accessGuards(d));
 
   router.endpoint('GET /api/v2/settings/theme', (req, res) => getSettingsTheme(d, req, res));
   router.endpoint('GET /api/v2/settings/tokens', req => getSettingsTokens(d, req));
   router.endpoint('DELETE /api/v2/settings/tokens/:tokenId', req => deleteSettingsTokens(d, req));
 
-  browserSessionRoutes(router, d.account);
+  browserSessionRoutes(router, d.accesses);
   router.endpoint('POST /api/v2/settings/sessions/end-others', req => postSettingsSessionsEndOthers(d, req));
 
   router.endpoint('GET /api/v2/settings', req => getSettings(d, req));
@@ -55,7 +58,7 @@ async function getSettingsTheme(
   req: OpenRequest<'GET /api/v2/settings/theme'>,
   res: Reply<'GET /api/v2/settings/theme'>,
 ) {
-  const uid = await requestUserId(d.account, req);
+  const uid = await requestUserId(d, req);
   res.set('Cache-Control', 'no-cache');
   res.set('Vary', 'Cookie, Authorization');
   return await d.settings.themeFor(uid);
@@ -66,7 +69,7 @@ async function getSettingsTokens(d: Deps, req: ContractRequest<'GET /api/v2/sett
   const own = bearerToken(req);
   // LEAST over both deadlines: the user cares about the day on which this
   // device gets locked out.
-  const tokens = await d.account.sessions.accessesList(req.apiUser.user_id);
+  const tokens = await d.accesses.accessesList(req.apiUser.user_id);
   return {
     tokens: tokens.map(t => ({
       token_prefix: t.token.substring(0, 8),
@@ -91,7 +94,7 @@ async function getSettingsTokens(d: Deps, req: ContractRequest<'GET /api/v2/sett
 async function deleteSettingsTokens(d: Deps, req: ContractRequest<'DELETE /api/v2/settings/tokens/:tokenId'>) {
   const uid = req.apiUser.user_id;
   const ownDevice = ownAccess(bearerToken(req), req.pathArgs.tokenId);
-  return { deleted: await d.account.sessions.endAccess(uid, req.pathArgs.tokenId, ownDevice) };
+  return { deleted: await d.accesses.endAccess(uid, req.pathArgs.tokenId, ownDevice) };
 }
 
 // `accesses` includes the app accesses, so one request ends everything else.
@@ -100,7 +103,7 @@ async function postSettingsSessionsEndOthers(
   req: ContractRequest<'POST /api/v2/settings/sessions/end-others'>,
 ) {
   const uid = req.apiUser.user_id;
-  const { sessions, accesses, version } = await d.account.sessions.endOther(uid, {
+  const { sessions, accesses, version } = await d.accesses.endOther(uid, {
     session: req.sessionID,
     token: bearerToken(req),
     accesses: !!req.input.accesses,
@@ -199,7 +202,7 @@ async function postSettingsHouseholdRedeem(
   res: Reply<'POST /api/v2/settings/household/redeem'>,
 ) {
   const uid = req.apiUser.user_id;
-  await requireStepUp(d.account, req, res);
+  await requireStepUp(d, req, res);
   return await d.account.joinHousehold(uid, req.input.code);
 }
 
@@ -227,16 +230,16 @@ async function postSettingsUserTheme(d: Deps, req: ContractRequest<'POST /api/v2
 }
 
 /** Browser sessions beside the app accesses: a lost laptop is signed out on its own, like a phone. */
-function browserSessionRoutes(router: ReturnType<typeof contractRouter>, account: Services['account']) {
+function browserSessionRoutes(router: ReturnType<typeof contractRouter>, accesses: Services['accesses']) {
   router.endpoint('GET /api/v2/settings/sessions', async req => {
     const own = perSession(req) ? req.sessionID : null;
-    return { sessions: await account.sessions.browserSessions(req.apiUser.user_id, own) };
+    return { sessions: await accesses.browserSessions(req.apiUser.user_id, own) };
   });
 
   /** Only a foreign session: the own one ends with "Abmelden". Login is enough, as for an app access. */
   router.endpoint('DELETE /api/v2/settings/sessions/:sessionId', async req => {
     const own = perSession(req) ? req.sessionID : null;
-    const r = await account.sessions.endBrowserSession(req.apiUser.user_id, req.pathArgs.sessionId, own);
+    const r = await accesses.endBrowserSession(req.apiUser.user_id, req.pathArgs.sessionId, own);
     if (r.version !== null && perSession(req)) req.session.sessionVersion = r.version;
     return { deleted: r.deleted };
   });

@@ -9,7 +9,7 @@ import { guard, type AccessGuards } from '../../http/contractRouter';
 import { CONTRACT, routeForRequest } from '../../contract';
 import type { Route } from '../../contract/base';
 import type { Viewer } from '../../household';
-import type { AccountServices } from '../area';
+import type { AccountEdge } from '../area';
 import { sessionOrTokenForFiles, requestUserId, sendTokenRejection, secondFactorRequired } from './login';
 import { requireRelease } from './stepGuard';
 import { proofRefusal } from './requestProof';
@@ -53,25 +53,25 @@ const TO_SETUP: ReadonlyArray<readonly [string, RegExp]> = [
 
 /** The guards of the entrance, built from the account services: the entrance
  * (startup/app.ts), the file routes and every router take the same ones. */
-export function guardFor(account: AccountServices) {
+export function guardFor(d: AccountEdge) {
   return {
-    ...inboxFor(account),
-    ...accessGuardsFor(account),
-    requireSessionOrTokenForFiles: sessionOrTokenForFiles(account),
+    ...inboxFor(d),
+    ...accessGuardsFor(d),
+    requireSessionOrTokenForFiles: sessionOrTokenForFiles(d),
   };
 }
 
 /** For contractRouter(): the guard of each access that needs an account. */
-export function accessGuards(account: AccountServices): AccessGuards {
-  const { requireSessionOrToken, requireAdmin } = accessGuardsFor(account);
+export function accessGuards(d: AccountEdge): AccessGuards {
+  const { requireSessionOrToken, requireAdmin } = accessGuardsFor(d);
   return { login: requireSessionOrToken, admin: requireAdmin };
 }
 
-function inboxFor(account: AccountServices) {
+function inboxFor(d: AccountEdge) {
   /** Sessions from before the field ask the database once and remember it. */
   async function switchMust(req: Request): Promise<boolean> {
     if (!req.session?.userId) return req.apiUser?.must_change_password === true;
-    req.session.mustChangePassword ??= await account.passwordSwitchDue(req.session.userId);
+    req.session.mustChangePassword ??= await d.account.passwordSwitchDue(req.session.userId);
     return req.session.mustChangePassword;
   }
 
@@ -85,7 +85,7 @@ function inboxFor(account: AccountServices) {
       };
     } else {
       // A read error is not an invalid login: a 401 would sign the app out.
-      const uid = await requestUserId(account, req);
+      const uid = await requestUserId(d, req);
       if (!uid) return sendTokenRejection(req, res);
       req.tokenUserId = uid;
     }
@@ -99,7 +99,7 @@ function inboxFor(account: AccountServices) {
     const method = req.method === 'HEAD' ? 'GET' : req.method;
     if (!(method === 'POST' && BEFORE_SWITCH.test(req.path)) && (await switchMust(req)))
       failDomain('forbidden', 'password_change_required');
-    if (!TO_SETUP.some(([m, re]) => m === method && re.test(req.path)) && (await secondFactorRequired(account, req)))
+    if (!TO_SETUP.some(([m, re]) => m === method && re.test(req.path)) && (await secondFactorRequired(d, req)))
       failDomain('forbidden', 'second_factor_mandatory');
     next();
   }
@@ -107,7 +107,7 @@ function inboxFor(account: AccountServices) {
   return { loginAtInbox, inboundLock };
 }
 
-function accessGuardsFor(account: AccountServices) {
+function accessGuardsFor(d: AccountEdge) {
   /** A browser session or an app's bearer token. */
   const requireSessionOrToken = guard<AuthedRequest>('login', (req, _res, next) => {
     // Already checked at the entrance: no second database access.
@@ -121,11 +121,11 @@ function accessGuardsFor(account: AccountServices) {
       return next();
     }
     const token = bearerToken(req);
-    account
+    d.login
       .userForToken(token, { ip: req.ip })
       .then(async user => {
         if (!user || !token) return next(new DomainError('not_signed_in', 'token_invalid'));
-        const refusal = await proofRefusal(account, req, token, user);
+        const refusal = await proofRefusal(d, req, token, user);
         if (refusal) return next(new DomainError('not_signed_in', refusal));
         req.apiUser = { ...user, is_admin: user.is_admin === true };
         next();
@@ -148,7 +148,7 @@ function accessGuardsFor(account: AccountServices) {
         if (e) return next(e);
         if (!req.apiUser?.is_admin) return next(new DomainError('forbidden', 'admins_only'));
         // Here instead of in a path list: this way no administrator route gets past the device lock.
-        requireRelease(account, req, res, next, 'admin');
+        requireRelease(d, req, res, next, 'admin');
       });
     }),
   };

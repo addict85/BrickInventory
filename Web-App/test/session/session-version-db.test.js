@@ -7,7 +7,7 @@
  *
  * Counter-checks (measured 01.11.2026, each on its own):
  *   A  checkSessionVersion() always calls next() → red: “revocation of rights: the written-back administrator session no longer applies” and “end other windows: the own one stays, the other stays out”
- *   B  increaseSessionVersion() removed in endAllSessions (src/account/accessEnd.ts) → red:
+ *   B  increaseSessionVersion() removed in endAllSessions (src/account/accesses/accessEnd.ts) → red:
  *      “revocation of rights: the written-back administrator session no longer applies”
  *   C  in routes/api/settings.ts the new version not written into the own
  *      session → red: “end other windows: the own one stays, the other stays out”
@@ -124,7 +124,7 @@ test('ended sessions stay ended, even when written back', { concurrency: 1 }, as
       await db.run(`UPDATE admin_takeovers SET effective_at = NOW() - INTERVAL '1 minute' WHERE target_id = $1`, [
         id.sv_second,
       ]);
-      assert.equal(await _req('src/account/adminActions.js').runDueTakeoversFrom(), 1);
+      assert.equal(await _req('src/account/admin/adminActions.js').runDueTakeoversFrom(), 1);
       assert.equal(await row(secondOne), undefined, 'precondition: row deleted');
       await writeBack(previous);
 

@@ -3,6 +3,7 @@ package ch.brickinventoryapp.account
 import ch.brickinventoryapp.account.ui.viewmodel.DevicesViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.ProfileViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.SecondFactorViewModel
+import ch.brickinventoryapp.data.message.MessageQueue
 import ch.brickinventoryapp.data.testing.RowsServer
 import ch.brickinventoryapp.data.testing.TestApi
 import ch.brickinventoryapp.data.testing.testAccountRepository
@@ -108,7 +109,7 @@ class AccountPageViewModelsTest {
         server = RowsServer()
         cacheDir = File(System.getProperty("java.io.tmpdir"), "bim-konto-${System.nanoTime()}")
         cacheDir.mkdirs()
-        channel = MessageChannel()
+        channel = MessageQueue()
         session = testSession()
         val account = testAccountRepository(server.api)
         profile = ProfileViewModel(account, channel, session, SessionFake { loggedOut = true }, testPasskeyOrigin())

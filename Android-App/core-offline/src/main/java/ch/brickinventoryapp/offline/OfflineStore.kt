@@ -24,6 +24,7 @@ import ch.brickinventoryapp.model.domain.VoucherView
 import ch.brickinventoryapp.model.domain.WantedItemView
 import ch.brickinventoryapp.model.local.Local
 import ch.brickinventoryapp.model.local.StockKind
+import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.currentCoroutineContext
@@ -227,7 +228,7 @@ public class OfflineStore(
     /** The area as it applies now: for writing and for the comparison before and after a fetch. */
     private val areaSource: suspend () -> String?,
     private val planner: OutboxPlanner = OutboxPlanner {},
-    private val clock: () -> Long = System::currentTimeMillis,
+    private val clock: () -> Long = Clock.System::now,
     private val keySource: () -> String = { UUID.randomUUID().toString() },
     /**
      * The same area as a flow, for observing. On the device a StateFlow of the

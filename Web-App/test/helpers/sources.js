@@ -187,7 +187,7 @@ function buildAndRequire() {
   const V = () => require(path.join(ROOT, 'dist', 'startup/wiring.js'));
   const dbModule = require(path.join(ROOT, 'dist', 'db/database.js'));
   // Like server.ts: the access creates the first account in an empty database.
-  const firstStart = () => testServices().account.createStartAdmin();
+  const firstStart = () => testServices().registration.createStartAdmin();
   const testDb = () =>
     (_testDb ??= dbModule.createDb(dbModule.dbConfigFromEnvironment(currentConfig()), { firstStart }));
   _accessFactory = testDb;

@@ -24,6 +24,7 @@ import ch.brickinventoryapp.model.domain.ValuationView
 import ch.brickinventoryapp.model.domain.ValueTickView
 import ch.brickinventoryapp.model.domain.VoucherView
 import ch.brickinventoryapp.model.text.Message
+import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.ui.preview.PreviewFrame
@@ -140,7 +141,7 @@ private fun FinancesLoadingPreview() = PreviewFrame { Finances(FinanceUiState(va
 @Preview(name = "finances-error", widthDp = 411, heightDp = 891, locale = "de-rCH")
 @Composable
 private fun FinancesErrorPreview() = PreviewFrame(dark = true) {
-    Finances(FinanceUiState(valuationLoad = Load.Failure(ErrorClass.SERVER, Message.Text("Serverfehler (500)"))))
+    Finances(FinanceUiState(valuationLoad = Load.Failure(ErrorClass.SERVER, Message.Resource(R.string.err_server, listOf(500)))))
 }
 
 private val vouchers = listOf(

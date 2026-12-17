@@ -1,9 +1,9 @@
 /** Individual steps instead of one run: a failing step does not hold up the others. */
 import { tokensCleanup } from './deviceAuth';
 import { reportPendingAddresses, reportInvalidAddresses, cleanOpenRegistrationsOn } from './accounts';
-import { cleanLoginCounterOn } from './loginLimiter';
-import { runDueTakeoversFrom } from './adminActions';
-import { cleanupSignInNotices } from './signInNotices';
+import { cleanLoginCounterOn } from './credentials';
+import { runDueTakeoversFrom } from './admin';
+import { cleanupSignInNotices } from './login';
 import type { AccountContext } from './context';
 
 type Step = [name: string, run: () => Promise<unknown>];

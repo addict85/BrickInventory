@@ -11,7 +11,7 @@ const assert = require('node:assert/strict');
 
 const { buildAndRequire } = require('../helpers/sources');
 const _req = buildAndRequire();
-const { PASSWORD_MIN_CHARS, passwordToShort } = _req('src/account/loginCheck.js');
+const { PASSWORD_MIN_CHARS, passwordToShort } = _req('src/account/login/loginCheck.js');
 
 test('the rule itself also holds for what is not a string', () => {
   // Since 04.11.2026 twelve instead of eight.

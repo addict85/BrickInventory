@@ -12,7 +12,7 @@
  *   C  the share_created notice left out of POST /api/v2/shares → red: “the owner learns of a new share …”
  *      and “the lock link revokes …” (no mail carries the link)
  *   D  'share_created' taken out of LOCK_LINK (src/account/accountNotice.ts) → red: the same two tests
- *   E  endAccesses() (src/account/accounts.ts) without endShares() → red: “the lock link revokes …”,
+ *   E  endAccesses() (src/account/accounts/accounts.ts) without endShares() → red: “the lock link revokes …”,
  *      “a password change revokes …”, “a reset by mail revokes …” (200 instead of 410) and the last test
  *   F  guestSession() (src/shares/guest.ts) without the owner_active check → red: “a deactivated
  *      owner's guest …” (200 instead of 410)

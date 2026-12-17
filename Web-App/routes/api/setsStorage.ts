@@ -7,8 +7,10 @@ import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 import { failDomain } from '../../src/infra/errorTexts';
 
-export function buildSetsStorageRouter(d: Pick<Services, 'account' | 'finances' | 'inventory' | 'sets'>) {
-  const router = contractRouter('/api/v2', accessGuards(d.account));
+export function buildSetsStorageRouter(
+  d: Pick<Services, 'account' | 'login' | 'accesses' | 'finances' | 'inventory' | 'sets'>,
+) {
+  const router = contractRouter('/api/v2', accessGuards(d));
 
   router.endpoint('PUT /api/v2/sets/:setNumber/storage', async req => {
     const { location, n } = await d.sets.setLocationForSet(

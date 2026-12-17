@@ -13,6 +13,7 @@ import ch.brickinventoryapp.dataapi.instructions.INSTRUCTION_PREFIX
 import ch.brickinventoryapp.dataapi.instructions.InstructionRepository
 import ch.brickinventoryapp.model.coroutines.BrickDispatchers
 import ch.brickinventoryapp.model.coroutines.Dispatcher
+import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
@@ -48,6 +49,7 @@ internal class InstructionDownload(
     private val instructions: InstructionStore,
     private val io: CoroutineDispatcher,
     private val limit: Long,
+    private val clock: Clock = Clock.System,
 ) : InstructionRepository {
 
     @Inject constructor(
@@ -55,7 +57,8 @@ internal class InstructionDownload(
         @ApiClient httpClient: OkHttpClient,
         instructions: InstructionStore,
         @Dispatcher(BrickDispatchers.IO) io: CoroutineDispatcher,
-    ) : this(ctx, httpClient, instructions, io, INSTRUCTION_MAX_BYTES)
+        clock: Clock,
+    ) : this(ctx, httpClient, instructions, io, INSTRUCTION_MAX_BYTES, clock)
 
     override suspend fun load(url: String, target: File, once: Boolean, progress: (Long, Long) -> Unit) =
         withWifi {
@@ -171,7 +174,7 @@ internal class InstructionDownload(
                     if (downloaded + read > limit) throw TooLarge()
                     from.write(buf, 0, read)
                     downloaded += read
-                    val now = System.currentTimeMillis()
+                    val now = clock.now()
                     val pct = if (total > 0) (downloaded * 100 / total).toInt() else -1
                     if (pct != lastPct || now - lastEmit > 300) {
                         lastPct = pct

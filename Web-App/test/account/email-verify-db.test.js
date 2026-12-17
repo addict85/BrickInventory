@@ -24,7 +24,7 @@ const { buildAndRequire, testData } = require('../helpers/sources');
 const _req = buildAndRequire();
 const { noDb } = require('../helpers/db');
 const db = testData();
-const { verifyEmailToken } = _req('src/account/loginCheck.js');
+const { verifyEmailToken } = _req('src/account/login/loginCheck.js');
 const INVALID = { code: 'confirmation_link_invalid' };
 const { tokenDigest } = _req('src/account/deviceAuth/deviceToken.js');
 

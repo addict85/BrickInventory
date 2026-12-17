@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.finances
 
 import androidx.lifecycle.SavedStateHandle
+import ch.brickinventoryapp.data.message.MessageQueue
 import ch.brickinventoryapp.data.testing.RowsServer
 import ch.brickinventoryapp.data.testing.TestApi
 import ch.brickinventoryapp.data.testing.testAccountRepository
@@ -96,7 +97,7 @@ class VoucherViewModelTest {
         server = RowsServer()
         cacheDir = File(System.getProperty("java.io.tmpdir"), "bim-gut-${System.nanoTime()}")
         cacheDir.mkdirs()
-        channel = MessageChannel()
+        channel = MessageQueue()
         vm = voucherVm(saved)
     }
 

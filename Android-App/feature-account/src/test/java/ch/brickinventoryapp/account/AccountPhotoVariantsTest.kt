@@ -184,7 +184,7 @@ class AccountPhotoVariantsTest {
         world.paths.responses["/api/v2/settings/household"] = """{"success":true,"is_main":true,"currency":"CHF",
             "sub_accounts":[{"id":2,"username":"lena"}],"open_invites":0}"""
         world.paths.responses["/api/v2/settings/household/invite"] = """{"success":true,"code":"K7QF-2M9X","expires_in":86400}"""
-        val vm = world.household().also { it.now = { FIXED_TIME } }.shown { it.householdState }
+        val vm = world.household { FIXED_TIME }.shown { it.householdState }
         studio.show(
             "household-code",
             dark = dark,

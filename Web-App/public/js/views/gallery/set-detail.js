@@ -3,7 +3,8 @@
 import { emit } from '../../core/events.js';
 import { registerTarget } from '../../core/targets.js';
 import { registerActions } from '../../core/registry.js';
-import { accountCurrency, loggedInAccount, gallerySets, openSet, setOpenSet } from '../../core/state.js';
+import { accountCurrency, loggedInAccount, gallerySets, openSet } from '../../core/state.js';
+import { setOpenSet } from '../../core/state-store.js';
 import { esc, html } from '../../core/escaping.js';
 import { api } from '../../generic/api.js';
 import { fullUrl, setDialogImage, PLACEHOLDER_SET } from '../../generic/images.js';

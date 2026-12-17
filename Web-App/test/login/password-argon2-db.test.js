@@ -1,5 +1,5 @@
 /**
- * Passwords as argon2id (src/account/passwordHash.ts): new hashes are argon2id, a
+ * Passwords as argon2id (src/account/credentials/passwordHash.ts): new hashes are argon2id, a
  * bcrypt hash from the time before still applies and is replaced at the first successful
  * login, not at a failed one. Via the real route /login and the
  * runtime role (the hash is read and written in the system frame).
@@ -29,7 +29,7 @@ const { testServer } = require('../helpers/server');
 const db = testData();
 const bcrypt = require(path.join(__dirname, '..', '..', 'node_modules', 'bcryptjs'));
 const argon2 = require(path.join(__dirname, '..', '..', 'node_modules', '@node-rs', 'argon2'));
-const { ARGON2_PREFIX, hashPassword, passwordFits } = _req('src/account/passwordHash.js');
+const { ARGON2_PREFIX, hashPassword, passwordFits } = _req('src/account/credentials/passwordHash.js');
 
 test('argon2id and replacing old bcrypt hashes', { concurrency: 1, timeout: 60_000 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;

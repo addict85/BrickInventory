@@ -3,6 +3,7 @@ package ch.brickinventoryapp.app.crash
 import android.app.ActivityManager
 import android.app.ApplicationExitInfo
 import android.os.Build
+import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.model.util.CrashReports
 import java.io.File
 import java.io.InputStream
@@ -19,7 +20,7 @@ import kotlin.math.abs
 internal class CrashRecorder(
     private val dir: File,
     private val version: String,
-    private val clock: () -> Long = System::currentTimeMillis,
+    private val clock: () -> Long = Clock.System::now,
 ) : CrashReports {
 
     /** Before anything else runs; the previous handler still ends the process as before. */

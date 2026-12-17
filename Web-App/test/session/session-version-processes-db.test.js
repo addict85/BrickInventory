@@ -83,7 +83,7 @@ test('session version across all processes', { concurrency: 1 }, async t => {
     const belongsTo = [];
     otherOne.on('notification', m => belongsTo.push(m.channel));
     await otherOne.query('LISTEN session_version');
-    await _req('src/account/accessEnd.js').endAllSessions(uid);
+    await _req('src/account/accesses/accessEnd.js').endAllSessions(uid);
     await until(() => belongsTo.length > 0, 1000);
     assert.deepEqual(belongsTo.slice(0, 1), ['session_version']);
   });

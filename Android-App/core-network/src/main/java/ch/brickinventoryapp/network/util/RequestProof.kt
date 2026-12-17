@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.network.util
 
+import ch.brickinventoryapp.model.time.Clock
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okio.Buffer
@@ -19,7 +20,7 @@ public fun interface RequestSigner {
 }
 
 /** The server's clock as its Date header shows it: a proof must lie within two minutes of it, the device's may not. */
-public class ServerClock(private val local: () -> Long = System::currentTimeMillis) {
+public class ServerClock(private val local: () -> Long = Clock.System::now) {
     private val offset = AtomicLong(0)
 
     public fun nowSeconds(): Long = (local() + offset.get()) / MILLIS

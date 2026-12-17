@@ -4,7 +4,7 @@ import { log } from '../../infra/log';
 import type { Request, Response } from 'express';
 import { registerSse } from '../../http/sseRegistry';
 import { SSE_ACCESS_ENDED, watchViaAccess } from './accessWatch';
-import type { AccountServices } from '../area';
+import type { AccountEdge } from '../area';
 
 export interface Stream {
   send(data: object): void;
@@ -32,7 +32,7 @@ export interface StreamOptions {
   heartbeat?: boolean;
 }
 
-export function openStream(account: AccountServices, req: Request, res: Response, o: StreamOptions = {}): Stream {
+export function openStream(d: AccountEdge, req: Request, res: Response, o: StreamOptions = {}): Stream {
   res.setHeader('Content-Type', 'text/event-stream');
   res.setHeader('Cache-Control', 'no-store, no-transform');
   res.setHeader('Connection', 'keep-alive');
@@ -48,7 +48,7 @@ export function openStream(account: AccountServices, req: Request, res: Response
     if (!res.writableEnded) res.end();
   };
   deregister.push(
-    watchViaAccess(account, req, () => {
+    watchViaAccess(d, req, () => {
       res.write(SSE_ACCESS_ENDED);
       end();
     }),

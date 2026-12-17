@@ -34,7 +34,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -57,6 +56,7 @@ import ch.brickinventoryapp.ui.components.Tab
 import ch.brickinventoryapp.ui.components.TabBar
 import ch.brickinventoryapp.ui.components.TabSidebar
 import ch.brickinventoryapp.ui.components.TabTopBar
+import ch.brickinventoryapp.ui.components.lowAndLarge
 import ch.brickinventoryapp.ui.components.withBarCollapse
 import ch.brickinventoryapp.ui.navigationMode
 import ch.brickinventoryapp.ui.theme.Spacing
@@ -104,13 +104,12 @@ public fun ShareScreen(
     val listHeader = remember { ListHeader() }
     LaunchedEffect(state.view) { collapse.state.heightOffset = 0f }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val kind = navigationMode(maxWidth.value, LocalDensity.current.fontScale)
-        val narrow = maxWidth.value < MIDDLE_WIDTH_DP
-        val railCap = maxWidth / 4
+        val kind = navigationMode(maxWidth.value)
+        val yields = maxWidth.value < MIDDLE_WIDTH_DP || lowAndLarge()
         Row(Modifier.fillMaxSize()) {
             val tabs = frame.tabs()
             if (kind == NavigationMode.SIDEBAR && tabs != null) {
-                TabSidebar(tabs, frame::chosen, frame::choose, iconsOnly = narrow, widthCap = railCap)
+                TabSidebar(tabs, frame::chosen, frame::choose)
             }
             Scaffold(
                 modifier = Modifier.weight(1f).nestedScroll(collapse.nestedScrollConnection),
@@ -126,11 +125,11 @@ public fun ShareScreen(
             ) { inner ->
                 Column(Modifier.fillMaxSize().padding(inner)) {
                     // As in the owner's frame: with the side bar the switcher belongs to the content, next to a
-                    // detail in the list's column (ListAndDetail takes it), otherwise above, yielding on a narrow window.
+                    // detail in the list's column (ListAndDetail takes it), otherwise above, yielding on a narrow or low window.
                     val switcher = listHeader.takeIf { kind == NavigationMode.SIDEBAR }
                     switcher?.content = { frame.Switcher() }
                     if (switcher != null && !switcher.placed) {
-                        Box(if (narrow) Modifier.withBarCollapse { collapse.state.collapsedFraction } else Modifier) {
+                        Box(if (yields) Modifier.withBarCollapse { collapse.state.collapsedFraction } else Modifier) {
                             switcher.content()
                         }
                     }

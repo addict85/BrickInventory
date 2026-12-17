@@ -29,7 +29,7 @@ ihren Daten wie `rules.json` und `layers.js`), `generate/` (alles, was Dateien e
 Vertrag, Kotlin-Typen, Wortlisten, Schema-Abzug), `ops/` (Betrieb: Sicherung, Schlüssel,
 Zertifikate, Lasttest, Demo). Bau und Testlauf (`build-ts.js`, `build-frontend.js`, `version.js`,
 `test-run.js`, `coverage.js`) bleiben oben. Die Betriebsskripte unter ihrem alten Pfad
-(`scripts/backup.sh` …) leiten nur noch weiter (`compat.json`, `script-old-paths`).
+(`scripts/ops/backup.sh` …) leiten nur noch weiter (`compat.json`, `script-old-paths`).
 
 **Warum die Oberfläche JavaScript bleibt:** Der Browser lädt genau den Code, den
 jsdom und Chrome in den Tests ausführen; esbuild bündelt nur. JSDoc mit `checkJs`
@@ -131,11 +131,31 @@ nicht eine Auftragsart. `src/infra`, `src/http`, `src/contract` und `src/i18n` s
 keine Bereiche, sondern die Stufen darunter.
 
 Ein grosser Bereich darf Teilbereiche mit eigener `index.ts` bilden, wenn ein Teil eine
-eigene Aufgabe hat, aber Kontext und Repositories mit dem Rest teilt: im Konto
-`account/session/` (Browser-Sitzungen) und `account/deviceAuth/` (App-Zugang, Token,
-QR-Kopplung). Der Rest des Bereichs erreicht sie nur über ihre `index.ts`
-(`account-session-only-via-index`, `account-deviceAuth-only-via-index`);
-Repositories und HTTP-Seite bleiben in `account/repository/` und `account/http/`.
+eigene Aufgabe hat, aber Kontext und Repositories mit dem Rest teilt. Das Konto ist so
+geschnitten (`ACCOUNT_LAYERS` in `scripts/checks/layers.js`, von unten nach oben):
+
+| Teilbereich | Aufgabe | Fassade in `Services` |
+|---|---|---|
+| `credentials/` | Hashing (bcrypt, argon2, Worker-Pool), Passwortregel, Startpasswort, Anmelde- und Zielbremsen | — |
+| `session/` | Browser-Sitzungen: Digest, Fristen, Sitzungsversion | — |
+| `deviceAuth/` | App-Zugang: Token, Rotation, Token-Cache, QR-Kopplung | — |
+| `accesses/` | Sitzungen und Zugänge des eigenen Kontos und ihr gemeinsames Ende | `accesses` |
+| `accounts/` | Konten, Profil, Entfernen, Verwaltungsprotokoll | (über `account`) |
+| `login/` | Anmeldeprüfung, was danach folgt, Hinweise auf neue Geräte | `login` |
+| `registration/` | Registrierung, Bestätigungs- und Rücksetzlinks, erster Verwalter | `registration` |
+| `admin/` | Verwalter an fremden Konten, Übernahmen | `accountAdmin` |
+
+Unter allen liegt der Kern im Wurzelordner (`ACCOUNT_KERNEL`: `context.ts`, `readPort.ts`,
+`accountNotice.ts`, `accountLock.ts`, `nameRules.ts`, `repository/`); darüber `area.ts`
+(baut alle Fassaden über dieselben Abhängigkeiten, `buildAccountArea`, und die Fassade
+`account`), `index.ts`, `sideRuns.ts` und `jobs.ts`. dependency-cruiser hält den Schnitt:
+`account-layer:<teil>` (nur tiefere Teilbereiche), `account-<teil>-only-via-index`,
+`account-kernel-below-sub-areas` und `account-sub-areas-reach-only-the-kernel`. Die
+HTTP-Seite (`account/http/`) nimmt `AccountEdge` (`account`, `login`, `accesses`).
+
+Eine Fassade bleibt schmal: `scripts/checks/check-facade-width.js` (in `npm run lint`) zählt die
+Dienste jeder `area.ts` und lässt höchstens 30 zu. Breitere Bereiche stehen dort in `WIDER`
+mit ihrer heutigen Breite; ein Eintrag darf nur sinken.
 
 ## Aufrufrahmen
 
@@ -322,7 +342,7 @@ bräche dort etwas:
 |---|---|---|
 | `X-Token-Rotation: faellig` | `markRotationDue()` | die veröffentlichte App vergleicht den Wert |
 | `/anmeldung-freigeben`, `/email-nicht-ich`, `/uebernahme-abbrechen`, `/konto-sperren` | Mail-Links (`src/mail/mailer.ts`), `public/js/components/mail-link.js` | Links in schon versandten Mails |
-| Drosselschlüssel (`login-tag\|konto:…`, `login-bekannt`, `login-freigabe`, `login-freigabe-benutzt`, `konto-sperren-benutzt`, `passwort-bestaetigen`, `faktor-bestaetigen`, `faktor-anmeldung-konto`, `zweiter-faktor-code`, `freigabe-mail`, `profil-vergabe`, `sperr-hinweis`, `bestaetigung-erneut`, `email-vorschau`, `haushalt-pruefen`, `anleitung-neu` …) und HMAC-Kontexte (`anmeldename`, `anmeldeadresse`, `anmeldefreigabe`) | `src/account/loginLimiter.ts`, `loginCheck.ts`, `changeProfile.ts` | in `rate_limit_attempts` gespeichert (bis 30 Tage); ein neuer Kontext vergässe bekannte Adressen |
+| Drosselschlüssel (`login-tag\|konto:…`, `login-bekannt`, `login-freigabe`, `login-freigabe-benutzt`, `konto-sperren-benutzt`, `passwort-bestaetigen`, `faktor-bestaetigen`, `faktor-anmeldung-konto`, `zweiter-faktor-code`, `freigabe-mail`, `profil-vergabe`, `sperr-hinweis`, `bestaetigung-erneut`, `email-vorschau`, `haushalt-pruefen`, `anleitung-neu` …) und HMAC-Kontexte (`anmeldename`, `anmeldeadresse`, `anmeldefreigabe`) | `src/account/credentials/loginLimiter.ts`, `loginCheck.ts`, `changeProfile.ts` | in `rate_limit_attempts` gespeichert (bis 30 Tage); ein neuer Kontext vergässe bekannte Adressen |
 | `einrichtung_erledigt` | `global_settings` | gespeicherte Einstellung |
 | `erfassung_zeitzone` | `global_settings`, `src/settings/settings.ts` | gespeicherte Einstellung; die SQL-Funktion aus Migration 0124 liest sie |
 | `jobs_lebenszeichen`, `altbestand_v2` | `run_state`, `startup/jobsProcess.ts`, `startup/database.ts` | in `run_state` gespeichert |
@@ -387,10 +407,13 @@ Kein Modul einer Schicht importiert einen Einstieg (`ui-no-entry-import`); die G
 (`share-main.js`) nimmt nur Kern und Allgemein (`ui-share-page-no-app-view`), die Ansichten des
 Besitzers erst mit `guest-app.js`, das kein anderes Modul lädt (`ui-app-no-guest-app`).
 
-- **Zustand:** Geteilter Zustand steht in `state.js` (mit Settern), der eigene
-  Zustand eines Moduls in einem `viewState()` (`view-state.js`); lose Modul-`let`
-  verbietet `biome/view-state.grit`. Meldet sich ein anderes Konto an, lädt die
-  Seite neu (`previousAccount` in `session.js`): kein Modulzustand überlebt.
+- **Zustand:** Geteilter Zustand steht in `core/state-store.js` (Variablen mit Settern); gelesen
+  wird er über `core/state.js`, das nur die lebenden Bindungen weiterreicht. Schreiben dürfen nur
+  Ansichten, Einstiege und die drei Komponenten, denen ein Stück gehört (`app-shell.js`,
+  `login-panels.js`, `detail-fields.js`; `ui-state-writers`). Der eigene Zustand eines Moduls
+  steht in einem `viewState()` (`view-state.js`); lose Modul-`let` verbietet
+  `biome/view-state.grit`. Meldet sich ein anderes Konto an, lädt die Seite neu
+  (`previousAccount` in `session.js`): kein Modulzustand überlebt.
 - **Handler:** Markup nennt Aktionen nur als `data-click`, `data-change` …;
   `registry.js` ordnet sie zu (die CSP verbietet Inline-Handler), und der Build
   bricht ab, wenn ein Name im Markup nirgends registriert ist.
@@ -427,3 +450,43 @@ Besitzers erst mit `guest-app.js`, das kein anderes Modul lädt (`ui-app-no-gues
 - **Prüfung:** jsdom-Tests über das echte Bündel (`test/helpers/ui.js`) oder echte
   Module (`moduleWindow()` in `test/helpers/bundle.js`), Chrome-Tests über
   `test/helpers/app-browser.js`.
+
+### Lebenslauf einer Ansicht
+
+Eine Ansicht durchläuft vier Schritte; keiner braucht den Import einer anderen Ansicht.
+
+1. **Einbinden:** Das Markup steht in `index.html` (oder kommt per `mountTemplate()` mit dem
+   Chunk). Beim Laden meldet das Modul seine Handler (`registerActions`), seine Haken
+   (`registerView(name, { open, reload, reset, leave })`) und seine Abos (`subscribe`) an.
+2. **Zustand:** `open` lädt Daten in den eigenen `viewState()`; was andere Ansichten sehen
+   sollen, geht über einen Setter aus `state-store.js`.
+3. **Ereignisse:** `data-click` & Co. laufen über `generic/actions.js` zum Handler; was andere
+   betrifft, meldet die Ansicht mit `emit()`, statt sie zu rufen.
+4. **Abbau:** `leave` hält Abfragen und Zeitgeber an; was danach noch eintrifft, prüft, ob es
+   noch gilt. Einen Kontowechsel räumt das Neuladen der Seite ab.
+
+Beispiel, der Monitor der Verwaltung (`views/admin/admin.js`, gekürzt):
+
+```js
+const adminState = viewState(() => ({ jobPollTimer: null }));     // 2. eigener Zustand
+
+function nextJobPoll(ms) {
+  const timer = setTimeout(() => ifVisible(() => adminState.jobPollTimer === timer && pollJobStatus()), ms);
+  adminState.jobPollTimer = timer;                                 // 4. nur der letzte Zeitgeber gilt
+}
+function stopJobPolling() {
+  if (adminState.jobPollTimer) clearTimeout(adminState.jobPollTimer);
+  adminState.jobPollTimer = null;
+}
+
+registerActions({ triggerCsvSync, queueCatalogImages /* … */ });  // 1. + 3. Handler
+registerView('monitor', {
+  open: () => { stopJobPolling(); pollJobStatus(); },              // 2. laden
+  leave: stopJobPolling,                                           // 4. abbauen
+});
+```
+
+Die Navigation (`views/shell/navigation.js`) ruft beim Öffnen eines Tabs `runView(tab, 'open')`
+und beim Wechsel weg vom Monitor `runView('monitor', 'leave')` (`core/view-hooks.js`); ist der
+Teil noch nicht geladen, lädt `on-demand.js` ihn und holt die Haken nach. Eine Ansicht mit
+Zeitgebern oder offenen Strömen braucht `leave` und einen Aufruf dort.

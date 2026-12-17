@@ -2,6 +2,7 @@ package ch.brickinventoryapp.dataapi.session
 
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.CurrencyCode
+import ch.brickinventoryapp.model.time.Clock
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -19,10 +20,10 @@ public interface SessionStore {
     public suspend fun tokenNow(): String
 
     /** Older than the server lets a sign-in apply: then sign out instead of loading. */
-    public suspend fun loginExpired(now: Long = System.currentTimeMillis()): Boolean
+    public suspend fun loginExpired(now: Long = Clock.System.now()): Boolean
 
     /** The end is near (last week): ask for a new sign-in before requests start failing. */
-    public suspend fun loginExpiresSoon(now: Long = System.currentTimeMillis()): Boolean = false
+    public suspend fun loginExpiresSoon(now: Long = Clock.System.now()): Boolean = false
     public suspend fun saveAppTheme(theme: Design)
     public suspend fun saveCurrency(cur: CurrencyCode)
 

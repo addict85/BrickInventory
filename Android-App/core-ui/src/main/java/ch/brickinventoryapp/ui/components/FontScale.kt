@@ -3,6 +3,7 @@ package ch.brickinventoryapp.ui.components
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -17,6 +18,20 @@ internal const val LARGE_FONT_SCALE_MIN = 1.3f
 /** Is the text size large enough that rows switch layout ([LARGE_FONT_SCALE_MIN])? */
 @Composable
 public fun largeFont(): Boolean = LocalDensity.current.fontScale > LARGE_FONT_SCALE_MIN
+
+/**
+ * A low window at large font (a phone in landscape): app bar, switcher and search filled its whole height before
+ * the first set. Such a window starts with the title yielded and lays the switcher out in one row.
+ */
+@Composable
+public fun lowAndLarge(): Boolean {
+    val density = LocalDensity.current
+    val heightDp = LocalWindowInfo.current.containerSize.height / density.density
+    return density.fontScale > LARGE_FONT_SCALE_MIN && heightDp < LOW_WINDOW_DP
+}
+
+/** Below this window height the full app bar and a stacked switcher leave no room for content. */
+private const val LOW_WINDOW_DP = 480f
 
 /**
  * An icon next to text grows with it, at most to double size: a 14 dp pencil

@@ -28,7 +28,7 @@ async function main() {
   } finally {
     c.release();
   }
-  const { hashPassword } = require(path.join(ROOT, 'dist/src/account/passwordHash.js'));
+  const { hashPassword } = require(path.join(ROOT, 'dist/src/account/credentials/passwordHash.js'));
   const uid = (
     await db.get(
       `INSERT INTO users (username, email, password_hash, is_active, email_verified)

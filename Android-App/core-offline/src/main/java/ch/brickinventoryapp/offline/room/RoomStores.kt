@@ -172,7 +172,7 @@ internal class RoomOutbox @Inject constructor(
                 editing = InitialForm.encode(json, item.editing),
                 created = item.created,
                 conflict = item.conflict,
-                message = item.message,
+                message = if (item.expired) EXPIRED_MARK else item.message,
                 httpCode = item.httpCode,
                 server = server
             )
@@ -189,7 +189,8 @@ internal class RoomOutbox @Inject constructor(
         val item = heldItem(row)
         if (item == null) {
             val target = InitialForm.targetFrom(json, row.editing) ?: "?"
-            rememberDiscarded(area, DiscardedItem("held-${row.id}", target, row.message, row.httpCode, unreadable = true))
+            val message = row.message.takeUnless { it == EXPIRED_MARK }.orEmpty()
+            rememberDiscarded(area, DiscardedItem("held-${row.id}", target, message, row.httpCode, unreadable = true))
         }
         db.held().remove(id)
         item
@@ -206,7 +207,8 @@ internal class RoomOutbox @Inject constructor(
     private fun heldItem(z: HeldRow): HeldItem? {
         val editing = runCatching { InitialForm.decode(json, z.editing) }.getOrNull() ?: return null
         val server = z.server?.let { runCatching { json.decodeFromString(ServerF1.serializer(), it) }.getOrNull() }
-        return HeldItem(z.id, editing, z.created, z.conflict, z.message, z.httpCode, server?.values())
+        val expired = z.message == EXPIRED_MARK
+        return HeldItem(z.id, editing, z.created, z.conflict, if (expired) "" else z.message, z.httpCode, server?.values(), expired)
     }
 
     // Discarded items lie as their own kind in the table `stock`: permanent without a new schema,
@@ -256,6 +258,12 @@ internal data class ServerF1(
         fun of(v: EntryValues) = ServerF1(v.quantity, v.unitPrice?.asDouble(), v.condition, v.blNumber, v.deleted, v.version)
     }
 }
+
+/**
+ * The `message` of a held row that went out of date before an answer (HeldItem.expired). A marker in the existing
+ * column instead of a new one: no schema version for one flag. No server sentence starts with a NUL character.
+ */
+internal const val EXPIRED_MARK = "\u0000key-expired"
 
 /** The kind under which discarded items lie in `stock`; no [StockKind] has this name. */
 internal const val DISCARDED = "AUSGANG_VERWORFEN"

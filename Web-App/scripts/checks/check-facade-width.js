@@ -1,0 +1,158 @@
+#!/usr/bin/env node
+'use strict';
+
+/**
+ * A facade is what routes and higher areas see of an area; past about 30 services it stops
+ * telling what the area is for, and every caller depends on all of it. This counts the services
+ * of each facade built in a src/<area>/**\/area.ts and fails above MAX_SERVICES. `npm run lint` runs it.
+ */
+const fs = require('node:fs');
+const path = require('node:path');
+const { parseSync } = require('@swc/core');
+
+const ROOT = path.join(__dirname, '..', '..');
+const MAX_SERVICES = 30;
+
+/** Areas still wider than the cap, with their current width. An entry may only shrink or go; splitting
+ * one means new keys in Services and new Picks in every route, done area by area. */
+/** @type {Record<string, number>} */
+const WIDER = {
+  'src/jobQueue/area.ts': 66, // the queue plus its run state, counters, resubmissions and API budget
+  'src/catalog/area.ts': 53, // catalog rows, BrickLink mapping and catalog images share one cache
+  'src/sets/area.ts': 44, // sets, prices, instructions and CSV import on one context
+  'src/inventory/area.ts': 40, // storage, trash and write paths share the inventory lock
+  'src/finances/area.ts': 38, // valuation, price lookups and their caches share the calculation layers
+  'src/shares/area.ts': 38, // the owner side plus one reader per guest view
+  'src/images/area.ts': 31, // image cache, worker and catalog images share the fetch budget
+  'src/management/area.ts': 31, // administration across all areas: diagnostics, settings, export, cleanup
+};
+
+/** @param {any} node @returns {any} the expression without parentheses and type assertions */
+function unwrap(node) {
+  let n = node;
+  while (n && ['ParenthesisExpression', 'TsAsExpression', 'TsSatisfiesExpression', 'TsConstAssertion'].includes(n.type))
+    n = n.expression;
+  return n;
+}
+
+/** @param {any} fn a function node @returns {any} the object literal it returns, if any */
+function returnedObject(fn) {
+  if (!fn) return null;
+  const body = fn.body;
+  if (!body) return null;
+  if (!['BlockStatement', 'FunctionBody'].includes(body.type))
+    return unwrap(body)?.type === 'ObjectExpression' ? unwrap(body) : null;
+  const ret = body.stmts.find(/** @param {any} s */ s => s.type === 'ReturnStatement');
+  const value = unwrap(ret?.argument);
+  return value?.type === 'ObjectExpression' ? value : null;
+}
+
+/** Local functions by name, to follow `...group(k)` and `name: group(k)` into their object. @param {any} ast */
+function localFunctions(ast) {
+  /** @type {Map<string, any>} */
+  const found = new Map();
+  for (const item of ast.body) {
+    const decl = item.type === 'ExportDeclaration' ? item.declaration : item;
+    if (decl?.type === 'FunctionDeclaration') found.set(decl.identifier.value, decl);
+    if (decl?.type === 'VariableDeclaration')
+      for (const v of decl.declarations)
+        if (
+          v.id.type === 'Identifier' &&
+          ['ArrowFunctionExpression', 'FunctionExpression'].includes(unwrap(v.init)?.type)
+        )
+          found.set(v.id.value, unwrap(v.init));
+  }
+  return found;
+}
+
+/** Leaf services of an object literal: nested literals and local groups count by their own leaves. */
+function countLeaves(/** @type {any} */ obj, /** @type {Map<string, any>} */ fns, seen = new Set()) {
+  let n = 0;
+  for (const p of obj.properties) {
+    const value = unwrap(p.type === 'SpreadElement' ? p.arguments : p.value);
+    const group =
+      value?.type === 'CallExpression' && value.callee.type === 'Identifier' ? fns.get(value.callee.value) : null;
+    const inner = value?.type === 'ObjectExpression' ? value : group && !seen.has(group) ? returnedObject(group) : null;
+    if (inner) n += countLeaves(inner, fns, new Set([...seen, group]));
+    else if (p.type !== 'SpreadElement') n += 1;
+  }
+  return n;
+}
+
+/** The width of each facade in one file: the services callback of every build…Area() call, or the
+ * `services` object of a factory that assembles its facade by hand (mail, externalSources). @param {string} source */
+function facadeWidths(source) {
+  const ast = parseSync(source, { syntax: 'typescript', target: 'es2022' });
+  const fns = localFunctions(ast);
+  /** @type {number[]} */
+  const widths = [];
+  const visit = (/** @type {any} */ node) => {
+    if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node)) return node.forEach(visit);
+    for (const obj of facadeObjects(node, fns)) widths.push(countLeaves(obj, fns));
+    for (const key of Object.keys(node)) if (key !== 'span') visit(node[key]);
+  };
+  visit(ast);
+  return widths;
+}
+
+/** The facade literals a node builds, if it is a build…Area() call or a `services` object. */
+function facadeObjects(/** @type {any} */ node, /** @type {Map<string, any>} */ fns) {
+  if (node.type === 'VariableDeclarator' && node.id.type === 'Identifier' && node.id.value === 'services') {
+    const obj = unwrap(node.init);
+    return obj?.type === 'ObjectExpression' ? [obj] : [];
+  }
+  const isBuild =
+    node.type === 'CallExpression' && node.callee.type === 'Identifier' && /^build\w*Area$/.test(node.callee.value);
+  if (!isBuild) return [];
+  return node.arguments
+    .map(
+      /** @param {any} arg */ arg => {
+        const e = unwrap(arg.expression);
+        return returnedObject(e?.type === 'Identifier' ? fns.get(e.value) : e);
+      },
+    )
+    .filter(/** @param {any} obj */ obj => obj?.properties.length);
+}
+
+/** @param {string} dir @returns {string[]} */
+function areaFiles(dir) {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) return areaFiles(p);
+    return e.name === 'area.ts' ? [p] : [];
+  });
+}
+
+/** @param {Record<string, number[]>} widths per file @returns {string[]} */
+function problems(widths) {
+  const out = [];
+  for (const [file, list] of Object.entries(widths)) {
+    const widest = Math.max(0, ...list);
+    const allowed = WIDER[file] ?? MAX_SERVICES;
+    if (widest > allowed)
+      out.push(`${file}: a facade with ${widest} services, allowed ${allowed} — split it into sub-areas`);
+    else if (WIDER[file] !== undefined && widest < WIDER[file])
+      out.push(`${file}: now ${widest} services — lower its entry in WIDER (or drop it at ${MAX_SERVICES} or fewer)`);
+  }
+  for (const file of Object.keys(WIDER)) if (!widths[file]) out.push(`${file} is listed in WIDER but has no facade`);
+  return out;
+}
+
+{
+  const src = path.join(ROOT, 'src');
+  /** @type {Record<string, number[]>} */
+  const widths = {};
+  for (const abs of areaFiles(src)) {
+    const rel = path.relative(ROOT, abs).split(path.sep).join('/');
+    if (rel === 'src/infra/area.ts') continue;
+    widths[rel] = facadeWidths(fs.readFileSync(abs, 'utf8'));
+  }
+  const found = problems(widths);
+  if (found.length) {
+    console.error(`[facade-width] ${found.join('\n[facade-width] ')}`);
+    process.exit(1);
+  }
+  const count = Object.values(widths).flat().length;
+  console.log(`[facade-width] ${count} facades, none above ${MAX_SERVICES} outside the listed exceptions`);
+}

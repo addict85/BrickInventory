@@ -5,6 +5,7 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.ui.screens.imageAnalyse
 import com.google.mlkit.vision.barcode.BarcodeScannerOptions
 import com.google.mlkit.vision.barcode.BarcodeScanning
@@ -27,7 +28,7 @@ internal class ScanCallbacks(
  * in a row; text recognition runs only on frames without a barcode and at most every [OCR_INTERVAL_MS], so the analysis
  * thread gets free in between and focus doesn't feel sluggish. The barcode reader runs on every frame regardless.
  */
-internal class ScanDecider(private val ocrEnabled: Boolean, private val now: () -> Long = System::currentTimeMillis) {
+internal class ScanDecider(private val ocrEnabled: Boolean, private val now: () -> Long = Clock.System::now) {
     /** What to do with a frame. */
     sealed interface Step {
         data class Found(val value: String) : Step

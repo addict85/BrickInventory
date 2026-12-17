@@ -3,9 +3,9 @@
  * voucher row and PDF, reading and writing when changing a voucher.
  *
  * Counter-checks (measured 13.11.2026, each on its own, dist rebuilt):
- *   A  createAccount (src/account/accounts.ts) without db.transaction, the body directly →
+ *   A  createAccount (src/account/accounts/accounts.ts) without db.transaction, the body directly →
  *      red: “if the log entry fails, there is no account”
- *   B  setActive() (src/account/adminActions.ts) without withAccessEnd → red:
+ *   B  setActive() (src/account/admin/adminActions.ts) without withAccessEnd → red:
  *      “… the account stays active”
  *   C  createVoucherWithPdf (src/vouchers/service.ts) without the deletion in the
  *      catch → red: “… no orphaned file”

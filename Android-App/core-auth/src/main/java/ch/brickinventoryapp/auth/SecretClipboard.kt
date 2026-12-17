@@ -7,7 +7,6 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PersistableBundle
-import android.os.SystemClock
 import java.util.UUID
 
 /**
@@ -44,12 +43,15 @@ public object SecretClipboard {
 
     @Volatile private var dueFrom = 0L
 
+    // Process-wide like the clip itself; secretStep holds the decision and is tested with explicit times.
+    private val uptime: Uptime = Uptime.Device
+
     public fun copy(ctx: Context, tag: String, text: String) {
         val app = ctx.applicationContext
         val newValue = UUID.randomUUID().toString()
         app.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(secretClip(tag, text, newValue)) ?: return
         identifier = newValue
-        dueFrom = SystemClock.elapsedRealtime() + SECRET_FLOW_MS
+        dueFrom = uptime.elapsed() + SECRET_FLOW_MS
         Handler(Looper.getMainLooper()).postDelayed({ check(app) }, SECRET_FLOW_MS)
     }
 
@@ -59,7 +61,7 @@ public object SecretClipboard {
         val clip = runCatching { cm.primaryClip }.getOrNull()
         val readable = clip != null
         val inClip = clip?.description?.extras?.getString(SECRET_ID)
-        when (secretStep(identifier, dueFrom, SystemClock.elapsedRealtime(), readable, inClip)) {
+        when (secretStep(identifier, dueFrom, uptime.elapsed(), readable, inClip)) {
             SecretStep.WAIT -> Unit
             SecretStep.FORGOTTEN -> identifier = null
             SecretStep.CLEAR -> {

@@ -3,6 +3,7 @@ package ch.brickinventoryapp.session
 import ch.brickinventoryapp.dataapi.session.SessionStore
 import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.model.coroutines.ApplicationScope
+import ch.brickinventoryapp.model.time.Clock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
@@ -56,6 +57,7 @@ public class SessionService @Inject constructor(
     private val logoutProcess: LogoutProcess,
     private val addresses: AddressRules,
     @param:ApplicationScope private val area: CoroutineScope,
+    private val clock: Clock,
 ) : SessionRepository {
 
     private val started = AtomicBoolean(false)
@@ -101,7 +103,7 @@ public class SessionService @Inject constructor(
             login.launch {
                 val user = accountSync.adopt()
                 // The swap cannot extend the hard end (the app's 90 days or the server's); only a new sign-in can.
-                if (prefs.loginExpiresSoon() || tokenEndsSoon(user?.tokenEndsAt, System.currentTimeMillis())) {
+                if (prefs.loginExpiresSoon() || tokenEndsSoon(user?.tokenEndsAt, clock.now())) {
                     signals.loginEndsSoon()
                 }
             }

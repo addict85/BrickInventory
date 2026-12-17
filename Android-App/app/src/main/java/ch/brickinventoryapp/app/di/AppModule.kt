@@ -7,6 +7,7 @@ import ch.brickinventoryapp.app.BrickInventoryApp
 import ch.brickinventoryapp.app.MessageEntryPoint
 import ch.brickinventoryapp.app.widget.CollectionWidget
 import ch.brickinventoryapp.app.widget.WidgetStore
+import ch.brickinventoryapp.auth.Uptime
 import ch.brickinventoryapp.data.device.StartDestination
 import ch.brickinventoryapp.model.util.AppVersion
 import ch.brickinventoryapp.model.util.CrashReports
@@ -36,6 +37,10 @@ object AppModule {
     /** The recorder lives on the Application: it is installed before Hilt builds anything. */
     @Provides
     fun provideCrashReports(@ApplicationContext ctx: Context): CrashReports = (ctx as BrickInventoryApp).crashes
+
+    /** Monotonic time for the app lock and the step guard; a changed wall clock must not move their deadlines. */
+    @Provides
+    fun provideUptime(): Uptime = Uptime.Device
 
     @Provides
     fun provideAppVersion(): AppVersion = AppVersion(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)

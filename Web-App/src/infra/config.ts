@@ -90,7 +90,7 @@ export interface AppConfig {
   csvRowDeadlineMs: number;
   barcodeBudgetMs: number;
   jobParallel: number;
-  /** null: according to cores and cgroup quota (src/account/bcryptLimit.ts). */
+  /** null: according to cores and cgroup quota (src/account/credentials/bcryptLimit.ts). */
   bcryptWorker: number | null;
   jobDeadlineSec: number;
   /** PEM; null: no own CA. */

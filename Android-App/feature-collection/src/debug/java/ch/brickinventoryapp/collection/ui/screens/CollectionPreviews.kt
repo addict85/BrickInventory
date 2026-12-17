@@ -16,6 +16,7 @@ import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.SetView
 import ch.brickinventoryapp.model.domain.WantedItemView
 import ch.brickinventoryapp.model.text.Message
+import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
@@ -90,7 +91,7 @@ private fun GalleryLoadingPreview() = PreviewFrame { Gallery(GalleryUiState(fetc
 @Preview(name = "gallery-error", widthDp = 411, heightDp = 891, locale = "de-rCH")
 @Composable
 private fun GalleryErrorPreview() = PreviewFrame(dark = true) {
-    Gallery(GalleryUiState(fetch = Load.Failure(ErrorClass.SERVER, Message.Text("Serverfehler (500)"))))
+    Gallery(GalleryUiState(fetch = Load.Failure(ErrorClass.SERVER, Message.Resource(R.string.err_server, listOf(500)))))
 }
 
 private val wanted = listOf(

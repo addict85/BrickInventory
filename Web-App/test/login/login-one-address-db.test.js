@@ -149,9 +149,9 @@ test('one address, two credentials — played through', { concurrency: 1 }, asyn
     );
 
     // ── 3b. If the invalidation fails, the logout has not succeeded ───────
-    const account = require('../helpers/sources').testServices().account;
-    const original = account.deleteToken;
-    account.deleteToken = async () => {
+    const login = require('../helpers/sources').testServices().login;
+    const original = login.deleteToken;
+    login.deleteToken = async () => {
       throw new Error('Database gone');
     };
     try {
@@ -159,7 +159,7 @@ test('one address, two credentials — played through', { concurrency: 1 }, asyn
       assert.equal(half.status, 500, 'A token that stays valid must not count as signed out');
       assert.ok(await expiry(webToken), 'The token is still there');
     } finally {
-      account.deleteToken = original;
+      login.deleteToken = original;
     }
 
     // ── 4. Logging out invalidates BOTH ────────────────────────────────────────

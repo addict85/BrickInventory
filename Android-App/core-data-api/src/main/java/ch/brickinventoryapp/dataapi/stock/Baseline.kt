@@ -51,6 +51,8 @@ public interface Baseline {
         val server: EntryValues? = null,
         val message: String = "",
         val httpCode: Int? = null,
+        /** Older than the server keeps its key: it went out never or unanswered; „Erneut versuchen“ sends it as new. */
+        val expired: Boolean = false,
     )
 
     public fun pending(): Flow<Int>
