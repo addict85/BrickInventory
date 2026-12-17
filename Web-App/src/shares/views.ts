@@ -25,7 +25,18 @@ const GUEST_SORTS = new Set([
   'qty_desc',
   'qty_asc',
 ]);
-const PRICE_SORTS = new Set(['price_desc', 'price_asc', 'purchase_desc', 'purchase_asc']);
+const PRICE_SORTS = new Set([
+  'price_desc',
+  'price_asc',
+  'purchase_desc',
+  'purchase_asc',
+  'purchase_total_desc',
+  'purchase_total_asc',
+  'value_desc',
+  'value_asc',
+  'pnl_desc',
+  'pnl_asc',
+]);
 
 export const image = (r: { image_local?: string | null; image_url?: string | null }) =>
   r.image_local || r.image_url || null;

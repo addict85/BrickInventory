@@ -665,19 +665,32 @@
   .toast-close { min-width: 44px; min-height: 44px; top: 0; right: 0; }
   .toast:has(> .toast-close) { padding-right: 48px; }
 }
+/* Filter button and search share one row down to 320 px: the general narrow rule above puts every search
+   field on a row of its own, which pushed the first card a whole row lower. */
 @container main (min-width: 15em) and (max-width: 22em) {
-  .filter-bar > input.search-field { flex: 1 1 8rem; width: auto !important; }
+  main .filter-bar > input.search-field { flex: 1 1 8rem; width: auto !important; }
+}
+/* 320 px: the counts line goes, the cards come first; the same figures stand in Finances and on each page. */
+@media (max-width: 359px) {
+  #tab-gallery :is(.brick-stats, .bstat-hint) { display: none; }
+}
+@media (max-width: 640px) {
+  /* A card scrolled to by keyboard or search stops above the floating add button, not under it. */
+  html:has(:is(#tab-gallery, #tab-parts, #tab-minifigs).active) {
+    scroll-padding-bottom: calc(var(--floating-bottom) + var(--floating-height) + .5rem);
+  }
 }
 /* Very large text: floating, the button covered search field and figures; it then stands right at the title
    below "•••", the title keeps its width. */
 @container main (max-width: 15em) {
   :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph h1 { min-height: 96px; }
-  /* The section tabs wrap instead of scrolling sideways, where most of them stood cut off at the edge;
-     not sticky then, as several rows would cover the content. */
-  main :is(.account-nav, #global-settings-grid > .settings-nav) { flex-wrap: wrap; overflow-x: visible; position: static; }
-  main :is(.account-nav, #global-settings-grid > .settings-nav) .settings-link { flex: 1 1 auto; white-space: normal; }
-  main :is(.account-nav, #global-settings-grid > .settings-nav)[data-more]::after,
-  main :is(.account-nav, #global-settings-grid > .settings-nav)[data-more]::before { content: none; }
+  /* The settings sections wrap instead of scrolling sideways, where most of them stood cut off at the edge;
+     not sticky then, as several rows would cover the content. The account's jump bar keeps one scrolling
+     row (styles.css): wrapped, its seven tabs took three lines with «Gefahrenzone» alone in the last. */
+  main #global-settings-grid > .settings-nav { flex-wrap: wrap; overflow-x: visible; position: static; }
+  main #global-settings-grid > .settings-nav .settings-link { flex: 1 1 auto; white-space: normal; }
+  main #global-settings-grid > .settings-nav[data-more]::after,
+  main #global-settings-grid > .settings-nav[data-more]::before { content: none; }
   .capture-bar .btn.bp.button-floating { position: absolute; top: 52px; right: 0; bottom: auto; width: 44px; min-width: 44px;
     min-height: 44px; padding: 0; box-shadow: none; }
 }

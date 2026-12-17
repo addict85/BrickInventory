@@ -13,6 +13,10 @@
  *   C  (measured 10.12.2026) .account-nav back to position:sticky → red: “… px …” (bar sticks) and
  *      “short window …” (bar lies over the text)
  *
+ * Counter-check (17.12.2026, intended):
+ *   D  .account-nav back in the wrapping rule of `@container main (max-width: 15em)` in mobile.css → red:
+ *      “320 px at 200 % text: one scrolling row” (three lines, «Gefahrenzone» alone in the last)
+ *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -91,6 +95,21 @@ test('N5 jump bar in the account', { timeout: 240_000 }, async t => {
         await app.b.evaluate(`scrollTo(0, 0); true`);
       });
     }
+  await t.test('320 px at 200 % text: one scrolling row', async () => {
+    await size(app.b, 320, true);
+    await app.b.evaluate(`document.documentElement.style.fontSize = '200%'; location.hash = '#/konto'; true`);
+    try {
+      await app.until(`document.getElementById('tab-profile').classList.contains('active')`, 'Account open');
+      await app.settle();
+      const m = await app.b.evaluate(MASS);
+      assert.equal(m.lines, 1, 'Bar wraps');
+      assert.equal(m.rollt, true, 'Bar does not scroll sideways');
+      assert.equal(m.pageWider, false, 'Page wider than the window');
+    } finally {
+      await app.b.evaluate(`document.documentElement.style.fontSize = ''; true`);
+    }
+  });
+
   await t.test('short window: the jump bar scrolls away, nothing over the text', async () => {
     // 200 % zoom on a laptop: below 500 px height the header gives way when scrolling down.
     await app.b.tab('Emulation.setDeviceMetricsOverride', {
