@@ -223,9 +223,9 @@ test('the purchase price detail dialog loads the part image in full size via the
 
 test('the German texts the page loads speak plain language, not jargon', async () => {
   // Terms a user should not have to know (UX review 30.11.2026). Exceptions name a field the way
-  // BrickLink labels it on its own page, where the administrator copies the value from.
+  // BrickLink labels it on its own page: the one sentence that lists BrickLink's field names.
   const JARGON = /\bToken\b|\bHTTP\b|Timeout|Konsole|\bJobs?\b|Job-|\(Code \d|Material You|Verarbeite:/;
-  const BRICKLINK_LABELS = new Set(['settings.bl.tv', 'settings.bl.ts']);
+  const BRICKLINK_LABELS = new Set(['settings.bl.names']);
   const o = await openUi({}, { language: 'de' });
   try {
     await o.waitFor(() => o.d.documentElement.lang === 'de');
