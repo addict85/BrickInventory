@@ -91,7 +91,8 @@ public class OutboxQueue internal constructor(
     /** Trigger sending, e.g. at start, in case something is still waiting from last time. */
     public fun scheduleSend(): Result<Unit> = runCatching { planner.scheduleWork() }
 
-    internal fun now(): Long = lists.clock()
+    /** The clock that dates every queued edit; the outbox measures an item's age on it. */
+    public fun now(): Long = lists.clock()
 }
 
 /**

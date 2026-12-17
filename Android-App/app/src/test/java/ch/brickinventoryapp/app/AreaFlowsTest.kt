@@ -57,6 +57,7 @@ import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.WantedItemAlarmView
 import ch.brickinventoryapp.model.domain.WantedItemView
 import ch.brickinventoryapp.model.text.Message
+import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.parts.ui.screens.PartsRoute
 import ch.brickinventoryapp.resources.R
@@ -294,7 +295,8 @@ class AreaFlowsTest {
                 world.t.session,
                 world.t.filter(),
                 world.t.sync,
-                testHouseholdRepository(world.t.api)
+                testHouseholdRepository(world.t.api),
+                Clock.System,
             )
         )
         show { HouseholdRoute(vm, remember { SnackbarHostState() }, onBack = {}) }

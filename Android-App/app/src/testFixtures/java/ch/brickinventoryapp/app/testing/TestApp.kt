@@ -17,6 +17,8 @@ import ch.brickinventoryapp.account.ui.viewmodel.TrashViewModel
 import ch.brickinventoryapp.app.BrickInventoryRoute
 import ch.brickinventoryapp.app.nav.ActivityState
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryViewModel
+import ch.brickinventoryapp.data.session.PasswordRequiredState
+import ch.brickinventoryapp.data.session.SecondFactorState
 import ch.brickinventoryapp.data.testing.TestAppLanguage
 import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testPasskeyOrigin
@@ -25,9 +27,7 @@ import ch.brickinventoryapp.data.testing.testTrustRepository
 import ch.brickinventoryapp.dataapi.collection.CsvImportRepository
 import ch.brickinventoryapp.dataapi.collection.CsvImportRunner
 import ch.brickinventoryapp.dataapi.device.AppearanceStore
-import ch.brickinventoryapp.dataapi.session.PasswordRequired
 import ch.brickinventoryapp.dataapi.session.RequestBinding
-import ch.brickinventoryapp.dataapi.session.SecondFactorRequired
 import ch.brickinventoryapp.dataapi.stock.Baseline
 import ch.brickinventoryapp.finances.ui.viewmodel.VoucherViewModel
 import ch.brickinventoryapp.model.appearance.Design
@@ -90,7 +90,7 @@ class TestApp(
     init {
         if (signedIn) signIn()
         activity = ActivityState(
-            app = t.track(AppViewModel(NoSession, t.session, t.viewport, t.scrollMemory, ScaffoldNotices(t.messages, NoOutbox), MandatorySteps(PasswordRequired(), SecondFactorRequired(), NoSession))),
+            app = t.track(AppViewModel(NoSession, t.session, t.viewport, t.scrollMemory, ScaffoldNotices(t.messages, NoOutbox), MandatorySteps(PasswordRequiredState(), SecondFactorState(), NoSession))),
             csvImport = t.track(
                 CsvImportViewModel(
                     CsvImportCoordinator(NoCsvImport, NoCsvImport, t.sync), NoCsvImport, texts,

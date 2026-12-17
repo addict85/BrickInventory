@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.app
+package ch.brickinventoryapp.uiinventory
 
 import android.content.Context
 import androidx.compose.ui.test.hasClickAction

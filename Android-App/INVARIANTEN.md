@@ -22,7 +22,8 @@ wirft CameraX bei belegter Kamera). Die Analyse bleibt `OUTPUT_IMAGE_FORMAT_YUV_
 unausgerichtete native Bibliothek nach. Prüfung: Review
 
 **Aufräumen.** Was in `remember { }` entsteht und freigegeben werden muss (Executor,
-ML-Kit-Client), braucht `DisposableEffect { onDispose { … } }`. Prüfung: Review
+ML-Kit-Client), braucht `DisposableEffect { onDispose { … } }`, das genau diesen Wert schliesst.
+Prüfung: detekt `brickinventory: RememberedResource`
 
 ## Barcode und Erfassung
 
@@ -133,6 +134,14 @@ gehalten (`outbox_held`), nie verworfen, auch beim direkten Versuch (`directWith
 Nach einer direkt angenommenen Änderung gilt die Fassung der Antwort. Dateien: `data/local/Reconcile.kt`, `data/local/Precondition.kt`,
 `offline/OutboxQueue.kt` · Test: `OutboxConflictTest`
 
+**Ein Schlüssel lebt 72 Stunden.** Vor jedem Senden misst der Ausgang das Alter eines Postens; älter als
+`keyExpiryHours` (`shared/idempotency.json`) weniger sechs Stunden wird er gehalten, nicht gesendet, und geht nur
+als neue Änderung mit neuem Schlüssel hinaus. Versuche allein zählen nicht: gesperrt oder ohne Netz zählt keiner.
+Datei: `data/local/Reconcile.kt` · Test: `OutboxKeyExpiryTest`
+
+**Zeit aus einer Quelle.** Wandzeit über `Clock` (core-model, Hilt), Fristen über `Uptime` (core-auth); kein
+direkter Aufruf der Systemuhren im Hauptcode. Prüfung: detekt `brickinventory: SystemTime`
+
 ## Zustand und Module
 
 **Zustand nach Domänen.** `AppUiState` hält nur die Sitzung, jeder Bereich hat seinen Fluss;
@@ -141,6 +150,11 @@ Jede Feature-Datei schreibt nur Felder ihrer Domäne; Ausnahmen stehen begründe
 leert jeden Bereich. Breite und Token-Freiheit von `AppUiState` prüft detekt (`brickinventory: StateWidth`).
 Dateien: `session/AppUiState.kt`, `session/Session.kt` · Tests: `SessionStateTest`, `StateDomainBoundaryTest`,
 `PartsViewModelTest`
+
+**Abmelden räumt jedes ViewModel.** NavController und alle ViewModels unter `LockGate` liegen in einem
+ViewModelStore je Sitzung (`SessionScope`, Schlüssel `AppViewModel.sessionGeneration`); eine Abmeldung leert ihn.
+Ein ViewModel mit Nutzerdaten ist damit leer für das nächste Konto, auch wenn es `logoutSequence` nicht nutzt.
+Datei: `app/SessionScope.kt` · Test: `SessionScopeTest`
 
 **Keine Testvorgaben im Hauptcode.** Ein `@Inject`-Konstruktor hat keine Standardwerte: Hilt nutzt sie nie,
 und ein Test, der einen vergisst, prüfte ein anderes Verhalten als die App (etwa „nie gesperrt“). Testbauer
@@ -244,7 +258,8 @@ Datei: `management/ui/screens/MonitoringScreen.kt` · Test: `SessionAndLifecycle
 
 **Abbrechen links, Hauptknopf rechts.** AlertDialog ordnet selbst; jede andere Reihe mit
 Abbrechen und Hauptknopf ist eine `ButtonRow`. Jeder AlertDialog liegt auf
-`windowSurface()`. Datei: `ui/components/Dialogs.kt` · Prüfung: Review
+`windowSurface()`. Datei: `ui/components/Dialogs.kt` · Prüfung: detekt `brickinventory: AlertDialogSurface`
+(Fläche), die Reihenfolge der Knöpfe Review
 
 **Absenden ist nie gesperrt, weil etwas fehlt.** Der Hauptknopf bleibt antippbar, markiert
 die falschen Felder und setzt den Cursor ins erste; gesperrt nur während des Sendens, dann

@@ -16,6 +16,7 @@ import ch.brickinventoryapp.data.testing.testPartsRepository
 import ch.brickinventoryapp.data.testing.testPasskeyOrigin
 import ch.brickinventoryapp.dataapi.session.RequestBinding
 import ch.brickinventoryapp.dataapi.share.OwnSharesRepository
+import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.session.testing.SessionFake
 import ch.brickinventoryapp.state.testing.SampleWorld
 import ch.brickinventoryapp.state.testing.shown
@@ -39,7 +40,8 @@ internal class AccountWorld(texts: Texts) : SampleWorld(texts) {
     fun shares(repo: OwnSharesRepository = testOwnSharesRepository(t.api)) =
         t.track(SharesViewModel(repo, t.messages, testAccountRepository(t.api), t.session, testPasskeyOrigin()))
 
-    fun household() = t.track(HouseholdViewModel(t.session, t.filter(), t.sync, testHouseholdRepository(t.api)))
+    fun household(clock: Clock = Clock.System) =
+        t.track(HouseholdViewModel(t.session, t.filter(), t.sync, testHouseholdRepository(t.api), clock))
 
     fun account(binding: RequestBinding = RequestBinding.NONE, logins: SessionFake = SessionFake()) = AccountPage(
         t.track(ProfileViewModel(testAccountRepository(t.api), t.messages, t.session, SessionFake(), testPasskeyOrigin())),

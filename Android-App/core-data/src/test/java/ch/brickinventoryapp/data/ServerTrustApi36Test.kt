@@ -6,10 +6,10 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.data.client.NetworkStores
 import ch.brickinventoryapp.data.client.buildInterceptorClient
+import ch.brickinventoryapp.data.session.ExpiredState
 import ch.brickinventoryapp.data.testing.testTrustCipher
 import ch.brickinventoryapp.data.token.TokenStore
 import ch.brickinventoryapp.data.util.AppCompatLanguage
-import ch.brickinventoryapp.dataapi.session.SessionExpiredSignal
 import ch.brickinventoryapp.model.trust.CertificateUnresolved
 import ch.brickinventoryapp.model.trust.fingerprintReadable
 import ch.brickinventoryapp.model.trust.sheetPinKey
@@ -113,7 +113,7 @@ class ServerTrustApi36Test {
         buildInterceptorClient(
             network,
             isApiClient = true,
-            sessionExpired = SessionExpiredSignal(),
+            sessionExpired = ExpiredState(),
             ctx = ctx,
             appLanguage = AppCompatLanguage(),
             question = question

@@ -63,7 +63,8 @@ public class WaitingChange(
 /**
  * A change the server did not take over: on a [conflict] the entry changed elsewhere ([server] its state now,
  * [mine] what this edit sets); otherwise a refusal with [message] another attempt may overcome, unless it is
- * [forbidden] (no permission, e.g. a read-only share): then only discarding helps.
+ * [forbidden] (no permission, e.g. a read-only share): then only discarding helps. An [expired] change outlived
+ * the server's idempotency key and may only go out again as a new edit.
  */
 public class HeldChange(
     public val id: Long,
@@ -74,6 +75,7 @@ public class HeldChange(
     public val server: EntryValues? = null,
     public val message: String = "",
     public val forbidden: Boolean = false,
+    public val expired: Boolean = false,
 )
 
 /**
@@ -208,6 +210,8 @@ private fun HeldRow(h: HeldChange, onCompare: () -> Unit, onRetry: () -> Unit, o
                 Text(
                     if (h.conflict) {
                         stringResource(R.string.outbox_held_conflict)
+                    } else if (h.expired) {
+                        stringResource(R.string.outbox_held_expired)
                     } else {
                         stringResource(
                             R.string.outbox_held_refused,
@@ -230,7 +234,10 @@ private fun HeldRow(h: HeldChange, onCompare: () -> Unit, onRetry: () -> Unit, o
                 )
                 FilledTonalButton(onClick = onDrop) { Text(stringResource(R.string.outbox_discard_confirm)) }
             }
-            else -> TextButton(onClick = onRetry) { Text(stringResource(R.string.outbox_retry)) }
+            // Past the key's life only a new edit may go out: the label says so, the action is the same requeue.
+            else -> TextButton(onClick = onRetry) {
+                Text(stringResource(if (h.expired) R.string.outbox_send_as_new else R.string.outbox_retry))
+            }
         }
     }
 }

@@ -1,6 +1,4 @@
-package ch.brickinventoryapp.dataapi.alarm
-
-import ch.brickinventoryapp.model.domain.Money
+package ch.brickinventoryapp.model.domain
 
 /**
  * What becomes of what someone types into the threshold field. Saved while typing,

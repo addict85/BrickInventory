@@ -1263,6 +1263,8 @@
     <string name="outbox_held_title">Non applicato</string>
     <string name="outbox_held_hint">Il server non ha accettato queste modifiche. Decidi per ognuna; fino ad allora vale lo stato del server.</string>
     <string name="outbox_held_conflict">modificato altrove nel frattempo</string>
+    <string name="outbox_held_expired">troppo vecchia, controlla</string>
+    <string name="outbox_send_as_new">Invia come nuova modifica</string>
     <string name="outbox_held_refused">non accettato dal server: %1$s</string>
     <string name="outbox_held_forbidden">Nessuna autorizzazione, per esempio perché la condivisione è di sola lettura. Inviare di nuovo non cambia nulla – scarta la modifica.</string>
     <string name="outbox_server_state">Vedi lo stato del server</string>

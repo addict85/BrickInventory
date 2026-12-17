@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.dataapi.catalog
+package ch.brickinventoryapp.model.address
 
 import java.net.URLEncoder
 

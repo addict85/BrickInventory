@@ -30,6 +30,7 @@ import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.components.SettingsCard
 import ch.brickinventoryapp.ui.components.windowEdge
 import ch.brickinventoryapp.ui.theme.Spacing
+import ch.brickinventoryapp.ui.theme.windowSurface
 
 /**
  * „Letzter Absturz“: only when this device kept a report ([report], read by CrashReportViewModel). The person reads,
@@ -61,6 +62,7 @@ internal fun CrashReportCard(report: String?, onDelete: () -> Unit) {
         AlertDialog(
             onDismissRequest = { shown = false },
             modifier = Modifier.windowEdge(),
+            containerColor = windowSurface(),
             title = { Text(title) },
             text = {
                 Text(

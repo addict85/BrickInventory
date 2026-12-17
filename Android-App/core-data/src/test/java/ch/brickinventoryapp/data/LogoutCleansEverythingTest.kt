@@ -21,7 +21,9 @@ import ch.brickinventoryapp.data.session.CrashReportsStep
 import ch.brickinventoryapp.data.session.DevicesCleanup
 import ch.brickinventoryapp.data.session.ImageCachesStep
 import ch.brickinventoryapp.data.session.NotificationsStep
+import ch.brickinventoryapp.data.session.PasswordRequiredState
 import ch.brickinventoryapp.data.session.RequestKeyStep
+import ch.brickinventoryapp.data.session.SecondFactorState
 import ch.brickinventoryapp.data.session.SessionEndStep
 import ch.brickinventoryapp.data.session.StoreKeyStep
 import ch.brickinventoryapp.data.session.TokenKeyStep
@@ -29,8 +31,6 @@ import ch.brickinventoryapp.data.testing.TestStore
 import ch.brickinventoryapp.data.testing.testTrustCipher
 import ch.brickinventoryapp.data.token.TokenStore
 import ch.brickinventoryapp.data.util.PDF_CONFIDENTIAL_FOLDER
-import ch.brickinventoryapp.dataapi.session.PasswordRequired
-import ch.brickinventoryapp.dataapi.session.SecondFactorRequired
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.MetricsView
 import ch.brickinventoryapp.model.util.CrashReports
@@ -158,7 +158,7 @@ class LogoutCleansEverythingTest {
                 ctx,
                 Dispatchers.IO
             ),
-            AccountDataStep(accountData), SessionEndStep(prefs, PasswordRequired(), SecondFactorRequired()),
+            AccountDataStep(accountData), SessionEndStep(prefs, PasswordRequiredState(), SecondFactorState()),
         ),
     )
 

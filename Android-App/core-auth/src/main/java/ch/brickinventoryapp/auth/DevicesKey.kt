@@ -12,8 +12,18 @@ import java.security.PublicKey
 import java.security.Signature
 import java.security.spec.ECGenParameterSpec
 
+/**
+ * What the step guard needs from its Keystore key: a released signature, the public part to check it and an
+ * attested chain for the server. An interface so the guard's paths run in a unit test with a software key.
+ */
+public interface StepKey : AttestableKey {
+    /** A signature prepared for signing; it signs only after the screen lock released it. Throws without a key. */
+    public fun signature(): Signature
+    public fun public(): PublicKey
+}
+
 /** The key behind the step guard; the server knows its public part. */
-internal object DevicesKey : KeystoreKey("schrittschutz")
+internal object DevicesKey : KeystoreKey("schrittschutz"), StepKey
 
 /**
  * The key behind the app lock; its own, so discarding it doesn't affect the server's. A new one opens only with the

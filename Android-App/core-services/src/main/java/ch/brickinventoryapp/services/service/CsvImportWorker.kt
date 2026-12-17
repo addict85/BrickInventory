@@ -17,6 +17,7 @@ import ch.brickinventoryapp.dataapi.collection.CsvImportRunner
 import ch.brickinventoryapp.dataapi.collection.SetFilesRepository
 import ch.brickinventoryapp.model.domain.CsvImportStatusView
 import ch.brickinventoryapp.model.outcome.Outcome
+import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.resources.LocalizedLanguage
 import dagger.assisted.Assisted
@@ -63,11 +64,12 @@ internal class CsvImportWorker @AssistedInject constructor(
     private val files: SetFilesRepository,
     private val sseClient: CsvImportSseClient,
     private val appLanguage: LocalizedLanguage,
+    private val clock: Clock = Clock.System,
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
         val notifier = AndroidCsvNotifier(applicationContext, appLanguage)
-        val watch = CsvImportWatch(sseClient::stream, files::getCsvImportStatus, notifier, System::currentTimeMillis)
+        val watch = CsvImportWatch(sseClient::stream, files::getCsvImportStatus, notifier, clock::now)
         return watch.run(BUDGET_MS).toWorkResult()
     }
 

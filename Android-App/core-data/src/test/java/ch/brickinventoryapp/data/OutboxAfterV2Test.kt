@@ -63,7 +63,8 @@ class OutboxAfterV2Test {
             "k3"
         )
         val api = TestApi.forTarget(server)
-        val store = testOfflineStore(room.stock, room.outbox, { "a" })
+        // The rows' own clock: dated 1..3, they are minutes old, not decades (Reconcile holds items past the key's life).
+        val store = testOfflineStore(room.stock, room.outbox, { "a" }, clock = { 60_000L })
         val sync = Reconcile(store, room.outbox, ServerSender(api, api, api, store, BrickJson))
 
         assertEquals(ReconcileOutcome.DONE, sync.send())

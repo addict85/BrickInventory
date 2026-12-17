@@ -1,11 +1,11 @@
 package ch.brickinventoryapp.management
 
 import androidx.lifecycle.SavedStateHandle
+import ch.brickinventoryapp.data.message.MessageQueue
 import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testManagementRepository
 import ch.brickinventoryapp.data.testing.text
-import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.management.ui.viewmodel.Jobstart
 import ch.brickinventoryapp.management.ui.viewmodel.MonitoringViewModel
 import ch.brickinventoryapp.model.text.Message
@@ -45,7 +45,7 @@ class MonitoringStartButtonsTest {
         "/api/v2/admin/trigger-price-job" to """{"success":true}""",
         "/api/v2/admin/reimport-instructions" to """{"success":true,"enqueued":3}""",
     )
-    private val channel = MessageChannel()
+    private val channel = MessageQueue()
 
     private fun TestScope.vm(): MonitoringViewModel {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))

@@ -2,6 +2,7 @@ package ch.brickinventoryapp.data.cache
 
 import android.content.Context
 import ch.brickinventoryapp.dataapi.device.PreviewStore
+import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.security.StoreCipher
 import ch.brickinventoryapp.security.StoreKey
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -128,7 +129,7 @@ public class PreviewMemory(
 
     /** Viewed again without new bytes: only the stamp moves, so cleanup keeps it as recently used. */
     public fun touch(address: String) {
-        runCatching { file(address).setLastModified(System.currentTimeMillis()) }
+        runCatching { file(address).setLastModified(Clock.System.now()) }
     }
 
     /** How much lies here? For the display in the settings. */

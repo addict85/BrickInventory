@@ -21,6 +21,7 @@ import ch.brickinventoryapp.data.util.cleanOldPartListOn
 import ch.brickinventoryapp.data.util.cleanUpConfidentialPdfs
 import ch.brickinventoryapp.data.util.cleanUpPlaintextInstructions
 import ch.brickinventoryapp.dataapi.language.AppLanguage
+import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.network.util.AppLog
@@ -120,10 +121,11 @@ internal class LeftoversStart @Inject constructor(
     private val areas: Scopes,
     private val tokenAdoption: Lazy<TokenAdoption>,
     private val alerts: Lazy<AlarmStore>,
+    private val clock: Clock,
 ) : StartStep {
     override fun run(app: Application) {
         areas.application.launch {
-            cleanUpLeftovers(app.cacheDir, app.filesDir, System.currentTimeMillis())
+            cleanUpLeftovers(app.cacheDir, app.filesDir, clock.now())
             catchUnlessCancelled { tokenAdoption.get().adoptOldToken() }
             // Reset app data or a „Force Stop“ discard the jobs; the switch would otherwise stand on "on"
             // without effect. KEEP leaves a scheduled job unchanged.
