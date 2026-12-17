@@ -75,6 +75,26 @@
       "id": "request-proof-v1",
       "removeAfter": "2.0.0",
       "why": "Request proofs of version 1 (without the Content-Type) from apps below X-App-Api 3; the code refuses them by itself once API_MIN_APP reaches 3 (PROOF_V2_FROM_API), and 2.0.0 drops the branch."
+    },
+    {
+      "id": "trash-kinds-old-app",
+      "removeAfter": "2.0.0",
+      "why": "Below X-App-Api 3 the trash answers with the stored German kinds teil/figur, which the released app compares; dropped with API version 3."
+    },
+    {
+      "id": "token-unlimited-choice",
+      "removeAfter": "2.0.0",
+      "why": "The QR dialog of older pages still sends the runtime choice unbegrenzt; it now means TOKEN_MAX_DAYS."
+    },
+    {
+      "id": "import-old-export-names",
+      "removeAfter": "2.0.0",
+      "why": "Exports and CSV files from before the English names (gutschein_land, German CSV headers) can still be imported."
+    },
+    {
+      "id": "ui-old-addresses",
+      "removeAfter": "2.0.0",
+      "why": "The German page path einstellungen from bookmarks and older mails still opens the settings."
     }
   ]
 }

@@ -41,6 +41,7 @@ export const TextPart = z.object({
 export const JobProgress = z.looseObject({
   done: z.number().int().nullable().optional(),
   total: z.number().int().nullable().optional(),
+  // compat: contract-outdated-fields
   text: outdated(z.string().nullable().optional(), 'parts'),
   parts: z.array(TextPart).optional(),
 });
@@ -193,10 +194,12 @@ export const JobStatus = z.looseObject({
   queue: z.number().int().nullable().optional(),
   queue_last_run: z.union([z.string(), z.number()]).nullable().optional(),
   /** The tile's name is its key in `jobs`. */
+  // compat: contract-outdated-fields
   label: outdated(z.string(), 'the key in jobs'),
   status: z.string(),
   progress: z.number().int(),
   total: z.number().int(),
+  // compat: contract-outdated-fields
   sub: outdated(z.string().nullable().optional(), 'sub_parts'),
   sub_parts: z.array(TextPart),
 });

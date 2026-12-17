@@ -241,6 +241,7 @@ export const added = <T extends Record<string, z.ZodType>>(shape: T) =>
     [K in keyof T]: z.ZodOptional<T[K]>;
   };
 /** Pages of a long list; without page_size everything (older app versions). */
+// compat: contract-outdated-fields
 export const PAGE = { page: Q.number(), page_size: Q.number() };
 /** What a page says about the whole list (src/infra/page.ts). */
 export const PAGES_DETAIL = { total: whole, page: whole, page_size: whole };

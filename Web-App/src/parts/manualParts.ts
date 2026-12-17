@@ -309,6 +309,8 @@ async function partInfo(k: PartsContext, partNumber: string, colorId: number, ty
   };
 }
 
+// German headers come from exports before the English CSV names.
+// compat: import-old-export-names
 async function importPartRow(k: PartsContext, uid: number, row: CsvRow, partNumber: string): Promise<PartImportResult> {
   const part = V0.parsedInput(NewManualPart, {
     part_number: partNumber,

@@ -16,6 +16,7 @@ type Tile = Record<string, unknown>;
 
 // The subtitle goes out as codes (`sub_parts`): the tile is built without a request, so the client
 // translates. The German `sub` is only for the released app (android-v2026.11.30).
+// compat: contract-outdated-fields
 type Tiles = Record<string, Tile>;
 
 const count = (ab: Degradations, p: Promise<number>, location: string) => ab.orElse(location, p, 0);

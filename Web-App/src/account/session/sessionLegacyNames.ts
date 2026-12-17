@@ -1,6 +1,8 @@
 /** Sessions stored before the English names carry `sitzungsVersion`/`angemeldetAm`. Migration 0154
  * renames them in the store; a request served by a process of the previous version can still write
- * them back during the rollout, so the session middleware adopts them once. The new name wins. */
+ * them back during the rollout, so the session middleware adopts them once. The new name wins.
+ * prove_account (migration 0154) reads `sitzungsVersion` too; dropping it there needs a migration. */
+// compat: session-legacy-names
 type StoredSession = { sessionVersion?: number; signedInAt?: number } & Record<string, unknown>;
 
 // biome-ignore lint/plugin/german-names: stored names of earlier versions

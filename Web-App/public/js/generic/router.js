@@ -15,6 +15,7 @@ import { PATHS, PATHS_EN } from './route-paths.js';
 // closes them.
 
 /** Earlier paths keep working: bookmarks, links in old mails and older apps point there. */
+// compat: ui-old-addresses
 const ALIASES = { app: 'app', einstellungen: 'settings' };
 /** @type {Record<string, string>} */
 const VIEW = {
