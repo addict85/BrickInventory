@@ -168,7 +168,8 @@ class MainActivity : OnlyLauncherStart() {
                         val locked by appLock.locked.collectAsStateWithLifecycle()
                         // Once: a new object on every recomposition of the gate would recompose the whole route.
                         val state = remember { activityState() }
-                        LockGate(locked) { navController ->
+                        val session by vm.sessionGeneration.collectAsStateWithLifecycle()
+                        LockGate(locked, session) { navController ->
                             BrickInventoryRoute(state, imageLoader, navController)
                             // Without a screen lock the step guard asks here instead of silently letting through.
                             WithoutLockWarning(stepGuard.withoutLock)
