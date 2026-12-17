@@ -5,6 +5,12 @@ import ch.brickinventoryapp.offline.Outbox.DiscardedItem
 import kotlinx.coroutines.flow.Flow
 
 /**
+ * Key prefix for an item without Idempotency-Key. Stays German: discarded and created entries
+ * are stored under it, and older rows must still match.
+ */
+public const val STORED_ITEM_KEY_PREFIX: String = "posten-"
+
+/**
  * A waiting entry; [id] rises with every enqueue and is thus the order.
  * [key] goes along as Idempotency-Key: if an attempt arrived, only the response
  * did not, the retry has no second effect at the server.
