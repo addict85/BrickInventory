@@ -7,6 +7,7 @@ import ch.brickinventoryapp.data.testing.ShareTls.trusting
 import ch.brickinventoryapp.dataapi.session.Credentials
 import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.util.LockWipe
+import ch.brickinventoryapp.security.GuestKeys
 import ch.brickinventoryapp.security.TokenEncryption
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -53,6 +54,7 @@ class ForeignHostsTest {
         Dispatchers.IO,
         scope,
         lockWipe,
+        GuestKeys.NONE,
         credentials = Provider {
             object : Credentials {
                 override suspend fun serverUrlNow() = own

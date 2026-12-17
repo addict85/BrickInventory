@@ -79,6 +79,8 @@ dependencies {
     testFixturesImplementation(testFixtures(project(":core-contract")))
     testFixturesImplementation(project(":core-security"))
     testFixturesImplementation(libs.kotlinx.coroutines.android)
+    // testShares() builds ShareRepositoryImpl, whose account comes in as a Provider.
+    testFixturesImplementation(libs.javax.inject)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)
     // The encrypted stock as the app opens it, and server answers in wire format.

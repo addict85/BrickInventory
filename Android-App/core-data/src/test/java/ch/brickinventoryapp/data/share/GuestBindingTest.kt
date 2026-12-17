@@ -2,11 +2,12 @@ package ch.brickinventoryapp.data.share
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import ch.brickinventoryapp.data.testing.NO_ACCOUNT
 import ch.brickinventoryapp.data.testing.ShareTls
 import ch.brickinventoryapp.data.testing.ShareTls.CADDY_ROOT
 import ch.brickinventoryapp.data.testing.ShareTls.trusting
-import ch.brickinventoryapp.dataapi.share.SharedSetsQuery
 import ch.brickinventoryapp.dataapi.share.ShareResult
+import ch.brickinventoryapp.dataapi.share.SharedSetsQuery
 import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.network.util.RequestSigner
@@ -92,6 +93,7 @@ class GuestBindingTest {
         scope,
         lockWipe,
         keys,
+        NO_ACCOUNT,
     )
 
     @After

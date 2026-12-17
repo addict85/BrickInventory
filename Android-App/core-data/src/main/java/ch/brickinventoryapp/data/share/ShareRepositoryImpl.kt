@@ -98,9 +98,9 @@ internal class ShareRepositoryImpl @Inject constructor(
     @param:Dispatcher(BrickDispatchers.IO) private val io: CoroutineDispatcher,
     @ApplicationScope scope: CoroutineScope,
     lockWipe: LockWipe,
-    private val keys: GuestKeys = GuestKeys.NONE,
+    private val keys: GuestKeys,
     /** The signed-in account's server: a share there is no foreign server. A provider, read only when a link opens. */
-    private val credentials: Provider<Credentials> = Provider { NO_ACCOUNT },
+    private val credentials: Provider<Credentials>,
 ) : ShareRepository, SharedContent {
 
     private val images = object : LruCache<String, ByteArray>(IMAGE_CACHE_BYTES) {
@@ -437,11 +437,6 @@ internal class ShareRepositoryImpl @Inject constructor(
         const val IMG_PROXY = "api/v2/img-proxy"
         const val IMAGE_CACHE_BYTES = 8 * 1024 * 1024
         const val IMAGE_MAX_BYTES = 4L * 1024 * 1024
-
-        val NO_ACCOUNT = object : Credentials {
-            override suspend fun serverUrlNow() = ""
-            override suspend fun tokenNow() = ""
-        }
 
         /** The account's address in the form of a link's host: `name[:port]`, a non-default port only, IPv6 in brackets. */
         fun linkHost(serverUrl: String): String? {
