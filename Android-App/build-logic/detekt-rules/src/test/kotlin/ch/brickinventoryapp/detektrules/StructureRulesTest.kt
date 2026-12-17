@@ -16,6 +16,8 @@ import org.junit.Test
  *   LogicInModule without the annotation check → "a plain object"; without KtTryExpression → "a try in a provider";
  *   without the coroutine calls → "a launch in the companion".
  *   InjectedDispatchers comparing the whole receiver with "Dispatchers" → "Main.immediate once".
+ *   SystemTime without visitCallableReferenceExpression → "a reference as default"; comparing the whole receiver
+ *   with "System" → "a qualified call"; matching the member alone → "another class's now".
  *   LifecycleCollect matching collectAsState* → "the lifecycle variant".
  *   MutableStateExposed without the private check → "a private backing flow"; without visitParameter →
  *   "a constructor property"; ignoring `allowed` → "a named exception"; locals not skipped → "a local in a flow".
@@ -125,6 +127,19 @@ class StructureRulesTest {
             "a named IO" to ("class W { fun f(s: S) = s.launch(Dispatchers.IO) { } }" to 1),
             "a default parameter" to ("class K(private val d: CoroutineDispatcher = Dispatchers.Default)" to 1),
             "Main.immediate once" to ("val m = kotlinx.coroutines.Dispatchers.Main.immediate" to 1),
+        )
+    }
+
+    @Test
+    fun `SystemTime finds direct reads of the system clocks`() {
+        table(SystemTime(config("SystemTime" to emptyMap())),
+            "an injected clock" to ("class W(private val clock: Clock) { fun f() = clock.now() }" to 0),
+            "a direct call" to ("fun f() = System.currentTimeMillis() + 1" to 1),
+            "a reference as default" to ("class K(private val now: () -> Long = System::currentTimeMillis)" to 1),
+            "a qualified call" to ("val t = java.lang.System.currentTimeMillis()" to 1),
+            "the monotonic one" to ("fun f() = android.os.SystemClock.elapsedRealtime()" to 1),
+            "another class's now" to ("fun f(c: Other) = c.currentTimeMillis()" to 0),
+            "the seam" to ("class K(private val now: () -> Long = Clock.System::now)" to 0),
         )
     }
 

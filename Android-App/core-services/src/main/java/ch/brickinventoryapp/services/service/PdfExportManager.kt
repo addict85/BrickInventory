@@ -12,8 +12,13 @@ import ch.brickinventoryapp.model.domain.PdfProgress
 import ch.brickinventoryapp.model.domain.PdfStep
 import ch.brickinventoryapp.model.domain.RunStatus
 import ch.brickinventoryapp.model.outcome.Outcome
+import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.File
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlin.math.roundToLong
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -22,10 +27,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import java.io.File
-import javax.inject.Inject
-import javax.inject.Singleton
-import kotlin.math.roundToLong
 
 /** Where the export stands, as field values; the parts list and the worker read it. */
 internal sealed interface PdfExportState {
@@ -46,6 +47,7 @@ internal class PdfExportManager @Inject constructor(
     private val partListVault: PartListVault,
     private val areas: Scopes,
     @param:ApplicationContext private val context: Context,
+    private val clock: Clock = Clock.System,
 ) {
     private val _state = MutableStateFlow<PdfExportState>(PdfExportState.Idle)
     val state = _state.asStateFlow()
@@ -106,7 +108,7 @@ internal class PdfExportManager @Inject constructor(
         current = jobId
         publish(jobId, PdfExportState.Running(PdfProgress(PdfStep.IMAGES_LOAD)))
         catchUnlessCancelled {
-            val jobRun = JobRun(jobId)
+            val jobRun = JobRun(jobId, clock)
             // Alongside the waiting, a ticker: from the server's estimate (etaSeconds ≈
             // missing images), the remaining time every second, but only while it's still being created.
             val reason = coroutineScope {
@@ -115,7 +117,7 @@ internal class PdfExportManager @Inject constructor(
                         delay(1000)
                         val deadline = jobRun.deadlineMs
                         if (jobRun.created && deadline > 0L) {
-                            val rest = ((deadline - System.currentTimeMillis() + 999) / 1000L).toInt()
+                            val rest = ((deadline - clock.now() + 999) / 1000L).toInt()
                             publish(jobId, PdfExportState.Running(PdfProgress(PdfStep.CREATED, rest)))
                         }
                     }
@@ -193,9 +195,9 @@ internal class PdfExportManager @Inject constructor(
     /** Fallback without a stream: query every 3s, at most ten minutes, at most ten errors in a row. */
     private suspend fun questionAbUntilDone(jobId: String, jobRun: JobRun): Outbox {
         var error = 0
-        val until = System.currentTimeMillis() + 10 * 60 * 1000L
+        val until = clock.now() + 10 * 60 * 1000L
         var last: Outcome.Failure = Outcome.Failure.Timeout
-        while (System.currentTimeMillis() < until) {
+        while (clock.now() < until) {
             delay(3000)
             when (val r = files.getPdfJobStatus(jobId)) {
                 is Outcome.Success -> {
@@ -215,7 +217,7 @@ internal class PdfExportManager @Inject constructor(
     private class Outbox(val reason: PdfFailure?)
 
     /** What a single job knows about its own time; new for each job. */
-    private class JobRun(val jobId: String) {
+    private class JobRun(val jobId: String, private val clock: Clock) {
         /** When the PDF will be done according to the first estimate, 0 without an estimate. */
         @Volatile var deadlineMs = 0L
 
@@ -223,7 +225,7 @@ internal class PdfExportManager @Inject constructor(
         @Volatile var created = false
 
         fun rememberDeadline(seconds: Double?) {
-            if (deadlineMs == 0L && seconds != null && seconds > 0) deadlineMs = System.currentTimeMillis() + (seconds * 1000).roundToLong()
+            if (deadlineMs == 0L && seconds != null && seconds > 0) deadlineMs = clock.now() + (seconds * 1000).roundToLong()
         }
     }
 }

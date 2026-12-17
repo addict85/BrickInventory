@@ -10,6 +10,7 @@ import ch.brickinventoryapp.model.domain.ErrorCode
 import ch.brickinventoryapp.model.domain.StepUpProof
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.text.Message
+import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.session.Session
@@ -24,6 +25,7 @@ import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.StepUpKind
 import ch.brickinventoryapp.uistate.StepUpPrompt
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -31,7 +33,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 /**
  * The household: linking, invitations, unlinking; the rules are the server's (`src/household/rules.ts`). Errors live
@@ -43,12 +44,11 @@ public class HouseholdViewModel @Inject constructor(
     private val filter: FilterChoice,
     private val sync: StockReconciliation,
     private val household: HouseholdRepository,
+    /** The time from which an invitation is valid; fixed in tests, otherwise the expiry date drifts in the image. */
+    private val clock: Clock = Clock.System,
 ) : ViewModel(), FilterChoice by filter {
 
     public val state: StateFlow<AppUiState> = session.state
-
-    /** The time from which an invitation is valid; fixed in tests, otherwise the expiry date drifts in the image. */
-    public var now: () -> Long = System::currentTimeMillis
 
     init {
         logoutSequence(session) { reset() }
@@ -94,7 +94,7 @@ public class HouseholdViewModel @Inject constructor(
                     it.copy(
                         fetch = Load.Data(Unit),
                         inviteCode = r.data.code,
-                        inviteValidUntil = r.data.validSeconds?.let { s -> now() + s * 1000L }
+                        inviteValidUntil = r.data.validSeconds?.let { s -> clock.now() + s * 1000L }
                     )
                 }
                 is Outcome.Failure -> _householdState.update { it.copy(fetch = loadError(r)) }

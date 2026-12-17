@@ -45,6 +45,7 @@ import ch.brickinventoryapp.dataapi.finances.FinancesRepository
 import ch.brickinventoryapp.dataapi.session.Credentials
 import ch.brickinventoryapp.model.domain.ChartPeriod
 import ch.brickinventoryapp.model.outcome.Outcome
+import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.model.util.DeviceLock
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.resources.LocalizedLanguage
@@ -56,9 +57,9 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
-import kotlinx.serialization.json.Json
 import java.time.ZoneId
 import java.util.concurrent.TimeUnit
+import kotlinx.serialization.json.Json
 /**
  * The most recently fetched numbers. The widget reads only here and thus shows the last state
  * even without network; only [WidgetWorker] fetches. Encrypted like the
@@ -132,7 +133,7 @@ class WidgetWorker @AssistedInject constructor(
             is Outcome.Success -> r.data
             is Outcome.Failure -> return false
         }
-        widgetNumbers(overview, System.currentTimeMillis())?.let { WidgetStore.write(ctx, it) }
+        widgetNumbers(overview, Clock.System.now())?.let { WidgetStore.write(ctx, it) }
         CollectionWidget().updateAll(ctx)
         return true
     }
@@ -176,7 +177,7 @@ class CollectionWidget : GlanceAppWidget() {
         val numbers = widgetDisplay(WidgetStore.read(context), loggedIn)
         // The texts in the app's language, not the system's; without Hilt (a broken install) the system's.
         val ctx = access?.appLanguage()?.localizedContext(context) ?: context
-        val content = widgetContent(ctx, numbers, show, System.currentTimeMillis(), ZoneId.systemDefault())
+        val content = widgetContent(ctx, numbers, show, Clock.System.now(), ZoneId.systemDefault())
         provideContent { GlanceTheme { Content(content) } }
     }
 

@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import ch.brickinventoryapp.dataapi.session.BindingState
+import ch.brickinventoryapp.model.time.Clock
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.Base64
 import java.util.concurrent.TimeUnit
@@ -18,8 +19,8 @@ import javax.inject.Singleton
 @Singleton
 internal class BindingJournal(private val prefs: Lazy<SharedPreferences>, private val now: () -> Long) {
 
-    @Inject constructor(@ApplicationContext ctx: Context) :
-        this(lazy { ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE) }, System::currentTimeMillis)
+    @Inject constructor(@ApplicationContext ctx: Context, clock: Clock) :
+        this(lazy { ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE) }, clock::now)
 
     private val store by prefs
 

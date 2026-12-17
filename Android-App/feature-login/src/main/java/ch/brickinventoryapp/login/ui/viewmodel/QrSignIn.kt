@@ -5,6 +5,7 @@ import ch.brickinventoryapp.model.domain.QrPairing
 import ch.brickinventoryapp.model.domain.QrPickupState
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.text.Message
+import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.security.pinKey
 import ch.brickinventoryapp.session.qrError
@@ -24,7 +25,7 @@ internal const val QR_QUERY_MS = 2_000L
  * account, and only then remember the pin. One coroutine runs the whole pairing, so that a held
  * key is valid exactly until it is collected; which key may count at all is [pins]' decision.
  */
-internal class QrSignIn(private val page: LoginPage, private val pins: QrPinRules) {
+internal class QrSignIn(private val page: LoginPage, private val pins: QrPinRules, private val clock: Clock = Clock.System) {
     private val account = page.account
     private val steps = page.steps
     private val store = steps.store
@@ -154,8 +155,8 @@ internal class QrSignIn(private val page: LoginPage, private val pins: QrPinRule
      * the state then already says why. After the code's deadline the app does not ask further.
      */
     private suspend fun waitOnConfirmation(pickup: String, seconds: Int): QrPickupState? {
-        val end = System.currentTimeMillis() + seconds * 1000L
-        while (System.currentTimeMillis() < end) {
+        val end = clock.now() + seconds * 1000L
+        while (clock.now() < end) {
             when (val r = account.pickUpQr(pickup, preview = true)) {
                 is Outcome.Success -> if (r.data.preview || r.data.token != null) {
                     return r.data

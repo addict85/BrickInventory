@@ -9,6 +9,7 @@ import androidx.work.Worker
 import androidx.work.WorkerParameters
 import ch.brickinventoryapp.data.util.PART_LIST_DEADLINE_MS
 import ch.brickinventoryapp.data.util.cleanOldPartListOn
+import ch.brickinventoryapp.model.time.Clock
 import java.util.concurrent.TimeUnit
 
 /**
@@ -17,9 +18,11 @@ import java.util.concurrent.TimeUnit
  * The „done, tap to open“ notification disappears with it, since it would otherwise point nowhere.
  */
 internal class PartListsCleaner(context: Context, params: WorkerParameters) : Worker(context, params) {
+    // WorkManager builds this worker by reflection, so the clock cannot come in through the constructor.
+    private val clock: Clock = Clock.System
 
     override fun doWork(): Result {
-        if (cleanOldPartListOn(applicationContext.filesDir, System.currentTimeMillis())) {
+        if (cleanOldPartListOn(applicationContext.filesDir, clock.now())) {
             NotificationManagerCompat.from(applicationContext).cancel(AndroidPdfNotifier.DONE_ID)
         }
         return Result.success()

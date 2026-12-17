@@ -5,16 +5,17 @@ import ch.brickinventoryapp.data.device.TokenMirror
 import ch.brickinventoryapp.data.redemption.RedemptionPlanner
 import ch.brickinventoryapp.dataapi.session.Credentials
 import ch.brickinventoryapp.dataapi.session.LoginState
+import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.network.util.NetworkPolicy
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import java.util.concurrent.CopyOnWriteArrayList
 import javax.inject.Inject
 import javax.inject.Provider
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * The face the other modules see of the account's server, token, origin and name. The state lives in [TokenParts];
@@ -148,11 +149,11 @@ public class TokenStore @Inject constructor(
      * token (deleted, altered, copied) it counts as expired: otherwise removing it would
      * restart the clock. Locked it cannot be read; then it is checked on the next start.
      */
-    public suspend fun loginExpired(now: Long = System.currentTimeMillis()): Boolean =
+    public suspend fun loginExpired(now: Long = Clock.System.now()): Boolean =
         parts.signIn.expired(tokenNow().ifBlank { return false }, now, ::tokenNow)
 
     /** Less than [LOGIN_WARNING_DAYS] left: the session asks for a new sign-in in time. */
-    public suspend fun loginExpiresSoon(now: Long = System.currentTimeMillis()): Boolean =
+    public suspend fun loginExpiresSoon(now: Long = Clock.System.now()): Boolean =
         parts.signIn.expiresSoon(tokenNow().ifBlank { return false }, now)
 
     /**

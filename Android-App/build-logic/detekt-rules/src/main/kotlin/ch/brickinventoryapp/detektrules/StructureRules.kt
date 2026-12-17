@@ -12,6 +12,7 @@ import io.gitlab.arturbosch.detekt.api.Severity
 import io.gitlab.arturbosch.detekt.api.config
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtCallExpression
+import org.jetbrains.kotlin.psi.KtCallableReferenceExpression
 import org.jetbrains.kotlin.psi.KtClass
 import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
@@ -38,7 +39,7 @@ public class BrickInventoryRules : RuleSetProvider {
     override fun instance(config: Config): RuleSet =
         RuleSet(ruleSetId, listOf(StateWidth(config), MoneyAsDouble(config), RepositoryArea(config),
             LoadInComposable(config), ServiceLocal(config), RunCatchingSuspend(config), LogicInModule(config),
-            InjectedDispatchers(config), LifecycleCollect(config), MutableStateExposed(config), NavControllerInGraph(config),
+            InjectedDispatchers(config), SystemTime(config), LifecycleCollect(config), MutableStateExposed(config), NavControllerInGraph(config),
             RawLog(config), OwnMessageHost(config))
             + architectureRules(config))
 }
@@ -283,6 +284,39 @@ public class InjectedDispatchers(config: Config = Config.empty) : Rule(config) {
         if (expression.receiverExpression.text.substringAfterLast('.') != "Dispatchers") return
         report(CodeSmell(issue, Entity.from(expression),
             "${expression.text}: inject the dispatcher (@Dispatcher(BrickDispatchers.IO or .Default)) so a test can replace it."))
+    }
+}
+
+/**
+ * Time comes from one seam (Clock in core-model, Uptime in core-auth): a test fixes "now" and every class sees it.
+ * A direct read of the system clock escapes that test. detekt.yml excludes the two seam files and the tests.
+ */
+public class SystemTime(config: Config = Config.empty) : Rule(config) {
+    override val issue: Issue = Issue(javaClass.simpleName, Severity.Maintainability,
+        "Time comes from Clock or Uptime, not from the system directly.", Debt.FIVE_MINS)
+
+    override fun visitDotQualifiedExpression(expression: KtDotQualifiedExpression) {
+        super.visitDotQualifiedExpression(expression)
+        val call = (expression.selectorExpression as? KtCallExpression)?.calleeExpression?.text ?: return
+        check(expression, expression.receiverExpression.text, call)
+    }
+
+    override fun visitCallableReferenceExpression(expression: KtCallableReferenceExpression) {
+        super.visitCallableReferenceExpression(expression)
+        check(expression, expression.receiverExpression?.text ?: return, expression.callableReference.text)
+    }
+
+    private fun check(found: KtElement, receiver: String, member: String) {
+        val owner = receiver.substringAfterLast('.')
+        if (member !in FORBIDDEN[owner].orEmpty()) return
+        report(CodeSmell(issue, Entity.from(found), "$owner.$member: take Clock (wall time) or Uptime (deadlines) instead."))
+    }
+
+    private companion object {
+        val FORBIDDEN = mapOf(
+            "System" to setOf("currentTimeMillis", "nanoTime"),
+            "SystemClock" to setOf("elapsedRealtime", "uptimeMillis", "elapsedRealtimeNanos"),
+        )
     }
 }
 
