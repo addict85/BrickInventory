@@ -987,15 +987,15 @@ Ablauf und API: `docs/sharing.md`. Code: `src/shares/`, Migration `0156-shares.s
 
 ## Android: Resilienz (MASVS)
 
-**Verteilung:** Die App kommt über **Google Play** (Play App Signing). Google signiert die
-ausgelieferte App mit dem App-Signaturschlüssel des Projekts, den der Inhaber einmal per PEPK
-hinterlegt hat (derselbe Schlüssel wie in `Android-App/tools/release-certificate.sha256`); das
-Bundle signiert die CI mit dem App-Signaturschlüssel (wahlweise mit einem Upload-Schlüssel,
-`ANDROID_AAB_SCHLUESSEL=upload`, docs/ANDROID-RELEASE.md Schritt 8). Die App
-installiert und prüft keine Updates selbst (`REQUEST_INSTALL_PACKAGES` fehlt, siehe
-„Bekannte Restrisiken“). Das APK an jeder GitHub-Release trägt dieselbe Signatur und ist nur
-eine nachprüfbare Kopie (Bescheinigung über Sigstore); eine von dort installierte App bekommt
-ihre Updates ebenfalls aus Play.
+**Verteilung:** Die App kommt **nur über Google Play** (Play App Signing, seit 17.12.2026 ohne
+APK an GitHub). Google signiert die ausgelieferte App mit dem App-Signaturschlüssel des Projekts,
+den der Inhaber einmal per PEPK hinterlegt (derselbe Schlüssel wie in
+`Android-App/tools/release-certificate.sha256`; darum ändert sich das Zertifikat der
+installierten App und die Key Attestation am Server nicht). Das Bundle signiert die CI nur mit
+dem Upload-Schlüssel (docs/ANDROID-RELEASE.md Schritt 6). Die App installiert und prüft keine
+Updates selbst (`REQUEST_INSTALL_PACKAGES` fehlt, siehe „Bekannte Restrisiken“). Die
+GitHub-Release eines Etiketts ist nur ein Eintrag ohne Anhang; bescheinigt (Sigstore) wird das
+eingelieferte Bundle.
 
 Angestrebt ist **MASVS L1 ohne RESILIENCE (Profil „L1“, nicht „R“)**, mit einzelnen
 L2-Massnahmen dort, wo Daten des Kontos liegen (sec17 B-N11):
@@ -1059,20 +1059,21 @@ L2-Massnahmen dort, wo Daten des Kontos liegen (sec17 B-N11):
   seine Kette bis zum Pin reicht. Abhilfe bei Verdacht ist ein neuer Schlüssel der CA
   (`scripts/ops/setup-ca.sh`) und neues Koppeln; unter einem öffentlichen Pin gilt die
   Systemprüfung des Geräts.
-- **Release-Signatur** (N5): Der App-Signaturschlüssel liegt nicht bei GitHub. Der Server
-  vertraut seiner Signatur über die Key Attestation des Schrittschutzes; wer ihn aus einer
-  Environment erbeutete, signierte Updates, die Server und Geräte annehmen. Darum signiert der
-  Inhaber das APK der GitHub-Release offline, der Lauf prüft nur Bytes und Zertifikat
-  (`sign-route.sh`, `sign.sh`); Google Play hält den App-Schlüssel (Play App Signing). Die CI
-  signiert das Bundle nur mit dem Upload-Schlüssel aus der Environment `release`; fehlt er,
-  bricht der Lauf ab (`release-keys.sh`), `ANDROID_SIGNIERWEG=secret` und
-  `ANDROID_AAB_SCHLUESSEL=app` ebenso — `ci-scripts.test.js`, „a real release signs the APK
-  offline …“. Dass der Inhaber seine eigene Freigabe erteilen darf (`prevent_self_review` aus),
+- **Release-Signatur** (N5): Der App-Signaturschlüssel liegt nicht bei GitHub, nur bei Google
+  Play (Play App Signing) und offline beim Inhaber. Der Server vertraut seiner Signatur über die
+  Key Attestation des Schrittschutzes; wer ihn aus einer Environment erbeutete, signierte
+  Updates, die Server und Geräte annehmen. Die CI signiert kein APK mehr, sondern nur das Bundle,
+  und zwar mit dem Upload-Schlüssel aus der Environment `release`; fehlt er, bricht der Lauf ab
+  (`release-keys.sh`) — `ci-scripts.test.js`, „a real release signs the bundle only with the
+  upload key“. Ein Bundle mit dem App-Zertifikat hält *Bundle und APK prüfen* auf
+  (`release-check.py bundle`, `release-check.test.js`); jedes Secret steht in genau einem
+  Schritt (`release-guard.js`). Dass der Inhaber seine eigene Freigabe erteilen darf (`prevent_self_review` aus),
   meldet der Workflow als Warnung, ausser ein *Wait timer* von mindestens 30 Minuten steht
   (`env-protected.sh`): Bewusste Entscheidung des Ein-Personen-Projekts, eine harte Bedingung
   sperrte jedes Release, solange es keinen zweiten Menschen gibt. Was der Inhaber dafür einmal
-  tut (Secrets `KEYSTORE_*`/`KEY_*` löschen, Upload-Schlüssel hinterlegen, Wartezeit oder
-  zweiter Prüfer): `docs/ANDROID-RELEASE.md`, Teil 1, Schritte 1, 7–9. Das Restrisiko steht
+  tut (Upload-Schlüssel und Play-Dienstkonto hinterlegen, alte Secrets und die Environment
+  `release-beschreibung` löschen, Wartezeit oder zweiter Prüfer): `docs/ANDROID-RELEASE.md`,
+  „Umstellung vom 17.12.2026“ und Teil 1, Schritte 1, 6 und 7. Das Restrisiko steht
   unten („Updates der Android-App über Google Play“).
 - **Erstkontakt und neuer Serverschlüssel unter öffentlicher CA** (Prüfung
   476e4a4, M1; Tiefprüfung A-S-5): Auf jeder Android-Version nur mit einer Bestätigung
@@ -1102,15 +1103,15 @@ Bundle in Play einzuliefern; was Play an die Geräte gibt, entscheidet der Track
 Drei Wege machen daraus mehr als eine Hürde; jeder lässt sich einzeln einführen.
 Workflow-Änderungen dafür bespricht der Inhaber vorher, sie stehen hier nur als Vorschlag.
 
-1. **Upload-Schlüssel offline** (`docs/ANDROID-RELEASE.md`, Schritte 7 und 8): Der
-   App-Signaturschlüssel liegt schon nicht mehr bei GitHub. Wer auch den Upload-Schlüssel
+1. **Upload-Schlüssel offline** (`docs/ANDROID-RELEASE.md`, Schritt 6): Der
+   App-Signaturschlüssel liegt schon nicht bei GitHub. Wer auch den Upload-Schlüssel
    herausnehmen will, signiert das Bundle offline und liefert es von Hand in der Play Console
    ein; ein erbeutetes Konto liefert dann kein Bundle mehr ein, das Play annimmt. Bis dahin
    bremst der *Wait timer* in `release` (Schritt 1).
 2. **Zweiter Prüfer.** Eine zweite Person (eigenes Konto mit Zwei-Faktor) unter
-   *Settings → Environments → release* und *release-beschreibung* als
+   *Settings → Environments → release* als
    *Required reviewer* eintragen und *Prevent self-review* einschalten; die Warnung
-   „Selbstfreigabe“ im Lauf *APK signieren* fehlt dann. Der zweite Prüfer gibt nur
+   „Selbstfreigabe“ im Lauf *Bundle signieren* fehlt dann. Der zweite Prüfer gibt nur
    frei, wenn Etikett, Commit und Änderungen zu einer angekündigten Fassung passen.
    *Allow administrators to bypass* bleibt aus (der Workflow prüft es).
    - Prüfen: `gh api repos/<besitzer>/<repo>/environments/release --jq '.protection_rules'`
@@ -1265,10 +1266,14 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
 - **Updates der Android-App über Google Play**: Die App installiert keine Pakete
   selbst und verlangt `REQUEST_INSTALL_PACKAGES` nicht; die Prüfung des fertigen
   APK (`tools/manifest-permissions.txt`) ist rot, sobald die Berechtigung wieder
-  auftaucht. Restrisiko: Wer das Play-Konto erbeutet oder den Upload-Schlüssel zusammen mit
-  einem Weg in Play (beides in der Environment `release`), kann Updates in einen Test-Track
-  einliefern; in die Produktion hebt sie erst der Inhaber in der Play Console. Den
-  App-Signaturschlüssel, dem der Server vertraut, erreicht über GitHub niemand.
+  auftaucht. Restrisiko: Wer das Play-Konto erbeutet oder die Environment `release` (dort liegen
+  Upload-Schlüssel und Play-Dienstkonto), kann höchstens ein mit dem Upload-Schlüssel signiertes
+  Bundle in einen Test-Track einliefern; in die Produktion hebt es erst der Inhaber in der Play
+  Console, und den Upload-Schlüssel setzt Google auf Antrag zurück. Den App-Signaturschlüssel,
+  dem der Server vertraut, erreicht über GitHub niemand: Er liegt nur bei Google und offline beim
+  Inhaber. Seit nur noch Play ausliefert, gibt es keinen zweiten Weg auf die Geräte mehr, an dem
+  ein veraltetes oder untergeschobenes APK hängen könnte; frühere GitHub-Releases mit APK bleiben
+  unveränderlich stehen, bekommen aber keine neue Fassung.
 - **Step-up ohne zweiten Faktor ist das Passwort**: Wer Sitzung und Passwort zusammen
   abgreift (Phishing-Seite, Schadsoftware im Browser), besteht den Step-up. Mit TOTP oder
   „Nur Passkey“ nicht. Ausgleich: Hinweis-Mail mit „Das war ich nicht – Konto sperren“ nach

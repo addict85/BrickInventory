@@ -197,21 +197,20 @@ cd Android-App
 ./gradlew assembleRelease      # → app/build/outputs/apk/release/
 ```
 
-Die App kommt über **Google Play** und aktualisiert sich dort. Dasselbe signierte APK
-liegt als bescheinigte Kopie an jeder Release — **ein Klick, kein Zip, kein GitHub-Konto**:
+Die App kommt **nur über Google Play** und aktualisiert sich dort:
+<https://play.google.com/store/apps/details?id=ch.brickinventoryapp>.
 
-**<https://github.com/addict85/BrickInventory/releases/latest/download/BrickInventory.apk>**
+Jedes Etikett `android-v…` auf `main` signiert das App-Bundle mit dem Upload-Schlüssel und
+liefert es in Play ein
+([Android-Release](https://github.com/addict85/BrickInventory/actions/workflows/android-release.yml));
+die GitHub-Release des Etiketts ist nur ein Eintrag ohne APK. Siehe
+[`docs/ANDROID-RELEASE.md`](docs/ANDROID-RELEASE.md).
 
-Der Link bleibt über alle Builds derselbe: GitHub leitet ihn auf die als
-„Latest“ markierte Release um, und jedes Etikett `android-v…` legt eine neue,
-unveränderliche Release mit dem APK an
-([Android-Release](https://github.com/addict85/BrickInventory/actions/workflows/android-release.yml)).
-Signiert und veröffentlicht wird nur ein Etikett auf `main`; andere Zweige ergeben ein
-unsigniertes APK, das nur als Artefakt des Laufs liegt. Siehe [`docs/ANDROID-RELEASE.md`](docs/ANDROID-RELEASE.md).
-
-Der frühere Link `…/releases/download/apk-neuste/BrickInventory.apk` ist eingefroren
-(Stand 2.11.2026). Eine App, die vor der Umstellung auf Play installiert wurde, findet
-das Update nicht selbst: einmal über Google Play installieren (gleiche Signatur, die Daten bleiben).
+Bis zum 17.12.2026 lag zusätzlich ein APK an jeder Release; die Links
+`…/releases/latest/download/BrickInventory.apk` und `…/apk-neuste/…` liefern keine neue
+Fassung mehr. Eine so installierte App bekommt Updates über Google Play (gleiche Signatur,
+die Daten bleiben): einmal den Play-Eintrag öffnen und aktualisieren
+(`docs/ANDROID-RELEASE.md`, „Umstellung vom 17.12.2026“).
 
 ---
 
