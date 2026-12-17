@@ -165,16 +165,16 @@ class LargeFontAndTabletTest {
     }
 
     /**
-     * Counter-checks (measured 01.12.2026): navigationMode() without its font condition → red
-     * here (the bottom bar labels the chosen destination); TabSidebar with iconsOnly = false
-     * → red here (five labels, the bar a third of the width). Measured 02.12.2026: the selected
-     * destination unlabelled again (size null for every one) → red “labelled destinations”;
-     * compactRail without the cap (factor 1) → red “the side bar takes …”.
+     * Counter-checks (17.12.2026): navigationMode() again SIDEBAR from 150 % font → red here (no bottom bar,
+     * four labels missing); navLabelScale() without its ceiling → red “… at most 1.3 times”; without its
+     * floor (shrinking to fit at any cost) → red “… never below the normal size”.
      */
     @Test
-    fun `on a phone at 200 percent the side bar labels the selected destination and stays narrow`() {
+    fun `on a phone at 200 percent the bottom bar labels every destination in capped size`() {
         val targets = fiveTargets
+        var normal = 0f
         show(font = 2f) {
+            normal = MaterialTheme.typography.labelMedium.fontSize.value
             val nav = rememberNavController()
             val tab = remember {
                 targets.map { (target, text) -> Tab(target, { Icon(Icons.Default.ViewInAr, null) }, text) }
@@ -189,13 +189,86 @@ class LargeFontAndTabletTest {
                 NavHost(nav, startDestination = FinanceTarget.Finance) { composable<FinanceTarget.Finance> { } }
             }
         }
-        // visibleLabels() asserts that each unlabelled destination carries its name and is tappable.
-        assertEquals("labelled destinations", listOf(ctx.getString(R.string.nav_finance)), visibleLabels(targets))
-        wholeOneRow(ctx.getString(R.string.nav_finance), "side bar")
-        val width = compose.onRoot().fetchSemanticsNode().boundsInRoot.width
-        val bar = compose.onNode(androidx.compose.ui.test.hasContentDescription(ctx.getString(R.string.nav_more)))
-            .fetchSemanticsNode().boundsInRoot
-        assertTrue("the side bar takes ${bar.right / width} of the width", bar.right <= width / 4)
+        val labels = visibleLabels(targets)
+        assertEquals("labelled destinations", targets.map { it.second }, labels)
+        val root = compose.onRoot().fetchSemanticsNode().boundsInRoot
+        labels.forEach { text ->
+            val node = textNode(text)
+            val t = layout(node)
+            assertEquals("“$text” in one line", 1, t.lineCount)
+            assertTrue("“$text” stands in the bottom half", node.boundsInRoot.top > root.height / 2)
+            val set = t.layoutInput.style.fontSize.value * t.layoutInput.density.fontScale
+            assertTrue("“$text” in $set, at most 1.3 times $normal", set <= 1.3f * normal + 0.01f)
+            assertTrue("“$text” in $set, never below the normal size $normal", set >= normal - 0.01f)
+        }
+    }
+
+    /**
+     * A phone in landscape at 200 %: the side bar keeps “More” on screen and tappable. Counter-check
+     * (17.12.2026): TabSidebar without its height check (always every label at full size) and without
+     * the scroll → red “… “Mehr” ends at …”.
+     */
+    @Test
+    fun `in landscape at 200 percent the side bar keeps More on screen and tappable`() {
+        RuntimeEnvironment.setQualifiers("de-rCH-w891dp-h411dp-land-xxhdpi")
+        val targets = fiveTargets
+        val tapped = mutableListOf<Any>()
+        show(font = 2f) {
+            val nav = rememberNavController()
+            val tab = remember {
+                targets.map { (target, text) -> Tab(target, { Icon(Icons.Default.ViewInAr, null) }, text) }
+            }
+            MainScaffold(
+                title = "Titel",
+                navController = nav,
+                bottomNavItems = tab,
+                snackbarHostState = remember { SnackbarHostState() },
+                onTabTapped = { tapped += it },
+            ) {
+                NavHost(nav, startDestination = FinanceTarget.Finance) {
+                    composable<FinanceTarget.Finance> { }
+                    composable<AppTarget.More> { }
+                }
+            }
+        }
+        val more = ctx.getString(R.string.nav_more)
+        val node = compose.onNode(
+            (androidx.compose.ui.test.hasContentDescription(more) or hasText(more)) and androidx.compose.ui.test.hasClickAction()
+        )
+        val height = compose.onRoot().fetchSemanticsNode().boundsInRoot.height
+        val bounds = node.fetchSemanticsNode().boundsInRoot
+        assertTrue("“Mehr” ends at ${bounds.bottom} of $height", bounds.top >= 0f && bounds.bottom <= height + 0.5f)
+        node.performClick()
+        compose.waitForIdle()
+        assertEquals("tapped destinations", listOf<Any>(AppTarget.More), tapped)
+    }
+
+    /**
+     * A phone in landscape at 200 %: Sets | Parts | Minifigures in one row instead of three stacked segments,
+     * which with title and search left no set visible. Counter-check (17.12.2026): ViewToggle without the
+     * lowAndLarge() branch → red “… stand in one row”.
+     */
+    @Test
+    fun `in landscape at 200 percent the collection switcher takes one row`() {
+        RuntimeEnvironment.setQualifiers("de-rCH-w891dp-h411dp-land-xxhdpi")
+        show(font = 2f) {
+            val nav = rememberNavController()
+            val tab = remember {
+                fiveTargets.map { (target, text) -> Tab(target, { Icon(Icons.Default.ViewInAr, null) }, text) }
+            }
+            MainScaffold(
+                title = "Titel",
+                navController = nav,
+                bottomNavItems = tab,
+                snackbarHostState = remember { SnackbarHostState() },
+                onTabTapped = {},
+            ) {
+                NavHost(nav, startDestination = CollectionTarget.Gallery) { composable<CollectionTarget.Gallery> { } }
+            }
+        }
+        val tops = listOf(R.string.nav_sets, R.string.nav_parts, R.string.nav_minifigs)
+            .map { textNode(ctx.getString(it)).boundsInRoot.top }
+        assertTrue("Sets, Teile, Minifiguren stand in one row (tops $tops)", tops.max() - tops.min() < 1f)
     }
 
     /** The app's own five destinations at normal size: each carries its label, not only the selected one. */
@@ -278,10 +351,9 @@ class LargeFontAndTabletTest {
     }
 
     /**
-     * A label that does not fit even at normal size („Einstellungen“ in a
-     * fifth of the width at 130 %) does not become smaller than without magnification: then only
-     * icons stand there, each with its name for TalkBack. It must be small enough for 7 sp,
-     * otherwise a lower lower bound would never matter either.
+     * A label that does not fit even at normal size („Einstellungen“ in a fifth of the width at 130 %) does not
+     * become smaller than without magnification: it ends in an ellipsis, and TalkBack still reads the whole name.
+     * Counter-check (17.12.2026): navLabelScale() without its floor → red “… instead of at least …”.
      */
     @Test
     fun `tab bar never shrinks below the normal font size`() {
@@ -311,9 +383,11 @@ class LargeFontAndTabletTest {
                 NavHost(nav, startDestination = CollectionTarget.Gallery) { composable<CollectionTarget.Gallery> { } }
             }
         }
-        visibleLabels(targets).forEach { text ->
+        val labels = visibleLabels(targets)
+        assertEquals("labelled destinations", targets.size, labels.size)
+        labels.forEach { text ->
             val style = layout(textNode(text)).layoutInput.style.fontSize.value
-            assertTrue("“$text” in ${style * font} instead of at least ${font * normal} points", style * font >= font * normal - 0.01f)
+            assertTrue("“$text” in ${style * font} instead of at least $normal points", style * font >= normal - 0.01f)
         }
     }
 

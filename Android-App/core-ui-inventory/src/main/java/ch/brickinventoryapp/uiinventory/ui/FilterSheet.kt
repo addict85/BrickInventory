@@ -2,6 +2,7 @@ package ch.brickinventoryapp.uiinventory.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -88,7 +89,7 @@ private fun SearchAndButtons(value: String, onValue: (String) -> Unit, placehold
     val sorting = header.sorting
     // As wide as the grid below it (ReadingWidth.kt): if the bar ended at 840 dp,
     // it stood on the tablet right in the middle over the tiles.
-    Box(Modifier.fillMaxWidth()) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
         // Filter, sort and scan all the same: three icons with a tooltip and a name for
         // TalkBack. On the tablet, „Filter“ was labeled next to two bare icons.
         // The number on the icon also says how many filters are active.
@@ -115,7 +116,9 @@ private fun SearchAndButtons(value: String, onValue: (String) -> Unit, placehold
         // With large text, the buttons go below the field: next to it, only „Suche…"
         // was left of the placeholder. A filter button alone stays next to it; on its own row
         // it stood lost above the grid (parts, figures).
-        val stacked = large && (scanOn != null || sorting != null || addHere != null)
+        // A wide row (landscape, tablet) has room for the placeholder beside the buttons; stacked there, they
+        // took a second row of a low window.
+        val stacked = large && maxWidth < ONE_ROW_WIDTH && (scanOn != null || sorting != null || addHere != null)
         if (stacked) {
             Column {
                 SearchField(value = value, onValue = onValue, placeholder = placeholder, modifier = Modifier.fillMaxWidth())
@@ -139,6 +142,9 @@ private fun SearchAndButtons(value: String, onValue: (String) -> Unit, placehold
         }
     }
 }
+
+/** From this width search field and buttons share one row at large font too. */
+private val ONE_ROW_WIDTH = 600.dp
 
 /** An active filter: what it shows and how it's removed. */
 public data class ActiveFilter(val text: String, val remove: () -> Unit)

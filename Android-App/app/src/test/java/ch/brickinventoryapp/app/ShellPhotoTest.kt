@@ -180,6 +180,24 @@ class ShellPhotoTest {
         studio.photo("scaffold-font200")
     }
 
+    /**
+     * A phone in landscape at 200 %: the side bar keeps “More” on screen, the switcher takes one row and the
+     * title has yielded, so sets are visible on entry.
+     */
+    @Test
+    fun scaffoldFont200Landscape() {
+        val gallery = world.gallery().also { it.loadSets() }
+        studio.show(
+            "scaffold-font200",
+            device = "landscape",
+            font = 2.0f,
+            ready = galleryDone(gallery),
+            condition = { gallery.galleryState.value }
+        ) { Scaffold(gallery) }
+        studio.pause()
+        studio.photo("scaffold-font200", device = "landscape")
+    }
+
     /** Scrolled at 200 %: the switcher has yielded with the app bar, the sets take the height. */
     @Test
     fun scaffoldFont200Scrolled() {
