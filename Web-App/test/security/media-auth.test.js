@@ -30,3 +30,23 @@ test('the SQL migrations end up in the build', t => {
   assert.ok(source.length >= 100, `only ${source.length} migrations found`);
   assert.deepEqual(sql(path.join(out, 'db')), source, 'every .sql file is in the build');
 });
+
+// Counter-check (18.12.2026): `compiled` in removeOrphaned() of scripts/build-ts.js forced to false → red
+// “a module without source leaves the build”.
+test('a compiled module whose source is gone leaves the build', t => {
+  const os = require('node:os');
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'build-orphan-'));
+  t.after(() => fs.rmSync(out, { recursive: true, force: true }));
+  const stale = path.join(out, 'src', 'account', 'accesses.js');
+  const kept = path.join(out, 'src', 'account', 'area.js');
+  fs.mkdirSync(path.dirname(stale), { recursive: true });
+  fs.writeFileSync(stale, 'module.exports = {};');
+  fs.writeFileSync(kept, 'module.exports = {};');
+  require('node:child_process').execFileSync(
+    process.execPath,
+    [path.join(ROOT, 'scripts', 'build-ts.js'), '--outdir', out],
+    { stdio: 'ignore' },
+  );
+  assert.equal(fs.existsSync(stale), false, 'a module without source leaves the build');
+  assert.equal(fs.existsSync(kept), true, 'a module with its .ts source stays');
+});
