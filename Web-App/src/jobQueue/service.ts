@@ -61,7 +61,7 @@ export async function enqueueOwn<A extends JobKind>(
 
 /** Per key at most one waiting job that adds the new entries of the list `list` to
  * its own: every report extends instead of creating a second job. */
-export async function supplementListenJob<A extends JobKind>(
+export async function supplementListJob<A extends JobKind>(
   k: JobsContext,
   kind: A,
   payload: PayloadInput<A>,

@@ -189,13 +189,13 @@ export function tileOpen(o) {
 }
 
 /** A tile's name only from number and name, the rest as description: an aria-label missed "label in
- * name". @param {number} [parts] describing elements; `k.teil(i)` gives id and aria-hidden */
+ * name". @param {number} [parts] describing elements; `k.part(i)` gives id and aria-hidden */
 export function tileName(parts = 1) {
   const id = `tile-${++componentsState.tileNr}`;
   const ids = Array.from({ length: parts }, (_, i) => `${id}-${i + 1}`);
   return {
     attr: html` aria-describedby="${ids.join(' ')}"`,
-    teil: (/** @type {number} */ i) => html` id="${ids[i]}" aria-hidden="true"`,
+    part: (/** @type {number} */ i) => html` id="${ids[i]}" aria-hidden="true"`,
   };
 }
 

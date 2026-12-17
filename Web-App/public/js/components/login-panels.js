@@ -9,7 +9,7 @@ import { formError, passwordRuleText } from '../generic/form.js';
 import { loggedInAccount } from '../core/state.js';
 import { setGallerySets } from '../core/state-store.js';
 import { removeStartupScaffold } from './start-box.js';
-import { resetGive } from './progress.js';
+import { resetImportBar } from './progress.js';
 import { loadPart } from '../core/on-demand.js';
 import { jumpTo } from '../core/targets.js';
 import { viewState } from '../core/view-state.js';
@@ -181,7 +181,7 @@ export function showLogin(o = {}) {
   }
   formError(G('lerr'), '');
   // What "reset" means for the progress bar is decided in js/components/progress.js.
-  resetGive();
+  resetImportBar();
   tabStored.remove('webToken');
   emptyCache();
   // Clear sensitive data from all tabs before hiding. Only clear the chart, not its section: it

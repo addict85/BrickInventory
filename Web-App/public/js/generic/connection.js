@@ -218,7 +218,7 @@ export const READING_ACTIONS = new Set([
   'toggleSecret',
   'sharePricesState',
   'toggleDeviceDetails',
-  'gibToggle',
+  'importBarToggle',
   'cancelVoucher',
   'voucherFileSelected',
   'exportVouchers',

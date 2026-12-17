@@ -14,9 +14,9 @@ const qrState = viewState(() => ({
 function loadQrCode() {
   if (typeof QRCode !== 'undefined') return Promise.resolve(QRCode);
   if (qrState.loading) return qrState.loading;
-  const vorlage = document.getElementById('qrcode-source');
+  const template = document.getElementById('qrcode-source');
   const source =
-    vorlage instanceof HTMLTemplateElement ? vorlage.content.querySelector('script')?.getAttribute('src') : null;
+    template instanceof HTMLTemplateElement ? template.content.querySelector('script')?.getAttribute('src') : null;
   if (!source) return Promise.resolve(undefined);
   qrState.loading = new Promise(done => {
     const s = document.createElement('script');

@@ -52,8 +52,8 @@ export function catCard(s) {
   // set, not only with the design active: the variable costs nothing, and a query of the active design
   // here would be a second place that has to know it. Without a theme number it stays away — then the
   // stripe shows nothing instead of something wrong.
-  const thema = s.theme_id;
-  const hue = thema != null && Number.isInteger(thema) ? html` data-fan="${((thema % 12) + 12) % 12}"` : '';
+  const themeId = s.theme_id;
+  const hue = themeId != null && Number.isInteger(themeId) ? html` data-fan="${((themeId % 12) + 12) % 12}"` : '';
   const k = tileName();
   const open = tileOpen({
     click: 'openCatModal',
@@ -68,7 +68,7 @@ export function catCard(s) {
     <div class="scb">
       <div class="snum" aria-hidden="true">${s.set_number}</div>
       <div class="sname">${open}</div>
-      <div class="smeta"${k.teil(0)}>
+      <div class="smeta"${k.part(0)}>
         <span class="smeta-text"${themeShort ? html` title="${themeShort}"` : ''}>${s.year || '—'}${themeShort ? html`${' · '}${themeShort}` : ''}</span>
         <div class="sbadges">
           ${s.num_parts ? html`<span class="parts-number">${tRaw('catalog.pieces_n', { n: s.num_parts.toLocaleString(locale()) })}</span>` : ''}

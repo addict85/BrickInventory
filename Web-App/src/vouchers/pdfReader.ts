@@ -10,8 +10,8 @@ export const MAX_PAGES = 200;
 const TIMEOUT_MS = 30_000;
 
 export type PdfReadResult =
-  | { kind: 'zu_viele_seiten'; pages: number }
-  | { kind: 'unlesbar' }
+  | { kind: 'too_many_pages'; pages: number }
+  | { kind: 'unreadable' }
   | { kind: 'read'; pages: number; batch: ParsedVoucher[]; single: ParsedVoucher | 'too_large' | 'error' };
 
 export async function readUploadedPdf(data: Buffer): Promise<PdfReadResult> {
@@ -22,7 +22,7 @@ export async function readUploadedPdf(data: Buffer): Promise<PdfReadResult> {
     // What pdf-lib cannot load, valuesFromPdf still reads as text.
     pages = 1;
   }
-  if (pages > MAX_PAGES) return { kind: 'zu_viele_seiten', pages: pages };
+  if (pages > MAX_PAGES) return { kind: 'too_many_pages', pages: pages };
   const batch = await pagesOrNone(data);
   let single: ParsedVoucher | 'too_large' | 'error';
   try {
@@ -44,12 +44,12 @@ export function readInBackground(data: Buffer): Promise<PdfReadResult> {
     const timer = setTimeout(() => {
       void w.terminate();
     }, TIMEOUT_MS);
-    let result: PdfReadResult = { kind: 'unlesbar' };
+    let result: PdfReadResult = { kind: 'unreadable' };
     w.once('message', (m: PdfReadResult) => {
       result = m;
     });
     w.once('error', () => {
-      result = { kind: 'unlesbar' };
+      result = { kind: 'unreadable' };
     });
     w.once('exit', () => {
       clearTimeout(timer);
@@ -62,6 +62,6 @@ if (!isMainThread && (workerData as { voucherPdf?: Uint8Array } | null)?.voucher
   const raw = (workerData as { voucherPdf: Uint8Array }).voucherPdf;
   void readUploadedPdf(Buffer.from(raw.buffer, raw.byteOffset, raw.byteLength)).then(
     r => parentPort!.postMessage(r),
-    () => parentPort!.postMessage({ kind: 'unlesbar' }),
+    () => parentPort!.postMessage({ kind: 'unreadable' }),
   );
 }

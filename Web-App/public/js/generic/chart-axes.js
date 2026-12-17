@@ -59,7 +59,7 @@ export function axesSituation(division, cur, fs, W, right) {
 // Values in steps of 1, 2 or 5 times a power of ten (nobody reads 4'219 / 4'441), time as a real
 // axis instead of by index — otherwise a month would be as wide as a day.
 
-/** Axis division: first and last tick, all values in between. @typedef {{ of: number, bis: number, values: number[] }} Split */
+/** Axis division: first and last tick, all values in between. @typedef {{ from: number, to: number, values: number[] }} Split */
 
 /**
  * Division by 1-2-5 over [min, max] with at most about `target` ticks.
@@ -75,11 +75,11 @@ export function niceSplit(min, max, target = 5) {
   const raw = (max - min) / Math.max(1, target - 1);
   const p = 10 ** Math.floor(Math.log10(raw));
   const step = [1, 2, 5, 10].map(f => f * p).find(x => x >= raw * 0.999) ?? 10 * p;
-  const of = Math.floor(min / step + 1e-9) * step,
-    bis = Math.ceil(max / step - 1e-9) * step;
+  const from = Math.floor(min / step + 1e-9) * step,
+    to = Math.ceil(max / step - 1e-9) * step;
   const values = [];
-  for (let i = 0; of + i * step <= bis + step / 2; i++) values.push(Number((of + i * step).toPrecision(12)));
-  return { of, bis, values: values };
+  for (let i = 0; from + i * step <= to + step / 2; i++) values.push(Number((from + i * step).toPrecision(12)));
+  return { from, to, values: values };
 }
 
 /**

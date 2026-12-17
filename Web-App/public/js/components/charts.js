@@ -171,13 +171,13 @@ function crosshairDots(series, xOf, yOf, fmtDay) {
   });
 }
 
-/** What a screen reader hears instead of the picture. @param {PriceRow[]} series @param {string} of @param {string} bis @param {number} min */
-function chartSummary(series, of, bis, min) {
+/** What a screen reader hears instead of the picture. @param {PriceRow[]} series @param {string} from @param {string} to @param {number} min */
+function chartSummary(series, from, to, min) {
   return [
     tRaw('detail.chart.summary', {
       title: tRaw('detail.price_history'),
-      of,
-      bis,
+      from,
+      to,
       rows: series
         .map(sd =>
           tRaw('detail.chart.series', { name: sd.name, value: fmtN(sd.pts[sd.pts.length - 1].y, accountCurrency) }),
@@ -236,8 +236,8 @@ export function priceChartSVG(data, uid = `p${++chartsState.nextId}`, width = 70
   const purchases = series.filter(sd => sd.purchase > 0);
   const vals = [...series.flatMap(sd => sd.pts.map(p => p.y)), ...purchases.map(sd => sd.purchase)];
   const division = niceSplit(Math.min(...vals), Math.max(...vals), 4);
-  const min = Math.max(0, division.of),
-    range = division.bis - min || 1;
+  const min = Math.max(0, division.from),
+    range = division.to - min || 1;
   const f = fontFactor(),
     fs = 12 * f;
   const W = width;

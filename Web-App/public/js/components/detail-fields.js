@@ -66,10 +66,10 @@ function setLocationStock(names) {
   )) {
     // If the selection is currently at "new place", it should stay there — otherwise it would jump away from someone
     // while typing.
-    const warNew = isNewEntry(sel);
+    const wasNew = isNewEntry(sel);
     const before = sel.value;
     setHtml(sel, locationOptions(before));
-    if (warNew) sel.selectedIndex = sel.options.length - 1;
+    if (wasNew) sel.selectedIndex = sel.options.length - 1;
     else if ([...sel.options].some(o => o.value === before)) sel.value = before;
   }
 }

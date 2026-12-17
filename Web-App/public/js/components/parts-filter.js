@@ -18,7 +18,7 @@ const partsFilterState = viewState(() => ({
 }));
 // Category ID (part_cat_id) -> plain name via the loaded partsCats mapping. Without a name a bare ID is
 // unknown; an entered name stays, as in the part detail. The name is English data, shown translated.
-const katName = (/** @type {unknown} */ cn, /** @type {string | null | undefined} */ label) =>
+const categoryLabel = (/** @type {unknown} */ cn, /** @type {string | null | undefined} */ label) =>
   label
     ? categoryName(label)
     : cn == null || cn === '' || /^\d+$/.test(String(cn))
@@ -27,7 +27,7 @@ const katName = (/** @type {unknown} */ cn, /** @type {string | null | undefined
 /** @param {unknown} cn */
 export function catLabel(cn) {
   const c = partsFilterState.partsCats.find(x => String(x.category_name) === String(cn));
-  return katName(cn, c?.label);
+  return categoryLabel(cn, c?.label);
 }
 
 export async function loadPartsFilters() {
@@ -53,7 +53,7 @@ export function drawPartsFilter() {
     ]),
   );
   const categories = new Map(
-    partsFilterState.partsCats.map(c => [String(c.category_name), katName(c.category_name, c.label)]),
+    partsFilterState.partsCats.map(c => [String(c.category_name), categoryLabel(c.category_name, c.label)]),
   );
   for (const p of manualParts()) {
     if (p.color_name && !colors.has(p.color_name)) colors.set(p.color_name, colorName(p.color_name));

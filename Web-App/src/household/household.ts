@@ -80,7 +80,7 @@ export async function householdOf(k: HouseholdContext, uid: number): Promise<Hou
   const id = parseInt(String(uid), 10);
   checkRequester(id);
   const store = memory(k);
-  const hits = store.hole(id);
+  const hits = store.get(id);
   // Return copies: a caller that modifies the list would otherwise modify
   // the remembered state of all following requests.
   if (hits) return { ...hits, memberIds: [...hits.memberIds], parentIds: [...hits.parentIds] };

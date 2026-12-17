@@ -86,11 +86,11 @@ export function readAmount(raw) {
   const last = Math.max(s.lastIndexOf(','), s.lastIndexOf('.'));
   const decimal = decimalSign(s, last);
   const whole = decimal ? s.slice(0, last) : s,
-    nach = decimal ? s.slice(last + 1) : '';
-  if (/[.,]/.test(nach) || (decimal && whole.includes(decimal))) return NaN;
+    fraction = decimal ? s.slice(last + 1) : '';
+  if (/[.,]/.test(fraction) || (decimal && whole.includes(decimal))) return NaN;
   const groups = whole.split(/[.,]/);
   if (groups.length > 1 && (!/^\d{1,3}$/.test(groups[0]) || groups.slice(1).some(g => !/^\d{3}$/.test(g)))) return NaN;
-  return Number((groups.join('') || '0') + (nach ? '.' + nach : ''));
+  return Number((groups.join('') || '0') + (fraction ? '.' + fraction : ''));
 }
 
 /**

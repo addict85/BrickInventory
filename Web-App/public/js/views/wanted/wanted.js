@@ -95,9 +95,9 @@ function row(w) {
       ${img}
       <div class="mk-text">
         <div class="mk-title">${title}</div>
-        <div class="mk-sub"${k.teil(0)}>${sub}</div>
+        <div class="mk-sub"${k.part(0)}>${sub}</div>
       </div>
-      <div class="mk-right"${k.teil(1)}>
+      <div class="mk-right"${k.part(1)}>
         ${alert}${already}${price}
       </div>
     </div>`;

@@ -652,7 +652,7 @@
      text. On the phone only the shortened text; the bar is in the progress dialog. */
   .import-bar { min-width: 0; max-width: 45vw; flex: 0 1 auto; }
   .import-bar-bar { display: none; }
-  #gib-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  #import-bar-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .import-bar-button { overflow: hidden; }
   /* Wanted list: fields finger-wide; the table scrolls with the dialog instead of inside its own narrow box. */
   #wanted-xml-modal :is(input, select) { min-height: 44px; }

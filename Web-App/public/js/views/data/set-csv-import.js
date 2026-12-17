@@ -6,7 +6,7 @@ import { G } from '../../generic/dom.js';
 import { fmtPct } from '../../generic/format.js';
 import { toast, showError } from '../../generic/messages.js';
 import {
-  gibStart,
+  importBarStart,
   csvPollActive,
   hideProgress,
   showProgress,
@@ -66,7 +66,7 @@ async function startSetCsvImport() {
     G('prog-set-name').textContent = tRaw('csv.waiting');
 
     setCsvPollActive(true);
-    gibStart(); // show the global bar (this window and others)
+    importBarStart(); // show the global bar (this window and others)
     G('btn-cancel-import').hidden = false;
 
     // Progress preferably via SSE; a polling fallback only on failure.
@@ -112,8 +112,8 @@ function showHeaderProgress(done, total) {
   const _b = G('global-import-bar');
   if (!_b) return;
   _b.hidden = false;
-  G('gib-fill').style.width = _p + '%';
-  G('gib-text').textContent = done + '/' + total + ' (' + fmtPct(_p, { sign: false, places: 0 }) + ')';
+  G('import-bar-fill').style.width = _p + '%';
+  G('import-bar-text').textContent = done + '/' + total + ' (' + fmtPct(_p, { sign: false, places: 0 }) + ')';
 }
 
 /** Results not yet in the log, with the same row builder as progress.js. No esc(), because addCsvLog

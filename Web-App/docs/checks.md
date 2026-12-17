@@ -10,6 +10,7 @@ verlangt, dass jede dort genannte Datei auch hier vorkommt.
 | `biome/clock.grit` | Biome | Zeit nur über `k.clock` / `d.clock` (auch in `routes/`, `startup/`, `jobs/`) | `Date.now()` in einem Dienst |
 | `biome/config-at-start.grit` | Biome | `config()` nur beim Start lesen | `config()` in einem Dienst |
 | `biome/genitive-names.grit` | Biome | keine wörtlich übersetzten deutschen Genitive in Namen | `keyTheRequest` |
+| `biome/german-identifiers.grit` | Biome | keine deutschen Wörter in Bezeichnern (ganze Wörter; gespeicherte Namen in einer Liste in der Regel) | `listeOhneEintrag` |
 | `biome/german-names.grit` | Biome | Bezeichner und Werte englisch | eine Variable `merkliste` |
 | `biome/numeric-row-fields.grit` | Biome | Geld und Mengen in Zeilentypen sind Zahlen | `avg_purchase_price: string \| null` |
 | `biome/one-channel.grit` | Biome | ein Kontokanal, Ereignisse über `src/infra/event.ts` | ein zweites `AsyncLocalStorage` |

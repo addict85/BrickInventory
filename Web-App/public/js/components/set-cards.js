@@ -145,12 +145,12 @@ function tile(s, click, removable) {
     <div class="scb">
       <div class="snum" aria-hidden="true">${s.set_number}</div>
       <div class="sname">${open}</div>
-      <div class="smeta"${k.teil(0)}>
+      <div class="smeta"${k.part(0)}>
         <span class="smeta-text"${s.theme ? html` title="${s.theme}"` : ''}>${s.year || '—'}${s.theme ? html`${' · '}${s.theme}` : ''}</span>
         <div class="sbadges">${gridBadges(s, condBadge, unknown)}</div>
       </div>
-      <div class="price-badge"${k.teil(1)} data-price-for="${s.set_number}"${price ? '' : ' hidden'}>${price}</div>
-      ${buyFmt ? html`<div class="tile-date"${k.teil(2)} title="${t('gallery.card.bought')}">${ico('calendar')} ${buyText}</div>` : html`<div class="tile-date" ${k.teil(2)}></div>`}
+      <div class="price-badge"${k.part(1)} data-price-for="${s.set_number}"${price ? '' : ' hidden'}>${price}</div>
+      ${buyFmt ? html`<div class="tile-date"${k.part(2)} title="${t('gallery.card.bought')}">${ico('calendar')} ${buyText}</div>` : html`<div class="tile-date" ${k.part(2)}></div>`}
     </div>
     ${remove}
   </div>`;

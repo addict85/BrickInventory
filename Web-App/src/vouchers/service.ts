@@ -134,7 +134,7 @@ export async function createVoucherWithPdf(
 }
 
 export type FromPdf =
-  | { kind: 'stapel'; report: Awaited<ReturnType<typeof batchCreate>> }
+  | { kind: 'batch'; report: Awaited<ReturnType<typeof batchCreate>> }
   | { kind: 'created'; row: VoucherRow; parsed: ParsedVoucher };
 
 /** The form fields: how the frontend prefills them after a rejection. */
@@ -156,10 +156,10 @@ export async function voucherFromPdf(
   typed: VoucherChange,
 ): Promise<FromPdf> {
   const reading = await readInBackground(pdf);
-  if (reading.kind === 'zu_viele_seiten')
+  if (reading.kind === 'too_many_pages')
     failDomain('unprocessable', 'pdf_too_many_pages', { pages: reading.pages, max: MAX_PAGES });
-  if (reading.kind === 'unlesbar') failDomain('unprocessable', 'pdf_unreadable');
-  if (reading.batch.length >= 2) return { kind: 'stapel', report: await batchCreate(k, uid, reading.batch) };
+  if (reading.kind === 'unreadable') failDomain('unprocessable', 'pdf_unreadable');
+  if (reading.batch.length >= 2) return { kind: 'batch', report: await batchCreate(k, uid, reading.batch) };
   // The media type is a claim by the client: what is checked is the signature, since
   // the file goes out later as application/pdf. A decompression bomb would otherwise
   // reach pdf-lib, which unpacks without a limit.

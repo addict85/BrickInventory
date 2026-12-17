@@ -129,7 +129,7 @@ async function writeInLastEntry(
   ownerId: number,
   sn: string,
 ) {
-  await sk.inventory.setNewest('set', field === 'purchase_price' ? 'preis' : 'zustand', value, ownerId, [sn]);
+  await sk.inventory.setNewest('set', field === 'purchase_price' ? 'price' : 'condition', value, ownerId, [sn]);
 }
 
 type SetChange = Input<'PUT /api/v2/sets/:setNumber'>;

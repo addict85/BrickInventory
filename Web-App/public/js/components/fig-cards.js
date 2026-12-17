@@ -47,7 +47,7 @@ export function figCard(f) {
     ${imgSrc ? imageTag({ src: imgSrc, alt: '', class: 'part-img', fade: true, orig: fullUrl(imgSrc), ph: 'minifig' }) : html`<span class="image-ph part-img" aria-hidden="true">${placeholderContent('minifig')}</span>`}
     <div class="part-num" aria-hidden="true">${f.fig_number}</div>
     <div class="part-name">${open}</div>
-    <div class="tile-more"${k.teil(0)}>
+    <div class="tile-more"${k.part(0)}>
     <div class="part-qty">×${f.total_quantity || f.quantity}</div>
     ${condBadge}
     ${owner}

@@ -41,9 +41,9 @@ const PDF_CANVAS_MAX_PX = 16e6;
  */
 async function loadPdfjs() {
   if (window.pdfjsLib) return window.pdfjsLib;
-  const vorlage = document.getElementById('pdfjs-source');
+  const template = document.getElementById('pdfjs-source');
   const source =
-    vorlage instanceof HTMLTemplateElement ? vorlage.content.querySelector('script')?.getAttribute('src') : null;
+    template instanceof HTMLTemplateElement ? template.content.querySelector('script')?.getAttribute('src') : null;
   if (!source) return undefined;
   try {
     await import(source);

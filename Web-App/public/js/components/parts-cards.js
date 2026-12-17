@@ -104,7 +104,7 @@ export function partsCard(p) {
     <div class="part-num" title="${p.part_number}" aria-hidden="true">${p.bl_part_number || p.part_number}</div>
     <div class="part-name">${open}</div>
     <div class="part-color" aria-hidden="true"><div class="color-dot" data-color-hex="${escHex(p.color_hex, 'var(--s300)')}"></div>${colorName(p.color_name)}</div>
-    <div class="tile-more"${k.teil(0)}>
+    <div class="tile-more"${k.part(0)}>
     <div class="part-qty">×${(p.total_quantity || 0).toLocaleString(locale())}</div>
     ${sparePartBadge(p)}
     </div>

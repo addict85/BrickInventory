@@ -52,12 +52,12 @@ document.addEventListener('keydown', ev => {
   if (!target?.closest('#umenu-pop')) return;
   const e = menuEntries(),
     i = e.indexOf(/** @type {HTMLElement} */ (target));
-  const nach = { ArrowDown: (i + 1) % e.length, ArrowUp: (i - 1 + e.length) % e.length, Home: 0, End: e.length - 1 }[
+  const next = { ArrowDown: (i + 1) % e.length, ArrowUp: (i - 1 + e.length) % e.length, Home: 0, End: e.length - 1 }[
     ev.key
   ];
-  if (nach !== undefined) {
+  if (next !== undefined) {
     ev.preventDefault();
-    e[nach]?.focus();
+    e[next]?.focus();
     return;
   }
   if (ev.key === 'Tab') closeMenu();

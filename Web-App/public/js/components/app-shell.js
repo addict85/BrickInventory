@@ -10,7 +10,7 @@ import { loggedInAccount } from '../core/state.js';
 import { setSettingsSnapshot, setAccountCurrency } from '../core/state-store.js';
 import { routeOnStart } from '../generic/router.js';
 import { removeStartupScaffold } from './start-box.js';
-import { gibCheckOnLoad } from './progress.js';
+import { importBarCheckOnLoad } from './progress.js';
 import { loadHouseholdMembers } from './account-locations.js';
 import { showOpenAlerts } from './price-alert-field.js';
 import { loadPart } from '../core/on-demand.js';
@@ -21,7 +21,7 @@ import { reportTo } from '../generic/error-capture.js';
 export function showApp() {
   emit('appShown');
   setTimeout(() => {
-    gibCheckOnLoad();
+    importBarCheckOnLoad();
   }, 1000);
   G('login-screen').hidden = true;
   G('app').hidden = false;

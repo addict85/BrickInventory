@@ -213,8 +213,8 @@ async function writeManualMinifig(
         await t.catalog.rememberOwnBlNumber(uid, 'fig', figNumber, newBlNum || figNumber);
       }
       // Into the NEWEST acquisition, as with parts.
-      if (unit) await t.inventory.setNewest('fig', 'preis', unit.unitPrice, uid, key);
-      if (newCondition) await t.inventory.setNewest('fig', 'zustand', newCondition, uid, key);
+      if (unit) await t.inventory.setNewest('fig', 'price', unit.unitPrice, uid, key);
+      if (newCondition) await t.inventory.setNewest('fig', 'condition', newCondition, uid, key);
       const after = await t.manualMinifigs.minifigRowWithCondition(uid, figNumber);
       return { ...out, version: after?.version ?? existing.version, ...ab.detail() };
     },

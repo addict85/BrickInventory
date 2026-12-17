@@ -25,7 +25,7 @@ const _wait = (/** @type {number} */ ms) => new Promise(r => setTimeout(r, ms));
 async function waitVisibly(seconds, number) {
   const status = G('vouchers-balance-status');
   for (let rest = seconds; rest > 0; rest--) {
-    if (status) status.textContent = tRaw('vouchers.balance_wait', { sek: rest, number: number });
+    if (status) status.textContent = tRaw('vouchers.balance_wait', { seconds: rest, number: number });
     await _wait(1000);
   }
 }

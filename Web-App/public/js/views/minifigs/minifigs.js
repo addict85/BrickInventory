@@ -374,7 +374,7 @@ function renderManualFigsTable() {
         ${img}
         <div class="man-tile-num" aria-hidden="true">${f.fig_number}</div>
         <div class="man-tile-name">${open}</div>
-        <div class="tile-more"${k.teil(0)}>
+        <div class="tile-more"${k.part(0)}>
         <div class="tag-row">
           <span class="qbadge">×${f.quantity}</span>${condBadge}${ownerBadges(f)}
         </div>

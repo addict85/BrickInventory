@@ -169,7 +169,7 @@ export async function showJobs() {
   const perKind = d.jobs.filter(a => a.status === 'pending' || a.status === 'running').map(a => a.type);
   const multiple = new Set(perKind.filter((kind, i) => perKind.indexOf(kind) !== i));
   const pause = (/** @type {QueuePause} */ p) =>
-    t('monitor.jobs.pause', { kind: kindName(p.type), bis: fmtDate(p.until_at, 'when'), reason: p.reason || '' });
+    t('monitor.jobs.pause', { kind: kindName(p.type), to: fmtDate(p.until_at, 'when'), reason: p.reason || '' });
   setHtml(
     el,
     html`

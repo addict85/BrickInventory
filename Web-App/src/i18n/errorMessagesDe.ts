@@ -208,7 +208,8 @@ export const DE = {
   pdf_unreadable: 'Die Datei liess sich nicht als PDF lesen.',
   no_voucher_in_pdf: 'In diesem PDF war kein Gutschein zu erkennen. Bitte den Gutschein von Hand erfassen.',
   balance_pin_missing: 'Für die Abfrage braucht es die PIN der Karte.',
-  balance_interval: 'Es wird höchstens eine Karte alle {sek} Sekunden abgefragt. Bitte noch {wait} Sekunden warten.',
+  balance_interval:
+    'Es wird höchstens eine Karte alle {seconds} Sekunden abgefragt. Bitte noch {wait} Sekunden warten.',
   balance_bot_protection: 'LEGO hat die Abfrage abgewiesen (Bot-Schutz). Die Abfrage ruht noch {min} Minuten.',
   balance_failed: 'Das Guthaben liess sich nicht abfragen: {reason}',
   balance_country_invalid: 'Das eingestellte Ausgabeland ist unbekannt. Bitte unter Menü → Gutscheine wählen.',

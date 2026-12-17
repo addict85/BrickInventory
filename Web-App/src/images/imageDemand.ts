@@ -46,7 +46,7 @@ export function imageOnceReserve(k: ImagesContext, url: string, setNumber: strin
     'image_demand:remembered',
     () => new Cache<string, true>(5000, { ms: 15 * 60_000, now: () => k.clock.now() }),
   );
-  if (remembered.hole(setNumber)) return;
+  if (remembered.get(setNumber)) return;
   remembered.set(setNumber, true);
   rememberUsed(k, url, setNumber);
 }

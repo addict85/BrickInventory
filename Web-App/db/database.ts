@@ -446,7 +446,7 @@ export function createDb(k: DbConfig, o: { firstStart?: FirstStart } = {}): Db {
     await c.connect();
     return c;
   }
-  const dieBasis = () => initSchema(ownConnection, o.firstStart);
+  const initBase = () => initSchema(ownConnection, o.firstStart);
 
   const access: Db = {
     pool,
@@ -460,8 +460,8 @@ export function createDb(k: DbConfig, o: { firstStart?: FirstStart } = {}): Db {
       await query(r, sql);
     },
     transaction,
-    initSchema: dieBasis,
-    initSchemaOnce: () => initSchemaOnce(pool, dieBasis),
+    initSchema: initBase,
+    initSchemaOnce: () => initSchemaOnce(pool, initBase),
     ownConnection,
     withCommitCompanion,
     notification: new Notification(k.connection, (sql, p) => run(sql, p)),

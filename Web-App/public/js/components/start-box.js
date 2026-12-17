@@ -191,14 +191,14 @@ export function sessionUnresolved(d, waitSec, retry) {
   const render = () => {
     if (!d.status && deviceOffline()) {
       const o = deviceOfflineTexts();
-      showOffline(true, { ...o, text: `${o.text} ${tRaw('startup.next_attempt', { sek: remaining })}` });
+      showOffline(true, { ...o, text: `${o.text} ${tRaw('startup.next_attempt', { seconds: remaining })}` });
       return;
     }
     showOffline(true, {
       title: tRaw(title),
       text: throttled
-        ? tRaw('startup.throttled_text', { sek: remaining })
-        : `${tRaw('startup.session_open_text')} ${tRaw('startup.next_attempt', { sek: remaining })}${code}`,
+        ? tRaw('startup.throttled_text', { seconds: remaining })
+        : `${tRaw('startup.session_open_text')} ${tRaw('startup.next_attempt', { seconds: remaining })}${code}`,
     });
   };
   // The returning network answers sooner than the countdown; timer, button and event share one attempt.

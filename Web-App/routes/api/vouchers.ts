@@ -35,7 +35,7 @@ function locked(reason: string, waitSeconds: number): never {
       ? ['too_many_requests', { minutes: min }]
       : reason === 'botschutz'
         ? ['balance_bot_protection', { min }]
-        : ['balance_interval', { sek: GAP_SEC, wait: waitSeconds }];
+        : ['balance_interval', { seconds: GAP_SEC, wait: waitSeconds }];
   throw new DomainError('too_many', code, vars, { reason, waitSeconds });
 }
 
@@ -95,7 +95,7 @@ async function postVouchersPdf(d: Deps, req: ContractRequest<'POST /api/v2/vouch
   if (!req.file) failDomain('invalid', 'no_file');
   const r = await d.vouchers.voucherFromPdf(req.apiUser.user_id, req.file.buffer, req.input);
   // Its own block so the frontend can tell from one field which case happened.
-  if (r.kind === 'stapel') return { multiple: r.report };
+  if (r.kind === 'batch') return { multiple: r.report };
   return { voucher: forOuter(r.row), parsed: readAs(r.parsed) };
 }
 

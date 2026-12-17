@@ -420,7 +420,7 @@ function manualPartTile(p) {
     <div class="man-tile-num" title="${p.part_number}" aria-hidden="true">${p.bl_part_number || p.part_number}</div>
     <div class="man-tile-name">${open}</div>
     ${colorRow}
-    <div class="tile-more"${k.teil(0)}>
+    <div class="tile-more"${k.part(0)}>
     <div class="tag-row">
       <span class="qbadge">×${p.quantity}</span>${condBadge}${ownerBadges(p)}
     </div>

@@ -13,13 +13,13 @@ const SUPPLEMENT_TTL_MS = 10 * 60 * 1000;
 const SUPPLEMENT_MAX = 5000;
 
 /** A `null` (nothing found) is not remembered. */
-function lookupTable<S, W>(clock: Clock, hole: (key: S) => Promise<W | null>) {
+function lookupTable<S, W>(clock: Clock, load: (key: S) => Promise<W | null>) {
   const memo = new Map<S, { value: W; time: number }>();
   const ask = async (key: S): Promise<W | null> => {
     const now = clock.now();
     const hits = memo.get(key);
     if (hits && now - hits.time < SUPPLEMENT_TTL_MS) return hits.value;
-    const value = await hole(key);
+    const value = await load(key);
     if (value == null) {
       memo.delete(key);
       return null;

@@ -100,8 +100,8 @@ async function loadCatalogMeta() {
     html`${html`<option value="">${tRaw('catalog.filter.all_themes')}</option>`}${(d.themes || []).map(th => html`<option value="${th.id}"${String(th.id) === cur ? ' selected' : ''}>${th.name} (${th.set_count})</option>`)}`,
   );
   // Year dropdowns (from/to): descending from max to min
-  const { year_min: of, year_max: bis } = d;
-  if (of && bis) {
+  const { year_min: first, year_max: last } = d;
+  if (first && last) {
     const mk = (
       /** @type {HTMLElement | null} */ el,
       /** @type {string} */ placeholderKey,
@@ -110,7 +110,7 @@ async function loadCatalogMeta() {
     ) => {
       // "from 2015" instead of just "2015": otherwise the field shows a number when chosen that does not say which bound it is.
       let opts = html`<option value="">${tRaw(placeholderKey)}</option>`;
-      for (let y = bis; y >= of; y--) {
+      for (let y = last; y >= first; y--) {
         opts = html`${opts}${html`<option value="${y}"${String(y) === cur ? ' selected' : ''}>${tRaw(yearKey, { year: y })}</option>`}`;
       }
       if (el) setHtml(el, opts);
