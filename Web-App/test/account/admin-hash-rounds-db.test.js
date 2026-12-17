@@ -3,7 +3,7 @@
  * as every other password. With less, a failed attempt against
  * “admin” answered measurably faster than against an unknown name.
  *
- * Counter-check (measured on 28.10.2026; since 09.11. in src/account/startAdmin.ts): back to
+ * Counter-check (measured on 28.10.2026; since 09.11. in src/account/registration/startAdmin.ts): back to
  * `hashSync(plainPassword, 10)` → red (10 instead of 12).
  * Counter-check (14.11.2026, argon2id): in hashPasswordImmediately `timeCost: 1` → red
  * (prefix with t=1 instead of t=2).
@@ -40,6 +40,6 @@ test('admin account with the same number of rounds', async t => {
   }
   const admin = await db.get("SELECT password_hash FROM users WHERE username = 'admin'");
   assert.ok(admin, 'no admin account created');
-  const { ARGON2_PREFIX } = _req('src/account/passwordHash.js');
+  const { ARGON2_PREFIX } = _req('src/account/credentials/passwordHash.js');
   assert.ok(admin.password_hash.startsWith(ARGON2_PREFIX), admin.password_hash.slice(0, 40));
 });

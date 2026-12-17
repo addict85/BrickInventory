@@ -6,6 +6,7 @@ import androidx.compose.ui.window.DialogProperties
 import ch.brickinventoryapp.model.trust.CertificateUnresolved
 import ch.brickinventoryapp.model.trust.CodeCheck
 import ch.brickinventoryapp.model.trust.Transcript
+import ch.brickinventoryapp.model.trust.fingerprintReadable
 import ch.brickinventoryapp.resources.R
 
 /** A match closes the dialog and needs no text; every other result trusts nothing and says why. */
@@ -57,3 +58,12 @@ internal fun titleAndText(question: CertificateUnresolved): Pair<Int, Int> = whe
     CertificateUnresolved.Kind.CODE_MISMATCH -> R.string.cert_title_code_mismatch to R.string.cert_text_code_mismatch
     CertificateUnresolved.Kind.KEY_NEW -> R.string.cert_title_key_new to R.string.cert_text_key_new
 }
+
+/** The whole fingerprint as hex in blocks of four: compared block by block, one loses one's place less than in 32 pairs. */
+internal fun fingerprintBlocks(fp: String): String = fingerprintReadable(fp).replace(":", "").chunked(BLOCK).joinToString(" ")
+
+/** The web app's „Prüfcode für die App“: the last [Transcript.NEEDED] hex characters in blocks of four. */
+internal fun checkCode(fp: String): String =
+    fingerprintReadable(fp).replace(":", "").takeLast(Transcript.NEEDED).chunked(BLOCK).joinToString(" ")
+
+private const val BLOCK = 4

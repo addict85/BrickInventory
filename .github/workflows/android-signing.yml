@@ -85,24 +85,18 @@ jobs:
           REAL: ${{ inputs.real }}
           ROUTE: ${{ vars.ANDROID_SIGNIERWEG }}
           BUNDLE_KEY: ${{ vars.ANDROID_AAB_SCHLUESSEL }}
-          SIGNING_STRICT: ${{ vars.ANDROID_SIGNING_STRICT }}
           TAG: ${{ inputs.tag }}
           APK_EXPECTED: ${{ inputs.sha256_apk }}
           AAB_EXPECTED: ${{ inputs.sha256_aab }}
         run: bash .github/scripts/release/sign-route.sh
-      # Only this step names the signing secrets, and only in the environment release.
-      - name: Release-Schlüssel bereitstellen
-        if: inputs.real && steps.route.outputs.route == 'secret'
+      # Only this step names a signing secret, and only the upload key: the app signing key is never in GitHub.
+      - name: Upload-Schlüssel bereitstellen
+        if: inputs.real
         env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KS_PASS: ${{ secrets.KEYSTORE_PASSWORT }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASS: ${{ secrets.KEY_PASSWORT }}
           UPLOAD_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
           UPLOAD_KS_PASS: ${{ secrets.UPLOAD_KEYSTORE_PASSWORT }}
           UPLOAD_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
           UPLOAD_PASS: ${{ secrets.UPLOAD_KEY_PASSWORT }}
-          BUNDLE_KEY: ${{ steps.route.outputs.bundle_key }}
         run: bash .github/scripts/release/release-keys.sh
       - name: Signieren
         id: signed
@@ -111,7 +105,6 @@ jobs:
           TAG: ${{ inputs.tag }}
           COMMIT: ${{ inputs.commit }}
           ROUTE: ${{ steps.route.outputs.route }}
-          BUNDLE_KEY: ${{ steps.route.outputs.bundle_key }}
           UPLOAD_EXPECTED: ${{ vars.ANDROID_UPLOAD_ZERT_SHA256 }}
         run: bash .github/scripts/release/sign.sh
       # Only the result moves on, not the key.

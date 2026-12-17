@@ -20,7 +20,7 @@ async function adminWithFactor(_req, uid) {
 
 /**
  * Password and second factor of another account only apply after the deadline
- * (src/account/adminActions.ts). Tests that need the effect now move the deadline
+ * (src/account/admin/adminActions.ts). Tests that need the effect now move the deadline
  * into the past and run the cleanup run, as the hourly job would.
  *
  * @param {(path: string) => any} _req
@@ -30,7 +30,7 @@ async function adminWithFactor(_req, uid) {
  */
 async function takeoverNow(_req, db, target) {
   await db.run(`UPDATE admin_takeovers SET effective_at = NOW() - INTERVAL '1 minute' WHERE target_id = $1`, [target]);
-  return _req('src/account/adminActions.js').runDueTakeoversFrom();
+  return _req('src/account/admin/adminActions.js').runDueTakeoversFrom();
 }
 
 module.exports = { adminWithFactor, takeoverNow };

@@ -6,6 +6,7 @@ import ch.brickinventoryapp.data.testing.testHouseholdRepository
 import ch.brickinventoryapp.dataapi.account.HouseholdRepository
 import ch.brickinventoryapp.model.domain.InvitationView
 import ch.brickinventoryapp.model.outcome.Outcome
+import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.state.testing.TestServices
 import ch.brickinventoryapp.state.testing.shown
 import ch.brickinventoryapp.uistate.Load
@@ -49,7 +50,7 @@ class HouseholdOfflineTest {
         }
     }
 
-    private fun vm() = t.track(HouseholdViewModel(t.session, t.filter(), t.sync, repository())).shown { it.householdState }
+    private fun vm() = t.track(HouseholdViewModel(t.session, t.filter(), t.sync, repository(), Clock.System)).shown { it.householdState }
 
     @Before
     fun setUp() {

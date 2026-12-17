@@ -1,7 +1,7 @@
 /**
  * Password change against a real database and a real session store.
  *
- * Counter-checks (08.12.2026), in endAccesses() (src/account/accounts.ts):
+ * Counter-checks (08.12.2026), in endAccesses() (src/account/accounts/accounts.ts):
  *   A  endAllSessions() removed → red: “the admin reset throws out the taken-over window”, “the own
  *      password change throws out the other windows”, “resetting via link ends sessions and tokens”
  *   B  revokeAllTokens() removed → red: “bearer tokens of the account expire along with it”,
@@ -94,7 +94,7 @@ test('a password change ends sessions AND tokens — against a real store', { co
         body: JSON.stringify({ password: 'neuesPasswort1', admin_password: 'altesPasswort1' }),
       });
       assert.equal(r.status, 200, await r.text());
-      // Announced (src/account/adminActions.ts); what counts here is what follows on taking effect.
+      // Announced (src/account/admin/adminActions.ts); what counts here is what follows on taking effect.
       assert.equal(await takeoverNow(_req, db, victimId), 1);
 
       // THE point of the file: the session is really gone, not just “the DELETE
@@ -153,7 +153,7 @@ test('a password change ends sessions AND tokens — against a real store', { co
       assert.equal(await userForToken(tok), null, 'A token on another device must not survive the password change');
     });
 
-    // Counter-check (measured 11.11.2026): in setPasswordBack (src/account/accounts.ts)
+    // Counter-check (measured 11.11.2026): in setPasswordBack (src/account/accounts/accounts.ts)
     // `await endAccesses(uid)` deleted → red here (session and token stay).
     await t.test('resetting via link ends sessions and tokens', async () => {
       const { tokenDigest, createToken, userForToken } = _req('src/account/deviceAuth/deviceToken.js');
@@ -198,7 +198,7 @@ test('a password change ends sessions AND tokens — against a real store', { co
       const victim = await signIn('pw_opfer', 'perLinkGesetzt12');
       assert.match(await put(victim.cookie, chefId), /^403 /, 'only for admins');
       assert.ok(
-        await _req('src/account/passwordHash.js').passwordFits(
+        await _req('src/account/credentials/passwordHash.js').passwordFits(
           'nochNeuer1234',
           (await db.get('SELECT password_hash FROM users WHERE id = $1', [chefId])).password_hash,
         ),

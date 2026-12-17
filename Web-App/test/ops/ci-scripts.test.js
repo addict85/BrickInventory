@@ -18,6 +18,10 @@
  *   J  web-changes.sh: `shared/|` removed from PATTERN → red “a change under shared/ runs the suite”
  *   K  compose-images.sh: `@sha256` → `@sha512` in the sed pattern → red “the pinned images are read”;
  *      (06.12.2026) the line reading Dockerfile.postgres deleted → red: the same check (no image found)
+ *   L  (17.12.2026, not yet run) sign-route.sh: the `secret)` branch back to a warning → red “the app key as a
+ *      secret stops the release”; release-keys.sh writing signing.jks from KEYSTORE_BASE64 again → red “without
+ *      the upload key nothing is signed” (the file exists); env-protected.sh without the `$WAIT` condition → red
+ *      “a wait timer of 30 minutes stands in for a second reviewer”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -61,7 +65,7 @@ test('a tag is signed only while main requires pull requests, checks and no forc
 });
 
 test('the environment needs a reviewer, no admin bypass and only the branch main', t => {
-  const run = (bypass, policies = 'branch:main', selfReview = true, reviewers = [{}]) =>
+  const run = (bypass, policies = 'branch:main', selfReview = true, reviewers = [{}], extra = []) =>
     W.runScript(t, 'release/env-protected.sh', {
       env: { ENVIRONMENT: 'release' },
       bin: W.ghAnswering(t, {
@@ -69,7 +73,7 @@ test('the environment needs a reviewer, no admin bypass and only the branch main
         'environments/release': JSON.stringify({
           can_admins_bypass: bypass,
           deployment_branch_policy: { custom_branch_policies: true },
-          protection_rules: [{ type: 'required_reviewers', prevent_self_review: selfReview, reviewers }],
+          protection_rules: [{ type: 'required_reviewers', prevent_self_review: selfReview, reviewers }, ...extra],
         }),
       }),
     });
@@ -82,6 +86,51 @@ test('the environment needs a reviewer, no admin bypass and only the branch main
   const own = run(false, 'branch:main', false);
   assert.equal(own.status, 0, 'self-review is allowed');
   assert.match(own.stdout, /::warning title=Selbstfreigabe::/);
+  const waiting = run(false, 'branch:main', false, [{}], [{ type: 'wait_timer', wait_timer: 60 }]);
+  assert.equal(waiting.status, 0, waiting.log);
+  assert.doesNotMatch(waiting.stdout, /Selbstfreigabe/, 'a wait timer of 30 minutes stands in for a second reviewer');
+  const short = run(false, 'branch:main', false, [{}], [{ type: 'wait_timer', wait_timer: 5 }]);
+  assert.match(short.stdout, /::warning title=Selbstfreigabe::/, 'five minutes are no time to notice');
+});
+
+// The server trusts the app signature via key attestation: the app key never lies in GitHub.
+test('a real release signs the APK offline and the bundle only with the upload key', t => {
+  const route = env =>
+    W.runScript(t, 'release/sign-route.sh', {
+      env: { REAL: 'true', TAG: 'android-v1', APK_EXPECTED: 'a', AAB_EXPECTED: 'b', ROUTE: '', BUNDLE_KEY: '', ...env },
+      bin: W.ghAnswering(t, { 'releases?per_page=100': 'signiert-android-v1', 'release download': '' }),
+    });
+  const plain = route({});
+  assert.equal(plain.status, 0, plain.log);
+  assert.deepEqual(plain.out, { route: 'offline', bundle_key: 'upload' }, 'without a variable the route is offline');
+  const secret = route({ ROUTE: 'secret' });
+  assert.notEqual(secret.status, 0, 'the app key as a secret stops the release');
+  assert.match(secret.stdout, /KEYSTORE_BASE64/);
+  assert.deepEqual(secret.out, {});
+  assert.notEqual(route({ BUNDLE_KEY: 'app' }).status, 0, 'a bundle with the app key stops the release');
+  assert.notEqual(route({ ROUTE: 'cloud' }).status, 0, 'an unknown route');
+
+  const keys = env => W.runScript(t, 'release/release-keys.sh', { env });
+  const appKeyOnly = {
+    KEYSTORE_BASE64: Buffer.from('app-key').toString('base64'),
+    KS_PASS: 'p',
+    KEY_ALIAS: 'a',
+    KEY_PASS: 'p',
+  };
+  const missing = keys(appKeyOnly);
+  assert.notEqual(missing.status, 0, 'without the upload key nothing is signed');
+  assert.match(missing.stdout, /Upload-Schlüssel fehlt/);
+  assert.equal(fs.existsSync(path.join(missing.dir, 'keys', 'signing.jks')), false, 'the app key is never written');
+  const upload = keys({
+    ...appKeyOnly,
+    UPLOAD_BASE64: Buffer.from('upload-key').toString('base64'),
+    UPLOAD_KS_PASS: 'p',
+    UPLOAD_ALIAS: 'u',
+    UPLOAD_PASS: 'p',
+  });
+  assert.equal(upload.status, 0, upload.log);
+  assert.equal(fs.readFileSync(path.join(upload.dir, 'keys', 'upload.jks'), 'utf8'), 'upload-key');
+  assert.equal(fs.existsSync(path.join(upload.dir, 'keys', 'signing.jks')), false, 'the app key is never written');
 });
 
 test('only a real tag on the built commit, lying on main, is signed', t => {
@@ -111,7 +160,12 @@ test('the checksums come only from the one green handover of the build run', t =
   const read = (jobs, note, env = {}, extra = {}) =>
     W.runScript(t, 'release/handover-sums.sh', {
       env: { RUN: '99', TAG: 'android-v1', ...env },
-      bin: W.ghAnswering(t, { 'actions/runs/99/jobs': jobs, 'check-runs/55/annotations': note, ...extra }),
+      bin: W.ghAnswering(t, {
+        'actions/runs/99/jobs': jobs,
+        'check-runs/55/annotations': note,
+        releases: 'signiert-android-v1\n',
+        ...extra,
+      }),
     });
   const ok = read('55', `apk=${a} aab=${b}`);
   assert.equal(ok.status, 0, ok.log);
@@ -123,6 +177,8 @@ test('the checksums come only from the one green handover of the build run', t =
   const offline = read('55', `apk=${a} aab=${b}`, { SIGNING_ROUTE: 'offline' }, { releases: 'android-v0\n' });
   assert.notEqual(offline.status, 0, 'offline without signed files goes on');
   assert.match(offline.summary, /signiert-android-v1/);
+  const unset = read('55', `apk=${a} aab=${b}`, {}, { releases: 'android-v0\n' });
+  assert.notEqual(unset.status, 0, 'without a variable the route is offline too');
   assert.equal(
     read('55', `apk=${a} aab=${b}`, { SIGNING_ROUTE: 'offline' }, { releases: 'signiert-android-v1-2\n' }).status,
     0,

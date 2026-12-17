@@ -13,6 +13,11 @@ export const CODE_TTL_MS = 15 * 60 * 1000;
 export const CODE_ATTEMPTS = 5;
 /** A guest session unused this long ends; prove_share() in migration 0156 holds the same. */
 export const SESSION_IDLE_MS = 30 * 86_400_000;
+/** An app session without a device key (older apps) can be copied off the device and used elsewhere: it ends
+ * sooner, until REQUEST_PROOF_REQUIRED_FROM ends such sessions altogether. */
+export const UNBOUND_IDLE_MS = 7 * 86_400_000;
+/** A proof's nonce is remembered this long: longer than the ±120 s a proof's time may differ. */
+export const PROOF_NONCE_MIN = 5;
 /** Use is written at most this often per session, not on every list call. */
 export const TOUCH_EVERY_MS = 60 * 60 * 1000;
 export const ACTIVE_SHARES_MAX = 50;

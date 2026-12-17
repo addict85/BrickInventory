@@ -67,7 +67,7 @@ test('forgot password removes foreign access', { concurrency: 1 }, async t => {
     `UPDATE users SET new_email = $2, new_email_token = 'x', new_email_until = NOW() + INTERVAL '1 day' WHERE id = $1`,
     [V, `boese-${P}@example.org`],
   );
-  const K_ = _req('src/account/accounts.js');
+  const K_ = _req('src/account/accounts/accounts.js');
   const H = _req('src/household/household.js');
   const { inSystemContext } = _req('src/infra/accountContext.js');
   const mainAccountsOf = () => inSystemContext('test', () => H.householdOf(A)).then(h => h.memberIds.includes(V));

@@ -11,8 +11,8 @@
         "db/**",
         "startup/**",
         "clients/**",
-        "!src/account/bcryptPool.ts",
-        "!src/account/passwordHash.ts"
+        "!src/account/credentials/bcryptPool.ts",
+        "!src/account/credentials/passwordHash.ts"
       ]
     },
     {
@@ -116,7 +116,7 @@
       "path": "./biome/view-state.grit",
       "includes": [
         "public/js/**",
-        "!public/js/core/state.js",
+        "!public/js/core/state-store.js",
         "!public/js/app.bundle.js",
         "!public/js/share.bundle.js",
         "!public/js/logviewer.js"
@@ -155,7 +155,7 @@
         "public/js/**",
         "!public/js/generic/api.js",
         "!public/js/generic/api-raw.js",
-        "!public/js/core/state.js",
+        "!public/js/core/state-store.js",
         "!public/js/theme-boot.js",
         "!public/js/logviewer.js"
       ]
@@ -315,7 +315,17 @@
       }
     },
     {
-      "includes": ["server.ts", "src/**", "routes/**", "startup/**", "scripts/**", "public/js/**"],
+      "includes": [
+        "server.ts",
+        "src/**",
+        "routes/**",
+        "startup/**",
+        "jobs/**",
+        "db/**",
+        "clients/**",
+        "scripts/**",
+        "public/js/**"
+      ],
       "linter": {
         "rules": {
           "complexity": {
@@ -373,7 +383,7 @@
       }
     },
     {
-      "includes": ["jobs/**", "!jobs/jobWorker.ts"],
+      "includes": ["jobs/**"],
       "linter": {
         "rules": {
           "style": {
@@ -429,21 +439,6 @@
               "level": "error",
               "options": {
                 "maxLines": 160
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "includes": ["public/js/generic/actions.js"],
-      "linter": {
-        "rules": {
-          "complexity": {
-            "noExcessiveLinesPerFunction": {
-              "level": "error",
-              "options": {
-                "maxLines": 280
               }
             }
           }

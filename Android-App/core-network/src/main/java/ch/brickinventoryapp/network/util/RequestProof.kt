@@ -1,7 +1,11 @@
 package ch.brickinventoryapp.network.util
 
+import ch.brickinventoryapp.model.time.Clock
+import ch.brickinventoryapp.network.di.proceedSigned
+import okhttp3.Interceptor
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
 import okio.Buffer
 import java.io.IOException
 import java.security.MessageDigest
@@ -19,7 +23,7 @@ public fun interface RequestSigner {
 }
 
 /** The server's clock as its Date header shows it: a proof must lie within two minutes of it, the device's may not. */
-public class ServerClock(private val local: () -> Long = System::currentTimeMillis) {
+public class ServerClock(private val local: () -> Long = Clock.System::now) {
     private val offset = AtomicLong(0)
 
     public fun nowSeconds(): Long = (local() + offset.get()) / MILLIS
@@ -49,9 +53,11 @@ internal object RequestProof {
         return request.newBuilder().method(request.method, bytes.toRequestBody(body.contentType())).build()
     }
 
-    /** [request] with the proof, or unchanged without token or key. */
+    /** [request] with the proof, or unchanged without token or key. A share's guest session signs like a token. */
     fun signed(request: Request, basePath: String, signer: RequestSigner, clock: ServerClock): Request {
-        val token = request.header("Authorization")?.removePrefix("Bearer ")?.takeIf { it.isNotBlank() } ?: return request
+        val auth = request.header("Authorization") ?: return request
+        val token = (if (auth.startsWith(SHARE)) auth.removePrefix(SHARE) else auth.removePrefix("Bearer "))
+            .takeIf { it.isNotBlank() } ?: return request
         val ts = clock.nowSeconds()
         val nonce = URL.encodeToString(ByteArray(NONCE_BYTES).also(random::nextBytes))
         val body = URL.encodeToString(sha256(Buffer().also { request.body?.writeTo(it) }.readByteArray()))
@@ -85,8 +91,26 @@ internal object RequestProof {
 
     private fun hex(bytes: ByteArray): String = bytes.joinToString("") { "%02x".format(it) }
 
+    const val SHARE: String = "Share "
     private const val VERSION = 2
     private const val NONCE_BYTES = 18
     private val URL = Base64.getUrlEncoder().withoutPadding()
     private val random = SecureRandom()
+}
+
+/**
+ * Signs a share's guest requests (`Authorization: Share …`) with the key [signerFor] names for the guest token, as
+ * ServerGuard signs the account's; a token without a key (a share confirmed by an older app) goes out unsigned.
+ * A share server has no base path: the link names only the host.
+ */
+public class GuestProof(
+    private val signerFor: (token: String) -> RequestSigner?,
+    private val clock: ServerClock = ServerClock(),
+) : Interceptor {
+    override fun intercept(chain: Interceptor.Chain): Response {
+        val request = chain.request()
+        val token = request.header("Authorization")?.takeIf { it.startsWith(RequestProof.SHARE) }?.removePrefix(RequestProof.SHARE)
+        val signer = token?.let(signerFor) ?: return chain.proceed(request)
+        return proceedSigned(chain, RequestProof.buffered(request), "", signer, clock)
+    }
 }

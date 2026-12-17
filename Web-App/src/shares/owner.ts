@@ -39,7 +39,11 @@ export interface ShareInput {
   language?: Language | undefined;
 }
 
-function asOwnerView(k: SharesContext, r: ShareRow & { devices?: number }, log: AccessEntry[]) {
+function asOwnerView(
+  k: SharesContext,
+  r: ShareRow & { devices?: number; unbound_devices?: number },
+  log: AccessEntry[],
+) {
   return {
     id: r.id,
     email: r.email,
@@ -54,6 +58,7 @@ function asOwnerView(k: SharesContext, r: ShareRow & { devices?: number }, log: 
     last_opened_at: r.last_opened_at,
     status: shareStatus(r, k.clock.now()),
     devices: r.devices ?? 0,
+    unbound_devices: r.unbound_devices ?? 0,
     recent: recentOf(log, r.id).map(e => ({
       occurred_at: e.occurred_at,
       event: asEvent(e.event),

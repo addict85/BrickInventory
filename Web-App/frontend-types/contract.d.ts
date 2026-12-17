@@ -2909,6 +2909,7 @@ export type Share = {
   last_opened_at: string | null;
   status: ShareStatus;
   devices: number;
+  unbound_devices?: number;
   recent: ShareAccess[];
   [field: string]: unknown;
 };

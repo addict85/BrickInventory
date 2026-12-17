@@ -30,6 +30,11 @@ public data class RedeemUiState(
     val pinStart: String? = null,
     /** How the last check code fitted; null before the first try. */
     val pinCheck: Transcript? = null,
+    /**
+     * The link's server is the account's own, a known share's, or one the guest said yes to; false: it is named as a
+     * foreign server first and nothing is sent; null while that is being looked up.
+     */
+    val hostTrusted: Boolean? = true,
 ) {
     /** The host is this device or a private network: the screen says so beside the address. */
     val local: Boolean get() = isLocalAddress(host)
@@ -48,11 +53,21 @@ public class RedeemViewModel @Inject constructor(
     // Taken once: the ViewModel outlives rotation, and after process death the step says to open the link again.
     private val link = links.take(saved.toRoute<ShareTarget.Redeem>().linkId)
     private val _state = MutableStateFlow(
-        RedeemUiState(host = link?.host.orEmpty(), problem = ShareProblem.LinkLost.takeIf { link == null }),
+        RedeemUiState(
+            host = link?.host.orEmpty(),
+            problem = ShareProblem.LinkLost.takeIf { link == null },
+            hostTrusted = null,
+        ),
     )
     public val state: StateFlow<RedeemUiState> = _state.asStateFlow()
 
     init {
+        link?.let { l ->
+            viewModelScope.launch {
+                val known = shares.hostKnown(l.host)
+                _state.update { it.copy(hostTrusted = it.hostTrusted == true || known) }
+            }
+        }
         // A link confirmed before opens its share; another code mail would only bother the invited person.
         link?.let { l -> viewModelScope.launch { shares.find(l.host, l.token)?.let { id -> _state.update { it.copy(confirmed = id) } } } }
         link?.fp?.let { fp ->
@@ -71,9 +86,16 @@ public class RedeemViewModel @Inject constructor(
         }
     }
 
+    /** The guest's yes to the foreign server the link names; only then may the code step send anything there. */
+    public fun trustHost() {
+        val link = link ?: return
+        _state.update { it.copy(hostTrusted = true) }
+        viewModelScope.launch { shares.trustHost(link.host) }
+    }
+
     public fun requestCode() {
         val link = link ?: return
-        if (_state.value.busy) return
+        if (_state.value.busy || _state.value.hostTrusted != true) return
         _state.update { it.copy(busy = true, problem = null) }
         viewModelScope.launch {
             val r = shares.requestCode(link.host, link.fp, link.token)

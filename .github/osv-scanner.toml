@@ -1,0 +1,7 @@
+# Exceptions for OSV-Scanner (security.yml, job osv-scanner). Each with a reason and an expiry, like
+# .github/trivy-operation.yaml; an expired entry counts again. Format:
+#
+# [[IgnoredVulns]]
+# id = "GHSA-xxxx-xxxx-xxxx"
+# ignoreUntil = 2027-01-31
+# reason = "Only in a dev dependency of the test runner; no fix released yet."

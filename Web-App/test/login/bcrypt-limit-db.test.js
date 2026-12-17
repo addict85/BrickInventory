@@ -1,6 +1,6 @@
 /**
  * At most as many concurrent bcrypt runs as the barrier allows
- * (src/account/bcryptLimit.ts); behind it a bounded queue with a
+ * (src/account/credentials/bcryptLimit.ts); behind it a bounded queue with a
  * deadline, everything beyond gets 503 server_busy at login. (A signed-in
  * session checks no password any more, docs/SICHERHEIT.md.)
  *
@@ -32,7 +32,7 @@ const _req = buildAndRequire();
 const { noDb } = require('../helpers/db');
 const { testServer } = require('../helpers/server');
 const db = testData();
-const { newLimit, bcryptGate, BcryptOverload } = _req('src/account/bcryptLimit.js');
+const { newLimit, bcryptGate, BcryptOverload } = _req('src/account/credentials/bcryptLimit.js');
 const bcrypt = require(path.join(ROOT, 'node_modules', 'bcryptjs'));
 
 test.after(async () => {

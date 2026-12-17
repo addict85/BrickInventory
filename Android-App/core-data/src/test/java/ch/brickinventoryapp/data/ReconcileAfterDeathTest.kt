@@ -40,7 +40,8 @@ class ReconcileAfterDeathTest {
     private val edit = Editing.EditPart("3001", 5, QuantityChange(4), owner = null, base = "v1")
 
     /** The app as it starts: new objects, the database of the run before. */
-    private fun started() = Reconcile(testOfflineStore(room.stock, room.outbox, { "a" }), room.outbox, server.sender())
+    // The rows are dated 1..2 ms; the store's clock a minute later, so the outbox does not hold them as too old.
+    private fun started() = Reconcile(testOfflineStore(room.stock, room.outbox, { "a" }, clock = { 60_000L }), room.outbox, server.sender())
 
     @After
     fun tearDown() = room.close()

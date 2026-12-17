@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
@@ -152,7 +154,7 @@ public fun <T> ViewToggle(
     modifier: Modifier = Modifier,
 ) {
     if (LocalDensity.current.fontScale >= LARGE_FONT_SCALE_MIN) {
-        SegmentColumn(options, chosen, onChoice, modifier)
+        if (lowAndLarge()) ChipRow(options, chosen, onChoice, modifier) else SegmentColumn(options, chosen, onChoice, modifier)
         return
     }
     SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth()) {
@@ -225,6 +227,20 @@ private fun <T> SegmentColumn(
                 }
             }
         }
+    }
+}
+
+/**
+ * The view switch of a low window at large font: one row of radio chips, scrolling sideways. Stacked, the
+ * three segments alone took a third of a landscape phone; its width holds all three side by side.
+ */
+@Composable
+private fun <T> ChipRow(options: List<Pair<T, String>>, chosen: T, onChoice: (T) -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.small),
+    ) {
+        options.forEach { (value, text) -> ChoiceChip(text, value == chosen, { onChoice(value) }) }
     }
 }
 

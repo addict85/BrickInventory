@@ -137,8 +137,7 @@
     <!-- ══════════════ Gallery screen ══════════════ -->
     <string name="gallery_search_placeholder">Suchen…</string>
     <string name="gallery_no_sets">Noch keine Sets</string>
-    <string name="gallery_empty_hint">Füge dein erstes Set über die Setnummer hinzu oder scanne den Barcode auf der Schachtel. Kommen keine Angaben dazu, fehlt dem Server vielleicht noch der Rebrickable-Schlüssel. Den trägt die Person ein, die den Server verwaltet.</string>
-    <string name="gallery_empty_hint_admin">Füge dein erstes Set über die Setnummer hinzu oder scanne den Barcode auf der Schachtel. Kommen keine Angaben dazu, fehlt dem Server vielleicht noch der kostenlose Rebrickable-Schlüssel. Prüfen unter Mehr → Server-Verwaltung → Rebrickable.</string>
+    <string name="gallery_empty_hint">Füge dein erstes Set hinzu – Setnummer eintippen oder den Barcode auf der Schachtel scannen.</string>
     <string name="gallery_add_first">Erstes Set hinzufügen</string>
     <string name="gallery_no_results">Keine Treffer für „%1$s“</string>
     <string name="gallery_quantity_badge">×%1$d</string>
@@ -473,7 +472,7 @@
     <string name="main_menu_change_server">Server ändern</string>
     <string name="vm_settings_saved">Einstellungen gespeichert</string>
     <!-- The set-number check when the server cannot ask its catalog source (EntryViewModel.catalogUnavailable). -->
-    <string name="vm_catalog_key_missing">Der Server kann %1$s nicht nachschlagen: Es ist kein Rebrickable-Schlüssel eingerichtet. Gib die Angaben von Hand ein.</string>
+    <string name="vm_catalog_key_missing">Der Server kann %1$s nicht nachschlagen: Es ist noch kein Rebrickable-Schlüssel eingerichtet. Ein Admin trägt ihn unter Mehr → Server-Verwaltung → Rebrickable ein. Gib die Angaben bis dahin von Hand ein.</string>
     <string name="vm_catalog_throttled">Rebrickable bremst gerade die Abfragen. Versuche es in einer Minute wieder oder gib %1$s von Hand ein.</string>
     <string name="vm_catalog_unreachable">Der Server erreicht Rebrickable gerade nicht. Versuche es später wieder oder gib %1$s von Hand ein.</string>
     <string name="vm_catalog_not_loaded">Der Katalog des Servers ist noch nicht geladen. Gib %1$s von Hand ein.</string>
@@ -1052,18 +1051,18 @@
     <string name="cert_title_first_contact">Diesem Server vertrauen?</string>
     <string name="cert_title_unknown">Unbekanntes Zertifikat</string>
     <string name="cert_title_changed">Das Zertifikat des Servers hat sich geändert</string>
-    <string name="cert_text_first_contact_type">Erste Verbindung zu %1$s – ein falsches Zertifikat sähe gleich aus. Scanne den QR-Code der Web-App (Menü unter deinem Namen → Android-App).</string>
-    <string name="cert_first_contact_input">Im Browser am Computer: Schloss neben der Adresse → Zertifikatdetails → oberstes Zertifikat → „Öffentlicher Schlüssel, SHA-256“. Die letzten 32 Zeichen abtippen; Doppelpunkte und Leerzeichen sind egal.</string>
-    <string name="cert_text_unknown">Das Zertifikat von %1$s ist selbst ausgestellt oder stammt von deiner eigenen Stelle. Bestätige es mit dem QR-Code aus der Web-App.</string>
+    <string name="cert_text_first_contact_type">Erste Verbindung zu %1$s. Damit niemand dazwischen sitzt, bestätige den Server einmal mit dem QR-Code aus der Web-App.</string>
+    <string name="cert_first_contact_input">Ohne Kamera: Der Browser am Computer zeigt in den Zertifikatdetails dieser Seite beim obersten Zertifikat den «Öffentlichen Schlüssel (SHA-256)». Die letzten 32 Zeichen hier abtippen; Doppelpunkte und Leerzeichen sind egal.</string>
+    <string name="cert_text_unknown">%1$s nutzt ein selbst erstelltes Zertifikat. Damit niemand dazwischen sitzt, bestätige es einmal mit dem QR-Code aus der Web-App.</string>
     <string name="cert_text_changed">%1$s zeigt ein anderes Zertifikat als bisher; es wurde nichts gesendet. Nimm es nur an, wenn du den Server selbst umgestellt hast.</string>
-    <string name="cert_previous">Bisher bestätigt</string>
+    <string name="cert_previous">Bisher bestätigter Prüfcode</string>
     <string name="cert_trust">Diesem Zertifikat vertrauen</string>
     <string name="cert_trust_new">Neues Zertifikat annehmen</string>
-    <string name="cert_title_key_new">Der Server hat einen neuen Schlüssel</string>
-    <string name="cert_text_key_new">%1$s hat einen neuen Schlüssel; es wurde nichts gesendet. Nach einer Erneuerung ist das normal, sonst nimm ihn nicht an.</string>
+    <string name="cert_title_key_new">Der Server hat ein neues Zertifikat</string>
+    <string name="cert_text_key_new">%1$s zeigt ein neues Zertifikat; es wurde nichts gesendet. Nach einer Erneuerung ist das normal – bestätige es mit einem neuen QR-Code.</string>
     <string name="cert_user_ca">Stattdessen eine auf dem Gerät installierte Zertifizierungsstelle verwenden</string>
-    <string name="cert_changed_input">In der Web-App im Menü unter deinem Namen → Android-App → Server-Zertifikat steht der Prüfcode (32 Zeichen, z. B. 3FA2 81C0…). Hier abtippen; Leerzeichen sind egal.</string>
-    <string name="cert_key_new_input">Im Browser am Computer: Zertifikatdetails → unterstes Zertifikat (das des Servers) → „Öffentlicher Schlüssel, SHA-256“. Die letzten 32 Zeichen des neuen Werts abtippen; Doppelpunkte sind egal.</string>
+    <string name="cert_changed_input">In der Web-App im Menü unter deinem Namen → Android-App → Server-Zertifikat steht der «Prüfcode für die App» (32 Zeichen in Viererblöcken, z. B. 3FA2 81C0 …). Hier abtippen; Leerzeichen sind egal.</string>
+    <string name="cert_key_new_input">Ohne Kamera: Der Browser am Computer zeigt in den Zertifikatdetails dieser Seite beim untersten Zertifikat (dem des Servers) den «Öffentlichen Schlüssel (SHA-256)». Die letzten 32 Zeichen hier abtippen; Doppelpunkte und Leerzeichen sind egal.</string>
     <string name="cert_changed_qr">Oder einen neuen QR-Code aus der Web-App scannen.</string>
     <string name="cert_scan_qr">QR-Code scannen</string>
     <string name="cert_manual_compare">Ohne QR-Code: Fingerabdruck abtippen</string>
@@ -1074,7 +1073,7 @@
     <string name="cert_scan_not_code">Das ist kein QR-Code der Web-App. Scanne den Code im Menü unter deinem Namen → Android-App.</string>
     <string name="cert_scan_without_leaf">Dieser QR-Code nennt kein Server-Zertifikat: Die Web-App läuft ohne https oder ist älter als die App. Vergleiche ohne QR-Code.</string>
     <string name="cert_scan_unknown_version">Diesen Zertifikats-Code kennt diese App-Version nicht. Aktualisiere die App oder vergleiche den Fingerabdruck von Hand.</string>
-    <string name="cert_unknown_input">In der Web-App im Menü unter deinem Namen → Android-App → Server-Zertifikat steht der Prüfcode (32 Zeichen, z. B. 3FA2 81C0…). Hier abtippen; Leerzeichen sind egal.</string>
+    <string name="cert_unknown_input">In der Web-App im Menü unter deinem Namen → Android-App → Server-Zertifikat steht der «Prüfcode für die App» (32 Zeichen in Viererblöcken, z. B. 3FA2 81C0 …). Hier abtippen; Leerzeichen sind egal.</string>
     <string name="cert_input_wrong">Das passt nicht zum Fingerabdruck dieses Servers.</string>
     <string name="cert_input_too_short">Zeichen bisher: %1$d von %2$d.</string>
     <string name="cert_input_counter">%1$d/%2$d</string>
@@ -1230,7 +1229,10 @@
     <string name="outbox_held_title">Nicht übernommen</string>
     <string name="outbox_held_hint">Diese Änderungen hat der Server nicht übernommen. Entscheide bei jeder, was gilt; bis dahin gilt der Stand des Servers.</string>
     <string name="outbox_held_conflict">inzwischen anderswo geändert</string>
+    <string name="outbox_held_expired">zu alt, bitte prüfen</string>
+    <string name="outbox_send_as_new">Als neue Änderung senden</string>
     <string name="outbox_held_refused">vom Server nicht angenommen: %1$s</string>
+    <string name="outbox_held_forbidden">Keine Berechtigung, zum Beispiel weil die Freigabe nur lesend ist. Erneut senden ändert daran nichts – verwirf die Änderung.</string>
     <string name="outbox_server_state">Server-Stand ansehen</string>
     <string name="outbox_apply_anyway">Meine Änderung trotzdem übernehmen</string>
     <string name="outbox_retry">Erneut versuchen</string>
@@ -1572,6 +1574,10 @@
     <string name="share_redeem_text">Jemand teilt die eigene Sammlung auf %1$s mit dir, nur zum Ansehen. Damit sie sich auf diesem Gerät öffnet, schicken wir einen Code an die E-Mail-Adresse, an die die Einladung ging.</string>
     <string name="share_redeem_server">Server: %1$s</string>
     <string name="share_redeem_local">Diese Adresse liegt auf diesem Gerät oder in einem lokalen Netz. Öffne die Freigabe nur, wenn du weisst, wer von dort teilt.</string>
+    <string name="share_foreign_title">Fremder Server</string>
+    <string name="share_foreign_text">Dieser Link führt zu %1$s, nicht zu deinem eigenen Server. Was er zeigt, kommt von dort und nicht aus deiner Sammlung. Fahre nur fort, wenn du eine Einladung von diesem Server erwartest.</string>
+    <string name="share_foreign_trust">Diesem Server vertrauen</string>
+    <string name="share_foreign_cancel">Abbrechen</string>
     <string name="share_send_code">Code senden</string>
     <string name="share_code_sent">Wir haben dir einen Code per E-Mail geschickt. Er gilt 15 Minuten.</string>
     <string name="share_code_label">Code aus der E-Mail</string>

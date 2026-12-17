@@ -4,7 +4,7 @@
  * and passkey and makes the password unknown, so only "forgot password" opens the account.
  *
  * Counter-checks (measured 30.11.2026, each alone):
- *   A  in lockByLink() (src/account/adminActions.ts) endAccesses() left out → red: “the link
+ *   A  in lockByLink() (src/account/admin/adminActions.ts) endAccesses() left out → red: “the link
  *      locks the account and applies once” (the token from before still answers /auth/me)
  *   B  setPasswordHash() left out there → red: the same (the new password still signs in)
  *   C  the countAttempt() check in lockTokenAccount() left out → red: the same (second redeem 200)
@@ -122,7 +122,7 @@ test('“This wasn’t me” locks the account', { concurrency: 1 }, async t => 
       `UPDATE rate_limit_attempts SET first_at = NOW() - interval '2 days', last_at = NOW() - interval '2 days'
         WHERE key LIKE 'konto-sperren-benutzt|%'`,
     );
-    await _req('src/account/loginLimiter.js').cleanLoginCounterOn();
+    await _req('src/account/credentials/loginLimiter.js').cleanLoginCounterOn();
     const again = await call(anonymous, 'POST', '/auth/lock-account', { token: link });
     assert.deepEqual([again.status, again.body.code], [409, 'cancel_link_invalid']);
   });

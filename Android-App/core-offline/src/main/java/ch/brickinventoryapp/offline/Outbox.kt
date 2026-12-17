@@ -107,7 +107,8 @@ public interface HeldItems {
 
 /**
  * An edit the server did not take over, waiting for the user. [conflict]: a newer change elsewhere,
- * [server] its state; otherwise a refusal ([message], [httpCode]) another attempt may overcome.
+ * [server] its state; [expired]: never answered before the server forgot its key, so only a new edit may go out;
+ * otherwise a refusal ([message], [httpCode]) another attempt may overcome.
  */
 public data class HeldItem(
     val id: Long,
@@ -117,6 +118,7 @@ public data class HeldItem(
     val message: String = "",
     val httpCode: Int? = null,
     val server: EntryValues? = null,
+    val expired: Boolean = false,
 )
 
 /**

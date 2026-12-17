@@ -5,12 +5,12 @@ import { contractRouter } from '../../src/http/contractRouter';
 import { accessGuards } from '../../src/account/http/inbox';
 import type { Services } from '../../src/services';
 
-export function buildSetupRouter(d: Pick<Services, 'account' | 'profile'>) {
-  const router = contractRouter('/api/v2', accessGuards(d.account));
+export function buildSetupRouter(d: Pick<Services, 'account' | 'login' | 'accesses' | 'profile'>) {
+  const router = contractRouter('/api/v2', accessGuards(d));
 
   router.endpoint(
     'GET /api/v2/setup/state',
-    ipThrottle(d.account, 'einrichtung-stand', 120, 10 * 60 * 1000),
+    ipThrottle(d, 'einrichtung-stand', 120, 10 * 60 * 1000),
     async (req, res) => {
       res.set('Cache-Control', 'no-store');
       return await d.profile.setupStatus({ isAdmin: isAdmin(req) });

@@ -49,6 +49,11 @@ internal object SecurityModule {
     @Singleton
     fun provideRequestKey(): RequestKeyStore = KeystoreRequestKey()
 
+    /** One key per received share; as an interface for the same reason as the request key. */
+    @Provides
+    @Singleton
+    fun provideGuestKeys(): GuestKeys = KeystoreGuestKeys()
+
     /** Locked here means: the token's key is currently releasing nothing (UnlockVault). */
     @Provides
     @Singleton

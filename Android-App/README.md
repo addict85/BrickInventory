@@ -62,7 +62,7 @@ Danach:
 | `./gradlew detekt` | Kotlin-Prüfung je Modul, Funde unter `*/build/reports/detekt/detekt.txt`; rot bei jedem Fund |
 | `./gradlew ktlintCheck` / `ktlintFormat` | Nur die ktlint-Regeln (detekt-formatting, Einstellungen aus `detekt.yml`): prüfen bzw. umschreiben; `detekt` prüft sie ohnehin mit |
 | `./gradlew installDebug` | baut und installiert auf dem angeschlossenen Gerät (`adb devices`) |
-| `./gradlew clean` | löscht `app/build/` |
+| `./gradlew clean` | löscht die `build/`-Ordner aller Module (nicht `build-logic/`, das ein eigener Bau ist) |
 
 Unter Windows `gradlew.bat` statt `./gradlew` verwenden.
 
@@ -76,7 +76,9 @@ Benötigte Hosts — hinter einem restriktiven Proxy müssen diese erreichbar se
 
 - `services.gradle.org` (die Gradle-Distribution)
 - `dl.google.com` / `maven.google.com` (AGP, AndroidX, ML Kit, das SDK selbst)
-- `repo1.maven.org` (Kotlin, Retrofit, OkHttp, Coil, Hilt)
+- `maven-central.storage-download.googleapis.com` (Googles Kopie von Maven Central: Kotlin, Retrofit, OkHttp,
+  Coil, Hilt; `settings.gradle.kts` fragt sie zuerst, auch die Robolectric-Tests laden ihr Android von dort)
+- `repo.maven.apache.org` (Maven Central selbst, nur für das, was der Kopie fehlt)
 - `plugins.gradle.org` (Plugin-Auflösung)
 
 ## Erster Start

@@ -8,8 +8,10 @@ import { appApiLevel } from '../../src/http/apiVersion';
 import { kindForClient } from '../../src/inventory';
 import type { Services } from '../../src/services';
 
-export function buildTrashRouter(d: Pick<Services, 'account' | 'inventory' | 'collection' | 'config'>) {
-  const router = contractRouter('/api/v2', accessGuards(d.account));
+export function buildTrashRouter(
+  d: Pick<Services, 'account' | 'login' | 'accesses' | 'inventory' | 'collection' | 'config'>,
+) {
+  const router = contractRouter('/api/v2', accessGuards(d));
 
   /** Wiping everything at once can only be undone from a backup, so a stolen session must not
    * suffice. App tokens keep the login alone until APP_DELETION_STEP_UP_FROM: released apps send
@@ -17,7 +19,7 @@ export function buildTrashRouter(d: Pick<Services, 'account' | 'inventory' | 'co
   const guardMassDeletion = async (req: Request, res: Response) => {
     const from = d.config.appDeletionStepUpFrom;
     if (isAppToken(req) && (!from || d.account.clock.now() < from.getTime())) stepUpNotNeeded(res);
-    else await requireStepUp(d.account, req, res);
+    else await requireStepUp(d, req, res);
   };
 
   router.endpoint('GET /api/v2/trash', async req => {

@@ -48,8 +48,8 @@ test('login lock under concurrent attempts', { concurrency: 1 }, async t => {
     await db.run('DELETE FROM users WHERE id = $1', [uid]);
     await db.pool.end().catch(() => {});
   });
-  const { checkCredentials } = _req('src/account/loginCheck.js');
-  const lim = _req('src/account/loginLimiter.js');
+  const { checkCredentials } = _req('src/account/login/loginCheck.js');
+  const lim = _req('src/account/credentials/loginLimiter.js');
 
   await t.test('20 concurrent failed attempts, at most 5 checks', async () => {
     const request = { ip: '203.0.113.7', socket: {}, headers: {} };

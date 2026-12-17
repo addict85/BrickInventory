@@ -7,6 +7,7 @@ import ch.brickinventoryapp.catalog.ui.viewmodel.CatalogActions
 import ch.brickinventoryapp.model.domain.CatalogDetailView
 import ch.brickinventoryapp.model.domain.CatalogSetView
 import ch.brickinventoryapp.model.text.Message
+import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.preview.PreviewAddressRules
 import ch.brickinventoryapp.ui.preview.PreviewFrame
 import ch.brickinventoryapp.ui.preview.previewActions
@@ -66,7 +67,7 @@ private fun CatalogLoadingPreview() = PreviewFrame { Catalog(CatalogUiState(fetc
 @Preview(name = "catalog-error", widthDp = 411, heightDp = 891, locale = "de-rCH")
 @Composable
 private fun CatalogErrorPreview() = PreviewFrame(dark = true) {
-    Catalog(CatalogUiState(fetch = Load.Failure(ErrorClass.SERVER, Message.Text("Serverfehler (500)"))))
+    Catalog(CatalogUiState(fetch = Load.Failure(ErrorClass.SERVER, Message.Resource(R.string.err_server, listOf(500)))))
 }
 
 @Composable

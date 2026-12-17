@@ -1,5 +1,5 @@
 # Security checks: CodeQL (web and app), Trivy (dependencies, own images, the images from
-# compose.yaml, the app's dependencies), a ZAP baseline and a signed-in ZAP API run against a
+# compose.yaml, the app's dependencies), OSV-Scanner over the lock files, a ZAP baseline and a signed-in ZAP API run against a
 # server started here and zizmor on the workflows. Each its own job: a finding in one should not hide the others.
 # Threat model: docs/SICHERHEIT.md. `npm audit --omit=dev` runs in web-ci.yml.
 name: Sicherheit
@@ -291,3 +291,43 @@ jobs:
       - name: Bericht
         if: always()
         run: bash .github/scripts/trivy-report.sh trivy-android.txt Android-Abhängigkeiten
+
+  # A second vulnerability database beside Trivy (OSV: GitHub advisories for Maven and npm) over the
+  # app's lock files, written as for Trivy, and Web-App/package-lock.json. The docker action sees only
+  # the workspace, so the counter-check lies there. Exceptions with reason and expiry: .github/osv-scanner.toml.
+  osv-scanner:
+    name: OSV-Scanner (Lockfiles)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/android-setup
+      - name: Lockfiles schreiben
+        run: |
+          (cd Android-App && ./gradlew --no-daemon --no-configuration-cache --init-script tools/dependency-locking.init.gradle \
+            lockDependencies --write-locks && ls */gradle.lockfile)
+          mkdir -p osv-counter-check/module
+          printf '%s\n' 'org.apache.logging.log4j:log4j-core:2.14.1=releaseRuntimeClasspath' 'empty=' \
+            > osv-counter-check/module/gradle.lockfile
+      - name: Gegenprobe (muss rot sein)
+        id: counter_check
+        continue-on-error: true
+        uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+        with:
+          scan-args: |-
+            --output-file=osv-counter-check.txt
+            --lockfile=osv-counter-check/module/gradle.lockfile
+      - name: Gegenprobe war rot
+        env: { RESULT: '${{ steps.counter_check.outcome }}' }
+        run: |
+          [ "$RESULT" = failure ] && grep -q 'log4j-core' osv-counter-check.txt || { echo "::error title=OSV blind::A lock file with log4j-core 2.14.1 stayed green or unnamed ($RESULT); OSV-Scanner sees nothing."; exit 1; }
+      - name: Bekannte Lücken
+        uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+        with:
+          scan-args: |-
+            --config=.github/osv-scanner.toml
+            --lockfile=gradle.lockfile:Android-App/settings-gradle.lockfile
+            --lockfile=Web-App/package-lock.json
+            --recursive
+            Android-App

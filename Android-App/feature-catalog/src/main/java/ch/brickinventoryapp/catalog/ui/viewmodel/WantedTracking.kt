@@ -1,9 +1,9 @@
 package ch.brickinventoryapp.catalog.ui.viewmodel
 
 import ch.brickinventoryapp.catalog.ui.WantedRequest
-import ch.brickinventoryapp.dataapi.alarm.AlarmInput
 import ch.brickinventoryapp.dataapi.collection.AlarmRepository
 import ch.brickinventoryapp.dataapi.collection.WantedRepository
+import ch.brickinventoryapp.model.domain.AlarmInput
 import ch.brickinventoryapp.model.domain.WantedItemView
 import ch.brickinventoryapp.model.outcome.Outcome
 import kotlinx.coroutines.flow.Flow

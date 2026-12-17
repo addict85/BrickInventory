@@ -14343,6 +14343,10 @@
                       "web",
                       "app"
                     ]
+                  },
+                  "request_key": {
+                    "type": "string",
+                    "maxLength": 200
                   }
                 },
                 "required": [
@@ -32120,6 +32124,11 @@
             "$ref": "#/components/schemas/ShareStatus"
           },
           "devices": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "unbound_devices": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991

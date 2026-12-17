@@ -9,6 +9,7 @@ import ch.brickinventoryapp.data.token.TokenStore.Companion.NAME
 import ch.brickinventoryapp.data.token.TokenStore.Companion.ORIGIN
 import ch.brickinventoryapp.data.token.TokenStore.Companion.SIGNED_IN_AT
 import ch.brickinventoryapp.data.token.TokenStore.Companion.SIGNED_IN_SECRET
+import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.network.util.NetworkPolicy
 
 /**
@@ -21,10 +22,11 @@ internal class TokenWriter(
     private val mirrors: TokenMirrors,
     private val tokenLimit: TokenLimit,
     private val signIn: SignInExpiry,
+    private val clock: Clock = Clock.System,
 ) : SessionEnd {
     /** A sign-in: bound to the current server, dated now. */
     suspend fun signedIn(token: String): Unit = tokenLimit.write {
-        write(token, NetworkPolicy.origin(mirrors.serverUrlNow()), loggedInAt = System.currentTimeMillis())
+        write(token, NetworkPolicy.origin(mirrors.serverUrlNow()), loggedInAt = clock.now())
     }
 
     /** Origin as in the guard: without binding none, then nothing swaps. */
@@ -47,7 +49,7 @@ internal class TokenWriter(
         val secret = disk.encryptToken(token)
         val originSecret = origin?.let { disk.encryptDetail(ORIGIN, it) }
         val datum = loggedInAt ?: previousToken?.let { old ->
-            (signIn.read(disk.readPrefs(), old, System.currentTimeMillis()) as? LoginStatus.At)?.ms
+            (signIn.read(disk.readPrefs(), old, clock.now()) as? LoginStatus.At)?.ms
         }
         // Not carried over (tampered): the old seal stays, does not match, and the next start signs out.
         val sealed = datum?.let { signIn.seal(it, token) }
