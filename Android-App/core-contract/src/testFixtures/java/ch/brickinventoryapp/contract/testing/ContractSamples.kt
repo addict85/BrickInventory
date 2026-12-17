@@ -4466,6 +4466,7 @@ fun testShare(
     lastOpenedAt: String? = null,
     status: ShareStatus = ShareStatus.ACTIVE,
     devices: Int = 0,
+    unboundDevices: Int = 0,
     recent: List<ShareAccess> = emptyList(),
 ): Share = Share(
     id = id,
@@ -4481,6 +4482,7 @@ fun testShare(
     lastOpenedAt = lastOpenedAt,
     status = status,
     devices = devices,
+    unboundDevices = unboundDevices,
     recent = recent,
 )
 

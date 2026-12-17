@@ -1580,6 +1580,7 @@ window.I18N_DE = {
   'shares.last_opened': 'zuletzt geöffnet {date}',
   'shares.never_opened': 'noch nicht geöffnet',
   'shares.devices': 'Geräte: {n}',
+  'shares.unbound_devices': 'davon {n} ohne Geräteschlüssel (ältere App, Zugang läuft nach 7 Tagen ohne Nutzung ab)',
   'shares.with_prices': 'mit Kaufpreisen',
   'shares.extend': 'Verlängern (90 Tage)',
   'shares.extended': 'Freigabe verlängert bis {date}.',

@@ -1154,8 +1154,10 @@ CREATE TABLE share_sessions (
   client text NOT NULL,
   created_at timestamp with time zone NOT NULL DEFAULT now(),
   last_used_at timestamp with time zone NOT NULL DEFAULT now(),
+  request_key text,
   CONSTRAINT share_sessions_client_check CHECK ((client = ANY (ARRAY['web'::text, 'app'::text]))),
   CONSTRAINT share_sessions_pkey PRIMARY KEY (session_hash),
+  CONSTRAINT share_sessions_request_key_check CHECK ((request_key ~ '^[A-Za-z0-9+/]{80,200}={0,2}$'::text)),
   CONSTRAINT share_sessions_session_hash_check CHECK ((session_hash ~ '^[0-9a-f]{64}$'::text)),
   CONSTRAINT share_sessions_share_id_fkey FOREIGN KEY (share_id) REFERENCES shares(id) ON DELETE CASCADE
 );

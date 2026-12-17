@@ -26,7 +26,13 @@ export function buildShareGuestRouter(d: Pick<Services, 'shares' | 'config'>) {
   /** The web gets the session as a cookie it cannot read; the app as a value it stores encrypted. */
   router.endpoint('POST /api/v2/share/confirm', async (req, res) => {
     const client = req.input.client ?? 'web';
-    const { secret, guest: g } = await d.shares.confirmShare(req.input.token, req.input.code, req.ip ?? '', client);
+    const { secret, guest: g } = await d.shares.confirmShare(
+      req.input.token,
+      req.input.code,
+      req.ip ?? '',
+      client,
+      req.input.request_key,
+    );
     if (client === 'app') return { share: guestInfo(g), guest_token: secret };
     res.cookie(guestCookieName(d.config), guestCookieValue(secret), guestCookieOptions(d.config, g.expiresAt));
     return { share: guestInfo(g) };

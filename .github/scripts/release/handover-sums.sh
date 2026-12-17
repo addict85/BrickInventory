@@ -21,8 +21,8 @@ if [ -z "$APK" ] || [ -z "$AAB" ]; then
 fi
 { echo "sha256_apk=$APK"; echo "sha256_aab=$AAB"; } >> "$GITHUB_OUTPUT"
 
-# Signing offline: the approval in release only needs to come once the signed files are there.
-if [ "${SIGNING_ROUTE:-}" = offline ]; then
+# The APK is signed offline (the only real route): the approval in release only needs to come once it is there.
+if [ "${SIGNING_ROUTE:-offline}" = offline ]; then
   PATTERN="^signiert-$(printf '%s' "$TAG" | sed 's/[.]/\\./g')(-[0-9]+)?\$"
   if ! gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
        --jq '.[] | select(.prerelease and (.draft | not)) | .tag_name' | grep -Eq "$PATTERN"; then
@@ -34,7 +34,7 @@ if [ "${SIGNING_ROUTE:-}" = offline ]; then
       echo "    $APK  apk/release/app-release-unsigned.apk"
       echo "    $AAB  bundle/release/app-release.aab"
       echo ""
-      echo "Dann signieren und als Vorab-Release \`signiert-$TAG\` ablegen (docs/ANDROID-RELEASE.md, „Offline signieren“) und diesen Workflow von Hand mit dem Etikett neu starten."
+      echo "Dann das APK signieren und als Vorab-Release \`signiert-$TAG\` ablegen (docs/ANDROID-RELEASE.md, „Offline signieren“) und diesen Workflow von Hand mit dem Etikett neu starten. Das Bundle signiert der Lauf mit dem Upload-Schlüssel."
     } >> "$GITHUB_STEP_SUMMARY"
     echo "::error title=Offline-Signatur fehlt::No pre-release signiert-$TAG yet (instructions in the summary of this run). Nothing is signed."
     exit 1

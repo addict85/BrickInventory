@@ -1,7 +1,8 @@
 #!/bin/bash
-# Signs (or, offline, checks the owner's signature of) exactly the built APK and bundle, writes
-# the version description and hands on only the result, never the key. Env: REAL, TAG, COMMIT,
-# ROUTE, BUNDLE_KEY, UPLOAD_EXPECTED; writes sum_package, sum_bundle, sum_data.
+# Checks the owner's offline signature of exactly the built APK (probe: signs it with a throwaway key),
+# signs the built bundle with the upload key, writes the version description and hands on only the
+# result, never a key. The app signing key never reaches this script. Env: REAL, TAG, COMMIT,
+# ROUTE, UPLOAD_EXPECTED; writes sum_package, sum_bundle, sum_data.
 set -euo pipefail
 # Pinned instead of “the newest of the image”; other bytes abort. To raise: take the sums from the log.
 TOOLS="$ANDROID_HOME/build-tools/37.0.0"
@@ -17,43 +18,35 @@ APK_OUT="$OUT_DIR/apk/release/BrickInventory.apk"
 S="$RUNNER_TEMP/keys"
 trap 'rm -rf "$S"' EXIT
 if [ "$ROUTE" = offline ]; then
-  O="$RUNNER_TEMP/offline"
-  install -m 644 "$O/BrickInventory.apk" "$APK_OUT"
-  install -m 644 "$O/app-release.aab" "$RUNNER_TEMP/bundle.aab"
+  install -m 644 "$RUNNER_TEMP/offline/BrickInventory.apk" "$APK_OUT"
   "$TOOLS/zipalign" -c -P 16 4 "$APK_OUT"
-  # The same entries with the same bytes (CRC, size) as built; only the signature may be added,
-  # for the bundle the JAR signature under META-INF.
+  # The same entries with the same bytes (CRC, size) as built; only the signature may be added.
   entries() {
     unzip -lv "$1" | awk 'NR > 3 && NF >= 8 && $1 ~ /^[0-9]+$/ {
       n = $8; for (i = 9; i <= NF; i++) n = n " " $i; print $1, $7, n }' | sort
   }
-  JAR='^[0-9]+ [0-9a-f]{8} META-INF/([^/]+[.](SF|RSA|EC|DSA)|MANIFEST[.]MF)$'
   if ! diff <(entries "$IN_DIR/apk/release/app-release-unsigned.apk") <(entries "$APK_OUT"); then
     echo "::error::The offline signed APK is not the built state (or carries a v1 signature). Nothing is published."
     exit 1
   fi
-  if ! diff <(entries "$IN_DIR/bundle/release/app-release.aab" | grep -Ev "$JAR") \
-            <(entries "$RUNNER_TEMP/bundle.aab" | grep -Ev "$JAR"); then
-    echo "::error::The offline signed app bundle is not the built state. Nothing is published."
-    exit 1
-  fi
-else
-  KS="$S/signing.jks"
+elif [ "$ROUTE" = probe ]; then
   KS_PASS=$(cat "$S/ks_pass"); KEY_PASS=$(cat "$S/key_pass"); KEY_ALIAS=$(cat "$S/alias")
   export KS_PASS KEY_PASS
   # Align BEFORE signing; -P 16 keeps native libraries on 16 KB pages.
   "$TOOLS/zipalign" -f -P 16 4 "$IN_DIR/apk/release/app-release-unsigned.apk" "$RUNNER_TEMP/aligned.apk"
   # v1 (JAR) needs no device from minSdk 30; v3 carries a later key rotation.
-  "${APKSIGNER[@]}" sign --min-sdk-version 30 --ks "$KS" --ks-pass env:KS_PASS --ks-key-alias "$KEY_ALIAS" \
+  "${APKSIGNER[@]}" sign --min-sdk-version 30 --ks "$S/signing.jks" --ks-pass env:KS_PASS --ks-key-alias "$KEY_ALIAS" \
     --key-pass env:KEY_PASS --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true \
     --out "$APK_OUT" "$RUNNER_TEMP/aligned.apk"
-  install -m 644 "$IN_DIR/bundle/release/app-release.aab" "$RUNNER_TEMP/bundle.aab"
-  # Play re-signs the app itself and knows only the upload key: whoever loses it does not lose the app.
-  if [ "$BUNDLE_KEY" = upload ]; then
-    KS="$S/upload.jks"; KS_PASS=$(cat "$S/upload_ks_pass"); KEY_PASS=$(cat "$S/upload_key_pass"); KEY_ALIAS=$(cat "$S/upload_alias")
-  fi
-  jarsigner -keystore "$KS" -storepass:env KS_PASS -keypass:env KEY_PASS "$RUNNER_TEMP/bundle.aab" "$KEY_ALIAS" >/dev/null
+else
+  echo "::error::Signing route $ROUTE: the CI signs an APK only with a probe key. Nothing is signed."
+  exit 1
 fi
+# The bundle only ever with the upload key: Play App Signing holds the app key, and a lost upload key is reset by Google.
+install -m 644 "$IN_DIR/bundle/release/app-release.aab" "$RUNNER_TEMP/bundle.aab"
+KS_PASS=$(cat "$S/upload_ks_pass"); KEY_PASS=$(cat "$S/upload_key_pass"); KEY_ALIAS=$(cat "$S/upload_alias")
+export KS_PASS KEY_PASS
+jarsigner -keystore "$S/upload.jks" -storepass:env KS_PASS -keypass:env KEY_PASS "$RUNNER_TEMP/bundle.aab" "$KEY_ALIAS" >/dev/null
 "${APKSIGNER[@]}" verify --print-certs "$APK_OUT" > "$RUNNER_TEMP/certificate.txt"
 head -3 "$RUNNER_TEMP/certificate.txt"
 if ! jarsigner -verify "$RUNNER_TEMP/bundle.aab" | grep -q '^jar verified'; then
@@ -69,12 +62,12 @@ if [ -z "$APK_CERT" ] || [ -z "$AAB_CERT" ]; then
   echo "::error::The certificate of APK or bundle could not be read. Nothing is signed."
   exit 1
 fi
-if [ "$BUNDLE_KEY" = upload ] && [ "$AAB_CERT" = "$APK_CERT" ]; then
+if [ "$AAB_CERT" = "$APK_CERT" ]; then
   echo "::error::The app bundle carries the app key, not the upload key. Nothing is signed."
   exit 1
 fi
 EXPECTED=$(printf '%s' "${UPLOAD_EXPECTED:-}" | tr -d ': ' | tr 'A-F' 'a-f')
-if [ "$ROUTE" != probe ] && [ "$BUNDLE_KEY" = upload ] && [ -n "$EXPECTED" ] && [ "$AAB_CERT" != "$EXPECTED" ]; then
+if [ "$ROUTE" != probe ] && [ -n "$EXPECTED" ] && [ "$AAB_CERT" != "$EXPECTED" ]; then
   echo "::error::The app bundle carries the certificate $AAB_CERT, stored is ANDROID_UPLOAD_ZERT_SHA256=$EXPECTED. Nothing is signed."
   exit 1
 fi

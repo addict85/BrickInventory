@@ -758,6 +758,13 @@ betreibt, setzt beides ebenso.
   `Dockerfile.caddy`; der Job `trivy-own-build` prüft das Ergebnis ohne
   Ausnahmen. Ein Digest, der hinter seinem Tag zurückliegt, wird gemeldet —
   `.github/scripts/release-guard.js`, `compose-operation`.
+- Abhängigkeiten der App: Der Job `android-dependencies` schreibt die Gradle-Lockfiles
+  (`tools/dependency-locking.init.gradle`) und prüft sie mit Trivy; er ist die Bedingung
+  vor dem Signieren (`security-green.sh`). Der Job `osv-scanner` prüft dieselben Lockfiles,
+  `settings-gradle.lockfile` und `Web-App/package-lock.json` zusätzlich gegen die
+  OSV-Datenbank (GitHub-Advisories); Ausnahmen mit Grund und Ablauf in
+  `.github/osv-scanner.toml`. Beide haben eine Gegenprobe (log4j-core 2.14.1), die rot
+  sein muss, sonst ist der Lauf rot.
 - `docker-publish.yml` baut ohne Cache (`no-cache: true`): Den GHA-Cache auf
   `main` beschreibt auch die CI mit allen Entwicklungspaketen. Vor `cosign
   sign` prüft Trivy den veröffentlichten Digest; `web-ci.yml` prüft nach
@@ -846,6 +853,10 @@ Ablauf und API: `docs/sharing.md`. Code: `src/shares/`, Migration `0156-shares.s
   jeden Host annehmen, und der App-Link geht an keinen Server, also darf der Token dort in der
   Query stehen. Die App prüft Host (ohne userinfo), Port und Token-Form und spricht nur `https`;
   mit `fp` pinnt sie die Wurzel wie bei der QR-Kopplung, sonst gilt das Systemvertrauen.
+  Ein Link wählt seinen Server frei und kann über einer laufenden Kontositzung ankommen: Ist der
+  Host weder der eigene Server des Kontos noch der einer gespeicherten Freigabe noch schon
+  bestätigt, nennt der Code-Schritt ihn zuerst als «Fremder Server» und schickt nichts vor dem Ja
+  (`ForeignHostTest`, `ForeignHostsTest`, `Android-App/docs/APP-LINKS.md`).
 - **Anleitungen**: Ein Gast mit „Sets“ sieht zu einem gezeigten Set dieselben Anleitungen wie der
   Besitzer: die Katalog-Anleitungen (`shared_instructions`) über
   `GET /api/v2/share/sets/:setNumber/instructions/:id`, die eigenen (Tabelle `instructions`,
@@ -1018,21 +1029,35 @@ L2-Massnahmen dort, wo Daten des Kontos liegen (sec17 B-N11):
   seine Kette bis zum Pin reicht. Abhilfe bei Verdacht ist ein neuer Schlüssel der CA
   (`scripts/setup-ca.sh`) und neues Koppeln; unter einem öffentlichen Pin gilt die
   Systemprüfung des Geräts.
-- **Release-Signatur** (N5): Der Signierschlüssel liegt als Base64-Secret in der
-  GitHub-Environment `release` (`.github/workflows/android-signing.yml`); ein Upload-Schlüssel
-  für Play ist wahlweise (Entscheid des Inhabers 08.12.2026: keine Pflicht). Dass der Inhaber
-  seine eigene Freigabe erteilen darf
-  (`prevent_self_review` aus), meldet der Workflow nur als Warnung und bleibt so: Bewusste
-  Entscheidung des Ein-Personen-Projekts, eine harte Bedingung sperrte jedes Release, solange
-  es keinen zweiten Menschen gibt. Wie sich das stärken lässt, steht im nächsten Abschnitt.
-  Das Restrisiko steht unten („Updates der Android-App über Google Play“).
+- **Release-Signatur** (N5): Der App-Signaturschlüssel liegt nicht bei GitHub. Der Server
+  vertraut seiner Signatur über die Key Attestation des Schrittschutzes; wer ihn aus einer
+  Environment erbeutete, signierte Updates, die Server und Geräte annehmen. Darum signiert der
+  Inhaber das APK der GitHub-Release offline, der Lauf prüft nur Bytes und Zertifikat
+  (`sign-route.sh`, `sign.sh`); Google Play hält den App-Schlüssel (Play App Signing). Die CI
+  signiert das Bundle nur mit dem Upload-Schlüssel aus der Environment `release`; fehlt er,
+  bricht der Lauf ab (`release-keys.sh`), `ANDROID_SIGNIERWEG=secret` und
+  `ANDROID_AAB_SCHLUESSEL=app` ebenso — `ci-scripts.test.js`, „a real release signs the APK
+  offline …“. Dass der Inhaber seine eigene Freigabe erteilen darf (`prevent_self_review` aus),
+  meldet der Workflow als Warnung, ausser ein *Wait timer* von mindestens 30 Minuten steht
+  (`env-protected.sh`): Bewusste Entscheidung des Ein-Personen-Projekts, eine harte Bedingung
+  sperrte jedes Release, solange es keinen zweiten Menschen gibt. Was der Inhaber dafür einmal
+  tut (Secrets `KEYSTORE_*`/`KEY_*` löschen, Upload-Schlüssel hinterlegen, Wartezeit oder
+  zweiter Prüfer): `docs/ANDROID-RELEASE.md`, Teil 1, Schritte 1, 7–9. Das Restrisiko steht
+  unten („Updates der Android-App über Google Play“).
 - **Erstkontakt und neuer Serverschlüssel unter öffentlicher CA** (Prüfung
-  476e4a4, M1; Tiefprüfung A-S-5): Auf jeder Android-Version nur mit abgetipptem
-  Fingerabdruck aus dem Browser am Rechner — auch ab Android 16: Dass das System
-  Certificate Transparency auf dem eigenen TrustManager-Pfad der App durchsetzt, ist
-  nicht belegt (`CertificateUnresolved.transcriptNeeded`). Caddy behält seinen
-  Schlüssel beim Erneuern (`reuse_private_keys`, UPGRADE.md#schluessel-behalten), damit
-  die Frage selten und auffällig bleibt.
+  476e4a4, M1; Tiefprüfung A-S-5): Auf jeder Android-Version nur mit einer Bestätigung
+  aus zweiter Quelle — dem QR-Code der Webapp vom angemeldeten Bildschirm (Zertifikat-Code
+  unter Einstellungen → Server-Zertifikat oder Anmelde-Code mit `leaf`, beide über alle
+  32 Bytes) oder dem abgetippten Fingerabdruck (letzte 32 Hex-Zeichen). Ein Tipp genügt
+  nie, auch ab Android 16: Dass das System Certificate Transparency auf dem eigenen
+  TrustManager-Pfad der App durchsetzt, ist nicht belegt
+  (`CertificateUnresolved.transcriptNeeded`; ein Gerätetest bräuchte eine öffentlich
+  vertraute Kette ohne SCT). Ein neuer Serverschlüssel gilt nie still, auch nicht unter
+  einem schon gesehenen Zwischenzertifikat (`checkSheet()` in `PinTrust.kt`,
+  `CertificatePinTest`): Wer kurz DNS oder den DynDNS-Namen kontrolliert, bekäme dort ein
+  Zertifikat. Still gilt ein neuer Schlüssel nur über einen Code mit `fp` vom angemeldeten
+  Bildschirm. Caddy behält seinen Schlüssel beim Erneuern (`reuse_private_keys`,
+  UPGRADE.md#schluessel-behalten), damit die Frage selten und auffällig bleibt.
 - **Daten auf dem Gerät** (N1, N3): Adresse, Benutzername, Herkunft des Tokens,
   Widget-Zahlen und Abmeldeaufträge liegen unter einem Keystore-Schlüssel, der
   nur entsperrt arbeitet; ein Schlüssel ohne diese Bedingung bleibt nur für Pins
@@ -1047,9 +1072,11 @@ Bundle in Play einzuliefern; was Play an die Geräte gibt, entscheidet der Track
 Drei Wege machen daraus mehr als eine Hürde; jeder lässt sich einzeln einführen.
 Workflow-Änderungen dafür bespricht der Inhaber vorher, sie stehen hier nur als Vorschlag.
 
-1. **Offline signieren** (`ANDROID_SIGNIERWEG=offline`, `docs/ANDROID-RELEASE.md`, Schritt 7):
-   Upload- und Release-Schlüssel liegen dann nicht mehr bei GitHub; ein erbeutetes Konto
-   liefert kein Bundle mehr ein, das Play annimmt.
+1. **Upload-Schlüssel offline** (`docs/ANDROID-RELEASE.md`, Schritte 7 und 8): Der
+   App-Signaturschlüssel liegt schon nicht mehr bei GitHub. Wer auch den Upload-Schlüssel
+   herausnehmen will, signiert das Bundle offline und liefert es von Hand in der Play Console
+   ein; ein erbeutetes Konto liefert dann kein Bundle mehr ein, das Play annimmt. Bis dahin
+   bremst der *Wait timer* in `release` (Schritt 1).
 2. **Zweiter Prüfer.** Eine zweite Person (eigenes Konto mit Zwei-Faktor) unter
    *Settings → Environments → release* und *release-beschreibung* als
    *Required reviewer* eintragen und *Prevent self-review* einschalten; die Warnung
@@ -1086,12 +1113,14 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
 - **Freigabe: Code offline**: Wer die Datenbank liest, kann einen achtstelligen Code aus seinem
   Hash in Sekunden erraten; er gilt aber nur 15 Minuten und braucht den Token, den die Datenbank
   ebenfalls nur gehasht kennt.
-- **Freigabe: Gastsitzung der App nicht gerätegebunden**: Der `guest_token` der App
-  (`Authorization: Share …`) trägt keine Anfragesignatur wie ein App-Token mit Anfrageschlüssel. Wer
-  ihn vom Gerät kopiert (Sicherung, Schadsoftware), liest wie der Gast, bis zu 30 Tage ohne Nutzung
-  oder bis Widerruf und Ablauf. Die App legt ihn verschlüsselt ab und hält die Daten nur im
-  Speicher; der Besitzer sieht das Gerät in „Geräte“ und widerruft. Eine Bindung bräuchte einen
-  eigenen Schlüssel je Gastsitzung in der App und ist offen.
+- **Freigabe: Gastsitzung älterer Apps nicht gerätegebunden**: Neue App-Fassungen binden die
+  Gastsitzung beim Bestätigen an einen eigenen Schlüssel je Freigabe (`request_key`, Migration 0163);
+  jede Anfrage braucht dann `X-Request-Proof`, ein kopierter `guest_token` öffnet nichts
+  (`share-guest-proof-db`). Ohne Attestierung: Der Schlüssel bindet an das Gerät, das den Code
+  bestätigt hat, nicht an eine geprüfte App — wer den Code hat, kann ohnehin bestätigen. Sitzungen
+  älterer Apps ohne Schlüssel gelten im Übergang weiter, enden aber nach 7 statt 30 Tagen ohne
+  Nutzung; der Besitzer sieht sie unter der Freigabe („ohne Geräteschlüssel“) und widerruft. Ab
+  `REQUEST_PROOF_REQUIRED_FROM` enden sie, und eine App-Bestätigung ohne Schlüssel wird abgelehnt.
 
 - **Erste Kopplung des Wurzelzertifikats**: Wer `/ca.crt` bei der ersten
   Installation auf einem Gerät abfängt, kann eine eigene Wurzel unterschieben.
@@ -1196,8 +1225,10 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
 - **Updates der Android-App über Google Play**: Die App installiert keine Pakete
   selbst und verlangt `REQUEST_INSTALL_PACKAGES` nicht; die Prüfung des fertigen
   APK (`tools/manifest-permissions.txt`) ist rot, sobald die Berechtigung wieder
-  auftaucht. Restrisiko: Wer das Play-Konto erbeutet oder den Signierschlüssel zusammen mit
-  einem Weg in Play (Dienstkonto in der Environment `release`), kann Updates einliefern.
+  auftaucht. Restrisiko: Wer das Play-Konto erbeutet oder den Upload-Schlüssel zusammen mit
+  einem Weg in Play (beides in der Environment `release`), kann Updates in einen Test-Track
+  einliefern; in die Produktion hebt sie erst der Inhaber in der Play Console. Den
+  App-Signaturschlüssel, dem der Server vertraut, erreicht über GitHub niemand.
 - **Step-up ohne zweiten Faktor ist das Passwort**: Wer Sitzung und Passwort zusammen
   abgreift (Phishing-Seite, Schadsoftware im Browser), besteht den Step-up. Mit TOTP oder
   Passkey nicht. Ausgleich: Hinweis-Mail mit „Das war ich nicht – Konto sperren“ nach
