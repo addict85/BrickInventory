@@ -9,7 +9,9 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { className } = require('./contract-kotlin-dtos.js');
-const MAPPING = require('./contract-kotlin-mapping.js');
+const STANDARD = require('./contract-kotlin-mapping.js');
+/** The mapping of the current files() run: the standard one, or a small one a test passes. */
+let MAPPING = STANDARD;
 
 const ANDROID = path.join(__dirname, '..', '..', '..', 'Android-App');
 const SPEC = path.join(ANDROID, 'tools', 'contract', 'app-api.json');
@@ -152,8 +154,20 @@ function functionText(
   return out.join('\n');
 }
 
-/** All interface files: file name → Kotlin text. @param {any} doc */
-function files(doc, spec = JSON.parse(fs.readFileSync(SPEC, 'utf8'))) {
+/** All interface files: file name → Kotlin text. A test passes a small mapping; the standard one is
+ * back afterwards, so appRoutes() in the same run reads the real body types.
+ * @param {any} doc @param {any} [mapping] */
+function files(doc, spec = JSON.parse(fs.readFileSync(SPEC, 'utf8')), mapping = STANDARD) {
+  MAPPING = mapping;
+  try {
+    return interfaceFiles(doc, spec);
+  } finally {
+    MAPPING = STANDARD;
+  }
+}
+
+/** @param {any} doc @param {any} spec */
+function interfaceFiles(doc, spec) {
   /** @type {Map<string, { uses: Set<string>, parts: string[] }>} */
   const byFile = new Map();
   // One function name in two areas would be two paths to the same address; each repository sees one area.

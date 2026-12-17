@@ -1,0 +1,57 @@
+{
+  "openapi": "3.1.0",
+  "info": { "title": "fixture", "version": "2" },
+  "paths": {
+    "/api/v2/probes/{id}": {
+      "get": {
+        "tags": ["probes"],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } },
+          { "name": "lang", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ProbeResponse" } } } }
+        }
+      },
+      "put": {
+        "tags": ["probes"],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": { "type": "string" },
+                  "note": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+                  "legacy": { "type": "string", "deprecated": true }
+                },
+                "required": ["name"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ProbeResponse" } } } }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ProbeResponse": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "name": { "type": "string" },
+          "price": { "anyOf": [{ "type": "number" }, { "type": "null" }] },
+          "tags": { "type": "array", "items": { "type": "string" } },
+          "status": { "$ref": "#/components/schemas/ProbeStatus" },
+          "old_total": { "type": "string", "deprecated": true, "description": "deprecated, dropped with API version 3; use price instead" }
+        },
+        "required": ["id", "name", "tags"]
+      },
+      "ProbeStatus": { "type": "string", "enum": ["active", "archived"] }
+    }
+  }
+}
