@@ -89,7 +89,7 @@ sh scripts/setup-secrets.sh      # Sitzungsgeheimnis und DB-Passwörter nach ./s
 sudo sh scripts/setup-ca.sh          # eigene CA, die nur für BRICK_HOST gilt
 sh scripts/check-image.sh               # Signatur prüfen, Image als Digest in .env, pull (braucht cosign)
 docker compose up -d
-docker compose logs migration | grep "Erstes Administratorkonto"   # wo das Startpasswort von admin steht
+docker compose logs migration | grep "First administrator account"   # nennt die Datei mit dem Startpasswort
 ```
 
 → `https://<BRICK_HOST>` (Port 80 leitet um). Das Wurzelzertifikat der eigenen
@@ -109,8 +109,9 @@ Gerät den Fingerabdruck vergleichen, den `scripts/setup-ca.sh` ausgibt.
 - **Update:** `sh scripts/check-image.sh && docker compose up -d`; vorher
   `Web-App/docs/ops/UPGRADE.md` lesen.
 
-Das Passwort des Kontos `admin` steht nur beim allerersten Start im Protokoll
-und muss bei der ersten Anmeldung geändert werden. Einzelheiten, Sicherung und
+Das Startpasswort des Kontos `admin` steht in `data/admin-startpasswort.txt` (nur für den
+Dienst lesbar; das Protokoll des ersten Starts nennt die Datei) und muss bei der ersten
+Anmeldung geändert werden; danach verschwindet die Datei. Einzelheiten, Sicherung und
 alle Variablen: [`Web-App/README.md`](Web-App/README.md).
 
 ### Auf dem Raspberry Pi
@@ -218,9 +219,12 @@ Android-App/   Kotlin + Jetpack Compose, Hilt, Retrofit, CameraX + ML Kit
 
 | | Web-App | Android-App |
 | --- | --- | --- |
-| Sprache | TypeScript (~33 300 Zeilen im Server) | Kotlin (138 Dateien) |
-| Tests | 578 Testdateien | 120 Testdateien, 575 Prüfungen |
+| Sprache | TypeScript (~65 000 Zeilen im Server, mit Kommentaren) | Kotlin (789 Dateien) |
+| Tests | 633 Testdateien | 519 Testdateien, ~2 400 Prüfungen (`@Test`) |
 | Laufzeit | Node 26, PostgreSQL 18 | Android 11+ (API 30) |
+
+Zahlen Stand 17.12.2026 (`git ls-files` über `src/main` und `src/test`/`src/androidTest`
+bzw. `Web-App/test/**/*.test.js`).
 
 Die Begründung einer Änderung steht in ihrer Commit-Nachricht (`git log -p`);
 was Betreiber beim Update tun, in

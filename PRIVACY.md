@@ -41,8 +41,9 @@ Die App enthält **keine Werbung, kein Tracking, keine Analyse- und keine Abstur
   bestätigen. Biometrische Daten verlassen das Gerät nie und sind der App nicht zugänglich.
 - **Benachrichtigungen:** Fortschritt und Abschluss von CSV-Import und PDF-Export sowie
   Preisalarme.
-- **Start nach dem Neustart / Wake-Lock:** geplante Hintergrundaufgaben (z. B. Widget) laufen
+- **Start nach dem Neustart:** geplante Hintergrundaufgaben (z. B. Preisalarm, Widget) laufen
   nach einem Neustart weiter.
+- **Wake-Lock:** hält das WLAN wach, solange eine Bauanleitung (PDF) heruntergeladen wird.
 
 ## Dritte
 
@@ -151,8 +152,9 @@ The app contains **no ads, no tracking, no analytics and no crash-reporting serv
 - **Biometrics / device lock:** used locally only, to confirm sensitive steps (e.g. voucher
   numbers). Biometric data never leaves the device and is not accessible to the app.
 - **Notifications:** progress and completion of CSV import and PDF export, and price alerts.
-- **Run at startup / wake lock:** scheduled background work (e.g. the widget) continues after a
+- **Run at startup:** scheduled background work (e.g. price alerts, the widget) continues after a
   reboot.
+- **Wake lock:** keeps Wi-Fi awake while a building instruction (PDF) downloads.
 
 ## Third parties
 
