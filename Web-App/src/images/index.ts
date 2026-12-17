@@ -10,6 +10,7 @@ export {
   proxyImageUrl,
   imageIfPresent,
   resolveImageLocal,
+  preloadImageLocals,
 } from './images';
 export { imgProxyFailures } from './imgProxyStats';
 export { rebrickableSetImage } from './setImages';

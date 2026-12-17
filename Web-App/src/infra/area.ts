@@ -117,3 +117,21 @@ export function buildArea<B extends Access<B> & object, A extends { db: B }, Z e
   };
   return build(a, inspect);
 }
+
+/** The reads of one request in one transaction: one connection, one account proof and one check
+ * before COMMIT instead of one each per query. Inside an open transaction the body runs in it. */
+export function readTogether<
+  K extends { db: { inTransaction(): boolean }; transact<T>(fn: (t: K) => Promise<T>): Promise<T> },
+  T,
+>(k: K, fn: (t: K) => Promise<T>): Promise<T> {
+  return k.db.inTransaction() ? fn(k) : k.transact(fn);
+}
+
+/** readTogether() around a service function, for its area's binding. */
+export function readsTogether<
+  K extends { db: { inTransaction(): boolean }; transact<T>(fn: (t: K) => Promise<T>): Promise<T> },
+  A extends unknown[],
+  R,
+>(f: (k: K, ...a: A) => Promise<R>): (k: K, ...a: A) => Promise<R> {
+  return (k, ...a) => readTogether(k, t => f(t, ...a));
+}
