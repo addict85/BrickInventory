@@ -8,7 +8,7 @@
     <string name="settings_price_condition">Marktwert mit Preisen für</string>
     <string name="settings_default_condition">Eigener Zustand beim Hinzufügen</string>
     <string name="settings_default_condition_effective">Aktuell: %1$s.</string>
-    <string name="settings_default_condition_hint">Dieser Zustand ist vorgewählt, wenn du ein Set hinzufügst. „Allgemein“ übernimmt die Vorgabe für alle Konten.</string>
+    <string name="settings_default_condition_hint">Dieser Zustand ist vorgewählt, wenn du ein Set hinzufügst. «Allgemein» übernimmt die Vorgabe für alle Konten.</string>
     <string name="settings_default_condition_global">Allgemein</string>
     <string name="monitoring_default_condition">Zustand beim Hinzufügen für alle Konten</string>
     <string name="settings_price_basis">Bestimmt, ob neue oder gebrauchte Preise für den Marktwert zählen.</string>
@@ -82,7 +82,7 @@
     <string name="chart_period_max">Max</string>
 
     <!-- ══════════════ Comparison screen ══════════════ -->
-    <!-- „75192-1“ is a set number, not a range: no en dash. -->
+    <!-- «75192-1» is a set number, not a range: no en dash. -->
     <string name="comparison_search_placeholder" tools:ignore="TypographyDashes">z. B. 75192-1 oder Barcode</string>
     <string name="comparison_search">Auf toppreise.ch vergleichen</string>
     <string name="comparison_barcode_label">Barcode: %1$s</string>
@@ -139,7 +139,7 @@
     <string name="gallery_no_sets">Noch keine Sets</string>
     <string name="gallery_empty_hint">Füge dein erstes Set hinzu – Setnummer eintippen oder den Barcode auf der Schachtel scannen.</string>
     <string name="gallery_add_first">Erstes Set hinzufügen</string>
-    <string name="gallery_no_results">Keine Treffer für „%1$s“</string>
+    <string name="gallery_no_results">Keine Treffer für «%1$s»</string>
     <string name="gallery_quantity_badge">×%1$d</string>
     <string name="gallery_price_each">je Stück</string>
     <string name="gallery_pnl_profit">Gewinn %1$s</string>
@@ -165,7 +165,7 @@
     <string name="gallery_set_number">Setnummer</string>
     <string name="gallery_set_by_number_or_name">Set (Nummer oder Name)</string>
     <string name="gallery_set_number_placeholder" tools:ignore="TypographyDashes">z. B. 75192-1 oder 75192</string>
-    <string name="gallery_set_number_or_name">Nummer oder Name, z. B. 75192 oder „Falcon“</string>
+    <string name="gallery_set_number_or_name">Nummer oder Name, z. B. 75192 oder «Falcon»</string>
     <string name="gallery_suggestions">Sets aus dem Katalog</string>
     <string name="record_number_pick" tools:ignore="TypographyDashes">Bitte einen Vorschlag antippen oder eine Setnummer wie 10294-1 eingeben.</string>
     <string name="gallery_purchase_price">Kaufpreis (optional)</string>
@@ -306,7 +306,7 @@
         <item quantity="other">%1$d verschiedene</item>
     </plurals>
     <string name="partslist_owned_error">Der eigene Bestand liess sich nicht laden.</string>
-    <string name="partslist_empty_hint">Setnummer eingeben und „Bauliste erstellen“ tippen. Nach der Eingabe nimmt das Plus im Feld weitere Sets dazu – für den Nachbau oder um Fehlendes zu bestellen.</string>
+    <string name="partslist_empty_hint">Setnummer eingeben und «Bauliste erstellen» tippen. Nach der Eingabe nimmt das Plus im Feld weitere Sets dazu – für den Nachbau oder um Fehlendes zu bestellen.</string>
     <string name="partslist_empty_title">Noch keine Bauliste</string>
     <string name="partslist_no_color">(Keine Farbe)</string>
     <plurals name="partslist_group_summary">
@@ -468,7 +468,7 @@
     <string name="main_menu_logout">Abmelden</string>
     <string name="logout_confirm_title">Abmelden?</string>
     <string name="logout_confirm_text">Du meldest dich auf diesem Gerät ab. Zum Weiterarbeiten meldest du dich wieder mit deinem Passwort an.</string>
-    <string name="logout_remove_shares">Auch „Mit mir geteilt“ entfernen</string>
+    <string name="logout_remove_shares">Auch «Mit mir geteilt» entfernen</string>
     <string name="main_menu_change_server">Server ändern</string>
     <string name="vm_settings_saved">Einstellungen gespeichert</string>
     <!-- The set-number check when the server cannot ask its catalog source (EntryViewModel.catalogUnavailable). -->
@@ -478,7 +478,7 @@
     <string name="vm_catalog_not_loaded">Der Katalog des Servers ist noch nicht geladen. Gib %1$s von Hand ein.</string>
 
     <!-- ══════════════ ViewModel messages ══════════════ -->
-    <string name="vm_barcode_not_found">Kein Set für „%1$s“ gefunden. Bitte Setnummer manuell eingeben.</string>
+    <string name="vm_barcode_not_found">Kein Set für «%1$s» gefunden. Bitte Setnummer manuell eingeben.</string>
 
     <!-- Screen messages -->
     <string name="parts_search_placeholder">Suchen…</string>
@@ -505,9 +505,9 @@
     <string name="vm_saved">Gespeichert</string>
     <string name="vm_part_deleted">Teil gelöscht</string>
     <string name="vm_minifig_deleted">Minifigur gelöscht</string>
-    <string name="vm_set_deleted">„%1$s“ gelöscht</string>
-    <string name="vm_added">„%1$s“ hinzugefügt</string>
-    <string name="vm_updated">„%1$s“ aktualisiert</string>
+    <string name="vm_set_deleted">«%1$s» gelöscht</string>
+    <string name="vm_added">«%1$s» hinzugefügt</string>
+    <string name="vm_updated">«%1$s» aktualisiert</string>
     <string name="check_title">Wird geprüft…</string>
     <string name="check_barcode">Barcode %1$s wird aufgelöst…</string>
     <string name="check_stock">Prüfe, ob %1$s schon im Bestand ist…</string>
@@ -515,17 +515,17 @@
     <string name="check_create_image">Bild zu %1$s wird geladen…</string>
     <string name="check_create_completion">%1$s wird abgeschlossen…</string>
     <string name="check_hint">Das Hinzufügen läuft danach im Hintergrund – kurz warten vor dem nächsten Scan.</string>
-    <string name="vm_set_added">„%1$s“ hinzugefügt</string>
+    <string name="vm_set_added">«%1$s» hinzugefügt</string>
     <string name="vm_set_added_no_catalog">Set %1$s gespeichert – Name und Bild kommen nach, sobald der Katalog erreichbar ist.</string>
     <string name="vm_error">Das hat nicht geklappt: %1$s</string>
     <string name="vm_login_too_old">Die Anmeldung ist abgelaufen (höchstens 90 Tage) oder liess sich nicht prüfen. Bitte melde dich neu an.</string>
     <string name="vm_login_running_ab">Deine Anmeldung läuft in weniger als einer Woche ab. Bitte melde dich neu an, damit die App ohne Unterbruch weiterläuft.</string>
     <string name="vm_session_expired">Sitzung abgelaufen – bitte erneut anmelden</string>
     <string name="vm_session_device_unbound">Der Server verlangt, dass dieses Gerät jede Anfrage bestätigt. Bitte melde dich neu an, damit die App das Gerät binden kann.</string>
-    <string name="vm_logout_caught_up">Abgemeldet. Der Server war nicht erreichbar; die App entwertet die Anmeldung dort, sobald er wieder erreichbar ist. Zur Sicherheit in der Web-App unter „Angemeldete Geräte“ nachsehen.</string>
+    <string name="vm_logout_caught_up">Abgemeldet. Der Server war nicht erreichbar; die App entwertet die Anmeldung dort, sobald er wieder erreichbar ist. Zur Sicherheit in der Web-App unter «Angemeldete Geräte» nachsehen.</string>
     <string name="logout_channel">Abmeldung</string>
     <string name="logout_failed_title">Abmeldung nicht bestätigt</string>
-    <string name="logout_failed_text">Dieses Gerät konnte sich bei %1$s nicht abmelden. Die Anmeldung gilt dort womöglich noch: In der Web-App unter „Angemeldete Geräte“ widerrufen.</string>
+    <string name="logout_failed_text">Dieses Gerät konnte sich bei %1$s nicht abmelden. Die Anmeldung gilt dort womöglich noch: In der Web-App unter «Angemeldete Geräte» widerrufen.</string>
     <string name="vm_rights_revoked">Deine Administratorrechte gelten nicht mehr – die Verwaltungsbereiche sind ausgeblendet.</string>
 
     <!-- Notifications of the CSV import and PDF export workers -->
@@ -636,9 +636,9 @@
     <string name="household_linked">Verknüpfte Konten</string>
     <string name="household_invite_section">Konto einladen</string>
     <string name="household_unlink_title">Verknüpfung lösen?</string>
-    <string name="household_unlink_text">Du gehörst danach nicht mehr zum Hauptkonto „%1$s“. Wieder verknüpfen geht nur mit einer neuen Einladung.</string>
+    <string name="household_unlink_text">Du gehörst danach nicht mehr zum Hauptkonto «%1$s». Wieder verknüpfen geht nur mit einer neuen Einladung.</string>
     <string name="household_remove_title">Verknüpfung lösen?</string>
-    <string name="household_remove_text">Du siehst die Sammlung von „%1$s“ danach nicht mehr. Wieder verknüpfen geht nur mit einer neuen Einladung.</string>
+    <string name="household_remove_text">Du siehst die Sammlung von «%1$s» danach nicht mehr. Wieder verknüpfen geht nur mit einer neuen Einladung.</string>
     <string name="common_learn_more">Mehr erfahren</string>
     <string name="household_intro">Ein Hauptkonto sieht die Sets, Teile und Minifiguren seiner Unterkonten zusammengefasst. Beide Konten brauchen dieselbe Währung.</string>
     <string name="household_state_none">Dieses Konto ist mit keinem anderen verknüpft.</string>
@@ -648,13 +648,13 @@
     <string name="household_former_via">bisher über %1$s</string>
     <string name="household_former_dismiss">Ausblenden</string>
     <string name="household_invite_create">Einladungscode erzeugen</string>
-    <string name="household_invite_hint">Gib den Code im anderen Konto unter „Haushalt“ ein. 24 Stunden gültig, einmal verwendbar.</string>
+    <string name="household_invite_hint">Gib den Code im anderen Konto unter «Haushalt» ein. 24 Stunden gültig, einmal verwendbar.</string>
     <string name="household_invite_copy">Kopieren</string>
     <string name="household_invite_label">Einladungscode</string>
     <string name="household_redeem_title">Einladung annehmen</string>
     <string name="household_redeem_hint">Gib den Code aus dem Hauptkonto ein. Das Hauptkonto sieht und bearbeitet danach deine Sammlung; lösen kannst du die Verknüpfung jederzeit.</string>
-    <string name="household_redeem_question">Einladung von „%1$s“ annehmen?</string>
-    <string name="household_redeem_confirm_text">„%1$s“ kann danach deine Sets, Teile und Minifiguren sehen und ändern. Lösen kannst du die Verknüpfung jederzeit unter Haushalt.</string>
+    <string name="household_redeem_question">Einladung von «%1$s» annehmen?</string>
+    <string name="household_redeem_confirm_text">«%1$s» kann danach deine Sets, Teile und Minifiguren sehen und ändern. Lösen kannst du die Verknüpfung jederzeit unter Haushalt.</string>
     <string name="household_redeem_submit">Einladung annehmen</string>
     <string name="household_redeem_locked">Zu viele Fehlversuche. Bitte versuche es später erneut.</string>
     <string name="household_unlink">Verknüpfung lösen</string>
@@ -696,7 +696,7 @@
     <string name="err_login_failed">Die Anmeldung hat nicht geklappt. Bitte Benutzername und Passwort prüfen und nochmals versuchen.</string>
     <string name="login_qr_confirm_hint">Gib diesen Code im Browser ein, in dem du den QR-Code erzeugt hast. Erst dann bekommt dieses Gerät Zugang.</string>
     <string name="login_qr_account_title">Mit diesem Konto anmelden?</string>
-    <string name="login_qr_account_text">Der Code meldet diese App als „%1$s“ bei %2$s an. Nur weiter, wenn das dein Konto und dein Server ist.</string>
+    <string name="login_qr_account_text">Der Code meldet diese App als «%1$s» bei %2$s an. Nur weiter, wenn das dein Konto und dein Server ist.</string>
     <string name="login_qr_account_yes">Anmelden</string>
     <string name="err_qr_login_failed">Die Anmeldung per QR-Code hat nicht geklappt. Erzeuge in der Web-App einen neuen Code und scanne ihn nochmals.</string>
     <string name="err_network">Keine Verbindung zum Server</string>
@@ -704,7 +704,7 @@
     <string name="err_empty_response">Der Server hat keine Daten geschickt. Bitte nochmals versuchen.</string>
     <string name="err_server">Der Server hat gerade ein Problem. Bitte gleich noch einmal versuchen. (Fehlercode %1$d)</string>
     <string name="err_session_expired">Sitzung abgelaufen – bitte erneut anmelden</string>
-    <string name="err_plaintext">Die Serveradresse ist unverschlüsselt (http). Die App verbindet sich nur über https – bitte unter „Server wechseln“ die https-Adresse eintragen oder den QR-Code neu scannen.</string>
+    <string name="err_plaintext">Die Serveradresse ist unverschlüsselt (http). Die App verbindet sich nur über https – bitte unter «Server wechseln» die https-Adresse eintragen oder den QR-Code neu scannen.</string>
     <string name="err_cancelled">Der Server hat die Anfrage abgelehnt.</string>
     <string name="err_unknown">Etwas ist schiefgelaufen</string>
     <string name="err_upload_running">Für dieses Konto wird schon eine solche Datei hochgeladen. Bitte warten, bis das fertig ist.</string>
@@ -749,7 +749,7 @@
     <string name="tokens_expires">läuft ab %1$s</string>
     <string name="tokens_revoke_title">Gerät abmelden?</string>
     <string name="tokens_revoke">Gerät abmelden</string>
-    <string name="tokens_revoke_text">„%1$s“ wird abgemeldet. Wer dieses Gerät benutzt, muss sich neu anmelden.</string>
+    <string name="tokens_revoke_text">«%1$s» wird abgemeldet. Wer dieses Gerät benutzt, muss sich neu anmelden.</string>
     <string name="tokens_revoke_confirm">Abmelden</string>
     <string name="tokens_revoked">Gerät abgemeldet</string>
     <string name="tokens_revoke_others">Alle anderen abmelden</string>
@@ -763,7 +763,7 @@
         <item quantity="other">%1$d Geräte abgemeldet</item>
     </plurals>
     <string name="tokens_no_others">Es sind keine weiteren Geräte angemeldet.</string>
-    <string name="tokens_self_unknown">Dieses Gerät ist in der Liste nicht erkennbar – ohne es liesse sich nicht sagen, welche die „anderen“ sind.</string>
+    <string name="tokens_self_unknown">Dieses Gerät ist in der Liste nicht erkennbar – ohne es liesse sich nicht sagen, welche die «anderen» sind.</string>
 
     <!-- ══════════════ Create account / forgot password ══════════════ -->
     <string name="login_no_account">Noch kein Konto? Registrieren</string>
@@ -892,8 +892,8 @@
     <string name="pdfexp_http_error">Der Server konnte das PDF nicht liefern. Bitte später nochmals versuchen. (Code %1$d)</string>
 
 
-    <string name="price_from_other_condition_new">Kaufpreis aus dem Marktpreis „Neu“ übernommen – für „Gebraucht“ führt BrickLink keinen Preis.</string>
-    <string name="price_from_other_condition_used">Kaufpreis aus dem Marktpreis „Gebraucht“ übernommen – für „Neu“ führt BrickLink keinen Preis.</string>
+    <string name="price_from_other_condition_new">Kaufpreis aus dem Marktpreis «Neu» übernommen – für «Gebraucht» führt BrickLink keinen Preis.</string>
+    <string name="price_from_other_condition_used">Kaufpreis aus dem Marktpreis «Gebraucht» übernommen – für «Neu» führt BrickLink keinen Preis.</string>
 
 
     <!-- Watchlist -->
@@ -909,7 +909,7 @@
     <string name="wanted_alert_above">steigt über %1$s</string>
     <string name="wanted_added">Auf die Merkliste gesetzt</string>
     <string name="wanted_already">Stand schon auf der Merkliste</string>
-    <string name="wanted_deleted">„%1$s“ von der Merkliste entfernt</string>
+    <string name="wanted_deleted">«%1$s» von der Merkliste entfernt</string>
     <string name="wanted_take">Zur Sammlung hinzufügen</string>
     <string name="wanted_taken">In die Sammlung übernommen</string>
     <string name="wanted_taken_existing">War schon in der Sammlung – von der Merkliste entfernt</string>
@@ -1006,7 +1006,7 @@
     <string name="zf_setup">Einrichten</string>
     <string name="zf_open_app">In Authenticator-App öffnen</string>
     <string name="zf_no_app">Keine Authenticator-App gefunden – den Schlüssel kopieren und von Hand eingeben.</string>
-    <string name="zf_step_type">In der Authenticator-App „Schlüssel eingeben“ wählen, diesen Schlüssel abtippen oder einfügen und den Code eingeben, den sie zeigt.</string>
+    <string name="zf_step_type">In der Authenticator-App «Schlüssel eingeben» wählen, diesen Schlüssel abtippen oder einfügen und den Code eingeben, den sie zeigt.</string>
     <string name="zf_qr_hint">Authenticator-App auf einem anderen Gerät? Diesen Code damit scannen.</string>
     <string name="zf_qr_description">QR-Code mit dem Schlüssel für die Authenticator-App</string>
     <string name="zf_open_app_hint">Bequemer, wenn deine App Links annimmt: Das System gibt den Schlüssel an die App, die du in der Auswahl antippst – nur deine Authenticator-App wählen.</string>
@@ -1032,14 +1032,14 @@
     <string name="acq_price_estimated">Geschätzt: Marktpreis, kein bezahlter Betrag</string>
     <string name="acq_bought_at">Gekauft am</string>
     <string name="acq_purchase_date_edit">Kaufdatum ändern</string>
-    <string name="setup_qr_pin">Mit „Übernehmen und anmelden“ vertraut die App diesem Server dauerhaft: Der Code nennt sein Zertifikat, die App prüft beim Verbinden, dass der Server genau dieses zeigt, und nimmt danach für diese Adresse nur noch dieses an. Nur fortfahren, wenn du den Code eben selbst in deiner Web-App erzeugt hast; dort steht im Menü unter deinem Namen → Android-App → Server-Zertifikat derselbe Anfang.</string>
-    <string name="setup_qr_leaf_trust">Mit „Übernehmen und anmelden“ vertraut die App diesem Server dauerhaft: Der Code nennt sein Zertifikat, die App prüft beim Verbinden, dass der Server genau dieses zeigt, und nimmt danach für diese Adresse nur noch dieses an. Nur fortfahren, wenn du den Code eben selbst in deiner Web-App erzeugt hast.</string>
+    <string name="setup_qr_pin">Mit «Übernehmen und anmelden» vertraut die App diesem Server dauerhaft: Der Code nennt sein Zertifikat, die App prüft beim Verbinden, dass der Server genau dieses zeigt, und nimmt danach für diese Adresse nur noch dieses an. Nur fortfahren, wenn du den Code eben selbst in deiner Web-App erzeugt hast; dort steht im Menü unter deinem Namen → Android-App → Server-Zertifikat derselbe Anfang.</string>
+    <string name="setup_qr_leaf_trust">Mit «Übernehmen und anmelden» vertraut die App diesem Server dauerhaft: Der Code nennt sein Zertifikat, die App prüft beim Verbinden, dass der Server genau dieses zeigt, und nimmt danach für diese Adresse nur noch dieses an. Nur fortfahren, wenn du den Code eben selbst in deiner Web-App erzeugt hast.</string>
     <string name="setup_legacy_stock_text">Gespeichert ist %1$s – eine Adresse ohne Verschlüsselung. Diese Version verbindet sich nur noch über https, damit im WLAN niemand deinen Zugang mitlesen kann.</string>
     <string name="setup_legacy_stock_step_qr">In der Web-App im Menü unter deinem Namen → Android-App den QR-Code erzeugen und mit dem Knopf darunter scannen.</string>
     <string name="setup_legacy_stock_step_address">Oder unten die https-Adresse deines Servers eintragen, z. B. https://brick.fritz.box.</string>
     <string name="setup_legacy_stock_after">Danach meldest du dich einmal neu an.</string>
     <string name="setup_legacy_stock_title">Nur noch verschlüsselte Verbindungen</string>
-    <string name="setup_qr_plaintext_declined">Dieser QR-Code nennt eine unverschlüsselte Adresse (http). Die App verbindet sich nur über https: Den Server auf https umstellen (README, „HTTPS mit eigener CA“) und den Code danach neu erzeugen.</string>
+    <string name="setup_qr_plaintext_declined">Dieser QR-Code nennt eine unverschlüsselte Adresse (http). Die App verbindet sich nur über https: Den Server auf https umstellen (README, «HTTPS mit eigener CA») und den Code danach neu erzeugen.</string>
     <string name="setup_url_unreadable">Diese Adresse lässt sich nicht lesen. Beispiel: https://brick.fritz.box</string>
     <string name="setup_plaintext_declined">http wird nicht unterstützt. Bitte die https-Adresse des Servers eintragen.</string>
     <string name="settings_system_colors">Farben vom Hintergrundbild</string>
@@ -1170,7 +1170,7 @@
     <string name="kind_image_follow_up">Bilder herunterladen</string>
     <string name="kind_clean_up">Aufräumen (stündlich)</string>
     <string name="kind_clean_up_daily">Aufräumen (täglich)</string>
-    <string name="background_no_process">Hintergrundarbeiten werden zurzeit nicht erledigt: Auf dem Server läuft der Hintergrunddienst nicht. Bitte ihn dort starten (Dienst „jobs“).</string>
+    <string name="background_no_process">Hintergrundarbeiten werden zurzeit nicht erledigt: Auf dem Server läuft der Hintergrunddienst nicht. Bitte ihn dort starten (Dienst «jobs»).</string>
     <string name="background_pause">%1$s pausiert bis %2$s: %3$s</string>
     <string name="background_empty">Keine offenen oder gescheiterten Aufträge</string>
     <string name="background_open">offen</string>
@@ -1187,7 +1187,7 @@
     <string name="background_now_cd">%1$s jetzt starten</string>
     <string name="background_clear_cd">%1$s leeren</string>
     <string name="background_clear_title">Aufträge leeren?</string>
-    <string name="background_clear_text">Die offenen Aufträge „%1$s“ werden entfernt. Laufende und geplante bleiben.</string>
+    <string name="background_clear_text">Die offenen Aufträge «%1$s» werden entfernt. Laufende und geplante bleiben.</string>
     <plurals name="background_emptied">
         <item quantity="one">%1$d Auftrag entfernt</item>
         <item quantity="other">%1$d Aufträge entfernt</item>
@@ -1208,10 +1208,10 @@
     <string name="outbox_title">Wartende Änderungen</string>
     <string name="outbox_hint">Auf diesem Gerät gespeichert. Sie gehen beim nächsten Verbinden an den Server, in dieser Reihenfolge.</string>
     <string name="outbox_saved_at">gespeichert %1$s</string>
-    <string name="outbox_discard_for">„%1$s“ verwerfen</string>
+    <string name="outbox_discard_for">«%1$s» verwerfen</string>
     <string name="outbox_discard_title">Änderung verwerfen?</string>
-    <string name="outbox_discard_text">„%1$s“ wird nicht gesendet. Die Liste zeigt die Änderung noch bis zur nächsten Verbindung; danach gilt wieder der Stand des Servers.</string>
-    <string name="outbox_held_discard_text">„%1$s“ wird auf diesem Gerät gelöscht. Es gilt der Stand des Servers; das lässt sich nicht rückgängig machen.</string>
+    <string name="outbox_discard_text">«%1$s» wird nicht gesendet. Die Liste zeigt die Änderung noch bis zur nächsten Verbindung; danach gilt wieder der Stand des Servers.</string>
+    <string name="outbox_held_discard_text">«%1$s» wird auf diesem Gerät gelöscht. Es gilt der Stand des Servers; das lässt sich nicht rückgängig machen.</string>
     <string name="outbox_discard_confirm">Verwerfen</string>
     <string name="outbox_discarded">Änderung verworfen</string>
     <string name="outbox_set_added">Set %1$s hinzufügen</string>
@@ -1237,7 +1237,7 @@
     <string name="outbox_apply_anyway">Meine Änderung trotzdem übernehmen</string>
     <string name="outbox_retry">Erneut versuchen</string>
     <string name="outbox_compare_title">%1$s: Server und dieses Gerät</string>
-    <string name="outbox_compare_hint">„Meine Änderung trotzdem übernehmen“ ersetzt den Stand des Servers durch die Werte dieses Geräts. „Verwerfen“ behält den Stand des Servers.</string>
+    <string name="outbox_compare_hint">«Meine Änderung trotzdem übernehmen» ersetzt den Stand des Servers durch die Werte dieses Geräts. «Verwerfen» behält den Stand des Servers.</string>
     <string name="outbox_compare_server">Server</string>
     <string name="outbox_compare_mine">Dieses Gerät</string>
     <string name="outbox_compare_row_cd">%1$s: Server %2$s, dieses Gerät %3$s</string>
@@ -1412,10 +1412,10 @@
     <string name="more_server_admin_hint">Öffnet die Web-App im Browser</string>
     <string name="settings_color_scheme">Farbschema</string>
     <string name="finance_details">Kaufpreise und Preisspanne</string>
-    <string name="finance_details_hint">„Bezahlt für bewertete Teile“ zählt nur Käufe mit Marktpreis – damit rechnet der Gewinn. „Insgesamt bezahlt“ sind alle Kaufpreise.</string>
+    <string name="finance_details_hint">«Bezahlt für bewertete Teile» zählt nur Käufe mit Marktpreis – damit rechnet der Gewinn. «Insgesamt bezahlt» sind alle Kaufpreise.</string>
     <string name="error_code_detail">Fehlercode %1$s</string>
     <string name="csv_columns_show">Technische Spaltennamen</string>
-    <string name="csv_columns_hint">Die erste Zeile der Datei nennt die Spalten so. Ältere Dateien mit „richtung“ und „schwelle“ gehen weiterhin.</string>
+    <string name="csv_columns_hint">Die erste Zeile der Datei nennt die Spalten so. Ältere Dateien mit «richtung» und «schwelle» gehen weiterhin.</string>
     <string name="csv_export_title">Exportieren</string>
     <string name="csv_export_hint">Die ganze Sammlung als ZIP mit CSV-Dateien, dieselbe Datei wie in der Web-App unter Mehr → Import und Export.</string>
     <string name="csv_export_saved">Sammlung gespeichert</string>
@@ -1450,14 +1450,14 @@
     <string name="passkeys_none">Noch kein Passkey eingerichtet.</string>
     <string name="passkeys_row_hint">Eingerichtet am %1$s · zuletzt benutzt %2$s</string>
     <string name="passkeys_row_hint_unused">Eingerichtet am %1$s · noch nie benutzt</string>
-    <string name="passkeys_remove_for">Passkey „%1$s“ entfernen</string>
+    <string name="passkeys_remove_for">Passkey «%1$s» entfernen</string>
     <string name="passkeys_remove_title">Passkey entfernen?</string>
-    <string name="passkeys_remove_text">„%1$s“ kann danach nicht mehr anmelden. Im nächsten Schritt bestätigst du mit deinem Passwort, deinem Code oder einem Passkey.</string>
+    <string name="passkeys_remove_text">«%1$s» kann danach nicht mehr anmelden. Im nächsten Schritt bestätigst du mit deinem Passwort, deinem Code oder einem Passkey.</string>
     <string name="passkeys_remove_confirm">Weiter zum Bestätigen</string>
     <string name="passkeys_removed">Passkey entfernt</string>
     <string name="passkeys_already_gone">Dieser Passkey war schon entfernt.</string>
     <string name="passkeys_add_in_web">Hier legst du einen Passkey für dieses Gerät an; in der Web-App unter Konto &amp; Einstellungen → Passkeys einen für den Computer.</string>
-    <string name="passkeys_added">Passkey „%1$s“ hinzugefügt</string>
+    <string name="passkeys_added">Passkey «%1$s» hinzugefügt</string>
     <string name="passkeys_add">Passkey hinzufügen</string>
     <string name="passkeys_without_domain">Passkeys sind auf diesem Server noch nicht eingerichtet – bitte den Administrator fragen.</string>
     <string name="data_delete_title">Sammlung leeren</string>
@@ -1583,7 +1583,7 @@
     <string name="share_code_label">Code aus der E-Mail</string>
     <string name="share_confirm">Sammlung öffnen</string>
     <string name="share_resend">Neuen Code senden</string>
-    <string name="share_pin_type">Die Einladung nennt das Zertifikat der eigenen Zertifizierungsstelle von %1$s. Ein Link von jemand anderem könnte genauso deren eigenes nennen; darum vertraut die App ihm erst mit dem Prüfcode aus zweiter Quelle: Frag die Person, die mit dir teilt (Webapp, Menü unter ihrem Namen → Android-App → Server-Zertifikat), oder schau im Browser am Computer nach: Schloss neben der Adresse → Zertifikatdetails → oberstes Zertifikat → „Öffentlicher Schlüssel, SHA-256“. Die letzten 32 Zeichen abtippen; Doppelpunkte und Leerzeichen sind egal.</string>
+    <string name="share_pin_type">Die Einladung nennt das Zertifikat der eigenen Zertifizierungsstelle von %1$s. Ein Link von jemand anderem könnte genauso deren eigenes nennen; darum vertraut die App ihm erst mit dem Prüfcode aus zweiter Quelle: Frag die Person, die mit dir teilt (Webapp, Menü unter ihrem Namen → Android-App → Server-Zertifikat), oder schau im Browser am Computer nach: Schloss neben der Adresse → Zertifikatdetails → oberstes Zertifikat → «Öffentlicher Schlüssel, SHA-256». Die letzten 32 Zeichen abtippen; Doppelpunkte und Leerzeichen sind egal.</string>
     <string name="share_pin_check">Prüfen</string>
     <string name="share_banner">Geteilt von %1$s – nur ansehen</string>
     <string name="share_until">Verfügbar bis %1$s</string>

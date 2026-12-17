@@ -85,6 +85,9 @@ for (const [lang, [name]] of Object.entries(LOCALES))
 for (const [lang, [name]] of Object.entries(LOCALES))
   for (const [key, text] of Object.entries(locale(lang, name)))
     if (/[↑↓]/.test(String(text))) errors.push(`${lang}.js ${key}: an arrow instead of words`);
+// Swiss quotes «» ‹› in German, as the Android app (its quote check in build-logic): „“ ‚‘ are the German-German style.
+for (const [key, text] of Object.entries(locale('de', 'I18N_DE')))
+  if (/[„“‚‘]/.test(String(text))) errors.push(`de.js ${key}: „“ or ‚‘ instead of «» or ‹›`);
 /** @param {unknown} text */
 const placeholders = text =>
   [...String(text).matchAll(/\{(\w+)\}/g)]

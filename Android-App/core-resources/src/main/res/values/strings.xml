@@ -102,7 +102,7 @@
     <string name="chart_period_max">Max</string>
 
     <!-- ══════════════ Comparison screen ══════════════ -->
-    <!-- „75192-1“ is a set number, not a range: no en dash. -->
+    <!-- "75192-1" is a set number, not a range: no en dash. -->
     <string name="comparison_search_placeholder" tools:ignore="TypographyDashes">e.g. 75192-1 or barcode</string>
     <string name="comparison_search">Compare on toppreise.ch</string>
     <string name="comparison_barcode_label">Barcode: %1$s</string>
@@ -682,7 +682,7 @@
         <item quantity="other">%1$d minifigures</item>
     </plurals>
     <!-- Accessibility: labels for controls that consist ONLY of an icon; TalkBack would just
-         say „Button“. Icons NEXT TO a text keep contentDescription = null on purpose,
+         say "Button". Icons NEXT TO a text keep contentDescription = null on purpose,
          otherwise TalkBack reads the same thing twice. -->
     <string name="cd_search_clear">Clear search</string>
     <string name="cd_password_show">Show password</string>
@@ -1001,8 +1001,8 @@
     <string name="vouchers_mask_hint">Stays unchanged unless you type something new</string>
     <!-- Query the balance at LEGO. "%1$s: %2$s" is number and amount — no counted
          noun in it, hence no plural case. -->
-    <!-- All placeholders are %s, not %d, even for numbers: lint reports „%d followed by
-         words“ as PluralsCandidate. Nothing here needs a singular form — „Card 1 of 4“
+    <!-- All placeholders are %s, not %d, even for numbers: lint reports "%d followed by
+         words" as PluralsCandidate. Nothing here needs a singular form — "Card 1 of 4"
          is the same sentence either way. -->
     <string name="vouchers_balance_all">Query balance of all cards</string>
     <string name="vouchers_balance_progress">Card %1$s of %2$s (%3$s)</string>
@@ -1030,7 +1030,7 @@
     <string name="zf_setup">Set up</string>
     <string name="zf_open_app">Open in authenticator app</string>
     <string name="zf_no_app">No authenticator app found — copy the key and enter it manually.</string>
-    <string name="zf_step_type">In your authenticator app choose „Enter a setup key“, type or paste this key, then enter the code it shows.</string>
+    <string name="zf_step_type">In your authenticator app choose “Enter a setup key”, type or paste this key, then enter the code it shows.</string>
     <string name="zf_qr_hint">Authenticator app on another device? Scan this code with it.</string>
     <string name="zf_qr_description">QR code with the key for the authenticator app</string>
     <string name="zf_open_app_hint">Quicker if your app accepts links: the system hands the key to the app you tap in the chooser – pick only your authenticator app.</string>

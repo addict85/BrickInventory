@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.buildlogic.docs
 
+import ch.brickinventoryapp.buildlogic.text.SwissQuotesCheck
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.Plugin
@@ -46,7 +47,7 @@ abstract class DocPathsCheck : DefaultTask() {
     }
 }
 
-/** The root project's checks: `docPathsCheck`, run with `moduleEdgesCheck` (CLAUDE.md, CI). */
+/** The root project's checks: `docPathsCheck` and `swissQuotesCheck`, run with `moduleEdgesCheck` (CLAUDE.md, CI). */
 class RootConvention : Plugin<Project> {
     override fun apply(target: Project) {
         val root = target.rootDir
@@ -59,6 +60,11 @@ class RootConvention : Plugin<Project> {
             // New or moved files change the answer without touching the documents.
             t.outputs.upToDateWhen { false }
         }
-        target.tasks.matching { it.name == "moduleEdgesCheck" }.configureEach { it.dependsOn(check) }
+        val quotes = target.tasks.register("swissQuotesCheck", SwissQuotesCheck::class.java) { t ->
+            t.group = "verification"
+            t.description = "German resource texts use «» and ‹›, as the web app does."
+            t.resources.from(target.fileTree(root) { it.include("*/src/*/res/values-de*/*.xml") })
+        }
+        target.tasks.matching { it.name == "moduleEdgesCheck" }.configureEach { it.dependsOn(check, quotes) }
     }
 }
