@@ -15,6 +15,10 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## Jüngste Fassung
 
+- `scripts/setup-secrets.sh` fragt bei einer neuen Installation, ob der Datenschlüssel als
+  Docker-Secret entstehen soll (`DATA_KEY_SECRET=yes`), übernimmt einen vorhandenen Byte für Byte und
+  trägt `COMPOSE_FILE` in `.env` ein. README und UPGRADE.md sagen ausdrücklich, `keys/` und
+  `secrets/` aus Ordnersicherungen auszunehmen. Bestehende Installationen ändern sich nicht.
 - Katalog und Set-Infos: Ein Set, das nur durch die Erfassung eines anderen Kontos in den Katalog kam
   (nicht in der Rebrickable-CSV), erscheint für andere Konten nicht mehr in `/sets/info`, Katalogliste,
   Jahresverteilung und Katalogdetail.

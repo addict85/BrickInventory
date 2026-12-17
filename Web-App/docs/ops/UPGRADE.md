@@ -202,11 +202,17 @@ also `mkdir -p schluessel && mv keys/data-key schluessel/datenschluessel`
 `mv schluessel/data-key schluessel/datenschluessel`).
 
 <a id="datenschluessel-secret"></a>
-**Als Docker-Secret** (wahlweise): `docker compose down`, den **bisherigen**
-Schlüssel übernehmen (`install -m 0400 ./keys/data-key
-./secrets/data_key`), dann `docker compose -f compose.yaml -f
-compose.data-key-secret.yaml up -d`. Fehlt die Datei, verweigert der Server
-den Start, statt einen neuen Schlüssel anzulegen.
+**Als Docker-Secret** (wahlweise): Eine neue Installation fragt
+`sh scripts/setup-secrets.sh` danach; ohne Terminal setzt man
+`DATA_KEY_SECRET=yes`. Das Skript legt `./secrets/data_key` an (neu, solange
+`./data` leer ist; sonst übernimmt es `keys/data-key` Byte für Byte, dafür mit
+`sudo`) und schreibt `COMPOSE_FILE=compose.yaml:compose.data-key-secret.yaml` in
+`.env`, sodass `docker compose up -d` die Ergänzung von selbst lädt. Eine
+bestehende Installation stellt so um: `docker compose down`,
+`sudo DATA_KEY_SECRET=yes sh scripts/setup-secrets.sh`, `docker compose up -d`,
+danach `keys/data-key` an einen sicheren Ort ausserhalb des Rechners verschieben.
+Fehlt die Datei, verweigert der Server den Start, statt einen neuen Schlüssel
+anzulegen. Ohne die Umstellung ändert sich nichts.
 
 <a id="datenschluessel-wechseln"></a>
 **Wechseln** (Verdacht auf Abfluss):
@@ -361,6 +367,11 @@ Caddy), höchstens `/16` bzw. `/64`.
    backups/db_….sql.gz.age backups/data_….tar.gz.age`.
 
 Unverschlüsselt nur mit `BACKUP_PLAINTEXT=yes`.
+
+Den Datenschlüssel nimmt `backup.sh` nie mit. Wer zusätzlich den ganzen
+Installationsordner sichert (rsync, NAS-Schnappschuss), schliesst `keys/` und
+`secrets/` dort aus und bewahrt den Schlüssel einmal getrennt auf (README,
+„Sicherung“); `BACKUP_KEY_TARGET` legt ihn bei jedem Lauf an einen anderen Ort.
 
 Nach einer vollständigen Sicherung schreibt das Skript die Zeit nach
 `data/.last-backup`; die Verwaltung (Hintergrundarbeiten → Zwischenspeicher)

@@ -5,6 +5,7 @@
 #
 #   sh scripts/setup-secrets.sh            (in the folder with compose.yaml)
 #   PGWEB=ja sh scripts/setup-secrets.sh   also a password for the reading role (yes works too)
+#   DATA_KEY_SECRET=yes sh scripts/setup-secrets.sh   the data key as a Docker secret too (below)
 #
 # Existing files stay. Missing ones come from an old .env (SESSION_SECRET, DB_PASSWORD,
 # DB_APP_PASSWORD) or are generated. DB_PASSWORD of an existing database cannot be
@@ -12,6 +13,7 @@
 set -eu
 
 . "$(dirname "$0")/secrets-location.sh"
+. "$(dirname "$0")/data-key-location.sh"
 # The folders compose.yaml mounts (SECRETS_DIR, PG_DATA_DIR in .env).
 FOLDER=$(secrets_dir)
 PGDATA=$(setting PG_DATA_DIR PGDATEN_ORDNER ./pgdata18)
@@ -114,4 +116,66 @@ done
 if [ -n "$old" ]; then
   echo "[secrets] Now delete from $ENV_FILE (compose.yaml no longer reads them):$old" >&2
 fi
+# The data key as a Docker secret (compose.data-key-secret.yaml) keeps it out of ./keys, a folder that
+# host backups of the install directory easily sweep up together with data/. Offered on a fresh install;
+# an existing key is taken over byte for byte and never replaced, since a new one locks every secret away.
+data_key_secret() {
+  key_file=$(data_key_file "$(data_key_dir)")
+  data_dir=$(app_data_dir)
+  fresh=no
+  if [ ! -e "$key_file" ] && [ ! -e "$FOLDER/data_key" ] && [ -z "$(ls -A "$data_dir" 2>/dev/null)" ]; then fresh=yes; fi
+  wanted=$(setting DATA_KEY_SECRET "" "")
+  if [ -z "$wanted" ] && [ "$fresh" = yes ] && [ -t 0 ]; then
+    printf '[secrets] Keep the data key as a Docker secret in %s instead of ./keys? [y/N] ' "$FOLDER"
+    read -r wanted || wanted=""
+    # Remembered, so check-image.sh, which calls this script again, does not ask a second time.
+    case "$wanted" in y | Y | yes | ja | j | 1) answer=yes ;; *) answer=no ;; esac
+    if [ -s "$ENV_FILE" ] && [ -n "$(tail -c 1 "$ENV_FILE")" ]; then echo >> "$ENV_FILE"; fi
+    (umask 077 && echo "DATA_KEY_SECRET=$answer" >> "$ENV_FILE")
+  fi
+  case "$wanted" in
+    y | Y | yes | ja | j | 1) ;;
+    *)
+      if [ "$fresh" = yes ] && [ -z "$wanted" ]; then
+        echo "[secrets] Hint: DATA_KEY_SECRET=yes sh scripts/setup-secrets.sh keeps the data key as a Docker secret (UPGRADE.md#datenschluessel-secret)."
+      fi
+      return 0
+      ;;
+  esac
+  if [ -s "$FOLDER/data_key" ]; then
+    echo "[secrets] data_key present."
+  elif [ -e "$key_file" ]; then
+    if [ ! -r "$key_file" ]; then
+      echo "[secrets] ERROR: $key_file is not readable for this user (it belongs to brickinv); call again with sudo." >&2
+      exit 1
+    fi
+    cp "$key_file" "$FOLDER/data_key.new"
+    chmod 444 "$FOLDER/data_key.new"
+    mv "$FOLDER/data_key.new" "$FOLDER/data_key"
+    echo "[secrets] data_key taken over from $key_file. Remove $key_file once the server runs with the secret."
+  elif [ -n "$(ls -A "$data_dir" 2>/dev/null)" ]; then
+    echo "[secrets] ERROR: $data_dir holds data, but there is no data key in $key_file." >&2
+    echo "[secrets]   A new key would make API keys, SMTP password, vouchers and second factors unreadable." >&2
+    echo "[secrets]   Put the existing key at $key_file and call again (UPGRADE.md#schluessel-ordner)." >&2
+    exit 1
+  else
+    head -c 32 /dev/urandom | base64 > "$FOLDER/data_key.new"
+    chmod 444 "$FOLDER/data_key.new"
+    mv "$FOLDER/data_key.new" "$FOLDER/data_key"
+    echo "[secrets] data_key newly generated."
+  fi
+  # COMPOSE_FILE in .env makes a plain `docker compose up -d` take the override as well.
+  files=$(setting COMPOSE_FILE "" "")
+  case "$files" in
+    *compose.data-key-secret.yaml*) ;;
+    "")
+      if [ -s "$ENV_FILE" ] && [ -n "$(tail -c 1 "$ENV_FILE")" ]; then echo >> "$ENV_FILE"; fi
+      (umask 077 && echo "COMPOSE_FILE=compose.yaml:compose.data-key-secret.yaml" >> "$ENV_FILE")
+      echo "[secrets] COMPOSE_FILE=compose.yaml:compose.data-key-secret.yaml written to $ENV_FILE."
+      ;;
+    *) echo "[secrets] Add compose.data-key-secret.yaml to COMPOSE_FILE in $ENV_FILE ($files), or the secret is unused." >&2 ;;
+  esac
+}
+data_key_secret
+
 echo "[secrets] done: $FOLDER (folder 700, files 444). Not into the repository, not into backups next to the dump."

@@ -16,7 +16,7 @@ Im Ordner mit `compose.yaml`, Schritt für Schritt:
 cp .env.example .env
 echo BRICK_HOST=nas.example.lan >> .env   # Name oder IP-Adresse des Servers
 echo UPSTREAM_PROXY=none >> .env         # oder die Adresse eines Proxys davor (README, „Proxy vor Caddy“)
-sh scripts/setup-secrets.sh      # Sitzungsgeheimnis und DB-Passwörter nach ./secrets/
+sh scripts/setup-secrets.sh      # Sitzungsgeheimnis und DB-Passwörter nach ./secrets/; fragt, ob der Datenschlüssel als Docker-Secret dorthin soll
 sudo sh scripts/setup-ca.sh          # eigene CA, die nur für BRICK_HOST gilt (siehe unten)
 sh scripts/check-image.sh               # Signatur prüfen, Image als Digest in .env, pull (braucht cosign)
 docker compose up -d
@@ -385,6 +385,15 @@ Lauf, dass der Schlüssel fehlt. `restore.sh` fragt nach, bevor es ohne
 `keys/data-key` neu startet. Die Passwort-Hashes stehen trotzdem im Dump. `backup.sh` legt die Dateien deshalb nur für den
 Besitzer lesbar an (`umask 077`) und warnt, wenn das Zielverzeichnis für
 andere offen ist.
+
+**`keys/` und `secrets/` gehören nicht in dieselbe Sicherung wie Dump und `data/`.**
+Wer den ganzen Installationsordner sichert (rsync, NAS-Schnappschuss, Cloud-Ordner),
+nimmt beide Ordner dort aus — etwa `rsync -a --exclude keys/ --exclude secrets/ …` —
+und bewahrt den Datenschlüssel einmal getrennt auf (USB-Stick, Passwortmanager, Ausdruck
+im Tresor). Sonst liegt in einer gestohlenen Sicherung neben den verschlüsselten Werten
+auch der Schlüssel dazu. Mit dem Datenschlüssel als Docker-Secret
+(`DATA_KEY_SECRET=yes sh scripts/setup-secrets.sh`, UPGRADE.md#datenschluessel-secret)
+liegt er in `secrets/` statt in `keys/`; die Regel gilt dann für `secrets/`.
 
 ### Automatische Kopie vor einem Update
 

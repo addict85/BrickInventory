@@ -1145,12 +1145,16 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
   die Verknüpfung nach oben (Hauptkonten, die dieses Konto sehen) und offene Einladungen.
   Unterkonten, die der Eindringling diesem Konto angehängt hat, bleiben; sie sehen nichts
   von diesem Konto, und die Hinweis-Mail an jedes Unterkonto meldet den Beitritt.
-- **Datenschlüssel auf demselben Rechner**: `keys/` liegt neben `data/`.
-  Wer den ganzen Rechner hat, hat auch die Geheimnisse; nur eine Sicherung von
-  `data/` allein gibt sie nicht preis. Wahlweise kommt der Schlüssel als Docker-Secret
-  (`compose.data-key-secret.yaml`, `DATA_KEY_FILE=/run/secrets/data_key`); fehlt es,
-  startet der Server nicht, statt einen neuen anzulegen (UPGRADE.md#datenschluessel-secret) —
-  `data-key-location`, `compose-secrets`.
+- **Datenschlüssel auf demselben Rechner**: Der Schlüssel liegt in `keys/` oder als
+  Docker-Secret in `secrets/`, in beiden Fällen auf dem Server. Wer den ganzen Rechner
+  hat, hat auch die Geheimnisse. Eine Sicherung gibt sie nicht preis: `backup.sh` nimmt
+  den Schlüssel nie mit, und README/UPGRADE verlangen, `keys/` und `secrets/` aus
+  Ordnersicherungen auszunehmen. Bei einer neuen Installation fragt
+  `scripts/setup-secrets.sh`, ob der Schlüssel als Docker-Secret
+  (`compose.data-key-secret.yaml`, über `COMPOSE_FILE` in `.env`) entstehen soll; fehlt
+  das Secret, startet der Server nicht, statt einen neuen anzulegen
+  (UPGRADE.md#datenschluessel-secret) — `data-key-location`, `compose-secrets`,
+  `secrets-set-up`.
 - **Eine erbeutete Sitzung reicht für die Sammlung, nicht für Dauer**: Wer eine offene
   Sitzung oder einen App-Token hat (mit Anfrageschlüssel nur zusammen mit dem Gerät), liest und ändert die Sammlung, beendet andere Zugänge
   und nutzt Verwalterrouten (Token nur mit Scope `voll` und Schrittfreigabe des Geräts) —

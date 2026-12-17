@@ -21,6 +21,11 @@
  *   G  the check for both folders deleted → red: “both folders: refused …” (exit 0)
  *   H  `setting SECRETS_DIR GEHEIMNIS_ORDNER` without the old name → red: “an old folder named in
  *      .env stays where it is” (SECRETS_DIR appended a second time)
+ * Counter-checks (17.12.2026, each on its own):
+ *   I  data_key_secret() not called → red: “DATA_KEY_SECRET=yes on a fresh install …” (no data_key)
+ *   J  the copy of an existing key replaced by a new key → red: “an existing key is taken over …”
+ *   K  the check for data without a key removed → red: “data without a key: refused …” (a key is made)
+ *   L  the COMPOSE_FILE line not written → red: “DATA_KEY_SECRET=yes on a fresh install …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -189,4 +194,43 @@ test('an old folder named in .env stays where it is', t => {
     assert.match(r.stdout, /done: \.\/geheimnisse/, name);
     assert.equal(fs.readFileSync(path.join(s.location, '.env'), 'utf8'), `${name}=./geheimnisse\n`, name);
   }
+});
+
+test('DATA_KEY_SECRET=yes on a fresh install: a new key as secret, compose takes the override', t => {
+  const s = sandbox(t);
+  const quiet = s.lauf();
+  assert.match(quiet.stdout, /Hint: DATA_KEY_SECRET=yes/, 'a fresh install names the option');
+  assert.equal(fs.existsSync(path.join(s.location, 'secrets', 'data_key')), false);
+  const r = s.lauf({ DATA_KEY_SECRET: 'yes' });
+  assert.equal(r.status, 0, r.stderr);
+  const key = s.read('data_key');
+  assert.match(key, /^[A-Za-z0-9+/]{43}=\n$/);
+  assert.equal(fs.statSync(path.join(s.location, 'secrets', 'data_key')).mode & 0o777, 0o444);
+  const env = () => fs.readFileSync(path.join(s.location, '.env'), 'utf8');
+  assert.match(env(), /^COMPOSE_FILE=compose\.yaml:compose\.data-key-secret\.yaml$/m);
+  assert.equal(s.lauf({ DATA_KEY_SECRET: 'yes' }).status, 0);
+  assert.equal(s.read('data_key'), key, 'a second run keeps the key');
+  assert.equal(env().match(/COMPOSE_FILE=/g).length, 1, 'COMPOSE_FILE only once');
+});
+
+test('an existing key is taken over byte for byte, never replaced', t => {
+  const s = sandbox(t);
+  fs.mkdirSync(path.join(s.location, 'keys'));
+  fs.mkdirSync(path.join(s.location, 'data'));
+  fs.writeFileSync(path.join(s.location, 'data', 'x'), '1');
+  fs.writeFileSync(path.join(s.location, 'keys', 'data-key'), 'vorhandener-schluessel\n');
+  const r = s.lauf({ DATA_KEY_SECRET: 'yes' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(s.read('data_key'), 'vorhandener-schluessel\n');
+  assert.doesNotMatch(r.stdout, /Hint:/, 'no hint outside a fresh install');
+});
+
+test('data without a key: refused, no new key', t => {
+  const s = sandbox(t);
+  fs.mkdirSync(path.join(s.location, 'data'));
+  fs.writeFileSync(path.join(s.location, 'data', 'x'), '1');
+  const r = s.lauf({ DATA_KEY_SECRET: 'yes' });
+  assert.equal(r.status, 1, r.stdout);
+  assert.match(r.stderr, /holds data, but there is no data key/);
+  assert.equal(fs.existsSync(path.join(s.location, 'secrets', 'data_key')), false);
 });
