@@ -14,6 +14,7 @@
  *   E  in afterOwnerChange() the reload after a refusal removed → red: “a refused move is reported and the
  *      dialog shows the stored owner again”
  *   F  in acqSave() `field === 'qty'` dropped from the reload condition → red: “the row keeps the old price”
+ *   G  showError() without the details argument → red: “a server error names its code only behind Details”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -152,6 +153,28 @@ test('a read error is shown, not an empty list', async () => {
   try {
     assert.ok(await waitFor(() => /Database away/.test(o.toasts())), o.toasts());
     assert.doesNotMatch(o.d.getElementById('acq-modal-body').textContent, /^—$/);
+  } finally {
+    o.w.close();
+  }
+});
+
+test('a server error names its code only behind Details', async () => {
+  const o = await dialog({ rows: () => [ROW], put: () => ({ success: true }) });
+  // A proxy's error page: no JSON, so the app has nothing but the status to go on.
+  const fetchJson = o.w.fetch;
+  o.w.fetch = async (url, opt = {}) =>
+    opt.method === 'PUT'
+      ? { ok: false, status: 502, headers: { get: () => 'text/html' }, json: async () => JSON.parse('<html>') }
+      : fetchJson(url, opt);
+  try {
+    assert.ok(await waitFor(() => o.d.getElementById('acq-date-field-7')));
+    const field = o.d.getElementById('acq-date-field-7');
+    field.value = '2026-05-01';
+    field.dispatchEvent(new o.w.Event('change', { bubbles: true }));
+    assert.ok(await waitFor(() => /server has a problem/.test(o.toasts())), o.toasts());
+    const toast = o.d.querySelector('#toasts .toast.error');
+    assert.doesNotMatch(toast.querySelector('.toast-text').firstChild.textContent, /502/);
+    assert.equal(toast.querySelector('.toast-details > p')?.textContent, 'Error code 502');
   } finally {
     o.w.close();
   }

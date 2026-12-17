@@ -136,9 +136,10 @@ async function loadMinifigs() {
   minifigsState.page = 1;
   minifigsState.done = false;
   minifigsState.loadingMore = false;
-  // An old error state gives way to the skeleton while reloading (as in the wishlist).
+  // First load or an old error state: card placeholders instead of an empty area (as in the collection).
   const list = G('figs-list');
-  if (list?.querySelector('.error-state')) setHtml(list, skeletonTiles(8, tRaw('common.loading')));
+  if (list && (!list.children.length || list.querySelector('.error-state')))
+    setHtml(list, skeletonTiles(8, tRaw('common.loading')));
   const d = await minifigsGuard.whenCurrent(api('GET', `/v2/minifigs?${figParams(1)}`));
   if (d === undefined) return;
   if (listLoadError(G('figs-list'), d, { again: 'loadMinifigs', keep: minifigsState.allFigsCache.length > 0 })) return;

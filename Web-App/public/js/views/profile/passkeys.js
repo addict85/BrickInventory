@@ -126,11 +126,11 @@ async function passkeyLogin() {
 }
 
 /** Without the cookie, reloading would only bring back the mask, with no reason given; the notice stays put.
- * @param {{ cookie_missing?: boolean }} d */
+ * @param {{ cookie_missing?: boolean, user?: { is_admin?: boolean } }} d */
 function cookieMissing(d) {
   if (!d.cookie_missing) return false;
   const h = G('login-hint');
-  h.textContent = tRaw('auth.cookie_missing');
+  h.textContent = tRaw(d.user?.is_admin ? 'auth.cookie_missing_admin' : 'auth.cookie_missing');
   h.hidden = false;
   return true;
 }

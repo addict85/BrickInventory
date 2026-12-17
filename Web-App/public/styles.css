@@ -578,6 +578,7 @@
     /* The subline keeps its space even when empty: arriving with the numbers it used to grow the tile row. */
     .bstat .bstat-s:empty::before{content:"\00a0"}
     .bstat-hint{display:none}
+    .bstat .bstat-action{min-height:24px;padding:0;font-size:inherit}
     .bstat .bstat-v{font-variant-numeric:tabular-nums;font-size:var(--fs-6);font-weight:700;line-height:1.2;margin-top:2px;color:var(--txt)}
     .parts-stats-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:.75rem;margin-bottom:1.25rem}
     .parts-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,8.125rem),1fr));gap:.85rem}
@@ -740,7 +741,9 @@
     @media (hover:hover){.ii a:hover{text-decoration:underline}}
 
     /* TOAST */
-    #toasts{position:fixed;bottom:1.25rem;right:1.25rem;display:flex;flex-direction:column;gap:7px;z-index:9999}
+    #toasts{position:fixed;bottom:1.25rem;right:1.25rem;display:flex;flex-direction:column;gap:7px;z-index:9999;pointer-events:none}
+    /* The container may span more than its toasts (top and bottom set); only the toasts themselves take taps. */
+    #toasts>*{pointer-events:auto}
     /* Wide screens: bottom centre. At the top right they covered the banner's and the set dialog's
        buttons; a dialog's footer keeps its buttons at the sides, so the middle is free. */
     @media (min-width:641px){#toasts{left:50%;right:auto;transform:translateX(-50%);align-items:center}}
@@ -1130,9 +1133,13 @@ a{color:var(--b600);text-underline-offset:2px}
 .error-state p{margin:0 0 .9rem}
 /* First in #app and sticky at the very top; header and bar stick below it (--band-h from js/mobile.js), so it
    neither covers the user menu nor is left in the middle of the page when the header gives way. */
-.offline-band{position:sticky;top:0;z-index:101;display:flex;justify-content:center;gap:8px;padding:8px 16px;
+.offline-band{position:sticky;top:0;z-index:101;display:block;padding:8px 16px;
   background:var(--a100);color:var(--a-text);border-bottom:1px solid var(--bdr);font-size:var(--fs-2);font-weight:600;text-align:center}
 .offline-band[hidden]{display:none}
+/* Inline after the sentence: on the phone a box of its own made the band a line taller. */
+.offline-why,.offline-why>summary{display:inline}
+.offline-why>summary{cursor:pointer;text-decoration:underline;margin-left:.3em;padding:4px 0}
+.offline-why>p{margin:.3rem auto 0;max-width:60ch;font-weight:400}
 /* Compact on one line; when narrow the button goes below the text, closing stays at the top right. */
 .hint-band{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:4px 10px;padding:6px 16px;
   background:var(--b50);color:var(--txt);border-bottom:1px solid var(--bdr);font-size:var(--fs-2)}

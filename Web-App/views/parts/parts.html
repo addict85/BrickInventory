@@ -14,11 +14,12 @@
       <div class="capture-bar" data-owner-only>
         <button class="btn bp button-floating" type="button" data-click="openCapture" data-arg="part" aria-label="Teil hinzufügen" data-i18n="parts.add_title" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg><span data-i18n="parts.add_title">Teil hinzufügen</span></button>
         <details class="import-menu">
-          <summary class="btn bs"><svg class="ico import-file" aria-hidden="true"><use href="#i-file"/></svg><svg class="ico import-more" aria-hidden="true"><use href="#i-more"/></svg><span class="import-text" data-i18n="import.menu">Importieren</span><span class="vh only-phone" data-i18n="import.menu">Importieren</span><svg class="ico import-arrow" aria-hidden="true"><use href="#i-expand"/></svg></summary>
+          <summary class="btn bs"><svg class="ico import-file" aria-hidden="true"><use href="#i-file"/></svg><svg class="ico import-more" aria-hidden="true"><use href="#i-import"/></svg><span class="import-text" data-i18n="import.menu">Importieren</span><span class="vh only-phone" data-i18n="import.menu">Importieren</span><svg class="ico import-arrow" aria-hidden="true"><use href="#i-expand"/></svg></summary>
           <div class="import-toggle">
             <label for="part-csv-file" class="import-entry cursor-pointer"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg><span data-i18n="import.csv_read">CSV-Datei einlesen</span><input type="file" id="part-csv-file" aria-label="CSV-Datei" data-i18n="import.csv_file" data-i18n-attr="aria-label" accept=".csv,.txt" class="file-hidden" data-change="importPartsCsv" /></label>
             <a class="import-entry" id="btn-csv-template" href="#" data-i18n="import.template_download" data-ico="import">CSV-Vorlage herunterladen</a>
             <label class="import-entry cursor-pointer"><span data-wanted-icon="1"></span><span data-i18n="import.bricklink_xml">BrickLink-Wanted-Liste (XML) einlesen</span><input type="file" id="wanted-xml-part" aria-label="BrickLink-Wanted-Liste" data-i18n="wanted.pick" data-i18n-attr="aria-label" accept=".xml,text/xml,application/xml" class="file-hidden" data-change="wantedXmlSelected" data-kind="part" /></label>
+            <a class="import-entry" href="#/daten" data-click="openView" data-arg="data" data-i18n="import.all_data" data-ico="data">Alles zu Import und Export</a>
           </div>
         </details>
       </div>

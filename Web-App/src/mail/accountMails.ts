@@ -131,10 +131,13 @@ export async function sendHouseholdLinkedMail(
     html: `<p style="margin:0 0 8px">${T.hello} <strong>${esc(username)}</strong>,</p>
        <p style="margin:0 0 16px">${H.said(`<strong>${esc(mainAccount)}</strong>`)}</p>`,
   };
-  // The link goes in the text after the first paragraph, before the advice.
+  // The way back for whoever joined on purpose: the household page with "Unlink".
+  const household = base ? `${base}/#/household` : null;
+  // The links go in the text after the first paragraph, before the advice.
   const button = T.lockButton;
   const paragraphs = L.text.split('\n\n');
   if (lock) paragraphs.splice(2, 0, `${button}:\n${lock}`);
+  if (household) paragraphs.splice(2, 0, `${H.leave}:\n${household}`);
   return sendMail(k, {
     to,
     subject: L.subject,
@@ -143,7 +146,7 @@ export async function sendHouseholdLinkedMail(
     html: emailTemplate(
       L.title,
       L.subject,
-      `${L.html}${lock ? emailBtn(lock, button, theme) : ''}${infoBox(L.note, theme)}`,
+      `${L.html}${household ? `<p style="margin:0 0 16px"><a href="${esc(household)}">${esc(H.leave)}</a></p>` : ''}${lock ? emailBtn(lock, button, theme) : ''}${infoBox(L.note, theme)}`,
       theme,
       lang,
     ),

@@ -184,11 +184,13 @@ window.I18N_DE = {
   'settings.error': 'Fehler',
   'api.unreachable': 'Keine Verbindung zum Server — bitte später erneut versuchen.',
   'auth.cookie_missing':
+    'Anmeldung erfolgreich, aber der Browser hat sie nicht behalten, weil die Verbindung nicht verschlüsselt ist. Bitte wende dich an die Person, die BrickInventory betreibt.',
+  'auth.cookie_missing_admin':
     'Anmeldung erfolgreich, aber der Browser hat das Sitzungs-Cookie nicht gespeichert. Die App braucht HTTPS – oder auf dem Server COOKIE_SECURE=0 (siehe README, «Ohne HTTPS»).',
   'auth.without_https': 'Verbindung unverschlüsselt: Passwort und Sitzung gehen ungeschützt durchs Netz.',
   'auth.session_expired': 'Sitzung abgelaufen — bitte erneut anmelden.',
-  'api.server_error':
-    'Der Server hat gerade ein Problem. Deine Daten sind sicher; bitte gleich noch einmal versuchen. (Fehlercode {status})',
+  'api.server_error': 'Der Server hat gerade ein Problem. Deine Daten sind sicher; bitte gleich noch einmal versuchen.',
+  'api.error_code': 'Fehlercode {status}',
   'api.unexpected': 'Etwas ist schiefgelaufen. Bitte die Seite neu laden.',
   'list.error_title': 'Die Liste konnte nicht geladen werden',
   'list.server_error':
@@ -199,10 +201,13 @@ window.I18N_DE = {
   'list.again': 'Erneut versuchen',
   'list.throttled': 'Zu viele Anfragen – in {minutes} Min. wieder möglich.',
   'list.alter_status_short': 'Konnte nicht aktualisieren — der letzte Stand bleibt sichtbar.',
-  'net.offline': 'Keine Verbindung zum Server.',
-  'net.offline_since': 'Keine Verbindung seit {time}.',
+  'net.offline': 'Offline – keine Verbindung zum Server.',
+  'net.offline_since': 'Offline – Stand von {time}.',
   'net.list_offline': 'Keine Verbindung zum Server. Die Liste lädt von selbst, sobald sie zurück ist.',
-  'net.offline_locked': 'Änderungen sind gesperrt, bis sie zurück ist.',
+  'net.offline_locked': 'Änderungen sind gesperrt.',
+  'net.offline_why': 'Wieso?',
+  'net.offline_explained':
+    'Die Web-App speichert jede Änderung sofort auf dem Server und legt im Browser nichts zwischen. Ohne Verbindung ginge eine Eingabe verloren; deshalb sind Ändern und Löschen gesperrt, bis die Verbindung zurück ist. Anzeigen, Suchen und Filtern gehen weiter. Die Android-App kann offline weiterarbeiten und gleicht ihre Änderungen später ab.',
   'net.back': 'Verbindung wieder da.',
   'settings.language': 'Sprache',
   'settings.dark.label': 'Hell/Dunkel (dieses Gerät)',
@@ -864,6 +869,7 @@ window.I18N_DE = {
   // screen reader then read out "catalog.year_from", in both languages.
   'import.csv_file': 'CSV-Datei',
   'import.menu': 'Importieren',
+  'import.all_data': 'Alles zu Import und Export',
   'import.csv_read': 'CSV-Datei einlesen',
   'import.template_download': 'CSV-Vorlage herunterladen',
   'import.bricklink_xml': 'BrickLink-Wanted-Liste (XML) einlesen',
@@ -1082,9 +1088,9 @@ window.I18N_DE = {
   'household.redeem_hint':
     'Gib den Code aus dem Hauptkonto ein. Das Hauptkonto sieht und bearbeitet danach deine Sammlung; du kannst die Verknüpfung jederzeit lösen.',
   'household.redeem_submit': 'Einladung annehmen',
-  'household.redeem_question': 'Einladung von «{name}» annehmen?',
+  'household.redeem_question': 'Konto «{name}» Zugriff auf deinen Bestand geben?',
   'household.redeem_confirm_text':
-    '«{name}» kann danach deine Sets, Teile und Minifiguren sehen und ändern. Lösen kannst du die Verknüpfung jederzeit unter Haushalt.',
+    'Das Konto «{name}» erhält Lese- und Schreibzugriff auf deinen ganzen Bestand: Es kann deine Sets, Teile und Minifiguren sehen, ändern und löschen. Zurücknehmen kannst du das jederzeit unter Mehr → Haushalt mit «Verknüpfung lösen».',
   'household.redeem_empty': 'Bitte Einladungscode eingeben.',
   'household.redeem_ok': 'Mit {name} verknüpft.',
   'household.unlink_self': 'Verknüpfung lösen',
@@ -1184,7 +1190,7 @@ window.I18N_DE = {
     'Kaufpreis aus dem Marktpreis «Gebraucht» übernommen — für «Neuware» führt BrickLink keinen Preis.',
 
   'vouchers.number': 'Gutscheinnummer *',
-  'menu.open': 'Menü',
+  'menu.account': 'Kontomenü',
   'vouchers.pin': 'PIN',
   'login.user_empty': 'Bitte Benutzername oder E-Mail eingeben.',
   'login.password_empty': 'Bitte Passwort eingeben.',
@@ -1464,10 +1470,12 @@ window.I18N_DE = {
   'startup.throttled_title': 'Zu viele Anfragen',
   'startup.throttled_text': 'Der Server nimmt gerade keine weiteren Anfragen an. Neuer Versuch in {sek} s.',
   'startup.next_attempt': 'Neuer Versuch in {sek} s.',
-  'settings.bl.ck': 'Anwendungsschlüssel (Consumer Key)',
-  'settings.bl.cs': 'Anwendungsgeheimnis (Consumer Secret)',
-  'settings.bl.tv': 'Zugangsschlüssel (Token Value)',
-  'settings.bl.ts': 'Zugangsgeheimnis (Token Secret)',
+  'settings.bl.ck': 'Anwendungsschlüssel',
+  'settings.bl.cs': 'Anwendungsgeheimnis',
+  'settings.bl.tv': 'Zugangsschlüssel',
+  'settings.bl.ts': 'Zugangsgeheimnis',
+  'settings.bl.names':
+    'BrickLink nennt die vier Werte in dieser Reihenfolge Consumer Key, Consumer Secret, Token Value und Token Secret.',
   'wanted.added_already_da': 'Auf die Merkliste gesetzt – das Set ist schon in deiner Sammlung (×{n}).',
   'sf.codes_file': 'Als Datei speichern',
   'more.group_prices': 'Preise und Gutscheine',

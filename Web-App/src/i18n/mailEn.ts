@@ -180,7 +180,8 @@ export const MAIL_EN: typeof MAIL_DE = {
     title: 'Household linked',
     said: (main: string) =>
       `your account is now a sub-account of ${main}. That account can see and change your collection.`,
-    note: 'If this was not you, sign in, change your password and leave the household under Menu → Household — or ask the administrator.',
+    note: 'If you no longer want this, unlink under More → Household. If this was not you, sign in, change your password and leave the household — or ask the administrator.',
+    leave: 'Open the household to remove the link',
   },
 
   share: {

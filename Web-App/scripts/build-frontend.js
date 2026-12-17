@@ -337,6 +337,38 @@ function esbuild(args, entry = ENTRY) {
   );
 }
 
+/** Stylesheets and the scripts the page loads outside the bundle; minified in place for the image only. */
+const STATIC_MINIFIED = [
+  ...['tokens.css', 'styles.css', 'mobile.css', 'share.css', 'logviewer.css'],
+  ...fs.readdirSync(path.join(PUBLIC, 'themes')).map(f => `themes/${f}`),
+  ...['theme-boot.js', 'pdfjs-boot.js', 'logviewer.js'].map(f => `js/${f}`),
+];
+
+/**
+ * Minifies STATIC_MINIFIED in place. Only the Dockerfile calls it, after the build: the files in the
+ * repository stay readable, and a second call on minified files changes nothing.
+ * @param {string} [dir] the public directory to work in
+ */
+function minifyStatic(dir = PUBLIC) {
+  const local = path.join(ROOT, 'node_modules', '.bin', process.platform === 'win32' ? 'esbuild.cmd' : 'esbuild');
+  const [cmd, prefix] = fs.existsSync(local) ? [local, []] : ['npx', ['--yes', `esbuild@${ESBUILD_VERSION}`]];
+  let before = 0,
+    after = 0;
+  for (const rel of STATIC_MINIFIED) {
+    const file = path.join(dir, rel);
+    before += fs.statSync(file).size;
+    const out = execFileSync(cmd, [...prefix, file, '--minify', '--charset=utf8', '--log-level=warning'], {
+      stdio: ['ignore', 'pipe', 'inherit'],
+      maxBuffer: 64 * 1024 * 1024,
+    });
+    fs.writeFileSync(file, out);
+    after += out.length;
+  }
+  console.log(
+    `[build-frontend] ${STATIC_MINIFIED.length} files minified: ${(before / 1024).toFixed(0)} → ${(after / 1024).toFixed(0)} KB`,
+  );
+}
+
 /**
  * One classic script at `outAbs`, for jsdom (test/helpers/ui.js) and the coverage measurement.
  * @param {string} outAbs
@@ -484,6 +516,10 @@ function main() {
   checkComplete();
   checkActions();
   checkNoInlineStyle();
+  if (process.argv.includes('--minify-static')) {
+    minifyStatic();
+    return;
+  }
   if (process.argv.includes('--check')) {
     console.log('[build-frontend] File mapping complete.');
     return;

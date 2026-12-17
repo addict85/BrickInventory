@@ -194,10 +194,12 @@ document.addEventListener('scroll', placeSoon, { capture: true, passive: true })
  * The one error message for a failed request or action: the server's sentence when it sent one,
  * otherwise the general "Fehler". In one place, so no caller shows an empty red toast or its own
  * wording for the same case.
- * @param {{ error?: string | null } | null | undefined} result
+ * The status code goes behind "Details": only useful for reporting, not for reading.
+ * @param {{ error?: string | null, errorCode?: number } | null | undefined} result
  */
 export function showError(result) {
-  return toast(result?.error || tRaw('settings.error'), 'error');
+  const code = result?.errorCode ? tRaw('api.error_code', { status: result.errorCode }) : undefined;
+  return toast(result?.error || tRaw('settings.error'), 'error', undefined, code);
 }
 
 /**

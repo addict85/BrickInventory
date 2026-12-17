@@ -75,12 +75,16 @@ subscribe('sessionEnded', path => {
   if (path.startsWith('/v2/auth/me') || path.startsWith('/v2/auth/login')) return;
   if (!loggedInAccount) return; // was never logged in — nothing to end
   sessionState.previousAccount = loggedInAccount.id;
+  const wasAdmin = loggedInAccount.isAdmin;
   setAccount(null);
   // Already without a session right after login, on a page without HTTPS: the Secure cookie is missing.
   // "Expired" sent the operator into a loop of repeated logins.
   const withoutCookie = Date.now() - sessionState.signedInUm < 60_000 && !sessionState.cookieSet && withoutHttps();
-  showLogin({ expired: true, hint: withoutCookie ? tRaw('auth.cookie_missing') : undefined });
+  showLogin({ expired: true, hint: withoutCookie ? cookieMissingText(wasAdmin) : undefined });
 });
+/** Only an administrator can change the server's cookie setting; everyone else is sent to them.
+ * @param {boolean | undefined} admin */
+const cookieMissingText = admin => tRaw(admin ? 'auth.cookie_missing_admin' : 'auth.cookie_missing');
 /** http://localhost counts as a secure context for the browser, but carries no Secure cookie from the server. */
 const withoutHttps = () => window.isSecureContext === false || location.protocol === 'http:';
 // Up front only the sentence for every user; what the operator has to do (COOKIE_SECURE) is said by auth.cookie_missing
@@ -406,7 +410,7 @@ async function doLogin() {
   showCodeRow(false);
   G('lc').value = '';
   // The server did not set the cookie at all: opening the app would mean "expired" again right away.
-  if (d.success && d.cookie_missing) showLogin({ expired: true, hint: tRaw('auth.cookie_missing') });
+  if (d.success && d.cookie_missing) showLogin({ expired: true, hint: cookieMissingText(d.user?.is_admin) });
   else if (d.success) enterAfterLogin(d);
   else loginRefused(d);
 }

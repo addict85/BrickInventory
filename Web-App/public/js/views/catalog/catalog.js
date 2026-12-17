@@ -1,6 +1,6 @@
 // The catalog: search sets, show details and add them to the collection.
 import { subscribe } from '../../core/events.js';
-import { loadDisplay, listLoadError } from '../../components/components.js';
+import { skeletonTiles, listLoadError } from '../../components/components.js';
 import { registerActions } from '../../core/registry.js';
 import { loadGuard } from '../../core/load-guard.js';
 import { locale, tRaw } from '../../../i18n.js';
@@ -197,7 +197,7 @@ async function loadCatalogSets() {
   loadCatalog.start();
   resetPages();
   const grid = G('catalog-grid');
-  setHtml(grid, loadDisplay(tRaw('catalog.loading')));
+  setHtml(grid, skeletonTiles(8, tRaw('catalog.loading')));
   _catState.page = 1;
   const d = await loadCatalog.whenCurrent(api('GET', `/v2/catalog/sets?${_catQuery(1)}`));
   if (d === undefined) return;

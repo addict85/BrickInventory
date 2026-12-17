@@ -134,7 +134,7 @@ export function listLoadError(target, d, o) {
  * A server error (5xx) tells a layperson nothing. What is shown is what they can do; the raw text is under
  * "details" for the report to the admin. The admin themselves gets the way to the log. 4xx texts
  * are written understandably by the server itself.
- * @param {{ networkError?: boolean, status?: number, error?: unknown, waitSec?: unknown } | null | undefined} d response of api()
+ * @param {{ networkError?: boolean, status?: number, error?: unknown, errorCode?: number, waitSec?: unknown } | null | undefined} d response of api()
  * @returns {{ reason: string, details?: string }}
  */
 export function clearerReason(d) {
@@ -144,7 +144,7 @@ export function clearerReason(d) {
   if (!d || (d.status ?? 0) >= 500 || !d.error)
     return {
       reason: tRaw(loggedInAccount?.isAdmin ? 'list.server_error_admin' : 'list.server_error'),
-      details: d?.error ? String(d.error) : undefined,
+      details: d?.errorCode ? tRaw('api.error_code', { status: d.errorCode }) : d?.error ? String(d.error) : undefined,
     };
   return { reason: String(d.error) };
 }

@@ -33,14 +33,9 @@ ARG APP_VERSION=
 RUN APP_VERSION="$APP_VERSION" node scripts/build-ts.js --outdir dist
 
 # Frontend: one ES module plus chunks for the parts loaded on demand (scripts/build-frontend.js).
-# The page loads theme-boot.js, pdfjs-boot.js and logviewer.js separately; they are
-# minified on their own. The sources in the repository stay readable.
-RUN node scripts/build-frontend.js \
- && for f in public/js/theme-boot.js public/js/pdfjs-boot.js public/js/logviewer.js; do \
-      ./node_modules/.bin/esbuild "$f" --minify --charset=utf8 --outfile="$f.min" && mv "$f.min" "$f"; \
-    done \
- && ./node_modules/.bin/esbuild public/styles.css --minify --charset=utf8 --outfile=public/styles.min.css \
- && mv public/styles.min.css public/styles.css
+# Then every stylesheet, the themes and the scripts outside the bundle are minified in place
+# (--minify-static); the sources in the repository stay readable.
+RUN node scripts/build-frontend.js && node scripts/build-frontend.js --minify-static
 
 # Drop devDependencies before node_modules goes into the runtime image; only here,
 # because esbuild was needed until now.

@@ -389,8 +389,11 @@
   /* At the bottom above the bar (and the floating button); at the top they covered the page title. Only with
      an open dialog at the top, because its fields are at the bottom. */
   #toasts { left: .6rem; right: .6rem; top: auto; bottom: calc(4.75rem + env(safe-area-inset-bottom)); }
-  body:has(:is(#tab-gallery, #tab-parts, #tab-minifigs).active) #toasts { bottom: calc(4.75rem + 60px + env(safe-area-inset-bottom)); }
-  body:has(.ovl.open, .ovl[style*="display: flex"]) #toasts { top: calc(56px + env(safe-area-inset-top)); bottom: auto; }
+  /* Clear of the floating add button with a gap of its own: 8 px above its edge read as part of it. */
+  body:has(:is(#tab-gallery, #tab-parts, #tab-minifigs).active) #toasts { bottom: calc(var(--floating-bottom) + var(--floating-height) + 16px); }
+  /* Two ids: the tab rule above carries one inside :has() and would otherwise keep its bottom, stretching the
+     container over the whole dialog. */
+  body:has(.ovl.open, .ovl[style*="display: flex"]) #toasts#toasts { top: calc(56px + env(safe-area-inset-top)); bottom: auto; }
   .toast  { width: auto; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
   /* placeToasts() (js/messages.js): over the focused control they move to the top; the ids beat the rules above. */
   #toasts#toasts#toasts.toasts-top { top: calc(56px + env(safe-area-inset-top)); bottom: auto; }
@@ -822,6 +825,10 @@
   #gallery .set-rows .smeta-text { -webkit-line-clamp: 1; line-clamp: 1; width: auto; flex: 1 1 8rem; min-width: 0; }
   #gallery .set-rows .sbadges { min-height: 0; }
   #gallery .set-rows .tile-date { display: none; }
+  /* Icon and date on one line: "Gekauft" beside them wrapped the date and made tiles of one row unequal.
+     The word stays for screen readers, the calendar icon and the tooltip say it on screen. */
+  #gallery .tile-date-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  #gallery .tile-date-value { white-space: nowrap; }
   #gallery .set-rows .price-badge { margin-top: .15rem; padding: 0; background: none; }
   #gallery .set-rows .price-badge .price-kind { flex: 0 0 auto; }
 }
