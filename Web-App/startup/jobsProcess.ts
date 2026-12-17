@@ -9,6 +9,7 @@ import { log } from '../src/infra/log';
 
 /** The healthcheck of the `jobs` service (compose.yaml) looks at the age of this file. An operator's own
  * compose file still checks the old name, so both are written until the date in UPGRADE.md#ausweichnamen. */
+// compat: jobs-heartbeat-old-file
 const HEARTBEAT_FILES = ['/tmp/brickinventory-jobs.alive', '/tmp/brickinventory-jobs.lebt'];
 /** The admin sees from the same stamp in run_state whether a job process is running; stored, hence German. */
 export const HEARTBEAT_KEY = 'jobs_lebenszeichen';

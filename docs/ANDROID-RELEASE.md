@@ -6,8 +6,11 @@ Schlüssel, Etikett, Zertifikat und Prüfsummen.
 
 **Verteilung:** Die App kommt über **Google Play** mit Play App Signing. Play signiert die
 ausgelieferte App mit dem bisherigen App-Signaturschlüssel (einmal per PEPK hochgeladen,
-Schritt 9); die CI signiert das Bundle mit dem App-Signaturschlüssel, mit
-`ANDROID_AAB_SCHLUESSEL=upload` wahlweise mit einem Upload-Schlüssel (Schritt 8). Die
+Schritt 9); die CI signiert das Bundle **nur** mit dem Upload-Schlüssel (Schritt 8). Der
+App-Signaturschlüssel liegt nie bei GitHub: Das APK für die GitHub-Release signiert der
+Inhaber offline (Schritt 7), der Lauf prüft es nur. Der Server vertraut dieser Signatur
+über die Key Attestation des Schrittschutzes; wer sie in GitHub erbeutete, signierte
+Updates, die Server und Geräte annehmen. Die
 App installiert keine Updates selbst und liest keine Fassungsbeschreibung. Das APK an der
 GitHub-Release trägt dieselbe Signatur und dient als nachprüfbare, bescheinigte Kopie; wer es
 installiert, bekommt Updates ebenfalls aus Play. Begründung der Sicherheitsentscheide:
@@ -34,9 +37,10 @@ Workflow prüft sie über die API und signiert nicht, wenn eine fehlt.
 | 1, 2 | *Prevent self-review* in `release` und `release-beschreibung` einschalten, sobald es eine zweite Person als Pflichtprüfer gibt (bis dahin nur eine Warnung, bewusst keine Bedingung) | Settings → Environments |
 | 3, 4 | Bypass-Listen leeren (main: niemand; Etiketten: nur *Repository admin*) | Settings → Rules → Rulesets |
 | 6 | Lesetoken `REGELN_LESETOKEN` für die Bypass-Prüfung anlegen | Developer settings, Environment `release` |
-| 7 | Offline signieren einrichten (`ANDROID_SIGNIERWEG=offline`), danach die Signier-Secrets löschen | Settings → Variables, Environment `release` |
-| 8 | Eigenen Upload-Schlüssel für das App-Bundle erzeugen und bei Google Play registrieren | lokal, Play Console |
-| 7, 8 | Erst wenn beides läuft: `ANDROID_SIGNING_STRICT=true` setzen, damit ein Rückfall auf `secret` oder den App-Schlüssel im Bundle den Release abbricht statt nur warnt | Settings → Variables |
+| 1 | *Wait timer* (mindestens 30 Minuten) in `release` setzen, solange es keinen zweiten Prüfer gibt | Settings → Environments |
+| 7 | App-Signaturschlüssel offline nehmen: die Secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORT`, `KEY_ALIAS`, `KEY_PASSWORT` **löschen**; `ANDROID_SIGNIERWEG` leer oder `offline` (`secret` bricht ab) | Environment `release`, Settings → Variables |
+| 8 | Eigenen Upload-Schlüssel erzeugen, bei Google Play registrieren und als `UPLOAD_*` in `release` hinterlegen; ohne ihn signiert die CI nichts | lokal, Play Console, Environment `release` |
+| 9 | App-Signaturschlüssel per PEPK an Play App Signing übergeben | Play Console |
 
 ### 0. Schutz der vier Environments auf einen Blick
 
@@ -80,11 +84,16 @@ sie unter *Settings → Environments* und stellt sie so ein:
 4. *Required reviewers*: mindestens eine Person (wie bisher).
 5. *Prevent self-review*: empfohlen **an**, sobald eine zweite Person unter *Required
    reviewers* steht (Vier-Augen-Prinzip). Solange der Inhaber allein veröffentlicht, ist es
-   aus; der Signierlauf warnt dann („Selbstfreigabe“), signiert aber nach der Freigabe.
+   aus; dann *Wait timer* auf mindestens 30 Minuten setzen: Ein Lauf aus einem erbeuteten
+   Konto steht so eine halbe Stunde sichtbar an (Mail von GitHub), bevor er an den
+   Upload-Schlüssel kommt, und lässt sich abbrechen. Ohne beides warnt der Signierlauf
+   („Selbstfreigabe“), signiert aber nach der Freigabe.
 6. *Allow administrators to bypass configured protection rules*: **aus**.
-7. Unter *Environment secrets* liegen bis zur Umstellung auf das Offline-Signieren
-   (Schritt 7) `KEYSTORE_BASE64`, `KEYSTORE_PASSWORT`, `KEY_ALIAS`, `KEY_PASSWORT`.
-   Das Secret `BESCHREIBUNG_SCHLUESSEL` hier **löschen**, sobald Schritt 2 erledigt ist.
+7. Unter *Environment secrets* liegen nur `UPLOAD_KEYSTORE_BASE64`, `UPLOAD_KEYSTORE_PASSWORT`,
+   `UPLOAD_KEY_ALIAS`, `UPLOAD_KEY_PASSWORT` (Schritt 8), `REGELN_LESETOKEN` (Schritt 6) und
+   `PLAY_SERVICE_ACCOUNT_JSON` (Schritt 9). `KEYSTORE_*` und `KEY_*` (App-Signaturschlüssel)
+   **löschen** (Schritt 7); der Workflow liest sie nicht mehr. Das Secret
+   `BESCHREIBUNG_SCHLUESSEL` hier **löschen**, sobald Schritt 2 erledigt ist.
 
 ### 2. Neue Environment `release-beschreibung` mit eigener Passphrase
 
@@ -202,26 +211,25 @@ statt eine unsichtbare Liste für leer zu halten.
 
 ### 7. Offline signieren (`ANDROID_SIGNIERWEG=offline`)
 
-Der Release-Schlüssel gehört nicht als Secret zu GitHub: Wer die Environment `release` oder
-einen Runner kompromittiert, signierte sonst Updates für jede installierte App. Offline
-signiert der Inhaber auf dem eigenen Rechner (am besten mit dem Schlüssel auf einem
-Hardware-Token), und der Lauf **prüft** nur: dass APK und Bundle genau die gebauten Dateien
-sind (gleiche Einträge, gleiche Bytes), dass das APK das Zertifikat aus
-`Android-App/tools/release-certificate.sha256` trägt und das Bundle den Upload-Schlüssel.
+Der App-Signaturschlüssel gehört nicht zu GitHub: Der Server vertraut seiner Signatur über
+die Key Attestation des Schrittschutzes, und wer die Environment `release` oder einen Runner
+kompromittiert, signierte sonst Updates, die Server und jede installierte App annehmen.
+Offline signiert der Inhaber das **APK** auf dem eigenen Rechner (am besten mit dem
+Schlüssel auf einem Hardware-Token), und der Lauf **prüft** nur: dass das APK genau die
+gebaute Datei ist (gleiche Einträge, gleiche Bytes) und das Zertifikat aus
+`Android-App/tools/release-certificate.sha256` trägt. Das **Bundle** signiert die CI mit dem
+Upload-Schlüssel (Schritt 8); Play signiert es mit dem App-Schlüssel neu (Play App Signing).
 
-Einrichten: *Settings → Secrets and variables → Actions → Variables → New repository
-variable* `ANDROID_SIGNIERWEG` = `offline`. Danach in der Environment `release` die Secrets
-`KEYSTORE_BASE64`, `KEYSTORE_PASSWORT`, `KEY_ALIAS`, `KEY_PASSWORT` (und gegebenenfalls
-`UPLOAD_*`) **löschen**. Ohne die Variable gilt im Übergang weiter `secret` (mit Warnung im
-Protokoll und in der Zusammenfassung des Laufs).
+Einrichten (einmalig):
 
-**Scharf schalten (`ANDROID_SIGNING_STRICT=true`).** Standardmässig sind `secret` und ein
-Bundle mit dem App-Schlüssel nur Warnungen, damit ein Release ohne weitere Einrichtung
-durchläuft. Sind Schritt 7 und 8 erledigt (Variable `ANDROID_SIGNIERWEG=offline`,
-`ANDROID_AAB_SCHLUESSEL=upload`, Secrets gelöscht), die Repository-Variable
-`ANDROID_SIGNING_STRICT` = `true` anlegen. Dann bricht ein echter Release ab, sobald eine der
-beiden Variablen fehlt oder auf den Übergang zurückgestellt wird; ein Admin, der die Variablen
-still zurückdreht, fällt so auf. Probeläufe (`real` aus) bleiben davon unberührt.
+1. Den App-Signaturschlüssel an Play App Signing übergeben (Schritt 9, PEPK), falls noch
+   nicht geschehen, und ihn offline sichern (zwei Datenträger, getrennt aufbewahrt).
+2. In der Environment `release` die Secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORT`,
+   `KEY_ALIAS`, `KEY_PASSWORT` **löschen**, gleichnamige Repository-Secrets ebenso.
+3. Die Variablen `ANDROID_SIGNIERWEG` (leer oder `offline`), `ANDROID_AAB_SCHLUESSEL` und
+   `ANDROID_SIGNING_STRICT` werden nicht mehr gebraucht und können weg. `secret` oder
+   `ANDROID_AAB_SCHLUESSEL=app` brechen den Release ab, es gibt keinen Rückfall auf den
+   App-Schlüssel mehr.
 
 Je Release, nachdem *Android-Release* mit „Offline-Signatur fehlt“ abbricht (die
 Zusammenfassung des Laufs nennt Baulauf und Prüfsummen):
@@ -229,7 +237,7 @@ Zusammenfassung des Laufs nennt Baulauf und Prüfsummen):
 ```
 gh run download <BAULAUF> -n apk-unsigniert -D unsigniert
 sha256sum unsigniert/apk/release/app-release-unsigned.apk unsigniert/bundle/release/app-release.aab
-# beide Werte mit der Zusammenfassung vergleichen; weichen sie ab: aufhören
+# den APK-Wert mit der Zusammenfassung vergleichen; weicht er ab: aufhören
 
 # build-tools 37.0.0
 zipalign -f -P 16 4 unsigniert/apk/release/app-release-unsigned.apk ausgerichtet.apk
@@ -238,10 +246,7 @@ apksigner sign --ks release.jks --ks-key-alias <alias> \
   --out BrickInventory.apk ausgerichtet.apk
 apksigner verify --print-certs BrickInventory.apk   # SHA-256 wie in tools/release-certificate.sha256
 
-cp unsigniert/bundle/release/app-release.aab app-release.aab
-jarsigner -keystore upload.jks app-release.aab <upload-alias>
-
-gh release create signiert-android-v2026.11.22 BrickInventory.apk app-release.aab \
+gh release create signiert-android-v2026.11.22 BrickInventory.apk \
   --target main --prerelease --latest=false --title "Signiert: android-v2026.11.22" \
   --notes "Offline signiert; nur Eingang für Android-Release, nicht installieren."
 ```
@@ -257,21 +262,25 @@ ausführen müsste.
 Der Beschreibungsschlüssel (Schritt 2, eigene Environment) und die Herkunftsbescheinigung
 (`android-attestation.yml`, schlüssellos über Sigstore) bleiben davon getrennt.
 
-### 8. Upload-Schlüssel für das App-Bundle (`ANDROID_AAB_SCHLUESSEL=upload`)
+### 8. Upload-Schlüssel für das App-Bundle (Pflicht)
 
 Google Play signiert die App mit dem App-Signaturschlüssel neu und kennt vom
 Entwickler nur den **Upload-Schlüssel**. Ein eigener Upload-Schlüssel heisst: Geht er verloren
 oder wird er gestohlen, setzt Google ihn zurück, und der App-Schlüssel bleibt unberührt.
 
+Pflicht: Ohne die vier `UPLOAD_*`-Secrets bricht *APK signieren* mit „Upload-Schlüssel
+fehlt“ ab, statt das Bundle mit dem App-Schlüssel zu signieren.
+
 1. Lokal erzeugen: `keytool -genkeypair -keystore upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000`.
 2. In der Play Console unter *App-Integrität → App-Signatur* als Upload-Schlüssel registrieren
    (`keytool -export -rfc -keystore upload.jks -alias upload -file upload.pem`).
-3. Variable `ANDROID_AAB_SCHLUESSEL` = `upload`; Variable `ANDROID_UPLOAD_ZERT_SHA256` = der
-   SHA-256-Fingerabdruck des Zertifikats (`keytool -list -v -keystore upload.jks`). Der Lauf
-   prüft das Bundle dagegen und bricht ab, wenn es den App-Schlüssel trägt.
-4. Offline signiert der Inhaber das Bundle selbst damit (Schritt 7). Nur im Übergang
-   (`secret`) liegen `UPLOAD_KEYSTORE_BASE64`, `UPLOAD_KEYSTORE_PASSWORT`, `UPLOAD_KEY_ALIAS`,
-   `UPLOAD_KEY_PASSWORT` in der Environment `release`.
+3. Variable `ANDROID_UPLOAD_ZERT_SHA256` = der SHA-256-Fingerabdruck des Zertifikats
+   (`keytool -list -v -keystore upload.jks`). Der Lauf prüft das Bundle dagegen und bricht
+   immer ab, wenn es dasselbe Zertifikat wie das APK trägt.
+4. In der Environment `release` die Secrets `UPLOAD_KEYSTORE_BASE64` (Base64 von
+   `upload.jks`), `UPLOAD_KEYSTORE_PASSWORT`, `UPLOAD_KEY_ALIAS`, `UPLOAD_KEY_PASSWORT`
+   anlegen. Geht der Upload-Schlüssel verloren oder wird er erbeutet, setzt ihn Google in der
+   Play Console zurück; der App-Schlüssel bleibt davon unberührt.
 
 ### 9. Google Play: automatisch einliefern (`PLAY_SERVICE_ACCOUNT_JSON`)
 
@@ -312,7 +321,7 @@ git push origin android-v2026.11.12
 1. `Android-App` baut das Etikett (ohne Secrets) und probesigniert.
 2. `Android-Release` startet aus `main`, prüft Etikett, Commit auf `main`, Regeln
    von `main`, das Tag-Ruleset, die Lückenprüfung und die Prüfsummen der Übergabe.
-3. Freigabe in `release` (APK signieren), dann in `release-beschreibung`
+3. Freigabe in `release` (APK prüfen, Bundle mit dem Upload-Schlüssel signieren), dann in `release-beschreibung`
    (Beschreibung signieren), dann prüfen, bescheinigen, und nach einer letzten
    Freigabe in `release` veröffentlichen.
 
@@ -407,11 +416,11 @@ $env:BRICK_KEY_PASSWORD = "…"
 
 #### GitHub Actions
 
-Der Schlüsselspeicher ist eine Binärdatei und muss als Base64 hinterlegt
+Der Upload-Schlüsselspeicher ist eine Binärdatei und muss als Base64 hinterlegt
 werden:
 
 ```powershell
-[Convert]::ToBase64String([IO.File]::ReadAllBytes("brick.jks")) | Set-Clipboard
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("upload.jks")) | Set-Clipboard
 ```
 
 Die Environments `release` und `release-beschreibung` lassen **nur den Zweig
@@ -556,24 +565,26 @@ Push, um Code bis vor die Freigabe zu bringen.
 
 | Secret              | Inhalt                        |
 |---------------------|-------------------------------|
-| `KEYSTORE_BASE64`   | der kopierte Base64-Text      |
-| `KEYSTORE_PASSWORT` | Passwort des Schlüsselspeichers |
-| `KEY_ALIAS`         | `brickinventory`              |
-| `KEY_PASSWORT`      | Passwort des Schlüssels       |
+| `UPLOAD_KEYSTORE_BASE64`   | Base64 des Upload-Schlüsselspeichers (Schritt 8) |
+| `UPLOAD_KEYSTORE_PASSWORT` | dessen Passwort |
+| `UPLOAD_KEY_ALIAS`         | `upload`        |
+| `UPLOAD_KEY_PASSWORT`      | Passwort des Schlüssels |
 | `BESCHREIBUNG_SCHLUESSEL` | Beschreibungsschlüssel, verschlüsselt (PEM, oben; Environment `release-beschreibung`) |
 | `BESCHREIBUNG_PASS` | dessen Passphrase (Environment `release-beschreibung`) |
 
-Der Job *APK signieren* schreibt den Schlüsselspeicher nach `$RUNNER_TEMP`, signiert
-das unsignierte APK aus dem Bau-Job mit `apksigner` aus dem SDK des Runners und
-gibt nur das Ergebnis weiter; Gradle und Werkzeuge aus dem Repository sieht der
-Schlüssel nie. Fehlt für ein Etikett eines der Secrets, wird der Lauf rot, statt
-etwas Uninstallierbares zu veröffentlichen.
+Der Job *APK signieren* holt das offline signierte APK, vergleicht es mit dem gebauten,
+schreibt nur den Upload-Schlüsselspeicher nach `$RUNNER_TEMP`, signiert damit das Bundle
+mit `jarsigner` und gibt nur das Ergebnis weiter; Gradle und Werkzeuge aus dem Repository
+sieht der Schlüssel nie. Fehlt der Upload-Schlüssel oder die Offline-Signatur, wird der
+Lauf rot, statt mit dem App-Schlüssel zu signieren oder etwas Uninstallierbares zu
+veröffentlichen.
 
-**Restrisiko:** Bis zum Offline-Signieren (Teil 1, Schritt 7) liegen Release- und
-Upload-Schlüssel als Environment-Secrets bei GitHub. Wer die Environment-Regeln ändern kann
-(Administrator), kann signieren und mit dem Dienstkonto in Play einliefern; in die Produktion
-kommt eine Fassung trotzdem erst über den Track, den der Inhaber in der Play Console freigibt.
-Ein Schlüssel in HSM/KMS bleibt eine Entscheidung über Infrastruktur.
+**Restrisiko:** Der Upload-Schlüssel liegt als Environment-Secret bei GitHub. Wer die
+Environment-Regeln ändern kann (Administrator), kann damit ein Bundle signieren und mit dem
+Dienstkonto in Play einliefern; Play signiert es mit dem App-Schlüssel, in die Produktion
+kommt es trotzdem erst über den Track, den der Inhaber in der Play Console freigibt
+(Haltefenster, `docs/SICHERHEIT.md`). Den Upload-Schlüssel setzt Google auf Antrag zurück;
+den App-Schlüssel erreicht über GitHub niemand.
 
 #### Prüfen, ob es geklappt hat
 

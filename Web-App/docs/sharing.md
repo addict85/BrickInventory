@@ -35,7 +35,8 @@ Sammlung und kann nichts ändern. Code: `src/shares/`, Migration `0156-shares.sq
 
 Widerruf löscht Gastsitzungen und offenen Code; ein abgelaufener oder widerrufener Link und jede
 Gastsitzung antworten sofort mit 401/410. Verlängern gilt ab heute und weckt bestätigte Geräte
-wieder auf. Eine Gastsitzung endet nach 30 Tagen ohne Nutzung. Sperrlink, Passwortwechsel,
+wieder auf. Eine Gastsitzung endet nach 30 Tagen ohne Nutzung, eine App-Sitzung ohne
+Geräteschlüssel (ältere App) nach 7 Tagen. Sperrlink, Passwortwechsel,
 „Passwort vergessen“, Deaktivieren und jedes andere Beenden aller Zugänge des Kontos widerrufen
 alle seine Freigaben; ein deaktiviertes Besitzerkonto beendet die Freigabe auch für die Gastprüfung
 (410 `share_revoked`).
@@ -60,7 +61,7 @@ Gast (ohne Konto; offen am Eingang, im Vertrag `access` 'public' oder 'guest'):
 | Route | Wirkung |
 |---|---|
 | `POST /api/v2/share/open` | `{ token, client? }` → `{ sent: true }`; gedrosselt je Adresse (20/h) und je Freigabe (5/h) |
-| `POST /api/v2/share/confirm` | `{ token, code, client? }` → `{ share, guest_token? }`; `guest_token` nur bei `client: "app"`, sonst Cookie; gedrosselt je Adresse (30/h) |
+| `POST /api/v2/share/confirm` | `{ token, code, client?, request_key? }` → `{ share, guest_token? }`; `guest_token` nur bei `client: "app"`, sonst Cookie; `request_key` nur von der App (P-256, SPKI, Base64), bindet die Sitzung ans Gerät; gedrosselt je Adresse (30/h) |
 | `POST /api/v2/share/logout` | beendet die Gastsitzung dieses Geräts |
 | `GET /api/v2/share/info` | `{ share: { owner_name, views, show_purchase_prices, expires_at, currency } }`, zählt als „geöffnet“, höchstens einmal je Gastsitzung und Stunde |
 | `GET /api/v2/share/sets` · `parts` · `minifigs` · `wanted` | eigene Projektionen, `search`, `page`, `page_size`; die Filter und Sortierungen der Besitzerseite (Sets: `theme`, `sort`, nach Preis und Kaufdatum nur mit Kaufpreisen; Teile: `color`, `category`, `spare`, `order`, `exclude_manual`, `with_sets`; Figuren: `source`; Merkliste: `condition`, `sort`); ein nicht freigegebener Bereich ist 403 `share_view_not_allowed` |
@@ -80,8 +81,13 @@ Die Antworten haben die Form der Besitzerrouten (dieselben Feldnamen), jedes Fel
 die älteren Felder der App bleiben. Nur die Wertkurve (`/finances/overview`, `/finances`) zählt als
 teure Anfrage gegen das kleinere Budget.
 
-Die App schickt die Gastsitzung als `Authorization: Share <guest_token>`; anders als ein App-Token
-mit Anfrageschlüssel ist sie nicht an das Gerät gebunden (Restrisiko in `docs/SICHERHEIT.md`).
+Die App schickt die Gastsitzung als `Authorization: Share <guest_token>`. Beim Bestätigen legt sie
+einen eigenen Schlüssel je Freigabe an (EC P-256 im Keystore, ohne Attestierung) und schickt den
+öffentlichen Teil als `request_key`; jede weitere Anfrage dieser Sitzung trägt dann
+`X-Request-Proof` wie ein gebundenes App-Token (Migration 0163, `src/shares/guest.ts`). Ein vom
+Gerät kopierter `guest_token` öffnet so nichts. Sitzungen älterer Apps ohne Schlüssel gelten weiter,
+enden aber nach 7 Tagen ohne Nutzung, und der Besitzer sieht sie als `unbound_devices`; ab
+`REQUEST_PROOF_REQUIRED_FROM` enden sie, und eine App-Bestätigung ohne Schlüssel wird abgelehnt.
 Bilder (`/images/…`, `/api/v2/img-proxy`) nehmen Cookie und Kopfzeile ebenso. Über den Bild-Proxy
 holt ein Gast nur Adressen, die eine Antwort seiner Freigabe genannt hat (sonst 403): Der Server
 merkt sich die Bildadressen jeder Gastantwort vor dem Versand (`share_image_grants`, Migration 0160);

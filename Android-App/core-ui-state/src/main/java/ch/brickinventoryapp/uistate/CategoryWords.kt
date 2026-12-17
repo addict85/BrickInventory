@@ -1,6 +1,6 @@
 package ch.brickinventoryapp.uistate
 
-// GENERATED from shared/category-words.json by Web-App/scripts/generate-word-lists.js — do NOT edit by hand.
+// GENERATED from shared/category-words.json by Web-App/scripts/generate/generate-word-lists.js — do NOT edit by hand.
 
 /** The part category vocabulary of the web app (public/category-words.js), from the same source. */
 internal object CategoryWords {

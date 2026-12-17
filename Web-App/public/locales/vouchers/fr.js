@@ -1,5 +1,5 @@
 // Texts of the vouchers part in fr: loaded with the part (public/js/main.js), not with the
-// page. The keys of vouchers/de.js define the area; scripts/split-locales.js moves them out of fr.js.
+// page. The keys of vouchers/de.js define the area; scripts/generate/split-locales.js moves them out of fr.js.
 export default {
   'common.value_negative': 'Le montant ne peut pas être négatif.',
   'page.sub.vouchers': 'Bons et avoirs utilisables lors d’achats.',

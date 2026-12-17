@@ -206,7 +206,7 @@ test('the lock per name does not lock out the owner', { concurrency: 1 }, async 
   const srv = app.listen(0);
   t.after(() => new Promise(r => srv.close(r)));
   const OWNER_DEVICE = `sperre-geraet-${process.pid}`.padEnd(43, 'x');
-  const signIn = async (password, ip, name = NAME, device = null) =>
+  const signIn = async (password, ip, name = NAME, /** @type {string | null} */ device = null) =>
     (
       await fetch(`http://127.0.0.1:${srv.address().port}${AUTH}/login`, {
         method: 'POST',

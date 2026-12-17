@@ -38,5 +38,7 @@ dependencies {
 mutation {
     targetClasses.add("ch.brickinventoryapp.security.*")
     excludedTests.add("ch.brickinventoryapp.security.KeystoreVaultTest")
+    // Only the device has an AndroidKeyStore (GuestKeysOnTheDeviceTest); NONE is exercised by core-data's share tests.
+    excludedClasses.addAll("ch.brickinventoryapp.security.KeystoreGuestKeys*", "ch.brickinventoryapp.security.GuestKeys*")
     threshold.set(85)
 }

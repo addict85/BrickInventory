@@ -75,6 +75,7 @@ test('price alert against a real database', async t => {
     ...require('../helpers/sources').testArea('finances').priceAlert,
   };
   let sent = [];
+  /** @type {string | null} */
   let sendingError = null;
   const send = async m => {
     if (sendingError) throw new Error(sendingError);

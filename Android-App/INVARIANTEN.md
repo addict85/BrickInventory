@@ -169,7 +169,7 @@ core-state (`stateViewModels`).
 Das Wire-Format liegt in core-contract (kennt core-model, nicht umgekehrt), als ein Satz
 Typen, erzeugt aus `Web-App/docs/openapi-v2.json` (`contract/ContractSets.kt` und eine Datei je weiterem OpenAPI-Tag, nie von Hand;
 Pflichtfelder einer Antwort ohne Vorgabe, Testbauer `test…()` in den testFixtures; Namen und
-Fachtypen in `Web-App/scripts/contract-kotlin-mapping.js`). Nur core-data bindet
+Fachtypen in `Web-App/scripts/generate/contract-kotlin-mapping.js`). Nur core-data bindet
 es ein (`implementation`, `ModuleEdges.wireMarker`), die Ablage hält Fachtypen; jedes Repository gibt Fachtypen (`model.domain`)
 zurück, ein `success: false` ist eine `Outcome.Failure.Refusal`.
 Datei: `navigation/AreaEnvironment.kt` · Tests: `moduleEdgesCheck`, `detekt ForbiddenImport`
@@ -310,7 +310,7 @@ Prüfung: Review
 | Klasse | Inhalt | Ablage |
 |---|---|---|
 | geheim | Token | nur AES-GCM mit Keystore-Schlüssel und AAD (`KeystoreTokenVault`); der Schlüssel früherer Fassungen wird nach dem Umschlüsseln gelöscht und nie neu angelegt (`KeystoreLegacyStockTest`); ein ohne Displaysperre erzeugter Schlüssel wird, sobald eine Sperre besteht, beim Start unter einen nur mit `setUnlockedDeviceRequired` erzeugten Alias umgeschlüsselt und gelöscht (`RekeyAfterScreenLockTest`); Abmelden löscht den Token-Schlüssel, solange kein Abmeldeauftrag ihn noch braucht (`LogoutCleansEverythingTest`) |
-| geheim | Gast-Token geteilter Sammlungen | ein Geheimtext unter eigenem Keystore-Schlüssel (`GuestVault`, nur entsperrt), getrennt vom Konto-Token; weg mit „Entfernen“ oder beim Abmelden des Kontos, solange die Option dort an bleibt (`ShareRepositoryTest`, `MorePageTest`) |
+| geheim | Gast-Token geteilter Sammlungen | ein Geheimtext unter eigenem Keystore-Schlüssel (`GuestVault`, nur entsperrt), getrennt vom Konto-Token; weg mit „Entfernen“ oder beim Abmelden des Kontos, solange die Option dort an bleibt (`ShareRepositoryTest`, `MorePageTest`); an einen Geräteschlüssel je Freigabe gebunden (`GuestKeys`, `GuestBindingTest`) |
 | geheim | Anfrageschlüssel (signiert jede Anfrage mit Token) | nur im Keystore (TEE), nicht exportierbar, ohne Entsperr-Bedingung, damit Hintergrundarbeit signiert; Abmelden löscht ihn (`LogoutCleansEverythingTest`) |
 | geheim | Gutschein-PIN, Passwörter, TOTP-Schlüssel, Wiederherstellungscodes | **nie** auf der Platte; die PIN wird vor dem Ablegen entfernt (`VouchersRepositoryImpl.withoutSecret`), ein Gutschein-PDF nur im Speicher (memfd) |
 | vertraulich | Sets, Teile, Figuren, Merkliste, Preisalarme, Lagerorte, Bewertungen, Gewinn und Wertverlauf, Gutschein-Nummer und -Betrag, Kennzahlen, Katalog-Metadaten, Haushaltsstatus und -mitglieder (Room `bestand.db`), Ausgang | SQLCipher |
@@ -327,14 +327,15 @@ Für alle: `allowBackup="false"`, ohne Cloud-Sicherung und Geräteumzug
 
 ## Bewusst getragen
 
-- **Pin auf eine System-Wurzel:** Nach bestätigtem öffentlichem Zertifikat gilt jede
-  öffentlich gültige Kette samt Certificate Transparency (`CertificatePinTest`). Wer das
-  ausschliessen will, betreibt eine eigene CA.
-- **Neuer Serverschlüssel unter bekanntem Zwischenzertifikat:** Unterschreibt ein Zwischenzertifikat,
-  das schon ein bestätigtes Blatt des Servers unterschrieben hatte, gilt der neue Schlüssel still
-  (`security/PinTrust.kt`, `CertificatePinTest`). Eine Fehlausstellung genau dieses
-  Zwischenzertifikats käme durch, wie unter dem Wurzel-Pin allein; dafür fragt nicht jede
-  ACME-Erneuerung nach 32 Zeichen.
+- **Pin auf eine System-Wurzel:** Nach bestätigtem öffentlichem Zertifikat gilt für die
+  Wurzel jede Kette, die die Systemprüfung annimmt; der Blatt-Pin verlangt zusätzlich den
+  bekannten Serverschlüssel, ein neuer fragt immer (`CertificatePinTest`). Ob das System
+  dabei Certificate Transparency auf dem eigenen TrustManager-Pfad der App durchsetzt, ist
+  **nicht belegt**: `CertificatePinTest` läuft auf der JVM und zeigt nur, dass der Pin die
+  Systemprüfung nicht umgeht. Ein Gerätetest bräuchte eine öffentlich vertraute Kette ohne
+  SCT, die sich nicht herstellen lässt (nur System-Wurzeln unterliegen CT). Darum genügt
+  ein Tipp nie (`CertificateUnresolved.transcriptNeeded`). Wer das ausschliessen will,
+  betreibt eine eigene CA.
 - **Keine Root- oder Integritätserkennung, auch unter Play:** Ein Play-Integrity-Urteil
   prüfte nur, wer den Schlüssel des Play-Kontos hat, nicht der selbst betriebene Server;
   Geräte ohne Google-Dienste fielen heraus. Heikle Schritte sichert die Key Attestation am

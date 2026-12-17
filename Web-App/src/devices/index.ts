@@ -4,4 +4,6 @@ export type { DevicesServices } from './area';
 export { familyFrom, RELEASE_IDLE_S, RELEASE_AT_MOST_S } from './deviceChallenge';
 export type { Check, StepAction } from './deviceChallenge';
 export { REVOCATION_STATE, readRevocationList } from './attestation/revocationList';
+export { proofSignatureHolds } from './requestProof';
+export { readKey as readRequestKey } from './deviceChallenge';
 export type { Proof } from './requestProof';

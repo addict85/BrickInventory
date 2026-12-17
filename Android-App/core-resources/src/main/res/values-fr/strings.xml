@@ -1634,6 +1634,10 @@
     <string name="share_redeem_text">Quelqu’un partage avec toi sa collection sur %1$s, en lecture seule. Pour l’ouvrir sur cet appareil, nous envoyons un code à l’adresse e-mail avec laquelle tu as été invité.</string>
     <string name="share_redeem_server">Serveur : %1$s</string>
     <string name="share_redeem_local">Cette adresse se trouve sur cet appareil ou dans un réseau local. N’ouvre le partage que si tu sais qui partage depuis là.</string>
+    <string name="share_foreign_title">Serveur étranger</string>
+    <string name="share_foreign_text">Ce lien mène à %1$s, pas à ton propre serveur. Ce qu’il affiche vient de là et non de ta collection. Ne continue que si tu attends une invitation de ce serveur.</string>
+    <string name="share_foreign_trust">Faire confiance à ce serveur</string>
+    <string name="share_foreign_cancel">Annuler</string>
     <string name="share_send_code">Envoyer le code</string>
     <string name="share_code_sent">Nous t’avons envoyé un code par e-mail. Il est valable 15 minutes.</string>
     <string name="share_code_label">Code de l’e-mail</string>

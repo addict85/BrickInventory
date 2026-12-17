@@ -1,5 +1,5 @@
 /**
- * scripts/setup-secrets.sh creates the files that compose.yaml mounts as
+ * scripts/ops/setup-secrets.sh creates the files that compose.yaml mounts as
  * Docker secrets: newly generated, taken over from an old .env, never
  * overwritten, and not at all without the password of an existing database.
  * The script really runs (sh in a sandbox).
@@ -13,7 +13,7 @@
  *      second run …” (session_secret newly generated)
  *   D  compose.yaml: file ./secrets/pgweb_passwort instead of …_password → red: “compose.yaml
  *      mounts exactly these files”
- *   E  in scripts/secrets-location.sh the branch for ./geheimnisse deleted → red: “an installation
+ *   E  in scripts/ops/secrets-location.sh the branch for ./geheimnisse deleted → red: “an installation
  *      with only ./geheimnisse …” (setup-secrets.sh aborts: pgdata18 without DB_PASSWORD, because
  *      it looks into an empty ./secrets)
  *   F  that branch replaced by `mv geheimnisse secrets` → red in the same test (the folder an own
@@ -22,7 +22,7 @@
  *   H  `setting SECRETS_DIR GEHEIMNIS_ORDNER` without the old name → red: “an old folder named in
  *      .env stays where it is” (SECRETS_DIR appended a second time)
  * Counter-checks (17.12.2026, each on its own):
- *   I  data_key_secret() not called → red: “DATA_KEY_SECRET=yes on a fresh install …” (no data_key)
+ *   I  the call of the data-key-secret step in setup-secrets.sh removed → red: “DATA_KEY_SECRET=yes on a fresh install …” (no data_key)
  *   J  the copy of an existing key replaced by a new key → red: “an existing key is taken over …”
  *   K  the check for data without a key removed → red: “data without a key: refused …” (a key is made)
  *   L  the COMPOSE_FILE line not written → red: “DATA_KEY_SECRET=yes on a fresh install …”
@@ -35,7 +35,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..', '..');
-const SCRIPT = path.join(ROOT, 'scripts', 'setup-secrets.sh');
+const SCRIPT = path.join(ROOT, 'scripts', 'ops', 'setup-secrets.sh');
 const NAMES = [
   'db_app_password',
   'db_jobs_password',
@@ -210,7 +210,7 @@ test('DATA_KEY_SECRET=yes on a fresh install: a new key as secret, compose takes
   assert.match(env(), /^COMPOSE_FILE=compose\.yaml:compose\.data-key-secret\.yaml$/m);
   assert.equal(s.lauf({ DATA_KEY_SECRET: 'yes' }).status, 0);
   assert.equal(s.read('data_key'), key, 'a second run keeps the key');
-  assert.equal(env().match(/COMPOSE_FILE=/g).length, 1, 'COMPOSE_FILE only once');
+  assert.equal(env().match(/COMPOSE_FILE=/g)?.length, 1, 'COMPOSE_FILE only once');
 });
 
 test('an existing key is taken over byte for byte, never replaced', t => {

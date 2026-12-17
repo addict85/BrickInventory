@@ -73,7 +73,8 @@ internal val GENERATED_CLASSES: List<String> = listOf(
  * on the JVM no provider exists, so a unit test could only pretend.
  */
 internal val DEVICE_BOUND: Map<String, List<String>> = mapOf(
-    "core-security" to listOf("ch.brickinventoryapp.security.AndroidKeychain", "ch.brickinventoryapp.security.KeystoreRequestKey*"),
+    "core-security" to listOf("ch.brickinventoryapp.security.AndroidKeychain", "ch.brickinventoryapp.security.KeystoreRequestKey*",
+        "ch.brickinventoryapp.security.KeystoreGuestKeys*"),
 )
 
 /** Annotations the generators put on what they write. */

@@ -30,6 +30,7 @@ test('capture rows stay with the account that caused them', { concurrency: 1 }, 
   // A number from the test's own range: the CSV never lists it.
   const SET = `8${String(P).padStart(6, '0').slice(-6)}-1`;
   await db.run('DELETE FROM users WHERE username = ANY($1)', [[OWNER, OTHER]]);
+  /** @type {Record<string, number>} */
   const uid = {};
   for (const n of [OWNER, OTHER])
     uid[n] = (
@@ -49,11 +50,11 @@ test('capture rows stay with the account that caused them', { concurrency: 1 }, 
     await db.run('DELETE FROM rb_sets WHERE set_num = $1', [SET]).catch(() => {});
     await db.pool.end().catch(() => {});
   });
-  const as = name => {
+  const as = (/** @type {string} */ name) => {
     const { base } = testServer(_req, { session: { userId: uid[name], username: name }, t });
-    return async path => {
+    return async (/** @type {string} */ path) => {
       const r = await fetch(`${base}/api/v2${path}`);
-      return { status: r.status, body: await r.json() };
+      return { status: r.status, body: /** @type {any} */ (await r.json()) };
     };
   };
   const owner = as(OWNER),
@@ -67,7 +68,7 @@ test('capture rows stay with the account that caused them', { concurrency: 1 }, 
     const list = await owner(`/catalog/sets?q=${q}`);
     assert.equal(list.body.total, 1, JSON.stringify(list.body));
     assert.deepEqual(
-      list.body.sets.map(s => [s.set_number, s.owned]),
+      list.body.sets.map((/** @type {{ set_number: string, owned: boolean }} */ s) => [s.set_number, s.owned]),
       [[SET, true]],
     );
     const years = await owner(`/catalog/year-distribution?q=${q}`);
@@ -76,7 +77,7 @@ test('capture rows stay with the account that caused them', { concurrency: 1 }, 
 
   await t.test('another account: /sets/info and the catalog answer as for a never captured number', async t2 => {
     // Without a key the detail answers from the server's tables alone, never from Rebrickable.
-    testSources(t2, { getRbKey: async () => null });
+    testSources(t2, { getRbKey: async () => /** @type {string | null} */ (null) });
     const info = await other(`/sets/info/${SET}`);
     assert.equal(info.status, 200, JSON.stringify(info.body));
     assert.deepEqual(

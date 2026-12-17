@@ -55,7 +55,7 @@ export async function checkSource(
   }
 }
 
-/** scripts/backup.sh writes this file into the data folder after a complete backup; the admin sees from it
+/** scripts/ops/backup.sh writes this file into the data folder after a complete backup; the admin sees from it
  * how old the newest backup is, a missing one included. */
 const BACKUP_MARKER = path.join(DATA_DIR, '.last-backup');
 

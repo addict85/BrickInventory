@@ -174,6 +174,16 @@ public interface ShareRepository {
     /** Takes [input] as the check code of [fingerprint] for [host]; true if it matches, and the root then counts. */
     public fun typePin(host: String, fingerprint: String, input: String): Boolean = false
 
+    /**
+     * May the code step talk to [host] without asking: the signed-in account's own server, a host a stored share
+     * lives on, or one the guest confirmed before ([trustHost])? A link picks its server freely; an unknown one is
+     * first named as a foreign server, so its pages cannot pass for the user's own collection.
+     */
+    public suspend fun hostKnown(host: String): Boolean = true
+
+    /** The guest's yes to a foreign [host], remembered encrypted beside the shares. */
+    public suspend fun trustHost(host: String): Unit = Unit
+
     /** Mails the code to the invited address. [fingerprint] pins the server's root, null means system trust. */
     public suspend fun requestCode(host: String, fingerprint: String?, token: String): ShareResult<Unit>
 

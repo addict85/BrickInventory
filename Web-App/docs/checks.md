@@ -1,7 +1,7 @@
 # Strukturprüfungen der Web-App
 
 Was ein Werkzeug statt eines Tests prüft, je mit Zweck und einem Beispiel, das rot wird.
-Die eigenen Regeln stehen als Daten in `scripts/rules.json`; `scripts/check-rules.js`
+Die eigenen Regeln stehen als Daten in `scripts/checks/rules.json`; `scripts/checks/check-rules.js`
 verlangt, dass jede dort genannte Datei auch hier vorkommt.
 
 | Prüfung | Werkzeug | Zweck | Beispiel für einen Verstoss |
@@ -30,27 +30,29 @@ verlangt, dass jede dort genannte Datei auch hier vorkommt.
 | `biome/ui-raw-html.grit` | Biome | `rawHtml()` nur mit Literal | `rawHtml(text)` |
 | `biome/ui-storage.grit` | Biome | Browserspeicher nur über `core/storage.js` | `localStorage.getItem()` in einer Ansicht |
 | `biome/view-state.grit` | Biome | Modulzustand in einem `viewState()`-Objekt | ein `let` auf Modulebene in einer Ansicht |
-| **dependency-cruiser** (`.dependency-cruiser.cjs`, Rangfolge `scripts/layers.js`) | `npm run deps` | | |
+| **dependency-cruiser** (`.dependency-cruiser.cjs`, Rangfolge `scripts/checks/layers.js`) | `npm run deps` | | |
 | Schichten (`level:*`, `finance-layer:*`) | dependency-cruiser | ein Bereich importiert nur tiefere Ebenen | `src/settings` importiert `src/finances` |
 | Bereichsgrenzen (`area-only-via-index`, `foreign-repository`, `outer-layers-not-to-repositories`, `leaves-stay-leaves`, `read-port-is-sql-only` …) | dependency-cruiser | andere Bereiche nur über `index.ts` und Dienste | `routes/` importiert `src/sets/repository/…` |
 | Routen und Rand (`route-*`, `routes-*`, `express-only-at-http-edge`, `http-side-only-from-outside`, `startup-not-to-routes`) | dependency-cruiser | Express und Routen nur am HTTP-Rand | ein Dienst importiert `express` |
 | Infrastruktur und Aufträge (`infra-knows-no-domain`, `db-is-infrastructure`, `jobs-not-to-db`, `queue-knows-no-domain`, `clients-only-via-sources` …) | dependency-cruiser | Infrastruktur kennt keine Fachbereiche | `src/infra` importiert `src/sets` |
 | Hygiene (`no-circular`, `no-orphans`, `not-to-unresolvable`, `no-late-require`) | dependency-cruiser | keine Zyklen, keine toten Module | zwei Module importieren sich gegenseitig |
 | Oberfläche (`ui-*`) | dependency-cruiser | Ebenen `core` → `generic` → `components` → `views` | eine Ansicht importiert eine andere |
-| **Prüfskripte** (`scripts/check-*.js`) | | | |
-| `scripts/check-api-contract.js` | `npm run check-contract` (von Hand) | Antworten eines laufenden Servers passen zum Vertrag | eine GET-Route liefert ein Feld ohne Schema |
-| `scripts/check-bundle-size.js` | `npm run lint` | Bündelgrössen (gzip) unter `scripts/bundle-budget.json` | ein Budget unter der gemessenen Grösse |
-| `scripts/check-comment-symbols.js` | `npm run lint` | in Kommentaren genannte Namen gibt es noch, auch blosse Aufrufe und die Gegenproben in Testköpfen | `// siehe ladeSets()` nach der Umbenennung |
-| `scripts/check-counter-checks.js` | `npm run lint` | jede Gegenprobe im Testkopf nennt einen existierenden Test | `→ red: “ein Test, den es nicht gibt”` |
-| `scripts/check-deprecated.js` | `npm run typecheck:frontend` | die Oberfläche liest kein veraltetes Vertragsfeld | `settings.price_cache_ttl` in `public/js` |
-| `scripts/check-facade-width.js` | `npm run lint` | eine Fassade (`area.ts`) hat höchstens 30 Dienste; breitere Bereiche stehen in `WIDER` und dürfen nur schrumpfen | fünf Dienste mehr in `src/account/login/area.ts` |
-| `scripts/check-imports.js` | `npm run lint` | eine Importanweisung pro Modul | zwei Wert-Importe aus derselben Datei |
-| `scripts/check-locale-texts.js` | `npm run lint` | Oberflächentexte: Menüpfade, alte Namen, keine toten Schlüssel | ein Schlüssel, den kein Code liest |
-| `scripts/check-security-doc.js` | `npm run lint` | Zahlen in `docs/SICHERHEIT.md` gleich dem Code | eine markierte Zahl nur im Dokument geändert |
-| `scripts/check-table-owners.js` | `npm run deps` | Tabellen schreibt und liest nur ihr Besitzer | `INSERT` in eine fremde Tabelle |
-| `scripts/check-unused.js` | `npm run deps` (knip) | keine unbenutzten Dateien und Exporte | ein Export, den niemand importiert |
-| `scripts/contract-naming.js` | `npm run contract` | Leitungsnamen snake_case, Aufzählungswerte nicht deutsch | ein Feld `setNummer` |
-| `scripts/contract-opaque.js` | `npm run contract` | kein Vertragsfeld ohne Schema | `z.unknown()` in einer Antwort |
+| **Prüfskripte** (`scripts/checks/check-*.js`) | | | |
+| `scripts/checks/check-api-contract.js` | `npm run check-contract` (von Hand) | Antworten eines laufenden Servers passen zum Vertrag | eine GET-Route liefert ein Feld ohne Schema |
+| `scripts/checks/check-bundle-size.js` | `npm run lint` | Bündelgrössen (gzip) unter `scripts/checks/bundle-budget.json` | ein Budget unter der gemessenen Grösse |
+| `scripts/checks/check-test-strictness.js` | `npm run typecheck:tests` | Tests mit `strictNullChecks` und `noImplicitAny`, ausser den alten Dateien in `test/strictness-exceptions.json`; die Liste wird nur kürzer | ein neuer Test mit untypisiertem Parameter |
+| `scripts/checks/check-compat.js` | `npm run lint` | jeder Ausweichweg für eine frühere Fassung steht mit `removeAfter` in `compat.json` und ist noch nicht fällig | `package.json` auf 2.0.0, solange `compat: role-beides` im Code steht |
+| `scripts/checks/check-comment-symbols.js` | `npm run lint` | in Kommentaren genannte Namen gibt es noch, auch blosse Aufrufe und die Gegenproben in Testköpfen | `// siehe ladeSets()` nach der Umbenennung |
+| `scripts/checks/check-counter-checks.js` | `npm run lint` | jede Gegenprobe im Testkopf nennt einen existierenden Test | `→ red: “ein Test, den es nicht gibt”` |
+| `scripts/checks/check-deprecated.js` | `npm run typecheck:frontend` | die Oberfläche liest kein veraltetes Vertragsfeld | `settings.price_cache_ttl` in `public/js` |
+| `scripts/checks/check-facade-width.js` | `npm run lint` | eine Fassade (`area.ts`) hat höchstens 30 Dienste; breitere Bereiche stehen in `WIDER` und dürfen nur schrumpfen | fünf Dienste mehr in `src/account/login/area.ts` |
+| `scripts/checks/check-imports.js` | `npm run lint` | eine Importanweisung pro Modul | zwei Wert-Importe aus derselben Datei |
+| `scripts/checks/check-locale-texts.js` | `npm run lint` | Oberflächentexte: Menüpfade, alte Namen, keine toten Schlüssel | ein Schlüssel, den kein Code liest |
+| `scripts/checks/check-security-doc.js` | `npm run lint` | Zahlen in `docs/SICHERHEIT.md` gleich dem Code | eine markierte Zahl nur im Dokument geändert |
+| `scripts/checks/check-table-owners.js` | `npm run deps` | Tabellen schreibt und liest nur ihr Besitzer | `INSERT` in eine fremde Tabelle |
+| `scripts/checks/check-unused.js` | `npm run deps` (knip) | keine unbenutzten Dateien und Exporte | ein Export, den niemand importiert |
+| `scripts/generate/contract-naming.js` | `npm run contract` | Leitungsnamen snake_case, Aufzählungswerte nicht deutsch | ein Feld `setNummer` |
+| `scripts/generate/contract-opaque.js` | `npm run contract` | kein Vertragsfeld ohne Schema | `z.unknown()` in einer Antwort |
 | `scripts/build-frontend.js` | `npm run build` | jeder Handler im Markup ist registriert | `data-action="x"` ohne Eintrag |
 | `../.github/scripts/release-guard.js` | `web-ci.yml` | Freigabe-Eigenschaften, die zizmor nicht prüft | ein Release-Workflow ohne Pflichteigenschaft |
 | **Typen** | | | |
@@ -62,5 +64,5 @@ verlangt, dass jede dort genannte Datei auch hier vorkommt.
 | **Vertrag** | | | |
 | `npm run contract` + `git diff --exit-code` | CI (`web-ci.yml`) | erzeugte Dateien (OpenAPI, `contract.d.ts`, Kotlin, `shared/api-usage.json`) sind aktuell | eine Vertragsänderung ohne neu erzeugte Dateien |
 
-`scripts/check-archive.sh` und `scripts/check-image.sh` prüfen im Betrieb (Sicherungsarchiv,
+`scripts/ops/check-archive.sh` und `scripts/ops/check-image.sh` prüfen im Betrieb (Sicherungsarchiv,
 Image-Signaturen), nicht die Struktur des Codes.

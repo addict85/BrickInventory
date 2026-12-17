@@ -11,6 +11,8 @@
  *      is filled in”
  *   C  (06.12.2026) renameChecksumColumn() in db/migrate.ts not called → red: “an installation
  *      with the old column name …” (column "checksum" does not exist)
+ *   D  (17.12.2026) the FOLDED_MIGRATIONS comparison in checkApplied() removed → red: “a folded
+ *      migration keeps its sum …” (an altered folded row passes)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -26,6 +28,8 @@ const db = testData();
 const { runMigrations } = _req('db/migrate.js');
 
 const PROBE = '0077-wechselkurse.sql';
+/** Folded into db/base.sql: the file is gone, the row of a grown database stays. */
+const FOLDED = '0018-lagerort.sql';
 
 test('checksums of the migrations', { concurrency: 1 }, async t => {
   try {
@@ -39,11 +43,21 @@ test('checksums of the migrations', { concurrency: 1 }, async t => {
     (await c.query('SELECT checksum FROM schema_migrations WHERE name = $1', [PROBE])).rows[0].checksum;
   t.after(async () => {
     await c.query('UPDATE schema_migrations SET checksum = NULL WHERE name = $1', [PROBE]).catch(() => {});
+    await c.query('UPDATE schema_migrations SET checksum = $2 WHERE name = $1', [FOLDED, folded]).catch(() => {});
     await runMigrations(c).catch(() => {});
     c.release();
     await db.pool.end().catch(() => {});
   });
   const original = await sum();
+  const folded = (await c.query('SELECT checksum FROM schema_migrations WHERE name = $1', [FOLDED])).rows[0]?.checksum;
+
+  await t.test('a folded migration keeps its sum although its file is gone', async () => {
+    assert.match(folded, /^[0-9a-f]{64}$/, 'the base carries the folded row');
+    assert.deepEqual(await runMigrations(c), [], 'the unchanged folded row passes');
+    await c.query(`UPDATE schema_migrations SET checksum = repeat('1', 64) WHERE name = $1`, [FOLDED]);
+    await assert.rejects(runMigrations(c), /already applied were changed afterwards: 0018-lagerort\.sql/);
+    await c.query('UPDATE schema_migrations SET checksum = $2 WHERE name = $1', [FOLDED, folded]);
+  });
   assert.match(original, /^[0-9a-f]{64}$/, 'the migration carries a SHA-256 sum');
 
   await t.test('a missing sum is filled in', async () => {

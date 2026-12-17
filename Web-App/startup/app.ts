@@ -239,6 +239,7 @@ export function sessionInPostgres(pool: Pool, secret: string, k: AppConfig, cloc
 function sessionRow(app: express.Express, store: RequestHandler, d: AccountEdge, k: AppConfig): void {
   app.use(deviceCookieWriter(k));
   app.use(store);
+  // compat: session-legacy-names
   app.use(legacySessionNames());
   app.use(checkSessionVersion(d));
   app.use(sessionMaxDuration(sessionDeadlines(k), d.account.clock));

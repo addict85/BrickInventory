@@ -1565,6 +1565,7 @@ window.I18N_EN = {
   'shares.last_opened': 'last opened {date}',
   'shares.never_opened': 'not opened yet',
   'shares.devices': 'Devices: {n}',
+  'shares.unbound_devices': '{n} of them without a device key (older app, access ends after 7 days unused)',
   'shares.with_prices': 'with purchase prices',
   'shares.extend': 'Extend (90 days)',
   'shares.extended': 'Share extended until {date}.',

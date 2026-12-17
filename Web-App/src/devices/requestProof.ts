@@ -56,28 +56,39 @@ function unboundAllowed(k: DevicesContext, f: Family): boolean {
   return now - Date.parse(f.since) < KEY_DEADLINE_S * 1000;
 }
 
-export async function checkRequestProof(k: DevicesContext, f: Family, r: SignedRequest): Promise<ProofCheck> {
-  const stored = await k.requestKeys.familyRequestKey(f);
-  if (!stored) return unboundAllowed(k, f) ? 'unbound' : 'key_missing';
-  if (r.proof === null) return 'missing';
-  const p = r.proof;
-  if (p === 'malformed' || Math.abs(k.clock.now() / 1000 - p.ts) > PROOF_WINDOW_S) return 'invalid';
-  const key = readKey(stored);
-  let fits = false;
+/** Is [p] a fresh signature of [publicKey] over [r]? Time window and signature only; the caller keeps the nonce.
+ * Shared with the guest sessions of shares (src/shares/guest.ts), which bind a device key without attestation. */
+export function proofSignatureHolds(
+  publicKey: string,
+  r: Omit<SignedRequest, 'proof'>,
+  p: Proof,
+  nowS: number,
+): boolean {
+  if (Math.abs(nowS - p.ts) > PROOF_WINDOW_S) return false;
+  const key = readKey(publicKey);
   try {
-    fits =
+    return (
       !!key &&
       verify(
         'sha256',
         Buffer.from(proofMessage(r, p), 'utf8'),
         { key, dsaEncoding: 'der' },
         Buffer.from(p.sig, 'base64'),
-      );
+      )
+    );
   } catch {
-    fits = false;
+    return false;
   }
+}
+
+export async function checkRequestProof(k: DevicesContext, f: Family, r: SignedRequest): Promise<ProofCheck> {
+  const stored = await k.requestKeys.familyRequestKey(f);
+  if (!stored) return unboundAllowed(k, f) ? 'unbound' : 'key_missing';
+  if (r.proof === null) return 'missing';
+  const p = r.proof;
+  if (p === 'malformed' || !proofSignatureHolds(stored, r, p, k.clock.now() / 1000)) return 'invalid';
   // The nonce only after the signature: a forged proof must not burn the device's nonces.
-  if (!fits || !(await k.requestKeys.takeProofNonce(f, p.nonce, 2 * PROOF_WINDOW_S))) return 'invalid';
+  if (!(await k.requestKeys.takeProofNonce(f, p.nonce, 2 * PROOF_WINDOW_S))) return 'invalid';
   return 'valid';
 }
 

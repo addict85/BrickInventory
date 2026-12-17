@@ -1,4 +1,4 @@
-// Generated from Web-App/docs/openapi-v2.json by Web-App/scripts/contract-kotlin-dtos.js.
+// Generated from Web-App/docs/openapi-v2.json by Web-App/scripts/generate/contract-kotlin-dtos.js.
 // Do not edit by hand: npm run contract (in the Web-App folder).
 @file:Suppress("ConstructorParameterNaming", "MatchingDeclarationName", "LongParameterList")
 @file:OptIn(ExperimentalSerializationApi::class)
@@ -674,6 +674,7 @@ public data class Share(
     @SerialName("last_opened_at") val lastOpenedAt: String?,
     @SerialName("status") val status: ShareStatus,
     @SerialName("devices") val devices: Int,
+    @SerialName("unbound_devices") val unboundDevices: Int = 0,
     @SerialName("recent") val recent: List<ShareAccess>,
 )
 
@@ -695,6 +696,7 @@ public data class ShareConfirmRequest(
     @SerialName("token") val token: String,
     @SerialName("code") val code: String,
     @SerialName("client") @EncodeDefault(EncodeDefault.Mode.NEVER) val client: String? = null,
+    @SerialName("request_key") @EncodeDefault(EncodeDefault.Mode.NEVER) val requestKey: String? = null,
 )
 
 @Serializable

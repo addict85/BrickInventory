@@ -48,10 +48,10 @@ elif [ "${CA_WITHOUT_NAME_CONSTRAINTS:-}" = yes ] || [ "${CA_WITHOUT_NAME_CONSTR
   q=/data/caddy/pki/authorities/local/root.crt
   export BRICK_TLS_ISSUER=internal BRICK_TLS_OPTIONS=sign_with_root
   echo "[caddy] WARNING: Caddy's own CA without name constraints (CA_WITHOUT_NAME_CONSTRAINTS=yes)." >&2
-  echo "[caddy]   Every device with this root trusts it for ANY address. Better: sudo sh scripts/setup-ca.sh" >&2
+  echo "[caddy]   Every device with this root trusts it for ANY address. Better: sudo sh scripts/ops/setup-ca.sh" >&2
 else
   echo "[caddy] ERROR: no own CA restricted to BRICK_HOST in CADDY_DIR/ca (./caddy/ca)." >&2
-  echo "[caddy]   Set it up: sudo sh scripts/setup-ca.sh (UPGRADE.md#ca-einrichten)." >&2
+  echo "[caddy]   Set it up: sudo sh scripts/ops/setup-ca.sh (UPGRADE.md#ca-einrichten)." >&2
   echo "[caddy]   A public name with Let's Encrypt: BRICK_TLS=acme in .env." >&2
   echo "[caddy]   Caddy's unrestricted CA only explicitly: CA_WITHOUT_NAME_CONSTRAINTS=yes in .env." >&2
   exit 1

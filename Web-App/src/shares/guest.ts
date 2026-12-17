@@ -1,6 +1,7 @@
 /** The guest's side: request a code, confirm it, and find the share again by the guest session.
  * Every lookup goes by the hash of a secret; nothing here trusts an id from the request. */
 import { failDomain } from '../infra/errorTexts';
+import { proofSignatureHolds, readRequestKey, type Proof } from '../devices';
 import { throttleAddress } from '../infra/throttleAddress';
 import { inSystemFrame } from '../infra/area';
 import { GUEST_FRAME, type SharesContext } from './context';
@@ -9,9 +10,11 @@ import {
   ACCESS_LOG_KEEP,
   CODE_ATTEMPTS,
   CODE_TTL_MS,
+  PROOF_NONCE_MIN,
   SECRET_FORMAT,
   SESSION_IDLE_MS,
   TOUCH_EVERY_MS,
+  UNBOUND_IDLE_MS,
   codeHash,
   newCode,
   newSecret,
@@ -36,6 +39,16 @@ export interface Guest {
   client: GuestClient;
   /** This request renewed the session's last use (at most hourly); only then does it count as an open. */
   touched?: boolean;
+}
+
+/** What a guest request says about itself, for the device key's signature (X-Request-Proof). */
+export interface GuestRequestFacts {
+  method: string;
+  /** Path and query as on the request line. */
+  target: string;
+  /** Trimmed and lower-cased, '' without one. */
+  contentType: string;
+  proof: Proof | 'malformed' | null;
 }
 
 // Codes per share and per address, the counters of src/throttle: a forwarded link cannot flood the
@@ -89,8 +102,20 @@ export async function openShare(k: SharesContext, token: string, ip: string, cli
 }
 
 /** A wrong, used or expired code reads the same; after five tries the code is gone. */
-export async function confirmShare(k: SharesContext, token: string, code: string, ip: string, client: GuestClient) {
+export async function confirmShare(
+  k: SharesContext,
+  token: string,
+  code: string,
+  ip: string,
+  client: GuestClient,
+  requestKey?: string,
+) {
   await underLimit(k, `share-confirm|${throttleAddress(ip)}`, CONFIRM_PER_ADDRESS);
+  // Only an app signs; a key that is no P-256 public key would bind the session to nothing that can sign.
+  if (requestKey !== undefined && (client !== 'app' || !readRequestKey(requestKey)))
+    failDomain('invalid', 'value_invalid');
+  if (client === 'app' && requestKey === undefined && proofRequired(k))
+    failDomain('not_signed_in', 'request_proof_required');
   const s = SECRET_FORMAT.test(token) ? await k.guestRepository.shareByToken(secretHash(token)) : undefined;
   if (!s) failDomain('invalid', 'share_code_invalid');
   refuseIfEnded(k, s);
@@ -104,7 +129,7 @@ export async function confirmShare(k: SharesContext, token: string, code: string
   await inSystemFrame(k.db, GUEST_FRAME, () =>
     k.transact(async t => {
       await t.guestRepository.dropCode(s.id);
-      await t.guestRepository.insertSession(secretHash(secret), s.id, client);
+      await t.guestRepository.insertSession(secretHash(secret), s.id, client, requestKey ?? null);
       await t.guestRepository.logAccess(s.id, 'confirmed', client, ACCESS_LOG_KEEP);
     }),
   );
@@ -124,14 +149,37 @@ function asGuest(s: ShareRow, secret: string, client: GuestClient): Guest {
   };
 }
 
-/** The guard's check per request; revoked and expired end at once (410), an unknown session is 401. */
-export async function guestSession(k: SharesContext, secret: string | null): Promise<Guest> {
+/** From the operator's date (REQUEST_PROOF_REQUIRED_FROM) an app guest needs a device key, as an app token does. */
+function proofRequired(k: SharesContext): boolean {
+  const from = k.config.requestProofRequiredFrom;
+  return !!from && k.clock.now() >= from.getTime();
+}
+
+/** A bound session needs its device's signature on every request; the nonce is kept only after a valid signature,
+ * so a forged proof cannot burn the device's nonces. The token digest is the session hash (SHA-256 hex). */
+async function requireProof(k: SharesContext, key: string, hash: string, r: GuestRequestFacts | undefined) {
+  const p = r?.proof ?? null;
+  if (!r || p === null) failDomain('not_signed_in', 'request_proof_required');
+  const signed = { method: r.method, target: r.target, tokenDigest: hash, contentType: r.contentType };
+  if (p === 'malformed' || !proofSignatureHolds(key, signed, p, k.clock.now() / 1000))
+    failDomain('not_signed_in', 'request_proof_invalid');
+  const n = await k.throttle.countInWindow(`share-proof|${hash}|${p.nonce}`, PROOF_NONCE_MIN);
+  if (n.count > 1) failDomain('not_signed_in', 'request_proof_invalid');
+}
+
+/** The guard's check per request; revoked and expired end at once (410), an unknown session is 401. An app session
+ * without a device key ends after a shorter idle time and, from the operator's date, at once. */
+export async function guestSession(k: SharesContext, secret: string | null, r?: GuestRequestFacts): Promise<Guest> {
   if (!secret || !SECRET_FORMAT.test(secret)) failDomain('not_signed_in', 'share_session_invalid');
   const hash = secretHash(secret);
   const s = await k.guestRepository.sessionByHash(hash);
-  if (!s || new Date(s.last_used_at).getTime() <= k.clock.now() - SESSION_IDLE_MS)
+  const unbound = s?.client === 'app' && !s.request_key;
+  const idle = unbound ? UNBOUND_IDLE_MS : SESSION_IDLE_MS;
+  if (!s || new Date(s.last_used_at).getTime() <= k.clock.now() - idle)
     failDomain('not_signed_in', 'share_session_invalid');
+  if (unbound && proofRequired(k)) failDomain('not_signed_in', 'request_proof_required');
   refuseIfEnded(k, s);
+  if (s.request_key) await requireProof(k, s.request_key, hash, r);
   // A deactivated owner ends the share as the database's proof does; 410 instead of empty lists.
   if (!s.owner_active) failDomain('gone', 'share_revoked');
   const touched = new Date(s.last_used_at).getTime() < k.clock.now() - TOUCH_EVERY_MS;

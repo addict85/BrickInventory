@@ -41,6 +41,7 @@ test.after(async () => {
 
 test('the limit lets n run, m wait and rejects the rest', async () => {
   const s = newLimit(2, 1, 200);
+  /** @type {((v?: unknown) => void)[]} */
   const open = [];
   const blocked = () => new Promise(r => open.push(r));
   const a = s.run(blocked),
@@ -51,10 +52,10 @@ test('the limit lets n run, m wait and rejects the rest', async () => {
     HashOverload,
   );
   assert.deepEqual(s.state(), { running: 2, waiting: 1 });
-  open.shift()('a');
+  /** @type {(v?: unknown) => void} */ (open.shift())('a');
   assert.equal(await a, 'a');
   assert.equal(await c, 'c', 'the waiting one gets the freed slot');
-  open.shift()('b');
+  /** @type {(v?: unknown) => void} */ (open.shift())('b');
   await b;
   assert.deepEqual(s.state(), { running: 0, waiting: 0 });
   // Deadline: whoever waits too long is rejected and frees their place in the queue.
@@ -72,8 +73,10 @@ test('the limit lets n run, m wait and rejects the rest', async () => {
 
 test('priority: to the front of the queue, even if it is full', async () => {
   const s = newLimit(1, 1, 1000);
-  const open = [],
-    rowList = [];
+  /** @type {((v?: unknown) => void)[]} */
+  const open = [];
+  /** @type {string[]} */
+  const rowList = [];
   const a = s.run(() => new Promise(r => open.push(r)));
   const b = s.run(async () => {
     rowList.push('b');
@@ -86,7 +89,7 @@ test('priority: to the front of the queue, even if it is full', async () => {
     HashOverload,
   );
   assert.deepEqual(s.state(), { running: 1, waiting: 2 });
-  open.shift()();
+  /** @type {(v?: unknown) => void} */ (open.shift())();
   await Promise.all([a, b, v]);
   assert.deepEqual(rowList, ['v', 'b']);
 });
@@ -117,21 +120,23 @@ test('with a full limit, the login answers 503', { concurrency: 1 }, async t => 
   ).id;
   t.after(() => db.run('DELETE FROM users WHERE id = $1', [uid]).catch(() => {}));
 
+  /** @type {{ userId?: number }} */
   const session = {};
   const { base } = testServer(_req, { session, t });
   // One browser throughout: its device cookie makes the sign-in known after the first success.
   const DEVICE = `schranke-${process.pid}`.padEnd(43, 'x');
-  const post = async (route, body) => {
+  const post = async (/** @type {string} */ route, /** @type {object} */ body) => {
     const r = await fetch(`${base}/api/v2/auth${route}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', cookie: `device=${DEVICE}; __Host-device=${DEVICE}` },
       body: JSON.stringify(body),
     });
-    return { status: r.status, body: await r.json() };
+    return { status: r.status, body: /** @type {any} */ (await r.json()) };
   };
 
   // Occupy all slots and the whole queue.
   const cores = Math.max(2, os.availableParallelism());
+  /** @type {((v?: unknown) => void)[]} */
   const open = [];
   const occupied = [];
   for (let i = 0; i < cores * 9; i++) occupied.push(hashGate.run(() => new Promise(r => open.push(r))));
@@ -158,7 +163,7 @@ test('with a full limit, the login answers 503', { concurrency: 1 }, async t => 
     assert.deepEqual([foreign.status, foreign.body.code], [503, 'server_busy']);
     for (let i = 0; i < 200 && hashGate.state().waiting <= cores * 8; i++) await new Promise(r => setTimeout(r, 10));
     assert.equal(hashGate.state().waiting, cores * 8 + 1, 'the known sign-in does not wait');
-    open.shift()();
+    /** @type {(v?: unknown) => void} */ (open.shift())();
     const r = await known;
     assert.equal(r.status, 200, JSON.stringify(r.body));
   } finally {

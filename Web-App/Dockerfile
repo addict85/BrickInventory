@@ -104,9 +104,6 @@ ENV PGDATABASE=brickinventory
 # ── DB connection pool ────────────────────────────────────────────────────────
 # PG_POOL_MAX is deliberately unset: the default in db/database.ts (15 per process) is
 # enough for web and jobs. Whoever changes it sets it visibly in compose.yaml.
-ENV PG_POOL_MIN=2
-ENV PG_IDLE_MS=30000
-ENV PG_CONN_MS=5000
 ENV PG_STMT_MS=30000
 
 EXPOSE 3000

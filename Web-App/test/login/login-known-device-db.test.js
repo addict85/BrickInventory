@@ -47,7 +47,7 @@ test('known login: bound to the device, stored as a fingerprint', { concurrency:
     const lines = await db.all(
       `SELECT key FROM rate_limit_attempts WHERE key LIKE 'login-known-device|%' OR key LIKE 'login-device-success|%'`,
     );
-    const mine = lines.filter(row => row.key.endsWith(`|konto:${uid}`));
+    const mine = lines.filter((/** @type {{ key: string }} */ row) => row.key.endsWith(`|konto:${uid}`));
     assert.equal(mine.length, 2, 'one known row and one success row');
     for (const { key } of mine) {
       assert.ok(!key.includes(DEVICE) && !key.includes('203.0.113'), `Plain text in ${key}`);

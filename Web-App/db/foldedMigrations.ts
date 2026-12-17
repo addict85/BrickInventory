@@ -1,0 +1,57 @@
+// biome-ignore-all lint/plugin/german-names: names of applied migration files, stored in schema_migrations
+/** Migrations folded into db/base.sql and removed from db/migrations (all before MINIMUM_VERSION).
+ * A database that applied them one by one still carries their rows; checkApplied compares those rows
+ * with these sums as it did with the files, so a database with an altered history still stops.
+ * compat: migration-baseline */
+export const FOLDED_MIGRATIONS: Readonly<Record<string, string>> = {
+  '0001-baseline.sql': '39083650d47643c61ef5779b6398bf7fcb442930caac9fd501f3655962672f0e',
+  '0003-preisverlauf-teile-minifiguren.sql': '68a2a26b36db3e33eaef01812ef40b5e83587ed03d8cb737d6221b896fa75ac2',
+  '0004-erfassung-pro-tag.sql': '61b6ad2db504c4c8afa96fc3b32e8336927cad5367519dccdd62304967a83a1a',
+  '0005-haushalt-kontoverknuepfung.sql': '066b22b0ec6991f6113994cce229e9c74e456a2e8be312871a1b232bc01b5342',
+  '0006-verwaiste-teile-nach-verschieben.sql': '34b213bd1d0f266c99dd4c273f69d0dae50413040723d8407367bb67ee2e283f',
+  '0007-geld-als-numeric.sql': '64de305e9c8b3ad61e6ad50334bfe04d7d41ada0bd56648fe30eb2dbdb84144d',
+  '0008-erfassung-pro-tag-index.sql': 'dfa6390ad1e9c0872e57ed9f2c9f03e6221a2e89765e214c21f7edbd574959e5',
+  '0009-bild-tabellen.sql': '8ccdf175eb3a314ec720a77aafed6e7ac7019a92742b3e4bbda38805a7f008f3',
+  '0010-image-wanted-index.sql': '675c690d617c26a4f09edbf4e5427e28b983617a23b0c6240f4eb45c0f065390',
+  '0011-image-misses-grund.sql': '0494c2476cac5f10ca822ea2f3cee903d2dc4203255c9bc2719aa9cfa29aa6f7',
+  '0012-ueberzaehlige-katalog-indizes.sql': '3f511d1a61661d7cc641c95f55da3bfc84644b659734dde6bfe4a3ea73e2002e',
+  '0013-tote-spalte-brickset-id.sql': '11b5faa0ba67fa160e488f5177f32aef6aa94ddb3b244e39581bc3ced8567e24',
+  '0014-img-proxy-nach-v1.sql': '69a7acb9eded3e42a263fe46813bd6bb45a76c5f352a5d789b40bc6c282b0fdf',
+  '0015-api-tokens-sliding.sql': 'fde8c117b9321f9d710d7e10adc054b9ab048146343287b705ca8fa66e967375',
+  '0016-token-laufzeit.sql': '37070620cb6739c996465042818e57fe2f51516042493e918285671dfcb027c2',
+  '0017-token-unbegrenzt.sql': '4df88f85df5dcbf733ce63531eb6f33b9ca6e82efc1ea638857751605a2c3abf',
+  '0018-lagerort.sql': '01adeffe525c9041e15b6c2969d7c38ab17448a5c15d9e7f2081d54c0931c5fe',
+  '0019-preisalarm.sql': '0dae6bc79f0564ff61ff7be606e02c5aa15594e1fea5680de5540556c7743dbc',
+  '0020-lagerorte-verwaltet.sql': 'e993456316e74ce2a83493de9556b5e033756c51d2d6878d74ef367ec9d65c0f',
+  '0021-wunschliste.sql': 'f64ecd73e269c2fbbc6799b537fb8951fb26c76f3abe631e4fe93a94ccaa1c0b',
+  '0022-notiz-ausbauen.sql': 'b7ea9e1650eacfc1b374824e4eb45d80a05a7c4eab296b4954cf55af06d4146f',
+  '0023-merkliste.sql': 'b78f06c591d482a2a75e7efac64dca37439c2d1b03dd916bcae376814915bee5',
+  '0024-lagerort-minifiguren.sql': 'd1158dda6f95eefe20f3415960bba3d9de20dd2684ba317edce9442a7606403c',
+  '0025-parts-summary-lagerort.sql': '167c65449e9610edddc9d9e743c46234a0248eb4ed62ace3d722e6ff48c4c071',
+  '0026-gutscheine.sql': 'c4a82c3960cedb2ef6bc9e3e38468303f640ee942a92956c3dc697910cfd4fe0',
+  '0027-gutschein-notiz-entfallen.sql': '23bd6ed2be2d2c8647c506cde627a58293e83e70112ee676e77499107f5f9233',
+  '0029-trigramm-bestandssuche.sql': 'e448d64564c4eb6d9b5af7b5a74f45147846d39e077d18480c6069389c521ac3',
+  '0030-api-tokens-user-index.sql': '027530176f57bdd5a098d91c7ee9c5a9efe9c6d3589fb75b843393f80cf971df',
+  '0031-lagerort-als-id.sql': '6c03643034709a2d63c535dfe3774187abfc9b70f272f0f70027485e27caf6b4',
+  '0032-kaufpreis-und-zustand-nur-in-erfassungen.sql':
+    '66c7acae99ec71cef78d6a9b40dba8545b33bd3568fc31618603d95a459b2205',
+  '0033-stammdaten-nur-im-katalog.sql': '5d729f8afd76ddd72563ea83dca6cb5c9ab73f09c3f5315e59e188c14140134f',
+  '0034-teile-und-minifiguren-stammdaten-im-katalog.sql':
+    '5c3d4a34621641650d3b44503ec214441976f1eb6f14e81696f06f5c01fdffa3',
+  '0035-teilepreise-nur-in-erfassungen.sql': '976d0daf2a9765c2f76d0c3b688d0e27568697ca62ac90fd9a037d3868a6e8d1',
+  '0036-setmenge-aus-erfassungen.sql': '7026c75a85843516a93656090656a8390e0de43b2f534af5952f997aaad6d0aa',
+  '0037-bricklink-nummern-in-einer-zuordnung.sql': '4df86562f5958580bb3df5369f892f809190cac5c2a9747152d95aab45ccaaa6',
+  '0038-teilemengen-aus-katalog-und-erfassungen.sql':
+    '74e266df62d0b1be338886bd5298c06685f94c440793ebf6b8d68c1ece003862',
+  '0039-gutschein-guthaben-geprueft.sql': '08ff4c14ab90369e3b0d59093997195895ea5e4a8906b6297c63b4648cb7e25e',
+  '0040-erfassung-je-tag-und-zustand.sql': '0ec7558a291ed822df9d291211b6073d6336034dbdb42d2965b0cc39ccb2d8d8',
+  '0041-papierkorb.sql': 'f3ca16d8941a42b8a25ece4f2e10ad32cfe41a5f44cfea3f26b08d214bc8c60b',
+  '0042-zweiter-faktor.sql': '709542fb891b1790880d961b15cb9bca5a4696e45f05ef7c875a9e75e85b17d8',
+  '0043-fremdschluessel-konto.sql': '878e94972a8a2ca0e5d1c3ef7b3516aab3869428c5a86063ab6ca58aa5df823c',
+  '0044-doppelter-einladungsindex.sql': 'e8a7f1167c4bd6b8433c301949140eff91988d16dff1ef438c6b058f7b825df4',
+  '0045-erfassung-gehoert-zum-bestand.sql': 'eb23f314597d28499dd9ef875f982a96ee5b9cd2dc5ee020848ebc9c858ff6c0',
+  '0046-haushalt-mehrere-eltern.sql': 'c7b5e6df8995bb337dd9379ee412bc58f0ade9d1f8c18b67d795c26e8f5e63a1',
+  '0047-erfassung-waehrung-schaetzung.sql': 'b992b4e483d123956149f8d6c6dea2a85a4ac7f6a9c1d1ec2e7af2ab5f92ce8c',
+  '0048-anmeldung-wartezeit.sql': '66460a999c2ed23670192ed2ebc309036a123b9911709751f928ecbae7e61009',
+  '0049-verwaltungsprotokoll.sql': 'b29cc5cf3c37e5ce9e8dca61cc1a56dcb970e131b3d16e2c19843ff06581730c',
+};

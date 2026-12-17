@@ -6,7 +6,7 @@
  *
  * The user of DEMO_DATABASE_URL (or TEST_DATABASE_URL) must be allowed to create databases;
  * `brickinventory_demo` is created afresh and dropped on Ctrl+C unless `--keep` is given.
- * The sets are invented (numbers 91xxx/92xxx), like the screenshot account in scripts/screenshots.js.
+ * The sets are invented (numbers 91xxx/92xxx), like the screenshot account in scripts/generate/screenshots.js.
  */
 const crypto = require('node:crypto');
 const path = require('node:path');

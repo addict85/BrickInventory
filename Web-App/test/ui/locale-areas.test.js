@@ -1,8 +1,8 @@
 /**
  * The split of the dictionaries into core and area files (public/locales/<area>/<lang>.js): the lint
- * rule areaLayoutProblems (scripts/check-locale-texts.js) names a language whose area file is missing,
+ * rule areaLayoutProblems (scripts/checks/check-locale-texts.js) names a language whose area file is missing,
  * lacks or adds a key, or whose core file still holds an area key; the split tool (cut in
- * scripts/split-locales.js) moves an entry with the comment above it and leaves the rest. The real tree
+ * scripts/generate/split-locales.js) moves an entry with the comment above it and leaves the rest. The real tree
  * passes.
  *
  * Counter-checks (seen 15.12.2026, each on its own):
@@ -13,9 +13,9 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const L = require('../../scripts/locales');
-const { areaLayoutProblems } = require('../../scripts/check-locale-texts');
-const { cut } = require('../../scripts/split-locales');
+const L = require('../../scripts/generate/locales');
+const { areaLayoutProblems } = require('../../scripts/checks/check-locale-texts');
+const { cut } = require('../../scripts/generate/split-locales');
 
 /** @param {Record<string, Record<string, string>>} cores @param {Record<string, Record<string, string>>} admin */
 const check = (cores, admin) =>
@@ -32,14 +32,14 @@ test('a core file that still holds an area key is named; so are a missing and a 
     [
       'admin/en.js lacks x.z',
       'admin/en.js has x.q, which admin/de.js does not define',
-      'en.js still holds x.y of the area admin (node scripts/split-locales.js)',
+      'en.js still holds x.y of the area admin (node scripts/generate/split-locales.js)',
     ],
   );
 });
 
 test('a language without its area file is named', () => {
   assert.deepEqual(check({ de: {}, fr: {} }, { de: { 'x.y': 'Y' } }), [
-    'admin/fr.js is missing (node scripts/split-locales.js)',
+    'admin/fr.js is missing (node scripts/generate/split-locales.js)',
   ]);
 });
 

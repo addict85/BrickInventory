@@ -78,7 +78,7 @@ export function collectionSubtitle(view) {
   const keys = SUBTITLES[/** @type {keyof typeof SUBTITLES} */ (view)];
   if (!keys) return;
   const household = !!choice && !choice.hidden && choice.value === 'all';
-  // Whole keys, not built ones: scripts/check-locale-texts.js finds them as used.
+  // Whole keys, not built ones: scripts/checks/check-locale-texts.js finds them as used.
   const key = household ? keys[1] : keys[0];
   el.setAttribute('data-i18n', key);
   el.textContent = tRaw(key);

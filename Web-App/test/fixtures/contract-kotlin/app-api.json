@@ -1,0 +1,27 @@
+{
+  "interfaces": [
+    {
+      "file": "ProbesApi.kt",
+      "name": "ProbesApi",
+      "doc": ["/** Probes of the fixture contract. */"],
+      "functions": [
+        {
+          "name": "getProbe",
+          "route": "GET /api/v2/probes/{id}",
+          "params": [
+            { "in": "path", "name": "id", "type": "Long" },
+            { "in": "query", "wire": "lang", "name": "lang", "type": "String?", "default": "null" }
+          ]
+        },
+        {
+          "name": "putProbe",
+          "route": "PUT /api/v2/probes/{id}",
+          "params": [
+            { "in": "path", "name": "id", "type": "Long" },
+            { "in": "body", "name": "body" }
+          ]
+        }
+      ]
+    }
+  ]
+}

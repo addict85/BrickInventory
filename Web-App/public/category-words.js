@@ -1,4 +1,4 @@
-// GENERATED from shared/category-words.json by Web-App/scripts/generate-word-lists.js — do NOT edit by hand.
+// GENERATED from shared/category-words.json by Web-App/scripts/generate/generate-word-lists.js — do NOT edit by hand.
 
 /** English part category word → German, for the display only. @type {Record<string, string>} */
 export const CATEGORY_WORDS_DE = {

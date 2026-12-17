@@ -6,9 +6,9 @@
  * of this version must reach the same folder and the same Docker volume.
  *
  * Counter-checks (each alone):
- *   A  in scripts/secrets-location.sh the branch for ./geheimnisse replaced by
+ *   A  in scripts/ops/secrets-location.sh the branch for ./geheimnisse replaced by
  *      `mv geheimnisse secrets` → red: “the own compose file …” (geheimnisse/db_password missing)
- *   B  in scripts/setup-ca.sh the hard links to zwischen.* deleted → red: “the own compose file …”
+ *   B  in scripts/ops/setup-ca.sh the hard links to zwischen.* deleted → red: “the own compose file …”
  *      (the renewal leaves the old intermediate files behind, not the new key under the old name)
  *   C  `name:` deleted at the volume ca-root in compose.yaml → red: “compose.yaml of this version …”
  */
@@ -90,7 +90,7 @@ test('the own compose file from before the English names still finds every file 
   fs.writeFileSync(path.join(dir, 'old.yaml'), OLD_COMPOSE);
   // A CA set up by the old setup-ca.sh: only zwischen.*.
   const ca = path.join(dir, 'caddy', 'ca');
-  const first = sh(dir, [path.join(ROOT, 'scripts', 'setup-ca.sh'), 'nas.lan'], { CA_DIR: ca });
+  const first = sh(dir, [path.join(ROOT, 'scripts', 'ops', 'setup-ca.sh'), 'nas.lan'], { CA_DIR: ca });
   assert.equal(first.status, 0, first.stderr);
   for (const f of ['intermediate.key', 'intermediate.crt', 'intermediate-chain.crt']) {
     const old = f.replace('intermediate-chain', 'zwischen-kette').replace('intermediate', 'zwischen');
@@ -98,9 +98,9 @@ test('the own compose file from before the English names still finds every file 
     fs.renameSync(path.join(ca, f), path.join(ca, old));
   }
 
-  const secrets = sh(dir, [path.join(ROOT, 'scripts', 'setup-secrets.sh')]);
+  const secrets = sh(dir, [path.join(ROOT, 'scripts', 'ops', 'setup-secrets.sh')]);
   assert.equal(secrets.status, 0, secrets.stderr);
-  const renew = sh(dir, [path.join(ROOT, 'scripts', 'setup-ca.sh'), 'nas.lan'], { CA_DIR: ca, RENEW: '1' });
+  const renew = sh(dir, [path.join(ROOT, 'scripts', 'ops', 'setup-ca.sh'), 'nas.lan'], { CA_DIR: ca, RENEW: '1' });
   assert.equal(renew.status, 0, renew.stderr);
 
   const own = config(t, dir, ['old.yaml']);

@@ -71,15 +71,21 @@ test('passkey only', { concurrency: 1 }, async t => {
     await db.pool.end().catch(() => {});
   });
 
+  /** @param {string} method @param {string} route @param {object} [body] @param {string} [cookie] */
   const call = async (method, route, body, cookie) => {
     const r = await fetch(base + route, {
       method,
       headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}) },
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     });
-    return { status: r.status, cookie: r.headers.get('set-cookie')?.split(';')[0], body: await r.json() };
+    return {
+      status: r.status,
+      cookie: r.headers.get('set-cookie')?.split(';')[0],
+      body: /** @type {any} */ (await r.json()),
+    };
   };
-  const login = extra => call('POST', '/login', { username: NAME, password: PASS, without_token: true, ...extra });
+  const login = (/** @type {object} */ extra = {}) =>
+    call('POST', '/login', { username: NAME, password: PASS, without_token: true, ...extra });
   const options = async () =>
     (await call('POST', '/passkey/login/options', { purpose: 'second_factor' })).body.options.challenge;
   const key = authenticator('lego.test', 'https://lego.test');

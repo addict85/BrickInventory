@@ -31,6 +31,7 @@ function oldKeyFile(): string {
 
 /** File names before and after the English rename, both ways: an own compose file may still
  * name the old file after the key service renamed it, or the new one before. */
+// compat: data-key-old-file-names
 const RENAMED: Record<string, string> = {
   'data-key': 'datenschluessel',
   'data-key.old': 'datenschluessel.alt',
@@ -178,7 +179,7 @@ export function dataKey(): Buffer {
 }
 
 /** The previous key of a rotation: what only it opens stays readable until startup
- * rewrites it (scripts/rotate-data-key.sh). Missing file: no rotation. */
+ * rewrites it (scripts/ops/rotate-data-key.sh). Missing file: no rotation. */
 export function oldKey(): Buffer | null {
   if (S.previous !== undefined) return S.previous;
   const k = config();
