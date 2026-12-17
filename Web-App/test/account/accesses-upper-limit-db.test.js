@@ -96,9 +96,7 @@ test('upper limits for sessions, tokens and priority', { concurrency: 1 }, async
     const app = express();
     app.use(
       session({
-        store: _req('src/account/session/sessionStore.js').hashSessionIds(
-          new FunctionSessionStore(db.pool, 86400),
-        ),
+        store: _req('src/account/session/sessionStore.js').hashSessionIds(new FunctionSessionStore(db.pool, 86400)),
         secret: 'grenze-test-geheimnis-lang-genug',
         resave: false,
         saveUninitialized: false,

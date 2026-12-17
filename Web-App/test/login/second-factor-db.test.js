@@ -93,9 +93,7 @@ test('login with second factor — played through', { concurrency: 1 }, async t 
   app.use(express.json());
   app.use(
     session({
-      store: _req('src/account/session/sessionStore.js').hashSessionIds(
-        new FunctionSessionStore(db.pool, 86400),
-      ),
+      store: _req('src/account/session/sessionStore.js').hashSessionIds(new FunctionSessionStore(db.pool, 86400)),
       secret: process.env.SESSION_SECRET,
       resave: false,
       saveUninitialized: false,

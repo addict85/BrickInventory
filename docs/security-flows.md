@@ -75,10 +75,14 @@ sequenceDiagram
     participant A as Android-App
     participant K as Keystore (TEE)
     participant S as Server
-    A->>K: Anfrageschlüssel EC P-256 erzeugen,<br/>Attestation-Challenge = key_nonce
+    A->>S: POST /api/v2/auth/bind-nonce
+    S-->>A: nonce (Zeit, Zufall, HMAC; 10 min, kein Zustand)
+    A->>K: Anfrageschlüssel EC P-256 erzeugen,<br/>Attestation-Challenge = nonce
     K-->>A: Zertifikatskette (Key Attestation)
-    A->>S: POST /api/v2/device/key {purpose: request, chain} (≤ 10 min nach Anmeldung)
-    S->>S: attestedKey(): Google-Wurzel, Paket, Signaturzertifikat, Widerrufsliste,<br/>Challenge; Schlüssel an die Token-Familie
+    A->>S: POST /api/v2/auth/login {…, request_key: {chain}}
+    S->>S: Passwort/Faktor, neue Token-Familie;<br/>attestedKey(): Google-Wurzel, Paket, Signaturzertifikat, Widerrufsliste,<br/>Challenge = gültige bind-nonce; Schlüssel an die Familie
+    S-->>A: token, request_key_bound: true
+    Note over A,S: Ohne Bindung (ältere App, Kette hält nicht): wie bisher<br/>POST /device/key/nonce, dann /device/key {purpose: request} ≤ 10 min
     loop jede Anfrage mit Bearer-Token
         A->>K: signiere "BrickInventory-Request/2", Methode, Ziel, ts, nonce,<br/>SHA-256(Körper), SHA-256(Token), Content-Type
         A->>S: Authorization: Bearer …, X-Request-Proof: v=2;ts;nonce;body;sig
@@ -95,7 +99,12 @@ sequenceDiagram
   `src/account/deviceAuth/deviceToken.ts` (`rotateToken`, `OVERLAP_MS`).
 - App: `core-security/…/security/RequestKey.kt` (ohne Entsperr-Bedingung, damit Hintergrundarbeit
   signiert), `core-network/…/network/util/RequestProof.kt`.
-- Eine Familie ohne Schlüssel bleibt unsigniert gültig, bis `REQUEST_PROOF_REQUIRED_FROM` greift.
+- Bindung in der Anmeldung: `bindNonce`/`bindAtSignIn` in `src/devices/requestProof.ts`, aufgerufen in
+  `signedInResponses()` (`routes/auth.ts`); App: `RequestBindingImpl.chainForSignIn()` (core-data),
+  `AccountRepositoryImpl.login()`.
+- Eine Familie ohne Schlüssel bleibt unsigniert gültig, bis `REQUEST_PROOF_REQUIRED_FROM` greift
+  (mit `NODE_ENV=production` ab 2027-04-01, abschaltbar mit `off`); die Verwaltung zählt sie
+  (`GET /api/v2/admin/request-binding`).
 
 ## 4. Freigabe-Link, Mail-Code und Gastsitzung
 

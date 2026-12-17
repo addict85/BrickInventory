@@ -91,8 +91,10 @@ test('row security covers the account tables', { concurrency: 1 }, async t => {
     }
   });
 
-  await t.test('every table with a policy forces row security, the database owner passes by its own policy', async () => {
-    const loose = await db.all(`
+  await t.test(
+    'every table with a policy forces row security, the database owner passes by its own policy',
+    async () => {
+      const loose = await db.all(`
       SELECT c.relname AS table FROM pg_class c
        WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p')
          AND EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid)
@@ -100,28 +102,32 @@ test('row security covers the account tables', { concurrency: 1 }, async t => {
               OR NOT EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid AND p.polname = 'database_owner'
                                AND p.polroles = ARRAY['pg_database_owner'::regrole::oid]))
        ORDER BY 1`);
-    assert.deepEqual(loose.map((/** @type {{ table: string }} */ r) => r.table), []);
-    // Forced: a role that owns a table but not the database meets the policies like the runtime role.
-    const { Client } = require('pg');
-    const su = new Client({ connectionString: process.env.TEST_DB_SU_URL });
-    await su.connect();
-    const name = `rls_force_${process.pid}`;
-    const stranger = `${name}_owner`;
-    try {
-      await su.query(`CREATE ROLE ${stranger} NOLOGIN`);
-      await su.query(`CREATE TABLE ${name} (user_id integer); INSERT INTO ${name} VALUES (1)`);
-      await su.query(`ALTER TABLE ${name} ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY`);
-      await su.query(`CREATE POLICY own ON ${name} USING (user_id = row_security_account())`);
-      await su.query(`CREATE POLICY database_owner ON ${name} TO pg_database_owner USING (true)`);
-      await su.query(`ALTER TABLE ${name} OWNER TO ${stranger}; GRANT SELECT ON ${name} TO PUBLIC`);
-      assert.equal((await db.get(`SELECT count(*)::int AS n FROM ${name}`)).n, 1, 'the database owner passes');
-      await su.query(`SET ROLE ${stranger}`);
-      assert.equal((await su.query(`SELECT count(*)::int AS n FROM ${name}`)).rows[0].n, 0, 'a foreign owner passes');
-    } finally {
-      await su.query('RESET ROLE');
-      await su.query(`DROP TABLE IF EXISTS ${name}`);
-      await su.query(`DROP ROLE IF EXISTS ${stranger}`);
-      await su.end();
-    }
-  });
+      assert.deepEqual(
+        loose.map((/** @type {{ table: string }} */ r) => r.table),
+        [],
+      );
+      // Forced: a role that owns a table but not the database meets the policies like the runtime role.
+      const { Client } = require('pg');
+      const su = new Client({ connectionString: process.env.TEST_DB_SU_URL });
+      await su.connect();
+      const name = `rls_force_${process.pid}`;
+      const stranger = `${name}_owner`;
+      try {
+        await su.query(`CREATE ROLE ${stranger} NOLOGIN`);
+        await su.query(`CREATE TABLE ${name} (user_id integer); INSERT INTO ${name} VALUES (1)`);
+        await su.query(`ALTER TABLE ${name} ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY`);
+        await su.query(`CREATE POLICY own ON ${name} USING (user_id = row_security_account())`);
+        await su.query(`CREATE POLICY database_owner ON ${name} TO pg_database_owner USING (true)`);
+        await su.query(`ALTER TABLE ${name} OWNER TO ${stranger}; GRANT SELECT ON ${name} TO PUBLIC`);
+        assert.equal((await db.get(`SELECT count(*)::int AS n FROM ${name}`)).n, 1, 'the database owner passes');
+        await su.query(`SET ROLE ${stranger}`);
+        assert.equal((await su.query(`SELECT count(*)::int AS n FROM ${name}`)).rows[0].n, 0, 'a foreign owner passes');
+      } finally {
+        await su.query('RESET ROLE');
+        await su.query(`DROP TABLE IF EXISTS ${name}`);
+        await su.query(`DROP ROLE IF EXISTS ${stranger}`);
+        await su.end();
+      }
+    },
+  );
 });

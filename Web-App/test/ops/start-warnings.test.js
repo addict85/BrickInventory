@@ -24,7 +24,7 @@
  *      for the proof from a default day …”
  *   S2 (17.12.2026) REQUEST_PROOF_REQUIRED_FROM default back to null in production → red: “app mass deletion
  *      asks for the proof from a default day …” (undefined instead of 2027-04-01); the production condition
- *      dropped from its start warning → red: “request signing …: … production default”
+ *      dropped from its start warning → red: “production default”
  *   T  (17.12.2026) PG_LOCK_MS dropped from STALE in config.ts → red: “a pool knob that is no longer read …”
  *      (not named); PG_LOCK_MS read again with a range check → red: the same (the start stops on "abc")
  */

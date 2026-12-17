@@ -134,7 +134,7 @@ test('Web-Systemrolle', { concurrency: 1, timeout: 180_000 }, async t => {
     for (const f of signIn) {
       const who = await db.get(
         `SELECT has_function_privilege($1, $3, 'EXECUTE') AS web, has_function_privilege($2, $3, 'EXECUTE') AS app`,
-        [WEB, decodeURIComponent(new URL(process.env.TEST_DB_WEB_URL).username), f],
+        [WEB, decodeURIComponent(new URL(process.env.TEST_DB_WEB_URL ?? '').username), f],
       );
       assert.deepEqual(who, { web: true, app: false }, f);
     }

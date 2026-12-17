@@ -504,8 +504,31 @@ Ausweichnamen und bleiben.
 Ab Migration 0050; eine Zeile je Änderung, die von Hand etwas verlangt oder
 eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
 
+<a id="anmeldetabellen-funktionen"></a>
+- **Anmeldetabellen nur über Funktionen (Dezember 2026, Migrationen 0170–0172):** Sitzungen und
+  zweiter Faktor gehen nur noch über Funktionen; `docker compose up -d` spielt die Migrationen ein,
+  danach nimmt `db-grants` (`postgres/app-role.sh`) beiden Systemrollen die Tabellenrechte. Wer
+  ohne Docker betreibt, ruft danach `postgres/app-role.sh` auf; sonst verweigert der reine
+  Webprozess den Start („still reaches user_sessions … directly“). Tabellen mit Policies erzwingen
+  den Zeilenschutz jetzt auch für ihre Eigentümerin (`FORCE`); die Datenbank-Eigentümerin
+  (Migrationsrolle) behält ihren Weg über die Policy `database_owner`. Eigene Werkzeuge, die
+  `user_sessions` mit der Systemrolle lesen, lesen sie nur noch als Eigentümerin oder Superuser.
+<a id="startsperren-einzeln"></a>
+- **Datenbank-Startsperren einzeln (Dezember 2026):** `DB_SUPERUSER_ALLOWED=1` wirkt bis 2.0.0
+  weiter, warnt aber; ersetzen durch `DB_ALLOW_SUPERUSER`, `DB_ALLOW_ROW_SECURITY_BYPASS` oder
+  `DB_ALLOW_WEB_ACCOUNT_ASSERT` ([Superuser-Ausnahme](#superuser-ausnahme)).
+<a id="anfragesignatur-vorgabe"></a>
+- **Anfragesignatur ab 1. April 2027 Pflicht (Dezember 2026):** Mit `NODE_ENV=production` und
+  ohne `REQUEST_PROOF_REQUIRED_FROM` gilt `2027-04-01`: Ab dann endet jeder App-Zugang ohne
+  Geräteschlüssel zehn Minuten nach der Anmeldung (Apps seit android-v2026.12.13.1 binden ihn).
+  Die Verwaltung zeigt unter „Hintergrundarbeiten“, wie viele Zugänge noch ungebunden sind. Mit
+  `REQUEST_PROOF_REQUIRED_FROM=off` bleibt alles wie bisher (der Start warnt), mit einem eigenen
+  Tag gilt dieser. API-Tokens für eigene Skripte (`token-create`) fallen darunter.
 <a id="zweiter-faktor-alle"></a>
-- **Zweiter Faktor für alle (Dezember 2026, wahlweise):** `REQUIRE_SECOND_FACTOR=all` in `.env`
+- **Zweiter Faktor für alle (Dezember 2026, Vorgabe für neue Installationen):** `.env.example`
+  setzt `REQUIRE_SECOND_FACTOR=all`; wer `.env` daraus neu anlegt, verlangt damit für jedes Konto
+  einen zweiten Faktor. Eine bestehende `.env` ohne die Zeile behält `admins`; wer es für alle will,
+  ergänzt die Zeile. Bisher (wahlweise): `REQUIRE_SECOND_FACTOR=all` in `.env`
   lässt jedes Konto ohne Code-Generator nach der Anmeldung nur noch diesen einrichten (wie bisher
   Verwalter); ein Konto mit „Nur Passkey“ und Passkey ist ausgenommen. Ohne die Zeile ändert sich
   nichts. Migration 0164 (`users.passkey_only`) spielt `docker compose up -d` ein; wer ohne Docker

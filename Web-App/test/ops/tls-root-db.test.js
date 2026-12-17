@@ -103,9 +103,7 @@ test('/ca.crt, settings and QR code carry the same fingerprint', { concurrency: 
   app.use(express.json());
   app.use(
     session({
-      store: _req('src/account/session/sessionStore.js').hashSessionIds(
-        new FunctionSessionStore(db.pool, 86400),
-      ),
+      store: _req('src/account/session/sessionStore.js').hashSessionIds(new FunctionSessionStore(db.pool, 86400)),
       secret: process.env.SESSION_SECRET,
       resave: false,
       saveUninitialized: false,

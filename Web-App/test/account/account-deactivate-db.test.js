@@ -71,9 +71,7 @@ test('deactivate and reactivate an account', { concurrency: 1 }, async t => {
   app.use(express.json());
   app.use(
     session({
-      store: _req('src/account/session/sessionStore.js').hashSessionIds(
-        new FunctionSessionStore(db.pool, 86400),
-      ),
+      store: _req('src/account/session/sessionStore.js').hashSessionIds(new FunctionSessionStore(db.pool, 86400)),
       secret: 'deaktivieren-test-geheimnis-lang-genug',
       resave: false,
       saveUninitialized: false,
