@@ -77,6 +77,8 @@ const REVEAL = [
 const MASS_DELETION = ['DELETE /api/v2/trash', 'DELETE /api/v2/inventory'];
 /** Marked `stepUp` too, they need a mail server: test/security/share-lasting-access-db.test.js. */
 const SHARES = ['POST /api/v2/shares', 'POST /api/v2/shares/:id/extend'];
+/** Marked `stepUp` too, switching needs a passkey first: test/login/passkey-only-db.test.js. */
+const PASSKEY_ONLY = ['PUT /api/v2/auth/passkey-only'];
 /** The steps that create lasting access, with a body that succeeds once proven. */
 const LASTING = {
   'POST /api/v2/auth/token-create': { label: 'Probe', scope: 'app' },
@@ -143,7 +145,7 @@ test('step-up for the takeover steps', { concurrency: 1 }, async t => {
   await t.test('every stepUp route is tested here', () => {
     const { CONTRACT } = _req('src/contract/index.js');
     const marked = Object.keys(CONTRACT).filter(k => CONTRACT[k].stepUp);
-    assert.deepEqual(marked.sort(), [...ROUTES, ...REVEAL, ...MASS_DELETION, ...SHARES].sort());
+    assert.deepEqual(marked.sort(), [...ROUTES, ...REVEAL, ...MASS_DELETION, ...SHARES, ...PASSKEY_ONLY].sort());
   });
 
   // ── Without a second factor: the password ──

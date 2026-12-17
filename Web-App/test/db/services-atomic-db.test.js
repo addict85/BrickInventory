@@ -82,7 +82,7 @@ test('services write all or nothing', { concurrency: 1, timeout: 60_000 }, async
     ).id;
   const chef = await fresh(`${NAME}-chef`, true);
   const user = await fresh(`${NAME}-nutzer`);
-  const K = require('../helpers/sources').testServices().account;
+  const { account: K, accountAdmin } = require('../helpers/sources').testServices();
   const G = _req('src/vouchers/service.js');
   const dir = path.join(_req('src/vouchers/index.js').VOUCHER_DIR, String(user));
   t.after(async () => {
@@ -109,7 +109,7 @@ test('services write all or nothing', { concurrency: 1, timeout: 60_000 }, async
   });
 
   await t.test('if the log entry fails while locking, the account stays active', async () => {
-    await disrupt('log', () => K.admin.setActive(chef, user, false));
+    await disrupt('log', () => accountAdmin.setActive(chef, user, false));
     assert.equal((await db.get('SELECT is_active FROM users WHERE id = $1', [user])).is_active, true);
   });
 

@@ -86,7 +86,7 @@ test('upper limits for sessions, tokens and priority', { concurrency: 1 }, async
     }
     const establishSession = (req, data) =>
       _req('src/account/http/login.js').establishSession(
-        require('../helpers/sources').testServices().account,
+        require('../helpers/sources').testServices(),
         req,
         data,
         require('../helpers/sources').liveConfig(),

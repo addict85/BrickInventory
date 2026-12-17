@@ -127,10 +127,7 @@ test('streams end with their access', { concurrency: 1 }, async t => {
   await t.test('without an event the stream ends on the tick', async () => {
     const head = await token();
     const watchViaAccess = (...a) =>
-      _req('src/account/http/accessWatch.js').watchViaAccess(
-        require('../helpers/sources').testServices().account,
-        ...a,
-      );
+      _req('src/account/http/accessWatch.js').watchViaAccess(require('../helpers/sources').testServices(), ...a);
     let ended = 0;
     const signOut = watchViaAccess({ session: {}, headers: head }, () => ended++, 50);
     t.after(signOut);

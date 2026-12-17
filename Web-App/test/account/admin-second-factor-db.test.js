@@ -52,7 +52,7 @@ function server(t, session, token) {
   });
   app.use(
     '/api/v2',
-    _req('src/account/http/inbox.js').guardFor(require('../helpers/sources').testServices().account).loginAtInbox,
+    _req('src/account/http/inbox.js').guardFor(require('../helpers/sources').testServices()).loginAtInbox,
   );
   app.use('/api/v2', require('../helpers/sources').routerFrom(_req, 'routes/api/index.js'));
   app.use('/api/v2/auth', require('../helpers/sources').routerFrom(_req, 'routes/auth.js'));

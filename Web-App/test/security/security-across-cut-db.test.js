@@ -244,7 +244,7 @@ test('security across the board', { concurrency: 1, timeout: 180_000 }, async t 
     assert.deepEqual(taken.body, fresh.body);
   });
 
-  await t.test('above the server-wide budget a taken name sends no mail, with the same answer', async () => {
+  await t.test('above the server-wide budget a taken name sends no mail, with the same answer', async sub => {
     const { base } = testServer(_req, { t });
     await db.run("DELETE FROM rate_limit_attempts WHERE key LIKE 'register|%'");
     // Ten mails already went out this hour, from other senders and addresses.
@@ -252,7 +252,7 @@ test('security across the board', { concurrency: 1, timeout: 180_000 }, async t 
       `INSERT INTO rate_limit_attempts (key, count, first_at, last_at) VALUES ('name-taken-mail|all', 10, NOW(), NOW())
        ON CONFLICT (key) DO UPDATE SET count = 10, first_at = NOW()`,
     );
-    t.after(() => db.run("DELETE FROM rate_limit_attempts WHERE key = 'name-taken-mail|all'"));
+    sub.after(() => db.run("DELETE FROM rate_limit_attempts WHERE key = 'name-taken-mail|all'"));
     const register = (username, email) =>
       fetch(`${base}/api/v2/auth/register`, {
         method: 'POST',
@@ -268,7 +268,7 @@ test('security across the board', { concurrency: 1, timeout: 180_000 }, async t 
       [],
       'the eleventh name-taken mail went out',
     );
-    assert.deepEqual(silent.body, { email_sent: true, console_mode: false });
+    assert.deepEqual(silent.body, { success: true, email_sent: true, console_mode: false });
   });
 
   await t.test('a +tag is the same mailbox for the brake per target address', async () => {

@@ -111,7 +111,7 @@ test('forgot password removes foreign access', { concurrency: 1 }, async t => {
     const an = () => sent.find(m => m.to === `${names[0]}@example.org` && /zurückgesetzt/.test(m.text));
     assert.ok(await until(() => !!an(), 10_000), 'no mail to the account');
     const text = an().text;
-    assert.match(text, new RegExp(`„${names[1]}“`), 'the detached main account is missing');
+    assert.match(text, new RegExp(`«${names[1]}»`), 'the detached main account is missing');
     assert.match(text, new RegExp(`boese-${P}@example\\.org`), 'the discarded address is missing');
     assert.match(text, /1 offene Haushaltseinladung/);
     assert.doesNotMatch(text, new RegExp(names[2]), 'the own sub-account is not detached');
