@@ -27,12 +27,13 @@
  *   K  'change-me-to-a-long-random-string' deleted from PLACEHOLDER_SECRETS
  *      → red: “example value and too short session secret …”
  *   L  the minimum length deleted in sitzungsGeheimnis() → red: the same check
- * Counter-checks (measured 14.12.2026, each on its own):
- *   M  the STRICT_ROLE branch removed in startBans() → red: “STRICT_ROLE=1 refuses ROLE=both …” (the
+ * Counter-checks (17.12.2026, each on its own):
+ *   M  the ROLE=both branch removed in startBans() → red: “ROLE=both or no ROLE refuses …” (the
  *      process starts up to the database)
  *   N  in that branch the query on ROLE_COMBINED_CONFIRMED removed → red: the same test (confirmed is refused)
- *   O  `STRICT_ROLE: ${STRICT_ROLE:-}` removed from compose.yaml → red: “… compose.yaml passes it …”
- *      (app has no STRICT_ROLE)
+ *   O  `ROLE: web` removed from the app service in compose.yaml → red: “compose.yaml: app and jobs …”
+ *   P  the development exemption at the top of startBans() removed → red: “ROLE=both or no ROLE …”
+ *      (development is refused)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -55,6 +56,8 @@ function launch(env, ms = 8000) {
         NODE_ENV: 'production',
         PORT: '39648',
         SESSION_SECRET: 'startverbot-geheimnis-lang-genug-1234567',
+        // The other bans are tested on a web process; the combined default has its own test.
+        ROLE: 'web',
         ...env,
       },
     });
@@ -149,32 +152,44 @@ test('outside production no ban, with an own password none', () => {
   assert.equal(startBans({ ...basis, TRUST_PROXY: '1' }).length, 1);
 });
 
-test('STRICT_ROLE=1 refuses ROLE=both at the start; without it only the warning', { timeout: 60_000 }, async () => {
+test('ROLE=both or no ROLE refuses the start; confirmed, web, jobs and development start', {
+  timeout: 60_000,
+}, async () => {
   const db = { DATABASE_URL: 'postgres://u:eigenes@127.0.0.1:1/x', APP_BASE_URL: 'https://lego.example.org' };
-  // No ROLE: the image default both.
-  const strict = await launch({ ...db, STRICT_ROLE: '1' });
-  assert.equal(strict.code, 1, strict.log.slice(-400));
-  assert.match(strict.log, /STRICT_ROLE=1 and ROLE=both: .*start refused/);
-  assert.doesNotMatch(strict.log, /Database initialisation failed/, 'the ban comes before the database');
-  for (const env of [{ ROLE: 'web' }, { ROLE: 'jobs' }, { ROLE_COMBINED_CONFIRMED: '1' }]) {
-    const r = await launch({ ...db, STRICT_ROLE: '1', ...env });
-    assert.doesNotMatch(r.log, /STRICT_ROLE/, JSON.stringify(env));
+  for (const role of [undefined, 'both']) {
+    const r = await launch({ ...db, ROLE: role });
+    assert.equal(r.code, 1, r.log.slice(-400));
+    assert.match(r.log, /ROLE=both \(also the default without ROLE\): .*start refused/);
+    assert.doesNotMatch(r.log, /Database initialisation failed/, 'the ban comes before the database');
+  }
+  for (const env of [
+    { ROLE: 'web' },
+    { ROLE: 'jobs' },
+    { ROLE: undefined, ROLE_COMBINED_CONFIRMED: '1' },
+    { ROLE: undefined, NODE_ENV: 'development' },
+  ]) {
+    const r = await launch({ ...db, ...env });
+    assert.doesNotMatch(r.log, /ROLE=both/, JSON.stringify(env));
     assert.match(r.log, /Database initialisation failed/, JSON.stringify(env));
   }
-  const ban = env => startBans({ NODE_ENV: 'production', ...db, ...env }).filter(x => x.includes('STRICT_ROLE'));
-  assert.deepEqual(ban({}), [], 'without STRICT_ROLE the default stays a warning');
-  assert.deepEqual(ban({ STRICT_ROLE: '0' }), []);
-  assert.equal(ban({ STRICT_ROLE: '1', ROLE: 'beides' }).length, 1, 'the old spelling');
+  const ban = env => startBans({ NODE_ENV: 'production', ...db, ...env }).filter(x => x.includes('ROLE=both'));
+  assert.equal(ban({ ROLE: 'beides' }).length, 1, 'the old spelling');
+  assert.equal(ban({ ROLE: 'beides', ROLE_COMBINED_CONFIRMED: '0' }).length, 1, 'only 1 confirms');
 });
 
-test('STRICT_ROLE: compose.yaml passes it to app and jobs, which still start', t => {
-  const c = composeConfigWith(t, { STRICT_ROLE: '1' });
+test('compose.yaml: app and jobs each name their role and start', t => {
+  const c = composeConfigWith(t, {});
   if (!c) return;
-  for (const s of ['app', 'jobs']) {
+  for (const [s, role] of [
+    ['app', 'web'],
+    ['jobs', 'jobs'],
+  ]) {
     const env = c.services[s].environment;
-    assert.equal(env.STRICT_ROLE, '1', s);
+    assert.equal(env.ROLE, role, s);
     assert.deepEqual(
-      startBans({ NODE_ENV: 'production', PGPASSWORD: 'eigenes', ...env }).filter(x => x.includes('ROLE')),
+      startBans({ NODE_ENV: 'production', PGPASSWORD: 'eigenes', APP_BASE_URL: 'https://x.example', ...env }).filter(
+        x => x.includes('ROLE'),
+      ),
       [],
       s,
     );

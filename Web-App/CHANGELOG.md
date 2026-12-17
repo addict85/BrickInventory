@@ -15,6 +15,10 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## Jüngste Fassung
 
+- **Betreiber:** Ein Prozess mit `ROLE=both` oder ohne `ROLE` startet im Betrieb nicht mehr; das Image
+  gibt keine Rolle mehr vor. `compose.yaml` setzt `ROLE` je Dienst und braucht nichts. Eigene
+  Compose-Dateien setzen `ROLE: web`/`ROLE: jobs`, ein bewusster Einzelprozess
+  `ROLE_COMBINED_CONFIRMED=1`. `STRICT_ROLE` entfällt (UPGRADE.md, „Kombinierter Prozess“).
 - Server-Verwaltung heisst in der Adresse jetzt `#/verwaltung`; alte Lesezeichen auf `#/einstellungen`
   führen weiter dorthin.
 - „Mehr“ zeigt Preise und Gutscheine sowie Bestand und Werkzeuge, Preisalarme und Papierkorb zuerst;

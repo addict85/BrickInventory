@@ -23,5 +23,5 @@ fi
 
 # What the server creates (uploads can be invoices) is readable on the host by its account only.
 umask 077
-echo "[entrypoint] Starting the server (role ${ROLE:-beides})."
+echo "[entrypoint] Starting the server (role ${ROLE:-both})."
 exec node dist/server.js

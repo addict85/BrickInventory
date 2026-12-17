@@ -227,14 +227,13 @@ beantwortet Anfragen, `jobs` (`ROLE: jobs`) arbeitet die Hintergrundarbeit
 ab — Preise, Anleitungen, Bilder, PDF, Importe, Katalogabgleich, Aufräumen.
 Alles davon steht als Auftrag in der Tabelle `jobs`, auch die Zeitpläne;
 „Monitoring → Hintergrundarbeiten“ zeigt sie samt Fehlern und lässt sie
-abbrechen, wiederholen oder vorziehen. Ohne Compose (`npm start`) gilt
-`ROLE=both`: ein Prozess für alles. Im Betrieb warnt der Start dann laut, denn
-derselbe Prozess beantwortet Anfragen und hält Jobs- und Systemrolle der Datenbank;
-wer das bewusst so betreibt, setzt `ROLE_COMBINED_CONFIRMED=1`. Mit `STRICT_ROLE=1`
-in `.env` verweigert der Start einen kombinierten Prozess statt nur zu warnen. Auch das Image
-gibt `ROLE=both` vor: Wer eine eigene Compose-Datei mit getrennten Diensten nutzt,
-setzt dort `ROLE: web` beim Web-Dienst und `ROLE: jobs` beim Job-Dienst, sonst laufen
-beide kombiniert und der Schutz durch die getrennten Datenbankrollen entfällt. Ein Update von einer Fassung mit
+abbrechen, wiederholen oder vorziehen. Ohne `ROLE` (oder mit `ROLE=both`)
+übernähme ein Prozess beides; im Betrieb verweigert der Start das, denn derselbe
+Prozess beantwortete Anfragen und hielte Jobs- und Systemrolle der Datenbank. Wer
+bewusst einen einzigen Prozess betreibt (`npm start`), setzt
+`ROLE_COMBINED_CONFIRMED=1`. Eine eigene Compose-Datei mit getrennten Diensten setzt
+`ROLE: web` beim Web-Dienst und `ROLE: jobs` beim Job-Dienst. `npm run dev` startet
+kombiniert ohne Bestätigung. Ein Update von einer Fassung mit
 Cluster beschreibt UPGRADE.md#mehrere-web-prozesse.
 
 Mehrere `app`-Prozesse auf derselben Datenbank sind erlaubt (etwa
@@ -472,8 +471,7 @@ Sitzung oder Token des Kontos), am Schema nur als `brickinventory_migration`.
 | Variable | Wirkung |
 |---|---|
 | `APP_BASE_URL` | Die Adresse, unter der der Server von **aussen** erreichbar ist (z. B. `https://lego.example.org`). Sie steckt in den Links der E-Mails und im **QR-Code zur Verknüpfung der App**. Ohne sie gehen **keine Links per Mail** hinaus (die Adresse wird nie aus dem Host-Header abgeleitet — ein gefälschter bekäme sonst den Reset-Link), Passwort-vergessen antwortet 503; der QR-Code wird **gar nicht erst erzeugt** — er trüge sonst die Adresse aus der Browserzeile, und die App fände den Server ausserhalb des Heimnetzes nie wieder. Ist sie gesetzt, antwortet die App nur unter diesem Namen (sonst 421; frei bleiben `localhost`, App-Token, `/ca.crt` und die Gesundheitspfade). |
-| `ROLE_COMBINED_CONFIRMED` | Nur `1`: bestätigt, dass ein Prozess mit `ROLE=both` (Vorgabe ohne Compose) bewusst Anfragen und Hintergrundarbeit zugleich übernimmt; ohne sie warnt der Start im Betrieb mit `[start] ROLE=both`. `compose.yaml` trennt `web` und `jobs` und braucht sie nicht. |
-| `STRICT_ROLE` | Nur `1`: Ein Prozess mit `ROLE=both` (Vorgabe des Images) startet im Betrieb nicht, statt nur zu warnen; `ROLE_COMBINED_CONFIRMED=1` erlaubt ihn weiterhin. `compose.yaml` setzt `ROLE` je Dienst und startet damit; eine eigene Compose-Datei ohne `ROLE` braucht zuerst `ROLE: web` und `ROLE: jobs`. Ohne die Variable bleibt es bei der Warnung. |
+| `ROLE_COMBINED_CONFIRMED` | Nur `1`: erlaubt im Betrieb einen Prozess mit `ROLE=both` (auch ohne `ROLE`), der Anfragen und Hintergrundarbeit zugleich übernimmt; ohne sie verweigert der Start mit `[start] ROLE=both`. `compose.yaml` trennt `web` und `jobs` und braucht sie nicht. |
 | `SERVICE_WORKER` | Vorgabe `1`: Die installierte Web-App startet ohne Netz aus einer Kopie der Startseite (Service Worker `/sw.js`, nur Startseite und gestempelte Dateien, nie API, Freigaben oder Bilder). `0` ist der Notschalter: `/sw.js` liefert dann einen Worker, der seinen Speicher leert und sich abmeldet, und die Seite meldet einen installierten ab. |
 | `APP_BASE_URL_MISSING_OK` | Nur `1`: Im Betrieb (`NODE_ENV=production`) startet der Web-Prozess ohne `APP_BASE_URL` sonst nicht, weil der Host-Filter fehlte. `compose.yaml` setzt `APP_BASE_URL` immer. |
 | `TRUST_PROXY` | Wem der Server `X-Forwarded-For`/`-Proto` glaubt — nur **ausdrücklich genannten** Adressen. `compose.yaml` setzt die feste Adresse von Caddy (`172.28.73.10`). Ohne Angabe (ausserhalb von Compose) **nur Loopback** (`127.0.0.0/8`, `::1`). Steht ein Proxy davor, seine **feste** Adresse eintragen: im Compose-Netz `brickinventory-net` (`172.28.73.0/24`) z. B. `172.28.73.10` per `ipv4_address`, auf einem anderen Rechner z. B. `192.168.1.5`. Mehrere durch Komma; Netze nur bis 8 Adressen (IPv4 ab `/29`, IPv6 ab `/120`), weitere bis `/16` bzw. `/64` nur mit `PROXY_NETWORK_CONFIRMED=1` (gilt auch für `UPSTREAM_PROXY`). `false` schaltet es ganz ab. `docker`, `true` und Hop-Zahlen verweigern den Start: Damit könnte jeder Container oder Client im Netz seine Absenderadresse selbst angeben und die Anmeldesperre umgehen. |

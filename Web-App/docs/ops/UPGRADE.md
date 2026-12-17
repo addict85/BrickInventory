@@ -58,6 +58,8 @@ Protokoll, wenn:
 - `TRUST_PROXY` ein Netz über 8 Adressen nennt (mit `PROXY_NETWORK_CONFIRMED=1`
   bis `/16` bzw. `/64`);
 - `APP_BASE_URL` fehlt (bewusst ohne: `APP_BASE_URL_MISSING_OK=1`);
+- ein Prozess Anfragen und Hintergrundarbeit zugleich übernähme (`ROLE=both`,
+  auch ohne `ROLE`) und `ROLE_COMBINED_CONFIRMED=1` fehlt ([Rollen](#rolle-getrennt));
 - `MAIL_CONSOLE_WITH_TOKEN=1` gesetzt ist;
 - die App als Datenbank-Superuser verbindet oder die Laufzeitrolle den
   Zeilenschutz umgeht (Eigentümerin der Tabellen oder `BYPASSRLS`) — siehe
@@ -462,6 +464,17 @@ Ausweichnamen und bleiben.
 Ab Migration 0050; eine Zeile je Änderung, die von Hand etwas verlangt oder
 eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
 
+<a id="rolle-getrennt"></a>
+- **Kombinierter Prozess nur noch bestätigt (Dezember 2026):** Das Image gibt
+  kein `ROLE=both` mehr vor, und ein Prozess mit `ROLE=both` (oder ganz ohne
+  `ROLE`) startet im Betrieb nicht mehr, sondern meldet `[start] ROLE=both …
+  start refused`. Das mitgelieferte `compose.yaml` setzt `ROLE: web` bei `app`
+  und `ROLE: jobs` bei `jobs` und braucht nichts. Eine **eigene Compose-Datei**
+  ergänzt `ROLE: web` beim Web-Dienst und `ROLE: jobs` beim Job-Dienst. Wer
+  bewusst nur einen Prozess betreibt (`npm start`, ein einzelner Container),
+  setzt `ROLE_COMBINED_CONFIRMED=1` in `.env`. `STRICT_ROLE` entfällt: die
+  Verweigerung ist jetzt die Vorgabe. `npm run dev` (`NODE_ENV=development`)
+  startet kombiniert wie bisher.
 <a id="caddy-startskript"></a>
 - **Caddys Startskript als Datei (Dezember 2026):** `compose.yaml` hängt
   `caddy-entrypoint.sh` neben dem `Caddyfile` ein; `compose.yaml`,

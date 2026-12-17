@@ -250,6 +250,7 @@ test('server.ts: TRUST_PROXY=false — X-Forwarded-For is ignored', { concurrenc
       TRUST_PROXY: 'false',
       DB_SUPERUSER_ALLOWED: '1',
       APP_BASE_URL_MISSING_OK: '1',
+      ROLE_COMBINED_CONFIRMED: '1',
     },
   });
   let log = '';

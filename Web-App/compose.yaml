@@ -51,7 +51,6 @@ x-settings: &settings
   PG_STMT_MS: ${PG_STMT_MS:-}
   PG_IDLE_TX_MS: ${PG_IDLE_TX_MS:-}
   PG_LOCK_MS: ${PG_LOCK_MS:-}
-  STRICT_ROLE: ${STRICT_ROLE:-}
 
 services:
 

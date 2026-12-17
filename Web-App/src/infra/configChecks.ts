@@ -81,13 +81,15 @@ export function startBans(raw: NodeJS.ProcessEnv = process.env): string[] {
       '[start] APP_BASE_URL is missing in operation: the host filter would accept only IP addresses — start refused. ' +
         'Set it in .env (README.md); only deliberately without: APP_BASE_URL_MISSING_OK=1 (docs/ops/UPGRADE.md).',
     );
-  // Opt-in, because own compose files without ROLE start with the image's ROLE=both and must keep starting:
-  // whoever sets STRICT_ROLE wants the combined process refused instead of only warned about.
-  if (env.STRICT_ROLE?.trim() === '1' && combinedRole(env) && env.ROLE_COMBINED_CONFIRMED?.trim() !== '1')
+  // A combined process answers requests while holding the jobs and system database roles, so a request bug
+  // reaches every account's rows. Refused unless confirmed: a bare image or `npm start` without ROLE must not
+  // fall into it unnoticed. Development (`npm run dev`) is exempt above.
+  if (combinedRole(env) && env.ROLE_COMBINED_CONFIRMED?.trim() !== '1')
     reasons.push(
-      '[start] STRICT_ROLE=1 and ROLE=both: one process would answer requests and hold the jobs and system ' +
-        'database roles — start refused. Set ROLE: web on the web service and ROLE: jobs on the jobs service ' +
-        '(compose.yaml does), or ROLE_COMBINED_CONFIRMED=1 for a deliberate single process.',
+      '[start] ROLE=both (also the default without ROLE): one process would answer requests and hold the jobs ' +
+        'and system database roles — start refused. Set ROLE=web on the web service and ROLE=jobs on the jobs ' +
+        'service (compose.yaml does), or ROLE_COMBINED_CONFIRMED=1 for a deliberate single process ' +
+        '(docs/ops/UPGRADE.md).',
     );
   if (env.MAIL_CONSOLE_WITH_TOKEN?.trim() === '1')
     reasons.push(
@@ -139,15 +141,6 @@ export function startWarnings(raw: NodeJS.ProcessEnv = process.env): string[] {
       '[start] HSTS_MAX_AGE=0: browsers forget that the server speaks only HTTPS; an attacker on the network ' +
         'can redirect the first request to http. Meant only for dismantling HTTPS (README.md).',
     );
-  // Not a ban: `npm start` and own compose files without ROLE take the image's ROLE=both, and a refused
-  // start would break those installs; nothing inside the container tells them from a bare `docker run`.
-  if (combinedRole(env) && env.ROLE_COMBINED_CONFIRMED?.trim() !== '1')
-    w.push(
-      '[start] ROLE=both: this process answers requests and also holds the jobs and system database roles, so ' +
-        'code run through a request reaches the rows of every account. With your own compose file set ROLE: web ' +
-        'on the web service and ROLE: jobs on the jobs service, as compose.yaml does; for a deliberate single ' +
-        'process set ROLE_COMBINED_CONFIRMED=1 (README.md “Web- und Job-Prozess”).',
-    );
   // Opt-in on purpose: from that day an app access without a request key (device without key
   // attestation, token made in the web app) stops working. Said at every start so it is a decision.
   const proofFrom = env.REQUEST_PROOF_REQUIRED_FROM?.trim() ?? '';
@@ -171,7 +164,7 @@ export function startWarnings(raw: NodeJS.ProcessEnv = process.env): string[] {
   return w;
 }
 
-/** Without ROLE the process takes both roles (config.ts); 'beides' is the old spelling. */
+/** Without ROLE the process would take both roles (config.ts); 'beides' is the old spelling. */
 function combinedRole(env: NodeJS.ProcessEnv): boolean {
   const role = env.ROLE?.trim().toLowerCase() || 'both';
   return role === 'both' || role === 'beides';
