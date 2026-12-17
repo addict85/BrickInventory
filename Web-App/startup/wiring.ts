@@ -1,6 +1,5 @@
-/** THE one place where wiring happens: areas and the clients
- * (via src/externalSources) arise from one database access. The entry point (server.ts, scripts,
- * test helpers) holds the result and passes it on; there is no process store. */
+/** The one place where areas and clients arise from one database access; the entry point holds the
+ * result and passes it on, so there is no process store. */
 import path from 'node:path';
 import { createJobs, type JobKindRegistration, type JobKind } from '../src/jobQueue';
 import { dbConfigFromEnvironment, createDb, type Db, type DbInterface } from '../db/database';
@@ -43,13 +42,10 @@ export type { Services } from '../src/services';
 /** What a test provides instead of the real thing: own image works, own external sources. */
 interface Components {
   imageWorker?: ImageWorker;
-  /** Replaced clients (src/externalSources/sources.ts), read at call time. */
   sources?: Partial<Sources>;
-  /** Test helpers only: every factory stores its context here (insight). */
+  /** Test helpers only: every factory stores its context here. */
   contexts?: Record<string, unknown>;
-  /** The configuration; without a value that of the process (src/infra/config.ts). */
   config?: Readonly<AppConfig>;
-  /** The services' time (k.clock); without a value that of the system. */
   clock?: Clock;
 }
 type Assigned = Components & { config: Readonly<AppConfig>; clock: Clock };
@@ -57,9 +53,8 @@ type Assigned = Components & { config: Readonly<AppConfig>; clock: Clock };
 // The catalog import runs in a process of its own; its entry point lives in the build under jobs/.
 const IMPORT_PROCESS = path.join(__dirname, '..', 'jobs', 'csvImportWorker.js');
 
-/** All areas over one access, from bottom to top: each gets the services
- * of the lower ones it needs as part of its context. Whoever needs a higher one
- * listens to an event of the lower one (e.g. atSetImageLoaded); there is no late binding. */
+/** Bottom to top, each area with the lower services it needs; upward only through events
+ * (e.g. atSetImageLoaded), so there is no late binding. */
 export function buildServices(db: Db, components: Components = {}): Services {
   const d = buildAreas(db, {
     ...components,
@@ -97,7 +92,7 @@ export const DECLARED_KINDS: Record<JobKind, true> = {
 
 export class JobKindNotRegistered extends Error {}
 
-/** Every area registers its job kinds with payload and executor; the queue knows none. */
+/** The queue knows no kinds; every area registers its own. */
 function registerJobKinds(d: Services): void {
   const kinds: JobKindRegistration[] = [
     ...d.images.jobKinds(),
@@ -119,7 +114,6 @@ function registerJobKinds(d: Services): void {
 
 type Show = ReturnType<typeof inspectIn>;
 
-/** One callback per area that stores its context; without storage none. */
 function inspectIn(contexts: Record<string, unknown> | undefined) {
   return (name: string) =>
     contexts
@@ -323,8 +317,7 @@ function buildAreas(db: Db, components: Assigned): Services {
   };
 }
 
-/** The process's access including the first start, wired. The first start creates the first
- * account via the services that only arise after the access. */
+/** Wired access; the first start creates the first account through the services built on it. */
 export function wireProcess(): { db: Db; services: Services } {
   const finished: { d: Services | null } = { d: null };
   const k = config();

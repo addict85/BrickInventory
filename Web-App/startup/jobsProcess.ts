@@ -7,8 +7,7 @@ import { textPart } from '../src/jobQueue';
 import type { Services } from './wiring';
 import { log } from '../src/infra/log';
 
-/** The healthcheck of the `jobs` service (compose.yaml) looks at the age of this file. An operator's own
- * compose file still checks the old name, so both are written until the date in UPGRADE.md#ausweichnamen. */
+/** The `jobs` healthcheck reads this file's age; an operator's own compose file may check the old name. */
 // compat: jobs-heartbeat-old-file
 const HEARTBEAT_FILES = ['/tmp/brickinventory-jobs.alive', '/tmp/brickinventory-jobs.lebt'];
 /** The admin sees from the same stamp in run_state whether a job process is running; stored, hence German. */
@@ -17,16 +16,13 @@ const HEARTBEAT_MS = 30_000;
 /** If the worker does not complete a round for this long, the sign of life stays out. */
 const STILL_AT_MOST_MS = 2 * HEARTBEAT_MS;
 
-/** What startJobs starts and stopJobs ends again; the entry point holds it. */
 export interface JobsRun {
   /** `lastRound()` is a performance.now() stamp: only its distance counts. */
   worker: { lastRound(): number; stop(): Promise<void> } | null;
   heartbeat: NodeJS.Timeout | null;
 }
 
-/** Only a worker that completes its rounds counts as alive: an interval
- * alone would also report a process whose startup failed. The result
- * ends with writing to the database, so that a test can wait for it. */
+/** Only a worker that completes rounds counts as alive; an interval alone would report a failed start. */
 export function renewHeartbeat(d: Services, worker: JobsRun['worker']): Promise<void> {
   if (!worker || performance.now() - worker.lastRound() > STILL_AT_MOST_MS) return Promise.resolve();
   for (const file of HEARTBEAT_FILES)
@@ -36,8 +32,7 @@ export function renewHeartbeat(d: Services, worker: JobsRun['worker']): Promise<
   return d.jobQueue.setState(HEARTBEAT_KEY, d.clock.date().toISOString()).catch(logAndContinue('jobs:heartbeat'));
 }
 
-/** The background work (ROLE=jobs or both) only runs via jobs; a
- * second job process would be harmless, because each claims jobs with SKIP LOCKED. */
+/** A second job process is harmless: each claims jobs with SKIP LOCKED. */
 export async function startJobs(d: Services): Promise<JobsRun> {
   const takenOver = await d.jobQueue.registerProcess();
   if (takenOver) log.info(`[jobs] ${takenOver} jobs of an ended process taken over`);

@@ -1,6 +1,5 @@
-/** Entry point of the migration service (compose.yaml): first start, migrations and
- * expired copies as the migration role, then exit. app and jobs run with
- * a role that may not change the schema, and wait for this run. */
+/** The migration service (compose.yaml) migrates as the migration role and exits; app and jobs run
+ * with a role that may not change the schema. */
 import { wireProcess } from './wiring';
 import { schemaReady, warnAtSuperuser } from './database';
 import { cleanOldBackupsOn } from '../db/migrate';

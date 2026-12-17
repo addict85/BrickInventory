@@ -1,5 +1,4 @@
-/** What the process reports beside its own counters: connection pools and the job queue, read
- * right before every scrape; and for the jobs-only process a port that serves /metrics alone. */
+/** Pools and job queue, read right before every scrape; the jobs-only process gets its own port. */
 import http, { type Server } from 'node:http';
 import type { Pool } from 'pg';
 import type { Db } from '../db/database';
@@ -13,7 +12,6 @@ const poolConnections = gauge('db_pool_connections', 'Connections of each pool b
 const queue = gauge('jobs_queue', 'Jobs in the table by kind and status.');
 const heartbeat = gauge('jobs_heartbeat_age_seconds', 'Age of the job process heartbeat; absent without one.');
 
-/** @returns the unregistration (shutdown, tests). */
 export function registerCollectors(db: Pick<Db, 'pool' | 'systemPool' | 'systemWebPool'>, jobs: JobsServices) {
   // Without roles of their own the system pools are the same object: counted once.
   const pools = new Map<Pool, string>();
