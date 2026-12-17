@@ -373,3 +373,10 @@ public data class RateLimits(
     @SerialName("rebrickable") val rebrickable: RateLimit,
     @SerialName("brickset") val brickset: RateLimit,
 )
+
+@Serializable
+public data class RequestBindingResponse(
+    @SerialName("success") val success: Boolean,
+    @SerialName("unbound_families") val unboundFamilies: Int,
+    @SerialName("required_from") val requiredFrom: String?,
+)

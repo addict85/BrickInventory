@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { input } from './input';
 import { type Route, time, Success, whole, legacyConfirmation, stepUpProof, WITHOUT_BODY, TEXT, CALLERS } from './base';
-import { GenericResponse } from './shared';
+import { GenericResponse, withRequestKey } from './shared';
 import {
   PasskeyCreated,
   PasskeyList,
@@ -77,6 +77,7 @@ export const LoginResponse = z.looseObject({
   never_expires: z.boolean(),
   token_info: TokenDetails.nullable().optional(),
   cookie_missing: z.boolean(),
+  request_key_bound: z.boolean().optional(),
 });
 
 export const MeResponse = z.looseObject({
@@ -224,7 +225,7 @@ export const QrMessage = z.looseObject({
 });
 /** At first only `waiting`, with `preview` only `username`, otherwise a login including the nonce for the attestation.
  * Without cookie_missing: the pickup always yields a token, never a session. */
-export const QrPickup = LoginResponse.omit({ cookie_missing: true }).extend({
+export const QrPickup = LoginResponse.omit({ cookie_missing: true, request_key_bound: true }).extend({
   waiting: z.boolean(),
   never_expires: z.boolean().optional(),
   username: z.string().optional(),
@@ -265,7 +266,7 @@ const Credentials = z.strictObject({
   password: txt(PASSWORD),
   code,
   without_token: z.boolean().optional(),
-  ...tokenRequest,
+  ...withRequestKey(tokenRequest),
   passkey: z.record(z.string(), z.unknown()).nullable().optional(),
 });
 const Registration = z.strictObject({
@@ -538,7 +539,7 @@ export const routes = {
     input: z.strictObject({
       response: z.record(z.string(), z.unknown()).nullable().optional(),
       with_token: z.boolean().optional(),
-      ...tokenRequest,
+      ...withRequestKey(tokenRequest),
     }),
   },
   'POST /api/v2/settings/sessions/end-others': {

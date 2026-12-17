@@ -25,6 +25,11 @@
  *      Content-Type" (the valid v2 proof 401 instead of 200)
  *   K  (12.12.2026) readProof() drops `v` (every proof read as version 1) → red: "version 2 signs …"
  *      (a valid v2 proof 401 request_proof_invalid)
+ *   N  (17.12.2026) bindAtSignIn() not called in routes/auth.ts → red: "a request key sent with the sign-in …"
+ *      (request_key_bound missing); bindNonceHolds() always true → red: the same test (“a forged bind nonce”)
+ *   O  (17.12.2026) unboundFamilies() without the NOT EXISTS on request_keys → red: “the bound access counts as
+ *      unbound”
+ *   M  (17.12.2026) versionAccepted() always true → red: "version 2 signs …" (“v1 from API level 3” 200)
  *   L  (15.12.2026) imageUser() asking requestUserId() again after the guard (as before) → red: "a valid proof
  *      also opens images …" (/images 401 instead of 404: the second check spends the proof's nonce again)
  */
@@ -86,13 +91,14 @@ test('device-bound app tokens', { concurrency: 1, timeout: 60_000 }, async t => 
 
   /**
    * @param {string} target
-   * @param {{ method?: string, token?: string, body?: string | Buffer, type?: string, proofHeader?: string }} [o]
+   * @param {{ method?: string, token?: string, body?: string | Buffer, type?: string, proofHeader?: string, appApi?: number }} [o]
    * @returns {Promise<{status: number, code: string | undefined, body: any}>}
    */
-  const call = async (target, { method = 'GET', token, body, type = 'application/json', proofHeader } = {}) => {
+  const call = async (target, { method = 'GET', token, body, type = 'application/json', proofHeader, appApi } = {}) => {
     const r = await fetch(base + target, {
       method,
       headers: {
+        ...(appApi !== undefined ? { 'x-app-api': String(appApi) } : {}),
         ...(body !== undefined ? { 'content-type': type } : {}),
         ...(token ? { authorization: `Bearer ${token}` } : {}),
         ...(proofHeader ? { 'x-request-proof': proofHeader } : {}),
@@ -137,6 +143,38 @@ test('device-bound app tokens', { concurrency: 1, timeout: 60_000 }, async t => 
 
   await t.test('the request key registers without a lock requirement', () => {
     assert.equal(registered.status, 200, JSON.stringify(registered.body));
+  });
+
+  await t.test('a request key sent with the sign-in binds the new family in the same request', async () => {
+    const overview = () =>
+      _req('src/infra/accountContext.js').inSystemContext('Test', () =>
+        require('../helpers/sources').testServices().devices.bindingOverview(),
+      );
+    const before = await overview();
+    assert.equal(before.required_from, null, 'outside production no default day');
+    const n = await call('/api/v2/auth/bind-nonce', { method: 'POST' });
+    assert.equal(n.status, 200, JSON.stringify(n.body));
+    const k = attestation.chain({ challenge: Buffer.from(n.body.nonce, 'base64url'), withoutLock: true });
+    const login = await call('/api/v2/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ username: NAME, password: PASS, label: 'Inline', request_key: { chain: k.chain } }),
+    });
+    assert.equal(login.status, 200, JSON.stringify(login.body));
+    assert.equal(login.body.request_key_bound, true);
+    const unsigned = await call('/api/v2/storage/locations', { token: login.body.token });
+    assert.deepEqual([unsigned.status, unsigned.code], [401, 'request_proof_required'], 'bound from the first request');
+    assert.equal((await signed(k.privateKey, login.body.token, '/api/v2/storage/locations')).status, 200);
+    assert.equal((await overview()).unbound_families, before.unbound_families, 'the bound access counts as unbound');
+    // A challenge the server did not sign binds nothing; the sign-in itself still succeeds.
+    const forged = attestation.chain({ challenge: randomBytes(40), withoutLock: true });
+    const plain = await call('/api/v2/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ username: NAME, password: PASS, label: 'Inline', request_key: { chain: forged.chain } }),
+    });
+    assert.equal(plain.status, 200, JSON.stringify(plain.body));
+    assert.equal(plain.body.request_key_bound, false, 'a forged bind nonce');
+    assert.equal((await call('/api/v2/storage/locations', { token: plain.body.token })).status, 200);
+    assert.equal((await overview()).unbound_families, before.unbound_families + 1, 'the unbound access is not counted');
   });
 
   await t.test('a family without a request key keeps working unsigned, rotation included', async () => {
@@ -259,6 +297,20 @@ test('device-bound app tokens', { concurrency: 1, timeout: 60_000 }, async t => 
       }),
     });
     assert.equal(v1.status, 200, JSON.stringify(v1.body));
+    // An app of API level 3 always signed version 2: its version 1 proof is a copy or a forgery.
+    const v1AtLevel3 = await call(target, {
+      method: 'POST',
+      token: bound,
+      appApi: 3,
+      body: JSON.stringify({ name: 'Version1b' }),
+      proofHeader: proof(key, {
+        method: 'POST',
+        target,
+        token: bound,
+        body: Buffer.from(JSON.stringify({ name: 'Version1b' })),
+      }),
+    });
+    assert.deepEqual([v1AtLevel3.status, v1AtLevel3.code], [401, 'request_proof_invalid'], 'v1 from API level 3');
     const malformed = await call(target, {
       token: bound,
       proofHeader: `v=3;${proof(key, { method: 'GET', target, token: bound })}`,

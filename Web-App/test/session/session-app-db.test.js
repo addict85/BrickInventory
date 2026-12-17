@@ -5,7 +5,8 @@
  *
  * Counter-checks (measured 11.11.2026, each on its own):
  *   A  `ttl: SESSION_IDLE_SEC` deleted in startup/app.ts → red: “the
- *      store gets the idle period” (connect-pg-simple sets one day)
+ *      store gets the idle period” (the store then sets one day); since 0171 the
+ *      same with `sessionIdleSec(k)` replaced by 86400 in FunctionSessionStore
  *   B  `app.use(sessionMaxDuration())` deleted in startup/app.ts → red:
  *      “after the maximum duration nobody is logged in anymore”
  *   C  `maxAge: 3_600_000` in sessionCookieOptions() → red: “the cookie …” (and

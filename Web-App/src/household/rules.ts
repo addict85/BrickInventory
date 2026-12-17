@@ -26,10 +26,9 @@ export function newCode(): string {
   return code.match(/.{4}/g)!.join('-');
 }
 
-/** New codes without dashes and case; older ones (base64url) stay valid literally. */
+/** Without dashes, spaces and case: the code is typed off a screen. */
 function invitationKey(code: string): string {
-  const short = code.trim().replace(/[\s-]/g, '').toUpperCase();
-  return new RegExp(`^[${CODE_CHARS}]{16}$`).test(short) ? short : code.trim();
+  return code.trim().replace(/[\s-]/g, '').toUpperCase();
 }
 
 /** The code appears nowhere in plaintext. */

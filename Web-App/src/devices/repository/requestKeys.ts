@@ -18,6 +18,15 @@ export async function boundFamilies(db: DbInterface, uid: number): Promise<strin
   return rows.map(r => new Date(r.since).toISOString());
 }
 
+/** Living token families of every account without a request key: what REQUEST_PROOF_REQUIRED_FROM would end. */
+export async function unboundFamilies(db: DbInterface, l: DevicesReadContract): Promise<number> {
+  const r = await db.get<{ n: number }>(
+    `SELECT count(*)::int AS n FROM (${l.liveFamiliesSql()}) f
+      WHERE NOT EXISTS (SELECT 1 FROM request_keys r WHERE r.user_id = f.uid AND r.token_family = f.since)`,
+  );
+  return r?.n ?? 0;
+}
+
 /** Only for a living, young family and never over an existing key: a family stays bound to its first key.
  * Remnants of revoked families are dropped on the way.
  * @returns whether the row was written */

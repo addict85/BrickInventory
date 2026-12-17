@@ -23,39 +23,39 @@ export class StartRefused extends Error {
 }
 
 /** A superuser reaches COPY … PROGRAM and every database of the server: in
- * production (even without NODE_ENV) a startup prohibition, unless DB_SUPERUSER_ALLOWED=1 (UPGRADE.md). */
+ * production (even without NODE_ENV) a startup prohibition, unless DB_ALLOW_SUPERUSER=1 (UPGRADE.md). */
 export async function warnAtSuperuser(db: Db): Promise<boolean> {
   if (!config().operation || !(await db.asSuperuserConnected())) return false;
-  if (!config().dbSuperuserAllowed)
+  if (!config().dbAllowSuperuser)
     throw new StartRefused(
       '❌ [database] The app connects as superuser — start refused. Own role: UPGRADE.md#eigene-datenbankrolle; ' +
-        'whoever runs it like this on purpose sets DB_SUPERUSER_ALLOWED=1 (UPGRADE.md#superuser-ausnahme).',
+        'whoever runs it like this on purpose sets DB_ALLOW_SUPERUSER=1 (UPGRADE.md#superuser-ausnahme).',
     );
   log.warn(
-    '⚠️  [database] The app connects as superuser (DB_SUPERUSER_ALLOWED=1). Own role: UPGRADE.md#eigene-datenbankrolle.',
+    '⚠️  [database] The app connects as superuser (DB_ALLOW_SUPERUSER=1). Own role: UPGRADE.md#eigene-datenbankrolle.',
   );
   return true;
 }
 
 /** The tables' owner, like any role with BYPASSRLS, sees every account's rows without app.account:
- * row security would protect nothing. Same escape hatch as for the superuser. */
+ * row security would protect nothing. Its own escape hatch, so allowing a superuser does not allow this too. */
 export async function warnAtRowSecurityBypass(db: Db): Promise<boolean> {
   if (!config().operation || (await db.asSuperuserConnected()) || !(await db.escapesRowSecurity())) return false;
-  if (!config().dbSuperuserAllowed)
+  if (!config().dbAllowRowSecurityBypass)
     throw new StartRefused(
       '❌ [database] The runtime role owns the tables or has BYPASSRLS and so escapes row security — ' +
         'start refused. Own role: UPGRADE.md#eigene-datenbankrolle; whoever runs it like this on purpose ' +
-        'sets DB_SUPERUSER_ALLOWED=1 (UPGRADE.md#superuser-ausnahme).',
+        'sets DB_ALLOW_ROW_SECURITY_BYPASS=1 (UPGRADE.md#superuser-ausnahme).',
     );
   log.warn(
-    '⚠️  [database] The runtime role escapes row security (DB_SUPERUSER_ALLOWED=1). Own role: UPGRADE.md#eigene-datenbankrolle.',
+    '⚠️  [database] The runtime role escapes row security (DB_ALLOW_ROW_SECURITY_BYPASS=1). Own role: UPGRADE.md#eigene-datenbankrolle.',
   );
   return true;
 }
 
 /** Row security rests on the database's own proof (migration 0150). A process with jobs names
  * accounts without their secret and needs the jobs role; a web process whose role could do that
- * would hand it to any code running in it. Same escape hatch as for the superuser. */
+ * would hand it to any code running in it. Its own escape hatch: DB_ALLOW_WEB_ACCOUNT_ASSERT. */
 export async function checkAccountProof(
   db: Db,
   o: { jobs: boolean; operation: boolean; allowed: boolean },
@@ -75,7 +75,20 @@ export async function checkAccountProof(
     'The web process may name any account without its secret (assert_account): connect it as ' +
     'brickinventory_app (UPGRADE.md#jobsrolle)';
   if (!o.allowed) throw new StartRefused(`❌ [database] ${why} — start refused.`);
-  log.warn(`⚠️  [database] ${why} (DB_SUPERUSER_ALLOWED=1).`);
+  log.warn(`⚠️  [database] ${why} (DB_ALLOW_WEB_ACCOUNT_ASSERT=1).`);
+}
+
+/** A web-only process reaches sessions and the second factor only through the functions of migration 0171
+ * (docs/SICHERHEIT.md); a role that still holds the table rights would let code in the process dump them.
+ * postgres/app-role.sh (service db-grants) takes them away. */
+export async function checkWebSignInTables(db: Db, o: { jobs: boolean; operation: boolean }): Promise<void> {
+  if (o.jobs || !o.operation) return;
+  const open = await db.webSignInTablesOpen();
+  if (open.length)
+    throw new StartRefused(
+      `❌ [database] The web system role still reaches ${open.join(', ')} directly — start refused. ` +
+        'Run postgres/app-role.sh again (docker compose run --rm db-grants, UPGRADE.md#systemrolle).',
+    );
 }
 
 /** The marker in the run state. A restored older backup does not bring it
@@ -148,7 +161,8 @@ export async function prepareDatabase(db: Db, d: Services, o: { jobs?: boolean }
         'PGSYSTEM_PASSWORD(_FILE) to the system role (postgres/app-role.sh, UPGRADE.md#systemrolle).',
     );
   const k = config();
-  await checkAccountProof(db, { jobs: o.jobs !== false, operation: k.operation, allowed: k.dbSuperuserAllowed });
+  await checkAccountProof(db, { jobs: o.jobs !== false, operation: k.operation, allowed: k.dbAllowWebAccountAssert });
+  await checkWebSignInTables(db, { jobs: o.jobs !== false, operation: k.operation });
   if (o.jobs === false) await waitOnLegacyStock(d);
   else {
     await legacyStockUpgrade(d);

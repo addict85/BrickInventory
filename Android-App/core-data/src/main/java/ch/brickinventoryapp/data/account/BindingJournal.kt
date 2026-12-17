@@ -24,6 +24,9 @@ internal class BindingJournal(private val prefs: Lazy<SharedPreferences>, privat
 
     private val store by prefs
 
+    /** The journal's clock, also for the age of a chain made at sign-in. */
+    fun nowMillis(): Long = now()
+
     fun begin() = store.edit(commit = true) {
         clear()
         putLong(SINCE, now())

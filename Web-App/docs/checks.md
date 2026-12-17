@@ -42,6 +42,7 @@ verlangt, dass jede dort genannte Datei auch hier vorkommt.
 | `scripts/checks/check-bundle-size.js` | `npm run lint` | Bündelgrössen (gzip) unter `scripts/checks/bundle-budget.json` | ein Budget unter der gemessenen Grösse |
 | `scripts/checks/check-test-strictness.js` | `npm run typecheck:tests` | Tests mit `strictNullChecks` und `noImplicitAny`, ausser den alten Dateien in `test/strictness-exceptions.json`; die Liste wird nur kürzer | ein neuer Test mit untypisiertem Parameter |
 | `scripts/checks/check-compat.js` | `npm run lint` | jeder Ausweichweg für eine frühere Fassung steht mit `removeAfter` in `compat.json` und ist noch nicht fällig | `package.json` auf 2.0.0, solange `compat: role-beides` im Code steht |
+| `scripts/checks/check-system-frames.js` | `npm run lint` | jeder Aufruf von `asSystem`, `inSystemContext` und `inSystemFrame` (Zeilenschutz aufgehoben) steht mit Begründung in `scripts/checks/system-frames.json` | ein neues `asSystem(db, '…', accounts.foo)` ohne Eintrag → lint rot |
 | `scripts/checks/check-comment-symbols.js` | `npm run lint` | in Kommentaren genannte Namen gibt es noch, auch blosse Aufrufe und die Gegenproben in Testköpfen | `// siehe ladeSets()` nach der Umbenennung |
 | `scripts/checks/check-counter-checks.js` | `npm run lint` | jede Gegenprobe im Testkopf nennt einen existierenden Test | `→ red: “ein Test, den es nicht gibt”` |
 | `scripts/checks/check-deprecated.js` | `npm run typecheck:frontend` | die Oberfläche liest kein veraltetes Vertragsfeld | `settings.price_cache_ttl` in `public/js` |

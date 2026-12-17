@@ -22,6 +22,9 @@
  *      signing and app mass deletion: a warning until decided …”
  *   S  APP_DELETION_STEP_UP_FROM back to the default null in loadConfig() → red: “app mass deletion asks
  *      for the proof from a default day …”
+ *   S2 (17.12.2026) REQUEST_PROOF_REQUIRED_FROM default back to null in production → red: “app mass deletion
+ *      asks for the proof from a default day …” (undefined instead of 2027-04-01); the production condition
+ *      dropped from its start warning → red: “production default”
  *   T  (17.12.2026) PG_LOCK_MS dropped from STALE in config.ts → red: “a pool knob that is no longer read …”
  *      (not named); PG_LOCK_MS read again with a range check → red: the same (the start stops on "abc")
  */
@@ -107,7 +110,12 @@ test('HSTS_MAX_AGE=0 in production: exactly one warning', () => {
 
 test('request signing and app mass deletion: a warning until decided, none once set', () => {
   const about = (env, name) => startWarnings({ ...DECIDED, ...env }).filter(x => x.includes(name));
-  assert.equal(about({ REQUEST_PROOF_REQUIRED_FROM: '' }, 'REQUEST_PROOF_REQUIRED_FROM').length, 1);
+  assert.deepEqual(about({ REQUEST_PROOF_REQUIRED_FROM: '' }, 'REQUEST_PROOF_REQUIRED_FROM'), [], 'production default');
+  assert.equal(
+    about({ REQUEST_PROOF_REQUIRED_FROM: '', NODE_ENV: '' }, 'REQUEST_PROOF_REQUIRED_FROM').length,
+    1,
+    'operation without NODE_ENV=production has no default day',
+  );
   assert.equal(about({ REQUEST_PROOF_REQUIRED_FROM: 'off' }, 'REQUEST_PROOF_REQUIRED_FROM').length, 1);
   assert.deepEqual(about({}, 'REQUEST_PROOF_REQUIRED_FROM'), []);
   assert.equal(about({ APP_DELETION_STEP_UP_FROM: 'off' }, 'APP_DELETION_STEP_UP_FROM').length, 1);
@@ -126,7 +134,10 @@ test('app mass deletion asks for the proof from a default day; `off` is never', 
   assert.equal(loadConfig(env).appDeletionStepUpFrom?.toISOString(), '2027-03-01T00:00:00.000Z');
   assert.equal(loadConfig({ ...env, APP_DELETION_STEP_UP_FROM: 'off' }).appDeletionStepUpFrom, null);
   assert.equal(loadConfig({ ...env, REQUEST_PROOF_REQUIRED_FROM: 'off' }).requestProofRequiredFrom, null);
-  assert.equal(loadConfig(env).requestProofRequiredFrom, null, 'request signing stays opt-in');
+  assert.equal(loadConfig(env).requestProofRequiredFrom, null, 'outside production request signing stays opt-in');
+  const production = { ...env, NODE_ENV: 'production' };
+  assert.equal(loadConfig(production).requestProofRequiredFrom?.toISOString(), '2027-04-01T00:00:00.000Z');
+  assert.equal(loadConfig({ ...production, REQUEST_PROOF_REQUIRED_FROM: 'off' }).requestProofRequiredFrom, null);
 });
 
 test('remote database without verified TLS: warning', () => {

@@ -82,6 +82,7 @@ const OMITTED = new Map([
   ['DELETE /api/v2/auth/passkeys/{id}', 'braucht einen eingerichteten Passkey; mit Nachweis geprüft in step-up-db'],
   ['POST /api/v2/device/key', 'nur mit App-Token, dieser Lauf hat eine Sitzung; geprüft in schrittschutz-db'],
   ['POST /api/v2/device/key/nonce', 'nur mit App-Token in seinen ersten Minuten; geprüft in schrittschutz-db'],
+  ['POST /api/v2/auth/bind-nonce', 'vor der Anmeldung, ohne Konto; geprüft in request-proof-db'],
   [
     'POST /api/v2/auth/qr-login/discard',
     'braucht eine bestätigte, nicht abgeholte Kopplung; geprüft in qr-kopplung-db',

@@ -21,6 +21,8 @@
 	}
 	# A device that comes by IP address sends no name (SNI).
 	default_sni {$BRICK_HOST}
+	# caddy-ratelimit (Dockerfile.caddy) is no standard directive: before the body is read.
+	order rate_limit before request_body
 	# With an own CA (./caddy/ca, scripts/ops/setup-ca.sh) the start script in compose.yaml
 	# inserts root and intermediate here.
 	pki {
@@ -32,16 +34,25 @@
 }
 
 # Sign-in routes, open without a session; most check a password or a signature. The server
-# itself limits concurrent checks (a gate that favours known sign-ins, 503 under load); a
-# connection limit here would queue the flood without end, deadline or priority.
-# Caddy only keeps overlong and slow bodies away.
+# itself limits concurrent checks (a gate that favours known sign-ins, 503 under load) and failed
+# attempts per address and name; a connection limit here would queue the flood without end,
+# deadline or priority. Caddy keeps overlong and slow bodies away and answers a flood from one
+# address with 429 at once: 120 per minute leaves room for a household behind one address and
+# the QR polling (one collect every two seconds), not for a password list.
 (anmeldung) {
 	@anmeldung {
 		method POST
 		# Every POST that is open without login (`access` public or guest in src/contract; OPEN_ROUTES).
-		path /api/v2/auth/login /api/v2/auth/logout /api/v2/auth/register /api/v2/auth/forgot-password /api/v2/auth/reset-password /api/v2/auth/resend-confirmation /api/v2/auth/confirm-email /api/v2/auth/confirm-email/preview /api/v2/auth/qr-login /api/v2/auth/qr-login/collect /api/v2/auth/qr-login/discard /api/v2/auth/rotate-token /api/v2/auth/cancel-takeover /api/v2/auth/approve-login /api/v2/auth/email-not-me /api/v2/auth/lock-account /api/v2/auth/passkey/login /api/v2/auth/passkey/login/options /api/v2/share/open /api/v2/share/confirm /api/v2/share/logout
+		path /api/v2/auth/login /api/v2/auth/logout /api/v2/auth/bind-nonce /api/v2/auth/register /api/v2/auth/forgot-password /api/v2/auth/reset-password /api/v2/auth/resend-confirmation /api/v2/auth/confirm-email /api/v2/auth/confirm-email/preview /api/v2/auth/qr-login /api/v2/auth/qr-login/collect /api/v2/auth/qr-login/discard /api/v2/auth/rotate-token /api/v2/auth/cancel-takeover /api/v2/auth/approve-login /api/v2/auth/email-not-me /api/v2/auth/lock-account /api/v2/auth/passkey/login /api/v2/auth/passkey/login/options /api/v2/share/open /api/v2/share/confirm /api/v2/share/logout
 	}
 	handle @anmeldung {
+		rate_limit {
+			zone sign_in {
+				key {client_ip}
+				events 120
+				window 1m
+			}
+		}
 		request_body {
 			max_size 16KB
 		}

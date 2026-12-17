@@ -2,6 +2,7 @@
  * these read process.env directly, because scripts and the worker need them before (or without) it. */
 import { proxyTrust } from './proxyTrust';
 import {
+  REQUEST_PROOF_DEFAULT_DAY,
   developmentEnvironment,
   flag,
   readVariable,
@@ -141,19 +142,28 @@ export function startWarnings(raw: NodeJS.ProcessEnv = process.env): string[] {
       '[start] HSTS_MAX_AGE=0: browsers forget that the server speaks only HTTPS; an attacker on the network ' +
         'can redirect the first request to http. Meant only for dismantling HTTPS (README.md).',
     );
-  // Opt-in on purpose: from that day an app access without a request key (device without key
-  // attestation, token made in the web app) stops working. Said at every start so it is a decision.
+  // From that day an app access without a request key (device without key attestation, token made via the API)
+  // stops working. Production has a default day; switched off, or outside production without one, it is said
+  // at every start so it is a decision.
   const proofFrom = env.REQUEST_PROOF_REQUIRED_FROM?.trim() ?? '';
-  if (proofFrom === '' || proofFrom === 'off')
+  if (proofFrom === 'off' || (proofFrom === '' && env.NODE_ENV?.trim() !== 'production'))
     w.push(
-      '[start] REQUEST_PROOF_REQUIRED_FROM is not set: a copied app token without a request key keeps working ' +
-        'until its fixed maximum age (TOKEN_MAX_DAYS). Set a day (YYYY-MM-DD) once every app in use signs its ' +
-        'requests; from then such tokens get 401 request_proof_required (docs/SICHERHEIT.md, .env.example).',
+      '[start] REQUEST_PROOF_REQUIRED_FROM is off: a copied app token without a request key keeps working ' +
+        'until its fixed maximum age (TOKEN_MAX_DAYS). Remove `off` for the default day ' +
+        `(${REQUEST_PROOF_DEFAULT_DAY}, with NODE_ENV=production) or set a day (YYYY-MM-DD); from then such tokens ` +
+        'get 401 request_proof_required (docs/SICHERHEIT.md, .env.example).',
     );
   if (env.APP_DELETION_STEP_UP_FROM?.trim() === 'off')
     w.push(
       '[start] APP_DELETION_STEP_UP_FROM=off: an app token empties the trash and clears the collection without ' +
         'password, code or passkey. Remove the setting for the default day or set a day (YYYY-MM-DD).',
+    );
+  // compat: db-superuser-allowed-all
+  if (readVariable(env, 'DB_SUPERUSER_ALLOWED', flag, false, []))
+    w.push(
+      '[start] DB_SUPERUSER_ALLOWED=1 lifts three database start checks at once (superuser, row security bypass, ' +
+        'assert_account in the web process). Set only the one you need: DB_ALLOW_SUPERUSER, ' +
+        'DB_ALLOW_ROW_SECURITY_BYPASS or DB_ALLOW_WEB_ACCOUNT_ASSERT (UPGRADE.md#superuser-ausnahme).',
     );
   if (dbWithoutTls(env))
     w.push(

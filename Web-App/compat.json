@@ -65,6 +65,16 @@
       "id": "migration-baseline",
       "removeAfter": "2.0.0",
       "why": "Migrations folded into the baseline are still recognised by name and checksum, so databases that applied them one by one pass."
+    },
+    {
+      "id": "db-superuser-allowed-all",
+      "removeAfter": "2.0.0",
+      "why": "DB_SUPERUSER_ALLOWED=1 lifted the superuser, row security bypass and web assert_account start checks at once; it still sets all three new switches, with a start warning."
+    },
+    {
+      "id": "request-proof-v1",
+      "removeAfter": "2.0.0",
+      "why": "Request proofs of version 1 (without the Content-Type) from apps below X-App-Api 3; the code refuses them by itself once API_MIN_APP reaches 3 (PROOF_V2_FROM_API), and 2.0.0 drops the branch."
     }
   ]
 }

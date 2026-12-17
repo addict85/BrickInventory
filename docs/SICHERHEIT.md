@@ -65,25 +65,66 @@ Parameter (kein SQL aus Zeichenketten der Eingabe) bleiben die erste Wehr.
 **Zwei Systemrollen.** Den Zeilenschutz heben zwei Rollen auf (`BYPASSRLS`):
 `brickinventory_system` hält nur der Dienst `jobs` (Aufträge, Umschlüsselung,
 Aufräumen über alle Konten). Der Web-Prozess hat nur
-`brickinventory_system_web`; Migration 0119 gibt ihr
-- volle Zeilenrechte auf Zugang und Verwaltung (`users`, `user_sessions`,
-  `api_tokens*`, `passkeys`, `webauthn_challenges`, `zweiter_faktor*`,
-  `qr_login_tokens`, `geraete_*`, `schritt_*`, `rate_limit_attempts`,
-  `account_links`, `account_link_invites`, `household_former_links`,
-  `verwalter_uebernahmen`, `global_settings`), auf `user_settings` (Sprache einer
-  Mail vor der Anmeldung, Währung des ganzen Haushalts) und auf `auftraege`
-  (einstellen, vorziehen, abbrechen);
-- `verwaltungsprotokoll` nur lesen und anfügen;
+`brickinventory_system_web`; Migration 0119 und `WEB_TABLES` in
+`postgres/app-role.sh` geben ihr
+- volle Zeilenrechte auf Zugang und Verwaltung (`users`, `api_tokens*`,
+  `passkeys`, `webauthn_challenges`, `qr_login_tokens`, `device_*`, `step_up_*`,
+  `request_*`, `rate_limit_attempts`, `account_links`, `account_link_invites`,
+  `household_former_links`, `admin_takeovers`, `global_settings`, die Freigaben),
+  auf `user_settings` (Sprache einer Mail vor der Anmeldung, Währung des ganzen
+  Haushalts) und auf `jobs` (einstellen, vorziehen, abbrechen);
+- `admin_log` nur lesen und anfügen;
 - volle Zeilenrechte auf Tabellen ohne Kontobezug (Katalog, Preis- und
   Bildspeicher, Laufzustand), die auch die Laufzeitrolle hat;
 - aus dem Bestand nur Nummern ohne Konto (`sets.set_number`,
   `parts.part_number`/`source`, `minifigs.fig_number`) für die Übersichten der
   Verwaltung, dazu den Stand je Konto (`parts_version_user`), den Trigger beim
   Löschen eines Kontos hochzählen;
-- drei Funktionen der Eigentümerin: `konten_mit_set()` (nur die Zahl der Konten
-  mit einem Set), `konto_aus_sicherungen_loeschen()` (ein gelöschtes Konto
-  auch aus den Kopien vor Migrationen) und `confirm_known_device()` (Gerät bei
-  der Anmeldung, 0151). `known_devices` und `sign_in_notices` erreicht sie nicht.
+- Funktionen der Eigentümerin: `accounts_with_set()` (nur die Zahl der Konten
+  mit einem Set), `delete_account_from_backups()` (ein gelöschtes Konto
+  auch aus den Kopien vor Migrationen), `confirm_known_device()` (Gerät bei
+  der Anmeldung, 0151) und die **Anmeldefunktionen von 0171**.
+
+**Sitzungen und zweiter Faktor nur über Funktionen (0171).** Auf
+`user_sessions`, `second_factor` und `second_factor_codes` hat die
+Web-Systemrolle kein Tabellenrecht mehr; `user_sessions` erreicht auch
+`brickinventory_system` nur noch so. Der Sitzungsspeicher
+(`src/account/session/functionStore.ts`, statt connect-pg-simple) ruft
+`session_read/write/extend/remove/prune()` je mit dem SHA-256 einer Sitzungs-ID;
+die Sitzungen eines Kontos (Liste, Abmelden, Obergrenze, Versionswechsel) gehen
+über `account_sessions*()`, der zweite Faktor vor der Anmeldung über
+`factor_active/secret/consume_step/consume_code/remove()` und
+`factors_active()` (Verwaltung) — jeweils ein Hash oder ein Konto je Aufruf.
+Ein `SELECT * FROM user_sessions` oder ein Abzug aller TOTP-Geheimnisse mit
+einer Abfrage geht aus dem Web-Prozess nicht mehr. Das Konto einer Sitzung
+steht als berechnete Spalte `user_sessions.user_id` mit Index (0170): Die
+Abfragen je Konto lesen nicht mehr jede Zeile. Der Start prüft die Rollenform:
+Ein reiner Webprozess, dessen Systemrolle eine der drei Tabellen noch direkt
+erreicht, startet im Betrieb nicht (`checkWebSignInTables()`, Abhilfe:
+`app-role.sh` erneut, Dienst `db-grants`) — `system-role-web-db`.
+
+**Was weiter `BYPASSRLS` braucht, steht auf einer Liste.** Jeder Aufruf von
+`asSystem()`, `inSystemContext()` und `inSystemFrame()` steht mit Begründung je
+Datei in `Web-App/scripts/checks/system-frames.json`;
+`scripts/checks/check-system-frames.js` (`npm run lint`) lässt keinen neuen
+durch und verlangt, dass ein entfallener aus der Liste geht. Stand 0171: rund 200
+gebundene Repository-Funktionen und gut 20 Rahmen im Code, vor allem Anmeldung,
+Registrierung und Verwaltung von Konten (`users` noch zeilenweise: Hash und
+Status zu einem Namen, Adresswechsel, Verwaltungsliste), Passkeys vor der
+Anmeldung, Geräteschlüssel, Freigaben, Haushalt, Auftragswarteschlange und
+Katalogpflege. `BYPASSRLS` der Web-Systemrolle bleibt deshalb; ein vollständiger
+Entzug hiesse, diese Pfade ebenfalls in Funktionen zu fassen (offen, siehe
+„Bekannte Restrisiken“).
+
+**`FORCE ROW LEVEL SECURITY` (0172).** Alle Tabellen mit Policies erzwingen den
+Zeilenschutz auch für ihre Eigentümerin. Die Migrationsrolle (Eigentümerin der
+Datenbank) behält ihren Weg über eine ausdrückliche Policy `database_owner …
+TO pg_database_owner`: Migrationen und die `SECURITY DEFINER`-Funktionen der
+Eigentümerin arbeiten über alle Konten, und `FORCE` könnte sie ohnehin
+aufheben. Eine Rolle, die Tabellen besitzt, ohne die Datenbank zu besitzen
+(Restore unter fremdem Namen, alte Installation mit Laufzeitrolle als
+Eigentümerin), unterliegt den Policies; die Ausnahme steht sichtbar in
+`pg_policies` — `rls-coverage-db`.
 
 Gutscheine, Kaufpreise, Sammlung, Papierkorb, Merkliste, Preisalarme,
 Teilezusammenfassungen, Importe, Idempotenz und die Kopien vor Migrationen
@@ -96,11 +137,11 @@ Abhängigkeit, RCE), hat Laufzeit- und Web-Systemrolle, nicht die Jobs-Rolle. Mi
 der Laufzeitrolle erreicht er nur Konten, deren Sitzungs-ID oder Token er im
 Klartext hat — die Anfragen, die während des Einbruchs durch den Prozess laufen.
 Ein Konto nach dem anderen still über `app.account` lesen geht nicht mehr, und die
-Hashes, die die Web-Systemrolle in `user_sessions` und `api_tokens` lesen darf,
-taugen nicht als Nachweis.
+Hashes, die die Web-Systemrolle in `api_tokens` lesen darf, taugen nicht als
+Nachweis; Sitzungszeilen liest sie nur noch einzeln über ihren Hash (0171).
 
-Die Web-Systemrolle schreibt `user_sessions` und `api_tokens` (Sitzungsspeicher,
-Anmeldung, QR-Kopplung) und liest die Sitzungsversion. Wer Code im Web-Prozess
+Die Web-Systemrolle schreibt Sitzungen (über `session_write()`) und `api_tokens`
+(Anmeldung, QR-Kopplung) und liest die Sitzungsversion. Wer Code im Web-Prozess
 ausführt, kann damit selbst eine Sitzungszeile oder ein Token für ein beliebiges
 aktives Konto anlegen und es nachweisen. **Still geht das nicht mehr**
 (Migration 0151): Trigger der Eigentümerin schreiben für jede Zeile, die ein
@@ -428,17 +469,26 @@ betreibt, setzt beides ebenso.
     bei gesperrtem Gerät. Der Schrittschlüssel (Gerätesperre bei jeder Benutzung) bleibt für die
     Schritte. TEE statt StrongBox, weil jede Anfrage signiert wird: StrongBox braucht je Signatur
     ein Vielfaches und bedient nur wenige Vorgänge gleichzeitig (Bildraster).
-  - Hinterlegt wird er wie der Schrittschlüssel: Nonce, Key Attestation (Kette bis zur Wurzel,
-    Widerrufsliste, gesperrter Bootloader, unser Paket), nur in den ersten zehn Minuten der
-    Token-Familie, `POST /api/v2/device/key` mit `purpose: "request"`; anders als dort ohne
-    Pflicht zur Gerätesperre. Ein zweiter, anderer Schlüssel ersetzt den ersten nicht
-    (`device_key_exists`); Tabelle `request_keys` (0155), je Familie eine Zeile.
+  - Gebunden wird er **in der Anmeldung selbst**: Die App holt `POST /api/v2/auth/bind-nonce`
+    (zustandslos: Zeit, Zufall und HMAC mit dem Datenschlüssel, gültig zehn Minuten), erzeugt den
+    Schlüssel mit dieser Nonce als Attestierungs-Challenge und schickt die Kette als
+    `request_key.chain` mit `POST /auth/login` bzw. `/auth/passkey/login`. Der Server prüft die
+    Attestierung (Kette bis zur Wurzel, Widerrufsliste, gesperrter Bootloader, unser Paket, ohne
+    Pflicht zur Gerätesperre) und bindet den Schlüssel an die neue Familie, bevor das Token die
+    Antwort verlässt (`request_key_bound`). Ein Fenster, in dem ein kopiertes Token einen eigenen
+    Schlüssel hinterlegen könnte, gibt es damit nicht. Hält die Kette nicht, gelingt die Anmeldung
+    trotzdem, und die App hinterlegt wie ältere Fassungen separat: Nonce der Familie,
+    `POST /api/v2/device/key` mit `purpose: "request"`, nur in den ersten zehn Minuten der Familie.
+    Ein zweiter, anderer Schlüssel ersetzt den ersten nicht (`device_key_exists`); Tabelle
+    `request_keys` (0155), je Familie eine Zeile.
   - Beweis: Kopfzeile `X-Request-Proof: v=2;ts=…;nonce=…;body=…;sig=…`. Signiert (SHA256withECDSA)
     sind die Zeilen `BrickInventory-Request/2`, Methode, Pfad mit Abfrage wie in der
     Anfragezeile, Zeit, Nonce, SHA-256 der gesendeten Bytes des Rumpfs (auch Multipart, leer für
     keinen), SHA-256 des Tokens und die Kopfzeile `Content-Type` (getrimmt, klein geschrieben,
     leer ohne): Sonst liessen sich dieselben Bytes unter anderem Typ ausliefern. Ohne `v` gilt
-    Version 1 ohne die letzte Zeile, wie sie ausgelieferte Apps senden; der Server nimmt beide. Die Zeit darf ±120 s von der Uhr des Servers abweichen (die
+    Version 1 ohne die letzte Zeile, wie sie Apps unter `X-App-Api: 3` senden; von einer App mit
+    API-Stufe 3 (sie signierte immer Version 2) und sobald `API_MIN_APP` 3 erreicht, von niemandem
+    mehr (`compat: request-proof-v1`). Die Zeit darf ±120 s von der Uhr des Servers abweichen (die
     App gleicht über die Kopfzeile `Date` ab); die Nonce gilt je Familie einmal
     (`request_proof_nonces`, abgelaufene fallen beim nächsten Beweis der Familie und stündlich,
     der Bestand bleibt so auf ein Zeitfenster je Familie begrenzt). Den Rumpf hasht der Server
@@ -458,10 +508,13 @@ betreibt, setzt beides ebenso.
     der Schlüssel nicht (zehn Minuten nach der Anmeldung): Wer ihn später hinterlegen dürfte,
     könnte es auch mit einem gestohlenen Token. Die neue App bindet darum bei jeder Anmeldung;
     eine alte Familie endet spätestens mit ihrer festen Höchstdauer (`TOKEN_MAX_DAYS`). Ab dem
-    Tag in `REQUEST_PROOF_REQUIRED_FROM` gilt auch das nicht mehr. Ab Werk ist der Wert leer (wie
-    `off`): Ein Vorgabedatum sperrte Geräte ohne Key Attestation und in der Web-App angelegte Tokens
-    ohne Zutun des Betreibers aus; dafür meldet jeder Start eine Warnung, bis ein Tag gesetzt ist
-    (`startWarnings()`, `start-warnings`). Mit einem Tag: Eine Familie
+    Tag in `REQUEST_PROOF_REQUIRED_FROM` gilt auch das nicht mehr. Mit `NODE_ENV=production` und
+    ohne Wert gilt der 1. April 2027 (`REQUEST_PROOF_DEFAULT_DAY`): Apps binden seit
+    android-v2026.12.13.1, das lässt älteren Fassungen gut drei Monate fürs Update. `off` schaltet
+    ab, dann meldet jeder Start eine Warnung (`startWarnings()`, `start-warnings`); ausserhalb
+    von Produktion bleibt der Wert leer. Wie viele lebende Zugänge noch ungebunden sind und ab
+    wann sie enden, zeigt die Verwaltung unter „Hintergrundarbeiten“
+    (`GET /api/v2/admin/request-binding`). Mit einem Tag: Eine Familie
     ohne Schlüssel, deren Zehn-Minuten-Fenster vorbei ist, bekommt bei jeder Anfrage und beim
     Tausch 401 `request_proof_required` und muss neu anmelden — auch eine nach dem Tag angelegte,
     die ihren Schlüssel nicht hinterlegt hat. Die Geräteliste zeigt je Zugang „Gerätegebunden“
@@ -610,7 +663,9 @@ betreibt, setzt beides ebenso.
   `routes/imgProxy.ts`, `src/images/imgCacheServe.ts` — `image-proxy-cap`.
   Hinaus geht nur ein Bildtyp aus einer Liste (JPEG, PNG, GIF, WebP, AVIF),
   nie der rohe Kopf des CDN; sonst JPEG (`bildTyp`) — `img-cache-serve`,
-  `image-proxy-cap`.
+  `image-proxy-cap`. Jede Antwort des Proxys trägt wie hochgeladene Dateien
+  `Content-Security-Policy: sandbox; default-src 'none'` statt der App-CSP
+  (`routes/imgProxy.ts`) — `guest-image-proxy-db`.
 - Nummern als kodiertes Pfadsegment (`pfadSegment`) — `foreign-paths-db`.
 
 ### Eingaben (2, 3)
@@ -781,7 +836,8 @@ betreibt, setzt beides ebenso.
   ausser in den zwei Jobs, die einen Zweig pushen — zizmor (`security.yml`).
 - `su-exec` im Laufzeit-Image mit fester Fassung — `dockerfile`.
 - `.github/workflows/security.yml`: CodeQL (TypeScript, Kotlin), Trivy
-  (Abhängigkeiten, Image), ZAP-Baseline gegen den Produktionsserver. Die
+  (Abhängigkeiten, Image), ZAP gegen den Produktionsserver: Baseline ohne und mit Anmeldung
+  (Sitzungs-Cookie), API-Lauf mit App-Token. Die
   fremden Images aus `compose.yaml` (Postgres) liest der Lauf aus der Datei
   und prüft sie mit Trivy; eine behebbare Lücke ab high ist rot, ausser sie
   steht mit Ablaufdatum in `.github/trivy-operation.yaml`. Caddy entsteht aus
@@ -905,6 +961,15 @@ Ablauf und API: `docs/sharing.md`. Code: `src/shares/`, Migration `0156-shares.s
 
 ## Betrieb
 
+- **Ratenbegrenzung am Rand:** Caddy (mit `caddy-ratelimit` aus `Dockerfile.caddy`) lässt je
+  Client-Adresse höchstens 120 Anfragen in der Minute auf die offenen Anmeldepfade (`anmeldung`
+  im `Caddyfile`) und antwortet darüber sofort 429, bevor der Server einen Rumpf liest. Das hält
+  eine Passwortliste ab, nicht einen Haushalt hinter einer Adresse oder das QR-Abfragen; die
+  feineren Grenzen (Fehlversuche je Adresse und Name, Tagesgrenze, Tor für gleichzeitige
+  Prüfungen, `ipThrottle()` je Route) bleiben im Server — `caddy-login-brake`. Wer Adressen
+  länger aussperren will, setzt fail2ban auf Caddys Zugriffsprotokoll (JSON, `docker compose
+  logs caddy`): ein Filter auf `"status":429` mit `"uri":"/api/v2/auth/` und die Adresse aus
+  `request.client_ip`, Sperre in der Firewall des Hosts, nicht im Container.
 - App und Jobs verbinden sich als Laufzeitrolle `brickinventory_app` ohne
   Superuser-, CREATEROLE- oder CREATEDB-Recht und ohne Mitgliedschaft in
   `pg_execute_server_program` & Co.; sie darf nur Zeilen lesen und schreiben,
@@ -1134,6 +1199,14 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
 
 ## Bekannte Restrisiken
 
+- **Web-Systemrolle mit `BYPASSRLS`:** Sitzungen und zweiter Faktor gehen seit
+  0171 nur über Funktionen; `users` (Hash und Status zu einem Namen,
+  Adresswechsel, Verwaltung), `api_tokens`, `passkeys`, Geräteschlüssel,
+  Freigaben und Auftragswarteschlange erreicht die Rolle weiter zeilenweise.
+  Codeausführung im Web-Prozess liest damit weiterhin Passwort-Hashes und
+  Token-Hashes aller Konten (keine Nachweise, aber Material für Offline-Raten).
+  Welche Aufrufe das sind, hält `scripts/checks/system-frames.json` fest.
+
 - **Freigabe: Link und Postfach**: Wer den Link hat und das Postfach der eingeladenen Person
   mitliest (weitergeleitete Mail samt Code, geteiltes Postfach, übernommenes Konto), sieht die
   freigegebenen Bereiche bis zum Widerruf oder Ablauf. Das Zugriffsprotokoll und „Geräte“ in der
@@ -1200,8 +1273,9 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
   von 50 Fehlversuchen, die jeder bekannte Browser für sich zählt. Ein Fremder hinter derselben
   Adresse (NAT, Proxy) erbt sie nicht. Ablauf:
   [security-flows.md](security-flows.md#1-anmeldung-im-browser-passwort-totp-passkey).
-- **Zweiter Faktor für normale Konten nur auf Wunsch**: Mit der Vorgabe
-  `REQUIRE_SECOND_FACTOR=admins` reicht für ein normales Konto das Passwort. Ein Konto ohne
+- **Zweiter Faktor für normale Konten bei älteren Installationen nur auf Wunsch**: Eine neue
+  Installation übernimmt `REQUIRE_SECOND_FACTOR=all` aus `.env.example`. Eine bestehende `.env`
+  ohne die Zeile behält `admins`: Dort reicht für ein normales Konto das Passwort. Ein Konto ohne
   TOTP kann sich mit Passkey ODER Passwort anmelden; erst „Nur Passkey“ schaltet das Passwort
   ab. Wer das für alle will, setzt `REQUIRE_SECOND_FACTOR=all`. Passkeys brauchen einen Namen
   in `APP_BASE_URL` (keine IP-Adresse).
@@ -1248,7 +1322,10 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
 - **Sitzungsversion zwischengespeichert**: Läuft mehr als ein Webprozess,
   sieht ein anderer Prozess eine beendete Sitzung bis zu 5 s später als
   beendet (im eigenen Prozess sofort).
-- **ZAP ohne Anmeldung**: Der Baseline-Lauf sieht nur die öffentlichen Seiten.
+- **ZAP**: Der Baseline-Lauf sieht die öffentlichen Seiten; ein zweiter Lauf mit dem
+  Sitzungs-Cookie eines Wegwerfkontos (`.github/scripts/zap-session-scan.sh`) die Seiten nach der
+  Anmeldung, der API-Lauf mit App-Token die Routen aus `docs/openapi-v2.json`. Alle passiv bzw.
+  gegen einen frischen Server; einen aktiven Scan der Web-Oberfläche gibt es nicht.
 - **Geteilte Anleitungen**: `shared_instructions` gilt serverweit je Setnummer. Ausgeliefert werden
   sie nur zu Sets im eigenen Bestand; wer ein Set erfasst, dessen Anleitungen schon jemand geladen
   hatte, sieht sie aber sofort statt nach dem Abruf und erfährt so, dass es irgendwann ein anderes

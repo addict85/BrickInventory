@@ -36,6 +36,10 @@ export function secretsFromFiles(env: Environment): string[] {
   return error;
 }
 
+/** Every app since android-v2026.12.13.1 binds its token at sign-in; production enforces request signing from this
+ * day unless the operator chooses a day or `off`. Outside production it stays opt-in for tests and development. */
+export const REQUEST_PROOF_DEFAULT_DAY = '2027-04-01';
+
 /** Every fallback for a former German name (variables, compose, Caddy, heartbeat, CSP path) ends with the
  * first version on or after this day, like the yearly cut of old migrations; the start warning names it. */
 const LEGACY_NAMES_END = '2028-01-01';

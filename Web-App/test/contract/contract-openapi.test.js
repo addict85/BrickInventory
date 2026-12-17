@@ -184,7 +184,9 @@ test('response fields are required where the server always delivers them: option
     // +1 free: AppToken.request_bound, missing from API-2 servers before it; the app reads their device list.
     // +1 free: RegistrationStatusResponse.languages, missing from servers before fr/it; the app asks for en there.
     // +2 free: PasskeyList.passkey_only(_active), missing from servers before „Nur Passkey“.
-    account: { free: 54, nullable: 55 },
+    // +2 free: request_key_bound of the password and passkey sign-in, missing from servers before the binding
+    // at sign-in; the app reads them from older servers too.
+    account: { free: 56, nullable: 55 },
     // +5 free, +4 nullable: the rejected corrections echo the optional fields of WantedCorrection.
     wanted: { free: 37, nullable: 37 },
     // +1 nullable: PdfState.missingImages, typed Int? instead of z.unknown().
@@ -196,7 +198,8 @@ test('response fields are required where the server always delivers them: option
     // +1 nullable: JobsResponse.db is typed now, its csv_cache.last_sync is null before the first sync.
     // +6 nullable: the admin log's entries and the price job's progress, z.unknown() before.
     // +1 nullable: CacheStatsResponse.last_backup_at, null before the first backup.sh run.
-    management: { free: 41, nullable: 59 },
+    // +1 nullable: RequestBindingResponse.required_from, null while request signing is off.
+    management: { free: 41, nullable: 60 },
     // The guest's projections: catalog names, years and prices are null where unknown, purchase
     // prices where the owner hides them; free guest_token, sent to the app alone, and the two
     // conditions of a price history, present only with an acquisition in them. +2 free, +6 nullable:

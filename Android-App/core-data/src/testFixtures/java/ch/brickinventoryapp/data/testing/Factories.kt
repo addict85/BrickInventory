@@ -6,6 +6,7 @@ import android.content.Context
 import ch.brickinventoryapp.data.account.AccountRepositoryImpl
 import ch.brickinventoryapp.data.account.HouseholdRepositoryImpl
 import ch.brickinventoryapp.data.account.ManagementRepositoryImpl
+import ch.brickinventoryapp.data.account.SignInBinding
 import ch.brickinventoryapp.data.account.StoreAccountView
 import ch.brickinventoryapp.data.api.AccountApi
 import ch.brickinventoryapp.data.api.CatalogApi
@@ -106,7 +107,7 @@ fun testMinifigsRepository(api: MinifigsApi, store: OfflineStore = TestStore()):
 fun testVouchersRepository(api: VouchersApi, store: OfflineStore = TestStore()): VouchersRepository =
     VouchersRepositoryImpl(api, store, RetryPolicy.ONCE, BrickJson)
 
-fun testAccountRepository(api: AccountApi): AccountRepository = AccountRepositoryImpl(api, BrickJson)
+fun testAccountRepository(api: AccountApi): AccountRepository = AccountRepositoryImpl(api, BrickJson, SignInBinding.NONE)
 
 fun testFinancesRepository(api: FinancesApi, store: OfflineStore = TestStore()): FinancesRepository = FinancesRepositoryImpl(api, store)
 

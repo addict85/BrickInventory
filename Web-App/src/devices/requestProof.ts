@@ -1,11 +1,17 @@
 /** Request signing of the app (cf. RFC 9449, DPoP): a token family with a request key needs a signature of that
  * key on every bearer request, so a token copied off the device (backup, proxy log) opens nothing without the
  * keystore. The key lives in the TEE without a lock requirement: background work signs while the device is locked. */
-import { verify } from 'node:crypto';
+import { randomBytes, timingSafeEqual, verify } from 'node:crypto';
 import { attestationRejected, attestedKey, KEY_DEADLINE_S, readKey, type Registration } from './deviceChallenge';
 import type { Family } from './repository/deviceKeys';
 import type { DevicesContext } from './context';
 import { failDomain } from '../infra/errorTexts';
+import { searchValue } from '../infra/secret';
+import { log } from '../infra/log';
+import { API_MIN_APP } from '../contract/version';
+
+/** The first app API level whose every release signs version 2 (android-v2026.12.13.1 brought both). */
+const PROOF_V2_FROM_API = 3;
 
 /** Allowed clock skew in either direction; a nonce is kept until no proof with its time can apply any more. */
 const PROOF_WINDOW_S = 120;
@@ -30,7 +36,17 @@ export interface SignedRequest {
   tokenDigest: string;
   /** The Content-Type header, trimmed and lower-cased, '' without one; only version 2 signs it. */
   contentType: string;
+  /** X-App-Api of the request; null without the header. */
+  appApi?: number | null;
   proof: Proof | 'malformed' | null;
+}
+
+/** Version 1 lets a proxy re-label the body; only apps below PROOF_V2_FROM_API still send it, and once API_MIN_APP
+ * reaches that level nobody may. */
+// compat: request-proof-v1
+function versionAccepted(p: Proof, appApi: number | null | undefined): boolean {
+  if (p.v === 2) return true;
+  return API_MIN_APP < PROOF_V2_FROM_API && (appApi ?? 0) < PROOF_V2_FROM_API;
 }
 
 /** What the app signs; every field on its own line. Version 2 adds the Content-Type: under version 1 a proxy or a
@@ -86,7 +102,8 @@ export async function checkRequestProof(k: DevicesContext, f: Family, r: SignedR
   if (!stored) return unboundAllowed(k, f) ? 'unbound' : 'key_missing';
   if (r.proof === null) return 'missing';
   const p = r.proof;
-  if (p === 'malformed' || !proofSignatureHolds(stored, r, p, k.clock.now() / 1000)) return 'invalid';
+  if (p === 'malformed' || !versionAccepted(p, r.appApi)) return 'invalid';
+  if (!proofSignatureHolds(stored, r, p, k.clock.now() / 1000)) return 'invalid';
   // The nonce only after the signature: a forged proof must not burn the device's nonces.
   if (!(await k.requestKeys.takeProofNonce(f, p.nonce, 2 * PROOF_WINDOW_S))) return 'invalid';
   return 'valid';
@@ -110,9 +127,53 @@ export async function depositRequestKey(
   return 'same';
 }
 
+/** The attestation challenge of a key bound at sign-in: no family exists yet, so the server signs time and chance
+ * instead of storing a nonce. Replaying one within its window only binds a key the replayer cannot sign with. */
+export function bindNonce(k: DevicesContext): string {
+  const body = Buffer.concat([Buffer.alloc(8), randomBytes(16)]);
+  body.writeBigUInt64BE(BigInt(Math.floor(k.clock.now() / 1000)), 0);
+  return Buffer.concat([body, bindTag(body)]).toString('base64url');
+}
+
+const bindTag = (body: Buffer) => Buffer.from(searchValue('bind-nonce', body.toString('hex')), 'hex').subarray(0, 16);
+
+function bindNonceHolds(k: DevicesContext, nonce: string): boolean {
+  const raw = Buffer.from(nonce, 'base64url');
+  if (raw.length !== 40) return false;
+  const body = raw.subarray(0, 24);
+  const age = k.clock.now() / 1000 - Number(body.readBigUInt64BE(0));
+  return age >= -PROOF_WINDOW_S && age <= KEY_DEADLINE_S && timingSafeEqual(raw.subarray(24), bindTag(body));
+}
+
+/** The request key sent along with the sign-in (POST /auth/login, /auth/passkey/login): bound in the same request
+ * that created the family, so there is no window in which a copied token could deposit a key of its own. A chain
+ * that does not hold leaves the family unbound; the app then deposits separately as older versions do. */
+export async function bindAtSignIn(k: DevicesContext, tokenHash: string, chain: readonly string[]): Promise<boolean> {
+  const f = await k.deviceKeys.familyOfTokens(tokenHash);
+  if (!f) return false;
+  try {
+    const { key, challenge } = await attestedKey(k, f, chain, false);
+    if (!bindNonceHolds(k, challenge)) attestationRejected(f, 'bind_nonce');
+    return await k.requestKeys.createRequestKey(f, key, KEY_DEADLINE_S);
+  } catch (e) {
+    log.info(`[device] request key at sign-in of account ${f.uid} not bound: ${(e as Error).message}`);
+    return false;
+  }
+}
+
 /** The families of the account that carry a request key, as `Family.since`; for the device list. */
 export async function boundFamilies(k: DevicesContext, uid: number): Promise<Set<string>> {
   return new Set(await k.requestKeys.boundFamilies(uid));
+}
+
+/** For the administration: how many living accesses the operator's day (or the production default) would end. */
+export async function bindingOverview(
+  k: DevicesContext,
+): Promise<{ unbound_families: number; required_from: string | null }> {
+  return {
+    unbound_families: await k.requestKeys.unboundFamilies(),
+    required_from: k.config.requestProofRequiredFrom?.toISOString().slice(0, 10) ?? null,
+  };
 }
 
 export async function cleanupProofNonces(k: DevicesContext): Promise<number> {

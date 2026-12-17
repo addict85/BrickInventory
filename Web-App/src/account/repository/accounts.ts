@@ -547,15 +547,12 @@ export async function deleteOtherSessions(
   ownSidHash: string,
   version: number,
 ): Promise<number> {
-  const gone = (
-    await db.run("DELETE FROM user_sessions WHERE sess::jsonb->>'userId' = $1 AND sid <> $2", [String(uid), ownSidHash])
-  ).changes;
-  await db.run(
-    `UPDATE user_sessions SET sess = jsonb_set(sess::jsonb, '{sessionVersion}', to_jsonb($3::int))::json
-      WHERE sid = $2 AND sess::jsonb->>'userId' = $1`,
-    [String(uid), ownSidHash, version],
-  );
-  return gone;
+  const r = await db.get<{ n: number }>('SELECT account_sessions_end_versioned($1, NULL, $2, $3) AS n', [
+    uid,
+    ownSidHash,
+    version,
+  ]);
+  return r?.n ?? 0;
 }
 
 export async function mustChangePassword(db: DbInterface, uid: number): Promise<boolean> {

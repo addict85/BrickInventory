@@ -13,6 +13,15 @@ git ls-tree --name-only 83d65e5d Web-App/CHANGELOG/    # die Teile
 git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 ```
 
+## Nächste Fassung
+
+- Sicherheit: Sitzungen und zweiter Faktor erreicht der Web-Prozess nur noch über
+  Datenbankfunktionen (0171), Zeilenschutz mit `FORCE` (0172), getrennte Startsperren
+  (`DB_ALLOW_*`), Anfragesignatur in Produktion ab 2027-04-01, Geräteschlüssel im Anmelde-
+  Request, `REQUIRE_SECOND_FACTOR=all` für neue Installationen, Ratenbegrenzung je IP vor den
+  Anmeldepfaden, eigene CSP für den Bild-Proxy, ZAP-Lauf mit Anmeldung (UPGRADE.md, „Brechende
+  Schritte je Fassung“).
+
 ## 1.0.0 (Dezember 2026)
 
 Erste Fassung mit semantischer Nummer. Ab hier zählen `package.json`, `compat.json` und

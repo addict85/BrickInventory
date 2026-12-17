@@ -17,6 +17,8 @@
  *      bodies with 16 000 bytes do stream to the app from the buffer limit on
  *   F  `read_header 10s` deleted → red: “Caddy closes a connection
  *      whose header stalls …” (Caddy's default is one minute)
+ *   G  (17.12.2026, Caddy from Dockerfile.caddy with caddy-ratelimit) the `rate_limit` block deleted → red:
+ *      “no 429 from Caddy”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -188,4 +190,10 @@ test('Caddy passes the login paths on unthrottled, but only with a complete body
     headerTo !== null && headerTo < 13_000,
     `Caddy closes a connection whose header stalls (after ${headerTo} ms)`,
   );
+
+  // A flood from one address: past 120 sign-in requests a minute Caddy answers 429 itself.
+  hold = 0;
+  const flood = await Promise.all(Array.from({ length: 130 }, () => request('POST', '/api/v2/auth/register')));
+  assert.ok(flood.filter(c => c === 429).length >= 10, `no 429 from Caddy: ${JSON.stringify(flood)}`);
+  assert.equal(await request('GET', '/api/v2/health'), 200, 'the limit holds only on the sign-in paths');
 });

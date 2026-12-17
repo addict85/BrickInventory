@@ -47,6 +47,14 @@ export const REQUEST_PROOF = {
 export const KeyNonce = z.looseObject({ success: z.literal(true), nonce: z.string() });
 
 export const routes = {
+  /** Before the sign-in: the attestation challenge of a request key sent along with it (no token yet). */
+  'POST /api/v2/auth/bind-nonce': {
+    access: 'public',
+    clients: CALLERS.appDevice,
+    response: KeyNonce,
+    secret: true,
+    input: WITHOUT_BODY,
+  },
   'POST /api/v2/device/key/nonce': {
     access: 'login',
     clients: CALLERS.appDevice,

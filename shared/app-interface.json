@@ -242,6 +242,14 @@
     },
     {
       "method": "POST",
+      "path": "/api/v2/auth/bind-nonce",
+      "type": "KeyNonceResponse",
+      "query": [],
+      "body": null,
+      "body_fields": []
+    },
+    {
+      "method": "POST",
       "path": "/api/v2/auth/change-password",
       "type": "GenericResponse",
       "query": [],
@@ -276,6 +284,7 @@
         "never_expires",
         "passkey",
         "password",
+        "request_key",
         "scope",
         "username",
         "without_token"
@@ -293,6 +302,7 @@
         "never_expires",
         "passkey",
         "password",
+        "request_key",
         "scope",
         "username",
         "without_token"
@@ -323,6 +333,7 @@
       "body_fields": [
         "label",
         "never_expires",
+        "request_key",
         "response",
         "scope",
         "with_token"
@@ -2387,6 +2398,7 @@
   ],
   "without_token": [
     "GET /api/v2/auth/registration-status",
+    "POST /api/v2/auth/bind-nonce",
     "POST /api/v2/auth/forgot-password",
     "POST /api/v2/auth/login",
     "POST /api/v2/auth/passkey/login",

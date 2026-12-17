@@ -1,0 +1,373 @@
+{
+  "$comment": "Every call of asSystem(), inSystemContext() and inSystemFrame(): they lift row security (BYPASSRLS). scripts/checks/check-system-frames.js (npm run lint) fails on a call that is not listed here and on a listed one that is gone. A new entry is a decision about who reads every account: say why in its file's `why`.",
+  "files": {
+    "src/factors/context.ts": {
+      "why": "Passkeys before sign-in (the account follows from the credential) and an admin removing a foreign factor; the second factor itself goes through the functions of migration 0171.",
+      "sites": [
+        "asSystem: legacySecrets.legacyFactorSecrets",
+        "asSystem: legacySecrets.replaceFactorSecret",
+        "asSystem: passkeys.storeChallenge",
+        "asSystem: passkeys.consumeChallenge",
+        "asSystem: passkeys.markConsumed",
+        "asSystem: passkeys.byCredentialId",
+        "asSystem: passkeys.advanceCounter",
+        "asSystem: passkeys.hasAny",
+        "asSystem: passkeys.deleteAllForAccount",
+        "asSystem: secondFactor.readActive",
+        "asSystem: secondFactor.withActiveFactor",
+        "asSystem: secondFactor.activeSecret",
+        "asSystem: secondFactor.consumeStep",
+        "asSystem: secondFactor.consumeCode",
+        "asSystem: secondFactor.remove"
+      ]
+    },
+    "src/factors/secondFactor.ts": {
+      "why": "Disabling the second factor of a foreign account (admin, recovery) in one transaction.",
+      "sites": [
+        "inSystemFrame: zugangsdaten"
+      ]
+    },
+    "src/management/context.ts": {
+      "why": "Administration overviews over catalog, images, prices and the job log: tables without an account or counts across accounts.",
+      "sites": [
+        "asSystem: management.holdingMinifigImagesOpen",
+        "asSystem: management.accountImageRows",
+        "asSystem: management.bricklinkParts",
+        "asSystem: management.thumbnailImageMiss",
+        "asSystem: management.setImageMiss",
+        "asSystem: management.catalogImage",
+        "asSystem: management.catalogImageCandidates",
+        "asSystem: management.catalogImagesOpen",
+        "asSystem: management.lastRunOfType",
+        "asSystem: management.openImageJobs",
+        "asSystem: management.samplePriceCache",
+        "asSystem: management.samplePriceHistory",
+        "asSystem: management.logSince",
+        "asSystem: management.rbInventoryParts",
+        "asSystem: management.rbParts",
+        "asSystem: management.setImageMisses",
+        "asSystem: management.setImageMissesWithout404",
+        "asSystem: management.setMinifigImagesOpen",
+        "asSystem: management.setsWithoutInstructions",
+        "asSystem: management.partImagesDone",
+        "asSystem: management.partImagesOpen",
+        "asSystem: management.stalePrices",
+        "asSystem: management.pricesInCache",
+        "asSystem: management.thumbnailImageMisses",
+        "asSystem: management.mappedParts"
+      ]
+    },
+    "src/management/saveSettings.ts": {
+      "why": "Global settings are written by the web system role alone (app-role.sh).",
+      "sites": [
+        "inSystemContext: globale Einstellungen"
+      ]
+    },
+    "src/vouchers/context.ts": {
+      "why": "Nightly balance check: which accounts hold cards (jobs process, system role).",
+      "sites": [
+        "asSystem: vouchers.accountsWithCards"
+      ]
+    },
+    "src/account/context.ts": {
+      "why": "Sign-in, registration, address change and administration of accounts: the account is not proven yet, or a foreign one is the target.",
+      "sites": [
+        "asSystem: setup.accountsStatus",
+        "asSystem: accounts.accountShort",
+        "asSystem: accounts.accountToNames",
+        "asSystem: accounts.accountFull",
+        "asSystem: accounts.profileRow",
+        "asSystem: accounts.nameTaken",
+        "asSystem: accounts.changeUsernames",
+        "asSystem: accounts.discardPendingAddress",
+        "asSystem: accounts.rememberEmailNew",
+        "asSystem: accounts.accountToEmailToken",
+        "asSystem: accounts.adoptEmailNew",
+        "asSystem: accounts.discardEmailNew",
+        "asSystem: accounts.takeBackEmailRow",
+        "asSystem: accounts.nameForEmailToken",
+        "asSystem: accounts.openRegistrations",
+        "asSystem: accounts.switchRegistrationFree",
+        "asSystem: accounts.pendingWithoutLink",
+        "asSystem: accounts.allAccounts",
+        "asSystem: accounts.allAddresses",
+        "asSystem: accounts.activeAdmin",
+        "asSystem: accounts.addAccountOne",
+        "asSystem: accounts.setAdmin",
+        "asSystem: accounts.writeActive",
+        "asSystem: accounts.setPasswordHash",
+        "asSystem: accounts.setOwnPassword",
+        "asSystem: accounts.accountExists",
+        "asSystem: accounts.deleteAccount",
+        "asSystem: accounts.deleteOwnAccount",
+        "asSystem: accounts.deleteOpenRegistrations",
+        "asSystem: accounts.accountWithEmail",
+        "asSystem: accounts.registerAccount",
+        "asSystem: accounts.activeAccountAfterEmail",
+        "asSystem: accounts.setResetTokenIfFree",
+        "asSystem: accounts.renewEmailTokenIfFree",
+        "asSystem: accounts.accountAfterResetToken",
+        "asSystem: accounts.resetSetPasswordAfter",
+        "asSystem: accounts.tokenState",
+        "asSystem: accounts.deleteOtherSessions",
+        "asSystem: log.logEntry",
+        "asSystem: log.lastEntries",
+        "asSystem: log.cleanLogOn",
+        "asSystem: qrPairing.cleanQrPairingsOn",
+        "asSystem: qrPairing.createQrPairing",
+        "asSystem: qrPairing.report",
+        "asSystem: qrPairing.afterPickup",
+        "asSystem: qrPairing.markPickedUp",
+        "asSystem: qrPairing.markConfirmed",
+        "asSystem: qrPairing.countQrFailedAttempt",
+        "asSystem: qrPairing.markRejected",
+        "asSystem: takeovers.scheduleTermination",
+        "asSystem: takeovers.adminOrJustBeen",
+        "asSystem: takeovers.takeDue",
+        "asSystem: takeovers.abortTakeovers",
+        "asSystem: takeovers.targetToAbort",
+        "asSystem: takeovers.announced",
+        "asSystem: startAdmin.accountsPresent",
+        "asSystem: startAdmin.openStartPassword",
+        "asSystem: startAdmin.createAdmin",
+        "asSystem: accesses.validToken",
+        "asSystem: accesses.endOverlap",
+        "asSystem: accesses.touchToken",
+        "asSystem: accesses.insertToken",
+        "asSystem: accesses.lockFamily",
+        "asSystem: accesses.deleteOrphanedConsumed",
+        "asSystem: accesses.deleteTokenRow",
+        "asSystem: accesses.deleteTokensOfAccount",
+        "asSystem: accesses.capSessions",
+        "asSystem: accesses.capTokens",
+        "asSystem: accesses.deleteSessionsOfAccount",
+        "asSystem: accesses.sessionsOfAccount",
+        "asSystem: accesses.endSessionRow",
+        "asSystem: accesses.sessionVersion",
+        "asSystem: accesses.countSessionVersionHigh",
+        "asSystem: accesses.boundUnlimited",
+        "asSystem: accesses.pullOldRowsAfter",
+        "asSystem: accesses.deleteExpiredAccesses",
+        "asSystem: accesses.deleteUnused",
+        "asSystem: accesses.accountToLogin",
+        "asSystem: accesses.passwordHash",
+        "asSystem: accesses.legacyHashCost",
+        "asSystem: accesses.replacePasswordHash",
+        "asSystem: accesses.passkeyOnlyChoice",
+        "asSystem: accesses.setPasskeyOnly",
+        "asSystem: signIns.confirmKnownDevice",
+        "asSystem: signIns.forgetDevices",
+        "asSystem: signIns.dueAccounts",
+        "asSystem: signIns.claim",
+        "asSystem: signIns.release",
+        "asSystem: signIns.cleanup",
+        "asSystem: endShares"
+      ]
+    },
+    "src/account/registration/registrationFlow.ts": {
+      "why": "A registration creates the account it later proves.",
+      "sites": [
+        "inSystemContext: registration",
+        "inSystemContext: registration"
+      ]
+    },
+    "src/account/accesses/accessEnd.ts": {
+      "why": "Ending sessions and tokens of an account that is not the request's own (admin, sign-out everywhere).",
+      "sites": [
+        "inSystemFrame: zugangsdaten",
+        "inSystemContext: access-end"
+      ]
+    },
+    "src/account/accountNotice.ts": {
+      "why": "A notice about an account change is mailed to that account, which need not be the request's.",
+      "sites": [
+        "inSystemContext: account-notice"
+      ]
+    },
+    "src/account/deviceAuth/deviceToken.ts": {
+      "why": "Token exchange: the old token is the only proof, the new family is written before any account context exists.",
+      "sites": [
+        "inSystemContext: tokentausch"
+      ]
+    },
+    "src/account/login/signInNotices.ts": {
+      "why": "The jobs service mails new-device notices of every account.",
+      "sites": [
+        "inSystemContext: sign-in-notice"
+      ]
+    },
+    "src/account/accounts/changeProfile.ts": {
+      "why": "The address-change mail reads the language of the account before the change is confirmed.",
+      "sites": [
+        "inSystemContext: adressmail"
+      ]
+    },
+    "src/account/accounts/removeAccount.ts": {
+      "why": "Deleting an account removes its rows in every access table, including those the runtime role cannot see.",
+      "sites": [
+        "inSystemContext: kontenverwaltung"
+      ]
+    },
+    "src/household/context.ts": {
+      "why": "Household links and invitations span two accounts.",
+      "sites": [
+        "asSystem: repository.accountName",
+        "asSystem: repository.cleanInvitationsOn",
+        "asSystem: repository.receiptsInvitation",
+        "asSystem: repository.inviterToCode",
+        "asSystem: repository.giveInvitationFree"
+      ]
+    },
+    "src/household/household.ts": {
+      "why": "Joining a household: the main account is not yet in the redeemer's scope.",
+      "sites": [
+        "inSystemContext: household join"
+      ]
+    },
+    "src/catalogSync/csvImport.ts": {
+      "why": "Reconciling rb_sets asks whether any account holds a set.",
+      "sites": [
+        "inSystemContext: catalog-import"
+      ]
+    },
+    "src/settings/context.ts": {
+      "why": "Global settings and the language of an account before sign-in.",
+      "sites": [
+        "asSystem: repository.userValue",
+        "asSystem: repository.writeGlobalValue",
+        "asSystem: repository.deleteGlobalValueRows",
+        "asSystem: repository.replaceGlobalValue"
+      ]
+    },
+    "src/settings/userSetting.ts": {
+      "why": "The currency of a household is written for every member, further than the row guard reaches.",
+      "sites": [
+        "inSystemContext: household currency"
+      ]
+    },
+    "src/sets/renumber.ts": {
+      "why": "Repairing a set number touches every account that holds it.",
+      "sites": [
+        "inSystemContext: set-number repair"
+      ]
+    },
+    "src/sets/instructions.ts": {
+      "why": "An instruction file is shared: whether another account still uses it crosses accounts.",
+      "sites": [
+        "inSystemContext: shared instruction file"
+      ]
+    },
+    "src/parts/summary.ts": {
+      "why": "The catalog follow-up of the parts summary is global and rebuilds every affected account.",
+      "sites": [
+        "inSystemContext: catalog-follow-up"
+      ]
+    },
+    "src/shares/context.ts": {
+      "why": "Guests of a share are not signed in; the share and its sessions are found by their secret.",
+      "sites": [
+        "asSystem: repository.shareByToken",
+        "asSystem: repository.putCode",
+        "asSystem: repository.attemptCode",
+        "asSystem: repository.dropCode",
+        "asSystem: repository.insertSession",
+        "asSystem: repository.sessionByHash",
+        "asSystem: repository.touchSession",
+        "asSystem: repository.deleteSession",
+        "asSystem: repository.logAccess",
+        "asSystem: repository.grantImages",
+        "asSystem: repository.imageGranted"
+      ]
+    },
+    "src/shares/guest.ts": {
+      "why": "A guest session is opened and checked before any account is proven.",
+      "sites": [
+        "inSystemFrame: GUEST_FRAME",
+        "inSystemFrame: GUEST_FRAME",
+        "inSystemFrame: GUEST_FRAME"
+      ]
+    },
+    "src/devices/context.ts": {
+      "why": "Device keys, nonces and request keys are checked before the token's account is proven. The administration counts the unbound accesses of every account.",
+      "sites": [
+        "asSystem: deviceKey.familyOfTokens",
+        "asSystem: deviceKey.familyKey",
+        "asSystem: deviceKey.familyKeyEntry",
+        "asSystem: deviceKey.createKey",
+        "asSystem: deviceKey.createNonce",
+        "asSystem: deviceKey.familyQrNonce",
+        "asSystem: deviceKey.takeNonce",
+        "asSystem: deviceKey.createChallenge",
+        "asSystem: deviceKey.takeChallenge",
+        "asSystem: deviceKey.openRelease",
+        "asSystem: deviceKey.useRelease",
+        "asSystem: requestKey.familyRequestKey",
+        "asSystem: requestKey.createRequestKey",
+        "asSystem: requestKey.takeProofNonce",
+        "asSystem: requestKey.cleanupProofNonces",
+        "asSystem: requestKey.unboundFamilies"
+      ]
+    },
+    "src/jobQueue/context.ts": {
+      "why": "The job queue spans every account: claim, finish, pause and clean up.",
+      "sites": [
+        "asSystem: jobs.addJob",
+        "asSystem: jobs.enqueueList",
+        "asSystem: jobs.claimJob",
+        "asSystem: jobs.rememberExclusive",
+        "asSystem: jobs.heartbeat",
+        "asSystem: jobs.belongsStill",
+        "asSystem: jobs.writeProgress",
+        "asSystem: jobs.setDone",
+        "asSystem: jobs.deleteDone",
+        "asSystem: jobs.setFailed",
+        "asSystem: jobs.setMoved",
+        "asSystem: jobs.giveBack",
+        "asSystem: jobs.cleanCompletedOn",
+        "asSystem: jobs.readPause",
+        "asSystem: jobs.pauseKind",
+        "asSystem: jobs.deletePause",
+        "asSystem: jobs.setAborted",
+        "asSystem: jobs.placeAgainOne",
+        "asSystem: jobs.emptyKind",
+        "asSystem: jobs.makeDue",
+        "asSystem: jobs.statusNumbers",
+        "asSystem: jobs.accountRole",
+        "asSystem: jobs.setDueDate",
+        "asSystem: jobs.pullAppointmentBefore",
+        "asSystem: jobs.runningKind",
+        "asSystem: jobs.highestCounter",
+        "asSystem: jobs.writeResubmission",
+        "asSystem: jobs.openDelete",
+        "asSystem: jobs.waitingByKind",
+        "asSystem: jobs.countsByKind",
+        "asSystem: jobs.jobList",
+        "asSystem: jobs.lastPerKind",
+        "asSystem: jobs.countsByKindAndStatus",
+        "asSystem: jobs.runningPauses",
+        "asSystem: jobs.pullAppointmentsBefore",
+        "asSystem: jobs.writeResult",
+        "asSystem: jobs.sharedRow",
+        "asSystem: jobs.deleteEndedRows"
+      ]
+    },
+    "src/jobQueue/service.ts": {
+      "why": "A job type that declares crossAccount runs in the system frame; every other job runs as its account.",
+      "sites": [
+        "inSystemContext: job ${a.type}: ${reason}"
+      ]
+    },
+    "startup/metrics.ts": {
+      "why": "Metrics read the job overview across all accounts.",
+      "sites": [
+        "inSystemContext: metriken"
+      ]
+    },
+    "server.ts": {
+      "why": "Start: migrations, the first account and re-keying touch every account.",
+      "sites": [
+        "inSystemContext: start"
+      ]
+    }
+  }
+}

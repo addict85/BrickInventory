@@ -6,6 +6,7 @@ import { processWide } from './processWide';
 import { log } from './log';
 import {
   type Environment,
+  REQUEST_PROOF_DEFAULT_DAY,
   developmentEnvironment,
   flag,
   integerIn,
@@ -34,8 +35,13 @@ export interface AppConfig {
   development: boolean;
   /** Everything except development/test: even without NODE_ENV the production prohibitions apply. */
   operation: boolean;
-  /** Way out for starting as a database superuser in production (UPGRADE.md). */
-  dbSuperuserAllowed: boolean;
+  /** Three separate ways out of the database start checks in production (UPGRADE.md#superuser-ausnahme):
+   * connecting as superuser, a runtime role that escapes row security, a web process that may assert_account. */
+  dbAllowSuperuser: boolean;
+  dbAllowRowSecurityBypass: boolean;
+  dbAllowWebAccountAssert: boolean;
+  /** DB_SUPERUSER_ALLOWED=1 still opens all three; startup warns about it. */
+  dbAllowAllLegacy: boolean;
   port: number;
   hstsMaxAge: number;
   /** Off by default: other hosts under the same name may still speak plain http. */
@@ -111,7 +117,8 @@ export interface AppConfig {
   /** Until then, device keys registered before the attestation apply (UPGRADE.md). */
   deviceKeyLegacyUntil: Date;
   /** From this day an app token family without a request key is refused once its deposit window has passed
-   * (src/devices/requestProof.ts); null keeps unbound families working. */
+   * (src/devices/requestProof.ts); null keeps unbound families working. With NODE_ENV=production and no value:
+   * REQUEST_PROOF_DEFAULT_DAY. */
   requestProofRequiredFrom: Date | null;
   /** From this day app tokens, too, need the step-up to empty the trash or clear the collection
    * (routes/api/trash.ts); null (`off`) leaves them with the login. */
@@ -254,12 +261,17 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
   const attestationRoots = text('ATTESTATION_ROOTS');
   if (attestationRoots && !development) f.push('ATTESTATION_ROOTS applies only with NODE_ENV=development or test');
 
+  // compat: db-superuser-allowed-all
+  const allowAll = readVariable(env, 'DB_SUPERUSER_ALLOWED', flag, false, f);
   const k: AppConfig = {
     production: nodeEnv === 'production',
     nodeEnv,
     development,
     operation: !development,
-    dbSuperuserAllowed: readVariable(env, 'DB_SUPERUSER_ALLOWED', flag, false, f),
+    dbAllowSuperuser: readVariable(env, 'DB_ALLOW_SUPERUSER', flag, allowAll, f),
+    dbAllowRowSecurityBypass: readVariable(env, 'DB_ALLOW_ROW_SECURITY_BYPASS', flag, allowAll, f),
+    dbAllowWebAccountAssert: readVariable(env, 'DB_ALLOW_WEB_ACCOUNT_ASSERT', flag, allowAll, f),
+    dbAllowAllLegacy: allowAll,
     port: int('PORT', 3000, 1, 65535),
     hstsMaxAge: int('HSTS_MAX_AGE', 31_536_000, 0, 2 ** 31 - 1),
     hstsIncludeSubdomains: readVariable(env, 'HSTS_INCLUDE_SUBDOMAINS', flag, false, f),
@@ -314,7 +326,13 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
     androidPackage: readVariable(env, 'PASSKEY_ANDROID_PACKAGE', packageName, 'ch.brickinventoryapp', f),
     attestationRoots,
     deviceKeyLegacyUntil: readVariable(env, 'DEVICE_KEY_OLD_UNTIL', legacyKeyUntil, LEGACY_CUTOFF, f),
-    requestProofRequiredFrom: readVariable(env, 'REQUEST_PROOF_REQUIRED_FROM', dayOrOff, null, f),
+    requestProofRequiredFrom: readVariable(
+      env,
+      'REQUEST_PROOF_REQUIRED_FROM',
+      dayOrOff,
+      nodeEnv === 'production' ? new Date(`${REQUEST_PROOF_DEFAULT_DAY}T00:00:00Z`) : null,
+      f,
+    ),
     appDeletionStepUpFrom: readVariable(env, 'APP_DELETION_STEP_UP_FROM', dayOrOff, APP_DELETION_STEP_UP_DEFAULT, f),
     attestationRevocationDays: int('ATTESTATION_REVOCATION_DAYS', 7, 1, 90),
     attestationPatchAtLeast: readVariable(env, 'ATTESTATION_PATCH_MINIMUM', patchMonth, null, f),
