@@ -33,7 +33,7 @@ verlangt, dass jede dort genannte Datei auch hier vorkommt.
 | `biome/view-state.grit` | Biome | Modulzustand in einem `viewState()`-Objekt | ein `let` auf Modulebene in einer Ansicht |
 | **dependency-cruiser** (`.dependency-cruiser.cjs`, Rangfolge `scripts/checks/layers.js`) | `npm run deps` | | |
 | Schichten (`level:*`, `finance-layer:*`) | dependency-cruiser | ein Bereich importiert nur tiefere Ebenen | `src/settings` importiert `src/finances` |
-| Bereichsgrenzen (`area-only-via-index`, `foreign-repository`, `outer-layers-not-to-repositories`, `leaves-stay-leaves`, `read-port-is-sql-only` …) | dependency-cruiser | andere Bereiche nur über `index.ts` und Dienste | `routes/` importiert `src/sets/repository/…` |
+| Bereichsgrenzen (`area-only-via-index`, `foreign-repository`, `outer-layers-not-to-repositories`, `leaves-stay-leaves`, `read-port-is-sql-only` …) | dependency-cruiser | andere Bereiche nur über `index.ts`, ihre HTTP-Seite nur über `http/index.ts` | `routes/` importiert `src/sets/repository/…` |
 | Routen und Rand (`route-*`, `routes-*`, `express-only-at-http-edge`, `http-side-only-from-outside`, `startup-not-to-routes`) | dependency-cruiser | Express und Routen nur am HTTP-Rand | ein Dienst importiert `express` |
 | Infrastruktur und Aufträge (`infra-knows-no-domain`, `db-is-infrastructure`, `jobs-not-to-db`, `queue-knows-no-domain`, `clients-only-via-sources` …) | dependency-cruiser | Infrastruktur kennt keine Fachbereiche | `src/infra` importiert `src/sets` |
 | Hygiene (`no-circular`, `no-orphans`, `not-to-unresolvable`, `no-late-require`) | dependency-cruiser | keine Zyklen, keine toten Module | zwei Module importieren sich gegenseitig |
@@ -69,3 +69,30 @@ verlangt, dass jede dort genannte Datei auch hier vorkommt.
 
 `scripts/ops/check-archive.sh` und `scripts/ops/check-image.sh` prüfen im Betrieb (Sicherungsarchiv,
 Image-Signaturen), nicht die Struktur des Codes.
+
+## Warum die Prüfskripte eigener Code bleiben
+
+Jedes Skript unter `scripts/checks/` wurde am 17.12.2026 gegen Biome (Regeln und Grit) und
+dependency-cruiser gehalten. Keines liess sich ohne Verlust ersetzen:
+
+| Skript | Was ein Werkzeug nicht kann |
+|---|---|
+| `check-api-contract.js` | fragt einen laufenden Server ab; statische Werkzeuge sehen keine Antworten |
+| `check-bundle-size.js` | misst gzip-Grössen der gebauten Bündel |
+| `check-comment-symbols.js` | vergleicht Namen in Kommentaren mit den Bezeichnern aller Dateien; Grit sieht nur eine Datei |
+| `check-compat.js` | vergleicht `compat.json` mit der Version in `package.json` und den Markern im ganzen Baum |
+| `check-contrast.js` | rechnet Kontrastverhältnisse aus den Farb-Tokens |
+| `check-counter-checks.js` | prüft, dass Testnamen im Testkopf als Test existieren (dateiübergreifend) |
+| `check-deprecated.js` | kennt die als veraltet markierten Vertragsfelder; tsc meldet `@deprecated` nicht als Fehler |
+| `check-facade-width.js` | zählt Dienste je `area.ts` gegen eine Liste, die nur schrumpfen darf; Grit zählt nicht |
+| `check-imports.js` | Biome hat keine Regel gegen doppelte Importe; `organizeImports` würde zusätzlich jede Datei umsortieren |
+| `check-locale-texts.js` | prüft Oberflächentexte und tote Schlüssel gegen den Code |
+| `check-rules.js` | hält `rules.json`, diese Seite und die Dateien im Gleichschritt |
+| `check-security-doc.js` | vergleicht Zahlen in `docs/SICHERHEIT.md` mit dem Code |
+| `check-system-frames.js` | Grit fände `asSystem(…)`, aber nicht die Liste mit Begründung je Aufruf |
+| `check-table-owners.js` | liest Tabellennamen aus SQL-Texten; dependency-cruiser sieht nur Importe |
+| `check-test-strictness.js` | lässt tsc je Datei streng laufen, ausser einer Liste, die nur schrumpft |
+| `check-unused.js` | ruft knip auf; ist schon das Werkzeug |
+
+`layers.js` und `table-owners.js` sind Daten für dependency-cruiser bzw. `check-table-owners.js`,
+keine eigenen Prüfungen.
