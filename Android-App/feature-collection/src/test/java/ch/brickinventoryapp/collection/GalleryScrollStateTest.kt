@@ -17,7 +17,7 @@ import ch.brickinventoryapp.collection.ui.screens.GalleryScreen
 import ch.brickinventoryapp.collection.ui.screens.GalleryState
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.SetView
-import ch.brickinventoryapp.session.AppUiState
+import ch.brickinventoryapp.state.session.AppUiState
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme

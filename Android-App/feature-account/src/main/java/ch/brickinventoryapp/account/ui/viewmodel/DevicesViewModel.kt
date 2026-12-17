@@ -10,7 +10,7 @@ import ch.brickinventoryapp.dataapi.session.RequestBinding
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.session.SessionRepository
+import ch.brickinventoryapp.state.session.SessionRepository
 import ch.brickinventoryapp.state.ui.errorMessage
 import ch.brickinventoryapp.state.ui.loadError
 import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN

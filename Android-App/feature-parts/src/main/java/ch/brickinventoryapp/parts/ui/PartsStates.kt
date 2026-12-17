@@ -20,7 +20,7 @@ import ch.brickinventoryapp.model.domain.PartsMetricsView
 import ch.brickinventoryapp.model.domain.UsingSetView
 import ch.brickinventoryapp.model.domain.WITHOUT_COLOR
 import ch.brickinventoryapp.model.text.Message
-import ch.brickinventoryapp.session.AppUiState
+import ch.brickinventoryapp.state.session.AppUiState
 import ch.brickinventoryapp.uistate.ListView
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.Operation

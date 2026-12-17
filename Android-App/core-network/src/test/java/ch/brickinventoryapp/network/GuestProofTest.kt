@@ -1,7 +1,7 @@
 package ch.brickinventoryapp.network
 
+import ch.brickinventoryapp.model.trust.RequestSigner
 import ch.brickinventoryapp.network.util.GuestProof
-import ch.brickinventoryapp.network.util.RequestSigner
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.mockwebserver.MockResponse

@@ -13,7 +13,7 @@ import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.ItemKind
 import ch.brickinventoryapp.model.domain.TrashItemView
 import ch.brickinventoryapp.model.text.Message
-import ch.brickinventoryapp.session.AppUiState
+import ch.brickinventoryapp.state.session.AppUiState
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceActions
 import ch.brickinventoryapp.ui.preview.PreviewFrame
 import ch.brickinventoryapp.ui.preview.previewActions

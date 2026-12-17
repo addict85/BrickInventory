@@ -3084,7 +3084,6 @@
     {
       "name": "ShareApi",
       "file": "ShareApi.kt",
-      "visibility": "internal",
       "extends": [],
       "doc": [
         "/**",

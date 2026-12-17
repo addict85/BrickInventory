@@ -7,12 +7,12 @@ import ch.brickinventoryapp.contract.mapping.asView
 import ch.brickinventoryapp.data.api.MinifigsApi
 import ch.brickinventoryapp.data.collection.asRequest
 import ch.brickinventoryapp.data.device.NetworkState.RetryPolicy
-import ch.brickinventoryapp.data.local.asRequest
-import ch.brickinventoryapp.data.local.directWithPrecondition
-import ch.brickinventoryapp.data.local.figureConflict
-import ch.brickinventoryapp.data.local.ifMatch
+import ch.brickinventoryapp.data.repository.asRequest
 import ch.brickinventoryapp.data.repository.caughtUp
+import ch.brickinventoryapp.data.repository.directWithPrecondition
 import ch.brickinventoryapp.data.repository.done
+import ch.brickinventoryapp.data.repository.figureConflict
+import ch.brickinventoryapp.data.repository.ifMatch
 import ch.brickinventoryapp.data.repository.mapData
 import ch.brickinventoryapp.data.repository.promised
 import ch.brickinventoryapp.data.repository.refreshPaged

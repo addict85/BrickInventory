@@ -56,8 +56,8 @@ import ch.brickinventoryapp.parts.ui.screens.PartsListRoute
 import ch.brickinventoryapp.parts.ui.screens.PartsListScreen
 import ch.brickinventoryapp.parts.ui.viewmodel.PartListViewModel
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.session.testing.SessionFake
 import ch.brickinventoryapp.state.testing.ContextTexts
+import ch.brickinventoryapp.state.testing.SessionFake
 import ch.brickinventoryapp.ui.testing.driveUntil
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.json.JSONObject

@@ -1,7 +1,7 @@
 package ch.brickinventoryapp.data.cache
 
+import ch.brickinventoryapp.log.AppLog
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
-import ch.brickinventoryapp.network.util.AppLog
 import ch.brickinventoryapp.offline.LocalInventory
 import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.Outbox

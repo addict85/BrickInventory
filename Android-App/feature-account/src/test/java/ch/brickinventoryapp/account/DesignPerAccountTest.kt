@@ -6,7 +6,7 @@ import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.CurrencyCode
-import ch.brickinventoryapp.session.loadSettings
+import ch.brickinventoryapp.state.session.loadSettings
 import ch.brickinventoryapp.state.testing.TestServices
 import ch.brickinventoryapp.state.testing.shown
 import kotlinx.coroutines.Dispatchers

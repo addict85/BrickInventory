@@ -6,7 +6,7 @@ import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.model.coroutines.ApplicationScope
 import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.model.domain.AccountSelection
-import ch.brickinventoryapp.session.Session
+import ch.brickinventoryapp.state.session.Session
 import ch.brickinventoryapp.state.ui.Scope
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.state.ui.StorageUiState

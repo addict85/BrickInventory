@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.network.util
 
 import ch.brickinventoryapp.model.time.Clock
+import ch.brickinventoryapp.model.trust.RequestSigner
 import ch.brickinventoryapp.network.di.proceedSigned
 import okhttp3.Interceptor
 import okhttp3.Request
@@ -17,14 +18,6 @@ import java.security.SecureRandom
 import java.util.Base64
 import java.util.Date
 import java.util.concurrent.atomic.AtomicLong
-
-/**
- * The device's request key (core-security, Keystore). Null while there is none: the request then goes out
- * unsigned, which the server accepts only for an access that never registered a key.
- */
-public fun interface RequestSigner {
-    public fun sign(message: ByteArray): ByteArray?
-}
 
 /** The server's clock as its Date header shows it: a proof must lie within two minutes of it, the device's may not. */
 public class ServerClock(private val local: () -> Long = Clock.System::now) {

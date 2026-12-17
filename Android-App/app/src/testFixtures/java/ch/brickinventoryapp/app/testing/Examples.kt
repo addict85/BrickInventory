@@ -37,7 +37,7 @@ import ch.brickinventoryapp.parts.ui.PlPart
 import ch.brickinventoryapp.parts.ui.viewmodel.MinifigsViewModel
 import ch.brickinventoryapp.parts.ui.viewmodel.PartListViewModel
 import ch.brickinventoryapp.parts.ui.viewmodel.PartsViewModel
-import ch.brickinventoryapp.purchases.PurchasesViewModel
+import ch.brickinventoryapp.state.purchases.PurchasesViewModel
 import ch.brickinventoryapp.state.testing.NumbersTexts
 import ch.brickinventoryapp.state.testing.SampleWorld
 import ch.brickinventoryapp.state.testing.shown

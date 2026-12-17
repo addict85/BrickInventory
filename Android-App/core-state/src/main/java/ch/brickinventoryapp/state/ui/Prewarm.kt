@@ -16,7 +16,7 @@ import ch.brickinventoryapp.model.local.Local
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.model.util.resolveThumbUrl
-import ch.brickinventoryapp.session.WarmUp
+import ch.brickinventoryapp.state.session.WarmUp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow

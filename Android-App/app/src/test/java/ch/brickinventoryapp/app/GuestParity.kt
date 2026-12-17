@@ -43,9 +43,9 @@ import ch.brickinventoryapp.collection.ui.screens.SetDetailRoute
 import ch.brickinventoryapp.collection.ui.screens.WantedRoute
 import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.data.testing.ShareTls
-import ch.brickinventoryapp.data.testing.testShares
 import ch.brickinventoryapp.dataapi.share.ShareResult
 import ch.brickinventoryapp.dataapi.share.SharedView
+import ch.brickinventoryapp.datashare.testing.testShares
 import ch.brickinventoryapp.finances.ui.FinanceTarget
 import ch.brickinventoryapp.finances.ui.screens.FinanceRoute
 import ch.brickinventoryapp.model.appearance.Design

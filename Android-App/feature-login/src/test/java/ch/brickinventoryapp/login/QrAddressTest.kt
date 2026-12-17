@@ -18,7 +18,7 @@ import ch.brickinventoryapp.login.ui.viewmodel.QrPinRules
 import ch.brickinventoryapp.model.address.AddressError
 import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.network.util.NetworkPolicy
-import ch.brickinventoryapp.session.testing.SessionFake
+import ch.brickinventoryapp.state.testing.SessionFake
 import ch.brickinventoryapp.state.testing.StorageStore
 import ch.brickinventoryapp.state.testing.TestServices
 import ch.brickinventoryapp.state.ui.ScopeService

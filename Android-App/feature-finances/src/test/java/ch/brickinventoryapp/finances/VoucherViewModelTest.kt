@@ -13,8 +13,8 @@ import ch.brickinventoryapp.finances.ui.viewmodel.VoucherViewModel
 import ch.brickinventoryapp.model.file.FileReader
 import ch.brickinventoryapp.model.file.FileRef
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.session.testing.testSession
 import ch.brickinventoryapp.state.testing.NumbersTexts
+import ch.brickinventoryapp.state.testing.testSession
 import ch.brickinventoryapp.uistate.loading
 import ch.brickinventoryapp.uistate.running
 import kotlinx.coroutines.Dispatchers

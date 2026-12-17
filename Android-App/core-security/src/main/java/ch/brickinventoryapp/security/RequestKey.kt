@@ -2,7 +2,7 @@ package ch.brickinventoryapp.security
 
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
-import ch.brickinventoryapp.network.util.RequestSigner
+import ch.brickinventoryapp.model.trust.RequestSigner
 import java.security.GeneralSecurityException
 import java.security.KeyPairGenerator
 import java.security.KeyStore

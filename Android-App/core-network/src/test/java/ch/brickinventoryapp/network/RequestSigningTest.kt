@@ -1,9 +1,9 @@
 package ch.brickinventoryapp.network
 
+import ch.brickinventoryapp.model.trust.RequestSigner
 import ch.brickinventoryapp.network.di.AccessState
 import ch.brickinventoryapp.network.di.ServerGuard
 import ch.brickinventoryapp.network.util.NetworkPolicy
-import ch.brickinventoryapp.network.util.RequestSigner
 import ch.brickinventoryapp.network.util.ServerClock
 import okhttp3.MediaType
 import okhttp3.MediaType.Companion.toMediaType

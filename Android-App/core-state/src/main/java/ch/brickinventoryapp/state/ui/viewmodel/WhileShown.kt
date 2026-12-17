@@ -2,7 +2,7 @@ package ch.brickinventoryapp.state.ui.viewmodel
 
 import ch.brickinventoryapp.model.local.Local
 import ch.brickinventoryapp.model.outcome.Outcome
-import ch.brickinventoryapp.session.Session
+import ch.brickinventoryapp.state.session.Session
 import ch.brickinventoryapp.state.ui.loadError
 import ch.brickinventoryapp.uistate.Load
 import kotlinx.coroutines.ExperimentalCoroutinesApi

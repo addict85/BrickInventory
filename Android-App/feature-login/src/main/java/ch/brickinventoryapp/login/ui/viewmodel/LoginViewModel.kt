@@ -10,7 +10,7 @@ import ch.brickinventoryapp.login.ui.LoginForm
 import ch.brickinventoryapp.login.ui.LoginUiState
 import ch.brickinventoryapp.login.ui.SetupCheck
 import ch.brickinventoryapp.model.outcome.Outcome
-import ch.brickinventoryapp.session.AppUiState
+import ch.brickinventoryapp.state.session.AppUiState
 import ch.brickinventoryapp.state.ui.PageState
 import ch.brickinventoryapp.state.ui.errorMessage
 import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN

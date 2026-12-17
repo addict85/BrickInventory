@@ -7,7 +7,7 @@ import ch.brickinventoryapp.dataapi.stock.Baseline.HeldChange
 import ch.brickinventoryapp.dataapi.stock.Baseline.WaitingChange
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.session.SessionRepository
+import ch.brickinventoryapp.state.session.SessionRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import javax.inject.Inject

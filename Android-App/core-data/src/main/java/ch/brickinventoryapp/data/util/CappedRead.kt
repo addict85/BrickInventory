@@ -7,7 +7,7 @@ import java.io.InputStream
  * Reads [input] into memory, or null once it passes [limit]. A chunked response names no length, so a check of
  * Content-Length alone lets a hostile server stream until the app runs out of memory; this stops at the limit.
  */
-internal fun readAtMost(input: InputStream, limit: Long): ByteArray? {
+public fun readAtMost(input: InputStream, limit: Long): ByteArray? {
     val content = ByteArrayOutputStream()
     val piece = ByteArray(PIECE_BYTES)
     while (true) {

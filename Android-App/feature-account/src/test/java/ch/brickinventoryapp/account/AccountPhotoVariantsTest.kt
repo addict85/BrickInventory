@@ -39,7 +39,7 @@ import ch.brickinventoryapp.model.domain.CsvResultView
 import ch.brickinventoryapp.model.domain.ItemKind
 import ch.brickinventoryapp.model.domain.TrashItemView
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.session.AppUiState
+import ch.brickinventoryapp.state.session.AppUiState
 import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.state.testing.shown
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceActions

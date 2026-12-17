@@ -23,6 +23,7 @@ import org.junit.Test
  *   j) the name pattern without `\b` and the trailing `\.` → red „implementation names in a source …“
  *      (dataapi and xch.brickinventoryapp were taken for core-data)
  *   k) core-auth back in cores["core-ui"] → red „the design system draws no lock“
+ *   l) core-network back in cores["core-security"] → red „vault and network rules do not know each other“
  */
 class ModuleEdgesTest {
 
@@ -37,13 +38,13 @@ class ModuleEdgesTest {
     @Test
     fun `api only to core-model`() = assertRows(listOf(
         edge("core-state", "core-model", "api") to null,
-        edge("core-state", "core-session", "api") to "module edges via api only to core-model: core-state → core-session",
+        edge("core-state", "core-ui-state", "api") to "module edges via api only to core-model: core-state → core-ui-state",
     ))
 
     @Test
     fun `a test that needs a module built on its own belongs in the layer above`() = assertRows(listOf(
-        edge("core-session", "core-state", "testImplementation") to
-            "core-session tests with core-state, which builds on core-session: the test belongs in core-state",
+        edge("core-state", "core-navigation", "testImplementation") to
+            "core-state tests with core-navigation, which builds on core-state: the test belongs in core-navigation",
         edge("core-model", "feature-parts", "testImplementation") to
             "core-model tests with feature-parts, which builds on core-model: the test belongs in feature-parts",
         edge("core-network", "app", "androidTestImplementation") to
@@ -52,9 +53,9 @@ class ModuleEdgesTest {
 
     @Test
     fun `a test with core-data-api reaches core-data through Hilt`() = assertRows(listOf(
-        // core-session builds on core-data-api, so through Hilt on core-data: core-data testing with it is reversed.
-        edge("core-data", "core-session", "testImplementation") to
-            "core-data tests with core-session, which builds on core-data: the test belongs in core-session",
+        // core-state builds on core-data-api, so through Hilt on core-data: core-data testing with it is reversed.
+        edge("core-data", "core-state", "testImplementation") to
+            "core-data tests with core-state, which builds on core-data: the test belongs in core-state",
     ))
 
     @Test
@@ -67,8 +68,8 @@ class ModuleEdgesTest {
     @Test
     fun `only core-data knows the wire format`() = assertRows(listOf(
         edge("core-data", "core-contract") to null,
-        edge("core-state", "core-contract") to "core-state knows the wire format: only core-data maps it",
-        edge("feature-parts", "core-contract") to "feature-parts knows the wire format: only core-data maps it",
+        edge("core-state", "core-contract") to "core-state knows the wire format: only core-data, core-data-share, core-data-sync map it",
+        edge("feature-parts", "core-contract") to "feature-parts knows the wire format: only core-data, core-data-share, core-data-sync map it",
     ))
 
     @Test
@@ -95,10 +96,18 @@ class ModuleEdgesTest {
     ))
 
     @Test
+    fun `vault and network rules do not know each other`() = assertRows(listOf(
+        edge("core-security", "core-log") to null,
+        edge("core-security", "core-network") to "layering of the core modules: core-security depends on core-network",
+        edge("core-network", "core-security") to "layering of the core modules: core-network depends on core-security",
+        edge("core-security", "core-network", "testImplementation") to null,
+    ))
+
+    @Test
     fun `core-state does not know the network`() = assertRows(listOf(
-        edge("core-state", "core-session") to null,
+        edge("core-state", "core-data-api") to null,
         edge("core-state", "core-network") to "layering of the core modules: core-state depends on core-network",
-        edge("core-session", "core-network") to "layering of the core modules: core-session depends on core-network",
+        edge("core-navigation", "core-network") to "layering of the core modules: core-navigation depends on core-network",
         edge("core-model", "core-ui-state") to "layering of the core modules: core-model depends on core-ui-state",
         edge("core-unknown", "core-model") to
             "layering of the core modules: core-unknown depends on core-model (core-unknown has no rule in ModuleEdges.cores)",
@@ -157,7 +166,6 @@ class ModuleEdgesTest {
                 mapOf(
                     "di/AppModule.kt" to listOf("ch.brickinventoryapp.data.device.StartDestination"),
                     "di/ProcessStart.kt" to listOf("ch.brickinventoryapp.services.alarm.PriceAlarmWorker"),
-                    "MainActivity.kt" to listOf("ch.brickinventoryapp.network.util.AppLog", "ch.brickinventoryapp.network.util.AppLog.warning"),
                 ),
             ),
         )
@@ -167,7 +175,7 @@ class ModuleEdgesTest {
                     "implementation modules only in app/di/ (ModuleEdges.appWiring)",
                 "app/nav/di/Hidden.kt names ch.brickinventoryapp.security.Transcript from core-security: " +
                     "implementation modules only in app/di/ (ModuleEdges.appWiring)",
-                "app/MainActivity.kt names ch.brickinventoryapp.network.util.AppLogger from core-network: " +
+                "app/MainActivity.kt names ch.brickinventoryapp.network.util.NetworkPolicy from core-network: " +
                     "implementation modules only in app/di/ (ModuleEdges.appWiring)",
                 "app/BrickInventoryApp.kt names ch.brickinventoryapp.data.di.Scopes from core-data: " +
                     "implementation modules only in app/di/ (ModuleEdges.appWiring)",
@@ -176,7 +184,7 @@ class ModuleEdgesTest {
                 mapOf(
                     "csv/CsvImportViewModel.kt" to listOf("ch.brickinventoryapp.data.stream.CsvImportRepository"),
                     "nav/di/Hidden.kt" to listOf("ch.brickinventoryapp.security.Transcript"),
-                    "MainActivity.kt" to listOf("ch.brickinventoryapp.network.util.AppLogger"),
+                    "MainActivity.kt" to listOf("ch.brickinventoryapp.network.util.NetworkPolicy"),
                     "BrickInventoryApp.kt" to listOf("ch.brickinventoryapp.data.di.Scopes"),
                 ),
             ),

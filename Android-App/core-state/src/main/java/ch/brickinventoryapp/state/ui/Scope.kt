@@ -6,7 +6,7 @@ import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.model.domain.AccountSelection
 import ch.brickinventoryapp.model.domain.accountOptions
 import ch.brickinventoryapp.model.outcome.Outcome
-import ch.brickinventoryapp.session.FilterSource
+import ch.brickinventoryapp.state.session.FilterSource
 import ch.brickinventoryapp.uistate.Load
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

@@ -8,7 +8,7 @@ import ch.brickinventoryapp.uistate.Load
 
 /*
  * The state classes live per area in ui/<Area>States.kt; here, what applies alongside the session
- * (core-session, AppUiState): filter, storage locations, the notification target. Whatever changes often has
+ * (state.session, AppUiState): filter, storage locations, the notification target. Whatever changes often has
  * its own flows, so not every AppUiState consumer has to redraw.
  */
 

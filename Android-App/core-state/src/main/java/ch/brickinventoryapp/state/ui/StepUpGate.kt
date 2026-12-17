@@ -5,7 +5,7 @@ import ch.brickinventoryapp.dataapi.device.PasskeyOrigin
 import ch.brickinventoryapp.model.domain.ErrorCode
 import ch.brickinventoryapp.model.domain.StepUpProof
 import ch.brickinventoryapp.model.outcome.Outcome
-import ch.brickinventoryapp.session.Session
+import ch.brickinventoryapp.state.session.Session
 import ch.brickinventoryapp.uistate.PasskeyAsk
 import ch.brickinventoryapp.uistate.StepUpKind
 import ch.brickinventoryapp.uistate.StepUpPrompt

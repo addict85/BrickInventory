@@ -83,7 +83,7 @@ weil Ausgang, Widget und Preisalarm auch bei gesperrtem Gerät senden. Abmelden 
 älteren App-Fassungen bleiben ungebunden, bis zur nächsten Anmeldung (`docs/SICHERHEIT.md`, „Gerätegebundene
 App-Tokens“).
 
-**Logcat.** Die App schreibt nur über `network/util/AppLog.kt`, und das nur im
+**Logcat.** Die App schreibt nur über `core-log/src/main/java/ch/brickinventoryapp/log/AppLog.kt`, und das nur im
 Debug-Build; dort zeigt der Netzmitschnitt Anfrage- und Statuszeile, nie Rümpfe,
 und schwärzt `Authorization`, `Cookie` und `Set-Cookie`. R8 entfernt im Release
 zusätzlich alle `android.util.Log`-Aufrufe (`proguard-rules.pro`).

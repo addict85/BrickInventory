@@ -26,7 +26,7 @@ import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.security.CertificateQuestion
 import ch.brickinventoryapp.security.PinStore
-import ch.brickinventoryapp.session.testing.SessionFake
+import ch.brickinventoryapp.state.testing.SessionFake
 import ch.brickinventoryapp.state.testing.StorageStore
 import ch.brickinventoryapp.state.testing.TestServices
 import ch.brickinventoryapp.state.ui.FilterStore

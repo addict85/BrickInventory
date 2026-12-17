@@ -6,7 +6,7 @@ import ch.brickinventoryapp.data.session.SecondFactorState
 import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.model.outcome.Outcome
-import ch.brickinventoryapp.session.adoptAccount
+import ch.brickinventoryapp.state.session.adoptAccount
 import ch.brickinventoryapp.state.testing.TestServices
 import kotlinx.coroutines.runBlocking
 import org.junit.After

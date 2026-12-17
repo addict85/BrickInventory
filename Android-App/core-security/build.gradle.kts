@@ -23,11 +23,13 @@ android {
 dependencies {
     implementation(project(":core-model"))
     // Logging: vault warnings only in the debug build.
-    implementation(project(":core-network"))
+    implementation(project(":core-log"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.okhttp)
 
+    // CertificatePinTest pins through the renewable TLS factory the network guard uses.
+    testImplementation(project(":core-network"))
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.ext.junit)
