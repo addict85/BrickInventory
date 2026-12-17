@@ -58,6 +58,7 @@ import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.network.data.api.ErrorBody
+import ch.brickinventoryapp.security.GuestKeys
 import ch.brickinventoryapp.security.SystemRoots
 import ch.brickinventoryapp.security.foreignPinCounts
 import kotlinx.coroutines.CoroutineDispatcher
@@ -75,6 +76,7 @@ import java.io.IOException
 import java.net.SocketTimeoutException
 import java.security.MessageDigest
 import java.security.cert.CertificateException
+import java.util.Base64
 import java.util.Collections
 import java.util.IdentityHashMap
 import java.util.UUID
@@ -93,6 +95,7 @@ internal class ShareRepositoryImpl @Inject constructor(
     @param:Dispatcher(BrickDispatchers.IO) private val io: CoroutineDispatcher,
     @ApplicationScope scope: CoroutineScope,
     lockWipe: LockWipe,
+    private val keys: GuestKeys = GuestKeys.NONE,
 ) : ShareRepository, SharedContent {
 
     private val images = object : LruCache<String, ByteArray>(IMAGE_CACHE_BYTES) {
@@ -107,6 +110,8 @@ internal class ShareRepositoryImpl @Inject constructor(
         scope.launch { catchUnlessCancelled { store.load() }.onSuccess { publish() } }
         // The owner's pictures are as private as the lists; reloading needs the unlocked guest vault anyway.
         lockWipe.register(wipe = images::evictAll)
+        // Only from the records in memory: a locked vault holds no token either, so nothing goes out to sign.
+        clients.signerFor = { token -> store.all.value?.firstOrNull { it.guestToken == token }?.keyId?.let(keys::signer) }
     }
 
     private fun publish() {
@@ -140,19 +145,31 @@ internal class ShareRepositoryImpl @Inject constructor(
 
     override suspend fun confirm(host: String, fingerprint: String?, token: String, code: String): ShareResult<ReceivedShare> {
         if (pinPending(host, fingerprint)) return ShareResult.CertificateRejected(pinned = true)
-        val answer = call(fingerprint) {
-            clients.server(host, fingerprint).api.confirmShare(ShareConfirmRequest(token, code.trim(), CLIENT))
+        // A fresh key per confirmation: a failed one must not take the key of the session confirmed before.
+        val keyId = UUID.randomUUID().toString()
+        val publicKey = withContext(io) { catchUnlessCancelled { keys.create(keyId) }.getOrNull() }
+        val request = ShareConfirmRequest(token, code.trim(), CLIENT, requestKey = publicKey?.let(Base64.getEncoder()::encodeToString))
+        val answer = call(fingerprint) { clients.server(host, fingerprint).api.confirmShare(request) }
+        if (answer !is ShareResult.Ok) {
+            withContext(io) { keys.discard(keyId) }
+            return answer.failure()
         }
-        if (answer !is ShareResult.Ok) return answer.failure()
         val confirmed = answer.value
-        if (confirmed.guestToken.isBlank()) return ShareResult.Failure(Outcome.Failure.EmptyResponse("no guest token"))
+        if (confirmed.guestToken.isBlank()) {
+            withContext(io) { keys.discard(keyId) }
+            return ShareResult.Failure(Outcome.Failure.EmptyResponse("no guest token"))
+        }
         val link = sha256(token)
         return withContext(io) {
             val earlier = store.load().firstOrNull { it.host == host && it.linkHash == link }
             val id = earlier?.id ?: UUID.randomUUID().toString()
-            val fresh = GuestRecord(id, host, fingerprint, link, confirmed.guestToken, "", emptyList(), false, "")
+            val fresh = GuestRecord(
+                id, host, fingerprint, link, confirmed.guestToken, "", emptyList(), false, "", publicKey?.let { keyId },
+            )
             val record = labelled(fresh, confirmed.share)
             store.put(record)
+            earlier?.keyId?.let(keys::discard)
+            if (publicKey == null) keys.discard(keyId)
             publish()
             ShareResult.Ok(received(record))
         }
@@ -345,6 +362,7 @@ internal class ShareRepositoryImpl @Inject constructor(
         catchUnlessCancelled { clients.server(record.host, record.fingerprint).api.logoutShare(auth(record)) }
         withContext(io) {
             store.delete(id)
+            record.keyId?.let(keys::discard)
             publish()
             // No open TLS connection may stay to a server whose share is gone; another share there keeps its client.
             val others = store.all.value.orEmpty().any { it.host == record.host && it.fingerprint == record.fingerprint }

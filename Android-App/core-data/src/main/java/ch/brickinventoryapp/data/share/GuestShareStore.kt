@@ -20,7 +20,8 @@ import javax.inject.Singleton
 
 /**
  * One confirmed share: the guest credential and what labels it in the list. [linkHash] (SHA-256 of the share token)
- * finds the same share again when it is confirmed anew; the token itself is not kept.
+ * finds the same share again when it is confirmed anew; the token itself is not kept. [keyId] names the share's
+ * device key (GuestKeys); null for a share confirmed by an older app, whose requests go out unsigned.
  */
 @Serializable
 internal data class GuestRecord(
@@ -33,6 +34,7 @@ internal data class GuestRecord(
     val views: List<String>,
     val showPurchasePrices: Boolean,
     val expiresAt: String,
+    val keyId: String? = null,
 )
 
 /**
