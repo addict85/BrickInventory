@@ -30,16 +30,26 @@ function compare(a, b) {
 /** @param {string} root @param {string} rel @param {Map<string, string[]>} found */
 function collect(root, rel, found) {
   const full = path.join(root, rel);
-  // One lstat and one read, no existsSync before: a path that vanishes in between is skipped, not misread.
-  /** @type {fs.Stats | undefined} */
-  const stat = fs.lstatSync(full, { throwIfNoEntry: false });
-  if (!stat) return;
-  if (stat.isDirectory()) {
+  // No stat before the read (CodeQL js/file-system-race): a folder lists, anything else is read, and
+  // a path that vanished in between is skipped.
+  /** @type {string} */
+  let text;
+  try {
     for (const name of fs.readdirSync(full)) if (!SKIP.has(name)) collect(root, path.join(rel, name), found);
     return;
+  } catch (e) {
+    const code = /** @type {NodeJS.ErrnoException} */ (e).code;
+    if (code === 'ENOENT') return;
+    if (code !== 'ENOTDIR') throw e;
   }
-  if (!stat.isFile() || rel === path.join('scripts', 'checks', 'check-compat.js')) return;
-  for (const m of fs.readFileSync(full, 'utf8').matchAll(MARKER)) {
+  if (rel === path.join('scripts', 'checks', 'check-compat.js')) return;
+  try {
+    text = fs.readFileSync(full, 'utf8');
+  } catch (e) {
+    if (/** @type {NodeJS.ErrnoException} */ (e).code === 'ENOENT') return;
+    throw e;
+  }
+  for (const m of text.matchAll(MARKER)) {
     const id = /** @type {string} */ (m[1]);
     found.set(id, [...(found.get(id) ?? []), rel]);
   }
