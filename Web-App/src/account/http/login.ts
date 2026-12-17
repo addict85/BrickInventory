@@ -137,16 +137,11 @@ export function sendTokenRejection(req: Request, res: Response): void {
   else sendError(req, res, 'not_signed_in', req.tokenRejection ?? 'not_signed_in');
 }
 
-/** @param opts.timeoutMs Answers with 503 after this time: the progress
- *   channel should not pile up when the database is full. */
-export function loginOrTokenGuard(account: AccountServices, opts: { timeoutMs?: number } = {}) {
-  return async function requireLoginOrToken(req: Request, res: Response, next: NextFunction) {
+/** A session or a token for the files and images outside the contract: no contract route checks their
+ * request proof later, so it is checked here, before anything is sent. */
+export function sessionOrTokenForFiles(account: AccountServices) {
+  return async function requireSessionOrTokenForFiles(req: Request, res: Response, next: NextFunction) {
     if (req.session?.userId || req.tokenUserId) return next();
-    const timer = opts.timeoutMs
-      ? setTimeout(() => {
-          if (!res.headersSent) sendError(req, res, 'unavailable', 'server_busy');
-        }, opts.timeoutMs)
-      : null;
     let uid: number | null = null;
     let failed = false;
     try {
@@ -155,10 +150,7 @@ export function loginOrTokenGuard(account: AccountServices, opts: { timeoutMs?: 
       // Already logged with its step; a 401 here would sign the app out.
       failed = true;
     }
-    if (timer) clearTimeout(timer);
-    if (res.headersSent) return; // the timeout was faster
     if (failed) return sendError(req, res, 'unavailable', 'server_busy');
-    // Images and files have no body and no contract route that would check one later.
     if (uid && bodyProofHolds(req) !== true) req.tokenRejection = 'request_proof_invalid';
     else if (uid) {
       req.tokenUserId = uid;

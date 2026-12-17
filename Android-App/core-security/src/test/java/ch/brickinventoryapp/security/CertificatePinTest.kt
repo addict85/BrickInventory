@@ -1,22 +1,11 @@
-package ch.brickinventoryapp.login
+package ch.brickinventoryapp.security
 
-import ch.brickinventoryapp.login.ui.QrLoginPayload
-import ch.brickinventoryapp.login.ui.parseQrPayload
 import ch.brickinventoryapp.model.trust.CertificateUnresolved
 import ch.brickinventoryapp.model.trust.Transcript
 import ch.brickinventoryapp.model.trust.fingerprintReadable
 import ch.brickinventoryapp.model.trust.fingerprintStart
 import ch.brickinventoryapp.model.trust.sheetPinKey
-import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.network.util.RenewableTlsFactory
-import ch.brickinventoryapp.security.CA_FAMILIES
-import ch.brickinventoryapp.security.CertificateQuestion
-import ch.brickinventoryapp.security.ChoiceTrust
-import ch.brickinventoryapp.security.PinStore
-import ch.brickinventoryapp.security.PinTrust
-import ch.brickinventoryapp.security.fitsToPin
-import ch.brickinventoryapp.security.pinKey
-import ch.brickinventoryapp.security.spkiFingerprint
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.mockwebserver.MockResponse
@@ -57,8 +46,6 @@ import javax.net.ssl.X509ExtendedTrustManager
  *      key under the remembered pin is not silently accepted”
  *   D  the comparison with ownServer() removed (all hosts pinned) → red
  *      “foreign hosts are checked only by the chain”
- *   E  parseQrPayload() takes an unreadable fp → red “a QR code with an
- *      unreadable fingerprint is not valid”
  *   F  in check() back to `chain[0]` instead of `chain.last()` → red
  *      “without a pin, nothing goes out on first contact …” (leaf instead of
  *      intermediate) and “a renewed leaf under the confirmed root …”
@@ -132,10 +119,12 @@ import javax.net.ssl.X509ExtendedTrustManager
  * Counter-checks for the server certificate from the code (`leaf`, 29.11.2026, local JUnit):
  *   AI in check() the call of checkCodeLeaf() removed → red “a code's server key that the
  *      server does not show stops the first contact …” and “… even under the code's own root”;
- *   AJ parseQrPayload() takes an unreadable leaf → red “a QR code with an unreadable
- *      server key does not apply”
- *   AK parseQrPayload() with `obj.keys()` checked against a fixed list (unknown fields rejected)
- *      → red “a QR code from a newer web app still reads …”
+ * Counter-checks for the renewal under a known intermediate (16.12.2026, local JUnit, not yet run):
+ *   AL checkSheet() without `|| issuer in known` → red “a new server key from the intermediate seen before …”
+ *      (KEY_NEW for PUB3_SHEET2);
+ *   AM checkSheet() accepting any issuer (`issuer != null`) → red “a new server key under the same public root
+ *      deliberately asks” (ZW_B passes silently); the private root keeps its own path (“the server key binds only
+ *      under a public root …”, “a different key under the remembered pin …”)
  * That this holds on API 36 too is checked by core-data's ServerTrustApi36Test.
  */
 class CertificatePinTest {
@@ -681,14 +670,6 @@ class CertificatePinTest {
     }
 
     @Test
-    fun `a QR code carries the fingerprint along`() {
-        val fp = spkiFingerprint(cert(LEAF))
-        val p = parseQrPayload("""{"url":"https://nas:8443","token":"bim:abc","fp":"$fp"}""", NetworkAddressRules)!!
-        assertEquals(fp, p.fingerprint)
-        assertNull(parseQrPayload("""{"url":"https://nas:8443","token":"bim:abc"}""", NetworkAddressRules)!!.fingerprint)
-    }
-
-    @Test
     fun `a code's server key that the server does not show stops the first contact before anything goes out`() {
         launch()
         pins.leaves[own()] = spkiFingerprint(cert(FOREIGN))
@@ -730,50 +711,6 @@ class CertificatePinTest {
         )
     }
 
-    @Test
-    fun `a QR code carries the server key along`() {
-        val fp = spkiFingerprint(cert(ROOT))
-        val leaf = spkiFingerprint(cert(LEAF))
-        val p = parseQrPayload(
-            """{"url":"https://nas:8443","token":"bim:abc","fp":"$fp","leaf":"$leaf"}""",
-            NetworkAddressRules
-        )!!
-        assertEquals(leaf, p.leaf)
-        assertEquals(fp, p.fingerprint)
-        assertNull(parseQrPayload("""{"url":"https://nas:8443","token":"bim:abc"}""", NetworkAddressRules)!!.leaf)
-    }
-
-    @Test
-    fun `a QR code from a newer web app still reads, unknown fields are ignored`() {
-        val leaf = spkiFingerprint(cert(LEAF))
-        val p = parseQrPayload(
-            """{"url":"https://nas:8443","token":"bim:abc","leaf":"$leaf","v":2,"later":{"x":1}}""",
-            NetworkAddressRules
-        )
-        assertEquals(QrLoginPayload("https://nas:8443", "bim:abc", null, leaf), p)
-    }
-
-    @Test
-    fun `a QR code with an unreadable server key does not apply`() {
-        assertNull(parseQrPayload("""{"url":"https://nas:8443","token":"bim:abc","leaf":"kurz"}""", NetworkAddressRules))
-        val leaf = spkiFingerprint(cert(LEAF))
-        assertNull(
-            "A server key over http yields nothing",
-            parseQrPayload("""{"url":"http://nas:3000","token":"bim:abc","leaf":"$leaf"}""", NetworkAddressRules)
-        )
-    }
-
-    @Test
-    fun `a QR code with an unreadable fingerprint does not apply`() {
-        assertNull(parseQrPayload("""{"url":"https://nas:8443","token":"bim:abc","fp":"kurz"}""", NetworkAddressRules))
-        val fp = spkiFingerprint(cert(LEAF))
-        assertNull(
-            "A pin over http yields nothing",
-            parseQrPayload("""{"url":"http://nas:3000","token":"bim:abc","fp":"$fp"}""", NetworkAddressRules)
-        )
-        assertNull(parseQrPayload("""{"url":"https://nas","token":"fremd"}""", NetworkAddressRules))
-    }
-
     /**
      * After a renewal with a new key under the same public root. Pins carry over
      * to the test server's new port, as with a restart of the same server.
@@ -813,6 +750,25 @@ class CertificatePinTest {
         assertTrue("Typed off, the new key applies", question.confirm(pins, copied()))
         assertEquals(spkiFingerprint(cert(PUB_SHEET_B)), pins.pin(sheetPinKey(own())))
         assertTrue(fetch(system(PUB_ROOT)))
+    }
+
+    /**
+     * Caddy renews an ACME certificate with a new key about every 60 days. Signed by the intermediate already seen
+     * with this server's confirmed key, that is a renewal and asks nothing; a key from another intermediate still
+     * asks (the test above, ZW_A → ZW_B).
+     */
+    @Test
+    fun `a new server key from the intermediate seen before passes without a question`() {
+        launch(PUB3_SHEET1_KEY, listOf(PUB3_SHEET1, PUB3_ZW))
+        assertFalse(fetch(system(PUB3_ROOT)))
+        assertTrue(question.confirm(pins, copied()))
+        assertTrue("the first pass after the yes notes the intermediate", fetch(system(PUB3_ROOT)))
+
+        newServer(PUB3_SHEET2_KEY, listOf(PUB3_SHEET2, PUB3_ZW))
+        assertTrue("a renewal under the same intermediate", fetch(system(PUB3_ROOT)))
+        assertNull("no question for a routine renewal", question.open.value)
+        assertEquals("the new key is the leaf pin now", spkiFingerprint(cert(PUB3_SHEET2)), pins.pin(sheetPinKey(own())))
+        assertEquals("The root pin stays", spkiFingerprint(cert(PUB3_ROOT)), pins.pin(own()))
     }
 
     @Test
@@ -891,6 +847,14 @@ class CertificatePinTest {
         const val RENEWED_SHEET1_KEY = "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQghRyFpO/jlqgF52U0y5wFGuYiEhYlqjn1ua2/I+YlOlKhRANCAARo3O3gBYVKoZ258LnBNzokFNZYa9re0sQVASwdqdtSNmwkXYr3Oin1u7J8CHuUKU5Wnj239xhxTcysx1s75gkA"
         const val RENEWED_SHEET2 = "MIIByTCCAW6gAwIBAgIUNED1j2vQniFdnw4NBBoyn5y9NswwCgYIKoZIzj0EAwIwIDEeMBwGA1UEAwwVQ2FkZHkgV3VyemVsIEVybmV1ZXJ0MCAXDTI2MTEwMTA3MjY1MVoYDzIxMjYxMDA4MDcyNjUxWjAUMRIwEAYDVQQDDAlsb2NhbGhvc3QwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAARW/sryEYeErhUzXKqmM/ZH8rtumVlk4/NOugkM98U5wWirXfFozbsceyOHTb6cZdwtsOb+R3MjM1T8yhe8ZBHYo4GPMIGMMAkGA1UdEwQCMAAwDgYDVR0PAQH/BAQDAgeAMBMGA1UdJQQMMAoGCCsGAQUFBwMBMBoGA1UdEQQTMBGCCWxvY2FsaG9zdIcEfwAAATAdBgNVHQ4EFgQUrufLzJG5jvOE0ZNVIgUuFsKOjt8wHwYDVR0jBBgwFoAUqmjAp54LnvWA/rxJuUqmA46NfbUwCgYIKoZIzj0EAwIDSQAwRgIhALePJ9a9k9vdjKBxDuPGn9kIP5juXHCBuHjy49hb5EH1AiEA/qkkQkBKdBYF7ECQnwAnobnpIyIcGyfQ/MN1UO/z2dE="
         const val RENEWED_SHEET2_KEY = "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgSfcmm6eyJEzmbUxAk9UHevRKVQMhEqMn242fIEhY7aWhRANCAARW/sryEYeErhUzXKqmM/ZH8rtumVlk4/NOugkM98U5wWirXfFozbsceyOHTb6cZdwtsOb+R3MjM1T8yhe8ZBHY"
+
+        /** A second public CA: root, one intermediate, two leaves for localhost (openssl). */
+        const val PUB3_ROOT = "MIIBjDCCATKgAwIBAgIUSkZlqYmYDFQEVnE94bXNsASXZHMwCgYIKoZIzj0EAwIwIzEhMB8GA1UEAwwYT2VmZmVudGxpY2hlIFd1cnplbCBad2VpMCAXDTI2MTIxNjE5MjkzMloYDzIxMjYxMTIyMTkyOTMyWjAjMSEwHwYDVQQDDBhPZWZmZW50bGljaGUgV3VyemVsIFp3ZWkwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAQ/nKUFDygie8mQH8pqplVdI/KwEAOoYZ0ZAWNMq3UY1YeS57SwMNSsmXXEka7RiJKkln9KwBoPZ9ExZ7PEtnb0o0IwQDAPBgNVHRMBAf8EBTADAQH/MA4GA1UdDwEB/wQEAwIBBjAdBgNVHQ4EFgQUAtqcLm68eXPGzinuHscS0M8r0zowCgYIKoZIzj0EAwIDSAAwRQIhAI68Y0oDvjihPDBTSeurPhIFiWpUZ9/RwTL8YK3BHrJ0AiA9Kr7n225dgEMCfTCZ7FlLtWsJ5Cq4cqx+CRQaRFQowg=="
+        const val PUB3_ZW = "MIIBpTCCAUugAwIBAgIUOW36CK5pFWUd5Ujpj6B33/9obJswCgYIKoZIzj0EAwIwIzEhMB8GA1UEAwwYT2VmZmVudGxpY2hlIFd1cnplbCBad2VpMCAXDTI2MTIxNjE5MjkzMloYDzIxMjYxMTIyMTkyOTMyWjAbMRkwFwYDVQQDDBBad2lzY2hlbnN0ZWxsZSBjMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEhX0P5z+iE8T3qQQqk0XCIiJOf31l9MKwbB/sIxq/NGv77YCVLrV2WMH7Xz3QH2zvzyYlwY1oFIrhfWh7+diHGqNjMGEwDwYDVR0TAQH/BAUwAwEB/zAOBgNVHQ8BAf8EBAMCAQYwHQYDVR0OBBYEFHy1JoMrtuNyT0ExQDUQJ9jEKqjEMB8GA1UdIwQYMBaAFALanC5uvHlzxs4p7h7HEtDPK9M6MAoGCCqGSM49BAMCA0gAMEUCIEuUpJab0g/PJOuWeaz6wkWp8fRDm9n/EtSMUO4tsd7uAiEArQXTKQqjrifahOE/yqQ6PRjLj/3JuRMa4ql0Q5f/N+E="
+        const val PUB3_SHEET1 = "MIIBxTCCAWygAwIBAgIUNqB6dQ0Y86lMK6MGFen4u1SodX4wCgYIKoZIzj0EAwIwGzEZMBcGA1UEAwwQWndpc2NoZW5zdGVsbGUgYzAgFw0yNjEyMTYxOTI5MzJaGA8yMTI2MTEyMjE5MjkzMlowFDESMBAGA1UEAwwJbG9jYWxob3N0MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEfJvrZwqyFENhWAi6m8Gj5DhDs+WA8anqn272BlCOkAszf/VltvNAZF2U6xhOCWaEuF4t6RpuRnxaofHsWUTFPaOBkjCBjzAMBgNVHRMBAf8EAjAAMA4GA1UdDwEB/wQEAwIHgDATBgNVHSUEDDAKBggrBgEFBQcDATAaBgNVHREEEzARgglsb2NhbGhvc3SHBH8AAAEwHQYDVR0OBBYEFCNAZOOmf0x4b740arvfIDUqmvI7MB8GA1UdIwQYMBaAFHy1JoMrtuNyT0ExQDUQJ9jEKqjEMAoGCCqGSM49BAMCA0cAMEQCIFH85Dw1LZk4j70MxvVykRsZsgef3uQqYL4bESZUA0B/AiBrFxV+EFxKFG6PjBMHQ3aZkQGGIIK1WffPsnZQwVVQ+Q=="
+        const val PUB3_SHEET1_KEY = "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgosIO2wElJDG4JRChf1YcsB1nB5aAyTDg3XpdWtQw4pyhRANCAAR8m+tnCrIUQ2FYCLqbwaPkOEOz5YDxqeqfbvYGUI6QCzN/9WW280BkXZTrGE4JZoS4Xi3pGm5GfFqh8exZRMU9"
+        const val PUB3_SHEET2 = "MIIBxTCCAWygAwIBAgIUNqB6dQ0Y86lMK6MGFen4u1SodX8wCgYIKoZIzj0EAwIwGzEZMBcGA1UEAwwQWndpc2NoZW5zdGVsbGUgYzAgFw0yNjEyMTYxOTI5MzJaGA8yMTI2MTEyMjE5MjkzMlowFDESMBAGA1UEAwwJbG9jYWxob3N0MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEvXuTDmixNewIAZHUx7CEXUTRxAYBxK1FS/ONeJs1iRb4pE6i1bCCzlUIW3wz4whiXUxY5B0OLe7bVe8o4j+rxqOBkjCBjzAMBgNVHRMBAf8EAjAAMA4GA1UdDwEB/wQEAwIHgDATBgNVHSUEDDAKBggrBgEFBQcDATAaBgNVHREEEzARgglsb2NhbGhvc3SHBH8AAAEwHQYDVR0OBBYEFJXoIzzhwERC7xOwxTYzgk8vBfxDMB8GA1UdIwQYMBaAFHy1JoMrtuNyT0ExQDUQJ9jEKqjEMAoGCCqGSM49BAMCA0cAMEQCIHvHCSI5pCTHwt8KA0cJN7F7fQz0GRYEyIDJbZvu9YQkAiBopbVQP9jdRZfOUOt5hdECEWzau3GUA/KZqJtsrT+7bg=="
+        const val PUB3_SHEET2_KEY = "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgOBVFgcqvf6xv+rPFqNlKyjoIY4Zg90vZzdXfADAUxEuhRANCAAS9e5MOaLE17AgBkdTHsIRdRNHEBgHErUVL8414mzWJFvikTqLVsILOVQhbfDPjCGJdTFjkHQ4t7ttV7yjiP6vG"
 
         /** A public CA in miniature: one root, two intermediates each with one leaf (openssl). */
         const val PUB_ROOT = "MIIBpDCCAUmgAwIBAgIUZIFCnfxNIQRpMPTNwW7BSSFDv80wCgYIKoZIzj0EAwIwHjEcMBoGA1UEAwwTT2VmZmVudGxpY2hlIFd1cnplbDAgFw0yNjExMDExNTU3MDdaGA8yMTI2MTAwODE1NTcwN1owHjEcMBoGA1UEAwwTT2VmZmVudGxpY2hlIFd1cnplbDBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABMYW+yzOBBNjAat0l/sP4W3ZgRVDK5kCmFCH5Dv7185TkPr5k7scjn/974EXTVvZDYU1LPsZmW3gXy0FNGysUC+jYzBhMB0GA1UdDgQWBBRCHCEEa57KCCRJiaZxWSJ9GDEjCTAfBgNVHSMEGDAWgBRCHCEEa57KCCRJiaZxWSJ9GDEjCTAPBgNVHRMBAf8EBTADAQH/MA4GA1UdDwEB/wQEAwIBBjAKBggqhkjOPQQDAgNJADBGAiEAp6GVM9JkGHL6UnRaaidFdJ2KXTkT5dVarFiyfXTEfDACIQDl6sX2VT243lSNJtFFpU3znF+GxV7T8KstC/lIGpQA/g=="

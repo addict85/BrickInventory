@@ -5,7 +5,7 @@ import { FORM_LIMITS, totalSufficesFor } from '../../src/http/fileUpload';
 import { FOREIGN_FILE_CSP } from '../../src/http/serveFile';
 import { DomainError, fileError, type ErrorCode, failDomain } from '../../src/infra/errorTexts';
 import { GAP_SEC, TICKET_SEC, readAs, masked, type VoucherRow } from '../../src/vouchers';
-import { guardFor } from '../../src/account/http/inbox';
+import { accessGuards } from '../../src/account/http/inbox';
 import { accountGate } from '../../src/account/http/requestLimits';
 import { requireRevealRelease } from '../../src/account/http/revealRelease';
 import { pageFrom } from '../../src/infra/page';
@@ -42,8 +42,7 @@ function locked(reason: string, waitSeconds: number): never {
 type Deps = Pick<Services, 'account' | 'vouchers' | 'config' | 'clock'>;
 
 export function buildVouchersRouter(d: Deps) {
-  const { requireToken } = guardFor(d.account);
-  const router = contractRouter('/api/v2');
+  const router = contractRouter('/api/v2', accessGuards(d.account));
 
   /** PDF only: only text is read out, a photo the server could not read anyway. */
   const upload = multer({
@@ -56,11 +55,10 @@ export function buildVouchersRouter(d: Deps) {
       else cb(fileError('unsupported_type', 'pdf_only'));
     },
   });
-  router.endpoint('GET /api/v2/vouchers', requireToken, req => getVouchers(d, req));
-  router.endpoint('POST /api/v2/vouchers', requireToken, req => postVouchers(d, req));
+  router.endpoint('GET /api/v2/vouchers', req => getVouchers(d, req));
+  router.endpoint('POST /api/v2/vouchers', req => postVouchers(d, req));
   router.endpoint(
     'POST /api/v2/vouchers/pdf',
-    requireToken,
     accountGate('voucherPdf'),
     async (req: express.Request, _res: express.Response, next: express.NextFunction) => {
       if (!(await totalSufficesFor(Number(req.headers['content-length']) || 0, d.config)))
@@ -72,19 +70,15 @@ export function buildVouchersRouter(d: Deps) {
   );
 
   // The batch paths BEFORE the :id paths: otherwise `:id` would catch the word "export".
-  router.endpoint('POST /api/v2/vouchers/export/pdf-grant', requireToken, (req, res) =>
-    postVouchersExportPdfGrant(d, req, res),
-  );
-  router.endpoint('GET /api/v2/vouchers/export/pdf', requireToken, (req, res) => getVouchersExportPdf(d, req, res));
-  router.endpoint('PUT /api/v2/vouchers/:id', requireToken, req => putVouchers(d, req));
-  router.endpoint('DELETE /api/v2/vouchers/:id', requireToken, req => deleteVouchers(d, req));
-  router.endpoint('POST /api/v2/vouchers/:id/restore', requireToken, req => postVouchersRestore(d, req));
-  router.endpoint('POST /api/v2/vouchers/:id/plaintext', requireToken, (req, res) =>
-    postVouchersPlaintext(d, req, res),
-  );
-  router.endpoint('POST /api/v2/vouchers/:id/pdf-grant', requireToken, (req, res) => postVouchersPdfGrant(d, req, res));
-  router.endpoint('GET /api/v2/vouchers/:id/pdf', requireToken, (req, res) => getVouchersPdf(d, req, res));
-  router.endpoint('POST /api/v2/vouchers/:id/balance', requireToken, req => postVouchersBalance(d, req));
+  router.endpoint('POST /api/v2/vouchers/export/pdf-grant', (req, res) => postVouchersExportPdfGrant(d, req, res));
+  router.endpoint('GET /api/v2/vouchers/export/pdf', (req, res) => getVouchersExportPdf(d, req, res));
+  router.endpoint('PUT /api/v2/vouchers/:id', req => putVouchers(d, req));
+  router.endpoint('DELETE /api/v2/vouchers/:id', req => deleteVouchers(d, req));
+  router.endpoint('POST /api/v2/vouchers/:id/restore', req => postVouchersRestore(d, req));
+  router.endpoint('POST /api/v2/vouchers/:id/plaintext', (req, res) => postVouchersPlaintext(d, req, res));
+  router.endpoint('POST /api/v2/vouchers/:id/pdf-grant', (req, res) => postVouchersPdfGrant(d, req, res));
+  router.endpoint('GET /api/v2/vouchers/:id/pdf', (req, res) => getVouchersPdf(d, req, res));
+  router.endpoint('POST /api/v2/vouchers/:id/balance', req => postVouchersBalance(d, req));
   return router;
 }
 

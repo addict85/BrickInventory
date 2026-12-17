@@ -12,7 +12,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -143,14 +142,12 @@ private fun DetailBody(
 ) {
     val set = detail.set
     val imageUrl = resolveFullUrl(env.serverUrl, set.imageLocal, set.imageUrl)
-    val retry = remember(set.setNumber, imageUrl) { mutableIntStateOf(0) }
-    val retryScope = rememberCoroutineScope()
     var zoom by rememberSaveable { mutableStateOf(false) }
     val currency = detail.price.currency.takeIf { it.known } ?: env.currency
     val fmtPrice: (Money?) -> String = { v -> if (v == null) "—" else fmtMoney(v, currency) }
     // The owner's two columns on a wide window: image and prices left, details and instructions right.
     SetDetailColumns(modifier.testTag("shared-set"), left = {
-        setDetailHeroImage(set, imageUrl, env.imageLoader, retry, retryScope) { zoom = true }
+        setDetailHeroImage(set, imageUrl, env.imageLoader) { zoom = true }
         setDetailStatChips(set)
         setDetailValueTiles(set, detail.price, detail.pnlPercent, fmtPrice)
         setDetailPriceSection(

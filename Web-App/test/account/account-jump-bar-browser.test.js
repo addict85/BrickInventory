@@ -1,13 +1,15 @@
 /**
  * UX review 26 in real Chrome: the jump bar in the account (N5) at phone width and on the desktop, light and
- * dark. It sits below the title (not above the bottom bar), scrolls horizontally on the phone without widening
- * the page, and every link brings its heading into view.
+ * dark. It sits below the title (not above the bottom bar), never scrolls sideways (on the phone it wraps and
+ * shows one section at a time), and every link brings its heading into view.
  *
  * Counter-checks (measured 15.11.2026, each alone, bundle rebuilt):
  *   A  bar back as <nav> instead of <div role="navigation"> → red: all four subcases (“bar is fixed like
  *      the main navigation”; on the phone it lay over the bottom bar)
- *   B  mobile rule .account-nav{flex-wrap:nowrap;overflow-x:auto} removed → red: both 390 px cases (“bar
- *      wraps”)
+ *   B  (16.12.2026) the narrow rule #tab-profile .account-nav{flex-wrap:wrap} removed → red: both 390 px
+ *      cases (“bar scrolls sideways”) and “390 px: one section …” (tab cut off at the edge)
+ *   D  (16.12.2026) the narrow rule hiding the other [data-account-section] removed → red: “390 px: one
+ *      section …” (all seven visible, page 3000 px long)
  *
  * Counter-check (measured 10.12.2026, bundle rebuilt):
  *   C  (measured 10.12.2026) .account-nav back to position:sticky → red: “… px …” (bar sticks) and
@@ -70,10 +72,10 @@ test('N5 jump bar in the account', { timeout: 240_000 }, async t => {
         // Scrolls with the page: sticky, it lay over the text (user's wish 10.12.2026).
         assert.equal(m.situation, 'static', 'Bar sticks instead of scrolling with the page');
         assert.ok(m.belowTitle, 'Bar is not below the title');
-        assert.equal(m.lines, 1, 'Bar wraps');
+        if (!phone) assert.equal(m.lines, 1, 'Bar wraps');
         assert.ok(m.linkHeight >= 40, `Links too small: ${m.linkHeight} px`);
         assert.equal(m.pageWider, false, 'Page wider than the window');
-        assert.equal(m.rollt, phone, phone ? 'rollt am Telefon nicht' : 'rollt am Rechner');
+        assert.equal(m.rollt, false, 'bar scrolls sideways');
         assert.notEqual(m.farbe, m.reason, 'Link color equals the background');
         for (const target of ['account-t-danger', 'account-t-profile']) {
           await app.b.evaluate(`document.querySelector('.account-nav a[data-arg="${target}"]').click(); true`);
@@ -91,6 +93,30 @@ test('N5 jump bar in the account', { timeout: 240_000 }, async t => {
         await app.b.evaluate(`scrollTo(0, 0); true`);
       });
     }
+  await t.test('390 px: one section at a time, every tab visible; wide all sections', async () => {
+    const SECTIONS = `(() => ({
+      shown: [...new Set([...document.querySelectorAll('#tab-profile [data-account-section]')]
+        .filter(e => e.checkVisibility()).map(e => e.dataset.accountSection))],
+      tabsInside: [...document.querySelectorAll('#tab-profile .account-nav a')]
+        .every(a => { const r = a.getBoundingClientRect(); return a.checkVisibility() && r.left >= 0 && r.right <= innerWidth; }),
+      current: document.querySelector('#tab-profile .account-nav a[aria-current]')?.dataset.arg,
+      height: document.documentElement.scrollHeight,
+    }))()`;
+    await size(app.b, 390, true);
+    await app.b.evaluate(`location.hash = '#/konto'; true`);
+    await app.until(`document.getElementById('tab-profile').classList.contains('active')`, 'Account open');
+    await app.b.evaluate(`document.querySelector('.account-nav a[data-arg="account-t-pk"]').click(); true`);
+    await app.settle(500);
+    const phone = await app.b.evaluate(SECTIONS);
+    assert.deepEqual(phone.shown, ['account-t-pk']);
+    assert.equal(phone.tabsInside, true, 'a tab is cut off or hidden');
+    assert.equal(phone.current, 'account-t-pk');
+    assert.ok(phone.height < 2000, `page ${phone.height} px long`);
+    await size(app.b, 1280, false);
+    await app.settle(500);
+    assert.equal((await app.b.evaluate(SECTIONS)).shown.length, 7, 'wide, a section is hidden');
+  });
+
   await t.test('short window: the jump bar scrolls away, nothing over the text', async () => {
     // 200 % zoom on a laptop: below 500 px height the header gives way when scrolling down.
     await app.b.tab('Emulation.setDeviceMetricsOverride', {

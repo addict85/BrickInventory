@@ -9,7 +9,7 @@
  *   A  the rule html{scroll-padding-…} removed in styles.css → red at 390 px:
  *      collection, parts, account, vouchers, price alerts; at 320/200 %:
  *      collection, parts, wishlist, build list, account, vouchers (64–100 % each)
- *   B  leistenMessen() with a fixed bar height of 60 px instead of measured → red at
+ *   B  measureBars() with a fixed bar height of 60 px instead of measured → red at
  *      320/200 %: collection, wishlist, vouchers (the bar is 116 px high there)
  */
 const test = require('node:test');

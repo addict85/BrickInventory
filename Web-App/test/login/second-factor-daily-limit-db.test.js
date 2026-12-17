@@ -10,7 +10,7 @@
  *   B  in checkCredentials() the call hintInBackground(…,
  *      'second_factor_locked') deleted → red: “the owner learns of it
  *      immediately, once”
- *   C  pruefeCode() checks nothing at all with mitEinmalcode=false (return
+ *   C  checkCode() checks nothing at all with withOneTimeCode=false (return
  *      null before the recovery codes) → red: “a recovery code
  *      still applies”
  *

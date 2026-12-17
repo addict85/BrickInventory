@@ -1,11 +1,11 @@
 /**
  * Inputs are checked against the contract in production before the route runs
  * (checkInput in src/http/contractRouter.ts, set before every endpoint by
- * vertragsRouter()). A list instead of a text previously got past
+ * contractRouter()). A list instead of a text previously got past
  * USERNAME_RE into the SQL, and free text was unlimited.
  *
  * Counter-checks (measured on 01.11.2026):
- *   A  in vertragsRouter() inserting checkInput removed → red:
+ *   A  in contractRouter() inserting checkInput removed → red:
  *      “a list instead of a name is 400”, “free text is limited” and
  *      “a repeated query value is 400”
  *   B  the query check removed in checkInput → red: “a

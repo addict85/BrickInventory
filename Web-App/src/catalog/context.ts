@@ -31,11 +31,11 @@ const mappingAccess = (db: Db) => ({
   blMapping: {
     writeBlNumber: bound(db)(blMapping.writeBlNumber),
     writeBlNumberOwn: bound(db)(blMapping.writeBlNumberOwn),
-    noteLookedUp: bound(db)(blMapping.noteLookedUp),
     differingNumber: bound(db)(blMapping.differingNumber),
     effectiveNumber: bound(db)(blMapping.effectiveNumber),
     effectiveNumbers: bound(db)(blMapping.effectiveNumbers),
-    writeBlColorNumber: bound(db)(blMapping.writeBlColorNumber),
+    writeBlColorNumbers: bound(db)(blMapping.writeBlColorNumbers),
+    blColorNumbers: bound(db)(blMapping.blColorNumbers),
   },
   catalogCache: {
     catalogEntryTo: bound(db)(catalogCache.catalogEntryTo),

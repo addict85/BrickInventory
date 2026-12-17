@@ -151,7 +151,7 @@
             "// ── Create account and forgot password ──",
             "//",
             "// Without sign-in, because they are needed before there is a token; the server",
-            "// keeps them before requireLogin (`routes/auth.ts`)."
+            "// marks them `access: 'public'` in the contract."
           ],
           "withoutToken": true
         },
@@ -267,7 +267,7 @@
             "// ── Signed-in devices ────────────────────────────────────────────────────",
             "// Both addresses existed already; they were only session-bound and thus",
             "// not reachable for the app. Since the token management they take",
-            "// session OR bearer token (requireLoginOrToken), like the rest of /api/v2."
+            "// session OR bearer token (`access: 'login'`), like the rest of /api/v2."
           ]
         },
         {
@@ -2827,7 +2827,7 @@
           "doc": [
             "// ── Vouchers (LEGO gift cards in the own profile) ──",
             "//",
-            "// The same addresses as the web app; requireToken accepts session and bearer.",
+            "// The same addresses as the web app; `access: 'login'` accepts session and bearer.",
             "// Vouchers strictly belong to their owner, hence no `accounts` parameter."
           ]
         },

@@ -1,5 +1,5 @@
-/** /api/v2/admin — every route through requireApiAdmin, so no handler can forget the check. */
-import { guardFor } from '../../src/account/http/inbox';
+/** /api/v2/admin — the contract marks every route `admin`, so no handler can forget the check. */
+import { accessGuards } from '../../src/account/http/inbox';
 import { proxyHintStatus } from '../../src/http/proxyHint';
 import { pageFrom } from '../../src/infra/page';
 import { contractRouter, type ContractRequest } from '../../src/http/contractRouter';
@@ -11,45 +11,36 @@ type Deps = Pick<
 >;
 
 export function buildAdminRouter(d: Deps) {
-  const { requireApiAdmin } = guardFor(d.account);
-  const router = contractRouter('/api/v2', { largeIds: true });
-  router.endpoint('GET /api/v2/admin/job-queue', requireApiAdmin, req => getAdminJobQueue(d, req));
-  router.endpoint('POST /api/v2/admin/job-queue/:id/cancel', requireApiAdmin, req => postAdminJobQueueCancel(d, req));
-  router.endpoint('POST /api/v2/admin/job-queue/:id/retry', requireApiAdmin, req => postAdminJobQueueRetry(d, req));
-  router.endpoint('POST /api/v2/admin/job-queue/kind/:kind/now', requireApiAdmin, req =>
-    postAdminJobQueueKindNow(d, req),
-  );
-  router.endpoint('DELETE /api/v2/admin/job-queue/kind/:kind', requireApiAdmin, req => deleteAdminJobQueueKind(d, req));
-  router.endpoint('POST /api/v2/admin/trigger-csv-sync', requireApiAdmin, () => postAdminTriggerCsvSync(d));
-  router.endpoint('GET /api/v2/admin/audit-log', requireApiAdmin, () => getAdminAuditLog(d));
-  router.endpoint('GET /api/v2/admin/cache-stats', requireApiAdmin, () => getAdminCacheStats(d));
-  router.endpoint('GET /api/v2/admin/image-diag/:setNumber', requireApiAdmin, req => getAdminImageDiag(d, req));
-  router.endpoint('POST /api/v2/admin/forget-image-misses', requireApiAdmin, req => postAdminForgetImageMisses(d, req));
-  router.endpoint('POST /api/v2/admin/cache-clear', requireApiAdmin, req => postAdminCacheClear(d, req));
-  router.endpoint('GET /api/v2/admin/cache-ttl', requireApiAdmin, () => getAdminCacheTtl(d));
-  router.endpoint('POST /api/v2/admin/cache-ttl', requireApiAdmin, req => postAdminCacheTtl(d, req));
-  router.endpoint('POST /api/v2/admin/default-condition', requireApiAdmin, req => postAdminDefaultCondition(d, req));
-  router.endpoint('GET /api/v2/admin/api-limits', requireApiAdmin, () => getAdminApiLimits(d));
-  router.endpoint('PUT /api/v2/admin/api-limits', requireApiAdmin, req => putAdminApiLimits(d, req));
-  router.endpoint('POST /api/v2/admin/reimport-instructions', requireApiAdmin, () => postAdminReimportInstructions(d));
-  router.endpoint('GET /api/v2/admin/job-status', requireApiAdmin, () => getAdminJobStatus(d));
-  router.endpoint('POST /api/v2/admin/trigger-price-job', requireApiAdmin, () => postAdminTriggerPriceJob(d));
-  router.endpoint('POST /api/v2/admin/catalog-images', requireApiAdmin, req => postAdminCatalogImages(d, req));
-  router.endpoint('POST /api/v2/admin/redownload-missing-images', requireApiAdmin, () =>
-    postAdminRedownloadMissingImages(d),
-  );
-  router.endpoint('GET /api/v2/admin/logs', requireApiAdmin, req => getAdminLogs(d, req));
-  router.endpoint('GET /api/v2/admin/brickset-queue', requireApiAdmin, req => getAdminBricksetQueue(d, req));
-  router.endpoint('POST /api/v2/admin/brickset-queue/:setNumber/retry', requireApiAdmin, req =>
-    postAdminBricksetQueueRetry(d, req),
-  );
-  router.endpoint('DELETE /api/v2/admin/brickset-queue/:setNumber', requireApiAdmin, req =>
-    deleteAdminBricksetQueue(d, req),
-  );
-  router.endpoint('GET /api/v2/admin/jobs', requireApiAdmin, req => getAdminJobs(d, req));
-  router.endpoint('POST /api/v2/admin/job-schedule', requireApiAdmin, req => postAdminJobSchedule(d, req));
-  router.endpoint('POST /api/v2/admin/img-probe', requireApiAdmin, req => postAdminImgProbe(d, req));
-  router.endpoint('POST /api/v2/admin/price-probe', requireApiAdmin, req => postAdminPriceProbe(d, req));
+  const router = contractRouter('/api/v2', accessGuards(d.account), { largeIds: true });
+  router.endpoint('GET /api/v2/admin/job-queue', req => getAdminJobQueue(d, req));
+  router.endpoint('POST /api/v2/admin/job-queue/:id/cancel', req => postAdminJobQueueCancel(d, req));
+  router.endpoint('POST /api/v2/admin/job-queue/:id/retry', req => postAdminJobQueueRetry(d, req));
+  router.endpoint('POST /api/v2/admin/job-queue/kind/:kind/now', req => postAdminJobQueueKindNow(d, req));
+  router.endpoint('DELETE /api/v2/admin/job-queue/kind/:kind', req => deleteAdminJobQueueKind(d, req));
+  router.endpoint('POST /api/v2/admin/trigger-csv-sync', () => postAdminTriggerCsvSync(d));
+  router.endpoint('GET /api/v2/admin/audit-log', () => getAdminAuditLog(d));
+  router.endpoint('GET /api/v2/admin/cache-stats', () => getAdminCacheStats(d));
+  router.endpoint('GET /api/v2/admin/image-diag/:setNumber', req => getAdminImageDiag(d, req));
+  router.endpoint('POST /api/v2/admin/forget-image-misses', req => postAdminForgetImageMisses(d, req));
+  router.endpoint('POST /api/v2/admin/cache-clear', req => postAdminCacheClear(d, req));
+  router.endpoint('GET /api/v2/admin/cache-ttl', () => getAdminCacheTtl(d));
+  router.endpoint('POST /api/v2/admin/cache-ttl', req => postAdminCacheTtl(d, req));
+  router.endpoint('POST /api/v2/admin/default-condition', req => postAdminDefaultCondition(d, req));
+  router.endpoint('GET /api/v2/admin/api-limits', () => getAdminApiLimits(d));
+  router.endpoint('PUT /api/v2/admin/api-limits', req => putAdminApiLimits(d, req));
+  router.endpoint('POST /api/v2/admin/reimport-instructions', () => postAdminReimportInstructions(d));
+  router.endpoint('GET /api/v2/admin/job-status', () => getAdminJobStatus(d));
+  router.endpoint('POST /api/v2/admin/trigger-price-job', () => postAdminTriggerPriceJob(d));
+  router.endpoint('POST /api/v2/admin/catalog-images', req => postAdminCatalogImages(d, req));
+  router.endpoint('POST /api/v2/admin/redownload-missing-images', () => postAdminRedownloadMissingImages(d));
+  router.endpoint('GET /api/v2/admin/logs', req => getAdminLogs(d, req));
+  router.endpoint('GET /api/v2/admin/brickset-queue', req => getAdminBricksetQueue(d, req));
+  router.endpoint('POST /api/v2/admin/brickset-queue/:setNumber/retry', req => postAdminBricksetQueueRetry(d, req));
+  router.endpoint('DELETE /api/v2/admin/brickset-queue/:setNumber', req => deleteAdminBricksetQueue(d, req));
+  router.endpoint('GET /api/v2/admin/jobs', req => getAdminJobs(d, req));
+  router.endpoint('POST /api/v2/admin/job-schedule', req => postAdminJobSchedule(d, req));
+  router.endpoint('POST /api/v2/admin/img-probe', req => postAdminImgProbe(d, req));
+  router.endpoint('POST /api/v2/admin/price-probe', req => postAdminPriceProbe(d, req));
   return router;
 }
 
@@ -110,8 +101,7 @@ async function postAdminCacheClear(d: Deps, req: ContractRequest<'POST /api/v2/a
 }
 
 async function getAdminCacheTtl(d: Deps) {
-  const ttl = await d.settings.globalValue('price_cache_ttl');
-  return { ttl: ttl || '24' };
+  return { ttl: String(await d.settings.globalSetting('price_cache_ttl')) };
 }
 
 async function postAdminCacheTtl(d: Deps, req: ContractRequest<'POST /api/v2/admin/cache-ttl'>) {
@@ -138,7 +128,7 @@ async function putAdminApiLimits(d: Deps, req: ContractRequest<'PUT /api/v2/admi
   if (rebrickable !== undefined) await d.settings.setGlobalValue('api_limit_rebrickable', rebrickable);
   if (bricklink !== undefined) await d.settings.setGlobalValue('api_limit_bricklink', bricklink);
   if (brickset !== undefined) {
-    const oldLimit = parseInt((await d.settings.globalValue('api_limit_brickset')) || '100', 10);
+    const oldLimit = await d.settings.globalSetting('api_limit_brickset');
     await d.settings.setGlobalValue('api_limit_brickset', brickset);
     await d.management.bricksetLimitSet(oldLimit, Number(brickset));
   }
@@ -151,7 +141,7 @@ async function postAdminReimportInstructions(d: Deps) {
   return { enqueued };
 }
 
-// One address for webapp and app; requireApiAdmin accepts both credentials.
+// One address for webapp and app; the admin guard accepts both credentials.
 async function getAdminJobStatus(d: Deps) {
   return await d.management.priceJobStatus();
 }

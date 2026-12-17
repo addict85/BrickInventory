@@ -1025,6 +1025,18 @@ L2-Massnahmen dort, wo Daten des Kontos liegen (sec17 B-N11):
   greifen kann. Ist sie eingeschaltet, zeigt die App-Übersicht kein Vorschaubild
   (ab Android 13 `setRecentsScreenshotEnabled(false)`, darunter FLAG_SECURE),
   unabhängig von „Vorschau verbergen“.
+  Die Schlüssel von Token und Ablagen hängen an der Gerätesperre, nicht an der App-Sperre
+  (`setUnlockedDeviceRequired` in `core-security/…/TokenVault.kt`): Ohne Displaysperre schützt
+  der Keystore sie nicht vor jemandem, der das entsperrte Gerät in der Hand hat, und die
+  App-Sperre allein hält nur den Blick auf die Oberfläche auf.
+- **Keine Sperrprüfung unter einem privaten Pin**: Gilt der Pin einer eigenen Wurzel (interne
+  CA aus dem QR-Code oder bestätigter Erstkontakt), prüft die App die Kette bis zu ihm ohne
+  Sperrlisten oder OCSP (`isRevocationEnabled = false` in `fitsToPin()`,
+  `core-security/…/PinTrust.kt`); eine interne CA veröffentlicht keine. Ein vom Server
+  zurückgezogenes, aber noch gültiges Zertifikat dieser CA nimmt die App also an, solange
+  seine Kette bis zum Pin reicht. Abhilfe bei Verdacht ist ein neuer Schlüssel der CA
+  (`scripts/setup-ca.sh`) und neues Koppeln; unter einem öffentlichen Pin gilt die
+  Systemprüfung des Geräts.
 - **Release-Signatur** (N5): Der Signierschlüssel liegt als Base64-Secret in der
   GitHub-Environment `release` (`.github/workflows/android-signing.yml`); ein Upload-Schlüssel
   für Play ist wahlweise (Entscheid des Inhabers 08.12.2026: keine Pflicht). Dass der Inhaber
@@ -1138,6 +1150,14 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
   gelöschte Cookies, die App). Bekannte Browser, Passkey, der Freigabelink
   der Mail und „Passwort vergessen“ bleiben offen; die Mail an den Inhaber
   meldet die Grenze.
+- **Bekannte Browser und die Anmeldebremse**: Ein Browser, der sich in den letzten 30 Tagen mit
+  dem Konto angemeldet hat (Geräte-Cookie), ist von der Sperre je Adresse über alle Namen (30 in
+  15 Minuten) und von der wachsenden Wartezeit je Konto ausgenommen (`loginAllowed()` in
+  `src/account/loginLimiter.ts`). Wer das Geräte-Cookie stiehlt, erbt diese Ausnahme; weiter
+  gelten dann die Sperre je Adresse und eingegebenem Namen (5 in 15 Minuten) und die Tagesgrenze
+  von 50 Fehlversuchen, die jeder bekannte Browser für sich zählt. Ein Fremder hinter derselben
+  Adresse (NAT, Proxy) erbt sie nicht. Ablauf:
+  [security-flows.md](security-flows.md#1-anmeldung-im-browser-passwort-totp-passkey).
 - **Passkeys ohne zweiten Faktor**: Ein Konto ohne TOTP kann sich mit Passkey
   ODER Passwort anmelden; der Passkey verschärft die Passwortanmeldung nicht.
   Passkeys brauchen einen Namen in `APP_BASE_URL` (keine IP-Adresse).

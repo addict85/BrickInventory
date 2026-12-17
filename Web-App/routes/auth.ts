@@ -1,6 +1,6 @@
 /** Login, token and profile under /api/v2/auth; the sub-routers from routes/auth/ hang behind it. */
 import { log } from '../src/infra/log';
-import { guardFor } from '../src/account/http/inbox';
+import { accessGuards } from '../src/account/http/inbox';
 import { cookieStaysFrom, sessionCookieName, sessionCookieOptions } from '../src/http/sessionCookie';
 import { login, establishSession, userId, signedInUserId, ipThrottle } from '../src/account/http/login';
 import type { Request, Response } from 'express';
@@ -75,22 +75,20 @@ function loginRejections(refusal: Refusal): never {
 type Deps = Pick<Services, 'settings' | 'mail' | 'account' | 'factors' | 'profile' | 'config' | 'clock'>;
 
 export function buildAuthRouter(d: Deps) {
-  const { requireLoginOrToken } = guardFor(d.account);
-  const router = contractRouter('/api/v2/auth');
+  const router = contractRouter('/api/v2/auth', accessGuards(d.account));
 
   // One guard for session AND token: the app has no session.
-  const requireLogin = requireLoginOrToken;
   router.endpoint('POST /api/v2/auth/login', (req, res) => postAuthLogin(d, req, res));
   router.endpoint('POST /api/v2/auth/logout', (req, res) => postAuthLogout(d, req, res));
   router.endpoint('GET /api/v2/auth/me', (req, res) => getAuthMe(d, req, res));
   router.endpoint('POST /api/v2/auth/rotate-token', ipThrottle(d.account, 'token-rotieren', 120, 60 * 60 * 1000), req =>
     postAuthRotateToken(d, req),
   );
-  router.endpoint('POST /api/v2/auth/token-create', requireLogin, (req, res) => postAuthTokenCreate(d, req, res));
-  router.endpoint('GET /api/v2/auth/profile', requireLogin, req => getAuthProfile(d, req));
-  router.endpoint('PUT /api/v2/auth/profile', requireLogin, (req, res) => putAuthProfile(d, req, res));
-  router.endpoint('DELETE /api/v2/auth/account', requireLogin, (req, res) => deleteAuthAccount(d, req, res));
-  router.endpoint('POST /api/v2/auth/change-password', requireLogin, (req, res) => postAuthChangePassword(d, req, res));
+  router.endpoint('POST /api/v2/auth/token-create', (req, res) => postAuthTokenCreate(d, req, res));
+  router.endpoint('GET /api/v2/auth/profile', req => getAuthProfile(d, req));
+  router.endpoint('PUT /api/v2/auth/profile', (req, res) => putAuthProfile(d, req, res));
+  router.endpoint('DELETE /api/v2/auth/account', (req, res) => deleteAuthAccount(d, req, res));
+  router.endpoint('POST /api/v2/auth/change-password', (req, res) => postAuthChangePassword(d, req, res));
   router.endpoint(
     'POST /api/v2/auth/passkey/login/options',
     ipThrottle(d.account, 'passkey-optionen', 60, 60 * 60 * 1000),

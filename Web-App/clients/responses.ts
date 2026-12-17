@@ -2,6 +2,7 @@
  * (looseObject), because the services deliver more; we check what we use,
  * so a changed response shows up as an error instead of as empty fields. */
 import { z } from 'zod';
+import { reportError } from '../src/infra/error';
 
 const text = z.string().nullable().optional();
 const number = z.number().nullable().optional();
@@ -42,7 +43,7 @@ export const RbSetMinifig = z.looseObject({
 });
 
 export const RbMinifig = z.looseObject({ set_num: text, name: text, set_img_url: text });
-export const RbColor = z.looseObject({ id: z.number(), name: text, rgb: text });
+export const RbColor = z.looseObject({ id: z.number(), name: text, rgb: text, external_ids: foreignNumbers });
 export const RbPartColor = z.looseObject({ part_img_url: text });
 
 /** One page of a list; `next` is the address of the following one. */
@@ -75,4 +76,22 @@ export function checkResponse<T extends z.ZodType>(service: string, schema: T, d
   if (r.success) return r.data;
   const i = r.error.issues[0];
   throw new Error(`${service}: unexpected response (${i?.path.join('.') || '$'}: ${i?.message ?? ''})`);
+}
+
+/** Response: {"detail": "… Expected available in 2 seconds."} */
+export function parseThrottleWait(body: string) {
+  try {
+    const data = typeof body === 'string' ? JSON.parse(body) : body;
+    const match = data?.detail?.match(/(\d+)\s*second/);
+    if (match) return parseInt(match[1], 10) * 1000 + 500;
+  } catch (e) {
+    reportError('quota:read-retry-after', e);
+  }
+  return 5000;
+}
+
+/** The first BrickLink number of a part; Rebrickable returns them as a list. */
+export function firstBlNumber(ext: Record<string, unknown> | null | undefined): string | null {
+  const bl = ext?.BrickLink;
+  return Array.isArray(bl) && bl[0] != null ? String(bl[0]) : null;
 }

@@ -9,19 +9,19 @@
  *   B  amountFromField() without the check for a minus → red: same place (““-5” is not an amount …”)
  *   C  styles.css without the rules for .acq-table select and the wider .acq-wide → red: same place
  *      (selection shortened)
- *   D  unterKauf() returns '' → red: “finances on the phone” (no purchase price below the name)
- *   E  withoutMarket() back to ohneWert() → red: same place (value without “no market price”)
+ *   D  belowPurchase() returns '' → red: “finances on the phone” (no purchase price below the name)
+ *   E  the value cell without the withoutMarket note → red: same place (value without “no market price”)
  *   F  rowsButton() without <span> around the content → red: same place (0 px between “4” and “(Schwarz)”)
  *   G  #add-num again inputmode="numeric" without autocapitalize → red: “set number fields”
  *   H  tile again with bare text “2 Käufe, zuletzt” → red: “tile with several purchases”
  *   I  monitor.js again fmtDate(…, 'zeit') → red: “field errors, amounts, finances on the phone” (“10:03” instead of “morgen 10:03”)
- *   K  legende() again as one sentence without .legend-entry → red: “field errors, amounts, finances on the phone”
+ *   K  legend() again as one sentence without .legend-entry → red: “field errors, amounts, finances on the phone”
  *   L  mobile.css again `.bstat:not(:first-child)::after` → red: “field errors, amounts, finances on the phone” (line starts
  *      with “·”)
  *   M  (08.12.) in @container bar the rule hiding the names removed → red: “200 % Schrift am Telefon”
- *   N  finanzenFehlen() again with “Keine Verbindung” in the cards → red: “finances without connection”;
+ *   N  financeFailed() again with “Keine Verbindung” in the cards → red: “finances without connection”;
  *      since round 24 (14.11.2026): `G('fin-sum').hidden = true` removed → red: same place (“cards without number”)
- *   O  finanzenFehlen() without locking the period buttons → red: same place (buttons operable)
+ *   O  financeFailed() without locking the period buttons → red: same place (buttons operable)
  *   P  #pw-pk again with the long text in the label, without aria-describedby → red: “password change”
  */
 const test = require('node:test');

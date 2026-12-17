@@ -7,6 +7,7 @@ import ch.brickinventoryapp.dataapi.stock.Baseline.WaitingChange
 import ch.brickinventoryapp.dataapi.stock.ReconcileEvent
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.local.StockKind
+import ch.brickinventoryapp.offline.CreatedSet
 import ch.brickinventoryapp.offline.Editing
 import ch.brickinventoryapp.offline.testing.OutboxStorage
 import ch.brickinventoryapp.offline.testing.StorageInventory
@@ -47,6 +48,8 @@ class OutboxDiscardTest {
             brake?.await()
             return SendOutcome.Accepted()
         }
+
+        override suspend fun adopt(set: CreatedSet, area: String) = Unit
     }
 
     private val outbox = OutboxStorage()

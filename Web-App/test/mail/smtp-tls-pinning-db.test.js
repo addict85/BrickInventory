@@ -7,7 +7,7 @@
  * Counter-checks (measured 01.11.2026):
  *   A  mailer.ts at state e21f747 (smtp_insecure_tls switches off) → red: all
  *      cases, first “without PEM …” (delivered unchecked with the legacy setting)
- *   B  pruefeGegenstelle() always delivers undefined → red: “a wrong
+ *   B  checkPeer() (src/mail/transport.ts) always delivers undefined → red: “a wrong
  *      fingerprint aborts” and “without a fingerprint the hostname applies …”
  *   C  `ca` not passed to nodemailer → red: “with PEM it is delivered …”,
  *      “without a fingerprint …” and “the form …”

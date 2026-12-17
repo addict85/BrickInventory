@@ -7,7 +7,7 @@
  * Counter-checks (measured 10.11.2026, each alone, dist rebuilt):
  *   A  in imageProxy.ts PROXY_CACHE_MAX_BYTES to 5 MB → red: “an image exactly at
  *      the limit …” and “an image above the limit …”
- *   B  in verwirf() console.error → console.log or `imgProxyFailures.other++`
+ *   B  in discard() (intoCache()) log.error → console.log or `imgProxyFailures.other++`
  *      removed → red: “an image above the limit …” (without Content-Length)
  *   C  in setImages.ts the console.error for the reason 'too-large' removed → red:
  *      “the local download …”

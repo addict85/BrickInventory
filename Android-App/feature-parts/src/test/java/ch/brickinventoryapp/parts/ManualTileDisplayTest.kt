@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.app
+package ch.brickinventoryapp.parts
 
 import android.content.Context
 import android.os.Looper
@@ -10,7 +10,6 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ApplicationProvider
-import ch.brickinventoryapp.app.testing.Examples
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.parts.ui.screens.MinifigsRoute
@@ -54,7 +53,7 @@ class ManualTileDisplayTest {
     private val before = Locale.getDefault()
     private val ctx: Context = ApplicationProvider.getApplicationContext()
     private val images = SampleImages.loader(ctx)
-    private val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
+    private val world = PartsWorld(ContextTexts(ApplicationProvider.getApplicationContext()))
 
     init { Locale.setDefault(Locale.forLanguageTag("de-CH")) }
 

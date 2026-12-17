@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.state.ui
 
+import ch.brickinventoryapp.model.address.isLocalAddress
 import java.net.InetAddress
 import java.net.URLDecoder
 import java.net.UnknownHostException
@@ -27,6 +28,8 @@ internal fun isShareLink(raw: String): Boolean = raw.regionMatches(0, SHARE_PREF
 /**
  * `brickinventory://share/<host[:port]>?t=<token>[&fp=<fp>]`, built by the web app's guest page. Strict, because
  * the host becomes the server the app talks to: no user info, path or fragment, only `t` and `fp`, each once.
+ * A host on this device or a private network needs `fp`: any app could otherwise aim the guest at the router or
+ * a local service, and the repository counts that root only once it is typed in (ShareRepository.pinPending).
  */
 internal fun parseShare(raw: String): AppLink.Share? {
     val rest = raw.substring(SHARE_PREFIX.length)
@@ -40,6 +43,7 @@ internal fun parseShare(raw: String): AppLink.Share? {
         // A literal '+' is a space to URLDecoder: such an fp then fails the check instead of changing silently.
         runCatching { URLDecoder.decode(encoded, "UTF-8") }.getOrNull()?.takeIf { FINGERPRINT.matches(it) } ?: return null
     }
+    if (fp == null && isLocalAddress(host)) return null
     return AppLink.Share(host, token, fp)
 }
 
@@ -68,7 +72,8 @@ private fun validPort(port: String): Boolean {
 
 private fun ipv4(name: String): Boolean {
     val parts = name.split('.')
-    return parts.size == IPV4_OCTETS && parts.all { it.length in 1..3 && it.toInt() <= OCTET_MAX }
+    // No leading zeros: OkHttp would read `010.0.0.1` as a name, and a resolver may read it as octal.
+    return parts.size == IPV4_OCTETS && parts.all { it.length in 1..3 && (it.length == 1 || it[0] != '0') && it.toInt() <= OCTET_MAX }
 }
 
 /** Only hex digits, colons and dots reach InetAddress, so it parses a literal and never asks a DNS server. */

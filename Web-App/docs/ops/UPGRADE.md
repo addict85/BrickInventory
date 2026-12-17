@@ -135,8 +135,15 @@ ein älteres `./geheimnisse/` siehe [Betriebsnamen](#secrets-ordner).
 Der Schlüssel der verschlüsselten Werte (API-Schlüssel, SMTP-Passwort,
 Gutscheine, zweiter Faktor) liegt in `./keys/data-key`; der Ordner ist
 `DATA_KEY_DIR` in `.env` (Vorgabe `./keys`). Der Dienst `keys` legt ihn
-beim ersten Start an, solange `./data` leer ist. Liegt noch einer in
-`data/.datenschluessel`, nimmt der Start ihn und warnt. Umzug:
+beim ersten Start an, solange `./data` leer ist.
+
+Liegt noch einer in `data/.datenschluessel` (in jeder Sicherung von `data/`),
+kopiert ihn der Dienst `keys` nach `./keys/data-key`, und der Start von `app`
+löscht die Kopie in `data/`. Ohne `compose.yaml` verschiebt der Server ihn
+selbst an den Ort aus `DATA_KEY_FILE` (Vorgabe `keys/data-key`, nur für den
+Besitzer lesbar). Gelingt das nicht — Ordner nur lesbar, Docker-Secret statt
+Datei, Kopie in `data/` nicht löschbar —, verweigert der Server im Betrieb den
+Start. Dann von Hand:
 
 ```
 docker compose down
@@ -144,6 +151,9 @@ mkdir -p keys
 mv data/.datenschluessel keys/data-key
 docker compose up -d
 ```
+
+Mit Docker-Secret (`compose.data-key-secret.yaml`) die Datei als
+`./secrets/data_key` ablegen und `data/.datenschluessel` löschen.
 
 `scripts/backup.sh` nimmt ihn nie ins Archiv; `BACKUP_KEY_TARGET` (früher
 `BACKUP_SCHLUESSEL_ZIEL`, weiter gültig) legt ihn getrennt als `data-key` ab.

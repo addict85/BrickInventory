@@ -6,13 +6,13 @@
  * Counter-checks (measured 09.11.2026, each alone):
  *   A  in cspMessageFree() always true → red: “an address reports at most ten per minute”
  *   B  kurz() without cutting off ?/# → red: “report-uri: rule, target and page …”
- *   C  verstoesse() without the branch for report-to → red: “report-to …”
+ *   C  violations() without the branch for report-to → red: “report-to …”
  *   D  the former shared quota (`&& ++insgesamt <= 60`) back → red:
  *      “many senders …” (60 instead of 70 lines)
  *   E  in cspMessageFree() the summary line deleted → red: “what was throttled …”
- *   F  adresse() replaced by the former ohneAnfrageteil() (free text up to
+ *   F  address() replaced by a version that only strips the query (free text up to
  *      160 characters) → red: “only directives and addresses …”
- *   G  bildansicht() always false → red: “the browser's image view …”
+ *   G  imageView() always false → red: “the browser's image view …”
  *   H  in cspMessageFree() the former split(':').slice(0, 4) instead of
  *      throttleAddress() → red: “shortened IPv6 addresses …” (20 instead of 10 free)
  *   I  (15.12.2026) the old path dropped from the router → red: “the former path /csp-bericht …” (404)

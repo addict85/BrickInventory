@@ -1,4 +1,4 @@
-import { stored } from '../core/storage.js';
+import { stored, tabStored } from '../core/storage.js';
 import { LANG, applyLang, tRaw } from '../../i18n.js';
 import { settingsSnapshot, loggedInAccount } from '../core/state.js';
 import { subscribe } from '../core/events.js';
@@ -112,17 +112,47 @@ export function showUsernames() {
       : loggedInAccount.username;
 }
 
+const SECTION_KEY = 'bim_account_section';
+
 /**
- * Jump bar in the account: the sections stay below each other, the link scrolls there and gives the heading
- * the focus, so that keyboard and screen reader continue there. No hash: that belongs to the router.
+ * The account's chosen section. On a narrow screen (mobile.css) only it shows: with all seven below each
+ * other the page was 3000 px long and the bar cut off its last tabs. Wider, every section stays visible and
+ * the bar only jumps. Kept for this tab, so a reload stays in the section. @param {string | null} id
+ */
+function chooseAccountSection(id) {
+  const tab = G('tab-profile');
+  if (!tab) return;
+  const parts = /** @type {HTMLElement[]} */ ([...tab.querySelectorAll('[data-account-section]')]);
+  const current = parts.find(p => p.dataset.accountSection === id)?.dataset.accountSection;
+  const chosen = current ?? parts[0]?.dataset.accountSection ?? '';
+  for (const p of parts) p.classList.toggle('account-current', p.dataset.accountSection === chosen);
+  for (const l of tab.querySelectorAll('.account-nav a')) {
+    if (l.getAttribute('data-arg') === chosen) l.setAttribute('aria-current', 'true');
+    else l.removeAttribute('aria-current');
+  }
+  tab.dataset.section = chosen;
+  tabStored.set(SECTION_KEY, chosen);
+}
+chooseAccountSection(tabStored.get(SECTION_KEY));
+
+/**
+ * Jump bar in the account (and the background jobs): the link shows its section, scrolls there and gives
+ * the heading the focus, so that keyboard and screen reader continue there. No hash: that belongs to the router.
  * @param {string} id @param {Event} [ev]
  */
 function jumpToAccount(id, ev) {
   ev?.preventDefault();
   const target = G(id);
   if (!target) return;
+  if (target.closest('#tab-profile')) chooseAccountSection(id);
   (target.closest('.ssec') ?? target).scrollIntoView({ block: 'start' });
   target.focus({ preventScroll: true });
+}
+
+/** A section of the account from elsewhere (the devices from the app page). @param {string} id */
+export function openAccountSection(id) {
+  jumpTo('view', 'profile');
+  jumpToAccount(id);
 }
 
 /** @this {HTMLSelectElement} */

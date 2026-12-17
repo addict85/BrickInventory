@@ -18,10 +18,6 @@ export type { Scope } from '../../household';
 
 type PriceRow = { avg_price?: unknown; fetched_at?: string | Date | null } | null | undefined;
 
-/** `string | number` because the setting comes from the database as text;
- * the calculators' `parseInt(String(…))` is therefore load-bearing. */
-export type Hours = string | number;
-
 /** THE condition resolution for a set — one, because several versions of their own
  * had drifted apart. */
 export async function conditionForSet(
@@ -195,15 +191,13 @@ export async function priceOrNone(fetch: Promise<PriceData>): Promise<PriceData 
   }
 }
 
-export const hours = (ttlHours: Hours) => Math.max(1, parseInt(String(ttlHours), 10) || 24);
-
 export async function fetchPrice(
   k: FinancesContext,
   setNumber: string,
   condition: string,
   guideType: string,
   currency: string,
-  ttlHours: Hours,
+  ttl: number,
   pre: { catalog: Map<string, CatalogEntry>; cache: Map<string, CachedSetPriceRow> } | null = null,
 ): Promise<PriceData> {
   // withVersion() on the preloaded path too: the map comes from catalog_cache,
@@ -213,7 +207,6 @@ export async function fetchPrice(
     : await k.catalog.catalogEntry(setNumber);
   if (withoutBricklinkPrice(catalogRow, k.clock.now()))
     return { ...WITHOUT_PRICE, from_cache: true, no_price: true, bl_unknown: true };
-  const ttl = hours(ttlHours);
   const source: PriceSource = {
     name: `Price ${setNumber}`,
     read: c =>
@@ -231,7 +224,7 @@ export async function fetchPrice(
 /** The one TTL of the price cache, global: the refetch job reads it there, and a per-account
  * value made valuation and profit/loss disagree about which prices were still "fresh". */
 export async function priceTtlHours(k: Pick<FinancesContext, 'settings'>): Promise<number> {
-  return hours((await k.settings.globalValue('price_cache_ttl', '24')) || '24');
+  return k.settings.globalSetting('price_cache_ttl');
 }
 
 /** Called with every cache row a value was read from: `stale` asks for a refetch. */

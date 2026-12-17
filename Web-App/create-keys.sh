@@ -57,9 +57,16 @@ fi
 if [ -s "$FILE" ]; then
   echo "[keys] Datenschlüssel vorhanden."
 elif [ -e "$LEGACY_DATA_KEY" ]; then
-  # Two keys would be a start error; the server explains the move.
-  echo "[keys] Alter Schlüssel in data/ gefunden — kein neuer angelegt (UPGRADE.md, Datenschlüssel)."
-  exit 0
+  # data/ is read-only here: the key is copied, and app deletes the identical copy in data/
+  # at its start. A Docker secret is the host's file, only the operator can fill it.
+  case "$FILE" in
+    /run/secrets/*) fail "Der Datenschlüssel liegt in $LEGACY_DATA_KEY, das Docker-Secret $FILE fehlt." \
+      "Die Datei als Secret ablegen und aus data/ löschen (UPGRADE.md#datenschluessel-ort)." ;;
+  esac
+  umask 077
+  cp "$LEGACY_DATA_KEY" "$FILE.new"
+  mv "$FILE.new" "$FILE"
+  echo "[keys] Datenschlüssel aus data/ nach $FILE übernommen; app löscht die Kopie in data/ beim Start."
 else
   for other in "$LEGACY_DIR/datenschluessel" "$DIR/datenschluessel" "$DIR/data-key"; do
     [ "$other" = "$FILE" ] || [ ! -e "$other" ] \

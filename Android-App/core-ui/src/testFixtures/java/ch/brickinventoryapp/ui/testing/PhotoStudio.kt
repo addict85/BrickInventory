@@ -1,6 +1,9 @@
 package ch.brickinventoryapp.ui.testing
 
+import android.annotation.SuppressLint
+import android.app.Activity
 import android.graphics.Canvas
+import android.graphics.Rect
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
@@ -24,9 +27,15 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.core.graphics.createBitmap
+import androidx.window.layout.FoldingFeature
+import androidx.window.layout.WindowInfoTracker
+import androidx.window.layout.WindowInfoTrackerDecorator
+import androidx.window.layout.WindowLayoutInfo
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import com.github.takahirom.roborazzi.captureRoboImage
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertTrue
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
@@ -106,6 +115,30 @@ class PhotoStudio(
         settle("$name (shown)", ready, condition)
         compose.waitForIdle()
     }
+
+    /**
+     * The window as a foldable half opened with the fold across its middle (tabletop posture). Every
+     * WindowInfoTracker reports that fold until [flat]; call it in @After.
+     */
+    // The decorator is the hook androidx.window's own test rule uses; a fixture shared by every photo test can't
+    // be a JUnit rule of each test, and it never reaches the app.
+    @SuppressLint("RestrictedApi")
+    fun halfOpened() {
+        WindowInfoTracker.overrideDecorator(object : WindowInfoTrackerDecorator {
+            override fun decorate(tracker: WindowInfoTracker): WindowInfoTracker = object : WindowInfoTracker {
+                // The screen's size, not the view's: the view is not laid out yet when the gallery first asks.
+                override fun windowLayoutInfo(activity: Activity): Flow<WindowLayoutInfo> {
+                    val screen = activity.resources.displayMetrics
+                    val middle = screen.heightPixels / 2
+                    return flowOf(WindowLayoutInfo(listOf(TabletopFold(Rect(0, middle, screen.widthPixels, middle)))))
+                }
+            }
+        })
+    }
+
+    /** Back to a window without a fold. */
+    @SuppressLint("RestrictedApi")
+    fun flat() = WindowInfoTracker.reset()
 
     /** The language before loading: a ViewModel that forms its sentence while loading uses it. */
     fun germanBeforeLoading() {
@@ -222,6 +255,8 @@ class PhotoStudio(
             "tablet" to "w1280dp-h800dp-land-xhdpi",
             "narrow" to "w360dp-h740dp-port-xxhdpi",
             "landscape" to "w891dp-h411dp-land-xxhdpi",
+            // A book-style foldable's inner screen turned so the hinge runs across ([halfOpened]).
+            "tabletop" to "w701dp-h841dp-port-xhdpi",
             // Store listing (PlayStorePhotoTest): Play takes 9:16 and sides at most twice the other.
             "store-phone" to "w411dp-h731dp-port-xxhdpi",
             "store-tablet7" to "w600dp-h960dp-port-xhdpi",
@@ -231,6 +266,14 @@ class PhotoStudio(
         /** The name with `-font200` at large font, otherwise as it is. */
         fun level(name: String, font: Float) = if (font == 2f) "$name-font200" else name
     }
+}
+
+/** A fold across the window, half opened (which counts as separating): what a book-style foldable reports on a table. */
+private class TabletopFold(override val bounds: Rect) : FoldingFeature {
+    override val isSeparating: Boolean get() = true
+    override val occlusionType: FoldingFeature.OcclusionType get() = FoldingFeature.OcclusionType.NONE
+    override val orientation: FoldingFeature.Orientation get() = FoldingFeature.Orientation.HORIZONTAL
+    override val state: FoldingFeature.State get() = FoldingFeature.State.HALF_OPENED
 }
 
 /** The design as in the photo's name: the English enum name (`color-fan`), not the stored identifier. */

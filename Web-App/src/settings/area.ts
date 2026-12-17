@@ -3,6 +3,7 @@ import { Compartments } from '../infra/cache';
 import * as settings from './settings';
 import * as userSetting from './userSetting';
 import { access, type SettingsDependencies, type SettingsContext } from './context';
+import type { TypedGlobalKey } from './registry';
 
 export type { SettingsDependencies, SettingsContext } from './context';
 
@@ -37,6 +38,8 @@ export function createSettings(a: Omit<SettingsDependencies, 'compartments'>, in
         (uid: number, key: string): Promise<string | null | undefined>;
         <T>(uid: number, key: string, fallback: T): Promise<string | T>;
       },
+      // Explicit: bound() would erase the key's type parameter.
+      globalSetting: <K extends TypedGlobalKey>(key: K) => settings.globalSetting(k, key),
       globalValue: (<T>(key: string, fallback?: T) => settings.getGlobalSetting(k, key, fallback)) as {
         (key: string): Promise<string | null>;
         <T>(key: string, fallback: T): Promise<string | T>;

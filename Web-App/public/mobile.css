@@ -793,6 +793,27 @@
   #tab-parts:has(#parts-view option[value="table"]:checked) .part-card .part-qty { margin: 0; }
 }
 
+/* Sets as a compact list, the phone's default (collection.js): one row of about 6 rem instead of a 25 rem
+   tile, so a screen shows six sets instead of two. The theme lids give way, they were half the row. */
+@media (max-width: 640px) {
+  #tab-gallery .filter-bar > .vtgl { display: flex; flex: none; }
+  #gallery .sc { contain-intrinsic-size: auto 25rem; }
+  #gallery .sgrid.set-rows { grid-template-columns: minmax(0, 1fr); gap: .4rem; padding-top: 0; }
+  #gallery .set-rows .sc { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); column-gap: .75rem; align-items: center;
+    padding: .45rem .6rem; overflow: hidden; contain-intrinsic-size: auto 6rem; }
+  #gallery .set-rows .sc::before, #gallery .set-rows .sc::after { display: none; }
+  #gallery .set-rows .sc > .sci { width: 3.5rem; height: 3.5rem; min-height: 0; aspect-ratio: 1; margin: 0; border: 0; border-radius: 6px; }
+  #gallery .set-rows .sc > .sci img { padding: 2px; }
+  #gallery .set-rows .sc > .scb { padding: 0; min-width: 0; }
+  #gallery .set-rows .sname { -webkit-line-clamp: 1; line-clamp: 1; margin-bottom: 2px; }
+  #gallery .set-rows .smeta { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
+  #gallery .set-rows .smeta-text { -webkit-line-clamp: 1; line-clamp: 1; width: auto; flex: 1 1 8rem; min-width: 0; }
+  #gallery .set-rows .sbadges { min-height: 0; }
+  #gallery .set-rows .tile-date { display: none; }
+  #gallery .set-rows .price-badge { margin-top: .15rem; padding: 0; background: none; }
+  #gallery .set-rows .price-badge .price-kind { flex: 0 0 auto; }
+}
+
 /* Room at the end of the page for "back to top" (and the add button below it): the last line scrolls out
    above both instead of staying covered. Last in the file, so it wins over the padding rules above. */
 @media (max-width: 640px) {

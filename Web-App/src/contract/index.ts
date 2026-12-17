@@ -69,6 +69,9 @@ export type Input<K extends Key> = Part<K, 'input'>;
 /** The checked query; empty without a schema, reading there is a translation error. */
 export type Query<K extends Key> = Part<K, 'query'>;
 
+/** Who reaches the route (base.ts `Access`); the router derives the request type of its handler from it. */
+export type AccessOf<K extends Key> = (typeof CONTRACT)[K]['access'];
+
 export function routeFor(key: string): Route | undefined {
   return Object.hasOwn(CONTRACT, key) ? (CONTRACT as Record<string, Route>)[key] : undefined;
 }
