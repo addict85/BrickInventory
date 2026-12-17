@@ -39,5 +39,5 @@ names the former code term; user-facing texts stay German in `values-de/strings.
 ## Generated contract
 
 `core-contract/…/ContractSets.kt` and one file per further OpenAPI tag are generated from API v2 (`Web-App/docs/openapi-v2.json`,
-Web-App/scripts/contract-kotlin-dtos.js) and are English like the rest of the source;
+Web-App/scripts/generate/contract-kotlin-dtos.js) and are English like the rest of the source;
 `@SerialName` holds the wire names. German names are a review rule.

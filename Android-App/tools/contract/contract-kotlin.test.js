@@ -1,6 +1,6 @@
 /**
  * The app's side of the contract: its Retrofit interfaces and shared/app-interface.json are generated
- * from the contract and the route list app-api.json (Web-App/scripts/contract-kotlin-api.js), and the
+ * from the contract and the route list app-api.json (Web-App/scripts/generate/contract-kotlin-api.js), and the
  * generator refuses what the contract does not have. The error codes are the one list still written
  * by hand in Kotlin.
  *
@@ -24,7 +24,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ANDROID = path.join(__dirname, '..', '..');
-const api = require(path.join(ANDROID, '..', 'Web-App', 'scripts', 'contract-kotlin-api.js'));
+const api = require(path.join(ANDROID, '..', 'Web-App', 'scripts', 'generate', 'contract-kotlin-api.js'));
 // The contract as the server publishes it (npm run contract).
 const doc = JSON.parse(fs.readFileSync(path.join(ANDROID, '..', 'Web-App', 'docs', 'openapi-v2.json'), 'utf8'));
 const spec = () => JSON.parse(fs.readFileSync(api.SPEC, 'utf8'));

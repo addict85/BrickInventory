@@ -60,7 +60,7 @@ Stichtag, und das Abbild muss ihn enthalten.
 ## Zwei Schema-Abbilder
 
 Beide Dateien entstehen mit einem Befehl aus einer frisch aufgebauten Datenbank
-(`npm run build && npm run schema:snapshot`, `scripts/schema-snapshot.js`) und
+(`npm run build && npm run schema:snapshot`, `scripts/generate/schema-snapshot.js`) und
 werden nie von Hand bearbeitet:
 
 | Datei | Wozu | Woraus | Geprüft durch |
@@ -106,11 +106,11 @@ umgeformt), keine Sicherung der Installation: Sie liegen in derselben Datenbank
 und gehen mit ihr verloren. Sie haben Zeilenschutz ohne Policy, nur die
 Systemrolle und die Eigentümerin lesen sie.
 
-## Sicherung der Installation (`scripts/backup.sh`)
+## Sicherung der Installation (`scripts/ops/backup.sh`)
 
-`scripts/backup.sh` schreibt einen `pg_dump` und `data/` verschlüsselt nach
+`scripts/ops/backup.sh` schreibt einen `pg_dump` und `data/` verschlüsselt nach
 `./backups/`. Vor einem Update von Hand oder per Cron (Beispiel im Kopf des
-Skripts); `scripts/restore.sh` spielt ihn zurück. Das Skript läuft auf dem
+Skripts); `scripts/ops/restore.sh` spielt ihn zurück. Das Skript läuft auf dem
 Host gegen den Dienst `postgres` (`docker compose exec`): Das App-Image enthält
 kein `pg_dump`, und ein Schlüssel für die Verschlüsselung gehört nicht in den
 Container. Deshalb ruft der Einstiegspunkt es nicht selbst auf; die automatische

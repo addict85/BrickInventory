@@ -32,7 +32,7 @@ export interface Route {
    * this body, so an offline edit cannot silently overwrite a newer one (editConflict). */
   precondition?: z.ZodType;
   /** Who calls the route, when not both apps: a function only one app has (setup, device key), or `ops`
-   * for monitoring and the operator's scripts. scripts/contract-usage.js holds it against the clients' code. */
+   * for monitoring and the operator's scripts. scripts/generate/contract-usage.js holds it against the clients' code. */
   clients?: readonly Client[];
   /** Kept only for released clients; the text says what replaces it and when it goes. No client may call it. */
   deprecated?: string;

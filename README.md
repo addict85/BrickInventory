@@ -85,28 +85,28 @@ cd BrickInventory/Web-App
 cp .env.example .env
 echo BRICK_HOST=nas.example.lan >> .env   # Name oder IP-Adresse des Servers
 echo UPSTREAM_PROXY=none >> .env   # oder die Adresse eines Proxys davor (README, „Proxy vor Caddy“)
-sh scripts/setup-secrets.sh      # Sitzungsgeheimnis und DB-Passwörter nach ./secrets/
-sudo sh scripts/setup-ca.sh          # eigene CA, die nur für BRICK_HOST gilt
-sh scripts/check-image.sh               # Signatur prüfen, Image als Digest in .env, pull (braucht cosign)
+sh scripts/ops/setup-secrets.sh      # Sitzungsgeheimnis und DB-Passwörter nach ./secrets/
+sudo sh scripts/ops/setup-ca.sh          # eigene CA, die nur für BRICK_HOST gilt
+sh scripts/ops/check-image.sh               # Signatur prüfen, Image als Digest in .env, pull (braucht cosign)
 docker compose up -d
 docker compose logs migration | grep "Erstes Administratorkonto"   # wo das Startpasswort von admin steht
 ```
 
 → `https://<BRICK_HOST>` (Port 80 leitet um). Das Wurzelzertifikat der eigenen
 CA liegt unter `https://<BRICK_HOST>/ca.crt` (die Warnung einmal bestätigen); vor dem Installieren auf einem
-Gerät den Fingerabdruck vergleichen, den `scripts/setup-ca.sh` ausgibt.
+Gerät den Fingerabdruck vergleichen, den `scripts/ops/setup-ca.sh` ausgibt.
 
 - **Öffentlicher Name statt eigener CA:** `BRICK_TLS=acme` (und optional
-  `ACME_EMAIL`) in `.env`; `scripts/setup-ca.sh` entfällt, das Zertifikat
+  `ACME_EMAIL`) in `.env`; `scripts/ops/setup-ca.sh` entfällt, das Zertifikat
   kommt von Let's Encrypt.
 - **Geheimnisse** stehen nicht in `.env`, sondern als Dateien in
   `./secrets/` und gehen als Docker-Secrets in die Container.
 - **Das Image** zieht compose nur als Digest aus `BRICK_IMAGE`; das trägt
-  `scripts/check-image.sh` nach bestandener Signaturprüfung ein (cosign
+  `scripts/ops/check-image.sh` nach bestandener Signaturprüfung ein (cosign
   muss installiert sein).
 - **Selbst bauen** statt ziehen: `BRICK_IMAGE=brickinventory:lokal` in `.env`,
   dann `docker compose up -d --build`.
-- **Update:** `sh scripts/check-image.sh && docker compose up -d`; vorher
+- **Update:** `sh scripts/ops/check-image.sh && docker compose up -d`; vorher
   `Web-App/docs/ops/UPGRADE.md` lesen.
 
 Das Passwort des Kontos `admin` steht nur beim allerersten Start im Protokoll
@@ -129,7 +129,7 @@ Bildverarbeitung fiele still auf den langsamen Rückfall zurück.
 
 Jedes veröffentlichte Image ist mit [cosign](https://docs.sigstore.dev/)
 signiert (keyless, aus dem Workflow `docker-publish.yml` auf `main`).
-`scripts/check-image.sh` prüft das vor jeder Übernahme; von Hand:
+`scripts/ops/check-image.sh` prüft das vor jeder Übernahme; von Hand:
 
 ```bash
 cosign verify addict85/brickinventory:latest \

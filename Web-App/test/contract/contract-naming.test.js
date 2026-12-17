@@ -1,5 +1,5 @@
 /**
- * The naming check of `npm run contract` (scripts/contract-naming.js) on planted documents: a
+ * The naming check of `npm run contract` (scripts/generate/contract-naming.js) on planted documents: a
  * camelCase field is named with where it stands, a deprecated one and an allowed one pass, and an
  * allowed name that no longer occurs is named too.
  *
@@ -35,7 +35,7 @@ test('a deprecated field passes', () => {
 
 test('an allowed name passes; one that no longer occurs is named', () => {
   assert.deepEqual(namingViolations(doc({ jobId: {} }), { jobId: 'app', gone: 'app' }, {}), [
-    'gone is allowed in scripts/contract-naming.js but no longer in the contract',
+    'gone is allowed in scripts/generate/contract-naming.js but no longer in the contract',
   ]);
 });
 
@@ -43,6 +43,6 @@ test('a German enum value is named, an allowed one passes', () => {
   const values = { confidence: { enum: ['mapped', 'zuordnung_unbekannt'] }, type: { enum: ['set', 'teil'] } };
   assert.deepEqual(namingViolations(doc(values), {}, { teil: 'app', figur: 'app' }), [
     'enum value zuordnung_unbekannt is German (GET /api/v2/things, Nested)',
-    'enum value figur is allowed in scripts/contract-naming.js but no longer in the contract',
+    'enum value figur is allowed in scripts/generate/contract-naming.js but no longer in the contract',
   ]);
 });

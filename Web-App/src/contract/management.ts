@@ -142,7 +142,7 @@ export const DbPool = z.looseObject({ total: whole, idle: whole, waiting: whole,
 
 export const CacheStatsResponse = z.looseObject({
   db_pool: DbPool,
-  /** When scripts/backup.sh last finished (its marker in the data folder); null without one. */
+  /** When scripts/ops/backup.sh last finished (its marker in the data folder); null without one. */
   last_backup_at: time.nullable(),
   success: z.boolean(),
   prices: z.number().int(),

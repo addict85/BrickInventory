@@ -1,5 +1,5 @@
 /**
- * scripts/check-comment-symbols.js on planted files: a name in a comment must exist as code somewhere;
+ * scripts/checks/check-comment-symbols.js on planted files: a name in a comment must exist as code somewhere;
  * names in code, tests and SQL count as known, names that only occur in comments do not.
  *
  * Counter-checks (measured 12.12.2026, each alone):

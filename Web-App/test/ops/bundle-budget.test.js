@@ -1,5 +1,5 @@
 /**
- * The size budget of the delivered page and bundles (scripts/check-bundle-size.js, part of npm run
+ * The size budget of the delivered page and bundles (scripts/checks/check-bundle-size.js, part of npm run
  * lint) fails as soon as one entry outgrows it or has no budget at all.
  *
  * Counter-checks (12.12.2026, each alone):
@@ -15,7 +15,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
-const SCRIPT = path.join(__dirname, '..', '..', 'scripts', 'check-bundle-size.js');
+const SCRIPT = path.join(__dirname, '..', '..', 'scripts', 'checks', 'check-bundle-size.js');
 const ENTRIES = ['page', 'startupJs', 'largestChunk', 'shareBundle', 'guestViewer', 'styles', 'largestLocale'];
 
 /** Runs the check against a budget file with these entries. @param {Record<string, number>} budget */

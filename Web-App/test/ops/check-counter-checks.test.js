@@ -1,5 +1,5 @@
 /**
- * scripts/check-counter-checks.js on planted test files: a quote after the word red must name a test or an
+ * scripts/checks/check-counter-checks.js on planted test files: a quote after the word red must name a test or an
  * assertion message of the file (or of the file the item names); a renamed test is reported.
  *
  * Counter-checks (measured 11.12.2026, each alone):

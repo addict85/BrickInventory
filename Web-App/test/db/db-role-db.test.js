@@ -58,8 +58,8 @@
  *      “new installation” (no message “Die Datenbank ist leer …”)
  *   V  in startup/migrate.ts the check changeMaySchema() deleted →
  *      red: “… open migrations” (the service reports success as runtime role)
- *   W  in scripts/separate-roles.sh `docker compose run --rm db-roles`
- *      deleted → red: “scripts/separate-roles.sh converts …”
+ *   W  in scripts/ops/separate-roles.sh `docker compose run --rm db-roles`
+ *      deleted → red: “scripts/ops/separate-roles.sh converts …”
  *   X  TRUNCATE added for the runtime role → red: “… may not DROP …”
  *      (Missing expected rejection: TRUNCATE wanted)
  *   Y  in cleanOldBackupsOn the emptying for foreign copies deleted →
@@ -72,7 +72,7 @@
  *   AA the system role NOBYPASSRLS → red: “existing installation”
  *      (rolbypassrls) and “row security applies …” (system role sees 0)
  *   AB `from_file DB_SYSTEM_PASSWORD` deleted → red: “passwords from
- *      files” and “scripts/separate-roles.sh …” (DB_SYSTEM_PASSWORD missing)
+ *      files” and “scripts/ops/separate-roles.sh …” (DB_SYSTEM_PASSWORD missing)
  *   AC privileges granted only to the runtime role → red: “runtime
  *      and system role may …” and “row security applies …” (permission denied)
  *
@@ -1058,7 +1058,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
 
   // `docker` is a stand-in: db-roles and migration really run against the test DB.
   await t.test(
-    'scripts/separate-roles.sh converts an installation with the app role as owner, repeatable',
+    'scripts/ops/separate-roles.sh converts an installation with the app role as owner, repeatable',
     async tt => {
       const fsm = require('node:fs'),
         osm = require('node:os');
@@ -1104,7 +1104,7 @@ esac
         { mode: 0o755 },
       );
       const run = () =>
-        spawnSync('sh', [path.join(ROOT, 'scripts', 'separate-roles.sh')], {
+        spawnSync('sh', [path.join(ROOT, 'scripts', 'ops', 'separate-roles.sh')], {
           cwd: location,
           encoding: 'utf8',
           env: {

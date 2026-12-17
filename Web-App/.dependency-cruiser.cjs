@@ -1,7 +1,7 @@
 // Layer and import rules of the server and the UI (npm run deps). A dependency that breaks one is
 // rejected here instead of by a regex in a test; docs/architecture.md describes the layers.
 const path = require('node:path');
-const { LEVELS, FINANCE_LAYERS } = require('./scripts/layers');
+const { LEVELS, FINANCE_LAYERS } = require('./scripts/checks/layers');
 
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const areaPath = a => (a.endsWith('.ts') ? `^${esc(a)}$` : `^${esc(a)}/`);
@@ -65,7 +65,7 @@ const config = {
     },
     {
       name: 'no-orphans',
-      comment: 'A module without imports either way is dead; unused exports and files: scripts/check-unused.js (knip).',
+      comment: 'A module without imports either way is dead; unused exports and files: scripts/checks/check-unused.js (knip).',
       severity: 'error',
       from: {
         orphan: true,

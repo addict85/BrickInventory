@@ -21,7 +21,7 @@
 	}
 	# A device that comes by IP address sends no name (SNI).
 	default_sni {$BRICK_HOST}
-	# With an own CA (./caddy/ca, scripts/setup-ca.sh) the start script in compose.yaml
+	# With an own CA (./caddy/ca, scripts/ops/setup-ca.sh) the start script in compose.yaml
 	# inserts root and intermediate here.
 	pki {
 		ca local {

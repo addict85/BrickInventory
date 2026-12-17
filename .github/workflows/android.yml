@@ -49,11 +49,11 @@ jobs:
               - 'shared/**'
               - 'Web-App/public/i18n.js'
               - 'Web-App/src/contract/**'
-              - 'Web-App/scripts/generate-design-tokens.js'
-              - 'Web-App/scripts/generate-word-lists.js'
-              - 'Web-App/scripts/generate-password-rule.js'
-              - 'Web-App/scripts/contract-kotlin-*.js'
-              - 'Web-App/scripts/contract-usage.js'
+              - 'Web-App/scripts/generate/generate-design-tokens.js'
+              - 'Web-App/scripts/generate/generate-word-lists.js'
+              - 'Web-App/scripts/generate/generate-password-rule.js'
+              - 'Web-App/scripts/generate/contract-kotlin-*.js'
+              - 'Web-App/scripts/generate/contract-usage.js'
               - 'Web-App/docs/openapi-v2.json'
               - '.github/workflows/android*.yml'
               - '.github/actions/android-setup/**'
@@ -221,13 +221,13 @@ jobs:
         run: node --test ../Android-App/tools/contract/*.test.js ../Android-App/tools/*.test.js
       # A Kotlin change alone can stop a call; shared/api-usage.json and the routes' clients must follow.
       - name: Routennutzung beider Apps aktuell
-        run: node scripts/contract-usage.js --check
+        run: node scripts/generate/contract-usage.js --check
       - name: Erzeugte Design-Tokens aktuell
-        run: node scripts/generate-design-tokens.js --check
+        run: node scripts/generate/generate-design-tokens.js --check
       - name: Erzeugte Farb- und Kategoriewörter aktuell
-        run: node scripts/generate-word-lists.js --check
+        run: node scripts/generate/generate-word-lists.js --check
       - name: Erzeugte Passwort-Mindestlänge aktuell
-        run: node scripts/generate-password-rule.js --check
+        run: node scripts/generate/generate-password-rule.js --check
 
   # Hilt, Room with SQLCipher and the Keystore run only on Android: an emulator Gradle creates.
   device-tests:

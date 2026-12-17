@@ -34,7 +34,7 @@ fremde Namen.
 
 Seit dem 10.12.2026 (Entscheid des Nutzers) sind auch die Umgebungsvariablen und
 `.env.example` englisch. Ein deutscher Name von früher gilt als Ausweichname weiter
-(`setting` in `scripts/env-setting.sh`, `RENAMED_VARIABLES` im Server, `${NEU:-${ALT}}`
+(`setting` in `scripts/ops/env-setting.sh`, `RENAMED_VARIABLES` im Server, `${NEU:-${ALT}}`
 in `compose.yaml`). Jede Einstellung geht über `.env`; `compose.yaml` muss der
 Betreiber nie anpassen.
 

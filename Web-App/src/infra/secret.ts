@@ -140,7 +140,7 @@ export function dataKey(): Buffer {
 }
 
 /** The previous key of a rotation: what only it opens stays readable until startup
- * rewrites it (scripts/rotate-data-key.sh). Missing file: no rotation. */
+ * rewrites it (scripts/ops/rotate-data-key.sh). Missing file: no rotation. */
 export function oldKey(): Buffer | null {
   if (S.previous !== undefined) return S.previous;
   const k = config();

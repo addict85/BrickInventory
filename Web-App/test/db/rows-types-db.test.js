@@ -1,15 +1,15 @@
 /**
- * db/rows.ts (scripts/row-types.js) binds the row types of the repositories to the
+ * db/rows.ts (scripts/generate/row-types.js) binds the row types of the repositories to the
  * schema. Checked against the real database: every table and column including NULL stands there
  * like this, and every column type arrives via the access (createDb) as the JavaScript type
  * the file promises.
  *
  * Counter-checks (14.11.2026, each on its own):
- *   A  in scripts/row-types.js `numeric` under 'string' instead of 'number' → red: “every
+ *   A  in scripts/generate/row-types.js `numeric` under 'string' instead of 'number' → red: “every
  *      column type arrives …” (numeric(12,4): expected string, came number)
  *   B  the NUMERIC reader deleted in db/database.ts → red: the same place, reversed
  *   C  a column of price_cache deleted in db/rows.ts → red: “db/rows.ts is generated”
- *      (the call `scripts/row-types.js --check` ends with 1)
+ *      (the call `scripts/generate/row-types.js --check` ends with 1)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -55,9 +55,13 @@ function kind(v) {
 }
 
 test('db/rows.ts is generated and matches the schema', () => {
-  const r = spawnSync(process.execPath, [path.join(__dirname, '..', '..', 'scripts', 'row-types.js'), '--check'], {
-    encoding: 'utf8',
-  });
+  const r = spawnSync(
+    process.execPath,
+    [path.join(__dirname, '..', '..', 'scripts', 'generate', 'row-types.js'), '--check'],
+    {
+      encoding: 'utf8',
+    },
+  );
   assert.equal(r.status, 0, r.stderr + r.stdout);
 });
 

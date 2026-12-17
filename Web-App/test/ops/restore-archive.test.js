@@ -1,6 +1,6 @@
 /**
- * scripts/restore.sh only unpacks a data archive if it consists of files and
- * folders under data/ (scripts/check-archive.sh). The real
+ * scripts/ops/restore.sh only unpacks a data archive if it consists of files and
+ * folders under data/ (scripts/ops/check-archive.sh). The real
  * script runs with a valid dump: a malicious archive aborts BEFORE the
  * confirmation prompt, a good one gets as far as the prompt (ended there with „nein",
  * docker is never reached).
@@ -22,7 +22,7 @@ const zlib = require('node:zlib');
 const { spawnSync, execFileSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..', '..');
-const RESTORE = path.join(ROOT, 'scripts', 'restore.sh');
+const RESTORE = path.join(ROOT, 'scripts', 'ops', 'restore.sh');
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'restore-archiv-'));
 test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));

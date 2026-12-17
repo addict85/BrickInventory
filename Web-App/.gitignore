@@ -24,12 +24,12 @@ public/share.html.*.tmp
 /data/
 /keys/
 schluessel/
-# Docker-Secrets (scripts/setup-secrets.sh) und Empfänger der Sicherung
+# Docker-Secrets (scripts/ops/setup-secrets.sh) und Empfänger der Sicherung
 geheimnisse/
 secrets/
 backup-empfaenger.txt
 backup-recipients.txt
-# Standardziel von scripts/backup.sh: Dumps samt Schlüsselkopie
+# Standardziel von scripts/ops/backup.sh: Dumps samt Schlüsselkopie
 backups/
 pgdata/
 pgdata18/

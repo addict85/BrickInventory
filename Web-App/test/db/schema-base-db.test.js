@@ -188,7 +188,7 @@ test('db/base.sql is generated, not written', { concurrency: 1, timeout: 180_000
   });
 
   await t.test('db/base.sql is an unchanged image of the database it creates', async tt => {
-    const sk = require(path.join(ROOT, 'scripts', 'schema-snapshot.js'));
+    const sk = require(path.join(ROOT, 'scripts', 'generate', 'schema-snapshot.js'));
     const createdWith = Number((file.match(/^-- Generated with pg_dump (\d+)\./m) || [])[1]);
     let now = null;
     try {
