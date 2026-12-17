@@ -1434,6 +1434,8 @@ p.mon-quiet{margin:0 0 .35rem}
    above the meta block, so year, badges and price line up across a row. */
 :is(#gallery,#catalog-grid) .sc{display:flex;flex-direction:column}
 :is(#gallery,#catalog-grid) .sc > .scb{flex:1 1 auto;display:flex;flex-direction:column}
+/* The image keeps its frame: in a column flex box it shrank when a card's text ran long (wider fonts). */
+:is(#gallery,#catalog-grid) .sc > .sci{flex-shrink:0}
 :is(#gallery,#catalog-grid) .sname{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
 :is(#gallery,#catalog-grid) .smeta{flex-direction:column;align-items:flex-start;gap:4px;margin-top:auto}
 /* Long themes wrap instead of being cut: neither keyboard nor phone sees the title tooltip.
