@@ -1,7 +1,5 @@
-/** The forced first-run chain (start password → own password → second factor) counts the login
- * or password change it just did as the step-up proof of the next forced step: asking for the
- * password a minute after typing it proves nothing new. Narrow on purpose: browser session only,
- * one named step, used once, five minutes (docs/SICHERHEIT.md "Step-up"). */
+/** In the forced first-run chain the login or password change just made proves the next step: asking
+ * for the password a minute later proves nothing. Browser session, one named step, once, five minutes. */
 import type { Request } from 'express';
 
 const ONBOARDING_GRACE_MS = 5 * 60_000;

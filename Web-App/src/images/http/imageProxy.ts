@@ -287,12 +287,9 @@ async function setImageFromCache(d: ImageServices, url: string, setNumber: strin
   reserveOnce(d, url, setNumber);
 }
 
-/** A set image including preview belongs in images/sets; the image job fetches it
- * as soon as it was requested once via the proxy. images/sets applies to all accounts and has
- * no cap: store and reserve only for a set in the account's scope, otherwise an account would
- * fill the disk with invented numbers. If only the preview is left in the cache (maintenance
- * deletes the unused original after 30 days), the proxy fetches the original anew: the CDN
- * rejects the image job's fetch with its own identifier. */
+/** Set images and previews go to images/sets for all accounts without a cap, so only sets in the
+ * account's scope are stored, or invented numbers would fill the disk. With only the preview left the
+ * proxy fetches the original again, since the CDN rejects the image job's identifier. */
 async function setImagePlan(d: ImageServices, uid: number, url: string, cacheFile: string) {
   const setNumber = setNumberFromImageAddress(String(url || ''));
   const setMissing = setNumber ? await setImageMissing(d, setNumber, url) : false;

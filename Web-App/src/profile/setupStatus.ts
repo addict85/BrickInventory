@@ -33,11 +33,8 @@ const cached = (k: ProfileContext) =>
     return m;
   });
 
-/** An error while checking is itself information: the row then reads "missing",
- * `degraded` names the part and the log the reason.
- * Without admin (`isAdmin: false`) the base URL and initial password are left out: a visitor
- * who only reaches the page should not learn that an account still carries the initial password.
- * Both responses are cached separately, or the public page would see the admin's. */
+/** A failed check reads "missing", `degraded` names the part. Without admin, base URL and initial
+ * password stay out; both answers are cached apart. */
 export function setupStatus(k: ProfileContext, { isAdmin = false } = {}): Promise<SetupStatusResponse> {
   const now = k.clock.now();
   const _cached = cached(k);

@@ -1,7 +1,5 @@
-/** Android key attestation of the device key: the chain proves that the
- * key was created in the TEE or StrongBox, signs only after device unlock and
- * belongs to our app. Without it a stolen token could register a software key
- * and pass the step guard without unlock. */
+/** The attestation chain proves the key lives in TEE or StrongBox, signs only after unlock and is our
+ * app's; without it a stolen token could register a software key. */
 import { X509Certificate, type KeyObject } from 'node:crypto';
 import { TheError, expect, children, readWhole, type Tlv, UNIVERSAL, theNumber } from './der';
 

@@ -16,10 +16,8 @@ interface EntryState {
 }
 
 /**
- * Refuses an edit made on an older version (If-Match) when it would overwrite something. A positive
- * quantity_delta adds up on any version, and its price and condition land on the new acquisition;
- * a value that already stands there loses nothing. [edit] null is a delete, which always overwrites.
- * Without the entry the route answers 404 as before.
+ * Refuses a stale If-Match only when it would overwrite something: a positive quantity_delta adds up on
+ * any version. A null [edit] is a delete and always overwrites; a missing entry is still a 404.
  */
 async function requireVersion(
   expected: string | null,
@@ -44,10 +42,8 @@ export interface VersionedEntry {
 }
 
 /**
- * The check needs the list row, whose price cache a transaction's context cannot ask; so it runs first,
- * and [write] confirms the version it judged on the row it locks (stillAt), all in its transaction.
- * When another write landed in between, check and write run again; after three moves the newest
- * state goes back as a conflict instead of waiting on a row that keeps changing.
+ * The check needs the list row's price cache, so it runs first and [write] confirms the version on the
+ * row it locks; after three moves the newest state goes back as a conflict.
  */
 export async function withVersionCheck<T>(
   ifMatch: IfMatch | null,

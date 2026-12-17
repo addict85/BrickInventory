@@ -1,7 +1,5 @@
-/** The inventory's published read port: its tables (holdings, acquisitions, storage locations) as
- * subqueries with fixed columns, and the quantity rules derived from them. Whoever restructures a table
- * adjusts this file, not every reader; areas above import it, areas below declare the shape in their
- * readContract.ts and get it injected (startup/wiring.ts). Without `accounts` all accounts apply. */
+/** The inventory's tables as subqueries with fixed columns plus the quantity rules, so a restructured
+ * table changes this file, not every reader. Without `accounts` all accounts apply. */
 import type { DbInterface } from '../../db/database';
 import { onAccounts, type AccountFilter } from '../../db/accounts';
 import { colorId } from '../contract/input';
@@ -40,21 +38,18 @@ export const figAcquisitions = (accounts?: AccountFilter) =>
 
 // The quantity of a set — derived, not stored.
 
-/** `::int`: SUM(INTEGER) yields BIGINT, and the driver returns that as a
- * string — otherwise the JSON type of `quantity` would depend on the branch. */
+/** `::int`: SUM(INTEGER) is BIGINT, which the driver returns as a string. */
 const SUM = 'SUM(a.quantity)::int';
 
-/** Quantity as a subquery in the column list. `basis` is the alias
- * of a row with `user_id` and `set_number` (i.e. `sets`). */
+/** `basis` is the alias of a row with `user_id` and `set_number`. */
 export function quantityScalar(basis: string): string {
   return `COALESCE((SELECT ${SUM} FROM set_acquisitions a
                      WHERE a.user_id = ${basis}.user_id
                        AND a.set_number = ${basis}.set_number), 0)`;
 }
 
-/** Quantity as a grouped JOIN source (`<alias>.menge`). `accounts`, e.g.
- * `= ANY($1)`, already filters in the subquery: the planner does not pull the
- * account condition of the JOIN inside and would otherwise sum all accounts. */
+/** `accounts` filters inside the subquery: the planner does not push the JOIN's account condition in
+ * and would sum all accounts. */
 export function setQuantityJoin(basis: string, alias = 'sm', accounts?: AccountFilter): string {
   const filter = accounts
     ? `
@@ -73,10 +68,7 @@ export function quantityFrom(alias = 'sm', isMissing: 0 | 1 = 0): string {
   return `COALESCE(${alias}.quantity, ${isMissing})`;
 }
 
-/**
- * The quantity of a set across a whole SCOPE, as a finished query.
- * @param accounts 'one' for one account id, 'scope' for a list.
- */
+/** @param accounts 'one' for one account id, 'scope' for a list. */
 export function quantitySumSql(accounts: 'one' | 'scope'): string {
   return `SELECT COALESCE(${SUM}, 0) AS q
             FROM set_acquisitions a
@@ -85,12 +77,9 @@ export function quantitySumSql(accounts: 'one' | 'scope'): string {
              AND a.set_number = $2`;
 }
 
-/** What a reader needs to be able to do here, and no more: `db` or a transaction. */
+/** `db` or a transaction. */
 type Writer = Pick<DbInterface, 'get'>;
 
-/**
- * The quantity of ONE set row — as a number, not as an SQL snippet.
- */
 export async function quantityForSet(userId: number, setNumber: string, dbh: Writer): Promise<number | null> {
   const row = await dbh.get<{ quantity: unknown }>(
     `SELECT ${quantityScalar('s')} AS quantity
@@ -100,8 +89,7 @@ export async function quantityForSet(userId: number, setNumber: string, dbh: Wri
   return row ? parseInt(String(row.quantity), 10) || 0 : null;
 }
 
-// Parts and minifigs still have a quantity column, because it carries two
-// meanings.
+// Parts and minifigs keep a quantity column, because it carries two meanings.
 
 /** Which inventory. Sets are not here: their column is gone since 0036. */
 export interface EntryRow {
@@ -118,7 +106,6 @@ export interface EntryRow {
 
 export type StockKind = 'part' | 'fig';
 
-/** Per kind: tables, keys and column names. Once, as a table. */
 const KIND = {
   part: {
     holding: 'parts',
@@ -161,18 +148,12 @@ export function quantityJoin(basis: string, kind: StockKind, alias = 'tm', accou
               AND ${alias}_k.${a.number} = ${basis}.${a.number}${colorCat}`;
 }
 
-/**
- * The quantity of the inventory row — the case distinction itself.
- */
 export function subsetFrom(basis: string, _kind: StockKind, alias = 'tm'): string {
   return `CASE WHEN COALESCE(${basis}.source, 'set') = 'manual'
                THEN COALESCE(${alias}_e.quantity, 0)
                ELSE COALESCE(${alias}_k.quantity, 1) END`;
 }
 
-/**
- * The quantity of ONE manual item — as a number, not as a snippet.
- */
 export async function positionQuantity(
   kind: StockKind,
   userId: number,
@@ -194,8 +175,7 @@ export async function positionQuantity(
   return row ? parseInt(String(row.quantity), 10) || 0 : null;
 }
 
-/** The day of an acquisition exactly as in the unique index (0070): `day`, for
- * older rows the UTC day. A different expression would not hit the index. */
+/** Exactly the unique index's expression (0070), or the index would not be hit. */
 export function acquisitionDaySql(alias = ''): string {
   const a = alias ? `${alias}.` : '';
   return `COALESCE(${a}day, (${a}created_at AT TIME ZONE 'UTC')::date)`;

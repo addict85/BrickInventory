@@ -299,10 +299,8 @@ async function removeIfEmpty(k: VoucherContext, uid: number, id: number, amount:
   return repo(k).markDeleted(uid, id, k.clock.now());
 }
 
-/** It checks the PIN and the country BEFORE the throttle: a call that cannot
- * succeed should not use up the one slot per 30 seconds for everyone. The
- * country applies to the whole installation, because a card is only valid in
- * the shop of its issuing country. */
+/** PIN and country are checked before the throttle, so a call that cannot succeed does not use the one
+ * slot per 30 seconds. The country is the installation's: a card only works in its country's shop. */
 export async function checkBalance(k: VoucherContext, uid: number, id: number): Promise<BalanceResult> {
   const old = await existing(k, uid, id);
   if (!old.pin) failDomain('invalid', 'balance_pin_missing');

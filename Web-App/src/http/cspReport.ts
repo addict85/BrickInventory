@@ -1,7 +1,5 @@
-/** Violations of the CSP (report-uri and report-to) end up in the log: a
- * rejected Trusted Types assignment or a foreign script would otherwise only be noticed in the
- * browser. Public, because the browser reports without login; hence small,
- * throttled and without a response body. */
+/** CSP violations go to the log, or a refused Trusted Types assignment is only seen in the browser.
+ * Public (browsers report without login), so small, throttled and without a body. */
 import express from 'express';
 import type { Request, Response } from 'express';
 import { processWide } from '../infra/processWide';

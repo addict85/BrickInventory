@@ -317,9 +317,8 @@ export async function writeTargetOrNull(
   return (await mayWriteFor(k, actorId, target)) ? target : null;
 }
 
-/** From the acquisition row, not from the request: the database knows better
- * than any dialog whom the row belongs to. A foreign row answers like a
- * missing one, otherwise 403 next to 404 would reveal which IDs are taken.
+/** The owner comes from the row, not the request. A foreign row answers like a missing one, or 403 next
+ * to 404 would reveal taken IDs.
  * @throws 404 kaufpreis_nicht_gefunden if the row is missing or not writable */
 export async function moveSource(
   k: HouseholdContext,

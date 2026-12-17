@@ -66,10 +66,8 @@ export const routes = {
     access: 'login',
     clients: CALLERS.appDevice,
     response: Success,
-    /** `chain`: the certificates of the keystore key (Base64 DER, leaf first). `public_key` alone
-     * is sent by older apps; without a chain the server rejects them with `device_key_attestation`.
-     * `purpose`: `step` (default) for the step guard, `request` for the request key that signs every request
-     * in the header `X-Request-Proof` from then on (docs/SICHERHEIT.md, "Gerätegebundene App-Tokens"). */
+    /** `chain`: the keystore key's certificates (Base64 DER, leaf first); older apps without it are refused
+     * with `device_key_attestation`. `purpose` `request` registers the key that signs `X-Request-Proof`. */
     input: z.strictObject({
       public_key: z.string().min(1).max(512).optional(),
       chain: z.array(z.string().min(1).max(8192)).min(1).max(8).optional(),

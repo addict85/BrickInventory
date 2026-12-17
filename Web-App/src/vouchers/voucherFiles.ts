@@ -16,10 +16,8 @@ export function voucherFile(userId: number, pdfPath: string): string | null {
   return target.startsWith(base + path.sep) ? target : null;
 }
 
-/** The location under vouchers/ (account/voucher.pdf) as context: a file copied
- * into another voucher or another account stays unreadable.
- * NOTE: the literal tag ('gutschein-pdf') is part of the encryption AAD for
- * files already on disk — it must not change, even though the code around it does. */
+/** The location under vouchers/ is the context, so a file copied elsewhere stays unreadable. The tag
+ * 'gutschein-pdf' is part of the AAD of files on disk and must never change. */
 function fileContext(file: string) {
   return context('gutschein-pdf', path.relative(VOUCHER_DIR, file).split(path.sep).join('/'));
 }

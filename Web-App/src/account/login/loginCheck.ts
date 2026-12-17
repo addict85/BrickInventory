@@ -286,10 +286,8 @@ async function checkSecondFactor(
   return { method: withPasskey ? 'password+passkey' : 'password+code' };
 }
 
-/** Above the daily limit only code or passkey with an active factor still open the account. The refusal is
- * a missing or wrong code's, as for an account with a factor: a refusal of its own would tell accounts from
- * unknown names, and the counter is per account, so it would also link its username and address.
- * Decided before the password check and without its result. */
+/** Above the daily limit only code or passkey with an active factor open the account. The refusal is the
+ * same as a wrong code's, or it would tell accounts from unknown names; decided before the password check. */
 async function overDailyLimit(
   k: AccountContext,
   at: At,
