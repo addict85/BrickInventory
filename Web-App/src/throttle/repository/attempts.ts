@@ -93,7 +93,7 @@ export async function deleteOldCounters(db: DbInterface, knownMin: number): Prom
       await db.run(
         `
     DELETE FROM rate_limit_attempts
-     WHERE COALESCE(last_at, first_at) < NOW() - CASE WHEN key LIKE 'login-bekannt|%'
+     WHERE COALESCE(last_at, first_at) < NOW() - CASE WHEN key LIKE 'login-known-device|%'
                                                      THEN make_interval(mins => $1)
                                                      WHEN key LIKE 'konto-sperren-benutzt|%'
                                                      THEN make_interval(days => $2)

@@ -6,6 +6,8 @@
  *   A  deviceDigest() returns the secret itself → red: “no plaintext device secret or address”
  *   B  knownDevice() ignores the device and answers for the account → red: “another device is unknown …”
  *   C  loginSucceeded() records the known row without a device too → red: “without a device …”
+ *   D  deleteOldCounters() keeps only the old prefix 'login-bekannt|' for 30 days → red: “the daily
+ *      cleanup keeps a known device …”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -59,6 +61,15 @@ test('known login: bound to the device, stored as a fingerprint', { concurrency:
   await t.test('another device is unknown, even behind the same address', async () => {
     assert.equal(await limiter.knownLogin(DEVICE.replace(/x$/, 'y'), name), false);
     assert.equal(await limiter.knownLogin(null, name), false);
+  });
+
+  await t.test('the daily cleanup keeps a known device for 30 days', async () => {
+    await db.run(
+      `UPDATE rate_limit_attempts SET first_at = NOW() - interval '2 days', last_at = NOW() - interval '2 days'
+        WHERE key LIKE 'login-known-device|%|konto:${uid}'`,
+    );
+    await limiter.cleanLoginCounterOn();
+    assert.equal(await limiter.knownLogin(DEVICE, name), true);
   });
 
   await t.test('without a device (an app) a success makes nothing known', async () => {
