@@ -74,7 +74,13 @@ function problems(list, measured, added) {
 if (require.main === module) {
   const measured = Object.fromEntries(OPTIONS.map(o => [o, failing(o)]));
   if (process.argv.includes('--write')) {
-    const old = fs.existsSync(LIST) ? JSON.parse(fs.readFileSync(LIST, 'utf8')) : {};
+    /** @type {Record<string, any>} */
+    let old = {};
+    try {
+      old = JSON.parse(fs.readFileSync(LIST, 'utf8'));
+    } catch (e) {
+      if (/** @type {NodeJS.ErrnoException} */ (e).code !== 'ENOENT') throw e;
+    }
     /** @type {Record<string, any>} */
     const list = {
       $comment:

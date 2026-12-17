@@ -30,12 +30,15 @@ function compare(a, b) {
 /** @param {string} root @param {string} rel @param {Map<string, string[]>} found */
 function collect(root, rel, found) {
   const full = path.join(root, rel);
-  if (!fs.existsSync(full)) return;
-  if (fs.statSync(full).isDirectory()) {
+  // One lstat and one read, no existsSync before: a path that vanishes in between is skipped, not misread.
+  /** @type {fs.Stats | undefined} */
+  const stat = fs.lstatSync(full, { throwIfNoEntry: false });
+  if (!stat) return;
+  if (stat.isDirectory()) {
     for (const name of fs.readdirSync(full)) if (!SKIP.has(name)) collect(root, path.join(rel, name), found);
     return;
   }
-  if (rel === path.join('scripts', 'checks', 'check-compat.js')) return;
+  if (!stat.isFile() || rel === path.join('scripts', 'checks', 'check-compat.js')) return;
   for (const m of fs.readFileSync(full, 'utf8').matchAll(MARKER)) {
     const id = /** @type {string} */ (m[1]);
     found.set(id, [...(found.get(id) ?? []), rel]);
