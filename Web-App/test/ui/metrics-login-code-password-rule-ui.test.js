@@ -17,6 +17,8 @@
  *      from the start)
  *   H  (01.12.2026) the sets metric back to the number of copies → red: “M1 several sets …”
  *      (4 instead of 3, no „4 Exemplare“ below)
+ *   M  (17.12.2026) the copies again only when they differ from the sets → red: “M1 a set without a parts
+ *      list …” (empty instead of „1 Exemplar“)
  *   E  btn-sav-pw again with return after the error at the first field → red: “N6 …” (repetition without message)
  *   F  totalsTable() again with area rows in the tbody → red: “N7 …” („Bereichssummen doppelt“)
  *   G  auth.without_https again with COOKIE_SECURE=0 → red: “N10 …” (operator hint up front)
@@ -49,6 +51,7 @@ test('M1 a set without a parts list: singular, explanation below the bar', async
   try {
     await waitFor(() => text(d.getElementById('bstat-sets')) === '1');
     assert.deepEqual(labels(d), ['Set', 'Teile', 'Minifigur', 'Anleitung']);
+    assert.equal(text(d.getElementById('bstat-sets-sub')), '1 Exemplar', 'copies show even when equal');
     assert.equal(text(d.getElementById('bstat-hint')), 'Teileliste für das Set fehlt noch');
     assert.equal(d.querySelector('.bstat-erklaert'), null, 'the metric itself is no longer rebuilt');
   } finally {

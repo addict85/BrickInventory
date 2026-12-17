@@ -27,21 +27,14 @@ export async function loadStats() {
   // showing under "mine only".
   const d = await api('GET', `/v2/stats${scopeQuery('gallery')}`);
   if (d.success && d.stats) {
-    // "x Sets · y Exemplare", as in the app: Sets are distinct numbers, the copies sit below
-    // (only when they differ).
+    // "x Sets · y Exemplare", always, as in the app: Sets are distinct numbers, copies count each box.
     const qty = d.stats.total_quantity || d.stats.total_sets;
     metric('bstat-sets', 'gallery.stat.sets', d.stats.total_sets);
     const copies = G('bstat-sets-sub');
     if (copies) {
-      const differs = qty !== d.stats.total_sets;
-      if (differs) {
-        copies.dataset.i18n = 'gallery.stat.copies';
-        copies.dataset.i18nVars = JSON.stringify({ n: qty });
-      } else {
-        delete copies.dataset.i18n;
-        delete copies.dataset.i18nVars;
-      }
-      copies.textContent = differs ? tRaw('gallery.stat.copies', { n: qty }) : '';
+      copies.dataset.i18n = 'gallery.stat.copies';
+      copies.dataset.i18nVars = JSON.stringify({ n: qty });
+      copies.textContent = tRaw('gallery.stat.copies', { n: qty });
     }
     metric('bstat-parts', 'gallery.stat.parts', d.stats.total_parts || 0);
     // 0 parts despite having sets means: the part lists are still missing. Without this sentence it
