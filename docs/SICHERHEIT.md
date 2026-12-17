@@ -1109,12 +1109,14 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
 - **Freigabe: Code offline**: Wer die Datenbank liest, kann einen achtstelligen Code aus seinem
   Hash in Sekunden erraten; er gilt aber nur 15 Minuten und braucht den Token, den die Datenbank
   ebenfalls nur gehasht kennt.
-- **Freigabe: Gastsitzung der App nicht gerätegebunden**: Der `guest_token` der App
-  (`Authorization: Share …`) trägt keine Anfragesignatur wie ein App-Token mit Anfrageschlüssel. Wer
-  ihn vom Gerät kopiert (Sicherung, Schadsoftware), liest wie der Gast, bis zu 30 Tage ohne Nutzung
-  oder bis Widerruf und Ablauf. Die App legt ihn verschlüsselt ab und hält die Daten nur im
-  Speicher; der Besitzer sieht das Gerät in „Geräte“ und widerruft. Eine Bindung bräuchte einen
-  eigenen Schlüssel je Gastsitzung in der App und ist offen.
+- **Freigabe: Gastsitzung älterer Apps nicht gerätegebunden**: Neue App-Fassungen binden die
+  Gastsitzung beim Bestätigen an einen eigenen Schlüssel je Freigabe (`request_key`, Migration 0163);
+  jede Anfrage braucht dann `X-Request-Proof`, ein kopierter `guest_token` öffnet nichts
+  (`share-guest-proof-db`). Ohne Attestierung: Der Schlüssel bindet an das Gerät, das den Code
+  bestätigt hat, nicht an eine geprüfte App — wer den Code hat, kann ohnehin bestätigen. Sitzungen
+  älterer Apps ohne Schlüssel gelten im Übergang weiter, enden aber nach 7 statt 30 Tagen ohne
+  Nutzung; der Besitzer sieht sie unter der Freigabe („ohne Geräteschlüssel“) und widerruft. Ab
+  `REQUEST_PROOF_REQUIRED_FROM` enden sie, und eine App-Bestätigung ohne Schlüssel wird abgelehnt.
 
 - **Erste Kopplung des Wurzelzertifikats**: Wer `/ca.crt` bei der ersten
   Installation auf einem Gerät abfängt, kann eine eigene Wurzel unterschieben.

@@ -614,6 +614,7 @@ export interface Tables {
     client: string;
     created_at: Date;
     last_used_at: Date;
+    request_key: string | null;
   };
   shared_instructions: {
     id: number;

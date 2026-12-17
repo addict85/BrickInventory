@@ -52,7 +52,7 @@ function renderShares(shares) {
       return html`<li class="contents">
         <span class="household-name"><strong>${s.invitee_name}</strong> · ${s.email}
           <br><span class="text-mut">${views}${s.views.includes('finances') && s.show_purchase_prices ? html` · ${t('shares.with_prices')}` : html``}</span>
-          <br><span class="text-mut">${t(`shares.status.${s.status}`)} · ${t('shares.created', { date: fmtDate(s.created_at) })} · ${t('shares.expires', { date: fmtDate(s.expires_at) })} · ${opened} · ${t('shares.devices', { n: s.devices })}</span></span>
+          <br><span class="text-mut">${t(`shares.status.${s.status}`)} · ${t('shares.created', { date: fmtDate(s.created_at) })} · ${t('shares.expires', { date: fmtDate(s.expires_at) })} · ${opened} · ${t('shares.devices', { n: s.devices })}${s.unbound_devices ? html` · ${t('shares.unbound_devices', { n: s.unbound_devices })}` : html``}</span></span>
         <span class="household-action">${
           s.status === 'revoked'
             ? html``

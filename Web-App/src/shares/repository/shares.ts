@@ -22,14 +22,19 @@ export type ShareRow = Columns<
 const SHARE_COLUMNS =
   'id, user_id, email, invitee_name, owner_name, views, show_purchase_prices, language, created_at, expires_at, revoked_at, last_opened_at';
 
-export async function sharesOf(db: DbInterface, uid: number): Promise<(ShareRow & { devices: number })[]> {
-  const rows = await db.all<ShareRow & { devices: string }>(
+export async function sharesOf(
+  db: DbInterface,
+  uid: number,
+): Promise<(ShareRow & { devices: number; unbound_devices: number })[]> {
+  const rows = await db.all<ShareRow & { devices: string; unbound_devices: string }>(
     `SELECT ${SHARE_COLUMNS.replace(/(^|, )/g, '$1s.')},
-            (SELECT count(*) FROM share_sessions ss WHERE ss.share_id = s.id) AS devices
+            (SELECT count(*) FROM share_sessions ss WHERE ss.share_id = s.id) AS devices,
+            (SELECT count(*) FROM share_sessions ss
+              WHERE ss.share_id = s.id AND ss.client = 'app' AND ss.request_key IS NULL) AS unbound_devices
        FROM shares s WHERE s.user_id = $1 ORDER BY s.created_at DESC, s.id DESC`,
     [uid],
   );
-  return rows.map(r => ({ ...r, devices: Number(r.devices) }));
+  return rows.map(r => ({ ...r, devices: Number(r.devices), unbound_devices: Number(r.unbound_devices) }));
 }
 
 export type AccessEntry = Columns<'share_access_log', 'share_id' | 'occurred_at' | 'event' | 'client'>;
@@ -157,21 +162,30 @@ export async function dropCode(db: DbInterface, shareId: number): Promise<void> 
   await db.run('DELETE FROM share_codes WHERE share_id = $1', [shareId]);
 }
 
-export async function insertSession(db: DbInterface, hash: string, shareId: number, client: string): Promise<void> {
-  await db.run('INSERT INTO share_sessions (session_hash, share_id, client) VALUES ($1, $2, $3)', [
+export async function insertSession(
+  db: DbInterface,
+  hash: string,
+  shareId: number,
+  client: string,
+  requestKey: string | null,
+): Promise<void> {
+  await db.run('INSERT INTO share_sessions (session_hash, share_id, client, request_key) VALUES ($1, $2, $3, $4)', [
     hash,
     shareId,
     client,
+    requestKey,
   ]);
 }
 
 export type SessionRow = ShareRow &
-  Columns<'share_sessions', 'client' | 'last_used_at'> & { owner_active: Columns<'users', 'is_active'>['is_active'] };
+  Columns<'share_sessions', 'client' | 'last_used_at' | 'request_key'> & {
+    owner_active: Columns<'users', 'is_active'>['is_active'];
+  };
 
 /** With the owner's state: prove_share() refuses a deactivated owner, the guard says so first. */
 export function sessionByHash(db: DbInterface, hash: string): Promise<SessionRow | undefined> {
   return db.get<SessionRow>(
-    `SELECT ${SHARE_COLUMNS.replace(/(^|, )/g, '$1s.')}, ss.client, ss.last_used_at, u.is_active AS owner_active
+    `SELECT ${SHARE_COLUMNS.replace(/(^|, )/g, '$1s.')}, ss.client, ss.last_used_at, ss.request_key, u.is_active AS owner_active
        FROM share_sessions ss JOIN shares s ON s.id = ss.share_id JOIN ${usersTable()} u ON u.id = s.user_id
       WHERE ss.session_hash = $1`,
     [hash],

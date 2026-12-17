@@ -42,6 +42,10 @@ export const Share = z.looseObject({
   status: ShareStatus,
   /** Devices and browsers that confirmed a code and still hold a guest session. */
   devices: whole,
+  ...added({
+    /** Of those, app sessions without a device key (older apps): their token works on any device. */
+    unbound_devices: whole,
+  }),
   recent: z.array(ShareAccess),
 });
 
@@ -451,7 +455,14 @@ export const routes = {
   },
   'POST /api/v2/share/confirm': {
     access: 'public',
-    input: z.strictObject({ token: TOKEN, code: z.string().max(16), client: GuestClient.optional() }),
+    input: z.strictObject({
+      token: TOKEN,
+      code: z.string().max(16),
+      client: GuestClient.optional(),
+      /** Only with `client: "app"`: the device's public key (EC P-256, SPKI DER, Base64). Every later request of
+       * the session then carries `X-Request-Proof` signed with it, as a bound app token does. */
+      request_key: z.string().max(200).optional(),
+    }),
     response: ShareConfirmed,
     secret: true,
   },
