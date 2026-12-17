@@ -338,8 +338,8 @@ class ScaffoldAndFormTest {
                     1_793_000_000_000L,
                     conflict = false,
                     mine = EntryValues(deleted = true),
-                    message = "keine Berechtigung",
-                    httpCode = 403
+                    message = "Figur ist gesperrt",
+                    httpCode = 409
                 )
             )
         )
@@ -383,8 +383,11 @@ class ScaffoldAndFormTest {
     }
 
     /**
-     * A held change lies only on this device: its trash icon and the comparison's „Verwerfen“ ask first.
-     * Counter-check (seen red): HeldRow's trash icon calling list.dropHeld directly → red „nothing goes before the yes“.
+     * A held change lies only on this device: discarding asks first. Refused for lack of permission (403), sending
+     * again changes nothing: „Verwerfen“ is the row's main action with the reason, there is no „Erneut versuchen“.
+     * Counter-checks: HeldRow's discard calling list.dropHeld directly → red „nothing goes before the yes“ (seen
+     * red with the trash icon); 17.12.2026, to be seen red in the next run: HeldRow without the 403 branch → red
+     * „a refusal for lack of permission offers no retry“.
      */
     @Test
     fun `a held change is discarded only after the question`() {
@@ -421,7 +424,10 @@ class ScaffoldAndFormTest {
             .performClick()
         compose.waitForIdle()
         val what = ctx.getString(R.string.outbox_figure_deleted, "fig-1")
-        compose.onNodeWithContentDescription(ctx.getString(R.string.outbox_discard_for, what)).performClick()
+        compose.onNodeWithText(ctx.getString(R.string.outbox_held_forbidden)).fetchSemanticsNode()
+        compose.onAllNodesWithText(ctx.getString(R.string.outbox_retry))
+            .assertCountEquals(0)
+        compose.onNode(hasText(ctx.getString(R.string.outbox_discard_confirm)) and hasClickAction()).performClick()
         compose.waitForIdle()
         assertEquals("nothing goes before the yes", emptyList<Long>(), dropped)
         compose.onNodeWithText(ctx.getString(R.string.outbox_held_discard_text, what)).fetchSemanticsNode()

@@ -1264,6 +1264,7 @@
     <string name="outbox_held_hint">Le serveur n’a pas repris ces modifications. Décide pour chacune ; d’ici là, l’état du serveur s’applique.</string>
     <string name="outbox_held_conflict">modifié ailleurs entre-temps</string>
     <string name="outbox_held_refused">non accepté par le serveur : %1$s</string>
+    <string name="outbox_held_forbidden">Pas d’autorisation, par exemple parce que le partage est en lecture seule. Renvoyer n’y change rien – abandonne la modification.</string>
     <string name="outbox_server_state">Voir l’état du serveur</string>
     <string name="outbox_apply_anyway">Appliquer quand même ma modification</string>
     <string name="outbox_retry">Réessayer</string>

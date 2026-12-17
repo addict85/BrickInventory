@@ -9,6 +9,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -161,10 +162,14 @@ private fun HeldSection(list: WaitingList, onCompare: (Long) -> Unit, onDrop: (L
     }
 }
 
-/** A conflict opens the comparison first: applying blind would overwrite what the other device did. */
+/**
+ * A conflict opens the comparison first: applying blind would overwrite what the other device did. A refusal for
+ * lack of permission (a read-only share) does not change by sending again, so there discarding is the main action.
+ */
 @Composable
 private fun HeldRow(h: HeldChange, onCompare: () -> Unit, onRetry: () -> Unit, onDrop: () -> Unit) {
     val what = waitingText(h.what, h.target, h.mine.quantity)
+    val forbidden = !h.conflict && h.httpCode == HTTP_FORBIDDEN
     Column(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -182,18 +187,36 @@ private fun HeldRow(h: HeldChange, onCompare: () -> Unit, onRetry: () -> Unit, o
                     color = MaterialTheme.colorScheme.error
                 )
             }
-            val drop = stringResource(R.string.outbox_discard_for, what)
-            WithTooltip(drop) {
-                IconButton(onClick = onDrop) { Icon(Icons.Default.Delete, drop, tint = MaterialTheme.colorScheme.error) }
-            }
+            if (!forbidden) DiscardButton(stringResource(R.string.outbox_discard_for, what), onDrop)
         }
-        if (h.conflict) {
-            TextButton(onClick = onCompare) { Text(stringResource(R.string.outbox_server_state)) }
-        } else {
-            TextButton(onClick = onRetry) { Text(stringResource(R.string.outbox_retry)) }
+        when {
+            h.conflict -> TextButton(onClick = onCompare) { Text(stringResource(R.string.outbox_server_state)) }
+            forbidden -> {
+                Text(
+                    stringResource(R.string.outbox_held_forbidden),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                FilledTonalButton(onClick = onDrop) { Text(stringResource(R.string.outbox_discard_confirm)) }
+            }
+            else -> TextButton(onClick = onRetry) { Text(stringResource(R.string.outbox_retry)) }
         }
     }
 }
+
+/**
+ * The bin beside an entry, in the neutral icon colour: three red bins read like an alarm, and discarding
+ * asks once more anyway (Prompt).
+ */
+@Composable
+private fun DiscardButton(name: String, onClick: () -> Unit) {
+    WithTooltip(name) {
+        IconButton(onClick = onClick) { Icon(Icons.Default.Delete, name, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
+}
+
+/** The status of a refusal for lack of permission. */
+private const val HTTP_FORBIDDEN = 403
 
 /** Server and own values side by side, only for the fields the edit sets. */
 @Composable
@@ -280,10 +303,7 @@ private fun WaitingRow(change: WaitingChange, onDiscard: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        val discard = stringResource(R.string.outbox_discard_for, what)
-        WithTooltip(discard) {
-            IconButton(onClick = onDiscard) { Icon(Icons.Default.Delete, discard, tint = MaterialTheme.colorScheme.error) }
-        }
+        DiscardButton(stringResource(R.string.outbox_discard_for, what), onDiscard)
     }
 }
 

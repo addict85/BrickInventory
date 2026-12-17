@@ -1230,6 +1230,7 @@
     <string name="outbox_held_hint">Diese Änderungen hat der Server nicht übernommen. Entscheide bei jeder, was gilt; bis dahin gilt der Stand des Servers.</string>
     <string name="outbox_held_conflict">inzwischen anderswo geändert</string>
     <string name="outbox_held_refused">vom Server nicht angenommen: %1$s</string>
+    <string name="outbox_held_forbidden">Keine Berechtigung, zum Beispiel weil die Freigabe nur lesend ist. Erneut senden ändert daran nichts – verwirf die Änderung.</string>
     <string name="outbox_server_state">Server-Stand ansehen</string>
     <string name="outbox_apply_anyway">Meine Änderung trotzdem übernehmen</string>
     <string name="outbox_retry">Erneut versuchen</string>

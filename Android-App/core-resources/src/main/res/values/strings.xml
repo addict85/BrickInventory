@@ -1254,6 +1254,7 @@
     <string name="outbox_held_hint">The server did not take these changes over. Decide for each one; until then the server state applies.</string>
     <string name="outbox_held_conflict">changed elsewhere in the meantime</string>
     <string name="outbox_held_refused">not accepted by the server: %1$s</string>
+    <string name="outbox_held_forbidden">No permission, for example because the share is read-only. Sending again won’t change that – discard the change.</string>
     <string name="outbox_server_state">View server state</string>
     <string name="outbox_apply_anyway">Apply my change anyway</string>
     <string name="outbox_retry">Try again</string>
