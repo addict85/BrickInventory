@@ -2,7 +2,7 @@
  * Row security follows the account the database proved itself (migration 0150). set_config('app.account')
  * changes nothing any more; whoever proves a second account inside a request (injected SQL that knows
  * another live session id) gets an error instead of data, and the ROLLBACK takes the proof back
- * (contextCheckSql in db/transaction.ts). Web runtime role with one connection: each request inherits
+ * (contextCheck in db/transaction.ts). Web runtime role with one connection: each request inherits
  * the previous one's connection.
  *
  * Counter-checks (measured 08.12.2026, each on its own):
@@ -13,6 +13,8 @@
  *      account …” (it returns B's rows)
  *   C  in 0150 the temporary table with ON COMMIT PRESERVE ROWS → red: “a proof does not stick to the
  *      connection” (the next request without account sees A)
+ *   D  (17.12.2026) contextCheck() with a plain SELECT instead of public.assert_context_unchanged()
+ *      (migration 0167) → red: “a second proof inside a transaction …” and “a single query …”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL, roles separated (npm test).
  */
