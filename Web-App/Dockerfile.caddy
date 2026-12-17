@@ -2,7 +2,7 @@
 # release ships versions with known vulnerabilities. Built as in the Caddy docs ("Adding
 # modules"); the runtime stays the official Alpine image, whose sh, sed and cmp the start
 # script caddy-entrypoint.sh needs.
-FROM caddy:2.11.9-builder-alpine@sha256:86e132d1d6db8850352b2dbc15f82a4cb25363ac305ee41e11405873e5931f37 AS build
+FROM caddy:2.11.9-builder-alpine@sha256:9b3b78b3c3217d80a9c3b1ed0bef225f88a08b13b6ab49d2acb9c25236ce2d8b AS build
 # Go stdlib fixes (CVE-2026-97054, -97044 and others, HIGH): the builder image ships go1.27.3;
 # GOTOOLCHAIN fetches the fixed patch release automatically.
 ENV GOTOOLCHAIN=go1.27.5
