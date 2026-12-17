@@ -12,8 +12,8 @@ import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.session.AppUiState
-import ch.brickinventoryapp.session.Session
+import ch.brickinventoryapp.state.session.AppUiState
+import ch.brickinventoryapp.state.session.Session
 import ch.brickinventoryapp.state.ui.StepUpGate
 import ch.brickinventoryapp.state.ui.loadError
 import ch.brickinventoryapp.state.ui.stepUpRefusal

@@ -23,7 +23,7 @@ import ch.brickinventoryapp.parts.ui.figuresState
 import ch.brickinventoryapp.parts.ui.partsSession
 import ch.brickinventoryapp.parts.ui.twoLists
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.session.Session
+import ch.brickinventoryapp.state.session.Session
 import ch.brickinventoryapp.state.ui.viewmodel.AreaContext
 import ch.brickinventoryapp.state.ui.viewmodel.DeletionMark
 import ch.brickinventoryapp.state.ui.viewmodel.Fetched

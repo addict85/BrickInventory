@@ -36,7 +36,6 @@ import ch.brickinventoryapp.dataapi.parts.PartsRepository
 import ch.brickinventoryapp.dataapi.stock.StockReconciliation
 import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.model.outcome.Outcome
-import ch.brickinventoryapp.session.testing.testSession
 import ch.brickinventoryapp.state.ui.FilterStore
 import ch.brickinventoryapp.state.ui.ScopeService
 import ch.brickinventoryapp.state.ui.viewmodel.AppMessages

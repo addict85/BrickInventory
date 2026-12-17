@@ -7,7 +7,7 @@ import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.session.Session
+import ch.brickinventoryapp.state.session.Session
 import ch.brickinventoryapp.state.ui.viewmodel.Texts
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.StateFlow

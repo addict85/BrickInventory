@@ -11,7 +11,7 @@ import ch.brickinventoryapp.finances.ui.screens.FinanceScreen
 import ch.brickinventoryapp.finances.ui.screens.FinanceState
 import ch.brickinventoryapp.finances.ui.viewmodel.FinanceActions
 import ch.brickinventoryapp.model.data.ScopeFilter
-import ch.brickinventoryapp.session.AppUiState
+import ch.brickinventoryapp.state.session.AppUiState
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.uiauth.AppOverviewProtection

@@ -3,8 +3,8 @@ package ch.brickinventoryapp.login.ui.viewmodel
 import ch.brickinventoryapp.dataapi.session.LoginStore
 import ch.brickinventoryapp.dataapi.session.RequestBinding
 import ch.brickinventoryapp.model.address.AddressRules
-import ch.brickinventoryapp.session.Session
-import ch.brickinventoryapp.session.SessionRepository
+import ch.brickinventoryapp.state.session.Session
+import ch.brickinventoryapp.state.session.SessionRepository
 import ch.brickinventoryapp.state.ui.Scope
 import javax.inject.Inject
 

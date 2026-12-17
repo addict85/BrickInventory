@@ -18,7 +18,6 @@ dependencies {
     implementation(project(":core-ui-inventory"))
     implementation(project(":core-state"))
     implementation(project(":core-navigation"))
-    implementation(project(":core-session"))
     implementation(project(":core-resources"))
     // A passkey as step-up proof via the Credential Manager (screens/StepUpDialog.kt).
     implementation(libs.androidx.credentials)

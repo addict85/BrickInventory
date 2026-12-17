@@ -41,16 +41,12 @@ object ModuleEdges {
         "core-ui-auth" to setOf("core-model", "core-resources", "core-ui", "core-auth"),
         // Only presentation: with data or state it would become the detour on which areas know each other after all.
         "core-ui-inventory" to setOf("core-model", "core-ui-state", "core-resources", "core-ui"),
-        // The session lies below the state: it knows neither filters nor ViewModels, and the data layer
-        // only through core-data-api; Hilt in the app brings the implementation.
-        "core-session" to setOf("core-model", "core-resources", "core-data-api"),
-        // The state lies below the UI: screens read it, it knows no Compose component.
+        // Session, scope and the ViewModels several areas share lie below the UI: screens read them, they know no
+        // Compose component, and the data layer only through core-data-api (Hilt in the app brings the implementation).
         // Trust decisions come through core-data-api (TrustRepository), not from core-security.
-        "core-state" to setOf("core-model", "core-ui-state", "core-resources", "core-data-api", "core-session"),
-        // Purchases of an entry: two areas show them, so they lie above the state, as a module of their own.
-        "core-purchases" to setOf("core-model", "core-ui-state", "core-resources", "core-data-api", "core-session", "core-state"),
-        // The environment of the areas (NavController, images, snackbar) above the state.
-        "core-navigation" to setOf("core-model", "core-ui-state", "core-session", "core-state"),
+        "core-state" to setOf("core-model", "core-ui-state", "core-resources", "core-data-api"),
+        // The environment of the areas (NavController, images, snackbar): Compose above the state, so a module of its own.
+        "core-navigation" to setOf("core-model", "core-ui-state", "core-state"),
     )
 
     /**
@@ -66,7 +62,7 @@ object ModuleEdges {
      */
     val withoutUi: Set<String> = setOf(
         "core-model", "core-log", "core-ui-state", "core-contract", "core-network", "core-security", "core-auth", "core-offline", "core-data-api", "core-data", "core-services",
-        "core-session", "core-state", "core-purchases",
+        "core-state",
     )
 
     /**
@@ -100,6 +96,7 @@ object ModuleEdges {
             "setup (feature-login) offers the language before sign-in",
         "TrustViewModel" to "certificate question above every destination (activity) and in the settings (feature-account)",
         "DevicesSettingsViewModel" to "device switches in feature-account and feature-management",
+        "PurchasesViewModel" to "purchases of a set (feature-collection) and of a manual part or figure (feature-parts)",
     )
 
     /** What does not match between the ViewModels in core-state ([found]) and [stateViewModels]. */

@@ -69,8 +69,8 @@ import ch.brickinventoryapp.parts.ui.PartsTarget
 import ch.brickinventoryapp.parts.ui.screens.ManualItemDetailRoute
 import ch.brickinventoryapp.parts.ui.screens.MinifigsRoute
 import ch.brickinventoryapp.parts.ui.screens.PartsRoute
-import ch.brickinventoryapp.purchases.PurchasesViewModel
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.state.purchases.PurchasesViewModel
 import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.ui.testing.SampleImages
 import ch.brickinventoryapp.ui.testing.driveUntil

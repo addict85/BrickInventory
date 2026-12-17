@@ -4,9 +4,9 @@ import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.StartStateView
-import ch.brickinventoryapp.session.AppUiState
-import ch.brickinventoryapp.session.Session
-import ch.brickinventoryapp.session.testing.testSession
+import ch.brickinventoryapp.state.session.AppUiState
+import ch.brickinventoryapp.state.session.Session
+import ch.brickinventoryapp.state.testing.testSession
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

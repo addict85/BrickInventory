@@ -38,13 +38,13 @@ class ModuleEdgesTest {
     @Test
     fun `api only to core-model`() = assertRows(listOf(
         edge("core-state", "core-model", "api") to null,
-        edge("core-state", "core-session", "api") to "module edges via api only to core-model: core-state → core-session",
+        edge("core-state", "core-ui-state", "api") to "module edges via api only to core-model: core-state → core-ui-state",
     ))
 
     @Test
     fun `a test that needs a module built on its own belongs in the layer above`() = assertRows(listOf(
-        edge("core-session", "core-state", "testImplementation") to
-            "core-session tests with core-state, which builds on core-session: the test belongs in core-state",
+        edge("core-state", "core-navigation", "testImplementation") to
+            "core-state tests with core-navigation, which builds on core-state: the test belongs in core-navigation",
         edge("core-model", "feature-parts", "testImplementation") to
             "core-model tests with feature-parts, which builds on core-model: the test belongs in feature-parts",
         edge("core-network", "app", "androidTestImplementation") to
@@ -53,9 +53,9 @@ class ModuleEdgesTest {
 
     @Test
     fun `a test with core-data-api reaches core-data through Hilt`() = assertRows(listOf(
-        // core-session builds on core-data-api, so through Hilt on core-data: core-data testing with it is reversed.
-        edge("core-data", "core-session", "testImplementation") to
-            "core-data tests with core-session, which builds on core-data: the test belongs in core-session",
+        // core-state builds on core-data-api, so through Hilt on core-data: core-data testing with it is reversed.
+        edge("core-data", "core-state", "testImplementation") to
+            "core-data tests with core-state, which builds on core-data: the test belongs in core-state",
     ))
 
     @Test
@@ -105,9 +105,9 @@ class ModuleEdgesTest {
 
     @Test
     fun `core-state does not know the network`() = assertRows(listOf(
-        edge("core-state", "core-session") to null,
+        edge("core-state", "core-data-api") to null,
         edge("core-state", "core-network") to "layering of the core modules: core-state depends on core-network",
-        edge("core-session", "core-network") to "layering of the core modules: core-session depends on core-network",
+        edge("core-navigation", "core-network") to "layering of the core modules: core-navigation depends on core-network",
         edge("core-model", "core-ui-state") to "layering of the core modules: core-model depends on core-ui-state",
         edge("core-unknown", "core-model") to
             "layering of the core modules: core-unknown depends on core-model (core-unknown has no rule in ModuleEdges.cores)",

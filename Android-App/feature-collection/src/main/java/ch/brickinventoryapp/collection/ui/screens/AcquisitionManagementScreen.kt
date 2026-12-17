@@ -23,11 +23,11 @@ import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.PurchaseSumsView
 import ch.brickinventoryapp.model.domain.PurchaseView
 import ch.brickinventoryapp.model.domain.WITHOUT_COLOR
-import ch.brickinventoryapp.purchases.ManualItemDetailUiState
-import ch.brickinventoryapp.purchases.PurchasesActions
-import ch.brickinventoryapp.purchases.PurchasesViewModel
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.session.AppUiState
+import ch.brickinventoryapp.state.purchases.ManualItemDetailUiState
+import ch.brickinventoryapp.state.purchases.PurchasesActions
+import ch.brickinventoryapp.state.purchases.PurchasesViewModel
+import ch.brickinventoryapp.state.session.AppUiState
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.ui.components.DetailTopAppBar
 import ch.brickinventoryapp.ui.components.MessageHost

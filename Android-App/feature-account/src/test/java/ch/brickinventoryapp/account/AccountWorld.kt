@@ -17,8 +17,8 @@ import ch.brickinventoryapp.data.testing.testPasskeyOrigin
 import ch.brickinventoryapp.dataapi.session.RequestBinding
 import ch.brickinventoryapp.dataapi.share.OwnSharesRepository
 import ch.brickinventoryapp.model.time.Clock
-import ch.brickinventoryapp.session.testing.SessionFake
 import ch.brickinventoryapp.state.testing.SampleWorld
+import ch.brickinventoryapp.state.testing.SessionFake
 import ch.brickinventoryapp.state.testing.shown
 import ch.brickinventoryapp.state.ui.viewmodel.Texts
 import ch.brickinventoryapp.ui.testing.driveUntil

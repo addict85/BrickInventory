@@ -7,8 +7,8 @@ import ch.brickinventoryapp.data.testing.testHouseholdRepository
 import ch.brickinventoryapp.data.testing.testPartsRepository
 import ch.brickinventoryapp.dataapi.session.SessionCleanup
 import ch.brickinventoryapp.model.data.ScopeFilter
-import ch.brickinventoryapp.session.testing.testSession
 import ch.brickinventoryapp.state.testing.StorageStore
+import ch.brickinventoryapp.state.testing.testSession
 import ch.brickinventoryapp.state.ui.Logout
 import ch.brickinventoryapp.state.ui.LogoutHook
 import ch.brickinventoryapp.state.ui.ScopeService

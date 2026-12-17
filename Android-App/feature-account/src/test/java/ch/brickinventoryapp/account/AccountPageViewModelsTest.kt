@@ -13,10 +13,10 @@ import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.dataapi.session.RequestBinding
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.session.Session
-import ch.brickinventoryapp.session.testing.SessionFake
-import ch.brickinventoryapp.session.testing.testSession
+import ch.brickinventoryapp.state.session.Session
+import ch.brickinventoryapp.state.testing.SessionFake
 import ch.brickinventoryapp.state.testing.shown
+import ch.brickinventoryapp.state.testing.testSession
 import ch.brickinventoryapp.uistate.PasskeyAnswer
 import ch.brickinventoryapp.uistate.StepUpKind
 import ch.brickinventoryapp.uistate.errorMessage

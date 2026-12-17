@@ -27,7 +27,7 @@ import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.security.cleanPlaintextImageCachesOn
 import ch.brickinventoryapp.services.alarm.PriceAlarmWorker
-import ch.brickinventoryapp.session.SessionRepository
+import ch.brickinventoryapp.state.session.SessionRepository
 import ch.brickinventoryapp.state.ui.OutboxNotifier
 import dagger.Binds
 import dagger.Lazy

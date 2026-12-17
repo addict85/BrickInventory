@@ -16,7 +16,6 @@ dependencies {
     implementation(project(":core-auth"))
     implementation(project(":core-ui-auth"))
     implementation(project(":core-state"))
-    implementation(project(":core-session"))
     implementation(project(":core-resources"))
     implementation(libs.bundles.camera)
     implementation(libs.mlkit.barcode)

@@ -18,7 +18,6 @@ dependencies {
     implementation(project(":core-ui-inventory"))
     implementation(project(":core-state"))
     implementation(project(":core-navigation"))
-    implementation(project(":core-session"))
     implementation(project(":core-resources"))
 
     // The tests build the repositories themselves (core-data testFixtures).

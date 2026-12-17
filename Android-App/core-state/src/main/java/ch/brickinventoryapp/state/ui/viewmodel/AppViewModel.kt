@@ -4,9 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ch.brickinventoryapp.dataapi.stock.Baseline
 import ch.brickinventoryapp.model.text.Message
-import ch.brickinventoryapp.session.AppUiState
-import ch.brickinventoryapp.session.Session
-import ch.brickinventoryapp.session.SessionRepository
+import ch.brickinventoryapp.state.session.AppUiState
+import ch.brickinventoryapp.state.session.Session
+import ch.brickinventoryapp.state.session.SessionRepository
 import ch.brickinventoryapp.state.ui.AppLink
 import ch.brickinventoryapp.state.ui.MandatorySteps
 import ch.brickinventoryapp.state.ui.OutboxDecision

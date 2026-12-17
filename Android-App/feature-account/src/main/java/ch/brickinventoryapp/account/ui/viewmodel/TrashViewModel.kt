@@ -12,7 +12,7 @@ import ch.brickinventoryapp.model.domain.StepUpProof
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.session.Session
+import ch.brickinventoryapp.state.session.Session
 import ch.brickinventoryapp.state.ui.StepUpGate
 import ch.brickinventoryapp.state.ui.confirmWithPasskey
 import ch.brickinventoryapp.state.ui.errorMessage

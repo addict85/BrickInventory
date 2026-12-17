@@ -37,11 +37,11 @@ import ch.brickinventoryapp.model.util.CrashReports
 import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.parts.ui.PlPart
 import ch.brickinventoryapp.parts.ui.viewmodel.PartListViewModel
-import ch.brickinventoryapp.purchases.PurchasesViewModel
 import ch.brickinventoryapp.security.TrustStore
-import ch.brickinventoryapp.session.SessionRepository
 import ch.brickinventoryapp.share.ui.ShareLinks
 import ch.brickinventoryapp.share.ui.viewmodel.ReceivedViewModel
+import ch.brickinventoryapp.state.purchases.PurchasesViewModel
+import ch.brickinventoryapp.state.session.SessionRepository
 import ch.brickinventoryapp.state.testing.NumbersTexts
 import ch.brickinventoryapp.state.ui.MandatorySteps
 import ch.brickinventoryapp.state.ui.OutboxNotifier

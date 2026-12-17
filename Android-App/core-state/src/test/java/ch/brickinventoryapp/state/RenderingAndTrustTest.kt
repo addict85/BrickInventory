@@ -11,8 +11,8 @@ import ch.brickinventoryapp.model.trust.CertificateUnresolved
 import ch.brickinventoryapp.model.trust.CodeCheck
 import ch.brickinventoryapp.security.CertificateQuestion
 import ch.brickinventoryapp.security.TrustStore
-import ch.brickinventoryapp.session.StoreAccountValues
-import ch.brickinventoryapp.session.testing.testSession
+import ch.brickinventoryapp.state.session.StoreAccountValues
+import ch.brickinventoryapp.state.testing.testSession
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.TrustViewModel
 import kotlinx.coroutines.Dispatchers

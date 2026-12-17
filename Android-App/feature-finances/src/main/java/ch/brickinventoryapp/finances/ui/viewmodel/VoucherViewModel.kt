@@ -13,7 +13,7 @@ import ch.brickinventoryapp.model.file.FileReader
 import ch.brickinventoryapp.model.local.Local
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.session.Session
+import ch.brickinventoryapp.state.session.Session
 import ch.brickinventoryapp.state.ui.PageState
 import ch.brickinventoryapp.state.ui.StepUpGate
 import ch.brickinventoryapp.state.ui.confirmWithPasskey
