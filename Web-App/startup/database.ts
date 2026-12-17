@@ -75,11 +75,15 @@ export async function checkAccountProof(
 }
 
 /** A web role that still holds the rights on the session tables (migration 0171) would let code in the
- * process dump them; postgres/app-role.sh takes them away. */
-export async function checkWebSignInTables(db: Db, o: { jobs: boolean; operation: boolean }): Promise<void> {
+ * process dump them; postgres/app-role.sh takes them away. A superuser keeps every right whatever the
+ * script does, so DB_ALLOW_SUPERUSER is its only way through; for any other role the flag changes nothing. */
+export async function checkWebSignInTables(
+  db: Db,
+  o: { jobs: boolean; operation: boolean; superuserAllowed?: boolean },
+): Promise<void> {
   if (o.jobs || !o.operation) return;
-  const open = await db.webSignInTablesOpen();
-  if (open.length)
+  const { tables: open, superuser } = await db.webSignInTablesOpen();
+  if (open.length && !(superuser && o.superuserAllowed))
     throw new StartRefused(
       `❌ [database] The web system role still reaches ${open.join(', ')} directly — start refused. ` +
         'Run postgres/app-role.sh again (docker compose run --rm db-grants, UPGRADE.md#systemrolle).',
@@ -147,7 +151,11 @@ export async function prepareDatabase(db: Db, d: Services, o: { jobs?: boolean }
     );
   const k = config();
   await checkAccountProof(db, { jobs: o.jobs !== false, operation: k.operation, allowed: k.dbAllowWebAccountAssert });
-  await checkWebSignInTables(db, { jobs: o.jobs !== false, operation: k.operation });
+  await checkWebSignInTables(db, {
+    jobs: o.jobs !== false,
+    operation: k.operation,
+    superuserAllowed: k.dbAllowSuperuser,
+  });
   if (o.jobs === false) await waitOnLegacyStock(d);
   else {
     await legacyStockUpgrade(d);

@@ -30,6 +30,8 @@
  *   K  (17.12.2026) `user_sessions: rows` back into WEB_TABLES of app-role.sh → red: “… exactly these
  *      table privileges”; checkWebSignInTables() returning early → red: “a web process starts only
  *      when its system role reaches no sign-in table directly”
+ *   L  (17.12.2026) in checkWebSignInTables `superuser &&` dropped (the flag lets every role through) →
+ *      red in the same test
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -154,6 +156,11 @@ test('Web-Systemrolle', { concurrency: 1, timeout: 180_000 }, async t => {
     await assert.rejects(
       checkWebSignInTables(owner, { jobs: false, operation: true }),
       /reaches user_sessions, second_factor, second_factor_codes directly/,
+    );
+    // DB_ALLOW_SUPERUSER lets only a superuser through, not an owner that merely kept its rights.
+    await assert.rejects(
+      checkWebSignInTables(owner, { jobs: false, operation: true, superuserAllowed: true }),
+      /directly/,
     );
     await checkWebSignInTables(owner, { jobs: true, operation: true });
   });

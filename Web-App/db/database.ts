@@ -125,8 +125,9 @@ export interface Db extends DbInterface, Access<Db> {
   /** Whether the runtime role may name an account without its secret (assert_account, migration 0150). */
   mayAssertAccount(): Promise<boolean>;
   /** The sign-in tables the role of the HTTP system frame still reaches directly instead of through the
-   * functions of migration 0171; empty in the role form of postgres/app-role.sh. */
-  webSignInTablesOpen(): Promise<string[]>;
+   * functions of migration 0171 (empty in the role form of postgres/app-role.sh), and whether that role
+   * is a superuser, which no REVOKE can narrow. */
+  webSignInTablesOpen(): Promise<{ tables: string[]; superuser: boolean }>;
   /** Whether set_config('app.account') still opens an account to the runtime role (before migration 0150). */
   settingOpensAccount(): Promise<boolean>;
   ownConnection(): Promise<Client>;
@@ -493,14 +494,15 @@ export function createDb(k: DbConfig, o: { firstStart?: FirstStart } = {}): Db {
         )
       ).rows[0]?.may === true,
     settingOpensAccount: () => settingOpensAccount(pool),
-    webSignInTablesOpen: async () =>
-      (
-        await systemWebPool.query<{ t: string }>(
-          `SELECT t FROM unnest(ARRAY['user_sessions', 'second_factor', 'second_factor_codes']) t
-            WHERE to_regclass('public.' || t) IS NOT NULL
-              AND has_table_privilege('public.' || t, 'SELECT, INSERT, UPDATE, DELETE')`,
-        )
-      ).rows.map(r => r.t),
+    webSignInTablesOpen: async () => {
+      const r = await systemWebPool.query<{ tables: string[]; superuser: boolean }>(
+        `SELECT ARRAY(SELECT t FROM unnest(ARRAY['user_sessions', 'second_factor', 'second_factor_codes']) t
+                       WHERE to_regclass('public.' || t) IS NOT NULL
+                         AND has_table_privilege('public.' || t, 'SELECT, INSERT, UPDATE, DELETE')) AS tables,
+                (SELECT rolsuper FROM pg_roles WHERE rolname = current_user) AS superuser`,
+      );
+      return { tables: r.rows[0]?.tables ?? [], superuser: r.rows[0]?.superuser === true };
+    },
   };
   return access;
 }
