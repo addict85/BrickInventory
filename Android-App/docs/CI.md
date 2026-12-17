@@ -15,7 +15,7 @@ jedem Push, der `Android-App/` berührt. Der Job `build` macht nacheinander:
 4. `assembleRelease bundleRelease`
 5. `:app:lintRelease` (Warnungen sind Fehler) und `detekt` (Baseline leer)
 6. Rückstand der Abhängigkeiten melden (`tools/versions-check.py`)
-7. Mutationstests: `:core-security:pitest :core-network:pitest :core-offline:pitest :core-data:pitest`
+7. Mutationstests: `:core-security:pitest :core-network:pitest :core-offline:pitest :core-data:pitest :core-auth:pitest`
    (`build-logic/…/Mutation.kt`); rot unter der Schwelle im Build-Skript des
    Moduls, die Punktzahl steht in der Zusammenfassung des Laufs
    (schreibt die pitest-Aufgabe selbst). In core-offline laufen nur die JVM-Tests (Room-

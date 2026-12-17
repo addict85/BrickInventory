@@ -36,7 +36,7 @@ internal fun Project.coverage() {
  */
 internal val COVERAGE_FLOORS: Map<String, Int> = mapOf(
     "app" to 85,
-    "core-auth" to 50,
+    "core-auth" to 75,
     "core-contract" to 31,
     "core-data" to 69,
     "core-model" to 26,
