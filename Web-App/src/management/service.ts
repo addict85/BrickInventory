@@ -215,7 +215,7 @@ export async function queueCatalogImages(kx: ManagementContext, allAgain: boolea
   // What is already finished is not queued again.
   const present: Set<string> = new Set();
   try {
-    const names = new Set<string>(fs.readdirSync(SET_IMAGES_DIR));
+    const names = new Set<string>(await fs.promises.readdir(SET_IMAGES_DIR));
     // If the preview is missing, the set stays in the queue; the job then does not
     // load again.
     for (const n of names) {
