@@ -76,14 +76,17 @@ Prüfen lässt sich die Herkunft mit
 `gh attestation verify BrickInventory.apk --repo addict85/BrickInventory`.
 
 Signiert wird in `android-signing.yml` (Job *APK signieren*), der nur das
-unsignierte APK aus dem Baulauf bekommt, geprüft gegen dessen Prüfsummen, und
+unsignierte APK und Bundle aus dem Baulauf bekommt, geprüft gegen dessen Prüfsummen, und
 keinen Projektcode ausführt (kein Checkout, kein Gradle; `zipalign`/`apksigner`
-aus dem SDK des Runners). Echt signiert nur `android-release.yml`, das immer in
+aus dem SDK des Runners). Das APK signiert der Inhaber offline mit dem
+App-Signaturschlüssel, der Job prüft es nur; das Bundle signiert er mit dem
+Upload-Schlüssel, ohne ihn bricht er ab. Echt signiert nur `android-release.yml`, das immer in
 der Fassung von `main` läuft: Die Environments `release` und
 `release-beschreibung` lassen nur den Zweig `main` zu, ein Etikett mit eigenem
 Workflow bekommt keinen Schlüssel. Vorher prüft `android-release.yml`, dass das
-Etikett auf `main` liegt. Die vier Secrets `KEYSTORE_BASE64`,
-`KEYSTORE_PASSWORT`, `KEY_ALIAS` und `KEY_PASSWORT` liegen in `release`, der
+Etikett auf `main` liegt. Die vier Secrets `UPLOAD_KEYSTORE_BASE64`,
+`UPLOAD_KEYSTORE_PASSWORT`, `UPLOAD_KEY_ALIAS` und `UPLOAD_KEY_PASSWORT` liegen in
+`release` (der App-Signaturschlüssel nie bei GitHub), der
 Beschreibungsschlüssel (verschlüsselt, mit `BESCHREIBUNG_PASS`) in
 `release-beschreibung`. Danach prüft *APK prüfen* das signierte APK (R8,
 16-KB-Ausrichtung), erst dann veröffentlicht `release` — erneut nach Freigabe.
