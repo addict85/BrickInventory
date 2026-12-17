@@ -49,7 +49,7 @@ internal fun BricksetQueueRow(
         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(entry.setNumber, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+                    Text(entry.setNumber, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
                     entry.name?.let {
                         Text(
                             it,
