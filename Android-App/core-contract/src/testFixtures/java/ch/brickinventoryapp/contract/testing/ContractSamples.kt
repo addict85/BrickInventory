@@ -261,6 +261,9 @@ import ch.brickinventoryapp.contract.SecondFactorStateResponse
 import ch.brickinventoryapp.contract.SeparatedAccount
 import ch.brickinventoryapp.contract.SessionsResponse
 import ch.brickinventoryapp.contract.SetAggregate
+import ch.brickinventoryapp.contract.SetCsvImportStartedPreview
+import ch.brickinventoryapp.contract.SetCsvImportStartedPreviewErrorsEntry
+import ch.brickinventoryapp.contract.SetCsvImportUndone
 import ch.brickinventoryapp.contract.SetExistsResponse
 import ch.brickinventoryapp.contract.SetInfoResponse
 import ch.brickinventoryapp.contract.SetItem
@@ -947,6 +950,8 @@ fun testCsvImportResult(
     started: Boolean = false,
     existing: Int = 0,
     existingNumbers: List<String> = emptyList(),
+    preview: SetCsvImportStartedPreview? = null,
+    skippedRows: List<Int> = emptyList(),
 ): CsvImportResult = CsvImportResult(
     success = success,
     total = total,
@@ -960,6 +965,8 @@ fun testCsvImportResult(
     started = started,
     existing = existing,
     existingNumbers = existingNumbers,
+    preview = preview,
+    skippedRows = skippedRows,
 )
 
 fun testCsvImportStatus(
@@ -4220,6 +4227,38 @@ fun testSetAggregate(
     maxPurchasePrice = maxPurchasePrice,
     avgPurchasePrice = avgPurchasePrice,
     purchaseTotal = purchaseTotal,
+)
+
+fun testSetCsvImportStartedPreview(
+    newRows: Int = 0,
+    increasedRows: Int = 0,
+    errors: List<SetCsvImportStartedPreviewErrorsEntry> = emptyList(),
+): SetCsvImportStartedPreview = SetCsvImportStartedPreview(
+    newRows = newRows,
+    increasedRows = increasedRows,
+    errors = errors,
+)
+
+fun testSetCsvImportStartedPreviewErrorsEntry(
+    row: Int? = null,
+    setNumber: String = "",
+    code: String = "",
+    error: String = "",
+): SetCsvImportStartedPreviewErrorsEntry = SetCsvImportStartedPreviewErrorsEntry(
+    row = row,
+    setNumber = setNumber,
+    code = code,
+    error = error,
+)
+
+fun testSetCsvImportUndone(
+    success: Boolean = false,
+    setsRemoved: Int = 0,
+    setsReduced: Int = 0,
+): SetCsvImportUndone = SetCsvImportUndone(
+    success = success,
+    setsRemoved = setsRemoved,
+    setsReduced = setsReduced,
 )
 
 fun testSetExistsResponse(

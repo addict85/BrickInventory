@@ -78,7 +78,7 @@ const OWNERS = {
     'sets',
     'storage_locations',
   ],
-  'src/sets': ['instructions', 'set_aliases', 'barcode_sets'],
+  'src/sets': ['instructions', 'set_aliases', 'barcode_sets', 'set_import_journal'],
   'src/parts': ['parts_catalog_pending', 'parts_summary', 'parts_summary_state', 'parts_version_user'],
   'src/wanted': ['wanted'],
   'src/vouchers': ['voucher_balance_throttle', 'vouchers', 'pdf_tickets'],

@@ -30,7 +30,7 @@ export const SetCsvPayload = z.object({
 type CsvPayload = z.output<typeof SetCsvPayload>;
 type CsvRow = CsvPayload['rows'][number];
 
-async function importRow(sk: SetsContext, entry: CsvRow, userId: number): Promise<ImportResult> {
+async function importRow(sk: SetsContext, entry: CsvRow, userId: number, run: string): Promise<ImportResult> {
   const where = entry.row ? { row: entry.row } : {};
   if (entry.error) {
     const vars = entry.error.value !== undefined ? { value: entry.error.value } : undefined;
@@ -43,12 +43,12 @@ async function importRow(sk: SetsContext, entry: CsvRow, userId: number): Promis
       error: errorText(entry.error.code, 'de', vars),
     };
   }
-  return { ...(await bookRow(sk, entry, userId)), ...where };
+  return { ...(await bookRow(sk, entry, userId, run)), ...where };
 }
 
 /** Without network (acquireSet); the deadline only catches a stuck database. After a
  * timeout the attempt may still book, hence no retry. */
-async function bookRow(sk: SetsContext, row: CsvRow, userId: number): Promise<ImportResult> {
+async function bookRow(sk: SetsContext, row: CsvRow, userId: number, run: string): Promise<ImportResult> {
   let alarm: NodeJS.Timeout | undefined;
   try {
     const r = await Promise.race([
@@ -61,6 +61,7 @@ async function bookRow(sk: SetsContext, row: CsvRow, userId: number): Promise<Im
         recordedAt: row.acquiredAt,
         ifPresent: 'aufstocken',
         rework: 'csv',
+        importRun: run,
       }),
       new Promise<never>((_, rej) => {
         alarm = setTimeout(() => rej(new Error('Timeout')), sk.config.csvRowDeadlineMs);
@@ -114,7 +115,7 @@ async function runCsvImportFrom(sk: SetsContext, n: CsvPayload, k: JobContext): 
     // Aborted, superseded or assigned elsewhere: stop without writing into foreign rows.
     if (!(await k.heartbeat()) || !(await sk.jobQueue.jobUpdate(userId, { current: row.sn }, run))) return;
     await sk.jobQueue.reportJobStatus(userId);
-    results.push(await importRow(sk, row, userId));
+    results.push(await importRow(sk, row, userId, run));
     if (!(await write())) return;
     await sk.jobQueue.reportJobStatus(userId);
   }

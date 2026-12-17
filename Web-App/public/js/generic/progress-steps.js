@@ -99,6 +99,7 @@ const LOG_MARK = {
 export function csvLogLine(text, kind) {
   const line = document.createElement('div');
   line.className = 'csv-log-line ' + kind;
+  line.setAttribute('role', 'listitem');
   const [icon, prefix] = LOG_MARK[kind];
   setHtml(line, html`${ico(icon)}<span class="vh">${tRaw(prefix)}: </span><span>${text}</span>`);
   return line;

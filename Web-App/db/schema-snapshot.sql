@@ -1050,6 +1050,23 @@ CREATE TABLE set_catalog (
 CREATE INDEX idx_set_catalog_image_master ON set_catalog USING btree (image_master(image_local)) WHERE (image_local IS NOT NULL);
 CREATE TRIGGER set_catalog_set_number BEFORE INSERT OR UPDATE OF set_number ON set_catalog FOR EACH ROW EXECUTE FUNCTION set_number_normalize();
 
+CREATE TABLE set_import_journal (
+  id bigint NOT NULL DEFAULT nextval('set_import_journal_id_seq'::regclass),
+  user_id integer NOT NULL,
+  run_id text NOT NULL,
+  set_number text NOT NULL,
+  acquisition_id integer NOT NULL,
+  quantity integer NOT NULL,
+  set_created boolean NOT NULL,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT set_import_journal_pkey PRIMARY KEY (id),
+  CONSTRAINT set_import_journal_quantity_check CHECK ((quantity > 0)),
+  CONSTRAINT set_import_journal_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX set_import_journal_run ON set_import_journal USING btree (user_id, run_id);
+ALTER TABLE set_import_journal ENABLE ROW LEVEL SECURITY;
+CREATE POLICY row_security ON set_import_journal USING ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[])));
+
 CREATE TABLE set_minifigs (
   set_number text NOT NULL,
   fig_number text NOT NULL,

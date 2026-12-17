@@ -170,6 +170,8 @@ export const IT: Record<keyof typeof DE, string> = {
   field_too_high: '{field} è inverosimilmente alto',
   field_not_boolean: '{field} deve essere true o false',
   no_import_running: 'Nessuna importazione in corso',
+  import_undo_unavailable:
+    'Questa importazione non può più essere annullata: è più vecchia di 24 ore, è ancora in corso o è già stata annullata.',
   pdf_not_ready: 'Il PDF non è ancora pronto',
   pdf_not_available: 'Il PDF non è più disponibile',
   pdf_job_running: 'Attività PDF in corso: {count}. Attendi che una sia terminata.',

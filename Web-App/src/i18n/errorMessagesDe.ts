@@ -168,6 +168,8 @@ export const DE = {
   field_too_high: '{field} ist unplausibel hoch',
   field_not_boolean: '{field} muss true oder false sein',
   no_import_running: 'Kein Import läuft',
+  import_undo_unavailable:
+    'Dieser Import lässt sich nicht mehr rückgängig machen: Er ist älter als 24 Stunden, läuft noch oder wurde schon zurückgenommen.',
   pdf_not_ready: 'PDF noch nicht fertig',
   pdf_not_available: 'PDF nicht mehr verfügbar',
   pdf_job_running: 'Laufende PDF-Aufträge: {count}. Bitte warten, bis einer fertig ist.',

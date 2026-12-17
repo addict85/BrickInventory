@@ -568,6 +568,16 @@ export interface Tables {
     brickset_id: number | null;
     updated_at: Date | null;
   };
+  set_import_journal: {
+    id: string;
+    user_id: number;
+    run_id: string;
+    set_number: string;
+    acquisition_id: number;
+    quantity: number;
+    set_created: boolean;
+    created_at: Date;
+  };
   set_minifigs: {
     set_number: string;
     fig_number: string;

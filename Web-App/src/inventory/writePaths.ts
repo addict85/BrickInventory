@@ -4,6 +4,7 @@ import { bound } from '../infra/area';
 import * as acquisitions from './repository/acquisitions';
 import * as shared from './repository/shared';
 import * as purchases from './repository/purchases';
+import * as purchaseAcquisitions from './repository/purchaseAcquisitions';
 import { manualEntryReassign } from './reassign';
 import type { InventoryContext } from './context';
 
@@ -29,6 +30,7 @@ export const writePaths = (k: InventoryContext) => ({
     inWriteScope: bound(k.db, acquisitions.entryInWriteField),
     change: bound(k)(change),
     remove: bound(k.db, acquisitions.deleteEntry),
+    withdraw: bound(k.db, purchaseAcquisitions.withdrawEntry),
   },
   manualEntryReassign: bound(k)(manualEntryReassign),
 });

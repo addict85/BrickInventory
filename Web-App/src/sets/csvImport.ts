@@ -1,11 +1,14 @@
 /** CSV import of the sets: read rows, start the job, report the state. */
 import { textBefore, errorMessage, publicError } from '../infra/error';
 import { buildJobStatus } from '../jobQueue';
-import { normalizeSetNumber } from '../contract/setNumber';
+import { normalizeSetNumber, possibleSetNumber } from '../contract/setNumber';
 import { csvReadIn, defusingUndo, csvDate, rowsList, csvAny, csvFirst } from '../contract/csvFormat';
-import { failDomain, type Language } from '../infra/errorTexts';
+import { errorText, failDomain, type ErrorCode, type Language } from '../infra/errorTexts';
 import { randomUUID } from 'node:crypto';
 import * as repo from './repository/setDetail';
+import { setQuantity } from './repository/sets';
+import { forgetJournal, journalOfRun, type JournalRow } from './repository/importJournal';
+import { deleteSetRows } from './delete';
 import { attempts } from '../infra/result';
 import type { SetsContext } from './context';
 
@@ -54,7 +57,7 @@ function importRowOf(row: Record<string, string>, line: number | undefined): Imp
     purchasePrice: priceValue !== null && !Number.isNaN(priceValue) ? priceValue : null,
     condition: ['N', 'U'].includes(state) ? state : null,
     // 05.03.2026 is the 5th of March, not the 3rd of May.
-    acquiredAt: csvDate(csvFirst(row, 'acquired_at', 'erfassungsdatum', 'datum')),
+    acquiredAt: csvDate(csvFirst(row, 'acquired_at', 'gekauft am', 'kaufdatum', 'erfassungsdatum', 'datum')),
   };
 }
 
@@ -74,9 +77,12 @@ export function setCsvRows(text: string): { rows: ImportRow[]; skipped: number[]
   return { rows, skipped: parsed.skipped };
 }
 
+const presentNumbers = async (sk: SetsContext, userId: number) =>
+  (await repo.setsWithQuantity(sk.db, userId)).map(s => s.set_number);
+
 /** For existing sets the import increases the quantity, the single capture rejects it: the UI asks. */
 async function alreadyPresent(sk: SetsContext, userId: number, rows: ImportRow[]): Promise<string[]> {
-  const found = new Set((await repo.setsWithQuantity(sk.db, userId)).map(s => s.set_number));
+  const found = new Set(await presentNumbers(sk, userId));
   const hits = rows
     .filter(r => !r.error)
     .map(r => normalizeSetNumber(r.sn))
@@ -84,14 +90,52 @@ async function alreadyPresent(sk: SetsContext, userId: number, rows: ImportRow[]
   return [...new Set(hits)];
 }
 
-/** A running import of the same account is aborted; `checkOnly` only reads. */
-export async function startSetCsvImport(sk: SetsContext, userId: number, text: string, checkOnly = false) {
+type PreviewError = { row: number | null; set_number: string; code: ErrorCode; error: string };
+
+/** What the import would do, row by row, without writing: a new set, another copy of a set already
+ * there (or earlier in the file), or an error with its line. */
+function previewOf(rows: ImportRow[], present: Set<string>, language: Language) {
+  const seen = new Set(present);
+  const errors: PreviewError[] = [];
+  let fresh = 0,
+    increased = 0;
+  for (const r of rows) {
+    const sn = r.error ? '' : normalizeSetNumber(r.sn);
+    const code: ErrorCode | null = r.error ? r.error.code : possibleSetNumber(sn) ? null : 'set_number_invalid';
+    if (code) {
+      const vars = r.error?.value !== undefined ? { value: r.error.value } : undefined;
+      errors.push({ row: r.row ?? null, set_number: r.sn, code, error: errorText(code, language, vars) });
+    } else if (seen.has(sn)) increased++;
+    else {
+      fresh++;
+      seen.add(sn);
+    }
+  }
+  return { new_rows: fresh, increased_rows: increased, errors: errors.slice(0, 500) };
+}
+
+/** A running import of the same account is aborted; `checkOnly` only reads and previews. */
+export async function startSetCsvImport(
+  sk: SetsContext,
+  userId: number,
+  text: string,
+  checkOnly = false,
+  language: Language = 'de',
+) {
   const { rows, skipped } = setCsvRows(text);
   const existing = await alreadyPresent(sk, userId, rows);
-  if (checkOnly) return { total: rows.length, skipped, existing, started: false };
+  if (checkOnly)
+    return {
+      total: rows.length,
+      skipped,
+      existing,
+      started: false,
+      preview: previewOf(rows, new Set(await presentNumbers(sk, userId)), language),
+    };
   const running = await sk.jobQueue.jobGet(userId);
   if (running && running.status === 'running') await sk.jobQueue.jobUpdate(userId, { status: 'cancelled' });
   const run = randomUUID();
+  await forgetJournal(sk.db, userId, { before: new Date(sk.clock.now() - UNDO_WINDOW_MS) });
   await sk.jobQueue.jobSet(userId, {
     status: 'running',
     total: rows.length,
@@ -112,6 +156,43 @@ export async function startSetCsvImport(sk: SetsContext, userId: number, text: s
   }
   await sk.jobQueue.reportJobStatus(userId);
   return { total: rows.length, skipped, existing, started: true };
+}
+
+/** As long as the "last import" entry offers the result (progress.js): later, other changes stand on top. */
+const UNDO_WINDOW_MS = 24 * 3600_000;
+
+/** A set the run created goes to the trash whole, unless copies were added since; every other booking
+ * gives back exactly the quantity the run added. In one transaction, so a half undone run cannot remain. */
+async function undoSet(t: SetsContext, userId: number, setNumber: string, rows: JournalRow[]) {
+  const added = rows.reduce((n, r) => n + r.quantity, 0);
+  if (rows.some(r => r.set_created) && (await setQuantity(t.db, 'one', userId, setNumber)) <= added) {
+    await t.inventory.putInTrash('set', userId, setNumber);
+    await deleteSetRows(t, [userId], setNumber);
+    return 'removed' as const;
+  }
+  for (const r of rows) await t.inventory.acquisition.withdraw('set', r.acquisition_id, [userId], r.quantity);
+  return 'reduced' as const;
+}
+
+/** Takes back the account's last CSV import run within UNDO_WINDOW_MS. */
+export async function undoSetCsvImport(sk: SetsContext, userId: number) {
+  const state = await sk.jobQueue.jobGet(userId);
+  if (!state?.run_id || state.status === 'running') failDomain('conflict', 'import_undo_unavailable');
+  const run = state.run_id;
+  const since = new Date(sk.clock.now() - UNDO_WINDOW_MS);
+  return sk.transact(async t => {
+    const rows = await journalOfRun(t.db, userId, run, since);
+    if (!rows.length) failDomain('conflict', 'import_undo_unavailable');
+    const perSet = new Map<string, JournalRow[]>();
+    for (const r of rows) perSet.set(r.set_number, [...(perSet.get(r.set_number) ?? []), r]);
+    let removed = 0,
+      reduced = 0;
+    for (const [setNumber, booked] of perSet)
+      if ((await undoSet(t, userId, setNumber, booked)) === 'removed') removed++;
+      else reduced++;
+    await forgetJournal(t.db, userId, { run });
+    return { sets_removed: removed, sets_reduced: reduced };
+  });
 }
 
 export async function cancelSetCsvImport(k: SetsContext, userId: number) {

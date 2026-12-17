@@ -68,6 +68,8 @@ public data class CsvImportResult(
     @SerialName("started") val started: Boolean = false,
     @SerialName("existing") val existing: Int = 0,
     @SerialName("existing_numbers") val existingNumbers: List<String> = emptyList(),
+    @SerialName("preview") val preview: SetCsvImportStartedPreview? = null,
+    @SerialName("skipped_rows") val skippedRows: List<Int> = emptyList(),
 )
 
 @Serializable

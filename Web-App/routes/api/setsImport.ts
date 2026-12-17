@@ -75,21 +75,26 @@ export function buildSetsImportRouter(d: Pick<Services, 'account' | 'sets' | 'cl
 
   router.endpoint('POST /api/v2/sets/import/csv', accountGate('upload'), csvReceive.single('file'), async req => {
     if (!req.file) failDomain('invalid', 'no_file');
-    const { total, skipped, existing, started } = await d.sets.startSetCsvImport(
+    const language = responseLanguage(req);
+    const r = await d.sets.startSetCsvImport(
       signedInUserId(req),
       req.file.buffer.toString('utf-8'),
       req.queryArgs.check === true,
+      language,
     );
     // Skipped rows belong in the immediate response; the import continues.
     return {
-      total,
-      started,
-      existing: existing.length,
-      existing_numbers: existing.slice(0, 20),
-      skipped: skipped.length || undefined,
-      skipped_hint: skippedHint(skipped, responseLanguage(req)) || undefined,
+      total: r.total,
+      started: r.started,
+      existing: r.existing.length,
+      existing_numbers: r.existing.slice(0, 20),
+      skipped: r.skipped.length || undefined,
+      skipped_hint: skippedHint(r.skipped, language) || undefined,
+      ...('preview' in r ? { preview: r.preview, skipped_rows: r.skipped.slice(0, 500) } : {}),
     };
   });
+
+  router.endpoint('POST /api/v2/sets/import/csv/undo', async req => d.sets.undoSetCsvImport(signedInUserId(req)));
 
   router.endpoint('POST /api/v2/sets/import/csv/cancel', async req => {
     await d.sets.cancelSetCsvImport(signedInUserId(req));

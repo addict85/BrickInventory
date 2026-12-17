@@ -28,14 +28,14 @@ const num = (v: unknown): number | null => {
 };
 
 /** @param keyValues key values in the order of SHAPES[kind].keys
- * @returns { merged } — true if an existing row was topped up */
+ * @returns { merged } — true if an existing row was topped up; { id } the row booked into */
 export async function addPurchaseAtTag(
   k: InventoryContext,
   kind: AcquisitionKind,
   userId: number,
   keyValues: (string | number)[],
   input: AcquisitionInput,
-): Promise<{ merged: boolean }> {
+): Promise<{ merged: boolean; id: number | null }> {
   const qty = Math.max(1, parseInt(String(input.quantity), 10) || 1);
   const price = num(input.price);
   const cond = conditionOf(input.condition);
@@ -43,7 +43,7 @@ export async function addPurchaseAtTag(
 
   // One statement instead of read-compute-write: concurrent acquisitions
   // add up. Merged only with the same price, origin and currency.
-  const merged = await repo.addEntryAdd(k.db, kind, userId, keyValues, {
+  return repo.addEntryAdd(k.db, kind, userId, keyValues, {
     quantity: qty,
     price: price,
     condition: cond,
@@ -51,7 +51,6 @@ export async function addPurchaseAtTag(
     currency: input.currency ?? null,
     addedAt: input.createdAt || null,
   });
-  return { merged };
 }
 
 /** So that an edit does not fail on the unique daily index.

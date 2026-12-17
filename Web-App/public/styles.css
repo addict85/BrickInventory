@@ -330,7 +330,18 @@
     /* Global CSV import progress bar — inline in header */
     /* Detail panel */
 
-    .csv-log{max-height:260px;overflow-y:auto;background:var(--s50);border:1px solid var(--bdr);border-radius:8px;padding:8px;font-size:var(--fs-1);font-family:var(--mono);margin-top:.75rem}
+    .csv-log{max-height:260px;overflow-y:auto;background:var(--s50);border:1px solid var(--bdr);border-radius:8px;padding:8px;font-size:var(--fs-2);margin-top:.75rem}
+    /* The result in one line above the list: counts with a mark each, not only colour (WCAG 1.4.1). */
+    .csv-summary-line{display:flex;flex-wrap:wrap;gap:.25rem .4rem;align-items:center;margin:-.5rem 0 1rem;font-weight:600;font-size:var(--fs-3)}
+    .csv-summary-line .ico,.csv-summary .ico{width:1em;height:1em;vertical-align:-.15em;margin-right:.25em}
+    :is(.csv-summary-line,.csv-summary) .csv-summary-ok{color:var(--g700)}
+    :is(.csv-summary-line,.csv-summary) .csv-summary-er{color:var(--r700)}
+    :is(.csv-summary-line,.csv-summary) .csv-summary-warn{color:var(--txt)}
+    .prog-title-icon{display:inline-flex}
+    /* The CSV preview: counts as a short list, the skipped lines below it in their own scroll box. */
+    .csv-summary{list-style:none;margin:0 0 1rem;padding:0;display:grid;gap:.35rem;font-size:var(--fs-3);font-weight:600}
+    .csv-errors-title{font-size:var(--fs-2);font-weight:700;margin:0 0 .35rem}
+    .csv-errors{max-height:200px;overflow-y:auto;margin:0 0 1rem;padding:.5rem .5rem .5rem 1.5rem;background:var(--s50);border:1px solid var(--bdr);border-radius:8px;font-size:var(--fs-2);overflow-wrap:anywhere}
     .csv-log-line{display:flex;gap:6px;align-items:baseline;padding:2px 0;border-bottom:1px solid var(--bdr);overflow-wrap:anywhere}.csv-log-line>.ico{flex:none;width:1em;height:1em;align-self:center}.csv-log-line>span:last-child{min-width:0}
     .csv-log-line.ok{color:var(--g700)}.csv-log-line.er{color:var(--r700)}.csv-log-line.warn{color:var(--txt);border-left:3px solid var(--a500);padding-left:6px}
 

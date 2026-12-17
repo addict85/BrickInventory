@@ -298,11 +298,32 @@ function showLastImport() {
     if (row) addCsvLog(row.text, row.kind);
   }
   G('prog-footer').textContent = `${tRaw('csv.rows_read', { n: s.total ?? 0 })} · ${importCounter(s)}`;
-  showImportCompletion();
+  showImportCompletion(s);
 }
 
-/** Finished: "close" instead of "minimize" — a finished import does not keep running in the background. */
-export function showImportCompletion() {
+/** "✓ 3 übernommen · ⚠ 1 Warnung · ✕ 2 Fehler" above the list: the result at a glance, the lines below.
+ * @param {ImportStatus} s */
+function showImportSummary(s) {
+  const part = (/** @type {string} */ icon, /** @type {string} */ kind, /** @type {string} */ text) =>
+    html`<span class="csv-summary-${kind}">${ico(icon)}${text}</span>`;
+  const parts = [
+    part('ok', 'ok', tRaw('csv.summary_ok', { n: s.ok ?? 0 })),
+    ...(s.warn ? [part('warning', 'warn', tRaw('csv.warnings_n', { n: s.warn }))] : []),
+    ...(s.err ? [part('error', 'er', tRaw('csv.errors_n', { n: s.err }))] : []),
+  ];
+  const box = G('csv-summary');
+  setHtml(box, html`${parts.map((p, i) => (i ? html` · ${p}` : p))}`);
+  box.hidden = false;
+  // Something was booked: it can be taken back as long as the server keeps the run (24 h).
+  G('btn-undo-import').hidden = !(s.results || []).some(r => r.success);
+}
+
+/** Finished: "close" instead of "minimize" — a finished import does not keep running in the background; the
+ * title no longer shows the turning arrows of a running job. With the set import's state, its summary.
+ * @param {ImportStatus} [s] */
+export function showImportCompletion(s) {
+  setHtml(G('prog-title-icon'), ico('ok'));
+  if (s) showImportSummary(s);
   const close = G('btn-close-import');
   if (close) close.hidden = false;
   const small = /** @type {HTMLElement | null} */ (document.querySelector('#progress-overlay .prog-minimize'));
@@ -355,6 +376,9 @@ export function showProgress(title, csvMode) {
   G('prog-set-name').textContent = '';
   G('csv-log').hidden = !csvMode;
   G('csv-log').replaceChildren();
+  setHtml(G('prog-title-icon'), ico('refresh'));
+  G('csv-summary').hidden = true;
+  G('btn-undo-import').hidden = true;
   G('prog-steps').hidden = csvMode;
   // The background hint only applies to capturing a single set. In the CSV import the step list is
   // hidden anyway, there the log (`csv-log`) shows a real result per row.
