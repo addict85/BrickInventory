@@ -18,6 +18,8 @@ import org.junit.Test
  *   InjectedDispatchers comparing the whole receiver with "Dispatchers" → "Main.immediate once".
  *   SystemTime without visitCallableReferenceExpression → "a reference as default"; comparing the whole receiver
  *   with "System" → "a qualified call"; matching the member alone → "another class's now".
+ *   AlertDialogSurface accepting any argument → "without a container".
+ *   RememberedResource without the name check in the effect → "an effect for the other one" (the executor leaked).
  *   LifecycleCollect matching collectAsState* → "the lifecycle variant".
  *   MutableStateExposed without the private check → "a private backing flow"; without visitParameter →
  *   "a constructor property"; ignoring `allowed` → "a named exception"; locals not skipped → "a local in a flow".
@@ -140,6 +142,29 @@ class StructureRulesTest {
             "the monotonic one" to ("fun f() = android.os.SystemClock.elapsedRealtime()" to 1),
             "another class's now" to ("fun f(c: Other) = c.currentTimeMillis()" to 0),
             "the seam" to ("class K(private val now: () -> Long = Clock.System::now)" to 0),
+        )
+    }
+
+    @Test
+    fun `AlertDialogSurface wants the window surface`() {
+        table(AlertDialogSurface(config("AlertDialogSurface" to emptyMap())),
+            "on the window surface" to ("@Composable fun D() { AlertDialog(onDismissRequest = {}, containerColor = windowSurface()) }" to 0),
+            "without a container" to ("@Composable fun D() { AlertDialog(onDismissRequest = {}, modifier = Modifier) }" to 1),
+            "another dialog" to ("@Composable fun D() { BasicAlertDialog(onDismissRequest = {}) {} }" to 0),
+        )
+    }
+
+    @Test
+    fun `RememberedResource wants the remembered executor closed`() {
+        val rule = RememberedResource(config("RememberedResource" to emptyMap()))
+        val closed = "DisposableEffect(Unit) { onDispose { executor.shutdown(); scanner.close() } }"
+        table(rule,
+            "both closed" to ("@Composable fun S() { val executor = remember { Executors.newSingleThreadExecutor() }\n" +
+                "val scanner = remember { BarcodeScanning.getClient(o) }\n$closed }" to 0),
+            "never closed" to ("@Composable fun S() { val executor = remember { Executors.newSingleThreadExecutor() } }" to 1),
+            "an effect for the other one" to ("@Composable fun S() { val executor = remember { Executors.newFixedThreadPool(2) }\n" +
+                "val scanner = remember { TextRecognition.getClient(o) }\nDisposableEffect(Unit) { onDispose { scanner.close() } } }" to 1),
+            "plain state" to ("@Composable fun S() { val n = remember { mutableStateOf(0) } }" to 0),
         )
     }
 
