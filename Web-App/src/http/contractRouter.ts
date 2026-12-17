@@ -10,6 +10,8 @@ import { LARGEST_ID, idValue } from '../infra/validate';
 import { handleRouteError, sendError } from './httpResponse';
 import { bodyProofHolds } from './bodyDigest';
 import { log } from '../infra/log';
+import { counter } from '../infra/metrics';
+import { logAndContinue } from '../infra/error';
 
 /** The type of `res` in a route: tsc reports where the response deviates from the contract. */
 export type Reply<K extends Key> = [ResponseBody<K>] extends [never]
@@ -162,7 +164,7 @@ function contractErrors(req: Request, status: number, key: string, body: unknown
 }
 
 /** Only in tests (CHECK_CONTRACT=1): a 2xx response outside its schema becomes a 500. In
- * production this would cost a pass over whole lists per response; there tsc upholds the contract. */
+ * operation every response would cost a pass over whole lists; there sampleContract() checks a share. */
 function responseAgainstContract(req: Request, res: Response, next: NextFunction): void {
   if (res.locals.contractChecked) {
     next();
@@ -186,12 +188,57 @@ function responseAgainstContract(req: Request, res: Response, next: NextFunction
   next();
 }
 
-/** Decided when the router is built, not per request: in production
- * the check is not even part of the chain. */
+const sampled = counter('contract_responses_sampled_total', 'Responses checked against the API contract in operation.');
+const mismatches = counter(
+  'contract_response_mismatch_total',
+  'Sampled responses that deviate from the API contract, by route; the response itself went out unchanged.',
+);
+/** One log line per route and window: a broken list route answering many sampled requests stays one line. */
+const LOG_WINDOW_MS = 10 * 60_000;
+
+/** In operation: a share of the responses is checked after it went out. A deviation is logged and counted,
+ * never turned into an error: the client already has its answer, and the check must not cost a request. */
+export function sampleContract(rate: number, random: () => number = Math.random, now: () => number = Date.now) {
+  const logged = new Map<string, number>();
+  return (req: Request, res: Response, next: NextFunction): void => {
+    if (res.locals.contractChecked || random() >= rate) {
+      next();
+      return;
+    }
+    res.locals.contractChecked = true;
+    const send = res.json.bind(res);
+    res.json = (body: unknown) => {
+      const result = send(body);
+      const status = res.statusCode;
+      const key = String(res.locals.contractKey ?? `${req.method} ${req.baseUrl}${req.route?.path ?? ''}`);
+      setImmediate(() => {
+        try {
+          sampled.inc();
+          const error = contractErrors(req, status, key, body);
+          if (!error.length) return;
+          const route = routeFor(key) ? key : 'unknown';
+          mismatches.inc({ route });
+          const at = now();
+          if (at - (logged.get(route) ?? -Infinity) < LOG_WINDOW_MS) return;
+          logged.set(route, at);
+          log.warn(`⚠️ [contract] sampled response deviates: ${key}: ${error.join(' | ')}`);
+        } catch (e) {
+          logAndContinue('contract:sample')(e);
+        }
+      });
+      return result;
+    };
+    next();
+  };
+}
+
+/** Decided when the router is built, not per request: tests check every response and fail on a
+ * deviation; operation checks a sample and only reports (CONTRACT_SAMPLE_PERCENT, 0 switches it off). */
 export function checkContract(
-  k: Pick<AppConfig, 'checkContract'>,
+  k: Pick<AppConfig, 'checkContract' | 'contractSampleRate'>,
 ): ((req: Request, res: Response, next: NextFunction) => void) | null {
-  return k.checkContract ? responseAgainstContract : null;
+  if (k.checkContract) return responseAgainstContract;
+  return k.contractSampleRate > 0 ? sampleContract(k.contractSampleRate) : null;
 }
 
 /** Middleware that guarantees the rest of the chain a narrower request (AuthedRequest behind requireToken);

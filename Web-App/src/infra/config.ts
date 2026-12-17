@@ -104,6 +104,9 @@ export interface AppConfig {
   behindTls: boolean;
   /** Only in tests: check responses against the API contract (src/http/contractRouter.ts). */
   checkContract: boolean;
+  /** Share of responses (0–1) checked against the contract in operation; a deviation is only
+   * logged and counted (contract_response_mismatch_total), the response stays as it is. */
+  contractSampleRate: number;
   /** SHA-256 of the app's signing certificates, 64 hex characters in upper case. */
   androidCertificates: string[];
   androidPackage: string;
@@ -148,6 +151,11 @@ export class ConfigError extends Error {
 /** If it is still in an old compose.yaml, startup says so. */
 // compat: stale-variables
 const STALE = ['WEB_WORKERS'] as const;
+
+const percent = z
+  .string()
+  .transform(Number)
+  .refine(n => Number.isFinite(n) && n >= 0 && n <= 100, 'is not a percentage from 0 to 100');
 
 /** 'beides' is the value from before the English names; it still means both. */
 const role = z
@@ -303,6 +311,7 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
     caCertificate: text('CA_CERTIFICATE'),
     behindTls: !!basis && /^https:\/\//i.test(basis),
     checkContract: env.CHECK_CONTRACT?.trim() === '1',
+    contractSampleRate: readVariable(env, 'CONTRACT_SAMPLE_PERCENT', percent, 1, f) / 100,
     androidCertificates: readVariable(env, 'PASSKEY_ANDROID_CERTIFICATES', androidCertificates, [], f),
     androidPackage: readVariable(env, 'PASSKEY_ANDROID_PACKAGE', packageName, 'ch.brickinventoryapp', f),
     attestationRoots,
