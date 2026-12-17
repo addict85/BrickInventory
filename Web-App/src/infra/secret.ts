@@ -31,6 +31,7 @@ function oldKeyFile(): string {
 
 /** File names before and after the English rename, both ways: an own compose file may still
  * name the old file after the key service renamed it, or the new one before. */
+// compat: data-key-old-file-names
 const RENAMED: Record<string, string> = {
   'data-key': 'datenschluessel',
   'data-key.old': 'datenschluessel.alt',

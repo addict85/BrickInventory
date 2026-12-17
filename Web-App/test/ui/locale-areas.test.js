@@ -13,9 +13,9 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const L = require('../../scripts/locales');
-const { areaLayoutProblems } = require('../../scripts/check-locale-texts');
-const { cut } = require('../../scripts/split-locales');
+const L = require('../../scripts/generate/locales');
+const { areaLayoutProblems } = require('../../scripts/checks/check-locale-texts');
+const { cut } = require('../../scripts/generate/split-locales');
 
 /** @param {Record<string, Record<string, string>>} cores @param {Record<string, Record<string, string>>} admin */
 const check = (cores, admin) =>

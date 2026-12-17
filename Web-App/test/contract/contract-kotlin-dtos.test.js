@@ -38,7 +38,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
-const { create, files } = require('../../scripts/contract-kotlin-dtos.js');
+const { create, files } = require('../../scripts/generate/contract-kotlin-dtos.js');
 
 test('the checked-in Kotlin types are generated from openapi-v2.json, and the check leaves dist/ alone', () => {
   require('../helpers/sources').buildAndRequire();

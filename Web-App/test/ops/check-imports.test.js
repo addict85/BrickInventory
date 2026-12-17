@@ -11,7 +11,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { findings } = require('../../scripts/check-imports.js');
+const { findings } = require('../../scripts/checks/check-imports.js');
 
 /** @param {Record<string, string>} files */
 function check(files) {

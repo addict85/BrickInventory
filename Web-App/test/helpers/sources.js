@@ -368,7 +368,7 @@ function environment(values) {
 /** Both language files together: i18n.js alone delivers an empty I18N.
  *  @returns {{de: Record<string,string>, en: Record<string,string>}} */
 function loadTranslations() {
-  const { dictionary } = require('../../scripts/locales');
+  const { dictionary } = require('../../scripts/generate/locales');
   return { de: dictionary('de'), en: dictionary('en') };
 }
 

@@ -13,7 +13,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { staleNames } = require('../../scripts/check-comment-symbols.js');
+const { staleNames } = require('../../scripts/checks/check-comment-symbols.js');
 
 /** @param {Record<string, string>} files */
 function check(files) {

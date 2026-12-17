@@ -161,6 +161,8 @@ export const Health = z.looseObject({
   startup: StartupStatus.optional(),
   db_pool: DbPool.optional(),
   uptime_seconds: whole.optional(),
+  /** Semantic version of the server (package.json), e.g. "1.0.0"; the login page shows the build. */
+  release: z.string().optional(),
 });
 /** `ready` answers 503 in the shape of every error response, plus status "unavailable". */
 export const Heartbeat = z.strictObject({ status: z.literal('ok') });

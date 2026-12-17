@@ -163,6 +163,7 @@ export async function registrationOpen(k: SettingsContext): Promise<boolean> {
 }
 
 /** `AND value = $3`: if another process has since written the row again, it stays as it is. */
+// compat: secrets-v1-upgrade
 export async function reencryptLegacyGlobalValues(k: SettingsContext): Promise<number> {
   let n = 0;
   for (const row of await k.repository.globalValues([...SECRET_KEYS])) {

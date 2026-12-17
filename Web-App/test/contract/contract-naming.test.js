@@ -13,7 +13,7 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { namingViolations } = require('../../scripts/contract-naming.js');
+const { namingViolations } = require('../../scripts/generate/contract-naming.js');
 
 /** @param {Record<string, unknown>} properties */
 const doc = properties => ({

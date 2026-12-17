@@ -48,6 +48,7 @@ public data class Health(
     @SerialName("startup") val startup: StartupStatus? = null,
     @SerialName("db_pool") val dbPool: DbPool? = null,
     @SerialName("uptime_seconds") val uptimeSeconds: Int = 0,
+    @SerialName("release") val release: String = "",
 )
 
 @Serializable

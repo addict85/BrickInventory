@@ -146,12 +146,14 @@ export class ConfigError extends Error {
 }
 
 /** If it is still in an old compose.yaml, startup says so. */
+// compat: stale-variables
 const STALE = ['WEB_WORKERS'] as const;
 
 /** 'beides' is the value from before the English names; it still means both. */
 const role = z
   .string()
   .transform(v => v.toLowerCase())
+  // compat: role-beides
   .transform(v => (v === 'beides' ? 'both' : v))
   .pipe(z.enum(['web', 'jobs', 'both'], 'is neither web nor jobs nor both'));
 

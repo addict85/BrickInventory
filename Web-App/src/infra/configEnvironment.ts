@@ -42,6 +42,7 @@ const LEGACY_NAMES_END = '2028-01-01';
 
 /** Renamed from German to English; the old name still counts, and startup names it
  * (server.ts), so that an existing .env keeps working until it is switched over. */
+// compat: env-renamed-variables
 const RENAMED_VARIABLES: Readonly<Record<string, string>> = {
   ROLE: 'ROLLE',
   PROXY_NETWORK_CONFIRMED: 'PROXY_NETZ_BESTAETIGT',

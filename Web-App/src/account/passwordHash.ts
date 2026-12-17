@@ -33,6 +33,7 @@ const bcryptDummy = (cost: number): Promise<string> => {
  * bcrypt compare: the real hash and a dummy of the other kind. Otherwise a dormant bcrypt account would take
  * far longer than an unknown name or an argon2 account, and the answer's time would tell it exists.
  * @param saved the account's hash, or the argon2 dummy for an unknown name */
+// compat: bcrypt-hashes
 export function passwordFitsEvenly(
   password: string | null | undefined,
   saved: string,

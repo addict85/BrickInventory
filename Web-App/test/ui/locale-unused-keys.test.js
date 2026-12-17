@@ -14,7 +14,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { unusedKeys } = require('../../scripts/check-locale-texts');
+const { unusedKeys } = require('../../scripts/checks/check-locale-texts');
 
 test('a key named only as part of a longer one is dead', () => {
   assert.deepEqual(unusedKeys(['share.more', 'share.more_items'], "tRaw('share.more_items')", []), [

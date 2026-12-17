@@ -12,7 +12,7 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { create } = require('../../scripts/contract-guest-routes.js');
+const { create } = require('../../scripts/generate/contract-guest-routes.js');
 
 const shape = (...keys) => ({ shape: Object.fromEntries(keys.map(k => [k, {}])) });
 

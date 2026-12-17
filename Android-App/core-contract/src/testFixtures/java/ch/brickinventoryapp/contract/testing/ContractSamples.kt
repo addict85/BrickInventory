@@ -2333,11 +2333,13 @@ fun testHealth(
     startup: StartupStatus? = null,
     dbPool: DbPool? = null,
     uptimeSeconds: Int = 0,
+    release: String = "",
 ): Health = Health(
     status = status,
     startup = startup,
     dbPool = dbPool,
     uptimeSeconds = uptimeSeconds,
+    release = release,
 )
 
 fun testHeartbeat(

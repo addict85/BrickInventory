@@ -13,6 +13,24 @@ git ls-tree --name-only 83d65e5d Web-App/CHANGELOG/    # die Teile
 git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 ```
 
+## 1.0.0 (Dezember 2026)
+
+Erste Fassung mit semantischer Nummer. Ab hier zählen `package.json`, `compat.json` und
+UPGRADE.md in Fassungen; die Startseite nennt weiter den Bau (Commit), `GET /api/v2/health`
+dazu die Fassung (`release`).
+
+- Stand: Web-App (Sammlung, Teile, Minifiguren, Wunschliste, Preise und Gutscheine, Haushalt,
+  Freigaben, Anleitungen) und Android-App gegen `/api/v2`; Betrieb mit Docker Compose,
+  signierten Images, eigener CA oder Let's Encrypt, getrennten Datenbankrollen und
+  verschlüsselter Sicherung.
+- Jeder Ausweichweg für eine frühere Fassung (deutsche Variablennamen, `ROLE=beides`,
+  alte Sitzungsfelder, bcrypt-Hashes, v1-Geheimnisse, doppelte Vertragsfelder …) steht in
+  `compat.json` und entfällt spätestens mit 2.0.0.
+- Die Migrationen 0001–0049 sind in `db/base.sql` gefaltet; unterstützt wird ein Update ab
+  Migration 0050 (UPGRADE.md, „Stichtag Migration 0050“).
+- `scripts/` ist geordnet (`checks/`, `generate/`, `ops/`); die Betriebsskripte laufen unter
+  `scripts/ops/…`, der alte Pfad leitet bis 2.0.0 weiter.
+
 ## Jüngste Fassung
 
 - Server-Verwaltung heisst in der Adresse jetzt `#/verwaltung`; alte Lesezeichen auf `#/einstellungen`

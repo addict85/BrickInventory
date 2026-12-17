@@ -96,6 +96,7 @@ function smtpFailure(e: unknown): {
 }
 
 /** Whoever had set the dropped exception "do not verify certificate" learns about it at startup. */
+// compat: smtp-insecure-tls-notice
 export async function reportSmtpLegacySetting(k: MailContext): Promise<boolean> {
   if ((await setting(k, 'smtp_insecure_tls')) !== '1') return false;
   log.warn(

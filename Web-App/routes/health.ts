@@ -6,6 +6,7 @@ import { DomainError } from '../src/infra/errorTexts';
 import { requestUserId, isAdmin } from '../src/account/http/login';
 import { publicStartState } from '../src/jobQueue';
 import { contractRouter } from '../src/http/contractRouter';
+import { appRelease } from '../src/infra/appVersion';
 import type { Services } from '../src/services';
 
 export function buildHealthRouter(d: Pick<Services, 'jobQueue' | 'account' | 'management'>) {
@@ -33,7 +34,7 @@ export function buildHealthRouter(d: Pick<Services, 'jobQueue' | 'account' | 'ma
   // monitoring asks with a token without a device key.
   router.endpoint('GET /api/v2/health', async (req, res) => {
     const admin = !!valueOr(await attempts('health:login', requestUserId(d.account, req)), null) && isAdmin(req);
-    res.json(await d.management.healthReport(admin));
+    res.json({ ...(await d.management.healthReport(admin)), release: appRelease() });
   });
   return router;
 }

@@ -10,6 +10,7 @@ env_file_value() {
 }
 
 # setting NAME OLD_NAME DEFAULT (OLD_NAME may be empty)
+# compat: env-renamed-variables
 setting() {
   eval "value=\${$1:-}"
   if [ -z "$value" ] && [ -n "$2" ]; then eval "value=\${$2:-}"; fi

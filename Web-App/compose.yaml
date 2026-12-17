@@ -21,6 +21,7 @@ x-logging: &logging
 
 # Settings from .env for app and jobs. Empty means the server's default (.env.example
 # names each), so every setting is made in .env and this file stays as released.
+# ${NEW:-${OLD:-…}} keeps a German name from before the English rename working (compat: env-renamed-variables).
 x-settings: &settings
   APP_BASE_URL: ${APP_BASE_URL:-https://${BRICK_HOST}}
   TZ: ${TZ:-}

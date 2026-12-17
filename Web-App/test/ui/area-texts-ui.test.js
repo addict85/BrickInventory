@@ -13,7 +13,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { openUi, switchTab, waitFor } = require('../helpers/ui');
-const L = require('../../scripts/locales');
+const L = require('../../scripts/generate/locales');
 
 test('the core dictionaries do not carry the administration texts', () => {
   for (const lang of ['de', 'en']) assert.equal(L.core(lang)['monitor.danger_zone'], undefined, lang);

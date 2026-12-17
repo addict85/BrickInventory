@@ -1474,6 +1474,7 @@ export type Health = {
   startup?: StartupStatus;
   db_pool?: DbPool;
   uptime_seconds?: number;
+  release?: string;
   [field: string]: unknown;
 };
 export type Heartbeat = {

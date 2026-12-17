@@ -16,7 +16,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { staleQuotes } = require('../../scripts/check-counter-checks.js');
+const { staleQuotes } = require('../../scripts/checks/check-counter-checks.js');
 
 /** @param {Record<string, string>} files */
 function folder(files) {

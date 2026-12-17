@@ -12,7 +12,7 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { opaqueViolations } = require('../../scripts/contract-opaque.js');
+const { opaqueViolations } = require('../../scripts/generate/contract-opaque.js');
 
 /** @param {Record<string, unknown>} schema */
 const doc = schema => ({

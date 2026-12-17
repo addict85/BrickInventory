@@ -174,6 +174,7 @@ export function startWarnings(raw: NodeJS.ProcessEnv = process.env): string[] {
 /** Without ROLE the process takes both roles (config.ts); 'beides' is the old spelling. */
 function combinedRole(env: NodeJS.ProcessEnv): boolean {
   const role = env.ROLE?.trim().toLowerCase() || 'both';
+  // compat: role-beides
   return role === 'both' || role === 'beides';
 }
 
