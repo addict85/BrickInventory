@@ -49,6 +49,7 @@ test('scope: remembered, and forgotten immediately on a change', async t => {
     return t.skip('no test database reachable');
   }
 
+  /** @type {import('pg').Client | null} */
   let listener = null;
   try {
     await cleanUp();
@@ -95,15 +96,16 @@ test('scope: remembered, and forgotten immediately on a change', async t => {
     // Without this NOTIFY every other worker would sit on its old state until
     // the deadline expires — the user unlinks and sees it one way or the
     // other depending on the worker.
-    listener = await db.ownConnection();
-    await listener.query(`LISTEN ${hh.HOUSEHOLD_CHANNEL}`);
+    const own = await db.ownConnection();
+    listener = own;
+    await own.query(`LISTEN ${hh.HOUSEHOLD_CHANNEL}`);
     const arrived = new Promise((opened, ab) => {
       const clock = setTimeout(
         () =>
           ab(new Error(`no NOTIFY on channel "${hh.HOUSEHOLD_CHANNEL}" within 3 s — the other workers learn nothing`)),
         3000,
       );
-      listener.on('notification', m => {
+      own.on('notification', m => {
         if (m.channel === hh.HOUSEHOLD_CHANNEL) {
           clearTimeout(clock);
           opened(m);

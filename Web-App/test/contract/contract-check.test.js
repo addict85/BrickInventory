@@ -14,6 +14,9 @@
  *   E  in responseAgainstContract() again `|| !config().checkContract` per request →
  *      red: “the check is decided when the app is built” (200 instead of 500)
  *   D  the line `pruefe('Fehlerantwort', …)` deleted → red: “an error response without a code becomes a 500” (404 instead of 500; measured 05.11.2026)
+ *   F  (17.12.2026) in sampleContract() `mismatches.inc` removed → red: “a sampled deviation is counted and
+ *      logged once, the response stays”; `send(body)` moved behind the check with a 500 on deviation → red: the same
+ *   G  (17.12.2026) `random() >= rate` turned into `random() > rate` → red: “a sample rate of 0 checks nothing”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -21,11 +24,13 @@ const express = require('express');
 
 const _req = require('../helpers/sources').buildAndRequire();
 const { portOf } = require('../helpers/server');
-const { contractRouter: contractRouterFn, checkContract } = _req('src/http/contractRouter.js');
+const { contractRouter: contractRouterFn, checkContract, sampleContract } = _req('src/http/contractRouter.js');
+const { renderMetrics } = _req('src/infra/metrics.js');
+const { log } = _req('src/infra/log.js');
 const { config, setConfig } = _req('src/infra/config.js');
 
 /** A router with real contract keys that answers whatever the test wants. */
-function server(t, answers) {
+function server(t, answers, check = checkContract(config())) {
   // The admin route needs guards; here they let everything through, the check of the response is the subject.
   const pass = (_q, _s, next) => next();
   const router = contractRouterFn('/api/v2/auth', { login: pass, admin: pass });
@@ -36,7 +41,6 @@ function server(t, answers) {
   const app = express();
   app.use(express.json());
   // Like startup/app.ts: the response check sits in front of the routers.
-  const check = checkContract(config());
   if (check) app.use(check);
   app.use('/api/v2/auth', router);
   const srv = app.listen(0);
@@ -98,4 +102,52 @@ test('the check is decided when the app is built', async t => {
   setConfig({ checkContract: false });
   t.after(() => setConfig(null));
   assert.equal((await fetch(`${basis}/registration-status`)).status, 500);
+});
+
+/** The counter value for the route, 0 before the first deviation. */
+async function mismatchCount() {
+  const line = (await renderMetrics())
+    .split('\n')
+    .find(l => l.startsWith('contract_response_mismatch_total{route="GET /api/v2/auth/registration-status"}'));
+  return line ? Number(line.split(' ').at(-1)) : 0;
+}
+
+/** The warnings of the sampler while `run` lasts; setImmediate in the sampler has run by the end. */
+async function warnings(t, run) {
+  const seen = [];
+  t.mock.method(log, 'warn', (/** @type {string} */ m) => seen.push(m));
+  await run();
+  await new Promise(r => setImmediate(r));
+  return seen.filter(m => m.includes('[contract]'));
+}
+
+test('a sampled deviation is counted and logged once, the response stays', async t => {
+  const basis = server(
+    t,
+    { body: { enabled: 'ja' } },
+    sampleContract(1, () => 0),
+  );
+  const before = await mismatchCount();
+  const logged = await warnings(t, async () => {
+    for (let i = 0; i < 2; i++) {
+      const r = await fetch(`${basis}/registration-status`);
+      assert.deepEqual([r.status, await r.json()], [200, { enabled: 'ja' }]);
+    }
+  });
+  assert.equal((await mismatchCount()) - before, 2);
+  assert.equal(logged.length, 1, logged.join('\n'));
+  assert.match(logged[0] ?? '', /registration-status: response enabled/);
+});
+
+test('a sample rate of 0 checks nothing', async t => {
+  const basis = server(
+    t,
+    { body: { enabled: 'ja' } },
+    sampleContract(0, () => 0),
+  );
+  const before = await mismatchCount();
+  const logged = await warnings(t, async () => {
+    assert.equal((await fetch(`${basis}/registration-status`)).status, 200);
+  });
+  assert.deepEqual([(await mismatchCount()) - before, logged], [0, []]);
 });

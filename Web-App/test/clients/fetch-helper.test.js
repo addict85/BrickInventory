@@ -48,7 +48,7 @@ const server = https.createServer({ key, cert }, (req, res) => {
     res.writeHead(302, { Location: target });
     res.end();
   };
-  switch (req.url.split('?')[0]) {
+  switch ((req.url ?? '').split('?')[0]) {
     case '/relativ':
       return redirect('/bild.jpg');
     case '/http':

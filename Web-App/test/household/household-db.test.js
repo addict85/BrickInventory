@@ -8,8 +8,8 @@
  *      “linking mutually is rejected"
  *   C  unlinkAccounts() ignores main_user_id → red: “an account can belong to several
  *      main accounts"
- *   D  the hint not deleted on redeeming → red: “the conversion separates
- *      chains and leaves a hint"
+ *   D  the hint not deleted on redeeming → red: “the hint of a separated chain
+ *      names the account in between"
  *   E  (31.10.2026) the view filter applied in storageAccounts()
  *      (`scopeIds(uid, scopeKind(req.query.accounts))`) → red: “the
  *      storage locations of a sub-account follow the right …”
@@ -96,7 +96,7 @@ async function seed() {
   await db.run('CREATE SCHEMA public');
   await db.initSchema();
   // initSchema() only creates the base tables; account_links and
-  // account_link_invites come from db/migrations/0005. Without this step
+  // account_link_invites come from migration 0005 (folded into db/base.sql). Without this step
   // the test would run against a schema that does not exist in production.
   const client = await db.pool.connect();
   try {
@@ -300,13 +300,16 @@ test('household against a real database', async t => {
     await household.unlinkAccounts(U.stranger);
   });
 
-  await t.test('the conversion separates chains and leaves a hint', async () => {
-    // eltern → kindA → enkel stands. Run the migration again as
-    // it would run on an existing installation.
-    const fs = require('node:fs');
-    const sql = fs.readFileSync(path.join(ROOT, 'db/migrations/0046-haushalt-mehrere-eltern.sql'), 'utf8');
+  await t.test('the hint of a separated chain names the account in between', async () => {
+    // eltern → kindA → enkel stands; the hint is the row the conversion of chains (migration 0046,
+    // folded into db/base.sql) left for it.
+    const plant = () =>
+      db.run(
+        'INSERT INTO household_former_links (main_user_id, sub_user_id, via_user_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING',
+        [U.parents, U.grandchild, U.kindA],
+      );
     await db.run('DELETE FROM household_former_links');
-    await db.exec(sql);
+    await plant();
     household.reportHouseholdChange();
 
     const st = await household.householdStatus(U.parents);
@@ -328,7 +331,7 @@ test('household against a real database', async t => {
     await household.unlinkAccounts(U.grandchild, null, U.parents);
 
     // Discarding only deletes the own hint.
-    await db.exec(sql);
+    await plant();
     assert.equal((await household.discardSeparated(U.kindB, U.grandchild)).removed, 0);
     assert.equal((await household.discardSeparated(U.parents, U.grandchild)).removed, 1);
     assert.deepEqual((await household.householdStatus(U.parents)).former_links, []);

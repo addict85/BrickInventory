@@ -4,7 +4,7 @@
  * router files that no longer existed, and nobody noticed.
  *
  * Counter-checks (13.11.2026, each on its own):
- *   A  in scripts/loadtest.js the path of the gallery reset to the former `/api/sets/?page=1…`
+ *   A  in scripts/ops/loadtest.js the path of the gallery reset to the former `/api/sets/?page=1…`
  *      → red (exit code 1, „Galerie (Seite 1) → HTTP 404“)
  *   B  the insert into set_parts left out in the seed → red (the count says „parts 0“;
  *      measured empty, the parts list would be worth nothing)
@@ -20,7 +20,7 @@ process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:t
 const _req = require('../helpers/sources').buildAndRequire();
 const { accessOrSkip } = require('../helpers/db');
 
-const SCRIPT = path.join(__dirname, '..', '..', 'scripts', 'loadtest.js');
+const SCRIPT = path.join(__dirname, '..', '..', 'scripts', 'ops', 'loadtest.js');
 
 test('the load script runs through without errors at a small load', async t => {
   if (!(await accessOrSkip(t, _req, { runMigrate: false }))) return;

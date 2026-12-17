@@ -62,7 +62,7 @@ function start(t, bin, args, opt = {}) {
   });
   const end = signal => {
     try {
-      if (opt.detached) process.kill(-p.pid, signal);
+      if (opt.detached && p.pid !== undefined) process.kill(-p.pid, signal);
       else p.kill(signal);
     } catch {
       /* already gone */
@@ -193,7 +193,8 @@ async function launchChrome(bin, after) {
   });
   // Up to 30 s because the start can take longer on the CI runner. If Chrome ends
   // before, the helper aborts right away and shows Chrome's own output.
-  let wsUrl = null;
+  /** @type {string | undefined} */
+  let wsUrl;
   for (let i = 0; i < 300 && !wsUrl && browser.p.exitCode === null && browser.p.signalCode === null; i++) {
     wsUrl = /DevTools listening on (ws:\/\/\S+)/.exec(browser.log())?.[1];
     if (!wsUrl) await sleep(100);

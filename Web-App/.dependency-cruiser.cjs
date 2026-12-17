@@ -1,7 +1,7 @@
 // Layer and import rules of the server and the UI (npm run deps). A dependency that breaks one is
 // rejected here instead of by a regex in a test; docs/architecture.md describes the layers.
 const path = require('node:path');
-const { LEVELS, FINANCE_LAYERS, ACCOUNT_LAYERS, ACCOUNT_KERNEL } = require('./scripts/layers');
+const { LEVELS, FINANCE_LAYERS, ACCOUNT_LAYERS, ACCOUNT_KERNEL } = require('./scripts/checks/layers');
 
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const areaPath = a => (a.endsWith('.ts') ? `^${esc(a)}$` : `^${esc(a)}/`);
@@ -18,7 +18,7 @@ const LEAVES = '^src/([^/]+/(readContract|readModel|rows)|jobQueue/jobs)\\.ts$';
 const READ_PORT = '^src/[^/]+/readPort\\.ts$';
 /** db/ is infrastructure only: pool, migration, transactions, row types and SQL helpers without a table. */
 const DB_INFRASTRUCTURE =
-  '^db/(accounts|database|likeSearch|maintainTable|migrate|pgNotify|retry|rows|schemaStart|transaction|txLock|types)\\.ts$';
+  '^db/(accounts|database|foldedMigrations|likeSearch|maintainTable|migrate|pgNotify|retry|rows|schemaStart|transaction|txLock|types)\\.ts$';
 
 const levelRules = LEVELS.slice(0, -1).flatMap((level, i) =>
   level.map(area => ({
@@ -100,7 +100,7 @@ const config = {
     },
     {
       name: 'no-orphans',
-      comment: 'A module without imports either way is dead; unused exports and files: scripts/check-unused.js (knip).',
+      comment: 'A module without imports either way is dead; unused exports and files: scripts/checks/check-unused.js (knip).',
       severity: 'error',
       from: {
         orphan: true,

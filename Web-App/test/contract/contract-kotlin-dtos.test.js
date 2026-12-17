@@ -38,15 +38,19 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
-const { create, files } = require('../../scripts/contract-kotlin-dtos.js');
+const { create, files } = require('../../scripts/generate/contract-kotlin-dtos.js');
 
 test('the checked-in Kotlin types are generated from openapi-v2.json, and the check leaves dist/ alone', () => {
   require('../helpers/sources').buildAndRequire();
   const probe = path.join(__dirname, '..', '..', 'dist', 'src', 'contract', 'openapi.js');
   const before = fs.statSync(probe).mtimeMs;
-  const r = spawnSync(process.execPath, [path.join(__dirname, '..', '..', 'scripts', 'contract.js'), '--check'], {
-    encoding: 'utf8',
-  });
+  const r = spawnSync(
+    process.execPath,
+    [path.join(__dirname, '..', '..', 'scripts', 'generate', 'contract.js'), '--check'],
+    {
+      encoding: 'utf8',
+    },
+  );
   assert.equal(r.status, 0, r.stderr);
   assert.equal(fs.statSync(probe).mtimeMs, before, 'contract.js --check rewrote dist/ under the running suite');
 });

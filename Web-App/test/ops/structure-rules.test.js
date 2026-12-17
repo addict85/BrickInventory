@@ -34,7 +34,7 @@
  *      exactly its rules"
  *   O  (13.12.2026) ui-app-no-guest-view without its fixture → red: "every named dependency-cruiser rule
  *      has a fixture"
- *   P  (13.12.2026) in scripts/check-table-owners.js `UPDATE` dropped from WRITE → red: "the table owner check
+ *   P  (13.12.2026) in scripts/checks/check-table-owners.js `UPDATE` dropped from WRITE → red: "the table owner check
  *      reports foreign writes, foreign reads, unowned tables and stale exceptions" (write.ts missing); the
  *      lexer without comment handling → red there too (the comments of read.ts count as statements)
  *   Q  (13.12.2026) clock.grit without routes/**, startup/** and jobs/** in biome.json → red: "every fixture
@@ -129,7 +129,7 @@ test('every dependency-cruiser rule reports its planted edge and nothing else', 
   const dir = tree('depcruise', [
     '.dependency-cruiser.cjs',
     'scripts/build-frontend.js',
-    'scripts/layers.js',
+    'scripts/checks/layers.js',
     'tsconfig.json',
   ]);
   fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(dir, 'node_modules'), 'dir');
@@ -178,11 +178,11 @@ test('every dependency-cruiser rule reports its planted edge and nothing else', 
 });
 
 test('the table owner check reports foreign writes, foreign reads, unowned tables and stale exceptions', () => {
-  const { check } = require(path.join(ROOT, 'scripts', 'check-table-owners.js'));
+  const { check } = require(path.join(ROOT, 'scripts', 'checks', 'check-table-owners.js'));
   assert.deepEqual(check(path.join(FIXTURES, 'table-owners')).sort(), [
-    'db/schema-snapshot.sql: orphan_rows has no owner in scripts/table-owners.js',
-    'scripts/table-owners.js: gone_table is no table of the schema',
-    'scripts/table-owners.js: read exception src/high/repository/listed.ts high_rows matches nothing; remove it',
+    'db/schema-snapshot.sql: orphan_rows has no owner in scripts/checks/table-owners.js',
+    'scripts/checks/table-owners.js: gone_table is no table of the schema',
+    'scripts/checks/table-owners.js: read exception src/high/repository/listed.ts high_rows matches nothing; remove it',
     'src/high/repository/dynamic.ts:2: writes a table named by a variable (INSERT INTO ${table}); list it in DYNAMIC_WRITES',
     'src/high/repository/read.ts:4: reads low_rows, which src/low owns (its service or readPort.ts)',
     'src/high/repository/write.ts:2: writes low_rows, which src/low owns (call its service)',

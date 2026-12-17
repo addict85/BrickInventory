@@ -80,6 +80,7 @@ test('?thumb=1: original at once, the preview once in the background', { concurr
   const realRename = fs.promises.rename;
   // While set, the preview's final rename waits: the answer can then only arrive if it does not
   // wait for the preview. A fixed check after the answer raced the background job under CI load.
+  /** @type {Promise<unknown> | null} */
   let holdThumb = null;
   t.mock.method(fs.promises, 'rename', async (from, to) => {
     renames.push(String(to));

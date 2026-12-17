@@ -169,7 +169,7 @@ core-state (`stateViewModels`).
 Das Wire-Format liegt in core-contract (kennt core-model, nicht umgekehrt), als ein Satz
 Typen, erzeugt aus `Web-App/docs/openapi-v2.json` (`contract/ContractSets.kt` und eine Datei je weiterem OpenAPI-Tag, nie von Hand;
 Pflichtfelder einer Antwort ohne Vorgabe, Testbauer `test…()` in den testFixtures; Namen und
-Fachtypen in `Web-App/scripts/contract-kotlin-mapping.js`). Nur core-data bindet
+Fachtypen in `Web-App/scripts/generate/contract-kotlin-mapping.js`). Nur core-data bindet
 es ein (`implementation`, `ModuleEdges.wireMarker`), die Ablage hält Fachtypen; jedes Repository gibt Fachtypen (`model.domain`)
 zurück, ein `success: false` ist eine `Outcome.Failure.Refusal`.
 Datei: `navigation/AreaEnvironment.kt` · Tests: `moduleEdgesCheck`, `detekt ForbiddenImport`

@@ -43,9 +43,11 @@ spielen nur die jüngeren ein; bestehende brauchen nur die Dateien ab ihrem Stan
    durchlaufen hat, ab `test/fixtures/base-until-0112.sql`. Rückt der Stichtag
    über 0112 hinaus, ersetzt das bisherige `db/base.sql` diese Datei, bevor das
    neue erzeugt wird.
-3. **Abschneiden:** Dateien vor `MINIMUM_VERSION` mit `git rm` entfernen.
-   `db/migrate.ts` übergeht eingetragene Migrationen ohne Datei vor der jüngsten Datei;
-   eine jüngere stoppt den Start (älteres Image auf neuerem Schema).
+3. **Abschneiden:** Dateien vor `MINIMUM_VERSION` mit `git rm` entfernen und ihre
+   Prüfsummen in `db/foldedMigrations.ts` eintragen. `db/migrate.ts` vergleicht
+   eingetragene Migrationen ohne Datei mit dieser Liste statt mit der Datei; eine
+   jüngere unbekannte stoppt den Start (älteres Image auf neuerem Schema). Zuletzt
+   abgeschnitten: 0001–0049 (Stichtag 0050, Fassung 1.0.0).
 4. **UPGRADE.md:** ein Eintrag unter „Brechende Schritte“ mit dem Stichtag und
    der Fassung für den Zwischenschritt.
 5. **Ausweichnamen:** Ist der Tag aus `LEGACY_NAMES_END`
@@ -60,7 +62,7 @@ Stichtag, und das Abbild muss ihn enthalten.
 ## Zwei Schema-Abbilder
 
 Beide Dateien entstehen mit einem Befehl aus einer frisch aufgebauten Datenbank
-(`npm run build && npm run schema:snapshot`, `scripts/schema-snapshot.js`) und
+(`npm run build && npm run schema:snapshot`, `scripts/generate/schema-snapshot.js`) und
 werden nie von Hand bearbeitet:
 
 | Datei | Wozu | Woraus | Geprüft durch |
@@ -106,11 +108,11 @@ umgeformt), keine Sicherung der Installation: Sie liegen in derselben Datenbank
 und gehen mit ihr verloren. Sie haben Zeilenschutz ohne Policy, nur die
 Systemrolle und die Eigentümerin lesen sie.
 
-## Sicherung der Installation (`scripts/backup.sh`)
+## Sicherung der Installation (`scripts/ops/backup.sh`)
 
-`scripts/backup.sh` schreibt einen `pg_dump` und `data/` verschlüsselt nach
+`scripts/ops/backup.sh` schreibt einen `pg_dump` und `data/` verschlüsselt nach
 `./backups/`. Vor einem Update von Hand oder per Cron (Beispiel im Kopf des
-Skripts); `scripts/restore.sh` spielt ihn zurück. Das Skript läuft auf dem
+Skripts); `scripts/ops/restore.sh` spielt ihn zurück. Das Skript läuft auf dem
 Host gegen den Dienst `postgres` (`docker compose exec`): Das App-Image enthält
 kein `pg_dump`, und ein Schlüssel für die Verschlüsselung gehört nicht in den
 Container. Deshalb ruft der Einstiegspunkt es nicht selbst auf; die automatische

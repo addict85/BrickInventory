@@ -176,7 +176,7 @@ betreibt, setzt beides ebenso.
   bestätigter Warnung, Abgleich des Fingerabdrucks): `compose.yaml`,
   `Caddyfile`, `routes/certificate.ts` — `compose-hardening`, `tls-root-db`.
 - Keine CA ohne Namensbeschränkung als stiller Rückfall: Caddy startet nur mit
-  eigener, auf `BRICK_HOST` beschränkter CA (`scripts/setup-ca.sh`), mit
+  eigener, auf `BRICK_HOST` beschränkter CA (`scripts/ops/setup-ca.sh`), mit
   `BRICK_TLS=acme` (öffentlicher Name) oder ausdrücklich mit
   `CA_WITHOUT_NAME_CONSTRAINTS=yes`; ohne Aussteller aus dem Startskript ist
   das Caddyfile ungültig. Das Protokoll von Caddy und `setup-ca.sh`
@@ -584,7 +584,7 @@ betreibt, setzt beides ebenso.
   sonst ruft `https.get`/`fetch`), `download-limits`, `img-proxy-size`.
   Hosts exakt (Unterdomänen nur über `*.`-Eintrag, nur bei `lego.com`), nur
   Standardport, keine Userinfo: `hostErlaubt` in `src/infra/foreignAddresses.ts` — `redirects`.
-  Ausgenommen sind nur `scripts/loadtest.js` und `scripts/check-api-contract.js`,
+  Ausgenommen sind nur `scripts/ops/loadtest.js` und `scripts/checks/check-api-contract.js`,
   die von der Kommandozeile den eigenen Server rufen.
 - Bild-Proxy: Cache-Schlüssel ohne Zeitstempel im Anfrageteil, CDN-Abrufe je
   Konto gedrosselt (`IMAGE_FETCHES_PER_MINUTE`), Cache gedeckelt
@@ -715,7 +715,7 @@ betreibt, setzt beides ebenso.
   `.github/scripts/release-guard.js`. Das Caddy-Image (`addict85/brickinventory-caddy`) läuft durch
   dieselben Schritte (Bau ohne Cache, Trivy vor der Signatur, cosign keyless,
   Provenance, Stückliste aus Trivy); compose.yaml nimmt es nur als geprüften
-  Digest (`CADDY_IMAGE`, `scripts/check-image.sh`) — `workflow-signature`,
+  Digest (`CADDY_IMAGE`, `scripts/ops/check-image.sh`) — `workflow-signature`,
   `image-check`.
 - Der Test-Schlüssel `Web-App/test/fixtures/fetch-test.key` (mit
   `fetch-test.crt`, selbstsigniert, `CN=abruf-test`, SHA-256
@@ -898,11 +898,11 @@ Ablauf und API: `docs/sharing.md`. Code: `src/shares/`, Migration `0156-shares.s
   Event-Triggern bricht es ab — `db-role-db` (stellt den Angriff mit eigenem
   `set_config` und Operator nach). Wer selbst als Superuser `psql` in dieser
   Datenbank öffnet, setzt `PGOPTIONS='-c search_path=pg_catalog,pg_temp'`.
-- `scripts/restore.sh` spielt den Dump als Migrationsrolle ein, in einer
+- `scripts/ops/restore.sh` spielt den Dump als Migrationsrolle ein, in einer
   Transaktion; Funktionen und Prüfregeln aus dem Dump laufen nie als
   Superuser — `backup-restore-db`.
 - Sitzungsgeheimnis und alle Datenbankpasswörter nur als Docker-Secrets
-  (`./secrets/`, Ordner 700, `scripts/setup-secrets.sh`), kein
+  (`./secrets/`, Ordner 700, `scripts/ops/setup-secrets.sh`), kein
   Dienst bekommt sie als Umgebungsvariable (`docker inspect`) —
   `compose-secrets`, `secrets-set-up`, `db-role-db`. Klartext
   nur als bewusste Ausnahme (Port 3000 in `compose.yaml` einkommentieren,
@@ -923,7 +923,7 @@ Ablauf und API: `docs/sharing.md`. Code: `src/shares/`, Migration `0156-shares.s
 - Ohne `NODE_ENV` gelten alle Regeln des Betriebs (Startverbote, Superuser-
   Verbot, verborgene 5xx-Texte, sicheres Cookie); nur `development` und
   `test` lockern sie — `operation-without-node-env-db`.
-- Der Datenschlüssel lässt sich wechseln (`scripts/rotate-data-key.sh`,
+- Der Datenschlüssel lässt sich wechseln (`scripts/ops/rotate-data-key.sh`,
   `DATA_KEY_ALT_FILE`); der Start schreibt alles mit dem neuen neu —
   `data-key-switch-db`.
 - Gelöschte Konten verschwinden auch aus den Kopien `vor_migration_*`; diese
@@ -936,8 +936,8 @@ Ablauf und API: `docs/sharing.md`. Code: `src/shares/`, Migration `0156-shares.s
   Tabelle oder Spalte bleibt unlesbar, bis sie dort steht; Tokens, Sitzungen,
   Passwort-Hashes, TOTP, Einstellungswerte und Gutschein-PINs stehen nicht
   darin — `db-role-db`.
-- `scripts/restore.sh` entpackt ein data-Archiv nur, wenn es aus Dateien und
-  Ordnern unter `data/` besteht (`scripts/check-archive.sh`) — `restore-archive`.
+- `scripts/ops/restore.sh` entpackt ein data-Archiv nur, wenn es aus Dateien und
+  Ordnern unter `data/` besteht (`scripts/ops/check-archive.sh`) — `restore-archive`.
 - Container ohne Capabilities ausser den nötigen, `read_only`,
   `no-new-privileges`, und mit Grenzen für Speicher, Prozesse und CPU
   (`mem_limit`, `pids_limit`, `cpus`) — `compose-limits-key`.
@@ -1027,7 +1027,7 @@ L2-Massnahmen dort, wo Daten des Kontos liegen (sec17 B-N11):
   `core-security/…/PinTrust.kt`); eine interne CA veröffentlicht keine. Ein vom Server
   zurückgezogenes, aber noch gültiges Zertifikat dieser CA nimmt die App also an, solange
   seine Kette bis zum Pin reicht. Abhilfe bei Verdacht ist ein neuer Schlüssel der CA
-  (`scripts/setup-ca.sh`) und neues Koppeln; unter einem öffentlichen Pin gilt die
+  (`scripts/ops/setup-ca.sh`) und neues Koppeln; unter einem öffentlichen Pin gilt die
   Systemprüfung des Geräts.
 - **Release-Signatur** (N5): Der App-Signaturschlüssel liegt nicht bei GitHub. Der Server
   vertraut seiner Signatur über die Key Attestation des Schrittschutzes; wer ihn aus einer
@@ -1130,7 +1130,7 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
 - **Reichweite der internen CA**: Ein Gerät, das die Wurzel installiert,
   vertraut ihr für jede Adresse. Wer `caddy/data/` (Schlüssel) erbeutet, kann
   diesen Geräten jede Seite vortäuschen. Die App vertraut nur dem gepinnten
-  Schlüssel. Die eigene CA aus `scripts/setup-ca.sh` ist auf `BRICK_HOST`
+  Schlüssel. Die eigene CA aus `scripts/ops/setup-ca.sh` ist auf `BRICK_HOST`
   namensbeschränkt; nur mit `CA_WITHOUT_NAME_CONSTRAINTS=yes` gilt Caddys eigene
   CA für jede Adresse.
 - **Klartext**: Wer Port 3000 wieder veröffentlicht, schickt im Browser

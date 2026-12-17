@@ -57,7 +57,7 @@ test('after the stream no step of the progress dialog hangs on active', { concur
         win.fetch = (url, o = {}) =>
           String(url).includes('/v2/sets/add-stream')
             ? fetch(`${base}/api/v2/sets/add-stream`, { method: 'POST', headers: o.headers, body: o.body }).then(r => {
-                const [a, b] = r.body.tee();
+                const [a, b] = (r.body ?? assert.fail('response without body')).tee();
                 readAll(b);
                 return new Response(a, { status: r.status, headers: r.headers });
               })

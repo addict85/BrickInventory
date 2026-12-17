@@ -65,6 +65,7 @@ export async function computeMinifigStats(k: MinifigsContext, userIdChoice: View
     total_quantity: row?.total_quantity ?? 0,
     manual: row?.manual ?? 0,
     // Old name of the webapp response, so the tile doesn't depend on the rename.
+    // compat: minifig-stats-unique-figs
     unique_figs: row?.types ?? 0,
   };
 }

@@ -1,6 +1,7 @@
 {
-  // Type check of the tests (CommonJS, checkJs), strict except implicit any and null checks:
-  // those two still report about 3,500 and 230 places in old tests (see the commit of this line).
+  // Type check of the tests (CommonJS, checkJs). implicit any and null checks stay off here because tsc
+  // cannot switch them per file; scripts/checks/check-test-strictness.js runs both and allows errors
+  // only in the old files of test/strictness-exceptions.json, so every new test is strict.
   "compilerOptions": {
     "allowJs": true,
     "checkJs": true,

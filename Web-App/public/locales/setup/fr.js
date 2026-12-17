@@ -1,5 +1,5 @@
 // Texts of the setup part in fr: loaded with the part (public/js/main.js), not with the
-// page. The keys of setup/de.js define the area; scripts/split-locales.js moves them out of fr.js.
+// page. The keys of setup/de.js define the area; scripts/generate/split-locales.js moves them out of fr.js.
 export default {
   'es.title': 'Vérifier la configuration',
   'es.intro': 'Cette page vérifie ce qui manque encore pour l’exploitation. Elle n’affiche ni comptes ni clés.',

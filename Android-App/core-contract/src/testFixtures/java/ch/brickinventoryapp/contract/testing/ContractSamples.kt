@@ -1,4 +1,4 @@
-// Generated from Web-App/docs/openapi-v2.json by Web-App/scripts/contract-kotlin-dtos.js.
+// Generated from Web-App/docs/openapi-v2.json by Web-App/scripts/generate/contract-kotlin-dtos.js.
 // Do not edit by hand: npm run contract (in the Web-App folder).
 @file:Suppress("FunctionNaming", "LongParameterList")
 
@@ -2333,11 +2333,13 @@ fun testHealth(
     startup: StartupStatus? = null,
     dbPool: DbPool? = null,
     uptimeSeconds: Int = 0,
+    release: String = "",
 ): Health = Health(
     status = status,
     startup = startup,
     dbPool = dbPool,
     uptimeSeconds = uptimeSeconds,
+    release = release,
 )
 
 fun testHeartbeat(

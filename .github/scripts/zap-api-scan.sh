@@ -10,7 +10,7 @@ USER_NAME=zap-api
 password=$(openssl rand -hex 24)
 echo "::add-mask::$password"
 
-PROFILE_USER=$USER_NAME PROFILE_PASSWORD=$password node scripts/profile-account.js
+PROFILE_USER=$USER_NAME PROFILE_PASSWORD=$password node scripts/ops/profile-account.js
 body=$(jq -n --arg u "$USER_NAME" --arg p "$password" '{username: $u, password: $p, label: "ZAP"}')
 token=$(curl -fsS -H 'content-type: application/json' --data "$body" "$BASE/api/v2/auth/login" | jq -r '.token // empty')
 if [ -z "$token" ]; then

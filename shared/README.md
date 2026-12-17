@@ -62,9 +62,9 @@ shared/design-tokens.json
    └─→ Android-App/.../ui/theme/DesignTokens.kt
 ```
 
-Erzeugt von `Web-App/scripts/generate-design-tokens.js` (läuft bei
+Erzeugt von `Web-App/scripts/generate/generate-design-tokens.js` (läuft bei
 `npm run build`, einzeln `npm run design:tokens`). **Die beiden Erzeugnisse
-nicht von Hand ändern** — `node scripts/generate-design-tokens.js --check` rechnet
+nicht von Hand ändern** — `node scripts/generate/generate-design-tokens.js --check` rechnet
 im Android-Lauf nach und wird sonst rot. Sie liegen trotzdem mit im Baum, weil der Android-Build kein
 Node kennt.
 
@@ -81,14 +81,14 @@ wäre der Beweis, dass die Apps unterschiedlich antworten.
 ## `color-words.json` und `category-words.json` — die deutschen Farb- und Kategoriewörter
 
 Rebrickable-Farb- und Teilekategorienamen bleiben in den Daten englisch (BrickLink und die
-Filter brauchen sie); nur die Anzeige übersetzt Wort für Wort. `Web-App/scripts/generate-word-lists.js`
+Filter brauchen sie); nur die Anzeige übersetzt Wort für Wort. `Web-App/scripts/generate/generate-word-lists.js`
 erzeugt daraus `Web-App/public/{color,category}-words.js` und
 `Android-App/core-ui-state/.../uistate/{ColorWords,CategoryWords}.kt`; beide CI-Läufe prüfen mit `--check`.
 
 ## `password-rule.json` — die Mindestlänge eines Passworts
 
 Der Server lehnt ein kürzeres Passwort ab (`password_too_short`), Web-Formulare und App
-sagen die Länge vor dem Absenden. `Web-App/scripts/generate-password-rule.js` erzeugt daraus
+sagen die Länge vor dem Absenden. `Web-App/scripts/generate/generate-password-rule.js` erzeugt daraus
 `Web-App/src/account/credentials/passwordLength.ts`, `Web-App/public/password-rule.js` und
 `Android-App/core-model/.../model/util/PasswordRule.kt` (läuft bei `npm run build`); beide
 CI-Läufe prüfen mit `--check`.
@@ -99,7 +99,7 @@ Der Vertrag zwischen Server und App hat genau eine Quelle: die zod-Schemas in
 `Web-App/src/contract/`. Alles andere ist daraus erzeugt, von **einem** Befehl:
 
 ```
-npm run contract          (im Ordner Web-App, scripts/contract.js)
+npm run contract          (im Ordner Web-App, scripts/generate/contract.js)
 
 Web-App/src/contract/*.ts (zod, von Hand)
    └─→ Web-App/docs/openapi-v2.json
@@ -124,7 +124,7 @@ Erzeugten (`Android-App/tools/contract/contract-kotlin.test.js`).
 
 ## `api-usage.json` — welche App welche Route ruft
 
-Beide Apps sollen dieselbe Schnittstelle nutzen. `Web-App/scripts/contract-usage.js` liest
+Beide Apps sollen dieselbe Schnittstelle nutzen. `Web-App/scripts/generate/contract-usage.js` liest
 dafür den Code beider Seiten (die `api()`-, `apiRaw()`-, `stream()`- und `fetch()`-Aufrufe und
 Links der Web-Oberfläche samt `generic/guest-api.js`; `app-api.json` und `ApiAddresses` der App,
 jede Funktion nur, wenn Kotlin sie aufruft) und schreibt je Route, für wen sie ist (`owner`/`guest`),
@@ -134,7 +134,7 @@ Ohne `clients` ist eine Route für beide Apps. Wer nur eine App bedient, sagt im
 (`clients: CALLERS.webAdministration`, `CALLERS.appDevice` …, `Web-App/src/contract/base.ts`);
 `ops` steht für Überwachung und Skripte des Betreibers. Eine Route, die nur noch ältere Apps rufen,
 trägt `deprecated` mit dem Ersatz und dem Ende. `npm run contract` (und im Android-Lauf
-`node scripts/contract-usage.js --check`) wird rot, wenn eine App eine Route ruft, die nicht für
+`node scripts/generate/contract-usage.js --check`) wird rot, wenn eine App eine Route ruft, die nicht für
 sie ist, eine Route für beide nur von einer gerufen wird, niemand eine nicht veraltete Route ruft
 oder eine App eine veraltete Route ruft.
 

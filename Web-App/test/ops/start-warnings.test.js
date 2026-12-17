@@ -25,6 +25,8 @@
  *      signing and app mass deletion: a warning until decided …”
  *   S  APP_DELETION_STEP_UP_FROM back to the default null in loadConfig() → red: “app mass deletion asks
  *      for the proof from a default day …”
+ *   T  (17.12.2026) PG_LOCK_MS dropped from STALE in config.ts → red: “a pool knob that is no longer read …”
+ *      (not named); PG_LOCK_MS read again with a range check → red: the same (the start stops on "abc")
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -113,6 +115,12 @@ test('request signing and app mass deletion: a warning until decided, none once 
   assert.equal(about({ APP_DELETION_STEP_UP_FROM: 'off' }, 'APP_DELETION_STEP_UP_FROM').length, 1);
   assert.deepEqual(about({}, 'APP_DELETION_STEP_UP_FROM'), [], 'the default day needs no warning');
   assert.deepEqual(about({ APP_DELETION_STEP_UP_FROM: '2027-06-01' }, 'APP_DELETION_STEP_UP_FROM'), []);
+});
+
+test('a pool knob that is no longer read is named at the start, whatever its value', () => {
+  const env = { DATABASE_URL: 'postgres://u:p@127.0.0.1/x' };
+  assert.deepEqual(loadConfig({ ...env, PG_LOCK_MS: 'abc', PG_IDLE_MS: '' }).deprecated, ['PG_LOCK_MS']);
+  assert.deepEqual(loadConfig(env).deprecated, []);
 });
 
 test('app mass deletion asks for the proof from a default day; `off` is never', () => {

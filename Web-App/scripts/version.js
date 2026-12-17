@@ -36,12 +36,18 @@ function buildVersion(env = process.env, cwd = ROOT) {
   }
 }
 
+/** The semantic version from package.json: what operators and compat.json count in; `version` stays
+ * the build's commit description, which tells two builds of one release apart. */
+function release() {
+  return String(JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version);
+}
+
 /** @param {string} outdir @param {string} version */
 function writeVersion(outdir, version) {
   fs.mkdirSync(outdir, { recursive: true });
   fs.writeFileSync(
     path.join(outdir, 'version.json'),
-    JSON.stringify({ version, built: new Date().toISOString() }, null, 2) + '\n',
+    JSON.stringify({ version, release: release(), built: new Date().toISOString() }, null, 2) + '\n',
   );
 }
 

@@ -1,5 +1,5 @@
 /**
- * The own root CA (scripts/setup-ca.sh) applies only to BRICK_HOST,
+ * The own root CA (scripts/ops/setup-ca.sh) applies only to BRICK_HOST,
  * its key does not stay lying around, and Caddy signs with the intermediate
  * only if ./caddy/ca is set up; without it Caddy only starts with
  * BRICK_TLS=acme or explicitly with CA_WITHOUT_NAME_CONSTRAINTS=yes. …
@@ -54,7 +54,7 @@ const freePort = () =>
   });
 
 const ROOT = path.join(__dirname, '..', '..');
-const SCRIPT = path.join(ROOT, 'scripts', 'setup-ca.sh');
+const SCRIPT = path.join(ROOT, 'scripts', 'ops', 'setup-ca.sh');
 const ossl = (...args) => spawnSync('openssl', args, { encoding: 'utf8' });
 
 function setUpAccount(dir, host, more = {}) {

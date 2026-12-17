@@ -41,7 +41,7 @@ export interface Route {
    * this body, so an offline edit cannot silently overwrite a newer one (editConflict). */
   precondition?: z.ZodType;
   /** Who calls the route, when not both apps: a function only one app has (setup, device key), or `ops`
-   * for monitoring and the operator's scripts. scripts/contract-usage.js holds it against the clients' code. */
+   * for monitoring and the operator's scripts. scripts/generate/contract-usage.js holds it against the clients' code. */
   clients?: readonly Client[];
   /** Kept only for released clients; the text says what replaces it and when it goes. No client may call it. */
   deprecated?: string;
@@ -85,6 +85,7 @@ export function notRetryable(route: Route | undefined): boolean {
 export const whole = z.number().int();
 
 /** A duplicate field from the time before unified money: stays for older apps, dropped with API version 3. */
+// compat: contract-outdated-fields
 export const outdated = <T extends z.ZodType>(s: T, insteadOf: string) =>
   s.meta({ deprecated: true, description: `deprecated, dropped with API version 3; use ${insteadOf} instead` });
 /** Percent as text ("12.3"); the number is in pnl_percent. */
@@ -165,6 +166,7 @@ type Confirmation<P extends string, C extends string> = { [K in P]: z.ZodOptiona
 } & { passkey: typeof factorFields.passkey };
 /** The password and factor fields older clients still send: accepted so that their
  * requests stay valid, but never checked, since a login is enough (docs/SICHERHEIT.md). */
+// compat: contract-outdated-fields
 export function legacyConfirmation<
   F extends z.ZodRawShape = Record<never, z.ZodType>,
   const P extends string = 'password',
