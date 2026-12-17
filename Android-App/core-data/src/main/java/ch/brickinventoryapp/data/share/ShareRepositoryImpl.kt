@@ -141,7 +141,7 @@ internal class ShareRepositoryImpl @Inject constructor(
 
     override suspend fun hostKnown(host: String): Boolean = withContext(io) {
         val wanted = host.lowercase()
-        val own = catchUnlessCancelled { credentials.get().serverUrlNow() }.getOrNull()?.let(::linkHost)
+        val own = catchUnlessCancelled { credentials.get().serverUrlNow() }.getOrNull()?.let { linkHost(it) }
         // A locked vault reads nothing: then the foreign server is named once more rather than passed silently.
         wanted == own || catchUnlessCancelled {
             store.load().any { it.host.lowercase() == wanted } || wanted in store.trustedHosts()

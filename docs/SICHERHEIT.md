@@ -853,6 +853,10 @@ Ablauf und API: `docs/sharing.md`. Code: `src/shares/`, Migration `0156-shares.s
   jeden Host annehmen, und der App-Link geht an keinen Server, also darf der Token dort in der
   Query stehen. Die App prüft Host (ohne userinfo), Port und Token-Form und spricht nur `https`;
   mit `fp` pinnt sie die Wurzel wie bei der QR-Kopplung, sonst gilt das Systemvertrauen.
+  Ein Link wählt seinen Server frei und kann über einer laufenden Kontositzung ankommen: Ist der
+  Host weder der eigene Server des Kontos noch der einer gespeicherten Freigabe noch schon
+  bestätigt, nennt der Code-Schritt ihn zuerst als «Fremder Server» und schickt nichts vor dem Ja
+  (`ForeignHostTest`, `ForeignHostsTest`, `Android-App/docs/APP-LINKS.md`).
 - **Anleitungen**: Ein Gast mit „Sets“ sieht zu einem gezeigten Set dieselben Anleitungen wie der
   Besitzer: die Katalog-Anleitungen (`shared_instructions`) über
   `GET /api/v2/share/sets/:setNumber/instructions/:id`, die eigenen (Tabelle `instructions`,
