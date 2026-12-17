@@ -68,7 +68,6 @@ const PROMPTS: ReadonlySet<unknown> = new Set([
   'pdf_grant_required',
 ]);
 
-// Internals go to the log, not to the client.
 /** A 4xx is an answer, not a server error: with a stack every wrong input would fill the log
  * and hide the real errors. Only the path says which route it was: one place often serves several. */
 function logRouteError(code: number, e: Thrown | null | undefined, error: unknown, req?: ErrorSource): void {
