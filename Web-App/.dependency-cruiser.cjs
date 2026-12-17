@@ -318,6 +318,21 @@ const config = {
       to: { path: '^public/js/[^/]+\\.js$' },
     },
     {
+      name: 'ui-state-writers',
+      comment:
+        'Shared state changes in few places: views, entries and the components that own a piece of it (shell: settings and currency, login panels: gallery reset, detail fields: open set). Everyone else reads core/state.js.',
+      severity: 'error',
+      from: {
+        pathNot: [
+          '^public/js/core/state\\.js$',
+          '^public/js/views/',
+          '^public/js/[^/]+\\.js$',
+          '^public/js/components/(app-shell|login-panels|detail-fields)\\.js$',
+        ],
+      },
+      to: { path: '^public/js/core/state-store\\.js$' },
+    },
+    {
       name: 'ui-static-markup-importers',
       comment: 'Whatever adopts markup as our own lifts the guard on dangerous actions; only the registry and the template mount may.',
       severity: 'error',

@@ -5,7 +5,7 @@ import { tRaw } from '../../../i18n.js';
 import { api } from '../../generic/api.js';
 import { G, setTone } from '../../generic/dom.js';
 import { toast } from '../../generic/messages.js';
-import { setSettingsSnapshot } from '../../core/state.js';
+import { setSettingsSnapshot } from '../../core/state-store.js';
 import { runView } from '../../core/view-hooks.js';
 
 // ── CONFIG EXPORT / IMPORT ───────────────────────────────────

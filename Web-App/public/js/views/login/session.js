@@ -13,7 +13,8 @@ import { fieldError, formError, passwordRuleText } from '../../generic/form.js';
 import { toast } from '../../generic/messages.js';
 import { withStepUp } from '../../generic/confirm-prompt.js';
 import { acceptMailLink, openMailLink } from '../../components/mail-link.js';
-import { setAccount, loggedInAccount } from '../../core/state.js';
+import { loggedInAccount } from '../../core/state.js';
+import { setAccount } from '../../core/state-store.js';
 import { bindGlobalErrorHandlers, background } from '../../generic/error-capture.js';
 import {
   checkSession,

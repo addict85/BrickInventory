@@ -116,7 +116,7 @@
       "path": "./biome/view-state.grit",
       "includes": [
         "public/js/**",
-        "!public/js/core/state.js",
+        "!public/js/core/state-store.js",
         "!public/js/app.bundle.js",
         "!public/js/share.bundle.js",
         "!public/js/logviewer.js"
@@ -155,7 +155,7 @@
         "public/js/**",
         "!public/js/generic/api.js",
         "!public/js/generic/api-raw.js",
-        "!public/js/core/state.js",
+        "!public/js/core/state-store.js",
         "!public/js/theme-boot.js",
         "!public/js/logviewer.js"
       ]

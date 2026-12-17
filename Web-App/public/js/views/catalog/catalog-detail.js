@@ -9,7 +9,7 @@ import { fullUrl, setDialogImage, PLACEHOLDER_SET } from '../../generic/images.j
 import { G, setHtml } from '../../generic/dom.js';
 import { amountFromField, quantityFromField } from '../../generic/form.js';
 import { toast, showError } from '../../generic/messages.js';
-import { setLastImportAt } from '../../core/state.js';
+import { setLastImportAt } from '../../core/state-store.js';
 import { hideProgress, showProgress } from '../../components/progress.js';
 import { handleSseEvent } from '../../generic/progress-steps.js';
 import { streamDone, streamRequest } from '../../generic/import-stream.js';

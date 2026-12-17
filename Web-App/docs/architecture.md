@@ -400,10 +400,13 @@ Kein Modul einer Schicht importiert einen Einstieg (`ui-no-entry-import`); die G
 (`share-main.js`) nimmt nur Kern und Allgemein (`ui-share-page-no-app-view`), die Ansichten des
 Besitzers erst mit `guest-app.js`, das kein anderes Modul lädt (`ui-app-no-guest-app`).
 
-- **Zustand:** Geteilter Zustand steht in `state.js` (mit Settern), der eigene
-  Zustand eines Moduls in einem `viewState()` (`view-state.js`); lose Modul-`let`
-  verbietet `biome/view-state.grit`. Meldet sich ein anderes Konto an, lädt die
-  Seite neu (`previousAccount` in `session.js`): kein Modulzustand überlebt.
+- **Zustand:** Geteilter Zustand steht in `core/state-store.js` (Variablen mit Settern); gelesen
+  wird er über `core/state.js`, das nur die lebenden Bindungen weiterreicht. Schreiben dürfen nur
+  Ansichten, Einstiege und die drei Komponenten, denen ein Stück gehört (`app-shell.js`,
+  `login-panels.js`, `detail-fields.js`; `ui-state-writers`). Der eigene Zustand eines Moduls
+  steht in einem `viewState()` (`view-state.js`); lose Modul-`let` verbietet
+  `biome/view-state.grit`. Meldet sich ein anderes Konto an, lädt die Seite neu
+  (`previousAccount` in `session.js`): kein Modulzustand überlebt.
 - **Handler:** Markup nennt Aktionen nur als `data-click`, `data-change` …;
   `registry.js` ordnet sie zu (die CSP verbietet Inline-Handler), und der Build
   bricht ab, wenn ein Name im Markup nirgends registriert ist.
@@ -440,3 +443,43 @@ Besitzers erst mit `guest-app.js`, das kein anderes Modul lädt (`ui-app-no-gues
 - **Prüfung:** jsdom-Tests über das echte Bündel (`test/helpers/ui.js`) oder echte
   Module (`moduleWindow()` in `test/helpers/bundle.js`), Chrome-Tests über
   `test/helpers/app-browser.js`.
+
+### Lebenslauf einer Ansicht
+
+Eine Ansicht durchläuft vier Schritte; keiner braucht den Import einer anderen Ansicht.
+
+1. **Einbinden:** Das Markup steht in `index.html` (oder kommt per `mountTemplate()` mit dem
+   Chunk). Beim Laden meldet das Modul seine Handler (`registerActions`), seine Haken
+   (`registerView(name, { open, reload, reset, leave })`) und seine Abos (`subscribe`) an.
+2. **Zustand:** `open` lädt Daten in den eigenen `viewState()`; was andere Ansichten sehen
+   sollen, geht über einen Setter aus `state-store.js`.
+3. **Ereignisse:** `data-click` & Co. laufen über `generic/actions.js` zum Handler; was andere
+   betrifft, meldet die Ansicht mit `emit()`, statt sie zu rufen.
+4. **Abbau:** `leave` hält Abfragen und Zeitgeber an; was danach noch eintrifft, prüft, ob es
+   noch gilt. Einen Kontowechsel räumt das Neuladen der Seite ab.
+
+Beispiel, der Monitor der Verwaltung (`views/admin/admin.js`, gekürzt):
+
+```js
+const adminState = viewState(() => ({ jobPollTimer: null }));     // 2. eigener Zustand
+
+function nextJobPoll(ms) {
+  const timer = setTimeout(() => ifVisible(() => adminState.jobPollTimer === timer && pollJobStatus()), ms);
+  adminState.jobPollTimer = timer;                                 // 4. nur der letzte Zeitgeber gilt
+}
+function stopJobPolling() {
+  if (adminState.jobPollTimer) clearTimeout(adminState.jobPollTimer);
+  adminState.jobPollTimer = null;
+}
+
+registerActions({ triggerCsvSync, queueCatalogImages /* … */ });  // 1. + 3. Handler
+registerView('monitor', {
+  open: () => { stopJobPolling(); pollJobStatus(); },              // 2. laden
+  leave: stopJobPolling,                                           // 4. abbauen
+});
+```
+
+Die Navigation (`views/shell/navigation.js`) ruft beim Öffnen eines Tabs `runView(tab, 'open')`
+und beim Wechsel weg vom Monitor `runView('monitor', 'leave')` (`core/view-hooks.js`); ist der
+Teil noch nicht geladen, lädt `on-demand.js` ihn und holt die Haken nach. Eine Ansicht mit
+Zeitgebern oder offenen Strömen braucht `leave` und einen Aufruf dort.
