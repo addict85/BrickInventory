@@ -8,6 +8,8 @@
  *      → red (exit code 1, „Galerie (Seite 1) → HTTP 404“)
  *   B  the insert into set_parts left out in the seed → red (the count says „parts 0“;
  *      measured empty, the parts list would be worth nothing)
+ *   C  (17.12.2026) the database cost per request not printed → red (no “… statements … connections”
+ *      line; the measurement in docs/ relies on it)
  *
  * @superuser
  */
@@ -34,5 +36,6 @@ test('the load script runs through without errors at a small load', async t => {
   assert.match(r.stdout, /sets 20, parts 1500, minifigs 80, price_history 900/, out);
   for (const name of ['Galerie (Seite 1)', 'Teile-Liste', 'Minifiguren', 'Bewertung Sets', 'Finanzübersicht'])
     assert.match(r.stdout, new RegExp(`^  ${name.replace(/[()]/g, '\\$&')}\\s+\\d+ ms$`, 'm'), name);
+  assert.match(r.stdout, /^  Galerie \(Seite 1\)\s+[\d.]+ statements\s+[\d.]+ connections$/m, out);
   assert.match(r.stdout, /No errors; every response HTTP 200/);
 });
