@@ -88,7 +88,7 @@ export function createJobs(a: Omit<JobsDependencies, 'compartments' | 'kinds'>, 
 /** What is passed through from table and run state without a rule of its own. */
 function fromTable(k: JobsContext) {
   return {
-    // Lease, claim and return for the worker (jobs/jobWorker.ts).
+    // Lease, claim and return for the worker (jobs/jobLease.ts, jobs/jobWorker.ts).
     heartbeat: k.jobs.heartbeat,
     claimJob: k.jobs.claimJob,
     giveBack: k.jobs.giveBack,

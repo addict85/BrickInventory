@@ -383,7 +383,7 @@
       }
     },
     {
-      "includes": ["jobs/**", "!jobs/jobWorker.ts"],
+      "includes": ["jobs/**"],
       "linter": {
         "rules": {
           "style": {
