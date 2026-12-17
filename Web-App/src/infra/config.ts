@@ -6,6 +6,7 @@ import { processWide } from './processWide';
 import { log } from './log';
 import {
   type Environment,
+  REQUEST_PROOF_DEFAULT_DAY,
   developmentEnvironment,
   flag,
   integerIn,
@@ -116,7 +117,8 @@ export interface AppConfig {
   /** Until then, device keys registered before the attestation apply (UPGRADE.md). */
   deviceKeyLegacyUntil: Date;
   /** From this day an app token family without a request key is refused once its deposit window has passed
-   * (src/devices/requestProof.ts); null keeps unbound families working. */
+   * (src/devices/requestProof.ts); null keeps unbound families working. With NODE_ENV=production and no value:
+   * REQUEST_PROOF_DEFAULT_DAY. */
   requestProofRequiredFrom: Date | null;
   /** From this day app tokens, too, need the step-up to empty the trash or clear the collection
    * (routes/api/trash.ts); null (`off`) leaves them with the login. */
@@ -324,7 +326,13 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
     androidPackage: readVariable(env, 'PASSKEY_ANDROID_PACKAGE', packageName, 'ch.brickinventoryapp', f),
     attestationRoots,
     deviceKeyLegacyUntil: readVariable(env, 'DEVICE_KEY_OLD_UNTIL', legacyKeyUntil, LEGACY_CUTOFF, f),
-    requestProofRequiredFrom: readVariable(env, 'REQUEST_PROOF_REQUIRED_FROM', dayOrOff, null, f),
+    requestProofRequiredFrom: readVariable(
+      env,
+      'REQUEST_PROOF_REQUIRED_FROM',
+      dayOrOff,
+      nodeEnv === 'production' ? new Date(`${REQUEST_PROOF_DEFAULT_DAY}T00:00:00Z`) : null,
+      f,
+    ),
     appDeletionStepUpFrom: readVariable(env, 'APP_DELETION_STEP_UP_FROM', dayOrOff, APP_DELETION_STEP_UP_DEFAULT, f),
     attestationRevocationDays: int('ATTESTATION_REVOCATION_DAYS', 7, 1, 90),
     attestationPatchAtLeast: readVariable(env, 'ATTESTATION_PATCH_MINIMUM', patchMonth, null, f),
