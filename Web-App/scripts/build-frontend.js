@@ -356,7 +356,7 @@ function minifyStatic(dir = PUBLIC) {
     after = 0;
   for (const rel of STATIC_MINIFIED) {
     const file = path.join(dir, rel);
-    before += fs.statSync(file).size;
+    before += fs.readFileSync(file).length;
     const out = execFileSync(cmd, [...prefix, file, '--minify', '--charset=utf8', '--log-level=warning'], {
       stdio: ['ignore', 'pipe', 'inherit'],
       maxBuffer: 64 * 1024 * 1024,

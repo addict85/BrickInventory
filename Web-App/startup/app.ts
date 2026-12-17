@@ -4,6 +4,7 @@ import express from 'express';
 import session from 'express-session';
 import compression from 'compression';
 import { precompressed } from '../src/http/precompressed';
+import { staticRateLimit } from '../src/http/staticLimit';
 import type { Pool } from 'pg';
 import { cookieSafe, type AppConfig } from '../src/infra/config';
 import type { Clock } from '../src/infra/clock';
@@ -226,6 +227,7 @@ function filesAndImages(app: express.Express, d: Services, config: AppConfig): v
   registerImgProxy(app, d);
 
   app.use(buildPagesRouter(d));
+  app.use(staticRateLimit());
   app.use(precompressed(PUBLIC_DIR, '7d'));
   app.use(
     express.static(PUBLIC_DIR, {

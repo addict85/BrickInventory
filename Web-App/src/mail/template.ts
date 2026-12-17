@@ -5,12 +5,14 @@ import type { MailContext } from './context';
 import { fromTable } from '../infra/validate';
 import { asLanguage } from '../infra/errorTexts';
 
-/** `unknown`: values from the database and from forms flow in here. */
+/** `unknown`: values from the database and from forms flow in here; quotes too, as links go into attributes. */
 export function esc(s: unknown) {
   return String(s || '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 // The logo as HTML tables: Outlook and Gmail do not render SVG.
