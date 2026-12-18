@@ -31,6 +31,10 @@ den Commits, nicht hier.
    Pfadteile im Namen.
 5. **Gast einer Freigabe** — ohne Konto, mit Link und Code; versucht mehr zu sehen als
    freigegeben oder etwas zu ändern. Ebenso, wer einen weitergeleiteten Link findet.
+6. **Code im App-Prozess** — eine Lücke in einer Abhängigkeit oder im eigenen Code führt Code
+   im Container `app` oder `jobs` aus. Er hat alles, was der Prozess hat, auch den Datenschlüssel
+   (siehe „Bekannte Restrisiken“); begrenzt wird er von den Datenbankrollen und der Härtung der
+   Container.
 
 **Was der Zeilenschutz leistet und was nicht.** Die Zeilenregeln folgen dem
 Konto, das die Datenbank selbst nachgewiesen hat (Migration 0150). Eine Anfrage
@@ -1315,9 +1319,21 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
   die Verknüpfung nach oben (Hauptkonten, die dieses Konto sehen) und offene Einladungen.
   Unterkonten, die der Eindringling diesem Konto angehängt hat, bleiben; sie sehen nichts
   von diesem Konto, und die Hinweis-Mail an jedes Unterkonto meldet den Beitritt.
+- **Datenschlüssel im selben Container wie die App**: Die Container `app` und `jobs` lesen den
+  Schlüssel beim Start und halten ihn im Speicher, weil sie mit ihm Geheimnisse, Gutschein-PDFs,
+  Cookies und HMACs ver- und entschlüsseln. Wer im Web- oder Jobs-Prozess Code ausführt oder den
+  Container übernimmt, hat damit den Schlüssel und alles, was er schützt; kein Ablagemodus
+  (Datei, Docker-Secret, Umgebungsvariable) ändert das. Der Schlüssel schützt Datenbank-Abzüge,
+  Sicherungen und eine erbeutete Datenbankrolle, nicht einen erbeuteten App-Prozess; dagegen
+  stehen die Härtung der Container (`read_only`, keine Capabilities, kein neues Privileg) und die
+  schmalen Datenbankrollen. Ein externer Schlüsseldienst (KMS/HSM) wäre die Abhilfe und ist für
+  einen Heimserver bewusst nicht vorgesehen.
 - **Datenschlüssel auf demselben Rechner**: Der Schlüssel liegt in `keys/` oder als
   Docker-Secret in `secrets/`, in beiden Fällen auf dem Server. Wer den ganzen Rechner
-  hat, hat auch die Geheimnisse. Eine Sicherung gibt sie nicht preis: `backup.sh` nimmt
+  hat, hat auch die Geheimnisse. **Empfohlen ist der Docker-Secret-Modus**
+  (`compose.data-key-secret.yaml`): Der Schlüssel liegt dann nur als Secret-Datei unter
+  `/run/secrets` in genau den Diensten, die ihn brauchen, nicht als eingehängter Ordner, und ein
+  fehlendes Secret hält den Start an, statt still einen neuen Schlüssel anzulegen. Eine Sicherung gibt sie nicht preis: `backup.sh` nimmt
   den Schlüssel nie mit, und README/UPGRADE verlangen, `keys/` und `secrets/` aus
   Ordnersicherungen auszunehmen. Bei einer neuen Installation fragt
   `scripts/ops/setup-secrets.sh`, ob der Schlüssel als Docker-Secret

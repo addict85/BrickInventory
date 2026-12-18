@@ -16,7 +16,7 @@ Im Ordner mit `compose.yaml`, Schritt für Schritt:
 cp .env.example .env
 echo BRICK_HOST=nas.example.lan >> .env   # Name oder IP-Adresse des Servers
 echo UPSTREAM_PROXY=none >> .env         # oder die Adresse eines Proxys davor (README, „Proxy vor Caddy“)
-sh scripts/ops/setup-secrets.sh      # Sitzungsgeheimnis und DB-Passwörter nach ./secrets/; fragt, ob der Datenschlüssel als Docker-Secret dorthin soll
+sh scripts/ops/setup-secrets.sh      # Sitzungsgeheimnis und DB-Passwörter nach ./secrets/; fragt, ob der Datenschlüssel als Docker-Secret dorthin soll (empfohlen, Enter = ja)
 sudo sh scripts/ops/setup-ca.sh          # eigene CA, die nur für BRICK_HOST gilt (siehe unten)
 sh scripts/ops/check-image.sh               # Signatur prüfen, Image als Digest in .env, pull (braucht cosign)
 docker compose up -d
