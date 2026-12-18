@@ -9,7 +9,15 @@ import { failDomain } from '../../src/infra/errorTexts';
 export function buildSetsStorageRouter(
   d: Pick<
     Services,
-    'account' | 'login' | 'accesses' | 'finances' | 'priceAlerts' | 'inventory' | 'storageLocations' | 'sets'
+    | 'account'
+    | 'login'
+    | 'accesses'
+    | 'finances'
+    | 'priceAlerts'
+    | 'inventory'
+    | 'storageLocations'
+    | 'sets'
+    | 'setPrices'
   >,
 ) {
   const router = contractRouter('/api/v2', accessGuards(d));
@@ -26,16 +34,16 @@ export function buildSetsStorageRouter(
   /** An alert belongs to exactly ONE account: whoever sets a threshold wants to be
    * notified personally. Hence `user_id` instead of scopeIds() — here that is the rule. */
   router.endpoint('GET /api/v2/sets/:setNumber/alert', async req => {
-    return { alerts: await d.sets.readSetAlerts(req.apiUser.user_id, req.pathArgs.setNumber) };
+    return { alerts: await d.setPrices.readSetAlerts(req.apiUser.user_id, req.pathArgs.setNumber) };
   });
 
   router.endpoint('PUT /api/v2/sets/:setNumber/alert', async req => {
-    const alarm = await d.sets.setPriceAlert(req.apiUser.user_id, req.pathArgs.setNumber, req.input || {});
+    const alarm = await d.setPrices.setPriceAlert(req.apiUser.user_id, req.pathArgs.setNumber, req.input || {});
     return { alert: alarm };
   });
 
   router.endpoint('DELETE /api/v2/sets/:setNumber/alert', async req => {
-    const n = await d.sets.deletePriceAlert(
+    const n = await d.setPrices.deletePriceAlert(
       req.apiUser.user_id,
       req.pathArgs.setNumber,
       req.queryArgs.condition ? conditionOf(req.queryArgs.condition) : undefined,
@@ -56,7 +64,7 @@ export function buildSetsStorageRouter(
 
   router.endpoint('POST /api/v2/alerts/import/csv', accountGate('upload'), csvReceive.single('file'), async req => {
     if (!req.file) failDomain('invalid', 'no_file');
-    return await d.sets.startAlarmCsvImport(req.apiUser.user_id, req.file.buffer.toString('utf-8'));
+    return await d.setPrices.startAlarmCsvImport(req.apiUser.user_id, req.file.buffer.toString('utf-8'));
   });
 
   router.endpoint('GET /api/v2/storage/locations', async req => {

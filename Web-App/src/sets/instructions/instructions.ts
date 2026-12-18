@@ -1,16 +1,16 @@
 /** A set's instructions: uploaded and automatically fetched ones. */
-import { withoutMissingFile } from '../infra/error';
+import { withoutMissingFile } from '../../infra/error';
 import fs from 'node:fs';
 import path from 'node:path';
-import { APP_ROOT, DATA_DIR } from '../infra/appPaths';
-import { mergeInstructions } from '../instructions';
-import { findSetInScope } from './addSet';
-import { normalizeSetNumber, possibleSetNumber } from '../contract/setNumber';
-import { failDomain, notFound } from '../infra/errorTexts';
-import { inSystemContext } from '../infra/accountContext';
-import * as repo from './repository/setDetail';
-import { attempts, valueOr } from '../infra/result';
-import type { SetsContext } from './context';
+import { APP_ROOT, DATA_DIR } from '../../infra/appPaths';
+import { mergeInstructions } from '../../instructions';
+import { findSetInScope } from '../addSet';
+import { normalizeSetNumber, possibleSetNumber } from '../../contract/setNumber';
+import { failDomain, notFound } from '../../infra/errorTexts';
+import { inSystemContext } from '../../infra/accountContext';
+import * as repo from '../repository/setDetail';
+import { attempts, valueOr } from '../../infra/result';
+import type { SetsContext } from '../context';
 
 export async function rememberInstruction(
   sk: SetsContext,

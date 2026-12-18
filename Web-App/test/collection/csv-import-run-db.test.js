@@ -3,12 +3,12 @@
  * no retry, and a run superseded by a new import stops
  * instead of continuing to write into the same status line.
  *
- * The import runs as a job (src/sets/csvImportRun.ts); the test starts the
+ * The import runs as a job (src/sets/csvImport/csvImportRun.ts); the test starts the
  * worker for it itself, restricted to the kind csv_import.
  *
  * Counter-checks (measured on 28.10.2026, repeated on 29.10. after the move into the
  * job — both red again):
- *   A  a retry after the timeout in bookRow() (src/sets/csvImportRun.ts) → red: “no second attempt after a timeout” (2 calls)
+ *   A  a retry after the timeout in bookRow() (src/sets/csvImport/csvImportRun.ts) → red: “no second attempt after a timeout” (2 calls)
  *   B  jobUpdate in the loop without `run` (all three calls in
  *      runCsvImportFrom) → red: “a superseded run stops” (the old
  *      run kept booking all five sets)

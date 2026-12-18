@@ -8,17 +8,30 @@ import * as setMove from './setMove';
 import * as service from './service';
 import * as content from './content';
 import * as barcode from './barcode';
-import * as prices from './prices';
-import * as instructions from './instructions';
-import * as csvImport from './csvImport';
 import { setsJobKinds } from './jobs';
 import * as setsRepo from './repository/sets';
-import * as csvImportRun from './csvImportRun';
 import * as renumber from './renumber';
+import { createSetCsvImport } from './csvImport';
+import { createSetInstructions } from './instructions';
+import { createSetPrices } from './prices';
 
-export function createSets(a: Omit<SetsDependencies, 'compartments'>, inspect?: Inspect<SetsContext>) {
+/** One callback per facade name, so a test can look into each facade's context. */
+type InspectFacade = (facade: string) => Inspect<SetsContext> | undefined;
+
+/** The sets themselves; CSV import, prices and own instructions are facades of their own. */
+export function createSets(a: Omit<SetsDependencies, 'compartments'>, inspect?: InspectFacade) {
+  const deps: SetsDependencies = { ...a, compartments: new Compartments() };
+  return {
+    sets: createSetsCore(deps, inspect?.('sets')),
+    setCsvImport: createSetCsvImport(deps, inspect?.('setCsvImport')),
+    setPrices: createSetPrices(deps, inspect?.('setPrices')),
+    setInstructions: createSetInstructions(deps, inspect?.('setInstructions')),
+  };
+}
+
+function createSetsCore(deps: SetsDependencies, inspect?: Inspect<SetsContext>) {
   return buildArea(
-    { ...a, compartments: new Compartments() },
+    deps,
     () => ({}),
     (sk: SetsContext) => ({
       setPresent: bound(sk)(acquire.setPresent),
@@ -43,31 +56,17 @@ export function createSets(a: Omit<SetsDependencies, 'compartments'>, inspect?: 
       findSetByBarcode: bound(sk)(barcode.findSetByBarcode),
       repairSetNumbers: bound(sk)(renumber.repairSetNumbers),
       atAccountRenumbered: bound(sk)(renumber.atAccountRenumbered),
-      setPrice: bound(sk)(prices.setPrice),
-      readSetAlerts: bound(sk)(prices.readSetAlerts),
-      setPriceAlert: bound(sk)(prices.setPriceAlert),
-      deletePriceAlert: bound(sk)(prices.deletePriceAlert),
-      startAlarmCsvImport: bound(sk)(prices.startAlarmCsvImport),
-      setPriceHistory: bound(sk)(prices.setPriceHistory),
-      rememberInstruction: bound(sk)(instructions.rememberInstruction),
-      deleteInstruction: bound(sk)(instructions.deleteInstruction),
-      reloadInstructions: bound(sk)(instructions.reloadInstructions),
-      startSetCsvImport: bound(sk)(csvImport.startSetCsvImport),
-      cancelSetCsvImport: bound(sk)(csvImport.cancelSetCsvImport),
-      undoSetCsvImport: bound(sk)(csvImport.undoSetCsvImport),
-      csvImportState: bound(sk)(csvImport.csvImportState),
-      csvImportStatusForStream: bound(sk)(csvImport.csvImportStatusForStream),
-      subscribeCsvImportStatus: bound(sk)(csvImport.subscribeCsvImportStatus),
       rebrickableList: bound(sk)(service.rebrickableList),
       setBelongsAccount: bound(sk)(service.setBelongsAccount),
       setLocationForSet: bound(sk)(service.setLocationForSet),
       locationsWithDefault: bound(sk)(service.locationsWithDefault),
       jobKinds: () => setsJobKinds(sk),
-      runCsvImportFrom: bound(sk)(csvImportRun.runCsvImportFrom),
-      csvImportGivenUp: bound(sk)(csvImportRun.csvImportGivenUp),
     }),
     inspect,
   );
 }
 
-export type SetsServices = ReturnType<typeof createSets>;
+export type SetsServices = ReturnType<typeof createSets>['sets'];
+export type { SetCsvImportServices } from './csvImport';
+export type { SetPricesServices } from './prices';
+export type { SetInstructionsServices } from './instructions';

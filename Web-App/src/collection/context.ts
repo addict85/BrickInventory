@@ -7,7 +7,7 @@ import type { JobsServices } from '../jobQueue';
 import type { CatalogServices } from '../catalog';
 import type { FinancesServices, PriceAlertsServices } from '../finances';
 import type { InventoryServices, InventoryTrashServices } from '../inventory';
-import type { SetsServices } from '../sets';
+import type { SetsServices, SetCsvImportServices } from '../sets';
 import type { PartsServices } from '../parts';
 import type { MinifigsServices } from '../minifigs';
 import type { WantedServices } from '../wanted';
@@ -24,6 +24,7 @@ export interface CollectionDependencies {
   inventory: InventoryServices;
   inventoryTrash: InventoryTrashServices;
   sets: SetsServices;
+  setCsvImport: SetCsvImportServices;
   parts: PartsServices;
   minifigs: MinifigsServices;
   wanted: WantedServices;

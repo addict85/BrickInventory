@@ -251,7 +251,7 @@
         "inSystemContext: set-number repair"
       ]
     },
-    "src/sets/instructions.ts": {
+    "src/sets/instructions/instructions.ts": {
       "why": "An instruction file is shared: whether another account still uses it crosses accounts.",
       "sites": [
         "inSystemContext: shared instruction file"

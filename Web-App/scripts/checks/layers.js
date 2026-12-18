@@ -67,6 +67,7 @@ const SUB_AREAS = {
   'src/images': ['misses'],
   'src/inventory': ['storage', 'trash'],
   'src/management': ['setup'],
+  'src/sets': ['csvImport', 'prices', 'instructions'],
   'src/shares': ['views'],
 };
 

@@ -1,16 +1,16 @@
 /** CSV import of the sets: read rows, start the job, report the state. */
-import { textBefore, errorMessage, publicError } from '../infra/error';
-import { buildJobStatus } from '../jobQueue';
-import { normalizeSetNumber, possibleSetNumber } from '../contract/setNumber';
-import { csvReadIn, defusingUndo, csvDate, rowsList, csvAny, csvFirst } from '../contract/csvFormat';
-import { errorText, failDomain, type ErrorCode, type Language } from '../infra/errorTexts';
+import { textBefore, errorMessage, publicError } from '../../infra/error';
+import { buildJobStatus } from '../../jobQueue';
+import { normalizeSetNumber, possibleSetNumber } from '../../contract/setNumber';
+import { csvReadIn, defusingUndo, csvDate, rowsList, csvAny, csvFirst } from '../../contract/csvFormat';
+import { errorText, failDomain, type ErrorCode, type Language } from '../../infra/errorTexts';
 import { randomUUID } from 'node:crypto';
-import * as repo from './repository/setDetail';
-import { setQuantity } from './repository/sets';
-import { forgetJournal, journalOfRun, type JournalRow } from './repository/importJournal';
-import { deleteSetRows } from './delete';
-import { attempts } from '../infra/result';
-import type { SetsContext } from './context';
+import * as repo from '../repository/setDetail';
+import { setQuantity } from '../repository/sets';
+import { forgetJournal, journalOfRun, type JournalRow } from '../repository/importJournal';
+import { deleteSetRows } from '../delete';
+import { attempts } from '../../infra/result';
+import type { SetsContext } from '../context';
 
 export interface ImportRow {
   sn: string;

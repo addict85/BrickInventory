@@ -1,14 +1,14 @@
 /** Market price, price history and price alert of a set. */
-import type { Viewer } from '../household';
-import { normalizeSetNumber } from '../contract/setNumber';
-import type { ConditionState } from '../contract/input';
-import type { CsvImportReport } from '../contract/csvFormat';
-import * as repo from './repository/setDetail';
-import { setEntryMetrics } from './repository/sets';
-import { marketMinusPurchase } from '../contract/money';
-import { attempts } from '../infra/result';
-import type { SetsContext } from './context';
-import { DEFAULT_CURRENCY } from '../contract/currencies';
+import type { Viewer } from '../../household';
+import { normalizeSetNumber } from '../../contract/setNumber';
+import type { ConditionState } from '../../contract/input';
+import type { CsvImportReport } from '../../contract/csvFormat';
+import * as repo from '../repository/setDetail';
+import { setEntryMetrics } from '../repository/sets';
+import { marketMinusPurchase } from '../../contract/money';
+import { attempts } from '../../infra/result';
+import type { SetsContext } from '../context';
+import { DEFAULT_CURRENCY } from '../../contract/currencies';
 
 /** In the inventory's condition. null: no set in scope. */
 export async function setPrice(sk: SetsContext, uid: number, scopeChoice: Viewer | number[], sn: string) {

@@ -233,7 +233,7 @@ function buildAreas(db: Db, components: Assigned): Services {
     },
     show,
   );
-  const sets = createSets(
+  const { sets, setCsvImport, setPrices, setInstructions } = createSets(
     {
       db,
       clock,
@@ -254,7 +254,7 @@ function buildAreas(db: Db, components: Assigned): Services {
       account,
       readContract: wantedRead,
     },
-    show('sets'),
+    show,
   );
   const parts = createParts(
     {
@@ -310,6 +310,7 @@ function buildAreas(db: Db, components: Assigned): Services {
       inventory,
       inventoryTrash,
       sets,
+      setCsvImport,
       parts,
       minifigs,
       wanted,
@@ -356,6 +357,9 @@ function buildAreas(db: Db, components: Assigned): Services {
     storageLocations,
     inventoryTrash,
     sets,
+    setCsvImport,
+    setPrices,
+    setInstructions,
     parts,
     minifigs,
     wanted,
