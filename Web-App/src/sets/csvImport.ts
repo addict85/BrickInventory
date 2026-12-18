@@ -62,10 +62,10 @@ function importRowOf(row: Record<string, string>, line: number | undefined): Imp
 }
 
 /** Column names without case and BOM. */
-export function setCsvRows(text: string): { rows: ImportRow[]; skipped: number[] } {
-  let parsed: ReturnType<typeof csvReadIn>;
+export async function setCsvRows(text: string): Promise<{ rows: ImportRow[]; skipped: number[] }> {
+  let parsed: Awaited<ReturnType<typeof csvReadIn>>;
   try {
-    parsed = csvReadIn(text);
+    parsed = await csvReadIn(text);
   } catch (e) {
     failDomain('invalid', 'csv_parse_error', { reason: errorMessage(e) });
   }
@@ -122,7 +122,7 @@ export async function startSetCsvImport(
   checkOnly = false,
   language: Language = 'de',
 ) {
-  const { rows, skipped } = setCsvRows(text);
+  const { rows, skipped } = await setCsvRows(text);
   const existing = await alreadyPresent(sk, userId, rows);
   if (checkOnly)
     return {

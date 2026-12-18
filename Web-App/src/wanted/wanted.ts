@@ -258,7 +258,7 @@ export async function wantedListCsv(k: WantedContext, uid: number): Promise<stri
 
 /** The counterpart to wantedListCsv(); runs as a job (src/collection/importJobs.ts). */
 export async function importWantedListCsv(k: WantedContext, owner: number, text: string) {
-  const { records, cleaned, skipped } = csvRowsFromRequest(text);
+  const { records, cleaned, skipped } = await csvRowsFromRequest(text);
 
   let added = 0,
     updated = 0,

@@ -10,11 +10,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { csvReadIn } = require('../helpers/sources').buildAndRequire()('src/contract/csvFormat.js');
-const readIn = (/** @type {string} */ csv) => csvReadIn(csv).records;
+const readIn = async (/** @type {string} */ csv) => (await csvReadIn(csv)).records;
 
-test('a column __proto__ does not end up in the prototype chain', () => {
+test('a column __proto__ does not end up in the prototype chain', async () => {
   const prior = /** @type {any} */ (Object.prototype).polluted;
-  const records = readIn('set_number,__proto__\n10497-1,{"polluted":true}\n');
+  const records = await readIn('set_number,__proto__\n10497-1,{"polluted":true}\n');
   assert.equal(records.length, 1);
   assert.equal(records[0].set_number, '10497-1', 'The real column gets lost — the filter reaches too far');
   assert.equal(
@@ -25,17 +25,17 @@ test('a column __proto__ does not end up in the prototype chain', () => {
   assert.ok(!Object.hasOwn(records[0], '__proto__'), 'The record carries a __proto__ key');
 });
 
-test('constructor and prototype are discarded too', () => {
+test('constructor and prototype are discarded too', async () => {
   for (const name of ['constructor', 'prototype']) {
-    const r = readIn(`set_number,${name}\n10497-1,x\n`);
+    const r = await readIn(`set_number,${name}\n10497-1,x\n`);
     assert.equal(r[0].set_number, '10497-1');
     assert.ok(!Object.hasOwn(r[0], name), `The column "${name}" ended up in the record`);
   }
 });
 
-test('ordinary columns stay untouched', () => {
+test('ordinary columns stay untouched', async () => {
   // A filter that discards EVERYTHING would also pass the two rules above.
-  const r = readIn('set_number,quantity,note\n10497-1,2,Geschenk\n');
+  const r = await readIn('set_number,quantity,note\n10497-1,2,Geschenk\n');
   assert.deepEqual(
     r.map(row => ({ ...row })),
     [{ set_number: '10497-1', quantity: '2', note: 'Geschenk' }],
