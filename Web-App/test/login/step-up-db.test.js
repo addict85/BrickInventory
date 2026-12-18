@@ -157,14 +157,10 @@ test('step-up for the takeover steps', { concurrency: 1 }, async t => {
   await t.test('every stepUp route is tested here', () => {
     const { CONTRACT } = _req('src/contract/index.js');
     const marked = Object.keys(CONTRACT).filter(k => CONTRACT[k].stepUp);
-    assert.deepEqual(marked.sort(), [
-      ...ROUTES,
-      ...REVEAL,
-      ...MASS_DELETION,
-      ...SHARES,
-      ...PASSKEY_ONLY,
-      ...ADMIN,
-    ].sort());
+    assert.deepEqual(
+      marked.sort(),
+      [...ROUTES, ...REVEAL, ...MASS_DELETION, ...SHARES, ...PASSKEY_ONLY, ...ADMIN].sort(),
+    );
   });
 
   // ── Without a second factor: the password ──

@@ -37,7 +37,8 @@ export default {
   'users.role.user': 'Standard',
   'users.created': '{name} erstellt',
   'users.delete.title': 'Konto «{name}» löschen?',
-  'users.delete.text': 'Konto, Sets und Teile werden nach 24 Stunden unwiderruflich gelöscht. Bis dahin hebt eine Anmeldung des Kontos oder der Link in seiner Mail das Löschen auf; mit «Zurückziehen» nimmst du es zurück.',
+  'users.delete.text':
+    'Konto, Sets und Teile werden nach 24 Stunden unwiderruflich gelöscht. Bis dahin hebt eine Anmeldung des Kontos oder der Link in seiner Mail das Löschen auf; mit «Zurückziehen» nimmst du es zurück.',
   'users.role_changed': 'Rolle geändert',
   'users.pw_reset': 'Passwort zurückgesetzt',
   'monitor.job_started': 'Lauf gestartet',

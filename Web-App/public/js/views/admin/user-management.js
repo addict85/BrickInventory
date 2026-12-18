@@ -215,7 +215,9 @@ G('btn-cu').onclick = async () => {
   ruleError('nu-p', pwError);
   ruleError('nu-n', nameError);
   if (nameError || pwError) return;
-  const d = await withAdminStepUp(proof => api('POST', '/v2/auth/users', { username: n, password: p, is_admin: a, ...proof }));
+  const d = await withAdminStepUp(proof =>
+    api('POST', '/v2/auth/users', { username: n, password: p, is_admin: a, ...proof }),
+  );
   if (!d) return;
   if (d.success) {
     toast(tRaw('users.created', { name: n }), 'success');

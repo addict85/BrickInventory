@@ -37,7 +37,8 @@ export default {
   'users.role.user': 'Standard',
   'users.created': '{name} creato',
   'users.delete.title': 'Eliminare l’account «{name}»?',
-  'users.delete.text': 'Account, set e pezzi verranno eliminati definitivamente dopo 24 ore. Fino ad allora, un accesso dell’account o il link nella sua e-mail annulla l’eliminazione; puoi ritirarla con «Ritira».',
+  'users.delete.text':
+    'Account, set e pezzi verranno eliminati definitivamente dopo 24 ore. Fino ad allora, un accesso dell’account o il link nella sua e-mail annulla l’eliminazione; puoi ritirarla con «Ritira».',
   'users.role_changed': 'Ruolo modificato',
   'users.pw_reset': 'Password ripristinata',
   'monitor.job_started': 'Attività avviata',

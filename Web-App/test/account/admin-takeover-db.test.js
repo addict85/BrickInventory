@@ -101,7 +101,10 @@ test('admin takes over an account', { concurrency: 1, timeout: 180_000 }, async 
     ]);
     codes.push(c);
   }
-  const { base } = testServer(_req, { session: { userId: chef, username: names[0], isAdmin: true, ...adminProven() }, t });
+  const { base } = testServer(_req, {
+    session: { userId: chef, username: names[0], isAdmin: true, ...adminProven() },
+    t,
+  });
   const callFn = async (method, route, body, b = base) => {
     const r = await fetch(`${b}/api/v2/auth${route}`, {
       method: method,

@@ -37,7 +37,8 @@ export default {
   'users.role.user': 'Standard',
   'users.created': '{name} created',
   'users.delete.title': 'Delete account “{name}”?',
-  'users.delete.text': 'Account, sets and parts will be permanently deleted after 24 hours. Until then, a sign-in of the account or the link in its email cancels the deletion; you can take it back with “Withdraw”.',
+  'users.delete.text':
+    'Account, sets and parts will be permanently deleted after 24 hours. Until then, a sign-in of the account or the link in its email cancels the deletion; you can take it back with “Withdraw”.',
   'users.role_changed': 'Role changed',
   'users.pw_reset': 'Password reset',
   'monitor.job_started': 'Job started',

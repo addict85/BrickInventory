@@ -37,7 +37,8 @@ export default {
   'users.role.user': 'Standard',
   'users.created': '{name} créé',
   'users.delete.title': 'Supprimer le compte « {name} » ?',
-  'users.delete.text': 'Le compte, les sets et les pièces seront définitivement supprimés après 24 heures. D’ici là, une connexion du compte ou le lien de son e-mail annule la suppression ; vous pouvez l’annuler avec « Retirer ».',
+  'users.delete.text':
+    'Le compte, les sets et les pièces seront définitivement supprimés après 24 heures. D’ici là, une connexion du compte ou le lien de son e-mail annule la suppression ; vous pouvez l’annuler avec « Retirer ».',
   'users.role_changed': 'Rôle modifié',
   'users.pw_reset': 'Mot de passe réinitialisé',
   'monitor.job_started': 'Tâche démarrée',
