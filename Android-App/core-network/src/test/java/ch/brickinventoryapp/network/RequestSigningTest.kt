@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.network
 
 import ch.brickinventoryapp.model.trust.RequestSigner
+import ch.brickinventoryapp.model.trust.SigningFailed
 import ch.brickinventoryapp.network.di.AccessState
 import ch.brickinventoryapp.network.di.ServerGuard
 import ch.brickinventoryapp.network.util.NetworkPolicy
@@ -53,13 +54,18 @@ import kotlin.math.abs
  *   I  contentType() without lowercase() → red "the content type is signed as the server reads it"
  *   J  buffered() copies every body again (the isOneShot() check removed) → red "a body that can be written again
  *      is hashed while written, never copied" (another body instance reaches the network)
+ *   K  (18.12.2026, not yet run) proceedSigned() sending the request unsigned on SigningFailed → red "a key that
+ *      cannot sign never sends unsigned" (a request reaches the server); keyLost() with 200 → red there too
+ *      (no session end)
  */
 class RequestSigningTest {
 
     private val server = MockWebServer().apply { start() }
     private val keys = KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair()
     private var keyPresent = true
+    private var keyBroken: SigningFailed? = null
     private val signer = RequestSigner { message ->
+        keyBroken?.let { throw it }
         if (keyPresent) {
             Signature.getInstance("SHA256withECDSA").run {
                 initSign(keys.private)
@@ -123,6 +129,18 @@ class RequestSigningTest {
         val message = message(r, p, target, r.getHeader("Content-Type").orEmpty().trim().lowercase())
         assertTrue("signature over $message", verifies(message, p))
         return p
+    }
+
+    @Test
+    fun `a key that cannot sign never sends unsigned, a lost one ends the session`() {
+        keyBroken = SigningFailed(permanent = true, java.security.InvalidKeyException("invalidated"))
+        assertEquals(401, execute(Request.Builder().url(server.url("/api/v2/sets")).build()))
+        assertEquals("the session ends: sign in with a new key", 1, expired)
+        keyBroken = SigningFailed(permanent = false, java.security.ProviderException("busy"))
+        val busy = runCatching { execute(Request.Builder().url(server.url("/api/v2/sets")).build()) }
+        assertTrue("a busy Keystore fails like a lost connection", busy.exceptionOrNull() is java.io.IOException)
+        assertEquals("only the lost key ended the session", 1, expired)
+        assertEquals("nothing reached the server", 0, server.requestCount)
     }
 
     @Test

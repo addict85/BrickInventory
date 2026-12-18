@@ -81,7 +81,10 @@ Methode, Pfad mit Abfrage, Zeit, Nonce, SHA-256 des gesendeten Rumpfs (auch Mult
 nichts, auch nicht zum Tauschen. TEE statt StrongBox, weil jede Anfrage signiert wird; ohne Entsperr-Bedingung,
 weil Ausgang, Widget und Preisalarm auch bei gesperrtem Gerät senden. Abmelden löscht den Schlüssel. Zugänge aus
 älteren App-Fassungen bleiben ungebunden, bis zur nächsten Anmeldung (`docs/SICHERHEIT.md`, „Gerätegebundene
-App-Tokens“).
+App-Tokens“). Ohne Signatur geht nur eine Anfrage hinaus, wenn es keinen Schlüssel gibt: Wirft der vorhandene
+Schlüssel (`SigningFailed`), bleibt die Anfrage auf dem Gerät. Ein unlesbarer oder ungültiger Schlüssel beendet
+den Zugang mit derselben Antwort, die der Server gäbe (401 `request_proof_required`, `keyLost`), und die App bittet
+um eine neue Anmeldung; ein beschäftigter Keystore zählt wie ein Netzfehler, der Ausgang versucht es später.
 
 **Logcat.** Die App schreibt nur über `core-log/src/main/java/ch/brickinventoryapp/log/AppLog.kt`, und das nur im
 Debug-Build; dort zeigt der Netzmitschnitt Anfrage- und Statuszeile, nie Rümpfe,
