@@ -576,6 +576,10 @@ betreibt, setzt beides ebenso.
 - „Passwort vergessen": ein Link je Konto und 15 Minuten, gleiche Antwort
   und Mindestdauer für bekannte und unbekannte Adressen; Links nur aus
   `APP_BASE_URL`, nie aus Kopfzeilen — `forgot-password-db`.
+- Registrierung: vergebene Adresse, vergebener Name und neues Konto antworten gleich und nach
+  derselben Mindestdauer (1 s, `withMinDuration` in `src/account/registration/registrationFlow.ts`);
+  die Mail geht danach ohne Warten hinaus, damit die Laufzeit des Mailservers den Fall nicht
+  verrät. `email_sent` heisst darum „Mail unterwegs“ — `security-across-cut-db`.
 - Startpasswort (`must_change_password`): bis zum Wechsel nur
   `change-password`, `logout` und `POST /geraet/schluessel` (der
   Geräteschlüssel der App, den der Server nur gleich nach der Anmeldung
