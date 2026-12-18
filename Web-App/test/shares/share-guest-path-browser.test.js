@@ -7,7 +7,7 @@
  *
  * Counter-checks (measured 13.12.2026, A and B again 15.12.2026 on the owner's views, each alone, then
  * reverted):
- *   A  (15.12.2026) in src/shares/views.ts guestSet() without image_local → red: “the guest sees data,
+ *   A  (15.12.2026) in src/shares/views/views.ts guestSet() without image_local → red: “the guest sees data,
  *      design and the images” and the later subtests (the placeholder instead of the set's image); the
  *      earlier check, actions.js without watchImages(), no longer turns red on the owner's tiles
  *   B  in views/share.html without <template id="theme-styles"> → red: “on a phone from a foreign

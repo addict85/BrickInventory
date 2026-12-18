@@ -300,9 +300,9 @@ function buildAreas(db: Db, components: Assigned): Services {
     },
     show,
   );
-  // What a share's guest reads: the owner's areas, never written through (src/shares/views.ts).
+  // What a share's guest reads: the owner's areas, never written through (src/shares/views/views.ts).
   const reads = { finances, sets, parts, minifigs, wanted, inventory, collection, catalog };
-  const shares = createShares({ db, clock, config, throttle, settings, mail, ...reads }, show('shares'));
+  const { shares, guestViews } = createShares({ db, clock, config, throttle, settings, mail, ...reads }, show);
   return {
     ...foundation,
     config,
@@ -318,6 +318,7 @@ function buildAreas(db: Db, components: Assigned): Services {
     management,
     instanceSetup,
     shares,
+    guestViews,
   };
 }
 

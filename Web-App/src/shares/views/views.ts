@@ -1,14 +1,14 @@
 /** Own projections over the owner's data under the share proof (migration 0156), so the database refuses
  * every write. Fields one by one, no locations, notes or account data; shapes follow the owner's routes. */
-import { pageFrom } from '../infra/page';
-import { DEFAULT_CURRENCY } from '../contract/currencies';
-import { marketMinusPurchase } from '../contract/money';
-import type { Query } from '../contract';
-import { buildChart } from '../finances';
-import { notFound } from '../infra/errorTexts';
-import { safeDataPath } from '../infra/dataPath';
-import type { SharesContext } from './context';
-import type { Guest } from './guest';
+import { pageFrom } from '../../infra/page';
+import { DEFAULT_CURRENCY } from '../../contract/currencies';
+import { marketMinusPurchase } from '../../contract/money';
+import type { Query } from '../../contract';
+import { buildChart } from '../../finances';
+import { notFound } from '../../infra/errorTexts';
+import { safeDataPath } from '../../infra/dataPath';
+import type { SharesContext } from '../context';
+import type { Guest } from '../guest';
 
 /** By price orders by the purchase price, by purchase date by the purchases: only with purchase prices. */
 const GUEST_SORTS = new Set([

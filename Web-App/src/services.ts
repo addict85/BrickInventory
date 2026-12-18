@@ -30,7 +30,7 @@ import type { CollectionServices } from './collection';
 import type { SetsServices } from './sets';
 import type { PartsServices } from './parts';
 import type { ManagementServices, InstanceSetupServices } from './management';
-import type { SharesServices } from './shares';
+import type { SharesServices, GuestViewsServices } from './shares';
 import type { AppConfig } from './infra/config';
 import type { Clock } from './infra/clock';
 export interface Services {
@@ -67,6 +67,7 @@ export interface Services {
   vouchers: VoucherServices;
   collection: CollectionServices;
   shares: SharesServices;
+  guestViews: GuestViewsServices;
   management: ManagementServices;
   instanceSetup: InstanceSetupServices;
 }

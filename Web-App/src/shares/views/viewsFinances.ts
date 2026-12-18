@@ -1,11 +1,11 @@
 /** The guest's finances: market values and their history always; cost basis, gain, purchase prices and
  * purchase dates only where the owner shows purchase prices. Same shapes as the owner's finance routes,
  * every field named, so the web page draws them with the owner's own tables and cards. */
-import { pageFrom, type PagesWish } from '../infra/page';
-import type { Query } from '../contract';
-import { periodFrom } from '../finances';
-import type { SharesContext } from './context';
-import type { Guest } from './guest';
+import { pageFrom, type PagesWish } from '../../infra/page';
+import type { Query } from '../../contract';
+import { periodFrom } from '../../finances';
+import type { SharesContext } from '../context';
+import type { Guest } from '../guest';
 import { amount, ifPrices, image, isoTime } from './views';
 
 type Row = Record<string, unknown>;

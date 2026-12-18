@@ -52,6 +52,7 @@ export function buildApiRouter(
     | 'management'
     | 'instanceSetup'
     | 'shares'
+    | 'guestViews'
     | 'config'
     | 'clock'
   >,

@@ -22,7 +22,6 @@ const WIDER = {
   'src/sets/area.ts': 44, // sets, prices, instructions and CSV import on one context
   'src/inventory/area.ts': 40, // storage, trash and write paths share the inventory lock
   'src/finances/area.ts': 38, // valuation, price lookups and their caches share the calculation layers
-  'src/shares/area.ts': 38, // the owner side plus one reader per guest view
 };
 
 /** @param {any} node @returns {any} the expression without parentheses and type assertions */

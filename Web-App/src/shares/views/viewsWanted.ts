@@ -1,10 +1,10 @@
 /** The guest's wishlist: the owner's entries and, for one set, its market history and the catalog's facts;
  * never an alert, an account or a note. */
-import { pageFrom } from '../infra/page';
-import type { Query } from '../contract';
-import { notFound } from '../infra/errorTexts';
-import type { SharesContext } from './context';
-import type { Guest } from './guest';
+import { pageFrom } from '../../infra/page';
+import type { Query } from '../../contract';
+import { notFound } from '../../infra/errorTexts';
+import type { SharesContext } from '../context';
+import type { Guest } from '../guest';
 import { amount, guestHistory, image, ownerCurrency } from './views';
 
 type WantedRow = Awaited<ReturnType<SharesContext['wanted']['wantedItemsOf']>>[number];

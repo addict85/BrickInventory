@@ -65,6 +65,7 @@ const ACCOUNT_KERNEL = ['context', 'readPort', 'accountNotice', 'accountLock', '
 const SUB_AREAS = {
   'src/images': ['misses'],
   'src/management': ['setup'],
+  'src/shares': ['views'],
 };
 
 module.exports = { LEVELS, FINANCE_LAYERS, ACCOUNT_LAYERS, ACCOUNT_KERNEL, SUB_AREAS };
