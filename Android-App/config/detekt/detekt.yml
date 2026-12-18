@@ -269,6 +269,30 @@ brickinventory:
     excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**']
     allowed:
       - 'ListAndDetail.kt:BackGestureOnTheDeviceTest'
+  StableModelValues:
+    # What compose-stability.conf declares stable holds only vals of immutable types; Detekt.kt adds the conf's
+    # lines as `entries` (build/detekt/stability.yml), so the list has one source.
+    active: true
+    excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**']
+  CameraFocus:
+    # Tap-to-focus from the one touch listener in the factory, with disableAutoCancel() (INVARIANTEN.md, „Kamera“).
+    active: true
+    excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**']
+  CameraBinding:
+    # Binding inside a try, one session with continuous autofocus, YUV analysis (INVARIANTEN.md, „CameraX 1.6“).
+    active: true
+    excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**']
+  KeyedLazyItems:
+    # An item { } beside keyed items carries a key too (INVARIANTEN.md, „Schlüssel“).
+    active: true
+    excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**']
+  ViewModelInRoute:
+    # Only a …Route or a navigation destination fetches a ViewModel (INVARIANTEN.md, „Bildschirme sind zustandslos“).
+    active: true
+    excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**', '**/debug/**']
+    allowed:
+      # Holds the session's ViewModelStore for the activity; no screen and no state of its own.
+      - 'SessionScope'
 
 formatting:
   NoMultipleSpaces:

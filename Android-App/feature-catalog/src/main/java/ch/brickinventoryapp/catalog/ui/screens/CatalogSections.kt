@@ -129,7 +129,7 @@ internal fun CatalogYearSheet(state: CatalogUiState, showYearSheet: MutableState
                     if (max >= min && max > 0) (max downTo min).toList() else emptyList()
                 }
                 LazyColumn(Modifier.heightIn(max = 420.dp).selectableGroup()) {
-                    item {
+                    item(key = "all-years") {
                         ThemeRow(stringResource(R.string.catalog_all_years), state.year == null) {
                             showYearSheet.value = false
                             onYearChange(null)
@@ -177,7 +177,7 @@ internal fun CatalogThemeSheet(state: CatalogUiState, showThemeSheet: MutableSta
                     }
                 }
                 LazyColumn(Modifier.heightIn(max = 420.dp).selectableGroup()) {
-                    item {
+                    item(key = "all-themes") {
                         ThemeRow(stringResource(R.string.catalog_all_themes), state.themeId == null) {
                             showThemeSheet.value = false
                             onThemeChange(null)

@@ -1,16 +1,20 @@
 package ch.brickinventoryapp.buildlogic
 
 import ch.brickinventoryapp.detektrules.RulesJar
+import org.gradle.api.DefaultTask
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.artifacts.Configuration
 import org.gradle.api.file.FileCollection
+import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.tasks.Classpath
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.Optional
+import org.gradle.api.tasks.OutputFile
+import org.gradle.api.tasks.TaskAction
 import org.gradle.api.tasks.JavaExec
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
@@ -39,14 +43,21 @@ class DetektConvention : Plugin<Project> {
         // A module's own boundary (core-ui: no Keystore, no biometrics) comes after the shared file and wins.
         val moduleRules = target.rootDir.resolve("config/detekt/modules/${target.name}.yml").takeIf { it.isFile }
         val baseline = target.rootDir.resolve("config/detekt/baseline.xml")
+        // StableModelValues checks what compose-stability.conf declares stable; the conf stays the one list.
+        val stabilityRules = target.layout.buildDirectory.file("detekt/stability.yml").get().asFile
+        val stability = target.tasks.register("detektStabilityConfig", StabilityConfig::class.java) { task ->
+            task.conf.set(target.rootDir.resolve("config/compose-stability.conf"))
+            task.output.set(stabilityRules)
+        }
         val detekt = target.tasks.register("detekt", JavaExec::class.java) { task ->
+            task.dependsOn(stability)
             task.group = "verification"
             task.description = "Checks the Kotlin code with detekt (rules: config/detekt/detekt.yml)."
             task.classpath = tool
             task.mainClass.set("io.gitlab.arturbosch.detekt.cli.Main")
             task.argumentProviders.add(
                 DetektArguments(
-                    sources, listOfNotNull(rules, moduleRules), baseline, plugins, report.map { it.asFile },
+                    sources, listOfNotNull(rules, stabilityRules, moduleRules), baseline, plugins, report.map { it.asFile },
                     target.providers.gradleProperty("detektAutoCorrect").isPresent,
                     target.providers.gradleProperty("detektNewBaseline").map { File(it, target.name + ".xml").absolutePath }.orNull,
                 ),
@@ -87,6 +98,23 @@ class DetektConvention : Plugin<Project> {
                 if (dependency.requested.group == "org.jetbrains.kotlin") dependency.useVersion(kotlin)
             }
         }
+    }
+}
+
+/** compose-stability.conf's lines as the `entries` of StableModelValues, a config file detekt merges in. */
+abstract class StabilityConfig : DefaultTask() {
+    @get:InputFile @get:PathSensitive(PathSensitivity.NONE)
+    abstract val conf: RegularFileProperty
+
+    @get:OutputFile
+    abstract val output: RegularFileProperty
+
+    @TaskAction
+    fun write() {
+        val entries = conf.get().asFile.readLines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("//") }
+        output.get().asFile.writeText(
+            "brickinventory:\n  StableModelValues:\n    entries:\n" + entries.joinToString("") { "      - '$it'\n" },
+        )
     }
 }
 

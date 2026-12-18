@@ -12,7 +12,8 @@ import org.junit.Test
  *   RepositoryArea comparing only the first parameter → "a second area"; generics ignored → "an area behind Lazy".
  *   LoadInComposable with containsMatchIn and without `$` → "a word that only starts like open"; without the @Composable
  *   check → "a dispatcher in a ViewModel". ServiceLocal ignoring `allowed` → "a named exception".
- *   RunCatchingSuspend without the suspend modifier check → "outside a coroutine"; without the builder lambdas → "in a launch".
+ *   RunCatchingSuspend without the suspend modifier check → "outside a coroutine"; without the builder lambdas → "in a launch";
+ *   without the Flow operators → "in a flow operator of a plain fun"; without the suspend type check → "in a suspend lambda".
  *   LogicInModule without the annotation check → "a plain object"; without KtTryExpression → "a try in a provider";
  *   without the coroutine calls → "a launch in the companion".
  *   InjectedDispatchers comparing the whole receiver with "Dispatchers" → "Main.immediate once".
@@ -105,6 +106,10 @@ class StructureRulesTest {
             "outside a coroutine" to ("fun f(file: File) = runCatching { file.readText() }" to 0),
             "a plain fun inside a suspend fun" to ("suspend fun f() { fun g() = runCatching { file.readText() } }" to 0),
             "the safe helper" to ("suspend fun f(api: Api) { catchUnlessCancelled { api.load() } }" to 0),
+            "in a flow operator of a plain fun" to ("fun f(rows: Flow<Int>) = rows.mapLatest { runCatching { api.load(it) } }" to 1),
+            "in a suspend lambda" to ("val load: suspend () -> Unit = { runCatching { api.load() } }" to 1),
+            "in a plain lambda" to ("val load: () -> Unit = { runCatching { file.readText() } }" to 0),
+            "a list's map stays free" to ("fun f(rows: List<String>) = rows.map { runCatching { it.toInt() } }" to 0),
         )
     }
 
