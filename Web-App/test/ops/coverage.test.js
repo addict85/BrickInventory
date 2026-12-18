@@ -24,7 +24,7 @@ const ROOT = path.join(__dirname, '..', '..');
 
 test('a run over dist/ yields lcov and areas', async () => {
   buildDist();
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'abdeckung-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'coverage-'));
   try {
     const v8 = path.join(dir, 'v8');
     // A small real run: load a module from dist/ and call a function.
@@ -55,7 +55,7 @@ test('below the limit is red, above it is not', () => {
 
 test('a function never called counts 0, also in a module a part reaches', { timeout: 120_000 }, async () => {
   // pdfviewer.js sits in the main bundle and in the vouchers part's graph, so esbuild wraps it.
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'abdeckung-ui-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'coverage-ui-'));
   try {
     const bundle = path.join(dir, 'app.bundle.js');
     buildBundle(bundle, { sourceMap: true });

@@ -175,7 +175,11 @@ docker compose up -d
 
 Beim nächsten Start benennt der Dienst `keys` `datenschluessel` in
 `data-key` und `datenschluessel.alt` in `data-key.old` um (der Inhalt bleibt
-Byte für Byte derselbe). Wer keines von beiden tut, bekommt einen leeren
+Byte für Byte derselbe). Wer keines von beiden tut und das Update wie vorgesehen mit
+`sh scripts/ops/check-image.sh` beginnt, bekommt Weg b) von selbst: Gibt es nur
+`./schluessel` und kein `./keys` und ist `DATA_KEY_DIR` nicht gesetzt, schreibt das
+Skript einmal `DATA_KEY_DIR=./schluessel` in `.env` (wie `SECRETS_DIR` für
+`./geheimnisse`). Wer ohne das Skript startet, bekommt einen leeren
 Ordner `./keys`: Der Dienst `keys` bricht dann ab, weil `./data` Daten
 enthält, und `app` und `jobs` starten nicht — `docker compose logs
 keys` nennt die beiden Wege. Den leeren Ordner dann zuerst mit `rmdir keys`
@@ -490,6 +494,7 @@ Namen mit diesem Datum (Variablen: Server-Log „variable renamed … old name w
 | Umgebungsvariablen (`ROLLE`, `ERFASSUNG_ZEITZONE`, … — `RENAMED_VARIABLES` in `src/infra/configEnvironment.ts`) | englische Namen in `.env.example` | der Server liest den alten Namen, wenn der neue fehlt |
 | `GEHEIMNIS_ORDNER`, `PGDATEN_ORDNER`, `VORGELAGERTER_PROXY`, `CA_OHNE_NAMENSBESCHRAENKUNG` | `SECRETS_DIR`, `PG_DATA_DIR`, `UPSTREAM_PROXY`, `CA_WITHOUT_NAME_CONSTRAINTS` | `${NEU:-${ALT}}` in `compose.yaml` |
 | Dienste `schluessel`, `daten-rechte`, `caddy-rechte`, `db-rolle`; Volume-Schlüssel `ca-wurzel` | `keys`, `data-permissions`, `caddy-permissions`, `db-roles`; `ca-root` | Platzhalterdienste im Profil `legacy-names` ([Alte Namen](COMPOSE.md#alte-namen)) |
+| Ordner `./schluessel`, Dateien `datenschluessel`, `datenschluessel.alt` | `./keys`, `data-key`, `data-key.old` | Dienst `keys` benennt die Dateien um; `check-image.sh` schreibt `DATA_KEY_DIR=./schluessel`, wenn nur der alte Ordner da ist ([Schlüsselordner](#schluessel-ordner)) |
 | `caddy/ca/zwischen.key`, `zwischen-kette.crt` | `intermediate.key`, `intermediate-chain.crt` | `caddy-entrypoint.sh` nimmt die alten, solange `intermediate.key` fehlt |
 | Spalte `pruefsumme` in `schema_migrations` | `checksum` | `db/migrate.ts` benennt sie einmal um |
 | Herzschlagdatei `/tmp/brickinventory-jobs.lebt` | `/tmp/brickinventory-jobs.alive` | der Jobs-Prozess schreibt beide |

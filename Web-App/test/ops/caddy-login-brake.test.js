@@ -9,7 +9,7 @@
  *   A  `transport http { max_conns_per_host 4 }` reinserted → red:
  *      “Caddy passes the login paths on unthrottled, but only with a complete body” (4 at once); with
  *      `max_conns_per_host 8` likewise (8 at once)
- *   B  `import anmeldung` deleted → red: “a body over 16 KB …” (200 instead of 413)
+ *   B  `import sign_in` deleted (then `import anmeldung`) → red: “a body over 16 KB …” (200 instead of 413)
  *   C  `request_body { max_size 16KB }` deleted → red: “a body over 16 KB …”
  *   D  `request_buffers 32KB` deleted → red: “no started body
  *      reaches the app” (all eight)

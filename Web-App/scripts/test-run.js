@@ -469,7 +469,7 @@ async function main() {
   const measurement = { TEST_RUN_BUILT: '1' };
   if (coverage) {
     // An own bundle with an embedded source map: the delivered one stays without.
-    const withCard = path.join(ROOT, 'dist', 'abdeckung', 'app.bundle.js');
+    const withCard = path.join(ROOT, 'dist', 'coverage-bundle', 'app.bundle.js');
     require('./build-frontend').buildBundle(withCard, { sourceMap: true });
     fs.rmSync(COVERAGE, { recursive: true, force: true });
     fs.mkdirSync(path.join(COVERAGE, 'v8'), { recursive: true });

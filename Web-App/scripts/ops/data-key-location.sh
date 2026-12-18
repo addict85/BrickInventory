@@ -41,3 +41,15 @@ data_key_file() {
     printf '%s\n' "$1/data-key"
   fi
 }
+
+# compose.yaml mounts ./keys unless DATA_KEY_DIR says otherwise, and the keys service refuses an
+# empty ./keys while data exists. An install with only ./schluessel keeps it: written into .env
+# once, like SECRETS_DIR for ./geheimnisse, so an own compose file mounting it still agrees.
+# compat: data-key-old-file-names
+keep_legacy_key_dir() {
+  [ -z "$(setting DATA_KEY_DIR "" "")" ] || return 0
+  { [ ! -e keys ] && [ -d schluessel ]; } || return 0
+  if [ -s "$ENV_FILE" ] && [ -n "$(tail -c 1 "$ENV_FILE")" ]; then echo >> "$ENV_FILE"; fi
+  (umask 077 && echo "DATA_KEY_DIR=./schluessel" >> "$ENV_FILE")
+  echo "[keys] ./schluessel stays; DATA_KEY_DIR=./schluessel written to $ENV_FILE (UPGRADE.md#schluessel-ordner)." >&2
+}

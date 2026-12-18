@@ -32,7 +32,7 @@ function linesOf(file, name) {
 }
 
 test('a function run only in Chrome counts as run, one never called does not', { timeout: 300_000 }, async t => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'abdeckung-browser-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'coverage-browser-'));
   const before = { v8: process.env.NODE_V8_COVERAGE, bundle: process.env.TEST_BUNDLE };
   t.after(() => {
     for (const [k, v] of [

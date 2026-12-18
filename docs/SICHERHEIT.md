@@ -962,7 +962,7 @@ Ablauf und API: `docs/sharing.md`. Code: `src/shares/`, Migration `0156-shares.s
 ## Betrieb
 
 - **Ratenbegrenzung am Rand:** Caddy (mit `caddy-ratelimit` aus `Dockerfile.caddy`) lässt je
-  Client-Adresse höchstens 120 Anfragen in der Minute auf die offenen Anmeldepfade (`anmeldung`
+  Client-Adresse höchstens 120 Anfragen in der Minute auf die offenen Anmeldepfade (`sign_in`
   im `Caddyfile`) und antwortet darüber sofort 429, bevor der Server einen Rumpf liest. Das hält
   eine Passwortliste ab, nicht einen Haushalt hinter einer Adresse oder das QR-Abfragen; die
   feineren Grenzen (Fehlversuche je Adresse und Name, Tagesgrenze, Tor für gleichzeitige
