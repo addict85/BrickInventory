@@ -7,7 +7,8 @@ Updates siehe [UPGRADE.md](UPGRADE.md), für einen Wechsel der PostgreSQL-Hauptv
 ## Nur vorwärts
 
 - Eine Migration ist eine Datei `NNNN-name.sql` in `db/migrations/`; sie läuft genau
-  einmal, in Namensreihenfolge, in einer Transaktion (`db/migrate.ts`).
+  einmal, in Namensreihenfolge, in einer Transaktion (`db/migrate.ts`). Ausnahme:
+  [Indizes ohne Sperre](#indizes-ohne-sperre).
 - Es gibt **keine Rückwärts-Migrationen**. Ein Fehler wird mit einer neuen,
   höheren Migration behoben. Grund: Ein `down` müsste Daten zurückformen, die
   inzwischen geschrieben wurden; ungetestet ist es gefährlicher als kein Weg zurück.
@@ -16,6 +17,49 @@ Updates siehe [UPGRADE.md](UPGRADE.md), für einen Wechsel der PostgreSQL-Hauptv
 - Nur die Migrationsrolle darf das Schema ändern: Der Dienst `migration`
   (`startup/migrate.ts`) spielt die Migrationen ein und endet; `app` und `jobs`
   warten auf ihn und laufen mit einer Rolle ohne Schemarechte.
+
+<a id="nummern"></a>
+## Nummern
+
+- Die Nummer ist vierstellig und bestimmt die Reihenfolge; der Name dahinter ist englisch
+  (ältere Dateien behalten ihren deutschen Namen, er steht in `schema_migrations`).
+- **Lücken sind erlaubt und bleiben.** Eine Nummer wird nie zweimal vergeben, auch nicht
+  die einer verworfenen oder umbenannten Migration: Eine Datenbank, die sie schon eingespielt
+  hat, würde eine neue Datei gleicher Nummer sonst für dieselbe halten oder als verändert
+  ablehnen. Bestehende Lücken (etwa 0128–0134) sind solche Fälle
+  oder Platz für parallele Zweige.
+- **Parallele Zweige** nehmen eine Nummer mit Abstand über der höchsten auf `main`. Wer zuletzt
+  zusammenführt, prüft, dass seine Nummer über der höchsten eingespielten liegt, und nummeriert
+  sonst *vor* dem Merge um — nie nach einer Veröffentlichung.
+- Eine Nummer unter der höchsten bereits veröffentlichten wäre auf grossen Installationen nie
+  gelaufen: `db/migrate.ts` spielt zwar jede fehlende Datei ein, aber eine nachträglich
+  eingeschobene Migration ändert ein Schema, auf das jüngere schon gebaut haben.
+
+<a id="indizes-ohne-sperre"></a>
+## Indizes ohne Sperre
+
+`CREATE INDEX` sperrt Schreibzugriffe auf die Tabelle, bis der Index steht; auf einer grossen
+Tabelle (Teile, Preisverlauf, Protokoll) sind das Minuten, in denen Anfragen hängen. Ein neuer
+Index auf eine bestehende Tabelle mit Daten entsteht deshalb in einer **eigenen Datei**, deren
+erste Zeile lautet:
+
+```sql
+-- migrate: without-transaction
+CREATE INDEX CONCURRENTLY IF NOT EXISTS parts_by_storage ON parts (user_id, storage_id);
+```
+
+- `db/migrate.ts` führt eine solche Datei ohne Transaktion aus, Anweisung für Anweisung, mit
+  denselben Fristen wie sonst, und verbucht sie erst danach.
+- Sie enthält **nur** `CREATE [UNIQUE] INDEX CONCURRENTLY IF NOT EXISTS`, `DROP INDEX
+  CONCURRENTLY IF EXISTS` und `REINDEX … CONCURRENTLY`; alles andere lehnt der Start ab. So
+  lässt sich jede Anweisung wiederholen, wenn der Lauf zwischen zweien abbricht.
+- Ein abgebrochener Bau hinterlässt einen ungültigen Index, den `IF NOT EXISTS` sonst für immer
+  behielte: Der Läufer entfernt ihn vor dem nächsten Versuch und baut neu.
+- `CONCURRENTLY` in einer gewöhnlichen Datei bricht mit dem Hinweis auf diese Zeile ab.
+- Ein Index auf eine **neue** Tabelle (im selben Zug angelegt) braucht das nicht und bleibt in
+  der gewöhnlichen Datei.
+
+Geprüft: `test/db/migration-without-transaction-db.test.js`.
 
 ## Alte Migrationen abschneiden (einmal im Jahr)
 
