@@ -6,7 +6,7 @@
  * Counter-checks (each alone):
  *   A  `compare(current, due) >= 0` turned into `> 0` → red: “a fallback due with this version is reported”
  *   B  the loop over `found` removed → red: “a marker without an entry and an entry without a marker are reported”
- *   C  (18.12.2026) the promisedUntil branch removed → red: “a fallback whose promised day has come is reported”;
+ *   C  (18.12.2026) the promiseEnded() call removed → red: “a fallback whose promised day has come is reported”;
  *      `today >= promisedUntil` turned into `>` → red: the same (the day itself passes)
  */
 const test = require('node:test');

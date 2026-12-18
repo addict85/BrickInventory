@@ -37,7 +37,9 @@ const DESIGNS = ['classic', 'brick', 'werkbank', 'farbfaecher', 'noppe', 'hochgl
 
 /** The header as in production: flap open, name set. */
 function headerBar() {
-  const html = require('../helpers/sources').withoutHtmlComments(fs.readFileSync(P('dist', 'public', 'index.html'), 'utf8'));
+  const html = require('../helpers/sources').withoutHtmlComments(
+    fs.readFileSync(P('dist', 'public', 'index.html'), 'utf8'),
+  );
   const head = html
     .slice(html.indexOf('<header'), html.indexOf('</header>') + 9)
     .replace(/(id="umenu-pop"[^>]*?) hidden>/, '$1>')
