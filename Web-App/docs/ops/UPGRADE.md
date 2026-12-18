@@ -487,7 +487,9 @@ Namen. Sie fallen gemeinsam mit der ersten Fassung ab dem **1. Januar 2028**, im
 selben Zug wie das jährliche Abschneiden alter Migrationen
 ([MIGRATIONS.md](MIGRATIONS.md)). Bis dahin nennt der Start jeden benutzten alten
 Namen mit diesem Datum (Variablen: Server-Log „variable renamed … old name works until
-2028-01-01“; Caddy: Log beim Start mit `zwischen.key`).
+2028-01-01“; Caddy: Log beim Start mit `zwischen.key`). Das Datum steht als `promisedUntil`
+in `compat.json`; ab diesem Tag schlägt `npm run lint` fehl, bis die Ausweichwege entfernt
+sind, auch wenn bis dahin keine Fassung 2.0.0 erschienen ist.
 
 | Alter Name | Neuer Name | Ausweichweg |
 | --- | --- | --- |
