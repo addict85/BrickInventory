@@ -19,7 +19,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.compose.*
 import ch.brickinventoryapp.BuildConfig
 import ch.brickinventoryapp.account.csv.CsvImportViewModel
-import ch.brickinventoryapp.account.ui.screens.MandatoryForms
+import ch.brickinventoryapp.account.ui.screens.MandatoryFormsRoute
 import ch.brickinventoryapp.app.nav.ActivityState
 import ch.brickinventoryapp.app.ui.components.CertificateDialog
 import ch.brickinventoryapp.app.ui.components.CodeScan
@@ -208,7 +208,7 @@ class MainActivity : OnlyLauncherStart() {
             .collectAsStateWithLifecycle(false)
         // Likewise admin rights without a second factor; the start password comes first.
         val factorRequired by vm.secondFactorNeeded.collectAsStateWithLifecycle()
-        MandatoryForms(
+        MandatoryFormsRoute(
             startPassword = startPassword && loggedIn,
             factorRequired = factorRequired && loggedIn,
             onFactorConfigured = vm::secondFactorConfigured,

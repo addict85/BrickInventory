@@ -44,7 +44,7 @@ import coil3.ImageLoader
 
 /** Grand total under the rows: the sections' values and the total from the server's overview. */
 public fun LazyListScope.financeGrandTotal(overview: FinanceOverviewView, fmtValue: (Money?) -> String) {
-    item {
+    item(key = "grand-total") {
         val s = overview.sections
         Spacer(Modifier.height(Spacing.tiny))
         Card(
@@ -107,7 +107,7 @@ public fun LazyListScope.financeFigRows(
     // ── Manually entered minifigures — list individually, like the sets ─
     val figsItems = figsValuation?.figs ?: emptyList()
     if (figsItems.isNotEmpty() && showFigs) {
-        item {
+        item(key = "figs-title") {
             SectionTitle(
                 stringResource(R.string.finance_section_minifigs),
                 Modifier.padding(top = Spacing.small, bottom = Spacing.hairline, start = Spacing.tiny)
@@ -133,7 +133,7 @@ public fun LazyListScope.financeFigRows(
                 pnlPercent = row.pnlPercent,
             )
         }
-        item {
+        item(key = "figs-total") {
             // Also the server's count — see the reasoning for the parts.
             SubtotalRow(
                 stringResource(R.string.finance_subtotal_minifigs),
@@ -155,7 +155,7 @@ public fun LazyListScope.financePartRows(
     // ── Manually entered parts — list individually, like the sets ─────
     val partsItems = partsValuation?.parts ?: emptyList()
     if (partsItems.isNotEmpty() && showParts) {
-        item {
+        item(key = "parts-title") {
             SectionTitle(
                 stringResource(R.string.finance_section_parts),
                 Modifier.padding(top = Spacing.small, bottom = Spacing.hairline, start = Spacing.tiny)
@@ -183,7 +183,7 @@ public fun LazyListScope.financePartRows(
                 pnlPercent = row.pnlPercent,
             )
         }
-        item {
+        item(key = "parts-total") {
             // The total comes from the server (value_total), not from the rows: the server sums the
             // unrounded row values and rounds once. The app's own sum of rounded rows would drift
             // against the header tile over many positions.
@@ -241,7 +241,7 @@ public fun LazyListScope.financeSetRows(
 ) {
     // Section header
     if (showSets) {
-        item {
+        item(key = "sets-title") {
             SectionTitle(
                 stringResource(R.string.finance_section_sets),
                 Modifier.padding(top = Spacing.tiny, bottom = Spacing.hairline, start = Spacing.tiny)
@@ -328,7 +328,7 @@ public fun LazyListScope.financeCategoryFilter(
     toggleOn: (String) -> Unit,
     onAll: () -> Unit,
 ) {
-    item {
+    item(key = "positions-title") {
         // Labelled and directly above the rows: under the chart it was unclear whether the
         // chips also filtered the curve. They only select the positions beneath them.
         SectionTitle(
@@ -336,7 +336,7 @@ public fun LazyListScope.financeCategoryFilter(
             Modifier.padding(top = Spacing.small)
         )
     }
-    item {
+    item(key = "category-filter") {
         LazyRow(
             contentPadding = PaddingValues(horizontal = 0.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),

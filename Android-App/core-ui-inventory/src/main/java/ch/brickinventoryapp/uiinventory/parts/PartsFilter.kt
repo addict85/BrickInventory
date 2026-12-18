@@ -160,7 +160,7 @@ private fun FilterSheet(
         Column(Modifier.padding(horizontal = Spacing.large).padding(bottom = Spacing.veryLarge)) {
             Text(title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
             LazyColumn(Modifier.heightIn(max = 420.dp)) {
-                item {
+                item(key = "filter-all") {
                     FilterRow(allText, null, null, chosen.isBlank()) { onChoice("") }
                 }
                 items(items.size, key = { items[it].value }) { i ->

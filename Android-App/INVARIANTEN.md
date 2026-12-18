@@ -15,11 +15,12 @@ Gerät). Kein getaktetes `startFocusAndMetering`; Tap-to-Focus nur im Touch-List
 Genau **ein** Touch-Listener (`setOnTouchListener` ersetzt), in der `factory`, mit
 `disableAutoCancel()`. Änderungen daran nur mit Gerätetest.
 Dateien: `collection/ui/screens/BarcodeScannerScreen.kt`, `BarcodeAnalyzer.kt`,
-`login/ui/screens/SetupQr.kt` · Prüfung: Review
+`login/ui/screens/SetupQr.kt` · Prüfung: detekt `brickinventory: CameraFocus`
 
 **CameraX 1.6.** `future.get()` und das ganze Binden stehen im `try` des Listeners (ab 1.4
 wirft CameraX bei belegter Kamera). Die Analyse bleibt `OUTPUT_IMAGE_FORMAT_YUV_420_888`; RGBA lädt eine
-unausgerichtete native Bibliothek nach. Prüfung: Review
+unausgerichtete native Bibliothek nach. Preview und Analyse binden als eine Session, die den Fokusmodus trägt.
+Datei: `ui/screens/CameraSetup.kt` · Prüfung: detekt `brickinventory: CameraBinding`
 
 **Aufräumen.** Was in `remember { }` entsteht und freigegeben werden muss (Executor,
 ML-Kit-Client), braucht `DisposableEffect { onDispose { … } }`, das genau diesen Wert schliesst.
@@ -176,7 +177,8 @@ zurück, ein `success: false` ist eine `Outcome.Failure.Refusal`.
 Datei: `navigation/AreaEnvironment.kt` · Tests: `moduleEdgesCheck`, `detekt ForbiddenImport`
 
 **Bildschirme sind zustandslos.** Nur ein Composable `…Route` nimmt ein ViewModel und reicht
-Zustand und eine `…Aktionen`-Schnittstelle weiter (detekt `brickinventory: ViewModelParameter`); so lässt sich jeder Bildschirm ohne Hilt
+Zustand und eine `…Aktionen`-Schnittstelle weiter (detekt `brickinventory: ViewModelParameter`); `hiltViewModel()` steht nur in
+einer `…Route` oder einem Navigationsziel (detekt `brickinventory: ViewModelInRoute`); so lässt sich jeder Bildschirm ohne Hilt
 zeigen und prüfen. Geladen wird im ViewModel, sobald jemand den Zustand beobachtet: die Eingaben
 (SavedStateHandle, Filter) sind StateFlows, der Zustand entsteht mit `combine`/`flatMapLatest` und
 `stateIn(viewModelScope, WHILE_SHOWN, …)`, aufgefrischt wird mit `revalidated()`/`refreshingOn()`
@@ -207,7 +209,8 @@ Ausgang gelöst; beim Anhängen werden bekannte Schlüssel ausgesiebt.
 Datei: `collection/ui/Gallery.kt` · Test: `GalleryTest`
 
 **Schlüssel.** Stehen `items(…, key = …)` und ein `item { }` in derselben Liste, trägt auch
-dieser einen Schlüssel. Prüfung: Review
+dieser einen Schlüssel. Prüfung: detekt `brickinventory: KeyedLazyItems` (auch in `LazyListScope`-Erweiterungen;
+was mehrere Erweiterungen zu einer Liste beitragen, sieht die Regel einzeln — dort Review)
 
 **Ein Abschluss ist ein Übergang.** Nachgeladen wird nur, wenn vorher ein Import lief, nicht
 solange „läuft nicht“ gilt. Datei: `account/csv/CsvImportViewModel.kt` · Test: `CsvStatusReloadTest`
@@ -302,6 +305,11 @@ Belegt wird es nur am fertigen APK (CI). Prüfung: Review
 
 **Debug-Fassung fest**, gesetzt über `androidComponents { onVariants … }` (build-logic, `AppRelease.kt`).
 Prüfung: Review
+
+**Stabil erklärt heisst unveränderlich.** Was `config/compose-stability.conf` als stabil erklärt (ganze Pakete
+`model.data`, `model.domain`, `model.local` und einzelne Zustände), hat nur `val` mit unveränderlichen Typen; sonst
+überspringt Compose eine Änderung. Die Regel liest die Liste aus der Datei selbst (`Detekt.kt`).
+Prüfung: detekt `brickinventory: StableModelValues`
 
 ## Daten auf dem Gerät
 
