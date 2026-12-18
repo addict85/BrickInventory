@@ -104,7 +104,7 @@ const config = {
       severity: 'error',
       from: {
         orphan: true,
-        // Loaded by index.html outside the bundle (docs/architecture.md, „Oberfläche“).
+        // Loaded by index.html outside the bundle (docs/frontend.md).
         pathNot: ['\\.d\\.ts$', '^public/js/(theme-boot|logviewer)\\.js$'],
       },
       to: {},

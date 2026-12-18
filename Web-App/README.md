@@ -4,7 +4,8 @@ Der Server und die Web-Oberfläche. Was die App kann, wie das Repository
 aufgebaut ist und den Schnellstart beschreibt das
 [README im Wurzelordner](../README.md); hier steht der Betrieb im Einzelnen:
 Compose, HTTPS, Variablen, Sicherung, Entwicklung und Tests. Wo was im Code
-hingehört: [`docs/architecture.md`](docs/architecture.md).
+hingehört: [`docs/architecture.md`](docs/architecture.md); der Weg einer ersten Änderung:
+[`docs/first-change.md`](docs/first-change.md).
 
 ## Docker (empfohlen)
 

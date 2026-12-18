@@ -503,7 +503,7 @@ sind, auch wenn bis dahin keine Fassung 2.0.0 erschienen ist.
 | CSP-Pfad `/csp-bericht` | `/csp-report` | der Server nimmt Berichte unter beiden an |
 
 Der Name des Docker-Volumes `<Projekt>_ca-wurzel` und gespeicherte Werte
-([Deutsche Namen, die bleiben](../architecture.md#deutsche-namen-die-bleiben)) sind keine
+([ADR 0004](../adr/0004-german-names-that-stay.md)) sind keine
 Ausweichnamen und bleiben.
 
 ## Brechende Schritte je Fassung

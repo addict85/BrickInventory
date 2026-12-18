@@ -1,4 +1,4 @@
-// Which area owns which table (docs/architecture.md, "Tabellen und Besitzer"), read by
+// Which area owns which table (docs/architecture.md, "Datenzugriff"), read by
 // scripts/checks/check-table-owners.js in `npm run deps`. Only the owner writes; others read through its
 // service or its readPort.ts. Every table of db/schema-snapshot.sql must appear here exactly once.
 
