@@ -519,11 +519,12 @@ betreibt, setzt beides ebenso.
     der Schlüssel nicht (zehn Minuten nach der Anmeldung): Wer ihn später hinterlegen dürfte,
     könnte es auch mit einem gestohlenen Token. Die neue App bindet darum bei jeder Anmeldung;
     eine alte Familie endet spätestens mit ihrer festen Höchstdauer (`TOKEN_MAX_DAYS`). Ab dem
-    Tag in `REQUEST_PROOF_REQUIRED_FROM` gilt auch das nicht mehr. Mit `NODE_ENV=production` und
-    ohne Wert gilt der 1. April 2027 (`REQUEST_PROOF_DEFAULT_DAY`): Apps binden seit
-    android-v2026.12.13.1, das lässt älteren Fassungen gut drei Monate fürs Update. `off` schaltet
-    ab, dann meldet jeder Start eine Warnung (`startWarnings()`, `start-warnings`); ausserhalb
-    von Produktion bleibt der Wert leer. Wie viele lebende Zugänge noch ungebunden sind und ab
+    Tag in `REQUEST_PROOF_REQUIRED_FROM` gilt auch das nicht mehr. Ohne Wert gilt der 1. April
+    2027 (`REQUEST_PROOF_DEFAULT_DAY`), in jedem Betrieb ausser `NODE_ENV=test`: Apps binden seit
+    android-v2026.12.13.1, das lässt älteren Fassungen gut drei Monate fürs Update. Danach bekommt
+    ein ungebundener Zugang `401 request_proof_required` mit dem Hinweis, die App zu aktualisieren
+    und neu zu koppeln. `off` schaltet ab, dann meldet jeder Start eine Warnung (`startWarnings()`,
+    `start-warnings`). Wie viele lebende Zugänge noch ungebunden sind und ab
     wann sie enden, zeigt die Verwaltung unter „Hintergrundarbeiten“
     (`GET /api/v2/admin/request-binding`). Mit einem Tag: Eine Familie
     ohne Schlüssel, deren Zehn-Minuten-Fenster vorbei ist, bekommt bei jeder Anfrage und beim

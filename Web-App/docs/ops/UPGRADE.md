@@ -518,8 +518,8 @@ eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
   weiter, warnt aber; ersetzen durch `DB_ALLOW_SUPERUSER`, `DB_ALLOW_ROW_SECURITY_BYPASS` oder
   `DB_ALLOW_WEB_ACCOUNT_ASSERT` ([Superuser-Ausnahme](#superuser-ausnahme)).
 <a id="anfragesignatur-vorgabe"></a>
-- **Anfragesignatur ab 1. April 2027 Pflicht (Dezember 2026):** Mit `NODE_ENV=production` und
-  ohne `REQUEST_PROOF_REQUIRED_FROM` gilt `2027-04-01`: Ab dann endet jeder App-Zugang ohne
+- **Anfragesignatur ab 1. April 2027 Pflicht (Dezember 2026):** Ohne `REQUEST_PROOF_REQUIRED_FROM`
+  gilt `2027-04-01`, auch ohne `NODE_ENV=production`: Ab dann endet jeder App-Zugang ohne
   Geräteschlüssel zehn Minuten nach der Anmeldung (Apps seit android-v2026.12.13.1 binden ihn).
   Die Verwaltung zeigt unter „Hintergrundarbeiten“, wie viele Zugänge noch ungebunden sind. Mit
   `REQUEST_PROOF_REQUIRED_FROM=off` bleibt alles wie bisher (der Start warnt), mit einem eigenen
