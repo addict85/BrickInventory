@@ -3,9 +3,9 @@
   "summary": {
     "routes": 265,
     "both": 191,
-    "web_only": 46,
+    "web_only": 47,
     "android_only": 17,
-    "neither": 11,
+    "neither": 10,
     "deprecated": 3
   },
   "routes": {
@@ -976,7 +976,9 @@
       "clients": [
         "ops"
       ],
-      "used_by": []
+      "used_by": [
+        "web"
+      ]
     },
     "GET /api/v2/health/live": {
       "audience": "owner",

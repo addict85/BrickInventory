@@ -471,7 +471,8 @@ Prozess zählt nur die Kontoschranke für gleichzeitige Uploads.
 ## Fassungen und Ausweichwege
 
 Der Server trägt eine semantische Fassung (`version` in `package.json`, ab 1.0.0); `GET
-/api/v2/health` nennt sie als `release`, die Startseite daneben den Bau (Commit). Jeder
+/api/v2/health` nennt sie als `release`, seit Dezember 2026 nur angemeldeten Verwaltern (die Seite
+„Mehr“ zeigt sie dort); die Anmeldeseite nennt keine Fassung mehr. Jeder
 Ausweichweg für eine frühere Fassung steht in `compat.json` mit der Fassung, ab der er
 entfällt (`removeAfter`); `npm run lint` schlägt fehl, sobald die Fassung diese erreicht.
 Fällt einer weg, steht er hier unter „Brechende Schritte“.

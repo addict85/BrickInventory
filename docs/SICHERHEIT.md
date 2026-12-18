@@ -721,6 +721,10 @@ betreibt, setzt beides ebenso.
   und Verwaltung nur von Elementen aus dem Markup beim Laden oder aus
   Vorlagen mit `echt()` (Zufallsmarke je Seitenladung):
   `public/js/generic/actions.js`, `public/js/core/registry.js` — `actions-protection`.
+- Keine Fassung nach aussen: Die Seitenhülle (`/`, Anmeldeseite) nennt weder Fassung noch Bau,
+  `GET /api/v2/health` nennt `release` nur angemeldeten Verwaltern (die Seite „Mehr“ holt sie
+  dort); anonym bleibt nur `status`. Wer die Fassung kennt, weiss, welche bekannten Lücken er
+  probieren kann — `start-page-renderer-db`.
 
 ### Protokoll und Kontingente
 - Guthaben-Abfrage bei lego.com: zuerst höchstens 20 je Konto und Stunde
