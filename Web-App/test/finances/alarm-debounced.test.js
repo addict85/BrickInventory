@@ -12,7 +12,7 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..', '..');
 const jsdom = require(path.join(ROOT, 'node_modules', 'jsdom'));
-const HTML = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
+const HTML = fs.readFileSync(path.join(ROOT, 'dist', 'public', 'index.html'), 'utf8');
 const { buildTestBundle } = require('../helpers/bundle');
 // The shipped bundle plus the real markup producer of the alert (price-alert-field.js).
 const BUNDLE = fs.readFileSync(

@@ -16,7 +16,7 @@ export const REASONS = {
   log: 'stdout and the buffer to app_logs belong to the process; every log line passes through',
   requestId: 'running id per request of this process, for the log only',
   tlsState: 'the certificate is a file on this machine; read again when it changes',
-  assetStamp: 'stamp of the files under public/, the same for every access',
+  assetStamp: 'stamp of the files in the web root, the same for every access',
   commonPasswords: 'list shipped next to the code, immutable',
   baseUrlReported: 'one warning per area and process, otherwise it would flood the log',
   cspReport: 'throttle of CSP reports: it protects this process’s log, whichever access',
@@ -26,7 +26,7 @@ export const REASONS = {
   indexHtml: 'index.html is on disk once; the design is remembered briefly instead of asked per page',
   metrics: 'counters and series of this process: every process is scraped on its own (/metrics)',
   placeholderImage:
-    'content of a file in public/, the same for every access and needed dozens of times while scrolling',
+    'content of a file in the web root, the same for every access and needed dozens of times while scrolling',
 } as const;
 
 const compartments = new Compartments();

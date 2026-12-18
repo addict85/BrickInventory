@@ -46,11 +46,11 @@ const { EventEmitter } = require('node:events');
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'bi-bildproxy-'));
 process.env.APP_ROOT = root;
-// The placeholder for missing images lies under APP_ROOT/public.
-fs.mkdirSync(path.join(root, 'public', 'assets'), { recursive: true });
+// The placeholder for missing images lies in the web root APP_ROOT/dist/public.
+fs.mkdirSync(path.join(root, 'dist', 'public', 'assets'), { recursive: true });
 fs.copyFileSync(
   path.join(__dirname, '..', '..', 'public', 'assets', 'set-placeholder.svg'),
-  path.join(root, 'public', 'assets', 'set-placeholder.svg'),
+  path.join(root, 'dist', 'public', 'assets', 'set-placeholder.svg'),
 );
 process.env.IMAGE_FETCHES_PER_MINUTE = '3';
 const express = require('express');

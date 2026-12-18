@@ -1,6 +1,6 @@
 /** data-theme already in the delivered HTML, so the page doesn't first flash the default theme. */
 import fs from 'node:fs';
-import { PUBLIC_DIR } from '../infra/appPaths';
+import { WEB_DIR } from '../infra/appPaths';
 import { LANGUAGES } from '../infra/errorTexts';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
@@ -11,7 +11,7 @@ import { attempts } from '../infra/result';
 import type { ProfileContext } from './context';
 import { processWide } from '../infra/processWide';
 
-const INDEX_PATH = path.join(PUBLIC_DIR, 'index.html');
+const INDEX_PATH = path.join(WEB_DIR, 'index.html');
 
 /** index.html and its style hash, last-read theme: once per process. */
 const Z = processWide('indexHtml', () => ({
@@ -173,7 +173,7 @@ export async function startPageHtml(k: ProfileContext, userId?: number): Promise
     out = insertVersion(out, appVersion(k.config.appVersion));
     out = insertRelease(out, appRelease());
     out = insertSourceLink(out, k.config.sourceUrl);
-    return stampAssetsCached(out, PUBLIC_DIR);
+    return stampAssetsCached(out, WEB_DIR);
   } catch (_) {
     return html;
   }

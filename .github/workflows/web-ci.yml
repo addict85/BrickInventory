@@ -99,12 +99,12 @@ jobs:
       # The password minimum length of server, browser and app comes from shared/password-rule.json.
       - name: Erzeugte Passwort-Mindestlänge aktuell
         run: node scripts/generate/generate-password-rule.js --check
-      # The bundle and its on-demand chunks come from this build and are not checked in.
+      # The web root dist/public (pages, bundle, on-demand chunks) comes from this build; public/ stays source.
       - name: Bauen
         run: |
           npm run build
-          test -s public/js/app.bundle.js && ls public/js/chunks/*.js >/dev/null
-          [ -z "$(git ls-files -- public/js/app.bundle.js public/js/chunks)" ]
+          test -s dist/public/index.html && test -s dist/public/js/app.bundle.js && ls dist/public/js/chunks/*.js >/dev/null
+          [ -z "$(git status --porcelain --ignored --untracked-files=all -- public)" ] || { git status --short --ignored -- public; echo "::error::the build wrote into public/"; exit 1; }
       # backup.sh against the real schema, restored, every table with the same row count.
       - name: Sicherung und Wiederherstellung
         run: node scripts/test-run.js test/ops/backup-restore-db.test.js

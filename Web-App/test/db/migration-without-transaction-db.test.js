@@ -42,10 +42,10 @@ test('migrations without transaction', { concurrency: 1 }, async t => {
   }
   const c = await db.pool.connect();
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'migrations-'));
-  const write = (name, sql) => fs.writeFileSync(path.join(dir, name), sql);
-  const recorded = async name =>
+  const write = (/** @type {string} */ name, /** @type {string} */ sql) => fs.writeFileSync(path.join(dir, name), sql);
+  const recorded = async (/** @type {string} */ name) =>
     (await c.query('SELECT 1 FROM schema_migrations WHERE name = $1', [name])).rowCount === 1;
-  const valid = async name =>
+  const valid = async (/** @type {string} */ name) =>
     (
       await c.query(
         `SELECT i.indisvalid AS ok FROM pg_index i JOIN pg_class x ON x.oid = i.indexrelid WHERE x.relname = $1`,

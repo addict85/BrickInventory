@@ -5,20 +5,17 @@
 node_modules
 dist
 
-# Das Frontend-Bündel ist ein Erzeugnis aus public/js/ (scripts/build-frontend.js,
-# gebaut von npm run build, Dockerfile, CI und scripts/test-run.js). Auch Zwischendatei
-# (.tmp) und Sourcemap (.map) gehören nicht nach git.
+# Das Frontend baut nach dist/public (scripts/build-frontend.js); public/ ist nur Quelle.
+# Ältere Bauten schrieben ihre Erzeugnisse nach public/: übrig gebliebene bleiben ignoriert.
 public/js/app.bundle.js
 public/js/app.bundle.js.*
 public/js/share.bundle.js
 public/js/chunks/
 public/js/.build-*
-# The pages are assembled from views/ by build-frontend.js (buildPage).
 public/index.html
 public/index.html.*.tmp
 public/share.html
 public/share.html.*.tmp
-# Brotli and gzip beside the public files (scripts/precompress.js, part of npm run build).
 public/**/*.br
 public/**/*.gz
 public/**/*.br.*.tmp

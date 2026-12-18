@@ -68,7 +68,7 @@ export async function writePreview(source: string, target: string, size: number)
 export async function previewFrom(localPath: string) {
   if (!localPath) return null;
 
-  // /images/… points to data/images/ (volume), not to public/.
+  // /images/… points to data/images/ (volume), not into the web root.
   const fsPath = resolveWebPath(localPath);
   if (!fsPath) return null;
 
