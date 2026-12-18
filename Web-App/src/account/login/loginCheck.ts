@@ -114,8 +114,7 @@ interface LoginRejection {
 }
 
 export type LoginResult =
-  | { ok: true; user: Record<string, unknown>; method: LoginMethod }
-  | { ok: false; refusal: LoginRejection };
+  { ok: true; user: Record<string, unknown>; method: LoginMethod } | { ok: false; refusal: LoginRejection };
 
 export interface Origin {
   ip?: string | null;

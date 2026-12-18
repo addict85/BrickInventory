@@ -4,8 +4,7 @@ import type { z } from 'zod';
 import type { JobKind, JobContext, JobRow, Payload, PayloadSchema } from './jobs';
 
 export type Schedule =
-  | { daily: { setting: string; preset: string } }
-  | { minutes: { setting?: string; preset: number; atLeast?: number } };
+  { daily: { setting: string; preset: string } } | { minutes: { setting?: string; preset: number; atLeast?: number } };
 
 export interface Handler<A extends JobKind = JobKind> {
   run(payload: Payload<A>, k: JobContext, a: JobRow): Promise<void>;

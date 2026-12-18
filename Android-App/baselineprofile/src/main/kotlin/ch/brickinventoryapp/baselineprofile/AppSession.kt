@@ -53,7 +53,7 @@ internal fun MacrobenchmarkScope.signIn(account: TestAccount) {
 // the same way a user types it from the web app.
 private fun MacrobenchmarkScope.trustCertificate(fingerprint: String?): Boolean {
     if (fingerprint == null || !device.wait(Until.hasObject(By.text(UNKNOWN)), DIALOG_MS)) return false
-    device.findObject(By.text("Without QR code"))?.click()
+    device.findObject(By.text(MANUAL_COMPARE))?.click()
     val trust = By.text("Trust this certificate")
     device.wait(Until.hasObject(trust), WAIT_MS)
     device.findObject(By.clazz(EDIT).hasAncestor(By.hasDescendant(trust), DIALOG_DEPTH))?.text = fingerprint
@@ -85,6 +85,9 @@ private const val EDIT = "android.widget.EditText"
 private const val SIGN_IN = "Sign in"
 internal const val TABS = "Collection"
 private const val UNKNOWN = "Unknown certificate"
+
+// values/strings.xml cert_manual_compare; the generator runs in English.
+private const val MANUAL_COMPARE = "No QR code: type the fingerprint"
 internal const val WAIT_MS = 15_000L
 private const val DIALOG_MS = 5_000L
 private const val DIALOG_DEPTH = 8

@@ -134,8 +134,7 @@ function checkBoot(t: Tlv | undefined): string | null {
 }
 
 export type Check =
-  | { ok: true; public_key: KeyObject; challenge: Buffer; confidence: Confidence }
-  | { ok: false; reason: string };
+  { ok: true; public_key: KeyObject; challenge: Buffer; confidence: Confidence } | { ok: false; reason: string };
 
 const spki = (c: X509Certificate) => c.publicKey.export({ format: 'der', type: 'spki' }) as Buffer;
 
