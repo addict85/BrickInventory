@@ -3405,6 +3405,11 @@ export type WantedXmlResult = {
   };
   [field: string]: unknown;
 };
+export type Withdrawn = {
+  success: true;
+  withdrawn: number;
+  [field: string]: unknown;
+};
 export type YearCount = {
   year: number | null;
   n: number;
@@ -3491,6 +3496,7 @@ export type Route =
   | { m: 'DELETE'; p: `/v2/auth/users/${string}`; a: AdminRoute }
   | { m: 'PUT'; p: `/v2/auth/users/${string}/active`; a: AccountActive }
   | { m: 'PUT'; p: `/v2/auth/users/${string}/admin`; a: AdminRoute }
+  | { m: 'DELETE'; p: `/v2/auth/users/${string}/announced`; a: Withdrawn }
   | { m: 'PUT'; p: `/v2/auth/users/${string}/approve`; a: DELETE_api_v2_trash_id }
   | { m: 'PUT'; p: `/v2/auth/users/${string}/password`; a: AdminRoute }
   | { m: 'DELETE'; p: `/v2/auth/users/${string}/second-factor`; a: AdminRoute }

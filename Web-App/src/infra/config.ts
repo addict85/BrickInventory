@@ -117,8 +117,8 @@ export interface AppConfig {
   /** Until then, device keys registered before the attestation apply (UPGRADE.md). */
   deviceKeyLegacyUntil: Date;
   /** From this day an app token family without a request key is refused once its deposit window has passed
-   * (src/devices/requestProof.ts); null keeps unbound families working. With NODE_ENV=production and no value:
-   * REQUEST_PROOF_DEFAULT_DAY. */
+   * (src/devices/requestProof.ts); null (`off`) keeps unbound families working. Without a value:
+   * REQUEST_PROOF_DEFAULT_DAY, except under NODE_ENV=test. */
   requestProofRequiredFrom: Date | null;
   /** From this day app tokens, too, need the step-up to empty the trash or clear the collection
    * (routes/api/trash.ts); null (`off`) leaves them with the login. */
@@ -330,7 +330,7 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
       env,
       'REQUEST_PROOF_REQUIRED_FROM',
       dayOrOff,
-      nodeEnv === 'production' ? new Date(`${REQUEST_PROOF_DEFAULT_DAY}T00:00:00Z`) : null,
+      nodeEnv === 'test' ? null : new Date(`${REQUEST_PROOF_DEFAULT_DAY}T00:00:00Z`),
       f,
     ),
     appDeletionStepUpFrom: readVariable(env, 'APP_DELETION_STEP_UP_FROM', dayOrOff, APP_DELETION_STEP_UP_DEFAULT, f),

@@ -143,14 +143,12 @@ export function startWarnings(raw: NodeJS.ProcessEnv = process.env): string[] {
         'can redirect the first request to http. Meant only for dismantling HTTPS (README.md).',
     );
   // From that day an app access without a request key (device without key attestation, token made via the API)
-  // stops working. Production has a default day; switched off, or outside production without one, it is said
-  // at every start so it is a decision.
-  const proofFrom = env.REQUEST_PROOF_REQUIRED_FROM?.trim() ?? '';
-  if (proofFrom === 'off' || (proofFrom === '' && env.NODE_ENV?.trim() !== 'production'))
+  // stops working. There is a default day; switching it off is said at every start so it stays a decision.
+  if (env.REQUEST_PROOF_REQUIRED_FROM?.trim() === 'off')
     w.push(
       '[start] REQUEST_PROOF_REQUIRED_FROM is off: a copied app token without a request key keeps working ' +
         'until its fixed maximum age (TOKEN_MAX_DAYS). Remove `off` for the default day ' +
-        `(${REQUEST_PROOF_DEFAULT_DAY}, with NODE_ENV=production) or set a day (YYYY-MM-DD); from then such tokens ` +
+        `(${REQUEST_PROOF_DEFAULT_DAY}) or set a day (YYYY-MM-DD); from then such tokens ` +
         'get 401 request_proof_required (docs/SICHERHEIT.md, .env.example).',
     );
   if (env.APP_DELETION_STEP_UP_FROM?.trim() === 'off')

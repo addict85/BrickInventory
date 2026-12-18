@@ -217,9 +217,9 @@ also `mkdir -p schluessel && mv keys/data-key schluessel/datenschluessel`
 `mv schluessel/data-key schluessel/datenschluessel`).
 
 <a id="datenschluessel-secret"></a>
-**Als Docker-Secret** (wahlweise): Eine neue Installation fragt
-`sh scripts/ops/setup-secrets.sh` danach; ohne Terminal setzt man
-`DATA_KEY_SECRET=yes`. Das Skript legt `./secrets/data_key` an (neu, solange
+**Als Docker-Secret** (empfohlen, docs/SICHERHEIT.md „Bekannte Restrisiken“): Eine neue
+Installation fragt `sh scripts/ops/setup-secrets.sh` danach, Enter heisst ja; ohne Terminal setzt
+man `DATA_KEY_SECRET=yes`. Das Skript legt `./secrets/data_key` an (neu, solange
 `./data` leer ist; sonst übernimmt es `keys/data-key` Byte für Byte, dafür mit
 `sudo`) und schreibt `COMPOSE_FILE=compose.yaml:compose.data-key-secret.yaml` in
 `.env`, sodass `docker compose up -d` die Ergänzung von selbst lädt. Eine
@@ -475,7 +475,8 @@ Prozess zählt nur die Kontoschranke für gleichzeitige Uploads.
 ## Fassungen und Ausweichwege
 
 Der Server trägt eine semantische Fassung (`version` in `package.json`, ab 1.0.0); `GET
-/api/v2/health` nennt sie als `release`, die Startseite daneben den Bau (Commit). Jeder
+/api/v2/health` nennt sie als `release`, seit Dezember 2026 nur angemeldeten Verwaltern (die Seite
+„Mehr“ zeigt sie dort); die Anmeldeseite nennt keine Fassung mehr. Jeder
 Ausweichweg für eine frühere Fassung steht in `compat.json` mit der Fassung, ab der er
 entfällt (`removeAfter`); `npm run lint` schlägt fehl, sobald die Fassung diese erreicht.
 Fällt einer weg, steht er hier unter „Brechende Schritte“.
@@ -525,12 +526,18 @@ eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
   weiter, warnt aber; ersetzen durch `DB_ALLOW_SUPERUSER`, `DB_ALLOW_ROW_SECURITY_BYPASS` oder
   `DB_ALLOW_WEB_ACCOUNT_ASSERT` ([Superuser-Ausnahme](#superuser-ausnahme)).
 <a id="anfragesignatur-vorgabe"></a>
-- **Anfragesignatur ab 1. April 2027 Pflicht (Dezember 2026):** Mit `NODE_ENV=production` und
-  ohne `REQUEST_PROOF_REQUIRED_FROM` gilt `2027-04-01`: Ab dann endet jeder App-Zugang ohne
+- **Anfragesignatur ab 1. April 2027 Pflicht (Dezember 2026):** Ohne `REQUEST_PROOF_REQUIRED_FROM`
+  gilt `2027-04-01`, auch ohne `NODE_ENV=production`: Ab dann endet jeder App-Zugang ohne
   Geräteschlüssel zehn Minuten nach der Anmeldung (Apps seit android-v2026.12.13.1 binden ihn).
   Die Verwaltung zeigt unter „Hintergrundarbeiten“, wie viele Zugänge noch ungebunden sind. Mit
   `REQUEST_PROOF_REQUIRED_FROM=off` bleibt alles wie bisher (der Start warnt), mit einem eigenen
   Tag gilt dieser. API-Tokens für eigene Skripte (`token-create`) fallen darunter.
+<a id="web-systemrolle-ohne-bypass"></a>
+- **Web-Systemrolle ohne `BYPASSRLS` (Dezember 2026, Migration 0183):** `db-grants` setzt die Rolle
+  `NOBYPASSRLS` und legt je gewährter Tabelle mit Zeilenschutz die Policy `system_web` an. Mit
+  `docker compose up -d` geschieht das von selbst (neues Datenbank-Image). Wer `postgres/app-role.sh`
+  von Hand fährt, ruft es nach den Migrationen erneut auf; sonst verweigert der Webprozess den Start
+  („the role for cross-account work is subject to row security“).
 <a id="zweiter-faktor-alle"></a>
 - **Zweiter Faktor für alle (Dezember 2026, Vorgabe für neue Installationen):** `.env.example`
   setzt `REQUIRE_SECOND_FACTOR=all`; wer `.env` daraus neu anlegt, verlangt damit für jedes Konto

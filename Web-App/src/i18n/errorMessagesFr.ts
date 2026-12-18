@@ -11,7 +11,7 @@ export const FR: Record<keyof typeof DE, string> = {
   token_id_missing: 'ID du jeton manquant',
   token_rotation_required: 'Ce jeton d’accès doit d’abord être renouvelé (POST /api/v2/auth/rotate-token).',
   request_proof_required:
-    'Cet accès est lié à un appareil ; chaque requête a besoin de sa signature. Connecte-toi à nouveau.',
+    'Cet accès a besoin de la signature d’un appareil couplé. Mets à jour l’app et couple à nouveau l’appareil (reconnecte-toi).',
   request_proof_invalid:
     'La signature de l’appareil ne correspond pas à cette requête. Vérifie l’horloge de l’appareil ou connecte-toi à nouveau.',
   passkey_invalid: 'La clé d’accès n’a pas été acceptée.',

@@ -53,12 +53,30 @@ export async function setActive(k: AccountContext, actor: number, target: number
     : { ...(await persistActive(k, actor, target, wanted)), effectiveFrom };
 }
 
-/** Deletion by an administrator: for an administrator only after the deadline; the own account immediately. */
+/** Deleting a foreign account cannot be undone, so it waits out the deadline for every account: a captured
+ * admin session destroys nothing at once, and the owner can still object (login or link in the mail).
+ * The own account goes immediately. */
 export async function accountRemoveBy(k: AccountContext, target: number, actor: number | null): Promise<Date | null> {
   const byOther = actor !== null && actor !== target && (await k.accounts.accountExists(target));
-  const effectiveFrom = byOther ? await announceTeardown(k, actor, target, 'delete') : null;
-  if (!effectiveFrom) await removeAccount(k, target, actor);
-  return effectiveFrom;
+  if (byOther) return announce(k, { target_id: target, type: 'delete', initiated_by: actor, password_hash: null });
+  await removeAccount(k, target, actor);
+  return null;
+}
+
+/** The announcing administrator takes back their own announcements (a mistaken deletion); another
+ * administrator's announcement stays, so one admin cannot quietly undo another's. */
+export async function withdrawAnnouncements(k: AccountContext, actor: number, target: number): Promise<number> {
+  const kinds = await accessTransaction(k, async t => {
+    const kinds = await t.takeovers.withdrawTakeovers(target, actor);
+    for (const type of kinds) await rememberAdminAction(t, actor, target, 'takeover_cancelled', `withdrawn:${type}`);
+    return kinds;
+  });
+  if (kinds.length)
+    adminHintInBackground(k, 'admin_takeover_cancelled', {
+      account: await accountDisplayName(k, target),
+      what: kinds.join(', '),
+    });
+  return kinds.length;
 }
 
 /** 23505 means: another account got the address at the same time. */
@@ -76,7 +94,7 @@ export async function unlockRegistration(k: AccountContext, actor: number, targe
  * mail and a cancel link to the target; a login of the target or the link cancels the change. */
 const TAKEOVER_HOURS = 24;
 type AdminRoute = { effectiveFrom: Date | null };
-type Teardown = Extract<TakeoverKind, 'deactivate' | 'revoke_role' | 'delete'>;
+type Teardown = Extract<TakeoverKind, 'deactivate' | 'revoke_role'>;
 const isTakeover = (a: TakeoverKind) => a === 'password' || a === 'second_factor';
 
 /** For every account, not only administrators: with the new password the account is someone
@@ -100,7 +118,7 @@ export async function factorByAdmin(k: AccountContext, actor: number, target: nu
   return { effectiveFrom: await announce(k, u) };
 }
 
-/** Announce deactivating, revoking the role or deleting an administrator (or one who just was).
+/** Announce deactivating or revoking the role of an administrator (or one who just was).
  * @returns from when it applies, or null: the target is no administrator, the caller acts immediately. */
 async function announceTeardown(
   k: AccountContext,

@@ -22,6 +22,6 @@ export { proofRefusal } from './requestProof';
 export { requireRevealRelease } from './revealRelease';
 export { checkSessionVersion } from './sessionCheck';
 export { asAdmin, isAppToken, released, stepProtectionAtInbox } from './stepGuard';
-export { requireStepUp, stepUpNotNeeded } from './stepUp';
+export { requireAdminStepUp, requireStepUp, stepUpNotNeeded } from './stepUp';
 export { StreamClosed, openStream } from './stream';
 export type { Stream } from './stream';

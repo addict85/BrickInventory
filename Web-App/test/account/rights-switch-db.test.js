@@ -108,7 +108,7 @@ test("a change of rights and a deletion end the target's session", { concurrency
     const revocation = await callFn(AUTH + `/users/${idTarget}/admin`, {
       method: 'PUT',
       headers: { cookie: chefCookie },
-      body: { is_admin: false },
+      body: { is_admin: false, admin_password: PASS },
     });
     assert.equal(revocation.status, 200, `revocation failed: ${JSON.stringify(revocation.body)}`);
     assert.ok(revocation.body.effective_at, 'For an admin the revocation is announced');

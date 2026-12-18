@@ -8,7 +8,7 @@ import { html } from '../../core/escaping.js';
 import { fmtDate } from '../../generic/format.js';
 import { emit } from '../../core/events.js';
 import { loggedInAccount } from '../../core/state.js';
-import { confirmDelete, withStepUp } from '../../generic/confirm-prompt.js';
+import { confirmDelete, withStepUp, withAdminStepUp } from '../../generic/confirm-prompt.js';
 import { registerView } from '../../core/view-hooks.js';
 import { viewState } from '../../core/view-state.js';
 import { drawQrCode } from '../../generic/qr-loader.js';
@@ -229,8 +229,9 @@ async function resetSecondFactor(uid, name) {
     kind: 'bp',
   });
   if (!yes) return;
-  const d = await api('DELETE', `/v2/auth/users/${uid}/second-factor`);
-  if (!d?.success) {
+  const d = await withAdminStepUp(proof => api('DELETE', `/v2/auth/users/${uid}/second-factor`, proof));
+  if (!d) return;
+  if (!d.success) {
     showError(d);
     return;
   }

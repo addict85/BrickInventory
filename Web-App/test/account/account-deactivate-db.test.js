@@ -101,12 +101,14 @@ test('deactivate and reactivate an account', { concurrency: 1 }, async t => {
       body: await r.json(),
     }));
   const signIn = (name, body = {}) => callIt('POST', '/login', { body: { username: name, password: PASS, ...body } });
+  // The first toggle proves the admin step with a recovery code; the window covers the rest (admin-step-up-db).
   const toggle = (id, active) =>
-    callIt('PUT', `/users/${id}/active`, { cookie: chefKeks, body: { is_active: active } });
+    callIt('PUT', `/users/${id}/active`, { cookie: chefKeks, body: { is_active: active, code: adminCode } });
   const log = async () =>
     (await db.all('SELECT action FROM admin_log WHERE target_id = $1 ORDER BY id', [user])).map(row => row.action);
 
   const chefKeks = (await signIn(CHEF, { without_token: true, code: codes.shift() })).cookie;
+  const adminCode = codes.shift();
   assert.match(chefKeks, /^bim\.sid=/);
 
   await t.test('token and session stop applying immediately', async () => {

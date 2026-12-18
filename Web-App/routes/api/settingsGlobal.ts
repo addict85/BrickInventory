@@ -1,7 +1,16 @@
 /** Global settings, import and export, setup, source and SMTP test; attached by settings.ts. */
 import multer from 'multer';
 import { FORM_LIMITS } from '../../src/http/fileUpload';
-import { accessGuards, accountGate, isAdmin, userName, released, asAdmin } from '../../src/account/http';
+import {
+  accessGuards,
+  accountGate,
+  isAdmin,
+  userName,
+  released,
+  asAdmin,
+  requireAdminStepUp,
+  stepUpNotNeeded,
+} from '../../src/account/http';
 import { hasGlobalValues } from '../../src/management';
 import { failDomain, DomainError, responseLanguage } from '../../src/infra/errorTexts';
 import { contractRouter } from '../../src/http/contractRouter';
@@ -15,9 +24,11 @@ export function buildSettingsGlobalRouter(
 
   router.endpoint('POST /api/v2/settings', async (req, res) => {
     const uid = req.apiUser.user_id;
-    // An administrator's global values go through the step guard like every administrator route.
+    // An administrator's global values need the device release (app) and a fresh proof; personal values do not.
     const admin = isAdmin(req) && hasGlobalValues(req.input);
     if (admin && !(await released(d, req, res, 'admin'))) return;
+    if (admin) await requireAdminStepUp(d, req, res);
+    else stepUpNotNeeded(res);
     await d.management.saveSettings(req.input, { uid, admin, name: userName(req) ?? '' });
     return {};
   });

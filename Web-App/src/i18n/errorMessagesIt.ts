@@ -11,7 +11,7 @@ export const IT: Record<keyof typeof DE, string> = {
   token_id_missing: 'ID del token mancante',
   token_rotation_required: 'Questo token di accesso deve prima essere rinnovato (POST /api/v2/auth/rotate-token).',
   request_proof_required:
-    'Questo accesso è legato a un dispositivo; ogni richiesta necessita della sua firma. Accedi di nuovo.',
+    'Questo accesso necessita della firma di un dispositivo associato. Aggiorna l’app e associa di nuovo il dispositivo (accedi di nuovo).',
   request_proof_invalid:
     'La firma del dispositivo non corrisponde a questa richiesta. Controlla l’orologio del dispositivo o accedi di nuovo.',
   passkey_invalid: 'La passkey non è stata accettata.',

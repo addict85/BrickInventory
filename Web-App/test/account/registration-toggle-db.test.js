@@ -35,7 +35,7 @@ process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:t
 
 const _req = require('../helpers/sources').buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
-const { routerServer } = require('../helpers/server');
+const { routerServer, adminProven } = require('../helpers/server');
 const { mailFake } = require('../helpers/mail-fake');
 mailFake();
 const db = testData();
@@ -70,7 +70,7 @@ test('registration and yes/no settings', { concurrency: 1 }, async t => {
   });
 
   const { base } = routerServer(_req, {
-    session: { userId: uid, isAdmin: true },
+    session: { userId: uid, isAdmin: true, ...adminProven() },
     t,
     routes: { '/api/v2/auth': 'routes/auth.js', '/api/v2': 'routes/api/settings.js' },
   });

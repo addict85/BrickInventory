@@ -1,5 +1,5 @@
 {
-  "$comment": "Every call of asSystem(), inSystemContext() and inSystemFrame(): they lift row security (BYPASSRLS). scripts/checks/check-system-frames.js (npm run lint) fails on a call that is not listed here and on a listed one that is gone. A new entry is a decision about who reads every account: say why in its file's `why`.",
+  "$comment": "Every call of asSystem(), inSystemContext() and inSystemFrame(): they lift row security (system role: BYPASSRLS; web system role: the policies `system_web` of app-role.sh). scripts/checks/check-system-frames.js (npm run lint) fails on a call that is not listed here and on a listed one that is gone. A new entry is a decision about who reads every account: say why in its file's `why`.",
   "files": {
     "src/factors/context.ts": {
       "why": "Passkeys before sign-in (the account follows from the credential) and an admin removing a foreign factor; the second factor itself goes through the functions of migration 0171.",
@@ -125,6 +125,7 @@
         "asSystem: takeovers.adminOrJustBeen",
         "asSystem: takeovers.takeDue",
         "asSystem: takeovers.abortTakeovers",
+        "asSystem: takeovers.withdrawTakeovers",
         "asSystem: takeovers.targetToAbort",
         "asSystem: takeovers.announced",
         "asSystem: startAdmin.accountsPresent",

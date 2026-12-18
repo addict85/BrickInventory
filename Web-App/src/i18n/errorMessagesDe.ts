@@ -9,7 +9,7 @@ export const DE = {
   token_id_missing: 'Token-ID fehlt',
   token_rotation_required: 'Dieser Zugang muss zuerst getauscht werden (POST /api/v2/auth/rotate-token).',
   request_proof_required:
-    'Dieser Zugang ist an ein Gerät gebunden; jede Anfrage braucht dessen Signatur. Bitte neu anmelden.',
+    'Dieser Zugang braucht die Signatur eines gekoppelten Geräts. Bitte die App aktualisieren und das Gerät neu koppeln (neu anmelden).',
   request_proof_invalid:
     'Die Signatur des Geräts passt nicht zu dieser Anfrage. Bitte die Uhrzeit des Geräts prüfen oder neu anmelden.',
   passkey_invalid: 'Der Passkey wurde nicht angenommen.',

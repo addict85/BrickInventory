@@ -33,7 +33,32 @@ export async function requireStepUp(
     const { kind, code, vars, stepUp, passkey } = r.refusal;
     throw new DomainError(kind, code, vars, { step_up: stepUp, ...(passkey ? { passkey: true } : {}) });
   }
+  // Any fresh proof of an administrator's browser session also covers the next administrator steps.
+  if (req.session?.userId && req.session.isAdmin) openAdminRelease(req, d.account.clock.now());
   res.locals.stepUp = 'checked';
+}
+
+const ADMIN_IDLE_MS = 5 * 60_000;
+const ADMIN_AT_MOST_MS = 15 * 60_000;
+
+function openAdminRelease(req: Request, now: number): void {
+  req.session.adminRelease = { until: now + ADMIN_IDLE_MS, max: now + ADMIN_AT_MOST_MS };
+}
+
+/** Administrator steps (accounts, roles, global settings) need a fresh proof, so a stolen admin cookie alone
+ * hands out no rights. After a proof a short window in the server-side session spares a dialog at every
+ * click of a series; it ends with logout. App tokens have no session and prove each step. */
+export async function requireAdminStepUp(d: AccountEdge, req: Request, res: Response): Promise<void> {
+  stepUpFields(res);
+  const now = d.account.clock.now();
+  const w = req.session?.userId ? req.session.adminRelease : undefined;
+  if (w && now <= w.until) {
+    w.until = Math.min(now + ADMIN_IDLE_MS, w.max);
+    res.locals.stepUp = 'checked';
+    return;
+  }
+  await requireStepUp(d, req, res);
+  if (req.session?.userId) openAdminRelease(req, now);
 }
 
 export function stepUpNotNeeded(res: Response): void {

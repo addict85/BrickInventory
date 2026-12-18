@@ -6,6 +6,7 @@ import {
   whole,
   time,
   legacyConfirmation,
+  stepUpProof,
   WITHOUT_BODY,
   TEXT,
   CONDITION,
@@ -164,7 +165,7 @@ export const Health = z.looseObject({
   startup: StartupStatus.optional(),
   db_pool: DbPool.optional(),
   uptime_seconds: whole.optional(),
-  /** Semantic version of the server (package.json), e.g. "1.0.0"; the login page shows the build. */
+  /** Semantic version of the server (package.json), e.g. "1.0.0"; only for administrators ("More" page). */
   release: z.string().optional(),
 });
 /** `ready` answers 503 in the shape of every error response, plus status "unavailable". */
@@ -227,7 +228,8 @@ export const routes = {
     access: 'login',
     clients: CALLERS.webAdministration,
     response: Success,
-    ...legacyConfirmation(settingFields, 'admin_password'),
+    // The proof is asked only for an administrator's global values; personal values save without it.
+    ...stepUpProof(settingFields, 'admin_password'),
   },
   'GET /api/v2/settings/export': { access: 'login', clients: CALLERS.webFeature, response: Backup },
   'POST /api/v2/settings/import': {

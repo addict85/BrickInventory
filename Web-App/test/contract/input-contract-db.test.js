@@ -24,7 +24,7 @@ process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:t
 const { buildAndRequire, testData } = require('../helpers/sources');
 const _req = buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
-const { testServer } = require('../helpers/server');
+const { testServer, adminProven } = require('../helpers/server');
 const { adminWithFactor } = require('../helpers/admin');
 const db = testData();
 
@@ -48,7 +48,7 @@ test('inputs against the contract', { concurrency: 1 }, async t => {
     await db.pool.end().catch(() => {});
   });
   const codes = await adminWithFactor(_req, uid);
-  const { base } = testServer(_req, { session: { userId: uid, isAdmin: true }, t });
+  const { base } = testServer(_req, { session: { userId: uid, isAdmin: true, ...adminProven() }, t });
   const send = async (method, path, body) => {
     const r = await fetch(base + path, {
       method: method,
