@@ -398,4 +398,4 @@ vulnerabilities:
       - "pkg:apk/alpine/busybox-binsh"
       - "pkg:apk/alpine/ssl_client"
     expired_at: 2026-12-31
-    statement: "BusyBox-wget mit FTP-Wiederaufnahme läuft im Postgres-Container nie, er lädt nichts aus dem Netz. Das ausgelieferte Image brickinventory-postgres hebt busybox, busybox-binsh und ssl_client selbst auf 1.38.0-r12 (Dockerfile.postgres); die Ausnahme gilt nur für das unveränderte Basis-Image bis zu dessen nächstem Bau."
+    statement: "BusyBox-wget mit FTP-Wiederaufnahme läuft im Postgres-Container nie, er lädt nichts aus dem Netz. Alpine 3.25 liefert 1.38.0-r12 noch nicht aus (18.12.2026 nur r9), also kann auch Dockerfile.postgres nicht anheben; die Ausnahme gilt bis zum nächsten Bau des Basis-Images."
