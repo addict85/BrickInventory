@@ -4,6 +4,7 @@ import ch.brickinventoryapp.data.cache.PreviewMemory
 import ch.brickinventoryapp.security.StoreCipher
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -22,11 +23,15 @@ import java.io.RandomAccessFile
  *                                 “above the upper limit the oldest goes …”
  *   preview-speculative-fresh    setLastModified for prewarmed images removed → red
  *                                 “a warmed image goes before a viewed one”
+ *   preview-size-not-kept        (18.12.2026, not yet run) write() without size.addAndGet() → red “the size is
+ *                                 counted once and kept …” (occupied stays at the first count)
+ *   preview-clear-keeps-size     clearAll() without size.set() → red there too (occupied after clearing)
  */
 class PreviewStorageTest {
 
     private val root = File(System.getProperty("java.io.tmpdir"), "bim-vorschau-grenze-${System.nanoTime()}")
-    private val memory = PreviewMemory({ root }, StoreCipher { ByteArray(32) { 5 } }) { ByteArray(32) { 15 } }
+    private fun store() = PreviewMemory({ root }, StoreCipher { ByteArray(32) { 5 } }) { ByteArray(32) { 15 } }
+    private var memory = store()
     private val basis = "https://brick.example/api/v2/images"
 
     @After
@@ -59,6 +64,8 @@ class PreviewStorageTest {
         val medium = receipts("mittel", 50L * 1024 * 1024, now - 1_800_000)
         val newValue = receipts("neu", 40L * 1024 * 1024, now - 60_000)
         val image = "JPEG-10179-1".toByteArray()
+        // The size is counted once per process: the files above count from the next start on.
+        memory = store()
 
         memory.write("$basis/set/10179-1?thumb=1", image)
 
@@ -75,10 +82,24 @@ class PreviewStorageTest {
         memory.write(viewed, "angesehen".toByteArray())
         // Older than the viewed one, but younger than every prewarmed stamp.
         receipts("gross", PreviewMemory.MAX_BYTES - 64, System.currentTimeMillis() - 3_600_000)
+        memory = store()
 
         memory.write(prewarmed, "vorgewaermt".toByteArray(), speculative = true)
 
         assertFalse("On cleanup the prewarmed image displaces the viewed one", memory.has(prewarmed))
         assertTrue("The viewed image is gone", memory.has(viewed))
+    }
+
+    @Test
+    fun `the size is counted once and kept by every write, replacement and clearing`() {
+        memory.write("$basis/set/1-1?thumb=1", ByteArray(100) { 1 })
+        val one = folder().listFiles()!!.sumOf { it.length() }
+        assertEquals(one, memory.occupied())
+        memory.write("$basis/set/2-1?thumb=1", ByteArray(300) { 2 })
+        memory.write("$basis/set/1-1?thumb=1", ByteArray(50) { 3 })
+        assertEquals("a replaced image counts once", folder().listFiles()!!.sumOf { it.length() }, memory.occupied())
+        assertEquals("a new process counts the same", memory.occupied(), store().occupied())
+        memory.clearAll()
+        assertEquals(0L, memory.occupied())
     }
 }
