@@ -25,4 +25,4 @@ SICUREZZA
 
 Per tablet con lista e dettaglio affiancati, con modalità scura, caratteri grandi e TalkBack.
 
-Requisito: un server BrickInventory in funzione (web app). Le e-mail e i messaggi del server sono in tedesco o in inglese. LEGO® è un marchio del Gruppo LEGO, che non sponsorizza, autorizza né approva questa app.
+Requisito: un server BrickInventory in funzione (web app). Le e-mail e i messaggi del server sono in tedesco o in inglese. BrickInventory è un progetto indipendente e non è affiliato al Gruppo LEGO. LEGO® è un marchio del Gruppo LEGO, che non sponsorizza, autorizza né approva questa app.

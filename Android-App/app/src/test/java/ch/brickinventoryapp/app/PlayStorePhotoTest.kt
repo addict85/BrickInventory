@@ -1,17 +1,30 @@
 package ch.brickinventoryapp.app
 
 import android.content.Context
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -28,14 +41,17 @@ import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.ui.listAndDetail
+import ch.brickinventoryapp.ui.screens.CameraOverlay
 import ch.brickinventoryapp.ui.testing.PhotoStudio
 import ch.brickinventoryapp.ui.testing.SampleImages
 import ch.brickinventoryapp.ui.testing.driveUntil
 import ch.brickinventoryapp.uistate.loading
+import coil3.compose.AsyncImage
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.RoborazziTaskType
 import com.github.takahirom.roborazzi.captureRoboImage
+import java.util.Locale
 import org.junit.After
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -45,13 +61,14 @@ import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.GraphicsMode
-import java.util.Locale
 
 /**
  * The store listing's screenshots (PLAYSTORE.md, „Screenshots“): the sample world on phone, 7" and 10"
  * tablet, once per store language, written to Android-App/playstore/<listing>/<device>/ next to the texts in
  * playstore/listing/<listing>/. Only on request, so CI's reference photos stay as they are:
  * `./gradlew :app:testDebugUnitTest --tests '*PlayStorePhotoTest' -Pplaystore=true`.
+ *
+ * The world is [StoreSamples]: invented sets, themes and numbers, no real product or brand (StoreSamplesTest).
  *
  * Counter-check (seen): without -Pplaystore=true every test is skipped and playstore/ stays unchanged.
  */
@@ -86,7 +103,7 @@ class PlayStorePhotoTest(private val listing: String, private val language: Stri
     val compose = createComposeRule()
 
     private val ctx: Context = ApplicationProvider.getApplicationContext()
-    private val world = Examples.World(ContextTexts(ctx))
+    private val world = Examples.World(ContextTexts(ctx), StoreSamples.responses())
     private val studio = PhotoStudio(compose) { name, ready, condition ->
         driveUntil(name, requests = { world.paths.requests.size }, condition = condition, ready = ready)
     }
@@ -199,7 +216,7 @@ class PlayStorePhotoTest(private val listing: String, private val language: Stri
 
     /** A set with market value, purchase price and price history: what the app knows beyond a list. */
     private fun setDetail(device: String, file: String, dark: Boolean = false) {
-        val vm = world.setDetail()
+        val vm = world.setDetail(SavedStateHandle(mapOf("setNumber" to StoreSamples.SET)))
         take(
             file,
             device,
@@ -218,7 +235,7 @@ class PlayStorePhotoTest(private val listing: String, private val language: Stri
             },
         ) {
             SetDetailRoute(
-                setNumber = Examples.SET,
+                setNumber = StoreSamples.SET,
                 vm = vm,
                 serverUrl = "",
                 imageLoader = images,
@@ -229,7 +246,33 @@ class PlayStorePhotoTest(private val listing: String, private val language: Stri
         }
     }
 
+    /**
+     * Scanning, staged: Robolectric has no camera, so a sample box stands where the preview would be, under
+     * the scanner's own overlay with the hint it shows once a code is read.
+     */
+    private fun scan(device: String, file: String) {
+        take(file, device, ready = { true }, condition = { Unit }) {
+            Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+                AsyncImage(
+                    model = "/beispiel/set2.png",
+                    contentDescription = null,
+                    imageLoader = images,
+                    modifier = Modifier.fillMaxWidth(0.7f).aspectRatio(4f / 3f),
+                    contentScale = ContentScale.Fit,
+                )
+                CameraOverlay(hint = stringResource(R.string.scanner_hint_detected, "90102-1")) {
+                    Box(
+                        Modifier.fillMaxWidth(0.8f).aspectRatio(1.6f)
+                            .border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp))
+                    )
+                }
+            }
+        }
+    }
+
     @Test fun phoneCollection() = collection(PHONE, "1-collection")
+
+    @Test fun phoneScan() = scan(PHONE, "7-scan")
 
     @Test fun phoneFinances() = finances(PHONE, "2-finances")
 
