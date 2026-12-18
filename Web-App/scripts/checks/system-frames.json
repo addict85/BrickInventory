@@ -57,7 +57,7 @@
         "asSystem: management.mappedParts"
       ]
     },
-    "src/management/saveSettings.ts": {
+    "src/management/setup/saveSettings.ts": {
       "why": "Global settings are written by the web system role alone (app-role.sh).",
       "sites": [
         "inSystemContext: globale Einstellungen"

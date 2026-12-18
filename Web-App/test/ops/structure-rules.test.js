@@ -55,6 +55,9 @@
  *   W  (17.12.2026) german-identifiers.grit without its fixture → red: "no fixture for german-identifiers.grit"
  *   X  (17.12.2026) area-only-via-index without the `http/index.ts` exception → red: "src/sets/toHttp.ts
  *      reports exactly its rules"
+ *   Y  (18.12.2026) the four sub-area rules (SUB_AREAS) without fixtures → red: "every named dependency-cruiser
+ *      rule has a fixture"; sub-area-not-to-assembly without the slash after the area → red:
+ *      "src/management/setup/toAssembly.ts reports exactly its rules"
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

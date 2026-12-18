@@ -1,13 +1,13 @@
 /** POST /settings without HTTP. Here instead of in src/settings, because mail, log
  * and Brickset queue are higher levels (scripts/checks/layers.js). */
-import { SECRET_KEYS, isMasked, isValidGlobalValue } from '../settings';
-import { failDomain } from '../infra/errorTexts';
-import { inSystemContext } from '../infra/accountContext';
-import { GLOBAL_SETTINGS, ACCOUNT_SETTINGS } from '../contract/settings';
-import type { Input } from '../contract';
-import { isSensitive } from './dataExport';
-import { bricksetLimitSet } from './service';
-import type { ManagementContext } from './context';
+import { SECRET_KEYS, isMasked, isValidGlobalValue } from '../../settings';
+import { failDomain } from '../../infra/errorTexts';
+import { inSystemContext } from '../../infra/accountContext';
+import { GLOBAL_SETTINGS, ACCOUNT_SETTINGS } from '../../contract/settings';
+import type { Input } from '../../contract';
+import { isSensitive } from '../dataExport';
+import { bricksetLimitSet } from '../service';
+import type { ManagementContext } from '../context';
 
 type SettingsInput = Input<'POST /api/v2/settings'>;
 

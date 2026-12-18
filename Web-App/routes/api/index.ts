@@ -50,6 +50,7 @@ export function buildApiRouter(
     | 'vouchers'
     | 'collection'
     | 'management'
+    | 'instanceSetup'
     | 'shares'
     | 'config'
     | 'clock'

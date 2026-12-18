@@ -18,7 +18,16 @@ const APP_DEFAULTS: Record<(typeof APP_FIELDS)[number], string> = {
 
 type Deps = Pick<
   Services,
-  'settings' | 'household' | 'account' | 'login' | 'accesses' | 'profile' | 'management' | 'config' | 'clock'
+  | 'settings'
+  | 'household'
+  | 'account'
+  | 'login'
+  | 'accesses'
+  | 'profile'
+  | 'management'
+  | 'instanceSetup'
+  | 'config'
+  | 'clock'
 >;
 
 export function buildSettingsRouter(d: Deps) {

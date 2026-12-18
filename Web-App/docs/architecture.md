@@ -86,7 +86,7 @@ src/i18n/         unterste Stufe: Fehler-, Mail- und PDF-Texte Deutsch/Englisch,
 - Routen sind Fabriken (`buildXRouter(d)`), rufen Dienste nur über `d`, fangen
   nichts (`biome/thin-routes.grit`) und fassen keine Dateien an (`routes-no-file-system`); den
   Fehlerweg hängt nur `startup/app.ts` an. Entscheidungen wie Drosselung, Empfänger oder ob der
-  Einrichtungsassistent offen ist, trifft der Dienst (`src/management/setupWizard.ts`), nicht die Route.
+  Einrichtungsassistent offen ist, trifft der Dienst (`src/management/setup/setupWizard.ts`), nicht die Route.
 - Mehrstufiges Schreiben ist ein Dienst mit `k.transact(async t => …)`; der Rumpf
   schreibt nur über `t` (`biome/transaction-body.grit`), Repositories nehmen den
   `tx` des Aufrufers. Eine Abfrage am ungebundenen Zugang mitten in einer

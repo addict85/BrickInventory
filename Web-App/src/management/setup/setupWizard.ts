@@ -1,6 +1,6 @@
-import { failDomain } from '../infra/errorTexts';
-import { emailValid } from '../infra/validate';
-import type { ManagementContext } from './context';
+import { failDomain } from '../../infra/errorTexts';
+import { emailValid } from '../../infra/validate';
+import type { ManagementContext } from '../context';
 
 /** Stored key (German like all values from before round 30). */
 const SETUP_DONE = 'einrichtung_erledigt';
