@@ -26,6 +26,8 @@ import ch.brickinventoryapp.contract.GuestWantedResponse
 import ch.brickinventoryapp.contract.ShareCodeSent
 import ch.brickinventoryapp.contract.ShareConfirmRequest
 import ch.brickinventoryapp.contract.ShareConfirmed
+import ch.brickinventoryapp.contract.ShareHandoffRedeemRequest
+import ch.brickinventoryapp.contract.ShareHandoffRedeemed
 import ch.brickinventoryapp.contract.ShareLogoutResponse
 import ch.brickinventoryapp.contract.ShareOpenRequest
 import retrofit2.Response
@@ -47,6 +49,11 @@ public interface ShareApi {
     public suspend fun requestShareCode(
         @Body body: ShareOpenRequest,
     ): Response<ShareCodeSent>
+
+    @POST("api/v2/share/handoff/redeem")
+    public suspend fun redeemShareHandoff(
+        @Body body: ShareHandoffRedeemRequest,
+    ): Response<ShareHandoffRedeemed>
 
     @POST("api/v2/share/confirm")
     public suspend fun confirmShare(

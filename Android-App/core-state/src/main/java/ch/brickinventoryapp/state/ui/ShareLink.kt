@@ -10,6 +10,9 @@ private const val SHARE_PREFIX = "$APP_LINK_SCHEME://share/"
 /** 32 random bytes, base64url without padding, as the server issues them. */
 private val SHARE_TOKEN = Regex("^[A-Za-z0-9_-]{43}$")
 
+/** The guest page's sealed handoff (base64url of the server's v2 cookie seal); it stands in for the token. */
+private val HANDOFF = Regex("^[A-Za-z0-9_-]{40,400}$")
+
 /** SHA-256 of a public key, standard Base64 (the QR code's `fp`). */
 private val FINGERPRINT = Regex("^[A-Za-z0-9+/]{43}=$")
 
@@ -26,8 +29,9 @@ private const val OCTET_MAX = 255
 internal fun isShareLink(raw: String): Boolean = raw.regionMatches(0, SHARE_PREFIX, 0, SHARE_PREFIX.length, ignoreCase = true)
 
 /**
- * `brickinventory://share/<host[:port]>?t=<token>[&fp=<fp>]`, built by the web app's guest page. Strict, because
- * the host becomes the server the app talks to: no user info, path or fragment, only `t` and `fp`, each once.
+ * `brickinventory://share/<host[:port]>?h=<handoff>[&fp=<fp>]`, built by the web app's guest page; `t=<token>` from
+ * older pages still opens. Strict, because the host becomes the server the app talks to: no user info, path or
+ * fragment, only one of `t`/`h` and `fp`, each once.
  * A host on this device or a private network needs `fp`: any app could otherwise aim the guest at the router or
  * a local service, and the repository counts that root only once it is typed in (ShareRepository.pinPending).
  */
@@ -37,14 +41,17 @@ internal fun parseShare(raw: String): AppLink.Share? {
     val host = shareHost(rest.substringBefore('?')) ?: return null
     val pairs = rest.substringAfter('?').split('&').map { it.substringBefore('=', "") to it.substringAfter('=', "") }
     val params = pairs.toMap()
-    if (params.size != pairs.size || !params.keys.all { it == "t" || it == "fp" }) return null
-    val token = params["t"]?.takeIf { SHARE_TOKEN.matches(it) } ?: return null
+    if (params.size != pairs.size || !params.keys.all { it == "t" || it == "h" || it == "fp" }) return null
+    if ("t" in params == "h" in params) return null
+    val handoff = "h" in params
+    val token = (if (handoff) params["h"]?.takeIf { HANDOFF.matches(it) } else params["t"]?.takeIf { SHARE_TOKEN.matches(it) })
+        ?: return null
     val fp = params["fp"]?.let { encoded ->
         // A literal '+' is a space to URLDecoder: such an fp then fails the check instead of changing silently.
         runCatching { URLDecoder.decode(encoded, "UTF-8") }.getOrNull()?.takeIf { FINGERPRINT.matches(it) } ?: return null
     }
     if (fp == null && isLocalAddress(host)) return null
-    return AppLink.Share(host, token, fp)
+    return AppLink.Share(host, token, fp, handoff)
 }
 
 /** `name`, `1.2.3.4` or `[::1]`, each with an optional port; lowercased, or null. */

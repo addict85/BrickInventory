@@ -61,6 +61,9 @@ public class RedeemViewModel @Inject constructor(
     )
     public val state: StateFlow<RedeemUiState> = _state.asStateFlow()
 
+    /** The share token; a handoff link learns it on the first tap, the server gives it out only once. */
+    private var token: String? = link?.token?.takeUnless { link.handoff }
+
     init {
         link?.let { l ->
             viewModelScope.launch {
@@ -69,7 +72,10 @@ public class RedeemViewModel @Inject constructor(
             }
         }
         // A link confirmed before opens its share; another code mail would only bother the invited person.
-        link?.let { l -> viewModelScope.launch { shares.find(l.host, l.token)?.let { id -> _state.update { it.copy(confirmed = id) } } } }
+        val known = token
+        if (link != null && known != null) {
+            viewModelScope.launch { shares.find(link.host, known)?.let { id -> _state.update { it.copy(confirmed = id) } } }
+        }
         link?.fp?.let { fp ->
             viewModelScope.launch { if (shares.pinPending(link.host, fp)) _state.update { it.copy(pinStart = fingerprintStart(fp)) } }
         }
@@ -98,17 +104,24 @@ public class RedeemViewModel @Inject constructor(
         if (_state.value.busy || _state.value.hostTrusted != true) return
         _state.update { it.copy(busy = true, problem = null) }
         viewModelScope.launch {
-            val r = shares.requestCode(link.host, link.fp, link.token)
+            val t = token ?: when (val h = shares.redeemHandoff(link.host, link.fp, link.token)) {
+                is ShareResult.Ok -> h.value.also { token = it }
+                else -> return@launch _state.update { it.copy(busy = false, problem = h.problem()) }
+            }
+            // Confirmed before on this device: open it instead of mailing another code.
+            shares.find(link.host, t)?.let { id -> return@launch _state.update { it.copy(busy = false, confirmed = id) } }
+            val r = shares.requestCode(link.host, link.fp, t)
             _state.update { it.copy(busy = false, codeSent = it.codeSent || r is ShareResult.Ok, problem = r.problem()) }
         }
     }
 
     public fun confirm(code: String) {
         val link = link ?: return
+        val token = token ?: return
         if (_state.value.busy || code.isBlank()) return
         _state.update { it.copy(busy = true, problem = null) }
         viewModelScope.launch {
-            when (val r = shares.confirm(link.host, link.fp, link.token, code)) {
+            when (val r = shares.confirm(link.host, link.fp, token, code)) {
                 is ShareResult.Ok -> _state.update { it.copy(busy = false, confirmed = r.value.id) }
                 else -> _state.update { it.copy(busy = false, problem = r.problem()) }
             }

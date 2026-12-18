@@ -284,6 +284,9 @@ export const IT: Record<keyof typeof DE, string> = {
   too_many_shares: 'Al massimo {n} condivisioni attive per account.',
   share_not_found: 'Questa condivisione non esiste.',
   share_revoked: 'Questa condivisione è stata revocata.',
+  share_handoff_invalid: 'Questo link è scaduto o è già stato usato. Riapri la condivisione dalla pagina nel browser.',
+  share_bound_elsewhere:
+    'Questa condivisione è già aperta su un altro dispositivo. Chiedi un nuovo link a chi l’ha condivisa.',
   share_expired: 'Questa condivisione è scaduta.',
   share_link_invalid: 'Questo link non è valido. Apri il link completo dell’invito.',
   share_code_invalid: 'Il codice è errato o è scaduto. Richiedine uno nuovo se necessario.',

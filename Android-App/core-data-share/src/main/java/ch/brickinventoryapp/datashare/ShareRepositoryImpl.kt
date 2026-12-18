@@ -3,6 +3,7 @@ package ch.brickinventoryapp.datashare
 import android.util.LruCache
 import ch.brickinventoryapp.contract.GuestShare
 import ch.brickinventoryapp.contract.ShareConfirmRequest
+import ch.brickinventoryapp.contract.ShareHandoffRedeemRequest
 import ch.brickinventoryapp.contract.ShareOpenRequest
 import ch.brickinventoryapp.data.util.readAtMost
 import ch.brickinventoryapp.data.util.readPdfIntoMemory
@@ -111,6 +112,12 @@ internal class ShareRepositoryImpl @Inject constructor(
 
     override fun typePin(host: String, fingerprint: String, input: String): Boolean =
         foreignPinCounts(fingerprint, null, { false }, input).also { if (it) typed += host to fingerprint }
+
+    override suspend fun redeemHandoff(host: String, fingerprint: String?, handoff: String): ShareResult<String> {
+        if (pinPending(host, fingerprint)) return ShareResult.CertificateRejected(pinned = true)
+        return call(fingerprint) { clients.server(host, fingerprint).api.redeemShareHandoff(ShareHandoffRedeemRequest(handoff)) }
+            .then { it.token }
+    }
 
     override suspend fun requestCode(host: String, fingerprint: String?, token: String): ShareResult<Unit> {
         // Anyone can make a link: its root is no anchor until it counts (system root, stored share, typed in).

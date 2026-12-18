@@ -69,6 +69,9 @@ export const CALLERS = {
   appOwnRead: ['android'],
   /** Compose health checks, the operator's scripts and diagnostics. */
   operator: ['ops'],
+  /** The guest page seals a share for the app link; the app takes it back (src/shares/handoff.ts). */
+  shareHandoffPage: ['web'],
+  shareHandoffApp: ['android'],
 } as const satisfies Record<string, readonly Client[]>;
 
 /** Idempotency never repeats secret or stepped-up responses: a repeat would skip the proof. */

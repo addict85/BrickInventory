@@ -23,7 +23,7 @@ internal fun NavController.navigateTo(link: AppLink, shareLinks: ShareLinks) {
         AppLink.Wanted -> toTab(CollectionTarget.Wanted)
         // A guest share needs no sign-in: it opens on top of whatever the app shows, setup included.
         is AppLink.Share -> {
-            val id = shareLinks.put(PendingShareLink(link.host, link.token, link.fp))
+            val id = shareLinks.put(PendingShareLink(link.host, link.token, link.fp, link.handoff))
             navigate(ShareTarget.Redeem(id)) { launchSingleTop = true }
         }
     }

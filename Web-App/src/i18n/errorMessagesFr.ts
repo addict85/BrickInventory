@@ -286,6 +286,10 @@ export const FR: Record<keyof typeof DE, string> = {
   too_many_shares: '{n} partages actifs au plus par compte.',
   share_not_found: 'Ce partage n’existe pas.',
   share_revoked: 'Ce partage a été révoqué.',
+  share_handoff_invalid:
+    'Ce lien a expiré ou a déjà été utilisé. Rouvrez le partage depuis la page dans le navigateur.',
+  share_bound_elsewhere:
+    'Ce partage est déjà ouvert sur un autre appareil. Demandez un nouveau lien à la personne qui l’a partagé.',
   share_expired: 'Ce partage a expiré.',
   share_link_invalid: 'Ce lien est invalide. Ouvre le lien complet de l’invitation.',
   share_code_invalid: 'Le code est erroné ou a expiré. Demandes-en un nouveau si nécessaire.',

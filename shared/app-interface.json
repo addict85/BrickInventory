@@ -1719,6 +1719,16 @@
       "body_fields": []
     },
     {
+      "method": "POST",
+      "path": "/api/v2/share/handoff/redeem",
+      "type": "ShareHandoffRedeemed",
+      "query": [],
+      "body": "ShareHandoffRedeemRequest",
+      "body_fields": [
+        "handoff"
+      ]
+    },
+    {
       "method": "GET",
       "path": "/api/v2/share/info",
       "type": "GuestShareResponse",
