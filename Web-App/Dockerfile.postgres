@@ -3,8 +3,8 @@
 # an old script after an image update; db/base.sql leaves the grants to this script.
 FROM postgres:18-alpine@sha256:5a7b763f3942d5a6fb42d1d966db8b86de69dfb6ebe7a95670231bc110622a9d
 # initdb runs it on a new database; the services db-rolle and db-grants run /app-role.sh.
-# libxml2 (CVE-2026-11979) and busybox (CVE-2026-124747) with their fixes until the base image ships them; the bound
+# libxml2 with the fix for CVE-2026-11979 until the base image ships it; the version bound
 # fails the build visibly instead of silently keeping the old package.
-RUN apk add --no-cache 'libxml2>=2.13.9-r5' 'busybox>=1.38.0-r12' 'busybox-binsh>=1.38.0-r12' 'ssl_client>=1.38.0-r12'
+RUN apk add --no-cache 'libxml2>=2.13.9-r5'
 COPY --chmod=755 postgres/app-role.sh /docker-entrypoint-initdb.d/10-app-role.sh
 COPY --chmod=755 postgres/app-role.sh /app-role.sh
