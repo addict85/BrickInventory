@@ -198,8 +198,8 @@ Begründung und Stand: `docs/SICHERHEIT.md`, „Android: Resilienz“.
 
 **App-Sperre:** ein Sichtschutz der Oberfläche, keine Verschlüsselung. Sie
 verdeckt die App nach der gewählten Zeit im Hintergrund; Hintergrundarbeit läuft
-weiter, die Daten schützt der Keystore (siehe „Daten auf dem Gerät“). Kein
-Schlüssel hängt an ihr: Token, Ablage und Datenbank öffnen sich mit der
+weiter, die Daten schützt der Keystore (siehe „Daten auf dem Gerät“). Ohne strenge Sperre hängt kein
+Schlüssel an ihr: Token, Ablage und Datenbank öffnen sich mit der
 Displaysperre des Geräts (`setUnlockedDeviceRequired`). Wer das entsperrte Gerät
 in der Hand hat, sieht hinter der App-Sperre nichts, doch Code mit der UID der App
 liest die Daten trotzdem; ohne Displaysperre schützt nur noch die Oberfläche. Das
@@ -209,26 +209,25 @@ Widget verdeckt seine Beträge, sobald die Sperre greifen kann
 HMAC-Siegel aus dem Keystore (`AppLockStore`). Wer die Datei auf „entsperrt“ oder „aus“
 ändert, bricht das Siegel, und die App startet gesperrt.
 
-**Strenge Sperre (Entwurf, nicht umgesetzt):** ein wählbarer Modus, in dem die App-Sperre
-auch die Daten sperrt. Der SQLCipher-Schlüssel des Bestands läge zusätzlich unter einem
+**Strenge Sperre (wählbar, Standard aus):** Einstellungen → „Auch die Daten sperren“. Der
+Ablage-Schlüssel (SQLCipher-Bestand, verschlüsselte Dateien) liegt dann zusätzlich unter einem
 Keystore-Schlüssel mit `setUserAuthenticationRequired(true)` und
-`setUserAuthenticationParameters(<Sperrzeit>, BIOMETRIC_STRONG or DEVICE_CREDENTIAL)`;
-erst das Entsperren der App gäbe ihn frei. Folgen, die vor einer Umsetzung zu lösen sind:
+`setUserAuthenticationParameters(60 s, BIOMETRIC_STRONG or DEVICE_CREDENTIAL)` (`StrictLock`,
+`StrictVault`, Präfix `s1:` in `ablage.schluessel`). Folgen:
 
-- Der Ausgang (`OutboxWorker`), der Preisalarm und das Widget laufen ohne Nutzer; im
-  strengen Modus warten sie bis zum nächsten Entsperren der App, der Ausgang mit
-  `Result.retry()` wie heute bei gesperrtem Gerät (`outboxResult`).
-- Die Datenbank öffnet heute beim Start und nach dem Entsperren des Geräts
-  (`LaterOpened`); sie müsste zusätzlich am Entsperren der App hängen, und jeder Zugriff
-  vorher als „gesperrt“ gelten statt als Fehler.
-- Ein neuer Fingerabdruck macht den Schlüssel ungültig
-  (`KeyPermanentlyInvalidatedException`). Der Bestand ist ein Spiegel des Servers: Die App
-  würfe ihn weg und lüde neu; nur der Ausgang ginge verloren, darum vorher leeren oder
-  den Wechsel verweigern, solange er Einträge hat.
-- Einschalten und Ausschalten schlüsseln den Datenbankschlüssel um (umhüllen, nicht die
-  Datenbank neu verschlüsseln) und brauchen ein Entsperren.
+- Geht die App in den Hintergrund, verwirft sie die Schlüssel im Speicher und schliesst die Datenbank
+  (`LockWipe`). Wieder öffnen geht nur innerhalb von 60 s nach einer Authentisierung (App-Sperre oder
+  Entsperren des Geräts); sonst sperrt die App beim Zurückkommen sofort (`AppLock.lockNow`).
+- Ausgang (`OutboxWorker`) und Widget warten mit `Result.retry()`: `DeviceLock` meldet „gesperrt“, solange
+  der strenge Schlüssel nichts freigibt; die Datenbank wirft `StockLocked`, Flows warten auf das Tor.
+  Der Preisalarm braucht nur das Token und läuft weiter.
+- Kein Verfall bei neuem Fingerabdruck (`setInvalidatedByBiometricEnrollment(false)`): Wer einen Finger
+  hinzufügt, hat die Displaysperre schon eingegeben, und ein ungültiger Schlüssel würfe den Ausgang weg.
+- Ein- und Ausschalten fragen Fingerabdruck oder Displaysperre und schlüsseln nur den Ablage-Schlüssel
+  um (`StoreKey.rewrap`); die Datenbank wird nicht neu verschlüsselt. Misslingt das, bleibt der alte Modus.
+- Das Löschen der Moduldatei schwächt nichts: Eine `s1:`-Hülle lässt sich nur mit Authentisierung öffnen.
 
-Bis dahin gilt der Absatz oben: Die App-Sperre schützt die Anzeige, die Displaysperre die Daten.
+Ohne strenge Sperre gilt der Absatz oben: Die App-Sperre schützt die Anzeige, die Displaysperre die Daten.
 
 **Gerätesperre:** Geht der Bildschirm bei gesicherter Displaysperre aus, verwirft die App
 ihre Verweise auf den Schlüssel der lokalen Ablagen, das Token, die entschlüsselten
