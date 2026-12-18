@@ -61,6 +61,15 @@ public interface LocalInventory {
     /** Like [replace] without state, but writes only new, changed and deleted rows. */
     public suspend fun syncRows(area: String, kind: StockKind, rows: List<LocalRow>)
 
+    /**
+     * One row of the list: [row] under [key] (null removes it), [replaces] goes. The other rows are not read; a kept
+     * row keeps its position, a new one goes after the last. [state] as in [replace].
+     */
+    public suspend fun upsertOne(area: String, kind: StockKind, key: String, row: LocalRow?, replaces: String?, state: Long?)
+
+    /** A mark that changes with every write that changes rows of [kind]; first the current one. */
+    public fun observeRevision(area: String, kind: StockKind): Flow<Long>
+
     /** Delete everything that does not belong to [area] — on the device only one account is ever signed in. */
     public suspend fun cleanOther(area: String)
     public suspend fun empty()

@@ -46,6 +46,8 @@ import java.util.UUID
  * Counter-checks for 5 → 6 (Robolectric, local): the Kotlin backfill of `shape` left out → red „version 5 becomes 6 …“
  * (the row with fassung 2 keeps null); the LIKE update left out → red there too (plain rows keep null); the kind
  * of a new item not written → red at „a new item counts only for its own list“.
+ * Counter-checks for 6 → 7 (18.12.2026, not yet run): the backfill of stock_grams left out → red „version 6 becomes
+ * 7 …“ (the stored part is not found by „001“); GRAMS_TABLE_7 with another column order → red there too (Room's check).
  * A change to the schema of the newest version is no use as a counter-check: Room
  * rewrites it when compiling.
  */
@@ -265,6 +267,30 @@ class StockMigrationTest {
             runBlocking { outbox.enqueue("a", Editing.DeletePart("3001", 5, null, "7"), 43, "k-6") }
             assertEquals("a new item counts only for its own list", 1, runBlocking { outbox.countOf("a", StockKind.SETS) })
             assertEquals(2, runBlocking { outbox.countOf("a", StockKind.MANUAL_PARTS) })
+        } finally {
+            room.close()
+            context.deleteDatabase(name)
+        }
+    }
+
+    @Test
+    fun `version 6 becomes 7, a stored row is found inside a word before the next sync`() {
+        val name = "migration-6-7.db"
+        context.deleteDatabase(name)
+        SQLiteDatabase.openOrCreateDatabase(context.getDatabasePath(name).apply { parentFile?.mkdirs() }, null).use { old ->
+            afterSchema(old, 6)
+            old.execSQL(
+                "INSERT INTO stock (area, kind, `key`, position, content, searchText, shape) VALUES ('a', 'PARTS', 'p', 0, ?, ?, 1)",
+                arrayOf(PART, "3001pr0001\nbrick 2 x 4")
+            )
+        }
+        val room = Room.databaseBuilder(context, InventoryDatabase::class.java, name)
+            .addMigrations(*InventoryDatabase.MIGRATIONS).allowMainThreadQueries().build()
+        try {
+            val stock = RoomInventory(room, StockGate())
+            val hit = runBlocking { stock.filter("a", StockKind.PARTS, FilterColumns(searchText = "001")) }.list
+            assertEquals(listOf("p"), hit.map { it.key })
+            assertEquals(emptyList<String>(), runBlocking { stock.filter("a", StockKind.PARTS, FilterColumns(searchText = "0019")) }.list.map { it.key })
         } finally {
             room.close()
             context.deleteDatabase(name)

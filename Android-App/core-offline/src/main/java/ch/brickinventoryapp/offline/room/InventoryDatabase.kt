@@ -13,6 +13,7 @@ import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
 import androidx.room.Update
+import androidx.room.Upsert
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
@@ -49,6 +50,13 @@ internal data class InventoryRow(
 /** When the server last delivered a list — for „Offline – Stand von …“. */
 @Entity(tableName = "stock_state", primaryKeys = ["area", "kind"])
 internal data class InventoryStatus(val area: String, val kind: String, val state: Long)
+
+/**
+ * Counts the writes that changed a list (since version 7). Watching this one row instead of the list lets
+ * OfflineStore.altered() see a change without decoding every row on every write to `stock`.
+ */
+@Entity(tableName = "stock_revision", primaryKeys = ["area", "kind"])
+internal data class InventoryRevision(val area: String, val kind: String, val revision: Long)
 
 /**
  * An outbox item; [id] rises and is the order of sending.
@@ -99,6 +107,7 @@ internal abstract class InventoryDao {
     abstract suspend fun filter(
         area: String,
         kind: String,
+        grams: String?,
         search: String?,
         theme: String?,
         storageLocation: String?,
@@ -112,6 +121,7 @@ internal abstract class InventoryDao {
     abstract fun observeFilter(
         area: String,
         kind: String,
+        grams: String?,
         search: String?,
         theme: String?,
         storageLocation: String?,
@@ -142,12 +152,87 @@ internal abstract class InventoryDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun setStatus(state: InventoryStatus)
 
-    /** All or nothing: a reader never sees a half-replaced list. */
+    @Upsert
+    abstract suspend fun upsert(row: InventoryRow)
+
+    @Insert
+    abstract suspend fun addGrams(rows: List<InventoryGrams>)
+
+    @Query("DELETE FROM stock_grams WHERE area = :area AND kind = :kind")
+    abstract suspend fun deleteGramsList(area: String, kind: String)
+
+    @Query("DELETE FROM stock_grams WHERE area = :area AND kind = :kind AND `key` IN (:key)")
+    abstract suspend fun deleteGramsKeys(area: String, kind: String, key: List<String>)
+
+    @Query("DELETE FROM stock_grams WHERE area != :area")
+    abstract suspend fun deleteOtherGrams(area: String)
+
+    @Query("DELETE FROM stock_grams")
+    abstract suspend fun emptyGrams()
+
+    /** The index follows every write of rows; only rows with a search text of three characters have pieces. */
+    private suspend fun indexed(rows: List<InventoryRow>) {
+        val grams = rows.mapNotNull(::gramsOf)
+        if (grams.isNotEmpty()) addGrams(grams)
+    }
+
+    @Query("SELECT * FROM stock WHERE area = :area AND kind = :kind AND `key` = :key")
+    abstract suspend fun one(area: String, kind: String, key: String): InventoryRow?
+
+    @Query("SELECT COALESCE(MAX(position), -1) + 1 FROM stock WHERE area = :area AND kind = :kind")
+    abstract suspend fun nextPosition(area: String, kind: String): Int
+
+    @Query("UPDATE stock_revision SET revision = revision + 1 WHERE area = :area AND kind = :kind")
+    abstract suspend fun raiseRevision(area: String, kind: String): Int
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    abstract suspend fun firstRevision(row: InventoryRevision)
+
+    @Query("SELECT revision FROM stock_revision WHERE area = :area AND kind = :kind")
+    abstract fun observeRevision(area: String, kind: String): Flow<Long?>
+
+    private suspend fun bump(area: String, kind: String) {
+        if (raiseRevision(area, kind) == 0) firstRevision(InventoryRevision(area, kind, 1))
+    }
+
+    /** All or nothing: a reader never sees a half-replaced list. The revision moves only when a row differs. */
     @Transaction
     open suspend fun replace(area: String, kind: String, rows: List<InventoryRow>, state: Long?) {
+        val changed = read(area, kind) != rows
         deleteList(area, kind)
         addOne(rows)
+        if (changed) {
+            deleteGramsList(area, kind)
+            indexed(rows)
+        }
         if (state != null) setStatus(InventoryStatus(area, kind, state))
+        if (changed) bump(area, kind)
+    }
+
+    /** One row in place; see LocalInventory.upsertOne. */
+    @Transaction
+    open suspend fun upsertOne(area: String, kind: String, key: String, row: InventoryRow?, replaces: String?, state: Long?) {
+        val old = one(area, kind, key)
+        var changed = false
+        if (replaces != null && one(area, kind, replaces) != null) {
+            deleteKeys(area, kind, listOf(replaces))
+            deleteGramsKeys(area, kind, listOf(replaces))
+            changed = true
+        }
+        if (row == null) {
+            if (old != null) deleteKeys(area, kind, listOf(key))
+            changed = changed || old != null
+        } else {
+            val placed = row.copy(position = old?.position ?: nextPosition(area, kind))
+            if (placed != old) upsert(placed)
+            changed = changed || placed != old
+        }
+        if (row == null || row.searchText != old?.searchText) {
+            deleteGramsKeys(area, kind, listOf(key))
+            row?.let { indexed(listOf(it)) }
+        }
+        if (state != null) setStatus(InventoryStatus(area, kind, state))
+        if (changed) bump(area, kind)
     }
 
     /**
@@ -164,6 +249,11 @@ internal abstract class InventoryDao {
         val (known, fresh) = newValue.filter { old[it.key] != it }.partition { it.key in old }
         if (known.isNotEmpty()) refresh(known)
         if (fresh.isNotEmpty()) addOne(fresh)
+        val search = known.filter { it.searchText != old[it.key]?.searchText }
+        val dropped = gone + search.map { it.key }
+        if (dropped.isNotEmpty()) deleteGramsKeys(area, kind, dropped.toList())
+        indexed(search + fresh)
+        if (gone.isNotEmpty() || known.isNotEmpty() || fresh.isNotEmpty()) bump(area, kind)
     }
 
     @Query("DELETE FROM stock WHERE area != :area")
@@ -172,6 +262,12 @@ internal abstract class InventoryDao {
     @Query("DELETE FROM stock_state WHERE area != :area")
     abstract suspend fun deleteOtherStates(area: String)
 
+    @Query("DELETE FROM stock_revision WHERE area != :area")
+    abstract suspend fun deleteOtherRevisions(area: String)
+
+    @Query("DELETE FROM stock_revision")
+    abstract suspend fun emptyRevisions()
+
     @Query("DELETE FROM stock")
     abstract suspend fun emptyRows()
 
@@ -179,8 +275,9 @@ internal abstract class InventoryDao {
     abstract suspend fun emptyStates()
 }
 
-/** The query of [InventoryDao.filter] and [InventoryDao.observeFilter]. */
+/** The query of [InventoryDao.filter] and [InventoryDao.observeFilter]; [grams] narrows by the index first. */
 private const val FILTER = """SELECT * FROM stock WHERE area = :area AND kind = :kind
+        AND (:grams IS NULL OR `key` IN (SELECT `key` FROM stock_grams WHERE stock_grams MATCH :grams AND area = :area AND kind = :kind))
         AND (:search IS NULL OR searchText LIKE :search ESCAPE '\')
         AND (:theme IS NULL OR theme = :theme) AND (:storageLocation IS NULL OR storageLocation = :storageLocation)
         AND (:color IS NULL OR color = :color) AND (:category IS NULL OR category = :category)
@@ -238,7 +335,13 @@ internal interface HeldDao {
  * the schema from core-offline/schemas: the outbox carries changes that exist only
  * here — a destructive fresh start would lose them.
  */
-@Database(entities = [InventoryRow::class, InventoryStatus::class, OutboxRow::class, HeldRow::class], version = 6, exportSchema = true)
+@Database(
+    entities = [
+        InventoryRow::class, InventoryStatus::class, OutboxRow::class, HeldRow::class, InventoryRevision::class, InventoryGrams::class,
+    ],
+    version = 7,
+    exportSchema = true,
+)
 internal abstract class InventoryDatabase : RoomDatabase() {
     abstract fun stock(): InventoryDao
     abstract fun outbox(): OutboxDao
@@ -248,7 +351,8 @@ internal abstract class InventoryDatabase : RoomDatabase() {
         const val NAME = "bestand.db"
 
         /** All migrations, in the order of the versions. */
-        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+        val MIGRATIONS: Array<Migration> =
+            arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
 
         /**
          * Room closes the database once nothing has used it for [autoCloseMs]; with auto-close on, Room also
@@ -372,6 +476,31 @@ internal val MIGRATION_5_6 = object : Migration(5, 6) {
         }
     }
 }
+
+/**
+ * 6 → 7: the revision marks (OfflineStore.altered) and the search index (SearchGrams.kt). The index is filled from
+ * the rows already stored, so an offline search keeps finding them before the next sync.
+ */
+internal val MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `stock_revision` (`area` TEXT NOT NULL, `kind` TEXT NOT NULL, " +
+                "`revision` INTEGER NOT NULL, PRIMARY KEY(`area`, `kind`))"
+        )
+        db.execSQL(GRAMS_TABLE_7)
+        val rows = mutableListOf<Array<String>>()
+        db.query("SELECT area, kind, `key`, searchText FROM `stock` WHERE length(searchText) >= 3").use { c ->
+            while (c.moveToNext()) rows += Array(4) { c.getString(it) }
+        }
+        for ((area, kind, key, text) in rows) {
+            db.execSQL("INSERT INTO `stock_grams` (area, kind, `key`, grams) VALUES (?, ?, ?, ?)", arrayOf<Any>(area, kind, key, searchGrams(text)))
+        }
+    }
+}
+
+/** Room's statement for the index table of version 7, literal: a later change to the entity must not alter it. */
+internal const val GRAMS_TABLE_7 = "CREATE VIRTUAL TABLE IF NOT EXISTS `stock_grams` USING FTS4(`area` TEXT NOT NULL, " +
+    "`kind` TEXT NOT NULL, `key` TEXT NOT NULL, `grams` TEXT NOT NULL, notindexed=`area`, notindexed=`kind`, notindexed=`key`)"
 
 /** The `fassung` of a stored row, 1 without it; null if the text is no JSON object (it stays for the reader to judge). */
 internal fun storedShape(content: String): Int? = runCatching {

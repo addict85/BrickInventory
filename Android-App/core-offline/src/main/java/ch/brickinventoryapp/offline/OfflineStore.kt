@@ -32,6 +32,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -384,12 +385,18 @@ public class OfflineStore(
     }.distinctUntilChanged().flowOn(background)
 
     /**
-     * Every later change to one of the [slots] — for key figures the
-     * server calculates over these lists. The store is the source: what it does not
-     * change triggers nothing.
+     * Every later change to one of the [slots] — for key figures the server calculates over these lists. It watches
+     * the lists' revision marks, not the lists: decoding thousands of rows per write only to compare them cost more
+     * than the refresh it triggers.
      */
-    public fun altered(vararg slots: Domain<*>): Flow<Unit> =
-        merge(*slots.map { f -> observe(f).map { it.list }.distinctUntilChanged().drop(1).map { } }.toTypedArray())
+    @OptIn(ExperimentalCoroutinesApi::class)
+    public fun altered(vararg slots: Domain<*>): Flow<Unit> = current.flatMapLatest { areaId ->
+        if (areaId == null) {
+            emptyFlow()
+        } else {
+            merge(*slots.map { f -> stock.observeRevision(areaId, f.kind).distinctUntilChanged().drop(1) }.toTypedArray())
+        }
+    }.map { }
 
     public suspend fun <T : Any> read(domain: Domain<T>): Local<T>? {
         val areaId = area() ?: return null
@@ -425,11 +432,11 @@ public class OfflineStore(
         stock.cleanOther(area)
         lists.lock(area, domain.kind).withLock {
             val key = domain.key(item)
-            val others = lists.decode(domain, stock.read(area, domain.kind)).list
-                .filterNot { domain.key(it) == key || domain.key(it) == replaces }
             var row = listOf(item)
             for (w in outbox.all(area).map { it.editing }.filter { it.kind == domain.kind }) row = domain.apply(row, w)
-            stock.replace(area, domain.kind, lists.encode(domain, others + row.filter { domain.key(it) == key }), clock())
+            // One row written, the others neither read nor decoded: a set list of thousands stays untouched.
+            val kept = lists.encode(domain, row.filter { domain.key(it) == key }).firstOrNull()
+            stock.upsertOne(area, domain.kind, key, kept, replaces?.takeIf { it != key }, clock())
         }
     }
 
