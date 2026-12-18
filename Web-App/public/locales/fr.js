@@ -592,6 +592,7 @@ window.I18N_FR = {
   'detail.alert_below': 'descend sous',
   'detail.alert_above': 'monte au-dessus de',
   'detail.section_prices': 'Prix',
+  'detail.section_overview': 'Aperçu',
   'detail.alert_saved_below': 'Enregistré : tu seras prévenu quand le prix descend sous {price}.',
   'detail.alert_saved_above': 'Enregistré : tu seras prévenu quand le prix monte au-dessus de {price}.',
   'detail.alert_removed': 'Alerte de prix supprimée.',

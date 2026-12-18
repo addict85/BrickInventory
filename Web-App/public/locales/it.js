@@ -590,6 +590,7 @@ window.I18N_IT = {
   'detail.alert_below': 'scende sotto',
   'detail.alert_above': 'sale sopra',
   'detail.section_prices': 'Prezzi',
+  'detail.section_overview': 'Panoramica',
   'detail.alert_saved_below': 'Salvato: verrai avvisato quando il prezzo scende sotto {price}.',
   'detail.alert_saved_above': 'Salvato: verrai avvisato quando il prezzo sale sopra {price}.',
   'detail.alert_removed': 'Avviso di prezzo rimosso.',

@@ -13,7 +13,7 @@
  *   D  the alias table removed from router.js → red: “old paths still open their view”
  *      (12.12.2026: also without its entry `einstellungen`, red at “#/einstellungen → settings”)
  *   E  the toggle next to required-new removed → red: “password fields can be revealed”
- *   F  btn-md back inside the “Weitere Aktionen” menu → red: “the delete button is visible in the detail”
+ *   F  (18.12.) btn-md back in the footer outside “Weitere Aktionen” → red: “deleting waits in More actions …”
  *   G  acquisitionPrice() returns '' for a missing price again → red: “unknown purchase price”
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
@@ -109,7 +109,7 @@ test('UX details', { timeout: 240_000 }, async t => {
     assert.match(d, /^M19 21l-7-4-7 4V5/, 'bookmark, not star');
   });
 
-  await t.test('the delete button is visible in the detail, unknown purchase price', async () => {
+  await t.test('deleting waits in More actions, unknown purchase price', async () => {
     await db.run(`INSERT INTO sets (user_id, set_number) VALUES ($1, '10294-1') ON CONFLICT DO NOTHING`, [uid]);
     await db.run(
       `INSERT INTO set_acquisitions (user_id, set_number, quantity, purchase_price, condition) VALUES ($1,'10294-1',1,NULL,'N')`,
@@ -123,8 +123,8 @@ test('UX details', { timeout: 240_000 }, async t => {
       return { inMenu: !!del.closest('details'), visible: del.getClientRects().length > 0,
         price: document.getElementById('m-acq-summary')?.textContent || '' };
     })()`);
-    assert.equal(r.inMenu, false, 'the delete button is visible in the detail');
-    assert.equal(r.visible, true);
+    assert.equal(r.inMenu, true, 'deleting stands openly in the footer');
+    assert.equal(r.visible, false);
     assert.match(r.price, /Kaufpreis unbekannt/, 'unknown purchase price');
   });
 });

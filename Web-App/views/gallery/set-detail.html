@@ -1,18 +1,25 @@
 <div class="ovl" id="set-modal" role="dialog" aria-modal="true" aria-labelledby="m-tit">
   <div class="modal">
     <div class="mhd"><div><h2 class="mtit" id="m-tit">Set</h2><div class="msubtitle" id="m-subtitle"></div></div><button class="btn bs btn-sm" data-click="closeModal" data-dialog-close aria-label="Schliessen" data-i18n="common.close" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></div>
-    <div class="m-header">
-      <div class="m-links">
-        <button type="button" class="zoom-button" aria-label="Bild vergrössern" data-i18n="common.zoom_image" data-i18n-attr="aria-label" data-zoom-click="openImageLightboxFromEl" aria-hidden="true" disabled><img id="m-img" alt="" class="mimg zoombar" data-orig="/assets/set-placeholder.svg" /></button>
-        <div id="m-det-links"></div>
+    <!-- Overview, prices and instructions as three sections that fold away, so the dialog stays readable
+         (js/set-detail.js remembers which are open). -->
+    <details class="m-section" id="m-sec-overview" data-section="overview" open>
+      <summary class="m-section-title"><span data-i18n="detail.section_overview">Übersicht</span></summary>
+      <div class="m-header">
+        <div class="m-links">
+          <button type="button" class="zoom-button" aria-label="Bild vergrössern" data-i18n="common.zoom_image" data-i18n-attr="aria-label" data-zoom-click="openImageLightboxFromEl" aria-hidden="true" disabled><img id="m-img" alt="" class="mimg zoombar" data-orig="/assets/set-placeholder.svg" /></button>
+          <div id="m-det-links"></div>
+        </div>
+        <div id="m-det"></div>
       </div>
-      <div id="m-det"></div>
-    </div>
-    <!-- Overview above; prices and instructions fold away so the dialog stays readable (js/set-detail.js
-         remembers which are open). -->
+    </details>
     <details class="m-section" id="m-sec-prices" data-section="prices" open>
       <summary class="m-section-title"><span data-i18n="detail.section_prices">Preise</span></summary>
-      <div id="m-alert"></div>
+      <!-- The alert is set rarely: folded, with its state in the summary (js/set-detail.js). -->
+      <details class="m-alert-fold" id="m-alert-fold" data-owner-only>
+        <summary><span data-i18n="detail.alert">Preisalarm</span> <span class="text-mut" id="m-alert-summary"></span></summary>
+        <div id="m-alert"></div>
+      </details>
       <div class="space-top-075" id="m-price-chart">
         <h3 class="area-title space-bottom-4" data-i18n="detail.price_history">Preisverlauf</h3>
         <div class="sparkline-wrap" id="m-sparkline-content"></div>
@@ -24,15 +31,15 @@
     </details>
     <!-- No purchase links here … -->
     <div class="mfooter spread flex-wrap gap-8" data-owner-only>
-      <!-- Deleting stands visible, as in the app: it goes to the trash with "Undo", so it needs no
-         hiding; the rarer re-import waits behind "More actions". -->
+      <!-- Deleting waits behind "More actions" with the re-import, as in the app: a page that is mostly
+           read should not show it as its only action. -->
       <details class="more-menu v-more open-up">
         <summary class="btn bs" data-i18n="common.more_actions" data-ico="menu">Weitere Aktionen</summary>
         <div class="more-list">
       <button class="btn bs" type="button" data-click="reimportOpenSetParts"><svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg><span data-i18n="detail.reimport_parts">Teile neu importieren</span></button>
+      <button class="btn bd" id="btn-md" data-writing aria-label="Set löschen" data-i18n="detail.delete" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-delete"/></svg><span data-i18n="common.delete">Löschen</span></button>
         </div>
       </details>
-      <button class="btn bd" id="btn-md" data-writing aria-label="Set löschen" data-i18n="detail.delete" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-delete"/></svg><span data-i18n="common.delete">Löschen</span></button>
     </div>
   </div>
 </div>

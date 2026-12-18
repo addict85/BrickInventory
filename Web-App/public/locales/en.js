@@ -613,6 +613,7 @@ window.I18N_EN = {
   'detail.alert_below': 'falls below',
   'detail.alert_above': 'rises above',
   'detail.section_prices': 'Prices',
+  'detail.section_overview': 'Overview',
   'detail.alert_saved_below': 'Saved: you will be told when the price falls below {price}.',
   'detail.alert_saved_above': 'Saved: you will be told when the price rises above {price}.',
   'detail.alert_removed': 'Price alert removed.',

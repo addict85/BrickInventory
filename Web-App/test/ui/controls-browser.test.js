@@ -68,8 +68,9 @@ test('operation: focus, target sizes, hover, login mask', { timeout: 240_000 }, 
   });
 
   await t.test('Escape in the confirmation dialog: focus back on the delete button', async () => {
-    // Delete stands openly in the dialog's footer, outside "more actions": the focus returns to it.
-    await b.evaluate(`document.getElementById('btn-md').focus(); document.getElementById('btn-md').click(); true`);
+    // Delete sits in the open "more actions" menu: the focus returns to it.
+    await b.evaluate(`(() => { document.querySelector('#set-modal details.more-menu').open = true;
+      document.getElementById('btn-md').focus(); document.getElementById('btn-md').click(); return true; })()`);
     await until(`document.getElementById('confirm-modal').classList.contains('open')`, 'Confirmation');
     await printEscape();
     assert.equal(await b.evaluate(`document.getElementById('confirm-modal').classList.contains('open')`), false);
@@ -81,9 +82,8 @@ test('operation: focus, target sizes, hover, login mask', { timeout: 240_000 }, 
   });
   await t.test('Escape with a collapsed menu: focus on more actions', async () => {
     // A trigger inside "more actions" (as Remove in the wanted detail): the menu collapses on
-    // choosing, so the focus goes to its summary. Here the delete button is moved into the menu.
-    await b.evaluate(`(() => { const m = document.querySelector('#set-modal details.more-menu');
-      m.querySelector('.more-list').append(document.getElementById('btn-md')); m.open = true;
+    // choosing, so the focus goes to its summary.
+    await b.evaluate(`(() => { const m = document.querySelector('#set-modal details.more-menu'); m.open = true;
       document.getElementById('btn-md').focus(); document.getElementById('btn-md').click(); return true; })()`);
     await until(`document.getElementById('confirm-modal').classList.contains('open')`, 'Confirmation');
     await b.evaluate(`document.querySelector('#set-modal details.more-menu').open = false; true`);
@@ -91,7 +91,6 @@ test('operation: focus, target sizes, hover, login mask', { timeout: 240_000 }, 
     const onSummary = await b.evaluate(
       `document.activeElement === document.querySelector('#set-modal details.more-menu > summary')`,
     );
-    await b.evaluate(`document.querySelector('#set-modal .mfooter').append(document.getElementById('btn-md')); true`);
     assert.equal(onSummary, true, `Focus on ${await focused()}`);
   });
   await printEscape();

@@ -620,6 +620,7 @@ window.I18N_DE = {
   'detail.alert_below': 'fällt unter',
   'detail.alert_above': 'steigt über',
   'detail.section_prices': 'Preise',
+  'detail.section_overview': 'Übersicht',
   'detail.alert_saved_below': 'Gespeichert: Meldung, wenn der Preis unter {price} fällt.',
   'detail.alert_saved_above': 'Gespeichert: Meldung, wenn der Preis über {price} steigt.',
   'detail.alert_removed': 'Preisalarm entfernt.',
