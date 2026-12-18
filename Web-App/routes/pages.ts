@@ -8,7 +8,7 @@ import { loginOrGuest, sendSharePage } from '../src/shares/http';
 import type { Services } from '../src/services';
 
 export function buildPagesRouter(
-  d: Pick<Services, 'account' | 'login' | 'accesses' | 'profile' | 'images' | 'shares' | 'config'>,
+  d: Pick<Services, 'account' | 'login' | 'accesses' | 'profile' | 'images' | 'imageMisses' | 'shares' | 'config'>,
 ) {
   const router = express.Router();
   const { requireSessionOrTokenForFiles, inboundLock } = guardFor(d);

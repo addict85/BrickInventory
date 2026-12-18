@@ -211,7 +211,7 @@ export async function rescheduleJobs(k: ManagementContext) {
  * are counted as well. */
 export async function queueCatalogImages(kx: ManagementContext, allAgain: boolean) {
   const toForgotten = await (allAgain ? kx.management.setImageMisses() : kx.management.setImageMissesWithout404());
-  const discarded = toForgotten.length ? await kx.images.forgetMissing(toForgotten.map(r => r.cache_key)) : 0;
+  const discarded = toForgotten.length ? await kx.imageMisses.forgetMissing(toForgotten.map(r => r.cache_key)) : 0;
   // What is already finished is not queued again.
   const present: Set<string> = new Set();
   try {
@@ -267,7 +267,7 @@ export async function forgetImageMisses(
   const v = k.management;
   const key = sets?.length ? sets.map(sn => `set:${sn}`) : (await v.setImageMisses()).map(r => r.cache_key);
   if (previews) key.push(...(await v.thumbnailImageMisses()).map(r => r.cache_key));
-  return key.length ? k.images.forgetMissing(key) : 0;
+  return key.length ? k.imageMisses.forgetMissing(key) : 0;
 }
 
 export function serverLogSince(k: ManagementContext, minutes: number) {

@@ -63,6 +63,7 @@ const ACCOUNT_KERNEL = ['context', 'readPort', 'accountNotice', 'accountLock', '
  * scripts/checks/check-facade-width.js. They share context and repositories with the root of their area;
  * the root's area.ts assembles them, the rest reaches each through its index.ts. */
 const SUB_AREAS = {
+  'src/images': ['misses'],
   'src/management': ['setup'],
 };
 

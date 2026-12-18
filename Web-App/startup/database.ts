@@ -161,6 +161,6 @@ export async function prepareDatabase(db: Db, d: Services, o: { jobs?: boolean }
     await legacyStockUpgrade(d);
     await keySwitch(d);
   }
-  await d.images.startImageGapScan();
+  await d.imageMisses.startImageGapScan();
   await d.images.startImageDemand();
 }

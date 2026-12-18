@@ -2,7 +2,7 @@
  * startup/, which mounts them; router factories narrow it with Pick<>. */
 import type { JobsServices } from './jobQueue';
 import type { InventoryServices } from './inventory';
-import type { ImagesServices } from './images';
+import type { ImagesServices, ImageMissesServices } from './images';
 import type { ThrottleServices } from './throttle';
 import type { SettingsServices } from './settings';
 import type { MinifigsServices } from './minifigs';
@@ -54,6 +54,7 @@ export interface Services {
   idempotency: IdempotencyServices;
   externalSources: ExternalSourcesServices;
   images: ImagesServices;
+  imageMisses: ImageMissesServices;
   catalog: CatalogServices;
   catalogSync: CatalogSyncServices;
   instructions: InstructionsServices;

@@ -13,7 +13,7 @@ import type { CatalogServices } from '../catalog';
 import type { CatalogSyncServices } from '../catalogSync';
 import type { InstructionsServices } from '../instructions';
 import type { ExternalSourcesServices } from '../externalSources';
-import type { ImagesServices } from '../images';
+import type { ImageMissesServices, ImagesServices } from '../images';
 import type { FinancesServices } from '../finances';
 import type { InventoryServices } from '../inventory';
 import type { SetsServices } from '../sets';
@@ -34,6 +34,7 @@ export interface ManagementDependencies {
   instructions: InstructionsServices;
   externalSources: ExternalSourcesServices;
   images: ImagesServices;
+  imageMisses: ImageMissesServices;
   finances: FinancesServices;
   inventory: InventoryServices;
   sets: SetsServices;

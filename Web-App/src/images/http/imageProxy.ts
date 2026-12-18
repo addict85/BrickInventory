@@ -23,11 +23,12 @@ import { IMAGE_HEADERS, IMAGE_HEADERS_WITHOUT_REFERER } from '../../externalSour
 import zlib from 'node:zlib';
 import { setImageComplete } from '../setImages';
 import { urlOrNull } from '../../infra/validate';
-import type { ImagesServices } from '../area';
+import type { ImageMissesServices, ImagesServices } from '../area';
 
 /** What the proxy needs from the application: catalog (cache, preview, reservation) and account (login, tick). */
 export interface ImageServices {
   images: ImagesServices;
+  imageMisses: ImageMissesServices;
   account: AccountServices;
 }
 /** 20 MB, because large set images would otherwise never land in memory completely. */
@@ -106,7 +107,7 @@ async function fromCdn(
 /** Remember ONLY 404: with a tile wall, 403 is often just throttling. 404 is information,
  * not an error: as `error` it would clog the log. */
 function noteCdnRefusal(d: ImageServices, status: number, url: string, cacheKey: string): void {
-  if (status === 404) d.images.rememberMissing(cacheKey);
+  if (status === 404) d.imageMisses.rememberMissing(cacheKey);
   if (status === 404) imgProxyFailures.notFound++;
   else imgProxyFailures.other++;
   imgProxyFailures.lastError = `HTTP ${status} — ${url}`;
@@ -340,8 +341,8 @@ export async function passThroughImage(d: ImageServices, req: Request, res: Resp
   if (!originalMissing && (await fromCache())) return;
 
   // The flag (one hour) spares the CDN the question on every page view.
-  if (d.images.isKnownMissing(cacheKey) && (await spare())) return;
-  if (d.images.isKnownMissing(cacheKey)) return sendPlaceholder(res);
+  if (d.imageMisses.isKnownMissing(cacheKey) && (await spare())) return;
+  if (d.imageMisses.isKnownMissing(cacheKey)) return sendPlaceholder(res);
 
   const release = await queueForCdnFetch(proxyUserId);
   if (!release) {

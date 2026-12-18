@@ -145,7 +145,7 @@ function buildFoundation(db: Db, { imageWorker, sources, config, clock }: Assign
     { db, clock, settings, jobQueue, spare: sources },
     show('externalSources'),
   );
-  const images = createImages(
+  const { images, imageMisses } = createImages(
     {
       db,
       clock,
@@ -156,7 +156,7 @@ function buildFoundation(db: Db, { imageWorker, sources, config, clock }: Assign
       imageWorker,
       readContract: { ...wantedRead, CDN_FOR_IMAGE_MASTER: catalogRead.CDN_FOR_IMAGE_MASTER },
     },
-    show('images'),
+    show,
   );
   const catalog = createCatalog(
     { db, clock, settings, household, externalSources, images, readContract: { ...inventoryRead, ...setsRead } },
@@ -170,6 +170,7 @@ function buildFoundation(db: Db, { imageWorker, sources, config, clock }: Assign
       jobQueue,
       externalSources,
       images,
+      imageMisses,
       catalog,
       readContract: { ...inventoryRead, ...wantedRead },
     },
@@ -198,6 +199,7 @@ function buildFoundation(db: Db, { imageWorker, sources, config, clock }: Assign
     idempotency,
     externalSources,
     images,
+    imageMisses,
     catalog,
     catalogSync,
     instructions,
@@ -208,8 +210,8 @@ function buildAreas(db: Db, components: Assigned): Services {
   const show = inspectIn(components.contexts);
   const foundation = buildFoundation(db, components, show);
   const { throttle, settings, mail, jobQueue, household, factors } = foundation;
-  const { account, accountAdmin, idempotency, externalSources, images, catalog, catalogSync, instructions } =
-    foundation;
+  const { account, accountAdmin, idempotency, externalSources, images, imageMisses, catalog, catalogSync } = foundation;
+  const { instructions } = foundation;
   const { config, clock } = components;
   // The finances read the inventory and the wanted list through the owners' own repositories.
   const financeReadModel = (d: DbInterface) => ({ ...inventoryFinanceReadModel(d), ...wantedFinanceReadModel(d) });
@@ -288,6 +290,7 @@ function buildAreas(db: Db, components: Assigned): Services {
       instructions,
       externalSources,
       images,
+      imageMisses,
       finances,
       inventory,
       sets,

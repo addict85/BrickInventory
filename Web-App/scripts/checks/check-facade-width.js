@@ -23,7 +23,6 @@ const WIDER = {
   'src/inventory/area.ts': 40, // storage, trash and write paths share the inventory lock
   'src/finances/area.ts': 38, // valuation, price lookups and their caches share the calculation layers
   'src/shares/area.ts': 38, // the owner side plus one reader per guest view
-  'src/images/area.ts': 31, // image cache, worker and catalog images share the fetch budget
 };
 
 /** @param {any} node @returns {any} the expression without parentheses and type assertions */
