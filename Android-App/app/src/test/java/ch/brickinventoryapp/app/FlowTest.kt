@@ -9,12 +9,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -226,15 +228,20 @@ class FlowTest {
         }
         compose.waitUntil(10_000) { vm.setDetailState.value.setDetail != null }
         val name = vm.setDetailState.value.setDetail?.name ?: Examples.SET
-        val trash = compose.onNodeWithContentDescription(ctx.getString(R.string.cd_set_delete, name))
-        trash.performClick()
+        // Deleting sits in the overflow menu of the bar, not as an icon of its own.
+        compose.onAllNodesWithContentDescription(ctx.getString(R.string.cd_set_delete, name)).assertCountEquals(0)
+        val trash = {
+            compose.onNodeWithContentDescription(ctx.getString(R.string.set_detail_menu_cd, name)).performClick()
+            compose.onNodeWithText(ctx.getString(R.string.cd_set_delete, name)).performClick()
+        }
+        trash()
         compose.waitForIdle()
         assertEquals("with undo marked right away", listOf(Examples.SET), deleted)
         compose.onNode(androidx.compose.ui.test.isDialog()).assertDoesNotExist()
 
         undo = false
         compose.waitForIdle()
-        trash.performClick()
+        trash()
         compose.waitForIdle()
         assertEquals("without undo only after the confirmation", 1, deleted.size)
         compose.onNode(androidx.compose.ui.test.isDialog()).assertExists()

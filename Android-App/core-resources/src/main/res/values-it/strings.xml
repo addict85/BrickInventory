@@ -1131,6 +1131,7 @@
     <string name="common_no_results">Nessun risultato</string>
     <string name="common_no_results_hint">Allarga la ricerca o il filtro.</string>
     <string name="cd_set_delete">Elimina %1$s</string>
+    <string name="set_detail_menu_cd">Altre azioni per %1$s</string>
     <string name="settings_light_fixed">Questo tema è sempre scuro; chiaro/scuro qui non ha effetto.</string>
     <string name="vouchers_cd_menu">Azioni per il buono %1$s</string>
     <string name="vouchers_menu_balance">Verifica il saldo presso LEGO</string>

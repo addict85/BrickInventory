@@ -1131,6 +1131,7 @@
     <string name="common_no_results">Rien trouvé</string>
     <string name="common_no_results_hint">Élargis la recherche ou le filtre.</string>
     <string name="cd_set_delete">Supprimer %1$s</string>
+    <string name="set_detail_menu_cd">Autres actions pour %1$s</string>
     <string name="settings_light_fixed">Ce thème est toujours sombre ; clair/sombre n’a pas d’effet ici.</string>
     <string name="vouchers_cd_menu">Actions pour le bon %1$s</string>
     <string name="vouchers_menu_balance">Vérifier le solde chez LEGO</string>

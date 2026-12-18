@@ -1102,6 +1102,7 @@
     <string name="common_no_results">Nichts gefunden</string>
     <string name="common_no_results_hint">Suche oder Filter lockern.</string>
     <string name="cd_set_delete">%1$s löschen</string>
+    <string name="set_detail_menu_cd">Weitere Aktionen für %1$s</string>
     <string name="settings_light_fixed">Dieses Farbschema ist immer dunkel; Hell/Dunkel wirkt hier nicht.</string>
     <string name="vouchers_cd_menu">Aktionen für Gutschein %1$s</string>
     <string name="vouchers_menu_balance">Guthaben bei LEGO abfragen</string>

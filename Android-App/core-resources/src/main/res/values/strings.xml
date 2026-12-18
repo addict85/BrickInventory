@@ -1126,6 +1126,7 @@
     <string name="common_no_results">Nothing found</string>
     <string name="common_no_results_hint">Loosen the search or the filter.</string>
     <string name="cd_set_delete">Delete %1$s</string>
+    <string name="set_detail_menu_cd">More actions for %1$s</string>
     <string name="settings_light_fixed">This colour scheme is always dark; light/dark has no effect here.</string>
     <string name="vouchers_cd_menu">Actions for voucher %1$s</string>
     <string name="vouchers_menu_balance">Check balance with LEGO</string>
