@@ -940,7 +940,8 @@ Ablauf und API: `docs/sharing.md`. Code: `src/shares/`, Migration `0156-shares.s
   kein Token, sondern ein versiegelter Verweis, den der Server nur einmal und zwei Minuten lang
   gegen den Token tauscht (`src/shares/handoff.ts`); die Freigabe gehört danach dem ersten Gerät,
   das ihren Code bestätigt (`share_bound_elsewhere`). Die App prüft Host (ohne userinfo), Port und Token-Form und spricht nur `https`;
-  mit `fp` pinnt sie die Wurzel wie bei der QR-Kopplung, sonst gilt das Systemvertrauen.
+  mit `fp` pinnt sie die Wurzel wie bei der QR-Kopplung, sonst gilt das Systemvertrauen, und ein Name, der
+  auf eine private, Loopback- oder Link-Local-Adresse auflöst, wird abgelehnt (`PublicOnlyDns`).
   Ein Link wählt seinen Server frei und kann über einer laufenden Kontositzung ankommen: Ist der
   Host weder der eigene Server des Kontos noch der einer gespeicherten Freigabe noch schon
   bestätigt, nennt der Code-Schritt ihn zuerst als «Fremder Server» und schickt nichts vor dem Ja
