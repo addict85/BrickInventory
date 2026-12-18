@@ -6,7 +6,7 @@ und misst die Endpunkte, die eine Sitzung wirklich berührt:
 
 ```sh
 npm run build
-TEST_DATABASE_URL=postgres://…/lasttest npm run loadtest -- --users 20 --dauer 10
+TEST_DATABASE_URL=postgres://…/lasttest npm run loadtest -- --users 20 --dauer 10 [--budget]
 ```
 
 Die Ausgabe hat drei Teile:
@@ -14,8 +14,66 @@ Die Ausgabe hat drei Teile:
 1. **alone**: Median aus fünf Aufrufen ohne Nebenlast.
 2. **Database cost per request**: SQL-Anweisungen und aus dem Pool genommene
    Verbindungen je Anfrage (Mittel aus fünf). Diese Zahl hängt nicht von der Maschine ab
-   und ist der verlässliche Vergleich zwischen zwei Ständen.
+   und ist der verlässliche Vergleich zwischen zwei Ständen. Mit `--budget` vergleicht das
+   Skript sie mit `scripts/ops/loadtest-budget.json` und endet über dem Budget mit Code 1.
 3. **p50/p95/max** unter `--users` gleichzeitigen Nutzern.
+
+Nach dem Befüllen baut das Skript die Teilezusammenfassung so, wie es der Job
+`parts_summary` tut; Teile-Statistik und Teile-Liste lesen dann wie in einem echten Haushalt.
+
+## Leistungsbudget (seit 18.12.2026)
+
+`test/ops/loadtest-script-db.test.js` startet das Skript mit `--budget` (20 Sets, ein Nutzer,
+eine Sekunde). Rot wird der Test, wenn ein Endpunkt mehr Anweisungen oder Verbindungen je
+Anfrage braucht, als `loadtest-budget.json` erlaubt, oder ein Endpunkt dort fehlt. Die Zahlen
+hängen nicht von der Grösse der Sammlung ab (die Abfragen sind gebündelt), darum genügen 20 Sets.
+
+Die Budgets zählen den Eingang mit: Sitzung, Passwortwechsel, zweiter Faktor und Drossel nehmen
+vor jeder Route vier Verbindungen und rund zwölf Anweisungen. Jede Route liest in **einer**
+Transaktion, also ist das Verbindungsbudget überall 5. Ein Budget wird gesenkt, sobald eine
+Änderung billiger macht; erhöht nur mit Begründung in der Commit-Nachricht.
+
+## Runde 18.12.2026: Finanzen und Teile in einer Transaktion
+
+Umgestellt auf `readsTogether()`/`readTogether()` (`src/infra/area.ts`):
+Bewertung Sets, Teile- und Figurenbewertung, GuV, Finanzübersicht, Teile-Liste,
+Teile-Statistik, Teilefarben und -kategorien.
+
+Was dafür nötig war:
+
+- **BrickLink-Nummern** (`src/finances/calculation/blLookup.ts`): Die Merktabelle hielt den
+  Lader des ersten Aufrufers fest; der Lader kommt jetzt mit jedem Aufruf.
+- **Fehlende Preise melden** läuft in der Transaktion hinter einem Savepoint; GuV und
+  Übersicht bewerten Teile und Figuren nacheinander.
+- **Teile-Liste**: Die Prüfung auf fehlende BrickLink-Nummern lief nach jeder Seite über eine
+  eigene Verbindung; jetzt in der Transaktion und je Sicht höchstens alle fünf Minuten. Das
+  Nachladen übers Netz und die Rückfallquelle eines Sets laufen nach dem COMMIT.
+- **Teilezusammenfassung**: Der Neuaufbau ist ein Job (`parts_summary`, einer je Konto) und
+  schreibt nur geänderte Gruppen; kein `ANALYZE` mehr, dafür eigene autovacuum-Schwellen
+  (Migration 0197).
+
+Weniger Anweisungen in der Transaktion:
+
+- Kontowert und globaler Rückfall in einer Abfrage; die Bewertung liest Währung,
+  Preisführer, Sprache und Cache-Dauer zusammen, GuV Währung und Cache-Dauer.
+- Unter- und Hauptkonten des Haushalts in einer Abfrage.
+- GuV: Preis jetzt und erster Preis aus dem Verlauf in einer Abfrage.
+
+Erwartet je Anfrage (Eingang eingerechnet, vor der Messung geschätzt):
+
+| Endpunkt | Anweisungen 17.12. | erwartet | Verbindungen 17.12. | erwartet |
+|---|---:|---:|---:|---:|
+| Galerie (Seite 1) | 29 | ≈ 28 | 5 | 5 |
+| Minifiguren | 21 | ≈ 20 | 5 | 5 |
+| Teile-Liste | 32 | ≈ 20 | 8 | 5 |
+| Teile-Statistik | 38 | ≈ 20 | 10 | 5 |
+| Bewertung Sets | 78 | ≈ 23 | 18 | 5 |
+| GuV | 82 | ≈ 23 | 18 | 5 |
+| Finanzübersicht | 82 | ≈ 25 | 18 | 5 |
+
+Die Messung mit `--users 20 --dauer 10` steht noch aus; ihre Zahlen ersetzen diese Tabelle,
+und die Budgets in `loadtest-budget.json` werden auf das Gemessene plus eine Anweisung Spielraum
+gesetzt.
 
 ## Messung 17.12.2026 (Runde Performance)
 
@@ -60,6 +118,5 @@ der Stände; die Zeiten sind darum nur ein Anhalt, die Datenbankkosten oben der 
 | Teile-Liste | 2227 | 1750 | 907 | 1167 | 1165 | 6019 |
 | Finanzübersicht | 93 | 60 | 549 | 523 | 815 | 1275 |
 
-Eine Schwelle in der CI gibt es nicht: Kein Workflow führt den Lasttest aus, und die
-Zeiten auf geteilten Läufern streuen wie oben. `test/ops/loadtest-script-db.test.js` prüft
-nur, dass das Skript durchläuft und die Kosten je Anfrage ausgibt.
+Für die Zeiten gibt es keine Schwelle in der CI: Sie streuen auf geteilten Läufern wie oben.
+Die Datenbankkosten je Anfrage dagegen prüft seit dem 18.12.2026 das Leistungsbudget (oben).
