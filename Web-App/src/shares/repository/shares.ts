@@ -222,12 +222,6 @@ export async function logAccess(
   client: string,
   keep: number,
 ): Promise<void> {
-  await db.run('INSERT INTO share_access_log (share_id, event, client) VALUES ($1, $2, $3)', [shareId, event, client]);
-  await db.run(
-    `DELETE FROM share_access_log WHERE share_id = $1 AND event = $3 AND id NOT IN
-       (SELECT id FROM share_access_log WHERE share_id = $1 AND event = $3
-         ORDER BY occurred_at DESC, id DESC LIMIT $2)`,
-    [shareId, keep, event],
-  );
-  if (event !== 'code_sent') await db.run('UPDATE shares SET last_opened_at = now() WHERE id = $1', [shareId]);
+  // Through the function (migration 0183): the web system role holds no rights on the log table.
+  await db.run('SELECT public.share_log_access($1, $2, $3, $4)', [shareId, event, client, keep]);
 }

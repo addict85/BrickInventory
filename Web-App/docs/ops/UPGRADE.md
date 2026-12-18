@@ -525,6 +525,12 @@ eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
   Die Verwaltung zeigt unter „Hintergrundarbeiten“, wie viele Zugänge noch ungebunden sind. Mit
   `REQUEST_PROOF_REQUIRED_FROM=off` bleibt alles wie bisher (der Start warnt), mit einem eigenen
   Tag gilt dieser. API-Tokens für eigene Skripte (`token-create`) fallen darunter.
+<a id="web-systemrolle-ohne-bypass"></a>
+- **Web-Systemrolle ohne `BYPASSRLS` (Dezember 2026, Migration 0183):** `db-grants` setzt die Rolle
+  `NOBYPASSRLS` und legt je gewährter Tabelle mit Zeilenschutz die Policy `system_web` an. Mit
+  `docker compose up -d` geschieht das von selbst (neues Datenbank-Image). Wer `postgres/app-role.sh`
+  von Hand fährt, ruft es nach den Migrationen erneut auf; sonst verweigert der Webprozess den Start
+  („the role for cross-account work is subject to row security“).
 <a id="zweiter-faktor-alle"></a>
 - **Zweiter Faktor für alle (Dezember 2026, Vorgabe für neue Installationen):** `.env.example`
   setzt `REQUIRE_SECOND_FACTOR=all`; wer `.env` daraus neu anlegt, verlangt damit für jedes Konto

@@ -107,7 +107,16 @@ Ein reiner Webprozess, dessen Systemrolle eine der drei Tabellen noch direkt
 erreicht, startet im Betrieb nicht (`checkWebSignInTables()`, Abhilfe:
 `app-role.sh` erneut, Dienst `db-grants`) — `system-role-web-db`.
 
-**Was weiter `BYPASSRLS` braucht, steht auf einer Liste.** Jeder Aufruf von
+**Die Web-Systemrolle hat kein `BYPASSRLS` mehr (0183).** `app-role.sh` setzt sie
+`NOBYPASSRLS` und gibt ihr auf jeder Tabelle mit Zeilenschutz, die `WEB_TABLES` ihr gewährt,
+genau eine benannte Policy `system_web` (`USING (true)`); auf allen anderen Tabellen gilt der
+Zeilenschutz auch für sie. Ein später von Hand vergebenes Tabellenrecht öffnet so keine Zeilen,
+und was die Rolle quer über Konten erreicht, steht in `pg_policies`. Das Freigabe-Protokoll
+(`share_access_log`) erreicht sie gar nicht mehr, nur über `share_log_access()` (eine Freigabe, ein
+Ereignis, Protokoll gekürzt). Der Start prüft, dass die Systemrolle eines Webprozesses diese Policy
+trägt (`systemFrameActs()`) — `system-role-web-db`.
+
+**Was quer über Konten geht, steht auf einer Liste.** Jeder Aufruf von
 `asSystem()`, `inSystemContext()` und `inSystemFrame()` steht mit Begründung je
 Datei in `Web-App/scripts/checks/system-frames.json`;
 `scripts/checks/check-system-frames.js` (`npm run lint`) lässt keinen neuen
@@ -116,8 +125,8 @@ gebundene Repository-Funktionen und gut 20 Rahmen im Code, vor allem Anmeldung,
 Registrierung und Verwaltung von Konten (`users` noch zeilenweise: Hash und
 Status zu einem Namen, Adresswechsel, Verwaltungsliste), Passkeys vor der
 Anmeldung, Geräteschlüssel, Freigaben, Haushalt, Auftragswarteschlange und
-Katalogpflege. `BYPASSRLS` der Web-Systemrolle bleibt deshalb; ein vollständiger
-Entzug hiesse, diese Pfade ebenfalls in Funktionen zu fassen (offen, siehe
+Katalogpflege. Diese Tabellen tragen deshalb die Policy `system_web`; sie ganz
+abzulösen hiesse, diese Pfade ebenfalls in Funktionen zu fassen (offen, siehe
 „Bekannte Restrisiken“).
 
 **`FORCE ROW LEVEL SECURITY` (0172).** Alle Tabellen mit Policies erzwingen den
@@ -1237,8 +1246,9 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
 
 ## Bekannte Restrisiken
 
-- **Web-Systemrolle mit `BYPASSRLS`:** Sitzungen und zweiter Faktor gehen seit
-  0171 nur über Funktionen; `users` (Hash und Status zu einem Namen,
+- **Web-Systemrolle quer über Konten:** Kein `BYPASSRLS` mehr (0183), aber auf den Tabellen
+  in `WEB_TABLES` mit Zeilenschutz eine Policy `system_web` ohne Bedingung. Sitzungen, zweiter
+  Faktor und Freigabe-Protokoll gehen nur über Funktionen; `users` (Hash und Status zu einem Namen,
   Adresswechsel, Verwaltung), `api_tokens`, `passkeys`, Geräteschlüssel,
   Freigaben und Auftragswarteschlange erreicht die Rolle weiter zeilenweise.
   Codeausführung im Web-Prozess liest damit weiterhin Passwort-Hashes und
