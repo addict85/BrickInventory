@@ -20,6 +20,23 @@ export async function userValue(
   return r?.value ?? null;
 }
 
+/** Per key the account's own value and the global one it falls back to, in one round trip, in the
+ * order asked. A `null` key reads only the global value. */
+export function ownAndGlobalValues(
+  db: DbInterface,
+  userId: number,
+  keys: readonly (string | null)[],
+  globalKeys: readonly string[],
+): Promise<Array<{ own: string | null; global: string | null }>> {
+  return db.all(
+    `SELECT (SELECT value FROM user_settings u WHERE u.user_id = $1 AND u.key = w.key) AS own,
+            (SELECT value FROM global_settings g WHERE g.key = w.global_key) AS global
+       FROM unnest($2::text[], $3::text[]) WITH ORDINALITY AS w(key, global_key, n)
+      ORDER BY w.n`,
+    [userId, keys, globalKeys],
+  );
+}
+
 export async function globalValue(db: DbInterface, key: string): Promise<string | null> {
   const r = await db.get<{ value: string }>('SELECT value FROM global_settings WHERE key = $1', [key]);
   return r?.value ?? null;

@@ -1,5 +1,5 @@
 import type { Db } from '../../db/database';
-import { bound, buildArea, type Inspect } from '../infra/area';
+import { bound, buildArea, readsTogether, type Inspect } from '../infra/area';
 import { Compartments } from '../infra/cache';
 import * as marketPrice from './marketPrice';
 import * as overview from './overview';
@@ -25,6 +25,7 @@ export function createFinances(a: Omit<FinancesDependencies, 'compartments'>, in
     { ...a, compartments: new Compartments() },
     (db: Db) => access(db, a.readModel),
     (k: FinancesContext) => ({
+      // The valuations read a dozen tables: in one transaction (one connection, one proof) per request.
       // The price alerts are services; the price run calls them via the context.
       priceAlert: {
         alarmTransfer: bound(k)(priceAlert.alarmTransfer),
@@ -48,15 +49,15 @@ export function createFinances(a: Omit<FinancesDependencies, 'compartments'>, in
       marketPriceWithOrigin: bound(k)(marketPrice.marketPriceWithOrigin),
       currentMinifigMarketPrice: bound(k)(marketPrice.currentMinifigMarketPrice),
       currentPartMarketPrice: bound(k)(marketPrice.currentPartMarketPrice),
-      financeOverview: bound(k)(overview.financeOverview),
+      financeOverview: bound(k)(readsTogether(overview.financeOverview)),
       priceHistorySet: bound(k)(priceHistory.priceHistorySet),
       priceHistoryPart: bound(k)(priceHistory.priceHistoryPart),
       priceHistoryMinifig: bound(k)(priceHistory.priceHistoryMinifig),
       deleteOldPrices: bound(k)(priceHistory.deleteOldPrices),
-      valueSets: bound(k)(valuationService.valueSets),
-      valueMinifigs: bound(k)(pieceValuation.valueMinifigs),
-      valueParts: bound(k)(pieceValuation.valueParts),
-      gainAndLoss: bound(k)(gainLossService.gainAndLoss),
+      valueSets: bound(k)(readsTogether(valuationService.valueSets)),
+      valueMinifigs: bound(k)(readsTogether(pieceValuation.valueMinifigs)),
+      valueParts: bound(k)(readsTogether(pieceValuation.valueParts)),
+      gainAndLoss: bound(k)(readsTogether(gainLossService.gainAndLoss)),
       setTiles: bound(k)(gainLossService.setTiles),
       setState: bound(k)(prices.conditionForSet),
       emptyPriceCache: bound(k)(prices.emptyPriceCache),

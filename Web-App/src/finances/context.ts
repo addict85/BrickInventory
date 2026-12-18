@@ -47,8 +47,7 @@ const holdingAccess = (db: Db, readModel: FinancesReadModelFor) => ({
     catalogFeatures: bound(db)(valuation.catalogFeatures),
   },
   profitLoss: {
-    latestMarketPrices: bound(db)(profitLoss.latestMarketPrices),
-    lastMarketPricesFromHistory: bound(db)(profitLoss.lastMarketPricesFromHistory),
+    marketPricesNowAndFirst: bound(db)(profitLoss.marketPricesNowAndFirst),
   },
   marketPrices: {
     setPriceFromCache: bound(db)(marketPrices.setPriceFromCache),
