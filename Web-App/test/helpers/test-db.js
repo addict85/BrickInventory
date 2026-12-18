@@ -10,6 +10,7 @@ const { Client } = require(path.join(__dirname, '..', '..', 'node_modules', 'pg'
 const { roles } = require('./roles');
 
 const [, , command, name, template] = process.argv;
+/** @param {string} s */
 const id = s => `"${String(s).replace(/"/g, '""')}"`;
 
 (async () => {

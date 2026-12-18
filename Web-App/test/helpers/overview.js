@@ -62,7 +62,7 @@ function overview(over = {}) {
       figs: { purchase: 9, value: 0 },
     },
     price_range: { min: 1611.25, avg: 1863.9, max: 2240.4 },
-    day_change: null,
+    day_change: /** @type {number | null} */ (null),
     chart: chart(over.chart),
     ...Object.fromEntries(Object.entries(over).filter(([k]) => k !== 'chart')),
   };

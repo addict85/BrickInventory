@@ -47,6 +47,7 @@ test('parts list against the database: pages, color filter and upper bound on bo
     SN = `PP${process.pid}-1`;
   await db.run('DELETE FROM users WHERE username=$1', [NAME]);
   const U = (await db.get(`INSERT INTO users (username,password_hash) VALUES ($1,'x') RETURNING id`, [NAME])).id;
+  /** @type {[string, number, string][]} */
   const PARTS = [
     ['pp1', 5, 'Rot'],
     ['pp2', 1, 'Blau'],
@@ -192,7 +193,10 @@ test('arguments from data-arg are treated as strings', async () => {
     assert.equal(d.getElementById('man-det-qty').value, '2');
     d.querySelector('[data-click="manQtyChange"][data-arg="1"]').click();
     assert.ok(await waitFor(() => calls.some(a => a.method === 'PUT' && a.url.includes('/v2/minifigs/fig-000001'))));
-    assert.deepEqual(JSON.parse(calls.find(a => a.method === 'PUT').body), { quantity: 3 });
+    assert.deepEqual(
+      JSON.parse(/** @type {import('../helpers/ui').UiCall} */ (calls.find(a => a.method === 'PUT')).body),
+      { quantity: 3 },
+    );
 
     // Grant rights: is_admin arrives as "0", and !"0" would be false.
     await switchTab(w, 'settings');
@@ -201,7 +205,12 @@ test('arguments from data-arg are treated as strings', async () => {
     assert.ok(await waitFor(() => d.getElementById('confirm-modal').classList.contains('open')), 'no dialog');
     d.getElementById('cd-confirm').click();
     assert.ok(await waitFor(() => calls.some(a => a.method === 'PUT' && a.url.includes('/v2/auth/users/4/admin'))));
-    assert.equal(JSON.parse(calls.find(a => a.url.includes('/v2/auth/users/4/admin')).body).is_admin, true);
+    assert.equal(
+      JSON.parse(
+        /** @type {import('../helpers/ui').UiCall} */ (calls.find(a => a.url.includes('/v2/auth/users/4/admin'))).body,
+      ).is_admin,
+      true,
+    );
   } finally {
     w.close();
   }

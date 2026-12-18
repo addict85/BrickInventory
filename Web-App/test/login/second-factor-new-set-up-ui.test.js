@@ -63,8 +63,10 @@ test('administrator: set up again in one dialog, then key and link', async () =>
     d.getElementById('cd-confirm').click();
     await waitFor(() => calls.some(a => a.url.endsWith('/second-factor/setup')));
     const ab = calls.find(a => a.url.endsWith('/second-factor/disable'));
+    assert.ok(ab);
     assert.deepEqual(JSON.parse(ab.body), {}, 'the request carries no password');
     const on = calls.find(a => a.url.endsWith('/second-factor/setup'));
+    assert.ok(on);
     assert.deepEqual(JSON.parse(on.body), {});
     assert.ok(await waitFor(() => d.querySelector('#sf-required-surface #sf-key')), 'no key in the mandatory field');
     assert.equal(d.getElementById('panel-second-factor-required').hidden, false, 'mandatory field not open');
@@ -94,6 +96,7 @@ test('account without admin rights: switching off as announced, without setup', 
     d.getElementById('cd-confirm').click();
     await waitFor(() => calls.some(a => a.url.endsWith('/second-factor/disable')));
     const ab = calls.find(a => a.url.endsWith('/second-factor/disable'));
+    assert.ok(ab);
     assert.deepEqual(JSON.parse(ab.body), {}, 'the request carries no password');
     await waitFor(() => !dialog(d).open);
     assert.equal(

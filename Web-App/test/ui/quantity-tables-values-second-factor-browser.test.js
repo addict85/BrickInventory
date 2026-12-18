@@ -100,6 +100,7 @@ function png(w, h, color) {
 const full = (_x, _y, rand) => (rand ? [255, 0, 0, 255] : [40, 120, 200, 255]);
 const transparent = (x, y, rand) => (rand ? [255, 0, 0, 255] : (x + y) % 2 ? [0, 0, 0, 0] : [200, 40, 40, 255]);
 /** Number, width, height, pattern: landscape, portrait, square, very wide, small with transparency. */
+/** @type {[string, number, number, (x: number, y: number, rand: boolean) => number[]][]} */
 const IMAGES = [
   ['r25quer-1', 400, 200, full],
   ['r25hoch-1', 200, 400, full],

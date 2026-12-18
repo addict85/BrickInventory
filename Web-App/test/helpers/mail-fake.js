@@ -9,11 +9,15 @@ const path = require('node:path');
 
 const KEY = ['smtp_host', 'smtp_user'];
 
+/** A mail as the mailer hands it to the transport. @typedef {{ to: string, subject: string, text: string, html?: string, from?: string }} SentMail */
+
+/** @returns {SentMail[]} */
 function mailFake() {
   const nodemailer = require(path.join(__dirname, '..', '..', 'node_modules', 'nodemailer'));
+  /** @type {SentMail[]} */
   const sent = [];
   nodemailer.createTransport = () => ({
-    sendMail: async m => {
+    sendMail: async (/** @type {SentMail} */ m) => {
       sent.push(m);
       return { messageId: 'attrappe' };
     },
@@ -21,7 +25,9 @@ function mailFake() {
   return sent;
 }
 
-/** Registers the mail server; returns the cleanup back to the state before. */
+/** Registers the mail server; returns the cleanup back to the state before.
+ * @param {import('./db').TestDb} db
+ */
 async function enterMailServer(db) {
   const prior = await db.all('SELECT key, value FROM global_settings WHERE key = ANY($1)', [KEY]);
   for (const [k, v] of [

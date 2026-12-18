@@ -102,6 +102,7 @@ test('the stream reports the countdown, then the file is downloaded', async () =
     const [s] = ui.streams();
     assert.match(s.url, /\/api\/v2\/sets\/partslist-pdf\/stream\/job-1$/);
     const start = ui.calls.find(c => c.method === 'POST' && c.url.endsWith('/v2/sets/partslist-pdf'));
+    assert.ok(start);
     assert.equal(JSON.parse(start.body).parts[0].bl_part_number, '3001', 'the BrickLink number falls back');
     assert.ok(ui.button.disabled, 'the button is busy while the job runs');
     s.send({ ...STATE, etaSeconds: 3 });

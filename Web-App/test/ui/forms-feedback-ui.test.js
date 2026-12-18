@@ -106,7 +106,7 @@ test('delete alert without question, with undo', async () => {
     assert.ok(backward, 'no undo');
     [...o.d.querySelectorAll('#toasts button')].find(b => /Rückgängig/.test(b.textContent)).click();
     assert.ok(await waitFor(() => o.calls.some(a => a.method === 'PUT' && a.url.includes(`/sets/${SN}/alert`))));
-    const body = JSON.parse(o.calls.find(a => a.method === 'PUT').body);
+    const body = JSON.parse(/** @type {import('../helpers/ui').UiCall} */ (o.calls.find(a => a.method === 'PUT')).body);
     assert.deepEqual(body, { direction: 'below', threshold: 249, condition: 'N' });
   } finally {
     o.w.close();

@@ -13,10 +13,14 @@ const ROOT = path.join(__dirname, '..', '..');
  */
 let _built = false;
 
-/** @returns {number} 0 if the directory does not exist */
+/** @returns {number} 0 if the directory does not exist
+ * @param {string} dir
+ * @param {RegExp} match
+ */
 function newestMtime(dir, match) {
   if (!fs.existsSync(dir)) return 0;
   let newest = 0;
+  /** @param {string} d */
   const walk = d => {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
       if (e.name === 'node_modules' || e.name.startsWith('.')) continue;
@@ -74,7 +78,7 @@ let _accessFactory = null;
 let _serviceFactory = null;
 /** @type {{ d: any, contexts: Record<string, any> } | null} */
 let _builtOnce = null;
-/** Replacements (replaceServices), remembered even before the first build. */
+/** Replacements (replaceServices), remembered even before the first build. @type {[string, object][]} */
 const _spare = [];
 
 /** The services of this test file: buildServices(testAccess()) as in the server, once per file. */
@@ -100,8 +104,10 @@ function testContext(area) {
 }
 
 /** Replaces services of a scope for this test file, also for other scopes that
- *  call them via their context (the same object). Before or after the first build. */
-function replaceServices(area, spare) {
+ *  call them via their context (the same object). Before or after the first build.
+ * @param {string} area
+ */
+function replaceServices(area, /** @type {object} */ spare) {
   _spare.push([area, spare]);
   if (_builtOnce) Object.assign(_builtOnce.d[area], spare);
 }
@@ -113,7 +119,7 @@ function replaceServices(area, spare) {
 function areaPage(area) {
   const mod = require(path.join(ROOT, 'dist', 'src', area, 'index.js'));
   return new Proxy(mod, {
-    get: (m, n) => (n in m ? m[n] : (...a) => testServices()[area][n](...a)),
+    get: (m, n) => (n in m ? m[n] : (/** @type {unknown[]} */ ...a) => testServices()[area][n](...a)),
   });
 }
 
@@ -161,22 +167,31 @@ let _dataFactory = null;
 /** The services' image machinery (src/catalog/context.ts): one per file, even if it
  *  calls buildAndRequire() several times, so that a replaced part does not get lost. */
 const _imageWorker = {
-  loadSetImage: (...a) =>
+  loadSetImage: (/** @type {unknown[]} */ ...a) =>
     require(path.join(ROOT, 'dist', 'src/images/setImages.js')).downloadSetImage(testContext('images'), ...a),
-  createPreview: (...a) => require(path.join(ROOT, 'dist', 'src/images/thumbs.js')).previewFrom(...a),
+  createPreview: (/** @type {unknown[]} */ ...a) =>
+    require(path.join(ROOT, 'dist', 'src/images/thumbs.js')).previewFrom(...a),
 };
 
 /** The replaced clients of the services (src/externalSources/sources.ts): empty means real. */
+/** @type {Record<string, unknown>} */
 const _sources = {};
 
 /** The clock of this test file's services (k.clock, settableClock from src/infra/clock.ts): it runs
  *  with the system time, a test jumps over a deadline with ago(ms) instead of waiting it out. */
+/** @type {{ now(): number, date(): Date, ago(ms: number): void } | null} */
 let _clock = null;
 function testClock() {
   if (!_clock) _clock = require(path.join(ROOT, 'dist', 'src/infra/clock.js')).settableClock();
   return _clock;
 }
 
+/**
+ * A module of dist/ by its path below the Web-App root; untyped, since the tests load the built
+ * JavaScript and not the sources.
+ * @typedef {(rel: string) => any} DistRequire
+ */
+/** @returns {DistRequire} */
 function buildAndRequire() {
   // In tests every response of a route with a contract runs through its schema (src/http/contractRouter.ts).
   process.env.CHECK_CONTRACT ??= '1';
@@ -221,7 +236,9 @@ function buildAndRequire() {
 const _withContext = new Map();
 const CONTEXT_FN =
   /^(?:export )?(?:async )?function (\w+)(?:<[^(]*>)?\(\s*kx?: \w+Context\b|^(?:export )?const (\w+) = (?:async )?\(\s*kx?: \w+Context\b/gm;
-/** The names of the context services of a source, also passed-on ones (export { a as b } [from './x']). */
+/** The names of the context services of a source, also passed-on ones (export { a as b } [from './x']).
+ * @param {string} ts
+ */
 function contextNames(ts, depth = 0) {
   const source = fs.existsSync(ts) ? fs.readFileSync(ts, 'utf8') : '';
   const names = new Set([...source.matchAll(CONTEXT_FN)].map(x => x[1] || x[2]));
@@ -243,6 +260,7 @@ function contextNames(ts, depth = 0) {
   }
   return names;
 }
+/** @param {string} rel @param {Record<string, any>} mod a module of dist/ */
 function withContext(rel, mod) {
   const m = /^src\/(\w+)\/(?!index\.js$|area\.js$|context\.js$|repository\/|http\/)[\w/]+\.js$/.exec(rel);
   if (!m || !fs.existsSync(path.join(ROOT, 'src', m[1], 'area.ts'))) return mod;
@@ -255,8 +273,8 @@ function withContext(rel, mod) {
         ? new Proxy(mod, {
             get: (target, n) =>
               typeof n === 'string' && names.has(n) && typeof target[n] === 'function'
-                ? (...a) => target[n](area(), ...a)
-                : target[n],
+                ? (/** @type {unknown[]} */ ...a) => target[n](area(), ...a)
+                : target[/** @type {string} */ (n)],
           })
         : mod,
     );
@@ -265,7 +283,10 @@ function withContext(rel, mod) {
 }
 
 /** The owner's access if the run separates roles, otherwise the test access itself.
- * Whoever closes one of the two pools closes both: it used to be one. */
+ * Whoever closes one of the two pools closes both: it used to be one.
+ * @param {Record<string, any>} dbModule dist/db/database.js
+ * @param {() => import('./db').TestDb} testDb
+ * @param {() => unknown} firstStart */
 function ownerAccess(dbModule, testDb, firstStart) {
   const url = process.env.TEST_DB_OWN_URL;
   if (!url || url === process.env.DATABASE_URL) return testDb();
@@ -277,28 +298,43 @@ function ownerAccess(dbModule, testDb, firstStart) {
     { firstStart: () => inSystemContext('start', firstStart) },
   );
   const app = testDb();
-  const endings = [own.pool, app.pool].map(p => {
+  const endings = [own.pool, app.pool].map((/** @type {import('./db').TestPool} */ p) => {
     const end = p.end.bind(p);
+    /** @type {Promise<void> | null} */
     let closed = null;
     return { p, close: () => (closed ??= end()) };
   });
-  for (const { p } of endings) p.end = () => Promise.all(endings.map(e => e.close())).then(() => undefined);
+  for (const { p } of endings) p.end = () => Promise.all(endings.map(e => e.close())).then(() => {});
   return own;
 }
 
 /** Like startup/app.ts (rememberRequest before all routes): a router from routes/ that a test
- * mounts itself runs in the account of its request, otherwise it would see nothing under row security. */
+ * mounts itself runs in the account of its request, otherwise it would see nothing under row security.
+ * @param {any} m a module of dist/routes or a router: built JavaScript, untyped like DistRequire
+ * @returns {any} */
 function withRequestAccount(m) {
-  const isRouter = x => typeof x === 'function' && Array.isArray(x.stack) && typeof x.handle === 'function';
+  const isRouter = (/** @type {any} */ x) =>
+    typeof x === 'function' && Array.isArray(x.stack) && typeof x.handle === 'function';
   if (!isRouter(m)) return m;
   const { asRequest } = require(path.join(ROOT, 'dist', 'src/infra/accountContext.js'));
   const { errorResponse } = require(path.join(ROOT, 'dist', 'src/http/httpResponse.js'));
   const { checkContract } = require(path.join(ROOT, 'dist', 'src/http/contractRouter.js'));
   // Like startup/app.ts: the app attaches the error path and the response check, not the router.
   const k = liveConfig();
-  const nextPos = (req, res, next) => e =>
+  /**
+   * @param {import('express').Request} req
+   * @param {import('express').Response} res
+   * @param {import('express').NextFunction} next
+   */
+  const nextPos = (req, res, next) => (/** @type {unknown} */ e) =>
     e && e !== 'route' && e !== 'router' ? errorResponse(k)(e, req, res, next) : next();
-  const check = checkContract(k) ?? ((_req, _res, go) => go());
+  const check =
+    checkContract(k) ??
+    ((
+      /** @type {import('express').Request} */ _req,
+      /** @type {import('express').Response} */ _res,
+      /** @type {() => void} */ go,
+    ) => go());
   return new Proxy(m, {
     apply: (target, thisArg, [req, res, next]) =>
       asRequest(req, () => check(req, res, () => target.call(thisArg, req, res, nextPos(req, res, next)))),
@@ -306,7 +342,10 @@ function withRequestAccount(m) {
 }
 
 /** A route module with a factory (baueXRouter(d)) as a router, with the services of this test file
- *  (testServices()); a module without a factory unchanged. */
+ *  (testServices()); a module without a factory unchanged.
+ * @param {DistRequire} _req
+ * @param {string} rel
+ */
 function routerFrom(_req, rel) {
   const m = _req(rel);
   const build = Object.entries(m).find(([n, f]) => /^build\w*Router$/.test(n) && typeof f === 'function');
@@ -316,7 +355,8 @@ function routerFrom(_req, rel) {
 
 /** The access from createDb() that the wired services of this test file also
  *  use: for code under test that should query as the runtime role as in production.
- *  Only after buildAndRequire(). */
+ *  Only after buildAndRequire().
+ * @returns {import('./db').TestDb} */
 function testAccess() {
   if (!_accessFactory) throw new Error('testAccess() only after buildAndRequire()');
   return _accessFactory();
@@ -353,7 +393,8 @@ function testSources(t, spare) {
 
 /** The owner's access for test data: it writes past row security so that
  *  a test creates rows of arbitrary accounts. Only built on first use so that a
- *  test file can still set the environment after the call. Only after buildAndRequire(). */
+ *  test file can still set the environment after the call. Only after buildAndRequire().
+ * @returns {import('./db').TestDb} */
 function testData() {
   if (!_dataFactory) throw new Error('testData() only after buildAndRequire()');
   return _dataHandle;
@@ -361,7 +402,8 @@ function testData() {
 const _dataHandle = new Proxy(/** @type {any} */ ({}), { get: (_z, k) => _dataFactory?.()[k] });
 
 /** Switches environment variables (undefined deletes) and lets config() reread
- *  them: the server reads them once at startup (src/infra/config.ts). */
+ *  them: the server reads them once at startup (src/infra/config.ts).
+ * @param {Record<string, string | undefined>} values */
 function environment(values) {
   for (const [k, v] of Object.entries(values)) {
     if (v === undefined) delete process.env[k];
@@ -379,7 +421,9 @@ function loadTranslations() {
   return { de: dictionary('de'), en: dictionary('en') };
 }
 
-/** HTML comments until the fixed point: a leftover like “<!<!---->--” would otherwise form a new one. */
+/** HTML comments until the fixed point: a leftover like “<!<!---->--” would otherwise form a new one.
+ * @param {string} src
+ */
 function withoutHtmlComments(src) {
   let s = String(src);
   for (let prior; prior !== s; ) {
@@ -400,10 +444,12 @@ const HANDLER_MODULE = [
   'src/inventory/metrics',
 ];
 
-/** The built module for a name from the read queries. */
+/** The built module for a name from the read queries.
+ * @param {DistRequire} _req
+ */
 function handlerModule(_req) {
   // The sets services of this test file, bound with their context.
-  return Object.assign({}, ...(_req && HANDLER_MODULE.map(m => _req(`${m}.js`))), _req && testServices().sets);
+  return Object.assign({}, ...HANDLER_MODULE.map(m => _req(`${m}.js`)), testServices().sets);
 }
 
 /**

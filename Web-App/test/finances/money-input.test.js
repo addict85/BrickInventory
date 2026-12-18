@@ -110,6 +110,7 @@ test('voucher: amount with comma', async () => {
     o.d.querySelector('[data-click="saveVoucher"]').click();
     await waitFor(() => o.calls.slice(prior).some(a => a.method === 'POST'));
     const a = o.calls.slice(prior).find(x => x.method === 'POST' && x.url.includes('/v2/vouchers'));
+    assert.ok(a);
     assert.equal(JSON.parse(a.body).amount, 50.5);
   } finally {
     o.w.close();

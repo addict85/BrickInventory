@@ -5,7 +5,14 @@
  * value of its type. With `alle` optional fields are filled too.
  */
 
-/** A sample value for a zod schema; `name` is the field name, `value` delivers the victim's values. */
+/** A sample value for a zod schema; `name` is the field name, `value` delivers the victim's values.
+ * The schema is walked through zod's internal `_zod.def`, which zod does not type for this use.
+ * @param {any} schema
+ * @param {string | null} name
+ * @param {(name: string) => unknown} value
+ * @param {boolean} all
+ * @returns {unknown}
+ */
 function sample(schema, name, value, all) {
   const d = schema?._zod?.def;
   if (!d) return undefined;
@@ -44,8 +51,9 @@ function sample(schema, name, value, all) {
     case 'record':
       return {};
     case 'object': {
+      /** @type {Record<string, unknown>} */
       const out = {};
-      for (const [k, s] of Object.entries(d.shape)) {
+      for (const [k, s] of Object.entries(/** @type {Record<string, any>} */ (d.shape))) {
         const optional = ['optional', 'default', 'prefault'].includes(s?._zod?.def?.type);
         if (optional && !all && value(k) === undefined) continue;
         const v = sample(s, k, value, all);

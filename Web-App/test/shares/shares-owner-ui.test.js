@@ -92,7 +92,11 @@ test('a new share needs address, name and a view', async () => {
     d.getElementById('share-days').value = '30';
     invite();
     assert.ok(await waitFor(() => toasts(d).includes('Einladung an ben@example.org verschickt.')), toasts(d));
-    const sent = JSON.parse(calls.find(c => c.method === 'POST' && c.url.endsWith('/v2/shares')).body);
+    const sent = JSON.parse(
+      /** @type {import('../helpers/ui').UiCall} */ (
+        calls.find(c => c.method === 'POST' && c.url.endsWith('/v2/shares'))
+      ).body,
+    );
     assert.equal(sent.email, 'ben@example.org');
     assert.equal(sent.invitee_name, 'Ben');
     assert.equal(sent.owner_name, 'Anna');

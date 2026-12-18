@@ -64,7 +64,10 @@ test('the form checks the number, a new entry names a set already owned', async 
     d.getElementById('mk-cond').value = 'U';
     d.getElementById('mk-add').click();
     assert.ok(await waitFor(() => toasts(d).includes('schon in deiner Sammlung (×2)')), toasts(d));
-    assert.deepEqual(JSON.parse(calls.find(c => c.method === 'POST').body).condition, 'U');
+    assert.deepEqual(
+      JSON.parse(/** @type {import('../helpers/ui').UiCall} */ (calls.find(c => c.method === 'POST')).body).condition,
+      'U',
+    );
     assert.equal(d.getElementById('mk-num').value, '', 'field emptied');
   } finally {
     w.close();

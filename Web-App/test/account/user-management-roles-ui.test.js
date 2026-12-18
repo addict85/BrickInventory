@@ -73,6 +73,7 @@ test('„Administratorrechte entziehen“ in the menu revokes after confirmation
     assert.equal(await confirm(d), '«carla» die Administratorrolle entziehen?');
     assert.ok(await waitFor(() => calls.some(a => a.method === 'PUT' && a.url.includes('/v2/auth/users/3/admin'))));
     const put = calls.find(a => a.method === 'PUT' && a.url.includes('/v2/auth/users/3/admin'));
+    assert.ok(put);
     assert.deepEqual(JSON.parse(put.body), { is_admin: false });
     // Against an administrator it only takes effect after 24 h; the list shows it.
     assert.ok(
@@ -106,6 +107,7 @@ test('default chip without X, „Zum Administrator machen“ in the menu appoint
     assert.equal(await confirm(d), '«ben» zum Administrator machen?');
     assert.ok(await waitFor(() => calls.some(a => a.method === 'PUT' && a.url.includes('/v2/auth/users/2/admin'))));
     const put = calls.find(a => a.method === 'PUT' && a.url.includes('/v2/auth/users/2/admin'));
+    assert.ok(put);
     assert.deepEqual(JSON.parse(put.body), { is_admin: true });
     assert.ok(await waitFor(() => /Rolle geändert/.test(d.getElementById('toasts').textContent)));
   } finally {

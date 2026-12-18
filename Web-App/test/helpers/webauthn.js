@@ -8,10 +8,15 @@ const { isoCBOR } = require(
   path.join(__dirname, '..', '..', 'node_modules', '@simplewebauthn', 'server', 'script', 'helpers', 'index.js'),
 );
 
+/** @param {Buffer} b */
 const b64u = b => Buffer.from(b).toString('base64url');
+/** @param {Buffer | string} b */
 const sha = b => crypto.createHash('sha256').update(b).digest();
 
-/** An authenticator from a key pair: produces attestation and assertions. */
+/** An authenticator from a key pair: produces attestation and assertions.
+ * @param {string} RP
+ * @param {string} ORIGIN
+ */
 function authenticator(RP, ORIGIN) {
   const { privateKey, publicKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' });
   const jwk = publicKey.export({ format: 'jwk' });
@@ -28,6 +33,7 @@ function authenticator(RP, ORIGIN) {
       ]),
     ),
   );
+  /** @param {number} n */
   const num = n => {
     const b = Buffer.alloc(4);
     b.writeUInt32BE(n);
@@ -66,8 +72,8 @@ function authenticator(RP, ORIGIN) {
         response: { clientDataJSON: b64u(client), attestationObject: b64u(att), transports: ['internal'] },
       };
     },
-    /** @param challenge @param {object} [o] @param [o.uv] user verification set @param [o.counter] fixed counter value
-     *  @param {string} [o.origin] origin of the login */
+    /** @param {string} challenge @param {object} [o] @param {boolean} [o.uv] user verification set
+     *  @param {number} [o.counter] fixed counter value @param {string} [o.origin] origin of the login */
     signIn(challenge, o = {}) {
       const origin = o.origin ?? ORIGIN;
       const state = o.counter ?? ++counter;

@@ -114,6 +114,7 @@ test('a former link can be dismissed', async () => {
     d.querySelector('#household-state [data-click="dismissFormerLink"]').click();
     assert.ok(await waitFor(() => !/lea/.test(d.getElementById('household-state').textContent)), 'the hint went');
     const sent = calls.find(c => c.url.endsWith('/former/dismiss'));
+    assert.ok(sent);
     assert.deepEqual(JSON.parse(sent.body), { sub_user_id: 9 });
   } finally {
     w.close();

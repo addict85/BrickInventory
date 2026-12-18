@@ -162,10 +162,10 @@ test('minifigures export: the same rule, the same single query', { concurrency: 
   try {
     // fig-a  without entry         → minifigure line
     // fig-b  entry without price   → empty field
-    for (const [nr, name] of [
+    for (const [nr, name] of /** @type {[string, string, number][]} */ ([
       ['fig-a', 'Aaa', 2],
       ['fig-b', 'Bbb', 1],
-    ]) {
+    ])) {
       // Since migration 0034 the name is in the catalog — and it is not
       // incidental here: the export sorts by it.
       await db.run(
@@ -235,11 +235,11 @@ test('parts export: the same rule, the same single query', { concurrency: 1 }, a
     // 3001 / color 4   two entries           → two lines, oldest first
     // 3001 / color 1   NO entry              → parts line, not the one of color 4
     // 3002 / color 0   entry without price   → empty field
-    for (const [nr, color, colorName] of [
+    for (const [nr, color, colorName] of /** @type {[string, number, string][]} */ ([
       ['3001', 4, 'Rot'],
       ['3001', 1, 'Blau'],
       ['3002', 0, ''],
-    ]) {
+    ])) {
       // Name and color label into the catalogs (migration 0034). Both
       // appear in the export column color_name or in the sorting.
       await db.run(

@@ -1,5 +1,42 @@
 'use strict';
 /**
+ * A test's database access (sources testData(), testAccess()). Rows stay untyped: a test reads the
+ * columns its own SQL selects, and typing every query would restate the schema in each test.
+ * @typedef {{
+ *   all(sql: string, params?: unknown[]): Promise<any[]>,
+ *   get(sql: string, params?: unknown[]): Promise<any>,
+ *   run(sql: string, params?: unknown[]): Promise<{ changes: number }>,
+ *   exec(sql: string): Promise<void>,
+ *   transaction<T>(fn: (tx: TestDb & { db: TestDb }) => Promise<T>, o?: object): Promise<T>,
+ *   inTransaction(): boolean,
+ *   initSchema(): Promise<boolean>,
+ *   initSchemaOnce(): Promise<void>,
+ *   ownConnection(): Promise<import('pg').Client>,
+ *   asSuperuserConnected(): Promise<boolean>,
+ *   notification: TestSignals,
+ *   pool: TestPool,
+ *   systemPool: TestPool,
+ *   systemWebPool: TestPool,
+ * }} TestDb
+ */
+/**
+ * A pg pool whose query a test may wrap to count or break statements: pg's overloads cannot be
+ * forwarded by a wrapper, one signature can.
+ * @typedef {(text: string | import('pg').QueryConfig, ...rest: unknown[]) => Promise<import('pg').QueryResult<any>>} TestQuery
+ * @typedef {Omit<import('pg').Pool, 'query' | 'connect'> & { query: TestQuery, connect(): Promise<TestClient> }} TestPool
+ * @typedef {Omit<import('pg').PoolClient, 'query'> & { query: TestQuery }} TestClient
+ */
+/**
+ * LISTEN/NOTIFY of an access (db/pgNotify.ts).
+ * @typedef {{
+ *   listen(channel: string, handler: (payload?: string) => void | Promise<void>): void,
+ *   listensTo(channel: string): boolean,
+ *   notify(channel: string, payload?: string): Promise<void>,
+ *   unlisten(channel: string, handler: (payload?: string) => void | Promise<void>): void,
+ *   close(): Promise<void>,
+ * }} TestSignals
+ */
+/**
  * The test database of a test: schema, migrations on request. Without a
  * database the test is skipped — under REQUIRE_DB=1 (CI) that is
  * an error, otherwise the suite would be green there where nobody looks.
@@ -10,7 +47,7 @@
  * @param {import('node:test').TestContext} t
  * @param {(path: string) => any} _req  buildAndRequire() of the test file
  * @param {{ runMigrate?: boolean }} [o]
- * @returns {Promise<any>} the access for test data (sources testData()), or null if skipped
+ * @returns {Promise<TestDb | null>} the access for test data (sources testData()), or null if skipped
  */
 async function dataOrSkip(t, _req, { runMigrate = true } = {}) {
   const db = require('./sources').testData();

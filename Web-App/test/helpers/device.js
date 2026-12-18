@@ -12,7 +12,10 @@ function deviceKeys() {
   return { privateKey, public_key: publicKey.export({ format: 'der', type: 'spki' }).toString('base64') };
 }
 
-/** This is how the app signs: SHA256withECDSA, DER, Base64. */
+/** This is how the app signs: SHA256withECDSA, DER, Base64.
+ * @param {import('node:crypto').KeyObject} privateKey
+ * @param {string} text
+ */
 const signIt = (privateKey, text) =>
   sign('sha256', Buffer.from(text, 'utf8'), { key: privateKey, dsaEncoding: 'der' }).toString('base64');
 
@@ -23,7 +26,11 @@ const signIt = (privateKey, text) =>
  */
 async function deposit(callFn, token, o = {}) {
   const n = await callFn('/device/key/nonce', { method: 'POST', token, body: {} });
-  if (n.status !== 200) return { response: n, key: null };
+  if (n.status !== 200)
+    return {
+      response: n,
+      key: /** @type {{ privateKey: import('node:crypto').KeyObject, public_key: string } | null} */ (null),
+    };
   const k = attestation.chain({ challenge: Buffer.from(n.body.nonce, 'base64url'), ...o });
   const response = await callFn('/device/key', { method: 'POST', token, body: { chain: k.chain } });
   return { response, key: { privateKey: k.privateKey, public_key: k.public_key }, nonce: n.body.nonce };

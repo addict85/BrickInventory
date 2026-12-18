@@ -73,7 +73,7 @@ function server(o = {}) {
   return { st, answers };
 }
 
-/** @param {object} answers */
+/** @param {import('../helpers/ui').Answers} answers */
 async function openSet(answers) {
   const o = await openUi(answers);
   await waitFor(() => o.d.querySelector('#gallery [data-click="openModal"]'));

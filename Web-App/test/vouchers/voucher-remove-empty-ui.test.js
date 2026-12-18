@@ -60,6 +60,7 @@ test('the box shows the stored switch and saves a click at once', async () => {
       'not saved',
     );
     const put = calls.find(c => c.method === 'PUT' && c.url.endsWith('/api/v2/settings'));
+    assert.ok(put);
     assert.deepEqual(JSON.parse(put.body), { remove_empty_vouchers: '0' });
     assert.ok(await waitFor(() => /gespeichert/i.test(text(d.getElementById('toasts')))));
     assert.equal(box.checked, false);
