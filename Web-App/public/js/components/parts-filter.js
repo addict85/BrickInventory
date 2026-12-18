@@ -38,6 +38,50 @@ export async function loadPartsFilters() {
   drawPartsFilter();
 }
 
+/** The filters behind „Filter“, each with its label, plus the spare-part choice from the bar. */
+const CHIP_FIELDS = [
+  ['parts-color', 'col.color'],
+  ['parts-cat', 'col.category'],
+  ['storage-parts', 'detail.storage'],
+  ['parts-spare', 'parts.spare_label'],
+];
+
+/**
+ * The active filters as chips below the bar, each removable, and their number on „Filter“: colour, category
+ * and location sit behind the button, so the chips say what narrows the list while the panel is closed.
+ */
+export function showPartsChips() {
+  const active = CHIP_FIELDS.flatMap(([id, key]) => {
+    const el = G(id);
+    if (!el?.value) return [];
+    // „Rot (5 Sorten)“ in the list, „Rot“ on the chip.
+    const text = (el.selectedOptions[0]?.textContent || el.value).replace(/\s*\([^)]*\)$/, '').trim();
+    return [{ id, name: `${tRaw(key)}: ${text}` }];
+  });
+  const num = G('parts-filter-number');
+  if (num) {
+    num.textContent = active.length ? String(active.length) : '';
+    num.hidden = !active.length;
+  }
+  const box = G('parts-filter-chips');
+  if (!box) return;
+  box.hidden = !active.length;
+  setHtml(
+    box,
+    active.length
+      ? html`${active.map(c => html`<button type="button" class="filter-chip" data-click="clearPartsFilter" data-arg="${c.id}" aria-label="${tRaw('parts.filter.remove', { name: c.name })}">${c.name}<span aria-hidden="true"> ×</span></button>`)}<button type="button" class="text-button" data-click="resetFilter" data-arg="parts">${tRaw('common.reset_filter')}</button>`
+      : '',
+  );
+}
+
+/** One chip's ×: the field back to „all“, through its own change handler. @param {string} id */
+export function clearPartsFilter(id) {
+  const el = G(id);
+  if (!el) return;
+  el.value = '';
+  el.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
 /** Like search and account they apply to both lists, so manual parts contribute their colors too. */
 export function drawPartsFilter() {
   const colors = new Map(

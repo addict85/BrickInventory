@@ -1712,6 +1712,12 @@ input.alert-field[inputmode=decimal]{width:7.5em}
 .filter-number[hidden]{display:none}
 .filter-bar > .filter-button{position:relative}
 .filter-bar > .filter-button > .filter-number{position:absolute;top:-6px;right:-6px}
+.parts-filter-bar > .filter-button{display:inline-flex;align-items:center;gap:6px}
+.filter-more{display:flex;flex-wrap:wrap;gap:.5rem 1rem;margin:-.25rem 0 .75rem}
+.filter-more .filter-field{margin:0;min-width:12rem}
+.filter-field:has(> select[hidden]){display:none}
+.filter-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 .75rem}
+.filter-chip{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:2px 10px;border:1px solid var(--b600);border-radius:999px;background:var(--b50);color:var(--b700);font-size:var(--fs-1)}
 /* minmax(0, …): with large text the columns shrink and the button wraps instead of shifting the page
    sideways (WCAG 1.4.10). */
 .household-list{list-style:none;padding:0;margin:.4rem 0 0;display:grid;grid-template-columns:minmax(0,max-content) minmax(0,max-content);align-items:center;column-gap:.6rem;row-gap:.4rem}

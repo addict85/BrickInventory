@@ -788,6 +788,8 @@ window.I18N_DE = {
   'prog.step_image': 'Bild herunterladen',
   'prog.hint_background': 'Teile, Anleitungen, Teilbilder und Preise werden danach im Hintergrund geladen.',
   'parts.filter.all': 'Alle Teile',
+  'parts.filter.active': 'Aktive Filter',
+  'parts.filter.remove': 'Filter entfernen: {name}',
   'parts.filter.spare': 'Nur Ersatzteile',
   'parts.stat.without_listen': 'Teilelisten für {n} Sets fehlen noch',
   'parts.stat.without_listen_one': 'Teileliste für das Set fehlt noch',
@@ -896,8 +898,6 @@ window.I18N_DE = {
   'parts.no_filter_match': 'Keine Teile passen zu diesem Filter',
   'figs.empty': 'Noch keine Minifiguren',
   'gallery.empty_hint': 'Füge dein erstes Set hinzu oder importiere deine Sammlung aus einer CSV-Datei.',
-  'parts.filter.color': 'Nach Farbe filtern',
-  'parts.filter.category': 'Nach Kategorie filtern',
   'parts.spare_tag': 'Ersatzteil',
   // Detail dialog for parts and figures from sets: no market price, quantity fixed, the sets using them.
   'setitem.used_in': 'Verwendet in',
