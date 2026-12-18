@@ -2,7 +2,8 @@
 'use strict';
 
 /**
- * Bundles and minifies the frontend.
+ * Bundles and minifies the frontend into the web root dist/public: the sources under public/ and views/
+ * stay as they are in git, and everything the server delivers is built or copied there.
  */
 
 const { execFileSync } = require('node:child_process');
@@ -11,6 +12,8 @@ const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..');
 const PUBLIC = path.join(ROOT, 'public');
+/** What the server delivers (WEB_DIR in src/infra/appPaths.ts): copies of public/ plus the built files. */
+const WEB = path.join(ROOT, 'dist', 'public');
 /**
  * Version for the npx fallback.
  *
@@ -28,12 +31,12 @@ const OUT_REL = 'js/app.bundle.js';
 const CHUNKS_REL = 'js/chunks';
 /** Entries of those parts: what they import belongs to the module graph as much as main.js's imports. */
 const PART_ENTRIES = ['admin-entry.js', 'setup-entry.js', 'vouchers-entry.js'];
-/** The guest page of a share (public/share.html): its own small bundle; the owner's views follow as the
+/** The guest page of a share (share.html): its own small bundle; the owner's views follow as the
  * chunk of GUEST_ENTRY once the share is open. */
 const SHARE_ENTRY = 'js/share-main.js';
 const SHARE_OUT_REL = 'js/share.bundle.js';
 const GUEST_ENTRY = 'guest-app.js';
-/** The pages' markup: views/<page> with its fragments, written to public/<page> (not in git). */
+/** The pages' markup: views/<page> with its fragments, written to dist/public/<page>. */
 const VIEWS = path.join(ROOT, 'views');
 const PAGES = ['index.html', 'share.html'];
 /** The single-file bundle for jsdom, which runs no ES modules; import() is inlined there. */
@@ -205,11 +208,65 @@ function assemblePage(used = new Set(), root = 'index.html') {
   return take(root, []);
 }
 
-/** Writes public/index.html and public/share.html via a temporary file each, so the server never reads
+/**
+ * Build products, relative to the web root (posix separators): never copied from public/, where an
+ * older checkout may still hold them, and never removed from dist/public as orphans.
+ * @param {string} rel
+ */
+function isProduct(rel) {
+  return (
+    PAGES.includes(rel) ||
+    rel === OUT_REL ||
+    rel === SHARE_OUT_REL ||
+    rel.startsWith(`${CHUNKS_REL}/`) ||
+    rel.startsWith('js/.build-') ||
+    /\.(br|gz|tmp)$/.test(rel) ||
+    /^(index|share)\.html\./.test(rel) ||
+    rel.startsWith(`${OUT_REL}.`)
+  );
+}
+
+/** Every file under `dir`, relative to it with posix separators. @param {string} dir @returns {string[]} */
+function filesUnder(dir) {
+  if (!fs.existsSync(dir)) return [];
+  return fs
+    .readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter(e => e.isFile())
+    .map(e => path.relative(dir, path.join(e.parentPath, e.name)).split(path.sep).join('/'));
+}
+
+/**
+ * Copies public/ into the web root: a file only when size or time differ, with the source's time, so a
+ * second run copies nothing. Copies whose source is gone are removed; built files stay.
+ * @param {string} [target]
+ * @returns {number} files copied
+ */
+function syncStatic(target = WEB) {
+  let copied = 0;
+  const sources = filesUnder(PUBLIC).filter(rel => !isProduct(rel));
+  for (const rel of sources) {
+    const from = path.join(PUBLIC, rel);
+    const to = path.join(target, rel);
+    const a = fs.statSync(from);
+    const b = fs.existsSync(to) ? fs.statSync(to) : null;
+    // utimes keeps only about a millisecond of the source's time, hence the tolerance.
+    if (b && b.size === a.size && Math.abs(b.mtimeMs - a.mtimeMs) < 2) continue;
+    fs.mkdirSync(path.dirname(to), { recursive: true });
+    fs.copyFileSync(from, to);
+    fs.utimesSync(to, a.atime, a.mtime);
+    copied++;
+  }
+  const known = new Set(sources);
+  for (const rel of filesUnder(target)) if (!known.has(rel) && !isProduct(rel)) fs.rmSync(path.join(target, rel));
+  return copied;
+}
+
+/** Writes dist/public/index.html and share.html via a temporary file each, so the server never reads
  * half of one. */
 function buildPage() {
+  fs.mkdirSync(WEB, { recursive: true });
   for (const page of PAGES) {
-    const out = path.join(PUBLIC, page);
+    const out = path.join(WEB, page);
     const temp = `${out}.${process.pid}.tmp`;
     try {
       fs.writeFileSync(temp, assemblePage(new Set(), page));
@@ -337,7 +394,7 @@ function esbuild(args, entry = ENTRY) {
   );
 }
 
-/** Stylesheets and the scripts the page loads outside the bundle; minified in place for the image only. */
+/** Stylesheets and the scripts the page loads outside the bundle; minified in the web root for the image only. */
 const STATIC_MINIFIED = [
   ...['tokens.css', 'styles.css', 'mobile.css', 'share.css', 'logviewer.css'],
   ...fs.readdirSync(path.join(PUBLIC, 'themes')).map(f => `themes/${f}`),
@@ -345,11 +402,11 @@ const STATIC_MINIFIED = [
 ];
 
 /**
- * Minifies STATIC_MINIFIED in place. Only the Dockerfile calls it, after the build: the files in the
- * repository stay readable, and a second call on minified files changes nothing.
- * @param {string} [dir] the public directory to work in
+ * Minifies STATIC_MINIFIED in the web root. Only the Dockerfile calls it, after the build: the sources
+ * under public/ stay readable, and a second call on minified files changes nothing.
+ * @param {string} [dir] the web root to work in
  */
-function minifyStatic(dir = PUBLIC) {
+function minifyStatic(dir = WEB) {
   const local = path.join(ROOT, 'node_modules', '.bin', process.platform === 'win32' ? 'esbuild.cmd' : 'esbuild');
   const [cmd, prefix] = fs.existsSync(local) ? [local, []] : ['npx', ['--yes', `esbuild@${ESBUILD_VERSION}`]];
   let before = 0,
@@ -389,7 +446,7 @@ function buildBundle(outAbs, opt = {}) {
  * chunks are missing; chunks of earlier builds are removed afterwards.
  * @param {string} [jsDir] directory that receives app.bundle.js and chunks/
  */
-function buildDelivery(jsDir = path.join(PUBLIC, 'js')) {
+function buildDelivery(jsDir = path.join(WEB, 'js')) {
   const temp = path.join(jsDir, `.build-${process.pid}`);
   const chunksDir = path.join(jsDir, path.basename(CHUNKS_REL));
   try {
@@ -445,7 +502,7 @@ function buildDelivery(jsDir = path.join(PUBLIC, 'js')) {
  * @param {string} [entry] the entry whose start is meant: the app's or the guest page's
  * @returns {{ startup: string[], onDemand: string[] }} paths relative to jsDir
  */
-function startupFiles(jsDir = path.join(PUBLIC, 'js'), entry = path.basename(OUT_REL)) {
+function startupFiles(jsDir = path.join(WEB, 'js'), entry = path.basename(OUT_REL)) {
   const startup = new Set();
   const pending = [entry];
   while (pending.length) {
@@ -495,21 +552,29 @@ function placeBundleSafe(outAbs = TEST_BUNDLE) {
   return true;
 }
 
-/** public/index.html and public/share.html, rebuilt when a template is newer: tests and the server read them. */
+/** dist/public/index.html and share.html, rebuilt when a template is newer: tests and the server read them. */
 function placePageSafe() {
   const fresh = (/** @type {string} */ f) => fs.existsSync(f) && fs.statSync(f).mtimeMs >= newestSource();
-  if (PAGES.every(page => fresh(path.join(PUBLIC, page)))) return;
+  if (PAGES.every(page => fresh(path.join(WEB, page)))) return;
   buildPage();
 }
 
-/** The delivered bundle, rebuilt only when a source is newer; true if a build happened. */
+/** The web root with the delivered bundle, rebuilt only when a source is newer; true if a build happened. */
 function placeDeliverySafe() {
+  syncStatic();
   placePageSafe();
-  const entry = path.join(PUBLIC, OUT_REL);
+  const entry = path.join(WEB, OUT_REL);
   const fresh = (/** @type {string} */ f) => fs.existsSync(f) && fs.statSync(f).mtimeMs >= newestSource();
-  if (fresh(entry) && fresh(path.join(PUBLIC, SHARE_OUT_REL))) return false;
+  if (fresh(entry) && fresh(path.join(WEB, SHARE_OUT_REL))) return false;
   buildDelivery();
   return true;
+}
+
+/** The whole web root: copies of public/, both pages, the bundles. */
+function buildWebRoot() {
+  syncStatic();
+  buildPage();
+  buildDelivery();
 }
 
 function main() {
@@ -531,26 +596,29 @@ function main() {
     buildBundle(path.resolve(target));
     return;
   }
-  buildPage();
-  buildDelivery();
-  const jsDir = path.join(PUBLIC, 'js');
-  const kb = (/** @type {string[]} */ files) =>
-    (files.reduce((n, f) => n + fs.statSync(path.join(jsDir, f)).size, 0) / 1024).toFixed(0);
-  const { startup, onDemand } = startupFiles(jsDir);
-  console.log(
-    `[build-frontend] ${ENTRY} → ${OUT_REL}: ${kb(startup)} KB at startup, ${kb(onDemand)} KB on demand (${CHUNKS_REL}/)`,
-  );
-
+  // Vendor files land in public/vendor first, so the copy into the web root takes them along.
   const pdfjs = require('./copy-pdfjs').copyPdfjs();
   if (pdfjs) console.log(`[build-frontend] PDF.js ${pdfjs} aus pdfjs-dist → public/vendor/pdfjs/`);
   const qr = require('./copy-qrcode').copyQrcode();
   if (qr) console.log(`[build-frontend] QRCode.js ${qr} aus qrcodejs → public/vendor/qrcode/`);
+  buildWebRoot();
+  const jsDir = path.join(WEB, 'js');
+  const kb = (/** @type {string[]} */ files) =>
+    (files.reduce((n, f) => n + fs.statSync(path.join(jsDir, f)).size, 0) / 1024).toFixed(0);
+  const { startup, onDemand } = startupFiles(jsDir);
+  console.log(
+    `[build-frontend] ${ENTRY} → dist/public/${OUT_REL}: ${kb(startup)} KB at startup, ${kb(onDemand)} KB on demand (${CHUNKS_REL}/)`,
+  );
 }
 
 if (require.main === module) main();
 
 module.exports = {
   ENTRY,
+  WEB,
+  isProduct,
+  syncStatic,
+  buildWebRoot,
   actionEventProblems,
   OUT_REL,
   CHUNKS_REL,

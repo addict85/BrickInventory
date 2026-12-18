@@ -41,7 +41,8 @@ export function secretsFromFiles(env: Environment): string[] {
 export const REQUEST_PROOF_DEFAULT_DAY = '2027-04-01';
 
 /** Every fallback for a former German name (variables, compose, Caddy, heartbeat, CSP path) ends with the
- * first version on or after this day, like the yearly cut of old migrations; the start warning names it. */
+ * first version on or after this day, like the yearly cut of old migrations; the start warning names it.
+ * The same day stands as promisedUntil in compat.json, where npm run lint holds it. */
 const LEGACY_NAMES_END = '2028-01-01';
 
 /** Renamed from German to English; the old name still counts, and startup names it

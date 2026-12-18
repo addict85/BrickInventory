@@ -4,7 +4,8 @@ Der Server und die Web-Oberfläche. Was die App kann, wie das Repository
 aufgebaut ist und den Schnellstart beschreibt das
 [README im Wurzelordner](../README.md); hier steht der Betrieb im Einzelnen:
 Compose, HTTPS, Variablen, Sicherung, Entwicklung und Tests. Wo was im Code
-hingehört: [`docs/architecture.md`](docs/architecture.md).
+hingehört: [`docs/architecture.md`](docs/architecture.md); der Weg einer ersten Änderung:
+[`docs/first-change.md`](docs/first-change.md).
 
 ## Docker (empfohlen)
 
@@ -277,7 +278,7 @@ PG_POOL_MAX=40   # Höchstzahl je Pool
 
 ```bash
 npm ci --ignore-scripts && npm rebuild esbuild   # exakt die Lockfile, Install-Skripte nur für esbuild
-npm run build      # .ts → dist/, Frontend → public/js/app.bundle.js (Erzeugnis, nicht in git)
+npm run build      # .ts → dist/, Oberfläche → dist/public/ (Seiten, Bündel, Kopien aus public/)
 npm start          # → node dist/server.js, NODE_ENV=production
 # → http://localhost:3000  (PostgreSQL muss separat laufen)
 ```
@@ -360,12 +361,12 @@ veröffentlicht, und die Fassung eines Baus kommt nicht von dort. `scripts/versi
 `APP_VERSION` (CI, Build-Argument im `Dockerfile`), sonst `git describe`, und schreibt sie nach
 `dist/version.json`; der Server meldet diese.
 
-Nach Änderungen an `public/js/*` oder `public/i18n.js` muss
-`npm run build:frontend` laufen — der Server liefert das gebündelte
-`app.bundle.js` aus, nicht die Einzeldateien. Das Bündel liegt nicht in git:
-`npm run build`, `npm run dev`, `npm test` und der Docker-Bau erzeugen es, und
-ein einzelner `node --test test/<datei>` baut es selbst, wenn es fehlt oder
-älter als die Quellen ist.
+Der Server liefert nur `dist/public/` aus, das Erzeugnis des Oberflächenbaus: die Seiten aus
+`views/`, das Bündel `js/app.bundle.js` mit seinen Chunks und Kopien aller Dateien aus `public/`.
+`public/` selbst ist nur Quelle. Nach Änderungen an `public/` (auch an CSS) oder `views/` muss
+deshalb `npm run build:frontend` laufen. `dist/` liegt nicht in git: `npm run build`,
+`npm run dev`, `npm test` und der Docker-Bau erzeugen es, und ein einzelner
+`node --test test/<datei>` baut es selbst, wenn es fehlt oder älter als die Quellen ist.
 
 ## Sicherung
 

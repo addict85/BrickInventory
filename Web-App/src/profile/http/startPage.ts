@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 import { reportError } from '../../infra/error';
-import { PUBLIC_DIR } from '../../infra/appPaths';
+import { WEB_DIR } from '../../infra/appPaths';
 import type { ProfileServices } from '../area';
 
 /** Renderer instead of sendFile, or the assets would go out without a stamp. If
@@ -16,7 +16,7 @@ export async function sendStartPage(
     },
     (e: unknown) => {
       reportError('start-page:render', e);
-      res.sendFile('index.html', { root: PUBLIC_DIR });
+      res.sendFile('index.html', { root: WEB_DIR });
     },
   );
 }

@@ -23,10 +23,11 @@ export const APP_ROOT = findRoot();
 /** Mounted volume: images, uploads, instructions, caches. */
 export const DATA_DIR = path.join(APP_ROOT, 'data');
 
-/** In the image from the build stage, read-only. */
-export const PUBLIC_DIR = path.join(APP_ROOT, 'public');
+/** The web root the frontend build writes (scripts/build-frontend.js): copies of public/ plus pages and
+ * bundles. Built output stays out of the source tree, and the image takes only dist/. */
+export const WEB_DIR = path.join(APP_ROOT, 'dist', 'public');
 
-/** In the volume, not under public/: the image is read-only and gets replaced on
+/** In the volume, not in the web root: the image is read-only and gets replaced on
  * update. */
 export const IMAGES_DIR = path.join(DATA_DIR, 'images');
 

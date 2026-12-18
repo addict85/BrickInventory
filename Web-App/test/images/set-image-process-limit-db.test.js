@@ -92,7 +92,8 @@ test('set image via web and job process', { concurrency: 1, timeout: 180_000 }, 
   if (!(await dataOrSkip(t, _req))) return;
 
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'setbild-prozesse-'));
-  fs.symlinkSync(path.join(ROOT, 'public'), path.join(root, 'public'));
+  fs.mkdirSync(path.join(root, 'dist'));
+  fs.symlinkSync(path.join(ROOT, 'dist', 'public'), path.join(root, 'dist', 'public'));
   const sets = path.join(root, 'data', 'images', 'sets');
   const cache = path.join(root, 'data', 'img_proxy_cache');
 

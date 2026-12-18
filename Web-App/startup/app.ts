@@ -36,7 +36,7 @@ import { proxyTrust } from '../src/infra/proxyTrust';
 import { proxyHint } from '../src/http/proxyHint';
 import { onlyOwnOrigin, onlyOwnHost } from '../src/http/origin';
 import { API_VERSION, API_MIN_APP, checkAppVersion } from '../src/http/apiVersion';
-import { PUBLIC_DIR } from '../src/infra/appPaths';
+import { WEB_DIR } from '../src/infra/appPaths';
 import { sendStartPage } from '../src/profile/http';
 import { registerImgProxy } from '../routes/imgProxy';
 import { apiThrottle } from '../src/http/apiThrottle';
@@ -228,9 +228,9 @@ function filesAndImages(app: express.Express, d: Services, config: AppConfig): v
 
   app.use(buildPagesRouter(d));
   app.use(staticRateLimit());
-  app.use(precompressed(PUBLIC_DIR, '7d'));
+  app.use(precompressed(WEB_DIR, '7d'));
   app.use(
-    express.static(PUBLIC_DIR, {
+    express.static(WEB_DIR, {
       // `/` goes through the renderer (src/profile/indexHtml.ts); index.html no-cache so deploys apply.
       index: false,
       maxAge: '7d',

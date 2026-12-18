@@ -39,7 +39,11 @@ async function withLockPeriod<T>(what: string, deadline: LockPeriod, work: () =>
 /** All migrations not yet applied; `client` is a connection of its own, not the pool. */
 async function runMigrations(
   client: ClientBase,
-  { backup = false, lock = LOCK_PERIOD }: { backup?: boolean; lock?: LockPeriod } = {},
+  {
+    backup = false,
+    lock = LOCK_PERIOD,
+    dir = path.join(__dirname, 'migrations'),
+  }: { backup?: boolean; lock?: LockPeriod; dir?: string } = {},
 ): Promise<string[]> {
   await client.query(`
     CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -49,11 +53,10 @@ async function runMigrations(
   await renameChecksumColumn(client);
   await client.query('ALTER TABLE schema_migrations ADD COLUMN IF NOT EXISTS checksum TEXT');
 
-  const dir = path.join(__dirname, 'migrations');
   if (!fs.existsSync(dir)) return [];
 
-  // Sort lexicographically — hence the four-digit number in the file name.
-  // Gaps (0002, 0028, 0128–0134) are intended: a dropped migration does not pass its number on.
+  // Sort lexicographically — hence the four-digit number in the file name. Gaps are intended: a
+  // dropped or renumbered migration never passes its number on (MIGRATIONS.md, „Nummern“).
   const files = fs
     .readdirSync(dir)
     .filter(f => f.endsWith('.sql'))
@@ -71,6 +74,17 @@ async function runMigrations(
   const applied: string[] = [];
   for (const file of open) {
     const sql = fs.readFileSync(path.join(dir, file), 'utf8');
+    if (WITHOUT_TRANSACTION.test(sql)) {
+      await applyWithoutTransaction(client, file, sql, lock);
+      applied.push(file);
+      log.info(`  ✅ migration applied without transaction: ${file}`);
+      continue;
+    }
+    if (/\bCONCURRENTLY\b/i.test(withoutComments(sql)))
+      throw new Error(
+        `Migration ${file} failed: CONCURRENTLY cannot run in a transaction; start the file with ` +
+          `"-- migrate: without-transaction" (MIGRATIONS.md, „Indizes ohne Sperre“).`,
+      );
     // One transaction per file: all or nothing.
     try {
       await withLockPeriod(`Migration ${file}`, lock, async () => {
@@ -103,6 +117,60 @@ async function runMigrations(
 interface Applied {
   name: string;
   checksum: string | null;
+}
+
+/** First line of a file whose statements cannot run in a transaction (CREATE INDEX CONCURRENTLY). */
+const WITHOUT_TRANSACTION = /^-- migrate: without-transaction[ \t]*\r?\n/;
+/** What such a file may hold: building an index without blocking writes is its only purpose, and each
+ * statement repeats safely, because a crash between two of them leaves no row in schema_migrations. */
+const CONCURRENT_STATEMENT =
+  /^(?:CREATE\s+(?:UNIQUE\s+)?INDEX\s+CONCURRENTLY\s+IF\s+NOT\s+EXISTS\s+("?)(\w+)\1\s+ON\s|DROP\s+INDEX\s+CONCURRENTLY\s+IF\s+EXISTS\s|REINDEX\s+(?:INDEX|TABLE)\s+CONCURRENTLY\s)/i;
+
+const withoutComments = (sql: string) => sql.replace(/--[^\n]*/g, '');
+
+/** The statements of a without-transaction file, or an error naming the first one it may not hold. */
+function concurrentStatements(file: string, sql: string): string[] {
+  const statements = withoutComments(sql)
+    .split(/;\s*(?:\n|$)/)
+    .map(st => st.trim())
+    .filter(Boolean);
+  const foreign = statements.find(st => !CONCURRENT_STATEMENT.test(st));
+  if (foreign !== undefined || !statements.length)
+    throw new Error(
+      `Migration ${file}: a file without transaction holds only CREATE INDEX CONCURRENTLY IF NOT EXISTS, ` +
+        `DROP INDEX CONCURRENTLY IF EXISTS or REINDEX … CONCURRENTLY; found: ${(foreign ?? '(nothing)').slice(0, 80)}`,
+    );
+  return statements;
+}
+
+/** Each statement on its own with the migration's deadlines. An aborted CREATE INDEX CONCURRENTLY leaves an
+ * invalid index that IF NOT EXISTS would keep forever; it is dropped and built again. */
+async function applyWithoutTransaction(client: ClientBase, file: string, sql: string, lock: LockPeriod) {
+  const statements = concurrentStatements(file, sql);
+  try {
+    await client.query('SET statement_timeout = 0');
+    await client.query(`SET lock_timeout = ${Math.trunc(lock.deadlineMs)}`);
+    for (const statement of statements) {
+      const m = CONCURRENT_STATEMENT.exec(statement);
+      const index = m?.[2] && (m[1] ? m[2] : m[2].toLowerCase());
+      await withLockPeriod(`Migration ${file}`, lock, async () => {
+        if (index) {
+          const { rows } = await client.query<{ name: string }>(
+            `SELECT c.oid::regclass::text AS name FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid
+              WHERE c.relname = $1 AND c.relnamespace = current_schema()::regnamespace AND NOT i.indisvalid`,
+            [index],
+          );
+          for (const r of rows) await client.query(`DROP INDEX CONCURRENTLY IF EXISTS ${r.name}`);
+        }
+        await client.query(statement);
+      });
+    }
+    await client.query('INSERT INTO schema_migrations (name, checksum) VALUES ($1, $2)', [file, checksum(sql)]);
+  } catch (e) {
+    throw new Error(`Migration ${file} failed: ${(e as Error).message}`);
+  } finally {
+    await client.query('RESET statement_timeout; RESET lock_timeout').catch(logAndContinue('migration:reset'));
+  }
 }
 
 /** Installations from before the English schema carry the column as `pruefsumme`. The runner reads the

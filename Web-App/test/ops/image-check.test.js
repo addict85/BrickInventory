@@ -26,6 +26,8 @@
  *   J  (08.12.2026) in the script db_jobs_password not checked → red: “… and that of the jobs role …”
  *   K  in the script `SECRETS=$(secrets_dir)` replaced by `SECRETS=./secrets` → red: “an
  *      installation with only ./geheimnisse …” (db_jobs_password lands in an empty ./secrets)
+ *   L  (18.12.2026) the call keep_legacy_key_dir deleted → red: “an installation with only ./schluessel
+ *      …” (no DATA_KEY_DIR line); its `[ ! -e keys ]` dropped → red: “… with ./keys as well …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -52,6 +54,7 @@ function run(
     postgresCode = 0,
     secret = null,
     secretDir = 'secrets',
+    keyDirs = [],
   } = {},
 ) {
   const location = fs.mkdtempSync(path.join(os.tmpdir(), 'image-pruefen-'));
@@ -59,6 +62,7 @@ function run(
   const bin = path.join(location, 'bin');
   fs.mkdirSync(bin);
   fs.writeFileSync(path.join(location, '.env'), env, { mode: 0o600 });
+  for (const dir of keyDirs) fs.mkdirSync(path.join(location, dir));
   if (secret) {
     fs.mkdirSync(path.join(location, secretDir), { mode: 0o700 });
     for (const [n, w] of Object.entries(secret)) fs.writeFileSync(path.join(location, secretDir, n), w);
@@ -254,6 +258,27 @@ test('an installation with only ./geheimnisse: the update keeps it, adds the mis
   for (const [n, w] of Object.entries(previous)) assert.equal(r.legacySecret(n), w, `${n} changed`);
   assert.match(r.legacySecret('db_jobs_password'), /^[0-9a-f]{48}$/);
   assert.match(r.env, /^SECRETS_DIR=\.\/geheimnisse$/m);
+});
+
+test('an installation with only ./schluessel: the update points DATA_KEY_DIR at it, once', t => {
+  const r = run(t, { cosignResponse: signature(D1), keyDirs: ['schluessel'] });
+  assert.equal(r.code, 0, r.log);
+  assert.equal(r.env.match(/^DATA_KEY_DIR=\.\/schluessel$/gm)?.length, 1, r.env);
+  assert.match(r.log, /\.\/schluessel stays/);
+  const set = run(t, {
+    env: 'BRICK_HOST=nas.lan\nDATA_KEY_DIR=/srv/k\n',
+    cosignResponse: signature(D1),
+    keyDirs: ['schluessel'],
+  });
+  assert.doesNotMatch(set.env, /schluessel/, 'an own DATA_KEY_DIR stays alone');
+});
+
+test('… with ./keys as well, or without ./schluessel: no DATA_KEY_DIR line', t => {
+  for (const keyDirs of [['keys', 'schluessel'], []]) {
+    const r = run(t, { cosignResponse: signature(D1), keyDirs });
+    assert.equal(r.code, 0, r.log);
+    assert.doesNotMatch(r.env, /DATA_KEY_DIR/, keyDirs.join(','));
+  }
 });
 
 test('… also that of the web system role, if only it is missing', t => {
