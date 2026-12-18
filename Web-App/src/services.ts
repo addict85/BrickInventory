@@ -8,7 +8,7 @@ import type { SettingsServices } from './settings';
 import type { MinifigsServices } from './minifigs';
 import type { DevicesServices } from './devices';
 import type { FactorsServices } from './factors';
-import type { FinancesServices } from './finances';
+import type { FinancesServices, PriceAlertsServices } from './finances';
 import type { ExternalSourcesServices } from './externalSources';
 import type { VoucherServices } from './vouchers';
 import type { HouseholdServices } from './household';
@@ -59,6 +59,7 @@ export interface Services {
   catalogSync: CatalogSyncServices;
   instructions: InstructionsServices;
   finances: FinancesServices;
+  priceAlerts: PriceAlertsServices;
   inventory: InventoryServices;
   sets: SetsServices;
   parts: PartsServices;

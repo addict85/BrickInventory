@@ -215,9 +215,9 @@ function buildAreas(db: Db, components: Assigned): Services {
   const { config, clock } = components;
   // The finances read the inventory and the wanted list through the owners' own repositories.
   const financeReadModel = (d: DbInterface) => ({ ...inventoryFinanceReadModel(d), ...wantedFinanceReadModel(d) });
-  const finances = createFinances(
+  const { finances, priceAlerts } = createFinances(
     { db, clock, config, settings, jobQueue, household, catalog, externalSources, mail, readModel: financeReadModel },
-    show('finances'),
+    show,
   );
   const inventory = createInventory(
     {
@@ -244,6 +244,7 @@ function buildAreas(db: Db, components: Assigned): Services {
       externalSources,
       images,
       finances,
+      priceAlerts,
       household,
       jobQueue,
       inventory,
@@ -262,7 +263,7 @@ function buildAreas(db: Db, components: Assigned): Services {
     show('minifigs'),
   );
   const wanted = createWanted(
-    { db, clock, settings, household, catalog, externalSources, images, finances, sets },
+    { db, clock, settings, household, catalog, externalSources, images, finances, priceAlerts, sets },
     show('wanted'),
   );
   // The wanted list sits above the sets; it moves its rows when a set number moves.
@@ -272,7 +273,7 @@ function buildAreas(db: Db, components: Assigned): Services {
     show('vouchers'),
   );
   const collection = createCollection(
-    { db, clock, household, jobQueue, catalog, finances, inventory, sets, parts, minifigs, wanted },
+    { db, clock, household, jobQueue, catalog, finances, priceAlerts, inventory, sets, parts, minifigs, wanted },
     show('collection'),
   );
   const { management, instanceSetup } = createManagement(
@@ -292,6 +293,7 @@ function buildAreas(db: Db, components: Assigned): Services {
       images,
       imageMisses,
       finances,
+      priceAlerts,
       inventory,
       sets,
       wanted,
@@ -308,6 +310,7 @@ function buildAreas(db: Db, components: Assigned): Services {
     config,
     clock,
     finances,
+    priceAlerts,
     inventory,
     sets,
     parts,

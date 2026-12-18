@@ -42,6 +42,7 @@ export function buildApiRouter(
     | 'externalSources'
     | 'images'
     | 'finances'
+    | 'priceAlerts'
     | 'inventory'
     | 'sets'
     | 'parts'

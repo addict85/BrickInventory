@@ -5,7 +5,7 @@ import * as setAcquisitions from './repository/setAcquisitions';
 import type { HouseholdServices } from '../household';
 import type { JobsServices } from '../jobQueue';
 import type { CatalogServices } from '../catalog';
-import type { FinancesServices } from '../finances';
+import type { FinancesServices, PriceAlertsServices } from '../finances';
 import type { InventoryServices } from '../inventory';
 import type { SetsServices } from '../sets';
 import type { PartsServices } from '../parts';
@@ -20,6 +20,7 @@ export interface CollectionDependencies {
   jobQueue: JobsServices;
   catalog: CatalogServices;
   finances: FinancesServices;
+  priceAlerts: PriceAlertsServices;
   inventory: InventoryServices;
   sets: SetsServices;
   parts: PartsServices;

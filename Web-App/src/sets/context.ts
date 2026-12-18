@@ -4,7 +4,7 @@ import type { JobsServices } from '../jobQueue';
 import type { ExternalSourcesServices } from '../externalSources';
 import type { ImagesServices } from '../images';
 import type { InventoryServices } from '../inventory';
-import type { FinancesServices } from '../finances';
+import type { FinancesServices, PriceAlertsServices } from '../finances';
 import type { HouseholdServices } from '../household';
 import type { CatalogServices } from '../catalog';
 import type { CatalogSyncServices } from '../catalogSync';
@@ -30,6 +30,7 @@ export interface SetsDependencies {
   catalogSync: CatalogSyncServices;
   instructions: InstructionsServices;
   finances: FinancesServices;
+  priceAlerts: PriceAlertsServices;
   household: HouseholdServices;
   jobQueue: JobsServices;
   inventory: InventoryServices;

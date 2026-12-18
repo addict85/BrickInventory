@@ -14,7 +14,7 @@ import type { CatalogSyncServices } from '../catalogSync';
 import type { InstructionsServices } from '../instructions';
 import type { ExternalSourcesServices } from '../externalSources';
 import type { ImageMissesServices, ImagesServices } from '../images';
-import type { FinancesServices } from '../finances';
+import type { FinancesServices, PriceAlertsServices } from '../finances';
 import type { InventoryServices } from '../inventory';
 import type { SetsServices } from '../sets';
 import type { WantedServices } from '../wanted';
@@ -36,6 +36,7 @@ export interface ManagementDependencies {
   images: ImagesServices;
   imageMisses: ImageMissesServices;
   finances: FinancesServices;
+  priceAlerts: PriceAlertsServices;
   inventory: InventoryServices;
   sets: SetsServices;
   wanted: WantedServices;

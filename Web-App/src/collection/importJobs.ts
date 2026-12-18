@@ -74,7 +74,7 @@ async function resultFrom(kx: CollectionContext, n: ImportPayload, k: JobContext
     case 'wanted_csv':
       return csvImportReport(await kx.wanted.importWantedListCsv(n.input.owner, n.input.text));
     case 'alerts_csv':
-      return kx.finances.priceAlert.alertsFromCsv(uid, n.input.currency, n.input.text);
+      return kx.priceAlerts.alertsFromCsv(uid, n.input.currency, n.input.text);
     case 'wanted_xml':
       return importWantedXml(kx, uid, n.input, k);
   }

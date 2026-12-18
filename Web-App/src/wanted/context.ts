@@ -6,7 +6,7 @@ import * as wantedList from './repository/wantedList';
 import type { SettingsServices } from '../settings';
 import type { HouseholdServices } from '../household';
 import type { CatalogServices } from '../catalog';
-import type { FinancesServices } from '../finances';
+import type { FinancesServices, PriceAlertsServices } from '../finances';
 import type { SetsServices } from '../sets';
 import type { ExternalSourcesServices } from '../externalSources';
 import type { ImagesServices } from '../images';
@@ -19,6 +19,7 @@ export interface WantedDependencies {
   household: HouseholdServices;
   catalog: CatalogServices;
   finances: FinancesServices;
+  priceAlerts: PriceAlertsServices;
   externalSources: ExternalSourcesServices;
   images: ImagesServices;
   sets: SetsServices;

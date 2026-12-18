@@ -21,7 +21,6 @@ const WIDER = {
   'src/catalog/area.ts': 53, // catalog rows, BrickLink mapping and catalog images share one cache
   'src/sets/area.ts': 44, // sets, prices, instructions and CSV import on one context
   'src/inventory/area.ts': 40, // storage, trash and write paths share the inventory lock
-  'src/finances/area.ts': 38, // valuation, price lookups and their caches share the calculation layers
 };
 
 /** @param {any} node @returns {any} the expression without parentheses and type assertions */

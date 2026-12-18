@@ -7,7 +7,7 @@ import type { Services } from '../../src/services';
 import { failDomain } from '../../src/infra/errorTexts';
 
 export function buildSetsStorageRouter(
-  d: Pick<Services, 'account' | 'login' | 'accesses' | 'finances' | 'inventory' | 'sets'>,
+  d: Pick<Services, 'account' | 'login' | 'accesses' | 'finances' | 'priceAlerts' | 'inventory' | 'sets'>,
 ) {
   const router = contractRouter('/api/v2', accessGuards(d));
 
@@ -42,13 +42,13 @@ export function buildSetsStorageRouter(
 
   // Fetch instead of push; without account filter, an alert belongs to one account.
   router.endpoint('GET /api/v2/alerts/pending', async req => {
-    const r = await d.finances.priceAlert.triggeredSince(req.apiUser.user_id, req.queryArgs.since);
+    const r = await d.priceAlerts.triggeredSince(req.apiUser.user_id, req.queryArgs.since);
     return { alerts: r.alerts, now: r.now };
   });
 
   // What is set; triggered ones: /alerts/pending.
   router.endpoint('GET /api/v2/alerts', async req => {
-    return { alerts: await d.finances.priceAlert.allAlerts(req.apiUser.user_id) };
+    return { alerts: await d.priceAlerts.allAlerts(req.apiUser.user_id) };
   });
 
   router.endpoint('POST /api/v2/alerts/import/csv', accountGate('upload'), csvReceive.single('file'), async req => {

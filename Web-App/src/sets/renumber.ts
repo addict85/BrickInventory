@@ -54,7 +54,7 @@ async function renumberSet(sk: SetsContext, r: Resolution, o: RenumberOptions): 
       const n = await t.inventory.renumberHoldings(uid, from, to);
       await repo.renumberInstructions(t.db, uid, from, to);
       const w = await wanted(t.db, uid, from, to);
-      const a = await t.finances.renumberAlerts(uid, from, to);
+      const a = await t.priceAlerts.renumberAlerts(uid, from, to);
       await t.inventory.dropRenumberedSet(uid, from);
       log.info(
         `[set-number] account ${uid}: ${from} renumbered to ${to} (${r.via}; sets ${n.sets}, merged ${n.merged_sets}, ` +

@@ -12,31 +12,31 @@ import * as priceRunService from './priceRun';
 import * as priceRule from './priceRule';
 import { financesJobKinds } from './jobs';
 import * as exchangeRatesService from './exchangeRates';
-import * as priceAlert from './priceAlert';
+import { createPriceAlerts } from './alerts';
 import * as renumber from './repository/renumber';
 import { access, type FinancesDependencies, type FinancesContext } from './context';
 
 export type { FinancesDependencies, FinancesContext } from './context';
 
-export function createFinances(a: Omit<FinancesDependencies, 'compartments'>, inspect?: Inspect<FinancesContext>) {
+/** One callback per facade name, so a test can look into each facade's context. */
+type InspectFacade = (facade: string) => Inspect<FinancesContext> | undefined;
+
+/** Valuation and market prices; the price alerts are a facade of their own (alerts/). */
+export function createFinances(a: Omit<FinancesDependencies, 'compartments'>, inspect?: InspectFacade) {
   // The price cache applies per currency: a change requires a full price run.
   a.settings.onCurrencyChange(() => a.jobQueue.advanceSchedule('prices'));
+  const deps: FinancesDependencies = { ...a, compartments: new Compartments() };
+  return {
+    finances: createFinancesCore(deps, inspect?.('finances')),
+    priceAlerts: createPriceAlerts(deps, inspect?.('priceAlerts')),
+  };
+}
+
+function createFinancesCore(deps: FinancesDependencies, inspect?: Inspect<FinancesContext>) {
   return buildArea(
-    { ...a, compartments: new Compartments() },
-    (db: Db) => access(db, a.readModel),
+    deps,
+    (db: Db) => access(db, deps.readModel),
     (k: FinancesContext) => ({
-      // The price alerts are services; the price run calls them via the context.
-      priceAlert: {
-        alarmTransfer: bound(k)(priceAlert.alarmTransfer),
-        alertsFromCsv: bound(k)(priceAlert.alertsFromCsv),
-        alertsFor: bound(k)(priceAlert.alertsFor),
-        allAlerts: bound(k)(priceAlert.allAlerts),
-        triggeredSince: bound(k)(priceAlert.triggeredSince),
-        priceAlertsAsCsv: bound(k)(priceAlert.priceAlertsAsCsv),
-        deleteAlert: bound(k)(priceAlert.deleteAlert),
-        setAlert: bound(k)(priceAlert.setAlert),
-      },
-      renumberAlerts: bound(k.db, renumber.renumberAlerts),
       renumberPriceCaches: bound(k.db, renumber.renumberPriceCaches),
       currentMarketPrice: bound(k)(marketPrice.currentMarketPrice),
       marketPriceFromCache: k.priceCache.marketPriceFromCache,
@@ -71,4 +71,5 @@ export function createFinances(a: Omit<FinancesDependencies, 'compartments'>, in
   );
 }
 
-export type FinancesServices = ReturnType<typeof createFinances>;
+export type FinancesServices = ReturnType<typeof createFinances>['finances'];
+export type { PriceAlertsServices } from './alerts';
