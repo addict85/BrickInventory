@@ -974,7 +974,8 @@
     "GET /api/v2/health": {
       "audience": "owner",
       "clients": [
-        "ops"
+        "ops",
+        "web"
       ],
       "used_by": [
         "web"

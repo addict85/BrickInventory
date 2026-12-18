@@ -238,7 +238,7 @@ export const routes = {
     form: true,
     response: BackupRestored,
   },
-  'GET /api/v2/health': { access: 'public', clients: CALLERS.operator, response: Health },
+  'GET /api/v2/health': { access: 'public', clients: CALLERS.operatorAndAdministration, response: Health },
   'GET /api/v2/health/live': { access: 'public', clients: CALLERS.operator, response: Heartbeat },
   'GET /api/v2/health/ready': { access: 'public', clients: CALLERS.operator, response: Heartbeat },
   'GET /api/v2/settings/export/data': { access: 'login', kind: 'zip' },

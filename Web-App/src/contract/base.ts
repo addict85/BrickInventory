@@ -69,6 +69,8 @@ export const CALLERS = {
   appOwnRead: ['android'],
   /** Compose health checks, the operator's scripts and diagnostics. */
   operator: ['ops'],
+  /** Health also gives administrators the release on the "More" page; the shell names none. */
+  operatorAndAdministration: ['ops', 'web'],
 } as const satisfies Record<string, readonly Client[]>;
 
 /** Idempotency never repeats secret or stepped-up responses: a repeat would skip the proof. */
