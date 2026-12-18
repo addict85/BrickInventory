@@ -75,6 +75,21 @@ Die Messung mit `--users 20 --dauer 10` steht noch aus; ihre Zahlen ersetzen die
 und die Budgets in `loadtest-budget.json` werden auf das Gemessene plus eine Anweisung Spielraum
 gesetzt.
 
+Weitere Änderungen derselben Runde, die die Zeiten unter Last betreffen, nicht die Anweisungen:
+
+- **Setliste**: Eine Sortierung nach eigenen Spalten (Datum, Name, Nummer, Jahr, Menge) wählt erst
+  die Seite und summiert nur deren Käufe (`LATERAL`); vorher wurden die Käufe aller Sets
+  zusammengefasst und dann geschnitten. Zusätzlich Keyset-Seiten (`cursor`, `next_cursor`) in der
+  Ordnung des Datums: eine tiefe Seite kostet so viel wie die erste.
+- **CSV-Import und Gutschein-PDF** parsen bzw. entpacken, ohne den Event-Loop festzuhalten;
+  die Stichproben-Vertragsprüfung überspringt Antworten über 256 K Zeichen.
+- **Kompression** macht hinter Caddy der Proxy (`encode zstd gzip`), nicht mehr die App;
+  statische Dateien mit Inhalts-Hash in der Adresse sind ein Jahr `immutable`.
+
+Der Lasttest spricht die App direkt an, ohne Caddy: Er misst also die App ohne Kompression nur,
+wenn er `X-Proxy-Encodes: 1` mitschickt. Das tut er nicht; seine Zeiten bleiben mit den früheren
+vergleichbar.
+
 ## Messung 17.12.2026 (Runde Performance)
 
 Vorher: Stand `14971db0`. Nachher: mit der Prüffunktion `assert_context_unchanged`
