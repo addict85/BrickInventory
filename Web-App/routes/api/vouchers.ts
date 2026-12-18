@@ -1,7 +1,7 @@
 // For both apps: cookie and token. The work lives in src/vouchers/service.ts.
 import type express from 'express';
 import multer from 'multer';
-import { FORM_LIMITS, totalSufficesFor } from '../../src/http/fileUpload';
+import { FORM_LIMITS, reserveUpload } from '../../src/http/fileUpload';
 import { FOREIGN_FILE_CSP } from '../../src/http/serveFile';
 import { DomainError, fileError, type ErrorCode, failDomain } from '../../src/infra/errorTexts';
 import { GAP_SEC, TICKET_SEC, readAs, masked, type VoucherRow } from '../../src/vouchers';
@@ -42,11 +42,12 @@ type Deps = Pick<Services, 'account' | 'login' | 'accesses' | 'vouchers' | 'conf
 export function buildVouchersRouter(d: Deps) {
   const router = contractRouter('/api/v2', accessGuards(d));
 
+  // 2 MB leaves room for a bundle PDF; more would only keep pdf-lib longer in memory.
+  const PDF_MAX_BYTES = 2 * 1024 * 1024;
   /** PDF only: only text is read out, a photo the server could not read anyway. */
   const upload = multer({
     storage: multer.memoryStorage(),
-    // 2 MB leaves room for a bundle PDF; more would only keep pdf-lib longer in memory.
-    limits: { ...FORM_LIMITS, fileSize: 2 * 1024 * 1024 },
+    limits: { ...FORM_LIMITS, fileSize: PDF_MAX_BYTES },
     fileFilter: (_req, file, cb) => {
       // Literal comparison: no inherited table value to be fooled by.
       if (file.mimetype === 'application/pdf') cb(null, true);
@@ -58,9 +59,9 @@ export function buildVouchersRouter(d: Deps) {
   router.endpoint(
     'POST /api/v2/vouchers/pdf',
     accountGate('voucherPdf'),
-    async (req: express.Request, _res: express.Response, next: express.NextFunction) => {
-      if (!(await totalSufficesFor(Number(req.headers['content-length']) || 0, d.config)))
-        failDomain('storage_full', 'upload_total_full', { mb: d.config.uploadTotalMb });
+    // The PDF lands under vouchers/ after reading: booked until the response is done (reserveUpload).
+    async (req: express.Request, res: express.Response, next: express.NextFunction) => {
+      res.on('close', await reserveUpload(Number(req.headers['content-length']) || PDF_MAX_BYTES, d.config));
       next();
     },
     upload.single('file'),

@@ -663,6 +663,12 @@ betreibt, setzt beides ebenso.
 ### Uploads (4)
 - Typ aus dem Inhalt, Endung aus dem MIME-Typ, Name zufällig, Kontingent je
   Konto: `routes/api/sets.ts`, `src/http/fileUpload.ts` — `upload-limits-db`.
+- Kontingent je Konto und Gesamtgrenze auch bei gleichzeitigen Uploads: `reserveUpload()` prüft
+  Platte plus offene Buchungen und bucht die Grösse vor dem Schreiben (eine Prüfung nach der
+  anderen); die Buchung endet mit der Antwort. Ohne `Content-Length` bucht die Route ihre
+  Höchstgrösse. Anleitungen prüfen nach dem Schreiben erneut und löschen bei Überschreitung, das
+  deckt auch eine zweite Web-Instanz; bei Gutschein-PDFs (höchstens 2 MB) bleibt zwischen zwei
+  Instanzen ein Rest von einer Datei — `upload-reservation`.
 - Gutschein-PDF höchstens 2 MB, Entpackgrenze: `src/vouchers/pdfParsing.ts` — `voucher-pdf-bomb-db`.
 - Gutschein-PDFs verschlüsselt, Konto löschen entfernt Uploads und
   Gutscheine: `src/vouchers/voucherFiles.ts` — `account-files-db`.
