@@ -257,6 +257,7 @@ export const EN: Record<keyof typeof DE, string> = {
     'The server does not know its own address: APP_BASE_URL is not set. Without it the QR code would carry the address from the browser bar, and the app would never find the server again outside the home network. Please set APP_BASE_URL.',
   qr_rejected: 'Pairing was declined in the browser. Please create a new QR code.',
   qr_code_wrong: 'The code does not match. Please enter the code shown in the app.',
+  qr_compare_unavailable: 'This server has no certificate of its own, so the app does not ask for a comparison code.',
   qr_not_pending: 'No device is waiting for this pairing, or it has expired.',
   account_created: 'Account created. Please confirm your email address.',
   account_created_mail_failed:

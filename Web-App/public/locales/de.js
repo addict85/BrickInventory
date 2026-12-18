@@ -1164,6 +1164,13 @@ window.I18N_DE = {
   'qr.validity_2m': '2 Monate',
   'qr.pairing_question':
     'Das Gerät «{device}» (Netz {network}) möchte sich koppeln. Gib den sechsstelligen Code ein, den die App jetzt zeigt. Wenn du gerade kein Gerät koppelst: Ablehnen.',
+  'qr.compare_hint':
+    'Fragt die App nach einem Vergleich, gib hier die sechs Ziffern ein, die sie zeigt. Die Web-App antwortet mit einem Vergleichscode, den die App ebenfalls zeigt.',
+  'qr.compare_nonce': 'Zahl aus der App',
+  'qr.compare_show': 'Vergleichscode zeigen',
+  'qr.compare_result':
+    'Vergleichscode: {code}. Stimmt er mit dem Code in der App überein, dort «Stimmt überein» tippen; sonst «Stimmt nicht».',
+  'qr.compare_nonce_invalid': 'Bitte die sechs Ziffern eingeben, die die App zeigt.',
   'qr.pairing_code': 'Code aus der App',
   'qr.pairing_confirm': 'Gerät koppeln',
   'qr.pairing_reject': 'Ablehnen',

@@ -261,6 +261,8 @@ export const IT: Record<keyof typeof DE, string> = {
     'Il server non conosce il proprio indirizzo: APP_BASE_URL non è impostato. Senza di esso il codice QR conterrebbe l’indirizzo della barra del browser, e fuori dalla rete domestica l’app non ritroverebbe mai il server. Imposta APP_BASE_URL.',
   qr_rejected: 'L’abbinamento è stato rifiutato nel browser. Crea un nuovo codice QR.',
   qr_code_wrong: 'Il codice non corrisponde. Inserisci il codice mostrato nell’app.',
+  qr_compare_unavailable:
+    'Questo server non ha un certificato proprio, quindi l’app non chiede alcun codice di confronto.',
   qr_not_pending: 'Nessun dispositivo è in attesa di questo abbinamento, oppure è scaduto.',
   account_created: 'Account creato. Conferma il tuo indirizzo e-mail.',
   account_created_mail_failed:

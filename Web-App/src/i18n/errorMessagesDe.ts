@@ -259,6 +259,8 @@ export const DE = {
     'Der Server kennt seine eigene Adresse nicht: APP_BASE_URL ist nicht gesetzt. Ohne sie truege der QR-Code die Adresse aus der Browserzeile — und die App faende den Server ausserhalb des Heimnetzes nie wieder. Bitte APP_BASE_URL setzen.',
   qr_rejected: 'Die Kopplung wurde im Browser abgelehnt. Bitte einen neuen QR-Code erzeugen.',
   qr_code_wrong: 'Der Code stimmt nicht. Bitte den Code eingeben, den die App zeigt.',
+  qr_compare_unavailable:
+    'Dieser Server hat kein eigenes Zertifikat; die App fragt deshalb nach keinem Vergleichscode.',
   qr_not_pending: 'Kein Gerät wartet auf diese Kopplung, oder sie ist abgelaufen.',
   account_created: 'Konto erstellt. Bitte bestätige deine E-Mail-Adresse.',
   account_created_mail_failed:

@@ -1112,8 +1112,15 @@
     <string name="setup_qr_pin_changed">This code names a different certificate than the one confirmed for this server. Continue only if you changed the server yourself – the web app then shows the new check code in the menu under your name → Android app → Server certificate. Type it below.</string>
     <string name="setup_qr_pin_adopt">Accept the new certificate and sign in</string>
     <string name="setup_qr_pin_switch_declined">The QR code names a different certificate than the confirmed one. Nothing was changed.</string>
-    <string name="setup_qr_pin_type">The code also names the certificate of your own authority. From then on the app would trust only this key for this address – but a code from someone else could name theirs just the same. So, to be safe: open the web app on a computer, choose the menu under your name → Android app → Server certificate and type the check code (32 characters) below.</string>
-    <string name="setup_qr_pin_type_declined">Without the check code from the web app, the certificate from the QR code is not accepted. Nothing was sent.</string>
+    <string name="setup_qr_pin_type">The code also names the certificate of your own authority. From then on the app would trust only this key for this address – but a code from someone else could name theirs just the same. So compare it with the web app once:</string>
+    <string name="setup_qr_pin_type_declined">Without the comparison with the web app, the certificate from the QR code is not accepted. Nothing was sent.</string>
+    <string name="setup_qr_compare_nonce">1. In the web app below the QR code, enter this number and tap “Show comparison code”:</string>
+    <string name="setup_qr_compare_code">2. Does the web app show this comparison code?</string>
+    <string name="setup_qr_compare_yes">Matches</string>
+    <string name="setup_qr_compare_no">Does not match</string>
+    <string name="setup_qr_compare_done">Compared: the key belongs to your server.</string>
+    <string name="setup_qr_compare_refused">The codes differ: this QR code may not come from your server. Nothing was sent. Create a new code in the web app and scan it there.</string>
+    <string name="setup_qr_type_instead">Type the 32-character check code instead</string>
     <string name="common_load_failed">Could not be loaded</string>
     <string name="common_retry">Try again</string>
     <string name="common_no_results">Nothing found</string>

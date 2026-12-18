@@ -1129,6 +1129,13 @@ window.I18N_FR = {
   'qr.validity_2m': '2 mois',
   'qr.pairing_question':
     'L’appareil « {device} » (réseau {network}) veut s’appairer. Saisis le code à six chiffres que l’app affiche maintenant. Si tu n’appaires pas d’appareil en ce moment : refuse.',
+  'qr.compare_hint':
+    'Si l’app demande une comparaison, saisis ici les six chiffres qu’elle affiche. L’app web répond par un code de comparaison que l’app affiche aussi.',
+  'qr.compare_nonce': 'Nombre de l’app',
+  'qr.compare_show': 'Afficher le code de comparaison',
+  'qr.compare_result':
+    'Code de comparaison : {code}. S’il correspond au code dans l’app, touche « Identique » ; sinon « Différent ».',
+  'qr.compare_nonce_invalid': 'Saisis les six chiffres affichés par l’app.',
   'qr.pairing_code': 'Code de l’app',
   'qr.pairing_confirm': 'Appairer l’appareil',
   'qr.pairing_reject': 'Refuser',

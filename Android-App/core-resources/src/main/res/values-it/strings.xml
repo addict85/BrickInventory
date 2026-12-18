@@ -1117,8 +1117,15 @@
     <string name="setup_qr_pin_changed">Questo codice indica un certificato diverso da quello confermato per questo server. Continua solo se hai modificato tu stesso il server – la web app mostra allora il nuovo codice di controllo nel menu sotto il tuo nome → Android app → Server certificate. Digitalo qui sotto.</string>
     <string name="setup_qr_pin_adopt">Accetta il nuovo certificato e accedi</string>
     <string name="setup_qr_pin_switch_declined">Il codice QR indica un certificato diverso da quello confermato. Non è stato modificato nulla.</string>
-    <string name="setup_qr_pin_type">Il codice indica anche il certificato della tua autorità. Da quel momento l’app considererebbe attendibile solo questa chiave per questo indirizzo – ma il codice di qualcun altro potrebbe indicare allo stesso modo la sua. Per sicurezza, quindi: apri la web app su un computer, vai nel menu sotto il tuo nome → Android app → Server certificate e digita qui sotto il codice di controllo (32 caratteri).</string>
-    <string name="setup_qr_pin_type_declined">Senza il codice di controllo della web app, il certificato del codice QR non viene accettato. Non è stato inviato nulla.</string>
+    <string name="setup_qr_pin_type">Il codice indica anche il certificato della tua autorità. Da quel momento l’app considererebbe attendibile solo questa chiave per questo indirizzo – ma il codice di qualcun altro potrebbe indicare allo stesso modo la sua. Confrontalo quindi una volta con la web app:</string>
+    <string name="setup_qr_pin_type_declined">Senza il confronto con la web app, il certificato del codice QR non viene accettato. Non è stato inviato nulla.</string>
+    <string name="setup_qr_compare_nonce">1. Nella web app, sotto il codice QR, inserisci questo numero e tocca «Mostra codice di confronto»:</string>
+    <string name="setup_qr_compare_code">2. La web app mostra questo codice di confronto?</string>
+    <string name="setup_qr_compare_yes">Corrisponde</string>
+    <string name="setup_qr_compare_no">Non corrisponde</string>
+    <string name="setup_qr_compare_done">Confrontato: la chiave appartiene al tuo server.</string>
+    <string name="setup_qr_compare_refused">I codici sono diversi: questo codice QR forse non proviene dal tuo server. Non è stato inviato nulla. Crea un nuovo codice nella web app e scansionalo lì.</string>
+    <string name="setup_qr_type_instead">Digita invece il codice di controllo (32 caratteri)</string>
     <string name="common_load_failed">Impossibile caricare</string>
     <string name="common_retry">Riprova</string>
     <string name="common_no_results">Nessun risultato</string>

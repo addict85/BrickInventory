@@ -20,6 +20,9 @@
  *      code …” (leaf undefined next to the https address)
  *   H  (30.11.2026) `rejectUnauthorized: false` again in tlsLeaf.ts → red: same test
  *      (“leaf of a certificate nobody vouches for”)
+ *   I  pairingComparison() hashes `fp_hex` instead of `fp` → red: “/ca.crt, settings and QR code …”
+ *      (the comparison code differs from the shared corpus' rule); the ownership check removed →
+ *      red: same test (a foreign pairing answers 200 instead of 404)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL (for session and QR code).
  */
@@ -162,6 +165,14 @@ test('/ca.crt, settings and QR code carry the same fingerprint', { concurrency: 
   assert.equal(q.fp, FP1);
   assert.equal(q.cert_sha256, tlsStatusFrom(PEM1).cert_sha256, 'Next to the QR code is the value for comparison');
   assert.equal(q.url, 'https://lego.test');
+  // The web app's half of the short comparison: the same rule as shared/pairing-compare-code.json.
+  const { pairingCompareCode } = _req('src/account/deviceAuth/compareCode.js');
+  const compare = (id, nonce) => callFn(`/api/v2/auth/qr-pairing/${id}/compare-code`, { cookie, body: { nonce } });
+  const compared = await compare(q.pairing, '042017');
+  assert.equal(compared.status, 200);
+  assert.equal((await compared.json()).code, pairingCompareCode(FP1, '042017'));
+  assert.equal((await compare(q.pairing, '4201')).status, 400, 'the nonce has six digits');
+  assert.equal((await compare(q.pairing + 100000, '042017')).status, 404, 'only the own pairing');
 
   // The file is swapped (new CA): the server rereads without a restart.
   fs.writeFileSync(CA, PEM2);
@@ -175,6 +186,8 @@ test('/ca.crt, settings and QR code carry the same fingerprint', { concurrency: 
     assert.equal(without.success, true);
     assert.equal(without.fp, undefined);
     assert.equal(without.leaf, undefined);
+    const noCompare = await compare(without.pairing, '042017');
+    assert.equal(noCompare.status, 503, 'without fp in the code there is nothing to compare');
   } finally {
     environment({ APP_BASE_URL: 'https://lego.test' });
   }

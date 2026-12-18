@@ -1150,6 +1150,13 @@ window.I18N_EN = {
   'qr.validity_2m': '2 months',
   'qr.pairing_question':
     'The device “{device}” (network {network}) wants to pair. Enter the six-digit code the app is showing now. If you are not pairing a device right now: decline.',
+  'qr.compare_hint':
+    'If the app asks for a comparison, enter the six digits it shows here. The web app answers with a comparison code that the app shows as well.',
+  'qr.compare_nonce': 'Number from the app',
+  'qr.compare_show': 'Show comparison code',
+  'qr.compare_result':
+    'Comparison code: {code}. If it matches the code in the app, tap “Matches” there; otherwise “Does not match”.',
+  'qr.compare_nonce_invalid': 'Please enter the six digits the app shows.',
   'qr.pairing_code': 'Code from the app',
   'qr.pairing_confirm': 'Pair device',
   'qr.pairing_reject': 'Decline',

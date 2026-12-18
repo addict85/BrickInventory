@@ -1127,6 +1127,13 @@ window.I18N_IT = {
   'qr.validity_2m': '2 mesi',
   'qr.pairing_question':
     'Il dispositivo «{device}» (rete {network}) vuole abbinarsi. Inserisci il codice a sei cifre che l’app mostra ora. Se in questo momento non stai abbinando un dispositivo: rifiuta.',
+  'qr.compare_hint':
+    'Se l’app chiede un confronto, inserisci qui le sei cifre che mostra. L’app web risponde con un codice di confronto che anche l’app mostra.',
+  'qr.compare_nonce': 'Numero dall’app',
+  'qr.compare_show': 'Mostra codice di confronto',
+  'qr.compare_result':
+    'Codice di confronto: {code}. Se corrisponde al codice nell’app, tocca «Corrisponde»; altrimenti «Non corrisponde».',
+  'qr.compare_nonce_invalid': 'Inserisci le sei cifre mostrate dall’app.',
   'qr.pairing_code': 'Codice dall’app',
   'qr.pairing_confirm': 'Abbina dispositivo',
   'qr.pairing_reject': 'Rifiuta',

@@ -11,9 +11,11 @@ import {
   SecondFactorSetup,
   SecondFactorState,
 } from './accountFactors';
+import { QrCompareCode, QrPairingState, QrToken } from './accountQr';
 
 // The factor schemas live apart, as the guest's value tables do in sharesFinances.ts.
 export * from './accountFactors';
+export * from './accountQr';
 
 export const AppToken = z.looseObject({
   token_id: z.string(),
@@ -188,17 +190,6 @@ export const TokenCreated = z.looseObject({
   never_expires: z.boolean(),
   token_info: TokenDetails.nullable(),
 });
-export const QrToken = z.looseObject({
-  success: z.literal(true),
-  token: z.string(),
-  pairing: whole,
-  expires_in: whole,
-  url: z.string(),
-  token_days: whole.nullable(),
-  fp: z.string().optional(),
-  cert_sha256: z.string().optional(),
-  leaf: z.string().optional(),
-});
 /** Like the password login: with `mit_token` (app) the token comes along too. */
 export const PasskeyLogin = LoginResponse.extend({
   success: z.literal(true),
@@ -232,12 +223,7 @@ export const QrPickup = LoginResponse.omit({ cookie_missing: true, request_key_b
   preview: z.literal(true).optional(),
   key_nonce: z.string().optional(),
 });
-export const QrPairingState = z.looseObject({
-  success: z.literal(true),
-  state: z.enum(['open', 'waiting', 'confirmed', 'collected', 'rejected', 'expired']),
-  device: z.string().nullable(),
-  ip_range: z.string().nullable(),
-});
+
 export const ProfileSaved = GenericResponse.extend({
   emailChanged: z.boolean().optional(),
   emailSent: z.boolean().optional(),
@@ -330,6 +316,12 @@ export const routes = {
     clients: CALLERS.webQrPairing,
     response: Success,
     input: z.strictObject({ code: txt(20) }),
+  },
+  'POST /api/v2/auth/qr-pairing/:id/compare-code': {
+    access: 'login',
+    clients: CALLERS.webQrPairing,
+    response: QrCompareCode,
+    input: z.strictObject({ nonce: z.string().regex(/^\d{6}$/) }),
   },
   'POST /api/v2/auth/qr-pairing/:id/reject': {
     access: 'login',

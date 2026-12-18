@@ -244,6 +244,7 @@ import ch.brickinventoryapp.contract.PriceNow
 import ch.brickinventoryapp.contract.Profile
 import ch.brickinventoryapp.contract.ProfileResponse
 import ch.brickinventoryapp.contract.ProfileSavedResponse
+import ch.brickinventoryapp.contract.QrCompareCode
 import ch.brickinventoryapp.contract.QrMessage
 import ch.brickinventoryapp.contract.QrPairingState
 import ch.brickinventoryapp.contract.QrPickup
@@ -4003,6 +4004,14 @@ fun testProfileSavedResponse(
     success = success,
     emailChanged = emailChanged,
     emailSent = emailSent,
+)
+
+fun testQrCompareCode(
+    success: Boolean = false,
+    code: String = "",
+): QrCompareCode = QrCompareCode(
+    success = success,
+    code = code,
 )
 
 fun testQrMessage(

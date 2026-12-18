@@ -1088,8 +1088,15 @@
     <string name="setup_qr_pin_changed">Dieser Code nennt ein anderes Zertifikat als das für diesen Server bestätigte. Nur fortfahren, wenn du den Server selbst umgestellt hast – dann zeigt die Web-App im Menü unter deinem Namen → Android-App → Server-Zertifikat den neuen Prüfcode. Tippe ihn unten ab.</string>
     <string name="setup_qr_pin_adopt">Neues Zertifikat annehmen und anmelden</string>
     <string name="setup_qr_pin_switch_declined">Der QR-Code nennt ein anderes Zertifikat als das bestätigte. Es wurde nichts geändert.</string>
-    <string name="setup_qr_pin_type">Der Code nennt auch das Zertifikat deiner eigenen Zertifizierungsstelle. Die App vertraut danach für diese Adresse nur noch diesem Schlüssel – ein fremder Code könnte aber genauso seinen nennen. Darum zur Sicherheit: Öffne die Web-App am Computer, wähle im Menü unter deinem Namen → Android-App → Server-Zertifikat und tippe den Prüfcode (32 Zeichen) unten ab.</string>
-    <string name="setup_qr_pin_type_declined">Ohne den Prüfcode aus der Web-App wird das Zertifikat aus dem QR-Code nicht übernommen. Es wurde nichts gesendet.</string>
+    <string name="setup_qr_pin_type">Der Code nennt auch das Zertifikat deiner eigenen Zertifizierungsstelle. Die App vertraut danach für diese Adresse nur noch diesem Schlüssel – ein fremder Code könnte aber genauso seinen nennen. Darum einmal mit der Web-App vergleichen:</string>
+    <string name="setup_qr_pin_type_declined">Ohne den Vergleich mit der Web-App wird das Zertifikat aus dem QR-Code nicht übernommen. Es wurde nichts gesendet.</string>
+    <string name="setup_qr_compare_nonce">1. Gib in der Web-App unter dem QR-Code diese Zahl ein und tippe auf «Vergleichscode zeigen»:</string>
+    <string name="setup_qr_compare_code">2. Zeigt die Web-App diesen Vergleichscode?</string>
+    <string name="setup_qr_compare_yes">Stimmt überein</string>
+    <string name="setup_qr_compare_no">Stimmt nicht</string>
+    <string name="setup_qr_compare_done">Verglichen: Der Schlüssel gehört zu deinem Server.</string>
+    <string name="setup_qr_compare_refused">Die Codes weichen ab: Dieser QR-Code stammt womöglich nicht von deinem Server. Es wurde nichts gesendet. Erzeuge in der Web-App einen neuen Code und scanne ihn dort.</string>
+    <string name="setup_qr_type_instead">Stattdessen den Prüfcode (32 Zeichen) abtippen</string>
     <string name="common_load_failed">Konnte nicht geladen werden</string>
     <string name="common_retry">Erneut versuchen</string>
     <string name="common_no_results">Nichts gefunden</string>

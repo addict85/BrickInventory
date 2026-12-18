@@ -85,6 +85,13 @@ Filter brauchen sie); nur die Anzeige übersetzt Wort für Wort. `Web-App/script
 erzeugt daraus `Web-App/public/{color,category}-words.js` und
 `Android-App/core-ui-state/.../uistate/{ColorWords,CategoryWords}.kt`; beide CI-Läufe prüfen mit `--check`.
 
+## `pairing-compare-code.json` — der Kurzvergleich beim Koppeln
+
+Fälle aus `fp`, der sechsstelligen Zahl der App und dem Vergleichscode, den Web-App
+(`Web-App/src/account/deviceAuth/compareCode.ts`) und App (`core-model/.../trust/CompareCode.kt`)
+daraus rechnen müssen. Beide Suiten lesen dieselbe Datei (`test/devices/pairing-compare-code.test.js`,
+`CompareCodeTest`); das Sicherheitsniveau steht in `Android-App/docs/SECURITY.md`.
+
 ## `password-rule.json` — die Mindestlänge eines Passworts
 
 Der Server lehnt ein kürzeres Passwort ab (`password_too_short`), Web-Formulare und App

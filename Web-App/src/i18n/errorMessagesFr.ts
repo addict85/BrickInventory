@@ -262,6 +262,7 @@ export const FR: Record<keyof typeof DE, string> = {
     'Le serveur ne connaît pas sa propre adresse : APP_BASE_URL n’est pas défini. Sans elle, le code QR porterait l’adresse de la barre du navigateur, et l’app ne retrouverait jamais le serveur hors du réseau domestique. Définis APP_BASE_URL.',
   qr_rejected: 'L’appairage a été refusé dans le navigateur. Crée un nouveau code QR.',
   qr_code_wrong: 'Le code ne correspond pas. Saisis le code affiché dans l’app.',
+  qr_compare_unavailable: 'Ce serveur n’a pas de certificat propre ; l’app ne demande donc pas de code de comparaison.',
   qr_not_pending: 'Aucun appareil n’attend cet appairage, ou il a expiré.',
   account_created: 'Compte créé. Confirme ton adresse e-mail.',
   account_created_mail_failed:
