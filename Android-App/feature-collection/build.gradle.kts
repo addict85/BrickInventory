@@ -28,6 +28,8 @@ dependencies {
     testImplementation(testFixtures(project(":core-state")))
     // Photo studio, sample images and recorded image requests (core-ui testFixtures).
     testImplementation(testFixtures(project(":core-ui")))
+    // Accessibility checks (ATF) on the new dialogs and cards, as in the app module's FlowTest.
+    testImplementation(libs.androidx.ui.test.junit4.accessibility)
     // The test servers answer in wire format.
     testImplementation(project(":core-contract"))
     testImplementation(testFixtures(project(":core-contract")))
