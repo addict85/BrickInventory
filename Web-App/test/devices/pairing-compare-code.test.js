@@ -16,6 +16,7 @@ const _req = require('../helpers/sources').buildAndRequire();
 const { pairingCompareCode, COMPARE_NONCE } = _req('src/account/deviceAuth/compareCode.js');
 
 const CORPUS = path.join(__dirname, '..', '..', '..', 'shared', 'pairing-compare-code.json');
+/** @type {{ fp: string, nonce: string, code: string }[]} */
 const cases = JSON.parse(fs.readFileSync(CORPUS, 'utf8')).cases;
 
 test('every case of the shared corpus yields the same six digits', () => {
