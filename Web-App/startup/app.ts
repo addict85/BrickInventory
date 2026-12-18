@@ -3,7 +3,7 @@ import type { Request, Response, NextFunction, RequestHandler } from 'express';
 import express from 'express';
 import session from 'express-session';
 import compression from 'compression';
-import { precompressed } from '../src/http/precompressed';
+import { staticAssets } from '../src/http/precompressed';
 import { staticRateLimit } from '../src/http/staticLimit';
 import type { Pool } from 'pg';
 import { cookieSafe, type AppConfig } from '../src/infra/config';
@@ -228,19 +228,7 @@ function filesAndImages(app: express.Express, d: Services, config: AppConfig): v
 
   app.use(buildPagesRouter(d));
   app.use(staticRateLimit());
-  app.use(precompressed(PUBLIC_DIR, '7d'));
-  app.use(
-    express.static(PUBLIC_DIR, {
-      // `/` goes through the renderer (src/profile/indexHtml.ts); index.html no-cache so deploys apply.
-      index: false,
-      maxAge: '7d',
-      setHeaders: (res, filePath) => {
-        if (filePath.endsWith('index.html')) {
-          res.setHeader('Cache-Control', 'no-cache');
-        }
-      },
-    }),
-  );
+  app.use(staticAssets(PUBLIC_DIR, '7d'));
 }
 
 /** Test benches mount the same entries. */
