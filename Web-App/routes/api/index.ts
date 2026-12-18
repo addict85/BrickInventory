@@ -37,6 +37,7 @@ export function buildApiRouter(
     | 'accountAdmin'
     | 'profile'
     | 'catalog'
+    | 'bricklink'
     | 'catalogSync'
     | 'instructions'
     | 'externalSources'

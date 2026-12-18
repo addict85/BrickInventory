@@ -194,10 +194,10 @@ async function storeSetMinifigs(
       ?.image_url ||
     null;
   const images = await mapLimited(figs, MINIFIG_INFO_PARALLEL, imageOf);
-  await k.catalog.rememberMinifigs(
+  await k.catalogPieces.rememberMinifigs(
     figs.map((f, i) => ({ figNumber: f.fig_number, figName: f.fig_name, imageUrl: images[i] ?? null })),
   );
-  await k.catalog.rememberSetMinifigs(
+  await k.catalogPieces.rememberSetMinifigs(
     n,
     figs.map(f => ({ figNumber: f.fig_number, quantity: f.quantity })),
   );

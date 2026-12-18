@@ -205,7 +205,7 @@ export async function readSet(sk: SetsContext, userIdChoice: Viewer | Scope, set
   const tile = (await sk.finances.setTiles(viewer, uids, [setNumber])).get(setNumber) ?? NO_TILE;
   // The purchase addresses from the server: one address in four places would be four truths.
   const [bricklink, priceComparison] = await Promise.all([
-    sk.catalog.resolveBlLink(setNumber).catch((e: unknown) => {
+    sk.bricklink.resolveBlLink(setNumber).catch((e: unknown) => {
       reportError('setdetail:bricklink', e);
       return null;
     }),

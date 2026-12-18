@@ -4,7 +4,7 @@ import { bound, type Context } from '../infra/area';
 import * as setAcquisitions from './repository/setAcquisitions';
 import type { HouseholdServices } from '../household';
 import type { JobsServices } from '../jobQueue';
-import type { CatalogServices } from '../catalog';
+import type { CatalogServices, BricklinkServices } from '../catalog';
 import type { FinancesServices, PriceAlertsServices } from '../finances';
 import type { InventoryServices, InventoryTrashServices } from '../inventory';
 import type { SetsServices, SetCsvImportServices } from '../sets';
@@ -19,6 +19,7 @@ export interface CollectionDependencies {
   household: HouseholdServices;
   jobQueue: JobsServices;
   catalog: CatalogServices;
+  bricklink: BricklinkServices;
   finances: FinancesServices;
   priceAlerts: PriceAlertsServices;
   inventory: InventoryServices;

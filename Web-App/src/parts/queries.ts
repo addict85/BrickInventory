@@ -249,7 +249,7 @@ export async function partStatsQuery(k: PartsContext, userIdChoice: Viewer | Sco
  * the map is empty and `source` says so; the client then leaves the BrickLink color open. */
 export async function blColorMapQuery(k: PartsContext) {
   const map: Record<string, number> = {};
-  for (const [id, blId] of await k.catalog.blColorChart()) map[id] = blId;
+  for (const [id, blId] of await k.bricklink.blColorChart()) map[id] = blId;
   return { map, source: Object.keys(map).length ? 'db' : 'empty' };
 }
 

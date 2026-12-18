@@ -210,7 +210,7 @@ async function loadBlColors(k: CatalogSyncContext): Promise<void> {
   const pairs: { colorId: number; blColorId: number }[] = [];
   for await (const c of k.externalSources.sources.colors())
     if (c.blColorId !== null) pairs.push({ colorId: c.id, blColorId: c.blColorId });
-  await k.catalog.rememberBlColorNumbers(pairs);
+  await k.bricklink.rememberBlColorNumbers(pairs);
   report(`[colors] BrickLink color mapping: ${pairs.length} colors cached`);
 }
 

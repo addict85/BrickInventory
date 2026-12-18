@@ -50,7 +50,7 @@ async function fetchAndCachePrice(
   currency: string,
   forceTtlHours = 0,
 ) {
-  if (withoutBricklinkPrice(await k.catalog.catalogEntry(setNumber), k.clock.now())) return 'skipped_gear';
+  if (withoutBricklinkPrice(await k.bricklink.catalogEntry(setNumber), k.clock.now())) return 'skipped_gear';
 
   const ttl = Math.max(1, forceTtlHours);
   // The same freshness rule as in the request path: a zero row is retried after six hours as well.
@@ -61,9 +61,9 @@ async function fetchAndCachePrice(
   if (!rl.allowed) return 'rate_limited';
 
   const fallback = condition === 'N' ? 'U' : 'N';
-  let g: Awaited<ReturnType<typeof k.catalog.priceGuide>>;
+  let g: Awaited<ReturnType<typeof k.bricklink.priceGuide>>;
   try {
-    g = await k.catalog.priceGuide(setNumber, condition, guideType, currency);
+    g = await k.bricklink.priceGuide(setNumber, condition, guideType, currency);
   } catch (e) {
     if (e instanceof BricklinkNotReachable) return 'unreachable';
     report(k, `Error ${setNumber} (${condition}): ${errorMessage(e).substring(0, 60)}`);
@@ -78,7 +78,7 @@ async function fetchAndCachePrice(
     const rl2 = await k.externalSources.quotaFree('bricklink');
     if (rl2.allowed) {
       try {
-        const g2 = await k.catalog.priceGuide(setNumber, fallback, guideType, currency);
+        const g2 = await k.bricklink.priceGuide(setNumber, fallback, guideType, currency);
         await savePrice(k, setNumber, fallback, currency, g2);
       } catch (e) {
         reportError('price-job:fallback-condition', e);

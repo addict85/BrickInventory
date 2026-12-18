@@ -53,7 +53,7 @@ async function imageFollowUp(kx: CatalogSyncContext, k: JobContext): Promise<voi
     if (local) {
       // Once into the catalog for all accounts. A write error aborts the run as with
       // the figures; the next one finds the file and writes it afterwards.
-      await kx.catalog.setPartImageLocal(p.part_number, p.color_id ?? NO_COLOR, local);
+      await kx.catalogPieces.setPartImageLocal(p.part_number, p.color_id ?? NO_COLOR, local);
       // Trigger the preview right away, otherwise it would stay at the original size
       // until the next restart.
       kx.images.createPreview(local).catch(logAndContinue('image-followup:create-preview'));
@@ -69,7 +69,7 @@ async function imageFollowUp(kx: CatalogSyncContext, k: JobContext): Promise<voi
     if (local) {
       // One row: since migration 0034 the catalog lists the figure exactly once. A
       // write error aborts the run; the next one finds the file and writes it afterwards.
-      await kx.catalog.setMinifigImageLocal(f.fig_number, local);
+      await kx.catalogPieces.setMinifigImageLocal(f.fig_number, local);
       kx.images.createPreview(local).catch(logAndContinue('image-followup:create-preview'));
     }
     await tick();

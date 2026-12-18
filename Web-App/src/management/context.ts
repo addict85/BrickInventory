@@ -9,7 +9,7 @@ import type { JobsServices } from '../jobQueue';
 import type { AccountAdminServices, AccountServices } from '../account';
 import type { FactorsServices } from '../factors';
 import type { IdempotencyServices } from '../idempotency';
-import type { CatalogServices } from '../catalog';
+import type { CatalogServices, BricklinkServices } from '../catalog';
 import type { CatalogSyncServices } from '../catalogSync';
 import type { InstructionsServices } from '../instructions';
 import type { ExternalSourcesServices } from '../externalSources';
@@ -30,6 +30,7 @@ export interface ManagementDependencies {
   factors: FactorsServices;
   idempotency: IdempotencyServices;
   catalog: CatalogServices;
+  bricklink: BricklinkServices;
   catalogSync: CatalogSyncServices;
   instructions: InstructionsServices;
   externalSources: ExternalSourcesServices;

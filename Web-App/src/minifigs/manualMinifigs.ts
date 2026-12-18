@@ -100,11 +100,11 @@ async function addManualMinifigInternal(k: MinifigsContext, uid: number, body: N
   });
   // The catalog first: if the request fails in between, a description without
   // a holding is invisible, a holding without a name is not.
-  await k.catalog.rememberMinifig(num, found?.fig_name, found?.image_url);
-  await k.catalog.rememberMinifig(num, input.name, input.image, null, k.db, uid);
+  await k.catalogPieces.rememberMinifig(num, found?.fig_name, found?.image_url);
+  await k.catalogPieces.rememberMinifig(num, input.name, input.image, null, k.db, uid);
   // Without quantity, price and condition: they sit in the acquisition below.
   await k.inventory.manual.createRow('fig', uid, [num]);
-  if (blNum) await k.catalog.rememberOwnBlNumber(uid, 'fig', num, blNum);
+  if (blNum) await k.bricklink.rememberOwnBlNumber(uid, 'fig', num, blNum);
   // With the price actually used (market price or estimate), so acquisition
   // history and P&L agree.
   await k.inventory.bookDailyEntry('fig', uid, [num], {
@@ -131,7 +131,7 @@ async function minifigDescription(
   let found: Awaited<ReturnType<Sources['getMinifigInfo']>> | null = null;
   if (fig_name) return { fig_name, found };
 
-  const local = await k.catalog.catalogMinifig(num, uid);
+  const local = await k.catalogPieces.catalogMinifig(num, uid);
   if (local) {
     fig_name = local.name;
     image_url = image_url || local.image;
@@ -210,7 +210,7 @@ async function writeManualMinifig(
       const out: { quantity?: number } = {};
       if (wish) out.quantity = await t.inventory.adjustManualQuantity('fig', uid, key, wish, cond, price);
       if (body.bl_fig_number !== undefined) {
-        await t.catalog.rememberOwnBlNumber(uid, 'fig', figNumber, newBlNum || figNumber);
+        await t.bricklink.rememberOwnBlNumber(uid, 'fig', figNumber, newBlNum || figNumber);
       }
       // Into the NEWEST acquisition, as with parts.
       if (unit) await t.inventory.setNewest('fig', 'price', unit.unitPrice, uid, key);
@@ -307,9 +307,9 @@ async function importMinifigRow(
     return { fig_number: figNumber, action: 'updated' };
   }
   // A name from the file is an input of this account (catalogMaintenance.ts).
-  await k.catalog.rememberMinifig(figNumber, figName, imageUrl, null, k.db, typed ? uid : null);
+  await k.catalogPieces.rememberMinifig(figNumber, figName, imageUrl, null, k.db, typed ? uid : null);
   await k.inventory.manual.createRow('fig', uid, [figNumber]);
-  if (blFigNumber) await k.catalog.rememberOwnBlNumber(uid, 'fig', figNumber, blFigNumber);
+  if (blFigNumber) await k.bricklink.rememberOwnBlNumber(uid, 'fig', figNumber, blFigNumber);
   await k.inventory.bookDailyEntry('fig', uid, [figNumber], acquisition);
   return { fig_number: figNumber, action: 'added', fig_name: figName };
 }

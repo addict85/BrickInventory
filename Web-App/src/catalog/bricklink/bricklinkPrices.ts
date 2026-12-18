@@ -1,12 +1,12 @@
 /** This is where the decision is made under which kind (set, gear, book) to
  * ask; the catalog remembers the answer so that the next lookup asks
  * correctly right away. */
-import { asFetchError } from '../externalSources';
-import { withVersion, withoutVersion } from '../contract/setNumber';
+import { asFetchError } from '../../externalSources';
+import { withVersion, withoutVersion } from '../../contract/setNumber';
 import { withoutBricklinkPrice } from './bricklinkMarker';
-import { failDomain } from '../infra/errorTexts';
-import type { CatalogEntry } from './repository/catalogCache';
-import type { CatalogContext } from './context';
+import { failDomain } from '../../infra/errorTexts';
+import type { CatalogEntry } from '../repository/catalogCache';
+import type { CatalogContext } from '../context';
 
 export type PriceRecord = { avg_price?: unknown; qty_avg_price?: unknown } | null | undefined;
 

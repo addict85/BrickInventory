@@ -18,7 +18,6 @@ const MAX_SERVICES = 30;
 /** @type {Record<string, number>} */
 const WIDER = {
   'src/jobQueue/area.ts': 66, // the queue plus its run state, counters, resubmissions and API budget
-  'src/catalog/area.ts': 53, // catalog rows, BrickLink mapping and catalog images share one cache
 };
 
 /** @param {any} node @returns {any} the expression without parentheses and type assertions */

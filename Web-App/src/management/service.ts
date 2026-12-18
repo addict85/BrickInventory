@@ -72,7 +72,7 @@ export async function cacheStats(k: ManagementContext) {
   const [stats, stale, rlBL, rlRB, rlBS] = await Promise.all([
     ab.orElse(
       'cache',
-      Promise.all([k.catalog.cacheState(), k.management.pricesInCache()]).then(([c, prices]) => ({ ...c, prices })),
+      Promise.all([k.bricklink.cacheState(), k.management.pricesInCache()]).then(([c, prices]) => ({ ...c, prices })),
       { prices: 0, subsets: 0, catalog: 0 },
     ),
     ab.orElse('stale-prices', k.management.stalePrices(), 0),
@@ -93,8 +93,8 @@ export async function cacheStats(k: ManagementContext) {
 export async function clearCaches(k: ManagementContext, all: boolean) {
   await k.finances.emptyPriceCache();
   if (all) {
-    await k.catalog.emptySubsetsCache();
-    await k.catalog.emptyCatalogCache();
+    await k.bricklink.emptySubsetsCache();
+    await k.bricklink.emptyCatalogCache();
   }
 }
 

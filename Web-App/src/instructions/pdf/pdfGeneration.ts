@@ -31,7 +31,7 @@ async function minifigsWithoutAddress(k: InstructionsContext, parts: PdfPart[]) 
       const info = await k.externalSources.sources.getMinifigInfo(p.part_number);
       if (!info?.image_url) continue;
       p.image_url = info.image_url;
-      await k.catalog
+      await k.catalogPieces
         .rememberMinifigImageAddress(p.part_number, info.image_url)
         .catch(logAndContinue('pdf:remember-fig-image'));
     } catch (e) {
@@ -56,7 +56,7 @@ async function minifigsOnDisk(k: InstructionsContext, parts: PdfPart[]) {
       );
       if (!found) continue;
       p.image_local = `/images/minifigs/${name}`;
-      await k.catalog
+      await k.catalogPieces
         .setMinifigImageLocal(p.part_number, p.image_local)
         .catch(logAndContinue('pdf:remember-fig-image-path'));
       break;
@@ -92,8 +92,8 @@ async function createPdf(k: InstructionsContext, n: PdfPayload, run?: JobRun): P
     if (!local) continue;
     p.image_local = local;
     await (minifig
-      ? k.catalog.setMinifigImageLocal(p.part_number, local)
-      : k.catalog.setPartImageLocal(p.part_number, p.color_id ?? NO_COLOR, local)
+      ? k.catalogPieces.setMinifigImageLocal(p.part_number, local)
+      : k.catalogPieces.setPartImageLocal(p.part_number, p.color_id ?? NO_COLOR, local)
     ).catch(logAndContinue(`pdf:image-path ${p.part_number}`));
   }
   const withImage = parts.filter(p => p.image_local).length;

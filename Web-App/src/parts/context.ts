@@ -9,7 +9,7 @@ import * as partColor from './repository/partColor';
 import type { JobsServices } from '../jobQueue';
 import type { SettingsServices } from '../settings';
 import type { HouseholdServices } from '../household';
-import type { CatalogServices } from '../catalog';
+import type { CatalogServices, BricklinkServices, CatalogPiecesServices } from '../catalog';
 import type { CatalogSyncServices } from '../catalogSync';
 import type { ExternalSourcesServices } from '../externalSources';
 import type { FinancesServices } from '../finances';
@@ -25,6 +25,8 @@ export interface PartsDependencies {
   jobQueue: JobsServices;
   household: HouseholdServices;
   catalog: CatalogServices;
+  catalogPieces: CatalogPiecesServices;
+  bricklink: BricklinkServices;
   catalogSync: CatalogSyncServices;
   externalSources: ExternalSourcesServices;
   finances: FinancesServices;

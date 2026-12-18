@@ -97,8 +97,8 @@ async function importWantedXml(
       // An account's correction applies only to it; shared only what Rebrickable has confirmed.
       rememberNumber: (kind, rbId, blId, source) =>
         source === 'corrected'
-          ? kx.catalog.rememberOwnBlNumber(uid, kind, rbId, blId)
-          : kx.catalog.rememberBlNumber(kind, rbId, blId),
+          ? kx.bricklink.rememberOwnBlNumber(uid, kind, rbId, blId)
+          : kx.bricklink.rememberBlNumber(kind, rbId, blId),
       progress: bar.progress,
       ...(e.write ? { cancellation: bar.cancellation } : {}),
       creator: creators(kx),

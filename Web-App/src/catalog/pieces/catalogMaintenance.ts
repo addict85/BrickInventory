@@ -1,7 +1,7 @@
-import { ALLOWED_IMAGE_HOSTS, hostAllowed } from '../infra/foreignAddresses';
-import { colorId as readColor } from '../contract/input';
-import * as master from './repository/catalogMaster';
-import type { CatalogContext } from './context';
+import { ALLOWED_IMAGE_HOSTS, hostAllowed } from '../../infra/foreignAddresses';
+import { colorId as readColor } from '../../contract/input';
+import * as master from '../repository/catalogMaster';
+import type { CatalogContext } from '../context';
 
 type Writer = master.Writer;
 

@@ -13,7 +13,7 @@ import type { ExternalSourcesServices } from './externalSources';
 import type { VoucherServices } from './vouchers';
 import type { HouseholdServices } from './household';
 import type { IdempotencyServices } from './idempotency';
-import type { CatalogServices } from './catalog';
+import type { CatalogServices, BricklinkServices, CatalogPiecesServices } from './catalog';
 import type { CatalogSyncServices } from './catalogSync';
 import type { InstructionsServices } from './instructions';
 import type {
@@ -56,6 +56,8 @@ export interface Services {
   images: ImagesServices;
   imageMisses: ImageMissesServices;
   catalog: CatalogServices;
+  bricklink: BricklinkServices;
+  catalogPieces: CatalogPiecesServices;
   catalogSync: CatalogSyncServices;
   instructions: InstructionsServices;
   finances: FinancesServices;

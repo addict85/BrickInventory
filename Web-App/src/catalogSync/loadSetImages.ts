@@ -86,8 +86,8 @@ async function loadPartImage(k: CatalogSyncContext, p: repo.ImageRequest): Promi
 
   // A write error aborts the run instead of leaving behind a file without a reference;
   // the next run finds the file and only writes the reference afterwards.
-  if (p.kind === 'fig') await k.catalog.setMinifigImageLocal(p.id, rel);
-  else await k.catalog.setPartImageLocal(p.id, p.color_id, rel);
+  if (p.kind === 'fig') await k.catalogPieces.setMinifigImageLocal(p.id, rel);
+  else await k.catalogPieces.setPartImageLocal(p.id, p.color_id, rel);
 }
 
 /** Across processes on an OWN connection: an advisory lock is bound to

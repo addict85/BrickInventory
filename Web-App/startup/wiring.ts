@@ -158,9 +158,9 @@ function buildFoundation(db: Db, { imageWorker, sources, config, clock }: Assign
     },
     show,
   );
-  const catalog = createCatalog(
+  const { catalog, bricklink, catalogPieces } = createCatalog(
     { db, clock, settings, household, externalSources, images, readContract: { ...inventoryRead, ...setsRead } },
-    show('catalog'),
+    show,
   );
   const catalogSync = createCatalogSync(
     {
@@ -172,12 +172,24 @@ function buildFoundation(db: Db, { imageWorker, sources, config, clock }: Assign
       images,
       imageMisses,
       catalog,
+      bricklink,
+      catalogPieces,
       readContract: { ...inventoryRead, ...wantedRead },
     },
     show('catalogSync'),
   );
   const instructions = createInstructions(
-    { db, clock, jobQueue, externalSources, throttle, catalog, catalogSync, readContract: inventoryRead },
+    {
+      db,
+      clock,
+      jobQueue,
+      externalSources,
+      throttle,
+      catalog,
+      catalogPieces,
+      catalogSync,
+      readContract: inventoryRead,
+    },
     show('instructions'),
   );
   // The entry on the set is made by the catalog sync (higher); it listens to the images instead of them calling it.
@@ -201,6 +213,8 @@ function buildFoundation(db: Db, { imageWorker, sources, config, clock }: Assign
     images,
     imageMisses,
     catalog,
+    bricklink,
+    catalogPieces,
     catalogSync,
     instructions,
   };
@@ -211,12 +225,25 @@ function buildAreas(db: Db, components: Assigned): Services {
   const foundation = buildFoundation(db, components, show);
   const { throttle, settings, mail, jobQueue, household, factors } = foundation;
   const { account, accountAdmin, idempotency, externalSources, images, imageMisses, catalog, catalogSync } = foundation;
+  const { bricklink, catalogPieces } = foundation;
   const { instructions } = foundation;
   const { config, clock } = components;
   // The finances read the inventory and the wanted list through the owners' own repositories.
   const financeReadModel = (d: DbInterface) => ({ ...inventoryFinanceReadModel(d), ...wantedFinanceReadModel(d) });
   const { finances, priceAlerts } = createFinances(
-    { db, clock, config, settings, jobQueue, household, catalog, externalSources, mail, readModel: financeReadModel },
+    {
+      db,
+      clock,
+      config,
+      settings,
+      jobQueue,
+      household,
+      catalog,
+      bricklink,
+      externalSources,
+      mail,
+      readModel: financeReadModel,
+    },
     show,
   );
   const { inventory, storageLocations, inventoryTrash } = createInventory(
@@ -227,6 +254,7 @@ function buildAreas(db: Db, components: Assigned): Services {
       household,
       account,
       catalog,
+      bricklink,
       catalogSync,
       finances,
       readContract: { ...inventoryRead, ...setsRead },
@@ -239,6 +267,8 @@ function buildAreas(db: Db, components: Assigned): Services {
       clock,
       config,
       catalog,
+      bricklink,
+      catalogPieces,
       catalogSync,
       instructions,
       externalSources,
@@ -264,6 +294,8 @@ function buildAreas(db: Db, components: Assigned): Services {
       jobQueue,
       household,
       catalog,
+      bricklink,
+      catalogPieces,
       catalogSync,
       externalSources,
       finances,
@@ -279,6 +311,8 @@ function buildAreas(db: Db, components: Assigned): Services {
       settings,
       household,
       catalog,
+      bricklink,
+      catalogPieces,
       catalogSync,
       externalSources,
       jobQueue,
@@ -289,7 +323,7 @@ function buildAreas(db: Db, components: Assigned): Services {
     show('minifigs'),
   );
   const wanted = createWanted(
-    { db, clock, settings, household, catalog, externalSources, images, finances, priceAlerts, sets },
+    { db, clock, settings, household, catalog, bricklink, externalSources, images, finances, priceAlerts, sets },
     show('wanted'),
   );
   // The wanted list sits above the sets; it moves its rows when a set number moves.
@@ -305,6 +339,7 @@ function buildAreas(db: Db, components: Assigned): Services {
       household,
       jobQueue,
       catalog,
+      bricklink,
       finances,
       priceAlerts,
       inventory,
@@ -328,6 +363,7 @@ function buildAreas(db: Db, components: Assigned): Services {
       accountAdmin,
       idempotency,
       catalog,
+      bricklink,
       catalogSync,
       instructions,
       externalSources,

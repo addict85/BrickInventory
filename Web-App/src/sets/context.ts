@@ -6,7 +6,7 @@ import type { ImagesServices } from '../images';
 import type { InventoryServices, StorageLocationsServices, InventoryTrashServices } from '../inventory';
 import type { FinancesServices, PriceAlertsServices } from '../finances';
 import type { HouseholdServices } from '../household';
-import type { CatalogServices } from '../catalog';
+import type { CatalogServices, BricklinkServices, CatalogPiecesServices } from '../catalog';
 import type { CatalogSyncServices } from '../catalogSync';
 import type { InstructionsServices } from '../instructions';
 import type { SettingsServices } from '../settings';
@@ -27,6 +27,8 @@ export interface SetsDependencies {
   externalSources: ExternalSourcesServices;
   images: ImagesServices;
   catalog: CatalogServices;
+  catalogPieces: CatalogPiecesServices;
+  bricklink: BricklinkServices;
   catalogSync: CatalogSyncServices;
   instructions: InstructionsServices;
   finances: FinancesServices;

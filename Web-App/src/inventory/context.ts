@@ -13,7 +13,7 @@ import * as trash from './repository/trash';
 import type { SettingsServices } from '../settings';
 import type { HouseholdServices } from '../household';
 import type { AccountServices } from '../account';
-import type { CatalogServices } from '../catalog';
+import type { CatalogServices, BricklinkServices } from '../catalog';
 import type { CatalogSyncServices } from '../catalogSync';
 import type { FinancesServices } from '../finances';
 import type { Clock } from '../infra/clock';
@@ -25,6 +25,7 @@ export interface InventoryDependencies {
   household: HouseholdServices;
   account: AccountServices;
   catalog: CatalogServices;
+  bricklink: BricklinkServices;
   catalogSync: CatalogSyncServices;
   finances: FinancesServices;
   readContract: InventoryReadContract;

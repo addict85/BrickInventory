@@ -18,7 +18,7 @@ import { DEFAULT_CURRENCY } from '../contract/currencies';
  * comes through, and a missing price is a dash, not an error. */
 export async function pricesForBothConditions(k: WantedContext, uid: number, setNumber: string) {
   const currency = String(await k.settings.userValue(uid, 'currency', DEFAULT_CURRENCY));
-  if (!possibleSetNumber(withVersion(setNumber)) || !(await k.catalog.setKnownInCatalog(setNumber)))
+  if (!possibleSetNumber(withVersion(setNumber)) || !(await k.bricklink.setKnownInCatalog(setNumber)))
     return { currency, current: {} };
   const guideType = String(await k.settings.userValue(uid, 'price_guide_type', 'sold'));
   const ttlHours = await k.settings.globalSetting('price_cache_ttl');

@@ -6,7 +6,7 @@ import type { ThrottleServices } from '../throttle';
 import type { Db } from '../../db/database';
 import type { ExternalSourcesServices } from '../externalSources';
 import type { JobsServices } from '../jobQueue';
-import type { CatalogServices } from '../catalog';
+import type { CatalogServices, CatalogPiecesServices } from '../catalog';
 import type { CatalogSyncServices } from '../catalogSync';
 import * as instructions from './repository/instructions';
 import type { Clock } from '../infra/clock';
@@ -21,6 +21,7 @@ export interface InstructionsDependencies {
   throttle: ThrottleServices;
   /** Part and figure images of the parts-list PDF are entered in the catalog. */
   catalog: CatalogServices;
+  catalogPieces: CatalogPiecesServices;
   /** Images of the parts-list PDF and the Brickset details of a set come from the sync. */
   catalogSync: CatalogSyncServices;
   readContract: InstructionsReadContract;
