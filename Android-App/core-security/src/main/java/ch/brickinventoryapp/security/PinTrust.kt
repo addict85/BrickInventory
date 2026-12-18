@@ -9,6 +9,8 @@ import java.security.cert.CertificateFactory
 import java.security.cert.PKIXParameters
 import java.security.cert.TrustAnchor
 import java.security.cert.X509Certificate
+import java.time.LocalDate
+import java.time.ZoneOffset
 import javax.net.ssl.SSLEngine
 import javax.net.ssl.SSLSession
 import javax.net.ssl.SSLSocket
@@ -32,8 +34,8 @@ public class PinTrust(
      * app's own server; an image CDN should never accept a corporate or rogue CA.
      */
     private val foreignHosts: X509ExtendedTrustManager,
-    /** Roots between which a public pin may silently switch ([CA_FAMILIES]). */
-    private val families: Map<String, String> = CA_FAMILIES,
+    /** Roots between which a public pin may silently switch ([CA_FAMILIES], empty once its review is due). */
+    private val families: Map<String, String> = currentCaFamilies(),
 ) : X509ExtendedTrustManager() {
 
     private fun key(session: SSLSession?): String? =
@@ -230,6 +232,17 @@ public val CA_FAMILIES: Map<String, String> = mapOf(
     "i7WTqTvh0OioIruIfFR4kMPnBqrS2rdiVPl/s2uC/CY=" to "DigiCert", // Global Root G2
     "uUwZgwDOxcBXrQcntwu+kYFpkiVkOaezL0WYEZ3anJc=" to "DigiCert", // Global Root G3
 )
+
+/**
+ * Until this day the list above counts as reviewed. CAs add and retire roots; a stale list would let a pin switch
+ * silently to a root that left the operator. Past the day no root switches silently, each asks like a changed
+ * key; `caFamiliesReview` (build.gradle.kts) warns 60 days ahead and stops a release build once it is due.
+ */
+public const val CA_FAMILIES_REVIEWED_UNTIL: String = "2027-11-14"
+
+/** [CA_FAMILIES] while reviewed, else none: fail closed rather than trust an old list. */
+public fun currentCaFamilies(today: LocalDate = LocalDate.now(ZoneOffset.UTC)): Map<String, String> =
+    if (today <= LocalDate.parse(CA_FAMILIES_REVIEWED_UNTIL)) CA_FAMILIES else emptyMap()
 
 private const val EKU_SERVER = "1.3.6.1.5.5.7.3.1"
 private const val EKU_EACH = "2.5.29.37.0"
