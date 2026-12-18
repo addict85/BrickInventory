@@ -37,7 +37,7 @@ process.env.APP_BASE_URL = 'http://localhost';
 const S = require('../helpers/sources');
 const _req = S.buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
-const { testServer } = require('../helpers/server');
+const { testServer, adminProven } = require('../helpers/server');
 const { until } = require('../helpers/time');
 const db = S.testData();
 const { hashPassword, passwordFits } = _req('src/account/credentials/passwordHash.js');
@@ -98,7 +98,7 @@ test('admin takes over an account', { concurrency: 1, timeout: 180_000 }, async 
     ]);
     codes.push(c);
   }
-  const { base } = testServer(_req, { session: { userId: chef, username: names[0], isAdmin: true }, t });
+  const { base } = testServer(_req, { session: { userId: chef, username: names[0], isAdmin: true, ...adminProven() }, t });
   const callFn = async (method, route, body, b = base) => {
     const r = await fetch(`${b}/api/v2/auth${route}`, {
       method: method,
@@ -279,7 +279,7 @@ test('admin takes over an account', { concurrency: 1, timeout: 180_000 }, async 
     inTime(await callFn('PUT', `/users/${vw}/password`, { password: NEW, admin_password: PASS }));
     const version = (await db.get('SELECT session_version AS v FROM users WHERE id = $1', [vw])).v;
     const target = testServer(_req, {
-      session: { userId: vw, username: names[2], isAdmin: true, sessionVersion: version },
+      session: { userId: vw, username: names[2], isAdmin: true, sessionVersion: version, ...adminProven() },
       t,
     }).base.replace('localhost', '127.0.0.1');
     const qr = await callFn('POST', '/qr-token', { password: PASS, code: owned[0] }, target);

@@ -425,8 +425,13 @@ test('step-up protection on the server', { concurrency: 1, timeout: 180_000 }, a
       return { status: r.status, body: await r.json().catch(() => null) };
     };
     const pathList = {
+      // Global values also take a fresh proof (admin-step-up-db); here only the device approval is the subject.
       'POST /settings': () =>
-        callFn('/settings', { method: 'POST', token: full, body: { default_price_condition: 'N' } }),
+        callFn('/settings', {
+          method: 'POST',
+          token: full,
+          body: { default_price_condition: 'N', code: codes.shift() },
+        }),
       'POST /settings/import': restoreIt,
       'POST /settings/smtp-test': () => callFn('/settings/smtp-test', { method: 'POST', token: full, body: {} }),
       'GET /settings/setup': () => callFn('/settings/setup', { token: full }),

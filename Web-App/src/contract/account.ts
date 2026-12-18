@@ -287,8 +287,10 @@ const ProfileChange = {
 };
 /** The app sends `password: null` along (ZweiterFaktorAnfrage); the route accepts no value. */
 const CodeOnly = z.strictObject({ code, password: z.null().optional() });
-const adminLegacyConfirmation = <F extends z.ZodRawShape = Record<never, z.ZodType>>(fields: F = {} as F) =>
-  legacyConfirmation(fields, 'admin_password');
+/** Administrator steps take a fresh proof (src/account/http/adminRelease.ts); `admin_password`, because
+ * creating an account and setting a password already use `password` for the target's. */
+const adminStepUp = <F extends z.ZodRawShape = Record<never, z.ZodType>>(fields: F = {} as F) =>
+  stepUpProof(fields, 'admin_password');
 
 export const routes = {
   'GET /api/v2/auth/registration-status': { access: 'public', small: true, response: RegistrationStatusResponse },
@@ -416,7 +418,7 @@ export const routes = {
     access: 'admin',
     clients: CALLERS.webAdministration,
     response: Success,
-    ...adminLegacyConfirmation({
+    ...adminStepUp({
       is_admin: input.toggleOrNo('is_admin'),
       isAdmin: input.toggleOrNo('isAdmin').meta({ deprecated: true, description: 'former name of is_admin' }),
       username: z.string().max(64).optional(),
@@ -427,38 +429,38 @@ export const routes = {
     access: 'admin',
     clients: CALLERS.webAdministration,
     response: AdminRoute,
-    ...adminLegacyConfirmation({ is_admin: input.flag('is_admin') }),
+    ...adminStepUp({ is_admin: input.flag('is_admin') }),
   },
   'PUT /api/v2/auth/users/:id/active': {
     access: 'admin',
     clients: CALLERS.webAdministration,
     response: AccountActive,
-    ...adminLegacyConfirmation({ is_active: input.flag('is_active') }),
+    ...adminStepUp({ is_active: input.flag('is_active') }),
   },
   'PUT /api/v2/auth/users/:id/approve': {
     access: 'admin',
     clients: CALLERS.webAdministration,
     response: Success,
-    ...adminLegacyConfirmation(),
+    ...adminStepUp(),
   },
   'PUT /api/v2/auth/users/:id/password': {
     access: 'admin',
     clients: CALLERS.webAdministration,
     response: AdminRoute,
-    ...adminLegacyConfirmation({ password: z.string().max(PASSWORD).optional() }),
+    ...adminStepUp({ password: z.string().max(PASSWORD).optional() }),
   },
   'DELETE /api/v2/auth/users/:id': {
     access: 'admin',
     clients: CALLERS.webAdministration,
     response: AdminRoute,
-    ...adminLegacyConfirmation(),
+    ...adminStepUp(),
   },
   'DELETE /api/v2/auth/account': { access: 'login', response: Success, ...stepUpProof() },
   'DELETE /api/v2/auth/users/:id/second-factor': {
     access: 'admin',
     clients: CALLERS.webAdministration,
     response: AdminRoute,
-    ...adminLegacyConfirmation(),
+    ...adminStepUp(),
   },
   'POST /api/v2/auth/token-create': {
     access: 'login',

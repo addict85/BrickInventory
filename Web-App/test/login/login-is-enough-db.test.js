@@ -1,6 +1,8 @@
 /**
  * A login is enough: apart from the takeover steps, the steps that create lasting access
- * (test/login/step-up-db.test.js), the two mass deletions (mass-deletion-step-up-db) and revealing vouchers (test/vouchers/voucher-release-db.test.js) no route in the signed-in area asks again for the password or the
+ * (test/login/step-up-db.test.js), the two mass deletions (mass-deletion-step-up-db), revealing vouchers
+ * (test/vouchers/voucher-release-db.test.js) and the administrator steps (test/account/admin-step-up-db.test.js)
+ * no route in the signed-in area asks again for the password or the
  * second factor (owner's decision, docs/SICHERHEIT.md). Every route that used to confirm runs for an administrator WITH an
  * active second factor and a body without password and code; without a session it stays
  * 401. The fields older apps still send are accepted and ignored.
@@ -48,15 +50,7 @@ const CONFIRMATION_CODES = [
 
 /** Every route that used to confirm, with what it needs besides password and code. */
 const ROUTES = {
-  'POST /api/v2/auth/users': { username: `le_neu_${process.pid}`, password: 'Lang-genug-Passwort-1' },
-  'PUT /api/v2/auth/users/:id/admin': { is_admin: true },
-  'PUT /api/v2/auth/users/:id/active': { is_active: false },
-  'PUT /api/v2/auth/users/:id/approve': {},
   'PUT /api/v2/auth/profile': { username: `le_chef_${process.pid}`, first_name: 'Erika' },
-  'PUT /api/v2/auth/users/:id/password': { password: 'Lang-genug-Passwort-2' },
-  'DELETE /api/v2/auth/users/:id/second-factor': {},
-  'DELETE /api/v2/auth/users/:id': {},
-  'POST /api/v2/settings': { smtp_host: 'mail.le.example' },
   'POST /api/v2/settings/smtp-test': { to: 'fremd@le.example' },
   'DELETE /api/v2/settings/tokens/:tokenId': {},
   'DELETE /api/v2/trash/:id': {},
@@ -91,13 +85,7 @@ test('a login is enough', { concurrency: 1 }, async t => {
   const chef = await account(CHEF, true),
     target = await account(TARGET, false);
   t.after(async () => {
-    await db
-      .run('DELETE FROM users WHERE id = ANY($1) OR username = $2', [
-        [chef, target],
-        ROUTES['POST /api/v2/auth/users'].username,
-      ])
-      .catch(() => {});
-    await db.run("DELETE FROM global_settings WHERE key = 'smtp_host' AND value = 'mail.le.example'").catch(() => {});
+    await db.run('DELETE FROM users WHERE id = ANY($1)', [[chef, target]]).catch(() => {});
     await db.pool.end().catch(() => {});
   });
   await withFactor(chef);

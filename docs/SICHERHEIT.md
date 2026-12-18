@@ -311,8 +311,19 @@ betreibt, setzt beides ebenso.
     App-Zugängen genügt die Anmeldung bis zum Tag in `APP_DELETION_STEP_UP_FROM` (Vorgabe
     2027-03-01, `off` für nie; der Start warnt bei `off`), weil Apps bis android-v2026.12.10.3 diese
     Anfragen ohne Beweis senden — `mass-deletion-step-up-db`, `start-warnings`.
-  - Alle übrigen Schritte (Einstellungen, Token widerrufen, „andere beenden“, einzelne
-    Einträge im Papierkorb, Verwalterrouten) fragen weiter nichts nach; ältere Apps dürfen die
+  - Verwalterschritte (`POST /auth/users`, `PUT /auth/users/:id/{admin,active,approve,password}`,
+    `DELETE /auth/users/:id`, `DELETE /auth/users/:id/second-factor` und globale Werte in
+    `POST /settings`) verlangen einen frischen Beweis (Feld `admin_password`, sonst wie oben), damit
+    ein erbeutetes Verwalter-Cookie allein keine Rechte vergibt. Danach bleibt ein **Verwalterfenster**
+    in der serverseitigen Sitzung offen, 5 Minuten ohne Verwalterschritt, höchstens 15 Minuten
+    (`requireAdminStepUp()` in `src/account/http/stepUp.ts`); jeder frische Beweis einer
+    Verwaltersitzung öffnet es. App-Tokens haben kein Fenster: Sie brauchen Schrittfreigabe des
+    Geräts **und** Beweis. Eigene Werte in `POST /settings` bleiben ohne Beweis. Ohne Beweis bleiben
+    bewusst die Betriebsschalter (Cache, Hintergrundarbeiten, Proben, Design, Ersteinrichtung
+    abschliessen, SMTP-Test) und der Import der Konfiguration, der heikle Werte (Mailserver,
+    Registrierung, API-Schlüssel) ohnehin nie übernimmt — `admin-step-up-db`, `step-protection-db`.
+  - Alle übrigen Schritte (eigene Einstellungen, Token widerrufen, „andere beenden“, einzelne
+    Einträge im Papierkorb) fragen weiter nichts nach; ältere Apps dürfen die
     Felder dort senden, der Server übergeht sie (`legacyConfirmation()`) — `login-is-enough-db`.
   - Wer den zweiten Faktor verloren hat: Der Verwalter entfernt ihn
     (`DELETE /auth/users/:id/second-factor`, nach 24 Stunden mit Mail und Abbruchlink,

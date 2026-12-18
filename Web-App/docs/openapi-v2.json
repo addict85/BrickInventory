@@ -4859,6 +4859,9 @@
             }
           }
         },
+        "x-step-up": {
+          "password": "admin_password"
+        },
         "x-clients": [
           "web"
         ]
@@ -4968,6 +4971,9 @@
               }
             }
           }
+        },
+        "x-step-up": {
+          "password": "admin_password"
         },
         "x-clients": [
           "web"
@@ -5099,6 +5105,9 @@
             }
           }
         },
+        "x-step-up": {
+          "password": "admin_password"
+        },
         "x-clients": [
           "web"
         ]
@@ -5229,6 +5238,9 @@
             }
           }
         },
+        "x-step-up": {
+          "password": "admin_password"
+        },
         "x-clients": [
           "web"
         ]
@@ -5338,6 +5350,9 @@
               }
             }
           }
+        },
+        "x-step-up": {
+          "password": "admin_password"
         },
         "x-clients": [
           "web"
@@ -5453,6 +5468,9 @@
             }
           }
         },
+        "x-step-up": {
+          "password": "admin_password"
+        },
         "x-clients": [
           "web"
         ]
@@ -5562,6 +5580,9 @@
               }
             }
           }
+        },
+        "x-step-up": {
+          "password": "admin_password"
         },
         "x-clients": [
           "web"
@@ -13009,6 +13030,9 @@
               }
             }
           }
+        },
+        "x-step-up": {
+          "password": "admin_password"
         },
         "x-clients": [
           "web"

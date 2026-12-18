@@ -8,7 +8,7 @@ import { toast } from '../../generic/messages.js';
 import { accountCurrency, settingsSnapshot } from '../../core/state.js';
 import { COUNTRY_TO_CURRENCY } from '../../generic/currencies.js';
 import { html, joinHtml } from '../../core/escaping.js';
-import { confirmDelete } from '../../generic/confirm-prompt.js';
+import { confirmDelete, withAdminStepUp } from '../../generic/confirm-prompt.js';
 import { deleteRestorable } from '../../components/deletion.js';
 import { registerView } from '../../core/view-hooks.js';
 import {
@@ -359,7 +359,7 @@ async function toggleVoucherPin(id) {
 async function saveVoucherCountry() {
   const field = el('voucher-country');
   if (!field) return;
-  const d = await api('POST', '/v2/settings', { voucher_country: field.value });
+  const d = await withAdminStepUp(proof => api('POST', '/v2/settings', { voucher_country: field.value, ...proof }));
   if (d?.success && settingsSnapshot) settingsSnapshot.voucher_country = G('voucher-country')?.value;
   if (!vouchersState.edited) {
     const cur = G('v-currency');

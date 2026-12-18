@@ -6,6 +6,7 @@ import {
   whole,
   time,
   legacyConfirmation,
+  stepUpProof,
   WITHOUT_BODY,
   TEXT,
   CONDITION,
@@ -227,7 +228,8 @@ export const routes = {
     access: 'login',
     clients: CALLERS.webAdministration,
     response: Success,
-    ...legacyConfirmation(settingFields, 'admin_password'),
+    // The proof is asked only for an administrator's global values; personal values save without it.
+    ...stepUpProof(settingFields, 'admin_password'),
   },
   'GET /api/v2/settings/export': { access: 'login', clients: CALLERS.webFeature, response: Backup },
   'POST /api/v2/settings/import': {
