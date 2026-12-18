@@ -8,11 +8,11 @@ export {
   conditionFromAcquisitions,
   conditionsFromAcquisitions,
 } from './shared';
-export { normalizeLocation } from './storageLocation';
+export { normalizeLocation } from './storage';
 export { quantityRequest } from './manualQuantity';
 export { kindForClient } from './trash';
 export { withVersionCheck, stillAt, type IfMatch } from './editVersion';
 export { acquisitionTotals } from './acquisitions';
 export { createInventory } from './area';
 export { financeReadModel as inventoryFinanceReadModel } from './repository/financeReadModel';
-export type { InventoryServices } from './area';
+export type { InventoryServices, StorageLocationsServices, InventoryTrashServices } from './area';

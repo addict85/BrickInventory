@@ -63,7 +63,7 @@ export function probe(d: Services): unknown[] {
     // @ts-expect-error
     d.idempotency.db,
     // Die ausdrücklichen Services dagegen stehen da.
-    d.inventory.locationService.storages,
+    d.storageLocations.storages,
     d.jobQueue.readState,
     d.accountAdmin.rememberAdminAction,
   ];

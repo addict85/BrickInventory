@@ -126,7 +126,7 @@ export async function acquireSet(sk: SetsContext, e: NewSet): Promise<SetRecorde
   const sn = (await aliasTarget(sk, typed)) ?? typed;
   const owner = await sk.household.writeTarget(e.requester, e.ownerWish);
   const condition = await sk.settings.conditionForPrice(e.condition ?? null, null, owner);
-  const location = await sk.inventory.locationService.locationForNewEntry(owner, e.storage ?? null);
+  const location = await sk.storageLocations.locationForNewEntry(owner, e.storage ?? null);
   const purchasePrice = e.purchasePrice ?? null;
   const acquisition = {
     account: owner,
@@ -156,7 +156,7 @@ export async function acquireSet(sk: SetsContext, e: NewSet): Promise<SetRecorde
     if (e.ifPresent === 'aufstocken' && (await repo.setRowOfAccount(t.db, owner, sn))) {
       await bookEntry(t, acquisition, journal(false));
       // Only a named place: the account's default would otherwise move an already sorted set.
-      if (location && e.storage) await t.inventory.locationService.setLocation('set', [owner], [sn], location);
+      if (location && e.storage) await t.storageLocations.setLocation('set', [owner], [sn], location);
       await followUp('zweit');
       return { action: 'updated' as const, set_number: sn, owner };
     }
@@ -167,7 +167,7 @@ export async function acquireSet(sk: SetsContext, e: NewSet): Promise<SetRecorde
     const catalog = await t.catalog.rememberCatalogPlaceholder(sn, rebrickableSetImage(sn));
     await t.inventory.createSet(owner, sn);
     await bookEntry(t, acquisition, journal(true));
-    if (location) await t.inventory.locationService.setLocation('set', [owner], [sn], location);
+    if (location) await t.storageLocations.setLocation('set', [owner], [sn], location);
     await followUp('ergaenzen');
     return {
       action: 'added' as const,

@@ -1,7 +1,7 @@
 /** The set of services from startup/wiring.ts, here so that routes/ and jobs/ do not depend on
  * startup/, which mounts them; router factories narrow it with Pick<>. */
 import type { JobsServices } from './jobQueue';
-import type { InventoryServices } from './inventory';
+import type { InventoryServices, StorageLocationsServices, InventoryTrashServices } from './inventory';
 import type { ImagesServices, ImageMissesServices } from './images';
 import type { ThrottleServices } from './throttle';
 import type { SettingsServices } from './settings';
@@ -61,6 +61,8 @@ export interface Services {
   finances: FinancesServices;
   priceAlerts: PriceAlertsServices;
   inventory: InventoryServices;
+  storageLocations: StorageLocationsServices;
+  inventoryTrash: InventoryTrashServices;
   sets: SetsServices;
   parts: PartsServices;
   minifigs: MinifigsServices;

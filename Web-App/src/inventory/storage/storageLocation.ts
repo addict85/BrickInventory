@@ -1,10 +1,10 @@
 /** The storage location is attached to sets, parts and figures; listing and clearing are
  * therefore here once instead of per route (setting: setStorageLocation.ts). */
-import type { InventoryContext } from './context';
-import * as places from './repository/storageLocation';
-import type { StorageTable } from './repository/storageLocation';
-import { asIds, type Viewer, type ScopeInput } from '../household';
-import { failDomain } from '../infra/errorTexts';
+import type { InventoryContext } from '../context';
+import * as places from '../repository/storageLocation';
+import type { StorageTable } from '../repository/storageLocation';
+import { asIds, type Viewer, type ScopeInput } from '../../household';
+import { failDomain } from '../../infra/errorTexts';
 
 /** Domain-wise, not technical (the column is TEXT): the name must fit on a
  * tile, and a refusal is better than a truncated name. */

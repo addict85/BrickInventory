@@ -46,10 +46,10 @@ async function manualMinifigPurchase(
  * (NewManualMinifig in src/contract/minifigs.ts). */
 export async function addManualMinifig(k: MinifigsContext, uid: number, body: NewManualMinifig) {
   // Without a given location, the account's default location applies.
-  const location = await k.inventory.locationService.locationForNewEntry(uid, body.storage);
+  const location = await k.storageLocations.locationForNewEntry(uid, body.storage);
   const result = await addManualMinifigInternal(k, uid, body);
   if (location && result?.fig_number) {
-    await k.inventory.locationService.setLocation('fig', [uid], [String(result.fig_number)], location);
+    await k.storageLocations.setLocation('fig', [uid], [String(result.fig_number)], location);
   }
   return result;
 }

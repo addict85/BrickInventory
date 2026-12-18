@@ -146,8 +146,8 @@ test('web app: the filter stands next to the account filter and goes to the serv
 
 test('the length limit is the same in server, error text and web app', async () => {
   const { LOCATION_MAX_CHARS: max, normalizeLocation } = {
-    ..._req('src/inventory/storageLocation.js'),
-    ...require('../helpers/sources').testArea('inventory').locationService,
+    ..._req('src/inventory/storage/storageLocation.js'),
+    ...require('../helpers/sources').testServices().storageLocations,
   };
   assert.ok(max > 0);
   assert.equal(normalizeLocation('x'.repeat(max)), 'x'.repeat(max));

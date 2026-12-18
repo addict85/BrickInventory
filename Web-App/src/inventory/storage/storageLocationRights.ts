@@ -1,8 +1,8 @@
 /** Rights and default of the storage locations: need household and account, hence via the
  * context; the places themselves (storageLocation.ts) only take an access. */
-import type { InventoryContext } from './context';
-import * as storages from './repository/storageLocation';
-import { failDomain } from '../infra/errorTexts';
+import type { InventoryContext } from '../context';
+import * as storages from '../repository/storageLocation';
+import { failDomain } from '../../infra/errorTexts';
 import { locationsOf, DEFAULT_KEY, type Storage } from './storageLocation';
 
 /** Intersection instead of refusal; without a view filter, because the question is "may I?". */

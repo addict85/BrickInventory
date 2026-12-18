@@ -1,12 +1,12 @@
-import type { Writer } from '../household';
-import type { DbInterface } from '../../db/database';
-import * as repo from './repository/trash';
-import * as purchase from './repository/purchaseAcquisitions';
-import type { PaperKind } from './repository/trash';
-import type { InventoryContext } from './context';
-import type { InventoryReadContract } from './readContract';
-import { failDomain, notFound } from '../infra/errorTexts';
-import { ENGLISH_TRASH_KINDS_FROM } from '../contract/version';
+import type { Writer } from '../../household';
+import type { DbInterface } from '../../../db/database';
+import * as repo from '../repository/trash';
+import * as purchase from '../repository/purchaseAcquisitions';
+import type { PaperKind } from '../repository/trash';
+import type { InventoryContext } from '../context';
+import type { InventoryReadContract } from '../readContract';
+import { failDomain, notFound } from '../../infra/errorTexts';
+import { ENGLISH_TRASH_KINDS_FROM } from '../../contract/version';
 
 export type Kind = PaperKind;
 

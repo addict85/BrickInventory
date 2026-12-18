@@ -14,7 +14,7 @@ export async function deletePart(
   return k.parts.guardedPartWrite(owner, pn, cid, ifMatch, null, seen =>
     k.transact(async t => {
       await t.parts.partStillAt(owner, pn, cid, seen);
-      const id = await t.inventory.putInTrash('teil', owner, pn, cid);
+      const id = await t.inventoryTrash.putInTrash('teil', owner, pn, cid);
       const r = await t.inventory.deleteManual('part', owner, [pn, cid]);
       return r.changes === 0 ? null : id;
     }),
@@ -31,7 +31,7 @@ export async function deleteMinifig(
     k.transact(async t => {
       await t.minifigs.minifigStillAt(owner, fn, seen);
       // biome-ignore lint/plugin/german-names: stored trash kind, read by the released app
-      const id = await t.inventory.putInTrash('figur', owner, fn);
+      const id = await t.inventoryTrash.putInTrash('figur', owner, fn);
       const r = await t.inventory.deleteManual('fig', owner, [fn]);
       return r.changes === 0 ? null : id;
     }),

@@ -7,7 +7,10 @@ import type { Services } from '../../src/services';
 import { failDomain } from '../../src/infra/errorTexts';
 
 export function buildSetsStorageRouter(
-  d: Pick<Services, 'account' | 'login' | 'accesses' | 'finances' | 'priceAlerts' | 'inventory' | 'sets'>,
+  d: Pick<
+    Services,
+    'account' | 'login' | 'accesses' | 'finances' | 'priceAlerts' | 'inventory' | 'storageLocations' | 'sets'
+  >,
 ) {
   const router = contractRouter('/api/v2', accessGuards(d));
 
@@ -63,31 +66,37 @@ export function buildSetsStorageRouter(
   /** `{ id: null }` turns the default off — one endpoint, because it is a setting with exactly one value. */
   router.endpoint('PUT /api/v2/storage/default', async req => {
     // If the field is missing, the client means the same as null.
-    return { preset: await d.inventory.setDefault(req.apiUser.user_id, req.input.id ?? null) };
+    return { preset: await d.storageLocations.setDefault(req.apiUser.user_id, req.input.id ?? null) };
   });
 
   router.endpoint('POST /api/v2/storage/locations', async req => {
-    const account = await d.inventory.storageWriteAccount(req.apiUser.user_id, req.queryArgs.owner ?? req.input.owner);
-    const { location, was_new } = await d.inventory.locationService.createStorage(account, req.input.name);
+    const account = await d.storageLocations.storageWriteAccount(
+      req.apiUser.user_id,
+      req.queryArgs.owner ?? req.input.owner,
+    );
+    const { location, was_new } = await d.storageLocations.createStorage(account, req.input.name);
     if (!was_new) failDomain('conflict', 'storage_duplicate');
     return { location };
   });
 
   router.endpoint('PUT /api/v2/storage/locations/:id', async req => {
-    const account = await d.inventory.storageWriteAccount(req.apiUser.user_id, req.queryArgs.owner ?? req.input.owner);
-    return { location: await d.inventory.locationService.renameStorage(account, req.pathArgs.id, req.input.name) };
+    const account = await d.storageLocations.storageWriteAccount(
+      req.apiUser.user_id,
+      req.queryArgs.owner ?? req.input.owner,
+    );
+    return { location: await d.storageLocations.renameStorage(account, req.pathArgs.id, req.input.name) };
   });
 
   router.endpoint('DELETE /api/v2/storage/locations/:id', async req => {
-    const account = await d.inventory.storageWriteAccount(req.apiUser.user_id, req.queryArgs.owner);
-    await d.inventory.locationService.deleteStorage(account, req.pathArgs.id);
+    const account = await d.storageLocations.storageWriteAccount(req.apiUser.user_id, req.queryArgs.owner);
+    await d.storageLocations.deleteStorage(account, req.pathArgs.id);
     return {};
   });
 
   // Spans sets and parts, belongs to no family.
   router.endpoint('GET /api/v2/storage', async req => {
     const ids = viewOf(req);
-    return { locations: await d.inventory.locationService.storages(ids) };
+    return { locations: await d.storageLocations.storages(ids) };
   });
   return router;
 }

@@ -44,6 +44,8 @@ export function buildApiRouter(
     | 'finances'
     | 'priceAlerts'
     | 'inventory'
+    | 'storageLocations'
+    | 'inventoryTrash'
     | 'sets'
     | 'parts'
     | 'minifigs'

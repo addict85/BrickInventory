@@ -26,7 +26,7 @@ function cleanup(k: ManagementContext, run?: JobRun): Promise<void> {
   return runSteps(
     [
       ...k.account.onCleanupSteps('hourly'),
-      ['trash', k.inventory.cleanTrashOn],
+      ['trash', k.inventoryTrash.cleanTrashOn],
       ['PDF jobs', k.instructions.pdf.cleanUp],
       ['old jobs', k.jobQueue.cleanCompletedOn],
       ['expired image requests', k.images.deleteExpired],

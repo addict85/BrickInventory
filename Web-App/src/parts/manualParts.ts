@@ -45,12 +45,12 @@ export async function manualPartPurchase(
  * The input is already checked (NewManualPart in src/contract/parts.ts): by the route, or by the import
  * with parsedInput(). */
 export async function addManualPart(k: PartsContext, uid: number, body: NewManualPart) {
-  // Without a given location, the account's default location applies (src/inventory/storageLocation.ts).
-  const location = await k.inventory.locationService.locationForNewEntry(uid, body.storage);
+  // Without a given location, the account's default location applies (src/inventory/storage/storageLocation.ts).
+  const location = await k.storageLocations.locationForNewEntry(uid, body.storage);
   const result = await addManualPartInternal(k, uid, body);
   if (location && result?.part_number) {
     const color = body.color_id ?? NO_COLOR;
-    await k.inventory.locationService.setLocation('part', [uid], [result.part_number, String(color)], location);
+    await k.storageLocations.setLocation('part', [uid], [result.part_number, String(color)], location);
   }
   return result;
 }

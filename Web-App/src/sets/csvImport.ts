@@ -166,7 +166,7 @@ const UNDO_WINDOW_MS = 24 * 3600_000;
 async function undoSet(t: SetsContext, userId: number, setNumber: string, rows: JournalRow[]) {
   const added = rows.reduce((n, r) => n + r.quantity, 0);
   if (rows.some(r => r.set_created) && (await setQuantity(t.db, 'one', userId, setNumber)) <= added) {
-    await t.inventory.putInTrash('set', userId, setNumber);
+    await t.inventoryTrash.putInTrash('set', userId, setNumber);
     await deleteSetRows(t, [userId], setNumber);
     return 'removed' as const;
   }

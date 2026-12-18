@@ -219,7 +219,7 @@ function buildAreas(db: Db, components: Assigned): Services {
     { db, clock, config, settings, jobQueue, household, catalog, externalSources, mail, readModel: financeReadModel },
     show,
   );
-  const inventory = createInventory(
+  const { inventory, storageLocations, inventoryTrash } = createInventory(
     {
       db,
       clock,
@@ -231,7 +231,7 @@ function buildAreas(db: Db, components: Assigned): Services {
       finances,
       readContract: { ...inventoryRead, ...setsRead },
     },
-    show('inventory'),
+    show,
   );
   const sets = createSets(
     {
@@ -248,6 +248,8 @@ function buildAreas(db: Db, components: Assigned): Services {
       household,
       jobQueue,
       inventory,
+      storageLocations,
+      inventoryTrash,
       settings,
       account,
       readContract: wantedRead,
@@ -255,11 +257,35 @@ function buildAreas(db: Db, components: Assigned): Services {
     show('sets'),
   );
   const parts = createParts(
-    { db, clock, settings, jobQueue, household, catalog, catalogSync, externalSources, finances, inventory },
+    {
+      db,
+      clock,
+      settings,
+      jobQueue,
+      household,
+      catalog,
+      catalogSync,
+      externalSources,
+      finances,
+      inventory,
+      storageLocations,
+    },
     show('parts'),
   );
   const minifigs = createMinifigs(
-    { db, clock, settings, household, catalog, catalogSync, externalSources, jobQueue, finances, inventory },
+    {
+      db,
+      clock,
+      settings,
+      household,
+      catalog,
+      catalogSync,
+      externalSources,
+      jobQueue,
+      finances,
+      inventory,
+      storageLocations,
+    },
     show('minifigs'),
   );
   const wanted = createWanted(
@@ -273,7 +299,21 @@ function buildAreas(db: Db, components: Assigned): Services {
     show('vouchers'),
   );
   const collection = createCollection(
-    { db, clock, household, jobQueue, catalog, finances, priceAlerts, inventory, sets, parts, minifigs, wanted },
+    {
+      db,
+      clock,
+      household,
+      jobQueue,
+      catalog,
+      finances,
+      priceAlerts,
+      inventory,
+      inventoryTrash,
+      sets,
+      parts,
+      minifigs,
+      wanted,
+    },
     show('collection'),
   );
   const { management, instanceSetup } = createManagement(
@@ -295,6 +335,7 @@ function buildAreas(db: Db, components: Assigned): Services {
       finances,
       priceAlerts,
       inventory,
+      inventoryTrash,
       sets,
       wanted,
       vouchers,
@@ -312,6 +353,8 @@ function buildAreas(db: Db, components: Assigned): Services {
     finances,
     priceAlerts,
     inventory,
+    storageLocations,
+    inventoryTrash,
     sets,
     parts,
     minifigs,

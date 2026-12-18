@@ -3,7 +3,7 @@ import type { Db } from '../../db/database';
 import type { JobsServices } from '../jobQueue';
 import type { ExternalSourcesServices } from '../externalSources';
 import type { ImagesServices } from '../images';
-import type { InventoryServices } from '../inventory';
+import type { InventoryServices, StorageLocationsServices, InventoryTrashServices } from '../inventory';
 import type { FinancesServices, PriceAlertsServices } from '../finances';
 import type { HouseholdServices } from '../household';
 import type { CatalogServices } from '../catalog';
@@ -34,6 +34,8 @@ export interface SetsDependencies {
   household: HouseholdServices;
   jobQueue: JobsServices;
   inventory: InventoryServices;
+  inventoryTrash: InventoryTrashServices;
+  storageLocations: StorageLocationsServices;
   settings: SettingsServices;
   account: AccountServices;
   readContract: SetsReadContract;

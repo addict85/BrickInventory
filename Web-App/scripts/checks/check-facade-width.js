@@ -20,7 +20,6 @@ const WIDER = {
   'src/jobQueue/area.ts': 66, // the queue plus its run state, counters, resubmissions and API budget
   'src/catalog/area.ts': 53, // catalog rows, BrickLink mapping and catalog images share one cache
   'src/sets/area.ts': 44, // sets, prices, instructions and CSV import on one context
-  'src/inventory/area.ts': 40, // storage, trash and write paths share the inventory lock
 };
 
 /** @param {any} node @returns {any} the expression without parentheses and type assertions */

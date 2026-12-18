@@ -6,7 +6,7 @@ import type { HouseholdServices } from '../household';
 import type { JobsServices } from '../jobQueue';
 import type { CatalogServices } from '../catalog';
 import type { FinancesServices, PriceAlertsServices } from '../finances';
-import type { InventoryServices } from '../inventory';
+import type { InventoryServices, InventoryTrashServices } from '../inventory';
 import type { SetsServices } from '../sets';
 import type { PartsServices } from '../parts';
 import type { MinifigsServices } from '../minifigs';
@@ -22,6 +22,7 @@ export interface CollectionDependencies {
   finances: FinancesServices;
   priceAlerts: PriceAlertsServices;
   inventory: InventoryServices;
+  inventoryTrash: InventoryTrashServices;
   sets: SetsServices;
   parts: PartsServices;
   minifigs: MinifigsServices;

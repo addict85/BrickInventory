@@ -15,7 +15,7 @@ import type { InstructionsServices } from '../instructions';
 import type { ExternalSourcesServices } from '../externalSources';
 import type { ImageMissesServices, ImagesServices } from '../images';
 import type { FinancesServices, PriceAlertsServices } from '../finances';
-import type { InventoryServices } from '../inventory';
+import type { InventoryServices, InventoryTrashServices } from '../inventory';
 import type { SetsServices } from '../sets';
 import type { WantedServices } from '../wanted';
 import type { Clock } from '../infra/clock';
@@ -38,6 +38,7 @@ export interface ManagementDependencies {
   finances: FinancesServices;
   priceAlerts: PriceAlertsServices;
   inventory: InventoryServices;
+  inventoryTrash: InventoryTrashServices;
   sets: SetsServices;
   wanted: WantedServices;
   vouchers: VoucherServices;

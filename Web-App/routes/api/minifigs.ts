@@ -20,6 +20,7 @@ export function buildMinifigsRouter(
     | 'accesses'
     | 'finances'
     | 'inventory'
+    | 'storageLocations'
     | 'minifigs'
     | 'collection'
   >,
@@ -49,7 +50,7 @@ export function buildMinifigsRouter(
   // Hits all rows of the minifig in the write scope: the minifig is meant, not a row.
   router.endpoint('PUT /api/v2/minifigs/:figNumber/storage', async req => {
     const location = normalizeLocation(req.input.storage);
-    const n = await d.inventory.locationService.setLocation(
+    const n = await d.storageLocations.setLocation(
       'fig',
       { writer: req.apiUser.user_id },
       [req.pathArgs.figNumber],

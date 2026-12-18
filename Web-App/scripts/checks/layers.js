@@ -65,6 +65,7 @@ const ACCOUNT_KERNEL = ['context', 'readPort', 'accountNotice', 'accountLock', '
 const SUB_AREAS = {
   'src/finances': ['alerts'],
   'src/images': ['misses'],
+  'src/inventory': ['storage', 'trash'],
   'src/management': ['setup'],
   'src/shares': ['views'],
 };
