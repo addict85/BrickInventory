@@ -192,7 +192,7 @@ test('category names: displayed in German, filtered in English', async () => {
 test('part names: German word by word on the tile, the English name as its tooltip', async () => {
   for (const [language, visible, title] of [
     ['de', 'Stein 2 x 4', 'Brick 2 x 4'],
-    ['en', 'Brick 2 x 4', null],
+    ['en', 'Brick 2 x 4', ''],
   ]) {
     const { w, d } = await openUi(COLORS, { language });
     try {
@@ -200,7 +200,7 @@ test('part names: German word by word on the tile, the English name as its toolt
       assert.ok(await waitFor(() => d.querySelector('#parts-main .part-name')));
       const name = d.querySelector('#parts-main .part-name');
       assert.ok(name.textContent.includes(visible), `${language}: ${name.textContent}`);
-      assert.equal(name.getAttribute('title'), title, `${language}: tooltip`);
+      assert.equal(name.getAttribute('title') ?? '', title, `${language}: tooltip`);
     } finally {
       w.close();
     }
