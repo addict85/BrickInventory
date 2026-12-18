@@ -97,6 +97,8 @@ function baselineProtection(app: express.Express, k: AppConfig, clock: Clock): v
         // SSE must go out immediately; includes(), because OkHttp sends `text/event-stream, */*`.
         if (String(req.headers.accept || '').includes('text/event-stream')) return false;
         if (String(res.getHeader('Content-Type') || '').includes('text/event-stream')) return false;
+        // Behind Caddy (Caddyfile, `encode`) the proxy compresses; without it, as on a bare port, the app does.
+        if (req.headers['x-proxy-encodes'] === '1') return false;
         return compression.filter(req, res);
       },
     }),

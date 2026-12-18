@@ -102,7 +102,25 @@ https://{$BRICK_HOST} {
 		respond 404
 	}
 	handle {
+		# Caddy compresses what the app sends as it is (API JSON, pages); the app leaves it to Caddy
+		# (X-Proxy-Encodes below) and keeps its event loop for requests. The prebuilt .br/.gz of the
+		# static files pass through untouched. No text/event-stream: an event must go out at once.
+		encode {
+			zstd
+			gzip 5
+			minimum_length 1024
+			match {
+				header Content-Type application/json*
+				header Content-Type text/html*
+				header Content-Type text/css*
+				header Content-Type text/csv*
+				header Content-Type text/javascript*
+				header Content-Type application/javascript*
+				header Content-Type image/svg+xml*
+			}
+		}
 		reverse_proxy app:3000 {
+			header_up X-Proxy-Encodes 1
 			# An own ID per request; the client's is replaced.
 			header_up X-Request-Id {http.request.uuid}
 			# Exactly one address: the client's after trusted_proxies above. The app trusts only
