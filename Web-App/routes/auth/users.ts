@@ -94,6 +94,11 @@ export function buildUserRouter(d: Pick<Services, 'account' | 'login' | 'accesse
     return effective ? { effective_at: effective.toISOString() } : {};
   });
 
+  router.endpoint('DELETE /api/v2/auth/users/:id/announced', async (req, res) => {
+    await requireAdminStepUp(d, req, res);
+    return { withdrawn: await d.accountAdmin.withdrawAnnouncements(signedInUserId(req), req.pathArgs.id) };
+  });
+
   // Emergency exit when phone AND recovery codes are gone.
   router.endpoint('DELETE /api/v2/auth/users/:id/second-factor', async (req, res) => {
     await requireAdminStepUp(d, req, res);

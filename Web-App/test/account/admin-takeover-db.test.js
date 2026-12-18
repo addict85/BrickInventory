@@ -1,7 +1,7 @@
 /**
  * An administrator resets password or second factor of another account, deactivates it,
  * revokes the role or deletes it (routes/auth/users.ts, src/account/admin/adminActions.ts).
- * Password and factor only apply after 24 hours for every account, the rest if the target is
+ * Password, factor and deleting only apply after 24 hours for every account, the rest if the target is
  * an administrator (or just was), in the cleanup run; a login of the target (password, passkey,
  * QR collection) or the link from its mail cancels it. Via the real routes and the runtime role.
  *
@@ -28,6 +28,9 @@
  *      log entry since the announcement deleted → red: the same check (case b)
  *   K  in routes/auth/qr.ts cancelTakeovers deleted → red: “a QR pickup of the target cancels the announcement”
  *   L  accountsList without `angekuendigt` → red: “the account list shows …”
+ *   M  accountRemoveBy() deleting a non-administrator at once again → red: “deleting a normal account …”
+ *      (no effective_at, the account gone)
+ *   N  withdrawTakeovers() without `initiated_by = $2` → red: the same test (“another admin's announcement stays”)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -173,6 +176,25 @@ test('admin takes over an account', { concurrency: 1, timeout: 180_000 }, async 
     // Deactivating a normal account takes nothing over: it stays immediate.
     const a = await callFn('PUT', `/users/${user2}/active`, { is_active: false, admin_password: PASS });
     assert.deepEqual([a.status, a.body.effective_at, (await accounts(user2)).is_active], [200, undefined, false]);
+  });
+
+  await t.test('deleting a normal account: announced, withdrawn only by its announcer, then effective', async () => {
+    inTime(await callFn('DELETE', `/users/${user2}`, {}));
+    assert.ok(await accounts(user2), 'nothing is deleted before the deadline');
+    assert.ok(await abortLink(user2), 'the owner gets a cancel link');
+    const other = testServer(_req, {
+      session: { userId: vw9, username: names[10], isAdmin: true, ...adminProven() },
+      t,
+    }).base;
+    const foreign = await callFn('DELETE', `/users/${user2}/announced`, {}, other);
+    assert.deepEqual([foreign.status, foreign.body.withdrawn], [200, 0], JSON.stringify(foreign.body));
+    assert.deepEqual(await open(user2), ['delete'], "another admin's announcement stays");
+    const own = await callFn('DELETE', `/users/${user2}/announced`, {});
+    assert.deepEqual([own.status, own.body.withdrawn], [200, 1], JSON.stringify(own.body));
+    assert.deepEqual(await open(user2), []);
+    inTime(await callFn('DELETE', `/users/${user2}`, {}));
+    assert.equal(await due(user2), 1);
+    assert.equal(await accounts(user2), undefined, 'deleted after the deadline');
   });
 
   await t.test('an admin account: announced, effective only after the deadline, then the accesses end', async () => {

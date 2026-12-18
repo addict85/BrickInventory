@@ -439,3 +439,9 @@ public data class User(
     @SerialName("mustChangePassword") val mustChangePassword: Boolean = false,
     @SerialName("secondFactorRequired") val secondFactorRequired: Boolean = false,
 )
+
+@Serializable
+public data class Withdrawn(
+    @SerialName("success") val success: Boolean,
+    @SerialName("withdrawn") val withdrawn: Int,
+)

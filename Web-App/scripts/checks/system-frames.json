@@ -125,6 +125,7 @@
         "asSystem: takeovers.adminOrJustBeen",
         "asSystem: takeovers.takeDue",
         "asSystem: takeovers.abortTakeovers",
+        "asSystem: takeovers.withdrawTakeovers",
         "asSystem: takeovers.targetToAbort",
         "asSystem: takeovers.announced",
         "asSystem: startAdmin.accountsPresent",

@@ -89,6 +89,7 @@ const ADMIN = [
   'PUT /api/v2/auth/users/:id/password',
   'DELETE /api/v2/auth/users/:id',
   'DELETE /api/v2/auth/users/:id/second-factor',
+  'DELETE /api/v2/auth/users/:id/announced',
 ];
 /** The steps that create lasting access, with a body that succeeds once proven. */
 const LASTING = {

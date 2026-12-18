@@ -337,6 +337,7 @@ import ch.brickinventoryapp.contract.WantedXmlResultCorrections
 import ch.brickinventoryapp.contract.WantedXmlResultItemsEntry
 import ch.brickinventoryapp.contract.WantedXmlResultOpenEntry
 import ch.brickinventoryapp.contract.WantedXmlResultRebrickable
+import ch.brickinventoryapp.contract.Withdrawn
 import ch.brickinventoryapp.contract.YearCount
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.AlarmDirection
@@ -5405,6 +5406,14 @@ fun testWantedXmlResultRebrickable(
     found = found,
     filterIneffective = filterIneffective,
     aborted = aborted,
+)
+
+fun testWithdrawn(
+    success: Boolean = false,
+    withdrawn: Int = 0,
+): Withdrawn = Withdrawn(
+    success = success,
+    withdrawn = withdrawn,
 )
 
 fun testYearCount(

@@ -1,10 +1,10 @@
 /**
- * An administrator creates an account with the login alone (no password again,
+ * An administrator creates an account with session and admin proof (admin-step-up-db,
  * docs/SICHERHEIT.md), the log records it, and “false” as a string yields no administrator.
  *
  * Counter-checks (measured on 28.10.2026):
- *   A  (26.11.2026) a password check back into POST /users → red: “an account
- *      without admin password …” (400 instead of 200)
+ *   A  the session guard removed from POST /users → red: “an account only with a session …”
+ *      (200 instead of 401 for the anonymous call)
  *   B  back to `isAdmin ? 1 : 0` instead of strictBool → red: “"false" creates no
  *      administrator”
  *   C  protokolliere(…, 'account_created') removed → red: “the log …”
@@ -70,11 +70,12 @@ test('create account', { concurrency: 1 }, async t => {
   const cookie = (a.cookie ?? assert.fail('no session cookie')).split(';')[0];
   const account = n => db.get('SELECT id, is_admin FROM users WHERE username = $1', [n]);
 
-  await t.test('an account without admin password, but not without a session', async () => {
+  await t.test('an account only with a session and the admin proof (admin-step-up-db)', async () => {
     const anonymous = await callFn(AUTH + '/users', { username: NEW[0], password: 'einPasswort123' });
     assert.equal(anonymous.status, 401, JSON.stringify(anonymous.body));
     assert.equal(await account(NEW[0]), undefined, 'created without a session');
-    const r = await callFn(AUTH + '/users', { username: NEW[0], password: 'einPasswort123' }, cookie);
+    const body = { username: NEW[0], password: 'einPasswort123', admin_password: PASS };
+    const r = await callFn(AUTH + '/users', body, cookie);
     assert.equal(r.status, 200, JSON.stringify(r.body));
     assert.ok(await account(NEW[0]), 'the account exists');
   });

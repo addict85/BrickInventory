@@ -556,6 +556,12 @@ betreibt, setzt beides ebenso.
   Passkey, QR-Abholung) oder über den einmal gültigen Link in seiner Mail; eine
   fällige Übernahme entfällt, wenn das Ziel inzwischen deaktiviert wurde:
   `src/account/admin/adminActions.ts` — `admin-takeover-db`.
+- Löschen eines fremden Kontos gilt für **jedes** Konto erst nach 24 Stunden (nicht nur für
+  Verwalter): Löschen ist endgültig, ein erbeutetes Verwalterkonto zerstört so nichts sofort, und
+  der Inhaber kann per Anmeldung oder Link widersprechen. Wer angekündigt hat, nimmt die eigene
+  Ankündigung mit `DELETE /auth/users/:id/announced` zurück (Fehlbedienung); Ankündigungen anderer
+  Verwalter bleiben stehen. Sofort bleibt nur das Deaktivieren eines Nicht-Verwalters (umkehrbar) —
+  `admin-takeover-db`.
 - AES-GCM nur mit vollem 16-Byte-Tag: `src/infra/secret.ts` — `secret-tag-length`.
 - Passwort zurücksetzen widerruft Tokens, Sitzungen und alle Passkeys und löst
   ausserdem, was ein Eindringling angelegt haben könnte: die Verknüpfung mit

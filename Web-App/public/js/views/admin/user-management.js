@@ -52,17 +52,19 @@ const ANNOUNCED = {
   delete: () => tRaw('users.announced.delete'),
 };
 /**
- * What is announced on an administrator account (24 h): the other administrators should see
- * it, not only learn of it by mail.
+ * What is announced on an account (24 h): the other administrators should see it, not only learn of it
+ * by mail. One button takes back the caller's own announcements; the server leaves others' in place.
  * @param {Account} u
  */
 function announced(u) {
-  return (u.announced ?? []).map(
+  const list = u.announced ?? [];
+  if (!list.length) return '';
+  return html`${list.map(
     a =>
       html`<span class="rb ru">${tRaw('users.announced', { was: (ANNOUNCED[a.type] || (() => a.type))(), time: fmtDate(a.effective_at, 'datetime') })}</span>`,
-  );
+  )}${userButton(u, 'bs', 'withdrawAnnounced', 'refresh', 'users.action.withdraw', 'users.action.withdraw_title', u.username)}`;
 }
-/** The response to an administrator action: announced (administrator account) or immediate.
+/** The response to an administrator action: announced (deletion, administrator account) or immediate.
  *  @param {{ effective_at?: string }} d @param {string} immediate */
 const reportResult = (d, immediate) =>
   toast(
@@ -340,6 +342,21 @@ async function delUser(uid, name) {
   } else showError(d);
 }
 
+/**
+ * @param {string} uid
+ * @param {string} name
+ */
+async function withdrawAnnounced(uid, name) {
+  const d = await withAdminStepUp(proof => api('DELETE', `/v2/auth/users/${uid}/announced`, proof));
+  if (!d) return;
+  if (!d.success) {
+    showError(d);
+    return;
+  }
+  toast(tRaw(d.withdrawn ? 'users.withdrawn' : 'users.withdraw_none', { name }), d.withdrawn ? 'success' : 'info');
+  loadUsers();
+}
+
 function closePwModal() {
   G('pw-modal')?.classList.remove('open');
 }
@@ -351,6 +368,7 @@ registerActions({
   openRpw,
   toggleAdmin,
   toggleActive,
+  withdrawAnnounced,
 });
 
 subscribe('usersChanged', () => loadUsers());
