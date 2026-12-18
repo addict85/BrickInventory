@@ -62,7 +62,7 @@
     <string name="login_passkey">Sign in with a passkey</string>
     <string name="login_passkey_instead_of_code">Use a passkey instead of the code</string>
     <string name="login_passkey_none">There is no passkey for this server on this device.</string>
-    <string name="login_passkey_error">The passkey could not be requested.</string>
+    <string name="login_passkey_error">The passkey could not be requested. Please try again or sign in with your password.</string>
     <string name="login_passkey_error_reason">The passkey could not be requested (%1$s).</string>
     <string name="login_passkey_error_domain">Android did not confirm this app for your server, so it does not hand out the passkey. Sign in with your password and ask the administrator to approve the app on the server (reason: %1$s).</string>
     <string name="login_passkey_rpid_missing">The server did not say which domain the passkey belongs to. Cancelled for your security; sign in with your password.</string>
@@ -325,7 +325,7 @@
         <item quantity="one">%1$d distinct</item>
         <item quantity="other">%1$d distinct</item>
     </plurals>
-    <string name="partslist_owned_error">Could not load your inventory.</string>
+    <string name="partslist_owned_error">Could not load your inventory. Please try again.</string>
     <string name="partslist_empty_hint">Enter a set number and tap “Create build list”. Once you have typed one, the plus in the field adds more sets — for rebuilding or ordering what is missing.</string>
     <string name="partslist_empty_title">No build list yet</string>
     <string name="partslist_no_color">(No color)</string>
@@ -722,7 +722,7 @@
     <string name="err_session_expired">Session expired — please sign in again</string>
     <string name="err_plaintext">The server address is unencrypted (http). The app only connects via https – please enter the https address under “Change server” or scan the QR code again.</string>
     <string name="err_cancelled">The server declined the request.</string>
-    <string name="err_unknown">Something went wrong</string>
+    <string name="err_unknown">Something went wrong. Please try again.</string>
     <string name="err_upload_running">An upload of this kind is already running for this account. Please wait until it has finished.</string>
     <string name="err_too_many_connections">Too many open connections for this account. Please close other windows or devices and try again shortly.</string>
     <string name="err_pdf_too_many_pages">The PDF has too many pages. Please split it into smaller files.</string>
@@ -909,7 +909,7 @@
 
     <!-- ══════════════ ViewModel messages ══════════════ -->
     <string name="err_set_not_found">Set not found</string>
-    <string name="pdfexp_server_error">The server could not create the PDF</string>
+    <string name="pdfexp_server_error">The server could not create the PDF. Please try again later.</string>
     <string name="pdfexp_http_error">The server could not deliver the PDF. Please try again later. (Code %1$d)</string>
 
 

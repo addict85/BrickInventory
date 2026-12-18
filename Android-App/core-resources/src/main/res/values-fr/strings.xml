@@ -56,7 +56,7 @@
     <string name="login_passkey">Se connecter avec une clé d’accès</string>
     <string name="login_passkey_instead_of_code">Utiliser une clé d’accès au lieu du code</string>
     <string name="login_passkey_none">Il n’y a pas de clé d’accès pour ce serveur sur cet appareil.</string>
-    <string name="login_passkey_error">La clé d’accès n’a pas pu être demandée.</string>
+    <string name="login_passkey_error">La clé d’accès n’a pas pu être demandée. Réessaie ou connecte-toi avec ton mot de passe.</string>
     <string name="login_passkey_error_reason">La clé d’accès n’a pas pu être demandée (%1$s).</string>
     <string name="login_passkey_error_domain">Android n’a pas confirmé cette app pour ton serveur et ne délivre donc pas la clé d’accès. Connecte-toi avec ton mot de passe et demande à l’administrateur d’autoriser l’app sur le serveur (motif : %1$s).</string>
     <string name="login_passkey_rpid_missing">Le serveur n’a pas indiqué à quel domaine appartient la clé d’accès. Annulé pour ta sécurité ; connecte-toi avec ton mot de passe.</string>
@@ -331,7 +331,7 @@
         <item quantity="many">%1$d différentes</item>
         <item quantity="other">%1$d différentes</item>
     </plurals>
-    <string name="partslist_owned_error">Impossible de charger ton inventaire.</string>
+    <string name="partslist_owned_error">Impossible de charger ton inventaire. Réessaie.</string>
     <string name="partslist_empty_hint">Saisis un numéro de set et touche « Créer la liste de montage ». Dès que tu en as saisi un, le plus dans le champ ajoute d’autres sets — pour reconstruire ou commander ce qui manque.</string>
     <string name="partslist_empty_title">Pas encore de liste de montage</string>
     <string name="partslist_no_color">(Sans couleur)</string>
@@ -728,7 +728,7 @@
     <string name="err_session_expired">Session expirée — reconnecte-toi</string>
     <string name="err_plaintext">L’adresse du serveur n’est pas chiffrée (http). L’app se connecte uniquement via https – saisis l’adresse https sous « Changer de serveur » ou scanne à nouveau le code QR.</string>
     <string name="err_cancelled">Le serveur a refusé la requête.</string>
-    <string name="err_unknown">Une erreur s’est produite</string>
+    <string name="err_unknown">Une erreur s’est produite. Réessaie.</string>
     <string name="err_upload_running">Un envoi de ce type est déjà en cours pour ce compte. Attends qu’il soit terminé.</string>
     <string name="err_too_many_connections">Trop de connexions ouvertes pour ce compte. Ferme d’autres fenêtres ou appareils et réessaie sous peu.</string>
     <string name="err_pdf_too_many_pages">Le PDF a trop de pages. Divise-le en fichiers plus petits.</string>
@@ -919,7 +919,7 @@
 
     <!-- ══════════════ ViewModel messages ══════════════ -->
     <string name="err_set_not_found">Set introuvable</string>
-    <string name="pdfexp_server_error">Le serveur n’a pas pu créer le PDF</string>
+    <string name="pdfexp_server_error">Le serveur n’a pas pu créer le PDF. Réessaie plus tard.</string>
     <string name="pdfexp_http_error">Le serveur n’a pas pu fournir le PDF. Réessaie plus tard. (Code %1$d)</string>
 
     <string name="price_from_other_condition_new">Prix d’achat repris du prix du marché « neuf » — BrickLink n’a pas de prix pour « occasion ».</string>

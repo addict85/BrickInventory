@@ -42,7 +42,7 @@
     <string name="login_passkey">Mit Passkey anmelden</string>
     <string name="login_passkey_instead_of_code">Passkey statt Code verwenden</string>
     <string name="login_passkey_none">Auf diesem Gerät ist kein Passkey für diesen Server gespeichert.</string>
-    <string name="login_passkey_error">Der Passkey konnte nicht abgefragt werden.</string>
+    <string name="login_passkey_error">Der Passkey konnte nicht abgefragt werden. Bitte nochmals versuchen oder mit dem Passwort anmelden.</string>
     <string name="login_passkey_error_reason">Der Passkey konnte nicht abgefragt werden (%1$s).</string>
     <string name="login_passkey_error_domain">Android hat diese App für deinen Server nicht bestätigt und gibt den Passkey deshalb nicht heraus. Melde dich mit dem Passwort an und bitte den Administrator, die App auf dem Server freizugeben (Grund: %1$s).</string>
     <string name="login_passkey_rpid_missing">Der Server hat nicht gesagt, für welche Domain der Passkey gilt. Aus Sicherheitsgründen wurde abgebrochen; melde dich mit Passwort an.</string>
@@ -305,7 +305,7 @@
         <item quantity="one">%1$d verschiedenes</item>
         <item quantity="other">%1$d verschiedene</item>
     </plurals>
-    <string name="partslist_owned_error">Der eigene Bestand liess sich nicht laden.</string>
+    <string name="partslist_owned_error">Der eigene Bestand liess sich nicht laden. Bitte nochmals versuchen.</string>
     <string name="partslist_empty_hint">Setnummer eingeben und «Bauliste erstellen» tippen. Nach der Eingabe nimmt das Plus im Feld weitere Sets dazu – für den Nachbau oder um Fehlendes zu bestellen.</string>
     <string name="partslist_empty_title">Noch keine Bauliste</string>
     <string name="partslist_no_color">(Keine Farbe)</string>
@@ -706,7 +706,7 @@
     <string name="err_session_expired">Sitzung abgelaufen – bitte erneut anmelden</string>
     <string name="err_plaintext">Die Serveradresse ist unverschlüsselt (http). Die App verbindet sich nur über https – bitte unter «Server wechseln» die https-Adresse eintragen oder den QR-Code neu scannen.</string>
     <string name="err_cancelled">Der Server hat die Anfrage abgelehnt.</string>
-    <string name="err_unknown">Etwas ist schiefgelaufen</string>
+    <string name="err_unknown">Etwas ist schiefgelaufen. Bitte nochmals versuchen.</string>
     <string name="err_upload_running">Für dieses Konto wird schon eine solche Datei hochgeladen. Bitte warten, bis das fertig ist.</string>
     <string name="err_too_many_connections">Zu viele offene Verbindungen für dieses Konto. Bitte andere Fenster oder Geräte schliessen und es gleich noch einmal versuchen.</string>
     <string name="err_pdf_too_many_pages">Das PDF hat zu viele Seiten. Bitte in kleinere Dateien teilen.</string>
@@ -888,7 +888,7 @@
 
     <!-- ══════════════ ViewModel messages ══════════════ -->
     <string name="err_set_not_found">Set nicht gefunden</string>
-    <string name="pdfexp_server_error">Der Server konnte das PDF nicht erstellen</string>
+    <string name="pdfexp_server_error">Der Server konnte das PDF nicht erstellen. Bitte später nochmals versuchen.</string>
     <string name="pdfexp_http_error">Der Server konnte das PDF nicht liefern. Bitte später nochmals versuchen. (Code %1$d)</string>
 
 

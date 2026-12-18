@@ -56,7 +56,7 @@
     <string name="login_passkey">Accedi con una passkey</string>
     <string name="login_passkey_instead_of_code">Usa una passkey invece del codice</string>
     <string name="login_passkey_none">Su questo dispositivo non c’è nessuna passkey per questo server.</string>
-    <string name="login_passkey_error">Non è stato possibile richiedere la passkey.</string>
+    <string name="login_passkey_error">Non è stato possibile richiedere la passkey. Riprova o accedi con la password.</string>
     <string name="login_passkey_error_reason">Non è stato possibile richiedere la passkey (%1$s).</string>
     <string name="login_passkey_error_domain">Android non ha confermato questa app per il tuo server e quindi non consegna la passkey. Accedi con la password e chiedi all’amministratore di autorizzare l’app sul server (motivo: %1$s).</string>
     <string name="login_passkey_rpid_missing">Il server non ha indicato a quale dominio appartiene la passkey. Annullato per la tua sicurezza; accedi con la tua password.</string>
@@ -331,7 +331,7 @@
         <item quantity="many">%1$d diversi</item>
         <item quantity="other">%1$d diversi</item>
     </plurals>
-    <string name="partslist_owned_error">Impossibile caricare il tuo inventario.</string>
+    <string name="partslist_owned_error">Impossibile caricare il tuo inventario. Riprova.</string>
     <string name="partslist_empty_hint">Inserisci un numero di set e tocca «Crea lista di montaggio». Dopo averne inserito uno, il più nel campo aggiunge altri set — per ricostruire o ordinare ciò che manca.</string>
     <string name="partslist_empty_title">Ancora nessuna lista di montaggio</string>
     <string name="partslist_no_color">(Nessun colore)</string>
@@ -728,7 +728,7 @@
     <string name="err_session_expired">Sessione scaduta — accedi di nuovo</string>
     <string name="err_plaintext">L’indirizzo del server non è cifrato (http). L’app si connette solo via https – inserisci l’indirizzo https in «Cambia server» o scansiona di nuovo il codice QR.</string>
     <string name="err_cancelled">Il server ha rifiutato la richiesta.</string>
-    <string name="err_unknown">Qualcosa è andato storto</string>
+    <string name="err_unknown">Qualcosa è andato storto. Riprova.</string>
     <string name="err_upload_running">Per questo account è già in corso un caricamento di questo tipo. Attendi che sia terminato.</string>
     <string name="err_too_many_connections">Troppe connessioni aperte per questo account. Chiudi altre finestre o dispositivi e riprova a breve.</string>
     <string name="err_pdf_too_many_pages">Il PDF ha troppe pagine. Dividilo in file più piccoli.</string>
@@ -919,7 +919,7 @@
 
     <!-- ══════════════ ViewModel messages ══════════════ -->
     <string name="err_set_not_found">Set non trovato</string>
-    <string name="pdfexp_server_error">Il server non è riuscito a creare il PDF</string>
+    <string name="pdfexp_server_error">Il server non è riuscito a creare il PDF. Riprova più tardi.</string>
     <string name="pdfexp_http_error">Il server non è riuscito a fornire il PDF. Riprova più tardi. (Codice %1$d)</string>
 
     <string name="price_from_other_condition_new">Prezzo d’acquisto ripreso dal prezzo di mercato «nuovo» — BrickLink non ha un prezzo per «usato».</string>
