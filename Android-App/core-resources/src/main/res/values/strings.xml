@@ -64,7 +64,7 @@
     <string name="login_passkey_none">There is no passkey for this server on this device.</string>
     <string name="login_passkey_error">The passkey could not be requested.</string>
     <string name="login_passkey_error_reason">The passkey could not be requested (%1$s).</string>
-    <string name="login_passkey_error_domain">Android did not confirm this app for the server, so it does not hand out the passkey. On the server, PASSKEY_ANDROID_CERTIFICATES must contain the fingerprint of the app signing key (%1$s).</string>
+    <string name="login_passkey_error_domain">Android did not confirm this app for your server, so it does not hand out the passkey. Sign in with your password and ask the administrator to approve the app on the server (reason: %1$s).</string>
     <string name="login_passkey_rpid_missing">The server did not say which domain the passkey belongs to. Cancelled for your security; sign in with your password.</string>
     <string name="login_passkey_rpid_foreign">The server asks for a passkey for a domain other than %1$s. Cancelled for your security: check the server address or sign in with your password.</string>
     <string name="settings_user_ca">Trust user-installed certificate authorities (risk)</string>
@@ -1063,7 +1063,7 @@
     <string name="setup_legacy_stock_step_address">Or enter your server\'s https address below, e.g. https://brick.fritz.box.</string>
     <string name="setup_legacy_stock_after">Then sign in once more.</string>
     <string name="setup_legacy_stock_title">Encrypted connections only</string>
-    <string name="setup_qr_plaintext_declined">This QR code names an unencrypted address (http). The app only connects via https: switch the server to https (README, “HTTPS with your own CA”) and create the code again.</string>
+    <string name="setup_qr_plaintext_declined">This QR code names an unencrypted address (http). The app only connects via https. Ask the administrator to switch the server to https, then create the code again.</string>
     <string name="setup_url_unreadable">This address cannot be read. Example: https://brick.fritz.box</string>
     <string name="setup_plaintext_declined">http is not supported. Please enter the server\'s https address.</string>
     <string name="settings_system_colors">Colours from the wallpaper</string>
@@ -1647,7 +1647,7 @@
     <string name="shares_subtitle">Show people without an account parts of your collection – view only.</string>
     <string name="shares_new_title">Invite a person</string>
     <string name="shares_intro">Invite a person by email. They open the link, get a code at this address the first time they open it on a device, and then see the chosen areas. They cannot change anything; vouchers are never included.</string>
-    <string name="shares_mail_missing">Shares need email delivery: the code for the first opening goes to the invited person by email. An administrator enters the mail server under Settings → Email (and sets APP_BASE_URL).</string>
+    <string name="shares_mail_missing">Shares need email delivery: the code for the first opening goes to the invited person by email. Ask the administrator to set up email delivery on the server.</string>
     <string name="shares_email">Email address</string>
     <string name="shares_invitee_name">Their name</string>
     <string name="shares_owner_name">Your name in the invitation</string>

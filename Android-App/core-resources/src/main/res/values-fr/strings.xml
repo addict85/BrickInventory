@@ -58,7 +58,7 @@
     <string name="login_passkey_none">Il n’y a pas de clé d’accès pour ce serveur sur cet appareil.</string>
     <string name="login_passkey_error">La clé d’accès n’a pas pu être demandée.</string>
     <string name="login_passkey_error_reason">La clé d’accès n’a pas pu être demandée (%1$s).</string>
-    <string name="login_passkey_error_domain">Android n’a pas confirmé cette app pour le serveur et ne délivre donc pas la clé d’accès. Sur le serveur, PASSKEY_ANDROID_CERTIFICATES doit contenir l’empreinte de la clé de signature de l’app (%1$s).</string>
+    <string name="login_passkey_error_domain">Android n’a pas confirmé cette app pour ton serveur et ne délivre donc pas la clé d’accès. Connecte-toi avec ton mot de passe et demande à l’administrateur d’autoriser l’app sur le serveur (motif : %1$s).</string>
     <string name="login_passkey_rpid_missing">Le serveur n’a pas indiqué à quel domaine appartient la clé d’accès. Annulé pour ta sécurité ; connecte-toi avec ton mot de passe.</string>
     <string name="login_passkey_rpid_foreign">Le serveur demande une clé d’accès pour un autre domaine que %1$s. Annulé pour ta sécurité : vérifie l’adresse du serveur ou connecte-toi avec ton mot de passe.</string>
     <string name="settings_user_ca">Faire confiance aux autorités de certification installées par l’utilisateur (risque)</string>
@@ -1068,7 +1068,7 @@
     <string name="setup_legacy_stock_step_address">Ou saisis ci-dessous l’adresse https de ton serveur, p. ex. https://brick.fritz.box.</string>
     <string name="setup_legacy_stock_after">Connecte-toi ensuite encore une fois.</string>
     <string name="setup_legacy_stock_title">Connexions chiffrées uniquement</string>
-    <string name="setup_qr_plaintext_declined">Ce code QR indique une adresse non chiffrée (http). L’app se connecte uniquement via https : passe le serveur en https (README, « HTTPS with your own CA ») et crée à nouveau le code.</string>
+    <string name="setup_qr_plaintext_declined">Ce code QR indique une adresse non chiffrée (http). L’app se connecte uniquement via https. Demande à l’administrateur de passer le serveur en https, puis crée à nouveau le code.</string>
     <string name="setup_url_unreadable">Cette adresse est illisible. Exemple : https://brick.fritz.box</string>
     <string name="setup_plaintext_declined">http n’est pas pris en charge. Saisis l’adresse https du serveur.</string>
     <string name="settings_system_colors">Couleurs du fond d’écran</string>
@@ -1686,7 +1686,7 @@
     <string name="shares_subtitle">Montrer des parties de ta collection à des personnes sans compte – en lecture seule.</string>
     <string name="shares_new_title">Inviter une personne</string>
     <string name="shares_intro">Invite une personne par e-mail. Elle ouvre le lien, reçoit un code à cette adresse la première fois qu\'elle l\'ouvre sur un appareil, puis voit les domaines choisis. Elle ne peut rien modifier ; les bons ne sont jamais inclus.</string>
-    <string name="shares_mail_missing">Les partages ont besoin de l\'envoi d\'e-mails : le code pour la première ouverture est envoyé par e-mail à la personne invitée. Un administrateur saisit le serveur de messagerie sous Paramètres → E-mail (et définit APP_BASE_URL).</string>
+    <string name="shares_mail_missing">Les partages ont besoin de l’envoi d’e-mails : le code pour la première ouverture est envoyé par e-mail à la personne invitée. Demande à l’administrateur de configurer l’envoi d’e-mails sur le serveur.</string>
     <string name="shares_email">Adresse e-mail</string>
     <string name="shares_invitee_name">Nom de la personne</string>
     <string name="shares_owner_name">Ton nom dans l\'invitation</string>

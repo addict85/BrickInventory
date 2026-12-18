@@ -2,7 +2,7 @@ import { genuine, registerActions } from '../../core/registry.js';
 import { t, tRaw } from '../../../i18n.js';
 import { fmtDate } from '../../generic/format.js';
 import { errorMessage, api } from '../../generic/api.js';
-import { ico, G, buttonBusy, setHtml } from '../../generic/dom.js';
+import { ico, G, buttonBusy, operatorNote, setHtml } from '../../generic/dom.js';
 import { toast, showError } from '../../generic/messages.js';
 import { html, safeUrl } from '../../core/escaping.js';
 import { confirmDelete, withStepUp } from '../../generic/confirm-prompt.js';
@@ -117,7 +117,12 @@ function showQrHints(d, serverUrl) {
   const plainHint = G('qr-tls-hint');
   if (plainHint) {
     plainHint.hidden = !/^http:\/\//i.test(serverUrl || '');
-    plainHint.textContent = plainHint.hidden ? '' : tRaw('qr.plain_text_hint');
+    setHtml(
+      plainHint,
+      plainHint.hidden
+        ? ''
+        : operatorNote(tRaw('qr.plain_text_hint'), loggedInAccount?.isAdmin ? tRaw('qr.plain_text_hint_admin') : null),
+    );
   }
   const access = G('qr-access-hint');
   if (access)
@@ -320,7 +325,7 @@ async function loadTls() {
     setHtml(
       target,
       // Only the administrator can set up HTTPS; the README pointer means nothing to anyone else.
-      html`<p class="hint-paragraph">${d.https ? tRaw('tls.without_ca') : tRaw(loggedInAccount?.isAdmin ? 'tls.without_https' : 'tls.without_https_user')}</p>`,
+      html`<div class="hint-paragraph">${d.https ? tRaw('tls.without_ca') : operatorNote(tRaw('tls.without_https_user'), loggedInAccount?.isAdmin ? tRaw('tls.without_https') : null)}</div>`,
     );
     return;
   }

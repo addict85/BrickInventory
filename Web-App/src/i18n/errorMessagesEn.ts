@@ -20,7 +20,7 @@ export const EN: Record<keyof typeof DE, string> = {
   approval_link_invalid: 'The approval link is invalid, expired or already used.',
   passkey_without_domain: 'Passkeys are not set up on this server. Please sign in with your password.',
   unlimited_https_only:
-    '“Unlimited” is only available when the server is reached via HTTPS (APP_BASE_URL with https://).',
+    '“Unlimited” is only available when the server is reachable over HTTPS. Ask the administrator to set up HTTPS.',
   token_not_issued: 'Sign-in failed: the token could not be issued.',
   account_deactivated: 'Account deactivated. Please contact an administrator.',
   email_not_confirmed: 'Email address not confirmed yet. Please check your inbox.',
@@ -81,8 +81,7 @@ export const EN: Record<keyof typeof DE, string> = {
   own_admin_role: 'You cannot remove your own administrator role',
   user_not_found: 'User not found',
   deactivate_own_account: 'You cannot deactivate your own account.',
-  confirmation_not_configured:
-    'Confirmation e-mails are not set up on this server (APP_BASE_URL is missing). Please ask the administrator.',
+  confirmation_not_configured: 'Confirmation emails are not set up on this server. Please ask the administrator.',
   confirmation_sent: 'If an unconfirmed account belongs to this address, a new link is on its way.',
   own_second_factor: 'Turn off your own second factor under Security, with a code.',
   user_not_found_or_own: 'User not found, or it is your own account',
@@ -254,7 +253,7 @@ export const EN: Record<keyof typeof DE, string> = {
   url_missing_https: 'url is missing or is not https',
   host_not_allowed: 'Host not allowed: {host}',
   qr_without_base_url:
-    'The server does not know its own address: APP_BASE_URL is not set. Without it the QR code would carry the address from the browser bar, and the app would never find the server again outside the home network. Please set APP_BASE_URL.',
+    'The QR code cannot be created right now: the server does not know its own address. Ask the administrator to enter it.',
   qr_rejected: 'Pairing was declined in the browser. Please create a new QR code.',
   qr_code_wrong: 'The code does not match. Please enter the code shown in the app.',
   qr_compare_unavailable: 'This server has no certificate of its own, so the app does not ask for a comparison code.',

@@ -74,11 +74,14 @@ subscribe('sessionEnded', path => {
   setAccount(null);
   // No session right after login without HTTPS means the Secure cookie is missing, not an expiry.
   const withoutCookie = Date.now() - sessionState.signedInUm < 60_000 && !sessionState.cookieSet && withoutHttps();
-  showLogin({ expired: true, hint: withoutCookie ? cookieMissingText(wasAdmin) : undefined });
+  showLogin({ expired: true, ...(withoutCookie ? cookieMissingHint(wasAdmin) : {}) });
 });
 /** Only an administrator can change the server's cookie setting; everyone else is sent to them.
  * @param {boolean | undefined} admin */
-const cookieMissingText = admin => tRaw(admin ? 'auth.cookie_missing_admin' : 'auth.cookie_missing');
+const cookieMissingHint = admin => ({
+  hint: tRaw('auth.cookie_missing'),
+  adminHint: admin ? tRaw('auth.cookie_missing_admin') : null,
+});
 /** http://localhost counts as a secure context for the browser, but carries no Secure cookie from the server. */
 const withoutHttps = () => window.isSecureContext === false || location.protocol === 'http:';
 // The operator's part (COOKIE_SECURE) only when the cookie is really missing.
@@ -396,7 +399,7 @@ async function doLogin() {
   showCodeRow(false);
   G('lc').value = '';
   // The server did not set the cookie at all: opening the app would mean "expired" again right away.
-  if (d.success && d.cookie_missing) showLogin({ expired: true, hint: cookieMissingText(d.user?.is_admin) });
+  if (d.success && d.cookie_missing) showLogin({ expired: true, ...cookieMissingHint(d.user?.is_admin) });
   else if (d.success) enterAfterLogin(d);
   else loginRefused(d);
 }

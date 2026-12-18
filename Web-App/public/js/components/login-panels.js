@@ -4,7 +4,7 @@ import { tabStored } from '../core/storage.js';
 import { emit } from '../core/events.js';
 import { LANG, tRaw } from '../../i18n.js';
 import { api, emptyCache } from '../generic/api.js';
-import { G, buttonBusy } from '../generic/dom.js';
+import { G, buttonBusy, operatorNote, setHtml } from '../generic/dom.js';
 import { formError, passwordRuleText } from '../generic/form.js';
 import { loggedInAccount } from '../core/state.js';
 import { setGallerySets } from '../core/state-store.js';
@@ -157,7 +157,7 @@ export function showCodeRow(shown) {
 }
 
 /**
- * @param {{ expired?: boolean, hint?: string }} [o] expired: the name stays, so that
+ * @param {{ expired?: boolean, hint?: string, adminHint?: string | null }} [o] expired: the name stays, so that
  *   one can log in again right away; password and code never — otherwise a press on "log in"
  *   would be enough for the next person at the device.
  */
@@ -176,7 +176,7 @@ export function showLogin(o = {}) {
   const hint = G('login-hint');
   if (hint) {
     hint.hidden = !o.expired;
-    hint.textContent = o.expired ? o.hint || tRaw('auth.session_expired') : '';
+    setHtml(hint, o.expired ? operatorNote(o.hint || tRaw('auth.session_expired'), o.adminHint) : '');
   }
   formError(G('lerr'), '');
   // What "reset" means for the progress bar is decided in js/components/progress.js.

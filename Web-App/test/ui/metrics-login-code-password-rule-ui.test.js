@@ -23,6 +23,7 @@
  *   E  btn-sav-pw again with return after the error at the first field → red: “N6 …” (repetition without message)
  *   F  totalsTable() again with area rows in the tbody → red: “N7 …” („Bereichssummen doppelt“)
  *   G  auth.without_https again with COOKIE_SECURE=0 → red: “N10 …” (operator hint up front)
+ *   M  operatorNote() without <details> (admin text inline) → red: “N10 without HTTPS: an administrator …”
  *   L  login() again with tRaw('auth.cookie_missing_admin') for everyone → red: “N10 …” (COOKIE_SECURE
  *      shown to an account that is no administrator); the reverse, tRaw('auth.cookie_missing') for
  *      everyone → red: “N10 … an administrator gets the server setting”
@@ -307,6 +308,11 @@ test('N10 without HTTPS: an administrator gets the server setting to change', as
     d.getElementById('btn-login').click();
     await waitFor(() => !d.getElementById('login-hint').hidden);
     assert.match(text(d.getElementById('login-hint')), /COOKIE_SECURE=0/);
+    // The sentence everyone reads first; the server setting folded away below it.
+    const folded = d.querySelector('#login-hint details');
+    assert.ok(folded && !folded.open, 'the operator detail is folded');
+    assert.match(text(folded), /COOKIE_SECURE=0/);
+    assert.match(text(d.getElementById('login-hint')), /wende dich an die Person, die BrickInventory betreibt/);
   } finally {
     w.close();
   }

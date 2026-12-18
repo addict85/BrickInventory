@@ -170,7 +170,7 @@ window.I18N_IT = {
   'auth.cookie_missing':
     'Accesso effettuato, ma il browser non l’ha mantenuto perché la connessione non è cifrata. Rivolgiti alla persona che gestisce BrickInventory.',
   'auth.cookie_missing_admin':
-    'Accesso effettuato, ma il browser non ha salvato il cookie di sessione. L’app richiede HTTPS – oppure COOKIE_SECURE=0 sul server (vedi README, «Ohne HTTPS»).',
+    'Il server imposta il cookie di sessione solo tramite HTTPS. Configura HTTPS oppure, solo nella tua rete, imposta COOKIE_SECURE=0 (README, «Ohne HTTPS»).',
   'auth.without_https': 'Connessione non cifrata: password e sessione viaggiano senza protezione sulla rete.',
   'auth.session_expired': 'Sessione scaduta — accedi di nuovo.',
   'api.server_error': 'Il server ha un problema al momento. I tuoi dati sono al sicuro; riprova tra poco.',
@@ -265,6 +265,7 @@ window.I18N_IT = {
   'common.loading': 'Caricamento…',
   'common.unknown': 'Sconosciuto',
   'common.unknown_error': 'Errore sconosciuto',
+  'common.admin_details': 'Dettagli per gli amministratori',
   'common.please_wait': 'Attendi…',
   'common.added': 'aggiunto',
   'common.updated': 'aggiornato',
@@ -401,7 +402,7 @@ window.I18N_IT = {
   'tls.without_ca':
     'Il server funziona in HTTPS con un certificato che non proviene dalla propria autorità di certificazione. Niente da installare.',
   'tls.without_https':
-    'Il server funziona senza HTTPS. Password e sessione viaggiano senza cifratura sulla rete, e l’app Android si connette solo tramite HTTPS. Configura HTTPS, ad esempio con Caddy e una tua autorità di certificazione.',
+    'Password e sessione viaggiano senza cifratura sulla rete. Configura HTTPS, ad esempio con Caddy e una tua autorità di certificazione: README, «HTTPS mit eigener CA».',
   'tls.without_https_user': 'L’app si connette solo tramite HTTPS. Chiedi all’amministratore di configurare HTTPS.',
   'pk.title': 'Passkey',
   'pk.hint':
@@ -1116,7 +1117,9 @@ window.I18N_IT = {
   'startup.step.catalog_loading': 'Caricamento del catalogo…',
   'users.admin_badge': 'Amministratore',
   'qr.plain_text_hint':
-    'L’indirizzo inizia con http://. L’app Android accetta solo HTTPS e così non può connettersi. Configura HTTPS (vedi README).',
+    'L’indirizzo inizia con http://. L’app Android si connette solo tramite HTTPS. Chiedi all’amministratore di configurare HTTPS.',
+  'qr.plain_text_hint_admin':
+    'APP_BASE_URL indica un indirizzo http://. Configura HTTPS (README, «HTTPS mit eigener CA») e imposta APP_BASE_URL sull’indirizzo https://.',
   'qr.access_days': 'L’accesso è poi valido {n} giorni.',
   'qr.access_days_one': 'L’accesso è poi valido {n} giorno.',
   'qr.access_default': 'L’accesso resta valido finché il dispositivo viene usato (90 giorni senza utilizzo).',
