@@ -81,6 +81,7 @@ export const DECLARED_KINDS: Record<JobKind, true> = {
   images: true,
   images_reload: true,
   instructions: true,
+  parts_summary: true,
   pdf: true,
   price_refresh: true,
   prices: true,

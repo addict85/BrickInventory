@@ -757,6 +757,7 @@ window.I18N_EN = {
   'monitor.kind.prices_reload': 'Fetch missing prices',
   'monitor.kind.account_files': 'Remove files of deleted accounts',
   'monitor.kind.catalog_catch_up': 'Update parts catalogue',
+  'monitor.kind.parts_summary': 'Rebuild parts summary',
   'monitor.kind.revocation_list': 'Device key revocation list',
   'set.purchase_price_follows':
     'Quantity saved. The market price for the new copy was unavailable and will be filled in later.',
