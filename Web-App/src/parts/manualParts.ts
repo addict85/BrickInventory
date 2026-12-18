@@ -358,7 +358,7 @@ async function importPartRow(k: PartsContext, uid: number, row: CsvRow, partNumb
 
 /** Same pricing rule as when adding by hand; one bad row doesn't abort the rest. */
 export async function importPartsCsv(k: PartsContext, uid: number, text: string) {
-  const { records, cleaned, skipped } = csvRowsFromRequest(text);
+  const { records, cleaned, skipped } = await csvRowsFromRequest(text);
   const results: PartImportResult[] = [];
   for (const row of cleaned) {
     const partNumber = String(

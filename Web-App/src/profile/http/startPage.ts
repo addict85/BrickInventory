@@ -7,9 +7,11 @@ import type { ProfileServices } from '../area';
  * rendering fails, the file goes out unchanged; js/theme-boot.js takes over. */
 export async function sendStartPage(
   profile: ProfileServices,
-  res: Pick<Response, 'type' | 'sendFile'>,
+  res: Pick<Response, 'type' | 'sendFile' | 'getHeader' | 'set'>,
   userId?: number,
 ): Promise<void> {
+  // The page names the assets by their content hash: it must be asked again, or a deploy stays unseen.
+  if (!res.getHeader('Cache-Control')) res.set('Cache-Control', 'no-cache');
   await profile.startPageHtml(userId).then(
     html => {
       res.type('html').send(html);

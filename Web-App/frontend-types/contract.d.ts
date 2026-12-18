@@ -2870,6 +2870,7 @@ export type SetsResponse = {
   sets: SetItem[];
   total: number;
   themes?: string[];
+  next_cursor?: string | null;
   [field: string]: unknown;
 };
 export type SettingsResponse = {

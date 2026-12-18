@@ -4443,12 +4443,14 @@ fun testSetsResponse(
     sets: List<SetItem> = emptyList(),
     total: Int = 0,
     themes: List<String> = emptyList(),
+    nextCursor: String? = null,
 ): SetsResponse = SetsResponse(
     success = success,
     count = count,
     sets = sets,
     total = total,
     themes = themes,
+    nextCursor = nextCursor,
 )
 
 fun testSettingsResponse(

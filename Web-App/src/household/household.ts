@@ -85,7 +85,7 @@ export async function householdOf(k: HouseholdContext, uid: number): Promise<Hou
   // the remembered state of all following requests.
   if (hits) return { ...hits, memberIds: [...hits.memberIds], parentIds: [...hits.parentIds] };
 
-  const [bottom, parents] = await Promise.all([children(k, id), repo.parentAccounts(k.db, id)]);
+  const { subs: bottom, parents } = await repo.linksOf(k.db, id);
   const household: Household = { memberIds: [id, ...bottom], isMain: bottom.length > 0, parentIds: parents };
   store.set(id, household);
   return { ...household, memberIds: [...household.memberIds], parentIds: [...household.parentIds] };

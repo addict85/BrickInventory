@@ -20,34 +20,40 @@ export async function rawState(db: DbInterface, userId: number): Promise<{ v: nu
   return { v: Number(r?.v) || 0, openCatalog: !!r?.catalog_pending };
 }
 
-export async function builtState(db: DbInterface, userId: number): Promise<number | null> {
-  const r = await db.get<{ built_version: number }>(
-    'SELECT built_version FROM parts_summary_state WHERE user_id = $1',
-    [userId],
-  );
-  return r ? Number(r.built_version) : null;
-}
+/** Columns of a summary row besides its key (user_id, part_key, color_id). */
+const COLUMNS = [
+  'part_number',
+  'bl_part_number',
+  'part_name',
+  'color_name',
+  'color_hex',
+  'category_name',
+  'image_url',
+  'image_local',
+  'is_spare',
+  'total_quantity',
+  'in_sets',
+  'storage',
+] as const;
 
 /** The same query for the full rebuild and for the follow-up, so the two can't drift apart. */
-function summaryInsert(groupsOnly: boolean): string {
+function summarySelect(groupsOnly: boolean): string {
   return `
-      INSERT INTO parts_summary (user_id, part_key, color_id, part_number, bl_part_number,
-        part_name, color_name, color_hex, category_name, image_url, image_local,
-        is_spare, total_quantity, in_sets, storage)
       SELECT p.user_id,
              -- Grouped by the BrickLink number, wherever one differs.
-             ${blNumberSql('p.part_number')},
+             ${blNumberSql('p.part_number')} AS part_key,
              p.color_id,
-             MIN(p.part_number), MIN(${blNumberSql('p.part_number')}),
-             MIN(${PART.name}), MIN(${PART.colorName}), MIN(${PART.colorHex}), MIN(${PART.category}),
-             MIN(${PART.image}), MIN(${PART.imageFile}),
+             MIN(p.part_number) AS part_number, MIN(${blNumberSql('p.part_number')}) AS bl_part_number,
+             MIN(${PART.name}) AS part_name, MIN(${PART.colorName}) AS color_name,
+             MIN(${PART.colorHex}) AS color_hex, MIN(${PART.category}) AS category_name,
+             MIN(${PART.image}) AS image_url, MIN(${PART.imageFile}) AS image_local,
              -- Spare is a property of the set list; the same part can be spare in
              -- one set and required in the next.
-             bool_or(COALESCE(tm_k.is_spare, false)),
-             SUM(${subsetFrom('p', 'part')} * ${quantityFrom('sm', 1)}),
-             STRING_AGG(DISTINCT p.set_number, ','),
+             bool_or(COALESCE(tm_k.is_spare, false)) AS is_spare,
+             SUM(${subsetFrom('p', 'part')} * ${quantityFrom('sm', 1)}) AS total_quantity,
+             STRING_AGG(DISTINCT p.set_number, ',') AS in_sets,
              -- All storage locations of the group: the same part sits in different bins from several sets.
-             NULLIF(STRING_AGG(DISTINCT lo.name, ', '), '')
+             NULLIF(STRING_AGG(DISTINCT lo.name, ', '), '') AS storage
         FROM ${partsTable()} p
         ${setQuantityJoin('p', 'sm', '= $1')}
         ${quantityJoin('p', 'part', 'tm', '= $1')}
@@ -63,6 +69,25 @@ function summaryInsert(groupsOnly: boolean): string {
        GROUP BY p.user_id, ${blNumberSql('p.part_number')}, p.color_id`;
 }
 
+/** Writes only what changed: a group that is gone is deleted, a changed one updated, an equal one
+ * left alone. A rebuild after one new set touches a few hundred rows instead of the whole account,
+ * so the table keeps few dead rows and autovacuum's statistics stay true (migration 0197). */
+function summaryMerge(groupsOnly: boolean): string {
+  const cols = COLUMNS.join(', ');
+  return `
+      WITH fresh AS MATERIALIZED (${summarySelect(groupsOnly)}),
+      gone AS (
+        DELETE FROM parts_summary s
+         WHERE s.user_id = $1${groupsOnly ? ' AND s.part_key = ANY($2)' : ''}
+           AND NOT EXISTS (SELECT 1 FROM fresh f WHERE f.part_key = s.part_key AND f.color_id = s.color_id))
+      INSERT INTO parts_summary (user_id, part_key, color_id, ${cols})
+      SELECT user_id, part_key, color_id, ${cols} FROM fresh
+      ON CONFLICT (user_id, part_key, color_id) DO UPDATE
+         SET ${COLUMNS.map(c => `${c} = EXCLUDED.${c}`).join(', ')}
+       WHERE (${COLUMNS.map(c => `parts_summary.${c}`).join(', ')})
+             IS DISTINCT FROM (${COLUMNS.map(c => `EXCLUDED.${c}`).join(', ')})`;
+}
+
 export async function lockAccount(tx: DbInterface, userId: number): Promise<boolean> {
   return !!(
     await tx.get<{ ok: boolean }>('SELECT pg_try_advisory_xact_lock($1, $2) AS ok', [LOCKS.PARTS_SUMMARY, userId])
@@ -75,8 +100,7 @@ export async function waitForAccount(tx: DbInterface, userId: number): Promise<v
 }
 
 export async function rebuildAll(tx: DbInterface, userId: number, state: number): Promise<void> {
-  await tx.run('DELETE FROM parts_summary WHERE user_id = $1', [userId]);
-  await tx.run(summaryInsert(false), [userId]);
+  await tx.run(summaryMerge(false), [userId]);
   await tx.run(
     `
       INSERT INTO parts_summary_state (user_id, built_version, built_at)
@@ -87,12 +111,25 @@ export async function rebuildAll(tx: DbInterface, userId: number, state: number)
 }
 
 export async function rebuildGroups(tx: DbInterface, userId: number, groups: string[]): Promise<void> {
-  await tx.run('DELETE FROM parts_summary WHERE user_id = $1 AND part_key = ANY($2)', [userId, groups]);
-  await tx.run(summaryInsert(true), [userId, groups]);
+  await tx.run(summaryMerge(true), [userId, groups]);
 }
 
-export function analyze(db: DbInterface) {
-  return db.exec('ANALYZE parts_summary');
+/** The account's raw state, the state its summary was built from, and whether catalog changes wait. */
+export async function summaryState(
+  db: DbInterface,
+  userId: number,
+): Promise<{ v: number; openCatalog: boolean; built: number | null }> {
+  const r = await db.get<{ v: number | null; catalog_pending: boolean; built_version: number | null }>(
+    `SELECT (SELECT v FROM parts_version_user WHERE user_id = $1) AS v,
+            EXISTS (SELECT 1 FROM parts_catalog_pending) AS catalog_pending,
+            (SELECT built_version FROM parts_summary_state WHERE user_id = $1) AS built_version`,
+    [userId],
+  );
+  return {
+    v: Number(r?.v) || 0,
+    openCatalog: !!r?.catalog_pending,
+    built: r?.built_version == null ? null : Number(r.built_version),
+  };
 }
 
 export async function lockCatalogFollowUp(tx: DbInterface): Promise<boolean> {

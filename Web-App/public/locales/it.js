@@ -735,6 +735,7 @@ window.I18N_IT = {
   'monitor.kind.prices_reload': 'Recupera i prezzi mancanti',
   'monitor.kind.account_files': 'Rimuovi i file degli account eliminati',
   'monitor.kind.catalog_catch_up': 'Aggiorna il catalogo dei pezzi',
+  'monitor.kind.parts_summary': 'Ricostruisci il riepilogo dei pezzi',
   'monitor.kind.revocation_list': 'Lista di revoca delle chiavi dei dispositivi',
   'set.purchase_price_follows':
     'Quantità salvata. Il prezzo di mercato per la nuova copia non era disponibile e verrà completato più tardi.',

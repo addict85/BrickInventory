@@ -30,9 +30,45 @@ async function settingWithAccess(
   key: string,
   fallback?: string,
 ): Promise<string | null | undefined> {
-  const own = await repo.userValue(db, userId, key);
-  if (own) return own;
-  return reveal(key, await repo.globalValue(db, GLOBAL_DEFAULT_KEY[key] ?? key)) || fallback;
+  return (await settingsWithAccess(db, userId, [key]))[key] || fallback;
+}
+
+/** Own value, else the global default, for several keys in one query: a valuation reads four of them. */
+async function settingsWithAccess(
+  db: DbInterface,
+  userId: number,
+  keys: readonly string[],
+): Promise<Record<string, string | null | undefined>> {
+  const rows = await repo.ownAndGlobalValues(
+    db,
+    userId,
+    keys,
+    keys.map(key => GLOBAL_DEFAULT_KEY[key] ?? key),
+  );
+  return Object.fromEntries(keys.map((key, i) => [key, rows[i]?.own || reveal(key, rows[i]?.global)]));
+}
+
+/** Several account values with their fallbacks and typed global values, in one query. */
+export async function getSettings<K extends string, G extends TypedGlobalKey = never>(
+  k: SettingsContext,
+  userId: number,
+  fallbacks: Record<K, string>,
+  globals: readonly G[] = [],
+): Promise<{ user: Record<K, string>; global: { [P in G]: GlobalValue<P> } }> {
+  const keys = Object.keys(fallbacks) as K[];
+  const rows = await repo.ownAndGlobalValues(
+    k.db,
+    userId,
+    [...keys, ...globals.map(() => null)],
+    [...keys.map(key => GLOBAL_DEFAULT_KEY[key] ?? key), ...globals],
+  );
+  const user = Object.fromEntries(
+    keys.map((key, i) => [key, rows[i]?.own || reveal(key, rows[i]?.global) || fallbacks[key]]),
+  ) as Record<K, string>;
+  const global = Object.fromEntries(
+    globals.map((key, i) => [key, parseGlobal(key, reveal(key, rows[keys.length + i]?.global) ?? null)]),
+  ) as { [P in G]: GlobalValue<P> };
+  return { user, global };
 }
 
 /** Secret values sit encrypted (src/infra/secret.ts). */

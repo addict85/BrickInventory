@@ -316,7 +316,7 @@ async function importMinifigRow(
 
 /** Same pricing rule as adding by hand, estimate from parts included. */
 export async function importMinifigsCsv(k: MinifigsContext, uid: number, text: string) {
-  const { records, cleaned, skipped } = csvRowsFromRequest(text);
+  const { records, cleaned, skipped } = await csvRowsFromRequest(text);
   const results: FigImportResult[] = [];
   for (const row of cleaned) {
     const figNumber = String(csvFirst(row, 'fig_number', 'Nummer', 'fig_num') || Object.values(row)[0] || '').trim();

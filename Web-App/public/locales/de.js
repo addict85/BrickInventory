@@ -767,6 +767,7 @@ window.I18N_DE = {
   'monitor.kind.prices_reload': 'Fehlende Preise holen',
   'monitor.kind.account_files': 'Dateien gelöschter Konten entfernen',
   'monitor.kind.catalog_catch_up': 'Teilekatalog nachziehen',
+  'monitor.kind.parts_summary': 'Teilezusammenfassung neu aufbauen',
   'monitor.kind.revocation_list': 'Widerrufsliste der Geräteschlüssel',
   'set.purchase_price_follows':
     'Anzahl gespeichert. Der Marktpreis für das neue Exemplar war nicht erreichbar und wird nachgetragen.',

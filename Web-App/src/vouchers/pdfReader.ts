@@ -26,7 +26,7 @@ export async function readUploadedPdf(data: Buffer): Promise<PdfReadResult> {
   const batch = await pagesOrNone(data);
   let single: ParsedVoucher | 'too_large' | 'error';
   try {
-    single = valuesFromPdf(data);
+    single = await valuesFromPdf(data);
   } catch (e) {
     single = e instanceof PdfTooLarge ? 'too_large' : 'error';
   }

@@ -58,11 +58,11 @@ test('empty and unusable inputs yield null', () => {
  *
  * Counter-check (29.10.2026): csvDate omitted in setCsvRows → red.
  */
-test('every CSV import normalizes the date', () => {
+test('every CSV import normalizes the date', async () => {
   const _req = require('../helpers/sources').buildAndRequire();
   const { setCsvRows } = require('../helpers/sources').areaPage('sets');
   const { csvSharedInput } = _req('src/contract/csvFormat.js');
-  const { rows } = setCsvRows('set_number;acquired_at\n10001-1;01.02.2026\n');
+  const { rows } = await setCsvRows('set_number;acquired_at\n10001-1;01.02.2026\n');
   assert.equal(rows[0].acquiredAt, '2026-02-01', 'Sets: 01.02.2026 is 1 February');
   assert.equal(
     csvSharedInput({ acquired_at: '01.02.2026' }).acquired_at,
