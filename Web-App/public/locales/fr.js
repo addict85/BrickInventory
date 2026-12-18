@@ -128,7 +128,7 @@ window.I18N_FR = {
   'detail.added': 'Acheté',
   'detail.no_market_price': 'Pas encore de prix du marché',
   'detail.to_purchase_price': 'par rapport au prix d’achat',
-  'detail.value': 'Valeur',
+  'detail.value': 'Prix du marché',
   'detail.created': 'Ajouté le',
   'detail.qty': 'Quantité',
   'detail.purchase_price_avg': 'Ø prix d’achat',

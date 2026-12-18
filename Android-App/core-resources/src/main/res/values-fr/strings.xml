@@ -86,7 +86,7 @@
     <string name="csv_import_done">Import terminé</string>
 
     <!-- ══════════════ Portfolio chart ══════════════ -->
-    <string name="chart_portfolio_value">Valeur de la collection</string>
+    <string name="chart_portfolio_value">Valeur marchande de la collection</string>
     <string name="chart_summary">Valeur de la collection, du %1$s au %2$s : de %3$s à %4$s, variation %5$s</string>
     <string name="chart_summary_no_change">Valeur de la collection, du %1$s au %2$s : de %3$s à %4$s</string>
     <string name="price_chart_summary">Historique des prix %1$s, du %2$s au %3$s : de %4$s à %5$s, minimum %6$s, maximum %7$s</string>
@@ -1184,7 +1184,7 @@
     <string name="error_offline_text">Vérifie le Wi-Fi ou les données mobiles, puis réessaie.</string>
     <string name="error_offline_title">Pas de connexion au serveur</string>
     <string name="widget_title">Collection</string>
-    <string name="widget_value">Valeur</string>
+    <string name="widget_value">Valeur marchande</string>
     <string name="widget_today">Aujourd’hui</string>
     <string name="widget_total">Total</string>
     <string name="widget_empty">Ouvre l’app une fois pour charger les chiffres.</string>

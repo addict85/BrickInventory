@@ -92,7 +92,7 @@
     <string name="csv_import_done">Import complete</string>
 
     <!-- ══════════════ Portfolio chart ══════════════ -->
-    <string name="chart_portfolio_value">Collection value</string>
+    <string name="chart_portfolio_value">Market value of the collection</string>
     <string name="chart_summary">Collection value, %1$s to %2$s: from %3$s to %4$s, change %5$s</string>
     <string name="chart_summary_no_change">Collection value, %1$s to %2$s: from %3$s to %4$s</string>
     <string name="price_chart_summary">Price history %1$s, %2$s to %3$s: from %4$s to %5$s, lowest %6$s, highest %7$s</string>
@@ -1177,7 +1177,7 @@
     <string name="error_offline_text">Check Wi-Fi or mobile data, then try again.</string>
     <string name="error_offline_title">No connection to the server</string>
     <string name="widget_title">Collection</string>
-    <string name="widget_value">Value</string>
+    <string name="widget_value">Market value</string>
     <string name="widget_today">Today</string>
     <string name="widget_total">Total</string>
     <string name="widget_empty">Open the app once to load the figures.</string>

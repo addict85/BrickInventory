@@ -135,7 +135,7 @@ window.I18N_EN = {
   'detail.added': 'Bought',
   'detail.no_market_price': 'No market price yet',
   'detail.to_purchase_price': 'vs. purchase price',
-  'detail.value': 'Value',
+  'detail.value': 'Market price',
   'detail.created': 'Added on',
   'detail.qty': 'Quantity',
   'detail.purchase_price_avg': 'Ø purchase price',
