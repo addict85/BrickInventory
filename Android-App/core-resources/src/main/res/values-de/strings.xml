@@ -138,6 +138,12 @@
     <string name="gallery_search_placeholder">Suchen…</string>
     <string name="gallery_no_sets">Noch keine Sets</string>
     <string name="gallery_empty_hint">Füge dein erstes Set hinzu – Setnummer eintippen oder den Barcode auf der Schachtel scannen.</string>
+    <string name="first_steps_title">Erste Schritte</string>
+    <string name="first_steps_key">Rebrickable-Schlüssel eintragen, damit der Server Sets und Teile nachschlägt</string>
+    <string name="first_steps_key_where">In der Web-App unter Mehr → Server-Verwaltung → Rebrickable.</string>
+    <string name="first_steps_first_set">Erstes Set hinzufügen</string>
+    <string name="first_steps_pair">Android-App koppeln</string>
+    <string name="first_steps_done">erledigt</string>
     <string name="gallery_add_first">Erstes Set hinzufügen</string>
     <string name="gallery_no_results">Keine Treffer für «%1$s»</string>
     <string name="gallery_quantity_badge">×%1$d</string>

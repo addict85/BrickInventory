@@ -1717,6 +1717,11 @@ input.alert-field[inputmode=decimal]{width:7.5em}
 .filter-more{display:flex;flex-wrap:wrap;gap:.5rem 1rem;margin:-.25rem 0 .75rem}
 .filter-more .filter-field{margin:0;min-width:12rem}
 .filter-field:has(> select[hidden]){display:none}
+.first-steps{max-width:32rem;margin:0 auto 1.5rem;padding:1rem 1.25rem;border:1px solid var(--bdr);border-radius:12px;background:var(--sur)}
+.first-steps-title{margin:0 0 .5rem;font-size:var(--fs-3)}
+.first-steps-list{margin:0;padding-left:1.25rem;display:grid;gap:.5rem}
+.first-step-done{color:var(--mut)}
+.first-step-mark{display:inline-flex;vertical-align:middle;margin-right:.35rem;color:var(--b600)}
 .filter-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 .75rem}
 .filter-chip{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:2px 10px;border:1px solid var(--b600);border-radius:999px;background:var(--b50);color:var(--b700);font-size:var(--fs-1)}
 /* minmax(0, …): with large text the columns shrink and the button wraps instead of shifting the page

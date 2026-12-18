@@ -151,6 +151,12 @@
     <string name="gallery_search_placeholder">Rechercher…</string>
     <string name="gallery_no_sets">Pas encore de sets</string>
     <string name="gallery_empty_hint">Ajoute ton premier set – tape son numéro ou scanne le code-barres sur la boîte.</string>
+    <string name="first_steps_title">Premiers pas</string>
+    <string name="first_steps_key">Saisir la clé Rebrickable pour que le serveur trouve sets et pièces</string>
+    <string name="first_steps_key_where">Dans la web app sous Plus → Administration du serveur → Rebrickable.</string>
+    <string name="first_steps_first_set">Ajouter ton premier set</string>
+    <string name="first_steps_pair">Appairer l’app Android</string>
+    <string name="first_steps_done">fait</string>
     <string name="gallery_add_first">Ajouter ton premier set</string>
     <string name="gallery_no_results">Aucun résultat pour « %1$s »</string>
     <string name="gallery_quantity_badge">×%1$d</string>
