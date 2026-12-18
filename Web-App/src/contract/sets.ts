@@ -188,6 +188,8 @@ export const SetsResponse = z.looseObject({
   total: z.number().int(),
   /** Only on the first page of a paged fetch. */
   themes: z.array(z.string()).optional(),
+  /** Only with `cursor` in the query: the next page's cursor, null on the last page. */
+  next_cursor: z.string().nullable().optional(),
 });
 
 /** 202: loading happens in the job process (job `instructions`); the list is the state before loading. */
@@ -325,6 +327,10 @@ export const routes = {
       page: Q.number(),
       page_size: Q.number(),
       storage: Q.text(),
+      /** Keyset pages in the order of the added date: empty for the first page, then next_cursor. */
+      cursor: Q.text(2000),
+      /** With a cursor: count again instead of carrying the first page's total. */
+      with_total: Q.toggle,
     }),
   },
   'GET /api/v2/sets/:setNumber': { access: 'login', response: SetResponse, query: query({ accounts: Q.accounts }) },
