@@ -12,7 +12,7 @@ import {
   tileOpen,
 } from '../../components/components.js';
 import { registerActions, genuine } from '../../core/registry.js';
-import { colorName, t, tRaw } from '../../../i18n.js';
+import { colorName, partName, t, tRaw } from '../../../i18n.js';
 import { escHex, html } from '../../core/escaping.js';
 import { api } from '../../generic/api.js';
 import { loadGuard } from '../../core/load-guard.js';
@@ -407,7 +407,7 @@ function manualPartTile(p) {
     click: 'openManDetail',
     args: ['part', p.part_number, p.color_id || 0],
     k,
-    label: p.part_name || '—',
+    label: partName(p.part_name) || '—',
     prefix: p.bl_part_number || p.part_number,
     ...(isGuest() ? {} : { shortcut: 'Delete' }),
   });

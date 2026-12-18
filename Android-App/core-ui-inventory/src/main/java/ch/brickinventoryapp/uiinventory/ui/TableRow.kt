@@ -27,6 +27,7 @@ import ch.brickinventoryapp.ui.components.SegmentChoice
 import ch.brickinventoryapp.ui.components.catalogName
 import ch.brickinventoryapp.ui.components.focusFrame
 import ch.brickinventoryapp.ui.components.movementReduced
+import ch.brickinventoryapp.ui.components.partName
 import ch.brickinventoryapp.ui.components.quantity
 import ch.brickinventoryapp.ui.components.readAloudAs
 import ch.brickinventoryapp.ui.theme.Shapes
@@ -41,6 +42,7 @@ import coil3.request.crossfade
  * A row of the table view for parts and figures, one implementation so the two tables cannot drift apart.
  * The wide columns sit in a [secondRow] below: seven real columns would scroll sideways on a phone.
  * [onImageError] falls back to the full resolution; [onClickLabel] tells TalkBack what a tap does.
+ * [part] shows the name like the part tiles ([partName]); figure names stay as the catalog has them.
  */
 @Composable
 public fun TableRow(
@@ -55,6 +57,7 @@ public fun TableRow(
     onImageError: () -> Unit = {},
     onClick: (() -> Unit)? = null,
     onClickLabel: String? = null,
+    part: Boolean = false,
 ) {
     val ctx = LocalContext.current
     // onClick: both views open the same dialog as in the web app; one view
@@ -88,7 +91,7 @@ public fun TableRow(
                     contentScale = ContentScale.Fit,
                     fallbackSize = 20.dp,
                 )
-                TablesText(number, name, color, secondRow, Modifier.weight(1f))
+                TablesText(number, name, color, secondRow, part, Modifier.weight(1f))
                 Text(
                     fmtInt(quantity),
                     Modifier.readAloudAs(quantity(quantity)),
@@ -104,7 +107,8 @@ public fun TableRow(
 
 /** Number with color dot, name and second row: the middle of a [TableRow]. */
 @Composable
-private fun TablesText(number: String, name: String?, color: Color?, secondRow: String?, modifier: Modifier) {
+@Suppress("LongParameterList") // The row's five texts and its layout, split from TableRow for length only.
+private fun TablesText(number: String, name: String?, color: Color?, secondRow: String?, part: Boolean, modifier: Modifier) {
     Column(modifier) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -130,7 +134,7 @@ private fun TablesText(number: String, name: String?, color: Color?, secondRow: 
         }
         // Catalog names are in English; TalkBack pronounces them that way (catalogName).
         Text(
-            name?.let { catalogName(it) } ?: AnnotatedString(stringResource(R.string.name_unknown)),
+            name?.let { if (part) partName(it) else catalogName(it) } ?: AnnotatedString(stringResource(R.string.name_unknown)),
             color = if (name == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.bodySmall,
             maxLines = 1,

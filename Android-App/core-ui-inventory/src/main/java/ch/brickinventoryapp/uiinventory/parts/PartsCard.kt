@@ -29,12 +29,13 @@ import ch.brickinventoryapp.model.domain.PartView
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.ProductImage
 import ch.brickinventoryapp.ui.components.SectionTitle
-import ch.brickinventoryapp.ui.components.catalogName
 import ch.brickinventoryapp.ui.components.categoryTranslator
 import ch.brickinventoryapp.ui.components.colorTranslator
 import ch.brickinventoryapp.ui.components.focusFrame
 import ch.brickinventoryapp.ui.components.largeFont
 import ch.brickinventoryapp.ui.components.movementReduced
+import ch.brickinventoryapp.ui.components.partName
+import ch.brickinventoryapp.ui.components.partNameTranslator
 import ch.brickinventoryapp.ui.components.quantity
 import ch.brickinventoryapp.ui.components.readAloudAs
 import ch.brickinventoryapp.ui.theme.Shapes
@@ -65,10 +66,11 @@ public fun ManualPartTile(
     // the server proxy, not directly to the CDN — unlike for sets/catalog.
     val (image, onImageError) =
         rememberTileImageWithFallback(serverUrl, part.imageLocal, part.imageUrl, fullViaProxy = true)
+    val names = partNameTranslator()
     // A tile shared with the minifigures — see ManualTile.
     ManualTile(
         item = ManualTileItem(
-            name = part.partName ?: part.partNumber,
+            name = part.partName?.let(names) ?: part.partNumber,
             quantity = part.quantity,
             states = part.conditions,
             condition = part.condition,
@@ -207,6 +209,7 @@ public fun PartTableRow(
         secondRow = second,
         onImageError = onError,
         onClick = onClick,
+        part = true,
     )
 }
 
@@ -266,7 +269,7 @@ private fun PartCardTexts(part: PartView, row: Boolean, modifier: Modifier, quan
             fontWeight = FontWeight.SemiBold
         )
         Text(
-            part.partName?.let { catalogName(it) }
+            part.partName?.let { partName(it) }
                 ?: androidx.compose.ui.text.AnnotatedString(stringResource(R.string.name_unknown)),
             style = MaterialTheme.typography.bodySmall,
             color = if (part.partName == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,

@@ -783,11 +783,12 @@ class UisRulesTest {
     }
 
     /**
-     * Colors in German as in the web app („Trans-Klar“), part names stay English,
-     * but are marked as English so that TalkBack pronounces them correctly.
+     * Colors and part names in German as in the web app („Trans-Klar“, „Stein 2 x 4“): the German name is
+     * not marked as English, TalkBack reads it in German. Counter-check: PartCardTexts back to catalogName →
+     * red (no „Stein 2 x 4“).
      */
     @Test
-    fun `parts name colors in German and names as English`() {
+    fun `parts name colors and part names in German`() {
         val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
         try {
             val vm = world.parts().also { it.loadParts() }
@@ -797,12 +798,13 @@ class UisRulesTest {
                 assertTrue("Trans-Clear is shown", it.isNotEmpty())
             }
             compose.onAllNodesWithText("Trans-Clear", useUnmergedTree = true).assertCountEquals(0)
-            val name = compose.onNodeWithText("Brick 2 x 4", useUnmergedTree = true).fetchSemanticsNode()
+            val name = compose.onNodeWithText("Stein 2 x 4", useUnmergedTree = true).fetchSemanticsNode()
                 .config[SemanticsProperties.Text].single()
             assertTrue(
-                "part name marked as English: ${name.spanStyles}",
-                name.spanStyles.any { it.item.localeList == LocaleList("en") }
+                "German part name marked as English: ${name.spanStyles}",
+                name.spanStyles.none { it.item.localeList == LocaleList("en") }
             )
+            compose.onAllNodesWithText("Brick 2 x 4", useUnmergedTree = true).assertCountEquals(0)
         } finally {
             world.close()
         }
