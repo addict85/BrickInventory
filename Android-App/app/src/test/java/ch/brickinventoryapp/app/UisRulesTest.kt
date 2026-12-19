@@ -89,8 +89,8 @@ import ch.brickinventoryapp.ui.util.fmtMoney
 import ch.brickinventoryapp.ui.util.fmtPercent
 import ch.brickinventoryapp.uiinventory.finances.setRows
 import ch.brickinventoryapp.uiinventory.gallery.SetCard
-import ch.brickinventoryapp.uistate.GermanPartNames
 import ch.brickinventoryapp.uistate.ErrorClass
+import ch.brickinventoryapp.uistate.GermanPartNames
 import ch.brickinventoryapp.uistate.loading
 import coil3.intercept.Interceptor
 import coil3.request.ErrorResult

@@ -21,6 +21,7 @@ import ch.brickinventoryapp.app.ui.components.CodeScan
 import ch.brickinventoryapp.app.ui.components.checkCode
 import ch.brickinventoryapp.app.ui.components.closable
 import ch.brickinventoryapp.app.ui.components.fingerprintBlocks
+import ch.brickinventoryapp.app.ui.components.scanError
 import ch.brickinventoryapp.model.trust.CertificateUnresolved
 import ch.brickinventoryapp.model.trust.CodeCheck
 import ch.brickinventoryapp.model.trust.Transcript
@@ -78,6 +79,8 @@ import java.util.Base64
  *       names the fingerprint …”
  *   (s) 17.12.2026, to be seen red in the next run: FingerprintDisplay and CodeDeviationDialog back to
  *       fingerprintReadable() (colon pairs) → red “a changed key shows the previously confirmed check code …”
+ *   (t) scanError() giving UNKNOWN_VERSION the sentence of NOT_A_CODE → red “every failed scan says its own
+ *       reason …”
  *       and “if the server deviates from the code …”
  */
 @RunWith(RobolectricTestRunner::class)
@@ -350,6 +353,15 @@ class CertificateDialogTest {
         field().performTextInput(hex.replace(":", "").takeLast(32))
         compose.onNodeWithText(ctx.getString(R.string.cert_trust)).assertIsEnabled().performClick()
         assertEquals(hex.replace(":", "").takeLast(32), accepted?.replace(" ", ""))
+    }
+
+    @Test
+    fun `every failed scan says its own reason, a match none`() {
+        assertEquals(null, scanError(null))
+        assertEquals(null, scanError(CodeCheck.MATCHES))
+        val reasons = CodeCheck.entries.filter { it != CodeCheck.MATCHES }.map { scanError(it) }
+        assertTrue("a failed scan without a sentence: $reasons", reasons.none { it == null })
+        assertEquals("two findings share a sentence: $reasons", reasons.size, reasons.toSet().size)
     }
 }
 

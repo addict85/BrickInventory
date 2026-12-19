@@ -108,7 +108,10 @@ class PieceAddressesTest {
             """{"id":5,"user_id":1,"name":"Kiste B"}],"preset":{"id":4,"user_id":1,"name":"Kiste A"}}"""
         assertTrue(shelves.refreshLocationStock() is Outcome.Success)
         assertEquals(
-            listOf(StockLocationView(LocationEntryView(4, 1, "Kiste A"), default = true), StockLocationView(LocationEntryView(5, 1, "Kiste B"))),
+            listOf(
+                StockLocationView(LocationEntryView(id = 4, userId = 1, name = "Kiste A"), default = true),
+                StockLocationView(LocationEntryView(id = 5, userId = 1, name = "Kiste B")),
+            ),
             shelves.observeLocationStock().first().list,
         )
 
