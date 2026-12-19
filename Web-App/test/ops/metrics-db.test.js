@@ -88,7 +88,7 @@ test('metrics', { concurrency: 1 }, async t => {
 
   await t.test('pools and the queue are read at the scrape', async st => {
     const services = q.testServices();
-    const off = registerCollectors(q.testAccess(), services.jobQueue);
+    const off = registerCollectors(q.testAccess(), services.jobAdmin);
     st.after(off);
     await db.run(`DELETE FROM jobs WHERE type = 'brickset'`);
     await db.run(

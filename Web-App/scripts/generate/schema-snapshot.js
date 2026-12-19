@@ -44,9 +44,10 @@ async function schemaText(db) {
   const rowSecurity = await db.all(`
     SELECT c.relname AS table_name, c.relforcerowsecurity AS forced FROM pg_class c
      WHERE c.relnamespace = 'public'::regnamespace AND c.relrowsecurity ORDER BY 1`);
+  // `system_web` comes from postgres/app-role.sh and names the installation's role: setup, not schema.
   const rules = await db.all(`
     SELECT tablename AS table_name, policyname AS name, permissive, cmd, roles::text[] AS policy_roles, qual, with_check
-      FROM pg_policies WHERE schemaname = 'public' ORDER BY 1, 2`);
+      FROM pg_policies WHERE schemaname = 'public' AND policyname <> 'system_web' ORDER BY 1, 2`);
 
   /** @param {any[]} rows @param {string} table */
   const fromValue = (rows, table) => rows.filter(row => row.table_name === table);

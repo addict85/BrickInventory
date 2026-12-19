@@ -59,21 +59,36 @@ Weniger Anweisungen in der Transaktion:
 - Unter- und Hauptkonten des Haushalts in einer Abfrage.
 - GuV: Preis jetzt und erster Preis aus dem Verlauf in einer Abfrage.
 
-Erwartet je Anfrage (Eingang eingerechnet, vor der Messung geschätzt):
+Gemessen am 19.12.2026 mit `--users 20 --dauer 10` (800 Sets, Eingang eingerechnet). Das
+Budget in `loadtest-budget.json` liegt zwei Anweisungen darüber. Die Bewertung ist zwei teurer als
+geschätzt: Die Meldung fehlender Preise kam in der Transaktion vorher nie an (Systemrahmen der
+Warteschlange); jetzt legt sie den Job des Kontos hinter ihrem Savepoint an.
 
-| Endpunkt | Anweisungen 17.12. | erwartet | Verbindungen 17.12. | erwartet |
-|---|---:|---:|---:|---:|
-| Galerie (Seite 1) | 29 | ≈ 28 | 5 | 5 |
-| Minifiguren | 21 | ≈ 20 | 5 | 5 |
-| Teile-Liste | 32 | ≈ 20 | 8 | 5 |
-| Teile-Statistik | 38 | ≈ 20 | 10 | 5 |
-| Bewertung Sets | 78 | ≈ 23 | 18 | 5 |
-| GuV | 82 | ≈ 23 | 18 | 5 |
-| Finanzübersicht | 82 | ≈ 25 | 18 | 5 |
+| Endpunkt | Anweisungen 17.12. | 19.12. | Budget | Verbindungen 17.12. | 19.12. |
+|---|---:|---:|---:|---:|---:|
+| Galerie (Seite 1) | 29 | 26 | 28 | 5 | 5 |
+| Galerie (Seite 5) | 28 | 25 | 27 | 5 | 5 |
+| Minifiguren | 21 | 20 | 22 | 5 | 5 |
+| Teile-Liste | 32 | 20 | 22 | 8 | 5 |
+| Teile-Suche | – | 20 | 22 | – | 5 |
+| Teile-Statistik | 38 | 22 | 24 | 10 | 5 |
+| Bewertung Sets | 78 | 27 | 29 | 18 | 5 |
+| GuV | 82 | 23 | 25 | 18 | 5 |
+| Finanzübersicht | 82 | 23 | 25 | 18 | 5 |
 
-Die Messung mit `--users 20 --dauer 10` steht noch aus; ihre Zahlen ersetzen diese Tabelle,
-und die Budgets in `loadtest-budget.json` werden auf das Gemessene plus eine Anweisung Spielraum
-gesetzt.
+Antwortzeiten derselben Messung (ms; geteilte Maschine, nur ein Anhalt):
+
+| Endpunkt | alone | p50 | p95 |
+|---|---:|---:|---:|
+| Galerie (Seite 1) | 32 | 370 | 599 |
+| Galerie (Seite 5) | 26 | 387 | 666 |
+| Minifiguren | 54 | 431 | 534 |
+| Teile-Liste | 265 | 888 | 1114 |
+| Teile-Suche | 265 | 853 | 1168 |
+| Teile-Statistik | 77 | 448 | 669 |
+| Bewertung Sets | 58 | 896 | 1459 |
+| GuV | 59 | 708 | 1242 |
+| Finanzübersicht | 42 | 405 | 511 |
 
 Weitere Änderungen derselben Runde, die die Zeiten unter Last betreffen, nicht die Anweisungen:
 

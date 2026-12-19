@@ -70,6 +70,8 @@ CREATE TABLE admin_takeovers (
 CREATE UNIQUE INDEX idx_admin_takeovers_cancel ON admin_takeovers USING btree (cancel_hash);
 CREATE INDEX idx_admin_takeovers_initiator ON admin_takeovers USING btree (initiated_by);
 ALTER TABLE admin_takeovers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE admin_takeovers FORCE ROW LEVEL SECURITY;
+CREATE POLICY database_owner ON admin_takeovers TO pg_database_owner USING (true) WITH CHECK (true);
 
 CREATE TABLE api_budget (
   user_id integer NOT NULL,

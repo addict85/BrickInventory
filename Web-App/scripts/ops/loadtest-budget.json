@@ -1,14 +1,14 @@
 {
   "$comment": "Database cost per request of `npm run loadtest -- --budget` (mean of five calls): statements and pool connections, the entrance (session, password change, second factor, throttle) included. A route reads in one transaction; the connections beyond the entrance's four are its own. Lower a number when a change makes it cheaper, raise it only with a reason in the commit message.",
   "endpoints": {
-    "gallery-1": { "statements": 30, "connections": 5 },
-    "gallery-5": { "statements": 30, "connections": 5 },
+    "gallery-1": { "statements": 28, "connections": 5 },
+    "gallery-5": { "statements": 27, "connections": 5 },
     "parts-list": { "statements": 22, "connections": 5 },
     "parts-search": { "statements": 22, "connections": 5 },
-    "parts-stats": { "statements": 22, "connections": 5 },
+    "parts-stats": { "statements": 24, "connections": 5 },
     "minifigs": { "statements": 22, "connections": 5 },
-    "valuation": { "statements": 25, "connections": 5 },
+    "valuation": { "statements": 29, "connections": 5 },
     "pnl": { "statements": 25, "connections": 5 },
-    "overview": { "statements": 27, "connections": 5 }
+    "overview": { "statements": 25, "connections": 5 }
   }
 }

@@ -22,6 +22,8 @@
  *      “what the migrations granted …” (0140 revoked it; before this change every run granted it back)
  *   E  the INSERT lines of job_types deleted from db/base.sql (as the snapshot left them out while it
  *      still named the table auftrags_arten) → red: “… and the same start data”
+ *   F  (19.12.2026) the replay without the web system role's former BYPASSRLS → red: “what the migrations
+ *      granted …” (0119 and 0145 no longer find the role: the migrated database lacks the grants)
  *
  * Prerequisite: TEST_DATABASE_URL with superuser (creates databases and roles) and psql from 15 (\getenv).
  */
@@ -211,6 +213,9 @@ test('a database from db/base.sql has the rights of the migrated one', { timeout
   // The migrated database as the migrations left it: app-role.sh before them only, as db-roles
   // ran on every update. The new one as compose builds it: db-roles, migration, db-grants.
   appRole(migrated);
+  // Until migration 0183 app-role.sh gave the web system role BYPASSRLS, and 0119–0160 find it by that to
+  // grant its tables: the replay runs them as they ran then. The next app-role.sh run takes it back.
+  await admin.query(`ALTER ROLE ${id(ROLES.web.name)} BYPASSRLS`);
   asMigration(migrated, ONE_BY_ONE);
   appRole(fresh);
   asMigration(fresh, FROM_BASE);
@@ -224,7 +229,9 @@ test('a database from db/base.sql has the rights of the migrated one', { timeout
     // The read role gets its columns from app-role.sh alone, once the tables exist. The jobs role is
     // younger than 0115–0121, which find roles by their privileges: in this replay they find it through
     // its membership in the runtime role; app-role.sh takes such direct grants back (next check).
-    const notRead = (/** @type {string[]} */ lines) => lines.filter(line => !/: (read|jobs) /.test(line));
+    // The policies `system_web` are app-role.sh's own, not a migration's; the next check compares them too.
+    const notRead = (/** @type {string[]} */ lines) =>
+      lines.filter(line => !/: (read|jobs) /.test(line) && !/^policy \S+\.system_web /.test(line));
     const want = notRead(await rights(migrated));
     assert.ok(
       want.includes('table set_aliases: web INSERT by mig') && want.includes('table admin_log: sys INSERT by mig'),
