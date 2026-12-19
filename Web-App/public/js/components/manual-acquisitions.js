@@ -198,6 +198,8 @@ async function manAcqWrite(type, id, colorId, acqId, field, value) {
     // After this almost nothing on screen still matches: quantities, totals, owner badges. Easier to
     // reload than to update four spots by hand.
     toast(tRaw('household.owner_moved_manual'), 'success');
+    // Without this, closing would lead back into the detail, which no longer matches either.
+    acquisition.back = null;
     closeAcqModal();
     closeManDetail();
     reloadManualTable(type);
