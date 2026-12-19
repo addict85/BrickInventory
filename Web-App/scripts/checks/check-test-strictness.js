@@ -37,6 +37,9 @@ function failing(option) {
 
 /** Test files added to git after the list's date: they may not be exceptions. @param {string} since */
 function addedSince(since) {
+  // A shallow checkout (depth 1 in CI) shows every file as added by its one commit.
+  const shallow = spawnSync('git', ['rev-parse', '--is-shallow-repository'], { cwd: ROOT, encoding: 'utf8' });
+  if (shallow.stdout.trim() === 'true') return new Set();
   const r = spawnSync('git', ['log', '--diff-filter=A', '--name-only', '--format=', `--since=${since}`, '--', 'test'], {
     cwd: ROOT,
     encoding: 'utf8',
