@@ -31,6 +31,7 @@ const { catalogSet, holdsSet, holdsPart } = require('../helpers/inventory');
 const { asGuest } = require('../helpers/guest');
 
 const ROOT = path.join(__dirname, '..', '..');
+/** @param {number} n */
 const TILES = n => `document.querySelectorAll('#gallery .sc').length === ${n}`;
 /** The bar's entries a user can see, with the one marked as the page. */
 const BAR = `[...document.querySelectorAll('nav .ntab')].filter(a => a.checkVisibility())
@@ -94,8 +95,11 @@ test('the guest page is the app, read-only', { concurrency: 1, timeout: 300_000 
     })()`);
   await until(TILES(2), 'owner tiles');
   const ownerLook = await look();
+  /** @param {string[]} views @param {boolean} prices */
   const guest = (views, prices) => asGuest(app, owner, { views, prices, ready: TILES(2) }).then(() => settle());
-  /** Opens the tile of `name` and waits for the dialog's figures. */
+  /** Opens the tile of `name` and waits for the dialog's figures.
+   * @param {string} name
+   */
   const openSet = async name => {
     await b.evaluate(
       `[...document.querySelectorAll('#gallery .sc')].find(c => c.textContent.includes(${JSON.stringify(name)})).click(); true`,

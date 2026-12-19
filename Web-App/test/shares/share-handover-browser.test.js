@@ -27,6 +27,7 @@ const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const { startApp, sleep } = require('../helpers/app-browser');
 
+/** @param {string} s */
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 const CODE = '24681357';
 const ANDROID =
@@ -49,8 +50,10 @@ test('the guest page hands over to the app', { concurrency: 1, timeout: 300_000 
   }
   const { b, until, settle, port, db } = app;
   const origin = `http://127.0.0.1:${port}`;
+  /** @param {string} id */
   const visible = id => `!!document.getElementById('${id}') && !document.getElementById('${id}').closest('[hidden]')`;
 
+  /** @param {string} userAgent */
   const browser = async userAgent => {
     await b.tab('Page.navigate', { url: 'about:blank' });
     await until(`location.href === 'about:blank'`, 'blank page');
@@ -67,7 +70,9 @@ test('the guest page hands over to the app', { concurrency: 1, timeout: 300_000 
     );
     return { token, id };
   };
-  /** The intent:// navigations the page asked for while `step` ran, once the page shows `ready`. */
+  /** The intent:// navigations the page asked for while `step` ran, once the page shows `ready`.
+   * @param {() => Promise<any>} step
+   */
   const attempts = async (step, ready = 'share-request') => {
     const from = b.eventList.length;
     await step();
@@ -79,12 +84,13 @@ test('the guest page hands over to the app', { concurrency: 1, timeout: 300_000 
       .filter(e => e.method === 'Page.frameRequestedNavigation' && e.params.url.startsWith('intent:'))
       .map(e => e.params.url);
   };
+  /** @param {string} url */
   const go = url => () => b.tab('Page.navigate', { url });
   const button = () =>
     b.evaluate(`(() => { const a = document.getElementById('share-app-link');
       return document.getElementById('share-app').hidden ? null : a.getAttribute('href'); })()`);
   /** The intent link's parts: data, package and the fallback, decoded. */
-  const parts = link => {
+  const parts = (/** @type {string} */ link) => {
     const m =
       /^intent:\/\/(.+)#Intent;scheme=brickinventory;package=([\w.]+);S\.browser_fallback_url=([^;]+);end$/.exec(link);
     assert.ok(m, link);

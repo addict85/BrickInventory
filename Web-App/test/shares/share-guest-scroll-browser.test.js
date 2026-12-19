@@ -54,6 +54,7 @@ test('the guest page scrolls', { concurrency: 1, timeout: 300_000 }, async t => 
   };
 
   await t.test('the list grows at its end, page after page, without a button', async () => {
+    /** @type {number[]} */
     const pages = [];
     b.listener.push(d => {
       const url = d.method === 'Network.requestWillBeSent' ? d.params.request.url : '';
@@ -88,6 +89,7 @@ test('the guest page scrolls', { concurrency: 1, timeout: 300_000 }, async t => 
     const g =
       await b.evaluate(`(() => { const r = document.getElementById('app-scrollbar-thumb').getBoundingClientRect();
       return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+    /** @param {string} type @param {number} y */
     const mouse = (type, y) =>
       b.tab('Input.dispatchMouseEvent', {
         type,
