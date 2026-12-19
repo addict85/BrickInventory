@@ -43,12 +43,13 @@ test('the BrickLink color map is read from the catalog', { concurrency: 1 }, asy
     await db.run('DELETE FROM users WHERE id = $1', [uid]).catch(() => {});
     await db.pool.end().catch(() => {});
   });
+  /** @type {string[]} */
   const asked = [];
   testSources(t, {
     getRbKey: async () => 'test-key',
     colors: async function* () {
       asked.push('colors');
-      yield { id: 99703, name: 'C', hex: null, blColorId: 503 };
+      yield { id: 99703, name: 'C', hex: /** @type {null} */ (null), blColorId: 503 };
     },
   });
   const { base } = testServer(_req, { session: { userId: uid, username: name }, t });

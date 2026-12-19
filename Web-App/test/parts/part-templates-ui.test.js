@@ -60,9 +60,9 @@ const SETUP_OPEN = {
     configured: false,
     steps: [{ id: 'database', ok: true, required: true }],
     ca: { existing: false, download: '/ca.crt' },
-    base_url: null,
+    base_url: /** @type {null} */ (null),
     https: false,
-    degraded: [],
+    degraded: /** @type {unknown[]} */ ([]),
   },
 };
 

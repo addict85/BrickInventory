@@ -23,6 +23,7 @@ const { dataOrSkip } = require('../helpers/db');
 const db = testData();
 const { holdsPart } = require('../helpers/inventory');
 
+/** @param {string} name @param {string} source */
 const OLD = (name, source) => `
   CREATE OR REPLACE FUNCTION ${name}() RETURNS trigger AS $$
   BEGIN

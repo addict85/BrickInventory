@@ -16,6 +16,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { openUi, switchTab, waitFor } = require('../helpers/ui');
 
+/** @param {string} number @param {number} colorId @param {string} colorName @param {number} qty */
 const part = (number, colorId, colorName, qty) => ({
   part_number: number,
   part_name: `Part ${number}`,

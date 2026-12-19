@@ -364,7 +364,8 @@ async function openUi(answers = {}, opt = {}) {
 
 /** The jsdom window of openUi(); jsdom ships no types, so it is as typed as jsdom itself.
  * @typedef {Awaited<ReturnType<typeof openUi>>['w']} UiWindow
- * @typedef {Awaited<ReturnType<typeof openUi>>['d']} UiDocument */
+ * @typedef {Awaited<ReturnType<typeof openUi>>['d']} UiDocument
+ * @typedef {Awaited<ReturnType<typeof openUi>>} Ui */
 
 /** Open a tab, like a click in the bar.
  * @param {UiWindow} w

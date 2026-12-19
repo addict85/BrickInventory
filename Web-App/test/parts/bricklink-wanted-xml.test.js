@@ -142,7 +142,10 @@ test('7. lists that are too large are cut into pieces BrickLink accepts', async 
     );
     assert.ok(!/<\?xml/i.test(s), `Chunk ${i + 1} carries an XML declaration`);
   }
-  const sum = pieces.reduce((n, s) => n + (s.match(/<ITEM>/g) || []).length, 0);
+  const sum = pieces.reduce(
+    (/** @type {number} */ n, /** @type {string} */ s) => n + (s.match(/<ITEM>/g) || []).length,
+    0,
+  );
   assert.equal(
     sum,
     all.length,
