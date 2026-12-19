@@ -184,7 +184,8 @@
   #tab-profile .btn, .acq-delete { min-height: 44px; }
   .vb, .v-btn, .btn-sm, .ubadge-button, .acq-delete { min-width: 44px; }
   /* Inline in the offline band's sentence, yet still a control: inline-flex carries the height. */
-  .offline-why > summary { display: inline-flex; align-items: center; min-height: 44px; }
+  /* Inline padding enlarges the finger's area without making the offline band taller. */
+  .offline-why > summary { padding: 13px 4px; }
   .location-icon { min-width: 44px; }
   .user-tbl .roles-cell { justify-content: flex-end; }
   .mon-plan, .mon-plan input { min-height: 44px; }

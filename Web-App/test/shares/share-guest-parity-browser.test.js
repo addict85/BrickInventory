@@ -142,6 +142,7 @@ test("the guest's controls are the owner's that read", { concurrency: 1, timeout
       `[...document.querySelectorAll('${sel}')].filter(e => e.checkVisibility()).map(e => e.textContent.trim())`;
     assert.deepEqual(await b.evaluate(visible('nav .ntab')), ['Sammlung', 'Finanzen']);
     assert.deepEqual(await b.evaluate(visible('#tab-gallery .collection-choice button')), ['Sets']);
-    assert.deepEqual(await b.evaluate(visible('#tab-gallery .bstat-l')), ['Sets', 'Anleitungen']);
+    // The owner has no instructions: that tile only shows from one on, for the owner and the guest alike.
+    assert.deepEqual(await b.evaluate(visible('#tab-gallery .bstat-l')), ['Sets']);
   });
 });
