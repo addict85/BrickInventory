@@ -6,8 +6,10 @@ import ch.brickinventoryapp.dataparts.testing.testMinifigsRepository
 import ch.brickinventoryapp.dataparts.testing.testPartsRepository
 import ch.brickinventoryapp.model.domain.AccountSelection
 import ch.brickinventoryapp.model.domain.Condition
+import ch.brickinventoryapp.model.domain.LocationEntryView
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.NO_COLOR
+import ch.brickinventoryapp.model.domain.StockLocationView
 import ch.brickinventoryapp.model.outcome.Outcome
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -27,7 +29,8 @@ import org.junit.Test
  *   A  adoptVersion without the store write → red „a figure edit sends the change as a step and keeps the new version“;
  *   B  updateMinifig computing `step` as `it - quantity` → red on the same test („quantity_delta“:2);
  *   C  addPart keeping the color name for NO_COLOR → red „a part without color sends no color“;
- *   D  getLocationStock sending an empty owner list as `owner=` → red „every read reaches its address“.
+ *   D  getLocationStock sending an empty owner list as `owner=` → red „every read reaches its address“;
+ *   E  refreshLocationStock marking no location as default (`preset` ignored) → red „the location supply …“.
  */
 class PieceAddressesTest {
 
@@ -95,6 +98,29 @@ class PieceAddressesTest {
                 "GET /api/v2/minifigs/stats", "GET /api/v2/minifigs/sw0001/sets?accounts=own",
             ),
             paths.requests.map { it.replace("%2C", ",") },
+        )
+    }
+
+    @Test
+    fun `the location supply lands in the store with its default, its writes reach their addresses`() = runBlocking {
+        val shelves = testPartsRepository(api, store)
+        bodies["/api/v2/storage/locations"] = """{"success":true,"locations":[{"id":4,"user_id":1,"name":"Kiste A"},""" +
+            """{"id":5,"user_id":1,"name":"Kiste B"}],"preset":{"id":4,"user_id":1,"name":"Kiste A"}}"""
+        assertTrue(shelves.refreshLocationStock() is Outcome.Success)
+        assertEquals(
+            listOf(StockLocationView(LocationEntryView(4, 1, "Kiste A"), default = true), StockLocationView(LocationEntryView(5, 1, "Kiste B"))),
+            shelves.observeLocationStock().first().list,
+        )
+
+        bodies["/api/v2/storage/locations/5"] = """{"success":true,"location":{"id":5,"user_id":1,"name":"Regal"}}"""
+        bodies["/api/v2/storage/default"] = """{"success":true,"preset":null}"""
+        bodies["/api/v2/parts/3001/5/storage"] = """{"success":true,"storage":"Regal"}"""
+        assertTrue(shelves.renameLocation(5, "Kiste B", "Regal") is Outcome.Success)
+        assertTrue(shelves.setLocationDefault(null) is Outcome.Success)
+        assertEquals("Regal", (shelves.setPartStorage("3001", 5, "Regal") as Outcome.Success).data)
+        assertEquals(
+            listOf("PUT /api/v2/storage/locations/5", "PUT /api/v2/storage/default", "PUT /api/v2/parts/3001/5/storage"),
+            paths.requests.takeLast(3),
         )
     }
 }

@@ -2,7 +2,6 @@ package ch.brickinventoryapp.dataaccount
 
 import ch.brickinventoryapp.data.testing.TestApi
 import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
-import ch.brickinventoryapp.datafinances.testing.testVouchersRepository
 import ch.brickinventoryapp.model.domain.ErrorCode
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.network.data.api.ErrorBody
@@ -25,15 +24,10 @@ import java.io.File
  * Counter-checks:
  *   A  in safeCall() `code = body.code` omitted → red “the server's code
  *      arrives in the error”
- *   B  in balance() again branched by status 429 instead of by code → red
- *      “another 429 stays an error with sentence and code“
- *   C  in balance() the read body not passed anew → red “another
- *      429 …” (code missing)
+ *   (balance query and PDF import: VoucherRefusalsTest in core-data-finances)
  * Counter-checks:
  *   error-code-without-connection-text   `zu_viele_verbindungen` deleted from errorCodeText()
  *      → red “upload lock, connection limit and page limit …”
- *   pdf-page-limit-as-read      the code missed in fromPdf() → red “a PDF above
- *      the page limit …” (again a „half-read“ PDF instead of an error)
  * Not measurable: the isNull check in Fehlerrumpf.read(). The tests' org.json
  * returns "" for JSON null anyway, Android's returns "null".
  */
@@ -56,7 +50,6 @@ class ErrorCodeTest {
     }
 
     private fun admin() = testAccountRepository(TestApi.forTarget(server))
-    private fun vouchers() = testVouchersRepository(TestApi.forTarget(server))
 
     private fun error(r: Outcome<*>): Outcome.Failure {
         assert(r is Outcome.Failure) { "Expected an error, got: $r" }
@@ -90,55 +83,11 @@ class ErrorCodeTest {
     }
 
     @Test
-    fun `a deferred balance query is a response with a wait time`() = runTest {
-        server.enqueue(
-            TestApi.response(
-                """{"success":false,"code":"balance_interval","error":"Bitte warten","reason":"abstand","waitSeconds":30}""",
-                429
-            )
-        )
-        when (val r = vouchers().balance(1)) {
-            is Outcome.Success -> {
-                assertEquals("abstand", r.data.reason)
-                assertEquals(30, r.data.waitSec)
-            }
-            is Outcome.Failure -> throw AssertionError("The waiting time got lost: $r")
-        }
-    }
-
-    @Test
-    fun `another 429 stays an error with sentence and code`() = runTest {
-        server.enqueue(
-            TestApi.response(
-                """{"success":false,"code":"too_many_requests","error":"Zu viele Anfragen"}""",
-                429
-            )
-        )
-        val e = error(vouchers().balance(1))
-        assertEquals(ErrorCode.TOO_MANY_REQUESTS, e.code)
-        assertEquals("Zu viele Anfragen", e.message)
-    }
-
-    @Test
     fun `upload lock, connection limit and page limit each have their own sentence`() {
         val texts = listOf(ErrorCode.UPLOAD_RUNNING, ErrorCode.TOO_MANY_CONNECTIONS, ErrorCode.PDF_TOO_MANY_PAGES).map { errorCodeText(it) }
         assertTrue("each of these codes has a sentence of the app: $texts", texts.all { it != null })
         assertEquals("no two share a sentence", 3, texts.toSet().size)
         assertNull("otherwise the server's sentence applies", errorCodeText(ErrorCode.TOO_MANY_REQUESTS))
         assertNull(errorCodeText(null))
-    }
-
-    @Test
-    fun `a PDF above the page limit is an error with sentence and code, not a half-read one`() = runTest {
-        server.enqueue(
-            TestApi.response(
-                """{"success":false,"code":"pdf_too_many_pages","error":"Das PDF hat 40 Seiten, höchstens 20 sind möglich."}""",
-                422
-            )
-        )
-        val e = error(vouchers().fromPdf("karten.pdf", "application/pdf", byteArrayOf(37, 80, 68, 70)))
-        assertEquals(ErrorCode.PDF_TOO_MANY_PAGES, e.code)
-        assertEquals("Das PDF hat 40 Seiten, höchstens 20 sind möglich.", e.message)
-        assertEquals(422, (e as Outcome.Failure.Server).status)
     }
 }
