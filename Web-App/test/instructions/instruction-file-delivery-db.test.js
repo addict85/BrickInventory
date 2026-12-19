@@ -89,7 +89,7 @@ test('instruction files under /data/instructions', { concurrency: 1 }, async t =
     fs.writeFileSync(file, PDF, { mode: 0o600 });
     t2.after(() => fs.rmSync(file, { force: true }));
     const asRoot = process.geteuid?.() === 0;
-    if (asRoot) process.seteuid(65534);
+    if (asRoot) /** @type {(id: number) => void} */ (process.seteuid)(65534);
     else fs.chmodSync(file, 0o000);
     let r;
     try {
@@ -97,7 +97,7 @@ test('instruction files under /data/instructions', { concurrency: 1 }, async t =
         headers: { Range: 'bytes=0-262143' },
       });
     } finally {
-      if (asRoot) process.seteuid(0);
+      if (asRoot) /** @type {(id: number) => void} */ (process.seteuid)(0);
     }
     assert.equal(r.status, 404, await r.text());
   });
@@ -117,7 +117,7 @@ test('instruction files under /data/instructions', { concurrency: 1 }, async t =
       .toBuffer();
     assert.ok(page.length > 500, 'the probe needs more than 500 bytes');
     testSources(t2, {
-      instructionImage: async url =>
+      instructionImage: async (/** @type {string} */ url) =>
         /\/001\.jpg$/.test(url) ? { status: 200, buffer: page } : { status: 404, buffer: Buffer.alloc(0) },
     });
     const file = path.join(INSTR, `${SN}_brickinstructions.pdf`);

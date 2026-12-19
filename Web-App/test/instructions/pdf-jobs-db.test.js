@@ -65,6 +65,7 @@ test('PDF jobs belong to whoever ordered them', { concurrency: 1 }, async t => {
   // was removed deliberately. The test therefore stores the hash and sends the
   // plaintext, exactly like a real client.
   const { tokenDigest } = _req('src/account/deviceAuth/deviceToken.js');
+  /** @param {number} uid @param {string} label */
   const tokenFor = async (uid, label) => {
     const t = require('node:crypto').randomBytes(24).toString('hex');
     await db.run('INSERT INTO api_tokens (token, user_id, label, expires_at) VALUES ($1,$2,$3,NULL)', [
@@ -84,7 +85,10 @@ test('PDF jobs belong to whoever ordered them', { concurrency: 1 }, async t => {
   const srv = app.listen(0);
   const basis = `http://localhost:${srv.address().port}`;
 
-  /** Create the job directly — the run itself would go to the network. */
+  /** Create the job directly — the run itself would go to the network.
+   * @param {string} jobId
+   * @param {number} userId
+   */
   async function jobPut(jobId, userId, status = 'done') {
     await db.run(
       `INSERT INTO jobs (type, user_id, dedupe_key, status, locked_by, deadline_at)
@@ -97,6 +101,7 @@ test('PDF jobs belong to whoever ordered them', { concurrency: 1 }, async t => {
       await fs.writeFile(path.join(PDF_JOB_DIR, `${jobId}.pdf`), '%PDF-1.4 test');
     }
   }
+  /** @param {string} path @param {string} token */
   const fetchIt = (path, token) =>
     fetch(`${basis}/api/v2/sets/partslist-pdf/${path}`, { headers: { Authorization: `Bearer ${token}` } });
 
@@ -192,7 +197,7 @@ test('PDF jobs belong to whoever ordered them', { concurrency: 1 }, async t => {
         signal: ctrl.signal,
       });
       assert.equal(r.status, 200);
-      const reader = r.body.getReader();
+      const reader = /** @type {ReadableStream<Uint8Array>} */ (r.body).getReader();
       const dec = new TextDecoder();
       let text = '';
       const start = Date.now();
@@ -221,7 +226,7 @@ test('PDF jobs belong to whoever ordered them', { concurrency: 1 }, async t => {
 
     await t.test('the parts list is checked before a job arises', async () => {
       await db.run(`DELETE FROM jobs WHERE type = 'pdf'`);
-      const launch = reqBody =>
+      const launch = (/** @type {unknown} */ reqBody) =>
         fetch(`${basis}/api/v2/sets/partslist-pdf`, {
           method: 'POST',
           headers: {
@@ -271,7 +276,7 @@ test('PDF jobs belong to whoever ordered them', { concurrency: 1 }, async t => {
     });
   } finally {
     srv.close();
-    for (const f of await fs.readdir(PDF_JOB_DIR).catch(() => [])) {
+    for (const f of await fs.readdir(PDF_JOB_DIR).catch(() => /** @type {string[]} */ ([]))) {
       await fs.unlink(path.join(PDF_JOB_DIR, f)).catch(() => {});
     }
     await db.run(`DELETE FROM jobs WHERE type = 'pdf'`).catch(() => {});

@@ -11,7 +11,9 @@ const assert = require('node:assert/strict');
 const { moduleWindow } = require('../helpers/bundle');
 const { sleep } = require('../helpers/time');
 
-/** The real viewer; PDF.js rejects like its ResponseException (message, status). */
+/** The real viewer; PDF.js rejects like its ResponseException (message, status).
+ * @param {number} status
+ */
 async function shownFor(status) {
   const w = moduleWindow(
     { viewer: 'generic/pdfviewer.js' },

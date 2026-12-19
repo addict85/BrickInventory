@@ -52,6 +52,7 @@ test('the trash hits the clicked card, not the own one', async t => {
   require('../helpers/app-role').grantsAsInProduction();
 
   await db.run(`INSERT INTO users (username,password_hash) VALUES ('haupt','x'),('kind','x'),('fremd','x')`);
+  /** @param {string} n */
   const id = async n => (await db.get(`SELECT id FROM users WHERE username=$1`, [n])).id;
   const main = await id('haupt'),
     kind = await id('kind'),
@@ -66,6 +67,7 @@ test('the trash hits the clicked card, not the own one', async t => {
   await holdsMinifig(db, kind, 'sw0001', { quantity: 2 });
 
   const { base } = testServer(_req, { session: { userId: main, username: 'haupt' }, t });
+  /** @param {string} path */
   const callFn = async (path, method = 'GET') => {
     const r = await fetch(base + path, { method: method });
     return { status: r.status, body: await r.json() };
@@ -119,6 +121,7 @@ test('the trash hits the clicked card, not the own one', async t => {
     for (const r of lines) result.push(`${r.user_id}:${await subsetOf(db, r.user_id, '3020', r.color_id ?? 0)}`);
     return result;
   };
+  /** @param {string} path @param {number} quantity */
   const put = async (path, quantity) =>
     (
       await fetch(base + path, {
@@ -172,6 +175,7 @@ test('both valuations carry the owner along', async t => {
   }
 
   await db.run(`INSERT INTO users (username,password_hash) VALUES ('h2','x'),('k2','x')`);
+  /** @param {string} n */
   const id = async n => (await db.get(`SELECT id FROM users WHERE username=$1`, [n])).id;
   const main = await id('h2'),
     kind = await id('k2');
@@ -186,6 +190,7 @@ test('both valuations carry the owner along', async t => {
   await holdsMinifig(db, kind, 'sw0002', { quantity: 2, price: 9.0 });
 
   const { base } = testServer(_req, { session: { userId: main, username: 'h2' }, t });
+  /** @param {string} p */
   const hole = async p => (await fetch(base + p)).json();
 
   // Both kinds in ONE loop: the assertion should read the same for both,

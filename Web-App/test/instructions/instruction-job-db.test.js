@@ -20,9 +20,9 @@ const Module = require('node:module');
 
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
 
-const fetching = { outside: false, error_message: null, calls: 0 };
+const fetching = { outside: false, error_message: /** @type {Error | null} */ (null), calls: 0 };
 const realRequire = Module.prototype.require;
-Module.prototype.require = function (name, ...rest) {
+Module.prototype.require = function (/** @type {string} */ name, ...rest) {
   const m = realRequire.call(this, name, ...rest);
   if (!/[/\\]instructions(\.js)?$/.test(name)) return m;
   return {
@@ -76,7 +76,7 @@ test('instructions as a job', { concurrency: 1 }, async t => {
     assert.equal(await pause(), null, 'no pause without a foreign fetch');
     fetching.outside = true;
     await Q.loadInstruction({ set_number: '10002-1' });
-    const s = await inSec();
+    const s = /** @type {number} */ (await inSec());
     assert.ok(s >= 13 && s <= 15, `after a real fetch ${s} s gap instead of 15`);
   });
 
