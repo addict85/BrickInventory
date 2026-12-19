@@ -40,6 +40,7 @@ test('forms and filters on the phone', { concurrency: 1, timeout: 300_000 }, asy
   }
   const { b, until, settle } = app;
   await settle();
+  /** @param {string} name */
   const switchTab = async name => {
     await b.evaluate(`document.querySelector('.ntab[data-tab="${name}"]').click(); true`);
     await until(`document.getElementById('tab-${name}').classList.contains('active')`, `Reiter ${name}`);
@@ -87,7 +88,7 @@ test('forms and filters on the phone', { concurrency: 1, timeout: 300_000 }, asy
     assert.equal(m.yearsEqual, true, 'year from and year to are not on one line');
     assert.equal(m.themeFull, true, 'theme is not as wide as the filter bar');
     assert.deepEqual(
-      m.fields.filter(x => !x.fits),
+      m.fields.filter((/** @type {{ fits: unknown }} */ x) => !x.fits),
       [],
       'abgeschnittene Auswahlfelder (id, Innenbreite, Textbreite)',
     );

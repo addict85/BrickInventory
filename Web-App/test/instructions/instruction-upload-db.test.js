@@ -66,9 +66,10 @@ test('upload an instruction', { concurrency: 1 }, async t => {
   });
 
   const { base } = testServer(_req, { session: { userId: uid }, t });
+  /** @param {Buffer} content @param {string} kind @param {string} name */
   const uploadIt = async (content, kind, name, set = SET) => {
     const form = new FormData();
-    form.append('file', new Blob([content], { type: kind }), name);
+    form.append('file', new Blob([/** @type {Uint8Array<ArrayBuffer>} */ (content)], { type: kind }), name);
     const r = await fetch(`${base}/api/v2/sets/${set}/instructions/upload`, { method: 'POST', body: form });
     return { status: r.status, body: await r.json() };
   };
@@ -84,6 +85,7 @@ test('upload an instruction', { concurrency: 1 }, async t => {
     for (const o of [path.dirname(dir), dir]) fs.chmodSync(o, 0o755);
     const r = await uploadIt(PDF, 'application/pdf', 'zweite.pdf');
     assert.equal(r.status, 200, JSON.stringify(r.body));
+    /** @param {string} p */
     const rights = p => (fs.statSync(p).mode & 0o777).toString(8);
     const file = path.join(dir, path.basename(r.body.instruction.url));
     assert.deepEqual([rights(file), rights(dir), rights(path.dirname(dir))], ['600', '700', '700']);

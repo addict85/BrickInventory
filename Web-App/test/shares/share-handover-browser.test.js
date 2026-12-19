@@ -18,6 +18,8 @@
  *   E  the attempt moved from start() back into landing() (after GET /share/info) → red: “a guest
  *      session and a fresh link hand over …” (no attempt, the viewer shows)
  *   F  in viewer() without offerApp(…) → red: the same test, “the viewer offers the app”
+ *   G  (18.12.2026, not yet run) appIntent() with `?t=${token}` instead of the handoff → red: “the invitation's
+ *      link hands over …” (the app link carries the token)
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -27,6 +29,7 @@ const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const { startApp, sleep } = require('../helpers/app-browser');
 
+/** @param {string} s */
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 const CODE = '24681357';
 const ANDROID =
@@ -49,8 +52,10 @@ test('the guest page hands over to the app', { concurrency: 1, timeout: 300_000 
   }
   const { b, until, settle, port, db } = app;
   const origin = `http://127.0.0.1:${port}`;
+  /** @param {string} id */
   const visible = id => `!!document.getElementById('${id}') && !document.getElementById('${id}').closest('[hidden]')`;
 
+  /** @param {string} userAgent */
   const browser = async userAgent => {
     await b.tab('Page.navigate', { url: 'about:blank' });
     await until(`location.href === 'about:blank'`, 'blank page');
@@ -67,7 +72,9 @@ test('the guest page hands over to the app', { concurrency: 1, timeout: 300_000 
     );
     return { token, id };
   };
-  /** The intent:// navigations the page asked for while `step` ran, once the page shows `ready`. */
+  /** The intent:// navigations the page asked for while `step` ran, once the page shows `ready`.
+   * @param {() => Promise<any>} step
+   */
   const attempts = async (step, ready = 'share-request') => {
     const from = b.eventList.length;
     await step();
@@ -79,12 +86,18 @@ test('the guest page hands over to the app', { concurrency: 1, timeout: 300_000 
       .filter(e => e.method === 'Page.frameRequestedNavigation' && e.params.url.startsWith('intent:'))
       .map(e => e.params.url);
   };
+  /** @param {string} url */
   const go = url => () => b.tab('Page.navigate', { url });
-  const button = () =>
-    b.evaluate(`(() => { const a = document.getElementById('share-app-link');
-      return document.getElementById('share-app').hidden ? null : a.getAttribute('href'); })()`);
+  /** The button's hand-over: the handoff is made on the tap, so the link exists only once it is clicked. */
+  const tap = async (/** @type {string} */ id, ready = 'share-request') => {
+    const offered = await b.evaluate(`!document.getElementById('${id}').closest('[hidden]')`);
+    if (!offered) return null;
+    const [link] = await attempts(() => b.evaluate(`document.getElementById('${id}').click(); true`), ready);
+    return link ?? null;
+  };
+  const button = () => tap('share-app-link');
   /** The intent link's parts: data, package and the fallback, decoded. */
-  const parts = link => {
+  const parts = (/** @type {string} */ link) => {
     const m =
       /^intent:\/\/(.+)#Intent;scheme=brickinventory;package=([\w.]+);S\.browser_fallback_url=([^;]+);end$/.exec(link);
     assert.ok(m, link);
@@ -96,11 +109,13 @@ test('the guest page hands over to the app', { concurrency: 1, timeout: 300_000 
     const { token } = await newShare();
     const tried = await attempts(go(`${origin}/share#t=${token}`));
     assert.equal(tried.length, 1, JSON.stringify(tried));
-    assert.deepEqual(parts(tried[0]), {
-      data: `share/127.0.0.1:${port}?t=${token}`,
-      pkg: 'ch.brickinventoryapp',
-      fallback: `${origin}/share#t=${token}&tried=1`,
-    });
+    const first = parts(tried[0]);
+    assert.match(first.data, new RegExp(`^share/127\\.0\\.0\\.1:${port}\\?h=[A-Za-z0-9_-]{40,}$`));
+    assert.ok(!first.data.includes(token), 'the app link carries no token');
+    assert.deepEqual(
+      { pkg: first.pkg, fallback: first.fallback },
+      { pkg: 'ch.brickinventoryapp', fallback: `${origin}/share#t=${token}&tried=1` },
+    );
     assert.equal(await b.evaluate('location.href'), `${origin}/share`, 'the page stays, without the token');
     assert.equal(parts(await button()).fallback, `${origin}/share#t=${token}&web=1`, 'the button stays');
   });
@@ -152,8 +167,7 @@ test('the guest page hands over to the app', { concurrency: 1, timeout: 300_000 
     const tried = await attempts(go(`${origin}/share#t=${token}`), 'share-viewer');
     assert.equal(tried.length, 1, JSON.stringify(tried));
     assert.equal(parts(tried[0]).fallback, `${origin}/share#t=${token}&tried=1`);
-    const link = await b.evaluate(`(() => { const a = document.getElementById('share-viewer-app');
-      return a.hidden ? null : a.getAttribute('href'); })()`);
+    const link = await tap('share-viewer-app', 'share-viewer');
     assert.ok(link, 'the viewer offers the app');
     assert.equal(parts(link).fallback, `${origin}/share#t=${token}&web=1`);
     assert.deepEqual(await attempts(go(parts(tried[0]).fallback), 'share-viewer'), [], 'the fallback does not try');

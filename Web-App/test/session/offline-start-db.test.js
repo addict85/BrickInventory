@@ -28,8 +28,11 @@ const { moduleWindow } = require('../helpers/bundle');
 
 const ORIGIN = 'https://brick.example';
 
-/** The worker in a vm: its handlers, fake Cache Storage, and whether the network is down. */
+/** The worker in a vm: its handlers, fake Cache Storage, and whether the network is down.
+ * @param {string} script
+ */
 function workerScope(script) {
+  /** @type {Record<string, (event: object) => void>} */
   const handlers = {};
   /** @type {Map<string, Map<string, string>>} */
   const store = new Map();
@@ -37,7 +40,7 @@ function workerScope(script) {
   const scope = {
     location: { origin: ORIGIN },
     unregistered: false,
-    addEventListener: (n, f) => {
+    addEventListener: (/** @type {string} */ n, /** @type {(event: object) => void} */ f) => {
       handlers[n] = f;
     },
     skipWaiting: async () => {},
@@ -49,30 +52,40 @@ function workerScope(script) {
       },
     },
   };
+  /** @param {string} name */
   const open = async name => {
     if (!store.has(name)) store.set(name, new Map());
     const m = store.get(name);
     return {
-      addAll: async list => {
+      addAll: async (/** @type {(string | { url: string })[]} */ list) => {
         for (const r of list) m.set(typeof r === 'string' ? r : r.url, 'cached');
       },
-      match: async u => (m.has(u) ? `cache:${u}` : undefined),
+      match: async (/** @type {string} */ u) => (m.has(u) ? `cache:${u}` : undefined),
     };
   };
-  const caches = { keys: async () => [...store.keys()], delete: async k => store.delete(k), open };
+  const caches = {
+    keys: async () => [...store.keys()],
+    delete: async (/** @type {string} */ k) => store.delete(k),
+    open,
+  };
   class Request {
-    constructor(url) {
+    constructor(/** @type {string} */ url) {
       this.url = url;
     }
   }
+  /** @param {{ url: string; }} r */
   const fetch = async r => {
     net.fetched.push(r.url);
     if (net.offline) throw new TypeError('offline');
     return `net:${r.url}`;
   };
   vm.runInNewContext(script, { self: scope, caches, Request, fetch, URL, Response: { error: () => 'error' } });
-  /** What the worker answers for a request, or null when it lets the browser go to the network. */
+  /** What the worker answers for a request, or null when it lets the browser go to the network.
+   * @param {string} path
+   * @param {{ method?: string, mode?: string }} [o]
+   */
   const request = async (path, o = {}) => {
+    /** @type {Promise<unknown> | null} */
     let answer = null;
     const event = {
       request: {
@@ -80,16 +93,19 @@ function workerScope(script) {
         url: path.startsWith('http') ? path : ORIGIN + path,
         mode: o.mode ?? 'cors',
       },
-      respondWith: p => {
+      respondWith: (/** @type {Promise<unknown>} */ p) => {
         answer = p;
       },
     };
     handlers.fetch?.(event);
-    return answer === null ? null : await answer.catch(e => `rejected:${e.message}`);
+    return answer === null
+      ? null
+      : await answer.catch((/** @type {{ message: unknown }} */ e) => `rejected:${e.message}`);
   };
+  /** @param {string} name */
   const lifecycle = async name => {
     let done = Promise.resolve();
-    handlers[name]?.({ waitUntil: p => (done = p) });
+    handlers[name]?.({ waitUntil: (/** @type {Promise<void>} */ p) => (done = p) });
     await done;
   };
   return { handlers, store, scope, net, request, lifecycle };
@@ -105,6 +121,7 @@ test('offline start of the installed app', { concurrency: 1, timeout: 120_000 },
       .catch(() => {});
   });
   const srv = testServer(_req, { t });
+  /** @param {string} path */
   const get = async path => {
     const r = await fetch(srv.base + path);
     return {
@@ -183,15 +200,17 @@ test('offline start of the installed app', { concurrency: 1, timeout: 120_000 },
   });
 
   await t.test('the page registers /sw.js, and with data-sw="off" removes every worker instead', async () => {
+    /** @param {boolean} off */
     const run = async off => {
-      const calls = { registered: [], unregistered: 0 };
+      const calls = { registered: /** @type {unknown[]} */ ([]), unregistered: 0 };
       const w = moduleWindow(
         { offline: 'generic/offline-start.js' },
         { html: `<!doctype html><html${off ? ' data-sw="off"' : ''}><body></body></html>` },
       );
       Object.defineProperty(w.navigator, 'serviceWorker', {
         value: {
-          register: async (url, o) => calls.registered.push([url, o.scope]),
+          register: async (/** @type {string} */ url, /** @type {{ scope: unknown }} */ o) =>
+            calls.registered.push([url, o.scope]),
           getRegistrations: async () => [1, 2].map(() => ({ unregister: async () => calls.unregistered++ })),
         },
       });

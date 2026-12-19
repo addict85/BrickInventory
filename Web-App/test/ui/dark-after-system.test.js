@@ -25,19 +25,25 @@ const ROOT = path.join(__dirname, '..', '..');
 const jsdom = require(path.join(ROOT, 'node_modules', 'jsdom'));
 const BOOT = fs.readFileSync(path.join(ROOT, 'public', 'js', 'theme-boot.js'), 'utf8');
 
-/** A window with server design, device choice and system color. */
+/** A window with server design, device choice and system color.
+ * @param {{ server?: string, choice?: string | null, dark?: boolean }} [o] */
 function win({ server = 'classic', choice = null, dark = false } = {}) {
   const dom = new jsdom.JSDOM(`<!doctype html><html data-theme="${server}"><head></head><body></body></html>`, {
     runScripts: 'outside-only',
     url: 'http://localhost/',
   });
   const w = dom.window;
+  /** @type {(() => void)[]} */
   const listener = [];
-  const mq = { matches: dark, addEventListener: (_e, f) => listener.push(f) };
+  const mq = {
+    matches: dark,
+    addEventListener: (/** @type {unknown} */ _e, /** @type {() => void} */ f) => listener.push(f),
+  };
   w.matchMedia = () => mq;
   w.fetch = async () => ({ ok: false });
   if (choice) w.localStorage.setItem('bim_dark', choice);
   w.eval(BOOT);
+  /** @param {boolean} d */
   const systemSwitch = d => {
     mq.matches = d;
     for (const f of listener) f();

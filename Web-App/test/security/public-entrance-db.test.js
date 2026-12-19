@@ -68,6 +68,9 @@ const EXCEPTIONS = {
   'POST /share/open': 'share',
   'POST /share/confirm': 'share',
   'POST /share/logout': 'share',
+  // The share link's handoff: the guest page swaps the token for a short handoff, the app redeems it.
+  'POST /share/handoff': 'share',
+  'POST /share/handoff/redeem': 'share',
   'GET /share/info': 'share',
   'GET /share/sets': 'share',
   'GET /share/stats': 'share',
@@ -142,7 +145,9 @@ function caddyConfig() {
 
 test('Caddy buffers every open POST as a sign-in path', { skip: !CADDY && 'no Caddy (CADDY_BIN)' }, () => {
   /** Every route whose matcher takes POST with a path list, and the size limit of its handler. */
+  /** @type {{ paths: string[], limit: string }[]} */
   const found = [];
+  /** A node of the adapted Caddy JSON. @param {Record<string, any>} o */
   const walk = o => {
     if (Array.isArray(o)) return o.forEach(walk);
     if (!o || typeof o !== 'object') return;
@@ -153,7 +158,9 @@ test('Caddy buffers every open POST as a sign-in path', { skip: !CADDY && 'no Ca
   walk(caddyConfig());
   assert.equal(found.length, 1, `sign-in matchers: ${found.length}`);
   assert.match(found[0].limit, /"handler":"request_body","max_size":16000/, 'the sign-in paths are not limited');
-  const open = OPEN_ROUTES.filter(r => r.startsWith('POST ')).map(r => `/api/v2${r.slice(5)}`);
+  const open = OPEN_ROUTES.filter((/** @type {string} */ r) => r.startsWith('POST ')).map(
+    (/** @type {string} */ r) => `/api/v2${r.slice(5)}`,
+  );
   assert.deepEqual([...found[0].paths].sort(), [...open].sort());
 });
 
@@ -174,6 +181,7 @@ test("the app's No without session is stored", { concurrency: 1, timeout: 60_000
     await db.pool.end().catch(() => {});
   });
   /** The browser has the session, the app has none: the same server, the session switched per call. */
+  /** @type {Record<string, unknown>} */
   const session = {};
   const { base } = testServer(_req, { session, t });
   const address = base.replace('localhost', '127.0.0.1');
@@ -185,7 +193,7 @@ test("the app's No without session is stored", { concurrency: 1, timeout: 60_000
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
     });
-    return { status: r.status, body: await r.json().catch(() => null) };
+    return { status: r.status, body: await r.json().catch(() => /** @type {null} */ (null)) };
   };
   const qr = await callFn(true, '/qr-token', { password: PASS });
   assert.equal(qr.status, 200, JSON.stringify(qr.body));

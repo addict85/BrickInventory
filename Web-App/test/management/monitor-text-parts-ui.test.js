@@ -15,6 +15,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { openUi, switchTab, waitFor } = require('../helpers/ui');
 
+/** @param {Element} el */
 const text = el => (el?.textContent || '').replace(/\s+/g, ' ').trim();
 const answers = {
   '/v2/admin/job-status': { success: true, job: { running: false } },
@@ -51,7 +52,7 @@ const answers = {
     success: true,
     summary: [{ type: 'image_followup', status: 'running', count: 1 }],
     job_process: { running: true },
-    pauses: [],
+    pauses: /** @type {unknown[]} */ ([]),
     image_demand: 0,
     jobs: [
       {
@@ -60,16 +61,16 @@ const answers = {
         status: 'running',
         attempts: 1,
         max_attempts: 3,
-        due_at: null,
-        deadline_at: null,
-        started_at: null,
-        created_at: null,
-        updated_at: null,
+        due_at: /** @type {null} */ (null),
+        deadline_at: /** @type {null} */ (null),
+        started_at: /** @type {null} */ (null),
+        created_at: /** @type {null} */ (null),
+        updated_at: /** @type {null} */ (null),
         progress: { parts: [{ code: 'images_all_cached' }] },
-        error_message: null,
+        error_message: /** @type {null} */ (null),
         scheduled: false,
         waiting: false,
-        set_number: null,
+        set_number: /** @type {null} */ (null),
       },
       {
         id: '6',
@@ -77,11 +78,11 @@ const answers = {
         status: 'running',
         attempts: 1,
         max_attempts: 3,
-        due_at: null,
-        deadline_at: null,
-        started_at: null,
-        created_at: null,
-        updated_at: null,
+        due_at: /** @type {null} */ (null),
+        deadline_at: /** @type {null} */ (null),
+        started_at: /** @type {null} */ (null),
+        created_at: /** @type {null} */ (null),
+        updated_at: /** @type {null} */ (null),
         progress: {
           done: 3,
           total: 8,
@@ -91,10 +92,10 @@ const answers = {
             { code: 'percent', values: { pct: 40 } },
           ],
         },
-        error_message: null,
+        error_message: /** @type {null} */ (null),
         scheduled: false,
         waiting: false,
-        set_number: null,
+        set_number: /** @type {null} */ (null),
       },
     ],
   },

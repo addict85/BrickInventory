@@ -57,6 +57,7 @@ test('quantity: display = household, change = own account', { concurrency: 1 }, 
   const { base, srv } = testServer(_req, { session: { userId: mainId }, t });
 
   const detail = async () => (await (await fetch(`${base}/api/v2/sets/${SN}`)).json()).set;
+  /** @param {number} n */
   const put = async n => {
     const r = await fetch(`${base}/api/v2/sets/${SN}`, {
       method: 'PUT',
@@ -66,6 +67,7 @@ test('quantity: display = household, change = own account', { concurrency: 1 }, 
     return { status: r.status, body: await r.json() };
   };
   // From the acquisitions (migration 0036 deleted sets.quantity).
+  /** @param {number} uid */
   const quantity = async uid => await quantityOf(db, uid, SN);
 
   try {

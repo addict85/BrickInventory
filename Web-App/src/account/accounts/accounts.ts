@@ -37,7 +37,7 @@ export async function reportPendingAddresses(k: AccountContext): Promise<number[
 export async function accountsList(k: AccountContext) {
   const accounts = await k.accounts.allAccounts();
   const withFactor = await k.factors.activeAmong(accounts.map(row => row.id));
-  // Announced changes to administrators (24 h): the other administrators should see them, not only by mail.
+  // Announced changes (24 h): the other administrators should see them, not only by mail.
   const announced = new Map<number, { type: TakeoverKind; effective_at: string }[]>();
   for (const a of await k.takeovers.announced())
     announced.set(a.target_id, [

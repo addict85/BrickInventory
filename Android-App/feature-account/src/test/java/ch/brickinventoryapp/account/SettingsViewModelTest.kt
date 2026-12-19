@@ -4,9 +4,9 @@ import ch.brickinventoryapp.account.ui.PendingInvite
 import ch.brickinventoryapp.account.ui.viewmodel.HouseholdViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
 import ch.brickinventoryapp.data.testing.PathServer
-import ch.brickinventoryapp.data.testing.testAccountRepository
-import ch.brickinventoryapp.data.testing.testHouseholdRepository
 import ch.brickinventoryapp.data.testing.text
+import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
+import ch.brickinventoryapp.dataaccount.testing.testHouseholdRepository
 import ch.brickinventoryapp.model.domain.AlarmDirection
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode

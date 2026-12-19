@@ -126,6 +126,7 @@ const sessionAccess = (db: Db) => ({
     adminOrJustBeen: asSystem(db, TAKEOVER, takeovers.adminOrJustBeen),
     takeDue: asSystem(db, TAKEOVER, takeovers.takeDue),
     abortTakeovers: asSystem(db, TAKEOVER, takeovers.abortTakeovers),
+    withdrawTakeovers: asSystem(db, TAKEOVER, takeovers.withdrawTakeovers),
     targetToAbort: asSystem(db, 'Abort link: the request carries no account', takeovers.targetToAbort),
     announced: asSystem(db, TAKEOVER, takeovers.announced),
   },

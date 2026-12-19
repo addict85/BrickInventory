@@ -53,13 +53,20 @@ test('list and lock out accesses — via session AND via token', { concurrency: 
   const srv = app.listen(0);
   const basis = `http://localhost:${srv.address().port}`;
 
+  /** @param {string} route
+   * @param {{ method?: string, headers?: Record<string, string>, body?: unknown }} [opt]
+   */
   const callFn = async (route, opt = {}) => {
     const r = await fetch(basis + route, {
       method: opt.method || 'GET',
       headers: { 'content-type': 'application/json', ...(opt.headers || {}) },
       ...(opt.body ? { body: JSON.stringify(opt.body) } : {}),
     });
-    return { status: r.status, cookie: r.headers.get('set-cookie'), body: await r.json().catch(() => null) };
+    return {
+      status: r.status,
+      cookie: r.headers.get('set-cookie'),
+      body: await r.json().catch(() => /** @type {null} */ (null)),
+    };
   };
   const signIn = (extra = {}) =>
     callFn(AUTH + '/login', { method: 'POST', body: { username: NAME, password: PASS, ...extra } });
@@ -81,7 +88,7 @@ test('list and lock out accesses — via session AND via token', { concurrency: 
     // the client must send its token along. Exactly that is checked by the next
     // block; so nothing may be marked here yet.
     assert.equal(
-      perSession.body.tokens.filter(x => x.current).length,
+      perSession.body.tokens.filter((/** @type {{ current: unknown }} */ x) => x.current).length,
       0,
       'Without a token sent along no row is recognizable as „dieses Gerät“',
     );
@@ -89,7 +96,7 @@ test('list and lock out accesses — via session AND via token', { concurrency: 
     const withOwn = await callFn(SETTINGS + '/tokens', {
       headers: { cookie, authorization: `Bearer ${browser.body.token}` },
     });
-    const marked = withOwn.body.tokens.filter(x => x.current);
+    const marked = withOwn.body.tokens.filter((/** @type {{ current: unknown }} */ x) => x.current);
     assert.equal(marked.length, 1, 'Exactly one row is „dieses Gerät“');
     assert.equal(marked[0].label, 'webapp-session');
     // The token itself must NOT come out — only a piece of its hash.
@@ -104,18 +111,20 @@ test('list and lock out accesses — via session AND via token', { concurrency: 
     const perToken = await callFn(SETTINGS + '/tokens', { headers: { authorization: `Bearer ${phone.body.token}` } });
     assert.equal(perToken.status, 200, 'The app must be able to see its accesses');
     assert.equal(perToken.body.tokens.length, 3);
-    assert.equal(perToken.body.tokens.find(x => x.current)?.label, 'Pixel 8');
+    assert.equal(perToken.body.tokens.find((/** @type {{ current: unknown }} */ x) => x.current)?.label, 'Pixel 8');
     // And the lifetimes are in there correctly — the display depends on that.
     for (const label of ['Pixel 8', 'webapp-session']) {
-      const row = perToken.body.tokens.find(x => x.label === label);
+      const row = perToken.body.tokens.find((/** @type {{ label: string; }} */ x) => x.label === label);
       assert.equal(row.never_expires, false, `${label}: no token expires „nie“ anymore`);
       assert.ok(row.expires_at, `${label}: without a date the display has nothing to show`);
     }
     // The phone's runs longer than the browser's — otherwise the
     // sliding period would be no relief but a tightening.
     assert.ok(
-      new Date(perToken.body.tokens.find(x => x.label === 'Pixel 8').expires_at) >
-        new Date(perToken.body.tokens.find(x => x.label === 'webapp-session').expires_at),
+      new Date(perToken.body.tokens.find((/** @type {{ label: string; }} */ x) => x.label === 'Pixel 8').expires_at) >
+        new Date(
+          perToken.body.tokens.find((/** @type {{ label: string; }} */ x) => x.label === 'webapp-session').expires_at,
+        ),
       'The app token must run longer than the seven days of the browser',
     );
 
@@ -127,7 +136,7 @@ test('list and lock out accesses — via session AND via token', { concurrency: 
       'Precondition: the tablet token must be valid BEFORE the deletion and thus be in the cache',
     );
 
-    const deleteTo = perToken.body.tokens.find(x => x.label === 'Tablet');
+    const deleteTo = perToken.body.tokens.find((/** @type {{ label: string; }} */ x) => x.label === 'Tablet');
     const route = await callFn(SETTINGS + '/tokens/' + deleteTo.token_id, {
       method: 'DELETE',
       headers: { authorization: `Bearer ${phone.body.token}` },
@@ -147,7 +156,10 @@ test('list and lock out accesses — via session AND via token', { concurrency: 
 
     // The other two stay.
     const afterwards = await callFn(SETTINGS + '/tokens', { headers: { authorization: `Bearer ${phone.body.token}` } });
-    assert.deepEqual(afterwards.body.tokens.map(x => x.label).sort(), ['Pixel 8', 'webapp-session']);
+    assert.deepEqual(afterwards.body.tokens.map((/** @type {{ label: unknown }} */ x) => x.label).sort(), [
+      'Pixel 8',
+      'webapp-session',
+    ]);
 
     // ── 4. Foreign accesses are off limits ──────────────────────────────────
     // The filter goes via user_id. Without it every logged-in user could invalidate
@@ -165,7 +177,7 @@ test('list and lock out accesses — via session AND via token', { concurrency: 
       headers: { authorization: `Bearer ${foreign.body.token}` },
     });
     assert.deepEqual(
-      foreignView.body.tokens.map(x => x.label),
+      foreignView.body.tokens.map((/** @type {{ label: unknown }} */ x) => x.label),
       ['Fremd'],
       'A foreign account must not see the own accesses',
     );

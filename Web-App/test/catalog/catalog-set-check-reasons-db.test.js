@@ -55,7 +55,7 @@ test('why an uncatalogued set number cannot be checked', { concurrency: 1 }, asy
   );
 
   await t.test('missing key', async t2 => {
-    testSources(t2, { getRbKey: async () => null });
+    testSources(t2, { getRbKey: async () => /** @type {null} */ (null) });
     assert.deepEqual(await ask(), { status: 503, code: 'rebrickable_key_missing', set: undefined });
   });
 
@@ -89,9 +89,18 @@ test('why an uncatalogued set number cannot be checked', { concurrency: 1 }, asy
     const known = `7777${n + 1}-1`;
     testSources(t2, {
       getRbKey: async () => 'k',
-      getThemeName: async () => null,
-      fetchSet: async nr =>
-        nr === known ? { set_num: nr, name: 'Probe', year: 2020, theme_id: 1, num_parts: 10, set_img_url: null } : null,
+      getThemeName: async () => /** @type {null} */ (null),
+      fetchSet: async (/** @type {string} */ nr) =>
+        nr === known
+          ? {
+              set_num: nr,
+              name: 'Probe',
+              year: 2020,
+              theme_id: 1,
+              num_parts: 10,
+              set_img_url: /** @type {null} */ (null),
+            }
+          : null,
     });
     assert.deepEqual(await ask(), { status: 200, code: null, set: null });
     assert.deepEqual(await ask(), { status: 404, code: 'set_not_in_catalog', set: undefined });
@@ -106,7 +115,7 @@ test('why an uncatalogued set number cannot be checked', { concurrency: 1 }, asy
       getRbKey: async () => 'k',
       fetchSet: async () => {
         asked++;
-        return null;
+        return /** @type {null} */ (null);
       },
     });
     assert.deepEqual(await ask(), { status: 404, code: 'set_not_in_catalog', set: undefined });

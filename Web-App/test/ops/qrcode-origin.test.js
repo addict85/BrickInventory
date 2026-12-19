@@ -40,6 +40,7 @@ test('the script produces exactly the shipped files', () => {
     assert.deepEqual(fs.readdirSync(copy).sort(), [...FILES].sort());
     // The paths literally: foreign-paths-db.test.js no longer lets paths with a variable segment pass.
     assert.deepEqual(FILES, ['qrcode.min.js', 'LICENSE']);
+    /** @param {string} a @param {string} b */
     const same = (a, b) => fs.readFileSync(a).equals(fs.readFileSync(b));
     assert.ok(
       same(path.join(ROOT, 'public/vendor/qrcode/qrcode.min.js'), path.join(copy, 'qrcode.min.js')),

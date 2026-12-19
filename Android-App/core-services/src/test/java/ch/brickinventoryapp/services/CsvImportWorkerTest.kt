@@ -12,7 +12,7 @@ import ch.brickinventoryapp.data.di.Scopes
 import ch.brickinventoryapp.data.stream.CsvImportSseClient
 import ch.brickinventoryapp.data.testing.TestApi
 import ch.brickinventoryapp.data.testing.TestAppLanguage
-import ch.brickinventoryapp.data.testing.testSetFilesRepository
+import ch.brickinventoryapp.datacollection.testing.testSetFilesRepository
 import ch.brickinventoryapp.model.domain.CsvImportStatusView
 import ch.brickinventoryapp.model.domain.RunStatus
 import ch.brickinventoryapp.model.json.BrickJson

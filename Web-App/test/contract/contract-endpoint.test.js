@@ -18,22 +18,32 @@ const express = require('express');
 const _req = require('../helpers/sources').buildAndRequire();
 const { contractRouter: contractRouterFn } = _req('src/http/contractRouter.js');
 
+/** @param {import('node:test').TestContext} t @param {string} mount @param {import('express').Router} router */
 function server(t, mount, router) {
   const app = express();
   app.use(express.json());
   app.use(mount, router);
-  app.use((e, _req, res, _next) => res.status(500).json({ success: false, error: String(e.message), code: 'x' }));
+  app.use(
+    (
+      /** @type {{ message: unknown }} */ e,
+      /** @type {unknown} */ _req,
+      /** @type {import('express').Response} */ res,
+      /** @type {import('express').NextFunction} */ _next,
+    ) => res.status(500).json({ success: false, error: String(e.message), code: 'x' }),
+  );
   const srv = app.listen(0);
   t.after(() => new Promise(r => srv.close(r)));
   return `http://127.0.0.1:${/** @type {import('node:net').AddressInfo} */ (srv.address()).port}`;
 }
 
 /** Guards that let every request through: these tests are about the envelope and the step brand, not access. */
-const PASS = { login: (_q, _s, next) => next(), admin: (_q, _s, next) => next() };
+/** @param {unknown} _q @param {unknown} _s @param {import('express').NextFunction} next */
+const letThrough = (_q, _s, next) => next();
+const PASS = { login: letThrough, admin: letThrough };
 
 test('the envelope sets success, the route only returns its result', async t => {
   const r = contractRouterFn('/api/v2/auth', PASS);
-  r.endpoint('GET /api/v2/auth/users', () => ({ users: [] }));
+  r.endpoint('GET /api/v2/auth/users', () => ({ users: /** @type {unknown[]} */ ([]) }));
   const basis = server(t, '/api/v2/auth', r);
   const a = await fetch(`${basis}/api/v2/auth/users`);
   assert.deepEqual([a.status, await a.json()], [200, { success: true, users: [] }]);
@@ -74,6 +84,7 @@ test('a route with a step brand only answers if the entrance checked exactly its
   const srv = app.listen(0);
   t.after(() => new Promise(x => srv.close(x)));
   const basis = `http://127.0.0.1:${/** @type {import('node:net').AddressInfo} */ (srv.address()).port}`;
+  /** @param {string} [step] */
   const callFn = async step =>
     (
       await fetch(`${basis}/api/v2/vouchers/1`, {

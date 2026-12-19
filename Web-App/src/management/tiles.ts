@@ -6,7 +6,7 @@ import { BL_IDS_STAGE, IMAGE_LOAD_COUNTER } from '../catalogSync';
 import { type JobKind, type TextPart, textPart } from '../jobQueue';
 import type { ManagementContext } from './context';
 
-type LastStatus = Awaited<ReturnType<ManagementContext['jobQueue']['lastPerKind']>>[number];
+type LastStatus = Awaited<ReturnType<ManagementContext['jobAdmin']['lastPerKind']>>[number];
 
 /** `label` and `sub` are German for the released app; clients name a tile by its key and render `sub_parts`. */
 // compat: contract-outdated-fields
@@ -66,7 +66,7 @@ function asTile(k: { label: string; total: number }, row: LastStatus | undefined
 }
 
 export async function tiles(kx: ManagementContext): Promise<Record<string, Tile>> {
-  const rows = await kx.jobQueue.lastPerKind(Object.values(TILES).map(k => k.kind));
+  const rows = await kx.jobAdmin.lastPerKind(Object.values(TILES).map(k => k.kind));
   const byKind = new Map(rows.map(row => [row.type, row]));
   const from: Record<string, Tile> = { ...WITHOUT_JOB };
   for (const [name, k] of Object.entries(TILES)) from[name] = asTile(k, byKind.get(k.kind));
@@ -81,10 +81,10 @@ export async function tile(k: ManagementContext, name: string): Promise<Tile | n
 }
 
 export async function imgDlPending(k: ManagementContext) {
-  const n = parseInt((await k.jobQueue.readState(IMAGE_LOAD_COUNTER)) || '0', 10);
+  const n = parseInt((await k.jobState.readState(IMAGE_LOAD_COUNTER)) || '0', 10);
   return Number.isFinite(n) ? Math.max(0, n) : 0;
 }
 
 export async function imgDlReset(k: ManagementContext) {
-  await k.jobQueue.setState(IMAGE_LOAD_COUNTER, 0).catch(logAndContinue('job-monitor:set-state'));
+  await k.jobState.setState(IMAGE_LOAD_COUNTER, 0).catch(logAndContinue('job-monitor:set-state'));
 }

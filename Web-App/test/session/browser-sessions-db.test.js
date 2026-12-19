@@ -29,10 +29,16 @@ process.env.SESSION_SECRET = 'test-secret-lang-genug-fuer-die-pruefung';
 
 const S = require('../helpers/sources');
 const _req = S.buildAndRequire();
+/** @type {{ an: string, kind: string, name: unknown }[]} */
 const sent = [];
 S.replaceServices('mail', {
   mailConfigured: async () => true,
-  mailAccountNotice: async (an, _name, kind, o) => {
+  mailAccountNotice: async (
+    /** @type {string} */ an,
+    /** @type {string} */ _name,
+    /** @type {string} */ kind,
+    /** @type {{ passkey?: unknown }} */ o,
+  ) => {
     sent.push({ an, kind, name: o.passkey });
     return { success: true };
   },
@@ -85,8 +91,10 @@ test('browser sessions in the device list', { concurrency: 1 }, async t => {
   const srv = app.listen(0);
   const base = `http://localhost:${srv.address().port}`;
 
+  /** @param {string} route @param {string} cookie */
   const call = (route, cookie, o = {}) =>
     fetch(base + route, { ...o, headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}) } });
+  /** @param {string} name @param {string} ua */
   const signIn = async (name, ua) => {
     const r = await fetch(`${base}/api/v2/auth/login`, {
       method: 'POST',
@@ -96,22 +104,28 @@ test('browser sessions in the device list', { concurrency: 1 }, async t => {
     assert.equal(r.status, 200, await r.text());
     return (r.headers.get('set-cookie') || '').split(';')[0];
   };
+  /** @param {string} cookie */
   const sid = cookie =>
     _req('src/account/session/sessionStore.js').sessionDigest(
       decodeURIComponent(cookie.split('=')[1]).slice(2).split('.')[0],
     );
+  /** @param {string} cookie */
   const row = cookie => db.get('SELECT sid, sess, expire FROM user_sessions WHERE sid = $1', [sid(cookie)]);
+  /** @param {{ sid: unknown; sess: unknown; expire: unknown; }} row */
   const writeBack = row =>
     db.run(
       'INSERT INTO user_sessions (sid, sess, expire) VALUES ($1,$2,$3) ON CONFLICT (sid) DO UPDATE SET sess = EXCLUDED.sess',
       [row.sid, row.sess, row.expire],
     );
+  /** @param {string} cookie */
   const signedIn = async cookie => (await (await call('/api/v2/auth/me', cookie)).json()).loggedIn === true;
+  /** @param {string} cookie */
   const list = async cookie => {
     const r = await call('/api/v2/settings/sessions', cookie);
     assert.equal(r.status, 200);
     return (await r.json()).sessions;
   };
+  /** @param {string} cookie @param {string} id */
   const end = async (cookie, id) => {
     const r = await call(`/api/v2/settings/sessions/${id}`, cookie, { method: 'DELETE', body: '{}' });
     return { status: r.status, body: await r.json() };
@@ -124,10 +138,13 @@ test('browser sessions in the device list', { concurrency: 1 }, async t => {
 
     await t.test('the list shows every session with its device, this one marked', async () => {
       const s = await list(laptop);
-      assert.deepEqual(s.map(x => [x.device, x.current]).sort(), [
-        ['Firefox · Windows', true],
-        ['Safari · iPhone', false],
-      ]);
+      assert.deepEqual(
+        s.map((/** @type {{ device: unknown, current: unknown }} */ x) => [x.device, x.current]).sort(),
+        [
+          ['Firefox · Windows', true],
+          ['Safari · iPhone', false],
+        ],
+      );
       for (const x of s) {
         assert.match(x.session_id, /^[0-9a-f]{32}$/);
         assert.ok(!sid(laptop).startsWith(x.session_id) && !sid(phone).startsWith(x.session_id), 'no stored hash');
@@ -139,22 +156,22 @@ test('browser sessions in the device list', { concurrency: 1 }, async t => {
     await t.test('another account sees and ends nothing', async () => {
       const mine = await list(other);
       assert.deepEqual(
-        mine.map(x => x.device),
+        mine.map((/** @type {{ device: unknown }} */ x) => x.device),
         ['Firefox · Windows'],
       );
-      const phoneId = (await list(laptop)).find(x => !x.current).session_id;
+      const phoneId = (await list(laptop)).find((/** @type {{ current: unknown }} */ x) => !x.current).session_id;
       assert.equal((await end(other, phoneId)).body.deleted, 0);
       assert.equal(await signedIn(phone), true);
     });
 
     await t.test('the own session cannot be ended here', async () => {
-      const own = (await list(laptop)).find(x => x.current).session_id;
+      const own = (await list(laptop)).find((/** @type {{ current: unknown }} */ x) => x.current).session_id;
       assert.equal((await end(laptop, own)).body.deleted, 0);
       assert.equal(await signedIn(laptop), true);
     });
 
     await t.test('a prefix of the identifier is rejected', async () => {
-      const phoneId = (await list(laptop)).find(x => !x.current).session_id;
+      const phoneId = (await list(laptop)).find((/** @type {{ current: unknown }} */ x) => !x.current).session_id;
       assert.equal((await end(laptop, phoneId.slice(0, 16))).status, 400);
       assert.equal(await signedIn(phone), true);
     });
@@ -162,7 +179,9 @@ test('browser sessions in the device list', { concurrency: 1 }, async t => {
     await t.test('a foreign session ends, stays out when written back, the owner gets a notice', async () => {
       const second = await signIn(NAMES[0], FIREFOX);
       const old = await row(phone);
-      const phoneId = (await list(laptop)).find(x => x.device === 'Safari · iPhone').session_id;
+      const phoneId = (await list(laptop)).find(
+        (/** @type {{ device: string; }} */ x) => x.device === 'Safari · iPhone',
+      ).session_id;
       const r = await end(laptop, phoneId);
       assert.deepEqual([r.status, r.body.deleted], [200, 1], JSON.stringify(r.body));
       await writeBack(old);

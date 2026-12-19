@@ -115,6 +115,7 @@ test('the responses of the app routes keep their contract', { concurrency: 1, ti
   ).id;
   // A parent account and a separated account so that `parents` and
   // `former_links` of the household response do not arrive empty.
+  /** @param {string} extra */
   const subAccount = async extra => {
     await db.run('DELETE FROM users WHERE username = $1', [`${NAME}_${extra}`]);
     return (
@@ -128,7 +129,11 @@ test('the responses of the app routes keep their contract', { concurrency: 1, ti
   const upper = await subAccount('oben'),
     separate = await subAccount('getrennt');
   // Global catalogs: only remove what this test created itself.
+  /** Statements with their values that undo what the test created. @type {[string, unknown[]][]} */
   const cleanUp = [];
+  /** @param {string} sql @param {string} route @param {undefined[] | string[] | number[]} routeValues
+   * @param {unknown[]} values
+   */
   const catalog = async (sql, values, route, routeValues) => {
     if ((await db.run(sql + ' ON CONFLICT DO NOTHING', values)).changes) cleanUp.push([route, routeValues]);
   };
@@ -303,22 +308,32 @@ test('the responses of the app routes keep their contract', { concurrency: 1, ti
   // ── Server as in server.ts ─────────────────────────────────────────────
   const app = express();
   app.use(express.json());
-  app.use((req, _res, next) => {
-    req.session = { userId: uid, username: NAME, isAdmin: true };
-    req.apiUser = { user_id: uid, username: NAME, is_admin: 1 };
-    next();
-  });
+  app.use(
+    (
+      /** @type {import('../helpers/server').TestRequest} */ req,
+      /** @type {import('express').Response} */ _res,
+      /** @type {import('express').NextFunction} */ next,
+    ) => {
+      req.session = { userId: uid, username: NAME, isAdmin: true };
+      req.apiUser = { user_id: uid, username: NAME, is_admin: 1 };
+      next();
+    },
+  );
   require('../helpers/sources').mountRouters(app);
   const srv = app.listen(0);
   t.after(() => new Promise(r => srv.close(r)));
   const basis = `http://127.0.0.1:${srv.address().port}`;
 
   const routes = appRoutes(_req).filter(r => r.method === 'GET');
+  /** @type {Record<string, string>} */
   const values = { setNumber: SET, partNumber: PART, colorId: String(COLOR), figNumber: FIGURE };
 
-  const deviations = [],
-    empty = [],
-    status = [];
+  /** @type {string[]} */
+  const deviations = [];
+  /** @type {string[]} */
+  const empty = [];
+  /** @type {string[]} */
+  const status = [];
   let checked = 0;
   for (const r of routes) {
     const contract = contractTo(_req, 'GET', r.path);
@@ -369,10 +384,17 @@ test('the responses of the app routes keep their contract', { concurrency: 1, ti
   // the whole list, and without page_size everything comes.
   const { openapi } = _req('src/contract/openapi.js');
   const paged = Object.entries(openapi().paths)
-    .filter(([p, ops]) => !p.includes('{') && !OMITTED.has(p) && ops.get?.parameters?.some(x => x.name === 'page_size'))
+    .filter(
+      ([p, ops]) =>
+        !p.includes('{') &&
+        !OMITTED.has(p) &&
+        ops.get?.parameters?.some((/** @type {{ name: string; }} */ x) => x.name === 'page_size'),
+    )
     .map(([p]) => p);
+  /** @type {string[]} */
   const pagesError = [];
   for (const p of paged) {
+    /** @param {string} q */
     const fetchIt = async q => (await fetch(`${basis}${p}${q}`)).json();
     const whole = await fetchIt(''),
       second = await fetchIt('?page_size=1&page=2');

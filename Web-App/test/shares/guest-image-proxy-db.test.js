@@ -75,6 +75,7 @@ test('the image proxy for a guest', { concurrency: 1, timeout: 120_000 }, async 
 
   const ownerSrv = testServer(_req, { session: { userId: ownerId }, t });
   const guestSrv = testServer(_req, { t });
+  /** @param {string} base @param {string} method @param {string} url @param {unknown} [body] */
   const call = async (base, method, url, body, headers = {}) => {
     const r = await fetch(`${base}${url}`, {
       method,
@@ -84,6 +85,7 @@ test('the image proxy for a guest', { concurrency: 1, timeout: 120_000 }, async 
     const text = await r.text();
     return { status: r.status, text, csp: r.headers.get('content-security-policy') };
   };
+  /** @param {string} base @param {string} url */
   const proxy = (base, url, headers = {}) =>
     call(base, 'GET', `/api/v2/img-proxy?url=${encodeURIComponent(url)}`, undefined, headers);
 

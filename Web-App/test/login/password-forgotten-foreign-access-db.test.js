@@ -70,7 +70,10 @@ test('forgot password removes foreign access', { concurrency: 1 }, async t => {
   const K_ = _req('src/account/accounts/accounts.js');
   const H = _req('src/household/household.js');
   const { inSystemContext } = _req('src/infra/accountContext.js');
-  const mainAccountsOf = () => inSystemContext('test', () => H.householdOf(A)).then(h => h.memberIds.includes(V));
+  const mainAccountsOf = () =>
+    inSystemContext('test', () => H.householdOf(A)).then((/** @type {{ memberIds: number[] }} */ h) =>
+      h.memberIds.includes(V),
+    );
 
   await t.test('the normal password change leaves the household', async () => {
     await K_.changeOwnPassword(V, 'zwischen-Passwort-17');
@@ -110,7 +113,7 @@ test('forgot password removes foreign access', { concurrency: 1 }, async t => {
   await t.test('the mail names what was removed', async () => {
     const an = () => sent.find(m => m.to === `${names[0]}@example.org` && /zurückgesetzt/.test(m.text));
     assert.ok(await until(() => !!an(), 10_000), 'no mail to the account');
-    const text = an().text;
+    const text = /** @type {import('../helpers/mail-fake').SentMail} */ (an()).text;
     assert.match(text, new RegExp(`«${names[1]}»`), 'the detached main account is missing');
     assert.match(text, new RegExp(`boese-${P}@example\\.org`), 'the discarded address is missing');
     assert.match(text, /1 offene Haushaltseinladung/);

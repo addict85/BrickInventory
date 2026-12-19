@@ -17,6 +17,7 @@ import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.collection.ui.BarcodeUiState
@@ -222,7 +223,9 @@ class CollectionPhotoVariantsTest {
     private fun dialogSetDeletePhoto(name: String, font: Float) {
         val vm = world.setDetail()
         studio.show(name, design = "stud", font = font, ready = detailDone(vm), condition = { vm.setDetailState.value }) { Detail(vm) }
-        compose.onNodeWithContentDescription("Millennium Falcon löschen").performClick()
+        // Deleting sits in the overflow menu of the bar.
+        compose.onNodeWithContentDescription("Weitere Aktionen für Millennium Falcon").performClick()
+        compose.onNodeWithText("Millennium Falcon löschen").performClick()
         compose.waitForIdle()
         studio.dialogPhoto(name, "stud", false, "phone", font)
     }

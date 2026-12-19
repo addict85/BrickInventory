@@ -27,24 +27,30 @@ const sources = require('../helpers/sources');
 const _req = sources.buildAndRequire();
 const { accessOrSkip } = require('../helpers/db');
 
-/** Before loading the services: they hold the module object they get when loading. */
+/** Before loading the services: they hold the module object they get when loading.
+ * @param {string} rel
+ * @param {object} extra
+ */
 const replace = (rel, extra) => {
   const file = require.resolve(path.join(sources.DIST, rel));
   _req(rel);
   const cached = require.cache[file] ?? assert.fail(`${rel} is not loaded`);
   cached.exports = Object.assign({}, cached.exports, extra);
 };
+/** @type {Record<string, boolean>} */
 const outage = { log: false, rememberPdf: false, writePdf: false };
+/** @param {string} was */
 const broken = was => {
   throw new Error(`Störung: ${was}`);
 };
 const realLog = _req('src/account/repository/log.js');
 replace('src/account/repository/log.js', {
-  logEntry: (...a) => (outage.log ? broken('protokoll') : realLog.logEntry(...a)),
+  logEntry: (/** @type {unknown[]} */ ...a) => (outage.log ? broken('protokoll') : realLog.logEntry(...a)),
 });
 const realFiles = _req('src/vouchers/voucherFiles.js');
 replace('src/vouchers/voucherFiles.js', {
-  writeVoucherPdf: (...a) => (outage.writePdf ? broken('pdf') : realFiles.writeVoucherPdf(...a)),
+  writeVoucherPdf: (/** @type {unknown[]} */ ...a) =>
+    outage.writePdf ? broken('pdf') : realFiles.writeVoucherPdf(...a),
 });
 
 /** Two readers: the first waits after reading until the second has begun
@@ -52,9 +58,10 @@ replace('src/vouchers/voucherFiles.js', {
 /** @type {{ n: number, secondOne: Promise<unknown>, secondPresent?: () => void } | null} */
 let limit = null;
 const origRepo = _req('src/vouchers/repository/vouchers.js');
+/** @param {string} name */
 const withLimit =
   name =>
-  async (...a) => {
+  async (/** @type {unknown[]} */ ...a) => {
     const s = limit;
     const turn = s ? ++s.n : 0;
     if (turn === 2) s?.secondPresent?.();
@@ -65,7 +72,8 @@ const withLimit =
 replace('src/vouchers/repository/vouchers.js', {
   voucher: withLimit('voucher'),
   lockedVoucher: withLimit('lockedVoucher'),
-  rememberVoucherPdf: (...a) => (outage.rememberPdf ? broken('pdf merken') : origRepo.rememberVoucherPdf(...a)),
+  rememberVoucherPdf: (/** @type {unknown[]} */ ...a) =>
+    outage.rememberPdf ? broken('pdf merken') : origRepo.rememberVoucherPdf(...a),
 });
 
 test('services write all or nothing', { concurrency: 1, timeout: 60_000 }, async t => {
@@ -73,6 +81,7 @@ test('services write all or nothing', { concurrency: 1, timeout: 60_000 }, async
   if (!db) return;
   const NAME = `atomar-${process.pid}`;
   await db.run('DELETE FROM users WHERE username LIKE $1', [`${NAME}%`]);
+  /** @param {string} n */
   const fresh = async (n, admin = false) =>
     (
       await db.get(`INSERT INTO users (username, password_hash, is_admin) VALUES ($1, 'x', $2) RETURNING id`, [
@@ -90,6 +99,9 @@ test('services write all or nothing', { concurrency: 1, timeout: 60_000 }, async
     await db.run('DELETE FROM users WHERE username LIKE $1', [`${NAME}%`]);
     await db.pool.end().catch(() => {});
   });
+  /** @param {string} was
+   * @param {Promise<unknown> | (() => Promise<unknown>)} work
+   */
   const disrupt = async (was, work) => {
     outage[was] = true;
     try {

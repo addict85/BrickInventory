@@ -28,7 +28,7 @@ import retrofit2.Response
  * is shown. Writing happens only after the last page, otherwise the list would shrink
  * to page 1 in between; if the account changes meanwhile, nothing is stored.
  */
-internal suspend fun <R, T : Any> OfflineStore.refreshPaged(
+public suspend fun <R, T : Any> OfflineStore.refreshPaged(
     domain: Domain<T>,
     list: (R) -> List<T>,
     total: (R) -> Int,
@@ -43,7 +43,7 @@ internal suspend fun <R, T : Any> OfflineStore.refreshPaged(
 }
 
 /** All pages of a paging response, each with the [retry]; for duplicate keys the later one wins. */
-internal suspend fun <R, T> allPages(
+public suspend fun <R, T> allPages(
     list: (R) -> List<T>,
     key: (T) -> String,
     total: (R) -> Int,
@@ -70,7 +70,7 @@ private const val MAX_PAGES = 500
  * applied locally. Both attempts carry the same Idempotency-Key, so a lost response does not make the server act twice.
  * One write at a time ([serialized]): a direct attempt still running counts as waiting for the next.
  */
-internal suspend fun <T> OfflineStore.write(
+public suspend fun <T> OfflineStore.write(
     editing: Editing,
     spare: () -> T,
     direct: suspend (key: String) -> Outcome<T>,
@@ -91,7 +91,7 @@ internal suspend fun <T> OfflineStore.write(
  * (null = the response reports no success). The list thus stays the only
  * source; nobody has to call „please reload“ afterwards.
  */
-internal suspend fun <T> OfflineStore.caughtUp(
+public suspend fun <T> OfflineStore.caughtUp(
     effect: (T) -> Effect?,
     call: suspend () -> Outcome<T>,
 ): Outcome<T> {
@@ -112,7 +112,7 @@ private suspend fun OfflineStore.applyInSameArea(w: Effect, before: String?) {
  * read the store, not this result. Only a success replaces the row, so an error leaves the last
  * state visible and the caller only reports it. [keepOthers]: one row of a keyed compartment.
  */
-internal suspend fun <T : Any> OfflineStore.refreshSingle(
+public suspend fun <T : Any> OfflineStore.refreshSingle(
     domain: Domain<T>,
     keepOthers: Boolean = false,
     call: suspend () -> Outcome<T?>,
@@ -127,7 +127,7 @@ internal suspend fun <T : Any> OfflineStore.refreshSingle(
 }
 
 /** Like [refreshSingle] for a list fetched in one response: only a success replaces the stored rows. */
-internal suspend fun <T : Any> OfflineStore.refreshList(domain: Domain<T>, call: suspend () -> Outcome<List<T>>): Outcome<Unit> {
+public suspend fun <T : Any> OfflineStore.refreshList(domain: Domain<T>, call: suspend () -> Outcome<List<T>>): Outcome<Unit> {
     val before = area() ?: return Outcome.Success(Unit)
     val fresh = call()
     if (fresh is Outcome.Success && area() == before) adopt(domain, fresh.data, before)
@@ -188,7 +188,7 @@ public suspend fun <T> safeCall(call: suspend () -> Response<T>): Outcome<T> {
 }
 
 /** Map the rows of a flow from the store; state and discarded rows stay. */
-internal fun <T, R> Flow<Local<T>>.mapData(f: (T) -> R): Flow<Local<R>> =
+public fun <T, R> Flow<Local<T>>.mapData(f: (T) -> R): Flow<Local<R>> =
     map { l -> Local(l.list.map(f), l.state, l.discarded) }
 
 /**
@@ -196,5 +196,5 @@ internal fun <T, R> Flow<Local<T>>.mapData(f: (T) -> R): Flow<Local<R>> =
  * reports bad input as IllegalArgumentException (SerializationException is one), anything else
  * is a bug and must surface.
  */
-internal inline fun <reified T> decodeOrNull(json: Json, raw: String): T? =
+public inline fun <reified T> decodeOrNull(json: Json, raw: String): T? =
     try { json.decodeFromString<T>(raw) } catch (_: IllegalArgumentException) { null }

@@ -28,7 +28,9 @@ const EXPECTED = crypto
   .update(new crypto.X509Certificate(CERT).publicKey.export({ type: 'spki', format: 'der' }))
   .digest('base64');
 
-/** @param {import('node:net').Server} server */
+/** @param {import('node:net').Server} server
+ * @param {import('node:test').TestContext} t
+ */
 async function listening(server, t) {
   await new Promise(r => server.listen(0, '127.0.0.1', () => r(null)));
   t.after(() => new Promise(r => server.close(r)));
@@ -76,6 +78,7 @@ test('a closed port yields no fingerprint', async () => {
 test('a server that never answers the handshake yields no fingerprint, after the timeout', {
   timeout: 5000,
 }, async t => {
+  /** @type {import('node:net').Socket[]} */
   const held = [];
   // Before listening(): the hooks run in order, and close() waits for these sockets.
   t.after(() => {

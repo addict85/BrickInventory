@@ -34,6 +34,7 @@ test('theme, log window, bottom bar and registration', { timeout: 300_000 }, asy
     return;
   }
   const { b, until } = app;
+  /** @param {number} w @param {number} h @param {boolean} mobileView */
   const size = (w, h, mobileView) =>
     b.tab('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: mobileView });
 
@@ -73,7 +74,7 @@ test('theme, log window, bottom bar and registration', { timeout: 300_000 }, asy
       assert.equal(m.ring, '3px');
       assert.ok(dark ? m.hell < 80 : m.hell > 200, `background ${m.hell} with dark=${dark}`);
       assert.deepEqual(
-        m.levels.map(s => s.replace(/^\W+\s*/, '')),
+        m.levels.map((/** @type {string} */ s) => s.replace(/^\W+\s*/, '')),
         ['Hinweise', 'Warnungen', 'Fehler'],
       );
       await b.evaluate(`document.getElementById('lv-rahmen').remove(); true`);

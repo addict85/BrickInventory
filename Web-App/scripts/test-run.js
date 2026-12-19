@@ -183,20 +183,18 @@ const BUILD_INPUTS = [
   'jobs',
   'clients',
   'startup',
-  'public/js',
-  'public/locales',
-  'public/i18n.js',
+  'public',
   'views',
   'scripts/build-ts.js',
   'scripts/build-frontend.js',
   'package-lock.json',
 ];
 const BUILD_STAMP = path.join(ROOT, 'dist', '.test-build-hash');
-const BUNDLE = path.join(ROOT, 'public', 'js', 'app.bundle.js');
-const SHARE_BUNDLE = path.join(ROOT, 'public', 'js', 'share.bundle.js');
-const CHUNKS = path.join(ROOT, 'public', 'js', 'chunks');
-const PAGE = path.join(ROOT, 'public', 'index.html');
-const SHARE_PAGE = path.join(ROOT, 'public', 'share.html');
+const WEB = path.join(ROOT, 'dist', 'public');
+const BUNDLE = path.join(WEB, 'js', 'app.bundle.js');
+const SHARE_BUNDLE = path.join(WEB, 'js', 'share.bundle.js');
+const PAGE = path.join(WEB, 'index.html');
+const SHARE_PAGE = path.join(WEB, 'share.html');
 
 /**
  * Entries of a directory, null for a file, undefined if missing. Read and branch on the error rather
@@ -217,13 +215,19 @@ function listOrFile(abs) {
 /** Content hash of BUILD_INPUTS (paths and bytes, not mtimes: a checkout or `touch` alone does not rebuild). */
 function buildHash() {
   const hash = require('node:crypto').createHash('sha256');
+  const { isProduct } = require('./build-frontend');
   const add = (/** @type {string} */ rel) => {
     const abs = path.join(ROOT, rel);
     const entries = listOrFile(abs);
-    if (entries === undefined || abs === CHUNKS) return;
+    // Products an older build left in public/ are no source; the copy into dist/public skips them too.
+    if (
+      entries === undefined ||
+      (rel.startsWith('public') && isProduct(path.relative('public', rel).split(path.sep).join('/')))
+    )
+      return;
     if (entries) {
       for (const e of entries.sort()) if (!e.startsWith('.') && e !== 'node_modules') add(path.join(rel, e));
-    } else if (abs !== BUNDLE && abs !== SHARE_BUNDLE && !abs.startsWith(`${BUNDLE}.`)) {
+    } else {
       hash.update(`${rel}\0`).update(fs.readFileSync(abs)).update('\0');
     }
   };
@@ -254,8 +258,7 @@ function buildUnlessUnchanged() {
   execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build-ts.js'), '--outdir', path.join(ROOT, 'dist')], {
     stdio: 'ignore',
   });
-  require('./build-frontend').buildPage();
-  require('./build-frontend').buildDelivery();
+  require('./build-frontend').buildWebRoot();
   fs.writeFileSync(BUILD_STAMP, `${want}\n`);
 }
 
@@ -295,7 +298,7 @@ function readDurations(file = DURATIONS) {
 function shardFiles(kinds, s, durations = readDurations()) {
   const load = Array.from({ length: s.count }, () => 0);
   /** @type {string[][]} */
-  const out = Array.from({ length: s.count }, () => []);
+  const out = Array.from({ length: s.count }, () => /** @type {string[]} */ ([]));
   for (const { files, parallel } of kinds) {
     const known = files
       .map(f => durations[posix(f)])
@@ -380,7 +383,7 @@ function aggregate(dir) {
 /** Report from the V8 files (scripts/coverage.js); the raw data is superfluous afterwards. */
 async function reportsCoverage() {
   const areas = await require('./coverage').report(path.join(COVERAGE, 'v8'));
-  console.log(`[test-run] coverage (lines %): ${JSON.stringify(areas)}`);
+  console.log(`[test-run] coverage (lines %, branches %): ${JSON.stringify(areas)}`);
   fs.rmSync(path.join(COVERAGE, 'v8'), { recursive: true, force: true });
 }
 
@@ -469,7 +472,7 @@ async function main() {
   const measurement = { TEST_RUN_BUILT: '1' };
   if (coverage) {
     // An own bundle with an embedded source map: the delivered one stays without.
-    const withCard = path.join(ROOT, 'dist', 'abdeckung', 'app.bundle.js');
+    const withCard = path.join(ROOT, 'dist', 'coverage-bundle', 'app.bundle.js');
     require('./build-frontend').buildBundle(withCard, { sourceMap: true });
     fs.rmSync(COVERAGE, { recursive: true, force: true });
     fs.mkdirSync(path.join(COVERAGE, 'v8'), { recursive: true });

@@ -9,7 +9,7 @@ import { NewManualPart, NewManualMinifig } from '../contract/manualInput';
 type WantedXmlInput = Extract<Payload<'csv_import'>, { source: 'wanted_xml' }>['input'];
 type Options = NonNullable<Parameters<CollectionContext['wanted']['importWantedList']>[2]>;
 type Report = Awaited<ReturnType<CollectionContext['wanted']['importWantedList']>>;
-type FinishJob = CollectionContext['jobQueue']['finishJob'];
+type FinishJob = CollectionContext['jobTracking']['finishJob'];
 
 /** Progress to the waiting request and the job bar. The list reports synchronously, the writing is not:
  * every step goes through one chain, so the bar never shows a smaller number after a larger one, and a
@@ -37,19 +37,19 @@ function progressBar(kx: CollectionContext, uid: number, e: WantedXmlInput, k: J
     if (e.write && !jobRequested && state.phase === 'write') {
       jobRequested = true;
       after('wanted-import:job', async () => {
-        jobRunning = await kx.jobQueue.startJob(uid, { total: state.total, current: e.fileName });
+        jobRunning = await kx.jobTracking.startJob(uid, { total: state.total, current: e.fileName });
       });
     }
     if (jobRunning)
-      after('wanted-import:job', () => kx.jobQueue.reportJob(uid, { done: state.done, total: state.total }, false));
+      after('wanted-import:job', () => kx.jobTracking.reportJob(uid, { done: state.done, total: state.total }, false));
   };
   return {
     progress,
-    cancellation: async () => jobRunning && (await kx.jobQueue.isAborted(uid)),
+    cancellation: async () => jobRunning && (await kx.jobTracking.isAborted(uid)),
     /** Waits for the chain first: otherwise the bar would still show "running" elsewhere. */
     close: async (details: Parameters<FinishJob>[1], rows?: Parameters<FinishJob>[2]) => {
       await chain;
-      if (jobRunning) await kx.jobQueue.finishJob(uid, details, rows).catch(logAndContinue('wanted-import:job-end'));
+      if (jobRunning) await kx.jobTracking.finishJob(uid, details, rows).catch(logAndContinue('wanted-import:job-end'));
     },
   };
 }
@@ -97,8 +97,8 @@ async function importWantedXml(
       // An account's correction applies only to it; shared only what Rebrickable has confirmed.
       rememberNumber: (kind, rbId, blId, source) =>
         source === 'corrected'
-          ? kx.catalog.rememberOwnBlNumber(uid, kind, rbId, blId)
-          : kx.catalog.rememberBlNumber(kind, rbId, blId),
+          ? kx.bricklink.rememberOwnBlNumber(uid, kind, rbId, blId)
+          : kx.bricklink.rememberBlNumber(kind, rbId, blId),
       progress: bar.progress,
       ...(e.write ? { cancellation: bar.cancellation } : {}),
       creator: creators(kx),

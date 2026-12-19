@@ -35,10 +35,11 @@ const FIN_SETS = [
   is_fallback: false,
   no_price: false,
   mixed: false,
-  acquisitions: [],
+  acquisitions: /** @type {unknown[]} */ ([]),
   ...s,
 }));
 
+/** @type {import('../helpers/ui').Ui | undefined} */
 let _o;
 /** One UI for all cases: loading takes time, the checks only read. */
 async function ui() {
@@ -57,6 +58,7 @@ async function ui() {
 }
 test.after(() => _o?.w.close());
 
+/** @param {import('../helpers/ui').UiDocument} d */
 const fields = d =>
   [...d.querySelectorAll('input[id], select[id], textarea[id]')].filter(f => f.type !== 'hidden' && !EXEMPT.has(f.id));
 
@@ -135,20 +137,24 @@ test('meaningful symbols in the finance table are explained', async () => {
   assert.deepEqual([...states].sort(), ['pst-empty', 'pst-err']);
 });
 
-/** Visible here means: no ancestor with display:none (markup or script). */
+/** Visible here means: no ancestor with display:none (markup or script).
+ * @param {HTMLElement} el
+ */
 const visible = el => {
-  for (let e = el; e; e = e.parentElement) if (e.style?.display === 'none' || e.hidden) return false;
+  for (let e = /** @type {HTMLElement | null} */ (el); e; e = e.parentElement)
+    if (e.style?.display === 'none' || e.hidden) return false;
   return true;
 };
 
 test('every visible control has a name that can be read aloud', async () => {
   const { d } = await ui();
+  /** @param {HTMLInputElement} el */
   const name = el =>
     el.getAttribute('aria-label') ||
     el.getAttribute('title') ||
     (el.getAttribute('aria-labelledby') || '')
       .split(/\s+/)
-      .map(id => d.getElementById(id)?.textContent || '')
+      .map((/** @type {string} */ id) => d.getElementById(id)?.textContent || '')
       .join(' ') ||
     [...(el.labels || [])].map(l => l.textContent).join(' ') ||
     el.textContent;

@@ -6,10 +6,10 @@ import * as minifigParts from './repository/minifigParts';
 import * as manualMinifigs from './repository/manualMinifigs';
 import type { SettingsServices } from '../settings';
 import type { HouseholdServices } from '../household';
-import type { CatalogServices } from '../catalog';
+import type { CatalogServices, BricklinkServices, CatalogPiecesServices } from '../catalog';
 import type { CatalogSyncServices } from '../catalogSync';
 import type { FinancesServices } from '../finances';
-import type { InventoryServices } from '../inventory';
+import type { InventoryServices, StorageLocationsServices } from '../inventory';
 import type { JobsServices } from '../jobQueue';
 import type { ExternalSourcesServices } from '../externalSources';
 import type { Clock } from '../infra/clock';
@@ -20,9 +20,12 @@ export interface MinifigsDependencies {
   settings: SettingsServices;
   household: HouseholdServices;
   catalog: CatalogServices;
+  catalogPieces: CatalogPiecesServices;
+  bricklink: BricklinkServices;
   catalogSync: CatalogSyncServices;
   finances: FinancesServices;
   inventory: InventoryServices;
+  storageLocations: StorageLocationsServices;
   externalSources: ExternalSourcesServices;
   jobQueue: JobsServices;
 }

@@ -49,6 +49,7 @@ test('passwords assigned by an admin only apply until the first change', {
     NEW = `vpe_neu_${P}`;
   const CHEF_PW = 'Verwalter-Passwort-17x';
   await db.run('DELETE FROM users WHERE username = ANY($1)', [[CHEF, OLD, NEW]]);
+  /** @param {string} name @param {boolean} admin */
   const put = async (name, admin) =>
     (
       await db.get(
@@ -92,15 +93,20 @@ test('passwords assigned by an admin only apply until the first change', {
   });
   const basis = `http://127.0.0.1:${port}`;
   assert.ok(
-    await until(async () => (await fetch(`${basis}/api/v2/health/live`).catch(() => null)) !== null, 60_000),
+    await until(
+      async () => (await fetch(`${basis}/api/v2/health/live`).catch(() => /** @type {null} */ (null))) !== null,
+      60_000,
+    ),
     `the server does not start:\n${log.slice(-2000)}`,
   );
 
+  /** @param {string | null} keks @param {string} path */
   const callFn = (keks, path, o = {}) =>
     fetch(basis + path, {
       ...o,
       headers: { 'content-type': 'application/json', origin: basis, ...(keks ? { cookie: keks } : {}) },
     });
+  /** @param {string} name @param {string} password @param {string} [code] */
   const signIn = async (name, password, code) => {
     const r = await callFn(null, '/api/v2/auth/login', {
       method: 'POST',
@@ -112,7 +118,10 @@ test('passwords assigned by an admin only apply until the first change', {
   };
   const chefKeks = (await signIn(CHEF, CHEF_PW, codes[0])).keks;
 
-  /** Log in, locked until the change, open after the change. */
+  /** Log in, locked until the change, open after the change.
+   * @param {string} name
+   * @param {string} taken
+   */
   async function onlyUntilToSwitch(name, taken) {
     const a = await signIn(name, taken);
     assert.equal(a.user.mustChangePassword, true, 'the sign-in reports the mandatory change');

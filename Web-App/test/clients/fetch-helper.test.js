@@ -41,9 +41,11 @@ const cert = fs.readFileSync(path.join(FIX, 'fetch-test.crt'));
 const IMAGE = Buffer.alloc(600, 0xff);
 
 let port = 0;
+/** @type {{ host?: string, path?: string, auth: string | null }[]} */
 const seen = [];
 const server = https.createServer({ key, cert }, (req, res) => {
   seen.push({ host: req.headers.host, path: req.url, auth: req.headers.authorization || null });
+  /** @param {string} target */
   const redirect = target => {
     res.writeHead(302, { Location: target });
     res.end();
@@ -88,9 +90,19 @@ const server = https.createServer({ key, cert }, (req, res) => {
 /** Every connection lands at the test server; SNI and certificate verification stay real. An IP literal
  * gets no SNI (RFC 6066), as in Node's own agent; newer Node versions refuse it. */
 class Redirector extends https.Agent {
+  /** @param {import('node:https').RequestOptions} opt @param {(err: Error | null, stream: import('node:stream').Duplex) => void} [cb] */
   createConnection(opt, cb) {
     const name = opt.servername || opt.host;
-    return tls.connect({ ...opt, host: '127.0.0.1', port, ca: cert, servername: net.isIP(name) ? '' : name }, cb);
+    return tls.connect(
+      /** @type {tls.ConnectionOptions} */ ({
+        ...opt,
+        host: '127.0.0.1',
+        port,
+        ca: cert,
+        servername: net.isIP(name ?? '') ? '' : name,
+      }),
+      /** @type {() => void} */ (cb),
+    );
   }
 }
 
@@ -110,6 +122,7 @@ test.after(() => {
   server.close();
 });
 
+/** @param {Promise<unknown>} promise */
 async function reason(promise) {
   try {
     await promise;
@@ -147,7 +160,11 @@ test('http redirect, missing and unreadable target are rejected', async () => {
 test('a foreign host is rejected', async () => {
   const prior = seen.length;
   assert.equal(await reason(fetchHttps(`${basis()}/fremd`, opt())), 'redirect');
-  assert.equal(seen.slice(prior).filter(g => g.host.startsWith('example.org')).length, 0, 'foreign host was fetched');
+  assert.equal(
+    seen.slice(prior).filter(g => (g.host ?? '').startsWith('example.org')).length,
+    0,
+    'foreign host was fetched',
+  );
 });
 
 test('a start address outside the list or without https does not go out', async () => {
@@ -173,7 +190,7 @@ test('Authorization does not stay on a host change', async () => {
     }),
   );
   assert.equal(JSON.parse(r.body.toString()).auth, null);
-  assert.equal(seen.find(g => g.path === '/wechsel').auth, 'key geheim', 'the first hop carries the key');
+  assert.equal(seen.find(g => g.path === '/wechsel')?.auth, 'key geheim', 'the first hop carries the key');
 });
 
 test('body above the limit, announced or without a length', async () => {

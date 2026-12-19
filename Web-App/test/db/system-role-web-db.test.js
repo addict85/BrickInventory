@@ -1,7 +1,7 @@
 /**
  * The web system role (migration 0119): the system context of an HTTP request is carried by a role that,
- * bypassing row security, only reaches access, administration, account settings, jobs and tables without
- * account reference; vouchers, collection, finances and copies before migrations stay with jobs.
+ * by one named policy per granted table instead of BYPASSRLS, only reaches access, administration, account
+ * settings, jobs and tables without account reference; vouchers, collection, finances and copies before migrations stay with jobs.
  * Here the list and the real web process with it alone; testServer takes it everywhere.
  *
  * Counter-checks (measured 15.11.2026, each on its own):
@@ -32,6 +32,12 @@
  *      when its system role reaches no sign-in table directly”
  *   L  (17.12.2026) in checkWebSignInTables `superuser &&` dropped (the flag lets every role through) →
  *      red in the same test
+ *   M  the web system role back to BYPASSRLS in app-role.sh → red: “… exactly these table privileges”
+ *      (bypass: true) and “row security holds for the web role …” (the stray grant sees the row)
+ *   N  the policy loop in app-role.sh left out → red: “without BYPASSRLS: exactly the granted tables …”
+ *      (no policy; systemFrameActs false)
+ *   O  `share_access_log: rows` back into WEB_TABLES → red: “… exactly these table privileges” and “… the
+ *      share log only by function” (the SELECT succeeds)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -60,7 +66,7 @@ const WITH_ALL_RIGHT = [
   ...['user_settings', 'users', 'admin_takeovers', 'webauthn_challenges'],
   ...['request_keys', 'request_proof_nonces'],
   // read-only shares: the guest is found by token or session hash (src/shares)
-  ...['shares', 'share_codes', 'share_sessions', 'share_access_log', 'share_image_grants'],
+  ...['shares', 'share_codes', 'share_sessions', 'share_image_grants'],
   // without account reference: catalog, price and image stores, run state
   ...['api_calls', 'api_cadence', 'app_logs', 'job_exclusive_locks', 'job_pauses', 'job_types'],
   ...['bl_mapping', 'catalog_cache', 'image_misses', 'image_wanted', 'run_state', 'minifig_parts_cache'],
@@ -102,6 +108,7 @@ test('Web-Systemrolle', { concurrency: 1, timeout: 180_000 }, async t => {
   }
   const access = sources.testAccess();
   t.after(() => db.pool.end().catch(() => {}));
+  /** @param {() => Promise<any>} f */
   const inWeb = f => asWebRequest({}, () => inSystemContext('Test', f));
 
   await t.test('the web system role has exactly these table privileges', async () => {
@@ -126,10 +133,19 @@ test('Web-Systemrolle', { concurrency: 1, timeout: 180_000 }, async t => {
               has_function_privilege($1, 'admin_log_cleanup()', 'EXECUTE') AS "cleanUp",
               has_function_privilege($1, 'assert_account(integer)', 'EXECUTE') AS "assert",
               has_function_privilege($1, 'account_proof_record(integer)', 'EXECUTE') AS record,
+              has_function_privilege($1, 'share_log_access(integer, text, text, integer)', 'EXECUTE') AS "shareLog",
               (SELECT rolbypassrls FROM pg_roles WHERE rolname = $1) AS bypass`,
       [WEB],
     );
-    assert.deepEqual(fn, { copies: true, num: true, cleanUp: false, assert: false, record: false, bypass: true });
+    assert.deepEqual(fn, {
+      copies: true,
+      num: true,
+      cleanUp: false,
+      assert: false,
+      record: false,
+      shareLog: true,
+      bypass: false,
+    });
     // Sessions and the second factor only through the functions of 0171, and those not for the runtime roles.
     const signIn = ['session_read(text)', 'session_write(text, json, timestamptz)', 'account_sessions(integer)'];
     signIn.push('account_sessions_end_versioned(integer, text, text, integer)', 'factor_secret(integer)');
@@ -141,6 +157,47 @@ test('Web-Systemrolle', { concurrency: 1, timeout: 180_000 }, async t => {
       assert.deepEqual(who, { web: true, app: false }, f);
     }
   });
+
+  await t.test(
+    'without BYPASSRLS: exactly the granted tables with row security carry the policy system_web',
+    async () => {
+      const tables = await db.all(
+        `SELECT c.relname AS t,
+              (has_table_privilege($1, c.oid, 'SELECT, INSERT, UPDATE, DELETE')
+                OR has_any_column_privilege($1, c.oid, 'SELECT, INSERT, UPDATE')) AS granted,
+              EXISTS (SELECT 1 FROM pg_policy p JOIN pg_roles r ON r.oid = ANY (p.polroles)
+                       WHERE p.polrelid = c.oid AND p.polname = 'system_web' AND r.rolname = $1) AS policy
+         FROM pg_class c WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p') AND c.relrowsecurity
+        ORDER BY 1`,
+        [WEB],
+      );
+      /** @param {{ t: string }[]} rows */
+      const named = rows => rows.map(row => row.t);
+      assert.ok(named(tables.filter(row => row.granted)).includes('users'), 'precondition: users is granted');
+      assert.deepEqual(named(tables.filter(row => row.policy)), named(tables.filter(row => row.granted)));
+      assert.ok(await access.systemFrameActs(), 'the web process still accepts its system frame');
+    },
+  );
+
+  await t.test(
+    'row security holds for the web role on a table granted by hand, and the share log only by function',
+    async tt => {
+      const name = `ohne_umgehung_${process.pid}`;
+      const a = (await db.get(`INSERT INTO users (username, password_hash) VALUES ($1, 'x') RETURNING id`, [name])).id;
+      tt.after(async () => {
+        await db.run(`REVOKE SELECT ON wanted FROM ${WEB}`).catch(() => {});
+        await db.run('DELETE FROM users WHERE id = $1', [a]);
+      });
+      await db.run(`INSERT INTO wanted (user_id, set_number) VALUES ($1, '10001-1')`, [a]);
+      await db.run(`GRANT SELECT ON wanted TO ${WEB}`);
+      const seen = await inWeb(() => access.get('SELECT count(*)::int AS n FROM wanted WHERE user_id = $1', [a]));
+      assert.equal(seen.n, 0, 'a stray grant opens no rows: no BYPASSRLS, no policy');
+      await assert.rejects(
+        inWeb(() => access.get('SELECT count(*)::int AS n FROM share_access_log')),
+        /permission denied/,
+      );
+    },
+  );
 
   await t.test('a web process starts only when its system role reaches no sign-in table directly', async () => {
     const { checkWebSignInTables } = _req('startup/database.js');
@@ -202,7 +259,7 @@ test('Web-Systemrolle', { concurrency: 1, timeout: 180_000 }, async t => {
       access.all(`SELECT DISTINCT user_id FROM ${name} WHERE user_id = ANY($1)`, [[a, b]]),
     );
     assert.deepEqual(
-      sees.map(row => row.user_id),
+      sees.map((/** @type {{ user_id: unknown }} */ row) => row.user_id),
       [a],
       'through the view only the own account',
     );
@@ -268,7 +325,7 @@ test('Web-Systemrolle', { concurrency: 1, timeout: 180_000 }, async t => {
     const followUp = sources
       .testServices()
       .jobQueue.registeredKinds()
-      .find(a => a.kind === 'catalog_followup');
+      .find((/** @type {{ kind: string; }} */ a) => a.kind === 'catalog_followup');
     await inSystemContext('Test', () => followUp.run({}, {}));
     assert.equal(await open(), 0, 'the job empties it');
   });
@@ -308,7 +365,7 @@ test('Web-Systemrolle', { concurrency: 1, timeout: 180_000 }, async t => {
     const ready = () =>
       fetch(`http://127.0.0.1:${port}/api/v2/health/ready`).then(
         r => r.status,
-        () => null,
+        () => /** @type {null} */ (null),
       );
     for (let i = 0; i < 80 && !/waiting until the jobs service/.test(log) && srv.exitCode === null; i++)
       await sleep(250);

@@ -1,0 +1,169 @@
+package ch.brickinventoryapp.security
+
+import android.security.keystore.KeyPermanentlyInvalidatedException
+import android.security.keystore.UserNotAuthenticatedException
+import org.junit.After
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+import java.io.File
+import java.io.IOException
+import java.util.Base64
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+
+/**
+ * Strict mode: the store key sits under a key that only works shortly after an authentication. Without one
+ * the stores report „not right now“ (IOException), never „gone“; switching needs one and leaves the
+ * mode unchanged without it; deleting the mode file does not open the strict wrapping.
+ *
+ * Counter-checks:
+ *   A  StrictVault.layer() ignores enabled() → red „turning on wraps the store key under the strict key“
+ *   B  StrictLock.open() returns null on UserNotAuthenticatedException → red „without an authentication …
+ *      not right now“ (a new key would be created and the stock dropped)
+ *   C  turnOn() keeps the flag after a failed rewrap → red „without an authentication turning on fails …“
+ *   D  StrictVault.stale() always false → red „turning off unwraps …“ (rewrap writes s1: again)
+ *   E  StrictLock.renew() removed (usable/seal only rethrow) → red „a new fingerprint renews the strict key …“
+ */
+class StrictLockTest {
+
+    private val folder = File(System.getProperty("java.io.tmpdir"), "bim-strict-${System.nanoTime()}").apply { mkdirs() }
+    private val file = File(folder, "ablage.schluessel")
+
+    @After
+    fun tearDown() {
+        folder.deleteRecursively()
+    }
+
+    /** A software AES key that throws like the Keystore while [authenticated] is false. */
+    private class FakeAuthKey : AuthBoundKey {
+        var authenticated = true
+        var invalidated = false
+        private var key: SecretKey? = null
+
+        override fun exists() = key != null
+        override fun create() {
+            invalidated = false
+            key = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
+        }
+        override fun delete() {
+            key = null
+        }
+        override fun cipher(mode: Int, iv: ByteArray?): Cipher {
+            val k = key ?: throw KeyPermanentlyInvalidatedException("gone")
+            if (invalidated) throw KeyPermanentlyInvalidatedException("new fingerprint")
+            if (!authenticated) throw UserNotAuthenticatedException("not authenticated")
+            return Cipher.getInstance("AES/GCM/NoPadding").apply {
+                if (iv == null) init(mode, k) else init(mode, k, GCMParameterSpec(128, iv))
+            }
+        }
+    }
+
+    /** Stands in for UnlockVault: readable Base64 behind a brand. */
+    private class PlainVault : TokenEncryption {
+        override fun encrypt(plaintext: String): String = "p:" + Base64.getEncoder().encodeToString(plaintext.toByteArray())
+        override fun decrypt(saved: String): String? =
+            if (saved.startsWith("p:")) String(Base64.getDecoder().decode(saved.removePrefix("p:"))) else null
+    }
+
+    private val auth = FakeAuthKey()
+    private val strict = StrictLock(File(folder, "strict_lock"), auth)
+    private fun store() = StoreKey(file, StrictVault(PlainVault(), strict))
+    private fun stored() = file.readText()
+
+    @Test
+    fun `turning on wraps the store key under the strict key, the same key stays readable`() {
+        val before = store().fetch()
+        strict.turnOn(store())
+        assertTrue("strict wrapping on disk", stored().startsWith(StrictLock.PREFIX))
+        assertArrayEquals(before, store().fetch())
+        assertFalse(store().newCreated)
+    }
+
+    @Test
+    fun `without an authentication the store key is not right now, never gone`() {
+        val before = store().fetch()
+        strict.turnOn(store())
+        auth.authenticated = false
+        assertTrue("DeviceLock reports locked", strict.locked())
+        try {
+            store().fetch()
+            fail("must wait for an authentication")
+        } catch (_: IOException) {
+            // expected: the outbox retries
+        }
+        assertTrue("nothing rewritten while waiting", stored().startsWith(StrictLock.PREFIX))
+        auth.authenticated = true
+        assertFalse(strict.locked())
+        assertArrayEquals(before, store().fetch())
+    }
+
+    @Test
+    fun `without an authentication turning on fails and the mode stays off`() {
+        val before = store().fetch()
+        auth.authenticated = false
+        try {
+            strict.turnOn(store())
+            fail("turning on needs an authentication")
+        } catch (_: IOException) {
+            // expected
+        }
+        assertFalse(strict.enabled())
+        assertFalse(stored().startsWith(StrictLock.PREFIX))
+        assertArrayEquals(before, store().fetch())
+    }
+
+    @Test
+    fun `turning off unwraps, and deleting the mode file alone opens nothing`() {
+        val before = store().fetch()
+        strict.turnOn(store())
+        File(folder, "strict_lock").delete()
+        auth.authenticated = false
+        try {
+            store().fetch()
+            fail("the strict wrapping still needs an authentication")
+        } catch (_: IOException) {
+            // expected
+        }
+        File(folder, "strict_lock").writeText("1")
+        auth.authenticated = true
+        strict.turnOff(store())
+        assertFalse(strict.enabled())
+        assertFalse(auth.exists())
+        assertFalse(stored().startsWith(StrictLock.PREFIX))
+        auth.authenticated = false
+        assertArrayEquals("off, the key opens without an authentication", before, store().fetch())
+    }
+
+    @Test
+    fun `an invalidated strict key counts as gone and starts a new store key`() {
+        val before = store().fetch()
+        strict.turnOn(store())
+        auth.delete()
+        auth.create()
+        val after = store()
+        val now = after.fetch()
+        assertTrue(after.newCreated)
+        assertFalse(before.contentEquals(now))
+    }
+
+    @Test
+    fun `a new fingerprint renews the strict key, the old stock is gone and the mode stays on`() {
+        val before = store().fetch()
+        strict.turnOn(store())
+        auth.invalidated = true
+        assertTrue("locked until the next authentication", strict.locked())
+        assertFalse("renewed", auth.invalidated)
+        val after = store()
+        val now = after.fetch()
+        assertTrue(after.newCreated)
+        assertFalse(before.contentEquals(now))
+        assertTrue(strict.enabled())
+        assertTrue("sealed under the new key", stored().startsWith(StrictLock.PREFIX))
+        assertArrayEquals(now, store().fetch())
+    }
+}

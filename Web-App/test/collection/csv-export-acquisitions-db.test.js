@@ -23,14 +23,15 @@ test.after(async () => {
   await db.pool.end().catch(() => {});
 });
 
-/** CSV text → lines as objects (the header determines the names). */
+/** CSV text → lines as objects (the header determines the names).
+ * @param {string} csv @returns {Record<string, string>[]} */
 function lines(csv) {
   const [head, ...rest] = csv
     .trim()
     .split('\n')
-    .map(line => line.replace(/\r$/, ''));
+    .map((/** @type {string} */ line) => line.replace(/\r$/, ''));
   const names = head.split(',');
-  return rest.filter(Boolean).map(line => {
+  return rest.filter(Boolean).map((/** @type {string} */ line) => {
     const values = line.split(',');
     return Object.fromEntries(names.map((n, i) => [n, (values[i] ?? '').replace(/^"|"$/g, '')]));
   });
@@ -59,6 +60,7 @@ test('sets export: one row per acquisition, without an acquisition the set row',
 
     const csv = await require('../helpers/sources').areaPage('sets').setsAsCsv(uid);
     const r = lines(csv);
+    /** @param {string} sn */
     const per = sn => r.filter(x => x.set_number === sn);
 
     assert.equal(r.length, 5, `5 rows expected (1+2+1+1), got ${r.length}:\n${csv}`);
@@ -162,10 +164,10 @@ test('minifigures export: the same rule, the same single query', { concurrency: 
   try {
     // fig-a  without entry         → minifigure line
     // fig-b  entry without price   → empty field
-    for (const [nr, name] of [
+    for (const [nr, name] of /** @type {[string, string, number][]} */ ([
       ['fig-a', 'Aaa', 2],
       ['fig-b', 'Bbb', 1],
-    ]) {
+    ])) {
       // Since migration 0034 the name is in the catalog — and it is not
       // incidental here: the export sorts by it.
       await db.run(
@@ -196,6 +198,7 @@ test('minifigures export: the same rule, the same single query', { concurrency: 
     assert.equal(r.length, 2, `2 rows expected, got ${r.length}:\n${csv}`);
 
     const a = r.find(x => x.fig_number === 'fig-a');
+    assert.ok(a);
     // For a MANUAL item the item count is the sum of the entries,
     // so 0 without an entry. The line still stays in the export (it is in the
     // stock) — exactly this distinction is what the case records, as in the set export.
@@ -203,6 +206,7 @@ test('minifigures export: the same rule, the same single query', { concurrency: 
     assert.equal(a.acquired_at, '', 'no date without an acquisition');
 
     const b = r.find(x => x.fig_number === 'fig-b');
+    assert.ok(b);
     assert.equal(b.unit_price, '', 'an acquisition without a price must export empty — not as 0');
     // Since migration 0047 the condition is mandatory; what is checked is that it gets through.
     assert.equal(b.condition, 'U');
@@ -235,11 +239,11 @@ test('parts export: the same rule, the same single query', { concurrency: 1 }, a
     // 3001 / color 4   two entries           → two lines, oldest first
     // 3001 / color 1   NO entry              → parts line, not the one of color 4
     // 3002 / color 0   entry without price   → empty field
-    for (const [nr, color, colorName] of [
+    for (const [nr, color, colorName] of /** @type {[string, number, string][]} */ ([
       ['3001', 4, 'Rot'],
       ['3001', 1, 'Blau'],
       ['3002', 0, ''],
-    ]) {
+    ])) {
       // Name and color label into the catalogs (migration 0034). Both
       // appear in the export column color_name or in the sorting.
       await db.run(
@@ -292,6 +296,7 @@ test('parts export: the same rule, the same single query', { concurrency: 1 }, a
     assert.match(rot[0].acquired_at, /^\d{4}-\d{2}-\d{2}$/, 'acquisitions carry their date');
 
     const withoutPrice = r.find(x => x.part_number === '3002');
+    assert.ok(withoutPrice);
     assert.equal(withoutPrice.unit_price, '', 'an acquisition without a price must export empty — not as 0');
     assert.equal(withoutPrice.condition, 'U');
 

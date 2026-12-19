@@ -50,6 +50,7 @@ const WITHOUT_KEY = new Map([
   ['user_sessions.user_id', 'Aus sess abgeleitet (0170); removeAccount löscht die Sitzungen selbst'],
 ]);
 
+/** @param {import('../helpers/db').TestDb} db */
 async function schemaImage(db) {
   const columns = await db.all(`SELECT table_name, column_name, data_type, is_nullable, column_default
                                   FROM information_schema.columns WHERE table_schema = 'public'

@@ -43,18 +43,20 @@ test('queries next to a transaction', { concurrency: 1 }, async t => {
   }
   t.after(() => db.pool.end());
   assert.notEqual(db.systemPool, db.pool, 'without its own system pool the test checked nothing');
-  const account = f => asRequest({ tokenUserId: 1 }, f);
+  const account = (/** @type {() => Promise<unknown>} */ f) => asRequest({ tokenUserId: 1 }, f);
 
   await t.test('system frame within an account transaction is rejected', async () => {
     await account(() =>
-      db.transaction(async tx => {
+      db.transaction(async (/** @type {import('../helpers/db').TestTx} */ tx) => {
         const owned = (await tx.get(PID)).p;
         await assert.rejects(
           inSystemContext('probe', () => db.get(PID)),
           e => e instanceof mod.SecondConnectionInTransaction && /before the transaction/.test(String(e)),
         );
         await assert.rejects(
-          inSystemContext('probe', () => db.transaction(inner => inner.get(PID))),
+          inSystemContext('probe', () =>
+            db.transaction((/** @type {import('../helpers/db').TestTx} */ inner) => inner.get(PID)),
+          ),
           mod.SecondConnectionInTransaction,
         );
         assert.equal((await tx.get(PID)).p, owned, 'the transaction stays usable');
@@ -75,7 +77,7 @@ test('queries next to a transaction', { concurrency: 1 }, async t => {
 
   await t.test('frame chosen before the transaction: everything goes via tx, the unbound access throws', async () => {
     await inSystemContext('probe', () =>
-      db.transaction(async tx => {
+      db.transaction(async (/** @type {import('../helpers/db').TestTx} */ tx) => {
         const owned = (await tx.get(PID)).p;
         await assert.rejects(db.get(PID), mod.UnboundQuery);
         assert.equal((await tx.get(PID)).p, owned);

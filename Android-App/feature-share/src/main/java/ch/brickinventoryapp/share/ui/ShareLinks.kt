@@ -6,7 +6,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /** A share link on its way from the arriving intent to its code step. */
-public data class PendingShareLink(val host: String, val token: String, val fp: String?)
+public data class PendingShareLink(val host: String, val token: String, val fp: String?, val handoff: Boolean = false)
 
 /**
  * Hands a share link to its code step in memory only. A route is saved with the back stack, which Android may

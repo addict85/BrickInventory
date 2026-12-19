@@ -43,7 +43,9 @@ test('missed signals are caught up when connecting', { concurrency: 1 }, async t
     await pgNotify.close();
   });
   const CHANNEL = `ae_probe_${process.pid}`;
+  /** @type {(string | null)[]} */
   const received = [];
+  /** @param {number} n */
   const waitOn = n => until(() => received.length >= n, 5000);
 
   assert.throws(
@@ -85,6 +87,7 @@ test('when sending, channel and payload are bound, not inserted', { concurrency:
   const pgNotify = testAccess().notification;
   t.after(() => pgNotify.close());
   const CHANNEL = `bind_probe_${process.pid}`;
+  /** @type {string[]} */
   const got = [];
   pgNotify.listen(CHANNEL, payload => {
     if (payload != null) got.push(payload);
@@ -106,15 +109,20 @@ test('own connection, with capped reconnect', async t => {
       s.close(() => r(port));
     });
   });
+  /** @type {number[]} */
   const waits = [];
   const realTimeout = globalThis.setTimeout;
-  t.mock.method(globalThis, 'setTimeout', (fn, ms, ...rest) => {
-    if (ms >= 1000 && waits.length < 8) {
-      waits.push(ms);
-      return realTimeout(fn, 0, ...rest);
-    }
-    return realTimeout(fn, ms, ...rest);
-  });
+  t.mock.method(
+    globalThis,
+    'setTimeout',
+    (/** @type {() => void} */ fn, /** @type {number} */ ms, /** @type {unknown[]} */ ...rest) => {
+      if (ms >= 1000 && waits.length < 8) {
+        waits.push(ms);
+        return realTimeout(fn, 0, ...rest);
+      }
+      return realTimeout(fn, ms, ...rest);
+    },
+  );
   t.mock.method(console, 'error', () => {});
   const n = new Notification({ host: '127.0.0.1', port: closed, user: 'x', database: 'x' }, async () => {});
   t.after(() => n.close());

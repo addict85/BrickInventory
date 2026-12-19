@@ -101,6 +101,7 @@ test('dark mode: no light surfaces, readable text', { concurrency: 1, timeout: 6
     await b.evaluate(`document.documentElement.setAttribute('data-theme', '${design}');
       document.documentElement.setAttribute('data-dark', ''); true`);
     const findings = { surfaces: new Set(), texts: new Set() };
+    /** @param {string} where */
     const collect = async where => {
       // If the login mask is shown, the rest would measure only it; then name the cause.
       if (await b.evaluate(`getComputedStyle(document.getElementById('app')).display === 'none'`))

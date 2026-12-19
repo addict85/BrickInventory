@@ -13,7 +13,7 @@ import ch.brickinventoryapp.auth.StepGuard
  * factor an administrator must set up. The area fetches its own ViewModels, so the app only says when they apply.
  */
 @Composable
-public fun MandatoryForms(
+public fun MandatoryFormsRoute(
     startPassword: Boolean,
     factorRequired: Boolean,
     onFactorConfigured: () -> Unit,
@@ -21,29 +21,42 @@ public fun MandatoryForms(
     guard: StepGuard,
 ) {
     if (startPassword) {
-        val profile = hiltViewModel<ProfileViewModel>()
-        val accountUiState by profile.accountState.collectAsStateWithLifecycle()
-        StartPasswordMask(
-            accountUiState = accountUiState,
-            onReplace = { old, newValue, code -> profile.changePassword(old, newValue, code) },
-            onLogout = onLogout,
-        )
+        StartPasswordRoute(onLogout)
     } else if (factorRequired) {
-        val factor = hiltViewModel<SecondFactorViewModel>()
-        val factorState by factor.secondFactorState.collectAsStateWithLifecycle()
-        SecondFactorRequiredMask(
-            uiState = factorState,
-            onSetUp = factor::setUpSecondFactorOne,
-            onConfirm = factor::confirmSecondFactor,
-            onNext = {
-                factor.secondFactorBack()
-                onFactorConfigured()
-            },
-            onLogout = {
-                factor.secondFactorBack()
-                onLogout()
-            },
-            guard = guard,
-        )
+        SecondFactorRequiredRoute(onFactorConfigured, onLogout, guard)
     }
+}
+
+@Composable
+private fun StartPasswordRoute(onLogout: () -> Unit, profile: ProfileViewModel = hiltViewModel()) {
+    val accountUiState by profile.accountState.collectAsStateWithLifecycle()
+    StartPasswordMask(
+        accountUiState = accountUiState,
+        onReplace = { old, newValue, code -> profile.changePassword(old, newValue, code) },
+        onLogout = onLogout,
+    )
+}
+
+@Composable
+private fun SecondFactorRequiredRoute(
+    onFactorConfigured: () -> Unit,
+    onLogout: () -> Unit,
+    guard: StepGuard,
+    factor: SecondFactorViewModel = hiltViewModel(),
+) {
+    val factorState by factor.secondFactorState.collectAsStateWithLifecycle()
+    SecondFactorRequiredMask(
+        uiState = factorState,
+        onSetUp = factor::setUpSecondFactorOne,
+        onConfirm = factor::confirmSecondFactor,
+        onNext = {
+            factor.secondFactorBack()
+            onFactorConfigured()
+        },
+        onLogout = {
+            factor.secondFactorBack()
+            onLogout()
+        },
+        guard = guard,
+    )
 }

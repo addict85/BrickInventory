@@ -53,8 +53,8 @@ test('manual entries are checked by the contract once', { concurrency: 1 }, asyn
     await db.pool.end().catch(() => {});
   });
   testSources(t, {
-    lookupPart: async () => null,
-    getMinifigInfo: async () => null,
+    lookupPart: async () => /** @type {null} */ (null),
+    getMinifigInfo: async () => /** @type {null} */ (null),
     bricklinkRequest: async () => ({ avg_price: '0', qty_avg_price: '0', total_quantity: '0' }),
   });
   const { base } = testServer(_req, { session: { userId: uid, username: name }, t });

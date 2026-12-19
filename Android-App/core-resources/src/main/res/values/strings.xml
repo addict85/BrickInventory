@@ -62,15 +62,15 @@
     <string name="login_passkey">Sign in with a passkey</string>
     <string name="login_passkey_instead_of_code">Use a passkey instead of the code</string>
     <string name="login_passkey_none">There is no passkey for this server on this device.</string>
-    <string name="login_passkey_error">The passkey could not be requested.</string>
+    <string name="login_passkey_error">The passkey could not be requested. Please try again or sign in with your password.</string>
     <string name="login_passkey_error_reason">The passkey could not be requested (%1$s).</string>
-    <string name="login_passkey_error_domain">Android did not confirm this app for the server, so it does not hand out the passkey. On the server, PASSKEY_ANDROID_CERTIFICATES must contain the fingerprint of the app signing key (%1$s).</string>
+    <string name="login_passkey_error_domain">Android did not confirm this app for your server, so it does not hand out the passkey. Sign in with your password and ask the administrator to approve the app on the server (reason: %1$s).</string>
     <string name="login_passkey_rpid_missing">The server did not say which domain the passkey belongs to. Cancelled for your security; sign in with your password.</string>
     <string name="login_passkey_rpid_foreign">The server asks for a passkey for a domain other than %1$s. Cancelled for your security: check the server address or sign in with your password.</string>
     <string name="settings_user_ca">Trust user-installed certificate authorities (risk)</string>
     <string name="settings_user_ca_hint">Only for the connection to your server. Risk: an authority installed by a user – for example by your employer or by malware – can issue certificates for any server and so read the traffic. Only turn this on if you installed the authority yourself for your server.</string>
     <string name="user_ca_question_title">Trust user-installed authorities?</string>
-    <string name="user_ca_question_text">The app will then also accept certificates for your server that were issued by a certificate authority a user installed.\n\nSuch an authority may come from your employer, a network administrator or malware. Whoever controls it can read and change the traffic, including your password and sign-in token. The only remaining protection is comparing the fingerprint with the web app.\n\nUpdates from GitHub are still checked against the system authorities only.\n\nOnly turn this on if you installed the authority yourself for your server.</string>
+    <string name="user_ca_question_text">The app will then also accept certificates for your server that were issued by a certificate authority a user installed.\n\nSuch an authority may come from your employer, a network administrator or malware. Whoever controls it can read and change the traffic, including your password and sign-in token. The only remaining protection is comparing the fingerprint with the web app.\n\nOnly turn this on if you installed the authority yourself for your server.</string>
     <string name="user_ca_question_yes">Turn on anyway</string>
     <string name="setup_qr_title">Use this server?</string>
     <string name="setup_qr_target">The QR code points to this server:</string>
@@ -92,7 +92,7 @@
     <string name="csv_import_done">Import complete</string>
 
     <!-- ══════════════ Portfolio chart ══════════════ -->
-    <string name="chart_portfolio_value">Collection value</string>
+    <string name="chart_portfolio_value">Market value of the collection</string>
     <string name="chart_summary">Collection value, %1$s to %2$s: from %3$s to %4$s, change %5$s</string>
     <string name="chart_summary_no_change">Collection value, %1$s to %2$s: from %3$s to %4$s</string>
     <string name="price_chart_summary">Price history %1$s, %2$s to %3$s: from %4$s to %5$s, lowest %6$s, highest %7$s</string>
@@ -158,6 +158,12 @@
     <string name="gallery_search_placeholder">Search…</string>
     <string name="gallery_no_sets">No sets yet</string>
     <string name="gallery_empty_hint">Add your first set – type its number or scan the barcode on the box.</string>
+    <string name="first_steps_title">First steps</string>
+    <string name="first_steps_key">Enter the Rebrickable key so the server can look up sets and parts</string>
+    <string name="first_steps_key_where">In the web app under More → Server administration → Rebrickable.</string>
+    <string name="first_steps_first_set">Add your first set</string>
+    <string name="first_steps_pair">Pair the Android app</string>
+    <string name="first_steps_done">done</string>
     <string name="gallery_add_first">Add your first set</string>
     <string name="gallery_no_results">No results for “%1$s”</string>
     <string name="gallery_quantity_badge">×%1$d</string>
@@ -325,7 +331,7 @@
         <item quantity="one">%1$d distinct</item>
         <item quantity="other">%1$d distinct</item>
     </plurals>
-    <string name="partslist_owned_error">Could not load your inventory.</string>
+    <string name="partslist_owned_error">Could not load your inventory. Please try again.</string>
     <string name="partslist_empty_hint">Enter a set number and tap “Create build list”. Once you have typed one, the plus in the field adds more sets — for rebuilding or ordering what is missing.</string>
     <string name="partslist_empty_title">No build list yet</string>
     <string name="partslist_no_color">(No color)</string>
@@ -722,7 +728,7 @@
     <string name="err_session_expired">Session expired — please sign in again</string>
     <string name="err_plaintext">The server address is unencrypted (http). The app only connects via https – please enter the https address under “Change server” or scan the QR code again.</string>
     <string name="err_cancelled">The server declined the request.</string>
-    <string name="err_unknown">Something went wrong</string>
+    <string name="err_unknown">Something went wrong. Please try again.</string>
     <string name="err_upload_running">An upload of this kind is already running for this account. Please wait until it has finished.</string>
     <string name="err_too_many_connections">Too many open connections for this account. Please close other windows or devices and try again shortly.</string>
     <string name="err_pdf_too_many_pages">The PDF has too many pages. Please split it into smaller files.</string>
@@ -909,7 +915,7 @@
 
     <!-- ══════════════ ViewModel messages ══════════════ -->
     <string name="err_set_not_found">Set not found</string>
-    <string name="pdfexp_server_error">The server could not create the PDF</string>
+    <string name="pdfexp_server_error">The server could not create the PDF. Please try again later.</string>
     <string name="pdfexp_http_error">The server could not deliver the PDF. Please try again later. (Code %1$d)</string>
 
 
@@ -981,6 +987,8 @@
     <string name="app_lock_locked">BrickInventory is locked</string>
     <string name="app_lock_new_key">The app lock has a new key, for example because a fingerprint was added. Unlock once with your PIN, pattern or password; after that your fingerprint works again.</string>
     <string name="app_lock_unlock">Unlock</string>
+    <string name="app_lock_strict">Lock the data too</string>
+    <string name="app_lock_strict_hint">Strict: the data on this phone opens only after your fingerprint or screen lock, not just the screen. Sending changes and the widget wait until you unlock again.</string>
     <string name="step_without_lock_title">No screen lock</string>
     <string name="step_without_lock_text">This step (%1$s) normally asks for the screen lock, but this device has none. Anyone holding the phone can reach voucher PINs, recovery codes and administration. Set up a lock under Settings → Security.</string>
     <string name="step_without_lock_next">Continue unprotected</string>
@@ -1063,7 +1071,7 @@
     <string name="setup_legacy_stock_step_address">Or enter your server\'s https address below, e.g. https://brick.fritz.box.</string>
     <string name="setup_legacy_stock_after">Then sign in once more.</string>
     <string name="setup_legacy_stock_title">Encrypted connections only</string>
-    <string name="setup_qr_plaintext_declined">This QR code names an unencrypted address (http). The app only connects via https: switch the server to https (README, “HTTPS with your own CA”) and create the code again.</string>
+    <string name="setup_qr_plaintext_declined">This QR code names an unencrypted address (http). The app only connects via https. Ask the administrator to switch the server to https, then create the code again.</string>
     <string name="setup_url_unreadable">This address cannot be read. Example: https://brick.fritz.box</string>
     <string name="setup_plaintext_declined">http is not supported. Please enter the server\'s https address.</string>
     <string name="settings_system_colors">Colours from the wallpaper</string>
@@ -1112,13 +1120,21 @@
     <string name="setup_qr_pin_changed">This code names a different certificate than the one confirmed for this server. Continue only if you changed the server yourself – the web app then shows the new check code in the menu under your name → Android app → Server certificate. Type it below.</string>
     <string name="setup_qr_pin_adopt">Accept the new certificate and sign in</string>
     <string name="setup_qr_pin_switch_declined">The QR code names a different certificate than the confirmed one. Nothing was changed.</string>
-    <string name="setup_qr_pin_type">The code also names the certificate of your own authority. From then on the app would trust only this key for this address – but a code from someone else could name theirs just the same. So, to be safe: open the web app on a computer, choose the menu under your name → Android app → Server certificate and type the check code (32 characters) below.</string>
-    <string name="setup_qr_pin_type_declined">Without the check code from the web app, the certificate from the QR code is not accepted. Nothing was sent.</string>
+    <string name="setup_qr_pin_type">The code also names the certificate of your own authority. From then on the app would trust only this key for this address – but a code from someone else could name theirs just the same. So compare it with the web app once:</string>
+    <string name="setup_qr_pin_type_declined">Without the comparison with the web app, the certificate from the QR code is not accepted. Nothing was sent.</string>
+    <string name="setup_qr_compare_nonce">1. In the web app below the QR code, enter this number and tap “Show comparison code”:</string>
+    <string name="setup_qr_compare_code">2. Does the web app show this comparison code?</string>
+    <string name="setup_qr_compare_yes">Matches</string>
+    <string name="setup_qr_compare_no">Does not match</string>
+    <string name="setup_qr_compare_done">Compared: the key belongs to your server.</string>
+    <string name="setup_qr_compare_refused">The codes differ: this QR code may not come from your server. Nothing was sent. Create a new code in the web app and scan it there.</string>
+    <string name="setup_qr_type_instead">Type the 32-character check code instead</string>
     <string name="common_load_failed">Could not be loaded</string>
     <string name="common_retry">Try again</string>
     <string name="common_no_results">Nothing found</string>
     <string name="common_no_results_hint">Loosen the search or the filter.</string>
     <string name="cd_set_delete">Delete %1$s</string>
+    <string name="set_detail_menu_cd">More actions for %1$s</string>
     <string name="settings_light_fixed">This colour scheme is always dark; light/dark has no effect here.</string>
     <string name="vouchers_cd_menu">Actions for voucher %1$s</string>
     <string name="vouchers_menu_balance">Check balance with LEGO</string>
@@ -1169,7 +1185,7 @@
     <string name="error_offline_text">Check Wi-Fi or mobile data, then try again.</string>
     <string name="error_offline_title">No connection to the server</string>
     <string name="widget_title">Collection</string>
-    <string name="widget_value">Value</string>
+    <string name="widget_value">Market value</string>
     <string name="widget_today">Today</string>
     <string name="widget_total">Total</string>
     <string name="widget_empty">Open the app once to load the figures.</string>
@@ -1640,7 +1656,7 @@
     <string name="shares_subtitle">Show people without an account parts of your collection – view only.</string>
     <string name="shares_new_title">Invite a person</string>
     <string name="shares_intro">Invite a person by email. They open the link, get a code at this address the first time they open it on a device, and then see the chosen areas. They cannot change anything; vouchers are never included.</string>
-    <string name="shares_mail_missing">Shares need email delivery: the code for the first opening goes to the invited person by email. An administrator enters the mail server under Settings → Email (and sets APP_BASE_URL).</string>
+    <string name="shares_mail_missing">Shares need email delivery: the code for the first opening goes to the invited person by email. Ask the administrator to set up email delivery on the server.</string>
     <string name="shares_email">Email address</string>
     <string name="shares_invitee_name">Their name</string>
     <string name="shares_owner_name">Your name in the invitation</string>

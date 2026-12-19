@@ -44,7 +44,10 @@ const good = {
 const files = _req('src/vouchers/voucherFiles.js');
 const { keySwitch } = _req('startup/database.js');
 
-/** Switch keys, like a restart with a different environment. */
+/** Switch keys, like a restart with a different environment.
+ * @param {string} current
+ * @param {string | null} previous
+ */
 function key(current, previous) {
   environment({ DATA_KEY: current });
   if (previous) environment({ DATA_KEY_ALT: previous });

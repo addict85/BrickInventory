@@ -23,7 +23,7 @@ const SET = {
   quantity: 1,
   conditions: ['N'],
   added_at: '2026-11-01T10:00:00Z',
-  instructions: [],
+  instructions: /** @type {unknown[]} */ ([]),
 };
 
 /** Opens the set detail and waits for the expected empty text of the instructions.

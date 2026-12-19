@@ -26,6 +26,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { openUi, view, waitFor } = require('../helpers/ui');
 
+/** @param {number} id */
 const share = (id, o = {}) => ({
   id,
   email: `gast${id}@example.org`,
@@ -36,18 +37,18 @@ const share = (id, o = {}) => ({
   language: 'de',
   created_at: '2026-12-01T10:00:00Z',
   expires_at: '2027-03-01T10:00:00Z',
-  revoked_at: null,
-  last_opened_at: null,
+  revoked_at: /** @type {null} */ (null),
+  last_opened_at: /** @type {null} */ (null),
   status: 'active',
   devices: 1,
-  recent: [],
+  recent: /** @type {unknown[]} */ ([]),
   ...o,
 });
 
 /** @param {object} answers @param {{ mail?: boolean, shares?: object[] }} [o] */
 async function shares(answers, o = {}) {
   const ui = await openUi({
-    '/v2/shares': (_u, req) =>
+    '/v2/shares': (/** @type {string} */ _u, /** @type {import('../helpers/ui').UiRequest} */ req) =>
       req.method === 'POST'
         ? { success: true, share: share(9) }
         : { success: true, mail_ready: o.mail ?? true, shares: o.shares ?? [] },
@@ -58,7 +59,7 @@ async function shares(answers, o = {}) {
   return ui;
 }
 
-const toasts = d => d.getElementById('toasts').textContent;
+const toasts = (/** @type {import('../helpers/ui').UiDocument} */ d) => d.getElementById('toasts').textContent;
 
 test('without mail the form is locked and says why', async () => {
   const { w, d } = await shares({}, { mail: false });
@@ -92,7 +93,11 @@ test('a new share needs address, name and a view', async () => {
     d.getElementById('share-days').value = '30';
     invite();
     assert.ok(await waitFor(() => toasts(d).includes('Einladung an ben@example.org verschickt.')), toasts(d));
-    const sent = JSON.parse(calls.find(c => c.method === 'POST' && c.url.endsWith('/v2/shares')).body);
+    const sent = JSON.parse(
+      /** @type {import('../helpers/ui').UiCall} */ (
+        calls.find(c => c.method === 'POST' && c.url.endsWith('/v2/shares'))
+      ).body,
+    );
     assert.equal(sent.email, 'ben@example.org');
     assert.equal(sent.invitee_name, 'Ben');
     assert.equal(sent.owner_name, 'Anna');
@@ -149,10 +154,10 @@ test('purchase prices only with finances', async () => {
 
 test('a refused address stands at its field', async () => {
   const { w, d } = await shares({
-    '/v2/shares': (_u, req) =>
+    '/v2/shares': (/** @type {string} */ _u, /** @type {import('../helpers/ui').UiRequest} */ req) =>
       req.method === 'POST'
         ? { $status: 400, success: false, code: 'share_email_invalid', error: 'Diese Adresse geht nicht.' }
-        : { success: true, mail_ready: true, shares: [] },
+        : { success: true, mail_ready: true, shares: /** @type {unknown[]} */ ([]) },
   });
   try {
     d.getElementById('share-email').value = 'kaputt@';

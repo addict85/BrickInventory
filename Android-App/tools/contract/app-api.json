@@ -3103,6 +3103,16 @@
           ]
         },
         {
+          "name": "redeemShareHandoff",
+          "route": "POST /api/v2/share/handoff/redeem",
+          "params": [
+            {
+              "in": "body",
+              "name": "body"
+            }
+          ]
+        },
+        {
           "name": "confirmShare",
           "route": "POST /api/v2/share/confirm",
           "params": [

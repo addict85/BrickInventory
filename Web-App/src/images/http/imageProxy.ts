@@ -3,7 +3,7 @@
  * The fetch is done by clients/imageCdn.ts; cache, throttle and response live here. */
 import { log } from '../../infra/log';
 import path from 'node:path';
-import { APP_ROOT, PUBLIC_DIR, SET_IMAGES_DIR } from '../../infra/appPaths';
+import { APP_ROOT, WEB_DIR, SET_IMAGES_DIR } from '../../infra/appPaths';
 import fs from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { processWide } from '../../infra/processWide';
@@ -23,11 +23,12 @@ import { IMAGE_HEADERS, IMAGE_HEADERS_WITHOUT_REFERER } from '../../externalSour
 import zlib from 'node:zlib';
 import { setImageComplete } from '../setImages';
 import { urlOrNull } from '../../infra/validate';
-import type { ImagesServices } from '../area';
+import type { ImageMissesServices, ImagesServices } from '../area';
 
 /** What the proxy needs from the application: catalog (cache, preview, reservation) and account (login, tick). */
 export interface ImageServices {
   images: ImagesServices;
+  imageMisses: ImageMissesServices;
   account: AccountServices;
 }
 /** 20 MB, because large set images would otherwise never land in memory completely. */
@@ -41,7 +42,7 @@ function sendPlaceholder(res: Response) {
   // Once from disk: a few hundred bytes, needed dozens of times while paging.
   const placeholder = processWide('placeholderImage', () => {
     try {
-      return fs.readFileSync(path.join(PUBLIC_DIR, 'assets', 'set-placeholder.svg'));
+      return fs.readFileSync(path.join(WEB_DIR, 'assets', 'set-placeholder.svg'));
     } catch (e) {
       // Exception: without a readable placeholder the proxy answers 404; the image really is missing.
       reportError('image-proxy:placeholder', e);
@@ -106,7 +107,7 @@ async function fromCdn(
 /** Remember ONLY 404: with a tile wall, 403 is often just throttling. 404 is information,
  * not an error: as `error` it would clog the log. */
 function noteCdnRefusal(d: ImageServices, status: number, url: string, cacheKey: string): void {
-  if (status === 404) d.images.rememberMissing(cacheKey);
+  if (status === 404) d.imageMisses.rememberMissing(cacheKey);
   if (status === 404) imgProxyFailures.notFound++;
   else imgProxyFailures.other++;
   imgProxyFailures.lastError = `HTTP ${status} — ${url}`;
@@ -340,8 +341,8 @@ export async function passThroughImage(d: ImageServices, req: Request, res: Resp
   if (!originalMissing && (await fromCache())) return;
 
   // The flag (one hour) spares the CDN the question on every page view.
-  if (d.images.isKnownMissing(cacheKey) && (await spare())) return;
-  if (d.images.isKnownMissing(cacheKey)) return sendPlaceholder(res);
+  if (d.imageMisses.isKnownMissing(cacheKey) && (await spare())) return;
+  if (d.imageMisses.isKnownMissing(cacheKey)) return sendPlaceholder(res);
 
   const release = await queueForCdnFetch(proxyUserId);
   if (!release) {

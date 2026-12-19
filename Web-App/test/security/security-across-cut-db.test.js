@@ -31,9 +31,10 @@
  *      “the session cookie is httpOnly and SameSite=Strict”
  *   K  (17.12.2026) the globalThrottled() query removed in tryRegistration() → red: “above the server-wide
  *      budget a taken name sends no mail …” (the eleventh mail goes out)
- *   L  (17.12.2026) the budget branch returns false instead of the sent answer → red: the same test
- *      (the bodies differ)
  *   M  (17.12.2026) mailbox() keeps the `+tag` in targetThrottled() → red: “a +tag is the same mailbox …”
+ *   N  tryRegistration() awaits the mail again → red: “the registration answers after its padded time …”
+ *      (the hanging mail server holds the answer); REGISTRATION_MIN_MS set to 0 → red: the same test (before
+ *      the padding)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -56,7 +57,7 @@ const { mailFake, enterMailServer } = require('../helpers/mail-fake');
 const sent = mailFake();
 const db = testData();
 const bcrypt = require(path.join(ROOT, 'node_modules', 'bcryptjs'));
-const { sleep } = require('../helpers/time');
+const { sleep, until } = require('../helpers/time');
 const freePort = () =>
   new Promise(r => {
     const s = net.createServer().listen(0, () => {
@@ -116,13 +117,18 @@ test('security across the board', { concurrency: 1, timeout: 180_000 }, async t 
     if (srv.exitCode === null && srv.signalCode === null) srv.kill('SIGKILL');
   });
   const basis = `http://127.0.0.1:${port}`;
-  for (let i = 0; i < 240 && (await fetch(`${basis}/api/v2/health/live`).catch(() => null)) === null; i++)
+  for (
+    let i = 0;
+    i < 240 && (await fetch(`${basis}/api/v2/health/live`).catch(() => /** @type {null} */ (null))) === null;
+    i++
+  )
     await sleep(250);
 
   await t.test('every response carries the security headers', async () => {
     for (const path of ['/', '/api/v2/health/live', '/api/v2/gibt-es-nicht']) {
       const r = await fetch(basis + path);
       await r.arrayBuffer();
+      /** @param {string} n */
       const k = n => r.headers.get(n);
       assert.equal(k('x-powered-by'), null, path);
       assert.match(k('content-security-policy'), /script-src 'self';/, path);
@@ -204,6 +210,7 @@ test('security across the board', { concurrency: 1, timeout: 180_000 }, async t 
 
   await t.test('a taken address responds like a new one', async () => {
     const { base } = testServer(_req, { t });
+    /** @param {string} username @param {string} email */
     const register = (username, email) =>
       fetch(`${base}/api/v2/auth/register`, {
         method: 'POST',
@@ -213,10 +220,7 @@ test('security across the board', { concurrency: 1, timeout: 180_000 }, async t 
     const taken = await register(NEW, MAIL.toUpperCase());
     assert.equal(taken.status, 200, JSON.stringify(taken.body));
     assert.equal(await db.get('SELECT id FROM users WHERE username = $1', [NEW]), undefined, 'account created');
-    assert.ok(
-      sent.some(m => m.to === MAIL),
-      'The owner gets no hint',
-    );
+    assert.ok(await until(() => sent.some(m => m.to === MAIL)), 'The owner gets no hint');
     const fresh = await register(NEW, `anders_${MAIL}`);
     assert.deepEqual(taken.body, fresh.body);
   });
@@ -224,6 +228,7 @@ test('security across the board', { concurrency: 1, timeout: 180_000 }, async t 
   await t.test('a taken name responds like a new one, the address learns of it by mail', async () => {
     const { base } = testServer(_req, { t });
     await db.run("DELETE FROM rate_limit_attempts WHERE key LIKE 'register|%'");
+    /** @param {string} username @param {string} email */
     const register = (username, email) =>
       fetch(`${base}/api/v2/auth/register`, {
         method: 'POST',
@@ -235,7 +240,7 @@ test('security across the board', { concurrency: 1, timeout: 180_000 }, async t 
     assert.equal(taken.status, 200, JSON.stringify(taken.body));
     assert.equal(await db.get('SELECT id FROM users WHERE email = $1', [others]), undefined, 'account created');
     assert.ok(
-      sent.some(m => m.to === others && /Benutzername schon vergeben/.test(m.subject)),
+      await until(() => sent.some(m => m.to === others && /Benutzername schon vergeben/.test(m.subject))),
       sent.map(m => m.subject).join(' | '),
     );
     const NEU2 = `${NEW}_2`;
@@ -253,6 +258,7 @@ test('security across the board', { concurrency: 1, timeout: 180_000 }, async t 
        ON CONFLICT (key) DO UPDATE SET count = 10, first_at = NOW()`,
     );
     sub.after(() => db.run("DELETE FROM rate_limit_attempts WHERE key = 'name-taken-mail|all'"));
+    /** @param {string} username @param {string} email */
     const register = (username, email) =>
       fetch(`${base}/api/v2/auth/register`, {
         method: 'POST',
@@ -271,9 +277,43 @@ test('security across the board', { concurrency: 1, timeout: 180_000 }, async t 
     assert.deepEqual(silent.body, { success: true, email_sent: true, console_mode: false });
   });
 
+  await t.test('the registration answers after its padded time, without waiting for the mail server', async () => {
+    const { base } = testServer(_req, { t });
+    await db.run("DELETE FROM rate_limit_attempts WHERE key LIKE 'register|%' OR key LIKE 'register-ziel|%'");
+    const nodemailer = require(path.join(ROOT, 'node_modules', 'nodemailer'));
+    const working = nodemailer.createTransport;
+    let release = () => {};
+    nodemailer.createTransport = () => ({
+      sendMail: () => new Promise(r => (release = () => r({ messageId: 'spaet' }))),
+    });
+    const fresh = `still_${process.pid}`;
+    try {
+      /** @param {string} username @param {string} email */
+      const timed = async (username, email) => {
+        const started = Date.now();
+        const r = await fetch(`${base}/api/v2/auth/register`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ username, email, password: 'Neues-Passwort-1' }),
+        });
+        return { status: r.status, ms: Date.now() - started };
+      };
+      for (const r of [await timed(fresh, `still_${MAIL}`), await timed(NAME, `still2_${MAIL}`)]) {
+        assert.equal(r.status, 200);
+        assert.ok(r.ms >= 950, `answered after ${r.ms} ms, before the padding`);
+        assert.ok(r.ms < 4000, `answered after ${r.ms} ms: it waited for the hanging mail server`);
+      }
+    } finally {
+      release();
+      nodemailer.createTransport = working;
+      await db.run('DELETE FROM users WHERE username = $1', [fresh]);
+    }
+  });
+
   await t.test('a +tag is the same mailbox for the brake per target address', async () => {
     const { base } = testServer(_req, { t });
     await db.run("DELETE FROM rate_limit_attempts WHERE key LIKE 'register|%' OR key LIKE 'register-ziel|%'");
+    /** @param {string} email */
     const register = email =>
       fetch(`${base}/api/v2/auth/register`, {
         method: 'POST',

@@ -12,7 +12,7 @@ import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.app.testing.HiltTestActivity
 import ch.brickinventoryapp.app.testing.RegisterHiltTestActivity
 import ch.brickinventoryapp.app.testing.TestApp
-import ch.brickinventoryapp.data.testing.testCatalogRepository
+import ch.brickinventoryapp.datacollection.testing.testCatalogRepository
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.testing.NumbersTexts
 import ch.brickinventoryapp.ui.testing.driveUntil

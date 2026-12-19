@@ -39,16 +39,16 @@ import ch.brickinventoryapp.collection.ui.screens.AcquisitionManagementRoute
 import ch.brickinventoryapp.collection.ui.screens.GalleryRoute
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryViewModel
 import ch.brickinventoryapp.collection.ui.viewmodel.ScanLookup
-import ch.brickinventoryapp.data.testing.testAccountRepository
-import ch.brickinventoryapp.data.testing.testCatalogRepository
-import ch.brickinventoryapp.data.testing.testFinancesRepository
-import ch.brickinventoryapp.data.testing.testHouseholdRepository
-import ch.brickinventoryapp.data.testing.testManagementRepository
-import ch.brickinventoryapp.data.testing.testMinifigsRepository
-import ch.brickinventoryapp.data.testing.testPartsRepository
-import ch.brickinventoryapp.data.testing.testSetsRepository
+import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
+import ch.brickinventoryapp.dataaccount.testing.testHouseholdRepository
+import ch.brickinventoryapp.dataaccount.testing.testManagementRepository
 import ch.brickinventoryapp.dataapi.collection.SetCreateStep
 import ch.brickinventoryapp.dataapi.collection.SetCreator
+import ch.brickinventoryapp.datacollection.testing.testCatalogRepository
+import ch.brickinventoryapp.datacollection.testing.testSetsRepository
+import ch.brickinventoryapp.datafinances.testing.testFinancesRepository
+import ch.brickinventoryapp.dataparts.testing.testMinifigsRepository
+import ch.brickinventoryapp.dataparts.testing.testPartsRepository
 import ch.brickinventoryapp.management.ui.ManagementUiState
 import ch.brickinventoryapp.management.ui.screens.CacheEvents
 import ch.brickinventoryapp.management.ui.screens.MonitoringScreen
@@ -570,7 +570,7 @@ class UiUniformTest {
                 PartsRoute(vm = vm, imageLoader = images)
             }
         }
-        compose.onNode(hasText("Brick 2 x 4", substring = true) and hasClickAction()).performClick()
+        compose.onNode(hasText("Stein 2 x 4", substring = true) and hasClickAction()).performClick()
         drive("part open") { vm.setItemState.value.header != null }
         compose.waitForIdle()
         assertEquals("header of the part from sets", 200f, imageHeight("Brick 2 x 4"), 1f)

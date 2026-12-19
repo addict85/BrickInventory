@@ -1,6 +1,6 @@
 /**
  * GET /api/v2/parts/bl-color-map only reads: the BrickLink color numbers come from rb_colors, which
- * the catalog sync fills in one statement (catalog.rememberBlColorNumbers). The request asks
+ * the catalog sync fills in one statement (bricklink.rememberBlColorNumbers). The request asks
  * Rebrickable nothing, so a broken answer there can no longer turn it into a 500.
  *
  * Counter-checks (16.12.2026, each alone; written before the first run, still to be measured):
@@ -43,12 +43,13 @@ test('the BrickLink color map is read from the catalog', { concurrency: 1 }, asy
     await db.run('DELETE FROM users WHERE id = $1', [uid]).catch(() => {});
     await db.pool.end().catch(() => {});
   });
+  /** @type {string[]} */
   const asked = [];
   testSources(t, {
     getRbKey: async () => 'test-key',
     colors: async function* () {
       asked.push('colors');
-      yield { id: 99703, name: 'C', hex: null, blColorId: 503 };
+      yield { id: 99703, name: 'C', hex: /** @type {null} */ (null), blColorId: 503 };
     },
   });
   const { base } = testServer(_req, { session: { userId: uid, username: name }, t });
@@ -60,7 +61,7 @@ test('the BrickLink color map is read from the catalog', { concurrency: 1 }, asy
 
   await t.test('the map comes from the table; Rebrickable is not asked', async () => {
     // 99704 is not in the catalog: the number stays unwritten instead of creating a row.
-    await testServices().catalog.rememberBlColorNumbers([
+    await testServices().bricklink.rememberBlColorNumbers([
       { colorId: 99701, blColorId: 501 },
       { colorId: 99702, blColorId: 502 },
       { colorId: 99704, blColorId: 504 },
@@ -75,7 +76,7 @@ test('the BrickLink color map is read from the catalog', { concurrency: 1 }, asy
   });
 
   await t.test('a color named twice keeps its last number', async () => {
-    await testServices().catalog.rememberBlColorNumbers([
+    await testServices().bricklink.rememberBlColorNumbers([
       { colorId: 99701, blColorId: 511 },
       { colorId: 99701, blColorId: 521 },
     ]);

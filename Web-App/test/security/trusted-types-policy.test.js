@@ -15,9 +15,9 @@ const { pathToFileURL } = require('node:url');
 
 /** @type {Record<string, { createHTML(s: string): unknown }>} */
 const policies = {};
-globalThis.trustedTypes = {
-  createPolicy(name, rules) {
-    const r = { createHTML: s => ({ checked: rules.createHTML(s) }) };
+/** @type {{ trustedTypes?: unknown }} */ (globalThis).trustedTypes = {
+  createPolicy(/** @type {string} */ name, /** @type {{ createHTML(s: string): unknown }} */ rules) {
+    const r = { createHTML: (/** @type {string} */ s) => ({ checked: rules.createHTML(s) }) };
     policies[name] = r;
     return r;
   },

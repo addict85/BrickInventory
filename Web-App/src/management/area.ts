@@ -5,14 +5,24 @@ import * as diagnostics from './diagnostics';
 import * as service from './service';
 import * as health from './health';
 import * as jobMonitor from './jobMonitor';
-import * as saveSettings from './saveSettings';
-import * as setupWizard from './setupWizard';
+import { createInstanceSetup } from './setup';
 import * as background from './background';
 import { access, type ManagementDependencies, type ManagementContext } from './context';
 
 export type { ManagementDependencies, ManagementContext } from './context';
 
-export function createManagement(a: ManagementDependencies, inspect?: Inspect<ManagementContext>) {
+/** One callback per facade name, so a test can look into each facade's context. */
+type InspectFacade = (facade: string) => Inspect<ManagementContext> | undefined;
+
+/** Administration across all areas; the first-run setup is a facade of its own (setup/). */
+export function createManagement(a: ManagementDependencies, inspect?: InspectFacade) {
+  return {
+    management: createManagementCore(a, inspect?.('management')),
+    instanceSetup: createInstanceSetup(a, inspect?.('instanceSetup')),
+  };
+}
+
+function createManagementCore(a: ManagementDependencies, inspect?: Inspect<ManagementContext>) {
   return buildArea(
     a,
     access,
@@ -42,10 +52,6 @@ export function createManagement(a: ManagementDependencies, inspect?: Inspect<Ma
       healthReport: bound(k)(health.healthReport),
       databaseReady: bound(k)(health.databaseReady),
       jobMonitor: bound(k)(jobMonitor.jobMonitor),
-      saveSettings: bound(k)(saveSettings.saveSettings),
-      setupWizard: bound(k)(setupWizard.setupWizard),
-      completeSetup: bound(k)(setupWizard.completeSetup),
-      smtpTest: bound(k)(setupWizard.smtpTest),
       jobsOverview: bound(k)(background.jobsOverview),
       clearJobType: bound(k)(background.clearJobType),
     }),
@@ -53,4 +59,5 @@ export function createManagement(a: ManagementDependencies, inspect?: Inspect<Ma
   );
 }
 
-export type ManagementServices = ReturnType<typeof createManagement>;
+export type ManagementServices = ReturnType<typeof createManagement>['management'];
+export type { InstanceSetupServices } from './setup';

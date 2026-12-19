@@ -26,7 +26,7 @@
  *      prepended by the client)
  *   C  in the block `handle` `header_up X-Forwarded-For {client_ip}` deleted →
  *      red: the same (the whole chain including 127.0.0.1)
- *   D  the same line deleted in the block (anmeldung) → red: “the name from before the English rename still counts”
+ *   D  the same line deleted in the block (sign_in, then anmeldung) → red: “the name from before the English rename still counts”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -42,7 +42,9 @@ const ROOT = path.join(__dirname, '..', '..');
 const CADDY = process.env.CADDY_BIN || (spawnSync('caddy', ['version']).status === 0 ? 'caddy' : null);
 if (!CADDY && process.env.REQUIRE_CADDY === '1') throw new Error('REQUIRE_CADDY=1, but no Caddy (CADDY_BIN)');
 
-/** Caddy's startup script (caddy-entrypoint.sh, as compose.yaml mounts it); instead of `exec caddy` it outputs the value Caddy would get. */
+/** Caddy's startup script (caddy-entrypoint.sh, as compose.yaml mounts it); instead of `exec caddy` it outputs the value Caddy would get.
+ * @param {string} value
+ */
 function startScript(value, confirmed = false, host = 'nas.example.lan') {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'caddy-start-'));
   try {
@@ -128,9 +130,14 @@ const freePort = () =>
     });
   });
 
-/** Starts the real Caddyfile in front of `appPort`; returns a request function. */
+/** Starts the real Caddyfile in front of `appPort`; returns a request function.
+ * @param {import('node:test').TestContext} t
+ * @param {number} appPort
+ * @param {string} upstream
+ */
 async function startCaddy(t, appPort, upstream) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'caddy-vorgelagert-'));
+  /** @type {import('node:child_process').ChildProcessByStdio<null, null, import('node:stream').Readable> | null} */
   let caddy = null;
   t.after(() => {
     caddy?.kill('SIGKILL');
@@ -138,6 +145,7 @@ async function startCaddy(t, appPort, upstream) {
   });
   let port = 0;
   const agent = new https.Agent({ keepAlive: false });
+  /** @param {string} method @param {string} path @param {string} [xff] */
   const request = (method, path, xff) =>
     new Promise(done => {
       const r = https.request(

@@ -57,7 +57,9 @@ const expectation = (o = {}) => ({
   now: new Date(),
   ...o,
 });
+/** @param {{ chain: string[] }} k */
 const check = (k, e = expectation()) => A.checkChain(k.chain, e);
+/** @param {Parameters<typeof check>[0]} k @param {Parameters<typeof check>[1]} [e] */
 const reason = (k, e) => {
   const p = check(k, e);
   return p.ok ? 'angenommen' : p.reason;
@@ -81,7 +83,11 @@ test('a foreign root is rejected, even with an otherwise valid chain', () => {
   const foreign = T.newRoot('Fremde Wurzel');
   assert.equal(reason(T.chain({ challenge: NONCE, root: foreign })), 'unknown_root');
   // The Google roots do not accept the test chain either.
-  const google = expectation({ roots: G.GOOGLE_ROOTS.map(p => new X509Certificate(p)) });
+  const google = expectation({
+    roots: G.GOOGLE_ROOTS.map(
+      (/** @type {string | NodeJS.ArrayBufferView<ArrayBufferLike>} */ p) => new X509Certificate(p),
+    ),
+  });
   assert.equal(reason(T.chain({ challenge: NONCE }), google), 'unknown_root');
 });
 
@@ -136,12 +142,15 @@ test('truncated bytes and indefinite lengths throw instead of guessing', () => {
 test('the Google roots match their fingerprints', () => {
   assert.ok(G.GOOGLE_ROOTS.length >= 2);
   assert.deepEqual(
-    G.GOOGLE_ROOTS.map(p => new X509Certificate(p).fingerprint256),
+    G.GOOGLE_ROOTS.map(
+      (/** @type {string | NodeJS.ArrayBufferView<ArrayBufferLike>} */ p) => new X509Certificate(p).fingerprint256,
+    ),
     [...G.FINGERPRINTS],
   );
   for (const p of G.GOOGLE_ROOTS) assert.equal(new X509Certificate(p).ca, true);
 });
 
+/** @param {string} b64 */
 const series = b64 => A.serialNumber(new X509Certificate(Buffer.from(b64, 'base64')));
 
 test('a chain with a revoked serial number is rejected, regardless of the link', () => {
@@ -193,6 +202,7 @@ test("Google's list is read; a list in a different shape throws instead of half 
 
 test('a stored list that is too old, missing or damaged does not apply', () => {
   const now = new Date('2026-11-14T12:00:00Z');
+  /** @param {number} days */
   const value = days =>
     JSON.stringify({ state: new Date(now.getTime() - days * 86_400_000).toISOString(), nummern: ['ab'] });
   assert.deepEqual([...W.applicableList(value(6.9), 7, now)], ['ab']);
@@ -209,6 +219,7 @@ test('a stored list that is too old, missing or damaged does not apply', () => {
 function chainWithMiddleLink({ attested = false, ca = false, keyUsage } = {}) {
   const fresh = () => generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
   const [zw, mean, blatt] = [fresh(), fresh(), fresh()];
+  /** @param {number} confidence */
   const att = confidence =>
     T.seq(T.oid('1.3.6.1.4.1.11129.2.1.17'), T.octets(T.description({ challenge: NONCE, confidence })));
   const intermediateCert = T.certificate({

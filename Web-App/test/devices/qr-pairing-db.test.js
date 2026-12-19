@@ -40,6 +40,7 @@ test('QR pairing with confirmation', { concurrency: 1, timeout: 60_000 }, async 
   await db.run('DELETE FROM users WHERE username = ANY($1)', [NAMES]);
   // The throttles count per address across test files (serial run on one database).
   await db.run(`DELETE FROM rate_limit_attempts WHERE key ~ '^(qr-login|qr-abholen)\\|'`);
+  /** User ids, as the database returns them. @type {number[]} */
   const ids = [];
   for (const n of NAMES)
     ids.push(
@@ -59,25 +60,31 @@ test('QR pairing with confirmation', { concurrency: 1, timeout: 60_000 }, async 
   const { base } = testServer(_req, { session, t });
   // Via IPv4: with „localhost“ the CI runner asks via ::1, and the checked network would be 0:0:0::/48.
   const address = base.replace('localhost', '127.0.0.1');
+  /** @param {string} method @param {string} path @param {unknown} [body] */
   const callFn = async (method, path, body) => {
     const r = await fetch(`${address}/api/v2/auth${path}`, {
       method: method,
       headers: { 'content-type': 'application/json' },
-      body: body && JSON.stringify(body),
+      body: body ? JSON.stringify(body) : undefined,
     });
-    return { status: r.status, body: await r.json().catch(() => null) };
+    return { status: r.status, body: await r.json().catch(() => /** @type {null} */ (null)) };
   };
   const newCode = async () => {
     const qr = await callFn('POST', '/qr-token', { password: PASS });
     assert.equal(qr.status, 200, JSON.stringify(qr.body));
     return qr.body;
   };
+  /** @param {{ token: unknown }} qr */
   const notify = async qr => {
     const m = await callFn('POST', '/qr-login', { token: qr.token, label: 'Pixel Probe' });
     assert.equal(m.status, 200, JSON.stringify(m.body));
     return m.body;
   };
+  /** @param {{ pickup: unknown }} m */
   const pickUp = m => callFn('POST', '/qr-login/collect', { pickup: m.pickup });
+  /** @param {string} code
+   * @param {{ pairing: unknown }} qr
+   */
   const confirm = (qr, code) => callFn('POST', `/qr-pairing/${qr.pairing}/confirm`, { code });
 
   await t.test('without confirmation no token, afterwards exactly one', async () => {

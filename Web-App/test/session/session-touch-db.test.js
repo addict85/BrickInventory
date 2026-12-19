@@ -24,6 +24,7 @@ const { FunctionSessionStore } = require('../helpers/sources').buildAndRequire()
   'src/account/session/functionStore.js',
 );
 
+/** @type {string[]} */
 const seen = [];
 let count = false;
 const oldQuery = db.pool.query.bind(db.pool);
@@ -31,11 +32,15 @@ db.pool.query = (text, ...rest) => {
   if (count) seen.push(String(typeof text === 'string' ? text : text?.text || '').replace(/\s+/g, ' '));
   return oldQuery(text, ...rest);
 };
+/** @param {RegExp} pattern */
 const howOften = pattern => seen.filter(q => pattern.test(q)).length;
 const READ = /session_read\(/;
 const WRITE = /session_extend\(/;
 
-/** A server with a real session store; `deadline` controls the throttling. */
+/** A server with a real session store; `deadline` controls the throttling.
+ * @param {number | null} deadline
+ * @param {object} [store]
+ */
 async function startServer(deadline, store) {
   const storage = new FunctionSessionStore(db.pool, 86400);
   if (deadline !== null) touchThrottle(storage, deadline, require('../helpers/sources').testServices().clock);
@@ -50,17 +55,24 @@ async function startServer(deadline, store) {
         cookie: { httpOnly: true, sameSite: 'strict' },
       }),
   );
-  app.get('/anmelden', (req, res) => {
-    req.session.userId = 990601;
-    res.json({ ok: true });
-  });
-  app.get('/bild', (req, res) => {
-    res.json({ uid: req.session?.userId ?? null });
-  });
+  app.get(
+    '/anmelden',
+    (/** @type {import('../helpers/server').TestRequest} */ req, /** @type {import('express').Response} */ res) => {
+      req.session.userId = 990601;
+      res.json({ ok: true });
+    },
+  );
+  app.get(
+    '/bild',
+    (/** @type {import('../helpers/server').TestRequest} */ req, /** @type {import('express').Response} */ res) => {
+      res.json({ uid: req.session?.userId ?? null });
+    },
+  );
   const srv = app.listen(0);
   return { srv, base: `http://localhost:${srv.address().port}` };
 }
 
+/** @param {string} base */
 async function signIn(base) {
   const r = await fetch(base + '/anmelden');
   await r.text(); // the session only stands in the store after the last byte

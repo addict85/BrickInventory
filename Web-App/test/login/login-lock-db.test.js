@@ -55,6 +55,7 @@ const NAME = `sperre_${process.pid}`,
 const { sleep } = require('../helpers/time');
 const { portOf } = require('../helpers/server');
 
+/** @type {number | null} */
 let UID = null;
 /** Key of the counter per account (name and email count together). */
 const accountKey = () => `login-name|konto:${UID}`;
@@ -67,6 +68,7 @@ test.after(async () => {
   await db.pool.end().catch(() => {});
 });
 
+/** @param {import('node:test').TestContext} t */
 async function prepare(t) {
   try {
     await db.initSchema();
@@ -92,6 +94,7 @@ async function prepare(t) {
 }
 
 test('proxyTrust: whom X-Forwarded-For is believed', () => {
+  /** @param {string | undefined} setting @param {string} address */
   const trusted = (setting, address) => {
     const app = express();
     app.set('trust proxy', proxyTrust(setting));
@@ -157,6 +160,7 @@ test('lock per username applies across all addresses', { concurrency: 1 }, async
   app.use(AUTH, require('../helpers/sources').routerFrom(_req, 'routes/auth.js'));
   const srv = app.listen(0);
   t.after(() => new Promise(r => srv.close(r)));
+  /** @param {string} password @param {string} ip */
   const signIn = async (password, ip) =>
     (
       await fetch(`http://127.0.0.1:${srv.address().port}${AUTH}/login`, {
@@ -177,6 +181,7 @@ test('lock per username applies across all addresses', { concurrency: 1 }, async
     'guessing without limit with changing addresses — the counter per account is missing',
   );
   // Once the wait time is over, it continues — and it doubles.
+  /** @param {unknown} sek */
   const back = sek =>
     db.run(`UPDATE rate_limit_attempts SET last_at = NOW() - make_interval(secs => $2) WHERE key = $1`, [
       accountKey(),
@@ -206,6 +211,7 @@ test('the lock per name does not lock out the owner', { concurrency: 1 }, async 
   const srv = app.listen(0);
   t.after(() => new Promise(r => srv.close(r)));
   const OWNER_DEVICE = `sperre-geraet-${process.pid}`.padEnd(43, 'x');
+  /** @param {string} password @param {string} ip */
   const signIn = async (password, ip, name = NAME, /** @type {string | null} */ device = null) =>
     (
       await fetch(`http://127.0.0.1:${srv.address().port}${AUTH}/login`, {
@@ -281,6 +287,7 @@ test('server.ts: TRUST_PROXY=false — X-Forwarded-For is ignored', { concurrenc
     for (let i = 0; i < 40 && srv.exitCode === null && srv.signalCode === null; i++) await sleep(100);
     if (srv.exitCode === null && srv.signalCode === null) srv.kill('SIGKILL');
   });
+  /** @param {string} password @param {string} ip */
   const signIn = async (password, ip) => {
     try {
       return (
@@ -295,7 +302,11 @@ test('server.ts: TRUST_PROXY=false — X-Forwarded-For is ignored', { concurrenc
     }
   };
   for (let i = 0; i < 240 && !/localhost:\d+|Startup complete/.test(log); i++) await sleep(250);
-  for (let i = 0; i < 40 && (await fetch(`http://127.0.0.1:${port}/api/v2/`).catch(() => null)) === null; i++)
+  for (
+    let i = 0;
+    i < 40 && (await fetch(`http://127.0.0.1:${port}/api/v2/`).catch(() => /** @type {null} */ (null))) === null;
+    i++
+  )
     await sleep(250);
   assert.equal(
     (await fetch(`http://127.0.0.1:${port}/api/v2/`)).headers.get('x-powered-by'),

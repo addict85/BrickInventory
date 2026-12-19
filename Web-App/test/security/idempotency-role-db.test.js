@@ -46,6 +46,7 @@ test('idempotency: admin responses only for the admin role', { concurrency: 1 },
   const without = testServer(_req, { session: {}, t });
 
   const key = `rolle-${process.pid}-${Date.now()}`;
+  /** @param {string} base */
   const sendIt = (base, head = {}) =>
     fetch(`${base}/api/v2/admin/default-condition`, {
       method: 'POST',

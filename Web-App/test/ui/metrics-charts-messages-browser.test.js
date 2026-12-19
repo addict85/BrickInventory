@@ -37,6 +37,7 @@ test('metrics, charts, messages', { timeout: 280_000 }, async t => {
     return;
   }
   const { b, until, db } = app;
+  /** @param {string} path */
   const geh = async path => {
     await b.evaluate(`location.hash = '#/${path}'; true`);
     await sleep(300);

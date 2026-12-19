@@ -12,6 +12,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { startApp } = require('../helpers/app-browser');
 
+/** @param {string} id */
 const shown = id => `getComputedStyle(document.getElementById('${id}')).display !== 'none'`;
 
 test('login button while signing in', { timeout: 180_000 }, async t => {
@@ -39,7 +40,9 @@ test('login button while signing in', { timeout: 180_000 }, async t => {
       document.getElementById('btn-login').click(); true`);
     const running = await b.evaluate(button);
     // After logging out the form speaks the browser's language, which may be either.
-    const during = { Anmelden: 'Anmelden…', 'Sign in': 'Signing in…' }[idle.text];
+    const during = /** @type {Record<string, string>} */ ({ Anmelden: 'Anmelden…', 'Sign in': 'Signing in…' })[
+      idle.text
+    ];
     assert.deepEqual(idle, { text: idle.text, busy: null, opacity: '1' });
     assert.deepEqual(running, { text: during, busy: 'true', opacity: '1' });
     await until(`${shown('app')} && !${shown('login-screen')}`, 'signed in', 300);

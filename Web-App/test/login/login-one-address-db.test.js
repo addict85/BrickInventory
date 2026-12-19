@@ -54,14 +54,22 @@ test('one address, two credentials — played through', { concurrency: 1 }, asyn
   const srv = app.listen(0);
   const basis = `http://localhost:${srv.address().port}${AUTH}`;
 
+  /** @param {string} route
+   * @param {{ method?: string, headers?: Record<string, string>, body?: unknown }} [opt]
+   */
   const callFn = async (route, opt = {}) => {
     const r = await fetch(basis + route, {
       method: opt.method || 'GET',
       headers: { 'content-type': 'application/json', ...(opt.headers || {}) },
       ...(opt.body ? { body: JSON.stringify(opt.body) } : {}),
     });
-    return { status: r.status, cookie: r.headers.get('set-cookie'), body: await r.json().catch(() => null) };
+    return {
+      status: r.status,
+      cookie: r.headers.get('set-cookie'),
+      body: await r.json().catch(() => /** @type {null} */ (null)),
+    };
   };
+  /** @param {string} token */
   const expiry = async token =>
     db.get('SELECT expires_at FROM api_tokens WHERE token = $1', [
       _req('src/account/deviceAuth/deviceToken.js').tokenDigest(token),

@@ -102,6 +102,7 @@ test('the names from before the English rename still count', t => {
 });
 
 test('the CA volume stays the Docker volume that installations already have', t => {
+  /** @type {Record<string, string | undefined>} */
   const names = {};
   for (const project of ['brickinventory', 'pi']) {
     const r = spawnSync(

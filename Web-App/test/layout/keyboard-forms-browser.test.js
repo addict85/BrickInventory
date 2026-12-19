@@ -36,6 +36,9 @@ const { text, CLOSE, size, go, taste } = require('../helpers/browser-steps');
 
 const addOpenSet = `(() => { document.querySelector('#tab-gallery [data-click="openCapture"][data-arg="set"]').click(); return true; })()`;
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function enterFromEachField(_t, a) {
   const { b, until } = a;
   await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
@@ -74,6 +77,9 @@ async function enterFromEachField(_t, a) {
   await b.evaluate(CLOSE);
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function draftDiscarded(_t, a) {
   const { b, until } = a;
   await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
@@ -95,9 +101,13 @@ async function draftDiscarded(_t, a) {
   await until(`!document.getElementById('add-set-modal').classList.contains('open')`, '„Abbrechen“ closes');
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function filterButton(_t, a) {
   const { b, until } = a;
   // Filter button and search stand alike; the collection additionally offers cards/list (.vtgl), like the parts.
+  /** @param {string} sel */
   const rowList = sel =>
     b.evaluate(`[...document.querySelector('${sel} .filter-bar').children].filter(e => e.checkVisibility() && e.getBoundingClientRect().width > 2 && !e.matches('.vtgl'))
       .map(e => e.matches('.filter-button') ? 'Filter' + Math.round(e.getBoundingClientRect().width) : e.matches('.search-field') ? 'Suche' : e.tagName)`);
@@ -125,6 +135,9 @@ async function filterButton(_t, a) {
   }
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function entfDeletes(_t, a) {
   const { b, until } = a;
   await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
@@ -141,6 +154,9 @@ async function entfDeletes(_t, a) {
   assert.equal(m.label, '"Entf löscht"');
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function setsTable(_t, a) {
   const { b, until } = a;
   await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
@@ -155,7 +171,7 @@ async function setsTable(_t, a) {
         bunt: !!z.querySelector('.rows-actions [fill^="#"]') }; })()`);
     assert.equal(t.headers.length, t.cells, 'Columns without a header');
     assert.deepEqual(
-      t.headers.filter(k => !k),
+      t.headers.filter((/** @type {string} */ k) => !k),
       [],
       `empty column headers: ${JSON.stringify(t.headers)}`,
     );
@@ -208,6 +224,9 @@ async function setsTable(_t, a) {
   }
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function giftAndMinifigs(_t, a) {
   const { b, until } = a;
   await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
@@ -229,6 +248,9 @@ async function giftAndMinifigs(_t, a) {
   await b.evaluate(CLOSE);
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function undoFocus(_t, a) {
   const { b, until } = a;
   await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc[data-arg="75192-1"]')`, 'Sammlung');
@@ -244,6 +266,9 @@ async function undoFocus(_t, a) {
   await until(`document.activeElement?.dataset?.arg === '75192-1'`, 'Focus on the restored card', 60);
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function cancelSingleLine(_t, a) {
   const { b, until } = a;
   await go(a, '#/hintergrund', `!!document.querySelector('#jobs-card .mon-single')`, 'Hintergrund');
@@ -275,7 +300,7 @@ test('keyboard in forms and lists', { concurrency: 1, timeout: 600_000 }, async 
   }
   t.after(() => a.db.run(`DELETE FROM jobs WHERE type = 'exchange_rates' AND status = 'pending'`).catch(() => {}));
   await a.settle();
-  /** @type {[string, (t: import('node:test').TestContext, a: object, kid: number) => Promise<void>][]} */
+  /** @type {[string, (t: import('node:test').TestContext, a: import('../helpers/app-browser').App, kid: number) => Promise<void>][]} */
   const checks = [
     ['Enter from every field', enterFromEachField],
     ['Esc discards the draft, “cancel”', draftDiscarded],
@@ -286,5 +311,6 @@ test('keyboard in forms and lists', { concurrency: 1, timeout: 600_000 }, async 
     ['focus after undo', undoFocus],
     ['cancel on one line', cancelSingleLine],
   ];
-  for (const [title, fn] of checks) await t.test(title, () => fn(t, a, kid));
+  for (const [title, fn] of checks)
+    await t.test(title, () => fn(t, /** @type {import('../helpers/app-browser').App} */ (a), kid));
 });

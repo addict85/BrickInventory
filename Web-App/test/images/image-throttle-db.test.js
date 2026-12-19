@@ -17,14 +17,18 @@ let attempts = 0;
 const { buildAndRequire, testData, testImageWorker } = require('../helpers/sources');
 const _req = buildAndRequire();
 testImageWorker(null, {
-  loadSetImage: async (_u, _sn, info) => {
+  loadSetImage: async (
+    /** @type {unknown} */ _u,
+    /** @type {string} */ _sn,
+    /** @type {{ status?: unknown }} */ info,
+  ) => {
     attempts++;
     if (info) info.status = response;
-    return null;
+    return /** @type {null} */ (null);
   },
   createPreview: async () => {
     thumbAttempts.n++;
-    return null;
+    return /** @type {null} */ (null);
   },
 });
 const { noDb } = require('../helpers/db');

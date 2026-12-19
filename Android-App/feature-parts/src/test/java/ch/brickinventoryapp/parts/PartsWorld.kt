@@ -1,10 +1,10 @@
 package ch.brickinventoryapp.parts
 
 import androidx.lifecycle.SavedStateHandle
-import ch.brickinventoryapp.data.testing.testFinancesRepository
-import ch.brickinventoryapp.data.testing.testHouseholdRepository
-import ch.brickinventoryapp.data.testing.testMinifigsRepository
-import ch.brickinventoryapp.data.testing.testPartsRepository
+import ch.brickinventoryapp.dataaccount.testing.testHouseholdRepository
+import ch.brickinventoryapp.datafinances.testing.testFinancesRepository
+import ch.brickinventoryapp.dataparts.testing.testMinifigsRepository
+import ch.brickinventoryapp.dataparts.testing.testPartsRepository
 import ch.brickinventoryapp.parts.ui.viewmodel.MinifigsViewModel
 import ch.brickinventoryapp.parts.ui.viewmodel.PartsViewModel
 import ch.brickinventoryapp.state.purchases.PurchasesViewModel

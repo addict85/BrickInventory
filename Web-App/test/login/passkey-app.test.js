@@ -27,6 +27,7 @@ const androidOrigins = () => origins(_req('src/infra/config.js').config());
 const HASH = Buffer.from('fbff' + '00'.repeat(28) + 'fbff', 'hex');
 const WITH_COLON = HASH.toString('hex').toUpperCase().match(/../g).join(':');
 
+/** @param {import('node:test').TestContext} t @param {Record<string, string | undefined>} values */
 function withEnvironment(t, values) {
   const prior = Object.fromEntries(Object.keys(values).map(k => [k, process.env[k]]));
   environment(values);
@@ -77,6 +78,7 @@ test('the origin is base64url of the hash, regardless of the notation it is ente
 });
 
 test('a wrong fingerprint or package name is a startup error with a name', () => {
+  /** @param {Record<string, string | undefined>} env */
   const error = env => {
     try {
       loadConfig(env);

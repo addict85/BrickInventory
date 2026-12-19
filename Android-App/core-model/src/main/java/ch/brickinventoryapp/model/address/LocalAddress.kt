@@ -25,6 +25,11 @@ public fun isLocalAddress(host: String): Boolean {
     }
     if (name == "localhost" || name.endsWith(".localhost")) return true
     val address = ipv4(name) ?: ipv6(name) ?: return false
+    return isLocalAddress(address)
+}
+
+/** The same test for an address a name resolved to (the guest client's Dns). IPv4-mapped IPv6 counts as its IPv4. */
+public fun isLocalAddress(address: InetAddress): Boolean {
     val uniqueLocal = address is Inet6Address && address.address[0].toInt() and ULA_MASK == ULA_PREFIX
     return address.isLoopbackAddress || address.isLinkLocalAddress || address.isSiteLocalAddress ||
         address.isAnyLocalAddress || uniqueLocal

@@ -36,7 +36,9 @@ const { spawnSync } = require('node:child_process');
 const { DIST } = require('../helpers/sources');
 require('../helpers/sources').buildAndRequire();
 
-/** Loads the key in a fresh process; returns it base64 together with stderr. `prelude` runs first. */
+/** Loads the key in a fresh process; returns it base64 together with stderr. `prelude` runs first.
+ * @param {string} root
+ */
 function load(root, env = {}, prelude = '') {
   const script = `${prelude}
     const g = require(${JSON.stringify(path.join(DIST, 'src/infra/secret.js'))});
@@ -48,7 +50,10 @@ function load(root, env = {}, prelude = '') {
   return { key: r.status === 0 ? r.stdout : null, error: r.stderr, status: r.status };
 }
 
-/** The previous key of a rotation in a fresh process, base64 or null. */
+/** The previous key of a rotation in a fresh process, base64 or null.
+ * @param {string} root
+ * @param {{ DATA_KEY_ALT_FILE: string; }} env
+ */
 function loadOld(root, env) {
   const script = `const g = require(${JSON.stringify(path.join(DIST, 'src/infra/secret.js'))});
     process.stdout.write(String(g.oldKey()?.toString('base64') ?? null));`;
@@ -59,6 +64,7 @@ function loadOld(root, env) {
   return { key: r.status === 0 ? r.stdout : null, error: r.stderr };
 }
 
+/** @param {import('node:test').TestContext} t */
 function installation(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'datenschluessel-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));

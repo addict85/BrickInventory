@@ -8,7 +8,7 @@
  *      red: four unused @ts-expect-error (d.inventory.db, .transact,
  *      .papierkorb, .manualQuantities)
  *   B  `protokoll: k.protokoll,` added in createAccount → red: d.account.protokoll
- *   C  `locationService` removed from createInventory → red: tsc reports the users and the probe
+ *   C  `storages` removed from createStorageLocations → red: tsc reports the users and the probe
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

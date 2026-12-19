@@ -39,7 +39,10 @@ const sent = mailFake();
 const P = process.pid;
 const NEW_PASSWORD = 'Freigabe-Passwort-2';
 
-/** The newest mail to `to` whose text matches `pattern`, waited for: notices go out in the background. */
+/** The newest mail to `to` whose text matches `pattern`, waited for: notices go out in the background.
+ * @param {string} to
+ * @param {RegExp} pattern
+ */
 async function mailTo(to, pattern) {
   const find = () => [...sent].reverse().find(m => m.to === to && pattern.test(m.text));
   await until(find, 3000);
@@ -71,6 +74,7 @@ test('a share is lasting access', { concurrency: 1, timeout: 120_000 }, async t 
     const v = (await db.get('SELECT session_version FROM users WHERE id = $1', [uid])).session_version;
     return testServer(_req, { session: { userId: uid, username: NAME, sessionVersion: v }, t }).base;
   };
+  /** @param {string} base @param {string} method @param {string} url @param {unknown} [body] */
   const call = async (base, method, url, body, headers = {}) => {
     const r = await fetch(`${base}${url}`, {
       method,
@@ -79,6 +83,7 @@ test('a share is lasting access', { concurrency: 1, timeout: 120_000 }, async t 
     });
     return { status: r.status, body: await r.json().catch(() => ({})) };
   };
+  /** @param {{ status: number; body: any; }} r @param {string} code */
   const refused = (r, code) => {
     assert.equal(r.status, 400, JSON.stringify(r.body));
     assert.equal(r.body.code, code, JSON.stringify(r.body));
@@ -88,6 +93,11 @@ test('a share is lasting access', { concurrency: 1, timeout: 120_000 }, async t 
   const backIn = async () =>
     db.run('UPDATE users SET password_hash = $2, must_change_password = false WHERE id = $1', [uid, await ownerHash()]);
   let n = 0;
+  /**
+   * @param {string} base
+   * @param {{ password?: string }} proof
+   * @param {{ authorization: string; }} [headers]
+   */
   const invite = async (base, proof, headers) => {
     await freshInviteLimit(db);
     return call(
@@ -112,6 +122,7 @@ test('a share is lasting access', { concurrency: 1, timeout: 120_000 }, async t 
     assert.equal((await call(anonymous, 'GET', '/api/v2/share/info', undefined, auth)).status, 200);
     return { id: created.body.share.id, email, auth };
   };
+  /** @param {{ id: any; email: any; auth: { authorization: string; }; }} g */
   const ended = async g => {
     const r = await call(anonymous, 'GET', '/api/v2/share/info', undefined, g.auth);
     assert.ok([401, 410].includes(r.status), `the guest still reads: ${r.status} ${JSON.stringify(r.body)}`);

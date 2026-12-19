@@ -35,7 +35,7 @@ replaceServices('images', {
   // Holds the request before the queue, as the disk and database steps do under load.
   cacheHit: async () => {
     if (slowCache) await sleep(300);
-    return null;
+    return /** @type {null} */ (null);
   },
 });
 
@@ -50,6 +50,7 @@ app.use((req, _res, next) => {
 });
 app.get('/p', (req, res) => _req('routes/imgProxy.js').passThroughImage(testServices(), req, res));
 const srv = app.listen(0);
+/** @param {string} name */
 const address = name =>
   `http://127.0.0.1:${portOf(srv)}/p?url=${encodeURIComponent(`https://cdn.rebrickable.com/media/parts/${name}.png`)}`;
 
@@ -88,7 +89,10 @@ test('the CDN queue of the image proxy', { concurrency: 1 }, async t => {
     held.length = 0;
     account++;
   });
-  /** Starts a request; `settled` holds its status and headers once it has an answer. */
+  /** Starts a request; `settled` holds its status and headers once it has an answer.
+   * @param {string} name
+   * @param {AbortSignal} [signal]
+   */
   const ask = (name, signal) => {
     const r = { status: 0, retryAfter: '', cache: '' };
     const done = fetch(address(name), { signal })
@@ -103,6 +107,7 @@ test('the CDN queue of the image proxy', { concurrency: 1 }, async t => {
       .catch(() => {});
     return { r, done };
   };
+  /** @param {string} prefix */
   const fill = async (prefix, n = SIX) => {
     const from = held.length;
     const asked = Array.from({ length: n }, (_, i) => ask(`${prefix}${i}`));

@@ -39,6 +39,7 @@ test('the link names its account, the click confirms and leads to the login', as
     assert.ok(await waitFor(() => d.getElementById('verified-msg').hidden === false), 'confirmed');
     assert.equal(d.getElementById('panel-login').hidden, false, 'on to the login');
     const sent = calls.find(c => c.url.endsWith('/v2/auth/confirm-email'));
+    assert.ok(sent);
     assert.deepEqual(JSON.parse(sent.body), { token: 'mail-token-1' });
   } finally {
     w.close();
@@ -90,6 +91,7 @@ test('reset: different passwords are named, the right ones send the token', asyn
     assert.ok(await waitFor(() => d.getElementById('reset-success').hidden === false), 'done');
     assert.equal(d.getElementById('reset-success').textContent, 'Passwort geändert. Du kannst dich jetzt anmelden.');
     const sent = calls.find(c => c.url.includes('reset-password'));
+    assert.ok(sent);
     assert.deepEqual(JSON.parse(sent.body), { token: 'reset-token-7', password: 'Lang-genug-2026!' });
   } finally {
     w.close();
@@ -127,6 +129,7 @@ test('resending a confirmation needs the address', async () => {
     d.querySelector('[data-click="resendConfirmation"]').click();
     assert.ok(await waitFor(() => d.getElementById('toasts').textContent.includes('Mail unterwegs')), 'sent');
     const sent = calls.find(c => c.url.includes('resend-confirmation'));
+    assert.ok(sent);
     assert.deepEqual(JSON.parse(sent.body), { email: 'anna@example.org' });
   } finally {
     w.close();

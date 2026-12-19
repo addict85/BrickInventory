@@ -19,9 +19,9 @@ import dagger.assisted.AssistedInject
 import java.util.concurrent.TimeUnit
 
 /**
- * Fetches hourly whether a price alert has triggered, and reports it. Fetching instead of push: push would mean
- * Firebase and a third-party server for every notification, and no notification can arise faster than the server's
- * hourly price run anyway. NetworkType.CONNECTED, Doze and the JobScheduler's batching save battery.
+ * Fetches every [INTERVAL_HOURS] hours whether a price alert has triggered, and reports it; opening the app asks at
+ * once (ForegroundEffects). Fetching instead of push: push would mean Firebase and a third-party server for every
+ * notification. Network, a battery that is not low, Doze and the JobScheduler's batching save battery.
  */
 @HiltWorker
 public class PriceAlarmWorker @AssistedInject constructor(
@@ -46,8 +46,12 @@ public class PriceAlarmWorker @AssistedInject constructor(
         private const val NAME = "preisalarm-abruf"
         internal const val CHANNEL = PRICE_ALERT_CHANNEL
 
+        /** Prices move slowly; three hours leave a few runs a day without waking the phone every hour. */
+        public const val INTERVAL_HOURS: Long = 3
+
         /**
-         * Schedule or unschedule. KEEP, so opening the app often does not keep pushing the next run back. Never
+         * Schedule or unschedule. UPDATE keeps the period's start, so opening the app often does not keep pushing
+         * the next run back, and an install from before takes on the new interval and constraints. Never
          * throws: WorkManager can fail on its first access and once crashed the switch; the error is returned so a
          * switch left „on“ without notifications does not go unnoticed.
          */
@@ -57,14 +61,15 @@ public class PriceAlarmWorker @AssistedInject constructor(
                 wm.cancelUniqueWork(NAME)
                 return@runCatching
             }
-            val job = PeriodicWorkRequestBuilder<PriceAlarmWorker>(1, TimeUnit.HOURS)
+            val job = PeriodicWorkRequestBuilder<PriceAlarmWorker>(INTERVAL_HOURS, TimeUnit.HOURS)
                 .setConstraints(
                     Constraints.Builder()
                         .setRequiredNetworkType(NetworkType.CONNECTED)
+                        .setRequiresBatteryNotLow(true)
                         .build()
                 )
                 .build()
-            wm.enqueueUniquePeriodicWork(NAME, ExistingPeriodicWorkPolicy.KEEP, job)
+            wm.enqueueUniquePeriodicWork(NAME, ExistingPeriodicWorkPolicy.UPDATE, job)
         }.exceptionOrNull()
 
         /**

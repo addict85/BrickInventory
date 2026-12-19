@@ -14,6 +14,7 @@ const { pathToFileURL } = require('node:url');
 const { portOf } = require('./server');
 
 const ROOT = path.join(__dirname, '..', '..');
+/** @param {number} ms */
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /**
@@ -50,6 +51,10 @@ const freePort = () =>
  * With `detached` the program gets its own process group, and the end
  * hits the whole group: Chrome's child processes otherwise inherit the output pipes
  * and keep the test process open after a SIGKILL.
+ * @param {{ after: (fn: () => unknown) => void }} t
+ * @param {string} bin
+ * @param {string[]} args
+ * @param {Omit<import('node:child_process').SpawnOptions, 'stdio'>} [opt]
  */
 function start(t, bin, args, opt = {}) {
   const p = spawn(bin, args, { stdio: ['ignore', 'pipe', 'pipe'], ...opt });
@@ -60,6 +65,7 @@ function start(t, bin, args, opt = {}) {
   p.stderr.on('data', d => {
     log += d;
   });
+  /** @param {NodeJS.Signals} signal */
   const end = signal => {
     try {
       if (opt.detached && p.pid !== undefined) process.kill(-p.pid, signal);
@@ -106,6 +112,10 @@ function writeBrowserCoverage(result, dir = coverageDir(), bundle = process.env.
   return file;
 }
 
+/**
+ * A DevTools event; its params are the protocol's JSON, untyped here.
+ * @typedef {{ method: string, params: any, sessionId?: string }} CdpEvent
+ */
 /** @param {string} wsUrl @param {{ isolated?: boolean }} [o] isolated: an own browser context (shared Chrome) */
 async function cdp(wsUrl, o = {}) {
   const ws = new WebSocket(wsUrl);
@@ -115,7 +125,9 @@ async function cdp(wsUrl, o = {}) {
   });
   let n = 0;
   const open = new Map();
+  /** @type {CdpEvent[]} */
   const eventList = [];
+  /** @type {((d: CdpEvent) => void)[]} */
   const listener = [];
   ws.onmessage = m => {
     const d = JSON.parse(m.data);
@@ -128,6 +140,8 @@ async function cdp(wsUrl, o = {}) {
       for (const h of listener) h(d);
     }
   };
+  /** A DevTools command; its reply is the protocol's JSON, untyped here.
+   * @param {string} method @param {object} [params] @param {string} [sessionId] @returns {Promise<any>} */
   const sendIt = (method, params = {}, sessionId) =>
     new Promise((r, f) => {
       const id = ++n;
@@ -142,7 +156,9 @@ async function cdp(wsUrl, o = {}) {
     ...(browserContextId ? { browserContextId, width: 1280, height: 900 } : {}),
   });
   const { sessionId } = await sendIt('Target.attachToTarget', { targetId, flatten: true });
+  /** @param {string} m @param {object} [p] */
   const tab = (m, p) => sendIt(m, p, sessionId);
+  /** @param {string} expression */
   const evaluate = async expression => {
     const r = await tab('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
     if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
@@ -211,22 +227,22 @@ async function launchChrome(bin, after) {
 }
 
 /**
- * @param t        test context (for t.after)
+ * @param {import('node:test').TestContext} t        test context (for t.after)
  * @param {object} [opt] options:
- * @param [opt.name] account name
- * @param [opt.holding] async (db, uid) => {} creates test data
- * @param [opt.phone] true: 390 × 844, mobile
- * @param [opt.movement] true: prefers-reduced-motion no-preference (otherwise reduce)
- * @param [opt.language] language of the account (default de)
- * @param [opt.currency] account currency; default 'EUR' (the scenes carry EUR prices), null for the installation default
- * @param [opt.locale] locale of the browser (default de-DE)
- * @param [opt.allDesigns] true: load all design stylesheets. The page only loads the active one; whoever sets data-theme
+ * @param {string} [opt.name] account name
+ * @param {(db: import('./db').TestDb, uid: number) => Promise<unknown>} [opt.holding] creates test data
+ * @param {boolean} [opt.phone] true: 390 × 844, mobile
+ * @param {boolean} [opt.movement] true: prefers-reduced-motion no-preference (otherwise reduce)
+ * @param {string} [opt.language] language of the account (default de)
+ * @param {string | null} [opt.currency] account currency; default 'EUR' (the scenes carry EUR prices), null for the installation default
+ * @param {string} [opt.locale] locale of the browser (default de-DE)
+ * @param {boolean} [opt.allDesigns] true: load all design stylesheets. The page only loads the active one; whoever sets data-theme
  *        themselves would otherwise see the others without styling.
- * @param [opt.intercept] [{ pattern, contains, response?, delay? }]: requests
+ * @param {{ pattern: string, contains: string, response?: unknown, delay?: number }[]} [opt.intercept] requests
  *        whose URL matches the CDP pattern and contains `contains` get
- *        `antwort` as JSON (without `antwort` the real one), `delay` ms later
- * @param [opt.bundle] 'delivered': the delivered modules even when measuring coverage (tests of the chunks)
- * @param [opt.ownBrowser] true: a Chrome of its own even when test-run.js shares one
+ *        `response` as JSON (without `response` the real one), `delay` ms later
+ * @param {'delivered'} [opt.bundle] the delivered modules even when measuring coverage (tests of the chunks)
+ * @param {boolean} [opt.ownBrowser] true: a Chrome of its own even when test-run.js shares one
  */
 async function startApp(t, opt = {}) {
   const bin = chrome();
@@ -290,8 +306,9 @@ async function startApp(t, opt = {}) {
 
   // The port is only free until a parallel test takes it: then the server reports EADDRINUSE and stays without
   // a port, the test would see the other's server. So once more with a new port.
-  let port = 0,
-    server;
+  let port = 0;
+  /** @type {ReturnType<typeof start>} */
+  let server;
   for (let attempt = 0; attempt < 4; attempt++) {
     port = await freePort();
     server = start(t, process.execPath, [path.join(ROOT, 'dist', 'server.js')], {
@@ -308,7 +325,11 @@ async function startApp(t, opt = {}) {
     if (!/EADDRINUSE/.test(server.log())) break;
     server.p.kill('SIGKILL');
   }
-  for (let i = 0; i < 40 && (await fetch(`http://127.0.0.1:${port}/api/v2/`).catch(() => null)) === null; i++)
+  for (
+    let i = 0;
+    i < 40 && (await fetch(`http://127.0.0.1:${port}/api/v2/`).catch(() => /** @type {null} */ (null))) === null;
+    i++
+  )
     await sleep(250);
 
   const measure = opt.bundle === 'delivered' ? '' : coverageDir();
@@ -330,6 +351,7 @@ async function startApp(t, opt = {}) {
   await b.tab('Page.enable');
   // Every 401 from the start: if the UI later throws back to the login,
   // the test thereby names the request that ended the session.
+  /** @type {string[]} */
   const rejected = [];
   await b.tab('Network.enable');
   // Running fetch/XHR requests for settle(); images do not count, they depend on the CDN.
@@ -404,6 +426,7 @@ async function startApp(t, opt = {}) {
     features: [{ name: 'prefers-reduced-motion', value: opt.movement ? 'no-preference' : 'reduce' }],
   });
 
+  /** @param {string} expr @param {string} was */
   const until = async (expr, was, attempts = 100) => {
     for (let i = 0; i < attempts; i++) {
       if (await b.evaluate(expr).catch(() => false)) return;
@@ -456,7 +479,20 @@ async function startApp(t, opt = {}) {
     for (let still = 0; still < 2 && Date.now() < end; await sleep(50)) still = running.size ? 0 : still + 1;
     await b.evaluate('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))');
   };
-  return { reason: undefined, b, until, sleep, settle, port, uid, db, rejected, furtherCodes };
+  return {
+    reason: /** @type {undefined} */ (undefined),
+    b,
+    until,
+    sleep,
+    settle,
+    port,
+    uid,
+    db,
+    rejected,
+    furtherCodes,
+  };
 }
+
+/** A started app (startApp without a skip reason). @typedef {Extract<Awaited<ReturnType<typeof startApp>>, { b: unknown }>} App */
 
 module.exports = { startApp, sleep, chrome, launchChrome, cdp };

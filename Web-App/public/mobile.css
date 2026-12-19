@@ -180,8 +180,12 @@
   /* 44 px is the size of a fingertip (Apple HIG, WCAG 2.5.5). The small variants stay small on the desktop;
      on the phone it applies to all. */
   .btn, .btn-sm, .vb, .v-btn, .period-btn, .ubadge-button, .collection-choice button, .umenu-item,
-  details > summary, .import-menu > summary, #tab-profile .btn, .acq-delete { min-height: 44px; }
+  details > summary, .import-menu > summary, .error-details summary, .toast-details > summary, .filter-chip,
+  #tab-profile .btn, .acq-delete { min-height: 44px; }
   .vb, .v-btn, .btn-sm, .ubadge-button, .acq-delete { min-width: 44px; }
+  /* Inline in the offline band's sentence, yet still a control: inline-flex carries the height. */
+  /* Inline padding enlarges the finger's area without making the offline band taller. */
+  .offline-why > summary { padding: 13px 4px; }
   .location-icon { min-width: 44px; }
   .user-tbl .roles-cell { justify-content: flex-end; }
   .mon-plan, .mon-plan input { min-height: 44px; }

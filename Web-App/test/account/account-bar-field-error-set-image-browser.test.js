@@ -25,6 +25,9 @@ const assert = require('node:assert/strict');
 const { startApp } = require('../helpers/app-browser');
 const { patternHousehold } = require('../helpers/inventory');
 
+/** @param {number | boolean} width @param {number} height @param {boolean | number} phone
+ * @param {import('../helpers/app-browser').App['b']} b
+ */
 async function size(b, width, height, phone) {
   await b.tab('Emulation.setDeviceMetricsOverride', {
     width: width,
@@ -33,6 +36,7 @@ async function size(b, width, height, phone) {
     mobile: phone,
   });
 }
+/** @param {string} sel */
 const visible = sel => `[...document.querySelectorAll(${JSON.stringify(sel)})].map(e => e.checkVisibility())`;
 
 test('account bar, field error in the grid, bottom bar, set image', { concurrency: 1, timeout: 420_000 }, async t => {
@@ -53,6 +57,7 @@ test('account bar, field error in the grid, bottom bar, set image', { concurrenc
     return;
   }
   const { b, until, settle } = app;
+  /** @param {string} hash */
   const closed = async hash => {
     await b.evaluate(`location.hash = ${JSON.stringify(hash)}; scrollTo(0, 0); true`);
     await settle();
@@ -61,6 +66,7 @@ test('account bar, field error in the grid, bottom bar, set image', { concurrenc
   // First: only without a loaded list and curve does the error land in the chart box.
   await t.test('N3 finance error: period, chips and search gone, back after success', async () => {
     const broken = JSON.stringify({ success: false, error: 'interner Fehler', code: 'internal_error' });
+    /** @param {import('../helpers/app-browser').CdpEvent} d */
     const intercept = d => {
       if (d.method !== 'Fetch.requestPaused') return;
       b.tab('Fetch.fulfillRequest', {
@@ -206,7 +212,7 @@ test('account bar, field error in the grid, bottom bar, set image', { concurrenc
     })`);
     assert.ok(m.length >= 3, `too few rows with both badges: ${m.length}`);
     assert.deepEqual(
-      m.filter(x => Math.abs(x) > 0.5),
+      m.filter((/** @type {number} */ x) => Math.abs(x) > 0.5),
       [],
       `Baseline offset in px: ${m.join(', ')}`,
     );
@@ -236,6 +242,7 @@ test('account bar, field error in the grid, bottom bar, set image', { concurrenc
   // The computed background color does not know the gradient above it.
   await t.test('contrast "hochglanz" light (390 px): badge and quiet text on their gradient', async () => {
     const sharp = require('sharp');
+    /** @param {{ x: number, y: number, width: number, height: number }} r */
     const image = async r =>
       (
         await sharp(
@@ -250,10 +257,15 @@ test('account bar, field error in the grid, bottom bar, set image', { concurrenc
           .raw()
           .toBuffer({ resolveWithObject: true })
       ).data;
+    /** @param {number[]} f */
     const lum = f => {
+      /** @param {number} c */
       const k = c => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4);
       return 0.2126 * k(f[0]) + 0.7152 * k(f[1]) + 0.0722 * k(f[2]);
     };
+    /** @param {number[]} b
+     * @param {number[]} a
+     */
     const kontrast = (a, b) => {
       const [h, d] = [lum(a), lum(b)].sort((x, y) => y - x);
       return (h + 0.05) / (d + 0.05);

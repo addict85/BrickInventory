@@ -29,13 +29,16 @@ const { RbSet } = _req('clients/responses.js');
 
 const API = '/api/v3/lego';
 /** Answers by path (without query); unknown paths 404. */
-const byPath = routes => (c, res) => {
-  const p = c.path.split('?')[0];
-  const a = routes[p];
-  if (typeof a === 'function') return a(c, res);
-  if (a) return reply(res, .../** @type {[number, any, Record<string, string>?]} */ (a));
-  reply(res, 404, { detail: 'Not found.' });
-};
+/** @typedef {import('../helpers/https-stub').Call} Call @typedef {import('node:http').ServerResponse} Res */
+const byPath =
+  (/** @type {Record<string, unknown[] | ((c: Call, res: Res) => void)>} */ routes) =>
+  (/** @type {Call} */ c, /** @type {Res} */ res) => {
+    const p = c.path.split('?')[0];
+    const a = routes[p];
+    if (typeof a === 'function') return a(c, res);
+    if (a) return reply(res, .../** @type {[number, any, Record<string, string>?]} */ (a));
+    reply(res, 404, { detail: 'Not found.' });
+  };
 
 test('set and theme; the theme is remembered per client', async t => {
   const stub = await httpsStub(
@@ -105,7 +108,7 @@ test('429: waits as told, throttles the foreground and tries again', async t => 
   await httpsStub(
     t,
     byPath({
-      [`${API}/sets/10294-1/`]: (_c, res) =>
+      [`${API}/sets/10294-1/`]: (/** @type {Call} */ _c, /** @type {Res} */ res) =>
         n++ < 1
           ? reply(res, 429, { detail: 'Request was throttled. Expected available in 0 seconds.' })
           : reply(res, 200, fixture('rebrickable-set.json')),
@@ -140,7 +143,7 @@ test('the part list page by page; 403 means refused', async t => {
   await httpsStub(
     t,
     byPath({
-      [`${API}/sets/10294-1/parts/`]: (c, res) =>
+      [`${API}/sets/10294-1/parts/`]: (/** @type {Call} */ c, /** @type {Res} */ res) =>
         reply(res, 200, fixture(c.path.includes('page=2') ? 'rebrickable-parts-2.json' : 'rebrickable-parts-1.json')),
       [`${API}/sets/geheim-1/parts/`]: [403, 'Forbidden'],
       [`${API}/sets/kaputt-1/parts/`]: [200, 'kein json'],
@@ -150,7 +153,14 @@ test('the part list page by page; 403 means refused', async t => {
   const k = rb.createRebrickable(clientsAccess());
   const { parts, refused } = await k.fetchSetParts('10294-1');
   assert.deepEqual(
-    parts.map(p => [p.part.part_num, p.color.id, p.quantity, p.is_spare]),
+    parts.map(
+      (/** @type {{ part: { part_num: string }, color: { id: number }, quantity: number, is_spare: boolean }} */ p) => [
+        p.part.part_num,
+        p.color.id,
+        p.quantity,
+        p.is_spare,
+      ],
+    ),
     [
       ['3001', 0, 4, false],
       ['3002', 0, 2, false],
@@ -177,8 +187,9 @@ test('a foreign `next` does not get the key', async t => {
   page.next = 'https://example.org/stiehlt-den-schluessel/?page=2';
   const stub = await httpsStub(t, byPath({ [`${API}/sets/10294-1/parts/`]: [200, page] }));
   // fetch.ts would refuse the host as well; the client must not even try, and says why.
+  /** @type {string[]} */
   const reported = [];
-  t.mock.method(console, 'error', (...a) => reported.push(a.join(' ')));
+  t.mock.method(console, 'error', (/** @type {unknown[]} */ ...a) => reported.push(a.join(' ')));
   const { parts } = await rb.createRebrickable(clientsAccess()).fetchSetParts('10294-1');
   assert.equal(parts.length, 2);
   assert.ok(
@@ -232,7 +243,7 @@ test('colors once per client; a part with its image in the chosen color', async 
     t,
     byPath({
       [`${API}/colors/`]: [200, fixture('rebrickable-colors.json')],
-      [`${API}/parts/`]: (c, res) =>
+      [`${API}/parts/`]: (/** @type {Call} */ c, /** @type {Res} */ res) =>
         c.path.includes('part_nums=3001')
           ? reply(res, 200, fixture('rebrickable-part-search.json'))
           : reply(res, 200, { count: 0, next: null, results: [] }),
@@ -264,7 +275,7 @@ test('BrickLink → Rebrickable: only a proven number', async t => {
     byPath({
       [`${API}/parts/973/`]: [200, fixture('rebrickable-part-973.json')],
       [`${API}/parts/970/`]: [200, { part_num: '970', external_ids: { BrickLink: ['anders'] } }],
-      [`${API}/parts/`]: (c, res) =>
+      [`${API}/parts/`]: (/** @type {Call} */ c, /** @type {Res} */ res) =>
         c.path.includes('bricklink_id=970')
           ? reply(res, 200, fixture('rebrickable-part-filter.json'))
           : c.path.includes('bricklink_id=leer')
@@ -349,7 +360,7 @@ test('background runs: a 429 is waited out, colors page by page with their Brick
   const stub = await httpsStub(
     t,
     byPath({
-      [`${API}/colors/`]: (c, res) => {
+      [`${API}/colors/`]: (/** @type {Call} */ c, /** @type {Res} */ res) => {
         if (!throttledOnce) {
           throttledOnce = true;
           return reply(res, 429, { detail: 'Request was throttled. Expected available in 0 seconds.' });
@@ -391,7 +402,7 @@ test('background runs: part numbers in batches; a lasting server error ends the 
   const stub = await httpsStub(
     t,
     byPath({
-      [`${API}/parts/`]: (c, res) =>
+      [`${API}/parts/`]: (/** @type {Call} */ c, /** @type {Res} */ res) =>
         c.path.includes('kaputt')
           ? reply(res, 502, 'Bad Gateway')
           : reply(res, 200, {
@@ -452,8 +463,10 @@ test('downloads: only allowed hosts, only complete files with the right start', 
   );
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rb-download-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  /** @param {string} n */
   const target = n => path.join(dir, 'unter', n);
   const PDF = Buffer.from('%PDF-');
+  /** @param {string} n */
   const cdn = n => `https://cdn.rebrickable.com/media/instructions/${n}`;
   assert.equal(await rb.downloadFile(cdn('ok.pdf'), target('ok.pdf'), undefined, PDF), true);
   assert.deepEqual(fs.readFileSync(target('ok.pdf')), pdf);

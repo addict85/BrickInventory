@@ -16,7 +16,7 @@
  *      do not draw …” (429 for the Range request)
  *   F  migration 0158 without its policy → red: “the set detail lists the catalog's instructions, then
  *      the owner's own” (the upload is missing) and “an own upload comes …” (404)
- *   G  in src/shares/views.ts guestFile() without `x.is_manual === manual` → red: “an upload of another
+ *   G  in src/shares/views/views.ts guestFile() without `x.is_manual === manual` → red: “an upload of another
  *      account, …” (the catalog id on the uploads route answers 200) and “a set the share does not show …”
  *   H  guestFile() looking in all of the owner's sets instead of heldSet() → red: “an upload of another
  *      account, …” (the other set's upload answers 200)
@@ -78,6 +78,7 @@ test('building instructions for a guest', { concurrency: 1, timeout: 120_000 }, 
     await db.run(`INSERT INTO set_acquisitions (user_id, set_number, currency) VALUES ($1, $2, 'CHF')`, [uid, sn]);
   }
   await db.run('DELETE FROM shared_instructions WHERE set_number = ANY($1)', [[SN, FOREIGN]]);
+  /** @param {string} sn @param {string} url @param {string | null} file */
   const shared = async (sn, url, file) =>
     (
       await db.get(
@@ -89,7 +90,11 @@ test('building instructions for a guest', { concurrency: 1, timeout: 120_000 }, 
   const withoutFile = await shared(SN, 'https://example.org/b', null);
   const foreign = await shared(FOREIGN, 'https://example.org/c.pdf', `${FOREIGN}_1.pdf`);
   /** An own upload with a file; its own sequence, so an id that is also a catalog id of the set is dropped
-   * and drawn again: it would prove nothing on the wrong route. */
+   * and drawn again: it would prove nothing on the wrong route.
+   * @param {number} uid
+   * @param {string} sn
+   * @param {string} file
+   */
   const ownUpload = async (uid, sn, file) => {
     const rel = `/data/uploads/${uid}/${file}`;
     for (;;) {
@@ -132,15 +137,19 @@ test('building instructions for a guest', { concurrency: 1, timeout: 120_000 }, 
 
   const ownerSrv = testServer(_req, { session: { userId: ownerId }, t });
   const guestSrv = testServer(_req, { t });
+  /** @param {string} base @param {string} method @param {string} url @param {unknown} [body] */
   const json = async (base, method, url, body, headers = {}) => {
     const r = await fetch(`${base}${url}`, {
       method,
       headers: { 'content-type': 'application/json', ...headers },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
-    return { status: r.status, body: await r.json().catch(() => null) };
+    return { status: r.status, body: await r.json().catch(() => /** @type {null} */ (null)) };
   };
-  /** A confirmed guest of a new share with `views`; returns its header and the share's id. */
+  /** A confirmed guest of a new share with `views`; returns its header and the share's id.
+   * @param {string[]} views
+   * @param {number} n
+   */
   const guestOf = async (views, n) => {
     const email = `gi${n}_${P}@example.org`;
     await freshInviteLimit(db);
@@ -159,14 +168,24 @@ test('building instructions for a guest', { concurrency: 1, timeout: 120_000 }, 
     return { share: created.body.share.id, auth: { authorization: `Share ${confirmed.body.guest_token}` } };
   };
   const setsGuest = await guestOf(['sets'], 1);
+  /** @param {string} sn @param {string | number} id @param {Record<string, string>} [headers] */
   const pdf = (sn, id, headers = setsGuest.auth, kind = 'instructions') =>
     fetch(`${guestSrv.base}/api/v2/share/sets/${sn}/${kind}/${id}`, { headers });
+  /** @param {string} sn @param {string | number} id @param {Record<string, string>} [headers] */
   const own = (sn, id, headers = setsGuest.auth) => pdf(sn, id, headers, 'uploads');
 
   await t.test("the set detail lists the catalog's instructions, then the owner's own", async () => {
     const r = await json(guestSrv.base, 'GET', `/api/v2/share/sets/${SN}`, undefined, setsGuest.auth);
     assert.equal(r.status, 200, JSON.stringify(r.body));
-    const listed = r.body.instructions.map(i => [i.manual, i.id, i.has_file, i.url]);
+    /** @type {[boolean, number, boolean, string][]} */
+    const listed = r.body.instructions.map(
+      (/** @type {{ has_file: boolean, id: number, manual: boolean, url: string }} */ i) => [
+        i.manual,
+        i.id,
+        i.has_file,
+        i.url,
+      ],
+    );
     assert.deepEqual(
       listed.map(i => i[0]),
       [false, false, true, true],

@@ -1,29 +1,34 @@
 {
-  "$comment": "Every fallback for data, settings or callers of an earlier version. A fallback names its id in a `compat: <id>` comment where it lives; scripts/checks/check-compat.js (npm run lint) fails when package.json reaches removeAfter, when an id has no marker, or a marker no entry. Removing one: delete the code at its markers and the entry, and name it under the version in UPGRADE.md.",
+  "$comment": "Every fallback for data, settings or callers of an earlier version. A fallback names its id in a `compat: <id>` comment where it lives; scripts/checks/check-compat.js (npm run lint) fails when package.json reaches removeAfter or the day promisedUntil (the end promised to operators for the German names, UPGRADE.md#ausweichnamen) has come, when an id has no marker, or a marker no entry. Removing one: delete the code at its markers and the entry, and name it under the version in UPGRADE.md.",
   "entries": [
     {
       "id": "env-renamed-variables",
       "removeAfter": "2.0.0",
+      "promisedUntil": "2028-01-01",
       "why": "German variable names before the English rename (RENAMED_VARIABLES, compose ${NEW:-${OLD}}, setting in env-setting.sh); promised to work until 2028-01-01, so 2.0.0 ships no earlier."
     },
     {
       "id": "role-beides",
       "removeAfter": "2.0.0",
+      "promisedUntil": "2028-01-01",
       "why": "ROLE=beides from before the English values still means both."
     },
     {
       "id": "session-legacy-names",
       "removeAfter": "2.0.0",
+      "promisedUntil": "2028-01-01",
       "why": "Sessions written by a process of the previous version during a rollout still carry sitzungsVersion/angemeldetAm."
     },
     {
       "id": "jobs-heartbeat-old-file",
       "removeAfter": "2.0.0",
+      "promisedUntil": "2028-01-01",
       "why": "An operator's own compose file may still check /tmp/brickinventory-jobs.lebt."
     },
     {
       "id": "data-key-old-file-names",
       "removeAfter": "2.0.0",
+      "promisedUntil": "2028-01-01",
       "why": "Key files named datenschluessel(.alt) by an older key service or an own compose file."
     },
     {
@@ -84,6 +89,7 @@
     {
       "id": "token-unlimited-choice",
       "removeAfter": "2.0.0",
+      "promisedUntil": "2028-01-01",
       "why": "The QR dialog of older pages still sends the runtime choice unbegrenzt; it now means TOKEN_MAX_DAYS."
     },
     {
@@ -94,6 +100,7 @@
     {
       "id": "ui-old-addresses",
       "removeAfter": "2.0.0",
+      "promisedUntil": "2028-01-01",
       "why": "The German page path einstellungen from bookmarks and older mails still opens the settings."
     }
   ]

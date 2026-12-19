@@ -76,6 +76,7 @@ test('scrollbars: visible and usable', { concurrency: 1, timeout: 300_000 }, asy
     const g =
       await b.evaluate(`(() => { const r = document.getElementById('app-scrollbar-thumb').getBoundingClientRect();
       return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+    /** @param {string} type @param {number} y */
     const mouse = (type, y) =>
       b.tab('Input.dispatchMouseEvent', {
         type,

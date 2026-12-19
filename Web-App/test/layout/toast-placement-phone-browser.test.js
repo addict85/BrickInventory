@@ -55,9 +55,10 @@ test('toasts on the phone leave the focused button free', { timeout: 180_000 }, 
     })()`);
     assert.equal(m.focus, 'sf-saved');
     assert.ok(
-      m.toasts.some(x => /Zweiter Faktor eingerichtet/.test(x.text)),
+      m.toasts.some((/** @type {{ text: string; }} */ x) => /Zweiter Faktor eingerichtet/.test(x.text)),
       `test data: confirmation shown ${JSON.stringify(m)}`,
     );
+    /** @param {{ bottom: number; top: number; }} x */
     const covers = x => x.bottom > m.button.top && x.top < m.button.bottom;
     assert.deepEqual(m.toasts.filter(covers), [], JSON.stringify(m));
   });

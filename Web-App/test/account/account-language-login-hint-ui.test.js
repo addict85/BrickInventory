@@ -16,6 +16,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { openUi, switchTab, waitFor, tick } = require('../helpers/ui');
 
+/** @param {Element} el */
 const text = el => (el?.textContent || '').replace(/\s+/g, ' ').trim();
 
 test('build list in the account language', async () => {
@@ -34,6 +35,7 @@ test('build list in the account language', async () => {
   }
 });
 
+/** @param {Record<string, unknown>} response */
 async function signIn(response) {
   const o = await openUi({ '/v2/auth/login': response }, { loggedIn: false });
   await waitFor(() => o.d.getElementById('login-screen').hidden === false);

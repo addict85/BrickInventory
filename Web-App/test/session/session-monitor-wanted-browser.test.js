@@ -33,10 +33,14 @@ const { patternHousehold } = require('../helpers/inventory');
 
 const CLOSE = `(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   document.querySelectorAll('.ovl.open').forEach(o => o.classList.remove('open')); return true; })()`;
+/** @param {string} sel */
 const text = sel => `(document.querySelector(${JSON.stringify(sel)})?.textContent || '').replace(/\\s+/g, ' ').trim()`;
 const NETWORK = { latency: 0, downloadThroughput: -1, uploadThroughput: -1 };
 const CACHE_CLEAR = `Object.keys(sessionStorage).filter(k => k.startsWith('bim_api:')).forEach(k => sessionStorage.removeItem(k)); true`;
 
+/** @param {number} width
+ * @param {import('../helpers/app-browser').App['b']} b
+ */
 async function size(b, width, height = 900) {
   await b.tab('Emulation.setDeviceMetricsOverride', {
     width: width,
@@ -45,18 +49,22 @@ async function size(b, width, height = 900) {
     mobile: width <= 640,
   });
 }
+/** @param {string} tab
+ * @param {import('../helpers/app-browser').App['b']} b
+ */
 const switchTab = (b, tab) =>
   b.evaluate(`document.querySelector('.ntab[data-tab="${tab}"]').click(); scrollTo(0, 0); true`);
 
 /**
  * Requests whose URL contains `contains` are answered by `tun(requestId)` (CDP Fetch); the end comes back.
  * @param {{ contains: string, tun: (id: string) => Promise<unknown> }[]} rules
+ * @param {import('../helpers/app-browser').App['b']} b
  */
 async function intercept(b, rules) {
   await b.tab('Fetch.enable', {
     patterns: rules.map(r => ({ urlPattern: `*${r.contains}*`, requestStage: 'Request' })),
   });
-  const listener = d => {
+  const listener = (/** @type {import('../helpers/app-browser').CdpEvent} */ d) => {
     if (d.method !== 'Fetch.requestPaused') return;
     const r = rules.find(x => d.params.request.url.includes(x.contains));
     (r ? r.tun(d.params.requestId) : b.tab('Fetch.continueRequest', { requestId: d.params.requestId })).catch(() => {});
@@ -67,6 +75,13 @@ async function intercept(b, rules) {
     await b.tab('Fetch.disable');
   };
 }
+/**
+ * @param {string} id
+ * @param {number} status
+ * @param {unknown} body
+ * @param {{ name: string; value: string; }[]} [head]
+ * @param {import('../helpers/app-browser').App['b']} b
+ */
 const respond = (b, id, status, body, head = []) =>
   b.tab('Fetch.fulfillRequest', {
     requestId: id,
@@ -74,9 +89,15 @@ const respond = (b, id, status, body, head = []) =>
     responseHeaders: [{ name: 'Content-Type', value: 'application/json' }, ...head],
     body: Buffer.from(JSON.stringify(body)).toString('base64'),
   });
-const subsequent = (b, ms) => id =>
+/** @param {number} ms
+ * @param {import('../helpers/app-browser').App['b']} b
+ */
+const subsequent = (b, ms) => (/** @type {string} */ id) =>
   new Promise(r => setTimeout(r, ms)).then(() => b.tab('Fetch.continueRequest', { requestId: id }));
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function financesOffline(_t, a) {
   const { b, until } = a;
   await b.tab('Network.emulateNetworkConditions', { offline: true, ...NETWORK });
@@ -100,6 +121,9 @@ async function financesOffline(_t, a) {
   await until(`!!document.querySelector('#fin-tbl [data-fin-kind="sets"] tfoot')`, 'Finanzen nach dem Neuladen', 200);
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function calculationBasis(_t, a) {
   const { b, until } = a;
   await switchTab(b, 'finance');
@@ -115,6 +139,9 @@ async function calculationBasis(_t, a) {
   assert.ok(entry.lines > from, `test setup: ${entry.lines} rows, ${from} items`);
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function referenceLineNarrow(_t, a) {
   const { b, until, settle } = a;
   await size(b, 320, 800);
@@ -140,6 +167,9 @@ async function referenceLineNarrow(_t, a) {
   }
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function schrift200(_t, a) {
   const { b, until, settle } = a;
   await b.evaluate(
@@ -172,6 +202,9 @@ async function schrift200(_t, a) {
   }
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function clearWithoutNumber(_t, a) {
   const { b, until } = a;
   const out = await intercept(b, [
@@ -192,7 +225,13 @@ async function clearWithoutNumber(_t, a) {
   }
 }
 
-/** First offline into the error state, then slowly on the network: during the new attempt the skeleton stands there. */
+/** First offline into the error state, then slowly on the network: during the new attempt the skeleton stands there.
+ * @param {string} tab
+ * @param {string} target
+ * @param {string} path
+ * @param {import('../helpers/app-browser').App['b']} b
+ * @param {import('../helpers/app-browser').App['until']} until
+ */
 async function newAfterError(b, until, tab, target, path) {
   await b.evaluate(CACHE_CLEAR);
   await b.tab('Network.emulateNetworkConditions', { offline: true, ...NETWORK });
@@ -221,11 +260,17 @@ async function newAfterError(b, until, tab, target, path) {
   }
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function reloadAfterError(_t, a) {
   await newAfterError(a.b, a.until, 'wanted', '#mk-list', '/api/v2/wanted?');
   await newAfterError(a.b, a.until, 'minifigs', '#figs-list', '/api/v2/minifigs?');
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function wantedItemDetail(_t, a) {
   const { b, until, settle } = a;
   await switchTab(b, 'wanted');
@@ -248,12 +293,16 @@ async function wantedItemDetail(_t, a) {
   await b.evaluate(CLOSE);
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function createUser(_t, a) {
   const { b, until } = a;
   await size(b, 1280);
   await switchTab(b, 'settings');
   await b.evaluate(`document.querySelector('.settings-link[data-arg="usermgmt"]').click(); true`);
   await until(`document.getElementById('btn-cu')?.checkVisibility()`, 'Benutzerverwaltung');
+  /** @param {string} id @param {string} value */
   const put = (id, value) =>
     b.evaluate(`(() => { const f = document.getElementById('${id}'); f.value = ${JSON.stringify(value)};
       f.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
@@ -296,6 +345,9 @@ async function createUser(_t, a) {
   }
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function designImmediately(_t, a) {
   const { b, until, db } = a;
   await switchTab(b, 'settings');
@@ -314,6 +366,9 @@ async function designImmediately(_t, a) {
   await until(`document.documentElement.dataset.theme !== 'brick'`, 'zurück auf Klassisch');
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function backgroundJobs(_t, a) {
   const { b, until, settle, db } = a;
   await db.run(`DELETE FROM jobs WHERE type = 'exchange_rates'`);
@@ -322,7 +377,9 @@ async function backgroundJobs(_t, a) {
   );
   await db.run(`INSERT INTO jobs (type, attempts, max_attempts, error_message, due_at)
                 VALUES ('exchange_rates', 3, 6, 'ECONNRESET', NOW() + interval '1 hour')`);
+  /** @type {number[]} */
   const fetches = [];
+  /** @param {{ method: string; params: { request: { url: string; }; }; }} d */
   const counter = d => {
     if (d.method === 'Network.requestWillBeSent' && d.params.request.url.includes('/api/v2/admin/jobs'))
       fetches.push(Date.now());
@@ -360,6 +417,9 @@ async function backgroundJobs(_t, a) {
   }
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function sessionUnresolved(_t, a) {
   const { b, until } = a;
   let type = '429';
@@ -423,7 +483,7 @@ test('session, monitor, error catching, wishlist', { concurrency: 1, timeout: 40
     return;
   }
   await a.settle();
-  /** @type {[string, (t: import('node:test').TestContext, a: object) => Promise<void>][]} */
+  /** @type {[string, (t: import('node:test').TestContext, a: import('../helpers/app-browser').App) => Promise<void>][]} */
   const checks = [
     ['finances without connection', financesOffline],
     ['calculation basis', calculationBasis],
@@ -439,6 +499,6 @@ test('session, monitor, error catching, wishlist', { concurrency: 1, timeout: 40
   ];
   for (const [name, fn] of checks) {
     await a.b.evaluate(CLOSE);
-    await t.test(name, () => fn(t, a));
+    await t.test(name, () => fn(t, /** @type {import('../helpers/app-browser').App} */ (a)));
   }
 });

@@ -25,6 +25,7 @@ test('invitation and write right against the database', { concurrency: 1 }, asyn
   };
   const names = [`hh_haupt_${process.pid}`, `hh_unter_${process.pid}`];
   await db.run('DELETE FROM users WHERE username = ANY($1)', [names]);
+  /** User ids, as the database returns them. @type {number[]} */
   const ids = [];
   for (const n of names)
     ids.push((await db.get(`INSERT INTO users (username, password_hash) VALUES ($1,'x') RETURNING id`, [n])).id);
@@ -62,6 +63,7 @@ test('invitation and write right against the database', { concurrency: 1 }, asyn
     await db.run('INSERT INTO account_links (main_user_id, sub_user_id) VALUES ($1,$2)', [ids[0], ids[1]]);
     hh.reportHouseholdChange();
     // Under the main account's row security: the runtime role does not see foreign links (0121).
+    /** @template T @param {number} uid @param {() => T} f @returns {T} */
     const as = (uid, f) => require('../helpers/sources').asAccount(uid, f);
     assert.deepEqual(
       (await as(ids[0], () => hh.householdOf(ids[0]))).memberIds,

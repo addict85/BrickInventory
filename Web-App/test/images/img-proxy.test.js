@@ -36,17 +36,19 @@ test('the connection pool is wide enough', async () => {
 test('the cache cleanup run is a scheduled job', t => {
   require('../helpers/sources').buildAndRequire(); // builds dist/
   // Straight from dist/: the loader would bind this file's real context as the first argument.
+  /** @param {string} rel */
   const load = rel => require(path.join(ROOT, 'dist', rel));
+  /** @type {[number, number][]} */
   const calls = [];
   const k = {
     finances: { deleteOldPrices: async () => 0 },
-    account: { onCleanupSteps: () => [] },
+    account: { onCleanupSteps: () => /** @type {unknown[]} */ ([]) },
     images: {
       imageLimits: () => ({ cacheMaxBytes: 1234 }),
-      cleanImageCacheOn: async (max, now) => calls.push([max, now]),
+      cleanImageCacheOn: async (/** @type {number} */ max, /** @type {number} */ now) => calls.push([max, now]),
     },
     clock: { now: () => 42 },
-    db: { query: async () => ({ rows: [] }) },
+    db: { query: async () => ({ rows: /** @type {unknown[]} */ ([]) }) },
   };
   return load('src/management/cleanup.js')
     .cleanupDaily(k)

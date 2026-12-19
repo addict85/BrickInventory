@@ -8,6 +8,7 @@ import ch.brickinventoryapp.app.AppLockStore
 import ch.brickinventoryapp.app.devicesStarts
 import ch.brickinventoryapp.auth.AppLock
 import ch.brickinventoryapp.auth.DevicesStepProtection
+import ch.brickinventoryapp.auth.StrictMode
 import ch.brickinventoryapp.auth.Uptime
 import ch.brickinventoryapp.model.coroutines.BrickDispatchers
 import ch.brickinventoryapp.model.coroutines.Dispatcher
@@ -48,6 +49,9 @@ internal object ActivityModule {
         store,
         confirmWeaker = { next -> guard.confirm(appLanguage.localizedContext(context).getString(R.string.app_lock_title), next) },
     ) { devicesStarts(context) }
+
+    @Provides
+    fun strictMode(switch: StrictModeSwitch): StrictMode = switch
 
     /** Toasts in the app language: below Android 13 the activity carries the system's. */
     @Provides

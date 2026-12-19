@@ -29,6 +29,8 @@ dependencies {
 
     // Workers against a test server: the real repositories and streams, WorkManager's test driver.
     testImplementation(testFixtures(project(":core-data")))
+    // PDF export and CSV import start their jobs through the set files repository.
+    testImplementation(testFixtures(project(":core-data-collection")))
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.ext.junit)
     testImplementation(libs.androidx.work.testing)

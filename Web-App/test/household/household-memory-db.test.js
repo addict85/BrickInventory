@@ -4,7 +4,7 @@
  * Counter-checks (run on 08.12.2026):
  * - memory() keeps the old store after a change (`g.state !== now && false`):
  *   step 3 red, the unlinked sub-account stays in the view.
- * - memory() never keeps a store (slot key per call): step 1 red, 42 queries instead of 2.
+ * - memory() never keeps a store (slot key per call): step 1 red, 21 queries instead of 1.
  * - processEvent().report() sends no NOTIFY: step 4 red, no signal within 3 s.
  *
  * @superuser
@@ -26,6 +26,7 @@ const hh = {
 const MAIN = 990501,
   SUB = 990502;
 
+/** @type {string[]} */
 const seen = [];
 let count = false;
 const oldQuery = db.pool.query.bind(db.pool);
@@ -67,11 +68,12 @@ test('scope: remembered, and forgotten immediately on a change', async t => {
     const afterFirst = linkQueries();
     for (let i = 0; i < 20; i++) await hh.householdOf(MAIN);
     count = false;
-    assert.equal(afterFirst, 2, 'the first call should make the two queries');
+    // Sub-accounts and main account come in one query (linksOf).
+    assert.equal(afterFirst, 1, 'the first call should make the one query');
     assert.equal(
       linkQueries(),
-      2,
-      `21 calls resulted in ${linkQueries()} queries on account_links — expected 2 (only the first)`,
+      1,
+      `21 calls resulted in ${linkQueries()} queries on account_links — expected 1 (only the first)`,
     );
     assert.deepEqual(erst.memberIds, [MAIN, SUB], 'the sub-account belongs in the view');
 
@@ -118,7 +120,7 @@ test('scope: remembered, and forgotten immediately on a change', async t => {
 
     // ── COUNTER-CHECK ─────────────────────────────────────────────────────
     // Does the counter see the queries at all? After clearing, the
-    // next call must make both again — otherwise assertion 1 checks nothing.
+    // next call must make its query again — otherwise assertion 1 checks nothing.
     hh.reportHouseholdChange();
     seen.length = 0;
     count = true;
@@ -126,7 +128,7 @@ test('scope: remembered, and forgotten immediately on a change', async t => {
     count = false;
     assert.equal(
       linkQueries(),
-      2,
+      1,
       'Counter-check: after reportHouseholdChange() nothing was reread (or the counter does not count)',
     );
   } finally {

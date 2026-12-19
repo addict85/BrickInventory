@@ -8,8 +8,10 @@ import androidx.lifecycle.lifecycleScope
 import ch.brickinventoryapp.app.widget.CollectionWidget
 import ch.brickinventoryapp.auth.AppLock
 import ch.brickinventoryapp.auth.DevicesStepProtection
+import ch.brickinventoryapp.auth.StrictDataState
 import ch.brickinventoryapp.dataapi.alarm.PriceAlertRepository
 import ch.brickinventoryapp.log.AppLog
+import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.launch
@@ -24,9 +26,15 @@ internal class ForegroundEffects @Inject constructor(
     private val appLock: AppLock,
     private val stepGuard: DevicesStepProtection,
     private val priceAlarms: PriceAlertRepository,
+    private val strict: StrictDataState,
+    private val lockWipe: LockWipe,
 ) : DefaultLifecycleObserver {
     override fun onStart(owner: LifecycleOwner) {
         appLock.inForeground()
+        // Strict mode: no authentication within the key's time means the data stays shut until the app lock opens.
+        if (strict.enabled()) {
+            if (strict.locked()) appLock.lockNow() else if (!appLock.locked.value) lockWipe.restore()
+        }
         redrawWidget(owner)
         // Asked on coming to the front, not only in the hourly job; the server's mark prevents duplicate notifications.
         owner.lifecycleScope.launch {
@@ -38,6 +46,14 @@ internal class ForegroundEffects @Inject constructor(
     override fun onStop(owner: LifecycleOwner) {
         stepGuard.forgetNow()
         appLock.inBackground()
+        // The keys leave memory with the app: reopening needs the time-bound key, i.e. a recent authentication.
+        if (strict.enabled()) lockWipe.wipe()
+        redrawWidget(owner)
+    }
+
+    /** The app lock just opened: in strict mode that authentication also reopens the data. */
+    fun afterUnlock(owner: LifecycleOwner) {
+        if (strict.enabled()) lockWipe.restore()
         redrawWidget(owner)
     }
 

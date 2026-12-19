@@ -25,7 +25,7 @@ test('the administration shows its texts once open; after a switch to German the
   const { w, d } = await openUi(
     {
       '/v2/settings/raw': () => ({ success: true, settings: { currency: 'EUR', language, rebrickable_api_key: 'x' } }),
-      '/v2/settings': (_url, o) => {
+      '/v2/settings': (/** @type {string} */ _url, /** @type {import('../helpers/ui').UiRequest} */ o) => {
         language = JSON.parse(String(o.body ?? '{}')).language ?? language;
         return { success: true };
       },

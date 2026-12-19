@@ -56,15 +56,15 @@
     <string name="login_passkey">Se connecter avec une clé d’accès</string>
     <string name="login_passkey_instead_of_code">Utiliser une clé d’accès au lieu du code</string>
     <string name="login_passkey_none">Il n’y a pas de clé d’accès pour ce serveur sur cet appareil.</string>
-    <string name="login_passkey_error">La clé d’accès n’a pas pu être demandée.</string>
+    <string name="login_passkey_error">La clé d’accès n’a pas pu être demandée. Réessaie ou connecte-toi avec ton mot de passe.</string>
     <string name="login_passkey_error_reason">La clé d’accès n’a pas pu être demandée (%1$s).</string>
-    <string name="login_passkey_error_domain">Android n’a pas confirmé cette app pour le serveur et ne délivre donc pas la clé d’accès. Sur le serveur, PASSKEY_ANDROID_CERTIFICATES doit contenir l’empreinte de la clé de signature de l’app (%1$s).</string>
+    <string name="login_passkey_error_domain">Android n’a pas confirmé cette app pour ton serveur et ne délivre donc pas la clé d’accès. Connecte-toi avec ton mot de passe et demande à l’administrateur d’autoriser l’app sur le serveur (motif : %1$s).</string>
     <string name="login_passkey_rpid_missing">Le serveur n’a pas indiqué à quel domaine appartient la clé d’accès. Annulé pour ta sécurité ; connecte-toi avec ton mot de passe.</string>
     <string name="login_passkey_rpid_foreign">Le serveur demande une clé d’accès pour un autre domaine que %1$s. Annulé pour ta sécurité : vérifie l’adresse du serveur ou connecte-toi avec ton mot de passe.</string>
     <string name="settings_user_ca">Faire confiance aux autorités de certification installées par l’utilisateur (risque)</string>
     <string name="settings_user_ca_hint">Uniquement pour la connexion à ton serveur. Risque : une autorité installée par un utilisateur – par exemple par ton employeur ou par un logiciel malveillant – peut émettre des certificats pour n’importe quel serveur et lire ainsi le trafic. Active cette option seulement si tu as installé toi-même l’autorité pour ton serveur.</string>
     <string name="user_ca_question_title">Faire confiance aux autorités installées par l’utilisateur ?</string>
-    <string name="user_ca_question_text">L’app acceptera alors aussi pour ton serveur des certificats émis par une autorité de certification installée par un utilisateur.\n\nUne telle autorité peut venir de ton employeur, d’un administrateur réseau ou d’un logiciel malveillant. Qui la contrôle peut lire et modifier le trafic, y compris ton mot de passe et ton jeton de connexion. La seule protection restante est la comparaison de l’empreinte avec la web app.\n\nLes mises à jour depuis GitHub restent vérifiées uniquement avec les autorités du système.\n\nActive cette option seulement si tu as installé toi-même l’autorité pour ton serveur.</string>
+    <string name="user_ca_question_text">L’app acceptera alors aussi pour ton serveur des certificats émis par une autorité de certification installée par un utilisateur.\n\nUne telle autorité peut venir de ton employeur, d’un administrateur réseau ou d’un logiciel malveillant. Qui la contrôle peut lire et modifier le trafic, y compris ton mot de passe et ton jeton de connexion. La seule protection restante est la comparaison de l’empreinte avec la web app.\n\nActive cette option seulement si tu as installé toi-même l’autorité pour ton serveur.</string>
     <string name="user_ca_question_yes">Activer quand même</string>
     <string name="setup_qr_title">Utiliser ce serveur ?</string>
     <string name="setup_qr_target">Le code QR mène à ce serveur :</string>
@@ -86,7 +86,7 @@
     <string name="csv_import_done">Import terminé</string>
 
     <!-- ══════════════ Portfolio chart ══════════════ -->
-    <string name="chart_portfolio_value">Valeur de la collection</string>
+    <string name="chart_portfolio_value">Valeur marchande de la collection</string>
     <string name="chart_summary">Valeur de la collection, du %1$s au %2$s : de %3$s à %4$s, variation %5$s</string>
     <string name="chart_summary_no_change">Valeur de la collection, du %1$s au %2$s : de %3$s à %4$s</string>
     <string name="price_chart_summary">Historique des prix %1$s, du %2$s au %3$s : de %4$s à %5$s, minimum %6$s, maximum %7$s</string>
@@ -151,6 +151,12 @@
     <string name="gallery_search_placeholder">Rechercher…</string>
     <string name="gallery_no_sets">Pas encore de sets</string>
     <string name="gallery_empty_hint">Ajoute ton premier set – tape son numéro ou scanne le code-barres sur la boîte.</string>
+    <string name="first_steps_title">Premiers pas</string>
+    <string name="first_steps_key">Saisir la clé Rebrickable pour que le serveur trouve sets et pièces</string>
+    <string name="first_steps_key_where">Dans la web app sous Plus → Administration du serveur → Rebrickable.</string>
+    <string name="first_steps_first_set">Ajouter ton premier set</string>
+    <string name="first_steps_pair">Appairer l’app Android</string>
+    <string name="first_steps_done">fait</string>
     <string name="gallery_add_first">Ajouter ton premier set</string>
     <string name="gallery_no_results">Aucun résultat pour « %1$s »</string>
     <string name="gallery_quantity_badge">×%1$d</string>
@@ -331,7 +337,7 @@
         <item quantity="many">%1$d différentes</item>
         <item quantity="other">%1$d différentes</item>
     </plurals>
-    <string name="partslist_owned_error">Impossible de charger ton inventaire.</string>
+    <string name="partslist_owned_error">Impossible de charger ton inventaire. Réessaie.</string>
     <string name="partslist_empty_hint">Saisis un numéro de set et touche « Créer la liste de montage ». Dès que tu en as saisi un, le plus dans le champ ajoute d’autres sets — pour reconstruire ou commander ce qui manque.</string>
     <string name="partslist_empty_title">Pas encore de liste de montage</string>
     <string name="partslist_no_color">(Sans couleur)</string>
@@ -728,7 +734,7 @@
     <string name="err_session_expired">Session expirée — reconnecte-toi</string>
     <string name="err_plaintext">L’adresse du serveur n’est pas chiffrée (http). L’app se connecte uniquement via https – saisis l’adresse https sous « Changer de serveur » ou scanne à nouveau le code QR.</string>
     <string name="err_cancelled">Le serveur a refusé la requête.</string>
-    <string name="err_unknown">Une erreur s’est produite</string>
+    <string name="err_unknown">Une erreur s’est produite. Réessaie.</string>
     <string name="err_upload_running">Un envoi de ce type est déjà en cours pour ce compte. Attends qu’il soit terminé.</string>
     <string name="err_too_many_connections">Trop de connexions ouvertes pour ce compte. Ferme d’autres fenêtres ou appareils et réessaie sous peu.</string>
     <string name="err_pdf_too_many_pages">Le PDF a trop de pages. Divise-le en fichiers plus petits.</string>
@@ -919,7 +925,7 @@
 
     <!-- ══════════════ ViewModel messages ══════════════ -->
     <string name="err_set_not_found">Set introuvable</string>
-    <string name="pdfexp_server_error">Le serveur n’a pas pu créer le PDF</string>
+    <string name="pdfexp_server_error">Le serveur n’a pas pu créer le PDF. Réessaie plus tard.</string>
     <string name="pdfexp_http_error">Le serveur n’a pas pu fournir le PDF. Réessaie plus tard. (Code %1$d)</string>
 
     <string name="price_from_other_condition_new">Prix d’achat repris du prix du marché « neuf » — BrickLink n’a pas de prix pour « occasion ».</string>
@@ -989,6 +995,8 @@
     <string name="app_lock_locked">BrickInventory est verrouillé</string>
     <string name="app_lock_new_key">Le verrouillage de l’app a une nouvelle clé, par exemple parce qu’une empreinte a été ajoutée. Déverrouille une fois avec ton code, ton schéma ou ton mot de passe ; ensuite ton empreinte fonctionne à nouveau.</string>
     <string name="app_lock_unlock">Déverrouiller</string>
+    <string name="app_lock_strict">Verrouiller aussi les données</string>
+    <string name="app_lock_strict_hint">Strict : les données sur ce téléphone ne s’ouvrent qu’après votre empreinte ou le verrouillage de l’écran, pas seulement l’affichage. L’envoi des modifications et le widget attendent le prochain déverrouillage.</string>
     <string name="step_without_lock_title">Pas de verrouillage d’écran</string>
     <string name="step_without_lock_text">Cette étape (%1$s) demande normalement le verrouillage d’écran, mais cet appareil n’en a pas. Toute personne qui tient le téléphone peut accéder aux PIN des bons, aux codes de récupération et à l’administration. Configure un verrouillage sous Paramètres → Sécurité.</string>
     <string name="step_without_lock_next">Continuer sans protection</string>
@@ -1068,7 +1076,7 @@
     <string name="setup_legacy_stock_step_address">Ou saisis ci-dessous l’adresse https de ton serveur, p. ex. https://brick.fritz.box.</string>
     <string name="setup_legacy_stock_after">Connecte-toi ensuite encore une fois.</string>
     <string name="setup_legacy_stock_title">Connexions chiffrées uniquement</string>
-    <string name="setup_qr_plaintext_declined">Ce code QR indique une adresse non chiffrée (http). L’app se connecte uniquement via https : passe le serveur en https (README, « HTTPS with your own CA ») et crée à nouveau le code.</string>
+    <string name="setup_qr_plaintext_declined">Ce code QR indique une adresse non chiffrée (http). L’app se connecte uniquement via https. Demande à l’administrateur de passer le serveur en https, puis crée à nouveau le code.</string>
     <string name="setup_url_unreadable">Cette adresse est illisible. Exemple : https://brick.fritz.box</string>
     <string name="setup_plaintext_declined">http n’est pas pris en charge. Saisis l’adresse https du serveur.</string>
     <string name="settings_system_colors">Couleurs du fond d’écran</string>
@@ -1117,13 +1125,21 @@
     <string name="setup_qr_pin_changed">Ce code indique un autre certificat que celui confirmé pour ce serveur. Continue seulement si tu as toi-même modifié le serveur – la web app affiche alors le nouveau code de contrôle dans le menu sous ton nom → Android app → Server certificate. Tape-le ci-dessous.</string>
     <string name="setup_qr_pin_adopt">Accepter le nouveau certificat et se connecter</string>
     <string name="setup_qr_pin_switch_declined">Le code QR indique un autre certificat que celui confirmé. Rien n’a été modifié.</string>
-    <string name="setup_qr_pin_type">Le code indique aussi le certificat de ta propre autorité. L’app ne ferait ensuite confiance qu’à cette clé pour cette adresse – mais le code de quelqu’un d’autre pourrait tout aussi bien indiquer la sienne. Par sécurité, ouvre donc la web app sur un ordinateur, va dans le menu sous ton nom → Android app → Server certificate et tape le code de contrôle (32 caractères) ci-dessous.</string>
-    <string name="setup_qr_pin_type_declined">Sans le code de contrôle de la web app, le certificat du code QR n’est pas accepté. Rien n’a été envoyé.</string>
+    <string name="setup_qr_pin_type">Le code indique aussi le certificat de ta propre autorité. L’app ne ferait ensuite confiance qu’à cette clé pour cette adresse – mais le code de quelqu’un d’autre pourrait tout aussi bien indiquer la sienne. Compare-le donc une fois avec la web app :</string>
+    <string name="setup_qr_pin_type_declined">Sans la comparaison avec la web app, le certificat du code QR n’est pas accepté. Rien n’a été envoyé.</string>
+    <string name="setup_qr_compare_nonce">1. Dans la web app, sous le code QR, saisis ce nombre et touche « Afficher le code de comparaison » :</string>
+    <string name="setup_qr_compare_code">2. La web app affiche-t-elle ce code de comparaison ?</string>
+    <string name="setup_qr_compare_yes">Identique</string>
+    <string name="setup_qr_compare_no">Différent</string>
+    <string name="setup_qr_compare_done">Comparé : la clé appartient à ton serveur.</string>
+    <string name="setup_qr_compare_refused">Les codes diffèrent : ce code QR ne vient peut-être pas de ton serveur. Rien n’a été envoyé. Crée un nouveau code dans la web app et scanne-le là.</string>
+    <string name="setup_qr_type_instead">Saisir plutôt le code de contrôle (32 caractères)</string>
     <string name="common_load_failed">Impossible de charger</string>
     <string name="common_retry">Réessayer</string>
     <string name="common_no_results">Rien trouvé</string>
     <string name="common_no_results_hint">Élargis la recherche ou le filtre.</string>
     <string name="cd_set_delete">Supprimer %1$s</string>
+    <string name="set_detail_menu_cd">Autres actions pour %1$s</string>
     <string name="settings_light_fixed">Ce thème est toujours sombre ; clair/sombre n’a pas d’effet ici.</string>
     <string name="vouchers_cd_menu">Actions pour le bon %1$s</string>
     <string name="vouchers_menu_balance">Vérifier le solde chez LEGO</string>
@@ -1176,7 +1192,7 @@
     <string name="error_offline_text">Vérifie le Wi-Fi ou les données mobiles, puis réessaie.</string>
     <string name="error_offline_title">Pas de connexion au serveur</string>
     <string name="widget_title">Collection</string>
-    <string name="widget_value">Valeur</string>
+    <string name="widget_value">Valeur marchande</string>
     <string name="widget_today">Aujourd’hui</string>
     <string name="widget_total">Total</string>
     <string name="widget_empty">Ouvre l’app une fois pour charger les chiffres.</string>
@@ -1679,7 +1695,7 @@
     <string name="shares_subtitle">Montrer des parties de ta collection à des personnes sans compte – en lecture seule.</string>
     <string name="shares_new_title">Inviter une personne</string>
     <string name="shares_intro">Invite une personne par e-mail. Elle ouvre le lien, reçoit un code à cette adresse la première fois qu\'elle l\'ouvre sur un appareil, puis voit les domaines choisis. Elle ne peut rien modifier ; les bons ne sont jamais inclus.</string>
-    <string name="shares_mail_missing">Les partages ont besoin de l\'envoi d\'e-mails : le code pour la première ouverture est envoyé par e-mail à la personne invitée. Un administrateur saisit le serveur de messagerie sous Paramètres → E-mail (et définit APP_BASE_URL).</string>
+    <string name="shares_mail_missing">Les partages ont besoin de l’envoi d’e-mails : le code pour la première ouverture est envoyé par e-mail à la personne invitée. Demande à l’administrateur de configurer l’envoi d’e-mails sur le serveur.</string>
     <string name="shares_email">Adresse e-mail</string>
     <string name="shares_invitee_name">Nom de la personne</string>
     <string name="shares_owner_name">Ton nom dans l\'invitation</string>

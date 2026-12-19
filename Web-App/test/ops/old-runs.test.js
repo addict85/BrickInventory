@@ -22,8 +22,9 @@ const path = require('node:path');
 
 const { deletable: deletableAt } = require(path.join(__dirname, '..', '..', '..', '.github', 'scripts', 'old-runs.js'));
 
-const deletable = (runs, now = '2026-11-29T12:00:00Z') => deletableAt(runs, Date.parse(now));
+const deletable = (/** @type {object[]} */ runs, now = '2026-11-29T12:00:00Z') => deletableAt(runs, Date.parse(now));
 
+/** @param {number} id @param {number} workflow_id @param {string} head_branch @param {string} created_at */
 const run = (
   id,
   workflow_id,
@@ -120,6 +121,7 @@ test('a running or waiting run is never deleted', () => {
 });
 
 test('real release and publish runs are never deleted, however old; their skipped ones are', () => {
+  /** @param {number} id @param {string} file */
   const at = (id, file, conclusion = 'failure') => ({
     ...run(id, id, 'main', '2026-08-01T00:00:00Z', 'completed', conclusion),
     path: `.github/workflows/${file}`,

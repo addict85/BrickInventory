@@ -1,8 +1,8 @@
 package ch.brickinventoryapp.state
 
 import ch.brickinventoryapp.data.testing.TestApi
-import ch.brickinventoryapp.data.testing.testCatalogRepository
 import ch.brickinventoryapp.dataapi.catalog.CatalogRepository
+import ch.brickinventoryapp.datacollection.testing.testCatalogRepository
 import ch.brickinventoryapp.model.outcome.Outcome
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest

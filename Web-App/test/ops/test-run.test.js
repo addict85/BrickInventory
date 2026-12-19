@@ -12,6 +12,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { shardFiles, resolveSelection } = require('../../scripts/test-run.js');
 
+/**
+ * @param {{ files: string[]; parallel: number; }[]} kinds
+ * @param {number} count
+ * @param {Record<string, number>} durations
+ */
 const shards = (kinds, count, durations) =>
   Array.from({ length: count }, (_, i) => shardFiles(kinds, { index: i + 1, count }, durations));
 

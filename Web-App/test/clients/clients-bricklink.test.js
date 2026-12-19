@@ -21,6 +21,7 @@ const { httpsStub, reply, fixture, clientsAccess } = require('../helpers/https-s
 const { createBricklink, BricklinkNotReachable } = _req('clients/bricklink.js');
 
 const PRICE = '/items/SET/10294-1/price';
+/** @param {string} s */
 const pct = s =>
   encodeURIComponent(String(s)).replace(/[!'()*]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase());
 
@@ -38,6 +39,7 @@ test('a signed GET returns `data`; the signature checks out', async t => {
     [...String(c.headers.authorization).matchAll(/(\w+)="([^"]*)"/g)].map(m => [m[1], decodeURIComponent(m[2])]),
   );
   const { oauth_signature: sig, realm: _realm, ...without } = fields;
+  /** @type {Record<string, string>} */
   const all = { ...without, currency_code: 'CHF', new_or_used: 'N' };
   const params = Object.keys(all)
     .sort()
@@ -69,7 +71,7 @@ test('a redirect means maintenance and is not followed', async t => {
   const stub = await httpsStub(t, (_c, res) => reply(res, 302, '', { location: 'https://www.bricklink.com/maint' }));
   const e = await createBricklink(clientsAccess())
     .bricklinkRequest('GET', PRICE)
-    .catch(x => x);
+    .catch((/** @type {unknown} */ x) => x);
   assert.ok(e instanceof BricklinkNotReachable, String(e));
   assert.match(e.message, /redirect 302 to www\.bricklink\.com/);
   assert.equal(e.code, 'bricklink_unreachable');
@@ -80,7 +82,7 @@ test('an API error in `meta` is an error with the response attached', async t =>
   await httpsStub(t, (_c, res) => reply(res, 200, fixture('bricklink-error.json')));
   const e = await createBricklink(clientsAccess())
     .bricklinkRequest('GET', PRICE)
-    .catch(x => x);
+    .catch((/** @type {unknown} */ x) => x);
   assert.match(e.message, /BrickLink API Error 400: PARAMETER_MISSING_OR_INVALID/);
   assert.equal(e.detail.meta.code, 400);
 });
@@ -102,7 +104,7 @@ test('HTML instead of JSON: one line with the start of the body', async t => {
   await httpsStub(t, (_c, res) => reply(res, 500, fixture('bricklink-maintenance.html')));
   const e = await createBricklink(clientsAccess())
     .bricklinkRequest('GET', PRICE)
-    .catch(x => x);
+    .catch((/** @type {unknown} */ x) => x);
   assert.match(e.message, /^BrickLink non-JSON \(HTTP 500\): <!DOCTYPE html>/);
   assert.doesNotMatch(e.message, /[\r\n]/, 'a line break in the text forged a log line');
 });

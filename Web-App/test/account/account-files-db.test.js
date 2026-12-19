@@ -26,7 +26,7 @@ const _req = buildAndRequire();
 const { noDb } = require('../helpers/db');
 const AUTH = require('../helpers/sources').mounting('auth');
 const { testServer } = require('../helpers/server');
-const { adminWithFactor } = require('../helpers/admin');
+const { adminWithFactor, takeoverNow } = require('../helpers/admin');
 const db = testData();
 const { DATA_DIR } = _req('src/infra/appPaths.js');
 const bcrypt = require(path.join(__dirname, '..', '..', 'node_modules', 'bcryptjs'));
@@ -37,6 +37,7 @@ const NR = '5045076374450077711',
 function voucherPdf() {
   return new Promise(done => {
     const d = new PDFKit({ size: 'A4', compress: false });
+    /** @type {Buffer[]} */
     const s = [];
     d.on('data', c => s.push(c));
     d.on('end', () => done(Buffer.concat(s)));
@@ -90,15 +91,17 @@ test('voucher PDFs encrypted, account files go with the account', { concurrency:
 
   const original = await voucherPdf();
   const { valuesFromPdf } = _req('src/vouchers/pdfParsing.js');
-  /** What someone reads from the file alone. */
-  const readable = data => {
+  /** What someone reads from the file alone.
+   * @param {Buffer} data
+   */
+  const readable = async data => {
     try {
-      return valuesFromPdf(data);
+      return await valuesFromPdf(data);
     } catch {
       return {};
     }
   };
-  assert.equal(readable(original).pin, PIN, 'Precondition: the PIN is readable from the PDF');
+  assert.equal((await readable(original)).pin, PIN, 'Precondition: the PIN is readable from the PDF');
 
   await t.test('uploaded: encrypted on disk, delivered decrypted', async () => {
     const fd = new FormData();
@@ -107,7 +110,7 @@ test('voucher PDFs encrypted, account files go with the account', { concurrency:
     const b = await r.json();
     assert.equal(r.status, 200, JSON.stringify(b));
     const raw = fs.readFileSync(path.join(vouchers, `${b.voucher.id}.pdf`));
-    const ofDisk = readable(raw);
+    const ofDisk = await readable(raw);
     assert.ok(ofDisk.pin !== PIN && ofDisk.number !== NR, 'PIN and card number are stored in plain text on disk');
     assert.notEqual(raw.subarray(0, 5).toString('latin1'), '%PDF-');
     const { ticket } = await (
@@ -128,7 +131,7 @@ test('voucher PDFs encrypted, account files go with the account', { concurrency:
     fs.writeFileSync(previous, original);
     const { encryptLegacyVoucherFiles, readVoucherPdf } = _req('src/vouchers/voucherFiles.js');
     assert.ok((await encryptLegacyVoucherFiles()) >= 1);
-    assert.notEqual(readable(fs.readFileSync(previous)).pin, PIN, 'the existing files stay plain text');
+    assert.notEqual((await readable(fs.readFileSync(previous))).pin, PIN, 'the existing files stay plain text');
     assert.ok((await readVoucherPdf(previous)).equals(original));
     assert.equal(await encryptLegacyVoucherFiles(), 0, 'a second run encrypts twice');
   });
@@ -142,6 +145,9 @@ test('voucher PDFs encrypted, account files go with the account', { concurrency:
       body: JSON.stringify({ admin_password: ADMIN_PW, code: codes.shift() }),
     });
     assert.equal(r.status, 200, await r.text());
+    // Deleting takes effect after its deadline; the files stay until then.
+    assert.equal(fs.existsSync(uploads), true, 'data/uploads/<id> gone before the deadline');
+    assert.equal(await takeoverNow(_req, db, targetId), 1);
     assert.equal(fs.existsSync(uploads), false, 'data/uploads/<id> remains after deletion');
     assert.equal(fs.existsSync(vouchers), false, 'data/vouchers/<id> remains after deletion');
   });

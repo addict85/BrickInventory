@@ -3660,6 +3660,76 @@
         ]
       }
     },
+    "/api/v2/auth/qr-pairing/{id}/compare-code": {
+      "post": {
+        "tags": [
+          "account"
+        ],
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,15}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QrCompareCode"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "nonce": {
+                    "type": "string",
+                    "pattern": "^\\d{6}$"
+                  }
+                },
+                "required": [
+                  "nonce"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "x-clients": [
+          "web"
+        ]
+      }
+    },
     "/api/v2/auth/qr-pairing/{id}/confirm": {
       "post": {
         "tags": [
@@ -4859,6 +4929,9 @@
             }
           }
         },
+        "x-step-up": {
+          "password": "admin_password"
+        },
         "x-clients": [
           "web"
         ]
@@ -4968,6 +5041,9 @@
               }
             }
           }
+        },
+        "x-step-up": {
+          "password": "admin_password"
         },
         "x-clients": [
           "web"
@@ -5099,6 +5175,9 @@
             }
           }
         },
+        "x-step-up": {
+          "password": "admin_password"
+        },
         "x-clients": [
           "web"
         ]
@@ -5229,6 +5308,122 @@
             }
           }
         },
+        "x-step-up": {
+          "password": "admin_password"
+        },
+        "x-clients": [
+          "web"
+        ]
+      }
+    },
+    "/api/v2/auth/users/{id}/announced": {
+      "delete": {
+        "tags": [
+          "account"
+        ],
+        "security": [
+          {
+            "session": [
+              "admin"
+            ]
+          },
+          {
+            "token": [
+              "admin"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,15}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Withdrawn"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "admin_password": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 1024
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "code": {
+                    "anyOf": [
+                      {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 64
+                          },
+                          {
+                            "type": "number"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "passkey": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {}
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "x-step-up": {
+          "password": "admin_password"
+        },
         "x-clients": [
           "web"
         ]
@@ -5338,6 +5533,9 @@
               }
             }
           }
+        },
+        "x-step-up": {
+          "password": "admin_password"
         },
         "x-clients": [
           "web"
@@ -5453,6 +5651,9 @@
             }
           }
         },
+        "x-step-up": {
+          "password": "admin_password"
+        },
         "x-clients": [
           "web"
         ]
@@ -5562,6 +5763,9 @@
               }
             }
           }
+        },
+        "x-step-up": {
+          "password": "admin_password"
         },
         "x-clients": [
           "web"
@@ -6584,7 +6788,8 @@
           }
         },
         "x-clients": [
-          "ops"
+          "ops",
+          "web"
         ]
       }
     },
@@ -9910,6 +10115,29 @@
               "type": "string",
               "maxLength": 200
             }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 2000
+            }
+          },
+          {
+            "name": "with_total",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1",
+                "true",
+                "false"
+              ]
+            }
           }
         ],
         "responses": {
@@ -13010,6 +13238,9 @@
             }
           }
         },
+        "x-step-up": {
+          "password": "admin_password"
+        },
         "x-clients": [
           "web"
         ]
@@ -14984,6 +15215,112 @@
             }
           }
         }
+      }
+    },
+    "/api/v2/share/handoff": {
+      "post": {
+        "tags": [
+          "shares"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareHandoff"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "token"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "x-secret": true,
+        "x-clients": [
+          "web"
+        ]
+      }
+    },
+    "/api/v2/share/handoff/redeem": {
+      "post": {
+        "tags": [
+          "shares"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareHandoffRedeemed"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "handoff": {
+                    "type": "string",
+                    "maxLength": 400
+                  }
+                },
+                "required": [
+                  "handoff"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "x-secret": true,
+        "x-clients": [
+          "android"
+        ]
       }
     },
     "/api/v2/share/info": {
@@ -21644,6 +21981,7 @@
           "qr_without_base_url",
           "qr_rejected",
           "qr_code_wrong",
+          "qr_compare_unavailable",
           "qr_not_pending",
           "account_created",
           "account_created_mail_failed",
@@ -21663,6 +22001,8 @@
           "too_many_shares",
           "share_not_found",
           "share_revoked",
+          "share_handoff_invalid",
+          "share_bound_elsewhere",
           "share_expired",
           "share_link_invalid",
           "share_code_invalid",
@@ -30780,6 +31120,23 @@
         ],
         "additionalProperties": {}
       },
+      "QrCompareCode": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": true
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "success",
+          "code"
+        ],
+        "additionalProperties": {}
+      },
       "QrMessage": {
         "type": "object",
         "properties": {
@@ -32253,6 +32610,12 @@
             "items": {
               "type": "string"
             }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -32572,6 +32935,46 @@
         "required": [
           "success",
           "share"
+        ],
+        "additionalProperties": {}
+      },
+      "ShareHandoff": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": true
+          },
+          "handoff": {
+            "type": "string"
+          },
+          "expires_in": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "success",
+          "handoff",
+          "expires_in"
+        ],
+        "additionalProperties": {}
+      },
+      "ShareHandoffRedeemed": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": true
+          },
+          "token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "success",
+          "token"
         ],
         "additionalProperties": {}
       },
@@ -34763,6 +35166,25 @@
           "failed",
           "items",
           "open"
+        ],
+        "additionalProperties": {}
+      },
+      "Withdrawn": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": true
+          },
+          "withdrawn": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "success",
+          "withdrawn"
         ],
         "additionalProperties": {}
       },

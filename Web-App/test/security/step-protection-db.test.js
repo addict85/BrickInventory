@@ -82,6 +82,7 @@ test('step-up protection on the server', { concurrency: 1, timeout: 180_000 }, a
     CHEF = `schrittchef_${process.pid}`,
     PASS = 'Schritt-Schutz-7x';
   await db.run('DELETE FROM users WHERE username = ANY($1)', [[NAME, CHEF]]);
+  /** @param {string} name @param {boolean} admin */
   const create = async (name, admin) =>
     (
       await db.get(
@@ -126,8 +127,14 @@ test('step-up protection on the server', { concurrency: 1, timeout: 180_000 }, a
     if (srv.exitCode === null && srv.signalCode === null) srv.kill('SIGKILL');
   });
   const basis = `http://127.0.0.1:${port}`;
-  await until(async () => (await fetch(`${basis}/api/v2/health/live`).catch(() => null)) !== null, 60_000);
+  await until(
+    async () => (await fetch(`${basis}/api/v2/health/live`).catch(() => /** @type {null} */ (null))) !== null,
+    60_000,
+  );
 
+  /** @param {string} route
+   * @param {{ method?: string, token?: string, cookie?: string, body?: unknown }} [o]
+   */
   const callFn = async (route, o = {}) => {
     const r = await fetch(basis + '/api/v2' + route, {
       method: o.method || 'GET',
@@ -138,8 +145,9 @@ test('step-up protection on the server', { concurrency: 1, timeout: 180_000 }, a
       },
       ...(o.body ? { body: JSON.stringify(o.body) } : {}),
     });
-    return { status: r.status, head: r.headers, body: await r.json().catch(() => null) };
+    return { status: r.status, head: r.headers, body: await r.json().catch(() => /** @type {null} */ (null)) };
   };
+  /** @param {string} name */
   const signIn = async (name, extra = {}) => {
     const a = await callFn('/auth/login', {
       method: 'POST',
@@ -156,7 +164,9 @@ test('step-up protection on the server', { concurrency: 1, timeout: 180_000 }, a
   });
   assert.equal(fresh.status, 200, JSON.stringify(fresh.body));
   const gid = fresh.body.voucher?.id ?? (await db.get('SELECT id FROM vouchers WHERE user_id = $1', [uid])).id;
-  const plaintext = o => callFn(`/vouchers/${gid}/plaintext`, { method: 'POST', body: { password: PASS }, ...o });
+  const plaintext = (/** @type {object} */ o) =>
+    callFn(`/vouchers/${gid}/plaintext`, { method: 'POST', body: { password: PASS }, ...o });
+  /** @type {{ privateKey: import('node:crypto').KeyObject; public_key: string; }} */
   let device;
 
   await t.test('without a device key an app token reveals vouchers only with a proof, then stays open', async () => {
@@ -183,6 +193,7 @@ test('step-up protection on the server', { concurrency: 1, timeout: 180_000 }, a
   });
 
   await t.test('without a fresh revocation list or with a revoked chain the server accepts no key', async () => {
+    /** @param {string} reason */
     const attempt = async reason => {
       const h = await deposit(callFn, (await signIn(NAME)).body.token);
       assert.deepEqual([h.response.status, h.response.body.code], [400, 'device_key_attestation'], reason);
@@ -220,6 +231,7 @@ test('step-up protection on the server', { concurrency: 1, timeout: 180_000 }, a
 
   await t.test('a chain with a foreign or used challenge, from software or a foreign root is rejected', async () => {
     const fresh = (await signIn(NAME)).body.token;
+    /** @param {string[]} chain */
     const sendIt = chain => callFn('/device/key', { method: 'POST', token: fresh, body: { chain } });
     const foreignChallenge = attestation.chain({ challenge: Buffer.alloc(32, 1) });
     assert.deepEqual([(await sendIt(foreignChallenge.chain)).body.code], ['device_key_attestation']);
@@ -267,6 +279,10 @@ test('step-up protection on the server', { concurrency: 1, timeout: 180_000 }, a
     const session = (await signIn(NAME, { without_token: true })).head.get('set-cookie').split(';')[0];
     const qr = await callFn('/auth/qr-token', { method: 'POST', cookie: session, body: { password: PASS } });
     assert.equal(qr.status, 200, JSON.stringify(qr.body));
+    /** @param {unknown} body
+     * @param {string} p
+     * @param {{ cookie?: string }} head
+     */
     const post = (p, body, head) => callFn('/auth' + p, { method: 'POST', body, cookie: head.cookie });
     const a = await pairQr(post, qr.body, { cookie: session });
     assert.equal(a.status, 200, JSON.stringify(a.body));
@@ -422,11 +438,16 @@ test('step-up protection on the server', { concurrency: 1, timeout: 180_000 }, a
         headers: { authorization: `Bearer ${full}` },
         body: form,
       });
-      return { status: r.status, body: await r.json().catch(() => null) };
+      return { status: r.status, body: await r.json().catch(() => /** @type {null} */ (null)) };
     };
     const pathList = {
+      // Global values also take a fresh proof (admin-step-up-db); here only the device approval is the subject.
       'POST /settings': () =>
-        callFn('/settings', { method: 'POST', token: full, body: { default_price_condition: 'N' } }),
+        callFn('/settings', {
+          method: 'POST',
+          token: full,
+          body: { default_price_condition: 'N', code: codes.shift() },
+        }),
       'POST /settings/import': restoreIt,
       'POST /settings/smtp-test': () => callFn('/settings/smtp-test', { method: 'POST', token: full, body: {} }),
       'GET /settings/setup': () => callFn('/settings/setup', { token: full }),
@@ -461,6 +482,7 @@ test('step-up protection on the server', { concurrency: 1, timeout: 180_000 }, a
     assert.equal(owned.status, 200, 'the own values need no approval');
 
     await releaseDevice(callFn, full, 'admin', s);
+    /** @type {Record<string, unknown[]>} */
     const expected = {
       'POST /settings': [200, undefined],
       'POST /settings/import': [200, undefined],

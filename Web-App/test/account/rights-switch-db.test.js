@@ -66,14 +66,22 @@ test("a change of rights and a deletion end the target's session", { concurrency
   const srv = app.listen(0);
   const basis = `http://localhost:${srv.address().port}`;
 
+  /** @param {string} route
+   * @param {{ method?: string, headers?: { cookie: string; }, body?: unknown }} [opt]
+   */
   const callFn = async (route, opt = {}) => {
     const r = await fetch(basis + route, {
       method: opt.method || 'GET',
       headers: { 'content-type': 'application/json', ...(opt.headers || {}) },
       ...(opt.body ? { body: JSON.stringify(opt.body) } : {}),
     });
-    return { status: r.status, cookie: r.headers.get('set-cookie'), body: await r.json().catch(() => null) };
+    return {
+      status: r.status,
+      cookie: r.headers.get('set-cookie'),
+      body: await r.json().catch(() => /** @type {null} */ (null)),
+    };
   };
+  /** @param {string} name */
   const signIn = async name => {
     const a = await callFn(AUTH + '/login', {
       method: 'POST',
@@ -85,6 +93,7 @@ test("a change of rights and a deletion end the target's session", { concurrency
   };
   // Counted via the content, not via the total number of rows: the
   // store also holds sessions of other tests.
+  /** @param {number} uid */
   const sessions = async uid =>
     Number(
       (await db.get("SELECT COUNT(*)::int AS n FROM user_sessions WHERE sess::jsonb->>'userId' = $1", [String(uid)])).n,
@@ -108,7 +117,7 @@ test("a change of rights and a deletion end the target's session", { concurrency
     const revocation = await callFn(AUTH + `/users/${idTarget}/admin`, {
       method: 'PUT',
       headers: { cookie: chefCookie },
-      body: { is_admin: false },
+      body: { is_admin: false, admin_password: PASS },
     });
     assert.equal(revocation.status, 200, `revocation failed: ${JSON.stringify(revocation.body)}`);
     assert.ok(revocation.body.effective_at, 'For an admin the revocation is announced');

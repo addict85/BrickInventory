@@ -21,6 +21,7 @@ const { spawnSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..', '..');
 
+/** @param {string[]} [extra] */
 function config(extra = []) {
   const files = ['compose.yaml', ...extra].flatMap(f => ['-f', path.join(ROOT, f)]);
   const r = spawnSync('docker', ['compose', ...files, '--profile', 'tools', 'config', '--format', 'json'], {
@@ -64,7 +65,9 @@ test('secrets only as files under /run/secrets', t => {
     const env = d.environment || {};
     const suspicious = Object.keys(env).filter(k => /(PASSWORD|SECRET|_PASS|DATABASE_URL|DATA_KEY)$/.test(k));
     assert.deepEqual(suspicious, [], `${name}: secret as an environment variable (${suspicious})`);
-    const mounted = (d.secrets || []).map(s => s.target || `/run/secrets/${s.source}`);
+    const mounted = (d.secrets || []).map(
+      (/** @type {{ source: unknown, target: unknown }} */ s) => s.target || `/run/secrets/${s.source}`,
+    );
     for (const [k, v] of Object.entries(env).filter(
       ([k]) => k.endsWith('_FILE') && !['DATA_KEY_FILE', 'DATA_KEY_ALT_FILE'].includes(k),
     )) {
@@ -85,7 +88,9 @@ test('the data key as a Docker secret: keys, app and jobs see the mounted file',
   }
   for (const name of ['keys', 'app', 'jobs']) {
     const d = j.services[name];
-    const mounted = (d.secrets || []).map(s => s.target || `/run/secrets/${s.source}`);
+    const mounted = (d.secrets || []).map(
+      (/** @type {{ source: unknown, target: unknown }} */ s) => s.target || `/run/secrets/${s.source}`,
+    );
     assert.equal(d.environment.DATA_KEY_FILE, '/run/secrets/data_key', `${name}: DATA_KEY_FILE`);
     assert.ok(mounted.includes('/run/secrets/data_key'), `${name}: DATA_KEY_FILE not mounted`);
     if (name !== 'keys') assert.ok(mounted.length >= 3, `${name}: the other secrets stay (${mounted})`);

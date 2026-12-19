@@ -18,12 +18,15 @@
  *   G  minifigure tile with `orig: imgSrc` instead of fullUrl(imgSrc) → “minifigure …” red
  *   H  imgUrl() returns an absolute address raw → “part tile …” and
  *      “manual …” red
+ * Counter-check (19.12.2026): openModal keeps the card's preview (no fullUrl() after loading) →
+ *   “set detail and zoom …” red (“Detail 10294-1”).
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { openUi, switchTab } = require('../helpers/ui');
 
 const CDN = 'https://cdn.rebrickable.com/media/parts/elements/300121.jpg';
+/** @param {string} url */
 const proxy = url => `/api/v2/img-proxy?url=${encodeURIComponent(url)}`;
 
 test('part tile: preview and zoom via the proxy, without a guessed preview address', async () => {
@@ -72,6 +75,9 @@ test('manually captured part: tile image via the proxy', async () => {
 
 test('set detail and zoom: full resolution, a CDN address only via the proxy', async () => {
   const SET_CDN = 'https://cdn.rebrickable.com/media/sets/10294-1.jpg';
+  /** @param {string} nr
+   * @param {{ image_url?: string; image_local?: string; }} fields
+   */
   const set = (nr, fields) => ({ set_number: nr, name: `Set ${nr}`, year: 2021, quantity: 1, ...fields });
   const { w, d, waitFor } = await openUi({
     '/v2/sets': {
@@ -84,10 +90,12 @@ test('set detail and zoom: full resolution, a CDN address only via the proxy', a
     '/v2/sets/10295-1': { success: true, set: set('10295-1', { image_local: '/images/sets/10295-1_thumb.jpg' }) },
   });
   try {
+    /** @param {string} nr */
     const openIt = async nr => {
       d.querySelector(`#gallery [data-click="openModal"][data-arg="${nr}"]`).click();
+      // The card's preview shows at once; the detail answer then swaps in the full resolution.
       assert.ok(
-        await waitFor(() => !/set-placeholder/.test(d.getElementById('m-img').getAttribute('src'))),
+        await waitFor(() => !/set-placeholder|thumb/.test(d.getElementById('m-img').getAttribute('src'))),
         `Detail ${nr}`,
       );
       return d.getElementById('m-img').getAttribute('src');

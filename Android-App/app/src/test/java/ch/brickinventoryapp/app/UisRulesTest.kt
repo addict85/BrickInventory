@@ -61,10 +61,10 @@ import ch.brickinventoryapp.collection.ui.screens.SetDetailRoute
 import ch.brickinventoryapp.collection.ui.screens.WantedRoute
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryViewModel
 import ch.brickinventoryapp.collection.ui.viewmodel.ScanLookup
-import ch.brickinventoryapp.data.testing.testCatalogRepository
-import ch.brickinventoryapp.data.testing.testSetsRepository
 import ch.brickinventoryapp.dataapi.collection.SetCreateStep
 import ch.brickinventoryapp.dataapi.collection.SetCreator
+import ch.brickinventoryapp.datacollection.testing.testCatalogRepository
+import ch.brickinventoryapp.datacollection.testing.testSetsRepository
 import ch.brickinventoryapp.finances.ui.FinanceTarget
 import ch.brickinventoryapp.finances.ui.screens.FinanceRoute
 import ch.brickinventoryapp.model.appearance.Design
@@ -90,6 +90,7 @@ import ch.brickinventoryapp.ui.util.fmtPercent
 import ch.brickinventoryapp.uiinventory.finances.setRows
 import ch.brickinventoryapp.uiinventory.gallery.SetCard
 import ch.brickinventoryapp.uistate.ErrorClass
+import ch.brickinventoryapp.uistate.GermanPartNames
 import ch.brickinventoryapp.uistate.loading
 import coil3.intercept.Interceptor
 import coil3.request.ErrorResult
@@ -530,7 +531,8 @@ class UisRulesTest {
                 PartsRoute(vm = vm, imageLoader = coil3.ImageLoader.Builder(ctx).build())
             }
             wait("parts") { vm.partsState.value.parts.isNotEmpty() }
-            val names = vm.partsState.value.parts.mapNotNull { it.partName }
+            // The tiles show the German names (GermanPartNames).
+            val names = vm.partsState.value.parts.mapNotNull { it.partName?.let(GermanPartNames::translate) }
             assertTrue(names.size >= 3)
             val whole = wholeVisible(names)
             assertTrue("only $whole part(s) fully visible", whole >= 2)
@@ -753,7 +755,7 @@ class UisRulesTest {
                 PartsRoute(vm = vm, imageLoader = coil3.ImageLoader.Builder(ctx).build())
             }
             wait("parts") { vm.partsState.value.parts.isNotEmpty() }
-            val names = vm.partsState.value.parts.mapNotNull { it.partName }
+            val names = vm.partsState.value.parts.mapNotNull { it.partName?.let(GermanPartNames::translate) }
             assertTrue(names.size >= 3)
             val density = ctx.resources.displayMetrics.density
             for (name in names) {
@@ -783,11 +785,12 @@ class UisRulesTest {
     }
 
     /**
-     * Colors in German as in the web app („Trans-Klar“), part names stay English,
-     * but are marked as English so that TalkBack pronounces them correctly.
+     * Colors and part names in German as in the web app („Trans-Klar“, „Stein 2 x 4“): the German name is
+     * not marked as English, TalkBack reads it in German. Counter-check: PartCardTexts back to catalogName →
+     * red (no „Stein 2 x 4“).
      */
     @Test
-    fun `parts name colors in German and names as English`() {
+    fun `parts name colors and part names in German`() {
         val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
         try {
             val vm = world.parts().also { it.loadParts() }
@@ -797,12 +800,13 @@ class UisRulesTest {
                 assertTrue("Trans-Clear is shown", it.isNotEmpty())
             }
             compose.onAllNodesWithText("Trans-Clear", useUnmergedTree = true).assertCountEquals(0)
-            val name = compose.onNodeWithText("Brick 2 x 4", useUnmergedTree = true).fetchSemanticsNode()
+            val name = compose.onNodeWithText("Stein 2 x 4", useUnmergedTree = true).fetchSemanticsNode()
                 .config[SemanticsProperties.Text].single()
             assertTrue(
-                "part name marked as English: ${name.spanStyles}",
-                name.spanStyles.any { it.item.localeList == LocaleList("en") }
+                "German part name marked as English: ${name.spanStyles}",
+                name.spanStyles.none { it.item.localeList == LocaleList("en") }
             )
+            compose.onAllNodesWithText("Brick 2 x 4", useUnmergedTree = true).assertCountEquals(0)
         } finally {
             world.close()
         }

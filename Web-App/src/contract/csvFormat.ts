@@ -1,5 +1,7 @@
 // CSV with correct quoting, so that an export can be read back unchanged with the matching import.
-import { parse } from 'csv-parse/sync';
+import { Readable } from 'node:stream';
+import { setImmediate as nextTurn } from 'node:timers/promises';
+import { parse } from 'csv-parse';
 import { errorText, type Language } from '../infra/errorTexts';
 
 /** Tab and carriage return belong to it: Excel reads them as separators
@@ -77,19 +79,34 @@ export function csvDate(raw: unknown) {
 /** Hit the prototype chain instead of a data field. */
 const DANGEROUS_COLUMNS = new Set(['__proto__', 'constructor', 'prototype']);
 
+/** Parsing a file of several megabytes takes a while: in pieces, so the event loop keeps answering
+ * other requests between them. A stream alone hands pieces on in microtasks and never lets the loop turn,
+ * hence the wait for the next turn after each one. A piece never ends inside a surrogate pair. */
+const PIECE = 64 * 1024;
+async function* pieces(text: string): AsyncGenerator<string> {
+  for (let i = 0; i < text.length; ) {
+    let end = Math.min(text.length, i + PIECE);
+    const last = text.charCodeAt(end - 1);
+    if (end < text.length && last >= 0xd800 && last <= 0xdbff) end++;
+    yield text.slice(i, end);
+    i = end;
+    await nextTurn();
+  }
+}
+
 /** `rows[i]` is the line of the file in which `records[i]` stands: blank lines would otherwise shift the count. */
-export function csvReadIn(csvText: string): {
+export async function csvReadIn(csvText: string): Promise<{
   records: CsvRow[];
   delimiter: string;
   skipped: number[];
   rows: number[];
-} {
+}> {
   const text = String(csvText || '').replace(/^\uFEFF/, '');
   const firstLine = text.split('\n')[0] || '';
   const delimiter = firstLine.split(';').length > firstLine.split(',').length ? ';' : ',';
 
   const skipped: number[] = [];
-  const records = parse(text, {
+  const parser = parse({
     // Filter the header row: `columns: true` turns `__proto__` into a
     // key that writes into the prototype chain.
     columns: (header: string[]) =>
@@ -104,7 +121,9 @@ export function csvReadIn(csvText: string): {
     relax_column_count: true,
     relax_quotes: true,
     info: true,
-  }) as { record: CsvRow; info: { lines: number } }[];
+  });
+  const records: { record: CsvRow; info: { lines: number } }[] = [];
+  for await (const r of Readable.from(pieces(text)).pipe(parser)) records.push(r);
 
   // Rows without content count as skipped — that is what `relax_column_count` makes of a crooked row.
   const usable: CsvRow[] = [];
@@ -151,12 +170,12 @@ export function csvSharedInput(row: CsvRow) {
 }
 
 /** `records` stays separate from `cleaned`: `total` names the rows of the file. */
-export function csvRowsFromRequest(text: string): {
+export async function csvRowsFromRequest(text: string): Promise<{
   records: CsvRow[];
   cleaned: CsvRow[];
   skipped: number[];
-} {
-  const read = csvReadIn(text);
+}> {
+  const read = await csvReadIn(text);
   return {
     records: read.records,
     // The apostrophe before formula characters is set by the own export; it is removed here.

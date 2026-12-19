@@ -6,7 +6,7 @@ import { Compartments } from '../infra/cache';
 import * as imageDemandService from './imageDemand';
 import * as imageDemandRun from './imageDemandRun';
 import { imagesJobKinds } from './jobs';
-import * as imageMisses from './imageMisses';
+import { createImageMisses } from './misses';
 import * as imageScopeService from './imageScope';
 import * as imageLookup from './imageLookup';
 import * as proxyThumbs from './proxyThumbs';
@@ -20,17 +20,28 @@ import { access, type ImageWorker, type ImagesDependencies, type ImagesContext }
 export type { ImageWorker, ImagesDependencies, ImagesContext } from './context';
 
 /** Without `imageWorker` the real one; a test passes its own (startup/wiring.ts buildServices). */
+/** One callback per facade name, so a test can look into each facade's context. */
+type InspectFacade = (facade: string) => Inspect<ImagesContext> | undefined;
+
 export function createImages(
   a: Omit<ImagesDependencies, 'compartments' | 'imageWorker'> & { imageWorker?: ImageWorker | undefined },
-  inspect?: Inspect<ImagesContext>,
+  inspect?: InspectFacade,
 ) {
   const imageWorker = a.imageWorker ?? {
     loadSetImage: (url: string, sn: string, info?: { status?: number }) => downloadSetImage(a, url, sn, info),
     createPreview: previewFrom,
   };
+  const deps: ImagesDependencies = { ...a, imageWorker, compartments: new Compartments() };
+  return {
+    images: createImagesCore(deps, inspect?.('images')),
+    imageMisses: createImageMisses(deps, inspect?.('imageMisses')),
+  };
+}
+
+function createImagesCore(deps: ImagesDependencies, inspect?: Inspect<ImagesContext>) {
   return buildArea(
-    { ...a, imageWorker, compartments: new Compartments() },
-    (db: Db) => access(db, a.readContract),
+    deps,
+    (db: Db) => access(db, deps.readContract),
     (k: ImagesContext) => ({
       /** Limits of the image proxy and the cache from the passed configuration. */
       imageLimits: () => ({
@@ -53,11 +64,6 @@ export function createImages(
       // Looked up at call time: a test replaces parts of the image works after construction.
       loadSetImage: (...a: Parameters<ImageWorker['loadSetImage']>) => k.imageWorker.loadSetImage(...a),
       createPreview: (relPath: string) => k.imageWorker.createPreview(relPath),
-      forgetMissing: bound(k)(imageMisses.forgetMissing),
-      startImageGapScan: bound(k)(imageMisses.startImageGapScan),
-      stopImageGapScan: bound(k)(imageMisses.stopImageGapScan),
-      isKnownMissing: bound(k)(imageMisses.isKnownMissing),
-      rememberMissing: bound(k)(imageMisses.rememberMissing),
       instructionReleased: bound(k)(imageScopeService.instructionReleased),
       setNumberInScope: bound(k)(imageScopeService.setNumberInScope),
       cdnForMissingImage: bound(k)(imageLookup.cdnForMissingImage),
@@ -75,4 +81,5 @@ export function createImages(
   );
 }
 
-export type ImagesServices = ReturnType<typeof createImages>;
+export type ImagesServices = ReturnType<typeof createImages>['images'];
+export type { ImageMissesServices } from './misses';

@@ -59,6 +59,7 @@ test('job table', { concurrency: 1 }, async t => {
     await db.run('INSERT INTO job_types (type) VALUES ($1) ON CONFLICT DO NOTHING', [type]);
   }
   const clear = () => db.run(`DELETE FROM jobs WHERE payload->>'mark' = $1`, [MARK]);
+  /** @param {string} id */
   const row = id =>
     db.get('SELECT status, attempts, error_message, due_at > NOW() AS subsequent FROM jobs WHERE id=$1', [id]);
   await clear();
@@ -69,12 +70,13 @@ test('job table', { concurrency: 1 }, async t => {
       // A process occupies it with a deadline of one second and then ends.
       const tot = await A.claimJob([KIND], 1);
       assert.equal(tot.id, id);
+      /** @type {number[]} */
       const done = [];
       const w = createWorker(
         require('../helpers/sources').testServices().jobQueue,
         {
           [KIND]: {
-            run: async n => {
+            run: async (/** @type {{ n: number }} */ n) => {
               done.push(n.n);
             },
           },
@@ -92,14 +94,15 @@ test('job table', { concurrency: 1 }, async t => {
     await t.test('an error is retried and ends after the last attempt', async () => {
       await clear();
       let mal = 0;
+      /** @type {string[]} */
       const abandoned = [];
       const w = createWorker(require('../helpers/sources').testServices().jobQueue, {
         [KIND]: {
-          run: async n => {
+          run: async (/** @type {{ immer?: boolean }} */ n) => {
             mal++;
             if (n.immer || mal === 1) throw new Error('Quelle weg');
           },
-          givenUp: async (_n, error_message) => {
+          givenUp: async (/** @type {unknown} */ _n, /** @type {string} */ error_message) => {
             abandoned.push(error_message);
           },
         },
@@ -135,10 +138,11 @@ test('job table', { concurrency: 1 }, async t => {
       await clear();
       const N = 40;
       for (let i = 0; i < N; i++) await A.enqueue(KIND, { mark: MARK, n: i });
+      /** @type {number[]} */
       const runs = [];
       const editor = {
         [KIND]: {
-          run: async n => {
+          run: async (/** @type {{ n: number }} */ n) => {
             runs.push(n.n);
             await sleep(15);
           },
@@ -232,6 +236,7 @@ test('job table', { concurrency: 1 }, async t => {
 
     await t.test('an aborted job stays aborted', async () => {
       await clear();
+      /** @type {boolean | null} */
       let alive = null;
       // Without fixed waits: the handler reports that it is running, and
       // only asks for its heartbeat after the abort.
@@ -245,7 +250,7 @@ test('job table', { concurrency: 1 }, async t => {
       });
       const w = createWorker(require('../helpers/sources').testServices().jobQueue, {
         [KIND]: {
-          run: async (_n, k) => {
+          run: async (/** @type {unknown} */ _n, /** @type {{ heartbeat: () => Promise<boolean> }} */ k) => {
             running();
             await afterAbort;
             alive = await k.heartbeat();
@@ -265,7 +270,7 @@ test('job table', { concurrency: 1 }, async t => {
     });
 
     await t.test('after a scheduled run the next one is pending', async () => {
-      const Z = _req('src/jobQueue/schedule.js');
+      const Z = _req('src/jobQueue/state/schedule.js');
       await db.run(`DELETE FROM jobs WHERE type = 'cleanup'`);
       await Z.planAll();
       await Z.planAll();
@@ -294,7 +299,7 @@ test('job table', { concurrency: 1 }, async t => {
     });
 
     await t.test('a quiet scheduled run leaves only its next plan', async () => {
-      const Z = _req('src/jobQueue/schedule.js');
+      const Z = _req('src/jobQueue/state/schedule.js');
       await db.run(`DELETE FROM jobs WHERE type = 'sign_in_notices'`);
       await Z.planAll();
       assert.equal(await Z.advanceSchedule('sign_in_notices'), true);

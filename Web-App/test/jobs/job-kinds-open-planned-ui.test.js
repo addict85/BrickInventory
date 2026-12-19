@@ -18,6 +18,7 @@ const { openUi, switchTab } = require('../helpers/ui');
 test('open, planned and failed jobs', async () => {
   const later = new Date(Date.now() + 3_600_000).toISOString();
   const earlier = new Date(Date.now() - 60_000).toISOString();
+  /** @param {string} id @param {string} type @param {string} status @param {string} due */
   const job = (id, type, status, due, more = {}) => ({
     id,
     type,
@@ -26,7 +27,7 @@ test('open, planned and failed jobs', async () => {
     max_attempts: 3,
     due_at: due,
     created_at: earlier,
-    error_message: null,
+    error_message: /** @type {null} */ (null),
     ...more,
   });
   const jobs = [
@@ -50,7 +51,7 @@ test('open, planned and failed jobs', async () => {
         ],
         job_process: { running: true },
         image_demand: 0,
-        pauses: [],
+        pauses: /** @type {unknown[]} */ ([]),
       };
     },
   });

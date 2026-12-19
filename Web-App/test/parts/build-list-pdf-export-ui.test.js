@@ -25,15 +25,24 @@ const PART = {
   color_hex: 'C91A09',
   quantity: 6,
 };
-const STATE = { success: true, status: 'running', error: null, etaSeconds: null, missingImages: null };
+const STATE = {
+  success: true,
+  status: 'running',
+  error: /** @type {null} */ (null),
+  etaSeconds: /** @type {null} */ (null),
+  missingImages: /** @type {null} */ (null),
+};
 
-/** A stand-in for EventSource: the test sends the events. */
+/** An opened stand-in stream. @typedef {{ url: string, closed: boolean, send: (event: unknown) => void }} FakeStream */
+
+/** A stand-in for EventSource: the test sends the events. @param {import('../helpers/ui').UiWindow} w */
 function fakeStreams(w) {
+  /** @type {FakeStream[]} */
   const opened = [];
   w.EventSource = class {
     /** @type {((m: { data: string }) => void) | null} */
     onmessage = null;
-    constructor(url) {
+    constructor(/** @type {string} */ url) {
       this.url = url;
       this.closed = false;
       opened.push(this);
@@ -41,7 +50,7 @@ function fakeStreams(w) {
     close() {
       this.closed = true;
     }
-    send(event) {
+    send(/** @type {unknown} */ event) {
       this.onmessage?.({ data: JSON.stringify(event) });
     }
   };
@@ -53,6 +62,7 @@ function fakeStreams(w) {
  * @param {Record<string, unknown>} answers @param {{ streams?: boolean }} [o]
  */
 async function buildList(answers, o = {}) {
+  /** @type {FakeStream[]} */
   let opened = [];
   const ui = await openUi(
     {
@@ -73,7 +83,9 @@ async function buildList(answers, o = {}) {
   const { w, d } = ui;
   // The mock's responses carry no blob(); the download needs one.
   const fetch = w.fetch;
-  w.fetch = async (url, init) => Object.assign(await fetch(url, init), { blob: async () => new w.Blob(['%PDF']) });
+  w.fetch = async (/** @type {string} */ url, /** @type {import('../helpers/ui').UiRequest} */ init) =>
+    Object.assign(await fetch(url, init), { blob: async () => new w.Blob(['%PDF']) });
+  /** @type {string[]} */
   const saved = [];
   w.URL.createObjectURL = () => 'blob:test/1';
   w.URL.revokeObjectURL = () => {};
@@ -102,6 +114,7 @@ test('the stream reports the countdown, then the file is downloaded', async () =
     const [s] = ui.streams();
     assert.match(s.url, /\/api\/v2\/sets\/partslist-pdf\/stream\/job-1$/);
     const start = ui.calls.find(c => c.method === 'POST' && c.url.endsWith('/v2/sets/partslist-pdf'));
+    assert.ok(start);
     assert.equal(JSON.parse(start.body).parts[0].bl_part_number, '3001', 'the BrickLink number falls back');
     assert.ok(ui.button.disabled, 'the button is busy while the job runs');
     s.send({ ...STATE, etaSeconds: 3 });

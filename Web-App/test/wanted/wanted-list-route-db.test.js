@@ -51,6 +51,7 @@ test.after(async () => {
 
 let MAIN = 0;
 
+/** @param {string} kind @param {string} id @param {number | null} color */
 function item(kind, id, color, quantity = 1) {
   return (
     `<ITEM>\n<ITEMTYPE>${kind}</ITEMTYPE>\n<ITEMID>${id}</ITEMID>\n` +
@@ -59,6 +60,7 @@ function item(kind, id, color, quantity = 1) {
     `<CONDITION>X</CONDITION>\n<NOTIFY>N</NOTIFY>\n</ITEM>`
   );
 }
+/** @param {...string} i */
 const list = (...i) => `<?xml version="1.0" encoding="UTF-8"?>\n<INVENTORY>\n${i.join('\n')}\n</INVENTORY>\n`;
 
 /** The test's file: two resolvable parts, one open. */
@@ -68,6 +70,7 @@ const XML = list(
   item('P', '99999', 5, 1), // nothing → open
 );
 
+/** @param {string} base @param {string} xml */
 async function uploadIt(base, xml, query = '') {
   const fd = new FormData();
   fd.append('file', new Blob([xml], { type: 'text/xml' }), 'wanted.xml');
@@ -75,7 +78,11 @@ async function uploadIt(base, xml, query = '') {
   return { status: r.status, body: await r.json().catch(() => ({})) };
 }
 
-/** The same address, but the response read LINE BY LINE (NDJSON). */
+/** The same address, but the response read LINE BY LINE (NDJSON).
+ * @param {string} base
+ * @param {string} xml
+ * @param {string} query
+ */
 async function uploadStream(base, xml, query) {
   const fd = new FormData();
   fd.append('file', new Blob([xml], { type: 'text/xml' }), 'wanted.xml');
@@ -291,6 +298,7 @@ test('wanted list: preview and writing via the real address', { concurrency: 1 }
     assert.equal(job.current, null, 'What is „gerade dran" no longer exists');
     // buildJobStatus computes ok/warn/err from `results` — without the list the
     // bar would say "0 ok" after the end although two items were created.
+    /** @type {{ success: boolean, set_number: string, action?: string, isWarning?: boolean, code?: string }[]} */
     const results = Array.isArray(job.results) ? job.results : JSON.parse(job.results || '[]');
     assert.equal(
       results.filter(r => r.success).length,
@@ -321,16 +329,17 @@ test('wanted list: preview and writing via the real address', { concurrency: 1 }
         `„updated_at" for everything: ${JSON.stringify(created)}`,
     );
     const open = results.find(r => r.set_number === '99999');
+    assert.ok(open);
     assert.equal(
       open.isWarning,
       true,
       'An open item is a remark, not an error — the same ' + 'grouping as for the numbers above',
     );
     assert.equal(open.code, 'wanted_number_unknown', 'Without a reason the row shows only the number');
-    const { buildJobStatus } = _req('src/jobQueue/importJob.js');
+    const { buildJobStatus } = _req('src/jobQueue/tracking/importJob.js');
     const shown = buildJobStatus({ ...job, results }, { headers: { 'accept-language': 'en' } });
     assert.match(
-      shown.results.find(r => r.set_number === '99999').error,
+      shown.results.find((/** @type {{ set_number: string; }} */ r) => r.set_number === '99999').error,
       /^No Rebrickable number is known/,
       'the reason in the bar reads in the viewer’s language',
     );

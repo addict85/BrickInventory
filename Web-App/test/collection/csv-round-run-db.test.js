@@ -27,6 +27,7 @@ const db = testData();
 test('CSV round trip: export and import fit together', { concurrency: 1 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;
 
+  /** @param {string} n */
   const account = async n => {
     await db.run('DELETE FROM users WHERE username=$1', [`${n}-${process.pid}`]);
     return (
@@ -70,6 +71,9 @@ test('CSV round trip: export and import fit together', { concurrency: 1 }, async
   const { importMinifigsCsv } = _req('src/minifigs/manualMinifigs.js');
   const { setCsvRows } = require('../helpers/sources').areaPage('sets');
 
+  /** @param {string} table @param {string} number @param {boolean} color
+   * @param {unknown} u
+   */
   const acqList = (table, number, color, u) =>
     db.all(
       `SELECT ${number}${color ? ', color_id' : ''}, quantity, ${table === 'set_acquisitions' ? 'purchase_price' : 'unit_price'}::text AS preis,
@@ -97,7 +101,7 @@ test('CSV round trip: export and import fit together', { concurrency: 1 }, async
   });
 
   await t.test("sets: the import's row reader reads every column of the export", async () => {
-    const { rows } = setCsvRows(await setsAsCsv(A));
+    const { rows } = await setCsvRows(await setsAsCsv(A));
     assert.deepEqual(rows, [
       { sn: 'RL10001-1', qty: 2, row: 2, purchasePrice: 99.9, condition: 'U', acquiredAt: '2025-12-24' },
     ]);

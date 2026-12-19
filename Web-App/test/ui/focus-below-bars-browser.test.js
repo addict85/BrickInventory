@@ -35,6 +35,7 @@ const MEASUREMENT = `(() => {
   return { name, share: Math.min(1, (flaeche - imFenster + verdeckt) / flaeche), portrait: r.height };
 })()`;
 
+/** @param {import('../helpers/app-browser').App} app @param {string} viewName */
 async function tabGang(app, viewName) {
   const { b, settle } = app;
   // Startup loads settings and prices afterwards; only then is the state fixed.
@@ -81,7 +82,7 @@ test('focus below fixed bars', { concurrency: 1, timeout: 400_000 }, async t => 
     });
     if (large) await b.tab('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
     for (const viewName of VIEWS) {
-      const { findings, seen } = await tabGang(app, viewName);
+      const { findings, seen } = await tabGang(/** @type {import('../helpers/app-browser').App} */ (app), viewName);
       await t.test(`${width} px${large ? ', 200 %' : ''}: ${viewName}`, () => {
         // Since round 24 the empty build list only has the field and “add” (“recompute” only with a set).
         const atLeast = viewName === 'bauliste' ? 2 : 3;

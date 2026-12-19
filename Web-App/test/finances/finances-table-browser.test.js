@@ -11,6 +11,7 @@
  *      “headers in one line” (de 1280: Gewinn/Verlust sticks out over the column)
  *   D  (01.12.2026) the server's purchase_total as the unit price again → red: “cost basis: the column
  *      yields the sum” (100 instead of 200): the client no longer multiplies
+ *   E  shortHead() back to a plain <span> without <abbr title> → red: “short headers carry their long name”
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -58,6 +59,7 @@ test('finance table can be recalculated and without wrapping in the header', {
   const { b, until, settle } = app;
   // Startup loads settings and prices afterwards; only then is the state fixed.
   await settle();
+  /** @param {number} w */
   const size = async w => {
     await b.tab('Emulation.setDeviceMetricsOverride', { width: w, height: 900, deviceScaleFactor: 1, mobile: false });
     await sleep(300);
@@ -75,17 +77,30 @@ test('finance table can be recalculated and without wrapping in the header', {
                sum: num(tab.querySelector('tfoot .fin-footer-value').textContent) }; })()`);
     assert.ok(m.column > 0, 'Column „Einstand“ is missing');
     assert.deepEqual(
-      m.lines.slice().sort((a, b) => a - b),
+      m.lines.slice().sort((/** @type {number} */ a, /** @type {number} */ b) => a - b),
       [50, 200],
     );
     assert.equal(
-      m.lines.reduce((a, b) => a + b, 0),
+      m.lines.reduce((/** @type {number} */ a, /** @type {number} */ b) => a + b, 0),
       m.sum,
     );
     assert.ok(
-      m.per.some(j => /^je .*100[.,]00/.test(j)),
+      m.per.some((/** @type {string} */ j) => /^je .*100[.,]00/.test(j)),
       `Unit price is missing: ${JSON.stringify(m.per)}`,
     );
+  });
+
+  await t.test('short headers carry their long name for the eye and for screen readers', async () => {
+    const heads = await b.evaluate(`[...document.querySelectorAll('[data-fin-kind="sets"] thead abbr')].map(a =>
+      ({ short: a.textContent.trim(), title: a.title, spoken: a.nextElementSibling?.classList.contains('vh') ? a.nextElementSibling.textContent : '' }))`);
+    assert.deepEqual(
+      heads.map((/** @type {{ short: string, title: string, spoken: string }} */ h) => [h.short, h.title, h.spoken]),
+      [
+        ['G/V', 'Gewinn / Verlust', 'Gewinn / Verlust'],
+        ['Stand', 'Preisstatus', 'Preisstatus'],
+      ],
+    );
+    assert.match(await b.evaluate(`document.querySelector('.fin-legend').textContent`), /G\/V = Gewinn \/ Verlust/);
   });
 
   await t.test('headers in one line', async () => {

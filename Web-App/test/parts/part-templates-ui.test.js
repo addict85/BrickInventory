@@ -42,7 +42,7 @@ function emptyPlaceholders(d, ids) {
 
 test('the page leaves the part templates out', async () => {
   // An administrator's login loads the setup part (its wizard), so only the delivered file shows it.
-  const page = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'index.html'), 'utf8');
+  const page = fs.readFileSync(path.join(__dirname, '..', '..', 'dist', 'public', 'index.html'), 'utf8');
   for (const id of ['wiz-title', 'es-title', 'pw-tit', 'monitor-content', 'global-settings-grid', 'vouchers-list'])
     assert.ok(!page.includes(`id="${id}"`), `#${id} is delivered in index.html`);
   const { w, d } = await openUi();
@@ -60,9 +60,9 @@ const SETUP_OPEN = {
     configured: false,
     steps: [{ id: 'database', ok: true, required: true }],
     ca: { existing: false, download: '/ca.crt' },
-    base_url: null,
+    base_url: /** @type {null} */ (null),
     https: false,
-    degraded: [],
+    degraded: /** @type {unknown[]} */ ([]),
   },
 };
 

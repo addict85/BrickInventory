@@ -75,8 +75,9 @@ test('token revocation across all processes', { concurrency: 1 }, async t => {
   });
 
   await t.test('a revocation here notifies the others', async () => {
+    /** @type {string[]} */
     const belongsTo = [];
-    otherOne.on('notification', m => belongsTo.push(m.channel));
+    otherOne.on('notification', (/** @type {{ channel: string }} */ m) => belongsTo.push(m.channel));
     await otherOne.query('LISTEN token_widerrufen');
     await auth.revokeAllTokens(uid);
     for (let i = 0; i < 40 && !belongsTo.length; i++) await new Promise(r => setTimeout(r, 25));

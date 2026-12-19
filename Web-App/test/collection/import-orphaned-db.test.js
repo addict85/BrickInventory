@@ -18,7 +18,7 @@ const { buildAndRequire, testData } = require('../helpers/sources');
 const _req = buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
 const db = testData();
-const { jobGet, startJob, ORPHANED_MIN } = _req('src/jobQueue/importJob.js');
+const { jobGet, startJob, ORPHANED_MIN } = _req('src/jobQueue/tracking/importJob.js');
 
 const NAME = `verwaist_${process.pid}`;
 
@@ -36,6 +36,7 @@ test('orphaned imports', { concurrency: 1 }, async t => {
     await db.run('DELETE FROM users WHERE id = $1', [uid]).catch(() => {});
     await db.pool.end().catch(() => {});
   });
+  /** @param {number} beforeMin */
   const job = beforeMin =>
     db.run(
       `INSERT INTO import_status (user_id, status, total, done, current, updated_at)

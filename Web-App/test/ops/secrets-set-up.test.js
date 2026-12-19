@@ -47,6 +47,7 @@ const NAMES = [
   'session_secret',
 ];
 
+/** @param {import('node:test').TestContext} t */
 function sandbox(t) {
   const location = fs.mkdtempSync(path.join(os.tmpdir(), 'geheimnisse-'));
   t.after(() => fs.rmSync(location, { recursive: true, force: true }));
@@ -56,6 +57,7 @@ function sandbox(t) {
       encoding: 'utf8',
       env: { PATH: process.env.PATH, ...more },
     });
+  /** @param {string} n */
   const read = n => fs.readFileSync(path.join(location, 'secrets', n), 'utf8');
   return { location, lauf: run, read };
 }

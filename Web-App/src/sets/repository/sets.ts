@@ -9,6 +9,7 @@ import {
 } from '../../inventory/readPort';
 import { inAccountCurrency, accountCurrencyJoin } from '../../settings/readPort';
 import { fromTable } from '../../infra/validate';
+import { afterKey, type KeyColumn, type KeyValue } from '../../infra/keyset';
 import type { DbInterface, Row } from '../../../db/database';
 import { LIKE_ESCAPE as E, containsPattern } from '../../../db/likeSearch';
 import { aliasMatches } from '../readPort';
@@ -127,8 +128,9 @@ export function setsForCsv(db: DbInterface, uid: number) {
 /** Whitelist instead of interpolation: the value comes from a <select> and must
  * never go into the query unchecked. */
 const SET_SORTS = {
-  added_desc: 's.added_at DESC',
-  added_asc: 's.added_at ASC',
+  // The set number makes equal dates unique: stable pages, and a keyset continues after any row.
+  added_desc: 's.added_at DESC, s.set_number DESC',
+  added_asc: 's.added_at ASC, s.set_number ASC',
   name_asc: 's.name ASC NULLS LAST',
   name_desc: 's.name DESC NULLS LAST',
   num_asc: 's.set_number ASC',
@@ -148,9 +150,34 @@ const SET_SORTS = {
   qty_asc: 's.quantity ASC, s.added_at DESC',
 };
 
+/** Keyset pages walk the order of the added date; other sorts page with OFFSET. */
+const SET_KEYS: Record<string, KeyColumn[]> = {
+  added_desc: [
+    { sql: 's.added_at', descending: true },
+    { sql: 's.set_number', descending: true },
+  ],
+  added_asc: [
+    { sql: 's.added_at', descending: false },
+    { sql: 's.set_number', descending: false },
+  ],
+};
+export const SET_KEY_LENGTH = 2;
+
+/** null when the sort has no keyset; the client then pages with `page`. */
+export function setKeyColumns(sort: unknown): KeyColumn[] | null {
+  return fromTable(SET_KEYS, sort ?? 'added_desc') ?? null;
+}
+
+/** The row's position for the next cursor. The date as text with microseconds: a JS Date would cut them,
+ * and a set added in the same millisecond would be skipped or repeated. */
+export function setSortKey(r: { added_key: string; set_number: string }): KeyValue[] {
+  return [r.added_key, r.set_number];
+}
+
 /** acq_count and used_count are ::int; NUMERIC arrives as number (db/database.ts). */
 export type SetListRow = {
   set_number: string;
+  added_key: string;
   acq_count: number;
   used_count: number;
   avg_purchase_price: number | null;
@@ -171,6 +198,8 @@ export type SetFilter = {
   themes: boolean;
   /** Only these set numbers (the page a value sort cut). */
   only?: string[] | null;
+  /** Keyset: continue after this sort key (setSortKey) instead of skipping `page.offset` rows. */
+  after?: KeyValue[] | null;
 };
 
 /** The accounts' sets as subquery `s`. In the household one set, ONE row,
@@ -264,9 +293,10 @@ function setListWhere(
   return { whereSql: where.length ? where.join(' AND ') : 'TRUE', params };
 }
 
-/** Purchases per set in one grouped scan, joined instead of three correlated subqueries per row. */
-function acquisitionAggregate(): string {
-  return `SELECT set_number,
+/** Purchases per set. For the whole list one grouped scan; per set (`lateral`) the rows of one set,
+ * for a page already chosen. */
+function acquisitionAggregate(lateral = false): string {
+  return `SELECT ${lateral ? '' : 'set_number,'}
                MAX(purchase_price) FILTER (WHERE ${inAccountCurrency('set_acquisitions')}) AS max_purchase_price,
                -- Purchase price weighted by quantity: 2x100 and 1x160 make 120, not 130 nor MAX()'s
                -- 160. The tile shows it until a market price is loaded.
@@ -281,8 +311,37 @@ function acquisitionAggregate(): string {
                COUNT(*)                                AS acq_count,
                COUNT(*) FILTER (WHERE condition = 'U') AS used_count
         FROM ${setAcquisitionsTable()} set_acquisitions ${accountCurrencyJoin('set_acquisitions')}
-        WHERE set_acquisitions.user_id = ANY($1)
-        GROUP BY set_number`;
+        WHERE set_acquisitions.user_id = ANY($1)${
+          lateral
+            ? ' AND set_acquisitions.set_number = s.set_number'
+            : `
+        GROUP BY set_number`
+        }`;
+}
+
+const PURCHASE_COLS = `a.max_purchase_price, a.avg_purchase_price, a.purchase_price_estimated, a.last_purchase,
+      ROUND(a.avg_purchase_price * s.quantity, 2) AS purchase_total,
+      COALESCE(a.acq_count, 0)::int AS acq_count, COALESCE(a.used_count, 0)::int AS used_count`;
+const ADDED_KEY = `to_char(s.added_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS added_key`;
+
+/** The list's SQL. A sort by the set's own columns chooses the page first and sums only its purchases
+ * (LATERAL); a sort by a purchase column needs them for every set and sums them before LIMIT. */
+function setListSql(setsFrom: string, ownerCol: string, whereSql: string, orderSql: string, limitSql: string) {
+  if (!orderSql.includes('a.'))
+    return `WITH page AS (
+        SELECT ${SET_COLS}${ownerCol}, ${ADDED_KEY} FROM ${setsFrom}
+         WHERE ${whereSql} ORDER BY ${orderSql}${limitSql})
+      SELECT s.*, ${PURCHASE_COLS}
+        FROM page s
+        LEFT JOIN LATERAL (${acquisitionAggregate(true)}) a ON TRUE
+       ORDER BY ${orderSql}`;
+  // MATERIALIZED: right after a bulk import the statistics still say one row, and the planner
+  // then re-ran the grouped purchases once per set (400 sets: 2 s instead of 30 ms).
+  return `WITH a AS MATERIALIZED (${acquisitionAggregate()})
+      SELECT ${SET_COLS}${ownerCol}, ${ADDED_KEY}, ${PURCHASE_COLS}
+      FROM ${setsFrom}
+      LEFT JOIN a ON a.set_number = s.set_number
+      WHERE ${whereSql} ORDER BY ${orderSql}${limitSql}`;
 }
 
 /** The themes of ALL sets, otherwise the select field shrinks while paging. */
@@ -307,26 +366,16 @@ export async function setList(db: DbInterface, uids: number[], f: SetFilter) {
   const orderSql = fromTable(SET_SORTS, f.sort, SET_SORTS.added_desc);
 
   const listParams = [...params];
+  const keys = f.after ? setKeyColumns(f.sort) : null;
+  const where = keys && f.after ? `${whereSql} AND ${afterKey(keys, f.after, listParams)}` : whereSql;
   let limitSql = '';
   if (f.page) {
-    listParams.push(f.page.size, f.page.offset);
+    listParams.push(f.page.size, keys ? 0 : f.page.offset);
     limitSql = ` LIMIT $${listParams.length - 1} OFFSET $${listParams.length}`;
   }
 
   const [sets, countRow, themeRows] = await Promise.all([
-    db.all<Row<SetListRow>>(
-      // MATERIALIZED: right after a bulk import the statistics still say one row, and the planner
-      // then re-ran the grouped purchases once per set (400 sets: 2 s instead of 30 ms).
-      `WITH a AS MATERIALIZED (${acquisitionAggregate()})
-      SELECT ${SET_COLS}${SET_OWNER_COL},
-      a.max_purchase_price, a.avg_purchase_price, a.purchase_price_estimated, a.last_purchase,
-      ROUND(a.avg_purchase_price * s.quantity, 2) AS purchase_total,
-      COALESCE(a.acq_count, 0)::int AS acq_count, COALESCE(a.used_count, 0)::int AS used_count
-      FROM ${setsFrom}
-      LEFT JOIN a ON a.set_number = s.set_number
-      WHERE ${whereSql} ORDER BY ${orderSql}${limitSql}`,
-      listParams,
-    ),
+    db.all<Row<SetListRow>>(setListSql(setsFrom, SET_OWNER_COL, where, orderSql, limitSql), listParams),
     f.page && f.count !== false ? setCount(db, uids, f) : Promise.resolve(null),
     // Only on the first page.
     f.themes ? ownedThemes(db, uids) : Promise.resolve(null),

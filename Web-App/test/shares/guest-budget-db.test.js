@@ -49,13 +49,18 @@ test('a budget per share for the guest routes', { concurrency: 1 }, async t => {
 
   const ownerSrv = testServer(_req, { session: { userId: ownerId }, t });
   const guestSrv = testServer(_req, { t });
+  /** @param {string} base @param {string} method @param {string} url @param {unknown} [body] */
   const call = async (base, method, url, body, headers = {}) => {
     const r = await fetch(`${base}${url}`, {
       method,
       headers: { 'content-type': 'application/json', ...headers },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
-    return { status: r.status, body: await r.json().catch(() => null), retry: r.headers.get('retry-after') };
+    return {
+      status: r.status,
+      body: await r.json().catch(() => /** @type {null} */ (null)),
+      retry: r.headers.get('retry-after'),
+    };
   };
   const email = `gb_${P}@example.org`;
   const created = await call(ownerSrv.base, 'POST', '/api/v2/shares', {
@@ -72,8 +77,12 @@ test('a budget per share for the guest routes', { concurrency: 1 }, async t => {
   const confirmed = await call(guestSrv.base, 'POST', '/api/v2/share/confirm', { token, code, client: 'app' });
   assert.equal(confirmed.status, 200, JSON.stringify(confirmed.body));
   const auth = { authorization: `Share ${confirmed.body.guest_token}` };
+  /** @param {string} url */
   const asGuest = url => call(guestSrv.base, 'GET', url, undefined, auth);
-  /** The counter as a long guest loop would have left it. */
+  /** The counter as a long guest loop would have left it.
+   * @param {string} key
+   * @param {number} n
+   */
   const usedUp = (key, n) =>
     db.run(
       `INSERT INTO rate_limit_attempts (key, count, first_at, last_at) VALUES ($1, $2, NOW(), NOW())

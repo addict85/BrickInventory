@@ -53,12 +53,14 @@ async function supplementInStream(
   stream.end();
 }
 
-export function buildSetsImportRouter(d: Pick<Services, 'account' | 'login' | 'accesses' | 'sets' | 'clock'>) {
+export function buildSetsImportRouter(
+  d: Pick<Services, 'account' | 'login' | 'accesses' | 'sets' | 'setCsvImport' | 'clock'>,
+) {
   const router = contractRouter('/api/v2', accessGuards(d));
 
   // ── CSV import: progress as a query and as a stream ──────────────────────────
   router.endpoint('GET /api/v2/sets/import/csv/status', async (req, res) => {
-    res.json(await d.sets.csvImportState(signedInUserId(req), req));
+    res.json(await d.setCsvImport.csvImportState(signedInUserId(req), req));
   });
 
   // Open streams per account are counted by accountGate('stream') for all streams together.
@@ -68,10 +70,10 @@ export function buildSetsImportRouter(d: Pick<Services, 'account' | 'login' | 'a
     // EventSource sets no headers, so the language comes as ?language=.
     const chosen = (req as express.Request & { queryArgs: { language?: string } }).queryArgs.language;
     const language = chosen ? asLanguage(chosen) : responseLanguage(req);
-    const sendStatus = async () => stream.send(await d.sets.csvImportStatusForStream(uid, req, language));
+    const sendStatus = async () => stream.send(await d.setCsvImport.csvImportStatusForStream(uid, req, language));
     // Subscribe first, then send the first state: otherwise an event between
     // read and subscribe is lost. Other workers report via LISTEN/NOTIFY; the tick catches anything missed.
-    stream.atEnd(d.sets.subscribeCsvImportStatus(uid, sendStatus));
+    stream.atEnd(d.setCsvImport.subscribeCsvImportStatus(uid, sendStatus));
     const tick = setInterval(sendStatus, 120000);
     stream.atEnd(() => clearInterval(tick));
     await sendStatus();
@@ -80,7 +82,7 @@ export function buildSetsImportRouter(d: Pick<Services, 'account' | 'login' | 'a
   router.endpoint('POST /api/v2/sets/import/csv', accountGate('upload'), csvReceive.single('file'), async req => {
     if (!req.file) failDomain('invalid', 'no_file');
     const language = responseLanguage(req);
-    const r = await d.sets.startSetCsvImport(
+    const r = await d.setCsvImport.startSetCsvImport(
       signedInUserId(req),
       req.file.buffer.toString('utf-8'),
       req.queryArgs.check === true,
@@ -98,10 +100,12 @@ export function buildSetsImportRouter(d: Pick<Services, 'account' | 'login' | 'a
     };
   });
 
-  router.endpoint('POST /api/v2/sets/import/csv/undo', async req => d.sets.undoSetCsvImport(signedInUserId(req)));
+  router.endpoint('POST /api/v2/sets/import/csv/undo', async req =>
+    d.setCsvImport.undoSetCsvImport(signedInUserId(req)),
+  );
 
   router.endpoint('POST /api/v2/sets/import/csv/cancel', async req => {
-    await d.sets.cancelSetCsvImport(signedInUserId(req));
+    await d.setCsvImport.cancelSetCsvImport(signedInUserId(req));
     return {};
   });
 

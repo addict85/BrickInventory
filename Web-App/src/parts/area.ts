@@ -1,4 +1,4 @@
-import { bound, buildArea, type Inspect } from '../infra/area';
+import { bound, buildArea, readsTogether, type Inspect } from '../infra/area';
 import { Compartments } from '../infra/cache';
 import * as queries from './queries';
 import * as manualPartsService from './manualParts';
@@ -13,10 +13,11 @@ export function createParts(a: Omit<PartsDependencies, 'compartments'>, inspect?
     { ...a, compartments: new Compartments() },
     access,
     (k: PartsContext) => ({
-      partColors: bound(k)(queries.partColorsQuery),
+      // Reads with several queries run in one transaction per request (one connection, one proof).
+      partColors: bound(k)(readsTogether(queries.partColorsQuery)),
       readParts: bound(k)(queries.partsQuery),
-      partCategories: bound(k)(queries.partCategoriesQuery),
-      partStats: bound(k)(queries.partStatsQuery),
+      partCategories: bound(k)(readsTogether(queries.partCategoriesQuery)),
+      partStats: bound(k)(readsTogether(queries.partStatsQuery)),
       readManualParts: bound(k)(queries.manualPartsList),
       ownedQuantities: bound(k)(queries.ownedQuantitiesQuery),
       blColorMap: bound(k)(queries.blColorMapQuery),

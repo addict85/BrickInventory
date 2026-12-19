@@ -13,6 +13,8 @@
  *      part …” (field on the figure)
  *   D  maxlength="60" → "80" in locationBlock → red: “the length limit …”
  *   E  in account-filter.js addLocationParam without p.set → red: “web app: the filter …”
+ *   F  (19.12.2026) storage-parts moved back into the parts filter bar → red: “web app: the filter …”
+ *      (not in the filter panel)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -21,14 +23,17 @@ const _req = require('../helpers/sources').buildAndRequire();
 
 const SN = '10305-1';
 
-/** Open a detail like a click: data-click with arguments. */
+/** Open a detail like a click: data-click with arguments.
+ * @param {import('../helpers/ui').Ui} o @param {Record<string, string>} data */
 function klick(o, data) {
   const k = o.d.createElement('button');
   Object.assign(k.dataset, data);
   o.d.body.append(k);
   k.click();
 }
+/** @param {import('../helpers/ui').Ui} o @param {string} path */
 const writes = (o, path) => o.calls.filter(a => a.method === 'PUT' && a.url.endsWith(path));
+/** @param {import('../helpers/ui').Ui} o @param {string} id @param {string} value */
 const choose = (o, id, value) => {
   const s = o.d.getElementById(id);
   s.value = value;
@@ -50,7 +55,7 @@ test("web app: in the set detail choose from the owner's stock or type a new one
         owners: [{ id: 7, username: 'ben' }],
       },
     },
-    '/v2/storage/locations': u => ({
+    '/v2/storage/locations': (/** @type {string} */ u) => ({
       success: true,
       locations: /owner=7/.test(u)
         ? [
@@ -124,12 +129,15 @@ test('web app: the filter stands next to the account filter and goes to the serv
   });
   try {
     await o.settle();
-    for (const view of ['gallery', 'parts'])
-      assert.equal(
-        o.d.getElementById(`storage-${view}`).parentElement,
-        o.d.getElementById(`scope-${view}`).parentElement,
-        `${view}: the two filters are not next to each other`,
-      );
+    assert.equal(
+      o.d.getElementById('storage-gallery').parentElement,
+      o.d.getElementById('scope-gallery').parentElement,
+      'gallery: the two filters are not next to each other',
+    );
+    // Parts: the location is one of the rarer filters behind „Filter“, with a visible label.
+    const partsField = o.d.getElementById('storage-parts').closest('.filter-field');
+    assert.ok(partsField?.closest('#parts-filter-more'), 'parts: the location is not in the filter panel');
+    assert.equal(partsField.querySelector('label')?.htmlFor, 'storage-parts', 'parts: the location has no label');
     assert.ok(
       await waitFor(() => o.d.querySelector('#storage-gallery option[value="Regal A"]')),
       'the filter does not know the location',
@@ -146,8 +154,8 @@ test('web app: the filter stands next to the account filter and goes to the serv
 
 test('the length limit is the same in server, error text and web app', async () => {
   const { LOCATION_MAX_CHARS: max, normalizeLocation } = {
-    ..._req('src/inventory/storageLocation.js'),
-    ...require('../helpers/sources').testArea('inventory').locationService,
+    ..._req('src/inventory/storage/storageLocation.js'),
+    ...require('../helpers/sources').testServices().storageLocations,
   };
   assert.ok(max > 0);
   assert.equal(normalizeLocation('x'.repeat(max)), 'x'.repeat(max));

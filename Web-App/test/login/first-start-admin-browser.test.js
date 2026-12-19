@@ -38,11 +38,13 @@ test('first start with one password prompt', { timeout: 240_000 }, async t => {
     return;
   }
   const { b, until, db } = app;
+  /** @param {string} text */
   const tap = async text => b.tab('Input.insertText', { text });
   const enter = async () => {
     await b.tab('Input.dispatchKeyEvent', { type: 'keyDown', text: '\r', ...ENTER });
     await b.tab('Input.dispatchKeyEvent', { type: 'keyUp', ...ENTER });
   };
+  /** @param {string} id */
   const open = id => `getComputedStyle(document.getElementById('${id}')).display !== 'none'`;
   const errorToasts = `[...document.querySelectorAll('#toasts .toast.error')].map(x => x.textContent)`;
 

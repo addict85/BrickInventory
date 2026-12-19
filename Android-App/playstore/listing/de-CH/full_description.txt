@@ -25,4 +25,4 @@ SICHERHEIT
 
 Für Tablets mit Liste und Detail nebeneinander, mit Dunkelmodus, grosser Schrift und TalkBack.
 
-Voraussetzung: ein laufender BrickInventory-Server (Web-App). LEGO® ist eine Marke der LEGO Gruppe, die diese App weder unterstützt noch autorisiert.
+Voraussetzung: ein laufender BrickInventory-Server (Web-App). BrickInventory ist ein unabhängiges Projekt und nicht mit der LEGO Gruppe verbunden. LEGO® ist eine Marke der LEGO Gruppe, die diese App weder unterstützt noch autorisiert.

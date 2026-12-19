@@ -23,13 +23,13 @@ test('no service gains privileges, each has only the necessary capabilities', t 
   if (!services) return;
   const expected = {
     postgres: ['CHOWN', 'DAC_OVERRIDE', 'FOWNER', 'SETGID', 'SETUID'],
-    app: [],
-    jobs: [],
+    app: /** @type {unknown[]} */ ([]),
+    jobs: /** @type {unknown[]} */ ([]),
     'data-permissions': ['CHOWN', 'DAC_OVERRIDE', 'SETGID', 'SETUID'],
-    migration: [],
-    'db-roles': [],
-    'db-grants': [],
-    caddy: [],
+    migration: /** @type {unknown[]} */ ([]),
+    'db-roles': /** @type {unknown[]} */ ([]),
+    'db-grants': /** @type {unknown[]} */ ([]),
+    caddy: /** @type {unknown[]} */ ([]),
     'caddy-permissions': ['CHOWN', 'DAC_OVERRIDE'],
   };
   for (const [serviceFn, caps] of Object.entries(expected)) {
@@ -48,7 +48,9 @@ test('the app only writes to ./data and /tmp — data-permissions too', t => {
   assert.match(app.tmpfs[0], /^\/tmp:rw,noexec,nosuid,nodev,size=\d+m$/, 'app: /tmp as tmpfs is missing');
   assert.ok(mounts(app).includes('data:/app/data'), 'app: ./data is not mounted at /app/data');
   assert.ok(
-    (app.volumes ?? []).filter(v => !v.read_only).every(v => v.target === '/app/data'),
+    (app.volumes ?? [])
+      .filter((/** @type {{ read_only: unknown }} */ v) => !v.read_only)
+      .every((/** @type {{ target: string; }} */ v) => v.target === '/app/data'),
     'app writes into another mount',
   );
 
@@ -98,7 +100,9 @@ test('root sets up ./data only in the service data-permissions, app and jobs run
   assert.deepEqual(rights.entrypoint, ['sh', '/app/data-permissions.sh']);
   // Only ./data: a symlink of the service must lead root to nothing else.
   assert.deepEqual(
-    (rights.volumes || []).map(v => `${path.relative(ROOT, v.source)}:${v.target}`),
+    (rights.volumes || []).map(
+      (/** @type {{ source: string, target: string }} */ v) => `${path.relative(ROOT, v.source)}:${v.target}`,
+    ),
     ['data:/app/data'],
     'data-permissions sees more than ./data',
   );
@@ -123,7 +127,9 @@ test('the data key lies outside of ./data for app and jobs', t => {
     const service = services[serviceFn];
     const file = service.environment?.DATA_KEY_FILE;
     assert.ok(file, `${serviceFn}: DATA_KEY_FILE is missing`);
-    const dir = (service.volumes ?? []).find(v => v.type === 'bind' && file.startsWith(v.target + '/'));
+    const dir = (service.volumes ?? []).find(
+      (/** @type {{ type: string; target: string; }} */ v) => v.type === 'bind' && file.startsWith(v.target + '/'),
+    );
     assert.ok(dir, `${serviceFn}: ${file} is not in any mounted folder`);
     assert.notEqual(path.relative(ROOT, dir.source), 'data', `${serviceFn}: the key is in ./data again`);
     assert.equal(dir.read_only, true, `${serviceFn}: the key folder is writable`);
@@ -159,13 +165,13 @@ test('the app is only reachable via Caddy', t => {
     .map(
       ([n, s]) =>
         `${n}:${s.ports
-          .map(p => `${p.published}->${p.target}`)
+          .map((/** @type {{ published: unknown, target: unknown }} */ p) => `${p.published}->${p.target}`)
           .sort()
           .join(',')}`,
     );
   assert.deepEqual(published, ['caddy:443->443,80->80'], 'the app publishes a port bypassing the proxy');
   assert.equal(services.caddy.build?.dockerfile, 'Dockerfile.caddy', 'Caddy is not built from Dockerfile.caddy');
-  const root = services.app.volumes.find(v => v.source === 'ca-root');
+  const root = services.app.volumes.find((/** @type {{ source: string; }} */ v) => v.source === 'ca-root');
   assert.ok(root?.target === '/caddy-ca' && root.read_only, 'the root certificate is not mounted read-only');
 });
 
@@ -264,6 +270,7 @@ test('no service has a substitute database password', t => {
 test('only postgres, db-roles and db-grants know the superuser, only migration the migration role, app the runtime role and jobs the jobs role', t => {
   const d = composeConfig(t)?.services;
   if (!d) return;
+  /** @param {string} n */
   const env = n => d[n].environment ?? {};
   assert.deepEqual(
     ['postgres', 'db-roles', 'db-grants', 'app', 'jobs'].filter(n => secretNames(d[n]).includes('db_password')),

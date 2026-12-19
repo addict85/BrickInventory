@@ -18,7 +18,7 @@ import { DEFAULT_CURRENCY } from '../contract/currencies';
  * comes through, and a missing price is a dash, not an error. */
 export async function pricesForBothConditions(k: WantedContext, uid: number, setNumber: string) {
   const currency = String(await k.settings.userValue(uid, 'currency', DEFAULT_CURRENCY));
-  if (!possibleSetNumber(withVersion(setNumber)) || !(await k.catalog.setKnownInCatalog(setNumber)))
+  if (!possibleSetNumber(withVersion(setNumber)) || !(await k.bricklink.setKnownInCatalog(setNumber)))
     return { currency, current: {} };
   const guideType = String(await k.settings.userValue(uid, 'price_guide_type', 'sold'));
   const ttlHours = await k.settings.globalSetting('price_cache_ttl');
@@ -133,13 +133,13 @@ export async function moveWantedItem(
   return withWantedItemLock(k, [ofId, toId], sn, c, async t => {
     if (await t.wanted.isWanted(toId, sn, c)) {
       const route = await removeWantedItem(t, ofId, sn, c);
-      await t.finances.priceAlert.deleteAlert(ofId, sn, c);
+      await t.priceAlerts.deleteAlert(ofId, sn, c);
       return { moved: route > 0, merged: true };
     }
     const r = await t.wanted.transferWantedEntry(toId, ofId, sn, c);
     const moved = (r.changes ?? 0) > 0;
     // Only carry the alert along if the item really moved.
-    if (moved) await t.finances.priceAlert.alarmTransfer(toId, ofId, sn, c);
+    if (moved) await t.priceAlerts.alarmTransfer(toId, ofId, sn, c);
     return { moved, merged: false };
   });
 }
@@ -242,7 +242,7 @@ export async function fulfillWantedItem(
     });
     // After the WANTED-ITEM's condition: this is about the entry that was fulfilled.
     await removeWantedItem(t, ownerId, sn, wantedCondition);
-    await t.finances.priceAlert.deleteAlert(ownerId, sn, wantedCondition);
+    await t.priceAlerts.deleteAlert(ownerId, sn, wantedCondition);
     return r.action === 'added'
       ? { action: 'added', set_number: r.set_number, name: r.name, catalog_pending: r.catalog_pending }
       : { action: 'exists', set_number: r.set_number };
@@ -258,7 +258,7 @@ export async function wantedListCsv(k: WantedContext, uid: number): Promise<stri
 
 /** The counterpart to wantedListCsv(); runs as a job (src/collection/importJobs.ts). */
 export async function importWantedListCsv(k: WantedContext, owner: number, text: string) {
-  const { records, cleaned, skipped } = csvRowsFromRequest(text);
+  const { records, cleaned, skipped } = await csvRowsFromRequest(text);
 
   let added = 0,
     updated = 0,

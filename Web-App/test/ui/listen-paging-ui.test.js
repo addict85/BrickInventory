@@ -19,8 +19,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { openUi, switchTab } = require('../helpers/ui');
 
+/** @param {string} url */
 const query = url => new URL(url, 'http://x').searchParams;
+/** @param {string} nr @param {string} name */
 const set = (nr, name) => ({ set_number: nr, name, quantity: 1 });
+/** @param {string} nr @param {string} name */
 const part = (nr, name, color = 'Red') => ({
   part_number: nr,
   part_name: name,
@@ -29,12 +32,13 @@ const part = (nr, name, color = 'Red') => ({
   total_quantity: 1,
   image_url: `https://cdn.rebrickable.com/media/parts/${nr}.jpg`,
 });
+/** @param {import('../helpers/ui').UiCall[]} calls @param {string} path */
 const callsTo = (calls, path) => calls.filter(a => a.url.includes(`/api${path}?`)).map(a => query(a.url));
 
 test('gallery: first page with page and page_size, the follow-up page is appended', async () => {
   const first = Array.from({ length: 60 }, (_, i) => set(`${1000 + i}-1`, `Set ${i}`));
   const { w, d, waitFor, calls } = await openUi({
-    '/v2/sets': url =>
+    '/v2/sets': (/** @type {string} */ url) =>
       query(url).get('page') === '2'
         ? { success: true, sets: [set('9999-1', 'Folge-Set')], count: 1, total: 61 }
         : { success: true, sets: first, count: 60, total: 61 },
@@ -81,14 +85,14 @@ test('gallery: search, sorting and theme filter reload at the server', async () 
     d.getElementById('gs').value = 'tita';
     d.getElementById('gs').dispatchEvent(new w.Event('input'));
     assert.ok(await waitFor(() => n() > prior));
-    assert.equal(callsTo(calls, '/v2/sets').at(-1).get('search'), 'tita');
+    assert.equal(callsTo(calls, '/v2/sets').at(-1)?.get('search'), 'tita');
     d.getElementById('gsort').value = 'name_asc';
     d.getElementById('gsort').dispatchEvent(new w.Event('change'));
-    assert.ok(await waitFor(() => callsTo(calls, '/v2/sets').at(-1).get('sort') === 'name_asc'));
+    assert.ok(await waitFor(() => callsTo(calls, '/v2/sets').at(-1)?.get('sort') === 'name_asc'));
     d.getElementById('gtheme').value = 'Icons';
     d.getElementById('gtheme').dispatchEvent(new w.Event('change'));
-    assert.ok(await waitFor(() => callsTo(calls, '/v2/sets').at(-1).get('theme') === 'Icons'));
-    assert.equal(callsTo(calls, '/v2/sets').at(-1).get('sort'), 'name_asc');
+    assert.ok(await waitFor(() => callsTo(calls, '/v2/sets').at(-1)?.get('theme') === 'Icons'));
+    assert.equal(callsTo(calls, '/v2/sets').at(-1)?.get('sort'), 'name_asc');
   } finally {
     w.close();
   }
@@ -96,7 +100,7 @@ test('gallery: search, sorting and theme filter reload at the server', async () 
 
 test('gallery: shows what the server delivers without filtering or sorting itself', async () => {
   const { w, d, waitFor } = await openUi({
-    '/v2/sets': url =>
+    '/v2/sets': (/** @type {string} */ url) =>
       query(url).get('search')
         ? { success: true, sets: [set('2-1', 'Zebra'), set('1-1', 'Affe')], count: 2, total: 2 }
         : { success: true, sets: [set('3-1', 'Start')], count: 1, total: 1 },
@@ -134,7 +138,7 @@ test('parts list: pages with page_size, images as preview via the proxy', async 
 test('parts list: a color group runs across the page boundary', async () => {
   const page1 = [...Array.from({ length: 99 }, (_, i) => part(`a${i}`, `Blau ${i}`, 'Blue')), part('r1', 'Rot 1')];
   const { w, d, waitFor } = await openUi({
-    '/v2/parts': url =>
+    '/v2/parts': (/** @type {string} */ url) =>
       query(url).get('page') === '2'
         ? {
             success: true,
@@ -170,15 +174,15 @@ test('parts list: search loads both lists, spare part and view changes rebuild',
     d.getElementById('parts-search').value = 'stein';
     d.getElementById('parts-search').dispatchEvent(new w.Event('input'));
     assert.ok(await waitFor(() => callsTo(calls, '/v2/parts').length === 2 && manual() > m0));
-    assert.equal(callsTo(calls, '/v2/parts').at(-1).get('search'), 'stein');
+    assert.equal(callsTo(calls, '/v2/parts').at(-1)?.get('search'), 'stein');
     d.getElementById('parts-spare').value = '1';
     d.getElementById('parts-spare').dispatchEvent(new w.Event('change'));
     assert.ok(await waitFor(() => callsTo(calls, '/v2/parts').length === 3));
-    assert.equal(callsTo(calls, '/v2/parts').at(-1).get('spare'), '1');
+    assert.equal(callsTo(calls, '/v2/parts').at(-1)?.get('spare'), '1');
     d.getElementById('parts-view').value = 'table';
     d.getElementById('parts-view').dispatchEvent(new w.Event('change'));
     assert.ok(await waitFor(() => callsTo(calls, '/v2/parts').length === 4));
-    assert.equal(callsTo(calls, '/v2/parts').at(-1).get('with_sets'), '1', 'in_sets only in the table');
+    assert.equal(callsTo(calls, '/v2/parts').at(-1)?.get('with_sets'), '1', 'in_sets only in the table');
     assert.ok(await waitFor(() => d.querySelector('#parts-main table')));
     assert.ok(
       d.getElementById('parts-sentinel') &&
@@ -202,7 +206,7 @@ test('parts list: color filter rebuilds at the server', async () => {
     d.getElementById('parts-color').value = 'Red';
     d.getElementById('parts-color').dispatchEvent(new w.Event('change', { bubbles: true }));
     assert.ok(await waitFor(() => callsTo(calls, '/v2/parts').length > n));
-    assert.equal(callsTo(calls, '/v2/parts').at(-1).get('color'), 'Red');
+    assert.equal(callsTo(calls, '/v2/parts').at(-1)?.get('color'), 'Red');
   } finally {
     w.close();
   }
@@ -227,17 +231,18 @@ test('minifigures: source and page size go to the server, the search reloads', a
     d.getElementById('fig-search').value = 'luke';
     d.getElementById('fig-search').dispatchEvent(new w.Event('input', { bubbles: true }));
     assert.ok(await waitFor(() => callsTo(calls, '/v2/minifigs').length > n));
-    assert.equal(callsTo(calls, '/v2/minifigs').at(-1).get('search'), 'luke');
+    assert.equal(callsTo(calls, '/v2/minifigs').at(-1)?.get('search'), 'luke');
   } finally {
     w.close();
   }
 });
 
 test('minifigures: the follow-up page is appended, not rebuilt', async () => {
+  /** @param {string} nr @param {string} name */
   const fig = (nr, name) => ({ fig_number: nr, name, quantity: 1, source: 'set' });
   const first = Array.from({ length: 60 }, (_, i) => fig(`sw${1000 + i}`, `Figur ${i}`));
   const { w, d, waitFor } = await openUi({
-    '/v2/minifigs': url =>
+    '/v2/minifigs': (/** @type {string} */ url) =>
       query(url).get('page') === '2'
         ? { success: true, figs: [fig('sw9999', 'Folge-Figur')], total: 61 }
         : { success: true, figs: first, total: 61 },

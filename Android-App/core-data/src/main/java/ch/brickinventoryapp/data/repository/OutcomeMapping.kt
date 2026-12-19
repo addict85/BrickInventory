@@ -4,7 +4,7 @@ import ch.brickinventoryapp.contract.GenericResponse
 import ch.brickinventoryapp.model.outcome.Outcome
 
 /** Transform the data of a success; state and buffer stay, an error stays the same. */
-internal inline fun <T, R> Outcome<T>.mapData(f: (T) -> R): Outcome<R> = when (this) {
+public inline fun <T, R> Outcome<T>.mapData(f: (T) -> R): Outcome<R> = when (this) {
     is Outcome.Success -> Outcome.Success(f(data), state, buffered)
     is Outcome.Failure -> this
 }
@@ -28,7 +28,7 @@ public inline fun <T, R> Outcome<T>.promised(success: (T) -> Boolean, f: (T) -> 
     promised(success, { null }, f)
 
 /** For actions whose response nobody reads. */
-internal fun Outcome<*>.withoutContent(): Outcome<Unit> = mapData { }
+public fun Outcome<*>.withoutContent(): Outcome<Unit> = mapData { }
 
 /** The usual response of a change: accepted or refused, nothing else to read. */
-internal fun Outcome<GenericResponse>.done(): Outcome<Unit> = promised({ it.success }) { }
+public fun Outcome<GenericResponse>.done(): Outcome<Unit> = promised({ it.success }) { }

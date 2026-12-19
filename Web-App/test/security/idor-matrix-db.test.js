@@ -56,9 +56,18 @@ const VOUCHER = '5045076374450029876';
 /** Parameters that name a row (or a file) of an account. */
 const ROW_IDS = /^(id|tokenId|jobId)$/;
 
-/** Method and full path of every route of the app, with the router's mount prefix. */
+/** An express router's stack, as far as the walk reads it.
+ * @typedef {{ stack: { route?: { path: string, methods: object }, handle?: Layered & { prefix?: string } }[] }} Layered */
+
+/** Method and full path of every route of the app, with the router's mount prefix.
+ * @param {{ router: Layered }} app
+ */
 function routesOf(app) {
+  /** @type {string[][]} */
   const out = [];
+  /** @param {string} prefix
+   * @param {Layered} r
+   */
   const walk = (r, prefix) => {
     for (const l of r.stack) {
       if (l.route) for (const m of Object.keys(l.route.methods)) out.push([m.toUpperCase(), prefix + l.route.path]);
@@ -76,6 +85,7 @@ test('IDOR: identifiers of another household give 403/404 on every route', {
   if (!(await dataOrSkip(t, _req))) return;
   await db.run('DELETE FROM users WHERE username = ANY($1)', [[VICTIM, FOREIGN]]);
   const hash = await bcrypt.hash(PASS, 4);
+  /** @param {string} n */
   const create = async n =>
     (
       await db.get(
@@ -112,12 +122,15 @@ test('IDOR: identifiers of another household give 403/404 on every route', {
     FIGURE,
   ]);
 
+  /** @type {Record<string, unknown>} */
   const session = {};
+  /** @param {number} uid */
   const as = uid => {
     for (const k of Object.keys(session)) delete session[k];
     Object.assign(session, { userId: uid, username: uid === victim ? VICTIM : FOREIGN, isAdmin: false });
   };
   const { app, base } = testServer(_req, { session, t });
+  /** @param {string} method @param {string} route @param {unknown} [body] */
   const callFn = async (method, route, body) => {
     const r = await fetch(base + route, {
       method: method,
@@ -127,6 +140,7 @@ test('IDOR: identifiers of another household give 403/404 on every route', {
     }).catch(e => ({ status: 0, text: async () => String(e?.name) }));
     return { status: r.status, text: await r.text() };
   };
+  /** @param {string} method @param {string} route @param {unknown} [body] */
   const ok = async (method, route, body) => {
     const r = await callFn(method, route, body);
     assert.equal(r.status, 200, `${method} ${route}: ${r.text.slice(0, 300)}`);
@@ -147,6 +161,7 @@ test('IDOR: identifiers of another household give 403/404 on every route', {
   await ok('POST', '/api/v2/minifigs', { fig_number: FIGURE, quantity: 1, unit_price: 4, condition: 'N' });
   const voucher = (await ok('POST', '/api/v2/vouchers', { number: VOUCHER, pin: '4711', amount: 50, currency: 'CHF' }))
     .voucher.id;
+  /** @param {string} sql */
   const id1 = sql => db.get(sql, [victim]).then(row => row.id);
   const setAcq = await id1('SELECT id FROM set_acquisitions WHERE user_id = $1');
   const partAcq = await id1('SELECT id FROM part_acquisitions WHERE user_id = $1');
@@ -184,6 +199,7 @@ test('IDOR: identifiers of another household give 403/404 on every route', {
   const columns = await db.all(`SELECT table_name, column_name FROM information_schema.columns
     WHERE table_schema = current_schema() AND column_name IN ('user_id', 'owner_user_id', 'main_user_id', 'sub_user_id')`);
   const holding = async () => {
+    /** @type {Record<string, string[]>} */
     const out = {
       users: (await db.all('SELECT * FROM users WHERE id = $1', [victim])).map(row => JSON.stringify(row)),
     };
@@ -197,18 +213,23 @@ test('IDOR: identifiers of another household give 403/404 on every route', {
   const prior = await holding();
 
   // ── The routes from the routers, and the victim's values for them ────────
+  /** @type {Record<string, unknown[]>} */
   const ids = {
     id: [location, voucher, trash, qr, victim, setAcq],
     tokenId: [auth.tokenDigest(token).slice(0, 16)],
     jobId: ['1700000000000-abcd'],
   };
-  /** Acquisitions and instructions carry their own row ids under :id; a longer list would hit the rate limit. */
+  /** Acquisitions and instructions carry their own row ids under :id; a longer list would hit the rate limit.
+   * @param {string} pattern
+   * @param {string | undefined} param
+   */
   const idsFor = (param, pattern) =>
     param === 'id' && pattern.includes('/acquisitions/')
       ? [setAcq, partAcq, figAcq]
       : param === 'id' && pattern.includes('/instructions/')
         ? [instruction]
-        : (ids[param] ?? []);
+        : (ids[param ?? ''] ?? []);
+  /** @type {Record<string, unknown>} */
   const fest = {
     setNumber: SET,
     partNumber: PART,
@@ -221,12 +242,16 @@ test('IDOR: identifiers of another household give 403/404 on every route', {
     ([, p]) => p.startsWith('/data/') || [...p.matchAll(/:(\w+)/g)].some(m => ROW_IDS.test(m[1])),
   );
   const checked = new Set();
-  const deviating = [],
-    leaks = [],
-    reached = new Set();
-  /** What a request with this route but an identifier nobody has gets: foreign must look the same. */
+  /** @type {string[]} */
+  const deviating = [];
+  /** @type {string[]} */
+  const leaks = [];
+  const reached = new Set();
+  /** What a request with this route but an identifier nobody has gets: foreign must look the same.
+   * @param {string} pattern
+   */
   const nobody = pattern =>
-    pattern.replace(/:(\w+)/g, (_, n) =>
+    pattern.replace(/:(\w+)/g, (/** @type {string} */ _, /** @type {string} */ n) =>
       ROW_IDS.test(n)
         ? n === 'tokenId'
           ? 'f'.repeat(16)
@@ -235,7 +260,9 @@ test('IDOR: identifiers of another household give 403/404 on every route', {
             : '2000000000'
         : encodeURIComponent(String(fest[n] ?? 'x')),
     );
-  const value = k => ({ password: PASS, admin_password: PASS, name: 'Name des Fremden' })[k];
+  /** Fields with a format the smallest sample misses (`nonce`: six digits of a QR pairing).
+   * @param {string | number} k */
+  const value = k => ({ password: PASS, admin_password: PASS, name: 'Name des Fremden', nonce: '123456' })[k];
   as(foreign);
   for (const [method, pattern] of routes) {
     const contract = CONTRACT[`${method} ${pattern}`];
@@ -243,7 +270,9 @@ test('IDOR: identifiers of another household give 403/404 on every route', {
     const pathList = pattern.startsWith('/data/')
       ? [pattern.includes('instructions') ? `/data/instructions/${SET}_1.pdf` : `/data/uploads/${victim}/rechnung.pdf`]
       : idsFor(param, pattern).map(v =>
-          pattern.replace(/:(\w+)/g, (_, n) => encodeURIComponent(String(n === param ? v : (fest[n] ?? 'x')))),
+          pattern.replace(/:(\w+)/g, (/** @type {string} */ _, /** @type {string} */ n) =>
+            encodeURIComponent(String(n === param ? v : (fest[n] ?? 'x'))),
+          ),
         );
     if (param) checked.add(param);
     // Without, then with the optional fields: one of the two should get past the input check.

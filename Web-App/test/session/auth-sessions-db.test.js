@@ -66,6 +66,7 @@ test('a password change ends sessions AND tokens — against a real store', { co
   // the administrator's password — with a fixed 'altesPasswort1' the next
   // login fails, and the third subtest would be red for a reason that
   // has nothing to do with the checked rule.
+  /** @param {string} user @param {string} password */
   const signIn = async (user, password) => {
     const r = await fetch(`${basis}${AUTH}/login`, {
       method: 'POST',
@@ -76,8 +77,10 @@ test('a password change ends sessions AND tokens — against a real store', { co
     assert.equal(body.success, true, `Sign-in ${user} failed: ${JSON.stringify(body)}`);
     return { cookie: (r.headers.get('set-cookie') || '').split(';')[0], body };
   };
+  /** @param {string} cookie */
   const signedIn = async cookie =>
     (await fetch(`${basis}${AUTH}/me`, { headers: { cookie } }).then(r => r.json())).loggedIn === true;
+  /** @param {number} uid */
   const sessions = async uid =>
     (await db.get("SELECT COUNT(*)::int n FROM user_sessions WHERE sess::jsonb->>'userId' = $1", [String(uid)])).n;
 
@@ -181,6 +184,7 @@ test('a password change ends sessions AND tokens — against a real store', { co
     await t.test('the admin path does not apply to the own account and not to unknown ones', async () => {
       const chef = await signIn('pw_chef', 'nochNeuer1234');
       const chefId = (await db.get("SELECT id FROM users WHERE username='pw_chef'")).id;
+      /** @param {string} cookie @param {number} id */
       const put = async (cookie, id) => {
         const r = await fetch(`${basis}${AUTH}/users/${id}/password`, {
           method: 'PUT',

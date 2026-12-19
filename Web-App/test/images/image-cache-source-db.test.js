@@ -33,11 +33,18 @@ const GOOD = `https://cdn.rebrickable.com/media/parts/${T}-gut.jpg`;
 const EVIL = `https://cdn.rebrickable.com/media/parts/${T}-BOESE.jpg`;
 const TAPPED = `https://cdn.rebrickable.com/media/parts/${T}-getippt.jpg`;
 
-/** Intercept https.get: every address is noted and answered with 404. */
+/** Intercept https.get: every address is noted and answered with 404.
+ * @param {import('node:test').TestContext} t
+ */
 function intercept(t) {
   const original = https.get;
+  /** @type {string[]} */
   const fetched = [];
-  /** @type {any} */ (https).get = (url, _opt, cb) => {
+  /** @type {any} */ (https).get = (
+    /** @type {string} */ url,
+    /** @type {unknown} */ _opt,
+    /** @type {(res: unknown) => void} */ cb,
+  ) => {
     fetched.push(String(url));
     const req = /** @type {any} */ (new EventEmitter());
     req.setTimeout = () => req;

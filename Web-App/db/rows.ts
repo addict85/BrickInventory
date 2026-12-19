@@ -648,6 +648,7 @@ export interface Tables {
     expires_at: Date;
     revoked_at: Date | null;
     last_opened_at: Date | null;
+    bound_request_key: string | null;
   };
   sign_in_notices: {
     id: string;

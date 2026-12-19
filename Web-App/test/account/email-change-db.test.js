@@ -35,20 +35,27 @@ const { dataOrSkip } = require('../helpers/db');
 const { testServer } = require('../helpers/server');
 
 // Record sent hints before routes/auth binds the mail functions.
+/** @type {{ an: string, name: string, fresh: string }[]} */
 const sent = [];
+/** @type {string[]} */
 const confirmed = [];
+/** @type {{ an: string, kind: string }[]} */
 const attempts = [];
 require('../helpers/sources').replaceServices('mail', {
-  mailEmailChanged: async (an, name, fresh) => {
+  mailEmailChanged: async (/** @type {string} */ an, /** @type {string} */ name, /** @type {string} */ fresh) => {
     sent.push({ an, name, fresh });
     return { success: true };
   },
-  mailVerification: async (an, _token, basis) => {
+  mailVerification: async (/** @type {string} */ an, /** @type {string} */ _token, /** @type {string} */ basis) => {
     confirmed.push(basis);
     attempts.push({ an, kind: 'link' });
     return { success: true };
   },
-  mailRegistrationAttempt: async (an, _language, reason) => {
+  mailRegistrationAttempt: async (
+    /** @type {string} */ an,
+    /** @type {string} */ _language,
+    /** @type {string} */ reason,
+  ) => {
     attempts.push({ an, kind: reason });
     return { success: true };
   },
@@ -82,6 +89,7 @@ test('change email', { concurrency: 1 }, async t => {
   });
 
   const { base } = testServer(_req, { session: { userId: uid, username: NAME }, t });
+  /** @param {Record<string, unknown>} body */
   const profileData = async body => {
     const r = await fetch(`${base}/api/v2/auth/profile`, {
       method: 'PUT',

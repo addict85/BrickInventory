@@ -27,7 +27,9 @@ const { startApp } = require('../helpers/app-browser');
 const EAN = '5702016370157';
 
 /** Stubs for the next page load: a detector with the given formats, a camera from a canvas and, with
- * `coarse`, a touch screen as the only pointer. */
+ * `coarse`, a touch screen as the only pointer.
+ * @param {string[] | null} formats
+ */
 const stubs = (formats, coarse = false) => `(() => {
   if (${JSON.stringify(coarse)}) {
     const own = window.matchMedia.bind(window);
@@ -72,8 +74,11 @@ test('barcode scan in the add-set dialog', { concurrency: 1, timeout: 300_000 },
     return;
   }
   const { b, until, settle } = app;
+  /** @type {string | null} */
   let script = null;
-  /** Reload with the stubs in place; the session cookie keeps the login. */
+  /** Reload with the stubs in place; the session cookie keeps the login.
+   * @param {string[] | null} formats
+   */
   const reloadWith = async (formats, coarse = false) => {
     if (script) await b.tab('Page.removeScriptToEvaluateOnNewDocument', { identifier: script });
     script = (await b.tab('Page.addScriptToEvaluateOnNewDocument', { source: stubs(formats, coarse) })).identifier;

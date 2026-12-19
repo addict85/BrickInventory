@@ -15,7 +15,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { openUi, waitFor, tick, view, switchTab } = require('../helpers/ui');
 
-/** The field is marked and points at its message, which says something. */
+/** The field is marked and points at its message, which says something.
+ * @param {string} id
+ * @param {import('../helpers/ui').UiDocument} d
+ */
 function atField(d, id) {
   const f = d.getElementById(id);
   const msg = d.getElementById(`${id}-error`);

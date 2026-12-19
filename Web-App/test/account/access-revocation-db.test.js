@@ -27,10 +27,16 @@ const ROOT = path.join(__dirname, '..', '..');
 const S = require('../helpers/sources');
 const _req = S.buildAndRequire();
 
+/** @type {{ an: string, kind: string, name?: string }[]} */
 const sent = [];
 require('../helpers/sources').replaceServices('mail', {
   mailConfigured: async () => true,
-  mailAccountNotice: async (an, _name, kind, o) => {
+  mailAccountNotice: async (
+    /** @type {string} */ an,
+    /** @type {string} */ _name,
+    /** @type {string} */ kind,
+    /** @type {import('../helpers/mail-fake').NoticeDetails} */ o,
+  ) => {
     sent.push({ an, kind, name: o.passkey });
     return { success: true };
   },
@@ -48,6 +54,7 @@ const NAMES = [`widerruf_a_${process.pid}`, `widerruf_b_${process.pid}`];
 test('revoking app accesses', { concurrency: 1 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;
   await db.run('DELETE FROM users WHERE username = ANY($1)', [NAMES]);
+  /** User ids, as the database returns them. @type {number[]} */
   const ids = [];
   for (const n of NAMES)
     ids.push(
@@ -69,19 +76,23 @@ test('revoking app accesses', { concurrency: 1 }, async t => {
   });
 
   const { base } = testServer(_req, { session: {}, t });
+  /** @param {string} method @param {string} route @param {string} token @param {unknown} [body] */
   const callFn = async (method, route, token, body) => {
     const r = await fetch(base + '/api/v2' + route, {
       method: method,
       headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
-    return { status: r.status, body: await r.json().catch(() => null) };
+    return { status: r.status, body: await r.json().catch(() => /** @type {null} */ (null)) };
   };
+  /** @param {string} token */
   const tokenId = token => auth.tokenDigest(token).slice(0, 16);
+  /** @param {string} token */
   const applies = async token => {
     tokenCache.emptyTokenCache();
     return (await callFn('GET', '/settings/tokens', token)).status === 200;
   };
+  /** @param {string} kind @param {number} count */
   const hints = async (kind, count) => {
     for (let i = 0; i < 60 && sent.filter(m => m.kind === kind).length < count; i++)
       await new Promise(r => setTimeout(r, 25));

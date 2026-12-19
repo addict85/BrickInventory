@@ -51,6 +51,7 @@ export const access = (db: Db) => ({
   },
   guestRepository: {
     shareByToken: asSystem(db, GUEST, repository.shareByToken),
+    claimShare: asSystem(db, GUEST, repository.claimShare),
     putCode: asSystem(db, GUEST, repository.putCode),
     attemptCode: asSystem(db, GUEST, repository.attemptCode),
     dropCode: asSystem(db, GUEST, repository.dropCode),

@@ -1,7 +1,8 @@
 {
-  "total": 90.5,
-  "server": 91,
-  "clients": 93.5,
+  "total": 92,
+  "server": 92,
+  "clients": 96,
   "jobs": 91,
-  "ui": 89
+  "ui": 91,
+  "branches": 85
 }

@@ -81,8 +81,8 @@ test('condition colors in all designs', t => {
   assert.ok(m, 'The test page wrote no result');
   const e = JSON.parse((m[1] ?? '').replace(/&quot;/g, '"'));
   assert.equal(e.length, DESIGNS.length);
-  const blue = h => h >= 190 && h <= 250,
-    bernstein = h => h >= 20 && h <= 55;
+  const blue = (/** @type {number} */ h) => h >= 190 && h <= 250,
+    bernstein = (/** @type {number} */ h) => h >= 20 && h <= 55;
   for (const d of e) {
     assert.ok(blue(d.fresh), `${d.design}: new is not blue (hue ${d.fresh})`);
     assert.ok(blue(d.lineNew), `${d.design}: chart line for new is not blue (hue ${d.lineNew})`);

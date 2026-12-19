@@ -1,7 +1,7 @@
 import { registerActions } from '../../core/registry.js';
 import { tRaw } from '../../../i18n.js';
 import { api } from '../../generic/api.js';
-import { withStepUp } from '../../generic/confirm-prompt.js';
+import { withStepUp, withAdminStepUp } from '../../generic/confirm-prompt.js';
 import { ico, G, queryAll, queryOne, setHtml, insertHtml } from '../../generic/dom.js';
 import { passwordRuleText, formError } from '../../generic/form.js';
 import { hideRbHint, showRbHint } from '../../components/account.js';
@@ -175,8 +175,11 @@ async function setupPassword() {
 async function saveCurrencyStep() {
   const value = G('wiz-currency').value;
   if (value === accountCurrency && setupState.currencySaved) return true;
-  const d = await api('POST', '/v2/settings', { currency: value, default_currency: value });
-  if (!d?.success) {
+  const d = await withAdminStepUp(proof =>
+    api('POST', '/v2/settings', { currency: value, default_currency: value, ...proof }),
+  );
+  if (!d) return false;
+  if (!d.success) {
     formError(G('wiz-currency-error'), d?.error || tRaw('settings.error'), ['wiz-currency']);
     return false;
   }
@@ -222,8 +225,9 @@ async function setupSource(source) {
  * @param {string} source @param {Record<string, string>} fields @param {Record<string, string>} values
  * @param {string[]} empty */
 async function saveSourceValues(source, fields, values, empty) {
-  const s = await api('POST', '/v2/settings', values);
-  if (!s?.success) {
+  const s = await withAdminStepUp(proof => api('POST', '/v2/settings', { ...values, ...proof }));
+  if (!s) return false;
+  if (!s.success) {
     sourceError(source, s?.error || tRaw('settings.error'), '', Object.values(fields));
     return false;
   }

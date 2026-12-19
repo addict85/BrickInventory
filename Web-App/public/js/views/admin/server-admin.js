@@ -12,7 +12,7 @@ import { reportSection } from '../../generic/router.js';
 import { clearerReason } from '../../components/components.js';
 import { loggedInAccount, settingsSnapshot } from '../../core/state.js';
 import { html } from '../../core/escaping.js';
-import { confirmDelete } from '../../generic/confirm-prompt.js';
+import { confirmDelete, withAdminStepUp } from '../../generic/confirm-prompt.js';
 import { DEFAULT_CURRENCY } from '../../generic/currencies.js';
 import { loadMonitor, loadSchedules, stopMonitor } from '../../components/monitor.js';
 import { registerView } from '../../core/view-hooks.js';
@@ -108,14 +108,14 @@ function smtpFormValues() {
     smtp_tls_ca: G('smtp-tls-ca')?.value.trim() || '',
   };
 }
-/** @returns {Promise<{ success: boolean, error?: string | null }>} */
+/** @returns {Promise<{ success: boolean, error?: string | null } | null>} null: the proof was cancelled */
 async function saveSmtp() {
   const values = smtpFormValues();
   // Save unchanged too when the old-exception hint is still showing: only a save clears it.
   const legacy = G('smtp-tls-legacy');
   if (JSON.stringify(values) === serverAdminState.loadedSmtp && (!legacy || legacy.hidden)) return { success: true };
-  const d = await api('POST', '/v2/settings', values);
-  if (d.success) {
+  const d = await withAdminStepUp(proof => api('POST', '/v2/settings', { ...values, ...proof }));
+  if (d?.success) {
     serverAdminState.loadedSmtp = JSON.stringify(values);
     if (legacy) legacy.hidden = true;
     registrationMailHint();
@@ -131,7 +131,7 @@ G('btn-test-smtp')?.addEventListener('click', async () => {
   const saved = await saveSmtp();
   if (!saved?.success) {
     release();
-    showError(saved);
+    if (saved) showError(saved);
     return;
   }
   const to = G('smtp-test-email')?.value?.trim() || String(loggedInAccount?.email || '');
@@ -153,6 +153,7 @@ G('btn-test-smtp')?.addEventListener('click', async () => {
 
 G('btn-sav-smtp')?.addEventListener('click', async () => {
   const d = await saveSmtp();
+  if (!d) return;
   if (d.success) reportAtField(G('btn-sav-smtp'));
   else showError(d);
 });
@@ -162,7 +163,10 @@ async function saveRegEnabled() {
   const box = G('reg-enabled'),
     want = box.checked;
   box.checked = !want;
-  const d = await api('POST', '/v2/settings', { registration_enabled: want ? '1' : '0' });
+  const d = await withAdminStepUp(proof =>
+    api('POST', '/v2/settings', { registration_enabled: want ? '1' : '0', ...proof }),
+  );
+  if (!d) return;
   if (d.success) box.checked = want;
   toast(d.success ? t('settings.reg_saved') : d.error || t('settings.error'), d.success ? 'success' : 'error');
   registrationMailHint();
@@ -202,7 +206,10 @@ async function saveCacheTtl() {
 /** Only accounts without an own choice follow; each account's own currency stays (0144). */
 async function saveDefaultCurrency() {
   const sel = G('mon-default-currency');
-  const d = await api('POST', '/v2/settings', { default_currency: sel?.value || DEFAULT_CURRENCY });
+  const d = await withAdminStepUp(proof =>
+    api('POST', '/v2/settings', { default_currency: sel?.value || DEFAULT_CURRENCY, ...proof }),
+  );
+  if (!d) return;
   if (d.success) reportAtField(sel);
   else showError(d);
 }
@@ -267,7 +274,8 @@ async function loadApiLimits() {
  * @param {Record<string, string>} values @param {'bricklink'|'rebrickable'|'brickset'} service @param {string} limitId @param {string} button
  */
 async function saveApiCredential(values, service, limitId, button) {
-  const d = await api('POST', '/v2/settings', values);
+  const d = await withAdminStepUp(proof => api('POST', '/v2/settings', { ...values, ...proof }));
+  if (!d) return;
   if (!d.success) {
     showError(null);
     return;

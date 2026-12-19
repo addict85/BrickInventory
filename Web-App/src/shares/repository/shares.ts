@@ -103,7 +103,8 @@ export function setExpiry(db: DbInterface, uid: number, id: number, expiresAt: D
 
 export function setToken(db: DbInterface, uid: number, id: number, tokenHash: string): Promise<ShareRow | undefined> {
   return db.get<ShareRow>(
-    `UPDATE shares SET token_hash = $3 WHERE user_id = $1 AND id = $2 AND revoked_at IS NULL RETURNING ${SHARE_COLUMNS}`,
+    `UPDATE shares SET token_hash = $3, bound_request_key = NULL
+      WHERE user_id = $1 AND id = $2 AND revoked_at IS NULL RETURNING ${SHARE_COLUMNS}`,
     [uid, id, tokenHash],
   );
 }
@@ -137,6 +138,17 @@ export async function endAllShares(db: DbInterface, uid: number): Promise<number
 
 export function shareByToken(db: DbInterface, tokenHash: string): Promise<ShareRow | undefined> {
   return db.get<ShareRow>(`SELECT ${SHARE_COLUMNS} FROM shares WHERE token_hash = $1`, [tokenHash]);
+}
+
+/** Binds the share to [key] if it is not bound yet; null [key] only reads. @returns the bound key, or null */
+export async function claimShare(db: DbInterface, shareId: number, key: string | null): Promise<string | null> {
+  const row = await db.get<{ bound: string | null }>(
+    `WITH b AS (UPDATE shares SET bound_request_key = $2
+                 WHERE id = $1 AND bound_request_key IS NULL AND $2::text IS NOT NULL RETURNING bound_request_key)
+     SELECT COALESCE((SELECT bound_request_key FROM b), (SELECT bound_request_key FROM shares WHERE id = $1)) AS bound`,
+    [shareId, key],
+  );
+  return row?.bound ?? null;
 }
 
 export async function putCode(db: DbInterface, shareId: number, hash: string, expiresAt: Date): Promise<void> {
@@ -222,12 +234,6 @@ export async function logAccess(
   client: string,
   keep: number,
 ): Promise<void> {
-  await db.run('INSERT INTO share_access_log (share_id, event, client) VALUES ($1, $2, $3)', [shareId, event, client]);
-  await db.run(
-    `DELETE FROM share_access_log WHERE share_id = $1 AND event = $3 AND id NOT IN
-       (SELECT id FROM share_access_log WHERE share_id = $1 AND event = $3
-         ORDER BY occurred_at DESC, id DESC LIMIT $2)`,
-    [shareId, keep, event],
-  );
-  if (event !== 'code_sent') await db.run('UPDATE shares SET last_opened_at = now() WHERE id = $1', [shareId]);
+  // Through the function (migration 0183): the web system role holds no rights on the log table.
+  await db.run('SELECT public.share_log_access($1, $2, $3, $4)', [shareId, event, client, keep]);
 }

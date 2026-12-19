@@ -20,6 +20,7 @@ test('the SQL migrations end up in the build', t => {
     [path.join(ROOT, 'scripts', 'build-ts.js'), '--outdir', out],
     { stdio: 'ignore' },
   );
+  /** @param {string} dir */
   const sql = dir =>
     fs
       .readdirSync(dir, { recursive: true })

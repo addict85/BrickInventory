@@ -35,10 +35,10 @@ import ch.brickinventoryapp.collection.ui.CollectionTarget
 import ch.brickinventoryapp.collection.ui.screens.GalleryRoute
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryViewModel
 import ch.brickinventoryapp.collection.ui.viewmodel.ScanLookup
-import ch.brickinventoryapp.data.testing.testCatalogRepository
-import ch.brickinventoryapp.data.testing.testSetsRepository
 import ch.brickinventoryapp.dataapi.collection.SetCreateStep
 import ch.brickinventoryapp.dataapi.collection.SetCreator
+import ch.brickinventoryapp.datacollection.testing.testCatalogRepository
+import ch.brickinventoryapp.datacollection.testing.testSetsRepository
 import ch.brickinventoryapp.finances.ui.FinanceTarget
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.Condition
@@ -514,7 +514,7 @@ class LargeFontAndTabletTest {
                 }
             }
             wait("parts") { vm.partsState.value.parts.isNotEmpty() }
-            val tile = androidx.compose.ui.test.hasText("Brick 2 x 4", substring = true) and
+            val tile = androidx.compose.ui.test.hasText("Stein 2 x 4", substring = true) and
                 androidx.compose.ui.test.hasClickAction()
             compose.onNode(tile).performClick()
             wait("part") { !vm.setItemState.value.fetch.loading }

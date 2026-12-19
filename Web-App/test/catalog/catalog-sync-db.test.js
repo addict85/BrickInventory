@@ -30,6 +30,7 @@ const { inSystemContext } = _req('src/infra/accountContext.js');
 
 const SET = '99904-1';
 const WITHOUT_INVENTORY = '99905-1';
+/** @param {string} name */
 const imageFile = name => path.join(PART_IMAGES_DIR, name);
 
 function removeImages() {
@@ -70,16 +71,18 @@ test('catalog follow-up', { concurrency: 1 }, async t => {
   t.after(removeImages);
   await seed();
   const d = testServices();
+  /** @type {string[]} */
   const downloads = [];
+  /** @type {string[]} */
   const previews = [];
-  testImageWorker(t, { createPreview: async rel => previews.push(rel) });
+  testImageWorker(t, { createPreview: async (/** @type {string} */ rel) => previews.push(rel) });
 
   await t.test('a set without a parts list gets the parts of its newest inventory', async t2 => {
     // cs-b is already on disk; cs-c fails to download; cs-d has no image at all.
     fs.mkdirSync(PART_IMAGES_DIR, { recursive: true });
     fs.writeFileSync(imageFile('cs-b_9999.jpg'), 'already here');
     testSources(t2, {
-      downloadFile: async (url, dest) => {
+      downloadFile: async (/** @type {string} */ url, /** @type {string} */ dest) => {
         downloads.push(url);
         if (url.endsWith('cs-c.jpg')) throw new Error('CDN refused');
         fs.writeFileSync(dest, 'image');
@@ -147,7 +150,7 @@ test('catalog follow-up', { concurrency: 1 }, async t => {
 
   await t.test('a set that has its list is not touched again', async t2 => {
     testSources(t2, {
-      downloadFile: async url => {
+      downloadFile: async (/** @type {string} */ url) => {
         downloads.push(url);
       },
     });
@@ -166,9 +169,10 @@ test('catalog follow-up', { concurrency: 1 }, async t => {
       ($1, 'cs-a', 99201, 'manual'), ($1, 'cs-c', 99201, 'manual'), ($1, 'cs-d', 99201, 'set'), ($1, 'cs-b', 0, 'manual')`,
       [uid],
     );
+    /** @type {string[]} */
     const asked = [];
     testSources(t2, {
-      lookupPart: async (part, color) => {
+      lookupPart: async (/** @type {string} */ part, /** @type {string} */ color) => {
         asked.push(`${part}|${color}`);
         return part === 'cs-a' ? { image_url: 'https://cdn.rebrickable.com/cs-a-red.jpg' } : { image_url: null };
       },

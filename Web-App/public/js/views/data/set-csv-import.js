@@ -165,7 +165,7 @@ function finishCsvImport(s, ctx, fi) {
   if (fi) fi.value = '';
 }
 
-/** «Import rückgängig»: the server takes back the account's last run (src/sets/csvImport.ts). */
+/** «Import rückgängig»: the server takes back the account's last run (src/sets/csvImport/csvImport.ts). */
 async function undoSetCsvImport() {
   hideProgress();
   if (

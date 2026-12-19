@@ -93,7 +93,7 @@ function readRoutes() {
   return found.filter(p => !EXEMPT.has(p)).map(p => '/api/v2/settings' + (p === '/' ? '' : p));
 }
 
-/** All strings of a response — no matter how deeply wrapped. */
+/** All strings of a response — no matter how deeply wrapped. @param {unknown} x @param {string[]} [out] */
 function allValues(x, out = []) {
   if (typeof x === 'string') out.push(x);
   else if (Array.isArray(x)) for (const v of x) allValues(v, out);
@@ -109,6 +109,7 @@ test('settings never hand out secrets in plain text', { concurrency: 1 }, async 
   await db.run(`INSERT INTO users (username,password_hash) VALUES ($1,'x')`, [USER]);
   const uid = (await db.get(`SELECT id FROM users WHERE username=$1`, [USER])).id;
 
+  /** @type {Record<string, string | null>} */
   const prior = {};
   for (const [k, v] of Object.entries({ ...SECRET, ...MANAGEMENT })) {
     prior[k] = (await db.get(`SELECT value FROM global_settings WHERE key=$1`, [k]))?.value ?? null;
@@ -121,13 +122,20 @@ test('settings never hand out secrets in plain text', { concurrency: 1 }, async 
   // Like the start: plain text in the table is encrypted before the first request.
   await _req('src/settings/settings.js').reencryptLegacyGlobalValues();
 
-  const appFor = isAdmin => {
+  /** @param {boolean} isAdmin */
+  const appFor = (/** @type {boolean} */ isAdmin) => {
     const app = express();
     app.use(express.json());
-    app.use((req, _res, next) => {
-      req.session = { userId: uid, isAdmin };
-      next();
-    });
+    app.use(
+      (
+        /** @type {import('../helpers/server').TestRequest} */ req,
+        /** @type {import('express').Response} */ _res,
+        /** @type {import('express').NextFunction} */ next,
+      ) => {
+        req.session = { userId: uid, isAdmin };
+        next();
+      },
+    );
     app.use('/api/v2', require('../helpers/sources').routerFrom(_req, 'routes/api/settings.js'));
     return app;
   };
@@ -136,6 +144,7 @@ test('settings never hand out secrets in plain text', { concurrency: 1 }, async 
   const baseUser = `http://localhost:${srvUser.address().port}`;
   const baseAdmin = `http://localhost:${srvAdmin.address().port}`;
 
+  /** @param {string} base @param {string} path */
   const fetchIt = async (base, path) => {
     const r = await fetch(base + path);
     assert.equal(r.status, 200, `${path} -> ${r.status}`);

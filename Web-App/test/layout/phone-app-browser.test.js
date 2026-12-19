@@ -21,8 +21,8 @@
  *      parts filter row removed → red („Die Auswahlfelder stehen offen da“)
  *   G  (29.10.) .wanted-capture > .btn{height:38px…} removed → red:
  *      “wishlist: capture row aligned” (button 34 px, CSV 39 px, offset)
- *   H  (01.12.) #btn-md moved back into <details class="more-menu"> → red:
- *      “set view: chart, delete, price alert” („Löschen“ is hidden in the footer); (29.10.) the three .alert-row rules removed from mobile.css → red
+ *   H  (18.12.) #btn-md back as a visible footer button → red: “set view: chart, delete, price alert”
+ *      (deleting must wait in „Weitere Aktionen“); (29.10.) the three .alert-row rules removed from mobile.css → red
  *      (fields next to the label)
  *   J  (08.11.) in mobile.css `.alert-row .alert-price` again flex 1 1 100% and `.alert-currency`
  *      without a rule → red: “set view: chart, delete, price alert” (currencyBeside: false)
@@ -39,7 +39,9 @@ const assert = require('node:assert/strict');
 const { startApp, sleep } = require('../helpers/app-browser');
 const { holdsSet } = require('../helpers/inventory');
 
-/** Smallest font in px across all labels of the charts below `root`. */
+/** Smallest font in px across all labels of the charts below `root`.
+ * @param {string} root
+ */
 const DIAGRAMMSCHRIFT = root => `(() => {
   const svgs = [...document.querySelectorAll(${JSON.stringify(root)} + ' svg.chart')];
   return svgs.map(svg => {
@@ -140,6 +142,7 @@ test('phone', { concurrency: 1, timeout: 240_000 }, async t => {
     b.evaluate(`Promise.all(document.getAnimations()
     .filter(a => a.effect?.getComputedTiming().iterations !== Infinity)
     .map(a => a.finished.catch(() => {}))).then(() => true)`);
+  /** @param {string} name */
   const switchTab = async name => {
     await b.evaluate(`document.querySelector('.ntab[data-tab="${name}"]').click(); true`);
     await sleep(400);
@@ -177,8 +180,8 @@ test('phone', { concurrency: 1, timeout: 240_000 }, async t => {
         }
         await rest();
         const m = await b.evaluate(SMALL);
-        small.push(...m.small.map(k => `${r}: ${k}`));
-        font.push(...m.font.map(k => `${r}: ${k}`));
+        small.push(...m.small.map((/** @type {string} */ k) => `${r}: ${k}`));
+        font.push(...m.font.map((/** @type {string} */ k) => `${r}: ${k}`));
       }
     }
     assert.deepEqual([...new Set(small)], [], 'tap targets below 44 × 44 px');
@@ -287,6 +290,7 @@ test('phone', { concurrency: 1, timeout: 240_000 }, async t => {
       { schmal: 0, scattered: 0, breit: 0 },
       'Colour heading not across the full width, or the parts are not in the grid',
     );
+    /** @param {string} id */
     const visible = id => `document.getElementById('${id}').getClientRects().length > 0`;
     assert.equal(await b.evaluate(visible('parts-spare')), false, 'The select fields are shown openly');
     await b.evaluate(`document.querySelector('#tab-parts .filter-button').click(); true`);
@@ -322,9 +326,13 @@ test('phone', { concurrency: 1, timeout: 240_000 }, async t => {
       await settle();
       const m = await messen();
       // On the phone the fields wrap; there only the equal height counts.
-      const row = mobileView ? m : m.filter(x => x.upper === m[0].upper);
+      const row = mobileView ? m : m.filter((/** @type {{ upper: unknown }} */ x) => x.upper === m[0].upper);
       assert.equal(row.length, m.length, `${width} px: not on one line ${JSON.stringify(m)}`);
-      assert.equal(new Set(m.map(x => x.height)).size, 1, `${width} px: heights ${JSON.stringify(m)}`);
+      assert.equal(
+        new Set(m.map((/** @type {{ height: unknown }} */ x) => x.height)).size,
+        1,
+        `${width} px: heights ${JSON.stringify(m)}`,
+      );
     }
   });
 
@@ -347,16 +355,19 @@ test('phone', { concurrency: 1, timeout: 240_000 }, async t => {
     assert.ok(d.kleinste >= 11, `kleinste Beschriftung ${d.kleinste.toFixed(1)} px`);
     assert.equal(d.role, 'img');
     assert.match(d.name, /Preisverlauf, .+ bis .+: Neuware zuletzt/);
-    // Set detail: delete stands openly in the footer (it goes to the trash with Undo, as in the
-    // app), the price alert in a row of its own across the full width.
+    // Set detail: delete waits in „Weitere Aktionen“ (as in the app), the folded price alert opens to a
+    // row of its own across the full width.
+    /** @param {string} sel */
     const visible = sel => `!!document.querySelector('${sel}')?.checkVisibility({ contentVisibilityAuto: true })`;
-    assert.equal(await b.evaluate(visible('#btn-md')), true, '„Löschen“ is hidden in the footer');
+    assert.equal(await b.evaluate(visible('#btn-md')), false, '„Löschen“ stands openly in the footer');
     assert.equal(
-      await b.evaluate(`!!document.getElementById('btn-md').closest('details')`),
-      false,
-      '„Löschen“ in a menu',
+      await b.evaluate(`!!document.getElementById('btn-md').closest('details.more-menu')`),
+      true,
+      '„Löschen“ outside „Weitere Aktionen“',
     );
+    assert.equal(await b.evaluate(`document.getElementById('m-alert-fold').open`), false, 'price alert unfolded');
     const alarm = await b.evaluate(`(() => {
+      document.getElementById('m-alert-fold').open = true;
       const line = document.querySelector('#set-modal .alert-row');
       const title = line.querySelector('.dl').getBoundingClientRect();
       const fields = [...line.querySelectorAll('.alert-field')].map(f => f.getBoundingClientRect());

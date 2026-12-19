@@ -17,6 +17,8 @@
  *   F  (17.12.2026) in sampleContract() `mismatches.inc` removed → red: “a sampled deviation is counted and
  *      logged once, the response stays”; `send(body)` moved behind the check with a 500 on deviation → red: the same
  *   G  (17.12.2026) `random() >= rate` turned into `random() > rate` → red: “a sample rate of 0 checks nothing”
+ *   H  (18.12.2026) in sampleContract() the check `chars > maxChars` removed → red: “a sampled response above
+ *      the size limit is not checked” (one mismatch counted)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -29,15 +31,28 @@ const { renderMetrics } = _req('src/infra/metrics.js');
 const { log } = _req('src/infra/log.js');
 const { config, setConfig } = _req('src/infra/config.js');
 
-/** A router with real contract keys that answers whatever the test wants. */
+/** A router with real contract keys that answers whatever the test wants.
+ * @param {import('node:test').TestContext} t
+ * @param {{ status?: number, body?: unknown }} answers
+ */
 function server(t, answers, check = checkContract(config())) {
   // The admin route needs guards; here they let everything through, the check of the response is the subject.
+  /** @param {unknown} _q @param {unknown} _s @param {import('express').NextFunction} next */
   const pass = (_q, _s, next) => next();
   const router = contractRouterFn('/api/v2/auth', { login: pass, admin: pass });
-  router.endpoint('GET /api/v2/auth/registration-status', (_req, res) =>
-    res.status(answers.status ?? 200).json(answers.body),
+  router.endpoint(
+    'GET /api/v2/auth/registration-status',
+    (/** @type {unknown} */ _req, /** @type {import('express').Response} */ res) =>
+      res.status(answers.status ?? 200).json(answers.body),
   );
-  router.endpoint('PUT /api/v2/auth/users/:id/admin', (_req, res) => res.json({ success: true }));
+  router.endpoint(
+    'PUT /api/v2/auth/users/:id/admin',
+    // The route takes an administrator's step-up; the stub counts it as proven, the input check is the subject.
+    (/** @type {unknown} */ _req, /** @type {import('express').Response} */ res) => {
+      res.locals.stepUp = 'checked';
+      res.json({ success: true });
+    },
+  );
   const app = express();
   app.use(express.json());
   // Like startup/app.ts: the response check sits in front of the routers.
@@ -65,6 +80,7 @@ test('a response matching the contract goes out unchanged', async t => {
 
 test('an input violating the contract does not reach the route', async t => {
   const basis = server(t, {});
+  /** @param {unknown} body */
   const sendIt = body =>
     fetch(`${basis}/users/7/admin`, {
       method: 'PUT',
@@ -108,12 +124,18 @@ test('the check is decided when the app is built', async t => {
 async function mismatchCount() {
   const line = (await renderMetrics())
     .split('\n')
-    .find(l => l.startsWith('contract_response_mismatch_total{route="GET /api/v2/auth/registration-status"}'));
+    .find((/** @type {string} */ l) =>
+      l.startsWith('contract_response_mismatch_total{route="GET /api/v2/auth/registration-status"}'),
+    );
   return line ? Number(line.split(' ').at(-1)) : 0;
 }
 
-/** The warnings of the sampler while `run` lasts; setImmediate in the sampler has run by the end. */
+/** The warnings of the sampler while `run` lasts; setImmediate in the sampler has run by the end.
+ * @param {import('node:test').TestContext} t
+ * @param {() => Promise<void>} run
+ */
 async function warnings(t, run) {
+  /** @type {string[]} */
   const seen = [];
   t.mock.method(log, 'warn', (/** @type {string} */ m) => seen.push(m));
   await run();
@@ -148,6 +170,21 @@ test('a sample rate of 0 checks nothing', async t => {
   const before = await mismatchCount();
   const logged = await warnings(t, async () => {
     assert.equal((await fetch(`${basis}/registration-status`)).status, 200);
+  });
+  assert.deepEqual([(await mismatchCount()) - before, logged], [0, []]);
+});
+
+test('a sampled response above the size limit is not checked', async t => {
+  // The 16 characters of `{"enabled":"ja"}` are above a limit of 10: skipped, although it deviates.
+  const basis = server(
+    t,
+    { body: { enabled: 'ja' } },
+    sampleContract(1, () => 0, Date.now, 10),
+  );
+  const before = await mismatchCount();
+  const logged = await warnings(t, async () => {
+    const r = await fetch(`${basis}/registration-status`);
+    assert.deepEqual([r.status, await r.json()], [200, { enabled: 'ja' }]);
   });
   assert.deepEqual([(await mismatchCount()) - before, logged], [0, []]);
 });

@@ -33,8 +33,9 @@ test('user menu: keyboard following the menu pattern', { timeout: 120_000 }, asy
   // The startup loads settings and prices afterwards; only then is the state fixed.
   await settle();
   // The setup wizard is a dialog and would catch Escape.
+  /** @param {string} key */
   const taste = async key => {
-    const k = { key, code: key, windowsVirtualKeyCode: KEYS[key] };
+    const k = { key, code: key, windowsVirtualKeyCode: KEYS[/** @type {keyof typeof KEYS} */ (key)] };
     await b.tab('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...k });
     if (key === 'Enter') await b.tab('Input.dispatchKeyEvent', { type: 'char', text: '\r', ...k });
     await b.tab('Input.dispatchKeyEvent', { type: 'keyUp', ...k });

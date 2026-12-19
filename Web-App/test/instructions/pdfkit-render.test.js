@@ -10,13 +10,16 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 
-/** Collects the data stream of a document into a buffer. */
+/** Collects the data stream of a document into a buffer.
+ * @param {(doc: any) => void} build
+ */
 function render(build) {
   const PDFDocument = require('pdfkit');
   return new Promise((done, error) => {
     const doc = new PDFDocument({ margin: 40, size: 'A4' });
+    /** @type {Buffer[]} */
     const parts = [];
-    doc.on('data', c => parts.push(c));
+    doc.on('data', (/** @type {Buffer} */ c) => parts.push(c));
     doc.on('error', error);
     doc.on('end', () => done(Buffer.concat(parts)));
     try {
@@ -28,6 +31,7 @@ function render(build) {
   });
 }
 
+/** @param {Buffer} b @param {string} where */
 function isValidPdf(b, where) {
   assert.equal(b.slice(0, 5).toString(), '%PDF-', `${where}: no PDF header`);
   assert.ok(b.slice(-1024).toString().includes('%%EOF'), `${where}: no EOF marker`);

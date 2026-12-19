@@ -49,6 +49,7 @@ const { testServer } = require('../helpers/server');
 const db = testData();
 const bcrypt = require(path.join(__dirname, '..', '..', 'node_modules', 'bcryptjs'));
 
+/** @param {Buffer | string} b */
 const sha256 = b => createHash('sha256').update(b);
 
 /**
@@ -105,7 +106,7 @@ test('device-bound app tokens', { concurrency: 1, timeout: 60_000 }, async t => 
       },
       ...(body !== undefined ? { body: typeof body === 'string' ? body : new Uint8Array(body) } : {}),
     });
-    const json = await r.json().catch(() => null);
+    const json = await r.json().catch(() => /** @type {null} */ (null));
     return { status: r.status, code: json?.code, body: json };
   };
   const signIn = async () => {
@@ -116,6 +117,9 @@ test('device-bound app tokens', { concurrency: 1, timeout: 60_000 }, async t => 
     assert.equal(r.status, 200, JSON.stringify(r.body));
     return r.body.token;
   };
+  /** @param {import('node:crypto').KeyObject} key @param {string} token @param {string} target
+   * @param {{ method?: string, body?: string, proof?: { ts: number; } }} [o]
+   */
   const signed = (key, token, target, o = {}) => {
     const method = o.method ?? 'GET';
     const body = o.body === undefined ? undefined : Buffer.from(o.body);
@@ -127,8 +131,12 @@ test('device-bound app tokens', { concurrency: 1, timeout: 60_000 }, async t => 
       proofHeader: proof(key, { method, target, token, body, ...o.proof }),
     });
   };
-  /** Nonce, chain, deposit; [signer] signs both calls once the family is bound. */
+  /** Nonce, chain, deposit; [signer] signs both calls once the family is bound.
+   * @param {string} token
+   * @param {import('node:crypto').KeyObject} [signer]
+   */
   const register = async (token, signer) => {
+    /** @param {string} target @param {string} [body] */
     const post = (target, body) =>
       signer ? signed(signer, token, target, { method: 'POST', body }) : call(target, { method: 'POST', token, body });
     const n = await post('/api/v2/device/key/nonce');
@@ -223,6 +231,7 @@ test('device-bound app tokens', { concurrency: 1, timeout: 60_000 }, async t => 
     });
     assert.deepEqual([r.status, r.code], [401, 'request_proof_invalid']);
     // multipart reaches the route only after multer: the check before the handler holds it.
+    /** @param {string} b */
     const form = b => `--g\r\ncontent-disposition: form-data; name="file"; filename="a.xml"\r\n\r\n${b}\r\n--g--\r\n`;
     const multipart = { method: 'POST', type: 'multipart/form-data; boundary=g' };
     const tampered = await call('/api/v2/wanted-list/import/xml', {

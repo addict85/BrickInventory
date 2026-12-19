@@ -9,7 +9,7 @@
  *   A  `transport http { max_conns_per_host 4 }` reinserted → red:
  *      “Caddy passes the login paths on unthrottled, but only with a complete body” (4 at once); with
  *      `max_conns_per_host 8` likewise (8 at once)
- *   B  `import anmeldung` deleted → red: “a body over 16 KB …” (200 instead of 413)
+ *   B  `import sign_in` deleted (then `import anmeldung`) → red: “a body over 16 KB …” (200 instead of 413)
  *   C  `request_body { max_size 16KB }` deleted → red: “a body over 16 KB …”
  *   D  `request_buffers 32KB` deleted → red: “no started body
  *      reaches the app” (all eight)
@@ -45,6 +45,7 @@ test('Caddy passes the login paths on unthrottled, but only with a complete body
   let now = 0,
     highest = 0,
     hold = 300;
+  /** @type {string[]} */
   const lengths = [];
   const app = http.createServer((req, res) => {
     now++;
@@ -59,7 +60,9 @@ test('Caddy passes the login paths on unthrottled, but only with a complete body
     );
   });
   await new Promise(r => app.listen(0, '127.0.0.1', () => r(null)));
+  /** @type {import('node:child_process').ChildProcessByStdio<null, null, import('node:stream').Readable> | null} */
   let caddy = null;
+  /** @type {import('node:tls').TLSSocket[]} */
   const open = [];
   t.after(() => {
     for (const s of open) s.destroy();
@@ -79,6 +82,7 @@ test('Caddy passes the login paths on unthrottled, but only with a complete body
   let port = 0;
   let error = '';
   const agent = new https.Agent({ keepAlive: false, maxSockets: Infinity });
+  /** @param {string} method @param {string} path */
   const request = (method, path, body = '{}') =>
     new Promise(done => {
       const r = https.request(
@@ -155,6 +159,7 @@ test('Caddy passes the login paths on unthrottled, but only with a complete body
 
   // Header immediately, only part of the body, then silence: four barely started
   // and four that go exactly up to the limit of max_size.
+  /** @param {number} len @param {number} upfront */
   const slowOne = (len, upfront) =>
     new Promise(ready => {
       const s = tls.connect(

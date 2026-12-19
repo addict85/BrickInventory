@@ -18,9 +18,10 @@ process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:t
 
 const S = require('../helpers/sources');
 const _req = S.buildAndRequire();
+/** @type {string[]} */
 const sent = [];
 require('../helpers/sources').replaceServices('mail', {
-  sendSmtpTest: async to => {
+  sendSmtpTest: async (/** @type {string} */ to) => {
     sent.push(to);
     return { success: true, mode: 'console' };
   },
@@ -54,6 +55,7 @@ test('SMTP test with the login, throttled', { concurrency: 1 }, async t => {
     routes: { '/api/v2': 'routes/api/settings.js' },
     t,
   });
+  /** @param {{ to?: string }} body */
   const probe = body =>
     fetch(`${base}/api/v2/settings/smtp-test`, {
       method: 'POST',
@@ -82,6 +84,7 @@ test('SMTP test with the login, throttled', { concurrency: 1 }, async t => {
       last = await probe({});
       if (last.status === 429) break;
     }
+    assert.ok(last);
     assert.equal(last.status, 429, JSON.stringify(last.body));
   });
 });

@@ -34,6 +34,7 @@ test('a database newer than the code', { concurrency: 1 }, async t => {
     return;
   }
   const c = await db.pool.connect();
+  /** @param {string} name */
   const drop = name => c.query('DELETE FROM schema_migrations WHERE name = $1', [name]);
   t.after(async () => {
     await drop(FUTURE).catch(() => {});

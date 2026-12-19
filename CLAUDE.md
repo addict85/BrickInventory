@@ -59,8 +59,9 @@ als `strings.xml`.
   Lint (Warnungen sind Fehler) und `moduleEdgesCheck`; Workflows zizmor und
   `.github/scripts/release-guard.js`. Eine neue Regel gehört dorthin.
 - Abdeckung: Grenzen in `Web-App/scripts/coverage-limits.json`, Kover im
-  Android-Build, pitest auf `core-security`, `core-network`, `core-offline`
-  und `core-data` (Paket `data.local`). Kein Test für
+  Android-Build, pitest auf `core-security`, `core-network`, `core-offline`,
+  `core-data-sync`, `core-auth` und `core-data` (Pakete `data.repository`,
+  `data.session`). Kein Test für
   einen Fall, den ein grösserer Verhaltenstest schon abdeckt.
 - Leere Listen prüfen nichts: Testdaten so anlegen, dass die geprüften Felder
   in der Antwort vorkommen.

@@ -28,22 +28,29 @@ const { dataOrSkip } = require('../helpers/db');
 const { testServer } = require('../helpers/server');
 
 // Before loading the route: record import and Rebrickable fetch instead of running them.
+/** @type {((string | number)[])[]} */
 const importList = [];
+/** @type {number[]} */
 const fetches = [];
+/**
+ * @param {string} rel
+ * @param {{ importParts: (_k: any, sn: any, uid: any) => Promise<{ count: number; pieces: number; }>; }} extra
+ */
 const replace = (rel, extra) => {
   const file = require.resolve(path.join(sources.DIST, rel));
   _req(rel);
-  require.cache[file].exports = Object.assign({}, require.cache[file].exports, extra);
+  const loaded = /** @type {NodeJS.Module} */ (require.cache[file]);
+  loaded.exports = Object.assign({}, loaded.exports, extra);
 };
 // Rebrickable set up at the wiring: every set of services asks via it.
 sources.testSources(null, {
-  fetchSetParts: async n => {
+  fetchSetParts: async (/** @type {number} */ n) => {
     fetches.push(n);
-    return { parts: [], denied: false };
+    return { parts: /** @type {unknown[]} */ ([]), denied: false };
   },
 });
 replace('src/sets/setContentImport.js', {
-  importParts: async (_k, sn, uid) => {
+  importParts: async (_k, /** @type {string} */ sn, /** @type {number} */ uid) => {
     if (sn.startsWith('TIK')) throw new Error('Rebrickable antwortet nicht');
     importList.push([sn, uid]);
     return { count: 3, pieces: 12 };
@@ -58,6 +65,7 @@ test('parts import only in scope', { concurrency: 1 }, async t => {
 
   const names = [`ti_haupt_${P}`, `ti_unter_${P}`, `ti_fremd_${P}`];
   await db.run('DELETE FROM users WHERE username = ANY($1)', [names]);
+  /** User ids, as the database returns them. @type {number[]} */
   const ids = [];
   for (const n of names)
     ids.push(
@@ -88,8 +96,10 @@ test('parts import only in scope', { concurrency: 1 }, async t => {
     await db.pool.end().catch(() => {});
   });
 
+  /** @type {Record<string, unknown>} */
   const session = {};
   const { base } = testServer(_req, { session, t });
+  /** @param {number} as @param {string} sn */
   const importIt = async (as, sn) => {
     session.userId = as;
     const r = await fetch(`${base}/api/v2/sets/${encodeURIComponent(sn)}/parts`, { method: 'POST' });

@@ -16,7 +16,7 @@
  *   E  (09.11.2026) in deleteOtherAccesses() without `$2::text IS NULL OR`
  *      (NULL IS DISTINCT FROM NULL is false) → red: “the write responses …”
  *      (zugaenge 0 instead of 1 from a browser session)
- *   F  (29.11.2026) emptyTrash() in src/inventory/trash.ts returns 0 without deleting → red:
+ *   F  (29.11.2026) emptyTrash() in src/inventory/trash/trash.ts returns 0 without deleting → red:
  *      “deleting for good and emptying really remove trash rows”
  *
  *   G  the share steps removed → red: “every writing route is checked or omitted with a reason” with
@@ -92,21 +92,32 @@ const OMITTED = new Map([
   ['POST /api/v2/share/open', 'Gastroute ohne Konto, braucht einen Freigabe-Token; geprüft in shares-db'],
   ['POST /api/v2/share/confirm', 'Gastroute, braucht Freigabe-Token und gemailten Code; geprüft in shares-db'],
   ['POST /api/v2/share/logout', 'Gastroute, braucht eine Gastsitzung; geprüft in shares-db'],
+  [
+    'POST /api/v2/share/handoff/redeem',
+    'Gastroute, braucht eine frische Übergabe und den Geräteschlüssel; geprüft in share-handoff-db',
+  ],
 ]);
 
-/** A PDF with the passed lines. */
+/** A PDF with the passed lines.
+ * @param {string[]} lines
+ */
 function pdfWith(lines) {
   return new Promise(done => {
     const doc = new PDFDocument({ compress: true });
+    /** @type {Buffer[]} */
     const pieces = [];
-    doc.on('data', s => pieces.push(s));
+    doc.on('data', (/** @type {Buffer} */ s) => pieces.push(s));
     doc.on('end', () => done(Buffer.concat(pieces)));
     for (const row of lines) doc.text(row);
     doc.end();
   });
 }
 
-/** A form with a file under `file` — that is how the app sends it. */
+/** A form with a file under `file` — that is how the app sends it.
+ * @param {string} content
+ * @param {string} kind
+ * @param {string} name
+ */
 function formular(content, kind, name, fields = {}) {
   const f = new FormData();
   f.append('file', new Blob([content], { type: kind }), name);
@@ -122,6 +133,7 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
   const names = [NAME, `${NAME}_sub`, `${NAME}_neu`, `${NAME}_reg`];
   await db.run('DELETE FROM users WHERE username = ANY($1)', [names]);
   const hash = await bcrypt.hash(PASS, 4);
+  /** @param {string} n @param {boolean} admin */
   const create = async (n, admin) =>
     (
       await db.get(
@@ -148,7 +160,7 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
         'price_job_interval_minutes',
       ],
     ])
-    .catch(() => []);
+    .catch(() => /** @type {unknown[]} */ ([]));
   const mailBack = await enterMailServer(db);
   t.after(async () => {
     await mailBack();
@@ -203,24 +215,30 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
   let as = { id: uid, name: NAME, admin: true };
   const app = express();
   app.use(express.json());
-  app.use((req, _res, next) => {
-    req.session = {
-      userId: as.id,
-      username: as.name,
-      isAdmin: as.admin,
-      regenerate(cb) {
-        cb();
-      },
-      save(cb) {
-        cb?.();
-      },
-      destroy(cb) {
-        cb?.();
-      },
-    };
-    req.apiUser = { user_id: as.id, username: as.name, is_admin: as.admin ? 1 : 0 };
-    next();
-  });
+  app.use(
+    (
+      /** @type {import('../helpers/server').TestRequest} */ req,
+      /** @type {import('express').Response} */ _res,
+      /** @type {import('express').NextFunction} */ next,
+    ) => {
+      req.session = {
+        userId: as.id,
+        username: as.name,
+        isAdmin: as.admin,
+        regenerate(/** @type {() => void} */ cb) {
+          cb();
+        },
+        save(/** @type {() => void} */ cb) {
+          cb?.();
+        },
+        destroy(/** @type {() => void} */ cb) {
+          cb?.();
+        },
+      };
+      req.apiUser = { user_id: as.id, username: as.name, is_admin: as.admin ? 1 : 0 };
+      next();
+    },
+  );
   require('../helpers/sources').mountRouters(app);
   const srv = app.listen(0);
   t.after(() => new Promise(r => srv.close(r)));
@@ -229,7 +247,9 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
   const routes = appRoutes(_req).filter(r => r.method !== 'GET');
 
   /** Values for the placeholders in the path; steps add new ones. */
+  /** What the steps learn and pass on (ids, tokens, codes). @type {Record<string, any>} */
   const w = { setNumber: SET, partNumber: PART, colorId: String(COLOR), figNumber: FIGURE };
+  /** @param {string} sql @param {undefined[]} values */
   const erst = async (sql, values) => await db.get(sql, values);
 
   /** @type {{ m: string, p: string, body?: any, form?: () => Promise<FormData>|FormData, q?: string, head?: () => object, as?: object, before?: () => Promise<void>, afterwards?: (j: any) => Promise<void>|void }[]} */
@@ -240,7 +260,7 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
       m: 'POST',
       p: '/api/v2/auth/login',
       body: { username: NAME, password: PASS, label: 'Vertrag', never_expires: true },
-      afterwards: j => {
+      afterwards: (/** @type {{ token: unknown }} */ j) => {
         w.appToken = j.token;
       },
     },
@@ -258,7 +278,7 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
         w.qr = 'bim:' + nonce;
       },
       body: () => ({ token: w.qr, label: 'Vertrag' }),
-      afterwards: j => {
+      afterwards: (/** @type {{ pickup: unknown }} */ j) => {
         w.pickup = j.pickup;
       },
     },
@@ -299,7 +319,7 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
       m: 'POST',
       p: '/api/v2/auth/second-factor/setup',
       body: { password: PASS },
-      afterwards: j => {
+      afterwards: (/** @type {{ secret: unknown }} */ j) => {
         w.secret = j.secret;
       },
     },
@@ -310,7 +330,7 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
         const zf = _req('src/factors/secondFactor.js');
         return { code: zf.hotp(zf.fromBase32(w.secret), zf.timeStep(Date.now())) };
       },
-      afterwards: j => {
+      afterwards: (/** @type {{ codes: unknown }} */ j) => {
         w.codes = j.codes;
       },
     },
@@ -318,7 +338,7 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
       m: 'POST',
       p: '/api/v2/auth/second-factor/codes',
       body: () => ({ code: w.codes[0] }),
-      afterwards: j => {
+      afterwards: (/** @type {{ codes: unknown }} */ j) => {
         w.codes = j.codes;
       },
     },
@@ -333,7 +353,7 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
       m: 'POST',
       p: '/api/v2/settings/user/theme',
       body: { theme: 'noppe' },
-      afterwards: j => {
+      afterwards: (/** @type {{ theme: unknown, preset: unknown, own: unknown }} */ j) => {
         assert.deepEqual([j.theme, j.preset, j.own], ['noppe', 'classic', 'noppe']);
       },
     },
@@ -341,7 +361,7 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
       m: 'POST',
       p: '/api/v2/settings/user/theme',
       body: { theme: '' },
-      afterwards: j => {
+      afterwards: (/** @type {{ theme: unknown, own: unknown }} */ j) => {
         assert.deepEqual([j.theme, j.own], ['classic', null]);
       },
     },
@@ -366,7 +386,7 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
       before: async () => {
         await _req('src/account/deviceAuth/deviceToken.js').createToken(uid, 'Anderes Gerät');
       },
-      afterwards: j => {
+      afterwards: (/** @type {{ accesses: unknown; }} */ j) => {
         assert.equal(j.accesses, 1);
       },
     },
@@ -376,7 +396,7 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
       m: 'POST',
       p: '/api/v2/storage/locations',
       body: { name: 'Regal Probe' },
-      afterwards: j => {
+      afterwards: (/** @type {Record<string, any>} */ j) => {
         w.id = String(j.location.id);
       },
     },
@@ -523,7 +543,7 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
       m: 'DELETE',
       p: '/api/v2/trash',
       body: { password: PASS },
-      afterwards: async json => {
+      afterwards: async (/** @type {{ removed: unknown }} */ json) => {
         w.emptied = json.removed;
       },
     },
@@ -582,7 +602,7 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
       m: 'POST',
       p: '/api/v2/vouchers',
       body: { number: '5045076374450011111', pin: '1234', amount: 50, currency: 'CHF' },
-      afterwards: j => {
+      afterwards: (/** @type {Record<string, any>} */ j) => {
         w.id = String(j.voucher.id);
       },
     },
@@ -608,7 +628,7 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
     {
       m: 'POST',
       p: '/api/v2/settings/household/invite',
-      afterwards: j => {
+      afterwards: (/** @type {{ code: unknown }} */ j) => {
         w.code = j.code;
       },
     },
@@ -685,7 +705,9 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
       m: 'PUT',
       p: '/api/v2/admin/api-limits',
       before: async () => {
-        const g = await db.all(`SELECT key, value FROM global_settings WHERE key LIKE 'rate_limit_%'`).catch(() => []);
+        const g = await db
+          .all(`SELECT key, value FROM global_settings WHERE key LIKE 'rate_limit_%'`)
+          .catch(() => /** @type {unknown[]} */ ([]));
         w.limits = Object.fromEntries(g.map(r => [r.key.replace('rate_limit_', ''), Number(r.value) || 1000]));
       },
       body: () => ({
@@ -737,7 +759,7 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
         valid_days: 30,
         password: PASS,
       },
-      afterwards: j => {
+      afterwards: (/** @type {Record<string, any>} */ j) => {
         w.id = String(j.share.id);
       },
     },
@@ -753,19 +775,25 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
     { m: 'POST', p: '/api/v2/auth/logout' },
   ];
 
-  const deviations = [],
-    status = [],
-    ran = new Set();
+  /** @type {string[]} */
+  const deviations = [];
+  /** @type {string[]} */
+  const status = [];
+  const ran = new Set();
+  /** @type {[number, string][]} */
   const duration = [];
   for (const s of STEPS) {
     const keyName = `${s.m} ${s.p}`;
     const start = Date.now();
     if (s.before) await s.before();
     if (s.as) as = s.as;
-    const path = s.p.replace(/\{(\w+)\}/g, (_, n) => encodeURIComponent(w[n] ?? `<${n}>`));
+    const path = s.p.replace(/\{(\w+)\}/g, (/** @type {string} */ _, /** @type {string} */ n) =>
+      encodeURIComponent(w[n] ?? `<${n}>`),
+    );
     const q = typeof s.q === 'function' ? s.q() : s.q;
     const body = typeof s.body === 'function' ? await s.body() : s.body;
     // A time limit per step: a hanging step thus becomes a red test, not a hanging one.
+    /** @type {RequestInit & { headers?: Record<string, string> }} */
     const init = { method: s.m, signal: AbortSignal.timeout(15_000) };
     if (s.form) init.body = await s.form();
     else if (body !== undefined) {

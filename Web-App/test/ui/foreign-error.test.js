@@ -11,14 +11,18 @@ const assert = require('node:assert/strict');
 const { moduleWindow } = require('../helpers/bundle');
 
 const UNS = 'https://lego.bigolin.online';
+/** @param {string} message @param {string} stack */
 const withStack = (message, stack) => Object.assign(new Error(message), { stack: stack });
 
-/** Whether an unhandled error reaches the net, per listener: it logs before it throttles the toast. */
+/** Whether an unhandled error reaches the net, per listener: it logs before it throttles the toast.
+ * @param {{ message?: string } | string} error
+ */
 function reported(error) {
   const w = moduleWindow(
     { capture: 'generic/error-capture.js' },
     { url: UNS + '/', html: '<!doctype html><body><div id="toasts"></div></body>' },
   );
+  /** @type {Record<string, boolean>} */
   const seen = { unhandledrejection: false, error: false };
   let current = '';
   w.console.error = () => {
@@ -29,12 +33,18 @@ function reported(error) {
   for (const name of ['unhandledrejection', 'error']) {
     current = name;
     const ev = new w.Event(name);
-    Object.assign(ev, name === 'error' ? { error, message: String(error?.message ?? '') } : { reason: error });
+    Object.assign(
+      ev,
+      name === 'error'
+        ? { error, message: String(typeof error === 'string' ? '' : (error?.message ?? '')) }
+        : { reason: error },
+    );
     w.dispatchEvent(ev);
   }
   w.close();
   return seen;
 }
+/** @param {boolean} value */
 const both = value => ({ unhandledrejection: value, error: value });
 
 test('an extension triggers no error with us', () => {

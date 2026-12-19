@@ -24,15 +24,21 @@ process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:t
 const S = require('../helpers/sources');
 const _req = S.buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
+/** @type {{ an: string, kind: string, konto: unknown }[]} */
 const mails = [];
 require('../helpers/sources').replaceServices('mail', {
   mailConfigured: async () => true,
-  mailAccountNotice: async (an, _n, kind, o) => {
+  mailAccountNotice: async (
+    /** @type {string} */ an,
+    /** @type {string} */ _n,
+    /** @type {string} */ kind,
+    /** @type {{ account?: unknown }} */ o,
+  ) => {
     mails.push({ an, kind, konto: o.account });
     return { success: true };
   },
 });
-const { routerServer } = require('../helpers/server');
+const { routerServer, adminProven } = require('../helpers/server');
 const db = S.testData();
 const bcrypt = require(path.join(__dirname, '..', '..', 'node_modules', 'bcryptjs'));
 
@@ -67,10 +73,11 @@ test('sensitive settings with the login', { concurrency: 1 }, async t => {
     await db.pool.end().catch(() => {});
   });
   const { base } = routerServer(_req, {
-    session: { userId: uid, isAdmin: true },
+    session: { userId: uid, isAdmin: true, ...adminProven() },
     routes: { '/api/v2': 'routes/api/settings.js' },
     t,
   });
+  /** @param {unknown} body */
   const store = body =>
     fetch(`${base}/api/v2/settings`, {
       method: 'POST',
@@ -120,6 +127,7 @@ test('sensitive settings with the login', { concurrency: 1 }, async t => {
     assert.deepEqual(r.body.smtp_skipped, ['smtp_host', 'smtp_insecure_tls']);
   });
 
+  /** @param {string} k */
   const value = async k => (await db.get('SELECT value FROM global_settings WHERE key = $1', [k]))?.value;
   await t.test('a first API key needs no password during setup', async () => {
     await db.run("DELETE FROM global_settings WHERE key IN ('rebrickable_api_key', 'einrichtung_erledigt')");
@@ -136,6 +144,7 @@ test('sensitive settings with the login', { concurrency: 1 }, async t => {
     const key = await store({ rebrickable_api_key: 'neuer-schluessel' });
     assert.equal(key.status, 200, JSON.stringify(key.body));
     assert.equal(await _req('src/settings/settings.js').getGlobalSetting('rebrickable_api_key'), 'neuer-schluessel');
+    /** @param {string} kind */
     const own = kind => mails.some(m => m.an === `${NAME}@example.org` && m.konto === kind);
     for (let i = 0; i < 60 && !own('rebrickable_api_key'); i++) await new Promise(x => setTimeout(x, 25));
     assert.ok(own('rebrickable_api_key'), 'a changed key reaches the administrators');

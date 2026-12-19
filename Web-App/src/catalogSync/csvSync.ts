@@ -37,7 +37,7 @@ type Step = TextPart[];
 
 function reporter(kx: CatalogSyncContext, csvRun: CsvRun) {
   return (step: Step, progress: number, sub: string | null = null, subPart?: TextPart) => {
-    void kx.jobQueue
+    void kx.jobState
       .reportStartState({ ready: false, parts: step, progress, total: TOTAL_STEPS, sub })
       .catch(logAndContinue('rb-csv:start'));
     void csvRun
@@ -140,11 +140,11 @@ function importInWorker(
 
 // Catch up if the main sync already ran today but these files are missing.
 async function syncCatalogExtrasDaily(k: CatalogSyncContext, csvRun: CsvRun, process: ImportProcess, today: string) {
-  if ((await k.jobQueue.readState(CATALOG_EXTRAS_KEY)) === today) return;
+  if ((await k.jobState.readState(CATALOG_EXTRAS_KEY)) === today) return;
   try {
     await runWorker(k, csvRun, process, 'themes', TOTAL_STEPS, 'themes.csv.gz');
     await runWorker(k, csvRun, process, 'inventory_minifigs', TOTAL_STEPS, 'inventory_minifigs.csv.gz');
-    await k.jobQueue.setState(CATALOG_EXTRAS_KEY, today);
+    await k.jobState.setState(CATALOG_EXTRAS_KEY, today);
     report('catalog extras (themes + inventory_minifigs): daily import done');
   } catch (e) {
     if (csvRun.signal?.aborted) throw e;
@@ -154,10 +154,10 @@ async function syncCatalogExtrasDaily(k: CatalogSyncContext, csvRun: CsvRun, pro
 
 // Daily even without a main sync, in case the file was added later.
 async function syncPartCategoriesDaily(k: CatalogSyncContext, csvRun: CsvRun, process: ImportProcess, today: string) {
-  if ((await k.jobQueue.readState(PART_CAT_KEY)) === today) return;
+  if ((await k.jobState.readState(PART_CAT_KEY)) === today) return;
   try {
     await runWorker(k, csvRun, process, 'part_categories', TOTAL_STEPS, 'part_categories.csv.gz');
-    await k.jobQueue.setState(PART_CAT_KEY, today);
+    await k.jobState.setState(PART_CAT_KEY, today);
     report('part_categories: daily import done');
   } catch (e) {
     if (csvRun.signal?.aborted) throw e;
@@ -187,13 +187,13 @@ async function loadEverything(
   try {
     for (const [i, task] of FILES.entries()) await runWorker(kx, csvRun, process, task, i + 1, `${task}.csv.gz`);
     // Written first, then "done today": otherwise a run whose marker is missing would count as finished.
-    for (const k of [SYNC_KEY, PART_CAT_KEY, CATALOG_EXTRAS_KEY]) await kx.jobQueue.setState(k, today);
+    for (const k of [SYNC_KEY, PART_CAT_KEY, CATALOG_EXTRAS_KEY]) await kx.jobState.setState(k, today);
     report(`CSV sync complete for ${today}`);
   } catch (e) {
     report(`CSV sync failed: ${errorMessage(e)}`);
     // Without a catalog the app is usable; without this message the
     // start screen would stay. The job schedules the next attempt with backoff.
-    await kx.jobQueue.reportStartState({
+    await kx.jobState.reportStartState({
       ready: true,
       parts: [textPart('catalog_not_loaded')],
       progress: TOTAL_STEPS,
@@ -210,18 +210,18 @@ async function loadBlColors(k: CatalogSyncContext): Promise<void> {
   const pairs: { colorId: number; blColorId: number }[] = [];
   for await (const c of k.externalSources.sources.colors())
     if (c.blColorId !== null) pairs.push({ colorId: c.id, blColorId: c.blColorId });
-  await k.catalog.rememberBlColorNumbers(pairs);
+  await k.bricklink.rememberBlColorNumbers(pairs);
   report(`[colors] BrickLink color mapping: ${pairs.length} colors cached`);
 }
 
 async function run(k: CatalogSyncContext, csvRun: CsvRun = {}, process: ImportProcess = null) {
   await fs.promises.mkdir(DATA_DIR, { recursive: true });
   const today = k.clock.date().toISOString().slice(0, 10);
-  if ((await k.jobQueue.readState(SYNC_KEY)) === today) {
+  if ((await k.jobState.readState(SYNC_KEY)) === today) {
     report(`Already synced today (${today}) — skipping CSV download`);
     await syncPartCategoriesDaily(k, csvRun, process, today);
     await syncCatalogExtrasDaily(k, csvRun, process, today);
-    await k.jobQueue.reportStartState({
+    await k.jobState.reportStartState({
       ready: true,
       parts: [textPart('ready_cached')],
       progress: TOTAL_STEPS,
@@ -231,7 +231,7 @@ async function run(k: CatalogSyncContext, csvRun: CsvRun = {}, process: ImportPr
     await loadEverything(k, csvRun, process, today);
   }
   await reloadBlNumbers(k, csvRun).catch(logAndContinue('rb-csv:bl-numbers'));
-  await k.jobQueue.reportStartState({
+  await k.jobState.reportStartState({
     ready: true,
     parts: [textPart('ready')],
     progress: TOTAL_STEPS,
@@ -248,7 +248,7 @@ async function csvReconcile(
   csvRun: CsvRun,
   process: ImportProcess = null,
 ): Promise<void> {
-  if (!n.onStart) await k.jobQueue.deleteState(SYNC_KEY);
+  if (!n.onStart) await k.jobState.deleteState(SYNC_KEY);
   await run(k, csvRun, process);
 }
 

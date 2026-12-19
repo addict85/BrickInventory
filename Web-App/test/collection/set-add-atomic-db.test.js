@@ -47,24 +47,32 @@ test('add a set without network and without a race', { concurrency: 1 }, async t
   const db = await dataOrSkip(t, _req);
   if (!db) return;
   // Every source in the network set up and counted.
+  /** @type {string[]} */
   const net = [];
   testSources(t, {
-    fetchSet: async sn => {
+    fetchSet: async (/** @type {string} */ sn) => {
       net.push(`rebrickable ${sn}`);
       if (sn === OFFLINE) throw Object.assign(new Error('offline'), { code: 'ECONNREFUSED' });
-      return { set_num: sn, name: 'Testset', year: 2020, theme_id: 990001, num_parts: 10, set_img_url: null };
+      return {
+        set_num: sn,
+        name: 'Testset',
+        year: 2020,
+        theme_id: 990001,
+        num_parts: 10,
+        set_img_url: /** @type {null} */ (null),
+      };
     },
     getThemeName: async () => 'Test',
-    setDetails: async () => null,
-    bricklinkRequest: async (_m, path) => {
+    setDetails: async () => /** @type {null} */ (null),
+    bricklinkRequest: async (/** @type {string} */ _m, /** @type {string} */ path) => {
       net.push(`preis ${path.split('/')[3]}`);
       return { avg_price: '42', qty_avg_price: '42', currency_code: 'EUR' };
     },
   });
   testImageWorker(t, {
-    loadSetImage: async (_u, sn) => {
+    loadSetImage: async (/** @type {unknown} */ _u, /** @type {string} */ sn) => {
       net.push(`bild ${sn}`);
-      return null;
+      return /** @type {null} */ (null);
     },
   });
   const sets = require('../helpers/sources').areaPage('sets');
@@ -87,6 +95,7 @@ test('add a set without network and without a race', { concurrency: 1 }, async t
   // Without BrickLink access the price run did not ask at all; the fetch itself is set up.
   await _req('src/settings/settings.js').setGlobalSetting('bricklink_consumer_key', 'test');
   await db.run("INSERT INTO rb_themes (id, name) VALUES (990001, 'Test') ON CONFLICT (id) DO NOTHING");
+  /** @param {string} n */
   const fresh = async n =>
     (await db.get("INSERT INTO users (username, password_hash) VALUES ($1, 'x') RETURNING id", [n])).id;
   const main = await fresh(MAIN),
@@ -159,8 +168,8 @@ test('add a set without network and without a race', { concurrency: 1 }, async t
   await t.test('the new set has its image address before the job runs', async () => {
     const { base } = testServer(_req, { session: { userId: main }, t });
     const list = await (await fetch(`${base}/api/v2/sets`)).json();
-    const row = list.sets.find(s => s.set_number === SN2);
-    assert.ok(row, JSON.stringify(list.sets.map(s => s.set_number)));
+    const row = list.sets.find((/** @type {{ set_number: unknown }} */ s) => s.set_number === SN2);
+    assert.ok(row, JSON.stringify(list.sets.map((/** @type {{ set_number: unknown }} */ s) => s.set_number)));
     assert.equal(row.image_url, `https://cdn.rebrickable.com/media/sets/${SN2}.jpg`);
     // A set the CSV catalog knows keeps its own image address.
     const SN3 = `${60000 + (P % 9000)}-1`;
@@ -182,7 +191,7 @@ test('add a set without network and without a race', { concurrency: 1 }, async t
     });
     assert.equal(r.status, 200);
     const after = await (await fetch(`${base}/api/v2/sets`)).json();
-    assert.equal(after.sets.find(s => s.set_number === SN3)?.image_url, own);
+    assert.equal(after.sets.find((/** @type {{ set_number: unknown }} */ s) => s.set_number === SN3)?.image_url, own);
   });
 
   await t.test('the job completes catalog and purchase price', async () => {
@@ -196,7 +205,7 @@ test('add a set without network and without a race', { concurrency: 1 }, async t
     assert.deepEqual(kat, { name: 'Testset', year: 2020, theme: 'Test', source: 'api' });
     // The collection reads name, year and theme via rb_sets.
     const list = await _req('src/sets/repository/sets.js').setList(db, [main], { page: null, themes: false });
-    const row = list.sets.find(x => x.set_number === SN2);
+    const row = list.sets.find((/** @type {{ set_number: string; }} */ x) => x.set_number === SN2);
     assert.deepEqual(
       { name: row.name, year: row.year, theme: row.theme },
       { name: 'Testset', year: 2020, theme: 'Test' },

@@ -54,6 +54,12 @@ test('a full-scope token needs more than the password', { concurrency: 1 }, asyn
   assert.ok(Array.isArray(await zf.confirmSetup(ids[1], zf.hotp(zf.fromBase32(secret), zf.timeStep(Date.now())))));
 
   const base = testServer(_req, { t }).base;
+  /**
+   * @param {string} method
+   * @param {string} url
+   * @param {{ username: any; password: string; scope: string; }} [body]
+   * @param {string} [token]
+   */
   const call = async (method, url, body, token) => {
     const r = await fetch(base + url, {
       method,
@@ -62,6 +68,7 @@ test('a full-scope token needs more than the password', { concurrency: 1 }, asyn
     });
     return { status: r.status, body: await r.json().catch(() => ({})) };
   };
+  /** @param {string} username */
   const login = async (username, extra = {}) => {
     const r = await call('POST', '/api/v2/auth/login', { username, password: PASS, scope: 'voll', ...extra });
     assert.equal(r.status, 200, JSON.stringify(r.body));

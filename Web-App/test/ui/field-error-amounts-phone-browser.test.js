@@ -31,9 +31,13 @@ const { patternHousehold } = require('../helpers/inventory');
 
 const CLOSE = `(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   document.querySelectorAll('.ovl.open').forEach(o => o.classList.remove('open')); return true; })()`;
+/** @param {string} sel */
 const text = sel => `(document.querySelector(${JSON.stringify(sel)})?.textContent || '').replace(/\\s+/g, ' ').trim()`;
 const NETWORK = { latency: 0, downloadThroughput: -1, uploadThroughput: -1 };
 
+/** @param {number} width
+ * @param {import('../helpers/app-browser').App['b']} b
+ */
 async function size(b, width, height = 900) {
   const mobileView = width <= 640;
   await b.tab('Emulation.setDeviceMetricsOverride', {
@@ -44,7 +48,10 @@ async function size(b, width, height = 900) {
   });
 }
 
-/** First, while the finances have never loaded: this is how it looks to whoever opens the tab offline. */
+/** First, while the finances have never loaded: this is how it looks to whoever opens the tab offline.
+ * @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function financesOffline(_t, a) {
   const { b, until, settle } = a;
   await b.tab('Network.emulateNetworkConditions', { offline: true, ...NETWORK });
@@ -74,6 +81,9 @@ async function financesOffline(_t, a) {
   await settle();
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function purchasePriceDialog(_t, a) {
   const { b, until, settle } = a;
   await size(b, 1280);
@@ -94,6 +104,7 @@ async function purchasePriceDialog(_t, a) {
   assert.deepEqual(gekuerzt, [], 'Selection shortened');
 
   const field = `document.querySelector('.acq-table tbody tr:first-child .acq-price')`;
+  /** @param {string} value */
   const enter = value =>
     b.evaluate(`(() => { const f = ${field}; f.focus(); f.value = ${JSON.stringify(value)};
     f.dispatchEvent(new Event('input', { bubbles: true })); f.value = ${JSON.stringify(value)}; f.blur(); return true; })()`);
@@ -122,6 +133,9 @@ async function purchasePriceDialog(_t, a) {
   await b.evaluate(CLOSE);
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function financesPhone(_t, a) {
   const { b, until, settle } = a;
   await size(b, 390, 844);
@@ -129,6 +143,7 @@ async function financesPhone(_t, a) {
     await b.evaluate(`document.querySelector('.ntab[data-tab="finance"]').click(); true`);
     await until(`!!document.querySelector('#fin-tbl [data-fin-kind="figs"] tbody tr')`, 'Finances with minifigs', 200);
     await settle();
+    /** @param {string} name */
     const row = name =>
       b.evaluate(`(() => { const r = [...document.querySelectorAll('#fin-tbl tbody tr')].find(x => x.textContent.includes(${JSON.stringify(name)}));
       const view = e => !!e && e.checkVisibility() && e.getBoundingClientRect().width > 0;
@@ -155,6 +170,9 @@ async function financesPhone(_t, a) {
   }
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function setNumberFields(_t, a) {
   const { b } = a;
   const fields =
@@ -168,6 +186,9 @@ async function setNumberFields(_t, a) {
   }
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function tilePurchases(_t, a) {
   const { b, until } = a;
   await b.evaluate(`document.querySelector('.ntab[data-tab="gallery"]').click(); true`);
@@ -180,6 +201,9 @@ async function tilePurchases(_t, a) {
   assert.deepEqual(k.lose, [], 'loose text next to the date');
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function momentsWithTag(_t, a) {
   const { b, until, db } = a;
   const morgen = new Date();
@@ -198,19 +222,22 @@ async function momentsWithTag(_t, a) {
   const tag = `${String(subsequent.getDate()).padStart(2, '0')}.${String(subsequent.getMonth() + 1).padStart(2, '0')}.${subsequent.getFullYear()}`;
   const all = row.join(' | ');
   assert.ok(
-    row.some(s => /entfernen \d+ 0 0 morgen 10:03/.test(s)),
+    row.some((/** @type {string} */ s) => /entfernen \d+ 0 0 morgen 10:03/.test(s)),
     `Arten-Tabelle: ${all}`,
   );
   assert.ok(
-    row.some(s => /offen \D*morgen 10:03/.test(s)),
+    row.some((/** @type {string} */ s) => /offen \D*morgen 10:03/.test(s)),
     `Einzelauftrag morgen: ${all}`,
   );
   assert.ok(
-    row.some(s => s.includes(`${tag}, 10:03`)),
+    row.some((/** @type {string} */ s) => s.includes(`${tag}, 10:03`)),
     `Single job in three days with a date: ${all}`,
   );
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function legendTogether(_t, a) {
   const { b, until } = a;
   await b.evaluate(`document.querySelector('.ntab[data-tab="finance"]').click(); true`);
@@ -233,6 +260,9 @@ async function legendTogether(_t, a) {
   }
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function schrift200Phone(_t, a) {
   const { b, until, settle } = a;
   await size(b, 390, 844);
@@ -266,6 +296,9 @@ async function schrift200Phone(_t, a) {
   }
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function passwordChange(_t, a) {
   const { b } = a;
   const p = await b.evaluate(`(() => { const k = document.getElementById('pw-pk');
@@ -283,7 +316,7 @@ test('field errors, amounts, finances on the phone', { concurrency: 1, timeout: 
     return;
   }
   await a.settle();
-  /** @type {[string, (t: import('node:test').TestContext, a: object) => Promise<void>][]} */
+  /** @type {[string, (t: import('node:test').TestContext, a: import('../helpers/app-browser').App) => Promise<void>][]} */
   const checks = [
     ['finances without connection', financesOffline],
     ['purchase price dialog', purchasePriceDialog],
@@ -297,6 +330,6 @@ test('field errors, amounts, finances on the phone', { concurrency: 1, timeout: 
   ];
   for (const [name, fn] of checks) {
     await a.b.evaluate(CLOSE);
-    await t.test(name, () => fn(t, a));
+    await t.test(name, () => fn(t, /** @type {import('../helpers/app-browser').App} */ (a)));
   }
 });

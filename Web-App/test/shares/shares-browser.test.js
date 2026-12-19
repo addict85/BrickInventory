@@ -12,6 +12,8 @@
  *   C  in public/js/share-main.js appIntent() without `package=` → red: “Android offers the app”
  *   F  in public/js/share-main.js appIntent() back to `intent://<host>/share#t=…;scheme=https` → red:
  *      “Android offers the app” (data, scheme and the single #)
+ *   I  (19.12.2026) appIntent() with `?t=${token}` instead of `?h=${handoff}` → red: “Android offers the app”
+ *      (the data part does not match h=)
  *   D  in public/js/views/shares/shares.js loadShares() without disabling the form → red: “the owner sees why
  *      inviting waits for mail”
  *   E  (15.12.2026) in public/js/share-main.js without the subscription to `shareEnded` → red: “after
@@ -27,9 +29,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
-const { startApp } = require('../helpers/app-browser');
+const { startApp, sleep } = require('../helpers/app-browser');
 const { catalogSet, holdsSet } = require('../helpers/inventory');
 
+/** @param {string} s */
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 const TOKEN = crypto.randomBytes(32).toString('base64url');
 const TOKEN_ANDROID = crypto.randomBytes(32).toString('base64url');
@@ -43,6 +46,7 @@ test('read-only shares in the browser', { concurrency: 1, timeout: 300_000 }, as
       await catalogSet(db, '75001-1', { name: 'Geteiltes Set', year: 2020, theme: 'Probe', pieces: 50 });
       await holdsSet(db, uid, '75001-1', 1);
       await db.run(`INSERT INTO wanted (user_id, set_number) VALUES ($1, '75002-1')`, [uid]);
+      /** @param {string} token @param {string} name */
       const insert = (token, name) =>
         db.get(
           `INSERT INTO shares (user_id, email, invitee_name, owner_name, views, token_hash)
@@ -58,12 +62,15 @@ test('read-only shares in the browser', { concurrency: 1, timeout: 300_000 }, as
     return;
   }
   const { b, until, settle, port, db } = app;
-  /** A real load each time: from the same page only the fragment would change. */
+  /** A real load each time: from the same page only the fragment would change.
+   * @param {string} url
+   */
   const go = async url => {
     await b.tab('Page.navigate', { url: 'about:blank' });
     await until(`location.href === 'about:blank'`, 'blank page');
     await b.tab('Page.navigate', { url: `http://127.0.0.1:${port}${url}` });
   };
+  /** @param {string} id */
   const visible = id =>
     `!!document.getElementById(${JSON.stringify(id)}) && !document.getElementById(${JSON.stringify(id)}).closest('[hidden]')`;
 
@@ -79,7 +86,10 @@ test('read-only shares in the browser', { concurrency: 1, timeout: 300_000 }, as
     })()`);
     assert.equal(form.border, '0px');
     assert.equal(form.padding, '0px');
-    assert.ok(form.gaps.length >= 4 && form.gaps.every(g => g >= 13), `gaps between the fields: ${form.gaps}`);
+    assert.ok(
+      form.gaps.length >= 4 && form.gaps.every((/** @type {number} */ g) => g >= 13),
+      `gaps between the fields: ${form.gaps}`,
+    );
     assert.equal(form.legend, '600');
   });
 
@@ -109,32 +119,49 @@ test('read-only shares in the browser', { concurrency: 1, timeout: 300_000 }, as
       userAgent:
         'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36',
     });
-    await go(`/share#t=${TOKEN_ANDROID}&fp=YWJj%2B%2Fw%3D`);
-    await until(visible('share-app'), 'app hand-over');
-    const href = await b.evaluate(`document.getElementById('share-app-link').getAttribute('href')`);
-    const [data, intent] = href.split('#Intent;');
-    assert.equal(data, `intent://share/127.0.0.1:${port}?t=${TOKEN_ANDROID}&fp=YWJj%2B%2Fw%3D`);
-    const fields = Object.fromEntries(
-      intent
-        .replace(/;end$/, '')
-        .split(';')
-        .map(x => x.split(/=(.*)/s).slice(0, 2)),
-    );
-    assert.equal(fields.scheme, 'brickinventory', 'an https intent would need a filter for every host');
-    assert.equal(fields.package, 'ch.brickinventoryapp');
-    assert.equal(
-      decodeURIComponent(fields['S.browser_fallback_url']),
-      `http://127.0.0.1:${port}/share#t=${TOKEN_ANDROID}&fp=YWJj%2B%2Fw%3D&web=1`,
-    );
-    assert.equal(
-      href.split('#').length,
-      2,
-      'one # only: Intent.parseUri takes the last one as the start of the extras',
-    );
-    await go(`/share#t=${TOKEN_ANDROID}&web=1`);
-    await until(visible('share-request'), 'landing after the fallback');
-    assert.equal(await b.evaluate(visible('share-app')), false, 'the fallback offers the app again');
-    await b.tab('Emulation.setUserAgentOverride', { userAgent: '' });
+    try {
+      await go(`/share#t=${TOKEN_ANDROID}&fp=YWJj%2B%2Fw%3D`);
+      await until(visible('share-app'), 'app hand-over');
+      // The link is made on the tap (a handoff, not the token); headless Chrome only reports the attempt.
+      const from = b.eventList.length;
+      await b.evaluate(`document.getElementById('share-app-link').click(); true`);
+      const requested = () =>
+        b.eventList
+          .slice(from)
+          .filter(e => e.method === 'Page.frameRequestedNavigation' && e.params.url.startsWith('intent:'))
+          .map(e => e.params.url);
+      for (let i = 0; i < 50 && !requested().length; i++) await sleep(100);
+      const [href] = requested();
+      assert.ok(href, 'the tap hands over to the app');
+      const [data, intent] = href.split('#Intent;');
+      assert.match(
+        data,
+        new RegExp(`^intent://share/127\\.0\\.0\\.1:${port}\\?h=[A-Za-z0-9_%-]{40,}&fp=YWJj%2B%2Fw%3D$`),
+      );
+      assert.ok(!data.includes(TOKEN_ANDROID), 'the app link carries no token');
+      const fields = Object.fromEntries(
+        intent
+          .replace(/;end$/, '')
+          .split(';')
+          .map((/** @type {string} */ x) => x.split(/=(.*)/s).slice(0, 2)),
+      );
+      assert.equal(fields.scheme, 'brickinventory', 'an https intent would need a filter for every host');
+      assert.equal(fields.package, 'ch.brickinventoryapp');
+      assert.equal(
+        decodeURIComponent(fields['S.browser_fallback_url']),
+        `http://127.0.0.1:${port}/share#t=${TOKEN_ANDROID}&fp=YWJj%2B%2Fw%3D&web=1`,
+      );
+      assert.equal(
+        href.split('#').length,
+        2,
+        'one # only: Intent.parseUri takes the last one as the start of the extras',
+      );
+      await go(`/share#t=${TOKEN_ANDROID}&web=1`);
+      await until(visible('share-request'), 'landing after the fallback');
+      assert.equal(await b.evaluate(visible('share-app')), false, 'the fallback offers the app again');
+    } finally {
+      await b.tab('Emulation.setUserAgentOverride', { userAgent: '' });
+    }
   });
 
   await t.test('the token leaves the address bar; the code opens the shared views', async () => {

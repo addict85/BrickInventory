@@ -45,12 +45,13 @@ test('payloads of the jobs', { concurrency: 1 }, async t => {
     await db.run(`INSERT INTO jobs (type, payload, max_attempts) VALUES ('brickset', $1, 3)`, [
       JSON.stringify({ set_number: '10179-1', versuch: 2, legacyField: 'x' }),
     ]);
+    /** @type {number[]} */
     const seen = [];
     const w = createWorker(
       require('../helpers/sources').testServices().jobQueue,
       {
         brickset: {
-          run: async n => {
+          run: async (/** @type {number} */ n) => {
             seen.push(n);
           },
         },

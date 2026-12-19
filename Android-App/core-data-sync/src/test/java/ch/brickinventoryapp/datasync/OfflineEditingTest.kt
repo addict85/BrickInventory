@@ -3,10 +3,10 @@ package ch.brickinventoryapp.datasync
 import ch.brickinventoryapp.data.testing.BrickApiService
 import ch.brickinventoryapp.data.testing.TestApi
 import ch.brickinventoryapp.data.testing.completingConverter
-import ch.brickinventoryapp.data.testing.testMinifigsRepository
-import ch.brickinventoryapp.data.testing.testPartsRepository
-import ch.brickinventoryapp.data.testing.testSetsRepository
-import ch.brickinventoryapp.data.testing.testWantedRepository
+import ch.brickinventoryapp.datacollection.testing.testSetsRepository
+import ch.brickinventoryapp.datacollection.testing.testWantedRepository
+import ch.brickinventoryapp.dataparts.testing.testMinifigsRepository
+import ch.brickinventoryapp.dataparts.testing.testPartsRepository
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.outcome.Outcome

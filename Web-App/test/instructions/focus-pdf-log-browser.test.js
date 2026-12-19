@@ -36,10 +36,12 @@ const { AXE, AXE_RUN } = require('../helpers/layout-measurement');
 
 const LOG_MARKUP = 'Halt <b>Salto</b> & "q"';
 const TAB = { key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 };
+/** @param {import('../helpers/app-browser').App['b']} b @param {{ key: string; code: string; windowsVirtualKeyCode: number; }} t */
 const taste = async (b, t) => {
   await b.tab('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...t });
   await b.tab('Input.dispatchKeyEvent', { type: 'keyUp', ...t });
 };
+/** @param {string} sel @param {string} name @param {string} kind @param {string} content */
 const file = (sel, name, kind, content) => `(() => { const f = document.querySelector(${JSON.stringify(sel)});
   const dt = new DataTransfer(); dt.items.add(new File([${JSON.stringify(content)}], ${JSON.stringify(name)}, { type: ${JSON.stringify(kind)} }));
   f.files = dt.files; f.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`;
@@ -51,6 +53,7 @@ const PDF =
 const CLOSE = `(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   document.querySelectorAll('.ovl.open').forEach(o => o.classList.remove('open')); return true; })()`;
 
+/** @param {import('node:test').TestContext} _t @param {import('../helpers/app-browser').App} a */
 async function pdfViewer(_t, a) {
   const { b, until } = a;
   await b.evaluate(
@@ -77,6 +80,7 @@ async function pdfViewer(_t, a) {
   assert.deepEqual(await b.evaluate(AXE_RUN), []);
 }
 
+/** @param {import('node:test').TestContext} _t @param {import('../helpers/app-browser').App} a */
 async function csvProgress(_t, a) {
   const { b, until } = a;
   await b.evaluate(`document.querySelector('.ntab[data-tab="gallery"]').click(); true`);
@@ -110,6 +114,7 @@ async function csvProgress(_t, a) {
   assert.deepEqual(await b.evaluate(AXE_RUN), []);
 }
 
+/** @param {import('node:test').TestContext} _t @param {import('../helpers/app-browser').App} a */
 async function logWindow(_t, a) {
   const { b, until, db } = a;
   await db.run(`INSERT INTO app_logs (level, message) VALUES ('error', $1)`, [LOG_MARKUP]);
@@ -170,8 +175,10 @@ async function logWindow(_t, a) {
   await b.evaluate(`document.getElementById('lv-rahmen').remove(); true`);
 }
 
+/** @param {import('node:test').TestContext} _t @param {import('../helpers/app-browser').App} a */
 async function measures(_t, a) {
   const { b, until, settle } = a;
+  /** @param {number} w @param {number} h @param {boolean} mobileView */
   const size = (w, h, mobileView) =>
     b.tab('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: mobileView });
   try {
@@ -233,6 +240,7 @@ const RING = `(() => {
   }
   document.activeElement?.blur(); return findings; })()`;
 
+/** @param {import('node:test').TestContext} _t @param {import('../helpers/app-browser').App} a */
 async function fokusring(_t, a) {
   const { b } = a;
   // A real key first: afterwards Chrome shows the ring for focus() too (:focus-visible).
@@ -266,7 +274,7 @@ test('focus, PDF viewer, log window', { concurrency: 1, timeout: 300_000 }, asyn
   await a.settle();
   await a.b.evaluate(`document.querySelector('#setup-modal.open [data-click="setupLater"]')?.click(); true`);
   // The log window replaces the page; that is why it comes last.
-  /** @type {[string, (t: import('node:test').TestContext, a: object) => Promise<void>][]} */
+  /** @type {[string, (t: import('node:test').TestContext, a: import('../helpers/app-browser').App) => Promise<void>][]} */
   const checks = [
     ['Fokusring', fokusring],
     ['Masse', measures],
@@ -276,6 +284,6 @@ test('focus, PDF viewer, log window', { concurrency: 1, timeout: 300_000 }, asyn
   ];
   for (const [name, fn] of checks) {
     await a.b.evaluate(CLOSE);
-    await t.test(name, () => fn(t, a));
+    await t.test(name, () => fn(t, /** @type {import('../helpers/app-browser').App} */ (a)));
   }
 });

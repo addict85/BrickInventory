@@ -25,4 +25,4 @@ SÉCURITÉ
 
 Pour tablettes avec liste et détail côte à côte, avec mode sombre, grande police et TalkBack.
 
-Prérequis : un serveur BrickInventory en service (web app). Les mails et messages du serveur sont en allemand ou en anglais. LEGO® est une marque du groupe LEGO, qui ne parraine, n’autorise ni n’approuve cette app.
+Prérequis : un serveur BrickInventory en service (web app). Les mails et messages du serveur sont en allemand ou en anglais. BrickInventory est un projet indépendant, sans lien avec le groupe LEGO. LEGO® est une marque du groupe LEGO, qui ne parraine, n’autorise ni n’approuve cette app.

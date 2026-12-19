@@ -59,6 +59,7 @@ test('next saves the currency for the account and new accounts', async () => {
     click(d, 'setupNext');
     assert.ok(await waitFor(() => step(d) === 'rebrickable'), 'on to Rebrickable');
     const saved = calls.find(c => c.method === 'POST' && c.url.endsWith('/v2/settings'));
+    assert.ok(saved);
     assert.deepEqual(JSON.parse(saved.body), { currency: 'CHF', default_currency: 'CHF' });
     click(d, 'setupBack');
     assert.equal(step(d), 'currency', 'back works');
@@ -86,6 +87,7 @@ test('an empty key is named at its field, the server is not asked', async () => 
       'checkmark after a good check',
     );
     const saved = calls.filter(c => c.method === 'POST' && c.url.endsWith('/v2/settings')).at(-1);
+    assert.ok(saved);
     assert.deepEqual(JSON.parse(saved.body), { rebrickable_api_key: 'rb-key' });
     assert.equal(box.hidden, true, 'the message went');
   } finally {
@@ -198,6 +200,7 @@ test('the start password: different repeat named, the right one changes it and m
     d.getElementById('wiz-pw-set').click();
     assert.ok(await waitFor(() => step(d) === 'currency'), 'on to the currency');
     const sent = calls.find(c => c.url.includes('change-password'));
+    assert.ok(sent);
     assert.equal(JSON.parse(sent.body).newPassword, 'Lang-genug-2026!');
     assert.equal(d.getElementById('wiz-pw-new').value, '', 'fields emptied');
   } finally {

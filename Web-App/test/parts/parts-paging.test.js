@@ -47,6 +47,7 @@ test('parts list against the database: pages, color filter and upper bound on bo
     SN = `PP${process.pid}-1`;
   await db.run('DELETE FROM users WHERE username=$1', [NAME]);
   const U = (await db.get(`INSERT INTO users (username,password_hash) VALUES ($1,'x') RETURNING id`, [NAME])).id;
+  /** @type {[string, number, string][]} */
   const PARTS = [
     ['pp1', 5, 'Rot'],
     ['pp2', 1, 'Blau'],
@@ -76,7 +77,9 @@ test('parts list against the database: pages, color filter and upper bound on bo
   });
 
   // Without exclude_manual the live query always answers; with it, after the build, the summary.
+  /** @type {Record<string, string | number>} */
   let query = { page: 1 };
+  /** @param {string} route */
   const check = async route => {
     const page1 = await H.partsQuery(U, { ...query, page_size: 2 });
     const page2 = await H.partsQuery(U, { ...query, page: 2, page_size: 2 });
@@ -86,13 +89,14 @@ test('parts list against the database: pages, color filter and upper bound on bo
     const rot = await H.partsQuery(U, { ...query, page_size: 50, color: 'Rot' });
     // The source too: an error in the filter would otherwise fall back to the live query unnoticed.
     assert.deepEqual(
-      [rot.source, ...rot.parts.map(p => p.part_number).sort()],
+      [rot.source, ...rot.parts.map((/** @type {{ part_number: unknown }} */ p) => p.part_number).sort()],
       [route, 'pp1', 'pp3'],
       `${route}: colour red`,
     );
     assert.equal((await H.partsQuery(U, { ...query, page_size: 100000 })).page_size, 500, `${route}: upper limit`);
     // Keyset pages walk the same order as OFFSET, ties included, and carry the first page's total.
     for (const order of ['color', 'name', 'quantity']) {
+      /** @param {{ part_number: unknown, color_id: unknown }} p */
       const key = p => `${p.part_number}|${p.color_id}`;
       const whole = (await H.partsQuery(U, { ...query, order, page_size: 50 })).parts.map(key);
       const walked = [];
@@ -118,7 +122,9 @@ test('parts list against the database: pages, color filter and upper bound on bo
 });
 
 test('loading more only happens in the visible parts tab', async () => {
+  /** @type {((entries: { isIntersecting: boolean }[]) => void)[]} */
   const observer = [];
+  /** @param {string} url */
   const page = url => {
     const p = Number(new URL(url, 'http://x').searchParams.get('page'));
     return {
@@ -140,7 +146,7 @@ test('loading more only happens in the visible parts tab', async () => {
     {
       before(w) {
         w.IntersectionObserver = class {
-          constructor(cb) {
+          constructor(/** @type {(entries: { isIntersecting: boolean }[]) => void} */ cb) {
             observer.push(cb);
           }
           observe() {}
@@ -192,7 +198,10 @@ test('arguments from data-arg are treated as strings', async () => {
     assert.equal(d.getElementById('man-det-qty').value, '2');
     d.querySelector('[data-click="manQtyChange"][data-arg="1"]').click();
     assert.ok(await waitFor(() => calls.some(a => a.method === 'PUT' && a.url.includes('/v2/minifigs/fig-000001'))));
-    assert.deepEqual(JSON.parse(calls.find(a => a.method === 'PUT').body), { quantity: 3 });
+    assert.deepEqual(
+      JSON.parse(/** @type {import('../helpers/ui').UiCall} */ (calls.find(a => a.method === 'PUT')).body),
+      { quantity: 3 },
+    );
 
     // Grant rights: is_admin arrives as "0", and !"0" would be false.
     await switchTab(w, 'settings');
@@ -201,7 +210,12 @@ test('arguments from data-arg are treated as strings', async () => {
     assert.ok(await waitFor(() => d.getElementById('confirm-modal').classList.contains('open')), 'no dialog');
     d.getElementById('cd-confirm').click();
     assert.ok(await waitFor(() => calls.some(a => a.method === 'PUT' && a.url.includes('/v2/auth/users/4/admin'))));
-    assert.equal(JSON.parse(calls.find(a => a.url.includes('/v2/auth/users/4/admin')).body).is_admin, true);
+    assert.equal(
+      JSON.parse(
+        /** @type {import('../helpers/ui').UiCall} */ (calls.find(a => a.url.includes('/v2/auth/users/4/admin'))).body,
+      ).is_admin,
+      true,
+    );
   } finally {
     w.close();
   }

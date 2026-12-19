@@ -59,6 +59,7 @@ test('migrations: backup and time limit', { concurrency: 1 }, async t => {
   const probe = path.join(DIST, 'db/migrations', PROBE);
 
   await db.run('DELETE FROM users WHERE username = ANY($1)', [[NAME, SECOND]]);
+  /** @param {string} n */
   const create = async n =>
     (
       await db.get(
@@ -131,7 +132,9 @@ test('migrations: backup and time limit', { concurrency: 1 }, async t => {
   const LOCK_PROBE = `9998-sperre-${process.pid}.sql`,
     TABLE_NAME = `migsperre_${process.pid}`;
   /** A second connection holds `table` exclusively until `free()` is called –
-   * at the latest after 4 s, so that a version without a deadline turns red instead of hanging. */
+   * at the latest after 4 s, so that a version without a deadline turns red instead of hanging.
+   * @param {string} table
+   */
   const holdLock = async table => {
     const c2 = await db.pool.connect();
     await c2.query('BEGIN');
@@ -147,13 +150,14 @@ test('migrations: backup and time limit', { concurrency: 1 }, async t => {
     const emergency = setTimeout(free, 4000);
     return free;
   };
-  /** Record console.warn as long as `f` runs. */
+  /** Record console.warn as long as `f` runs. @param {() => Promise<unknown>} f */
   const withWarnings = async f => {
-    const original = console.warn,
-      seen = [];
-    console.warn = (...a) => seen.push(a.join(' '));
+    const original = console.warn;
+    /** @type {string[]} */
+    const seen = [];
+    console.warn = (/** @type {unknown[]} */ ...a) => seen.push(a.join(' '));
     try {
-      return { ergebnis: await f().catch(e => e), seen };
+      return { ergebnis: await f().catch((/** @type {unknown} */ e) => e), seen };
     } finally {
       console.warn = original;
     }

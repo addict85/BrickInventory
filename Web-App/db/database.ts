@@ -108,7 +108,8 @@ export interface Db extends DbInterface, Access<Db> {
   readonly systemPool: Pool;
   /** The pool for the system frame of HTTP requests; without a role of its own the same as `systemPool`. */
   readonly systemWebPool: Pool;
-  /** Whether the system frame really lifts row-level security (BYPASSRLS, ownership or superuser). */
+  /** Whether the system frame really reaches across accounts (BYPASSRLS, ownership, superuser, or the
+   *  web system role's named policy `system_web`). */
   systemFrameActs(): Promise<boolean>;
   /** LISTEN/NOTIFY of this access (db/pgNotify.ts); only listens on the first listen(). Inside a
    * transaction it sends over its connection: the signal takes effect with the COMMIT. */
@@ -394,6 +395,20 @@ async function liftsRowSecurity(pool: Pool): Promise<boolean> {
   );
 }
 
+/** The web system role has no BYPASSRLS; app-role.sh gives it the policy `system_web` on each table with row
+ *  security it is granted, `public.sets` among them. */
+async function hasWebPolicy(pool: Pool): Promise<boolean> {
+  return (
+    (
+      await pool.query<{ yes: boolean }>(
+        `SELECT EXISTS (SELECT 1 FROM pg_policy p, pg_roles r
+                         WHERE p.polrelid = 'public.sets'::regclass AND p.polname = 'system_web'
+                           AND r.rolname = current_user AND r.oid = ANY (p.polroles)) AS yes`,
+      )
+    ).rows[0]?.yes === true
+  );
+}
+
 /** In a transaction that is rolled back: what row security would make of a forged setting. */
 async function settingOpensAccount(pool: Pool): Promise<boolean> {
   const c = await pool.connect();
@@ -453,7 +468,7 @@ export function createDb(k: DbConfig, o: { firstStart?: FirstStart } = {}): Db {
     pool,
     systemPool,
     systemWebPool,
-    systemFrameActs: () => liftsRowSecurity(systemPool),
+    systemFrameActs: async () => (await liftsRowSecurity(systemPool)) || (await hasWebPolicy(systemPool)),
     all,
     get,
     run,

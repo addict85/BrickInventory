@@ -35,6 +35,7 @@ test('optional steps are not errors', async () => {
     await waitFor(() => !!d.getElementById('btn-setup-check'));
     d.getElementById('btn-setup-check').click();
     await waitFor(() => !!d.getElementById('es-https')?.querySelector('.es-value')?.textContent);
+    /** @param {string} id */
     const row = id => {
       const r = d.getElementById(`es-${id}`);
       return {

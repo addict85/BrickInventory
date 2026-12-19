@@ -21,6 +21,7 @@ const { catalogSet, holdsSet } = require('../helpers/inventory');
 
 const SETS = 70;
 
+/** @param {import('../helpers/db').TestDb} db @param {number} uid */
 async function collection(db, uid) {
   for (let i = 0; i < SETS; i++) {
     const number = `${91000 + i}-1`;

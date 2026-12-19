@@ -1,0 +1,68 @@
+{
+  "_notes": [
+    "The short comparison code of a QR pairing: six digits from SHA-256(\"brickinventory-compare:v1:\" + fp + \":\" + nonce), the first four bytes big-endian modulo 1 000 000, zero-padded.",
+    "fp is the QR field (Base64 of the SPKI SHA-256), nonce the six digits the app shows. Web: src/account/deviceAuth/compareCode.ts, app: core-model CompareCode.kt."
+  ],
+  "cases": [
+    {
+      "fp": "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
+      "nonce": "000000",
+      "code": "305137"
+    },
+    {
+      "fp": "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
+      "nonce": "123456",
+      "code": "578733"
+    },
+    {
+      "fp": "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
+      "nonce": "999999",
+      "code": "070079"
+    },
+    {
+      "fp": "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
+      "nonce": "042017",
+      "code": "216040"
+    },
+    {
+      "fp": "p5uEmKH7ARRzjyQ8/Xwe6uPVLoiOeQAOMctvC/LAd+s=",
+      "nonce": "000000",
+      "code": "343768"
+    },
+    {
+      "fp": "p5uEmKH7ARRzjyQ8/Xwe6uPVLoiOeQAOMctvC/LAd+s=",
+      "nonce": "123456",
+      "code": "904689"
+    },
+    {
+      "fp": "p5uEmKH7ARRzjyQ8/Xwe6uPVLoiOeQAOMctvC/LAd+s=",
+      "nonce": "999999",
+      "code": "375914"
+    },
+    {
+      "fp": "p5uEmKH7ARRzjyQ8/Xwe6uPVLoiOeQAOMctvC/LAd+s=",
+      "nonce": "042017",
+      "code": "935357"
+    },
+    {
+      "fp": "K6jERaj/psTwJK9TAIZ9fqfVyZtuVk/YM1qrcKNrmvg=",
+      "nonce": "000000",
+      "code": "316820"
+    },
+    {
+      "fp": "K6jERaj/psTwJK9TAIZ9fqfVyZtuVk/YM1qrcKNrmvg=",
+      "nonce": "123456",
+      "code": "391604"
+    },
+    {
+      "fp": "K6jERaj/psTwJK9TAIZ9fqfVyZtuVk/YM1qrcKNrmvg=",
+      "nonce": "999999",
+      "code": "180307"
+    },
+    {
+      "fp": "K6jERaj/psTwJK9TAIZ9fqfVyZtuVk/YM1qrcKNrmvg=",
+      "nonce": "042017",
+      "code": "784745"
+    }
+  ]
+}

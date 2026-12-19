@@ -2,7 +2,7 @@ package ch.brickinventoryapp.state
 
 import ch.brickinventoryapp.data.testing.BrickApiService
 import ch.brickinventoryapp.data.testing.completingConverter
-import ch.brickinventoryapp.data.testing.testAccountRepository
+import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
 import ch.brickinventoryapp.dataapi.account.AccountRepository
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.network.di.AccessState

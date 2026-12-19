@@ -64,7 +64,7 @@ test('logged out: skeleton gone, login there', async () => {
 test('Stein (blue): header blue, background blue-gray', () => {
   const { JSDOM } = require('jsdom');
   const html = fs
-    .readFileSync(path.join(__dirname, '..', '..', 'public', 'index.html'), 'utf8')
+    .readFileSync(path.join(__dirname, '..', '..', 'dist', 'public', 'index.html'), 'utf8')
     .replace('<html lang="de">', '<html lang="de" data-theme="brick">');
   // By default JSDOM runs no scripts and loads no foreign ones: the skeleton stands alone.
   const w = new JSDOM(html).window;
@@ -80,6 +80,7 @@ test('Stein (blue): header blue, background blue-gray', () => {
 
 test('without a session: no app tiles in the skeleton, with a session yes', async () => {
   const { JSDOM } = require('jsdom');
+  /** @param {string} html */
   const visible = html => {
     const w = new JSDOM(html).window;
     try {

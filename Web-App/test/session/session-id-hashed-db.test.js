@@ -62,21 +62,29 @@ test('session ids are stored hashed', { concurrency: 1, timeout: 60_000 }, async
   const srv = app.listen(0);
   t.after(() => new Promise(r => srv.close(r)));
   const basis = `http://localhost:${srv.address().port}`;
+  /** @param {string} path @param {string | null} cookie @param {unknown} [body] */
   const callFn = async (path, cookie, body) => {
     const r = await fetch(basis + path, {
       method: body ? 'POST' : 'GET',
       headers: { 'content-type': 'application/json', origin: basis, ...(cookie ? { cookie } : {}) },
-      body: body && JSON.stringify(body),
+      body: body ? JSON.stringify(body) : undefined,
     });
-    return { status: r.status, body: await r.json().catch(() => null), cookie: r.headers.get('set-cookie') };
+    return {
+      status: r.status,
+      body: await r.json().catch(() => /** @type {null} */ (null)),
+      cookie: r.headers.get('set-cookie'),
+    };
   };
   const signIn = async () => {
     const r = await callFn('/api/v2/auth/login', null, { username: NAME, password: PASS, without_token: true });
     assert.equal(r.status, 200, JSON.stringify(r.body));
     return (r.cookie ?? '').split(';')[0];
   };
+  /** @param {string} cookie */
   const idFrom = cookie => signature.unsign(decodeURIComponent(cookie.split('=')[1]).slice(2), SECRET);
+  /** @param {string} sid */
   const keks = sid => `bim.sid=${encodeURIComponent(`s:${signature.sign(sid, SECRET)}`)}`;
+  /** @param {string} cookie */
   const signedIn = async cookie => (await callFn('/api/v2/auth/me', cookie)).body?.loggedIn === true;
   const lines = async () =>
     (await db.all(`SELECT sid FROM user_sessions WHERE sess::jsonb->>'userId' = $1`, [String(uid)])).map(

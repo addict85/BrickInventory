@@ -29,7 +29,8 @@ export const access = (db: Db, l: JobsReadContract) => ({
   jobs: {
     addJob: asSystem(db, QUEUE, jobs.addJob),
     addOwnJob: bound(db)(jobs.addOwnJob),
-    enqueueList: asSystem(db, QUEUE, jobs.enqueueList),
+    // Always an account's own list (user_id set): row security checks it, so a request files it in its transaction.
+    enqueueList: bound(db)(jobs.enqueueList),
     claimJob: asSystem(db, QUEUE, jobs.claimJob),
     rememberExclusive: asSystem(db, QUEUE, jobs.rememberExclusive),
     heartbeat: asSystem(db, QUEUE, jobs.heartbeat),

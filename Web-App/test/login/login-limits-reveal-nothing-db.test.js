@@ -42,6 +42,7 @@ test('login limits reveal no account and link no names', { concurrency: 1 }, asy
   const all = Object.values(names);
   await db.run('DELETE FROM users WHERE username = ANY($1)', [all]);
   t.after(() => db.run('DELETE FROM users WHERE username = ANY($1)', [all]).catch(() => {}));
+  /** @type {Record<string, number>} */
   const id = {};
   for (const n of all)
     id[n] = (
@@ -55,6 +56,7 @@ test('login limits reveal no account and link no names', { concurrency: 1 }, asy
     id[names.factor],
     encrypt(zf.base32(crypto.randomBytes(20)), zf.secondFactorContext(id[names.factor])),
   ]);
+  /** @param {string} key @param {number} n */
   const counter = (key, n) =>
     db.run(
       `INSERT INTO rate_limit_attempts (key, count, first_at, last_at) VALUES ($1, $2, NOW(), NOW())
@@ -62,6 +64,7 @@ test('login limits reveal no account and link no names', { concurrency: 1 }, asy
       [key, n],
     );
   const { base } = testServer(_req, { t });
+  /** @param {string} username @param {string} password @param {string} [code] */
   const signIn = async (username, password, code) => {
     const r = await fetch(`${base}${AUTH}/login`, {
       method: 'POST',

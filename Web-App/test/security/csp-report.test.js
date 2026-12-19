@@ -30,6 +30,7 @@ test('CSP reports', async t => {
   const srv = app.listen(0);
   t.after(() => srv.close());
   const basis = `http://127.0.0.1:${/** @type {import('node:net').AddressInfo} */ (srv.address()).port}/csp-report`;
+  /** @type {string[]} */
   const log = [];
   const original = console.warn;
   console.warn = (...a) => {
@@ -39,6 +40,7 @@ test('CSP reports', async t => {
     console.warn = original;
   });
   let n = 0;
+  /** @param {unknown} body @param {string} kind */
   const notify = async (body, kind, address = `10.0.0.${++n}`) => {
     log.length = 0;
     const r = await fetch(basis, {
@@ -171,6 +173,7 @@ test('CSP reports', async t => {
   });
 
   await t.test("the browser's image view reports nothing, an SVG does", async () => {
+    /** @param {string} page */
     const report = page => ({
       'csp-report': { 'effective-directive': 'style-src-attr', 'blocked-uri': 'inline', 'document-uri': page },
     });

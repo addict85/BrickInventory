@@ -5,15 +5,7 @@ import type { CachedPriceRow } from '../repository/priceCache';
 import { asIds, type Viewer } from '../../household';
 import { hasPrice, marketPriceFrom } from '../../catalog';
 import { valueSet, valueAcquisitionRows, weightedPurchase, pnlPct as calcPnlPct, pnlPercent } from '../setValue';
-import {
-  parallelLimit,
-  priceFromStock,
-  partKey,
-  priceTtlHours,
-  type RowSeen,
-  type Scope,
-  type PriceData,
-} from './prices';
+import { parallelLimit, priceFromStock, partKey, type RowSeen, type Scope, type PriceData } from './prices';
 import { loadBlNumbersBefore } from './blLookup';
 import { preloadPartPrices, preloadMinifigPrices } from './piecePrices';
 import { countFlagged } from './queries';
@@ -153,12 +145,18 @@ export async function valueMinifigs(k: FinancesContext, viewerId: number, idsCho
   return (await traceMinifigs(k, viewerId, idsChoice)).response;
 }
 
-export async function traceMinifigs(k: FinancesContext, viewerId: number, idsChoice: Viewer | Scope) {
+/** What the profit calculation has already read; the pieces then do not read it again. */
+export type Known = { currency: string; ttl: number };
+
+async function knownOr(k: FinancesContext, viewerId: number, known?: Known): Promise<[string, number]> {
+  if (known) return [known.currency, known.ttl];
+  const read = await k.settings.userValues(viewerId, { currency: DEFAULT_CURRENCY }, ['price_cache_ttl']);
+  return [read.user.currency, read.global.price_cache_ttl];
+}
+
+export async function traceMinifigs(k: FinancesContext, viewerId: number, idsChoice: Viewer | Scope, known?: Known) {
   const uids = asIds(await k.household.scopeFrom(idsChoice));
-  const [currency, ttl] = await Promise.all([
-    k.settings.userValue(viewerId, 'currency', DEFAULT_CURRENCY),
-    priceTtlHours(k),
-  ]);
+  const [currency, ttl] = await knownOr(k, viewerId, known);
   const manualFigs = await k.holdings.manualMinifigsToValuation(uids);
   if (!manualFigs.length)
     return {
@@ -268,12 +266,9 @@ function partColumns(part: repo.ManualPart, acqs: { unit_price?: unknown }[]) {
   };
 }
 
-export async function traceParts(k: FinancesContext, viewerId: number, idsChoice: Viewer | Scope) {
+export async function traceParts(k: FinancesContext, viewerId: number, idsChoice: Viewer | Scope, known?: Known) {
   const uids = asIds(await k.household.scopeFrom(idsChoice));
-  const [currency, ttl] = await Promise.all([
-    k.settings.userValue(viewerId, 'currency', DEFAULT_CURRENCY),
-    priceTtlHours(k),
-  ]);
+  const [currency, ttl] = await knownOr(k, viewerId, known);
   const manualParts = await k.holdings.manualPartsToValuation(uids);
   if (!manualParts.length) return noParts(currency);
 

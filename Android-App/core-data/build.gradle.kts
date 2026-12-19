@@ -1,17 +1,19 @@
-// Network (Retrofit, OkHttp), DataStore, repositories and the Hilt modules for them.
-// Sending the outbox lies above in core-data-sync, guest shares in core-data-share. Room and the offline store lie in core-offline, vault and
-// TLS trust in core-security. Knows no UI: what the app has to contribute
-// (start destination, AppVersion) comes in via Hilt.
+// The data layer's base: network clients (Retrofit, OkHttp), all Retrofit interfaces, token, session, caches,
+// device stores and the rules every repository shares. The area repositories lie above it in core-data-account,
+// -collection, -parts and -finances; sending the outbox in core-data-sync, guest shares in core-data-share.
+// Room and the offline store lie in core-offline, vault and TLS trust in core-security. Knows no UI: what the
+// app has to contribute (start destination, AppVersion) comes in via Hilt.
 plugins {
     alias(libs.plugins.brickinventory.android.library)
     alias(libs.plugins.brickinventory.android.unittests)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.brickinventory.android.hilt)
+    alias(libs.plugins.brickinventory.mutation)
 }
 
 android {
     namespace = "ch.brickinventoryapp.core.data"
-    // Test API, test server and repositories without Hilt, for the tests of every module above.
+    // Test API, test server and stores without Hilt, for the tests of every module above.
     testFixtures.enable = true
 
     buildFeatures {
@@ -75,4 +77,13 @@ dependencies {
     // Robolectric-Tests (InventoryDatabaseTest, stores, network clients).
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.ext.junit)
+}
+
+// pitest (build-logic, Mutation.kt) on the rules every repository shares and on the session's signals. Only
+// RepositoryRulesTest runs: the other tests need Robolectric or a test server, which pitest's minions do not run.
+// The threshold is a first, conservative value, not yet measured; raise it to the measured score rounded down.
+mutation {
+    targetClasses.addAll("ch.brickinventoryapp.data.repository.*", "ch.brickinventoryapp.data.session.*")
+    targetTests.set(listOf("ch.brickinventoryapp.data.RepositoryRulesTest"))
+    threshold.set(60)
 }

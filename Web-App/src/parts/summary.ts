@@ -1,82 +1,76 @@
 /** Precomputed, because the live query over all of a household's set parts takes seconds. */
-import { reportError } from '../infra/error';
+import { checkFallbackInTransaction, reportError } from '../infra/error';
 import { guestReading, inSystemContext, rowsContext } from '../infra/accountContext';
 import * as repo from './repository/summary';
 import type { PartsContext } from './context';
 
-const currentVersion = (k: PartsContext, userId: number) => k.summary.rawState(userId);
-
-export async function rebuildSummary(k: PartsContext, userId: number, version?: { v: number }): Promise<void> {
-  const state = version ?? (await currentVersion(k, userId));
-  // Whether THIS call built it: if another call holds the lock, there is nothing to catch up on.
-  let built = false;
+/** @param o.wait waits for a rebuild that holds the account's lock instead of giving way to it */
+export async function rebuildSummary(
+  k: PartsContext,
+  userId: number,
+  version?: { v: number },
+  o: { wait?: boolean } = {},
+): Promise<void> {
   await k.transact(async t => {
-    // Lock via the database, not only via _rebuilding: several processes.
-    if (!(await repo.lockAccount(t.db, userId))) {
-      return;
-    }
+    // Lock via the database: the job process and an import's rebuildNow may meet.
+    if (o.wait) await repo.waitForAccount(t.db, userId);
+    else if (!(await repo.lockAccount(t.db, userId))) return;
+    const state = version ?? (await t.summary.rawState(userId));
     await repo.rebuildAll(t.db, userId, state.v);
-    built = true;
   });
-
-  // Without fresh statistics the planner picks the wrong index after the bulk insert.
-  // At most every ten minutes, because ANALYZE scans the table across all accounts.
-  const row = processState(k);
-  if (built && k.clock.now() - row.lastAnalyse > 10 * 60_000) {
-    row.lastAnalyse = k.clock.now();
-    await k.summary.analyze().catch((e: unknown) => reportError('parts-summary:analyze', e));
-  }
 }
 
-/** Per access: account IDs, rebuilds and the follow-up belong to the database they run in. */
+/** The job's step: a second job queued while the first ran finds the summary current and stops. */
+export async function rebuildSummaryJob(k: PartsContext, userId: number): Promise<void> {
+  const s = await k.summary.summaryState(userId);
+  if (s.built === s.v) return;
+  await rebuildSummary(k, userId, s);
+}
+
+/** Per access: the follow-up belongs to the database it runs in. */
 const processState = (k: PartsContext) =>
   k.compartments.slot('partsSummary', () => ({
-    lastAnalyse: 0,
-    rebuild: new Map<number, Promise<void>>(),
     followUp: null as ReturnType<typeof runCatalogFollowUp> | null,
   }));
 
-function rebuildInBackground(k: PartsContext, userId: number, v: { v: number }) {
-  const _rebuilding = processState(k).rebuild;
-  // A share's guest only reads (guestReading): the live query answers him, the owner's next visit rebuilds.
-  if (_rebuilding.has(userId) || guestReading()) return;
-  const p = rebuildSummary(k, userId, v)
-    .catch((e: unknown) => reportError('parts-summary:background', e))
-    .finally(() => {
-      _rebuilding.delete(userId);
-    });
-  _rebuilding.set(userId, p);
+/** A rebuild takes seconds: the request files a job (one waiting per account) and answers from what is
+ * there. A share's guest only reads: the live query answers him, the owner's next visit files the job. */
+async function requestRebuild(k: PartsContext, userId: number): Promise<void> {
+  if (guestReading()) return;
+  await k.jobQueue.enqueueOwn('parts_summary', { user_id: userId }, { userId, key: `parts_summary:${userId}` });
 }
 
-// Doesn't rebuild within the request: a rebuild there cost the parts tab seconds.
 export async function summaryFresh(
   k: PartsContext,
   userId: number | number[],
   opts?: { strict?: boolean },
 ): Promise<boolean> {
-  // The household view is fresh only if it is for EVERY account involved.
+  // The household view is fresh only if it is for EVERY account involved; one after the other,
+  // because inside the request's transaction they share a connection.
   const ids = Array.isArray(userId) ? userId : [userId];
   if (ids.length > 1) {
-    const results = await Promise.all(ids.map(id => summaryFresh(k, id, opts)));
-    return results.every(Boolean);
+    let all = true;
+    for (const id of ids) all = (await summaryFresh(k, id, opts)) && all;
+    return all;
   }
-  userId = ids[0] ?? 0;
+  const id = ids[0] ?? 0;
   try {
-    const [v, state] = await Promise.all([currentVersion(k, userId as number), k.summary.builtState(userId)]);
-    // If another process holds the lock, the state isn't guaranteed.
-    const catalogCaughtUp = !v.openCatalog || (await catalogFollowUpOnce(k)) !== null;
-    if (state === v.v && catalogCaughtUp) return true;
+    const s = await k.summary.summaryState(id);
+    const catalogCaughtUp = !s.openCatalog || (await catalogFollowUpOnce(k, id)) !== null;
+    if (s.built === s.v && catalogCaughtUp) return true;
 
-    rebuildInBackground(k, userId, v);
+    await requestRebuild(k, id);
 
     // strict: only a CURRENT state counts, so stats agree everywhere.
     if (opts?.strict) return false;
 
     // Stale numbers are better than a three-second wait; if there is no state
     // at all yet, the caller must query live.
-    return state !== null;
+    return s.built !== null;
   } catch (e) {
-    // Exception: false means "not fresh"; the caller queries live, slower but never wrong.
+    // false means "not fresh": the caller queries live, slower but never wrong. Inside a transaction
+    // a database error has spoiled it; that one propagates.
+    checkFallbackInTransaction('parts-summary:fresh', e);
     reportError('parts-summary:fresh', e);
     return false;
   }
@@ -84,10 +78,14 @@ export async function summaryFresh(
 
 /** One follow-up per access: a household's accounts ask at the same time. A request files it
  * as a job, because the web system role can't reach other accounts' stock; until then, stale BL numbers. */
-async function catalogFollowUpOnce(k: PartsContext) {
+async function catalogFollowUpOnce(k: PartsContext, userId: number) {
   if (guestReading()) return null;
-  if (rowsContext().web) {
-    await k.jobQueue.enqueue('catalog_followup', {}, { key: 'catalog_followup' });
+  // Inside a transaction the follow-up's system frame would need a second connection: a job, too.
+  if (rowsContext().web || k.db.inTransaction()) {
+    // A request reads in its own transaction (readTogether), where no system frame can open: it files the
+    // job as its account's, which row security allows. The follow-up itself still runs for all accounts.
+    if (rowsContext().system) await k.jobQueue.enqueue('catalog_followup', {}, { key: 'catalog_followup' });
+    else await k.jobQueue.enqueueOwn('catalog_followup', {}, { userId, key: 'catalog_followup' });
     return { accounts: 0, groups: 0 };
   }
   const row = processState(k);
@@ -123,17 +121,9 @@ async function runCatalogFollowUpInScope(k: PartsContext): Promise<{ accounts: n
   });
 }
 
-/** For call sites that need guaranteed current numbers right after (end of a CSV import). */
+/** For call sites that need guaranteed current numbers right after (end of a CSV import). A running
+ * rebuild may have read the stock before the caller's last write: the lock waits it out, then this one
+ * builds from the state as it is now. */
 export async function rebuildNow(k: PartsContext, userId: number): Promise<void> {
-  const _rebuilding = processState(k).rebuild;
-  // A running rebuild (e.g. from summaryFresh) may have read the stock before the caller's last
-  // write: wait it out (its error belongs to its own caller), then build from the state as it is now.
-  for (let running = _rebuilding.get(userId); running; running = _rebuilding.get(userId))
-    await Promise.allSettled([running]);
-  const v = await currentVersion(k, userId);
-  const p = rebuildSummary(k, userId, v).finally(() => {
-    _rebuilding.delete(userId);
-  });
-  _rebuilding.set(userId, p);
-  return p;
+  await rebuildSummary(k, userId, undefined, { wait: true });
 }

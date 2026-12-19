@@ -62,6 +62,7 @@ test('set contents and value sets', { concurrency: 1 }, async t => {
     await db.run('DELETE FROM set_acquisitions WHERE user_id = $1 AND set_number = $2', [uid, SN]);
     await db.run('DELETE FROM sets WHERE user_id = $1 AND set_number = $2', [uid, SN]);
     for (const tab of ['parts', 'minifigs', 'instructions']) {
+      /** @param {unknown} k */
       const n = async k =>
         Number((await db.get(`SELECT COUNT(*) AS n FROM ${tab} WHERE user_id = $1 AND set_number = $2`, [k, SN])).n);
       assert.equal(await n(uid), 0, `${tab} of the deleted set stayed`);

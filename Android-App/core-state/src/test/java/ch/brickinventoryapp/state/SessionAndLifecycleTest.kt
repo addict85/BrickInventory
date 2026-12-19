@@ -2,7 +2,7 @@ package ch.brickinventoryapp.state
 
 import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.data.testing.TestApi
-import ch.brickinventoryapp.data.testing.testFinancesRepository
+import ch.brickinventoryapp.datafinances.testing.testFinancesRepository
 import ch.brickinventoryapp.model.outcome.Outcome
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertFalse

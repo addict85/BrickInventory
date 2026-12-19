@@ -30,7 +30,11 @@ const { metricsEndpoint } = _req('src/http/metrics.js');
 const { registerCollectors, startMetricsServer } = _req('startup/metrics.js');
 const { fetchHttps } = _req('src/infra/fetch.js');
 
-/** The value of one series, or undefined. */
+/** The value of one series, or undefined.
+ * @param {string} text
+ * @param {string} name
+ * @param {Record<string, string | number>} labels
+ */
 function value(text, name, labels) {
   const want = Object.entries(labels).map(([k, v]) => `${k}="${v}"`);
   for (const line of text.split('\n')) {
@@ -84,7 +88,7 @@ test('metrics', { concurrency: 1 }, async t => {
 
   await t.test('pools and the queue are read at the scrape', async st => {
     const services = q.testServices();
-    const off = registerCollectors(q.testAccess(), services.jobQueue);
+    const off = registerCollectors(q.testAccess(), services.jobAdmin);
     st.after(off);
     await db.run(`DELETE FROM jobs WHERE type = 'brickset'`);
     await db.run(
@@ -92,9 +96,11 @@ test('metrics', { concurrency: 1 }, async t => {
     );
     const text = await M.renderMetrics();
     assert.ok(value(text, 'db_pool_connections', { pool: 'app', state: 'total' }) >= 0, text);
-    const queued = text.split('\n').filter(line => line.startsWith('jobs_queue{type="brickset"'));
+    const queued = text
+      .split('\n')
+      .filter((/** @type {string} */ line) => line.startsWith('jobs_queue{type="brickset"'));
     assert.deepEqual(
-      queued.map(line => line.replace(/status="[^"]+"/, 'status="…"')),
+      queued.map((/** @type {string} */ line) => line.replace(/status="[^"]+"/, 'status="…"')),
       ['jobs_queue{type="brickset",status="…"} 2'],
     );
     await db.run(`DELETE FROM jobs WHERE type = 'brickset'`);
@@ -111,7 +117,7 @@ test('metrics', { concurrency: 1 }, async t => {
       q.testServices().jobQueue,
       {
         brickset: {
-          run: async n => {
+          run: async (/** @type {{ set_number: string }} */ n) => {
             if (n.set_number === '10180-1') throw new Error('Brickset weg');
           },
         },

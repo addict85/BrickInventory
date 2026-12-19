@@ -15,6 +15,7 @@ const { openUi, waitFor } = require('../helpers/ui');
 const FP = '6a2+vi4vM1RWOxXv8B8h4GIn8x0V+ELcjAp3DATfCE8=';
 const LEAF = 'N3/8TmZexexJN1wTiG1qcdjYhdQ/Bm3Gds0Om73H7wQ=';
 
+/** @param {{ fp?: string, leaf?: string }} extra */
 async function payload(extra) {
   const o = await openUi({
     '/v2/auth/qr-token': {

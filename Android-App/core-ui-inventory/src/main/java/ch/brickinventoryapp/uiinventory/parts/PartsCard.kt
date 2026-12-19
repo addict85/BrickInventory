@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -29,14 +28,16 @@ import ch.brickinventoryapp.model.domain.PartView
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.ProductImage
 import ch.brickinventoryapp.ui.components.SectionTitle
-import ch.brickinventoryapp.ui.components.catalogName
 import ch.brickinventoryapp.ui.components.categoryTranslator
 import ch.brickinventoryapp.ui.components.colorTranslator
 import ch.brickinventoryapp.ui.components.focusFrame
 import ch.brickinventoryapp.ui.components.largeFont
 import ch.brickinventoryapp.ui.components.movementReduced
+import ch.brickinventoryapp.ui.components.partName
+import ch.brickinventoryapp.ui.components.partNameTranslator
 import ch.brickinventoryapp.ui.components.quantity
 import ch.brickinventoryapp.ui.components.readAloudAs
+import ch.brickinventoryapp.ui.components.rememberImageRequest
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.theme.colorFromHex
@@ -47,8 +48,6 @@ import ch.brickinventoryapp.uiinventory.ui.SparePartBadge
 import ch.brickinventoryapp.uiinventory.ui.TableRow
 import ch.brickinventoryapp.uiinventory.ui.quantityFromSet
 import coil3.ImageLoader
-import coil3.request.ImageRequest
-import coil3.request.crossfade
 
 @Composable
 public fun ManualPartTile(
@@ -65,10 +64,11 @@ public fun ManualPartTile(
     // the server proxy, not directly to the CDN — unlike for sets/catalog.
     val (image, onImageError) =
         rememberTileImageWithFallback(serverUrl, part.imageLocal, part.imageUrl, fullViaProxy = true)
+    val names = partNameTranslator()
     // A tile shared with the minifigures — see ManualTile.
     ManualTile(
         item = ManualTileItem(
-            name = part.partName ?: part.partNumber,
+            name = part.partName?.let(names) ?: part.partNumber,
             quantity = part.quantity,
             states = part.conditions,
             condition = part.condition,
@@ -207,6 +207,7 @@ public fun PartTableRow(
         secondRow = second,
         onImageError = onError,
         onClick = onClick,
+        part = true,
     )
 }
 
@@ -220,11 +221,10 @@ private fun PartCardImage(
     colorObj: Color?,
     quantity: (@Composable () -> Unit)?,
 ) {
-    val ctx = LocalContext.current
     val soft = !movementReduced()
     Box(modifier) {
         ProductImage(
-            model = imageUrl?.let { ImageRequest.Builder(ctx).data(it).crossfade(soft).build() },
+            model = rememberImageRequest(imageUrl, soft),
             imageLoader = imageLoader,
             // Without a description: the name stands below it, TalkBack would otherwise read it twice.
             contentDescription = null,
@@ -266,7 +266,7 @@ private fun PartCardTexts(part: PartView, row: Boolean, modifier: Modifier, quan
             fontWeight = FontWeight.SemiBold
         )
         Text(
-            part.partName?.let { catalogName(it) }
+            part.partName?.let { partName(it) }
                 ?: androidx.compose.ui.text.AnnotatedString(stringResource(R.string.name_unknown)),
             style = MaterialTheme.typography.bodySmall,
             color = if (part.partName == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,

@@ -20,12 +20,13 @@ const path = require('node:path');
 const { openUi, switchTab, view, waitFor, tick } = require('../helpers/ui');
 
 const STYLE = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'styles.css'), 'utf8');
-const withStyle = w =>
+const withStyle = (/** @type {import('../helpers/ui').UiWindow} */ w) =>
   w.document.addEventListener('DOMContentLoaded', () => {
     const s = w.document.createElement('style');
     s.textContent = STYLE;
     w.document.head.append(s);
   });
+/** @param {import('../helpers/ui').UiWindow} w @param {Element | null} e */
 const closed = (w, e) => {
   for (let x = e; x && x.nodeType === 1; x = x.parentElement) if (w.getComputedStyle(x).display === 'none') return true;
   return false;
@@ -38,7 +39,7 @@ const VOUCHER = {
   amount: 50,
   currency: 'CHF',
   has_pdf: false,
-  balance_checked_at: null,
+  balance_checked_at: /** @type {null} */ (null),
 };
 
 test('vouchers: row and actions', async () => {
@@ -135,6 +136,7 @@ test('no access for a normal account, administrator sees none of it', async () =
 });
 
 test('design: one sentence for the choice, Noppe and Hochglanz different', async () => {
+  /** @type {Record<string, string>} */
   const texts = {};
   for (const design of ['noppe', 'hochglanz', 'werkbank']) {
     const o = await openUi({

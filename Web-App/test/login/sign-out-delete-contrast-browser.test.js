@@ -42,10 +42,14 @@ const path = require('node:path');
 const { startApp } = require('../helpers/app-browser');
 const { patternHousehold } = require('../helpers/inventory');
 
+/** @param {string} sel */
 const text = sel => `(document.querySelector(${JSON.stringify(sel)})?.textContent || '').replace(/\\s+/g, ' ').trim()`;
 const CLOSE = `document.querySelectorAll('.ovl.open [data-dialog-close]').forEach(x => x.click()); true`;
 const EN_PASS = 'en-Passwort-1';
 
+/** @param {number | boolean} width @param {boolean | number} phone
+ * @param {import('../helpers/app-browser').App['b']} b
+ */
 async function size(b, width, phone) {
   await b.tab('Emulation.setDeviceMetricsOverride', {
     width: width,
@@ -55,6 +59,9 @@ async function size(b, width, phone) {
   });
 }
 
+/** @param {string} hash @param {string} ready @param {string} was
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function go(a, hash, ready, was) {
   await a.b.evaluate(CLOSE);
   await a.b.evaluate(`location.hash = ${JSON.stringify(hash)}; true`);
@@ -62,13 +69,17 @@ async function go(a, hash, ready, was) {
   await a.settle(5000);
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function setDetail(_t, a) {
   const { b, until } = a;
   await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc[data-arg="21318-1"]')`, 'Sammlung');
   await b.evaluate(`document.querySelector('#gallery .sc[data-arg="21318-1"]').click(); true`);
   await until(`!!document.querySelector('#m-sparkline-content svg')`, 'Preisverlauf');
   assert.match(await b.evaluate(text('#m-sparkline-content')), /Ø Kaufpreis 205,00/, 'mean of two purchases');
-  await b.evaluate(`(() => { const f = document.getElementById('m-alert-val'); f.value = '150';
+  // The alert is folded in „Preise“; open it like a user before typing.
+  await b.evaluate(`(() => { document.getElementById('m-alert-fold').open = true; const f = document.getElementById('m-alert-val'); f.value = '150';
     f.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
   await until(`/aktiv/.test(${text('#m-alert-state')})`, 'Alarm gespeichert');
   const situation =
@@ -92,7 +103,10 @@ async function setDetail(_t, a) {
 
 /** Every view at 390 px, all drawers open: the page is never wider than the window. The general
  * check (helpers/ui-check.js) measures with closed „Einzelne Aufträge“ and without a
- * failed job; that is how the overflow of the background jobs slipped through. */
+ * failed job; that is how the overflow of the background jobs slipped through.
+ * @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function allViews(_t, a) {
   const { b } = a;
   const findings = [];
@@ -134,6 +148,9 @@ async function allViews(_t, a) {
   assert.deepEqual(findings, []);
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function background(_t, a) {
   const { b, until } = a;
   await size(b, 390, true);
@@ -165,6 +182,9 @@ async function background(_t, a) {
   );
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function finances(_t, a) {
   const { b } = a;
   await go(a, '#/finanzen', `!!document.querySelector('#fin-tbl [data-fin-kind="sets"] tbody tr')`, 'Finanzen');
@@ -173,10 +193,10 @@ async function finances(_t, a) {
     const lines = [...document.querySelectorAll('[data-fin-kind="sets"] tbody tr')].map(z => ({
       menge: z.querySelector('.qbadge')?.textContent, per: z.querySelector('.fin-value .fin-per')?.textContent || '' }));
     return { lines, card: document.getElementById('fin-cost-basis-sub').textContent, line: ${text('#portfolio-chart')} }; })()`);
-  const single = f.lines.filter(row => row.menge === '×1');
+  const single = f.lines.filter((/** @type {{ menge: string; }} */ row) => row.menge === '×1');
   assert.ok(single.length >= 2, 'test data: rows with quantity 1');
   assert.deepEqual(
-    single.filter(row => row.per),
+    single.filter((/** @type {{ per: unknown }} */ row) => row.per),
     [],
     'at quantity 1 the unit price is still next to the market value',
   );
@@ -184,7 +204,10 @@ async function finances(_t, a) {
   assert.doesNotMatch(f.line, /der Positionen mit Marktpreis/, 'explanation at the chart twice');
 }
 
-/** Since round 24 (N11) „Neu berechnen“ is missing entirely without a set; the empty state says once what to do. */
+/** Since round 24 (N11) „Neu berechnen“ is missing entirely without a set; the empty state says once what to do.
+ * @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function buildList(_t, a) {
   await go(a, '#/bauliste', `document.getElementById('tab-partslist').classList.contains('active')`, 'Bauliste');
   const k = await a.b.evaluate(`({ button: document.getElementById('btn-pl-gen').checkVisibility(),
@@ -193,6 +216,9 @@ async function buildList(_t, a) {
   assert.match(k.empty, /entsteht sofort/, 'empty state without instructions');
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function bars(_t, a) {
   const { b, until } = a;
   // Table chosen on the computer, then narrow: the collection shows cards without reloading.
@@ -205,6 +231,7 @@ async function bars(_t, a) {
       `!!document.querySelector('#gallery .sgrid') && !document.querySelector('#gallery table')`,
       'Karten am Telefon',
     );
+    /** @type {Record<string, string[]>} */
     const rowList = {};
     for (const [hash, tab, ready] of [
       ['#/sammlung', 'gallery', '#gallery .sc'],
@@ -229,6 +256,9 @@ async function bars(_t, a) {
   await b.evaluate(`document.getElementById('vg').click(); true`);
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function throttle(_t, a) {
   const { b, until } = a;
   for (const [width, phone] of [
@@ -265,9 +295,15 @@ async function throttle(_t, a) {
   await go(a, '#/katalog', `!!document.querySelector('#catalog-grid .sc')`, 'Katalog');
   const paths = b.eventList
     .slice(prior)
-    .filter(e => e.method === 'Network.requestWillBeSent' && /\/api\/v2\//.test(e.params.request.url))
-    .map(e => e.params.request.url.replace(/^.*\/api/, '').replace(/\?.*/, ''));
-  const num = p => paths.filter(x => x === p).length;
+    .filter(
+      (/** @type {import('../helpers/app-browser').CdpEvent} */ e) =>
+        e.method === 'Network.requestWillBeSent' && /\/api\/v2\//.test(e.params.request.url),
+    )
+    .map((/** @type {import('../helpers/app-browser').CdpEvent} */ e) =>
+      e.params.request.url.replace(/^.*\/api/, '').replace(/\?.*/, ''),
+    );
+  /** @param {string} p */
+  const num = p => paths.filter((/** @type {string} */ x) => x === p).length;
   assert.deepEqual(
     [num('/v2/sets'), num('/v2/stats'), num('/v2/catalog/year-distribution')],
     [1, 1, 0],
@@ -275,6 +311,9 @@ async function throttle(_t, a) {
   );
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function offlineBand(_t, a) {
   const { b, until } = a;
   await go(a, '#/finanzen', `!!document.querySelector('#fin-tbl tbody tr')`, 'Finanzen');
@@ -334,6 +373,9 @@ async function offlineBand(_t, a) {
   await until(`document.getElementById('offline-band').hidden`, 'wieder verbunden', 300).catch(() => {});
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function contrastMode(_t, a) {
   const { b } = a;
   await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
@@ -346,6 +388,9 @@ async function contrastMode(_t, a) {
   }
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function startupScaffold(_t, a) {
   const { b, until } = a;
   // The scaffold measures itself before the app removes it; it is compared with the finished page.
@@ -376,9 +421,13 @@ async function startupScaffold(_t, a) {
   }
 }
 
+/** @param {import('node:test').TestContext} _t @param {string} name
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function remove(_t, a, name) {
   const { b, until } = a;
   await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc[data-arg="21318-1"]')`, 'Sammlung');
+  /** @param {string} nr */
   const removeIt = async (nr, question = true) => {
     await b.evaluate(`(() => { const k = document.querySelector('#gallery .sc[data-arg="${nr}"]'); k.querySelector('.tile-open').focus();
       k.querySelector('.delbtn').click(); return true; })()`);
@@ -410,7 +459,10 @@ async function remove(_t, a, name) {
   await a.settle();
   const target = b.eventList
     .slice(prior)
-    .find(e => e.method === 'Network.requestWillBeSent' && e.params.request.method === 'DELETE')?.params.request.url;
+    .find(
+      (/** @type {import('../helpers/app-browser').CdpEvent} */ e) =>
+        e.method === 'Network.requestWillBeSent' && e.params.request.method === 'DELETE',
+    )?.params.request.url;
   assert.match(target, /\/v2\/sets\/21318-1\?accounts=\d+$/, 'only the sub-account selected');
   const active = `(() => { const e = document.activeElement; return e.tagName + ' ' + (e.dataset.arg || e.textContent.trim().slice(0, 20)); })()`;
   assert.equal(await b.evaluate(active), 'BUTTON 21318-1', 'focus not on the remaining set');
@@ -435,6 +487,9 @@ async function remove(_t, a, name) {
   await until(`document.activeElement?.dataset?.arg === '${nr}'`, 'Fokus auf der zurückgeholten Karte (Runde 24)');
 }
 
+/** @param {import('node:test').TestContext} _t @param {string} name
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function signOut(_t, a, name) {
   const { b, until } = a;
   // State of the admin: users, background, set dialog with purchase prices, catalog, finances.
@@ -525,7 +580,7 @@ test('logout, deleting in the household, offline banner, contrast mode', {
   }
   t.after(() => a.db.run(`DELETE FROM jobs WHERE type = 'exchange_rates' AND status = 'pending'`).catch(() => {}));
   await a.settle();
-  /** @type {[string, (t: import('node:test').TestContext, a: object, name: string) => Promise<void>][]} */
+  /** @type {[string, (t: import('node:test').TestContext, a: import('../helpers/app-browser').App, name: string) => Promise<void>][]} */
   const checks = [
     ['set detail', setDetail],
     ['all views at 390 px', allViews],
@@ -540,5 +595,6 @@ test('logout, deleting in the household, offline banner, contrast mode', {
     ['deleting in the household', remove],
     ['signing out discards the previous account', signOut],
   ];
-  for (const [title, fn] of checks) await t.test(title, () => fn(t, a, name));
+  for (const [title, fn] of checks)
+    await t.test(title, () => fn(t, /** @type {import('../helpers/app-browser').App} */ (a), name));
 });

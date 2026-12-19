@@ -2,22 +2,38 @@
  * a forgotten number made the browser show old files. */
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { processWide } from './processWide';
 
 /** Without a deadline a dozen `stat` calls per page view; too long, and a deploy without
  * restart shows old addresses for minutes. */
 const STAMP_TTL_MS = 30_000;
 
-const Z = processWide('assetStamp', () => ({ stamps: null as Map<string, string> | null, time: 0 }));
+const Z = processWide('assetStamp', () => ({
+  stamps: null as Map<string, string> | null,
+  time: 0,
+  hashes: new Map<string, { at: string; hash: string }>(),
+}));
 
-/** `null` instead of a placeholder: a missing file must not shake the addresses of the
- * OTHER assets. */
+/** The content's hash, not its date: the address may only change with the bytes, because the static
+ * route serves a versioned address as immutable for a year. Read again only when date or size change.
+ * `null` instead of a placeholder: a missing file must not shake the addresses of the OTHER assets. */
 function fileStamp(file: string): string | null {
+  let fd: number | undefined;
   try {
-    const st = fs.statSync(file);
-    return Math.round(st.mtimeMs).toString(36) + '-' + st.size.toString(36);
+    // Date, size and bytes from one open file: a deploy replacing it in between cannot pair new bytes with an old date.
+    fd = fs.openSync(file, 'r');
+    const st = fs.fstatSync(fd);
+    const at = `${st.mtimeMs}-${st.size}`;
+    const known = Z.hashes.get(file);
+    if (known?.at === at) return known.hash;
+    const hash = createHash('sha256').update(fs.readFileSync(fd)).digest('base64url').slice(0, 16);
+    Z.hashes.set(file, { at, hash });
+    return hash;
   } catch {
     return null;
+  } finally {
+    if (fd !== undefined) fs.closeSync(fd);
   }
 }
 

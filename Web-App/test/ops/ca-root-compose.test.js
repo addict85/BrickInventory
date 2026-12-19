@@ -33,10 +33,10 @@ test("no service except Caddy mounts Caddy's data, the app only the certificate"
       [],
       `${n} sees Caddy’s data`,
     );
-  const ca = services.app.volumes.find(v => v.source === 'ca-root');
+  const ca = services.app.volumes.find((/** @type {{ source: string; }} */ v) => v.source === 'ca-root');
   assert.ok(ca?.target === '/caddy-ca' && ca.read_only === true, 'the app mounts the root certificate read-only');
   assert.equal(services.app.environment.CA_CERTIFICATE, '/caddy-ca/root.crt');
-  const own = services.caddy.volumes.find(v => v.source === 'ca-root');
+  const own = services.caddy.volumes.find((/** @type {{ source: string; }} */ v) => v.source === 'ca-root');
   assert.ok(own?.target === '/ca-root' && !own.read_only);
   assert.ok(config.volumes?.['ca-root'], 'the volume ca-root is not created');
 });

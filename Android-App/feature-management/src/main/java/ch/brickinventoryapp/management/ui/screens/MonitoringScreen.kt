@@ -128,7 +128,7 @@ public fun MonitoringScreen(uiState: MonitoringState, actions: MonitoringActions
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         // No title of its own: the bar above already names the page (VerwaltungGraph).
-        item {
+        item(key = "section-refresh") {
             Row(Modifier.fillMaxWidth(), Arrangement.End, Alignment.CenterVertically) {
                 if (monState.updated) {
                     CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
@@ -142,7 +142,7 @@ public fun MonitoringScreen(uiState: MonitoringState, actions: MonitoringActions
             }
         }
 
-        item {
+        item(key = "section-background") {
             BackgroundSection(
                 uiState.background,
                 actions::jobKindStart,
@@ -152,7 +152,7 @@ public fun MonitoringScreen(uiState: MonitoringState, actions: MonitoringActions
             )
         }
 
-        item {
+        item(key = "section-cache") {
             CacheAndLimitsSection(
                 monState,
                 uiState.networks,
@@ -164,7 +164,7 @@ public fun MonitoringScreen(uiState: MonitoringState, actions: MonitoringActions
 
         // No rights check of its own: the server is authoritative (otherwise 403); a
         // third place that decides "is this an admin" would be a second truth.
-        item { LogSection(uiState.admin, actions) }
+        item(key = "section-log") { LogSection(uiState.admin, actions) }
 
         items(monState.jobs.entries.toList(), key = { it.key }) { (key, job) ->
             JobCard(

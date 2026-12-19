@@ -91,7 +91,10 @@ test('the main account sees market price and history of a sub-account set', { co
     r = await fetch(`${base}/api/v2/sets/${SET}/price-history`);
     assert.equal(r.status, 200);
     j = await r.json();
-    const points = (j.chart?.values || []).reduce((a, s) => a + (s.values || []).length, 0);
+    const points = (j.chart?.values || []).reduce(
+      (/** @type {number} */ a, /** @type {{ values?: unknown[] }} */ s) => a + (s.values || []).length,
+      0,
+    );
     assert.ok(points >= 10, `the chart needs the history points (got: ${points})`);
     assert.ok(j.by_condition?.U, 'by_condition.U must exist — the acquisition of the sub-account counts');
     assert.equal(parseFloat(j.by_condition.U.purchase_price), 18.2, 'Purchase price of the sub-account');

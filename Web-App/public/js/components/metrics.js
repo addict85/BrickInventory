@@ -55,5 +55,8 @@ export async function loadStats() {
     G('bstat-hint').textContent = explanation;
     metric('bstat-minifigs', 'gallery.stat.minifigs', d.stats.total_minifigs || 0);
     metric('bstat-instr', 'gallery.stat.instructions', d.stats.total_instructions || 0);
+    // "0 Anleitungen" leads nowhere: the tile appears with the first instruction (docs/ui-glossary.md).
+    const instructions = G('bstat-instr')?.closest('.bstat');
+    if (instructions instanceof HTMLElement) instructions.hidden = !d.stats.total_instructions;
   }
 }

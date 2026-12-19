@@ -21,6 +21,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { openUi, waitFor, tick, view } = require('../helpers/ui');
 
+/** @param {string} code @param {string} stepUp */
 const REFUSED = (code, stepUp, error = 'Bitte bestätigen') => ({
   $status: 400,
   success: false,
@@ -29,15 +30,20 @@ const REFUSED = (code, stepUp, error = 'Bitte bestätigen') => ({
   step_up: stepUp,
 });
 
-/** Answers with the refusals in order, then with success; remembers every body. */
+/** Answers with the refusals in order, then with success; remembers every body.
+ * @param {Record<string, unknown>[]} calls
+ * @param {ReturnType<typeof REFUSED>[]} refusals
+ * @param {object} success
+ */
 function server(calls, refusals, success) {
-  return (_url, o) => {
+  return (/** @type {string} */ _url, /** @type {import('../helpers/ui').UiRequest} */ o) => {
     if (!o?.method || o.method === 'GET') return success;
     calls.push(o.body ? JSON.parse(o.body) : null);
     return refusals[calls.length - 1] ?? success;
   };
 }
 
+/** @param {import('../helpers/ui').UiDocument} d */
 async function dialogOpen(d) {
   const modal = d.getElementById('stepup-modal');
   assert.ok(await waitFor(() => modal.classList.contains('open')), 'the step-up dialog appears');
@@ -45,6 +51,7 @@ async function dialogOpen(d) {
 }
 
 test('deleting the account asks for the password and sends it', async () => {
+  /** @type {Record<string, unknown>[]} */
   const calls = [];
   const { w, d } = await openUi({
     '/v2/auth/account': server(calls, [REFUSED('current_password_required', 'password')], { success: true }),
@@ -67,6 +74,7 @@ test('deleting the account asks for the password and sends it', async () => {
 });
 
 test('with a factor: only the code field, a wrong code asks again with the reason', async () => {
+  /** @type {Record<string, unknown>[]} */
   const calls = [];
   const { w, d } = await openUi({
     '/v2/auth/second-factor': { success: true, active: true, codes_left: 10, old_codes_until: null },
@@ -104,6 +112,7 @@ test('with a factor: only the code field, a wrong code asks again with the reaso
 });
 
 test('a wrong password: the explanation stays, the refusal stands under the field, the focus stays there', async () => {
+  /** @type {Record<string, unknown>[]} */
   const calls = [];
   const { w, d } = await openUi({
     '/v2/auth/account': server(
@@ -144,6 +153,7 @@ test('a wrong password: the explanation stays, the refusal stands under the fiel
 });
 
 test('the profile sends the password as password_current; cancelling sends nothing more', async () => {
+  /** @type {Record<string, unknown>[]} */
   const calls = [];
   const { w, d } = await openUi({
     '/v2/auth/profile': server(calls, [REFUSED('current_password_required', 'password')], {

@@ -6,7 +6,7 @@ FROM caddy:2.11.9-builder-alpine@sha256:9b3b78b3c3217d80a9c3b1ed0bef225f88a08b13
 # Go stdlib fixes (CVE-2026-97054, -97044 and others, HIGH): the builder image ships go1.27.3;
 # GOTOOLCHAIN fetches the fixed patch release automatically.
 ENV GOTOOLCHAIN=go1.27.5
-# caddy-ratelimit: a request budget per client address on the sign-in paths (Caddyfile, `anmeldung`).
+# caddy-ratelimit: a request budget per client address on the sign-in paths (Caddyfile, `sign_in`).
 RUN xcaddy build v2.11.9 \
       --with github.com/mholt/caddy-ratelimit@v0.1.0 \
       --with github.com/go-jose/go-jose/v4@v4.1.9 \

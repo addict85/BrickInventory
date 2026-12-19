@@ -35,6 +35,7 @@ const W = require('../helpers/workflows');
 const C = 'c'.repeat(40);
 
 test('a tag is signed only with a green vulnerability check of its commit', t => {
+  /** @param {string} conclusion */
   const run = conclusion =>
     W.runScript(t, 'release/security-green.sh', {
       env: { COMMIT: C },
@@ -51,6 +52,7 @@ test('a tag is signed only while main requires pull requests, checks and no forc
     conditions: { ref_name: { include: ['~ALL'] } },
     rules: ['creation', 'update', 'deletion'].map(type => ({ type })),
   });
+  /** @param {string} kinds */
   const run = kinds =>
     W.runScript(t, 'release/repo-protected.sh', {
       env: { TAG: 'android-v1' },
@@ -66,6 +68,7 @@ test('a tag is signed only while main requires pull requests, checks and no forc
 });
 
 test('the environment needs a reviewer, no admin bypass and only the branch main', t => {
+  /** @param {boolean} bypass @param {{ type: string; wait_timer: number; }[]} [extra] */
   const run = (bypass, policies = 'branch:main', selfReview = true, reviewers = [{}], extra = []) =>
     W.runScript(t, 'release/env-protected.sh', {
       env: { ENVIRONMENT: 'release' },
@@ -96,6 +99,7 @@ test('the environment needs a reviewer, no admin bypass and only the branch main
 
 // The server trusts the app signature via key attestation: the app key never lies in GitHub, Play holds it.
 test('a real release signs the bundle only with the upload key', t => {
+  /** @param {Record<string, string>} env */
   const keys = env => W.runScript(t, 'release/release-keys.sh', { env: { REAL: 'true', ...env } });
   const appKeyOnly = {
     KEYSTORE_BASE64: Buffer.from('app-key').toString('base64'),
@@ -125,6 +129,7 @@ test('a real release signs the bundle only with the upload key', t => {
 });
 
 test('only a real tag on the built commit, lying on main, is signed', t => {
+  /** @param {string} name @param {string} target */
   const gate = (name, target, { compare = 'behind', env = {} } = {}) =>
     W.runScript(t, 'release/tag-gate.sh', {
       env: { INPUT: '', FROM_RUN: name, RUN_COMMIT: C, RUN_ID: '99', ...env },
@@ -148,6 +153,7 @@ test('only a real tag on the built commit, lying on main, is signed', t => {
 test('the checksums come only from the one green handover of the build run', t => {
   const a = 'a'.repeat(64),
     b = 'b'.repeat(64);
+  /** @param {string} jobs @param {string} note */
   const read = (jobs, note) =>
     W.runScript(t, 'release/handover-sums.sh', {
       env: { RUN: '99' },
@@ -169,6 +175,7 @@ test('a job goes on only with the bytes the previous job measured', t => {
   fs.mkdirSync(path.dirname(aab), { recursive: true });
   fs.writeFileSync(aab, 'aab');
   const AAB_EXPECTED = crypto.createHash('sha256').update('aab').digest('hex');
+  /** @param {...string} args */
   const run = (...args) => W.runScript(t, 'release/sums.sh', { args }).status;
   assert.equal(run(AAB_EXPECTED, aab), 0);
   assert.notEqual(run('', aab), 0, 'an empty checksum passes');
@@ -197,6 +204,7 @@ test('a missing Gradle plugin is retried once, asking the repositories again', t
     ['android.yml', 'device-tests', 'device-tests'],
   ])
     assert.deepEqual(W.scriptsOf(W.step(W.job(file, job), name)), ['android/gradle-retry.sh'], name);
+  /** @param {string} cause */
   const run = cause => {
     const cwd = W.scratch(t, 'gradle-');
     fs.writeFileSync(
@@ -220,6 +228,7 @@ test('a missing Gradle plugin is retried once, asking the repositories again', t
 // skipped required job counts as passed.
 test('the web suite runs for web changes and is skipped for Android-only pull requests', t => {
   const android = ['Android', 'App'].join('-');
+  /** @param {string[]} files */
   const decide = (files, base = 'b'.repeat(40)) => {
     const bin = W.fakeBin(t, { git: `printf '%s\\n' ${files.map(f => `'${f}'`).join(' ')}` });
     const r = W.runScript(t, 'web-changes.sh', { bin, env: { BASE_SHA: base, HEAD_SHA: 'h'.repeat(40) } });
@@ -244,12 +253,12 @@ test('the pinned images of compose.yaml and Dockerfile.postgres are read for the
   const images = JSON.parse(r.out.images ?? '[]');
   // Caddy and PostgreSQL are built here; the stock postgres base stays a foreign image.
   assert.deepEqual(
-    images.map(i => i.split(':')[0]),
+    images.map((/** @type {string} */ i) => i.split(':')[0]),
     ['postgres'],
     'the pinned images are read',
   );
   assert.ok(
-    images.every(i => /@sha256:[0-9a-f]{64}$/.test(i)),
+    images.every((/** @type {string} */ i) => /@sha256:[0-9a-f]{64}$/.test(i)),
     images.join(', '),
   );
 });

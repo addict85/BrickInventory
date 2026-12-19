@@ -29,7 +29,12 @@ test.after(() =>
 
 const IMAGE = 'url=https%3A%2F%2Fcdn.rebrickable.com%2Fmedia%2Fsets%2F10305-1.jpg';
 
-/** Status, body and the headers the former alias set, for one request. */
+/** Status, body and the headers the former alias set, for one request.
+ * @param {string} base
+ * @param {string} method
+ * @param {string} path
+ * @param {unknown} [body]
+ */
 async function ask(base, method, path, body) {
   const r = await fetch(base + path, {
     method,
@@ -53,6 +58,7 @@ test('API v1 is removed', { concurrency: 1 }, async t => {
   await t.test('a former v1 path answers 404 like an unknown API path, its v2 path does not', async () => {
     const live = await ask(base, 'GET', '/api/v2/health/live');
     assert.equal(live.status, 200, 'the v2 counterpart must exist, or this test proves nothing');
+    /** @type {[string, string, unknown?][]} */
     const pairs = [
       ['GET', '/api/v1/health/live'],
       ['GET', '/api/v1/sets'],

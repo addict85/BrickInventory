@@ -46,6 +46,11 @@ test('device tokens from the session', { concurrency: 1 }, async t => {
 
   const withSession = testServer(_req, { session: { userId: uid, username: NAME }, t });
   const withoutSession = testServer(_req, { session: {}, t });
+  /**
+   * @param {import('../helpers/server').TestServer} srv
+   * @param {string} path
+   * @param {{ password?: string }} body
+   */
   const post = async (srv, path, body, head = {}) => {
     const r = await fetch(`${srv.base}${AUTH}${path}`, {
       method: 'POST',

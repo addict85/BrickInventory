@@ -36,12 +36,10 @@ import ch.brickinventoryapp.login.ui.QrLoginPayload
 import ch.brickinventoryapp.login.ui.qrAdoptable
 import ch.brickinventoryapp.login.ui.qrSwitchesServer
 import ch.brickinventoryapp.model.address.AddressRules
-import ch.brickinventoryapp.model.trust.Transcript
 import ch.brickinventoryapp.model.trust.fingerprintReadable
 import ch.brickinventoryapp.model.trust.fingerprintStart
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.ErrorMessage
-import ch.brickinventoryapp.ui.components.FingerprintField
 import ch.brickinventoryapp.ui.components.OverlayGuard
 import ch.brickinventoryapp.ui.components.PrivacyShield
 import ch.brickinventoryapp.ui.components.WithTooltip
@@ -81,9 +79,8 @@ internal fun QrSuggestionDialog(
     val previous = remember(suggestion) { previousPin(suggestion.url, suggestion.fingerprint) }
     val type = remember(suggestion) { mustTypeIn(suggestion.url, suggestion.fingerprint) }
     val trusts = remember(suggestion) { newTrust(suggestion.url, suggestion.fingerprint, suggestion.leaf) }
-    // Like CertificateDialog: a code can come from anyone, so have the new value typed off.
-    var input by remember(suggestion) { mutableStateOf("") }
-    var finding by remember(suggestion) { mutableStateOf<Transcript?>(null) }
+    // Like CertificateDialog: a code can come from anyone, so its key is confirmed from a second source.
+    val key = remember(suggestion) { KeyConfirmation() }
     var targetConfirmed by remember(suggestion) { mutableStateOf(false) }
     val title = stringResource(if (previous != null) R.string.cert_title_changed else R.string.setup_qr_title)
     AlertDialog(
@@ -91,7 +88,7 @@ internal fun QrSuggestionDialog(
         onDismissRequest = onCancel,
         modifier = Modifier.semantics { paneTitle = title },
         // Like CertificateDialog: tapping next to it discards nothing typed off, back only clears the field.
-        properties = DialogProperties(dismissOnBackPress = input.isEmpty(), dismissOnClickOutside = false),
+        properties = DialogProperties(dismissOnBackPress = key.input.isEmpty(), dismissOnClickOutside = false),
         title = { Text(title, Modifier.semantics { heading() }) },
         text = {
             // The confirmation sends the sign-in to this server: no tap through an overlay.
@@ -102,24 +99,13 @@ internal fun QrSuggestionDialog(
                 if (fp != null) QrPin(fp, previous, type, trusts)
                 // A code with only the server key pins it as well; without this line the dialog would say nothing of it.
                 if (fp == null && trusts) PermanentTrust(R.string.setup_qr_leaf_trust)
-                if (type && fp != null) {
-                    QrFingerprintInput(input, finding, changed = previous != null) {
-                        input = it
-                        finding = null
-                    }
-                }
+                if (type && fp != null) QrKeyConfirmation(fp, changed = previous != null, key)
                 if (qrLocked) ErrorMessage(stringResource(R.string.setup_qr_plaintext_declined), style = LocalTextStyle.current)
             }
         },
         confirmButton = {
-            TextButton(enabled = qrAdoptable(qrLocked, targetConfirmed, type, input), onClick = {
-                val fp = suggestion.fingerprint
-                val check = if (type) fp?.let { Transcript.of(input, it) } ?: Transcript.FITS_NOT else Transcript.MATCHES
-                if (check != Transcript.MATCHES) {
-                    finding = check
-                } else {
-                    onAdopt(input.takeIf { type })
-                }
+            TextButton(enabled = qrAdoptable(qrLocked, targetConfirmed, type, key.input) && key.compared != false, onClick = {
+                if (key.confirmed(type, suggestion.fingerprint)) onAdopt(key.input.takeIf { type })
             }) {
                 Text(
                     stringResource(if (previous != null) R.string.setup_qr_pin_adopt else R.string.setup_qr_adopt),
@@ -234,25 +220,6 @@ private fun PermanentTrust(text: Int) {
         stringResource(text),
         color = MaterialTheme.colorScheme.error,
         style = MaterialTheme.typography.bodySmall
-    )
-}
-
-/** The field for typing off the fingerprint, with what was wrong about the last attempt. */
-@Composable
-private fun QrFingerprintInput(input: String, finding: Transcript?, changed: Boolean, onInput: (String) -> Unit) {
-    FingerprintField(
-        input = input,
-        onInput = onInput,
-        needed = Transcript.NEEDED,
-        help = stringResource(if (changed) R.string.cert_changed_input else R.string.cert_unknown_input),
-        error = { counted ->
-            when (finding) {
-                null, Transcript.MATCHES -> null
-                Transcript.EMPTY, Transcript.TO_SHORT ->
-                    stringResource(R.string.cert_input_too_short, counted, Transcript.NEEDED)
-                Transcript.FITS_NOT -> stringResource(R.string.cert_input_wrong)
-            }
-        },
     )
 }
 

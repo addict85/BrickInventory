@@ -14,9 +14,12 @@ const path = require('node:path');
 const { moduleWindow } = require('../helpers/bundle');
 const { sleep } = require('../helpers/time');
 
-const HTML = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'index.html'), 'utf8');
+const HTML = fs.readFileSync(path.join(__dirname, '..', '..', 'dist', 'public', 'index.html'), 'utf8');
 
-/** A catalog set per (year, k). */
+/** A catalog set per (year, k).
+ * @param {string} nr
+ * @param {number} year
+ */
 const set = (nr, year, parts = 100) => ({
   set_number: nr,
   name: `Set ${nr}`,
@@ -34,11 +37,14 @@ const set = (nr, year, parts = 100) => ({
  * @param {any[]} data @param {(w: any) => void} [before]
  */
 function catalogWindow(data, before) {
+  /** @type {string[]} */
   const requests = [];
+  /** @param {string} url */
   const answer = url => {
     requests.push(url);
     const query = new URLSearchParams(url.split('?')[1] ?? '');
     if (url.startsWith('/v2/catalog/meta')) {
+      /** @type {Record<string, number>} */
       const counts = {};
       for (const s of data) counts[s.year] = (counts[s.year] || 0) + 1;
       return {
@@ -65,7 +71,7 @@ function catalogWindow(data, before) {
         sets: rows.slice((page - 1) * limit, page * limit),
       };
     }
-    if (url.startsWith('/v2/catalog/year-distribution')) return { success: true, years: [] };
+    if (url.startsWith('/v2/catalog/year-distribution')) return { success: true, years: /** @type {unknown[]} */ ([]) };
     return { success: false, error: `unknown: ${url}` };
   };
   const w = moduleWindow(
@@ -103,6 +109,7 @@ test('catalog frontend: page blocks over the whole result, year filter', async (
   const blocks = () => w.document.querySelectorAll('#catalog-grid .cat-page').length;
   const tiles = () => w.document.querySelectorAll('#catalog-grid .sc:not(.cat-page-ph)').length;
   const placeholders = () => w.document.querySelectorAll('#catalog-grid .cat-page-ph').length;
+  /** @param {string} id @param {string} value */
   const choose = async (id, value) => {
     const el = w.document.getElementById(id);
     el.value = value;
@@ -138,7 +145,10 @@ test('catalog frontend: page blocks over the whole result, year filter', async (
 const BLOCK_HEIGHT = 900;
 const PAGES = 50;
 
-/** Drags across the whole bar in `steps` scroll events, `stepMs` apart; returns the pages fetched on the way. */
+/** Drags across the whole bar in `steps` scroll events, `stepMs` apart; returns the pages fetched on the way.
+ * @param {number} steps
+ * @param {number} stepMs
+ */
 async function drag(steps, stepMs) {
   const data = [];
   for (let i = 0; i < PAGES * 60; i++) data.push(set(`${i}-1`, 2000 + (i % 27)));

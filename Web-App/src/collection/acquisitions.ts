@@ -39,7 +39,7 @@ const kinds = (k: CollectionContext): Record<AcquisitionKind, Kind> => ({
       k.finances.currentMinifigMarketPrice(
         String(fn),
         uid,
-        await k.catalog.blFetchNumber('fig', String(fn), uid),
+        await k.bricklink.blFetchNumber('fig', String(fn), uid),
         cond,
       ),
     cleanupWhenEmpty: (t, ownerId, keys) => t.inventory.deleteManual('fig', ownerId, keys),

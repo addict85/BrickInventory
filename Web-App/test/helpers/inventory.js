@@ -4,26 +4,35 @@
 const path = require('node:path');
 
 /**
+ * Options of a part or minifigure stock (holdsPart, holdsMinifig).
+ * @typedef {{ setNumber?: string | null, quantity?: number, colorId?: number, price?: number | null, condition?: string,
+ *   addedAt?: string | null, storageId?: number | null, anywayIfPresent?: boolean }} StockOptions
+ */
+/**
+ * Options of a purchase entry (holdsSet, record).
+ * @typedef {{ price?: number | null, condition?: string, addedAt?: string | null, anywayIfPresent?: boolean }} EntryOptions
+ */
+
+/**
  * “This account holds this set, this many copies."
  *
- * @param db   the access for test data (sources testData())
- * @param userId  account
- * @param setNumber  set number
- * @param quantity  copies. 0 is allowed and means “stock row without
+ * @param {import('./db').TestDb} db   the access for test data (sources testData())
+ * @param {number} userId  account
+ * @param {string} setNumber  set number
+ * @param {number} [quantity]  copies. 0 is allowed and means “stock row without
  *               entry" — a valid state (say after deleting the
  *               last entry via the quantity control), and exactly the case
  *               to which the lists must answer with 0.
- * @param {object} [opt] options:
- * @param [opt.price]    purchase price of the entry (default: none)
- * @param [opt.condition]  'N' or 'U' (default 'N')
- * @param [opt.addedAt]       date the entry was added (default: now).
+ * @param {EntryOptions} [opt] options:
+ *   price: purchase price of the entry (default: none); condition: 'N' or 'U' (default 'N');
+ *   addedAt: date the entry was added (default: now).
  *                     idx_set_acq_tag_zustand allows only one entry per account, set, DAY and
  *                     CONDITION — several purchases of the same
  *                     set in the same condition therefore need different days.
  *                     (The condition has been in the key since migration 0040;
  *                     before that the rule applied without it, and two purchases of one
  *                     day became one row with a mixed price.)
- * @param [opt.anywayIfPresent]  true: an already existing sets row is fine
+ *   anywayIfPresent: true: an already existing sets row is fine
  */
 async function holdsSet(db, userId, setNumber, quantity = 1, opt = {}) {
   await db.run(
@@ -40,6 +49,11 @@ async function holdsSet(db, userId, setNumber, quantity = 1, opt = {}) {
  * COALESCE on the date and not two queries: NOW() as a default value cannot
  * go as a parameter, and two text versions of the same statement are exactly
  * the duplication this file avoids.
+ * @param {import('./db').TestDb} db
+ * @param {number} userId
+ * @param {string} setNumber
+ * @param {number} quantity
+ * @param {EntryOptions} [opt]
  */
 async function record(db, userId, setNumber, quantity, opt = {}) {
   await db.run(
@@ -56,7 +70,9 @@ async function record(db, userId, setNumber, quantity, opt = {}) {
  * `sets` is the same restriction as in src/inventory/readPort.ts: an
  * entry without a stock row does not count.
  *
- * @param accounts an account ID or a list (then summed over all)
+ * @param {number | number[]} accounts an account ID or a list (then summed over all)
+ * @param {import('./db').TestDb} db
+ * @param {string} setNumber
  */
 async function quantityOf(db, accounts, setNumber) {
   const ids = Array.isArray(accounts) ? accounts : [accounts];
@@ -71,7 +87,11 @@ async function quantityOf(db, accounts, setNumber) {
 }
 
 /** Does the stock row exist at all? Separate from the quantity because “no
- *  stock" and “stock with 0 copies" are two different statements. */
+ *  stock" and “stock with 0 copies" are two different statements.
+ * @param {import('./db').TestDb} db
+ * @param {number} userId
+ * @param {string} setNumber
+ */
 async function haltRow(db, userId, setNumber) {
   return await db.get('SELECT id FROM sets WHERE user_id=$1 AND set_number=$2', [userId, setNumber]);
 }
@@ -83,19 +103,22 @@ async function haltRow(db, userId, setNumber) {
 /**
  * “This account holds this part."
  *
+ * @param {import('./db').TestDb} db
+ * @param {number} userId
+ * @param {string} partNumber
  * @param {object} [opt] options:
- * @param [opt.setNumber]  From which set. If missing, it is a MANUALLY
+ * @param {string | null} [opt.setNumber]  From which set. If missing, it is a MANUALLY
  *                       entered part (source='manual'), and the quantity goes
  *                       into an entry. If given, it is a set part
  *                       (source='set'), and the quantity is the CATALOG COUNT.
- * @param [opt.quantity]      item count (default 1)
- * @param [opt.colorId]    color (default 0)
- * @param [opt.price]      purchase price of the entry — only for manual parts
- * @param [opt.condition]    'N' or 'U' (default 'N'), only for manual parts
- * @param [opt.addedAt]         date the entry was added; idx_part_acq_tag_zustand allows only one entry per
+ * @param {number} [opt.quantity]      item count (default 1)
+ * @param {number} [opt.colorId]    color (default 0)
+ * @param {number | null} [opt.price]      purchase price of the entry — only for manual parts
+ * @param {string} [opt.condition]    'N' or 'U' (default 'N'), only for manual parts
+ * @param {string | null} [opt.addedAt]         date the entry was added; idx_part_acq_tag_zustand allows only one entry per
  *                       account, part, color, day and condition.
- * @param [opt.storageId]  storage location
- * @param [opt.anywayIfPresent]  without effect for parts; only for parity with holdsSet
+ * @param {number | null} [opt.storageId]  storage location
+ * @param {boolean} [opt.anywayIfPresent]  without effect for parts; only for parity with holdsSet
  */
 async function holdsPart(db, userId, partNumber, opt = {}) {
   const { setNumber = null, quantity = 1, colorId = 0 } = opt;
@@ -138,6 +161,10 @@ async function holdsPart(db, userId, partNumber, opt = {}) {
 
 /**
  * “This account holds this minifigure." Word for word like [holdsPart], without color.
+ * @param {import('./db').TestDb} db
+ * @param {number} userId
+ * @param {string} figNumber
+ * @param {StockOptions} [opt]
  */
 async function holdsMinifig(db, userId, figNumber, opt = {}) {
   const { setNumber = null, quantity = 1 } = opt;
@@ -177,6 +204,9 @@ async function holdsMinifig(db, userId, figNumber, opt = {}) {
  * — the case distinction, asked in JavaScript.
  *
  * Replaces the `SELECT quantity FROM parts` of the assertions.
+ * @param {import('./db').TestDb} db
+ * @param {number} userId
+ * @param {string} partNumber
  */
 async function subsetOf(db, userId, partNumber, colorId = 0) {
   const row = await db.get(
@@ -201,6 +231,10 @@ async function subsetOf(db, userId, partNumber, colorId = 0) {
  * (the theme via its name in rb_themes), minifigures and image in set_catalog.
  * Missing fields leave existing values alone. `herkunft` as in rb_sets
  * ('api' as default: that is how adding creates it).
+ * @param {import('./db').TestDb} db
+ * @param {string} setNumber
+ * @param {{ name?: string, year?: number, theme?: string, pieces?: number, provenance?: string, minifigs?: number,
+ *   image_url?: string | null, image_local?: string | null, brickset_id?: number | null }} [f]
  */
 async function catalogSet(db, setNumber, f = {}) {
   /** @type {number | null} */
@@ -234,6 +268,8 @@ async function catalogSet(db, setNumber, f = {}) {
  * (also 0 = gift), market price and history, parts in several colors
  * (black for the color dot in dark mode), minifigures and wishlist. For
  * layout, contrast and axe checks that would otherwise check empty lists.
+ * @param {import('./db').TestDb} db
+ * @param {number} uid
  */
 async function patternCollection(db, uid) {
   const sets = [
@@ -275,6 +311,7 @@ async function patternCollection(db, uid) {
     `INSERT INTO wanted (user_id, set_number, condition) VALUES ($1, '10276-1', 'N') ON CONFLICT DO NOTHING`,
     [uid],
   );
+  /** @type {[number, string, string][]} */
   const colors = [
     [0, 'Black', '05131D'],
     [4, 'Red', 'C91A09'],
@@ -332,6 +369,8 @@ async function patternCollection(db, uid) {
  * of the collection at a different price: household rows, owner and
  * “unlink” thus get into the measured views. startApp also deletes
  * accounts with the prefix “<account>_”.
+ * @param {import('./db').TestDb} db
+ * @param {number} uid
  */
 async function patternHousehold(db, uid) {
   await patternCollection(db, uid);

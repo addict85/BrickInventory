@@ -2,7 +2,7 @@ import { accessGuards, pageQueue } from '../../src/account/http';
 import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 
-export function buildCatalogRouter(d: Pick<Services, 'account' | 'login' | 'accesses' | 'catalog'>) {
+export function buildCatalogRouter(d: Pick<Services, 'account' | 'login' | 'accesses' | 'catalog' | 'bricklink'>) {
   const router = contractRouter('/api/v2', accessGuards(d));
 
   router.endpoint('GET /api/v2/catalog/meta', async _req => {
@@ -52,7 +52,7 @@ export function buildCatalogRouter(d: Pick<Services, 'account' | 'login' | 'acce
     if (!raw) {
       return { links: {} };
     }
-    const map = await d.catalog.resolveBlLinks(
+    const map = await d.bricklink.resolveBlLinks(
       raw
         .split(',')
         .map(s => s.trim())

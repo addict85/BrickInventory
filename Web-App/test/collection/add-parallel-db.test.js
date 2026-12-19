@@ -43,6 +43,7 @@ test('capturing under load', { concurrency: 1 }, async t => {
   await db.run("INSERT INTO users (username,password_hash) VALUES ('last','x')");
   const uid = (await db.get("SELECT id FROM users WHERE username='last'")).id;
 
+  /** @param {string} sn */
   const state = async sn =>
     db.get(
       `SELECT COUNT(*)::int AS lines, COALESCE(SUM(quantity),0)::int AS quantity
@@ -55,7 +56,8 @@ test('capturing under load', { concurrency: 1 }, async t => {
     await Promise.all(
       Array.from({ length: 10 }, () =>
         holding.transact(
-          tt => addPurchaseAtTag(tt, 'set', uid, ['70001-1'], { quantity: 1, price: 10, condition: 'N' }),
+          (/** @type {import('node:test').TestContext} */ tt) =>
+            addPurchaseAtTag(tt, 'set', uid, ['70001-1'], { quantity: 1, price: 10, condition: 'N' }),
           { locks: [{ account: uid, key: '70001-1' }] },
         ),
       ),
@@ -157,24 +159,24 @@ test('quantities and prices are checked', () => {
   assert.throws(() => moneyInput('abc', 'Preis'), /Ungültiger Betrag/, 'Text is not a price, not even a missing one');
 });
 
-test('a broken CSV entry does not topple the whole file', () => {
+test('a broken CSV entry does not topple the whole file', async () => {
   const { csvReadIn, skippedHint } = _req('src/contract/csvFormat.js');
 
   // Exactly the file that aborted the whole import on the running server:
   // line 3 has one column instead of three.
   const broken = 'set_number,quantity,purchase_price\n10280,1,20\nMÜLL;;;\n75192,2,30\n';
-  const r = csvReadIn(broken);
+  const r = await csvReadIn(broken);
   assert.equal(r.records.length, 3, 'usable rows got lost — previously the whole import aborted');
   assert.equal(r.records[0].set_number, '10280');
   assert.equal(r.records[2].set_number, '75192', 'the row AFTER the error is missing');
 
   // Semicolon files are still recognized.
-  const semi = csvReadIn('set_number;quantity\n10280;2\n');
+  const semi = await csvReadIn('set_number;quantity\n10280;2\n');
   assert.equal(semi.delimiter, ';');
   assert.equal(semi.records[0].quantity, '2');
 
   // Really empty lines count as skipped and are named.
-  const empty = csvReadIn('set_number,quantity\n10280,1\n,\n');
+  const empty = await csvReadIn('set_number,quantity\n10280,1\n,\n');
   assert.equal(empty.records.length, 1);
   assert.deepEqual(empty.skipped, [3], 'Row number as in the editor, 1-based including the header row');
   assert.match(skippedHint(empty.skipped), /1 Zeile\(n\) übersprungen \(Zeile 3\)/);

@@ -49,7 +49,12 @@ const freePort = () =>
     });
   });
 
-/** A process that is surely gone again at the end of the test. */
+/** A process that is surely gone again at the end of the test.
+ * @param {import('node:test').TestContext} t
+ * @param {string} bin
+ * @param {string[]} args
+ * @param {Omit<import('node:child_process').SpawnOptions, 'stdio'>} opt
+ */
 function start(t, bin, args, opt) {
   const p = spawn(bin, args, { stdio: ['ignore', 'pipe', 'pipe'], ...opt });
   let log = '';
@@ -67,7 +72,9 @@ function start(t, bin, args, opt) {
   return { p, log: () => log };
 }
 
-/** Smallest CDP client: one tab, commands with a response, events as a list. */
+/** Smallest CDP client: one tab, commands with a response, events as a list.
+ * @param {string} wsUrl
+ */
 async function cdp(wsUrl) {
   const ws = new WebSocket(wsUrl);
   await new Promise((r, f) => {
@@ -76,6 +83,7 @@ async function cdp(wsUrl) {
   });
   let n = 0;
   const open = new Map();
+  /** @type {unknown[]} */
   const eventList = [];
   ws.onmessage = m => {
     const d = JSON.parse(m.data);
@@ -85,6 +93,7 @@ async function cdp(wsUrl) {
       d.error ? f(new Error(d.error.message)) : r(d.result);
     } else if (d.method) eventList.push(d);
   };
+  /** @param {string} method @param {object} [params] @param {string} [sessionId] @returns {Promise<any>} */
   const sendIt = (method, params = {}, sessionId) =>
     new Promise((r, f) => {
       const id = ++n;
@@ -93,7 +102,11 @@ async function cdp(wsUrl) {
     });
   const { targetId } = await sendIt('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await sendIt('Target.attachToTarget', { targetId, flatten: true });
+  /** @param {string} m
+   * @param {object} [p]
+   */
   const tab = (m, p) => sendIt(m, p, sessionId);
+  /** @param {string} expression */
   const evaluate = async expression => {
     const r = await tab('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
     if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
@@ -145,7 +158,11 @@ test('styles under style-src without unsafe-inline', { concurrency: 1, timeout: 
     },
   });
   for (let i = 0; i < 240 && !/localhost:\d+|Startup complete/.test(server.log()); i++) await sleep(250);
-  for (let i = 0; i < 40 && (await fetch(`http://127.0.0.1:${port}/api/v2/`).catch(() => null)) === null; i++)
+  for (
+    let i = 0;
+    i < 40 && (await fetch(`http://127.0.0.1:${port}/api/v2/`).catch(() => /** @type {null} */ (null))) === null;
+    i++
+  )
     await sleep(250);
   const csp = (await fetch(`http://127.0.0.1:${port}/`)).headers.get('content-security-policy') || '';
   // Inline only the one block of the start skeleton, via its hash — no 'unsafe-inline'.
@@ -193,6 +210,7 @@ test('styles under style-src without unsafe-inline', { concurrency: 1, timeout: 
       window.__verstoesse.push(e.violatedDirective + ' ' + (e.sample || '') + ' @' + e.sourceFile + ':' + e.lineNumber));`,
   });
   await b.tab('Page.navigate', { url: `http://127.0.0.1:${port}/` });
+  /** @param {string} expr @param {string} was */
   const until = async (expr, was) => {
     for (let i = 0; i < 100; i++) {
       if (await b.evaluate(expr).catch(() => false)) return;

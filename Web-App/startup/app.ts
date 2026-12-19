@@ -3,7 +3,7 @@ import type { Request, Response, NextFunction, RequestHandler } from 'express';
 import express from 'express';
 import session from 'express-session';
 import compression from 'compression';
-import { precompressed } from '../src/http/precompressed';
+import { staticAssets } from '../src/http/precompressed';
 import { staticRateLimit } from '../src/http/staticLimit';
 import type { Pool } from 'pg';
 import { cookieSafe, type AppConfig } from '../src/infra/config';
@@ -36,7 +36,7 @@ import { proxyTrust } from '../src/infra/proxyTrust';
 import { proxyHint } from '../src/http/proxyHint';
 import { onlyOwnOrigin, onlyOwnHost } from '../src/http/origin';
 import { API_VERSION, API_MIN_APP, checkAppVersion } from '../src/http/apiVersion';
-import { PUBLIC_DIR } from '../src/infra/appPaths';
+import { WEB_DIR } from '../src/infra/appPaths';
 import { sendStartPage } from '../src/profile/http';
 import { registerImgProxy } from '../routes/imgProxy';
 import { apiThrottle } from '../src/http/apiThrottle';
@@ -97,6 +97,8 @@ function baselineProtection(app: express.Express, k: AppConfig, clock: Clock): v
         // SSE must go out immediately; includes(), because OkHttp sends `text/event-stream, */*`.
         if (String(req.headers.accept || '').includes('text/event-stream')) return false;
         if (String(res.getHeader('Content-Type') || '').includes('text/event-stream')) return false;
+        // Behind Caddy (Caddyfile, `encode`) the proxy compresses; without it, as on a bare port, the app does.
+        if (req.headers['x-proxy-encodes'] === '1') return false;
         return compression.filter(req, res);
       },
     }),
@@ -228,19 +230,7 @@ function filesAndImages(app: express.Express, d: Services, config: AppConfig): v
 
   app.use(buildPagesRouter(d));
   app.use(staticRateLimit());
-  app.use(precompressed(PUBLIC_DIR, '7d'));
-  app.use(
-    express.static(PUBLIC_DIR, {
-      // `/` goes through the renderer (src/profile/indexHtml.ts); index.html no-cache so deploys apply.
-      index: false,
-      maxAge: '7d',
-      setHeaders: (res, filePath) => {
-        if (filePath.endsWith('index.html')) {
-          res.setHeader('Cache-Control', 'no-cache');
-        }
-      },
-    }),
-  );
+  app.use(staticAssets(WEB_DIR, '7d'));
 }
 
 /** Test benches mount the same entries. */

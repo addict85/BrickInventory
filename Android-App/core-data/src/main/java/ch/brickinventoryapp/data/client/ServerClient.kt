@@ -171,18 +171,7 @@ internal fun buildInterceptorClient(
             )
         }
     }
-    val client = OkHttpClient.Builder()
-        .apply {
-            // The image client too: otherwise image requests would be missing in logcat, and their
-            // absence would look like a finding instead of a gap in observation.
-            if (BuildConfig.DEBUG) {
-                addInterceptor(networkRecording())
-            }
-        }
-        // No redirect past the guard: it only sees what it sends itself, and
-        // follows only within the same origin (ServerGuard's send).
-        .followRedirects(false)
-        .followSslRedirects(false)
+    return SharedBase.of(prefs, question).newBuilder()
         .addInterceptor(
             ServerGuard(
                 DevicesAccess(prefs.token), isApiClient, NetworkPolicy.development,
@@ -201,17 +190,42 @@ internal fun buildInterceptorClient(
                 signer = prefs.requestKey,
             )
         )
-        .apply {
-            val tm = trustServer(prefs, question)
-            sslSocketFactory(serverTls(prefs.trust, tm), tm)
-        }
-        .connectionSpecs(serverConnectionSpecs())
-        .connectTimeout(15, TimeUnit.SECONDS)
-        // An inter-byte timeout; PDF generation runs via job polling.
-        .readTimeout(60, TimeUnit.SECONDS)
         .build()
-    followsTheServer(prefs, client)
-    return client
+}
+
+/**
+ * The one client the server clients derive from with newBuilder(): one connection pool, one dispatcher and its
+ * threads, one TLS context for API, rotation, SSE and images instead of one each. It follows a server or CA
+ * switch once here; a client with its own dispatcher (images, sign-outs) registers that one itself.
+ */
+private object SharedBase {
+    private var client: OkHttpClient? = null
+
+    @Synchronized
+    fun of(prefs: NetworkStores, question: CertificateQuestion): OkHttpClient {
+        client?.let { return it }
+        val built = OkHttpClient.Builder()
+            .apply {
+                // Outermost on every derived client: image requests too, or their absence in logcat would look
+                // like a finding instead of a gap in observation.
+                if (BuildConfig.DEBUG) addInterceptor(networkRecording())
+            }
+            // No redirect past the guard: it only sees what it sends itself, and
+            // follows only within the same origin (ServerGuard's send).
+            .followRedirects(false)
+            .followSslRedirects(false)
+            .apply {
+                val tm = trustServer(prefs, question)
+                sslSocketFactory(serverTls(prefs.trust, tm), tm)
+            }
+            .connectionSpecs(serverConnectionSpecs())
+            .connectTimeout(15, TimeUnit.SECONDS)
+            // An inter-byte timeout; PDF generation runs via job polling.
+            .readTimeout(60, TimeUnit.SECONDS)
+            .build()
+        followsTheServer(prefs, built)
+        return built.also { client = it }
+    }
 }
 
 /**
@@ -222,15 +236,9 @@ internal fun buildInterceptorClient(
 internal fun buildRedemptionBase(
     prefs: NetworkStores,
     question: CertificateQuestion,
-): OkHttpClient = OkHttpClient.Builder()
-    .followRedirects(false)
-    .followSslRedirects(false)
-    .apply {
-        val tm = trustServer(prefs, question)
-        sslSocketFactory(serverTls(prefs.trust, tm), tm)
-    }
-    .connectionSpecs(serverConnectionSpecs())
-    .connectTimeout(15, TimeUnit.SECONDS)
+): OkHttpClient = SharedBase.of(prefs, question).newBuilder()
+    // Its own dispatcher: a server switch cancels the shared one, and this client sends the old server's sign-out.
+    .dispatcher(okhttp3.Dispatcher())
     .readTimeout(30, TimeUnit.SECONDS)
     .build()
 

@@ -31,6 +31,10 @@ den Commits, nicht hier.
    Pfadteile im Namen.
 5. **Gast einer Freigabe** — ohne Konto, mit Link und Code; versucht mehr zu sehen als
    freigegeben oder etwas zu ändern. Ebenso, wer einen weitergeleiteten Link findet.
+6. **Code im App-Prozess** — eine Lücke in einer Abhängigkeit oder im eigenen Code führt Code
+   im Container `app` oder `jobs` aus. Er hat alles, was der Prozess hat, auch den Datenschlüssel
+   (siehe „Bekannte Restrisiken“); begrenzt wird er von den Datenbankrollen und der Härtung der
+   Container.
 
 **Was der Zeilenschutz leistet und was nicht.** Die Zeilenregeln folgen dem
 Konto, das die Datenbank selbst nachgewiesen hat (Migration 0150). Eine Anfrage
@@ -103,7 +107,16 @@ Ein reiner Webprozess, dessen Systemrolle eine der drei Tabellen noch direkt
 erreicht, startet im Betrieb nicht (`checkWebSignInTables()`, Abhilfe:
 `app-role.sh` erneut, Dienst `db-grants`) — `system-role-web-db`.
 
-**Was weiter `BYPASSRLS` braucht, steht auf einer Liste.** Jeder Aufruf von
+**Die Web-Systemrolle hat kein `BYPASSRLS` mehr (0183).** `app-role.sh` setzt sie
+`NOBYPASSRLS` und gibt ihr auf jeder Tabelle mit Zeilenschutz, die `WEB_TABLES` ihr gewährt,
+genau eine benannte Policy `system_web` (`USING (true)`); auf allen anderen Tabellen gilt der
+Zeilenschutz auch für sie. Ein später von Hand vergebenes Tabellenrecht öffnet so keine Zeilen,
+und was die Rolle quer über Konten erreicht, steht in `pg_policies`. Das Freigabe-Protokoll
+(`share_access_log`) erreicht sie gar nicht mehr, nur über `share_log_access()` (eine Freigabe, ein
+Ereignis, Protokoll gekürzt). Der Start prüft, dass die Systemrolle eines Webprozesses diese Policy
+trägt (`systemFrameActs()`) — `system-role-web-db`.
+
+**Was quer über Konten geht, steht auf einer Liste.** Jeder Aufruf von
 `asSystem()`, `inSystemContext()` und `inSystemFrame()` steht mit Begründung je
 Datei in `Web-App/scripts/checks/system-frames.json`;
 `scripts/checks/check-system-frames.js` (`npm run lint`) lässt keinen neuen
@@ -112,8 +125,8 @@ gebundene Repository-Funktionen und gut 20 Rahmen im Code, vor allem Anmeldung,
 Registrierung und Verwaltung von Konten (`users` noch zeilenweise: Hash und
 Status zu einem Namen, Adresswechsel, Verwaltungsliste), Passkeys vor der
 Anmeldung, Geräteschlüssel, Freigaben, Haushalt, Auftragswarteschlange und
-Katalogpflege. `BYPASSRLS` der Web-Systemrolle bleibt deshalb; ein vollständiger
-Entzug hiesse, diese Pfade ebenfalls in Funktionen zu fassen (offen, siehe
+Katalogpflege. Diese Tabellen tragen deshalb die Policy `system_web`; sie ganz
+abzulösen hiesse, diese Pfade ebenfalls in Funktionen zu fassen (offen, siehe
 „Bekannte Restrisiken“).
 
 **`FORCE ROW LEVEL SECURITY` (0172).** Alle Tabellen mit Policies erzwingen den
@@ -311,8 +324,19 @@ betreibt, setzt beides ebenso.
     App-Zugängen genügt die Anmeldung bis zum Tag in `APP_DELETION_STEP_UP_FROM` (Vorgabe
     2027-03-01, `off` für nie; der Start warnt bei `off`), weil Apps bis android-v2026.12.10.3 diese
     Anfragen ohne Beweis senden — `mass-deletion-step-up-db`, `start-warnings`.
-  - Alle übrigen Schritte (Einstellungen, Token widerrufen, „andere beenden“, einzelne
-    Einträge im Papierkorb, Verwalterrouten) fragen weiter nichts nach; ältere Apps dürfen die
+  - Verwalterschritte (`POST /auth/users`, `PUT /auth/users/:id/{admin,active,approve,password}`,
+    `DELETE /auth/users/:id`, `DELETE /auth/users/:id/second-factor` und globale Werte in
+    `POST /settings`) verlangen einen frischen Beweis (Feld `admin_password`, sonst wie oben), damit
+    ein erbeutetes Verwalter-Cookie allein keine Rechte vergibt. Danach bleibt ein **Verwalterfenster**
+    in der serverseitigen Sitzung offen, 5 Minuten ohne Verwalterschritt, höchstens 15 Minuten
+    (`requireAdminStepUp()` in `src/account/http/stepUp.ts`); jeder frische Beweis einer
+    Verwaltersitzung öffnet es. App-Tokens haben kein Fenster: Sie brauchen Schrittfreigabe des
+    Geräts **und** Beweis. Eigene Werte in `POST /settings` bleiben ohne Beweis. Ohne Beweis bleiben
+    bewusst die Betriebsschalter (Cache, Hintergrundarbeiten, Proben, Design, Ersteinrichtung
+    abschliessen, SMTP-Test) und der Import der Konfiguration, der heikle Werte (Mailserver,
+    Registrierung, API-Schlüssel) ohnehin nie übernimmt — `admin-step-up-db`, `step-protection-db`.
+  - Alle übrigen Schritte (eigene Einstellungen, Token widerrufen, „andere beenden“, einzelne
+    Einträge im Papierkorb) fragen weiter nichts nach; ältere Apps dürfen die
     Felder dort senden, der Server übergeht sie (`legacyConfirmation()`) — `login-is-enough-db`.
   - Wer den zweiten Faktor verloren hat: Der Verwalter entfernt ihn
     (`DELETE /auth/users/:id/second-factor`, nach 24 Stunden mit Mail und Abbruchlink,
@@ -508,11 +532,12 @@ betreibt, setzt beides ebenso.
     der Schlüssel nicht (zehn Minuten nach der Anmeldung): Wer ihn später hinterlegen dürfte,
     könnte es auch mit einem gestohlenen Token. Die neue App bindet darum bei jeder Anmeldung;
     eine alte Familie endet spätestens mit ihrer festen Höchstdauer (`TOKEN_MAX_DAYS`). Ab dem
-    Tag in `REQUEST_PROOF_REQUIRED_FROM` gilt auch das nicht mehr. Mit `NODE_ENV=production` und
-    ohne Wert gilt der 1. April 2027 (`REQUEST_PROOF_DEFAULT_DAY`): Apps binden seit
-    android-v2026.12.13.1, das lässt älteren Fassungen gut drei Monate fürs Update. `off` schaltet
-    ab, dann meldet jeder Start eine Warnung (`startWarnings()`, `start-warnings`); ausserhalb
-    von Produktion bleibt der Wert leer. Wie viele lebende Zugänge noch ungebunden sind und ab
+    Tag in `REQUEST_PROOF_REQUIRED_FROM` gilt auch das nicht mehr. Ohne Wert gilt der 1. April
+    2027 (`REQUEST_PROOF_DEFAULT_DAY`), in jedem Betrieb ausser `NODE_ENV=test`: Apps binden seit
+    android-v2026.12.13.1, das lässt älteren Fassungen gut drei Monate fürs Update. Danach bekommt
+    ein ungebundener Zugang `401 request_proof_required` mit dem Hinweis, die App zu aktualisieren
+    und neu zu koppeln. `off` schaltet ab, dann meldet jeder Start eine Warnung (`startWarnings()`,
+    `start-warnings`). Wie viele lebende Zugänge noch ungebunden sind und ab
     wann sie enden, zeigt die Verwaltung unter „Hintergrundarbeiten“
     (`GET /api/v2/admin/request-binding`). Mit einem Tag: Eine Familie
     ohne Schlüssel, deren Zehn-Minuten-Fenster vorbei ist, bekommt bei jeder Anfrage und beim
@@ -545,6 +570,12 @@ betreibt, setzt beides ebenso.
   Passkey, QR-Abholung) oder über den einmal gültigen Link in seiner Mail; eine
   fällige Übernahme entfällt, wenn das Ziel inzwischen deaktiviert wurde:
   `src/account/admin/adminActions.ts` — `admin-takeover-db`.
+- Löschen eines fremden Kontos gilt für **jedes** Konto erst nach 24 Stunden (nicht nur für
+  Verwalter): Löschen ist endgültig, ein erbeutetes Verwalterkonto zerstört so nichts sofort, und
+  der Inhaber kann per Anmeldung oder Link widersprechen. Wer angekündigt hat, nimmt die eigene
+  Ankündigung mit `DELETE /auth/users/:id/announced` zurück (Fehlbedienung); Ankündigungen anderer
+  Verwalter bleiben stehen. Sofort bleibt nur das Deaktivieren eines Nicht-Verwalters (umkehrbar) —
+  `admin-takeover-db`.
 - AES-GCM nur mit vollem 16-Byte-Tag: `src/infra/secret.ts` — `secret-tag-length`.
 - Passwort zurücksetzen widerruft Tokens, Sitzungen und alle Passkeys und löst
   ausserdem, was ein Eindringling angelegt haben könnte: die Verknüpfung mit
@@ -558,6 +589,10 @@ betreibt, setzt beides ebenso.
 - „Passwort vergessen": ein Link je Konto und 15 Minuten, gleiche Antwort
   und Mindestdauer für bekannte und unbekannte Adressen; Links nur aus
   `APP_BASE_URL`, nie aus Kopfzeilen — `forgot-password-db`.
+- Registrierung: vergebene Adresse, vergebener Name und neues Konto antworten gleich und nach
+  derselben Mindestdauer (1 s, `withMinDuration` in `src/account/registration/registrationFlow.ts`);
+  die Mail geht danach ohne Warten hinaus, damit die Laufzeit des Mailservers den Fall nicht
+  verrät. `email_sent` heisst darum „Mail unterwegs“ — `security-across-cut-db`.
 - Startpasswort (`must_change_password`): bis zum Wechsel nur
   `change-password`, `logout` und `POST /geraet/schluessel` (der
   Geräteschlüssel der App, den der Server nur gleich nach der Anmeldung
@@ -637,6 +672,12 @@ betreibt, setzt beides ebenso.
 ### Uploads (4)
 - Typ aus dem Inhalt, Endung aus dem MIME-Typ, Name zufällig, Kontingent je
   Konto: `routes/api/sets.ts`, `src/http/fileUpload.ts` — `upload-limits-db`.
+- Kontingent je Konto und Gesamtgrenze auch bei gleichzeitigen Uploads: `reserveUpload()` prüft
+  Platte plus offene Buchungen und bucht die Grösse vor dem Schreiben (eine Prüfung nach der
+  anderen); die Buchung endet mit der Antwort. Ohne `Content-Length` bucht die Route ihre
+  Höchstgrösse. Anleitungen prüfen nach dem Schreiben erneut und löschen bei Überschreitung, das
+  deckt auch eine zweite Web-Instanz; bei Gutschein-PDFs (höchstens 2 MB) bleibt zwischen zwei
+  Instanzen ein Rest von einer Datei — `upload-reservation`.
 - Gutschein-PDF höchstens 2 MB, Entpackgrenze: `src/vouchers/pdfParsing.ts` — `voucher-pdf-bomb-db`.
 - Gutschein-PDFs verschlüsselt, Konto löschen entfernt Uploads und
   Gutscheine: `src/vouchers/voucherFiles.ts` — `account-files-db`.
@@ -703,6 +744,10 @@ betreibt, setzt beides ebenso.
   und Verwaltung nur von Elementen aus dem Markup beim Laden oder aus
   Vorlagen mit `echt()` (Zufallsmarke je Seitenladung):
   `public/js/generic/actions.js`, `public/js/core/registry.js` — `actions-protection`.
+- Keine Fassung nach aussen: Die Seitenhülle (`/`, Anmeldeseite) nennt weder Fassung noch Bau,
+  `GET /api/v2/health` nennt `release` nur angemeldeten Verwaltern (die Seite „Mehr“ holt sie
+  dort); anonym bleibt nur `status`. Wer die Fassung kennt, weiss, welche bekannten Lücken er
+  probieren kann — `start-page-renderer-db`.
 
 ### Protokoll und Kontingente
 - Guthaben-Abfrage bei lego.com: zuerst höchstens 20 je Konto und Stunde
@@ -899,7 +944,7 @@ Ablauf und API: `docs/sharing.md`. Code: `src/shares/`, Migration `0156-shares.s
   Migration 0159); Menge, Zustand und Währung bleiben, die Anzahl je Eintrag braucht sie; die Basistabellen haben für diese Tabellen keine Regel
   `share_read` mehr. Nur die Laufzeitrolle darf die Views lesen, schreiben niemand (Rechte in
   `postgres/app-role.sh`, dazu ein Trigger, der jeden Schreibversuch abweist — `shares-db`).
-- **Eigene Projektionen**: Jeder Bereich hat eigene Felder (`src/shares/views.ts`,
+- **Eigene Projektionen**: Jeder Bereich hat eigene Felder (`src/shares/views/views.ts`,
   `viewsFinances.ts`), in der Form der Besitzerrouten, aber Feld für Feld benannt: keine Lagerorte,
   Notizen, Bezugsquellen, Preisalarme, Gutscheine, Konten- oder Haushaltsdaten; Kaufpreise, Käufe
   und ihre Tage, Einstand und Gewinn nur mit „Kaufpreise zeigen“. Ob der Besitzer ein Set der
@@ -934,11 +979,14 @@ Ablauf und API: `docs/sharing.md`. Code: `src/shares/`, Migration `0156-shares.s
   Bedienelemente, ohne Inline-Skript (CSP und Trusted Types wie die App), mit
   `Referrer-Policy: no-referrer`; der Token verlässt die Adresszeile beim Laden.
 - **App**: `Authorization: Share <guest_token>`; die Übergabe aus dem Browser nennt das Paket der
-  App fest (`intent://share/<host>?t=…#Intent;scheme=brickinventory;package=ch.brickinventoryapp`),
+  App fest (`intent://share/<host>?h=…#Intent;scheme=brickinventory;package=ch.brickinventoryapp`),
   damit keine andere App den Link bekommt. Eigenes Schema statt `https`: ein https-Filter müsste
-  jeden Host annehmen, und der App-Link geht an keinen Server, also darf der Token dort in der
-  Query stehen. Die App prüft Host (ohne userinfo), Port und Token-Form und spricht nur `https`;
-  mit `fp` pinnt sie die Wurzel wie bei der QR-Kopplung, sonst gilt das Systemvertrauen.
+  jeden Host annehmen. Weil eine andere App das Schema trotzdem anmelden kann, steht im App-Link
+  kein Token, sondern ein versiegelter Verweis, den der Server nur einmal und zwei Minuten lang
+  gegen den Token tauscht (`src/shares/handoff.ts`); die Freigabe gehört danach dem ersten Gerät,
+  das ihren Code bestätigt (`share_bound_elsewhere`). Die App prüft Host (ohne userinfo), Port und Token-Form und spricht nur `https`;
+  mit `fp` pinnt sie die Wurzel wie bei der QR-Kopplung, sonst gilt das Systemvertrauen, und ein Name, der
+  auf eine private, Loopback- oder Link-Local-Adresse auflöst, wird abgelehnt (`PublicOnlyDns`).
   Ein Link wählt seinen Server frei und kann über einer laufenden Kontositzung ankommen: Ist der
   Host weder der eigene Server des Kontos noch der einer gespeicherten Freigabe noch schon
   bestätigt, nennt der Code-Schritt ihn zuerst als «Fremder Server» und schickt nichts vor dem Ja
@@ -962,7 +1010,7 @@ Ablauf und API: `docs/sharing.md`. Code: `src/shares/`, Migration `0156-shares.s
 ## Betrieb
 
 - **Ratenbegrenzung am Rand:** Caddy (mit `caddy-ratelimit` aus `Dockerfile.caddy`) lässt je
-  Client-Adresse höchstens 120 Anfragen in der Minute auf die offenen Anmeldepfade (`anmeldung`
+  Client-Adresse höchstens 120 Anfragen in der Minute auf die offenen Anmeldepfade (`sign_in`
   im `Caddyfile`) und antwortet darüber sofort 429, bevor der Server einen Rumpf liest. Das hält
   eine Passwortliste ab, nicht einen Haushalt hinter einer Adresse oder das QR-Abfragen; die
   feineren Grenzen (Fehlversuche je Adresse und Name, Tagesgrenze, Tor für gleichzeitige
@@ -1147,7 +1195,13 @@ L2-Massnahmen dort, wo Daten des Kontos liegen (sec17 B-N11):
   476e4a4, M1; Tiefprüfung A-S-5): Auf jeder Android-Version nur mit einer Bestätigung
   aus zweiter Quelle — dem QR-Code der Webapp vom angemeldeten Bildschirm (Zertifikat-Code
   unter Einstellungen → Server-Zertifikat oder Anmelde-Code mit `leaf`, beide über alle
-  32 Bytes) oder dem abgetippten Fingerabdruck (letzte 32 Hex-Zeichen). Ein Tipp genügt
+  32 Bytes) oder dem abgetippten Fingerabdruck (letzte 32 Hex-Zeichen). Beim Koppeln mit
+  einem Code, dessen `fp` die App noch nicht kennt, genügt ein Kurzvergleich: Die App zieht
+  nach dem Scan sechs Zufallsziffern, die Webapp antwortet für ihren eigenen Schlüssel mit
+  sechs Ziffern aus SHA-256 über `fp` und Zahl (`POST /auth/qr-pairing/:id/compare-code`,
+  `shared/pairing-compare-code.json`). Ein untergeschobener Code hat seinen Schlüssel vor der
+  Zahl festgelegt und trifft mit 10⁻⁶ je Versuch (vorab gerechnet höchstens um 10⁻⁵); wer
+  „Stimmt überein“ ohne Hinsehen tippt, prüft nichts — das Restrisiko jedes Kurzvergleichs. Ein Tipp genügt
   nie, auch ab Android 16: Dass das System Certificate Transparency auf dem eigenen
   TrustManager-Pfad der App durchsetzt, ist nicht belegt
   (`CertificateUnresolved.transcriptNeeded`; ein Gerätetest bräuchte eine öffentlich
@@ -1201,8 +1255,9 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
 
 ## Bekannte Restrisiken
 
-- **Web-Systemrolle mit `BYPASSRLS`:** Sitzungen und zweiter Faktor gehen seit
-  0171 nur über Funktionen; `users` (Hash und Status zu einem Namen,
+- **Web-Systemrolle quer über Konten:** Kein `BYPASSRLS` mehr (0183), aber auf den Tabellen
+  in `WEB_TABLES` mit Zeilenschutz eine Policy `system_web` ohne Bedingung. Sitzungen, zweiter
+  Faktor und Freigabe-Protokoll gehen nur über Funktionen; `users` (Hash und Status zu einem Namen,
   Adresswechsel, Verwaltung), `api_tokens`, `passkeys`, Geräteschlüssel,
   Freigaben und Auftragswarteschlange erreicht die Rolle weiter zeilenweise.
   Codeausführung im Web-Prozess liest damit weiterhin Passwort-Hashes und
@@ -1289,9 +1344,21 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
   die Verknüpfung nach oben (Hauptkonten, die dieses Konto sehen) und offene Einladungen.
   Unterkonten, die der Eindringling diesem Konto angehängt hat, bleiben; sie sehen nichts
   von diesem Konto, und die Hinweis-Mail an jedes Unterkonto meldet den Beitritt.
+- **Datenschlüssel im selben Container wie die App**: Die Container `app` und `jobs` lesen den
+  Schlüssel beim Start und halten ihn im Speicher, weil sie mit ihm Geheimnisse, Gutschein-PDFs,
+  Cookies und HMACs ver- und entschlüsseln. Wer im Web- oder Jobs-Prozess Code ausführt oder den
+  Container übernimmt, hat damit den Schlüssel und alles, was er schützt; kein Ablagemodus
+  (Datei, Docker-Secret, Umgebungsvariable) ändert das. Der Schlüssel schützt Datenbank-Abzüge,
+  Sicherungen und eine erbeutete Datenbankrolle, nicht einen erbeuteten App-Prozess; dagegen
+  stehen die Härtung der Container (`read_only`, keine Capabilities, kein neues Privileg) und die
+  schmalen Datenbankrollen. Ein externer Schlüsseldienst (KMS/HSM) wäre die Abhilfe und ist für
+  einen Heimserver bewusst nicht vorgesehen.
 - **Datenschlüssel auf demselben Rechner**: Der Schlüssel liegt in `keys/` oder als
   Docker-Secret in `secrets/`, in beiden Fällen auf dem Server. Wer den ganzen Rechner
-  hat, hat auch die Geheimnisse. Eine Sicherung gibt sie nicht preis: `backup.sh` nimmt
+  hat, hat auch die Geheimnisse. **Empfohlen ist der Docker-Secret-Modus**
+  (`compose.data-key-secret.yaml`): Der Schlüssel liegt dann nur als Secret-Datei unter
+  `/run/secrets` in genau den Diensten, die ihn brauchen, nicht als eingehängter Ordner, und ein
+  fehlendes Secret hält den Start an, statt still einen neuen Schlüssel anzulegen. Eine Sicherung gibt sie nicht preis: `backup.sh` nimmt
   den Schlüssel nie mit, und README/UPGRADE verlangen, `keys/` und `secrets/` aus
   Ordnersicherungen auszunehmen. Bei einer neuen Installation fragt
   `scripts/ops/setup-secrets.sh`, ob der Schlüssel als Docker-Secret

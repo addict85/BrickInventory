@@ -34,7 +34,9 @@ test('default responses fulfill the contract without additions', () => {
     checked++;
     const r = schema.safeParse(JSON.parse(JSON.stringify(response)));
     if (!r.success)
-      deviations.push(`${path}: ${r.error.issues.map(i => i.path.join('.') + ' ' + i.message).join(', ')}`);
+      deviations.push(
+        `${path}: ${r.error.issues.map((/** @type {{ message: string, path: PropertyKey[] }} */ i) => i.path.join('.') + ' ' + i.message).join(', ')}`,
+      );
   }
   assert.ok(checked >= 22, `only ${checked} standard responses checked`);
   assert.deepEqual(deviations, []);

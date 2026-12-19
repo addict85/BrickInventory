@@ -25,6 +25,9 @@
  *   S2 (17.12.2026) REQUEST_PROOF_REQUIRED_FROM default back to null in production → red: “app mass deletion
  *      asks for the proof from a default day …” (undefined instead of 2027-04-01); the production condition
  *      dropped from its start warning → red: “production default”
+ *   S3 the default day back to production only (`nodeEnv === 'production'` in loadConfig()) → red: “app mass
+ *      deletion asks …” (“outside production the default day applies too”); the empty value back into the
+ *      start warning → red: “request signing …” (“operation without NODE_ENV=production …”)
  *   T  (17.12.2026) PG_LOCK_MS dropped from STALE in config.ts → red: “a pool knob that is no longer read …”
  *      (not named); PG_LOCK_MS read again with a range check → red: the same (the start stops on "abc")
  */
@@ -37,7 +40,9 @@ const ROOT = path.join(__dirname, '..', '..');
 const _req = require('../helpers/sources').buildAndRequire();
 const { startWarnings, loadConfig } = _req('src/infra/config.js');
 
-/** Start the server and wait for its end — at most `ms`, then it counts as running. */
+/** Start the server and wait for its end — at most `ms`, then it counts as running.
+ * @param {Record<string, string | undefined>} env
+ */
 function start(env, ms = 20000) {
   return new Promise(done => {
     const srv = spawn(process.execPath, [path.join(ROOT, 'dist', 'server.js')], {
@@ -109,12 +114,14 @@ test('HSTS_MAX_AGE=0 in production: exactly one warning', () => {
 });
 
 test('request signing and app mass deletion: a warning until decided, none once set', () => {
-  const about = (env, name) => startWarnings({ ...DECIDED, ...env }).filter(x => x.includes(name));
+  /** @param {Record<string, string | undefined>} env @param {string} name */
+  const about = (env, name) =>
+    startWarnings({ ...DECIDED, ...env }).filter((/** @type {string} */ x) => x.includes(name));
   assert.deepEqual(about({ REQUEST_PROOF_REQUIRED_FROM: '' }, 'REQUEST_PROOF_REQUIRED_FROM'), [], 'production default');
-  assert.equal(
-    about({ REQUEST_PROOF_REQUIRED_FROM: '', NODE_ENV: '' }, 'REQUEST_PROOF_REQUIRED_FROM').length,
-    1,
-    'operation without NODE_ENV=production has no default day',
+  assert.deepEqual(
+    about({ REQUEST_PROOF_REQUIRED_FROM: '', NODE_ENV: '' }, 'REQUEST_PROOF_REQUIRED_FROM'),
+    [],
+    'operation without NODE_ENV=production has the default day too',
   );
   assert.equal(about({ REQUEST_PROOF_REQUIRED_FROM: 'off' }, 'REQUEST_PROOF_REQUIRED_FROM').length, 1);
   assert.deepEqual(about({}, 'REQUEST_PROOF_REQUIRED_FROM'), []);
@@ -134,14 +141,21 @@ test('app mass deletion asks for the proof from a default day; `off` is never', 
   assert.equal(loadConfig(env).appDeletionStepUpFrom?.toISOString(), '2027-03-01T00:00:00.000Z');
   assert.equal(loadConfig({ ...env, APP_DELETION_STEP_UP_FROM: 'off' }).appDeletionStepUpFrom, null);
   assert.equal(loadConfig({ ...env, REQUEST_PROOF_REQUIRED_FROM: 'off' }).requestProofRequiredFrom, null);
-  assert.equal(loadConfig(env).requestProofRequiredFrom, null, 'outside production request signing stays opt-in');
+  assert.equal(
+    loadConfig({ ...env, NODE_ENV: 'development' }).requestProofRequiredFrom?.toISOString(),
+    '2027-04-01T00:00:00.000Z',
+    'outside production the default day applies too',
+  );
+  assert.equal(loadConfig({ ...env, NODE_ENV: 'test' }).requestProofRequiredFrom, null, 'tests stay opt-in');
   const production = { ...env, NODE_ENV: 'production' };
   assert.equal(loadConfig(production).requestProofRequiredFrom?.toISOString(), '2027-04-01T00:00:00.000Z');
   assert.equal(loadConfig({ ...production, REQUEST_PROOF_REQUIRED_FROM: 'off' }).requestProofRequiredFrom, null);
 });
 
 test('remote database without verified TLS: warning', () => {
-  const tls = env => startWarnings({ NODE_ENV: 'production', ...env }).filter(x => x.startsWith('[database]'));
+  /** @param {Record<string, string | undefined>} env */
+  const tls = env =>
+    startWarnings({ NODE_ENV: 'production', ...env }).filter((/** @type {string} */ x) => x.startsWith('[database]'));
   assert.equal(tls({ PGHOST: 'db.example.org' }).length, 1);
   assert.equal(tls({ DATABASE_URL: 'postgres://u:p@db.example.org/x?sslmode=require' }).length, 1);
   assert.deepEqual(tls({ PGHOST: 'db.example.org', PGSSLMODE: 'verify-full' }), []);

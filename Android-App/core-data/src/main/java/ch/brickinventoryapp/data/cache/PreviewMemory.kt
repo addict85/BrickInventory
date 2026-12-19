@@ -2,11 +2,11 @@ package ch.brickinventoryapp.data.cache
 
 import android.content.Context
 import ch.brickinventoryapp.dataapi.device.PreviewStore
-import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.security.StoreCipher
 import ch.brickinventoryapp.security.StoreKey
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
+import java.util.concurrent.atomic.AtomicLong
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 import javax.inject.Inject
@@ -50,10 +50,16 @@ public class PreviewMemory(
 
         /**
          * Timestamp for speculatively fetched images, shortly after the epoch: cleanup removes the oldest
-         * first, and a warmed image should go before one that was really viewed. If it is viewed later, the
-         * tap in NetworkModule gives it a real stamp (rewritten from the network, or [touch] on a cache hit).
+         * first, and a warmed image should go before one that was really viewed. It is never fresh: viewed
+         * later, the tap in NetworkModule fetches it again and so gives it a real stamp.
          */
         private const val SPECULATIVE_TIME = 1000L
+
+        /**
+         * How long a stored thumbnail answers without asking the server (PreviewCacheInterceptor). A day: an
+         * image changed on the server shows by the next day at the latest, and a wall of tiles needs no requests.
+         */
+        public const val FRESH_MS: Long = 24L * 60 * 60 * 1000
 
         /** Only thumbnails. The full resolution does not belong here — see [isPreview]. */
         private const val PREVIEW_FEATURE = "thumb"
@@ -68,6 +74,12 @@ public class PreviewMemory(
         runCatching { basis.listFiles()?.filter { it.name != ENCRYPTED }?.forEach { it.deleteRecursively() } }
         File(basis, ENCRYPTED).also { it.mkdirs() }
     }
+
+    /**
+     * Bytes on disk, counted once on first use and then kept by every write and delete: listing ten thousand files
+     * per stored image cost more than the image. Cleanup recounts when it runs, so drift cannot last.
+     */
+    private val size: AtomicLong by lazy { AtomicLong(runCatching { folder.listFiles()?.sumOf { it.length() } ?: 0L }.getOrDefault(0L)) }
 
     /** Purpose and file name as AAD: a file under a foreign name does not count as this image. */
     private fun binding(file: File) = "vorschau/${file.name}"
@@ -95,6 +107,10 @@ public class PreviewMemory(
      */
     public fun has(address: String): Boolean = file(address).let { it.isFile && it.length() > 0 }
 
+    /** Written (or really viewed, not prewarmed) within [FRESH_MS] before [now]. */
+    public fun fresh(address: String, now: Long): Boolean =
+        file(address).let { it.isFile && it.length() > 0 && now - it.lastModified() in 0 until FRESH_MS }
+
     /**
      * The stored bytes — or null if they do not exist. An unreadable file
      * (different key, changed) is deleted, otherwise it would count as present when warming.
@@ -104,7 +120,10 @@ public class PreviewMemory(
         if (!f.isFile || f.length() == 0L) return null
         val raw = runCatching { f.readBytes() }.getOrNull() ?: return null
         return cipher.decrypt(raw, binding(f)) ?: run {
-            f.delete()
+            // Counted before the delete: a first count afterwards would subtract the file twice.
+            val counter = size
+            val gone = f.length()
+            if (f.delete()) counter.addAndGet(-gone)
             null
         }
     }
@@ -116,47 +135,49 @@ public class PreviewMemory(
     public fun write(address: String, bytes: ByteArray, speculative: Boolean = false) {
         if (bytes.isEmpty()) return
         runCatching {
+            val counter = size
             val target = file(address)
             val temp = File(folder, "${target.name}.tmp")
             temp.writeBytes(cipher.encrypt(bytes, binding(target)))
+            val before = target.length()
             if (!temp.renameTo(target)) {
                 temp.delete()
-            } // Prewarmed entries age at once; the reason is at SPECULATIVE_TIME.
-            else if (speculative) target.setLastModified(SPECULATIVE_TIME)
+                return@runCatching
+            }
+            counter.addAndGet(target.length() - before)
+            // Prewarmed entries age at once; the reason is at SPECULATIVE_TIME.
+            if (speculative) target.setLastModified(SPECULATIVE_TIME)
         }
-        cleanupIfNeeded()
+        if (size.get() > MAX_BYTES) cleanup()
     }
 
-    /** Viewed again without new bytes: only the stamp moves, so cleanup keeps it as recently used. */
-    public fun touch(address: String) {
-        runCatching { file(address).setLastModified(Clock.System.now()) }
-    }
-
-    /** How much lies here? For the display in the settings. */
-    override fun occupied(): Long =
-        runCatching { folder.listFiles()?.sumOf { it.length() } ?: 0L }.getOrDefault(0L)
+    /** How much lies here? For the settings and the prewarmer's limit, without touching the disk. */
+    override fun occupied(): Long = size.get()
 
     /** Throw everything away — for the button in the settings. */
     override fun clearAll() {
         runCatching { folder.listFiles()?.forEach { it.delete() } }
+        size.set(runCatching { folder.listFiles()?.sumOf { it.length() } ?: 0L }.getOrDefault(0L))
     }
 
     /**
-     * Above the limit? Then throw away the oldest — by the last modification, because
-     * many file systems no longer keep the access time. What is needed regularly
-     * gets rewritten anyway.
+     * Over the limit: throw away the oldest — by the last modification, because many file systems no longer keep
+     * the access time. The only place that lists the folder after the first count; it also recounts.
      */
-    private fun cleanupIfNeeded() {
+    @Synchronized
+    private fun cleanup() {
         runCatching {
             val files = folder.listFiles()?.toList() ?: return
             var sum = files.sumOf { it.length() }
-            if (sum <= MAX_BYTES) return
-            val target = (MAX_BYTES * TARGET_SHARE).toLong()
-            for (f in files.sortedBy { it.lastModified() }) {
-                if (sum <= target) break
-                val large = f.length()
-                if (f.delete()) sum -= large
+            if (sum > MAX_BYTES) {
+                val target = (MAX_BYTES * TARGET_SHARE).toLong()
+                for (f in files.sortedBy { it.lastModified() }) {
+                    if (sum <= target) break
+                    val large = f.length()
+                    if (f.delete()) sum -= large
+                }
             }
+            size.set(sum)
         }
     }
 }

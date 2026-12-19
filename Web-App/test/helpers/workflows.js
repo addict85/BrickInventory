@@ -21,29 +21,40 @@ function workflow(file) {
   return YAML.parse(fs.readFileSync(full, 'utf8'));
 }
 
-/** The trigger map; YAML 1.1 readers turned `on` into true, this one keeps it. */
+/** The trigger map; YAML 1.1 readers turned `on` into true, this one keeps it. @param {Record<string, any>} wf */
 const triggers = wf => wf.on;
 
-/** @returns {any} the job `id` of a workflow */
+/** @returns {any} the job `id` of a workflow
+ * @param {string} file
+ * @param {string} id
+ */
 function job(file, id) {
   const j = workflow(file).jobs?.[id];
   assert.ok(j, `job ${id} is missing in ${file}`);
   return j;
 }
 
-/** A step by name or id. */
+/** A step by name or id.
+ * @param {{ steps?: Record<string, any>[] }} j  a job of the parsed workflow
+ * @param {string} nameOrId
+ * @returns {Record<string, any>}
+ */
 function step(j, nameOrId) {
   const s = (j.steps ?? []).find(x => x.name === nameOrId || x.id === nameOrId);
   assert.ok(s, `step “${nameOrId}” not found`);
   return s;
 }
 
-/** The scripts a step's `run` calls (`bash …/.github/scripts/x.sh`), as paths relative to .github/scripts. */
+/** The scripts a step's `run` calls (`bash …/.github/scripts/x.sh`), as paths relative to .github/scripts.
+ * @param {{ run?: string }} s
+ */
 function scriptsOf(s) {
   return [...String(s.run ?? '').matchAll(/\.github\/scripts\/([\w/.-]+\.sh)/g)].map(m => m[1]);
 }
 
-/** A scratch folder removed after the test. */
+/** A scratch folder removed after the test.
+ * @param {import('node:test').TestContext} t
+ */
 function scratch(t, prefix = 'ci-') {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -82,6 +93,7 @@ function runScript(t, rel, { cwd, env = {}, args = [], bin } = {}) {
       .filter(Boolean)
       .map(line => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]),
   );
+  /** @param {string} f */
   const read = f => (fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '');
   return {
     status: r.status,
@@ -94,7 +106,10 @@ function runScript(t, rel, { cwd, env = {}, args = [], bin } = {}) {
   };
 }
 
-/** A folder with executable stand-ins: { name: bash body }. */
+/** A folder with executable stand-ins: { name: bash body }.
+ * @param {import('node:test').TestContext} t
+ * @param {Record<string, string>} scripts
+ */
 function fakeBin(t, scripts) {
   const bin = scratch(t, 'ci-bin-');
   for (const [name, body] of Object.entries(scripts))
@@ -105,6 +120,8 @@ function fakeBin(t, scripts) {
 /**
  * A `gh` stand-in that answers by substring of its arguments: { pattern: output }. Unknown calls
  * exit 9, so a script asking something unforeseen fails loudly.
+ * @param {import('node:test').TestContext} t
+ * @param {Record<string, unknown>} answers
  */
 function ghAnswering(t, answers) {
   const rules = Object.entries(answers)

@@ -46,6 +46,7 @@ test('no password oracle at a login with a second factor', { concurrency: 1 }, a
   const names = ['factor', 'plain', 'lock'].map(n => `or_${n}_${P}`);
   const UNKNOWN = `or_niemand_${P}`;
   await db.run('DELETE FROM users WHERE username = ANY($1)', [names]);
+  /** User ids, as the database returns them. @type {number[]} */
   const ids = [];
   for (const n of names)
     ids.push(
@@ -68,6 +69,7 @@ test('no password oracle at a login with a second factor', { concurrency: 1 }, a
     assert.ok(Array.isArray(await zf.confirmSetup(uid, await totp(uid, 0))), 'Precondition: factor active');
   }
   const anonymous = testServer(_req, { t }).base;
+  /** @param {string} username @param {string} password @param {string} [code] */
   const login = async (username, password, code) => {
     const r = await fetch(`${anonymous}/api/v2/auth/login`, {
       method: 'POST',
@@ -115,6 +117,7 @@ test('no password oracle at a login with a second factor', { concurrency: 1 }, a
   });
 
   await t.test('the lock does not tell a right password from a wrong one', async () => {
+    /** @param {string} password */
     const locksAfter = async password => {
       await counters();
       for (let i = 0; i < 5; i++) await login(names[2], password);
@@ -139,7 +142,10 @@ test('no password oracle at a login with a second factor', { concurrency: 1 }, a
   });
 });
 
-/** A code of the step `offset` steps away. */
+/** A code of the step `offset` steps away.
+ * @param {number} uid
+ * @param {number} offset
+ */
 async function totp(uid, offset) {
   const r = await db.get('SELECT secret FROM second_factor WHERE user_id = $1', [uid]);
   return zf.hotp(zf.fromBase32(decrypt(r.secret, zf.secondFactorContext(uid))), zf.timeStep(Date.now()) + offset);

@@ -21,24 +21,30 @@ const { patternHousehold } = require('./inventory');
 const { newShare, sha, CODE } = require('./guest');
 const { AXE_RUN, LAYOUT, tabCheck } = require('./layout-measurement');
 
+/** Width, height and mobile emulation per device. @type {Record<'calculator' | 'phone', [number, number, boolean]>} */
 const DEVICES = { calculator: [1280, 900, false], phone: [390, 844, true] };
 const ALL_VIEWS = ['sets', 'parts', 'minifigs', 'wanted', 'finances'];
 
+/** @param {string} sel */
 const click = sel => `document.querySelector(${JSON.stringify(sel)})?.click(); true`;
+/** @param {string} id */
 const visible = id => `!!document.getElementById('${id}') && !document.getElementById('${id}').closest('[hidden]')`;
 /** The page loads the active design only; whoever sets data-theme needs the others' styles too. */
 const LOAD_DESIGNS = `(() => { const v = document.getElementById('theme-styles');
   return Promise.all([...v.content.querySelectorAll('link')].map(l => new Promise(r => {
     l.onload = l.onerror = r; v.before(document.adoptNode(l)); }))).then(() => true); })()`;
 
-/** Registers the test for one design (as theme-boot.js names it) and one device. */
+/** Registers the test for one design (as theme-boot.js names it) and one device.
+ * @param {string} design
+ * @param {'calculator' | 'phone'} device
+ */
 function checkShareUi(design, device) {
   test(`guest page ${design}, ${device}: axe and layout`, { concurrency: 1, timeout: 600_000 }, async t => {
     let owner = 0;
     const app = await startApp(t, {
       // An account name: 'farbfaecher' with 'calculator' and a long pid passed the 32 characters.
       name: `sui_${design}_${device[0]}_${process.pid}`,
-      holding: async (db, uid) => {
+      holding: async (/** @type {import('./db').TestDb} */ db, /** @type {number} */ uid) => {
         owner = uid;
         await patternHousehold(db, uid);
       },
@@ -66,9 +72,12 @@ function checkShareUi(design, device) {
       await until(`document.readyState === 'complete' && !!document.getElementById('theme-styles')`, 'guest page');
       await b.evaluate(LOAD_DESIGNS);
     };
-    /** Measures the page as it stands, light and dark, and the keyboard once. */
+    /** Measures the page as it stands, light and dark, and the keyboard once.
+     * @param {string} name
+     */
     const measure = async name => {
       await settle();
+      /** @type {string[]} */
       const findings = [];
       for (const dark of [false, true]) {
         await b.evaluate(

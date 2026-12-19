@@ -42,12 +42,13 @@ test('ended sessions stay ended, even when written back', { concurrency: 1 }, as
 
   for (const n of NAMES) await db.run('DELETE FROM users WHERE username = $1', [n]);
   const hash = await bcrypt.hash(PW, 4);
+  /** @type {Record<string, number>} */
   const id = {};
-  for (const [n, admin] of [
+  for (const [n, admin] of /** @type {[string, boolean][]} */ ([
     ['sv_chef', true],
     ['sv_second', true],
     ['sv_nutzer', false],
-  ])
+  ]))
     id[n] = (
       await db.get(
         'INSERT INTO users (username,password_hash,is_admin,email_verified) VALUES ($1,$2,$3,true) RETURNING id',
@@ -56,6 +57,7 @@ test('ended sessions stay ended, even when written back', { concurrency: 1 }, as
     ).id;
   // Admins need a code generator; login and confirmation each take a recovery code.
   const { adminWithFactor } = require('../helpers/admin');
+  /** @type {Record<string, string[]>} */
   const codes = {
     sv_chef: await adminWithFactor(_req, id.sv_chef),
     sv_second: await adminWithFactor(_req, id.sv_second),
@@ -81,8 +83,10 @@ test('ended sessions stay ended, even when written back', { concurrency: 1 }, as
   const srv = app.listen(0);
   const basis = `http://localhost:${srv.address().port}`;
 
+  /** @param {string} path @param {string | null} cookie */
   const callFn = (path, cookie, o = {}) =>
     fetch(basis + path, { ...o, headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}) } });
+  /** @param {string} name */
   const signIn = async name => {
     const r = await callFn('/api/v2/auth/login', null, {
       method: 'POST',
@@ -92,17 +96,21 @@ test('ended sessions stay ended, even when written back', { concurrency: 1 }, as
     return (r.headers.get('set-cookie') || '').split(';')[0];
   };
   // The table holds the hash of the id from the cookie (src/account/session/sessionStore.ts).
+  /** @param {string} cookie */
   const sid = cookie =>
     _req('src/account/session/sessionStore.js').sessionDigest(
       decodeURIComponent(cookie.split('=')[1]).slice(2).split('.')[0],
     );
+  /** @param {string} cookie */
   const row = async cookie => db.get('SELECT sid, sess, expire FROM user_sessions WHERE sid = $1', [sid(cookie)]);
   // What a request does that began before the deletion and saves afterwards.
+  /** @param {{ sid: unknown; sess: unknown; expire: unknown; }} row */
   const writeBack = row =>
     db.run(
       'INSERT INTO user_sessions (sid, sess, expire) VALUES ($1,$2,$3) ON CONFLICT (sid) DO UPDATE SET sess = EXCLUDED.sess',
       [row.sid, row.sess, row.expire],
     );
+  /** @param {string} cookie */
   const signedIn = async cookie => (await (await callFn('/api/v2/auth/me', cookie)).json()).loggedIn === true;
 
   try {

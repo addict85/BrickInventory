@@ -17,11 +17,17 @@ const { routes } = _req('src/contract/vouchers.js');
 const create = routes['POST /api/v2/vouchers'].input;
 const changeIt = routes['PUT /api/v2/vouchers/:id'].input;
 
-/** The code with which the contract rejects (as the contract router reads it). */
+/** The code with which the contract rejects (as the contract router reads it).
+ * @param {import('zod').ZodType} schema
+ * @param {unknown} body
+ */
 function code(schema, body) {
   const r = schema.safeParse(body);
   if (r.success) return null;
-  return r.error.issues[0]?.params?.error?.code ?? r.error.issues[0]?.code;
+  const first = /** @type {{ code?: string, params?: { error?: { code?: string } } } | undefined} */ (
+    r.error.issues[0]
+  );
+  return first?.params?.error?.code ?? first?.code;
 }
 
 test('number, PIN and currency arrive in the domain format', () => {

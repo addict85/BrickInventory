@@ -31,6 +31,7 @@ test('the building block creates the markup the stylesheets expect', async () =>
     style.textContent = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'styles.css'), 'utf8');
     d.head.append(style);
     d.body.append(host);
+    /** @param {string} sel */
     const display = sel => w.getComputedStyle(host.querySelector(sel)).display;
     assert.equal(display('.dr'), 'flex', 'styles.css does not lay out the detail row');
     assert.equal(w.getComputedStyle(host.querySelector('.skeleton-row')).height, '12px', 'no skeleton row style');

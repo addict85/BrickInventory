@@ -1,10 +1,10 @@
 /**
- * An administrator creates an account with the login alone (no password again,
+ * An administrator creates an account with session and admin proof (admin-step-up-db,
  * docs/SICHERHEIT.md), the log records it, and “false” as a string yields no administrator.
  *
  * Counter-checks (measured on 28.10.2026):
- *   A  (26.11.2026) a password check back into POST /users → red: “an account
- *      without admin password …” (400 instead of 200)
+ *   A  the session guard removed from POST /users → red: “an account only with a session …”
+ *      (200 instead of 401 for the anonymous call)
  *   B  back to `isAdmin ? 1 : 0` instead of strictBool → red: “"false" creates no
  *      administrator”
  *   C  protokolliere(…, 'account_created') removed → red: “the log …”
@@ -57,24 +57,31 @@ test('create account', { concurrency: 1 }, async t => {
     await db.run('DELETE FROM users WHERE username = ANY($1)', [[CHEF, ...NEW]]);
     await db.pool.end().catch(() => {});
   });
+  /** @param {string} route @param {unknown} body @param {string} [cookie] */
   const callFn = async (route, body, cookie) => {
     const r = await fetch(basis + route, {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}) },
       body: JSON.stringify(body),
     });
-    return { status: r.status, cookie: r.headers.get('set-cookie'), body: await r.json().catch(() => null) };
+    return {
+      status: r.status,
+      cookie: r.headers.get('set-cookie'),
+      body: await r.json().catch(() => /** @type {null} */ (null)),
+    };
   };
   const a = await callFn(AUTH + '/login', { username: CHEF, password: PASS, without_token: true });
   assert.equal(a.status, 200, JSON.stringify(a.body));
   const cookie = (a.cookie ?? assert.fail('no session cookie')).split(';')[0];
+  /** @param {string} n */
   const account = n => db.get('SELECT id, is_admin FROM users WHERE username = $1', [n]);
 
-  await t.test('an account without admin password, but not without a session', async () => {
+  await t.test('an account only with a session and the admin proof (admin-step-up-db)', async () => {
     const anonymous = await callFn(AUTH + '/users', { username: NEW[0], password: 'einPasswort123' });
     assert.equal(anonymous.status, 401, JSON.stringify(anonymous.body));
     assert.equal(await account(NEW[0]), undefined, 'created without a session');
-    const r = await callFn(AUTH + '/users', { username: NEW[0], password: 'einPasswort123' }, cookie);
+    const body = { username: NEW[0], password: 'einPasswort123', admin_password: PASS };
+    const r = await callFn(AUTH + '/users', body, cookie);
     assert.equal(r.status, 200, JSON.stringify(r.body));
     assert.ok(await account(NEW[0]), 'the account exists');
   });

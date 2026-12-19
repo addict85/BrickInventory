@@ -28,13 +28,19 @@ const _req = require('../helpers/sources').buildAndRequire();
 const { CONTRACT, AREAS } = _req('src/contract/index.js');
 const { openapi } = _req('src/contract/openapi.js');
 
-/** Method and full path of every route of a router, also in mounted routers. */
+/** Method and full path of every route of a router, also in mounted routers.
+ * @param {{ stack: { route?: { path: string, methods: object }, handle?: { stack?: unknown } }[] }} router
+ * @param {string} basis
+ * @returns {string[]}
+ */
 function routesOf(router, basis) {
+  /** @type {string[]} */
   const out = [];
   for (const layer of router.stack) {
     if (layer.route)
       for (const m of Object.keys(layer.route.methods)) out.push(`${m.toUpperCase()} ${basis}${layer.route.path}`);
-    else if (layer.handle?.stack) out.push(...routesOf(layer.handle, basis));
+    else if (layer.handle?.stack)
+      out.push(...routesOf(/** @type {Parameters<typeof routesOf>[0]} */ (layer.handle), basis));
   }
   return out;
 }
@@ -71,6 +77,7 @@ test('no key twice', () => {
 test('every long list takes pages', () => {
   // A list without pages grows with the stock; `small` says that it does not.
   const o = openapi();
+  /** @param {JsonSchema | undefined} s @returns {JsonSchema | undefined} */
   const schema = s => (s?.$ref ? o.components.schemas[s.$ref.split('/').pop()] : s);
   const without = [],
     limit = [];
@@ -79,15 +86,17 @@ test('every long list takes pages', () => {
     if (!get) continue;
     const response = schema(get.responses[200].content['application/json']?.schema);
     const listen = Object.values(response?.properties ?? {}).filter(v => schema(v)?.type === 'array');
-    const names = (get.parameters ?? []).map(x => x.name);
+    const names = (get.parameters ?? []).map((/** @type {{ name: unknown }} */ x) => x.name);
     if (listen.length && !get['x-small'] && !names.includes('page_size')) without.push(p);
-    if ((get.parameters ?? []).some(x => x.name === 'limit' && !x.deprecated)) limit.push(p);
+    if ((get.parameters ?? []).some((/** @type {JsonSchema} */ x) => x.name === 'limit' && !x.deprecated))
+      limit.push(p);
   }
   assert.deepEqual(without, []);
   assert.deepEqual(limit, [], 'The page size is called page_size; limit is only deprecated');
 });
 
 /** The contract file of each area key (the keys are tags in openapi-v2.json). */
+/** @type {Record<string, string>} */
 const CONTRACT_FILE = {
   base: 'base',
   shared: 'shared',
@@ -118,10 +127,14 @@ function filePerSchema() {
   return file;
 }
 
-/** Fields of the response schemas (everything a 200 reaches), per contract file: how many, optional, nullable. */
+/** An OpenAPI schema object or any node of the document: JSON of arbitrary shape. @typedef {Record<string, any>} JsonSchema */
+
+/** Fields of the response schemas (everything a 200 reaches), per contract file: how many, optional, nullable.
+ * @param {JsonSchema} o */
 function responseFields(o) {
   const S = o.components.schemas;
   const reached = new Set();
+  /** @param {JsonSchema | null | undefined} s */
   const sequence = s => {
     if (!s || typeof s !== 'object') return;
     if (s.$ref) {
@@ -134,14 +147,17 @@ function responseFields(o) {
     for (const v of Object.values(s)) sequence(v);
   };
   for (const ops of Object.values(o.paths)) for (const op of Object.values(ops)) sequence(op.responses?.['200']);
+  /** @param {JsonSchema | null | undefined} s @returns {boolean} */
   const nullable = s =>
     !!s && (s.type === 'null' || (Array.isArray(s.type) && s.type.includes('null')) || (s.anyOf ?? []).some(nullable));
   const file = filePerSchema();
+  /** @type {Record<string, { fields: number, free: number, nullable: number }>} */
   const per = {};
   for (const n of reached) {
     const d = file.get(n) ?? '?';
     per[d] ??= { fields: 0, free: 0, nullable: 0 };
     const row = per[d];
+    /** @param {JsonSchema | null | undefined} s */
     const count = s => {
       if (!s || typeof s !== 'object' || s.$ref) return;
       const required = new Set(s.required ?? []);
@@ -164,6 +180,7 @@ test('response fields are required where the server always delivers them: option
   // optional 719 → 329 (41.6 % → 22.7 %), nullable 700 → 484. The money the server now computes
   // for the clients (purchase_total, tile_*, average_price, day_change, the set detail's pnl_amount)
   // is null where unknown.
+  /** @type {Record<string, { free: number, nullable: number }>} */
   const LIMIT = {
     inventory: { free: 10, nullable: 13 },
     // +1 free: Health.release, missing from servers before 1.0.0; the login page and the app read it.
@@ -192,7 +209,8 @@ test('response fields are required where the server always delivers them: option
     // +1 nullable: PdfState.missingImages, typed Int? instead of z.unknown().
     // +2 free, +1 nullable: the CSV import's preview and skipped_rows, sent only for `check`; a preview
     // error without a line number has row null.
-    sets: { free: 41, nullable: 65 },
+    // +1 each: SetsResponse.next_cursor, sent only for a keyset page and null on the last one.
+    sets: { free: 42, nullable: 66 },
     // +1 each: PartsResponse.next_cursor, sent only for a keyset page and null on the last one.
     parts: { free: 10, nullable: 21 },
     // +1 nullable: JobsResponse.db is typed now, its csv_cache.last_sync is null before the first sync.

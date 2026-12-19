@@ -9,10 +9,14 @@ const assert = require('node:assert/strict');
 const express = require('express');
 const http = require('node:http');
 
+/**
+ * @param {import('express').Express} app
+ * @param {string} path
+ */
 function probe(app, path) {
   return new Promise(resolve => {
     const srv = app.listen(0, () => {
-      const req = http.get({ port: srv.address().port, path: path, timeout: 800 }, res => {
+      const req = http.get({ port: require('../helpers/server').portOf(srv), path: path, timeout: 800 }, res => {
         res.resume();
         res.on('end', () => {
           srv.close();
@@ -44,7 +48,14 @@ function app() {
   });
   a.use('/api', r);
   a.use('/mw', m);
-  a.use((err, _req, res, _next) => res.status(500).json({ error: err.message }));
+  a.use(
+    (
+      /** @type {{ message: unknown }} */ err,
+      /** @type {import('express').Request} */ _req,
+      /** @type {import('express').Response} */ res,
+      /** @type {import('express').NextFunction} */ _next,
+    ) => res.status(500).json({ error: err.message }),
+  );
   return a;
 }
 

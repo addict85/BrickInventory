@@ -250,11 +250,16 @@ private fun SetDeleteConfirm(set: SetView, onConfirm: () -> Unit, onCancel: () -
     )
 }
 
-/** The same header as in catalog, watchlist and parts (DetailTopAppBar), with the delete button. */
+/**
+ * The same header as in catalog, watchlist and parts (DetailTopAppBar). Deleting sits in the overflow menu:
+ * as the only icon in the bar it was the most prominent action of a page that is mostly read.
+ */
 @Composable
 private fun SetDetailTopBar(title: String, onBack: () -> Unit, onDelete: () -> Unit) {
     val accent = LocalAccentSurfaces.current
     val haptics = LocalHapticFeedback.current
+    var open by rememberSaveable { mutableStateOf(false) }
+    val description = stringResource(R.string.set_detail_menu_cd, title)
     DetailTopAppBar(
         title = title,
         onBack = onBack,
@@ -265,15 +270,23 @@ private fun SetDetailTopBar(title: String, onBack: () -> Unit, onDelete: () -> U
             actionIconContentColor = accent.onDetailBar,
         ),
         actions = {
-            // No move button: moving happens via the purchase price, row by row —
+            // No move entry: moving happens via the purchase price, row by row —
             // a set with three entries is three purchases that can belong to different
             // children. The server enforces the same (move without acquisition_ids: 400).
-            WithTooltip(stringResource(R.string.cd_set_delete, title)) {
-                IconButton(onClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    onDelete()
-                }) {
-                    Icon(Icons.Default.Delete, stringResource(R.string.cd_set_delete, title))
+            Box {
+                WithTooltip(description) {
+                    IconButton(onClick = { open = true }) { Icon(Icons.Default.MoreVert, description) }
+                }
+                DropdownMenu(open, { open = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.cd_set_delete, title)) },
+                        leadingIcon = { Icon(Icons.Default.Delete, null) },
+                        onClick = {
+                            open = false
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onDelete()
+                        },
+                    )
                 }
             }
         },

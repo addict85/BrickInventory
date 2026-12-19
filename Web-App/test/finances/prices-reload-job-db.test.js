@@ -32,6 +32,7 @@ const { buildAndRequire, asAccount } = require('../helpers/sources');
 const _req = buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
 
+/** @param {number} n */
 const set = n => ({ kind: 'set', number: `${n}-1`, condition: 'N' });
 
 test('fetch missing prices: one job per account and currency', { concurrency: 1 }, async t => {
@@ -42,7 +43,7 @@ test('fetch missing prices: one job per account and currency', { concurrency: 1 
   const uid = (await db.get(`INSERT INTO users (username, password_hash) VALUES ($1, 'x') RETURNING id`, [NAME])).id;
   const D_ = _req('src/jobQueue/service.js');
   const { rememberPricesBefore } = _req('src/finances/priceItems.js');
-  const D = { ...D_, rememberPricesBefore: n => asAccount(uid, () => rememberPricesBefore(n)) };
+  const D = { ...D_, rememberPricesBefore: (/** @type {number} */ n) => asAccount(uid, () => rememberPricesBefore(n)) };
   const repo = require('../helpers/sources').testArea('jobQueue').jobs;
   const { createWorker } = _req('jobs/jobWorker.js');
   const clear = () => db.run(`DELETE FROM jobs WHERE type = 'price_refresh'`);
@@ -70,7 +71,7 @@ test('fetch missing prices: one job per account and currency', { concurrency: 1 
     await D.rememberPricesBefore({ user_id: uid, currency: 'EUR', items: [set(9)] });
     const row = await lines();
     assert.deepEqual(
-      row.map(x => [x.currency, x.status, x.items.map(p => p.number)]),
+      row.map(x => [x.currency, x.status, x.items.map((/** @type {{ number: unknown }} */ p) => p.number)]),
       [
         ['CHF', 'pending', ['1-1', '2-1', '3-1']],
         ['EUR', 'pending', ['9-1']],
@@ -80,6 +81,7 @@ test('fetch missing prices: one job per account and currency', { concurrency: 1 
 
   await t.test('at most 2000 items, the older ones first', async () => {
     await clear();
+    /** @param {number} from @param {number} n */
     const many = (from, n) => Array.from({ length: n }, (_, i) => set(from + i));
     await D.rememberPricesBefore({ user_id: uid, currency: 'CHF', items: many(0, 1500) });
     await D.rememberPricesBefore({ user_id: uid, currency: 'CHF', items: many(1000, 1500) });
@@ -119,9 +121,9 @@ test('fetch missing prices: one job per account and currency', { concurrency: 1 
   await t.test('the running one goes back while its follow-up job waiting', async () => {
     const until = new Date(Date.now() + 6 * 3600_000);
     for (const back of [
-      a => D.moved(a, until, 'BrickLink-Tageskontingent erschöpft', false),
-      a => D.failed(a, 'Quelle weg'),
-      a => repo.giveBack(a),
+      (/** @type {unknown} */ a) => D.moved(a, until, 'BrickLink-Tageskontingent erschöpft', false),
+      (/** @type {unknown} */ a) => D.failed(a, 'Quelle weg'),
+      (/** @type {unknown} */ a) => repo.giveBack(a),
     ]) {
       await clear();
       await D.rememberPricesBefore({ user_id: uid, currency: 'CHF', items: [set(1)] });
@@ -159,10 +161,11 @@ test('fetch missing prices: one job per account and currency', { concurrency: 1 
     await clear();
     const id = await D.rememberPricesBefore({ user_id: uid, currency: 'CHF', items: [set(1)] });
     const state = () => db.get('SELECT progress FROM jobs WHERE id = $1', [id]).then(r => r.progress);
+    /** @type {unknown[]} */
     const seen = [];
     const w = createWorker(require('../helpers/sources').testServices().jobQueue, {
       price_refresh: {
-        run: async (_n, k) => {
+        run: async (/** @type {unknown} */ _n, /** @type {{ progress: (p: unknown) => Promise<unknown> }} */ k) => {
           await k.progress({ done: 5.532, total: 8 });
           seen.push(await state());
           // BigInt cannot be written as JSON: this one report fails.

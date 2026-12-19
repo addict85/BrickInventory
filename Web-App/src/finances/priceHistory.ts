@@ -254,7 +254,7 @@ async function priceNumbersForMinifig(
   uid: number | number[],
   figNumber: string,
 ): Promise<string[]> {
-  const bl = await k.catalog.blNumberOf('fig', figNumber, uid);
+  const bl = await k.bricklink.blNumberOf('fig', figNumber, uid);
   return [...new Set([figNumber, ...(bl ? [bl] : [])])];
 }
 

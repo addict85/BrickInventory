@@ -14,6 +14,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { create } = require('../../scripts/generate/contract-guest-routes.js');
 
+/** @param {...string} keys */
 const shape = (...keys) => ({ shape: Object.fromEntries(keys.map(k => [k, {}])) });
 
 test('a guest route maps the owner path with its placeholders and query fields', () => {

@@ -57,7 +57,7 @@ test('a missing file is 404; manifest and icons are served', { concurrency: 1 },
     assert.equal(manifest.display, 'standalone');
     const icons = [...manifest.icons, { src: touch[1], sizes: '180x180', purpose: 'any' }];
     assert.deepEqual(
-      manifest.icons.map(i => `${i.sizes} ${i.purpose}`),
+      manifest.icons.map((/** @type {{ sizes: string, purpose: string }} */ i) => `${i.sizes} ${i.purpose}`),
       ['192x192 any', '512x512 any', '512x512 maskable'],
     );
     for (const icon of icons) {

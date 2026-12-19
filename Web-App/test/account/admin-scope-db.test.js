@@ -27,7 +27,11 @@ const { adminWithFactor } = require('../helpers/admin');
 const { routeFor } = _req('src/contract/index.js');
 const { z } = require('zod');
 
-/** Does a key occur anywhere in the JSON? */
+/** Does a key occur anywhere in the JSON?
+ * @param {unknown} value
+ * @param {string} name
+ * @returns {unknown}
+ */
 const containsKey = (value, name) =>
   value &&
   typeof value === 'object' &&
@@ -47,6 +51,7 @@ test('admin tools reveal no owners', { concurrency: 1 }, async t => {
     SN = `9${P % 100000}-1`;
   const names = [`vbf_chef_${P}`, `vbf_fremd_${P}`];
   await db.run('DELETE FROM users WHERE username = ANY($1)', [names]);
+  /** User ids, as the database returns them. @type {number[]} */
   const ids = [];
   for (const [i, n] of names.entries())
     ids.push(
@@ -80,7 +85,8 @@ test('admin tools reveal no owners', { concurrency: 1 }, async t => {
     assert.equal(body.database.account_count, 1);
     assert.equal(containsKey(body, 'user_id'), false, JSON.stringify(body.database));
     assert.ok(
-      !JSON.stringify(body).includes(`"${ids[1]}"`) && !body.findings.some(f => f.code === 'no_account_holds_set'),
+      !JSON.stringify(body).includes(`"${ids[1]}"`) &&
+        !body.findings.some((/** @type {{ code: string; }} */ f) => f.code === 'no_account_holds_set'),
     );
   });
 
@@ -88,7 +94,7 @@ test('admin tools reveal no owners', { concurrency: 1 }, async t => {
     const r = await fetch(`${base}/api/v2/admin/job-queue?status=error`);
     const body = await r.json();
     assert.equal(r.status, 200, JSON.stringify(body));
-    const entryRow = body.jobs.find(a => a.id === String(job));
+    const entryRow = body.jobs.find((/** @type {{ id: string; }} */ a) => a.id === String(job));
     assert.ok(entryRow, 'Precondition: the job is in the list');
     assert.equal(entryRow.set_number, SN);
     assert.equal(containsKey(body, 'user_id'), false, JSON.stringify(entryRow));

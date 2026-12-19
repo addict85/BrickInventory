@@ -40,6 +40,7 @@ test('import, storage locations, foreign currency and catalog on the server', {
   const NAME = `r16s_${process.pid}`,
     KIND = `${NAME}_kind`;
   await db.run('DELETE FROM users WHERE username = ANY($1)', [[NAME, KIND]]);
+  /** @param {string} n */
   const fresh = async n =>
     (
       await db.get(
@@ -57,6 +58,9 @@ test('import, storage locations, foreign currency and catalog on the server', {
     await db.pool.end().catch(() => {});
   });
   const { base } = testServer(_req, { session: { userId: uid, username: NAME }, t });
+  /** @param {string} path
+   * @param {{ language?: string, headers?: Record<string, string>, method?: string, body?: FormData }} [o]
+   */
   const hole = async (path, o = {}) => {
     const r = await fetch(`${base}/api/v2${path}`, {
       ...o,
@@ -106,10 +110,13 @@ test('import, storage locations, foreign currency and catalog on the server', {
     await holdsSet(db, uid, '10294-1', 1, { price: 100 });
     await db.run('UPDATE sets SET storage_id = $2 WHERE user_id = $1', [uid, occupied]);
     const stockList = await hole('/storage/locations');
-    assert.deepEqual(stockList.body.locations.map(o => o.name).sort(), ['Dachboden Kiste 3', 'Keller Regal A']);
+    assert.deepEqual(stockList.body.locations.map((/** @type {{ name: unknown }} */ o) => o.name).sort(), [
+      'Dachboden Kiste 3',
+      'Keller Regal A',
+    ]);
     const filter = await hole('/storage');
     assert.deepEqual(
-      filter.body.locations.map(o => o.location),
+      filter.body.locations.map((/** @type {{ location: unknown }} */ o) => o.location),
       ['Keller Regal A'],
     );
     assert.ok(empty > 0);
@@ -124,8 +131,8 @@ test('import, storage locations, foreign currency and catalog on the server', {
     );
     await db.run(`DELETE FROM exchange_rates WHERE currency = 'USD'`).catch(() => {});
     const r = await hole('/finance/valuation');
-    const set = r.body.sets.find(s => s.set_number === '75313-1');
-    assert.ok(set, JSON.stringify(r.body.sets.map(s => s.set_number)));
+    const set = r.body.sets.find((/** @type {{ set_number: unknown }} */ s) => s.set_number === '75313-1');
+    assert.ok(set, JSON.stringify(r.body.sets.map((/** @type {{ set_number: unknown }} */ s) => s.set_number)));
     const [a] = set.acquisitions;
     assert.deepEqual(
       [a.purchase_price, a.purchase_total, a.original_purchase_price, a.original_purchase_total, a.purchase_currency],
@@ -177,7 +184,7 @@ test('import, storage locations, foreign currency and catalog on the server', {
     assert.equal(label, 'Brick 2 x 4', 'the stored label of a new entry');
     const r = await hole('/trash');
     assert.equal(r.status, 200, JSON.stringify(r.body));
-    const old = r.body.entries.find(e => e.number === '99164');
+    const old = r.body.entries.find((/** @type {{ number: unknown }} */ e) => e.number === '99164');
     assert.deepEqual([old?.label, old?.color_name], ['Plate 1 x 2', 'Black']);
   });
 });

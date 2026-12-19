@@ -47,6 +47,7 @@ test('argon2id and replacing old bcrypt hashes', { concurrency: 1, timeout: 60_0
     await db.pool.end().catch(() => {});
   });
   const { base } = testServer(_req, { t });
+  /** @param {string} password */
   const signIn = async password =>
     (
       await fetch(`${base}/api/v2/auth/login`, {

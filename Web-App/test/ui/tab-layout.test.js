@@ -47,7 +47,9 @@ const ONCE = [
 ];
 
 /** Measures in the drawn index.html; delivers what `measurement` (function body in the browser) returns. */
+/** @type {Record<string, any> | null | undefined} */
 let _result;
+/** @param {import('node:test').TestContext} t */
 function measured(t) {
   if (_result !== undefined) return _result;
   const bin = chrome();
@@ -57,7 +59,7 @@ function measured(t) {
     return null;
   }
   const html = require('../helpers/sources').withoutHtmlComments(
-    fs.readFileSync(path.join(PUBLIC, 'index.html'), 'utf8'),
+    fs.readFileSync(path.join(PUBLIC, '..', 'dist', 'public', 'index.html'), 'utf8'),
   );
   const payload = html
     .slice(html.indexOf('<body'), html.lastIndexOf('</body>'))
@@ -143,7 +145,7 @@ test('the filter bars keep distance to the list', t => {
   if (!e) return;
   assert.equal(e.bars.length, 5, 'gallery, parts, minifigures, catalogue, wanted list');
   assert.deepEqual(
-    e.bars.filter(rem => rem < 1.5),
+    e.bars.filter((/** @type {number} */ rem) => rem < 1.5),
     [],
     'gap below 1.5rem',
   );

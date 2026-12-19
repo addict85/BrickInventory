@@ -1,7 +1,7 @@
 {
-  // Type check of the tests (CommonJS, checkJs). implicit any and null checks stay off here because tsc
-  // cannot switch them per file; scripts/checks/check-test-strictness.js runs both and allows errors
-  // only in the old files of test/strictness-exceptions.json, so every new test is strict.
+  // Type check of the tests (CommonJS, checkJs). Null checks stay off here because tsc cannot switch
+  // them per file; scripts/checks/check-test-strictness.js runs them and allows errors only in the old
+  // files of test/strictness-exceptions.json, so every new test is strict.
   "compilerOptions": {
     "allowJs": true,
     "checkJs": true,
@@ -13,9 +13,8 @@
     "skipLibCheck": true,
     "types": ["node"],
     "strict": true,
-    "noImplicitAny": false,
     "strictNullChecks": false
   },
-  "include": ["test/**/*.js"],
+  "include": ["test/**/*.js", "test/helpers/*.d.ts"],
   "exclude": ["test/fixtures"]
 }

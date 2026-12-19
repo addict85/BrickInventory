@@ -29,10 +29,13 @@ const { startApp } = require('../helpers/app-browser');
 const { patternCollection } = require('../helpers/inventory');
 const { AXE_RUN, LAYOUT } = require('../helpers/layout-measurement');
 
+/** @param {string} sel */
 const klick = sel => `document.querySelector(${JSON.stringify(sel)})?.click(); true`;
 const SN = '75192-1';
 
-/** Contrast of an element's colour against the nearest opaque background, as WCAG computes it. */
+/** Contrast of an element's colour against the nearest opaque background, as WCAG computes it.
+ * @param {string} sel
+ */
 const CONTRAST = sel => `(() => {
   const e = document.querySelector(${JSON.stringify(sel)});
   const rgb = s => s.match(/[\\d.]+/g).map(Number);
@@ -89,10 +92,10 @@ test('UX findings 36–42', { concurrency: 1, timeout: 280_000 }, async t => {
   };
 
   await t.test('instructions: kinds as text, tap targets, contrast, new-tab hint', async () => {
-    for (const [width, height, mobileView, min] of [
+    for (const [width, height, mobileView, min] of /** @type {[number, number, boolean, number][]} */ ([
       [1280, 900, false, 24],
       [390, 844, true, 44],
-    ]) {
+    ])) {
       await b.tab('Emulation.setDeviceMetricsOverride', {
         width: width,
         height: height,
@@ -111,7 +114,7 @@ test('UX findings 36–42', { concurrency: 1, timeout: 280_000 }, async t => {
       })()`);
       assert.deepEqual(m.kinds, ['Extern', 'Lokal', 'Manuell'], 'kind only as colour or icon');
       assert.ok(
-        m.links.every(h => h >= min),
+        m.links.every((/** @type {number} */ h) => h >= min),
         `${width} px: links ${m.links.join('/')} px high, at least ${min}`,
       );
       assert.equal(m.route.length, 1, 'only the uploaded instructions can be deleted');

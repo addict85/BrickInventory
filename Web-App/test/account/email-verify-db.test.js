@@ -53,7 +53,9 @@ async function seed() {
 }
 
 /** An open registration as POST /register creates it. `minutesValid` negative =
- * expired. Returns the RAW token — the DB only holds its SHA-256. */
+ * expired. Returns the RAW token — the DB only holds its SHA-256.
+ * @param {string} name
+ */
 async function newUser(name, { minutesValid = 60, email = `${name}@example.ch` } = {}) {
   const token = crypto.randomBytes(16).toString('hex');
   const { id } = await db.get(
@@ -64,6 +66,7 @@ async function newUser(name, { minutesValid = 60, email = `${name}@example.ch` }
   return { id, token };
 }
 
+/** @param {string} id */
 const condition = id =>
   db.get(
     'SELECT email, email_verified, registration_pending, new_email, new_email_token, new_email_until FROM users WHERE id=$1',

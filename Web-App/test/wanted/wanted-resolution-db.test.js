@@ -29,7 +29,11 @@ const { RebrickableLocked } = _req('src/externalSources/index.js');
 const NAME = 'wanted_resolution_test';
 let uid = 0;
 
-/** A wanted item as the parser delivers it. */
+/** A wanted item as the parser delivers it.
+ * @param {string} kind
+ * @param {string} blId
+ * @param {{ blColor?: number, quantity?: number, condition?: unknown, maxPrice?: unknown }} [o]
+ */
 const item = (kind, blId, o = {}) => ({
   kind,
   blId,
@@ -38,6 +42,9 @@ const item = (kind, blId, o = {}) => ({
   condition: o.condition ?? null,
   maxPrice: o.maxPrice ?? null,
 });
+/** @param {string} kind @param {string} blId
+ * @param {{ rbId?: string, rbColor?: number, rbColorName?: string, rbColorHex?: unknown, confidence?: string, quantity?: number, blColor?: number }} [o]
+ */
 const resolved = (kind, blId, o = {}) => ({
   items: item(kind, blId, o),
   rbId: o.rbId ?? null,
@@ -106,7 +113,7 @@ test('wanted list resolution', { concurrency: 1 }, async t => {
       R.resolveLocalOn([item('part', 'wr-cat'), item('part', 'wr-bl2'), item('part', 'wr-plain')], uid),
     );
     assert.deepEqual(
-      out.map(a => [a.rbId, a.confidence]),
+      out.map((/** @type {{ rbId: string, confidence: string }} */ a) => [a.rbId, a.confidence]),
       [
         ['wr-rbcat', 'mapped'],
         ['wr-bl2', 'same_number'],
@@ -139,14 +146,16 @@ test('wanted list resolution', { concurrency: 1 }, async t => {
   });
 
   await t.test('Rebrickable is asked only for parts without a number, up to the limit', async t2 => {
+    /** @type {string[]} */
     const asked = [];
     testSources(t2, {
-      blPartToRb: async bl => {
+      blPartToRb: async (/** @type {string} */ bl) => {
         asked.push(bl);
         return bl === 'wr-q1' ? 'wr-found' : null;
       },
       blFilterIneffective: () => false,
     });
+    /** @type {string[]} */
     const steps = [];
     const r = await R.resolveViaRebrickableOn(
       [
@@ -157,7 +166,7 @@ test('wanted list resolution', { concurrency: 1 }, async t => {
         resolved('part', 'wr-q3'),
       ],
       2,
-      s => steps.push(`${s.done}/${s.total}`),
+      (/** @type {{ done: number, total: number }} */ s) => steps.push(`${s.done}/${s.total}`),
     );
     assert.deepEqual(asked, ['wr-q1', 'wr-q2'], 'no figure, no resolved part, nothing beyond the limit');
     assert.deepEqual([r.asked, r.found, r.aborted], [2, 1, undefined]);

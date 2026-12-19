@@ -15,8 +15,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { openUi, switchTab, waitFor } = require('../helpers/ui');
 
+/** @param {string} sn */
 const item = (sn, o = {}) => ({
-  theme_id: null,
+  theme_id: /** @type {null} */ (null),
   set_number: sn,
   condition: 'N',
   created_at: '2026-12-01T10:00:00Z',
@@ -24,19 +25,19 @@ const item = (sn, o = {}) => ({
   name: `Set ${sn}`,
   year: 2024,
   num_parts: 100,
-  image_url: null,
-  image_local: null,
-  market_price: null,
+  image_url: /** @type {null} */ (null),
+  image_local: /** @type {null} */ (null),
+  market_price: /** @type {null} */ (null),
   currency: 'EUR',
   owned: false,
-  alarm: null,
+  alarm: /** @type {null} */ (null),
   ...o,
 });
 
 /** @param {object} answers */
 async function wanted(answers) {
   const o = await openUi({
-    '/v2/wanted': (url, req) => {
+    '/v2/wanted': (/** @type {string} */ url, /** @type {import('express').Request} */ req) => {
       if (req.method === 'POST') return { success: true, was_new: true, item: item('10497-1') };
       const q = new URL(String(url), 'http://x').searchParams.get('search');
       const all = [item('10497-1'), item('75192-1', { name: 'Millennium Falcon' })];
@@ -49,7 +50,7 @@ async function wanted(answers) {
   return o;
 }
 
-const toasts = d => d.getElementById('toasts').textContent;
+const toasts = (/** @type {import('../helpers/ui').UiDocument} */ d) => d.getElementById('toasts').textContent;
 
 test('the form checks the number, a new entry names a set already owned', async () => {
   const { w, d, calls } = await wanted({
@@ -64,7 +65,10 @@ test('the form checks the number, a new entry names a set already owned', async 
     d.getElementById('mk-cond').value = 'U';
     d.getElementById('mk-add').click();
     assert.ok(await waitFor(() => toasts(d).includes('schon in deiner Sammlung (×2)')), toasts(d));
-    assert.deepEqual(JSON.parse(calls.find(c => c.method === 'POST').body).condition, 'U');
+    assert.deepEqual(
+      JSON.parse(/** @type {import('../helpers/ui').UiCall} */ (calls.find(c => c.method === 'POST')).body).condition,
+      'U',
+    );
     assert.equal(d.getElementById('mk-num').value, '', 'field emptied');
   } finally {
     w.close();
@@ -73,7 +77,7 @@ test('the form checks the number, a new entry names a set already owned', async 
 
 test('a second click says it was already on the list', async () => {
   const { w, d } = await wanted({
-    '/v2/wanted': (_url, req) =>
+    '/v2/wanted': (/** @type {string} */ _url, /** @type {import('express').Request} */ req) =>
       req.method === 'POST'
         ? { success: true, was_new: false, item: item('10497-1') }
         : { success: true, item: [item('10497-1'), item('75192-1')], total: 2, page: 1, page_size: 50 },

@@ -154,11 +154,13 @@ shares: id, user_id, views, show_purchase_prices, language, created_at, expires_
 share_access_log: id, share_id, occurred_at, event, client
 '
 
-# What the web system role reaches past row security: access, administration,
+# What the web system role reaches across accounts: access, administration,
 # account settings, jobs and tables without an account; never vouchers,
 # collection, finances or the copies before migrations. Sessions and the second
-# factor only through the functions of migration 0171 (SIGN_IN_FUNCTIONS). `rows` stands for
-# SELECT, INSERT, UPDATE, DELETE; a table with INSERT also gets its own sequences.
+# factor only through the functions of migration 0171 (SIGN_IN_FUNCTIONS), the share log through
+# share_log_access (0183). `rows` stands for SELECT, INSERT, UPDATE, DELETE; a table with INSERT also
+# gets its own sequences. The role has no BYPASSRLS: a table here with row security gets the policy
+# `system_web` below, every other table keeps its row security for it.
 export WEB_TABLES='
 account_link_invites: rows
 account_links: rows
@@ -175,7 +177,6 @@ qr_login_tokens: rows
 rate_limit_attempts: rows
 request_keys: rows
 request_proof_nonces: rows
-share_access_log: rows
 share_codes: rows
 share_image_grants: rows
 share_sessions: rows
@@ -469,14 +470,14 @@ BEGIN
     EXECUTE pg_catalog.format('ALTER TABLE %s ENABLE ROW LEVEL SECURITY', r.name);
   END LOOP;
 
-  -- Web system role: past row security like the system role, but only on WEB_TABLES.
+  -- Web system role: across accounts, but only on WEB_TABLES and without BYPASSRLS (policies below).
   -- Migrations 0119/0120/0145 find it by this comment and its CONNECT. Without a password
   -- it has no login, like the read role: whoever runs web and jobs in one process needs none.
   IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = web_role) THEN
     EXECUTE pg_catalog.format('CREATE ROLE %I NOLOGIN', web_role);
     RAISE NOTICE '[app-role] role % created', web_role;
   END IF;
-  EXECUTE pg_catalog.format('ALTER ROLE %I %s NOSUPERUSER NOCREATEROLE NOCREATEDB NOREPLICATION BYPASSRLS',
+  EXECUTE pg_catalog.format('ALTER ROLE %I %s NOSUPERUSER NOCREATEROLE NOCREATEDB NOREPLICATION NOBYPASSRLS',
                  web_role, CASE WHEN web_pw = '' THEN 'NOLOGIN PASSWORD NULL' ELSE pg_catalog.format('LOGIN PASSWORD %L', web_pw) END);
   EXECUTE pg_catalog.format('ALTER ROLE %I RESET ALL', web_role);
   EXECUTE pg_catalog.format('ALTER ROLE %I IN DATABASE %I RESET ALL', web_role, db);
@@ -521,6 +522,29 @@ BEGIN
       EXECUTE pg_catalog.format('GRANT USAGE ON SEQUENCE %s TO %I', s.name, web_role);
     END LOOP;
   END LOOP;
+  -- Instead of BYPASSRLS one named policy per table with row security that the list grants: visible in
+  -- pg_policies, and a grant added by hand elsewhere opens no rows. Stale ones (table left the list,
+  -- role renamed) go first; existing ones stay, so a running web process never meets a gap.
+  FOR r IN SELECT p.polrelid::pg_catalog.regclass AS name FROM pg_catalog.pg_policy p
+            WHERE p.polname = 'system_web'
+              AND (NOT (SELECT oid FROM pg_catalog.pg_roles WHERE rolname = web_role) = ANY (p.polroles)
+                   OR NOT (pg_catalog.has_table_privilege(web_role, p.polrelid, 'SELECT, INSERT, UPDATE, DELETE')
+                           OR pg_catalog.has_any_column_privilege(web_role, p.polrelid, 'SELECT, INSERT, UPDATE'))) LOOP
+    EXECUTE pg_catalog.format('DROP POLICY system_web ON %s', r.name);
+  END LOOP;
+  FOR r IN SELECT c.oid::pg_catalog.regclass AS name FROM pg_catalog.pg_class c
+            WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND c.relkind IN ('r', 'p') AND c.relrowsecurity
+              AND (pg_catalog.has_table_privilege(web_role, c.oid, 'SELECT, INSERT, UPDATE, DELETE')
+                   OR pg_catalog.has_any_column_privilege(web_role, c.oid, 'SELECT, INSERT, UPDATE'))
+              AND NOT EXISTS (SELECT FROM pg_catalog.pg_policy p WHERE p.polrelid = c.oid AND p.polname = 'system_web') LOOP
+    EXECUTE pg_catalog.format('CREATE POLICY system_web ON %s TO %I USING (true) WITH CHECK (true)', r.name, web_role);
+  END LOOP;
+  -- The guest flow writes the owner's share log only through this function (migration 0183).
+  IF pg_catalog.to_regprocedure('public.share_log_access(integer, text, text, integer)') IS NOT NULL THEN
+    EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION public.share_log_access(integer, text, text, integer) FROM PUBLIC, %I, %I, %I',
+                   app_role, jobs_role, sys_role);
+    EXECUTE pg_catalog.format('GRANT EXECUTE ON FUNCTION public.share_log_access(integer, text, text, integer) TO %I', web_role);
+  END IF;
   -- Only the jobs role names an account without its secret; nobody calls the proof's writer
   -- directly. db/base.sql carries no REVOKE, so it stands here as well as in migration 0150.
   IF pg_catalog.to_regprocedure('public.assert_account(integer)') IS NOT NULL THEN
@@ -630,4 +654,4 @@ BEGIN
   END LOOP;
 END $$;
 SQL
-echo "[app-role] ${DB_MIGRATION_USER} owns the database, ${DB_APP_USER} only reads and writes rows, ${DB_JOBS_USER} likewise and names the account of a job, ${DB_SYSTEM_USER} likewise across all accounts, ${DB_SYSTEM_WEB_USER} only the access tables (sessions and second factor through functions), ${DB_LESEN_USER} only reads the allowlist."
+echo "[app-role] ${DB_MIGRATION_USER} owns the database, ${DB_APP_USER} only reads and writes rows, ${DB_JOBS_USER} likewise and names the account of a job, ${DB_SYSTEM_USER} likewise across all accounts, ${DB_SYSTEM_WEB_USER} only the access tables, by named policies instead of BYPASSRLS (sessions, second factor and share log through functions), ${DB_LESEN_USER} only reads the allowlist."

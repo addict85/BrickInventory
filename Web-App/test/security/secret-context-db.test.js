@@ -46,13 +46,16 @@ const zf = _req('src/factors/secondFactor.js');
 const settings = _req('src/settings/settings.js');
 const idem = _req('src/idempotency/service.js');
 
-/** The format before the context: AES-GCM with the raw key, without AAD. */
+/** The format before the context: AES-GCM with the raw key, without AAD.
+ * @param {Buffer} data
+ */
 function roh1(data) {
   const iv = crypto.randomBytes(12),
     c = crypto.createCipheriv('aes-256-gcm', Buffer.from(process.env.DATA_KEY, 'base64'), iv);
   const d = Buffer.concat([c.update(data), c.final()]);
   return Buffer.concat([iv, c.getAuthTag(), d]);
 }
+/** @param {string} plain */
 const asV1 = plain => 'v1:' + roh1(Buffer.from(plain, 'utf8')).toString('base64');
 const PDF = Buffer.from('%PDF-1.4\nGutschein 5045076374450099999 PIN 4711\n%%EOF\n');
 
@@ -60,6 +63,7 @@ test('secrets with context', { concurrency: 1, timeout: 120_000 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;
   const names = [`kontext_a_${process.pid}`, `kontext_b_${process.pid}`];
   await db.run('DELETE FROM users WHERE username = ANY($1)', [names]);
+  /** User ids, as the database returns them. @type {number[]} */
   const ids = [];
   for (const n of names)
     ids.push((await db.get(`INSERT INTO users (username, password_hash) VALUES ($1, 'x') RETURNING id`, [n])).id);
@@ -74,6 +78,7 @@ test('secrets with context', { concurrency: 1, timeout: 120_000 }, async t => {
     await db.pool.end().catch(() => {});
   });
   const [a, b] = ids;
+  /** @param {() => Promise<any>} f */
   const stumm = async f => {
     const w = console.warn;
     console.warn = () => {};
@@ -83,6 +88,7 @@ test('secrets with context', { concurrency: 1, timeout: 120_000 }, async t => {
       console.warn = w;
     }
   };
+  /** @param {number} uid @param {string} id */
   const pinOf = async (uid, id) => (await gr.voucher(uid, id)).pin;
 
   await t.test('swapped between accounts, rows and columns nothing is readable anymore', async () => {
@@ -109,6 +115,7 @@ test('secrets with context', { concurrency: 1, timeout: 120_000 }, async t => {
       ['1111', '3333'],
       'precondition: readable at its own place',
     );
+    /** @param {string} id */
     const row = async id => db.get('SELECT number, pin FROM vouchers WHERE id = $1', [id]);
     // PIN from account a to account b, number within a from one row to another.
     await db.run('UPDATE vouchers SET pin = $1 WHERE id = $2', [(await row(ga.id)).pin, gb.id]);

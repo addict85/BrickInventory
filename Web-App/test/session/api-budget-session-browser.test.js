@@ -34,6 +34,7 @@ const { patternHousehold } = require('../helpers/inventory');
 const WANTED = 20;
 
 // The catalog comes from the CSV sync: capture rows ('api') would only show the 400 held sets.
+/** @param {import('../helpers/db').TestDb} db @param {number} uid */
 async function collection(db, uid) {
   await patternHousehold(db, uid);
   await db.run(`INSERT INTO rb_themes (id, name) VALUES (958001, 'Budget City') ON CONFLICT DO NOTHING`);
@@ -94,10 +95,15 @@ test('the request budget in a browsing session', { timeout: 420_000 }, async t =
       remaining: Number(h['ratelimit-remaining']),
     });
   });
+  /** @param {string} s */
   const ev = s => b.evaluate(`(() => { ${s}; return true; })()`);
+  /** @param {string} sel */
   const click = sel => ev(`document.querySelector(${JSON.stringify(sel)}).click()`);
+  /** @param {string} name */
   const tab = name => click(`.ntab[data-tab="${name}"]`);
-  /** Units of a step: the lowest remaining before it minus the lowest after it. */
+  /** Units of a step: the lowest remaining before it minus the lowest after it.
+   * @param {string} name
+   */
   const used = name => {
     const before = Math.min(
       BUDGET,
@@ -105,6 +111,7 @@ test('the request budget in a browsing session', { timeout: 420_000 }, async t =
     );
     return before - Math.min(...log.filter(e => e.step === name).map(e => e.remaining));
   };
+  /** @param {string} name @param {() => Promise<unknown>} fn */
   const at = async (name, fn) => {
     step = name;
     await fn();
@@ -212,7 +219,11 @@ test('the request budget in a browsing session', { timeout: 420_000 }, async t =
     assert.ok(total <= BUDGET / 5, `${total} units of ${BUDGET}: ${report}`);
   });
 
-  /** Requests from the page itself, as fast as it can (well above 20/s); status and remaining of each. */
+  /** Requests from the page itself, as fast as it can (well above 20/s); status and remaining of each.
+   * @param {string} path
+   * @param {number} n
+   */
+  /** @param {string} path @param {number} n @returns {Promise<[number, number][]>} */
   const burst = (path, n) =>
     b.evaluate(`(async () => { const out = [];
       for (let i = 0; i < ${n}; i++) {

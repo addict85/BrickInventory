@@ -79,7 +79,7 @@ import java.util.Locale
 /** The areas both apps show of one collection; the owner's in his tab frame, the guest's in the share's. */
 internal enum class ParityArea(val view: SharedView, val title: Int, val ready: List<String>) {
     SETS(SharedView.SETS, R.string.nav_collection, listOf("Millennium Falcon", "Baumhaus", "Exemplare")),
-    PARTS(SharedView.PARTS, R.string.nav_parts, listOf("Brick 2 x 4", "Plate Round 1 x 1", "Teilesorten")),
+    PARTS(SharedView.PARTS, R.string.nav_parts, listOf("Stein 2 x 4", "Platte rund 1 x 1", "Teilesorten")),
     MINIFIGS(SharedView.MINIFIGS, R.string.nav_minifigs, listOf("Han Solo", "Lion Knight", "Minifigurensorten")),
     WANTED(SharedView.WANTED, R.string.nav_wanted, listOf("Lion Knights' Castle", "Lamborghini")),
     FINANCES(SharedView.FINANCES, R.string.nav_finance, listOf("Baumhaus", "Lion Knight", "Plate Round")),
@@ -284,7 +284,8 @@ internal class GuestParity(private val compose: ComposeContentTestRule) : AutoCl
             R.string.gallery_scan_barcode, R.string.gallery_add_set, R.string.parts_add, R.string.minifigs_add,
             R.string.wanted_add_title, R.string.cd_qty_increase, R.string.cd_qty_decrease, R.string.detail_edit_prices,
             R.string.instr_upload, R.string.detail_storage, R.string.detail_storage_none,
-        ).map { text(it) }.toSet() + text(R.string.cd_set_delete, "Millennium Falcon")
+        ).map { text(it) }.toSet() + text(R.string.cd_set_delete, "Millennium Falcon") +
+            text(R.string.set_detail_menu_cd, "Millennium Falcon")
         val alertFrom = area.indexOf(text(R.string.detail_alert))
         val alertTo = area.indexOf(text(R.string.detail_alert_hint))
         val withoutAlert = if (alertFrom >= 0 && alertTo > alertFrom) area.subList(0, alertFrom) + area.subList(alertTo + 1, area.size) else area

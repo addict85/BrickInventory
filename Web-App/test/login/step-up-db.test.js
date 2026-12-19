@@ -79,6 +79,18 @@ const MASS_DELETION = ['DELETE /api/v2/trash', 'DELETE /api/v2/inventory'];
 const SHARES = ['POST /api/v2/shares', 'POST /api/v2/shares/:id/extend'];
 /** Marked `stepUp` too, switching needs a passkey first: test/login/passkey-only-db.test.js. */
 const PASSKEY_ONLY = ['PUT /api/v2/auth/passkey-only'];
+/** Marked `stepUp` too, with a window in the admin's session: test/account/admin-step-up-db.test.js. */
+const ADMIN = [
+  'POST /api/v2/settings',
+  'POST /api/v2/auth/users',
+  'PUT /api/v2/auth/users/:id/admin',
+  'PUT /api/v2/auth/users/:id/active',
+  'PUT /api/v2/auth/users/:id/approve',
+  'PUT /api/v2/auth/users/:id/password',
+  'DELETE /api/v2/auth/users/:id',
+  'DELETE /api/v2/auth/users/:id/second-factor',
+  'DELETE /api/v2/auth/users/:id/announced',
+];
 /** The steps that create lasting access, with a body that succeeds once proven. */
 const LASTING = {
   'POST /api/v2/auth/token-create': { label: 'Probe', scope: 'app' },
@@ -86,6 +98,7 @@ const LASTING = {
   'POST /api/v2/auth/passkey/register/options': {},
 };
 
+/** @param {string} name */
 async function account(name, admin = false) {
   await db.run('DELETE FROM users WHERE username = $1', [name]);
   return (
@@ -96,14 +109,19 @@ async function account(name, admin = false) {
     )
   ).id;
 }
-/** @returns the recovery codes */
+/** @returns the recovery codes
+ * @param {number} uid
+ */
 async function withFactor(uid) {
   await zf.beginSetup(uid);
   const codes = await zf.confirmSetup(uid, await totp(uid, 0));
   assert.ok(Array.isArray(codes), 'Precondition: factor active');
   return codes;
 }
-/** A code of the step `offset` steps away; a used step and every earlier one no longer apply. */
+/** A code of the step `offset` steps away; a used step and every earlier one no longer apply.
+ * @param {number} uid
+ * @param {number} offset
+ */
 function totp(uid, offset) {
   const row = db.get('SELECT secret FROM second_factor WHERE user_id = $1', [uid]);
   return row.then(r =>
@@ -123,9 +141,11 @@ test('step-up for the takeover steps', { concurrency: 1 }, async t => {
     await db.run('DELETE FROM users WHERE username = ANY($1)', [names]).catch(() => {});
     await db.pool.end().catch(() => {});
   });
+  /** @param {number} uid @param {number} i */
   const server = (uid, i) =>
     testServer(_req, { session: { userId: uid, username: names[i], isAdmin: i === 3 }, t }).base;
   const anonymous = testServer(_req, { t }).base;
+  /** @param {string} base @param {string} key @param {object} [body] @param {string | null} [token] */
   const call = async (base, key, body = {}, token = null) => {
     const [method, url] = key.split(' ');
     const r = await fetch(base + url, {
@@ -135,17 +155,22 @@ test('step-up for the takeover steps', { concurrency: 1 }, async t => {
     });
     return { status: r.status, body: await r.json().catch(() => ({})) };
   };
+  /** @param {{ status: number, body: Record<string, any> }} r @param {string} code @param {string} stepUp */
   const refused = (r, code, stepUp) => {
     assert.equal(r.status, 400, JSON.stringify(r.body));
     assert.equal(r.body.code, code, JSON.stringify(r.body));
     assert.equal(r.body.step_up, stepUp, JSON.stringify(r.body));
   };
+  /** @param {{ status: number, body: Record<string, any> }} r */
   const ok = r => assert.ok(r.status === 200 && r.body.success, JSON.stringify(r.body));
 
   await t.test('every stepUp route is tested here', () => {
     const { CONTRACT } = _req('src/contract/index.js');
     const marked = Object.keys(CONTRACT).filter(k => CONTRACT[k].stepUp);
-    assert.deepEqual(marked.sort(), [...ROUTES, ...REVEAL, ...MASS_DELETION, ...SHARES, ...PASSKEY_ONLY].sort());
+    assert.deepEqual(
+      marked.sort(),
+      [...ROUTES, ...REVEAL, ...MASS_DELETION, ...SHARES, ...PASSKEY_ONLY, ...ADMIN].sort(),
+    );
   });
 
   // ── Without a second factor: the password ──
@@ -275,6 +300,7 @@ test('step-up for the takeover steps', { concurrency: 1 }, async t => {
 
   const hostSession = server(host, 7);
   const invite = async () => (await call(hostSession, 'POST /api/v2/settings/household/invite')).body.code;
+  /** @param {unknown} sub */
   const linked = async sub =>
     !!(await db.get('SELECT 1 FROM account_links WHERE main_user_id = $1 AND sub_user_id = $2', [host, sub]));
   await t.test('joining a household: without proof, wrong and right password', async () => {
@@ -341,14 +367,15 @@ test('step-up for the takeover steps', { concurrency: 1 }, async t => {
   // ── The way back when the factor is lost ──
   await t.test("after the admin's recovery the password is the proof again", async () => {
     await withFactor(lost);
-    await withFactor(admin);
+    const [adminCode] = await withFactor(admin);
     const l = server(lost, 4);
     refused(
       await call(l, 'DELETE /api/v2/auth/account', { password: PASS }),
       'second_factor_required',
       'second_factor',
     );
-    const r = await call(server(admin, 3), `DELETE /api/v2/auth/users/${lost}/second-factor`);
+    // The recovery is an administrator step: the admin proves it with its own factor.
+    const r = await call(server(admin, 3), `DELETE /api/v2/auth/users/${lost}/second-factor`, { code: adminCode });
     ok(r);
     await db.run(`UPDATE admin_takeovers SET effective_at = NOW() - INTERVAL '1 minute' WHERE target_id = $1`, [lost]);
     await _req('src/account/admin/adminActions.js').runDueTakeoversFrom();
