@@ -22,7 +22,10 @@ const { previewFrom, writePreview } = _req('src/images/thumbs.js');
 const { MAX_PIXELS } = _req('src/images/imageGuard.js');
 const dir = path.join(DATA_DIR, 'images', 'sets');
 
-/** A PNG whose IHDR claims huge dimensions; the data behind it is junk. */
+/** A PNG whose IHDR claims huge dimensions; the data behind it is junk.
+ * @param {number} width
+ * @param {number} height
+ */
 function craftedPng(width, height) {
   const ihdr = Buffer.alloc(25);
   ihdr.writeUInt32BE(13, 0);
@@ -39,6 +42,7 @@ test('sharp refuses a WebP above the limit, a smaller one still works', async ()
   const big = path.join(dir, `${name}.webp`),
     small = path.join(dir, `${name}-s.webp`);
   const side = Math.ceil(Math.sqrt(MAX_PIXELS)) + 10;
+  /** @param {number} w @param {number} h */
   const solid = (w, h) => sharp({ create: { width: w, height: h, channels: 3, background: '#2a6' } });
   await solid(side, side).webp({ lossless: true, effort: 0 }).toFile(big);
   await solid(400, 300).webp().toFile(small);

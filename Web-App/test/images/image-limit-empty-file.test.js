@@ -19,7 +19,10 @@ process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:t
 const _req = require('../helpers/sources').buildAndRequire();
 const { readableImage } = _req('src/images/imageGuard.js');
 
-/** A file with exactly this content, in its own directory. */
+/** A file with exactly this content, in its own directory.
+ * @param {string} name
+ * @param {Buffer} content
+ */
 function file(name, content) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bildschranke-'));
   const p = path.join(dir, name);

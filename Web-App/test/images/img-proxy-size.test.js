@@ -32,7 +32,7 @@ const { buildAndRequire, testData, testAccess } = require('../helpers/sources');
 const _req = buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
 const { until } = require('../helpers/time');
-const passThroughImage = (...a) =>
+const passThroughImage = (/** @type {unknown[]} */ ...a) =>
   _req('routes/imgProxy.js').passThroughImage(require('../helpers/sources').testServices(), ...a);
 const { SET_IMG_MAX_BYTES, downloadSetImage } = _req('src/images/setImages.js');
 const { imgProxyFailures } = _req('src/images/imgProxyStats.js');
@@ -49,6 +49,7 @@ https.get = /** @type {typeof https.get} */ (
       const req = Object.assign(new EventEmitter(), { setTimeout: () => req, destroy: () => {} });
       const body = cdnBody;
       // In pieces like a real stream: the limit applies in the middle of reading.
+      /** @type {Buffer[]} */
       const pieces = [];
       for (let i = 0; i < body.length; i += 1 << 20) pieces.push(body.subarray(i, i + (1 << 20)));
       setImmediate(() =>
@@ -68,6 +69,7 @@ https.get = /** @type {typeof https.get} */ (
 );
 
 // The preview lock holds its own connection; recorded so that the test closes it.
+/** @type {import('../../../../../../Web-App/node_modules/@types/pg/index').Client[]} */
 const owned = [];
 const standard = testAccess();
 const connect = standard.ownConnection;
@@ -85,6 +87,7 @@ app.use((req, _res, next) => {
 });
 app.get('/p', passThroughImage);
 const srv = app.listen(0);
+/** @param {string} address */
 const hole = (address, thumb = false) =>
   fetch(
     `http://127.0.0.1:${/** @type {import('node:net').AddressInfo} */ (srv.address()).port}/p?url=${encodeURIComponent(address)}${thumb ? '&thumb=1' : ''}`,
@@ -92,10 +95,14 @@ const hole = (address, thumb = false) =>
     .then(async r => ({ status: r.status, n: (await r.arrayBuffer().catch(() => new ArrayBuffer(0))).byteLength }))
     .catch(e => ({ status: 0, n: 0, error: e }));
 const inCache = () => (fs.existsSync(cacheDir) ? fs.readdirSync(cacheDir) : []);
+/** @param {string} name */
 const address = name => `https://cdn.rebrickable.com/media/parts/elements/${name}-${process.pid}.jpg`;
 
-/** Intercepts console.error while `work` runs. */
+/** Intercepts console.error while `work` runs.
+ * @param {() => Promise<void>} work
+ */
 async function withErrors(work) {
+  /** @type {string[]} */
   const lines = [];
   const e = console.error;
   console.error = (...a) => lines.push(a.join(' '));

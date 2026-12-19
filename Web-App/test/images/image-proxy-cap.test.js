@@ -60,20 +60,27 @@ const { sleep: pause, until } = require('../helpers/time');
 const { portOf } = require('../helpers/server');
 // Without a database: no set is in the view, nothing is stored.
 require('../helpers/sources').replaceServices('images', { setNumberInScope: async () => false });
-const passThroughImage = (...a) =>
+const passThroughImage = (/** @type {unknown[]} */ ...a) =>
   _req('routes/imgProxy.js').passThroughImage(require('../helpers/sources').testServices(), ...a);
 const { cleanImageCacheOn } = _req('src/images/imgCacheServe.js');
 const cacheDir = path.join(root, 'data', 'img_proxy_cache');
 
+/** @type {string[]} */
 const fetched = [];
+/** @type {Record<string, string>[]} */
 const headerLines = [];
 let cdnType = 'image/png';
 let cdnStatus = 200;
 let cdnBody = Buffer.alloc(300, 7);
+/** @type {Record<string, string>} */
 let cdnHeader = {};
 let cdnNetworkError = false;
 const original = https.get;
-/** @type {any} */ (https).get = (url, o, cb) => {
+/** @type {any} */ (https).get = (
+  /** @type {string} */ url,
+  /** @type {{ headers?: Record<string, string> }} */ o,
+  /** @type {(res: unknown) => void} */ cb,
+) => {
   fetched.push(String(url));
   headerLines.push(o?.headers ?? {});
   const req = Object.assign(new EventEmitter(), { setTimeout: () => req, destroy: () => {} });
@@ -102,6 +109,7 @@ app.use((req, _res, next) => {
 app.get('/p', passThroughImage);
 const srv = app.listen(0);
 const basis = `http://127.0.0.1:${portOf(srv)}/p?url=`;
+/** @param {string} address */
 const hole = address =>
   fetch(basis + encodeURIComponent(address)).then(async r => ({
     status: r.status,
@@ -162,6 +170,7 @@ test('the fourth foreign image is throttled, hits and other accounts are not', a
 
 test("a comma list in the CDN's Content-Type does not go out", async () => {
   account = 500000 + (process.pid % 100000);
+  /** @param {string} cdn @param {string} address */
   const kind = async (cdn, address) => {
     cdnType = cdn;
     const r = await fetch(basis + encodeURIComponent(address));
@@ -260,12 +269,13 @@ test('the cap deletes the image unused the longest', async () => {
   fs.rmSync(cacheDir, { recursive: true, force: true });
   fs.mkdirSync(cacheDir, { recursive: true });
   const now = Date.now() / 1000;
+  /** @param {string} key @param {number} alterDays */
   const put = (key, alterDays) => {
-    for (const [name, n] of [
+    for (const [name, n] of /** @type {[string, number][]} */ ([
       [key, 1000],
       [`${key}.ct`, 9],
       [`${key}_thumb.jpg`, 300],
-    ]) {
+    ])) {
       const p = path.join(cacheDir, name);
       fs.writeFileSync(p, Buffer.alloc(n));
       fs.utimesSync(p, now - alterDays * 86400, now - alterDays * 86400);
@@ -311,6 +321,7 @@ test('images/sets counts in the cap and stays', async () => {
 test('errors are counted and logged', async () => {
   const { imgProxyFailures: f } = _req('src/images/imgProxyStats.js');
   const prior = { ...f };
+  /** @type {string[]} */
   const error = [];
   const origError = console.error;
   console.error = (...a) => error.push(a.join(' '));
@@ -355,7 +366,7 @@ test('the probe shows WHAT is delivered', async () => {
     assert.equal(jpeg.body_check.looks_like, 'JPEG');
     assert.match(jpeg.body_check.first_bytes_hex, /^ff d8 ff e0/);
     assert.deepEqual(
-      jpeg.probes.map(p => [p.variant, p.status]),
+      jpeg.probes.map((/** @type {{ variant: unknown, status: unknown }} */ p) => [p.variant, p.status]),
       [
         ['with_referer', 200],
         ['without_referer', 200],
@@ -363,7 +374,7 @@ test('the probe shows WHAT is delivered', async () => {
       ],
     );
     // The same request as the proxy: uncompressed.
-    assert.equal(headerLines.at(-1)['Accept-Encoding'], 'identity');
+    assert.equal(headerLines.at(-1)?.['Accept-Encoding'], 'identity');
     assert.equal(typeof jpeg.proxy_failures.notFound, 'number');
     // A CDN that compresses anyway shows up in the response.
     cdnBody = Buffer.from([0x1f, 0x8b, 8, 0, 0, 0, 0, 0]);

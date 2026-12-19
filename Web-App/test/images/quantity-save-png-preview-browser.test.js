@@ -27,6 +27,7 @@ const CLOSE = `document.querySelectorAll('.ovl.open [data-dialog-close]').forEac
 function checkerboard() {
   const w = 32,
     h = 32;
+  /** @param {string} kind @param {Buffer} data */
   const block = (kind, data) => {
     const len = Buffer.alloc(4);
     len.writeUInt32BE(data.length);
@@ -54,6 +55,9 @@ function checkerboard() {
   ]);
 }
 
+/** @param {string} hash @param {string} ready @param {string} was
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function geh(a, hash, ready, was) {
   await a.b.evaluate(CLOSE);
   await a.b.evaluate(`location.hash = ${JSON.stringify(hash)}; true`);
@@ -61,6 +65,9 @@ async function geh(a, hash, ready, was) {
   await a.settle(5000);
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function closeQuantityOn(_t, a) {
   const { b, until } = a;
   for (const [button, want] of [
@@ -80,6 +87,9 @@ async function closeQuantityOn(_t, a) {
   }
 }
 
+/** @param {import('node:test').TestContext} _t @param {string} nr
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function transparentPreview(_t, a, nr) {
   const { b, until } = a;
   await b.evaluate(`document.documentElement.setAttribute('data-dark', ''); true`);
@@ -132,6 +142,10 @@ test('quantity on close, PNG preview', { concurrency: 1, timeout: 600_000 }, asy
     return;
   }
   await a.settle();
-  await t.test('quantity saved on immediate close', () => closeQuantityOn(t, a));
-  await t.test('preview of a transparent PNG stays transparent', () => transparentPreview(t, a, nr));
+  await t.test('quantity saved on immediate close', () =>
+    closeQuantityOn(t, /** @type {import('../helpers/app-browser').App} */ (a)),
+  );
+  await t.test('preview of a transparent PNG stays transparent', () =>
+    transparentPreview(t, /** @type {import('../helpers/app-browser').App} */ (a), nr),
+  );
 });

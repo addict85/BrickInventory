@@ -24,6 +24,7 @@ const { dataOrSkip } = require('../helpers/db');
 const sharp = require('sharp');
 
 // The preview lock holds its own connection open; recorded so that the test can close it.
+/** @type {import('../../../../../../Web-App/node_modules/@types/pg/index').Client[]} */
 const owned = [];
 const standard = testAccess();
 const connect = standard.ownConnection;
@@ -39,9 +40,11 @@ test.after(async () => {
     .catch(() => {});
 });
 
-/** Calls `work` and records every rename: source, target, did the target already exist, how big was the source. */
+/** Calls `work` and records every rename: source, target, did the target already exist, how big was the source.
+ * @param {() => Promise<unknown>} work */
 async function withRenameTrack(work) {
   const realFn = fs.promises.rename;
+  /** @type {{ von: string; afterwards: string; targetFound: boolean; size: number; }[]} */
   const spur = [];
   fs.promises.rename = async (from, afterwards) => {
     spur.push({
@@ -59,6 +62,9 @@ async function withRenameTrack(work) {
   }
 }
 
+/** @param {string} target
+ * @param {{ von: string; afterwards: string; targetFound: boolean; size: number; }[]} spur
+ */
 function checkAtomic(spur, target) {
   assert.equal(spur.length, 1, `${spur.length} Umbenennungen`);
   const [r] = spur;
@@ -115,7 +121,7 @@ test('createProxyPreview writes via a temporary file', async t => {
 });
 
 test('an unusably small preview is discarded, the original is delivered', async t => {
-  const deliverFromCache = (...a) =>
+  const deliverFromCache = (/** @type {unknown[]} */ ...a) =>
     _req('src/images/http/imageCacheDelivery.js').deliverFromCache(
       require('../helpers/sources').testServices().images,
       ...a,
@@ -126,13 +132,15 @@ test('an unusably small preview is discarded, the original is delivered', async 
     thumbFile = cacheFile + '_thumb.jpg';
   fs.writeFileSync(cacheFile, Buffer.alloc(5000, 1));
   fs.writeFileSync(thumbFile, Buffer.alloc(150, 2));
+  /** @type {Record<string, string>} */
   const head = {};
   const res = {
-    setHeader: (k, v) => {
+    setHeader: (/** @type {string} */ k, /** @type {string} */ v) => {
       head[k.toLowerCase()] = v;
     },
     status: () => ({ end() {} }),
   };
+  /** @type {string[]} */
   const delivered = [];
   let noted = 0;
   const answered = await deliverFromCache({
@@ -145,7 +153,7 @@ test('an unusably small preview is discarded, the original is delivered', async 
     note: () => {
       noted++;
     },
-    streamFileToResponse: (_r, file) => delivered.push(file),
+    streamFileToResponse: (/** @type {unknown} */ _r, /** @type {string} */ file) => delivered.push(file),
   });
   assert.equal(answered, true);
   assert.deepEqual(delivered, [cacheFile], 'the original was not served');

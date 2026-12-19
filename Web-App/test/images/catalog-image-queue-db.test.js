@@ -17,7 +17,7 @@ testImageWorker(null, {
   loadSetImage: async () => {
     kicked++;
     await new Promise(r => setTimeout(r, 2));
-    return null;
+    return /** @type {null} */ (null);
   },
 });
 const { dataOrSkip } = require('../helpers/db');

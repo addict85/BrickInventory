@@ -35,6 +35,7 @@ const { until } = require('../helpers/time');
 replaceServices('images', { setNumberInScope: async () => false });
 
 // The preview lock holds its own connection open; recorded so that the test can close it.
+/** @type {import('../../../../../../Web-App/node_modules/@types/pg/index').Client[]} */
 const own = [];
 const access = testAccess();
 const connect = access.ownConnection;
@@ -51,6 +52,7 @@ app.use((req, _res, next) => {
 });
 app.get('/p', (req, res) => _req('routes/imgProxy.js').passThroughImage(testServices(), req, res));
 const srv = app.listen(0);
+/** @param {string} u */
 const proxied = u => `http://127.0.0.1:${portOf(srv)}/p?thumb=1&url=${encodeURIComponent(u)}`;
 
 test.after(async () => {
@@ -76,13 +78,14 @@ test('?thumb=1: original at once, the preview once in the background', { concurr
   const { proxyCacheKey } = _req('src/images/images.js');
   const cacheFile = path.join(root, 'data', 'img_proxy_cache', proxyCacheKey(u));
   const thumbFile = `${cacheFile}_thumb.jpg`;
+  /** @type {string[]} */
   const renames = [];
   const realRename = fs.promises.rename;
   // While set, the preview's final rename waits: the answer can then only arrive if it does not
   // wait for the preview. A fixed check after the answer raced the background job under CI load.
   /** @type {Promise<unknown> | null} */
   let holdThumb = null;
-  t.mock.method(fs.promises, 'rename', async (from, to) => {
+  t.mock.method(fs.promises, 'rename', async (/** @type {string} */ from, /** @type {string} */ to) => {
     renames.push(String(to));
     if (holdThumb && String(to) === thumbFile) await holdThumb;
     return realRename.call(fs.promises, from, to);
@@ -92,7 +95,7 @@ test('?thumb=1: original at once, the preview once in the background', { concurr
   const queue = () =>
     require('../helpers/sources')
       .testContext('images')
-      .compartments.slot('thumbnails', () => null);
+      .compartments.slot('thumbnails', () => /** @type {null} */ (null));
   const drained = () => until(() => !queue() || (queue().running === 0 && queue()._thumbQueue.length === 0), 10000);
   // The first request fills the disk cache (and queues its own preview, which is removed again).
   assert.ok((await get()).equals(IMAGE));
@@ -122,7 +125,7 @@ test('?thumb=1: original at once, the preview once in the background', { concurr
     // Until the background queue is empty: only then would a second preview have been written.
     const queue = require('../helpers/sources')
       .testContext('images')
-      .compartments.slot('thumbnails', () => null);
+      .compartments.slot('thumbnails', () => /** @type {null} */ (null));
     assert.ok(
       await until(() => queue.running === 0 && queue._thumbQueue.length === 0, 30000),
       'the queue does not drain',
@@ -158,6 +161,7 @@ test('the UI asks for the preview', async () => {
       sets: [{ set_number: '10294-1', name: 'Titanic', year: 2021, image_url: SET.image_url }],
     },
   });
+  /** @param {string} sel */
   const src = sel => d.querySelector(sel)?.getAttribute('src') ?? '';
   try {
     assert.ok(
@@ -196,7 +200,7 @@ test('one preview at a time, at most 40 waiting, gen=0 creates nothing', { concu
   const queue = () =>
     require('../helpers/sources')
       .testContext('images')
-      .compartments.slot('thumbnails', () => null);
+      .compartments.slot('thumbnails', () => /** @type {null} */ (null));
   const { queueThumb } = _req('src/images/proxyThumbs.js');
   let most = 0,
     waiting = 0;

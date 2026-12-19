@@ -89,7 +89,12 @@ test('a preview that cannot be served falls back instead of 500', async t => {
     '/images/sets/2-1_thumb.jpg': 'https://cdn.rebrickable.com/media/sets/2-1.jpg',
     '/images/sets/6-1.jpg': 'https://cdn.rebrickable.com/media/sets/6-1.jpg',
   };
-  const d = { account: {}, images: { cdnForMissingImage: async (/** @type {string} */ p) => cdn[p] ?? null } };
+  const d = {
+    account: {},
+    images: {
+      cdnForMissingImage: async (/** @type {string} */ p) => /** @type {Record<string, string>} */ (cdn)[p] ?? null,
+    },
+  };
 
   const app = express();
   app.get('/images/*path', (req, res) => {
@@ -117,8 +122,8 @@ test('a preview that cannot be served falls back instead of 500', async t => {
       meta = await asService(() =>
         sharp(fs.readFileSync(path.join(sets, '1-1_thumb.jpg')))
           .metadata()
-          .catch(() => null),
-      ).catch(() => null);
+          .catch(() => /** @type {null} */ (null)),
+      ).catch(() => /** @type {null} */ (null));
       if (!meta) await new Promise(r => setTimeout(r, 100));
     }
     assert.ok(meta, 'the preview stays unreadable for the service');

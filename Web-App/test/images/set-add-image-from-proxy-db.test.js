@@ -56,7 +56,7 @@ test('the add dialog shows the image via the proxy, adding keeps that copy', { c
     res.end(IMAGE);
   });
   testSources(t, {
-    fetchSet: async n => ({
+    fetchSet: async (/** @type {number} */ n) => ({
       set_num: n,
       name: 'Inside Santa',
       year: 2026,
@@ -65,7 +65,7 @@ test('the add dialog shows the image via the proxy, adding keeps that copy', { c
       set_img_url: URL_,
     }),
     getThemeName: async () => 'Promotional',
-    brickset: { setDetails: async () => null },
+    brickset: { setDetails: async () => /** @type {null} */ (null) },
   });
 
   await db.run('DELETE FROM users WHERE username = $1', [name]);

@@ -82,7 +82,9 @@ function hole(/** @type {number} */ port, /** @type {string} */ route, /** @type
   });
 }
 
-/** @param {() => Promise<boolean> | boolean} condition */
+/** @param {() => Promise<boolean> | boolean} condition
+ * @param {number} ms
+ */
 async function until(condition, ms) {
   for (const end = Date.now() + ms; Date.now() < end; await sleep(250)) if (await condition()) return true;
   return condition();

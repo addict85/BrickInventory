@@ -23,6 +23,7 @@ const SETS = 1200;
 const FIRST = 'zz1-1';
 /** Pixels the near view reaches beyond the window (NEAR_VIEW_MARGIN in images.js). */
 const MARGIN = 300;
+/** @param {string} url */
 const setOf = url => /media%2Fsets%2F([^.%]+)\.jpg/.exec(url)?.[1] ?? '';
 
 test('catalog images: near the view only, cancelled when scrolled past, asked again', { timeout: 300000 }, async t => {
@@ -115,7 +116,7 @@ test('catalog images: near the view only, cancelled when scrolled past, asked ag
       .filter(el => { const r = el.getBoundingClientRect(); return r.top > innerHeight + ${MARGIN} || r.bottom < -${MARGIN}; })
       .map(el => el.dataset.sn)`);
     assert.ok(far.length > 20, `test setup: ${far.length} tiles far from the view`);
-    const requestedFar = far.filter(sn => asked.includes(sn));
+    const requestedFar = far.filter((/** @type {string} */ sn) => asked.includes(sn));
     assert.deepEqual(requestedFar, [], 'tiles far from the view were requested');
   });
 
