@@ -367,14 +367,15 @@ test('step-up for the takeover steps', { concurrency: 1 }, async t => {
   // ── The way back when the factor is lost ──
   await t.test("after the admin's recovery the password is the proof again", async () => {
     await withFactor(lost);
-    await withFactor(admin);
+    const [adminCode] = await withFactor(admin);
     const l = server(lost, 4);
     refused(
       await call(l, 'DELETE /api/v2/auth/account', { password: PASS }),
       'second_factor_required',
       'second_factor',
     );
-    const r = await call(server(admin, 3), `DELETE /api/v2/auth/users/${lost}/second-factor`);
+    // The recovery is an administrator step: the admin proves it with its own factor.
+    const r = await call(server(admin, 3), `DELETE /api/v2/auth/users/${lost}/second-factor`, { code: adminCode });
     ok(r);
     await db.run(`UPDATE admin_takeovers SET effective_at = NOW() - INTERVAL '1 minute' WHERE target_id = $1`, [lost]);
     await _req('src/account/admin/adminActions.js').runDueTakeoversFrom();

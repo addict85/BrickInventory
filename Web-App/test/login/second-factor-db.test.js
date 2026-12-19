@@ -242,7 +242,8 @@ test('login with second factor — played through', { concurrency: 1 }, async t 
       'INSERT INTO users (username,password_hash,is_admin,is_active,email_verified) VALUES ($1,$2,true,true,true)',
       [ADMINISTRATOR, await bcrypt.hash(PASS, 4)],
     );
-    await setUpAccount(ADMINISTRATOR);
+    // Removing a factor is an administrator step and takes a fresh proof: one recovery code per call.
+    const { codes: adminCodes } = await setUpAccount(ADMINISTRATOR);
     const sess = await fetch(`${basis}/login`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -262,7 +263,7 @@ test('login with second factor — played through', { concurrency: 1 }, async t 
       const r = await fetch(`${basis}/users/${id}/second-factor`, {
         method: 'DELETE',
         headers: { 'content-type': 'application/json', cookie: keks },
-        body: JSON.stringify({}),
+        body: JSON.stringify({ code: adminCodes.shift() }),
       });
       return { status: r.status, body: await r.json().catch(() => /** @type {null} */ (null)) };
     };

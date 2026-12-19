@@ -21,6 +21,9 @@
  *      in the setup → red: the same check (password question,
  *      „Klartext statt Rohtext“ times out)
  *
+ * Global values are an administrator step: the currency step asks once for the code, its window
+ * (requireAdminStepUp) then covers the key of the next step.
+ *
  * Without Chrome (CHROME_BIN, google-chrome, chromium) it is skipped.
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -56,7 +59,7 @@ test('setup wizard only above an empty collection', { concurrency: 1, timeout: 3
     t.skip(app.reason);
     return;
   }
-  const { b, until, db, uid, settle } = app;
+  const { b, until, db, uid, settle, furtherCodes } = app;
   const open = `document.getElementById('setup-modal').classList.contains('open')`;
 
   await t.test('empty collection: wizard, text and headings', async () => {
@@ -65,6 +68,9 @@ test('setup wizard only above an empty collection', { concurrency: 1, timeout: 3
     const first = await b.evaluate(`document.querySelector('#setup-modal .wiz-step.active')?.textContent || ''`);
     assert.match(first, /Währung/);
     await b.evaluate(`document.getElementById('wiz-next').click(); true`);
+    await until(`document.getElementById('stepup-modal').classList.contains('open')`, 'Step-up dialog');
+    await b.evaluate(`document.getElementById('su-code').value = ${JSON.stringify(furtherCodes[0])};
+      document.getElementById('su-confirm').click(); true`);
     await until(
       `/Rebrickable/.test(document.querySelector('#setup-modal .wiz-step.active')?.textContent || '')`,
       'Quellen',

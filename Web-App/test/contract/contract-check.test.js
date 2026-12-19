@@ -47,7 +47,11 @@ function server(t, answers, check = checkContract(config())) {
   );
   router.endpoint(
     'PUT /api/v2/auth/users/:id/admin',
-    (/** @type {unknown} */ _req, /** @type {import('express').Response} */ res) => res.json({ success: true }),
+    // The route takes an administrator's step-up; the stub counts it as proven, the input check is the subject.
+    (/** @type {unknown} */ _req, /** @type {import('express').Response} */ res) => {
+      res.locals.stepUp = 'checked';
+      res.json({ success: true });
+    },
   );
   const app = express();
   app.use(express.json());

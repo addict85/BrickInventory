@@ -260,8 +260,9 @@ test('IDOR: identifiers of another household give 403/404 on every route', {
             : '2000000000'
         : encodeURIComponent(String(fest[n] ?? 'x')),
     );
-  /** @param {string | number} k */
-  const value = k => ({ password: PASS, admin_password: PASS, name: 'Name des Fremden' })[k];
+  /** Fields with a format the smallest sample misses (`nonce`: six digits of a QR pairing).
+   * @param {string | number} k */
+  const value = k => ({ password: PASS, admin_password: PASS, name: 'Name des Fremden', nonce: '123456' })[k];
   as(foreign);
   for (const [method, pattern] of routes) {
     const contract = CONTRACT[`${method} ${pattern}`];

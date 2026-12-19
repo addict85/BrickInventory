@@ -209,7 +209,8 @@ test('response fields are required where the server always delivers them: option
     // +1 nullable: PdfState.missingImages, typed Int? instead of z.unknown().
     // +2 free, +1 nullable: the CSV import's preview and skipped_rows, sent only for `check`; a preview
     // error without a line number has row null.
-    sets: { free: 41, nullable: 65 },
+    // +1 each: SetsResponse.next_cursor, sent only for a keyset page and null on the last one.
+    sets: { free: 42, nullable: 66 },
     // +1 each: PartsResponse.next_cursor, sent only for a keyset page and null on the last one.
     parts: { free: 10, nullable: 21 },
     // +1 nullable: JobsResponse.db is typed now, its csv_cache.last_sync is null before the first sync.
