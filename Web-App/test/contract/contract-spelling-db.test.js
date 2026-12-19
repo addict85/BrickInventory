@@ -91,10 +91,15 @@ test('contract routes in a different spelling', { concurrency: 1, timeout: 300_0
     for (let i = 0; i < 40 && srv.exitCode === null && srv.signalCode === null; i++) await sleep(100);
     if (srv.exitCode === null && srv.signalCode === null) srv.kill('SIGKILL');
   });
-  for (let i = 0; i < 240 && (await fetch(`http://127.0.0.1:${port}/api/v2/health`).catch(() => null)) === null; i++)
+  for (
+    let i = 0;
+    i < 240 && (await fetch(`http://127.0.0.1:${port}/api/v2/health`).catch(() => /** @type {null} */ (null))) === null;
+    i++
+  )
     await sleep(250);
 
   let n = 0;
+  /** @param {string} m @param {string} url */
   const callIt = async (m, url, key = `schreibung-${++n}`) => {
     const r = await fetch(`http://127.0.0.1:${port}${url}`, {
       method: m,
@@ -105,6 +110,7 @@ test('contract routes in a different spelling', { concurrency: 1, timeout: 300_0
     const text = await r.text();
     return { status: r.status, replay: r.headers.get('idempotent-replay'), text, key };
   };
+  /** @param {string[]} key */
   const saved = async key =>
     db.all(
       'SELECT key, status, response IS NOT NULL AS mit_antwort FROM idempotency WHERE user_id = $1 AND key = ANY($2)',

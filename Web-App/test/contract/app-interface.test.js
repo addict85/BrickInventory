@@ -29,7 +29,9 @@ function operation(method, route) {
 
 test('every route of the app is in the contract', () => {
   assert.ok(app.routes.length > 100, `only ${app.routes.length} routes — has the file been generated?`);
-  const without = app.routes.filter(r => !operation(r.method, r.path)).map(r => `${r.method} ${r.path}`);
+  const without = app.routes
+    .filter((/** @type {{ method: string; path: string; }} */ r) => !operation(r.method, r.path))
+    .map((/** @type {{ method: unknown, path: unknown }} */ r) => `${r.method} ${r.path}`);
   assert.deepEqual(without, [], 'The app calls these addresses, the server does not have them');
 });
 
@@ -38,7 +40,9 @@ test('every query parameter of the app is in the contract', () => {
   let checked = 0;
   for (const r of app.routes) {
     const names = new Set(
-      (operation(r.method, r.path)?.parameters ?? []).filter(p => p.in === 'query').map(p => p.name),
+      (operation(r.method, r.path)?.parameters ?? [])
+        .filter((/** @type {{ in: string; }} */ p) => p.in === 'query')
+        .map((/** @type {{ name: unknown }} */ p) => p.name),
     );
     for (const a of r.query) {
       checked++;
@@ -54,7 +58,7 @@ test('every query parameter of the app is in the contract', () => {
 test('every body field of the app is in the contract', () => {
   // A generated body type serves several routes (union of their schemas); a field must be in
   // one of them.
-  const withBody = app.routes.filter(x => x.body_fields.length);
+  const withBody = app.routes.filter((/** @type {{ body_fields: string[] }} */ x) => x.body_fields.length);
   /** @type {Map<string, Set<string>>} */
   const perType = new Map();
   for (const r of withBody) {

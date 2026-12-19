@@ -44,7 +44,7 @@ function asSession(/** @type {Record<string, any>} */ s, /** @type {SessionRow} 
  * The request a test's own middleware sees: express's, with the session and account fields the app
  * attaches (types/augmentations.d.ts belongs to the app's program, not to the tests').
  * @typedef {import('express').Request & { session: Record<string, any>, sessionID?: string,
- *   apiUser?: { user_id: number, is_admin: boolean, username?: string } }} TestRequest
+ *   apiUser?: { user_id: number, is_admin: boolean | number, username?: string } }} TestRequest
  */
 
 /** @typedef {{ sid: () => string, write: (s: Record<string, any>) => Promise<void>, renew: () => Promise<void>, drop: () => Promise<void> }} SessionRow */

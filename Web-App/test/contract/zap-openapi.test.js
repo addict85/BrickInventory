@@ -16,7 +16,7 @@ const path = require('node:path');
 
 const { forScan, SKIPPED } = require(path.join(__dirname, '..', '..', '..', '.github', 'scripts', 'zap-openapi.js'));
 const SPEC = require(path.join(__dirname, '..', '..', 'docs', 'openapi-v2.json'));
-const ops = spec =>
+const ops = (/** @type {{ paths: Record<string, object> }} */ spec) =>
   Object.entries(spec.paths).flatMap(([route, o]) => Object.keys(o).map(m => `${m.toUpperCase()} ${route}`));
 
 const scanned = forScan(SPEC, 'http://localhost:3000');
