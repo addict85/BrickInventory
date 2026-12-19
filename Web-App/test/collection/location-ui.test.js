@@ -13,6 +13,8 @@
  *      part …” (field on the figure)
  *   D  maxlength="60" → "80" in locationBlock → red: “the length limit …”
  *   E  in account-filter.js addLocationParam without p.set → red: “web app: the filter …”
+ *   F  (19.12.2026) storage-parts moved back into the parts filter bar → red: “web app: the filter …”
+ *      (not in the filter panel)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -127,12 +129,15 @@ test('web app: the filter stands next to the account filter and goes to the serv
   });
   try {
     await o.settle();
-    for (const view of ['gallery', 'parts'])
-      assert.equal(
-        o.d.getElementById(`storage-${view}`).parentElement,
-        o.d.getElementById(`scope-${view}`).parentElement,
-        `${view}: the two filters are not next to each other`,
-      );
+    assert.equal(
+      o.d.getElementById('storage-gallery').parentElement,
+      o.d.getElementById('scope-gallery').parentElement,
+      'gallery: the two filters are not next to each other',
+    );
+    // Parts: the location is one of the rarer filters behind „Filter“, with a visible label.
+    const partsField = o.d.getElementById('storage-parts').closest('.filter-field');
+    assert.ok(partsField?.closest('#parts-filter-more'), 'parts: the location is not in the filter panel');
+    assert.equal(partsField.querySelector('label')?.htmlFor, 'storage-parts', 'parts: the location has no label');
     assert.ok(
       await waitFor(() => o.d.querySelector('#storage-gallery option[value="Regal A"]')),
       'the filter does not know the location',

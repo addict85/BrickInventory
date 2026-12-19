@@ -1714,7 +1714,8 @@ input.alert-field[inputmode=decimal]{width:7.5em}
 .filter-bar > .filter-button > .filter-number{position:absolute;top:-6px;right:-6px}
 .parts-filter-bar > .filter-button{display:inline-flex;align-items:center;gap:6px}
 .filter-more{display:flex;flex-wrap:wrap;gap:.5rem 1rem;margin:-.25rem 0 .75rem}
-.filter-more .filter-field{margin:0;min-width:12rem}
+/* min(): at 200 % text 12rem is wider than a 320 px screen; the field then takes the line instead. */
+.filter-more .filter-field{margin:0;min-width:min(12rem,100%)}
 .filter-field:has(> select[hidden]){display:none}
 .first-steps{max-width:32rem;margin:0 auto 1.5rem;padding:1rem 1.25rem;border:1px solid var(--bdr);border-radius:12px;background:var(--sur)}
 .first-steps-title{margin:0 0 .5rem;font-size:var(--fs-3)}

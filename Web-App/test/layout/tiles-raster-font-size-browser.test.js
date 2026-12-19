@@ -23,6 +23,7 @@
  *   O  parts grid again 6.75rem → red: “tile names, grid, 200 % font, phone” (not two columns)
  *   P  rootMargin again fixed -64px → red: “tile names, grid, 200 % font, phone” (title in the header while
  *      the heading sticks out 6 px below it)
+ *   Q  (19.12.2026) partName() in i18n.js returns `en` unchanged → red: “tile names” (Brick 2 x 4)
  *
  * Without Chrome (CHROME_BIN, google-chrome, chromium) it is skipped.
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -84,7 +85,8 @@ async function tileNames(_t, a, name) {
 
   await go(a, '#/teile', `!!document.querySelector('#tab-parts .part-card')`, 'Teile');
   const part = await vorgelesen(b, '#tab-parts .part-card .tile-open');
-  assert.match(part.name, /^\d+ (Brick|Plate) \d x \d \S+$/);
+  // German interface: the part name is translated word by word (shared/part-words.json), the colour too.
+  assert.match(part.name, /^\d+ (Stein|Platte) \d x \d \S+$/);
   assert.ok(part.name.length <= 40, part.name);
   assert.match(part.description, /×12/);
 

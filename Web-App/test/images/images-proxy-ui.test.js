@@ -18,6 +18,8 @@
  *   G  minifigure tile with `orig: imgSrc` instead of fullUrl(imgSrc) → “minifigure …” red
  *   H  imgUrl() returns an absolute address raw → “part tile …” and
  *      “manual …” red
+ * Counter-check (19.12.2026): openModal keeps the card's preview (no fullUrl() after loading) →
+ *   “set detail and zoom …” red (“Detail 10294-1”).
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -91,8 +93,9 @@ test('set detail and zoom: full resolution, a CDN address only via the proxy', a
     /** @param {string} nr */
     const openIt = async nr => {
       d.querySelector(`#gallery [data-click="openModal"][data-arg="${nr}"]`).click();
+      // The card's preview shows at once; the detail answer then swaps in the full resolution.
       assert.ok(
-        await waitFor(() => !/set-placeholder/.test(d.getElementById('m-img').getAttribute('src'))),
+        await waitFor(() => !/set-placeholder|thumb/.test(d.getElementById('m-img').getAttribute('src'))),
         `Detail ${nr}`,
       );
       return d.getElementById('m-img').getAttribute('src');
