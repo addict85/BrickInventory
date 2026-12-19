@@ -2,7 +2,7 @@ import { genuine, registerActions } from '../../core/registry.js';
 import { t, tRaw } from '../../../i18n.js';
 import { fmtDate } from '../../generic/format.js';
 import { errorMessage, api } from '../../generic/api.js';
-import { ico, G, buttonBusy, setHtml } from '../../generic/dom.js';
+import { ico, G, buttonBusy, operatorNote, setHtml } from '../../generic/dom.js';
 import { toast, showError } from '../../generic/messages.js';
 import { html, safeUrl } from '../../core/escaping.js';
 import { confirmDelete, withStepUp } from '../../generic/confirm-prompt.js';
@@ -76,6 +76,29 @@ async function rejectQrPairing() {
   checkPairing();
 }
 
+/**
+ * The web app's half of the short comparison: the app shows six digits it chose after scanning,
+ * the server answers with the code for its own key. Matching codes in both places confirm the key.
+ */
+async function showCompareCode() {
+  const k = accessesState.pairing;
+  const field = G('qr-compare-nonce');
+  const out = G('qr-compare-result');
+  if (!k || !field || !out) return;
+  const nonce = field.value.replace(/\s+/g, '');
+  if (!/^\d{6}$/.test(nonce)) {
+    out.textContent = tRaw('qr.compare_nonce_invalid');
+    return;
+  }
+  const d = await api('POST', `/v2/auth/qr-pairing/${k.id}/compare-code`, { nonce });
+  if (!d.success) {
+    out.textContent = '';
+    showError(d);
+    return;
+  }
+  out.textContent = tRaw('qr.compare_result', { code: `${d.code.slice(0, 3)} ${d.code.slice(3)}` });
+}
+
 // QR code via QRCode.js, loaded on first use (qr-loader.js); until then and without it the content shows as text.
 /** @param {HTMLElement} container @param {string} qrData */
 function drawQr(container, qrData) {
@@ -94,7 +117,12 @@ function showQrHints(d, serverUrl) {
   const plainHint = G('qr-tls-hint');
   if (plainHint) {
     plainHint.hidden = !/^http:\/\//i.test(serverUrl || '');
-    plainHint.textContent = plainHint.hidden ? '' : tRaw('qr.plain_text_hint');
+    setHtml(
+      plainHint,
+      plainHint.hidden
+        ? ''
+        : operatorNote(tRaw('qr.plain_text_hint'), loggedInAccount?.isAdmin ? tRaw('qr.plain_text_hint_admin') : null),
+    );
   }
   const access = G('qr-access-hint');
   if (access)
@@ -163,6 +191,10 @@ async function generateQrCode() {
     startQrCountdown(hint, container, Number(d.expires_in) || 300);
     accessesState.pairing = { id: d.pairing, timer: setInterval(checkPairing, 2000) };
     showQrHints(d, serverUrl);
+    // Only a code with `fp` can make the app ask for the comparison.
+    const compare = G('qr-compare');
+    if (compare) compare.hidden = !d.fp;
+    if (G('qr-compare-result')) G('qr-compare-result').textContent = '';
     // After the first generation the button reads "regenerate": the one deliberate label change.
     release(tRaw('qr.regenerate'));
   } catch (e) {
@@ -293,7 +325,7 @@ async function loadTls() {
     setHtml(
       target,
       // Only the administrator can set up HTTPS; the README pointer means nothing to anyone else.
-      html`<p class="hint-paragraph">${d.https ? tRaw('tls.without_ca') : tRaw(loggedInAccount?.isAdmin ? 'tls.without_https' : 'tls.without_https_user')}</p>`,
+      html`<div class="hint-paragraph">${d.https ? tRaw('tls.without_ca') : operatorNote(tRaw('tls.without_https_user'), loggedInAccount?.isAdmin ? tRaw('tls.without_https') : null)}</div>`,
     );
     return;
   }
@@ -415,6 +447,7 @@ registerActions({
   openDevices,
   rejectQrPairing,
   confirmQrPairing,
+  showCompareCode,
   revokeOtherTokens,
   revokeSession,
   revokeToken,

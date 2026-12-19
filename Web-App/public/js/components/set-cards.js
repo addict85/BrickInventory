@@ -9,6 +9,7 @@ import { emptyState, ico, TRASH_ICON_SVG, resetButton } from '../generic/dom.js'
 import { fmtDate, fmtMoney, fmtN, isGift } from '../generic/format.js';
 import { accountCurrency } from '../core/state.js';
 import { isGuest } from '../core/share-mode.js';
+import { firstStepsSlot } from './first-steps.js';
 
 /** @typedef {import('../core/state.js').Tile} Tile */
 
@@ -33,7 +34,7 @@ export const galleryNoHits = (/** @type {string} */ q) =>
 /** @param {boolean} filtered @param {string} q */
 export function galleryEmpty(filtered, q) {
   if (filtered) return emptyState({ ico: 'search', title: galleryNoHits(q), button: resetButton('gallery') });
-  return emptyState({
+  return html`${emptyState({
     ico: 'set',
     title: tRaw('gallery.empty'),
     text: tRaw('gallery.empty_hint'),
@@ -41,7 +42,7 @@ export function galleryEmpty(filtered, q) {
     // On the phone the import menu at the top is only a •••: there the empty state names it once, with the
     // menu's own icon and word; on wider screens the menu itself is labelled, so a second one would repeat it.
     second: { textKey: 'import.menu', click: 'importInto', arg: 'gallery', ico: 'file', kind: 'bs only-phone' },
-  });
+  })}${firstStepsSlot()}`;
 }
 
 /**

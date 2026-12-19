@@ -22,7 +22,7 @@ export const FR: Record<keyof typeof DE, string> = {
   passkey_without_domain:
     'Les clés d’accès ne sont pas configurées sur ce serveur. Connecte-toi avec ton mot de passe.',
   unlimited_https_only:
-    '« Illimité » n’est disponible que si le serveur est joint en HTTPS (APP_BASE_URL avec https://).',
+    '« Illimité » n’est disponible que si le serveur est accessible en HTTPS. Demande à l’administrateur de configurer HTTPS.',
   token_not_issued: 'Échec de la connexion : le jeton n’a pas pu être émis.',
   account_deactivated: 'Compte désactivé. Contacte un administrateur.',
   email_not_confirmed: 'Adresse e-mail pas encore confirmée. Consulte ta boîte de réception.',
@@ -87,7 +87,7 @@ export const FR: Record<keyof typeof DE, string> = {
   user_not_found: 'Utilisateur introuvable',
   deactivate_own_account: 'Tu ne peux pas désactiver ton propre compte.',
   confirmation_not_configured:
-    'Les e-mails de confirmation ne sont pas configurés sur ce serveur (APP_BASE_URL manque). Demande à l’administrateur.',
+    'Les e-mails de confirmation ne sont pas configurés sur ce serveur. Adresse-toi à l’administrateur.',
   confirmation_sent: 'Si un compte non confirmé appartient à cette adresse, un nouveau lien est en route.',
   own_second_factor: 'Désactive ton propre deuxième facteur sous Sécurité, avec un code.',
   user_not_found_or_own: 'Utilisateur introuvable, ou c’est ton propre compte',
@@ -259,9 +259,10 @@ export const FR: Record<keyof typeof DE, string> = {
   url_missing_https: 'url manque ou n’est pas en https',
   host_not_allowed: 'Hôte non autorisé : {host}',
   qr_without_base_url:
-    'Le serveur ne connaît pas sa propre adresse : APP_BASE_URL n’est pas défini. Sans elle, le code QR porterait l’adresse de la barre du navigateur, et l’app ne retrouverait jamais le serveur hors du réseau domestique. Définis APP_BASE_URL.',
+    'Le code QR ne peut pas être créé pour l’instant : le serveur ne connaît pas sa propre adresse. Demande à l’administrateur de la saisir.',
   qr_rejected: 'L’appairage a été refusé dans le navigateur. Crée un nouveau code QR.',
   qr_code_wrong: 'Le code ne correspond pas. Saisis le code affiché dans l’app.',
+  qr_compare_unavailable: 'Ce serveur n’a pas de certificat propre ; l’app ne demande donc pas de code de comparaison.',
   qr_not_pending: 'Aucun appareil n’attend cet appairage, ou il a expiré.',
   account_created: 'Compte créé. Confirme ton adresse e-mail.',
   account_created_mail_failed:

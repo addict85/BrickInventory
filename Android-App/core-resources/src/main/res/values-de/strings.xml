@@ -42,15 +42,15 @@
     <string name="login_passkey">Mit Passkey anmelden</string>
     <string name="login_passkey_instead_of_code">Passkey statt Code verwenden</string>
     <string name="login_passkey_none">Auf diesem Gerät ist kein Passkey für diesen Server gespeichert.</string>
-    <string name="login_passkey_error">Der Passkey konnte nicht abgefragt werden.</string>
+    <string name="login_passkey_error">Der Passkey konnte nicht abgefragt werden. Bitte nochmals versuchen oder mit dem Passwort anmelden.</string>
     <string name="login_passkey_error_reason">Der Passkey konnte nicht abgefragt werden (%1$s).</string>
-    <string name="login_passkey_error_domain">Android hat diese App für den Server nicht bestätigt und gibt den Passkey deshalb nicht heraus. Auf dem Server muss PASSKEY_ANDROID_CERTIFICATES den Fingerabdruck des App-Signaturschlüssels enthalten (%1$s).</string>
+    <string name="login_passkey_error_domain">Android hat diese App für deinen Server nicht bestätigt und gibt den Passkey deshalb nicht heraus. Melde dich mit dem Passwort an und bitte den Administrator, die App auf dem Server freizugeben (Grund: %1$s).</string>
     <string name="login_passkey_rpid_missing">Der Server hat nicht gesagt, für welche Domain der Passkey gilt. Aus Sicherheitsgründen wurde abgebrochen; melde dich mit Passwort an.</string>
     <string name="login_passkey_rpid_foreign">Der Server verlangt einen Passkey für eine andere Domain als %1$s. Aus Sicherheitsgründen wurde abgebrochen: Prüfe die Serveradresse oder melde dich mit Passwort an.</string>
     <string name="settings_user_ca">Nutzer-Zertifizierungsstellen vertrauen (Risiko)</string>
     <string name="settings_user_ca_hint">Gilt nur für deinen Server. Risiko: Eine vom Nutzer installierte Stelle (etwa der Firma oder Schadsoftware) kann für jeden Server Zertifikate ausstellen und mitlesen. Nur einschalten, wenn du sie selbst installiert hast.</string>
     <string name="user_ca_question_title">Nutzer-Zertifizierungsstellen vertrauen?</string>
-    <string name="user_ca_question_text">Die App nimmt dann für deinen Server auch Zertifikate an, die eine vom Nutzer installierte Zertifizierungsstelle ausgestellt hat.\n\nEine solche Stelle kann von deiner Firma, einem Netzwerkverwalter oder von Schadsoftware stammen. Wer sie kontrolliert, kann den Verkehr mitlesen und verändern, auch Passwort und Anmeldetoken. Schutz bleibt dann nur der Vergleich des Fingerabdrucks mit der Web-App.\n\nUpdates von GitHub prüft die App weiter nur gegen die Zertifizierungsstellen des Systems.\n\nNur einschalten, wenn du die Stelle selbst für deinen Server installiert hast.</string>
+    <string name="user_ca_question_text">Die App nimmt dann für deinen Server auch Zertifikate an, die eine vom Nutzer installierte Zertifizierungsstelle ausgestellt hat.\n\nEine solche Stelle kann von deiner Firma, einem Netzwerkverwalter oder von Schadsoftware stammen. Wer sie kontrolliert, kann den Verkehr mitlesen und verändern, auch Passwort und Anmeldetoken. Schutz bleibt dann nur der Vergleich des Fingerabdrucks mit der Web-App.\n\nNur einschalten, wenn du die Stelle selbst für deinen Server installiert hast.</string>
     <string name="user_ca_question_yes">Trotzdem einschalten</string>
     <string name="setup_qr_title">Diesen Server übernehmen?</string>
     <string name="setup_qr_target">Der QR-Code führt zu diesem Server:</string>
@@ -72,7 +72,7 @@
     <string name="csv_import_done">Import abgeschlossen</string>
 
     <!-- ══════════════ Portfolio chart ══════════════ -->
-    <string name="chart_portfolio_value">Wert der Sammlung</string>
+    <string name="chart_portfolio_value">Marktwert der Sammlung</string>
     <string name="chart_summary">Sammlungswert, %1$s bis %2$s: von %3$s auf %4$s, Veränderung %5$s</string>
     <string name="chart_summary_no_change">Sammlungswert, %1$s bis %2$s: von %3$s auf %4$s</string>
     <string name="price_chart_summary">Preisverlauf %1$s, %2$s bis %3$s: von %4$s auf %5$s, tiefster Wert %6$s, höchster %7$s</string>
@@ -138,6 +138,12 @@
     <string name="gallery_search_placeholder">Suchen…</string>
     <string name="gallery_no_sets">Noch keine Sets</string>
     <string name="gallery_empty_hint">Füge dein erstes Set hinzu – Setnummer eintippen oder den Barcode auf der Schachtel scannen.</string>
+    <string name="first_steps_title">Erste Schritte</string>
+    <string name="first_steps_key">Rebrickable-Schlüssel eintragen, damit der Server Sets und Teile nachschlägt</string>
+    <string name="first_steps_key_where">In der Web-App unter Mehr → Server-Verwaltung → Rebrickable.</string>
+    <string name="first_steps_first_set">Erstes Set hinzufügen</string>
+    <string name="first_steps_pair">Android-App koppeln</string>
+    <string name="first_steps_done">erledigt</string>
     <string name="gallery_add_first">Erstes Set hinzufügen</string>
     <string name="gallery_no_results">Keine Treffer für «%1$s»</string>
     <string name="gallery_quantity_badge">×%1$d</string>
@@ -305,7 +311,7 @@
         <item quantity="one">%1$d verschiedenes</item>
         <item quantity="other">%1$d verschiedene</item>
     </plurals>
-    <string name="partslist_owned_error">Der eigene Bestand liess sich nicht laden.</string>
+    <string name="partslist_owned_error">Der eigene Bestand liess sich nicht laden. Bitte nochmals versuchen.</string>
     <string name="partslist_empty_hint">Setnummer eingeben und «Bauliste erstellen» tippen. Nach der Eingabe nimmt das Plus im Feld weitere Sets dazu – für den Nachbau oder um Fehlendes zu bestellen.</string>
     <string name="partslist_empty_title">Noch keine Bauliste</string>
     <string name="partslist_no_color">(Keine Farbe)</string>
@@ -706,7 +712,7 @@
     <string name="err_session_expired">Sitzung abgelaufen – bitte erneut anmelden</string>
     <string name="err_plaintext">Die Serveradresse ist unverschlüsselt (http). Die App verbindet sich nur über https – bitte unter «Server wechseln» die https-Adresse eintragen oder den QR-Code neu scannen.</string>
     <string name="err_cancelled">Der Server hat die Anfrage abgelehnt.</string>
-    <string name="err_unknown">Etwas ist schiefgelaufen</string>
+    <string name="err_unknown">Etwas ist schiefgelaufen. Bitte nochmals versuchen.</string>
     <string name="err_upload_running">Für dieses Konto wird schon eine solche Datei hochgeladen. Bitte warten, bis das fertig ist.</string>
     <string name="err_too_many_connections">Zu viele offene Verbindungen für dieses Konto. Bitte andere Fenster oder Geräte schliessen und es gleich noch einmal versuchen.</string>
     <string name="err_pdf_too_many_pages">Das PDF hat zu viele Seiten. Bitte in kleinere Dateien teilen.</string>
@@ -888,7 +894,7 @@
 
     <!-- ══════════════ ViewModel messages ══════════════ -->
     <string name="err_set_not_found">Set nicht gefunden</string>
-    <string name="pdfexp_server_error">Der Server konnte das PDF nicht erstellen</string>
+    <string name="pdfexp_server_error">Der Server konnte das PDF nicht erstellen. Bitte später nochmals versuchen.</string>
     <string name="pdfexp_http_error">Der Server konnte das PDF nicht liefern. Bitte später nochmals versuchen. (Code %1$d)</string>
 
 
@@ -1039,7 +1045,7 @@
     <string name="setup_legacy_stock_step_address">Oder unten die https-Adresse deines Servers eintragen, z. B. https://brick.fritz.box.</string>
     <string name="setup_legacy_stock_after">Danach meldest du dich einmal neu an.</string>
     <string name="setup_legacy_stock_title">Nur noch verschlüsselte Verbindungen</string>
-    <string name="setup_qr_plaintext_declined">Dieser QR-Code nennt eine unverschlüsselte Adresse (http). Die App verbindet sich nur über https: Den Server auf https umstellen (README, «HTTPS mit eigener CA») und den Code danach neu erzeugen.</string>
+    <string name="setup_qr_plaintext_declined">Dieser QR-Code nennt eine unverschlüsselte Adresse (http). Die App verbindet sich nur über https. Bitte den Administrator, den Server auf https umzustellen, und erzeuge den Code danach neu.</string>
     <string name="setup_url_unreadable">Diese Adresse lässt sich nicht lesen. Beispiel: https://brick.fritz.box</string>
     <string name="setup_plaintext_declined">http wird nicht unterstützt. Bitte die https-Adresse des Servers eintragen.</string>
     <string name="settings_system_colors">Farben vom Hintergrundbild</string>
@@ -1088,13 +1094,21 @@
     <string name="setup_qr_pin_changed">Dieser Code nennt ein anderes Zertifikat als das für diesen Server bestätigte. Nur fortfahren, wenn du den Server selbst umgestellt hast – dann zeigt die Web-App im Menü unter deinem Namen → Android-App → Server-Zertifikat den neuen Prüfcode. Tippe ihn unten ab.</string>
     <string name="setup_qr_pin_adopt">Neues Zertifikat annehmen und anmelden</string>
     <string name="setup_qr_pin_switch_declined">Der QR-Code nennt ein anderes Zertifikat als das bestätigte. Es wurde nichts geändert.</string>
-    <string name="setup_qr_pin_type">Der Code nennt auch das Zertifikat deiner eigenen Zertifizierungsstelle. Die App vertraut danach für diese Adresse nur noch diesem Schlüssel – ein fremder Code könnte aber genauso seinen nennen. Darum zur Sicherheit: Öffne die Web-App am Computer, wähle im Menü unter deinem Namen → Android-App → Server-Zertifikat und tippe den Prüfcode (32 Zeichen) unten ab.</string>
-    <string name="setup_qr_pin_type_declined">Ohne den Prüfcode aus der Web-App wird das Zertifikat aus dem QR-Code nicht übernommen. Es wurde nichts gesendet.</string>
+    <string name="setup_qr_pin_type">Der Code nennt auch das Zertifikat deiner eigenen Zertifizierungsstelle. Die App vertraut danach für diese Adresse nur noch diesem Schlüssel – ein fremder Code könnte aber genauso seinen nennen. Darum einmal mit der Web-App vergleichen:</string>
+    <string name="setup_qr_pin_type_declined">Ohne den Vergleich mit der Web-App wird das Zertifikat aus dem QR-Code nicht übernommen. Es wurde nichts gesendet.</string>
+    <string name="setup_qr_compare_nonce">1. Gib in der Web-App unter dem QR-Code diese Zahl ein und tippe auf «Vergleichscode zeigen»:</string>
+    <string name="setup_qr_compare_code">2. Zeigt die Web-App diesen Vergleichscode?</string>
+    <string name="setup_qr_compare_yes">Stimmt überein</string>
+    <string name="setup_qr_compare_no">Stimmt nicht</string>
+    <string name="setup_qr_compare_done">Verglichen: Der Schlüssel gehört zu deinem Server.</string>
+    <string name="setup_qr_compare_refused">Die Codes weichen ab: Dieser QR-Code stammt womöglich nicht von deinem Server. Es wurde nichts gesendet. Erzeuge in der Web-App einen neuen Code und scanne ihn dort.</string>
+    <string name="setup_qr_type_instead">Stattdessen den Prüfcode (32 Zeichen) abtippen</string>
     <string name="common_load_failed">Konnte nicht geladen werden</string>
     <string name="common_retry">Erneut versuchen</string>
     <string name="common_no_results">Nichts gefunden</string>
     <string name="common_no_results_hint">Suche oder Filter lockern.</string>
     <string name="cd_set_delete">%1$s löschen</string>
+    <string name="set_detail_menu_cd">Weitere Aktionen für %1$s</string>
     <string name="settings_light_fixed">Dieses Farbschema ist immer dunkel; Hell/Dunkel wirkt hier nicht.</string>
     <string name="vouchers_cd_menu">Aktionen für Gutschein %1$s</string>
     <string name="vouchers_menu_balance">Guthaben bei LEGO abfragen</string>
@@ -1145,7 +1159,7 @@
     <string name="error_offline_text">Prüfe WLAN oder mobile Daten und versuche es dann erneut.</string>
     <string name="error_offline_title">Keine Verbindung zum Server</string>
     <string name="widget_title">Sammlung</string>
-    <string name="widget_value">Wert</string>
+    <string name="widget_value">Marktwert</string>
     <string name="widget_today">Heute</string>
     <string name="widget_total">Total</string>
     <string name="widget_empty">Öffne die App einmal, um die Zahlen zu laden.</string>
@@ -1619,7 +1633,7 @@
     <string name="shares_subtitle">Personen ohne Konto Teile deiner Sammlung zeigen – nur ansehen.</string>
     <string name="shares_new_title">Person einladen</string>
     <string name="shares_intro">Lade eine Person per E-Mail ein. Sie öffnet den Link, bekommt beim ersten Öffnen auf einem Gerät einen Code an diese Adresse und sieht danach die gewählten Bereiche. Ändern kann sie nichts; Gutscheine sind nie dabei.</string>
-    <string name="shares_mail_missing">Freigaben brauchen den E-Mail-Versand: Der Code fürs erste Öffnen geht per Mail an die eingeladene Person. Ein Administrator trägt den Mailserver unter Einstellungen → E-Mail ein (und setzt APP_BASE_URL).</string>
+    <string name="shares_mail_missing">Freigaben brauchen den E-Mail-Versand: Der Code fürs erste Öffnen geht per Mail an die eingeladene Person. Bitte den Administrator, den E-Mail-Versand auf dem Server einzurichten.</string>
     <string name="shares_email">E-Mail-Adresse</string>
     <string name="shares_invitee_name">Name der Person</string>
     <string name="shares_owner_name">Dein Name in der Einladung</string>

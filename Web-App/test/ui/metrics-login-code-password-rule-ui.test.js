@@ -6,6 +6,7 @@
  * Counter-checks (measured 15.11.2026, each on its own, bundle rebuilt):
  *   A  metric() writes only the number (label stays „Sets“) → red: “M1 a set …” („Set“ ≠ „Sets“)
  *   B  #bstat-hinweis not filled → red: “M1 a set …” (explanation missing below the bar)
+ *   O  metrics.js without the `hidden` line for the instructions tile → red: “M1 without instructions …”
  *   C  (07.12.2026) lc back in the required check of loginFieldsFilled → red: “M2 a missing code …”
  *      (no second request: the code is optional, an account without a factor may open the field too)
  *   D  the lc-open click handler without lc.focus() → red: “M2 “I have a code” opens …”
@@ -23,6 +24,7 @@
  *   E  btn-sav-pw again with return after the error at the first field → red: “N6 …” (repetition without message)
  *   F  totalsTable() again with area rows in the tbody → red: “N7 …” („Bereichssummen doppelt“)
  *   G  auth.without_https again with COOKIE_SECURE=0 → red: “N10 …” (operator hint up front)
+ *   M  operatorNote() without <details> (admin text inline) → red: “N10 without HTTPS: an administrator …”
  *   L  login() again with tRaw('auth.cookie_missing_admin') for everyone → red: “N10 …” (COOKIE_SECURE
  *      shown to an account that is no administrator); the reverse, tRaw('auth.cookie_missing') for
  *      everyone → red: “N10 … an administrator gets the server setting”
@@ -55,6 +57,17 @@ test('M1 a set without a parts list: singular, explanation below the bar', async
     assert.equal(text(d.getElementById('bstat-sets-sub')), '1 Exemplar', 'copies show even when equal');
     assert.equal(text(d.getElementById('bstat-hint')), 'Teileliste für das Set fehlt noch');
     assert.equal(d.querySelector('.bstat-erklaert'), null, 'the metric itself is no longer rebuilt');
+    assert.equal(d.getElementById('bstat-instr').closest('.bstat').hidden, false, 'one instruction: the tile shows');
+  } finally {
+    w.close();
+  }
+});
+
+test('M1 without instructions the instructions tile stays away', async () => {
+  const { w, d } = await openUi(stats({ total_sets: 2, total_quantity: 2, total_instructions: 0 }));
+  try {
+    await waitFor(() => text(d.getElementById('bstat-sets')) === '2');
+    assert.equal(d.getElementById('bstat-instr').closest('.bstat').hidden, true);
   } finally {
     w.close();
   }
@@ -307,6 +320,11 @@ test('N10 without HTTPS: an administrator gets the server setting to change', as
     d.getElementById('btn-login').click();
     await waitFor(() => !d.getElementById('login-hint').hidden);
     assert.match(text(d.getElementById('login-hint')), /COOKIE_SECURE=0/);
+    // The sentence everyone reads first; the server setting folded away below it.
+    const folded = d.querySelector('#login-hint details');
+    assert.ok(folded && !folded.open, 'the operator detail is folded');
+    assert.match(text(folded), /COOKIE_SECURE=0/);
+    assert.match(text(d.getElementById('login-hint')), /wende dich an die Person, die BrickInventory betreibt/);
   } finally {
     w.close();
   }

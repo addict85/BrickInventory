@@ -19,7 +19,7 @@ export const DE = {
   approval_link_invalid: 'Der Freigabelink ist ungültig, abgelaufen oder schon benutzt.',
   passkey_without_domain: 'Passkeys sind auf diesem Server nicht eingerichtet. Bitte mit Passwort anmelden.',
   unlimited_https_only:
-    '«Unbegrenzt» gibt es nur, wenn der Server über HTTPS erreichbar ist (APP_BASE_URL mit https://).',
+    '«Unbegrenzt» gibt es nur, wenn der Server über HTTPS erreichbar ist. Bitte den Administrator, HTTPS einzurichten.',
   token_not_issued: 'Anmeldung fehlgeschlagen: Token konnte nicht ausgestellt werden.',
   account_deactivated: 'Konto deaktiviert. Bitte einen Administrator kontaktieren.',
   email_not_confirmed: 'E-Mail-Adresse noch nicht bestätigt. Bitte prüfe dein Postfach.',
@@ -83,7 +83,7 @@ export const DE = {
   user_not_found: 'Benutzer nicht gefunden',
   deactivate_own_account: 'Das eigene Konto lässt sich nicht deaktivieren.',
   confirmation_not_configured:
-    'Bestätigungs-Mails sind auf diesem Server nicht eingerichtet (APP_BASE_URL fehlt). Bitte den Administrator fragen.',
+    'Bestätigungs-Mails sind auf diesem Server nicht eingerichtet. Bitte den Administrator fragen.',
   confirmation_sent: 'Falls zu dieser Adresse ein unbestätigtes Konto gehört, ist ein neuer Link unterwegs.',
   own_second_factor: 'Den eigenen zweiten Faktor unter Sicherheit mit Code abschalten.',
   user_not_found_or_own: 'Benutzer nicht gefunden oder eigener Account',
@@ -256,9 +256,11 @@ export const DE = {
   url_missing_https: 'url fehlt oder ist kein https',
   host_not_allowed: 'Host nicht erlaubt: {host}',
   qr_without_base_url:
-    'Der Server kennt seine eigene Adresse nicht: APP_BASE_URL ist nicht gesetzt. Ohne sie truege der QR-Code die Adresse aus der Browserzeile — und die App faende den Server ausserhalb des Heimnetzes nie wieder. Bitte APP_BASE_URL setzen.',
+    'Der QR-Code lässt sich gerade nicht erzeugen: Der Server kennt seine eigene Adresse nicht. Bitte den Administrator, sie einzutragen.',
   qr_rejected: 'Die Kopplung wurde im Browser abgelehnt. Bitte einen neuen QR-Code erzeugen.',
   qr_code_wrong: 'Der Code stimmt nicht. Bitte den Code eingeben, den die App zeigt.',
+  qr_compare_unavailable:
+    'Dieser Server hat kein eigenes Zertifikat; die App fragt deshalb nach keinem Vergleichscode.',
   qr_not_pending: 'Kein Gerät wartet auf diese Kopplung, oder sie ist abgelaufen.',
   account_created: 'Konto erstellt. Bitte bestätige deine E-Mail-Adresse.',
   account_created_mail_failed:

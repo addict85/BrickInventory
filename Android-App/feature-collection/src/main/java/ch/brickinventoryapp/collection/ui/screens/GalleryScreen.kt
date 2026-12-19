@@ -238,7 +238,7 @@ internal fun GalleryScreen(
                     uiState,
                     searchInput,
                     onRefresh = events.refresh,
-                    empty = { GalleryEmpty(addOn = { showAddDialog = true }, onScanBarcode) },
+                    empty = { GalleryEmpty(addOn = { showAddDialog = true }, onScanBarcode, admin = uiState.app.isAdmin) },
                 ) { GalleryRaster(uiState, imageLoader, gridState, onSetClick) }
             }
         }
@@ -376,11 +376,11 @@ private fun GalleryContent(
 }
 
 /**
- * The empty collection: a call to add the first set, by number or barcode, the same dialog as the plus button.
- * A missing Rebrickable key is named only when a lookup reports it (vm_catalog_key_missing), not here on suspicion.
+ * The empty collection: a call to add the first set, by number or barcode, the same dialog as the plus button,
+ * and below it the first steps as in the web app ([GalleryFirstSteps]); both go with the first set.
  */
 @Composable
-private fun GalleryEmpty(addOn: () -> Unit, onScanBarcode: () -> Unit) {
+private fun GalleryEmpty(addOn: () -> Unit, onScanBarcode: () -> Unit, admin: Boolean) {
     GalleryHint {
         Image(painterResource(R.drawable.ic_logo), null, Modifier.size(64.dp))
         Text(stringResource(R.string.gallery_no_sets), fontWeight = FontWeight.SemiBold)
@@ -408,6 +408,7 @@ private fun GalleryEmpty(addOn: () -> Unit, onScanBarcode: () -> Unit) {
                 Text(stringResource(R.string.gallery_scan_barcode))
             }
         }
+        GalleryFirstSteps(admin)
     }
 }
 

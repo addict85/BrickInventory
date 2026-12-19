@@ -1,6 +1,8 @@
 package ch.brickinventoryapp.collection
 
 import android.content.Context
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -22,8 +24,11 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * The empty collection is a call to add the first set, without guessing at a missing Rebrickable key: that is
- * named only when a lookup reports it (vm_catalog_key_missing, EntryViewModelTest).
+ * The empty collection is a call to add the first set, with the first steps as in the web app: a standard
+ * account reads nothing about the Rebrickable key (only an administrator can enter it), the app step is done.
+ *
+ * Counter-check (18.12.2026): GalleryFirstSteps without the `admin` condition → red “the empty collection does
+ * not guess at the key”; the pair step open → red “an administrator sees the key step, the app step is done”.
  *
  * Counter-check (17.12.2026, to be seen red in the next run): GalleryEmpty with a text that mentions
  * Rebrickable again → red “the empty collection does not guess at the key”; without its hint → red
@@ -37,7 +42,7 @@ class GalleryEmptyHintTest {
 
     private val ctx: Context = ApplicationProvider.getApplicationContext()
 
-    private fun showEmpty() {
+    private fun showEmpty(admin: Boolean = false) {
         val events = GalleryEvents(
             search = {},
             theme = {},
@@ -48,7 +53,14 @@ class GalleryEmptyHintTest {
             setRecord = {},
             manualEntryAcknowledged = {}
         )
-        val state = GalleryState(AppUiState(), ScopeUiState(), GalleryUiState(), emptyMap(), BarcodeUiState(), StorageUiState())
+        val state = GalleryState(
+            AppUiState(isAdmin = admin),
+            ScopeUiState(),
+            GalleryUiState(),
+            emptyMap(),
+            BarcodeUiState(),
+            StorageUiState(),
+        )
         val images = coil3.ImageLoader.Builder(ctx).build()
         compose.setContent {
             BrickInventoryManagerTheme {
@@ -68,5 +80,16 @@ class GalleryEmptyHintTest {
     fun `the empty collection does not guess at the key`() {
         showEmpty()
         compose.onAllNodes(hasText("Rebrickable", substring = true)).assertCountEquals(0)
+    }
+
+    @Test
+    fun `an administrator sees the key step, the app step is done`() {
+        showEmpty(admin = true)
+        compose.onNodeWithText(ctx.getString(R.string.first_steps_title)).assertExists()
+        compose.onNodeWithText(ctx.getString(R.string.first_steps_key), useUnmergedTree = true).assertExists()
+        compose.onNode(
+            hasText(ctx.getString(R.string.first_steps_pair)) and
+                SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, ctx.getString(R.string.first_steps_done))
+        ).assertExists()
     }
 }

@@ -1192,7 +1192,13 @@ L2-Massnahmen dort, wo Daten des Kontos liegen (sec17 B-N11):
   476e4a4, M1; Tiefprüfung A-S-5): Auf jeder Android-Version nur mit einer Bestätigung
   aus zweiter Quelle — dem QR-Code der Webapp vom angemeldeten Bildschirm (Zertifikat-Code
   unter Einstellungen → Server-Zertifikat oder Anmelde-Code mit `leaf`, beide über alle
-  32 Bytes) oder dem abgetippten Fingerabdruck (letzte 32 Hex-Zeichen). Ein Tipp genügt
+  32 Bytes) oder dem abgetippten Fingerabdruck (letzte 32 Hex-Zeichen). Beim Koppeln mit
+  einem Code, dessen `fp` die App noch nicht kennt, genügt ein Kurzvergleich: Die App zieht
+  nach dem Scan sechs Zufallsziffern, die Webapp antwortet für ihren eigenen Schlüssel mit
+  sechs Ziffern aus SHA-256 über `fp` und Zahl (`POST /auth/qr-pairing/:id/compare-code`,
+  `shared/pairing-compare-code.json`). Ein untergeschobener Code hat seinen Schlüssel vor der
+  Zahl festgelegt und trifft mit 10⁻⁶ je Versuch (vorab gerechnet höchstens um 10⁻⁵); wer
+  „Stimmt überein“ ohne Hinsehen tippt, prüft nichts — das Restrisiko jedes Kurzvergleichs. Ein Tipp genügt
   nie, auch ab Android 16: Dass das System Certificate Transparency auf dem eigenen
   TrustManager-Pfad der App durchsetzt, ist nicht belegt
   (`CertificateUnresolved.transcriptNeeded`; ein Gerätetest bräuchte eine öffentlich

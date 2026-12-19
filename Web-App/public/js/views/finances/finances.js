@@ -28,7 +28,7 @@ const PM_COLGROUP = html`<colgroup>
     <col class="sp-60"><col class="sp-325 fin-k-name"><col class="sp-70 fin-k-extra"><col class="sp-100 fin-k-extra"><col class="sp-110"><col class="sp-110"><col class="sp-90"><col class="sp-55">
   </colgroup>`;
 function pmTableHead() {
-  return html`<thead><tr><th><span class="vh">${tRaw('col.image')}</span></th><th>${tRaw('col.name')}</th><th class="number">${tRaw('detail.qty')}</th><th>${tRaw('detail.added')}</th>${priceHeads()}<th title="${t('finance.price_status')}"><span aria-hidden="true">${tRaw('finance.price_status_short')}</span><span class="vh">${t('finance.price_status')}</span></th></tr></thead>`;
+  return html`<thead><tr><th><span class="vh">${tRaw('col.image')}</span></th><th>${tRaw('col.name')}</th><th class="number">${tRaw('detail.qty')}</th><th>${tRaw('detail.added')}</th>${priceHeads()}<th>${shortHead('finance.price_status', 'finance.price_status_short')}</th></tr></thead>`;
 }
 
 /** Purchases without a price: the purchase sum leaves them out, so its label says how many.
@@ -57,7 +57,7 @@ function manualSection(o) {
 
 /** @param {import('../../core/escaping.js').Markup} rows @param {{ sets: number }} purchase @param {{ sets: number }} value @param {string} cur @param {number} withoutPrice */
 function setsTable(rows, purchase, value, cur, withoutPrice) {
-  return html`<div class="tw" data-fin-kind="sets" tabindex="0" role="region" aria-label="${t('finance.filter.sets')}"><h2 class="ctitle fin-section">${ico('set')} ${tRaw('finance.filter.sets')}</h2><table class="dt dt-fin" aria-label="${tRaw('finance.filter.sets')}"><colgroup><col class="sp-60"><col class="sp-90 fin-k-extra"><col class="sp-235 fin-k-name"><col class="sp-70 fin-k-extra"><col class="sp-100 fin-k-extra"><col class="sp-110"><col class="sp-110"><col class="sp-90"><col class="sp-55"></colgroup><thead><tr><th><span class="vh">${tRaw('col.image')}</span></th><th>${tRaw('col.nr')}</th><th${sortState('name', true)}>${sortButton('name', true, tRaw('col.name'))}</th><th class="number">${tRaw('detail.qty')}</th><th>${tRaw('detail.added')}</th>${priceHeads(true)}<th title="${t('finance.price_status')}"><span aria-hidden="true">${tRaw('finance.price_status_short')}</span><span class="vh">${t('finance.price_status')}</span></th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="5" class="fin-footer-l">${sumLabel(withoutPrice)}</td>${totalCells(purchase.sets, value.sets, cur)}<td colspan="2"></td></tr></tfoot></table></div>${legend()}`;
+  return html`<div class="tw" data-fin-kind="sets" tabindex="0" role="region" aria-label="${t('finance.filter.sets')}"><h2 class="ctitle fin-section">${ico('set')} ${tRaw('finance.filter.sets')}</h2><table class="dt dt-fin" aria-label="${tRaw('finance.filter.sets')}"><colgroup><col class="sp-60"><col class="sp-90 fin-k-extra"><col class="sp-235 fin-k-name"><col class="sp-70 fin-k-extra"><col class="sp-100 fin-k-extra"><col class="sp-110"><col class="sp-110"><col class="sp-90"><col class="sp-55"></colgroup><thead><tr><th><span class="vh">${tRaw('col.image')}</span></th><th>${tRaw('col.nr')}</th><th${sortState('name', true)}>${sortButton('name', true, tRaw('col.name'))}</th><th class="number">${tRaw('detail.qty')}</th><th>${tRaw('detail.added')}</th>${priceHeads(true)}<th>${shortHead('finance.price_status', 'finance.price_status_short')}</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="5" class="fin-footer-l">${sumLabel(withoutPrice)}</td>${totalCells(purchase.sets, value.sets, cur)}<td colspan="2"></td></tr></tfoot></table></div>${legend()}`;
 }
 
 /** Placeholder while loading; an existing table stays put. @returns {boolean} whether a table was already there */
@@ -180,9 +180,18 @@ async function loadFinance() {
  * the title and for screen readers.
  */
 function priceHeads(sortable = false) {
-  const short = (/** @type {string} */ long, /** @type {string} */ shortTxt) =>
-    html`<th class="number" title="${tRaw(long)}"${sortState('guv', sortable)}>${sortButton('guv', sortable, html`<span aria-hidden="true">${shortTxt}</span><span class="vh">${tRaw(long)}</span>`)}</th>`;
-  return html`${html`<th class="number"${sortState('purchase', sortable)}>${sortButton('purchase', sortable, tRaw('finance.col.purchase'))}</th>`}${html`<th class="number"${sortState('value', sortable)}>${sortButton('value', sortable, tRaw('finance.grand.value'))}</th>`}${short('finance.total_pnl', tRaw('finance.pnl_short'))}`;
+  const short = (/** @type {string} */ long, /** @type {string} */ shortKey) =>
+    html`<th class="number"${sortState('guv', sortable)}>${sortButton('guv', sortable, shortHead(long, shortKey))}</th>`;
+  return html`${html`<th class="number"${sortState('purchase', sortable)}>${sortButton('purchase', sortable, tRaw('finance.col.purchase'))}</th>`}${html`<th class="number"${sortState('value', sortable)}>${sortButton('value', sortable, tRaw('finance.grand.value'))}</th>`}${short('finance.total_pnl', 'finance.pnl_short')}`;
+}
+
+/**
+ * A short column name: <abbr> carries the long one as a tooltip for the eye, the hidden span names it for
+ * screen readers, which would otherwise spell out "G/V". The legend below the table spells both out for touch.
+ * @param {string} long @param {string} shortKey
+ */
+function shortHead(long, shortKey) {
+  return html`<abbr title="${tRaw(long)}" aria-hidden="true">${tRaw(shortKey)}</abbr><span class="vh">${tRaw(long)}</span>`;
 }
 
 // 1,500 sets were 51,000 nodes at once: shown in blocks; search, sort and totals still cover everything.

@@ -3,6 +3,7 @@ import { emit } from './js/core/events.js';
 import { SafeHtml } from './js/core/escaping.js';
 import { COLOR_WORDS_DE, COLOR_PREFIX_DE } from './color-words.js';
 import { CATEGORY_WORDS_DE, CATEGORY_PREFIX_DE } from './category-words.js';
+import { PART_WORDS_DE } from './part-words.js';
 
 // Minimal translation system: t('key', {name}) delivers the text. The language is remembered in localStorage
 // so that nothing is delayed on the next load. Only the active language is delivered.
@@ -298,6 +299,21 @@ export function categoryName(en) {
     res += german(word) ?? word;
   });
   return res;
+}
+
+/**
+ * Part name in the UI language, word by word like the app's GermanPartNames: „Brick 2 x 4 with Hole“ →
+ * „Stein 2 x 4 mit Loch“. Measures, signs and unknown words stay; the data stays English, so search and
+ * BrickLink keep working, and the card shows the part number beside it. From shared/part-words.json.
+ * @param {string | null | undefined} en
+ * @returns {string}
+ */
+export function partName(en) {
+  if (!en) return '';
+  if (LANG !== 'de') return en;
+  return String(en).replace(/\p{L}+/gu, w =>
+    Object.hasOwn(PART_WORDS_DE, w.toLowerCase()) ? PART_WORDS_DE[w.toLowerCase()] : w,
+  );
 }
 
 /** Rewrite an element with data-i18n. @param {HTMLElement} el */

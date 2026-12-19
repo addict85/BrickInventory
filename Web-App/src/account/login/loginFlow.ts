@@ -10,6 +10,8 @@ import {
   tokenScope,
   QR_TTL_MS,
   createQrPairing,
+  pairingCompareCode,
+  pairingState,
 } from '../deviceAuth';
 import { hintInBackground } from '../accountNotice';
 import { hintWithoutBaseUrl, viaTls } from '../../infra/baseUrl';
@@ -109,6 +111,15 @@ export async function createQrAccess(k: AccountContext, uid: number, validity: u
     ...(ca ? { fp: ca.fp, cert_sha256: ca.cert_sha256 } : {}),
     ...(leaf ? { leaf } : {}),
   };
+}
+
+/** The web app's half of the comparison: the same `fp` the QR code carried, with the nonce the app shows.
+ * Only for the account's own pairing; without an internal CA the code carries no `fp` and the app asks nothing. */
+export async function pairingComparison(k: AccountContext, pairing: number, uid: number, nonce: string) {
+  if (!(await pairingState(k, pairing, uid))) failDomain('not_found', 'not_found');
+  const ca = viaTls(k.config.appBaseUrl) ? await tlsState(k.config.caCertificate) : null;
+  if (!ca) failDomain('unavailable', 'qr_compare_unavailable');
+  return { code: pairingCompareCode(ca.fp, nonce) };
 }
 
 /** The name from the table: with an app token there is no session that carries it. */

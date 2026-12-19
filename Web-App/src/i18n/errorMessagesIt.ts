@@ -21,7 +21,7 @@ export const IT: Record<keyof typeof DE, string> = {
   approval_link_invalid: 'Il link di autorizzazione non è valido, è scaduto o è già stato usato.',
   passkey_without_domain: 'Le passkey non sono configurate su questo server. Accedi con la tua password.',
   unlimited_https_only:
-    '«Illimitato» è disponibile solo se il server è raggiunto tramite HTTPS (APP_BASE_URL con https://).',
+    '«Illimitato» è disponibile solo se il server è raggiungibile tramite HTTPS. Chiedi all’amministratore di configurare HTTPS.',
   token_not_issued: 'Accesso non riuscito: non è stato possibile emettere il token.',
   account_deactivated: 'Account disattivato. Contatta un amministratore.',
   email_not_confirmed: 'Indirizzo e-mail non ancora confermato. Controlla la tua casella di posta.',
@@ -85,7 +85,7 @@ export const IT: Record<keyof typeof DE, string> = {
   user_not_found: 'Utente non trovato',
   deactivate_own_account: 'Non puoi disattivare il tuo account.',
   confirmation_not_configured:
-    'Le e-mail di conferma non sono configurate su questo server (manca APP_BASE_URL). Chiedi all’amministratore.',
+    'Le e-mail di conferma non sono configurate su questo server. Rivolgiti all’amministratore.',
   confirmation_sent: 'Se a questo indirizzo appartiene un account non confermato, un nuovo link è in arrivo.',
   own_second_factor: 'Disattiva il tuo secondo fattore in Sicurezza, con un codice.',
   user_not_found_or_own: 'Utente non trovato, oppure è il tuo account',
@@ -258,9 +258,11 @@ export const IT: Record<keyof typeof DE, string> = {
   url_missing_https: 'url manca o non è https',
   host_not_allowed: 'Host non consentito: {host}',
   qr_without_base_url:
-    'Il server non conosce il proprio indirizzo: APP_BASE_URL non è impostato. Senza di esso il codice QR conterrebbe l’indirizzo della barra del browser, e fuori dalla rete domestica l’app non ritroverebbe mai il server. Imposta APP_BASE_URL.',
+    'Il codice QR non può essere creato ora: il server non conosce il proprio indirizzo. Chiedi all’amministratore di inserirlo.',
   qr_rejected: 'L’abbinamento è stato rifiutato nel browser. Crea un nuovo codice QR.',
   qr_code_wrong: 'Il codice non corrisponde. Inserisci il codice mostrato nell’app.',
+  qr_compare_unavailable:
+    'Questo server non ha un certificato proprio, quindi l’app non chiede alcun codice di confronto.',
   qr_not_pending: 'Nessun dispositivo è in attesa di questo abbinamento, oppure è scaduto.',
   account_created: 'Account creato. Conferma il tuo indirizzo e-mail.',
   account_created_mail_failed:

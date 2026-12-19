@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 'use strict';
 /**
- * Generates the German display vocabularies (colour and part category names) of BOTH UIs from
- * shared/*-words.json, like the design tokens: one source instead of a hand copy in Kotlin.
+ * Generates the German display vocabularies (colour, part category and part names) of BOTH UIs from
+ * shared/*-words.json, like the design tokens: one source instead of a hand copy in Kotlin. Part names are
+ * translated word for word without joining words, so their list has no prefixes.
  * `--check` only compares (CI).
  */
 const fs = require('node:fs');
@@ -23,8 +24,8 @@ const KOTLIN_DIR = path.join(
 const SCRIPT = 'Web-App/scripts/generate/generate-word-lists.js';
 
 /**
- * @typedef {{ name: string, what: string, jsWords: string, jsPrefixes: string, ktObject: string }} WordList
- * @typedef {{ words: Record<string, string>, prefixes: string[] }} Vocabulary
+ * @typedef {{ name: string, what: string, jsWords: string, jsPrefixes?: string, ktObject: string }} WordList
+ * @typedef {{ words: Record<string, string>, prefixes?: string[] }} Vocabulary
  */
 
 /** @type {WordList[]} */
@@ -37,6 +38,7 @@ const LISTS = [
     jsPrefixes: 'CATEGORY_PREFIX_DE',
     ktObject: 'CategoryWords',
   },
+  { name: 'part', what: 'part name', jsWords: 'PART_WORDS_DE', ktObject: 'PartWords' },
 ];
 
 /** @param {WordList} list */
@@ -54,7 +56,15 @@ const hint = list => `GENERATED from shared/${list.name}-words.json by ${SCRIPT}
 /** @param {WordList} list @param {Vocabulary} data */
 function buildJs(list, data) {
   const words = Object.entries(data.words).map(([en, de]) => `  ${JSON.stringify(en)}: ${JSON.stringify(de)},`);
-  const prefixes = data.prefixes.map(p => `  ${JSON.stringify(p)},`);
+  const prefixes = list.jsPrefixes
+    ? [
+        '/** Words that are written together with the following one in German. */',
+        `export const ${list.jsPrefixes} = new Set([`,
+        ...(data.prefixes ?? []).map(p => `  ${JSON.stringify(p)},`),
+        ']);',
+        '',
+      ]
+    : [];
   return [
     `// ${hint(list)}`,
     '',
@@ -63,18 +73,22 @@ function buildJs(list, data) {
     ...words,
     '};',
     '',
-    '/** Words that are written together with the following one in German. */',
-    `export const ${list.jsPrefixes} = new Set([`,
     ...prefixes,
-    ']);',
-    '',
   ].join('\n');
 }
 
 /** @param {WordList} list @param {Vocabulary} data */
 function buildKotlin(list, data) {
   const words = Object.entries(data.words).map(([en, de]) => `        ${JSON.stringify(en)} to ${JSON.stringify(de)},`);
-  const prefixes = data.prefixes.map(p => `        ${JSON.stringify(p)},`);
+  const prefixes = list.jsPrefixes
+    ? [
+        '',
+        '    /** Words that are written together with the following one in German. */',
+        '    val prefixes: Set<String> = setOf(',
+        ...(data.prefixes ?? []).map(p => `        ${JSON.stringify(p)},`),
+        '    )',
+      ]
+    : [];
   return [
     'package ch.brickinventoryapp.uistate',
     '',
@@ -86,11 +100,7 @@ function buildKotlin(list, data) {
     '    val words: Map<String, String> = mapOf(',
     ...words,
     '    )',
-    '',
-    '    /** Words that are written together with the following one in German. */',
-    '    val prefixes: Set<String> = setOf(',
     ...prefixes,
-    '    )',
     '}',
     '',
   ].join('\n');

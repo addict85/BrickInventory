@@ -210,6 +210,10 @@ test('HTTPS hint: a non-administrator is told to ask, the administrator gets the
     try {
       d.querySelector('#umenu-pop [data-more-id="app"]').click();
       assert.ok(await waitFor(() => expected.test(d.getElementById('tls-surface').textContent)), `admin ${admin}`);
+      // The README only inside the folded detail, and only for the administrator.
+      const folded = d.querySelector('#tls-surface details');
+      assert.equal(!!folded, admin, `details for admin ${admin}`);
+      if (folded) assert.match(folded.textContent, /HTTPS mit eigener CA/);
     } finally {
       w.close();
     }

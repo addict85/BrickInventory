@@ -110,10 +110,10 @@ class ManualItemsFirstTest {
         wait("parts") { vm.partsState.value.let { it.parts.isNotEmpty() && !it.manualParts.isNullOrEmpty() } }
         show { PartsRoute(vm = vm, imageLoader = images) }
         val header = top(ctx.getString(R.string.parts_manual_section))
-        val tile = top("Brick 1 x 1 manuell")
+        val tile = top("Stein 1 x 1 manuell")
         val fromSets = top(ctx.getString(R.string.parts_sets_section))
         assertTrue("order: header $header, manual part $tile, “From sets” $fromSets", header < tile && tile < fromSets)
-        assertTrue("the first part from sets does not stand below “From sets”", top("Brick 2 x 4") > fromSets)
+        assertTrue("the first part from sets does not stand below “From sets”", top("Stein 2 x 4") > fromSets)
     }
 
     @Test

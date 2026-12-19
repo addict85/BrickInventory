@@ -25,9 +25,9 @@ import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.parts.ui.PlPart
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.ProductImage
-import ch.brickinventoryapp.ui.components.catalogName
 import ch.brickinventoryapp.ui.components.colorTranslator
 import ch.brickinventoryapp.ui.components.movementReduced
+import ch.brickinventoryapp.ui.components.partName
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
 import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.components.withFont
@@ -164,7 +164,7 @@ internal fun PartListRow(
                 )
             }
             Text(
-                catalogName(part.partName),
+                partName(part.partName),
                 style = MaterialTheme.typography.bodySmall,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis

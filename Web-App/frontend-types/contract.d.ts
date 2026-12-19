@@ -709,6 +709,7 @@ export type ErrorCode =
   | 'qr_without_base_url'
   | 'qr_rejected'
   | 'qr_code_wrong'
+  | 'qr_compare_unavailable'
   | 'qr_not_pending'
   | 'account_created'
   | 'account_created_mail_failed'
@@ -2569,6 +2570,11 @@ export type ProfileSaved = {
   emailSent?: boolean;
   [field: string]: unknown;
 };
+export type QrCompareCode = {
+  success: true;
+  code: string;
+  [field: string]: unknown;
+};
 export type QrMessage = {
   success: true;
   waiting: true;
@@ -3477,6 +3483,7 @@ export type Route =
   | { m: 'POST'; p: '/v2/auth/qr-login/collect'; a: QrPickup }
   | { m: 'POST'; p: '/v2/auth/qr-login/discard'; a: DELETE_api_v2_trash_id }
   | { m: 'GET'; p: `/v2/auth/qr-pairing/${string}`; a: QrPairingState }
+  | { m: 'POST'; p: `/v2/auth/qr-pairing/${string}/compare-code`; a: QrCompareCode }
   | { m: 'POST'; p: `/v2/auth/qr-pairing/${string}/confirm`; a: DELETE_api_v2_trash_id }
   | { m: 'POST'; p: `/v2/auth/qr-pairing/${string}/reject`; a: DELETE_api_v2_trash_id }
   | { m: 'POST'; p: '/v2/auth/qr-token'; a: QrToken }

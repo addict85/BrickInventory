@@ -278,6 +278,12 @@ public data class QrCollectRequest(
 )
 
 @Serializable
+public data class QrCompareCode(
+    @SerialName("success") val success: Boolean,
+    @SerialName("code") val code: String,
+)
+
+@Serializable
 public data class QrDiscard(
     @SerialName("pickup") val pickup: String,
 )

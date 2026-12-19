@@ -3660,6 +3660,76 @@
         ]
       }
     },
+    "/api/v2/auth/qr-pairing/{id}/compare-code": {
+      "post": {
+        "tags": [
+          "account"
+        ],
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,15}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QrCompareCode"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "nonce": {
+                    "type": "string",
+                    "pattern": "^\\d{6}$"
+                  }
+                },
+                "required": [
+                  "nonce"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "x-clients": [
+          "web"
+        ]
+      }
+    },
     "/api/v2/auth/qr-pairing/{id}/confirm": {
       "post": {
         "tags": [
@@ -21805,6 +21875,7 @@
           "qr_without_base_url",
           "qr_rejected",
           "qr_code_wrong",
+          "qr_compare_unavailable",
           "qr_not_pending",
           "account_created",
           "account_created_mail_failed",
@@ -30938,6 +31009,23 @@
         },
         "required": [
           "success"
+        ],
+        "additionalProperties": {}
+      },
+      "QrCompareCode": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": true
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "success",
+          "code"
         ],
         "additionalProperties": {}
       },
