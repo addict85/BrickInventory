@@ -46,7 +46,7 @@ const PROBE = {
   'text[]': "ARRAY['x']",
 };
 
-/** @param {unknown} v */
+/** @param {unknown} v @returns {string} */
 function kind(v) {
   if (v instanceof Date) return 'Date';
   if (Buffer.isBuffer(v)) return 'Buffer';

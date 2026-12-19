@@ -139,17 +139,20 @@ const SYS_PW = `sys-${process.pid}-geheim`;
 const READ_PW = `lesen-${process.pid}-geheim`;
 const PASSWORD = `app-${process.pid}-geheim`;
 const MIG_PW = `mig-${process.pid}-geheim`;
+/** @param {string} s */
 const id = s => `"${s.replace(/"/g, '""')}"`;
+/** @param {string} db @param {string | null} [user] @param {string | null} [pw] */
 const url = (db, user, pw) => {
   const u = new URL(BASIS);
   u.pathname = '/' + db;
   if (user) {
     u.username = user;
-    u.password = pw;
+    u.password = /** @type {string} */ (pw);
   }
   return u.toString();
 };
 
+/** @param {string} db */
 function setUpRole(db, more = {}) {
   return spawnSync('sh', [SCRIPT], {
     encoding: 'utf8',
@@ -176,7 +179,9 @@ function setUpRole(db, more = {}) {
   });
 }
 
-/** Schema and migrations in their own process, as at startup. */
+/** Schema and migrations in their own process, as at startup.
+ * @param {string} dbUrl
+ */
 function schemaAsAccount(dbUrl, call = 'initSchemaOnce') {
   return spawnSync(
     process.execPath,
@@ -188,6 +193,7 @@ function schemaAsAccount(dbUrl, call = 'initSchemaOnce') {
   );
 }
 
+/** @param {import('../helpers/db').TestClient} c */
 async function foreignOwned(c) {
   return (
     await c.query(
@@ -201,9 +207,10 @@ async function foreignOwned(c) {
        AND NOT EXISTS (SELECT FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')`,
       [MIG],
     )
-  ).rows.map(row => row.was);
+  ).rows.map((/** @type {{ was: unknown }} */ row) => row.was);
 }
 
+/** @param {import('../helpers/db').TestClient} c */
 async function roleRights(c, role = ROLE) {
   const row = (
     await c.query(
@@ -216,7 +223,12 @@ async function roleRights(c, role = ROLE) {
   return row;
 }
 
-/** A connection as `user`, for one block. */
+/** A connection as `user`, for one block.
+ * @param {string} db
+ * @param {string | null} user
+ * @param {string | null} pw
+ * @template T @param {(c: import('pg').Client) => Promise<T>} fn @returns {Promise<T>}
+ */
 async function as(db, user, pw, fn) {
   const c = new Client({ connectionString: url(db, user, pw) });
   await c.connect();
@@ -339,6 +351,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
     assert.equal(m.status, 0, `Schema and migrations as the migration role: ${m.stderr}`);
     assert.equal(setUpRole(previous).status, 0, 'a second run fails');
 
+    /** @param {string} dbUrl */
     const warning = (dbUrl, env = {}) =>
       spawnSync(
         process.execPath,
@@ -399,8 +412,12 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
     assert.equal((await roleRights(admin)).rolsuper, false);
   });
 
-  /** Exactly these write privileges (0117): credentials, global settings and the log. */
+  /** Exactly these write privileges (0117): credentials, global settings and the log.
+   * @param {string} db
+   * @param {number} account
+   */
   const checkAccessRights = async (db, account) => {
+    /** @param {string} role @param {string} obj @param {string} type @param {boolean} [func] */
     const question = (role, obj, type, func) =>
       as(db, null, null, c =>
         c
@@ -410,6 +427,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
           )
           .then(r => r.rows[0].yes),
       );
+    /** @type {Record<string, boolean>} */
     const actual = {};
     for (const [role, short] of [
       [ROLE, 'app'],
@@ -420,6 +438,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
           actual[`${short} ${table} ${type}`] = await question(role, `public.${table}`, type);
       actual[`${short} aufraeumen EXECUTE`] = await question(role, 'public.admin_log_cleanup()', 'EXECUTE', true);
     }
+    /** @type {Record<string, boolean>} */
     const want = {};
     for (const k of Object.keys(actual)) want[k] = false;
     // Table-wide (has_table_privilege only checks whole tables here; the runtime role has SELECT on users
@@ -437,7 +456,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
           [ROLE],
         ),
       )
-    ).rows.map(row => row.attname);
+    ).rows.map((/** @type {{ attname: unknown }} */ row) => row.attname);
     assert.deepEqual(columns, ['first_name', 'last_name'], 'in users the runtime role only writes the names');
 
     // And the way an injected query tried it. The jobs role has exactly the runtime role's rights
@@ -483,7 +502,9 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
     await as(db, null, null, c => c.query('DELETE FROM admin_log WHERE target_id = $1', [account]));
   };
 
-  /** What the runtime role may do on account tables; the system role reads everything. */
+  /** What the runtime role may do on account tables; the system role reads everything.
+   * @param {string} db
+   */
   const checkAccountTables = async db => {
     await as(db, null, null, async c => {
       await c.query(`DELETE FROM user_sessions WHERE sid = 'kt-sid'; DELETE FROM users WHERE username LIKE 'kt\\_%'`);
@@ -502,7 +523,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
     });
     const [A, B, C] = (
       await as(db, null, null, c => c.query(`SELECT id FROM users WHERE username LIKE 'kt\\_%' ORDER BY username`))
-    ).rows.map(row => row.id);
+    ).rows.map((/** @type {{ id: number }} */ row) => row.id);
     await as(db, JOBS, JOBS_PW, async app => {
       for (const sql of [
         'SELECT password_hash FROM users',
@@ -677,10 +698,14 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
     await as(fresh, JOBS, JOBS_PW, async app => {
       // The repository takes a transaction handle; here one over the raw connection of the role.
       const tx = {
-        run: async (sql, p) => ({ changes: (await app.query(sql, p)).rowCount ?? 0 }),
-        exec: async sql => void (await app.query(sql)),
-        get: async (sql, p) => (await app.query(sql, p)).rows[0],
-        all: async (sql, p) => (await app.query(sql, p)).rows,
+        run: async (/** @type {string} */ sql, /** @type {unknown[]} */ p) => ({
+          changes: (await app.query(sql, p)).rowCount ?? 0,
+        }),
+        exec: async (/** @type {string} */ sql) => {
+          await app.query(sql);
+        },
+        get: async (/** @type {string} */ sql, /** @type {unknown[]} */ p) => (await app.query(sql, p)).rows[0],
+        all: async (/** @type {string} */ sql, /** @type {unknown[]} */ p) => (await app.query(sql, p)).rows,
       };
       await app.query('BEGIN');
       await exchange.lockTable(tx, 'rb_colors');
@@ -697,7 +722,11 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
       );
       await exchange.swap(tx, 'rb_colors', 'rb_colors_import', ['id', 'name', 'rgb', 'is_trans']);
       await app.query('COMMIT');
-      assert.equal(await exchange.maintenance(sql => app.query(sql), 'rb_colors'), true, 'VACUUM (ANALYZE) bricht ab');
+      assert.equal(
+        await exchange.maintenance((/** @type {string} */ sql) => app.query(sql), 'rb_colors'),
+        true,
+        'VACUUM (ANALYZE) bricht ab',
+      );
       assert.deepEqual((await app.query('SELECT id, name FROM rb_colors ORDER BY id')).rows, [
         { id: 9001, name: 'Probe-Rot' },
         { id: 9002, name: 'Probe-Blau' },
@@ -723,9 +752,10 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
 
     // An expired copy: the runtime role empties it, only the migration role can remove it.
     const { cleanOldBackupsOn } = require(path.join(ROOT, 'dist', 'db', 'migrate.js'));
+    /** @param {import('pg').Client} c */
     const querier = c => ({
-      all: async (q, p) => (await c.query(q, p)).rows,
-      run: async (q, p) => ({ changes: (await c.query(q, p)).rowCount }),
+      all: async (/** @type {string} */ q, /** @type {unknown[]} */ p) => (await c.query(q, p)).rows,
+      run: async (/** @type {string} */ q, /** @type {unknown[]} */ p) => ({ changes: (await c.query(q, p)).rowCount }),
     });
     const OLD = 'vor_migration_20200101000000000';
     await as(fresh, MIG, MIG_PW, mig => mig.query(`CREATE SCHEMA ${OLD}; CREATE TABLE ${OLD}.users AS SELECT 7 AS id`));
@@ -841,6 +871,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
     assert.equal(r.status, 0, r.stderr);
     // Every column of the allowlist exists in the current schema (otherwise the script reports it).
     assert.doesNotMatch(r.stderr, /fehlt eine der Spalten/, r.stderr);
+    /** @param {string} table */
     const readable = async table => {
       const c = new Client({ connectionString: url(fresh) });
       await c.connect();
@@ -851,7 +882,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
           AND NOT a.attisdropped AND has_column_privilege($2, a.attrelid, a.attnum, 'SELECT') ORDER BY a.attnum`,
             [table, READ],
           )
-        ).rows.map(row => row.n);
+        ).rows.map((/** @type {{ n: unknown }} */ row) => row.n);
       } finally {
         await c.end();
       }
@@ -898,6 +929,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
     await as(fresh, null, null, c =>
       c.query(`INSERT INTO sets (user_id, set_number) SELECT id, '10001-1' FROM users WHERE username = 'leseprobe'`),
     );
+    /** @param {import('pg').Client} c */
     const count = c => c.query('SELECT count(id)::int AS n FROM sets').then(r => r.rows[0].n);
     // Without an account the runtime role sees no row in users either (0121): the identifier comes from the owner.
     const account = await as(fresh, null, null, c =>
@@ -927,6 +959,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
   });
 
   await t.test('the runtime role itself may not bypass row security, neither as owner nor with BYPASSRLS', async () => {
+    /** @param {string} dbUrl */
     const warning = (dbUrl, env = {}) =>
       spawnSync(
         process.execPath,
@@ -1000,6 +1033,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
       osm = require('node:os');
     const dir = fsm.mkdtempSync(path.join(osm.tmpdir(), 'rolle-geheim-'));
     tt.after(() => fsm.rmSync(dir, { recursive: true, force: true }));
+    /** @param {string} name @param {string} value */
     const file = (name, value) => {
       const f = path.join(dir, name);
       fsm.writeFileSync(f, value + '\n');
@@ -1013,7 +1047,8 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
       DB_JOBS_PASSWORD_FILE: file('jobs', JOBS_PW),
       PGPASSWORD_FILE: file('su', decodeURIComponent(BASIS.password)),
     };
-    const withoutValues = more => {
+    const withoutValues = (/** @type {Record<string, string>} */ more) => {
+      /** @type {Record<string, string | undefined>} */
       const env = {
         ...process.env,
         PGHOST: BASIS.hostname,
@@ -1048,8 +1083,8 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
     const app = new Client({ connectionString: url(fresh, ROLE, PASSWORD) });
     await app.connect();
     await app.end();
-    await as(fresh, MIG, MIG_PW, () => {});
-    await as(fresh, SYS, SYS_PW, () => {});
+    await as(fresh, MIG, MIG_PW, async () => {});
+    await as(fresh, SYS, SYS_PW, async () => {});
     const withoutSys = withoutValues({ DB_SYSTEM_PASSWORD_FILE: '' });
     assert.notEqual(withoutSys.status, 0);
     assert.match(withoutSys.stderr, /DB_SYSTEM_PASSWORD missing/);

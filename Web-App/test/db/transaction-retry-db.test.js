@@ -37,7 +37,9 @@ const db = testData();
 const TABLE_NAME = `tx_wiederholung_${process.pid}`;
 const WITH = { repeatAtConflict: true };
 
-/** An error as reported by PostgreSQL: only the code counts. */
+/** An error as reported by PostgreSQL: only the code counts.
+ * @param {string} code
+ */
 const pgError = code => Object.assign(new Error(`simuliert ${code}`), { code });
 
 test('transaction: retry on deadlock and serialization failure', { concurrency: 1 }, async t => {
@@ -49,7 +51,9 @@ test('transaction: retry on deadlock and serialization failure', { concurrency: 
     await db.pool.end().catch(() => {});
   });
 
-  /** Both transactions first lock "their" row, then that of the other; only when both hold the first does it continue. */
+  /** Both transactions first lock "their" row, then that of the other; only when both hold the first does it continue.
+   * @param {{ repeatAtConflict?: boolean }} o
+   */
   const cross = o => {
     let arrived = 0;
     let attempts = 0;
@@ -58,6 +62,7 @@ test('transaction: retry on deadlock and serialization failure', { concurrency: 
     const bothOnes = new Promise(free => {
       next = () => free(undefined);
     });
+    /** @param {number} first @param {number} second */
     const run = async (first, second) => {
       await db.transaction(async tx => {
         const attempt = ++attempts;
@@ -147,6 +152,7 @@ test('transaction: retry on deadlock and serialization failure', { concurrency: 
 
   // The callers: a trigger throws a deadlock (40P01) on the first call, which the
   // sequence does not forget even after rolling back; the second attempt goes through.
+  /** @param {string} table @param {string} event @param {string} condition */
   const onceError = async (table, event, condition) => {
     const name = `tx_einmal_${table}_${process.pid}`;
     await db.run(`DROP SEQUENCE IF EXISTS ${name}`);
@@ -169,7 +175,9 @@ test('transaction: retry on deadlock and serialization failure', { concurrency: 
       },
     };
   };
+  /** @type {number[]} */
   const accounts = [];
+  /** @param {string} name */
   const account = async name => {
     const id = (
       await db.get(

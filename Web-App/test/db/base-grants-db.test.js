@@ -41,6 +41,7 @@ const { Client } = require(path.join(ROOT, 'node_modules', 'pg'));
 require('../helpers/sources').buildAndRequire();
 
 const prefix = testName('grants');
+/** @type {Record<string, { name: string, password: string }>} */
 const ROLES = {
   app: { name: `${prefix}_app`, password: `app-${process.pid}-x` },
   mig: { name: `${prefix}_mig`, password: `mig-${process.pid}-x` },
@@ -49,6 +50,7 @@ const ROLES = {
   read: { name: `${prefix}_read`, password: `read-${process.pid}-x` },
   jobs: { name: `${prefix}_jobs`, password: `jobs-${process.pid}-x` },
 };
+/** @param {string} db @param {{ name: string; password: string; }} [role] */
 const url = (db, role) => {
   const u = new URL(BASIS);
   u.pathname = '/' + db;
@@ -59,6 +61,7 @@ const url = (db, role) => {
   return u.toString();
 };
 
+/** @param {string} db */
 function appRole(db) {
   const r = spawnSync('sh', [path.join(ROOT, 'postgres', 'app-role.sh')], {
     encoding: 'utf8',
@@ -86,7 +89,10 @@ function appRole(db) {
   assert.equal(r.status, 0, `app-role.sh: ${r.stderr}`);
 }
 
-/** As the migration service: node with the built database layer, as the migration role. */
+/** As the migration service: node with the built database layer, as the migration role.
+ * @param {string} db
+ * @param {string} code
+ */
 function asMigration(db, code) {
   const r = spawnSync(process.execPath, ['-e', code], {
     cwd: ROOT,
@@ -164,12 +170,13 @@ SELECT 'member ' || m.sym || ' of ' || COALESCE(g.sym, 'other')
   FROM pg_auth_members am JOIN r m ON m.oid = am.member LEFT JOIN r g ON g.oid = am.roleid
 ORDER BY 1`;
 
+/** @param {string} db */
 async function rights(db) {
   const c = new Client({ connectionString: url(db) });
   await c.connect();
   try {
     const names = ['app', 'mig', 'sys', 'web', 'read', 'jobs'].map(k => ROLES[k].name);
-    return (await c.query(RIGHTS, names)).rows.map(row => row.line);
+    return (await c.query(RIGHTS, names)).rows.map((/** @type {{ line: unknown }} */ row) => row.line);
   } finally {
     await c.end();
   }
@@ -230,7 +237,7 @@ test('a database from db/base.sql has the rights of the migrated one', { timeout
     appRole(migrated);
     const want = await rights(migrated);
     assert.ok(
-      want.some(line => /^column users\.username: read SELECT/.test(line)),
+      want.some((/** @type {string} */ line) => /^column users\.username: read SELECT/.test(line)),
       'the read role has no columns',
     );
     assert.deepEqual(await rights(fresh), want);
@@ -239,15 +246,19 @@ test('a database from db/base.sql has the rights of the migrated one', { timeout
   // pg_dump takes the start rows by table name; a renamed table would leave them out.
   await t.test('… and the same start data', async () => {
     const { BASE_DATA } = require(path.join(ROOT, 'scripts', 'generate', 'schema-snapshot.js'));
+    /** @param {string} db */
     const rows = async db => {
       const c = new Client({ connectionString: url(db) });
       await c.connect();
       try {
+        /** @type {Record<string, object[]>} */
         const out = {};
         for (const table of BASE_DATA) {
           // Times say when the database was built, not what it holds.
           const all = (await c.query(`SELECT * FROM ${id(table)} ORDER BY 1`)).rows;
-          out[table] = all.map(row => Object.fromEntries(Object.entries(row).filter(([, v]) => !(v instanceof Date))));
+          out[table] = all.map((/** @type {object} */ row) =>
+            Object.fromEntries(Object.entries(row).filter(([, v]) => !(v instanceof Date))),
+          );
         }
         return out;
       } finally {

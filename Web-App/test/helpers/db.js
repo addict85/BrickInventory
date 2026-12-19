@@ -7,7 +7,7 @@
  *   get(sql: string, params?: unknown[]): Promise<any>,
  *   run(sql: string, params?: unknown[]): Promise<{ changes: number }>,
  *   exec(sql: string): Promise<void>,
- *   transaction<T>(fn: (tx: TestDb & { db: TestDb }) => Promise<T>, o?: object): Promise<T>,
+ *   transaction<T>(fn: (tx: TestTx) => Promise<T>, o?: object): Promise<T>,
  *   inTransaction(): boolean,
  *   initSchema(): Promise<boolean>,
  *   initSchemaOnce(): Promise<void>,
@@ -19,6 +19,7 @@
  *   systemWebPool: TestPool,
  * }} TestDb
  */
+/** A transaction's handle: the access, plus `db` for a nested transaction (savepoint). @typedef {TestDb & { db: TestDb }} TestTx */
 /**
  * A pg pool whose query a test may wrap to count or break statements: pg's overloads cannot be
  * forwarded by a wrapper, one signature can.
