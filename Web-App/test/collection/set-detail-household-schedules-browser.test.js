@@ -42,8 +42,12 @@ const { patternHousehold } = require('../helpers/inventory');
 
 const CLOSE = `(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   document.querySelectorAll('.ovl.open').forEach(o => o.classList.remove('open')); return true; })()`;
+/** @param {string} sel */
 const text = sel => `(document.querySelector(${JSON.stringify(sel)})?.textContent || '').replace(/\\s+/g, ' ').trim()`;
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function setDetailInHousehold(_t, a) {
   const { b, until, settle } = a;
   const kind = `r19_${process.pid}_kind`;
@@ -81,6 +85,9 @@ async function setDetailInHousehold(_t, a) {
   await until(`/205,00/.test(${text('#m-sparkline-content')})`, 'Diagramm wieder mit dem Mischpreis', 50);
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function settingsOneLocation(_t, a) {
   const { b, until } = a;
   await b.evaluate(`document.getElementById('ntab-monitor').click(); true`);
@@ -108,8 +115,12 @@ async function settingsOneLocation(_t, a) {
 const CARD_TOP = `(() => { scrollTo(0, 0); const k = document.querySelector('#gallery .sc');
   return k ? k.getBoundingClientRect().top / innerHeight : 1; })()`;
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function phoneFirstCard(_t, a) {
   const { b, until, settle } = a;
+  /** @param {number} w @param {number} h @param {boolean} mobileView */
   const size = (w, h, mobileView) =>
     b.tab('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 2, mobile: mobileView });
   try {
@@ -134,6 +145,9 @@ async function phoneFirstCard(_t, a) {
   }
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function pathTilesAxis(_t, a) {
   const { b, until, settle } = a;
   await b.evaluate(`document.querySelector('.ntab[data-tab="parts"]').click(); true`);
@@ -176,11 +190,11 @@ async function pathTilesAxis(_t, a) {
     `[...document.querySelectorAll('#m-sparkline-content svg text')].map(t => t.textContent.trim())`,
   );
   assert.ok(
-    texts.some(t => /^\d{2}\.\d{2}\.$/.test(t)),
+    texts.some((/** @type {string} */ t) => /^\d{2}\.\d{2}\.$/.test(t)),
     `no day labels like „13.09.“: ${texts.join(' | ')}`,
   );
   assert.deepEqual(
-    texts.filter(t => /\d\. ?[A-Za-zÄÖÜäöü]/.test(t)),
+    texts.filter((/** @type {string} */ t) => /\d\. ?[A-Za-zÄÖÜäöü]/.test(t)),
     [],
     'axis with month names',
   );
@@ -193,7 +207,7 @@ test('set detail in the household, schedules, tiles', { concurrency: 1, timeout:
     return;
   }
   await a.settle();
-  /** @type {[string, (t: import('node:test').TestContext, a: object) => Promise<void>][]} */
+  /** @type {[string, (t: import('node:test').TestContext, a: import('../helpers/app-browser').App) => Promise<void>][]} */
   const checks = [
     ['set detail in the household', setDetailInHousehold],
     ['settings in one place', settingsOneLocation],
@@ -202,6 +216,6 @@ test('set detail in the household, schedules, tiles', { concurrency: 1, timeout:
   ];
   for (const [name, fn] of checks) {
     await a.b.evaluate(CLOSE);
-    await t.test(name, () => fn(t, a));
+    await t.test(name, () => fn(t, /** @type {import('../helpers/app-browser').App} */ (a)));
   }
 });

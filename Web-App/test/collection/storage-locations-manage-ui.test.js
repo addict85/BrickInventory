@@ -20,11 +20,15 @@ const { openUi, view, waitFor } = require('../helpers/ui');
 
 /** A server that keeps its locations and the default. */
 function server(o = {}) {
-  const st = { locations: [{ id: 1, name: 'Regal A' }], preset: null, next: 2 };
+  const st = {
+    locations: [{ id: 1, name: 'Regal A' }],
+    preset: /** @type {{ id: number, name: string } | null | undefined} */ (null),
+    next: 2,
+  };
   return {
     st,
     answers: {
-      '/v2/storage/locations': (_u, req) => {
+      '/v2/storage/locations': (/** @type {string} */ _u, /** @type {import('../helpers/ui').UiRequest} */ req) => {
         if (req.method !== 'POST') return { success: true, locations: st.locations, preset: st.preset };
         const { name } = JSON.parse(req.body);
         if (st.locations.some(l => l.name === name))
@@ -32,21 +36,22 @@ function server(o = {}) {
         st.locations.push({ id: st.next++, name });
         return { success: true, location: { id: st.next - 1, name } };
       },
-      '/v2/storage': { success: true, locations: [] },
-      '/v2/storage/default': (_u, req) => {
+      '/v2/storage': { success: true, locations: /** @type {unknown[]} */ ([]) },
+      '/v2/storage/default': (/** @type {string} */ _u, /** @type {import('../helpers/ui').UiRequest} */ req) => {
         const { id } = JSON.parse(req.body);
         st.preset = id == null ? null : st.locations.find(l => l.id === id);
         return { success: true, preset: st.preset };
       },
       '/v2/storage/locations/1': () => {
         st.locations = st.locations.filter(l => l.id !== 1);
-        return { success: true, locations: [] };
+        return { success: true, locations: /** @type {unknown[]} */ ([]) };
       },
       ...o,
     },
   };
 }
 
+/** @param {Record<string, unknown>} answers */
 async function locations(answers) {
   const o = await openUi(answers);
   await view(o.w, 'locations');
@@ -54,7 +59,8 @@ async function locations(answers) {
   return o;
 }
 
-const names = d => [...d.querySelectorAll('#storage-list [data-change="renameLocation"]')].map(i => i.value);
+const names = (/** @type {import('../helpers/ui').UiDocument} */ d) =>
+  [...d.querySelectorAll('#storage-list [data-change="renameLocation"]')].map(i => i.value);
 
 test('a new location needs a name, Enter creates it', async () => {
   const { st, answers } = server();

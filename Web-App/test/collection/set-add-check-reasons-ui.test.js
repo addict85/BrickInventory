@@ -15,9 +15,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { openUi, waitFor, SIGNED_IN } = require('../helpers/ui');
 
+/** @param {number} status @param {string} code */
 const answer = (status, code) => ({
   '/v2/catalog/sets/99999-1': { $status: status, success: false, code, error: code },
 });
+/** @param {boolean} isAdmin */
 const asUser = isAdmin => ({
   '/v2/auth/me': {
     ...SIGNED_IN['/v2/auth/me'],
@@ -25,7 +27,10 @@ const asUser = isAdmin => ({
   },
 });
 
-/** Opens the capture dialog, submits 99999 and hands the open page to `check`. */
+/** Opens the capture dialog, submits 99999 and hands the open page to `check`.
+ * @param {Record<string, unknown>} answers
+ * @param {(w: import('../helpers/ui').UiWindow, d: import('../helpers/ui').UiDocument) => unknown} check
+ */
 async function submit(answers, check) {
   const { w, d } = await openUi(answers);
   try {
@@ -39,8 +44,8 @@ async function submit(answers, check) {
     w.close();
   }
 }
-const hint = d => d.getElementById('add-unknown-text').textContent;
-const keyButton = d => d.getElementById('add-unknown-key');
+const hint = (/** @type {import('../helpers/ui').UiDocument} */ d) => d.getElementById('add-unknown-text').textContent;
+const keyButton = (/** @type {import('../helpers/ui').UiDocument} */ d) => d.getElementById('add-unknown-key');
 
 test('missing key, admin: the hint says so and offers the key field', () =>
   submit({ ...answer(503, 'rebrickable_key_missing'), ...asUser(true) }, (_w, d) => {

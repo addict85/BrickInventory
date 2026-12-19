@@ -45,8 +45,12 @@ const SN_A = '75192-1',
  */
 const LOCK_SQL = 'SELECT pg_advisory_xact_lock($1, hashtext($2))';
 const { LOCKS } = _req('src/infra/lockNamespaces.js');
+/** @param {number} userId
+ * @param {string} scopeKey
+ */
 const key = (userId, scopeKey) => [LOCKS.INVENTORY, `${userId}|${scopeKey}`];
 
+/** @param {number} userId @param {string} scopeKey @param {boolean} granted */
 async function lockRows(userId, scopeKey, granted) {
   const row = await db.get(
     `SELECT COUNT(*)::int AS c FROM pg_locks
@@ -64,6 +68,9 @@ async function lockRows(userId, scopeKey, granted) {
 /**
  * Waits until a waiter stands on exactly this key — or until the
  * route is done.
+ * @param {number} userId
+ * @param {string} scopeKey
+ * @param {() => boolean} isDone
  */
 async function findingWarter(userId, scopeKey, isDone, limitMs = 5000) {
   const until = Date.now() + limitMs;
@@ -75,14 +82,20 @@ async function findingWarter(userId, scopeKey, isDone, limitMs = 5000) {
   }
 }
 
-/** The move, with a limit, so that a hang becomes a message. */
+/** The move, with a limit, so that a hang becomes a message.
+ * @param {string} base
+ * @param {string} sn
+ * @param {number[]} acqIds
+ */
 function move(base, sn, acqIds, limitMs = 10000) {
   const run = fetch(`${base}/api/v2/sets/${sn}/move`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ to_user_id: KIND, acquisition_ids: acqIds }),
   });
-  const condition = { done: false };
+  const condition = /** @type {{ done: boolean, response: Promise<Response>, withLimit: Promise<Response> }} */ ({
+    done: false,
+  });
   const tracked = run.then(
     r => {
       condition.done = true;
@@ -98,6 +111,7 @@ function move(base, sn, acqIds, limitMs = 10000) {
   // open ten-second timer remains, keeps the process alive and
   // pushes the end of the file back — in a run with eighty
   // files that is not nothing.
+  /** @type {NodeJS.Timeout} */
   let alarm;
   condition.withLimit = Promise.race([
     tracked,
@@ -116,6 +130,7 @@ function move(base, sn, acqIds, limitMs = 10000) {
   return condition;
 }
 
+/** @param {number} userId @param {string} sn */
 async function acquisitionIds(userId, sn) {
   const row = await db.all('SELECT id FROM set_acquisitions WHERE user_id=$1 AND set_number=$2 ORDER BY id', [
     userId,
@@ -137,6 +152,7 @@ async function setup() {
   // As db-grants after the migration service: db/base.sql carries no grants.
   require('../helpers/app-role').grantsAsInProduction();
   await db.run(`INSERT INTO users (username,password_hash) VALUES ('haupt','x'),('kind','x')`);
+  /** @param {string} n */
   const id = async n => (await db.get(`SELECT id FROM users WHERE username=$1`, [n])).id;
   MAIN = await id('haupt');
   KIND = await id('kind');
@@ -165,6 +181,9 @@ test('the move locks on (source account, set)', { concurrency: 1 }, async t => {
    * connection from the pool that goes back immediately afterwards — and a
    * transaction lock ends with the transaction. It would be gone before the
    * route could notice it.
+   * @param {number} userId
+   * @param {string} scopeKey
+   * @param {(release: () => Promise<unknown>) => Promise<unknown>} fn
    */
   async function withLock(userId, scopeKey, fn) {
     const halter = await db.pool.connect();
@@ -208,7 +227,7 @@ test('the move locks on (source account, set)', { concurrency: 1 }, async t => {
             `Es erschien kein Warter auf (${MAIN}, ${SN_A}), und fertig wurde die ` +
             'Verschiebung auch nicht. Sie hängt also an etwas anderem — nicht an der ' +
             'Sperre, um die es hier geht.',
-        }[finding],
+        }[/** @type {'done' | 'nichts'} */ (finding)],
       );
 
       // ── And the opposite direction: after releasing it must go through ────

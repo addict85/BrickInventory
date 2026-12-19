@@ -69,7 +69,7 @@ test('CSV import: no double booking', { concurrency: 1 }, async t => {
         `${prefix}%`,
       ])
     ).map((/** @type {any} */ row) => row.set_number);
-  testImageWorker(t, { loadSetImage: async () => null });
+  testImageWorker(t, { loadSetImage: async () => /** @type {null} */ (null) });
   const NAME = `csvlauf-${process.pid}`;
   await db.run('DELETE FROM users WHERE username=$1', [NAME]);
   const uid = (await db.get(`INSERT INTO users (username,password_hash) VALUES ($1,'x') RETURNING id`, [NAME])).id;
@@ -79,6 +79,7 @@ test('CSV import: no double booking', { concurrency: 1 }, async t => {
     tickMs: 50,
   });
 
+  /** @param {string[]} lines */
   const importIt = async lines => {
     const fd = new FormData();
     fd.append('file', new Blob(['set_number,quantity\n' + lines.map(row => `${row},1`).join('\n')]), 'import.csv');
@@ -121,7 +122,7 @@ test('CSV import: no double booking', { concurrency: 1 }, async t => {
       const end = await job();
       assert.equal(end.status, 'done');
       assert.deepEqual(
-        end.results.map(r => r.set_number),
+        end.results.map((/** @type {{ set_number: unknown }} */ r) => r.set_number),
         ['72001-1'],
         'the row belongs to the new run',
       );

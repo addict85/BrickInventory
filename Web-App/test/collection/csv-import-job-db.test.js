@@ -71,11 +71,12 @@ test('CSV import as a job', { concurrency: 1 }, async t => {
         });
       })
     );
-  testImageWorker(t, { loadSetImage: async () => null });
+  testImageWorker(t, { loadSetImage: async () => /** @type {null} */ (null) });
 
   const dedupe_key = ['rebrickable_api_key', 'brickset_api_key', 'bricklink_consumer_key'];
   const prior = await db.all('SELECT key, value FROM global_settings WHERE key = ANY($1)', [dedupe_key]);
   await db.run('DELETE FROM global_settings WHERE key = ANY($1)', [dedupe_key]);
+  /** @param {string} name */
   const account = async name => {
     await db.run('DELETE FROM users WHERE username=$1', [name]);
     return (await db.get(`INSERT INTO users (username,password_hash) VALUES ($1,'x') RETURNING id`, [name])).id;
@@ -91,6 +92,7 @@ test('CSV import as a job', { concurrency: 1 }, async t => {
     kinds: ['csv_import'],
     tickMs: 50,
   });
+  /** @param {number} uid */
   const rework = uid =>
     db.all(
       `SELECT payload->>'set_number' AS sn, payload->>'kind' AS type FROM jobs
@@ -98,6 +100,7 @@ test('CSV import as a job', { concurrency: 1 }, async t => {
       [uid],
     );
   const state = () => db.get('SELECT status, done, results, current FROM import_status WHERE user_id=$1', [a]);
+  /** @param {number} uid @param {string[]} numbers */
   const booked = (uid, numbers) =>
     db
       .all('SELECT set_number FROM sets WHERE user_id = $1 AND set_number = ANY($2) ORDER BY set_number', [
@@ -118,7 +121,15 @@ test('CSV import as a job', { concurrency: 1 }, async t => {
     await t.test('a set of another account gets its follow-up work during the import', async () => {
       await holdLock('76001-1');
       const run = `lauf-${process.pid}-1`;
-      const rows = [{ sn: '76001-1', qty: 1, purchasePrice: null, condition: null, acquiredAt: null }];
+      const rows = [
+        {
+          sn: '76001-1',
+          qty: 1,
+          purchasePrice: /** @type {null} */ (null),
+          condition: /** @type {null} */ (null),
+          acquiredAt: /** @type {null} */ (null),
+        },
+      ];
       await asAccount(a, () =>
         jobSet(a, {
           status: 'running',
@@ -159,9 +170,9 @@ test('CSV import as a job', { concurrency: 1 }, async t => {
       const rows = [r1, r2, r3].map(sn => ({
         sn,
         qty: 1,
-        purchasePrice: null,
-        condition: null,
-        acquiredAt: null,
+        purchasePrice: /** @type {null} */ (null),
+        condition: /** @type {null} */ (null),
+        acquiredAt: /** @type {null} */ (null),
       }));
       // This is how it looks after a crash in the middle of r2: jobGet() has marked the run
       // as orphaned, the job stands at 'laeuft' with an expired deadline.
@@ -185,7 +196,11 @@ test('CSV import as a job', { concurrency: 1 }, async t => {
       assert.equal(s.status, 'done');
       assert.deepEqual(await booked(a, [r1, r2, r3]), [r3], 'r1 is done, r2 uncertain — only r3 is booked');
       assert.deepEqual(
-        s.results.map(row => [row.set_number, row.success, !!row.isWarning]),
+        s.results.map((/** @type {{ set_number: unknown, success: unknown, isWarning: unknown }} */ row) => [
+          row.set_number,
+          row.success,
+          !!row.isWarning,
+        ]),
         [
           [r1, true, false],
           [r2, false, true],

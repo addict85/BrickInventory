@@ -46,6 +46,7 @@ test('header and gallery count the same sets', async t => {
   }
 
   await db.run(`INSERT INTO users (username,password_hash) VALUES ('haupt','x'),('kind','x')`);
+  /** @param {string} n */
   const id = async n => (await db.get(`SELECT id FROM users WHERE username=$1`, [n])).id;
   const main = await id('haupt'),
     kind = await id('kind');

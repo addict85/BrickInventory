@@ -36,6 +36,7 @@ test('orphaned imports', { concurrency: 1 }, async t => {
     await db.run('DELETE FROM users WHERE id = $1', [uid]).catch(() => {});
     await db.pool.end().catch(() => {});
   });
+  /** @param {number} beforeMin */
   const job = beforeMin =>
     db.run(
       `INSERT INTO import_status (user_id, status, total, done, current, updated_at)

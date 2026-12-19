@@ -48,13 +48,20 @@ test('deleting in the household: forward allowed, backward not', { concurrency: 
     [mainId]: await createToken(mainId, 'test-app', false, null, { scope: 'app' }),
     [subId]: await createToken(subId, 'test-app', false, null, { scope: 'app' }),
   };
+  /** @param {number} userId */
   const appFor = userId => {
     const app = express();
     app.use(express.json());
-    app.use((req, _res, next) => {
-      req.session = req.headers.authorization ? {} : { userId };
-      next();
-    });
+    app.use(
+      (
+        /** @type {import('../helpers/server').TestRequest} */ req,
+        /** @type {import('express').Response} */ _res,
+        /** @type {import('express').NextFunction} */ next,
+      ) => {
+        req.session = req.headers.authorization ? {} : { userId };
+        next();
+      },
+    );
     app.use('/api/v2', require('../helpers/sources').routerFrom(_req, 'routes/api/index.js'));
     return app;
   };
@@ -64,6 +71,7 @@ test('deleting in the household: forward allowed, backward not', { concurrency: 
   const baseSub = `http://localhost:${srvSub.address().port}`;
 
   // Create a set with content — the owner is chosen per case.
+  /** @param {number} owner */
   const create = async owner => {
     await db.run(`DELETE FROM set_acquisitions WHERE set_number=$1`, [SN]);
     await db.run(`DELETE FROM sets WHERE set_number=$1`, [SN]);
@@ -76,6 +84,7 @@ test('deleting in the household: forward allowed, backward not', { concurrency: 
     );
     await holdsPart(db, owner, '3001', { setNumber: SN, quantity: 5, colorId: 4 });
   };
+  /** @param {unknown} owner */
   const holding = async owner => ({
     set: !!(await db.get(`SELECT 1 FROM sets WHERE user_id=$1 AND set_number=$2`, [owner, SN])),
     parts: (await db.get(`SELECT COUNT(*)::int c FROM parts WHERE user_id=$1 AND set_number=$2`, [owner, SN])).c,
@@ -92,6 +101,7 @@ test('deleting in the household: forward allowed, backward not', { concurrency: 
     });
     assert.equal(without.status, 401, 'the app path must not go through the session');
     // One address, two credentials: session (web app) and token (app).
+    /** @param {string} name @param {number} uid */
     const credential = (name, uid) => (name === 'Android' ? { authorization: `Bearer ${token[uid]}` } : {});
     for (const [name, base, path] of [
       ['Webapp', baseMain, `/api/v2/sets/${SN}`],

@@ -42,6 +42,7 @@ test('trash kinds on the wire', { concurrency: 1 }, async t => {
     uid,
     'trash-kinds',
   ]);
+  /** @param {string} type @param {string} number @param {number | null} colorId */
   const entry = (type, number, colorId) =>
     db.get(
       `INSERT INTO trash (user_id, type, number, color_id, label, rows) VALUES ($1, $2, $3, $4, 'x', '{}'::jsonb) RETURNING id`,

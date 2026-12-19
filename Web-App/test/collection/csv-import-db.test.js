@@ -77,7 +77,10 @@ test('catalog import swaps instead of clearing', async t => {
   const DATA_DIR = _req('src/infra/appPaths.js').DATA_DIR;
   fs.mkdirSync(DATA_DIR, { recursive: true });
 
-  /** Create a CSV file as the download leaves it unpacked. */
+  /** Create a CSV file as the download leaves it unpacked.
+   * @param {string} name
+   * @param {string[]} lines
+   */
   function writeCsv(name, lines) {
     fs.writeFileSync(path.join(DATA_DIR, name), lines.join('\n') + '\n', 'utf8');
   }

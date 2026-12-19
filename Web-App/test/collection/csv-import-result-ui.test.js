@@ -57,7 +57,7 @@ const DONE = {
   status: 'done',
   total: 8,
   done: 8,
-  current: null,
+  current: /** @type {null} */ (null),
   ok: 1,
   warn: 1,
   err: 3,
@@ -65,13 +65,14 @@ const DONE = {
   finished_at: new Date().toISOString(),
 };
 
-/** The preview's main button, once it is there. */
+/** The preview's main button, once it is there. @param {import('../helpers/ui').UiDocument} d */
 async function startFromPreview(d) {
   assert.ok(await waitFor(() => d.getElementById('csv-preview-modal').classList.contains('open')), 'Preview');
   d.getElementById('csvp-start').click();
 }
 
-/** Choose a file as the browser would. */
+/** Choose a file as the browser would.
+ * @param {import('../helpers/ui').UiWindow} w @param {import('../helpers/ui').UiDocument} d */
 function chooseFile(w, d) {
   const field = d.getElementById('csv-file');
   Object.defineProperty(field, 'files', {
@@ -96,9 +97,10 @@ const PREVIEW = {
 };
 
 test('the preview names what would be written, cancel starts nothing', async () => {
+  /** @type {(string | null)[]} */
   const posts = [];
   const { w, d, settle } = await openUi({
-    '/v2/sets/import/csv': u => {
+    '/v2/sets/import/csv': (/** @type {string | URL} */ u) => {
       posts.push(new URL(u, 'http://x').searchParams.get('check'));
       return PREVIEW;
     },
@@ -130,7 +132,7 @@ test('result list with rows, colors and read rows', async () => {
   let fetches = 0,
     started = false;
   const { w, d } = await openUi({
-    '/v2/sets/import/csv': u => {
+    '/v2/sets/import/csv': (/** @type {string} */ u) => {
       if (u.includes('check=1')) return PREVIEW;
       started = true;
       return { success: true, total: 8, started: true };
@@ -140,7 +142,17 @@ test('result list with rows, colors and read rows', async () => {
       !started
         ? { success: false, code: 'no_import_running' }
         : ++fetches < 2
-          ? { success: true, status: 'running', total: 8, done: 0, current: null, ok: 0, warn: 0, err: 0, results: [] }
+          ? {
+              success: true,
+              status: 'running',
+              total: 8,
+              done: 0,
+              current: /** @type {null} */ (null),
+              ok: 0,
+              warn: 0,
+              err: 0,
+              results: /** @type {unknown[]} */ ([]),
+            }
           : DONE,
   });
   try {
@@ -190,8 +202,9 @@ test('result list with rows, colors and read rows', async () => {
       '#i-import',
       '„Fehler als CSV“ without download icon',
     );
+    /** @type {Blob[]} */
     const files = [];
-    w.URL.createObjectURL = blob => {
+    w.URL.createObjectURL = (/** @type {Blob} */ blob) => {
       files.push(blob);
       return 'blob:x';
     };
@@ -213,7 +226,7 @@ test('focus on cancel at the end stays in the dialog', async () => {
   let fetches = 0,
     started = false;
   const { w, d } = await openUi({
-    '/v2/sets/import/csv': u => {
+    '/v2/sets/import/csv': (/** @type {string} */ u) => {
       if (u.includes('check=1')) return PREVIEW;
       started = true;
       return { success: true, total: 8, started: true };
@@ -222,7 +235,17 @@ test('focus on cancel at the end stays in the dialog', async () => {
       !started
         ? { success: false, code: 'no_import_running' }
         : ++fetches < 3
-          ? { success: true, status: 'running', total: 8, done: 1, current: null, ok: 1, warn: 0, err: 0, results: [] }
+          ? {
+              success: true,
+              status: 'running',
+              total: 8,
+              done: 1,
+              current: /** @type {null} */ (null),
+              ok: 1,
+              warn: 0,
+              err: 0,
+              results: /** @type {unknown[]} */ ([]),
+            }
           : DONE,
   });
   try {
@@ -267,6 +290,7 @@ test('an old import stays out of the menu', async () => {
 });
 
 test('undo asks, then takes the run back', async () => {
+  /** @type {number[]} */
   const undo = [];
   const { w, d } = await openUi({
     '/v2/sets/import/csv/status': DONE,

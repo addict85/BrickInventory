@@ -60,7 +60,9 @@ test('repeated set import keeps storage location and identifier', { concurrency:
     [INV],
   );
 
+  /** @param {string} nr */
   const minifig = nr => db.get('SELECT id, storage_id FROM minifigs WHERE user_id=$1 AND fig_number=$2', [uid, nr]);
+  /** @param {string} nr */
   const part = nr =>
     db.get(`SELECT id, storage_id, added_at::text AS added_at FROM parts WHERE user_id=$1 AND part_number=$2`, [
       uid,

@@ -29,9 +29,12 @@ test('deleting asks at most once', async () => {
   // deletionChoice without `if (!foreign) return ''` → red the same test; a cancelled choice still deletes
   // (`account === null` check removed) → red “household”.
   const { openUi, waitFor, tick } = require('../helpers/ui');
+  /** @param {string | { id: number; username: string; }[]} owners */
   const mk = owners => ({ set_number: '10294-1', name: 'Titanic', year: 2021, quantity: 1, owners });
+  /** @param {import('../helpers/ui').UiCall[]} calls */
   const deletes = calls => calls.filter(a => a.method === 'DELETE').map(a => a.url.replace(/^.*\/api/, ''));
-  const modalOpen = d => d.getElementById('confirm-modal')?.classList.contains('open');
+  const modalOpen = (/** @type {import('../helpers/ui').UiDocument} */ d) =>
+    d.getElementById('confirm-modal')?.classList.contains('open');
   for (const [kind, owners] of [
     ['own set', [{ id: 1, username: 'anna' }]],
     [
@@ -61,7 +64,12 @@ test('deleting asks at most once', async () => {
         },
       },
       // jsdom has no CSS.escape; every browser does.
-      { before: win => Object.assign(win, { CSS: { escape: x => String(x).replace(/[^\w-]/g, c => `\\${c}`) } }) },
+      {
+        before: win =>
+          Object.assign(win, {
+            CSS: { escape: (/** @type {string} */ x) => String(x).replace(/[^\w-]/g, c => `\\${c}`) },
+          }),
+      },
     );
     try {
       const trash = () => d.querySelector('#gallery .delbtn[data-click="delSetStop"]');
@@ -120,6 +128,7 @@ test('deletion and quantity change against the database', { concurrency: 1 }, as
   const { base, srv } = testServer(_req, { session: { userId: uid }, t });
 
   const H = require('../helpers/sources').handlerModule(_req);
+  /** @param {number} n */
   const put = n =>
     fetch(`${base}/api/v2/sets/${SN}`, {
       method: 'PUT',
@@ -140,7 +149,7 @@ test('deletion and quantity change against the database', { concurrency: 1 }, as
 
       // The LISTS too, not only the metrics — they query differently.
       const p = await H.partsQuery([uid], {});
-      const part = (p.parts || []).find(x => x.part_number === '3001');
+      const part = (p.parts || []).find((/** @type {{ part_number: string; }} */ x) => x.part_number === '3001');
       assert.equal(Number(part?.quantity ?? part?.total_quantity), 30, 'the parts list does not multiply');
       const m = await H.readMinifigs([uid], {});
       assert.equal(

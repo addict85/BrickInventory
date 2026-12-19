@@ -30,10 +30,10 @@ async function openSet() {
   const o = await openUi({
     '/v2/sets': { success: true, sets: [SET], total: 1, themes: [] },
     '/v2/sets/21318-1': { success: true, set: SET },
-    '/v2/sets/21318-1/alert': (_u, opt) =>
+    '/v2/sets/21318-1/alert': (/** @type {string} */ _u, /** @type {import('../helpers/ui').UiRequest} */ opt) =>
       opt.method === 'PUT'
         ? { success: true, alert: { condition: 'N', direction: 'below', threshold: 120, triggered: false } }
-        : { success: true, alerts: [] },
+        : { success: true, alerts: /** @type {unknown[]} */ ([]) },
   });
   await waitFor(() => o.d.querySelector('#gallery [data-click="openModal"]'));
   o.d.querySelector('#gallery [data-click="openModal"]').click();
