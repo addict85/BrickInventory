@@ -57,8 +57,13 @@ test('the set number from the request stays a path segment', { concurrency: 1 },
   const prior = await S.getGlobalSetting('rebrickable_api_key');
   await S.setGlobalSetting('rebrickable_api_key', 'testschluessel-pfade');
   const original = https.get;
+  /** @type {string[]} */
   const fetched = [];
-  /** @type {any} */ (https).get = (url, opt, cb) => {
+  /** @type {any} */ (https).get = (
+    /** @type {string | { hostname: string, path: string }} */ url,
+    /** @type {unknown} */ opt,
+    /** @type {(res: unknown) => void} */ cb,
+  ) => {
     // httpsGetRobust calls with options instead of an address.
     fetched.push(typeof url === 'string' ? url : `https://${url.hostname}${url.path}`);
     const done = typeof opt === 'function' ? opt : cb;

@@ -35,7 +35,7 @@ https.get = (url, opts, cb) => {
   fetches.push({ path: u.pathname, key: /** @type {any} */ (opts)?.headers?.Authorization });
   const req = new EventEmitter();
   setImmediate(() =>
-    cb(
+    /** @type {(res: unknown) => void} */ (cb)(
       /** @type {any} */ (
         Object.assign(Readable.from([JSON.stringify({ set_num: '10001-1', name: 'Attrappe' })]), {
           statusCode: 200,
@@ -47,7 +47,9 @@ https.get = (url, opts, cb) => {
   return req;
 };
 
-/** An access without a database: fixed key, free quota, throttle without waiting. */
+/** An access without a database: fixed key, free quota, throttle without waiting.
+ * @param {string} key
+ */
 const accessWith = key => {
   const free = { waitForSlot: async () => {}, throttle: () => {} };
   return {

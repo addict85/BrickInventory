@@ -28,10 +28,15 @@ const { EventEmitter } = require('node:events');
 const _req = require('../helpers/sources').buildAndRequire();
 const { downloadFile } = _req('clients/rebrickable.js');
 
-/** Intercept https.get and http.get; `antwort(url)` returns { status, head, teile }. */
+/** Intercept https.get and http.get; `antwort(url)` returns { status, head, teile }.
+ * @param {import('node:test').TestContext} t
+ * @param {(url: string) => { status: number, head?: Record<string, string>, parts?: unknown[] }} response
+ */
 function intercept(t, response) {
   const original = { https: https.get, http: http.get };
+  /** @type {string[]} */
   const fetched = [];
+  /** @param {string} url @param {unknown} _opt @param {(res: unknown) => void} cb */
   const fang = (url, _opt, cb) => {
     fetched.push(String(url));
     const req = /** @type {any} */ (new EventEmitter());
@@ -65,6 +70,7 @@ function intercept(t, response) {
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bi-download-'));
 test.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+/** @param {string} name */
 const target = name => path.join(dir, name);
 
 test('only https', async t => {
@@ -75,7 +81,7 @@ test('only https', async t => {
 });
 
 test('a redirect to http is not followed', async t => {
-  const fetched = intercept(t, u =>
+  const fetched = intercept(t, (/** @type {string} */ u) =>
     u.endsWith('/start.pdf')
       ? { status: 302, head: { location: 'http://cdn.rebrickable.com/ziel.pdf' } }
       : { status: 200, parts: [Buffer.alloc(500, 1)] },
