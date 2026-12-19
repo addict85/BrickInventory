@@ -51,7 +51,7 @@ test('app and jobs only see the data key read-only', t => {
   const services = composeConfig(t)?.services;
   if (!services) return;
   for (const n of ['app', 'jobs']) {
-    const key = services[n].volumes.find(v => v.target === '/app/keys');
+    const key = services[n].volumes.find((/** @type {{ target: string; }} */ v) => v.target === '/app/keys');
     assert.ok(
       key && key.read_only === true && mounts({ volumes: [key] })[0] === 'keys:/app/keys',
       `${n}: „./keys“ read-only`,
@@ -67,10 +67,15 @@ test('app and jobs only see the data key read-only', t => {
 });
 
 test('DATA_KEY_DIR moves the key folder for every service that mounts it', t => {
-  const keyFolders = services =>
+  const keyFolders = (/** @type {Record<string, import('../helpers/compose').ComposeService>} */ services) =>
     Object.fromEntries(
       Object.entries(services)
-        .map(([n, s]) => [n, mounts({ volumes: (s.volumes ?? []).filter(v => v.target === '/app/keys') })])
+        .map(([n, s]) => [
+          n,
+          mounts({
+            volumes: (s.volumes ?? []).filter((/** @type {{ target: string; }} */ v) => v.target === '/app/keys'),
+          }),
+        ])
         .filter(([, m]) => m.length > 0),
     );
   const standard = composeConfig(t)?.services;
@@ -91,7 +96,9 @@ test('DATA_KEY_DIR moves the key folder for every service that mounts it', t => 
   assert.equal(standard['data-permissions'].depends_on?.[KEY_SERVICE]?.condition, 'service_completed_successfully');
 });
 
-/** create-keys.sh with its /app paths bent into `location`. */
+/** create-keys.sh with its /app paths bent into `location`.
+ * @param {string} location
+ */
 function keyEnv(location) {
   return {
     KEY_DIR: path.join(location, 'keys'),

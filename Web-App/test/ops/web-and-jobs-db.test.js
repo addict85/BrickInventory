@@ -85,6 +85,7 @@ function hole(port, route, { method = 'GET', token, head = {}, body } = {}) {
   });
 }
 
+/** @param {string} role @param {number} port */
 function start(role, port) {
   const p = spawn(process.execPath, [path.join(ROOT, 'dist', 'server.js')], {
     cwd: ROOT,
@@ -112,6 +113,7 @@ function start(role, port) {
   return withLog;
 }
 
+/** @param {import('node:child_process').ChildProcess} p */
 async function finish(p) {
   if (p.exitCode === null && p.signalCode === null) p.kill('SIGTERM');
   for (let i = 0; i < 150 && p.exitCode === null && p.signalCode === null; i++) await sleep(100);
@@ -143,9 +145,11 @@ test('web and job process', { concurrency: 1, timeout: 180_000 }, async t => {
   const port = await freePort(),
     jobsPort = await freePort();
   const web = start('web', port);
+  /** @type {ReturnType<typeof start> | null} */
   let jobs = null;
   /** The job the web process left lying; the job process should do it. */
   let firstOne = 0;
+  /** @param {number} id */
   const job = id => db.get('SELECT status, attempts FROM jobs WHERE id = $1', [id]);
 
   try {

@@ -30,7 +30,10 @@ test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 const DUMP = path.join(tmp, 'db.sql.gz');
 fs.writeFileSync(DUMP, zlib.gzipSync('SELECT 1;\n--\n-- PostgreSQL database dump complete\n--\n'));
 
-/** Build an archive from a working folder; `build(dir)` creates the content. */
+/** Build an archive from a working folder; `build(dir)` creates the content.
+ * @param {string} name
+ * @param {(dir: string) => void} build
+ */
 function archive(name, build, tarArgs = ['data']) {
   const dir = path.join(tmp, `quelle-${name}`);
   fs.mkdirSync(path.join(dir, 'data'), { recursive: true });
@@ -41,7 +44,9 @@ function archive(name, build, tarArgs = ['data']) {
   return target;
 }
 
-/** restore.sh in the empty folder, input „nein": it never gets further than the prompt. */
+/** restore.sh in the empty folder, input „nein": it never gets further than the prompt.
+ * @param {string} tar
+ */
 function restore(tar) {
   const run = path.join(tmp, `lauf-${path.basename(tar)}`);
   fs.mkdirSync(run, { recursive: true });
@@ -55,22 +60,25 @@ function restore(tar) {
 }
 
 test('a good archive gets as far as the confirmation prompt', () => {
-  const r = restore(archive('gut', o => fs.mkdirSync(path.join(o, 'data', 'anleitungen'))));
+  const r = restore(archive('gut', (/** @type {string} */ o) => fs.mkdirSync(path.join(o, 'data', 'anleitungen'))));
   assert.match(r.out, /archive checked/, r.out);
   assert.match(r.out, /Aborted/, r.out);
 });
 
 const EVIL = {
-  'Verknüpfung nach aussen': () => archive('link', o => fs.symlinkSync('/etc', path.join(o, 'data', 'aussen'))),
+  'Verknüpfung nach aussen': () =>
+    archive('link', (/** @type {string} */ o) => fs.symlinkSync('/etc', path.join(o, 'data', 'aussen'))),
   'harter Link': () =>
-    archive('hart', o => fs.linkSync(path.join(o, 'data', 'bild.jpg'), path.join(o, 'data', 'zwilling.jpg'))),
+    archive('hart', (/** @type {string} */ o) =>
+      fs.linkSync(path.join(o, 'data', 'bild.jpg'), path.join(o, 'data', 'zwilling.jpg')),
+    ),
   'Pfad mit ..': () => archive('punkte', () => {}, ['--transform', 's,^data/bild.jpg,data/../../boese.jpg,', 'data']),
   'absoluter Pfad': () =>
     archive('absolut', () => {}, ['-P', '--transform', 's,^data/bild.jpg,/tmp/boese.jpg,', 'data']),
   'anderer Ordner': () =>
     archive(
       'anderer',
-      o => {
+      (/** @type {string} */ o) => {
         fs.mkdirSync(path.join(o, 'keys'));
         fs.writeFileSync(path.join(o, 'keys', 'data-key'), 'k');
       },

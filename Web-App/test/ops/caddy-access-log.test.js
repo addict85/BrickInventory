@@ -41,6 +41,7 @@ test('Caddy logs requests without query string and credentials, and fronts the a
   timeout: 120_000,
 }, async t => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'caddy-log-'));
+  /** @type {(string | string[])[]} */
   const requestIds = [];
   const app = http.createServer((req, res) => {
     requestIds.push(req.headers['x-request-id']);
@@ -50,6 +51,7 @@ test('Caddy logs requests without query string and credentials, and fronts the a
     res.end('ok');
   });
   await new Promise(r => app.listen(0, '127.0.0.1', () => r(null)));
+  /** @type {import('node:child_process').ChildProcess | null} */
   let caddy = null;
   t.after(() => {
     caddy?.kill('SIGKILL');
@@ -64,6 +66,7 @@ test('Caddy logs requests without query string and credentials, and fronts the a
       });
     });
   let port = 0;
+  /** @param {string} route */
   const request = (route, headers = {}, servername = 'nas.example.lan') =>
     new Promise(done => {
       https
@@ -166,6 +169,7 @@ test('Caddy logs requests without query string and credentials, and fronts the a
     assert.equal(await request('/api/v2/health', {}, ''), 200);
   });
 
+  /** @param {string} route */
   const headersOf = route =>
     new Promise(done => {
       https

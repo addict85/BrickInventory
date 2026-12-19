@@ -33,7 +33,8 @@ const green = [
   { name: 'Android', status: 'completed', conclusion: 'skipped' },
 ];
 const PINS = ['Web-App/Dockerfile.postgres', 'Web-App/Dockerfile', 'Web-App/compose.yaml'];
-const merge = o => verdict({ pr: pr(), files: PINS, checks: green, sha: SHA, repo: REPO, ...o }).merge;
+const merge = (/** @type {object} */ o) =>
+  verdict({ pr: pr(), files: PINS, checks: green, sha: SHA, repo: REPO, ...o }).merge;
 
 test('a green Dependabot PR that only moves image pins is merged', () => {
   assert.equal(merge({}), true);

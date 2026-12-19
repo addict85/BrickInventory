@@ -45,7 +45,9 @@ const _req = require('../helpers/sources').buildAndRequire();
 const { startBans } = _req('src/infra/config.js');
 const { composeConfigWith } = require('../helpers/compose');
 
-/** Start the server and wait for its end — at most `ms`, then it counts as running. */
+/** Start the server and wait for its end — at most `ms`, then it counts as running.
+ * @param {Record<string, string | undefined>} env
+ */
 function launch(env, ms = 8000) {
   return new Promise(done => {
     const srv = spawn(process.execPath, [path.join(ROOT, 'dist', 'server.js')], {
@@ -97,7 +99,7 @@ test('TRUST_PROXY=docker: startup refused', { timeout: 30_000 }, async () => {
 
 test('without NODE_ENV no public session secret', { timeout: 30_000 }, async () => {
   const without = {
-    NODE_ENV: undefined,
+    NODE_ENV: /** @type {undefined} */ (undefined),
     DATABASE_URL: 'postgres://u:eigenes@127.0.0.1:1/x',
     APP_BASE_URL: 'https://lego.example.org',
   };
@@ -170,14 +172,16 @@ test('ROLE=both or no ROLE refuses the start; confirmed, web, jobs and developme
   for (const env of [
     { ROLE: 'web' },
     { ROLE: 'jobs' },
-    { ROLE: undefined, ROLE_COMBINED_CONFIRMED: '1' },
-    { ROLE: undefined, NODE_ENV: 'development' },
+    { ROLE: /** @type {undefined} */ (undefined), ROLE_COMBINED_CONFIRMED: '1' },
+    { ROLE: /** @type {undefined} */ (undefined), NODE_ENV: 'development' },
   ]) {
     const r = await launch({ ...db, ...env });
     assert.doesNotMatch(r.log, /ROLE=both/, JSON.stringify(env));
     assert.match(r.log, /Database initialisation failed/, JSON.stringify(env));
   }
-  const ban = env => startBans({ NODE_ENV: 'production', ...db, ...env }).filter(x => x.includes('ROLE=both'));
+  /** @param {Record<string, string | undefined>} env */
+  const ban = env =>
+    startBans({ NODE_ENV: 'production', ...db, ...env }).filter((/** @type {string} */ x) => x.includes('ROLE=both'));
   assert.equal(ban({ ROLE: 'beides' }).length, 1, 'the old spelling');
   assert.equal(ban({ ROLE: 'beides', ROLE_COMBINED_CONFIRMED: '0' }).length, 1, 'only 1 confirms');
 });
@@ -193,7 +197,7 @@ test('compose.yaml: app and jobs each name their role and start', t => {
     assert.equal(env.ROLE, role, s);
     assert.deepEqual(
       startBans({ NODE_ENV: 'production', PGPASSWORD: 'eigenes', APP_BASE_URL: 'https://x.example', ...env }).filter(
-        x => x.includes('ROLE'),
+        (/** @type {string} */ x) => x.includes('ROLE'),
       ),
       [],
       s,

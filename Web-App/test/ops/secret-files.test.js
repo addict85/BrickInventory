@@ -22,6 +22,7 @@ const { loadConfig, databaseConnection, ConfigError } = _req('src/infra/config.j
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'geheimnis-datei-'));
 test.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+/** @param {string} name @param {string} content */
 const file = (name, content) => {
   const p = path.join(dir, name);
   fs.writeFileSync(p, content, { mode: 0o600 });
@@ -51,11 +52,13 @@ test('both set is an error, a missing file too', () => {
   assert.throws(
     () => loadConfig({ SESSION_SECRET: 'x'.repeat(40), SESSION_SECRET_FILE: file('s2', 'y'.repeat(40)) }),
     (/** @type {any} */ e) =>
-      e instanceof ConfigError && e.error.some(f => /SESSION_SECRET and SESSION_SECRET_FILE/.test(f)),
+      e instanceof ConfigError &&
+      e.error.some((/** @type {string} */ f) => /SESSION_SECRET and SESSION_SECRET_FILE/.test(f)),
   );
   assert.throws(
     () => loadConfig({ PGPASSWORD_FILE: path.join(dir, 'gibt-es-nicht') }),
-    (/** @type {any} */ e) => e instanceof ConfigError && e.error.some(f => /PGPASSWORD_FILE=.*ENOENT/.test(f)),
+    (/** @type {any} */ e) =>
+      e instanceof ConfigError && e.error.some((/** @type {string} */ f) => /PGPASSWORD_FILE=.*ENOENT/.test(f)),
   );
 });
 

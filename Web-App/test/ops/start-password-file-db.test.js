@@ -41,6 +41,7 @@ test('initial password in a file instead of the log', async t => {
   });
   await db.run('DROP SCHEMA public CASCADE');
   await db.run('CREATE SCHEMA public');
+  /** @type {string[]} */
   const output = [];
   const original = { log: console.log, warn: console.warn, write: process.stdout.write };
   console.log = console.warn = (...a) => {

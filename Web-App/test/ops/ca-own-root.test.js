@@ -55,8 +55,10 @@ const freePort = () =>
 
 const ROOT = path.join(__dirname, '..', '..');
 const SCRIPT = path.join(ROOT, 'scripts', 'ops', 'setup-ca.sh');
+/** @param {...string} args */
 const ossl = (...args) => spawnSync('openssl', args, { encoding: 'utf8' });
 
+/** @param {string} dir @param {string} host */
 function setUpAccount(dir, host, more = {}) {
   return spawnSync('sh', [SCRIPT, host], {
     encoding: 'utf8',
@@ -65,7 +67,10 @@ function setUpAccount(dir, host, more = {}) {
   });
 }
 
-/** A leaf that the intermediate (or `place`) issues for `san`; then the check against the root. */
+/** A leaf that the intermediate (or `place`) issues for `san`; then the check against the root.
+ * @param {string} dir
+ * @param {string} san
+ */
 function leafValid(dir, san, place = { crt: `${dir}/intermediate.crt`, key: `${dir}/intermediate.key` }) {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'blatt-'));
   try {
@@ -99,6 +104,7 @@ function leafValid(dir, san, place = { crt: `${dir}/intermediate.crt`, key: `${d
   }
 }
 
+/** @param {Buffer | string | import('node:crypto').KeyObject} pem */
 const public_key = pem => crypto.createPublicKey(pem).export({ type: 'spki', format: 'der' }).toString('base64');
 
 const caddyScript = require('../helpers/compose').caddyStartScript;
@@ -231,6 +237,9 @@ test("the start script chooses own CA, acme or explicitly Caddy's CA — otherwi
   t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
   const caddysRoot = fs.readFileSync(path.join(ROOT, 'test', 'fixtures', 'ca-root-1.crt'), 'utf8');
   // withCa: false, true (setup-ca.sh today), 'legacy' (zwischen.* only) or 'both'.
+  /** @param {boolean | string} withCa
+   * @param {{ BRICK_TLS?: string, CA_WITHOUT_NAME_CONSTRAINTS?: string, ACME_EMAIL?: string }} [env]
+   */
   const run = async (withCa, env = {}) => {
     const location = fs.mkdtempSync(path.join(tmp, 'lauf-'));
     const data = path.join(location, 'data/caddy/pki/authorities/local'),
@@ -264,6 +273,7 @@ test("the start script chooses own CA, acme or explicitly Caddy's CA — otherwi
         ...env,
       },
     });
+    /** @type {number | null} */
     let ended = null;
     p.on('exit', c => {
       ended = c;
@@ -283,6 +293,7 @@ test("the start script chooses own CA, acme or explicitly Caddy's CA — otherwi
     fs.closeSync(out);
     fs.closeSync(fail);
     const environment = fs.existsSync(`${location}/umgebung`) ? fs.readFileSync(`${location}/umgebung`, 'utf8') : null;
+    /** @param {string} n */
     const value = n => environment?.match(new RegExp(`^${n}=(.*)$`, 'm'))?.[1];
     return {
       ended,
@@ -377,6 +388,7 @@ test('Caddy delivers the root along', { skip: !CADDY && 'no Caddy (CADDY_BIN)' }
     .replace('http:// {', `http://:${port80} {`);
   fs.writeFileSync(path.join(tmp, 'Caddyfile'), file);
   let log = '';
+  /** @param {boolean} withCa */
   const launch = withCa => {
     const p = spawn(CADDY, ['run', '--config', path.join(tmp, 'Caddyfile'), '--adapter', 'caddyfile'], {
       stdio: ['ignore', 'ignore', 'pipe'],
@@ -401,12 +413,14 @@ test('Caddy delivers the root along', { skip: !CADDY && 'no Caddy (CADDY_BIN)' }
     return p;
   };
   // Under load (four test files in parallel) the first start with own CA takes longer than 10 s.
+  /** @param {Buffer | null} ca */
   const chain = async ca => {
     for (let i = 0; i < 300; i++) {
       const r = await new Promise(done => {
         const s = tls.connect(
           { host: '127.0.0.1', port, servername: 'nas.example.lan', ca, rejectUnauthorized: !!ca },
           () => {
+            /** @type {string[]} */
             const list = [];
             for (let c = s.getPeerCertificate(true); c && !list.includes(c.fingerprint256); c = c.issuerCertificate)
               list.push(c.fingerprint256);
@@ -446,6 +460,7 @@ test('Caddy delivers the root along', { skip: !CADDY && 'no Caddy (CADDY_BIN)' }
 });
 
 test('without an issuer the Caddyfile is invalid', { skip: !CADDY && 'no Caddy (CADDY_BIN)' }, () => {
+  /** @param {Record<string, string | undefined>} env */
   const adapt = env =>
     spawnSync(CADDY, ['adapt', '--config', path.join(ROOT, 'Caddyfile'), '--adapter', 'caddyfile'], {
       encoding: 'utf8',
@@ -453,11 +468,11 @@ test('without an issuer the Caddyfile is invalid', { skip: !CADDY && 'no Caddy (
     });
   const without = adapt({});
   assert.notEqual(without.status, 0, 'without an issuer Caddy falls back to a default');
-  for (const [issuer, options, expected] of [
+  for (const [issuer, options, expected] of /** @type {[string, string, object][]} */ ([
     ['internal', 'sign_with_root', { module: 'internal', sign_with_root: true }],
     ['internal', 'ca local', { module: 'internal', ca: 'local' }],
     ['acme', 'email a@example.org', { module: 'acme', email: 'a@example.org' }],
-  ]) {
+  ])) {
     const r = adapt({ BRICK_TLS_ISSUER: issuer, BRICK_TLS_OPTIONS: options });
     assert.equal(r.status, 0, r.stderr);
     assert.deepEqual(JSON.parse(r.stdout).apps.tls.automation.policies, [

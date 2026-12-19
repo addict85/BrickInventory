@@ -43,7 +43,9 @@ const { noDb, missingPrecondition } = require('../helpers/db');
 const { holdsSet, holdsPart, quantityOf, subsetOf, catalogSet } = require('../helpers/inventory');
 const db = testData();
 
-/** Find pg_dump/psql — on the PATH or in a distribution installation. */
+/** Find pg_dump/psql — on the PATH or in a distribution installation.
+ * @param {string} name
+ */
 function clientApp(name) {
   const direct = spawnSync('which', [name], { encoding: 'utf8', timeout: CALL_DEADLINE });
   if (direct.status === 0) return direct.stdout.trim();
@@ -76,6 +78,7 @@ test('backup and restore', async t => {
   const psql = clientApp('psql');
   /**
    * The version of a client — belongs in the error message.
+   * @param {string} bin
    */
   const variant = bin => {
     if (!bin) return '—';
@@ -93,6 +96,7 @@ test('backup and restore', async t => {
   const dump = path.join(work, 'db.sql');
 
   // feed psql with a dump
+  /** @param {string[] | undefined[]} args @param {string} file */
   const run = (args, file) =>
     spawnSync(psql, [...args, url, '-f', file], {
       encoding: 'utf8',
@@ -101,11 +105,14 @@ test('backup and restore', async t => {
       timeout: CALL_DEADLINE,
     });
   /** Exit code; `grund()` afterwards delivers psql's message for it. */
+  /** @type {import('node:child_process').SpawnSyncReturns<string> | null} */
   let lastRun = null;
+  /** @param {string} file */
   const restoreIt = file => {
     lastRun = run(['-v', 'ON_ERROR_STOP=1'], file);
     return lastRun.status;
   };
+  /** @param {string} file */
   const applyWithoutStop = file => {
     lastRun = run([], file);
     return lastRun.status;
@@ -359,6 +366,7 @@ test('backup.sh: the data key does not go into the archive', t => {
   const key = 'k'.repeat(44);
   fs.writeFileSync(path.join(work, 'data', '.datenschluessel'), key, { mode: 0o600 });
 
+  /** @param {Record<string, string>} env */
   const backUp = env =>
     spawnSync('sh', [path.join(ROOT, 'scripts', 'ops', 'backup.sh'), path.join(tmp, 'ziel')], {
       cwd: work,
@@ -500,6 +508,7 @@ test('restore.sh loads as the migration role', { timeout: 240_000 }, async t => 
     `${name}_sysweb`,
     `${name}_jobs`,
   ];
+  /** @param {string} s */
   const id = s => `"${s}"`;
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'restore-rolle-'));
   t.after(async () => {
@@ -530,6 +539,7 @@ test('restore.sh loads as the migration role', { timeout: 240_000 }, async t => 
     DB_JOBS_USER: JOBS,
     DB_JOBS_PASSWORD: `jobs-${process.pid}`,
   };
+  /** @param {string} db */
   const dbUrl = (db, user = suUser, pw = suPw) => {
     const u = new URL(basis);
     u.pathname = '/' + db;
@@ -537,6 +547,7 @@ test('restore.sh loads as the migration role', { timeout: 240_000 }, async t => 
     u.password = pw;
     return u.toString();
   };
+  /** @param {string} url */
   const schema = url =>
     spawnSync(
       process.execPath,
@@ -592,6 +603,7 @@ esac
   );
   fs.mkdirSync(path.join(tmp, 'keys'));
   fs.writeFileSync(path.join(tmp, 'keys', 'data-key'), 'k');
+  /** @param {string} dump */
   const back = dump =>
     spawnSync('sh', [path.join(ROOT, 'scripts', 'ops', 'restore.sh'), dump], {
       cwd: tmp,
@@ -601,6 +613,7 @@ esac
       env: { ...environment, PATH: `${bin}:${process.env.PATH}` },
       timeout: CALL_DEADLINE,
     });
+  /** @param {string} db @param {string} file */
   const backUp = (db, file) => {
     execFileSync(clientApp('pg_dump'), ['--clean', '--if-exists', '-f', file, dbUrl(db)], {
       stdio: 'pipe',

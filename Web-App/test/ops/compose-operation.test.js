@@ -79,7 +79,10 @@ test('every tmpfs is without exec, without setuid and limited in size', t => {
     for (const entryRow of d.tmpfs ?? []) {
       const options = entryRow.split(':')[1]?.split(',') ?? [];
       const needed = [entryRow.startsWith('/var/run/postgresql') ? 'nosuid' : 'noexec', 'nosuid', 'nodev'];
-      if (!needed.every(o => options.includes(o)) || !options.some(o => /^size=\d+[km]$/.test(o)))
+      if (
+        !needed.every(o => options.includes(o)) ||
+        !options.some((/** @type {string} */ o) => /^size=\d+[km]$/.test(o))
+      )
         wrong.push(`${n}: ${entryRow}`);
     }
   assert.deepEqual(wrong, []);
@@ -105,7 +108,7 @@ test('the database hangs only in internal networks and only writes to data and s
   assert.ok(!networkList.some(n => Object.keys(j.services.caddy.networks ?? {}).includes(n)), 'caddy reaches postgres');
   assert.equal(pg.read_only, true, 'postgres: read_only is missing');
   assert.ok(
-    (pg.tmpfs ?? []).some(e => e.startsWith('/var/run/postgresql:')),
+    (pg.tmpfs ?? []).some((/** @type {string} */ e) => e.startsWith('/var/run/postgresql:')),
     'postgres: socket folder not a tmpfs',
   );
 });

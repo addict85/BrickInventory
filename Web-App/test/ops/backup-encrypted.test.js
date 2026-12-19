@@ -44,6 +44,7 @@ const ROOT = path.join(__dirname, '..', '..');
 const { lastBackupAt } = require('../helpers/sources').buildAndRequire()('src/management/service.js');
 const hasAge = spawnSync('age', ['--version']).status === 0;
 
+/** @param {import('node:test').TestContext} t */
 function setup(t, basis = os.tmpdir()) {
   const tmp = fs.mkdtempSync(path.join(basis, 'sicherung-age-'));
   t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
@@ -69,10 +70,12 @@ exit 0
   if (hasAge) execFileSync('age-keygen', ['-o', identity], { stdio: 'pipe' });
   const recipient = hasAge ? fs.readFileSync(identity, 'utf8').match(/public key: (age1\w+)/)[1] : 'age1probe';
   const env = { ...process.env, PATH: `${bin}:${process.env.PATH}` };
+  /** @type {Record<string, string>} */
   const scriptList = {
     'backup.sh': path.join(ROOT, 'scripts', 'ops', 'backup.sh'),
     'restore.sh': path.join(ROOT, 'scripts', 'ops', 'restore.sh'),
   };
+  /** @param {string} script @param {string[]} args */
   const run = (script, args, more = {}, input = '') =>
     spawnSync('sh', [scriptList[script], ...args], {
       cwd: work,

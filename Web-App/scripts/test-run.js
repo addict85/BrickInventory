@@ -295,7 +295,7 @@ function readDurations(file = DURATIONS) {
 function shardFiles(kinds, s, durations = readDurations()) {
   const load = Array.from({ length: s.count }, () => 0);
   /** @type {string[][]} */
-  const out = Array.from({ length: s.count }, () => []);
+  const out = Array.from({ length: s.count }, () => /** @type {string[]} */ ([]));
   for (const { files, parallel } of kinds) {
     const known = files
       .map(f => durations[posix(f)])

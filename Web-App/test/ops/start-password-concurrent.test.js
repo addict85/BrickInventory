@@ -24,6 +24,7 @@ const mod = require.resolve(
 
 test.after(() => fs.rmSync(root, { recursive: true, force: true }));
 
+/** @param {number} nr @returns {Promise<{ code: number | null, error: string }>} */
 function writer(nr) {
   const code = `const s = require(${JSON.stringify(mod)});
     for (let i = 0; i < 40; i++) s.writeStartPassword('admin', 'p${nr}-' + i);`;
@@ -42,7 +43,12 @@ function writer(nr) {
 
 test('all processes write the file', async () => {
   const results = await Promise.all([1, 2, 3, 4, 5, 6, 7, 8].map(writer));
-  for (const e of results) assert.equal(e.code, 0, e.error.split('\n').find(line => line.includes('Error')) ?? e.error);
+  for (const e of results)
+    assert.equal(
+      e.code,
+      0,
+      e.error.split('\n').find((/** @type {string} */ line) => line.includes('Error')) ?? e.error,
+    );
   const file = _req('src/account/credentials/startPassword.js').startPasswordFile();
   assert.match(fs.readFileSync(file, 'utf8'), /^admin\np\d-\d+\n$/);
   const remainders = fs.readdirSync(path.dirname(file)).filter(n => n.startsWith('admin-startpasswort.txt.'));

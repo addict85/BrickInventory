@@ -124,6 +124,9 @@ test('/ca.crt, settings and QR code carry the same fingerprint', { concurrency: 
     await db.pool.end();
     fs.rmSync(dir, { recursive: true, force: true });
   });
+  /** @param {string} route
+   * @param {{ body?: unknown, cookie?: string }} [o]
+   */
   const callFn = (route, o = {}) =>
     fetch(basis + route, {
       method: o.body ? 'POST' : 'GET',
