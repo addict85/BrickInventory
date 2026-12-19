@@ -20,7 +20,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { openUi, waitFor, view } = require('../helpers/ui');
 
+/** @param {Element} el */
 const text = el => (el?.textContent || '').replace(/\s+/g, ' ').trim();
+/** @param {number} id @param {number} amount */
 const voucher = (id, amount) => ({
   id,
   number: `…90${id}`,
@@ -30,10 +32,12 @@ const voucher = (id, amount) => ({
   has_pdf: false,
   created_at: '2026-11-01T10:00:00Z',
   updated_at: '2026-11-01T10:00:00Z',
-  balance_checked_at: null,
+  balance_checked_at: /** @type {null} */ (null),
 });
 const LIST = { success: true, vouchers: [voucher(1, 20), voucher(2, 30), voucher(3, 40)] };
+/** @param {string} on */
 const RAW = on => ({ success: true, settings: { currency: 'CHF', language: 'de', remove_empty_vouchers: on } });
+/** @param {number} id @param {number} amount @param {boolean} removed */
 const balance = (id, amount, removed) => ({
   success: true,
   voucher: { ...voucher(id, amount), balance_checked_at: '2026-11-27T02:00:00Z' },

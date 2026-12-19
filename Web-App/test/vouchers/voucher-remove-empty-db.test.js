@@ -44,6 +44,7 @@ const db = testData();
 const S = _req('src/vouchers/balanceThrottle.js');
 const { rowsContext } = _req('src/infra/accountContext.js');
 
+/** @param {{ status?: number, json?: object, text?: string, cookies?: string[] }} [o] */
 function response({ status = 200, json = {}, text = '', cookies = [] } = {}) {
   return {
     ok: status >= 200 && status < 300,
@@ -57,6 +58,7 @@ const jwt = () =>
   `${Buffer.from('{"alg":"none"}').toString('base64url')}.${Buffer.from(
     JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 }),
   ).toString('base64url')}.x`;
+/** @param {number} cent */
 const balance = cent =>
   response({ json: { data: { giftCard: { balance: { centAmount: cent, currencyCode: 'CHF' } } } } });
 const failure = () => response({ json: { errors: [{ message: 'card unknown' }] } });
@@ -64,9 +66,10 @@ const failure = () => response({ json: { errors: [{ message: 'card unknown' }] }
 /** Per card number what LEGO answers; unknown numbers report 10.00. */
 const answers = new Map();
 /** Card number and the row-security account in effect at each balance lookup. */
+/** @type {{ number: string, account: number, system: boolean }[]} */
 const lookups = [];
 testSources(null, {
-  legoFetch: async (url, init) => {
+  legoFetch: async (/** @type {string} */ url, /** @type {{ body: unknown }} */ init) => {
     const s = String(url);
     if (s.includes('/gift-cards/balance')) return response({ text: '<html></html>' });
     if (s.includes('/Login')) return response({ cookies: [`gqauth=${jwt()}; Path=/`] });
@@ -86,16 +89,19 @@ async function throttleFree() {
 
 let n = 0;
 const number = () => `50450763744${String(process.pid % 1000).padStart(3, '0')}${String(++n).padStart(5, '0')}`;
+/** @param {number} uid @param {string} num @param {() => unknown} answer */
 const card = (uid, num, answer) => {
   answers.set(num, answer);
   return asAccount(uid, () => testServices().vouchers.createVoucher(uid, { number: num, pin: '1234', amount: 50 }));
 };
+/** @param {string} id */
 const live = async id => (await db.get('SELECT deleted_at FROM vouchers WHERE id = $1', [id]))?.deleted_at === null;
 
 test('remove empty vouchers', { concurrency: 1 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;
   const names = [`rev-a-${process.pid}`, `rev-b-${process.pid}`];
   await db.run('DELETE FROM users WHERE username = ANY($1)', [names]);
+  /** User ids, as the database returns them. @type {number[]} */
   const ids = [];
   for (const name of names)
     ids.push((await db.get(`INSERT INTO users (username, password_hash) VALUES ($1, 'x') RETURNING id`, [name])).id);
@@ -109,6 +115,7 @@ test('remove empty vouchers', { concurrency: 1 }, async t => {
     await db.pool.end().catch(() => {});
   });
   const srvA = testServer(_req, { session: { userId: uidA }, t });
+  /** @param {string} method @param {string} p @param {unknown} [body] */
   const call = async (method, p, body) => {
     const r = await fetch(`${srvA.base}/api/v2${p}`, {
       method,
@@ -117,8 +124,10 @@ test('remove empty vouchers', { concurrency: 1 }, async t => {
     });
     return { status: r.status, d: await r.json() };
   };
+  /** @param {string} id */
   const query = id => call('POST', `/vouchers/${id}/balance`);
-  const listed = async () => (await call('GET', '/vouchers')).d.vouchers.map(v => v.id);
+  const listed = async () =>
+    (await call('GET', '/vouchers')).d.vouchers.map((/** @type {{ id: unknown }} */ v) => v.id);
 
   await t.test('switch off: an empty card stays after the query', async () => {
     await throttleFree();
@@ -178,9 +187,10 @@ test('remove empty vouchers', { concurrency: 1 }, async t => {
     const fullA = (await card(uidA, number(), () => balance(2500))).id;
     const emptyB = (await card(uidB, number(), () => balance(0))).id;
     lookups.length = 0;
+    /** @type {number[]} */
     const pauses = [];
     // Instead of waiting 30 s: note the requested pause, then free the slot as time would.
-    const pause = async seconds => {
+    const pause = async (/** @type {number} */ seconds) => {
       pauses.push(seconds);
       await S.forgetThrottle();
     };
@@ -193,7 +203,7 @@ test('remove empty vouchers', { concurrency: 1 }, async t => {
     const ours = lookups.filter(l => l.number);
     assert.ok(report.checked >= 2 && report.removed >= 1 && report.failed >= 1, JSON.stringify(report));
     assert.ok(
-      report.errors.some(e => e.startsWith(`voucher ${failingA}: `)),
+      report.errors.some((/** @type {string} */ e) => e.startsWith(`voucher ${failingA}: `)),
       'the reason reaches the report',
     );
     assert.ok(pauses.length >= 3 && pauses.every(s => s > 0 && s <= 30), `pauses ${pauses}`);

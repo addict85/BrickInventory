@@ -23,6 +23,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { openUi, view, waitFor } = require('../helpers/ui');
 
+/** @param {number} id */
 const card = (id, o = {}) => ({
   id,
   number: `61234567890${id}`,
@@ -32,7 +33,7 @@ const card = (id, o = {}) => ({
   has_pdf: true,
   created_at: '2026-12-01T10:00:00Z',
   updated_at: '2026-12-01T10:00:00Z',
-  balance_checked_at: null,
+  balance_checked_at: /** @type {null} */ (null),
   ...o,
 });
 
@@ -42,7 +43,7 @@ const SETTINGS = { success: true, settings: { currency: 'CHF', language: 'de', v
 async function vouchers(answers, list = []) {
   const o = await openUi({
     '/v2/settings/raw': SETTINGS,
-    '/v2/vouchers': (_url, req) =>
+    '/v2/vouchers': (/** @type {string} */ _url, /** @type {import('../helpers/server').TestRequest} */ req) =>
       req.method === 'POST' ? { success: true, voucher: card(9) } : { success: true, vouchers: list },
     ...answers,
   });
@@ -51,9 +52,10 @@ async function vouchers(answers, list = []) {
   return o;
 }
 
-/** @param {Document} d */
+/** @param {import('../helpers/ui').UiDocument} d */
 const toasts = d => d.getElementById('toasts').textContent;
-const save = d => d.querySelector('#tab-vouchers [data-click="saveVoucher"]').click();
+const save = (/** @type {import('../helpers/ui').UiDocument} */ d) =>
+  d.querySelector('#tab-vouchers [data-click="saveVoucher"]').click();
 
 test('an empty form names number and amount, nothing is sent', async () => {
   const { w, d, calls } = await vouchers({});
@@ -87,6 +89,7 @@ test('a new card is created and the form starts over', async () => {
     save(d);
     assert.ok(await waitFor(() => toasts(d).includes('gespeichert')), toasts(d));
     const sent = calls.find(c => c.method === 'POST' && c.url.endsWith('/v2/vouchers'));
+    assert.ok(sent);
     assert.deepEqual(JSON.parse(sent.body), { number: '6123 4567 8901', pin: '0815', amount: 25.5, currency: 'EUR' });
     assert.equal(d.getElementById('v-number').value, '', 'form emptied');
     assert.equal(pin.type, 'password', 'the next PIN is masked again');
@@ -99,10 +102,10 @@ test('a new card is created and the form starts over', async () => {
 
 test('a refused number stands at its field', async () => {
   const { w, d } = await vouchers({
-    '/v2/vouchers': (_url, req) =>
+    '/v2/vouchers': (/** @type {string} */ _url, /** @type {import('../helpers/server').TestRequest} */ req) =>
       req.method === 'POST'
         ? { $status: 400, success: false, code: 'number_invalid', error: 'Die Nummer stimmt nicht.' }
-        : { success: true, vouchers: [] },
+        : { success: true, vouchers: /** @type {unknown[]} */ ([]) },
   });
   try {
     d.getElementById('v-number').value = '12';
@@ -130,6 +133,7 @@ test('editing fills the form and saves with PUT', async () => {
     save(d);
     assert.ok(await waitFor(() => calls.some(c => c.method === 'PUT')), 'PUT sent');
     const put = calls.find(c => c.method === 'PUT');
+    assert.ok(put);
     assert.ok(put.url.endsWith('/v2/vouchers/3'));
     assert.equal(JSON.parse(put.body).amount, 35);
     assert.ok(await waitFor(() => d.getElementById('v-cancel').hidden), 'back to a new card');
@@ -204,11 +208,19 @@ test('one card waits out the spacing and reports the balance', async () => {
 });
 
 test('query all stops at the bot protection', async () => {
+  /** @type {number[]} */
   const asked = [];
+  /** @param {number} id */
   const answer = id => () => {
     asked.push(id);
     return id === 1
-      ? { success: true, voucher: card(1, { amount: 0 }), displayed: null, currency_changed: true, removed: true }
+      ? {
+          success: true,
+          voucher: card(1, { amount: 0 }),
+          displayed: /** @type {null} */ (null),
+          currency_changed: true,
+          removed: true,
+        }
       : {
           $status: 429,
           success: false,
@@ -256,13 +268,13 @@ test('number and PIN are copied raw, by hand when the clipboard refuses', async 
       before: win => {
         Object.defineProperty(win.navigator, 'clipboard', {
           value: {
-            writeText: async v => {
+            writeText: async (/** @type {string} */ v) => {
               if (refuse) throw new Error('denied');
               copied = v;
             },
           },
         });
-        win.document.execCommand = cmd => {
+        win.document.execCommand = (/** @type {string} */ cmd) => {
           copied = `fallback:${win.document.querySelector('.copy-buffer')?.value}`;
           return cmd === 'copy';
         };

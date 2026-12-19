@@ -68,12 +68,7 @@
     "test/shares/shares-db.test.js",
     "test/ui/actions-dispatcher-ui.test.js",
     "test/ui/dark-after-system.test.js",
-    "test/ui/styles-csp-browser.test.js",
-    "test/vouchers/voucher-number-encrypted-db.test.js",
-    "test/vouchers/voucher-pdf-bomb-db.test.js",
-    "test/vouchers/voucher-remove-empty-db.test.js",
-    "test/vouchers/vouchers-export-import-db.test.js",
-    "test/vouchers/vouchers-form-ui.test.js"
+    "test/ui/styles-csp-browser.test.js"
   ],
   "noImplicitAny": [
     "scripts/test-run.js",
@@ -511,16 +506,6 @@
     "test/ui/swiss-languages-format.test.js",
     "test/ui/tab-layout.test.js",
     "test/ui/ux-details-browser.test.js",
-    "test/ui/ux-wave1-browser.test.js",
-    "test/vouchers/voucher-number-encrypted-db.test.js",
-    "test/vouchers/voucher-pdf-bomb-db.test.js",
-    "test/vouchers/voucher-release-db.test.js",
-    "test/vouchers/voucher-remove-empty-db.test.js",
-    "test/vouchers/voucher-remove-empty-ui.test.js",
-    "test/vouchers/vouchers-band-qr-design-ui.test.js",
-    "test/vouchers/vouchers-db.test.js",
-    "test/vouchers/vouchers-empty-action-browser.test.js",
-    "test/vouchers/vouchers-export-import-db.test.js",
-    "test/vouchers/vouchers-form-ui.test.js"
+    "test/ui/ux-wave1-browser.test.js"
   ]
 }

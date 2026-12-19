@@ -189,4 +189,6 @@ async function realServer(t, env, port = freePort) {
   }
 }
 
+/** A server from testServer(). @typedef {ReturnType<typeof testServer>} TestServer */
+
 module.exports = { testServer, routerServer, portOf, freePort, realServer };

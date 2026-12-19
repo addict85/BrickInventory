@@ -37,6 +37,7 @@ const PASS = 'Gutschein-Passwort-1';
 const P = process.pid;
 const MIN = 60_000;
 
+/** @param {string} name */
 async function account(name) {
   await db.run('DELETE FROM users WHERE username = $1', [name]);
   return (
@@ -60,8 +61,10 @@ test('voucher reveal window in the browser', { concurrency: 1 }, async t => {
   });
   /** @type {{ userId: number, username: string, device: string, voucherRelease?: { until: number, max: number } }[]} */
   const sessions = names.map((n, i) => ({ userId: [plain, withKey, factor][i], username: n, device: `Probe ${i}` }));
+  /** @param {number} i */
   const server = i => testServer(_req, { session: sessions[i], t }).base;
   const anonymous = testServer(_req, { t }).base;
+  /** @param {string} base @param {string} method @param {string} url */
   const call = async (base, method, url, body = {}) => {
     const r = await fetch(base + url, {
       method,
@@ -70,6 +73,7 @@ test('voucher reveal window in the browser', { concurrency: 1 }, async t => {
     });
     return { status: r.status, body: await r.json().catch(() => ({})) };
   };
+  /** @param {number} uid */
   const card = async uid => {
     const r = await call(server([plain, withKey, factor].indexOf(uid)), 'POST', '/api/v2/vouchers', {
       number: '6006491234567890',
@@ -80,6 +84,7 @@ test('voucher reveal window in the browser', { concurrency: 1 }, async t => {
     assert.equal(r.status, 200, JSON.stringify(r.body));
     return r.body.voucher.id;
   };
+  /** @param {number} i @param {string} id */
   const reveal = (i, id, body = {}) => call(server(i), 'POST', `/api/v2/vouchers/${id}/plaintext`, body);
 
   const id0 = await card(plain);
@@ -101,6 +106,7 @@ test('voucher reveal window in the browser', { concurrency: 1 }, async t => {
     const s = sessions[0];
     const realNow = Date.now();
     // Driven at the guard itself: the route's clock is the wall clock.
+    /** @param {number} offset */
     const at = async (offset, sess = s) => {
       const res = { locals: {} };
       const req = { session: sess, headers: {}, input: {} };
@@ -147,6 +153,7 @@ test('voucher reveal window in the browser', { concurrency: 1 }, async t => {
   await t.test('with a factor the password alone does not unlock, its code does', async () => {
     await zf.beginSetup(factor);
     const secret = (await db.get('SELECT secret FROM second_factor WHERE user_id = $1', [factor])).secret;
+    /** @param {number} off */
     const code = off =>
       zf.hotp(zf.fromBase32(decrypt(secret, zf.secondFactorContext(factor))), zf.timeStep(Date.now()) + off);
     const codes = await zf.confirmSetup(factor, code(0));
