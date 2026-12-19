@@ -84,6 +84,7 @@ test('SMTP test with the login, throttled', { concurrency: 1 }, async t => {
       last = await probe({});
       if (last.status === 429) break;
     }
+    assert.ok(last);
     assert.equal(last.status, 429, JSON.stringify(last.body));
   });
 });

@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 'use strict';
 /**
- * The tests are type-checked with strictNullChecks and noImplicitAny, except the old files listed in
- * test/strictness-exceptions.json. tsc cannot switch an option per file, so this runs tsc once per
- * option and holds the list to what still fails: an error in a file not listed fails, a listed file
+ * The tests are type-checked with strictNullChecks, except the old files listed in
+ * test/strictness-exceptions.json (noImplicitAny holds for all of them via tsconfig.test.json). tsc cannot
+ * switch an option per file, so this runs tsc once per option and holds the list to what still fails: an error in a file not listed fails, a listed file
  * that passes must leave the list, and a file added after the list was made may not join it. New
  * tests are therefore strict, and the list only shrinks.
  *
@@ -15,7 +15,7 @@ const { spawnSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..', '..');
 const LIST = path.join(ROOT, 'test', 'strictness-exceptions.json');
-const OPTIONS = /** @type {const} */ (['strictNullChecks', 'noImplicitAny']);
+const OPTIONS = /** @type {const} */ (['strictNullChecks']);
 
 /** Files with errors when only `option` is switched on. @param {string} option @returns {Map<string, string[]>} */
 function failing(option) {

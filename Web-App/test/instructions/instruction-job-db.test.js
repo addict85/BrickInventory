@@ -83,10 +83,13 @@ test('instructions as a job', { concurrency: 1 }, async t => {
   await t.test('the Cloudflare ladder climbs and ends the next day', async () => {
     await reset();
     fetching.error_message = new Error('Cloudflare error 1015: rate limited');
+    /** @type {number[]} */
     const seen = [];
     for (let i = 0; i < 5; i++) {
       await assert.rejects(Q.loadInstruction({ set_number: '10003-1' }), e => e instanceof JobMove);
-      seen.push(await inSec());
+      const s = await inSec();
+      assert.ok(s !== null, 'the refusal sets a pause');
+      seen.push(s);
       await db.run(`UPDATE job_pauses SET until_at = NOW() WHERE type = 'instructions'`);
     }
     assert.deepEqual(
