@@ -101,10 +101,10 @@ test('a barcode scan asks as few sources as it can', { concurrency: 1 }, async t
         year: 2025,
         theme: 'City',
         pieces: 300,
-        minifigs: null,
-        image: null,
+        minifigs: /** @type {null} */ (null),
+        image: /** @type {null} */ (null),
         barcode: {},
-        itemNumber: null,
+        itemNumber: /** @type {null} */ (null),
       };
       return reply(res, 200, { status: 'success', matches: set ? 1 : 0, sets: set ? [set] : [] });
     }

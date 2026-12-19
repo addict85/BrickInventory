@@ -21,6 +21,7 @@ const { httpsStub, reply } = require('../helpers/https-stub');
 test('the barcode search counts its Rebrickable calls', { concurrency: 1 }, async t => {
   const db = await dataOrSkip(t, _req);
   if (!db) return;
+  /** @param {string} k @param {string} v */
   const setGlobal = (k, v) =>
     db.run(
       'INSERT INTO global_settings (key, value) VALUES ($1,$2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value',
@@ -33,7 +34,10 @@ test('the barcode search counts its Rebrickable calls', { concurrency: 1 }, asyn
   });
   const { setGlobalSetting, deleteGlobalValues } = _req('src/settings/settings.js');
   await setGlobalSetting('rebrickable_api_key', 'rb-key');
-  testSources(t, { getSetByEan: async () => null, productTitle: async () => null });
+  testSources(t, {
+    getSetByEan: async () => /** @type {null} */ (null),
+    productTitle: async () => /** @type {null} */ (null),
+  });
   const SN = `7${process.pid % 100000}-1`;
   const stub = await httpsStub(t, (c, res) => {
     if (c.path.includes('search='))

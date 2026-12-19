@@ -29,11 +29,13 @@ test('BrickLink numbers of manual parts become Rebrickable numbers', { concurren
   const db = await dataOrSkip(t, _req);
   if (!db) return;
   testSources(t, {
-    lookupPart: async () => null,
+    lookupPart: async () => /** @type {null} */ (null),
     bricklinkRequest: async () => ({ avg_price: '0', qty_avg_price: '0', total_quantity: '0' }),
   });
   const p = process.pid;
+  /** @param {number} n */
   const rb = n => `rbn${n}x${p}`;
+  /** @param {number} n */
   const bl = n => `bln${n}x${p}`;
   const name = `blnum-${p}`;
   const numbers = [1, 2, 3, 4].map(rb).concat([1, 2, 3, 4].map(bl));
@@ -65,8 +67,16 @@ test('BrickLink numbers of manual parts become Rebrickable numbers', { concurren
   const { base } = testServer(_req, { session: { userId: uid, username: name }, t });
   const manual = async () => {
     const r = await fetch(`${base}/api/v2/parts/manual`);
-    return (await r.json()).parts.map(x => [x.part_number, x.bl_part_number, x.part_name, Number(x.quantity)]);
+    return (await r.json()).parts.map(
+      (/** @type {{ part_number: unknown, bl_part_number: unknown, part_name: unknown, quantity: unknown }} */ x) => [
+        x.part_number,
+        x.bl_part_number,
+        x.part_name,
+        Number(x.quantity),
+      ],
+    );
   };
+  /** @param {string} number */
   const add = async number => {
     const r = await fetch(`${base}/api/v2/parts`, {
       method: 'POST',
@@ -87,7 +97,7 @@ test('BrickLink numbers of manual parts become Rebrickable numbers', { concurren
     const r = await fetch(`${base}/api/v2/parts/import/csv`, { method: 'POST', body: fd });
     assert.equal(r.status, 200);
     assert.deepEqual(
-      (await manual()).find(x => x[0] === rb(4)),
+      (await manual()).find((/** @type {string[]} */ x) => x[0] === rb(4)),
       [rb(4), bl(4), 'Motor 4', 3],
     );
   });
@@ -122,7 +132,7 @@ test('BrickLink numbers of manual parts become Rebrickable numbers', { concurren
     );
     assert.deepEqual(rows, [{ part_number: rb(1), color_id: 5 }]);
     assert.deepEqual(
-      (await manual()).find(x => x[0] === rb(1) && x[3] === 4),
+      (await manual()).find((/** @type {unknown[]} */ x) => x[0] === rb(1) && x[3] === 4),
       [rb(1), bl(1), 'Motor 1', 4],
     );
   });

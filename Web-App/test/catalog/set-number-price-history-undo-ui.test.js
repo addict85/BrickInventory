@@ -28,6 +28,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { openUi, switchTab, view, waitFor, tick } = require('../helpers/ui');
 
+/** @param {Element} el */
 const text = el => (el?.textContent || '').replace(/\s+/g, ' ').trim();
 const SET = {
   set_number: '21318-1',
@@ -39,7 +40,7 @@ const SET = {
   avg_purchase_price: 199.99,
   last_purchase: '2026-06-01T10:00:00Z',
   added_at: '2026-11-01T10:00:00Z',
-  instructions: [],
+  instructions: /** @type {unknown[]} */ ([]),
 };
 
 test('unknown set number: ask first, then create', async () => {
@@ -145,7 +146,7 @@ test('account: currency applies immediately, password has its own button', async
 
 test('delete pending item: undo creates it again', async () => {
   const { w, d, calls } = await openUi({
-    '/v2/wanted': (_u, o) =>
+    '/v2/wanted': (/** @type {string} */ _u, /** @type {import('../helpers/ui').UiRequest} */ o) =>
       o.method === 'POST'
         ? { success: true, item: { set_number: '10276-1', condition: 'N', user_id: 1, name: 'Colosseum' } }
         : { success: true, item: [{ set_number: '10276-1', condition: 'N', user_id: 1, name: 'Colosseum' }] },

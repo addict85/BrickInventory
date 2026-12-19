@@ -22,6 +22,7 @@ const { startApp, sleep } = require('../helpers/app-browser');
 const SETS = 6000;
 const PAGES = SETS / 60;
 const WANTED = '#mk-list .mk-row[data-arg^="21371-1|"]';
+/** @param {number} page */
 const placeholder = page => `!!document.querySelector('#catalog-grid .cat-page-ph[data-page="${page}"]')`;
 
 test('catalog pages: only what is in view, a few at a time', { timeout: 300000 }, async t => {
@@ -54,7 +55,9 @@ test('catalog pages: only what is in view, a few at a time', { timeout: 300000 }
     } else if (d.method === 'Network.loadingFinished' || d.method === 'Network.loadingFailed')
       pages.open.delete(d.params.requestId);
   });
+  /** @param {number} mark */
   const since = mark => pages.sent.slice(mark);
+  /** @param {number} width @param {number} height */
   const size = (width, height) =>
     b.tab('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
 

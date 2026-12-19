@@ -22,14 +22,18 @@ const { testServer } = require('../helpers/server');
 const db = testData();
 const { queueForPage, PAGE_QUEUE } = _req('src/http/accountLimit.js');
 
+/** @param {number} ms */
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+/** @param {string} name */
 async function account(name) {
   await db.run(`DELETE FROM users WHERE username=$1`, [name]);
   return (await db.get(`INSERT INTO users (username,password_hash) VALUES ($1,'x') RETURNING id`, [name])).id;
 }
 
-/** Occupies every running slot and the whole waiting room of the account; returns the releases. */
+/** Occupies every running slot and the whole waiting room of the account; returns the releases.
+ * @param {number} uid
+ */
 async function fill(uid) {
   const running = await Promise.all(Array.from({ length: PAGE_QUEUE.running }, () => queueForPage(uid)));
   const waiting = Array.from({ length: PAGE_QUEUE.waiting }, () => queueForPage(uid));
@@ -37,6 +41,7 @@ async function fill(uid) {
   return { running, waiting };
 }
 
+/** @param {Awaited<ReturnType<typeof fill>>} releases */
 async function empty({ running, waiting }) {
   for (const free of running) free();
   for (const w of waiting) (await w)();
