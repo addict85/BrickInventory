@@ -38,10 +38,11 @@ const _req = S.buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
 const { testServer } = require('../helpers/server');
 
+/** @type {{ an: string, kind: string }[]} */
 const mails = [];
 require('../helpers/sources').replaceServices('mail', {
   mailConfigured: async () => true,
-  mailAccountNotice: async (an, _name, kind) => {
+  mailAccountNotice: async (/** @type {string} */ an, /** @type {string} */ _name, /** @type {string} */ kind) => {
     mails.push({ an, kind });
     return { success: true };
   },
@@ -60,6 +61,7 @@ test('login events in the log', { concurrency: 1 }, async t => {
   const NAME = `prot_${P}`,
     FACTOR = `prot_zf_${P}`;
   await db.run('DELETE FROM users WHERE username = ANY($1)', [[NAME, FACTOR]]);
+  /** @param {string} n */
   const account = async n =>
     (
       await db.get(
@@ -81,11 +83,13 @@ test('login events in the log', { concurrency: 1 }, async t => {
     ]);
   await emptyCounter();
 
-  const lines = [],
-    infos = [];
+  /** @type {string[]} */
+  const lines = [];
+  /** @type {string[]} */
+  const infos = [];
   const back = log.installLog({
-    out: row => infos.push(row),
-    err: row => lines.push(row),
+    out: (/** @type {string} */ row) => infos.push(row),
+    err: (/** @type {string} */ row) => lines.push(row),
     now: () => Date.now(),
   });
   log.logToDatabase(db.pool);
@@ -103,16 +107,21 @@ test('login events in the log', { concurrency: 1 }, async t => {
   });
 
   const { base } = testServer(_req, { session: { userId: uid, username: NAME }, t });
+  /** @param {string} route @param {unknown} body */
   const callFn = (route, body) =>
     fetch(`${base}/api/v2/auth${route}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
     }).then(r => r.status);
+  /** @param {string} username @param {string} password @param {string} [code] */
   const signIn = (username, password, code) =>
     callFn('/login', { username, password, without_token: true, ...(code ? { code } : {}) });
-  /** The warning lines of an event as parsed JSON. */
+  /** The warning lines of an event as parsed JSON.
+   * @param {string} kind
+   */
   const eventList = kind => lines.map(line => JSON.parse(line)).filter(row => row.context?.event === kind);
+  /** @param {number} n */
   const waitOnMails = async n => {
     for (let i = 0; i < 60 && mails.length < n; i++) await new Promise(r => setTimeout(r, 25));
   };

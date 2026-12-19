@@ -16,6 +16,7 @@ const assert = require('node:assert/strict');
 const { openUi, switchTab, waitFor, tick } = require('../helpers/ui');
 
 const FIG = 'fig-900';
+/** @param {number} id @param {number} unitPrice */
 const acquisition = (id, unitPrice) => ({
   id,
   quantity: 1,
@@ -27,6 +28,7 @@ const acquisition = (id, unitPrice) => ({
 /** A figure captured by hand with two purchases; the server side keeps the list. */
 function backend() {
   let list = [acquisition(11, 4.5), acquisition(12, 6)];
+  /** @type {{ method: any; id: number; body: any; }[]} */
   const writes = [];
   const listAnswer = () => ({
     success: true,
@@ -41,12 +43,18 @@ function backend() {
         figs: [{ fig_number: FIG, fig_name: 'Hand Figure', quantity: 2, user_id: 1, version: 'v1' }],
       },
       [`/v2/minifigs/${FIG}/acquisitions`]: listAnswer,
-      [`/v2/minifigs/${FIG}/acquisitions/11`]: (_url, o) => {
+      [`/v2/minifigs/${FIG}/acquisitions/11`]: (
+        /** @type {string} */ _url,
+        /** @type {import('../helpers/ui').UiRequest} */ o,
+      ) => {
         writes.push({ method: o.method, id: 11, body: o.body && JSON.parse(o.body) });
         if (o.method === 'DELETE') list = list.filter(a => a.id !== 11);
         return { success: true, new_quantity: list.length };
       },
-      [`/v2/minifigs/${FIG}/acquisitions/12`]: (_url, o) => {
+      [`/v2/minifigs/${FIG}/acquisitions/12`]: (
+        /** @type {string} */ _url,
+        /** @type {import('../helpers/ui').UiRequest} */ o,
+      ) => {
         writes.push({ method: o.method, id: 12, body: o.body && JSON.parse(o.body) });
         if (o.method === 'DELETE') list = list.filter(a => a.id !== 12);
         return { success: true, new_quantity: list.length };
@@ -56,7 +64,7 @@ function backend() {
   };
 }
 
-/** Confirms the open delete prompt (confirm-prompt.js). @param {Document} d */
+/** Confirms the open delete prompt (confirm-prompt.js). @param {import('../helpers/ui').UiDocument} d */
 async function confirmDelete(d) {
   await waitFor(() => d.getElementById('confirm-modal')?.classList.contains('open'));
   d.getElementById('cd-confirm').click();

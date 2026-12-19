@@ -15,6 +15,7 @@ const assert = require('node:assert/strict');
 const { openUi, switchTab } = require('../helpers/ui');
 
 const FIG_CDN = 'https://cdn.rebrickable.com/media/sets/fig-000900.jpg';
+/** @param {string} url */
 const proxy = url => `/api/v2/img-proxy?url=${encodeURIComponent(url)}`;
 
 const answers = {
@@ -37,12 +38,15 @@ const answers = {
     success: true,
     figs: [{ fig_number: 'fig-000900', fig_name: 'Hand Figure', quantity: 1, user_id: 1, image_url: FIG_CDN }],
   },
-  '/v2/parts/3002/5/acquisitions': { success: true, acquisitions: [] },
-  '/v2/parts/3003/5/acquisitions': { success: true, acquisitions: [] },
-  '/v2/minifigs/fig-000900/acquisitions': { success: true, acquisitions: [] },
+  '/v2/parts/3002/5/acquisitions': { success: true, acquisitions: /** @type {unknown[]} */ ([]) },
+  '/v2/parts/3003/5/acquisitions': { success: true, acquisitions: /** @type {unknown[]} */ ([]) },
+  '/v2/minifigs/fig-000900/acquisitions': { success: true, acquisitions: /** @type {unknown[]} */ ([]) },
 };
 
-/** Opens the detail of a manual entry from its tile. @param {Document} d @param {Function} waitFor */
+/** Opens the detail of a manual entry from its tile. @param {Document} d @param {Function} waitFor
+ * @param {string} kind
+ * @param {string} number
+ */
 async function openDetail(d, waitFor, kind, number) {
   const tile = `.man-tile[data-arg="${kind}"][data-arg2="${number}"]`;
   assert.ok(await waitFor(() => d.querySelector(tile)), `${number} listed`);

@@ -32,6 +32,7 @@ test('accounts only in the own household', { concurrency: 1, timeout: 120_000 },
   const P = process.pid;
   const names = ['haupt', 'unter', 'fremd', 'frueher', 'fremdunter'].map(n => `kz_${n}_${P}`);
   await db.run('DELETE FROM users WHERE username = ANY($1)', [names]);
+  /** User ids, as the database returns them. @type {number[]} */
   const ids = [];
   for (const n of names)
     ids.push(
@@ -56,18 +57,20 @@ test('accounts only in the own household', { concurrency: 1, timeout: 120_000 },
     await db.pool.end().catch(() => {});
   });
   const access = S.testAccess();
+  /** @template T @param {number} uid @param {() => T} f */
   const as = (uid, f) => asRequest({ session: { userId: uid } }, f);
 
   await t.test('injected SQL only sees the own account and household', async () => {
+    /** @param {number} uid */
     const view = async uid => ({
       accounts: (await as(uid, () => access.all('SELECT id FROM users WHERE id = ANY($1) ORDER BY id', [ids]))).map(
-        row => row.id,
+        (/** @type {{ id: unknown }} */ row) => row.id,
       ),
       links: (
         await as(uid, () =>
           access.all('SELECT main_user_id AS m FROM account_links WHERE main_user_id = ANY($1) ORDER BY 1', [ids]),
         )
-      ).map(row => row.m),
+      ).map((/** @type {{ m: unknown }} */ row) => row.m),
     });
     assert.deepEqual(await view(main), { accounts: [main, sub, earlier], links: [main] });
     assert.deepEqual(await view(sub), { accounts: [main, sub], links: [main] });
@@ -128,7 +131,10 @@ test('accounts only in the own household', { concurrency: 1, timeout: 120_000 },
     const { base } = testServer(_req, { session: { userId: main, username: names[0] }, t });
     const body = await (await fetch(`${base}/api/v2/settings/household`)).json();
     assert.deepEqual(
-      [body.sub_accounts?.map(k => k.username), body.former_links?.map(k => k.username)],
+      [
+        body.sub_accounts?.map((/** @type {{ username: unknown }} */ k) => k.username),
+        body.former_links?.map((/** @type {{ username: unknown }} */ k) => k.username),
+      ],
       [[names[1]], [names[3]]],
       JSON.stringify(body),
     );

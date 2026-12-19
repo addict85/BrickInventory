@@ -53,7 +53,11 @@ const freePort = () =>
     });
   });
 
-/** A request with a freely chosen Host header; fetch sets it itself. */
+/** A request with a freely chosen Host header; fetch sets it itself.
+ * @param {number} port
+ * @param {string} host
+ * @param {string} path
+ */
 function withHost(port, host, path, head = {}) {
   return new Promise((done, error) => {
     const r = http.request({ host: '127.0.0.1', port, path: path, setHost: false, headers: { host, ...head } }, res => {
@@ -68,11 +72,14 @@ function withHost(port, host, path, head = {}) {
   });
 }
 
-/** Raw connection: sends `text`, collects the response and measures until closing. */
+/** Raw connection: sends `text`, collects the response and measures until closing.
+ * @param {number} port
+ * @param {string} text
+ */
 function raw(port, text) {
   const start = Date.now();
   const s = net.connect(port, '127.0.0.1', () => s.write(text));
-  const outcome = { response: '', closed: null, socket: s };
+  const outcome = { response: '', closed: /** @type {number | null} */ (null), socket: s };
   s.on('data', d => {
     outcome.response += d;
   });
@@ -92,6 +99,7 @@ test('server limits: slow requests, error texts, foreign hosts', {
     NAME = `r11_${process.pid}`;
   const names = [`${NAME}_a`, `${NAME}_b`, `${NAME}_v`];
   await db.run('DELETE FROM users WHERE username = ANY($1)', [names]);
+  /** @param {string} name @param {boolean} confirmed @param {string} [token] */
   const put = async (name, confirmed, token = null) =>
     (
       await db.get(
@@ -145,9 +153,14 @@ test('server limits: slow requests, error texts, foreign hosts', {
     if (srv.exitCode === null && srv.signalCode === null) srv.kill('SIGKILL');
   });
   const basis = `http://127.0.0.1:${port}`;
-  for (let i = 0; i < 240 && (await fetch(`${basis}/api/v2/health/live`).catch(() => null)) === null; i++)
+  for (
+    let i = 0;
+    i < 240 && (await fetch(`${basis}/api/v2/health/live`).catch(() => /** @type {null} */ (null))) === null;
+    i++
+  )
     await sleep(250);
 
+  /** @param {string} name */
   const signIn = async name => {
     const r = await fetch(`${basis}/api/v2/auth/login`, {
       method: 'POST',
@@ -159,9 +172,10 @@ test('server limits: slow requests, error texts, foreign hosts', {
   };
   const keksA = await signIn(names[0]),
     keksB = await signIn(names[1]);
+  /** @param {string} keks */
   const as =
     keks =>
-    (path, o = {}) =>
+    (/** @type {string} */ path, /** @type {RequestInit & { headers?: Record<string, string> }} */ o = {}) =>
       fetch(basis + path, {
         redirect: 'manual',
         ...o,
@@ -233,6 +247,7 @@ test('server limits: slow requests, error texts, foreign hosts', {
         [alice],
       )
     ).id;
+    /** @param {number} id */
     const reassign = async id => {
       const r = await as(keksB)(`/api/v2/sets/10294-1/acquisitions/${id}`, {
         method: 'PUT',
@@ -292,6 +307,7 @@ test('server limits: slow requests, error texts, foreign hosts', {
     const state = async () =>
       (await db.get('SELECT email_verified FROM users WHERE id = $1', [unconfirmed])).email_verified;
     assert.equal(await state(), false, 'the link alone confirms nothing');
+    /** @param {string} token */
     const confirm = token =>
       fetch(`${basis}/api/v2/auth/confirm-email`, {
         method: 'POST',

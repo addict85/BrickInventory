@@ -49,6 +49,7 @@ test('inputs against the contract', { concurrency: 1 }, async t => {
   });
   const codes = await adminWithFactor(_req, uid);
   const { base } = testServer(_req, { session: { userId: uid, isAdmin: true, ...adminProven() }, t });
+  /** @param {string} method @param {string} path @param {unknown} [body] */
   const send = async (method, path, body) => {
     const r = await fetch(base + path, {
       method: method,

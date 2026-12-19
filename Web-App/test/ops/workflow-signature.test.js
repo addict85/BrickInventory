@@ -27,7 +27,9 @@ const INDEX = '{"schemaVersion":2,"manifests":[]}';
 const FROM_PUSH = `sha256:${crypto.createHash('sha256').update(INDEX).digest('hex')}`,
   REASSIGNED = 'sha256:' + 'b'.repeat(64);
 
-/** A digest folder and docker/cosign stand-ins that record their calls. */
+/** A digest folder and docker/cosign stand-ins that record their calls.
+ * @param {import('node:test').TestContext} t
+ */
 function sandbox(
   t,
   { metaWithDigest = true, pushed = FROM_PUSH, inspection = REASSIGNED, platforms = ['amd64', 'arm64'] } = {},
@@ -52,6 +54,7 @@ exit 0`,
     cosign: `echo "cosign $*" >> "${dir}/calls"`,
   });
   const calls = () => fs.readFileSync(path.join(dir, 'calls'), 'utf8').split('\n').filter(Boolean);
+  /** @param {string} rel */
   const run = (rel, env = {}) =>
     W.runScript(t, rel, {
       cwd: digests,
@@ -61,11 +64,15 @@ exit 0`,
   return { run, calls };
 }
 
-/** The `-t` targets of all real (not dry-run) calls of `imagetools create`. */
+/** The `-t` targets of all real (not dry-run) calls of `imagetools create`.
+ * @param {string[]} calls
+ */
 const pushedTags = calls =>
   calls
-    .filter(line => line.startsWith('docker buildx imagetools create') && !line.includes('--dry-run'))
-    .flatMap(line => [...line.matchAll(/-t (\S+)/g)].map(m => m[1]));
+    .filter(
+      (/** @type {string} */ line) => line.startsWith('docker buildx imagetools create') && !line.includes('--dry-run'),
+    )
+    .flatMap((/** @type {string} */ line) => [...line.matchAll(/-t (\S+)/g)].map(m => m[1]));
 
 test('the digest from the push is signed, and before that the image carries no tag', t => {
   const s = sandbox(t);

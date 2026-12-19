@@ -17,7 +17,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { startApp } = require('../helpers/app-browser');
 
+/** @param {string} id */
 const shown = id => `getComputedStyle(document.getElementById('${id}')).display !== 'none'`;
+/** @param {string} id */
 const visible = id => `document.getElementById('${id}').checkVisibility()`;
 
 test('login without a second factor after one mistyped password', { timeout: 180_000 }, async t => {

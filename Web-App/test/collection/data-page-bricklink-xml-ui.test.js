@@ -10,13 +10,21 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { openUi, waitFor } = require('../helpers/ui');
 
-const REPORT = { success: true, preview: true, parsed: 1, items: [], created: 0, topped_up: 0, failed: 0 };
+const REPORT = {
+  success: true,
+  preview: true,
+  parsed: 1,
+  items: /** @type {unknown[]} */ ([]),
+  created: 0,
+  topped_up: 0,
+  failed: 0,
+};
 
 test('the import/export page reads a BrickLink wanted list', async () => {
   const { w, d } = await openUi();
   const requests = [];
   const before = w.fetch;
-  w.fetch = (url, opt) => {
+  w.fetch = (/** @type {string} */ url, /** @type {import('../helpers/ui').UiRequest} */ opt) => {
     if (!String(url).includes('/wanted-list/import/xml')) return before(url, opt);
     requests.push(String(url));
     return Promise.resolve({

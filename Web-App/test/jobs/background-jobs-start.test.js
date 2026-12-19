@@ -21,7 +21,7 @@ process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:t
 
 let workerStarted = 0;
 const realRequire = Module.prototype.require;
-Module.prototype.require = function (name, ...rest) {
+Module.prototype.require = function (/** @type {string} */ name, ...rest) {
   const m = realRequire.call(this, name, ...rest);
   if (typeof name === 'string' && /jobs[/\\]startJobs(\.js)?$/.test(name))
     return {
@@ -41,7 +41,7 @@ const { sleep } = require('../helpers/time');
 
 test('starting the job process queues everything as a job', { concurrency: 1 }, async t => {
   const db = testData();
-  /** What startJobs returns: the test holds it like server.ts. */
+  /** What startJobs returns: the test holds it like server.ts. @type {{ worker: unknown }[]} */
   const runs = [];
   t.after(async () => {
     for (const run of runs)
@@ -63,13 +63,14 @@ test('starting the job process queues everything as a job', { concurrency: 1 }, 
 
   const lines = await db.all(`SELECT type, dedupe_key, payload, EXTRACT(EPOCH FROM due_at - NOW())::int AS in_sek
                                  FROM jobs WHERE status = 'pending'`);
+  /** @param {string} type */
   const plan = type => lines.find(row => row.dedupe_key === `plan:${type}`);
 
   await t.test('every scheduled kind has an appointment', () => {
     for (const { kind } of require('../helpers/sources')
       .testServices()
       .jobQueue.registeredKinds()
-      .filter(a => a.schedule))
+      .filter((/** @type {{ schedule: unknown }} */ a) => a.schedule))
       assert.ok(plan(kind), `no schedule for ${kind}; present are: ${lines.map(row => row.dedupe_key).join(', ')}`);
     assert.ok(
       plan('csv_sync').in_sek <= 0 && plan('csv_sync').payload.onStart,

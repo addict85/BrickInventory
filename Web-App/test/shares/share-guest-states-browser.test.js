@@ -40,6 +40,7 @@ test('the guest page in its own states', { concurrency: 1, timeout: 300_000 }, a
   const { b, until, db, port } = app;
   const origin = `http://127.0.0.1:${port}`;
   await b.tab('Emulation.setUserAgentOverride', { userAgent: '', acceptLanguage: 'de-DE' });
+  /** @param {string} id */
   const visible = id => `!!document.getElementById('${id}') && !document.getElementById('${id}').closest('[hidden]')`;
   const open = async (fragment = '') => {
     await b.tab('Page.navigate', { url: 'about:blank' });

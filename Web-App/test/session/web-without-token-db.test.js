@@ -83,9 +83,10 @@ test('browser without token', { concurrency: 1 }, async t => {
     return {
       status: r.status,
       cookie: (r.headers.get('set-cookie') || '').split(';')[0],
-      body: await r.json().catch(() => null),
+      body: await r.json().catch(() => /** @type {null} */ (null)),
     };
   };
+  /** @param {object} [extra] */
   const signIn = extra => callFn('/auth/login', { method: 'POST', body: { username: NAME, password: PASS, ...extra } });
   const tokens = async () => Number((await db.get('SELECT COUNT(*) AS n FROM api_tokens WHERE user_id = $1', [uid])).n);
   const sessions = async () =>
@@ -93,6 +94,7 @@ test('browser without token', { concurrency: 1 }, async t => {
       (await db.get("SELECT COUNT(*) AS n FROM user_sessions WHERE sess::jsonb->>'userId' = $1", [String(uid)])).n,
     );
 
+  /** @type {string} */
   let owned;
   await t.test('no token for the browser', async () => {
     const r = await signIn({ without_token: true });

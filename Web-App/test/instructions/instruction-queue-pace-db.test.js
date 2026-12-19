@@ -29,7 +29,9 @@ test('an already supplied set triggers no fetch', async t => {
     return;
   }
 
+  /** @type {string[]} */
   const fetches = [];
+  /** @param {string} name */
   const no = name => async () => {
     fetches.push(name);
     throw new Error(`${name}: no network in the test`);
@@ -43,7 +45,7 @@ test('an already supplied set triggers no fetch', async t => {
     ['https', https],
   ])
     for (const kind of ['request', 'get']) {
-      const original = mod[kind];
+      const original = /** @type {Record<string, Function>} */ (/** @type {unknown} */ (mod))[kind];
       t.mock.method(/** @type {any} */ (mod), kind, (/** @type {any[]} */ ...a) => {
         fetches.push(`${name}.${kind}`);
         return original.apply(mod, a);

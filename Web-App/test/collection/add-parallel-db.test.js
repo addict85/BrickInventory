@@ -43,6 +43,7 @@ test('capturing under load', { concurrency: 1 }, async t => {
   await db.run("INSERT INTO users (username,password_hash) VALUES ('last','x')");
   const uid = (await db.get("SELECT id FROM users WHERE username='last'")).id;
 
+  /** @param {string} sn */
   const state = async sn =>
     db.get(
       `SELECT COUNT(*)::int AS lines, COALESCE(SUM(quantity),0)::int AS quantity
@@ -55,7 +56,8 @@ test('capturing under load', { concurrency: 1 }, async t => {
     await Promise.all(
       Array.from({ length: 10 }, () =>
         holding.transact(
-          tt => addPurchaseAtTag(tt, 'set', uid, ['70001-1'], { quantity: 1, price: 10, condition: 'N' }),
+          (/** @type {import('node:test').TestContext} */ tt) =>
+            addPurchaseAtTag(tt, 'set', uid, ['70001-1'], { quantity: 1, price: 10, condition: 'N' }),
           { locks: [{ account: uid, key: '70001-1' }] },
         ),
       ),

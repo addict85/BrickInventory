@@ -59,7 +59,11 @@ test('verification on the real server', { concurrency: 1, timeout: 180_000 }, as
   });
   const log = server.log;
   const basis = server.base;
-  for (let i = 0; i < 240 && (await fetch(`${basis}/api/v2/health/live`).catch(() => null)) === null; i++)
+  for (
+    let i = 0;
+    i < 240 && (await fetch(`${basis}/api/v2/health/live`).catch(() => /** @type {null} */ (null))) === null;
+    i++
+  )
     await sleep(250);
 
   const login = await fetch(`${basis}/api/v2/auth/login`, {
@@ -69,6 +73,9 @@ test('verification on the real server', { concurrency: 1, timeout: 180_000 }, as
   });
   assert.equal(login.status, 200, `${await login.clone().text()}\n${log()}`);
   const keks = login.headers.get('set-cookie').split(';')[0];
+  /** @param {string} path
+   * @param {RequestInit & { headers?: Record<string, string> }} [o]
+   */
   const fetchIt = (path, o = {}) =>
     fetch(basis + path, { redirect: 'manual', ...o, headers: { cookie: keks, origin: basis, ...(o.headers || {}) } });
 
@@ -100,7 +107,9 @@ test('verification on the real server', { concurrency: 1, timeout: 180_000 }, as
       ['/api/v2/auth/login', false],
       ['/api/v2/vouchers', true],
     ])) {
-      const r = await (withCookie ? fetchIt : (p, o) => fetch(basis + p, o))(path, {
+      const r = await (withCookie
+        ? fetchIt
+        : (/** @type {string} */ p, /** @type {RequestInit} */ o) => fetch(basis + p, o))(path, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: '{"username": "x", ',
@@ -126,6 +135,7 @@ test('verification on the real server', { concurrency: 1, timeout: 180_000 }, as
 
   await t.test('too large IDs in path and body yield 400, not 500', async () => {
     const LARGE = '99999999999999999999';
+    /** @type {[string, string, unknown?][]} */
     const cases = [
       ['GET', `/api/v2/vouchers/${LARGE}/pdf`],
       ['PUT', `/api/v2/storage/locations/${LARGE}`, { name: 'Estrich' }],

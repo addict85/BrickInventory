@@ -57,10 +57,10 @@ test('instructions: unreachable source versus none found', { concurrency: 1 }, a
   S.testSources(t, {
     scrapeInstructions: async () => {
       if (scrape.fail) throw new Error('getaddrinfo ENOTFOUND rebrickable.com');
-      return [];
+      return /** @type {unknown[]} */ ([]);
     },
     // A retry is queued at Brickset: no fallback source is asked (no network in the test).
-    brickset: { getInstructions: async () => ({ instructions: [], usesFallback: false }) },
+    brickset: { getInstructions: async () => ({ instructions: /** @type {unknown[]} */ ([]), usesFallback: false }) },
   });
   const ins = _req('src/instructions/instructions.js');
 

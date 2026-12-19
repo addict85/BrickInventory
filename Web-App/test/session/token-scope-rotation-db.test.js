@@ -62,6 +62,7 @@ const bcrypt = require(path.join(ROOT, 'node_modules', 'bcryptjs'));
 const NAME = 'scope_chef',
   PASS = 'richtigesPasswort1';
 const TAG = 86400_000;
+/** @param {string | number | Date} d */
 const daysUntil = d => (new Date(d).getTime() - Date.now()) / TAG;
 
 test('tokens with scope, expiry and rotation', { concurrency: 1 }, async t => {
@@ -107,6 +108,9 @@ test('tokens with scope, expiry and rotation', { concurrency: 1 }, async t => {
     await db.pool.end();
   });
 
+  /** @param {string} route
+   * @param {{ method?: string, token?: string, cookie?: string, body?: unknown }} [opt]
+   */
   const callFn = async (route, opt = {}) => {
     const r = await fetch(basis + '/api/v2' + route, {
       method: opt.method || 'GET',
@@ -117,9 +121,10 @@ test('tokens with scope, expiry and rotation', { concurrency: 1 }, async t => {
       },
       ...(opt.body ? { body: JSON.stringify(opt.body) } : {}),
     });
-    return { status: r.status, head: r.headers, body: await r.json().catch(() => null) };
+    return { status: r.status, head: r.headers, body: await r.json().catch(() => /** @type {null} */ (null)) };
   };
-  const row = plaintext => db.get('SELECT * FROM api_tokens WHERE token = $1', [auth.tokenDigest(plaintext)]);
+  const row = (/** @type {string} */ plaintext) =>
+    db.get('SELECT * FROM api_tokens WHERE token = $1', [auth.tokenDigest(plaintext)]);
   const signIn = async (body = {}) => {
     const a = await callFn('/auth/login', {
       method: 'POST',
@@ -129,6 +134,7 @@ test('tokens with scope, expiry and rotation', { concurrency: 1 }, async t => {
     return a;
   };
   const sess = (await signIn({ without_token: true })).head.get('set-cookie').split(';')[0];
+  /** @param {string} validity */
   const qrToken = async validity => {
     const q = await callFn('/auth/qr-token', {
       method: 'POST',
@@ -137,6 +143,7 @@ test('tokens with scope, expiry and rotation', { concurrency: 1 }, async t => {
     });
     return q;
   };
+  /** @param {string} [validity] */
   const qrLogin = async validity => {
     const q = await qrToken(validity);
     assert.equal(q.status, 200, JSON.stringify(q.body));
@@ -322,7 +329,7 @@ test('tokens with scope, expiry and rotation', { concurrency: 1 }, async t => {
     const fresh = r.body.token;
     // Still in the overlap: the old token lives but does not count as a device.
     const list = (await callFn('/settings/tokens', { cookie: sess })).body.tokens;
-    const tablets = list.filter(x => x.label === 'Tablet');
+    const tablets = list.filter((/** @type {{ label: string; }} */ x) => x.label === 'Tablet');
     assert.equal(tablets.length, 1, 'A swapped device appears once');
     const e = tablets[0];
     assert.equal(e.scope, 'app');

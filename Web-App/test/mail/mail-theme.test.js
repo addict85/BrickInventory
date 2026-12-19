@@ -57,6 +57,7 @@ test('the theme is loaded when sending, not hard-wired', async t => {
   const { MAIL_THEMES } = _req('src/mail/template.js');
   const mailer = _req('src/mail/mailer.js');
   const settings = require('../helpers/sources').testContext('mail').settings;
+  /** @type {string | null} */
   let theme = 'brick';
   const values = () => ({
     app_theme: theme,
@@ -64,9 +65,9 @@ test('the theme is loaded when sending, not hard-wired', async t => {
     smtp_user: 'versand',
     smtp_from: 'bim@example.org',
   });
-  t.mock.method(settings, 'globalValue', async (key, fallback) => {
+  t.mock.method(settings, 'globalValue', async (/** @type {string} */ key, /** @type {unknown} */ fallback) => {
     if (key === 'app_theme' && theme === null) throw new Error('db down');
-    return values()[key] ?? fallback ?? null;
+    return /** @type {Record<string, unknown>} */ (values())[key] ?? fallback ?? null;
   });
   const html = async () => {
     sent.length = 0;

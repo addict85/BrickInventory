@@ -48,6 +48,7 @@ test('deactivate and reactivate an account', { concurrency: 1 }, async t => {
     USER = `deakt_nutzer_${process.pid}`,
     PASS = 'Deakt-Passwort-1';
   await db.run('DELETE FROM users WHERE username = ANY($1)', [[CHEF, USER]]);
+  /** @param {string} name @param {boolean} admin */
   const put = async (name, admin) =>
     (
       await db.get(
@@ -100,8 +101,10 @@ test('deactivate and reactivate an account', { concurrency: 1 }, async t => {
       cookie: (r.headers.get('set-cookie') || '').split(';')[0],
       body: await r.json(),
     }));
+  /** @param {string} name */
   const signIn = (name, body = {}) => callIt('POST', '/login', { body: { username: name, password: PASS, ...body } });
   // The first toggle proves the admin step with a recovery code; the window covers the rest (admin-step-up-db).
+  /** @param {string} id @param {boolean} active */
   const toggle = (id, active) =>
     callIt('PUT', `/users/${id}/active`, { cookie: chefKeks, body: { is_active: active, code: adminCode } });
   const log = async () =>
@@ -130,8 +133,8 @@ test('deactivate and reactivate an account', { concurrency: 1 }, async t => {
     assert.deepEqual([a.status, a.body], [wrong.status, wrong.body], 'locked answers like a wrong password');
     assert.equal(a.body.code, 'second_factor_required');
     const list = (await callIt('GET', '/users', { cookie: chefKeks })).body.users;
-    assert.equal(list.find(u => u.id === user).is_active, false);
-    assert.equal(list.find(u => u.id === chef).is_active, true);
+    assert.equal(list.find((/** @type {{ id: unknown }} */ u) => u.id === user).is_active, false);
+    assert.equal(list.find((/** @type {{ id: unknown }} */ u) => u.id === chef).is_active, true);
     assert.deepEqual(await log(), ['account_deactivated']);
   });
 
@@ -158,6 +161,7 @@ test('deactivate and reactivate an account', { concurrency: 1 }, async t => {
     const a = await signIn(USER);
     const wrong = await callIt('POST', '/login', { body: { username: USER, password: 'Falsches-Passwort-1' } });
     assert.deepEqual([a.status, a.body], [wrong.status, wrong.body], 'unconfirmed answers like a wrong password');
+    /** @param {string} email */
     const retry = email => callIt('POST', '/resend-confirmation', { body: { email } });
     const unknownOne = await retry(`niemand_${process.pid}@example.org`);
     const known = await retry(address.toUpperCase());

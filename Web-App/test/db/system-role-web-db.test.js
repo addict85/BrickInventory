@@ -108,6 +108,7 @@ test('Web-Systemrolle', { concurrency: 1, timeout: 180_000 }, async t => {
   }
   const access = sources.testAccess();
   t.after(() => db.pool.end().catch(() => {}));
+  /** @param {() => Promise<any>} f */
   const inWeb = f => asWebRequest({}, () => inSystemContext('Test', f));
 
   await t.test('the web system role has exactly these table privileges', async () => {
@@ -170,6 +171,7 @@ test('Web-Systemrolle', { concurrency: 1, timeout: 180_000 }, async t => {
         ORDER BY 1`,
         [WEB],
       );
+      /** @param {{ t: string }[]} rows */
       const named = rows => rows.map(row => row.t);
       assert.ok(named(tables.filter(row => row.granted)).includes('users'), 'precondition: users is granted');
       assert.deepEqual(named(tables.filter(row => row.policy)), named(tables.filter(row => row.granted)));
@@ -257,7 +259,7 @@ test('Web-Systemrolle', { concurrency: 1, timeout: 180_000 }, async t => {
       access.all(`SELECT DISTINCT user_id FROM ${name} WHERE user_id = ANY($1)`, [[a, b]]),
     );
     assert.deepEqual(
-      sees.map(row => row.user_id),
+      sees.map((/** @type {{ user_id: unknown }} */ row) => row.user_id),
       [a],
       'through the view only the own account',
     );
@@ -323,7 +325,7 @@ test('Web-Systemrolle', { concurrency: 1, timeout: 180_000 }, async t => {
     const followUp = sources
       .testServices()
       .jobQueue.registeredKinds()
-      .find(a => a.kind === 'catalog_followup');
+      .find((/** @type {{ kind: string; }} */ a) => a.kind === 'catalog_followup');
     await inSystemContext('Test', () => followUp.run({}, {}));
     assert.equal(await open(), 0, 'the job empties it');
   });
@@ -363,7 +365,7 @@ test('Web-Systemrolle', { concurrency: 1, timeout: 180_000 }, async t => {
     const ready = () =>
       fetch(`http://127.0.0.1:${port}/api/v2/health/ready`).then(
         r => r.status,
-        () => null,
+        () => /** @type {null} */ (null),
       );
     for (let i = 0; i < 80 && !/waiting until the jobs service/.test(log) && srv.exitCode === null; i++)
       await sleep(250);

@@ -105,7 +105,8 @@ const ROUTES = [
   ['finances', '/api/v2/share/finances/overview?period=max'],
 ];
 
-/** Every key with its value, through objects and arrays. */
+/** Every key with its value, through objects and arrays.
+ * @param {unknown} v @returns {Generator<[string, unknown, string]>} */
 function* entries(v, at = '') {
   if (Array.isArray(v)) for (const [i, x] of v.entries()) yield* entries(x, `${at}[${i}]`);
   else if (v && typeof v === 'object')
@@ -193,6 +194,7 @@ test("a guest reads the owner's views and nothing else", { concurrency: 1, timeo
 
   const ownerSrv = testServer(_req, { session: { userId: owner }, t });
   const guestSrv = testServer(_req, { t });
+  /** @param {string} base @param {string} method @param {string} url @param {unknown} [body] */
   const call = async (base, method, url, body, headers = {}) => {
     const r = await fetch(`${base}${url}`, {
       method,
@@ -202,7 +204,10 @@ test("a guest reads the owner's views and nothing else", { concurrency: 1, timeo
     return { status: r.status, text: await r.text() };
   };
   let n = 0;
-  /** A share of `views`, opened and confirmed as the app does; every read of it, answer by answer. */
+  /** A share of `views`, opened and confirmed as the app does; every read of it, answer by answer.
+   * @param {string[]} views
+   * @param {boolean} prices
+   */
   const readAll = async (views, prices) => {
     const email = `gv${P}_${++n}@example.org`;
     await freshInviteLimit(db);
@@ -228,7 +233,10 @@ test("a guest reads the owner's views and nothing else", { concurrency: 1, timeo
     }
     return out;
   };
-  /** Marks, forbidden fields and (without prices) filled purchase fields of the answers. */
+  /** Marks, forbidden fields and (without prices) filled purchase fields of the answers.
+   * @param {{ status: number; text: string; view: string; url: string; }[]} answers
+   * @param {boolean} prices
+   */
   const leaks = (answers, prices) => {
     const found = [];
     for (const a of answers) {
@@ -257,23 +265,29 @@ test("a guest reads the owner's views and nothing else", { concurrency: 1, timeo
     );
     assert.deepEqual(leaks(answers, false), []);
     // The lists are filled, so the checks above saw the fields.
+    /** @param {string} url */
     const body = url => JSON.parse(answers.find(a => a.url === url)?.text ?? '{}');
     assert.equal(body('/api/v2/share/sets?page=1&page_size=60').sets.length, 1);
     assert.equal(body('/api/v2/share/parts/manual').parts.length, 1);
     assert.equal(body('/api/v2/share/minifigs/manual').figs.length, 1);
     assert.equal(body('/api/v2/share/finances/sets').sets[0].value_total, 812.5);
     const wanted = body('/api/v2/share/wanted?condition=N&sort=price_desc').items;
-    assert.deepEqual(wanted.map(i => [i.set_number, i.owned]).sort(), [
-      [SET, true],
-      [WANTED, false],
-    ]);
+    assert.deepEqual(
+      wanted.map((/** @type {{ owned: unknown, set_number: unknown }} */ i) => [i.set_number, i.owned]).sort(),
+      [
+        [SET, true],
+        [WANTED, false],
+      ],
+    );
     assert.equal(body(`/api/v2/share/sets/${SET}/acquisitions`).acquisitions.length, 0);
     // The entry date stands where the owner sees it, purchase prices or not.
     const added = [
       body('/api/v2/share/sets?page=1&page_size=60').sets[0].added_at,
       body(`/api/v2/share/sets/${SET}`).set.added_at,
       body('/api/v2/share/finances/sets').sets[0].added_at,
-      body('/api/v2/share/minifigs?source=set&page=1&page_size=60').figs.find(f => f.set_number === SET)?.set_added_at,
+      body('/api/v2/share/minifigs?source=set&page=1&page_size=60').figs.find(
+        (/** @type {{ set_number: string; }} */ f) => f.set_number === SET,
+      )?.set_added_at,
     ];
     // As the owner's answers send it (JSON of a Date): the app parses ISO 8601 only.
     assert.deepEqual(
@@ -305,7 +319,7 @@ test("a guest reads the owner's views and nothing else", { concurrency: 1, timeo
     }
     const wanted = JSON.parse(answers.find(a => a.url.startsWith('/api/v2/share/wanted?'))?.text ?? '{}');
     assert.deepEqual(
-      wanted.items.map(i => [i.set_number, i.owned]).sort(),
+      wanted.items.map((/** @type {{ owned: unknown, set_number: unknown }} */ i) => [i.set_number, i.owned]).sort(),
       [
         [SET, false],
         [WANTED, false],

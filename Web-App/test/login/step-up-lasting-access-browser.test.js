@@ -24,6 +24,7 @@ const { buildAndRequire } = require('../helpers/sources');
 // Without APP_BASE_URL the server refuses the QR code; http, so that the session cookie applies without TLS.
 process.env.APP_BASE_URL = 'http://lego.example.org';
 
+/** @param {string} sel */
 const klick = sel => `document.querySelector(${JSON.stringify(sel)})?.click(); true`;
 const stepUpOpen = `document.getElementById('stepup-modal').classList.contains('open')`;
 const confirmOpen = `getComputedStyle(document.getElementById('confirm-modal')).display !== 'none'`;

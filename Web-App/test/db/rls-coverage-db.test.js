@@ -65,7 +65,7 @@ test('row security covers the account tables', { concurrency: 1 }, async t => {
   await t.test('every table with an account column has row security or no runtime role reads it', async () => {
     const found = await unprotected(db);
     assert.deepEqual(
-      found.filter(n => !(n in ALLOWED)),
+      found.filter((/** @type {number} */ n) => !(n in ALLOWED)),
       [],
       'a table with an account column a runtime role reads without a policy',
     );

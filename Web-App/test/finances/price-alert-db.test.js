@@ -14,6 +14,7 @@ const _req = buildAndRequire();
 const { noDb } = require('../helpers/db');
 const db = testData();
 
+/** User ids by name. @type {Record<string, number>} */
 const U = {};
 const SN = '10179-1';
 
@@ -27,16 +28,18 @@ async function seed() {
   } finally {
     client.release();
   }
-  for (const [name, mail] of [
+  for (const [name, mail] of /** @type {[string, string | null][]} */ ([
     ['me', 'me@example.test'],
     ['noMail', null],
-  ]) {
+  ])) {
     await db.run(`INSERT INTO users (username, email, password_hash) VALUES ($1,$2,'x')`, [name, mail]);
     U[name] = (await db.get('SELECT id FROM users WHERE username=$1', [name])).id;
   }
 }
 
-/** Set the market price — what the price run otherwise fetches from BrickLink. */
+/** Set the market price — what the price run otherwise fetches from BrickLink.
+ * @param {number} price
+ */
 async function setPrice(price, condition = 'N', currency = 'EUR') {
   await db.run(
     `INSERT INTO price_cache (set_number, condition, currency_code, avg_price, fetched_at)
@@ -74,13 +77,15 @@ test('price alert against a real database', async t => {
     ..._req('src/finances/priceAlert.js'),
     ...require('../helpers/sources').testServices().priceAlerts,
   };
+  /** @type {{ subject: string }[]} */
   let sent = [];
   /** @type {string | null} */
   let sendingError = null;
-  const send = async m => {
+  const send = async (/** @type {{ subject: string }} */ m) => {
     if (sendingError) throw new Error(sendingError);
     sent.push(m);
   };
+  /** @param {string} sn */
   const check = sn => A.checkSet(sn, { ...require('../helpers/sources').testServices().mail, sendMail: send });
 
   await t.test('the direction means what it says', () => {
@@ -125,7 +130,7 @@ test('price alert against a real database', async t => {
     // 2. Falling below — one message.
     await setPrice(180);
     assert.equal(await check(SN), 1, 'going below was not reported');
-    assert.match(sent.at(-1).subject, /10179-1/);
+    assert.match(sent.at(-1)?.subject ?? '', /10179-1/);
 
     // 3. Stays below — NO second message. Without this marker an hourly
     //    price run would produce a mail every hour.
@@ -321,7 +326,9 @@ test('price alert against a real database', async t => {
     let mark = (await A.triggeredSince(U.me, null)).now;
     await A.setAlert(U.me, SN, 'EUR', { direction: 'below', threshold: 200, condition: 'N' });
 
-    /** A price run: set the price, check, fetch. Returns [mails, messages]. */
+    /** A price run: set the price, check, fetch. Returns [mails, messages].
+     * @param {number} price
+     */
     const run = async price => {
       sent = [];
       await setPrice(price);

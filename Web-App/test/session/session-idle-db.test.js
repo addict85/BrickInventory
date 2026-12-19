@@ -50,8 +50,8 @@ const UID = 990717;
 /**
  * A server as in server.ts, only with short periods.
  *
- * @param ttlSec    idle period in seconds (fractions allowed).
- * @param throttleMs period of the throttling; `null` = do not throttle at all.
+ * @param {number} ttlSec    idle period in seconds (fractions allowed).
+ * @param {number | null} throttleMs period of the throttling; `null` = do not throttle at all.
  */
 async function startServer(ttlSec, throttleMs) {
   const storage = new FunctionSessionStore(db.pool, ttlSec ?? 86400);
@@ -66,22 +66,30 @@ async function startServer(ttlSec, throttleMs) {
       cookie: { httpOnly: true, sameSite: 'strict' }, // no maxAge — as in server.ts
     }),
   );
-  app.get('/anmelden', (req, res) => {
-    req.session.userId = UID;
-    res.json({ ok: true });
-  });
-  app.get('/wer', (req, res) => {
-    res.json({ uid: req.session?.userId ?? null });
-  });
+  app.get(
+    '/anmelden',
+    (/** @type {import('../helpers/server').TestRequest} */ req, /** @type {import('express').Response} */ res) => {
+      req.session.userId = UID;
+      res.json({ ok: true });
+    },
+  );
+  app.get(
+    '/wer',
+    (/** @type {import('../helpers/server').TestRequest} */ req, /** @type {import('express').Response} */ res) => {
+      res.json({ uid: req.session?.userId ?? null });
+    },
+  );
   const srv = app.listen(0);
   return { srv, base: `http://localhost:${srv.address().port}` };
 }
 
+/** @param {string} base */
 const signIn = async base => {
   const r = await fetch(base + '/anmelden');
   await r.text(); // the session only stands in the store after the last byte
   return (r.headers.get('set-cookie') || '').split(';')[0];
 };
+/** @param {string} base @param {string} keks */
 const who = async (base, keks) => (await (await fetch(base + '/wer', { headers: { cookie: keks } })).json()).uid;
 const { sleep } = require('../helpers/time');
 

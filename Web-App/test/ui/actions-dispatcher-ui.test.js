@@ -35,9 +35,10 @@ const { openUi, switchTab, waitFor, tick } = require('../helpers/ui');
 test('a click passes arguments, field value and this through', async () => {
   const { w, d } = await openUi();
   try {
+    /** @type {{ dies: any; args: any[]; }[]} */
     const seen = [];
     w.__registry.registerActions({
-      probeAction(...args) {
+      probeAction(/** @type {unknown[]} */ ...args) {
         seen.push({ dies: this, args });
       },
     });
@@ -49,8 +50,9 @@ test('a click passes arguments, field value and this through', async () => {
     d.body.append(host);
     d.getElementById('p1').click();
     d.getElementById('p2').click();
+    /** @type {string[]} */
     const warnings = [];
-    w.console.warn = (...a) => warnings.push(a.join(' '));
+    w.console.warn = (/** @type {unknown[]} */ ...a) => warnings.push(a.join(' '));
     d.getElementById('p3').click();
     assert.equal(seen.length, 2);
     assert.equal(seen[0].dies, d.getElementById('p1'), 'this is the triggering element');
@@ -68,7 +70,10 @@ test('a click passes arguments, field value and this through', async () => {
   }
 });
 
-/** An image that does not load: error does not bubble, the dispatcher listens in the capture phase. */
+/** An image that does not load: error does not bubble, the dispatcher listens in the capture phase.
+ * @param {import('../helpers/ui').UiWindow} w
+ * @param {Element} img
+ */
 const failure = (w, img) => img.dispatchEvent(new w.Event('error'));
 
 test('an image error is retried once before the fallback applies', async () => {
@@ -78,6 +83,7 @@ test('an image error is retried once before the fallback applies', async () => {
     host.innerHTML = '<img id="b1" alt="" src="/images/sets/1-1.jpg" data-orig="/images/sets/1-1-gross.jpg">';
     d.body.append(host);
     const img = d.getElementById('b1');
+    /** @type {unknown[]} */
     const isSet = [];
     const original = Object.getOwnPropertyDescriptor(w.HTMLImageElement.prototype, 'src');
     Object.defineProperty(img, 'src', {
@@ -110,8 +116,9 @@ test('the zoom keeps its address if the image does not load', async () => {
     assert.equal(img.dataset.onerror, 'keep');
     img.dataset.retried = '1';
     img.setAttribute('src', '/images/sets/2-1.jpg');
+    /** @type {string[]} */
     const warnings = [];
-    w.console.warn = (...a) => warnings.push(a.join(' '));
+    w.console.warn = (/** @type {unknown[]} */ ...a) => warnings.push(a.join(' '));
     failure(w, img);
     failure(w, img);
     assert.equal(img.getAttribute('src'), '/images/sets/2-1.jpg', 'Otherwise the zoom shows an empty overlay');
@@ -132,7 +139,7 @@ test('the log window loads its script as a file', async () => {
     w.open = () => ({
       document: {
         open() {},
-        write(s) {
+        write(/** @type {string} */ s) {
           written += s;
         },
         close() {},
@@ -170,7 +177,7 @@ test('a handler a part names loads that part alone', async () => {
   const before = w.fetch;
   /** @type {string[]} */
   const previews = [];
-  w.fetch = (url, opt) => {
+  w.fetch = (/** @type {string} */ url, /** @type {import('../helpers/ui').UiRequest} */ opt) => {
     if (!String(url).includes('/wanted-list/import/xml')) return before(url, opt);
     previews.push(String(url));
     return new Promise(() => {});

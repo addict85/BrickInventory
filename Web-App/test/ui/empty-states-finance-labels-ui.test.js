@@ -60,13 +60,15 @@ test('finances without data: no fold-out', async () => {
   }
 });
 
+/** @param {string} s @param {{ no_price: boolean; }} [extra] */
+/** @param {object} s @param {object} [extra] */
 const SET = (s, extra) => ({
   quantity: 1,
   from_cache: true,
   is_fallback: false,
   no_price: false,
   mixed: false,
-  acquisitions: [],
+  acquisitions: /** @type {unknown[]} */ ([]),
   ...s,
   ...extra,
 });
@@ -91,6 +93,7 @@ test('status column only for deviations, percentages labelled apart', async () =
     await switchTab(o.w, 'finance');
     assert.ok(await waitFor(() => o.d.querySelectorAll('#fin-tbl tbody .fin-status').length >= 2), 'no table');
     await tick(20);
+    /** @param {string} name */
     const status = name =>
       [...o.d.querySelectorAll('#fin-tbl [data-fin-kind="sets"] tbody tr')]
         .find(r => r.textContent.includes(name))

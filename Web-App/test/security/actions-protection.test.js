@@ -32,14 +32,15 @@ async function ui() {
     '/v2/auth/users': USER,
     '/v2/settings/tokens': { success: true, tokens: [{ token_id: 't1', label: 'Telefon', current: false }] },
   });
-  o.inject = html => {
-    const div = o.d.createElement('div');
-    div.innerHTML = html;
-    o.d.body.appendChild(div);
-    return div;
-  };
-  o.openPwDialog = () => o.d.getElementById('pw-modal').classList.contains('open');
-  return o;
+  return Object.assign(o, {
+    inject: (/** @type {string} */ html) => {
+      const div = o.d.createElement('div');
+      div.innerHTML = html;
+      o.d.body.appendChild(div);
+      return div;
+    },
+    openPwDialog: () => o.d.getElementById('pw-modal').classList.contains('open'),
+  });
 }
 
 test('injected markup triggers no dangerous action', async () => {
@@ -61,6 +62,7 @@ test('injected markup triggers no dangerous action', async () => {
     );
 
     // loadGallery is harmless and registered: only the event matters here.
+    /** @param {number} ab */
     const galleryFetches = ab => calls.slice(ab).filter(a => /\/v2\/sets(\?|$)/.test(a.url.replace(/^.*\/api/, '')));
     let ab = calls.length;
     inject('<div id="x3" data-mouseenter="loadGallery">x</div>');
@@ -84,7 +86,7 @@ test('injected markup triggers no dangerous action', async () => {
     let opened = 0;
     w.open = () => {
       opened++;
-      return null;
+      return /** @type {null} */ (null);
     };
     inject('<button id="x5" data-click="open" data-arg="https://example.org/">x</button>');
     d.getElementById('x5').click();

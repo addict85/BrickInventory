@@ -44,18 +44,23 @@ const TWO = {
   ],
 };
 
-/** A response that waits until the test lets it go. */
+/** A response that waits until the test lets it go.
+ * @param {{ success: boolean; set: { set_number: string; name: string; theme_name: string; minifigs: number; }; }} value
+ */
 function held(value) {
+  /** @type {() => void} */
   let release;
   const p = new Promise(r => (release = () => r(value)));
   return { answer: () => p, release: () => release() };
 }
 
+/** @param {import('../helpers/ui').UiDocument} d @param {string} label */
 const rowValue = (d, label) =>
   [...d.querySelectorAll('#mk-m-det .dr')]
     .find(r => r.querySelector('.dl')?.textContent.trim() === label)
     ?.querySelector('.dv');
 
+/** @param {Record<string, unknown>} answers */
 async function openWanted(answers) {
   const ui = await openUi({ '/v2/wanted': { success: true, item: [ITEM] }, ...answers });
   await switchTab(ui.w, 'wanted');

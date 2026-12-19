@@ -79,6 +79,7 @@ test('delete everything does not touch the linked accounts', async t => {
   await holdsPart(db, main, '3004', { colorId: 1, quantity: 2 });
 
   const { base } = testServer(_req, { session: { userId: main, username: 'haupt' }, t });
+  /** @param {string} path @param {{ password: string; }} body */
   const hole = async (path, method = 'GET', body) =>
     (
       await fetch(base + path, {
@@ -115,11 +116,13 @@ test('accounts can only narrow the delete scope, never widen it', async t => {
     noDb(t);
     return;
   }
+  /** @param {string} n */
   const id = async n => (await db.get('SELECT id FROM users WHERE username = $1', [n])).id;
   const [main, kind] = [await id('haupt'), await id('kind')];
   for (const u of [main, kind]) await holdsSet(db, u, '10001-1', 1);
   const owners = async () =>
     (await db.all(`SELECT user_id FROM sets WHERE set_number = '10001-1' ORDER BY user_id`)).map(r => r.user_id);
+  /** @param {number} who @param {string} q */
   const del = async (who, q) => {
     const { base, srv } = testServer(_req, { session: { userId: who, username: String(who) } });
     try {
@@ -165,6 +168,7 @@ test('a failure on the last item leaves the whole collection in place', async t 
   }).then(x => x.json());
   assert.notEqual(r.success, true, JSON.stringify(r));
 
+  /** @param {string} table */
   const count = async table => (await db.get(`SELECT COUNT(*)::int c FROM ${table} WHERE user_id = $1`, [main])).c;
   assert.equal(await count('sets'), 1, 'the set was deleted although the whole run failed');
   assert.equal(await count('parts'), 1, 'the part was deleted although the whole run failed');

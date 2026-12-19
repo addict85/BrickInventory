@@ -35,6 +35,7 @@ function appInterface() {
 /**
  * The app's routes; `path` with the placeholder names of the contract key ({id} instead of
  * {jobId}), so that a route compares with the routers by its text.
+ * @param {import('./sources').DistRequire} _req
  */
 function appRoutes(_req) {
   const { CONTRACT } = _req('src/contract/index.js');

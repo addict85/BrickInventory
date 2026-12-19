@@ -39,7 +39,10 @@ const db = testData();
 
 test.after(() => db.pool.end().catch(() => {}));
 
-/** An account with one manual part (3 pieces at 1.50) and one manual minifig, and a client for it. */
+/** An account with one manual part (3 pieces at 1.50) and one manual minifig, and a client for it.
+ * @param {import('node:test').TestContext} t
+ * @param {string} tag
+ */
 async function setUp(t, tag) {
   const name = `precond_${tag}_${process.pid}`;
   await db.run('DELETE FROM users WHERE username = $1', [name]);
@@ -71,8 +74,14 @@ async function setUp(t, tag) {
     const r = await fetch(`${base}/api/v2${path}`, { method, headers, body: body && JSON.stringify(body) });
     return { status: r.status, replay: r.headers.get('idempotent-replay'), body: await r.json() };
   };
-  const part = async () => (await call('GET', '/parts/manual')).body.parts.find(p => p.part_number === '3001pc');
-  const fig = async () => (await call('GET', '/minifigs/manual')).body.figs.find(f => f.fig_number === 'fig-pc-1');
+  const part = async () =>
+    (await call('GET', '/parts/manual')).body.parts.find(
+      (/** @type {{ part_number: string; }} */ p) => p.part_number === '3001pc',
+    );
+  const fig = async () =>
+    (await call('GET', '/minifigs/manual')).body.figs.find(
+      (/** @type {{ fig_number: string; }} */ f) => f.fig_number === 'fig-pc-1',
+    );
   return { id, call, part, fig };
 }
 
@@ -179,7 +188,9 @@ test('an unreadable If-Match is a 400', { concurrency: 1 }, async t => {
   assert.equal(r.body.code, 'precondition_invalid');
 });
 
-/** Until [n] backends of this database wait for a lock: both requests stand where the race would be. */
+/** Until [n] backends of this database wait for a lock: both requests stand where the race would be.
+ * @param {number} n
+ */
 async function lockWaiters(n) {
   for (let i = 0; i < 200; i++) {
     const { count } = await db.get(
@@ -196,6 +207,9 @@ async function lockWaiters(n) {
 /**
  * Holds one row in a transaction of its own and starts [requests] one after the other, each once the
  * previous one waits for a lock; then lets go. The first request gets the row first.
+ * @param {string} sql
+ * @param {unknown[]} params
+ * @param {(() => Promise<{ status: number, replay: string | null, body: any }>)[]} requests
  */
 async function whileHeld(sql, params, requests) {
   const blocker = await db.pool.connect();

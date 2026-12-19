@@ -17,11 +17,11 @@ const { openUi, view, waitFor } = require('../helpers/ui');
 
 const STATE = (o = {}) => ({
   success: true,
-  view: [],
+  view: /** @type {unknown[]} */ ([]),
   is_main: true,
   is_sub: true,
   currency: 'CHF',
-  linked_to: null,
+  linked_to: /** @type {null} */ (null),
   parents: [{ id: 7, username: 'oma' }],
   sub_accounts: [{ id: 8, username: 'tim', depth: 1, is_self: false }],
   open_invites: 0,
@@ -37,7 +37,7 @@ async function household(answers, opt = {}) {
   return o;
 }
 
-const toasts = d => d.getElementById('toasts').textContent;
+const toasts = (/** @type {import('../helpers/ui').UiDocument} */ d) => d.getElementById('toasts').textContent;
 
 test('a sub-account and a parent are unlinked each from its own side', async () => {
   const { w, d, calls } = await household({ '/v2/settings/household/unlink': { success: true, removed: 1 } });
@@ -71,7 +71,7 @@ test('the invitation code is shown and copied, or selected when the clipboard re
       before: win =>
         Object.defineProperty(win.navigator, 'clipboard', {
           value: {
-            writeText: async v => {
+            writeText: async (/** @type {string} */ v) => {
               if (refuse) throw new Error('denied');
               copied = v;
             },
@@ -114,6 +114,7 @@ test('a former link can be dismissed', async () => {
     d.querySelector('#household-state [data-click="dismissFormerLink"]').click();
     assert.ok(await waitFor(() => !/lea/.test(d.getElementById('household-state').textContent)), 'the hint went');
     const sent = calls.find(c => c.url.endsWith('/former/dismiss'));
+    assert.ok(sent);
     assert.deepEqual(JSON.parse(sent.body), { sub_user_id: 9 });
   } finally {
     w.close();

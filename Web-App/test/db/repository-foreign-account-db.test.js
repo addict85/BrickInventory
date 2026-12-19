@@ -33,14 +33,20 @@ const manual = {
 };
 const various = {
   ..._req('src/inventory/repository/reassign.js'),
-  deleteSetEntry: (tx, id, [account]) => erf.deleteEntry(tx, 'set', id, account),
+  deleteSetEntry: (
+    /** @type {import('../helpers/db').TestTx} */ tx,
+    /** @type {string} */ id,
+    /** @type {number[]} */ [account],
+  ) => erf.deleteEntry(tx, 'set', id, account),
   deleteManualEntry: _req('src/inventory/repository/manualQuantities.js').removeEntry,
 };
 
 test('repository only writes to passed accounts', { concurrency: 1 }, async t => {
   const db = await dataOrSkip(t, _req);
   if (!db) return;
+  /** @param {string} n */
   const name = n => `zl_${process.pid}_${n}`;
+  /** @param {string} n */
   const account = async n =>
     (await db.get(`INSERT INTO users (username, password_hash) VALUES ($1,'x') RETURNING id`, [name(n)])).id;
   const own = await account('eigen');
@@ -49,10 +55,12 @@ test('repository only writes to passed accounts', { concurrency: 1 }, async t =>
     await db.run('DELETE FROM users WHERE id = ANY($1)', [[own, foreign]]).catch(() => {});
     await db.pool.end().catch(() => {});
   });
+  /** @param {(tx: any) => Promise<void>} fn */
   const on = fn => db.transaction(fn);
 
   // One set per acquisition: per day and set only one acquisition is allowed.
   let counter = 0;
+  /** @param {number} uid */
   const setEntry = async uid => {
     const sn = `7519${++counter}-1`;
     await db.run(`INSERT INTO sets (user_id, set_number) VALUES ($1,$2) ON CONFLICT DO NOTHING`, [uid, sn]);
@@ -64,11 +72,12 @@ test('repository only writes to passed accounts', { concurrency: 1 }, async t =>
       )
     ).id;
   };
+  /** @param {string} table @param {string} id */
   const read = (table, id) => db.get(`SELECT * FROM ${table} WHERE id = $1`, [id]);
 
   await t.test('quantity, price, condition and date of a foreign entry stay', async () => {
     const id = await setEntry(foreign);
-    await on(async tx => {
+    await on(async (/** @type {import('../helpers/db').TestTx} */ tx) => {
       await erf.setEntryQuantity(tx, 'set', id, 99, [own]);
       await erf.setEntryPrice(tx, 'set', id, 1, true, [own]);
       await erf.setEntryState(tx, 'set', id, 'U', [own]);
@@ -83,7 +92,7 @@ test('repository only writes to passed accounts', { concurrency: 1 }, async t =>
 
   await t.test('counter-check: with the right account the same function works', async () => {
     const id = await setEntry(foreign);
-    await on(async tx => {
+    await on(async (/** @type {import('../helpers/db').TestTx} */ tx) => {
       await erf.setEntryQuantity(tx, 'set', id, 99, [own, foreign]);
       await erf.setEntryPrice(tx, 'set', id, 1, true, [foreign]);
       await erf.setEntryState(tx, 'set', id, 'U', [foreign]);
@@ -104,14 +113,14 @@ test('repository only writes to passed accounts', { concurrency: 1 }, async t =>
         [foreign],
       )
     ).id;
-    await on(async tx => {
+    await on(async (/** @type {import('../helpers/db').TestTx} */ tx) => {
       await manual.shortenEntry(tx, 'part', id, 1, [own]);
       await manual.removeEntry(tx, 'part', id, [own]);
     });
     assert.equal((await read('part_acquisitions', id)).quantity, 4);
-    await on(tx => manual.shortenEntry(tx, 'part', id, 1, [foreign]));
+    await on((/** @type {import('../helpers/db').TestTx} */ tx) => manual.shortenEntry(tx, 'part', id, 1, [foreign]));
     assert.equal((await read('part_acquisitions', id)).quantity, 3, 'counter-check: the own account shortens');
-    await on(tx => manual.removeEntry(tx, 'part', id, [foreign]));
+    await on((/** @type {import('../helpers/db').TestTx} */ tx) => manual.removeEntry(tx, 'part', id, [foreign]));
     assert.equal(await read('part_acquisitions', id), undefined, 'counter-check: the own account removes');
   });
 
@@ -123,13 +132,13 @@ test('repository only writes to passed accounts', { concurrency: 1 }, async t =>
         [foreign],
       )
     ).id;
-    await on(async tx => {
+    await on(async (/** @type {import('../helpers/db').TestTx} */ tx) => {
       await various.deleteSetEntry(tx, setId, [own]);
       await various.deleteManualEntry(tx, 'fig', figId, [own]);
     });
     assert.ok(await read('set_acquisitions', setId));
     assert.ok(await read('minifig_acquisitions', figId));
-    await on(async tx => {
+    await on(async (/** @type {import('../helpers/db').TestTx} */ tx) => {
       await various.deleteSetEntry(tx, setId, [foreign]);
       await various.deleteManualEntry(tx, 'fig', figId, [foreign]);
     });
@@ -144,9 +153,13 @@ test('repository only writes to passed accounts', { concurrency: 1 }, async t =>
         [foreign],
       )
     ).id;
-    await on(tx => various.removeManual(tx, 'fig', own, ['fig-000002'], row));
+    await on((/** @type {import('../helpers/db').TestTx} */ tx) =>
+      various.removeManual(tx, 'fig', own, ['fig-000002'], row),
+    );
     assert.ok(await read('minifigs', row), "with the sender's account it is a foreign row");
-    await on(tx => various.removeManual(tx, 'fig', foreign, ['fig-000002'], row));
+    await on((/** @type {import('../helpers/db').TestTx} */ tx) =>
+      various.removeManual(tx, 'fig', foreign, ['fig-000002'], row),
+    );
     assert.equal(await read('minifigs', row), undefined, 'counter-check: the own account removes');
   });
 });

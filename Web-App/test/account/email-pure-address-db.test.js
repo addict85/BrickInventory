@@ -25,9 +25,10 @@ process.env.APP_BASE_URL = 'https://lego.example.org';
 process.env.SESSION_SECRET = 'test-secret-lang-genug-fuer-die-pruefung';
 
 const nodemailer = require(path.join(__dirname, '..', '..', 'node_modules', 'nodemailer'));
+/** @type {{ envelope?: unknown }[]} */
 const sent = [];
 nodemailer.createTransport = () => ({
-  sendMail: async m => {
+  sendMail: async (/** @type {{ envelope?: unknown }} */ m) => {
     sent.push(m);
     return { messageId: 'x' };
   },
@@ -57,6 +58,7 @@ test('only plain email addresses', { concurrency: 1 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;
   const KEY = ['registration_enabled', 'smtp_host', 'smtp_user', 'smtp_from'];
   const prior = await db.all('SELECT key, value FROM global_settings WHERE key = ANY($1)', [KEY]);
+  /** @param {string} k @param {string} v */
   const put = (k, v) =>
     db.run(
       `INSERT INTO global_settings (key, value) VALUES ($1, $2)
@@ -86,6 +88,7 @@ test('only plain email addresses', { concurrency: 1 }, async t => {
   });
   const { base } = testServer(_req, { session: { userId: uid, username: NAME }, t });
   // The IP throttle (5/h) should not hide the check of the address.
+  /** @param {string} method @param {string} path @param {unknown} body */
   const callIt = async (method, path, body) => {
     await db.run("DELETE FROM rate_limit_attempts WHERE key ~ '^(register|forgot|bestaetigung)'");
     const r = await fetch(`${base}/api/v2/auth${path}`, {
@@ -153,8 +156,9 @@ test('only plain email addresses', { concurrency: 1 }, async t => {
         [`alt_${P}`],
       )
     ).id;
-    const warn = console.warn,
-      lines = [];
+    const warn = console.warn;
+    /** @type {string[]} */
+    const lines = [];
     console.warn = (...a) => lines.push(a.join(' '));
     let ids;
     try {

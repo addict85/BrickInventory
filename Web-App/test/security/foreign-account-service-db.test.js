@@ -32,6 +32,7 @@ test('a service only asks as the account of the row security', { concurrency: 1 
   const { readSets } = areaPage('sets');
   const [MAIN, SUB] = [`fk_haupt_${process.pid}`, `fk_sub_${process.pid}`];
   await db.run('DELETE FROM users WHERE username = ANY($1)', [[MAIN, SUB]]);
+  /** @param {string} n */
   const fresh = async n =>
     (await db.get(`INSERT INTO users (username, password_hash) VALUES ($1, 'x') RETURNING id`, [n])).id;
   const main = await fresh(MAIN);
@@ -40,7 +41,8 @@ test('a service only asks as the account of the row security', { concurrency: 1 
   require('../helpers/sources').testServices().household.reportHouseholdChange();
   await holdsSet(db, main, '10179-1');
   await holdsSet(db, sub, '75192-1');
-  const numbers = async user => (await readSets({ user: user }, {})).sets.map(s => s.set_number).sort();
+  const numbers = async (/** @type {number} */ user) =>
+    (await readSets({ user: user }, {})).sets.map((/** @type {{ set_number: unknown }} */ s) => s.set_number).sort();
 
   await t.test('the own account sees its household', async () => {
     assert.deepEqual(await asAccount(main, () => numbers(main)), ['10179-1', '75192-1']);

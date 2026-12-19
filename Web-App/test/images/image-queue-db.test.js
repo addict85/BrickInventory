@@ -120,7 +120,7 @@ test('the tile "image download (CDN)" shows the catalog queue', { concurrency: 1
     const full = await tile();
     assert.equal(full.queue, 137, 'The queue is not counted');
     assert.deepEqual(
-      full.sub_parts.find(p => p.code === 'catalog_queue'),
+      full.sub_parts.find((/** @type {{ code: string; }} */ p) => p.code === 'catalog_queue'),
       { code: 'catalog_queue', values: { n: 137 } },
       'The number is not in the text of the tile',
     );
@@ -159,6 +159,7 @@ test('the tile "image download (CDN)" shows the catalog queue', { concurrency: 1
       'Precondition violated: without a follow-up there must be no activity here',
     );
 
+    /** @param {number} at */
     const redeliver = async at =>
       db.run(
         `INSERT INTO run_state (key, value) VALUES ('imgredl_status',$1)

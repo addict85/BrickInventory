@@ -30,10 +30,16 @@ const S = require('../helpers/sources');
 const _req = S.buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
 
+/** @type {{ an: string, kind: string, name: unknown }[]} */
 const sent = [];
 require('../helpers/sources').replaceServices('mail', {
   mailConfigured: async () => true,
-  mailAccountNotice: async (an, _name, kind, o) => {
+  mailAccountNotice: async (
+    /** @type {string} */ an,
+    /** @type {string} */ _name,
+    /** @type {string} */ kind,
+    /** @type {{ passkey?: unknown }} */ o,
+  ) => {
     sent.push({ an, kind, name: o.passkey });
     return { success: true };
   },
@@ -69,19 +75,26 @@ test('token family with reuse detection', { concurrency: 1 }, async t => {
     await db.pool.end().catch(() => {});
   });
 
+  /**
+   * @param {string} route
+   * @param {string | null} token
+   * @param {Record<string, unknown>} [body]
+   */
   const callFn = async (route, token, body) => {
     const r = await fetch(basis + route, {
       method: body ? 'POST' : 'GET',
       headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
-    return { status: r.status, body: await r.json().catch(() => null) };
+    return { status: r.status, body: await r.json().catch(() => /** @type {null} */ (null)) };
   };
+  /** @param {string} label */
   const signIn = async label => {
     const r = await callFn('/login', null, { username: NAME, password: PASS, label, never_expires: true });
     assert.equal(r.status, 200, JSON.stringify(r.body));
     return r.body.token;
   };
+  /** @param {string} token */
   const applies = async token => {
     tokenCache.emptyTokenCache();
     return (await callFn('/me', token)).status === 200;
@@ -90,6 +103,7 @@ test('token family with reuse detection', { concurrency: 1 }, async t => {
     (await db.all('SELECT token FROM api_tokens_consumed WHERE user_id = $1', [uid])).map(row => row.token);
   // Every login reports its new access (token_added); here the warning is counted.
   const warnings = () => sent.filter(m => m.an === `${NAME}@example.org` && m.kind !== 'token_added');
+  /** @param {number} count */
   const mails = async count => {
     for (let i = 0; i < 60 && warnings().length < count; i++) await new Promise(r => setTimeout(r, 25));
     return warnings();

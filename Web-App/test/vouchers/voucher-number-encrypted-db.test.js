@@ -46,10 +46,12 @@ const gr = {
   ..._req('src/vouchers/repository/vouchers.js'),
   ...require('../helpers/sources').testArea('vouchers').vouchers,
 };
-/** The format before the context: v1, AES-GCM with the raw key, without AAD. */
+/** The format before the context: v1, AES-GCM with the raw key, without AAD.
+ * @param {string} plain
+ */
 function asV1(plain) {
   const iv = crypto.randomBytes(12),
-    c = crypto.createCipheriv('aes-256-gcm', Buffer.from(process.env.DATA_KEY, 'base64'), iv);
+    c = crypto.createCipheriv('aes-256-gcm', Buffer.from(String(process.env.DATA_KEY), 'base64'), iv);
   const d = Buffer.concat([c.update(plain, 'utf8'), c.final()]);
   return 'v1:' + Buffer.concat([iv, c.getAuthTag(), d]).toString('base64');
 }
@@ -60,11 +62,13 @@ const NR1 = '5045076374451234567',
   NR2 = '5045076374459876543',
   NR3 = '5045076374450246802';
 
+/** @param {string} number @param {string} pin @param {string} amount */
 function buildVoucher(number, pin, amount) {
   return new Promise(done => {
     const d = new PDFKit({ size: 'A4' });
+    /** @type {Buffer[]} */
     const s = [];
-    d.on('data', c => s.push(c));
+    d.on('data', (/** @type {Buffer} */ c) => s.push(c));
     d.on('end', () => done(Buffer.concat(s)));
     d.fontSize(14).text(`Ihre LEGO-Geschenkkarte im Wert von ${amount} CHF:`, 60, 100);
     d.fontSize(12).text(number, 60, 140).text(`PIN: ${pin}`, 60, 170);
@@ -72,6 +76,7 @@ function buildVoucher(number, pin, amount) {
   });
 }
 
+/** @param {number} id */
 const rowAsText = async id => (await db.get('SELECT v::text AS t FROM vouchers v WHERE id = $1', [id])).t;
 
 test('voucher number encrypted', { concurrency: 1 }, async t => {
@@ -101,6 +106,12 @@ test('voucher number encrypted', { concurrency: 1 }, async t => {
 
   const main = testServer(_req, { session: { userId: MAIN }, t });
   const foreign = testServer(_req, { session: { userId: FOREIGN }, t });
+  /**
+   * @param {import('../helpers/server').TestServer} srv
+   * @param {string} method
+   * @param {string} route
+   * @param {unknown} [body]
+   */
   const callFn = async (srv, method, route, body) => {
     const r = await fetch(`${srv.base}/api/v2${route}`, {
       method: method,
@@ -108,12 +119,16 @@ test('voucher number encrypted', { concurrency: 1 }, async t => {
     });
     return { status: r.status, body: await r.json() };
   };
-  /** Number and PIN via the confirmed path; the list only shows the mask. */
+  /** Number and PIN via the confirmed path; the list only shows the mask.
+   * @param {import('../helpers/server').TestServer} srv
+   * @param {number} id
+   */
   const plaintext = async (srv, id) => {
     const k = await callFn(srv, 'POST', `/vouchers/${id}/plaintext`, { password: PASS });
     assert.equal(k.status, 200, JSON.stringify(k.body));
     return [k.body.number, k.body.pin];
   };
+  /** @type {number} */
   let id1;
 
   await t.test('after creation the number is in no column in plain text', async () => {
@@ -132,7 +147,11 @@ test('voucher number encrypted', { concurrency: 1 }, async t => {
   await t.test('read and change', async () => {
     const list = await callFn(main, 'GET', '/vouchers');
     assert.deepEqual(
-      list.body.vouchers.map(v => [v.id, v.number, v.pin]),
+      list.body.vouchers.map((/** @type {{ id: unknown, number: unknown, pin: unknown }} */ v) => [
+        v.id,
+        v.number,
+        v.pin,
+      ]),
       [[id1, '…' + NR1.slice(-4), '•••']],
     );
     const search = (await db.get('SELECT number_search FROM vouchers WHERE id = $1', [id1])).number_search;
@@ -175,6 +194,7 @@ test('voucher number encrypted', { concurrency: 1 }, async t => {
     assert.equal(r.status, 200, JSON.stringify(b));
     assert.deepEqual([(await plaintext(main, b.voucher.id))[0], b.voucher.has_pdf], [NR1, true]);
     assert.ok(!(await rowAsText(b.voucher.id)).includes(NR1));
+    /** @param {string} route */
     const ticket = async route => (await callFn(main, 'POST', route, { password: PASS })).body.ticket;
     const file = await fetch(
       `${main.base}/api/v2/vouchers/${b.voucher.id}/pdf?download=1&ticket=${await ticket(`/vouchers/${b.voucher.id}/pdf-grant`)}`,
@@ -192,7 +212,10 @@ test('voucher number encrypted', { concurrency: 1 }, async t => {
     assert.equal(ex.status, 200);
     const pdf = Buffer.from(await ex.arrayBuffer());
     const { readPageByPage } = _req('src/vouchers/pdfExport.js');
-    assert.deepEqual((await readPageByPage(pdf)).map(w => w.number).sort(), [NR1, NR2, NR3].sort());
+    assert.deepEqual(
+      (await readPageByPage(pdf)).map((/** @type {{ number: unknown }} */ w) => w.number).sort(),
+      [NR1, NR2, NR3].sort(),
+    );
 
     await db.run('DELETE FROM vouchers WHERE user_id = $1', [MAIN]);
     const within = new FormData();
@@ -281,7 +304,7 @@ test('voucher number encrypted', { concurrency: 1 }, async t => {
     const plain = await db
       .run(`INSERT INTO vouchers (user_id, number, amount, currency) VALUES ($1, '123456789', 1, 'CHF')`, [MAIN])
       .then(
-        () => null,
+        () => /** @type {null} */ (null),
         e => e.code,
       );
     assert.equal(plain, '23514', 'the database no longer accepts a number in plain text');

@@ -17,7 +17,13 @@ const BUNDLE_PATH = process.env.TEST_BUNDLE || BUNDLE_FILE;
 const BUNDLE = fs.readFileSync(BUNDLE_PATH, 'utf8');
 
 const SIGNED_IN = {
-  '/v2/startup-status': { ready: true, progress: 0, total: 0, step_parts: [], sub: null },
+  '/v2/startup-status': {
+    ready: true,
+    progress: 0,
+    total: 0,
+    step_parts: /** @type {unknown[]} */ ([]),
+    sub: /** @type {null} */ (null),
+  },
   '/v2/auth/me': {
     success: true,
     loggedIn: true,
@@ -35,19 +41,25 @@ const SIGNED_IN = {
       total_instructions: 0,
       currency: 'EUR',
       default_condition: 'N',
-      user_default_condition: null,
+      user_default_condition: /** @type {null} */ (null),
     },
   },
-  '/v2/sets': { success: true, sets: [], count: 0, total: 0, themes: [] },
-  '/v2/parts': { success: true, parts: [], total: 0, page: 1, page_size: 50, source: 'db' },
+  '/v2/sets': {
+    success: true,
+    sets: /** @type {unknown[]} */ ([]),
+    count: 0,
+    total: 0,
+    themes: /** @type {unknown[]} */ ([]),
+  },
+  '/v2/parts': { success: true, parts: /** @type {unknown[]} */ ([]), total: 0, page: 1, page_size: 50, source: 'db' },
   '/v2/parts/stats': { success: true, stats: { unique_parts: 0, unique_colors: 0, total_parts: 0 } },
-  '/v2/parts/colors': { success: true, colors: [] },
-  '/v2/parts/categories': { success: true, categories: [] },
-  '/v2/parts/manual': { success: true, parts: [], total: 0, page: 1, page_size: 0 },
-  '/v2/parts/brick-colors': { success: true, colors: [] },
-  '/v2/minifigs': { success: true, figs: [], total: 0 },
+  '/v2/parts/colors': { success: true, colors: /** @type {unknown[]} */ ([]) },
+  '/v2/parts/categories': { success: true, categories: /** @type {unknown[]} */ ([]) },
+  '/v2/parts/manual': { success: true, parts: /** @type {unknown[]} */ ([]), total: 0, page: 1, page_size: 0 },
+  '/v2/parts/brick-colors': { success: true, colors: /** @type {unknown[]} */ ([]) },
+  '/v2/minifigs': { success: true, figs: /** @type {unknown[]} */ ([]), total: 0 },
   '/v2/minifigs/stats': { success: true, stats: { types: 0, total_quantity: 0, manual: 0, unique_figs: 0 } },
-  '/v2/minifigs/manual': { success: true, figs: [], total: 0, page: 1, page_size: 0 },
+  '/v2/minifigs/manual': { success: true, figs: /** @type {unknown[]} */ ([]), total: 0, page: 1, page_size: 0 },
   '/v2/finance/valuation': {
     success: true,
     currency: 'EUR',
@@ -58,7 +70,7 @@ const SIGNED_IN = {
     guide_type: 'sold',
     ttl_hours: '24',
     cache_ttl_hours: 24,
-    sets: [],
+    sets: /** @type {unknown[]} */ ([]),
     totals: { min: '0', avg: '0', max: '0', qty_avg: '0' },
     // The server still sends total_value for the released app; the UI reads value_total.
     total_value: '0',
@@ -70,7 +82,7 @@ const SIGNED_IN = {
   '/v2/finance/parts-valuation': {
     success: true,
     currency: 'EUR',
-    parts: [],
+    parts: /** @type {unknown[]} */ ([]),
     foreign_currency_purchases: 0,
     converted_purchase_prices: 0,
     prices_pending: 0,
@@ -84,7 +96,7 @@ const SIGNED_IN = {
   '/v2/finance/minifigs-valuation': {
     success: true,
     currency: 'EUR',
-    figs: [],
+    figs: /** @type {unknown[]} */ ([]),
     foreign_currency_purchases: 0,
     converted_purchase_prices: 0,
     prices_pending: 0,
@@ -98,7 +110,7 @@ const SIGNED_IN = {
   '/v2/finance/pnl': {
     success: true,
     currency: 'EUR',
-    sets: [],
+    sets: /** @type {unknown[]} */ ([]),
     totals: {
       purchase: '0',
       current: '0',
@@ -106,7 +118,7 @@ const SIGNED_IN = {
       converted_purchase_prices: 0,
       pnl_current: '0',
       pnl_purchase: '0',
-      pnl_percent: null,
+      pnl_percent: /** @type {null} */ (null),
       sets_purchase: '0',
       parts_purchase: '0',
       figs_purchase: '0',
@@ -137,7 +149,13 @@ const SIGNED_IN = {
   // The monitor (admin part) asks these as soon as it opens.
   '/v2/admin/job-status': {
     success: true,
-    job: { running: false, last_run: null, next_run: null, last_errors: 0, log: [] },
+    job: {
+      running: false,
+      last_run: /** @type {null} */ (null),
+      next_run: /** @type {null} */ (null),
+      last_errors: 0,
+      log: /** @type {unknown[]} */ ([]),
+    },
     rate_limit: { count: 0, limit: 0, remaining: 0 },
   },
   '/v2/admin/jobs': {
@@ -147,16 +165,16 @@ const SIGNED_IN = {
     db: {
       instr_queue: { pending: 0, done: 0, failed: 0 },
       bl_mapping: { mapped: 0, total: 0 },
-      csv_cache: { parts: 0, inventory_parts: 0, last_sync: null },
+      csv_cache: { parts: 0, inventory_parts: 0, last_sync: /** @type {null} */ (null) },
     },
   },
   '/v2/admin/job-queue': {
     success: true,
-    jobs: [],
-    summary: [],
-    pauses: [],
+    jobs: /** @type {unknown[]} */ ([]),
+    summary: /** @type {unknown[]} */ ([]),
+    pauses: /** @type {unknown[]} */ ([]),
     image_demand: 0,
-    job_process: { heartbeat: null, age_seconds: null, running: true },
+    job_process: { heartbeat: /** @type {null} */ (null), age_seconds: /** @type {null} */ (null), running: true },
   },
 };
 
@@ -167,11 +185,13 @@ const SIGNED_OUT = {
 
 // An error in a loader that the UI itself does not catch should
 // not end the test run; it lands in `fehler` and the test can see it.
+/** @type {unknown[]} */
 const error = [];
 process.on('unhandledRejection', e => {
   error.push(e);
 });
 
+/** @type {Record<string, any> | undefined} */
 let _contract;
 const contract = () => {
   if (!_contract) {
@@ -188,6 +208,9 @@ const contract = () => {
  * The response as the server may send it: missing required fields are
  * completed by the route's schema (contract-fill.js); a wrong type throws. A deliberately broken response carries
  * `$contractViolating: '<reason>'` and goes out unchanged.
+ * @param {string} method
+ * @param {string} url
+ * @param {any} data  the test's response: JSON of any shape, a `$status`, or a deliberately broken body
  */
 function checkResponse(method, url, data) {
   if (!data || typeof data !== 'object' || data === UNASSIGNED || data.$contractViolating) return data;
@@ -197,7 +220,7 @@ function checkResponse(method, url, data) {
       .replace(/^https?:\/\/[^/]+/, '')
       .replace(/^\/api/, '')
       .split('?')[0];
-  const { routeForRequest, Fehler: ErrorSchema } = contract();
+  const { routeForRequest, Fehler: ErrorSchema } = /** @type {Record<string, any>} */ (contract());
   const status = data.$status ?? 200;
   const schema = status >= 400 ? ErrorSchema : routeForRequest(method.toUpperCase(), path)?.response;
   if (!schema) return data;
@@ -212,16 +235,28 @@ function checkResponse(method, url, data) {
       `Test response violates the contract: ${method} ${path} (${status}): ` +
         r.error.issues
           .slice(0, 6)
-          .map(i => `${i.path.join('.') || '$'}: ${i.message}`)
+          .map(
+            (/** @type {{ path: PropertyKey[], message: string }} */ i) => `${i.path.join('.') || '$'}: ${i.message}`,
+          )
           .join(' | '),
     );
   }
-  return Array.isArray(data) ? value : { ...value, $status: data.$status };
+  return Array.isArray(data) ? value : { .../** @type {object} */ (value), $status: data.$status };
 }
 
 // Paths not predefined: the test does not rely on them, so no contract check.
 const UNASSIGNED = Object.freeze({ success: true });
 
+/** A request the jsdom UI made; the body is what the app passed to fetch (JSON text or FormData).
+ * @typedef {{ url: string, method: string, body: any, headers: Record<string, string> }} UiCall
+ * @typedef {{ method?: string, body?: any, headers?: Record<string, string> }} UiRequest the fetch options an answer function gets */
+
+/**
+ * Path → response of a jsdom UI: a value, or a function of url and fetch options.
+ * @typedef {Record<string, unknown>} Answers
+ */
+
+/** @param {Answers} answers @param {string} url @param {UiRequest} [o] */
 function responseFor(answers, url, o = {}) {
   const path = String(url)
     .replace(/^https?:\/\/[^/]+/, '')
@@ -233,7 +268,7 @@ function responseFor(answers, url, o = {}) {
 
 const tick = (ms = 0) => new Promise(r => setTimeout(r, ms));
 
-/** Waits until `condition()` is true (at most `ms`). */
+/** Waits until `condition()` is true (at most `ms`). @param {() => unknown} condition */
 async function waitFor(condition, ms = 3000) {
   const end = Date.now() + ms;
   while (Date.now() < end) {
@@ -244,12 +279,13 @@ async function waitFor(condition, ms = 3000) {
 }
 
 /**
- * @param {object} [answers]  path → response (object or function(url))
+ * @param {Answers} [answers]  path → response (object or function(url))
  * @param {{ loggedIn?: boolean, language?: string, browserLanguage?: string, before?: (w: any) => void, url?: string }} [opt]
  *   url: address of the page (default http://localhost/), e.g. https:// for a page with TLS.
  */
 async function openUi(answers = {}, opt = {}) {
   const jsdom = require(path.join(ROOT, 'node_modules', 'jsdom'));
+  /** @type {Answers} */
   const all = { ...(opt.loggedIn === false ? SIGNED_OUT : SIGNED_IN), ...answers };
   // The account's language wins over the stored one on loading — so set both.
   if (opt.language && !answers['/v2/settings/raw'])
@@ -263,6 +299,7 @@ async function openUi(answers = {}, opt = {}) {
     pretendToBeVisual: true,
   });
   const w = dom.window;
+  /** @type {UiCall[]} */
   const calls = [];
   try {
     w.localStorage.setItem('bim_lang', opt.language || 'de');
@@ -272,7 +309,7 @@ async function openUi(answers = {}, opt = {}) {
   // A response may be a promise (delayed) or throw (network error);
   // `$status` sets the HTTP status, e.g. { $status: 500, success: false }.
   let open = 0;
-  w.fetch = async (url, o = {}) => {
+  w.fetch = async (/** @type {string} */ url, /** @type {UiRequest} */ o = {}) => {
     calls.push({ url: String(url), method: o.method || 'GET', body: o.body, headers: o.headers || {} });
     open++;
     let data;
@@ -322,14 +359,25 @@ async function openUi(answers = {}, opt = {}) {
   return { w, d: w.document, calls, waitFor, tick, settle, error };
 }
 
-/** Open a tab, like a click in the bar. */
+/** The jsdom window of openUi(); jsdom ships no types, so it is as typed as jsdom itself.
+ * @typedef {Awaited<ReturnType<typeof openUi>>['w']} UiWindow
+ * @typedef {Awaited<ReturnType<typeof openUi>>['d']} UiDocument
+ * @typedef {Awaited<ReturnType<typeof openUi>>} Ui */
+
+/** Open a tab, like a click in the bar.
+ * @param {UiWindow} w
+ * @param {string} name
+ */
 async function switchTab(w, name) {
   w.document.querySelector(`.ntab[data-tab="${name}"]`).click();
   await tick(50);
 }
 
 /** Open a view like a click on its entry in "Mehr" (vouchers, locations, …) or, for the account's views
- * (profile, household, app), in the menu under the user name. */
+ * (profile, household, app), in the menu under the user name.
+ * @param {UiWindow} w
+ * @param {string} name
+ */
 async function view(w, name) {
   w.document.querySelector(`.more-item[data-arg="${name}"], #umenu-pop [data-arg="${name}"]`).click();
   await tick(50);

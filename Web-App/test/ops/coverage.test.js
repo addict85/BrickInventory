@@ -9,6 +9,8 @@
  *      is red …” red
  *   C  (12.12.2026) report() applies script.functions in V8's order again (wrappersFirst() left
  *      out) → “a function never called counts 0 …” red (openPdfViewer's lines counted as run)
+ *   D  (19.12.2026) summarize() without the `branches` sum → “branches are summed over all
+ *      areas …” red (branches undefined)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -18,7 +20,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { buildDist } = require('../helpers/sources');
 const { buildBundle } = require('../../scripts/build-frontend');
-const { report, check } = require('../../scripts/coverage');
+const { report, check, summarize } = require('../../scripts/coverage');
 
 const ROOT = path.join(__dirname, '..', '..');
 
@@ -51,6 +53,22 @@ test('below the limit is red, above it is not', () => {
   assert.deepEqual(check({ total: 85, ui: 50 }, file), []);
   assert.deepEqual(check({ total: 79.9, ui: 60 }, file), ['total: 79.9 % < 80 %']);
   assert.deepEqual(check({ total: 90 }, file), ['ui: undefined % < 50 %']);
+});
+
+test('branches are summed over all areas, beside the lines per area', () => {
+  /** @type {Record<string, { lines: { covered: number, total: number }, branches: { covered: number, total: number } }>} */
+  const files = {
+    [path.join(ROOT, 'dist', 'src', 'a.js')]: { lines: { covered: 9, total: 10 }, branches: { covered: 3, total: 4 } },
+    [path.join(ROOT, 'public', 'js', 'b.js')]: { lines: { covered: 1, total: 1 }, branches: { covered: 5, total: 6 } },
+  };
+  const areas = summarize({
+    files: () => Object.keys(files),
+    fileCoverageFor: (/** @type {string} */ f) => ({ toSummary: () => files[f] }),
+  });
+  assert.equal(areas.total, 90.9);
+  assert.equal(areas.server, 90);
+  assert.equal(areas.ui, 100);
+  assert.equal(areas.branches, 80, 'eight of ten branches, both areas together');
 });
 
 test('a function never called counts 0, also in a module a part reaches', { timeout: 120_000 }, async () => {

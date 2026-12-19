@@ -29,24 +29,31 @@ const REST = 800;
 /** A window with a loaded bundle and the alert markup of the detail window. */
 function win() {
   const vc = new jsdom.VirtualConsole();
+  /** @type {string[]} */
   const messages = [];
-  vc.on('warn', (...a) => messages.push(['warn', ...a].join(' ')));
-  vc.on('error', (...a) => messages.push(['error', ...a].join(' ')));
+  vc.on('warn', (/** @type {unknown[]} */ ...a) => messages.push(['warn', ...a].join(' ')));
+  vc.on('error', (/** @type {unknown[]} */ ...a) => messages.push(['error', ...a].join(' ')));
   const dom = new jsdom.JSDOM(HTML, {
     runScripts: 'outside-only',
     url: 'http://localhost/',
     virtualConsole: vc,
   });
   const w = dom.window;
+  /** @type {string[]} */
   const callIt = [];
-  w.fetch = async (u, o = {}) => {
+  w.fetch = async (/** @type {string} */ u, /** @type {{ method?: string }} */ o = {}) => {
     // The startup query is not part of the measurement.
     if (!String(u).includes('startup-status')) callIt.push(`${o.method || 'GET'} ${u}`);
     return {
       ok: true,
       status: 200,
       headers: { get: () => 'application/json' },
-      json: async () => ({ success: true, alerts: [], locations: [], alert: { condition: 'N', triggered: false } }),
+      json: async () => ({
+        success: true,
+        alerts: /** @type {unknown[]} */ ([]),
+        locations: /** @type {unknown[]} */ ([]),
+        alert: { condition: 'N', triggered: false },
+      }),
     };
   };
   w.eval(BUNDLE);
@@ -62,7 +69,10 @@ function win() {
 
 const { sleep } = require('../helpers/time');
 
-/** “249.90" character by character, with [takt] ms between the keystrokes. */
+/** “249.90" character by character, with [takt] ms between the keystrokes.
+ * @param {{ w: any; callIt: any[]; messages: any[]; field: any; close: () => any; }} f
+ * @param {number} tick
+ */
 async function tap(f, tick, text = '249.90') {
   for (let i = 1; i <= text.length; i++) {
     f.field.value = text.slice(0, i);

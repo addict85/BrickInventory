@@ -40,6 +40,13 @@ function asSession(/** @type {Record<string, any>} */ s, /** @type {SessionRow} 
   return s;
 }
 
+/**
+ * The request a test's own middleware sees: express's, with the session and account fields the app
+ * attaches (types/augmentations.d.ts belongs to the app's program, not to the tests').
+ * @typedef {import('express').Request & { session: Record<string, any>, sessionID?: string,
+ *   apiUser?: { user_id: number, is_admin: boolean | number, username?: string } }} TestRequest
+ */
+
 /** @typedef {{ sid: () => string, write: (s: Record<string, any>) => Promise<void>, renew: () => Promise<void>, drop: () => Promise<void> }} SessionRow */
 
 /** The posed session's row, written by the owner beside the app's pools: a test that breaks
@@ -187,5 +194,7 @@ async function realServer(t, env, port = freePort) {
 function adminProven() {
   return { adminRelease: { until: Number.MAX_SAFE_INTEGER, max: Number.MAX_SAFE_INTEGER } };
 }
+
+/** A server from testServer(). @typedef {ReturnType<typeof testServer>} TestServer */
 
 module.exports = { testServer, routerServer, portOf, freePort, realServer, adminProven };

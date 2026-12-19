@@ -59,6 +59,9 @@ test('streams end with their access', { concurrency: 1 }, async t => {
     return new Promise(r => srv.close(r));
   });
   const basis = `http://localhost:${srv.address().port}`;
+  /** @param {string} route @param {unknown} [body]
+   * @param {HeadersInit} head
+   */
   const post = (route, head, body) =>
     fetch(basis + route, {
       method: 'POST',
@@ -77,7 +80,9 @@ test('streams end with their access', { concurrency: 1 }, async t => {
     return { authorization: `Bearer ${j.token}` };
   };
 
-  /** Opens the stream and reads along until it ends. */
+  /** Opens the stream and reads along until it ends.
+   * @param {{ authorization?: string; cookie?: string; }} head
+   */
   const openIt = async head => {
     const abort = new AbortController();
     t.after(() => abort.abort());
@@ -87,7 +92,9 @@ test('streams end with their access', { concurrency: 1 }, async t => {
     (async () => {
       const reader = r.body.getReader();
       for (;;) {
-        const { done, value } = await reader.read().catch(() => ({ done: true, value: undefined }));
+        const { done, value } = await reader
+          .read()
+          .catch(() => ({ done: true, value: /** @type {Uint8Array | undefined} */ (undefined) }));
         if (done) break;
         s.text += Buffer.from(value).toString('utf8');
       }
@@ -96,6 +103,7 @@ test('streams end with their access', { concurrency: 1 }, async t => {
     await until(() => s.text.includes('data:'), 5000);
     return s;
   };
+  /** @param {{ text: string; closed: boolean; }} s @param {string} how */
   const ending = async (s, how) => {
     await until(() => s.closed, 3000).catch(() => {});
     assert.ok(s.closed, `${how}: the stream ends`);
@@ -126,7 +134,7 @@ test('streams end with their access', { concurrency: 1 }, async t => {
 
   await t.test('without an event the stream ends on the tick', async () => {
     const head = await token();
-    const watchViaAccess = (...a) =>
+    const watchViaAccess = (/** @type {unknown[]} */ ...a) =>
       _req('src/account/http/accessWatch.js').watchViaAccess(require('../helpers/sources').testServices(), ...a);
     let ended = 0;
     const signOut = watchViaAccess({ session: {}, headers: head }, () => ended++, 50);

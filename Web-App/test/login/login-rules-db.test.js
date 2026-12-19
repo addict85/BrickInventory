@@ -33,6 +33,7 @@ test('rules of the login', { concurrency: 1, timeout: 60_000 }, async t => {
     NEIGHBOR = `Nachbar_${process.pid}`,
     PASS = 'Regeln-Passwort-1';
   await db.run('DELETE FROM users WHERE username = ANY($1)', [[NAME, NEIGHBOR]]);
+  /** @param {string} n */
   const create = async n =>
     (
       await db.get(
@@ -50,13 +51,14 @@ test('rules of the login', { concurrency: 1, timeout: 60_000 }, async t => {
     await db.pool.end().catch(() => {});
   });
   const { base } = testServer(_req, { session: { userId: uid, username: NAME }, t });
+  /** @param {string} method @param {string} path @param {object} body */
   const callFn = async (method, path, body) => {
     const r = await fetch(`${base}/api/v2/auth${path}`, {
       method: method,
       headers: { 'content-type': 'application/json' },
       body: body && JSON.stringify(body),
     });
-    return { status: r.status, body: await r.json().catch(() => null) };
+    return { status: r.status, body: await r.json().catch(() => /** @type {null} */ (null)) };
   };
 
   await t.test("QR access: one-time, without password material, with the server's duration", async () => {

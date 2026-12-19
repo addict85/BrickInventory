@@ -24,6 +24,7 @@ const _req = buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
 const db = testData();
 
+/** User ids by name. @type {Record<string, number>} */
 const U = {};
 
 async function seed() {
@@ -54,8 +55,10 @@ async function seed() {
       FOR EACH ROW EXECUTE FUNCTION alarm_bremse();`);
 }
 
+/** @param {boolean} an */
 const toggle = an =>
   db.exec(`CREATE OR REPLACE FUNCTION bremse_an() RETURNS boolean LANGUAGE sql AS $$ SELECT ${an} $$`);
+/** @param {() => Promise<void>} fn */
 async function withBrake(fn) {
   await toggle(true);
   try {
@@ -70,15 +73,18 @@ test('wishlist writes all or nothing', { concurrency: 1 }, async t => {
   t.after(() => db.pool.end().catch(() => {}));
   await seed();
   const W = _req('src/wanted/wanted.js');
+  /** @param {number} uid */
   const alarm = uid =>
     db.run(
       `INSERT INTO price_alerts (user_id, set_number, condition, direction, threshold, currency_code)
                                   VALUES ($1, '75192-1', 'N', 'below', 500, 'EUR')`,
       [uid],
     );
+  /** @param {number} uid */
   const wish = async uid =>
     (await db.all(`SELECT user_id FROM wanted WHERE set_number='75192-1' AND condition='N' AND user_id=$1`, [uid]))
       .length;
+  /** @param {number} uid */
   const alertsOf = async uid =>
     (await db.all(`SELECT 1 FROM price_alerts WHERE set_number='75192-1' AND condition='N' AND user_id=$1`, [uid]))
       .length;

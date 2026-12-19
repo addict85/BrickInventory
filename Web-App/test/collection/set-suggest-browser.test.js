@@ -25,6 +25,7 @@ const assert = require('node:assert/strict');
 const { startApp } = require('../helpers/app-browser');
 const { buildAndRequire } = require('../helpers/sources');
 
+/** @param {string} k @param {string} code @param {number} vk */
 const key = (k, code, vk) => ({ key: k, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk });
 const DOWN = key('ArrowDown', 'ArrowDown', 40);
 const ENTER = { ...key('Enter', 'Enter', 13), text: '\r' };
@@ -52,7 +53,7 @@ test('add dialog and wanted list: catalog suggestions and one currency list', { 
     return;
   }
   const { b, until, settle } = a;
-  const press = async k => {
+  const press = async (/** @type {Record<string, unknown>} */ k) => {
     await b.tab('Input.dispatchKeyEvent', { type: 'keyDown', ...k });
     await b.tab('Input.dispatchKeyEvent', { type: 'keyUp', ...k, text: undefined });
   };
@@ -78,7 +79,7 @@ test('add dialog and wanted list: catalog suggestions and one currency list', { 
     assert.equal(s.expanded, 'true');
     assert.equal(s.options.length, 2, JSON.stringify(s.options));
     assert.ok(
-      s.options.every(o => o.includes('Millennium Falcon')),
+      s.options.every((/** @type {string} */ o) => o.includes('Millennium Falcon')),
       JSON.stringify(s.options),
     );
   });

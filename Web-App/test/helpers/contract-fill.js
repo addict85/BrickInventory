@@ -11,6 +11,7 @@ const kind = s => s._zod.def.type;
 /**
  * @param {any} schema  zod schema
  * @param {any} value    part from the test (may be missing)
+ * @returns {unknown}
  */
 function fill(schema, value) {
   const def = schema._zod.def;
@@ -22,16 +23,17 @@ function fill(schema, value) {
     case 'object': {
       if (value !== undefined && (value === null || typeof value !== 'object' || Array.isArray(value))) return value;
       const source = value ?? {};
+      /** @type {Record<string, unknown>} */
       const out = {};
       for (const [k, v] of Object.entries(source)) if (!Object.hasOwn(def.shape, k)) out[k] = v;
-      for (const [k, s] of Object.entries(def.shape)) {
+      for (const [k, s] of Object.entries(/** @type {Record<string, unknown>} */ (def.shape))) {
         const v = fill(s, source[k]);
         if (v !== undefined) out[k] = v;
       }
       return out;
     }
     case 'array':
-      return Array.isArray(value) ? value.map(x => fill(def.element, x)) : (value ?? []);
+      return Array.isArray(value) ? value.map((/** @type {unknown} */ x) => fill(def.element, x)) : (value ?? []);
     case 'record': {
       if (!value || typeof value !== 'object') return value ?? {};
       return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, fill(def.valueType, v)]));

@@ -33,6 +33,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { openUi, SIGNED_IN, switchTab, view, waitFor, tick } = require('../helpers/ui');
 
+/** @param {Element | null | undefined} el */
 const text = el => (el?.textContent || '').replace(/\s+/g, ' ').trim();
 /** @param {Document} d */
 const labels = d =>

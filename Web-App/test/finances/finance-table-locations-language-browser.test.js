@@ -33,7 +33,9 @@ const path = require('node:path');
 const { startApp, sleep } = require('../helpers/app-browser');
 const { patternHousehold, holdsSet, catalogSet } = require('../helpers/inventory');
 
+/** @param {string} sel */
 const klick = sel => `document.querySelector(${JSON.stringify(sel)})?.click(); true`;
+/** @param {string} sel */
 const text = sel => `(document.querySelector(${JSON.stringify(sel)})?.textContent || '').replace(/\\s+/g, ' ').trim()`;
 
 test('finance table, storage locations, number format, screen reader', {
@@ -75,20 +77,24 @@ test('finance table, storage locations, number format, screen reader', {
   const { b, until, settle } = app;
   // Startup loads settings and prices afterwards; only then is the state fixed.
   await settle();
+  /** @param {string} path */
   const geh = async path => {
     await b.evaluate(`location.hash = '#/${path}'; true`);
     await sleep(400);
   };
+  /** @param {number} w */
   const size = async (w, h = 900) => {
     await b.tab('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
     await sleep(400);
   };
+  /** @param {string} name */
   const receipt = async name => {
     if (!process.env.RECEIPT_DIR) return;
     const { data } = await b.tab('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
     fs.mkdirSync(process.env.RECEIPT_DIR, { recursive: true });
     fs.writeFileSync(path.join(process.env.RECEIPT_DIR, `${name}.png`), Buffer.from(data, 'base64'));
   };
+  /** @param {string} l */
   const language = async l => {
     await b.evaluate(
       `(() => { const s = document.getElementById('lang-select'); s.value = '${l}'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`,
@@ -203,6 +209,7 @@ test('finance table, storage locations, number format, screen reader', {
 
   await t.test('number of hits after the search in a live region', async () => {
     await geh('sammlung');
+    /** @param {string} q */
     const search = async q => {
       // The search is debounced: the wait is for the change of the live region, at most 5 s.
       await b.evaluate(`new Promise(r => { const e = document.getElementById('match-live');

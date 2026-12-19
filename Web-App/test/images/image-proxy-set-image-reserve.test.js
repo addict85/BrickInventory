@@ -24,7 +24,7 @@ require('../helpers/sources').replaceServices('images', { setNumberInScope: asyn
 
 test('image proxy reserves set images for images/sets', async t => {
   const express = require('express');
-  const passThroughImage = (...a) =>
+  const passThroughImage = (/** @type {unknown[]} */ ...a) =>
     _req('src/images/http/imageProxy.js').passThroughImage(require('../helpers/sources').testServices(), ...a);
   const { proxyAddress, proxyCacheKey } = _req('src/images/images.js');
   const { DATA_DIR, SET_IMAGES_DIR } = _req('src/infra/appPaths.js');
@@ -34,12 +34,16 @@ test('image proxy reserves set images for images/sets', async t => {
   const cacheDir = path.join(DATA_DIR, 'img_proxy_cache');
   fs.mkdirSync(cacheDir, { recursive: true });
   fs.mkdirSync(SET_IMAGES_DIR, { recursive: true });
+  /** @type {string[]} */
   const created = [];
+  /** @param {string} file */
   const put = (file, content = Buffer.alloc(300, 1)) => {
     fs.writeFileSync(file, content);
     created.push(file);
   };
-  /** A cache hit: the proxy then does not ask the CDN. */
+  /** A cache hit: the proxy then does not ask the CDN.
+   * @param {string} url
+   */
   const inCache = url => {
     const f = path.join(cacheDir, proxyCacheKey(proxyAddress(url) ?? url));
     put(f);
@@ -57,6 +61,7 @@ test('image proxy reserves set images for images/sets', async t => {
     end();
     for (const f of created) fs.rmSync(f, { force: true });
   });
+  /** @param {string} url */
   const hole = async url => {
     notes.length = 0;
     const r = await fetch(

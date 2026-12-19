@@ -19,6 +19,7 @@ const _req = buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
 const DEFAULT = 'https://github.com/addict85/BrickInventory';
 
+/** @param {string} html */
 const links = html => [...html.matchAll(/<a\b[^>]*\sdata-source-link\b[^>]*\shref="([^"]*)"/g)].map(m => m[1]);
 
 test('source link on the start page', { concurrency: 1 }, async t => {

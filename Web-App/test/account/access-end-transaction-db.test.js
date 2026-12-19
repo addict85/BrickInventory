@@ -41,8 +41,10 @@ async function seed() {
   return id;
 }
 
+/** @param {boolean} an */
 const toggle = an =>
   db.exec(`CREATE OR REPLACE FUNCTION bremse_an() RETURNS boolean LANGUAGE sql AS $$ SELECT ${an} $$`);
+/** @param {() => Promise<void>} fn */
 async function withBrake(fn) {
   await toggle(true);
   try {

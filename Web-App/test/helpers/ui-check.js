@@ -66,10 +66,17 @@ const { startApp, sleep } = require('./app-browser');
 const { patternHousehold } = require('./inventory');
 const { AXE_RUN, LAYOUT, tabCheck } = require('./layout-measurement');
 
+/** Width, height and mobile emulation per device. @type {Record<'calculator' | 'phone', [number, number, boolean]>} */
 const DEVICES = { calculator: [1280, 900, false], phone: [390, 844, true] };
 
+/** @param {string} sel */
 const klick = sel => `document.querySelector(${JSON.stringify(sel)})?.click(); true`;
-/** Put a file into a hidden file field and trigger `change`. */
+/** Put a file into a hidden file field and trigger `change`.
+ * @param {string} sel
+ * @param {string} name
+ * @param {string} kind
+ * @param {string} content
+ */
 const file = (
   sel,
   name,
@@ -87,6 +94,7 @@ const WANTED_XML = `<INVENTORY>
 const PDF =
   '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n' +
   '3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 400]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n';
+/** @param {string} r */
 const switchTab = r => klick(`.ntab[data-tab="${r}"]`);
 /** The routes of the bar (tabs) and of the page “Mehr” (views); together every route of route-paths.js. */
 const TAB_ROUTES = ['gallery', 'parts', 'minifigs', 'partslist', 'finance', 'wanted', 'catalog', 'monitor', 'more'];
@@ -226,7 +234,10 @@ const CLOSE = `(() => {
   const pop = document.getElementById('umenu-pop'); if (pop) pop.hidden = true;
   return true; })()`;
 
-/** Registers the test for one design and one device. */
+/** Registers the test for one design and one device.
+ * @param {string} design
+ * @param {'calculator' | 'phone'} device
+ */
 function checkUi(design, device) {
   test(`UI ${design}, ${device}: axe and layout`, { concurrency: 1, timeout: 300_000 }, async t => {
     const app = await startApp(t, {
@@ -272,6 +283,7 @@ function checkUi(design, device) {
     };
 
     for (const [viewName, steps] of VIEWS) {
+      /** @type {string[]} */
       const findings = [];
       // If the login mask is shown, the rest only measures it; then better name the cause.
       if (await b.evaluate(`getComputedStyle(document.getElementById('app')).display === 'none'`))
@@ -314,6 +326,7 @@ const BAR = `(() => { const tabs = [...document.querySelectorAll('nav .ntab')].f
  * and dark. Above 640 px the page counts as a desktop (24 px tap targets, no phone emulation). `modus` 'browser' enlarges like the browser setting
  * (Page.setFontSizes), 'seite' sets the page's base font to 200 %,
  * 'schmal' measures 320 px at normal font in English.
+ * @param {string} mode
  */
 function checkLargeFont(mode, width = 320) {
   test(`UI ${width} px (${mode}): all views`, { concurrency: 1, timeout: 300_000 }, async t => {
@@ -348,6 +361,7 @@ function checkLargeFont(mode, width = 320) {
           ? ['classic', 'noppe']
           : ['classic'];
     for (const [viewName, steps] of VIEWS) {
+      /** @type {string[]} */
       const findings = [];
       await b.evaluate(CLOSE);
       for (const s of steps) {

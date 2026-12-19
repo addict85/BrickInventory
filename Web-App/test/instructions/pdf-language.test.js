@@ -44,7 +44,13 @@ const parts = [
     color_hex: 'C91A09',
     quantity: 1200,
   },
-  { part_number: '3003', part_name: 'Brick 2 x 2', color_id: null, color_name: null, quantity: 3 },
+  {
+    part_number: '3003',
+    part_name: 'Brick 2 x 2',
+    color_id: /** @type {null} */ (null),
+    color_name: /** @type {null} */ (null),
+    quantity: 3,
+  },
 ];
 
 async function draw(/** @type {any} */ t, /** @type {string | undefined} */ language) {

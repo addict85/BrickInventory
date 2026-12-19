@@ -39,6 +39,7 @@ test('join household', { concurrency: 1 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;
   await db.run('DELETE FROM users WHERE username = ANY($1)', [[MAIN, KIND, MAIN2]]);
   const hash = await bcrypt.hash(PASS, 4);
+  /** @param {string} n */
   const create = async n =>
     (
       await db.get(
@@ -66,6 +67,7 @@ test('join household', { concurrency: 1 }, async t => {
     ...require('../helpers/sources').testArea('household'),
   };
   const { base } = testServer(_req, { session: { userId: kind }, t });
+  /** @param {unknown} body */
   const redeemIt = body =>
     fetch(`${base}/api/v2/settings/household/redeem`, {
       method: 'POST',
@@ -107,6 +109,7 @@ test('join household', { concurrency: 1 }, async t => {
 
   await t.test('linked with the password, and the owner learns about it', async () => {
     const { code } = await createInvitation(main);
+    /** @type {string[]} */
     const lines = [];
     const original = console.log;
     console.log = (...a) => {
@@ -143,9 +146,10 @@ test('join household', { concurrency: 1 }, async t => {
     assert.deepEqual([onlyPassword.status, onlyPassword.body.code], [400, 'second_factor_required']);
     const factorCode = zf.hotp(zf.fromBase32(secret), zf.timeStep(Date.now()) + 1);
     // Wait for the hint mail: written to stdout late, it disturbs the test run.
-    const lines = [],
-      original = console.log;
-    console.log = (...a) => {
+    /** @type {string[]} */
+    const lines = [];
+    const original = console.log;
+    console.log = (/** @type {unknown[]} */ ...a) => {
       lines.push(a.join(' '));
     };
     let withIt;

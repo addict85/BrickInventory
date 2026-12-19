@@ -17,6 +17,7 @@ const ENV = {
   POSTGRES_IMAGE: 'brickinventory-postgres:probe',
 };
 
+/** @type {{ error?: string, config?: any } | undefined} */
 let cached;
 
 /**
@@ -74,11 +75,17 @@ function composeConfigWith(t, extra) {
   return JSON.parse(r.stdout);
 }
 
-/** Bind mounts of a service as "relative/source:target" (named volumes keep their name). */
+/**
+ * A service as `docker compose config --format json` prints it, as far as the helpers read it.
+ * @typedef {{ volumes?: { type: string, source: string, target: string }[], secrets?: { source: string }[] }} ComposeService
+ */
+
+/** Bind mounts of a service as "relative/source:target" (named volumes keep their name).
+ * @param {ComposeService} service */
 const mounts = service =>
   (service.volumes ?? []).map(v => `${v.type === 'bind' ? path.relative(ROOT, v.source) : v.source}:${v.target}`);
 
-/** The secret names a service receives, sorted. */
+/** The secret names a service receives, sorted. @param {ComposeService} service */
 const secretNames = service => (service.secrets ?? []).map(s => s.source).sort();
 
 /**
@@ -92,7 +99,7 @@ function caddyStartScript() {
   const { command, volumes } = compose.services.caddy;
   if (!Array.isArray(command) || command[0] !== 'sh' || command.length !== 2)
     throw new Error(`caddy command is not [sh, script]: ${JSON.stringify(command)}`);
-  const mount = volumes.map(String).find(v => v.split(':')[1] === command[1]);
+  const mount = /** @type {unknown[]} */ (volumes).map(String).find(v => v.split(':')[1] === command[1]);
   if (!mount) throw new Error(`no mount provides ${command[1]}`);
   return fs.readFileSync(path.join(ROOT, mount.split(':')[0]), 'utf8');
 }

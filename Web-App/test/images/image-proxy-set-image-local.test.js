@@ -23,7 +23,7 @@ require('../helpers/sources').replaceServices('images', { setNumberInScope: asyn
 
 test('image proxy delivers existing set images from images/sets', async t => {
   const express = require('express');
-  const passThroughImage = (...a) =>
+  const passThroughImage = (/** @type {unknown[]} */ ...a) =>
     _req('src/images/http/imageProxy.js').passThroughImage(require('../helpers/sources').testServices(), ...a);
   const { proxyAddress, proxyCacheKey } = _req('src/images/images.js');
   const { DATA_DIR, SET_IMAGES_DIR } = _req('src/infra/appPaths.js');

@@ -15,6 +15,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { openUi, switchTab, waitFor } = require('../helpers/ui');
 
+/** @param {Element} el */
 const text = el => (el?.textContent || '').replace(/\s+/g, ' ').trim();
 const COOKIE_MISSING =
   /^Anmeldung erfolgreich, aber der Browser hat sie nicht behalten, weil die Verbindung nicht verschlüsselt ist\./;

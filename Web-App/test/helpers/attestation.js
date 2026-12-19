@@ -6,13 +6,17 @@
  */
 const { createHash, generateKeyPairSync, sign } = require('node:crypto');
 
+/** @param {number[]} tag @param {Buffer} content */
 const tlv = (tag, content) => {
   const n = content.length;
   const len = n < 0x80 ? Buffer.from([n]) : n < 0x100 ? Buffer.from([0x81, n]) : Buffer.from([0x82, n >> 8, n & 0xff]);
   return Buffer.concat([Buffer.from(tag), len, content]);
 };
+/** @param {...Buffer} t */
 const seq = (...t) => tlv([0x30], Buffer.concat(t));
+/** @param {...Buffer} t */
 const set = (...t) => tlv([0x31], Buffer.concat(t));
+/** @param {number} n */
 const whole = n => {
   let h = n.toString(16);
   if (h.length % 2) h = '0' + h;
@@ -20,10 +24,14 @@ const whole = n => {
   if (b[0] & 0x80) b = Buffer.concat([Buffer.from([0]), b]);
   return tlv([0x02], b);
 };
+/** @param {number} n */
 const recording = n => tlv([0x0a], whole(n).subarray(2));
+/** @param {Buffer} b */
 const octets = b => tlv([0x04], Buffer.from(b));
 const nichts = () => Buffer.from([0x05, 0x00]);
+/** @param {boolean} b */
 const truthy = b => tlv([0x01], Buffer.from([b ? 0xff : 0x00]));
+/** @param {string} s */
 const oid = s => {
   const arcs = s.split('.').map(Number);
   const parts = [40 * arcs[0] + arcs[1]];
@@ -34,14 +42,19 @@ const oid = s => {
   }
   return tlv([0x06], Buffer.from(parts));
 };
-/** [n] EXPLICIT, also with tag numbers above 30 (KeyMint uses up to 7xx). */
+/** [n] EXPLICIT, also with tag numbers above 30 (KeyMint uses up to 7xx).
+ * @param {number} n
+ * @param {Buffer} inner
+ */
 const context = (n, inner) => {
   if (n < 31) return tlv([0xa0 | n], inner);
   const b = [n & 0x7f];
   for (let r = n >> 7; r; r >>= 7) b.unshift((r & 0x7f) | 0x80);
   return tlv([0xbf, ...b], inner);
 };
+/** @param {string} cn */
 const name = cn => seq(set(seq(oid('2.5.4.3'), tlv([0x0c], Buffer.from(cn)))));
+/** @param {Date} d */
 const time = d => tlv([0x17], Buffer.from(d.toISOString().replace(/[-:T]/g, '').slice(2, 14) + 'Z'));
 const ECDSA_SHA256 = seq(oid('1.2.840.10045.4.3.2'));
 
@@ -67,11 +80,9 @@ function certificate({ subject, issuer, public_key, signer, ca = false, extensio
   return seq(tbs, ECDSA_SHA256, tlv([0x03], Buffer.concat([Buffer.from([0]), sig])));
 }
 
+/** @param {Buffer} certBytes */
 const pem = certBytes =>
-  `-----BEGIN CERTIFICATE-----\n${certBytes
-    .toString('base64')
-    .match(/.{1,64}/g)
-    .join('\n')}\n-----END CERTIFICATE-----\n`;
+  `-----BEGIN CERTIFICATE-----\n${/** @type {RegExpMatchArray} */ (certBytes.toString('base64').match(/.{1,64}/g)).join('\n')}\n-----END CERTIFICATE-----\n`;
 
 function newRoot(cn = 'Test-Attestierungswurzel') {
   const k = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });

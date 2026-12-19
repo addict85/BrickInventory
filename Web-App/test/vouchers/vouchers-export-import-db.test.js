@@ -31,6 +31,7 @@ const { noDb } = require('../helpers/db');
 const db = testData();
 const { testServer } = require('../helpers/server');
 const PL = require('@cantoo/pdf-lib');
+/** @param {number} uid @param {string} nr */
 const search = (uid, nr) => _req('src/vouchers/repository/vouchers.js').numberSearch(uid, nr);
 
 test.after(async () => {
@@ -45,11 +46,13 @@ const CARDS = [
   { nr: '5045076374450022277', pin: '1234', printedOut: '150', app: 150 },
 ];
 
+/** @param {string} amountText @param {string} number @param {string} pin */
 function buildVoucher(amountText, number, pin) {
   return new Promise(done => {
     const d = new PDFKit({ size: 'A4' });
+    /** @type {Buffer[]} */
     const s = [];
-    d.on('data', c => s.push(c));
+    d.on('data', (/** @type {Buffer} */ c) => s.push(c));
     d.on('end', () => done(Buffer.concat(s)));
     d.fontSize(14).text(`Ihre LEGO-Geschenkkarte im Wert von ${amountText} CHF:`, 60, 100);
     d.fontSize(12).text(number, 60, 140).text(`PIN: ${pin}`, 60, 170);
@@ -104,8 +107,10 @@ test('vouchers: export and import via the real addresses', { concurrency: 1 }, a
 
   const srv = testServer(_req, { session: { userId: MAIN }, t });
 
-  let pdf = null,
-    findings = null;
+  /** @type {Buffer} */
+  let pdf;
+  /** @type {{ kind: string, reason?: string }[]} */
+  let findings;
   /** First the confirmed release, then the one fetch with the ticket. */
   const release = () =>
     fetch(`${srv.base}/api/v2/vouchers/export/pdf-grant`, {
@@ -137,9 +142,9 @@ test('vouchers: export and import via the real addresses', { concurrency: 1 }, a
     findings = JSON.parse(Buffer.from(head, 'base64').toString('utf-8'));
     assert.equal(findings.length, 3, `${findings.length} findings instead of 3`);
     assert.deepEqual(
-      findings.map(b => b.kind),
+      findings.map((/** @type {{ kind: unknown }} */ b) => b.kind),
       ['ersetzt', 'stimmte_schon', 'erzeugt'],
-      `The findings read ${JSON.stringify(findings.map(b => b.kind))} — expected: the ` +
+      `The findings read ${JSON.stringify(findings.map((/** @type {{ kind: unknown }} */ b) => b.kind))} — expected: the ` +
         'first is replaced (400→250), the second is already right (150), the third has ' +
         'no original',
     );
@@ -159,7 +164,7 @@ test('vouchers: export and import via the real addresses', { concurrency: 1 }, a
     // A voucher carries number and PIN. In the export of another account
     // that would be passing on a means of payment.
     const { readPageByPage } = _req('src/vouchers/pdfExport.js');
-    const inside = (await readPageByPage(pdf)).map(w => w.number);
+    const inside = (await readPageByPage(pdf)).map((/** @type {{ number: unknown }} */ w) => w.number);
     assert.ok(
       !inside.includes('9999999999999999999'),
       `The own export contains the card of a foreign account: ${inside.join(', ')}`,
@@ -171,7 +176,7 @@ test('vouchers: export and import via the real addresses', { concurrency: 1 }, a
     const { readPageByPage } = _req('src/vouchers/pdfExport.js');
     const parsed = await readPageByPage(pdf);
     for (const k of CARDS) {
-      const w = parsed.find(x => x.number === k.nr);
+      const w = parsed.find((/** @type {{ number: string; }} */ x) => x.number === k.nr);
       assert.ok(w, `${k.nr} is missing in the export`);
       assert.equal(
         w.amount,
@@ -185,7 +190,11 @@ test('vouchers: export and import via the real addresses', { concurrency: 1 }, a
   await t.test('4. the same PDF restores the emptied table', async () => {
     await db.run('DELETE FROM vouchers WHERE user_id=$1', [MAIN]);
     const fd = new FormData();
-    fd.append('file', new Blob([pdf], { type: 'application/pdf' }), 'gutscheine.pdf');
+    fd.append(
+      'file',
+      new Blob([/** @type {Uint8Array<ArrayBuffer>} */ (pdf)], { type: 'application/pdf' }),
+      'gutscheine.pdf',
+    );
     // THE SAME address as for a single voucher (the owner's review
     // of 15.10.: one file field, not two). The server sees three pages and
     // answers with `mehrere` instead of `voucher`.
@@ -238,7 +247,11 @@ test('vouchers: export and import via the real addresses', { concurrency: 1 }, a
     // import would be ineffective here — and exactly then one needs it.
     await db.run('UPDATE vouchers SET amount = 1 WHERE user_id=$1', [MAIN]);
     const fd = new FormData();
-    fd.append('file', new Blob([pdf], { type: 'application/pdf' }), 'gutscheine.pdf');
+    fd.append(
+      'file',
+      new Blob([/** @type {Uint8Array<ArrayBuffer>} */ (pdf)], { type: 'application/pdf' }),
+      'gutscheine.pdf',
+    );
     const b = (await (await fetch(`${srv.base}/api/v2/vouchers/pdf`, { method: 'POST', body: fd })).json()).multiple;
     assert.equal(b.added, 0, `${b.added} newly created — the cards already existed`);
     assert.equal(b.updated, 3, `${b.updated} refreshed instead of 3`);

@@ -49,8 +49,11 @@ test.after(async () => {
   fs.rmSync(SANDBOX, { recursive: true, force: true });
 });
 
-/** A PDF from raw stream contents — enough for pdfText. */
+/** A PDF from raw stream contents — enough for pdfText.
+ * @param {Buffer[]} streams
+ */
 function pdfFrom(streams) {
+  /** @type {Buffer[]} */
   const parts = [Buffer.from('%PDF-1.4\n')];
   streams.forEach((s, i) => {
     parts.push(
@@ -63,8 +66,10 @@ function pdfFrom(streams) {
   return Buffer.concat(parts);
 }
 
+/** @param {() => unknown} f */
 async function duration(f) {
   const t = process.hrtime.bigint();
+  /** @type {unknown} */
   let error = null;
   try {
     await f();
@@ -136,7 +141,9 @@ test('5. valid text operators are still read', async () => {
   );
 });
 
-/** Two fonts, one with its own encoding; `content` chooses them via Tf. */
+/** Two fonts, one with its own encoding; `content` chooses them via Tf.
+ * @param {string} content
+ */
 async function twoFonts(content) {
   const PL = require('@cantoo/pdf-lib');
   const doc = await PL.PDFDocument.create();
@@ -203,9 +210,14 @@ test('voucher upload: bomb and oversize do not get into storage', { concurrency:
   const srv = testServer(_req, { session: { userId: uid }, t });
 
   // With typed values: the route then also stores an unreadable PDF.
+  /** @param {Buffer} pdf @param {string} number */
   async function uploadIt(pdf, number) {
     const fd = new FormData();
-    fd.append('file', new Blob([pdf], { type: 'application/pdf' }), 'gutschein.pdf');
+    fd.append(
+      'file',
+      new Blob([/** @type {Uint8Array<ArrayBuffer>} */ (pdf)], { type: 'application/pdf' }),
+      'gutschein.pdf',
+    );
     fd.append('number', number);
     fd.append('pin', '1234');
     fd.append('amount', '50');

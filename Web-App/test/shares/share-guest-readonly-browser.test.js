@@ -63,6 +63,7 @@ test('the guest reads every view and dialog, and writes nowhere', { concurrency:
   const { b, until, settle, port } = app;
   await b.tab('Emulation.setUserAgentOverride', { userAgent: '', acceptLanguage: 'de-DE' });
   const origin = `http://127.0.0.1:${port}`;
+  /** @type {string[]} */
   const requests = [];
   b.listener.push(d => {
     if (d.method !== 'Network.requestWillBeSent') return;
@@ -79,14 +80,21 @@ test('the guest reads every view and dialog, and writes nowhere', { concurrency:
     trustedTypes.createPolicy = (_n, rules) => rules;
     try { ${writesProbe()} } finally { trustedTypes.createPolicy = f; } return true; })()`);
 
-  /** Opens the address, waits for `ready`, and lists what writes. */
+  /** Opens the address, waits for `ready`, and lists what writes.
+   * @param {string} hash
+   * @param {string} ready
+   */
   const view = async (hash, ready) => {
     await b.evaluate(`location.hash = '${hash}'; true`);
     await until(ready, hash);
     await settle();
     return b.evaluate(OFFENDERS);
   };
-  /** Clicks `selector`, waits for the dialog to show its content, lists what writes, closes it. */
+  /** Clicks `selector`, waits for the dialog to show its content, lists what writes, closes it.
+   * @param {string} selector
+   * @param {string} id
+   * @param {string} ready
+   */
   const dialog = async (selector, id, ready) => {
     await b.evaluate(`document.querySelector(${JSON.stringify(selector)}).click(); true`);
     await until(`document.getElementById('${id}').classList.contains('open') && (${ready})`, `${id} open`);
@@ -94,7 +102,7 @@ test('the guest reads every view and dialog, and writes nowhere', { concurrency:
     const found = await b.evaluate(OFFENDERS);
     await b.evaluate(`document.querySelector('#${id} [data-dialog-close]').click(); true`);
     await until(`!document.getElementById('${id}').classList.contains('open')`, `${id} closed`);
-    return found.map(f => `${id}: ${f}`);
+    return found.map((/** @type {string} */ f) => `${id}: ${f}`);
   };
 
   await t.test('every view and dialog reads only', async () => {

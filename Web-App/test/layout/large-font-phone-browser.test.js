@@ -30,6 +30,9 @@ const { text, CLOSE, size, go } = require('../helpers/browser-steps');
 
 const addOpenSet = `(() => { document.querySelector('#tab-gallery [data-click="openCapture"][data-arg="set"]').click(); return true; })()`;
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function brick320(_t, a) {
   const { b, until } = a;
   const previous = await b.evaluate(`document.documentElement.getAttribute('data-theme')`);
@@ -58,6 +61,9 @@ async function brick320(_t, a) {
   }
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function addLargeFont(_t, a) {
   const { b, until } = a;
   await size(b, 320, true);
@@ -77,6 +83,9 @@ async function addLargeFont(_t, a) {
   }
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function largeFontDetail(_t, a) {
   const { b, until } = a;
   await size(b, 320, true, 700);
@@ -96,6 +105,9 @@ async function largeFontDetail(_t, a) {
   }
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function offlineBand(_t, a) {
   const { b, until } = a;
   await size(b, 390, true);
@@ -129,6 +141,9 @@ async function offlineBand(_t, a) {
   await until(`document.getElementById('offline-band').hidden`, 'connected again', 300).catch(() => {});
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function valueLine(_t, a) {
   const { b } = a;
   await go(a, '#/finanzen', `!!document.querySelector('#portfolio-chart svg polyline')`, 'Wertdiagramm');
@@ -150,12 +165,18 @@ async function valueLine(_t, a) {
   }
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function language(_t, a) {
   const m = await a.b.evaluate(`({ lang: document.documentElement.lang,
     own: document.getElementById('add-date').closest('[lang]')?.tagName })`);
   assert.deepEqual(m, { lang: 'de', own: 'HTML' });
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function financesError(_t, a) {
   const { b, until } = a;
   await size(b, 390, true);
@@ -193,6 +214,9 @@ async function financesError(_t, a) {
   }
 }
 
+/** @param {import('node:test').TestContext} _t @param {number} kid
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function emptyCollection(_t, a, kid) {
   const { b } = a;
   await a.db.run('DELETE FROM set_acquisitions WHERE user_id = ANY($1)', [[a.uid, kid]]);
@@ -238,7 +262,7 @@ test('large font, narrow screens and the page frame', { concurrency: 1, timeout:
   }
   t.after(() => a.db.run(`DELETE FROM jobs WHERE type = 'exchange_rates' AND status = 'pending'`).catch(() => {}));
   await a.settle();
-  /** @type {[string, (t: import('node:test').TestContext, a: object, kid: number) => Promise<void>][]} */
+  /** @type {[string, (t: import('node:test').TestContext, a: import('../helpers/app-browser').App, kid: number) => Promise<void>][]} */
   const checks = [
     ['Brick bei 320 px', brick320],
     ['large font: add set', addLargeFont],
@@ -250,5 +274,6 @@ test('large font, narrow screens and the page frame', { concurrency: 1, timeout:
     ['finances on a server error', financesError],
     ['empty collection on the phone', emptyCollection],
   ];
-  for (const [title, fn] of checks) await t.test(title, () => fn(t, a, kid));
+  for (const [title, fn] of checks)
+    await t.test(title, () => fn(t, /** @type {import('../helpers/app-browser').App} */ (a), kid));
 });

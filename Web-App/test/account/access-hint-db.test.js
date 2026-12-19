@@ -34,10 +34,16 @@ const _req = S.buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
 const { routerServer, adminProven } = require('../helpers/server');
 
+/** @type {({ an: string, type: string } & import('../helpers/mail-fake').NoticeDetails)[]} */
 const sent = [];
 require('../helpers/sources').replaceServices('mail', {
   mailConfigured: async () => true,
-  mailAccountNotice: async (an, _name, type, o) => {
+  mailAccountNotice: async (
+    /** @type {string} */ an,
+    /** @type {string} */ _name,
+    /** @type {string} */ type,
+    /** @type {import('../helpers/mail-fake').NoticeDetails} */ o,
+  ) => {
     sent.push({ an, type, ...o });
     return { success: true };
   },
@@ -51,6 +57,7 @@ test('mails on new accesses', { concurrency: 1 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;
   const P = process.pid,
     NAMES = [`zh_chef_${P}`, `zh_zwei_${P}`, `zh_nutzer_${P}`, `zh_neu_${P}`];
+  /** @param {string} name @param {boolean} admin */
   const account = async (name, admin) =>
     (
       await db.get(
@@ -72,6 +79,7 @@ test('mails on new accesses', { concurrency: 1 }, async t => {
     routes: { '/api/v2/auth': 'routes/auth.js' },
     t,
   }).base;
+  /** @param {string} method @param {string} route @param {unknown} body */
   const callFn = async (method, route, body) => {
     const r = await fetch(`${base}/api/v2/auth${route}`, {
       method: method,
@@ -82,7 +90,10 @@ test('mails on new accesses', { concurrency: 1 }, async t => {
     assert.equal(r.status, 200, `${route}: ${text}`);
     return JSON.parse(text);
   };
-  /** The mails go out on the side; wait briefly until they arrive. */
+  /** The mails go out on the side; wait briefly until they arrive.
+   * @param {string} type
+   * @param {number} count
+   */
   const mails = async (type, count) => {
     for (let i = 0; i < 60 && sent.filter(m => m.type === type).length < count; i++)
       await new Promise(r => setTimeout(r, 25));
@@ -188,6 +199,7 @@ test('mails on new accesses', { concurrency: 1 }, async t => {
   await t.test('own second factor set up and switched off', async () => {
     const zf = _req('src/factors/secondFactor.js');
     const { secret } = await callFn('POST', '/second-factor/setup', { password: PASS });
+    /** @param {number} offset */
     const code = offset => zf.hotp(zf.fromBase32(secret), zf.timeStep(Date.now()) + offset);
     await callFn('POST', '/second-factor/confirm', { code: code(0) });
     assert.deepEqual(

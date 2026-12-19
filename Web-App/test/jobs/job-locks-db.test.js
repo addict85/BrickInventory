@@ -23,7 +23,10 @@ async function dbReachable() {
   }
 }
 
-/** Hold a lock on its own connection — plays the second worker. */
+/** Hold a lock on its own connection — plays the second worker.
+ * @param {string} fremder
+ * @param {number} ns
+ */
 async function holdAs(fremder, ns) {
   const client = await db.pool.connect();
   const { rows } = await client.query('SELECT pg_try_advisory_lock($1, 0) AS ok', [ns]);

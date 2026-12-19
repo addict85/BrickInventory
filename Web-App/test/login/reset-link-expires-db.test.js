@@ -32,13 +32,17 @@ const ADMIN_HASH = 'hash-of-an-admin-set-password';
 
 test('reset links fall with password and address change', { concurrency: 1 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;
+  /** @type {string[]} */
   const names = [];
   t.after(async () => {
     await db.run('DELETE FROM users WHERE username = ANY($1)', [names]);
     await db.pool.end().catch(() => {});
   });
   const { base } = testServer(_req, { t });
-  /** An account with an open link; the change runs, then the link is redeemed. */
+  /** An account with an open link; the change runs, then the link is redeemed.
+   * @param {string} name
+   * @param {(uid: number) => Promise<unknown>} change
+   */
   const afterSwitch = async (name, change) => {
     names.push(name);
     await db.run('DELETE FROM users WHERE username = $1', [name]);
@@ -69,16 +73,20 @@ test('reset links fall with password and address change', { concurrency: 1 }, as
   await t.test('own password, admin reset, new address: the link falls', async () => {
     assert.deepEqual(
       [
-        await afterSwitch(`link_eigen_${p}`, uid => K.changeOwnPassword(uid, 'Eigenes-Neu-2026')),
+        await afterSwitch(`link_eigen_${p}`, (/** @type {number} */ uid) =>
+          K.changeOwnPassword(uid, 'Eigenes-Neu-2026'),
+        ),
         // The write the cleanup run does once an administrator's announced password is due.
-        await afterSwitch(`link_fremd_${p}`, async uid => assert.ok(await K.setPasswordHash(uid, ADMIN_HASH))),
-        await afterSwitch(`link_mail_${p}`, async uid => {
+        await afterSwitch(`link_fremd_${p}`, async (/** @type {number} */ uid) =>
+          assert.ok(await K.setPasswordHash(uid, ADMIN_HASH)),
+        ),
+        await afterSwitch(`link_mail_${p}`, async (/** @type {number} */ uid) => {
           await K.rememberEmailNew(uid, `neu_${p}@example.org`, tokenDigest(`mail${p}`), new Date(Date.now() + 60_000));
           assert.equal(
             !!(await require('../helpers/sources')
               .testArea('login')
               .verifyEmailToken(`mail${p}`)
-              .catch(() => null)),
+              .catch(() => /** @type {null} */ (null))),
             true,
           );
         }),
@@ -105,6 +113,7 @@ test('reset links fall with password and address change', { concurrency: 1 }, as
     const token = crypto.randomBytes(32).toString('hex');
     assert.ok(await K.setResetTokenIfFree(uid, tokenDigest(token), 60, 15));
     await db.run("DELETE FROM rate_limit_attempts WHERE key LIKE 'reset-password|%'");
+    /** @param {string} password */
     const put = password =>
       fetch(`${base}/api/v2/auth/reset-password`, {
         method: 'POST',

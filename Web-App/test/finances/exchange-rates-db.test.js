@@ -37,12 +37,16 @@ const SET = `7${process.pid}1-1`,
   PART = `wk${process.pid}`,
   COLOR = 4;
 
-/** A ZIP file with a CSV, as the ECB delivers it. */
+/** A ZIP file with a CSV, as the ECB delivers it.
+ * @param {string} name
+ * @param {string} content
+ */
 function zipWith(name, content) {
   return new Promise((ok, error) => {
-    const a = new ZipArchive(),
-      parts = [];
-    a.on('data', d => parts.push(d))
+    const a = new ZipArchive();
+    /** @type {Buffer[]} */
+    const parts = [];
+    a.on('data', (/** @type {Buffer} */ d) => parts.push(d))
       .on('end', () => ok(Buffer.concat(parts)))
       .on('error', error);
     a.append(content, { name });
@@ -59,10 +63,11 @@ const TAG = `<?xml version="1.0" encoding="UTF-8"?>
 test('exchange rates: fetch, conversion, fallback', { concurrency: 1 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;
 
+  /** @type {string[]} */
   const fetched = [];
   const srv = http
     .createServer((q, a) => {
-      fetched.push(q.url);
+      fetched.push(String(q.url));
       if ((q.url ?? '').endsWith('/eurofxref-hist.zip')) return a.end(zip);
       if ((q.url ?? '').endsWith('/eurofxref-daily.xml')) return a.end(TAG);
       a.statusCode = 404;
@@ -71,6 +76,7 @@ test('exchange rates: fetch, conversion, fallback', { concurrency: 1 }, async t 
     .listen(0);
   t.after(() => srv.close());
   const zip = await zipWith('eurofxref-hist.csv', HISTORY);
+  /** @param {string} url */
   const local = url =>
     fetch(`http://127.0.0.1:${portOf(srv)}${new URL(url).pathname}`).then(async r =>
       Buffer.from(await r.arrayBuffer()),
@@ -110,6 +116,7 @@ test('exchange rates: fetch, conversion, fallback', { concurrency: 1 }, async t 
                 VALUES ($1, 'N', 'CHF', 120, NOW()) ON CONFLICT DO NOTHING`,
     [SET],
   );
+  /** @param {number} quantity @param {number} price @param {string} currency @param {string} addedAt */
   const purchase = async (quantity, price, currency, addedAt) => {
     await record(db, uid, SET, quantity, { price, addedAt });
     await db.run(
@@ -128,7 +135,7 @@ test('exchange rates: fetch, conversion, fallback', { concurrency: 1 }, async t 
   await t.test('Set', async () => {
     const { gainAndLoss } = _req('src/finances/financeCalc.js');
     const pnl = await gainAndLoss(uid, [uid]);
-    const row = pnl.sets.find(s => s.set_number === SET);
+    const row = pnl.sets.find((/** @type {{ set_number: unknown }} */ s) => s.set_number === SET);
     assert.equal(row.purchase_price, (92.5 + 38) / 2, 'quantity-weighted over the converted prices');
     assert.equal(pnl.totals.converted_purchase_prices, 2);
     assert.equal(pnl.totals.foreign_currency_purchases, 1, 'XAU without a rate stays out');

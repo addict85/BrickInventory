@@ -113,7 +113,7 @@ test('migration 0109: condition and job kind', { concurrency: 1 }, async t => {
     const signedIn = require('../helpers/sources')
       .testServices()
       .jobQueue.registeredKinds()
-      .map(a => a.kind);
+      .map((/** @type {{ kind: unknown }} */ a) => a.kind);
     const inDb = (await db.all('SELECT type FROM job_types ORDER BY type')).map(row => row.type);
     assert.ok(signedIn.length > 15, `only ${signedIn.length} kinds registered`);
     assert.deepEqual(inDb, [...signedIn].sort());

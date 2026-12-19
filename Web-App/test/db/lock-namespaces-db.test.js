@@ -37,7 +37,7 @@ test('lock namespaces against a real database', async t => {
   }
 
   /** Hold a lock on an own connection (not from the pool: there are more
-   * namespaces than pool slots); returns the releaser. */
+   * namespaces than pool slots); returns the releaser. @param {number} ns */
   async function hold(ns, secondOne = 0) {
     const c = await db.ownConnection();
     const { rows } = await c.query('SELECT pg_try_advisory_lock($1, $2) AS ok', [ns, secondOne]);
@@ -48,7 +48,7 @@ test('lock namespaces against a real database', async t => {
     return () => c.end();
   }
 
-  /** Does a SECOND connection still get this lock? */
+  /** Does a SECOND connection still get this lock? @param {number} ns */
   async function stillFree(ns, secondOne = 0) {
     const c = await db.pool.connect();
     try {
@@ -143,6 +143,7 @@ test('lock namespaces against a real database', async t => {
     // first value this was exactly the lock of the image download for this set.
     const SET = '60511-1';
     const secondOne = (await db.get('SELECT hashtext($1) AS h', [SET])).h;
+    /** @type {Record<string, boolean>} */
     const free = {};
     await testContext('inventory').transact(
       async () => {

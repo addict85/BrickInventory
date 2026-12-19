@@ -33,6 +33,7 @@ const facts = {
   resolved: { household: ['eve'], invitations: 1, address: 'x@example.org' },
   cancelToken: 'c',
 };
+/** @param {import('../helpers/mail-fake').SentMail} m */
 const plain = m => `${m.subject}\n${m.text}\n${String(m.html).replace(/<[^>]+>/g, ' ')}`;
 
 test('English mails', { concurrency: 1 }, async t => {

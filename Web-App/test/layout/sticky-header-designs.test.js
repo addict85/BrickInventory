@@ -27,6 +27,7 @@ const DESIGNS = [
     .map(n => n.slice(0, -4)),
 ];
 
+/** @param {string} bin @param {string} dir @param {string} design */
 function measure(bin, dir, design) {
   const css = ['tokens.css', 'styles.css', ...fs.readdirSync(path.join(PUBLIC, 'themes')).map(n => `themes/${n}`)]
     .map(s => `<link rel="stylesheet" href="file://${path.join(PUBLIC, s)}">`)

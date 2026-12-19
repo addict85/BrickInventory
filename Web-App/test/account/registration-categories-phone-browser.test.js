@@ -27,11 +27,18 @@ const { startApp, sleep } = require('../helpers/app-browser');
 const { patternHousehold, holdsPart } = require('../helpers/inventory');
 const { buildAndRequire } = require('../helpers/sources');
 
+/** @param {string} sel */
 const klick = sel => `document.querySelector(${JSON.stringify(sel)})?.click(); true`;
+/** @param {string} sel */
 const text = sel => `(document.querySelector(${JSON.stringify(sel)})?.textContent || '').replace(/\\s+/g, ' ').trim()`;
 const open = `getComputedStyle(document.getElementById('confirm-modal')).display !== 'none'`;
+/** @param {string} sel */
 const rect = sel => `(() => { const r = document.querySelector(${JSON.stringify(sel)})?.getBoundingClientRect();
   return r ? { l: Math.round(r.left), r: Math.round(r.right), o: Math.round(r.top), u: Math.round(r.bottom), b: Math.round(r.width) } : null; })()`;
+/**
+ * @param {{ l: number; r: number; o: number; u: number; }} a
+ * @param {{ l: number; r: number; o: number; u: number; }} b
+ */
 const cut = (a, b) => a.l < b.r && b.l < a.r && a.o < b.u && b.o < a.u;
 
 test('registration, categories, phone, terms', { timeout: 300_000 }, async t => {
@@ -68,6 +75,7 @@ test('registration, categories, phone, terms', { timeout: 300_000 }, async t => 
     "SELECT key, value FROM global_settings WHERE key IN ('smtp_host', 'smtp_user', 'registration_enabled')",
   );
   await db.run("DELETE FROM global_settings WHERE key IN ('smtp_host', 'smtp_user', 'registration_enabled')");
+  /** @param {string} path */
   const geh = async path => {
     await b.evaluate(`location.hash = '#/${path}'; true`);
     await sleep(400);
@@ -76,8 +84,10 @@ test('registration, categories, phone, terms', { timeout: 300_000 }, async t => 
     await b.evaluate(klick('#cd-cancel'));
     await until(`!(${open})`, 'Dialog zu');
   };
+  /** @param {number} width @param {number} height */
   const phone = (width, height) =>
     b.tab('Emulation.setDeviceMetricsOverride', { width: width, height: height, deviceScaleFactor: 1, mobile: true });
+  /** @param {string} percentValue */
   const font = percentValue => b.evaluate(`document.documentElement.style.fontSize = '${percentValue}'; true`);
 
   await phone(390, 844);

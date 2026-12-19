@@ -31,7 +31,9 @@ const { newPool } = _req('src/account/credentials/bcryptPool.js');
 const bcrypt = require(path.join(ROOT, 'node_modules', 'bcryptjs'));
 
 /** Share of the time the main thread's event loop was busy (not waiting) while `work` ran. Load
- *  elsewhere on the machine stretches both phases alike, unlike a delay measured in milliseconds. */
+ *  elsewhere on the machine stretches both phases alike, unlike a delay measured in milliseconds.
+ * @param {() => Promise<unknown>} work
+ */
 async function busyShare(work) {
   const before = performance.eventLoopUtilization();
   await work();
@@ -54,6 +56,7 @@ test('the main thread stays responsive', async t => {
   t.after(() => pool.finish());
   const hash = bcrypt.hashSync('Geheim-2026', 12);
   await pool.compare('aufwaermen', hash);
+  /** @param {(pw: string, hash: string) => Promise<boolean>} f */
   const four = f => Promise.all([1, 2, 3, 4].map(() => f('Geheim-2026', hash)));
   const inMainThread = await busyShare(() => four(bcrypt.compare));
   const inPool = await busyShare(() => four(pool.compare));
@@ -108,6 +111,7 @@ test('the number of workers is capped', () => {
   assert.throws(() => loadConfig({ BCRYPT_WORKERS: '0' }), /BCRYPT_WORKERS="0"/, 'an invalid value stops the startup');
 
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cgroup-'));
+  /** @param {string} f @param {string} content */
   const t = (f, content) => {
     fs.mkdirSync(path.dirname(path.join(root, f)), { recursive: true });
     fs.writeFileSync(path.join(root, f), content);

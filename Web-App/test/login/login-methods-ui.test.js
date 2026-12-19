@@ -18,12 +18,14 @@ const assert = require('node:assert/strict');
 const { openUi, waitFor } = require('../helpers/ui');
 
 // jsdom knows no passkeys; this way the form sees a browser that can do them.
+/** @param {import('../helpers/ui').UiWindow} w */
 const withPasskeys = w => {
   w.PublicKeyCredential = () => {};
   Object.defineProperty(w, 'isSecureContext', { value: true });
   Object.defineProperty(w.navigator, 'credentials', { value: {} });
 };
 
+/** @param {Record<string, boolean>} status */
 async function mask(status) {
   const o = await openUi({ '/v2/auth/registration-status': status }, { loggedIn: false, before: withPasskeys });
   await waitFor(() => o.calls.some(a => a.url.includes('registration-status')));

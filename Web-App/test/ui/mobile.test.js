@@ -17,7 +17,9 @@ const SRC = require('esbuild').buildSync({
   logLevel: 'error',
 }).outputFiles[0].text;
 
-/** Fresh document with mobile.js loaded. */
+/** Fresh document with mobile.js loaded.
+ * @param {string} bodyHtml
+ */
 function boot(bodyHtml) {
   const dom = new JSDOM(`<!doctype html><html><body>${bodyHtml || ''}</body></html>`, { runScripts: 'outside-only' });
   dom.window.eval(SRC);

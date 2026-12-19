@@ -18,7 +18,7 @@ const { DECLARED_KINDS } = _req('startup/wiring.js');
 test('exactly what is declared is registered', () => {
   const registered = testServices()
     .jobQueue.registeredKinds()
-    .map(a => a.kind)
+    .map((/** @type {{ kind: unknown }} */ a) => a.kind)
     .sort();
   assert.ok(registered.length > 15, `only ${registered.length} kinds registered — does the wiring still work?`);
   assert.deepEqual(registered, Object.keys(DECLARED_KINDS).sort());
@@ -27,7 +27,7 @@ test('exactly what is declared is registered', () => {
 test('the Brickset resubmission registers its kind with payload, the run is provided by the catalog', async () => {
   const brickset = testServices()
     .jobQueue.registeredKinds()
-    .find(a => a.kind === 'brickset');
+    .find((/** @type {{ kind: string; }} */ a) => a.kind === 'brickset');
   assert.ok(brickset?.exclusive, 'brickset is registered as exclusive');
   assert.equal(brickset.payload.safeParse({ set_number: '10001-1', versuch: 2 }).success, true);
   assert.equal(brickset.payload.safeParse({ set_number: '' }).success, false);

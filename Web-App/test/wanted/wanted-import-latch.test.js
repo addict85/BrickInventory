@@ -22,31 +22,50 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { openUi, waitFor } = require('../helpers/ui');
 
-const REPORT = { success: true, preview: true, parsed: 1, items: [], created: 0, topped_up: 0, failed: 0 };
+const REPORT = {
+  success: true,
+  preview: true,
+  parsed: 1,
+  items: /** @type {unknown[]} */ ([]),
+  created: 0,
+  topped_up: 0,
+  failed: 0,
+};
 
-/** Opens the UI; requests to the XML import are answered by `antwort(nr)` (promise of a Response). */
+/** Opens the UI; requests to the XML import are answered by `antwort(nr)` (promise of a Response).
+ * @param {(nr: number) => Promise<unknown>} response
+ */
 async function withImport(response) {
   const o = await openUi();
+  /** @type {string[]} */
   const importList = [];
   const before = o.w.fetch;
-  o.w.fetch = (url, opt) => {
+  o.w.fetch = (/** @type {string} */ url, /** @type {RequestInit} */ opt) => {
     if (!String(url).includes('/wanted-list/import/xml')) return before(url, opt);
     importList.push(String(url));
     return response(importList.length);
   };
+  /** @param {string} name */
   const choose = name => {
     const field = o.d.getElementById('wanted-xml-part');
     Object.defineProperty(field, 'files', { configurable: true, value: [new o.w.File(['<INVENTORY/>'], name)] });
     field.dispatchEvent(new o.w.Event('change', { bubbles: true }));
   };
+  /** @param {string} id */
   const button = id => o.d.getElementById(id);
   return { ...o, importList, choose, button };
 }
 
-const asJson = d => ({ ok: true, status: 200, headers: { get: () => 'application/json' }, json: async () => d });
+const asJson = (/** @type {unknown} */ d) => ({
+  ok: true,
+  status: 200,
+  headers: { get: () => 'application/json' },
+  json: async () => d,
+});
 
 test('a second click starts no second run, a new file is rejected', async () => {
-  let release;
+  /** @type {() => void} */
+  let release = () => {};
   const { w, d, importList, choose, button } = await withImport(
     () =>
       new Promise(r => {
@@ -112,6 +131,8 @@ test('the progress arrives piece by piece and fills the bar', async () => {
     `${JSON.stringify({ progress: { phase: 'rebrickable', done: 1, total: 4 } })}\n{"success":true,"preview":tr`,
     `ue,"parsed":7,"items":[]}\n`,
   ];
+  /** @type {(value: any) => void} */
+  /** @type {((v?: unknown) => void) | undefined} */
   let next;
   const { w, d, importList, choose } = await withImport(async () => ({
     ok: true,
@@ -146,7 +167,7 @@ test('the progress arrives piece by piece and fills the bar', async () => {
     assert.equal(box.hidden, false);
     assert.equal(wrap.getAttribute('aria-valuenow'), '25');
     assert.match(d.getElementById('wanted-xml-progress-text').textContent, /1.*4/);
-    next();
+    /** @type {(v?: unknown) => void} */ (next)();
     assert.ok(
       await waitFor(() => /7/.test(d.getElementById('wanted-xml-report').textContent)),
       `The report over two pieces does not arrive: ${d.getElementById('wanted-xml-report').textContent}`,

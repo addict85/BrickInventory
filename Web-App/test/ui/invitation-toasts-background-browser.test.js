@@ -35,7 +35,9 @@ const { patternHousehold, holdsSet } = require('../helpers/inventory');
 const { buildAndRequire } = require('../helpers/sources');
 const { LAYOUT } = require('../helpers/layout-measurement');
 
+/** @param {string} sel */
 const klick = sel => `document.querySelector(${JSON.stringify(sel)})?.click(); true`;
+/** @param {string} sel */
 const text = sel => `(document.querySelector(${JSON.stringify(sel)})?.textContent || '').replace(/\\s+/g, ' ').trim()`;
 const open = `getComputedStyle(document.getElementById('confirm-modal')).display !== 'none'`;
 const stepUpOpen = `document.getElementById('stepup-modal').classList.contains('open')`;
@@ -55,6 +57,7 @@ test('invitation, toasts, background jobs, price status', { timeout: 280_000 }, 
   await settle();
   buildAndRequire();
   const household = require('../helpers/sources').testServices().household;
+  /** @param {string} path */
   const geh = async path => {
     await b.evaluate(`location.hash = '#/${path}'; true`);
     await sleep(300);
@@ -184,6 +187,7 @@ test('invitation, toasts, background jobs, price status', { timeout: 280_000 }, 
   await t.test('price missing without BrickLink access: grey, the reason under the value card', async () => {
     const count = `({ rot: document.querySelectorAll('#fin-tbl tbody .pst-err').length, grau: document.querySelectorAll('#fin-tbl [data-fin-kind="sets"] tbody .pst-empty').length })`;
     // The table of the previous visit is still there for a moment; wait until it marks all held sets.
+    /** @param {number} sets */
     const chars = async sets => {
       await geh('sammlung');
       await geh('finanzen');
@@ -221,7 +225,7 @@ test('invitation, toasts, background jobs, price status', { timeout: 280_000 }, 
       'Kaufpreislinie',
       200,
     );
-    const findings = (await b.evaluate(LAYOUT(true))).filter(f => /Diagramm/.test(f));
+    const findings = (await b.evaluate(LAYOUT(true))).filter((/** @type {string} */ f) => /Diagramm/.test(f));
     assert.deepEqual(findings, []);
     assert.doesNotMatch(
       await b.evaluate(text('#portfolio-chart .cost-basis-line')),
@@ -238,6 +242,7 @@ test('invitation, toasts, background jobs, price status', { timeout: 280_000 }, 
       return { breit: Math.round(k.getBoundingClientRect().width), text: k.querySelector('span').checkVisibility(), name: k.getAttribute('aria-label') }; })()`;
     // Under load scroll event and recomputation come late: the wait is for
     // the state (at most 5 s), checked afterwards — a fixed pause tipped over.
+    /** @param {string} condition */
     const sobald = async condition => {
       for (
         let i = 0;

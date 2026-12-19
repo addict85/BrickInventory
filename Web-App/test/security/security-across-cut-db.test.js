@@ -117,13 +117,18 @@ test('security across the board', { concurrency: 1, timeout: 180_000 }, async t 
     if (srv.exitCode === null && srv.signalCode === null) srv.kill('SIGKILL');
   });
   const basis = `http://127.0.0.1:${port}`;
-  for (let i = 0; i < 240 && (await fetch(`${basis}/api/v2/health/live`).catch(() => null)) === null; i++)
+  for (
+    let i = 0;
+    i < 240 && (await fetch(`${basis}/api/v2/health/live`).catch(() => /** @type {null} */ (null))) === null;
+    i++
+  )
     await sleep(250);
 
   await t.test('every response carries the security headers', async () => {
     for (const path of ['/', '/api/v2/health/live', '/api/v2/gibt-es-nicht']) {
       const r = await fetch(basis + path);
       await r.arrayBuffer();
+      /** @param {string} n */
       const k = n => r.headers.get(n);
       assert.equal(k('x-powered-by'), null, path);
       assert.match(k('content-security-policy'), /script-src 'self';/, path);
@@ -205,6 +210,7 @@ test('security across the board', { concurrency: 1, timeout: 180_000 }, async t 
 
   await t.test('a taken address responds like a new one', async () => {
     const { base } = testServer(_req, { t });
+    /** @param {string} username @param {string} email */
     const register = (username, email) =>
       fetch(`${base}/api/v2/auth/register`, {
         method: 'POST',
@@ -222,6 +228,7 @@ test('security across the board', { concurrency: 1, timeout: 180_000 }, async t 
   await t.test('a taken name responds like a new one, the address learns of it by mail', async () => {
     const { base } = testServer(_req, { t });
     await db.run("DELETE FROM rate_limit_attempts WHERE key LIKE 'register|%'");
+    /** @param {string} username @param {string} email */
     const register = (username, email) =>
       fetch(`${base}/api/v2/auth/register`, {
         method: 'POST',
@@ -251,6 +258,7 @@ test('security across the board', { concurrency: 1, timeout: 180_000 }, async t 
        ON CONFLICT (key) DO UPDATE SET count = 10, first_at = NOW()`,
     );
     sub.after(() => db.run("DELETE FROM rate_limit_attempts WHERE key = 'name-taken-mail|all'"));
+    /** @param {string} username @param {string} email */
     const register = (username, email) =>
       fetch(`${base}/api/v2/auth/register`, {
         method: 'POST',
@@ -280,6 +288,7 @@ test('security across the board', { concurrency: 1, timeout: 180_000 }, async t 
     });
     const fresh = `still_${process.pid}`;
     try {
+      /** @param {string} username @param {string} email */
       const timed = async (username, email) => {
         const started = Date.now();
         const r = await fetch(`${base}/api/v2/auth/register`, {
@@ -304,6 +313,7 @@ test('security across the board', { concurrency: 1, timeout: 180_000 }, async t 
   await t.test('a +tag is the same mailbox for the brake per target address', async () => {
     const { base } = testServer(_req, { t });
     await db.run("DELETE FROM rate_limit_attempts WHERE key LIKE 'register|%' OR key LIKE 'register-ziel|%'");
+    /** @param {string} email */
     const register = email =>
       fetch(`${base}/api/v2/auth/register`, {
         method: 'POST',

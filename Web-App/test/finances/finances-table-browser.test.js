@@ -59,6 +59,7 @@ test('finance table can be recalculated and without wrapping in the header', {
   const { b, until, settle } = app;
   // Startup loads settings and prices afterwards; only then is the state fixed.
   await settle();
+  /** @param {number} w */
   const size = async w => {
     await b.tab('Emulation.setDeviceMetricsOverride', { width: w, height: 900, deviceScaleFactor: 1, mobile: false });
     await sleep(300);
@@ -76,15 +77,15 @@ test('finance table can be recalculated and without wrapping in the header', {
                sum: num(tab.querySelector('tfoot .fin-footer-value').textContent) }; })()`);
     assert.ok(m.column > 0, 'Column „Einstand“ is missing');
     assert.deepEqual(
-      m.lines.slice().sort((a, b) => a - b),
+      m.lines.slice().sort((/** @type {number} */ a, /** @type {number} */ b) => a - b),
       [50, 200],
     );
     assert.equal(
-      m.lines.reduce((a, b) => a + b, 0),
+      m.lines.reduce((/** @type {number} */ a, /** @type {number} */ b) => a + b, 0),
       m.sum,
     );
     assert.ok(
-      m.per.some(j => /^je .*100[.,]00/.test(j)),
+      m.per.some((/** @type {string} */ j) => /^je .*100[.,]00/.test(j)),
       `Unit price is missing: ${JSON.stringify(m.per)}`,
     );
   });
@@ -93,7 +94,7 @@ test('finance table can be recalculated and without wrapping in the header', {
     const heads = await b.evaluate(`[...document.querySelectorAll('[data-fin-kind="sets"] thead abbr')].map(a =>
       ({ short: a.textContent.trim(), title: a.title, spoken: a.nextElementSibling?.classList.contains('vh') ? a.nextElementSibling.textContent : '' }))`);
     assert.deepEqual(
-      heads.map(h => [h.short, h.title, h.spoken]),
+      heads.map((/** @type {{ short: string, title: string, spoken: string }} */ h) => [h.short, h.title, h.spoken]),
       [
         ['G/V', 'Gewinn / Verlust', 'Gewinn / Verlust'],
         ['Stand', 'Preisstatus', 'Preisstatus'],

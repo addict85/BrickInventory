@@ -36,6 +36,7 @@ function runPermissions(o = {}) {
     fs.mkdirSync(path.join(app, 'keys'), { recursive: true });
     fs.mkdirSync(bin);
     if (o.marker !== undefined) fs.writeFileSync(path.join(app, 'data', '.eigentuemer'), o.marker);
+    /** @param {string} name @param {string} body */
     const stub = (name, body) =>
       fs.writeFileSync(path.join(bin, name), `#!/bin/sh\necho "+ ${name} $*" >> '${log}'\n${body}\n`, { mode: 0o755 });
     stub('id', o.root ? 'echo 0' : 'echo 4242');
@@ -49,6 +50,7 @@ function runPermissions(o = {}) {
         *-exec*) ${o.failRepair ? 'exit 1' : ':'};; esac`,
     );
     stub('su-exec', o.failSu ? 'exit 1' : '');
+    /** @param {string} name */
     const script = name =>
       fs.writeFileSync(
         path.join(app, name),
@@ -214,6 +216,7 @@ function runWhole(t, prepare, env = {}) {
   const chownLog = path.join(folder, 'chown.log');
   fs.mkdirSync(data, { recursive: true });
   fs.mkdirSync(bin);
+  /** @param {string} name @param {string} body */
   const stub = (name, body) => fs.writeFileSync(path.join(bin, name), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
   stub('id', 'echo 424242');
   stub('su-exec', 'shift\nexec "$@"');
@@ -287,6 +290,7 @@ test('what the service created and uploaded only it reads', t => {
     fs.chmodSync(path.dirname(previous), 0o755);
   });
   assert.equal(r.status, 0, r.stderr);
+  /** @param {string} p */
   const rights = p => (fs.statSync(p).mode & 0o777).toString(8);
   assert.deepEqual(
     [rights(path.join(r.data, 'images', 'sets')), rights(previous), rights(path.dirname(previous))],

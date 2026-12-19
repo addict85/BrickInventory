@@ -65,15 +65,16 @@ async function workbench() {
   /**
    * Staged IntersectionObserver — jsdom has none.
    */
+  /** @type {number[]} */
   const observed = [];
   let visiblePages = new Set([1, 2]);
   w.IntersectionObserver = class {
-    constructor(cb) {
+    constructor(/** @type {(entries: { target: Element, isIntersecting: boolean }[]) => void} */ cb) {
       this.cb = cb;
       this.targets = new Set();
     }
-    observe(el) {
-      const n = parseInt(el.dataset.page, 10);
+    observe(/** @type {HTMLElement} */ el) {
+      const n = parseInt(String(el.dataset.page), 10);
       this.targets.add(el);
       observed.push(n);
       // disconnect() cancels the registration, a later observe() applies again
@@ -92,25 +93,29 @@ async function workbench() {
   // Staged PDF.js. `anhalten` lets render jobs hang until they are
   // explicitly released — this way the case can be built in which
   // zooming happens during a running render.
+  /** @type {{ free: (value?: unknown) => void, width: number }[]} */
   const openRender = [];
+  /** @type {{ isEvalSupported?: boolean, enableScripting?: boolean }[]} */
   const options = [];
+  /** @type {unknown[]} */
   const backgrounds = [];
   let pause = false;
   w.pdfjsLib = {
-    getDocument(o) {
+    getDocument(/** @type {{ isEvalSupported?: boolean, enableScripting?: boolean }} */ o) {
       options.push(o);
       return {
         promise: Promise.resolve({
           numPages: PAGES,
           getPage() {
             return Promise.resolve({
-              getViewport({ scale }) {
+              getViewport(/** @type {{ scale: number }} */ { scale }) {
                 return { width: PAGE_W * scale, height: PAGE_H * scale };
               },
-              render({ viewport, background }) {
+              render(/** @type {{ viewport: { width: number }, background: unknown }} */ { viewport, background }) {
                 backgrounds.push(background);
                 if (!pause) return { promise: Promise.resolve(), cancel() {} };
-                let free;
+                /** @type {(value?: unknown) => void} */
+                let free = () => {};
                 const p = new Promise(r => {
                   free = r;
                 });
@@ -146,10 +151,10 @@ async function workbench() {
     openRender,
     options,
     backgrounds,
-    set pause(v) {
+    set pause(/** @type {boolean} */ v) {
       pause = v;
     },
-    set visible(v) {
+    set visible(/** @type {Iterable<number>} */ v) {
       visiblePages = new Set(v);
     },
     factor: () => parseFloat(w.document.getElementById('pdf-viewer-zoom').textContent) / 100,
@@ -294,6 +299,7 @@ test('zoom in the PDF viewer', async t => {
 
   await t.test('Ctrl + wheel zooms, the wheel alone does not', async () => {
     const b = await workbench();
+    /** @param {boolean} ctrl */
     const rad = ctrl =>
       b.container.dispatchEvent(
         new b.w.WheelEvent('wheel', {

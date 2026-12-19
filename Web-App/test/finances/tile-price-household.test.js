@@ -14,7 +14,15 @@ const assert = require('node:assert/strict');
 
 const _req = require('../helpers/sources').buildAndRequire();
 const { tileValues } = _req('src/finances/setValue.js');
-const tile = (lines, nr) => tileValues(lines.map(row => ({ purchase_price: null, pnl_pct: null, ...row }))).get(nr);
+/** @param {object[]} lines @param {string} nr */
+const tile = (lines, nr) =>
+  tileValues(
+    lines.map(row => ({
+      purchase_price: /** @type {number | null} */ (null),
+      pnl_pct: /** @type {number | null} */ (null),
+      ...row,
+    })),
+  ).get(nr);
 
 test('several owners: the tile price is weighted by quantity', () => {
   // The measured case without acquisition rows: two accounts, one set, 600 and 100.

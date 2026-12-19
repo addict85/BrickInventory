@@ -41,6 +41,7 @@ process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:t
 
 // Intercept download and downscaling — what counts here is HOW OFTEN and WHEN they
 // are called, not what they do.
+/** @type {number[]} */
 const loadTimes = [];
 /**
  * Switch for the intercepted download.
@@ -50,7 +51,7 @@ let loadFailsFail = false;
 const { buildAndRequire, testData, testImageWorker } = require('../helpers/sources');
 const _req = buildAndRequire();
 testImageWorker(null, {
-  loadSetImage: async (_u, sn) => {
+  loadSetImage: async (/** @type {unknown} */ _u, /** @type {string} */ sn) => {
     // The failure also counts as a request: the round trip to the CDN has
     // taken place, and exactly that is what the quota is about.
     loadTimes.push(Date.now());
@@ -68,8 +69,11 @@ const { SET_IMAGES_DIR } = _req('src/infra/appPaths.js');
 /** Batch size and cap from the module — the test repeats no number. */
 const { BATCH, PASS_MAX_NOTES: DECKEL } = IQ;
 
+/** @type {string[]} */
 const created = [];
-/** Put image AND preview in place — the job has nothing to do for this note. */
+/** Put image AND preview in place — the job has nothing to do for this note.
+ * @param {string} sn
+ */
 function finishedImage(sn) {
   for (const f of [`${sn}.jpg`, `${sn}_thumb.jpg`]) {
     const p = path.join(SET_IMAGES_DIR, f);
@@ -77,6 +81,7 @@ function finishedImage(sn) {
     created.push(p);
   }
 }
+/** @param {string} p */
 const open = async p =>
   (await db.get(`SELECT COUNT(*)::int c FROM image_wanted WHERE set_number LIKE $1`, [p + '%'])).c;
 /**
@@ -85,6 +90,9 @@ const open = async p =>
  * The batch fetches `ORDER BY requested_at ASC`. If a single INSERT for
  * all rows enters the same NOW(), the order is arbitrary — and a test
  * that targets batch boundaries then measures chance.
+ * @param {string} prefix
+ * @param {number} from
+ * @param {number} until
  */
 const enqueue = async (prefix, from, until) => {
   await db.run(

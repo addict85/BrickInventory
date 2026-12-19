@@ -39,7 +39,9 @@ const DESIGNS = ['classic', 'brick', 'werkbank', 'farbfaecher', 'noppe', 'hochgl
 
 const { chrome } = require('../helpers/app-browser');
 
-/** The building blocks as they appear in collection and finances; `n` is the prefix of the name. */
+/** The building blocks as they appear in collection and finances; `n` is the prefix of the name.
+ * @param {string} n
+ */
 function section(n) {
   return `
   <div class="tw"><table class="dt dt-fin"><thead><tr><th data-k="${n}: Tabellenkopf">Einstand</th></tr></thead><tbody><tr>
@@ -133,7 +135,9 @@ test('contrast in all themes, light and dark', t => {
   const values = JSON.parse((m[1] ?? '').replace(/&quot;/g, '"'));
   assert.equal(values.length, 11 * 40, `${values.length} measurements — is a design or a building block missing?`);
   assert.deepEqual(
-    values.filter(k => k.wert < 4.5).map(k => `${k.name} ${k.wert}:1`),
+    values
+      .filter((/** @type {{ wert: number; }} */ k) => k.wert < 4.5)
+      .map((/** @type {{ name: unknown, wert: unknown }} */ k) => `${k.name} ${k.wert}:1`),
     [],
   );
 });

@@ -89,7 +89,9 @@ test('first start via db/base.sql', { concurrency: 1, timeout: 180_000 }, async 
       .readdirSync(path.join(ROOT, 'db/migrations'))
       .filter(f => f.endsWith('.sql'))
       .sort();
-    const applied = (await db.all('SELECT name FROM schema_migrations')).map(r => r.name);
+    const applied = (await db.all('SELECT name FROM schema_migrations')).map(
+      (/** @type {{ name: unknown }} */ r) => r.name,
+    );
     assert.deepEqual(
       files.filter(f => !applied.includes(f)),
       [],
@@ -169,7 +171,9 @@ test('db/base.sql is generated, not written', { concurrency: 1, timeout: 180_000
 
   // Files before MINIMUM_VERSION may be cut off (docs/ops/MIGRATIONS.md); the base still lists them.
   await t.test('the base names a gapless sequence of existing migrations', async () => {
-    const inBasis = (await c.query('SELECT name FROM schema_migrations ORDER BY name')).rows.map(r => r.name);
+    const inBasis = (await c.query('SELECT name FROM schema_migrations ORDER BY name')).rows.map(
+      (/** @type {{ name: unknown }} */ r) => r.name,
+    );
     const files = fs
       .readdirSync(path.join(ROOT, 'db/migrations'))
       .filter(f => f.endsWith('.sql'))
@@ -177,11 +181,11 @@ test('db/base.sql is generated, not written', { concurrency: 1, timeout: 180_000
     const { MINIMUM_VERSION } = _req('db/schemaStart.js');
     assert.ok(inBasis.length > 50, `only ${inBasis.length} migrations in the base`);
     assert.ok(inBasis.includes(MINIMUM_VERSION), `the base does not reach the cut-off ${MINIMUM_VERSION}`);
-    const kept = inBasis.filter(n => files.includes(n));
+    const kept = inBasis.filter((/** @type {string} */ n) => files.includes(n));
     assert.deepEqual(kept, files.slice(0, kept.length), 'The base is an image of the first N migration files');
-    const cut = inBasis.filter(n => !files.includes(n));
+    const cut = inBasis.filter((/** @type {string} */ n) => !files.includes(n));
     assert.deepEqual(
-      cut.filter(n => n >= MINIMUM_VERSION),
+      cut.filter((/** @type {number} */ n) => n >= MINIMUM_VERSION),
       [],
       'only files before the cut-off may be removed',
     );

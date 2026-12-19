@@ -82,7 +82,8 @@ test('setup wizard only above an empty collection', { concurrency: 1, timeout: 3
     );
     assert.ok(layers.length >= 3, `Testdaten: ${layers}`);
     assert.ok(
-      layers[0] === 2 && layers.every((e, i) => i === 0 || e <= layers[i - 1] + 1),
+      layers[0] === 2 &&
+        layers.every((/** @type {number} */ e, /** @type {number} */ i) => i === 0 || e <= layers[i - 1] + 1),
       `headings in the wizard: ${layers}`,
     );
   });

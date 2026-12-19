@@ -27,7 +27,9 @@ const { spawnSync } = require('node:child_process');
 const ROOT = path.join(__dirname, '..', '..');
 const randomKey = () => crypto.randomBytes(32).toString('base64');
 
-/** A sandbox for /app: `keys` and `schluessel` only exist where a test mounts them. */
+/** A sandbox for /app: `keys` and `schluessel` only exist where a test mounts them.
+ * @param {import('node:test').TestContext} t
+ */
 function sandbox(t, { keys = true, legacy = false, data = false } = {}) {
   const app = fs.mkdtempSync(path.join(os.tmpdir(), 'key-rename-'));
   t.after(() => fs.rmSync(app, { recursive: true, force: true }));
@@ -51,7 +53,7 @@ function sandbox(t, { keys = true, legacy = false, data = false } = {}) {
         ...env,
       },
     });
-  const at = (...p) => path.join(app, ...p);
+  const at = (/** @type {string[]} */ ...p) => path.join(app, ...p);
   return { app, run, at };
 }
 

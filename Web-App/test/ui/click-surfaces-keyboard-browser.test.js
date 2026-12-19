@@ -21,9 +21,13 @@ const assert = require('node:assert/strict');
 const { startApp } = require('../helpers/app-browser');
 const { patternHousehold } = require('../helpers/inventory');
 
+/** @param {string} sel */
 const klick = sel => `document.querySelector(${JSON.stringify(sel)})?.click(); true`;
+/** @param {string} r */
 const switchTab = r => klick(`.ntab[data-tab="${r}"]`);
+/** @param {string} s */
 const view = s => klick(`.more-item[data-more-id="${s}"]`);
+/** @param {string} id @param {string} value */
 const viewName = (id, value) => klick(`[data-click="chooseView"][data-arg="${id}"][data-arg2="${value}"]`);
 
 const PAGES = [

@@ -31,20 +31,24 @@ const SET = '99902-1';
 const FIG = 'fig-990001';
 
 /** Rebrickable as the test wants it: set parts, minifigs and BrickLink numbers per set or number;
- * every question lands in `calls` (`parts:<set>`, `figs:<set>`, `nums:<a,b>`). */
+ * every question lands in `calls` (`parts:<set>`, `figs:<set>`, `nums:<a,b>`).
+ * @param {import('node:test').TestContext} t
+ * @param {{ parts?: Record<string, unknown[]>, figs?: Record<string, unknown[]>, bl?: Record<string, string | null> }} [o]
+ */
 function rebrickable(t, { parts = {}, figs = {}, bl = {} } = {}) {
+  /** @type {string[]} */
   const calls = [];
   testSources(t, {
     getRbKey: async () => 'test-key',
-    setParts: async function* (n) {
+    setParts: async function* (/** @type {string} */ n) {
       calls.push(`parts:${n}`);
       yield* parts[n] ?? [];
     },
-    setMinifigs: async n => {
+    setMinifigs: async (/** @type {string} */ n) => {
       calls.push(`figs:${n}`);
       return figs[n] ?? [];
     },
-    partsByNumbers: async function* (numbers) {
+    partsByNumbers: async function* (/** @type {string[]} */ numbers) {
       calls.push(`nums:${numbers.join(',')}`);
       const known = numbers.filter(pn => pn in bl);
       yield { asked: numbers, parts: known.map(pn => ({ partNumber: pn, blNumber: bl[pn] })) };
@@ -53,6 +57,9 @@ function rebrickable(t, { parts = {}, figs = {}, bl = {} } = {}) {
   return calls;
 }
 
+/** @param {string} num @param {string} name @param {unknown} color
+ * @param {{ img?: string, bl?: unknown, quantity?: number }} [o]
+ */
 const partOf = (num, name, color, o = {}) => ({
   part: { part_num: num, name, part_img_url: o.img ?? null, external_ids: o.bl ? { BrickLink: [o.bl] } : {} },
   color,
@@ -92,7 +99,7 @@ test('parts enrichment from Rebrickable', { concurrency: 1 }, async t => {
 
   await t.test('without an API key nothing is asked and nothing written', async t2 => {
     const calls = rebrickable(t2);
-    testSources(t2, { getRbKey: async () => null });
+    testSources(t2, { getRbKey: async () => /** @type {null} */ (null) });
     await d.catalogSync.enrichSetParts(SET);
     assert.deepEqual(calls, []);
     assert.equal((await db.get('SELECT COUNT(*)::int AS n FROM set_parts WHERE set_number = $1', [SET])).n, 0);

@@ -27,6 +27,7 @@ const v2 = Buffer.from(
     32,
   ),
 );
+/** @param {string} plain @param {string} k @param {number} len */
 function withRecentlyTag(plain, k, len) {
   const iv = crypto.randomBytes(12);
   const c = crypto.createCipheriv('aes-256-gcm', v2, iv, { authTagLength: len });

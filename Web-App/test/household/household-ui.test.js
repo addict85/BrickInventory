@@ -20,6 +20,7 @@ const { openUi, switchTab, view: viewOf, waitFor, tick } = require('../helpers/u
 const ANNA = { id: 1, username: 'anna', is_self: true, depth: 0 };
 const BEN = { id: 7, username: 'ben', is_self: false, depth: 1 };
 const HOUSEHOLD = { '/v2/sets/household-members': { success: true, members: [ANNA, BEN] } };
+/** @param {import('../helpers/ui').UiDocument} d @param {string} id */
 const shown = (d, id) => !d.getElementById(id)?.hidden;
 const OWNER_BOXES = ['add-owner', 'ap-owner', 'af-owner', 'cat-m-owner'];
 const SCOPES = ['scope-gallery', 'scope-parts', 'scope-minifigs', 'scope-finance', 'scope-wanted'];
@@ -82,6 +83,7 @@ test('account selection and account filter only in the household', async () => {
 });
 
 test('owner badge only for another account', async () => {
+  /** @param {string} sn @param {{ id: number; username: string; }} owner */
   const tile = (sn, owner) => ({ set_number: sn, name: sn, year: 2020, quantity: 1, owners: [owner] });
   const { w, d } = await openUi({
     ...HOUSEHOLD,
@@ -93,6 +95,7 @@ test('owner badge only for another account', async () => {
     },
   });
   try {
+    /** @param {string} sn */
     const badges = sn =>
       [
         ...(d.querySelector(`#gallery [data-price-for="${sn}"]`)?.closest('.sc')?.querySelectorAll('.owner-badge') ??
@@ -108,6 +111,7 @@ test('owner badge only for another account', async () => {
 
 test('the account filter applies per view, is sent along and reloads only its view', async () => {
   const { w, d, calls, settle } = await openUi(HOUSEHOLD);
+  /** @param {string} view @param {string} value */
   const pick = async (view, value) => {
     const el = d.getElementById(`scope-${view}`);
     el.value = value;
@@ -117,6 +121,7 @@ test('the account filter applies per view, is sent along and reloads only its vi
     await settle();
     return calls.slice(from).map(a => a.url.replace(/^https?:\/\/[^/]+/, '').replace(/^\/api/, ''));
   };
+  /** @param {string[]} urls */
   const paths = urls => [...new Set(urls.map(u => u.split('?')[0]))].sort();
   try {
     await settle();

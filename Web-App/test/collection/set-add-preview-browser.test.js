@@ -20,6 +20,7 @@ const { catalogSet } = require('../helpers/inventory');
 
 const CDN = 'https://cdn.rebrickable.com/media/sets/88431-1.jpg';
 const LOCAL = '/images/sets/88432-1.jpg';
+/** @param {string} k @param {string} code @param {number} vk */
 const key = (k, code, vk) => ({ key: k, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk });
 const DOWN = key('ArrowDown', 'ArrowDown', 40);
 const ENTER = { ...key('Enter', 'Enter', 13), text: '\r' };
@@ -51,6 +52,7 @@ test('add dialog: image of the chosen set', { timeout: 180_000 }, async t => {
   }
   const { b, until } = a;
   /** Every image address the page asked for, so the CDN check sees requests the fallback replaced. */
+  /** @type {string[]} */
   const images = [];
   b.listener.push(d => {
     if (d.method === 'Network.requestWillBeSent' && d.params.type === 'Image') images.push(d.params.request.url);
@@ -60,10 +62,11 @@ test('add dialog: image of the chosen set', { timeout: 180_000 }, async t => {
     for (let i = 0; i < 30 && !images.some(u => u.endsWith(path)); i++) await new Promise(r => setTimeout(r, 100));
     return images.some(u => u.endsWith(path));
   };
-  const press = async k => {
+  const press = async (/** @type {Record<string, unknown>} */ k) => {
     await b.tab('Input.dispatchKeyEvent', { type: 'keyDown', ...k });
     await b.tab('Input.dispatchKeyEvent', { type: 'keyUp', ...k, text: undefined });
   };
+  /** @param {string} src */
   const shown = src =>
     `!document.getElementById('add-preview').hidden && document.getElementById('add-preview-img').getAttribute('src') === ${JSON.stringify(src)}`;
 

@@ -23,13 +23,15 @@ const { openUi, waitFor, tick, view, switchTab } = require('../helpers/ui');
 /** Remembers every body and answers like the server after the decision.
  * @param {unknown[]} list @param {Record<string, unknown>} [answer] */
 function recording(list, answer = { success: true, sets: 0, parts: 0, minifigs: 0 }) {
-  return (_url, o) => {
+  return (/** @type {string} */ _url, /** @type {import('../helpers/ui').UiRequest} */ o) => {
     list.push(o?.body ? JSON.parse(o.body) : null);
     return answer;
   };
 }
 
-/** The plain question: it appears, has no password or code field, and is answered with yes. */
+/** The plain question: it appears, has no password or code field, and is answered with yes.
+ * @param {import('../helpers/ui').UiDocument} d
+ */
 async function sayYes(d) {
   const modal = d.getElementById('confirm-modal');
   assert.ok(await waitFor(() => modal.classList.contains('open')), 'the question appears');
@@ -39,9 +41,10 @@ async function sayYes(d) {
   await tick(20);
 }
 
-/** Answers like the server: without a proof the step-up refusal, with one the result. */
+/** Answers like the server: without a proof the step-up refusal, with one the result.
+ * @param {unknown[]} list @param {object} answer */
 function stepUpServer(list, answer) {
-  return (_url, o) => {
+  return (/** @type {string} */ _url, /** @type {import('../helpers/ui').UiRequest} */ o) => {
     const body = o?.body ? JSON.parse(o.body) : {};
     list.push(body);
     return body.password
@@ -50,7 +53,9 @@ function stepUpServer(list, answer) {
   };
 }
 
-/** The proof dialog appears as the only question and is answered with a password. */
+/** The proof dialog appears as the only question and is answered with a password.
+ * @param {import('../helpers/ui').UiDocument} d
+ */
 async function givePassword(d) {
   const modal = d.getElementById('stepup-modal');
   assert.ok(await waitFor(() => modal.classList.contains('open')), 'the proof dialog appears');
@@ -61,6 +66,7 @@ async function givePassword(d) {
 }
 
 test('delete everything asks for the step-up proof', async () => {
+  /** @type {unknown[]} */
   const calls = [];
   const { w, d } = await openUi({
     '/v2/inventory': stepUpServer(calls, { success: true, sets: 0, parts: 0, minifigs: 0 }),
@@ -76,9 +82,11 @@ test('delete everything asks for the step-up proof', async () => {
 });
 
 test('creating an account sends no administrator password', async () => {
+  /** @type {unknown[]} */
   const calls = [];
   const { w, d } = await openUi({
-    '/v2/auth/users': (url, o) => (o?.method === 'POST' ? recording(calls)(url, o) : { success: true, users: [] }),
+    '/v2/auth/users': (/** @type {string} */ url, /** @type {import('../helpers/ui').UiRequest} */ o) =>
+      o?.method === 'POST' ? recording(calls)(url, o) : { success: true, users: [] },
   });
   try {
     // The account management comes with the settings' part (on-demand.js).
@@ -95,9 +103,10 @@ test('creating an account sends no administrator password', async () => {
 });
 
 test('emptying the trash asks for the step-up proof', async () => {
+  /** @type {unknown[]} */
   const calls = [];
   const { w, d } = await openUi({
-    '/v2/trash': (url, o) =>
+    '/v2/trash': (/** @type {string} */ url, /** @type {import('../helpers/ui').UiRequest} */ o) =>
       o?.method === 'DELETE'
         ? stepUpServer(calls, { success: true, removed: 0 })(url, o)
         : { success: true, entries: [] },
@@ -113,6 +122,7 @@ test('emptying the trash asks for the step-up proof', async () => {
 });
 
 test('deleting a voucher asks only yes or no', async () => {
+  /** @type {unknown[]} */
   const calls = [];
   const { w, d } = await openUi({
     '/v2/vouchers': {
@@ -134,18 +144,20 @@ test('deleting a voucher asks only yes or no', async () => {
 });
 
 test('the voucher PDF opens without a dialog, with the ticket', async () => {
-  const releases = [],
-    fetches = [];
+  /** @type {unknown[]} */
+  const releases = [];
+  /** @type {string[]} */
+  const fetches = [];
   const { w, d } = await openUi({
     '/v2/vouchers': {
       success: true,
       vouchers: [{ id: 3, number: '…9012', pin: '•••', amount: 50, currency: 'CHF', has_pdf: true }],
     },
-    '/v2/vouchers/3/pdf-grant': (_u, o) => {
+    '/v2/vouchers/3/pdf-grant': (/** @type {string} */ _u, /** @type {import('../helpers/ui').UiRequest} */ o) => {
       releases.push(JSON.parse(o.body));
       return { success: true, ticket: 'T-123', valid_seconds: 60 };
     },
-    '/v2/vouchers/3/pdf': u => {
+    '/v2/vouchers/3/pdf': (/** @type {string} */ u) => {
       fetches.push(String(u));
       return { $status: 403, success: false, error: 'abgelehnt', code: 'no_account_access' };
     },
@@ -164,13 +176,14 @@ test('the voucher PDF opens without a dialog, with the ticket', async () => {
 });
 
 test('number and PIN appear without a dialog', async () => {
+  /** @type {unknown[]} */
   const calls = [];
   const { w, d } = await openUi({
     '/v2/vouchers': {
       success: true,
       vouchers: [{ id: 3, number: '…9012', pin: '•••', amount: 50, currency: 'CHF', has_pdf: false }],
     },
-    '/v2/vouchers/3/plaintext': (_u, o) => {
+    '/v2/vouchers/3/plaintext': (/** @type {string} */ _u, /** @type {import('../helpers/ui').UiRequest} */ o) => {
       calls.push(JSON.parse(o.body));
       return { success: true, id: 3, number: '6123456789012', pin: '4711' };
     },

@@ -35,7 +35,11 @@ const db = testData();
 const mailer = _req('src/mail/mailer.js');
 const bcrypt = require(path.join(__dirname, '..', '..', 'node_modules', 'bcryptjs'));
 
-/** Self-signed, with the given subjectAltName. */
+/** Self-signed, with the given subjectAltName.
+ * @param {string} dir
+ * @param {string} name
+ * @param {string} san
+ */
 function certificate(dir, name, san) {
   const key = path.join(dir, `${name}.key`),
     crt = path.join(dir, `${name}.crt`);
@@ -66,12 +70,16 @@ function certificate(dir, name, san) {
   return { key: fs.readFileSync(key), pem, fp: new crypto.X509Certificate(pem).fingerprint256 };
 }
 
-/** Just enough SMTP for nodemailer: EHLO, AUTH PLAIN, MAIL, RCPT, DATA, QUIT. */
+/** Just enough SMTP for nodemailer: EHLO, AUTH PLAIN, MAIL, RCPT, DATA, QUIT.
+ * @param {{ key: Buffer; pem: string; fp: string; }} entry
+ */
 function smtpServer(entry) {
+  /** @type {string[]} */
   const post = [];
   const srv = tls.createServer({ key: entry.key, cert: entry.pem }, s => {
-    let buffer = '',
-      data = null;
+    let buffer = '';
+    /** @type {string | null} */
+    let data = null;
     s.on('error', () => {});
     s.write('220 test ESMTP\r\n');
     s.on('data', b => {
@@ -143,7 +151,7 @@ test('SMTP over TLS only with a verified certificate', { concurrency: 1, timeout
     await db.pool.end().catch(() => {});
   });
 
-  const put = async values => {
+  const put = async (/** @type {Record<string, unknown>} */ values) => {
     await db.run('DELETE FROM global_settings WHERE key = ANY($1)', [KEY]);
     const all = {
       smtp_host: '127.0.0.1',
@@ -158,11 +166,12 @@ test('SMTP over TLS only with a verified certificate', { concurrency: 1, timeout
     await _req('src/settings/settings.js').reencryptLegacyGlobalValues();
   };
   let nr = 0;
+  /** @param {{ post: string | (string)[]; }} server */
   const send = async server => {
     const mailSubject = `Probe ${++nr}`,
       beforeNumber = server.post.length;
     const r = await mailer.sendMail({ to: 'ziel@example.org', subject: mailSubject, text: 'Hallo' });
-    const delivered = server.post.length > beforeNumber && server.post.at(-1).includes(mailSubject);
+    const delivered = server.post.length > beforeNumber && server.post.at(-1)?.includes(mailSubject);
     return { delivered, error: r.success ? null : r.code, reason: r.success ? null : (r.vars?.reason ?? null) };
   };
 
@@ -207,6 +216,7 @@ test('SMTP over TLS only with a verified certificate', { concurrency: 1, timeout
       routes: { '/api/v2': 'routes/api/settings.js' },
       t,
     });
+    /** @param {object} body */
     const storeIt = body =>
       fetch(`${base}/api/v2/settings`, {
         method: 'POST',

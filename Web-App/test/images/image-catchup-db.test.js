@@ -88,6 +88,7 @@ test('the path resolver knows all three image kinds, and no path tricks', { conc
     fs.mkdirSync(path.dirname(f), { recursive: true });
     await sharp({ create: { width: 600, height: 400, channels: 4, background: '#0000ff' } }).toFile(f);
   }
+  /** @param {string} f */
   const thumb = f => f.replace(/\.jpg$/, '_thumb.jpg');
   t.after(async () => {
     for (const f of [files.part[0], files.fig[0], outside])
@@ -132,8 +133,9 @@ test('both preview generators report failures', async t => {
   const broken = path.join(dir, 'kaputt.jpg');
   const bytes = fs.readFileSync(whole);
   fs.writeFileSync(broken, bytes.subarray(0, Math.floor(bytes.length / 3)));
+  /** @type {string[]} */
   const lines = [];
-  t.mock.method(console, 'error', (...a) => lines.push(a.join(' ')));
+  t.mock.method(console, 'error', (/** @type {unknown[]} */ ...a) => lines.push(a.join(' ')));
   const { DATA_DIR } = _req('src/infra/appPaths.js');
   const local = path.join(DATA_DIR, 'images', 'sets', `zzk${process.pid}.jpg`);
   fs.mkdirSync(path.dirname(local), { recursive: true });

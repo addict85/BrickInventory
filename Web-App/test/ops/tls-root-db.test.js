@@ -127,6 +127,9 @@ test('/ca.crt, settings and QR code carry the same fingerprint', { concurrency: 
     await db.pool.end();
     fs.rmSync(dir, { recursive: true, force: true });
   });
+  /** @param {string} route
+   * @param {{ body?: unknown, cookie?: string }} [o]
+   */
   const callFn = (route, o = {}) =>
     fetch(basis + route, {
       method: o.body ? 'POST' : 'GET',
@@ -167,6 +170,7 @@ test('/ca.crt, settings and QR code carry the same fingerprint', { concurrency: 
   assert.equal(q.url, 'https://lego.test');
   // The web app's half of the short comparison: the same rule as shared/pairing-compare-code.json.
   const { pairingCompareCode } = _req('src/account/deviceAuth/compareCode.js');
+  /** @param {string} id @param {string} nonce */
   const compare = (id, nonce) => callFn(`/api/v2/auth/qr-pairing/${id}/compare-code`, { cookie, body: { nonce } });
   const compared = await compare(q.pairing, '042017');
   assert.equal(compared.status, 200);

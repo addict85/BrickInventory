@@ -27,6 +27,7 @@ test('quota and counters across workers', { concurrency: 1 }, async t => {
   const RL = _req('src/externalSources/rateLimiter.js');
   const Q = _req('src/externalSources/apiQuota.js');
   const C = _req('src/throttle/counter.js');
+  /** @param {number} n */
   const setLimit = n =>
     db.run(
       `INSERT INTO global_settings (key, value) VALUES ('api_limit_rebrickable', $1)

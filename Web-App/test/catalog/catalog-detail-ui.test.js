@@ -15,7 +15,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { openUi, switchTab, waitFor, tick } = require('../helpers/ui');
 
+/** @param {Element} el */
 const text = el => (el?.textContent || '').replace(/\s+/g, ' ').trim();
+/** @param {string} setNumber @param {string} name */
 const card = (setNumber, name) => ({ set_number: setNumber, name, year: 2020, theme_name: 'City', num_parts: 1200 });
 const ANSWERS = {
   '/v2/catalog/meta': {
@@ -32,7 +34,7 @@ const ANSWERS = {
     pages: 1,
     sets: [card('60200-1', 'Capital City'), card('5006-1', 'Gear Pack')],
   },
-  '/v2/catalog/year-distribution': { success: true, years: [] },
+  '/v2/catalog/year-distribution': { success: true, years: /** @type {unknown[]} */ ([]) },
   '/v2/catalog/sets/60200-1': {
     success: true,
     set: {
@@ -63,6 +65,7 @@ test('catalog set detail', async t => {
   t.after(() => w.close());
   await switchTab(w, 'catalog');
   assert.ok(await waitFor(() => d.querySelector('#tab-catalog .sc[data-sn="5006-1"]')), 'catalog cards drawn');
+  /** @param {string} setNumber */
   const open = async setNumber => {
     d.querySelector(`#tab-catalog .sc[data-sn="${setNumber}"]`).click();
     await waitFor(() => d.getElementById('cat-modal').dataset.setNumber === setNumber);

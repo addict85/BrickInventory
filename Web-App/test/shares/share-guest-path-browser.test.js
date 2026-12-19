@@ -34,6 +34,7 @@ const { startApp } = require('../helpers/app-browser');
 const { catalogSet, holdsSet } = require('../helpers/inventory');
 
 const ROOT = path.join(__dirname, '..', '..');
+/** @param {string} s */
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 const CODE = '13572468';
 const IPHONE =
@@ -78,6 +79,7 @@ test('the guest way in the browser', { concurrency: 1, timeout: 300_000 }, async
   const origin = `http://127.0.0.1:${port}`;
 
   /** Status as the browser saw it (304 included) and the request headers it sent, per path. */
+  /** @type {{ id: string, sent: Record<string, string>, status: number, headers: Record<string, string> }[]} */
   const seen = [];
   const urls = new Map();
   b.listener.push(d => {
@@ -89,8 +91,10 @@ test('the guest way in the browser', { concurrency: 1, timeout: 300_000 }, async
       if (s) Object.assign(s, { status: d.params.statusCode, headers: d.params.headers });
     }
   });
+  /** @param {{ id: string }} s */
   const pathOf = s => (urls.get(s.id) ?? '').replace(origin, '');
-  const lower = h => Object.fromEntries(Object.entries(h).map(([k, v]) => [k.toLowerCase(), v]));
+  const lower = (/** @type {Record<string, string>} */ h) =>
+    Object.fromEntries(Object.entries(h).map(([k, v]) => [k.toLowerCase(), v]));
 
   /** A guest has neither the owner's session nor anything stored from earlier. */
   const freshBrowser = async () => {
@@ -109,8 +113,11 @@ test('the guest way in the browser', { concurrency: 1, timeout: 300_000 }, async
     );
     return { token, id };
   };
+  /** @param {string} id */
   const visible = id => `!!document.getElementById('${id}') && !document.getElementById('${id}').closest('[hidden]')`;
-  /** Code request and confirmation as the guest does it; the mailed code is replaced by a known one. */
+  /** Code request and confirmation as the guest does it; the mailed code is replaced by a known one.
+   * @param {string} id
+   */
   const confirm = async id => {
     await until(visible('share-request'), 'landing');
     await b.evaluate(`document.getElementById('share-request').click(); true`);
@@ -127,6 +134,7 @@ test('the guest way in the browser', { concurrency: 1, timeout: 300_000 }, async
       src: i.getAttribute('src'), width: i.naturalWidth, opacity: getComputedStyle(i).opacity,
       height: Math.round(i.getBoundingClientRect().height) }))`);
   };
+  /** @param {{ src: string, width: number, opacity: string, height: number }[]} list @param {string} when */
   const assertShown = (list, when) => {
     assert.equal(list.length, 2, when);
     for (const p of list) {
@@ -135,7 +143,10 @@ test('the guest way in the browser', { concurrency: 1, timeout: 300_000 }, async
       assert.ok(Number(p.opacity) >= 0.8, `${when}: invisible ${JSON.stringify(p)}`);
       assert.ok(p.height > 50, `${when}: no height ${JSON.stringify(p)}`);
     }
-    assert.deepEqual(list.map(p => p.src).sort(), ['/assets/set-placeholder.svg', `/images/sets/${nr}_thumb.jpg`]);
+    assert.deepEqual(list.map((/** @type {{ src: unknown }} */ p) => p.src).sort(), [
+      '/assets/set-placeholder.svg',
+      `/images/sets/${nr}_thumb.jpg`,
+    ]);
   };
   const exceptions = () => b.eventList.filter(e => e.method === 'Runtime.exceptionThrown').length;
 

@@ -200,9 +200,14 @@ test('contrast, file fields and tile font', t => {
   assert.ok(m, 'The test page wrote no result');
   const e = JSON.parse((m[1] ?? '').replace(/&quot;/g, '"'));
   assert.ok(e.kontrast.length >= 16);
-  assert.ok(e.kontrast.filter(k => k.name.startsWith('dark ')).length === 35, 'The dark variants are missing');
+  assert.ok(
+    e.kontrast.filter((/** @type {{ name: string; }} */ k) => k.name.startsWith('dark ')).length === 35,
+    'The dark variants are missing',
+  );
   assert.deepEqual(
-    e.darkReason.filter(g => g.hell > 0.05).map(g => `${g.name} ${g.hell}`),
+    e.darkReason
+      .filter((/** @type {{ hell: number; }} */ g) => g.hell > 0.05)
+      .map((/** @type {{ name: unknown, hell: unknown }} */ g) => `${g.name} ${g.hell}`),
     [],
     'The card of the dark variant is light',
   );
@@ -210,12 +215,14 @@ test('contrast, file fields and tile font', t => {
   assert.equal(new Set(e.brands).size, 4, `Brand colors dark: ${e.brands}`);
   assert.equal(e.farbton.length, 4);
   assert.deepEqual(
-    e.farbton.filter(f => f.rot).map(f => f.name),
+    e.farbton.filter((/** @type {{ rot: unknown }} */ f) => f.rot).map((/** @type {{ name: unknown }} */ f) => f.name),
     [],
     'Price in red — reads as a loss',
   );
   assert.deepEqual(
-    e.kontrast.filter(k => k.wert < 4.5).map(k => `${k.name} ${k.wert}:1`),
+    e.kontrast
+      .filter((/** @type {{ wert: number; }} */ k) => k.wert < 4.5)
+      .map((/** @type {{ name: unknown, wert: unknown }} */ k) => `${k.name} ${k.wert}:1`),
     [],
   );
   assert.equal(e.focused, true, 'File field focusable: Tab skipped CSV and BrickLink XML');

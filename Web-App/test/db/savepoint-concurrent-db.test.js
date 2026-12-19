@@ -48,15 +48,23 @@ test('savepoints of a transaction', { concurrency: 1 }, async t => {
     await db.run(`DROP TABLE IF EXISTS ${TABLE_NAME}`).catch(() => {});
     await db.pool.end();
   });
+  /** @param {import('../helpers/db').TestDb} tx @param {string} w */
   const write = (tx, w) => tx.run(`INSERT INTO ${TABLE_NAME} (wert) VALUES ($1)`, [w]);
-  const values = async () => (await db.all(`SELECT wert FROM ${TABLE_NAME} ORDER BY wert`)).map(row => row.wert);
-  /** An inner transaction via the access of the outer one (like t.transact). */
+  const values = async () =>
+    (await db.all(`SELECT wert FROM ${TABLE_NAME} ORDER BY wert`)).map(
+      (/** @type {{ wert: unknown }} */ row) => row.wert,
+    );
+  /** An inner transaction via the access of the outer one (like t.transact).
+   * @param {import('../helpers/db').TestTx} tx
+   * @param {(inner: import('../helpers/db').TestTx) => Promise<unknown>} fn
+   */
   const innerPart = (tx, fn) => tx.db.transaction(fn);
   t.beforeEach(() => db.run(`DELETE FROM ${TABLE_NAME}`));
 
   await t.test('two concurrent inner transactions: the second is rejected', async () => {
-    let results;
-    await db.transaction(async tx => {
+    /** @type {PromiseSettledResult<unknown>[]} */
+    let results = [];
+    await db.transaction(async (/** @type {import('../helpers/db').TestTx} */ tx) => {
       await write(tx, 'aussen');
       results = await Promise.allSettled([
         innerPart(tx, async inner => {
@@ -78,7 +86,7 @@ test('savepoints of a transaction', { concurrency: 1 }, async t => {
 
   await t.test('… also in a savepoint', async () => {
     await assert.rejects(
-      db.transaction(async tx =>
+      db.transaction(async (/** @type {import('../helpers/db').TestTx} */ tx) =>
         innerPart(tx, async inner => {
           await write(inner, 'x');
           await Promise.all([innerPart(inner, async () => sleep(20)), innerPart(inner, async () => sleep(20))]);
@@ -94,10 +102,11 @@ test('savepoints of a transaction', { concurrency: 1 }, async t => {
     const k = mod.dbConfigFromEnvironment(require('../helpers/sources').currentConfig());
     const eng = mod.createDb({ ...k, pool: { ...k.pool, max: 1 } });
     try {
-      let stragglers;
+      /** @type {Promise<unknown>} */
+      let stragglers = Promise.resolve();
       await assert.rejects(
-        eng.transaction(async tx => {
-          stragglers = tx.db.transaction(async inner => {
+        eng.transaction(async (/** @type {import('../helpers/db').TestTx} */ tx) => {
+          stragglers = tx.db.transaction(async (/** @type {import('../helpers/db').TestTx} */ inner) => {
             await sleep(80);
             await write(inner, 'nachzuegler');
           });
@@ -107,7 +116,7 @@ test('savepoints of a transaction', { concurrency: 1 }, async t => {
         /aussen scheitert sofort/,
       );
       // The foreign transaction holds the connection until the straggler is done.
-      await eng.transaction(async tx => {
+      await eng.transaction(async (/** @type {import('../helpers/db').TestTx} */ tx) => {
         await Promise.allSettled([stragglers]);
         await write(tx, 'fremd');
       });
@@ -119,7 +128,7 @@ test('savepoints of a transaction', { concurrency: 1 }, async t => {
   });
 
   await t.test('sequential and nested stay allowed', async () => {
-    await db.transaction(async tx => {
+    await db.transaction(async (/** @type {import('../helpers/db').TestTx} */ tx) => {
       await write(tx, '1-aussen');
       await innerPart(tx, async one => {
         await write(one, '2-eins');
@@ -138,7 +147,11 @@ test('savepoints of a transaction', { concurrency: 1 }, async t => {
   });
 
   await t.test('separate outer transactions may run concurrently', async () => {
-    await Promise.all(['p', 'q', 'r'].map(w => db.transaction(async tx => write(tx, w))));
+    await Promise.all(
+      ['p', 'q', 'r'].map(w =>
+        db.transaction(async (/** @type {import('../helpers/db').TestTx} */ tx) => write(tx, w)),
+      ),
+    );
     assert.deepEqual(await values(), ['p', 'q', 'r']);
   });
 });

@@ -23,7 +23,9 @@ const assert = require('node:assert/strict');
 const { startApp } = require('../helpers/app-browser');
 const { patternCollection } = require('../helpers/inventory');
 
-/** What a reviewer sees: over the edge, overlapping, cut off, too low. */
+/** What a reviewer sees: over the edge, overlapping, cut off, too low.
+ * @param {string} rootSel
+ */
 const MEASURE = rootSel => `(() => {
   const findings = [], width = document.documentElement.clientWidth, height = innerHeight;
   const root = document.querySelector(${JSON.stringify(rootSel)});

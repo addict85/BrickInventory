@@ -31,7 +31,7 @@ test('delete with the Delete key', { timeout: 180_000 }, async t => {
     await until(`${toasts}.some(x => /gelöscht|deleted/.test(x))`, 'undo message');
     const all = await b.evaluate(toasts);
     assert.ok(
-      all.some(x => /gelöscht \(Entf-Taste\)|deleted \(Delete key\)/.test(x)),
+      all.some((/** @type {string} */ x) => /gelöscht \(Entf-Taste\)|deleted \(Delete key\)/.test(x)),
       JSON.stringify(all),
     );
     assert.equal(await b.evaluate(`!!document.querySelector('#toasts .toast-action')`), true, 'undo missing');
@@ -43,6 +43,6 @@ test('delete with the Delete key', { timeout: 180_000 }, async t => {
     await b.evaluate(`document.querySelector('#gallery .sc .delbtn').click(); true`);
     await until(`${toasts}.some(x => /gelöscht|deleted/.test(x))`, 'undo message');
     const all = await b.evaluate(toasts);
-    assert.ok(!all.some(x => /Entf-Taste|Delete key/.test(x)), JSON.stringify(all));
+    assert.ok(!all.some((/** @type {string} */ x) => /Entf-Taste|Delete key/.test(x)), JSON.stringify(all));
   });
 });

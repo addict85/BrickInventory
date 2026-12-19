@@ -66,13 +66,16 @@ test('token label at login', { concurrency: 1 }, async t => {
   const srv = app.listen(0);
   t.after(() => new Promise(r => srv.close(r)));
 
-  /** Log in and read the label of the token just issued. */
+  /** Log in and read the label of the token just issued.
+   * @param {unknown} label
+   */
   const login = label =>
     fetch(`http://localhost:${srv.address().port}${AUTH}/login`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ username: NAME, password: PASS, label }),
     });
+  /** @param {string | null} label */
   const labelAfter = async label => {
     await db.run('DELETE FROM api_tokens WHERE user_id = $1', [uid]);
     const r = await login(label);

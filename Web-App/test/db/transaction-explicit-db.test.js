@@ -31,6 +31,7 @@ process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:t
 
 const { buildAndRequire, testContext, testAccess, testData } = require('../helpers/sources');
 const _req = buildAndRequire();
+/** The area services of a transaction (k.transact), wired from dist/ and so untyped. @typedef {Record<string, any>} Services */
 const { dataOrSkip } = require('../helpers/db');
 const dbModule = require(path.join(__dirname, '..', '..', 'dist', 'db', 'database.js'));
 const { asRequest, inSystemContext } = require(
@@ -58,7 +59,7 @@ test('transaction: explicitly via t', { concurrency: 1 }, async t => {
   });
 
   await t.test('k.db in the body throws, t.db goes through the transaction', async () => {
-    await k.transact(async tt => {
+    await k.transact(async (/** @type {Services} */ tt) => {
       const owned = (await tt.db.get(PID)).p;
       await assert.rejects(k.db.get(PID), dbModule.UnboundQuery);
       await assert.rejects(
@@ -75,10 +76,11 @@ test('transaction: explicitly via t', { concurrency: 1 }, async t => {
     const channel = `tx_explizit_${process.pid}`;
     const listener = await testAccess().ownConnection();
     try {
+      /** @type {string[]} */
       const belongsTo = [];
       listener.on('notification', m => belongsTo.push(m.channel));
       await listener.query(`LISTEN ${channel}`);
-      await k.transact(async tt => {
+      await k.transact(async (/** @type {Services} */ tt) => {
         await tt.db.notification.notify(channel);
       });
       await until(() => belongsTo.length > 0);
@@ -89,8 +91,8 @@ test('transaction: explicitly via t', { concurrency: 1 }, async t => {
   });
 
   await t.test('a captured k in an inner transaction throws as well', async () => {
-    await k.transact(async outer => {
-      await outer.transact(async inner => {
+    await k.transact(async (/** @type {Services} */ outer) => {
+      await outer.transact(async (/** @type {Services} */ inner) => {
         await inner.db.get('SELECT 1');
         await assert.rejects(k.db.get('SELECT 1'), dbModule.UnboundQuery);
       });
@@ -98,7 +100,7 @@ test('transaction: explicitly via t', { concurrency: 1 }, async t => {
   });
 
   await t.test('a service of another scope via t runs in the transaction', async () => {
-    const r = await k.transact(async tt => {
+    const r = await k.transact(async (/** @type {Services} */ tt) => {
       await tt.db.run(`UPDATE users SET first_name = first_name WHERE id = $1`, [uid]);
       // scopeIds asks the household via its own access; called via t it belongs to it.
       const ids = await tt.household.scopeIds(uid);
@@ -108,7 +110,9 @@ test('transaction: explicitly via t', { concurrency: 1 }, async t => {
     assert.deepEqual(r, [uid]);
   });
 
-  /** What another connection is currently waiting for: the stock lock for this key? */
+  /** What another connection is currently waiting for: the stock lock for this key?
+   * @param {string} key
+   */
   const waitsOn = async key =>
     !!(await testData().get(
       `SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND NOT granted AND classid = $1
@@ -117,7 +121,9 @@ test('transaction: explicitly via t', { concurrency: 1 }, async t => {
     ));
 
   /** The first transaction holds its locks until `frei()`; the second starts from outside (a
-   * start in the body of the first would query via the unbound access). */
+   * start in the body of the first would query via the unbound access).
+   * @param {{ account: any; key: string; }[]} block
+   */
   const hold = async block => {
     /** @type {(w?: unknown) => void} */
     let inside = () => {};
@@ -156,7 +162,7 @@ test('transaction: explicitly via t', { concurrency: 1 }, async t => {
     // If the first holds both locks, the second waits for its FIRST. Ascending, that is the one
     // of the smaller account, no matter in which order they are named.
     const two = uid + 1_000_000;
-    const opened = account => ({ account: account, key: 'x' });
+    const opened = (/** @type {number} */ account) => ({ account: account, key: 'x' });
     const first = await hold([opened(uid), opened(two)]);
     const second = k.transact(async () => {}, { locks: [opened(two), opened(uid)] });
     await until(async () => (await waitsOn(`${uid}|x`)) || (await waitsOn(`${two}|x`)));
@@ -169,13 +175,15 @@ test('transaction: explicitly via t', { concurrency: 1 }, async t => {
   await t.test('a service in the system context inside a transaction without it throws', async () => {
     const account = testContext('account');
     await asRequest({ apiUser: { user_id: uid } }, () =>
-      account.transact(async tt => {
+      account.transact(async (/** @type {Services} */ tt) => {
         await assert.rejects(async () => tt.accesses.validToken('gibt-es-nicht'), SystemFrameInTransaction);
       }),
     );
     // Opened in the system context, it also applies to the service.
     assert.equal(
-      await inSystemContext('probe', () => account.transact(tt => tt.accesses.validToken('gibt-es-nicht'))),
+      await inSystemContext('probe', () =>
+        account.transact((/** @type {Services} */ tt) => tt.accesses.validToken('gibt-es-nicht')),
+      ),
       undefined,
     );
   });

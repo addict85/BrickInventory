@@ -57,17 +57,23 @@ test('create account', { concurrency: 1 }, async t => {
     await db.run('DELETE FROM users WHERE username = ANY($1)', [[CHEF, ...NEW]]);
     await db.pool.end().catch(() => {});
   });
+  /** @param {string} route @param {unknown} body @param {string} [cookie] */
   const callFn = async (route, body, cookie) => {
     const r = await fetch(basis + route, {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}) },
       body: JSON.stringify(body),
     });
-    return { status: r.status, cookie: r.headers.get('set-cookie'), body: await r.json().catch(() => null) };
+    return {
+      status: r.status,
+      cookie: r.headers.get('set-cookie'),
+      body: await r.json().catch(() => /** @type {null} */ (null)),
+    };
   };
   const a = await callFn(AUTH + '/login', { username: CHEF, password: PASS, without_token: true });
   assert.equal(a.status, 200, JSON.stringify(a.body));
   const cookie = (a.cookie ?? assert.fail('no session cookie')).split(';')[0];
+  /** @param {string} n */
   const account = n => db.get('SELECT id, is_admin FROM users WHERE username = $1', [n]);
 
   await t.test('an account only with a session and the admin proof (admin-step-up-db)', async () => {

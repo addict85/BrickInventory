@@ -28,6 +28,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { openUi, switchTab, waitFor } = require('../helpers/ui');
 
+/** @param {Element} el */
 const text = el => (el?.textContent || '').replace(/\s+/g, ' ').trim();
 const PART = {
   part_number: '3001',
@@ -38,6 +39,7 @@ const PART = {
   total_quantity: 6,
 };
 
+/** @param {(typeof PART)[]} parts */
 async function create(parts, numbers = '10294') {
   const o = await openUi({
     '/v2/sets/10294-1/parts-list': { success: true, parts: parts },

@@ -44,6 +44,7 @@ const PROBE = `(() => { const f = trustedTypes.createPolicy; trustedTypes.create
 /**
  * The reading controls a user sees inside `root`, in document order: by id, else by action and
  * arguments, else by tag and text. The owner's writing controls and areas are not the guest's to have.
+ * @param {string} root
  */
 const controls =
   root => `[...document.querySelectorAll('${root} :is(button, a[href], input, select, summary, [data-click])')]
@@ -93,6 +94,7 @@ test("the guest's controls are the owner's that read", { concurrency: 1, timeout
   /** Every view's and the set dialog's controls on the page at hand. */
   const walk = async () => {
     await b.evaluate(PROBE);
+    /** @type {Record<string, string[]>} */
     const seen = {};
     for (const [hash, tab, ready] of VIEWS) {
       await b.evaluate(`location.hash = '${hash}'; true`);
@@ -108,7 +110,9 @@ test("the guest's controls are the owner's that read", { concurrency: 1, timeout
       'set dialog',
     );
     await settle();
-    seen['set-modal'] = (await b.evaluate(controls('#set-modal'))).filter(c => !OWNER_DATA.has(c));
+    seen['set-modal'] = (await b.evaluate(controls('#set-modal'))).filter(
+      (/** @type {string} */ c) => !OWNER_DATA.has(c),
+    );
     await b.evaluate(`document.querySelector('#set-modal [data-dialog-close]').click(); true`);
     return seen;
   };
@@ -133,6 +137,7 @@ test("the guest's controls are the owner's that read", { concurrency: 1, timeout
       views: ['sets', 'finances'],
       ready: VIEWS[0][2],
     });
+    /** @param {string} sel */
     const visible = sel =>
       `[...document.querySelectorAll('${sel}')].filter(e => e.checkVisibility()).map(e => e.textContent.trim())`;
     assert.deepEqual(await b.evaluate(visible('nav .ntab')), ['Sammlung', 'Finanzen']);

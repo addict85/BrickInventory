@@ -4,10 +4,14 @@
  */
 const crypto = require('node:crypto');
 
+/** @param {string} s */
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 const CODE = '24681357';
 
-/** A share row; the token is what the invitation's link carries. */
+/** A share row; the token is what the invitation's link carries.
+ * @param {import('./db').TestDb} db
+ * @param {number} owner
+ */
 async function newShare(db, owner, { views = ['sets'], prices = false } = {}) {
   const token = crypto.randomBytes(32).toString('base64url');
   const { id } = await db.get(
@@ -39,9 +43,13 @@ async function asGuest(app, owner, { views = ['sets'], prices = false, ready = '
   return share;
 }
 
-/** On the landing: request the code, set a known one, confirm, wait for `ready`. */
+/** On the landing: request the code, set a known one, confirm, wait for `ready`.
+ * @param {import('./app-browser').App} app
+ * @param {string} id
+ */
 async function confirmCode(app, id, ready = 'true') {
   const { b, until, db } = app;
+  /** @param {string} el */
   const visible = el => `!!document.getElementById('${el}') && !document.getElementById('${el}').closest('[hidden]')`;
   await until(visible('share-request'), 'landing');
   await b.evaluate(`document.getElementById('share-request').click(); true`);

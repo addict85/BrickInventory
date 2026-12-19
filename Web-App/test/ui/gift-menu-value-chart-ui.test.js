@@ -21,8 +21,10 @@ const assert = require('node:assert/strict');
 const { openUi, switchTab, view, waitFor, tick } = require('../helpers/ui');
 const { overview, chart } = require('../helpers/overview');
 
+/** @param {Element} el */
 const text = el => (el?.textContent || '').replace(/\s+/g, ' ').trim();
 // jsdom formats “1.500 €” or “EUR 1’500” depending on the environment; compared without separators.
+/** @param {string} s */
 const num = s => {
   const o = s.replace(/[’'\s\u00a0]/g, '');
   return /,\d\d/.test(o) ? o.replace(/\./g, '').replace(/,/g, '.') : o;
@@ -31,7 +33,7 @@ const SETS = {
   '/v2/sets': {
     success: true,
     total: 2,
-    themes: [],
+    themes: /** @type {unknown[]} */ ([]),
     sets: [
       {
         set_number: '10300-1',
@@ -68,7 +70,7 @@ const SETS = {
     success: true,
     currency: 'EUR',
     totals: { grand_total: '350', purchase: '199.99' },
-    sets: [],
+    sets: /** @type {unknown[]} */ ([]),
   },
   '/v2/finance/valuation': {
     success: true,
@@ -83,7 +85,7 @@ const SETS = {
         purchase_total: 0,
         avg_price: 163.8,
         value_total: 163.8,
-        pnl_percent: null,
+        pnl_percent: /** @type {null} */ (null),
         acquisitions: [
           {
             id: 1,
@@ -93,7 +95,7 @@ const SETS = {
             purchase_total: 0,
             avg_price: 163.8,
             value_total: 163.8,
-            pnl_percent: null,
+            pnl_percent: /** @type {null} */ (null),
           },
         ],
       },
@@ -109,7 +111,7 @@ const SETS = {
   },
   '/v2/sets/10300-1/price-history': {
     success: true,
-    by_condition: { N: { market_price: 163.8, purchase_price: 0, pnl_percent: null } },
+    by_condition: { N: { market_price: 163.8, purchase_price: 0, pnl_percent: /** @type {null} */ (null) } },
   },
 };
 
@@ -215,6 +217,7 @@ test('theme complete', async () => {
 
 const moments = ['2026-08-01', '2026-09-01', '2026-10-01', '2026-10-29'];
 const VALUES = [1700, 1750, 1720, 1850];
+/** @param {number} v */
 const frac = v => (v - 1500) / 400;
 const HISTORY = overview({
   chart: chart({

@@ -26,7 +26,7 @@ test('a foreign field, also nested in lists', () => {
     success: true,
     extra: 1,
     sets: [
-      { id: 1, name: null },
+      { id: 1, name: /** @type {null} */ (null) },
       { id: 2, secret: 'x' },
     ],
   };
@@ -58,16 +58,17 @@ test('the route answers 500 if a field is missing in the contract', async () => 
   // GET /api/v2/sets/info/:setNumber: SetInfoResponse names no field `geheim`.
   const req = { method: 'GET', baseUrl: '/api/v2', route: { path: '/sets/info/:setNumber' }, body: {} };
   let status = 200;
+  /** @type {Record<string, unknown> | undefined} */
   let sent;
   const res = {
     statusCode: 200,
     locals: {},
-    status(s) {
+    status(/** @type {number} */ s) {
       status = s;
       this.statusCode = s;
       return this;
     },
-    json(r) {
+    json(/** @type {Record<string, unknown>} */ r) {
       sent = r;
       return this;
     },
@@ -75,13 +76,13 @@ test('the route answers 500 if a field is missing in the contract', async () => 
   checker(req, res, () => {});
   res.json({ success: true, set_number: '1-1', name: 'x', in_catalog: true, secret: 1 });
   assert.equal(status, 500);
-  assert.match(String(sent.deviations), /not in the contract: secret/);
+  assert.match(String(sent?.deviations), /not in the contract: secret/);
 
   const res2 = {
     ...res,
     statusCode: 200,
     locals: {},
-    json(r) {
+    json(/** @type {{ success: boolean; set_number: string; name: string; in_catalog: boolean; }} */ r) {
       sent = r;
       return this;
     },

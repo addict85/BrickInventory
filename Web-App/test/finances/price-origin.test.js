@@ -34,6 +34,7 @@ test.after(() =>
     .catch(() => {}),
 );
 
+/** @param {import('node:test').TestContext} t */
 async function setup(t) {
   const db = await dataOrSkip(t, _req);
   if (!db) return null;
@@ -92,7 +93,8 @@ test('a typed-in number has no origin', async t => {
 
 test('the web app names the origin for part and minifigure', async () => {
   const de = require('../helpers/sources').loadTranslations().de;
-  const items = kind => (_url, o) =>
+  /** @param {string} kind */
+  const items = kind => (/** @type {string} */ _url, /** @type {import('../helpers/ui').UiRequest} */ o) =>
     o.method === 'POST'
       ? { success: true, action: 'added', [`${kind}_number`]: `${kind}-1`, price_from_condition: 'U' }
       : SIGNED_IN[`/v2/${kind === 'part' ? 'parts' : 'minifigs'}`];

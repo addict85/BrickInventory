@@ -19,12 +19,16 @@ function stem() {
   return `${decodeURIComponent(baseUrl().pathname.slice(1))}_template`.toLowerCase();
 }
 
-/** Name for a database or role of this process: `<stamm>_<art>_<pid>`. */
+/** Name for a database or role of this process: `<stamm>_<art>_<pid>`.
+ * @param {string} kind
+ */
 function testName(kind) {
   return `${stem()}_${kind}_${process.pid}`;
 }
 
+/** @param {string} s */
 const id = s => `"${String(s).replace(/"/g, '""')}"`;
+/** @param {number} pid */
 const alive = pid => {
   try {
     process.kill(pid, 0);
@@ -37,10 +41,14 @@ const alive = pid => {
 /**
  * Delete leftovers of earlier runs of the same kind whose process no longer lives:
  * first databases, then roles (a role with objects cannot be deleted).
+ * @param {import('./db').TestPool} admin
+ * @param {string} kind
  */
 async function cleanRemainder(admin, kind) {
   const pattern = `${stem()}_${kind}_%`.replace(/_/g, '\\_');
+  /** @param {string} name */
   const pidFrom = name => Number(name.slice(`${stem()}_${kind}_`.length).match(/^\d+/)?.[0]);
+  /** @param {string} name */
   const tot = name => {
     const pid = pidFrom(name);
     return pid > 0 && pid !== process.pid && !alive(pid);

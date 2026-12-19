@@ -14,24 +14,31 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { openUi, switchTab, waitFor, tick } = require('../helpers/ui');
 
+/** @param {HTMLElement} el */
 const text = el => (el?.textContent || '').replace(/\s+/g, ' ').trim();
 const MONITOR = {
   '/v2/admin/job-status': { success: true, job: { running: false } },
   '/v2/admin/jobs': {
     success: true,
     jobs: {
-      bricksetRetry: { label: 'Brickset', status: 'done', progress: 0, total: 1, sub_parts: [] },
+      bricksetRetry: {
+        label: 'Brickset',
+        status: 'done',
+        progress: 0,
+        total: 1,
+        sub_parts: /** @type {unknown[]} */ ([]),
+      },
     },
     schedules: {},
     db: { csv_cache: {}, bl_mapping: {} },
   },
   '/v2/admin/job-queue': {
     success: true,
-    jobs: [],
-    summary: [],
+    jobs: /** @type {unknown[]} */ ([]),
+    summary: /** @type {unknown[]} */ ([]),
     job_process: { running: true },
     image_demand: 0,
-    pauses: [],
+    pauses: /** @type {unknown[]} */ ([]),
   },
 };
 const JOB = {
@@ -40,16 +47,16 @@ const JOB = {
   status: 'pending',
   attempts: 0,
   max_attempts: 3,
-  due_at: null,
-  deadline_at: null,
-  started_at: null,
-  created_at: null,
-  updated_at: null,
-  progress: null,
-  error_message: null,
+  due_at: /** @type {null} */ (null),
+  deadline_at: /** @type {null} */ (null),
+  started_at: /** @type {null} */ (null),
+  created_at: /** @type {null} */ (null),
+  updated_at: /** @type {null} */ (null),
+  progress: /** @type {null} */ (null),
+  error_message: /** @type {null} */ (null),
   scheduled: true,
   waiting: false,
-  set_number: null,
+  set_number: /** @type {null} */ (null),
 };
 
 /** @param {Document} d */
@@ -60,6 +67,7 @@ async function dialog(d) {
 }
 
 test('emptying a job kind names the waiting jobs and asks first', async () => {
+  /** @type {unknown[]} */
   const deletes = [];
   const { w, d, settle } = await openUi({
     ...MONITOR,
@@ -71,7 +79,10 @@ test('emptying a job kind names the waiting jobs and asks first', async () => {
       image_demand: 0,
       pauses: [],
     },
-    '/v2/admin/job-queue/kind/prices': (_url, o) => {
+    '/v2/admin/job-queue/kind/prices': (
+      /** @type {string} */ _url,
+      /** @type {import('../helpers/ui').UiRequest} */ o,
+    ) => {
       deletes.push(o?.method);
       return { success: true, kind: 'prices', removed: 2 };
     },
@@ -98,6 +109,7 @@ test('emptying a job kind names the waiting jobs and asks first', async () => {
 });
 
 test('removing a Brickset queue entry asks first and shows the server reason', async () => {
+  /** @type {number[]} */
   const deletes = [];
   const { w, d, settle } = await openUi({
     ...MONITOR,

@@ -39,10 +39,11 @@ test('proxy hint in the response for administrators', { concurrency: 1 }, async 
   });
   // Like startup/app.ts: the hint provider lies on the app object, the administration reads it there.
   let now = 0;
+  /** @type {string[]} */
   const messages = [];
   const mw = proxyHint(
     '172.28.73.10',
-    m => messages.push(m),
+    (/** @type {string} */ m) => messages.push(m),
     () => now,
   );
   await adminWithFactor(_req, uid);

@@ -298,7 +298,7 @@ function readDurations(file = DURATIONS) {
 function shardFiles(kinds, s, durations = readDurations()) {
   const load = Array.from({ length: s.count }, () => 0);
   /** @type {string[][]} */
-  const out = Array.from({ length: s.count }, () => []);
+  const out = Array.from({ length: s.count }, () => /** @type {string[]} */ ([]));
   for (const { files, parallel } of kinds) {
     const known = files
       .map(f => durations[posix(f)])
@@ -383,7 +383,7 @@ function aggregate(dir) {
 /** Report from the V8 files (scripts/coverage.js); the raw data is superfluous afterwards. */
 async function reportsCoverage() {
   const areas = await require('./coverage').report(path.join(COVERAGE, 'v8'));
-  console.log(`[test-run] coverage (lines %): ${JSON.stringify(areas)}`);
+  console.log(`[test-run] coverage (lines %, branches %): ${JSON.stringify(areas)}`);
   fs.rmSync(path.join(COVERAGE, 'v8'), { recursive: true, force: true });
 }
 

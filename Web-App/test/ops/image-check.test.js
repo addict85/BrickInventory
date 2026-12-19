@@ -41,7 +41,12 @@ const D1 = 'sha256:' + '1'.repeat(64),
   D2 = 'sha256:' + '2'.repeat(64),
   D3 = 'sha256:' + '3'.repeat(64);
 
-/** cosignResponse: lines on stdout; cosignCode: end of the substitute; caddy…/postgres…: the same for those images. */
+/** cosignResponse: lines on stdout; cosignCode: end of the substitute; caddy…/postgres…: the same for those images.
+ * @param {import('node:test').TestContext} t
+ * @param {{ env?: string, cosignResponse?: string, cosignCode?: number, caddyResponse?: string, caddyCode?: number,
+ *   postgresResponse?: string, postgresCode?: number, secret?: Record<string, string> | null, secretDir?: string,
+ *   keyDirs?: string[] }} [o]
+ */
 function run(
   t,
   {
@@ -85,6 +90,7 @@ cat <<'X'\n${cosignResponse}\nX\nexit ${cosignCode}\n`,
     encoding: 'utf8',
     env: { PATH: `${bin}:/usr/bin:/bin` },
   });
+  /** @param {string} n */
   const read = n => (fs.existsSync(path.join(location, n)) ? fs.readFileSync(path.join(location, n), 'utf8') : '');
   return {
     code: r.status,
@@ -93,11 +99,12 @@ cat <<'X'\n${cosignResponse}\nX\nexit ${cosignCode}\n`,
     cosign: read('cosign.args'),
     docker: read('docker.log'),
     rights: fs.statSync(path.join(location, '.env')).mode & 0o777,
-    secret: n => read(path.join('secrets', n)),
+    secret: (/** @type {string} */ n) => read(path.join('secrets', n)),
     hasSecrets: fs.existsSync(path.join(location, 'secrets')),
-    legacySecret: n => read(path.join('geheimnisse', n)),
+    legacySecret: (/** @type {string} */ n) => read(path.join('geheimnisse', n)),
   };
 }
+/** @param {string} d */
 function signature(d) {
   return JSON.stringify([{ critical: { image: { 'docker-manifest-digest': d } } }]);
 }
@@ -105,6 +112,7 @@ function signature(d) {
 test('checking happens against docker-publish.yml on main, the digest ends up in .env', t => {
   const r = run(t, { cosignResponse: signature(D1) });
   assert.equal(r.code, 0, r.log);
+  /** @param {string} repo */
   const check = repo =>
     `verify ${repo}:sha-1a2b3c4 --certificate-identity ` +
     'https://github.com/addict85/BrickInventory/.github/workflows/docker-publish.yml@refs/heads/main ' +
@@ -181,6 +189,7 @@ test('without cosign: abort with a hint', t => {
 });
 
 test('without BRICK_IMAGE, CADDY_IMAGE and POSTGRES_IMAGE compose does not start, with digest every service pulls them', t => {
+  /** @param {Record<string, string | undefined>} env */
   const call = env =>
     spawnSync('docker', ['compose', '-f', path.join(ROOT, 'compose.yaml'), 'config', '--format', 'json'], {
       encoding: 'utf8',

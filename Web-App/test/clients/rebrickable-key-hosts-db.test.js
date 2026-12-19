@@ -45,7 +45,7 @@ https.get = (url, opt, cb) => {
     r.headers = {};
     r.resume = () => {};
     r.destroy = () => {};
-    cb(r);
+    /** @type {(res: unknown) => void} */ (cb)(r);
     setImmediate(() => {
       r.emit('data', Buffer.from(body));
       r.emit('end');
@@ -139,7 +139,7 @@ test('the Rebrickable key stays with rebrickable.com', { concurrency: 1 }, async
       assert.equal(fetches.length, 1, 'the EAN search without a key must keep working');
       fetches.length = 0;
       await httpsGetRobust('https://api.upcitemdb.com/prod/x', { Authorization: 'key geheim-123' }, 3000).catch(
-        () => null,
+        () => /** @type {null} */ (null),
       );
       assert.deepEqual(withKey(), [], 'a fetch with a key went to upcitemdb');
     },

@@ -37,7 +37,7 @@ test('ordinary columns stay untouched', async () => {
   // A filter that discards EVERYTHING would also pass the two rules above.
   const r = await readIn('set_number,quantity,note\n10497-1,2,Geschenk\n');
   assert.deepEqual(
-    r.map(row => ({ ...row })),
+    r.map((/** @type {object} */ row) => ({ ...row })),
     [{ set_number: '10497-1', quantity: '2', note: 'Geschenk' }],
   );
 });

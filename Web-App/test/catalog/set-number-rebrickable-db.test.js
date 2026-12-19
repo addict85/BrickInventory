@@ -47,17 +47,19 @@ const PROMO_BS = {
   year: 2026,
   theme: 'Promotional',
   pieces: 135,
-  minifigs: null,
-  image: { imageURL: IMAGE_URL, thumbnailURL: null },
+  minifigs: /** @type {null} */ (null),
+  image: { imageURL: IMAGE_URL, thumbnailURL: /** @type {null} */ (null) },
   barcode: { EAN: '5702018387405', UPC: '673419454520' },
   itemNumber: { NA: '6671146', EU: '6671145' },
 };
 /** Rebrickable's catalog in the stub; set_img_url null: Rebrickable has no image of the promo set. */
+/** @type {Record<string, object>} */
 const RB = {
   [PROMO]: { set_num: PROMO, name: "Inside Santa's Workshop", year: 2026, theme_id: 1, num_parts: 135 },
   '75192-1': { set_num: '75192-1', name: 'Millennium Falcon', year: 2017, theme_id: 1, num_parts: 7541 },
   '6175771-1': { set_num: '6175771-1', name: 'Other', year: 2017, theme_id: 1, num_parts: 1 },
 };
+/** @type {Record<string, object>} */
 const BS_BY_QUERY = {
   5702018387405: PROMO_BS,
   5702015869935: {
@@ -68,9 +70,17 @@ const BS_BY_QUERY = {
     pieces: 7541,
     itemNumber: { EU: '6175771', NA: '6175770' },
   },
-  5702010000001: { ...PROMO_BS, number: '40999', name: 'Ambiguous', year: 2025, pieces: 200, itemNumber: null },
+  5702010000001: {
+    ...PROMO_BS,
+    number: '40999',
+    name: 'Ambiguous',
+    year: 2025,
+    pieces: 200,
+    itemNumber: /** @type {null} */ (null),
+  },
   5702010000002: { ...PROMO_BS, number: '40998', name: 'Single', year: 2025, pieces: 200, itemNumber: {} },
 };
+/** @type {Record<string, object[]>} */
 const SEARCH = {
   40999: [
     { set_num: '40999-2', name: 'A', year: 2025, num_parts: 200 },
@@ -104,6 +114,7 @@ test('Brickset numbers become the number Rebrickable lists', { concurrency: 1 },
     await db.run(`DELETE FROM run_state WHERE key = 'set_number_repair'`);
   };
   await clean();
+  /** @param {string} name */
   const user = async name => {
     await db.run('DELETE FROM users WHERE username = $1', [name]);
     return (
@@ -151,7 +162,9 @@ test('Brickset numbers become the number Rebrickable lists', { concurrency: 1 },
       ? reply(res, 200, { ...set, set_img_url: null, external_ids: {} })
       : reply(res, 404, { detail: 'Not found.' });
   });
+  /** @param {string} host */
   const asked = host => stub.calls.filter(c => c.host === host).map(c => decodeURIComponent(c.path));
+  /** @param {string} code */
   const barcode = code => asAccount(uid, () => testServices().sets.findSetByBarcode(code));
 
   await t.test('the EAN of a promotional set yields the EU item number Rebrickable lists', async () => {
@@ -188,13 +201,13 @@ test('Brickset numbers become the number Rebrickable lists', { concurrency: 1 },
     const { base } = testServer(_req, { session: { userId: uid, username: `setnr-a-${process.pid}` }, t });
     const list = await (await fetch(`${base}/api/v2/sets?search=5010881`)).json();
     assert.deepEqual(
-      list.sets.map(s => s.set_number),
+      list.sets.map((/** @type {{ set_number: unknown }} */ s) => s.set_number),
       [PROMO],
     );
     const catalog = await (await fetch(`${base}/api/v2/catalog/sets?q=5010881`)).json();
     assert.ok(
-      catalog.sets.some(s => s.set_number === PROMO),
-      JSON.stringify(catalog.sets.map(s => s.set_number)),
+      catalog.sets.some((/** @type {{ set_number: unknown }} */ s) => s.set_number === PROMO),
+      JSON.stringify(catalog.sets.map((/** @type {{ set_number: unknown }} */ s) => s.set_number)),
     );
   });
 
@@ -229,6 +242,13 @@ test('Brickset numbers become the number Rebrickable lists', { concurrency: 1 },
       `INSERT INTO sets (user_id, set_number, added_at) VALUES ($1, $2, '2026-11-20'), ($1, $3, '2026-12-01')`,
       [owner, LEGO, PROMO],
     );
+    /**
+     * @param {string} sn
+     * @param {string} day
+     * @param {number} qty
+     * @param {number | null} price
+     * @param {string} condition
+     */
     const acquisition = (sn, day, qty, price, condition) =>
       db.run(
         `INSERT INTO set_acquisitions (user_id, set_number, quantity, purchase_price, condition, currency, created_at)

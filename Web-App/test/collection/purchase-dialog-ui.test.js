@@ -29,6 +29,7 @@ const MEMBERS = {
     { depth: 1, id: 2, username: 'ben', is_self: false },
   ],
 };
+/** @param {{ quantity: number }[]} rows */
 const list = rows => ({
   success: true,
   acquisitions: rows,
@@ -37,14 +38,18 @@ const list = rows => ({
 
 /**
  * The dialog opened over the given answers; `rows()` is what the server currently holds.
- * @param {{ rows?: () => object[], put?: (body: any) => object, del?: () => object, members?: object, read?: () => object }} o
+ * @param {{ rows?: () => { quantity: number }[], put?: (body: any) => object, del?: () => object, members?: object, read?: () => object }} o
  */
 async function dialog({ rows, put, del, members = { success: true, members: [] }, read }) {
+  /** @type {{ method: any; body: any; }[]} */
   const sent = [];
   const o = await openUi(
     {
       [`/v2/sets/${SN}/acquisitions`]: () => (read ? read() : list(rows())),
-      [`/v2/sets/${SN}/acquisitions/7`]: (_url, opt) => {
+      [`/v2/sets/${SN}/acquisitions/7`]: (
+        /** @type {string} */ _url,
+        /** @type {import('../helpers/ui').UiRequest} */ opt,
+      ) => {
         sent.push({ method: opt.method, body: opt.body ? JSON.parse(opt.body) : null });
         return opt.method === 'DELETE' ? del() : put(JSON.parse(opt.body));
       },
@@ -162,7 +167,7 @@ test('a server error names its code only behind Details', async () => {
   const o = await dialog({ rows: () => [ROW], put: () => ({ success: true }) });
   // A proxy's error page: no JSON, so the app has nothing but the status to go on.
   const fetchJson = o.w.fetch;
-  o.w.fetch = async (url, opt = {}) =>
+  o.w.fetch = async (/** @type {string} */ url, /** @type {{ method?: string }} */ opt = {}) =>
     opt.method === 'PUT'
       ? { ok: false, status: 502, headers: { get: () => 'text/html' }, json: async () => JSON.parse('<html>') }
       : fetchJson(url, opt);

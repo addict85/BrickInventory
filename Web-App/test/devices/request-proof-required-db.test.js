@@ -32,6 +32,7 @@ const { testServer } = require('../helpers/server');
 const db = testData();
 const bcrypt = require(path.join(__dirname, '..', '..', 'node_modules', 'bcryptjs'));
 
+/** @param {Buffer | string} b */
 const sha256 = b => createHash('sha256').update(b);
 const WINDOW_PASSED_MS = 11 * 60_000;
 const DAY_MS = 86_400_000;
@@ -74,7 +75,7 @@ test('request proof required from a day on', { concurrency: 1, timeout: 60_000 }
       },
       ...(body !== undefined ? { body } : {}),
     });
-    const json = await r.json().catch(() => null);
+    const json = await r.json().catch(() => /** @type {null} */ (null));
     return { status: r.status, code: json?.code, body: json };
   };
   /** Version 1 as released apps sign it, with the time of the test clock. */
@@ -103,7 +104,9 @@ test('request proof required from a day on', { concurrency: 1, timeout: 60_000 }
     assert.equal(r.status, 200, JSON.stringify(r.body));
     return r.body.token;
   };
-  /** Nonce and deposit, unsigned: the family is still inside its window. */
+  /** Nonce and deposit, unsigned: the family is still inside its window.
+   * @param {string} token
+   */
   const bind = async token => {
     const n = await call('/api/v2/device/key/nonce', { method: 'POST', token });
     assert.equal(n.status, 200, JSON.stringify(n.body));
@@ -125,8 +128,8 @@ test('request proof required from a day on', { concurrency: 1, timeout: 60_000 }
   await t.test('the device list says which access is bound', async () => {
     const r = await signed(key, bound, '/api/v2/settings/tokens');
     assert.equal(r.status, 200, JSON.stringify(r.body));
-    const own = r.body.tokens.find(x => x.current);
-    const others = r.body.tokens.filter(x => !x.current);
+    const own = r.body.tokens.find((/** @type {{ current: unknown }} */ x) => x.current);
+    const others = r.body.tokens.filter((/** @type {{ current: unknown }} */ x) => !x.current);
     assert.equal(own?.request_bound, true, JSON.stringify(r.body.tokens));
     assert.ok(others.length >= 1, JSON.stringify(r.body.tokens));
     for (const x of others) assert.equal(x.request_bound, false, JSON.stringify(x));

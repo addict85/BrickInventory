@@ -41,6 +41,7 @@ const { createDb, dbConfigFromEnvironment } = _req('db/database.js');
 const { checkAccountProof } = _req('startup/database.js');
 const deviceToken = _req('src/account/deviceAuth/deviceToken.js');
 
+/** @param {string} s */
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 const secret = () => crypto.randomBytes(24).toString('base64url');
 
@@ -52,6 +53,7 @@ test('the database proves the account itself', { concurrency: 1, timeout: 120_00
   const P = process.pid;
   const names = ['haupt', 'unter', 'fremd', 'gesperrt'].map(n => `nw_${n}_${P}`);
   await db.run('DELETE FROM users WHERE username = ANY($1)', [names]);
+  /** User ids, as the database returns them. @type {number[]} */
   const ids = [];
   for (const n of names)
     ids.push((await db.get(`INSERT INTO users (username, password_hash) VALUES ($1, 'x') RETURNING id`, [n])).id);
@@ -61,7 +63,10 @@ test('the database proves the account itself', { concurrency: 1, timeout: 120_00
   const sets = { [main]: '10001-1', [sub]: '10002-1', [foreign]: '10003-1', [locked]: '10004-1' };
   for (const [uid, sn] of Object.entries(sets))
     await db.run('INSERT INTO sets (user_id, set_number) VALUES ($1, $2)', [Number(uid), sn]);
-  /** A session row as the store writes it; the table holds the hash only. */
+  /** A session row as the store writes it; the table holds the hash only.
+   * @param {number} uid
+   * @param {{ legacy?: boolean, version?: number, seconds?: number }} [o]
+   */
   const session = async (uid, o = {}) => {
     const plain = secret();
     await db.run(
@@ -86,6 +91,11 @@ test('the database proves the account itself', { concurrency: 1, timeout: 120_00
     await webAccess.pool.end().catch(() => {});
     await db.pool.end().catch(() => {});
   });
+  /**
+   * @template T
+   * @param {string | undefined} url
+   * @param {(c: import('pg').Client) => Promise<T>} fn
+   */
   const as = async (url, fn) => {
     const c = new Client({ connectionString: url });
     await c.connect();
@@ -95,11 +105,14 @@ test('the database proves the account itself', { concurrency: 1, timeout: 120_00
       await c.end();
     }
   };
-  /** Whose sets a connection sees, inside a transaction that is rolled back. */
+  /** Whose sets a connection sees, inside a transaction that is rolled back.
+   * @param {import('pg').Client} c
+   */
   const owners = async c =>
     (await c.query('SELECT DISTINCT user_id FROM sets WHERE user_id = ANY($1) ORDER BY 1', [ids])).rows.map(
-      row => row.user_id,
+      (/** @type {{ user_id: unknown }} */ row) => row.user_id,
     );
+  /** @template T @param {import('pg').Client} c @param {() => Promise<T>} fn */
   const inTx = async (c, fn) => {
     await c.query('BEGIN');
     try {
@@ -108,6 +121,9 @@ test('the database proves the account itself', { concurrency: 1, timeout: 120_00
       await c.query('ROLLBACK');
     }
   };
+  /** @param {string} s
+   * @param {import('pg').Client} c
+   */
   const prove = (c, s) =>
     inTx(c, async () => ({
       account: (await c.query('SELECT prove_account($1) AS a', [s])).rows[0].a,
@@ -115,7 +131,7 @@ test('the database proves the account itself', { concurrency: 1, timeout: 120_00
     }));
 
   await t.test('set_config(app.account) opens nothing for the web runtime role', () =>
-    as(WEB_URL, c =>
+    as(WEB_URL, (/** @type {import('pg').Client} */ c) =>
       inTx(c, async () => {
         await c.query(`SELECT set_config('app.account', $1, true)`, [String(main)]);
         assert.deepEqual(await owners(c), []);
@@ -142,8 +158,8 @@ test('the database proves the account itself', { concurrency: 1, timeout: 120_00
     ]);
     const deleted = await deviceToken.createToken(main, 'weg', false, null, { scope: 'app' });
     await db.run('DELETE FROM api_tokens WHERE token = $1', [sha(deleted)]);
-    await as(WEB_URL, async c => {
-      const nothing = { account: null, sees: [] };
+    await as(WEB_URL, async (/** @type {import('pg').Client} */ c) => {
+      const nothing = { account: /** @type {null} */ (null), sees: /** @type {unknown[]} */ ([]) };
       for (const [what, s] of Object.entries({
         wrong: 'falsch',
         empty: '',
@@ -165,11 +181,11 @@ test('the database proves the account itself', { concurrency: 1, timeout: 120_00
   });
 
   await t.test('a temporary table of the same name proves nothing', async () => {
-    await as(WEB_URL, c =>
+    await as(WEB_URL, (/** @type {import('pg').Client} */ c) =>
       assert.rejects(c.query('CREATE TEMP TABLE account_proof (account integer)'), /permission denied/),
     );
     // The jobs role keeps TEMPORARY (catalog import): its own table is no proof either.
-    await as(process.env.TEST_DATABASE_URL, c =>
+    await as(process.env.TEST_DATABASE_URL, (/** @type {import('pg').Client} */ c) =>
       inTx(c, async () => {
         await c.query('CREATE TEMP TABLE account_proof (account integer)');
         await c.query('INSERT INTO account_proof VALUES ($1)', [main]);
@@ -181,11 +197,11 @@ test('the database proves the account itself', { concurrency: 1, timeout: 120_00
   });
 
   await t.test('only the jobs role may name an account without its secret', async () => {
-    await as(WEB_URL, async c => {
+    await as(WEB_URL, async (/** @type {import('pg').Client} */ c) => {
       await assert.rejects(c.query('SELECT assert_account($1)', [main]), /permission denied for function/);
       await assert.rejects(c.query('SELECT account_proof_record($1)', [main]), /permission denied for function/);
     });
-    await as(process.env.TEST_DATABASE_URL, async c => {
+    await as(process.env.TEST_DATABASE_URL, async (/** @type {import('pg').Client} */ c) => {
       await assert.rejects(c.query('SELECT account_proof_record($1)', [main]), /permission denied for function/);
       await inTx(c, async () => {
         await c.query('SELECT assert_account($1)', [main]);
@@ -195,12 +211,14 @@ test('the database proves the account itself', { concurrency: 1, timeout: 120_00
   });
 
   await t.test('a real request with session or token sees exactly its account and the household', async () => {
+    /** @type {Record<string, unknown>} */
     const posed = { userId: main, username: names[0] };
     const { base } = testServer(_req, { session: posed, t });
+    /** @param {{ authorization?: string }} headers */
     const numbers = async headers => {
       const r = await fetch(`${base}/api/v2/sets?accounts=all`, { headers });
       const body = await r.json();
-      return [r.status, (body.sets ?? []).map(s => s.set_number).sort()];
+      return [r.status, (body.sets ?? []).map((/** @type {{ set_number: unknown }} */ s) => s.set_number).sort()];
     };
     assert.deepEqual(await numbers({}), [200, [sets[main], sets[sub]]], 'session');
     for (const k of Object.keys(posed)) delete posed[k];
@@ -208,15 +226,16 @@ test('the database proves the account itself', { concurrency: 1, timeout: 120_00
     assert.equal((await numbers({ authorization: 'Bearer falsch' }))[0], 401);
     // The frame of a request on the web role: its session proves it, a foreign id does not.
     const query = () => webAccess.all('SELECT DISTINCT user_id FROM sets WHERE user_id = ANY($1) ORDER BY 1', [ids]);
+    /** @param {string} sid */
     const asRequestWith = sid => asWebRequest({ session: { userId: main }, sessionID: sid }, query);
     assert.deepEqual(
-      (await asRequestWith(mainSession)).map(row => row.user_id),
+      (await asRequestWith(mainSession)).map((/** @type {{ user_id: unknown }} */ row) => row.user_id),
       [main, sub],
     );
     await assert.rejects(asRequestWith(await session(foreign)), /Nicht angemeldet/);
     const viaToken = await asWebRequest({ tokenUserId: main, headers: { authorization: `Bearer ${token}` } }, query);
     assert.deepEqual(
-      viaToken.map(row => row.user_id),
+      viaToken.map((/** @type {{ user_id: unknown }} */ row) => row.user_id),
       [main, sub],
     );
   });
@@ -228,7 +247,7 @@ test('the database proves the account itself', { concurrency: 1, timeout: 120_00
       S.testAccess().all('SELECT DISTINCT user_id FROM sets WHERE user_id = ANY($1) ORDER BY 1', [ids]),
     );
     assert.deepEqual(
-      seen.map(row => row.user_id),
+      seen.map((/** @type {{ user_id: unknown }} */ row) => row.user_id),
       [main, sub],
     );
     await assert.rejects(

@@ -38,7 +38,8 @@ test('transaction in the call path', { concurrency: 1 }, async t => {
   const S = `tx_umgebung_${process.pid}`;
   // Only the system role writes global_settings (0117): the transactions run in its context.
   const { inSystemContext } = _req('src/infra/accountContext.js');
-  const transaction = fn => inSystemContext('test', () => db.transaction(fn));
+  const transaction = (/** @type {(tx: import('../helpers/db').TestTx) => Promise<unknown>} */ fn) =>
+    inSystemContext('test', () => db.transaction(fn));
   t.after(async () => {
     await inSystemContext('test', () => db.run('DELETE FROM global_settings WHERE key LIKE $1', [`${S}%`])).catch(
       () => {},
@@ -47,14 +48,17 @@ test('transaction in the call path', { concurrency: 1 }, async t => {
   });
   const { getGlobalSetting } = _req('src/settings/settings.js');
   const settings = require('../helpers/sources').testServices().settings;
-  /** The settings over the access of a transaction, as they stand in `t`. */
+  /** The settings over the access of a transaction, as they stand in `t`.
+   * @param {import('../helpers/db').TestTx} tx
+   */
   const in_ = tx => settings.over(tx.db);
+  /** @param {import('../helpers/db').TestTx} tx @param {string} k @param {string} v */
   const write = (tx, k, v) => tx.run('INSERT INTO global_settings (key, value) VALUES ($1, $2)', [`${S}${k}`, v]);
 
   await t.test('a service via tx.db sees what the transaction wrote; on the unbound access it throws', async () => {
     let seen;
     await assert.rejects(
-      transaction(async tx => {
+      transaction(async (/** @type {import('../helpers/db').TestTx} */ tx) => {
         await write(tx, 'a', 'eins');
         await assert.rejects(getGlobalSetting(`${S}a`), { name: 'Error', message: /unbound access/ });
         seen = await in_(tx).globalValue(`${S}a`);
@@ -67,7 +71,7 @@ test('transaction in the call path', { concurrency: 1 }, async t => {
   });
 
   await t.test('a failed inner transaction lets the outer one continue', async () => {
-    await transaction(async tx => {
+    await transaction(async (/** @type {import('../helpers/db').TestTx} */ tx) => {
       await write(tx, 'b', 'aussen');
       await assert.rejects(
         tx.db.transaction(async inner => {
@@ -91,7 +95,7 @@ test('transaction in the call path', { concurrency: 1 }, async t => {
 
   await t.test('whoever asks after COMMIT gets the pool', async () => {
     let subsequent, inside;
-    await transaction(async tx => {
+    await transaction(async (/** @type {import('../helpers/db').TestTx} */ tx) => {
       await write(tx, 'e', 'fest');
       inside = db.inTransaction();
       subsequent = new Promise(r => setTimeout(r, 50)).then(async () => [

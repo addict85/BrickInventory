@@ -44,7 +44,9 @@ const bcrypt = require(path.join(ROOT, 'node_modules', 'bcryptjs'));
 const NAME = `qr_laufzeit_${process.pid}`,
   PASS = 'richtigesPasswort1';
 
-/** How many days in the future does this point in time lie? */
+/** How many days in the future does this point in time lie?
+ * @param {string | number | Date} value
+ */
 const daysAhead = value => (new Date(value).getTime() - Date.now()) / 86400_000;
 
 test('QR access: the lifetime is chosen by the creator, not by the redeemer', { concurrency: 1 }, async t => {
@@ -71,17 +73,29 @@ test('QR access: the lifetime is chosen by the creator, not by the redeemer', { 
   const srv = app.listen(0);
   const basis = `http://localhost:${srv.address().port}${AUTH}`;
 
+  /** @param {string} route
+   * @param {{ method?: string, headers?: Record<string, string>, body?: unknown }} [opt]
+   */
   const callFn = async (route, opt = {}) => {
     const r = await fetch(basis + route, {
       method: opt.method || 'GET',
       headers: { 'content-type': 'application/json', ...(opt.headers || {}) },
       ...(opt.body ? { body: JSON.stringify(opt.body) } : {}),
     });
-    return { status: r.status, cookie: r.headers.get('set-cookie'), body: await r.json().catch(() => null) };
+    return {
+      status: r.status,
+      cookie: r.headers.get('set-cookie'),
+      body: await r.json().catch(() => /** @type {null} */ (null)),
+    };
   };
+  /** @param {string} keks
+   * @param {{ token: string; pairing: number; }} qr
+   */
   const link = (qr, keks) =>
     pairQr((p, body, head) => callFn(p, { method: 'POST', headers: head, body }), qr, { cookie: keks });
-  /** The api_tokens row for an issued plaintext token. */
+  /** The api_tokens row for an issued plaintext token.
+   * @param {string} token
+   */
   const row = token =>
     db.get('SELECT expires_at, hard_expires_at, sliding, never_expires FROM api_tokens WHERE token = $1', [
       auth.tokenDigest(token),

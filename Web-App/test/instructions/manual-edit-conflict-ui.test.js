@@ -34,7 +34,7 @@ const conflict = current => ({
 /** The If-Match header of a recorded request. @param {{ headers: Record<string, string> }} call */
 const ifMatch = call => call.headers['If-Match'] ?? null;
 
-/** Picks an option in the conflict dialog and confirms it. @param {Document} d @param {string | null} value */
+/** Picks an option in the conflict dialog and confirms it. @param {import('../helpers/ui').UiDocument} d @param {string | null} value */
 async function choose(d, value) {
   assert.ok(await waitFor(() => d.getElementById('confirm-modal').classList.contains('open')), 'no conflict dialog');
   assert.equal(d.getElementById('cd-title').textContent, 'Dieser Eintrag wurde inzwischen anderswo geändert.');
@@ -46,11 +46,12 @@ async function choose(d, value) {
   d.getElementById('cd-confirm').click();
 }
 
-/** Opens the detail dialog of the manual minifig, the PUT answers scripted by [put]. */
+/** Opens the detail dialog of the manual minifig, the PUT answers scripted by [put].
+ * @param {(o: import('../helpers/ui').UiRequest) => unknown} put */
 async function figDialog(put) {
   const ui = await openUi({
     '/v2/minifigs/manual': { success: true, figs: [FIG] },
-    '/v2/minifigs/fig-vc-1': (_url, o) => put(o),
+    '/v2/minifigs/fig-vc-1': (/** @type {string} */ _url, /** @type {import('../helpers/ui').UiRequest} */ o) => put(o),
   });
   await switchTab(ui.w, 'minifigs');
   assert.ok(await ui.waitFor(() => ui.d.querySelector('#manual-figs-list [data-click="openManDetail"]')));
@@ -83,7 +84,7 @@ test('the quantity goes out with the loaded version, and the next save with the 
 
 test('overwrite anyway retries on the version of the server', async () => {
   const { w, d, puts, save } = await figDialog(o =>
-    o.headers['If-Match'] === '"15"'
+    o.headers?.['If-Match'] === '"15"'
       ? { success: true, quantity: 5, version: '16' }
       : conflict({ ...FIG, quantity: 7, version: '15' }),
   );
@@ -119,7 +120,7 @@ test('reload puts the server state into the form, cancel keeps the input', async
 test('a tile delete carries the version; delete anyway uses the server one', async () => {
   const { w, d, calls } = await openUi({
     '/v2/parts/manual': { success: true, parts: [PART] },
-    '/v2/parts/3001vc/5': (_url, o) =>
+    '/v2/parts/3001vc/5': (/** @type {string} */ _url, /** @type {{ headers: { [x: string]: string; }; }} */ o) =>
       o.headers['If-Match'] === '"22"'
         ? { success: true, trash: [1] }
         : conflict({ ...PART, quantity: 9, version: '22' }),

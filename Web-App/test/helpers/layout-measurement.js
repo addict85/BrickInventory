@@ -35,6 +35,7 @@ const AXE_RUN = `(async () => {
  * cut-off text without “…”, contrast of
  * text and placeholders (4.5:1, large 3:1) and of field borders and
  * icon buttons (3:1). Measured in the open dialog, otherwise on the page.
+ * @param {boolean | number} phone
  */
 const LAYOUT = phone => `(() => {
   const phone = ${phone ? 'true' : 'false'};
@@ -319,16 +320,21 @@ const TAB_PREPARE = `(() => {
 const TAB_STATE = `(() => { const a = document.activeElement, d = ${TOPMOST};
   return { id: a?.dataset?.tabprobe ?? null, inside: !!d && d.contains(a),
            where: a ? a.tagName.toLowerCase() + (a.id ? '#' + a.id : '') : '' }; })()`;
-const TAB_MISSING = visited => `(() => { const b = new Set(${JSON.stringify(visited)}); const result = [];
+const TAB_MISSING = (
+  /** @type {string[]} */ visited,
+) => `(() => { const b = new Set(${JSON.stringify(visited)}); const result = [];
   for (const e of document.querySelectorAll('[data-tabprobe]')) { if (!b.has(e.dataset.tabprobe)) result.push(e.dataset.tabname); delete e.dataset.tabprobe; delete e.dataset.tabname; }
   return [...new Set(result)]; })()`;
 
-/** Presses Tab until every target had its turn once; a date field takes one Tab per part. */
+/** Presses Tab until every target had its turn once; a date field takes one Tab per part.
+ * @param {import('./app-browser').App['b']} b */
 async function tabCheck(b) {
   const v = await b.evaluate(TAB_PREPARE);
   if (!v) return [];
-  const findings = [...v.findings],
-    visited = [];
+  /** @type {string[]} */
+  const findings = [...v.findings];
+  /** @type {string[]} */
+  const visited = [];
   for (let i = 0; i < 3 * v.n + 6 && new Set(visited).size < v.n; i++) {
     await b.tab('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
     await b.tab('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });

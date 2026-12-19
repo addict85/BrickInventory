@@ -20,9 +20,10 @@ const { buildAndRequire, testData, testImageWorker } = require('../helpers/sourc
 const _req = buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
 
+/** @type {string[]} */
 const shrunk = [];
 testImageWorker(null, {
-  createPreview: async p => {
+  createPreview: async (/** @type {string} */ p) => {
     shrunk.push(p);
     return true;
   },
@@ -77,7 +78,7 @@ test('image follow-up: manual parts and minifigures get a preview', { concurrenc
 
   await t.test('every owned minifigure without a local image is loaded, and monitoring counts the same', async () => {
     const { imagesForFollowUp } = _req('src/catalogSync/imageState.js');
-    const figs = (await imagesForFollowUp()).minifigs.map(f => f.fig_number);
+    const figs = (await imagesForFollowUp()).minifigs.map((/** @type {{ fig_number: unknown }} */ f) => f.fig_number);
     assert.deepEqual(
       [FIG, SETFIG, NOBODY].filter(f => figs.includes(f)),
       [FIG, SETFIG],

@@ -28,6 +28,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { openUi, switchTab, view, waitFor, tick } = require('../helpers/ui');
 
+/** @param {Element} el */
 const text = el => (el?.textContent || '').replace(/\s+/g, ' ').trim();
 const SET = {
   set_number: '21318-1',
@@ -39,7 +40,7 @@ const SET = {
   avg_purchase_price: 199.99,
   last_purchase: '2026-06-01T10:00:00Z',
   added_at: '2026-11-01T10:00:00Z',
-  instructions: [],
+  instructions: /** @type {unknown[]} */ ([]),
 };
 
 test('unknown set number: ask first, then create', async () => {
@@ -145,7 +146,7 @@ test('account: currency applies immediately, password has its own button', async
 
 test('delete pending item: undo creates it again', async () => {
   const { w, d, calls } = await openUi({
-    '/v2/wanted': (_u, o) =>
+    '/v2/wanted': (/** @type {string} */ _u, /** @type {import('../helpers/ui').UiRequest} */ o) =>
       o.method === 'POST'
         ? { success: true, item: { set_number: '10276-1', condition: 'N', user_id: 1, name: 'Colosseum' } }
         : { success: true, item: [{ set_number: '10276-1', condition: 'N', user_id: 1, name: 'Colosseum' }] },
@@ -158,6 +159,7 @@ test('delete pending item: undo creates it again', async () => {
     [...d.querySelectorAll('#toasts button')].find(b => /Rückgängig/.test(b.textContent)).click();
     await waitFor(() => calls.some(a => a.method === 'POST' && a.url.endsWith('/v2/wanted')));
     const fresh = calls.find(a => a.method === 'POST' && a.url.endsWith('/v2/wanted'));
+    assert.ok(fresh);
     assert.deepEqual(JSON.parse(fresh.body), { set_number: '10276-1', condition: 'N', owner_user_id: 1 });
   } finally {
     w.close();
@@ -195,6 +197,7 @@ test('create price alert in its view', async () => {
     d.getElementById('alert-new-button').click();
     await waitFor(() => calls.some(a => a.method === 'PUT' && a.url.includes('/alert')));
     const callFn = calls.find(a => a.method === 'PUT' && a.url.includes('/alert'));
+    assert.ok(callFn);
     assert.match(callFn.url, /\/v2\/sets\/10294-1\/alert$/);
     assert.deepEqual(JSON.parse(callFn.body), { direction: 'below', threshold: 599.9, condition: 'N' });
   } finally {
@@ -248,7 +251,12 @@ test('background jobs: labeled columns, error in the row, time in 24 h', async (
     time.value = '4:30';
     time.dispatchEvent(new w.Event('change', { bubbles: true }));
     await waitFor(() => calls.some(a => a.url.endsWith('/v2/admin/job-schedule')));
-    assert.equal(JSON.parse(calls.find(a => a.url.endsWith('/v2/admin/job-schedule')).body).time, '04:30');
+    assert.equal(
+      JSON.parse(
+        /** @type {import('../helpers/ui').UiCall} */ (calls.find(a => a.url.endsWith('/v2/admin/job-schedule'))).body,
+      ).time,
+      '04:30',
+    );
   } finally {
     w.close();
   }

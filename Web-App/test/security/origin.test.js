@@ -34,9 +34,12 @@ const express = require(path.join(__dirname, '..', '..', 'node_modules', 'expres
 test('origin of writing requests', async t => {
   const app = express();
   app.use(onlyOwnOrigin(liveConfig()));
-  app.all('/x', (_req, res) => res.json({ ok: true }));
+  app.all('/x', (/** @type {import('express').Request} */ _req, /** @type {import('express').Response} */ res) =>
+    res.json({ ok: true }),
+  );
   const srv = app.listen(0);
   t.after(() => new Promise(r => srv.close(r)));
+  /** @param {string} method */
   const callFn = async (method, head = {}) =>
     (await fetch(`http://127.0.0.1:${srv.address().port}/x`, { method, headers: head })).status;
 
@@ -112,10 +115,13 @@ test('without APP_BASE_URL the host filter accepts no name, only loopback and IP
   environment({ APP_BASE_URL: undefined });
   const app = express();
   app.use(onlyOwnHost(liveConfig()));
-  app.all('/{*pfad}', (_req, res) => res.json({ ok: true }));
+  app.all('/{*pfad}', (/** @type {import('express').Request} */ _req, /** @type {import('express').Response} */ res) =>
+    res.json({ ok: true }),
+  );
   const srv = app.listen(0, '127.0.0.1');
   t.after(() => new Promise(r => srv.close(r)));
   await new Promise(r => srv.once('listening', r));
+  /** @param {string} host */
   const withHost = (host, path = '/api/v2/auth/me') =>
     new Promise((done, error) => {
       const r = http.request(

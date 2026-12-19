@@ -20,8 +20,8 @@ const { createBrickset } = _req('clients/brickset.js');
 
 /** One answer per call, in order; the last one repeats. */
 const nacheinander =
-  (...answers) =>
-  (_c, res) => {
+  (/** @type {unknown[]} */ ...answers) =>
+  (/** @type {import('../helpers/https-stub').Call} */ _c, /** @type {import('node:http').ServerResponse} */ res) => {
     const a = answers.length > 1 ? answers.shift() : answers[0];
     if (a === 'abbruch') res.socket?.destroy();
     else if (a !== 'haengt') reply(res, .../** @type {[number, any, Record<string, string>?]} */ (a));

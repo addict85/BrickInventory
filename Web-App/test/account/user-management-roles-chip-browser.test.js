@@ -29,6 +29,7 @@ test('role chip: 320 px and 200 %', { timeout: 200_000 }, async t => {
   );
   t.after(() => db.run('DELETE FROM users WHERE username = $1', [OTHERS]).catch(() => {}));
   const CHIP = `[...document.querySelectorAll('#users-tbl tbody tr')].find(r => r.querySelector('strong')?.textContent === ${JSON.stringify(OTHERS)})?.querySelector('.roles-cell .rb')`;
+  /** @param {number} width @param {boolean} phone */
   const metric = (width, phone) =>
     b.tab('Emulation.setDeviceMetricsOverride', {
       width: width,

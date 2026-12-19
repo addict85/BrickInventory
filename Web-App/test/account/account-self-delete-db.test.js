@@ -56,6 +56,7 @@ test('delete own account and open registrations', { concurrency: 1 }, async t =>
   await db.run('DELETE FROM users WHERE username = ANY($1)', [NAMES]);
   // Only this administrator: the other accounts of the test DB must not fulfill the condition.
   await db.run('UPDATE users SET is_active = false WHERE is_admin AND NOT (username = ANY($1))', [NAMES]);
+  /** @param {string} name */
   const account = async (name, admin = false) =>
     (
       await db.get(
@@ -64,14 +65,16 @@ test('delete own account and open registrations', { concurrency: 1 }, async t =>
         [name, `${name}@example.org`, await bcrypt.hash(PASS, 4), admin],
       )
     ).id;
+  /** @param {string} id */
   const found = async id => !!(await db.get('SELECT 1 FROM users WHERE id = $1', [id]));
   t.after(async () => {
     await db.run('DELETE FROM users WHERE username = ANY($1)', [NAMES]).catch(() => {});
     await db.pool.end().catch(() => {});
   });
+  /** @param {number} uid */
   const as = uid => {
-    const { base } = testServer(_req, { session: { userId: uid, destroy: cb => cb() }, t });
-    return async body => {
+    const { base } = testServer(_req, { session: { userId: uid, destroy: (/** @type {() => void} */ cb) => cb() }, t });
+    return async (/** @type {unknown} */ body) => {
       const r = await fetch(`${base}/api/v2/auth/account`, {
         method: 'DELETE',
         headers: { 'content-type': 'application/json' },
@@ -117,6 +120,7 @@ test('delete own account and open registrations', { concurrency: 1 }, async t =>
   };
   const { verifyEmailToken } = _req('src/account/login/loginCheck.js');
   const { tokenDigest } = _req('src/account/deviceAuth/deviceToken.js');
+  /** @param {string} name @param {number} ageDays */
   const registered = async (name, ageDays) => {
     const raw = crypto.randomBytes(16).toString('hex');
     const id = await K.register({

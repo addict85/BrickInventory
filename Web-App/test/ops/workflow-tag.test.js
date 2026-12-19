@@ -29,6 +29,7 @@ const { spawnSync } = require('node:child_process');
 const W = require('../helpers/workflows');
 const GATE = path.join(W.SCRIPTS, 'docker', 'gate.sh');
 
+/** @param {string} tag */
 function run(tag, { ref = 'refs/heads/main', green = '1' } = {}) {
   const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'wf-tag-')), 'ausgabe');
   fs.writeFileSync(out, '');

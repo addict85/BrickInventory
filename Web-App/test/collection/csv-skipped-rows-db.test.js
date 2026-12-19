@@ -22,8 +22,8 @@ test('CSV imports report skipped rows', { concurrency: 1 }, async t => {
   if (!db) return;
   // Names come with the rows; no lookup should leave the machine.
   testSources(t, {
-    lookupPart: async () => null,
-    getMinifigInfo: async () => null,
+    lookupPart: async () => /** @type {null} */ (null),
+    getMinifigInfo: async () => /** @type {null} */ (null),
     bricklinkRequest: async () => ({ avg_price: '0', qty_avg_price: '0', total_quantity: '0' }),
   });
   const name = `csvskip-${process.pid}`;
@@ -42,12 +42,14 @@ test('CSV imports report skipped rows', { concurrency: 1 }, async t => {
     await db.pool.end().catch(() => {});
   });
   const { base } = testServer(_req, { session: { userId: uid, username: name }, t });
+  /** @param {string} p @param {string} csv */
   const upload = async (p, csv) => {
     const fd = new FormData();
     fd.append('file', new Blob([csv], { type: 'text/csv' }), 'x.csv');
     const r = await fetch(`${base}${p}`, { method: 'POST', body: fd });
     return { status: r.status, body: await r.json() };
   };
+  /** @param {{ status: number; body: any; }} r */
   const reported = r => [
     r.status,
     r.body.skipped,

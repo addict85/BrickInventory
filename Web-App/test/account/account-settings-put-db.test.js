@@ -37,6 +37,7 @@ test('PUT /settings: the account route of both apps', { concurrency: 1 }, async 
     await db.pool.end().catch(() => {});
   });
   const base = testServer(_req, { session: { userId: id }, t }).base;
+  /** @param {string} method @param {string} path @param {unknown} [body] */
   const call = async (method, path, body) => {
     const r = await fetch(`${base}/api/v2${path}`, {
       method,

@@ -35,7 +35,8 @@ const { httpsStub } = require('../helpers/https-stub');
 const { portOf } = require('../helpers/server');
 const { until } = require('../helpers/time');
 replaceServices('images', { setNumberInScope: async () => false });
-const passThroughImage = (...a) => _req('routes/imgProxy.js').passThroughImage(testServices(), ...a);
+const passThroughImage = (/** @type {unknown[]} */ ...a) =>
+  _req('routes/imgProxy.js').passThroughImage(testServices(), ...a);
 const { proxyCacheKey } = _req('src/images/images.js');
 const cacheDir = path.join(root, 'data', 'img_proxy_cache');
 
@@ -46,8 +47,11 @@ app.use((req, _res, next) => {
 });
 app.get('/p', passThroughImage);
 const srv = app.listen(0);
+/** @param {string} u */
 const proxied = u => `http://127.0.0.1:${portOf(srv)}/p?url=${encodeURIComponent(u)}`;
+/** @param {string} name */
 const cdn = name => `https://cdn.rebrickable.com/media/parts/${name}-${process.pid}.png`;
+/** @param {string} u */
 const cached = u => path.join(cacheDir, proxyCacheKey(u));
 const IMAGE = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47]), Buffer.alloc(200_000, 9)]);
 
@@ -62,7 +66,8 @@ test.after(async () => {
 test('a concurrent cut-off request does not spoil the complete one', async t => {
   const u = cdn('parallel');
   let n = 0;
-  let firstArrived;
+  /** @type {(value?: unknown) => void} */
+  let firstArrived = () => {};
   const first = new Promise(r => (firstArrived = r));
   await httpsStub(t, (_c, res) => {
     const cut = ++n === 2;
@@ -123,7 +128,9 @@ test('a gzip body is unpacked for client and cache', async t => {
   assert.ok(fs.readFileSync(cached(u)).equals(IMAGE), 'the cache holds the compressed body');
 });
 
-/** Reads a response to its end or abort and counts the bytes, without holding them. */
+/** Reads a response to its end or abort and counts the bytes, without holding them.
+ * @param {string} url
+ */
 async function countBody(url) {
   let n = 0;
   let ended = 'complete';
@@ -238,9 +245,10 @@ test('a cut-off response is neither cached nor kept', async t => {
 // Counter-check (seen red): `pool: true` removed from the proxy's openImage call → red here.
 test('the proxy fetch takes the shared connection pool', async t => {
   const images = testServices().images;
+  /** @type {({ pool?: boolean } | undefined)[]} */
   const options = [];
   const open = images.openImage;
-  t.mock.method(images, 'openImage', (url, o) => {
+  t.mock.method(images, 'openImage', (/** @type {string} */ url, /** @type {{ pool?: boolean } | undefined} */ o) => {
     options.push(o);
     return open.call(images, url, o);
   });

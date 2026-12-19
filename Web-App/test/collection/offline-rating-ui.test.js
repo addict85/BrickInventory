@@ -61,8 +61,10 @@ const { openUi, switchTab, view, waitFor } = require('../helpers/ui');
 test.after(() => fs.rmSync(BUNDLE_FILE, { force: true }));
 
 const SERVED = 'button, input[type=file], .import-menu > summary';
+/** @param {{ dataset: { offlineLocked: string; }; }} k */
 const locked = k => k.dataset.offlineLocked === '1';
 
+/** @param {import('../helpers/ui').UiWindow} w */
 async function offline(w) {
   Object.defineProperty(w.navigator, 'onLine', { configurable: true, get: () => false });
   w.dispatchEvent(new w.Event('offline'));
@@ -74,7 +76,7 @@ const DATA = {
   '/v2/sets': {
     success: true,
     total: 1,
-    themes: [],
+    themes: /** @type {unknown[]} */ ([]),
     sets: [{ set_number: '10294-1', name: 'Titanic', quantity: 1, year: 2021 }],
   },
   '/v2/wanted': {
@@ -89,7 +91,7 @@ const DATA = {
     parents: [{ id: 9, username: 'mia' }],
     sub_accounts: [{ id: 7, username: 'ben', is_self: false }],
     open_invites: 0,
-    former_links: [],
+    former_links: /** @type {unknown[]} */ ([]),
   },
   '/v2/trash': {
     success: true,
@@ -98,7 +100,7 @@ const DATA = {
         id: 4,
         kind: 'set',
         number: '42143-1',
-        color_id_old: null,
+        color_id_old: /** @type {null} */ (null),
         designation: 'Ferrari',
         count: 1,
         user_id: 1,
@@ -112,7 +114,11 @@ const DATA = {
     success: true,
     vouchers: [{ id: 3, number: '…9012', pin: '•••', amount: 50, currency: 'CHF', has_pdf: false }],
   },
-  '/v2/storage/locations': { success: true, locations: [{ id: 1, name: 'Regal A' }], preset: null },
+  '/v2/storage/locations': {
+    success: true,
+    locations: [{ id: 1, name: 'Regal A' }],
+    preset: /** @type {null} */ (null),
+  },
   '/v2/storage': { success: true, locations: [{ location: 'Regal A', sets: 2, parts: 0, minifigs: 0 }] },
   '/v2/alerts': {
     success: true,
@@ -175,6 +181,7 @@ test('one button per action: exactly the writing ones are locked offline', async
       .map(k => `${k.getAttribute('data-click')}: ${locked(k) ? 'gesperrt' : 'free'}`);
     assert.deepEqual(wrong, []);
     // The actions the old name rule missed, and reading that must stay free.
+    /** @param {string} n */
     const button = n => box.querySelector(`[data-click="${n}"]`);
     for (const n of [
       'createLocation',
@@ -247,7 +254,8 @@ test('index.html and templates: exactly the writing ones locked offline', async 
       assert.ok(names.has(n), `${n} does not occur among the marked buttons`);
     assert.ok([...names].filter(n => !s.has(n)).length > 40, 'too few reading buttons marked');
     // A field that saves on change counts like a writing button, whatever its data-click does.
-    const writes = k => ['data-click', 'data-change', 'data-input'].some(a => s.has(k.getAttribute(a)));
+    const writes = (/** @type {Element} */ k) =>
+      ['data-click', 'data-change', 'data-input'].some(a => s.has(k.getAttribute(a)));
     const wrong = buttonList
       .filter(k => locked(k) !== writes(k))
       .map(k => `${k.getAttribute('data-click')}${k.id ? '#' + k.id : ''}: ${locked(k) ? 'gesperrt' : 'free'}`);

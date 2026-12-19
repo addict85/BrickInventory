@@ -56,7 +56,7 @@ async function httpsStub(t, route) {
   const redirect =
     (/** @type {Function} */ f) =>
     (/** @type {unknown} */ url, /** @type {Record<string, unknown>} */ o, /** @type {Function} */ cb) =>
-      f(url, { ...o, agent: undefined, port, lookup: local, ca: cert, checkServerIdentity: () => undefined }, cb);
+      f(url, { ...o, agent: undefined, port, lookup: local, ca: cert, checkServerIdentity: () => {} }, cb);
   Object.assign(https, { get: redirect(real.get), request: redirect(real.request) });
   t.after(
     () =>

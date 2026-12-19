@@ -31,7 +31,10 @@ const setLanguage = (lang, browser) => (/** @type {any} */ win) => {
   Object.defineProperty(win.navigator, 'language', { value: browser });
 };
 
-/** format.js with the page in `lang` and the browser set to `browser`. */
+/** format.js with the page in `lang` and the browser set to `browser`.
+ * @param {string} lang
+ * @param {string} browser
+ */
 function page(lang, browser) {
   const w = moduleWindow(
     { format: 'generic/format.js', i18n: '../i18n.js' },

@@ -15,6 +15,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { actionEventProblems } = require('../../scripts/build-frontend');
 
+/** @type {Record<string, string[]>} */
 const EVENTS = { change: ['saveState'], input: [], blur: [], keydown: [] };
 
 test('a handler missing from the list is named', () => {

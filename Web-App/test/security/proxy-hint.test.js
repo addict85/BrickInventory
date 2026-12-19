@@ -27,10 +27,13 @@ const _req = require('../helpers/sources').buildAndRequire();
 const { isDockerGateway } = _req('src/infra/proxyTrust.js');
 const { proxyHint, ONE_ADDRESS } = _req('src/http/proxyHint.js');
 
+/** @param {string} from @param {string} [xff] */
 const request = (from, xff) => ({ socket: { remoteAddress: from }, headers: xff ? { 'x-forwarded-for': xff } : {} });
+/** @param {string | undefined} trust @param {ReturnType<typeof request>[]} requests */
 function run(trust, requests) {
+  /** @type {string[]} */
   const messages = [];
-  const mw = proxyHint(trust, t => messages.push(t));
+  const mw = proxyHint(trust, (/** @type {string} */ t) => messages.push(t));
   let next = 0;
   for (const a of requests)
     mw(a, {}, () => {
@@ -69,13 +72,16 @@ test('gateway detection', () => {
     assert.equal(isDockerGateway(a), false, a);
 });
 
-/** Requests via the trusted proxy; `ip` is what Express reads from X-Forwarded-For. */
+/** Requests via the trusted proxy; `ip` is what Express reads from X-Forwarded-For.
+ * @param {string | undefined} trust @param {string[]} ips @param {{ minutes: number }} o
+ */
 function viaProxy(trust, ips, { minutes }) {
+  /** @type {string[]} */
   const messages = [];
   let now = 0;
   const mw = proxyHint(
     trust,
-    t => messages.push(t),
+    (/** @type {string} */ t) => messages.push(t),
     () => now,
   );
   ips.forEach((ip, i) => {
@@ -84,6 +90,7 @@ function viaProxy(trust, ips, { minutes }) {
   });
   return messages;
 }
+/** @param {string} ip */
 const many = (ip, n = ONE_ADDRESS.requests + 10) => Array(n).fill(ip);
 
 test('a single client address over an hour is reported — once, with UPSTREAM_PROXY', () => {

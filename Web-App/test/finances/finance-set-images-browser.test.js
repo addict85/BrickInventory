@@ -26,6 +26,7 @@ test('finance table shows the set images', { concurrency: 1, timeout: 300_000 },
     .toBuffer();
   const preview = await sharp(original).resize(200).jpeg().toBuffer();
   fs.mkdirSync(SETS_DIR, { recursive: true });
+  /** @type {string[]} */
   const files = [];
   const put = (/** @type {string} */ name, /** @type {Buffer} */ content) => {
     fs.writeFileSync(path.join(SETS_DIR, name), content);
@@ -68,6 +69,7 @@ test('finance table shows the set images', { concurrency: 1, timeout: 300_000 },
   await b.evaluate(`location.hash = '#/finanzen'; location.reload(); true`);
   await settle();
   await until(`document.querySelectorAll('[data-fin-kind="sets"] tbody tr').length === 2`, 'sets in the finance table');
+  /** @param {string} nr */
   const cell = nr =>
     `(() => { const tr = document.querySelector('[data-fin-kind="sets"] tr[data-arg="${nr}"]');
       const img = tr?.querySelector('td.fin-image img:not([src*="set-placeholder"])');

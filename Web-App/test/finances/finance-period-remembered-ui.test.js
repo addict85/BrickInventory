@@ -14,11 +14,13 @@ const { openUi, switchTab, waitFor } = require('../helpers/ui');
 const { overview } = require('../helpers/overview');
 
 const ANSWERS = { '/v2/finance/overview': overview() };
+/** @param {import('../helpers/ui').UiCall[]} calls */
 const periods = calls =>
   calls
     .filter(a => a.url.includes('/v2/finance/overview'))
     .map(a => new URL(a.url, 'http://x').searchParams.get('period'));
-const marked = d => [...d.querySelectorAll('.period-choice .period-btn.active')].map(b => b.dataset.period);
+const marked = (/** @type {import('../helpers/ui').UiDocument} */ d) =>
+  [...d.querySelectorAll('.period-choice .period-btn.active')].map(b => b.dataset.period);
 
 /** Opens the finances with what the device remembered. @param {string | null} remembered */
 async function finances(remembered) {

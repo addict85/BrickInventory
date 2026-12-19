@@ -43,7 +43,12 @@ async function dbReachable() {
   }
 }
 
-let _srv, _base, _uid;
+/** @type {import('node:http').Server} */
+let _srv;
+/** @type {string} */
+let _base;
+/** @type {number} */
+let _uid;
 test('QR nonce only via POST', async t => {
   if (!(await dbReachable())) {
     await db.pool.end().catch(() => {});
@@ -70,14 +75,21 @@ test('QR nonce only via POST', async t => {
 
   const app = express();
   app.use(express.json());
-  app.use((req, _res, next) => {
-    req.session = { userId: _uid };
-    next();
-  });
+  app.use(
+    (
+      /** @type {import('../helpers/server').TestRequest} */ req,
+      /** @type {import('express').Response} */ _res,
+      /** @type {import('express').NextFunction} */ next,
+    ) => {
+      req.session = { userId: _uid };
+      next();
+    },
+  );
   app.use(AUTH, require('../helpers/sources').routerFrom(_req, 'routes/auth.js'));
   _srv = app.listen(0);
-  _base = `http://localhost:${_srv.address().port}`;
+  _base = `http://localhost:${require('../helpers/server').portOf(_srv)}`;
 
+  /** @param {string} method */
   const callFn = async method => {
     const r = await fetch(`${_base}${AUTH}/qr-token`, {
       method: method,
@@ -86,7 +98,7 @@ test('QR nonce only via POST', async t => {
         ? { headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: 'qr-passwort-1' }) }
         : {}),
     });
-    return { status: r.status, body: await r.json().catch(() => null) };
+    return { status: r.status, body: await r.json().catch(() => /** @type {null} */ (null)) };
   };
   const nonces = async () =>
     Number((await db.get('SELECT COUNT(*)::int AS n FROM qr_login_tokens').catch(() => ({ n: 0 }))).n);

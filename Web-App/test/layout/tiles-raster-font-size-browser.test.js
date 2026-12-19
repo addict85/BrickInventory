@@ -32,10 +32,14 @@ const assert = require('node:assert/strict');
 const { startApp } = require('../helpers/app-browser');
 const { patternHousehold } = require('../helpers/inventory');
 
+/** @param {string} sel */
 const text = sel => `(document.querySelector(${JSON.stringify(sel)})?.textContent || '').replace(/\\s+/g, ' ').trim()`;
 const CLOSE = `document.querySelectorAll('.ovl.open [data-dialog-close]').forEach(x => x.click()); true`;
 
-/** Name and description in the accessibility tree, as a screen reader gets them. */
+/** Name and description in the accessibility tree, as a screen reader gets them.
+ * @param {string} sel
+ * @param {import('../helpers/app-browser').App['b']} b
+ */
 async function vorgelesen(b, sel) {
   const { root } = await b.tab('DOM.getDocument', { depth: 0 });
   const { nodeId } = await b.tab('DOM.querySelector', { nodeId: root.nodeId, selector: sel });
@@ -44,6 +48,9 @@ async function vorgelesen(b, sel) {
   return { name: nodes[0].name?.value || '', description: nodes[0].description?.value || '' };
 }
 
+/** @param {number | boolean} width @param {number} height @param {boolean | number} phone
+ * @param {import('../helpers/app-browser').App['b']} b
+ */
 async function size(b, width, height, phone) {
   await b.tab('Emulation.setDeviceMetricsOverride', {
     width: width,
@@ -53,6 +60,9 @@ async function size(b, width, height, phone) {
   });
 }
 
+/** @param {string} hash @param {string} ready @param {string} was
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function go(a, hash, ready, was) {
   await a.b.evaluate(CLOSE);
   await a.b.evaluate(`location.hash = ${JSON.stringify(hash)}; true`);
@@ -60,6 +70,9 @@ async function go(a, hash, ready, was) {
   await a.settle(5000);
 }
 
+/** @param {import('node:test').TestContext} _t @param {string} name
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function tileNames(_t, a, name) {
   const { b } = a;
   await go(a, '#/sammlung', `!!document.querySelector('#gallery [data-arg="21318-1"]')`, 'Sammlung');
@@ -85,6 +98,9 @@ async function tileNames(_t, a, name) {
   assert.match(catalog.description, /Teile/);
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function wantedUnknown(_t, a) {
   const { b, until } = a;
   await go(a, '#/merkliste', `!!document.querySelector('#mk-list .mk-row')`, 'Merkliste');
@@ -98,11 +114,17 @@ async function wantedUnknown(_t, a) {
   assert.doesNotMatch(await b.evaluate(text('#mk-m-det')), /Jahr —/);
   const catalogRequests = b.eventList
     .slice(prior)
-    .filter(e => e.method === 'Network.requestWillBeSent' && /\/catalog\/sets\/10276-1/.test(e.params.request.url));
+    .filter(
+      (/** @type {import('../helpers/app-browser').CdpEvent} */ e) =>
+        e.method === 'Network.requestWillBeSent' && /\/catalog\/sets\/10276-1/.test(e.params.request.url),
+    );
   assert.equal(catalogRequests.length, 0, 'request to the catalogue that ends with 404');
   await b.evaluate(CLOSE);
 }
 
+/** @param {import('node:test').TestContext} _t @param {string} name
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function accountDetails(_t, a, name) {
   const { b, until } = a;
   await go(a, '#/sammlung', `!!document.querySelector('#gallery [data-arg="21318-1"]')`, 'Sammlung');
@@ -122,6 +144,9 @@ async function accountDetails(_t, a, name) {
   await b.evaluate(CLOSE);
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function priceBox(_t, a) {
   const { b } = a;
   await go(a, '#/sammlung', `document.querySelectorAll('#gallery .price-badge:not([hidden])').length >= 3`, 'Preise');
@@ -134,6 +159,9 @@ async function priceBox(_t, a) {
   assert.equal(new Set(lower).size, 1, `price boxes at different heights: ${lower}`);
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function storageLocations(_t, a) {
   const { b } = a;
   await go(a, '#/lagerorte', `document.querySelectorAll('#storage-list .location-input').length > 0`, 'Lagerorte');
@@ -147,6 +175,9 @@ async function storageLocations(_t, a) {
   );
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function menuPages(_t, a) {
   const { b } = a;
   for (const [hash, sel] of [
@@ -184,6 +215,9 @@ async function menuPages(_t, a) {
   }
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function buildList(_t, a) {
   const { b } = a;
   await b.evaluate(
@@ -195,6 +229,9 @@ async function buildList(_t, a) {
   assert.equal(await b.evaluate(`document.getElementById('rb-hint').checkVisibility()`), false, 'band in finances');
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function largeFont(_t, a) {
   const { b } = a;
   await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
@@ -210,6 +247,9 @@ async function largeFont(_t, a) {
   }
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function setDetail(_t, a) {
   const { b, until } = a;
   for (const [width, phone] of [
@@ -240,6 +280,9 @@ async function setDetail(_t, a) {
   await size(b, 1280, 900, false);
 }
 
+/** @param {import('node:test').TestContext} _t
+ * @param {import('../helpers/app-browser').App} a
+ */
 async function phone(_t, a) {
   const { b, until } = a;
   await size(b, 390, 844, true);
@@ -303,7 +346,7 @@ test('tile names, grid, 200 % font, phone', { concurrency: 1, timeout: 400_000 }
   }
   t.after(() => a.db.run(`DELETE FROM jobs WHERE type = 'account_files' AND status = 'pending'`).catch(() => {}));
   await a.settle();
-  /** @type {[string, (t: import('node:test').TestContext, a: object, name: string) => Promise<void>][]} */
+  /** @type {[string, (t: import('node:test').TestContext, a: import('../helpers/app-browser').App, name: string) => Promise<void>][]} */
   const checks = [
     ['tile names', tileNames],
     ['wanted list: set not in the catalog', wantedUnknown],
@@ -316,5 +359,6 @@ test('tile names, grid, 200 % font, phone', { concurrency: 1, timeout: 400_000 }
     ['set detail: price history across the full width', setDetail],
     ['phone', phone],
   ];
-  for (const [title, fn] of checks) await t.test(title, () => fn(t, a, name));
+  for (const [title, fn] of checks)
+    await t.test(title, () => fn(t, /** @type {import('../helpers/app-browser').App} */ (a), name));
 });

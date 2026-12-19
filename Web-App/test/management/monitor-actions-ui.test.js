@@ -16,7 +16,14 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { openUi, switchTab, waitFor, SIGNED_IN } = require('../helpers/ui');
 
-const tile = status => ({ status, progress: 0, total: 0, sub_parts: [], can_redownload: true });
+/** @param {string} status */
+const tile = status => ({
+  status,
+  progress: 0,
+  total: 0,
+  sub_parts: /** @type {unknown[]} */ ([]),
+  can_redownload: true,
+});
 const JOBS = {
   ...SIGNED_IN['/v2/admin/jobs'],
   jobs: { instrQueue: tile('idle'), csvImport: tile('idle'), imgDl: tile('idle') },
@@ -30,10 +37,14 @@ async function monitor(answers) {
   return o;
 }
 
-const toasts = d => d.getElementById('toasts').textContent;
-const button = (d, action) => d.querySelector(`#tab-monitor [data-click="${action}"]`);
+const toasts = (/** @type {import('../helpers/ui').UiDocument} */ d) => d.getElementById('toasts').textContent;
+/** @param {string} action */
+const button = (/** @type {import('../helpers/ui').UiDocument} */ d, /** @type {string} */ action) =>
+  d.querySelector(`#tab-monitor [data-click="${action}"]`);
 
 test('the catalog images name pending, present, retried and the estimate', async () => {
+  /** @type {(value: any) => void} */
+  /** @type {((v: unknown) => void) | undefined} */
   let answer;
   const { w, d } = await monitor({
     '/v2/admin/catalog-images': () =>
@@ -45,7 +56,14 @@ test('the catalog images name pending, present, retried and the estimate', async
     button(d, 'queueCatalogImages').click();
     assert.ok(await waitFor(() => typeof answer === 'function'), 'request sent');
     assert.equal(button(d, 'queueCatalogImages').disabled, true, 'locked while it runs');
-    answer({ success: true, queued: 3, pending: 1200, skipped: 40, discarded: 7, duration_minutes: 25 });
+    /** @type {(v: unknown) => void} */ (answer)({
+      success: true,
+      queued: 3,
+      pending: 1200,
+      skipped: 40,
+      discarded: 7,
+      duration_minutes: 25,
+    });
     assert.ok(await waitFor(() => toasts(d).includes('in der Warteschlange')), toasts(d));
     assert.match(toasts(d), /1[’'.\s]?200 Bilder in der Warteschlange · 40 waren schon vorhanden/);
     assert.match(toasts(d), /7 Fehlanzeigen zurückgenommen/);
@@ -86,20 +104,20 @@ test('the price run shows its progress, then its last result', async () => {
       job: running
         ? {
             running: true,
-            last_run: null,
-            next_run: null,
+            last_run: /** @type {null} */ (null),
+            next_run: /** @type {null} */ (null),
             last_errors: 0,
-            log: [],
+            log: /** @type {unknown[]} */ ([]),
             progress: { current: 3, total: 12, set: '10497-1' },
           }
         : {
             running: false,
             last_run: '2026-12-12T08:00:00Z',
-            next_run: null,
+            next_run: /** @type {null} */ (null),
             last_errors: 2,
             last_updated: 40,
             last_duration: 95000,
-            log: [],
+            log: /** @type {unknown[]} */ ([]),
           },
       rate_limit: { count: 0, limit: 0, remaining: 0 },
     }),

@@ -26,7 +26,9 @@ const _req = require('../helpers/sources').buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
 const { startBans, loadConfig, cookieSafe } = _req('src/infra/config.js');
 
-/** Start without NODE_ENV; `PATH` alone, so that nothing from the test environment falls in. */
+/** Start without NODE_ENV; `PATH` alone, so that nothing from the test environment falls in.
+ * @param {Record<string, string | undefined>} env
+ */
 function start(env, ms = 25_000) {
   return new Promise(done => {
     const srv = spawn(process.execPath, [path.join(ROOT, 'dist', 'server.js')], {
@@ -90,11 +92,12 @@ test('a 5xx names no internals without NODE_ENV', () => {
   environment({ NODE_ENV: undefined });
   try {
     const { handleRouteError } = _req('src/http/httpResponse.js');
+    /** @type {{ code: string, error: string } | undefined} */
     let response;
     const res = {
       headersSent: false,
       status: () => ({
-        json: b => {
+        json: (/** @type {{ code: string, error: string }} */ b) => {
           response = b;
         },
       }),
@@ -106,6 +109,7 @@ test('a 5xx names no internals without NODE_ENV', () => {
     } finally {
       console.error = warn;
     }
+    assert.ok(response);
     assert.equal(response.code, 'internal_error');
     assert.doesNotMatch(response.error, /geheim_intern/);
   } finally {

@@ -27,6 +27,7 @@ const { startApp } = require('../helpers/app-browser');
 const { catalogSet, holdsSet } = require('../helpers/inventory');
 
 const ROOT = path.join(__dirname, '..', '..');
+/** @param {string} s */
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 const CODE = '24681357';
 const PDF =
@@ -79,6 +80,7 @@ test("a guest reads the set's instructions", { concurrency: 1, timeout: 300_000 
      VALUES ($1, 'gast@example.org', 'Oma', 'Lukas', ARRAY['sets'], $2) RETURNING id`,
     [owner, sha(token)],
   );
+  /** @param {string} sel */
   const visible = sel => `!!document.querySelector('${sel}') && !document.querySelector('${sel}').closest('[hidden]')`;
   await b.tab('Page.navigate', { url: `${origin}/share#t=${token}` });
   await until(visible('#share-request'), 'landing');
@@ -97,7 +99,9 @@ test("a guest reads the set's instructions", { concurrency: 1, timeout: 300_000 
       text: r.innerText.replace(/\\s+/g, ' ').trim(),
       href: r.querySelector('a').getAttribute('href'),
       viewer: r.querySelector('a').dataset.click ?? null }))`);
-    const sorted = rows.sort((a, b) => a.text.localeCompare(b.text));
+    const sorted = rows.sort((/** @type {{ text: string; }} */ a, /** @type {{ text: string; }} */ b) =>
+      a.text.localeCompare(b.text),
+    );
     const own = sorted.shift();
     assert.match(own.text, /^Eigenes Heft Manuell$/);
     assert.match(own.href, new RegExp(`^/api/v2/share/sets/${nr}/uploads/\\d+$`));

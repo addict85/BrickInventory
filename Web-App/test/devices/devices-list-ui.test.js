@@ -23,6 +23,7 @@ const assert = require('node:assert/strict');
 const { openUi, waitFor, view } = require('../helpers/ui');
 
 const NOW = '2026-12-01T10:00:00.000Z';
+/** @param {string} id @param {string} device @param {boolean} current */
 const browser = (id, device, current) => ({
   session_id: id.repeat(32),
   device,
@@ -36,20 +37,21 @@ const TOKEN = {
   label: 'Pixel 8',
   created_at: NOW,
   last_used: NOW,
-  expires_at: null,
+  expires_at: /** @type {null} */ (null),
   never_expires: true,
   current: false,
   token_prefix: 'aaaaaaaa',
-  hard_expires_at: null,
+  hard_expires_at: /** @type {null} */ (null),
   scope: 'app',
-  ip_range: null,
+  ip_range: /** @type {null} */ (null),
   rotated_at: NOW,
   request_bound: false,
 };
 
-const rows = d => [...d.querySelectorAll('#tokens-tbl tbody tr')];
+const rows = (/** @type {import('../helpers/ui').UiDocument} */ d) => [...d.querySelectorAll('#tokens-tbl tbody tr')];
 
 test('browsers and apps in one list, another browser is signed out', async () => {
+  /** @type {(string | undefined)[]} */
   const deleted = [];
   const { w, d } = await openUi({
     '/v2/settings/tokens': { success: true, tokens: [TOKEN] },
@@ -57,7 +59,10 @@ test('browsers and apps in one list, another browser is signed out', async () =>
       success: true,
       sessions: [browser('b', 'Safari · iPhone', false), browser('c', 'Firefox · Windows', true)],
     },
-    [`/v2/settings/sessions/${'b'.repeat(32)}`]: (_url, o) => {
+    [`/v2/settings/sessions/${'b'.repeat(32)}`]: (
+      /** @type {string} */ _url,
+      /** @type {import('../helpers/ui').UiRequest} */ o,
+    ) => {
       deleted.push(o?.method);
       return { success: true, deleted: 1 };
     },

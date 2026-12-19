@@ -32,10 +32,11 @@ const UNKNOWN = {
   part_name: 'Brick 2 x 3',
   color_id: 999,
   color_name: 'Mystery',
-  color_hex: null,
+  color_hex: /** @type {null} */ (null),
   quantity: 2,
 };
 
+/** @param {string} language */
 async function exportIt(language) {
   const o = await openUi(
     {
@@ -46,8 +47,9 @@ async function exportIt(language) {
     },
     { language },
   );
+  /** @type {Blob[]} */
   const files = [];
-  o.w.URL.createObjectURL = blob => {
+  o.w.URL.createObjectURL = (/** @type {Blob} */ blob) => {
     files.push(blob);
     return `blob:test/${files.length}`;
   };
@@ -61,6 +63,7 @@ async function exportIt(language) {
   }
 }
 
+/** @param {import('../helpers/ui').Ui} o @param {Blob[]} files */
 async function operate(o, files) {
   await switchTab(o.w, 'partslist');
   o.d.getElementById('pl-setnr').value = '10294';
@@ -86,7 +89,7 @@ test('no Rebrickable color number goes out as a BrickLink color — items withou
     assert.match(xml, /<ITEMID>3001<\/ITEMID>\s*<COLOR>5<\/COLOR>/, 'The BrickLink colour from the mapping');
     assert.doesNotMatch(xml, /3002|<COLOR>999<\/COLOR>|<COLOR>4<\/COLOR>/, xml);
     assert.equal((xml.match(/<ITEM>/g) || []).length, 1);
-    const error = messages.find(m => /error/.test(m.kind));
+    const error = messages.find((/** @type {{ kind: string; }} */ m) => /error/.test(m.kind));
     assert.match(
       error?.text ?? '',
       /1 Posten ohne bekannte BrickLink-Farbe.*3002 \(Mystery\)/,
@@ -100,7 +103,7 @@ test('no Rebrickable color number goes out as a BrickLink color — items withou
 test('the messages are translated, not typed in', async () => {
   const { w, messages } = await exportIt('en');
   try {
-    const texts = messages.map(m => m.text).join(' | ');
+    const texts = messages.map((/** @type {{ text: unknown }} */ m) => m.text).join(' | ');
     assert.match(texts, /1 missing part types? exported/);
     assert.match(texts, /1 items? without a known BrickLink colour/);
     assert.doesNotMatch(texts, /fehlende|Posten/);

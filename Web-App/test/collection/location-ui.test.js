@@ -21,14 +21,17 @@ const _req = require('../helpers/sources').buildAndRequire();
 
 const SN = '10305-1';
 
-/** Open a detail like a click: data-click with arguments. */
+/** Open a detail like a click: data-click with arguments.
+ * @param {import('../helpers/ui').Ui} o @param {Record<string, string>} data */
 function klick(o, data) {
   const k = o.d.createElement('button');
   Object.assign(k.dataset, data);
   o.d.body.append(k);
   k.click();
 }
+/** @param {import('../helpers/ui').Ui} o @param {string} path */
 const writes = (o, path) => o.calls.filter(a => a.method === 'PUT' && a.url.endsWith(path));
+/** @param {import('../helpers/ui').Ui} o @param {string} id @param {string} value */
 const choose = (o, id, value) => {
   const s = o.d.getElementById(id);
   s.value = value;
@@ -50,7 +53,7 @@ test("web app: in the set detail choose from the owner's stock or type a new one
         owners: [{ id: 7, username: 'ben' }],
       },
     },
-    '/v2/storage/locations': u => ({
+    '/v2/storage/locations': (/** @type {string} */ u) => ({
       success: true,
       locations: /owner=7/.test(u)
         ? [

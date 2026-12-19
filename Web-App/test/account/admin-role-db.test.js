@@ -65,6 +65,7 @@ test('admin rights can also be revoked with "false" as text', { concurrency: 1 }
     return admin && !announced ? 1 : 0;
   };
 
+  /** @param {string} url @param {string} method @param {string | boolean} value */
   const revoke = async (url, method, value) => {
     await setTargetAdmin();
     const r = await fetch(url, {

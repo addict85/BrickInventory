@@ -53,6 +53,7 @@ test('hardening against the database', { concurrency: 1, timeout: 120_000 }, asy
     await db.run('DELETE FROM rate_limit_attempts WHERE key LIKE $1', ['%203.0.113.%']);
   };
   await cleanUp();
+  /** @param {string} n @param {boolean} admin */
   const create = async (n, admin) =>
     (
       await db.get(
@@ -72,14 +73,18 @@ test('hardening against the database', { concurrency: 1, timeout: 120_000 }, asy
     const app = express();
     app.use(express.json());
     app.use(session({ secret: 'haerte-test-geheimnis-lang-genug', resave: false, saveUninitialized: false }));
-    app.get('/vorher', (req, res) => {
-      req.session.visit = 1;
-      res.json({});
-    });
+    app.get(
+      '/vorher',
+      (/** @type {import('../helpers/server').TestRequest} */ req, /** @type {import('express').Response} */ res) => {
+        req.session.visit = 1;
+        res.json({});
+      },
+    );
     app.use('/api/v2/auth', require('../helpers/sources').routerFrom(_req, 'routes/auth.js'));
     const srv = app.listen(0);
     t.after(() => new Promise(r => srv.close(r)));
     const base = `http://127.0.0.1:${srv.address().port}`;
+    /** @param {Response} r */
     const keks = r => (r.headers.get('set-cookie') || '').split(';')[0];
     const alt = keks(await fetch(`${base}/vorher`));
     assert.match(alt, /^connect\.sid=/, 'Precondition: a session before the sign-in');
@@ -92,6 +97,7 @@ test('hardening against the database', { concurrency: 1, timeout: 120_000 }, asy
     const fresh = keks(login);
     assert.match(fresh, /^connect\.sid=/, 'the sign-in sets no cookie');
     assert.notEqual(fresh, alt, 'the session ID from before the sign-in stays valid');
+    /** @param {string} c */
     const me = async c => (await (await fetch(`${base}/api/v2/auth/me`, { headers: { cookie: c } })).json()).loggedIn;
     assert.equal(await me(fresh), true);
     assert.equal(await me(alt), false, 'the old ID is signed in');
@@ -151,6 +157,7 @@ test('hardening against the database', { concurrency: 1, timeout: 120_000 }, asy
     await db.run(`INSERT INTO price_cache (set_number, condition, currency_code, avg_price) VALUES ($1,'N','EUR',1)`, [
       SN,
     ]);
+    /** @param {number} id @param {number} admin */
     const clear = async (id, admin) => {
       const { base } = testServer(_req, { session: { userId: id, isAdmin: !!admin }, t });
       return (
@@ -202,7 +209,13 @@ test('hardening against the database', { concurrency: 1, timeout: 120_000 }, asy
       if (srv.exitCode === null) srv.kill('SIGKILL');
     });
     const basis = `http://127.0.0.1:${port}`;
-    assert.ok(await until(async () => (await fetch(`${basis}/api/v2/health/live`).catch(() => null))?.ok, 60_000), log);
+    assert.ok(
+      await until(
+        async () => (await fetch(`${basis}/api/v2/health/live`).catch(() => /** @type {null} */ (null)))?.ok,
+        60_000,
+      ),
+      log,
+    );
     const login = await fetch(`${basis}/api/v2/auth/login`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -216,7 +229,7 @@ test('hardening against the database', { concurrency: 1, timeout: 120_000 }, asy
     const run = stream.body
       .getReader()
       .read()
-      .catch(() => null);
+      .catch(() => /** @type {null} */ (null));
     const start = Date.now();
     srv.kill('SIGTERM');
     const code = await end;

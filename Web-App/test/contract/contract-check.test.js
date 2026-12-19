@@ -31,15 +31,24 @@ const { renderMetrics } = _req('src/infra/metrics.js');
 const { log } = _req('src/infra/log.js');
 const { config, setConfig } = _req('src/infra/config.js');
 
-/** A router with real contract keys that answers whatever the test wants. */
+/** A router with real contract keys that answers whatever the test wants.
+ * @param {import('node:test').TestContext} t
+ * @param {{ status?: number, body?: unknown }} answers
+ */
 function server(t, answers, check = checkContract(config())) {
   // The admin route needs guards; here they let everything through, the check of the response is the subject.
+  /** @param {unknown} _q @param {unknown} _s @param {import('express').NextFunction} next */
   const pass = (_q, _s, next) => next();
   const router = contractRouterFn('/api/v2/auth', { login: pass, admin: pass });
-  router.endpoint('GET /api/v2/auth/registration-status', (_req, res) =>
-    res.status(answers.status ?? 200).json(answers.body),
+  router.endpoint(
+    'GET /api/v2/auth/registration-status',
+    (/** @type {unknown} */ _req, /** @type {import('express').Response} */ res) =>
+      res.status(answers.status ?? 200).json(answers.body),
   );
-  router.endpoint('PUT /api/v2/auth/users/:id/admin', (_req, res) => res.json({ success: true }));
+  router.endpoint(
+    'PUT /api/v2/auth/users/:id/admin',
+    (/** @type {unknown} */ _req, /** @type {import('express').Response} */ res) => res.json({ success: true }),
+  );
   const app = express();
   app.use(express.json());
   // Like startup/app.ts: the response check sits in front of the routers.
@@ -67,6 +76,7 @@ test('a response matching the contract goes out unchanged', async t => {
 
 test('an input violating the contract does not reach the route', async t => {
   const basis = server(t, {});
+  /** @param {unknown} body */
   const sendIt = body =>
     fetch(`${basis}/users/7/admin`, {
       method: 'PUT',
@@ -110,12 +120,18 @@ test('the check is decided when the app is built', async t => {
 async function mismatchCount() {
   const line = (await renderMetrics())
     .split('\n')
-    .find(l => l.startsWith('contract_response_mismatch_total{route="GET /api/v2/auth/registration-status"}'));
+    .find((/** @type {string} */ l) =>
+      l.startsWith('contract_response_mismatch_total{route="GET /api/v2/auth/registration-status"}'),
+    );
   return line ? Number(line.split(' ').at(-1)) : 0;
 }
 
-/** The warnings of the sampler while `run` lasts; setImmediate in the sampler has run by the end. */
+/** The warnings of the sampler while `run` lasts; setImmediate in the sampler has run by the end.
+ * @param {import('node:test').TestContext} t
+ * @param {() => Promise<void>} run
+ */
 async function warnings(t, run) {
+  /** @type {string[]} */
   const seen = [];
   t.mock.method(log, 'warn', (/** @type {string} */ m) => seen.push(m));
   await run();

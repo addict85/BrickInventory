@@ -29,6 +29,7 @@ test('metrics on the phone are text without surface and border', t => {
   const css = ['tokens.css', 'styles.css', 'themes/brick.css', 'themes/farbfaecher.css', 'mobile.css']
     .map(s => `<link rel="stylesheet" href="file://${path.join(PUBLIC, s)}">`)
     .join('');
+  /** @param {string} k @param {number} value @param {string} l */
   const stat = (k, value, l) =>
     `<div class="bstat ${k}"><div class="bstat-l">${l}</div><div class="bstat-v">${value}</div><div class="bstat-s"></div></div>`;
   const cases = DESIGNS.map(

@@ -32,6 +32,7 @@ test('value sort, one connection and the unpaged limit', { concurrency: 1 }, asy
   const NAME = `vs-${P}`,
     BIG = `vs-big-${P}`;
   // Market price, purchase price: two equal values, one set without a market price, one without either.
+  /** @type {[string, number | null, number | null][]} */
   const SETS = [
     [`vs${P}a-1`, 120, 100],
     [`vs${P}b-1`, 80, 100],

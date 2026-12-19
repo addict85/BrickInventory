@@ -21,7 +21,7 @@ const RUNNING = {
   ok: 3,
   warn: 0,
   err: 0,
-  results: [],
+  results: /** @type {unknown[]} */ ([]),
 };
 
 test('the import bar in the header', async t => {

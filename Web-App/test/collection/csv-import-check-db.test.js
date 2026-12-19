@@ -21,16 +21,20 @@ const assert = require('node:assert/strict');
 
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
 
+/** @type {string[]} */
 const booked = [];
 const Module = require('node:module');
 const _realRequire = Module.prototype.require;
-Module.prototype.require = function (name, ...rest) {
+Module.prototype.require = function (/** @type {string} */ name, ...rest) {
   const m = _realRequire.call(this, name, ...rest);
   if (typeof name === 'string' && /[/\\]addSet(\.js)?$/.test(name))
     return new Proxy(m, {
       get: (t, k) => {
         if (k !== 'acquireSet') return t[k];
-        return async (_sk, { setNumber: sn, quantity: qty }) => {
+        return async (
+          /** @type {unknown} */ _sk,
+          /** @type {{ setNumber: string, quantity: number }} */ { setNumber: sn, quantity: qty },
+        ) => {
           if (sn === 'abc') throw new Error('That is not a set number');
           booked.push(`${sn}×${qty}`);
           return { action: 'added', set_number: sn, ...(sn === '99999-1' ? { catalog_pending: true } : {}) };
@@ -67,6 +71,7 @@ test('CSV import: check, rows and sums', { concurrency: 1 }, async t => {
     await db.pool.end().catch(() => {});
   });
 
+  /** @param {boolean} check */
   const send = async check => {
     const fd = new FormData();
     fd.append('file', new Blob([FILE]), 'import-fehler.csv');
@@ -85,15 +90,21 @@ test('CSV import: check, rows and sums', { concurrency: 1 }, async t => {
     assert.equal(p.preview.increased_rows, 1, 'another copy of 10305-1');
     assert.equal(p.preview.new_rows + p.preview.increased_rows + p.preview.errors.length, 8);
     assert.deepEqual(
-      p.preview.errors.filter(e => e.code !== 'set_number_invalid').map(e => `${e.row}:${e.code}`),
+      p.preview.errors
+        .filter((/** @type {{ code: unknown, row: unknown }} */ e) => e.code !== 'set_number_invalid')
+        .map((/** @type {{ code: unknown, row: unknown }} */ e) => `${e.row}:${e.code}`),
       ['5:csv_quantity_invalid', '7:csv_no_set_number', '8:csv_quantity_invalid'],
     );
-    assert.match(p.preview.errors.find(e => e.row === 5).error, /Anzahl «x» ungültig/);
+    assert.match(
+      p.preview.errors.find((/** @type {{ row: unknown }} */ e) => e.row === 5).error,
+      /Anzahl «x» ungültig/,
+    );
     assert.equal(await db.get('SELECT 1 FROM import_status WHERE user_id=$1', [uid]), undefined, 'no run created');
   });
 
   await send(false);
-  let s;
+  /** @type {Record<string, any>} */
+  let s = {};
   await until(async () => {
     s = await (await fetch(`${base}/api/v2/sets/import/csv/status`)).json();
     return s.status !== 'running';
@@ -102,7 +113,9 @@ test('CSV import: check, rows and sums', { concurrency: 1 }, async t => {
   await t.test('every row with its result', () => {
     assert.equal(s.status, 'done');
     const short = s.results.map(
-      r => `${r.row}:${r.set_number}:${r.success ? (r.catalog_pending ? 'warn' : 'ok') : r.code || 'fehler'}`,
+      (
+        /** @type {{ row: unknown, set_number: unknown, success: unknown, catalog_pending: unknown, code: unknown }} */ r,
+      ) => `${r.row}:${r.set_number}:${r.success ? (r.catalog_pending ? 'warn' : 'ok') : r.code || 'fehler'}`,
     );
     assert.deepEqual(short, [
       '2:10200-1:ok',

@@ -26,6 +26,7 @@ test('the schema start reports no swallowed error', async t => {
     await db.pool.end().catch(() => {});
   });
 
+  /** @type {string[]} */
   const reported = [];
   const realWarn = console.warn;
   console.warn = (...args) => {

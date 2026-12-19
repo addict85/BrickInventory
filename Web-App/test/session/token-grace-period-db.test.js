@@ -58,15 +58,18 @@ test('the expiry date of the app token slides with use', { concurrency: 1 }, asy
   const srv = app.listen(0);
   const basis = `http://localhost:${srv.address().port}`;
 
+  /** @param {string} route
+   * @param {{ method?: string, headers?: { authorization: string; }, body?: unknown }} [opt]
+   */
   const callFn = async (route, opt = {}) => {
     const r = await fetch(basis + route, {
       method: opt.method || 'GET',
       headers: { 'content-type': 'application/json', ...(opt.headers || {}) },
       ...(opt.body ? { body: JSON.stringify(opt.body) } : {}),
     });
-    return { status: r.status, body: await r.json().catch(() => null) };
+    return { status: r.status, body: await r.json().catch(() => /** @type {null} */ (null)) };
   };
-  const row = plaintext =>
+  const row = (/** @type {string} */ plaintext) =>
     db.get('SELECT expires_at, sliding FROM api_tokens WHERE token = $1', [auth.tokenDigest(plaintext)]);
 
   try {
@@ -84,6 +87,7 @@ test('the expiry date of the app token slides with use', { concurrency: 1 }, asy
     assert.equal(appRow.sliding, true, 'The app token must be marked as sliding');
     // Exact to the day instead of to the millisecond: between the INSERT and
     // this line real time passes, and NOW() is that of the database.
+    /** @param {string | number | Date} d */
     const daysUntil = d => Math.round((new Date(d).getTime() - Date.now()) / TAG);
     assert.equal(
       daysUntil(appRow.expires_at),

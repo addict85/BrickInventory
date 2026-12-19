@@ -27,7 +27,7 @@ process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:t
 // Every fetch fails immediately — like a computer without network.
 const Module = require('node:module');
 const _realRequire = Module.prototype.require;
-Module.prototype.require = function (name, ...rest) {
+Module.prototype.require = function (/** @type {string} */ name, ...rest) {
   const m = _realRequire.call(this, name, ...rest);
   if (name.replace(/^node:/, '') === 'https')
     return {
@@ -53,7 +53,7 @@ const path = require('node:path');
 let tempFile = false;
 const original = _req('clients/rebrickableCsv.js');
 testSources(null, {
-  loadCatalogCsv: async (file, target, o) => {
+  loadCatalogCsv: async (/** @type {string} */ file, /** @type {string} */ target, /** @type {unknown} */ o) => {
     if (!tempFile) return original.loadCatalogCsv(file, target, o);
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, 'id,name\n1,Rot\n');

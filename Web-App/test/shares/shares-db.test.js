@@ -86,11 +86,14 @@ const { Client } = require(path.join(__dirname, '..', '..', 'node_modules', 'pg'
 const sent = mailFake();
 const P = process.pid;
 
-/** The token of the newest invitation to `to`, read from the mail's text as the guest would. */
+/** The token of the newest invitation to `to`, read from the mail's text as the guest would.
+ * @param {string} to
+ */
 const tokenFor = to => {
   const m = [...sent].reverse().find(x => x.to === to && /\/share#t=/.test(x.text));
   return m ? /\/share#t=([A-Za-z0-9_-]{43})/.exec(m.text)[1] : null;
 };
+/** @param {string} to */
 const codeFor = to => {
   const m = [...sent].reverse().find(x => x.to === to && /\b\d{8}\b/.test(x.text) && !/\/share#t=/.test(x.text));
   return m ? /\b(\d{8})\b/.exec(m.text)[1] : null;
@@ -103,6 +106,7 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;
   const names = ['owner', 'other'].map(n => `sh_${n}_${P}`);
   await db.run('DELETE FROM users WHERE username = ANY($1)', [names]);
+  /** User ids, as the database returns them. @type {number[]} */
   const ids = [];
   for (const n of names)
     ids.push(
@@ -138,6 +142,7 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
 
   const ownerSrv = testServer(_req, { session: { userId: ownerId }, t });
   const guestSrv = testServer(_req, { t });
+  /** @param {string} base @param {string} method @param {string} url @param {unknown} body */
   const call = async (base, method, url, body, headers = {}) => {
     const r = await fetch(`${base}${url}`, {
       method,
@@ -147,7 +152,11 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
     const text = await r.text();
     return { status: r.status, body: text ? JSON.parse(text) : null, cookie: r.headers.get('set-cookie') };
   };
-  /** Creating and extending need the step-up proof; every invitation here starts with a fresh limit. */
+  /** Creating and extending need the step-up proof; every invitation here starts with a fresh limit.
+   * @param {string} method
+   * @param {string} url
+   * @param {object} [body]
+   */
   const asOwner = async (method, url, body) => {
     if (method === 'POST' && /^\/api\/v2\/shares(\/\d+\/(extend|resend))?$/.test(url)) {
       await freshInviteLimit(db);
@@ -155,9 +164,18 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
     }
     return call(ownerSrv.base, method, url, body);
   };
+  /**
+   * @param {string} method
+   * @param {string} url
+   * @param {unknown} [body]
+   * @param {Record<string, string>} [headers]
+   */
   const asGuest = (method, url, body, headers) => call(guestSrv.base, method, url, body, headers);
 
-  /** A share created by the owner, opened and confirmed as `client`; returns the guest's header. */
+  /** A share created by the owner, opened and confirmed as `client`; returns the guest's header.
+   * @param {string} email
+   * @param {string[]} views
+   */
   const shareAndConfirm = async (email, views, o = {}) => {
     const created = await asOwner('POST', '/api/v2/shares', { email, invitee_name: 'Oma', views, ...o });
     assert.equal(created.status, 200, JSON.stringify(created.body));
@@ -226,7 +244,7 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
     const sets = await asGuest('GET', '/api/v2/share/sets', undefined, { cookie });
     assert.equal(sets.status, 200, JSON.stringify(sets.body));
     assert.deepEqual(
-      sets.body.sets.map(s => [s.set_number, s.quantity]),
+      sets.body.sets.map((/** @type {{ quantity: unknown, set_number: unknown }} */ s) => [s.set_number, s.quantity]),
       [['10001-1', 2]],
     );
     const fields = Object.keys(sets.body.sets[0]).sort();
@@ -263,12 +281,12 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
     ]);
     assert.ok(!JSON.stringify(sets.body).includes('Keller'), 'the storage location leaked');
     const list = await asOwner('GET', '/api/v2/shares');
-    const mine = list.body.shares.find(s => s.id === created.body.share.id);
+    const mine = list.body.shares.find((/** @type {{ id: unknown }} */ s) => s.id === created.body.share.id);
     assert.equal(mine.devices, 1);
     assert.ok(mine.last_opened_at);
     // The open right after the confirmation is that confirmation; opens count from the next hour on.
     assert.deepEqual(
-      mine.recent.map(e => e.event),
+      mine.recent.map((/** @type {{ event: unknown }} */ e) => e.event),
       ['confirmed', 'code_sent'],
     );
   });
@@ -330,15 +348,18 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
       assert.ok(!JSON.stringify(r.body).includes('Keller'), 'the storage location leaked');
     }
     assert.deepEqual(
-      parts.body.parts.map(p => [p.part_number, p.quantity]),
+      parts.body.parts.map((/** @type {{ part_number: unknown, quantity: unknown }} */ p) => [
+        p.part_number,
+        p.quantity,
+      ]),
       [['3001sh', 4]],
     );
     assert.deepEqual(
-      figs.body.figs.map(f => f.fig_number),
+      figs.body.figs.map((/** @type {{ fig_number: unknown }} */ f) => f.fig_number),
       ['sh001'],
     );
     assert.deepEqual(
-      wanted.body.items.map(w => w.set_number),
+      wanted.body.items.map((/** @type {{ set_number: unknown }} */ w) => w.set_number),
       ['30003-1'],
     );
   });
@@ -362,7 +383,11 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
     const plain = await asGuest('GET', '/api/v2/share/sets/10001-1/price-history', undefined, hidden.auth);
     assert.equal(history.status, 200, JSON.stringify(history.body));
     assert.equal(plain.status, 200, JSON.stringify(plain.body));
-    const purchasePoints = r => r.body.history_new.filter(p => p.is_purchase_price).map(p => p.qty_avg_price);
+    /** @param {{ status: number; body: any; cookie: string; }} r */
+    const purchasePoints = r =>
+      r.body.history_new
+        .filter((/** @type {{ is_purchase_price: unknown }} */ p) => p.is_purchase_price)
+        .map((/** @type {{ qty_avg_price: unknown }} */ p) => p.qty_avg_price);
     assert.deepEqual(purchasePoints(history), [49.5], 'the purchase stands in the history when allowed');
     assert.deepEqual(purchasePoints(plain), [], 'the purchase point left without purchase prices');
     assert.equal(history.body.by_condition.N.purchase_price, 49.5);
@@ -398,11 +423,18 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
     assert.equal(a.status, 200, JSON.stringify(a.body));
     assert.equal(b.status, 200, JSON.stringify(b.body));
     assert.deepEqual(
-      a.body.sets.map(s => [s.set_number, s.purchase_price]),
+      a.body.sets.map((/** @type {{ purchase_price: unknown, set_number: unknown }} */ s) => [
+        s.set_number,
+        s.purchase_price,
+      ]),
       [['10001-1', 49.5]],
     );
     assert.deepEqual(
-      b.body.sets.map(s => [s.set_number, s.purchase_price, s.purchase_total]),
+      b.body.sets.map((/** @type {{ purchase_price: unknown, purchase_total: unknown, set_number: unknown }} */ s) => [
+        s.set_number,
+        s.purchase_price,
+        s.purchase_total,
+      ]),
       [['10001-1', null, null]],
     );
     assert.equal(b.body.cost_basis, null);
@@ -425,7 +457,7 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
     assert.equal((await asGuest('GET', '/api/v2/share/sets', undefined, h.auth)).status, 200);
     // 90 days after its end a share goes, with its address and log.
     await db.run(`UPDATE shares SET revoked_at = now() - interval '91 days' WHERE id = $1`, [g.id]);
-    const ids = (await asOwner('GET', '/api/v2/shares')).body.shares.map(s => s.id);
+    const ids = (await asOwner('GET', '/api/v2/shares')).body.shares.map((/** @type {{ id: unknown }} */ s) => s.id);
     assert.ok(!ids.includes(g.id) && ids.includes(h.id), 'the ended share stays');
     assert.equal((await db.get('SELECT count(*)::int AS n FROM shares WHERE id = $1', [g.id])).n, 0);
   });
@@ -459,12 +491,16 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
         show_purchase_prices: false,
       });
       const setsOnly = await shareAndConfirm(`gast17_${P}@example.org`, ['sets']);
+      /** @param {{ id: any; token: string; auth: { authorization: string; }; }} g @param {string} sn */
       const detail = async (g, sn) => asGuest('GET', `/api/v2/share/wanted/${sn}`, undefined, g.auth);
 
       const wanted = await detail(shown, '30003-1');
       assert.equal(wanted.status, 200, JSON.stringify(wanted.body));
       assert.deepEqual(
-        wanted.body.items.map(i => [i.set_number, i.condition]),
+        wanted.body.items.map((/** @type {{ condition: unknown, set_number: unknown }} */ i) => [
+          i.set_number,
+          i.condition,
+        ]),
         [['30003-1', 'N']],
       );
       assert.deepEqual(Object.keys(wanted.body.items[0]).sort(), [
@@ -486,12 +522,16 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
       ]);
       assert.doesNotMatch(JSON.stringify(wanted.body), /voucher|storage/i);
       // The owner also holds 10001-1 with a purchase: its point stands in the history only when allowed.
-      const purchasePoints = r => r.body.history_used.concat(r.body.history_new).filter(p => p.is_purchase_price);
+      /** @param {{ status: number; body: any; cookie: string; }} r */
+      const purchasePoints = r =>
+        r.body.history_used
+          .concat(r.body.history_new)
+          .filter((/** @type {{ is_purchase_price: unknown }} */ p) => p.is_purchase_price);
       const held = await detail(shown, '10001-1');
       const plain = await detail(hidden, '10001-1');
       assert.equal(plain.status, 200, JSON.stringify(plain.body));
       assert.deepEqual(
-        plain.body.items.map(i => i.condition),
+        plain.body.items.map((/** @type {{ condition: unknown }} */ i) => i.condition),
         ['U'],
       );
       assert.equal(purchasePoints(held).length, 1, JSON.stringify(held.body.history_new));
@@ -506,6 +546,7 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
 
   await t.test('names in the invitation mail carry no address, domain or quote', async () => {
     const before = sent.length;
+    /** @param {string} owner_name @param {string} invitee_name */
     const named = (owner_name, invitee_name) =>
       call(ownerSrv.base, 'POST', '/api/v2/shares', {
         password: OWNER_PASSWORD,
@@ -523,6 +564,7 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
 
   await t.test('invitation mails are limited per account, a resend also per share', async () => {
     await freshInviteLimit(db);
+    /** @param {number} n */
     const invite = n =>
       call(ownerSrv.base, 'POST', '/api/v2/shares', {
         password: OWNER_PASSWORD,
@@ -559,9 +601,11 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
       assert.equal((await asGuest('GET', '/api/v2/share/info', undefined, g.auth)).status, 200);
     }
     assert.equal(await opened(), 50, 'the opens are kept bounded');
-    const mine = (await asOwner('GET', '/api/v2/shares')).body.shares.find(x => x.id === g.id);
+    const mine = (await asOwner('GET', '/api/v2/shares')).body.shares.find(
+      (/** @type {{ id: unknown }} */ x) => x.id === g.id,
+    );
     assert.ok(
-      mine.recent.some(e => e.event === 'confirmed'),
+      mine.recent.some((/** @type {{ event: unknown }} */ e) => e.event === 'confirmed'),
       `the confirmation left the owner's view: ${JSON.stringify(mine.recent)}`,
     );
   });
@@ -577,6 +621,7 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
     try {
       await c.query('BEGIN');
       assert.equal((await c.query(GUEST_PROOF, [secret])).rows[0].o, ownerId);
+      /** @param {string} sql */
       const rows = async sql => (await c.query(sql, [ids])).rows;
       assert.deepEqual(await rows('SELECT user_id, set_number FROM sets WHERE user_id = ANY($1)'), [
         { user_id: ownerId, set_number: '10001-1' },
@@ -592,9 +637,11 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
       assert.equal((await c.query('SELECT row_security_account() AS a')).rows[0].a, null);
       await c.query('SAVEPOINT w');
       await assert.rejects(
-        c.query(`UPDATE public.sets SET storage_id = NULL WHERE user_id = $1 RETURNING 1`, [ownerId]).then(r => {
-          if (!r.rowCount) throw new Error('row-level security: nothing updated');
-        }),
+        c
+          .query(`UPDATE public.sets SET storage_id = NULL WHERE user_id = $1 RETURNING 1`, [ownerId])
+          .then((/** @type {{ rowCount: unknown }} */ r) => {
+            if (!r.rowCount) throw new Error('row-level security: nothing updated');
+          }),
         /row-level security/,
       );
       await c.query('ROLLBACK TO SAVEPOINT w');
@@ -631,6 +678,7 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
     const g = await shareAndConfirm(`gast13_${P}@example.org`, views);
     const c = new Client({ connectionString: WEB_URL });
     await c.connect();
+    /** @param {boolean} prices @param {string} sql */
     const read = async (prices, sql) => {
       await db.run('UPDATE shares SET show_purchase_prices = $2 WHERE id = $1', [g.id, prices]);
       await c.query('BEGIN');
@@ -648,14 +696,24 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
       for (const table of ['sets', 'parts', 'minifigs']) {
         const rows = await read(true, `SELECT storage_id FROM ${table} WHERE user_id = $1`);
         assert.ok(rows.length > 0, `${table}: no rows`);
-        assert.deepEqual(new Set(rows.map(r => r.storage_id)), new Set([null]), `${table}: storage shown`);
+        assert.deepEqual(
+          new Set(rows.map((/** @type {{ storage_id: unknown }} */ r) => r.storage_id)),
+          new Set([null]),
+          `${table}: storage shown`,
+        );
       }
       // The purchase day tells as much as the price: hidden under the same switch.
       for (const table of ['set_acquisitions', 'part_acquisitions', 'minifig_acquisitions']) {
         const days = `SELECT created_at, day FROM ${table} WHERE user_id = $1`;
         const shown = await read(true, days);
-        assert.ok(shown.length > 0 && shown.every(r => r.created_at !== null), `${table}: no days with prices`);
-        const hidden = (await read(false, days)).flatMap(r => [r.created_at, r.day]);
+        assert.ok(
+          shown.length > 0 && shown.every((/** @type {{ created_at: null; }} */ r) => r.created_at !== null),
+          `${table}: no days with prices`,
+        );
+        const hidden = (await read(false, days)).flatMap((/** @type {{ created_at: unknown, day: unknown }} */ r) => [
+          r.created_at,
+          r.day,
+        ]);
         assert.deepEqual(new Set(hidden), new Set([null]), `${table}: purchase day shown without prices`);
       }
       // Past the views, the base tables open nothing to a share proof.

@@ -32,7 +32,10 @@ const { portOf } = require('../helpers/server');
 const ROOT = path.join(__dirname, '..', '..');
 const dbModule = require(path.join(ROOT, 'dist', 'db', 'database.js'));
 
-/** An instance as server.ts builds one: own access, own services, own app; a set session. */
+/** An instance as server.ts builds one: own access, own services, own app; a set session.
+ * @param {import('node:test').TestContext} t
+ * @param {number} uid
+ */
 function instance(t, uid) {
   const db = dbModule.createDb(dbModule.dbConfigFromEnvironment(require('../helpers/sources').currentConfig()));
   const sid = require('node:crypto').randomBytes(24).toString('hex');
@@ -50,7 +53,11 @@ function instance(t, uid) {
     sessionSecret: 'zwei-instanzen-geheimnis-lang-genug',
     services: services,
     // A real session row: the database proves the account from the session id (migration 0150).
-    sessionStorage: (req, _res, next) => {
+    sessionStorage: (
+      /** @type {import('../helpers/server').TestRequest} */ req,
+      /** @type {import('express').Response} */ _res,
+      /** @type {import('express').NextFunction} */ next,
+    ) => {
       req.session = { userId: uid };
       req.sessionID = sid;
       stored.then(() => next(), next);
@@ -62,20 +69,29 @@ function instance(t, uid) {
     await db.pool.end();
   });
   const base = `http://localhost:${portOf(srv)}`;
-  return { db, services: services, clock, get: p => fetch(base + p) };
+  return { db, services: services, clock, get: (/** @type {string} */ p) => fetch(base + p) };
 }
 
 test('two web instances on one database', { concurrency: 1, timeout: 180_000 }, async t => {
   const data = await dataOrSkip(t, _req);
   if (!data) return;
   t.after(() => data.pool.end().catch(() => {}));
+  /** @param {string} name */
   const uid = async name =>
     (await data.get(`INSERT INTO users (username, password_hash) VALUES ($1, 'x') RETURNING id`, [name])).id;
   const [one, two] = [await uid('zwei-instanzen-1'), await uid('zwei-instanzen-2')];
   const { BUDGET, JOB_BUDGET, WINDOW_MS, COST, checkBudget } = _req('src/http/apiThrottle.js');
   const a = instance(t, one),
     b = instance(t, one);
+  /** @param {Response} r */
   const remaining = r => Number(r.headers.get('ratelimit-remaining'));
+  /**
+   * @param {{ db: any; services: any; clock: any; get: (p: any) => Promise<Response>; }} inst
+   * @param {string} method
+   * @param {string} p
+   * @param {number} now
+   * @param {number} account
+   */
   const claim = (inst, account, method, p, now) =>
     q.asAccount(account, () => checkBudget(inst.services.throttle, account, method, p, now));
   const clear = () => data.run('DELETE FROM api_budget');
@@ -144,7 +160,12 @@ test('two web instances on one database', { concurrency: 1, timeout: 180_000 }, 
   await q.asAccount(one, () =>
     a.services.vouchers.createVoucher(one, { number: '6299-0000-0001', pin: null, amount: 5, currency: 'CHF' }),
   );
+  /** @param {{ db: any; services: any; clock: any; get: (p: any) => Promise<Response>; }} inst */
   const ticketOn = inst => q.asAccount(one, () => inst.services.vouchers.releasePdf(one, null));
+  /** @param {{ db: any; services: any; clock: any; get: (p: any) => Promise<Response>; }} inst
+   * @param {number} account
+   * @param {number} ticket
+   */
   const redeem = (inst, account, ticket, target = 'export') =>
     q.asAccount(account, () => inst.services.vouchers.redeemTicket(ticket, account, target));
 
@@ -207,7 +228,9 @@ test('two web instances on one database', { concurrency: 1, timeout: 180_000 }, 
         if (srv.exitCode === null) srv.kill('SIGKILL');
       });
       return {
-        alive: async () => (await fetch(`http://127.0.0.1:${port}/api/v2/health/live`).catch(() => null))?.ok === true,
+        alive: async () =>
+          (await fetch(`http://127.0.0.1:${port}/api/v2/health/live`).catch(() => /** @type {null} */ (null)))?.ok ===
+          true,
         log: () => log,
       };
     };

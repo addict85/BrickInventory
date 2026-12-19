@@ -51,6 +51,7 @@ test('upper limits for sessions, tokens and priority', { concurrency: 1 }, async
   const NAME = `grenze_${process.pid}`,
     OTHER = `grenze_b_${process.pid}`;
   await db.run('DELETE FROM users WHERE username = ANY($1)', [[NAME, OTHER]]);
+  /** @param {string} n */
   const put = async n =>
     (
       await db.get(
@@ -61,6 +62,7 @@ test('upper limits for sessions, tokens and priority', { concurrency: 1 }, async
     ).id;
   const uid = await put(NAME),
     otherOne = await put(OTHER);
+  /** @param {string} id */
   const sessions = id =>
     db.all(`SELECT sid FROM user_sessions WHERE sess::jsonb->>'userId' = $1 ORDER BY sid`, [String(id)]);
   t.after(async () => {
@@ -86,6 +88,10 @@ test('upper limits for sessions, tokens and priority', { concurrency: 1 }, async
         );
       }
     }
+    /**
+     * @param {import('express').Request} req
+     * @param {{ userId: number, username: string, isAdmin: boolean }} data
+     */
     const establishSession = (req, data) =>
       _req('src/account/http/login.js').establishSession(
         require('../helpers/sources').testServices(),
@@ -102,10 +108,16 @@ test('upper limits for sessions, tokens and priority', { concurrency: 1 }, async
         saveUninitialized: false,
       }),
     );
-    app.post('/an', async (req, res) => {
-      await establishSession(req, { userId: uid, username: NAME, isAdmin: false });
-      res.json({ sid: req.sessionID });
-    });
+    app.post(
+      '/an',
+      async (
+        /** @type {import('../helpers/server').TestRequest} */ req,
+        /** @type {import('express').Response} */ res,
+      ) => {
+        await establishSession(req, { userId: uid, username: NAME, isAdmin: false });
+        res.json({ sid: req.sessionID });
+      },
+    );
     const srv = app.listen(0);
     t.after(() => new Promise(r => srv.close(r)));
     const plain = (await (await fetch(`http://127.0.0.1:${srv.address().port}/an`, { method: 'POST' })).json()).sid;

@@ -69,6 +69,7 @@ async function setup() {
   require('../helpers/app-role').grantsAsInProduction();
   await db.run(`INSERT INTO users (username,password_hash)
                 VALUES ('haupt','x'),('kind','x'),('fremd','x')`);
+  /** @param {string} n */
   const id = async n => (await db.get(`SELECT id FROM users WHERE username=$1`, [n])).id;
   MAIN = await id('haupt');
   KIND = await id('kind');
@@ -84,7 +85,10 @@ async function setup() {
   }
 }
 
-/** Get one file out of the ZIP — without an unzip library. */
+/** Get one file out of the ZIP — without an unzip library.
+ * @param {Buffer} buf
+ * @param {string} name
+ */
 function fromZip(buf, name) {
   const zlib = require('node:zlib');
   // Walk the local file header signatures (PK\003\004). That suffices
@@ -118,16 +122,20 @@ function csvFromItem() {
   return 'set_number,condition,created_at\n' + ITEM.map(p => `${p.sn},${p.c},${p.addedAt}`).join('\n') + '\n';
 }
 
-/** Rows of a CSV as objects — the header row determines the keys. */
+/** Rows of a CSV as objects — the header row determines the keys.
+ * @param {string} text
+ */
 function csvRows(text) {
   const withoutBom = text.replace(/^﻿/, '');
   const [head, ...rest] = withoutBom.trim().split(/\r?\n/);
-  const columns = head.split(',').map(s => s.replace(/^"|"$/g, ''));
+  const columns = head.split(',').map((/** @type {string} */ s) => s.replace(/^"|"$/g, ''));
   return rest
-    .filter(line => line.trim())
-    .map(line => {
-      const values = line.split(',').map(s => s.replace(/^"|"$/g, ''));
-      return Object.fromEntries(columns.map((s, i) => [s, values[i] ?? '']));
+    .filter((/** @type {string} */ line) => line.trim())
+    .map((/** @type {string} */ line) => {
+      const values = line.split(',').map((/** @type {string} */ s) => s.replace(/^"|"$/g, ''));
+      return Object.fromEntries(
+        columns.map((/** @type {string} */ s, /** @type {number} */ i) => [s, values[i] ?? '']),
+      );
     });
 }
 
@@ -151,7 +159,7 @@ test('wishlist: round trip over the real addresses', { concurrency: 1 }, async t
     const buf = Buffer.from(await r.arrayBuffer());
     assert.equal(buf.slice(0, 2).toString(), 'PK', 'That is not a ZIP archive');
 
-    csvText = fromZip(buf, 'merkliste.csv');
+    csvText = /** @type {string} */ (fromZip(buf, 'merkliste.csv'));
     assert.ok(
       csvText !== null,
       '„merkliste.csv“ is NOT in the archive. The owner asked for „analog den anderen Seiten“ ' +

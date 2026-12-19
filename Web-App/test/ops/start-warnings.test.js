@@ -40,7 +40,9 @@ const ROOT = path.join(__dirname, '..', '..');
 const _req = require('../helpers/sources').buildAndRequire();
 const { startWarnings, loadConfig } = _req('src/infra/config.js');
 
-/** Start the server and wait for its end — at most `ms`, then it counts as running. */
+/** Start the server and wait for its end — at most `ms`, then it counts as running.
+ * @param {Record<string, string | undefined>} env
+ */
 function start(env, ms = 20000) {
   return new Promise(done => {
     const srv = spawn(process.execPath, [path.join(ROOT, 'dist', 'server.js')], {
@@ -112,7 +114,9 @@ test('HSTS_MAX_AGE=0 in production: exactly one warning', () => {
 });
 
 test('request signing and app mass deletion: a warning until decided, none once set', () => {
-  const about = (env, name) => startWarnings({ ...DECIDED, ...env }).filter(x => x.includes(name));
+  /** @param {Record<string, string | undefined>} env @param {string} name */
+  const about = (env, name) =>
+    startWarnings({ ...DECIDED, ...env }).filter((/** @type {string} */ x) => x.includes(name));
   assert.deepEqual(about({ REQUEST_PROOF_REQUIRED_FROM: '' }, 'REQUEST_PROOF_REQUIRED_FROM'), [], 'production default');
   assert.deepEqual(
     about({ REQUEST_PROOF_REQUIRED_FROM: '', NODE_ENV: '' }, 'REQUEST_PROOF_REQUIRED_FROM'),
@@ -149,7 +153,9 @@ test('app mass deletion asks for the proof from a default day; `off` is never', 
 });
 
 test('remote database without verified TLS: warning', () => {
-  const tls = env => startWarnings({ NODE_ENV: 'production', ...env }).filter(x => x.startsWith('[database]'));
+  /** @param {Record<string, string | undefined>} env */
+  const tls = env =>
+    startWarnings({ NODE_ENV: 'production', ...env }).filter((/** @type {string} */ x) => x.startsWith('[database]'));
   assert.equal(tls({ PGHOST: 'db.example.org' }).length, 1);
   assert.equal(tls({ DATABASE_URL: 'postgres://u:p@db.example.org/x?sslmode=require' }).length, 1);
   assert.deepEqual(tls({ PGHOST: 'db.example.org', PGSSLMODE: 'verify-full' }), []);

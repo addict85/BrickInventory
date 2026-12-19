@@ -37,6 +37,7 @@ test('UX details', { timeout: 240_000 }, async t => {
     return;
   }
   const { b, until, settle, db, uid } = a;
+  /** @param {string} id */
   const open = id => `getComputedStyle(document.getElementById('${id}')).display !== 'none'`;
 
   await t.test('the wizard asks for the currency first and saves it as the default', async () => {
@@ -79,7 +80,10 @@ test('UX details', { timeout: 240_000 }, async t => {
       'Nummer: aufsteigend',
       'Nummer: absteigend',
     ]);
-    assert.ok(!opts.some(o => o.startsWith('HIDDEN')), `sort options in pairs: ${JSON.stringify(opts)}`);
+    assert.ok(
+      !opts.some((/** @type {string} */ o) => o.startsWith('HIDDEN')),
+      `sort options in pairs: ${JSON.stringify(opts)}`,
+    );
   });
 
   await t.test('old paths still open their view', async () => {

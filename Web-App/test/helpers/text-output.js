@@ -9,7 +9,10 @@ if (process.env.NODE_TEST_CONTEXT === 'child-v8') {
   const raw = process.stdout.write.bind(process.stdout);
   process.stdout.write = /** @type {typeof process.stdout.write} */ (
     (piece, ...rest) => {
-      return typeof piece === 'string' ? process.stderr.write(piece, ...rest) : raw(piece, ...rest);
+      // Reflect.apply: write's overloads cannot take the forwarded rest as one spread.
+      return typeof piece === 'string'
+        ? Reflect.apply(process.stderr.write, process.stderr, [piece, ...rest])
+        : Reflect.apply(raw, undefined, [piece, ...rest]);
     }
   );
 }

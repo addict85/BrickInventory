@@ -30,6 +30,7 @@ test('household changes per set of services', { concurrency: 1 }, async t => {
   const [a, b] = accesses.map(access => buildServices(access));
   const names = [`hhd_h_${process.pid}`, `hhd_u_${process.pid}`];
   await db.run('DELETE FROM users WHERE username = ANY($1)', [names]);
+  /** User ids, as the database returns them. @type {number[]} */
   const ids = [];
   for (const n of names)
     ids.push((await db.get(`INSERT INTO users (username, password_hash) VALUES ($1,'x') RETURNING id`, [n])).id);
@@ -43,6 +44,7 @@ test('household changes per set of services', { concurrency: 1 }, async t => {
   });
 
   await t.test('a set only clears its dependents', () => {
+    /** @type {string[]} */
     const called = [];
     a.household.atHouseholdChange(() => called.push('a'));
     b.household.atHouseholdChange(() => called.push('b'));

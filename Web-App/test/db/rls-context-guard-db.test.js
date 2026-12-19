@@ -31,7 +31,8 @@ const { accessOrSkip, missingPrecondition } = require('../helpers/db');
 const { createDb, dbConfigFromEnvironment } = require(path.join(q.DIST, 'db', 'database.js'));
 const { asRequest, asWebRequest } = _req('src/infra/accountContext.js');
 
-const ids = lines => [...new Set(lines.map(row => Number(row.user_id)))].sort((x, y) => x - y);
+const ids = (/** @type {{ user_id: unknown }[]} */ lines) =>
+  [...new Set(lines.map(row => Number(row.user_id)))].sort((x, y) => x - y);
 const FORGED = /the proven account changed within the transaction/;
 
 test('a second account cannot be proven unnoticed within a request', { concurrency: 1 }, async t => {
@@ -52,6 +53,7 @@ test('a second account cannot be proven unnoticed within a request', { concurren
   t.after(async () => {
     for (const d of [app, jobs, own]) await d.pool.end().catch(() => {});
   });
+  /** @param {string} name */
   const account = async name =>
     (
       await own.get(`INSERT INTO users (username, password_hash) VALUES ($1, 'x') RETURNING id`, [
@@ -61,6 +63,7 @@ test('a second account cannot be proven unnoticed within a request', { concurren
   const A = await account('a'),
     B = await account('b');
   t.after(() => own.run('DELETE FROM users WHERE id = ANY($1)', [[A, B]]).catch(() => {}));
+  /** @type {Record<number, string>} */
   const sid = {};
   for (const u of [A, B]) {
     await own.run(`INSERT INTO sets (user_id, set_number) VALUES ($1, '10001-1')`, [u]);
@@ -71,14 +74,18 @@ test('a second account cannot be proven unnoticed within a request', { concurren
       [sid[u], JSON.stringify({ userId: u })],
     );
   }
+  /** @template T @param {number} uid @param {() => T} f */
   const as = (uid, f) => asWebRequest({ session: { userId: uid }, sessionID: sid[uid] }, f);
+  /** @param {number} uid */
   const setsOf = async uid =>
-    (await own.all(`SELECT set_number FROM sets WHERE user_id = $1 ORDER BY 1`, [uid])).map(row => row.set_number);
+    (await own.all(`SELECT set_number FROM sets WHERE user_id = $1 ORDER BY 1`, [uid])).map(
+      (/** @type {{ set_number: unknown }} */ row) => row.set_number,
+    );
   const proveB = `SELECT prove_account('${sid[B]}')`;
 
   await t.test('set_config(app.account) inside a transaction changes nothing', async () => {
     const r = await as(A, () =>
-      app.transaction(async tx => {
+      app.transaction(async (/** @type {import('../helpers/db').TestTx} */ tx) => {
         await tx.run(`SELECT set_config('app.account', '${B}', true)`);
         const seen = ids(await tx.all('SELECT user_id FROM sets'));
         await assert.rejects(
@@ -97,7 +104,7 @@ test('a second account cannot be proven unnoticed within a request', { concurren
     let seen = null;
     await assert.rejects(
       as(A, () =>
-        app.transaction(async tx => {
+        app.transaction(async (/** @type {import('../helpers/db').TestTx} */ tx) => {
           await tx.run(proveB);
           seen = ids(await tx.all('SELECT user_id FROM sets'));
           await tx.run(`INSERT INTO sets (user_id, set_number) VALUES ($1, '10002-1')`, [B]);
@@ -128,9 +135,10 @@ test('a second account cannot be proven unnoticed within a request', { concurren
   });
 
   await t.test('switching the account through the app (asRequest) stays allowed', async () => {
+    /** @param {number} uid @param {() => Promise<any[]>} f */
     const job = (uid, f) => asRequest({ apiUser: { user_id: uid } }, f);
     const r = await job(A, () =>
-      jobs.transaction(async tx => [
+      jobs.transaction(async (/** @type {import('../helpers/db').TestTx} */ tx) => [
         ids(await tx.all('SELECT user_id FROM sets')),
         await job(B, async () => ids(await tx.all('SELECT user_id FROM sets'))),
       ]),

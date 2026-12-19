@@ -22,6 +22,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { startApp } = require('../helpers/app-browser');
 
+/** @param {number | boolean} width @param {number | boolean} phone
+ * @param {import('../helpers/app-browser').App['b']} b
+ */
 async function size(b, width, phone) {
   await b.tab('Emulation.setDeviceMetricsOverride', {
     width: width,

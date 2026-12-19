@@ -51,10 +51,13 @@ test('quantity "+" reports the new copy with price', { concurrency: 1, timeout: 
   await t.test('toast names the estimated price', async () => {
     const texts = await b.evaluate(`[...document.querySelectorAll('#toasts .toast')].map(x => x.textContent)`);
     assert.ok(
-      texts.some(x => /Exemplar mit geschätztem Preis .*364[.,]32.* angelegt/.test(x)),
+      texts.some((/** @type {string} */ x) => /Exemplar mit geschätztem Preis .*364[.,]32.* angelegt/.test(x)),
       JSON.stringify(texts),
     );
-    assert.ok(!texts.some(x => /^Gespeichert/.test(x.trim())), `nur „Gespeichert“: ${JSON.stringify(texts)}`);
+    assert.ok(
+      !texts.some((/** @type {string} */ x) => /^Gespeichert/.test(x.trim())),
+      `nur „Gespeichert“: ${JSON.stringify(texts)}`,
+    );
     const row = await db.get(
       `SELECT price_estimated, purchase_price FROM set_acquisitions WHERE user_id=$1 ORDER BY id DESC LIMIT 1`,
       [uid],

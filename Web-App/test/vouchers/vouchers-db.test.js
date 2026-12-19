@@ -31,15 +31,19 @@ const PDFDocument = require('pdfkit'); // no directory path: pdfkit 0.20 only ha
  */
 const VOUCHER_DIR = path.join(ROOT, 'data', 'vouchers');
 
+/** User ids by name. @type {Record<string, number>} */
 const U = {};
 const PASS = 'Gutschein-Passwort-1';
 
-/** A voucher PDF with invented values — never a real one, the repo is public. */
+/** A voucher PDF with invented values — never a real one, the repo is public.
+ * @param {string[]} lines
+ */
 function pdfWith(lines) {
   return new Promise(done => {
     const doc = new PDFDocument({ compress: true });
+    /** @type {Buffer[]} */
     const st = [];
-    doc.on('data', s => st.push(s));
+    doc.on('data', (/** @type {Buffer} */ s) => st.push(s));
     doc.on('end', () => done(Buffer.concat(st)));
     doc.fontSize(12);
     for (const row of lines) doc.text(row);
@@ -102,15 +106,19 @@ test('vouchers against a real database', { concurrency: 1 }, async t => {
     }),
   );
   // Log in without the password path: the test checks vouchers, not the login.
-  app.get('/einloggen/:id/:admin', (req, res) => {
-    req.session.userId = Number(req.params.id);
-    req.session.isAdmin = req.params.admin === '1';
-    res.json({ ok: true });
-  });
+  app.get(
+    '/einloggen/:id/:admin',
+    (/** @type {import('../helpers/server').TestRequest} */ req, /** @type {import('express').Response} */ res) => {
+      req.session.userId = Number(req.params.id);
+      req.session.isAdmin = req.params.admin === '1';
+      res.json({ ok: true });
+    },
+  );
   app.use('/api/v2', require('../helpers/sources').routerFrom(_req, 'routes/api/index.js'));
   const srv = app.listen(0);
   const basis = `http://127.0.0.1:${srv.address().port}`;
 
+  /** @param {number} id */
   const asUser = async (id, admin = false) => {
     const r = await fetch(`${basis}/einloggen/${id}/${admin ? 1 : 0}`);
     // Read the body completely first: express-session holds back the last byte
@@ -126,8 +134,12 @@ test('vouchers against a real database', { concurrency: 1 }, async t => {
       );
     return keks;
   };
+  /** @param {string} path @param {string} keks
+   * @param {{ headers?: { 'content-type': string; }, method?: string, body?: string | FormData }} [opts]
+   */
   const hole = (path, keks, opts = {}) =>
     fetch(basis + path, { ...opts, headers: { cookie: keks, ...(opts.headers || {}) } });
+  /** @param {string} path @param {string} keks @param {string} method @param {unknown} payload */
   const jsonTo = (path, keks, method, payload) =>
     hole(path, keks, {
       method: method,
@@ -139,6 +151,7 @@ test('vouchers against a real database', { concurrency: 1 }, async t => {
   const cookieGrandchild = await asUser(U.grandchild);
   const keksChef = await asUser(U.chef, true);
 
+  /** @type {number} */
   let grandparentsVoucher;
 
   try {
@@ -256,7 +269,7 @@ test('vouchers against a real database', { concurrency: 1 }, async t => {
 
     await t.test('the PDF comes out again — for viewing and downloading', async () => {
       const list = await (await hole('/api/v2/vouchers', cookieGrandparent)).json();
-      const withPdf = list.vouchers.find(v => v.has_pdf);
+      const withPdf = list.vouchers.find((/** @type {{ has_pdf: unknown }} */ v) => v.has_pdf);
       assert.ok(withPdf, 'precondition: a voucher with a PDF');
 
       const ticket = async () =>
@@ -317,8 +330,8 @@ test('vouchers against a real database', { concurrency: 1 }, async t => {
     // „die Freigabe steht im Protokoll“; period set to -1 s → red „… 60 Sekunden“.
     await t.test('the PDF only with a one-time ticket from an approval', async () => {
       const list = await (await hole('/api/v2/vouchers', cookieGrandparent)).json();
-      const withPdf = list.vouchers.find(v => v.has_pdf);
-      const pdf = ticket =>
+      const withPdf = list.vouchers.find((/** @type {{ has_pdf: unknown }} */ v) => v.has_pdf);
+      const pdf = (/** @type {string} */ ticket = '') =>
         hole(`/api/v2/vouchers/${withPdf.id}/pdf${ticket ? `?ticket=${ticket}` : ''}`, cookieGrandparent);
       const withoutTicket = await pdf();
       assert.deepEqual(
@@ -488,7 +501,7 @@ test('vouchers against a real database', { concurrency: 1 }, async t => {
     // removed → red „… steht im Protokoll“.
     await t.test('the list shows only the end, the plain text with the login, and it is in the log', async () => {
       const list = (await (await hole('/api/v2/vouchers', cookieGrandparent)).json()).vouchers;
-      const withPin = list.find(v => v.id === grandparentsVoucher);
+      const withPin = list.find((/** @type {{ id: unknown }} */ v) => v.id === grandparentsVoucher);
       assert.deepEqual([withPin.number, withPin.pin], ['…1166', '•••'], 'the list shows only the end');
       assert.ok(
         !JSON.stringify(list).includes('5045076374450011166') && !JSON.stringify(list).includes('5225'),
@@ -524,6 +537,7 @@ test('vouchers against a real database', { concurrency: 1 }, async t => {
       // is proven exactly here: no second router, no second path — only
       // a different credential at the same door.
       // The table holds the SHA-256 hex of the token, not the plain text — …
+      /** @param {string} t */
       const asHash = t => crypto.createHash('sha256').update(t).digest('hex');
       await db.run(`INSERT INTO api_tokens (user_id, token, expires_at) VALUES ($1,$2, NOW() + INTERVAL '1 day')`, [
         U.grandparent,
@@ -553,7 +567,7 @@ test('vouchers against a real database', { concurrency: 1 }, async t => {
     // Row and file stay marked for the undo; the cleanup removes them.
     await t.test('deleting needs only the login and hides the card, row and file stay for the undo', async () => {
       const list = await (await hole('/api/v2/vouchers', cookieGrandparent)).json();
-      const withPdf = list.vouchers.find(v => v.has_pdf);
+      const withPdf = list.vouchers.find((/** @type {{ has_pdf: unknown }} */ v) => v.has_pdf);
       const row = await db.get('SELECT pdf_path FROM vouchers WHERE id=$1', [withPdf.id]);
       const file = path.join(VOUCHER_DIR, row.pdf_path);
       assert.ok(fs.existsSync(file), 'precondition: the file is there');
@@ -561,7 +575,10 @@ test('vouchers against a real database', { concurrency: 1 }, async t => {
       const r = await hole(`/api/v2/vouchers/${withPdf.id}`, cookieGrandparent, { method: 'DELETE' });
       assert.equal(r.status, 200, 'deleting without a password');
       const after = await (await hole('/api/v2/vouchers', cookieGrandparent)).json();
-      assert.ok(!after.vouchers.some(v => v.id === withPdf.id), 'the deleted card is still listed');
+      assert.ok(
+        !after.vouchers.some((/** @type {{ id: unknown }} */ v) => v.id === withPdf.id),
+        'the deleted card is still listed',
+      );
       assert.ok((await db.get('SELECT deleted_at FROM vouchers WHERE id=$1', [withPdf.id])).deleted_at);
       assert.ok(fs.existsSync(file), 'the file stays until the cleanup');
     });

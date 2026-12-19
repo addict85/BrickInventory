@@ -31,7 +31,16 @@ const { AXE } = require('../helpers/layout-measurement');
 const PDF =
   '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n' +
   '3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 400]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n';
-const EMPTY = { success: true, currency: 'EUR', value_total: 0, sets: [], parts: [], figs: [], total: 0 };
+const EMPTY = {
+  success: true,
+  currency: 'EUR',
+  value_total: 0,
+  sets: /** @type {unknown[]} */ ([]),
+  parts: /** @type {unknown[]} */ ([]),
+  figs: /** @type {unknown[]} */ ([]),
+  total: 0,
+};
+/** @param {string} part */
 const loaded =
   part => `performance.getEntriesByType('resource').map(e => e.name).filter(n => n.includes(${JSON.stringify(part)}))
   .map(n => new URL(n).pathname)`;
@@ -117,6 +126,7 @@ test('menu, PDF.js, themes, empty states, login', { timeout: 300_000 }, async t 
   });
 
   await t.test('themes: only the active one, switching without reloading', async () => {
+    /** @param {string | number} d */
     const files = d => ({ classic: [], hochglanz: ['noppe', 'hochglanz'] })[d] ?? [d];
     const start = await b.evaluate(`document.documentElement.dataset.theme`);
     const expected = files(start).map(d => `/themes/${d}.css`);
@@ -143,6 +153,7 @@ test('menu, PDF.js, themes, empty states, login', { timeout: 300_000 }, async t 
     // Released in the HTML, not only by the script: this way the stylesheet holds the first image like any other.
     const html = await b.evaluate(`fetch('/', { credentials: 'same-origin' }).then(r => r.text())`);
     const template = html.indexOf('<template id="theme-styles">');
+    /** @param {string} d */
     const place = d => html.indexOf(`href="/themes/${d}.css`);
     assert.ok(template > 0, 'no template');
     for (const d of ['noppe', 'hochglanz']) assert.ok(place(d) > 0 && place(d) < template, `${d} not free`);

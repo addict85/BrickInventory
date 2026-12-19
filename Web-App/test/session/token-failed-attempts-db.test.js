@@ -33,7 +33,7 @@ const db = require('../helpers/sources').testData();
 const auth = _req('src/account/deviceAuth/deviceToken.js');
 const tokenCache = _req('src/account/deviceAuth/tokenCache.js');
 const brake = _req('src/account/deviceAuth/tokenFailedAttempts.js');
-const loginAtInbox = (...a) =>
+const loginAtInbox = (/** @type {unknown[]} */ ...a) =>
   _req('src/account/http/inbox.js')
     .guardFor(require('../helpers/sources').testServices())
     .loginAtInbox(...a);
@@ -73,10 +73,12 @@ test('failed attempts with unknown tokens', { concurrency: 1 }, async t => {
     for (const [i, p] of pools.entries()) p.query = original[i];
   });
 
+  /** @param {string} token */
   const callFn = async token => {
     const r = await fetch(`${server.base}/api/v2/probe`, { headers: { authorization: `Bearer ${token}` } });
     return { status: r.status, body: await r.json() };
   };
+  /** @param {number | string} i */
   const randomValue = i => `unbekannt-${process.pid}-${i}-${Math.random()}`;
 
   await t.test('up to the limit every unknown token checks the database', async () => {

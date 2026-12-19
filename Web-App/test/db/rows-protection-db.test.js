@@ -78,18 +78,22 @@ const { inSystemContext, asRequest } = _req('src/infra/accountContext.js');
 
 const ROLE = testName('rows');
 const SYSTEM = testName('zeilsys');
+/** @param {number} uid @param {() => Promise<any>} f */
 const as = (uid, f) => asRequest({ apiUser: { user_id: uid } }, f);
-const ids = rows => [...new Set(rows.map(row => Number(row.user_id)))].sort((x, y) => x - y);
+const ids = (/** @type {{ user_id: unknown }[]} */ rows) =>
+  [...new Set(rows.map(row => Number(row.user_id)))].sort((x, y) => x - y);
 
-/** All areas via one access, as startup/wiring.ts builds them, including their contexts. */
+/** All areas via one access, as startup/wiring.ts builds them, including their contexts.
+ * @param {import('../helpers/db').TestDb} access */
 const buildWith = access => {
+  /** @type {Record<string, any>} */
   const contexts = {};
   const d = _req('startup/wiring.js').buildServices(access, {
     contexts,
   });
   return { d, contexts };
 };
-const serviceWith = access => buildWith(access).d;
+const serviceWith = (/** @type {import('../helpers/db').TestDb} */ access) => buildWith(access).d;
 
 test('row security of the account tables', { concurrency: 1 }, async t => {
   const su = await accessOrSkip(t, _req);
@@ -126,6 +130,7 @@ test('row security of the account tables', { concurrency: 1 }, async t => {
     await su.pool.end().catch(() => {});
   });
 
+  /** @param {string} name */
   const account = async name =>
     (
       await su.get(`INSERT INTO users (username, password_hash) VALUES ($1, 'x') RETURNING id`, [
@@ -149,7 +154,14 @@ test('row security of the account tables', { concurrency: 1 }, async t => {
   await t.test('with account A a query without a filter sees A and its sub-account B, not C', async () => {
     assert.deepEqual(ids(await as(A, allSets)), [A, B]);
     assert.deepEqual(ids(await as(A, () => app.all('SELECT user_id FROM user_settings'))), [A, B]);
-    assert.deepEqual(ids(await as(A, () => app.transaction(tx => tx.all('SELECT user_id FROM sets')))), [A, B]);
+    assert.deepEqual(
+      ids(
+        await as(A, () =>
+          app.transaction((/** @type {import('../helpers/db').TestTx} */ tx) => tx.all('SELECT user_id FROM sets')),
+        ),
+      ),
+      [A, B],
+    );
   });
 
   await t.test('a sub-account sees only itself, not its main account', async () => {
@@ -160,8 +172,9 @@ test('row security of the account tables', { concurrency: 1 }, async t => {
   await t.test('no session switch lifts the row security of the runtime role', async () => {
     const toggle = `SELECT set_config('app.system', 'an', true), set_config('app.rolle', 'system', true),
                              set_config('app.bypass', 'on', true)`;
+    /** @param {string} prior @param {string} sql */
     const afterToggle = (prior, sql) =>
-      app.transaction(async tx => {
+      app.transaction(async (/** @type {import('../helpers/db').TestTx} */ tx) => {
         await tx.exec(prior);
         return tx.all(sql);
       });
@@ -169,7 +182,7 @@ test('row security of the account tables', { concurrency: 1 }, async t => {
     assert.deepEqual(ids(await as(A, () => afterToggle(toggle, 'SELECT user_id FROM sets'))), [A, B]);
     await assert.rejects(
       as(A, () =>
-        app.transaction(async tx => {
+        app.transaction(async (/** @type {import('../helpers/db').TestTx} */ tx) => {
           await tx.exec(toggle);
           await tx.run(`INSERT INTO sets (user_id, set_number) VALUES ($1, '10003-1')`, [C]);
         }),
@@ -186,7 +199,7 @@ test('row security of the account tables', { concurrency: 1 }, async t => {
     async () => {
       assert.deepEqual(ids(await as(A, allSets)), [A, B]);
       assert.deepEqual(await allSets(), []);
-      await as(A, () => app.transaction(tx => tx.all('SELECT 1')));
+      await as(A, () => app.transaction((/** @type {import('../helpers/db').TestTx} */ tx) => tx.all('SELECT 1')));
       assert.deepEqual(await app.all('SELECT user_id FROM trash'), []);
       assert.equal((await app.run('DELETE FROM sets')).changes, 0);
     },
@@ -228,7 +241,9 @@ test('row security of the account tables', { concurrency: 1 }, async t => {
     const A_ = _req('src/jobQueue/service.js');
     const { createWorker } = _req('jobs/jobWorker.js');
     await clear();
+    /** @type {Record<string, number[]>} */
     const seen = {};
+    /** @param {string} name */
     const see = name => async () => {
       seen[name] = ids(await allSets());
     };
@@ -241,7 +256,10 @@ test('row security of the account tables', { concurrency: 1 }, async t => {
         },
         givenUp: see('account given up'),
       },
-      prices: { run: (_n, _k, a) => see(a.user_id ? 'marked with account' : 'marked')() },
+      prices: {
+        run: (/** @type {unknown} */ _n, /** @type {unknown} */ _k, /** @type {{ user_id?: number }} */ a) =>
+          see(a.user_id ? 'marked with account' : 'marked')(),
+      },
     });
     await A_.enqueue('exchange_rates', {}, { key: `rows-${process.pid}` });
     assert.equal(await w.processOne(), true);
@@ -266,17 +284,18 @@ test('row security of the account tables', { concurrency: 1 }, async t => {
   await t.test(
     'inSystemContext in the middle of the transaction is rejected; an account switch follows even after a savepoint',
     async () => {
+      /** @param {import('../helpers/db').TestDb} d */
       const n = async d => (await d.all('SELECT user_id FROM sets')).length;
       const state = await as(B, () =>
-        app.transaction(async tx => {
+        app.transaction(async (/** @type {import('../helpers/db').TestTx} */ tx) => {
           const prior = await n(tx);
           const beside = await inSystemContext('test', () => n(app)).then(
             () => 'lief neben der Transaktion',
-            e => e.constructor.name,
+            (/** @type {Error} */ e) => e.constructor.name,
           );
           // Via the access of the transaction (tx.db), otherwise UnboundQuery.
           await as(A, () =>
-            tx.db.transaction(async inner => {
+            tx.db.transaction(async (/** @type {import('../helpers/db').TestDb} */ inner) => {
               await n(inner);
               throw new Error('zurück');
             }),
@@ -294,7 +313,7 @@ test('row security of the account tables', { concurrency: 1 }, async t => {
     await new Promise(done => as(C, () => app.notification.listen(channel, () => done(null))));
     const seen = new Promise(done =>
       as(A, () =>
-        app.notification.listen(channel, async payload => {
+        app.notification.listen(channel, async (/** @type {string} */ payload) => {
           if (payload === 'los') done(ids(await allSets()));
         }),
       ),
@@ -387,14 +406,16 @@ test('row security of the account tables', { concurrency: 1 }, async t => {
     );
     st.after(() => su.run('DELETE FROM passkeys WHERE user_id = ANY($1)', [[A, C]]));
     st.after(() => su.run('DELETE FROM api_tokens WHERE user_id = ANY($1)', [[A, C]]));
-    const request = (uid, f) => asRequest({ apiUser: { user_id: uid } }, f);
+    /** @param {number} uid */
+    const request = (/** @type {number} */ uid, /** @type {() => Promise<unknown>} */ f) =>
+      asRequest({ apiUser: { user_id: uid } }, f);
     // The own account: visible, without system context.
     assert.deepEqual(
-      (await request(A, () => d.factors.accountPasskeys(A))).map(p => p.name),
+      (await request(A, () => d.factors.accountPasskeys(A))).map((/** @type {{ name: unknown }} */ p) => p.name),
       ['eigen'],
     );
     assert.deepEqual(
-      (await request(A, () => d.accesses.accessesList(A))).map(row => row.label),
+      (await request(A, () => d.accesses.accessesList(A))).map((/** @type {{ label: unknown }} */ row) => row.label),
       ['eigen'],
     );
     // A foreign account, even asked with its ID: nothing, and nothing to delete.
@@ -429,7 +450,7 @@ test('row security of the account tables', { concurrency: 1 }, async t => {
     ])
       assert.deepEqual(await as(A, () => app.all(`${sql} WHERE user_id = $1`, [B])), [], sql);
     assert.deepEqual(ids(await as(A, allSets)), [A, B]);
-    const request = f => asRequest({ apiUser: { user_id: A } }, f);
+    const request = (/** @type {() => Promise<unknown>} */ f) => asRequest({ apiUser: { user_id: A } }, f);
     assert.deepEqual(await request(() => d.factors.accountPasskeys(B)), []);
     assert.deepEqual(await request(() => d.accesses.accessesList(B)), []);
     // Creating for the sub-account: rejected, even where the row security of the inventories allows it.
@@ -485,7 +506,9 @@ test('row security of the account tables', { concurrency: 1 }, async t => {
       [C, `pdf:${tokenId}`],
     );
     st.after(() => su.run('DELETE FROM jobs WHERE dedupe_key = $1', [`pdf:${tokenId}`]));
-    const request = (uid, f) => asRequest({ apiUser: { user_id: uid } }, f);
+    /** @param {number} uid */
+    const request = (/** @type {number} */ uid, /** @type {() => Promise<unknown>} */ f) =>
+      asRequest({ apiUser: { user_id: uid } }, f);
     assert.equal((await request(C, () => d.instructions.pdf.read(tokenId, C)))?.user_id, C);
     // Asked with the own ID (like the route): none; with the foreign one: the row security hides it.
     assert.equal(await request(A, () => d.instructions.pdf.read(tokenId, A)), null);

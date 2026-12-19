@@ -105,6 +105,9 @@ test('on the phone every control is at least 44 px large', t => {
   assert.ok(m, 'The test page wrote no result');
   const outcome = JSON.parse((m[1] ?? '').replace(/&quot;/g, '"'));
   assert.equal(outcome.length, CASES.length);
-  const toSmall = outcome.filter(e => !e.ok).map(e => `${CASES[e.fall]?.[0]} (${e.w}×${e.h})`);
+  /** @typedef {{ fall: number, h: number, ok: boolean, w: number }} Outcome */
+  const toSmall = outcome
+    .filter((/** @type {Outcome} */ e) => !e.ok)
+    .map((/** @type {Outcome} */ e) => `${CASES[e.fall]?.[0]} (${e.w}×${e.h})`);
   assert.deepEqual(toSmall, []);
 });

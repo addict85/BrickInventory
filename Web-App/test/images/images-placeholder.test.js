@@ -25,7 +25,7 @@ const SETS = [
     quantity: 1,
     image_local: IMAGE,
     conditions: ['N'],
-    instructions: [],
+    instructions: /** @type {unknown[]} */ ([]),
   },
 ];
 const PARTS = [
@@ -62,7 +62,7 @@ const SET_PARTS = [
 ];
 
 const RESPONSES = {
-  '/v2/sets': { success: true, sets: SETS, total: 1, themes: [] },
+  '/v2/sets': { success: true, sets: SETS, total: 1, themes: /** @type {unknown[]} */ ([]) },
   '/v2/parts/manual': { success: true, parts: PARTS },
   '/v2/parts': { success: true, parts: SET_PARTS, total: 1 },
   '/v2/minifigs/manual': { success: true, figs: MINIFIGS },
@@ -76,13 +76,17 @@ const RESPONSES = {
   '/v2/finance/parts-valuation': { success: true, currency: 'EUR', value_total: 0, parts: PARTS },
 };
 
-/** All <img> of an area that come from templates. */
+/** All <img> of an area that come from templates.
+ * @param {import('../helpers/ui').UiDocument} d
+ * @param {string} sel
+ */
 const images = (d, sel) => [...d.querySelectorAll(`${sel} img`)];
 
 test('alt on every image and the placeholder path on every template image', async () => {
   const { w, d } = await openUi(RESPONSES);
   try {
     const seen = [];
+    /** @param {string} name @param {string} sel */
     const check = (name, sel) => {
       const list = images(d, sel);
       assert.ok(list.length > 0, `${name}: no images drawn — checks nothing`);

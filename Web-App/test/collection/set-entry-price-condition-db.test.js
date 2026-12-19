@@ -18,9 +18,14 @@ const { buildAndRequire, testData, testSources, testServices, asAccount } = requ
 const _req = buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
 
+/** @type {[string, string][]} */
 const fetches = [];
 testSources(null, {
-  bricklinkRequest: async (_method, path, params) => {
+  bricklinkRequest: async (
+    /** @type {string} */ _method,
+    /** @type {string} */ path,
+    /** @type {{ new_or_used: string; }} */ params,
+  ) => {
     fetches.push([path, params.new_or_used]);
     const p = params.new_or_used === 'U' ? '60' : '100';
     return { avg_price: p, qty_avg_price: p, min_price: p, max_price: p, total_quantity: '3' };
@@ -49,6 +54,7 @@ test('set entries without a price: priced in their condition', { concurrency: 1 
   const uid = (await db.get(`INSERT INTO users (username,password_hash) VALUES ($1,'x') RETURNING id`, [`sepc-${P}`]))
     .id;
   await db.run(`INSERT INTO user_settings (user_id, key, value) VALUES ($1,'currency','CHF')`, [uid]);
+  /** @param {string} sn */
   const price = sn =>
     db
       .all(

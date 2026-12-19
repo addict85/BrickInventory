@@ -39,6 +39,7 @@ const { decrypt } = _req('src/infra/secret.js');
 const bcrypt = require(path.join(ROOT, 'node_modules', 'bcryptjs'));
 const PASS = 'Faktor-Passwort-1';
 
+/** @param {string} name */
 async function account(name, { admin = false } = {}) {
   await db.run('DELETE FROM users WHERE username = $1', [name]);
   return (
@@ -50,7 +51,9 @@ async function account(name, { admin = false } = {}) {
   ).id;
 }
 
-/** Switch on the second factor; delivers the recovery codes. */
+/** Switch on the second factor; delivers the recovery codes.
+ * @param {number} uid
+ */
 async function withFactor(uid) {
   await zf.beginSetup(uid);
   const row = await db.get('SELECT secret FROM second_factor WHERE user_id = $1', [uid]);
@@ -73,6 +76,7 @@ test('sensitive account changes with second factor take the code', { concurrency
   });
   const codes = await withFactor(uid);
 
+  /** @param {string} id @param {string} name */
   const server = (id, name, admin = false) =>
     routerServer(_req, {
       session: { userId: id, username: name, isAdmin: admin },
@@ -80,6 +84,7 @@ test('sensitive account changes with second factor take the code', { concurrency
       t,
     }).base;
   const basis = server(uid, NAME);
+  /** @param {string} b @param {string} method @param {string} route @param {unknown} body */
   const callFn = async (b, method, route, body) => {
     const r = await fetch(`${b}/api/v2/auth${route}`, {
       method: method,

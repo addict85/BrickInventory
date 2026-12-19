@@ -68,6 +68,7 @@ test('daily login limit per account', { concurrency: 1 }, async t => {
     PASS = 'richtiges-Passwort-17';
   await db.run('DELETE FROM users WHERE username = ANY($1)', [[WITHOUT, WITH]]);
   t.after(() => db.run('DELETE FROM users WHERE username = ANY($1)', [[WITHOUT, WITH]]).catch(() => {}));
+  /** @type {Record<string, number>} */
   const id = {};
   for (const n of [WITHOUT, WITH])
     id[n] = (
@@ -89,6 +90,7 @@ test('daily login limit per account', { concurrency: 1 }, async t => {
   };
   const { base } = testServer(_req, { t });
   const DEVICE = `tagesgrenze-${P}`.padEnd(43, 'x');
+  /** @param {string} name @param {string} password @param {string} [withCode] */
   const signIn = async (name, password, withCode) => {
     const r = await fetch(`${base}${AUTH}/login`, {
       method: 'POST',
@@ -101,9 +103,12 @@ test('daily login limit per account', { concurrency: 1 }, async t => {
         ...(withCode ? { code: withCode } : {}),
       }),
     });
-    return { status: r.status, body: await r.json().catch(() => null) };
+    return { status: r.status, body: await r.json().catch(() => /** @type {null} */ (null)) };
   };
-  /** The shared counter of unknown devices, or with `atHere` the one of this known device. */
+  /** The shared counter of unknown devices, or with `atHere` the one of this known device.
+   * @param {string} name
+   * @param {boolean} atHere
+   */
   const tagKey = async (name, atHere) => {
     if (!atHere) return `login-tag|konto:${id[name]}`;
     const b = await db.get('SELECT key FROM rate_limit_attempts WHERE key LIKE $1', [
@@ -111,8 +116,10 @@ test('daily login limit per account', { concurrency: 1 }, async t => {
     ]);
     return `login-tag|konto:${id[name]}|d:${b.key.split('|')[1]}`;
   };
+  /** @param {string} name @param {boolean} [atHere] */
   const dailyCounter = async (name, atHere) =>
     (await db.get('SELECT count FROM rate_limit_attempts WHERE key = $1', [await tagKey(name, atHere)]))?.count ?? 0;
+  /** @param {string} name @param {number} n @param {boolean} [atHere] */
   const setCounter = async (name, n, atHere) =>
     db.run(
       `INSERT INTO rate_limit_attempts (key, count, first_at, last_at) VALUES ($1, $2, NOW(), NOW())
@@ -198,6 +205,7 @@ test('daily login limit per account', { concurrency: 1 }, async t => {
     assert.ok(await until(() => links().length > 0, 10_000), 'no approval link to the owner');
     assert.equal((await signIn(WITHOUT, 'falsch-noch-einmal')).body?.code, 'second_factor_required');
     assert.equal(await until(() => links().length > 1, 300), false, 'only one mail per address and hour');
+    /** @param {string} token */
     const release = token =>
       fetch(`${base}${AUTH}/approve-login`, {
         method: 'POST',
