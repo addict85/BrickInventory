@@ -41,31 +41,47 @@ const { holdsMinifig, holdsSet, holdsPart, quantityOf, catalogSet } = require('.
  * lock and merging only come together there; rebuilding them in the test
  * would mean checking something other than what runs in production.
  */
-let _srv, _base;
+/** @type {import('node:http').Server} */
+let _srv;
+/** @type {string} */
+let _base;
 async function startApi() {
   const app = express();
   app.use(express.json());
-  app.use((req, _res, next) => {
-    req.session = { userId: _actingAs };
-    next();
-  });
+  app.use(
+    (
+      /** @type {import('../helpers/server').TestRequest} */ req,
+      /** @type {import('express').Response} */ _res,
+      /** @type {import('express').NextFunction} */ next,
+    ) => {
+      req.session = { userId: _actingAs };
+      next();
+    },
+  );
   // Since an earlier round the entry routes only live in the shared
   // factory — one address for web app AND app.
   app.use('/api/v2', require('../helpers/sources').routerFrom(_req, 'routes/api/index.js'));
   _srv = app.listen(0);
-  _base = `http://localhost:${_srv.address().port}`;
+  _base = `http://localhost:${require('../helpers/server').portOf(_srv)}`;
 }
+/** @type {number | null} */
 let _actingAs = null;
+/** @param {number} actor @param {string} path */
 async function apiGet(actor, path) {
   _actingAs = actor;
   const r = await fetch(_base + path);
-  return { status: r.status, body: await r.json().catch(() => null) };
+  return { status: r.status, body: await r.json().catch(() => /** @type {null} */ (null)) };
 }
 /**
  * Moving ONLY goes via the purchase prices: acquisition_ids is required.
  * Without input this helper fetches all rows of the sender — “the whole set"
  * now means “all its purchase prices", and that is exactly how it should look in the
  * UI too.
+ * @param {number} actor
+ * @param {string} sn
+ * @param {number} fromId
+ * @param {number} toId
+ * @param {number[]} [acquisitionIds]
  */
 async function moveSet(actor, sn, fromId, toId, acquisitionIds) {
   _actingAs = actor;
@@ -77,7 +93,7 @@ async function moveSet(actor, sn, fromId, toId, acquisitionIds) {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ from_user_id: fromId, to_user_id: toId, acquisition_ids: ids }),
   });
-  return { status: r.status, body: await r.json().catch(() => null) };
+  return { status: r.status, body: await r.json().catch(() => /** @type {null} */ (null)) };
 }
 
 async function dbReachable() {
@@ -89,7 +105,8 @@ async function dbReachable() {
   }
 }
 
-const U = {}; // eltern, kindA, kindB, foreign
+/** User ids by role: parents, kindA, kindB, stranger, grandchild. @type {Record<string, number>} */
+const U = {};
 
 async function seed() {
   await db.run('DROP SCHEMA public CASCADE');
@@ -129,7 +146,14 @@ async function seed() {
   }
 }
 
-/** Create set + entry for an account. */
+/** Create set + entry for an account.
+ * @param {number} uid
+ * @param {string} sn
+ * @param {number} qty
+ * @param {number} price
+ * @param {string} [cond]
+ * @param {string | null} [day]
+ */
 async function giveSet(uid, sn, qty, price, cond = 'N', day = null) {
   // Only the stock row. The quantity is carried by the entry further below
   // (addPurchaseAtTag) — since migration 0036 the only place. The
@@ -241,9 +265,10 @@ test('household against a real database', async t => {
       body: JSON.stringify({ name: 'Kiste kindA' }),
     });
     assert.equal(fresh.status, 200, await fresh.text());
+    /** @param {string} accounts */
     const names = async accounts =>
       (await apiGet(U.parents, `/api/v2/storage/locations?owner=${U.kindA}&accounts=${accounts}`)).body.locations.map(
-        o => o.name,
+        (/** @type {{ name: unknown }} */ o) => o.name,
       );
     assert.deepEqual(await names('all'), ['Kiste kindA']);
     assert.deepEqual(
@@ -267,7 +292,10 @@ test('household against a real database', async t => {
     assert.equal(await household.mayWriteFor(U.parents, U.grandchild), true);
 
     const st = await household.householdStatus(U.grandchild);
-    assert.deepEqual(st.parents.map(p => p.username).sort(), ['eltern', 'kindA']);
+    assert.deepEqual(st.parents.map((/** @type {{ username: unknown }} */ p) => p.username).sort(), [
+      'eltern',
+      'kindA',
+    ]);
     assert.equal(st.is_sub, true);
     assert.ok(st.linked_to, 'Older apps still need linked_to');
 
@@ -278,7 +306,9 @@ test('household against a real database', async t => {
     // Unlinking from ONE parent account leaves the other in place.
     await household.unlinkAccounts(U.grandchild, null, U.parents);
     assert.deepEqual(
-      (await household.householdStatus(U.grandchild)).parents.map(p => p.username),
+      (await household.householdStatus(U.grandchild)).parents.map(
+        (/** @type {{ username: unknown }} */ p) => p.username,
+      ),
       ['kindA'],
     );
     assert.equal(
@@ -314,11 +344,11 @@ test('household against a real database', async t => {
 
     const st = await household.householdStatus(U.parents);
     assert.deepEqual(
-      st.former_links.map(f => [f.username, f.via]),
+      st.former_links.map((/** @type {{ username: unknown, via: unknown }} */ f) => [f.username, f.via]),
       [['enkel', 'kindA']],
       '„eltern“ must learn that „enkel“ is no longer visible and through whom it went',
     );
-    assert.ok(!st.view.some(m => m.username === 'enkel'));
+    assert.ok(!st.view.some((/** @type {{ username: string; }} */ m) => m.username === 'enkel'));
     assert.deepEqual(
       (await household.householdStatus(U.kindA)).former_links,
       [],
@@ -347,13 +377,13 @@ test('household against a real database', async t => {
        VALUES ('75192-1', 'N', 'CHF', 333.3333, 333.3333)`,
     );
     const r = await handlers.readSets(await household.scopeIds(U.parents, 'all'), {});
-    const falcon = r.sets.filter(s => s.set_number === '75192-1');
+    const falcon = r.sets.filter((/** @type {{ set_number: unknown }} */ s) => s.set_number === '75192-1');
     assert.equal(falcon.length, 1, 'Set appears several times');
     assert.equal(falcon[0].quantity, 3, 'Quantities not added');
     assert.equal(r.total, 2, 'Total counts accounts instead of sets');
 
     // Owner with names — otherwise only a number stands there.
-    const owners = (falcon[0].owners || []).map(o => o.username).sort();
+    const owners = (falcon[0].owners || []).map((/** @type {{ username: unknown }} */ o) => o.username).sort();
     assert.deepEqual(owners, ['kindA', 'kindB']);
 
     // Purchase price quantity-weighted: (1x100 + 2x160)/3 = 140
@@ -377,7 +407,7 @@ test('household against a real database', async t => {
     // And a child only sees its own.
     const kindB = await handlers.readSets(await household.scopeIds(U.kindB, 'all'), {});
     assert.deepEqual(
-      kindB.sets.map(s => s.set_number),
+      kindB.sets.map((/** @type {{ set_number: unknown }} */ s) => s.set_number),
       ['75192-1'],
     );
     assert.equal(kindB.sets[0].quantity, 2, 'Child sees the quantity of the sibling too');
@@ -442,10 +472,10 @@ test('household against a real database', async t => {
 
     // In the household the set still stands once, now with one owner.
     const list = await handlers.readSets(await household.scopeIds(U.parents, 'all'), {});
-    const falcon = list.sets.find(s => s.set_number === '75192-1');
+    const falcon = list.sets.find((/** @type {{ set_number: unknown }} */ s) => s.set_number === '75192-1');
     assert.equal(falcon.quantity, 3);
     assert.deepEqual(
-      (falcon.owners || []).map(o => o.username),
+      (falcon.owners || []).map((/** @type {{ username: unknown }} */ o) => o.username),
       ['kindB'],
     );
   });
@@ -516,7 +546,7 @@ test('household against a real database', async t => {
     // The child keeps its stock.
     const kindA = await handlers.readSets(await household.scopeIds(U.kindA, 'all'), {});
     assert.deepEqual(
-      kindA.sets.map(s => s.set_number),
+      kindA.sets.map((/** @type {{ set_number: unknown }} */ s) => s.set_number),
       ['10290-1'],
     );
     // And may be linked again afterwards.
@@ -557,6 +587,7 @@ test('household against a real database', async t => {
 
     // Quantities match on both sides …
     // From the entries (migration 0036) — the column no longer exists.
+    /** @param {number} uid */
     const qty = async uid => await quantityOf(db, uid, '21318-1');
     assert.equal(await qty(U.kindA), 1, 'Source not counted down');
     assert.equal(await qty(U.parents), 1);
@@ -572,7 +603,9 @@ test('household against a real database', async t => {
     // the target gets a copy. Re-hanging would have left the source with a
     // copy without parts.
     // If ONE purchase price of two is re-hung, EVERYTHING in both accounts must …
+    /** @param {string} table */
     const inBoth = async table => {
+      /** @param {number} uid */
       const n = async uid =>
         (await db.get(`SELECT COUNT(*)::int AS n FROM ${table} WHERE user_id=$1 AND set_number='21318-1'`, [uid])).n;
       return { source: await n(U.kindA), target: await n(U.parents) };
@@ -672,7 +705,8 @@ test('household against a real database', async t => {
     await holdsMinifig(db, U.kindA, 'mf-A', { quantity: 1 });
     await holdsMinifig(db, U.kindB, 'mf-B', { quantity: 1 });
 
-    const numbers = rows => rows.map(r => r.part_number ?? r.fig_number);
+    const numbers = (/** @type {{ part_number?: string, fig_number?: string }[]} */ rows) =>
+      rows.map(r => r.part_number ?? r.fig_number);
     const onlyA = numbers(await handlers.manualPartsList(await household.scopeIds(U.parents, U.kindA)));
     const everyone = numbers(await handlers.manualPartsList(await household.scopeIds(U.parents, 'all')));
     // kindA still has a manual part ('9999') from an earlier test —
@@ -704,7 +738,11 @@ test('household against a real database', async t => {
   await t.test('writing into a foreign account — the direction decides', async () => {
     // Why this check stands here
 
-    /** Create via the v1 factory, with a chosen target account. */
+    /** Create via the v1 factory, with a chosen target account.
+     * @param {string} path
+     * @param {Record<string, unknown>} payload
+     * @param {number} actor
+     */
     async function create(actor, path, payload) {
       _actingAs = actor;
       const r = await fetch(_base + path, {
@@ -712,7 +750,7 @@ test('household against a real database', async t => {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      return { status: r.status, body: await r.json().catch(() => null) };
+      return { status: r.status, body: await r.json().catch(() => /** @type {null} */ (null)) };
     }
 
     // Own numbers not used anywhere else: the previous checks create
@@ -735,6 +773,7 @@ test('household against a real database', async t => {
       },
     ];
 
+    /** @param {string} tableName @param {string} where @param {number} uid */
     const count = (tableName, where, uid) =>
       db.get(`SELECT COUNT(*)::int AS c FROM ${tableName} WHERE ${where} AND user_id=$1`, [uid]).then(r => r.c);
 

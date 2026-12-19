@@ -17,11 +17,11 @@ const { openUi, view, waitFor } = require('../helpers/ui');
 
 const STATE = (o = {}) => ({
   success: true,
-  view: [],
+  view: /** @type {unknown[]} */ ([]),
   is_main: true,
   is_sub: true,
   currency: 'CHF',
-  linked_to: null,
+  linked_to: /** @type {null} */ (null),
   parents: [{ id: 7, username: 'oma' }],
   sub_accounts: [{ id: 8, username: 'tim', depth: 1, is_self: false }],
   open_invites: 0,
@@ -37,7 +37,7 @@ async function household(answers, opt = {}) {
   return o;
 }
 
-const toasts = d => d.getElementById('toasts').textContent;
+const toasts = (/** @type {import('../helpers/ui').UiDocument} */ d) => d.getElementById('toasts').textContent;
 
 test('a sub-account and a parent are unlinked each from its own side', async () => {
   const { w, d, calls } = await household({ '/v2/settings/household/unlink': { success: true, removed: 1 } });
@@ -71,7 +71,7 @@ test('the invitation code is shown and copied, or selected when the clipboard re
       before: win =>
         Object.defineProperty(win.navigator, 'clipboard', {
           value: {
-            writeText: async v => {
+            writeText: async (/** @type {string} */ v) => {
               if (refuse) throw new Error('denied');
               copied = v;
             },

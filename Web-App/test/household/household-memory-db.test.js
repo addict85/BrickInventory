@@ -26,6 +26,7 @@ const hh = {
 const MAIN = 990501,
   SUB = 990502;
 
+/** @type {string[]} */
 const seen = [];
 let count = false;
 const oldQuery = db.pool.query.bind(db.pool);
