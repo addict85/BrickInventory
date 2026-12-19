@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.data.cache
 
+import ch.brickinventoryapp.model.time.Clock
 import okhttp3.CacheControl
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
@@ -10,30 +11,27 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import java.io.IOException
 
 /**
- * The preview store's tap in the image client: stores successful previews and
- * steps in with them when network and cache deliver nothing.
+ * The preview store's tap in the image client, and the one place thumbnails are kept: a copy written within
+ * [PreviewMemory.FRESH_MS] answers without the network, any other request goes out with no-store, so the HTTP
+ * cache holds only full-resolution images and no thumbnail lies on disk twice. Offline, the store steps in.
  */
-internal class PreviewCacheInterceptor(private val preview: PreviewMemory) : Interceptor {
+internal class PreviewCacheInterceptor(
+    private val preview: PreviewMemory,
+    private val now: () -> Long = Clock.System::now,
+) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
         val address = request.url.toString()
         if (!preview.isPreview(address)) return chain.proceed(request)
-        // No own If-None-Match: OkHttp performs the conditional request itself; a header
-        // set by hand would make it bypass its cache. The store fills up
-        // on success and steps in only when nothing else works.
+        val speculative = request.tag(WarmUp::class.java) != null
+        if (!speculative && preview.fresh(address, now())) previewResponse(request, preview.read(address))?.let { return it }
+        val outgoing = request.newBuilder().cacheControl(CacheControl.Builder().noStore().build()).build()
         val response = try {
-            chain.proceed(request)
+            chain.proceed(outgoing)
         } catch (e: IOException) {
             previewResponse(request, preview.read(address)) ?: throw e
         }
-        val speculative = request.tag(WarmUp::class.java) != null
         return when {
-            // A cache hit or a 304 brings bytes the store already holds: re-encrypting and rewriting them
-            // (and listing the folder for cleanup) held an image slot for every tile shown again.
-            response.isSuccessful && response.networkResponse?.code != HTTP_OK && preview.has(address) -> {
-                if (!speculative) preview.touch(address)
-                response
-            }
             response.isSuccessful -> {
                 // peekBody instead of body.bytes(): the caller still reads the body, which can be read only once.
                 val bytes = runCatching { response.peekBody(PREVIEW_MAX_BYTES).bytes() }.getOrNull()
@@ -42,7 +40,7 @@ internal class PreviewCacheInterceptor(private val preview: PreviewMemory) : Int
                 if (bytes != null && bytes.isNotEmpty()) preview.write(address, bytes, speculative)
                 response
             }
-            // 504 comes from the forced cache further down if nothing lay there: a case for the store too.
+            // 504 comes from the forced cache further down, which holds no thumbnail: the store answers.
             response.code == HTTP_GATEWAY_TIMEOUT ->
                 previewResponse(request, preview.read(address))?.also { response.close() } ?: response
             else -> response

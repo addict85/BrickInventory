@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -34,9 +33,9 @@ import ch.brickinventoryapp.ui.components.SmallerButton
 import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.components.announce
 import ch.brickinventoryapp.ui.components.largeFont
-import ch.brickinventoryapp.ui.components.movementReduced
 import ch.brickinventoryapp.ui.components.quantity
 import ch.brickinventoryapp.ui.components.readAloudAs
+import ch.brickinventoryapp.ui.components.rememberImageRequest
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
 import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.components.withFont
@@ -45,8 +44,6 @@ import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.util.NumericInput
 import ch.brickinventoryapp.ui.util.fmtMoney
 import coil3.ImageLoader
-import coil3.request.ImageRequest
-import coil3.request.crossfade
 
 /**
  * Shared composables for manually captured parts AND minifigs.
@@ -311,10 +308,9 @@ private fun ManualTileImage(
     color: Color?,
     onEdit: () -> Unit,
 ) {
-    val ctx = LocalContext.current
     Box(Modifier.fillMaxWidth().height(76.dp)) {
         ProductImage(
-            model = imageUrl?.let { ImageRequest.Builder(ctx).data(it).crossfade(!movementReduced()).build() },
+            model = rememberImageRequest(imageUrl),
             imageLoader = imageLoader,
             // Without a description: the name sits below it, TalkBack would otherwise read it twice.
             contentDescription = null,

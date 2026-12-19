@@ -18,7 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -40,6 +39,7 @@ import ch.brickinventoryapp.ui.components.SharedImage
 import ch.brickinventoryapp.ui.components.TileBalance
 import ch.brickinventoryapp.ui.components.movementReduced
 import ch.brickinventoryapp.ui.components.readAloudAs
+import ch.brickinventoryapp.ui.components.rememberImageRequest
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.theme.AppCard
 import ch.brickinventoryapp.ui.theme.BrickEdgesHistory
@@ -59,8 +59,6 @@ import ch.brickinventoryapp.uiinventory.ui.ConditionBadges
 import ch.brickinventoryapp.uiinventory.ui.OwnerBadges
 import coil3.ImageLoader
 import coil3.compose.AsyncImagePainter
-import coil3.request.ImageRequest
-import coil3.request.crossfade
 
 // The parts of a gallery tile: image, texts, amounts, badges and the frame that carries the design.
 // SetCard composes them; apart so the tile's layout reads in one screen.
@@ -174,15 +172,12 @@ internal fun TileImage(
     val row = look.row
     val pnl = badges.pnl
     val quantity = badges.quantity
-    val ctx = LocalContext.current
     // Fade in softly only if motion is wanted (movementReduced).
     val soft = !movementReduced()
     Box(modifier) {
         SharedImage(set.setNumber) { image ->
             ProductImage(
-                model = source.imageUrl?.let {
-                    ImageRequest.Builder(ctx).data(it).crossfade(soft).build()
-                },
+                model = rememberImageRequest(source.imageUrl, soft),
                 imageLoader = source.imageLoader,
                 // Without a description: the tile summarizes its content, and the
                 // name already stood below it as text — TalkBack would read it twice.

@@ -261,6 +261,8 @@ private fun MinifigsGrid(
             figs,
             key = { fig -> "${fig.figNumber.trim().lowercase()}_${fig.source}" },
             span = { if (view == ListView.TABLE) GridItemSpan(maxLineSpan) else GridItemSpan(1) },
+            // A scrolled-out tile is reused only for a tile, never for a header or a table row.
+            contentType = { if (view == ListView.TABLE) "fig-row" else "fig-tile" },
         ) { fig ->
             // BOTH views open the same dialog.
             val open = { actions.openSetItem(fig.figNumber) }
@@ -322,10 +324,10 @@ private fun LazyGridScope.manualFigsSection(
     onOpenDetail: (figNumber: String) -> Unit,
     setsFollow: Boolean,
 ) {
-    item(span = { GridItemSpan(maxLineSpan) }, key = "manual-header") {
+    item(span = { GridItemSpan(maxLineSpan) }, key = "manual-header", contentType = "header") {
         SectionHeader(stringResource(R.string.minifigs_manual_section))
     }
-    items(manualFigs, key = { "manual-${it.id ?: it.figNumber}" }) { fig ->
+    items(manualFigs, key = { "manual-${it.id ?: it.figNumber}" }, contentType = { "manual-fig" }) { fig ->
         Moved {
             ManualFigTile(
                 fig = fig,
@@ -337,7 +339,7 @@ private fun LazyGridScope.manualFigsSection(
         }
     }
     if (setsFollow) {
-        item(span = { GridItemSpan(maxLineSpan) }, key = "sets-header") {
+        item(span = { GridItemSpan(maxLineSpan) }, key = "sets-header", contentType = "header") {
             SectionHeader(stringResource(R.string.minifigs_sets_section))
         }
     }

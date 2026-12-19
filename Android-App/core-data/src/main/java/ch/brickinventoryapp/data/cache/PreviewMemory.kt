@@ -2,7 +2,6 @@ package ch.brickinventoryapp.data.cache
 
 import android.content.Context
 import ch.brickinventoryapp.dataapi.device.PreviewStore
-import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.security.StoreCipher
 import ch.brickinventoryapp.security.StoreKey
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -51,10 +50,16 @@ public class PreviewMemory(
 
         /**
          * Timestamp for speculatively fetched images, shortly after the epoch: cleanup removes the oldest
-         * first, and a warmed image should go before one that was really viewed. If it is viewed later, the
-         * tap in NetworkModule gives it a real stamp (rewritten from the network, or [touch] on a cache hit).
+         * first, and a warmed image should go before one that was really viewed. It is never fresh: viewed
+         * later, the tap in NetworkModule fetches it again and so gives it a real stamp.
          */
         private const val SPECULATIVE_TIME = 1000L
+
+        /**
+         * How long a stored thumbnail answers without asking the server (PreviewCacheInterceptor). A day: an
+         * image changed on the server shows by the next day at the latest, and a wall of tiles needs no requests.
+         */
+        public const val FRESH_MS: Long = 24L * 60 * 60 * 1000
 
         /** Only thumbnails. The full resolution does not belong here — see [isPreview]. */
         private const val PREVIEW_FEATURE = "thumb"
@@ -102,6 +107,10 @@ public class PreviewMemory(
      */
     public fun has(address: String): Boolean = file(address).let { it.isFile && it.length() > 0 }
 
+    /** Written (or really viewed, not prewarmed) within [FRESH_MS] before [now]. */
+    public fun fresh(address: String, now: Long): Boolean =
+        file(address).let { it.isFile && it.length() > 0 && now - it.lastModified() in 0 until FRESH_MS }
+
     /**
      * The stored bytes — or null if they do not exist. An unreadable file
      * (different key, changed) is deleted, otherwise it would count as present when warming.
@@ -140,11 +149,6 @@ public class PreviewMemory(
             if (speculative) target.setLastModified(SPECULATIVE_TIME)
         }
         if (size.get() > MAX_BYTES) cleanup()
-    }
-
-    /** Viewed again without new bytes: only the stamp moves, so cleanup keeps it as recently used. */
-    public fun touch(address: String) {
-        runCatching { file(address).setLastModified(Clock.System.now()) }
     }
 
     /** How much lies here? For the settings and the prewarmer's limit, without touching the disk. */

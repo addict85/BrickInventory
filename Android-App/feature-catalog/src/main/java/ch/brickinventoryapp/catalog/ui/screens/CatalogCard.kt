@@ -15,7 +15,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -32,8 +31,8 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.ProductImage
 import ch.brickinventoryapp.ui.components.TileBalance
 import ch.brickinventoryapp.ui.components.WithTooltip
-import ch.brickinventoryapp.ui.components.movementReduced
 import ch.brickinventoryapp.ui.components.readAloudAs
+import ch.brickinventoryapp.ui.components.rememberImageRequest
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.theme.AppCard
 import ch.brickinventoryapp.ui.theme.BrickEdgesHistory
@@ -53,8 +52,6 @@ import ch.brickinventoryapp.ui.theme.slotsTone
 import ch.brickinventoryapp.ui.util.fmtInt
 import ch.brickinventoryapp.ui.util.rememberTileImageWithFallback
 import coil3.ImageLoader
-import coil3.request.ImageRequest
-import coil3.request.crossfade
 
 @Composable
 public fun CatalogSetCard(
@@ -128,12 +125,11 @@ private fun BoxScope.CatalogCardImage(
     isBrick: Boolean,
     isGloss: Boolean
 ) {
-    val ctx = LocalContext.current
     // Resolved via the server instead of a raw CDN address; if the preview fails,
     // fall back to the full resolution before the placeholder.
     val (thumbUrl, onThumbError) = rememberTileImageWithFallback(serverUrl, set.imageLocal, set.imageUrl)
     ProductImage(
-        model = thumbUrl?.let { ImageRequest.Builder(ctx).data(it).crossfade(!movementReduced()).build() },
+        model = rememberImageRequest(thumbUrl),
         imageLoader = imageLoader,
         // Without a description: the name sits below it, TalkBack would otherwise read it twice.
         contentDescription = null,
