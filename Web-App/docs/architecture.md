@@ -155,8 +155,25 @@ Unter allen liegt der Kern im Wurzelordner (`ACCOUNT_KERNEL`: `context.ts`, `rea
 HTTP-Seite (`account/http/`) nimmt `AccountEdge` (`account`, `login`, `accesses`).
 
 Eine Fassade bleibt schmal: `scripts/checks/check-facade-width.js` (in `npm run lint`) zählt die
-Dienste jeder `area.ts` und lässt höchstens 30 zu. Breitere Bereiche stehen dort in `WIDER`
-mit ihrer heutigen Breite; ein Eintrag darf nur sinken.
+Dienste jeder `area.ts`, auch in Teilbereichen, und lässt ohne Ausnahme höchstens 30 zu. Wird ein
+Bereich breiter, bekommt eine Aufgabe einen Teilbereich `src/<bereich>/<teil>/` mit eigener `area.ts`
+und `index.ts` (`SUB_AREAS` in `scripts/checks/layers.js`). Er baut seine Fassade mit dem `access`
+der Wurzel über dieselben Abhängigkeiten (Compartments, Zustand) und steht unter eigenem Schlüssel
+in `Services`; die `area.ts` der Wurzel gibt alle Fassaden zusammen heraus. Seine Dienstdateien
+liegen im Teilbereich, ausser die Wurzel liest sie selbst. dependency-cruiser hält den Schnitt:
+`sub-area-only-via-index`, `sub-area-to-sibling-via-index`, `area-root-below-sub-areas`,
+`sub-area-not-to-assembly`.
+
+| Bereich | Teilbereich → Fassade |
+|---|---|
+| `jobQueue` | `tracking/` → `jobTracking` (verfolgte Aufträge), `state/` → `jobState` (Laufzustand, Zeitplan), `admin/` → `jobAdmin` |
+| `catalog` | `bricklink/` → `bricklink` (Zuordnung, Preisführer), `pieces/` → `catalogPieces` (Teile, Figuren, Setinhalte) |
+| `sets` | `csvImport/` → `setCsvImport`, `prices/` → `setPrices`, `instructions/` → `setInstructions` |
+| `inventory` | `storage/` → `storageLocations`, `trash/` → `inventoryTrash` |
+| `finances` | `alerts/` → `priceAlerts` |
+| `shares` | `views/` → `guestViews` (je Gastseite ein Leser) |
+| `images` | `misses/` → `imageMisses` |
+| `management` | `setup/` → `instanceSetup` (Einrichtung, globales Speichern) |
 
 ## Aufrufrahmen
 

@@ -229,14 +229,21 @@ function buildFoundation(db: Db, { imageWorker, sources, config, clock }: Assign
   };
 }
 
+type Foundation = ReturnType<typeof buildFoundation>;
+
 function buildAreas(db: Db, components: Assigned): Services {
   const show = inspectIn(components.contexts);
   const foundation = buildFoundation(db, components, show);
-  const { throttle, settings, mail, jobQueue, household, factors } = foundation;
-  const { account, accountAdmin, idempotency, externalSources, images, imageMisses, catalog, catalogSync } = foundation;
-  const { bricklink, catalogPieces, jobTracking, jobState, jobAdmin } = foundation;
-  const { instructions } = foundation;
-  const { config, clock } = components;
+  const holdings = buildHoldings(db, foundation, components, show);
+  const items = buildItems(db, { ...foundation, ...holdings }, components, show);
+  const top = buildTop(db, { ...foundation, ...holdings, ...items }, components, show);
+  return { ...foundation, ...holdings, ...items, ...top, config: components.config, clock: components.clock };
+}
+
+/** Finances and the inventory: the valuation and the tables every item area builds on. */
+function buildHoldings(db: Db, f: Foundation, { config, clock }: Assigned, show: Show) {
+  const { settings, mail, jobQueue, jobState, household, account, externalSources, catalog, bricklink } = f;
+  const { catalogSync } = f;
   // The finances read the inventory and the wanted list through the owners' own repositories.
   const financeReadModel = (d: DbInterface) => ({ ...inventoryFinanceReadModel(d), ...wantedFinanceReadModel(d) });
   const { finances, priceAlerts } = createFinances(
@@ -271,6 +278,16 @@ function buildAreas(db: Db, components: Assigned): Services {
     },
     show,
   );
+  return { finances, priceAlerts, inventory, storageLocations, inventoryTrash };
+}
+
+type Holdings = ReturnType<typeof buildHoldings>;
+
+/** Sets, parts and figures over the inventory. */
+function buildItems(db: Db, f: Foundation & Holdings, { config, clock }: Assigned, show: Show) {
+  const { settings, jobQueue, jobState, jobTracking, household, account, externalSources, images } = f;
+  const { catalog, bricklink, catalogPieces, catalogSync, instructions } = f;
+  const { finances, priceAlerts, inventory, storageLocations, inventoryTrash } = f;
   const { sets, setCsvImport, setPrices, setInstructions } = createSets(
     {
       db,
@@ -334,6 +351,16 @@ function buildAreas(db: Db, components: Assigned): Services {
     },
     show('minifigs'),
   );
+  return { sets, setCsvImport, setPrices, setInstructions, parts, minifigs };
+}
+
+/** The wanted list, vouchers, the collection, administration and shares on top. */
+function buildTop(db: Db, f: Foundation & Holdings & ReturnType<typeof buildItems>, a: Assigned, show: Show) {
+  const { config, clock } = a;
+  const { throttle, settings, mail, jobQueue, jobState, jobTracking, jobAdmin, household, factors } = f;
+  const { account, accountAdmin, idempotency, externalSources, images, imageMisses } = f;
+  const { catalog, bricklink, catalogSync, instructions } = f;
+  const { finances, priceAlerts, inventory, inventoryTrash, sets, setCsvImport, parts, minifigs } = f;
   const wanted = createWanted(
     { db, clock, settings, household, catalog, bricklink, externalSources, images, finances, priceAlerts, sets },
     show('wanted'),
@@ -398,29 +425,7 @@ function buildAreas(db: Db, components: Assigned): Services {
   // What a share's guest reads: the owner's areas, never written through (src/shares/views/views.ts).
   const reads = { finances, sets, parts, minifigs, wanted, inventory, collection, catalog };
   const { shares, guestViews } = createShares({ db, clock, config, throttle, settings, mail, ...reads }, show);
-  return {
-    ...foundation,
-    config,
-    clock,
-    finances,
-    priceAlerts,
-    inventory,
-    storageLocations,
-    inventoryTrash,
-    sets,
-    setCsvImport,
-    setPrices,
-    setInstructions,
-    parts,
-    minifigs,
-    wanted,
-    vouchers,
-    collection,
-    management,
-    instanceSetup,
-    shares,
-    guestViews,
-  };
+  return { wanted, vouchers, collection, management, instanceSetup, shares, guestViews };
 }
 
 /** Wired access; the first start creates the first account through the services built on it. */
