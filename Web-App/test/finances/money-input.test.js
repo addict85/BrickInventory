@@ -22,6 +22,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { openUi, view, tick, waitFor } = require('../helpers/ui');
 
+/** @param {import('../helpers/ui').Ui} o @param {string | number | null} price */
 async function setAcquire(o, price) {
   const { d, w, calls } = o;
   d.querySelector('[data-click="openCapture"][data-arg="set"]').click();
@@ -33,7 +34,7 @@ async function setAcquire(o, price) {
   const prior = calls.length;
   d.getElementById('btn-add').click();
   await tick(30);
-  const a = calls.slice(prior).find(x => x.url.includes('/sets/add-stream'));
+  const a = calls.slice(prior).find((/** @type {{ url: string; }} */ x) => x.url.includes('/sets/add-stream'));
   const error = d.getElementById('add-price-error');
   return {
     sent: !!a,
@@ -118,10 +119,14 @@ test('voucher: amount with comma', async () => {
 });
 
 test("purchase price dialog: display in the language's form, comma saved, marker per row", async () => {
+  /** @type {unknown[]} */
   const puts = [];
   const o = await openUi(
     {
-      '/v2/sets/10294-1/acquisitions': (_url, opt) => {
+      '/v2/sets/10294-1/acquisitions': (
+        /** @type {string} */ _url,
+        /** @type {import('../helpers/ui').UiRequest} */ opt,
+      ) => {
         if (opt.method === 'PUT') return { success: true };
         return {
           success: true,
@@ -131,7 +136,10 @@ test("purchase price dialog: display in the language's form, comma saved, marker
           totals: { quantity: 1, amount: 129.99 },
         };
       },
-      '/v2/sets/10294-1/acquisitions/7': (_url, opt) => {
+      '/v2/sets/10294-1/acquisitions/7': (
+        /** @type {string} */ _url,
+        /** @type {import('../helpers/ui').UiRequest} */ opt,
+      ) => {
         puts.push(JSON.parse(opt.body));
         return { success: true };
       },

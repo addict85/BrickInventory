@@ -51,6 +51,7 @@ test('finances: one headline value, like-for-like totals', { timeout: 240_000 },
   await b.evaluate(`location.hash = '#/finanzen'; true`);
   await until(`document.querySelectorAll('[data-fin-kind="sets"] tbody tr').length === 3`, 'three sets', 200);
   await until(`document.getElementById('fin-sum').dataset.loaded === '1'`, 'cards loaded');
+  /** @param {string} id */
   const text = id =>
     b.evaluate(`document.getElementById(${JSON.stringify(id)}).textContent.replace(/\\s+/g, ' ').trim()`);
 

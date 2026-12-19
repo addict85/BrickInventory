@@ -128,7 +128,10 @@ async function setup(accountCurrency = 'CHF') {
   }
 }
 
-/** Fetch a file from the ZIP — as in wanted-export-import-db.test.js. */
+/** Fetch a file from the ZIP — as in wanted-export-import-db.test.js.
+ * @param {Buffer} buf
+ * @param {string} name
+ */
 function fromZip(buf, name) {
   const zlib = require('node:zlib');
   for (let i = 0; i + 30 <= buf.length; i++) {
@@ -144,18 +147,23 @@ function fromZip(buf, name) {
   return null;
 }
 
+/** @param {string} text */
 function csvRows(text) {
   const [head, ...rest] = text.replace(/^﻿/, '').trim().split(/\r?\n/);
-  const columns = head.split(',').map(s => s.replace(/^"|"$/g, ''));
+  const columns = head.split(',').map((/** @type {string} */ s) => s.replace(/^"|"$/g, ''));
   return rest
-    .filter(line => line.trim())
-    .map(line => {
-      const values = line.split(',').map(s => s.replace(/^"|"$/g, ''));
-      return Object.fromEntries(columns.map((s, i) => [s, values[i] ?? '']));
+    .filter((/** @type {string} */ line) => line.trim())
+    .map((/** @type {string} */ line) => {
+      const values = line.split(',').map((/** @type {string} */ s) => s.replace(/^"|"$/g, ''));
+      return Object.fromEntries(
+        columns.map((/** @type {string} */ s, /** @type {number} */ i) => [s, values[i] ?? '']),
+      );
     });
 }
 
-/** The same CSV built from ALERTS — independent of the export (lesson from piece 1). */
+/** The same CSV built from ALERTS — independent of the export (lesson from piece 1).
+ * @param {string} [currency]
+ */
 function csvFromAlerts(currency) {
   return (
     'set_number,condition,richtung,schwelle,currency_code\n' +
@@ -164,6 +172,7 @@ function csvFromAlerts(currency) {
   );
 }
 
+/** @param {string} base @param {string} text */
 async function uploadIt(base, text, name = 'preisalarme.csv') {
   const fd = new FormData();
   fd.append('file', new Blob([text], { type: 'text/csv' }), name);
@@ -189,7 +198,7 @@ test('price alerts: round trip over the real addresses', { concurrency: 1 }, asy
     const r = await fetch(`${srv.base}/api/v2/settings/export/data`);
     assert.equal(r.status, 200, `The export answered with ${r.status}`);
     const buf = Buffer.from(await r.arrayBuffer());
-    csvText = fromZip(buf, 'preisalarme.csv');
+    csvText = /** @type {string} */ (fromZip(buf, 'preisalarme.csv'));
     assert.ok(
       csvText !== null,
       '„preisalarme.csv“ is NOT in the archive. The owner asked for „in allen bestehenden Exporten“ ' +
@@ -319,7 +328,9 @@ test('price alerts: round trip over the real addresses', { concurrency: 1 }, asy
       /CHF/,
       `The hint does not name the target currency: „${body.currency_note}"`,
     );
-    const marked = (body.results || []).filter(x => x.currency_adjusted);
+    const marked = (body.results || []).filter(
+      (/** @type {{ currency_adjusted: unknown }} */ x) => x.currency_adjusted,
+    );
     assert.equal(marked.length, ALERTS.length, `${marked.length} of ${ALERTS.length} rows are marked as adjusted`);
   });
 

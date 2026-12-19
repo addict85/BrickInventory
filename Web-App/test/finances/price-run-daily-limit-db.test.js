@@ -36,8 +36,9 @@ test('price run at the daily limit', { concurrency: 1 }, async t => {
   await setGlobalSetting('api_limit_bricklink', '1');
   await checkAndCountQuota('bricklink');
 
+  /** @type {string[]} */
   const lines = [];
-  t.mock.method(console, 'log', (...parts) => {
+  t.mock.method(console, 'log', (/** @type {unknown[]} */ ...parts) => {
     lines.push(parts.join(' '));
   });
   await runPriceRefresh();

@@ -25,9 +25,12 @@ const DATA = {
   currency: 'CHF',
 };
 
-/** Collect console.warn instead of littering the test run. */
+/** Collect console.warn instead of littering the test run.
+ * @param {() => Promise<void>} fn
+ */
 async function warningsOf(fn) {
   const original = console.warn;
+  /** @type {string[]} */
   const collected = [];
   console.warn = (...a) => collected.push(a.join(' '));
   try {
@@ -63,10 +66,12 @@ test('price alert mail: the button and its absence', async t => {
     // the first call without a base URL must answer both questions. A second
     // step before it would have used up the flag — exactly that happened with the first …
     environment({ APP_BASE_URL: undefined });
+    /** @type {{ html: string, subject: string } | undefined} */
     let m;
     const collected = await warningsOf(async () => {
       m = await mailer.buildAlertMail(DATA);
     });
+    assert.ok(m);
 
     assert.ok(!/\?set=/.test(m.html), 'Without a known address there is still a link in the mail.');
     assert.ok(!/Set ansehen/.test(m.html), 'The button is there but cannot lead anywhere.');

@@ -30,7 +30,9 @@ const assert = require('node:assert/strict');
 const { startApp, sleep } = require('../helpers/app-browser');
 const { patternHousehold } = require('../helpers/inventory');
 
+/** @param {string} sel */
 const klick = sel => `document.querySelector(${JSON.stringify(sel)})?.click(); true`;
+/** @param {string} sel */
 const text = sel => `(document.querySelector(${JSON.stringify(sel)})?.textContent || '').replace(/\\s+/g, ' ').trim()`;
 
 test('finances in the household, delete dialogs, phone', { timeout: 280_000 }, async t => {
@@ -45,10 +47,12 @@ test('finances in the household, delete dialogs, phone', { timeout: 280_000 }, a
   const { b, until, db, settle } = app;
   // Startup loads settings and prices afterwards; only then is the state fixed.
   await settle();
+  /** @param {string} path */
   const geh = async path => {
     await b.evaluate(`location.hash = '#/${path}'; true`);
     await sleep(300);
   };
+  /** @param {boolean} an */
   const phone = an =>
     b.tab(
       'Emulation.setDeviceMetricsOverride',
@@ -63,7 +67,7 @@ test('finances in the household, delete dialogs, phone', { timeout: 280_000 }, a
     const lines = await b.evaluate(`[...document.querySelectorAll('#fin-tbl [data-fin-kind="sets"] tbody tr')]
       .filter(r => r.textContent.includes('Tree House')).map(r => [...r.querySelectorAll('.owner-badge')].map(x => x.textContent.replace('Konto: ', '')))`);
     assert.deepEqual(
-      lines.map(row => row.join()).sort(),
+      lines.map((/** @type {string[]} */ row) => row.join()).sort(),
       [KIND, `${NAME} (ich)`].sort(),
       'one row per purchase with its account',
     );
@@ -115,7 +119,11 @@ test('finances in the household, delete dialogs, phone', { timeout: 280_000 }, a
     await until(`!!document.querySelector('#gallery .sc')`, 'Collection');
     await b.tab('Accessibility.enable');
     const { nodes } = await b.tab('Accessibility.getFullAXTree');
-    const names = nodes.filter(n => !n.ignored && n.name?.value).map(n => `${n.role?.value}: ${n.name.value}`);
+    /** @typedef {{ ignored?: boolean, name?: { value: string }, role?: { value: string } }} AxNode */
+    /** @type {string[]} */
+    const names = nodes
+      .filter((/** @type {AxNode} */ n) => !n.ignored && n.name?.value)
+      .map((/** @type {AxNode} */ n) => `${n.role?.value}: ${n.name?.value}`);
     assert.deepEqual(
       names.filter(n => /BIM|6\+/.test(n)),
       [],
@@ -124,7 +132,7 @@ test('finances in the household, delete dialogs, phone', { timeout: 280_000 }, a
     // Since UI review 22 only number and name; the rest is description.
     const card = names.find(n => n === 'button: 10294-1 Titanic');
     assert.ok(card, 'Tile Titanic as a button');
-    assert.equal(card.match(/Titanic/g).length, 1, `Name once: ${card}`);
+    assert.equal(card.match(/Titanic/g)?.length, 1, `Name once: ${card}`);
   });
 
   await t.test('color name in German', async () => {
