@@ -5,7 +5,6 @@ import android.content.Context
 import android.widget.Toast
 import androidx.fragment.app.FragmentActivity
 import ch.brickinventoryapp.app.AppLockStore
-import ch.brickinventoryapp.app.StrictModeSwitch
 import ch.brickinventoryapp.app.devicesStarts
 import ch.brickinventoryapp.auth.AppLock
 import ch.brickinventoryapp.auth.DevicesStepProtection

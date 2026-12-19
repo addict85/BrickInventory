@@ -7,10 +7,12 @@ import ch.brickinventoryapp.app.BrickInventoryApp
 import ch.brickinventoryapp.app.MessageEntryPoint
 import ch.brickinventoryapp.app.widget.CollectionWidget
 import ch.brickinventoryapp.app.widget.WidgetStore
+import ch.brickinventoryapp.auth.StrictDataState
 import ch.brickinventoryapp.auth.Uptime
 import ch.brickinventoryapp.data.device.StartDestination
 import ch.brickinventoryapp.model.util.AppVersion
 import ch.brickinventoryapp.model.util.CrashReports
+import ch.brickinventoryapp.security.StrictLock
 import ch.brickinventoryapp.state.ui.LogoutHook
 import ch.brickinventoryapp.state.ui.WidgetKick
 import dagger.Module
@@ -41,6 +43,13 @@ object AppModule {
     /** Monotonic time for the app lock and the step guard; a changed wall clock must not move their deadlines. */
     @Provides
     fun provideUptime(): Uptime = Uptime.Device
+
+    @Provides
+    fun provideStrictDataState(lock: StrictLock): StrictDataState = object : StrictDataState {
+        override fun enabled(): Boolean = lock.enabled()
+
+        override fun locked(): Boolean = lock.locked()
+    }
 
     @Provides
     fun provideAppVersion(): AppVersion = AppVersion(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)

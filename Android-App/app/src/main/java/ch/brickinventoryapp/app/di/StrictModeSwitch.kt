@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.app
+package ch.brickinventoryapp.app.di
 
 import android.app.Activity
 import androidx.fragment.app.FragmentActivity

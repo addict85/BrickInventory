@@ -8,11 +8,11 @@ import androidx.lifecycle.lifecycleScope
 import ch.brickinventoryapp.app.widget.CollectionWidget
 import ch.brickinventoryapp.auth.AppLock
 import ch.brickinventoryapp.auth.DevicesStepProtection
+import ch.brickinventoryapp.auth.StrictDataState
 import ch.brickinventoryapp.dataapi.alarm.PriceAlertRepository
 import ch.brickinventoryapp.log.AppLog
 import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
-import ch.brickinventoryapp.security.StrictLock
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -26,7 +26,7 @@ internal class ForegroundEffects @Inject constructor(
     private val appLock: AppLock,
     private val stepGuard: DevicesStepProtection,
     private val priceAlarms: PriceAlertRepository,
-    private val strict: StrictLock,
+    private val strict: StrictDataState,
     private val lockWipe: LockWipe,
 ) : DefaultLifecycleObserver {
     override fun onStart(owner: LifecycleOwner) {
