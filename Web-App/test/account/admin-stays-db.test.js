@@ -30,14 +30,18 @@ const K = {
 };
 /** The service throws the refusal; here it becomes a value so that concurrent calls stay countable. */
 const LAST = 'last_admin';
-const asValue = p => p.catch(e => (e?.code === LAST ? LAST : Promise.reject(e)));
+/** @template T @param {Promise<T>} p @returns {Promise<T | typeof LAST>} */
+const asValue = p => p.catch((/** @type {{ code: unknown }} */ e) => (e?.code === LAST ? LAST : Promise.reject(e)));
 /** Like removeAccount(), without log: its entry for the concurrently deleted administrator would hit the foreign key. */
 /** In the system context as there: only the system role deletes accounts (0117). */
+/** @param {number} target @param {number} via */
 const remove = (target, via) =>
   _req('src/infra/accountContext.js').inSystemContext('test', () =>
     require('../helpers/sources')
       .testContext('account')
-      .transact(t => t.accounts.deleteAccount(target, via)),
+      .transact((/** @type {{ accounts: { deleteAccount: (target: number, via: number) => Promise<boolean> } }} */ t) =>
+        t.accounts.deleteAccount(target, via),
+      ),
   );
 
 const ROUNDS = 12;
@@ -50,6 +54,7 @@ test('admins: at the same time one always stays active', { concurrency: 1 }, asy
   // Only these two administrators count; the other accounts of the test DB are hidden for the duration.
   const foreignOnes = (await db.all('SELECT id FROM users WHERE is_admin AND is_active')).map(row => row.id);
   await db.run('UPDATE users SET is_active = false WHERE id = ANY($1)', [foreignOnes]);
+  /** @param {string} name */
   const fresh = async name =>
     (
       await db.get(
@@ -71,6 +76,7 @@ test('admins: at the same time one always stays active', { concurrency: 1 }, asy
     return [await fresh(NAMES[0]), await fresh(NAMES[1])];
   };
   /** Fresh accounts in every round; exactly one of the two calls may get through. */
+  /** @param {(target: number, actor: number) => Promise<unknown>} call */
   const simultaneous = async call => {
     for (let i = 0; i < ROUNDS; i++) {
       const [x, y] = await reset();
@@ -100,15 +106,25 @@ test('admins: at the same time one always stays active', { concurrency: 1 }, asy
   });
 
   await t.test('concurrent revocation of the role', async () => {
-    await simultaneous(target => asValue(K.setAdminFlag(target, false)).then(r => (r?.changed === true ? 'ok' : r)));
+    await simultaneous(target =>
+      asValue(K.setAdminFlag(target, false)).then((/** @type {{ changed: boolean; }} */ r) =>
+        r?.changed === true ? 'ok' : r,
+      ),
+    );
   });
 
   await t.test('concurrent deactivation', async () => {
-    await simultaneous(target => asValue(K.setActiveFlag(target, false)).then(r => (r?.changed === true ? 'ok' : r)));
+    await simultaneous(target =>
+      asValue(K.setActiveFlag(target, false)).then((/** @type {{ changed: boolean; }} */ r) =>
+        r?.changed === true ? 'ok' : r,
+      ),
+    );
   });
 
   await t.test('concurrent deletion', async () => {
-    await simultaneous((target, actor) => remove(target, actor).then(r => (r === true ? 'ok' : r)));
+    await simultaneous((target, actor) =>
+      remove(target, actor).then((/** @type {boolean} */ r) => (r === true ? 'ok' : r)),
+    );
   });
 
   await t.test('revocation against deactivation, concurrently', async () => {

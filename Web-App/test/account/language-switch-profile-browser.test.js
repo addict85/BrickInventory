@@ -33,6 +33,7 @@ test('language switch in the profile', { timeout: 180_000 }, async t => {
     pk: document.getElementById('pk-surface').textContent.replace(/\\s+/g, ' ').trim(),
     sf: document.getElementById('sf-surface').textContent.replace(/\\s+/g, ' ').trim(),
     devices: document.getElementById('tokens-tbl').textContent.replace(/\\s+/g, ' ').trim() })`;
+  /** @param {string} l */
   const language = l => `(() => { const s = document.getElementById('lang-select'); s.value = '${l}';
     s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`;
 

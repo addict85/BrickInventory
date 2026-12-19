@@ -45,20 +45,27 @@ test('Verwalterrecht als boolean', { concurrency: 1 }, async t => {
       [full, true],
       [app, false],
     ]) {
+      /** @type {Record<string, string>} */
       const headers = { authorization: `Bearer ${token}` };
       // Like an Express request: the request proof reads the API level through req.get().
+      /** @type {Record<string, unknown> & { apiUser?: { is_admin: boolean } }} */
       const req = {
         method: 'GET',
         path: '/x',
         originalUrl: '/x',
         headers,
         ip: '127.0.0.1',
-        get: h => headers[h.toLowerCase()],
+        get: (/** @type {string} */ h) => headers[h.toLowerCase()],
       };
       await new Promise((next, error) => {
-        const res = { status: () => res, json: r => error(new Error(JSON.stringify(r))), setHeader: () => {} };
+        const res = {
+          status: () => res,
+          json: (/** @type {unknown} */ r) => error(new Error(JSON.stringify(r))),
+          setHeader: () => {},
+        };
         requireSessionOrToken(req, res, next);
       });
+      assert.ok(req.apiUser, 'the proof sets apiUser');
       assert.equal(req.apiUser.is_admin, want);
     }
   });

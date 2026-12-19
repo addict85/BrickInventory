@@ -18,8 +18,10 @@ const { openUi, view, waitFor } = require('../helpers/ui');
 const PROFILE = {
   '/v2/auth/profile': { success: true, user: { username: 'anna', email: 'anna@example.org', email_verified: true } },
 };
+/** @param {import('../helpers/ui').UiCall[]} calls @param {string} method @param {string} end */
 const sent = (calls, method, end) =>
   calls.filter(a => a.method === method && a.url.endsWith(end)).map(a => JSON.parse(a.body));
+/** @param {import('../helpers/ui').UiDocument} d */
 const openDialog = d => d.getElementById('confirm-modal').classList.contains('open');
 
 test('the profile saves with one request, even a mere name change', async () => {

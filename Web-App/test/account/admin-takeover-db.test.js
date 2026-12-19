@@ -43,17 +43,25 @@ const db = S.testData();
 const { hashPassword, passwordFits } = _req('src/account/credentials/passwordHash.js');
 const zf = _req('src/factors/secondFactor.js');
 const { decrypt } = _req('src/infra/secret.js');
-/** A real second factor; the recovery codes come back. */
+/** A real second factor; the recovery codes come back.
+ * @param {number} uid
+ */
 async function withFactor(uid) {
   await S.asAccount(uid, () => zf.beginSetup(uid));
   const row = await db.get('SELECT secret FROM second_factor WHERE user_id = $1', [uid]);
   const secret = zf.fromBase32(decrypt(row.secret, zf.secondFactorContext(uid)));
   return S.asAccount(uid, () => zf.confirmSetup(uid, zf.hotp(secret, zf.timeStep(Date.now()))));
 }
+/** @type {({ an: string, type: string } & import('../helpers/mail-fake').NoticeDetails)[]} */
 const mails = [];
 S.replaceServices('mail', {
   mailConfigured: async () => true,
-  mailAccountNotice: async (an, _name, type, o) => {
+  mailAccountNotice: async (
+    /** @type {string} */ an,
+    /** @type {string} */ _name,
+    /** @type {string} */ type,
+    /** @type {import('../helpers/mail-fake').NoticeDetails} */ o,
+  ) => {
     mails.push({ an, type, ...o });
     return { success: true };
   },
@@ -69,6 +77,7 @@ test('admin takes over an account', { concurrency: 1, timeout: 180_000 }, async 
   );
   await db.run('DELETE FROM users WHERE username = ANY($1)', [names]);
   const hash = await hashPassword(PASS);
+  /** @param {string} name @param {boolean} admin */
   const account = async (name, admin) =>
     (
       await db.get(
@@ -77,6 +86,7 @@ test('admin takes over an account', { concurrency: 1, timeout: 180_000 }, async 
         [name, hash, admin],
       )
     ).id;
+  /** User ids, as the database returns them. @type {number[]} */
   const ids = [];
   for (const [i, n] of names.entries()) ids.push(await account(n, i !== 1 && i !== 11));
   const [chef, user, vw, vw2, vw3, vw4, vw5, vw6, vw7, vw8, vw9, user2] = ids;
@@ -99,6 +109,7 @@ test('admin takes over an account', { concurrency: 1, timeout: 180_000 }, async 
     codes.push(c);
   }
   const { base } = testServer(_req, { session: { userId: chef, username: names[0], isAdmin: true }, t });
+  /** @param {string} method @param {string} route @param {{ code?: string } & Record<string, unknown>} body */
   const callFn = async (method, route, body, b = base) => {
     const r = await fetch(`${b}/api/v2/auth${route}`, {
       method: method,
@@ -107,6 +118,7 @@ test('admin takes over an account', { concurrency: 1, timeout: 180_000 }, async 
     });
     return { status: r.status, body: await r.json() };
   };
+  /** @param {number} uid */
   const accesses = async uid => {
     await db.run(`INSERT INTO api_tokens (token, user_id, expires_at) VALUES ($1, $2, NOW() + INTERVAL '1 day')`, [
       `ueb-${uid}-${Date.now()}`,
@@ -117,6 +129,7 @@ test('admin takes over an account', { concurrency: 1, timeout: 180_000 }, async 
       JSON.stringify({ userId: uid }),
     ]);
   };
+  /** @param {number} uid */
   const state = async uid => ({
     tokens: (await db.all('SELECT 1 FROM api_tokens WHERE user_id = $1', [uid])).length,
     sessions: (await db.all(`SELECT 1 FROM user_sessions WHERE sess::jsonb->>'userId' = $1`, [String(uid)])).length,
@@ -126,19 +139,25 @@ test('admin takes over an account', { concurrency: 1, timeout: 180_000 }, async 
       (await db.get('SELECT password_hash FROM users WHERE id = $1', [uid])).password_hash,
     ),
   });
+  /** @param {number} uid */
   const accounts = async uid => db.get('SELECT is_admin, is_active FROM users WHERE id = $1', [uid]);
+  /** @param {number} uid */
   const factor = uid => db.run(`INSERT INTO second_factor (user_id, secret, active) VALUES ($1, 'x', true)`, [uid]);
+  /** @param {number} uid */
   const due = async uid => {
     await db.run(`UPDATE admin_takeovers SET effective_at = NOW() - INTERVAL '1 minute' WHERE target_id = $1`, [uid]);
     return _req('src/account/admin/adminActions.js').runDueTakeoversFrom();
   };
+  /** @param {number} uid */
   const open = async uid =>
     (await db.all('SELECT type FROM admin_takeovers WHERE target_id = $1 ORDER BY type', [uid])).map(row => row.type);
+  /** @param {{ status: number, body: Record<string, any> }} r */
   const inTime = r => {
     assert.equal(r.status, 200, JSON.stringify(r.body));
     const hours = (Date.parse(r.body.effective_at) - Date.now()) / 3_600_000;
     assert.ok(hours > 23.9 && hours <= 24, `effective_at ${r.body.effective_at}`);
   };
+  /** @param {number} uid */
   const abortLink = async uid => {
     const an = `${names[ids.indexOf(uid)]}@beispiel.de`;
     const m = () => [...mails].reverse().find(x => x.type === 'takeover_announced' && x.an === an);
@@ -242,6 +261,8 @@ test('admin takes over an account', { concurrency: 1, timeout: 180_000 }, async 
     inTime(await callFn('PUT', `/users/${vw7}/active`, { is_active: false, admin_password: PASS }));
     inTime(await callFn('PUT', `/users/${vw7}/password`, { password: NEW, admin_password: PASS }));
     const link = await abortLink(vw7);
+    assert.ok(link, 'the announcement carries a cancel link');
+    /** @param {string} token */
     const cancel = token =>
       fetch(`${base}/api/v2/auth/cancel-takeover`, {
         method: 'POST',
@@ -284,6 +305,7 @@ test('admin takes over an account', { concurrency: 1, timeout: 180_000 }, async 
     }).base.replace('localhost', '127.0.0.1');
     const qr = await callFn('POST', '/qr-token', { password: PASS, code: owned[0] }, target);
     assert.equal(qr.status, 200, JSON.stringify(qr.body));
+    /** @param {string} route @param {unknown} body */
     const raw = (route, body) =>
       fetch(`${target}/api/v2/auth${route}`, {
         method: 'POST',
@@ -302,9 +324,14 @@ test('admin takes over an account', { concurrency: 1, timeout: 180_000 }, async 
 
   await t.test('the account list shows announced changes with their time', async () => {
     const r = await fetch(`${base}/api/v2/auth/users`).then(x => x.json());
-    const row = r.users.find(u => u.id === vw2);
-    assert.deepEqual(row.announced.map(a => a.type).sort(), ['password', 'revoke_role']);
-    assert.ok(row.announced.every(a => Date.parse(a.effective_at) > Date.now()));
+    const row = r.users.find((/** @type {{ id: number }} */ u) => u.id === vw2);
+    assert.deepEqual(row.announced.map((/** @type {{ type: unknown }} */ a) => a.type).sort(), [
+      'password',
+      'revoke_role',
+    ]);
+    assert.ok(
+      row.announced.every((/** @type {{ effective_at: string; }} */ a) => Date.parse(a.effective_at) > Date.now()),
+    );
   });
 
   await t.test('… whoever lost the role no longer enforces anything', async () => {

@@ -43,21 +43,29 @@ const { noDb } = require('../helpers/db');
 const { testServer } = require('../helpers/server');
 const { enterMailServer } = require('../helpers/mail-fake');
 
+/** @type {{ an: string, kind: string, token?: string, multiple?: boolean, fresh?: string }[]} */
 const post = [];
 require('../helpers/sources').replaceServices('mail', {
-  mailVerification: async (an, token, _b, _l, kind, multiple) => {
+  mailVerification: async (
+    /** @type {string} */ an,
+    /** @type {string} */ token,
+    /** @type {string} */ _b,
+    /** @type {string} */ _l,
+    /** @type {string} */ kind,
+    /** @type {boolean | undefined} */ multiple,
+  ) => {
     post.push({ an, kind: kind ?? 'registration', token, multiple: !!multiple });
     return { success: true, mode: 'smtp' };
   },
-  mailEmailChanged: async (an, _n, fresh) => {
+  mailEmailChanged: async (/** @type {string} */ an, /** @type {string} */ _n, /** @type {string} */ fresh) => {
     post.push({ an, kind: 'hinweis', fresh });
     return { success: true };
   },
-  mailRegistrationAttempt: async an => {
+  mailRegistrationAttempt: async (/** @type {string} */ an) => {
     post.push({ an, kind: 'versuch' });
     return { success: true, mode: 'smtp' };
   },
-  mailPasswordReset: async an => {
+  mailPasswordReset: async (/** @type {string} */ an) => {
     post.push({ an, kind: 'reset' });
     return { success: true };
   },
@@ -67,6 +75,7 @@ const db = S.testData();
 const bcrypt = require(path.join(ROOT, 'node_modules', 'bcryptjs'));
 const P = `en${process.pid}`,
   PASS = 'Passwort-Carol-2026';
+/** @param {string} n */
 const addr = n => `${n}_${P}@example.org`;
 const COUNTER = [
   'register|%',
@@ -120,6 +129,7 @@ test('new email address only after confirmation', { concurrency: 1 }, async t =>
   });
 
   const { base } = testServer(_req, { session: { userId: uid, username: `carol_${P}` }, t });
+  /** @param {string} method @param {string} route @param {object} [body] */
   const callFn = async (method, route, body) => {
     const r = await fetch(`${base}/api/v2/auth${route}`, {
       method: method,
@@ -129,10 +139,14 @@ test('new email address only after confirmation', { concurrency: 1 }, async t =>
     return { status: r.status, body: await r.json() };
   };
   const carol = () => db.get('SELECT email, email_verified, new_email, reset_token FROM users WHERE id = $1', [uid]);
+  /** @param {string} name */
   const account = name => db.get('SELECT id, email, new_email FROM users WHERE username = $1', [`${name}_${P}`]);
+  /** @param {string} name @param {string} email */
   const register = (name, email) =>
     callFn('POST', '/register', { username: `${name}_${P}`, email, password: 'Opfer-Passwort-2026!' });
+  /** @param {string} an */
   const linkTo = (an, kind = 'address') => post.filter(m => m.an === an && m.kind === kind).at(-1)?.token;
+  /** @param {string} name */
   const signIn = name =>
     callFn('POST', '/login', { username: `${name}_${P}`, password: 'Opfer-Passwort-2026!', without_token: true });
 
@@ -219,6 +233,7 @@ test('new email address only after confirmation', { concurrency: 1 }, async t =>
 
   await t.test('a new link only for the only open registration', async () => {
     await unlinkBrakes();
+    /** @param {string} email */
     const retry = async email => {
       const prior = post.length;
       await callFn('POST', '/resend-confirmation', { email });
@@ -245,6 +260,7 @@ test('new email address only after confirmation', { concurrency: 1 }, async t =>
       [false, true],
       'with several open registrations the mail carries the hint',
     );
+    /** @param {string | undefined} token */
     const preview = token => callFn('POST', '/confirm-email/preview', { token });
     const v = await preview(foreign.token);
     assert.deepEqual(
@@ -276,6 +292,7 @@ test('new email address only after confirmation', { concurrency: 1 }, async t =>
     const c = await db.pool.connect();
     try {
       await c.query('BEGIN');
+      /** @param {string} name @param {(string | boolean | null)[]} columns */
       const fresh = async (name, columns) =>
         (
           await c.query(

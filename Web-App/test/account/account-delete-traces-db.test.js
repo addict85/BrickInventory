@@ -42,6 +42,7 @@ test('account deletion without traces', { concurrency: 1 }, async t => {
     CHEF = `spur_chef_${P}`,
     PASS = 'Spuren-Passwort-17';
   await db.run('DELETE FROM users WHERE username = ANY($1)', [[NAME, CHEF]]);
+  /** @param {string} n @param {boolean} admin */
   const put = async (n, admin) =>
     (
       await db.get(
@@ -71,12 +72,13 @@ test('account deletion without traces', { concurrency: 1 }, async t => {
     await db.run('DELETE FROM users WHERE id = ANY($1)', [[uid, chef]]).catch(() => {});
     await db.pool.end().catch(() => {});
   });
+  /** @param {string} table @param {string} column */
   const count = async (table, column) =>
     (await db.get(`SELECT count(*)::int n FROM ${schema}.${table} WHERE ${column} = $1`, [uid])).n;
   assert.equal(await count('users', 'id'), 1, 'Precondition: the account is in the copy');
   assert.equal(await count('sets', 'user_id'), 1, 'Precondition: its set is in the copy');
 
-  const session = { userId: uid, username: NAME, destroy: done => done() };
+  const session = { userId: uid, username: NAME, destroy: (/** @type {() => void} */ done) => done() };
   const { base } = testServer(_req, { session, t });
   const r = await fetch(`${base}${AUTH}/account`, {
     method: 'DELETE',

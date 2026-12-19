@@ -38,15 +38,19 @@ const bcrypt = require(path.join(ROOT, 'node_modules', 'bcryptjs'));
 const { portOf } = require('../helpers/server');
 const PASS = 'Verwalter-Passwort-1';
 
-/** Like server.ts: entrance before the routes; the session is fixed. */
+/** Like server.ts: entrance before the routes; the session is fixed.
+ * @param {import('node:test').TestContext} t
+ * @param {{ userId?: number, username?: string, isAdmin?: boolean }} session
+ * @param {string} [token]
+ */
 function server(t, session, token) {
   const app = express();
   app.use(express.json());
   app.use((req, _res, next) => {
     /** @type {any} */ (req).session = Object.assign(session, {
-      save: cb => cb?.(),
-      regenerate: cb => cb?.(),
-      destroy: cb => cb?.(),
+      save: (/** @type {(() => void) | undefined} */ cb) => cb?.(),
+      regenerate: (/** @type {(() => void) | undefined} */ cb) => cb?.(),
+      destroy: (/** @type {(() => void) | undefined} */ cb) => cb?.(),
     });
     next();
   });
@@ -61,6 +65,7 @@ function server(t, session, token) {
   const srv = app.listen(0);
   t.after(() => new Promise(r => srv.close(r)));
   const base = `http://localhost:${portOf(srv)}/api/v2`;
+  /** @param {string} method @param {string} route @param {unknown} [body] */
   return async (method, route, body) => {
     const r = await fetch(base + route, {
       method: method,
@@ -89,6 +94,7 @@ test('second factor for admins', { concurrency: 1 }, async t => {
   const P = process.pid,
     NAMES = [`zfp_chef_${P}`, `zfp_nutzer_${P}`, `zfp_pk_${P}`];
   await db.run('DELETE FROM users WHERE username = ANY($1)', [NAMES]);
+  /** @param {string} name @param {boolean} admin */
   const account = async (name, admin) =>
     (
       await db.get(

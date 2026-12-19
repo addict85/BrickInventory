@@ -42,7 +42,8 @@ test('the capture forms start with the effective default condition from GET /set
 
 test('a language switch saves over PUT /settings', async () => {
   const { w, d, calls } = await openUi({
-    '/v2/settings': (_u, o) => (o.method === 'PUT' ? { success: true, updated: 1 } : SETTINGS),
+    '/v2/settings': (/** @type {string} */ _u, /** @type {import('../helpers/ui').UiRequest} */ o) =>
+      o.method === 'PUT' ? { success: true, updated: 1 } : SETTINGS,
   });
   try {
     const select = /** @type {HTMLSelectElement} */ (d.getElementById('lang-select'));

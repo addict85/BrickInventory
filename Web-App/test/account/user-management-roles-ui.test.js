@@ -30,9 +30,13 @@ const BEN = { id: 2, username: 'ben', is_admin: false, is_active: true, created_
 const CARLA = { id: 3, username: 'carla', is_admin: true, is_active: true, created_at: '2026-10-03T00:00:00Z' };
 const AB = '2026-11-17T10:00:00Z';
 
+/** @param {string} name
+ * @param {import('../helpers/ui').UiDocument} d
+ */
 const row = (d, name) =>
   [...d.querySelectorAll('#users-tbl tbody tr')].find(r => r.querySelector('strong')?.textContent === name);
 
+/** @param {import('../helpers/ui').UiDocument} d */
 async function confirm(d) {
   assert.ok(await waitFor(() => d.getElementById('confirm-modal').classList.contains('open')), 'no dialog');
   assert.equal(d.querySelector('#confirm-modal input[type="password"]'), null, 'a password prompt');

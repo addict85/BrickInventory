@@ -41,9 +41,10 @@ test('a failed token check answers 503, not 401', { concurrency: 1, timeout: 60_
     await db.pool.end().catch(() => {});
   });
   const { base } = testServer(_req, { session: {}, t });
+  /** @param {string} target @param {string} token */
   const call = async (target, token) => {
     const r = await fetch(base + target, { headers: token ? { authorization: `Bearer ${token}` } : {} });
-    const json = await r.json().catch(() => null);
+    const json = await r.json().catch(() => /** @type {null} */ (null));
     return `${r.status} ${json?.code ?? ''}`.trim();
   };
   const login = await fetch(`${base}/api/v2/auth/login`, {
@@ -53,7 +54,11 @@ test('a failed token check answers 503, not 401', { concurrency: 1, timeout: 60_
   });
   assert.equal(login.status, 200);
   const { token } = await login.json();
-  /** Breaks one lookup for the duration of [body]; the token's own row stays untouched. */
+  /** Breaks one lookup for the duration of [body]; the token's own row stays untouched.
+   * @param {string} sql
+   * @param {string} undo
+   * @param {() => Promise<void>} body
+   */
   const broken = async (sql, undo, body) => {
     await db.run(sql);
     try {

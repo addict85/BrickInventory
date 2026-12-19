@@ -42,7 +42,7 @@ test('admin pages and unknown paths for normal accounts', { concurrency: 1, time
       settings: document.getElementById('tab-settings')?.classList.contains('active') })`);
     assert.deepEqual(row, { hash: '#/sammlung', sammlung: true, settings: false });
     assert.ok(
-      (await toasts()).some(x => /nur für Administratoren/.test(x)),
+      (await toasts()).some((/** @type {string} */ x) => /nur für Administratoren/.test(x)),
       JSON.stringify(await toasts()),
     );
   });
@@ -53,7 +53,7 @@ test('admin pages and unknown paths for normal accounts', { concurrency: 1, time
     await settle();
     assert.equal(await b.evaluate(`location.hash`), '#/sammlung');
     assert.ok(
-      (await toasts()).some(x => /gibt es nicht/.test(x)),
+      (await toasts()).some((/** @type {string} */ x) => /gibt es nicht/.test(x)),
       JSON.stringify(await toasts()),
     );
   });

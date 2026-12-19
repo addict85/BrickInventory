@@ -74,12 +74,14 @@ test('registration and yes/no settings', { concurrency: 1 }, async t => {
     t,
     routes: { '/api/v2/auth': 'routes/auth.js', '/api/v2': 'routes/api/settings.js' },
   });
+  /** @param {string} method @param {string} path @param {unknown} [body] */
   const callIt = (method, path, body) =>
     fetch(`${base}/api/v2${path}`, {
       method: method,
       headers: { 'content-type': 'application/json' },
       body: body && JSON.stringify(body),
     }).then(async r => ({ status: r.status, body: await r.json() }));
+  /** @param {string} value */
   const put = async value => {
     await db.run("DELETE FROM global_settings WHERE key = 'registration_enabled'");
     if (value !== null)
@@ -87,6 +89,7 @@ test('registration and yes/no settings', { concurrency: 1 }, async t => {
   };
   const register = () =>
     callIt('POST', '/auth/register', { username: NEW, email: `${NEW}@example.org`, password: 'Neues-Passwort-1' });
+  /** @param {string} key */
   const saved = async key => (await db.get('SELECT value FROM global_settings WHERE key = $1', [key]))?.value;
 
   for (const [fall, value] of [
@@ -166,7 +169,8 @@ test('registration and yes/no settings', { concurrency: 1 }, async t => {
     const { assertLoginAllowed } = _req('src/account/login/loginCheck.js');
     const fresh = (await db.get('SELECT id FROM users WHERE username = $1', [NEW])).id;
     const row = () => db.get('SELECT * FROM users WHERE id = $1', [fresh]);
-    const inList = async () => (await callIt('GET', '/auth/users')).body.users.find(u => u.id === fresh);
+    const inList = async () =>
+      (await callIt('GET', '/auth/users')).body.users.find((/** @type {{ id: unknown }} */ u) => u.id === fresh);
     assert.equal((await inList()).awaiting_confirmation, true);
     assert.equal(assertLoginAllowed(await row())?.code, 'email_not_confirmed');
     const r = await callIt('PUT', `/auth/users/${fresh}/approve`, {});

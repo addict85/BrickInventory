@@ -27,10 +27,16 @@ environment({ SESSION_SECRET: 'test-secret-lang-genug-fuer-die-pruefung' });
 environment({ APP_BASE_URL: 'https://inventar.example.org' });
 
 const ROOT = path.join(__dirname, '..', '..');
+/** @type {{ to: string, kind: string, lockToken?: string }[]} */
 const notices = [];
 replaceServices('mail', {
   mailConfigured: async () => true,
-  mailAccountNotice: async (to, _name, kind, o) => {
+  mailAccountNotice: async (
+    /** @type {string} */ to,
+    /** @type {string} */ _name,
+    /** @type {string} */ kind,
+    /** @type {import('../helpers/mail-fake').NoticeDetails | undefined} */ o,
+  ) => {
     notices.push({ to, kind, lockToken: o?.lockToken });
     return { success: true };
   },
@@ -62,6 +68,13 @@ test('“This wasn’t me” locks the account', { concurrency: 1 }, async t => 
     await db.pool.end().catch(() => {});
   });
   const anonymous = testServer(_req, { t }).base;
+  /**
+   * @param {string} b
+   * @param {string} method
+   * @param {string} route
+   * @param {unknown} [body]
+   * @param {string} [token]
+   */
   const call = async (b, method, route, body, token) => {
     const r = await fetch(`${b}/api/v2${route}`, {
       method,
@@ -74,10 +87,12 @@ test('“This wasn’t me” locks the account', { concurrency: 1 }, async t => 
     const v = (await db.get('SELECT session_version FROM users WHERE id = $1', [uid])).session_version;
     return testServer(_req, { session: { userId: uid, username: NAME, sessionVersion: v }, t }).base;
   };
+  /** @param {string} kind */
   const mail = async kind => {
     await until(() => notices.some(n => n.kind === kind), 2000);
     return notices.find(n => n.kind === kind);
   };
+  /** @param {string} password */
   const login = password => call(anonymous, 'POST', '/auth/login', { username: NAME, password, label: 'Probe' });
 
   let link = '';

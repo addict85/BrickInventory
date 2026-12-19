@@ -33,9 +33,13 @@ const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const { startApp } = require('../helpers/app-browser');
 
+/** @param {string} id */
 const visible = id => `getComputedStyle(document.getElementById('${id}')).display !== 'none'`;
+/** @param {string} id */
 const text = id => `(document.getElementById('${id}')?.textContent || '')`;
-/** The button is enabled as soon as the page names the link's account. */
+/** The button is enabled as soon as the page names the link's account.
+ * @param {string} name
+ */
 const accountNamed =
   name => `!document.getElementById('btn-verify').disabled && ${text('verify-target')}.includes('«${name}»')
   && ${text('btn-verify')}.includes('«${name}»')`;
@@ -46,6 +50,7 @@ test('email confirmation via button', { timeout: 180_000 }, async t => {
     t.skip(app.reason);
     return;
   }
+  /** @param {number} uid */
   const newLink = async uid => {
     const raw = crypto.randomBytes(32).toString('hex');
     await app.db.run(
@@ -54,6 +59,7 @@ test('email confirmation via button', { timeout: 180_000 }, async t => {
     );
     return `http://127.0.0.1:${app.port}/verify#token=${raw}`;
   };
+  /** @param {number} uid */
   const confirmed = async uid =>
     (
       await app.db.get(

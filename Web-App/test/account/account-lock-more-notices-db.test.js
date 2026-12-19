@@ -45,6 +45,7 @@ test('lock link in the notices about a new access', { concurrency: 1 }, async t 
     MAIN = `sperrlink_haupt_${process.pid}`;
   await db.run('DELETE FROM users WHERE username = ANY($1)', [[OWNER, MAIN]]);
   const hash = await bcrypt.hash(PASS, 4);
+  /** @param {string} n */
   const create = async n =>
     (
       await db.get(
@@ -62,6 +63,7 @@ test('lock link in the notices about a new access', { concurrency: 1 }, async t 
     await db.pool.end().catch(() => {});
   });
   const anonymous = testServer(_req, { t }).base;
+  /** @param {string} b @param {string} route @param {unknown} body */
   const call = async (b, route, body) => {
     const r = await fetch(`${b}/api/v2${route}`, {
       method: 'POST',
@@ -71,6 +73,7 @@ test('lock link in the notices about a new access', { concurrency: 1 }, async t 
     return { status: r.status, body: await r.json().catch(() => ({})) };
   };
   // The newest mail to the owner whose text matches; the text is what the owner reads.
+  /** @param {RegExp} pattern */
   const mailTo = async (pattern, count = 1) => {
     const mine = () => sent.filter(m => m.to === `${OWNER}@example.org` && pattern.test(m.text));
     await until(() => mine().length >= count, 3000);

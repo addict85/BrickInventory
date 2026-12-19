@@ -11,6 +11,10 @@ const KEY = ['smtp_host', 'smtp_user'];
 
 /** A mail as the mailer hands it to the transport. @typedef {{ to: string, subject: string, text: string, html: string, from?: string }} SentMail */
 
+/** The notice details a faked mailAccountNotice receives, as far as tests read them.
+ * @typedef {{ passkey?: string, account?: string, actor?: string, cancelToken?: string,
+ *   releaseToken?: string, lockToken?: string, what?: string, until?: string, address?: string }} NoticeDetails */
+
 /** @returns {SentMail[]} */
 function mailFake() {
   const nodemailer = require(path.join(__dirname, '..', '..', 'node_modules', 'nodemailer'));

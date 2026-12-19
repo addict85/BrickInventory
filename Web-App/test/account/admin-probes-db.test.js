@@ -24,6 +24,7 @@ test('admin probes', { concurrency: 1 }, async t => {
   const P = process.pid;
   const names = [`probe_chef_${P}`, `probe_kind_${P}`];
   await db.run('DELETE FROM users WHERE username = ANY($1)', [names]);
+  /** User ids, as the database returns them. @type {number[]} */
   const ids = [];
   for (const [i, n] of names.entries())
     ids.push(
@@ -42,12 +43,13 @@ test('admin probes', { concurrency: 1 }, async t => {
   await adminWithFactor(_req, ids[0]);
   const admin = testServer(_req, { session: { userId: ids[0], username: names[0], isAdmin: true }, t });
   const child = testServer(_req, { session: { userId: ids[1], username: names[1], isAdmin: false }, t });
+  /** @param {string} base @param {string} p @param {unknown} body */
   const post = (base, p, body) =>
     fetch(`${base}${p}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
-    }).then(async r => ({ status: r.status, body: await r.json().catch(() => null) }));
+    }).then(async r => ({ status: r.status, body: await r.json().catch(() => /** @type {null} */ (null)) }));
 
   await t.test('the image probe shows the CDN response', async () => {
     await httpsStub(t, (_c, res) => {

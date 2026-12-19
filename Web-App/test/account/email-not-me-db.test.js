@@ -23,14 +23,22 @@ environment({ SESSION_SECRET: 'test-secret-lang-genug-fuer-die-pruefung' });
 environment({ APP_BASE_URL: 'https://inventar.example.org' });
 
 const ROOT = path.join(__dirname, '..', '..');
+/** @type {{ to: string, fresh: string, notMeUrl: string }[]} */
 const changed = [];
+/** @type {{ to: string, token: string }[]} */
 const verifications = [];
 replaceServices('mail', {
-  mailEmailChanged: async (to, _name, fresh, _lang, notMeUrl) => {
+  mailEmailChanged: async (
+    /** @type {string} */ to,
+    /** @type {string} */ _name,
+    /** @type {string} */ fresh,
+    /** @type {string} */ _lang,
+    /** @type {string} */ notMeUrl,
+  ) => {
     changed.push({ to, fresh, notMeUrl });
     return { success: true };
   },
-  mailVerification: async (to, token) => {
+  mailVerification: async (/** @type {string} */ to, /** @type {string} */ token) => {
     verifications.push({ to, token });
     return { success: true };
   },
@@ -62,6 +70,7 @@ test('„Das war ich nicht“ takes an address change back', { concurrency: 1 },
     await db.pool.end().catch(() => {});
   });
   const anonymous = testServer(_req, { t }).base;
+  /** @param {string} b @param {string} route @param {unknown} body */
   const post = async (b, route, body, method = 'POST') => {
     const r = await fetch(`${b}/api/v2${route}`, {
       method,
@@ -75,12 +84,15 @@ test('„Das war ich nicht“ takes an address change back', { concurrency: 1 },
     const v = (await db.get('SELECT session_version FROM users WHERE id = $1', [uid])).session_version;
     return testServer(_req, { session: { userId: uid, username: NAME, sessionVersion: v }, t }).base;
   };
+  /** @param {string} email */
   const requestChange = async email => {
     const r = await post(await signedIn(), '/auth/profile', { username: NAME, email, password_current: PASS }, 'PUT');
     assert.equal(r.status, 200, JSON.stringify(r.body));
     const m = changed.at(-1);
+    assert.ok(m, 'a change mail went out');
     return new URL(m.notMeUrl).hash.replace('#token=', '');
   };
+  /** @param {string} token */
   const applies = async token => {
     tokenCache.emptyTokenCache();
     return (await auth.checkToken(token, {})).user !== null;
@@ -90,6 +102,7 @@ test('„Das war ich nicht“ takes an address change back', { concurrency: 1 },
   await t.test('the mail to the old address carries the link', async () => {
     await requestChange(`${NAME}@eins.example`);
     const m = changed.at(-1);
+    assert.ok(m, 'a change mail went out');
     assert.equal(m.to, `${NAME}@alt.example`);
     assert.match(String(m.notMeUrl), /^https:\/\/inventar\.example\.org\/email-nicht-ich#token=[0-9a-f]{64}$/);
   });
@@ -117,6 +130,7 @@ test('„Das war ich nicht“ takes an address change back', { concurrency: 1 },
     verifications.length = 0;
     const token = await requestChange(`${NAME}@vier.example`);
     const link = verifications.at(-1);
+    assert.ok(link, 'a confirmation mail went out');
     assert.equal((await post(anonymous, '/auth/confirm-email', { token: link.token })).status, 200);
     assert.equal((await row()).email, `${NAME}@vier.example`, 'precondition: the new address applies');
     assert.equal((await post(anonymous, '/auth/email-not-me', { token })).status, 200);

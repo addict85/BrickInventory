@@ -37,6 +37,7 @@ const NR = '5045076374450077711',
 function voucherPdf() {
   return new Promise(done => {
     const d = new PDFKit({ size: 'A4', compress: false });
+    /** @type {Buffer[]} */
     const s = [];
     d.on('data', c => s.push(c));
     d.on('end', () => done(Buffer.concat(s)));
@@ -90,7 +91,9 @@ test('voucher PDFs encrypted, account files go with the account', { concurrency:
 
   const original = await voucherPdf();
   const { valuesFromPdf } = _req('src/vouchers/pdfParsing.js');
-  /** What someone reads from the file alone. */
+  /** What someone reads from the file alone.
+   * @param {Buffer} data
+   */
   const readable = data => {
     try {
       return valuesFromPdf(data);
