@@ -1,13 +1,14 @@
 /**
  * Administrator steps take a fresh proof (src/account/http/stepUp.ts, requireAdminStepUp): creating
  * accounts, roles, activity, approval, password, second factor, deleting, and the global values of
- * POST /settings. A browser session without proof is refused with `step_up`; after one proof a short
- * window in the session covers the next steps, and it closes after its idle time. Personal values of
- * POST /settings stay without proof.
+ * POST /settings. Administrators always have a code generator (test/helpers/admin.js), so the proof is a
+ * factor code, here one recovery code per step. A browser session without proof is refused with
+ * `step_up`; after one proof a short window in the session covers the next steps, and it closes after its
+ * idle time. Personal values of POST /settings stay without proof.
  *
  * Counter-checks (each alone):
  *   A  requireAdminStepUp() removed from DELETE /api/v2/auth/users/:id (routes/auth/users.ts) → red:
- *      “DELETE /api/v2/auth/users/:id: without proof refused” (500 step-up undecided)
+ *      “DELETE /api/v2/auth/users/:id: without proof … refused” (500 step-up undecided)
  *   B  the same and its contract entry back to legacyConfirmation() → red: the same test (200, gone)
  *   C  POST /settings always stepUpNotNeeded (routes/api/settingsGlobal.ts) → red:
  *      “global values without proof refused”
@@ -30,6 +31,7 @@ const { buildAndRequire, testData } = require('../helpers/sources');
 const _req = buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
 const { testServer } = require('../helpers/server');
+const { adminWithFactor } = require('../helpers/admin');
 const db = testData();
 const bcrypt = require(path.join(ROOT, 'node_modules', 'bcryptjs'));
 const PASS = 'Verwalter-Beweis-1';
@@ -52,6 +54,8 @@ test('administrator steps take a fresh proof', { concurrency: 1 }, async t => {
   const names = ['chef', 'ziel', 'neu'].map(n => `asu_${n}_${P}`);
   const [CHEF, TARGET, NEW] = names;
   const chef = await account(CHEF, true);
+  /** One-time proofs: each recovery code proves exactly one step. */
+  const codes = await adminWithFactor(_req, chef);
   const target = await account(TARGET, false);
   t.after(async () => {
     await db.run('DELETE FROM users WHERE username = ANY($1)', [names]).catch(() => {});
@@ -74,7 +78,7 @@ test('administrator steps take a fresh proof', { concurrency: 1 }, async t => {
   /** @param {{ status: number, body: any }} r @param {string} code */
   const refused = (r, code) => {
     assert.equal(r.status, 400, JSON.stringify(r.body));
-    assert.deepEqual([r.body.code, r.body.step_up], [code, 'password'], JSON.stringify(r.body));
+    assert.deepEqual([r.body.code, r.body.step_up], [code, 'second_factor'], JSON.stringify(r.body));
   };
   const closeWindow = () => delete session.adminRelease;
 
@@ -90,13 +94,17 @@ test('administrator steps take a fresh proof', { concurrency: 1 }, async t => {
     'DELETE /api/v2/auth/users/:id': {},
   };
   for (const [key, body] of Object.entries(STEPS)) {
-    await t.test(`${key}: without proof refused, wrong password refused, right one accepted`, async () => {
-      closeWindow();
-      refused(await call(key, body), 'current_password_required');
-      refused(await call(key, { ...body, admin_password: 'falsch-falsch' }), 'current_password_wrong');
-      const r = await call(key, { ...body, admin_password: PASS });
-      assert.equal(r.status, 200, JSON.stringify(r.body));
-    });
+    await t.test(
+      `${key}: without proof and with the password alone refused, wrong code refused, right one accepted`,
+      async () => {
+        closeWindow();
+        refused(await call(key, body), 'second_factor_required');
+        refused(await call(key, { ...body, admin_password: PASS }), 'second_factor_required');
+        refused(await call(key, { ...body, code: '000000' }), 'second_factor_wrong');
+        const r = await call(key, { ...body, code: codes.shift() });
+        assert.equal(r.status, 200, JSON.stringify(r.body));
+      },
+    );
   }
 
   await t.test('the steps without proof changed nothing', async () => {
@@ -106,7 +114,7 @@ test('administrator steps take a fresh proof', { concurrency: 1 }, async t => {
 
   await t.test('global values without proof refused, personal values save without one', async () => {
     closeWindow();
-    refused(await call('POST /api/v2/settings', { default_price_condition: 'N' }), 'current_password_required');
+    refused(await call('POST /api/v2/settings', { default_price_condition: 'N' }), 'second_factor_required');
     const v = await db.get("SELECT value FROM global_settings WHERE key = 'default_price_condition'");
     assert.equal(v?.value, 'U', 'the refused call wrote nothing');
     const own = await call('POST /api/v2/settings', { language: 'de' });
@@ -115,8 +123,8 @@ test('administrator steps take a fresh proof', { concurrency: 1 }, async t => {
 
   await t.test('one proof covers the next steps', async () => {
     closeWindow();
-    const first = await call('PUT /api/v2/auth/users/:id/approve', { admin_password: PASS });
-    assert.notEqual(first.body.step_up, 'password', JSON.stringify(first.body));
+    const first = await call('PUT /api/v2/auth/users/:id/approve', { code: codes.shift() });
+    assert.equal(first.body.step_up, undefined, JSON.stringify(first.body));
     assert.ok(session.adminRelease, 'the proof opened the window');
     const next = await call('POST /api/v2/settings', { default_price_condition: 'U' });
     assert.equal(next.status, 200, JSON.stringify(next.body));
@@ -124,6 +132,6 @@ test('administrator steps take a fresh proof', { concurrency: 1 }, async t => {
 
   await t.test('after the idle time the window is closed', async () => {
     session.adminRelease = { until: Date.now() - 1000, max: Date.now() + 60_000 };
-    refused(await call('POST /api/v2/settings', { default_price_condition: 'U' }), 'current_password_required');
+    refused(await call('POST /api/v2/settings', { default_price_condition: 'U' }), 'second_factor_required');
   });
 });

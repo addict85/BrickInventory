@@ -68,6 +68,9 @@ const EXCEPTIONS = {
   'POST /share/open': 'share',
   'POST /share/confirm': 'share',
   'POST /share/logout': 'share',
+  // The share link's handoff: the guest page swaps the token for a short handoff, the app redeems it.
+  'POST /share/handoff': 'share',
+  'POST /share/handoff/redeem': 'share',
   'GET /share/info': 'share',
   'GET /share/sets': 'share',
   'GET /share/stats': 'share',

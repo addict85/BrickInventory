@@ -56,7 +56,7 @@ export async function summaryFresh(
   const id = ids[0] ?? 0;
   try {
     const s = await k.summary.summaryState(id);
-    const catalogCaughtUp = !s.openCatalog || (await catalogFollowUpOnce(k)) !== null;
+    const catalogCaughtUp = !s.openCatalog || (await catalogFollowUpOnce(k, id)) !== null;
     if (s.built === s.v && catalogCaughtUp) return true;
 
     await requestRebuild(k, id);
@@ -78,11 +78,14 @@ export async function summaryFresh(
 
 /** One follow-up per access: a household's accounts ask at the same time. A request files it
  * as a job, because the web system role can't reach other accounts' stock; until then, stale BL numbers. */
-async function catalogFollowUpOnce(k: PartsContext) {
+async function catalogFollowUpOnce(k: PartsContext, userId: number) {
   if (guestReading()) return null;
   // Inside a transaction the follow-up's system frame would need a second connection: a job, too.
   if (rowsContext().web || k.db.inTransaction()) {
-    await k.jobQueue.enqueue('catalog_followup', {}, { key: 'catalog_followup' });
+    // A request reads in its own transaction (readTogether), where no system frame can open: it files the
+    // job as its account's, which row security allows. The follow-up itself still runs for all accounts.
+    if (rowsContext().system) await k.jobQueue.enqueue('catalog_followup', {}, { key: 'catalog_followup' });
+    else await k.jobQueue.enqueueOwn('catalog_followup', {}, { userId, key: 'catalog_followup' });
     return { accounts: 0, groups: 0 };
   }
   const row = processState(k);

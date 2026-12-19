@@ -26,7 +26,7 @@ const _req = buildAndRequire();
 const { noDb } = require('../helpers/db');
 const AUTH = require('../helpers/sources').mounting('auth');
 const { testServer } = require('../helpers/server');
-const { adminWithFactor } = require('../helpers/admin');
+const { adminWithFactor, takeoverNow } = require('../helpers/admin');
 const db = testData();
 const { DATA_DIR } = _req('src/infra/appPaths.js');
 const bcrypt = require(path.join(__dirname, '..', '..', 'node_modules', 'bcryptjs'));
@@ -145,6 +145,9 @@ test('voucher PDFs encrypted, account files go with the account', { concurrency:
       body: JSON.stringify({ admin_password: ADMIN_PW, code: codes.shift() }),
     });
     assert.equal(r.status, 200, await r.text());
+    // Deleting takes effect after its deadline; the files stay until then.
+    assert.equal(fs.existsSync(uploads), true, 'data/uploads/<id> gone before the deadline');
+    assert.equal(await takeoverNow(_req, db, targetId), 1);
     assert.equal(fs.existsSync(uploads), false, 'data/uploads/<id> remains after deletion');
     assert.equal(fs.existsSync(vouchers), false, 'data/vouchers/<id> remains after deletion');
   });

@@ -204,6 +204,8 @@ test('admin takes over an account', { concurrency: 1, timeout: 180_000 }, async 
     inTime(await callFn('DELETE', `/users/${user2}`, {}));
     assert.ok(await accounts(user2), 'nothing is deleted before the deadline');
     assert.ok(await abortLink(user2), 'the owner gets a cancel link');
+    // Without a code generator the second administrator would only reach its setup.
+    await withFactor(vw9);
     const other = testServer(_req, {
       session: { userId: vw9, username: names[10], isAdmin: true, ...adminProven() },
       t,

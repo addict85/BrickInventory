@@ -35,7 +35,7 @@ async function hintFor(url) {
 test('http:// gets the hint that the app only accepts HTTPS', async () => {
   const h = await hintFor('http://192.168.1.5:3000');
   assert.equal(h.hidden, false);
-  assert.match(h.text, /Android-App nimmt nur noch HTTPS an/);
+  assert.match(h.text, /Android-App verbindet sich nur über HTTPS/);
 });
 
 test('https:// gets none', async () => {
@@ -52,7 +52,7 @@ test('without HTTPS the TLS area says that the app only connects via HTTPS', asy
   try {
     await view(w, 'app');
     await waitFor(() => /HTTPS/.test(d.getElementById('tls-surface')?.textContent || ''));
-    assert.match(d.getElementById('tls-surface').textContent, /Android-App verbindet sich nur über HTTPS/);
+    assert.match(d.getElementById('tls-surface').textContent, /App verbindet sich nur über HTTPS/);
   } finally {
     w.close();
   }

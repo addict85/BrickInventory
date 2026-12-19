@@ -92,6 +92,10 @@ const OMITTED = new Map([
   ['POST /api/v2/share/open', 'Gastroute ohne Konto, braucht einen Freigabe-Token; geprüft in shares-db'],
   ['POST /api/v2/share/confirm', 'Gastroute, braucht Freigabe-Token und gemailten Code; geprüft in shares-db'],
   ['POST /api/v2/share/logout', 'Gastroute, braucht eine Gastsitzung; geprüft in shares-db'],
+  [
+    'POST /api/v2/share/handoff/redeem',
+    'Gastroute, braucht eine frische Übergabe und den Geräteschlüssel; geprüft in share-handoff-db',
+  ],
 ]);
 
 /** A PDF with the passed lines.

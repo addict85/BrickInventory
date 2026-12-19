@@ -60,52 +60,61 @@ test('a literal without end stops the lexer, the text before it stays', () => {
   assert.deepEqual(texts('(ok) Tj [(abc'), ['ok']);
 });
 
-test('a stream after the word "stream" without a line break; deflated and endless streams', () => {
+test('a stream after the word "stream" without a line break; deflated and endless streams', async () => {
   const raw = Buffer.from('xstreamy\nstream\r\n(Hi) Tj\nendstream\n', 'latin1');
-  assert.equal(pdfText(raw), 'Hi');
+  assert.equal(await pdfText(raw), 'Hi');
   const packed = Buffer.concat([
     Buffer.from('stream\n', 'latin1'),
     zlib.deflateSync(Buffer.from('(Zip) Tj', 'latin1')),
     Buffer.from('\nendstream\n', 'latin1'),
   ]);
-  assert.equal(pdfText(packed), 'Zip');
-  assert.equal(pdfText(Buffer.from('stream\n(lost) Tj', 'latin1')), '', 'without endstream nothing is read');
+  assert.equal(await pdfText(packed), 'Zip');
+  assert.equal(await pdfText(Buffer.from('stream\n(lost) Tj', 'latin1')), '', 'without endstream nothing is read');
 });
 
-test('amount notations: apostrophe, thousands, mixed separators, English phrasing', () => {
+test('amount notations: apostrophe, thousands, mixed separators, English phrasing', async () => {
   /** @param {string} line */
-  const amountOf = line => {
-    const v = valuesFromPdf(pdf(`(${line}) Tj`));
+  const amountOf = async line => {
+    const v = await valuesFromPdf(pdf(`(${line}) Tj`));
     return [v.amount, v.currency];
   };
-  assert.deepEqual(amountOf("Gutschein im Wert von 1'234.50 CHF"), [1234.5, 'CHF']);
-  assert.deepEqual(amountOf('value of 50,00 eur'), [50, 'EUR']);
-  assert.deepEqual(amountOf('1.234 CHF'), [1234, 'CHF'], 'three digits after one separator: thousands');
-  assert.deepEqual(amountOf('1.234,5 CHF'), [1234.5, 'CHF']);
-  assert.deepEqual(amountOf('1.234.567 CHF'), [1234567, 'CHF'], 'several separators, three digits: all thousands');
-  assert.deepEqual(amountOf('50 USD'), [50, 'USD']);
+  assert.deepEqual(await amountOf("Gutschein im Wert von 1'234.50 CHF"), [1234.5, 'CHF']);
+  assert.deepEqual(await amountOf('value of 50,00 eur'), [50, 'EUR']);
+  assert.deepEqual(await amountOf('1.234 CHF'), [1234, 'CHF'], 'three digits after one separator: thousands');
+  assert.deepEqual(await amountOf('1.234,5 CHF'), [1234.5, 'CHF']);
+  assert.deepEqual(
+    await amountOf('1.234.567 CHF'),
+    [1234567, 'CHF'],
+    'several separators, three digits: all thousands',
+  );
+  assert.deepEqual(await amountOf('50 USD'), [50, 'USD']);
 });
 
-test('the currency before the amount, and no amount at all', () => {
-  assert.deepEqual(valuesFromPdf(pdf('(Guthaben: CHF 25.00) Tj')), {
+test('the currency before the amount, and no amount at all', async () => {
+  assert.deepEqual(await valuesFromPdf(pdf('(Guthaben: CHF 25.00) Tj')), {
     number: null,
     pin: null,
     amount: 25,
     currency: 'CHF',
   });
   assert.deepEqual(
-    valuesFromPdf(pdf('(im Wert von , CHF) Tj')),
+    await valuesFromPdf(pdf('(im Wert von , CHF) Tj')),
     { number: null, pin: null, amount: null, currency: 'CHF' },
     'a phrase without a readable number keeps its currency, the amount stays null',
   );
-  assert.deepEqual(valuesFromPdf(pdf('(Kein Betrag) Tj')), { number: null, pin: null, amount: null, currency: null });
+  assert.deepEqual(await valuesFromPdf(pdf('(Kein Betrag) Tj')), {
+    number: null,
+    pin: null,
+    amount: null,
+    currency: null,
+  });
 });
 
-test('PIN by its word, number as the longest run of at least 13 digits', () => {
-  const v = valuesFromPdf(
+test('PIN by its word, number as the longest run of at least 13 digits', async () => {
+  const v = await valuesFromPdf(
     pdf('(Karte 1234567890123) Tj', '(Nummer 12345678901234567) Tj', '(pin-98765) Tj', '(Hotline 0800123456) Tj'),
   );
   assert.equal(v.number, '12345678901234567');
   assert.equal(v.pin, '98765');
-  assert.equal(valuesFromPdf(pdf('(PIN: 1234) Tj')).pin, '1234');
+  assert.equal((await valuesFromPdf(pdf('(PIN: 1234) Tj'))).pin, '1234');
 });
