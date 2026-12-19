@@ -47,7 +47,7 @@ verlangt, dass jede dort genannte Datei auch hier vorkommt.
 | `scripts/checks/check-comment-symbols.js` | `npm run lint` | in Kommentaren genannte Namen gibt es noch, auch blosse Aufrufe und die Gegenproben in Testköpfen | `// siehe ladeSets()` nach der Umbenennung |
 | `scripts/checks/check-counter-checks.js` | `npm run lint` | jede Gegenprobe im Testkopf nennt einen existierenden Test | `→ red: “ein Test, den es nicht gibt”` |
 | `scripts/checks/check-deprecated.js` | `npm run typecheck:frontend` | die Oberfläche liest kein veraltetes Vertragsfeld | `settings.price_cache_ttl` in `public/js` |
-| `scripts/checks/check-facade-width.js` | `npm run lint` | eine Fassade (`area.ts`) hat höchstens 30 Dienste; breitere Bereiche stehen in `WIDER` und dürfen nur schrumpfen | fünf Dienste mehr in `src/account/login/area.ts` |
+| `scripts/checks/check-facade-width.js` | `npm run lint` | eine Fassade (`area.ts`) hat höchstens 30 Dienste, ohne Ausnahmeliste; ein breiterer Bereich teilt sich in Teilbereiche | fünf Dienste mehr in `src/account/login/area.ts` |
 | `scripts/checks/check-imports.js` | `npm run lint` | eine Importanweisung pro Modul | zwei Wert-Importe aus derselben Datei |
 | `scripts/checks/check-locale-texts.js` | `npm run lint` | Oberflächentexte: Menüpfade, alte Namen, keine toten Schlüssel | ein Schlüssel, den kein Code liest |
 | `scripts/checks/check-contrast.js` | `npm run lint` | Farb-Tokens aller Designs, hell und dunkel: Text ≥ 4,5:1, Diagrammlinien und Feldränder ≥ 3:1 | `--mut` im Design «brick» wieder `#52606f` (4,32:1 auf dem Seitengrund) |
@@ -84,7 +84,7 @@ dependency-cruiser gehalten. Keines liess sich ohne Verlust ersetzen:
 | `check-contrast.js` | rechnet Kontrastverhältnisse aus den Farb-Tokens |
 | `check-counter-checks.js` | prüft, dass Testnamen im Testkopf als Test existieren (dateiübergreifend) |
 | `check-deprecated.js` | kennt die als veraltet markierten Vertragsfelder; tsc meldet `@deprecated` nicht als Fehler |
-| `check-facade-width.js` | zählt Dienste je `area.ts` gegen eine Liste, die nur schrumpfen darf; Grit zählt nicht |
+| `check-facade-width.js` | zählt Dienste je `area.ts` (auch in Teilbereichen) gegen die feste Grenze; Grit zählt nicht |
 | `check-imports.js` | Biome hat keine Regel gegen doppelte Importe; `organizeImports` würde zusätzlich jede Datei umsortieren |
 | `check-locale-texts.js` | prüft Oberflächentexte und tote Schlüssel gegen den Code |
 | `check-rules.js` | hält `rules.json`, diese Seite und die Dateien im Gleichschritt |

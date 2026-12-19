@@ -7,6 +7,8 @@ import * as repo from './repository/sets';
 import { asIds, type Viewer, type ScopeInput as Scope } from '../household';
 import { clampPageSize, conditionFromAcquisitions, conditionsFromAcquisitions } from '../inventory';
 import { readTogether } from '../infra/area';
+import { keysetRequest, nextCursor, type KeysetRequest } from '../infra/keyset';
+import { failDomain } from '../infra/errorTexts';
 
 // Read queries; condition from the acquisitions.
 
@@ -67,7 +69,7 @@ async function valueSortedPage(
   };
 }
 
-/** The page of set rows with their tiles. */
+/** The page of set rows with their tiles; with a keyset it continues after the cursor's row. */
 async function setPage(
   sk: SetsContext,
   uids: number[],
@@ -75,13 +77,20 @@ async function setPage(
   query: Query<'GET /api/v2/sets'>,
   pageCut: PageCut,
   paged: boolean,
+  keyset: KeysetRequest | null,
 ) {
   const { search, theme, sort, page = 1 } = query;
   const valueSort = typeof sort === 'string' && Object.hasOwn(VALUE_SORTS, sort) ? VALUE_SORTS[sort]! : null;
-  const themes = paged && parseInt(String(page), 10) <= 1;
+  const themes = paged && parseInt(String(page), 10) <= 1 && !keyset?.after;
   if (valueSort) return valueSortedPage(sk, uids, viewer, query, valueSort, pageCut, themes);
   const filter = { search, theme, sort, storage: query.storage };
-  const listed = await repo.setList(sk.db, uids, { ...filter, page: pageCut, count: paged, themes });
+  const listed = await repo.setList(sk.db, uids, {
+    ...filter,
+    page: pageCut,
+    after: keyset?.after ?? null,
+    count: paged && keyset?.knownTotal == null,
+    themes,
+  });
   // An unpaged list counts only when it reached the limit: then the total says what was cut.
   const countRow =
     !paged && listed.sets.length >= pageCut.size ? await repo.setCount(sk.db, uids, filter) : listed.countRow;
@@ -107,7 +116,10 @@ async function readSetsIn(sk: SetsContext, userIdChoice: Viewer | Scope, query: 
     : { size: SET_UNPAGED_LIMIT, offset: 0 };
   // The tile's amounts come computed from finances, so that no client multiplies money.
   const viewer = typeof userIdChoice === 'object' && 'user' in userIdChoice ? userIdChoice.user : (uids[0] ?? 0);
-  const { sets, countRow, themeRows, tiles: valued } = await setPage(sk, uids, viewer, query, pageCut, !!size);
+  // Keyset pages (cursor) only in the order of the added date; a deep page then costs as much as the first.
+  const keyset = keysetRequest(query.cursor, repo.SET_KEY_LENGTH, query.with_total);
+  if (keyset && !repo.setKeyColumns(query.sort)) failDomain('invalid', 'cursor_invalid');
+  const { sets, countRow, themeRows, tiles: valued } = await setPage(sk, uids, viewer, query, pageCut, !!size, keyset);
 
   // Instructions only for the sets of THIS page; without sets both queries are dropped.
   const pageSetNumbers = sets.map(r => r.set_number);
@@ -130,7 +142,7 @@ async function readSetsIn(sk: SetsContext, userIdChoice: Viewer | Scope, query: 
   }
   const tiles = valued ?? (await sk.finances.setTiles(viewer, uids, pageSetNumbers));
   await preloadImageLocals(sets.map(s => s.image_local));
-  const mapped = sets.map(s => ({
+  const mapped = sets.map(({ added_key: _key, ...s }) => ({
     ...s,
     ...(tiles.get(s.set_number) ?? NO_TILE),
     purchase_total: s.purchase_total,
@@ -149,10 +161,12 @@ async function readSetsIn(sk: SetsContext, userIdChoice: Viewer | Scope, query: 
   const withOwners = await sk.household.attachOwners(uids, mapped);
 
   // With a total count for infinite scroll; without pagination total is the length unless the limit cut it.
+  const total = countRow ? countRow.c : (keyset?.knownTotal ?? mapped.length);
   return {
     sets: withOwners,
-    total: countRow ? countRow.c : mapped.length,
+    total,
     ...(themeRows ? { themes: themeRows.map(r => r.theme) } : {}),
+    ...(keyset ? { next_cursor: nextCursor(sets, pageCut.size, total, repo.setSortKey) } : {}),
   };
 }
 
@@ -205,7 +219,7 @@ export async function readSet(sk: SetsContext, userIdChoice: Viewer | Scope, set
   const tile = (await sk.finances.setTiles(viewer, uids, [setNumber])).get(setNumber) ?? NO_TILE;
   // The purchase addresses from the server: one address in four places would be four truths.
   const [bricklink, priceComparison] = await Promise.all([
-    sk.catalog.resolveBlLink(setNumber).catch((e: unknown) => {
+    sk.bricklink.resolveBlLink(setNumber).catch((e: unknown) => {
       reportError('setdetail:bricklink', e);
       return null;
     }),

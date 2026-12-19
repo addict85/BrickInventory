@@ -1,7 +1,16 @@
 /** Global settings, import and export, setup, source and SMTP test; attached by settings.ts. */
 import multer from 'multer';
 import { FORM_LIMITS } from '../../src/http/fileUpload';
-import { accessGuards, accountGate, isAdmin, userName, released, asAdmin } from '../../src/account/http';
+import {
+  accessGuards,
+  accountGate,
+  isAdmin,
+  userName,
+  released,
+  asAdmin,
+  requireAdminStepUp,
+  stepUpNotNeeded,
+} from '../../src/account/http';
 import { hasGlobalValues } from '../../src/management';
 import { failDomain, DomainError, responseLanguage } from '../../src/infra/errorTexts';
 import { contractRouter } from '../../src/http/contractRouter';
@@ -9,16 +18,21 @@ import type { Services } from '../../src/services';
 import { log } from '../../src/infra/log';
 
 export function buildSettingsGlobalRouter(
-  d: Pick<Services, 'settings' | 'account' | 'login' | 'accesses' | 'profile' | 'management' | 'clock'>,
+  d: Pick<
+    Services,
+    'settings' | 'account' | 'login' | 'accesses' | 'profile' | 'management' | 'instanceSetup' | 'clock'
+  >,
 ) {
   const router = contractRouter('/api/v2', accessGuards(d));
 
   router.endpoint('POST /api/v2/settings', async (req, res) => {
     const uid = req.apiUser.user_id;
-    // An administrator's global values go through the step guard like every administrator route.
+    // An administrator's global values need the device release (app) and a fresh proof; personal values do not.
     const admin = isAdmin(req) && hasGlobalValues(req.input);
     if (admin && !(await released(d, req, res, 'admin'))) return;
-    await d.management.saveSettings(req.input, { uid, admin, name: userName(req) ?? '' });
+    if (admin) await requireAdminStepUp(d, req, res);
+    else stepUpNotNeeded(res);
+    await d.instanceSetup.saveSettings(req.input, { uid, admin, name: userName(req) ?? '' });
     return {};
   });
 
@@ -69,13 +83,13 @@ export function buildSettingsGlobalRouter(
   );
 
   router.endpoint('POST /api/v2/settings/smtp-test', async (req, res) => {
-    res.json(await d.management.smtpTest(req.apiUser.user_id, req.input.to, responseLanguage(req)));
+    res.json(await d.instanceSetup.smtpTest(req.apiUser.user_id, req.input.to, responseLanguage(req)));
   });
 
-  router.endpoint('GET /api/v2/settings/setup', req => d.management.setupWizard(req.apiUser.user_id));
+  router.endpoint('GET /api/v2/settings/setup', req => d.instanceSetup.setupWizard(req.apiUser.user_id));
 
   router.endpoint('POST /api/v2/settings/setup/complete', async _req => {
-    await d.management.completeSetup();
+    await d.instanceSetup.completeSetup();
     return {};
   });
 

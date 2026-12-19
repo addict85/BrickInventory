@@ -184,6 +184,13 @@ public interface ShareRepository {
     /** The guest's yes to a foreign [host], remembered encrypted beside the shares. */
     public suspend fun trustHost(host: String): Unit = Unit
 
+    /**
+     * The share token behind an app link's [handoff] (the guest page seals it; the server takes it back once,
+     * within two minutes). Fakes never redeem one.
+     */
+    public suspend fun redeemHandoff(host: String, fingerprint: String?, handoff: String): ShareResult<String> =
+        ShareResult.Ended(expired = true)
+
     /** Mails the code to the invited address. [fingerprint] pins the server's root, null means system trust. */
     public suspend fun requestCode(host: String, fingerprint: String?, token: String): ShareResult<Unit>
 

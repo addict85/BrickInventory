@@ -19,6 +19,17 @@ export async function parentAccounts(db: DbInterface, id: number): Promise<numbe
   return rows.map(r => number(r.main_user_id));
 }
 
+/** Sub-accounts and main accounts of `id` in one query: a request asks for both. */
+export async function linksOf(db: DbInterface, id: number): Promise<{ subs: number[]; parents: number[] }> {
+  const r = await db.get<{ subs: Array<number | string>; parents: Array<number | string> }>(
+    `SELECT COALESCE(array_agg(sub_user_id ORDER BY sub_user_id) FILTER (WHERE main_user_id = $1), '{}') AS subs,
+            COALESCE(array_agg(main_user_id ORDER BY main_user_id) FILTER (WHERE sub_user_id = $1), '{}') AS parents
+       FROM account_links WHERE main_user_id = $1 OR sub_user_id = $1`,
+    [id],
+  );
+  return { subs: (r?.subs ?? []).map(number), parents: (r?.parents ?? []).map(number) };
+}
+
 export async function isLinked(db: DbInterface, main: number, sub: number, d: DbInterface = db): Promise<boolean> {
   return !!(await d.get<Hit>('SELECT 1 FROM account_links WHERE main_user_id = $1 AND sub_user_id = $2', [main, sub]));
 }

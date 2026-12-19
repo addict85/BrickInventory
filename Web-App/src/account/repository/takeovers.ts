@@ -59,6 +59,15 @@ export async function abortTakeovers(db: DbInterface, target: number): Promise<T
   return r.map(row => row.type);
 }
 
+/** Only the rows the given administrator announced. */
+export async function withdrawTakeovers(db: DbInterface, target: number, initiatedBy: number): Promise<TakeoverKind[]> {
+  const r = await db.all<{ type: TakeoverKind }>(
+    'DELETE FROM admin_takeovers WHERE target_id = $1 AND initiated_by = $2 RETURNING type',
+    [target, initiatedBy],
+  );
+  return r.map(row => row.type);
+}
+
 /** The target for the link from the mail; the link works once because cancelling deletes the rows. */
 export async function targetToAbort(db: DbInterface, abortHash: string): Promise<number | null> {
   const r = await db.get<{ target_id: number }>('SELECT target_id FROM admin_takeovers WHERE cancel_hash = $1', [

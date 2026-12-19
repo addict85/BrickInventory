@@ -2,7 +2,7 @@
 'use strict';
 /**
  * Fallbacks for earlier versions end: every one is an entry in compat.json with `removeAfter`, and
- * this check fails once package.json's version reaches it. Without a due version a fallback stays
+ * this check fails once package.json's version reaches it, or once the day `promisedUntil` has come. Without a due version a fallback stays
  * forever, because nobody knows whether an installation still needs it.
  *
  * Call: node scripts/checks/check-compat.js [root]
@@ -66,10 +66,24 @@ function collect(root, rel, found) {
   }
 }
 
-/** @param {string} root @returns {string[]} findings */
-function check(root) {
+/**
+ * A date promised to operators (UPGRADE.md#ausweichnamen) ends the fallback even if no release reaches
+ * removeAfter by then: the promise was the date, not the version.
+ * @param {{ id: string, promisedUntil?: string }} e @param {string} today @returns {string[]}
+ */
+function promiseEnded(e, today) {
+  if (e.promisedUntil === undefined) return [];
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(e.promisedUntil))
+    return [`compat.json: ${e.id} promisedUntil ${e.promisedUntil} is no date (YYYY-MM-DD)`];
+  return today >= e.promisedUntil
+    ? [`compat.json: ${e.id} was promised until ${e.promisedUntil}; remove the fallback`]
+    : [];
+}
+
+/** @param {string} root @param {string} [today] YYYY-MM-DD, for the promised end dates @returns {string[]} findings */
+function check(root, today = new Date().toISOString().slice(0, 10)) {
   const version = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version;
-  /** @type {{ entries: { id: string, removeAfter: string, why: string }[] }} */
+  /** @type {{ entries: { id: string, removeAfter: string, promisedUntil?: string, why: string }[] }} */
   const registry = JSON.parse(fs.readFileSync(path.join(root, 'compat.json'), 'utf8'));
   const findings = [];
   const current = semver(version);
@@ -85,6 +99,7 @@ function check(root) {
     if (!due) findings.push(`compat.json: ${e.id} removeAfter ${e.removeAfter} is no semantic version`);
     else if (compare(current, due) >= 0)
       findings.push(`compat.json: ${e.id} was due with ${e.removeAfter} (now ${version}); remove the fallback`);
+    findings.push(...promiseEnded(e, today));
     if (!e.why?.trim()) findings.push(`compat.json: ${e.id} says no why`);
     if (!found.has(e.id)) findings.push(`compat.json: ${e.id} has no \`compat: ${e.id}\` marker in the code`);
   }

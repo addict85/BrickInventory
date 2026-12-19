@@ -224,7 +224,7 @@ test('remove empty vouchers', { concurrency: 1 }, async t => {
     await throttleFree();
     const id = (await card(uidA, number(), () => balance(0))).id;
     const d = testServices();
-    await d.jobQueue.advanceSchedule('voucher_balances', 0);
+    await d.jobState.advanceSchedule('voucher_balances', 0);
     const worker = _req('jobs/startJobs.js').startJobWorker(d, { kinds: ['voucher_balances'], tickMs: 50 });
     const plan = () =>
       db.get(

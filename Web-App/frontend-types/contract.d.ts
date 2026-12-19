@@ -709,6 +709,7 @@ export type ErrorCode =
   | 'qr_without_base_url'
   | 'qr_rejected'
   | 'qr_code_wrong'
+  | 'qr_compare_unavailable'
   | 'qr_not_pending'
   | 'account_created'
   | 'account_created_mail_failed'
@@ -728,6 +729,8 @@ export type ErrorCode =
   | 'too_many_shares'
   | 'share_not_found'
   | 'share_revoked'
+  | 'share_handoff_invalid'
+  | 'share_bound_elsewhere'
   | 'share_expired'
   | 'share_link_invalid'
   | 'share_code_invalid'
@@ -2569,6 +2572,11 @@ export type ProfileSaved = {
   emailSent?: boolean;
   [field: string]: unknown;
 };
+export type QrCompareCode = {
+  success: true;
+  code: string;
+  [field: string]: unknown;
+};
 export type QrMessage = {
   success: true;
   waiting: true;
@@ -2870,6 +2878,7 @@ export type SetsResponse = {
   sets: SetItem[];
   total: number;
   themes?: string[];
+  next_cursor?: string | null;
   [field: string]: unknown;
 };
 export type SettingsResponse = {
@@ -2950,6 +2959,17 @@ export type ShareConfirmed = {
   success: true;
   share: GuestShare;
   guest_token?: string;
+  [field: string]: unknown;
+};
+export type ShareHandoff = {
+  success: true;
+  handoff: string;
+  expires_in: number;
+  [field: string]: unknown;
+};
+export type ShareHandoffRedeemed = {
+  success: true;
+  token: string;
   [field: string]: unknown;
 };
 export type ShareResponse = {
@@ -3404,6 +3424,11 @@ export type WantedXmlResult = {
   };
   [field: string]: unknown;
 };
+export type Withdrawn = {
+  success: true;
+  withdrawn: number;
+  [field: string]: unknown;
+};
 export type YearCount = {
   year: number | null;
   n: number;
@@ -3471,6 +3496,7 @@ export type Route =
   | { m: 'POST'; p: '/v2/auth/qr-login/collect'; a: QrPickup }
   | { m: 'POST'; p: '/v2/auth/qr-login/discard'; a: DELETE_api_v2_trash_id }
   | { m: 'GET'; p: `/v2/auth/qr-pairing/${string}`; a: QrPairingState }
+  | { m: 'POST'; p: `/v2/auth/qr-pairing/${string}/compare-code`; a: QrCompareCode }
   | { m: 'POST'; p: `/v2/auth/qr-pairing/${string}/confirm`; a: DELETE_api_v2_trash_id }
   | { m: 'POST'; p: `/v2/auth/qr-pairing/${string}/reject`; a: DELETE_api_v2_trash_id }
   | { m: 'POST'; p: '/v2/auth/qr-token'; a: QrToken }
@@ -3490,6 +3516,7 @@ export type Route =
   | { m: 'DELETE'; p: `/v2/auth/users/${string}`; a: AdminRoute }
   | { m: 'PUT'; p: `/v2/auth/users/${string}/active`; a: AccountActive }
   | { m: 'PUT'; p: `/v2/auth/users/${string}/admin`; a: AdminRoute }
+  | { m: 'DELETE'; p: `/v2/auth/users/${string}/announced`; a: Withdrawn }
   | { m: 'PUT'; p: `/v2/auth/users/${string}/approve`; a: DELETE_api_v2_trash_id }
   | { m: 'PUT'; p: `/v2/auth/users/${string}/password`; a: AdminRoute }
   | { m: 'DELETE'; p: `/v2/auth/users/${string}/second-factor`; a: AdminRoute }
@@ -3611,6 +3638,8 @@ export type Route =
   | { m: 'GET'; p: '/v2/share/finances/overview'; a: GuestFinanceOverviewResponse }
   | { m: 'GET'; p: '/v2/share/finances/parts'; a: GuestValuationPartsResponse }
   | { m: 'GET'; p: '/v2/share/finances/sets'; a: GuestValuationSetsResponse }
+  | { m: 'POST'; p: '/v2/share/handoff'; a: ShareHandoff }
+  | { m: 'POST'; p: '/v2/share/handoff/redeem'; a: ShareHandoffRedeemed }
   | { m: 'GET'; p: '/v2/share/info'; a: GuestShareResponse }
   | { m: 'POST'; p: '/v2/share/logout'; a: POST_api_v2_share_logout }
   | { m: 'GET'; p: '/v2/share/minifigs'; a: GuestMinifigsResponse }

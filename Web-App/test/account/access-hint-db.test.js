@@ -32,7 +32,7 @@ const ROOT = path.join(__dirname, '..', '..');
 const S = require('../helpers/sources');
 const _req = S.buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
-const { routerServer } = require('../helpers/server');
+const { routerServer, adminProven } = require('../helpers/server');
 
 /** @type {({ an: string, type: string } & import('../helpers/mail-fake').NoticeDetails)[]} */
 const sent = [];
@@ -75,7 +75,7 @@ test('mails on new accesses', { concurrency: 1 }, async t => {
     await db.pool.end().catch(() => {});
   });
   const base = routerServer(_req, {
-    session: { userId: chef, username: NAMES[0], isAdmin: true },
+    session: { userId: chef, username: NAMES[0], isAdmin: true, ...adminProven() },
     routes: { '/api/v2/auth': 'routes/auth.js' },
     t,
   }).base;

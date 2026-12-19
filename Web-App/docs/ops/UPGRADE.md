@@ -175,7 +175,11 @@ docker compose up -d
 
 Beim nächsten Start benennt der Dienst `keys` `datenschluessel` in
 `data-key` und `datenschluessel.alt` in `data-key.old` um (der Inhalt bleibt
-Byte für Byte derselbe). Wer keines von beiden tut, bekommt einen leeren
+Byte für Byte derselbe). Wer keines von beiden tut und das Update wie vorgesehen mit
+`sh scripts/ops/check-image.sh` beginnt, bekommt Weg b) von selbst: Gibt es nur
+`./schluessel` und kein `./keys` und ist `DATA_KEY_DIR` nicht gesetzt, schreibt das
+Skript einmal `DATA_KEY_DIR=./schluessel` in `.env` (wie `SECRETS_DIR` für
+`./geheimnisse`). Wer ohne das Skript startet, bekommt einen leeren
 Ordner `./keys`: Der Dienst `keys` bricht dann ab, weil `./data` Daten
 enthält, und `app` und `jobs` starten nicht — `docker compose logs
 keys` nennt die beiden Wege. Den leeren Ordner dann zuerst mit `rmdir keys`
@@ -213,9 +217,9 @@ also `mkdir -p schluessel && mv keys/data-key schluessel/datenschluessel`
 `mv schluessel/data-key schluessel/datenschluessel`).
 
 <a id="datenschluessel-secret"></a>
-**Als Docker-Secret** (wahlweise): Eine neue Installation fragt
-`sh scripts/ops/setup-secrets.sh` danach; ohne Terminal setzt man
-`DATA_KEY_SECRET=yes`. Das Skript legt `./secrets/data_key` an (neu, solange
+**Als Docker-Secret** (empfohlen, docs/SICHERHEIT.md „Bekannte Restrisiken“): Eine neue
+Installation fragt `sh scripts/ops/setup-secrets.sh` danach, Enter heisst ja; ohne Terminal setzt
+man `DATA_KEY_SECRET=yes`. Das Skript legt `./secrets/data_key` an (neu, solange
 `./data` leer ist; sonst übernimmt es `keys/data-key` Byte für Byte, dafür mit
 `sudo`) und schreibt `COMPOSE_FILE=compose.yaml:compose.data-key-secret.yaml` in
 `.env`, sodass `docker compose up -d` die Ergänzung von selbst lädt. Eine
@@ -471,7 +475,8 @@ Prozess zählt nur die Kontoschranke für gleichzeitige Uploads.
 ## Fassungen und Ausweichwege
 
 Der Server trägt eine semantische Fassung (`version` in `package.json`, ab 1.0.0); `GET
-/api/v2/health` nennt sie als `release`, die Startseite daneben den Bau (Commit). Jeder
+/api/v2/health` nennt sie als `release`, seit Dezember 2026 nur angemeldeten Verwaltern (die Seite
+„Mehr“ zeigt sie dort); die Anmeldeseite nennt keine Fassung mehr. Jeder
 Ausweichweg für eine frühere Fassung steht in `compat.json` mit der Fassung, ab der er
 entfällt (`removeAfter`); `npm run lint` schlägt fehl, sobald die Fassung diese erreicht.
 Fällt einer weg, steht er hier unter „Brechende Schritte“.
@@ -483,20 +488,23 @@ Namen. Sie fallen gemeinsam mit der ersten Fassung ab dem **1. Januar 2028**, im
 selben Zug wie das jährliche Abschneiden alter Migrationen
 ([MIGRATIONS.md](MIGRATIONS.md)). Bis dahin nennt der Start jeden benutzten alten
 Namen mit diesem Datum (Variablen: Server-Log „variable renamed … old name works until
-2028-01-01“; Caddy: Log beim Start mit `zwischen.key`).
+2028-01-01“; Caddy: Log beim Start mit `zwischen.key`). Das Datum steht als `promisedUntil`
+in `compat.json`; ab diesem Tag schlägt `npm run lint` fehl, bis die Ausweichwege entfernt
+sind, auch wenn bis dahin keine Fassung 2.0.0 erschienen ist.
 
 | Alter Name | Neuer Name | Ausweichweg |
 | --- | --- | --- |
 | Umgebungsvariablen (`ROLLE`, `ERFASSUNG_ZEITZONE`, … — `RENAMED_VARIABLES` in `src/infra/configEnvironment.ts`) | englische Namen in `.env.example` | der Server liest den alten Namen, wenn der neue fehlt |
 | `GEHEIMNIS_ORDNER`, `PGDATEN_ORDNER`, `VORGELAGERTER_PROXY`, `CA_OHNE_NAMENSBESCHRAENKUNG` | `SECRETS_DIR`, `PG_DATA_DIR`, `UPSTREAM_PROXY`, `CA_WITHOUT_NAME_CONSTRAINTS` | `${NEU:-${ALT}}` in `compose.yaml` |
 | Dienste `schluessel`, `daten-rechte`, `caddy-rechte`, `db-rolle`; Volume-Schlüssel `ca-wurzel` | `keys`, `data-permissions`, `caddy-permissions`, `db-roles`; `ca-root` | Platzhalterdienste im Profil `legacy-names` ([Alte Namen](COMPOSE.md#alte-namen)) |
+| Ordner `./schluessel`, Dateien `datenschluessel`, `datenschluessel.alt` | `./keys`, `data-key`, `data-key.old` | Dienst `keys` benennt die Dateien um; `check-image.sh` schreibt `DATA_KEY_DIR=./schluessel`, wenn nur der alte Ordner da ist ([Schlüsselordner](#schluessel-ordner)) |
 | `caddy/ca/zwischen.key`, `zwischen-kette.crt` | `intermediate.key`, `intermediate-chain.crt` | `caddy-entrypoint.sh` nimmt die alten, solange `intermediate.key` fehlt |
 | Spalte `pruefsumme` in `schema_migrations` | `checksum` | `db/migrate.ts` benennt sie einmal um |
 | Herzschlagdatei `/tmp/brickinventory-jobs.lebt` | `/tmp/brickinventory-jobs.alive` | der Jobs-Prozess schreibt beide |
 | CSP-Pfad `/csp-bericht` | `/csp-report` | der Server nimmt Berichte unter beiden an |
 
 Der Name des Docker-Volumes `<Projekt>_ca-wurzel` und gespeicherte Werte
-([Deutsche Namen, die bleiben](../architecture.md#deutsche-namen-die-bleiben)) sind keine
+([ADR 0004](../adr/0004-german-names-that-stay.md)) sind keine
 Ausweichnamen und bleiben.
 
 ## Brechende Schritte je Fassung
@@ -518,12 +526,18 @@ eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
   weiter, warnt aber; ersetzen durch `DB_ALLOW_SUPERUSER`, `DB_ALLOW_ROW_SECURITY_BYPASS` oder
   `DB_ALLOW_WEB_ACCOUNT_ASSERT` ([Superuser-Ausnahme](#superuser-ausnahme)).
 <a id="anfragesignatur-vorgabe"></a>
-- **Anfragesignatur ab 1. April 2027 Pflicht (Dezember 2026):** Mit `NODE_ENV=production` und
-  ohne `REQUEST_PROOF_REQUIRED_FROM` gilt `2027-04-01`: Ab dann endet jeder App-Zugang ohne
+- **Anfragesignatur ab 1. April 2027 Pflicht (Dezember 2026):** Ohne `REQUEST_PROOF_REQUIRED_FROM`
+  gilt `2027-04-01`, auch ohne `NODE_ENV=production`: Ab dann endet jeder App-Zugang ohne
   Geräteschlüssel zehn Minuten nach der Anmeldung (Apps seit android-v2026.12.13.1 binden ihn).
   Die Verwaltung zeigt unter „Hintergrundarbeiten“, wie viele Zugänge noch ungebunden sind. Mit
   `REQUEST_PROOF_REQUIRED_FROM=off` bleibt alles wie bisher (der Start warnt), mit einem eigenen
   Tag gilt dieser. API-Tokens für eigene Skripte (`token-create`) fallen darunter.
+<a id="web-systemrolle-ohne-bypass"></a>
+- **Web-Systemrolle ohne `BYPASSRLS` (Dezember 2026, Migration 0183):** `db-grants` setzt die Rolle
+  `NOBYPASSRLS` und legt je gewährter Tabelle mit Zeilenschutz die Policy `system_web` an. Mit
+  `docker compose up -d` geschieht das von selbst (neues Datenbank-Image). Wer `postgres/app-role.sh`
+  von Hand fährt, ruft es nach den Migrationen erneut auf; sonst verweigert der Webprozess den Start
+  („the role for cross-account work is subject to row security“).
 <a id="zweiter-faktor-alle"></a>
 - **Zweiter Faktor für alle (Dezember 2026, Vorgabe für neue Installationen):** `.env.example`
   setzt `REQUIRE_SECOND_FACTOR=all`; wer `.env` daraus neu anlegt, verlangt damit für jedes Konto

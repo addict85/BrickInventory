@@ -5,7 +5,9 @@ import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 import { failDomain, notFound } from '../../src/infra/errorTexts';
 
-export function buildSetsRouter(d: Pick<Services, 'household' | 'account' | 'login' | 'accesses' | 'sets'>) {
+export function buildSetsRouter(
+  d: Pick<Services, 'household' | 'account' | 'login' | 'accesses' | 'sets' | 'setPrices'>,
+) {
   const router = contractRouter('/api/v2', accessGuards(d));
 
   // ── Fixed paths BEFORE the paths with :setNumber ─────────────────────────────
@@ -44,7 +46,7 @@ export function buildSetsRouter(d: Pick<Services, 'household' | 'account' | 'log
     const uid = req.apiUser.user_id;
     const sn = req.pathArgs.setNumber;
     // Scope instead of own id: in a household the set often belongs to a sub-account.
-    const price = await d.sets.setPrice(uid, viewOf(req), sn);
+    const price = await d.setPrices.setPrice(uid, viewOf(req), sn);
     if (!price) notFound('set_not_found');
     return { ...price };
   });
@@ -52,7 +54,7 @@ export function buildSetsRouter(d: Pick<Services, 'household' | 'account' | 'log
   router.endpoint('GET /api/v2/sets/:setNumber/price-history', async req => {
     // The same implementation as /api/finance/price-history (src/finances/priceHistory.ts).
     const sn = req.pathArgs.setNumber;
-    return { set_number: sn, ...(await d.sets.setPriceHistory(req.apiUser.user_id, viewOf(req), sn)) };
+    return { set_number: sn, ...(await d.setPrices.setPriceHistory(req.apiUser.user_id, viewOf(req), sn)) };
   });
 
   /** MUST come before /sets/:setNumber: otherwise Express reads "household-members" as a set number. */

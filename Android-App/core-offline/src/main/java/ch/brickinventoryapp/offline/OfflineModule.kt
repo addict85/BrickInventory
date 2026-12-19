@@ -9,6 +9,7 @@ import ch.brickinventoryapp.offline.room.RoomInventory
 import ch.brickinventoryapp.offline.room.RoomOutbox
 import ch.brickinventoryapp.offline.room.StockGate
 import ch.brickinventoryapp.security.StoreKey
+import ch.brickinventoryapp.security.StrictLock
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -28,11 +29,17 @@ internal abstract class OfflineModule {
     companion object {
         @Provides
         @Singleton
-        fun database(@ApplicationContext context: Context, store: StoreKey, lockWipe: LockWipe, gate: StockGate): InventoryDatabase =
+        fun database(
+            @ApplicationContext context: Context,
+            store: StoreKey,
+            lockWipe: LockWipe,
+            gate: StockGate,
+            strict: StrictLock,
+        ): InventoryDatabase =
             InventoryDatabase.build(
                 Room.databaseBuilder(context, InventoryDatabase::class.java, InventoryDatabase.NAME)
                     // Encrypted with SQLCipher; a plaintext legacy stock is taken over on first opening.
-                    .openHelperFactory(EncryptedInventoryFactory(context, store, lockWipe, gate)),
+                    .openHelperFactory(EncryptedInventoryFactory(context, store, lockWipe, gate, strictLocked = strict::locked)),
             )
     }
 }

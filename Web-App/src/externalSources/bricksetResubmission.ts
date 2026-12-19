@@ -27,7 +27,7 @@ const key = (sn: string) => `brickset:${sn}`;
 /** Soon (disruption on the remote side) or at the time of day. */
 export async function bricksetDueFrom(k: ForeignSourcesContext, soon: boolean): Promise<Date> {
   if (soon) return new Date(k.clock.now() + 30 * 60_000);
-  const time = await k.jobQueue.dailyTimeOfDay(BRICKSET_TIME_OF_DAY.setting, BRICKSET_TIME_OF_DAY.preset);
+  const time = await k.jobState.dailyTimeOfDay(BRICKSET_TIME_OF_DAY.setting, BRICKSET_TIME_OF_DAY.preset);
   return nextTimeOfDay(time, k.clock.date());
 }
 

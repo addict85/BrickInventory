@@ -23,13 +23,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.core.content.getSystemService
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.brickinventoryapp.auth.AppLock
+import ch.brickinventoryapp.auth.StrictMode
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.OverlayGuard
 import ch.brickinventoryapp.ui.components.SelectionField
+import ch.brickinventoryapp.ui.components.ToggleRow
 import ch.brickinventoryapp.ui.theme.Spacing
 
 /** The activity's app lock; without a provider, settings shows no choice. */
 public val LocalAppLock: ProvidableCompositionLocal<AppLock?> = staticCompositionLocalOf<AppLock?> { null }
+
+/** The strict mode switch; without a provider (tests, previews) settings leaves it out. */
+public val LocalStrictMode: ProvidableCompositionLocal<StrictMode?> = staticCompositionLocalOf<StrictMode?> { null }
 
 /** Covers the app until unlocked; asks on its own when it appears. */
 @Composable
@@ -68,5 +73,16 @@ public fun AppLockChoice(lock: AppLock) {
             onChoice = lock::setMinutes,
             enabled = possible,
         )
+        LocalStrictMode.current?.let { strict ->
+            val on by strict.enabled.collectAsStateWithLifecycle()
+            // Turning it off stays possible without a lock; turning it on needs one to authenticate with.
+            ToggleRow(
+                text = stringResource(R.string.app_lock_strict),
+                on = on,
+                toggleOn = strict::request,
+                hint = stringResource(R.string.app_lock_strict_hint),
+                enabled = possible || on,
+            )
+        }
     }
 }

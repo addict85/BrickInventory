@@ -3,56 +3,16 @@
 package ch.brickinventoryapp.data.testing
 
 import android.content.Context
-import ch.brickinventoryapp.data.account.AccountRepositoryImpl
-import ch.brickinventoryapp.data.account.HouseholdRepositoryImpl
-import ch.brickinventoryapp.data.account.ManagementRepositoryImpl
-import ch.brickinventoryapp.data.account.SignInBinding
-import ch.brickinventoryapp.data.account.StoreAccountView
-import ch.brickinventoryapp.data.api.AccountApi
-import ch.brickinventoryapp.data.api.CatalogApi
-import ch.brickinventoryapp.data.api.FinancesApi
-import ch.brickinventoryapp.data.api.HouseholdApi
-import ch.brickinventoryapp.data.api.ManagementApi
-import ch.brickinventoryapp.data.api.MinifigsApi
-import ch.brickinventoryapp.data.api.PartsApi
-import ch.brickinventoryapp.data.api.SetsApi
-import ch.brickinventoryapp.data.api.VouchersApi
-import ch.brickinventoryapp.data.catalog.CatalogRepositoryImpl
-import ch.brickinventoryapp.data.catalog.SetCatalogRepositoryImpl
-import ch.brickinventoryapp.data.collection.AlarmRepositoryImpl
-import ch.brickinventoryapp.data.collection.SetFilesRepositoryImpl
-import ch.brickinventoryapp.data.collection.SetsRepositoryImpl
-import ch.brickinventoryapp.data.collection.WantedRepositoryImpl
 import ch.brickinventoryapp.data.device.NetworkState
-import ch.brickinventoryapp.data.device.NetworkState.RetryPolicy
 import ch.brickinventoryapp.data.device.SecurityLoginTrust
 import ch.brickinventoryapp.data.device.SecurityPasskeyOrigin
 import ch.brickinventoryapp.data.device.ServerTrustRepository
-import ch.brickinventoryapp.data.finances.FinancesRepositoryImpl
-import ch.brickinventoryapp.data.finances.VouchersRepositoryImpl
-import ch.brickinventoryapp.data.parts.MinifigsRepositoryImpl
-import ch.brickinventoryapp.data.parts.PartsRepositoryImpl
 import ch.brickinventoryapp.data.service.PdfJobStream
 import ch.brickinventoryapp.data.util.PartListVault
-import ch.brickinventoryapp.dataapi.account.AccountRepository
-import ch.brickinventoryapp.dataapi.account.AccountView
-import ch.brickinventoryapp.dataapi.account.HouseholdRepository
-import ch.brickinventoryapp.dataapi.account.ManagementRepository
-import ch.brickinventoryapp.dataapi.catalog.CatalogRepository
-import ch.brickinventoryapp.dataapi.catalog.SetCatalogRepository
-import ch.brickinventoryapp.dataapi.collection.AlarmRepository
-import ch.brickinventoryapp.dataapi.collection.SetFilesRepository
-import ch.brickinventoryapp.dataapi.collection.SetsRepository
-import ch.brickinventoryapp.dataapi.collection.WantedRepository
 import ch.brickinventoryapp.dataapi.device.LoginTrust
 import ch.brickinventoryapp.dataapi.device.PasskeyOrigin
 import ch.brickinventoryapp.dataapi.device.TrustRepository
-import ch.brickinventoryapp.dataapi.finances.FinancesRepository
-import ch.brickinventoryapp.dataapi.finances.VouchersRepository
-import ch.brickinventoryapp.dataapi.parts.MinifigsRepository
-import ch.brickinventoryapp.dataapi.parts.PartsRepository
 import ch.brickinventoryapp.model.json.BrickJson
-import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.Outbox
 import ch.brickinventoryapp.offline.OutboxPlanner
 import ch.brickinventoryapp.offline.testing.OutboxStorage
@@ -64,8 +24,6 @@ import ch.brickinventoryapp.security.StoreCipher
 import ch.brickinventoryapp.security.SystemRoots
 import ch.brickinventoryapp.security.TrustCipher
 import ch.brickinventoryapp.security.TrustStore
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import okhttp3.OkHttpClient
 
 // Test defaults don't belong in the @Inject constructors: there, whoever builds without Hilt
@@ -75,49 +33,6 @@ import okhttp3.OkHttpClient
 /** Lists and outbox in memory, with a fixed scope; the test keeps [outbox] to check on it. */
 fun TestStore(area: String? = "test", outbox: Outbox = OutboxStorage(), planner: OutboxPlanner = OutboxPlanner {}) =
     testOfflineStore(StorageInventory(), outbox, { area }, planner)
-
-fun testSetsRepository(api: SetsApi, store: OfflineStore = TestStore()): SetsRepository =
-    SetsRepositoryImpl(api, store, RetryPolicy.ONCE)
-
-fun testTrashRepository(api: SetsApi): SetsRepository.Trash = SetsRepositoryImpl(api, TestStore(), RetryPolicy.ONCE)
-
-fun testWantedRepository(api: SetsApi, store: OfflineStore = TestStore()): WantedRepository =
-    WantedRepositoryImpl(api, store, RetryPolicy.ONCE)
-
-fun testAlarmRepository(api: SetsApi, store: OfflineStore = TestStore()): AlarmRepository =
-    AlarmRepositoryImpl(api, store, RetryPolicy.ONCE)
-
-fun testSetCatalogRepository(api: SetsApi): SetCatalogRepository =
-    SetCatalogRepositoryImpl(api)
-
-fun testSetFilesRepository(api: SetsApi): SetFilesRepository =
-    SetFilesRepositoryImpl(api)
-
-fun testPartsRepository(api: PartsApi, store: OfflineStore = TestStore()): PartsRepository =
-    PartsRepositoryImpl(api, store, RetryPolicy.ONCE, BrickJson)
-
-fun testMinifigsRepository(api: MinifigsApi, store: OfflineStore = TestStore()): MinifigsRepository =
-    MinifigsRepositoryImpl(api, store, RetryPolicy.ONCE, BrickJson)
-
-fun testVouchersRepository(api: VouchersApi, store: OfflineStore = TestStore()): VouchersRepository =
-    VouchersRepositoryImpl(api, store, RetryPolicy.ONCE, BrickJson)
-
-fun testAccountRepository(api: AccountApi): AccountRepository = AccountRepositoryImpl(api, BrickJson, SignInBinding.NONE)
-
-fun testFinancesRepository(api: FinancesApi, store: OfflineStore = TestStore()): FinancesRepository = FinancesRepositoryImpl(api, store)
-
-fun testHouseholdRepository(api: HouseholdApi, store: OfflineStore = TestStore()): HouseholdRepository =
-    HouseholdRepositoryImpl(api, store)
-
-fun testManagementRepository(api: ManagementApi, io: CoroutineDispatcher = Dispatchers.IO): ManagementRepository =
-    ManagementRepositoryImpl(api, io)
-
-fun testCatalogRepository(api: CatalogApi, store: OfflineStore = TestStore()): CatalogRepository =
-    CatalogRepositoryImpl(api, store, RetryPolicy.ONCE)
-
-/** The view over chosen accounts; with the same [store] as the repositories, so writing asks it again. */
-fun testAccountView(api: BrickApiService, store: OfflineStore = TestStore()): AccountView =
-    StoreAccountView(api, api, api, store, RetryPolicy.ONCE)
 
 /** The device store's trust cipher with a fixed key: Robolectric has no Keystore. */
 fun testTrustCipher(key: Byte = 7): TrustCipher = TrustCipher { ByteArray(32) { key } }

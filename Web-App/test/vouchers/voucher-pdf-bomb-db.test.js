@@ -67,12 +67,12 @@ function pdfFrom(streams) {
 }
 
 /** @param {() => unknown} f */
-function duration(f) {
+async function duration(f) {
   const t = process.hrtime.bigint();
   /** @type {unknown} */
   let error = null;
   try {
-    f();
+    await f();
   } catch (e) {
     error = e;
   }
@@ -82,31 +82,31 @@ function duration(f) {
 // Above the limit per stream, below the sum: case 1 checks the limit per stream.
 const BOMBE = pdfFrom([zlib.deflateSync(Buffer.alloc(15 * 1024 * 1024))]);
 
-test('1. a stream that unpacks beyond the limit is rejected', () => {
+test('1. a stream that unpacks beyond the limit is rejected', async () => {
   assert.ok(BOMBE.length < 100 * 1024, `Vorbedingung: Bombe wiegt ${BOMBE.length} Bytes`);
-  const { error } = duration(() => pdfText(BOMBE));
+  const { error } = await duration(() => pdfText(BOMBE));
   assert.ok(error instanceof PdfTooLarge, `expected PdfTooLarge, got ${error}`);
 });
 
-test('2. many streams just below the limit add up', () => {
+test('2. many streams just below the limit add up', async () => {
   const fast = zlib.deflateSync(Buffer.alloc(STREAM_MAX_BYTES - 1024));
   const n = Math.ceil(UNPACKED_MAX_BYTES / STREAM_MAX_BYTES) + 1;
-  const { error } = duration(() => pdfText(pdfFrom(Array(n).fill(fast))));
+  const { error } = await duration(() => pdfText(pdfFrom(Array(n).fill(fast))));
   assert.ok(error instanceof PdfTooLarge, `${n} streams: expected PdfTooLarge, got ${error}`);
 });
 
-test('3. more streams than allowed are rejected', () => {
+test('3. more streams than allowed are rejected', async () => {
   const small = zlib.deflateSync(Buffer.from('BT (x) Tj ET'));
-  const { error } = duration(() => pdfText(pdfFrom(Array(STREAMS_MAX + 1).fill(small))));
+  const { error } = await duration(() => pdfText(pdfFrom(Array(STREAMS_MAX + 1).fill(small))));
   assert.ok(error instanceof PdfTooLarge, `expected PdfTooLarge, got ${error}`);
   assert.equal(
-    pdfText(pdfFrom(Array(10).fill(small))).split('\n').length,
+    (await pdfText(pdfFrom(Array(10).fill(small)))).split('\n').length,
     10,
     'Ten small streams are allowed and are read',
   );
 });
 
-test('4. open beginnings cost no quadratic computing time', () => {
+test('4. open beginnings cost no quadratic computing time', async () => {
   const n = 80000;
   const cases = {
     'stream ohne Ende': Buffer.from('%PDF-1.4\n' + 'stream\n'.repeat(n)),
@@ -115,18 +115,18 @@ test('4. open beginnings cost no quadratic computing time', () => {
     'Leerraum im Text': pdfFrom([Buffer.from('(im Wert von 1' + ' '.repeat(n) + ') Tj')]),
   };
   for (const [name, pdf] of Object.entries(cases)) {
-    const { error, ms } = duration(() => valuesFromPdf(pdf));
+    const { error, ms } = await duration(() => valuesFromPdf(pdf));
     assert.equal(error, null, `${name}: ${error}`);
     assert.ok(ms < 500, `${name}: ${ms.toFixed(0)} ms — reading is not linear`);
   }
 });
 
-test('5. valid text operators are still read', () => {
+test('5. valid text operators are still read', async () => {
   const content =
     'BT /F1 14 Tf 60 700 Td [(Ihre LEGO-Geschenkkarte im Wert von )-20(400 CHF:)] TJ\n' +
     '0 -20 Td (5045076374450011166) Tj <50494E3A2035323235> Tj\n' +
     "(Karte \\(neu\\) \\061) ' (Geschenk (Ostern)) Tj <</MCID 0>> BDC ET";
-  const text = pdfText(pdfFrom([zlib.deflateSync(Buffer.from(content, 'latin1'))]));
+  const text = await pdfText(pdfFrom([zlib.deflateSync(Buffer.from(content, 'latin1'))]));
   assert.deepEqual(text.split('\n'), [
     'Ihre LEGO-Geschenkkarte im Wert von 400 CHF:',
     '5045076374450011166',
@@ -135,7 +135,7 @@ test('5. valid text operators are still read', () => {
     'Geschenk (Ostern)',
   ]);
   assert.deepEqual(
-    valuesFromPdf(pdfFrom([Buffer.from(content, 'latin1')])),
+    await valuesFromPdf(pdfFrom([Buffer.from(content, 'latin1')])),
     { number: '5045076374450011166', pin: '5225', amount: 400, currency: 'CHF' },
     'uncompressed as well',
   );
@@ -184,7 +184,7 @@ test('6. when replacing, the last font BEFORE the operator counts', async () => 
     250,
   );
   assert.ok(sicher.data, `WinAnsi rejected: ${sicher.reason}`);
-  assert.equal(valuesFromPdf(sicher.data).amount, 250);
+  assert.equal((await valuesFromPdf(sicher.data)).amount, 250);
 });
 
 test('voucher upload: bomb and oversize do not get into storage', { concurrency: 1 }, async t => {

@@ -33,7 +33,7 @@ environment({ ADMIN_PASSWORD: undefined });
 
 const _req = require('../helpers/sources').buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
-const { routerServer } = require('../helpers/server');
+const { routerServer, adminProven } = require('../helpers/server');
 const { mailFake, enterMailServer } = require('../helpers/mail-fake');
 mailFake();
 const db = testData();
@@ -91,7 +91,7 @@ test('password rule on all paths', { concurrency: 1, timeout: 120_000 }, async t
     await db.run('DELETE FROM users WHERE id = ANY($1)', [[chef, target]]);
   });
   const { base } = routerServer(_req, {
-    session: { userId: chef, username: CHEF, isAdmin: true },
+    session: { userId: chef, username: CHEF, isAdmin: true, ...adminProven() },
     routes: { '/api/v2/auth': 'routes/auth.js' },
     t,
   });
@@ -175,7 +175,7 @@ test('password rule on all paths', { concurrency: 1, timeout: 120_000 }, async t
   // /users/:id/password again without names → red (200 for the name of the target).
   await t.test('the username is no password, even without a name in the session', async () => {
     const app = routerServer(_req, {
-      session: { userId: chef, isAdmin: true },
+      session: { userId: chef, isAdmin: true, ...adminProven() },
       routes: { '/api/v2/auth': 'routes/auth.js' },
       t,
     });

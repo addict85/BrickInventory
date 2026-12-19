@@ -14,7 +14,7 @@ export async function deletePart(
   return k.parts.guardedPartWrite(owner, pn, cid, ifMatch, null, seen =>
     k.transact(async t => {
       await t.parts.partStillAt(owner, pn, cid, seen);
-      const id = await t.inventory.putInTrash('teil', owner, pn, cid);
+      const id = await t.inventoryTrash.putInTrash('teil', owner, pn, cid);
       const r = await t.inventory.deleteManual('part', owner, [pn, cid]);
       return r.changes === 0 ? null : id;
     }),
@@ -31,41 +31,44 @@ export async function deleteMinifig(
     k.transact(async t => {
       await t.minifigs.minifigStillAt(owner, fn, seen);
       // biome-ignore lint/plugin/german-names: stored trash kind, read by the released app
-      const id = await t.inventory.putInTrash('figur', owner, fn);
+      const id = await t.inventoryTrash.putInTrash('figur', owner, fn);
       const r = await t.inventory.deleteManual('fig', owner, [fn]);
       return r.changes === 0 ? null : id;
     }),
   );
 }
 
-/** Only the account's OWN, never the viewing scope. Each item one at a time, so
- * each can be restored on its own. */
+/** Only the account's OWN, never the viewing scope. One transaction: an abort halfway (deadline, lost
+ * connection) would leave half the collection in the trash and half in place. Each item still gets its
+ * own trash entry (a savepoint each), so each can be restored on its own. */
 export async function deleteEverythingOwn(k: CollectionContext, uid: number) {
-  const sets = await k.sets.setsOfAccount(uid);
-  const parts = await k.inventory.manual.partsOfAccount(uid);
-  const minifigs = await k.inventory.manual.minifigsOfAccount(uid);
-  const trash: number[] = [];
-  const n = { sets: 0, parts: 0, minifigs: 0 };
-  for (const s of sets) {
-    const ids = await k.sets.deleteSet([uid], s.set_number);
-    if (ids) {
-      trash.push(...ids);
-      n.sets++;
+  return k.transact(async t => {
+    const sets = await t.sets.setsOfAccount(uid);
+    const parts = await t.inventory.manual.partsOfAccount(uid);
+    const minifigs = await t.inventory.manual.minifigsOfAccount(uid);
+    const trash: number[] = [];
+    const n = { sets: 0, parts: 0, minifigs: 0 };
+    for (const s of sets) {
+      const ids = await t.sets.deleteSet([uid], s.set_number);
+      if (ids) {
+        trash.push(...ids);
+        n.sets++;
+      }
     }
-  }
-  for (const t of parts) {
-    const id = await deletePart(k, uid, t.part_number, t.color_id);
-    if (id !== null) {
-      trash.push(id);
-      n.parts++;
+    for (const p of parts) {
+      const id = await deletePart(t, uid, p.part_number, p.color_id);
+      if (id !== null) {
+        trash.push(id);
+        n.parts++;
+      }
     }
-  }
-  for (const f of minifigs) {
-    const id = await deleteMinifig(k, uid, f.fig_number);
-    if (id !== null) {
-      trash.push(id);
-      n.minifigs++;
+    for (const f of minifigs) {
+      const id = await deleteMinifig(t, uid, f.fig_number);
+      if (id !== null) {
+        trash.push(id);
+        n.minifigs++;
+      }
     }
-  }
-  return { ...n, trash };
+    return { ...n, trash };
+  });
 }

@@ -278,6 +278,12 @@ public data class QrCollectRequest(
 )
 
 @Serializable
+public data class QrCompareCode(
+    @SerialName("success") val success: Boolean,
+    @SerialName("code") val code: String,
+)
+
+@Serializable
 public data class QrDiscard(
     @SerialName("pickup") val pickup: String,
 )
@@ -438,4 +444,10 @@ public data class User(
     @SerialName("is_admin") val isAdmin: Boolean = false,
     @SerialName("mustChangePassword") val mustChangePassword: Boolean = false,
     @SerialName("secondFactorRequired") val secondFactorRequired: Boolean = false,
+)
+
+@Serializable
+public data class Withdrawn(
+    @SerialName("success") val success: Boolean,
+    @SerialName("withdrawn") val withdrawn: Int,
 )

@@ -243,9 +243,10 @@ private fun PartsGrid(
         if (manual.isNotEmpty()) {
             item(
                 span = { GridItemSpan(maxLineSpan) },
-                key = "manual-header"
+                key = "manual-header",
+                contentType = "header",
             ) { SectionHeader(stringResource(R.string.parts_manual_section)) }
-            items(manual, key = { "manual-${it.id}" }) { part ->
+            items(manual, key = { "manual-${it.id}" }, contentType = { "manual-part" }) { part ->
                 Moved {
                     ManualPartTile(
                         part,
@@ -258,7 +259,8 @@ private fun PartsGrid(
             if (distinct.isNotEmpty()) {
                 item(
                     span = { GridItemSpan(maxLineSpan) },
-                    key = "sets-header"
+                    key = "sets-header",
+                    contentType = "header",
                 ) { SectionHeader(stringResource(R.string.parts_sets_section)) }
             }
         }
@@ -266,6 +268,8 @@ private fun PartsGrid(
             distinct,
             key = { "${it.partNumber}-${it.colorId}" },
             span = { if (table) GridItemSpan(maxLineSpan) else GridItemSpan(1) },
+            // A scrolled-out tile is reused only for a tile, never for a header or a table row.
+            contentType = { if (table) "part-row" else "part-tile" },
         ) { part ->
             val open = { actions.open(part.partNumber, part.colorId) }
             Moved {

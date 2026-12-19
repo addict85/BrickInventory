@@ -36,12 +36,14 @@ export function secretsFromFiles(env: Environment): string[] {
   return error;
 }
 
-/** Every app since android-v2026.12.13.1 binds its token at sign-in; production enforces request signing from this
- * day unless the operator chooses a day or `off`. Outside production it stays opt-in for tests and development. */
+/** Every app since android-v2026.12.13.1 binds its token at sign-in; more than 90 days later every operation
+ * enforces request signing unless the operator chooses a day or `off`. Only NODE_ENV=test leaves it opt-in,
+ * so tests that are not about it keep their unbound tokens. */
 export const REQUEST_PROOF_DEFAULT_DAY = '2027-04-01';
 
 /** Every fallback for a former German name (variables, compose, Caddy, heartbeat, CSP path) ends with the
- * first version on or after this day, like the yearly cut of old migrations; the start warning names it. */
+ * first version on or after this day, like the yearly cut of old migrations; the start warning names it.
+ * The same day stands as promisedUntil in compat.json, where npm run lint holds it. */
 const LEGACY_NAMES_END = '2028-01-01';
 
 /** Renamed from German to English; the old name still counts, and startup names it

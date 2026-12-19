@@ -14,6 +14,8 @@ import { setGallerySets } from '../../core/state-store.js';
 import { COLUMNS_SORT, setsTable, tableRow } from '../../components/sets-table.js';
 import { loadStats } from '../../components/metrics.js';
 import { galleryEmpty, galleryNoHits, gridCard } from '../../components/set-cards.js';
+import { showFirstSteps } from '../../components/first-steps.js';
+import { background } from '../../generic/error-capture.js';
 import { viewState } from '../../core/view-state.js';
 import { stored } from '../../core/storage.js';
 
@@ -235,6 +237,7 @@ function renderGallery() {
   showCount();
   if (!list.length) {
     setHtml(c, galleryEmpty(filtered, q));
+    if (!filtered) background(showFirstSteps(), 'collection:firstSteps');
     return;
   }
   if (asTiles()) {

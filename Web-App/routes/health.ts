@@ -9,7 +9,7 @@ import { contractRouter } from '../src/http/contractRouter';
 import { appRelease } from '../src/infra/appVersion';
 import type { Services } from '../src/services';
 
-export function buildHealthRouter(d: Pick<Services, 'jobQueue' | 'account' | 'login' | 'accesses' | 'management'>) {
+export function buildHealthRouter(d: Pick<Services, 'jobState' | 'account' | 'login' | 'accesses' | 'management'>) {
   const router = contractRouter('/api/v2', accessGuards(d));
 
   router.endpoint('GET /api/v2/startup-status', async (req, res) => {
@@ -17,7 +17,7 @@ export function buildHealthRouter(d: Pick<Services, 'jobQueue' | 'account' | 'lo
     res.set('Pragma', 'no-cache');
     res.set('Expires', '0');
     const signedIn = !!valueOr(await attempts('startup-status:login', requestUserId(d, req)), null);
-    res.json(publicStartState(await d.jobQueue.currentStartState(), signedIn));
+    res.json(publicStartState(await d.jobState.currentStartState(), signedIn));
   });
 
   // live = process, ready = database.
@@ -29,12 +29,12 @@ export function buildHealthRouter(d: Pick<Services, 'jobQueue' | 'account' | 'lo
       throw new DomainError('unavailable', 'database_unreachable', undefined, { status: 'unavailable' });
     res.json({ status: 'ok' });
   });
-  // If the database is stuck, the report stays reachable — only without details.
-  // Deliberately without step guard: the details carry nothing secret, and a
-  // monitoring asks with a token without a device key.
+  // If the database is stuck, the report stays reachable — only without details. The release only for
+  // administrators: anonymously it would tell an attacker which known flaws to try. Deliberately without
+  // step guard: a monitoring asks with a token without a device key.
   router.endpoint('GET /api/v2/health', async (req, res) => {
     const admin = !!valueOr(await attempts('health:login', requestUserId(d, req)), null) && isAdmin(req);
-    res.json({ ...(await d.management.healthReport(admin)), release: appRelease() });
+    res.json({ ...(await d.management.healthReport(admin)), ...(admin ? { release: appRelease() } : {}) });
   });
   return router;
 }

@@ -91,7 +91,7 @@ export async function reloadSetImages(k: CatalogSyncContext): Promise<void> {
     const r = await attempts('followup:download-set-image', k.images.loadSetImage(image_url, set_number, info));
     const local = r.ok ? r.value : null;
     if (!local && (info.status === 404 || info.status === 410))
-      k.images.rememberMissing('set:' + set_number, `HTTP ${info.status} vom CDN`);
+      k.imageMisses.rememberMissing('set:' + set_number, `HTTP ${info.status} vom CDN`);
     if (!local && (info.status === 403 || info.status === 429)) {
       log.warn(`[set-img-bg] CDN throttles (HTTP ${info.status}) — the rest in the next run`);
       break;

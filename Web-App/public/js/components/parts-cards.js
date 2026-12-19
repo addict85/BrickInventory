@@ -1,7 +1,7 @@
 // How the parts tab draws a part (card and table row), groups parts by color and fills the
 // counters above the list.
 import { partsBreakdown, rowsButton, tileName, tileOpen } from './components.js';
-import { colorName, locale, t, tRaw } from '../../i18n.js';
+import { colorName, locale, partName, t, tRaw } from '../../i18n.js';
 import { escHex, html } from '../core/escaping.js';
 import { api } from '../generic/api.js';
 import { imageTag, fullUrl, imgUrl, observeLazyImages, placeholderContent, thumbUrl } from '../generic/images.js';
@@ -82,6 +82,10 @@ function sparePartBadge(p) {
 
 /** Alternative text of a part image: name and color, as they state on the tile. */
 
+/** Rebrickable's English name as a tooltip where the shown one is translated: it is the one to search for.
+ * @param {string | null | undefined} en */
+const englishTitle = en => (en && partName(en) !== en ? html` title="${en}"` : '');
+
 /** @param {PartRow} p */
 export function partsCard(p) {
   const k = tileName();
@@ -93,13 +97,13 @@ export function partsCard(p) {
     click: 'openSetItemDetail',
     args: ['part', p.part_number, p.color_id || 0],
     k,
-    label: html`${p.part_name || '—'}<span class="visually-hidden"> ${colorName(p.color_name)}</span>`,
+    label: html`${partName(p.part_name) || '—'}<span class="visually-hidden"> ${colorName(p.color_name)}</span>`,
     prefix: p.bl_part_number || p.part_number,
   });
   return html`<div class="part-card cursor-pointer" data-click="openSetItemDetail" data-arg="part" data-arg2="${p.part_number}" data-arg3="${p.color_id || 0}">
     ${rawSrc ? imageTag({ src: imgUrl(thumbUrl(rawSrc) || rawSrc, true), alt: '', class: 'part-img', fade: true, orig: imgUrl(fullUrl(rawSrc), false), ph: 'part' }) : html`<span class="image-ph part-img" aria-hidden="true">${placeholderContent('part')}</span>`}
     <div class="part-num" title="${p.part_number}" aria-hidden="true">${p.bl_part_number || p.part_number}</div>
-    <div class="part-name">${open}</div>
+    <div class="part-name"${englishTitle(p.part_name)}>${open}</div>
     <div class="part-color" aria-hidden="true"><div class="color-dot" data-color-hex="${escHex(p.color_hex, 'var(--s300)')}"></div>${colorName(p.color_name)}</div>
     <div class="tile-more"${k.part(0)}>
     <div class="part-qty">×${(p.total_quantity || 0).toLocaleString(locale())}</div>
@@ -117,9 +121,9 @@ export function partsTableRow(p) {
     <td>${rowsButton(
       { click: 'openSetItemDetail', arg: 'part', arg2: p.part_number, arg3: p.color_id || 0 },
       html`<span class="item-number-small" title="${p.part_number}">${p.bl_part_number || p.part_number}</span>`,
-      tRaw('row.open', { name: p.part_name || p.part_number, nr: p.bl_part_number || p.part_number }),
+      tRaw('row.open', { name: partName(p.part_name) || p.part_number, nr: p.bl_part_number || p.part_number }),
     )}</td>
-    <td class="max-200">${p.part_name || '—'} ${sparePartBadge(p)}</td>
+    <td class="max-200"${englishTitle(p.part_name)}>${partName(p.part_name) || '—'} ${sparePartBadge(p)}</td>
     <td><div class="inline-row-5"><div class="color-dot" data-color-hex="${escHex(p.color_hex, 'var(--s300)')}"></div>${colorName(p.color_name)}</div></td>
     <td>${catLabel(p.category_name)}</td>
     <td><span class="item-number">${(p.total_quantity || 0).toLocaleString(locale())}</span></td>

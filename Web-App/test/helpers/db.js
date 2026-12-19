@@ -13,6 +13,7 @@
  *   initSchemaOnce(): Promise<void>,
  *   ownConnection(): Promise<import('pg').Client>,
  *   asSuperuserConnected(): Promise<boolean>,
+ *   systemFrameActs(): Promise<boolean>,
  *   notification: TestSignals,
  *   pool: TestPool,
  *   systemPool: TestPool,

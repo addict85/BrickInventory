@@ -8,9 +8,9 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.lifecycle.SavedStateHandle
 import ch.brickinventoryapp.data.message.MessageQueue
 import ch.brickinventoryapp.data.testing.PathServer
-import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testPasskeyOrigin
-import ch.brickinventoryapp.data.testing.testVouchersRepository
+import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
+import ch.brickinventoryapp.datafinances.testing.testVouchersRepository
 import ch.brickinventoryapp.finances.ui.screens.VoucherPdfProtection
 import ch.brickinventoryapp.finances.ui.screens.VouchersRoute
 import ch.brickinventoryapp.finances.ui.viewmodel.VoucherViewModel

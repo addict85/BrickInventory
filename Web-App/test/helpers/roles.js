@@ -2,7 +2,8 @@
 /**
  * The roles of a test run as in production (postgres/app-role.sh): owner
  * (migrations, test data), runtime role (app), jobs role (app plus assert_account), system role
- * (BYPASSRLS), web system role (BYPASSRLS, only access tables; the system context of the HTTP requests). A
+ * (BYPASSRLS), web system role (policies `system_web` instead of BYPASSRLS, only access tables; the system
+ * context of the HTTP requests). A
  * superuser would bypass row security; a missing system context would stay invisible.
  * The names depend on the template so that parallel runs on one server do not meet.
  */

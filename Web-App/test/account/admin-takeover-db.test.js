@@ -1,7 +1,7 @@
 /**
  * An administrator resets password or second factor of another account, deactivates it,
  * revokes the role or deletes it (routes/auth/users.ts, src/account/admin/adminActions.ts).
- * Password and factor only apply after 24 hours for every account, the rest if the target is
+ * Password, factor and deleting only apply after 24 hours for every account, the rest if the target is
  * an administrator (or just was), in the cleanup run; a login of the target (password, passkey,
  * QR collection) or the link from its mail cancels it. Via the real routes and the runtime role.
  *
@@ -28,6 +28,9 @@
  *      log entry since the announcement deleted → red: the same check (case b)
  *   K  in routes/auth/qr.ts cancelTakeovers deleted → red: “a QR pickup of the target cancels the announcement”
  *   L  accountsList without `angekuendigt` → red: “the account list shows …”
+ *   M  accountRemoveBy() deleting a non-administrator at once again → red: “deleting a normal account …”
+ *      (no effective_at, the account gone)
+ *   N  withdrawTakeovers() without `initiated_by = $2` → red: the same test (“another admin's announcement stays”)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -37,7 +40,7 @@ process.env.APP_BASE_URL = 'http://localhost';
 const S = require('../helpers/sources');
 const _req = S.buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
-const { testServer } = require('../helpers/server');
+const { testServer, adminProven } = require('../helpers/server');
 const { until } = require('../helpers/time');
 const db = S.testData();
 const { hashPassword, passwordFits } = _req('src/account/credentials/passwordHash.js');
@@ -108,7 +111,10 @@ test('admin takes over an account', { concurrency: 1, timeout: 180_000 }, async 
     ]);
     codes.push(c);
   }
-  const { base } = testServer(_req, { session: { userId: chef, username: names[0], isAdmin: true }, t });
+  const { base } = testServer(_req, {
+    session: { userId: chef, username: names[0], isAdmin: true, ...adminProven() },
+    t,
+  });
   /** @param {string} method @param {string} route @param {{ code?: string } & Record<string, unknown>} body */
   const callFn = async (method, route, body, b = base) => {
     const r = await fetch(`${b}/api/v2/auth${route}`, {
@@ -192,6 +198,25 @@ test('admin takes over an account', { concurrency: 1, timeout: 180_000 }, async 
     // Deactivating a normal account takes nothing over: it stays immediate.
     const a = await callFn('PUT', `/users/${user2}/active`, { is_active: false, admin_password: PASS });
     assert.deepEqual([a.status, a.body.effective_at, (await accounts(user2)).is_active], [200, undefined, false]);
+  });
+
+  await t.test('deleting a normal account: announced, withdrawn only by its announcer, then effective', async () => {
+    inTime(await callFn('DELETE', `/users/${user2}`, {}));
+    assert.ok(await accounts(user2), 'nothing is deleted before the deadline');
+    assert.ok(await abortLink(user2), 'the owner gets a cancel link');
+    const other = testServer(_req, {
+      session: { userId: vw9, username: names[10], isAdmin: true, ...adminProven() },
+      t,
+    }).base;
+    const foreign = await callFn('DELETE', `/users/${user2}/announced`, {}, other);
+    assert.deepEqual([foreign.status, foreign.body.withdrawn], [200, 0], JSON.stringify(foreign.body));
+    assert.deepEqual(await open(user2), ['delete'], "another admin's announcement stays");
+    const own = await callFn('DELETE', `/users/${user2}/announced`, {});
+    assert.deepEqual([own.status, own.body.withdrawn], [200, 1], JSON.stringify(own.body));
+    assert.deepEqual(await open(user2), []);
+    inTime(await callFn('DELETE', `/users/${user2}`, {}));
+    assert.equal(await due(user2), 1);
+    assert.equal(await accounts(user2), undefined, 'deleted after the deadline');
   });
 
   await t.test('an admin account: announced, effective only after the deadline, then the accesses end', async () => {
@@ -300,7 +325,7 @@ test('admin takes over an account', { concurrency: 1, timeout: 180_000 }, async 
     inTime(await callFn('PUT', `/users/${vw}/password`, { password: NEW, admin_password: PASS }));
     const version = (await db.get('SELECT session_version AS v FROM users WHERE id = $1', [vw])).v;
     const target = testServer(_req, {
-      session: { userId: vw, username: names[2], isAdmin: true, sessionVersion: version },
+      session: { userId: vw, username: names[2], isAdmin: true, sessionVersion: version, ...adminProven() },
       t,
     }).base.replace('localhost', '127.0.0.1');
     const qr = await callFn('POST', '/qr-token', { password: PASS, code: owned[0] }, target);

@@ -7,7 +7,7 @@ import { kindForClient } from '../../src/inventory';
 import type { Services } from '../../src/services';
 
 export function buildTrashRouter(
-  d: Pick<Services, 'account' | 'login' | 'accesses' | 'inventory' | 'collection' | 'config'>,
+  d: Pick<Services, 'account' | 'login' | 'accesses' | 'inventory' | 'inventoryTrash' | 'collection' | 'config'>,
 ) {
   const router = contractRouter('/api/v2', accessGuards(d));
 
@@ -21,17 +21,20 @@ export function buildTrashRouter(
   };
 
   router.endpoint('GET /api/v2/trash', async req => {
-    const entries = await d.inventory.listTrash({ writer: req.apiUser.user_id });
+    const entries = await d.inventoryTrash.listTrash({ writer: req.apiUser.user_id });
     return { entries: entries.map(e => kindForClient(e, appApiLevel(req))) };
   });
 
   router.endpoint('POST /api/v2/trash/:id/restore', async req => {
-    return kindForClient(await d.inventory.restore({ writer: req.apiUser.user_id }, req.pathArgs.id), appApiLevel(req));
+    return kindForClient(
+      await d.inventoryTrash.restore({ writer: req.apiUser.user_id }, req.pathArgs.id),
+      appApiLevel(req),
+    );
   });
 
   // Irreversible, but a login is enough: the client asks "are you sure?" before.
   router.endpoint('DELETE /api/v2/trash/:id', async req => {
-    await d.inventory.deleteFinal({ writer: req.apiUser.user_id }, req.pathArgs.id);
+    await d.inventoryTrash.deleteFinal({ writer: req.apiUser.user_id }, req.pathArgs.id);
     return {};
   });
 
@@ -42,7 +45,7 @@ export function buildTrashRouter(
 
   router.endpoint('DELETE /api/v2/trash', async (req, res) => {
     await guardMassDeletion(req, res);
-    return { removed: await d.inventory.emptyTrash({ writer: req.apiUser.user_id }) };
+    return { removed: await d.inventoryTrash.emptyTrash({ writer: req.apiUser.user_id }) };
   });
   return router;
 }

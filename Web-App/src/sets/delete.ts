@@ -29,7 +29,7 @@ export async function deleteSet(sk: SetsContext, userId: Scope, setNumber: strin
     // One entry per account: restoring goes into the account it belonged to.
     const trash: number[] = [];
     for (const b of owner) {
-      const id = await t.inventory.putInTrash('set', b.user_id, setNumber);
+      const id = await t.inventoryTrash.putInTrash('set', b.user_id, setNumber);
       if (id !== null) trash.push(id);
     }
     await deleteSetRows(t, uids, setNumber);

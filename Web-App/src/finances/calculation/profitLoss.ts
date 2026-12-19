@@ -21,7 +21,7 @@ import { DEFAULT_CURRENCY } from '../../contract/currencies';
 
 type PnlSet = HeldSet;
 type Acquisition = SetEntryRow;
-type PriceRow = Awaited<ReturnType<typeof repo.latestMarketPrices>>[number];
+type PriceRow = Awaited<ReturnType<typeof repo.marketPricesNowAndFirst>>[number];
 /** Per set: market price now and first known, purchase price, quantity, range and trace. */
 type MarketValues = {
   price: Map<string, number>;
@@ -87,10 +87,9 @@ async function setMarketValues(
   };
   const numbers = sets.map(s => s.set_number);
   if (!numbers.length) return w;
-  const [current, history] = await Promise.all([
-    k.profitLoss.latestMarketPrices(numbers, currency),
-    k.profitLoss.lastMarketPricesFromHistory(numbers, currency),
-  ]);
+  const both = await k.profitLoss.marketPricesNowAndFirst(numbers, currency);
+  const current = both.filter(r => r.source === 'now'),
+    history = both.filter(r => r.source === 'first');
   const now = new Map(current.map(r => [`${r.set_number}|${r.condition}`, r]));
   const first = new Map(history.map(r => [`${r.set_number}|${r.condition}`, r]));
   for (const set of sets) {
@@ -226,10 +225,14 @@ export async function profitLossSnapshot(k: FinancesContext, viewerId: number, i
   // Two quantities: viewerId — whose SETTINGS apply; ids — WHOSE DATA
   // is calculated. With the filter "sub-accounts" viewerId is missing from ids.
   const uids = await k.household.scopeFrom(idsChoice);
-  const currency = await k.settings.userValue(viewerId, 'currency', DEFAULT_CURRENCY);
+  const read = await k.settings.userValues(viewerId, { currency: DEFAULT_CURRENCY }, ['price_cache_ttl']);
+  const currency = read.user.currency,
+    ttl = read.global.price_cache_ttl;
   const { acqRows, values, setResults } = await setRows(k, uids, currency);
   const tile = tileValues(setResults);
-  const [partsTrace, figsTrace] = await Promise.all([traceParts(k, viewerId, uids), traceMinifigs(k, viewerId, uids)]);
+  // One after the other: both may report missing prices behind a savepoint of the same transaction.
+  const partsTrace = await traceParts(k, viewerId, uids, { currency, ttl });
+  const figsTrace = await traceMinifigs(k, viewerId, uids, { currency, ttl });
   const partsVal = partsTrace.response,
     figsVal = figsTrace.response;
   const partsResults = partsVal.parts.map(itemRow),

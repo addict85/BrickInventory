@@ -26,7 +26,7 @@ const PART_TEMPLATES = {
 };
 /** The page as an administrator ends up with it: index.html with every part's template in place. */
 const HTML = (() => {
-  const d = new JSDOM(fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8')).window.document;
+  const d = new JSDOM(fs.readFileSync(path.join(ROOT, 'dist', 'public', 'index.html'), 'utf8')).window.document;
   for (const [id, file] of Object.entries(PART_TEMPLATES)) {
     const slot = d.getElementById(id);
     assert.ok(slot, `placeholder #${id} is on the page`);

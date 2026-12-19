@@ -6,9 +6,9 @@ import ch.brickinventoryapp.collection.ui.viewmodel.SetDetailViewModel
 import ch.brickinventoryapp.contract.mapping.asView
 import ch.brickinventoryapp.contract.testing.testSetItem
 import ch.brickinventoryapp.data.testing.PathServer
-import ch.brickinventoryapp.data.testing.testFinancesRepository
-import ch.brickinventoryapp.data.testing.testHouseholdRepository
 import ch.brickinventoryapp.data.testing.text
+import ch.brickinventoryapp.dataaccount.testing.testHouseholdRepository
+import ch.brickinventoryapp.datafinances.testing.testFinancesRepository
 import ch.brickinventoryapp.model.domain.AlarmDirection
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.Money

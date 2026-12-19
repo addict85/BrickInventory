@@ -26,7 +26,7 @@
  *      prepended by the client)
  *   C  in the block `handle` `header_up X-Forwarded-For {client_ip}` deleted →
  *      red: the same (the whole chain including 127.0.0.1)
- *   D  the same line deleted in the block (anmeldung) → red: “the name from before the English rename still counts”
+ *   D  the same line deleted in the block (sign_in, then anmeldung) → red: “the name from before the English rename still counts”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

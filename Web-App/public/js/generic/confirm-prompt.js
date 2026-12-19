@@ -127,6 +127,16 @@ export async function withStepUp(call, passwordField = 'password', codeField = '
   return d;
 }
 
+/**
+ * Administrator steps name the password `admin_password`: creating an account sends the new one as `password`.
+ * @template T
+ * @param {(proof: Record<string, unknown>) => Promise<T>} call
+ * @returns {Promise<T | null>} the response, or null when cancelled
+ */
+export function withAdminStepUp(call) {
+  return withStepUp(call, 'admin_password');
+}
+
 /** What the refusal `a` asks for: the dialog, or at once the passkey.
  * @param {{ step_up?: string, passkey?: boolean, code?: string, error?: string }} a @param {number} attempt
  * @param {{ title: string, text: string, confirm?: string }} [about] */

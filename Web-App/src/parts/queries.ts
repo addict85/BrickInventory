@@ -5,7 +5,8 @@ import { asIds, type Viewer, type ScopeInput, type ScopeInput as Scope } from '.
 import { isSparePart, colorId } from '../contract/input';
 import { summaryFresh } from './summary';
 import { clampPageSize, MAX_PAGE_SIZE, UNPAGED_LIMIT, SET_PARTS_MAX_PAGE_SIZE } from '../inventory';
-import { reportError } from '../infra/error';
+import { checkFallbackInTransaction, reportError } from '../infra/error';
+import { readTogether } from '../infra/area';
 import { Degradations } from '../infra/result';
 import { guestReading } from '../infra/accountContext';
 import { keysetRequest, nextCursor, type KeysetRequest } from '../infra/keyset';
@@ -156,13 +157,46 @@ async function tryPartsSummary(
       page_size: size,
     };
   } catch (e) {
-    // A fallback, not an error: as with staleness, the live query takes over.
+    // A fallback, not an error: as with staleness, the live query takes over (outside a transaction;
+    // inside one a database error has spoiled it and propagates).
+    checkFallbackInTransaction('parts:summary', e);
     reportError('parts:summary', e);
     return null;
   }
 }
 
+/** The check for parts without a BrickLink number scans the whole stock: per scope at most every
+ * few minutes, not on every page of the list. */
+const BL_CHECK_MS = 5 * 60_000;
+function blCheckDue(k: PartsContext, uids: number[]): boolean {
+  const seen = k.compartments.slot('blCheck', () => new Map<string, number>());
+  const key = uids.join(','),
+    now = k.clock.now();
+  if (now - (seen.get(key) ?? -Infinity) < BL_CHECK_MS) return false;
+  if (seen.size >= 1000) seen.clear();
+  seen.set(key, now);
+  return true;
+}
+
+/** The list in one transaction; the fallback source and the BrickLink reload go to the network and run
+ * after its COMMIT, so they hold no connection. */
 export async function partsQuery(k: PartsContext, userIdChoice: Viewer | Scope, query: Record<string, unknown> = {}) {
+  const read = await readTogether(k, t => readParts(t, userIdChoice, query));
+  // Missing BrickLink numbers are fetched in the background; an empty bl_id means "already checked".
+  if (read.unseenBlNumbers && !k.db.inTransaction())
+    setImmediate(() => {
+      k.catalogSync.reloadBlNumbers().catch((e: unknown) => reportError('parts:bl-numbers-refresh', e));
+    });
+  // An empty list after the fallback source fails is not "the set has no parts".
+  if (read.fallbackFor) {
+    const ab = new Degradations();
+    const fallback = await partsFallbackSource(k, read.fallbackFor, ab);
+    return fallback ?? { ...read.result, ...ab.detail() };
+  }
+  return read.result;
+}
+
+async function readParts(k: PartsContext, userIdChoice: Viewer | Scope, query: Record<string, unknown>) {
   const userId = await k.household.scopeFrom(userIdChoice);
   const uids = asIds(userId);
   const filter = partsFilter(query);
@@ -175,21 +209,19 @@ export async function partsQuery(k: PartsContext, userIdChoice: Viewer | Scope, 
   // aggregate, and the filter makes the quantity small anyway.
   if (filter.withoutManual && !filter.set_number && !filter.storage) {
     const summary = await tryPartsSummary(k, uids, { ...query, page, withSets }, keyset);
-    if (summary) return summary;
+    if (summary) return { result: summary, unseenBlNumbers: false, fallbackFor: null };
   }
   const size = resolvedPageSize(query.page_size, !!filter.set_number);
   const offset = (Math.max(1, parseInt(String(page), 10) || 1) - 1) * size;
-  const [{ total, rows }, used] = await Promise.all([
-    k.partsList.pageLive(uids, filter, {
-      size,
-      offset,
-      withSets: withSets,
-      order,
-      after: keyset?.after ?? null,
-      count: keyset?.knownTotal == null,
-    }),
-    filter.withoutManual ? Promise.resolve([]) : k.partsList.usedManualParts(uids),
-  ]);
+  const { total, rows } = await k.partsList.pageLive(uids, filter, {
+    size,
+    offset,
+    withSets: withSets,
+    order,
+    after: keyset?.after ?? null,
+    count: keyset?.knownTotal == null,
+  });
+  const used = filter.withoutManual ? [] : await k.partsList.usedManualParts(uids);
   // One "used" acquisition makes the part used; without one, 'N'.
   await preloadImageLocals(rows.map(r => r.image_local));
   const usedKeys = new Set(used.filter(r => Number(r.any_used) > 0).map(r => `${r.pid}|${r.color_id}`));
@@ -199,24 +231,12 @@ export async function partsQuery(k: PartsContext, userIdChoice: Viewer | Scope, 
     condition: usedKeys.has(`${p.part_number}|${p.color_id}`) ? 'U' : 'N',
     image_url: p.image_url || null,
   }));
-
-  // Fetch missing BrickLink numbers in the background; an empty bl_id means "already checked".
-  if (!guestReading())
-    setImmediate(async () => {
-      try {
-        if (await k.partsList.hasUnseenBlNumber(uids)) await k.catalogSync.reloadBlNumbers();
-      } catch (e) {
-        reportError('parts:bl-numbers-refresh', e);
-      }
-    });
-
-  // An empty list after the fallback source fails is not "the set has no parts".
-  const ab = new Degradations();
-  if (!parts.length && query.set_number) {
-    const fallback = await partsFallbackSource(k, String(query.set_number), ab);
-    if (fallback) return fallback;
-  }
-  return { parts, ...keysetDetail(keyset, rows, size, order, total), source: 'db', page_size: size, ...ab.detail() };
+  const unseenBlNumbers = !guestReading() && blCheckDue(k, uids) && (await k.partsList.hasUnseenBlNumber(uids));
+  return {
+    result: { parts, ...keysetDetail(keyset, rows, size, order, total), source: 'db', page_size: size },
+    unseenBlNumbers,
+    fallbackFor: !parts.length && query.set_number ? String(query.set_number) : null,
+  };
 }
 
 /** The category from the own catalog, else from rb_parts: Rebrickable's set-parts
@@ -249,7 +269,7 @@ export async function partStatsQuery(k: PartsContext, userIdChoice: Viewer | Sco
  * the map is empty and `source` says so; the client then leaves the BrickLink color open. */
 export async function blColorMapQuery(k: PartsContext) {
   const map: Record<string, number> = {};
-  for (const [id, blId] of await k.catalog.blColorChart()) map[id] = blId;
+  for (const [id, blId] of await k.bricklink.blColorChart()) map[id] = blId;
   return { map, source: Object.keys(map).length ? 'db' : 'empty' };
 }
 

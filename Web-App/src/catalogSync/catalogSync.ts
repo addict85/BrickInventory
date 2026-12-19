@@ -50,8 +50,8 @@ async function syncSetCatalog(k: CatalogSyncContext, setNumber: string) {
   for (const p of parts) {
     const imageLocal = await partImageFile(k, p);
     if (total === 0) {
-      await k.catalog.rememberPart(p.part_number, p.part_name);
-      await k.catalog.rememberPartColor(
+      await k.catalogPieces.rememberPart(p.part_number, p.part_name);
+      await k.catalogPieces.rememberPartColor(
         p.part_number,
         p.color_id ?? NO_COLOR,
         p.color_name,
@@ -59,18 +59,18 @@ async function syncSetCatalog(k: CatalogSyncContext, setNumber: string) {
         p.image_url,
         imageLocal,
       );
-      await k.catalog.rememberSetPart(n, p.part_number, p.color_id ?? NO_COLOR, p.quantity || 1, false);
+      await k.catalogPieces.rememberSetPart(n, p.part_number, p.color_id ?? NO_COLOR, p.quantity || 1, false);
     } else if (imageLocal) {
-      await k.catalog.setPartImageLocal(p.part_number, p.color_id ?? NO_COLOR, imageLocal);
+      await k.catalogPieces.setPartImageLocal(p.part_number, p.color_id ?? NO_COLOR, imageLocal);
     }
   }
 
   const figs = await k.csvCatalog.inventoryMinifigs(invId);
 
-  await k.catalog.rememberMinifigs(
+  await k.catalogPieces.rememberMinifigs(
     figs.map(f => ({ figNumber: f.fig_number, figName: f.fig_name, imageUrl: f.image_url })),
   );
-  await k.catalog.rememberSetMinifigs(
+  await k.catalogPieces.rememberSetMinifigs(
     n,
     figs.map(f => ({ figNumber: f.fig_number, quantity: f.quantity })),
   );

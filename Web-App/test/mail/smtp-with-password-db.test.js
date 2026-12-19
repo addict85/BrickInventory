@@ -38,7 +38,7 @@ require('../helpers/sources').replaceServices('mail', {
     return { success: true };
   },
 });
-const { routerServer } = require('../helpers/server');
+const { routerServer, adminProven } = require('../helpers/server');
 const db = S.testData();
 const bcrypt = require(path.join(__dirname, '..', '..', 'node_modules', 'bcryptjs'));
 
@@ -73,7 +73,7 @@ test('sensitive settings with the login', { concurrency: 1 }, async t => {
     await db.pool.end().catch(() => {});
   });
   const { base } = routerServer(_req, {
-    session: { userId: uid, isAdmin: true },
+    session: { userId: uid, isAdmin: true, ...adminProven() },
     routes: { '/api/v2': 'routes/api/settings.js' },
     t,
   });

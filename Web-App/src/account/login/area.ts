@@ -31,6 +31,7 @@ export function createLogin(a: AccountDependencies, inspect?: Inspect<AccountCon
       loginResponse: bound(k)(loginFlow.loginResponse),
       devicesTokenIssue: bound(k)(loginFlow.devicesTokenIssue),
       createQrAccess: bound(k)(loginFlow.createQrAccess),
+      pairingComparison: bound(k)(loginFlow.pairingComparison),
       confirmDevice: bound(k)(confirmDevice),
       // The step guard (http/stepGuard.ts) asks whether the request may proceed; the rule lives in devices.
       checkApproval: (...x: Parameters<DevicesServices['checkApproval']>) => k.devices.checkApproval(...x),

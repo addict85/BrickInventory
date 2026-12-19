@@ -4,7 +4,7 @@ import multer from 'multer';
 import crypto from 'node:crypto';
 import type { Request } from 'express';
 import { fromTable } from '../infra/validate';
-import { fileError } from '../infra/errorTexts';
+import { failDomain, fileError } from '../infra/errorTexts';
 import { withoutMissingFile } from '../infra/error';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -109,11 +109,6 @@ export function privateReceive(o: {
   });
 }
 
-/** Before writing: Content-Length includes the form envelope, so it is never smaller. */
-export async function quotaSufficesFor(folder: string, length: number, k: UploadLimits): Promise<boolean> {
-  return (await occupiedSpace(folder)) + length <= uploadQuotaBytes(k);
-}
-
 /** The per-account quota does not stop many accounts; this limit applies to all of them together. */
 const TOTAL_ROOTS = ['uploads', 'vouchers'].map(n => path.join(DATA_DIR, n));
 
@@ -125,8 +120,41 @@ async function totalOccupied(): Promise<number> {
   return sum;
 }
 
-export async function totalSufficesFor(length: number, k: UploadLimits): Promise<boolean> {
+async function totalSufficesFor(length: number, k: UploadLimits): Promise<boolean> {
   return (await totalOccupied()) + length <= k.uploadTotalMb * 1024 * 1024;
+}
+
+/** Bytes accepted but not yet on disk, in total and per account folder. A check that only read the disk let two
+ * concurrent uploads (also of different accounts) both fit into the same last megabytes; with the bookings the
+ * second sees the first. Per process: a second web instance is caught by the check after writing. */
+const pending = { total: 0, byFolder: new Map<string, number>() };
+let turn: Promise<unknown> = Promise.resolve();
+
+/** Before writing: checks quota (with `folder`) and total limit against the disk plus the open bookings and
+ * books `length`, one request at a time. Content-Length includes the form envelope, so it is never smaller;
+ * without one the route passes its largest file. @returns the release, for when the request has ended */
+export function reserveUpload(length: number, k: UploadLimits, folder?: string): Promise<() => void> {
+  const run = turn.then(async () => {
+    const own = folder ? (pending.byFolder.get(folder) ?? 0) : 0;
+    if (folder && (await occupiedSpace(folder)) + own + length > uploadQuotaBytes(k))
+      failDomain('too_large', 'upload_quota_full', { mb: k.uploadQuotaMb });
+    if (!(await totalSufficesFor(pending.total + length, k)))
+      failDomain('storage_full', 'upload_total_full', { mb: k.uploadTotalMb });
+    pending.total += length;
+    if (folder) pending.byFolder.set(folder, own + length);
+    let open = true;
+    return () => {
+      if (!open) return;
+      open = false;
+      pending.total -= length;
+      const left = folder ? (pending.byFolder.get(folder) ?? 0) - length : 0;
+      if (folder && left > 0) pending.byFolder.set(folder, left);
+      else if (folder) pending.byFolder.delete(folder);
+    };
+  });
+  // The next check waits for this one only; its refusal belongs to its own caller.
+  turn = Promise.allSettled([run]);
+  return run;
 }
 
 /** The path comes from the request (multer); the service does not touch what would lie outside the storage. */

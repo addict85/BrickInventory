@@ -32,20 +32,30 @@ internal fun Project.coverage() {
  * and rounded down: it may rise, never sink.
  * The root's bound over all modules let a module go untested as long as the others made up for it.
  * Left out: core-data-api and core-resources hold interfaces, types and texts, no line their own tests
- * could run (implementations of core-data-api lie in core-data). Measured with koverXmlReportApp per module.
+ * could run (implementations of core-data-api lie in core-data and its area modules). Measured with
+ * koverXmlReportApp per module.
+ * core-data, core-model and core-security stand below an estimate of their new tests, not yet a measurement:
+ * the next koverXmlReportApp replaces them with the measured value. The same holds for the area modules cut out
+ * of core-data: collection keeps core-data's 75 (eleven tests of its own), account and finances 70 (their
+ * repositories are also driven from the features, which Kover does not count here), parts 65 (two tests of its
+ * own; the follow-up and offline-filter tests that write parts too live in core-data-collection).
  */
 internal val COVERAGE_FLOORS: Map<String, Int> = mapOf(
     "app" to 84,
     "core-auth" to 81,
     "core-contract" to 57,
-    "core-data" to 65,
+    "core-data" to 75,
+    "core-data-account" to 70,
+    "core-data-collection" to 75,
+    "core-data-finances" to 70,
+    "core-data-parts" to 65,
     "core-data-share" to 76,
     "core-data-sync" to 92,
     "core-log" to 61,
-    "core-model" to 39,
+    "core-model" to 85,
     "core-network" to 74,
     "core-offline" to 77,
-    "core-security" to 60,
+    "core-security" to 80,
     "core-services" to 82,
     "core-state" to 76,
     "core-ui" to 44,

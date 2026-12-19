@@ -14,7 +14,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { moduleWindow } = require('../helpers/bundle');
 
-const HTML = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'index.html'), 'utf8');
+const HTML = fs.readFileSync(path.join(__dirname, '..', '..', 'dist', 'public', 'index.html'), 'utf8');
 const CSS = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'styles.css'), 'utf8');
 
 /** A view module on the real page with the real stylesheet; `answers` per API path.

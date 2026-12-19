@@ -14,7 +14,7 @@ const path = require('node:path');
 const { moduleWindow } = require('../helpers/bundle');
 const { sleep } = require('../helpers/time');
 
-const HTML = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'index.html'), 'utf8');
+const HTML = fs.readFileSync(path.join(__dirname, '..', '..', 'dist', 'public', 'index.html'), 'utf8');
 
 /** A catalog set per (year, k).
  * @param {string} nr

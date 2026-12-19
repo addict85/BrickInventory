@@ -7,7 +7,7 @@ import ch.brickinventoryapp.model.util.parseInstant
 
 /**
  * The kinds in both spellings: a server answers `part`/`minifig` from X-App-Api 3 on, an older one or stored rows
- * the German `teil`/`figur` (docs/architecture.md, schedule of the trash kinds).
+ * the German `teil`/`figur` (Web-App/docs/adr/0005-trash-kinds-english.md).
  */
 private val TRASH_KINDS = mapOf(
     "set" to ItemKind.SET,

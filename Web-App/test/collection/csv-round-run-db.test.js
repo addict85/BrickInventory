@@ -101,7 +101,7 @@ test('CSV round trip: export and import fit together', { concurrency: 1 }, async
   });
 
   await t.test("sets: the import's row reader reads every column of the export", async () => {
-    const { rows } = setCsvRows(await setsAsCsv(A));
+    const { rows } = await setCsvRows(await setsAsCsv(A));
     assert.deepEqual(rows, [
       { sn: 'RL10001-1', qty: 2, row: 2, purchasePrice: 99.9, condition: 'U', acquiredAt: '2025-12-24' },
     ]);

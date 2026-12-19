@@ -15,7 +15,7 @@ place: `app/link/OpenLink.kt`.
 | `brickinventory://scan`            | barcode scanner (as the gallery's scan button)  |
 | `brickinventory://add`             | the gallery's "Add set" form                   |
 | `brickinventory://wanted`          | wishlist                                       |
-| `brickinventory://share/{host[:port]}?t={token}[&fp={fp}]` | a read-only share received as a guest (feature-share) |
+| `brickinventory://share/{host[:port]}?h={handoff}[&fp={fp}]` (older pages: `t={token}`) | a read-only share received as a guest (feature-share) |
 
 - Scheme and host are case-insensitive; a trailing `/` is allowed.
 - A set number is 1–20 characters of `0-9 A-Z a-z -`.
@@ -61,10 +61,12 @@ claim it, and falls back to the web page when the app is missing:
 intent://set/75192-1#Intent;scheme=brickinventory;package=ch.brickinventoryapp;S.browser_fallback_url=https%3A%2F%2Fserver.example%2F%23%2Fset%2F75192-1;end
 ```
 
-The guest page of a share does the same (`Web-App/docs/sharing.md`):
+The guest page of a share does the same (`Web-App/docs/sharing.md`), but never with the token in the app link:
+another app may register the scheme too. `h` is a handoff the server seals for two minutes and takes back once
+(`POST /api/v2/share/handoff/redeem`); the share itself belongs to the first device that confirms its code.
 
 ```
-intent://share/server.example?t=<token>#Intent;scheme=brickinventory;package=ch.brickinventoryapp;S.browser_fallback_url=https%3A%2F%2Fserver.example%2Fshare%23t%3D<token>%26web%3D1;end
+intent://share/server.example?h=<handoff>#Intent;scheme=brickinventory;package=ch.brickinventoryapp;S.browser_fallback_url=https%3A%2F%2Fserver.example%2Fshare%23t%3D<token>%26web%3D1;end
 ```
 
 Opened from the invitation, the guest page calls this link once by itself, with `tried=1` instead of

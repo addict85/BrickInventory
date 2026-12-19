@@ -10,7 +10,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -26,21 +25,21 @@ import ch.brickinventoryapp.ui.components.ProductImage
 import ch.brickinventoryapp.ui.components.SegmentChoice
 import ch.brickinventoryapp.ui.components.catalogName
 import ch.brickinventoryapp.ui.components.focusFrame
-import ch.brickinventoryapp.ui.components.movementReduced
+import ch.brickinventoryapp.ui.components.partName
 import ch.brickinventoryapp.ui.components.quantity
 import ch.brickinventoryapp.ui.components.readAloudAs
+import ch.brickinventoryapp.ui.components.rememberImageRequest
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.util.fmtInt
 import coil3.ImageLoader
 import coil3.compose.AsyncImagePainter
-import coil3.request.ImageRequest
-import coil3.request.crossfade
 
 /**
  * A row of the table view for parts and figures, one implementation so the two tables cannot drift apart.
  * The wide columns sit in a [secondRow] below: seven real columns would scroll sideways on a phone.
  * [onImageError] falls back to the full resolution; [onClickLabel] tells TalkBack what a tap does.
+ * [part] shows the name like the part tiles ([partName]); figure names stay as the catalog has them.
  */
 @Composable
 public fun TableRow(
@@ -55,8 +54,8 @@ public fun TableRow(
     onImageError: () -> Unit = {},
     onClick: (() -> Unit)? = null,
     onClickLabel: String? = null,
+    part: Boolean = false,
 ) {
-    val ctx = LocalContext.current
     // onClick: both views open the same dialog as in the web app; one view
     // shouldn't do less than the other. `null` means not clickable.
     Surface(
@@ -77,7 +76,7 @@ public fun TableRow(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 ProductImage(
-                    model = imageUrl?.let { ImageRequest.Builder(ctx).data(it).crossfade(!movementReduced()).build() },
+                    model = rememberImageRequest(imageUrl),
                     imageLoader = imageLoader,
                     // Without a description: the name sits next to it, TalkBack would otherwise read it twice.
                     contentDescription = null,
@@ -88,7 +87,7 @@ public fun TableRow(
                     contentScale = ContentScale.Fit,
                     fallbackSize = 20.dp,
                 )
-                TablesText(number, name, color, secondRow, Modifier.weight(1f))
+                TablesText(number, name, color, secondRow, part, Modifier.weight(1f))
                 Text(
                     fmtInt(quantity),
                     Modifier.readAloudAs(quantity(quantity)),
@@ -104,7 +103,8 @@ public fun TableRow(
 
 /** Number with color dot, name and second row: the middle of a [TableRow]. */
 @Composable
-private fun TablesText(number: String, name: String?, color: Color?, secondRow: String?, modifier: Modifier) {
+@Suppress("LongParameterList") // The row's five texts and its layout, split from TableRow for length only.
+private fun TablesText(number: String, name: String?, color: Color?, secondRow: String?, part: Boolean, modifier: Modifier) {
     Column(modifier) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -130,7 +130,7 @@ private fun TablesText(number: String, name: String?, color: Color?, secondRow: 
         }
         // Catalog names are in English; TalkBack pronounces them that way (catalogName).
         Text(
-            name?.let { catalogName(it) } ?: AnnotatedString(stringResource(R.string.name_unknown)),
+            name?.let { if (part) partName(it) else catalogName(it) } ?: AnnotatedString(stringResource(R.string.name_unknown)),
             color = if (name == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.bodySmall,
             maxLines = 1,

@@ -12,20 +12,20 @@ import okhttp3.sse.EventSources
 import java.io.IOException
 
 /** What an SSE stream delivers; everything except [Data] is the last element of the flow. */
-internal sealed interface SseEvent<out T> {
-    data class Data<T>(val value: T) : SseEvent<T>
+public sealed interface SseEvent<out T> {
+    public data class Data<T>(val value: T) : SseEvent<T>
 
     /** The payload could not be read; [technical] belongs in the log, not on the screen. */
-    data class Unreadable(val technical: String?) : SseEvent<Nothing>
+    public data class Unreadable(val technical: String?) : SseEvent<Nothing>
 
     /** The server has closed the stream. */
-    data object Ended : SseEvent<Nothing>
+    public data object Ended : SseEvent<Nothing>
 
     /**
      * [code] is the HTTP status if there was a response; [body] its first 4 KB, if it was readable.
      * [noConnection]: the request never reached the server (host unknown, connection refused).
      */
-    data class StreamFailed(
+    public data class StreamFailed(
         val code: Int?,
         val body: String?,
         val technical: String?,
@@ -38,7 +38,7 @@ internal sealed interface SseEvent<out T> {
  * payload per event. One that cannot be read ends the stream as [SseEvent.Unreadable] instead of
  * disappearing: the caller would otherwise wait for a completion event that never arrives.
  */
-internal fun <T> sseStream(
+public fun <T> sseStream(
     client: OkHttpClient,
     request: Request,
     read: (String) -> T,

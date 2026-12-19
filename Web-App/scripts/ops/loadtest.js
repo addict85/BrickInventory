@@ -32,6 +32,12 @@ function arg(name, fallback) {
 const USERS = arg('users', 20); // concurrent virtual users
 const DURATION_S = arg('dauer', 10); // measurement duration per pass
 const N_SETS = arg('sets', 800); // collection size (as in pass 119)
+// With --budget the cost per request is checked against scripts/ops/loadtest-budget.json; over it, exit code 1.
+const BUDGET = process.argv.includes('--budget')
+  ? /** @type {Record<string, { statements: number; connections: number }>} */ (
+      require(path.join(__dirname, 'loadtest-budget.json')).endpoints
+    )
+  : null;
 
 // Counts every statement and every connection taken from a pool: what one request costs the database.
 const pg = require('pg');
@@ -204,6 +210,10 @@ async function seed() {
     [N_SETS],
   );
 
+  // The parts summary as the job builds it: the statistics and list then read it, as in a real household.
+  const rebuild = services.jobQueue.registeredKinds().find((/** @type {any} */ k) => k.kind === 'parts_summary');
+  await rebuild.run({ user_id: USER.id }, {});
+
   /** @param {string} t table name — hard-wired below, no input */
   const countRows = async t => (await db.get(`SELECT count(*)::int n FROM ${t}`)).n;
   console.log(
@@ -230,18 +240,18 @@ function buildApp() {
 }
 
 // The endpoints a session actually touches: open the gallery, page through
-// parts, look at finances.
-/** @type {Array<[string, string]>} */
+// parts, look at finances. The id names the endpoint in loadtest-budget.json.
+/** @type {Array<[string, string, string]>} */
 const PATHS = [
-  ['Galerie (Seite 1)', '/api/v2/sets?page=1&page_size=60'],
-  ['Galerie (Seite 5)', '/api/v2/sets?page=5&page_size=60'],
-  ['Teile-Liste', '/api/v2/parts?page=1&page_size=60'],
-  ['Teile-Suche', '/api/v2/parts?search=Part%201&page=1&page_size=60'],
-  ['Teile-Statistik', '/api/v2/parts/stats'],
-  ['Minifiguren', '/api/v2/minifigs?page=1&page_size=60'],
-  ['Bewertung Sets', '/api/v2/finance/valuation'],
-  ['GuV', '/api/v2/finance/pnl'],
-  ['Finanzübersicht', '/api/v2/finance/overview?period=year'],
+  ['gallery-1', 'Galerie (Seite 1)', '/api/v2/sets?page=1&page_size=60'],
+  ['gallery-5', 'Galerie (Seite 5)', '/api/v2/sets?page=5&page_size=60'],
+  ['parts-list', 'Teile-Liste', '/api/v2/parts?page=1&page_size=60'],
+  ['parts-search', 'Teile-Suche', '/api/v2/parts?search=Part%201&page=1&page_size=60'],
+  ['parts-stats', 'Teile-Statistik', '/api/v2/parts/stats'],
+  ['minifigs', 'Minifiguren', '/api/v2/minifigs?page=1&page_size=60'],
+  ['valuation', 'Bewertung Sets', '/api/v2/finance/valuation'],
+  ['pnl', 'GuV', '/api/v2/finance/pnl'],
+  ['overview', 'Finanzübersicht', '/api/v2/finance/overview?period=year'],
 ];
 
 /**
@@ -274,6 +284,38 @@ async function miss(base, path) {
   return { ms, ok: r.status === 200, status: r.status };
 }
 
+/**
+ * Database cost per request: statements and pool connections, alone; with --budget checked against it.
+ * @param {string} base
+ */
+async function measureCost(base) {
+  console.log('\nDatabase cost per request (mean of 5):');
+  /** @type {string[]} */
+  const overBudget = [];
+  for (const [id, name, path] of PATHS) {
+    const before = { ...usage };
+    for (let i = 0; i < 5; i++) await miss(base, path);
+    // Work a request leaves behind (setImmediate) counts towards it: wait until it is done.
+    await new Promise(r => setTimeout(r, 50));
+    const per = (/** @type {'statements' | 'connections'} */ k) => (usage[k] - before[k]) / 5;
+    console.log(
+      `  ${name.padEnd(24)} ${per('statements').toFixed(1).padStart(6)} statements  ${per('connections').toFixed(1).padStart(5)} connections`,
+    );
+    const limit = BUDGET?.[id];
+    if (!limit) continue;
+    for (const k of /** @type {const} */ (['statements', 'connections']))
+      if (per(k) > limit[k]) overBudget.push(`${name}: ${per(k).toFixed(1)} ${k}, budget ${limit[k]}`);
+  }
+  if (!BUDGET) return;
+  const missing = PATHS.filter(([id]) => !BUDGET[id]).map(([id]) => id);
+  if (missing.length) overBudget.push(`no budget for ${missing.join(', ')}`);
+  if (overBudget.length) {
+    process.exitCode = 1;
+    console.log('\n⚠️  Over budget (scripts/ops/loadtest-budget.json):');
+    for (const line of overBudget) console.log(`  ${line}`);
+  } else console.log('\n✅ Every endpoint within its budget.');
+}
+
 async function main() {
   await seed();
   const app = buildApp();
@@ -281,7 +323,7 @@ async function main() {
   const base = `http://localhost:${srv.address().port}`;
 
   // Warm-up: the first hit builds caches and query plans.
-  for (const [, path] of PATHS) await miss(base, path).catch(() => {});
+  for (const [, , path] of PATHS) await miss(base, path).catch(() => {});
 
   // ── Pass 1: alone (reference) ───────────────────────────────────────────────
   console.log('Reference without side load (5 calls each, median):');
@@ -290,7 +332,7 @@ async function main() {
   // does not exist according to the type.
   /** @type {Record<string, number>} */
   const alone = {};
-  for (const [name, path] of PATHS) {
+  for (const [, name, path] of PATHS) {
     // The median is computed ONCE and kept in a variable instead of
     // reading it from the map again after writing. That is not only
     // type-safe (a read access on a map can be empty), but also says
@@ -302,21 +344,12 @@ async function main() {
     console.log(`  ${name.padEnd(24)} ${median.toFixed(0).padStart(6)} ms`);
   }
 
-  // ── Database cost per request: statements and pool connections, alone ───────
-  console.log('\nDatabase cost per request (mean of 5):');
-  for (const [name, path] of PATHS) {
-    const before = { ...usage };
-    for (let i = 0; i < 5; i++) await miss(base, path);
-    const per = (/** @type {'statements' | 'connections'} */ k) => ((usage[k] - before[k]) / 5).toFixed(1);
-    console.log(
-      `  ${name.padEnd(24)} ${per('statements').padStart(6)} statements  ${per('connections').padStart(5)} connections`,
-    );
-  }
+  await measureCost(base);
 
   // ── Pass 2: USERS concurrently, for DURATION_S ──────────────────────────────
   console.log(`\n${USERS} concurrent users, ${DURATION_S} s …`);
   /** @type {Record<string, number[]>} */
-  const measurement = Object.fromEntries(PATHS.map(([n]) => [n, []]));
+  const measurement = Object.fromEntries(PATHS.map(([, n]) => [n, []]));
   /** @type {Record<string, number>} */
   const error = {};
   const end = Date.now() + DURATION_S * 1000;
@@ -332,7 +365,7 @@ async function main() {
       // as far as the type is concerned.
       const entry = PATHS[Math.floor(Math.random() * PATHS.length)];
       if (!entry) continue; // PATHS is never empty; this tells the checker
-      const [name, p] = entry;
+      const [, name, p] = entry;
       try {
         const { ms, ok, status } = await miss(base, p);
         measurement[name] ??= [];
@@ -352,7 +385,7 @@ async function main() {
   console.log(`\n${total} requests in ${sec.toFixed(1)} s = ${(total / sec).toFixed(0)}/s\n`);
   console.log('Endpoint                    alone     p50     p95     max   factor   n');
   console.log('─'.repeat(76));
-  for (const [name] of PATHS) {
+  for (const [, name] of PATHS) {
     // An endpoint no user hit during the runtime has no
     // measurements — `?? []` is not a sedative here, but the case.
     const w = measurement[name] ?? [];

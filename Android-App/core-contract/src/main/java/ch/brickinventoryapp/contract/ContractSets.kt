@@ -304,6 +304,7 @@ public data class SetsResponse(
     @SerialName("sets") val sets: List<SetItem>,
     @SerialName("total") val total: Int,
     @SerialName("themes") val themes: List<String> = emptyList(),
+    @SerialName("next_cursor") val nextCursor: String? = null,
 )
 
 @Serializable

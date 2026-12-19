@@ -38,11 +38,11 @@ const pause = () => new Promise(r => setTimeout(r, 10));
 /** Own images get their preview anew, in the proxy cache the old one is only deleted; throttled.
  * @returns how many previews were replaced, or null if it already ran once */
 export async function fitTailoredPreviews(
-  k: Pick<ImagesContext, 'jobQueue' | 'clock'>,
+  k: Pick<ImagesContext, 'jobState' | 'clock'>,
   local: { web: string; file: string }[],
   proxyFolder = path.join(APP_ROOT, 'data', 'img_proxy_cache'),
 ): Promise<number | null> {
-  if (await k.jobQueue.readState(FITTED_MARKER)) return null;
+  if (await k.jobState.readState(FITTED_MARKER)) return null;
   let replaced = 0,
     checked = 0;
   for (const { web, file } of local) {
@@ -62,7 +62,7 @@ export async function fitTailoredPreviews(
     await fs.promises.rm(preview, { force: true });
     replaced++;
   }
-  await k.jobQueue.setState(FITTED_MARKER, k.clock.date().toISOString());
+  await k.jobState.setState(FITTED_MARKER, k.clock.date().toISOString());
   if (replaced) log.info(`  🖼️  ${replaced} cropped previews fitted again`);
   return replaced;
 }

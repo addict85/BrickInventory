@@ -54,7 +54,7 @@ async function renumberSet(sk: SetsContext, r: Resolution, o: RenumberOptions): 
       const n = await t.inventory.renumberHoldings(uid, from, to);
       await repo.renumberInstructions(t.db, uid, from, to);
       const w = await wanted(t.db, uid, from, to);
-      const a = await t.finances.renumberAlerts(uid, from, to);
+      const a = await t.priceAlerts.renumberAlerts(uid, from, to);
       await t.inventory.dropRenumberedSet(uid, from);
       log.info(
         `[set-number] account ${uid}: ${from} renumbered to ${to} (${r.via}; sets ${n.sets}, merged ${n.merged_sets}, ` +
@@ -96,7 +96,7 @@ const REPAIR_STATE = 'set_number_repair';
 /** One-time and idempotent: numbers already settled have an alias and are no longer held. Stops at the
  * Brickset quota or when Rebrickable is disrupted, and is marked done only after a complete pass. */
 export async function repairSetNumbers(sk: SetsContext): Promise<{ renumbered: number; complete: boolean }> {
-  if ((await sk.jobQueue.readState(REPAIR_STATE)) === 'done') return { renumbered: 0, complete: true };
+  if ((await sk.jobState.readState(REPAIR_STATE)) === 'done') return { renumbered: 0, complete: true };
   // Without Rebrickable's CSV every number would look unlisted and cost an API call; the next start tries again.
   if (!(await sk.catalog.csvLoaded())) return { renumbered: 0, complete: false };
   // Without a Brickset key every number would count as checked; a key added later must still repair.
@@ -124,7 +124,7 @@ export async function repairSetNumbers(sk: SetsContext): Promise<{ renumbered: n
       log.info(`[set-number] ${sn} → ${r.set_number} for ${accounts.length} account(s); ${sn} stays findable`);
       renumbered++;
     }
-    if (complete) await sk.jobQueue.setState(REPAIR_STATE, 'done');
+    if (complete) await sk.jobState.setState(REPAIR_STATE, 'done');
     return { renumbered, complete };
   });
 }

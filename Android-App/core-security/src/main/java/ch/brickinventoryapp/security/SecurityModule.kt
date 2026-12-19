@@ -54,13 +54,18 @@ internal object SecurityModule {
     @Singleton
     fun provideGuestKeys(): GuestKeys = KeystoreGuestKeys()
 
-    /** Locked here means: the token's key is currently releasing nothing (UnlockVault). */
+    /** Locked here means: the token's key (UnlockVault) or, in strict mode, the store key releases nothing. */
     @Provides
     @Singleton
-    fun provideDeviceLock(@ApplicationContext context: Context): DeviceLock {
+    fun provideDeviceLock(@ApplicationContext context: Context, strict: StrictLock): DeviceLock {
         val guard = context.getSystemService(KeyguardManager::class.java)
-        return DeviceLock { guard?.isDeviceLocked == true }
+        return DeviceLock { guard?.isDeviceLocked == true || strict.locked() }
     }
+
+    @Provides
+    @Singleton
+    fun provideStrictLock(@ApplicationContext context: Context): StrictLock =
+        StrictLock(File(context.noBackupFilesDir, "strict_lock"))
 
     /**
      * The key of the local stores (inventory, purchase prices, outbox); wrapped like the token
@@ -69,12 +74,15 @@ internal object SecurityModule {
      */
     @Provides
     @Singleton
-    fun provideStoreKey(@ApplicationContext context: Context, lockWipe: LockWipe): StoreKey =
+    fun provideStoreKey(@ApplicationContext context: Context, lockWipe: LockWipe, strict: StrictLock): StoreKey =
         StoreKey(
             File(context.noBackupFilesDir, "ablage.schluessel"),
-            UnlockVault(
-                KeystoreTokenVault(ALIAS_STORE_UNLOCKED, onlyUnlocked = true, deviceSecure = secure(context)),
-                KeystoreTokenVault(ALIAS_STORE, readOnly = true),
+            StrictVault(
+                UnlockVault(
+                    KeystoreTokenVault(ALIAS_STORE_UNLOCKED, onlyUnlocked = true, deviceSecure = secure(context)),
+                    KeystoreTokenVault(ALIAS_STORE, readOnly = true),
+                ),
+                strict,
             ),
         ).also { lockWipe.register(it::forgetInMemory) }
 

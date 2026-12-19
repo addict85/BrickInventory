@@ -165,7 +165,7 @@ export async function instructionFetchState(
   k: InstructionsContext,
   setNumber: string,
 ): Promise<'none' | 'pending' | 'unreachable'> {
-  const job = await k.jobQueue.sharedJob('instructions', `instructions:${withVersion(setNumber)}`);
+  const job = await k.jobTracking.sharedJob('instructions', `instructions:${withVersion(setNumber)}`);
   if (!job) return 'none';
   if (job.status === 'error' || ((job.status === 'pending' || job.status === 'running') && job.error_message))
     return 'unreachable';

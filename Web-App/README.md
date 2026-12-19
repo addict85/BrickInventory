@@ -4,7 +4,8 @@ Der Server und die Web-Oberfläche. Was die App kann, wie das Repository
 aufgebaut ist und den Schnellstart beschreibt das
 [README im Wurzelordner](../README.md); hier steht der Betrieb im Einzelnen:
 Compose, HTTPS, Variablen, Sicherung, Entwicklung und Tests. Wo was im Code
-hingehört: [`docs/architecture.md`](docs/architecture.md).
+hingehört: [`docs/architecture.md`](docs/architecture.md); der Weg einer ersten Änderung:
+[`docs/first-change.md`](docs/first-change.md).
 
 ## Docker (empfohlen)
 
@@ -16,7 +17,7 @@ Im Ordner mit `compose.yaml`, Schritt für Schritt:
 cp .env.example .env
 echo BRICK_HOST=nas.example.lan >> .env   # Name oder IP-Adresse des Servers
 echo UPSTREAM_PROXY=none >> .env         # oder die Adresse eines Proxys davor (README, „Proxy vor Caddy“)
-sh scripts/ops/setup-secrets.sh      # Sitzungsgeheimnis und DB-Passwörter nach ./secrets/; fragt, ob der Datenschlüssel als Docker-Secret dorthin soll
+sh scripts/ops/setup-secrets.sh      # Sitzungsgeheimnis und DB-Passwörter nach ./secrets/; fragt, ob der Datenschlüssel als Docker-Secret dorthin soll (empfohlen, Enter = ja)
 sudo sh scripts/ops/setup-ca.sh          # eigene CA, die nur für BRICK_HOST gilt (siehe unten)
 sh scripts/ops/check-image.sh               # Signatur prüfen, Image als Digest in .env, pull (braucht cosign)
 docker compose up -d
@@ -277,7 +278,7 @@ PG_POOL_MAX=40   # Höchstzahl je Pool
 
 ```bash
 npm ci --ignore-scripts && npm rebuild esbuild   # exakt die Lockfile, Install-Skripte nur für esbuild
-npm run build      # .ts → dist/, Frontend → public/js/app.bundle.js (Erzeugnis, nicht in git)
+npm run build      # .ts → dist/, Oberfläche → dist/public/ (Seiten, Bündel, Kopien aus public/)
 npm start          # → node dist/server.js, NODE_ENV=production
 # → http://localhost:3000  (PostgreSQL muss separat laufen)
 ```
@@ -360,12 +361,12 @@ veröffentlicht, und die Fassung eines Baus kommt nicht von dort. `scripts/versi
 `APP_VERSION` (CI, Build-Argument im `Dockerfile`), sonst `git describe`, und schreibt sie nach
 `dist/version.json`; der Server meldet diese.
 
-Nach Änderungen an `public/js/*` oder `public/i18n.js` muss
-`npm run build:frontend` laufen — der Server liefert das gebündelte
-`app.bundle.js` aus, nicht die Einzeldateien. Das Bündel liegt nicht in git:
-`npm run build`, `npm run dev`, `npm test` und der Docker-Bau erzeugen es, und
-ein einzelner `node --test test/<datei>` baut es selbst, wenn es fehlt oder
-älter als die Quellen ist.
+Der Server liefert nur `dist/public/` aus, das Erzeugnis des Oberflächenbaus: die Seiten aus
+`views/`, das Bündel `js/app.bundle.js` mit seinen Chunks und Kopien aller Dateien aus `public/`.
+`public/` selbst ist nur Quelle. Nach Änderungen an `public/` (auch an CSS) oder `views/` muss
+deshalb `npm run build:frontend` laufen. `dist/` liegt nicht in git: `npm run build`,
+`npm run dev`, `npm test` und der Docker-Bau erzeugen es, und ein einzelner
+`node --test test/<datei>` baut es selbst, wenn es fehlt oder älter als die Quellen ist.
 
 ## Sicherung
 
@@ -528,7 +529,7 @@ Sitzung oder Token des Kontos), am Schema nur als `brickinventory_migration`.
 | `TOKEN_IDLE_DAYS` | Tage ohne Nutzung, nach denen ein Gerätezugang (Token) verfällt (Vorgabe `90`, mindestens `1`). Jede Nutzung schiebt die Frist nach; geschrieben wird höchstens einmal je Tag. Daneben endet jeder Zugang spätestens nach `TOKEN_MAX_DAYS`. |
 | `REQUIRE_SECOND_FACTOR` | `admins` (Vorgabe) oder `all`: Wer nach der Anmeldung zuerst einen Code-Generator einrichten muss, bevor die Anwendung öffnet. Mit `all` gilt das für jedes Konto; ein Konto mit „Nur Passkey“ und mindestens einem Passkey ist ausgenommen. |
 | `TOKEN_MAX_DAYS` | Höchstdauer eines Gerätezugangs ab der Anmeldung in Tagen (Vorgabe `90`, `1` bis `365`). Der Tausch (Rotation) verlängert sie nicht; danach meldet sich die App neu an. Einen Zugang ohne Ablauf gibt es nicht. |
-| `REQUEST_PROOF_REQUIRED_FROM` | Ab diesem Tag (`JJJJ-MM-TT`, UTC) muss jeder App-Zugang seine Anfragen mit dem Geräteschlüssel signieren. Ein Zugang ohne Anfrageschlüssel (App vor der Anfragesignatur, Gerät ohne Key Attestation, über die API angelegter Token) bekommt zehn Minuten nach seiner Anmeldung — beim Tausch wie bei jeder Anfrage — `401 request_proof_required` und muss sich mit einer aktuellen App neu anmelden. Leer (Vorgabe) oder `off`: solche Zugänge arbeiten weiter unsigniert, und jeder Start meldet dazu eine Warnung. Ob ein Zugang gebunden ist, zeigt die Geräteliste im Konto. |
+| `REQUEST_PROOF_REQUIRED_FROM` | Ab diesem Tag (`JJJJ-MM-TT`, UTC) muss jeder App-Zugang seine Anfragen mit dem Geräteschlüssel signieren. Ein Zugang ohne Anfrageschlüssel (App vor der Anfragesignatur, Gerät ohne Key Attestation, über die API angelegter Token) bekommt zehn Minuten nach seiner Anmeldung — beim Tausch wie bei jeder Anfrage — `401 request_proof_required` und muss sich mit einer aktuellen App neu anmelden. Leer: `2027-04-01`. `off`: solche Zugänge arbeiten weiter unsigniert, und jeder Start meldet dazu eine Warnung. Ob ein Zugang gebunden ist, zeigt die Geräteliste im Konto. |
 | `APP_DELETION_STEP_UP_FROM` | Ab diesem Tag (`JJJJ-MM-TT`, UTC) muss auch die App vor „Papierkorb leeren“ und „Alle Daten löschen“ mit Passwort, Code oder Passkey bestätigen; der Browser fragt immer. Vorgabe `2027-03-01`; Apps bis android-v2026.12.10.3 können die Rückfrage nicht beantworten. `off`: Für die App genügt die Anmeldung, jeder Start meldet dazu eine Warnung. |
 | `SESSION_IDLE_MINUTES` | Minuten ohne Betrieb, nach denen eine **Webapp-Sitzung** abgemeldet wird (Vorgabe `240`, also vier Stunden). Betrifft nur den Browser — die Android-App kommt mit Bearer-Token und ohne Cookie, für sie gilt `TOKEN_IDLE_DAYS`. Die Frist GLEITET: Solange jemand arbeitet, läuft sie nicht ab; sie zählt ab der letzten Anfrage. Abschalten lässt sie sich nicht: `0` ist ungültig und verweigert wie jeder ungültige Wert den Start. |
 | `SESSION_MAX_HOURS` | Stunden ab der Anmeldung, nach denen eine **Webapp-Sitzung** endet, auch wenn sie benutzt wird (Vorgabe `168`, eine Woche). Anders als `SESSION_IDLE_MINUTES` gleitet diese Frist nicht. Ein ungültiger Wert verweigert den Start mit einer Meldung, die die Variable nennt. |

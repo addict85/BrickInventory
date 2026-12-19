@@ -59,4 +59,18 @@ const ACCOUNT_LAYERS = [
 /** Files at the root of src/account every sub-area may use: context, notices, lock and name rules. */
 const ACCOUNT_KERNEL = ['context', 'readPort', 'accountNotice', 'accountLock', 'nameRules'];
 
-module.exports = { LEVELS, FINANCE_LAYERS, ACCOUNT_LAYERS, ACCOUNT_KERNEL };
+/** Sub-areas with a facade of their own (`<sub>/area.ts`), so that no facade grows past the limit of
+ * scripts/checks/check-facade-width.js. They share context and repositories with the root of their area;
+ * the root's area.ts assembles them, the rest reaches each through its index.ts. */
+const SUB_AREAS = {
+  'src/catalog': ['bricklink', 'pieces'],
+  'src/finances': ['alerts'],
+  'src/images': ['misses'],
+  'src/inventory': ['storage', 'trash'],
+  'src/jobQueue': ['tracking', 'state', 'admin'],
+  'src/management': ['setup'],
+  'src/sets': ['csvImport', 'prices', 'instructions'],
+  'src/shares': ['views'],
+};
+
+module.exports = { LEVELS, FINANCE_LAYERS, ACCOUNT_LAYERS, ACCOUNT_KERNEL, SUB_AREAS };

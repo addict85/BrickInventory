@@ -1,6 +1,9 @@
 // Our own reader: pdfkit can only write.
 import zlib from 'node:zlib';
+import { promisify } from 'node:util';
 import { CURRENCY_LIST } from '../contract/currencies';
+
+const inflate = promisify(zlib.inflate);
 
 export interface ParsedVoucher {
   number: string | null;
@@ -195,10 +198,11 @@ function nextStream(raw: string, from: number): { start: number; end: number; ne
   return end < 0 ? null : { start, end, next: end + 9 };
 }
 
-/** Deflated or raw; a stream that unpacks too large ends the reading. */
-function streamContent(stream: Buffer): { content: string; bytes: number } {
+/** Deflated or raw; a stream that unpacks too large ends the reading. Unpacked in libuv's thread pool:
+ * up to 20 MB per file would otherwise hold the event loop. */
+async function streamContent(stream: Buffer): Promise<{ content: string; bytes: number }> {
   try {
-    const flat = zlib.inflateSync(stream, { maxOutputLength: STREAM_MAX_BYTES });
+    const flat = await inflate(stream, { maxOutputLength: STREAM_MAX_BYTES });
     return { content: flat.toString('latin1'), bytes: flat.length };
   } catch (e) {
     if ((e as { code?: string }).code === 'ERR_BUFFER_TOO_LARGE')
@@ -208,7 +212,7 @@ function streamContent(stream: Buffer): { content: string; bytes: number } {
 }
 
 // One line per operator: number alone.
-export function pdfText(data: Buffer): string {
+export async function pdfText(data: Buffer): Promise<string> {
   const raw = data.toString('latin1');
   const lines: string[] = [];
   let streams = 0,
@@ -225,7 +229,7 @@ export function pdfText(data: Buffer): string {
     }
     from = found.next;
     if (++streams > STREAMS_MAX) throw new PdfTooLarge(`more than ${STREAMS_MAX} streams`);
-    const { content, bytes } = streamContent(Buffer.from(raw.slice(found.start, found.end), 'latin1'));
+    const { content, bytes } = await streamContent(Buffer.from(raw.slice(found.start, found.end), 'latin1'));
     unpacked += bytes;
     if (unpacked > UNPACKED_MAX_BYTES) throw new PdfTooLarge('too much unpacked content');
     for (const t of textOperators(content)) if (t.text.trim()) lines.push(t.text);
@@ -274,6 +278,6 @@ function valuesFromText(text: string): ParsedVoucher {
   return { number, pin, amount, currency };
 }
 
-export function valuesFromPdf(data: Buffer): ParsedVoucher {
-  return valuesFromText(pdfText(data));
+export async function valuesFromPdf(data: Buffer): Promise<ParsedVoucher> {
+  return valuesFromText(await pdfText(data));
 }

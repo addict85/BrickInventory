@@ -5,7 +5,7 @@ import { bound, withContract, type Context } from '../infra/area';
 import type { ImagesReadContract } from './readContract';
 import type { Compartments } from '../infra/cache';
 import type { Db } from '../../db/database';
-import type { JobsServices } from '../jobQueue';
+import type { JobsServices, JobStateServices } from '../jobQueue';
 import type { ExternalSourcesServices } from '../externalSources';
 import type { HouseholdServices } from '../household';
 import * as imageScope from './repository/imageScope';
@@ -31,6 +31,7 @@ export interface ImagesDependencies {
   imageWorker: ImageWorker;
   externalSources: ExternalSourcesServices;
   jobQueue: JobsServices;
+  jobState: JobStateServices;
   household: HouseholdServices;
   readContract: ImagesReadContract;
 }

@@ -3,12 +3,15 @@ package ch.brickinventoryapp.security
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import ch.brickinventoryapp.model.trust.RequestSigner
+import ch.brickinventoryapp.model.trust.SigningFailed
 import java.security.GeneralSecurityException
+import java.security.InvalidKeyException
 import java.security.KeyPairGenerator
 import java.security.KeyStore
 import java.security.PrivateKey
 import java.security.ProviderException
 import java.security.Signature
+import java.security.UnrecoverableKeyException
 import java.security.spec.ECGenParameterSpec
 
 /** The key that signs every request of a bound access (server: X-Request-Proof), and its binding at sign-in. */
@@ -38,20 +41,34 @@ internal class KeystoreRequestKey(private val alias: String = ALIAS) : RequestKe
 
     private fun keystore() = KeyStore.getInstance(KEYSTORE).apply { load(null) }
 
-    /** A failing keystore signs nothing: the server then refuses, and the app asks for a new sign-in with a new key. */
-    override fun sign(message: ByteArray): ByteArray? = try {
-        val key = cached ?: (keystore().getKey(alias, null) as? PrivateKey)?.also { cached = it }
-        key?.let {
+    /**
+     * Null only without a key (an access that never bound one). A key that fails throws: sent unsigned, the request
+     * would leave the device without proof, so an unreadable key ends the access and a busy Keystore means „later“.
+     */
+    override fun sign(message: ByteArray): ByteArray? {
+        val key = try {
+            cached ?: (keystore().getKey(alias, null) as? PrivateKey)?.also { cached = it }
+        } catch (e: UnrecoverableKeyException) {
+            throw SigningFailed(permanent = true, e)
+        } catch (e: GeneralSecurityException) {
+            throw SigningFailed(permanent = false, e)
+        } catch (e: ProviderException) {
+            throw SigningFailed(permanent = false, e)
+        } ?: return null
+        return try {
             Signature.getInstance(SCHEME).run {
-                initSign(it)
+                initSign(key)
                 update(message)
                 sign()
             }
+        } catch (e: InvalidKeyException) {
+            cached = null
+            throw SigningFailed(permanent = true, e)
+        } catch (e: GeneralSecurityException) {
+            throw SigningFailed(permanent = false, e)
+        } catch (e: ProviderException) {
+            throw SigningFailed(permanent = false, e)
         }
-    } catch (_: GeneralSecurityException) {
-        null
-    } catch (_: ProviderException) {
-        null
     }
 
     override fun createWithAttestation(challenge: ByteArray): List<ByteArray> {

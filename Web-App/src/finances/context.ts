@@ -17,8 +17,8 @@ import * as setValueOf from './repository/setValue';
 import * as exchangeRates from './repository/exchangeRates';
 import type { SettingsServices } from '../settings';
 import type { HouseholdServices } from '../household';
-import type { CatalogServices } from '../catalog';
-import type { JobsServices } from '../jobQueue';
+import type { CatalogServices, BricklinkServices } from '../catalog';
+import type { JobsServices, JobStateServices } from '../jobQueue';
 import type { ExternalSourcesServices } from '../externalSources';
 import type { Clock } from '../infra/clock';
 
@@ -31,8 +31,10 @@ export interface FinancesDependencies {
   db: Db;
   settings: SettingsServices;
   jobQueue: JobsServices;
+  jobState: JobStateServices;
   household: HouseholdServices;
   catalog: CatalogServices;
+  bricklink: BricklinkServices;
   externalSources: ExternalSourcesServices;
   compartments: Compartments;
   mail: MailServices;
@@ -47,8 +49,7 @@ const holdingAccess = (db: Db, readModel: FinancesReadModelFor) => ({
     catalogFeatures: bound(db)(valuation.catalogFeatures),
   },
   profitLoss: {
-    latestMarketPrices: bound(db)(profitLoss.latestMarketPrices),
-    lastMarketPricesFromHistory: bound(db)(profitLoss.lastMarketPricesFromHistory),
+    marketPricesNowAndFirst: bound(db)(profitLoss.marketPricesNowAndFirst),
   },
   marketPrices: {
     setPriceFromCache: bound(db)(marketPrices.setPriceFromCache),

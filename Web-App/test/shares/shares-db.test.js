@@ -13,7 +13,7 @@
  *      limited …” (the sixth request is 200)
  *   D  in src/shares/rules.ts CODE_ATTEMPTS = 1000 → red: “… five wrong codes end the code” (the right
  *      code still opens)
- *   E  in src/shares/views.ts guestFinances() returning purchase prices regardless of the toggle →
+ *   E  in src/shares/views/views.ts guestFinances() returning purchase prices regardless of the toggle →
  *      red: “purchase prices only when allowed”
  *   F  in src/shares/http/guestGuard.ts the view check removed → red: “a view the share does not
  *      hold is 403 …”
@@ -32,7 +32,7 @@
  *      red: the same test (a plain secret as cookie opens)
  *   M  guestCredential() without decryptCookie() → red: “the guest opens the link …” and the same
  *      test (the encrypted cookie opens nothing)
- *   N  (13.12.2026) in src/shares/views.ts guestSetPriceHistory() keeping the purchase points without
+ *   N  (13.12.2026) in src/shares/views/views.ts guestSetPriceHistory() keeping the purchase points without
  *      the toggle → red: “the detail reads: …” (the purchase point stays)
  *   O  guestSet() returning the purchase price regardless of the toggle → red: the same test
  *   P  in routes/api/shareGuest.ts the part detail behind guest() without its view → red: the same test

@@ -14,6 +14,7 @@ export function createAccountAdmin(a: AccountDependencies, inspect?: Inspect<Acc
       passwordByAdmin: bound(k)(adminActions.passwordByAdmin),
       factorByAdmin: bound(k)(adminActions.factorByAdmin),
       cancelTakeovers: bound(k)(adminActions.cancelTakeovers),
+      withdrawAnnouncements: bound(k)(adminActions.withdrawAnnouncements),
       rememberAdminAction: bound(k)(rememberAdminAction),
       managementLog: bound(k)(managementLog),
     }),

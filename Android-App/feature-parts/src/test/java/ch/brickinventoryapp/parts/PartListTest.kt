@@ -1,8 +1,8 @@
 package ch.brickinventoryapp.parts
 
 import ch.brickinventoryapp.data.testing.PathServer
-import ch.brickinventoryapp.data.testing.testPartsRepository
-import ch.brickinventoryapp.data.testing.testSetCatalogRepository
+import ch.brickinventoryapp.datacollection.testing.testSetCatalogRepository
+import ch.brickinventoryapp.dataparts.testing.testPartsRepository
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.parts.ui.PartList
 import ch.brickinventoryapp.state.testing.TestServices

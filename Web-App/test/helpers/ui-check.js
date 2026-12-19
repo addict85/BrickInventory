@@ -55,6 +55,8 @@
  *   V  .info-note back to color:var(--b600) → classic, both devices, light: “Sicht shares” (axe
  *      color-contrast 4.24:1 on #shares-mail-missing)
  *   W  'trash' taken out of VIEW_ROUTES → every file red: “every route is measured” (["trash"])
+ *   X  (18.12.2026, to be seen red in the next run) the <label for="parts-color"> in the filter panel
+ *      removed → “Teile-Filter mit Chip” red (axe select-name: the select lost its aria-label with the move)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -146,6 +148,26 @@ const VIEWS = [
     ],
   ],
   ['Set-Detail', [switchTab('gallery'), klick('#gallery [data-click="openModal"]')]],
+  // The folded parts of the set detail opened: price alert and „Weitere Aktionen“ with deleting.
+  [
+    'Set-Detail aufgeklappt',
+    [
+      switchTab('gallery'),
+      klick('#gallery [data-click="openModal"]'),
+      `(() => { document.getElementById('m-alert-fold').open = true;
+      document.querySelector('#set-modal details.more-menu').open = true; return true; })()`,
+    ],
+  ],
+  // The labelled filter panel with an active colour as a chip below the bar.
+  [
+    'Teile-Filter mit Chip',
+    [
+      switchTab('parts'),
+      klick('.parts-filter-bar .filter-button'),
+      `(() => { const s = document.getElementById('parts-color'); const o = [...s.options].find(x => x.value);
+      if (o) { s.value = o.value; s.dispatchEvent(new Event('change', { bubbles: true })); } return true; })()`,
+    ],
+  ],
   [
     'Kaufpreise',
     [switchTab('gallery'), klick('#gallery [data-click="openModal"]'), klick('#set-modal [data-click="openAcqModal"]')],

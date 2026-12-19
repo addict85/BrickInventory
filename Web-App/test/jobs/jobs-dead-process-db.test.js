@@ -23,7 +23,7 @@ const db = testData();
 
 test('jobs of dead job processes', { concurrency: 1 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;
-  const proc = _req('src/jobQueue/process.js');
+  const proc = _req('src/jobQueue/state/process.js');
   const { LOCKS } = _req('src/infra/lockNamespaces.js');
   const alive = await db.pool.connect();
   t.after(async () => {

@@ -36,7 +36,7 @@ https-Adresse eintragen).
 
 | Weg | Was passiert |
 | --- | --- |
-| QR-Code mit `fp` | Der Fingerabdruck (SHA-256 des öffentlichen Schlüssels der Caddy-Wurzel) gilt schon für die erste Anfrage, gespeichert wird er erst nach gelungener Anmeldung. Ein Code kann von jedem stammen: Ohne Abtippen gilt er nur, wenn er auf eine System-Wurzel zeigt (deren Kette ohnehin öffentlich gültig sein muss) oder dem schon bestätigten Pin entspricht. Sonst verlangt der Dialog die letzten 32 Hex-Zeichen (128 Bit) aus der Webapp (Einstellungen → Server-Zertifikat), beim ersten Einrichten wie bei einem abweichenden Pin. |
+| QR-Code mit `fp` | Der Fingerabdruck (SHA-256 des öffentlichen Schlüssels der Caddy-Wurzel) gilt schon für die erste Anfrage, gespeichert wird er erst nach gelungener Anmeldung. Ein Code kann von jedem stammen: Ohne Abtippen gilt er nur, wenn er auf eine System-Wurzel zeigt (deren Kette ohnehin öffentlich gültig sein muss) oder dem schon bestätigten Pin entspricht. Sonst verlangt der Dialog einen Vergleich mit der Webapp, beim ersten Einrichten wie bei einem abweichenden Pin: Die App zieht nach dem Scan eine sechsstellige Zufallszahl (`CompareCode.nonce`), man tippt sie in der Webapp unter dem QR-Code ein, die Webapp zeigt den Vergleichscode `SHA-256("brickinventory-compare:v1:" + fp + ":" + Zahl)` → 6 Ziffern (`shared/pairing-compare-code.json`), die App zeigt ihren aus dem `fp` des Codes, „Stimmt überein“ bestätigt. Weil die Zahl erst nach dem Scan entsteht, hat ein untergeschobener Code seinen Schlüssel schon festgelegt: Er trifft den Code der Webapp mit 10⁻⁶ je Versuch; vorab gerechnete Schlüssel heben das höchstens in die Grössenordnung 10⁻⁵, auch wer den Bildschirm der Webapp sieht, gewinnt nichts. Restrisiko: Wer „Stimmt überein“ ohne Hinsehen tippt, prüft nichts — wie bei jedem Kurzvergleich. Die letzten 32 Hex-Zeichen (128 Bit) aus der Webapp (Einstellungen → Server-Zertifikat) bleiben hinter „Stattdessen den Prüfcode abtippen“. |
 | QR-Code mit `leaf` | Neuere Webapps nennen zusätzlich den Schlüssel des Server-Zertifikats. Solange der Code gehalten wird, muss der Server genau diesen Schlüssel zeigen, sonst geht nichts hinaus und der Dialog „Der Server passt nicht zum QR-Code“ lässt sich nicht bestätigen. Passt er und ist die Kette öffentlich gültig (erster Kontakt oder neuer Schlüssel unter einer System-Wurzel), beantwortet der Code die Frage selbst (`QrPinRules.afterCertificateQuestion` → `confirmByLeaf`, derselbe Vergleich wie ein Scan im Dialog), ohne zweiten Scan und ohne Abtippen. Wurzel und Blatt werden dabei nur gehalten (`HeldPins`) und erst nach bestätigter Kopplung und dem Ja zum Konto gespeichert; scheitert oder endet die Kopplung vorher, bleibt nichts zurück. Unter einer unbekannten oder Nutzer-CA, oder wenn schon ein anderer Pin gilt, beantwortet `leaf` nichts: Ein Code kann von jedem stammen, der Dialog verlangt wie bei `fp` das Abtippen. Codes ohne `leaf` (ältere Server) und unbekannte Felder liest die App wie bisher. |
 | Adresse von Hand | Beim ersten Kontakt bricht der Handshake ab, bevor etwas gesendet wird. Ein Dialog zeigt den Fingerabdruck in derselben Schreibweise wie die Webapp unter Einstellungen → Server-Zertifikat (`AB:CD:…`): bei einer Kette, die das System kennt (öffentliche CA), den der Wurzel aus dem System-Speicher, sonst den des obersten Zertifikats der Kette. Gespeichert wird er erst, wenn der Fingerabdruck abgeschrieben ist (Zertifikatdetails des Browsers am Rechner, oberstes Zertifikat) oder ein QR-Code der Webapp passt: der Zertifikat-Code über den ganzen Fingerabdruck, der Anmelde-Code unter Mehr → Android-App über sein `leaf` (alle 32 Bytes gegen das gezeigte Blatt, auch unter öffentlicher CA). Der Scan ist im Dialog der Hauptweg, Abtippen steht hinter „Ohne QR-Code“ — auf allen Android-Versionen: Dass das System Certificate Transparency auch auf dem eigenen TrustManager-Pfad der App durchsetzt, ist nicht belegt, ein Tipp genügt darum nie. |
 | Zertifikat später anders | Passt keine Kette mehr zum gespeicherten Fingerabdruck, geht nichts hinaus. Der Dialog zeigt den bisherigen und den neuen Fingerabdruck; übernommen wird nur, wenn man mindestens die letzten 32 Hex-Zeichen des neuen aus einer zweiten Quelle abschreibt (Webapp oder Zertifikatdetails des Browsers) — oder per neuem QR-Code. |
@@ -81,7 +81,10 @@ Methode, Pfad mit Abfrage, Zeit, Nonce, SHA-256 des gesendeten Rumpfs (auch Mult
 nichts, auch nicht zum Tauschen. TEE statt StrongBox, weil jede Anfrage signiert wird; ohne Entsperr-Bedingung,
 weil Ausgang, Widget und Preisalarm auch bei gesperrtem Gerät senden. Abmelden löscht den Schlüssel. Zugänge aus
 älteren App-Fassungen bleiben ungebunden, bis zur nächsten Anmeldung (`docs/SICHERHEIT.md`, „Gerätegebundene
-App-Tokens“).
+App-Tokens“). Ohne Signatur geht nur eine Anfrage hinaus, wenn es keinen Schlüssel gibt: Wirft der vorhandene
+Schlüssel (`SigningFailed`), bleibt die Anfrage auf dem Gerät. Ein unlesbarer oder ungültiger Schlüssel beendet
+den Zugang mit derselben Antwort, die der Server gäbe (401 `request_proof_required`, `keyLost`), und die App bittet
+um eine neue Anmeldung; ein beschäftigter Keystore zählt wie ein Netzfehler, der Ausgang versucht es später.
 
 **Logcat.** Die App schreibt nur über `core-log/src/main/java/ch/brickinventoryapp/log/AppLog.kt`, und das nur im
 Debug-Build; dort zeigt der Netzmitschnitt Anfrage- und Statuszeile, nie Rümpfe,
@@ -198,8 +201,8 @@ Begründung und Stand: `docs/SICHERHEIT.md`, „Android: Resilienz“.
 
 **App-Sperre:** ein Sichtschutz der Oberfläche, keine Verschlüsselung. Sie
 verdeckt die App nach der gewählten Zeit im Hintergrund; Hintergrundarbeit läuft
-weiter, die Daten schützt der Keystore (siehe „Daten auf dem Gerät“). Kein
-Schlüssel hängt an ihr: Token, Ablage und Datenbank öffnen sich mit der
+weiter, die Daten schützt der Keystore (siehe „Daten auf dem Gerät“). Ohne strenge Sperre hängt kein
+Schlüssel an ihr: Token, Ablage und Datenbank öffnen sich mit der
 Displaysperre des Geräts (`setUnlockedDeviceRequired`). Wer das entsperrte Gerät
 in der Hand hat, sieht hinter der App-Sperre nichts, doch Code mit der UID der App
 liest die Daten trotzdem; ohne Displaysperre schützt nur noch die Oberfläche. Das
@@ -209,26 +212,25 @@ Widget verdeckt seine Beträge, sobald die Sperre greifen kann
 HMAC-Siegel aus dem Keystore (`AppLockStore`). Wer die Datei auf „entsperrt“ oder „aus“
 ändert, bricht das Siegel, und die App startet gesperrt.
 
-**Strenge Sperre (Entwurf, nicht umgesetzt):** ein wählbarer Modus, in dem die App-Sperre
-auch die Daten sperrt. Der SQLCipher-Schlüssel des Bestands läge zusätzlich unter einem
+**Strenge Sperre (wählbar, Standard aus):** Einstellungen → „Auch die Daten sperren“. Der
+Ablage-Schlüssel (SQLCipher-Bestand, verschlüsselte Dateien) liegt dann zusätzlich unter einem
 Keystore-Schlüssel mit `setUserAuthenticationRequired(true)` und
-`setUserAuthenticationParameters(<Sperrzeit>, BIOMETRIC_STRONG or DEVICE_CREDENTIAL)`;
-erst das Entsperren der App gäbe ihn frei. Folgen, die vor einer Umsetzung zu lösen sind:
+`setUserAuthenticationParameters(60 s, BIOMETRIC_STRONG or DEVICE_CREDENTIAL)` (`StrictLock`,
+`StrictVault`, Präfix `s1:` in `ablage.schluessel`). Folgen:
 
-- Der Ausgang (`OutboxWorker`), der Preisalarm und das Widget laufen ohne Nutzer; im
-  strengen Modus warten sie bis zum nächsten Entsperren der App, der Ausgang mit
-  `Result.retry()` wie heute bei gesperrtem Gerät (`outboxResult`).
-- Die Datenbank öffnet heute beim Start und nach dem Entsperren des Geräts
-  (`LaterOpened`); sie müsste zusätzlich am Entsperren der App hängen, und jeder Zugriff
-  vorher als „gesperrt“ gelten statt als Fehler.
-- Ein neuer Fingerabdruck macht den Schlüssel ungültig
-  (`KeyPermanentlyInvalidatedException`). Der Bestand ist ein Spiegel des Servers: Die App
-  würfe ihn weg und lüde neu; nur der Ausgang ginge verloren, darum vorher leeren oder
-  den Wechsel verweigern, solange er Einträge hat.
-- Einschalten und Ausschalten schlüsseln den Datenbankschlüssel um (umhüllen, nicht die
-  Datenbank neu verschlüsseln) und brauchen ein Entsperren.
+- Geht die App in den Hintergrund, verwirft sie die Schlüssel im Speicher und schliesst die Datenbank
+  (`LockWipe`). Wieder öffnen geht nur innerhalb von 60 s nach einer Authentisierung (App-Sperre oder
+  Entsperren des Geräts); sonst sperrt die App beim Zurückkommen sofort (`AppLock.lockNow`).
+- Ausgang (`OutboxWorker`) und Widget warten mit `Result.retry()`: `DeviceLock` meldet „gesperrt“, solange
+  der strenge Schlüssel nichts freigibt; die Datenbank wirft `StockLocked`, Flows warten auf das Tor.
+  Der Preisalarm braucht nur das Token und läuft weiter.
+- Kein Verfall bei neuem Fingerabdruck (`setInvalidatedByBiometricEnrollment(false)`): Wer einen Finger
+  hinzufügt, hat die Displaysperre schon eingegeben, und ein ungültiger Schlüssel würfe den Ausgang weg.
+- Ein- und Ausschalten fragen Fingerabdruck oder Displaysperre und schlüsseln nur den Ablage-Schlüssel
+  um (`StoreKey.rewrap`); die Datenbank wird nicht neu verschlüsselt. Misslingt das, bleibt der alte Modus.
+- Das Löschen der Moduldatei schwächt nichts: Eine `s1:`-Hülle lässt sich nur mit Authentisierung öffnen.
 
-Bis dahin gilt der Absatz oben: Die App-Sperre schützt die Anzeige, die Displaysperre die Daten.
+Ohne strenge Sperre gilt der Absatz oben: Die App-Sperre schützt die Anzeige, die Displaysperre die Daten.
 
 **Gerätesperre:** Geht der Bildschirm bei gesicherter Displaysperre aus, verwirft die App
 ihre Verweise auf den Schlüssel der lokalen Ablagen, das Token, die entschlüsselten

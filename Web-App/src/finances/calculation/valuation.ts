@@ -9,7 +9,7 @@ import { marketPriceFrom } from '../../catalog';
 import { resolveImageLocal, proxyImageUrl } from '../../images';
 import { valueSet, valueAcquisitionRows, weightedPurchase, pnlPct as calcPnlPct, pnlPercent } from '../setValue';
 import { withVersion } from '../../contract/setNumber';
-import { DEFAULT_PRICE_CONDITION, setPriceFromStock, priceTtlHours, type Scope, type PriceData } from './prices';
+import { DEFAULT_PRICE_CONDITION, setPriceFromStock, type Scope, type PriceData } from './prices';
 import { countFlagged } from './queries';
 import { NO_COLOR, conditionOf } from '../../contract/input';
 import { toCents, inTenThousandths, rowValue } from '../../contract/money';
@@ -55,9 +55,10 @@ export async function rememberPricesForAccountBefore(
 ): Promise<number> {
   if (!item.length) return 0;
   if (guestReading()) return item.length;
-  await rememberPricesBefore(k, { user_id: viewerId, currency, items: item.slice(0, PRICE_ITEM_AT_MOST) }).catch(
-    logAndContinue('valuation:queue-prices'),
-  );
+  const report = (t: FinancesContext) =>
+    rememberPricesBefore(t, { user_id: viewerId, currency, items: item.slice(0, PRICE_ITEM_AT_MOST) });
+  // Inside the request's read transaction behind a savepoint: a failed report must not spoil the reads.
+  await (k.db.inTransaction() ? k.transact(report) : report(k)).catch(logAndContinue('valuation:queue-prices'));
   return item.length;
 }
 
@@ -171,11 +172,13 @@ export async function valueSets(kx: FinancesContext, viewerId: number, idsChoice
   // viewerId determines the settings, ids the calculated data: with the
   // filter "sub-accounts" the asking account is missing from ids.
   const uids = await kx.household.scopeFrom(idsChoice);
-  const [currency, ttl, guideType] = await Promise.all([
-    kx.settings.userValue(viewerId, 'currency', DEFAULT_CURRENCY),
-    priceTtlHours(kx),
-    kx.settings.userValue(viewerId, 'price_guide_type', 'sold'),
-  ]);
+  const read = await kx.settings.userValues(
+    viewerId,
+    { currency: DEFAULT_CURRENCY, price_guide_type: 'sold', language: 'de' },
+    ['price_cache_ttl'],
+  );
+  const { currency, price_guide_type: guideType, language } = read.user;
+  const ttl = read.global.price_cache_ttl;
   const header = {
     currency,
     condition: DEFAULT_PRICE_CONDITION,
@@ -206,10 +209,7 @@ export async function valueSets(kx: FinancesContext, viewerId: number, idsChoice
   // Without BrickLink access the job can fetch nothing: that is then shown on the row.
   const withoutAccess = (await kx.settings.globalValue('bricklink_consumer_key'))
     ? null
-    : errorText(
-        'no_bricklink_access',
-        (await kx.settings.userValue(viewerId, 'language', 'de')) === 'en' ? 'en' : 'de',
-      );
+    : errorText('no_bricklink_access', language === 'en' ? 'en' : 'de');
   const situation: ValuationState = {
     ttl,
     now: kx.clock.now(),

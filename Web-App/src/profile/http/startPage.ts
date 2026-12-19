@@ -1,22 +1,24 @@
 import type { Request, Response } from 'express';
 import { reportError } from '../../infra/error';
-import { PUBLIC_DIR } from '../../infra/appPaths';
+import { WEB_DIR } from '../../infra/appPaths';
 import type { ProfileServices } from '../area';
 
 /** Renderer instead of sendFile, or the assets would go out without a stamp. If
  * rendering fails, the file goes out unchanged; js/theme-boot.js takes over. */
 export async function sendStartPage(
   profile: ProfileServices,
-  res: Pick<Response, 'type' | 'sendFile'>,
+  res: Pick<Response, 'type' | 'sendFile' | 'getHeader' | 'set'>,
   userId?: number,
 ): Promise<void> {
+  // The page names the assets by their content hash: it must be asked again, or a deploy stays unseen.
+  if (!res.getHeader('Cache-Control')) res.set('Cache-Control', 'no-cache');
   await profile.startPageHtml(userId).then(
     html => {
       res.type('html').send(html);
     },
     (e: unknown) => {
       reportError('start-page:render', e);
-      res.sendFile('index.html', { root: PUBLIC_DIR });
+      res.sendFile('index.html', { root: WEB_DIR });
     },
   );
 }

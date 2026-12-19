@@ -154,7 +154,6 @@
     /* The full build (with commit) for problem reports; the login page shows only a release number. */
     .more-version{grid-column:1/-1;text-align:left;margin-top:0}
     .more-version:empty{display:none}
-    .login-release:has(> [data-release]:empty){display:none}
     .more-group{background:var(--sur);border:1px solid var(--bdr);border-radius:var(--rad,12px);
                 padding:.35rem;margin:0}
     .more-title{color:var(--mut);font-size:var(--fs-1);font-weight:700;text-transform:uppercase;letter-spacing:.04em;
@@ -724,6 +723,7 @@
     .m-section{margin-top:1rem;border-top:1px solid var(--bdr);padding-top:.25rem}
     .m-section-title{display:flex;align-items:center;gap:.4rem;min-height:44px;cursor:pointer;font-size:var(--fs-3);font-weight:700;color:var(--txt)}
     .m-section-title::before{content:"";width:.5rem;height:.5rem;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s;flex:none}
+    .m-alert-fold > summary{display:flex;align-items:center;gap:.35rem;min-height:32px;cursor:pointer;font-weight:600}
     .m-section[open]>.m-section-title::before{transform:rotate(45deg)}
     .m-section-title::-webkit-details-marker{display:none}
     .ii{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;padding:4px 6px 4px 10px;background:var(--s50);border:1px solid var(--bdr);border-radius:7px;margin-bottom:5px;font-size:var(--fs-2)}
@@ -1712,6 +1712,17 @@ input.alert-field[inputmode=decimal]{width:7.5em}
 .filter-number[hidden]{display:none}
 .filter-bar > .filter-button{position:relative}
 .filter-bar > .filter-button > .filter-number{position:absolute;top:-6px;right:-6px}
+.parts-filter-bar > .filter-button{display:inline-flex;align-items:center;gap:6px}
+.filter-more{display:flex;flex-wrap:wrap;gap:.5rem 1rem;margin:-.25rem 0 .75rem}
+.filter-more .filter-field{margin:0;min-width:12rem}
+.filter-field:has(> select[hidden]){display:none}
+.first-steps{max-width:32rem;margin:0 auto 1.5rem;padding:1rem 1.25rem;border:1px solid var(--bdr);border-radius:12px;background:var(--sur)}
+.first-steps-title{margin:0 0 .5rem;font-size:var(--fs-3)}
+.first-steps-list{margin:0;padding-left:1.25rem;display:grid;gap:.5rem}
+.first-step-done{color:var(--mut)}
+.first-step-mark{display:inline-flex;vertical-align:middle;margin-right:.35rem;color:var(--b600)}
+.filter-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 .75rem}
+.filter-chip{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:2px 10px;border:1px solid var(--b600);border-radius:999px;background:var(--b50);color:var(--b700);font-size:var(--fs-1)}
 /* minmax(0, …): with large text the columns shrink and the button wraps instead of shifting the page
    sideways (WCAG 1.4.10). */
 .household-list{list-style:none;padding:0;margin:.4rem 0 0;display:grid;grid-template-columns:minmax(0,max-content) minmax(0,max-content);align-items:center;column-gap:.6rem;row-gap:.4rem}

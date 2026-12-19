@@ -1,7 +1,7 @@
 // Layer and import rules of the server and the UI (npm run deps). A dependency that breaks one is
 // rejected here instead of by a regex in a test; docs/architecture.md describes the layers.
 const path = require('node:path');
-const { LEVELS, FINANCE_LAYERS, ACCOUNT_LAYERS, ACCOUNT_KERNEL } = require('./scripts/checks/layers');
+const { LEVELS, FINANCE_LAYERS, ACCOUNT_LAYERS, ACCOUNT_KERNEL, SUB_AREAS } = require('./scripts/checks/layers');
 
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const areaPath = a => (a.endsWith('.ts') ? `^${esc(a)}$` : `^${esc(a)}/`);
@@ -72,11 +72,52 @@ const accountRules = [
   },
 ];
 
+/** The sub-areas of SUB_AREAS (besides account): `src/<area>/<sub>/`, and every file in one but its index.ts. */
+const SUB_AREA = `^src/(${Object.entries(SUB_AREAS)
+  .map(([area, subs]) => `${esc(area.replace(/^src\//, ''))}/(${subs.join('|')})`)
+  .join('|')})/`;
+const SUB_AREA_INNER = `${SUB_AREA}(?!index\\.ts$)`;
+const WITH_SUB_AREAS = `^(src/(${Object.keys(SUB_AREAS)
+  .map(a => esc(a.replace(/^src\//, '')))
+  .join('|')}))/`;
+
+const subAreaRules = [
+  {
+    name: 'sub-area-only-via-index',
+    comment: 'A sub-area (SUB_AREAS) is reached through its index.ts; its file cut stays its own business.',
+    severity: 'error',
+    from: { pathNot: '^src/[^/]+/[^/]+/' },
+    to: { path: SUB_AREA_INNER },
+  },
+  {
+    name: 'sub-area-to-sibling-via-index',
+    comment: 'From another folder of the area (a sibling sub-area, repository/, http/) only through the index.ts.',
+    severity: 'error',
+    from: { path: '^(src/[^/]+/[^/]+)/' },
+    to: { path: SUB_AREA_INNER, pathNot: '^$1/' },
+  },
+  {
+    name: 'area-root-below-sub-areas',
+    comment: 'Sub-areas build on the root (context, repositories, shared services); only area.ts and index.ts assemble them.',
+    severity: 'error',
+    from: { path: WITH_SUB_AREAS, pathNot: `${SUB_AREA}|^src/[^/]+/(area|index)\\.ts$` },
+    to: { path: SUB_AREA },
+  },
+  {
+    name: 'sub-area-not-to-assembly',
+    comment: 'A sub-area never imports the area.ts or index.ts that assemble it; that would close a cycle.',
+    severity: 'error',
+    from: { path: `${WITH_SUB_AREAS}(${[...new Set(Object.values(SUB_AREAS).flat())].join('|')})/` },
+    to: { path: '^$1/(area|index)\\.ts$' },
+  },
+];
+
 const config = {
   forbidden: [
     ...levelRules,
     ...financeRules,
     ...accountRules,
+    ...subAreaRules,
     {
       name: 'i18n-is-data',
       comment: 'The message catalogs are text only; whatever decides lives in src/infra/errorTexts.ts above them.',
@@ -104,7 +145,7 @@ const config = {
       severity: 'error',
       from: {
         orphan: true,
-        // Loaded by index.html outside the bundle (docs/architecture.md, „Oberfläche“).
+        // Loaded by index.html outside the bundle (docs/frontend.md).
         pathNot: ['\\.d\\.ts$', '^public/js/(theme-boot|logviewer)\\.js$'],
       },
       to: {},

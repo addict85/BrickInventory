@@ -59,7 +59,7 @@ function measured(t) {
     return null;
   }
   const html = require('../helpers/sources').withoutHtmlComments(
-    fs.readFileSync(path.join(PUBLIC, 'index.html'), 'utf8'),
+    fs.readFileSync(path.join(PUBLIC, '..', 'dist', 'public', 'index.html'), 'utf8'),
   );
   const payload = html
     .slice(html.indexOf('<body'), html.lastIndexOf('</body>'))

@@ -31,8 +31,9 @@
 
 
       <!-- Search/filter/sorting — DELIBERATELY below the capture box instead of in … -->
-      <div class="filter-bar filter-row">
-          <button type="button" class="btn bs filter-button" data-click="toggleFilter" aria-expanded="false"><svg class="ico" aria-hidden="true"><use href="#i-filter"/></svg><span class="filter-text" data-i18n="common.filter">Filter</span><span class="vh only-phone" data-i18n="common.filter">Filter</span></button>
+      <!-- Colour, category and location behind „Filter (n)“ with visible labels; active ones as chips below. -->
+      <div class="filter-bar filter-row parts-filter-bar">
+          <button type="button" class="btn bs filter-button" data-click="toggleFilter" aria-expanded="false" aria-controls="parts-filter-more"><svg class="ico" aria-hidden="true"><use href="#i-filter"/></svg><span class="filter-text" data-i18n="common.filter">Filter</span><span class="vh only-phone" data-i18n="common.filter">Filter</span><span class="filter-number" id="parts-filter-number" hidden></span></button>
           <input class="search-field" type="text" id="parts-search" placeholder="Teile suchen…" data-i18n="parts.search" data-i18n-attr="placeholder" data-i18n-aria="parts.search_aria" aria-label="Teile suchen">
           <select class="w-auto" id="parts-spare" aria-label="Ersatzteile" data-i18n="parts.spare_label" data-i18n-attr="aria-label">
             <option value="" data-i18n="parts.filter.all">Alle Teile</option>
@@ -45,10 +46,6 @@
             <option value="quantity" data-i18n="parts.order.qty">Nach Anzahl</option>
           </select>
           <select id="scope-parts" class="scope-select" data-owner-only aria-label="Konten" data-i18n="household.scope_label" data-i18n-attr="aria-label" data-change="onScopeChange" data-arg="parts" hidden></select>
-          <!-- Location: the same shape as the account filter next to it. Stays … -->
-          <select id="storage-parts" class="scope-select" data-owner-only aria-label="Lagerort" data-i18n="detail.storage" data-i18n-attr="aria-label" data-change="onStorageChange" data-arg="parts" hidden></select>
-          <select class="w-auto max-240" id="parts-color" aria-label="Nach Farbe filtern" data-i18n="parts.filter.color" data-i18n-attr="aria-label" data-change="setColorFilter"></select>
-          <select class="w-auto max-240" id="parts-cat" aria-label="Nach Kategorie filtern" data-i18n="parts.filter.category" data-i18n-attr="aria-label" data-change="setCatFilter"></select>
           <!-- Value holder for the buttons next to it: the same view choice as for the sets. -->
           <select class="vh" tabindex="-1" aria-hidden="true" id="parts-view" aria-label="Ansicht" data-i18n="parts.view_label" data-i18n-attr="aria-label">
             <option value="grid" data-i18n="parts.view.grid">Karten</option>
@@ -59,6 +56,13 @@
             <button type="button" class="vb" aria-pressed="false" data-click="chooseView" data-arg="parts-view" data-arg2="table" aria-label="Tabelle" data-i18n="parts.view.table" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button>
           </div>
       </div>
+      <div class="filter-more" id="parts-filter-more" hidden>
+          <div class="fg filter-field"><label for="parts-color" data-i18n="col.color">Farbe</label><select class="max-240" id="parts-color" data-change="setColorFilter"></select></div>
+          <div class="fg filter-field"><label for="parts-cat" data-i18n="col.category">Kategorie</label><select class="max-240" id="parts-cat" data-change="setCatFilter"></select></div>
+          <!-- Location: the same shape as the account filter in the bar. -->
+          <div class="fg filter-field"><label for="storage-parts" data-i18n="detail.storage">Lagerort</label><select id="storage-parts" class="scope-select" data-owner-only data-change="onStorageChange" data-arg="parts" hidden></select></div>
+      </div>
+      <div class="filter-chips" id="parts-filter-chips" role="group" aria-label="Aktive Filter" data-i18n="parts.filter.active" data-i18n-attr="aria-label" hidden></div>
 
       <!-- The manually captured parts stand BELOW the filter bar … -->
       <section class="parts-group group-manual" id="manual-parts-box" aria-labelledby="manual-parts-title" hidden>

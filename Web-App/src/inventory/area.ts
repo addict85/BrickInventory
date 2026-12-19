@@ -6,18 +6,28 @@ import * as sharedService from './shared';
 import * as content from './content';
 import * as metricsService from './metrics';
 import * as manualQuantity from './manualQuantity';
-import * as trashService from './trash';
 import * as purchasePriceBackfill from './purchasePriceBackfill';
-import * as storageRights from './storageLocationRights';
-import * as locationService from './storageLocation';
-import * as setStorage from './setStorageLocation';
+import { createStorageLocations } from './storage';
+import { createInventoryTrash } from './trash';
 import { writePaths } from './writePaths';
 import * as renumber from './repository/renumber';
 import { access, type InventoryDependencies, type InventoryContext } from './context';
 
 export type { InventoryDependencies, InventoryContext } from './context';
 
-export function createInventory(a: InventoryDependencies, inspect?: Inspect<InventoryContext>) {
+/** One callback per facade name, so a test can look into each facade's context. */
+type InspectFacade = (facade: string) => Inspect<InventoryContext> | undefined;
+
+/** Holdings, purchases and write paths; storage locations and the trash are facades of their own. */
+export function createInventory(a: InventoryDependencies, inspect?: InspectFacade) {
+  return {
+    inventory: createInventoryCore(a, inspect?.('inventory')),
+    storageLocations: createStorageLocations(a, inspect?.('storageLocations')),
+    inventoryTrash: createInventoryTrash(a, inspect?.('inventoryTrash')),
+  };
+}
+
+function createInventoryCore(a: InventoryDependencies, inspect?: Inspect<InventoryContext>) {
   return buildArea(
     a,
     (db: Db) => access(db, a.readContract),
@@ -48,32 +58,13 @@ export function createInventory(a: InventoryDependencies, inspect?: Inspect<Inve
       inventoryMetrics: bound(k)(metricsService.getStats),
       quantityMarketPrice: bound(k)(manualQuantity.quantityMarketPrice),
       adjustManualQuantity: bound(k)(manualQuantity.adjustManualQuantity),
-      putInTrash: bound(k)(trashService.putInTrash),
-      putPurchasesInTrash: bound(k)(trashService.putPurchasesInTrash),
-      listTrash: bound(k)(trashService.listTrash),
-      restore: bound(k)(trashService.restore),
-      deleteFinal: bound(k)(trashService.deleteFinal),
-      emptyTrash: bound(k)(trashService.emptyTrash),
-      cleanTrashOn: bound(k)(trashService.cleanTrashOn),
       backfillPurchasePrices: bound(k)(purchasePriceBackfill.run),
-      locationService: {
-        renameStorage: bound(k)(locationService.renameStorage),
-        storages: bound(k)(locationService.storages),
-        createStorage: bound(k)(locationService.createStorage),
-        deleteStorage: bound(k)(locationService.deleteStorage),
-        locationForNewEntry: bound(k)(locationService.locationForNewEntry),
-        defaultOf: bound(k)(locationService.defaultOf),
-        setLocation: bound(k)(setStorage.setLocation),
-      },
-
       ...writePaths(k),
-
-      setDefault: bound(k)(storageRights.setDefault),
-      storageWriteAccount: bound(k)(storageRights.storageWriteAccount),
-      locationsFor: bound(k)(storageRights.locationsFor),
     }),
     inspect,
   );
 }
 
-export type InventoryServices = ReturnType<typeof createInventory>;
+export type InventoryServices = ReturnType<typeof createInventory>['inventory'];
+export type { StorageLocationsServices } from './storage';
+export type { InventoryTrashServices } from './trash';

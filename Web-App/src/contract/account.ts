@@ -11,9 +11,11 @@ import {
   SecondFactorSetup,
   SecondFactorState,
 } from './accountFactors';
+import { QrCompareCode, QrPairingState, QrToken } from './accountQr';
 
 // The factor schemas live apart, as the guest's value tables do in sharesFinances.ts.
 export * from './accountFactors';
+export * from './accountQr';
 
 export const AppToken = z.looseObject({
   token_id: z.string(),
@@ -175,6 +177,8 @@ export const AccountInList = z.looseObject({
   ),
 });
 export const AccountList = z.looseObject({ success: z.literal(true), users: z.array(AccountInList) });
+/** How many of the caller's own announcements on the account were taken back (0: none of theirs). */
+export const Withdrawn = z.looseObject({ success: z.literal(true), withdrawn: whole });
 export const AccountActive = z.looseObject({
   success: z.literal(true),
   is_active: z.boolean(),
@@ -187,17 +191,6 @@ export const TokenCreated = z.looseObject({
   label: z.string().nullable(),
   never_expires: z.boolean(),
   token_info: TokenDetails.nullable(),
-});
-export const QrToken = z.looseObject({
-  success: z.literal(true),
-  token: z.string(),
-  pairing: whole,
-  expires_in: whole,
-  url: z.string(),
-  token_days: whole.nullable(),
-  fp: z.string().optional(),
-  cert_sha256: z.string().optional(),
-  leaf: z.string().optional(),
 });
 /** Like the password login: with `mit_token` (app) the token comes along too. */
 export const PasskeyLogin = LoginResponse.extend({
@@ -232,12 +225,7 @@ export const QrPickup = LoginResponse.omit({ cookie_missing: true, request_key_b
   preview: z.literal(true).optional(),
   key_nonce: z.string().optional(),
 });
-export const QrPairingState = z.looseObject({
-  success: z.literal(true),
-  state: z.enum(['open', 'waiting', 'confirmed', 'collected', 'rejected', 'expired']),
-  device: z.string().nullable(),
-  ip_range: z.string().nullable(),
-});
+
 export const ProfileSaved = GenericResponse.extend({
   emailChanged: z.boolean().optional(),
   emailSent: z.boolean().optional(),
@@ -287,8 +275,17 @@ const ProfileChange = {
 };
 /** The app sends `password: null` along (ZweiterFaktorAnfrage); the route accepts no value. */
 const CodeOnly = z.strictObject({ code, password: z.null().optional() });
-const adminLegacyConfirmation = <F extends z.ZodRawShape = Record<never, z.ZodType>>(fields: F = {} as F) =>
-  legacyConfirmation(fields, 'admin_password');
+/** A writing step of the user management: web only, with a fresh proof (requireAdminStepUp). `admin_password`,
+ * because creating an account and setting a password already use `password` for the target's. */
+const adminStep = <R extends z.ZodType, F extends z.ZodRawShape = Record<never, z.ZodType>>(
+  response: R,
+  fields: F = {} as F,
+) => ({
+  access: 'admin' as const,
+  clients: CALLERS.webAdministration,
+  response,
+  ...stepUpProof(fields, 'admin_password'),
+});
 
 export const routes = {
   'GET /api/v2/auth/registration-status': { access: 'public', small: true, response: RegistrationStatusResponse },
@@ -330,6 +327,12 @@ export const routes = {
     clients: CALLERS.webQrPairing,
     response: Success,
     input: z.strictObject({ code: txt(20) }),
+  },
+  'POST /api/v2/auth/qr-pairing/:id/compare-code': {
+    access: 'login',
+    clients: CALLERS.webQrPairing,
+    response: QrCompareCode,
+    input: z.strictObject({ nonce: z.string().regex(/^\d{6}$/) }),
   },
   'POST /api/v2/auth/qr-pairing/:id/reject': {
     access: 'login',
@@ -412,54 +415,20 @@ export const routes = {
     secret: true,
   },
   'GET /api/v2/auth/users': { access: 'admin', clients: CALLERS.webAdministration, small: true, response: AccountList },
-  'POST /api/v2/auth/users': {
-    access: 'admin',
-    clients: CALLERS.webAdministration,
-    response: Success,
-    ...adminLegacyConfirmation({
-      is_admin: input.toggleOrNo('is_admin'),
-      isAdmin: input.toggleOrNo('isAdmin').meta({ deprecated: true, description: 'former name of is_admin' }),
-      username: z.string().max(64).optional(),
-      password: z.string().max(PASSWORD).optional(),
-    }),
-  },
-  'PUT /api/v2/auth/users/:id/admin': {
-    access: 'admin',
-    clients: CALLERS.webAdministration,
-    response: AdminRoute,
-    ...adminLegacyConfirmation({ is_admin: input.flag('is_admin') }),
-  },
-  'PUT /api/v2/auth/users/:id/active': {
-    access: 'admin',
-    clients: CALLERS.webAdministration,
-    response: AccountActive,
-    ...adminLegacyConfirmation({ is_active: input.flag('is_active') }),
-  },
-  'PUT /api/v2/auth/users/:id/approve': {
-    access: 'admin',
-    clients: CALLERS.webAdministration,
-    response: Success,
-    ...adminLegacyConfirmation(),
-  },
-  'PUT /api/v2/auth/users/:id/password': {
-    access: 'admin',
-    clients: CALLERS.webAdministration,
-    response: AdminRoute,
-    ...adminLegacyConfirmation({ password: z.string().max(PASSWORD).optional() }),
-  },
-  'DELETE /api/v2/auth/users/:id': {
-    access: 'admin',
-    clients: CALLERS.webAdministration,
-    response: AdminRoute,
-    ...adminLegacyConfirmation(),
-  },
+  'POST /api/v2/auth/users': adminStep(Success, {
+    is_admin: input.toggleOrNo('is_admin'),
+    isAdmin: input.toggleOrNo('isAdmin').meta({ deprecated: true, description: 'former name of is_admin' }),
+    username: z.string().max(64).optional(),
+    password: z.string().max(PASSWORD).optional(),
+  }),
+  'PUT /api/v2/auth/users/:id/admin': adminStep(AdminRoute, { is_admin: input.flag('is_admin') }),
+  'PUT /api/v2/auth/users/:id/active': adminStep(AccountActive, { is_active: input.flag('is_active') }),
+  'PUT /api/v2/auth/users/:id/approve': adminStep(Success),
+  'PUT /api/v2/auth/users/:id/password': adminStep(AdminRoute, { password: z.string().max(PASSWORD).optional() }),
+  'DELETE /api/v2/auth/users/:id': adminStep(AdminRoute),
+  'DELETE /api/v2/auth/users/:id/announced': adminStep(Withdrawn),
   'DELETE /api/v2/auth/account': { access: 'login', response: Success, ...stepUpProof() },
-  'DELETE /api/v2/auth/users/:id/second-factor': {
-    access: 'admin',
-    clients: CALLERS.webAdministration,
-    response: AdminRoute,
-    ...adminLegacyConfirmation(),
-  },
+  'DELETE /api/v2/auth/users/:id/second-factor': adminStep(AdminRoute),
   'POST /api/v2/auth/token-create': {
     access: 'login',
     clients: CALLERS.operator,

@@ -15,4 +15,4 @@ export {
 export { imgProxyFailures } from './imgProxyStats';
 export { rebrickableSetImage } from './setImages';
 export { createImages } from './area';
-export type { ImagesServices, ImageWorker } from './area';
+export type { ImagesServices, ImageMissesServices, ImageWorker } from './area';

@@ -18,7 +18,7 @@ internal annotation class ImageClient
 /** The client for server-sent events: without read timeout. */
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
-internal annotation class SseClient
+public annotation class SseClient
 
 /** The client of the token swap: like the API client, but without a rotation reason (RotationApi). */
 @Qualifier

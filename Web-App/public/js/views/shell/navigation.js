@@ -2,7 +2,7 @@
 import { registerTarget } from '../../core/targets.js';
 import { registerActions } from '../../core/registry.js';
 import { G, queryAll, queryOne, rollKind } from '../../generic/dom.js';
-import { lastImportAt } from '../../core/state.js';
+import { lastImportAt, loggedInAccount } from '../../core/state.js';
 import { loadTrash } from '../../components/trash.js';
 import { registerView, runView } from '../../core/view-hooks.js';
 import { reportView } from '../../generic/router.js';
@@ -157,6 +157,16 @@ const VIEWS = new Set([
   'app',
 ]);
 registerView('trash', { open: loadTrash });
+
+/** The release only for administrators, from /health: the page shell every visitor gets names none,
+ * so it cannot tell an attacker which known flaws to try. */
+async function showRelease() {
+  const out = document.querySelector('[data-build-version]');
+  if (!out || out.textContent || !loggedInAccount?.isAdmin) return;
+  const d = await api('GET', '/v2/health');
+  if (d?.release) out.textContent = `Version ${d.release}`;
+}
+registerView('more', { open: showRelease });
 
 /** Entries in "Mehr" and the user menu are links, so a new tab or window still works; a plain click
  * switches in place. @param {Event} [ev] @returns {boolean} whether this click is ours */

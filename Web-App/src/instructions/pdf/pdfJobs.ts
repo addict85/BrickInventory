@@ -35,7 +35,7 @@ const STATUS: Record<string, PdfJob['status']> = { pending: 'running', running: 
 
 /** Under row security and filtered by account: a foreign job is no job. */
 export async function readJob(k: InstructionsContext, id: string, uid: number): Promise<PdfJob | null> {
-  const row = await k.jobQueue.ownJob('pdf', pdfKey(id), uid);
+  const row = await k.jobTracking.ownJob('pdf', pdfKey(id), uid);
   const { missingImages, etaSeconds } = row?.progress ?? {};
   return row
     ? {
@@ -62,7 +62,7 @@ export async function finishedFile(k: InstructionsContext, id: string, uid: numb
  * the identifier comes from the request. */
 export async function deleteJob(k: InstructionsContext, id: string, uid: number): Promise<void> {
   const file = pdfFilePath(id);
-  if ((await k.jobQueue.deleteOwn('pdf', pdfKey(id), uid)) && file)
+  if ((await k.jobTracking.deleteOwn('pdf', pdfKey(id), uid)) && file)
     await fsp.unlink(file).catch(withoutMissingFile('pdf:delete-file'));
 }
 
@@ -76,7 +76,7 @@ export function newJobId(now: number): string {
 }
 
 export async function cleanOldPdfJobs(k: InstructionsContext) {
-  for (const key of await k.jobQueue.deleteEnded('pdf', PDF_JOB_TTL / 1000)) {
+  for (const key of await k.jobTracking.deleteEnded('pdf', PDF_JOB_TTL / 1000)) {
     const file = pdfFilePath(key.slice('pdf:'.length));
     if (file) await fsp.unlink(file).catch(withoutMissingFile('pdf:delete-file'));
   }
@@ -124,7 +124,7 @@ export async function startPdfJob(
   parts: PayloadInput<'pdf'>['parts'],
   language: Language,
 ): Promise<{ jobId: string } | { running: number }> {
-  const runningJobs = await k.jobQueue.countRunning('pdf', uid, PDF_JOB_TTL / 1000);
+  const runningJobs = await k.jobTracking.countRunning('pdf', uid, PDF_JOB_TTL / 1000);
   if (runningJobs >= MAX_JOBS_PER_USER) return { running: runningJobs };
   const jobId = newJobId(k.clock.now());
   // The client's image details do not go into the job: the images come from the catalog.

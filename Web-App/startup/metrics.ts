@@ -2,7 +2,7 @@
 import http, { type Server } from 'node:http';
 import type { Pool } from 'pg';
 import type { Db } from '../db/database';
-import type { JobsServices } from '../src/jobQueue';
+import type { JobAdminServices } from '../src/jobQueue';
 import { gauge, onCollect, renderMetrics } from '../src/infra/metrics';
 import { inSystemContext } from '../src/infra/accountContext';
 import { metricsAllowed } from '../src/http/metrics';
@@ -12,7 +12,7 @@ const poolConnections = gauge('db_pool_connections', 'Connections of each pool b
 const queue = gauge('jobs_queue', 'Jobs in the table by kind and status.');
 const heartbeat = gauge('jobs_heartbeat_age_seconds', 'Age of the job process heartbeat; absent without one.');
 
-export function registerCollectors(db: Pick<Db, 'pool' | 'systemPool' | 'systemWebPool'>, jobs: JobsServices) {
+export function registerCollectors(db: Pick<Db, 'pool' | 'systemPool' | 'systemWebPool'>, jobs: JobAdminServices) {
   // Without roles of their own the system pools are the same object: counted once.
   const pools = new Map<Pool, string>();
   for (const [name, p] of [

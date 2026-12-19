@@ -2,13 +2,13 @@
  * Every guest route of a share against the owner's data with marked values: storage location, account
  * and household names, a voucher, a price alert, purchase prices and purchase days. With and without the
  * owner's purchase prices, and for a share of one view only. What leaves is the projection
- * (src/shares/views.ts, viewsFinances.ts): no mark, no account or storage field, purchase figures null
+ * (src/shares/views/views.ts, viewsFinances.ts): no mark, no account or storage field, purchase figures null
  * without the owner's leave, 403 for a view the share leaves out, and no work queued for the owner.
  *
  * Counter-checks (measured 15.12.2026, each alone, then reverted):
- *   A  in src/shares/views.ts guestSetAcquisitions() without the check of showPurchasePrices → red:
+ *   A  in src/shares/views/views.ts guestSetAcquisitions() without the check of showPurchasePrices → red:
  *      “without purchase prices …” (the purchase day 2026-03-04 leaves)
- *   B  in src/shares/viewsFinances.ts valued() sending the purchase rows regardless → red: the same test
+ *   B  in src/shares/views/viewsFinances.ts valued() sending the purchase rows regardless → red: the same test
  *      (acquisitions in /finances/sets)
  *   C  in guestPartRow() the row spread in (`...p`) → red: “without …” and “with purchase prices …”
  *      (the part list's storage field)

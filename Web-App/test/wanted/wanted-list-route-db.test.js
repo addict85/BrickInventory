@@ -336,7 +336,7 @@ test('wanted list: preview and writing via the real address', { concurrency: 1 }
       'An open item is a remark, not an error — the same ' + 'grouping as for the numbers above',
     );
     assert.equal(open.code, 'wanted_number_unknown', 'Without a reason the row shows only the number');
-    const { buildJobStatus } = _req('src/jobQueue/importJob.js');
+    const { buildJobStatus } = _req('src/jobQueue/tracking/importJob.js');
     const shown = buildJobStatus({ ...job, results }, { headers: { 'accept-language': 'en' } });
     assert.match(
       shown.results.find((/** @type {{ set_number: string; }} */ r) => r.set_number === '99999').error,

@@ -11,7 +11,7 @@ const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..');
 const TARGET = path.join(ROOT, 'coverage');
-const BUNDLES = path.join(ROOT, 'dist', 'abdeckung', 'app.bundle.js');
+const BUNDLES = path.join(ROOT, 'dist', 'coverage-bundle', 'app.bundle.js');
 /** Areas of the limits: prefix relative to ROOT. */
 const AREAS = {
   total: '',

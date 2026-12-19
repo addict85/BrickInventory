@@ -21,8 +21,8 @@
  *      parts filter row removed → red („Die Auswahlfelder stehen offen da“)
  *   G  (29.10.) .wanted-capture > .btn{height:38px…} removed → red:
  *      “wishlist: capture row aligned” (button 34 px, CSV 39 px, offset)
- *   H  (01.12.) #btn-md moved back into <details class="more-menu"> → red:
- *      “set view: chart, delete, price alert” („Löschen“ is hidden in the footer); (29.10.) the three .alert-row rules removed from mobile.css → red
+ *   H  (18.12.) #btn-md back as a visible footer button → red: “set view: chart, delete, price alert”
+ *      (deleting must wait in „Weitere Aktionen“); (29.10.) the three .alert-row rules removed from mobile.css → red
  *      (fields next to the label)
  *   J  (08.11.) in mobile.css `.alert-row .alert-price` again flex 1 1 100% and `.alert-currency`
  *      without a rule → red: “set view: chart, delete, price alert” (currencyBeside: false)
@@ -355,17 +355,19 @@ test('phone', { concurrency: 1, timeout: 240_000 }, async t => {
     assert.ok(d.kleinste >= 11, `kleinste Beschriftung ${d.kleinste.toFixed(1)} px`);
     assert.equal(d.role, 'img');
     assert.match(d.name, /Preisverlauf, .+ bis .+: Neuware zuletzt/);
-    // Set detail: delete stands openly in the footer (it goes to the trash with Undo, as in the
-    // app), the price alert in a row of its own across the full width.
+    // Set detail: delete waits in „Weitere Aktionen“ (as in the app), the folded price alert opens to a
+    // row of its own across the full width.
     /** @param {string} sel */
     const visible = sel => `!!document.querySelector('${sel}')?.checkVisibility({ contentVisibilityAuto: true })`;
-    assert.equal(await b.evaluate(visible('#btn-md')), true, '„Löschen“ is hidden in the footer');
+    assert.equal(await b.evaluate(visible('#btn-md')), false, '„Löschen“ stands openly in the footer');
     assert.equal(
-      await b.evaluate(`!!document.getElementById('btn-md').closest('details')`),
-      false,
-      '„Löschen“ in a menu',
+      await b.evaluate(`!!document.getElementById('btn-md').closest('details.more-menu')`),
+      true,
+      '„Löschen“ outside „Weitere Aktionen“',
     );
+    assert.equal(await b.evaluate(`document.getElementById('m-alert-fold').open`), false, 'price alert unfolded');
     const alarm = await b.evaluate(`(() => {
+      document.getElementById('m-alert-fold').open = true;
       const line = document.querySelector('#set-modal .alert-row');
       const title = line.querySelector('.dl').getBoundingClientRect();
       const fields = [...line.querySelectorAll('.alert-field')].map(f => f.getBoundingClientRect());

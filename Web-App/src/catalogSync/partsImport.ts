@@ -62,8 +62,8 @@ export async function loadSetParts(
 
 /** In the caller's transaction (t.katalog), next to the entry in the inventory. */
 export async function rememberSetParts(k: CatalogSyncContext, n: string, rows: SetPartRow[]) {
-  await k.catalog.rememberSetPartRows(n, rows, k.db);
-  await k.catalog.rememberBlNumbers(
+  await k.catalogPieces.rememberSetPartRows(n, rows, k.db);
+  await k.bricklink.rememberBlNumbers(
     'part',
     rows.map(row => ({ rbId: row.partNumber, blId: row.blNumber ?? '' })),
     k.db,
@@ -98,7 +98,7 @@ export async function reloadBlNumbers(k: CatalogSyncContext, run: JobRun = {}) {
   let done = 0;
   for await (const { asked, parts } of k.externalSources.sources.partsByNumbers(missing.map(r => r.part_number))) {
     const found = new Map(parts.map(p => [p.partNumber, p.blNumber || p.partNumber]));
-    await k.catalog
+    await k.bricklink
       .rememberBlNumbers(
         'part',
         asked.map(pn => ({ rbId: pn, blId: found.get(pn) ?? pn })),

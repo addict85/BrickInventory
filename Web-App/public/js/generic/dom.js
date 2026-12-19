@@ -7,6 +7,16 @@ import { isGuest } from '../core/share-mode.js';
 
 // Small DOM helpers every view needs, without dependencies beyond escaping and language.
 
+/**
+ * A notice for everyone, with the operator's detail folded away for an administrator: a variable name
+ * or README chapter helps no one else, and an administrator needs it to fix the cause.
+ * @param {string} userText @param {string | null | undefined} adminText
+ */
+export const operatorNote = (userText, adminText) =>
+  adminText
+    ? html`${userText}<details class="operator-details"><summary>${tRaw('common.admin_details')}</summary>${adminText}</details>`
+    : html`${userText}`;
+
 // function, not const: other modules call G() while loading, and a const would still be in the dead zone.
 /**
  * Typed as a form element: most calls read .value or .checked; type checking should catch real errors.

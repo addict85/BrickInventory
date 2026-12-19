@@ -12,7 +12,7 @@ const ROOT = path.join(__dirname, '..', '..');
 // TEST_BUNDLE: the bundle with source map from test-run.js --coverage.
 const { BUNDLE_FILE, placeBundleSafe } = require('./bundle');
 placeBundleSafe();
-const HTML = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
+const HTML = fs.readFileSync(path.join(ROOT, 'dist', 'public', 'index.html'), 'utf8');
 const BUNDLE_PATH = process.env.TEST_BUNDLE || BUNDLE_FILE;
 const BUNDLE = fs.readFileSync(BUNDLE_PATH, 'utf8');
 

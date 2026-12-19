@@ -1,6 +1,6 @@
-/** User management for administrators: every change is logged. The admin login is
- * enough; the owner decided against asking for the password again. */
-import { accessGuards, userId, signedInUserId, userName } from '../../src/account/http';
+/** User management for administrators: every change is logged, and every writing step takes a fresh
+ * proof (requireAdminStepUp), so a captured admin session cannot hand out rights on its own. */
+import { accessGuards, userId, signedInUserId, userName, requireAdminStepUp } from '../../src/account/http';
 import { contractRouter } from '../../src/http/contractRouter';
 import { passwordLack, USERNAME_RE } from '../../src/account';
 import type { Services } from '../../src/services';
@@ -14,7 +14,8 @@ export function buildUserRouter(d: Pick<Services, 'account' | 'login' | 'accesse
     return { users };
   });
 
-  router.endpoint('POST /api/v2/auth/users', async req => {
+  router.endpoint('POST /api/v2/auth/users', async (req, res) => {
+    await requireAdminStepUp(d, req, res);
     const { username, password } = req.input;
     if (!username || !password) failDomain('invalid', 'username_password');
     if (!USERNAME_RE.test(String(username))) failDomain('invalid', 'username_invalid');
@@ -34,7 +35,8 @@ export function buildUserRouter(d: Pick<Services, 'account' | 'login' | 'accesse
     return {};
   });
 
-  router.endpoint('PUT /api/v2/auth/users/:id/admin', async req => {
+  router.endpoint('PUT /api/v2/auth/users/:id/admin', async (req, res) => {
+    await requireAdminStepUp(d, req, res);
     const targetId = req.pathArgs.id;
     // Strict: "false" is truthy in JavaScript and would otherwise revoke no rights.
     const expected = req.input.is_admin;
@@ -53,7 +55,8 @@ export function buildUserRouter(d: Pick<Services, 'account' | 'login' | 'accesse
     return {};
   });
 
-  router.endpoint('PUT /api/v2/auth/users/:id/active', async req => {
+  router.endpoint('PUT /api/v2/auth/users/:id/active', async (req, res) => {
+    await requireAdminStepUp(d, req, res);
     const targetId = req.pathArgs.id;
     const expected = req.input.is_active;
     if (targetId === userId(req)) failDomain('invalid', 'deactivate_own_account');
@@ -63,7 +66,8 @@ export function buildUserRouter(d: Pick<Services, 'account' | 'login' | 'accesse
   });
 
   // For registrations whose confirmation mail never arrived: the administrator vouches for the address.
-  router.endpoint('PUT /api/v2/auth/users/:id/approve', async req => {
+  router.endpoint('PUT /api/v2/auth/users/:id/approve', async (req, res) => {
+    await requireAdminStepUp(d, req, res);
     const targetId = req.pathArgs.id;
     if (!(await d.account.accountExists(targetId))) notFound('user_not_found');
     await d.accountAdmin.unlockRegistration(signedInUserId(req), targetId);
@@ -71,7 +75,8 @@ export function buildUserRouter(d: Pick<Services, 'account' | 'login' | 'accesse
   });
 
   /** Without the target's current password: the administrator sets a new one. */
-  router.endpoint('PUT /api/v2/auth/users/:id/password', async req => {
+  router.endpoint('PUT /api/v2/auth/users/:id/password', async (req, res) => {
+    await requireAdminStepUp(d, req, res);
     const { password } = req.input || {};
     const targetId = req.pathArgs.id;
     if (targetId === userId(req)) failDomain('invalid', 'own_account_password');
@@ -83,13 +88,20 @@ export function buildUserRouter(d: Pick<Services, 'account' | 'login' | 'accesse
     return r.effectiveFrom ? { effective_at: r.effectiveFrom.toISOString() } : {};
   });
 
-  router.endpoint('DELETE /api/v2/auth/users/:id', async req => {
+  router.endpoint('DELETE /api/v2/auth/users/:id', async (req, res) => {
+    await requireAdminStepUp(d, req, res);
     const effective = await d.account.removeAccount(req.pathArgs.id, signedInUserId(req));
     return effective ? { effective_at: effective.toISOString() } : {};
   });
 
+  router.endpoint('DELETE /api/v2/auth/users/:id/announced', async (req, res) => {
+    await requireAdminStepUp(d, req, res);
+    return { withdrawn: await d.accountAdmin.withdrawAnnouncements(signedInUserId(req), req.pathArgs.id) };
+  });
+
   // Emergency exit when phone AND recovery codes are gone.
-  router.endpoint('DELETE /api/v2/auth/users/:id/second-factor', async req => {
+  router.endpoint('DELETE /api/v2/auth/users/:id/second-factor', async (req, res) => {
+    await requireAdminStepUp(d, req, res);
     const id = req.pathArgs.id;
     if (id === userId(req)) failDomain('invalid', 'own_second_factor');
     const r = await d.accountAdmin.factorByAdmin(signedInUserId(req), id);

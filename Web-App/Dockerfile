@@ -32,12 +32,12 @@ COPY . .
 ARG APP_VERSION=
 RUN APP_VERSION="$APP_VERSION" node scripts/build-ts.js --outdir dist
 
-# Frontend: one ES module plus chunks for the parts loaded on demand (scripts/build-frontend.js).
-# Then every stylesheet, the themes and the scripts outside the bundle are minified in place
-# (--minify-static); the sources in the repository stay readable.
+# Frontend into the web root dist/public: copies of public/, the pages and one ES module plus chunks
+# for the parts loaded on demand (scripts/build-frontend.js). Then every stylesheet, the themes and the
+# scripts outside the bundle are minified there (--minify-static); public/ stays as in the repository.
 RUN node scripts/build-frontend.js && node scripts/build-frontend.js --minify-static
 
-# Brotli and gzip beside every text file in public/, after its last change above: the server sends
+# Brotli and gzip beside every text file in dist/public, after its last change above: the server sends
 # them as they are (src/http/precompressed.ts) instead of compressing on every request.
 RUN node scripts/precompress.js
 
@@ -76,9 +76,9 @@ RUN if grep -q '^[^:]*:[^:]*:101:' /etc/passwd || grep -q '^[^:]*:[^:]*:102:' /e
 # node_modules without devDependencies from the build stage; a second npm ci would cost
 # another registry round for the same packages.
 COPY --from=builder /app/node_modules ./node_modules
+# dist/ holds the server and the web root (dist/public); the sources under public/ are not needed.
 COPY --from=builder /app/dist ./dist/
 COPY --from=builder /app/package.json ./package.json
-COPY --from=builder /app/public ./public/
 # The LEGO card layout for vouchers without an uploaded original (src/vouchers/templatePdf.ts).
 COPY --from=builder /app/assets ./assets/
 

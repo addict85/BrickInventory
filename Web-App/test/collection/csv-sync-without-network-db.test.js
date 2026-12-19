@@ -64,7 +64,7 @@ test('catalog reconciliation without network', { concurrency: 1 }, async t => {
   if (!(await dataOrSkip(t, _req, { runMigrate: false }))) return;
   const prior = (await db.get(`SELECT value FROM run_state WHERE key='rb_csv_last_sync'`))?.value ?? null;
   await db.run(`DELETE FROM run_state WHERE key IN ('rb_csv_last_sync','startup_status')`);
-  const condition = _req('src/jobQueue/startState.js');
+  const condition = _req('src/jobQueue/state/startState.js');
   await condition.reportStartState({ ready: false, parts: [{ code: 'catalog_loading' }], progress: 0, total: 6 });
   try {
     await t.test('without network the server is ready anyway', async () => {

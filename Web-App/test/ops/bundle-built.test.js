@@ -1,5 +1,5 @@
 /**
- * The bundle (public/js/app.bundle.js) is a product: not in git, but
+ * The bundle (dist/public/js/app.bundle.js) is a product: not in git, but
  * freshly built wherever it is needed (placeBundleSafe()); the CI build step checks it is not in git.
  *
  * Counter-checks (measured on 08.11.2026):

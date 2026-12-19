@@ -28,12 +28,12 @@ internal interface BindingSchedule {
 }
 
 /** The request key for the sign-in request itself; NONE sends none (tests, clients without a device key). */
-internal interface SignInBinding {
-    suspend fun chainForSignIn(): List<String>?
-    fun signedInWith(bound: Boolean)
+public interface SignInBinding {
+    public suspend fun chainForSignIn(): List<String>?
+    public fun signedInWith(bound: Boolean)
 
-    companion object {
-        val NONE: SignInBinding = object : SignInBinding {
+    public companion object {
+        public val NONE: SignInBinding = object : SignInBinding {
             override suspend fun chainForSignIn(): List<String>? = null
             override fun signedInWith(bound: Boolean) = Unit
         }

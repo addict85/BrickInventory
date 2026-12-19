@@ -16,7 +16,7 @@
  *   E  (09.11.2026) in deleteOtherAccesses() without `$2::text IS NULL OR`
  *      (NULL IS DISTINCT FROM NULL is false) → red: “the write responses …”
  *      (zugaenge 0 instead of 1 from a browser session)
- *   F  (29.11.2026) emptyTrash() in src/inventory/trash.ts returns 0 without deleting → red:
+ *   F  (29.11.2026) emptyTrash() in src/inventory/trash/trash.ts returns 0 without deleting → red:
  *      “deleting for good and emptying really remove trash rows”
  *
  *   G  the share steps removed → red: “every writing route is checked or omitted with a reason” with

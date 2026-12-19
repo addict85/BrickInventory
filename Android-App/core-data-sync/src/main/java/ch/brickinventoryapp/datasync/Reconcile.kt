@@ -6,8 +6,8 @@ import ch.brickinventoryapp.core.datasync.BuildConfig
 import ch.brickinventoryapp.data.api.MinifigsApi
 import ch.brickinventoryapp.data.api.PartsApi
 import ch.brickinventoryapp.data.api.SetsApi
-import ch.brickinventoryapp.data.collection.adoptGalleryRow
-import ch.brickinventoryapp.data.collection.galleryRow
+import ch.brickinventoryapp.data.api.adoptGalleryRow
+import ch.brickinventoryapp.data.api.galleryRow
 import ch.brickinventoryapp.data.repository.SendOutcome
 import ch.brickinventoryapp.data.repository.asRequest
 import ch.brickinventoryapp.data.repository.classify

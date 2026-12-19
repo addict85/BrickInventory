@@ -1,3 +1,5 @@
+import java.time.LocalDate
+
 // What protects secrets: the token vault in the Keystore, store keys and
 // encrypted stores, TLS trust towards the app's own server,
 // password and passkey rules. Knows neither repositories nor
@@ -44,3 +46,22 @@ mutation {
     excludedClasses.addAll("ch.brickinventoryapp.security.KeystoreGuestKeys*", "ch.brickinventoryapp.security.GuestKeys*")
     threshold.set(85)
 }
+
+// CA_FAMILIES (PinTrust.kt) is a reviewed list with a date: 60 days ahead every build warns, once it is due a
+// release build stops. The app itself falls back to asking (currentCaFamilies), so a debug build may go on.
+fun caFamiliesCheck(name: String, aheadDays: Long, stop: Boolean) = tasks.register(name) {
+    val source = layout.projectDirectory.file("src/main/java/ch/brickinventoryapp/security/PinTrust.kt")
+    inputs.file(source)
+    doLast {
+        val found = Regex("CA_FAMILIES_REVIEWED_UNTIL: String = \"(\\d{4}-\\d{2}-\\d{2})\"").find(source.asFile.readText())
+            ?: throw GradleException("CA_FAMILIES_REVIEWED_UNTIL not found in PinTrust.kt")
+        val due = LocalDate.parse(found.groupValues[1])
+        if (LocalDate.now().plusDays(aheadDays) <= due) return@doLast
+        val text = "CA_FAMILIES review due $due: check the roots against the Mozilla store and move the date (PinTrust.kt)."
+        if (stop) throw GradleException(text) else logger.warn("w: $text")
+    }
+}
+val caFamiliesReview = caFamiliesCheck("caFamiliesReview", aheadDays = 60, stop = false)
+val caFamiliesReleaseGate = caFamiliesCheck("caFamiliesReleaseGate", aheadDays = 0, stop = true)
+tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(caFamiliesReview) }
+tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(caFamiliesReleaseGate) }

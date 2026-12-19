@@ -12,7 +12,7 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..', '..');
 const jsdom = require(path.join(ROOT, 'node_modules', 'jsdom'));
-const HTML = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
+const HTML = fs.readFileSync(path.join(ROOT, 'dist', 'public', 'index.html'), 'utf8');
 const { BUNDLE_FILE, placeBundleSafe } = require('../helpers/bundle');
 placeBundleSafe();
 const BUNDLE = fs.readFileSync(BUNDLE_FILE, 'utf8');

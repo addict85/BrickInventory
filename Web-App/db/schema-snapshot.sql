@@ -21,7 +21,7 @@ CREATE INDEX idx_invite_used_by ON account_link_invites USING btree (used_by);
 ALTER TABLE account_link_invites ENABLE ROW LEVEL SECURITY;
 ALTER TABLE account_link_invites FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON account_link_invites TO pg_database_owner USING (true) WITH CHECK (true);
-CREATE POLICY row_security ON account_link_invites USING ((main_user_id = ( SELECT row_security_account() AS zeilenschutz_konto))) WITH CHECK ((main_user_id = ( SELECT row_security_account() AS zeilenschutz_konto)));
+CREATE POLICY row_security ON account_link_invites USING ((main_user_id = ( SELECT row_security_account() AS row_security_account))) WITH CHECK ((main_user_id = ( SELECT row_security_account() AS row_security_account)));
 
 CREATE TABLE account_links (
   main_user_id integer NOT NULL,
@@ -36,8 +36,8 @@ CREATE INDEX idx_account_links_sub ON account_links USING btree (sub_user_id);
 ALTER TABLE account_links ENABLE ROW LEVEL SECURITY;
 ALTER TABLE account_links FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON account_links TO pg_database_owner USING (true) WITH CHECK (true);
-CREATE POLICY read ON account_links FOR SELECT USING (((( SELECT row_security_account() AS zeilenschutz_konto) = main_user_id) OR (( SELECT row_security_account() AS zeilenschutz_konto) = sub_user_id)));
-CREATE POLICY unlink ON account_links FOR DELETE USING (((( SELECT row_security_account() AS zeilenschutz_konto) = main_user_id) OR (( SELECT row_security_account() AS zeilenschutz_konto) = sub_user_id)));
+CREATE POLICY read ON account_links FOR SELECT USING (((( SELECT row_security_account() AS row_security_account) = main_user_id) OR (( SELECT row_security_account() AS row_security_account) = sub_user_id)));
+CREATE POLICY unlink ON account_links FOR DELETE USING (((( SELECT row_security_account() AS row_security_account) = main_user_id) OR (( SELECT row_security_account() AS row_security_account) = sub_user_id)));
 
 CREATE TABLE admin_log (
   id integer NOT NULL DEFAULT nextval('verwaltungsprotokoll_id_seq'::regclass),
@@ -134,7 +134,7 @@ CREATE TRIGGER sign_in_token_update AFTER UPDATE OF token, user_id ON api_tokens
 ALTER TABLE api_tokens ENABLE ROW LEVEL SECURITY;
 ALTER TABLE api_tokens FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON api_tokens TO pg_database_owner USING (true) WITH CHECK (true);
-CREATE POLICY row_security ON api_tokens USING ((user_id = ( SELECT row_security_account() AS zeilenschutz_konto))) WITH CHECK ((user_id = ( SELECT row_security_account() AS zeilenschutz_konto)));
+CREATE POLICY row_security ON api_tokens USING ((user_id = ( SELECT row_security_account() AS row_security_account))) WITH CHECK ((user_id = ( SELECT row_security_account() AS row_security_account)));
 
 CREATE TABLE api_tokens_consumed (
   token text NOT NULL,
@@ -148,7 +148,7 @@ CREATE INDEX idx_api_tokens_consumed_family ON api_tokens_consumed USING btree (
 ALTER TABLE api_tokens_consumed ENABLE ROW LEVEL SECURITY;
 ALTER TABLE api_tokens_consumed FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON api_tokens_consumed TO pg_database_owner USING (true) WITH CHECK (true);
-CREATE POLICY row_security ON api_tokens_consumed USING ((user_id = ( SELECT row_security_account() AS zeilenschutz_konto))) WITH CHECK ((user_id = ( SELECT row_security_account() AS zeilenschutz_konto)));
+CREATE POLICY row_security ON api_tokens_consumed USING ((user_id = ( SELECT row_security_account() AS row_security_account))) WITH CHECK ((user_id = ( SELECT row_security_account() AS row_security_account)));
 
 CREATE TABLE app_logs (
   id bigint NOT NULL DEFAULT nextval('app_logs_id_seq'::regclass),
@@ -200,7 +200,7 @@ CREATE TRIGGER trg_parts_catalog_upd AFTER UPDATE ON bl_mapping_custom REFERENCI
 ALTER TABLE bl_mapping_custom ENABLE ROW LEVEL SECURITY;
 ALTER TABLE bl_mapping_custom FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON bl_mapping_custom TO pg_database_owner USING (true) WITH CHECK (true);
-CREATE POLICY row_security ON bl_mapping_custom USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
+CREATE POLICY row_security ON bl_mapping_custom USING ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[])));
 CREATE POLICY share_read ON bl_mapping_custom FOR SELECT USING ((user_id = ( SELECT row_security_share_owner(ARRAY['sets'::text, 'parts'::text, 'minifigs'::text, 'finances'::text]) AS row_security_share_owner)));
 
 CREATE TABLE catalog_cache (
@@ -225,7 +225,7 @@ CREATE TABLE device_keys (
 ALTER TABLE device_keys ENABLE ROW LEVEL SECURITY;
 ALTER TABLE device_keys FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON device_keys TO pg_database_owner USING (true) WITH CHECK (true);
-CREATE POLICY row_security ON device_keys USING ((user_id = ( SELECT row_security_account() AS zeilenschutz_konto))) WITH CHECK ((user_id = ( SELECT row_security_account() AS zeilenschutz_konto)));
+CREATE POLICY row_security ON device_keys USING ((user_id = ( SELECT row_security_account() AS row_security_account))) WITH CHECK ((user_id = ( SELECT row_security_account() AS row_security_account)));
 
 CREATE TABLE device_nonces (
   nonce text NOT NULL,
@@ -241,7 +241,7 @@ CREATE INDEX idx_device_nonces_family ON device_nonces USING btree (user_id, tok
 ALTER TABLE device_nonces ENABLE ROW LEVEL SECURITY;
 ALTER TABLE device_nonces FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON device_nonces TO pg_database_owner USING (true) WITH CHECK (true);
-CREATE POLICY row_security ON device_nonces USING ((user_id = ( SELECT row_security_account() AS zeilenschutz_konto))) WITH CHECK ((user_id = ( SELECT row_security_account() AS zeilenschutz_konto)));
+CREATE POLICY row_security ON device_nonces USING ((user_id = ( SELECT row_security_account() AS row_security_account))) WITH CHECK ((user_id = ( SELECT row_security_account() AS row_security_account)));
 
 CREATE TABLE exchange_rates (
   day date NOT NULL,
@@ -274,8 +274,8 @@ CREATE INDEX idx_household_former_via ON household_former_links USING btree (via
 ALTER TABLE household_former_links ENABLE ROW LEVEL SECURITY;
 ALTER TABLE household_former_links FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON household_former_links TO pg_database_owner USING (true) WITH CHECK (true);
-CREATE POLICY row_security ON household_former_links FOR SELECT USING (((( SELECT row_security_account() AS zeilenschutz_konto) = main_user_id) OR (( SELECT row_security_account() AS zeilenschutz_konto) = sub_user_id)));
-CREATE POLICY unlink ON household_former_links FOR DELETE USING (((( SELECT row_security_account() AS zeilenschutz_konto) = main_user_id) OR (( SELECT row_security_account() AS zeilenschutz_konto) = sub_user_id)));
+CREATE POLICY row_security ON household_former_links FOR SELECT USING (((( SELECT row_security_account() AS row_security_account) = main_user_id) OR (( SELECT row_security_account() AS row_security_account) = sub_user_id)));
+CREATE POLICY unlink ON household_former_links FOR DELETE USING (((( SELECT row_security_account() AS row_security_account) = main_user_id) OR (( SELECT row_security_account() AS row_security_account) = sub_user_id)));
 
 CREATE TABLE idempotency (
   user_id integer NOT NULL,
@@ -293,7 +293,7 @@ CREATE INDEX idx_idempotency_created ON idempotency USING btree (created_at);
 ALTER TABLE idempotency ENABLE ROW LEVEL SECURITY;
 ALTER TABLE idempotency FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON idempotency TO pg_database_owner USING (true) WITH CHECK (true);
-CREATE POLICY row_security ON idempotency USING ((user_id = ( SELECT row_security_account() AS zeilenschutz_konto))) WITH CHECK ((user_id = ( SELECT row_security_account() AS zeilenschutz_konto)));
+CREATE POLICY row_security ON idempotency USING ((user_id = ( SELECT row_security_account() AS row_security_account))) WITH CHECK ((user_id = ( SELECT row_security_account() AS row_security_account)));
 
 CREATE TABLE image_misses (
   cache_key text NOT NULL,
@@ -328,7 +328,7 @@ CREATE TABLE import_status (
 ALTER TABLE import_status ENABLE ROW LEVEL SECURITY;
 ALTER TABLE import_status FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON import_status TO pg_database_owner USING (true) WITH CHECK (true);
-CREATE POLICY row_security ON import_status USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
+CREATE POLICY row_security ON import_status USING ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[])));
 
 CREATE TABLE instructions (
   id integer NOT NULL DEFAULT nextval('instructions_id_seq'::regclass),
@@ -348,7 +348,7 @@ CREATE TRIGGER instructions_set_number BEFORE INSERT OR UPDATE OF set_number ON 
 ALTER TABLE instructions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE instructions FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON instructions TO pg_database_owner USING (true) WITH CHECK (true);
-CREATE POLICY row_security ON instructions USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
+CREATE POLICY row_security ON instructions USING ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[])));
 CREATE POLICY share_read ON instructions FOR SELECT USING ((user_id = ( SELECT row_security_share_owner(ARRAY['sets'::text]) AS row_security_share_owner)));
 
 CREATE TABLE job_exclusive_locks (
@@ -404,7 +404,7 @@ CREATE TRIGGER job_exclusive BEFORE UPDATE OF status, locked_by ON jobs FOR EACH
 ALTER TABLE jobs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE jobs FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON jobs TO pg_database_owner USING (true) WITH CHECK (true);
-CREATE POLICY row_security ON jobs USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
+CREATE POLICY row_security ON jobs USING ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[])));
 
 CREATE TABLE known_devices (
   user_id integer NOT NULL,
@@ -441,7 +441,7 @@ CREATE TRIGGER minifig_acquisitions_entry_version AFTER INSERT OR DELETE OR UPDA
 ALTER TABLE minifig_acquisitions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE minifig_acquisitions FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON minifig_acquisitions TO pg_database_owner USING (true) WITH CHECK (true);
-CREATE POLICY row_security ON minifig_acquisitions USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
+CREATE POLICY row_security ON minifig_acquisitions USING ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[])));
 
 CREATE TABLE minifig_custom (
   user_id integer NOT NULL,
@@ -455,7 +455,7 @@ CREATE TABLE minifig_custom (
 ALTER TABLE minifig_custom ENABLE ROW LEVEL SECURITY;
 ALTER TABLE minifig_custom FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON minifig_custom TO pg_database_owner USING (true) WITH CHECK (true);
-CREATE POLICY row_security ON minifig_custom USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
+CREATE POLICY row_security ON minifig_custom USING ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[])));
 CREATE POLICY share_read ON minifig_custom FOR SELECT USING ((user_id = ( SELECT row_security_share_owner(ARRAY['minifigs'::text, 'finances'::text]) AS row_security_share_owner)));
 
 CREATE TABLE minifig_parts_cache (
@@ -527,7 +527,7 @@ CREATE TRIGGER minifigs_set_number BEFORE INSERT OR UPDATE OF set_number ON mini
 ALTER TABLE minifigs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE minifigs FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON minifigs TO pg_database_owner USING (true) WITH CHECK (true);
-CREATE POLICY row_security ON minifigs USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
+CREATE POLICY row_security ON minifigs USING ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[])));
 
 CREATE TABLE minifigs_catalog (
   fig_number text NOT NULL,
@@ -566,7 +566,7 @@ CREATE TRIGGER part_acquisitions_entry_version AFTER INSERT OR DELETE OR UPDATE 
 ALTER TABLE part_acquisitions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE part_acquisitions FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON part_acquisitions TO pg_database_owner USING (true) WITH CHECK (true);
-CREATE POLICY row_security ON part_acquisitions USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
+CREATE POLICY row_security ON part_acquisitions USING ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[])));
 
 CREATE TABLE part_catalog (
   part_number text NOT NULL,
@@ -613,7 +613,7 @@ CREATE TRIGGER trg_parts_catalog_upd AFTER UPDATE ON part_color_custom REFERENCI
 ALTER TABLE part_color_custom ENABLE ROW LEVEL SECURITY;
 ALTER TABLE part_color_custom FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON part_color_custom TO pg_database_owner USING (true) WITH CHECK (true);
-CREATE POLICY row_security ON part_color_custom USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
+CREATE POLICY row_security ON part_color_custom USING ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[])));
 CREATE POLICY share_read ON part_color_custom FOR SELECT USING ((user_id = ( SELECT row_security_share_owner(ARRAY['parts'::text, 'finances'::text]) AS row_security_share_owner)));
 
 CREATE TABLE part_custom (
@@ -631,7 +631,7 @@ CREATE TRIGGER trg_parts_catalog_upd AFTER UPDATE ON part_custom REFERENCING OLD
 ALTER TABLE part_custom ENABLE ROW LEVEL SECURITY;
 ALTER TABLE part_custom FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON part_custom TO pg_database_owner USING (true) WITH CHECK (true);
-CREATE POLICY row_security ON part_custom USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
+CREATE POLICY row_security ON part_custom USING ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[])));
 CREATE POLICY share_read ON part_custom FOR SELECT USING ((user_id = ( SELECT row_security_share_owner(ARRAY['parts'::text, 'finances'::text]) AS row_security_share_owner)));
 
 CREATE TABLE part_price_cache (
@@ -702,7 +702,7 @@ CREATE TRIGGER trg_bump_parts_version_upd AFTER UPDATE ON parts REFERENCING OLD 
 ALTER TABLE parts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE parts FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON parts TO pg_database_owner USING (true) WITH CHECK (true);
-CREATE POLICY row_security ON parts USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
+CREATE POLICY row_security ON parts USING ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[])));
 
 CREATE TABLE parts_catalog_pending (
   id bigint NOT NULL DEFAULT nextval('parts_katalog_offen_id_seq'::regclass),
@@ -738,7 +738,7 @@ CREATE INDEX idx_psum_number_trgm ON parts_summary USING gin (part_number gin_tr
 ALTER TABLE parts_summary ENABLE ROW LEVEL SECURITY;
 ALTER TABLE parts_summary FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON parts_summary TO pg_database_owner USING (true) WITH CHECK (true);
-CREATE POLICY row_security ON parts_summary USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
+CREATE POLICY row_security ON parts_summary USING ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[])));
 
 CREATE TABLE parts_summary_state (
   user_id integer NOT NULL,
@@ -750,7 +750,7 @@ CREATE TABLE parts_summary_state (
 ALTER TABLE parts_summary_state ENABLE ROW LEVEL SECURITY;
 ALTER TABLE parts_summary_state FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON parts_summary_state TO pg_database_owner USING (true) WITH CHECK (true);
-CREATE POLICY row_security ON parts_summary_state USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
+CREATE POLICY row_security ON parts_summary_state USING ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[])));
 CREATE POLICY share_read ON parts_summary_state FOR SELECT USING ((user_id = ( SELECT row_security_share_owner(ARRAY['parts'::text, 'finances'::text]) AS row_security_share_owner)));
 
 CREATE TABLE parts_version_user (
@@ -762,7 +762,7 @@ CREATE TABLE parts_version_user (
 ALTER TABLE parts_version_user ENABLE ROW LEVEL SECURITY;
 ALTER TABLE parts_version_user FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON parts_version_user TO pg_database_owner USING (true) WITH CHECK (true);
-CREATE POLICY row_security ON parts_version_user USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
+CREATE POLICY row_security ON parts_version_user USING ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[])));
 CREATE POLICY share_read ON parts_version_user FOR SELECT USING ((user_id = ( SELECT row_security_share_owner(ARRAY['parts'::text, 'finances'::text]) AS row_security_share_owner)));
 
 CREATE TABLE passkeys (
@@ -783,7 +783,7 @@ CREATE INDEX idx_passkeys_account ON passkeys USING btree (user_id);
 ALTER TABLE passkeys ENABLE ROW LEVEL SECURITY;
 ALTER TABLE passkeys FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON passkeys TO pg_database_owner USING (true) WITH CHECK (true);
-CREATE POLICY row_security ON passkeys USING ((user_id = ( SELECT row_security_account() AS zeilenschutz_konto))) WITH CHECK ((user_id = ( SELECT row_security_account() AS zeilenschutz_konto)));
+CREATE POLICY row_security ON passkeys USING ((user_id = ( SELECT row_security_account() AS row_security_account))) WITH CHECK ((user_id = ( SELECT row_security_account() AS row_security_account)));
 
 CREATE TABLE pdf_tickets (
   ticket_hash text NOT NULL,
@@ -826,7 +826,7 @@ CREATE TRIGGER price_alerts_set_number BEFORE INSERT OR UPDATE OF set_number ON 
 ALTER TABLE price_alerts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE price_alerts FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON price_alerts TO pg_database_owner USING (true) WITH CHECK (true);
-CREATE POLICY row_security ON price_alerts USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
+CREATE POLICY row_security ON price_alerts USING ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[])));
 
 CREATE TABLE price_cache (
   id integer NOT NULL DEFAULT nextval('price_cache_id_seq'::regclass),
@@ -896,7 +896,7 @@ CREATE INDEX idx_qr_login_user ON qr_login_tokens USING btree (user_id);
 ALTER TABLE qr_login_tokens ENABLE ROW LEVEL SECURITY;
 ALTER TABLE qr_login_tokens FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON qr_login_tokens TO pg_database_owner USING (true) WITH CHECK (true);
-CREATE POLICY row_security ON qr_login_tokens USING ((user_id = ( SELECT row_security_account() AS zeilenschutz_konto))) WITH CHECK ((user_id = ( SELECT row_security_account() AS zeilenschutz_konto)));
+CREATE POLICY row_security ON qr_login_tokens USING ((user_id = ( SELECT row_security_account() AS row_security_account))) WITH CHECK ((user_id = ( SELECT row_security_account() AS row_security_account)));
 
 CREATE TABLE rate_limit_attempts (
   key text NOT NULL,
@@ -1039,7 +1039,7 @@ CREATE TABLE second_factor (
 ALTER TABLE second_factor ENABLE ROW LEVEL SECURITY;
 ALTER TABLE second_factor FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON second_factor TO pg_database_owner USING (true) WITH CHECK (true);
-CREATE POLICY row_security ON second_factor USING ((user_id = ( SELECT row_security_account() AS zeilenschutz_konto))) WITH CHECK ((user_id = ( SELECT row_security_account() AS zeilenschutz_konto)));
+CREATE POLICY row_security ON second_factor USING ((user_id = ( SELECT row_security_account() AS row_security_account))) WITH CHECK ((user_id = ( SELECT row_security_account() AS row_security_account)));
 
 CREATE TABLE second_factor_codes (
   id integer NOT NULL DEFAULT nextval('zweiter_faktor_codes_id_seq'::regclass),
@@ -1053,7 +1053,7 @@ CREATE INDEX idx_second_factor_codes_account ON second_factor_codes USING btree 
 ALTER TABLE second_factor_codes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE second_factor_codes FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON second_factor_codes TO pg_database_owner USING (true) WITH CHECK (true);
-CREATE POLICY row_security ON second_factor_codes USING ((user_id = ( SELECT row_security_account() AS zeilenschutz_konto))) WITH CHECK ((user_id = ( SELECT row_security_account() AS zeilenschutz_konto)));
+CREATE POLICY row_security ON second_factor_codes USING ((user_id = ( SELECT row_security_account() AS row_security_account))) WITH CHECK ((user_id = ( SELECT row_security_account() AS row_security_account)));
 
 CREATE TABLE set_acquisitions (
   id integer NOT NULL DEFAULT nextval('set_acquisitions_id_seq'::regclass),
@@ -1085,7 +1085,7 @@ CREATE TRIGGER trg_bump_parts_version_upd AFTER UPDATE ON set_acquisitions REFER
 ALTER TABLE set_acquisitions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE set_acquisitions FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON set_acquisitions TO pg_database_owner USING (true) WITH CHECK (true);
-CREATE POLICY row_security ON set_acquisitions USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
+CREATE POLICY row_security ON set_acquisitions USING ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[])));
 
 CREATE TABLE set_aliases (
   alias text NOT NULL,
@@ -1183,7 +1183,7 @@ CREATE TRIGGER trg_bump_parts_version_upd AFTER UPDATE ON sets REFERENCING OLD T
 ALTER TABLE sets ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sets FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON sets TO pg_database_owner USING (true) WITH CHECK (true);
-CREATE POLICY row_security ON sets USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
+CREATE POLICY row_security ON sets USING ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[])));
 
 CREATE TABLE share_access_log (
   id bigint NOT NULL,
@@ -1288,6 +1288,8 @@ CREATE TABLE shares (
   expires_at timestamp with time zone NOT NULL DEFAULT (now() + '90 days'::interval),
   revoked_at timestamp with time zone,
   last_opened_at timestamp with time zone,
+  bound_request_key text,
+  CONSTRAINT shares_bound_request_key_check CHECK ((length(bound_request_key) <= 200)),
   CONSTRAINT shares_email_check CHECK (((length(email) >= 3) AND (length(email) <= 254))),
   CONSTRAINT shares_invitee_name_check CHECK (((length(invitee_name) >= 1) AND (length(invitee_name) <= 80))),
   CONSTRAINT shares_language_check CHECK ((language = ANY (ARRAY['de'::text, 'en'::text, 'fr'::text, 'it'::text]))),
@@ -1334,7 +1336,7 @@ CREATE TABLE step_up_approvals (
 ALTER TABLE step_up_approvals ENABLE ROW LEVEL SECURITY;
 ALTER TABLE step_up_approvals FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON step_up_approvals TO pg_database_owner USING (true) WITH CHECK (true);
-CREATE POLICY row_security ON step_up_approvals USING ((user_id = ( SELECT row_security_account() AS zeilenschutz_konto))) WITH CHECK ((user_id = ( SELECT row_security_account() AS zeilenschutz_konto)));
+CREATE POLICY row_security ON step_up_approvals USING ((user_id = ( SELECT row_security_account() AS row_security_account))) WITH CHECK ((user_id = ( SELECT row_security_account() AS row_security_account)));
 
 CREATE TABLE step_up_challenges (
   challenge text NOT NULL,
@@ -1351,7 +1353,7 @@ CREATE INDEX idx_step_up_challenges_family ON step_up_challenges USING btree (us
 ALTER TABLE step_up_challenges ENABLE ROW LEVEL SECURITY;
 ALTER TABLE step_up_challenges FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON step_up_challenges TO pg_database_owner USING (true) WITH CHECK (true);
-CREATE POLICY row_security ON step_up_challenges USING ((user_id = ( SELECT row_security_account() AS zeilenschutz_konto))) WITH CHECK ((user_id = ( SELECT row_security_account() AS zeilenschutz_konto)));
+CREATE POLICY row_security ON step_up_challenges USING ((user_id = ( SELECT row_security_account() AS row_security_account))) WITH CHECK ((user_id = ( SELECT row_security_account() AS row_security_account)));
 
 CREATE TABLE storage_locations (
   id integer NOT NULL DEFAULT nextval('storage_locations_id_seq'::regclass),
@@ -1367,7 +1369,7 @@ CREATE TRIGGER trg_bump_parts_version_upd AFTER UPDATE ON storage_locations REFE
 ALTER TABLE storage_locations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE storage_locations FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON storage_locations TO pg_database_owner USING (true) WITH CHECK (true);
-CREATE POLICY row_security ON storage_locations USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
+CREATE POLICY row_security ON storage_locations USING ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[])));
 
 CREATE TABLE subsets_cache (
   set_number text NOT NULL,
@@ -1393,7 +1395,7 @@ CREATE INDEX idx_trash_account ON trash USING btree (user_id, deleted_at DESC);
 ALTER TABLE trash ENABLE ROW LEVEL SECURITY;
 ALTER TABLE trash FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON trash TO pg_database_owner USING (true) WITH CHECK (true);
-CREATE POLICY row_security ON trash USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
+CREATE POLICY row_security ON trash USING ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[])));
 
 CREATE TABLE user_sessions (
   sid character varying NOT NULL,
@@ -1422,7 +1424,7 @@ CREATE TABLE user_settings (
 ALTER TABLE user_settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE user_settings FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON user_settings TO pg_database_owner USING (true) WITH CHECK (true);
-CREATE POLICY row_security ON user_settings USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
+CREATE POLICY row_security ON user_settings USING ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[])));
 CREATE POLICY share_read ON user_settings FOR SELECT USING (((key = ANY (ARRAY['currency'::text, 'price_guide_type'::text])) AND (user_id = ( SELECT row_security_share_owner(ARRAY['sets'::text, 'parts'::text, 'minifigs'::text, 'wanted'::text, 'finances'::text]) AS row_security_share_owner))));
 
 CREATE TABLE users (
@@ -1458,12 +1460,12 @@ CREATE UNIQUE INDEX users_username_lower ON users USING btree (lower(username));
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE users FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON users TO pg_database_owner USING (true) WITH CHECK (true);
-CREATE POLICY names_change ON users FOR UPDATE USING ((id = ( SELECT row_security_account() AS zeilenschutz_konto))) WITH CHECK ((id = ( SELECT row_security_account() AS zeilenschutz_konto)));
-CREATE POLICY row_security ON users FOR SELECT USING (((id = ( SELECT row_security_account() AS zeilenschutz_konto)) OR (EXISTS ( SELECT 1
+CREATE POLICY names_change ON users FOR UPDATE USING ((id = ( SELECT row_security_account() AS row_security_account))) WITH CHECK ((id = ( SELECT row_security_account() AS row_security_account)));
+CREATE POLICY row_security ON users FOR SELECT USING (((id = ( SELECT row_security_account() AS row_security_account)) OR (EXISTS ( SELECT 1
    FROM account_links l
-  WHERE (((l.main_user_id = ( SELECT row_security_account() AS zeilenschutz_konto)) AND (l.sub_user_id = users.id)) OR ((l.sub_user_id = ( SELECT row_security_account() AS zeilenschutz_konto)) AND (l.main_user_id = users.id))))) OR (EXISTS ( SELECT 1
+  WHERE (((l.main_user_id = ( SELECT row_security_account() AS row_security_account)) AND (l.sub_user_id = users.id)) OR ((l.sub_user_id = ( SELECT row_security_account() AS row_security_account)) AND (l.main_user_id = users.id))))) OR (EXISTS ( SELECT 1
    FROM household_former_links f
-  WHERE ((f.main_user_id = ( SELECT row_security_account() AS zeilenschutz_konto)) AND ((users.id = f.sub_user_id) OR (users.id = f.via_user_id)))))));
+  WHERE ((f.main_user_id = ( SELECT row_security_account() AS row_security_account)) AND ((users.id = f.sub_user_id) OR (users.id = f.via_user_id)))))));
 
 CREATE TABLE voucher_balance_throttle (
   id smallint NOT NULL DEFAULT 1,
@@ -1499,7 +1501,7 @@ CREATE TRIGGER vouchers_currency BEFORE INSERT OR UPDATE ON vouchers FOR EACH RO
 ALTER TABLE vouchers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE vouchers FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON vouchers TO pg_database_owner USING (true) WITH CHECK (true);
-CREATE POLICY row_security ON vouchers USING ((user_id = ( SELECT row_security_account() AS zeilenschutz_konto))) WITH CHECK ((user_id = ( SELECT row_security_account() AS zeilenschutz_konto)));
+CREATE POLICY row_security ON vouchers USING ((user_id = ( SELECT row_security_account() AS row_security_account))) WITH CHECK ((user_id = ( SELECT row_security_account() AS row_security_account)));
 
 CREATE TABLE wanted (
   id integer NOT NULL DEFAULT nextval('wanted_id_seq'::regclass),
@@ -1518,7 +1520,7 @@ CREATE TRIGGER wanted_set_number BEFORE INSERT OR UPDATE OF set_number ON wanted
 ALTER TABLE wanted ENABLE ROW LEVEL SECURITY;
 ALTER TABLE wanted FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON wanted TO pg_database_owner USING (true) WITH CHECK (true);
-CREATE POLICY row_security ON wanted USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
+CREATE POLICY row_security ON wanted USING ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[])));
 CREATE POLICY share_read ON wanted FOR SELECT USING ((user_id = ( SELECT row_security_share_owner(ARRAY['wanted'::text]) AS row_security_share_owner)));
 
 CREATE TABLE webauthn_challenges (
@@ -1535,7 +1537,7 @@ CREATE INDEX idx_webauthn_challenges_deadline ON webauthn_challenges USING btree
 ALTER TABLE webauthn_challenges ENABLE ROW LEVEL SECURITY;
 ALTER TABLE webauthn_challenges FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON webauthn_challenges TO pg_database_owner USING (true) WITH CHECK (true);
-CREATE POLICY row_security ON webauthn_challenges USING ((user_id = ( SELECT row_security_account() AS zeilenschutz_konto))) WITH CHECK ((user_id = ( SELECT row_security_account() AS zeilenschutz_konto)));
+CREATE POLICY row_security ON webauthn_challenges USING ((user_id = ( SELECT row_security_account() AS row_security_account))) WITH CHECK ((user_id = ( SELECT row_security_account() AS row_security_account)));
 
 CREATE OR REPLACE FUNCTION account_currency(uid integer)
  RETURNS text
@@ -2266,6 +2268,23 @@ CREATE OR REPLACE FUNCTION set_number_with_version(n text)
  LANGUAGE sql
  IMMUTABLE
 AS $function$ SELECT CASE WHEN n IS NULL OR n ~ '-[0-9]+$' THEN n ELSE n || '-1' END $function$;
+
+CREATE OR REPLACE FUNCTION share_log_access(share integer, ev text, cl text, keep integer)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+BEGIN
+  INSERT INTO share_access_log (share_id, event, client) VALUES (share, ev, cl);
+  DELETE FROM share_access_log l
+   WHERE l.share_id = share AND l.event = ev
+     AND l.id NOT IN (SELECT k.id FROM share_access_log k WHERE k.share_id = share AND k.event = ev
+                       ORDER BY k.occurred_at DESC, k.id DESC LIMIT keep);
+  IF ev <> 'code_sent' THEN
+    UPDATE shares SET last_opened_at = now() WHERE id = share;
+  END IF;
+END $function$;
 
 CREATE OR REPLACE FUNCTION share_proof_record(owner integer, share integer, views text[])
  RETURNS void

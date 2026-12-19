@@ -109,7 +109,8 @@ class ManualTileDisplayTest {
         val vm = world.parts().also { it.loadParts() }
         wait("parts") { !vm.partsState.value.manualParts.isNullOrEmpty() }
         show { PartsRoute(vm = vm, imageLoader = images) }
-        compose.onNodeWithText("Brick 1 x 1", useUnmergedTree = true).fetchSemanticsNode()
+        // de-CH: the tile shows the part name in German (shared/part-words.json).
+        compose.onNodeWithText("Stein 1 x 1", useUnmergedTree = true).fetchSemanticsNode()
         showsEverything("Teil")
     }
 

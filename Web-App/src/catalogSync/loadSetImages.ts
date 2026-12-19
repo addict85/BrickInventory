@@ -18,7 +18,7 @@ import { log } from '../infra/log';
 export const IMAGE_LOAD_COUNTER = 'imgdl_pending_count';
 async function imageLoadCounter(k: CatalogSyncContext, delta: number): Promise<void> {
   const d = Math.round(Number(delta) || 0);
-  if (d) await k.jobQueue.countState(IMAGE_LOAD_COUNTER, d).catch(logAndContinue('parts-enrich:image-count-add'));
+  if (d) await k.jobState.countState(IMAGE_LOAD_COUNTER, d).catch(logAndContinue('parts-enrich:image-count-add'));
 }
 
 /** @param kind Determines target directory and web path. */
@@ -86,8 +86,8 @@ async function loadPartImage(k: CatalogSyncContext, p: repo.ImageRequest): Promi
 
   // A write error aborts the run instead of leaving behind a file without a reference;
   // the next run finds the file and only writes the reference afterwards.
-  if (p.kind === 'fig') await k.catalog.setMinifigImageLocal(p.id, rel);
-  else await k.catalog.setPartImageLocal(p.id, p.color_id, rel);
+  if (p.kind === 'fig') await k.catalogPieces.setMinifigImageLocal(p.id, rel);
+  else await k.catalogPieces.setPartImageLocal(p.id, p.color_id, rel);
 }
 
 /** Across processes on an OWN connection: an advisory lock is bound to

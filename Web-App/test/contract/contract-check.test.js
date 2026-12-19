@@ -17,6 +17,8 @@
  *   F  (17.12.2026) in sampleContract() `mismatches.inc` removed → red: “a sampled deviation is counted and
  *      logged once, the response stays”; `send(body)` moved behind the check with a 500 on deviation → red: the same
  *   G  (17.12.2026) `random() >= rate` turned into `random() > rate` → red: “a sample rate of 0 checks nothing”
+ *   H  (18.12.2026) in sampleContract() the check `chars > maxChars` removed → red: “a sampled response above
+ *      the size limit is not checked” (one mismatch counted)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -164,6 +166,21 @@ test('a sample rate of 0 checks nothing', async t => {
   const before = await mismatchCount();
   const logged = await warnings(t, async () => {
     assert.equal((await fetch(`${basis}/registration-status`)).status, 200);
+  });
+  assert.deepEqual([(await mismatchCount()) - before, logged], [0, []]);
+});
+
+test('a sampled response above the size limit is not checked', async t => {
+  // The 16 characters of `{"enabled":"ja"}` are above a limit of 10: skipped, although it deviates.
+  const basis = server(
+    t,
+    { body: { enabled: 'ja' } },
+    sampleContract(1, () => 0, Date.now, 10),
+  );
+  const before = await mismatchCount();
+  const logged = await warnings(t, async () => {
+    const r = await fetch(`${basis}/registration-status`);
+    assert.deepEqual([r.status, await r.json()], [200, { enabled: 'ja' }]);
   });
   assert.deepEqual([(await mismatchCount()) - before, logged], [0, []]);
 });

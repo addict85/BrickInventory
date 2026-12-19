@@ -16,7 +16,7 @@
  *      do not draw …” (429 for the Range request)
  *   F  migration 0158 without its policy → red: “the set detail lists the catalog's instructions, then
  *      the owner's own” (the upload is missing) and “an own upload comes …” (404)
- *   G  in src/shares/views.ts guestFile() without `x.is_manual === manual` → red: “an upload of another
+ *   G  in src/shares/views/views.ts guestFile() without `x.is_manual === manual` → red: “an upload of another
  *      account, …” (the catalog id on the uploads route answers 200) and “a set the share does not show …”
  *   H  guestFile() looking in all of the owner's sets instead of heldSet() → red: “an upload of another
  *      account, …” (the other set's upload answers 200)

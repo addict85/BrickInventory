@@ -11,6 +11,7 @@
  *      “headers in one line” (de 1280: Gewinn/Verlust sticks out over the column)
  *   D  (01.12.2026) the server's purchase_total as the unit price again → red: “cost basis: the column
  *      yields the sum” (100 instead of 200): the client no longer multiplies
+ *   E  shortHead() back to a plain <span> without <abbr title> → red: “short headers carry their long name”
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -87,6 +88,19 @@ test('finance table can be recalculated and without wrapping in the header', {
       m.per.some((/** @type {string} */ j) => /^je .*100[.,]00/.test(j)),
       `Unit price is missing: ${JSON.stringify(m.per)}`,
     );
+  });
+
+  await t.test('short headers carry their long name for the eye and for screen readers', async () => {
+    const heads = await b.evaluate(`[...document.querySelectorAll('[data-fin-kind="sets"] thead abbr')].map(a =>
+      ({ short: a.textContent.trim(), title: a.title, spoken: a.nextElementSibling?.classList.contains('vh') ? a.nextElementSibling.textContent : '' }))`);
+    assert.deepEqual(
+      heads.map((/** @type {{ short: string, title: string, spoken: string }} */ h) => [h.short, h.title, h.spoken]),
+      [
+        ['G/V', 'Gewinn / Verlust', 'Gewinn / Verlust'],
+        ['Stand', 'Preisstatus', 'Preisstatus'],
+      ],
+    );
+    assert.match(await b.evaluate(`document.querySelector('.fin-legend').textContent`), /G\/V = Gewinn \/ Verlust/);
   });
 
   await t.test('headers in one line', async () => {

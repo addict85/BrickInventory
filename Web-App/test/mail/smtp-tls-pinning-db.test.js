@@ -30,7 +30,7 @@ process.env.DATA_KEY = Buffer.alloc(32, 9).toString('base64');
 const { buildAndRequire, testData } = require('../helpers/sources');
 const _req = buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
-const { routerServer, portOf } = require('../helpers/server');
+const { routerServer, portOf, adminProven } = require('../helpers/server');
 const db = testData();
 const mailer = _req('src/mail/mailer.js');
 const bcrypt = require(path.join(__dirname, '..', '..', 'node_modules', 'bcryptjs'));
@@ -212,7 +212,7 @@ test('SMTP over TLS only with a verified certificate', { concurrency: 1, timeout
   await t.test('the form only takes readable values and clears the legacy setting', async () => {
     await put({ smtp_port: a.port, smtp_insecure_tls: '1' });
     const { base } = routerServer(_req, {
-      session: { userId: uid, isAdmin: true },
+      session: { userId: uid, isAdmin: true, ...adminProven() },
       routes: { '/api/v2': 'routes/api/settings.js' },
       t,
     });

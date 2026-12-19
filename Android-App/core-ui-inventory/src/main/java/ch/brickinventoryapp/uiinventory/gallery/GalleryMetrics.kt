@@ -31,10 +31,10 @@ public fun GalleryMetrics(stats: MetricsView) {
             R.plurals.gallery_stat_parts,
             partsBreakdown(stats.partsFromSets, stats.partsSingle)
         )
-        // Always all figures, even at 0: a row whose chips come and go depending on the
-        // inventory doesn't read consistently; 0 figures is information too.
+        // Figures even at 0: they are part of every collection. „0 Anleitungen“ leads nowhere,
+        // so that chip appears with the first instruction, as in the web app (docs/ui-glossary.md).
         GalleryStatChip(stats.totalMinifigs, R.plurals.gallery_stat_minifigs)
-        GalleryStatChip(stats.totalInstructions, R.plurals.gallery_stat_instructions)
+        if (stats.totalInstructions > 0) GalleryStatChip(stats.totalInstructions, R.plurals.gallery_stat_instructions)
     }
 }
 

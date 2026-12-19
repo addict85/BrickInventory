@@ -76,10 +76,12 @@ style:
   ForbiddenImport:
     # AndroidViewModel needs a real Application, so the class cannot be built in a JVM test;
     # the context comes via @ApplicationContext (Hilt binds no unqualified Context).
-    # Only the data layer knows the wire: HTTP clients, Retrofit interfaces and contract DTOs stay
-    # in core-data/core-network/core-contract, so areas and state work on domain types.
+    # Only the data layer knows the wire: HTTP clients, Retrofit interfaces and contract DTOs stay in
+    # core-data and its area modules, core-network and core-contract, so areas and state work on domain types.
     active: true
-    excludes: ['**/core-contract/**', '**/core-data/**', '**/core-data-sync/**', '**/core-data-share/**', '**/core-network/**', '**/core-security/**', '**/src/test/**', '**/src/androidTest/**', '**/src/testFixtures/**']
+    excludes: ['**/core-contract/**', '**/core-data/**', '**/core-data-account/**', '**/core-data-collection/**', '**/core-data-parts/**',
+      '**/core-data-finances/**', '**/core-data-sync/**', '**/core-data-share/**', '**/core-network/**', '**/core-security/**', '**/src/test/**',
+      '**/src/androidTest/**', '**/src/testFixtures/**']
     imports:
       - value: 'androidx.lifecycle.AndroidViewModel'
         reason: 'inject @ApplicationContext instead, so the ViewModel can be built in a JVM test'
@@ -248,6 +250,8 @@ brickinventory:
       # Activity-scoped (@ActivityContext), no ViewModel can hold it. Deliberate exception: setup and settings
       # switch the lock that also guards the activity's window, and both sit outside a common route.
       - 'LocalAppLock'
+      # Activity-scoped like the app lock: its switch asks the activity's biometric prompt before rewrapping.
+      - 'LocalStrictMode'
   OneJson:
     # One Json configuration (INVARIANTEN.md): built in BrickJson.kt, named only by the DI module, injected elsewhere.
     active: true
@@ -269,6 +273,30 @@ brickinventory:
     excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**']
     allowed:
       - 'ListAndDetail.kt:BackGestureOnTheDeviceTest'
+  StableModelValues:
+    # What compose-stability.conf declares stable holds only vals of immutable types; Detekt.kt adds the conf's
+    # lines as `entries` (build/detekt/stability.yml), so the list has one source.
+    active: true
+    excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**']
+  CameraFocus:
+    # Tap-to-focus from the one touch listener in the factory, with disableAutoCancel() (INVARIANTEN.md, „Kamera“).
+    active: true
+    excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**']
+  CameraBinding:
+    # Binding inside a try, one session with continuous autofocus, YUV analysis (INVARIANTEN.md, „CameraX 1.6“).
+    active: true
+    excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**']
+  KeyedLazyItems:
+    # An item { } beside keyed items carries a key too (INVARIANTEN.md, „Schlüssel“).
+    active: true
+    excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**']
+  ViewModelInRoute:
+    # Only a …Route or a navigation destination fetches a ViewModel (INVARIANTEN.md, „Bildschirme sind zustandslos“).
+    active: true
+    excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**', '**/debug/**']
+    allowed:
+      # Holds the session's ViewModelStore for the activity; no screen and no state of its own.
+      - 'SessionScope'
 
 formatting:
   NoMultipleSpaces:

@@ -9,7 +9,7 @@ import { logAndContinue } from '../src/infra/error';
 export async function closeBufferAndTicks(access: Db, d: Services): Promise<void> {
   // Both catch their write errors themselves.
   await d.images.stopImageDemand();
-  await d.images.stopImageGapScan();
+  await d.imageMisses.stopImageGapScan();
   await access.notification.close().catch(logAndContinue('server:close'));
   await stopLog();
 }

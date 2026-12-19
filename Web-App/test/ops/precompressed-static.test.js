@@ -11,6 +11,10 @@
  *   C  res.type(path.extname(file)) removed → red “brotli from the file …” (application/octet-stream)
  *   D  path.normalize() and the startsWith(base) check removed together → red “nothing outside public/ …”
  *      (the secret goes out; each guard alone holds)
+ *   E  (18.12.2026) versionedAsset() always false → red “a content-stamped address is immutable …”
+ *      (max-age=604800 on both paths); CONTENT_STAMP accepting any `v` → red: the same test (the release
+ *      number is immutable too)
+ *   F  fileStamp() back to mtime and size → red “the stamp follows the content …” (equal content, two stamps)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -23,7 +27,8 @@ const express = require('express');
 const compression = require('compression');
 
 const _req = require('../helpers/sources').buildAndRequire();
-const { precompressed } = _req('src/http/precompressed.js');
+const { staticAssets } = _req('src/http/precompressed.js');
+const { stampAssetsCached } = _req('src/infra/assetStamp.js');
 const { portOf } = require('../helpers/server');
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'bi-precompressed-'));
@@ -34,13 +39,13 @@ fs.writeFileSync(path.join(pub, 'js', 'app.js'), SOURCE);
 const BR = zlib.brotliCompressSync(SOURCE);
 fs.writeFileSync(path.join(pub, 'js', 'app.js.br'), BR);
 fs.writeFileSync(path.join(pub, 'js', 'app.js.gz'), zlib.gzipSync(SOURCE));
+fs.writeFileSync(path.join(pub, 'index.html'), '<!doctype html><title>x</title>');
 fs.writeFileSync(path.join(root, 'secret.js'), 'x'.repeat(2000));
 fs.writeFileSync(path.join(root, 'secret.js.br'), zlib.brotliCompressSync(Buffer.from('x'.repeat(2000))));
 
 const app = express();
 app.use(compression({ threshold: 1024 }));
-app.use(precompressed(pub, '7d'));
-app.use(express.static(pub, { index: false, maxAge: '7d' }));
+app.use(staticAssets(pub, '7d'));
 const srv = app.listen(0);
 test.after(() => {
   srv.close();
@@ -117,4 +122,38 @@ test('nothing outside public/ goes out', async () => {
   assert.notEqual(r.status, 200);
   const encoded = await get('/%2e%2e/secret.js', 'br');
   assert.notEqual(encoded.status, 200);
+});
+
+test('a content-stamped address is immutable, a release number and index.html are not', async () => {
+  const stamp = 'AbCdEfGh_jKlMn-0';
+  for (const encoding of ['br', 'identity'])
+    assert.equal(
+      (await get(`/js/app.js?v=${stamp}`, encoding)).headers['cache-control'],
+      'public, max-age=31536000, immutable',
+      encoding,
+    );
+  assert.match((await get('/js/app.js?v=2026.10.27.1901', 'br')).headers['cache-control'] ?? '', /max-age=604800$/);
+  assert.equal((await get('/index.html', 'identity')).headers['cache-control'], 'no-cache');
+});
+
+test('the stamp follows the content, not the file date', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bi-stamp-'));
+  try {
+    fs.writeFileSync(path.join(dir, 'a.js'), 'same();');
+    fs.writeFileSync(path.join(dir, 'b.js'), 'same();');
+    fs.writeFileSync(path.join(dir, 'c.js'), 'diff();');
+    const past = new Date(Date.now() - 86_400_000);
+    fs.utimesSync(path.join(dir, 'b.js'), past, past);
+    const html = stampAssetsCached(
+      '<script src="/a.js?v=0"></script><script src="/b.js?v=0"></script><script src="/c.js?v=0"></script>',
+      dir,
+    );
+    const stamps = [...html.matchAll(/\?v=([^"]+)/g)].map(m => m[1]);
+    assert.equal(stamps.length, 3);
+    assert.match(stamps[0] ?? '', /^[\w-]{16}$/);
+    assert.equal(stamps[0], stamps[1], 'equal content, another date: one stamp');
+    assert.notEqual(stamps[0], stamps[2], 'other content of the same size: another stamp');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

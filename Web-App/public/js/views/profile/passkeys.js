@@ -1,7 +1,7 @@
 import { genuine, registerActions } from '../../core/registry.js';
 import { tRaw } from '../../../i18n.js';
 import { api } from '../../generic/api.js';
-import { ico, G, setHtml } from '../../generic/dom.js';
+import { ico, G, operatorNote, setHtml } from '../../generic/dom.js';
 import { fmtDate } from '../../generic/format.js';
 import { toast, showError } from '../../generic/messages.js';
 import { loggedInAccount } from '../../core/state.js';
@@ -127,7 +127,7 @@ async function passkeyLogin() {
 function cookieMissing(d) {
   if (!d.cookie_missing) return false;
   const h = G('login-hint');
-  h.textContent = tRaw(d.user?.is_admin ? 'auth.cookie_missing_admin' : 'auth.cookie_missing');
+  setHtml(h, operatorNote(tRaw('auth.cookie_missing'), d.user?.is_admin ? tRaw('auth.cookie_missing_admin') : null));
   h.hidden = false;
   return true;
 }
@@ -157,7 +157,7 @@ async function loadPasskeys() {
         )}</tbody></table></div>`
     : html`<p class="hint-paragraph">${tRaw('pk.none')}</p>`;
   const addForm = !d.available
-    ? html`<p class="text-small hint-warning">${tRaw(loggedInAccount?.isAdmin ? 'pk.without_domain_admin' : 'pk.without_domain')}</p>`
+    ? html`<div class="text-small hint-warning">${operatorNote(tRaw('pk.without_domain'), loggedInAccount?.isAdmin ? tRaw('pk.without_domain_admin') : null)}</div>`
     : !passkeysPossible()
       ? html`<p class="text-small hint-warning">${tRaw('pk.browser')}</p>`
       : html`<form class="sform space-top-075 max-420" data-submit="pk-new">

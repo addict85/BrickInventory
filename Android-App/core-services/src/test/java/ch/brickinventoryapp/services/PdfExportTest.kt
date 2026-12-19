@@ -10,9 +10,9 @@ import ch.brickinventoryapp.data.testing.TestApi
 import ch.brickinventoryapp.data.testing.TestAppLanguage
 import ch.brickinventoryapp.data.testing.testPartListVault
 import ch.brickinventoryapp.data.testing.testPdfJobStream
-import ch.brickinventoryapp.data.testing.testSetFilesRepository
 import ch.brickinventoryapp.dataapi.parts.ExportResult
 import ch.brickinventoryapp.dataapi.parts.PdfFailure
+import ch.brickinventoryapp.datacollection.testing.testSetFilesRepository
 import ch.brickinventoryapp.model.domain.PartListJob
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.time.Clock
