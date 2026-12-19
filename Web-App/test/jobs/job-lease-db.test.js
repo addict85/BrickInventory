@@ -24,12 +24,16 @@ process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:t
 let downloadRunning = false;
 const Module = require('node:module');
 const _realRequire = Module.prototype.require;
-Module.prototype.require = function (name, ...rest) {
+Module.prototype.require = function (/** @type {string} */ name, ...rest) {
   const m = _realRequire.call(this, name, ...rest);
   if (name.replace(/^node:/, '') !== 'https') return m;
   return {
     ...m,
-    get: (_url, _opt, atResponse) => {
+    get: (
+      /** @type {string} */ _url,
+      /** @type {unknown} */ _opt,
+      /** @type {(res: unknown) => void} */ atResponse,
+    ) => {
       const req = Object.assign(new EventEmitter(), { destroy: () => {} });
       downloadRunning = true;
       const res = Object.assign(new PassThrough(), {

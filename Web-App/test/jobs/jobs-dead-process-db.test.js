@@ -33,6 +33,7 @@ test('jobs of dead job processes', { concurrency: 1 }, async t => {
   });
   await alive.query('SELECT pg_advisory_lock($1, hashtext($2))', [LOCKS.JOB_PROCESS, 'lebender-prozess']);
 
+  /** @param {string} occupiedOf */
   const running = async occupiedOf =>
     (
       await db.get(
@@ -44,6 +45,7 @@ test('jobs of dead job processes', { concurrency: 1 }, async t => {
   const tot = await running('toter-prozess/1');
   const otherOne = await running('lebender-prozess/2');
   const ownOne = await running(`${proc.PROCESS}/3`);
+  /** @param {string} id */
   const status = async id => (await db.get('SELECT status FROM jobs WHERE id = $1', [id])).status;
 
   // What startup/jobsProcess.ts calls before the worker; starting the whole job operation

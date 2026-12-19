@@ -34,7 +34,8 @@ const fs = require('node:fs');
 const { fileError } = _req('src/infra/errorTexts.js');
 const pa = require.resolve(path.join(require('../helpers/sources').DIST, 'src/finances/priceAlert.js'));
 _req('src/finances/priceAlert.js');
-require.cache[pa].exports = Object.assign({}, require.cache[pa].exports, {
+const loaded = /** @type {NodeJS.Module} */ (require.cache[pa]);
+loaded.exports = Object.assign({}, loaded.exports, {
   alertsFromCsv: async () => {
     throw fileError('invalid', 'alert_threshold_invalid');
   },
@@ -54,7 +55,8 @@ test('import as a job', { concurrency: 1 }, async t => {
   });
   // Like the route: in the request's account; it reads its own job under row security.
   const { runImport: asJob } = _req('src/collection/importJobs.js');
-  const importAsTask = (...a) => asAccount(uid, () => asJob(...a));
+  const importAsTask = (/** @type {unknown[]} */ ...a) => asAccount(uid, () => asJob(...a));
+  /** @param {string} part */
   const csv = part => `part_number,color_id,quantity\n${part},0,2\n`;
 
   await t.test('without a worker the job stays open', async () => {
