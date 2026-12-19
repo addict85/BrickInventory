@@ -19,16 +19,21 @@ const Z = processWide('assetStamp', () => ({
  * route serves a versioned address as immutable for a year. Read again only when date or size change.
  * `null` instead of a placeholder: a missing file must not shake the addresses of the OTHER assets. */
 function fileStamp(file: string): string | null {
+  let fd: number | undefined;
   try {
-    const st = fs.statSync(file);
+    // Date, size and bytes from one open file: a deploy replacing it in between cannot pair new bytes with an old date.
+    fd = fs.openSync(file, 'r');
+    const st = fs.fstatSync(fd);
     const at = `${st.mtimeMs}-${st.size}`;
     const known = Z.hashes.get(file);
     if (known?.at === at) return known.hash;
-    const hash = createHash('sha256').update(fs.readFileSync(file)).digest('base64url').slice(0, 16);
+    const hash = createHash('sha256').update(fs.readFileSync(fd)).digest('base64url').slice(0, 16);
     Z.hashes.set(file, { at, hash });
     return hash;
   } catch {
     return null;
+  } finally {
+    if (fd !== undefined) fs.closeSync(fd);
   }
 }
 
