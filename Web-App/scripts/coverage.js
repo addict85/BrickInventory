@@ -130,19 +130,26 @@ function merge(dirs, target = TARGET) {
   return { areas: write(map, target), parts: found.length };
 }
 
-/** Line coverage per area in percent, one decimal place. */
+/**
+ * Line coverage per area in percent, one decimal place, plus `branches` over everything: lines alone
+ * stay high while the error and fallback paths of a line go untested.
+ */
 function summarize(/** @type {any} */ map) {
   /** @type {Record<string, { hit: number, total: number }>} */
-  const sum = Object.fromEntries(Object.keys(AREAS).map(k => [k, { hit: 0, total: 0 }]));
+  const sum = Object.fromEntries([...Object.keys(AREAS), 'branches'].map(k => [k, { hit: 0, total: 0 }]));
   for (const file of map.files()) {
     const rel = path.relative(ROOT, file).split(path.sep).join('/');
-    const row = map.fileCoverageFor(file).toSummary().lines;
+    const summary = map.fileCoverageFor(file).toSummary();
+    const row = summary.lines;
     for (const [k, prefix] of Object.entries(AREAS)) {
       const b = sum[k];
       if (!b || !rel.startsWith(prefix)) continue;
       b.hit += row.covered;
       b.total += row.total;
     }
+    const branches = /** @type {{ hit: number, total: number }} */ (sum.branches);
+    branches.hit += summary.branches.covered;
+    branches.total += summary.branches.total;
   }
   return Object.fromEntries(
     Object.entries(sum).map(([k, s]) => [k, s.total ? Math.floor((1000 * s.hit) / s.total) / 10 : 0]),

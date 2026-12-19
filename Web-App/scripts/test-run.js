@@ -380,7 +380,7 @@ function aggregate(dir) {
 /** Report from the V8 files (scripts/coverage.js); the raw data is superfluous afterwards. */
 async function reportsCoverage() {
   const areas = await require('./coverage').report(path.join(COVERAGE, 'v8'));
-  console.log(`[test-run] coverage (lines %): ${JSON.stringify(areas)}`);
+  console.log(`[test-run] coverage (lines %, branches %): ${JSON.stringify(areas)}`);
   fs.rmSync(path.join(COVERAGE, 'v8'), { recursive: true, force: true });
 }
 
