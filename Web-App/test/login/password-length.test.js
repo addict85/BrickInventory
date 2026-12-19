@@ -40,7 +40,7 @@ test('the error message names the same number as the rule', () => {
     assert.match(errorText('password_too_short', language), new RegExp(`\\b${PASSWORD_MIN_CHARS}\\b`), language);
   // The web app fills in the number at runtime: there a placeholder, no number.
   const texts = require('../helpers/sources').loadTranslations();
-  for (const language of ['de', 'en']) {
+  for (const language of /** @type {const} */ (['de', 'en'])) {
     const text = texts[language]['settings.password.too_short'];
     assert.ok(text, `settings.password.too_short is missing in ${language}.js`);
     assert.ok(text.includes('{n}'), `${language}.js spells out the number instead of using {n}`);
@@ -56,6 +56,7 @@ test('the web app checks before submitting', async () => {
   const SHORT = 'kurz-1';
   const { de } = require('../helpers/sources').loadTranslations();
   const rule = de['settings.password.too_short'].replace('{n}', String(PASSWORD_MIN_CHARS));
+  /** @type {Record<string, { fields: Record<string, string>, button: string, where: string, view?: string, signedOut?: boolean }>} */
   const forms = {
     'change password': { fields: { 'pw-n': SHORT, 'pw-r': SHORT }, button: 'btn-sav-pw', where: '#pw-n-error' },
     'create account': {

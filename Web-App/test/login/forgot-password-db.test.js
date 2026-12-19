@@ -59,14 +59,21 @@ test('forgot-password finds the email regardless of case', { concurrency: 1 }, a
 
   const app = express();
   app.use(express.json());
-  app.use((req, _res, next) => {
-    req.session = {};
-    next();
-  });
+  app.use(
+    (
+      /** @type {import('../helpers/server').TestRequest} */ req,
+      /** @type {import('express').Response} */ _res,
+      /** @type {import('express').NextFunction} */ next,
+    ) => {
+      req.session = {};
+      next();
+    },
+  );
   app.use(AUTH, require('../helpers/sources').routerFrom(_req, 'routes/auth.js'));
   const srv = app.listen(0);
   const port = srv.address().port;
 
+  /** @param {string} email */
   const forgot = async email => {
     const r = await fetch(`http://localhost:${port}${AUTH}/forgot-password`, {
       method: 'POST',
@@ -114,6 +121,7 @@ test('reset link only with APP_BASE_URL, never from the Host header — even out
   };
   environment({ NODE_ENV: 'development' });
   delete process.env.SMTP_HOST;
+  /** @type {string[]} */
   const output = [];
   const oldLog = console.log,
     oldWarn = console.warn;
@@ -126,13 +134,20 @@ test('reset link only with APP_BASE_URL, never from the Host header — even out
 
   const app = express();
   app.use(express.json());
-  app.use((req, _res, next) => {
-    req.session = {};
-    next();
-  });
+  app.use(
+    (
+      /** @type {import('../helpers/server').TestRequest} */ req,
+      /** @type {import('express').Response} */ _res,
+      /** @type {import('express').NextFunction} */ next,
+    ) => {
+      req.session = {};
+      next();
+    },
+  );
   app.use(AUTH, require('../helpers/sources').routerFrom(_req, 'routes/auth.js'));
   const srv = app.listen(0);
   const port = srv.address().port;
+  /** @param {string} email */
   const forgot = async email => {
     const r = await fetch(`http://localhost:${port}${AUTH}/forgot-password`, {
       method: 'POST',
@@ -191,16 +206,23 @@ test('at most one link per account in 15 minutes, and every response takes equal
   );
   const app = express();
   app.use(express.json());
-  app.use((req, _res, next) => {
-    req.session = {};
-    next();
-  });
+  app.use(
+    (
+      /** @type {import('../helpers/server').TestRequest} */ req,
+      /** @type {import('express').Response} */ _res,
+      /** @type {import('express').NextFunction} */ next,
+    ) => {
+      req.session = {};
+      next();
+    },
+  );
   app.use(AUTH, require('../helpers/sources').routerFrom(_req, 'routes/auth.js'));
   const srv = app.listen(0);
   t.after(async () => {
     await db.run(`DELETE FROM users WHERE username = $1`, [USERNAME]);
     await new Promise(r => srv.close(r));
   });
+  /** @param {string} email */
   const forgot = async email => {
     const start = Date.now();
     const r = await fetch(`http://localhost:${srv.address().port}${AUTH}/forgot-password`, {

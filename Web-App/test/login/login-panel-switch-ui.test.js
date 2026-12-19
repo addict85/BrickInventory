@@ -12,7 +12,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { openUi, waitFor } = require('../helpers/ui');
 
+/** @param {string} id
+ * @param {import('../helpers/ui').UiDocument} d
+ */
 const klick = (d, id) => d.getElementById(id).click();
+/** @param {import('../helpers/ui').UiDocument} d */
 const focused = d => d.activeElement?.id || d.activeElement?.tagName;
 
 test('focus when switching the fields of the login card', async () => {

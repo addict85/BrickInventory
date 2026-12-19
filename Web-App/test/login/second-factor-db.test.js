@@ -103,17 +103,21 @@ test('login with second factor — played through', { concurrency: 1 }, async t 
   const srv = app.listen(0);
   t.after(() => new Promise(r => srv.close(r)));
   const basis = `http://localhost:${srv.address().port}${AUTH}`;
+  /** @param {string} route @param {unknown | null} body @param {string} [token] */
   const callFn = async (route, body, token) => {
     const r = await fetch(basis + route, {
       method: body ? 'POST' : 'GET',
       headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
-    return { status: r.status, body: await r.json().catch(() => null) };
+    return { status: r.status, body: await r.json().catch(() => /** @type {null} */ (null)) };
   };
+  /** @param {string} name @param {string} [code] */
   const signIn = (name, code) =>
     callFn('/login', { username: name, password: PASS, ...(code !== undefined ? { code } : {}) });
-  /** A code that matches the current secret — optionally offset by one step. */
+  /** A code that matches the current secret — optionally offset by one step.
+   * @param {string} name
+   */
   const codeFor = async (name, offset = 0) => {
     const row = await db.get(
       'SELECT f.user_id, f.secret FROM second_factor f JOIN users u ON u.id = f.user_id WHERE u.username = $1',
@@ -124,7 +128,9 @@ test('login with second factor — played through', { concurrency: 1 }, async t 
       zf.timeStep(Date.now()) + offset,
     );
   };
-  /** Set up until active; returns the token and the recovery codes. */
+  /** Set up until active; returns the token and the recovery codes.
+   * @param {string} name
+   */
   const setUpAccount = async name => {
     const token = (await signIn(name)).body.token;
     const e = await callFn('/second-factor/setup', { password: PASS }, token);
@@ -156,11 +162,18 @@ test('login with second factor — played through', { concurrency: 1 }, async t 
       old_codes_until: null,
     });
     const raw = JSON.stringify(await db.all('SELECT code_hash FROM second_factor_codes'));
-    assert.ok(!codes.some(c => raw.includes(c.replace(/-/g, ''))), 'recovery codes are stored in plain text');
+    assert.ok(
+      !codes.some((/** @type {string} */ c) => raw.includes(c.replace(/-/g, ''))),
+      'recovery codes are stored in plain text',
+    );
     // 80 bits: 16 Base32 characters in groups of four; stored as HMAC, not as bare SHA-256.
     for (const c of codes) assert.match(c, /^[a-z2-7]{4}(-[a-z2-7]{4}){3}$/);
+    /** @param {string} c */
     const sha = c => require('node:crypto').createHash('sha256').update(c.replace(/-/g, '')).digest('hex');
-    assert.ok(!codes.some(c => raw.includes(sha(c))), 'recovery codes stored as unsalted SHA-256');
+    assert.ok(
+      !codes.some((/** @type {string} */ c) => raw.includes(sha(c))),
+      'recovery codes stored as unsalted SHA-256',
+    );
     // A code of the old form (10 characters, unsalted SHA-256) no longer applies (0148).
     const uid = (await db.get('SELECT id FROM users WHERE username = $1', [NAME])).id;
     await db.run('INSERT INTO second_factor_codes (user_id, code_hash) VALUES ($1, $2)', [uid, sha('abcde23456')]);
@@ -244,13 +257,14 @@ test('login with second factor — played through', { concurrency: 1 }, async t 
     const keks = (sess.headers.get('set-cookie') || '').split(';')[0];
     const idV = (await db.get('SELECT id FROM users WHERE username = $1', [ADMINISTRATOR])).id;
     const idS = (await db.get('SELECT id FROM users WHERE username = $1', [LOCK])).id;
+    /** @param {string} id */
     const remove = async id => {
       const r = await fetch(`${basis}/users/${id}/second-factor`, {
         method: 'DELETE',
         headers: { 'content-type': 'application/json', cookie: keks },
         body: JSON.stringify({}),
       });
-      return { status: r.status, body: await r.json().catch(() => null) };
+      return { status: r.status, body: await r.json().catch(() => /** @type {null} */ (null)) };
     };
     const own = await remove(idV);
     assert.deepEqual(

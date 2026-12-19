@@ -77,6 +77,7 @@ test('Unicode spellings of the same address', { concurrency: 1 }, async t => {
     app.use(express.json());
     app.use(mounting('auth'), require('../helpers/sources').routerFrom(_req, 'routes/auth.js'));
     const srv = app.listen(0);
+    /** @type {string[]} */
     const lines = [];
     const original = console.log;
     console.log = (...a) => {

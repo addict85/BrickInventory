@@ -25,10 +25,11 @@ process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:t
 
 const S = require('../helpers/sources');
 const _req = S.buildAndRequire();
+/** @type {{ an: string, kind: string }[]} */
 const mails = [];
 require('../helpers/sources').replaceServices('mail', {
   mailConfigured: async () => true,
-  mailAccountNotice: async (an, _name, kind) => {
+  mailAccountNotice: async (/** @type {string} */ an, /** @type {string} */ _name, /** @type {string} */ kind) => {
     mails.push({ an, kind });
     return { success: true };
   },
@@ -77,7 +78,9 @@ test('daily limit for second-factor codes at login', { concurrency: 1, timeout: 
   const s = zf.timeStep(Date.now());
   const valid = [-1, 0, 1].map(v => zf.hotp(key, s + v));
   const WRONG = ['000000', '111111', '222222', '333333'].find(c => !valid.includes(c));
+  assert.ok(WRONG, 'a code outside the window exists');
 
+  /** @param {string} code */
   const signIn = async code => {
     await lockEmpty();
     return checkCredentials({ ip: IP }, NAME, PASS, code);

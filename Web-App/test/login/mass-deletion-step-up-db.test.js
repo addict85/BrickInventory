@@ -49,6 +49,7 @@ test('mass deletion needs the step-up', { concurrency: 1 }, async t => {
   });
   const session = testServer(_req, { session: { userId: uid, username: NAME }, t }).base;
   const anonymous = testServer(_req, { t }).base;
+  /** @param {string} base @param {string} method @param {string} url @param {object} [body] @param {string | null} [token] */
   const call = async (base, method, url, body = {}, token = null) => {
     const r = await fetch(`${base}/api/v2${url}`, {
       method,
@@ -57,6 +58,7 @@ test('mass deletion needs the step-up', { concurrency: 1 }, async t => {
     });
     return { status: r.status, body: await r.json().catch(() => ({})) };
   };
+  /** @param {{ status: number, body: Record<string, any> }} r */
   const refused = r => {
     assert.equal(r.status, 400, JSON.stringify(r.body));
     assert.equal(r.body.step_up, 'password', JSON.stringify(r.body));

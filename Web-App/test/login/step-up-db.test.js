@@ -86,6 +86,7 @@ const LASTING = {
   'POST /api/v2/auth/passkey/register/options': {},
 };
 
+/** @param {string} name */
 async function account(name, admin = false) {
   await db.run('DELETE FROM users WHERE username = $1', [name]);
   return (
@@ -96,14 +97,19 @@ async function account(name, admin = false) {
     )
   ).id;
 }
-/** @returns the recovery codes */
+/** @returns the recovery codes
+ * @param {number} uid
+ */
 async function withFactor(uid) {
   await zf.beginSetup(uid);
   const codes = await zf.confirmSetup(uid, await totp(uid, 0));
   assert.ok(Array.isArray(codes), 'Precondition: factor active');
   return codes;
 }
-/** A code of the step `offset` steps away; a used step and every earlier one no longer apply. */
+/** A code of the step `offset` steps away; a used step and every earlier one no longer apply.
+ * @param {number} uid
+ * @param {number} offset
+ */
 function totp(uid, offset) {
   const row = db.get('SELECT secret FROM second_factor WHERE user_id = $1', [uid]);
   return row.then(r =>
@@ -123,9 +129,11 @@ test('step-up for the takeover steps', { concurrency: 1 }, async t => {
     await db.run('DELETE FROM users WHERE username = ANY($1)', [names]).catch(() => {});
     await db.pool.end().catch(() => {});
   });
+  /** @param {number} uid @param {number} i */
   const server = (uid, i) =>
     testServer(_req, { session: { userId: uid, username: names[i], isAdmin: i === 3 }, t }).base;
   const anonymous = testServer(_req, { t }).base;
+  /** @param {string} base @param {string} key @param {object} [body] @param {string | null} [token] */
   const call = async (base, key, body = {}, token = null) => {
     const [method, url] = key.split(' ');
     const r = await fetch(base + url, {
@@ -135,11 +143,13 @@ test('step-up for the takeover steps', { concurrency: 1 }, async t => {
     });
     return { status: r.status, body: await r.json().catch(() => ({})) };
   };
+  /** @param {{ status: number, body: Record<string, any> }} r @param {string} code @param {string} stepUp */
   const refused = (r, code, stepUp) => {
     assert.equal(r.status, 400, JSON.stringify(r.body));
     assert.equal(r.body.code, code, JSON.stringify(r.body));
     assert.equal(r.body.step_up, stepUp, JSON.stringify(r.body));
   };
+  /** @param {{ status: number, body: Record<string, any> }} r */
   const ok = r => assert.ok(r.status === 200 && r.body.success, JSON.stringify(r.body));
 
   await t.test('every stepUp route is tested here', () => {
@@ -275,6 +285,7 @@ test('step-up for the takeover steps', { concurrency: 1 }, async t => {
 
   const hostSession = server(host, 7);
   const invite = async () => (await call(hostSession, 'POST /api/v2/settings/household/invite')).body.code;
+  /** @param {unknown} sub */
   const linked = async sub =>
     !!(await db.get('SELECT 1 FROM account_links WHERE main_user_id = $1 AND sub_user_id = $2', [host, sub]));
   await t.test('joining a household: without proof, wrong and right password', async () => {

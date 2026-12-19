@@ -34,6 +34,7 @@ const START = 'Start-Passwort-0815';
 const OWN = 'Eigenes-Passwort-4711';
 const P = process.pid;
 
+/** @param {string} name */
 async function account(name, { admin = false, mustChange = false } = {}) {
   await db.run('DELETE FROM users WHERE username = $1', [name]);
   return (
@@ -45,10 +46,14 @@ async function account(name, { admin = false, mustChange = false } = {}) {
   ).id;
 }
 
-/** A server whose session object the test can read and bend. */
+/** A server whose session object the test can read and bend.
+ * @param {import('node:test').TestContext} t
+ */
 function client(t) {
+  /** @type {{ onboardingProof?: { step: string, until: number } }} */
   const session = {};
   const { base } = testServer(_req, { session, t });
+  /** @param {string} method @param {string} url @param {unknown} body */
   const call = async (method, url, body) => {
     const r = await fetch(base + url, {
       method,
@@ -57,6 +62,7 @@ function client(t) {
     });
     return { status: r.status, body: await r.json().catch(() => ({})) };
   };
+  /** @param {string} name */
   const signIn = async name => {
     const r = await call('POST', '/api/v2/auth/login', { username: name, password: START, without_token: true });
     assert.equal(r.status, 200, JSON.stringify(r.body));

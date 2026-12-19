@@ -85,7 +85,7 @@ test('start password: change it first, then everything else', { concurrency: 1 }
     return {
       status: r.status,
       cookie: r.headers.get('set-cookie')?.split(';')[0],
-      body: await r.json().catch(() => null),
+      body: await r.json().catch(() => /** @type {null} */ (null)),
     };
   };
 

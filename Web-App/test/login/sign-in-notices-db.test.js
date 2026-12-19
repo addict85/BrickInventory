@@ -60,6 +60,7 @@ const { Client } = require(path.join(__dirname, '..', '..', 'node_modules', 'pg'
 const PASS = 'Geraete-Passwort-1';
 const FIREFOX = 'Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0';
 const LINK = /https:\/\/inventar\.example\.org\/konto-sperren#token=\S+/;
+/** @param {string} s */
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 
 test('new-device notices', { concurrency: 1, timeout: 120_000 }, async t => {
@@ -71,6 +72,7 @@ test('new-device notices', { concurrency: 1, timeout: 120_000 }, async t => {
   const names = ['bekannt', 'erst', 'buendel', 'app', 'web', 'klar'].map(n => `gn_${n}_${P}`);
   await db.run('DELETE FROM users WHERE username = ANY($1)', [names]);
   const hash = await bcrypt.hash(PASS, 4);
+  /** @type {Record<string, number>} */
   const ids = {};
   for (const n of names)
     ids[n] = (
@@ -93,7 +95,10 @@ test('new-device notices', { concurrency: 1, timeout: 120_000 }, async t => {
   });
 
   const server = testServer(_req, { t }).base;
-  /** A browser sign-in; `device` is the cookie it brings, the answer the cookie it keeps. */
+  /** A browser sign-in; `device` is the cookie it brings, the answer the cookie it keeps.
+   * @param {string} username
+   * @param {{ name: string; value: string; }} [device]
+   */
   const signIn = async (username, device) => {
     const r = await fetch(`${server}/api/v2/auth/login`, {
       method: 'POST',
@@ -112,7 +117,9 @@ test('new-device notices', { concurrency: 1, timeout: 120_000 }, async t => {
     const [name, value] = cookie.split(';')[0].split('=');
     return { name, value };
   };
-  /** Past the wait of the jobs service, and a mail of more than an hour ago no longer holds back. */
+  /** Past the wait of the jobs service, and a mail of more than an hour ago no longer holds back.
+   * @param {number} uid
+   */
   const age = async uid => {
     await db.run(`UPDATE sign_in_notices SET created_at = created_at - interval '5 minutes' WHERE user_id = $1`, [uid]);
     await db.run(
@@ -120,14 +127,19 @@ test('new-device notices', { concurrency: 1, timeout: 120_000 }, async t => {
       [uid],
     );
   };
+  /** @param {string} username */
   const mailsTo = username => sent.filter(m => m.to === `${username}@example.org` && /Neue Anmeldung/.test(m.subject));
-  /** The run of the jobs service for one account: how many mails it got. */
+  /** The run of the jobs service for one account: how many mails it got.
+   * @param {string} username
+   * @param {number} uid
+   */
   const run = async (username, uid) => {
     await age(uid);
     const before = mailsTo(username).length;
     await notices.sendSignInNotices();
     return mailsTo(username).slice(before);
   };
+  /** @param {number} uid */
   const open = async uid =>
     (
       await db.get(
@@ -136,6 +148,7 @@ test('new-device notices', { concurrency: 1, timeout: 120_000 }, async t => {
       )
     ).n;
 
+  /** @type {{ name: string; value: string; }} */
   let device;
   await t.test('an unknown device → a mail with the browser, the time and the lock link', async () => {
     device = await signIn(names[0]);

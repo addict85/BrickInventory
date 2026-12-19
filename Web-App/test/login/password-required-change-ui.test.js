@@ -14,10 +14,11 @@ const assert = require('node:assert/strict');
 const { openUi, waitFor, tick } = require('../helpers/ui');
 
 test('mandatory change without old password and code', async () => {
+  /** @type {unknown[]} */
   const change = [];
   const { w, d } = await openUi({
     '/v2/auth/me': { loggedIn: true, user: { id: 1, username: 'anna', is_admin: false, mustChangePassword: true } },
-    '/v2/auth/change-password': (_url, o) => {
+    '/v2/auth/change-password': (/** @type {string} */ _url, /** @type {import('../helpers/ui').UiRequest} */ o) => {
       change.push(JSON.parse(o.body));
       return { success: true };
     },

@@ -47,6 +47,7 @@ const CONFIRMATION_CODES = [
 ];
 
 /** Every route that used to confirm, with what it needs besides password and code. */
+/** @type {Record<string, Record<string, unknown>>} */
 const ROUTES = {
   'POST /api/v2/auth/users': { username: `le_neu_${process.pid}`, password: 'Lang-genug-Passwort-1' },
   'PUT /api/v2/auth/users/:id/admin': { is_admin: true },
@@ -64,6 +65,7 @@ const ROUTES = {
   'POST /api/v2/settings/sessions/end-others': { accesses: true },
 };
 
+/** @param {string} name @param {boolean} admin */
 async function account(name, admin) {
   await db.run('DELETE FROM users WHERE username = $1', [name]);
   return (
@@ -74,6 +76,7 @@ async function account(name, admin) {
     )
   ).id;
 }
+/** @param {number} uid */
 async function withFactor(uid) {
   await zf.beginSetup(uid);
   const row = await db.get('SELECT secret FROM second_factor WHERE user_id = $1', [uid]);
@@ -105,6 +108,11 @@ test('a login is enough', { concurrency: 1 }, async t => {
   await db.run('UPDATE users SET email_verified = false WHERE id = $1', [target]);
   const signedIn = testServer(_req, { session: { userId: chef, username: CHEF, isAdmin: true }, t }).base;
   const anonymous = testServer(_req, { t }).base;
+  /**
+   * @param {string} b
+   * @param {string} key
+   * @param {object} body
+   */
   const callFn = async (b, key, body) => {
     const [method, pattern] = key.split(' ');
     const url = pattern.replace(':id', String(target)).replace(':tokenId', '0123456789abcdef');
@@ -139,6 +147,7 @@ test('a login is enough', { concurrency: 1 }, async t => {
     assert.equal(r.status, 200, JSON.stringify(r.body));
   });
 
+  /** @type {Record<string, unknown>} */
   const answers = {};
   for (const [key, body] of Object.entries(ROUTES)) {
     await t.test(`${key} runs without password and code`, async () => {

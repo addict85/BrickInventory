@@ -18,6 +18,7 @@ const { openUi, view, waitFor, SIGNED_IN } = require('../helpers/ui');
 
 const OTPAUTH = 'otpauth://totp/BrickInventory:anna?secret=JBSWY3DPEHPK3PXP&issuer=BrickInventory';
 
+/** @param {boolean} admin @param {string[]} copied */
 function openIt(admin, copied) {
   return openUi(
     {
@@ -34,11 +35,15 @@ function openIt(admin, copied) {
       '/v2/auth/second-factor/setup': { success: true, secret: 'JBSWY3DPEHPK3PXP', otpauth: OTPAUTH },
     },
     {
-      before: w => Object.defineProperty(w.navigator, 'clipboard', { value: { writeText: async t => copied.push(t) } }),
+      before: w =>
+        Object.defineProperty(w.navigator, 'clipboard', {
+          value: { writeText: async (/** @type {string} */ t) => copied.push(t) },
+        }),
     },
   );
 }
 
+/** @param {import('../helpers/ui').UiDocument} d */
 const dialog = d => ({
   open: d.getElementById('confirm-modal').classList.contains('open'),
   title: d.getElementById('cd-title').textContent,
@@ -48,6 +53,7 @@ const dialog = d => ({
 });
 
 test('administrator: set up again in one dialog, then key and link', async () => {
+  /** @type {string[]} */
   const copied = [];
   const { w, d, calls } = await openIt(true, copied);
   try {

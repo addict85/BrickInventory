@@ -82,6 +82,7 @@ const { authenticator: webauthnAuthenticator } = require('../helpers/webauthn');
 const PASS = 'richtigesPasswort1';
 const ORIGIN = 'https://lego.test',
   RP = 'lego.test';
+/** @param {Buffer} b */
 const b64u = b => Buffer.from(b).toString('base64url');
 
 const authenticator = () => webauthnAuthenticator(RP, ORIGIN);
@@ -90,6 +91,7 @@ test('Passkeys', { concurrency: 1 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;
 
   const hash = await bcrypt.hash(PASS, 4);
+  /** @type {Record<string, number>} */
   const ids = {};
   for (const n of ['pk_anna', 'pk_bert']) {
     await db.run('DELETE FROM users WHERE username = $1', [n]);
@@ -124,6 +126,7 @@ test('Passkeys', { concurrency: 1 }, async t => {
     await db.pool.end();
   });
 
+  /** @param {string} route @param {unknown} [body] @param {string} [cookie] */
   const callFn = async (route, body, cookie, headers = {}) => {
     const r = await fetch(basis + route, {
       method: body === undefined ? 'GET' : 'POST',
@@ -133,10 +136,12 @@ test('Passkeys', { concurrency: 1 }, async t => {
     return {
       status: r.status,
       cookie: r.headers.get('set-cookie')?.split(';')[0],
-      body: await r.json().catch(() => null),
+      body: await r.json().catch(() => /** @type {null} */ (null)),
     };
   };
+  /** @param {string} name */
   const sess = async name => (await callFn('/login', { username: name, password: PASS, without_token: true })).cookie;
+  /** @param {string} name @param {ReturnType<typeof authenticator>} key */
   const register = async (name, key) => {
     const c = await sess(name);
     const o = await callFn('/passkey/register/options', { password: PASS }, c);
@@ -150,11 +155,13 @@ test('Passkeys', { concurrency: 1 }, async t => {
     assert.equal(r.status, 200, JSON.stringify(r.body));
     return c;
   };
+  /** @param {string} [purpose] */
   const options = async purpose => (await callFn('/passkey/login/options', { purpose })).body.options.challenge;
 
   const anna = authenticator(),
     bert = authenticator(),
     withoutCounter = authenticator();
+  /** @type {unknown[]} */
   let annaCodes = [];
 
   await t.test('register and log in without password', async () => {
@@ -262,6 +269,7 @@ test('Passkeys', { concurrency: 1 }, async t => {
   });
 
   const APP_HASH = crypto.createHash('sha256').update('app-zertifikat').digest();
+  /** @param {Buffer} h */
   const appOrigin = h => `android:apk-key-hash:${b64u(h)}`;
 
   await t.test('the registered app logs in and gets a token', async tt => {
@@ -356,7 +364,7 @@ test('Passkeys', { concurrency: 1 }, async t => {
     assert.equal(r.status, 200, JSON.stringify(r.body));
     const list = await callFn('/passkeys', undefined, undefined, bearer);
     assert.deepEqual(
-      list.body.passkeys.map(p => p.name),
+      list.body.passkeys.map((/** @type {{ name: unknown }} */ p) => p.name),
       ['Pixel'],
     );
   });
@@ -365,6 +373,7 @@ test('Passkeys', { concurrency: 1 }, async t => {
     const c = await sess('pk_bert');
     const list = (await callFn('/passkeys', undefined, c)).body.passkeys;
     assert.equal(list.length, 2);
+    /** @param {string} id @param {{ password?: string }} body */
     const removeIt = (id, body) =>
       fetch(`${basis}/passkeys/${id}`, {
         method: 'DELETE',
@@ -376,6 +385,7 @@ test('Passkeys', { concurrency: 1 }, async t => {
     assert.equal((await callFn('/passkey/login', { response: bert.signIn(await options()) })).status, 401);
   });
 
+  /** @param {number} uid */
   const count = async uid => (await db.get('SELECT COUNT(*)::int n FROM passkeys WHERE user_id = $1', [uid])).n;
 
   await t.test('with a second factor a new passkey needs the code', async () => {
@@ -396,6 +406,7 @@ test('Passkeys', { concurrency: 1 }, async t => {
 
   await t.test('a password change revokes passkeys only on request', async () => {
     const c = await register('pk_bert', authenticator());
+    /** @param {string} cookie @param {string} previous @param {string} fresh */
     const change = (cookie, previous, fresh, more = {}) =>
       callFn('/change-password', { current: previous, newPassword: fresh, ...more }, cookie);
     assert.equal((await change(c, PASS, 'zwischenPasswort-9')).status, 200);
@@ -418,8 +429,9 @@ test('Passkeys', { concurrency: 1 }, async t => {
       crypto.createHash('sha256').update(raw).digest('hex'),
       ids.pk_anna,
     ]);
-    const lines = [],
-      original = console.error;
+    /** @type {string[]} */
+    const lines = [];
+    const original = console.error;
     console.error = (...a) => {
       lines.push(a.join(' '));
     };
@@ -466,6 +478,7 @@ test('Passkeys', { concurrency: 1 }, async t => {
     await db.run("DELETE FROM rate_limit_attempts WHERE key LIKE 'passkey-optionen|%'");
     await db.run('DELETE FROM webauthn_challenges');
     tt.after(() => db.run("DELETE FROM webauthn_challenges WHERE challenge LIKE 'voll%'"));
+    /** @param {string} purpose */
     const fill = purpose =>
       db.run(
         `INSERT INTO webauthn_challenges (challenge, user_id, purpose, expires_at)
