@@ -34,6 +34,7 @@ test("3. and every caller passes it along — the mail is in the account's langu
   await db.run(
     "DELETE FROM rate_limit_attempts WHERE key LIKE '%mailsprache%' OR key LIKE 'forgot-password|%' OR key LIKE 'bestaetigung-erneut|%'",
   );
+  /** @type {Record<string, string>} */
   const accounts = {};
   for (const [language, confirmed] of [
     ['en', true],
@@ -66,15 +67,17 @@ test("3. and every caller passes it along — the mail is in the account's langu
     await db.run('DELETE FROM users WHERE username LIKE $1', [`${NAME}%`]);
   });
   const { base } = require('../helpers/server').testServer(_req, { t });
+  /** @param {string} path @param {string} email */
   const post = (path, email) =>
     fetch(`${base}/api/v2/auth${path}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'accept-language': 'de' },
       body: JSON.stringify({ email }),
     });
+  /** @param {string} address */
   const mailTo = async address => {
     assert.ok(await until(() => sent.some(m => m.to === address), 15_000), `no mail to ${address}`);
-    return sent.find(m => m.to === address);
+    return /** @type {import('../helpers/mail-fake').SentMail} */ (sent.find(m => m.to === address));
   };
   // The request comes in German; what counts is the language of the recipient.
   for (const [n, address] of Object.entries(accounts).filter(([n]) => n.endsWith('_ok'))) {
@@ -87,7 +90,7 @@ test("3. and every caller passes it along — the mail is in the account's langu
     );
     if (n.includes('_en_')) assert.doesNotMatch(mail.subject, /Passwort|zurücksetzen/, mail.subject);
   }
-  const fresh = Object.entries(accounts).find(([n]) => n.endsWith('_neu'))[1];
+  const fresh = /** @type {[string, string]} */ (Object.entries(accounts).find(([n]) => n.endsWith('_neu')))[1];
   assert.equal((await post('/resend-confirmation', fresh)).status, 200);
   const confirmation = await mailTo(fresh);
   assert.doesNotMatch(confirmation.subject, /bestätig|Bestätig/, confirmation.subject);

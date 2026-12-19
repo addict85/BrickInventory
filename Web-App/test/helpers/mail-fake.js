@@ -9,7 +9,7 @@ const path = require('node:path');
 
 const KEY = ['smtp_host', 'smtp_user'];
 
-/** A mail as the mailer hands it to the transport. @typedef {{ to: string, subject: string, text: string, html?: string, from?: string }} SentMail */
+/** A mail as the mailer hands it to the transport. @typedef {{ to: string, subject: string, text: string, html: string, from?: string }} SentMail */
 
 /** @returns {SentMail[]} */
 function mailFake() {

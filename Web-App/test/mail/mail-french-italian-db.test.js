@@ -26,8 +26,11 @@ const mailer = _req('src/mail/mailer.js');
 
 const GERMAN = /[äöüÄÖÜß„]|\b(der|die|das|und|dein|deines|Konto|wurde|nicht|Anmeldung)\b/;
 const ENGLISH = /\b(the|your|was|has|been|with)\b/i;
+/** @type {Record<string, RegExp>} */
 const OWN = { fr: /\b(ton|ta|tes|compte|connexion|pour)\b/, it: /\b(tuo|tua|tuoi|account|accesso|per)\b/ };
-const plain = m => `${m.subject}\n${m.text}\n${String(m.html).replace(/<[^>]+>/g, ' ')}`;
+const plain = (/** @type {import('../helpers/mail-fake').SentMail} */ m) =>
+  `${m.subject}\n${m.text}\n${String(m.html).replace(/<[^>]+>/g, ' ')}`;
+/** @param {string} lang */
 const facts = lang => ({
   lang,
   actor: 'admin',
@@ -49,6 +52,7 @@ test('an account may choose French and Italian, nothing unknown', () => {
 
 test('error messages follow Accept-Language', () => {
   const { errorText, responseLanguage } = _req('src/infra/errorTexts.js');
+  /** @param {string} header */
   const said = header => errorText('not_signed_in', responseLanguage({ headers: { 'accept-language': header } }));
   assert.equal(said('fr-CH,fr;q=0.9,en;q=0.8'), 'Non connecté');
   assert.equal(said('it-CH'), 'Non connesso');

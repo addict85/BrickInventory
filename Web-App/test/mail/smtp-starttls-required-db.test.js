@@ -41,16 +41,22 @@ const db = testData();
 const mailer = _req('src/mail/mailer.js');
 const bcrypt = require(path.join(__dirname, '..', '..', 'node_modules', 'bcryptjs'));
 
-/** Plaintext SMTP; with `tlsOpt` it offers STARTTLS. Every line lands in the recording with its layer. */
+/** Plaintext SMTP; with `tlsOpt` it offers STARTTLS. Every line lands in the recording with its layer.
+ * @param {tls.TlsOptions | null} tlsOpt
+ */
 function smtpServer(tlsOpt) {
-  const recording = [],
-    post = [];
+  /** @type {{ layer: string, row: string }[]} */
+  const recording = [];
+  /** @type {string[]} */
+  const post = [];
   const srv = net.createServer(raw => {
     raw.on('error', () => {});
     raw.write('220 test ESMTP\r\n');
+    /** @param {import('node:tls').TLSSocket | import('node:net').Socket} s @param {string} layer */
     const operate = (s, layer) => {
-      let buffer = '',
-        data = null;
+      let buffer = '';
+      /** @type {string | null} */
+      let data = null;
       s.on('data', b => {
         buffer += b.toString('latin1');
         for (let i = buffer.indexOf('\r\n'); i >= 0; i = buffer.indexOf('\r\n')) {
@@ -91,7 +97,9 @@ function smtpServer(tlsOpt) {
     };
     operate(raw, 'klar');
   });
-  return new Promise(r => srv.listen(0, '127.0.0.1', () => r({ srv, recording, post, port: portOf(srv) })));
+  /** @type {Promise<{ srv: net.Server, recording: typeof recording, post: string[], port: number }>} */
+  const listening = new Promise(r => srv.listen(0, '127.0.0.1', () => r({ srv, recording, post, port: portOf(srv) })));
+  return listening;
 }
 
 test('SMTP without port 465 only with STARTTLS', { concurrency: 1, timeout: 120_000 }, async t => {
@@ -164,7 +172,7 @@ test('SMTP without port 465 only with STARTTLS', { concurrency: 1, timeout: 120_
     await db.pool.end().catch(() => {});
   });
 
-  const put = async values => {
+  const put = async (/** @type {Record<string, unknown>} */ values) => {
     await db.run('DELETE FROM global_settings WHERE key = ANY($1)', [KEY]);
     const all = {
       smtp_host: '127.0.0.1',
@@ -186,11 +194,11 @@ test('SMTP without port 465 only with STARTTLS', { concurrency: 1, timeout: 120_
     assert.deepEqual([r.success, r.code], [false, 'smtp_no_starttls']);
     const lines = without.recording.map(entry => entry.row);
     assert.ok(
-      lines.some(line => /^EHLO/i.test(line)),
+      lines.some((/** @type {string} */ line) => /^EHLO/i.test(line)),
       'The mailer did not reach the server at all',
     );
     assert.deepEqual(
-      lines.filter(line => /^(AUTH|MAIL FROM|DATA)/i.test(line) || line.includes('token=')),
+      lines.filter((/** @type {string} */ line) => /^(AUTH|MAIL FROM|DATA)/i.test(line) || line.includes('token=')),
       [],
     );
     assert.equal(without.post.length, 0);
@@ -216,7 +224,7 @@ test('SMTP without port 465 only with STARTTLS', { concurrency: 1, timeout: 120_
     });
     assert.match((await en.json()).error, /offers no STARTTLS/);
     assert.deepEqual(
-      without.recording.slice(beforeRows).filter(entry => /^AUTH/i.test(entry.row)),
+      without.recording.slice(beforeRows).filter((/** @type {{ row: string; }} */ entry) => /^AUTH/i.test(entry.row)),
       [],
     );
   });
@@ -227,10 +235,17 @@ test('SMTP without port 465 only with STARTTLS', { concurrency: 1, timeout: 120_
     assert.equal(r.success, true, r.error);
     assert.equal(withIt.post.length, 1);
     assert.deepEqual(
-      withIt.recording.filter(row => row.layer === 'klar').map(entry => entry.row.split(' ')[0].toUpperCase()),
+      withIt.recording
+        .filter((/** @type {{ layer: string; }} */ row) => row.layer === 'klar')
+        .map((/** @type {{ row: string; }} */ entry) => entry.row.split(' ')[0].toUpperCase()),
       ['EHLO', 'STARTTLS'],
     );
-    assert.ok(withIt.recording.some(entry => entry.layer === 'tls' && /^AUTH PLAIN/i.test(entry.row)));
+    assert.ok(
+      withIt.recording.some(
+        (/** @type {{ layer: string; row: string; }} */ entry) =>
+          entry.layer === 'tls' && /^AUTH PLAIN/i.test(entry.row),
+      ),
+    );
   });
 
   await t.test('TLS 1.1 is rejected, even if the process would allow it', async () => {
@@ -244,7 +259,7 @@ test('SMTP without port 465 only with STARTTLS', { concurrency: 1, timeout: 120_
       assert.equal(r.success, false);
       assert.equal(previous.post.length, 0);
       assert.deepEqual(
-        previous.recording.filter(entry => /^AUTH/i.test(entry.row)),
+        previous.recording.filter((/** @type {{ row: string; }} */ entry) => /^AUTH/i.test(entry.row)),
         [],
       );
     } finally {
@@ -253,13 +268,21 @@ test('SMTP without port 465 only with STARTTLS', { concurrency: 1, timeout: 120_
     }
   });
 
-  /** The test's DNS: `mail.fake.test` resolves to `target`, everything else as usual. */
+  /** The test's DNS: `mail.fake.test` resolves to `target`, everything else as usual.
+   * @param {string} target
+   * @param {() => Promise<void>} work
+   */
   const withDns = async (target, work) => {
     const dns = require('node:dns');
     const original = dns.lookup;
+    /** @type {string[]} */
     const asked = [];
-    /** @type {any} */ (dns).lookup = (host, opt, callback) => {
-      if (host !== 'mail.fake.test') return original(host, opt, callback);
+    /** @type {any} */ (dns).lookup = (
+      /** @type {string} */ host,
+      /** @type {{ all?: boolean }} */ opt,
+      /** @type {(err: Error | null, address: unknown, family?: number) => void} */ callback,
+    ) => {
+      if (host !== 'mail.fake.test') return /** @type {Function} */ (original)(host, opt, callback);
       asked.push(host);
       const a = { address: target, family: 4 };
       setImmediate(() => (opt?.all ? callback(null, [a]) : callback(null, a.address, 4)));
@@ -275,11 +298,13 @@ test('SMTP without port 465 only with STARTTLS', { concurrency: 1, timeout: 120_
   await t.test('a name that resolves to a blocked address is not connected', async () => {
     await put({ smtp_port: without.port, smtp_host: 'mail.fake.test' });
     const beforeRows = without.recording.length;
+    /** @type {{ code: string, vars: { reason: string } } | undefined} */
     let r;
     const asked = await withDns('169.254.169.254', async () => {
       r = await mailer.testSmtp();
     });
     assert.deepEqual(asked, ['mail.fake.test']);
+    assert.ok(r);
     assert.equal(r.code, 'smtp_error');
     assert.match(r.vars.reason, /no allowed address/);
     assert.equal(without.recording.length, beforeRows, 'no connection attempt');
@@ -292,8 +317,12 @@ test('SMTP without port 465 only with STARTTLS', { concurrency: 1, timeout: 120_
     const dns = require('node:dns');
     const original = dns.lookup;
     let n = 0;
-    /** @type {any} */ (dns).lookup = (host, opt, callback) => {
-      if (host !== 'mail.fake.test') return original(host, opt, callback);
+    /** @type {any} */ (dns).lookup = (
+      /** @type {string} */ host,
+      /** @type {{ all?: boolean }} */ opt,
+      /** @type {(err: Error | null, address: unknown, family?: number) => void} */ callback,
+    ) => {
+      if (host !== 'mail.fake.test') return /** @type {Function} */ (original)(host, opt, callback);
       const a = { address: n++ === 0 ? '127.0.0.1' : '127.0.0.2', family: 4 };
       setImmediate(() => (opt?.all ? callback(null, [a]) : callback(null, a.address, 4)));
     };
@@ -304,6 +333,8 @@ test('SMTP without port 465 only with STARTTLS', { concurrency: 1, timeout: 120_
       dns.lookup = original;
     }
     assert.equal(r.code, 'smtp_no_starttls', JSON.stringify(r));
-    assert.ok(without.recording.slice(beforeRows).some(entry => /^EHLO/i.test(entry.row)));
+    assert.ok(
+      without.recording.slice(beforeRows).some((/** @type {{ row: string; }} */ entry) => /^EHLO/i.test(entry.row)),
+    );
   });
 });

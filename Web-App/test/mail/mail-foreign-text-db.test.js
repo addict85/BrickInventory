@@ -27,9 +27,10 @@ process.env.APP_BASE_URL = 'https://lego.example.org';
 
 // The mailer builds the transport only when sending: intercept here instead of sending.
 const nodemailer = require(path.join(__dirname, '..', '..', 'node_modules', 'nodemailer'));
+/** @type {import('../helpers/mail-fake').SentMail[]} */
 const sent = [];
 nodemailer.createTransport = () => ({
-  sendMail: async m => {
+  sendMail: async (/** @type {import('../helpers/mail-fake').SentMail} */ m) => {
     sent.push(m);
     return { messageId: 'x' };
   },
@@ -50,6 +51,7 @@ test('mails without foreign text', { concurrency: 1 }, async t => {
 
   const KEY = ['registration_enabled', 'smtp_host', 'smtp_user'];
   const prior = await db.all('SELECT key, value FROM global_settings WHERE key = ANY($1)', [KEY]);
+  /** @param {string} k @param {string} v */
   const put = async (k, v) =>
     db.run(
       `INSERT INTO global_settings (key, value) VALUES ($1, $2)
@@ -70,16 +72,20 @@ test('mails without foreign text', { concurrency: 1 }, async t => {
     await db.pool.end().catch(() => {});
   });
 
+  /** @type {Record<string, unknown>} */
   const session = {};
   const { base } = testServer(_req, { session, t });
+  /** @param {string} method @param {string} path @param {unknown} body */
   const callIt = (method, path, body) =>
     fetch(`${base}/api/v2/auth${path}`, {
       method: method,
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
     }).then(async r => ({ status: r.status, body: await r.json() }));
+  /** @param {string} u @param {string} email */
   const register = (u, email, extra = {}) =>
     callIt('POST', '/register', { username: u, email, password: 'Langes-Passwort-42', ...extra });
+  /** @param {string} an */
   const waitOnMail = async an => {
     for (let i = 0; i < 50; i++) {
       const m = sent.find(x => x.to === an);
@@ -205,6 +211,7 @@ test('mails without foreign text', { concurrency: 1 }, async t => {
 
   await t.test('the console shows the real link', async () => {
     await db.run("DELETE FROM global_settings WHERE key = 'smtp_host'");
+    /** @type {string[]} */
     const lines = [];
     const previous = console.log;
     console.log = (...a) => {
