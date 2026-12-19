@@ -39,7 +39,8 @@ export function buildSetsRouter(
     // Without page_size the list stays unlimited on purpose — for scripts and
     // older app versions.
     const r = await d.sets.readSets(viewOf(req), req.queryArgs);
-    return { count: r.sets.length, total: r.total, sets: r.sets, ...(r.themes ? { themes: r.themes } : {}) };
+    // Whole, so a field readSets adds (next_cursor of the keyset pages) reaches the client.
+    return { count: r.sets.length, ...r };
   });
 
   router.endpoint('GET /api/v2/sets/:setNumber/price', async req => {

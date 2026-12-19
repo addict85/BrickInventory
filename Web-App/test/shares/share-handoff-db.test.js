@@ -9,6 +9,8 @@
  *   D  claimShare() binding a web confirmation too (key '' for web) → red: the same test (the browser's own
  *      first confirmation is 403 instead of the app's)
  *   E  setToken() without `bound_request_key = NULL` → red: “a new link from the owner …” (still 403)
+ *   F  (19.12.2026, run) redeemHandoff() without the canonical-spelling check → red: “a handoff opens once …”
+ *      (the handle with a trailing `x` decodes to the same bytes and redeems again: 200)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL, roles separated (npm test).
  */

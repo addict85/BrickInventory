@@ -1,5 +1,6 @@
 // CSV with correct quoting, so that an export can be read back unchanged with the matching import.
 import { Readable } from 'node:stream';
+import { setImmediate as nextTurn } from 'node:timers/promises';
 import { parse } from 'csv-parse';
 import { errorText, type Language } from '../infra/errorTexts';
 
@@ -79,15 +80,17 @@ export function csvDate(raw: unknown) {
 const DANGEROUS_COLUMNS = new Set(['__proto__', 'constructor', 'prototype']);
 
 /** Parsing a file of several megabytes takes a while: in pieces, so the event loop keeps answering
- * other requests between them. A piece never ends inside a surrogate pair. */
+ * other requests between them. A stream alone hands pieces on in microtasks and never lets the loop turn,
+ * hence the wait for the next turn after each one. A piece never ends inside a surrogate pair. */
 const PIECE = 64 * 1024;
-function* pieces(text: string): Generator<string> {
+async function* pieces(text: string): AsyncGenerator<string> {
   for (let i = 0; i < text.length; ) {
     let end = Math.min(text.length, i + PIECE);
     const last = text.charCodeAt(end - 1);
     if (end < text.length && last >= 0xd800 && last <= 0xdbff) end++;
     yield text.slice(i, end);
     i = end;
+    await nextTurn();
   }
 }
 

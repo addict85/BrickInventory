@@ -32,6 +32,10 @@ export async function handoffShare(d: HandoffDependencies, token: string, ip: st
 /** Once and within its time; a second redemption (the real app after a catching one) reads as expired. */
 export async function redeemHandoff(d: HandoffDependencies, handoff: string, ip: string) {
   await underLimit(d, `share-redeem|${throttleAddress(ip)}`);
+  // Base64 decoding drops stray trailing characters: a second spelling of the same handle would
+  // count as unused below, so only the canonical one is accepted.
+  if (Buffer.from(handoff, 'base64url').toString('base64url') !== handoff)
+    failDomain('invalid', 'share_handoff_invalid');
   const plain = decryptCookie(handoff, PURPOSE);
   const sealed = plain === null ? null : (JSON.parse(plain) as { t?: unknown; exp?: unknown });
   const token = typeof sealed?.t === 'string' ? sealed.t : '';

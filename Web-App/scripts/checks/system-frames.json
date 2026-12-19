@@ -314,7 +314,6 @@
       "why": "The job queue spans every account: claim, finish, pause and clean up.",
       "sites": [
         "asSystem: jobs.addJob",
-        "asSystem: jobs.enqueueList",
         "asSystem: jobs.claimJob",
         "asSystem: jobs.rememberExclusive",
         "asSystem: jobs.heartbeat",
