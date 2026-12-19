@@ -39,19 +39,28 @@ internal fun parseShare(raw: String): AppLink.Share? {
     val rest = raw.substring(SHARE_PREFIX.length)
     if (rest.any { it.isWhitespace() || it.isISOControl() } || '#' in rest || '?' !in rest) return null
     val host = shareHost(rest.substringBefore('?')) ?: return null
-    val pairs = rest.substringAfter('?').split('&').map { it.substringBefore('=', "") to it.substringAfter('=', "") }
-    val params = pairs.toMap()
-    if (params.size != pairs.size || !params.keys.all { it == "t" || it == "h" || it == "fp" }) return null
-    if ("t" in params == "h" in params) return null
-    val handoff = "h" in params
-    val token = (if (handoff) params["h"]?.takeIf { HANDOFF.matches(it) } else params["t"]?.takeIf { SHARE_TOKEN.matches(it) })
-        ?: return null
+    val params = shareParams(rest.substringAfter('?')) ?: return null
+    val (token, handoff) = shareSecret(params) ?: return null
     val fp = params["fp"]?.let { encoded ->
         // A literal '+' is a space to URLDecoder: such an fp then fails the check instead of changing silently.
         runCatching { URLDecoder.decode(encoded, "UTF-8") }.getOrNull()?.takeIf { FINGERPRINT.matches(it) } ?: return null
     }
     if (fp == null && isLocalAddress(host)) return null
     return AppLink.Share(host, token, fp, handoff)
+}
+
+/** Only `t`, `h` and `fp`, each at most once; null otherwise. */
+private fun shareParams(query: String): Map<String, String>? {
+    val pairs = query.split('&').map { it.substringBefore('=', "") to it.substringAfter('=', "") }
+    val params = pairs.toMap()
+    return params.takeIf { it.size == pairs.size && it.keys.all { k -> k == "t" || k == "h" || k == "fp" } }
+}
+
+/** The token (`t`) or the guest page's handoff (`h`), exactly one, each in its form; the flag says which. */
+private fun shareSecret(params: Map<String, String>): Pair<String, Boolean>? {
+    if ("t" in params == "h" in params) return null
+    params["h"]?.let { return if (HANDOFF.matches(it)) it to true else null }
+    return params["t"]?.takeIf { SHARE_TOKEN.matches(it) }?.let { it to false }
 }
 
 /** `name`, `1.2.3.4` or `[::1]`, each with an optional port; lowercased, or null. */

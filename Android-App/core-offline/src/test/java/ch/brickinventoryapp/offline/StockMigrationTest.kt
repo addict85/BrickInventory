@@ -290,7 +290,8 @@ class StockMigrationTest {
             val stock = RoomInventory(room, StockGate())
             val hit = runBlocking { stock.filter("a", StockKind.PARTS, FilterColumns(searchText = "001")) }.list
             assertEquals(listOf("p"), hit.map { it.key })
-            assertEquals(emptyList<String>(), runBlocking { stock.filter("a", StockKind.PARTS, FilterColumns(searchText = "0019")) }.list.map { it.key })
+            val none = runBlocking { stock.filter("a", StockKind.PARTS, FilterColumns(searchText = "0019")) }.list
+            assertEquals(emptyList<String>(), none.map { it.key })
         } finally {
             room.close()
             context.deleteDatabase(name)

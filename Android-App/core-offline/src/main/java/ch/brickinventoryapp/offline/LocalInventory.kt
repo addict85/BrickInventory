@@ -42,6 +42,8 @@ public data class LocalRow(
  * ([ch.brickinventoryapp.offline.room.RoomInventory]); the interface keeps the sync logic testable without
  * Android. A list comes as [Local] with the point in time at which the server last delivered it.
  */
+// The store's one port to Room: reading, writing and watching a list share its transactions and its lock.
+@Suppress("TooManyFunctions")
 public interface LocalInventory {
     public fun observe(area: String, kind: StockKind): Flow<Local<LocalRow>>
 

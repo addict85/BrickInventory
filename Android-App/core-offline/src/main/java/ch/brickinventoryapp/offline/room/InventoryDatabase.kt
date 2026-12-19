@@ -493,7 +493,10 @@ internal val MIGRATION_6_7 = object : Migration(6, 7) {
             while (c.moveToNext()) rows += Array(4) { c.getString(it) }
         }
         for ((area, kind, key, text) in rows) {
-            db.execSQL("INSERT INTO `stock_grams` (area, kind, `key`, grams) VALUES (?, ?, ?, ?)", arrayOf<Any>(area, kind, key, searchGrams(text)))
+            db.execSQL(
+                "INSERT INTO `stock_grams` (area, kind, `key`, grams) VALUES (?, ?, ?, ?)",
+                arrayOf<Any>(area, kind, key, searchGrams(text)),
+            )
         }
     }
 }
