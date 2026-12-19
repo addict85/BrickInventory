@@ -36,7 +36,7 @@ test('UX details', { timeout: 240_000 }, async t => {
     t.skip(a.reason);
     return;
   }
-  const { b, until, settle, db, uid } = a;
+  const { b, until, settle, db, uid, furtherCodes } = a;
   /** @param {string} id */
   const open = id => `getComputedStyle(document.getElementById('${id}')).display !== 'none'`;
 
@@ -48,6 +48,10 @@ test('UX details', { timeout: 240_000 }, async t => {
     await b.evaluate(
       `document.getElementById('wiz-currency').value = 'EUR'; document.getElementById('wiz-next').click(); true`,
     );
+    // The default currency is a global value: an administrator step that asks for the code once.
+    await until(`document.getElementById('stepup-modal').classList.contains('open')`, 'step-up dialog');
+    await b.evaluate(`document.getElementById('su-code').value = ${JSON.stringify(furtherCodes[0])};
+      document.getElementById('su-confirm').click(); true`);
     await until(`document.querySelector('#setup-modal .wiz-step.active')?.dataset.step === 'rebrickable'`, 'next step');
     const own = await db.get(`SELECT value FROM user_settings WHERE user_id = $1 AND key = 'currency'`, [uid]);
     const def = await db.get(`SELECT value FROM global_settings WHERE key = 'default_currency'`);
