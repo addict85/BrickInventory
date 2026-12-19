@@ -20,6 +20,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { openUi, tick } = require('../helpers/ui');
 
+/** @type {Record<string, string>} */
 const PATHS = {
   gallery: 'sammlung',
   parts: 'teile',
@@ -33,6 +34,7 @@ const PATHS = {
   monitor: 'hintergrund',
 };
 
+/** @type {import('../helpers/ui').Ui | undefined} */
 let _o;
 async function ui() {
   _o ??= await openUi();
@@ -69,8 +71,9 @@ test('Ctrl click is left to the browser', async () => {
   const { d, w } = await ui();
   const cat = d.querySelector('.ntab[data-tab="catalog"]');
   // The listener runs first; stop the actual navigation afterwards, jsdom would otherwise follow the hash.
+  /** @type {boolean | null} */
   let prevented = null;
-  const look = ev => {
+  const look = (/** @type {Event} */ ev) => {
     prevented = ev.defaultPrevented;
     ev.preventDefault();
   };

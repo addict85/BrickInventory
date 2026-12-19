@@ -31,6 +31,7 @@ async function win() {
   return w;
 }
 
+/** @param {import('../helpers/ui').UiWindow} w */
 function setup(w) {
   const d = w.document,
     target = d.createElement('div');
@@ -40,7 +41,7 @@ function setup(w) {
     <table><tbody><tr id="zeile" tabindex="0" data-click="stopEvent"><td>1</td></tr></tbody></table>`;
   d.body.appendChild(target);
   const klicks = { card: 0, row: 0 };
-  d.getElementById('karte').addEventListener('click', e => {
+  d.getElementById('karte').addEventListener('click', (/** @type {{ target: Element }} */ e) => {
     if (e.target.id === 'karte') klicks.card++;
   });
   d.getElementById('zeile').addEventListener('click', () => {
@@ -48,6 +49,7 @@ function setup(w) {
   });
   return klicks;
 }
+/** @param {import('../helpers/ui').UiWindow} w @param {Element} el @param {string} key */
 const taste = (w, el, key) =>
   el.dispatchEvent(new w.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
 

@@ -80,6 +80,7 @@ test('Stein (blue): header blue, background blue-gray', () => {
 
 test('without a session: no app tiles in the skeleton, with a session yes', async () => {
   const { JSDOM } = require('jsdom');
+  /** @param {string} html */
   const visible = html => {
     const w = new JSDOM(html).window;
     try {

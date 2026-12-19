@@ -21,6 +21,9 @@ const assert = require('node:assert/strict');
 const { startApp } = require('../helpers/app-browser');
 const { patternHousehold } = require('../helpers/inventory');
 
+/** @param {number} width @param {number} height @param {boolean} phone
+ * @param {import('../helpers/app-browser').App['b']} b
+ */
 async function size(b, width, height, phone) {
   await b.tab('Emulation.setDeviceMetricsOverride', {
     width: width,
@@ -40,6 +43,7 @@ test('metrics row, period as a segment, parts list and zoom on the phone', {
     return;
   }
   const { b, until, settle, port } = app;
+  /** @param {string} hash */
   const closed = async hash => {
     await b.evaluate(`location.hash = ${JSON.stringify(hash)}; scrollTo(0, 0); true`);
     await settle();
@@ -58,7 +62,7 @@ test('metrics row, period as a segment, parts list and zoom on the phone', {
         total_instructions: 0,
       },
     });
-    const intercept = d => {
+    const intercept = (/** @type {import('../helpers/app-browser').CdpEvent} */ d) => {
       if (d.method !== 'Fetch.requestPaused') return;
       b.tab('Fetch.fulfillRequest', {
         requestId: d.params.requestId,
@@ -131,13 +135,13 @@ test('metrics row, period as a segment, parts list and zoom on the phone', {
     // Without a remembered choice a month is selected (js/components/value-curve.js).
     assert.deepEqual(m.pressed, ['false', 'true', 'false', 'false']);
     assert.deepEqual(
-      m.frame.filter((_, i) => i !== 1),
+      m.frame.filter((/** @type {unknown} */ _, /** @type {number} */ i) => i !== 1),
       Array(3).fill('rgba(0, 0, 0, 0)'),
       'unselected buttons framed',
     );
     assert.notEqual(m.frame[1], 'rgba(0, 0, 0, 0)', 'selected button without border');
     assert.deepEqual(
-      m.flaeche.filter((_, i) => i !== 1),
+      m.flaeche.filter((/** @type {unknown} */ _, /** @type {number} */ i) => i !== 1),
       Array(3).fill('rgba(0, 0, 0, 0)'),
       'unselected buttons with a fill',
     );
@@ -226,11 +230,9 @@ test('metrics row, period as a segment, parts list and zoom on the phone', {
         const s = getComputedStyle(k); const r = { reason: s.backgroundColor, font: s.color,
         dark: document.documentElement.hasAttribute('data-dark') }; k.hidden = true; return r; })()`);
       assert.equal(m.dark, dark, 'data-dark follows the system');
+      /** @param {string} c */
       const hell = c =>
-        c
-          .match(/\d+/g)
-          .slice(0, 3)
-          .reduce((a, x) => a + Number(x), 0) / 3;
+        /** @type {RegExpMatchArray} */ (c.match(/\d+/g)).slice(0, 3).reduce((a, x) => a + Number(x), 0) / 3;
       if (dark) {
         assert.ok(hell(m.reason) < 60, `box light in dark mode: ${m.reason}`);
         assert.ok(hell(m.font) > 180, `text dark on dark: ${m.font}`);

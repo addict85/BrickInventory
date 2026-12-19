@@ -35,6 +35,7 @@ const { openUi, switchTab, waitFor } = require('../helpers/ui');
 const { loadTranslations } = require('../helpers/sources');
 
 const PLACEHOLDER = /\{(\w+)\}/g;
+/** @param {string} s */
 const placeholders = s => [...String(s).matchAll(PLACEHOLDER)].map(m => m[1]).sort();
 
 test('DE and EN have identical key sets', () => {

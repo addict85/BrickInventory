@@ -25,7 +25,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { startApp } = require('../helpers/app-browser');
 
-/** Position of all controls in the field's form box, in DOM order. */
+/** Position of all controls in the field's form box, in DOM order.
+ * @param {string} id
+ */
 const SITUATION = id => `(() => {
   const f = document.getElementById(${JSON.stringify(id)});
   let box = f.closest('.modal, form, details, .ssec, .pl-bar, .card') ?? f.parentElement;
@@ -145,8 +147,9 @@ test('error messages do not move neighbors', { concurrency: 1, timeout: 300_000 
           `Message ${after.message.y - after.field.u} px below the field`,
         );
         assert.equal(after.parts.length, ago.parts.length);
-        const moved = ago.parts
-          .map((a, i) => ({ a, b: after.parts[i] }))
+        /** @typedef {{ was: string, x: number, y: number }} Part */
+        const moved = /** @type {Part[]} */ (ago.parts)
+          .map((a, i) => ({ a, b: /** @type {Part} */ (after.parts[i]) }))
           .filter(({ a, b }) => {
             if (Math.abs(a.x - b.x) > 0.5) return true;
             const onLine = a.y < ago.field.u - 1;

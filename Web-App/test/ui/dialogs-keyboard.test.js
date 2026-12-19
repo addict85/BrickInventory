@@ -61,6 +61,7 @@ async function win() {
 function tick() {
   return sleep(0);
 }
+/** @param {import('../helpers/ui').UiWindow} w @param {string} key */
 const taste = (w, key, shiftKey = false) =>
   w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key, shiftKey, bubbles: true }));
 

@@ -33,6 +33,7 @@ const assert = require('node:assert/strict');
 const { openUi, waitFor, tick, view, switchTab } = require('../helpers/ui');
 
 const SN = '10305-1';
+/** @param {import('../helpers/ui').Ui} o @param {string} path */
 const remove = (o, path) => o.calls.filter(a => a.method === 'DELETE' && a.url.includes(path));
 
 test('alert in the set detail', async () => {

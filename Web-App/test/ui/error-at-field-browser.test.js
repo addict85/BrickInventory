@@ -19,7 +19,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { startApp } = require('../helpers/app-browser');
 
-/** State of a field: marked, message below, and whether an error toast is shown. */
+/** State of a field: marked, message below, and whether an error toast is shown.
+ * @param {string} id
+ */
 const FIELD =
   id => `(() => { const f = document.getElementById(${JSON.stringify(id)}), m = document.getElementById(${JSON.stringify(id + '-error')});
   return { marked: f?.getAttribute('aria-invalid') === 'true', message: m && !m.hidden ? m.textContent : '',
