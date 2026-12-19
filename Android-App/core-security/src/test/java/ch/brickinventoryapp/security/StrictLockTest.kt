@@ -27,6 +27,7 @@ import javax.crypto.spec.GCMParameterSpec
  *      not right now“ (a new key would be created and the stock dropped)
  *   C  turnOn() keeps the flag after a failed rewrap → red „without an authentication turning on fails …“
  *   D  StrictVault.stale() always false → red „turning off unwraps …“ (rewrap writes s1: again)
+ *   E  StrictLock.renew() removed (usable/seal only rethrow) → red „a new fingerprint renews the strict key …“
  */
 class StrictLockTest {
 
@@ -41,10 +42,12 @@ class StrictLockTest {
     /** A software AES key that throws like the Keystore while [authenticated] is false. */
     private class FakeAuthKey : AuthBoundKey {
         var authenticated = true
+        var invalidated = false
         private var key: SecretKey? = null
 
         override fun exists() = key != null
         override fun create() {
+            invalidated = false
             key = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
         }
         override fun delete() {
@@ -52,6 +55,7 @@ class StrictLockTest {
         }
         override fun cipher(mode: Int, iv: ByteArray?): Cipher {
             val k = key ?: throw KeyPermanentlyInvalidatedException("gone")
+            if (invalidated) throw KeyPermanentlyInvalidatedException("new fingerprint")
             if (!authenticated) throw UserNotAuthenticatedException("not authenticated")
             return Cipher.getInstance("AES/GCM/NoPadding").apply {
                 if (iv == null) init(mode, k) else init(mode, k, GCMParameterSpec(128, iv))
@@ -145,5 +149,21 @@ class StrictLockTest {
         val now = after.fetch()
         assertTrue(after.newCreated)
         assertFalse(before.contentEquals(now))
+    }
+
+    @Test
+    fun `a new fingerprint renews the strict key, the old stock is gone and the mode stays on`() {
+        val before = store().fetch()
+        strict.turnOn(store())
+        auth.invalidated = true
+        assertTrue("locked until the next authentication", strict.locked())
+        assertFalse("renewed", auth.invalidated)
+        val after = store()
+        val now = after.fetch()
+        assertTrue(after.newCreated)
+        assertFalse(before.contentEquals(now))
+        assertTrue(strict.enabled())
+        assertTrue("sealed under the new key", stored().startsWith(StrictLock.PREFIX))
+        assertArrayEquals(now, store().fetch())
     }
 }

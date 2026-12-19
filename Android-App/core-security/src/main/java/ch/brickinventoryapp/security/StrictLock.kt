@@ -37,8 +37,8 @@ internal object AndroidAuthBoundKey : AuthBoundKey {
 
     override fun exists(): Boolean = keystore().containsAlias(ALIAS)
 
-    // Not invalidated by a new fingerprint: enrolling one needs the screen lock, which opens this
-    // key anyway, and an invalidated key would throw away the outbox with the stock.
+    // Invalidated by a new fingerprint: someone who learned the screen lock must not add their finger and
+    // read the data. The price is the local stock and outbox; StrictLock renews the key and the app reloads.
     override fun create() {
         val gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
         gen.init(
@@ -51,7 +51,7 @@ internal object AndroidAuthBoundKey : AuthBoundKey {
                     StrictLock.TIMEOUT_SECONDS,
                     KeyProperties.AUTH_BIOMETRIC_STRONG or KeyProperties.AUTH_DEVICE_CREDENTIAL,
                 )
-                .setInvalidatedByBiometricEnrollment(false)
+                .setInvalidatedByBiometricEnrollment(true)
                 .setUnlockedDeviceRequired(true)
                 .build()
         )
@@ -85,6 +85,9 @@ public class StrictLock(
     private fun usable(): Boolean = try {
         key.cipher(Cipher.ENCRYPT_MODE, null)
         true
+    } catch (_: KeyPermanentlyInvalidatedException) {
+        renew()
+        false
     } catch (_: UserNotAuthenticatedException) {
         false
     } catch (_: InvalidKeyException) {
@@ -92,7 +95,12 @@ public class StrictLock(
     }
 
     internal fun seal(inner: String): String {
-        val c = key.cipher(Cipher.ENCRYPT_MODE, null)
+        val c = try {
+            key.cipher(Cipher.ENCRYPT_MODE, null)
+        } catch (_: KeyPermanentlyInvalidatedException) {
+            renew()
+            key.cipher(Cipher.ENCRYPT_MODE, null)
+        }
         c.updateAAD(AAD)
         val secret = c.doFinal(inner.toByteArray(Charsets.UTF_8))
         return PREFIX + Base64.getEncoder().encodeToString(c.iv + secret)
@@ -115,6 +123,12 @@ public class StrictLock(
         } catch (_: BadPaddingException) {
             null
         }
+    }
+
+    /** A new fingerprint invalidated the key: the mode stays on with a fresh key; what it sealed counts as gone. */
+    private fun renew() {
+        key.delete()
+        key.create()
     }
 
     /**

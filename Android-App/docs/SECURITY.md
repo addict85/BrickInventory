@@ -224,8 +224,10 @@ Keystore-Schlüssel mit `setUserAuthenticationRequired(true)` und
 - Ausgang (`OutboxWorker`) und Widget warten mit `Result.retry()`: `DeviceLock` meldet „gesperrt“, solange
   der strenge Schlüssel nichts freigibt; die Datenbank wirft `StockLocked`, Flows warten auf das Tor.
   Der Preisalarm braucht nur das Token und läuft weiter.
-- Kein Verfall bei neuem Fingerabdruck (`setInvalidatedByBiometricEnrollment(false)`): Wer einen Finger
-  hinzufügt, hat die Displaysperre schon eingegeben, und ein ungültiger Schlüssel würfe den Ausgang weg.
+- Verfall bei neuem Fingerabdruck (`setInvalidatedByBiometricEnrollment(true)`): Wer die Displaysperre
+  kennt, kann so keinen eigenen Finger hinzufügen und damit die Daten öffnen. Der Preis: Ablage und noch
+  nicht gesendeter Ausgang gelten als weg; `StrictLock` erzeugt einen neuen Schlüssel, der Modus bleibt an,
+  die App lädt die Sammlung neu vom Server.
 - Ein- und Ausschalten fragen Fingerabdruck oder Displaysperre und schlüsseln nur den Ablage-Schlüssel
   um (`StoreKey.rewrap`); die Datenbank wird nicht neu verschlüsselt. Misslingt das, bleibt der alte Modus.
 - Das Löschen der Moduldatei schwächt nichts: Eine `s1:`-Hülle lässt sich nur mit Authentisierung öffnen.
