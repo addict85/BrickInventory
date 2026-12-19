@@ -38,9 +38,10 @@ test('revocation list as a job', { concurrency: 1 }, async t => {
   await db.run("DELETE FROM run_state WHERE key = 'attestation_widerruf'");
   await db.run("DELETE FROM jobs WHERE type = 'revocation_list'");
   let response = async () => EXCERPT;
+  /** @type {AbortSignal[]} */
   const fetches = [];
   testSources(t, {
-    revocationListFetch: async signal => {
+    revocationListFetch: async (/** @type {AbortSignal} */ signal) => {
       fetches.push(signal);
       return response();
     },

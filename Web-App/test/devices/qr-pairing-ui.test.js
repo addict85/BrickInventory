@@ -13,9 +13,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { openUi, waitFor } = require('../helpers/ui');
 
-/** @param {string} endStatus  what the server reports after the button */
+/** @param {string} endStatus  what the server reports after the button
+ * @param {string} button
+ */
 async function pairing(button, endStatus) {
   let state = 'open';
+  /** @type {[string, unknown?][]} */
   const sent = [];
   const o = await openUi({
     '/v2/auth/qr-token': {
@@ -27,7 +30,10 @@ async function pairing(button, endStatus) {
       token_days: null,
     },
     '/v2/auth/qr-pairing/7': () => ({ success: true, state, device: 'Pixel 9', ip_range: '10.0.0.0/24' }),
-    '/v2/auth/qr-pairing/7/confirm': (_u, init) => {
+    '/v2/auth/qr-pairing/7/confirm': (
+      /** @type {string} */ _u,
+      /** @type {import('../helpers/ui').UiRequest} */ init,
+    ) => {
       sent.push(['ja', JSON.parse(init.body)]);
       state = endStatus;
       return { success: true };

@@ -17,6 +17,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { openUi, view, waitFor } = require('../helpers/ui');
 
+/** @param {string} url */
 async function hintFor(url) {
   const o = await openUi({
     '/v2/auth/qr-token': { success: true, url, token: 'abc', expires_in: 300, token_days: null },

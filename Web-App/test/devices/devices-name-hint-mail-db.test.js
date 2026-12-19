@@ -66,6 +66,7 @@ test('device names on all three paths', { concurrency: 1 }, async t => {
     await db.pool.end().catch(() => {});
   });
   const { base } = testServer(_req, { session: { userId: uid, username: NAME }, t });
+  /** @param {string} route @param {unknown} body */
   const post = async (route, body) => {
     const r = await fetch(`${base}${AUTH}${route}`, {
       method: 'POST',
