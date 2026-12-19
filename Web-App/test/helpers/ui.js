@@ -247,14 +247,16 @@ function checkResponse(method, url, data) {
 // Paths not predefined: the test does not rely on them, so no contract check.
 const UNASSIGNED = Object.freeze({ success: true });
 
-/** A request the jsdom UI made. @typedef {{ url: string, method: string, body: any, headers: Record<string, string> }} UiCall */
+/** A request the jsdom UI made; the body is what the app passed to fetch (JSON text or FormData).
+ * @typedef {{ url: string, method: string, body: any, headers: Record<string, string> }} UiCall
+ * @typedef {{ method?: string, body?: any, headers?: Record<string, string> }} UiRequest the fetch options an answer function gets */
 
 /**
  * Path → response of a jsdom UI: a value, or a function of url and fetch options.
  * @typedef {Record<string, unknown>} Answers
  */
 
-/** @param {Answers} answers @param {string} url @param {RequestInit} [o] */
+/** @param {Answers} answers @param {string} url @param {UiRequest} [o] */
 function responseFor(answers, url, o = {}) {
   const path = String(url)
     .replace(/^https?:\/\/[^/]+/, '')
@@ -309,7 +311,7 @@ async function openUi(answers = {}, opt = {}) {
   let open = 0;
   w.fetch = async (
     /** @type {string} */ url,
-    /** @type {RequestInit & { headers?: Record<string, string> }} */ o = {},
+    /** @type {UiRequest} */ o = {},
   ) => {
     calls.push({ url: String(url), method: o.method || 'GET', body: o.body, headers: o.headers || {} });
     open++;

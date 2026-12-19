@@ -16,6 +16,6 @@
     "noImplicitAny": false,
     "strictNullChecks": false
   },
-  "include": ["test/**/*.js"],
+  "include": ["test/**/*.js", "test/helpers/*.d.ts"],
   "exclude": ["test/fixtures"]
 }

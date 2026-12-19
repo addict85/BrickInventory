@@ -23,7 +23,7 @@ const { openUi, switchTab, waitFor } = require('../helpers/ui');
 async function settings(answers) {
   const o = await openUi({
     '/v2/settings': { success: true },
-    '/v2/admin/api-limits': (_u, req) =>
+    '/v2/admin/api-limits': (/** @type {string} */ _u, /** @type {import('../helpers/ui').UiRequest} */ req) =>
       req.method === 'PUT'
         ? { success: true }
         : { success: true, limits: { rebrickable: 25000, bricklink: 4000, brickset: 100 } },
@@ -34,12 +34,13 @@ async function settings(answers) {
   return o;
 }
 
+/** @param {import('../helpers/ui').UiCall[]} calls @param {string} path */
 const posts = (calls, path) =>
   calls.filter(c => c.method !== 'GET' && c.url.endsWith(path)).map(c => JSON.parse(c.body));
 /** @param {Document} d @param {string} id */
 const status = (d, id) =>
-  d.getElementById(id).closest('[data-feedback]')?.querySelector('.field-status')?.textContent ??
-  d.getElementById(id).nextElementSibling?.textContent;
+  d.getElementById(id)?.closest('[data-feedback]')?.querySelector('.field-status')?.textContent ??
+  d.getElementById(id)?.nextElementSibling?.textContent;
 
 test('a source saves its credentials with the daily limit', async () => {
   const { w, d, calls } = await settings({});
@@ -80,11 +81,12 @@ test('emptied fields say removed', async () => {
 
 test('single values save on change and confirm at the field', async () => {
   const { w, d, calls } = await settings({
-    '/v2/admin/cache-ttl': (_u, req) =>
+    '/v2/admin/cache-ttl': (/** @type {string} */ _u, /** @type {import('../helpers/ui').UiRequest} */ req) =>
       req.method === 'POST' ? { success: true, ttl: '168' } : { success: true, ttl: '24' },
     '/v2/admin/default-condition': { success: true, condition: 'U' },
   });
   try {
+    /** @param {string} id @param {string} value */
     const change = (id, value) => {
       d.getElementById(id).value = value;
       d.getElementById(id).dispatchEvent(new w.Event('change', { bubbles: true }));

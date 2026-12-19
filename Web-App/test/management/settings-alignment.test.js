@@ -17,7 +17,11 @@ const { moduleWindow } = require('../helpers/bundle');
 const HTML = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'index.html'), 'utf8');
 const CSS = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'styles.css'), 'utf8');
 
-/** A view module on the real page with the real stylesheet; `answers` per API path. */
+/** A view module on the real page with the real stylesheet; `answers` per API path.
+ * @param {string} name
+ * @param {string} file
+ * @param {Record<string, unknown>} answers
+ */
 function view(name, file, answers) {
   const w = moduleWindow(
     { [name]: file },
