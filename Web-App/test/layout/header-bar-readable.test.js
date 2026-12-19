@@ -22,6 +22,7 @@ const { execFileSync } = require('node:child_process');
 const { chrome } = require('../helpers/app-browser');
 
 const WEB = path.join(__dirname, '..', '..');
+/** @param {...string} t */
 const P = (...t) => path.join(WEB, ...t);
 const STILE = [
   'vendor/fonts/fonts.css',
@@ -112,12 +113,14 @@ test('every text in the header bar is readable in every theme', t => {
   // Per design: brand, name, the account group with its two entries and log out — at least seven texts.
   assert.ok(values.length >= 11 * 7, `${values.length} measurements — does the selection still match?`);
   assert.ok(
-    values.some(w => /brick hell: Abmelden/.test(w.name)),
+    values.some((/** @type {{ name: string; }} */ w) => /brick hell: Abmelden/.test(w.name)),
     'Sign-out is not measured',
   );
   // 4.5:1 — the WCAG threshold for normal text; the header only has small text.
   assert.deepEqual(
-    values.filter(w => w.wert < 4.5).map(w => `${w.name} ${w.wert}:1`),
+    values
+      .filter((/** @type {{ wert: number; }} */ w) => w.wert < 4.5)
+      .map((/** @type {{ name: unknown, wert: unknown }} */ w) => `${w.name} ${w.wert}:1`),
     [],
   );
 });

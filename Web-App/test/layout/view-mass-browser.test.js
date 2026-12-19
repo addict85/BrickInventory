@@ -52,10 +52,12 @@ test('UI dimensions', { concurrency: 1, timeout: 300_000 }, async t => {
     return;
   }
   const { b, until, settle } = app;
+  /** @param {string} name */
   const switchTab = async name => {
     await b.evaluate(`document.querySelector('.ntab[data-tab="${name}"]').click(); true`);
     await sleep(500);
   };
+  /** @param {number} w @param {number} h @param {boolean} mobileView */
   const size = async (w, h, mobileView) => {
     await b.tab('Emulation.setDeviceMetricsOverride', {
       width: w,
@@ -91,6 +93,7 @@ test('UI dimensions', { concurrency: 1, timeout: 300_000 }, async t => {
   });
 
   await t.test('phone: delete button covers nothing', async () => {
+    /** @param {string} a @param {string} b */
     const over = (a, b) => `(() => { const k = ${a}, z = ${b}; if (!k || !z) return 'fehlt';
       const p = k.getBoundingClientRect(), q = z.getBoundingClientRect();
       const x = Math.max(0, Math.min(p.right, q.right) - Math.max(p.left, q.left)), y = Math.max(0, Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top));

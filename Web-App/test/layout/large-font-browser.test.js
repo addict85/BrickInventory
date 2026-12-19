@@ -71,6 +71,7 @@ test('large font and narrow devices: collection readable', { timeout: 180_000 },
   await settle();
   await b.evaluate(`document.querySelector('.ntab[data-tab="gallery"]').click(); true`);
   await app.until(`document.querySelectorAll('#gallery .sc').length >= 4`, 'Kacheln');
+  /** @param {number} width @param {number} font */
   const fall = async (width, font) => {
     await b.tab('Emulation.setDeviceMetricsOverride', {
       width: width,

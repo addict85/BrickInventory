@@ -44,6 +44,7 @@ test('low height: header, bar and banner', { concurrency: 1, timeout: 300_000 },
   );
   await settle();
   const head = `(() => { const r = document.querySelector('header').getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)]; })()`;
+  /** @param {number} y */
   const role = async y => {
     await b.evaluate(`window.scrollTo(0, ${y}); true`);
     await sleep(350);

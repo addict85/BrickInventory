@@ -11,9 +11,12 @@ const assert = require('node:assert/strict');
 const { startApp } = require('../helpers/app-browser');
 const { patternHousehold } = require('../helpers/inventory');
 
+/** @param {string} sel */
 const text = sel => `(document.querySelector(${JSON.stringify(sel)})?.textContent || '').replace(/\\s+/g, ' ').trim()`;
 
-/** An own account in English: the title breaks on the first build in the narrow width. */
+/** An own account in English: the title breaks on the first build in the narrow width.
+ * @param {import('../helpers/app-browser').App} e
+ */
 async function english(e) {
   const { b, until, settle } = e;
   await settle();
@@ -44,5 +47,5 @@ test('English UI: wrapping and terms', { timeout: 120_000 }, async t => {
     t.skip(e.reason);
     return;
   }
-  await english(e);
+  await english(/** @type {import('../helpers/app-browser').App} */ (e));
 });

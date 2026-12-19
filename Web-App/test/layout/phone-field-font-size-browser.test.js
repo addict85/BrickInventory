@@ -12,7 +12,9 @@ const assert = require('node:assert/strict');
 const { startApp } = require('../helpers/app-browser');
 const { patternCollection } = require('../helpers/inventory');
 
-/** Visible fields under `root` whose font is below 16 px, as “tag#id 14px”. */
+/** Visible fields under `root` whose font is below 16 px, as “tag#id 14px”.
+ * @param {string} root
+ */
 const SMALL_FIELDS = root => `(() => {
   const root = document.querySelector(${JSON.stringify(root)});
   if (!root) return ['nicht offen: ' + ${JSON.stringify(root)}];
