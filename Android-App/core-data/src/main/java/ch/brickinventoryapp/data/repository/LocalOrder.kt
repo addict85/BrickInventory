@@ -13,7 +13,7 @@ import java.time.Instant
  * lies in its default (newest first); because sortedWith is stable, this
  * sequence stays as the secondary order for equal values, as there. null = default.
  */
-internal fun setOrder(sort: SetSort?): Comparator<SetView>? = when (sort) {
+public fun setOrder(sort: SetSort?): Comparator<SetView>? = when (sort) {
     SetSort.OLDEST -> compareBy(nullsLast<Instant>()) { it.addedAt }
     SetSort.NAME -> compareBy(nullsLast(String.CASE_INSENSITIVE_ORDER)) { it.name }
     SetSort.NUMBER -> compareBy { it.setNumber }
@@ -26,7 +26,7 @@ internal fun setOrder(sort: SetSort?): Comparator<SetView>? = when (sort) {
 }
 
 /** The same for the wishlist (MERK_SORTS); the price there is the market price. */
-internal fun rememberOrder(sort: WantedSort?): Comparator<WantedItemView>? = when (sort) {
+public fun rememberOrder(sort: WantedSort?): Comparator<WantedItemView>? = when (sort) {
     WantedSort.OLDEST -> compareBy(nullsLast<Instant>()) { it.createdAt }
     WantedSort.NAME -> compareBy(nullsLast(String.CASE_INSENSITIVE_ORDER)) { it.name }
     WantedSort.NUMBER -> compareBy { it.setNumber }
@@ -36,10 +36,10 @@ internal fun rememberOrder(sort: WantedSort?): Comparator<WantedItemView>? = whe
     WantedSort.NEWEST, null -> null
 }
 
-internal fun <T> List<T>.sorted(order: Comparator<in T>?): List<T> = order?.let { sortedWith(it) } ?: this
+public fun <T> List<T>.sorted(order: Comparator<in T>?): List<T> = order?.let { sortedWith(it) } ?: this
 
 /** `spare` as a column value: null means all. */
-internal fun SparePartChoice.asFeature(): Boolean? = when (this) {
+public fun SparePartChoice.asFeature(): Boolean? = when (this) {
     SparePartChoice.ALL -> null
     SparePartChoice.WITHOUT -> false
     SparePartChoice.ONLY -> true

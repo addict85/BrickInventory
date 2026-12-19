@@ -16,8 +16,8 @@ import ch.brickinventoryapp.contract.testing.testCatalogSetsResponse
 import ch.brickinventoryapp.contract.testing.testWantedItem
 import ch.brickinventoryapp.contract.testing.testWantedItemReply
 import ch.brickinventoryapp.data.testing.FakeApi
-import ch.brickinventoryapp.data.testing.testCatalogRepository
 import ch.brickinventoryapp.data.testing.text
+import ch.brickinventoryapp.datacollection.testing.testCatalogRepository
 import ch.brickinventoryapp.model.domain.AlarmDirection
 import ch.brickinventoryapp.model.domain.CatalogSort
 import ch.brickinventoryapp.model.domain.Condition

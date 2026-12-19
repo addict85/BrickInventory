@@ -6,9 +6,9 @@ import ch.brickinventoryapp.account.ui.viewmodel.SecondFactorViewModel
 import ch.brickinventoryapp.data.message.MessageQueue
 import ch.brickinventoryapp.data.testing.RowsServer
 import ch.brickinventoryapp.data.testing.TestApi
-import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testPasskeyOrigin
 import ch.brickinventoryapp.data.testing.text
+import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
 import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.dataapi.session.RequestBinding
 import ch.brickinventoryapp.model.text.Message

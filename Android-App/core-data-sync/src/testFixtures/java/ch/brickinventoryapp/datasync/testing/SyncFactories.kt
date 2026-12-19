@@ -1,11 +1,11 @@
 package ch.brickinventoryapp.datasync.testing
 
 import ch.brickinventoryapp.data.testing.BrickApiService
-import ch.brickinventoryapp.data.testing.testMinifigsRepository
-import ch.brickinventoryapp.data.testing.testPartsRepository
-import ch.brickinventoryapp.data.testing.testSetsRepository
-import ch.brickinventoryapp.data.testing.testWantedRepository
 import ch.brickinventoryapp.dataapi.stock.StockReconciliation
+import ch.brickinventoryapp.datacollection.testing.testSetsRepository
+import ch.brickinventoryapp.datacollection.testing.testWantedRepository
+import ch.brickinventoryapp.dataparts.testing.testMinifigsRepository
+import ch.brickinventoryapp.dataparts.testing.testPartsRepository
 import ch.brickinventoryapp.datasync.StoreStockReconciliation
 import ch.brickinventoryapp.offline.OfflineStore
 

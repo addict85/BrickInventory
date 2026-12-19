@@ -61,7 +61,7 @@ public class LogoutState @Inject constructor(
  * redirect (only followed within the server) or another 4xx sentence does not become
  * different the tenth time either; timeout, 429 and 5xx do.
  */
-internal fun classifyRedemption(code: Int): RedemptionOutcome = when {
+public fun classifyRedemption(code: Int): RedemptionOutcome = when {
     code in 200..299 || code == 401 -> RedemptionOutcome.REDEEMED
     code == 408 || code == 429 || code >= 500 -> RedemptionOutcome.LATER
     else -> RedemptionOutcome.GIVE_UP

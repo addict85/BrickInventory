@@ -122,8 +122,11 @@ Telefon). Lokal: `./gradlew :baselineprofile:pixel6Api34ProfileBenchmarkReleaseA
 -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.enabledRules=Macrobenchmark`.
 
 - Jede Gegenprobe steht im Kopf ihres Tests: was kaputt gemacht wurde und welcher
-  Test rot war. `core-security`, `core-network`, `core-offline`, `core-data-sync` und
-  `core-auth` prüft zusätzlich pitest mit einer Schwelle.
+  Test rot war. `core-security`, `core-network`, `core-offline`, `core-data-sync`,
+  `core-auth` und `core-data` (`data.repository`, `data.session`) prüft zusätzlich pitest
+  mit einer Schwelle. Die Bereichsmodule der Datenschicht (`core-data-account`, `-collection`,
+  `-parts`, `-finances`) haben keine eigene pitest-Aufgabe: ihre Regeln für Abruf, Konflikt und
+  Reihenfolge liegen in `data.repository` und werden dort mutiert.
 - ViewModel- und Oberflächentests laufen im Takt: `PathServer.onTick()` antwortet
   ohne Netz im aufrufenden Faden und liest jede Antwort gegen das DTO der Methode.
 

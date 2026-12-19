@@ -9,13 +9,11 @@ import ch.brickinventoryapp.data.cache.CacheOwner
 import ch.brickinventoryapp.data.device.SessionEnd
 import ch.brickinventoryapp.data.redemption.RedemptionSource
 import ch.brickinventoryapp.data.session.AccountStore
-import ch.brickinventoryapp.data.stream.CreateWithStore
 import ch.brickinventoryapp.data.token.ServerTokenRotator
 import ch.brickinventoryapp.data.token.TokenParts
 import ch.brickinventoryapp.data.token.TokenRotator
 import ch.brickinventoryapp.data.token.TokenStore
 import ch.brickinventoryapp.data.token.TokenSwap
-import ch.brickinventoryapp.dataapi.collection.SetCreator
 import ch.brickinventoryapp.dataapi.session.LoginStore
 import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.model.coroutines.ApplicationScope
@@ -89,8 +87,6 @@ internal object DataModule {
 @InstallIn(SingletonComponent::class)
 internal abstract class DataBindings {
     @Binds abstract fun loginStore(p: AccountStore): LoginStore
-
-    @Binds abstract fun setCreator(c: CreateWithStore): SetCreator
 
     @Binds abstract fun tokenRotator(r: ServerTokenRotator): TokenRotator
 }

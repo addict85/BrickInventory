@@ -7,8 +7,8 @@ import ch.brickinventoryapp.contract.ShareInviteRequest
 import ch.brickinventoryapp.contract.ShareResponse
 import ch.brickinventoryapp.contract.ShareStatus
 import ch.brickinventoryapp.contract.ShareView
-import ch.brickinventoryapp.data.account.passkeyJson
 import ch.brickinventoryapp.data.api.OwnSharesApi
+import ch.brickinventoryapp.data.api.passkeyJson
 import ch.brickinventoryapp.data.repository.promised
 import ch.brickinventoryapp.data.repository.safeCall
 import ch.brickinventoryapp.dataapi.share.OwnShare

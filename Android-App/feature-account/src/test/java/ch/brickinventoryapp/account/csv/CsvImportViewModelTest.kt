@@ -7,9 +7,9 @@ import ch.brickinventoryapp.data.stream.CsvImportObserver
 import ch.brickinventoryapp.data.stream.CsvImportSseClient
 import ch.brickinventoryapp.data.stream.CsvImportStream
 import ch.brickinventoryapp.data.testing.FakeApi
-import ch.brickinventoryapp.data.testing.testSetFilesRepository
 import ch.brickinventoryapp.data.testing.text
 import ch.brickinventoryapp.dataapi.collection.CsvImportRunner
+import ch.brickinventoryapp.datacollection.testing.testSetFilesRepository
 import ch.brickinventoryapp.model.domain.CsvImportStatusView
 import ch.brickinventoryapp.model.domain.RunStatus
 import ch.brickinventoryapp.resources.R
