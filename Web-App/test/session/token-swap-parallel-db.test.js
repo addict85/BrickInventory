@@ -54,9 +54,10 @@ test('exchange of the same token', { concurrency: 1 }, async t => {
     await db.run('DELETE FROM users WHERE id = $1', [uid]).catch(() => {});
     await db.pool.end().catch(() => {});
   });
+  /** @param {string} route @param {string} token */
   const callFn = async (route, token, method = 'GET') => {
     const r = await fetch(basis + '/api/v2' + route, { method, headers: { authorization: `Bearer ${token}` } });
-    return { status: r.status, body: await r.json().catch(() => null) };
+    return { status: r.status, body: await r.json().catch(() => /** @type {null} */ (null)) };
   };
 
   await t.test('six concurrent exchanges: one new, the others 409', async () => {

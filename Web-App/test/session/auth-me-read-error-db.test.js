@@ -43,13 +43,16 @@ test('/auth/me on a read error', { concurrency: 1 }, async t => {
     await db.run('DELETE FROM users WHERE id = $1', [uid]);
     await db.pool.end().catch(() => {});
   });
+  /** @type {Record<string, unknown>} */
   const session = {};
   const { base } = testServer(_req, { session, t });
   const me = async (head = {}) => {
     const r = await fetch(`${base}/api/v2/auth/me`, { headers: head });
     return { status: r.status, body: await r.json() };
   };
-  /** Every query fails while `work` runs. */
+  /** Every query fails while `work` runs.
+   * @param {() => Promise<{ status: number; body: any; }>} work
+   */
   const withError = async work => {
     // With an account the database layer takes its own connection (row security): both paths,
     // in all pools of the app (runtime, system and web system role).

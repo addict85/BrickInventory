@@ -28,6 +28,10 @@ const express = require(path.join(ROOT, 'node_modules', 'express'));
 const session = require(path.join(ROOT, 'node_modules', 'express-session'));
 const { sessionMaxDuration } = _req('src/account/session/sessionDeadline.js');
 const { legacySessionNames } = _req('src/account/session/sessionLegacyNames.js');
+/**
+ * @param {import('express').Request} req
+ * @param {{ userId: number; username: string; isAdmin: boolean; }} data
+ */
 const establishSession = (req, data) =>
   _req('src/account/http/login.js').establishSession(
     require('../helpers/sources').testServices(),
@@ -40,6 +44,9 @@ const { sleep } = require('../helpers/time');
 
 const LANG = 3_600_000;
 
+/** @param {number} maxMs
+ * @param {{ maxMs?: number, idleMs?: number }} [adminUser]
+ */
 function testApp(maxMs, adminUser = {}) {
   const app = express();
   app.use(session({ secret: 'test-geheimnis', resave: false, saveUninitialized: false }));
@@ -53,12 +60,22 @@ function testApp(maxMs, adminUser = {}) {
       require('../helpers/sources').testServices().clock,
     ),
   );
-  app.post('/anmelden', async (req, res) => {
-    const admin = req.query.admin === '1';
-    await establishSession(req, { userId: admin ? 8 : 7, username: 'x', isAdmin: admin });
-    res.json({ addedAt: req.session.signedInAt });
-  });
-  app.get('/wer', (req, res) => res.json({ userId: req.session?.userId ?? null }));
+  app.post(
+    '/anmelden',
+    async (
+      /** @type {import('../helpers/server').TestRequest} */ req,
+      /** @type {import('express').Response} */ res,
+    ) => {
+      const admin = req.query.admin === '1';
+      await establishSession(req, { userId: admin ? 8 : 7, username: 'x', isAdmin: admin });
+      res.json({ addedAt: req.session.signedInAt });
+    },
+  );
+  app.get(
+    '/wer',
+    (/** @type {import('../helpers/server').TestRequest} */ req, /** @type {import('express').Response} */ res) =>
+      res.json({ userId: req.session?.userId ?? null }),
+  );
   const srv = app.listen(0);
   return { srv, base: `http://localhost:${srv.address().port}` };
 }
@@ -80,6 +97,7 @@ test('maximum duration of the web app session', async t => {
   });
 
   await t.test('despite activity the session ends after the maximum duration', async () => {
+    /** @param {number} ms */
     const until = ms => sleep(Math.max(0, login.addedAt + ms - Date.now()));
     assert.equal(await who(), 7);
     await until(DEADLINE / 3);
@@ -90,7 +108,10 @@ test('maximum duration of the web app session', async t => {
   });
 });
 
-/** Log in and return a fetcher for „who is logged in“. */
+/** Log in and return a fetcher for „who is logged in“.
+ * @param {string} base
+ * @param {boolean} adminUser
+ */
 async function signIn(base, adminUser) {
   const r = await fetch(`${base}/anmelden${adminUser ? '?admin=1' : ''}`, { method: 'POST' });
   const { addedAt } = await r.json();
@@ -153,10 +174,12 @@ test('administrator sessions have shorter periods', async t => {
 test('a session stored under the old names keeps its version and its start', () => {
   const clock = { now: () => 10 * LANG };
   let ended = false;
+  /** @param {() => void} f */
   const destroy = f => {
     ended = true;
     f();
   };
+  /** @type {Record<string, unknown>} */
   const legacy = { userId: 7, sitzungsVersion: 3, angemeldetAm: LANG, destroy };
   const req = { session: legacy };
   legacySessionNames()(req, {}, () => {});

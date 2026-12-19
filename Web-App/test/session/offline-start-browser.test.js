@@ -28,6 +28,7 @@ test('the installed app starts without network', { concurrency: 1, timeout: 240_
 
   await t.test('the worker controls the page after sign-in, the API never passes through it', async () => {
     await until('!!navigator.serviceWorker.controller', 'worker controls the page', 200);
+    /** @type {{ url: any; sw: boolean; }[]} */
     const responses = [];
     b.listener.push(d => {
       if (d.method === 'Network.responseReceived')
@@ -50,7 +51,8 @@ test('the installed app starts without network', { concurrency: 1, timeout: 240_
     const { targetInfos } = await b.send('Target.getTargets');
     // Only this test's worker: a shared Chrome (test-run.js) may hold another context's.
     const worker = targetInfos.find(
-      x => x.type === 'service_worker' && (!b.browserContextId || x.browserContextId === b.browserContextId),
+      (/** @type {{ type: string, browserContextId?: string }} */ x) =>
+        x.type === 'service_worker' && (!b.browserContextId || x.browserContextId === b.browserContextId),
     );
     assert.ok(worker, 'no worker target');
     const { sessionId } = await b.send('Target.attachToTarget', { targetId: worker.targetId, flatten: true });

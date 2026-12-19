@@ -80,8 +80,9 @@ test('session version across all processes', { concurrency: 1 }, async t => {
   });
 
   await t.test('an increment here notifies the others', async () => {
+    /** @type {string[]} */
     const belongsTo = [];
-    otherOne.on('notification', m => belongsTo.push(m.channel));
+    otherOne.on('notification', (/** @type {{ channel: string }} */ m) => belongsTo.push(m.channel));
     await otherOne.query('LISTEN session_version');
     await _req('src/account/accesses/accessEnd.js').endAllSessions(uid);
     await until(() => belongsTo.length > 0, 1000);

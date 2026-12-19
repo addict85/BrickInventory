@@ -48,7 +48,10 @@ const freePort = () =>
 const NAME = `keks_${process.pid}`,
   PASS = 'Keks-Passwort-1';
 
-/** The real server from dist/, in production; `env` decides on TLS. */
+/** The real server from dist/, in production; `env` decides on TLS.
+ * @param {import('node:test').TestContext} t
+ * @param {Record<string, string>} env
+ */
 async function startServer(t, env) {
   const port = await freePort();
   const srv = spawn(process.execPath, [path.join(ROOT, 'dist', 'server.js')], {
@@ -79,12 +82,19 @@ async function startServer(t, env) {
     if (srv.exitCode === null && srv.signalCode === null) srv.kill('SIGKILL');
   });
   const basis = `http://127.0.0.1:${port}`;
-  for (let i = 0; i < 240 && (await fetch(`${basis}/api/v2/health/live`).catch(() => null)) === null; i++)
+  for (
+    let i = 0;
+    i < 240 && (await fetch(`${basis}/api/v2/health/live`).catch(() => /** @type {null} */ (null))) === null;
+    i++
+  )
     await sleep(250);
   return { basis, log: () => log };
 }
 
-/** Log in, ask with the cookie who one is, log out. */
+/** Log in, ask with the cookie who one is, log out.
+ * @param {{ basis: string; log: () => string; }} server
+ * @param {Record<string, string>} head
+ */
 async function pass(server, head) {
   const login = await fetch(`${server.basis}/api/v2/auth/login`, {
     method: 'POST',
