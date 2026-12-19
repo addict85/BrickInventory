@@ -55,7 +55,14 @@ class FirstStepsAccessibilityTest {
             setRecord = {},
             manualEntryAcknowledged = {}
         )
-        val state = GalleryState(AppUiState(isAdmin = true), ScopeUiState(), GalleryUiState(), emptyMap(), BarcodeUiState(), StorageUiState())
+        val state = GalleryState(
+            AppUiState(isAdmin = true),
+            ScopeUiState(),
+            GalleryUiState(),
+            emptyMap(),
+            BarcodeUiState(),
+            StorageUiState(),
+        )
         val images = coil3.ImageLoader.Builder(ctx).build()
         compose.setContent {
             val density = LocalDensity.current

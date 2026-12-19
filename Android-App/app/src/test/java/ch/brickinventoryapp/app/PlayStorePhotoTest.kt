@@ -51,7 +51,6 @@ import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.RoborazziTaskType
 import com.github.takahirom.roborazzi.captureRoboImage
-import java.util.Locale
 import org.junit.After
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -61,6 +60,7 @@ import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.GraphicsMode
+import java.util.Locale
 
 /**
  * The store listing's screenshots (PLAYSTORE.md, „Screenshots“): the sample world on phone, 7" and 10"

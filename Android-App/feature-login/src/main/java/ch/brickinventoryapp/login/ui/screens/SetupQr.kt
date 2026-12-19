@@ -36,13 +36,10 @@ import ch.brickinventoryapp.login.ui.QrLoginPayload
 import ch.brickinventoryapp.login.ui.qrAdoptable
 import ch.brickinventoryapp.login.ui.qrSwitchesServer
 import ch.brickinventoryapp.model.address.AddressRules
-import ch.brickinventoryapp.model.trust.CompareCode
-import ch.brickinventoryapp.model.trust.Transcript
 import ch.brickinventoryapp.model.trust.fingerprintReadable
 import ch.brickinventoryapp.model.trust.fingerprintStart
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.ErrorMessage
-import ch.brickinventoryapp.ui.components.FingerprintField
 import ch.brickinventoryapp.ui.components.OverlayGuard
 import ch.brickinventoryapp.ui.components.PrivacyShield
 import ch.brickinventoryapp.ui.components.WithTooltip
@@ -82,20 +79,16 @@ internal fun QrSuggestionDialog(
     val previous = remember(suggestion) { previousPin(suggestion.url, suggestion.fingerprint) }
     val type = remember(suggestion) { mustTypeIn(suggestion.url, suggestion.fingerprint) }
     val trusts = remember(suggestion) { newTrust(suggestion.url, suggestion.fingerprint, suggestion.leaf) }
-    // Like CertificateDialog: a code can come from anyone, so have the new value typed off.
-    var input by remember(suggestion) { mutableStateOf("") }
-    var finding by remember(suggestion) { mutableStateOf<Transcript?>(null) }
+    // Like CertificateDialog: a code can come from anyone, so its key is confirmed from a second source.
+    val key = remember(suggestion) { KeyConfirmation() }
     var targetConfirmed by remember(suggestion) { mutableStateOf(false) }
-    // The short comparison is the way; the 32 characters stay for whoever has no web app session at hand.
-    var compared by remember(suggestion) { mutableStateOf<Boolean?>(null) }
-    var typeInstead by remember(suggestion) { mutableStateOf(false) }
     val title = stringResource(if (previous != null) R.string.cert_title_changed else R.string.setup_qr_title)
     AlertDialog(
         containerColor = windowSurface(),
         onDismissRequest = onCancel,
         modifier = Modifier.semantics { paneTitle = title },
         // Like CertificateDialog: tapping next to it discards nothing typed off, back only clears the field.
-        properties = DialogProperties(dismissOnBackPress = input.isEmpty(), dismissOnClickOutside = false),
+        properties = DialogProperties(dismissOnBackPress = key.input.isEmpty(), dismissOnClickOutside = false),
         title = { Text(title, Modifier.semantics { heading() }) },
         text = {
             // The confirmation sends the sign-in to this server: no tap through an overlay.
@@ -106,31 +99,13 @@ internal fun QrSuggestionDialog(
                 if (fp != null) QrPin(fp, previous, type, trusts)
                 // A code with only the server key pins it as well; without this line the dialog would say nothing of it.
                 if (fp == null && trusts) PermanentTrust(R.string.setup_qr_leaf_trust)
-                if (type && fp != null && !typeInstead) {
-                    QrCompare(fp, compared, onTypeInstead = { typeInstead = true }) { same ->
-                        compared = same
-                        // A full fingerprint counts as a transcript (Transcript.of): the yes stands for having compared.
-                        input = if (same) fp else ""
-                    }
-                }
-                if (type && fp != null && typeInstead) {
-                    QrFingerprintInput(input, finding, changed = previous != null) {
-                        input = it
-                        finding = null
-                    }
-                }
+                if (type && fp != null) QrKeyConfirmation(fp, changed = previous != null, key)
                 if (qrLocked) ErrorMessage(stringResource(R.string.setup_qr_plaintext_declined), style = LocalTextStyle.current)
             }
         },
         confirmButton = {
-            TextButton(enabled = qrAdoptable(qrLocked, targetConfirmed, type, input) && compared != false, onClick = {
-                val fp = suggestion.fingerprint
-                val check = if (type) fp?.let { Transcript.of(input, it) } ?: Transcript.FITS_NOT else Transcript.MATCHES
-                if (check != Transcript.MATCHES) {
-                    finding = check
-                } else {
-                    onAdopt(input.takeIf { type })
-                }
+            TextButton(enabled = qrAdoptable(qrLocked, targetConfirmed, type, key.input) && key.compared != false, onClick = {
+                if (key.confirmed(type, suggestion.fingerprint)) onAdopt(key.input.takeIf { type })
             }) {
                 Text(
                     stringResource(if (previous != null) R.string.setup_qr_pin_adopt else R.string.setup_qr_adopt),
@@ -245,52 +220,6 @@ private fun PermanentTrust(text: Int) {
         stringResource(text),
         color = MaterialTheme.colorScheme.error,
         style = MaterialTheme.typography.bodySmall
-    )
-}
-
-/**
- * The short comparison: the app shows a fresh nonce for the web app and the code both sides derive
- * from it ([CompareCode]). A no ends the dialog's way; a planted code must not be adopted after all.
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun QrCompare(fp: String, compared: Boolean?, onTypeInstead: () -> Unit, onAnswer: (Boolean) -> Unit) {
-    val nonce = remember(fp) { CompareCode.nonce() }
-    val code = remember(fp, nonce) { CompareCode.readable(CompareCode.of(fp, nonce)) }
-    val big = MaterialTheme.typography.headlineSmall
-    Text(stringResource(R.string.setup_qr_compare_nonce))
-    Text(CompareCode.readable(nonce), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, style = big)
-    Text(stringResource(R.string.setup_qr_compare_code))
-    Text(code, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, style = big)
-    when (compared) {
-        true -> Text(stringResource(R.string.setup_qr_compare_done), fontWeight = FontWeight.Bold)
-        false -> ErrorMessage(stringResource(R.string.setup_qr_compare_refused), style = LocalTextStyle.current)
-        null -> FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-            OutlinedButton(onClick = { onAnswer(false) }) { Text(stringResource(R.string.setup_qr_compare_no)) }
-            Button(onClick = { onAnswer(true) }) { Text(stringResource(R.string.setup_qr_compare_yes)) }
-        }
-    }
-    if (compared == null) {
-        TextButton(onClick = onTypeInstead) { Text(stringResource(R.string.setup_qr_type_instead)) }
-    }
-}
-
-/** The field for typing off the fingerprint, with what was wrong about the last attempt. */
-@Composable
-private fun QrFingerprintInput(input: String, finding: Transcript?, changed: Boolean, onInput: (String) -> Unit) {
-    FingerprintField(
-        input = input,
-        onInput = onInput,
-        needed = Transcript.NEEDED,
-        help = stringResource(if (changed) R.string.cert_changed_input else R.string.cert_unknown_input),
-        error = { counted ->
-            when (finding) {
-                null, Transcript.MATCHES -> null
-                Transcript.EMPTY, Transcript.TO_SHORT ->
-                    stringResource(R.string.cert_input_too_short, counted, Transcript.NEEDED)
-                Transcript.FITS_NOT -> stringResource(R.string.cert_input_wrong)
-            }
-        },
     )
 }
 

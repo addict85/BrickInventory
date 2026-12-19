@@ -53,7 +53,14 @@ class GalleryEmptyHintTest {
             setRecord = {},
             manualEntryAcknowledged = {}
         )
-        val state = GalleryState(AppUiState(isAdmin = admin), ScopeUiState(), GalleryUiState(), emptyMap(), BarcodeUiState(), StorageUiState())
+        val state = GalleryState(
+            AppUiState(isAdmin = admin),
+            ScopeUiState(),
+            GalleryUiState(),
+            emptyMap(),
+            BarcodeUiState(),
+            StorageUiState(),
+        )
         val images = coil3.ImageLoader.Builder(ctx).build()
         compose.setContent {
             BrickInventoryManagerTheme {

@@ -39,7 +39,15 @@ class GalleryInstructionsChipTest {
         var instructions by mutableIntStateOf(0)
         compose.setContent {
             BrickInventoryManagerTheme {
-                GalleryMetrics(MetricsView(totalSets = 2, totalQuantity = 3, totalInstructions = instructions, totalParts = 10, totalMinifigs = 0))
+                GalleryMetrics(
+                    MetricsView(
+                        totalSets = 2,
+                        totalQuantity = 3,
+                        totalInstructions = instructions,
+                        totalParts = 10,
+                        totalMinifigs = 0,
+                    )
+                )
             }
         }
         compose.onAllNodesWithText(label(0), substring = true, useUnmergedTree = true).assertCountEquals(0)
