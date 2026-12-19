@@ -14,6 +14,10 @@ caddy
 test
 *.log
 public/js/app.bundle.js
+public/js/share.bundle.js
+public/js/chunks
+public/index.html
+public/share.html
 public/**/*.br
 public/**/*.gz
 geheimnisse

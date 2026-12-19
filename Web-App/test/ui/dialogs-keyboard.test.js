@@ -22,7 +22,7 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..', '..');
 const jsdom = require(path.join(ROOT, 'node_modules', 'jsdom'));
 const { sleep } = require('../helpers/time');
-const HTML = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
+const HTML = fs.readFileSync(path.join(ROOT, 'dist', 'public', 'index.html'), 'utf8');
 const { buildTestBundle, placeBundleSafe } = require('../helpers/bundle');
 placeBundleSafe();
 // loadAllParts on window: the setup and admin dialogs arrive with their parts (generic/templates.js).

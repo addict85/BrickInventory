@@ -193,12 +193,24 @@ const mismatches = counter(
   'contract_response_mismatch_total',
   'Sampled responses that deviate from the API contract, by route; the response itself went out unchanged.',
 );
+const tooLarge = counter(
+  'contract_responses_sample_skipped_total',
+  'Sampled responses not checked because they exceed the size limit of the sample check.',
+);
 /** One log line per route and window: a broken list route answering many sampled requests stays one line. */
 const LOG_WINDOW_MS = 10 * 60_000;
+/** The check copies and walks the whole body on the event loop: a list of thousands of sets would hold it
+ * for tens of milliseconds. Such a response is skipped (and counted); the small ones carry the sample. */
+const SAMPLE_MAX_CHARS = 256 * 1024;
 
 /** In operation: a share of the responses is checked after it went out. A deviation is logged and counted,
  * never turned into an error: the client already has its answer, and the check must not cost a request. */
-export function sampleContract(rate: number, random: () => number = Math.random, now: () => number = Date.now) {
+export function sampleContract(
+  rate: number,
+  random: () => number = Math.random,
+  now: () => number = Date.now,
+  maxChars = SAMPLE_MAX_CHARS,
+) {
   const logged = new Map<string, number>();
   return (req: Request, res: Response, next: NextFunction): void => {
     if (res.locals.contractChecked || random() >= rate) {
@@ -207,9 +219,20 @@ export function sampleContract(rate: number, random: () => number = Math.random,
     }
     res.locals.contractChecked = true;
     const send = res.json.bind(res);
+    // res.json() hands its text to res.send(): its length, without serialising the body a second time.
+    let chars = 0;
+    const sendText = res.send.bind(res);
+    res.send = (chunk?: unknown) => {
+      if (typeof chunk === 'string') chars = chunk.length;
+      return sendText(chunk);
+    };
     res.json = (body: unknown) => {
       const result = send(body);
       const status = res.statusCode;
+      if (chars > maxChars) {
+        tooLarge.inc();
+        return result;
+      }
       const key = String(res.locals.contractKey ?? `${req.method} ${req.baseUrl}${req.route?.path ?? ''}`);
       setImmediate(() => {
         try {

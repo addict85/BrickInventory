@@ -31,12 +31,13 @@ public sealed interface AppLink {
     /**
      * A read-only share: [host] (`name-or-ip[:port]`, always https), the share [token] and, for a server with
      * its own CA, the root's fingerprint [fp]. It opens without an account or server: the guest has neither.
+     * [handoff]: [token] is the guest page's sealed stand-in, which the server exchanges once for the token.
      */
-    public data class Share(val host: String, val token: String, val fp: String?) : AppLink {
+    public data class Share(val host: String, val token: String, val fp: String?, val handoff: Boolean = false) : AppLink {
         override val needsSignIn: Boolean get() = false
 
         /** The token opens the share together with the mailed code: it stays out of logs. */
-        override fun toString(): String = "Share(host=$host, fp=$fp)"
+        override fun toString(): String = "Share(host=$host, fp=$fp, handoff=$handoff)"
     }
 
     public companion object {

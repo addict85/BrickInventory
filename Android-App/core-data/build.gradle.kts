@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.brickinventory.android.unittests)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.brickinventory.android.hilt)
+    alias(libs.plugins.brickinventory.mutation)
 }
 
 android {
@@ -75,4 +76,13 @@ dependencies {
     // Robolectric-Tests (InventoryDatabaseTest, stores, network clients).
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.ext.junit)
+}
+
+// pitest (build-logic, Mutation.kt) on the rules every repository shares and on the session's signals. Only
+// RepositoryRulesTest runs: the other tests need Robolectric or a test server, which pitest's minions do not run.
+// The threshold is a first, conservative value, not yet measured; raise it to the measured score rounded down.
+mutation {
+    targetClasses.addAll("ch.brickinventoryapp.data.repository.*", "ch.brickinventoryapp.data.session.*")
+    targetTests.set(listOf("ch.brickinventoryapp.data.RepositoryRulesTest"))
+    threshold.set(60)
 }

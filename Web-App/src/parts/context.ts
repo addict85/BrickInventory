@@ -57,9 +57,8 @@ export const access = (db: Db) => ({
     pageLive: bound(db)(partsList.pageLive),
   },
   summary: {
-    analyze: bound(db)(summary.analyze),
-    builtState: bound(db)(summary.builtState),
     rawState: bound(db)(summary.rawState),
+    summaryState: bound(db)(summary.summaryState),
   },
   partColor: {
     rbColor: bound(db)(partColor.rbColor),

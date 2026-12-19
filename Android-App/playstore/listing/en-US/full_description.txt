@@ -25,4 +25,4 @@ SECURITY
 
 For tablets with list and detail side by side, with dark mode, large text and TalkBack.
 
-Requires a running BrickInventory server (web app). LEGO® is a trademark of the LEGO Group, which does not sponsor, authorize or endorse this app.
+Requires a running BrickInventory server (web app). BrickInventory is an independent project and is not affiliated with the LEGO Group. LEGO® is a trademark of the LEGO Group, which does not sponsor, authorize or endorse this app.

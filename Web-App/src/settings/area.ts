@@ -38,6 +38,11 @@ export function createSettings(a: Omit<SettingsDependencies, 'compartments'>, in
         (uid: number, key: string): Promise<string | null | undefined>;
         <T>(uid: number, key: string, fallback: T): Promise<string | T>;
       },
+      userValues: <K extends string, G extends TypedGlobalKey = never>(
+        uid: number,
+        fallbacks: Record<K, string>,
+        globals: readonly G[] = [],
+      ) => settings.getSettings(k, uid, fallbacks, globals),
       // Explicit: bound() would erase the key's type parameter.
       globalSetting: <K extends TypedGlobalKey>(key: K) => settings.globalSetting(k, key),
       globalValue: (<T>(key: string, fallback?: T) => settings.getGlobalSetting(k, key, fallback)) as {

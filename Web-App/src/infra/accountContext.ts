@@ -50,7 +50,8 @@ export function currentAccount(): { id: number; admin: boolean } | null {
   return { id, admin };
 }
 
-/** Work across account boundaries: queries then go via the system role (BYPASSRLS, migration 0112).
+/** Work across account boundaries: queries then go via the system role (BYPASSRLS, migration 0112), in an HTTP
+ * request via the web system role (policies `system_web`, postgres/app-role.sh).
  * The reason stands at the call, findable via `inSystemContext(`. */
 export function inSystemContext<T>(reason: string, f: () => T): T {
   return withFrame({ system: reason }, f);

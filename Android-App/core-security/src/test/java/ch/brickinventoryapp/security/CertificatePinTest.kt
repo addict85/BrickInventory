@@ -126,6 +126,19 @@ import javax.net.ssl.X509ExtendedTrustManager
  *   AM withoutHost() without the leaf comparison (`sheetFits = true`) → red “without a host a new server key
  *      under the public pin is refused”;
  *   AN adopt() storing under `f.key` instead of `f.storeKey` → red “a new server key asks …” (“The root pin stays”)
+ * Counter-checks for the review date of CA_FAMILIES (18.12.2026, not yet run):
+ *   AO currentCaFamilies() returning CA_FAMILIES regardless of the date → red “the family list stops counting …”
+ *   AP withoutHost() without a pin skipping system() → red “without a host and without a pin the system decides”
+ * Branches of check() and the test that runs each: no host → withoutHost() (“without a handshake session …”);
+ * another host (“foreign hosts are checked only by the chain”, “user CAs apply only to the own server …”); a code's
+ * server key not shown (“a code's server key that the server does not show …”); no pin (“without a pin nothing goes
+ * out …”, “via a user CA a tap is not enough …”, “without a known CA a tap is not enough …”); own pin fits (“after
+ * confirmation …”); public pin with checkSheet() (“a new server key under the same public root …”, “without a
+ * remembered server key …”); family switch (“a new root of the same operator …”); deviation as CHANGED (“a different
+ * key under the remembered pin …”) or CODE_MISMATCH (“a code with its own CA aborts …”). Branches of withoutHost(): no
+ * pin (“without a host and without a pin …”), public pin by root, family and leaf (“without a host a public pin …”,
+ * “without a host a new server key under the public pin is refused”), own pin (“without a host a pinned server …”).
+ * An empty chain to the own server never comes from a handshake and stays without a test.
  * That this holds on API 36 too is checked by core-data's ServerTrustApi36Test.
  */
 class CertificatePinTest {
@@ -560,6 +573,22 @@ class CertificatePinTest {
         val declined = runCatching { tm.checkServerTrusted(arrayOf(cert(FOREIGN)), "ECDHE_ECDSA") }.isFailure
         assertTrue("A system CA does not replace the pin", declined)
         tm.checkServerTrusted(arrayOf(cert(LEAF), cert(INTER)), "ECDHE_ECDSA")
+    }
+
+    @Test
+    fun `without a host and without a pin the system decides`() {
+        val tm = PinTrust(system(ROOT), pins, ownServer = { "nas:8443" }, question = question, foreignHosts = system(ROOT))
+        tm.checkServerTrusted(arrayOf(cert(LEAF), cert(INTER)), "ECDHE_ECDSA")
+        val refused = runCatching { tm.checkServerTrusted(arrayOf(cert(FOREIGN)), "ECDHE_ECDSA") }.isFailure
+        assertTrue("an unknown chain stays refused", refused)
+        assertNull("no question without a host", question.open.value)
+    }
+
+    @Test
+    fun `the family list stops counting once its review is due`() {
+        val due = java.time.LocalDate.parse(CA_FAMILIES_REVIEWED_UNTIL)
+        assertEquals(CA_FAMILIES, currentCaFamilies(due))
+        assertEquals("past the review a root switch asks", emptyMap<String, String>(), currentCaFamilies(due.plusDays(1)))
     }
 
     /** Without a host, the same rule for a public pin: its root or one of the same operator. */

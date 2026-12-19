@@ -15,9 +15,11 @@ IDENTITY='https://github.com/addict85/BrickInventory/.github/workflows/docker-pu
 ISSUER='https://token.actions.githubusercontent.com'
 
 . "$(dirname "$0")/secrets-location.sh"
+. "$(dirname "$0")/data-key-location.sh"
 from_env() { env_file_value "$1"; }
 # Before anything is written: a folder conflict stops the update with .env unchanged.
 SECRETS=$(secrets_dir)
+keep_legacy_key_dir
 
 tag=$(from_env BRICK_TAG)
 tag="${tag:-latest}"

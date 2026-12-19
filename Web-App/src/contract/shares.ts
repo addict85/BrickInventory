@@ -2,7 +2,7 @@
  * The guest's are `access: 'guest'`: open at the entrance, their guard checks the guest session. */
 import { z } from 'zod';
 import { LANGUAGES } from '../infra/errorTexts';
-import { time, whole, wholes, added, query, Q, PAGE, PAGES_DETAIL, WITHOUT_BODY, stepUpProof } from './base';
+import { CALLERS, time, whole, wholes, added, query, Q, PAGE, PAGES_DETAIL, WITHOUT_BODY, stepUpProof } from './base';
 import type { Route } from './base';
 import { OverviewChart, PriceChartData, PriceHistoryPoint } from './finances';
 import { Instruction } from './sets';
@@ -91,6 +91,9 @@ export const ShareConfirmed = z.looseObject({
    * The web gets an httpOnly cookie instead and never sees the value. */
   guest_token: z.string().optional(),
 });
+/** A sealed, short-lived stand-in for the token in the app link (src/shares/handoff.ts). */
+export const ShareHandoff = z.looseObject({ success: z.literal(true), handoff: z.string(), expires_in: whole });
+export const ShareHandoffRedeemed = z.looseObject({ success: z.literal(true), token: z.string() });
 export const GuestShareResponse = z.looseObject({ success: z.literal(true), share: GuestShare });
 
 const GuestImage = z.string().nullable();
@@ -452,6 +455,20 @@ export const routes = {
     access: 'public',
     input: z.strictObject({ token: TOKEN, client: GuestClient.optional() }),
     response: ShareCodeSent,
+  },
+  'POST /api/v2/share/handoff': {
+    access: 'public',
+    clients: CALLERS.shareHandoffPage,
+    input: z.strictObject({ token: TOKEN }),
+    response: ShareHandoff,
+    secret: true,
+  },
+  'POST /api/v2/share/handoff/redeem': {
+    access: 'public',
+    clients: CALLERS.shareHandoffApp,
+    input: z.strictObject({ handoff: z.string().max(400) }),
+    response: ShareHandoffRedeemed,
+    secret: true,
   },
   'POST /api/v2/share/confirm': {
     access: 'public',

@@ -20,6 +20,8 @@ import org.junit.Test
  *   G  parseShare() without the isLocalAddress() check → red „a host on this device or a private network …“
  *      (every local literal opens); isLocalAddress() without the ULA mask → red there for [fd12:3456::1];
  *      ipv4() accepting leading zeros → red „bad hosts open nothing“ (010.0.0.1)
+ *   H  (18.12.2026, not yet run) parseShare() without the „one of t/h“ check → red „a handoff stands in for the
+ *      token …“ (t and h together open); HANDOFF relaxed to `.+` → red there too (a handoff with '.' opens)
  */
 class ShareLinkTest {
 
@@ -37,6 +39,17 @@ class ShareLinkTest {
             "brickinventory://share/nas?t=$token" to AppLink.Share("nas", token, null),
         )
         for ((raw, link) in forms) assertEquals(raw, link, AppLink.parse(raw))
+    }
+
+    @Test
+    fun `a handoff stands in for the token, never beside it`() {
+        val handoff = "Zx9_-".repeat(20)
+        assertEquals(
+            AppLink.Share("server.example", handoff, null, handoff = true),
+            AppLink.parse("brickinventory://share/server.example?h=$handoff"),
+        )
+        for (raw in listOf("?h=$handoff&t=$token", "?h=abc", "?h=$handoff.x", "?h=$handoff&h=$handoff", "?fp=x"))
+            assertNull(raw, AppLink.parse("brickinventory://share/server.example$raw"))
     }
 
     @Test

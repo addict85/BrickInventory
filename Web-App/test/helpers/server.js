@@ -182,4 +182,10 @@ async function realServer(t, env, port = freePort) {
   }
 }
 
-module.exports = { testServer, routerServer, portOf, freePort, realServer };
+/** A session field as after a fresh administrator proof (requireAdminStepUp): for tests whose subject is
+ * the step itself, not the proof in front of it. */
+function adminProven() {
+  return { adminRelease: { until: Number.MAX_SAFE_INTEGER, max: Number.MAX_SAFE_INTEGER } };
+}
+
+module.exports = { testServer, routerServer, portOf, freePort, realServer, adminProven };

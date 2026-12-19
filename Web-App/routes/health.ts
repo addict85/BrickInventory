@@ -29,12 +29,12 @@ export function buildHealthRouter(d: Pick<Services, 'jobState' | 'account' | 'lo
       throw new DomainError('unavailable', 'database_unreachable', undefined, { status: 'unavailable' });
     res.json({ status: 'ok' });
   });
-  // If the database is stuck, the report stays reachable — only without details.
-  // Deliberately without step guard: the details carry nothing secret, and a
-  // monitoring asks with a token without a device key.
+  // If the database is stuck, the report stays reachable — only without details. The release only for
+  // administrators: anonymously it would tell an attacker which known flaws to try. Deliberately without
+  // step guard: a monitoring asks with a token without a device key.
   router.endpoint('GET /api/v2/health', async (req, res) => {
     const admin = !!valueOr(await attempts('health:login', requestUserId(d, req)), null) && isAdmin(req);
-    res.json({ ...(await d.management.healthReport(admin)), release: appRelease() });
+    res.json({ ...(await d.management.healthReport(admin)), ...(admin ? { release: appRelease() } : {}) });
   });
   return router;
 }

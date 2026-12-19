@@ -442,6 +442,7 @@ const REQUESTS = {
   'POST /api/v2/shares/{id}/extend': 'ShareExtendRequest',
   'POST /api/v2/share/confirm': 'ShareConfirmRequest',
   'POST /api/v2/share/open': 'ShareOpenRequest',
+  'POST /api/v2/share/handoff/redeem': 'ShareHandoffRedeemRequest',
   'POST /api/v2/settings/household/redeem/check': 'HouseholdRedeemCheckRequest',
   'POST /api/v2/settings/sessions/end-others': 'EndOthersRequest',
   'POST /api/v2/storage/locations': 'StorageNameRequest',

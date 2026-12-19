@@ -103,33 +103,41 @@ function message(id, text) {
 }
 
 /**
- * The app's own scheme with a fixed package, so only the real app gets it; such a link reaches no server,
- * so the token may sit in its query. @param {'web=1' | 'tried=1'} mark
+ * The app's own scheme with a fixed package. Another app could still register the scheme, so the link carries no
+ * token, only a sealed handoff the server takes back once within two minutes (src/shares/handoff.ts).
+ * @param {'web=1' | 'tried=1'} mark @returns {Promise<string | null>}
  */
-function appIntent(mark) {
+async function appIntent(mark) {
+  const r = await call('POST', '/share/handoff', { token: state.token });
+  if (!r.success) return null;
   const fp = state.fp ? `&fp=${encodeURIComponent(state.fp)}` : '';
-  const token = encodeURIComponent(state.token ?? '');
-  const fallback = `${location.origin}/share#t=${token}${fp}&${mark}`;
+  const fallback = `${location.origin}/share#t=${encodeURIComponent(state.token ?? '')}${fp}&${mark}`;
   return (
-    `intent://share/${location.host}?t=${token}${fp}#Intent;scheme=brickinventory;package=${APP_PACKAGE};` +
-    `S.browser_fallback_url=${encodeURIComponent(fallback)};end`
+    `intent://share/${location.host}?h=${encodeURIComponent(r.handoff)}${fp}#Intent;scheme=brickinventory;` +
+    `package=${APP_PACKAGE};S.browser_fallback_url=${encodeURIComponent(fallback)};end`
   );
 }
 
 /** Only Android's app takes the hand-over; `web=1` says the guest chose the browser. */
 const android = () => /Android/i.test(navigator.userAgent) && !state.web;
 
-/** The button „In der App öffnen“ wherever a token is known. @param {string} box @param {string} [link] */
-function offerApp(box, link = box) {
-  const on = android() && state.token;
-  G(box).hidden = !on;
-  if (on) /** @type {HTMLAnchorElement} */ (/** @type {unknown} */ (G(link))).href = appIntent('web=1');
+/** The button „In der App öffnen“ wherever a token is known; the handoff is made on the tap, not before.
+ * @param {string} box */
+function offerApp(box) {
+  G(box).hidden = !(android() && state.token);
+}
+
+/** @param {MouseEvent} e */
+async function handToApp(e) {
+  e.preventDefault();
+  const link = await appIntent('web=1');
+  if (link) location.href = link;
 }
 
 /** @param {boolean} [moved] */
 function landing(moved) {
   show('landing', moved);
-  offerApp('share-app', 'share-app-link');
+  offerApp('share-app');
 }
 
 /** @this {HTMLButtonElement} */
@@ -202,6 +210,8 @@ function bind() {
   G('share-code').addEventListener('input', () => G('share-code').removeAttribute('aria-invalid'));
   G('share-retry').addEventListener('click', () => openShare(true));
   G('share-logout').addEventListener('click', logout);
+  G('share-app-link').addEventListener('click', handToApp);
+  G('share-viewer-app').addEventListener('click', handToApp);
   const lang = G('share-lang');
   lang.value = LANG;
   lang.addEventListener('change', () => applyLang(lang.value, false));
@@ -224,9 +234,12 @@ async function start() {
   applyLang(LANG, false);
   bind();
   readFragment();
-  // Before anything is awaited: Chrome lets a page from another app hand over to an app without a tap only
-  // briefly. `tried=1` never tries again.
-  if (android() && state.fresh && !state.tried) location.replace(appIntent('tried=1'));
+  // First thing: Chrome lets a page from another app hand over to an app without a tap only briefly, and the
+  // handoff is one short request. `tried=1` never tries again; the button stays for a slow answer.
+  if (android() && state.fresh && !state.tried) {
+    const link = await appIntent('tried=1');
+    if (link) location.replace(link);
+  }
   window.addEventListener('online', () => {
     if (!G('share-unreachable').hidden) void openShare();
   });

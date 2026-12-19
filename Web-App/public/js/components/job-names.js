@@ -26,6 +26,7 @@ const KIND_NAMES = {
   account_files: () => tRaw('monitor.kind.account_files'),
   revocation_list: () => tRaw('monitor.kind.revocation_list'),
   catalog_followup: () => tRaw('monitor.kind.catalog_catch_up'),
+  parts_summary: () => tRaw('monitor.kind.parts_summary'),
   voucher_balances: () => tRaw('monitor.kind.voucher_balances'),
   sign_in_notices: () => tRaw('monitor.kind.sign_in_notices'),
 };

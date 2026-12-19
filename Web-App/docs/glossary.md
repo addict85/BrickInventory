@@ -2,7 +2,8 @@
 
 One English term per concept in the server code, the database and the API v2.
 The German term is what users see in the interface (and what older code and
-migrations before 0127 still say).
+migrations before 0127 still say). The words both apps show users, in all four
+languages, are in `docs/ui-glossary.md`.
 
 | Concept (German, UI) | Code / DB / API v2 | Not |
 |---|---|---|

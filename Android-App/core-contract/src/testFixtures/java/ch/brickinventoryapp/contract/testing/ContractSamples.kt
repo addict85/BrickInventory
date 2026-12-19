@@ -244,6 +244,7 @@ import ch.brickinventoryapp.contract.PriceNow
 import ch.brickinventoryapp.contract.Profile
 import ch.brickinventoryapp.contract.ProfileResponse
 import ch.brickinventoryapp.contract.ProfileSavedResponse
+import ch.brickinventoryapp.contract.QrCompareCode
 import ch.brickinventoryapp.contract.QrMessage
 import ch.brickinventoryapp.contract.QrPairingState
 import ch.brickinventoryapp.contract.QrPickup
@@ -282,6 +283,8 @@ import ch.brickinventoryapp.contract.Share
 import ch.brickinventoryapp.contract.ShareAccess
 import ch.brickinventoryapp.contract.ShareCodeSent
 import ch.brickinventoryapp.contract.ShareConfirmed
+import ch.brickinventoryapp.contract.ShareHandoff
+import ch.brickinventoryapp.contract.ShareHandoffRedeemed
 import ch.brickinventoryapp.contract.ShareLogoutResponse
 import ch.brickinventoryapp.contract.ShareResponse
 import ch.brickinventoryapp.contract.ShareStatus
@@ -337,6 +340,7 @@ import ch.brickinventoryapp.contract.WantedXmlResultCorrections
 import ch.brickinventoryapp.contract.WantedXmlResultItemsEntry
 import ch.brickinventoryapp.contract.WantedXmlResultOpenEntry
 import ch.brickinventoryapp.contract.WantedXmlResultRebrickable
+import ch.brickinventoryapp.contract.Withdrawn
 import ch.brickinventoryapp.contract.YearCount
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.AlarmDirection
@@ -4005,6 +4009,14 @@ fun testProfileSavedResponse(
     emailSent = emailSent,
 )
 
+fun testQrCompareCode(
+    success: Boolean = false,
+    code: String = "",
+): QrCompareCode = QrCompareCode(
+    success = success,
+    code = code,
+)
+
 fun testQrMessage(
     success: Boolean = false,
     waiting: Boolean = false,
@@ -4443,12 +4455,14 @@ fun testSetsResponse(
     sets: List<SetItem> = emptyList(),
     total: Int = 0,
     themes: List<String> = emptyList(),
+    nextCursor: String? = null,
 ): SetsResponse = SetsResponse(
     success = success,
     count = count,
     sets = sets,
     total = total,
     themes = themes,
+    nextCursor = nextCursor,
 )
 
 fun testSettingsResponse(
@@ -4585,6 +4599,24 @@ fun testShareConfirmed(
     success = success,
     share = share,
     guestToken = guestToken,
+)
+
+fun testShareHandoff(
+    success: Boolean = false,
+    handoff: String = "",
+    expiresIn: Int = 0,
+): ShareHandoff = ShareHandoff(
+    success = success,
+    handoff = handoff,
+    expiresIn = expiresIn,
+)
+
+fun testShareHandoffRedeemed(
+    success: Boolean = false,
+    token: String = "",
+): ShareHandoffRedeemed = ShareHandoffRedeemed(
+    success = success,
+    token = token,
 )
 
 fun testShareLogoutResponse(
@@ -5405,6 +5437,14 @@ fun testWantedXmlResultRebrickable(
     found = found,
     filterIneffective = filterIneffective,
     aborted = aborted,
+)
+
+fun testWithdrawn(
+    success: Boolean = false,
+    withdrawn: Int = 0,
+): Withdrawn = Withdrawn(
+    success = success,
+    withdrawn = withdrawn,
 )
 
 fun testYearCount(

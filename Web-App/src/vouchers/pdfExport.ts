@@ -102,7 +102,7 @@ interface ReplaceResult {
 }
 
 export async function replaceAmount(data: Buffer, newAmount: number): Promise<ReplaceResult> {
-  const before = valuesFromPdf(data);
+  const before = await valuesFromPdf(data);
   if (before.amount === null) {
     return { data: null, hits: 0, rejected: 0, reason: 'No amount found in the PDF' };
   }
@@ -113,7 +113,7 @@ export async function replaceAmount(data: Buffer, newAmount: number): Promise<Re
 
   // Looking for how the amount is WRITTEN ("1'234.50", "1.234,50"),
   // because that is what is in the stream.
-  const text = pdfText(data);
+  const text = await pdfText(data);
   const written =
     text.match(/[\d'’.,]{1,30}(?=\s{0,9}(?:CHF|EUR|USD|GBP|SEK|NOK|AUD|CAD|DKK)\b)/i)?.[0] ?? String(before.amount);
   const newWritten = newAmount
@@ -167,7 +167,7 @@ export async function replaceAmount(data: Buffer, newAmount: number): Promise<Re
   const result = Buffer.from(await doc.save());
 
   // Verify afterwards: only what the reader finds counts as replaced.
-  const after = valuesFromPdf(result);
+  const after = await valuesFromPdf(result);
   if (after.amount === null || Math.abs(after.amount - newAmount) >= 0.005) {
     return {
       data: null,
@@ -286,7 +286,7 @@ export async function readPageByPage(data: Buffer): Promise<ParsedVoucher[]> {
   const found: ParsedVoucher[] = [];
   const seen = new Set<string>();
 
-  for (const line of pdfText(data).split('\n')) {
+  for (const line of (await pdfText(data)).split('\n')) {
     const w = readMark(line);
     if (w?.number && !seen.has(w.number)) {
       seen.add(w.number);
@@ -300,7 +300,7 @@ export async function readPageByPage(data: Buffer): Promise<ParsedVoucher[]> {
     const single = await PdfLibDocument.create();
     const [page] = await single.copyPages(doc, [i]);
     single.addPage(page);
-    const w = valuesFromPdf(Buffer.from(await single.save()));
+    const w = await valuesFromPdf(Buffer.from(await single.save()));
     if (w.number && !seen.has(w.number)) {
       seen.add(w.number);
       found.push(w);

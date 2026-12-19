@@ -2,7 +2,7 @@
 'use strict';
 
 /**
- * Writes `.br` and `.gz` beside every text file in public/ from 1 KB, after the frontend build: the
+ * Writes `.br` and `.gz` beside every text file in the web root dist/public from 1 KB, after the frontend build: the
  * server then sends them as they are (src/http/precompressed.ts) instead of compressing every
  * request again. Brotli at its highest level costs seconds here once, not on every request.
  */
@@ -10,7 +10,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
 
-const PUBLIC = path.join(__dirname, '..', 'public');
+const WEB = path.join(__dirname, '..', 'dist', 'public');
 /** The same lower bound as the compression middleware: below it the headers outweigh the saving. */
 const MIN_BYTES = 1024;
 const TYPES = new Set(['.js', '.mjs', '.css', '.svg', '.json', '.webmanifest', '.txt', '.map']);
@@ -33,7 +33,7 @@ function writeBeside(/** @type {string} */ file, /** @type {Buffer} */ body) {
 
 function main() {
   let n = 0;
-  for (const file of textFiles(PUBLIC)) {
+  for (const file of textFiles(WEB)) {
     const raw = fs.readFileSync(file);
     if (raw.length < MIN_BYTES) continue;
     writeBeside(

@@ -12,6 +12,7 @@ import androidx.compose.ui.text.intl.LocaleList
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.uistate.GermanCategoryNames
 import ch.brickinventoryapp.uistate.GermanColorNames
+import ch.brickinventoryapp.uistate.GermanPartNames
 
 /** Is the UI in German? Only German has its own colour and category words. */
 @Composable
@@ -36,13 +37,26 @@ public fun categoryTranslator(): (String) -> String =
     if (german()) GermanCategoryNames::translate else { name -> name }
 
 /**
- * Part and figure names stay in English: the server supplies none in another language, and a word-for-word
- * translation („Fliese 1 x 2 mit Nut“) would miss the names under which a part is searched for on BrickLink.
- * They're tagged as English, so TalkBack pronounces them in English instead of spelling them out.
+ * Figure names, and part names outside German, stay in English: the server supplies none in another
+ * language. They're tagged as English, so TalkBack pronounces them in English instead of spelling them out.
  */
 @Composable
 public fun catalogName(name: String): AnnotatedString =
     if (foreignToCatalog()) AnnotatedString(name, SpanStyle(localeList = LocaleList("en"))) else AnnotatedString(name)
+
+/**
+ * A part name in German word by word ([GermanPartNames], „Stein 2 x 4 mit Loch“), elsewhere like [catalogName].
+ * The card shows the part number beside it, which is what BrickLink is searched by; the detail keeps the
+ * English name as its title.
+ */
+@Composable
+public fun partName(name: String): AnnotatedString =
+    if (german()) AnnotatedString(GermanPartNames.translate(name)) else catalogName(name)
+
+/** [partName] as a plain function, for tiles that take a String (manual parts). */
+@Composable
+public fun partNameTranslator(): (String) -> String =
+    if (german()) GermanPartNames::translate else { name -> name }
 
 /**
  * „Name auf Englisch“ under a catalog name in every UI but English: otherwise an English name among

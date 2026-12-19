@@ -44,6 +44,16 @@
           <div class="text-small" id="qr-access-hint"></div>
           <div class="text-small hint-warning" id="qr-tls-hint" role="note" hidden></div>
           <div class="text-small" id="qr-ca-fp" hidden></div>
+          <!-- The app's nonce in, the web app's comparison code out (src/account/deviceAuth/compareCode.ts). -->
+          <div class="space-top-075" id="qr-compare" hidden>
+            <p class="text-small" data-i18n="qr.compare_hint">Fragt die App nach einem Vergleich, gib hier die sechs Ziffern ein, die sie zeigt.</p>
+            <div class="fg">
+              <label for="qr-compare-nonce" data-i18n="qr.compare_nonce">Zahl aus der App</label>
+              <input type="text" id="qr-compare-nonce" inputmode="numeric" autocomplete="off" maxlength="7">
+            </div>
+            <button type="button" class="btn bs btn-sm" data-click="showCompareCode" data-i18n="qr.compare_show">Vergleichscode zeigen</button>
+            <p class="space-top-075" id="qr-compare-result" role="status" aria-live="polite"></p>
+          </div>
           <div class="space-top-075" id="qr-pairing" role="status" aria-live="polite" hidden>
             <p id="qr-pairing-text"></p>
             <div class="fg" id="qr-pairing-field">

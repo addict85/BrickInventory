@@ -4,31 +4,24 @@ import path from 'node:path';
 import { pathParam } from '../../src/http/httpResponse';
 import { failDomain, notFound } from '../../src/infra/errorTexts';
 import { accessGuards, accountGate, signedInUserId, isAdmin, released } from '../../src/account/http';
-import {
-  privateFolder,
-  privateReceive,
-  quotaSufficesFor,
-  totalSufficesFor,
-  checkReceivedFile,
-} from '../../src/http/fileUpload';
+import { privateFolder, privateReceive, reserveUpload, checkReceivedFile } from '../../src/http/fileUpload';
 import { INSTRUCTION_ROOT } from '../../src/sets';
 import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 
 type Deps = Pick<Services, 'account' | 'login' | 'accesses' | 'sets' | 'setInstructions' | 'instructions' | 'config'>;
 
-/** Ownership and quota BEFORE writing, otherwise up to 50 MB would sit on the disk. */
-const uploadPrecheck =
-  (d: Deps) => async (req: express.Request, _res: express.Response, next: express.NextFunction) => {
-    const uid = signedInUserId(req);
-    if (!(await d.sets.setBelongsAccount(uid, pathParam(req, 'setNumber')))) notFound();
-    const length = Number(req.headers['content-length']) || 0;
-    if (!(await quotaSufficesFor(path.join(INSTRUCTION_ROOT, String(uid)), length, d.config)))
-      failDomain('too_large', 'upload_quota_full', { mb: d.config.uploadQuotaMb });
-    if (!(await totalSufficesFor(length, d.config)))
-      failDomain('storage_full', 'upload_total_full', { mb: d.config.uploadTotalMb });
-    next();
-  };
+const MAX_BYTES = 50 * 1024 * 1024;
+
+/** Ownership and quota BEFORE writing, otherwise up to 50 MB would sit on the disk; the booked bytes count
+ * for concurrent uploads until the response is done. */
+const uploadPrecheck = (d: Deps) => async (req: express.Request, res: express.Response, next: express.NextFunction) => {
+  const uid = signedInUserId(req);
+  if (!(await d.sets.setBelongsAccount(uid, pathParam(req, 'setNumber')))) notFound();
+  const length = Number(req.headers['content-length']) || MAX_BYTES;
+  res.on('close', await reserveUpload(length, d.config, path.join(INSTRUCTION_ROOT, String(uid))));
+  next();
+};
 
 export function buildSetsInstructionsRouter(d: Deps) {
   const router = contractRouter('/api/v2', accessGuards(d));
@@ -54,7 +47,7 @@ export function buildSetsInstructionsRouter(d: Deps) {
     folder: req => privateFolder(INSTRUCTION_ROOT, String(signedInUserId(req))),
     prefix: req => pathParam(req, 'setNumber'),
     types: { 'application/pdf': '.pdf', 'image/jpeg': '.jpg', 'image/png': '.png' },
-    maxBytes: 50 * 1024 * 1024,
+    maxBytes: MAX_BYTES,
   });
 
   router.endpoint(

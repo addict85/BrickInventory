@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.Dp
@@ -32,8 +33,19 @@ import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
 import coil3.network.HttpException
 import coil3.request.ImageRequest
+import coil3.request.crossfade
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+/**
+ * The request for [url], built once per address: a new ImageRequest on every recomposition is a new model to
+ * Coil, which then compares and may restart the load of every tile while a grid scrolls.
+ */
+@Composable
+public fun rememberImageRequest(url: String?, crossfade: Boolean = !movementReduced()): ImageRequest? {
+    val ctx = LocalContext.current
+    return remember(url, crossfade, ctx) { url?.let { ImageRequest.Builder(ctx).data(it).crossfade(crossfade).build() } }
+}
 
 /** Test tag of the placeholder image — UI tests use it to count empty image areas. */
 public const val IMAGE_FALLBACK: String = "bild-ersatz"

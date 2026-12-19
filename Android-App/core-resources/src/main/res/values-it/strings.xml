@@ -56,15 +56,15 @@
     <string name="login_passkey">Accedi con una passkey</string>
     <string name="login_passkey_instead_of_code">Usa una passkey invece del codice</string>
     <string name="login_passkey_none">Su questo dispositivo non c’è nessuna passkey per questo server.</string>
-    <string name="login_passkey_error">Non è stato possibile richiedere la passkey.</string>
+    <string name="login_passkey_error">Non è stato possibile richiedere la passkey. Riprova o accedi con la password.</string>
     <string name="login_passkey_error_reason">Non è stato possibile richiedere la passkey (%1$s).</string>
-    <string name="login_passkey_error_domain">Android non ha confermato questa app per il server e quindi non consegna la passkey. Sul server, PASSKEY_ANDROID_CERTIFICATES deve contenere l’impronta della chiave di firma dell’app (%1$s).</string>
+    <string name="login_passkey_error_domain">Android non ha confermato questa app per il tuo server e quindi non consegna la passkey. Accedi con la password e chiedi all’amministratore di autorizzare l’app sul server (motivo: %1$s).</string>
     <string name="login_passkey_rpid_missing">Il server non ha indicato a quale dominio appartiene la passkey. Annullato per la tua sicurezza; accedi con la tua password.</string>
     <string name="login_passkey_rpid_foreign">Il server chiede una passkey per un dominio diverso da %1$s. Annullato per la tua sicurezza: controlla l’indirizzo del server o accedi con la tua password.</string>
     <string name="settings_user_ca">Considera attendibili le autorità di certificazione installate dall’utente (rischio)</string>
     <string name="settings_user_ca_hint">Solo per la connessione al tuo server. Rischio: un’autorità installata da un utente – per esempio dal tuo datore di lavoro o da un malware – può emettere certificati per qualsiasi server e leggere così il traffico. Attivala solo se hai installato tu stesso l’autorità per il tuo server.</string>
     <string name="user_ca_question_title">Considerare attendibili le autorità installate dall’utente?</string>
-    <string name="user_ca_question_text">L’app accetterà allora per il tuo server anche certificati emessi da un’autorità di certificazione installata da un utente.\n\nUn’autorità del genere può provenire dal tuo datore di lavoro, da un amministratore di rete o da un malware. Chi la controlla può leggere e modificare il traffico, compresi la tua password e il tuo token di accesso. L’unica protezione rimasta è il confronto dell’impronta con la web app.\n\nGli aggiornamenti da GitHub continuano a essere verificati solo con le autorità di sistema.\n\nAttivala solo se hai installato tu stesso l’autorità per il tuo server.</string>
+    <string name="user_ca_question_text">L’app accetterà allora per il tuo server anche certificati emessi da un’autorità di certificazione installata da un utente.\n\nUn’autorità del genere può provenire dal tuo datore di lavoro, da un amministratore di rete o da un malware. Chi la controlla può leggere e modificare il traffico, compresi la tua password e il tuo token di accesso. L’unica protezione rimasta è il confronto dell’impronta con la web app.\n\nAttivala solo se hai installato tu stesso l’autorità per il tuo server.</string>
     <string name="user_ca_question_yes">Attiva comunque</string>
     <string name="setup_qr_title">Usare questo server?</string>
     <string name="setup_qr_target">Il codice QR porta a questo server:</string>
@@ -86,7 +86,7 @@
     <string name="csv_import_done">Importazione completata</string>
 
     <!-- ══════════════ Portfolio chart ══════════════ -->
-    <string name="chart_portfolio_value">Valore della collezione</string>
+    <string name="chart_portfolio_value">Valore di mercato della collezione</string>
     <string name="chart_summary">Valore della collezione, dal %1$s al %2$s: da %3$s a %4$s, variazione %5$s</string>
     <string name="chart_summary_no_change">Valore della collezione, dal %1$s al %2$s: da %3$s a %4$s</string>
     <string name="price_chart_summary">Andamento del prezzo %1$s, dal %2$s al %3$s: da %4$s a %5$s, minimo %6$s, massimo %7$s</string>
@@ -151,6 +151,12 @@
     <string name="gallery_search_placeholder">Cerca…</string>
     <string name="gallery_no_sets">Ancora nessun set</string>
     <string name="gallery_empty_hint">Aggiungi il tuo primo set – digita il numero o scansiona il codice a barre sulla scatola.</string>
+    <string name="first_steps_title">Primi passi</string>
+    <string name="first_steps_key">Inserire la chiave Rebrickable perché il server trovi set e pezzi</string>
+    <string name="first_steps_key_where">Nella web app in Altro → Amministrazione server → Rebrickable.</string>
+    <string name="first_steps_first_set">Aggiungi il tuo primo set</string>
+    <string name="first_steps_pair">Abbinare l’app Android</string>
+    <string name="first_steps_done">fatto</string>
     <string name="gallery_add_first">Aggiungi il tuo primo set</string>
     <string name="gallery_no_results">Nessun risultato per «%1$s»</string>
     <string name="gallery_quantity_badge">×%1$d</string>
@@ -331,7 +337,7 @@
         <item quantity="many">%1$d diversi</item>
         <item quantity="other">%1$d diversi</item>
     </plurals>
-    <string name="partslist_owned_error">Impossibile caricare il tuo inventario.</string>
+    <string name="partslist_owned_error">Impossibile caricare il tuo inventario. Riprova.</string>
     <string name="partslist_empty_hint">Inserisci un numero di set e tocca «Crea lista di montaggio». Dopo averne inserito uno, il più nel campo aggiunge altri set — per ricostruire o ordinare ciò che manca.</string>
     <string name="partslist_empty_title">Ancora nessuna lista di montaggio</string>
     <string name="partslist_no_color">(Nessun colore)</string>
@@ -728,7 +734,7 @@
     <string name="err_session_expired">Sessione scaduta — accedi di nuovo</string>
     <string name="err_plaintext">L’indirizzo del server non è cifrato (http). L’app si connette solo via https – inserisci l’indirizzo https in «Cambia server» o scansiona di nuovo il codice QR.</string>
     <string name="err_cancelled">Il server ha rifiutato la richiesta.</string>
-    <string name="err_unknown">Qualcosa è andato storto</string>
+    <string name="err_unknown">Qualcosa è andato storto. Riprova.</string>
     <string name="err_upload_running">Per questo account è già in corso un caricamento di questo tipo. Attendi che sia terminato.</string>
     <string name="err_too_many_connections">Troppe connessioni aperte per questo account. Chiudi altre finestre o dispositivi e riprova a breve.</string>
     <string name="err_pdf_too_many_pages">Il PDF ha troppe pagine. Dividilo in file più piccoli.</string>
@@ -919,7 +925,7 @@
 
     <!-- ══════════════ ViewModel messages ══════════════ -->
     <string name="err_set_not_found">Set non trovato</string>
-    <string name="pdfexp_server_error">Il server non è riuscito a creare il PDF</string>
+    <string name="pdfexp_server_error">Il server non è riuscito a creare il PDF. Riprova più tardi.</string>
     <string name="pdfexp_http_error">Il server non è riuscito a fornire il PDF. Riprova più tardi. (Codice %1$d)</string>
 
     <string name="price_from_other_condition_new">Prezzo d’acquisto ripreso dal prezzo di mercato «nuovo» — BrickLink non ha un prezzo per «usato».</string>
@@ -989,6 +995,8 @@
     <string name="app_lock_locked">BrickInventory è bloccata</string>
     <string name="app_lock_new_key">Il blocco dell’app ha una nuova chiave, per esempio perché è stata aggiunta un’impronta. Sblocca una volta con PIN, sequenza o password; dopo l’impronta funziona di nuovo.</string>
     <string name="app_lock_unlock">Sblocca</string>
+    <string name="app_lock_strict">Blocca anche i dati</string>
+    <string name="app_lock_strict_hint">Rigoroso: i dati su questo telefono si aprono solo dopo l’impronta o il blocco schermo, non solo la schermata. L’invio delle modifiche e il widget attendono il prossimo sblocco.</string>
     <string name="step_without_lock_title">Nessun blocco schermo</string>
     <string name="step_without_lock_text">Questo passaggio (%1$s) di norma chiede il blocco schermo, ma questo dispositivo non ne ha. Chiunque tenga in mano il telefono può raggiungere i PIN dei buoni, i codici di recupero e l’amministrazione. Imposta un blocco in Impostazioni → Sicurezza.</string>
     <string name="step_without_lock_next">Continua senza protezione</string>
@@ -1068,7 +1076,7 @@
     <string name="setup_legacy_stock_step_address">Oppure inserisci qui sotto l’indirizzo https del tuo server, ad es. https://brick.fritz.box.</string>
     <string name="setup_legacy_stock_after">Poi accedi ancora una volta.</string>
     <string name="setup_legacy_stock_title">Solo connessioni cifrate</string>
-    <string name="setup_qr_plaintext_declined">Questo codice QR indica un indirizzo non cifrato (http). L’app si connette solo via https: passa il server a https (README, «HTTPS with your own CA») e crea di nuovo il codice.</string>
+    <string name="setup_qr_plaintext_declined">Questo codice QR indica un indirizzo non cifrato (http). L’app si connette solo via https. Chiedi all’amministratore di passare il server a https, poi crea di nuovo il codice.</string>
     <string name="setup_url_unreadable">Questo indirizzo non è leggibile. Esempio: https://brick.fritz.box</string>
     <string name="setup_plaintext_declined">http non è supportato. Inserisci l’indirizzo https del server.</string>
     <string name="settings_system_colors">Colori dallo sfondo</string>
@@ -1117,13 +1125,21 @@
     <string name="setup_qr_pin_changed">Questo codice indica un certificato diverso da quello confermato per questo server. Continua solo se hai modificato tu stesso il server – la web app mostra allora il nuovo codice di controllo nel menu sotto il tuo nome → Android app → Server certificate. Digitalo qui sotto.</string>
     <string name="setup_qr_pin_adopt">Accetta il nuovo certificato e accedi</string>
     <string name="setup_qr_pin_switch_declined">Il codice QR indica un certificato diverso da quello confermato. Non è stato modificato nulla.</string>
-    <string name="setup_qr_pin_type">Il codice indica anche il certificato della tua autorità. Da quel momento l’app considererebbe attendibile solo questa chiave per questo indirizzo – ma il codice di qualcun altro potrebbe indicare allo stesso modo la sua. Per sicurezza, quindi: apri la web app su un computer, vai nel menu sotto il tuo nome → Android app → Server certificate e digita qui sotto il codice di controllo (32 caratteri).</string>
-    <string name="setup_qr_pin_type_declined">Senza il codice di controllo della web app, il certificato del codice QR non viene accettato. Non è stato inviato nulla.</string>
+    <string name="setup_qr_pin_type">Il codice indica anche il certificato della tua autorità. Da quel momento l’app considererebbe attendibile solo questa chiave per questo indirizzo – ma il codice di qualcun altro potrebbe indicare allo stesso modo la sua. Confrontalo quindi una volta con la web app:</string>
+    <string name="setup_qr_pin_type_declined">Senza il confronto con la web app, il certificato del codice QR non viene accettato. Non è stato inviato nulla.</string>
+    <string name="setup_qr_compare_nonce">1. Nella web app, sotto il codice QR, inserisci questo numero e tocca «Mostra codice di confronto»:</string>
+    <string name="setup_qr_compare_code">2. La web app mostra questo codice di confronto?</string>
+    <string name="setup_qr_compare_yes">Corrisponde</string>
+    <string name="setup_qr_compare_no">Non corrisponde</string>
+    <string name="setup_qr_compare_done">Confrontato: la chiave appartiene al tuo server.</string>
+    <string name="setup_qr_compare_refused">I codici sono diversi: questo codice QR forse non proviene dal tuo server. Non è stato inviato nulla. Crea un nuovo codice nella web app e scansionalo lì.</string>
+    <string name="setup_qr_type_instead">Digita invece il codice di controllo (32 caratteri)</string>
     <string name="common_load_failed">Impossibile caricare</string>
     <string name="common_retry">Riprova</string>
     <string name="common_no_results">Nessun risultato</string>
     <string name="common_no_results_hint">Allarga la ricerca o il filtro.</string>
     <string name="cd_set_delete">Elimina %1$s</string>
+    <string name="set_detail_menu_cd">Altre azioni per %1$s</string>
     <string name="settings_light_fixed">Questo tema è sempre scuro; chiaro/scuro qui non ha effetto.</string>
     <string name="vouchers_cd_menu">Azioni per il buono %1$s</string>
     <string name="vouchers_menu_balance">Verifica il saldo presso LEGO</string>
@@ -1176,7 +1192,7 @@
     <string name="error_offline_text">Controlla il Wi-Fi o i dati mobili, poi riprova.</string>
     <string name="error_offline_title">Nessuna connessione al server</string>
     <string name="widget_title">Collezione</string>
-    <string name="widget_value">Valore</string>
+    <string name="widget_value">Valore di mercato</string>
     <string name="widget_today">Oggi</string>
     <string name="widget_total">Totale</string>
     <string name="widget_empty">Apri l’app una volta per caricare le cifre.</string>
@@ -1679,7 +1695,7 @@
     <string name="shares_subtitle">Mostra parti della tua collezione a persone senza account – solo visualizzazione.</string>
     <string name="shares_new_title">Invita una persona</string>
     <string name="shares_intro">Invita una persona via e-mail. Apre il link, la prima volta su un dispositivo riceve un codice a questo indirizzo e poi vede le aree scelte. Non può modificare nulla; i buoni non sono mai inclusi.</string>
-    <string name="shares_mail_missing">Le condivisioni richiedono l\'invio di e-mail: il codice per la prima apertura arriva per e-mail alla persona invitata. Un amministratore inserisce il server di posta in Impostazioni → E-mail (e imposta APP_BASE_URL).</string>
+    <string name="shares_mail_missing">Le condivisioni richiedono l’invio di e-mail: il codice per la prima apertura arriva per e-mail alla persona invitata. Chiedi all’amministratore di configurare l’invio di e-mail sul server.</string>
     <string name="shares_email">Indirizzo e-mail</string>
     <string name="shares_invitee_name">Nome della persona</string>
     <string name="shares_owner_name">Il tuo nome nell\'invito</string>

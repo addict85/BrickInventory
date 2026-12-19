@@ -4,7 +4,7 @@ import path from 'node:path';
 import type { Response } from 'express';
 import { contractRouter } from '../../src/http/contractRouter';
 import { deliverFile, FOREIGN_FILE_CSP } from '../../src/http/serveFile';
-import { guestInfo } from '../../src/shares';
+import { guestInfo, handoffShare, redeemHandoff } from '../../src/shares';
 import {
   guestCookieName,
   guestCookieOptions,
@@ -14,36 +14,13 @@ import {
 } from '../../src/shares/http';
 import type { Services } from '../../src/services';
 
-export function buildShareGuestRouter(d: Pick<Services, 'shares' | 'guestViews' | 'config'>) {
+export function buildShareGuestRouter(d: Pick<Services, 'shares' | 'guestViews' | 'config' | 'clock' | 'throttle'>) {
   const router = contractRouter('/api/v2', null);
   const guest = (view?: Parameters<typeof guestGuard>[2], heavy = false) =>
     guestGuard(d.shares, d.config, view, { heavy });
   const views = d.guestViews;
 
-  router.endpoint('POST /api/v2/share/open', req =>
-    d.shares.openShare(req.input.token, req.ip ?? '', req.input.client ?? 'web'),
-  );
-
-  /** The web gets the session as a cookie it cannot read; the app as a value it stores encrypted. */
-  router.endpoint('POST /api/v2/share/confirm', async (req, res) => {
-    const client = req.input.client ?? 'web';
-    const { secret, guest: g } = await d.shares.confirmShare(
-      req.input.token,
-      req.input.code,
-      req.ip ?? '',
-      client,
-      req.input.request_key,
-    );
-    if (client === 'app') return { share: guestInfo(g), guest_token: secret };
-    res.cookie(guestCookieName(d.config), guestCookieValue(secret), guestCookieOptions(d.config, g.expiresAt));
-    return { share: guestInfo(g) };
-  });
-
-  router.endpoint('POST /api/v2/share/logout', async (req, res) => {
-    await d.shares.endGuestSession(guestCredential(req, d.config));
-    res.clearCookie(guestCookieName(d.config), guestCookieOptions(d.config));
-    return {};
-  });
+  entryRoutes(router, d);
 
   router.endpoint('GET /api/v2/share/info', guest(), async req => {
     await d.shares.noteOpened(req.guest);
@@ -120,4 +97,38 @@ export function buildShareGuestRouter(d: Pick<Services, 'shares' | 'guestViews' 
     views.guestOverview(req.guest, req.queryArgs),
   );
   return router;
+}
+
+/** Before a guest session exists: code, confirmation, the app handoff and logout. */
+function entryRoutes(
+  router: ReturnType<typeof contractRouter>,
+  d: Pick<Services, 'shares' | 'config' | 'clock' | 'throttle'>,
+) {
+  router.endpoint('POST /api/v2/share/open', req =>
+    d.shares.openShare(req.input.token, req.ip ?? '', req.input.client ?? 'web'),
+  );
+
+  router.endpoint('POST /api/v2/share/handoff', req => handoffShare(d, req.input.token, req.ip ?? ''));
+  router.endpoint('POST /api/v2/share/handoff/redeem', req => redeemHandoff(d, req.input.handoff, req.ip ?? ''));
+
+  /** The web gets the session as a cookie it cannot read; the app as a value it stores encrypted. */
+  router.endpoint('POST /api/v2/share/confirm', async (req, res) => {
+    const client = req.input.client ?? 'web';
+    const { secret, guest: g } = await d.shares.confirmShare(
+      req.input.token,
+      req.input.code,
+      req.ip ?? '',
+      client,
+      req.input.request_key,
+    );
+    if (client === 'app') return { share: guestInfo(g), guest_token: secret };
+    res.cookie(guestCookieName(d.config), guestCookieValue(secret), guestCookieOptions(d.config, g.expiresAt));
+    return { share: guestInfo(g) };
+  });
+
+  router.endpoint('POST /api/v2/share/logout', async (req, res) => {
+    await d.shares.endGuestSession(guestCredential(req, d.config));
+    res.clearCookie(guestCookieName(d.config), guestCookieOptions(d.config));
+    return {};
+  });
 }

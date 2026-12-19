@@ -141,11 +141,20 @@ class WidgetWorker @AssistedInject constructor(
     companion object {
         private const val NAME = "sammlungs-widget"
 
+        /** The value follows prices the server moves hourly at most; a glance needs no hourly wake-up. */
+        const val INTERVAL_HOURS = 3L
+
+        // UPDATE: an install from before takes on the interval and the battery constraint, the period's start stays.
         fun schedule(ctx: Context) = runCatching {
-            val job = PeriodicWorkRequestBuilder<WidgetWorker>(1, TimeUnit.HOURS)
-                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            val job = PeriodicWorkRequestBuilder<WidgetWorker>(INTERVAL_HOURS, TimeUnit.HOURS)
+                .setConstraints(
+                    Constraints.Builder()
+                        .setRequiredNetworkType(NetworkType.CONNECTED)
+                        .setRequiresBatteryNotLow(true)
+                        .build()
+                )
                 .build()
-            WorkManager.getInstance(ctx).enqueueUniquePeriodicWork(NAME, ExistingPeriodicWorkPolicy.KEEP, job)
+            WorkManager.getInstance(ctx).enqueueUniquePeriodicWork(NAME, ExistingPeriodicWorkPolicy.UPDATE, job)
         }
 
         fun unsubscribe(ctx: Context) = runCatching { WorkManager.getInstance(ctx).cancelUniqueWork(NAME) }

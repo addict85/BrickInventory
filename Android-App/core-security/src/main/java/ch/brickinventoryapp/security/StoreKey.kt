@@ -80,6 +80,22 @@ public class StoreKey(private val file: File, private val vault: TokenEncryption
     }
 
     /**
+     * Wraps the same key anew under the vault's current mode (StrictLock); unlike [wrapNew] a failure
+     * reaches the caller, who switched the mode and must switch it back. Without a key file there is nothing to move.
+     */
+    @Synchronized
+    public fun rewrap() {
+        if (!file.isFile) return
+        val hex = vault.openBytes(file.readText().trim()) ?: throw IOException("Store key unreadable")
+        try {
+            val wrapped = catchUnlessCancelled { vault.encryptBytes(hex) }.getOrElse { throw IOException(VAULT_NOT_READY, it) }
+            write(wrapped)
+        } finally {
+            hex.fill(0)
+        }
+    }
+
+    /**
      * Device locked: drop the key from memory. The next access reads it from disk again,
      * which the Keystore only allows unlocked (onlyUnlocked); until then it throws IOException
      * like any locked access. An open database keeps its own copy until it is closed.

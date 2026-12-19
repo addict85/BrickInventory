@@ -71,6 +71,9 @@ public class AppLock(
 
     public fun unlocked(): Unit = set(false)
 
+    /** Strict mode: the data key needs an authentication again, so the app asks for one right away. */
+    public fun lockNow(): Unit = set(true)
+
     private fun set(on: Boolean) {
         store.setLocked(on)
         _locked.value = on

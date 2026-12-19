@@ -9,7 +9,7 @@ public const val APP_API_VERSION: Int = 3
 
 /**
  * The oldest server contract this app still works with. Apart from [APP_API_VERSION]: from 3 on the app reads the
- * trash kinds in both spellings, so a server of version 2 still serves it fully (docs/architecture.md, WA-5).
+ * trash kinds in both spellings, so a server of version 2 still serves it fully (Web-App/docs/adr/0005-trash-kinds-english.md).
  */
 public const val SERVER_API_MIN: Int = 2
 

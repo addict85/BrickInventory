@@ -1,7 +1,7 @@
 /**
  * The trash keeps its stored kinds `teil` and `figur`; on the wire a client that speaks API version 3
  * (X-App-Api) reads `part` and `minifig`, the released app (2) and the browser (no header) the stored
- * values. Restoring answers the same way. The plan behind it: docs/architecture.md, „Ablaufplan“.
+ * values. Restoring answers the same way. The plan behind it: docs/adr/0005-trash-kinds-english.md.
  *
  * Counter-checks (measured 12.12.2026, each alone):
  *   A  kindForClient() returns the entry unchanged → red: “a client with API version 3 reads English kinds”

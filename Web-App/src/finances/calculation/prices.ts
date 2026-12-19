@@ -221,12 +221,6 @@ export async function fetchPrice(
   return fetchPriceWithFallback(k, source, condition, ttl);
 }
 
-/** The one TTL of the price cache, global: the refetch job reads it there, and a per-account
- * value made valuation and profit/loss disagree about which prices were still "fresh". */
-export async function priceTtlHours(k: Pick<FinancesContext, 'settings'>): Promise<number> {
-  return k.settings.globalSetting('price_cache_ttl');
-}
-
 /** Called with every cache row a value was read from: `stale` asks for a refetch. */
 export type RowSeen = (row: CacheRow, stale: boolean) => void;
 

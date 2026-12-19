@@ -234,7 +234,7 @@ export async function priceAlertsAsCsv(k: FinancesContext, uid: number): Promise
 /** Thresholds apply in the account currency; another one in the file is
  * named instead of silently converted — there are no rates. */
 export async function alertsFromCsv(k: FinancesContext, uid: number, currency: string, text: string) {
-  const { records, cleaned, skipped } = csvRowsFromRequest(text);
+  const { records, cleaned, skipped } = await csvRowsFromRequest(text);
   let added = 0,
     updated = 0,
     errors = 0,

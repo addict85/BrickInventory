@@ -514,7 +514,7 @@ class LargeFontAndTabletTest {
                 }
             }
             wait("parts") { vm.partsState.value.parts.isNotEmpty() }
-            val tile = androidx.compose.ui.test.hasText("Brick 2 x 4", substring = true) and
+            val tile = androidx.compose.ui.test.hasText("Stein 2 x 4", substring = true) and
                 androidx.compose.ui.test.hasClickAction()
             compose.onNode(tile).performClick()
             wait("part") { !vm.setItemState.value.fetch.loading }

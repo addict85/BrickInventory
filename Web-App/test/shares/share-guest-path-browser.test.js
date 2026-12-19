@@ -189,7 +189,7 @@ test('the guest way in the browser', { concurrency: 1, timeout: 300_000 }, async
     await until(`document.documentElement.lang === 'en'`, 'English applied');
     const asked = [...urls.values()].map(u => u.replace(origin, ''));
     const en = asked.find(p => p.startsWith('/locales/en.js'));
-    assert.match(en ?? '', /^\/locales\/en\.js\?v=[0-9a-z]+-[0-9a-z]+$/, `requested: ${asked.join(', ')}`);
+    assert.match(en ?? '', /^\/locales\/en\.js\?v=[\w-]{16}$/, `requested: ${asked.join(', ')}`);
   });
 
   await t.test("on a phone from a foreign site, the theme's stylesheet applies", async () => {

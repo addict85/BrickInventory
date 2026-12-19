@@ -42,7 +42,7 @@ public class BrickInventoryRules : RuleSetProvider {
             InjectedDispatchers(config), SystemTime(config), AlertDialogSurface(config), RememberedResource(config),
             LifecycleCollect(config), MutableStateExposed(config), NavControllerInGraph(config),
             RawLog(config), OwnMessageHost(config))
-            + architectureRules(config))
+            + architectureRules(config) + invariantRules(config))
 }
 
 /**
@@ -230,6 +230,11 @@ public class RunCatchingSuspend(config: Config = Config.empty) : Rule(config) {
             if (parent is KtLambdaExpression) {
                 val builder = parent.getStrictParentOfType<KtCallExpression>()?.calleeExpression?.text
                 if (builder in BUILDERS) return "$builder { }"
+                // A lambda stored as a suspend function type runs in a coroutine as well.
+                val holder = parent.parent as? KtProperty
+                if (holder?.initializer == parent && holder.typeReference?.text?.trimStart()?.startsWith("suspend") == true) {
+                    return "the suspend lambda ${holder.name}"
+                }
             }
             parent = parent.parent
         }
@@ -237,8 +242,13 @@ public class RunCatchingSuspend(config: Config = Config.empty) : Rule(config) {
     }
 
     private companion object {
+        // Coroutine builders and the Flow operators whose lambda suspends; names the collections share (map,
+        // filter, onEach) stay out, since without types the rule cannot tell a Flow from a List.
         val BUILDERS = setOf("launch", "async", "withContext", "runBlocking", "runTest", "coroutineScope", "supervisorScope",
-            "withTimeout", "withTimeoutOrNull", "flow", "channelFlow", "callbackFlow", "LaunchedEffect", "produceState")
+            "withTimeout", "withTimeoutOrNull", "flow", "channelFlow", "callbackFlow", "LaunchedEffect", "produceState",
+            "collect", "collectLatest", "collectIndexed", "mapLatest", "flatMapLatest", "transformLatest", "transform",
+            "onStart", "onCompletion", "onSubscription", "retryWhen", "combine", "produce", "repeatOnLifecycle",
+            "suspendCancellableCoroutine", "suspendCoroutine")
     }
 }
 

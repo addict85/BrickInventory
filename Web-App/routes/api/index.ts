@@ -63,6 +63,7 @@ export function buildApiRouter(
     | 'guestViews'
     | 'config'
     | 'clock'
+    | 'throttle'
   >,
 ) {
   const router = contractRouter('/api/v2', null);

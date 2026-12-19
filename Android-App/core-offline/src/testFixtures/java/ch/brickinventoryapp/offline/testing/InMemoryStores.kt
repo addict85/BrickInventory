@@ -51,6 +51,18 @@ class StorageInventory : LocalInventory {
     override suspend fun syncRows(area: String, kind: StockKind, rows: List<LocalRow>) =
         replace(area, kind, rows, null)
 
+    override suspend fun upsertOne(area: String, kind: StockKind, key: String, row: LocalRow?, replaces: String?, state: Long?) {
+        val old = read(area, kind).list
+        val at = old.indexOfFirst { it.key == key }
+        val others = old.filterNot { it.key == key || it.key == replaces }.toMutableList()
+        if (row != null) if (at >= 0) others.add(minOf(at, others.size), row) else others.add(row)
+        replace(area, kind, others, state)
+    }
+
+    // The rows themselves as mark: in memory every changed list is a new value.
+    override fun observeRevision(area: String, kind: StockKind): Flow<Long> =
+        observe(area, kind).map { it.list.hashCode().toLong() }
+
     override suspend fun cleanOther(area: String) = data.update { old -> old.filterKeys { it.first == area } }
 
     override suspend fun empty() { data.value = emptyMap() }

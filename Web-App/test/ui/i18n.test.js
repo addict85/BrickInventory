@@ -22,6 +22,8 @@
  *      `', '` for a comma replaced by `' , '` → red: the same check (de, „Stangen, Leitern …“)
  *   F  (16.11.2026) users.role.user (de) back to “Benutzer” → red: “the roles are called …”; maillink.cancel.ok back to “übrigen Verwalter”, FEHLER.admins_only (de)
  *      back to “Nur für Admins”, settings.admins_only (en) back to “Admins only” → each red: “the roles are called …”
+ *   I  partName() without `if (LANG !== 'de') return en;` → red: “part names: …” (en); the tile back to
+ *      p.part_name → red: the same check (de)
  *   H  (13.12.2026) loadLang() without the LANGUAGES check and LANG/applyLang without knownLang() → red:
  *      “a stored language outside de/en loads no script” (the script /locales/x"><img….js was added)
  */
@@ -181,6 +183,24 @@ test('category names: displayed in German, filtered in English', async () => {
         ],
         language,
       );
+    } finally {
+      w.close();
+    }
+  }
+});
+
+test('part names: German word by word on the tile, the English name as its tooltip', async () => {
+  for (const [language, visible, title] of [
+    ['de', 'Stein 2 x 4', 'Brick 2 x 4'],
+    ['en', 'Brick 2 x 4', ''],
+  ]) {
+    const { w, d } = await openUi(COLORS, { language });
+    try {
+      await switchTab(w, 'parts');
+      assert.ok(await waitFor(() => d.querySelector('#parts-main .part-name')));
+      const name = d.querySelector('#parts-main .part-name');
+      assert.ok(name.textContent.includes(visible), `${language}: ${name.textContent}`);
+      assert.equal(name.getAttribute('title') ?? '', title, `${language}: tooltip`);
     } finally {
       w.close();
     }

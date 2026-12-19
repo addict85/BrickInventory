@@ -570,7 +570,7 @@ class UiUniformTest {
                 PartsRoute(vm = vm, imageLoader = images)
             }
         }
-        compose.onNode(hasText("Brick 2 x 4", substring = true) and hasClickAction()).performClick()
+        compose.onNode(hasText("Stein 2 x 4", substring = true) and hasClickAction()).performClick()
         drive("part open") { vm.setItemState.value.header != null }
         compose.waitForIdle()
         assertEquals("header of the part from sets", 200f, imageHeight("Brick 2 x 4"), 1f)

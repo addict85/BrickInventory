@@ -715,6 +715,24 @@ public data class ShareExtendRequest(
 )
 
 @Serializable
+public data class ShareHandoff(
+    @SerialName("success") val success: Boolean,
+    @SerialName("handoff") val handoff: String,
+    @SerialName("expires_in") val expiresIn: Int,
+)
+
+@Serializable
+public data class ShareHandoffRedeemRequest(
+    @SerialName("handoff") val handoff: String,
+)
+
+@Serializable
+public data class ShareHandoffRedeemed(
+    @SerialName("success") val success: Boolean,
+    @SerialName("token") val token: String,
+)
+
+@Serializable
 public data class ShareInviteRequest(
     @SerialName("email") val email: String,
     @SerialName("invitee_name") val inviteeName: String,

@@ -131,7 +131,7 @@ internal fun AcquisitionManagementScreen(
             // headers over three columns matched none of the rows. Every field carries its own
             // label.
             moveMessage?.let { msg ->
-                item {
+                item(key = "move-message") {
                     Text(
                         msg,
                         style = MaterialTheme.typography.bodySmall,
@@ -153,7 +153,7 @@ internal fun AcquisitionManagementScreen(
 
             // The total comes from the server and still counts a pending purchase.
             if (acquisitions.size > 1 && uiState.routePurchaseId == null) {
-                item { AcquisitionTotals(manDetailState.acquisitionTotals, uiState.state.currency) }
+                item(key = "totals") { AcquisitionTotals(manDetailState.acquisitionTotals, uiState.state.currency) }
             }
         }
     }

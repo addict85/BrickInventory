@@ -10,7 +10,8 @@ export const EN: Record<keyof typeof DE, string> = {
   token_invalid: 'Invalid or expired token',
   token_id_missing: 'Token ID missing',
   token_rotation_required: 'This access token must be rotated first (POST /api/v2/auth/rotate-token).',
-  request_proof_required: 'This access is bound to a device; every request needs its signature. Please sign in again.',
+  request_proof_required:
+    'This access needs the signature of a paired device. Please update the app and pair the device again (sign in again).',
   request_proof_invalid:
     "The device's signature does not match this request. Please check the device clock or sign in again.",
   passkey_invalid: 'The passkey was not accepted.',
@@ -20,7 +21,7 @@ export const EN: Record<keyof typeof DE, string> = {
   approval_link_invalid: 'The approval link is invalid, expired or already used.',
   passkey_without_domain: 'Passkeys are not set up on this server. Please sign in with your password.',
   unlimited_https_only:
-    '“Unlimited” is only available when the server is reached via HTTPS (APP_BASE_URL with https://).',
+    '“Unlimited” is only available when the server is reachable over HTTPS. Ask the administrator to set up HTTPS.',
   token_not_issued: 'Sign-in failed: the token could not be issued.',
   account_deactivated: 'Account deactivated. Please contact an administrator.',
   email_not_confirmed: 'Email address not confirmed yet. Please check your inbox.',
@@ -81,8 +82,7 @@ export const EN: Record<keyof typeof DE, string> = {
   own_admin_role: 'You cannot remove your own administrator role',
   user_not_found: 'User not found',
   deactivate_own_account: 'You cannot deactivate your own account.',
-  confirmation_not_configured:
-    'Confirmation e-mails are not set up on this server (APP_BASE_URL is missing). Please ask the administrator.',
+  confirmation_not_configured: 'Confirmation emails are not set up on this server. Please ask the administrator.',
   confirmation_sent: 'If an unconfirmed account belongs to this address, a new link is on its way.',
   own_second_factor: 'Turn off your own second factor under Security, with a code.',
   user_not_found_or_own: 'User not found, or it is your own account',
@@ -254,9 +254,10 @@ export const EN: Record<keyof typeof DE, string> = {
   url_missing_https: 'url is missing or is not https',
   host_not_allowed: 'Host not allowed: {host}',
   qr_without_base_url:
-    'The server does not know its own address: APP_BASE_URL is not set. Without it the QR code would carry the address from the browser bar, and the app would never find the server again outside the home network. Please set APP_BASE_URL.',
+    'The QR code cannot be created right now: the server does not know its own address. Ask the administrator to enter it.',
   qr_rejected: 'Pairing was declined in the browser. Please create a new QR code.',
   qr_code_wrong: 'The code does not match. Please enter the code shown in the app.',
+  qr_compare_unavailable: 'This server has no certificate of its own, so the app does not ask for a comparison code.',
   qr_not_pending: 'No device is waiting for this pairing, or it has expired.',
   account_created: 'Account created. Please confirm your email address.',
   account_created_mail_failed:
@@ -280,6 +281,9 @@ export const EN: Record<keyof typeof DE, string> = {
   too_many_shares: 'At most {n} active shares per account.',
   share_not_found: 'This share does not exist.',
   share_revoked: 'This share has been revoked.',
+  share_handoff_invalid:
+    'This link has expired or was already used. Open the share again from the page in your browser.',
+  share_bound_elsewhere: 'This share is already open on another device. Ask the person who shared it for a new link.',
   share_expired: 'This share has expired.',
   share_link_invalid: 'This link is invalid. Please open the full link from the invitation.',
   share_code_invalid: 'The code is wrong or has expired. Request a new one if needed.',

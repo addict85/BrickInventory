@@ -126,10 +126,12 @@ data_key_secret() {
   if [ ! -e "$key_file" ] && [ ! -e "$FOLDER/data_key" ] && [ -z "$(ls -A "$data_dir" 2>/dev/null)" ]; then fresh=yes; fi
   wanted=$(setting DATA_KEY_SECRET "" "")
   if [ -z "$wanted" ] && [ "$fresh" = yes ] && [ -t 0 ]; then
-    printf '[secrets] Keep the data key as a Docker secret in %s instead of ./keys? [y/N] ' "$FOLDER"
+    # Yes by default: the recommended mode (docs/SICHERHEIT.md, "Datenschlüssel auf demselben Rechner").
+    printf '[secrets] Keep the data key as a Docker secret in %s instead of ./keys? [Y/n] ' "$FOLDER"
     read -r wanted || wanted=""
     # Remembered, so check-image.sh, which calls this script again, does not ask a second time.
-    case "$wanted" in y | Y | yes | ja | j | 1) answer=yes ;; *) answer=no ;; esac
+    case "$wanted" in n | N | no | nein | 0) answer=no ;; *) answer=yes ;; esac
+    wanted=$answer
     if [ -s "$ENV_FILE" ] && [ -n "$(tail -c 1 "$ENV_FILE")" ]; then echo >> "$ENV_FILE"; fi
     (umask 077 && echo "DATA_KEY_SECRET=$answer" >> "$ENV_FILE")
   fi

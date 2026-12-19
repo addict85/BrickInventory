@@ -12,7 +12,7 @@ import {
   tileOpen,
 } from '../../components/components.js';
 import { registerActions, genuine } from '../../core/registry.js';
-import { colorName, t, tRaw } from '../../../i18n.js';
+import { colorName, partName, t, tRaw } from '../../../i18n.js';
 import { escHex, html } from '../../core/escaping.js';
 import { api } from '../../generic/api.js';
 import { loadGuard } from '../../core/load-guard.js';
@@ -24,6 +24,8 @@ import { accountCurrency } from '../../core/state.js';
 import { manualParts, manualQuery, manualTable, setManualParts, tablesView } from '../../components/manual-items.js';
 import { registerView } from '../../core/view-hooks.js';
 import {
+  clearPartsFilter,
+  showPartsChips,
   loadPartsFilters,
   drawPartsFilter,
   partFitsToFilter,
@@ -58,7 +60,7 @@ function setCatFilter() {
   renderManualParts();
 }
 
-/** Clear search, spare part, color and category filters (button in the empty state). */
+/** Clear search, spare part, color, category and location filters (empty state and the chips' reset). */
 function resetPartsFilter() {
   partsFilter.color = null;
   partsFilter.cat = null;
@@ -66,7 +68,9 @@ function resetPartsFilter() {
     const el = G(id);
     if (el) el.value = '';
   }
-  partsFilterChanged();
+  // The location has its own handler, which reloads the view itself.
+  if (G('storage-parts')?.value) clearPartsFilter('storage-parts');
+  else partsFilterChanged();
 }
 
 // Paged instead of the whole wall (20 MB of nodes per tab switch); a color across a page boundary
@@ -116,6 +120,7 @@ function partsParams(page) {
 
 /** Complete rebuild — on every filter, search or mode change. */
 async function loadPartsData() {
+  showPartsChips();
   partsGuard.start();
   partsState.page = 0;
   partsState.shown = 0;
@@ -407,7 +412,7 @@ function manualPartTile(p) {
     click: 'openManDetail',
     args: ['part', p.part_number, p.color_id || 0],
     k,
-    label: p.part_name || '—',
+    label: partName(p.part_name) || '—',
     prefix: p.bl_part_number || p.part_number,
     ...(isGuest() ? {} : { shortcut: 'Delete' }),
   });
@@ -437,6 +442,7 @@ registerActions({
   loadParts,
   setCatFilter,
   setColorFilter,
+  clearPartsFilter,
 });
 
 /** Both lists; a filter change reloads only these, not the color list part-add.js adds to 'open'. */

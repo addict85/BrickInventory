@@ -6,7 +6,7 @@ import { accountCurrency, loggedInAccount, gallerySets, openSet } from '../../co
 import { setOpenSet } from '../../core/state-store.js';
 import { esc, html } from '../../core/escaping.js';
 import { api } from '../../generic/api.js';
-import { fullUrl, setDialogImage, PLACEHOLDER_SET } from '../../generic/images.js';
+import { fullUrl, imgUrl, setDialogImage, thumbUrl, PLACEHOLDER_SET } from '../../generic/images.js';
 import { G, ico, activeTab, setHtml } from '../../generic/dom.js';
 import { fmtDate, fmtMoney } from '../../generic/format.js';
 import { reportAtField, toast, discardToasts, showError } from '../../generic/messages.js';
@@ -163,24 +163,33 @@ function detailFailed(d, sn) {
 }
 
 /**
+ * Shown at once with a placeholder: on a slow connection a second tap opened it twice. Returns the card's
+ * picture, shown right away and in full size once the set is loaded.
+ * @param {string} sn
+ */
+function emptyDialog(sn) {
+  G('m-tit').textContent = sn;
+  G('m-subtitle').textContent = '';
+  const card = cardImage(gallerySets.find(x => x.set_number === sn));
+  setDialogImage(G('m-img'), card ? imgUrl(thumbUrl(card) || card, true) : PLACEHOLDER_SET, PLACEHOLDER_SET);
+  setHtml(G('m-det'), skeletonRows(4, tRaw('common.loading')));
+  // The previous set's chart would otherwise stay visible until this set's history arrives.
+  for (const id of ['m-sparkline-content', 'm-det-links', 'm-instr', 'm-alert']) G(id)?.replaceChildren();
+  const alertFold = document.getElementById('m-alert-fold');
+  if (alertFold instanceof HTMLDetailsElement) alertFold.open = false;
+  for (const id of ['m-alert-summary', 'm-instr-count']) if (G(id)) G(id).textContent = '';
+  G('set-modal').dataset.number = sn;
+  return card;
+}
+
+/**
  * @param {string} sn
  */
 async function openModal(sn) {
   // A row of the finances names a set the share may not show: then it does not open.
   if (guestHides('sets')) return;
   const run = ++setDetailState.detailRun;
-  // Shown at once with a placeholder: on a slow connection a second tap opened it twice.
-  G('m-tit').textContent = sn;
-  G('m-subtitle').textContent = '';
-  setDialogImage(G('m-img'), PLACEHOLDER_SET, PLACEHOLDER_SET);
-  setHtml(G('m-det'), skeletonRows(4, tRaw('common.loading')));
-  // The previous set's chart would otherwise stay visible until this set's history arrives.
-  G('m-sparkline-content')?.replaceChildren();
-  G('m-det-links')?.replaceChildren();
-  G('m-instr').replaceChildren();
-  G('m-alert')?.replaceChildren();
-  G('m-instr-count').textContent = '';
-  G('set-modal').dataset.number = sn;
+  const card = emptyDialog(sn);
   applySections();
   G('set-modal').classList.add('open');
   const [d, ad, hm] = await Promise.all([
@@ -207,7 +216,8 @@ async function openModal(sn) {
   setHtml(G('m-subtitle'), subtitle(set));
   // fullUrl(): full resolution, even when image_local points at the _thumb file
   const img = G('m-img');
-  setDialogImage(img, fullUrl(set.image_local || set.image_url) || PLACEHOLDER_SET, PLACEHOLDER_SET);
+  const source = card || cardImage(set);
+  setDialogImage(img, fullUrl(source) || PLACEHOLDER_SET, PLACEHOLDER_SET);
   img.hidden = false;
 
   const content = setDetailHtml(sn, ad?.acquisitions || []);
@@ -230,10 +240,21 @@ async function openModal(sn) {
  * @param {string} sn @param {import('../../core/state.js').Tile} set */
 function ownersFields(sn, set) {
   if (isGuest()) return;
-  background(loadAlert(sn), 'set-detail:loadAlert');
+  // The folded alert says in its summary whether one is set, so nobody has to open it to find out.
+  background(
+    loadAlert(sn).then(() => {
+      const state = G('m-alert-state')?.textContent || '';
+      if (G('m-alert-summary')) G('m-alert-summary').textContent = state ? `· ${state}` : '';
+    }),
+    'set-detail:loadAlert',
+  );
   // The storage-location list belongs to the set's OWNER, not the viewer — see loadLocationSelection() for why.
   background(loadLocationSelection(set.owners), 'set-detail:loadLocationSelection');
 }
+
+/** The picture the gallery card shows (set-cards.js gridImage), so card and dialog never differ.
+ * @param {{ image_local?: string | null, image_url?: string | null } | undefined} s */
+const cardImage = s => s?.image_local || s?.image_url || '';
 
 /** The accounts this one may write to, once; for a share's guest the route table refuses it on the page. */
 const writableAccounts = () => (setDetailState.writableAccounts ? null : api('GET', '/v2/sets/household-members'));

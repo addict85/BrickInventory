@@ -68,7 +68,8 @@ async function setDetail(_t, a) {
   await b.evaluate(`document.querySelector('#gallery .sc[data-arg="21318-1"]').click(); true`);
   await until(`!!document.querySelector('#m-sparkline-content svg')`, 'Preisverlauf');
   assert.match(await b.evaluate(text('#m-sparkline-content')), /Ø Kaufpreis 205,00/, 'mean of two purchases');
-  await b.evaluate(`(() => { const f = document.getElementById('m-alert-val'); f.value = '150';
+  // The alert is folded in „Preise“; open it like a user before typing.
+  await b.evaluate(`(() => { document.getElementById('m-alert-fold').open = true; const f = document.getElementById('m-alert-val'); f.value = '150';
     f.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
   await until(`/aktiv/.test(${text('#m-alert-state')})`, 'Alarm gespeichert');
   const situation =

@@ -10,6 +10,10 @@
  *      measured empty, the parts list would be worth nothing)
  *   C  (17.12.2026) the database cost per request not printed → red (no “… statements … connections”
  *      line; the measurement in docs/ relies on it)
+ *   D  (18.12.2026) readsTogether() taken off financeOverview in src/finances/area.ts → red: “within
+ *      budget” (Finanzübersicht over its connections; every query takes its own); the same with
+ *      readTogether() in partsQuery → red there (Teile-Liste)
+ *   E  the budget of `overview` deleted from scripts/ops/loadtest-budget.json → red: “no budget for overview”
  *
  * @superuser
  */
@@ -24,18 +28,21 @@ const { accessOrSkip } = require('../helpers/db');
 
 const SCRIPT = path.join(__dirname, '..', '..', 'scripts', 'ops', 'loadtest.js');
 
-test('the load script runs through without errors at a small load', async t => {
+test('the load script runs through without errors and within the database budget', async t => {
   if (!(await accessOrSkip(t, _req, { runMigrate: false }))) return;
-  const r = spawnSync(process.execPath, [SCRIPT, '--users', '2', '--dauer', '1', '--sets', '20'], {
+  const r = spawnSync(process.execPath, [SCRIPT, '--users', '2', '--dauer', '1', '--sets', '20', '--budget'], {
     encoding: 'utf8',
     env: { ...process.env },
     timeout: 120_000,
   });
   const out = `${r.stdout}\n${r.stderr}`;
+  assert.doesNotMatch(r.stdout, /Over budget/, `within budget\n${out}`);
   assert.equal(r.status, 0, out);
   assert.match(r.stdout, /sets 20, parts 1500, minifigs 80, price_history 900/, out);
   for (const name of ['Galerie (Seite 1)', 'Teile-Liste', 'Minifiguren', 'Bewertung Sets', 'Finanzübersicht'])
     assert.match(r.stdout, new RegExp(`^  ${name.replace(/[()]/g, '\\$&')}\\s+\\d+ ms$`, 'm'), name);
   assert.match(r.stdout, /^ {2}Galerie \(Seite 1\)\s+[\d.]+ statements\s+[\d.]+ connections$/m, out);
+  // The cost does not depend on the machine: statements and connections per request against the budget.
+  assert.match(r.stdout, /Every endpoint within its budget/, `within budget\n${out}`);
   assert.match(r.stdout, /No errors; every response HTTP 200/);
 });

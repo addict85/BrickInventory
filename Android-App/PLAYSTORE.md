@@ -102,8 +102,9 @@ Die Aufnahmen für den Store-Eintrag entstehen automatisch aus der Beispielwelt 
 ```
 
 Sie entstehen je Sprache des Store-Eintrags und liegen danach unter `playstore/<Sprache>/` (`de-CH`,
-`en-US`, `fr-FR`, `it-IT`, dieselben Namen wie unter `playstore/listing/`): je `phone/` (sechs, hell
-und dunkel, 1233 × 2193; das sechste zeigt die Set-Seite mit Marktwert, Kaufpreis und Preisverlauf),
+`en-US`, `fr-FR`, `it-IT`, dieselben Namen wie unter `playstore/listing/`): je `phone/` (sieben, hell
+und dunkel, 1233 × 2193; das sechste zeigt die Set-Seite mit Marktwert, Kaufpreis und Preisverlauf, das
+siebte das Scannen mit einer Beispielschachtel statt des Kamerabilds),
 `tablet7/` (drei, 1200 × 1920) und `tablet10/` (drei, 1600 × 2560), nummeriert in der Reihenfolge für
 die Play Console. In der Play Console gehören sie zur gleichnamigen Sprache des Store-Eintrags. Die App
 zeigt Französisch und Italienisch mit Schweizer Beträgen (1’863.90), Englisch in ihrer englischen Form.
@@ -117,6 +118,12 @@ sie in der Play Console oder mit einem Bildwerkzeug darüber. Die Set-Bilder sin
 gezeichneten Platzhalter aus `core-ui/src/testFixtures/resources/beispielbilder`: Echte
 Set-Fotos (LEGO, Rebrickable) sind fremde Bilder mit Urheberrecht und gehören weder ins
 Repository noch in einen Store-Eintrag ohne Erlaubnis.
+
+Auch die Namen sind erfunden: `StoreSamples` (neben dem Test) ersetzt in der Beispielwelt Setnamen,
+Themen, Figuren und Setnummern realer Produkte („Aurora Star Cruiser“, „Space“, 90101-1 …) und
+zeigt elf Sets; `StoreSamplesTest` wird rot, sobald ein echter Name oder eine LEGO-Setnummer
+zurückkommt. Die Texte nennen LEGO® nur im Hinweis am Ende der Vollbeschreibung („nicht mit der
+LEGO Gruppe verbunden“), nie am Anfang.
 
 ---
 

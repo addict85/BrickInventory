@@ -1,5 +1,5 @@
 /**
- * The bundles are products and not in git: the delivered ES module (public/js/app.bundle.js with
+ * The bundles are products and not in git: the delivered ES module (dist/public/js/app.bundle.js with
  * its chunks, for servers) and one classic script for jsdom, which runs no modules (TEST_BUNDLE).
  * The build itself is only in scripts/build-frontend.js.
  */

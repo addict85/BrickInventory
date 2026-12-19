@@ -36,14 +36,22 @@ internal class EncryptedInventoryFactory(
     private val lockWipe: LockWipe,
     private val gate: StockGate = StockGate(),
     private val deviceLocked: (() -> Boolean)? = null,
+    /** Strict mode (StrictLock): the store key waits for an authentication like for unlocking. */
+    private val strictLocked: () -> Boolean = { false },
 ) : SupportSQLiteOpenHelper.Factory {
     override fun create(configuration: SupportSQLiteOpenHelper.Configuration): SupportSQLiteOpenHelper {
         val file = context.getDatabasePath(configuration.name ?: InventoryDatabase.NAME)
         val keyguard = context.getSystemService(KeyguardManager::class.java)
-        val locked = deviceLocked ?: { keyguard?.isDeviceLocked != false }
+        val device = deviceLocked ?: { keyguard?.isDeviceLocked != false }
+        val locked = { device() || strictLocked() }
         val helper = LaterOpened(configuration.name, { store.state }, gate, locked) {
             System.loadLibrary("sqlcipher")
-            val key = store.forTarget(PURPOSE)
+            // Strict mode before the next authentication: "locked" like the device, so flows wait for the gate.
+            val key = try {
+                store.forTarget(PURPOSE)
+            } catch (e: IOException) {
+                throw if (strictLocked()) StockLocked(e) else e
+            }
             val password = try {
                 sqlcipherPassword(key)
             } finally {
@@ -68,7 +76,8 @@ internal class EncryptedInventoryFactory(
 }
 
 /** Thrown instead of opening the stock while the device is locked; callers retry after unlocking. */
-internal class StockLocked : IOException("the stock database stays closed while the device is locked")
+internal class StockLocked(cause: Throwable? = null) :
+    IOException("the stock database stays closed while the device is locked", cause)
 
 /** Whether the stock may open: false from the device lock until unlocking. */
 @Singleton
@@ -114,7 +123,12 @@ internal class LaterOpened(
             inner.get()?.takeIf { it.first == state() }?.let { return it.second }
             if (!stock.mayOpen()) throw StockLocked()
             val before = state()
-            val newValue = generate().also { h -> wal?.let(h::setWriteAheadLoggingEnabled) }
+            val newValue = try {
+                generate()
+            } catch (e: StockLocked) {
+                stock.lock()
+                throw e
+            }.also { h -> wal?.let(h::setWriteAheadLoggingEnabled) }
             inner.getAndSet(before to newValue)?.second?.close()
             return newValue
         }

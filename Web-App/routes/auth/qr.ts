@@ -100,6 +100,12 @@ export function buildQrRouter(d: Pick<Services, 'account' | 'login' | 'accesses'
     return {};
   });
 
+  // The app shows a nonce and a code; this route gives the web app its code for the same nonce.
+  router.endpoint('POST /api/v2/auth/qr-pairing/:id/compare-code', async req => {
+    if (!perSession(req)) failDomain('forbidden', 'session_only');
+    return await d.login.pairingComparison(req.pathArgs.id, signedInUserId(req), req.input.nonce);
+  });
+
   router.endpoint('POST /api/v2/auth/qr-pairing/:id/reject', async req => {
     if (!perSession(req)) failDomain('forbidden', 'session_only');
     if (!(await d.login.rejectPairing(req.pathArgs.id, signedInUserId(req)))) notFound();

@@ -318,10 +318,12 @@ private fun PartsGrid(partsState: PartsUiState, gridState: LazyGridState, tiles:
         // infinite loading and the manual section would need maintaining twice. The manual
         // entries stay tiles in both views, as in the web app
         // (#manual-parts-list is not tied to parts-view).
+        // contentType: a scrolled-out tile is reused only for a tile, never for a header or a table row.
         items(
             distinctParts,
             key = { "${it.partNumber}-${it.colorId}" },
             span = { if (view == ListView.TABLE) GridItemSpan(maxLineSpan) else GridItemSpan(1) },
+            contentType = { if (view == ListView.TABLE) "part-row" else "part-tile" },
         ) { part ->
             // BOTH views open the same dialog — one
             // view must not be able to do what the other cannot.
@@ -354,10 +356,10 @@ private fun PartsGrid(partsState: PartsUiState, gridState: LazyGridState, tiles:
 
 /** The manually entered parts with their heading; the sets' heading follows if there are any. */
 private fun LazyGridScope.manualPartsSection(manualParts: List<ManualPartView>, tiles: PartTiles, setsFollow: Boolean) {
-    item(span = { GridItemSpan(maxLineSpan) }, key = "manual-header") {
+    item(span = { GridItemSpan(maxLineSpan) }, key = "manual-header", contentType = "header") {
         SectionHeader(stringResource(R.string.parts_manual_section))
     }
-    items(manualParts, key = { "manual-${it.id ?: "${it.partNumber}-${it.colorId}"}" }) { part ->
+    items(manualParts, key = { "manual-${it.id ?: "${it.partNumber}-${it.colorId}"}" }, contentType = { "manual-part" }) { part ->
         Moved {
             ManualPartTile(
                 part = part,
@@ -369,7 +371,7 @@ private fun LazyGridScope.manualPartsSection(manualParts: List<ManualPartView>, 
         }
     }
     if (setsFollow) {
-        item(span = { GridItemSpan(maxLineSpan) }, key = "sets-header") {
+        item(span = { GridItemSpan(maxLineSpan) }, key = "sets-header", contentType = "header") {
             SectionHeader(stringResource(R.string.parts_sets_section))
         }
     }

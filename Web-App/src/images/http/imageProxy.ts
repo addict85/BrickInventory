@@ -3,7 +3,7 @@
  * The fetch is done by clients/imageCdn.ts; cache, throttle and response live here. */
 import { log } from '../../infra/log';
 import path from 'node:path';
-import { APP_ROOT, PUBLIC_DIR, SET_IMAGES_DIR } from '../../infra/appPaths';
+import { APP_ROOT, WEB_DIR, SET_IMAGES_DIR } from '../../infra/appPaths';
 import fs from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { processWide } from '../../infra/processWide';
@@ -42,7 +42,7 @@ function sendPlaceholder(res: Response) {
   // Once from disk: a few hundred bytes, needed dozens of times while paging.
   const placeholder = processWide('placeholderImage', () => {
     try {
-      return fs.readFileSync(path.join(PUBLIC_DIR, 'assets', 'set-placeholder.svg'));
+      return fs.readFileSync(path.join(WEB_DIR, 'assets', 'set-placeholder.svg'));
     } catch (e) {
       // Exception: without a readable placeholder the proxy answers 404; the image really is missing.
       reportError('image-proxy:placeholder', e);
