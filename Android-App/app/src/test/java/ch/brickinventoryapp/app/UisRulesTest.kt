@@ -90,6 +90,7 @@ import ch.brickinventoryapp.ui.util.fmtPercent
 import ch.brickinventoryapp.uiinventory.finances.setRows
 import ch.brickinventoryapp.uiinventory.gallery.SetCard
 import ch.brickinventoryapp.uistate.ErrorClass
+import ch.brickinventoryapp.uistate.GermanPartNames
 import ch.brickinventoryapp.uistate.loading
 import coil3.intercept.Interceptor
 import coil3.request.ErrorResult
@@ -530,7 +531,8 @@ class UisRulesTest {
                 PartsRoute(vm = vm, imageLoader = coil3.ImageLoader.Builder(ctx).build())
             }
             wait("parts") { vm.partsState.value.parts.isNotEmpty() }
-            val names = vm.partsState.value.parts.mapNotNull { it.partName }
+            // The tiles show the German names (GermanPartNames).
+            val names = vm.partsState.value.parts.mapNotNull { it.partName?.let(GermanPartNames::translate) }
             assertTrue(names.size >= 3)
             val whole = wholeVisible(names)
             assertTrue("only $whole part(s) fully visible", whole >= 2)
@@ -753,7 +755,7 @@ class UisRulesTest {
                 PartsRoute(vm = vm, imageLoader = coil3.ImageLoader.Builder(ctx).build())
             }
             wait("parts") { vm.partsState.value.parts.isNotEmpty() }
-            val names = vm.partsState.value.parts.mapNotNull { it.partName }
+            val names = vm.partsState.value.parts.mapNotNull { it.partName?.let(GermanPartNames::translate) }
             assertTrue(names.size >= 3)
             val density = ctx.resources.displayMetrics.density
             for (name in names) {

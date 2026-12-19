@@ -187,7 +187,7 @@ class PartsPhotoVariantsTest {
                 PartsRoute(vm = vm, imageLoader = images)
             }
         }
-        compose.onNode(hasText("Brick 2 x 4", substring = true) and hasClickAction()).performClick()
+        compose.onNode(hasText("Stein 2 x 4", substring = true) and hasClickAction()).performClick()
         world.settle("teil-detail (offen)", { !vm.setItemState.value.fetch.loading }, { vm.setItemState.value })
         studio.pause()
         if (device == "phone") {

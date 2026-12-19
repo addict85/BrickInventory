@@ -29,9 +29,9 @@ import java.io.File
  *   interceptor-passes-504  the 504 branch removed → red “a 504 …”
  *   interceptor-reads-body        body.bytes() instead of peekBody → red “a fetched preview …”
  *   interceptor-without-marker         speculative always false → red “a request of the warmer …”
- *   (18.12.2026, not yet run; the store is now the only place of thumbnails)
+ *   (19.12.2026; the store is now the only place of thumbnails)
  *   interceptor-without-fresh-answer   the fresh() shortcut removed → red “a fresh preview answers from the store …”
- *                                      (five requests, five encryptions)
+ *                                      (five requests, the stored stamp moves)
  *   interceptor-stores-in-http-cache   the no-store on the outgoing request removed → red there too (the HTTP cache
  *                                      holds the thumbnail)
  */
@@ -115,24 +115,19 @@ class PreviewCacheInterceptorTest {
 
     @Test
     fun `a fresh preview answers from the store, a day old one is fetched again, the HTTP cache holds none`() {
-        var encryptions = 0
-        val counted = PreviewMemory(
-            { root },
-            StoreCipher {
-                encryptions++
-                ByteArray(32) { 4 }
-            }
-        ) { ByteArray(32) { 14 } }
         val cache = okhttp3.Cache(http, 1024L * 1024)
-        val cached = OkHttpClient.Builder().addInterceptor(PreviewCacheInterceptor(counted)).cache(cache).build()
+        val cached = OkHttpClient.Builder().addInterceptor(PreviewCacheInterceptor(memory)).cache(cache).build()
         repeat(2) { server.enqueue(MockResponse().setBody(Buffer().write(image)).setHeader("Cache-Control", "max-age=3600")) }
         val preview = address("/images/set/60337-1?thumb=1")
         fun fetch() = cached.newCall(Request.Builder().url(preview).build()).execute().use { it.body.bytes() }
 
         fetch()
+        // An hour old but fresh: a rewrite on any answer would move this stamp.
+        val stamp = System.currentTimeMillis() - 3_600_000L
+        val stored = root.walkTopDown().single { it.isFile }.apply { setLastModified(stamp) }
         repeat(4) { assertArrayEquals(image, fetch()) }
         assertEquals("fresh, the store answers", 1, server.requestCount)
-        assertEquals("each answer encrypted the preview again", 1, encryptions)
+        assertEquals("an answer wrote the preview again", stamp / 1000, stored.lastModified() / 1000)
         assertEquals("the thumbnail lies only in the store", 0L, cache.size())
 
         root.walkTopDown().single { it.isFile }.setLastModified(System.currentTimeMillis() - PreviewMemory.FRESH_MS - 60_000)

@@ -2,6 +2,7 @@
 plugins {
     alias(libs.plugins.brickinventory.android.library)
     alias(libs.plugins.brickinventory.android.unittests)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.brickinventory.android.hilt)
 }
 

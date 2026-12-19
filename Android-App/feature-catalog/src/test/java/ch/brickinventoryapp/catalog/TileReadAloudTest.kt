@@ -91,7 +91,8 @@ class TileReadAloudTest {
             imageUrl = "https://cdn.rebrickable.com/media/parts/3001.png"
         )
         val read = announced { PartCard(part, serverUrl = "https://brick.example", imageLoader = images, onClick = {}) }
-        check("part tile", read, "Brick 2 x 4", listOf("12 Stück", "Teil 3001"))
+        // The tile shows the German name (shared/part-words.json); the stored name stays English.
+        check("part tile", read, "Stein 2 x 4", listOf("12 Stück", "Teil 3001"))
     }
 
     @Test
@@ -164,7 +165,7 @@ class TileReadAloudTest {
                 )
             }
         }
-        val small = listOf("Brick 2 x 4", "Brick 2 x 3", "Bricks").associateWith { size(it) }.filterValues { it < 12f }
+        val small = listOf("Stein 2 x 4", "Brick 2 x 3", "Bricks").associateWith { size(it) }.filterValues { it < 12f }
         assertTrue("core information below 12 sp: $small", small.isEmpty())
     }
 

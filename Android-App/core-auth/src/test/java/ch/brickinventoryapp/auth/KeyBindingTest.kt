@@ -22,7 +22,8 @@ import java.util.Base64
  *   A  the nonce not decoded but inserted as UTF-8 bytes → red „die Nonce des Servers wird zur Challenge …“
  *
  *   B  a chain of only the self-signed certificate sent anyway → red „ein Geraet ohne Attestation …“
- *
+ *   C  the decode failure passed on as an empty challenge → red „a nonce that is no Base64 …“ (a key was created)
+ *   D  a challenge after the deposit taken as bound → red „an answer other than free or a refusal …“
  */
 class KeyBindingTest {
 
@@ -89,5 +90,22 @@ class KeyBindingTest {
             assertTrue(server.chains.isEmpty())
         }
         assertTrue(keystore.challenges.isEmpty())
+    }
+
+    @Test
+    fun `a nonce that is no Base64 creates no key`() {
+        val server = Server(KeyNonce.Nonce("kein base64!"))
+        val keystore = Keystore { listOf(sheet, between) }
+        assertEquals(KeyBinding.Verdict.Rejected(null), bind(server, keystore))
+        assertTrue(keystore.challenges.isEmpty())
+        assertTrue(server.chains.isEmpty())
+    }
+
+    @Test
+    fun `an answer other than free or a refusal does not count as bound`() {
+        for (answer in listOf(StepResponse.NotBound, StepResponse.Challenge("c", "Bestätigen"))) {
+            val server = Server(KeyNonce.Nonce(nonce), answer)
+            assertEquals("$answer", KeyBinding.Verdict.Rejected(null), bind(server, Keystore { listOf(sheet, between) }))
+        }
     }
 }
