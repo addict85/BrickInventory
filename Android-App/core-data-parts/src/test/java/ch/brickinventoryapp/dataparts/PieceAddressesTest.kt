@@ -23,7 +23,7 @@ import org.junit.Test
  * newer change elsewhere; a part without color sends no color; the reads reach their addresses with the account
  * filter. Feature-parts checks the screens; this test checks what crosses the wire and what lands in the store.
  *
- * Counter-checks (by hand, not run in this change):
+ * Counter-checks (by hand):
  *   A  adoptVersion without the store write → red „a figure edit sends the change as a step and keeps the new version“;
  *   B  updateMinifig computing `step` as `it - quantity` → red on the same test („quantity_delta“:2);
  *   C  addPart keeping the color name for NO_COLOR → red „a part without color sends no color“;
@@ -90,7 +90,7 @@ class PieceAddressesTest {
         assertEquals(
             listOf(
                 "GET /api/v2/parts/stats?accounts=own", "GET /api/v2/parts/colors?accounts=own", "GET /api/v2/parts/categories?accounts=own",
-                "GET /api/v2/storage/locations?accounts=own", "GET /api/v2/storage?owner=1,2", "GET /api/v2/storage",
+                "GET /api/v2/storage?accounts=own", "GET /api/v2/storage/locations?owner=1,2", "GET /api/v2/storage/locations",
                 "DELETE /api/v2/storage/locations/4", "GET /api/v2/parts/3001/5/sets?accounts=own", "GET /api/v2/parts/brick-colors",
                 "GET /api/v2/minifigs/stats", "GET /api/v2/minifigs/sw0001/sets?accounts=own",
             ),

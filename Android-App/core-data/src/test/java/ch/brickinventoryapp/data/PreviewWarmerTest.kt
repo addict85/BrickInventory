@@ -75,12 +75,22 @@ class PreviewWarmerTest {
 
     private fun preview(number: Int) = "https://brick.example/api/v2/images/set/$number-1?thumb=1"
 
-    /** Fills the store up to the prewarming limit without writing the bytes. */
-    private fun fillUntilToLimit() {
-        if (!root.walkTopDown().any { it.isFile }) memory.write(preview(1), "x".toByteArray())
-        val folder = root.walkTopDown().first { it.isFile }.parentFile!!
-        RandomAccessFile(File(folder, "voll"), "rw").use { it.setLength(PreviewMemory.LIMIT_WARM_UP) }
+    /**
+     * Lays a file of [bytes] into the store folder without writing them. The store counts its size once on first
+     * use, so this must happen before that, as on a device where the folder was filled in an earlier run.
+     */
+    private fun fill(bytes: Long) {
+        val folder = File(root, "v3").also { it.mkdirs() }
+        RandomAccessFile(File(folder, "voll"), "rw").use { it.setLength(bytes) }
     }
+
+    /** A store and prewarmer started over the folder as it lies now. */
+    private fun restarted() = PreviewPrewarmer(
+        PreviewMemory({ root }, StoreCipher { ByteArray(32) { 9 } }) { ByteArray(32) { 19 } },
+        NetworkState { situation },
+        prefs,
+        client
+    )
 
     @Test
     fun `it fetches only missing thumbnails, each once, reading and marked`() = runTest {
@@ -102,7 +112,9 @@ class PreviewWarmerTest {
 
     @Test
     fun `when the limit is reached it stops after the running batch`() = runTest {
-        afterRequest = { if (posed.size == 1) fillUntilToLimit() }
+        // One byte below the limit; an image stored meanwhile by normal use crosses it, counted by the store itself.
+        fill(PreviewMemory.LIMIT_WARM_UP - 1)
+        afterRequest = { if (posed.size == 1) memory.write(preview(1), "x".toByteArray()) }
         prewarmer.prewarm((10..15).map(::preview))
         assertEquals("A batch of two, then it stops", 2, posed.size)
     }
@@ -139,8 +151,8 @@ class PreviewWarmerTest {
             PreviewMemory.LIMIT_WARM_UP.toDouble() / PreviewMemory.MAX_BYTES,
             1e-9
         )
-        fillUntilToLimit()
-        assertFalse("With a full store nothing starts", prewarmer.mayStart())
+        fill(PreviewMemory.LIMIT_WARM_UP)
+        assertFalse("With a full store nothing starts", restarted().mayStart())
     }
 
     /**
