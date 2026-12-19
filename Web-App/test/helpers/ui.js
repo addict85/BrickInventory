@@ -309,10 +309,7 @@ async function openUi(answers = {}, opt = {}) {
   // A response may be a promise (delayed) or throw (network error);
   // `$status` sets the HTTP status, e.g. { $status: 500, success: false }.
   let open = 0;
-  w.fetch = async (
-    /** @type {string} */ url,
-    /** @type {UiRequest} */ o = {},
-  ) => {
+  w.fetch = async (/** @type {string} */ url, /** @type {UiRequest} */ o = {}) => {
     calls.push({ url: String(url), method: o.method || 'GET', body: o.body, headers: o.headers || {} });
     open++;
     let data;
