@@ -61,10 +61,10 @@ import ch.brickinventoryapp.collection.ui.screens.SetDetailRoute
 import ch.brickinventoryapp.collection.ui.screens.WantedRoute
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryViewModel
 import ch.brickinventoryapp.collection.ui.viewmodel.ScanLookup
-import ch.brickinventoryapp.data.testing.testCatalogRepository
-import ch.brickinventoryapp.data.testing.testSetsRepository
 import ch.brickinventoryapp.dataapi.collection.SetCreateStep
 import ch.brickinventoryapp.dataapi.collection.SetCreator
+import ch.brickinventoryapp.datacollection.testing.testCatalogRepository
+import ch.brickinventoryapp.datacollection.testing.testSetsRepository
 import ch.brickinventoryapp.finances.ui.FinanceTarget
 import ch.brickinventoryapp.finances.ui.screens.FinanceRoute
 import ch.brickinventoryapp.model.appearance.Design

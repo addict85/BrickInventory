@@ -11,9 +11,9 @@ import ch.brickinventoryapp.data.session.RightsState
 import ch.brickinventoryapp.data.session.SecondFactorState
 import ch.brickinventoryapp.data.testing.FakeApi
 import ch.brickinventoryapp.data.testing.StorageSessionStore
-import ch.brickinventoryapp.data.testing.testAccountRepository
-import ch.brickinventoryapp.data.testing.testManagementRepository
 import ch.brickinventoryapp.data.testing.text
+import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
+import ch.brickinventoryapp.dataaccount.testing.testManagementRepository
 import ch.brickinventoryapp.dataapi.account.AccountRepository
 import ch.brickinventoryapp.dataapi.session.SessionStore
 import ch.brickinventoryapp.model.appearance.Design

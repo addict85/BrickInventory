@@ -22,11 +22,11 @@ import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.account.ui.screens.AccountRoute
 import ch.brickinventoryapp.account.ui.screens.DeleteAllDataRoute
 import ch.brickinventoryapp.account.ui.viewmodel.TrashViewModel
-import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testPasskeyOrigin
-import ch.brickinventoryapp.data.testing.testTrashRepository
+import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
 import ch.brickinventoryapp.dataapi.session.BindingState
 import ch.brickinventoryapp.dataapi.session.RequestBinding
+import ch.brickinventoryapp.datacollection.testing.testTrashRepository
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.state.testing.SessionFake

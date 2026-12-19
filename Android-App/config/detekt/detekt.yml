@@ -76,10 +76,12 @@ style:
   ForbiddenImport:
     # AndroidViewModel needs a real Application, so the class cannot be built in a JVM test;
     # the context comes via @ApplicationContext (Hilt binds no unqualified Context).
-    # Only the data layer knows the wire: HTTP clients, Retrofit interfaces and contract DTOs stay
-    # in core-data/core-network/core-contract, so areas and state work on domain types.
+    # Only the data layer knows the wire: HTTP clients, Retrofit interfaces and contract DTOs stay in
+    # core-data and its area modules, core-network and core-contract, so areas and state work on domain types.
     active: true
-    excludes: ['**/core-contract/**', '**/core-data/**', '**/core-data-sync/**', '**/core-data-share/**', '**/core-network/**', '**/core-security/**', '**/src/test/**', '**/src/androidTest/**', '**/src/testFixtures/**']
+    excludes: ['**/core-contract/**', '**/core-data/**', '**/core-data-account/**', '**/core-data-collection/**', '**/core-data-parts/**',
+      '**/core-data-finances/**', '**/core-data-sync/**', '**/core-data-share/**', '**/core-network/**', '**/core-security/**', '**/src/test/**',
+      '**/src/androidTest/**', '**/src/testFixtures/**']
     imports:
       - value: 'androidx.lifecycle.AndroidViewModel'
         reason: 'inject @ApplicationContext instead, so the ViewModel can be built in a JVM test'

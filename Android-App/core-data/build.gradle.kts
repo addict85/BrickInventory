@@ -1,7 +1,8 @@
-// Network (Retrofit, OkHttp), DataStore, repositories and the Hilt modules for them.
-// Sending the outbox lies above in core-data-sync, guest shares in core-data-share. Room and the offline store lie in core-offline, vault and
-// TLS trust in core-security. Knows no UI: what the app has to contribute
-// (start destination, AppVersion) comes in via Hilt.
+// The data layer's base: network clients (Retrofit, OkHttp), all Retrofit interfaces, token, session, caches,
+// device stores and the rules every repository shares. The area repositories lie above it in core-data-account,
+// -collection, -parts and -finances; sending the outbox in core-data-sync, guest shares in core-data-share.
+// Room and the offline store lie in core-offline, vault and TLS trust in core-security. Knows no UI: what the
+// app has to contribute (start destination, AppVersion) comes in via Hilt.
 plugins {
     alias(libs.plugins.brickinventory.android.library)
     alias(libs.plugins.brickinventory.android.unittests)
@@ -12,7 +13,7 @@ plugins {
 
 android {
     namespace = "ch.brickinventoryapp.core.data"
-    // Test API, test server and repositories without Hilt, for the tests of every module above.
+    // Test API, test server and stores without Hilt, for the tests of every module above.
     testFixtures.enable = true
 
     buildFeatures {
