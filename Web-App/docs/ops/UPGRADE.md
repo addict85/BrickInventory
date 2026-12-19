@@ -252,7 +252,7 @@ Gespeicherte Idempotenz-Antworten werden dabei verworfen.
 | `brickinventory_app` | `app` | Zeilen lesen und schreiben, unter Zeilenschutz; ein Konto nur mit dessen Sitzung oder Token |
 | `brickinventory_jobs` | `jobs` | wie app (Mitglied), dazu `assert_account`: Aufträge im Namen eines Kontos |
 | `brickinventory_system` | `jobs` (und Aufträge) | wie app, mit `BYPASSRLS` |
-| `brickinventory_system_web` | `app` | `BYPASSRLS`, nur Zugangs-, Verwaltungs- und kontolose Tabellen |
+| `brickinventory_system_web` | `app` | ohne `BYPASSRLS`: kontoübergreifend nur Zugangs-, Verwaltungs- und kontolose Tabellen (Policy `system_web`), Sitzungen und Freigabe-Protokoll nur über Funktionen |
 
 Der einmalige Dienst `db-roles` (`postgres/app-role.sh`) legt die Rollen bei
 jedem `docker compose up -d` an, setzt ihre Passwörter aus `./secrets/`
