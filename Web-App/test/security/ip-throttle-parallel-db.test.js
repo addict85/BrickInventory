@@ -28,12 +28,14 @@ const _req = buildAndRequire();
 const { noDb } = require('../helpers/db');
 const AUTH = require('../helpers/sources').mounting('auth');
 const db = testData();
+/** @param {...string | number} a */
 const ipThrottle = (...a) =>
   _req('src/account/http/login.js').ipThrottle(require('../helpers/sources').testServices(), ...a);
 const express = require(path.join(__dirname, '..', '..', 'node_modules', 'express'));
 
 test.after(() => db.pool.end().catch(() => {}));
 
+/** @param {import('node:test').TestContext} t */
 async function dbFound(t) {
   try {
     await db.initSchema();
@@ -44,19 +46,27 @@ async function dbFound(t) {
   }
 }
 
+/** @param {import('node:test').TestContext} t @param {(app: import('express').Express) => unknown} mount */
 function start(t, mount) {
   const app = express();
   app.use(express.json());
-  app.use((req, _res, next) => {
-    req.session = {};
-    next();
-  });
+  app.use(
+    (
+      /** @type {import('../helpers/server').TestRequest} */ req,
+      /** @type {import('express').Response} */ _res,
+      /** @type {import('express').NextFunction} */ next,
+    ) => {
+      req.session = {};
+      next();
+    },
+  );
   mount(app);
   const srv = app.listen(0);
   t.after(() => new Promise(r => srv.close(r)));
   return `http://localhost:${srv.address().port}`;
 }
 
+/** @param {number} n @param {() => Promise<number>} f */
 const parallel = (n, f) => Promise.all(Array.from({ length: n }, f));
 
 test('1. 25 concurrent requests: exactly 5 get through, in every round', async t => {
@@ -66,10 +76,14 @@ test('1. 25 concurrent requests: exactly 5 get through, in every round', async t
     await db.run(`DELETE FROM rate_limit_attempts WHERE key LIKE 'parallel-probe|%'`);
     let via = 0;
     const base = start(t, app =>
-      app.post('/probe', ipThrottle('parallel-probe', 5, 60 * 60 * 1000), (_req, res) => {
-        via++;
-        res.json({ ok: true });
-      }),
+      app.post(
+        '/probe',
+        ipThrottle('parallel-probe', 5, 60 * 60 * 1000),
+        (/** @type {import('express').Request} */ _req, /** @type {import('express').Response} */ res) => {
+          via++;
+          res.json({ ok: true });
+        },
+      ),
     );
     const status = await parallel(25, () => fetch(`${base}/probe`, { method: 'POST' }).then(r => r.status));
     assert.equal(via, 5, `Round ${round}: ${via} of 25 let through, 5 are allowed`);

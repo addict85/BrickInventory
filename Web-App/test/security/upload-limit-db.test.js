@@ -37,20 +37,24 @@ const db = testData();
 const { testServer } = require('../helpers/server');
 const { PDFDocument } = require(path.join(ROOT, 'node_modules', '@cantoo/pdf-lib'));
 
+/** @param {number} pages */
 async function pdfWith(pages) {
   const d = await PDFDocument.create();
   for (let i = 0; i < pages; i++) d.addPage([200, 200]);
   return Buffer.from(await d.save());
 }
 
+/** @param {string} base @param {Buffer} data */
 async function uploadIt(base, data) {
   const fd = new FormData();
-  fd.append('file', new Blob([data], { type: 'application/pdf' }), 'g.pdf');
+  fd.append('file', new Blob([/** @type {Uint8Array<ArrayBuffer>} */ (data)], { type: 'application/pdf' }), 'g.pdf');
   const r = await fetch(`${base}/api/v2/vouchers/pdf`, { method: 'POST', body: fd });
   return { status: r.status, body: await r.json().catch(() => ({})) };
 }
 
-/** An upload whose body only ends on call: it holds its slot. */
+/** An upload whose body only ends on call: it holds its slot.
+ * @param {string} base
+ */
 function hangingUpload(base) {
   const u = new URL(`${base}/api/v2/vouchers/pdf`);
   const maxSize = 'xyzgrenze';
@@ -90,6 +94,7 @@ test('per-account limits on upload', { concurrency: 1, timeout: 120_000 }, async
       c.release();
     }
   }
+  /** @param {string} name */
   const fresh = async name => {
     await db.run('DELETE FROM users WHERE username = $1', [name]);
     return (await db.get(`INSERT INTO users (username,password_hash) VALUES ($1,'x') RETURNING id`, [name])).id;
@@ -103,6 +108,7 @@ test('per-account limits on upload', { concurrency: 1, timeout: 120_000 }, async
       .catch(() => {}); // the CSV stream listens to NOTIFY
     await db.pool.end().catch(() => {});
   });
+  /** @param {number} uid */
   const server = uid => testServer(_req, { session: { userId: uid }, t });
   const a = server(A),
     b = server(B);
@@ -156,6 +162,7 @@ test('per-account limits on upload', { concurrency: 1, timeout: 120_000 }, async
   });
 
   await t.test('at most six event streams per account', async () => {
+    /** @type {import('node:http').IncomingMessage[]} */
     const open = [];
     const stream = () =>
       new Promise(done => {
@@ -187,7 +194,7 @@ test('the slot is free as soon as the response is handed over', () => {
   const request = () => {
     const res = Object.assign(new EventEmitter(), {
       statusCode: 200,
-      status(c) {
+      status(/** @type {number} */ c) {
         this.statusCode = c;
         return this;
       },
@@ -199,7 +206,7 @@ test('the slot is free as soon as the response is handed over', () => {
       headersSent: false,
     });
     let next = false;
-    limit({ session: { userId: 987654 }, headers: {}, get: () => undefined }, res, () => {
+    limit({ session: { userId: 987654 }, headers: {}, get: () => /** @type {undefined} */ (undefined) }, res, () => {
       next = true;
     });
     return { res, next };

@@ -31,6 +31,7 @@ test('limits for forms with a file', { concurrency: 1 }, async t => {
   });
   const { base } = testServer(_req, { session: { userId: uid }, t });
   const file = () => new Blob([JSON.stringify({ user_settings: { currency: 'CHF' } })], { type: 'application/json' });
+  /** @param {string} path @param {FormData} fd */
   const send = async (path, fd) => {
     const r = await fetch(base + path, { method: 'POST', body: fd });
     return [r.status, (await r.json()).code ?? null];

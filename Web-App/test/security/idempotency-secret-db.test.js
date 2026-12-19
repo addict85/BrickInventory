@@ -48,7 +48,9 @@ const { CONTRACT } = _req('src/contract/index.js');
 const express = require(path.join(ROOT, 'node_modules', 'express'));
 const bcrypt = require(path.join(ROOT, 'node_modules', 'bcryptjs'));
 
-/** How often the text stands in any column of any table. */
+/** How often the text stands in any column of any table.
+ * @param {string} text
+ */
 async function occurrences(text) {
   const tables = await db.all(`SELECT tablename FROM pg_tables WHERE schemaname = 'public'`);
   const hits = [];
@@ -80,22 +82,30 @@ test('Idempotency-Key without secrets in plaintext', { concurrency: 1 }, async t
 
   const app = express();
   app.use(express.json());
-  app.use((req, _res, next) => {
-    req.session = { userId: uid };
-    if (!req.originalUrl.startsWith('/api/v2/auth')) req.apiUser = { user_id: uid, is_admin: 0 };
-    next();
-  });
+  app.use(
+    (
+      /** @type {import('../helpers/server').TestRequest} */ req,
+      /** @type {import('express').Response} */ _res,
+      /** @type {import('express').NextFunction} */ next,
+    ) => {
+      req.session = { userId: uid };
+      if (!req.originalUrl.startsWith('/api/v2/auth')) req.apiUser = { user_id: uid, is_admin: 0 };
+      next();
+    },
+  );
   app.use('/api/v2', idempotency(require('../helpers/sources').testServices().idempotency));
   app.use('/api/v2/auth', require('../helpers/sources').routerFrom(_req, 'routes/auth.js'));
   app.use('/api/v2', require('../helpers/sources').routerFrom(_req, 'routes/api/index.js'));
   const srv = app.listen(0);
   t.after(() => new Promise(r => srv.close(r)));
+  /** @param {string} path @param {string} key @param {unknown} body */
   const post = (path, key, body, method = 'POST') =>
     fetch(`http://127.0.0.1:${srv.address().port}/api/v2${path}`, {
       method: method,
       body: JSON.stringify(body),
       headers: { 'content-type': 'application/json', 'idempotency-key': key },
     }).then(async r => ({ status: r.status, replay: r.headers.get('idempotent-replay'), body: await r.json() }));
+  /** @param {string} k */
   const row = k => db.get('SELECT status, response FROM idempotency WHERE user_id = $1 AND key = $2', [uid, k]);
 
   await t.test('the repetition gets neither PIN nor response', async () => {
@@ -118,7 +128,8 @@ test('Idempotency-Key without secrets in plaintext', { concurrency: 1 }, async t
     assert.ok(!JSON.stringify(wrong.body).includes('4321'));
   });
 
-  let g;
+  /** @type {string} */
+  let g = '';
   await t.test('the TOTP secret is in no column of the database', async () => {
     const r = await post('/auth/second-factor/setup', 'zf-1', { password: PASS });
     assert.equal(r.status, 200, JSON.stringify(r.body));
@@ -170,7 +181,7 @@ test('Idempotency-Key without secrets in plaintext', { concurrency: 1 }, async t
       (await db.get("SELECT request FROM idempotency WHERE user_id = $1 AND key = 'zf-1'", [uid])).request,
       /^h1:[0-9a-f]{64}$/,
     );
-    const fingerprint = reqBody => serviceFn.fingerprint('POST', path, reqBody);
+    const fingerprint = (/** @type {unknown} */ reqBody) => serviceFn.fingerprint('POST', path, reqBody);
     assert.equal(
       fingerprint({ password: 'a', current: 'b', admin_password: 'c', code: '1', factor_code: '2', pin: '3', x: 1 }),
       fingerprint({ password: 'z', current: 'y', admin_password: 'w', code: '9', factor_code: '8', pin: '7', x: 1 }),
@@ -238,8 +249,10 @@ test('Idempotency-Key without secrets in plaintext', { concurrency: 1 }, async t
 test('every writing route with access or code is on the list', () => {
   // `code` is otherwise the error code; the invitation code therefore stands separately below.
   const SECRET_FIELDS = ['token', 'codes', 'geheimnis', 'otpauth'];
-  const found = [],
-    missing = [];
+  /** @type {unknown[]} */
+  const found = [];
+  /** @type {unknown[]} */
+  const missing = [];
   for (const [key, route] of Object.entries(CONTRACT)) {
     const [method, path] = key.split(' ');
     if (method === 'GET' || !route.response?.shape) continue;

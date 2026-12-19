@@ -39,6 +39,7 @@ test('shared rhythm via the database', { concurrency: 1 }, async t => {
     const apiTick = require('../helpers/sources').testContext('externalSources').apiTick;
     const a = new RateLimiter(1, 0, { api: API, gapMs: GAP, apiTick, disruptedUntil: 0 });
     const b = new RateLimiter(1, 0, { api: API, gapMs: GAP, apiTick, disruptedUntil: 0 });
+    /** @type {number[]} */
     const times = [];
     const start = Date.now();
     await Promise.all([a, b, a, b, a, b].map(d => d.waitForSlot().then(() => times.push(Date.now() - start))));

@@ -38,7 +38,10 @@ const freePort = () =>
     });
   });
 
-/** A web process in production mode with its own environment; it ends in the test's teardown. */
+/** A web process in production mode with its own environment; it ends in the test's teardown.
+ * @param {import('node:test').TestContext} t
+ * @param {Record<string, string | undefined>} env
+ */
 async function startServer(t, env) {
   const port = await freePort();
   const srv = spawn(process.execPath, [path.join(ROOT, 'dist', 'server.js')], {
@@ -71,7 +74,7 @@ async function startServer(t, env) {
   });
   const basis = `http://127.0.0.1:${port}`;
   const ready = await until(
-    async () => (await fetch(`${basis}/api/v2/health/live`).catch(() => null)) !== null,
+    async () => (await fetch(`${basis}/api/v2/health/live`).catch(() => /** @type {null} */ (null))) !== null,
     60_000,
   );
   assert.ok(ready, `the server does not start:\n${log.slice(-2000)}`);
@@ -103,8 +106,11 @@ test('HSTS only over TLS', { concurrency: 1, timeout: 180_000 }, async t => {
       const hole = await startServer(st, env);
       k[name] = { tls: await hole(TLS), without: await hole() };
     });
+  /** @param {{ 'x-forwarded-proto': string; }} [head] */
   const behindProxy = async head => (head ? k.behindProxy.tls : k.behindProxy.without);
+  /** @param {{ 'x-forwarded-proto': string; }} head */
   const withoutProxy = async head => (head ? k.withoutProxy.tls : k.withoutProxy.without);
+  /** @param {{ 'x-forwarded-proto': string; }} head */
   const disabled = async head => (head ? k.disabled.tls : k.disabled.without);
 
   await t.test('over TLS one year, without subdomains', async () => {

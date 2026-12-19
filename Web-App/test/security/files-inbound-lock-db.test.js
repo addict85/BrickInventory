@@ -39,6 +39,7 @@ test('files and image proxy: entrance locks', { concurrency: 1 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;
 
   await db.run('DELETE FROM users WHERE username = ANY($1)', [NAMES]);
+  /** User ids, as the database returns them. @type {number[]} */
   const ids = [];
   for (const n of NAMES)
     ids.push(
@@ -65,10 +66,12 @@ test('files and image proxy: entrance locks', { concurrency: 1 }, async t => {
   fs.mkdirSync(path.join(ROOT_CERT, 'data', 'images', 'parts'), { recursive: true });
   fs.writeFileSync(path.join(ROOT_CERT, 'data', 'images', 'parts', 'probe.png'), 'kein echtes png');
 
+  /** @type {Record<string, unknown>} */
   const session = {};
   const { app, base } = testServer(_req, { session, t });
   _req('routes/imgProxy.js').registerImgProxy(app, require('../helpers/sources').testServices());
   app.use('/', _req('routes/pages.js').buildPagesRouter(require('../helpers/sources').testServices()));
+  /** @param {number} uid @param {string} route */
   const hole = async (uid, route) => {
     const k = await db.get('SELECT is_admin FROM users WHERE id = $1', [uid]);
     Object.assign(session, { userId: uid, isAdmin: k.is_admin === true });
@@ -77,6 +80,7 @@ test('files and image proxy: entrance locks', { concurrency: 1 }, async t => {
     return { status: r.status, body: await r.text() };
   };
   const image = 'url=https%3A%2F%2Fcdn.rebrickable.com%2Fx.jpg';
+  /** @param {number} uid */
   const pathList = uid => [
     `/data/uploads/${uid}/a.pdf`,
     `/data/instructions/${SN}_1.pdf`,

@@ -21,6 +21,7 @@ const { buildAndRequire, testData } = require('../helpers/sources');
 const _req = buildAndRequire();
 const { noDb } = require('../helpers/db');
 const db = testData();
+/** @param {...string | number} a */
 const ipThrottle = (...a) =>
   _req('src/account/http/login.js').ipThrottle(require('../helpers/sources').testServices(), ...a);
 const L = _req('src/account/credentials/loginLimiter.js');
@@ -29,6 +30,7 @@ const express = require(path.join(__dirname, '..', '..', 'node_modules', 'expres
 
 test.after(() => db.pool.end().catch(() => {}));
 
+/** @param {import('node:test').TestContext} t */
 async function dbFound(t) {
   try {
     await db.initSchema();
@@ -46,10 +48,16 @@ test('ipThrottle: the sixth attempt from the same /64 is rejected', async t => {
   t.after(clean);
   const app = express();
   app.set('trust proxy', true); // X-Forwarded-For sets req.ip
-  app.post('/probe', ipThrottle('v6-probe', 5, 60 * 60 * 1000), (_req, res) => res.json({ ok: true }));
+  app.post(
+    '/probe',
+    ipThrottle('v6-probe', 5, 60 * 60 * 1000),
+    (/** @type {import('express').Request} */ _req, /** @type {import('express').Response} */ res) =>
+      res.json({ ok: true }),
+  );
   const srv = app.listen(0);
   t.after(() => new Promise(r => srv.close(r)));
   const basis = `http://localhost:${srv.address().port}`;
+  /** @param {string} ip */
   const from = ip =>
     fetch(`${basis}/probe`, { method: 'POST', headers: { 'x-forwarded-for': ip } }).then(r => r.status);
 

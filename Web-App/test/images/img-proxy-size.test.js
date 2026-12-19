@@ -69,7 +69,7 @@ https.get = /** @type {typeof https.get} */ (
 );
 
 // The preview lock holds its own connection; recorded so that the test closes it.
-/** @type {import('../../../../../../Web-App/node_modules/@types/pg/index').Client[]} */
+/** @type {import('pg').Client[]} */
 const owned = [];
 const standard = testAccess();
 const connect = standard.ownConnection;

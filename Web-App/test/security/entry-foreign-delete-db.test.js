@@ -25,6 +25,7 @@ const A = `fremd_a_${process.pid}`,
 test('delete foreign acquisitions', { concurrency: 1 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;
   await db.run('DELETE FROM users WHERE username = ANY($1)', [[A, B]]);
+  /** @param {string} n */
   const fresh = async n =>
     (await db.get(`INSERT INTO users (username, password_hash) VALUES ($1,'x') RETURNING id`, [n])).id;
   const a = await fresh(A),
@@ -51,6 +52,7 @@ test('delete foreign acquisitions', { concurrency: 1 }, async t => {
   ).id;
 
   const { base } = testServer(_req, { session: { userId: a }, t });
+  /** @param {string} path */
   const removeIt = path => fetch(base + path, { method: 'DELETE' }).then(r => r.status);
 
   await t.test('Teil', async () => {

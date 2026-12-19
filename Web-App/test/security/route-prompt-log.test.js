@@ -15,9 +15,14 @@ const { handleRouteError } = load('src/http/httpResponse.js');
 const { installLog } = load('src/infra/log.js');
 const { DomainError } = load('src/infra/errorTexts.js');
 
+/** @param {unknown} error */
 function answer(error) {
-  const rows = { info: [], warn: [] };
-  const back = installLog({ out: row => rows.info.push(row), err: row => rows.warn.push(row), now: () => 0 });
+  const rows = { info: /** @type {unknown[]} */ ([]), warn: /** @type {unknown[]} */ ([]) };
+  const back = installLog({
+    out: (/** @type {unknown} */ row) => rows.info.push(row),
+    err: (/** @type {unknown} */ row) => rows.warn.push(row),
+    now: () => 0,
+  });
   const res = { headersSent: false, status: () => res, json: () => res };
   try {
     handleRouteError(res, error, undefined, { method: 'POST', originalUrl: '/api/v2/auth/login' });

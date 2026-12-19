@@ -43,6 +43,7 @@ const freePort = () =>
 
 test('Idempotency-Key', { concurrency: 1, timeout: 180_000 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;
+  /** @param {string} name */
   const account = async name => {
     await db.run('DELETE FROM users WHERE username = $1', [name]);
     const id = (
@@ -90,9 +91,18 @@ test('Idempotency-Key', { concurrency: 1, timeout: 180_000 }, async t => {
     for (let i = 0; i < 40 && srv.exitCode === null && srv.signalCode === null; i++) await sleep(100);
     if (srv.exitCode === null && srv.signalCode === null) srv.kill('SIGKILL');
   });
-  for (let i = 0; i < 240 && (await fetch(`http://127.0.0.1:${port}/api/v2/health`).catch(() => null)) === null; i++)
+  for (
+    let i = 0;
+    i < 240 && (await fetch(`http://127.0.0.1:${port}/api/v2/health`).catch(() => /** @type {null} */ (null))) === null;
+    i++
+  )
     await sleep(250);
 
+  /**
+   * @param {{ id: any; token: any; }} who
+   * @param {string | null} key
+   * @param {{ quantity_delta: number; }} body
+   */
   const put = async (who, key, body) => {
     const r = await fetch(`http://127.0.0.1:${port}/api/v2/parts/3001id/5`, {
       method: 'PUT',
@@ -105,6 +115,7 @@ test('Idempotency-Key', { concurrency: 1, timeout: 180_000 }, async t => {
     });
     return { status: r.status, replay: r.headers.get('idempotent-replay'), body: await r.json() };
   };
+  /** @param {{ id: any; token: any; }} who */
   const quantity = async who =>
     Number(
       (
@@ -170,6 +181,7 @@ test('Idempotency-Key', { concurrency: 1, timeout: 180_000 }, async t => {
   await t.test('cleanup only takes what is older than the deadline', async () => {
     const shared = JSON.parse(fs.readFileSync(path.join(ROOT, '..', 'shared', 'idempotency.json'), 'utf8'));
     assert.equal(serviceFn.EXPIRY_HOURS, shared.keyExpiryHours, 'the server keeps keys as long as shared/ promises');
+    /** @param {number} hours */
     const age = hours =>
       db.run(
         `UPDATE idempotency SET created_at = NOW() - make_interval(hours => $2)

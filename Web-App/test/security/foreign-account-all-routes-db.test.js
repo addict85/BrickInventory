@@ -53,11 +53,13 @@ const VOUCHER = '5045076374450019876';
 const BEFORE_THE_LOGIN =
   /^(POST|GET) \/api\/v2\/auth\/(login|register|forgot-password|reset-password|verify[\w/-]*|resend-verification|qr-login[\w/-]*|passkey\/anmelden[\w/-]*|name-frei|email-frei)$/;
 
+/** @param {string[]} rows */
 function pdfWith(rows) {
   return new Promise(done => {
     const doc = new PDFDocument({ compress: false });
+    /** @type {Buffer[]} */
     const pieces = [];
-    doc.on('data', s => pieces.push(s));
+    doc.on('data', (/** @type {Buffer} */ s) => pieces.push(s));
     doc.on('end', () => done(Buffer.concat(pieces)));
     for (const row of rows) doc.text(row);
     doc.end();
@@ -72,6 +74,7 @@ test('a foreign account sees and changes no data of another via any route', {
 
   await db.run('DELETE FROM users WHERE username = ANY($1)', [[VICTIM, FOREIGN]]);
   const hash = await bcrypt.hash(PASS, 4);
+  /** @param {string} n */
   const create = async n =>
     (
       await db.get(
@@ -118,25 +121,31 @@ test('a foreign account sees and changes no data of another via any route', {
   let as = victim;
   const app = express();
   app.use(express.json());
-  app.use((req, _res, next) => {
-    const name = as === victim ? VICTIM : FOREIGN;
-    req.session = {
-      userId: as,
-      username: name,
-      isAdmin: false,
-      regenerate(cb) {
-        cb();
-      },
-      save(cb) {
-        cb?.();
-      },
-      destroy(cb) {
-        cb?.();
-      },
-    };
-    req.apiUser = { user_id: as, username: name, is_admin: 0 };
-    next();
-  });
+  app.use(
+    (
+      /** @type {import('../helpers/server').TestRequest} */ req,
+      /** @type {import('express').Response} */ _res,
+      /** @type {import('express').NextFunction} */ next,
+    ) => {
+      const name = as === victim ? VICTIM : FOREIGN;
+      req.session = {
+        userId: as,
+        username: name,
+        isAdmin: false,
+        regenerate(/** @type {() => void} */ cb) {
+          cb();
+        },
+        save(/** @type {() => void} */ cb) {
+          cb?.();
+        },
+        destroy(/** @type {() => void} */ cb) {
+          cb?.();
+        },
+      };
+      req.apiUser = { user_id: as, username: name, is_admin: 0 };
+      next();
+    },
+  );
   require('../helpers/sources').mountRouters(app);
   const srv = app.listen(0);
   t.after(async () => {
@@ -149,7 +158,11 @@ test('a foreign account sees and changes no data of another via any route', {
   });
   const basis = `http://127.0.0.1:${srv.address().port}`;
 
+  /** @param {string} method @param {string} routePath @param {unknown} body
+   * @param {FormData} [form]
+   */
   const callFn = async (method, routePath, body, form) => {
+    /** @type {RequestInit} */
     const init = { method: method, signal: AbortSignal.timeout(4000) };
     if (form) init.body = form;
     else if (body !== undefined) {
@@ -163,6 +176,7 @@ test('a foreign account sees and changes no data of another via any route', {
       return { status: 0, text: e instanceof Error ? e.name : String(e) };
     }
   };
+  /** @param {string} method @param {string} routePath @param {unknown} [body] @param {FormData} [form] */
   const ok = async (method, routePath, body, form) => {
     const r = await callFn(method, routePath, body, form);
     assert.equal(r.status, 200, `${method} ${routePath}: ${r.text.slice(0, 300)}`);
@@ -216,6 +230,7 @@ test('a foreign account sees and changes no data of another via any route', {
   const columns = await db.all(`SELECT table_name, column_name FROM information_schema.columns
     WHERE table_schema = current_schema() AND column_name IN ('user_id', 'owner_user_id', 'main_user_id', 'sub_user_id')`);
   const holding = async () => {
+    /** @type {Record<string, unknown[]>} */
     const out = { users: await db.all('SELECT * FROM users WHERE id = $1', [victim]) };
     for (const { table_name: tab, column_name: sp } of columns) {
       const rows = await db.all(`SELECT * FROM "${tab}" WHERE "${sp}" = $1`, [victim]);
@@ -228,6 +243,7 @@ test('a foreign account sees and changes no data of another via any route', {
   assert.ok(rowsOfVictim >= 15, `only ${rowsOfVictim} rows of the victim created`);
 
   // ── Values of the victim for path, query and body ───────────────────────
+  /** @param {string} p */
   const idFor = p =>
     p.includes('/acquisitions/')
       ? acqFor(p)
@@ -246,7 +262,9 @@ test('a foreign account sees and changes no data of another via any route', {
                   : p.includes('/minifigs/')
                     ? figAcq
                     : victim;
+  /** @param {string} p */
   const acqFor = p => (p.startsWith('/api/v2/parts') ? partAcq : p.startsWith('/api/v2/minifigs') ? figAcq : setAcq);
+  /** @param {string} p @param {number} n */
   const pathValue = (p, n) =>
     ({
       setNumber: p.includes('/wanted/') ? SET2 : SET,
@@ -261,7 +279,10 @@ test('a foreign account sees and changes no data of another via any route', {
       barcode: '5702016616354',
     })[n];
   /** `account`: the victim (foreign account ID in the field) or the own one — then the request gets past the
-   * account check and hits the row's ownership check with the victim's identifiers. */
+   * account check and hits the row's ownership check with the victim's identifiers.
+   * @param {string} k
+   * @param {number} account
+   */
   const fieldValue = (k, account) =>
     ({
       accounts: String(account),
@@ -297,6 +318,7 @@ test('a foreign account sees and changes no data of another via any route', {
       date: '2024-01-01',
       acquired_at: '2024-01-01',
     })[k];
+  /** @param {string} k @param {number} account */
   const queryValue = (k, account) => {
     const v = fieldValue(k, account);
     return v === undefined ? undefined : Array.isArray(v) ? v.join(',') : String(v);
@@ -304,14 +326,17 @@ test('a foreign account sees and changes no data of another via any route', {
 
   // ── The foreign account calls every route with these values ─────────────
   as = foreign;
-  const leaks = [],
-    called = [];
+  /** @type {unknown[]} */
+  const leaks = [];
+  /** @type {string[]} */
+  const called = [];
   for (const [key, route] of Object.entries(CONTRACT)) {
     if (BEFORE_THE_LOGIN.test(key) || key === 'DELETE /api/v2/auth/account') continue;
     const [method, pattern] = key.split(' ');
     const routePath = pattern.replace(/:(\w+)/g, (_, n) => encodeURIComponent(String(pathValue(pattern, n) ?? 'x')));
     const fields = route.query?.shape ? Object.keys(route.query.shape) : [];
     for (const account of [victim, foreign]) {
+      /** @param {string} k */
       const w = k => fieldValue(k, account);
       const query = new URLSearchParams(
         fields.map(k => [k, queryValue(k, account)]).filter(([, v]) => v !== undefined),

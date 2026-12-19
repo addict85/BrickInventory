@@ -11,7 +11,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { openUi, switchTab, waitFor } = require('../helpers/ui');
 
+/** @param {Element} el */
 const text = el => (el?.textContent || '').replace(/\s+/g, ' ').trim();
+/** @param {{ kind: string; vars: { ip: string; minutes: number; count: number; }; } | null} proxy_hint */
 const jobs = proxy_hint => ({
   '/v2/admin/job-status': { success: true, job: { running: false } },
   '/v2/admin/jobs': {
@@ -23,11 +25,11 @@ const jobs = proxy_hint => ({
   },
   '/v2/admin/job-queue': {
     success: true,
-    summary: [],
+    summary: /** @type {unknown[]} */ ([]),
     job_process: { running: true },
-    pauses: [],
+    pauses: /** @type {unknown[]} */ ([]),
     image_demand: 0,
-    jobs: [],
+    jobs: /** @type {unknown[]} */ ([]),
   },
 });
 

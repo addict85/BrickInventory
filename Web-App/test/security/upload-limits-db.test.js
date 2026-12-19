@@ -91,20 +91,26 @@ test('upload limits', { concurrency: 1, timeout: 180_000 }, async t => {
     if (srv.exitCode === null && srv.signalCode === null) srv.kill('SIGKILL');
   });
   for (let i = 0; i < 240 && !/localhost:\d+|Startup complete/.test(log); i++) await sleep(250);
-  for (let i = 0; i < 40 && (await fetch(`http://127.0.0.1:${port}/api/v2/health`).catch(() => null)) === null; i++)
+  for (
+    let i = 0;
+    i < 40 && (await fetch(`http://127.0.0.1:${port}/api/v2/health`).catch(() => /** @type {null} */ (null))) === null;
+    i++
+  )
     await sleep(250);
 
+  /** @param {string} path @param {Buffer | string} content @param {string} kind @param {string} name */
   const send = async (path, content, kind, name) => {
     const form = new FormData();
-    form.append('file', new Blob([content], { type: kind }), name);
+    form.append('file', new Blob([/** @type {Uint8Array<ArrayBuffer> | string} */ (content)], { type: kind }), name);
     const r = await fetch(`http://127.0.0.1:${port}/api/v2${path}`, {
       method: 'POST',
       body: form,
       headers: { Authorization: `Bearer ${token}` },
     });
-    const body = await r.json().catch(() => null);
+    const body = await r.json().catch(() => /** @type {null} */ (null));
     return { status: r.status, code: body?.code, json: body !== null };
   };
+  /** @param {number} bytes */
   const pdf = bytes => Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(bytes, 0x20)]);
 
   await t.test('too large: 413 with code', async () => {
@@ -133,13 +139,14 @@ test('upload limits', { concurrency: 1, timeout: 180_000 }, async t => {
     );
   });
 
+  /** @param {string} path @param {unknown} body */
   const json = async (path, body) => {
     const r = await fetch(`http://127.0.0.1:${port}/api/v2${path}`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'content-type': 'application/json' },
       body: JSON.stringify(body),
     });
-    const j = await r.json().catch(() => null);
+    const j = await r.json().catch(() => /** @type {null} */ (null));
     return { status: r.status, code: j?.code ?? null };
   };
   // About 1 MB: 3000 items in the form that web and app send.
@@ -152,7 +159,7 @@ test('upload limits', { concurrency: 1, timeout: 180_000 }, async t => {
     color_id: 4,
     quantity: 2,
     image_url: `https://cdn.rebrickable.com/media/parts/elements/${300121 + i}.jpg`,
-    image_local: null,
+    image_local: /** @type {string | null} */ (null),
     is_fig: false,
   }));
 
@@ -177,13 +184,14 @@ test('upload limits', { concurrency: 1, timeout: 180_000 }, async t => {
     });
   });
 
+  /** @param {string} path @param {string} body */
   const anonym = async (path, body) => {
     const r = await fetch(`http://127.0.0.1:${port}/api/v2${path}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: body,
     });
-    const j = await r.json().catch(() => null);
+    const j = await r.json().catch(() => /** @type {null} */ (null));
     return { status: r.status, code: j?.code ?? null };
   };
 
@@ -194,6 +202,7 @@ test('upload limits', { concurrency: 1, timeout: 180_000 }, async t => {
 
   await t.test('… and on the login routes at most 16 KB', async () => {
     // The ballast in the field `label`: an unknown field would already be 400 before login.
+    /** @param {number} n */
     const withIt = n => JSON.stringify({ username: 'niemand', password: 'x'.repeat(20), label: 'y'.repeat(n) });
     assert.equal((await anonym('/auth/login', withIt(9 * 1024))).status, 401, 'an ordinary login fits');
     assert.deepEqual(await anonym('/auth/login', withIt(20 * 1024)), { status: 413, code: 'request_too_large' });

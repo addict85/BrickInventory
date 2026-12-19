@@ -35,7 +35,7 @@ const { until } = require('../helpers/time');
 replaceServices('images', { setNumberInScope: async () => false });
 
 // The preview lock holds its own connection open; recorded so that the test can close it.
-/** @type {import('../../../../../../Web-App/node_modules/@types/pg/index').Client[]} */
+/** @type {import('pg').Client[]} */
 const own = [];
 const access = testAccess();
 const connect = access.ownConnection;
